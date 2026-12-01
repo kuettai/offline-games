@@ -5,12 +5,16 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+// Node copy of the logic: the browser must build the same puzzle from a code.
+const Sudoku = require('../games/sudoku/sudoku.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out');
-const PORT = 8000 + Math.floor(Math.random() * 900);
+// 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
+let PORT = 8700 + Math.floor(Math.random() * 100);
+if (PORT === 8765) PORT = 8766;
 // Serve from a subfolder, like GitHub Pages /<repo>/, to prove relative paths work.
-const SUB = '/offline-apps/';
+const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 
 let failures = 0;
@@ -105,10 +109,91 @@ function startServer() {
     }
   }
   check(await page.locator('#overlay.show').count() === 1, 'solving shows the win dialog');
+  const won = { time: await page.textContent('#ov-time'), code: await page.textContent('#ov-code'),
+    mistakes: await page.textContent('#ov-mistakes'), best: await page.textContent('#ov-best') };
+  check(/^\d\d:\d\d$/.test(won.time) && won.code === hard.code && /^H-\d{5}$/.test(won.code) && won.mistakes === '0',
+    `win dialog shows time, mistakes and code: ${won.time}, ${won.mistakes}, ${won.code}`);
+  const bestStore = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.best')));
+  check(bestStore && bestStore.hard > 0 && won.best.startsWith(won.time), 'best time saved per level: ' + won.best);
+  await page.screenshot({ path: path.join(OUT, 'sudoku-win.png') });
   await page.click('#ov-close');
   await page.screenshot({ path: path.join(OUT, 'sudoku-light.png') });
   const boxS = await page.locator('#board').boundingBox();
   check(boxS.x >= 0 && boxS.x + boxS.width <= 390, 'sudoku board fits a 390px phone width');
+
+  // ---- sudoku: puzzle codes, daily, timer, share ----
+  const sstate = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.v1')));
+  const shownPuzzle = () => page.$$eval('.cell', (cs) => cs.map((c) => c.classList.contains('given') ? c.textContent : '0').join(''));
+  await page.click('#new');
+  await page.waitForFunction((old) => JSON.parse(localStorage.getItem('og.sudoku.v1')).code !== old, hard.code);
+  let st = await sstate();
+  const codeShown = await page.textContent('#code');
+  check(/^E-\d{5}$|^M-\d{5}$|^H-\d{5}$/.test(codeShown) && codeShown === st.code, 'puzzle code shown during play: ' + codeShown);
+  check(st.puzzle.join('') === Sudoku.fromCode(codeShown).puzzle.join(''), 'browser puzzle for the shown code equals Node puzzle');
+
+  await page.click('#enter');
+  await page.fill('#code-input', 'X-12');
+  await page.click('#code-go');
+  check((await page.textContent('#code-err')).length > 10 && await page.locator('#code-ov.show').count() === 1,
+    'bad code shows a friendly error and keeps the dialog open');
+  await page.fill('#code-input', 'm-48213');
+  await page.click('#code-go');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('og.sudoku.v1')).code === 'M-48213');
+  await page.waitForSelector('#code:text("M-48213")');
+  st = await sstate();
+  const nodeM = Sudoku.fromCode('M-48213');
+  check(st.puzzle.join('') === nodeM.puzzle.join('') && st.solution.join('') === nodeM.solution.join(''),
+    'Enter puzzle # loads the exact puzzle for M-48213');
+  check(await shownPuzzle() === nodeM.puzzle.join('') && st.difficulty === 'medium' &&
+    await page.inputValue('#difficulty') === 'medium', 'board shows those givens and level medium');
+
+  // Timer: runs, pauses while the page is hidden, resumes, survives reload.
+  const secs = async () => { const [m, s] = (await page.textContent('#timer')).split(':').map(Number); return m * 60 + s; };
+  await page.waitForTimeout(2300);
+  const t1 = await secs();
+  check(t1 >= 2, 'timer advances: ' + await page.textContent('#timer'));
+  const setVis = (v) => page.evaluate((v) => {
+    Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+    Object.defineProperty(document, 'hidden', { value: v === 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, v);
+  await setVis('hidden');
+  const tHidden = await secs();
+  const savedHidden = (await sstate()).elapsed;
+  await page.waitForTimeout(2200);
+  check(await secs() === tHidden && (await sstate()).elapsed === savedHidden && savedHidden >= 2000,
+    `timer pauses while hidden (${tHidden}s, saved ${savedHidden} ms)`);
+  await setVis('visible');
+  await page.waitForTimeout(1300);
+  const tBack = await secs();
+  check(tBack >= tHidden + 1, `timer resumes when visible again (${tHidden}s -> ${tBack}s)`);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.waitForSelector('#code:text("M-48213")');
+  check(await secs() >= tBack, 'timer restored from the saved game after reload: ' + await page.textContent('#timer'));
+
+  // Daily puzzle for the current level, from the local date.
+  await page.click('#daily');
+  const dCode = Sudoku.dailyCode('medium', new Date());
+  await page.waitForFunction((c) => JSON.parse(localStorage.getItem('og.sudoku.v1')).code === c, dCode);
+  st = await sstate();
+  check(st.puzzle.join('') === Sudoku.fromCode(dCode).puzzle.join('') && await page.textContent('#code') === dCode &&
+    await page.isVisible('#daily-tag'), 'Daily loads today\'s medium puzzle and shows its code: ' + dCode);
+
+  // Share: no navigator.share in desktop headless Chromium, so it copies code + link.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://127.0.0.1:${PORT}` });
+  const hasShare = await page.evaluate(() => !!navigator.share);
+  await page.click('#share');
+  if (hasShare) {
+    check(true, 'share uses navigator.share (present)');
+  } else {
+    await page.waitForFunction(() => document.getElementById('status').textContent.length > 0);
+    const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+    const want = new URL('games/sudoku/?p=' + dCode, BASE).href;
+    check(clip.includes(dCode) && clip.includes(want) && (await page.textContent('#status')).includes(dCode),
+      'Share copies the code and ?p= link: ' + clip);
+  }
+  await page.screenshot({ path: path.join(OUT, 'sudoku-code-light.png') });
 
   // ---- 2048 ----
   await page.goto(BASE);
@@ -172,6 +257,19 @@ function startServer() {
   let fb = false;
   try { await page.goto(BASE + 'no-such-page/'); await page.waitForSelector('.card', { timeout: 5000 }); fb = true; } catch (e) { /* reported */ }
   check(fb, 'offline navigation fallback to the menu');
+
+  // A shared ?p= link opens that exact puzzle with the server gone and the network off.
+  let linkOk = false, linkMsg = '';
+  try {
+    await page.goto(BASE + 'games/sudoku/?p=h-42');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('og.sudoku.v1')).code === 'H-00042', null, { timeout: 8000 });
+    await page.waitForSelector('#code:text("H-00042")');
+    const lp = await sstate();
+    linkOk = lp.puzzle.join('') === Sudoku.fromCode('H-00042').puzzle.join('') &&
+      await shownPuzzle() === lp.puzzle.join('') && !page.url().includes('?p=');
+    linkMsg = page.url().replace(BASE, './');
+  } catch (e) { linkMsg = String(e).slice(0, 120); }
+  check(linkOk, 'offline ?p=H-00042 link loads that exact puzzle (then drops ?p): ' + linkMsg);
 
   // ---- dark mode screenshots (offline, from cache) ----
   await page.emulateMedia({ colorScheme: 'dark' });

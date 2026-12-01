@@ -46,6 +46,82 @@ test('sudoku: solves a known hard puzzle', () => {
     '812753649943682175675491283154237896369845721287169534521974368438526917796318452');
 });
 
+// ---------- Sudoku puzzle codes ----------
+const PINNED_M48213 = '602000000800060502051000000138290000000018000047006000905073081003009605080005039';
+const PINNED_DAILY_E_20261201 = 'E-74942';
+const CODES = ['E-00000', 'E-00001', 'E-48213', 'E-99999', 'M-00001', 'M-48213', 'M-71234', 'M-99999',
+  'H-00001', 'H-00042', 'H-48213', 'H-99999'];
+
+test('sudoku codes: same code gives the identical puzzle on repeated runs', () => {
+  for (const code of CODES) {
+    const a = Sudoku.fromCode(code);
+    for (let run = 0; run < 3; run++) {
+      // Interleave other generation and Math.random use: must not leak into the code's puzzle.
+      Sudoku.generate('medium');
+      const b = Sudoku.fromCode(code);
+      assert.equal(b.puzzle.join(''), a.puzzle.join(''), code + ' puzzle repeatable');
+      assert.equal(b.solution.join(''), a.solution.join(''), code + ' solution repeatable');
+    }
+    assert.equal(a.code, code);
+  }
+  // Pinned output: catches any change that would break codes already shared.
+  assert.equal(Sudoku.fromCode('M-48213').puzzle.join(''), PINNED_M48213);
+});
+
+test('sudoku codes: different seeds and levels give different puzzles', () => {
+  for (const d of ['E', 'M', 'H']) {
+    const seen = new Set();
+    for (let s = 0; s < 15; s++) seen.add(Sudoku.fromCode(`${d}-${s}`).puzzle.join(''));
+    assert.equal(seen.size, 15, d + ': 15 seeds give 15 different puzzles');
+  }
+  const e = Sudoku.fromCode('E-12345').solution.join('');
+  const m = Sudoku.fromCode('M-12345').solution.join('');
+  assert.notEqual(e, m, 'same number on another level is another grid');
+});
+
+test('sudoku codes: every coded puzzle has exactly one solution and the right level', () => {
+  const givens = { E: 40, M: 32 };
+  for (const d of ['E', 'M', 'H']) {
+    for (let s = 0; s < 20; s++) {
+      const g = Sudoku.fromCode(`${d}-${s * 4999}`);
+      assert.equal(Sudoku.countSolutions(g.puzzle, 2), 1, g.code + ' unique');
+      assert.deepEqual(Sudoku.solve(g.puzzle).solution, g.solution);
+      if (givens[d]) assert.equal(g.clues, givens[d], g.code + ' givens');
+      else assert.ok(g.clues >= 24 && g.clues <= 30, g.code + ' hard givens ' + g.clues);
+    }
+  }
+});
+
+test('sudoku codes: parsing and formatting', () => {
+  assert.deepEqual(Sudoku.parseCode('M-48213'), { difficulty: 'medium', seed: 48213, code: 'M-48213' });
+  assert.equal(Sudoku.parseCode(' m 48213 ').code, 'M-48213');
+  assert.equal(Sudoku.parseCode('h7').code, 'H-00007');
+  assert.equal(Sudoku.parseCode('E#00042').code, 'E-00042');
+  for (const bad of ['', 'X-123', 'M-', 'M-123456', 'M--1', '48213', 'M-12a', null, undefined]) {
+    assert.equal(Sudoku.parseCode(bad), null, 'invalid: ' + bad);
+    assert.equal(Sudoku.fromCode(bad), null);
+  }
+  assert.match(Sudoku.randomCode('hard'), /^H-\d{5}$/);
+  assert.equal(Sudoku.randomCode('easy', () => 0.999999), 'E-99999');
+});
+
+test('sudoku daily: seed is stable for a date and changes by day and level', () => {
+  const d1 = new Date(2026, 11, 1, 0, 5);
+  const d1late = new Date(2026, 11, 1, 23, 55);
+  const d2 = new Date(2026, 11, 2, 9, 0);
+  assert.equal(Sudoku.dateKey(d1), '20261201');
+  for (const lvl of ['easy', 'medium', 'hard']) {
+    const c = Sudoku.dailyCode(lvl, d1);
+    assert.equal(Sudoku.dailyCode(lvl, d1late), c, lvl + ' same all day');
+    assert.equal(Sudoku.dailyCode(lvl, new Date(d1.getTime())), c);
+    assert.notEqual(Sudoku.dailyCode(lvl, d2), c, lvl + ' changes next day');
+    assert.equal(Sudoku.parseCode(c).difficulty, lvl);
+  }
+  assert.equal(Sudoku.dailyCode('easy', d1), PINNED_DAILY_E_20261201);
+  const ms = new Set(['easy', 'medium', 'hard'].map((l) => Sudoku.dailyCode(l, d1).slice(2)));
+  assert.equal(ms.size, 3, 'levels get different daily seeds');
+});
+
 // ---------- 2048 ----------
 const mv = (values, dir) => {
   const r = G.move(G.fromValues(values), dir);

@@ -24,10 +24,10 @@ tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
 
 ```sh
 cd offline-apps
-python3 -m http.server 8000 --bind 127.0.0.1
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:8000/>. Service workers need `localhost`/`127.0.0.1`
+Open <http://127.0.0.1:8765/>. Service workers need `localhost`/`127.0.0.1`
 or HTTPS, so do not open the files with `file://`.
 
 ## Deploy

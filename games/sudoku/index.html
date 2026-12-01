@@ -25,8 +25,9 @@
   </header>
   <main class="sudoku">
     <div class="info">
+      <span class="code-wrap">Puzzle <b id="code" class="code">&ndash;</b> <span id="daily-tag" class="tag" hidden>Daily</span></span>
+      <span id="timer" class="timer" aria-label="Time">00:00</span>
       <span id="mistakes">Mistakes: 0</span>
-      <span id="status" role="status" aria-live="polite"></span>
     </div>
     <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
     <div class="tools">
@@ -35,19 +36,46 @@
       <button id="notes" class="btn" type="button" aria-pressed="false" title="Notes (N)">&#9998; Notes</button>
       <button id="new" class="btn" type="button">New</button>
     </div>
+    <div class="tools tools-3">
+      <button id="daily" class="btn" type="button" title="Today's puzzle, same for everyone">&#9733; Daily</button>
+      <button id="enter" class="btn" type="button" title="Play a puzzle code">Enter puzzle #</button>
+      <button id="share" class="btn" type="button" title="Share this puzzle">&#8599; Share</button>
+    </div>
     <div id="pad" class="pad" aria-label="Number pad"></div>
-    <p class="hint">Keys: arrows move, 1–9 enter, Backspace erases, N notes, U undo.</p>
+    <p class="hint">Keys: arrows move, 1–9 enter, Backspace erases, N notes, U undo. Timer pauses when you leave.</p>
   </main>
   <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
     <div class="panel">
       <h2 id="ov-title">Solved!</h2>
       <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Mistakes</dt><dd id="ov-mistakes"></dd>
+        <dt>Puzzle</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
       <div class="row">
         <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
         <button id="ov-close" class="btn" type="button">Close</button>
       </div>
     </div>
   </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter puzzle #</h2>
+      <p>Type the code your friend sees, like <b class="code">M-48213</b>.</p>
+      <label class="sr-only" for="code-input">Puzzle code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="12" placeholder="M-48213" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
   <script src="sudoku.js"></script>
   <script src="sudoku-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

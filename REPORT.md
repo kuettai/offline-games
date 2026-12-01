@@ -57,7 +57,8 @@ app served from a subfolder (`/offline-apps/`) like GitHub Pages: **35/35 checks
 
 ## Total size
 
-- Shipped app (the 20 precached files): **93,166 bytes (~91 KB)**. Icons PNGs are 46 KB of that.
+- Shipped app (20 precache URLs, 17 unique files; `./` and `./games/x/` are the same files as their `index.html`):
+  **90,627 bytes (~89 KB)**. Icons PNGs are 46 KB of that.
 - HTML/CSS/JS/SVG gzipped: ~13.5 KB.
 - Whole folder without `.git` (incl. tests, tools, docs): ~148 KB.
 

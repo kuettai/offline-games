@@ -1,12 +1,15 @@
-// Sudoku UI: board, number pad, notes, undo, mistakes, keyboard, saving.
+// Sudoku UI: board, number pad, notes, undo, mistakes, keyboard, saving,
+// puzzle codes (enter, share, ?p= links), daily puzzle, timer and best times.
 (function () {
   'use strict';
   var KEY = 'og.sudoku.v1';
+  var BEST_KEY = 'og.sudoku.best';
   var $ = function (id) { return document.getElementById(id); };
   var boardEl = $('board'), padEl = $('pad'), notesBtn = $('notes'), undoBtn = $('undo');
   var eraseBtn = $('erase'), newBtn = $('new'), diffSel = $('difficulty');
   var statusEl = $('status'), mistakesEl = $('mistakes');
-  var overlay = $('overlay');
+  var overlay = $('overlay'), codeOv = $('code-ov'), codeInput = $('code-input'), codeErr = $('code-err');
+  var codeEl = $('code'), dailyTag = $('daily-tag'), timerEl = $('timer');
 
   // Row, column and box neighbours of each cell.
   var PEERS = [];
@@ -24,6 +27,9 @@
   var notesMode = false;
   var cells = [];
   var padBtns = [];
+  var runningSince = 0;  // Date.now() when the clock last started; 0 = paused
+  var lastSaved = 0;
+  var toastTimer = 0;
 
   // ---- build DOM ----
   for (var k = 0; k < 81; k++) {
@@ -50,6 +56,8 @@
 
   // ---- state ----
   function save() {
+    syncClock();
+    lastSaved = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ }
   }
 
@@ -59,6 +67,8 @@
       if (s && s.values && s.values.length === 81 && s.solution && s.solution.length === 81 &&
           s.puzzle && s.puzzle.length === 81 && s.notes && s.notes.length === 81) {
         s.history = s.history || [];
+        s.elapsed = +s.elapsed || 0;
+        s.code = Sudoku.parseCode(s.code) ? s.code : null;  // saves from before codes have none
         return s;
       }
     } catch (e) { /* corrupt save: start fresh */ }
@@ -70,13 +80,20 @@
     return 0;
   }
 
-  function newGame(diff) {
+  // Start the puzzle for a code. daily: 'YYYYMMDD' when it is today's puzzle.
+  function newGame(code, daily) {
+    var c = Sudoku.parseCode(code);
+    if (!c) return;
+    stopClock();
     statusEl.textContent = 'Generating…';
     hideOverlay();
     setTimeout(function () {
-      var g = Sudoku.generate(diff);
+      var g = Sudoku.fromCode(c.code);
       S = {
-        difficulty: diff,
+        code: c.code,
+        daily: daily || null,
+        elapsed: 0,
+        difficulty: c.difficulty,
         puzzle: g.puzzle,
         solution: g.solution,
         values: g.puzzle.slice(),
@@ -86,11 +103,54 @@
         solved: false
       };
       sel = firstEmpty();
-      diffSel.value = diff;
+      diffSel.value = c.difficulty;
       statusEl.textContent = '';
       save();
       render();
+      startClock();
     }, 10);
+  }
+
+  function newRandom(diff) { newGame(Sudoku.randomCode(diff)); }
+
+  // ---- timer ----
+  function syncClock() {
+    if (!S || !runningSince) return;
+    var now = Date.now();
+    S.elapsed += now - runningSince;
+    runningSince = now;
+  }
+  function startClock() {
+    if (S && !S.solved && !runningSince && document.visibilityState !== 'hidden') runningSince = Date.now();
+    renderTime();
+  }
+  function stopClock() {
+    syncClock();
+    runningSince = 0;
+  }
+  function fmt(ms) {
+    var t = Math.floor(ms / 1000), m = Math.floor(t / 60), sec = t % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  function renderTime() {
+    if (!S) return;
+    syncClock();
+    timerEl.textContent = fmt(S.elapsed);
+  }
+  setInterval(function () {
+    if (!runningSince) return;
+    renderTime();
+    if (Date.now() - lastSaved > 5000) save();
+  }, 250);
+  // Pause when the page is hidden: tab switch, app in background, screen off.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { stopClock(); if (S) save(); }
+    else startClock();
+  });
+  window.addEventListener('pagehide', function () { if (S) save(); });
+
+  function loadBest() {
+    try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; }
   }
 
   function inProgress() {
@@ -104,6 +164,7 @@
 
   function input(v) {
     if (!S || S.solved || S.puzzle[sel]) return;
+    startClock();
     var i = sel;
     if (notesMode && v) {
       if (S.values[i]) return;
@@ -140,9 +201,23 @@
 
   function checkWin() {
     for (var i = 0; i < 81; i++) if (S.values[i] !== S.solution[i]) return;
+    stopClock();
     S.solved = true;
-    $('ov-text').textContent = 'You solved a ' + S.difficulty + ' puzzle with ' +
-      S.mistakes + (S.mistakes === 1 ? ' mistake.' : ' mistakes.');
+    var best = loadBest(), prev = best[S.difficulty], isBest = !prev || S.elapsed < prev;
+    if (isBest) {
+      best[S.difficulty] = S.elapsed;
+      try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
+    }
+    showResult(isBest && prev ? ' (new best!)' : '');
+  }
+
+  function showResult(bestNote) {
+    var best = loadBest()[S.difficulty];
+    $('ov-text').textContent = 'You solved ' + (S.daily ? "today's " : 'a ') + S.difficulty + ' puzzle.';
+    $('ov-time').textContent = fmt(S.elapsed);
+    $('ov-mistakes').textContent = String(S.mistakes);
+    $('ov-code').textContent = S.code || '–';
+    $('ov-best').textContent = best ? fmt(best) + ' ' + S.difficulty + (bestNote || '') : '–';
     overlay.classList.add('show');
     $('ov-new').focus();
   }
@@ -189,6 +264,9 @@
     }
     padBtns.forEach(function (b, idx) { b.classList.toggle('done', placed[idx + 1] === 9); });
     mistakesEl.textContent = 'Mistakes: ' + S.mistakes;
+    codeEl.textContent = S.code || '–';
+    dailyTag.hidden = !(S.daily && S.daily === Sudoku.dateKey());
+    renderTime();
     undoBtn.disabled = S.history.length === 0 || S.solved;
     notesBtn.setAttribute('aria-pressed', String(notesMode));
     if (focused) cells[sel].focus();
@@ -206,11 +284,57 @@
 
   function confirmNew(diff) {
     if (!inProgress() || window.confirm('Start a new ' + diff + ' game? Your current game will be lost.')) {
-      newGame(diff);
+      newRandom(diff);
       return true;
     }
     return false;
   }
+
+  // Play a code (from the dialog, a link or Daily). Returns false if cancelled.
+  function playCode(code, daily) {
+    var c = Sudoku.parseCode(code);
+    if (!c) return false;
+    if (S && S.code === c.code) {  // already playing it: keep progress
+      hideOverlay();
+      if (S.solved) showResult('');
+      return true;
+    }
+    if (inProgress() && !window.confirm('Play puzzle ' + c.code + '? Your current game will be lost.')) return false;
+    newGame(c.code, daily);
+    return true;
+  }
+
+  function toast(msg) {
+    statusEl.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { statusEl.textContent = ''; }, 5000);
+  }
+
+  // navigator.share when there is one (phones), else copy to the clipboard.
+  function share(text) {
+    if (!S || !S.code) return;
+    var url = new URL('./?p=' + S.code, location.href).href;
+    if (navigator.share) {
+      navigator.share({ title: 'Sudoku ' + S.code, text: text, url: url }).catch(function () { /* cancelled */ });
+      return;
+    }
+    var all = text + ' ' + url;
+    var shown = function () { toast('Code ' + S.code + ' · ' + url); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(all).then(function () { toast('Copied: ' + all); }, shown);
+    } else {
+      shown();
+    }
+  }
+
+  function openCodeDialog() {
+    codeInput.value = '';
+    codeErr.textContent = '';
+    codeInput.removeAttribute('aria-invalid');
+    codeOv.classList.add('show');
+    codeInput.focus();
+  }
+  function closeCodeDialog() { codeOv.classList.remove('show'); }
 
   // ---- events ----
   boardEl.addEventListener('click', function (e) {
@@ -228,11 +352,38 @@
   diffSel.addEventListener('change', function () {
     if (!confirmNew(diffSel.value)) diffSel.value = S.difficulty;
   });
-  $('ov-new').addEventListener('click', function () { newGame(diffSel.value); });
+  $('ov-new').addEventListener('click', function () { newRandom(diffSel.value); });
   $('ov-close').addEventListener('click', hideOverlay);
+  $('ov-share').addEventListener('click', function () {
+    share('I solved Sudoku ' + S.code + ' in ' + fmt(S.elapsed) + ' with ' + S.mistakes +
+      (S.mistakes === 1 ? ' mistake' : ' mistakes') + '. Can you beat it?');
+  });
+  $('share').addEventListener('click', function () { share('Play Sudoku puzzle ' + S.code + ' with me.'); });
+  $('daily').addEventListener('click', function () {
+    var now = new Date();
+    playCode(Sudoku.dailyCode(diffSel.value, now), Sudoku.dateKey(now));
+  });
+  $('enter').addEventListener('click', openCodeDialog);
+  $('code-cancel').addEventListener('click', closeCodeDialog);
+  $('code-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var c = Sudoku.parseCode(codeInput.value);
+    if (!c) {
+      codeErr.textContent = 'That is not a puzzle code. Use E, M or H, then up to 5 digits, like M-48213.';
+      codeInput.setAttribute('aria-invalid', 'true');
+      codeInput.focus();
+      return;
+    }
+    closeCodeDialog();
+    playCode(c.code, null);
+  });
 
   document.addEventListener('keydown', function (e) {
     if (!S) return;
+    if (codeOv.classList.contains('show')) {
+      if (e.key === 'Escape') closeCodeDialog();
+      return;
+    }
     var tag = e.target.tagName;
     if (tag === 'SELECT' || tag === 'INPUT') return;
     if (overlay.classList.contains('show')) {
@@ -254,12 +405,21 @@
   });
 
   // ---- start ----
+  // A link like ./?p=M-48213 opens that puzzle. The service worker ignores the
+  // query string, so this works offline too.
   S = load();
+  var linked = Sudoku.parseCode(new URLSearchParams(location.search).get('p'));
   if (S) {
     diffSel.value = S.difficulty;
     sel = firstEmpty();
     render();
-  } else {
-    newGame('easy');
+    if (!S.solved) startClock();
+  }
+  if (linked) {
+    // Drop ?p= so a reload does not ask again.
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+    if (!playCode(linked.code, null) && !S) newRandom('easy');
+  } else if (!S) {
+    newRandom('easy');
   }
 })();

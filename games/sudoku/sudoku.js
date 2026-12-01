@@ -132,9 +132,72 @@
     return true;
   }
 
+  // ---- puzzle codes ----
+  // A code is a level letter and a seed of up to 5 digits, like "M-48213".
+  // The same code builds the same puzzle on any device: every random choice
+  // in generate() comes from the seeded rng, and mulberry32 is integer-only.
+  var LEVELS = { E: 'easy', M: 'medium', H: 'hard' };
+  var LETTERS = { easy: 'E', medium: 'M', hard: 'H' };
+  var MAX_SEED = 100000;
+
+  function formatCode(difficulty, seed) {
+    var s = String(seed);
+    while (s.length < 5) s = '0' + s;
+    return LETTERS[difficulty] + '-' + s;
+  }
+
+  // Accepts "M-48213", "m 48213", "M48213", "M-7". Returns null if invalid.
+  function parseCode(text) {
+    var m = /^\s*([EMH])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text || ''));
+    if (!m) return null;
+    var difficulty = LEVELS[m[1].toUpperCase()];
+    var seed = parseInt(m[2], 10);
+    return { difficulty: difficulty, seed: seed, code: formatCode(difficulty, seed) };
+  }
+
+  // Mix the level in, so E-00001 and M-00001 do not share a full grid.
+  function rngForCode(difficulty, seed) {
+    var level = { easy: 1, medium: 2, hard: 3 }[difficulty];
+    return mulberry32((seed * 4 + level) >>> 0);
+  }
+
+  function fromCode(text) {
+    var c = parseCode(text);
+    if (!c) return null;
+    var g = generate(c.difficulty, rngForCode(c.difficulty, c.seed));
+    g.code = c.code;
+    g.seed = c.seed;
+    return g;
+  }
+
+  function randomCode(difficulty, rnd) {
+    return formatCode(difficulty, Math.floor((rnd || Math.random)() * MAX_SEED));
+  }
+
+  // "YYYYMMDD" from the device's local date.
+  function dateKey(date) {
+    var d = date || new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  }
+
+  // Daily code: the seed is a hash (FNV-1a) of the local date and the level,
+  // so everyone gets the same puzzle that day with no network.
+  function dailyCode(difficulty, date) {
+    var s = dateKey(date) + LETTERS[difficulty], h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+    return formatCode(difficulty, h % MAX_SEED);
+  }
+
   var api = {
     BOX: BOX,
     DIFFICULTIES: DIFFICULTIES,
+    formatCode: formatCode,
+    parseCode: parseCode,
+    fromCode: fromCode,
+    randomCode: randomCode,
+    dateKey: dateKey,
+    dailyCode: dailyCode,
     solve: solve,
     countSolutions: countSolutions,
     generate: generate,
