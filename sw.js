@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever any file changes, so users get the new files.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -24,6 +24,10 @@ const PRECACHE = [
   './games/sudoku/sudoku.css',
   './games/sudoku/sudoku.js',
   './games/sudoku/sudoku-ui.js',
+  './games/sudoku/lists/hard.js',
+  './games/sudoku/lists/expert.js',
+  './games/sudoku/lists/master.js',
+  './games/sudoku/lists/extreme.js',
   './games/2048/',
   './games/2048/index.html',
   './games/2048/2048.css',

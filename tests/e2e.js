@@ -7,6 +7,7 @@ const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 // Node copy of the logic: the browser must build the same puzzle from a code.
 const Sudoku = require('../games/sudoku/sudoku.js');
+for (const n of ['hard', 'expert', 'master', 'extreme']) require(`../games/sudoku/lists/${n}.js`);
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out');
@@ -132,7 +133,7 @@ function startServer() {
   check(st.puzzle.join('') === Sudoku.fromCode(codeShown).puzzle.join(''), 'browser puzzle for the shown code equals Node puzzle');
 
   await page.click('#enter');
-  await page.fill('#code-input', 'X-12');
+  await page.fill('#code-input', 'Q-12');  // bad letter (X is a level now)
   await page.click('#code-go');
   check((await page.textContent('#code-err')).length > 10 && await page.locator('#code-ov.show').count() === 1,
     'bad code shows a friendly error and keeps the dialog open');
@@ -194,6 +195,59 @@ function startServer() {
       'Share copies the code and ?p= link: ' + clip);
   }
   await page.screenshot({ path: path.join(OUT, 'sudoku-code-light.png') });
+
+  // ---- sudoku: list levels (Hard K, Expert X, Master S, Extreme Z) ----
+  const opts = await page.$$eval('#difficulty option', (os) => os.map((o) => o.value + ':' + o.textContent));
+  check(opts.join(',') === 'easy:Easy,medium:Medium,khard:Hard,expert:Expert,master:Master,extreme:Extreme,hard:Classic hard',
+    'level picker lists all levels in order: ' + opts.join(','));
+  for (const [diff, L] of [['khard', 'K'], ['expert', 'X'], ['master', 'S'], ['extreme', 'Z']]) {
+    await page.selectOption('#difficulty', diff);
+    await page.waitForFunction((d) => JSON.parse(localStorage.getItem('og.sudoku.v1')).difficulty === d, diff);
+    st = await sstate();
+    const shownCode = await page.textContent('#code');
+    const node = Sudoku.fromCode(shownCode);
+    check(new RegExp('^' + L + '-\\d{4}$').test(shownCode) && shownCode === st.code && node &&
+      st.puzzle.join('') === node.puzzle.join('') && await shownPuzzle() === node.puzzle.join('') &&
+      Sudoku.list(diff).includes(node.puzzle.join('')),
+      `${diff} level loads a list puzzle and shows its code: ${shownCode}`);
+  }
+  // Expert daily: D-<date>-X, same as Node, Daily tag shown.
+  await page.selectOption('#difficulty', 'expert');
+  await page.click('#daily');
+  const xDaily = Sudoku.dailyCode('expert', new Date());
+  await page.waitForFunction((c) => JSON.parse(localStorage.getItem('og.sudoku.v1')).code === c, xDaily);
+  st = await sstate();
+  check(/^D-\d{8}-X$/.test(xDaily) && await page.textContent('#code') === xDaily && await page.isVisible('#daily-tag') &&
+    st.puzzle.join('') === Sudoku.fromCode(xDaily).puzzle.join('') && await shownPuzzle() === st.puzzle.join(''),
+    'Expert daily shows its code and the same shuffled puzzle as Node: ' + xDaily);
+  // Notes and undo on a list level.
+  const xf = st.values.indexOf(0);
+  await page.locator('.cell').nth(xf).click();
+  await page.keyboard.press('n'); await page.keyboard.press('5'); await page.keyboard.press('n');
+  const xw = (st.solution[xf] % 9) + 1;
+  await page.keyboard.press(String(xw));
+  const xs1 = await sstate();
+  await page.keyboard.press('u');
+  const xs2 = await sstate();
+  check(xs1.values[xf] === xw && xs1.mistakes === 1 && xs2.values[xf] === 0 && xs2.notes[xf] === (1 << 5),
+    'notes, mistakes and undo work on an Expert puzzle');
+  // Solve it: best time saved under Expert, shown with its label.
+  for (let i = 0; i < 81; i++) {
+    if (!st.puzzle[i]) { await page.locator('.cell').nth(i).click(); await page.keyboard.press(String(st.solution[i])); }
+  }
+  const bestX = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.best')));
+  check(await page.locator('#overlay.show').count() === 1 && bestX.expert > 0 && bestX.hard > 0 &&
+    (await page.textContent('#ov-best')).includes('Expert') && (await page.textContent('#ov-text')).includes("today's Expert"),
+    'solving Expert saves a best time per level: ' + await page.textContent('#ov-best'));
+  await page.click('#ov-close');
+  // Enter puzzle # with a code past the end of the list: friendly "update the app".
+  await page.click('#enter');
+  await page.fill('#code-input', 'X-0412');
+  await page.click('#code-go');
+  check(/not in this version/.test(await page.textContent('#code-err')) && await page.locator('#code-ov.show').count() === 1,
+    'Enter puzzle # X-0412 (past the list) says to update the app');
+  await page.click('#code-cancel');
+  await page.screenshot({ path: path.join(OUT, 'sudoku-expert-light.png') });
 
   // ---- 2048 ----
   await page.goto(BASE);
@@ -270,6 +324,29 @@ function startServer() {
     linkMsg = page.url().replace(BASE, './');
   } catch (e) { linkMsg = String(e).slice(0, 120); }
   check(linkOk, 'offline ?p=H-00042 link loads that exact puzzle (then drops ?p): ' + linkMsg);
+
+  // List-level links offline: X-0212 opens that list puzzle; a D- daily link opens the same daily.
+  for (const [link, want] of [['x-212', 'X-0212'], [Sudoku.dailyCode('extreme', new Date()), Sudoku.dailyCode('extreme', new Date())]]) {
+    let ok = false, msg = '';
+    try {
+      await page.goto(BASE + 'games/sudoku/?p=' + link);
+      await page.waitForFunction((c) => JSON.parse(localStorage.getItem('og.sudoku.v1')).code === c, want, { timeout: 8000 });
+      await page.waitForSelector(`#code:text("${want}")`);
+      const lp = await sstate();
+      ok = lp.puzzle.join('') === Sudoku.fromCode(want).puzzle.join('') && await shownPuzzle() === lp.puzzle.join('');
+      msg = want;
+    } catch (e) { msg = String(e).slice(0, 120); }
+    check(ok, 'offline ?p=' + link + ' link loads that exact puzzle: ' + msg);
+  }
+  let tooNew = false, tooNewMsg = '';
+  try {
+    const before = (await sstate()).code;
+    await page.goto(BASE + 'games/sudoku/?p=X-0412');
+    await page.waitForFunction(() => /not in this version/.test(document.getElementById('status').textContent), null, { timeout: 5000 });
+    tooNewMsg = await page.textContent('#status');
+    tooNew = (await sstate()).code === before && await page.textContent('#code') === before;
+  } catch (e) { tooNewMsg = String(e).slice(0, 120); }
+  check(tooNew, 'offline ?p=X-0412 (past the list) shows "update the app" and keeps the game: ' + tooNewMsg);
 
   // ---- dark mode screenshots (offline, from cache) ----
   await page.emulateMedia({ colorScheme: 'dark' });

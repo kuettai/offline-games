@@ -83,7 +83,7 @@
   // Start the puzzle for a code. daily: 'YYYYMMDD' when it is today's puzzle.
   function newGame(code, daily) {
     var c = Sudoku.parseCode(code);
-    if (!c) return;
+    if (!c || c.missing) return;
     stopClock();
     statusEl.textContent = 'Generating…';
     hideOverlay();
@@ -112,6 +112,8 @@
   }
 
   function newRandom(diff) { newGame(Sudoku.randomCode(diff)); }
+
+  function label(diff) { return Sudoku.LABELS[diff] || diff; }
 
   // ---- timer ----
   function syncClock() {
@@ -213,11 +215,11 @@
 
   function showResult(bestNote) {
     var best = loadBest()[S.difficulty];
-    $('ov-text').textContent = 'You solved ' + (S.daily ? "today's " : 'a ') + S.difficulty + ' puzzle.';
+    $('ov-text').textContent = 'You solved ' + (S.daily ? "today's " : 'a ') + label(S.difficulty) + ' puzzle.';
     $('ov-time').textContent = fmt(S.elapsed);
     $('ov-mistakes').textContent = String(S.mistakes);
     $('ov-code').textContent = S.code || '–';
-    $('ov-best').textContent = best ? fmt(best) + ' ' + S.difficulty + (bestNote || '') : '–';
+    $('ov-best').textContent = best ? fmt(best) + ' ' + label(S.difficulty) + (bestNote || '') : '–';
     overlay.classList.add('show');
     $('ov-new').focus();
   }
@@ -283,7 +285,7 @@
   }
 
   function confirmNew(diff) {
-    if (!inProgress() || window.confirm('Start a new ' + diff + ' game? Your current game will be lost.')) {
+    if (!inProgress() || window.confirm('Start a new ' + label(diff) + ' game? Your current game will be lost.')) {
       newRandom(diff);
       return true;
     }
@@ -294,6 +296,11 @@
   function playCode(code, daily) {
     var c = Sudoku.parseCode(code);
     if (!c) return false;
+    if (c.missing) {
+      toast('Puzzle ' + c.code + ' is not in this version of the app. Update the app, then try again.');
+      return false;
+    }
+    daily = daily || c.date || null;  // a shared D- code is that day's daily
     if (S && S.code === c.code) {  // already playing it: keep progress
       hideOverlay();
       if (S.solved) showResult('');
@@ -368,8 +375,9 @@
   $('code-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var c = Sudoku.parseCode(codeInput.value);
-    if (!c) {
-      codeErr.textContent = 'That is not a puzzle code. Use E, M or H, then up to 5 digits, like M-48213.';
+    if (!c || c.missing) {
+      codeErr.textContent = c ? 'Puzzle ' + c.code + ' is not in this version of the app. Update the app, then try again.'
+        : 'That is not a puzzle code. Use a level letter and a number, like X-0412 or M-48213.';
       codeInput.setAttribute('aria-invalid', 'true');
       codeInput.focus();
       return;

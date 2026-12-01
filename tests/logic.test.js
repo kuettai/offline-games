@@ -97,7 +97,7 @@ test('sudoku codes: parsing and formatting', () => {
   assert.equal(Sudoku.parseCode(' m 48213 ').code, 'M-48213');
   assert.equal(Sudoku.parseCode('h7').code, 'H-00007');
   assert.equal(Sudoku.parseCode('E#00042').code, 'E-00042');
-  for (const bad of ['', 'X-123', 'M-', 'M-123456', 'M--1', '48213', 'M-12a', null, undefined]) {
+  for (const bad of ['', 'Q-123', 'M-', 'M-123456', 'M--1', '48213', 'M-12a', null, undefined]) {
     assert.equal(Sudoku.parseCode(bad), null, 'invalid: ' + bad);
     assert.equal(Sudoku.fromCode(bad), null);
   }
@@ -120,6 +120,111 @@ test('sudoku daily: seed is stable for a date and changes by day and level', () 
   assert.equal(Sudoku.dailyCode('easy', d1), PINNED_DAILY_E_20261201);
   const ms = new Set(['easy', 'medium', 'hard'].map((l) => Sudoku.dailyCode(l, d1).slice(2)));
   assert.equal(ms.size, 3, 'levels get different daily seeds');
+});
+
+// ---------- Sudoku list levels (K, X, S, Z) ----------
+const fs = require('node:fs');
+const path = require('node:path');
+for (const n of ['hard', 'expert', 'master', 'extreme']) require(`../games/sudoku/lists/${n}.js`);
+const Grader = require('../tools/sudoku-lists/grader.js');  // build-time tool, not shipped
+const LIST_LEVELS = { khard: ['K', 'hard'], expert: ['X', 'expert'], master: ['S', 'master'], extreme: ['Z', 'extreme'] };
+const MAIN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'main-codes.json'), 'utf8'));
+
+test('sudoku lists: 300 puzzles per level, each with one solution, graded to its level', () => {
+  assert.equal(Sudoku.DAILY_N, 300);
+  for (const [diff, [, name]] of Object.entries(LIST_LEVELS)) {
+    const list = Sudoku.list(diff);
+    assert.equal(list.length, 300, name + ' length');
+    assert.equal(new Set(list).size, 300, name + ' no duplicates');
+    list.forEach((s, i) => {
+      assert.match(s, /^[0-9]{81}$/, `${name} #${i} format`);
+      const p = s.split('').map(Number);
+      assert.equal(Sudoku.countSolutions(p, 2), 1, `${name} #${i} unique`);
+      assert.equal(Grader.grade(p).name, name, `${name} #${i} grade`);
+    });
+  }
+});
+
+test('sudoku lists: list files say append-only at the top', () => {
+  for (const n of ['hard', 'expert', 'master', 'extreme']) {
+    const head = fs.readFileSync(path.join(__dirname, '..', 'games', 'sudoku', 'lists', n + '.js'), 'utf8').slice(0, 400);
+    assert.match(head, /APPEND-ONLY: never reorder, remove or edit/);
+  }
+});
+
+test('sudoku list codes: round-trip, exact puzzle, too-new and bad codes', () => {
+  for (const [diff, [L]] of Object.entries(LIST_LEVELS)) {
+    for (const i of [0, 1, 7, 42, 299, 412 % 300]) {
+      const code = `${L}-${String(i).padStart(4, '0')}`;
+      assert.equal(Sudoku.formatCode(diff, i), code);
+      assert.deepEqual(Sudoku.parseCode(code), { difficulty: diff, index: i, code });
+      assert.equal(Sudoku.parseCode(` ${L.toLowerCase()} ${i} `).code, code);
+      assert.equal(Sudoku.parseCode(`${L}${i}`).code, code);
+      const g = Sudoku.fromCode(code);
+      assert.equal(g.code, code);
+      assert.equal(g.difficulty, diff);
+      assert.equal(g.puzzle.join(''), Sudoku.list(diff)[i]);
+      assert.ok(Sudoku.isValidSolution(g.solution));
+      g.puzzle.forEach((v, k) => { if (v) assert.equal(v, g.solution[k]); });
+      assert.equal(Sudoku.fromCode(code).puzzle.join(''), g.puzzle.join(''), 'repeatable');
+    }
+    const r = Sudoku.randomCode(diff);
+    assert.match(r, new RegExp(`^${L}-\\d{4}$`));
+    assert.ok(!Sudoku.parseCode(r).missing);
+    assert.equal(Sudoku.randomCode(diff, () => 0.999999), `${L}-0299`);
+    // Past the end of this app's list: valid shape, but "update the app".
+    assert.equal(Sudoku.parseCode(`${L}-0300`).missing, true);
+    assert.equal(Sudoku.fromCode(`${L}-9999`), null);
+    for (const bad of [`${L}-12345`, `${L}-`, `${L}--1`, `${L}-1a`]) assert.equal(Sudoku.parseCode(bad), null, bad);
+  }
+  assert.equal(Sudoku.fromCode('X-0412'), null, 'X-0412 needs 413+ Expert puzzles');
+  assert.equal(Sudoku.parseCode('X-0412').missing, true);
+});
+
+test('sudoku: old E/M/H codes give the same puzzles as main (4778e4c)', () => {
+  const entries = Object.entries(MAIN.codes);
+  assert.ok(entries.length >= 15);
+  for (const [code, want] of entries) {
+    const g = Sudoku.fromCode(code);
+    assert.equal(g.puzzle.join('') + '/' + g.solution.join(''), want, code);
+    assert.equal(g.code, code);
+  }
+  for (const [k, want] of Object.entries(MAIN.daily)) {
+    const [d, lvl] = k.split('-');
+    const date = new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6), 12);
+    assert.equal(Sudoku.dailyCode(lvl, date), want, k);
+  }
+});
+
+test('sudoku daily for list levels: same code all day, shuffled base, still one solution', () => {
+  const seenCodes = new Set();
+  for (let day = 0; day < 40; day++) {
+    const date = new Date(2026, 11, 1 + day, 0, 5);
+    const late = new Date(2026, 11, 1 + day, 23, 55);
+    const key = Sudoku.dateKey(date);
+    const dayNo = Math.round(Date.UTC(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6)) / 864e5);
+    for (const [diff, [L, name]] of Object.entries(LIST_LEVELS)) {
+      const code = Sudoku.dailyCode(diff, date);
+      assert.equal(code, `D-${key}-${L}`);
+      assert.equal(Sudoku.dailyCode(diff, late), code, 'same all day');
+      const c = Sudoku.parseCode(code.toLowerCase());
+      assert.equal(c.code, code);
+      assert.equal(c.index, dayNo % 300);
+      const g = Sudoku.fromCode(code);
+      const again = Sudoku.fromCode(code);
+      assert.equal(again.puzzle.join(''), g.puzzle.join(''), 'everyone gets the same daily');
+      assert.equal(Sudoku.countSolutions(g.puzzle, 2), 1, code + ' unique');
+      assert.ok(Sudoku.isValidSolution(g.solution));
+      assert.equal(g.clues, Sudoku.list(diff)[c.index].replace(/0/g, '').length, 'same clue count');
+      assert.notEqual(g.puzzle.join(''), Sudoku.list(diff)[c.index], 'shuffled, not the plain list entry');
+      if (day < 10) assert.equal(Grader.grade(g.puzzle).name, name, code + ' keeps its grade');
+      seenCodes.add(g.puzzle.join(''));
+    }
+  }
+  assert.equal(seenCodes.size, 160, '40 days x 4 levels, all different');
+  for (const bad of ['D-20261301-X', 'D-20260230-K', 'D-2026121-X', 'D-20261201-E', 'D-20261201']) {
+    assert.equal(Sudoku.parseCode(bad), null, bad);
+  }
 });
 
 // ---------- 2048 ----------

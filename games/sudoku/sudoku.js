@@ -133,26 +133,78 @@
   }
 
   // ---- puzzle codes ----
-  // A code is a level letter and a seed of up to 5 digits, like "M-48213".
-  // The same code builds the same puzzle on any device: every random choice
-  // in generate() comes from the seeded rng, and mulberry32 is integer-only.
-  var LEVELS = { E: 'easy', M: 'medium', H: 'hard' };
-  var LETTERS = { easy: 'E', medium: 'M', hard: 'H' };
+  // Two kinds of level:
+  // - Live levels (E, M, H): the code is a seed of up to 5 digits, like "M-48213".
+  //   The same code builds the same puzzle on any device: every random choice
+  //   in generate() comes from the seeded rng, and mulberry32 is integer-only.
+  //   Do not change generate(), DIFFICULTIES, shuffle or solve(): old codes would change.
+  // - List levels (K, X, S, Z): the code is an index into a pre-made list, like
+  //   "X-0412". The lists (lists/*.js) were built and graded by solving technique
+  //   on a dev machine (tools/sudoku-lists/). They are append-only.
+  var LEVELS = { E: 'easy', M: 'medium', H: 'hard', K: 'khard', X: 'expert', S: 'master', Z: 'extreme' };
+  var LETTERS = {};
+  for (var lt in LEVELS) LETTERS[LEVELS[lt]] = lt;
+  // difficulty -> name of its list in SudokuLists
+  var LISTS = { khard: 'hard', expert: 'expert', master: 'master', extreme: 'extreme' };
+  // Picker order and names. 'hard' is the old seeded Hard, kept so H- codes still play.
+  var ORDER = ['easy', 'medium', 'khard', 'expert', 'master', 'extreme', 'hard'];
+  var LABELS = { easy: 'Easy', medium: 'Medium', khard: 'Hard', expert: 'Expert', master: 'Master',
+    extreme: 'Extreme', hard: 'Classic hard' };
   var MAX_SEED = 100000;
+  // Frozen at the v1 list size, so a later, longer list still picks the same daily.
+  var DAILY_N = 300;
 
-  function formatCode(difficulty, seed) {
-    var s = String(seed);
-    while (s.length < 5) s = '0' + s;
-    return LETTERS[difficulty] + '-' + s;
+  function isList(difficulty) { return Object.prototype.hasOwnProperty.call(LISTS, difficulty); }
+
+  function list(difficulty) {
+    var all = (typeof globalThis !== 'undefined' ? globalThis : root).SudokuLists || {};
+    return all[LISTS[difficulty]] || [];
   }
 
-  // Accepts "M-48213", "m 48213", "M48213", "M-7". Returns null if invalid.
+  function pad(n, w) {
+    var s = String(n);
+    while (s.length < w) s = '0' + s;
+    return s;
+  }
+
+  function formatCode(difficulty, n) {
+    return LETTERS[difficulty] + '-' + pad(n, isList(difficulty) ? 4 : 5);
+  }
+
+  // Day number of a "YYYYMMDD" key (days since 1970-01-01), or -1 if not a real date.
+  function dayNumber(key) {
+    var y = +key.slice(0, 4), m = +key.slice(4, 6), d = +key.slice(6, 8);
+    var t = Date.UTC(y, m - 1, d), dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return -1;
+    return Math.round(t / 86400000);
+  }
+
+  // Accepts "M-48213", "m 48213", "M48213", "M-7" (live), "X-0412", "x412" (list)
+  // and "D-20261201-X" (daily of a list level). Returns null if invalid.
+  // A list code past the end of this app's list gets missing: true (app too old).
   function parseCode(text) {
-    var m = /^\s*([EMH])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text || ''));
-    if (!m) return null;
-    var difficulty = LEVELS[m[1].toUpperCase()];
-    var seed = parseInt(m[2], 10);
-    return { difficulty: difficulty, seed: seed, code: formatCode(difficulty, seed) };
+    var t = String(text == null ? '' : text);
+    var m = /^\s*([EMH])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(t);
+    if (m) {
+      var difficulty = LEVELS[m[1].toUpperCase()];
+      var seed = parseInt(m[2], 10);
+      return { difficulty: difficulty, seed: seed, code: formatCode(difficulty, seed) };
+    }
+    m = /^\s*([KXSZ])\s*[-\s#]?\s*(\d{1,4})\s*$/i.exec(t);
+    if (m) {
+      var dl = LEVELS[m[1].toUpperCase()], index = parseInt(m[2], 10);
+      var c = { difficulty: dl, index: index, code: formatCode(dl, index) };
+      if (index >= list(dl).length) c.missing = true;
+      return c;
+    }
+    m = /^\s*D\s*-?\s*(\d{8})\s*-?\s*([KXSZ])\s*$/i.exec(t);
+    if (m && dayNumber(m[1]) >= 0) {
+      var dd = LEVELS[m[2].toUpperCase()], day = dayNumber(m[1]);
+      var dc = { difficulty: dd, index: day % DAILY_N, date: m[1], code: 'D-' + m[1] + '-' + m[2].toUpperCase() };
+      if (dc.index >= list(dd).length) dc.missing = true;
+      return dc;
+    }
+    return null;
   }
 
   // Mix the level in, so E-00001 and M-00001 do not share a full grid.
@@ -161,17 +213,55 @@
     return mulberry32((seed * 4 + level) >>> 0);
   }
 
+  // Same puzzle, new look: relabel digits, shuffle bands and rows inside bands,
+  // the same for columns, maybe transpose. Keeps one solution and the techniques
+  // needed. Used for the daily so it never looks like a repeat.
+  function transform(p, rng) {
+    var dig = [0].concat(shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng));
+    function perm() {
+      var out = [];
+      shuffle([0, 1, 2], rng).forEach(function (b) {
+        shuffle([0, 1, 2], rng).forEach(function (r) { out.push(b * 3 + r); });
+      });
+      return out;
+    }
+    var rows = perm(), cols = perm(), tr = rng() < 0.5, q = new Array(81);
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) q[tr ? c * 9 + r : r * 9 + c] = dig[p[rows[r] * 9 + cols[c]]];
+    }
+    return q;
+  }
+
   function fromCode(text) {
     var c = parseCode(text);
-    if (!c) return null;
-    var g = generate(c.difficulty, rngForCode(c.difficulty, c.seed));
+    if (!c || c.missing) return null;
+    var g;
+    if (!isList(c.difficulty)) {
+      g = generate(c.difficulty, rngForCode(c.difficulty, c.seed));
+      g.seed = c.seed;
+    } else {
+      var puzzle = list(c.difficulty)[c.index].split('').map(Number);
+      if (c.date) {
+        var level = { khard: 1, expert: 2, master: 3, extreme: 4 }[c.difficulty];
+        puzzle = transform(puzzle, mulberry32((dayNumber(c.date) * 8 + level) >>> 0));
+        g = { date: c.date };
+      } else {
+        g = {};
+      }
+      g.puzzle = puzzle;
+      g.solution = solve(puzzle).solution;
+      g.difficulty = c.difficulty;
+      g.clues = puzzle.filter(Boolean).length;
+      g.index = c.index;
+    }
     g.code = c.code;
-    g.seed = c.seed;
     return g;
   }
 
   function randomCode(difficulty, rnd) {
-    return formatCode(difficulty, Math.floor((rnd || Math.random)() * MAX_SEED));
+    var r = (rnd || Math.random)();
+    if (isList(difficulty)) return formatCode(difficulty, Math.floor(r * list(difficulty).length));
+    return formatCode(difficulty, Math.floor(r * MAX_SEED));
   }
 
   // "YYYYMMDD" from the device's local date.
@@ -181,9 +271,11 @@
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
   }
 
-  // Daily code: the seed is a hash (FNV-1a) of the local date and the level,
-  // so everyone gets the same puzzle that day with no network.
+  // Daily code, the same for everyone that day with no network.
+  // Live levels: the seed is a hash (FNV-1a) of the local date and the level.
+  // List levels: "D-YYYYMMDD-X" = list[day % 300], shuffled by the date (see transform).
   function dailyCode(difficulty, date) {
+    if (isList(difficulty)) return 'D-' + dateKey(date) + '-' + LETTERS[difficulty];
     var s = dateKey(date) + LETTERS[difficulty], h = 0x811c9dc5;
     for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
     return formatCode(difficulty, h % MAX_SEED);
@@ -192,6 +284,12 @@
   var api = {
     BOX: BOX,
     DIFFICULTIES: DIFFICULTIES,
+    ORDER: ORDER,
+    LABELS: LABELS,
+    DAILY_N: DAILY_N,
+    isList: isList,
+    list: list,
+    transform: transform,
     formatCode: formatCode,
     parseCode: parseCode,
     fromCode: fromCode,

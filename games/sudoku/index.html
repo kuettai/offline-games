@@ -20,7 +20,11 @@
     <select id="difficulty" class="btn end" aria-label="Difficulty">
       <option value="easy">Easy</option>
       <option value="medium">Medium</option>
-      <option value="hard">Hard</option>
+      <option value="khard">Hard</option>
+      <option value="expert">Expert</option>
+      <option value="master">Master</option>
+      <option value="extreme">Extreme</option>
+      <option value="hard">Classic hard</option>
     </select>
   </header>
   <main class="sudoku">
@@ -64,10 +68,10 @@
   <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
     <form id="code-form" class="panel" novalidate>
       <h2 id="code-title">Enter puzzle #</h2>
-      <p>Type the code your friend sees, like <b class="code">M-48213</b>.</p>
+      <p>Type the code your friend sees, like <b class="code">X-0412</b> or <b class="code">M-48213</b>.</p>
       <label class="sr-only" for="code-input">Puzzle code</label>
       <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
-        spellcheck="false" maxlength="12" placeholder="M-48213" aria-describedby="code-err">
+        spellcheck="false" maxlength="12" placeholder="X-0412" aria-describedby="code-err">
       <p id="code-err" class="err" role="alert"></p>
       <div class="row">
         <button id="code-go" class="btn primary" type="submit">Play</button>
@@ -76,6 +80,10 @@
     </form>
   </div>
   <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="lists/hard.js"></script>
+  <script src="lists/expert.js"></script>
+  <script src="lists/master.js"></script>
+  <script src="lists/extreme.js"></script>
   <script src="sudoku.js"></script>
   <script src="sudoku-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

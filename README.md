@@ -4,7 +4,8 @@ A small, ad-free game collection that installs as **one** home-screen app and
 works fully offline. Plain HTML, CSS and JavaScript: no frameworks, no build
 step, no external requests.
 
-Games: **Sudoku** (easy / medium / hard, notes, undo, mistake highlighting)
+Games: **Sudoku** (Easy, Medium, Hard, Expert, Master, Extreme and Classic hard;
+notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, best times)
 and **2048** (swipe or arrow keys, best score, undo once).
 
 ```
@@ -15,9 +16,11 @@ css/common.css          shared styles, light/dark
 js/app.js               registers the service worker, shows the update banner
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
 games/sudoku/           index.html, sudoku.css, sudoku.js (logic), sudoku-ui.js
+games/sudoku/lists/     pre-made puzzle lists for Hard, Expert, Master, Extreme (APPEND-ONLY)
 games/2048/             index.html, 2048.css, game2048.js (logic), 2048-ui.js
 tests/                  node logic tests + headless browser test (not shipped)
 tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
+tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
 ```
 
 ## Run locally
@@ -52,7 +55,7 @@ The service worker serves files from its cache first. After you change any
 file, open `sw.js` and bump the version:
 
 ```js
-const CACHE_VERSION = 'v4';   // was 'v3'
+const CACHE_VERSION = 'v5';   // was 'v4'
 ```
 
 How the update reaches users:
@@ -87,10 +90,39 @@ How the update reaches users:
 6. Run the tests below; the browser test fails if any loaded file is missing
    from `PRECACHE`.
 
+## Sudoku levels and puzzle codes
+
+| Level | Code | How the puzzle is made |
+|---|---|---|
+| Easy | `E-48213` | live, from the seed (40 givens) |
+| Medium | `M-48213` | live, from the seed (32 givens) |
+| Hard | `K-0212` | list `games/sudoku/lists/hard.js`, index 212 |
+| Expert | `X-0212` | list `expert.js` |
+| Master | `S-0212` | list `master.js` |
+| Extreme | `Z-0212` | list `extreme.js` |
+| Classic hard | `H-48213` | live, from the seed (24 givens): the old Hard, kept so old links work |
+
+List levels are graded by the hardest solving technique a person needs
+(see `tools/sudoku-lists/grader.js`). Each list has 300 puzzles, each checked
+for one solution and its grade. The daily for a list level is
+`D-YYYYMMDD-X`: puzzle `day % 300` of the list, with digits, rows and columns
+shuffled by the date, so it is the same for everyone that day.
+
+**The lists are append-only. Never reorder, remove or edit an entry**: a code
+is an index, so that would change every shared code and the daily. To add
+puzzles, run `node tools/sudoku-lists/build.js 400` (the new size). It keeps
+every entry and appends new ones (it continues the seed walk saved in
+`tools/sudoku-lists/seeds.json`). Then bump `CACHE_VERSION`. A code past the
+end of an older app's list shows "not in this version, update the app".
+
+Do not change `generate()`, `DIFFICULTIES`, `shuffle`, `mulberry32` or
+`solve()` in `sudoku.js`: the E, M and H codes would build other puzzles.
+`tests/fixtures/main-codes.json` pins them.
+
 ## Tests
 
 ```sh
-node --test tests/logic.test.js     # Sudoku uniqueness, 2048 merge rules
+node --test tests/logic.test.js     # Sudoku uniqueness, codes, lists, daily, 2048 merge rules
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
