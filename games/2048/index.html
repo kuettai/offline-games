@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2048 · Offline Games</title>
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15171b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="2048.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu">&larr; Menu</a>
+    <h1>2048</h1>
+    <span></span>
+  </header>
+  <main class="g2048">
+    <div class="top">
+      <div class="score"><small>Score</small><b id="score">0</b></div>
+      <div class="score"><small>Best</small><b id="best">0</b></div>
+      <button id="undo" class="btn" type="button" title="Undo once (U)">&#8630; Undo</button>
+      <button id="new" class="btn primary" type="button" title="New game (N)">New</button>
+    </div>
+    <div id="board" class="board" tabindex="0" aria-label="2048 board. Use arrow keys or swipe to move tiles.">
+      <div class="grid" aria-hidden="true"></div>
+      <div class="tiles" id="tiles" aria-hidden="true"></div>
+    </div>
+    <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+    <p class="hint">Swipe or use arrow keys / WASD. Join equal tiles to reach 2048.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-keep" class="btn" type="button">Keep going</button>
+      </div>
+    </div>
+  </div>
+  <script src="game2048.js"></script>
+  <script src="2048-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

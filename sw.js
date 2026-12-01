@@ -1,0 +1,81 @@
+// The ONE service worker for the whole app.
+// Bump CACHE_VERSION whenever any file changes, so users get the new files.
+const CACHE_VERSION = 'v1';
+const CACHE_PREFIX = 'offline-games-';
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+
+// Every file the app needs. Paths are relative to this file, so the app
+// works from a subfolder host (for example GitHub Pages /<repo>/).
+const PRECACHE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/common.css',
+  './js/app.js',
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
+  './games/sudoku/',
+  './games/sudoku/index.html',
+  './games/sudoku/sudoku.css',
+  './games/sudoku/sudoku.js',
+  './games/sudoku/sudoku-ui.js',
+  './games/2048/',
+  './games/2048/index.html',
+  './games/2048/2048.css',
+  './games/2048/game2048.js',
+  './games/2048/2048-ui.js'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(handle(req, url));
+});
+
+async function handle(req, url) {
+  const cache = await caches.open(CACHE_NAME);
+  // Cache-first. ignoreSearch so "?x=1" still hits the precached page.
+  const cached = await cache.match(req, { ignoreSearch: true });
+  if (cached) return cached;
+
+  try {
+    const res = await fetch(req);
+    if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+    return res;
+  } catch (err) {
+    if (req.mode === 'navigate') {
+      // Offline navigation fallback: try "<dir>/index.html", then the menu.
+      const dirIndex = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname + '/';
+      const fallback = (await cache.match(dirIndex, { ignoreSearch: true })) ||
+        (await cache.match('./index.html')) ||
+        (await cache.match('./'));
+      if (fallback) return fallback;
+    }
+    throw err;
+  }
+}

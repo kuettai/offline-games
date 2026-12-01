@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sudoku · Offline Games</title>
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15171b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="sudoku.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu">&larr; Menu</a>
+    <h1>Sudoku</h1>
+    <select id="difficulty" class="btn end" aria-label="Difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium">Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+  </header>
+  <main class="sudoku">
+    <div class="info">
+      <span id="mistakes">Mistakes: 0</span>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Undo (U or Ctrl+Z)">&#8630; Undo</button>
+      <button id="erase" class="btn" type="button" title="Erase (Backspace)">&#9003; Erase</button>
+      <button id="notes" class="btn" type="button" aria-pressed="false" title="Notes (N)">&#9998; Notes</button>
+      <button id="new" class="btn" type="button">New</button>
+    </div>
+    <div id="pad" class="pad" aria-label="Number pad"></div>
+    <p class="hint">Keys: arrows move, 1–9 enter, Backspace erases, N notes, U undo.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Solved!</h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <script src="sudoku.js"></script>
+  <script src="sudoku-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
