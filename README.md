@@ -12,7 +12,7 @@ index.html              menu (one card per game)
 manifest.webmanifest    the ONE web app manifest
 sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark
-js/app.js               registers the service worker from any page
+js/app.js               registers the service worker, shows the update banner
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
 games/sudoku/           index.html, sudoku.css, sudoku.js (logic), sudoku-ui.js
 games/2048/             index.html, 2048.css, game2048.js (logic), 2048-ui.js
@@ -52,12 +52,25 @@ The service worker serves files from its cache first. After you change any
 file, open `sw.js` and bump the version:
 
 ```js
-const CACHE_VERSION = 'v2';   // was 'v1'
+const CACHE_VERSION = 'v4';   // was 'v3'
 ```
 
-On the next online visit the browser installs the new worker, it caches the
-new files, and old `offline-games-*` caches are deleted on activate. Users see
-the new version on the next page load after that.
+How the update reaches users:
+
+1. On the next online visit (or when the installed app comes back to the
+   front), the browser sees the changed `sw.js` and installs the new worker.
+   It downloads every `PRECACHE` file into a new `offline-games-<version>`
+   cache. The old worker keeps serving the old files, so a game in progress
+   never switches version under the player.
+2. The new worker **waits**. Every page (menu and games) shows a small banner
+   at the bottom: **New version ready - Reload** (the × hides it for now).
+3. Tapping **Reload** tells the waiting worker to take over (`SKIP_WAITING`).
+   It activates, deletes all older `offline-games-*` caches, and the page
+   reloads once. Games are saved in `localStorage`, so they carry on.
+4. If the user never taps, the new version starts the next time the app is
+   fully closed and opened again.
+
+`tests/e2e-update.js` proves this end to end, offline included.
 
 ## Add a new game
 
@@ -80,6 +93,8 @@ the new version on the next page load after that.
 node --test tests/logic.test.js     # Sudoku uniqueness, 2048 merge rules
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
+# Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
+NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```
 
 The browser test serves the parent folder on 127.0.0.1 so the app runs from a

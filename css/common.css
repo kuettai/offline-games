@@ -114,6 +114,34 @@ select.btn { padding-right: 10px; }
 .overlay p { margin: 0 0 16px; color: var(--muted); }
 .overlay .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
+/* "New version ready" banner (added by js/app.js). Small, bottom, non-blocking. */
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 14px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-size: .95rem;
+  white-space: nowrap;
+}
+.update-banner .btn { min-height: 36px; padding: 6px 14px; border-radius: 999px; }
+.update-x {
+  appearance: none; border: 0; background: none; color: var(--muted);
+  font: inherit; font-size: 1.3rem; line-height: 1; width: 32px; height: 32px;
+  border-radius: 50%; cursor: pointer;
+}
+.update-x:hover { color: var(--fg); }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
