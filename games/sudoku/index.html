@@ -30,10 +30,22 @@
   <main class="sudoku">
     <div class="info">
       <span class="code-wrap">Puzzle <b id="code" class="code">&ndash;</b> <span id="daily-tag" class="tag" hidden>Daily</span></span>
-      <span id="timer" class="timer" aria-label="Time">00:00</span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)">&#10074;&#10074;</button></span>
       <span id="mistakes">Mistakes: 0</span>
     </div>
-    <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Puzzle</dt><dd id="pz-code" class="code"></dd>
+          <dt>Level</dt><dd id="pz-level"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+          <dt>Mistakes</dt><dd id="pz-mistakes"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button">&#9654; Resume</button>
+      </div>
+    </div>
     <div class="tools">
       <button id="undo" class="btn" type="button" title="Undo (U or Ctrl+Z)">&#8630; Undo</button>
       <button id="erase" class="btn" type="button" title="Erase (Backspace)">&#9003; Erase</button>
@@ -46,7 +58,7 @@
       <button id="share" class="btn" type="button" title="Share this puzzle">&#8599; Share</button>
     </div>
     <div id="pad" class="pad" aria-label="Number pad"></div>
-    <p class="hint">Keys: arrows move, 1–9 enter, Backspace erases, N notes, U undo. Timer pauses when you leave.</p>
+    <p class="hint">Keys: arrows move, 1–9 enter, Backspace erases, N notes, U undo, P pause, Esc resume. Timer pauses when you leave.</p>
   </main>
   <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
     <div class="panel">
@@ -79,6 +91,7 @@
       </div>
     </form>
   </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
   <p id="status" class="toast" role="status" aria-live="polite"></p>
   <script src="lists/hard.js"></script>
   <script src="lists/expert.js"></script>

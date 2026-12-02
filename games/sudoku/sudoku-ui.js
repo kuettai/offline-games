@@ -1,5 +1,5 @@
 // Sudoku UI: board, number pad, notes, undo, mistakes, keyboard, saving,
-// puzzle codes (enter, share, ?p= links), daily puzzle, timer and best times.
+// puzzle codes (enter, share, ?p= links), daily puzzle, timer, pause and best times.
 (function () {
   'use strict';
   var KEY = 'og.sudoku.v1';
@@ -10,6 +10,8 @@
   var statusEl = $('status'), mistakesEl = $('mistakes');
   var overlay = $('overlay'), codeOv = $('code-ov'), codeInput = $('code-input'), codeErr = $('code-err');
   var codeEl = $('code'), dailyTag = $('daily-tag'), timerEl = $('timer');
+  var pauseBtn = $('pause'), pauseOv = $('pause-ov'), resumeBtn = $('resume'), liveEl = $('pause-live');
+  var mainEl = document.querySelector('.sudoku');
 
   // Row, column and box neighbours of each cell.
   var PEERS = [];
@@ -69,6 +71,8 @@
         s.history = s.history || [];
         s.elapsed = +s.elapsed || 0;
         s.code = Sudoku.parseCode(s.code) ? s.code : null;  // saves from before codes have none
+        // Opening the app mid-game always starts paused, so the clock waits for the player.
+        s.paused = !s.solved;
         return s;
       }
     } catch (e) { /* corrupt save: start fresh */ }
@@ -100,7 +104,8 @@
         notes: new Array(81).fill(0),
         history: [],
         mistakes: 0,
-        solved: false
+        solved: false,
+        paused: false
       };
       sel = firstEmpty();
       diffSel.value = c.difficulty;
@@ -123,7 +128,7 @@
     runningSince = now;
   }
   function startClock() {
-    if (S && !S.solved && !runningSince && document.visibilityState !== 'hidden') runningSince = Date.now();
+    if (S && !S.solved && !S.paused && !runningSince && document.visibilityState !== 'hidden') runningSince = Date.now();
     renderTime();
   }
   function stopClock() {
@@ -165,7 +170,7 @@
   }
 
   function input(v) {
-    if (!S || S.solved || S.puzzle[sel]) return;
+    if (!S || S.solved || S.paused || S.puzzle[sel]) return;
     startClock();
     var i = sel;
     if (notesMode && v) {
@@ -192,7 +197,7 @@
   }
 
   function undo() {
-    if (!S || S.solved) return;
+    if (!S || S.solved || S.paused) return;
     var h = S.history.pop();
     if (!h) return;
     h.forEach(function (e) { S.values[e[0]] = e[1]; S.notes[e[0]] = e[2]; });
@@ -225,6 +230,48 @@
   }
 
   function hideOverlay() { overlay.classList.remove('show'); }
+
+  // ---- pause ----
+  // The user's pause is saved with the game (S.paused). Hiding the page only
+  // stops the clock; it does not set S.paused, so coming back resumes it.
+  function pause() {
+    if (!S || S.solved || S.paused) return;
+    stopClock();
+    S.paused = true;
+    save();
+    render();
+    liveEl.textContent = 'Paused at ' + fmt(S.elapsed) + '.';
+    resumeBtn.focus();
+  }
+  function resume() {
+    if (!S || !S.paused) return;
+    S.paused = false;
+    save();
+    render();
+    startClock();
+    liveEl.textContent = 'Resumed.';
+    cells[sel].focus();
+  }
+  function renderPause() {
+    var p = !!S.paused;
+    pauseOv.hidden = !p;
+    mainEl.classList.toggle('paused', p);
+    // No peeking or tapping: board and pad are hidden from touch, keys and screen readers.
+    boardEl.inert = p; padEl.inert = p;
+    if (p) boardEl.setAttribute('aria-hidden', 'true'); else boardEl.removeAttribute('aria-hidden');
+    pauseBtn.setAttribute('aria-pressed', String(p));
+    pauseBtn.setAttribute('aria-label', p ? 'Resume' : 'Pause');
+    pauseBtn.innerHTML = p ? '&#9654;' : '&#10074;&#10074;';
+    pauseBtn.disabled = S.solved;
+    eraseBtn.disabled = p;
+    notesBtn.disabled = p;
+    if (p) {
+      $('pz-code').textContent = S.code || '–';
+      $('pz-level').textContent = label(S.difficulty);
+      $('pz-time').textContent = fmt(S.elapsed);
+      $('pz-mistakes').textContent = String(S.mistakes);
+    }
+  }
 
   // ---- render ----
   function render() {
@@ -269,9 +316,10 @@
     codeEl.textContent = S.code || '–';
     dailyTag.hidden = !(S.daily && S.daily === Sudoku.dateKey());
     renderTime();
-    undoBtn.disabled = S.history.length === 0 || S.solved;
+    undoBtn.disabled = S.history.length === 0 || S.solved || S.paused;
     notesBtn.setAttribute('aria-pressed', String(notesMode));
-    if (focused) cells[sel].focus();
+    renderPause();
+    if (focused && !S.paused) cells[sel].focus();
   }
 
   function select(i) {
@@ -280,6 +328,7 @@
   }
 
   function toggleNotes() {
+    if (S.paused) return;
     notesMode = !notesMode;
     render();
   }
@@ -353,6 +402,8 @@
     if (t) input(+t.dataset.n);
   });
   eraseBtn.addEventListener('click', function () { input(0); });
+  pauseBtn.addEventListener('click', function () { if (S && S.paused) resume(); else pause(); });
+  resumeBtn.addEventListener('click', resume);
   undoBtn.addEventListener('click', undo);
   notesBtn.addEventListener('click', toggleNotes);
   newBtn.addEventListener('click', function () { confirmNew(diffSel.value); });
@@ -399,6 +450,11 @@
       return;
     }
     var k = e.key, handled = true;
+    var pKey = (k === 'p' || k === 'P') && !e.ctrlKey && !e.metaKey;  // not Ctrl+P (print)
+    if (S.paused) {  // only P and Esc work while paused
+      if (pKey || k === 'Escape') { resume(); e.preventDefault(); }
+      return;
+    }
     var r = sel / 9 | 0, c = sel % 9;
     if (k === 'ArrowUp') select(((r + 8) % 9) * 9 + c);
     else if (k === 'ArrowDown') select(((r + 1) % 9) * 9 + c);
@@ -407,6 +463,7 @@
     else if (/^[1-9]$/.test(k)) input(+k);
     else if (k === 'Backspace' || k === 'Delete' || k === '0') input(0);
     else if (k === 'n' || k === 'N') toggleNotes();
+    else if (pKey) pause();
     else if (k === 'u' || k === 'U' || ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z'))) undo();
     else handled = false;
     if (handled) e.preventDefault();
@@ -420,8 +477,8 @@
   if (S) {
     diffSel.value = S.difficulty;
     sel = firstEmpty();
+    if (S.paused) save();  // load() opens a game in progress paused; keep that
     render();
-    if (!S.solved) startClock();
   }
   if (linked) {
     // Drop ?p= so a reload does not ask again.

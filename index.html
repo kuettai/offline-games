@@ -30,6 +30,8 @@
     .card svg { flex: none; width: 64px; height: 64px; }
     .card h2 { margin: 0 0 4px; font-size: 1.15rem; }
     .card p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .card p.continue { margin-top: 4px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .card p.continue[hidden] { display: none; }
     footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
       text-align: center; color: var(--muted); font-size: .85rem; margin-top: 22px; }
     footer .btn { min-height: 36px; padding: 6px 12px; font-size: .85rem; }
@@ -55,7 +57,8 @@
               <text x="17.3" y="21.5">5</text><text x="46.7" y="36">3</text><text x="32" y="50.5">9</text>
             </g>
           </svg>
-          <div><h2>Sudoku</h2><p>Easy, medium and hard puzzles with notes.</p></div>
+          <div><h2>Sudoku</h2><p>Easy, medium and hard puzzles with notes.</p>
+            <p id="sudoku-continue" class="continue" hidden></p></div>
         </a>
       </li>
       <li>
@@ -84,6 +87,21 @@
       <span id="update-status" role="status" aria-live="polite"></span>
     </footer>
   </main>
+  <script>
+    // "Continue: <code> <mm:ss>" on the Sudoku card when a game is in progress.
+    // pageshow also runs when the browser's Back button restores this page from its cache.
+    window.addEventListener('pageshow', function () {
+      var el = document.getElementById('sudoku-continue');
+      el.hidden = true;
+      try {
+        var s = JSON.parse(localStorage.getItem('og.sudoku.v1'));
+        if (!s || s.solved || !s.code || !((s.history && s.history.length) || s.elapsed >= 1000)) return;
+        var t = Math.floor((+s.elapsed || 0) / 1000), m = Math.floor(t / 60), sec = t % 60;
+        el.textContent = 'Continue: ' + s.code + ' ' + (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+        el.hidden = false;
+      } catch (e) { /* no or bad save: no line */ }
+    });
+  </script>
   <script src="js/app.js" data-root="./"></script>
 </body>
 </html>

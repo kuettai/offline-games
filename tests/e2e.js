@@ -48,6 +48,7 @@ function startServer() {
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller !== null || document.getElementById('offline-status').textContent.includes('Ready'), null, { timeout: 15000 });
   check((await page.textContent('#offline-status')).includes('Ready'), 'service worker registered and ready');
   check(await page.locator('.card').count() === 2, 'menu shows 2 game cards');
+  check(!(await page.isVisible('#sudoku-continue')), 'menu: no "Continue" line before any Sudoku game');
   const swVer = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
   check(await page.textContent('#app-version') === 'Version ' + swVer, 'footer shows the cached version: ' + await page.textContent('#app-version'));
@@ -176,6 +177,81 @@ function startServer() {
   await page.reload();
   await page.waitForSelector('#code:text("M-48213")');
   check(await secs() >= tBack, 'timer restored from the saved game after reload: ' + await page.textContent('#timer'));
+
+  // ---- sudoku: pause ----
+  const paused = async () => await page.isVisible('#pause-ov') && await page.getAttribute('#pause', 'aria-pressed') === 'true' &&
+    (await sstate()).paused === true && await page.getAttribute('#board', 'aria-hidden') === 'true' &&
+    await page.evaluate(() => getComputedStyle(document.getElementById('pad')).visibility === 'hidden');
+  const notPaused = async () => !(await page.isVisible('#pause-ov')) && await page.getAttribute('#pause', 'aria-pressed') === 'false' &&
+    (await sstate()).paused === false && await page.isVisible('#pad .btn');
+  // The reload above reopened a game in progress: it opens paused, clock still.
+  let tp = await secs(), ep = (await sstate()).elapsed;
+  await page.waitForTimeout(2200);
+  check(await paused() && await secs() === tp && (await sstate()).elapsed === ep,
+    `reopen mid-game opens paused, clock still (${tp}s ${ep}ms -> ${await secs()}s ${(await sstate()).elapsed}ms, overlay ${await page.isVisible('#pause-ov')}, saved paused ${(await sstate()).paused})`);
+  check(await page.textContent('#pz-code') === 'M-48213' && await page.textContent('#pz-level') === 'Medium' &&
+    await page.textContent('#pz-time') === await page.textContent('#timer') && /^\d+$/.test(await page.textContent('#pz-mistakes')),
+    'pause panel shows code, level, time and mistakes: ' + (await page.innerText('#pause-ov')).replace(/\s+/g, ' '));
+  await page.click('#resume');
+  await page.waitForTimeout(1300);
+  check(await notPaused() && await secs() >= tp + 1 && await page.evaluate(() => document.activeElement.classList.contains('cell')),
+    `Resume restarts the timer (${tp}s -> ${await secs()}s) and focuses the board`);
+  await page.click('#pause');
+  tp = await secs(); ep = (await sstate()).elapsed;
+  check(await paused() && await page.evaluate(() => document.activeElement.id === 'resume') &&
+    (await page.textContent('#pause-live')).includes('Paused'), 'Pause button: overlay covers board, pad hidden, focus on Resume, announced');
+  await page.waitForTimeout(2200);
+  check(await secs() === tp && (await sstate()).elapsed === ep, `pause stops the timer (${tp}s stays ${await secs()}s)`);
+  await page.screenshot({ path: path.join(OUT, 'sudoku-paused-light.png') });
+  // Input is ignored while paused: digits, erase, notes, undo, arrows.
+  const before = JSON.stringify(await sstate());
+  for (const k of ['5', 'Backspace', 'n', '3', 'u', 'ArrowRight', '7']) await page.keyboard.press(k);
+  await page.locator('#board .cell').nth(0).click({ force: true }).catch(() => {});
+  check(JSON.stringify(await sstate()) === before && await paused() && await page.isDisabled('#erase') && await page.isDisabled('#notes') &&
+    await page.isDisabled('#undo'), 'input (digits, erase, notes, undo) is ignored while paused');
+  // Hidden then visible while paused: stays paused.
+  await setVis('hidden'); await setVis('visible');
+  await page.waitForTimeout(1200);
+  check(await paused() && await secs() === tp, 'page hidden then shown while paused: stays paused');
+  // Reload while paused: still paused at the same time.
+  await page.reload();
+  await page.waitForSelector('#code:text("M-48213")');
+  await page.waitForTimeout(1200);
+  check(await paused() && await secs() === tp && (await sstate()).elapsed === ep, `reload while paused stays paused at ${tp}s`);
+  // Esc resumes; P pauses and P resumes.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  check(await notPaused() && await secs() >= tp + 1, 'Esc resumes and the timer runs');
+  await page.keyboard.press('p');
+  const tP = await secs();
+  await page.waitForTimeout(1200);
+  check(await paused() && await secs() === tP, 'P pauses');
+  await page.keyboard.press('P');
+  await page.waitForTimeout(1200);
+  check(await notPaused() && await secs() >= tP + 1, 'P again resumes');
+  // Not paused by the user: hidden then shown resumes (old behaviour kept).
+  await setVis('hidden'); await setVis('visible');
+  await page.waitForTimeout(1200);
+  check(await notPaused(), 'hidden then shown without Pause: timer resumes, no overlay');
+  // Narrow phone: the pause panel fits on the board.
+  await page.keyboard.press('p');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const bw = await page.locator('#board').boundingBox(), rb = await page.locator('#resume').boundingBox(),
+    ib = await page.locator('.info').boundingBox(), pb = await page.locator('#pause').boundingBox();
+  check(bw.x >= 0 && bw.x + bw.width <= 320 && rb.y >= bw.y && rb.y + rb.height <= bw.y + bw.height &&
+    pb.x + pb.width <= 320 && ib.height < 60, 'pause panel and button fit a 320px phone');
+  await page.screenshot({ path: path.join(OUT, 'sudoku-paused-320.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Menu shows "Continue: <code> <mm:ss>"; the card brings the game back paused.
+  const saved = (await sstate()).elapsed, mmss = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  await page.click('a.back');
+  await page.waitForSelector('#sudoku-continue');
+  check(await page.isVisible('#sudoku-continue') && await page.textContent('#sudoku-continue') === 'Continue: M-48213 ' + mmss(Math.floor(saved / 1000)),
+    'menu Sudoku card shows: ' + await page.textContent('#sudoku-continue'));
+  await page.screenshot({ path: path.join(OUT, 'menu-continue-light.png') });
+  await page.click('a[href="games/sudoku/"]');
+  await page.waitForSelector('#code:text("M-48213")');
+  check(await paused(), 'opening Sudoku from the menu continues the game, paused');
 
   // Daily puzzle for the current level, from the local date.
   await page.click('#daily');
@@ -359,6 +435,8 @@ function startServer() {
   await page.goto(BASE + 'games/sudoku/'); await page.waitForSelector('.cell.given');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check(bg === 'rgb(21, 23, 27)', 'dark mode applies: ' + bg);
+  const ovBg = await page.evaluate(() => getComputedStyle(document.getElementById('pause-ov')).backgroundColor);
+  check(await page.isVisible('#pause-ov') && ovBg === 'rgb(34, 37, 43)', 'dark mode: game in progress opens paused, dark pause panel: ' + ovBg);
   await page.screenshot({ path: path.join(OUT, 'sudoku-dark.png') });
   await page.goto(BASE + 'games/2048/'); await page.waitForSelector('.tile');
   await page.screenshot({ path: path.join(OUT, '2048-dark.png') });

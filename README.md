@@ -8,7 +8,7 @@ step, no external requests.
 your browser's "Add to Home Screen" or "Install app" to keep it offline.
 
 Games: **Sudoku** (Easy, Medium, Hard, Expert, Master, Extreme and Classic hard;
-notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, best times)
+notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, pause, best times)
 and **2048** (swipe or arrow keys, best score, undo once).
 
 ```
@@ -58,7 +58,7 @@ The service worker serves files from its cache first. After you change any
 file, open `sw.js` and bump the version:
 
 ```js
-const CACHE_VERSION = 'v6';   // was 'v5'
+const CACHE_VERSION = 'v7';   // was 'v6'
 ```
 
 How the update reaches users:
@@ -77,7 +77,7 @@ How the update reaches users:
    fully closed and opened again.
 
 **Check by hand.** The menu footer shows the version that is really cached
-(for example `Version v5`; the service worker answers a `GET_VERSION`
+(for example `Version v6`; the service worker answers a `GET_VERSION`
 message). Tap **Check for updates** to look for a new version now. It shows
 `Checking…`, then `New version found` (the banner appears; tap **Reload**),
 `You have the latest version`, or `You're offline. Try again when online.`
@@ -101,6 +101,22 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 5. Use a `localStorage` key starting with `og.<name>.` for saved state.
 6. Run the tests below; the browser test fails if any loaded file is missing
    from `PRECACHE`.
+
+## Sudoku pause
+
+The **Pause** button next to the timer (or the **P** key) stops the clock and
+covers the board with a **Paused** panel: puzzle code, level, time and
+mistakes, and a big **Resume** button (**P** or **Esc** also resume). The
+number pad is hidden, and digits, erase, notes and undo do nothing while paused.
+
+The pause is saved with the game (`paused` in `og.sudoku.v1`), so a reload or
+reopening the app stays paused at the same time. Opening the app with an
+unsolved game always starts paused, so the clock waits for the player.
+Leaving the page (tab switch, screen off) still only stops the clock: coming
+back resumes it unless the player had pressed Pause.
+
+While a game is in progress, the menu's Sudoku card shows
+`Continue: <code> <mm:ss>`.
 
 ## Sudoku levels and puzzle codes
 
