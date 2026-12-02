@@ -47,7 +47,8 @@ function startServer() {
   await page.goto(BASE);
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller !== null || document.getElementById('offline-status').textContent.includes('Ready'), null, { timeout: 15000 });
   check((await page.textContent('#offline-status')).includes('Ready'), 'service worker registered and ready');
-  check(await page.locator('.card').count() === 2, 'menu shows 2 game cards');
+  const nCards = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/class="card"/g) || []).length;
+  check(await page.locator('.card').count() === nCards && nCards >= 2, `menu shows ${nCards} game cards`);
   check(!(await page.isVisible('#sudoku-continue')), 'menu: no "Continue" line before any Sudoku game');
   const swVer = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Word · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="word.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <h1>Word</h1>
+    <button id="hard" class="btn end" type="button" aria-pressed="false" title="Hard mode: every hint must be used">Hard</button>
+  </header>
+  <main class="word">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Word <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span id="tries" class="tries">0/6</span>
+    </div>
+    <div id="board" class="board" role="grid" aria-label="Guesses"></div>
+    <div class="tools">
+      <button id="new" class="btn" type="button">New</button>
+      <button id="daily" class="btn" type="button" title="Today's word, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="share" class="btn" type="button" title="Share this word"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
+    </div>
+    <div id="keys" class="keys" aria-label="Keyboard"></div>
+    <p class="hint">Green square: right place. Yellow circle: in the word, wrong place. Grey: not in the word.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-share" class="btn primary" type="button">Share</button>
+        <button id="ov-new" class="btn" type="button">New word</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+      <p class="ov-link"><a href="../../stats/">See your stats</a></p>
+    </div>
+  </div>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="words.js"></script>
+  <script src="word.js"></script>
+  <script src="word-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

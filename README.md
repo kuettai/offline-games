@@ -9,7 +9,9 @@ your browser's "Add to Home Screen" or "Install app" to keep it offline.
 
 Games: **Sudoku** (Easy, Medium, Hard, Expert, Master, Extreme and Classic hard;
 notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, pause, best times)
-and **2048** (swipe or arrow keys, best score, undo once).
+**2048** (swipe or arrow keys, best score, undo once) and **Word** (find a
+five-letter word in six tries; word codes, daily word, hard mode, share).
+A **Stats** page shows played, wins, streaks and bests for every game.
 
 ```
 index.html              menu (one card per game)
@@ -23,9 +25,12 @@ icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
 games/sudoku/           index.html, sudoku.css, sudoku.js (logic), sudoku-ui.js
 games/sudoku/lists/     pre-made puzzle lists for Hard, Expert, Master, Extreme (APPEND-ONLY)
 games/2048/             index.html, 2048.css, game2048.js (logic), 2048-ui.js
+games/word/             index.html, word.css, words.js (lists, APPEND-ONLY), word.js (logic), word-ui.js
 tests/                  node logic tests + headless browser test (not shipped)
 tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
 tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
+tools/word-lists/       builds games/word/words.js from the 12dicts lists (not shipped)
+LICENSES.md             where the word lists come from, and their licence
 ```
 
 ## Run locally
@@ -52,7 +57,7 @@ Pages URL once while online; after that it works offline and can be installed
 the folder as-is. It must be served over **HTTPS**. Serve `.webmanifest` as
 `application/manifest+json` if the host lets you set types.
 
-You can leave out `tests/`, `tools/`, `README.md`, `CHANGELOG.md` and `REPORT.md` when uploading.
+You can leave out `tests/`, `tools/`, `README.md`, `CHANGELOG.md` and `REPORT.md` when uploading. Keep `LICENSES.md` with the app.
 
 ## Ship an update (new version number)
 
@@ -192,10 +197,40 @@ Do not change `generate()`, `DIFFICULTIES`, `shuffle`, `mulberry32` or
 `tests/fixtures/main-codes.json` pins them.
 Breaking old codes on purpose is a MAJOR bump (for example `v2.0.0`).
 
+## Word
+
+Five letters, six tries. After each guess every letter shows two cues, so it
+works without colour: **green square** = right letter, right place; **yellow
+circle** = in the word, other place; **flat grey** = not in the word. A letter
+typed twice only gets as many hints as the word has. The keys repeat the hint
+(with a small square or dot mark). Type on the screen keys or a keyboard
+(letters, Enter, Backspace). **Hard** (before the first guess): every hint so
+far must be used. Each key press is saved, so leaving the app never loses a game.
+
+Codes are `W-<n>`: answer number `n` in `games/word/words.js`. A link
+`./games/word/?p=W-123` opens that word, offline too. The **daily** word comes
+from the local date: day `d` since 2026-01-01 is answer `d % 1972` (1972 = the
+v1.2.0 list size, fixed in `word.js` as `DAILY_N`), so it is the same for
+everyone and never changes when words are added. **Share** gives the emoji grid
+and the code, never the letters (`Word W-123 4/6`, `*` for hard mode).
+Stats: played, win %, streak and a guesses chart. Starting another word mid-game counts as a loss.
+
+Word lists: 1,972 answers (common words from 3 ESL dictionaries that at least
+3 of 12 dictionaries list) and 2,984 more accepted guesses, all from the
+public-domain **12dicts** lists by Alan Beale (see `LICENSES.md`). A few
+answers are left out on purpose (`tools/word-lists/deny.txt`). `words.js` is
+25 KB, 13.7 KB gzipped.
+
+**The answer list is append-only**, like the Sudoku lists: never reorder,
+remove or edit an answer, or every `W-` code changes. To add answers, download
+the three source files (URLs in `tools/word-lists/build.js`) and run
+`node tools/word-lists/build.js <folder>`: it keeps every answer in place and
+appends new ones. Removing an answer is a MAJOR bump.
+
 ## Tests
 
 ```sh
-node --test tests/logic.test.js     # Sudoku, 2048, stats math, migration, every menu game registered
+node --test tests/logic.test.js     # Sudoku, 2048, Word, stats math, migration, every menu game registered
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Stats page, stats from each game, new games, offline:

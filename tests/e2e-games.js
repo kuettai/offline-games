@@ -6,6 +6,7 @@ const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const Sudoku = require('../games/sudoku/sudoku.js');
+const Word = require('../games/word/word.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-games');
@@ -90,6 +91,78 @@ function startServer() {
   const s2 = await stats('2048');
   check(s2 && s2.played === 1 && s2.best.all.score === 3000, '2048 game is recorded on New: played 1, best stays 3000');
 
+
+  // ---- Word ----
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://127.0.0.1:${PORT}` });
+  const wstate = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.word.v1')));
+  const today = Word.daily(new Date());
+  await page.goto(BASE + 'games/word/');
+  await page.waitForSelector('.key');
+  check(await page.textContent('#code') === today.code && await page.isVisible('#daily-tag') && (await wstate()).daily === today.date,
+    'Word opens today\'s daily word first: ' + today.code);
+  const ansW = Word.answer(today.index);
+  const [g1, g2] = ['crane', 'stoop', 'light'].filter((w) => w !== ansW);
+  await page.keyboard.type('xqzzv');
+  await page.keyboard.press('Enter');
+  check((await page.textContent('#status')).includes('Not in the word list') && (await wstate()).rows.length === 0,
+    'Word: a made-up word is refused with a message');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
+  await page.keyboard.type(g1);          // physical keyboard
+  await page.keyboard.press('Enter');
+  for (const ch of g2) await page.click(`.key[data-k="${ch}"]`);  // on-screen keyboard
+  await page.click('.key[data-k="Enter"]');
+  const cls = await page.$$eval('.row', (rs) => rs.slice(0, 2).map((r) => [...r.children].map((t) => (t.className.match(/\b([cpa])\b/) || ['', '-'])[1]).join('')));
+  check(cls[0] === Word.score(g1, ansW) && cls[1] === Word.score(g2, ansW),
+    `Word: tiles show the same feedback as Node (${g1} ${cls[0]}, ${g2} ${cls[1]})`);
+  const shape = await page.evaluate(() => {
+    const p = document.querySelector('.tile.p'), c = document.querySelector('.tile.c'), a = document.querySelector('.tile.a');
+    return { p: p && getComputedStyle(p).borderRadius, c: c && getComputedStyle(c).borderRadius, a: !!a };
+  });
+  check(!shape.p || shape.p === '50%', 'Word: "in the word" tiles are circles (second cue besides colour): ' + JSON.stringify(shape));
+  await page.keyboard.type(ansW.slice(0, 2));
+  await page.reload();
+  await page.waitForSelector('.tile.filled');
+  let ws = await wstate();
+  check(ws.rows.length === 2 && ws.cur === ansW.slice(0, 2) &&
+    (await page.$$eval('.row:nth-child(3) .tile', (ts) => ts.map((t) => t.textContent).join(''))) === ansW.slice(0, 2),
+    'Word: guesses and the half-typed row survive a reload');
+  await page.screenshot({ path: path.join(OUT, 'word-light.png') });
+  await page.keyboard.type(ansW.slice(2));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#overlay.show');
+  const sw = await stats('word');
+  check((await page.textContent('#ov-title')) === 'Solved' && sw && sw.played === 1 && sw.won === 1 && sw.dist['3'] === 1,
+    'Word: solving in 3 shows Solved and records played 1, won 1, distribution 3');
+  await page.click('#ov-share');
+  await page.waitForFunction(() => document.getElementById('status').textContent.length > 0);
+  const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+  const wantShare = Word.shareText({ code: today.code, rows: [g1, g2, ansW].map((w) => ({ word: w, score: Word.score(w, ansW) })), won: true, hard: false, daily: today.date });
+  check(clip.startsWith(wantShare + '\n') && clip.includes(new URL('games/word/?p=' + today.code, BASE).href) && !clip.toLowerCase().includes(ansW),
+    'Word share: emoji grid + code + link, no letters: ' + JSON.stringify(clip));
+  await page.click('#ov-close');
+  // A shared link opens that exact word, and it is not marked daily.
+  await page.goto(BASE + 'games/word/?p=w-123');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('og.word.v1')).code === 'W-123');
+  check(await page.textContent('#code') === 'W-123' && !(await page.isVisible('#daily-tag')) && !page.url().includes('?p='),
+    'Word: ?p=W-123 opens word W-123');
+  // Hard mode: on before the first guess, then a guess that drops a green is refused.
+  await page.click('#hard');
+  const a123 = Word.answer(123);
+  let probe = null;
+  for (let i = 0; i < Word.COUNT && !probe; i++) { const w = Word.answer(i); if (w !== a123 && /c/.test(Word.score(w, a123))) probe = w; }
+  if (probe) {
+    await page.keyboard.type(probe); await page.keyboard.press('Enter');
+    const gi = Word.score(probe, a123).indexOf('c');
+    let breaker = null;
+    for (let i = 0; i < Word.COUNT && !breaker; i++) { const w = Word.answer(i); if (w[gi] !== probe[gi]) breaker = w; }
+    await page.keyboard.type(breaker); await page.keyboard.press('Enter');
+    ws = await wstate();
+    check(ws.hard === true && ws.rows.length === 1 && /must be/.test(await page.textContent('#status')),
+      `Word hard mode: "${breaker}" after "${probe}" is refused: ` + await page.textContent('#status'));
+  } else {
+    check(true, 'Word hard mode: (no probe word with a green for W-123; covered by logic tests)');
+  }
+
   // ---- stats page shows it; Reset 2048 ----
   await page.goto(BASE + 'stats/');
   await page.waitForSelector('#stats-sudoku');
@@ -97,6 +170,9 @@ function startServer() {
     await field('sudoku', 'streak') === '1' && /^\d\d:\d\d$/.test(await bestRow('sudoku', 'easy')),
     'stats page: Sudoku played 1, solved 1, 100%, streak 1, Easy best ' + await bestRow('sudoku', 'easy'));
   check(await field('2048', 'played') === '1', 'stats page: 2048 played 1');
+  check(await field('word', 'played') === '1' && await field('word', 'winPct') === '100' &&
+    await page.textContent('#stats-word li[data-n="3"] b') === '1' && await page.textContent('#stats-word li[data-n="1"] b') === '0',
+    'stats page: Word played 1, 100%, guess chart has one game at 3');
   await page.screenshot({ path: path.join(OUT, 'stats-light.png'), fullPage: true });
   await page.click('#stats-2048 .reset');
   await page.waitForFunction(() => document.querySelector('#stats-2048 [data-field="played"] dd').textContent === '0');
@@ -116,7 +192,8 @@ function startServer() {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const [url, sel] of [[BASE + 'stats/', '#stats-sudoku'], [BASE + 'stats/index.html', '#stats-2048']]) {
+  for (const [url, sel] of [[BASE + 'stats/', '#stats-sudoku'], [BASE + 'stats/index.html', '#stats-2048'],
+    [BASE + 'games/word/', '.tile.c'], [BASE + 'games/word/?p=W-7', '#code:text("W-7")']]) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));
@@ -124,6 +201,10 @@ function startServer() {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(BASE + 'stats/'); await page.waitForSelector('#stats-sudoku');
   await page.screenshot({ path: path.join(OUT, 'stats-dark.png'), fullPage: true });
+  await page.goto(BASE + 'games/word/'); await page.waitForSelector('.key');
+  for (const w of ['crane', 'stoop']) { await page.keyboard.type(w); await page.keyboard.press('Enter'); }
+  await page.keyboard.type('li');
+  await page.screenshot({ path: path.join(OUT, 'word-dark.png') });
   await page.emulateMedia({ colorScheme: 'light' });
 
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));

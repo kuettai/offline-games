@@ -170,21 +170,3 @@
 .code-input[aria-invalid="true"] { border-color: var(--danger); }
 .overlay .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 12px; font-size: .9rem; }
 
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  max-width: min(92vw, 420px);
-  margin: 0;
-  padding: 10px 16px;
-  border-radius: var(--radius);
-  background: var(--fg);
-  color: var(--bg);
-  box-shadow: var(--shadow);
-  font-size: .9rem;
-  text-align: center;
-  z-index: 20;
-  overflow-wrap: anywhere;
-}
-.toast:empty { display: none; }

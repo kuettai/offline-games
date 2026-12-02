@@ -394,3 +394,108 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
   assert.deepEqual(Stats.games().map((g) => g.id).filter((g) => !ids.includes(g)), [], 'no registered game is missing from the menu');
   assert.ok(sw.includes("'./js/stats.js'") && sw.includes("'./stats/'"), 'stats files are precached');
 });
+
+// ---------- Word ----------
+const Word = require('../games/word/word.js');
+const WordLists = require('../games/word/words.js');
+
+test('word: scoring, including repeated letters', () => {
+  // c = right place, p = in the word elsewhere, a = not in the word (or used up).
+  const cases = [
+    ['crane', 'crane', 'ccccc'],
+    ['trace', 'crane', 'accpc'],
+    ['react', 'crane', 'ppcpa'],
+    ['speed', 'abide', 'aapap'],  // two e's, answer has one: only the first gets yellow
+    ['eerie', 'crane', 'aapac'],  // the green e is taken first, so the other e's are grey
+    ['geese', 'those', 'aaacc'],
+    ['error', 'robot', 'apaca'],  // three r's, answer has one
+    ['llama', 'hello', 'ppaaa'],
+    ['hello', 'llama', 'aappa'],
+    ['aabbb', 'bbaaa', 'ppppa'],
+    ['sassy', 'essay', 'ppcac'],
+  ];
+  for (const [g, a, want] of cases) assert.equal(Word.score(g, a), want, `${g} vs ${a}`);
+});
+
+test('word: lists are sane, answers are valid guesses, size is reasonable', () => {
+  assert.equal(WordLists.answers.length % 5, 0);
+  assert.equal(WordLists.guesses.length % 5, 0);
+  assert.ok(Word.COUNT >= 1900 && Word.COUNT <= 2100, 'about 2000 answers: ' + Word.COUNT);
+  assert.ok(Word.COUNT >= Word.DAILY_N, 'the daily range is inside the list');
+  const ans = new Set();
+  for (let i = 0; i < Word.COUNT; i++) {
+    const w = Word.answer(i);
+    assert.match(w, /^[a-z]{5}$/);
+    assert.ok(!ans.has(w), 'no duplicate answer: ' + w);
+    ans.add(w);
+    assert.ok(Word.isValid(w));
+  }
+  const g = WordLists.guesses.match(/.{5}/g);
+  assert.deepEqual(g, [...g].sort(), 'guesses are sorted (binary search)');
+  for (const w of g) assert.ok(Word.isValid(w) && !ans.has(w));
+  for (const w of ['boats', 'tried', 'CRANE', 'about']) assert.ok(Word.isValid(w), w);
+  for (const w of ['xqzzv', 'abcde', 'crane1', 'cran', '']) assert.ok(!Word.isValid(w), w);
+  const src = fs.readFileSync(path.join(__dirname, '../games/word/words.js'), 'utf8');
+  assert.match(src, /APPEND-ONLY/);
+});
+
+test('word: answer list is append-only (pinned first words and count)', () => {
+  // If this fails, an answer was moved or removed: every shared W- code would change.
+  assert.equal(WordLists.answers.slice(0, 60), 'spoutawardlayersnuffmoviefatedtrendpastabalmyroomywackypreen');
+  assert.ok(Word.COUNT >= 1972);
+  assert.equal(Word.answer(1971), WordLists.answers.slice(1971 * 5, 1971 * 5 + 5));
+});
+
+test('word codes: round-trip, too-new and bad codes', () => {
+  for (const i of [0, 1, 123, Word.COUNT - 1]) {
+    const c = Word.parseCode(Word.code(i));
+    assert.deepEqual(c, { code: 'W-' + i, index: i });
+  }
+  assert.equal(Word.parseCode('w123').code, 'W-123');
+  assert.equal(Word.parseCode(' W - 7 ').index, 7);
+  assert.equal(Word.parseCode('W-' + Word.COUNT).missing, true);
+  for (const bad of ['', 'X-1', 'W-', 'W-abc', 'W-1.5', null]) assert.equal(Word.parseCode(bad), null, String(bad));
+});
+
+test('word daily: same word all day, anywhere; changes by day; fixed range', () => {
+  const a = Word.daily(new Date(2026, 11, 2, 0, 1)), b = Word.daily(new Date(2026, 11, 2, 23, 59));
+  assert.deepEqual(a, b);
+  assert.equal(a.date, '2026-12-02');
+  assert.equal(a.index, (Word.dayNumber(new Date(2026, 11, 2)) % Word.DAILY_N));
+  assert.equal(Word.dayNumber(new Date(2026, 0, 1)), 0);
+  assert.equal(Word.daily(new Date(2026, 0, 1)).code, 'W-0');
+  // Pinned: these must never change.
+  assert.equal(Word.daily(new Date(2026, 11, 2)).code, 'W-335');
+  assert.equal(Word.daily(new Date(2032, 4, 27)).index, Word.dayNumber(new Date(2032, 4, 27)) % 1972);
+  const seen = new Set();
+  for (let d = 0; d < 60; d++) seen.add(Word.daily(new Date(2027, 0, 1 + d)).index);
+  assert.equal(seen.size, 60, '60 days, 60 different words');
+  // Across a DST change the day number still steps by one.
+  assert.equal(Word.dayNumber(new Date(2027, 2, 15)) - Word.dayNumber(new Date(2027, 2, 14)), 1);
+});
+
+test('word hard mode: greens stay, yellows are used', () => {
+  const rows = [{ word: 'crane', score: Word.score('crane', 'cloud') }];  // c green
+  assert.equal(Word.hardError('track', rows), '1st letter must be C');
+  assert.equal(Word.hardError('cloud', rows), null);
+  const rows2 = [{ word: 'earth', score: Word.score('earth', 'tower') }];  // e p, r p, t p
+  assert.match(Word.hardError('stone', rows2), /contain R/);
+  assert.equal(Word.hardError('tower', rows2), null);
+  const rows3 = [{ word: 'eerie', score: Word.score('eerie', 'crane') }];  // e green at end, r yellow
+  assert.equal(Word.hardError('rinse', rows3), null);
+  assert.match(Word.hardError('crank', rows3), /5th letter must be E/);
+});
+
+test('word share: emoji grid and code, never the letters', () => {
+  const ans = Word.answer(123);
+  const rows = ['crane', 'stoop', ans].map((w) => ({ word: w, score: Word.score(w, ans) }));
+  const t = Word.shareText({ code: 'W-123', rows, won: true, hard: false, daily: null });
+  const lines = t.split('\n');
+  assert.equal(lines[0], 'Word W-123 3/6');
+  assert.equal(lines.length, 5);
+  assert.equal(lines[4], '\u{1F7E9}'.repeat(5));
+  assert.ok(!new RegExp(ans, 'i').test(t), 'no spoiler');
+  assert.ok(/^[\u{1F7E9}\u{1F7E1}\u2B1C]{5}$/u.test(lines[2]));
+  const lost = Word.shareText({ code: 'W-5', rows: rows.slice(0, 2), won: false, hard: true, daily: '2026-12-02' });
+  assert.equal(lost.split('\n')[0], 'Word daily 2026-12-02 \u00b7 W-5 X/6*');
+});

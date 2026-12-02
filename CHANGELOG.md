@@ -10,6 +10,7 @@ in the menu footer):
 ## v1.2.0
 
 - Stats page (from the menu): played, wins, win %, day streaks and bests for every game, Reset per game. Old Sudoku best times and the 2048 best score carry over.
+- Word: a new five-letter word game. Six tries, colour plus shape hints, screen and real keyboard, hard mode, word codes `W-<n>` and links, a daily word, share without spoilers. Public-domain word lists (12dicts).
 - Menu: Sudoku line now says six levels.
 
 ## v1.1.0

@@ -159,6 +159,26 @@ select.btn { padding-right: 10px; }
 }
 .update-x:hover { color: var(--fg); }
 
+/* Short messages (Sudoku, Word). */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(92vw, 420px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+  font-size: .9rem;
+  text-align: center;
+  z-index: 20;
+  overflow-wrap: anywhere;
+}
+.toast:empty { display: none; }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;

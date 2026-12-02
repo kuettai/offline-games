@@ -177,6 +177,12 @@
     fields: ['played', { id: 'won', label: 'Reached 2048' }, 'streak', 'bestStreak'],
     best: 'score', levels: [{ id: 'all', label: 'Best score' }]
   });
+  register({
+    id: 'word', name: 'Word', href: 'games/word/',
+    fields: ['played', 'winPct', 'streak', 'bestStreak'],
+    best: null,
+    dist: { key: 'guesses', max: 6, label: 'Guesses' }
+  });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Stats;
   else root.Stats = Stats;
