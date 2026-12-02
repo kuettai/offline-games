@@ -1,0 +1,26 @@
+# Changelog
+
+Versions are `v<MAJOR>.<MINOR>.<BUG_FIX>` (the `CACHE_VERSION` in `sw.js`, shown
+in the menu footer):
+
+- **MAJOR**: breaking. Old puzzle codes stop working, or saved games are lost. Example `v2.0.0`.
+- **MINOR**: a new feature or a new look. Example `v1.2.0`.
+- **BUG_FIX**: a small fix. Example `v1.1.1`.
+
+## v1.1.0
+
+- Sudoku Pause / Resume: saved, a game opens paused mid-game, `P` / `Esc`.
+- Newsprint look: paper, ink and pencil colors; serif givens, pencil entries.
+- Readable 2048 tiles.
+- Real dark mode.
+- SVG icons.
+
+## v1.0.0
+
+First public release (was cache `v5`).
+
+- Menu: one home-screen app for all games, works offline.
+- Sudoku: 6 levels, shareable puzzle codes, daily puzzle, timer.
+- 2048.
+- Update bar: "New version ready - Reload".
+- "Check for updates" button and version in the menu footer.

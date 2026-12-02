@@ -50,16 +50,28 @@ Pages URL once while online; after that it works offline and can be installed
 the folder as-is. It must be served over **HTTPS**. Serve `.webmanifest` as
 `application/manifest+json` if the host lets you set types.
 
-You can leave out `tests/`, `tools/`, `README.md` and `REPORT.md` when uploading.
+You can leave out `tests/`, `tools/`, `README.md`, `CHANGELOG.md` and `REPORT.md` when uploading.
 
-## Ship an update (bump CACHE_VERSION)
+## Ship an update (new version number)
 
 The service worker serves files from its cache first. After you change any
-file, open `sw.js` and bump the version:
+file, open `sw.js` and give `CACHE_VERSION` a new version number. Versions use
+semver, `v<MAJOR>.<MINOR>.<BUG_FIX>`:
+
+| Change | Bump | Example from `v1.1.0` |
+|--------|------|-----------------------|
+| Small fix | BUG_FIX | `v1.1.1` |
+| New feature or new look | MINOR (BUG_FIX back to 0) | `v1.2.0` |
+| Breaking: old puzzle codes stop working, or saved games are lost | MAJOR (others back to 0) | `v2.0.0` |
 
 ```js
-const CACHE_VERSION = 'v7';   // was 'v6'
+const CACHE_VERSION = 'v1.1.1';   // was 'v1.1.0': a small fix
 ```
+
+Add a line for it in `CHANGELOG.md`. The version is only used as text (the
+cache name `offline-games-<version>` and the footer), never compared as a
+number, so any new string works; the rule is for people. The old `v1`..`v7`
+builds count as history: live `v5` is `v1.0.0`.
 
 How the update reaches users:
 
@@ -77,7 +89,7 @@ How the update reaches users:
    fully closed and opened again.
 
 **Check by hand.** The menu footer shows the version that is really cached
-(for example `Version v6`; the service worker answers a `GET_VERSION`
+(for example `Version v1.1.0`; the service worker answers a `GET_VERSION`
 message). Tap **Check for updates** to look for a new version now. It shows
 `Checking…`, then `New version found` (the banner appears; tap **Reload**),
 `You have the latest version`, or `You're offline. Try again when online.`
@@ -97,7 +109,7 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 2. Put its CSS/JS in the same folder. No CDN links or external fonts.
 3. Add a card to the list in `/index.html`.
 4. Add every new file to `PRECACHE` in `sw.js` (include both
-   `./games/<name>/` and `./games/<name>/index.html`) and bump `CACHE_VERSION`.
+   `./games/<name>/` and `./games/<name>/index.html`) and bump `CACHE_VERSION` (MINOR: a new game is a new feature).
 5. Use a `localStorage` key starting with `og.<name>.` for saved state.
 6. Run the tests below; the browser test fails if any loaded file is missing
    from `PRECACHE`.
@@ -140,12 +152,13 @@ shuffled by the date, so it is the same for everyone that day.
 is an index, so that would change every shared code and the daily. To add
 puzzles, run `node tools/sudoku-lists/build.js 400` (the new size). It keeps
 every entry and appends new ones (it continues the seed walk saved in
-`tools/sudoku-lists/seeds.json`). Then bump `CACHE_VERSION`. A code past the
+`tools/sudoku-lists/seeds.json`). Then bump `CACHE_VERSION` (MINOR). A code past the
 end of an older app's list shows "not in this version, update the app".
 
 Do not change `generate()`, `DIFFICULTIES`, `shuffle`, `mulberry32` or
 `solve()` in `sudoku.js`: the E, M and H codes would build other puzzles.
 `tests/fixtures/main-codes.json` pins them.
+Breaking old codes on purpose is a MAJOR bump (for example `v2.0.0`).
 
 ## Tests
 

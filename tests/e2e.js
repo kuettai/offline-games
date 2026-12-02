@@ -51,6 +51,7 @@ function startServer() {
   check(!(await page.isVisible('#sudoku-continue')), 'menu: no "Continue" line before any Sudoku game');
   const swVer = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+  check(/^v\d+\.\d+\.\d+$/.test(swVer), 'CACHE_VERSION is semver v<MAJOR>.<MINOR>.<BUG_FIX>: ' + swVer);
   check(await page.textContent('#app-version') === 'Version ' + swVer, 'footer shows the cached version: ' + await page.textContent('#app-version'));
   check(await page.isVisible('#check-update'), 'footer shows the "Check for updates" button');
 

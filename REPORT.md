@@ -24,7 +24,7 @@ external requests.
 - **2048** (`/games/2048/`): swipe (pointer events) + arrow keys/WASD, score + best score,
   undo once, new game, win (2048, keep going) and game-over dialogs, slide/pop/appear
   CSS animations, saved to `localStorage` (`og.2048.v1`, `og.2048.best`).
-- `README.md`: run locally, deploy (GitHub Pages / any HTTPS host), bump `CACHE_VERSION`, add a game.
+- `README.md`: run locally, deploy (GitHub Pages / any HTTPS host), bump `CACHE_VERSION` (semver `v<MAJOR>.<MINOR>.<BUG_FIX>`, see README and `CHANGELOG.md`), add a game.
 
 ## How it was verified
 
@@ -68,6 +68,6 @@ app served from a subfolder (`/offline-apps/`) like GitHub Pages: **35/35 checks
   Hard stops at 24–27 givens depending on the grid.
 - Swipe was tested with a mouse drag (pointer events), not on a real touch device; install prompt
   and home-screen icon were not tested on a real phone (iOS/Android).
-- An update reaches users only after `CACHE_VERSION` is bumped; there is no "update available" prompt.
+- An update reaches users only after `CACHE_VERSION` is bumped (semver: `v1.1.1` fix, `v1.2.0` feature, `v2.0.0` breaking); there is no "update available" prompt.
 - No timer, hints or statistics in Sudoku; 2048 undo is a single step by design.
 - The e2e test needs Playwright from outside the repo (`NODE_PATH`); it is not a dependency of the app.

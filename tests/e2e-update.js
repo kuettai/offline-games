@@ -1,4 +1,6 @@
 // Browser test of the update path: a CACHE_VERSION bump reaches users safely.
+// First, a phone still on the old live cache 'offline-games-v5' updates to the
+// current version and is left with only that cache.
 // Serves a COPY of the app from a scratch folder, installs it, saves games,
 // then edits the copy (new CACHE_VERSION + a visible change) twice: once seen
 // from the menu, once from inside Sudoku. Checks the new worker waits, the
@@ -36,6 +38,13 @@ function edit(rel, from, to) {
   fs.writeFileSync(p, s.replace(from, to));
 }
 
+// Semver BUG_FIX bump, as a small fix would: v1.1.0 -> v1.1.1.
+function bumpFix(v) {
+  const m = v.match(/^v(\d+)\.(\d+)\.(\d+)$/);
+  if (!m) throw new Error('CACHE_VERSION is not v<MAJOR>.<MINOR>.<BUG_FIX>: ' + v);
+  return `v${m[1]}.${m[2]}.${+m[3] + 1}`;
+}
+
 function startServer() {
   const proc = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', SRV],
     { stdio: 'ignore' });
@@ -59,6 +68,30 @@ function startServer() {
   const cacheNames = () => page.evaluate(() => caches.keys());
   const ls = (k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
   const intro = () => page.textContent('.intro');
+
+  // ---- a phone with the old live cache offline-games-v5 updates ----
+  {
+    const old = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const p = await old.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    edit('sw.js', `CACHE_VERSION = '${startVer}'`, "CACHE_VERSION = 'v5'");
+    await p.goto(BASE);
+    await p.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
+    const before = await p.evaluate(() => caches.keys());
+    check(JSON.stringify(before) === '["offline-games-v5"]', 'old phone: starts with only offline-games-v5: ' + before);
+    // The test server's Last-Modified has 1 s steps: wait so the new sw.js is not a 304.
+    await p.waitForTimeout(1100);
+    edit('sw.js', "CACHE_VERSION = 'v5'", `CACHE_VERSION = '${startVer}'`);
+    await p.goto(BASE);
+    await p.waitForSelector('#update-banner', { timeout: 15000 });
+    await Promise.all([p.waitForEvent('load', { timeout: 10000 }), p.click('#update-reload')]);
+    await p.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+    const after = await p.evaluate(() => caches.keys());
+    check(JSON.stringify(after) === JSON.stringify(['offline-games-' + startVer]) &&
+      await p.textContent('#app-version') === 'Version ' + startVer,
+      `old phone: after Reload only offline-games-${startVer}, footer "Version ${startVer}": ` + after);
+    await old.close();
+  }
 
   // ---- install the starting version ----
   await page.goto(BASE);
@@ -104,7 +137,7 @@ function startServer() {
   }
 
   // ---- update 1, seen from the menu ----
-  const v1 = startVer + '-upd1';
+  const v1 = bumpFix(startVer);
   edit('sw.js', `CACHE_VERSION = '${startVer}'`, `CACHE_VERSION = '${v1}'`);
   edit('index.html', 'Works without internet.', 'Works without internet. Update one is here.');
   await page.goto(BASE);
@@ -138,7 +171,7 @@ function startServer() {
   // ---- update 2, seen from inside a Sudoku game in progress ----
   await page.goto(BASE + 'games/sudoku/');
   await page.waitForSelector('.cell.given');
-  const v2 = startVer + '-upd2';
+  const v2 = bumpFix(v1);
   edit('sw.js', `CACHE_VERSION = '${v1}'`, `CACHE_VERSION = '${v2}'`);
   edit('games/sudoku/index.html', '<h1>Sudoku</h1>', '<h1>Sudoku 2</h1>');
   await page.reload();
@@ -195,7 +228,7 @@ function startServer() {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 390, height: 844 });
 
-  const v3 = startVer + '-upd3';
+  const v3 = bumpFix(v2);
   edit('sw.js', `CACHE_VERSION = '${v2}'`, `CACHE_VERSION = '${v3}'`);
   edit('index.html', 'Update one is here.', 'Update one is here. Three too.');
   // Keyboard: focus the button and press Enter.
