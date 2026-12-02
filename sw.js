@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.1.0';
+const CACHE_VERSION = 'v1.2.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -16,6 +16,11 @@ const PRECACHE = [
   './manifest.webmanifest',
   './css/common.css',
   './js/app.js',
+  './js/stats.js',
+  './stats/',
+  './stats/index.html',
+  './stats/stats.css',
+  './stats/stats-page.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

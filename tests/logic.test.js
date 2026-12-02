@@ -277,3 +277,120 @@ test('2048: canMove and addRandom', () => {
   assert.ok(at >= 0 && [2, 4].includes(empty[at].v));
   assert.equal(G.toValues(G.newBoard()).filter(Boolean).length, 2);
 });
+
+// ---------- Stats (js/stats.js) ----------
+const Stats = require('../js/stats.js');
+function memStore(init) {
+  const m = new Map(Object.entries(init || {}));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k), map: m };
+}
+const day = (y, mo, d, h) => new Date(y, mo - 1, d, h || 12);
+
+test('stats: played, won, win %, best score and best time per level', () => {
+  Stats._setStorage(memStore());
+  Stats.record('sudoku', { result: 'win', timeMs: 90000, level: 'easy' }, day(2026, 12, 1));
+  Stats.record('sudoku', { result: 'win', timeMs: 80000, level: 'easy' }, day(2026, 12, 1));
+  const r = Stats.record('sudoku', { result: 'win', timeMs: 85000, level: 'easy' }, day(2026, 12, 1));
+  assert.equal(r.newBestTime, false);
+  Stats.record('sudoku', { result: 'loss', timeMs: 1000, level: 'easy' }, day(2026, 12, 1));  // a loss time never counts
+  Stats.record('sudoku', { result: 'win', timeMs: 300000, level: 'expert' }, day(2026, 12, 1));
+  const s = Stats.summary('sudoku', day(2026, 12, 1));
+  assert.equal(s.played, 5);
+  assert.equal(s.won, 4);
+  assert.equal(s.winPct, 80);
+  assert.equal(s.best.easy.timeMs, 80000);
+  assert.equal(s.best.expert.timeMs, 300000);
+  Stats.record('2048', { result: 'end', score: 500 }, day(2026, 12, 1));
+  assert.equal(Stats.record('2048', { result: 'end', score: 400 }).newBestScore, false);
+  assert.equal(Stats.record('2048', { result: 'end', score: 900 }).newBestScore, true);
+  assert.equal(Stats.summary('2048').best.all.score, 900);
+  assert.equal(Stats.summary('2048').winPct, 0);
+});
+
+test('stats: day streak counts days in a row, a loss ends it, a gap day ends it', () => {
+  Stats._setStorage(memStore());
+  const rec = (d, result) => Stats.record('word', { result, extra: { guesses: 3 } }, d);
+  rec(day(2026, 12, 30), 'win');
+  rec(day(2026, 12, 30), 'win');                       // same day: still 1
+  assert.equal(Stats.summary('word', day(2026, 12, 30)).streak, 1);
+  rec(day(2026, 12, 31), 'win');
+  rec(day(2027, 1, 1, 0), 'win');                       // across a year end, just after midnight
+  assert.equal(Stats.summary('word', day(2027, 1, 1)).streak, 3);
+  assert.equal(Stats.summary('word', day(2027, 1, 2)).streak, 3, 'still alive the next day');
+  assert.equal(Stats.summary('word', day(2027, 1, 3)).streak, 0, 'a whole missed day shows 0');
+  rec(day(2027, 1, 3), 'win');
+  assert.equal(Stats.summary('word', day(2027, 1, 3)).streak, 1);
+  rec(day(2027, 1, 4), 'loss');
+  let s = Stats.summary('word', day(2027, 1, 4));
+  assert.equal(s.streak, 0);
+  assert.equal(s.bestStreak, 3);
+  rec(day(2027, 1, 4), 'win');
+  assert.equal(Stats.summary('word', day(2027, 1, 4)).streak, 1, 'a win after a loss starts again at 1');
+  // 'end' (games with no win) keeps a streak like a win.
+  Stats.record('2048', { result: 'end', score: 10 }, day(2027, 2, 1));
+  Stats.record('2048', { result: 'end', score: 10 }, day(2027, 2, 2));
+  assert.equal(Stats.summary('2048', day(2027, 2, 2)).streak, 2);
+});
+
+test('stats: sums of extra numbers, reset per game, bad stored data', () => {
+  const st = memStore();
+  Stats._setStorage(st);
+  Stats.record('snake', { result: 'end', score: 7, level: 'fast', extra: { apples: 7 } });
+  Stats.record('snake', { result: 'end', score: 3, level: 'slow', extra: { apples: 3 } });
+  Stats.record('2048', { result: 'end', score: 64 });
+  assert.equal(Stats.summary('snake').sums.apples, 10);
+  assert.equal(Stats.summary('snake').best.fast.score, 7);
+  Stats.reset('snake');
+  assert.equal(Stats.summary('snake').played, 0);
+  assert.equal(Stats.summary('2048').played, 1, 'reset touches only that game');
+  st.setItem(Stats.KEY, '{not json');
+  assert.equal(Stats.summary('2048').played, 0);
+  st.setItem(Stats.KEY, JSON.stringify({ v: 1, games: { '2048': { played: 2 } } }));
+  assert.equal(Stats.record('2048', { result: 'end', score: 8 }).stats.played, 3, 'missing fields are filled in');
+});
+
+test('stats: migrates old Sudoku best times and 2048 best score without losing them', () => {
+  const st = memStore({ 'og.sudoku.best': JSON.stringify({ easy: 61000, expert: 400000 }), 'og.2048.best': '2560' });
+  Stats._setStorage(st);
+  let s = Stats.summary('sudoku');
+  assert.equal(s.best.easy.timeMs, 61000);
+  assert.equal(s.best.expert.timeMs, 400000);
+  assert.equal(Stats.summary('2048').best.all.score, 2560);
+  assert.ok(st.getItem('og.sudoku.best'), 'old keys are kept (the games still write them)');
+  // A better new time wins; a worse old value never overwrites it.
+  Stats.record('sudoku', { result: 'win', timeMs: 50000, level: 'easy' });
+  assert.equal(Stats.summary('sudoku').best.easy.timeMs, 50000);
+  Stats.record('2048', { result: 'end', score: 100 });
+  assert.equal(Stats.summary('2048').best.all.score, 2560);
+  // The old key is updated by the game later (better time): merged on the next read.
+  st.setItem('og.sudoku.best', JSON.stringify({ easy: 40000, expert: 400000 }));
+  assert.equal(Stats.summary('sudoku').best.easy.timeMs, 40000);
+  // Reset clears the old key too, so it does not come back.
+  Stats.reset('sudoku');
+  assert.equal(st.getItem('og.sudoku.best'), null);
+  assert.equal(Object.keys(Stats.summary('sudoku').best).length, 0);
+  assert.equal(Stats.summary('2048').best.all.score, 2560);
+  Stats._setStorage(memStore({ 'og.sudoku.best': 'garbage', 'og.2048.best': 'x' }));
+  assert.equal(Object.keys(Stats.summary('sudoku').best).length, 0, 'bad old values are skipped');
+});
+
+test('stats: every game in the menu is registered and calls Stats.record', () => {
+  const ROOT = path.join(__dirname, '..');
+  const menu = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const ids = [...menu.matchAll(/class="card" href="games\/([^/"]+)\/"/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 2, 'found menu games: ' + ids);
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const id of ids) {
+    const def = Stats.get(id);
+    assert.ok(def, `game "${id}" in the menu has no Stats.register(...) in js/stats.js`);
+    assert.ok(def.name && def.href === `games/${id}/` && Array.isArray(def.fields) && def.fields.length, `${id}: name, href, fields`);
+    const dir = path.join(ROOT, 'games', id);
+    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+    assert.ok(html.includes('src="../../js/stats.js"'), `${id}/index.html loads js/stats.js`);
+    const js = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+    assert.ok(new RegExp(`Stats\\.record\\('${id}'`).test(js), `${id} calls Stats.record('${id}', ...)`);
+  }
+  assert.deepEqual(Stats.games().map((g) => g.id).filter((g) => !ids.includes(g)), [], 'no registered game is missing from the menu');
+  assert.ok(sw.includes("'./js/stats.js'") && sw.includes("'./stats/'"), 'stats files are precached');
+});

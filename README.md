@@ -17,6 +17,8 @@ manifest.webmanifest    the ONE web app manifest
 sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark
 js/app.js               registers the service worker, shows the update banner
+js/stats.js             shared stats for every game (Stats.record) + the list of registered games
+stats/                  the Stats page: one section per game, Reset per game
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
 games/sudoku/           index.html, sudoku.css, sudoku.js (logic), sudoku-ui.js
 games/sudoku/lists/     pre-made puzzle lists for Hard, Expert, Master, Extreme (APPEND-ONLY)
@@ -111,8 +113,38 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 4. Add every new file to `PRECACHE` in `sw.js` (include both
    `./games/<name>/` and `./games/<name>/index.html`) and bump `CACHE_VERSION` (MINOR: a new game is a new feature).
 5. Use a `localStorage` key starting with `og.<name>.` for saved state.
-6. Run the tests below; the browser test fails if any loaded file is missing
+6. **Stats (required).** Load `../../js/stats.js` in the game page and call
+   `Stats.record('<name>', { result, score, timeMs, level, extra })` once per
+   finished game. `result` is `'win'`, `'loss'` or `'end'` (no winner, like
+   2048 or Snake). Then register the game at the bottom of `js/stats.js`:
+   ```js
+   register({
+     id: '<name>', name: 'My game', href: 'games/<name>/',
+     fields: ['played', 'winPct', 'streak', 'bestStreak'],  // which totals to show
+     best: 'score',                                         // or 'time', or null
+     levels: [{ id: 'easy', label: 'Easy' }],               // best per level
+     sums: [{ key: 'apples', label: 'Apples eaten' }],      // totals of extra.apples
+     dist: { key: 'guesses', max: 6, label: 'Guesses' }     // a chart of extra.guesses on wins
+   });
+   ```
+   The Stats page shows it with no other change. `tests/logic.test.js` fails
+   if a game in the menu is not registered or never calls `Stats.record`.
+7. Run the tests below; the browser test fails if any loaded file is missing
    from `PRECACHE`.
+
+## Stats
+
+`js/stats.js` keeps every game's numbers in one key, `og.stats.v1`
+(`{ v: 1, games: { <id>: { played, won, streak, bestStreak, lastDay, best, sums, dist } } }`).
+Win % is won / played. The streak counts days in a row (local date) with a win,
+or a finished game for games with no win; a loss ends it, and it shows 0 once a
+whole day passes without one. Best score is the highest, best time the lowest
+(wins only), per level.
+
+Older builds kept their own bests in `og.sudoku.best` and `og.2048.best`. Those
+games still write them, and Stats merges them in on every read (best of both),
+so no old best is lost. **Reset** on the Stats page asks first, then clears that
+game's stats and its old best key.
 
 ## Sudoku pause
 
@@ -163,9 +195,11 @@ Breaking old codes on purpose is a MAJOR bump (for example `v2.0.0`).
 ## Tests
 
 ```sh
-node --test tests/logic.test.js     # Sudoku uniqueness, codes, lists, daily, 2048 merge rules
+node --test tests/logic.test.js     # Sudoku, 2048, stats math, migration, every menu game registered
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
+# Stats page, stats from each game, new games, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-games.js /tmp/games-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

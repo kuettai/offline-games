@@ -7,6 +7,11 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.2.0
+
+- Stats page (from the menu): played, wins, win %, day streaks and bests for every game, Reset per game. Old Sudoku best times and the 2048 best score carry over.
+- Menu: Sudoku line now says six levels.
+
 ## v1.1.0
 
 - Sudoku Pause / Resume: saved, a game opens paused mid-game, `P` / `Esc`.

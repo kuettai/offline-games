@@ -1,0 +1,183 @@
+// Shared game stats for every game, in one versioned localStorage key.
+//   Stats.record(gameId, { result: 'win' | 'loss' | 'end', score, timeMs, level, extra })
+// Per game: played, won, win %, current and best day streak, best score and
+// best time per level, totals of numeric `extra` values, and a distribution
+// (for example Word's guesses). Every game in the menu must be registered at
+// the bottom of this file (tests/logic.test.js checks it).
+(function (root) {
+  'use strict';
+  var KEY = 'og.stats.v1';
+  var REG = [];
+  var store = null;  // localStorage, or a stand-in set by tests
+
+  function ls() {
+    if (store) return store;
+    try { return root.localStorage || null; } catch (e) { return null; }
+  }
+
+  // Local calendar day 'YYYY-MM-DD'.
+  function dayKey(d) {
+    d = d || new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function dayBefore(key) {
+    var p = key.split('-');
+    return dayKey(new Date(+p[0], +p[1] - 1, +p[2] - 1));
+  }
+
+  function blank() { return { played: 0, won: 0, streak: 0, bestStreak: 0, lastDay: null, best: {}, sums: {}, dist: {} }; }
+
+  function readAll() {
+    var s = ls(), data = null;
+    try { data = s && JSON.parse(s.getItem(KEY)); } catch (e) { data = null; }
+    if (!data || data.v !== 1 || typeof data.games !== 'object' || !data.games) data = { v: 1, games: {} };
+    if (migrate(data, s)) writeAll(data);
+    return data;
+  }
+  function writeAll(data) {
+    var s = ls();
+    try { if (s) s.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage full or blocked */ }
+  }
+  function game(data, id) {
+    var g = data.games[id], b = blank();
+    if (!g || typeof g !== 'object') g = data.games[id] = b;
+    for (var k in b) if (!(k in g)) g[k] = b[k];
+    return g;
+  }
+
+  // Older builds kept their own bests: Sudoku times in og.sudoku.best
+  // ({ level: ms }), 2048 score in og.2048.best. Those games still write them,
+  // so merge on every read (best of both); nothing is ever lost.
+  var LEGACY = {
+    sudoku: { key: 'og.sudoku.best', merge: function (g, raw) {
+      var o = JSON.parse(raw), ch = false;
+      if (!o || typeof o !== 'object') return false;
+      for (var lv in o) {
+        var ms = +o[lv];
+        if (!(ms > 0)) continue;
+        var b = g.best[lv] || (g.best[lv] = {});
+        if (!(b.timeMs > 0) || ms < b.timeMs) { b.timeMs = ms; ch = true; }
+      }
+      return ch;
+    } },
+    '2048': { key: 'og.2048.best', merge: function (g, raw) {
+      var n = parseInt(raw, 10);
+      if (!(n > 0)) return false;
+      var b = g.best.all || (g.best.all = {});
+      if (!(b.score >= n)) { b.score = n; return true; }
+      return false;
+    } }
+  };
+  function migrate(data, s) {
+    if (!s) return false;
+    var ch = false;
+    for (var id in LEGACY) {
+      var raw = null;
+      try { raw = s.getItem(LEGACY[id].key); } catch (e) { raw = null; }
+      if (raw == null) continue;
+      try { if (LEGACY[id].merge(game(data, id), raw)) ch = true; } catch (e) { /* bad legacy value: skip */ }
+    }
+    return ch;
+  }
+
+  function reg(id) {
+    for (var i = 0; i < REG.length; i++) if (REG[i].id === id) return REG[i];
+    return null;
+  }
+
+  // Returns { newBestScore, newBestTime, stats } so a game can say "new best".
+  function record(id, r, now) {
+    r = r || {};
+    var result = r.result === 'win' || r.result === 'loss' ? r.result : 'end';
+    var data = readAll(), g = game(data, id), out = { newBestScore: false, newBestTime: false };
+    var today = dayKey(now || new Date());
+    g.played++;
+    if (result === 'win') g.won++;
+    // Day streak: days in a row with a win (or a finished game, for games
+    // without wins). A loss ends it.
+    if (result === 'loss') {
+      g.streak = 0;
+      g.lastDay = null;
+    } else if (g.lastDay !== today) {
+      g.streak = g.lastDay === dayBefore(today) ? g.streak + 1 : 1;
+      g.lastDay = today;
+    } else if (!g.streak) {
+      g.streak = 1;
+    }
+    if (g.streak > g.bestStreak) g.bestStreak = g.streak;
+    var lv = r.level != null ? String(r.level) : 'all';
+    var b = g.best[lv] || (g.best[lv] = {});
+    if (typeof r.score === 'number' && isFinite(r.score) && !(b.score >= r.score)) {
+      out.newBestScore = r.score > 0;
+      b.score = r.score;
+    }
+    // A time only counts when the game was won (or has no wins at all).
+    if (result !== 'loss' && r.timeMs > 0 && !(b.timeMs > 0 && b.timeMs <= r.timeMs)) {
+      out.newBestTime = true;
+      b.timeMs = r.timeMs;
+    }
+    if (!Object.keys(b).length) delete g.best[lv];
+    var ex = r.extra || {};
+    for (var k in ex) if (typeof ex[k] === 'number' && isFinite(ex[k])) g.sums[k] = (g.sums[k] || 0) + ex[k];
+    var def = reg(id);
+    if (def && def.dist && result === 'win' && typeof ex[def.dist.key] === 'number') {
+      var dk = String(ex[def.dist.key]);
+      g.dist[dk] = (g.dist[dk] || 0) + 1;
+    }
+    writeAll(data);
+    out.stats = summary(id, now);
+    return out;
+  }
+
+  // Numbers for display. `streak` is 0 once a whole day has passed with no win.
+  function summary(id, now) {
+    var g = game(readAll(), id), today = dayKey(now || new Date());
+    var live = g.lastDay === today || g.lastDay === dayBefore(today);
+    return {
+      played: g.played, won: g.won,
+      winPct: g.played ? Math.round(100 * g.won / g.played) : 0,
+      streak: live ? g.streak : 0, bestStreak: g.bestStreak,
+      best: g.best, sums: g.sums, dist: g.dist
+    };
+  }
+
+  function reset(id) {
+    var data = readAll(), s = ls();
+    delete data.games[id];
+    if (LEGACY[id] && s) { try { s.removeItem(LEGACY[id].key); } catch (e) { /* ignore */ } }
+    writeAll(data);
+  }
+
+  // def: { id, name, href, fields: [id or {id, label}], best: 'time'|'score',
+  //        levels: [{ id, label }], sums: [{ key, label }], dist: { key, max, label } }
+  function register(def) {
+    if (!def || !def.id || reg(def.id)) throw new Error('Stats.register: missing or duplicate id');
+    REG.push(def);
+  }
+
+  var Stats = {
+    KEY: KEY, record: record, summary: summary, reset: reset, register: register,
+    games: function () { return REG.slice(); }, get: reg, dayKey: dayKey,
+    _setStorage: function (s) { store = s; }  // tests only
+  };
+
+  // ---- every game registers here ----
+  // Field ids: played, won, winPct, streak, bestStreak. A label can be overridden.
+  register({
+    id: 'sudoku', name: 'Sudoku', href: 'games/sudoku/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time',
+    levels: [{ id: 'easy', label: 'Easy' }, { id: 'medium', label: 'Medium' }, { id: 'khard', label: 'Hard' },
+      { id: 'expert', label: 'Expert' }, { id: 'master', label: 'Master' }, { id: 'extreme', label: 'Extreme' },
+      { id: 'hard', label: 'Classic hard' }]
+  });
+  register({
+    id: '2048', name: '2048', href: 'games/2048/',
+    fields: ['played', { id: 'won', label: 'Reached 2048' }, 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'all', label: 'Best score' }]
+  });
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = Stats;
+  else root.Stats = Stats;
+})(typeof window !== 'undefined' ? window : globalThis);

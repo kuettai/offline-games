@@ -44,6 +44,14 @@
     .continue .c-lbl { font-weight: 700; }
     .continue .c-code { font-family: var(--mono); font-size: .95rem; }
     .continue .c-time { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin-left: auto; }
+    .stats-link { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 4px;
+      color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); transition: background-color .12s ease-out; }
+    .stats-link:hover { background: var(--card); }
+    .stats-link:focus-visible { outline-offset: -3px; }
+    .stats-link .ic { width: 24px; height: 24px; }
+    .stats-link b { font-family: var(--serif); font-size: 1.25rem; }
+    .stats-link span { color: var(--muted); font-size: .95rem; }
+    .stats-link .go { margin-left: auto; width: 20px; height: 20px; }
     .icon-paper { fill: var(--card); }
     .icon-ink { stroke: var(--fg); }
     .icon-given { fill: var(--fg); font-family: var(--serif); }
@@ -73,7 +81,7 @@
               <text class="icon-pencil" x="32" y="55" font-weight="500">9</text>
             </g>
           </svg>
-          <div><h2>Sudoku</h2><p>Easy, medium and hard puzzles with notes.</p></div>
+          <div><h2>Sudoku</h2><p>Six levels, Easy to Extreme. Notes and a daily puzzle.</p></div>
           <p id="sudoku-continue" class="continue" hidden></p>
         </a>
       </li>
@@ -96,6 +104,11 @@
         </a>
       </li>
     </ul>
+    <a class="stats-link" href="stats/">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>
+      <b>Stats</b><span>Played, streaks and bests</span>
+      <svg class="ic go" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
     <footer>
       <span id="offline-status">Loading…</span>
       <span id="app-version"></span>

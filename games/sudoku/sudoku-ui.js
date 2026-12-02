@@ -91,6 +91,8 @@
     var c = Sudoku.parseCode(code);
     if (!c || c.missing) return;
     stopClock();
+    // A game left unsolved counts as played, not won.
+    if (inProgress() && window.Stats) Stats.record('sudoku', { result: 'loss', level: S.difficulty });
     statusEl.textContent = 'Generating…';
     hideOverlay();
     setTimeout(function () {
@@ -217,6 +219,7 @@
       best[S.difficulty] = S.elapsed;
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
     }
+    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: S.difficulty, extra: { mistakes: S.mistakes } });
     showResult(isBest && prev ? ' (new best!)' : '');
   }
 

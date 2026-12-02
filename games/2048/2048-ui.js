@@ -16,6 +16,7 @@
   var prev = null;           // { values, score } for one undo
   var won = false;           // reached 2048 (and was told)
   var over = false;
+  var recorded = false;      // this game is already in Stats
   var els = {};              // tile id -> element
   var ovAction = null;
 
@@ -24,7 +25,7 @@
   // ---- storage ----
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ values: G.toValues(cells), score: score, prev: prev, won: won }));
+      localStorage.setItem(KEY, JSON.stringify({ values: G.toValues(cells), score: score, prev: prev, won: won, recorded: recorded }));
       localStorage.setItem(BEST_KEY, String(best));
     } catch (e) { /* storage full or blocked */ }
   }
@@ -38,6 +39,7 @@
         score = s.score || 0;
         prev = s.prev && Array.isArray(s.prev.values) ? s.prev : null;
         won = !!s.won;
+        recorded = !!s.recorded;
         return true;
       }
     } catch (e) { /* corrupt save: start fresh */ }
@@ -92,7 +94,16 @@
   }
 
   // ---- game flow ----
+  // One Stats entry per game: at game over, or when a started game is replaced.
+  function recordGame() {
+    if (recorded || score === 0) return;
+    recorded = true;
+    if (window.Stats) Stats.record('2048', { result: won ? 'win' : 'end', score: score });
+  }
+
   function newGame() {
+    recordGame();
+    recorded = false;
     cells = G.newBoard();
     score = 0;
     prev = null;
@@ -121,6 +132,7 @@
       showOverlay('You win!', 'You made 2048. Keep going for a higher score?', 'Keep going', hideOverlay);
     } else if (!G.canMove(cells)) {
       over = true;
+      recordGame();
       showOverlay('Game over', 'Score: ' + score + '. Best: ' + best + '.', 'Undo last move', undo);
     }
     save();
