@@ -183,6 +183,14 @@
     best: null,
     dist: { key: 'guesses', max: 6, label: 'Guesses' }
   });
+  register({
+    id: 'snake', name: 'Snake', href: 'games/snake/',
+    fields: ['played', 'streak', 'bestStreak'],
+    best: 'score',
+    levels: [{ id: 'slow', label: 'Slow' }, { id: 'normal', label: 'Normal' }, { id: 'fast', label: 'Fast' }],
+    sums: [{ key: 'apples', label: 'Apples eaten' }]
+  });
+
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Stats;
   else root.Stats = Stats;

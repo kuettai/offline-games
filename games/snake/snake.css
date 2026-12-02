@@ -1,0 +1,47 @@
+/* Snake: an ink snake on a paper board, a red apple. */
+.snake {
+  --board: min(94vw, 440px, calc(100vh - 330px));
+  --board: min(94vw, 440px, calc(100dvh - 330px));
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.top, .opts { width: max(var(--board), 280px); display: flex; align-items: center; gap: 8px; }
+.score {
+  flex: 1; display: flex; flex-direction: column; align-items: center; padding: 4px 10px;
+  background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius); line-height: 1.15;
+}
+.score small { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--muted); }
+.score b { font-family: var(--serif); font-size: 1.35rem; font-variant-numeric: tabular-nums lining-nums; }
+.pause-btn { min-width: 52px; min-height: 52px; padding: 0; }
+.pause-btn .ic { width: 18px; height: 18px; }
+
+.board-wrap { position: relative; width: var(--board); height: var(--board); min-width: 260px; min-height: 260px; }
+#board {
+  display: block; width: 100%; height: 100%;
+  background: var(--card); border: 3px solid var(--fg); border-radius: 2px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+/* The board takes focus only so keys reach the game; the frame already shows it. */
+#board:focus { outline: none; }
+.panel-ov {
+  position: absolute; inset: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; text-align: center;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+}
+.panel-ov[hidden] { display: none; }
+.panel-ov h2 { margin: 0; padding-bottom: 6px; font-family: var(--serif); font-size: 1.8rem; border-bottom: 3px double var(--fg); }
+.panel-ov p { margin: 0; color: var(--muted); max-width: 26ch; }
+.panel-ov .btn { min-width: 150px; min-height: 52px; font-size: 1.05rem; }
+
+.opts { flex-wrap: wrap; }
+.opts label { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--muted); }
+.opts select { width: 100%; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--fg); }
+.opts #grow { flex: 1; align-self: flex-end; }
+.hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; max-width: 44ch; }
+@media (hover: none) { .hint { display: none; } }
+@media (max-width: 360px) { .opts { gap: 6px; } .opts .btn { padding-left: 8px; padding-right: 8px; font-size: .9rem; } }

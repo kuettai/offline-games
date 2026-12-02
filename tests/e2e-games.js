@@ -7,6 +7,7 @@ const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const Sudoku = require('../games/sudoku/sudoku.js');
 const Word = require('../games/word/word.js');
+const Snake = require('../games/snake/snake.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-games');
@@ -48,9 +49,17 @@ function startServer() {
   const bestRow = (id, lv) => page.textContent(`#stats-${id} tr[data-level="${lv}"] td`);
 
   // ---- menu -> stats page, empty ----
-  await page.goto(BASE);
-  await page.waitForFunction(() => document.getElementById('offline-status').textContent.includes('Ready'), null, { timeout: 15000 });
+  // The test server can take a moment to start: retry the first load.
+  for (let i = 0; i < 20; i++) {
+    const res = await page.goto(BASE).catch(() => null);
+    if (res && res.ok()) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   check(await page.isVisible('a.stats-link[href="stats/"]'), 'menu has a Stats link');
+  check(await page.locator('a.card').count() === 4 && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
+    'menu lists 4 games (Sudoku, 2048, Word, Snake) and the new Sudoku line');
+  await page.screenshot({ path: path.join(OUT, 'menu-light.png'), fullPage: true });
   // Old builds' bests, saved before Stats existed.
   await page.evaluate(() => {
     localStorage.setItem('og.sudoku.best', JSON.stringify({ master: 123000 }));
@@ -163,6 +172,74 @@ function startServer() {
     check(true, 'Word hard mode: (no probe word with a green for W-123; covered by logic tests)');
   }
 
+
+  // ---- Snake ----
+  const steps = async () => Number(await page.getAttribute('#board', 'data-steps'));
+  const panelTitle = async () => (await page.isVisible('#panel')) ? await page.textContent('#pn-title') : '';
+  await page.goto(BASE + 'games/snake/');
+  await page.waitForSelector('#board');
+  check(await panelTitle() === 'Snake' && await page.textContent('#go-label') === 'Start' && await steps() === 0,
+    'Snake opens ready, with a Start button');
+  // Step rate: wrap edges, so a straight run never ends; measure Slow and Fast.
+  const rate = async (speed) => {
+    await page.selectOption('#speed', speed);
+    await page.keyboard.press('ArrowDown');          // starts and turns
+    await page.waitForTimeout(300);
+    const a = await steps(), t0 = Date.now();
+    await page.waitForTimeout(1500);
+    const b = await steps(), sec = (Date.now() - t0) / 1000;
+    await page.keyboard.press('p');
+    return (b - a) / sec;
+  };
+  await page.selectOption('#edges', 'wrap');
+  const slow = await rate('slow'), normal = await rate('normal'), fast = await rate('fast');
+  check(slow > 5 && slow < 8 && normal > 8 && normal < 11.5 && fast > 13 && fast < 17 && fast > slow * 1.8,
+    `Snake speed changes the step rate: slow ${slow.toFixed(1)}/s, normal ${normal.toFixed(1)}/s, fast ${fast.toFixed(1)}/s (want ~6.7, 10, 15.4)`);
+  check(await panelTitle() === 'Paused' && await page.getAttribute('#pause', 'aria-pressed') === 'true', 'Snake: P pauses');
+  let sp0 = await steps();
+  await page.waitForTimeout(600);
+  check(await steps() === sp0, 'Snake: no steps while paused');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  check(await steps() > sp0 && !(await page.isVisible('#panel')), 'Snake: Esc resumes');
+  await page.screenshot({ path: path.join(OUT, 'snake-light.png') });
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+  });
+  sp0 = await steps();
+  await page.waitForTimeout(500);
+  check(await panelTitle() === 'Paused' && await steps() === sp0, 'Snake: pauses by itself when the page is hidden');
+  await page.reload();
+  await page.waitForSelector('#board');
+  check(await panelTitle() === 'Paused' && await steps() === sp0 && await page.inputValue('#speed') === 'fast' && await page.inputValue('#edges') === 'wrap',
+    'Snake: a paused game and the settings survive a reload');
+  // Eat one apple, then hit the wall: walls, Fast, food right in front of the head.
+  await page.selectOption('#edges', 'walls');
+  const sn = Snake.create({});
+  sn.food = [5, sn.snake[0][1]];
+  await page.evaluate((g) => localStorage.setItem('og.snake.v1', JSON.stringify(g)), { st: sn, set: { speed: 'fast', wrap: false, grow: false } });
+  await page.reload();
+  await page.waitForSelector('#board');
+  await page.click('#go');
+  await page.waitForFunction(() => document.getElementById('pn-title').textContent === 'Game over' && !document.getElementById('panel').hidden, null, { timeout: 8000 });
+  const ssn = await stats('snake');
+  check(await page.textContent('#score') === '1' && ssn && ssn.best.fast.score === 1 && ssn.sums.apples >= 1 && ssn.played >= 2 && await page.textContent('#best') === '1',
+    `Snake: game over records score 1 as best on Fast, apples ${ssn && ssn.sums.apples}, played ${ssn && ssn.played}`);
+  // Swipe on the board starts a new game and steers.
+  await page.click('#go');
+  await page.keyboard.press('p');
+  const bb = await page.locator('#board').boundingBox();
+  await page.selectOption('#speed', 'slow');
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2 - 60, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  check(await steps() > 0 && !(await page.isVisible('#panel')), 'Snake: a swipe starts the game');
+  await page.keyboard.press('p');
+
   // ---- stats page shows it; Reset 2048 ----
   await page.goto(BASE + 'stats/');
   await page.waitForSelector('#stats-sudoku');
@@ -173,6 +250,8 @@ function startServer() {
   check(await field('word', 'played') === '1' && await field('word', 'winPct') === '100' &&
     await page.textContent('#stats-word li[data-n="3"] b') === '1' && await page.textContent('#stats-word li[data-n="1"] b') === '0',
     'stats page: Word played 1, 100%, guess chart has one game at 3');
+  check(Number(await field('snake', 'played')) >= 2 && await bestRow('snake', 'fast') === '1' && Number(await field('snake', 'sum-apples')) >= 1,
+    'stats page: Snake played, best on Fast 1, apples eaten');
   await page.screenshot({ path: path.join(OUT, 'stats-light.png'), fullPage: true });
   await page.click('#stats-2048 .reset');
   await page.waitForFunction(() => document.querySelector('#stats-2048 [data-field="played"] dd').textContent === '0');
@@ -193,7 +272,8 @@ function startServer() {
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
   for (const [url, sel] of [[BASE + 'stats/', '#stats-sudoku'], [BASE + 'stats/index.html', '#stats-2048'],
-    [BASE + 'games/word/', '.tile.c'], [BASE + 'games/word/?p=W-7', '#code:text("W-7")']]) {
+    [BASE + 'games/word/', '.tile.c'], [BASE + 'games/word/?p=W-7', '#code:text("W-7")'], [BASE + 'games/snake/', '#panel'],
+    [BASE, 'a.card[href="games/snake/"]']]) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));
@@ -205,6 +285,13 @@ function startServer() {
   for (const w of ['crane', 'stoop']) { await page.keyboard.type(w); await page.keyboard.press('Enter'); }
   await page.keyboard.type('li');
   await page.screenshot({ path: path.join(OUT, 'word-dark.png') });
+  await page.goto(BASE + 'games/snake/'); await page.waitForSelector('#board');
+  await page.selectOption('#edges', 'wrap'); await page.selectOption('#speed', 'normal');
+  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(900); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(OUT, 'snake-dark.png') });
+  await page.keyboard.press('p');
+  await page.goto(BASE); await page.waitForSelector('.card');
+  await page.screenshot({ path: path.join(OUT, 'menu-dark.png'), fullPage: true });
   await page.emulateMedia({ colorScheme: 'light' });
 
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));

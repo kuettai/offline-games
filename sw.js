@@ -45,7 +45,12 @@ const PRECACHE = [
   './games/word/word.css',
   './games/word/words.js',
   './games/word/word.js',
-  './games/word/word-ui.js'
+  './games/word/word-ui.js',
+  './games/snake/',
+  './games/snake/index.html',
+  './games/snake/snake.css',
+  './games/snake/snake.js',
+  './games/snake/snake-ui.js'
 ];
 
 self.addEventListener('install', (event) => {

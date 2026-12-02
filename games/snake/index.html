@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Snake · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="snake.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <h1>Snake</h1>
+    <span></span>
+  </header>
+  <main class="snake">
+    <div class="top">
+      <div class="score"><small>Score</small><b id="score">0</b></div>
+      <div class="score"><small>Best</small><b id="best">0</b></div>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="board-wrap" id="wrap">
+      <canvas id="board" aria-label="Snake board. Use arrow keys, WASD or swipe to steer." role="img"></canvas>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
+        <h2 id="pn-title">Snake</h2>
+        <p id="pn-text">Eat the red apples. Do not hit yourself.</p>
+        <button id="go" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="go-label">Start</span></button>
+      </div>
+    </div>
+    <div class="opts">
+      <label>Speed
+        <select id="speed" class="btn">
+          <option value="slow">Slow</option>
+          <option value="normal">Normal</option>
+          <option value="fast">Fast</option>
+        </select>
+      </label>
+      <label>Edges
+        <select id="edges" class="btn">
+          <option value="walls">Walls</option>
+          <option value="wrap">Wrap</option>
+        </select>
+      </label>
+      <button id="grow" class="btn" type="button" aria-pressed="false" title="Each apple makes the snake a little faster">Speeds up</button>
+    </div>
+    <p class="hint">Swipe, arrow keys or WASD to steer. P or Esc pauses. Changing a setting starts a new game.</p>
+  </main>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="snake.js"></script>
+  <script src="snake-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

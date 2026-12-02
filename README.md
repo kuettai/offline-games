@@ -9,8 +9,9 @@ your browser's "Add to Home Screen" or "Install app" to keep it offline.
 
 Games: **Sudoku** (Easy, Medium, Hard, Expert, Master, Extreme and Classic hard;
 notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, pause, best times)
-**2048** (swipe or arrow keys, best score, undo once) and **Word** (find a
-five-letter word in six tries; word codes, daily word, hard mode, share).
+**2048** (swipe or arrow keys, best score, undo once), **Word** (find a
+five-letter word in six tries; word codes, daily word, hard mode, share) and
+**Snake** (swipe or keys, three speeds, walls or wrap, pause).
 A **Stats** page shows played, wins, streaks and bests for every game.
 
 ```
@@ -26,6 +27,7 @@ games/sudoku/           index.html, sudoku.css, sudoku.js (logic), sudoku-ui.js
 games/sudoku/lists/     pre-made puzzle lists for Hard, Expert, Master, Extreme (APPEND-ONLY)
 games/2048/             index.html, 2048.css, game2048.js (logic), 2048-ui.js
 games/word/             index.html, word.css, words.js (lists, APPEND-ONLY), word.js (logic), word-ui.js
+games/snake/            index.html, snake.css, snake.js (logic), snake-ui.js (canvas, loop, input)
 tests/                  node logic tests + headless browser test (not shipped)
 tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
 tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
@@ -227,10 +229,25 @@ the three source files (URLs in `tools/word-lists/build.js`) and run
 `node tools/word-lists/build.js <folder>`: it keeps every answer in place and
 appends new ones. Removing an answer is a MAJOR bump.
 
+## Snake
+
+A 17 x 17 board on a canvas. Steer with a swipe (it turns as soon as the
+finger has moved 18 px), the arrow keys or WASD; two quick turns are queued.
+**Speed**: Slow (150 ms a step), Normal (100 ms), Fast (65 ms). **Speeds up**:
+each apple makes it 3% faster, down to half the step time. **Edges**: walls end
+the game, or wrap around. Settings are saved (`og.snake.settings`); changing
+one starts a new game.
+
+The loop is `requestAnimationFrame` with a fixed step: time adds up and the
+snake moves once per step time, so the speed is the same at 60 or 120 Hz.
+**Pause**: the button, **P** or **Esc**; it also pauses by itself when the page
+is hidden or loses focus. A paused game is saved (`og.snake.v1`) and comes back
+paused. Stats: played, best score per speed, apples eaten in total.
+
 ## Tests
 
 ```sh
-node --test tests/logic.test.js     # Sudoku, 2048, Word, stats math, migration, every menu game registered
+node --test tests/logic.test.js     # Sudoku, 2048, Word, Snake, stats math, migration, every menu game registered
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Stats page, stats from each game, new games, offline:

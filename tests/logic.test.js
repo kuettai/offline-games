@@ -499,3 +499,83 @@ test('word share: emoji grid and code, never the letters', () => {
   const lost = Word.shareText({ code: 'W-5', rows: rows.slice(0, 2), won: false, hard: true, daily: '2026-12-02' });
   assert.equal(lost.split('\n')[0], 'Word daily 2026-12-02 \u00b7 W-5 X/6*');
 });
+
+// ---------- Snake ----------
+const Snake = require('../games/snake/snake.js');
+const fixed = (v) => () => v;
+
+test('snake: moves one cell per step, turns, ignores reversing into itself', () => {
+  const st = Snake.create({ rng: fixed(0) });
+  const y = Snake.SIZE >> 1;
+  assert.deepEqual(st.snake, [[3, y], [2, y], [1, y]]);
+  st.food = [0, 0];
+  Snake.step(st);
+  assert.deepEqual(st.snake[0], [4, y]);
+  assert.equal(st.snake.length, 3);
+  assert.equal(Snake.turn(st, 'left'), false, 'no turn back into the neck');
+  assert.equal(Snake.turn(st, 'right'), false, 'same way is not a turn');
+  assert.equal(Snake.turn(st, 'up'), true);
+  assert.equal(Snake.turn(st, 'left'), true, 'a second quick turn is queued');
+  assert.equal(Snake.turn(st, 'down'), false, 'at most two queued');
+  Snake.step(st);
+  assert.deepEqual(st.snake[0], [4, y - 1]);
+  Snake.step(st);
+  assert.deepEqual(st.snake[0], [3, y - 1]);
+  assert.equal(st.steps, 3);
+});
+
+test('snake: eating grows by one and places new food on a free cell', () => {
+  const st = Snake.create({ rng: fixed(0) });
+  const y = Snake.SIZE >> 1;
+  st.food = [4, y];
+  assert.equal(Snake.step(st, fixed(0.5)), 'eat');
+  assert.equal(st.apples, 1);
+  assert.equal(st.snake.length, 4);
+  assert.ok(st.food && !st.snake.some((p) => p[0] === st.food[0] && p[1] === st.food[1]), 'food not on the snake');
+  Snake.step(st);
+  assert.equal(st.snake.length, 4, 'no growth without food');
+});
+
+test('snake: walls end the game, wrap goes round; hitting itself ends it; the tail cell is free', () => {
+  const walls = Snake.create({ rng: fixed(0) });
+  walls.food = [0, 0];
+  let ev = null, n = 0;
+  while (!ev && n < 50) { ev = Snake.step(walls); n++; }
+  assert.equal(ev, 'die');
+  assert.equal(n, Snake.SIZE - 3, 'dies on the step past the right wall');
+  assert.equal(Snake.step(walls), null, 'no steps after game over');
+  const wrap = Snake.create({ wrap: true, rng: fixed(0) });
+  wrap.food = [0, 0];
+  for (let i = 0; i < Snake.SIZE - 3; i++) assert.notEqual(Snake.step(wrap), 'die');
+  assert.equal(wrap.snake[0][0], 0, 'came out on the left');
+  // Self: a 5-long snake turning in a tight square hits its own body.
+  const me = Snake.create({ rng: fixed(0) });
+  me.snake = [[5, 5], [4, 5], [3, 5], [2, 5], [1, 5]]; me.food = [16, 16];
+  Snake.turn(me, 'up'); Snake.step(me);
+  Snake.turn(me, 'left'); Snake.step(me);
+  Snake.turn(me, 'down');
+  assert.equal(Snake.step(me), 'die');
+  // Chasing its own tail in a 2x2 loop is fine: the tail moves away first.
+  const loop = Snake.create({ rng: fixed(0) });
+  loop.snake = [[5, 5], [5, 6], [6, 6], [6, 5]]; loop.dir = 'up'; loop.food = [16, 16];
+  Snake.turn(loop, 'right');
+  assert.equal(Snake.step(loop), null);
+});
+
+test('snake: step time per speed, and "speeds up" gets faster per apple down to half', () => {
+  assert.deepEqual(['slow', 'normal', 'fast'].map((s) => Snake.stepMs(s, false, 30)), [150, 100, 65]);
+  for (const s of ['slow', 'normal', 'fast']) {
+    const base = Snake.stepMs(s, false, 0);
+    assert.equal(Snake.stepMs(s, true, 0), base);
+    assert.ok(Snake.stepMs(s, true, 5) < base);
+    assert.equal(Snake.stepMs(s, true, 500), Math.round(base / 2));
+    // Same moves at each speed: the logic is per step, only the clock differs.
+    const st = Snake.create({ rng: fixed(0) });
+    const y = Snake.SIZE >> 1;
+    st.food = [5, y];
+    let t = 0, ate = false;
+    while (!ate) { t += Snake.stepMs(s, false, st.apples); ate = Snake.step(st, fixed(0)) === 'eat'; }
+    assert.equal(t, 2 * base, `${s}: reaches food 2 cells away in 2 steps (${t} ms)`);
+  }
+  assert.equal(Snake.stepMs('nope', false, 0), 100, 'unknown speed falls back to normal');
+});
