@@ -48,6 +48,10 @@ function startServer() {
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller !== null || document.getElementById('offline-status').textContent.includes('Ready'), null, { timeout: 15000 });
   check((await page.textContent('#offline-status')).includes('Ready'), 'service worker registered and ready');
   check(await page.locator('.card').count() === 2, 'menu shows 2 game cards');
+  const swVer = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
+  await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+  check(await page.textContent('#app-version') === 'Version ' + swVer, 'footer shows the cached version: ' + await page.textContent('#app-version'));
+  check(await page.isVisible('#check-update'), 'footer shows the "Check for updates" button');
 
   const swInfo = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();

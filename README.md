@@ -58,7 +58,7 @@ The service worker serves files from its cache first. After you change any
 file, open `sw.js` and bump the version:
 
 ```js
-const CACHE_VERSION = 'v5';   // was 'v4'
+const CACHE_VERSION = 'v6';   // was 'v5'
 ```
 
 How the update reaches users:
@@ -75,6 +75,15 @@ How the update reaches users:
    reloads once. Games are saved in `localStorage`, so they carry on.
 4. If the user never taps, the new version starts the next time the app is
    fully closed and opened again.
+
+**Check by hand.** The menu footer shows the version that is really cached
+(for example `Version v5`; the service worker answers a `GET_VERSION`
+message). Tap **Check for updates** to look for a new version now. It shows
+`Checking…`, then `New version found` (the banner appears; tap **Reload**),
+`You have the latest version`, or `You're offline. Try again when online.`
+The check calls `registration.update()`, which fetches `sw.js` past the HTTP
+cache (the default `updateViaCache: 'imports'`), so a fresh deploy is seen
+even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 
 `tests/e2e-update.js` proves this end to end, offline included.
 

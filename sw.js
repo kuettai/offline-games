@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever any file changes, so users get the new files.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -42,9 +42,12 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// The page asks for this only when the user taps "Reload" on the banner.
+// SKIP_WAITING: the page asks for this only when the user taps "Reload" on the banner.
+// GET_VERSION: the menu footer shows which version is really cached.
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  const type = event.data && event.data.type;
+  if (type === 'SKIP_WAITING') self.skipWaiting();
+  if (type === 'GET_VERSION' && event.ports[0]) event.ports[0].postMessage({ version: CACHE_VERSION });
 });
 
 self.addEventListener('activate', (event) => {

@@ -166,6 +166,53 @@ function startServer() {
   check(await boardKept() && tiles.join() === board.values.filter(Boolean).sort((a, b) => a - b).join(),
     'after update 2: 2048 board survived and is shown');
 
+  // ---- update 3, found by the "Check for updates" button on the menu ----
+  await page.goto(BASE);
+  await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+  check(await page.textContent('#app-version') === 'Version ' + v2, 'menu footer shows the active version: ' + await page.textContent('#app-version'));
+  const status = () => page.textContent('#update-status');
+  // Click and read in one go: the handler sets "Checking" and disables the button synchronously.
+  const during = await page.evaluate(() => {
+    const b = document.getElementById('check-update');
+    b.click();
+    return { disabled: b.disabled, text: document.getElementById('update-status').textContent };
+  });
+  check(during.disabled && during.text.startsWith('Checking'), 'check: button disabled and "Checking" shown while it runs: ' + during.text);
+  await page.waitForFunction(() => !/^Checking/.test(document.getElementById('update-status').textContent), null, { timeout: 10000 });
+  check(await status() === 'You have the latest version' && !(await page.isDisabled('#check-update')),
+    'check, no new version: "You have the latest version", button enabled again: ' + await status());
+  check(await page.getAttribute('#update-status', 'aria-live') === 'polite', 'check status is an aria-live region');
+  for (const w of [390, 320]) {
+    await page.setViewportSize({ width: w, height: 700 });
+    const fb = await page.locator('footer').boundingBox();
+    const bt = await page.locator('#check-update').boundingBox();
+    check(fb.x >= 0 && fb.x + fb.width <= w && bt.x >= 0 && bt.x + bt.width <= w, `footer and button fit ${w}px width`);
+  }
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(OUT, 'check-latest-320-light.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: path.join(OUT, 'check-latest-320-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const v3 = startVer + '-upd3';
+  edit('sw.js', `CACHE_VERSION = '${v2}'`, `CACHE_VERSION = '${v3}'`);
+  edit('index.html', 'Update one is here.', 'Update one is here. Three too.');
+  // Keyboard: focus the button and press Enter.
+  await page.focus('#check-update');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !/^Checking/.test(document.getElementById('update-status').textContent), null, { timeout: 10000 });
+  check(await status() === 'New version found', 'check, after a bump: "New version found": ' + await status());
+  await page.waitForSelector('#update-banner', { timeout: 15000 });
+  check(await page.isVisible('#update-banner'), 'check: the "New version ready" banner appears');
+  await page.screenshot({ path: path.join(OUT, 'check-found-light.png') });
+  const loads3 = await tapReload();
+  check(loads3 === 1, 'check: tap Reload reloads exactly once: ' + loads3);
+  await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+  check((await intro()).includes('Three too.') && await page.textContent('#app-version') === 'Version ' + v3 &&
+    JSON.stringify(await cacheNames()) === JSON.stringify(['offline-games-' + v3]),
+    'check: Reload applied it: new text, footer "Version ' + v3 + '", only the new cache: ' + await cacheNames());
+
   // ---- offline after the update ----
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
@@ -178,6 +225,18 @@ function startServer() {
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = await test(); } catch (e) { /* reported */ }
     check(ok, 'offline after update: ' + url.replace(BASE, './') + ' loads the new version');
   }
+
+  // Offline tap on the menu button.
+  await page.goto(BASE);
+  await page.waitForSelector('#check-update:not([hidden])', { timeout: 5000 });
+  await page.click('#check-update');
+  check(await status() === "You're offline. Try again when online.", 'check while offline: offline message: ' + await status());
+  // Online, but the server is gone: the failed fetch is treated as offline too.
+  await context.setOffline(false);
+  await page.click('#check-update');
+  await page.waitForFunction(() => !/^Checking/.test(document.getElementById('update-status').textContent), null, { timeout: 10000 });
+  check(await status() === "You're offline. Try again when online.", 'check with the server down: offline message: ' + await status());
+  await context.setOffline(true);
 
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
   check(realErrors.length === 0, 'no page errors' + (realErrors.length ? ': ' + realErrors.join(' | ') : ''));

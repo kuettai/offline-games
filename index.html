@@ -30,7 +30,12 @@
     .card svg { flex: none; width: 64px; height: 64px; }
     .card h2 { margin: 0 0 4px; font-size: 1.15rem; }
     .card p { margin: 0; color: var(--muted); font-size: .9rem; }
-    footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 22px; }
+    footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+      text-align: center; color: var(--muted); font-size: .85rem; margin-top: 22px; }
+    footer .btn { min-height: 36px; padding: 6px 12px; font-size: .85rem; }
+    footer .btn[hidden] { display: none; }
+    #update-status { flex-basis: 100%; min-height: 1.3em; }
+    #update-status:empty { min-height: 0; }
   </style>
 </head>
 <body>
@@ -72,7 +77,12 @@
         </a>
       </li>
     </ul>
-    <footer><span id="offline-status">Loading…</span></footer>
+    <footer>
+      <span id="offline-status">Loading…</span>
+      <span id="app-version"></span>
+      <button type="button" class="btn" id="check-update" hidden>Check for updates</button>
+      <span id="update-status" role="status" aria-live="polite"></span>
+    </footer>
   </main>
   <script src="js/app.js" data-root="./"></script>
 </body>

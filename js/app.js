@@ -33,6 +33,7 @@
     });
     document.getElementById('update-dismiss').addEventListener('click', function () {
       banner.remove();
+      banner = null;
     });
   }
 
@@ -59,13 +60,58 @@
     });
   }
 
+  // Ask the worker in charge which CACHE_VERSION it serves. Blank if it does not answer.
+  function showVersion(reg) {
+    var el = document.getElementById('app-version');
+    var worker = sw.controller || reg.active;
+    if (!el || !worker) return;
+    var ch = new MessageChannel();
+    ch.port1.onmessage = function (e) {
+      el.textContent = e.data && e.data.version ? 'Version ' + e.data.version : '';
+    };
+    worker.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
+  }
+
+  // Menu footer: "Check for updates" button (only index.html has it).
+  function setupCheck(reg) {
+    var btn = document.getElementById('check-update');
+    var out = document.getElementById('update-status');
+    if (!btn || !out) return;
+    var OFFLINE = "You're offline. Try again when online.";
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      if (!navigator.onLine) { out.textContent = OFFLINE; return; }
+      btn.disabled = true;
+      out.textContent = 'Checking\u2026';
+      // update() fetches sw.js past the HTTP cache (default updateViaCache 'imports'),
+      // so a fresh deploy is seen even while the host caches sw.js.
+      reg.update().then(function () {
+        if (reg.installing || reg.waiting) {
+          out.textContent = 'New version found';
+          if (reg.waiting && sw.controller) showBanner(reg);
+        } else {
+          out.textContent = 'You have the latest version';
+        }
+      }, function (err) {
+        // A failed fetch of sw.js is a TypeError: treat it as offline.
+        out.textContent = (!navigator.onLine || (err && err.name === 'TypeError')) ? OFFLINE :
+          "Couldn't check. Try again later.";
+      }).then(function () { btn.disabled = false; });
+    });
+  }
+
   window.addEventListener('load', function () {
+    var regd;
+    // Default updateViaCache ('imports'): sw.js itself is never read from the HTTP cache.
     sw.register(root + 'sw.js', { scope: root }).then(function (reg) {
+      regd = reg;
       watch(reg);
       return sw.ready;
     }).then(function () {
       var el = document.getElementById('offline-status');
       if (el) el.textContent = 'Ready to play offline';
+      showVersion(regd);
+      setupCheck(regd);
     }).catch(function (err) {
       console.warn('Service worker registration failed:', err);
     });
