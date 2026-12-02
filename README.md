@@ -210,7 +210,9 @@ typed twice only gets as many hints as the word has. The keys repeat the hint
 far must be used. Each key press is saved, so leaving the app never loses a game.
 
 Codes are `W-<n>`: answer number `n` in `games/word/words.js`. A link
-`./games/word/?p=W-123` opens that word, offline too. The **daily** word comes
+`./games/word/?p=W-123` opens that word, offline too. So does **Enter word #**
+(type `W-123` or just `123`); a code past the end of the list says to update
+the app. The **daily** word comes
 from the local date: day `d` since 2026-01-01 is answer `d % 1972` (1972 = the
 v1.2.0 list size, fixed in `word.js` as `DAILY_N`), so it is the same for
 everyone and never changes when words are added. **Share** gives the emoji grid

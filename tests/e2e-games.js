@@ -1,4 +1,4 @@
-// Browser test for v1.2.0: the Stats page and the stats each game records,
+// Browser test for v1.2.0 (+ v1.2.1 Enter word #): the Stats page and the stats each game records,
 // then (offline) every new page. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-games.js [outDir]
 const path = require('path');
@@ -171,6 +171,30 @@ function startServer() {
   } else {
     check(true, 'Word hard mode: (no probe word with a green for W-123; covered by logic tests)');
   }
+  // Enter word #: bad code, too-new code, a bare number, Esc. Letters typed in the box never reach the board.
+  const codeOpen = () => page.locator('#code-ov.show').count().then((n) => n === 1);
+  const curBefore = (await wstate()).cur;
+  await page.click('#enter');
+  await page.fill('#code-input', 'Q-9');
+  await page.press('#code-input', 'Enter');
+  check(/not a word code/.test(await page.textContent('#code-err')) && await codeOpen() &&
+    await page.getAttribute('#code-input', 'aria-invalid') === 'true' && (await wstate()).cur === curBefore,
+    'Enter word #: "Q-9" is refused with a message, box stays open, board untouched');
+  await page.screenshot({ path: path.join(OUT, 'word-enter-light.png') });
+  await page.fill('#code-input', 'W-' + Word.COUNT);
+  await page.click('#code-go');
+  check(/not in this version/.test(await page.textContent('#code-err')) && await codeOpen() && (await wstate()).code === 'W-123',
+    `Enter word #: W-${Word.COUNT} (past the list) says to update the app`);
+  await page.keyboard.press('Escape');
+  check(!(await codeOpen()) && (await wstate()).code === 'W-123', 'Enter word #: Esc closes the box and keeps the game');
+  await page.click('#enter');
+  check(await page.inputValue('#code-input') === '' && await page.textContent('#code-err') === '', 'Enter word #: opens empty, no old error');
+  // The word being played, as a bare number: keeps its progress (no loss counted). Switching is checked offline below.
+  const rowsBefore = (await wstate()).rows.length;
+  await page.fill('#code-input', ' 123 ');
+  await page.click('#code-go');
+  check(!(await codeOpen()) && await page.textContent('#code') === 'W-123' && (await wstate()).rows.length === rowsBefore,
+    'Enter word #: "123" (the current word) closes the box and keeps progress');
 
 
   // ---- Snake ----
@@ -285,6 +309,14 @@ function startServer() {
   for (const w of ['crane', 'stoop']) { await page.keyboard.type(w); await page.keyboard.press('Enter'); }
   await page.keyboard.type('li');
   await page.screenshot({ path: path.join(OUT, 'word-dark.png') });
+  await page.click('#enter');
+  await page.fill('#code-input', 'w-9');
+  await page.screenshot({ path: path.join(OUT, 'word-enter-dark.png') });
+  await page.press('#code-input', 'Enter');
+  let offCode = false;
+  try { await page.waitForFunction(() => JSON.parse(localStorage.getItem('og.word.v1')).code === 'W-9', null, { timeout: 5000 }); offCode = true; } catch (e) { /* reported */ }
+  check(offCode && await page.textContent('#code') === 'W-9' && (await wstate()).rows.length === 0,
+    'offline: Enter word # w-9 opens word W-9 on a fresh board');
   await page.goto(BASE + 'games/snake/'); await page.waitForSelector('#board');
   await page.selectOption('#edges', 'wrap'); await page.selectOption('#speed', 'normal');
   await page.keyboard.press('ArrowDown'); await page.waitForTimeout(900); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);

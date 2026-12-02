@@ -453,6 +453,9 @@ test('word codes: round-trip, too-new and bad codes', () => {
   }
   assert.equal(Word.parseCode('w123').code, 'W-123');
   assert.equal(Word.parseCode(' W - 7 ').index, 7);
+  assert.equal(Word.parseCode('123').code, 'W-123');  // Enter word # takes a bare number too
+  assert.equal(Word.parseCode(' 0 ').index, 0);
+  assert.equal(Word.parseCode(String(Word.COUNT)).missing, true);
   assert.equal(Word.parseCode('W-' + Word.COUNT).missing, true);
   for (const bad of ['', 'X-1', 'W-', 'W-abc', 'W-1.5', null]) assert.equal(Word.parseCode(bad), null, String(bad));
 });

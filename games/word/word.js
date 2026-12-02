@@ -68,9 +68,9 @@
 
   function code(i) { return 'W-' + i; }
 
-  // "W-123", "w123", "W 123" -> { code, index }; past the end: { code, missing: true }.
+  // "W-123", "w123", "W 123", "123" -> { code, index }; past the end: { code, missing: true }.
   function parseCode(s) {
-    var m = /^\s*w\s*-?\s*(\d{1,6})\s*$/i.exec(String(s || ''));
+    var m = /^\s*(?:w\s*-?\s*)?(\d{1,6})\s*$/i.exec(String(s || ''));
     if (!m) return null;
     var i = parseInt(m[1], 10);
     return i < COUNT ? { code: code(i), index: i } : { code: code(i), index: i, missing: true };

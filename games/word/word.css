@@ -2,8 +2,10 @@
    (right place = square, in the word = circle, not in the word = flat grey). */
 .word {
   --hit: #1d6b3c; --hit-fg: #ffffff;
-  --near: #d9a521; --near-fg: #111111;
+  /* Tile fills reach 3:1 against the page (#ebebe8); letters 4.5:1+ on them. */
+  --near: #a87b00; --near-fg: #111111;
   --miss: #6b6b66; --miss-fg: #ffffff;
+  --key-miss: var(--miss); --key-miss-fg: var(--miss-fg);
   /* 6 rows of tiles plus the keyboard must fit a phone screen. */
   --tile: min(60px, calc((100vw - 64px) / 5), calc((100vh - 410px) / 6.4));
   --tile: min(60px, calc((100vw - 64px) / 5), calc((100dvh - 410px) / 6.4));
@@ -20,7 +22,10 @@
   .word {
     --hit: #5fb67f; --hit-fg: #121212;
     --near: #e0b13c; --near-fg: #121212;
-    --miss: #4a4a46; --miss-fg: #d4d4cd;
+    /* Absent tiles: light grey, 3:1+ against the empty tile's border, so they never pass for empty. */
+    --miss: #8c8c83; --miss-fg: #121212;
+    /* Used-up keys stay dim, so unused letters stand out. */
+    --key-miss: #4a4a46; --key-miss-fg: #d4d4cd;
   }
 }
 
@@ -70,10 +75,10 @@
   width: calc(var(--tile) * 5 + 24px);
   min-width: 250px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr 1.55fr 1fr;
   gap: 6px;
 }
-.tools .btn { padding: 8px 4px; font-size: .9rem; gap: 5px; }
+.tools .btn { padding: 8px 4px; font-size: .9rem; gap: 5px; white-space: nowrap; }
 
 .keys { width: var(--wide); display: grid; gap: 6px; touch-action: manipulation; user-select: none; }
 .krow { display: flex; gap: 4px; justify-content: center; }
@@ -93,17 +98,33 @@
 .key.wide .ic { width: 22px; height: 22px; }
 .key.c { background: var(--hit); border-color: var(--hit); color: var(--hit-fg); }
 .key.p { background: var(--near); border-color: var(--near); color: var(--near-fg); }
-.key.a { background: var(--miss); border-color: var(--miss); color: var(--miss-fg); font-weight: 400; }
+.key.a { background: var(--key-miss); border-color: var(--key-miss); color: var(--key-miss-fg); font-weight: 400; }
 /* Keys repeat the shape cue as a small mark: square or circle. */
 .key.c::after, .key.p::after {
   content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; background: currentColor;
 }
 .key.p::after { border-radius: 50%; }
 @media (max-height: 700px) { .key { min-height: 46px; } }
-@media (max-width: 360px) { .krow { gap: 3px; } .key { font-size: 1rem; } .tools .btn { font-size: .85rem; } }
+@media (max-width: 360px) { .krow { gap: 3px; } .key { font-size: 1rem; } .tools .btn { font-size: .85rem; } .tools .ic { display: none; } }
 
 .hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; max-width: 40ch; }
 @media (max-height: 740px) { .hint { display: none; } }
+
+.code-input {
+  width: 100%;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 1.4rem;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 10px;
+  border: 1px solid var(--fg);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+}
+.code-input[aria-invalid="true"] { border-color: var(--danger); }
+.overlay .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 12px; font-size: .9rem; }
 
 .ov-link { margin: 14px 0 0 !important; font-size: .9rem; }
 .ov-link a { color: var(--fg); text-underline-offset: 3px; }

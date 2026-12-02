@@ -7,6 +7,12 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.2.1
+
+- Word: **Enter word #** button. Type `W-123` or just `123`. A bad code gets a clear message; a code from a newer version says to update the app. Works offline.
+- Word, light mode: the yellow "in the word" tiles are darker, so they stand out from the page (3.2:1, was 1.9:1).
+- Word, dark mode: grey "not in the word" tiles are lighter, so they no longer look like empty tiles (3.2:1 against the empty tile's edge, was 1.2:1). Used-up keys stay dim.
+
 ## v1.2.0
 
 - Stats page (from the menu): played, wins, win %, day streaks and bests for every game, Reset per game. Old Sudoku best times and the 2048 best score carry over.

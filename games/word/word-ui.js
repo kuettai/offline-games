@@ -8,6 +8,7 @@
   var boardEl = $('board'), keysEl = $('keys'), codeEl = $('code'), triesEl = $('tries');
   var dailyTag = $('daily-tag'), hardBtn = $('hard'), statusEl = $('status'), live = $('live');
   var overlay = $('overlay');
+  var codeOv = $('code-ov'), codeInput = $('code-input'), codeErr = $('code-err');
   var NAMES = { c: 'right place', p: 'in the word, wrong place', a: 'not in the word' };
   var DEL_IC = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-7 7 7 7h12z"/><path d="m18 9-6 6M12 9l6 6"/></svg>';
 
@@ -92,7 +93,7 @@
   }
 
   function type(k) {
-    if (!S || S.done || overlay.classList.contains('show')) return;
+    if (!S || S.done || overlay.classList.contains('show') || codeOv.classList.contains('show')) return;
     if (k === 'Enter') return submit();
     if (k === 'Backspace') { S.cur = S.cur.slice(0, -1); }
     else if (/^[a-z]$/.test(k) && S.cur.length < 5) { S.cur += k; }
@@ -195,12 +196,26 @@
     }
   }
 
+  // Enter word #: same pattern as Sudoku's Enter puzzle #. Works offline (no network).
+  function openCodeDialog() {
+    codeInput.value = '';
+    codeErr.textContent = '';
+    codeInput.removeAttribute('aria-invalid');
+    codeOv.classList.add('show');
+    codeInput.focus();
+  }
+  function closeCodeDialog() { codeOv.classList.remove('show'); $('enter').focus(); }
+
   // ---- events ----
   keysEl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]');
     if (b) type(b.dataset.k);
   });
   document.addEventListener('keydown', function (e) {
+    if (codeOv.classList.contains('show')) {
+      if (e.key === 'Escape') { closeCodeDialog(); e.preventDefault(); }
+      return;  // typing goes to the code box, not the board
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (overlay.classList.contains('show')) {
       if (e.key === 'Escape') { hideOverlay(); e.preventDefault(); }
@@ -234,6 +249,21 @@
     playCode(d.code, d.date);
   });
   $('share').addEventListener('click', share);
+  $('enter').addEventListener('click', openCodeDialog);
+  $('code-cancel').addEventListener('click', closeCodeDialog);
+  $('code-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var c = Word.parseCode(codeInput.value);
+    if (!c || c.missing) {
+      codeErr.textContent = c ? 'Word ' + c.code + ' is not in this version of the app. Update the app, then try again.'
+        : 'That is not a word code. Type a number from 0 to ' + (Word.COUNT - 1) + ', like W-123 or 123.';
+      codeInput.setAttribute('aria-invalid', 'true');
+      codeInput.focus();
+      return;
+    }
+    codeOv.classList.remove('show');
+    playCode(c.code, null);
+  });
   $('ov-share').addEventListener('click', share);
   $('ov-new').addEventListener('click', function () { newGame(Word.randomIndex()); });
   $('ov-close').addEventListener('click', hideOverlay);

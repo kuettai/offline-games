@@ -28,6 +28,7 @@
     <div class="tools">
       <button id="new" class="btn" type="button">New</button>
       <button id="daily" class="btn" type="button" title="Today's word, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="enter" class="btn" type="button" title="Play a word code">Enter word #</button>
       <button id="share" class="btn" type="button" title="Share this word"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
     </div>
     <div id="keys" class="keys" aria-label="Keyboard"></div>
@@ -44,6 +45,20 @@
       </div>
       <p class="ov-link"><a href="../../stats/">See your stats</a></p>
     </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter word #</h2>
+      <p>Type the code your friend sees, like <b class="code">W-123</b> or just <b class="code">123</b>.</p>
+      <label class="sr-only" for="code-input">Word code</label>
+      <input id="code-input" class="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="W-123" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
   </div>
   <p id="live" class="sr-only" aria-live="polite"></p>
   <p id="status" class="toast" role="status" aria-live="polite"></p>
