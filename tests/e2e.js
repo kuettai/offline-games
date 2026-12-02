@@ -434,9 +434,9 @@ function startServer() {
   await page.screenshot({ path: path.join(OUT, 'menu-dark.png') });
   await page.goto(BASE + 'games/sudoku/'); await page.waitForSelector('.cell.given');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  check(bg === 'rgb(21, 23, 27)', 'dark mode applies: ' + bg);
+  check(bg === 'rgb(18, 18, 18)', 'dark mode applies: ' + bg);
   const ovBg = await page.evaluate(() => getComputedStyle(document.getElementById('pause-ov')).backgroundColor);
-  check(await page.isVisible('#pause-ov') && ovBg === 'rgb(34, 37, 43)', 'dark mode: game in progress opens paused, dark pause panel: ' + ovBg);
+  check(await page.isVisible('#pause-ov') && ovBg === 'rgb(28, 28, 27)', 'dark mode: game in progress opens paused, dark pause panel: ' + ovBg);
   await page.screenshot({ path: path.join(OUT, 'sudoku-dark.png') });
   await page.goto(BASE + 'games/2048/'); await page.waitForSelector('.tile');
   await page.screenshot({ path: path.join(OUT, '2048-dark.png') });

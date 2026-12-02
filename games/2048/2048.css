@@ -3,41 +3,69 @@
   --board: min(94vw, 440px, calc(100dvh - 220px));
   --gap: calc(var(--board) * .03);
   --cell: calc((var(--board) - 5 * var(--gap)) / 4);
-  --frame: #bbada0;
-  --empty: rgba(238, 228, 218, .35);
-  --dark-text: #776e65;
+  /* Newsprint ramp: paper to ink for 2-64, then the red spot for 128-1024, 2048 in ink with a red ring.
+     Each step moves lightness a lot and the bigger tiles get heavier type, so values read at a glance. */
+  --frame: #2b2b29;
+  --empty: rgba(255, 255, 255, .09);
+  --dark-text: #111111;
+  --t2: #f8f8f6; --t2-fg: #111111;
+  --t4: #e3e3dc; --t4-fg: #111111;
+  --t8: #c2c2b9; --t8-fg: #111111;
+  --t16: #9b9b92; --t16-fg: #111111;
+  --t32: #68685f; --t32-fg: #ffffff;
+  --t64: #38382f; --t64-fg: #ffffff;
+  --t128: #f6d5d0; --t128-fg: #7a1311;
+  --t256: #ec968c; --t256-fg: #2a0605;
+  --t512: #cc3a32; --t512-fg: #ffffff;
+  --t1024: #9e1a18; --t1024-fg: #ffffff;
+  --t2048: #111111; --t2048-fg: #ffffff; --ring: #b3201e;
   max-width: 560px;
   margin: 0 auto;
-  padding: 0 10px 16px;
+  padding: 12px 10px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
 }
+/* Night edition: tiles get lighter as they grow, so nothing glares on the dark board. */
 @media (prefers-color-scheme: dark) {
-  .g2048 { --frame: #4a4540; --empty: rgba(255, 255, 255, .06); }
+  .g2048 {
+    --frame: #050505; --empty: #1a1a19; --dark-text: #ededE8;
+    --t2: #3a3a35; --t2-fg: #ededE8;
+    --t4: #50504a; --t4-fg: #ededE8;
+    --t8: #686860; --t8-fg: #ffffff;
+    --t16: #8c8c83; --t16-fg: #111111;
+    --t32: #b5b5ac; --t32-fg: #111111;
+    --t64: #e3e3dc; --t64-fg: #111111;
+    --t128: #4d1715; --t128-fg: #ffc9c2;
+    --t256: #7d211c; --t256-fg: #ffe1dc;
+    --t512: #e0574d; --t512-fg: #1a0201;
+    --t1024: #ff8a80; --t1024-fg: #1a0201;
+    --t2048: #ededE8; --t2048-fg: #121212; --ring: #ff7a70;
+  }
 }
 
 .top {
   width: var(--board);
   min-width: 270px;
   display: grid;
-  grid-template-columns: 1fr 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
   gap: 8px;
   align-items: stretch;
 }
 .score {
-  background: var(--frame);
-  color: #fff;
-  border-radius: 10px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--fg);
+  border-radius: var(--radius);
   padding: 4px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
-.score small { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
-.score b { font-size: 1.2rem; }
+.score small { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--muted); }
+.score b { font-family: var(--serif); font-size: 1.35rem; font-variant-numeric: tabular-nums lining-nums; }
 
 .board {
   position: relative;
@@ -46,7 +74,7 @@
   min-width: 270px;
   min-height: 270px;
   background: var(--frame);
-  border-radius: 10px;
+  border-radius: 2px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -60,7 +88,7 @@
   gap: var(--gap);
   padding: var(--gap);
 }
-.grid span { background: var(--empty); border-radius: 6px; }
+.grid span { background: var(--empty); border-radius: 2px; }
 
 .tile {
   position: absolute;
@@ -78,13 +106,15 @@
 .tile > span {
   width: 100%;
   height: 100%;
-  border-radius: 6px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
   font-size: calc(var(--cell) * .45);
-  background: #eee4da;
+  background: var(--t2);
   color: var(--dark-text);
 }
 .tile.new > span { animation: appear 160ms ease 90ms backwards; }
@@ -93,17 +123,25 @@
 @keyframes appear { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes pop { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
-.t2 > span { background: #eee4da; }
-.t4 > span { background: #ede0c8; }
-.t8 > span { background: #f2b179; color: #fff; }
-.t16 > span { background: #f59563; color: #fff; }
-.t32 > span { background: #f67c5f; color: #fff; }
-.t64 > span { background: #f65e3b; color: #fff; }
-.t128 > span { background: #edcf72; color: #fff; font-size: calc(var(--cell) * .37); }
-.t256 > span { background: #edcc61; color: #fff; font-size: calc(var(--cell) * .37); }
-.t512 > span { background: #edc850; color: #fff; font-size: calc(var(--cell) * .37); }
-.t1024 > span { background: #edc53f; color: #fff; font-size: calc(var(--cell) * .3); }
-.t2048 > span { background: #edc22e; color: #fff; font-size: calc(var(--cell) * .3); }
-.tsuper > span { background: #3c3a32; color: #fff; font-size: calc(var(--cell) * .26); }
+.t2 > span { background: var(--t2); color: var(--t2-fg); }
+.t4 > span { background: var(--t4); color: var(--t4-fg); }
+.t8 > span { background: var(--t8); color: var(--t8-fg); font-weight: 700; }
+.t16 > span { background: var(--t16); color: var(--t16-fg); font-weight: 700; }
+.t32 > span { background: var(--t32); color: var(--t32-fg); font-weight: 700; }
+.t64 > span { background: var(--t64); color: var(--t64-fg); font-weight: 700; }
+.t128 > span { background: var(--t128); color: var(--t128-fg); font-weight: 700; font-size: calc(var(--cell) * .37); }
+.t256 > span { background: var(--t256); color: var(--t256-fg); font-weight: 700; font-size: calc(var(--cell) * .37); }
+.t512 > span { background: var(--t512); color: var(--t512-fg); font-weight: 700; font-size: calc(var(--cell) * .37); }
+.t1024 > span { background: var(--t1024); color: var(--t1024-fg); font-weight: 700; font-size: calc(var(--cell) * .3); }
+.t2048 > span { background: var(--t2048); color: var(--t2048-fg); font-weight: 700; font-size: calc(var(--cell) * .3);
+  box-shadow: inset 0 0 0 calc(var(--cell) * .05) var(--ring); }
+.tsuper > span { background: var(--t2048); color: var(--t2048-fg); font-weight: 700; font-size: calc(var(--cell) * .26);
+  box-shadow: inset 0 0 0 calc(var(--cell) * .05) var(--ring); }
+
+@media (max-width: 360px) {
+  .top { gap: 6px; }
+  .score { padding: 4px 6px; }
+  .top .btn { padding-left: 10px; padding-right: 10px; }
+}
 
 .hint { color: var(--muted); font-size: .85rem; margin: 0; text-align: center; }

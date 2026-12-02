@@ -123,7 +123,7 @@ function startServer() {
   await page.screenshot({ path: path.join(OUT, 'banner-menu-light.png') });
   await page.emulateMedia({ colorScheme: 'dark' });
   const dbg = await page.evaluate(() => getComputedStyle(document.getElementById('update-banner')).backgroundColor);
-  check(dbg === 'rgb(34, 37, 43)', 'banner uses dark colors in dark mode: ' + dbg);
+  check(dbg === 'rgb(28, 28, 27)', 'banner uses dark colors in dark mode: ' + dbg);
   await page.screenshot({ path: path.join(OUT, 'banner-menu-dark.png') });
   await page.emulateMedia({ colorScheme: 'light' });
 

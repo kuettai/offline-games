@@ -1,0 +1,64 @@
+# Design: Newsprint
+
+The newspaper puzzle page, on a phone. Paper, black ink, a blue pencil, and one red.
+
+## Principles
+- Calm. No motion beyond a 120 ms press and the 2048 tile slide. No badges, no nags.
+- Print logic: what the puzzle gives is printed (serif, bold, ink); what you write is pencil (sans, regular, blue). Two cues, not colour alone.
+- One spot colour. Red means "look here": a mistake (also struck through), the Daily tag, or a big 2048 tile.
+- Zero external requests. System fonts only. No images beyond the app icons. Icons are one inline SVG set.
+- Whole app under 250 KB.
+
+## Colour tokens (`css/common.css`)
+| Token | Light | Dark (night edition) | Use |
+|---|---|---|---|
+| --bg | #ebebe8 | #121212 | page, theme-color |
+| --card | #f8f8f6 | #1c1c1b | board, keys, buttons, panels |
+| --card-2 | #e1e1dc | #262624 | spare surface |
+| --fg | #111111 | #ededE8 | text, givens, box lines, rules |
+| --muted | #4a4a47 | #a9a9a2 | secondary text, labels |
+| --line | #bdbdb6 | #3d3d3a | hairlines, button borders |
+| --accent / --accent-fg | #111111 / #f8f8f6 | #ededE8 / #121212 | selected cell, primary button, Continue bar |
+| --accent-soft | #d6dde6 | #2b3440 | same-digit highlight, text selection |
+| --pencil | #24548a | #92b9e6 | entered digits, notes, caret, cell focus ring |
+| --spot / --danger | #b3201e | #ff7a70 | mistakes, Daily tag |
+| --spot-fg | #ffffff | #121212 | text on spot |
+| --ok | #1d6b3c | #7ad69c | reserved |
+
+Row/column/box highlight is `color-mix(in srgb, var(--fg) 6%, var(--card))`.
+
+Every text pair is 4.5:1 or more in both modes. The lowest is 2048 tile 512 in light (4.98). Ratios are listed in `REPORT-newsprint.md` and come from `offline-apps-design/tools/contrast.mjs final`.
+
+## Type
+- `--font`: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
+- `--serif`: "Iowan Old Style", "Palatino Linotype", Charter, "Bitstream Charter", Georgia, "Noto Serif", serif
+- `--mono`: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace (puzzle codes only)
+- Masthead (h1): serif 700, 1.6rem in games, 2.3rem on the menu (1.3 / 1.9rem at 360px and below).
+- Menu entry title: serif 700, 1.7rem. Intro: serif italic 1.05rem, muted. Body: sans 1rem.
+- Sudoku timer: serif 700, 2rem, tabular. Puzzle code: mono 700, 1.15rem, never wraps.
+- Numbers people compare (timer, score, code, Continue time): tabular-nums.
+- Minimum functional text: 12px.
+
+## Shape and space
+- Radius 4px everywhere (2px on 2048 tiles and board). Hairline 1px borders.
+- Double rule (3px double) under every masthead, under the Paused title, and above the menu footer.
+- Touch targets: 44px minimum (buttons, pause, footer). Pad keys 52px tall; tools and pad use the full row width (300px at a 320px screen, keys 30px wide).
+- Shadow: one soft layer in light, a 1px dark one in dark; only on panels and the update banner.
+
+## Components
+- Menu: a ruled index list. Each entry: icon, serif title, one line of muted text. When a Sudoku game is in progress, a full-width ink bar under the entry reads "Continue: <code> <mm:ss> ->" and is the main action. Footer: offline status, version, Check for updates.
+- Sudoku status row: left stack "Puzzle [Daily]" / code / "Mistakes: n"; right: big timer and a 44px pause button (pause icon, play icon while paused, pressed = ink).
+- Sudoku grid: paper board, 3px ink frame, 2px box lines, 1px hairlines. Given = serif bold ink, a little larger. Entered = sans pencil blue. Notes = small pencil. Selected = solid ink with paper text. Mistake = spot red plus a 2px strike.
+- Paused panel: opaque paper cover over the board, serif "Paused" with a double rule, a Puzzle/Level/Time/Mistakes list, an ink "Resume" button with a play icon. Pad hidden.
+- Number pad: nine paper keys, serif bold 1.6rem. Completed digits fade (inactive).
+- Buttons: paper with a hairline border, ink border on hover; primary and pressed are ink with paper text.
+- Icons: inline SVG, 24px viewBox, 2px stroke (pause 3px), round caps, `currentColor`, 1.15em.
+- 2048: ink board. Light tiles step paper -> dark grey for 2-64 (luminance 0.94, 0.76, 0.54, 0.33, 0.14, 0.04), then pale red -> deep red for 128-1024, and 2048 as an ink tile with a red inset ring. Tiles 8 and up are bold, 2 and 4 semibold. Numbers in serif.
+- 2048 dark: near-black board, empty cells #1a1a19. Tiles get LIGHTER as they grow (2 = #3a3a35 up to 64 = #e3e3dc), then dark reds lightening to coral, and 2048 as a paper tile with a coral ring. Nothing glares.
+- Score boxes: paper with an ink hairline, 12px uppercase muted label, serif value.
+
+## Dark mode
+Follows `prefers-color-scheme`. Same layout, ink and paper swapped. Every page, 2048 included, uses the dark tokens. `theme-color` metas: #ebebe8 light, #121212 dark.
+
+## Fonts on each platform
+iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows shows Palatino Linotype or Georgia and Segoe UI. A desktop Linux with no serif font installed falls back to whatever `serif` maps to (on the build host that was DejaVu Sans Mono); the screenshots in the report were taken with Noto Serif loaded for rendering only.

@@ -10,6 +10,8 @@
   var statusEl = $('status'), mistakesEl = $('mistakes');
   var overlay = $('overlay'), codeOv = $('code-ov'), codeInput = $('code-input'), codeErr = $('code-err');
   var codeEl = $('code'), dailyTag = $('daily-tag'), timerEl = $('timer');
+  var PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
+  var PAUSE_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>';
   var pauseBtn = $('pause'), pauseOv = $('pause-ov'), resumeBtn = $('resume'), liveEl = $('pause-live');
   var mainEl = document.querySelector('.sudoku');
 
@@ -261,7 +263,7 @@
     if (p) boardEl.setAttribute('aria-hidden', 'true'); else boardEl.removeAttribute('aria-hidden');
     pauseBtn.setAttribute('aria-pressed', String(p));
     pauseBtn.setAttribute('aria-label', p ? 'Resume' : 'Pause');
-    pauseBtn.innerHTML = p ? '&#9654;' : '&#10074;&#10074;';
+    pauseBtn.innerHTML = p ? PLAY_ICON : PAUSE_ICON;
     pauseBtn.disabled = S.solved;
     eraseBtn.disabled = p;
     notesBtn.disabled = p;

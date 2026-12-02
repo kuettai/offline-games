@@ -20,7 +20,7 @@
     banner.setAttribute('role', 'status');
     banner.innerHTML = '<span>New version ready</span>' +
       '<button type="button" class="btn primary" id="update-reload">Reload</button>' +
-      '<button type="button" class="update-x" id="update-dismiss" aria-label="Dismiss">\u00d7</button>';
+      '<button type="button" class="update-x" id="update-dismiss" aria-label="Dismiss"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
     document.body.appendChild(banner);
     document.getElementById('update-reload').addEventListener('click', function () {
       if (reg.waiting) {
