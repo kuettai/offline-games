@@ -4,6 +4,9 @@ A small, ad-free game collection that installs as **one** home-screen app and
 works fully offline. Plain HTML, CSS and JavaScript: no frameworks, no build
 step, no external requests.
 
+**Play it:** <https://kuettai.github.io/offline-games/>. Open it once, then use
+your browser's "Add to Home Screen" or "Install app" to keep it offline.
+
 Games: **Sudoku** (Easy, Medium, Hard, Expert, Master, Extreme and Classic hard;
 notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, best times)
 and **2048** (swipe or arrow keys, best score, undo once).
