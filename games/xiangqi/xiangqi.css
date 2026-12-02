@@ -1,0 +1,114 @@
+/* Chinese chess: an ink-ruled paper board, round paper pieces in red or ink. */
+.xq {
+  /* 9 x 10 points. Width first: pieces stay >= 32px on a 320px phone. */
+  --board: min(calc(100vw - 8px), 460px, max(300px, calc((100vh - 290px) * .9)));
+  --board: min(calc(100vw - 8px), 460px, max(300px, calc((100dvh - 290px) * .9)));
+  --cell: calc(var(--board) / 9);
+  --cjk: "Kaiti TC", "STKaiti", "Songti TC", "Songti SC", "STSong", "Noto Serif CJK TC", "Noto Serif CJK SC",
+    "Noto Serif TC", "Source Han Serif TC", "PingFang TC", "PingFang SC", "Noto Sans CJK TC", "Noto Sans CJK SC",
+    "Microsoft JhengHei", "Microsoft YaHei", serif;
+  --disc: var(--card);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 4px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.status, .tools, .view, .tray { width: min(var(--board), 440px); }
+.status, .tools, .view { padding: 0 4px; }
+
+/* Turn line: a disc in the side's colour plus words, so not colour alone. */
+.turn { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1; min-height: 44px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.25rem; }
+.turn .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+.turn.r .dot { color: var(--spot); background: color-mix(in srgb, var(--spot) 22%, var(--card)); }
+.turn .chk { font-family: var(--font); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--spot-fg); background: var(--spot); padding: 3px 8px; border-radius: var(--radius); }
+.turn .over { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); }
+.top-turn { display: none; width: min(var(--board), 440px); padding: 0 4px; min-height: 36px; font-size: 1.05rem; transform: rotate(180deg); }
+.ftf .top-turn { display: flex; }
+.status { display: flex; align-items: center; gap: 8px; }
+.pause-btn { min-width: 52px; min-height: 48px; padding: 0; }
+.pause-btn .ic { width: 18px; height: 18px; }
+
+/* Captured pieces, small discs, next to the player who took them. */
+.tray { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 26px; padding: 0 4px; }
+.tray .pc { position: static; width: 24px; height: 24px; font-size: 14px; box-shadow: none; border-width: 1px; }
+.ftf .tray.flip { transform: rotate(180deg); }
+
+/* Board: lines in SVG behind, one button per point on top. */
+.board-wrap { position: relative; width: var(--board); }
+.board {
+  position: relative; width: 100%; aspect-ratio: 9 / 10;
+  background: var(--card); border: 1px solid var(--line); border-radius: 2px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.board svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lines .ln { stroke: var(--fg); stroke-width: 1px; fill: none; vector-effect: non-scaling-stroke; }
+.lines .frame { stroke-width: 2.5px; }
+.lines .mk { stroke: var(--muted); }
+.lines text { fill: var(--muted); font-family: var(--cjk); font-size: 5px; }
+.pt {
+  position: absolute; width: calc(100% / 9); height: 10%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pt:focus-visible { outline: 3px solid var(--pencil); outline-offset: -3px; border-radius: 50%; }
+
+.pc {
+  position: relative; width: 95%; aspect-ratio: 1; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--disc); color: var(--fg); border: 2px solid currentColor;
+  box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor, 0 1px 2px rgba(0, 0, 0, .18);
+  font-family: var(--cjk); font-weight: 700; font-size: calc(var(--cell) * .5); line-height: 1;
+}
+.pc.r { color: var(--spot); }
+.pc i { font-style: normal; display: block; }
+.ftf .board .pc.b i, .ftf .tray.flip .pc i { transform: rotate(180deg); }
+
+/* Selected piece: pencil fill and ring. Targets: a dot on an empty point, a ring round a capture. */
+.pt.sel .pc { background: var(--accent-soft); outline: 3px solid var(--pencil); outline-offset: 1px; }
+.pt.tgt::after {
+  content: ""; position: absolute; width: 28%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--pencil); pointer-events: none;
+}
+.pt.tgt.cap::after { width: 100%; background: none; border: 3px dashed var(--pencil); box-sizing: border-box; }
+/* Last move: corner brackets on the point it left and the point it reached. */
+.pt.last::before {
+  --m: var(--muted); --k: 2px; --l: 24%;
+  content: ""; position: absolute; inset: 2%; pointer-events: none;
+  background:
+    linear-gradient(var(--m), var(--m)) left top / var(--l) var(--k), linear-gradient(var(--m), var(--m)) left top / var(--k) var(--l),
+    linear-gradient(var(--m), var(--m)) right top / var(--l) var(--k), linear-gradient(var(--m), var(--m)) right top / var(--k) var(--l),
+    linear-gradient(var(--m), var(--m)) left bottom / var(--l) var(--k), linear-gradient(var(--m), var(--m)) left bottom / var(--k) var(--l),
+    linear-gradient(var(--m), var(--m)) right bottom / var(--l) var(--k), linear-gradient(var(--m), var(--m)) right bottom / var(--k) var(--l);
+  background-repeat: no-repeat;
+}
+/* A general in check: a red ring, plus the "Check" tag in the turn line. */
+.pt.check .pc { outline: 3px solid var(--spot); outline-offset: 2px; }
+
+.panel-ov {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; text-align: center; background: var(--card); border: 1px solid var(--line);
+}
+.panel-ov[hidden] { display: none; }
+.panel-ov h2 { margin: 0; padding-bottom: 6px; font-family: var(--serif); font-size: 1.8rem; border-bottom: 3px double var(--fg); }
+.panel-ov p { margin: 0; color: var(--muted); max-width: 28ch; }
+.panel-ov .btn { min-width: 150px; min-height: 52px; font-size: 1.05rem; }
+
+.tools, .view { display: flex; gap: 6px; }
+.tools .btn, .view .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: .9rem; white-space: nowrap; }
+.view .btn { font-size: .85rem; min-height: 40px; }
+
+@media (prefers-color-scheme: dark) {
+  .xq { --disc: #2a2a28; }
+  .pc { box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor; }
+}
+/* Four labels on one row: icons go first on narrow phones. */
+@media (max-width: 430px) { .tools .btn .ic { display: none; } }
+@media (max-width: 360px) {
+  .turn { font-size: 1.1rem; }
+}

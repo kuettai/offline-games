@@ -190,6 +190,12 @@
     levels: [{ id: 'slow', label: 'Slow' }, { id: 'normal', label: 'Normal' }, { id: 'fast', label: 'Fast' }],
     sums: [{ key: 'apples', label: 'Apples eaten' }]
   });
+  register({
+    id: 'xiangqi', name: 'Chinese Chess', href: 'games/xiangqi/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'all', label: 'Longest game (moves)' }],
+    sums: [{ key: 'red', label: 'Red wins' }, { key: 'black', label: 'Black wins' }, { key: 'draws', label: 'Draws' }]
+  });
 
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Stats;

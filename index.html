@@ -56,6 +56,8 @@
     .icon-ink { stroke: var(--fg); }
     .icon-given { fill: var(--fg); font-family: var(--serif); }
     .icon-pencil { fill: var(--pencil); font-family: var(--font); }
+    .icon-cjk text { font-family: "Kaiti TC", "Songti TC", "Songti SC", "Noto Serif CJK TC", "PingFang TC", "PingFang SC", "Noto Sans CJK TC", "Microsoft JhengHei", serif; }
+    .card p.sub { font-family: "Songti TC", "Songti SC", "Noto Serif CJK TC", "PingFang TC", "Noto Sans CJK TC", serif; font-size: 1rem; color: var(--fg); margin: -2px 0 4px; }
     footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
       text-align: center; color: var(--muted); font-size: .85rem; margin-top: 28px;
       border-top: 3px double var(--fg); padding-top: 12px; }
@@ -126,6 +128,20 @@
             <circle cx="49" cy="17" r="5" fill="#b3201e"/>
           </svg>
           <div><h2>Snake</h2><p>Steer, eat apples, grow longer. Three speeds.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="games/xiangqi/">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
+            <g class="icon-ink" stroke-width="1.5" fill="none"><path d="M4 32h56M32 4v56M4 18h56M4 46h56M18 4v56M46 4v56"/></g>
+            <circle class="icon-paper" cx="18" cy="46" r="12" stroke="#b3201e" stroke-width="2.5"/>
+            <circle class="icon-paper icon-ink" cx="46" cy="18" r="12" stroke-width="2.5"/>
+            <g class="icon-cjk" font-size="13" font-weight="700" text-anchor="middle">
+              <text x="18" y="50.5" fill="#b3201e">帥</text><text class="icon-given" x="46" y="22.5">將</text>
+            </g>
+          </svg>
+          <div><h2>Chinese Chess</h2><p lang="zh-Hant" class="sub">象棋</p><p>Two players, one phone. Take turns.</p></div>
         </a>
       </li>
     </ul>

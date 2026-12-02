@@ -7,6 +7,14 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.3.0
+
+- Chinese Chess (象棋): a new game for two players on one phone, taking turns. Full move rules (palace, river, elephant eye, horse leg, cannon screen, flying general, no move into check), check, checkmate, stalemate (a loss for the side that cannot move), draw on the same position three times.
+- Tap a piece to see where it can go (dots, rings for captures); last move marked; captured pieces beside each player; "Red to move".
+- Undo as far back as you like, Offer draw, Resign, New, Pause. Saved after every move and reopened paused.
+- Rotate each turn, or Face-to-face (the top player's pieces drawn upside down).
+- Stats: played, Red wins, Black wins, draws, longest game.
+
 ## v1.2.1
 
 - Word: **Enter word #** button. Type `W-123` or just `123`. A bad code gets a clear message; a code from a newer version says to update the app. Works offline.

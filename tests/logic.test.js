@@ -582,3 +582,140 @@ test('snake: step time per speed, and "speeds up" gets faster per apple down to 
   }
   assert.equal(Snake.stepMs('nope', false, 0), 100, 'unknown speed falls back to normal');
 });
+
+// ---------- Chinese chess (Xiangqi) ----------
+const X = require('../games/xiangqi/xiangqi.js');
+const at = (r, c) => r * 9 + c;
+// A position from [piece, row, col] lists. Generals on different files unless given.
+function xpos(pieces, turn = 'r') {
+  const st = X.create('9/9/9/9/9/9/9/9/9/9 ' + (turn === 'b' ? 'b' : 'w'));
+  for (const [p, r, c] of pieces) st.board[at(r, c)] = p;
+  st.counts = { [X.key(st.board, st.turn)]: 1 };
+  return st;
+}
+const T = (st, r, c) => X.targets(st, at(r, c)).slice().sort((a, b) => a - b);
+const S = (...cells) => cells.map(([r, c]) => at(r, c)).sort((a, b) => a - b);
+const KINGS = [['K', 9, 4], ['k', 0, 3]];
+
+test('xiangqi: start position, 44 legal moves for Red, glyphs for every piece', () => {
+  const st = X.create();
+  assert.equal(st.board.filter(Boolean).length, 32);
+  assert.equal(X.allMoves(st.board, 'r').length, 44);
+  assert.equal(X.allMoves(st.board, 'b').length, 44);
+  assert.equal(Object.values(X.GLYPH).join(''), '帥仕相俥傌炮兵將士象車馬砲卒');
+  assert.equal(X.move(st, at(6, 0), at(5, 0)) && st.turn, 'b', 'a legal move passes the turn');
+  assert.equal(X.move(st, at(5, 0), at(4, 0)), false, 'Red cannot move twice');
+});
+
+test('xiangqi: horse moves in an L and is blocked by its leg', () => {
+  assert.deepEqual(T(xpos([...KINGS, ['N', 9, 1]]), 9, 1), S([7, 0], [7, 2], [8, 3]));
+  assert.deepEqual(T(xpos([...KINGS, ['N', 9, 1], ['P', 8, 1]]), 9, 1), S([8, 3]), 'leg above blocked');
+  assert.deepEqual(T(xpos([...KINGS, ['N', 9, 1], ['p', 8, 1], ['p', 9, 2]]), 9, 1), [], 'both legs blocked, even by enemies');
+  assert.deepEqual(T(xpos([...KINGS, ['N', 5, 4], ['r', 3, 5], ['R', 3, 3]]), 5, 4), S([3, 5], [4, 2], [4, 6], [6, 2], [6, 6], [7, 3], [7, 5]), 'captures enemy, not own');
+});
+
+test('xiangqi: elephant moves two diagonally, blocked by the eye, never crosses the river', () => {
+  assert.deepEqual(T(xpos([...KINGS, ['B', 9, 2]]), 9, 2), S([7, 0], [7, 4]));
+  assert.deepEqual(T(xpos([...KINGS, ['B', 9, 2], ['p', 8, 3]]), 9, 2), S([7, 0]), 'eye blocked');
+  assert.deepEqual(T(xpos([...KINGS, ['B', 5, 2]]), 5, 2), S([7, 0], [7, 4]), 'red elephant at the river stays home');
+  assert.deepEqual(T(xpos([...KINGS, ['b', 4, 2]], 'b'), 4, 2), S([2, 0], [2, 4]), 'black elephant too');
+});
+
+test('xiangqi: chariot slides, stops at own pieces, captures the first enemy', () => {
+  assert.deepEqual(T(xpos([...KINGS, ['R', 7, 0], ['P', 7, 2], ['p', 4, 0]]), 7, 0), S([8, 0], [9, 0], [7, 1], [6, 0], [5, 0], [4, 0]));
+});
+
+test('xiangqi: cannon moves like a chariot, captures only over exactly one screen', () => {
+  const k = [['K', 9, 4], ['k', 0, 5]];
+  assert.deepEqual(T(xpos([...k, ['C', 9, 0], ['p', 5, 0]]), 9, 0), S([8, 0], [7, 0], [6, 0], [9, 1], [9, 2], [9, 3]), 'no screen: cannot capture');
+  assert.deepEqual(T(xpos([...k, ['C', 9, 0], ['P', 6, 0], ['r', 2, 0]]), 9, 0), S([8, 0], [7, 0], [2, 0], [9, 1], [9, 2], [9, 3]), 'one screen: captures past it');
+  assert.deepEqual(T(xpos([...k, ['C', 9, 0], ['P', 6, 0], ['P', 4, 0], ['r', 2, 0]]), 9, 0), S([8, 0], [7, 0], [9, 1], [9, 2], [9, 3]), 'two screens: no capture');
+  assert.deepEqual(T(xpos([...k, ['C', 9, 0], ['P', 6, 0], ['P', 2, 0]]), 9, 0), S([8, 0], [7, 0], [9, 1], [9, 2], [9, 3]), 'never captures own');
+});
+
+test('xiangqi: soldier goes forward only, and sideways after crossing the river', () => {
+  assert.deepEqual(T(xpos([...KINGS, ['P', 6, 6]]), 6, 6), S([5, 6]));
+  assert.deepEqual(T(xpos([...KINGS, ['P', 5, 6]]), 5, 6), S([4, 6]), 'on the bank, not yet across');
+  assert.deepEqual(T(xpos([...KINGS, ['P', 4, 6]]), 4, 6), S([3, 6], [4, 5], [4, 7]), 'across: forward and sideways, never back');
+  assert.deepEqual(T(xpos([...KINGS, ['P', 0, 8]]), 0, 8), S([0, 7]), 'last rank: sideways only');
+  assert.deepEqual(T(xpos([...KINGS, ['p', 3, 6]], 'b'), 3, 6), S([4, 6]), 'black soldier forward is down');
+  assert.deepEqual(T(xpos([...KINGS, ['p', 5, 6]], 'b'), 5, 6), S([6, 6], [5, 5], [5, 7]));
+});
+
+test('xiangqi: general and advisors stay in the palace', () => {
+  assert.deepEqual(T(xpos([['K', 9, 3], ['k', 0, 5]]), 9, 3), S([8, 3], [9, 4]));
+  assert.deepEqual(T(xpos([['K', 7, 5], ['k', 0, 3]]), 7, 5), S([8, 5], [7, 4]), 'top corner of the palace');
+  assert.deepEqual(T(xpos([...KINGS, ['A', 9, 5]]), 9, 5), S([8, 4]));
+  assert.deepEqual(T(xpos([['K', 9, 3], ['k', 0, 5], ['A', 8, 4]]), 8, 4), S([7, 3], [7, 5], [9, 5]), 'centre: corners except own general');
+  assert.deepEqual(T(xpos([...KINGS, ['a', 1, 4]], 'b'), 1, 4), S([0, 5], [2, 3], [2, 5]), 'black palace at the top');
+});
+
+test('xiangqi: flying general, generals may not face on an open file', () => {
+  assert.deepEqual(T(xpos([['K', 9, 4], ['k', 0, 3]]), 9, 4), S([8, 4], [9, 5]), 'cannot step onto the black general\'s file');
+  const pin = xpos([['K', 9, 4], ['k', 0, 4], ['R', 5, 4]]);
+  assert.ok(T(pin, 5, 4).every((t) => t % 9 === 4) && T(pin, 5, 4).length === 8, 'the only piece between them cannot leave the file');
+  assert.equal(X.generalsFace(xpos([['K', 9, 4], ['k', 0, 4]]).board), true);
+  assert.equal(X.inCheck(xpos([['K', 9, 4], ['k', 0, 4]]).board, 'r'), true, 'facing counts as check');
+});
+
+test('xiangqi: no move may leave the own general in check', () => {
+  const st = xpos([['K', 9, 4], ['k', 0, 3], ['R', 7, 4], ['r', 2, 4]]);
+  assert.deepEqual(T(st, 7, 4), S([8, 4], [6, 4], [5, 4], [4, 4], [3, 4], [2, 4]), 'pinned chariot stays on the file');
+  assert.equal(X.move(st, at(7, 4), at(7, 0)), false, 'moving the pin away is refused');
+  const chk = xpos([['K', 9, 4], ['k', 0, 3], ['r', 5, 4], ['N', 9, 1]]);
+  assert.ok(X.inCheck(chk.board, 'r'));
+  assert.deepEqual(T(chk, 9, 1), [], 'a horse that cannot block or capture has no move in check');
+  assert.deepEqual(T(chk, 9, 4), S([9, 5]), 'general steps out of check: 8,4 stays on the file, 9,3 faces the other general');
+});
+
+test('xiangqi: checkmate ends the game, the mover wins', () => {
+  const st = xpos([['K', 9, 3], ['k', 0, 4], ['R', 2, 0], ['R', 1, 8]]);
+  const r = X.move(st, at(2, 0), at(0, 0));
+  assert.ok(r && r.check);
+  assert.deepEqual(st.result, { winner: 'r', reason: 'checkmate' });
+  assert.equal(X.allMoves(st.board, 'b').length, 0);
+  assert.deepEqual(X.targets(st, at(0, 4)), [], 'no moves after the end');
+  // Not mate when the general can escape.
+  const esc = xpos([['K', 9, 3], ['k', 0, 4], ['R', 2, 0]]);
+  assert.ok(X.move(esc, at(2, 0), at(0, 0)).check && esc.result === null);
+});
+
+test('xiangqi: stalemate (no legal move, not in check) is a loss for the side that cannot move', () => {
+  // Black general on d10: e10 faces the red general, d9 is covered by the chariot.
+  const st = xpos([['K', 9, 4], ['k', 0, 3], ['R', 2, 8]]);
+  const r = X.move(st, at(2, 8), at(1, 8));
+  assert.ok(r && !r.check);
+  assert.deepEqual(st.result, { winner: 'r', reason: 'stalemate' });
+});
+
+test('xiangqi: the same position three times is a draw; undo steps back and clears it', () => {
+  const st = X.create();
+  const shuffle = [[at(9, 1), at(7, 2)], [at(0, 1), at(2, 2)], [at(7, 2), at(9, 1)], [at(2, 2), at(0, 1)]];
+  for (const [f, t] of shuffle) assert.ok(X.move(st, f, t));
+  assert.equal(st.counts[X.key(st.board, 'r')], 2);
+  assert.equal(st.result, null, 'twice is not yet a draw');
+  for (const [f, t] of shuffle) X.move(st, f, t);
+  assert.deepEqual(st.result, { winner: null, reason: 'repetition' });
+  assert.equal(st.moves.length, 8);
+  assert.ok(X.undo(st));
+  assert.equal(st.result, null);
+  assert.equal(st.turn, 'b');
+  while (X.undo(st));
+  assert.deepEqual(st, X.create(), 'undo all the way gives the start position back, counts too');
+});
+
+test('xiangqi: replay rebuilds a saved game from its move list and stops at a bad move', () => {
+  const st = X.create();
+  X.move(st, at(7, 1), at(7, 4));   // cannon to the centre
+  X.move(st, at(0, 1), at(2, 2));
+  X.move(st, at(7, 4), at(3, 4));   // cannon jumps its own soldier and takes the centre soldier
+  const list = st.moves.map((m) => [m.f, m.t]);
+  const again = X.replay(list);
+  assert.deepEqual(again, st);
+  assert.equal(again.moves[2].x, 'p', 'the capture is kept');
+  assert.equal(X.replay([...list, [at(0, 0), at(5, 5)], [at(9, 0), at(8, 0)]]).moves.length, 3);
+  X.resign(again, 'b');
+  assert.deepEqual(again.result, { winner: 'r', reason: 'resign' });
+  const d = X.create(); X.agreeDraw(d);
+  assert.deepEqual(d.result, { winner: null, reason: 'agreed' });
+});

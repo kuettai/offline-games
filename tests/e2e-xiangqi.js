@@ -1,0 +1,195 @@
+// Browser test for v1.3.0 Chinese chess (two players, one device). Dev-only, not shipped.
+// Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-xiangqi.js [outDir]
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const { chromium } = require('playwright');
+const X = require('../games/xiangqi/xiangqi.js');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-xiangqi');
+// 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
+let PORT = 8700 + Math.floor(Math.random() * 100);
+if (PORT === 8765) PORT = 8766;
+const SUB = '/' + path.basename(ROOT) + '/';
+const BASE = `http://127.0.0.1:${PORT}${SUB}`;
+const GAME = BASE + 'games/xiangqi/';
+const at = (r, c) => r * 9 + c;
+
+let failures = 0;
+function check(ok, msg) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + msg);
+  if (!ok) failures++;
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1',
+    '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 800));
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  const requested = new Set();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  context.on('request', (r) => requested.add(r.url()));
+  page.on('dialog', (d) => d.accept());
+
+  const tap = (i) => page.click(`.pt[data-i="${i}"]`);
+  const moves = async () => Number(await page.getAttribute('#board', 'data-moves'));
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.v1')));
+  const turn = () => page.textContent('#turn');
+  const stats = () => page.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem('og.stats.v1') || 'null');
+    return all && all.games.xiangqi || null;
+  });
+
+  // ---- menu ----
+  for (let i = 0; i < 20; i++) {
+    const res = await page.goto(BASE).catch(() => null);
+    if (res && res.ok()) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
+  check(await page.isVisible('a.card[href="games/xiangqi/"]') &&
+    (await page.textContent('a.card[href="games/xiangqi/"] h2')) === 'Chinese Chess' &&
+    (await page.textContent('a.card[href="games/xiangqi/"] .sub')) === '象棋', 'menu has a Chinese Chess card with 象棋');
+  check(await page.evaluate(() => caches.keys().then((k) => k.includes('offline-games-v1.3.0'))), 'cache offline-games-v1.3.0 is installed');
+
+  // ---- start ----
+  await page.click('a.card[href="games/xiangqi/"]');
+  await page.waitForSelector('.pt .pc');
+  check(await page.locator('#board .pc').count() === 32 && (await turn()).includes('Red to move'), 'starts with 32 pieces, "Red to move"');
+  check(await page.textContent(`.pt[data-i="${at(9, 4)}"]`) === '帥' && await page.textContent(`.pt[data-i="${at(0, 4)}"]`) === '將',
+    'red general 帥 at the bottom, black 將 at the top');
+  check(await page.isDisabled('#undo') && await page.isDisabled('#resign') && await page.isDisabled('#pause'), 'Undo, Resign, Pause off before the first move');
+  const pc = await page.$eval('.pt .pc', (e) => e.getBoundingClientRect().width);
+  check(pc >= 32, `pieces are at least 32px (${pc.toFixed(1)})`);
+
+  // ---- select, targets, illegal move ----
+  await tap(at(0, 0));
+  check(await page.locator('.pt.sel').count() === 0, 'a black piece cannot be picked on Red\'s turn');
+  await tap(at(7, 1));
+  const want = X.targets(X.create(), at(7, 1)).length;
+  check(await page.locator('.pt.sel').count() === 1 && await page.locator('.pt.tgt').count() === want &&
+    await page.locator(`.pt.tgt.cap[data-i="${at(0, 1)}"]`).count() === 1,
+    `cannon shows its ${want} legal points, the horse behind the screen as a capture ring`);
+  await tap(at(5, 5));
+  check(await moves() === 0 && await page.locator('.pt.sel').count() === 0 && (await page.textContent('.toast')).includes('Not a legal move'),
+    'an illegal move is refused with a message; nothing moves');
+  await tap(at(9, 1)); await tap(at(8, 1));
+  check(await moves() === 0, 'a horse cannot step straight ahead');
+
+  // ---- a short game: central cannon takes the centre soldier, check ----
+  const GAMELINE = [[at(7, 1), at(7, 4)], [at(0, 7), at(2, 6)], [at(9, 1), at(7, 2)], [at(3, 6), at(4, 6)], [at(9, 0), at(9, 1)],
+    [at(0, 8), at(0, 7)], [at(9, 1), at(5, 1)], [at(2, 1), at(2, 4)], [at(7, 4), at(3, 4)]];
+  for (const [f, t] of GAMELINE.slice(0, 2)) { await tap(f); await tap(t); }
+  check(await moves() === 2 && (await turn()).includes('Red to move') && await page.locator('.pt.last').count() === 2,
+    'two legal moves played; last move marked on both points');
+  await page.click('#rotate');
+  for (const [f, t] of GAMELINE.slice(2, 3)) { await tap(f); await tap(t); }
+  const top = await page.$eval(`.pt[data-i="${at(0, 4)}"]`, (e) => e.style.top);
+  check(await page.getAttribute('#board', 'data-flipped') === '1' && top === '90%' && (await turn()).includes('Black to move'),
+    'Rotate each turn: Black to move sees the board turned (black general at the bottom)');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-rotated.png') });
+  for (const [f, t] of GAMELINE.slice(3, 4)) { await tap(f); await tap(t); }
+  check(await page.getAttribute('#board', 'data-flipped') === '0', 'Rotate: turns back for Red');
+  await page.click('#rotate');
+  for (const [f, t] of GAMELINE.slice(4)) { await tap(f); await tap(t); }
+  check(await moves() === 9 && (await turn()).includes('Black to move') && (await turn()).includes('Check') &&
+    await page.locator(`.pt.check[data-i="${at(0, 4)}"]`).count() === 1, 'nine moves; Black is in check, shown in words and on the general');
+  check(await page.locator('#tray-bot .pc').count() === 1 && (await page.getAttribute('#tray-bot', 'aria-label')).includes('Black soldier'),
+    'the captured soldier shows in Red\'s tray');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-check.png') });
+
+  // ---- undo ----
+  await page.click('#undo');
+  check(await moves() === 8 && !(await turn()).includes('Check') && await page.locator('#tray-bot .pc').count() === 0 &&
+    await page.textContent(`.pt[data-i="${at(3, 4)}"]`) === '卒', 'Undo takes back the capture');
+  await page.click('#undo'); await page.click('#undo');
+  check(await moves() === 6 && (await save()).moves.length === 6, 'Undo works several times and is saved');
+
+  // ---- face-to-face ----
+  await page.click('#ftf');
+  const rot = await page.$eval(`.pt[data-i="${at(0, 4)}"] .pc i`, (e) => getComputedStyle(e).transform);
+  const rotRed = await page.$eval(`.pt[data-i="${at(9, 4)}"] .pc i`, (e) => getComputedStyle(e).transform);
+  check(await page.getAttribute('#ftf', 'aria-pressed') === 'true' && rot.startsWith('matrix(-1') && rotRed === 'none' &&
+    await page.isVisible('#turn-top'), 'Face-to-face: black pieces drawn upside down, a turn line for the top player');
+  await page.click('#rotate');
+  check(await page.getAttribute('#ftf', 'aria-pressed') === 'false' && await page.getAttribute('#rotate', 'aria-pressed') === 'true',
+    'Rotate and Face-to-face are one or the other');
+  await page.click('#rotate');
+
+  // ---- save, reopen paused ----
+  await page.reload();
+  await page.waitForSelector('.pt .pc');
+  check(await page.isVisible('#panel') && await moves() === 6 && (await page.textContent('#pn-text')).includes('Move 7'),
+    'reopening a game in progress opens it paused at the same move');
+  await tap(at(9, 8)).catch(() => {});
+  check(await page.locator('.pt.sel').count() === 0 && await page.isDisabled('#undo'), 'no play or undo while paused');
+  await page.click('#resume');
+  check(!(await page.isVisible('#panel')) && (await turn()).includes('Red to move'), 'Resume carries on');
+  await page.keyboard.press('p');
+  check(await page.isVisible('#panel') && (await save()).paused === true, 'P pauses (and is saved)');
+  await page.keyboard.press('Escape');
+  check(!(await page.isVisible('#panel')), 'Esc resumes');
+
+  // ---- game end: resign, then a draw by agreement; stats ----
+  await page.click('#resign');   // dialogs are accepted: Red resigns
+  await page.waitForSelector('#overlay.show');
+  let s = await stats();
+  check((await page.textContent('#ov-title')) === 'Black wins' && s && s.played === 1 && s.sums.black === 1 && s.sums.red === 0 &&
+    s.best.all.score === 6, 'Red resigns: "Black wins", stats played 1, black wins 1, longest game 6');
+  check(await page.isDisabled('#undo') && await page.isDisabled('#draw'), 'no undo after the game is over');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-over.png') });
+  await page.reload();
+  await page.waitForSelector('.pt .pc');
+  check((await turn()).includes('Black wins') && (await stats()).played === 1, 'a finished game reopens finished and is not counted twice');
+  await page.click('#new');
+  check(await moves() === 0 && (await turn()).includes('Red to move'), 'New starts a fresh game');
+  await tap(at(6, 4)); await tap(at(5, 4));
+  await page.click('#draw');
+  await page.waitForSelector('#overlay.show');
+  s = await stats();
+  check((await page.textContent('#ov-title')) === 'Draw' && s.played === 2 && s.sums.draws === 1 && s.best.all.score === 6,
+    'a draw offer accepted ends the game: draws 1, played 2');
+  await page.evaluate(() => localStorage.removeItem('og.xiangqi.v1'));
+  await page.goto(BASE + 'stats/');
+  await page.waitForSelector('#stats-xiangqi');
+  const fv = (f) => page.textContent(`#stats-xiangqi [data-field="${f}"] dd`);
+  check(await fv('played') === '2' && await fv('sum-black') === '1' && await fv('sum-red') === '0' && await fv('sum-draws') === '1' &&
+    await fv('best-all') === '6' && (await page.textContent('#stats-xiangqi')).includes('Longest game'),
+    'Stats page: played, Red wins, Black wins, draws, longest game');
+
+  // ---- every file precached, no external requests ----
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const precache = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);
+  const external = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`) && !u.startsWith('data:'));
+  check(external.length === 0, 'no external network requests' + (external.length ? ': ' + external : ''));
+  const notPrecached = [...requested].filter((u) => u.startsWith(BASE) && u !== BASE + 'sw.js' && !precache.includes(u.split('?')[0]));
+  check(notPrecached.length === 0, 'every requested file is precached' + (notPrecached.length ? ': ' + notPrecached : ''));
+
+  // ---- offline ----
+  server.kill();
+  await new Promise((r) => setTimeout(r, 300));
+  await context.setOffline(true);
+  for (const [url, sel] of [[GAME, '.pt .pc'], [GAME + 'index.html', '.pt .pc'], [BASE, 'a.card[href="games/xiangqi/"]']]) {
+    let ok = false;
+    try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
+    check(ok, 'offline load: ' + url.replace(BASE, './'));
+  }
+  await page.goto(GAME); await page.waitForSelector('.pt .pc');
+  await tap(at(9, 1)); await tap(at(7, 2));
+  check(await moves() === 1, 'offline: a move can be played');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
+  check(realErrors.length === 0, 'no page errors' + (realErrors.length ? ': ' + realErrors.join(' | ') : ''));
+  await browser.close();
+  console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

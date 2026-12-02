@@ -51,7 +51,7 @@
     var one = def.best && def.levels && def.levels.length === 1;
     if (one) {
       var b1 = s.best[def.levels[0].id] || {};
-      var n1 = num(def.best === 'time' ? 'Best time' : 'Best score',
+      var n1 = num(def.levels[0].label || (def.best === 'time' ? 'Best time' : 'Best score'),
         def.best === 'time' ? (b1.timeMs > 0 ? fmtTime(b1.timeMs) : '–') : (b1.score > 0 ? String(b1.score) : '–'));
       n1.dataset.field = 'best-' + def.levels[0].id;
       nums.appendChild(n1);

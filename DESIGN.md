@@ -55,6 +55,7 @@ Every text pair is 4.5:1 or more in both modes. The lowest is 2048 tile 512 in l
 - Icons: inline SVG, 24px viewBox, 2px stroke (pause 3px), round caps, `currentColor`, 1.15em.
 - 2048: ink board. Light tiles step paper -> dark grey for 2-64 (luminance 0.94, 0.76, 0.54, 0.33, 0.14, 0.04), then pale red -> deep red for 128-1024, and 2048 as an ink tile with a red inset ring. Tiles 8 and up are bold, 2 and 4 semibold. Numbers in serif.
 - 2048 dark: near-black board, empty cells #1a1a19. Tiles get LIGHTER as they grow (2 = #3a3a35 up to 64 = #e3e3dc), then dark reds lightening to coral, and 2048 as a paper tile with a coral ring. Nothing glares.
+- Chinese chess: paper board, 1px ink lines and a 2.5px frame (SVG, non-scaling strokes), muted corner marks at cannon and soldier points, river words muted. Pieces are round paper discs (dark: #2a2a28) with a 2px outer ring and a thin inner ring in the side's ink: Red uses --spot, Black --fg. Characters in a system CJK serif (Kaiti/Songti, then Noto CJK), half the cell. Selected = accent-soft fill + 3px pencil outline; targets = pencil dot (empty) or dashed pencil ring (capture); last move = muted corner brackets; check = 3px spot ring plus a "Check" tag. Discs are 95% of a cell: 32.7px at 320px.
 - Score boxes: paper with an ink hairline, 12px uppercase muted label, serif value.
 
 ## Dark mode

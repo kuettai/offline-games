@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.2.1';
+const CACHE_VERSION = 'v1.3.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -50,7 +50,12 @@ const PRECACHE = [
   './games/snake/index.html',
   './games/snake/snake.css',
   './games/snake/snake.js',
-  './games/snake/snake-ui.js'
+  './games/snake/snake-ui.js',
+  './games/xiangqi/',
+  './games/xiangqi/index.html',
+  './games/xiangqi/xiangqi.css',
+  './games/xiangqi/xiangqi.js',
+  './games/xiangqi/xiangqi-ui.js'
 ];
 
 self.addEventListener('install', (event) => {
