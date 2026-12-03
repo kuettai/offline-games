@@ -265,6 +265,10 @@
   function win() {
     clock.stop();
     S.solved = true;
+    S.bad = {};
+    clearTimeout(lineTimer);
+    lineEl.textContent = 'Solved: every word is right.';
+    lineEl.className = 'line on';
     var prev = bestTime();
     if (window.Stats) Stats.record('codewords', { result: 'win', timeMs: S.elapsed, level: 'l' + S.level,
       extra: { hints: S.hints, mistakes: S.mistakes }, daily: !!S.daily && S.daily === Codewords.dateKey() });

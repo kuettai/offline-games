@@ -190,3 +190,26 @@ test('word hunt: generated grids hold enough words; codes; daily; fast', () => {
   assert.equal(WH.dailyCode(4, d), WH.dailyCode(4, d2));
   assert.notEqual(WH.dailyCode(4, d), WH.dailyCode(5, d));
 });
+
+test('menu and stats: the three games are in the Word group, have Continue lines and are registered', () => {
+  const Menu = require('../js/menu.js');
+  const Stats = require('../js/stats.js');
+  const ids = Menu.GAMES.filter((g) => g.group === 'word').map((g) => g.id);
+  assert.deepEqual(ids, ['word', 'hive', 'codewords', 'wordhunt']);
+  const byId = (id) => Menu.GAMES.find((g) => g.id === id);
+  const saved = {
+    'og.hive.v1': { code: 'V-00002', found: ['acid', 'tide'], full: false },
+    'og.codewords.v1': { code: 'Q1-0003', solved: false, elapsed: 65000, history: [[1]] },
+    'og.wordhunt.v1': { code: 'G4-00007', found: ['are'], over: false }
+  };
+  const get = (k) => saved[k] || null;
+  assert.deepEqual(byId('hive').open(get), { code: 'V-00002', time: '2 words' });
+  assert.deepEqual(byId('codewords').open(get), { code: 'Q1-0003', time: '01:05' });
+  assert.deepEqual(byId('wordhunt').open(get), { code: 'G4-00007', time: '1 word' });
+  assert.equal(byId('hive').open(() => ({ code: 'V-1', found: ['a'], full: true })), null, 'a full hive is not in progress');
+  assert.equal(byId('wordhunt').open(() => ({ code: 'G4-1', found: ['are'], over: true })), null, 'an ended grid is not in progress');
+  for (const id of ['hive', 'codewords', 'wordhunt']) {
+    assert.ok(byId(id).daily, id + ' has a daily');
+    assert.ok(Stats.games().some((g) => g.id === id), id + ' registered in Stats');
+  }
+});

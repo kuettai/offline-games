@@ -373,7 +373,7 @@
     } else if (k === 'Backspace') {
       if (path.length) path.pop(); else typed = typed.slice(0, -1);
       renderPath();
-    } else if (k === 'Enter') { if (tag === 'BUTTON') handled = false; else submit(); }
+    } else if (k === 'Enter') { if (tag === 'BUTTON' && !typed && !path.length) handled = false; else submit(); }
     else if (k === 'Escape') { if (typed || path.length) clearPath(); else pause(); }
     else handled = false;
     if (handled) e.preventDefault();

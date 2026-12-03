@@ -62,7 +62,7 @@ function check(ok, msg) {
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
-  check(CV === 'v1.9.0', 'CACHE_VERSION is v1.9.0: ' + CV);
+  check(/^v1\.(9|\d{2,})\.\d+$/.test(CV), 'CACHE_VERSION is v1.9.0 or later: ' + CV);
 
   // ---- menu ----
   check((await page.textContent('#g-pics a.card[href="games/nonogram/"] h3')) === 'Nonogram' &&

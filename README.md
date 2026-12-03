@@ -17,8 +17,12 @@ five-letter word in six tries; word codes, daily word, hard mode, share) and
 **Hidden Sums** (fill in a long division or multiplication) and three Latin-square puzzles,
 **CalcuDoku** (cages with a target and + − × ÷), **Futoshiki** (< and > signs) and
 **Skyscrapers** (edge clues count the towers you see), each 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause, and
-**Nonogram** (paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15).
+**Nonogram** (paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15), and three more word games:
+**Word Hive** (make words from seven letters, always using the centre one; ranks, hints),
+**Codewords** (a crossword with no clues: each number is one letter; 9 × 9 to 13 × 13) and
+**Word Hunt** (trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed).
 A **Stats** page shows played, wins, streaks and bests for every game.
+Ideas for later are in [BACKLOG.md](BACKLOG.md).
 The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
 
 ```
@@ -27,11 +31,13 @@ manifest.webmanifest    the ONE web app manifest
 sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark (dark under html[data-theme="dark"])
 css/latin.css           the play screen of CalcuDoku, Futoshiki and Skyscrapers
+css/wordgames.css       the play screen of Word Hive, Codewords and Word Hunt
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
 js/app.js               registers the service worker, shows the update banner
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
+js/words/               words-data.js (the shared dictionary), dict.js (lookups, seeded random, dates), kit.js (clock, Share, Enter #)
 js/fx.js                shared effects (pop, glow, sweep, flip, bounce, pulse, burst, confetti, badge) + the Effects setting
 stats/                  the Stats page: one section per game, Reset per game
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
@@ -46,12 +52,20 @@ games/hidden/           index.html, hidden.css, hidden.js (solver, generator, co
 games/calcudoku/        index.html, calcudoku.js (cages, generator), calcudoku-ui.js (board drawing)
 games/futoshiki/        index.html, futoshiki.js (signs, generator), futoshiki-ui.js
 games/skyscrapers/      index.html, skyscrapers.js (edge clues, generator), skyscrapers-ui.js
+games/nonogram/         index.html, nonogram.css, nonogram.js (clues, line solver, random), pictures.js (APPEND-ONLY), nonogram-ui.js
+games/hive/             index.html, hive.css, hive.js (puzzles, checks, ranks, hints), hive-ui.js
+games/codewords/        index.html, codewords.css, codewords.js (solver, numbers, codes), lists.js (APPEND-ONLY), codewords-ui.js
+games/wordhunt/         index.html, wordhunt.css, wordhunt.js (dice, solver, scores), wordhunt-ui.js
 tests/                  node logic tests + headless browser test (not shipped)
 tools/latin-pages.js    writes the three Latin-square index.html pages from one template (not shipped)
 tools/latin-shots.js    screenshots of the three Latin-square games (not shipped)
 tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
 tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
 tools/word-lists/       builds games/word/words.js from the 12dicts lists (not shipped)
+tools/words/            builds js/words/words-data.js from the 12dicts lists; block.txt (not shipped)
+tools/codewords/        builds games/codewords/lists.js (not shipped)
+tools/word-shots.js     screenshots of the three word games (not shipped)
+BACKLOG.md              ideas for later
 LICENSES.md             where the word lists come from, and their licence
 ```
 
@@ -661,6 +675,104 @@ daily), `pictures.js` (the picture list), `nonogram-ui.js` (play screen),
   320 px a 15 × 15 grid has 18 px squares with 12 px clues, so no zoom is needed.
   No 20 × 20: it would need 15 px squares at 320 px.
 
+## Word Hive, Codewords, Word Hunt: the shared dictionary
+
+`js/words/words-data.js` (754 KB, 311 KB gzipped) is built by
+`node tools/words/build.js <folder>` from four public-domain 12dicts files
+(sources and licence in `LICENSES.md`). Two lists, each one sorted string per
+word length, looked up by binary search (`js/words/dict.js`), so nothing is
+split at load:
+
+- **common** (36,877 words, 3-15 letters): words in 3 ESL dictionaries that at
+  least 3 of 12 dictionaries list, plus their plain inflections (plays, played,
+  playing) when the word is in 4+ dictionaries and the form is in `2of4brif`.
+  These are the answers: Hive sets, Codewords grids, the Word Hunt "every word" list.
+- **extra** (50,324 more): every other lower-case word in the files. Accepted
+  when you type it (Word Hunt scores it; Hive says it is not in this hive's list).
+- **Blocked**: `tools/words/block.txt`. `!word` (slurs, insults, crude words) is
+  in neither list, so it is never accepted. A plain `word` (fine to type, but
+  not wanted as an answer: bodies, death, drugs, religion) is in extra only.
+  Each entry also blocks its usual endings (-s, -es, -ed, -ing, -er, -y ...).
+  `tests/logic-words.test.js` checks both.
+
+Hive and Word Hunt codes are seeds that run over this dictionary, so **rebuilding
+it changes what those codes show**: treat a rebuild as a MAJOR bump. Codewords
+grids are stored whole, so they never change. The Word game keeps its own
+`games/word/words.js`.
+
+## Word Hive
+
+Seven letters in a honeycomb. Make words of 4 or more letters from them; every
+word uses the centre letter; letters can repeat. Tap the cells or type;
+Delete, Shuffle (Space), Enter.
+
+- **Score**: 4 letters = 1, longer = 1 a letter, a pangram (all seven letters) 7 more.
+- **Ranks** (share of the puzzle's total): Starter 0, Warming up 2%, Busy 5%,
+  Good 8%, Strong 15%, Sharp 25%, Great 40%, Superb 55%, Brilliant 70%, Full hive 100%.
+  Brilliant finishes the puzzle (Stats records it then: a win, its time and
+  score, pangrams, hints); Full hive is every word.
+- **Puzzles**: `V-<seed>` (00000-99999). The seed picks a common word of 7+ letters
+  with exactly 7 different letters (no S, so no plain plurals), then tries its
+  letters as the centre in a seeded order until the answer set (every common
+  word that fits) has 20-60 words. p95 under 1 ms here; the word table is built
+  once per page (14 ms). **Daily**: a seed from the local date (FNV hash).
+- **Hints**: a table of the words left by their first two letters, and counts by
+  length (opening it counts one hint per puzzle). **Reveal a word** shows the
+  shortest one left, for no points, and counts a hint.
+- Effects: a pop on the score and the word, a burst and "Pangram!" banner on a
+  pangram, a rank badge when you go up, confetti at Brilliant and Full hive.
+- Timer, Pause (button; Esc; P when P is not a letter; also when the page is
+  hidden), save in `og.hive.v1`, reopens paused. Share gives the code, rank,
+  score and word count, never the words. Leaving a hive before Brilliant counts
+  as a loss.
+
+## Codewords
+
+A crossword with no clues. Each number stands for one letter, and no two
+numbers share a letter. A few letters are given; every run of 2+ white squares,
+across and down, is a common word.
+
+- **Levels**: 9 × 9 (4 letters given), 11 × 11 (3), 13 × 13 (2).
+- **Lists**: `games/codewords/lists.js`, 300 grids per level, built by
+  `node tools/codewords/build.js <count>`: words from the common list are placed
+  so they cross (a new letter may not touch another word side-on), until the
+  grid has enough different letters (18 / 22 / 25) and white squares (50-52%).
+  Then the solver (`Codewords.solve`, over the whole accepted list, common and
+  extra) adds given letters until it finds exactly one answer. **APPEND-ONLY**:
+  a code `Q<level>-<n>` is entry n; add grids by running the tool with a bigger
+  count (it continues from `tools/codewords/seeds.json`). Numbers are given to
+  letters in an order fixed by the level and entry.
+- **Play**: tap a square or a number in the key, then a letter (or type it).
+  Every square with that number fills in. A letter already used moves. Undo,
+  Clear, Check (wrong letters go red and each counts a mistake), Hint (the
+  number seen most often among the ones still wrong; it is locked). Arrows move,
+  Enter checks, Esc pauses (P is a letter here).
+- Daily: entry (day × 37 + level × 11) mod 300 for the local date. Stats: best
+  time per level, mistakes, hints. Save in `og.codewords.v1`, reopens paused.
+
+## Word Hunt
+
+A 4 × 4 or 5 × 5 grid of letters. Make words of 3+ letters by joining tiles that
+touch (across, down or corner to corner), each tile once; Qu is one tile.
+
+- **Input**: drag across the tiles and let go; or tap tiles one by one and tap
+  the last again (or Enter); or type the word (one path that spells it lights up).
+  Only the middle of a tile counts while dragging, so corners are easy to cut.
+- **Score**: 3 letters 1, 4 letters 2, 5 letters 4, 6 letters 6, 7 letters 9,
+  8 letters 12, then 3 more a letter. Any accepted word counts (common or extra).
+- **Modes** (for the next grid): 2 min, 3 min (the timer counts down, red in the
+  last 15 s) or Relaxed (no clock; Finish ends it). At the end you see every
+  common word in the grid, yours in pencil, plus any rarer ones you found.
+- **Grids**: `G4-<seed>`, `G5-<seed>`. Our own dice (16, plus 9 more for 5 × 5),
+  letters weighted by how often English uses them; the seed shuffles and rolls
+  them, again until the grid holds 40 (4 × 4) or 90 (5 × 5) common words.
+  The solver tests every dictionary word against the grid's letter counts and
+  path-searches only the few that pass: p95 12 ms (4 × 4) and 39 ms (5 × 5) here.
+- Pause (button, P unless the grid has a P, Esc; also when the page is hidden:
+  the timed clock stops and the grid is covered). Save in `og.wordhunt.v1`,
+  reopens paused. Stats: best score per size and mode, words found; a finished
+  grid with a word is a win (and ticks Today for the daily).
+
 ## Theme: Auto / Light / Dark
 
 The menu footer has a three-way switch. **Auto** (the default) follows the
@@ -681,6 +793,7 @@ uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
 node --test tests/logic.test.js     # Sudoku, 2048, Word, Snake, Chinese chess, Letter Sums, Hidden Sums rules, stats math, migration, every menu game registered
 node --test tests/logic-latin.test.js   # Latin-square solver, 100 codes per size unique, pinned codes, daily, broken clues, timing
 node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force, every picture line-solvable, 100 random seeds per size, codes, daily, timing
+node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Stats page, stats from each game, new games, offline:
@@ -702,6 +815,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
 # Nonogram: taps solve + colour reveal, drag a run, X, hold for X, clue greys, Check, Show mistakes, keys, pause/save, codes, daily, stats, gallery, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-nonogram.js /tmp/nonogram-shots
+# Word Hive, Codewords, Word Hunt: menu cards + Today chips, play to the end, wrong words, pause/save, codes, daily, stats, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-words.js /tmp/words-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

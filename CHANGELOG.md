@@ -7,6 +7,24 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.10.0
+
+- Three new word games, in the Word group with Word. Each has a daily puzzle in Today.
+  - **Word Hive**: seven letters in a honeycomb. Make words of 4 or more letters, always with the centre letter. Letters can repeat.
+    - Longer words score more. A word with all seven letters scores 7 extra.
+    - Ranks from Starter to Brilliant (the puzzle is done) and Full hive (every word).
+    - Hints: how many words are left, by their first two letters. Or reveal a word (no points).
+  - **Codewords**: a crossword with no clues. Each number is one letter.
+    - Three sizes: 9 × 9, 11 × 11, 13 × 13. A few letters are given.
+    - Check marks wrong letters in red. Hint shows one letter.
+    - Every puzzle has exactly one answer.
+  - **Word Hunt**: trace words on a 4 × 4 or 5 × 5 letter grid. Drag, tap or type.
+    - 2 minutes, 3 minutes, or relaxed with no clock.
+    - At the end you see every word in the grid.
+- All three: codes to share (V-01234, Q2-0123, G4-01234), Enter #, links, timer, pause (also when you leave the app), saved games, effects and stats.
+- One shared word list (about 87,000 words) from the public-domain 12dicts lists. Rude words and slurs are left out.
+- BACKLOG.md: a list of ideas for later.
+
 ## v1.9.0
 
 - New game: **Nonogram**, in a new group, Picture puzzles. Fill squares so each row and column matches its number clues, and a hidden picture appears.

@@ -334,7 +334,7 @@
       if (l === 'p' && P.letters.indexOf('p') < 0) pause();   // P pauses unless it is one of the letters
       else add(l);
     } else if (k === 'Backspace' || k === 'Delete') del();
-    else if (k === 'Enter') { if (tag !== 'BUTTON' || !e.target.closest('.tools')) enter(); else handled = false; }
+    else if (k === 'Enter') { if (tag === 'BUTTON' && !typed) handled = false; else enter(); }
     else if (k === ' ') shuffle();
     else if (k === 'Escape') { if (typed) { typed = ''; renderEntry(); } else pause(); }
     else handled = false;

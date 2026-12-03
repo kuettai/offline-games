@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.9.0';
+const CACHE_VERSION = 'v1.10.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -89,7 +89,27 @@ const PRECACHE = [
   './games/nonogram/nonogram.css',
   './games/nonogram/nonogram.js',
   './games/nonogram/pictures.js',
-  './games/nonogram/nonogram-ui.js'
+  './games/nonogram/nonogram-ui.js',
+  './css/wordgames.css',
+  './js/words/words-data.js',
+  './js/words/dict.js',
+  './js/words/kit.js',
+  './games/hive/',
+  './games/hive/index.html',
+  './games/hive/hive.css',
+  './games/hive/hive.js',
+  './games/hive/hive-ui.js',
+  './games/codewords/',
+  './games/codewords/index.html',
+  './games/codewords/codewords.css',
+  './games/codewords/lists.js',
+  './games/codewords/codewords.js',
+  './games/codewords/codewords-ui.js',
+  './games/wordhunt/',
+  './games/wordhunt/index.html',
+  './games/wordhunt/wordhunt.css',
+  './games/wordhunt/wordhunt.js',
+  './games/wordhunt/wordhunt-ui.js'
 ];
 
 self.addEventListener('install', (event) => {
