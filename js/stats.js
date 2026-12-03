@@ -119,7 +119,11 @@
     }
     if (!Object.keys(b).length) delete g.best[lv];
     var ex = r.extra || {};
-    for (var k in ex) if (typeof ex[k] === 'number' && isFinite(ex[k])) g.sums[k] = (g.sums[k] || 0) + ex[k];
+    // A flag (true) counts games: e.g. Sudoku { assist: true } -> sums.assist = games played with Assist on.
+    for (var k in ex) {
+      var x = ex[k] === true ? 1 : ex[k];
+      if (typeof x === 'number' && isFinite(x)) g.sums[k] = (g.sums[k] || 0) + x;
+    }
     var def = reg(id);
     if (def && def.dist && result === 'win' && typeof ex[def.dist.key] === 'number') {
       var dk = String(ex[def.dist.key]);

@@ -154,6 +154,8 @@
       <span id="offline-status">Loading…</span>
       <span id="app-version"></span>
       <button type="button" class="btn" id="check-update" hidden>Check for updates</button>
+      <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
+      <button type="button" class="btn" id="fx-haptic" data-fx-haptic aria-pressed="false" hidden title="A short buzz with each effect">Vibrate</button>
       <span id="update-status" role="status" aria-live="polite"></span>
     </footer>
   </main>
@@ -180,6 +182,7 @@
       } catch (e) { /* no or bad save: no line */ }
     });
   </script>
+  <script src="js/fx.js"></script>
   <script src="js/app.js" data-root="./"></script>
 </body>
 </html>

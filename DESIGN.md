@@ -3,7 +3,7 @@
 The newspaper puzzle page, on a phone. Paper, black ink, a blue pencil, and one red.
 
 ## Principles
-- Calm. No motion beyond a 120 ms press and the 2048 tile slide. No badges, no nags.
+- Calm. Motion is feedback only: a 120 ms press, the 2048 tile slide, and the small effects in `js/fx.js` (one switch turns them off; reduced motion keeps only colour and opacity cues). No nags.
 - Print logic: what the puzzle gives is printed (serif, bold, ink); what you write is pencil (sans, regular, blue). Two cues, not colour alone.
 - One spot colour. Red means "look here": a mistake (also struck through), the Daily tag, or a big 2048 tile.
 - Zero external requests. System fonts only. No images beyond the app icons. Icons are one inline SVG set.
@@ -63,3 +63,9 @@ Follows `prefers-color-scheme`. Same layout, ink and paper swapped. Every page, 
 
 ## Fonts on each platform
 iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows shows Palatino Linotype or Georgia and Segoe UI. A desktop Linux with no serif font installed falls back to whatever `serif` maps to (on the build host that was DejaVu Sans Mono); the screenshots in the report were taken with Noto Serif loaded for rendering only.
+
+## Effects (v1.4.0)
+- Material: pencil and paper. Flecks are 2-5 px slips in ink, pencil and the spot red (paper on the 2048 ink board); confetti is paper slips falling for about 2 s. No glow halos, no gold, no sound.
+- Timing: pop 220 ms, glow 520 ms, sweep 420 ms with 28 ms steps, flip 260 ms with 90 ms steps, badge in 240 ms / out 180 ms. Ease `cubic-bezier(0.16, 1, 0.3, 1)`.
+- Badge: paper, 1px ink border, pencil serif italic ("Combo x3"), beside the Sudoku timer. Banner: serif bold between two double rules, centred over the board ("512!", "Checkmate").
+- Sudoku Assist: done = `--fg` 16% into paper (dark 17%); can't-go = `--pencil` 8% wash (dark 9%) plus 1px pencil hatching every 6px at 135deg (65% / 50%: 3.2:1 / 3.1:1 against paper). Done vs paper is 1.41:1 light, 1.63:1 dark; a solid fill cannot reach 3:1 and keep pencil digits at 4.5:1 (pencil on done is 5.2:1 / 5.1:1), so the hatching carries the 3:1 cue for the can't-go cells and done relies on the tint. Pad key of the chosen digit: 3px pencil underline. Assist tag: outlined ink tag (not red).
