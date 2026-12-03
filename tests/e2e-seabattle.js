@@ -1,0 +1,392 @@
+// Browser test for Sea Battle (v1.11.0): two players pass one phone. Dev-only, not shipped.
+// Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-seabattle.js [outDir] [shotsDir]
+//
+// It serves a scratch copy of the repo on 127.0.0.1 (a random port in 8700-8799,
+// never 8000 or 8765, retried when taken). Until the game is in sw.js, the copy's
+// PRECACHE gets the Sea Battle files added (the integrator's lines), so the offline
+// checks run on this branch too; once they are in sw.js nothing is changed.
+// shotsDir: where the screenshots go (setup, cover, battle for each player, the end;
+// light and dark; 390 and 320 px wide).
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const { spawn } = require('child_process');
+const { chromium } = require('playwright');
+const SB = require('../games/seabattle/seabattle.js');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-seabattle');
+const SHOTS = process.argv[3] || path.join(OUT, 'shots');
+const FILES = ['./games/seabattle/', './games/seabattle/index.html', './games/seabattle/seabattle.css',
+  './games/seabattle/seabattle.js', './games/seabattle/seabattle-ui.js'];
+
+let failures = 0;
+function check(ok, msg) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + msg);
+  if (!ok) failures++;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// A copy of the app to serve: everything but .git and test output.
+function copyApp() {
+  const base = fs.mkdtempSync(path.join(process.env.KIROCREW_SCRATCH || os.tmpdir(), 'sb-e2e-'));
+  const dst = path.join(base, 'app');
+  fs.cpSync(ROOT, dst, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|out-[^\\/]*)$/.test(src) });
+  const swPath = path.join(dst, 'sw.js');
+  let sw = fs.readFileSync(swPath, 'utf8');
+  const missing = FILES.filter((f) => !sw.includes(`'${f}'`));
+  if (missing.length) {
+    sw = sw.replace(/const PRECACHE = \[\n/, (m) => m + missing.map((f) => `  '${f}',\n`).join(''));
+    fs.writeFileSync(swPath, sw);
+  }
+  return { base, dst, patched: missing.length > 0 };
+}
+async function serve(dir) {
+  for (let t = 0; t < 12; t++) {
+    let port = 8700 + Math.floor(Math.random() * 100);
+    if (port === 8765) port = 8766;
+    const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', dir], { stdio: 'ignore' });
+    let up = false;
+    for (let i = 0; i < 20 && server.exitCode === null; i++) {
+      await sleep(150);
+      try { up = (await fetch(`http://127.0.0.1:${port}/app/sw.js`)).ok; } catch (e) { up = false; }
+      if (up) break;
+    }
+    if (up && server.exitCode === null) return { server, port };
+    server.kill();
+  }
+  throw new Error('no free port in 8700-8799');
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const app = copyApp();
+  const { server, port } = await serve(app.base);
+  const BASE = `http://127.0.0.1:${port}/app/`;
+  const GAME = BASE + 'games/seabattle/';
+  console.log('serving a copy on ' + BASE + (app.patched ? ' (Sea Battle files added to its PRECACHE)' : ''));
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  const requested = new Set();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  context.on('request', (r) => requested.add(r.url()));
+  page.on('dialog', (d) => d.accept());
+
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.seabattle.v1')));
+  const stats = () => page.evaluate(() => { const a = JSON.parse(localStorage.getItem('og.stats.v1') || 'null'); return a && a.games.seabattle || null; });
+  const band = () => page.textContent('#band-text');
+  const covered = () => page.isVisible('#cover');
+  const cellCount = () => page.evaluate(() => document.querySelectorAll('.cell, .grid, .sea').length);
+  const reveal = async () => { await page.click('#reveal'); await page.click('#reveal'); await page.waitForSelector('#cover', { state: 'hidden' }); await sleep(320); };
+  const coverClean = async (what) => {
+    const ok = await covered() && await cellCount() === 0 && !(await page.isVisible('#sb')) &&
+      (await page.evaluate(() => document.getElementById('stage').children.length)) === 0;
+    check(ok, what + ': cover is up and no board square, grid or sea is in the page');
+  };
+  const tapCell = (i) => page.click(`.sea-target .cell[data-i="${i}"]`);
+  const fireAt = async (i) => {
+    await tapCell(i);
+    await tapCell(i);    // tap twice = fire
+  };
+
+  // ---- menu, service worker ----
+  await page.goto(BASE);
+  await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
+  const CV = fs.readFileSync(path.join(app.dst, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
+  check(await page.evaluate((cv) => caches.keys().then((k) => k.includes('offline-games-' + cv)), CV), 'cache offline-games-' + CV + ' is installed');
+  const card = await page.$('a.card[href="games/seabattle/"]');
+  if (card) check(true, 'menu has a Sea Battle card');
+  else console.log('SKIP menu card: not in js/menu.js yet (the integrator adds it)');
+
+  // ---- setup, Player 1 ----
+  await page.goto(GAME);
+  await page.waitForSelector('.sea-own .cell');
+  check((await band()).includes('Player 1, place your ships') && await page.getAttribute('#band', 'class') === 'band p0' &&
+    await page.locator('#band .mk.p0 circle').count() === 1, 'setup: band says "Player 1, place your ships" with the circle marker');
+  const bandBg = await page.$eval('#band', (e) => getComputedStyle(e).borderBottomColor);
+  check(await page.isDisabled('#ready'), 'Ready is off until every ship is placed');
+  check(await page.getAttribute('.shipbtn[data-id="carrier"]', 'aria-pressed') === 'true', 'the Carrier is picked first');
+  await page.click('.sea-own .cell[data-i="0"]');
+  let s = await save();
+  check(s.draft.length === 1 && s.draft[0].id === 'carrier' && s.draft[0].r === 0 && s.draft[0].c === 0 && !s.draft[0].v,
+    'tap A1: the Carrier goes across from A1 (saved as a draft)');
+  check(await page.getAttribute('.shipbtn[data-id="battleship"]', 'aria-pressed') === 'true', 'then the Battleship is picked');
+  await page.click('.sea-own .cell[data-i="10"]');
+  check((await page.textContent('#msg')).includes('may not touch') && (await save()).draft.length === 1, 'a ship next to another is refused: "Ships may not touch"');
+  await page.click('.sea-own .cell[data-i="8"]');
+  check((await page.textContent('#msg')).includes('Off the sea'), 'a ship off the edge is refused');
+  await page.click('#rotate');
+  await page.click('.sea-own .cell[data-i="29"]');
+  s = await save();
+  check(s.draft[1] && s.draft[1].id === 'battleship' && s.draft[1].v && s.draft[1].r === 2 && s.draft[1].c === 9, 'Rotate, then tap J3: the Battleship goes down');
+  // Pick the Carrier up and drag it down two rows.
+  const box = await page.$eval('.sea-own .grid', (g) => { const r = g.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width / 10 }; });
+  const at = (i) => ({ x: box.x + (i % 10 + 0.5) * box.w, y: box.y + (Math.floor(i / 10) + 0.5) * box.w });
+  await page.mouse.move(at(1).x, at(1).y);
+  await page.mouse.down();
+  await page.mouse.move(at(31).x, at(31).y, { steps: 6 });
+  check(await page.locator('.sea-own .cell.ghost').count() === 5, 'dragging a ship shows where it would go');
+  await page.mouse.up();
+  s = await save();
+  check(s.draft[0].id === 'carrier' && s.draft[0].r === 3 && s.draft[0].c === 0, 'drag the Carrier by its 2nd square to B4: it moves to A4');
+  await page.click('#clear');
+  check((await save()).draft.length === 0 && await page.locator('.sea-own .cell.ship').count() === 0, 'Clear empties the sea');
+  await page.click('#random');
+  s = await save();
+  check(SB.validFleet(s.draft, SB.config()) && await page.locator('.sea-own .cell.ship').count() === 17 && !(await page.isDisabled('#ready')),
+    'Random places a legal fleet (17 squares) and turns Ready on');
+  await page.screenshot({ path: path.join(OUT, 'setup-p1.png') });
+  await page.click('#ready');
+
+  // ---- cover for Player 2 ----
+  await page.waitForSelector('#cover', { state: 'visible' });
+  check((await page.textContent('#cv-title')) === 'Pass the phone to Player 2' && await page.getAttribute('#cover', 'class') === 'cover p1' &&
+    await page.locator('#cover .mk.p1 path').count() === 1 && (await page.textContent('#reveal')).includes("I'm Player 2, show my board"),
+    'cover: "Pass the phone to Player 2", P2 colour and triangle, "I\'m Player 2, show my board"');
+  await coverClean('after Player 1 is ready');
+  await page.click('#reveal');
+  check(await covered() && (await page.textContent('#cv-hint')).includes('Tap again'), 'one tap does not reveal (asks for a second tap)');
+  await page.waitForTimeout(2700);
+  check((await page.textContent('#cv-hint')).includes('hold'), 'the armed tap times out after 2.5 s');
+  // Hold to reveal.
+  const rb = await page.$eval('#reveal', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(rb.x, rb.y); await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up();
+  check(await covered(), 'a short press does not reveal');
+  await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up();
+  await page.waitForSelector('#cover', { state: 'hidden' });
+  check((await band()).includes('Player 2, place your ships') && await page.getAttribute('#band', 'class') === 'band p1' &&
+    await page.locator('.sea-own .cell.ship').count() === 0, 'hold reveals Player 2\'s own empty sea, band in P2 colours');
+  check(await page.locator('#rules').count() === 0 && (await page.textContent('.rules-line')).includes('Classic fleet'), 'Player 2 sees the rules but cannot change them');
+  await page.click('#random');
+  await page.click('#ready');
+  await page.waitForSelector('#cover', { state: 'visible' });
+  check((await page.textContent('#cv-title')) === 'Pass the phone to Player 1', 'then the cover for Player 1');
+  await coverClean('after Player 2 is ready');
+
+  // ---- battle ----
+  await reveal();
+  s = await save();
+  const f1 = s.fleets[0], f2 = s.fleets[1];
+  check(s.phase === 'battle' && s.turn === 0 && (await band()).includes("Player 1's turn"), 'battle starts: "Player 1\'s turn"');
+  check(await page.locator('.sea-target .cell.ship').count() === 0 && await page.locator('.own .cell.ship').count() === 17,
+    'Player 1 sees none of Player 2\'s ships, and all 17 squares of their own fleet small');
+  const cellPx = await page.$eval('.sea-target .cell', (e) => e.getBoundingClientRect().width);
+  check(cellPx >= 28, `target squares are ${cellPx.toFixed(1)}px at 390`);
+  const ship2 = f2.flatMap((x) => SB.cells(x, 10));
+  const water1 = [...Array(100).keys()].filter((i) => !SB.shipAt(f1, i, 10));
+  await tapCell(ship2[0]);
+  check(await page.locator('.sea-target .cell.aim').count() === 1 && !(await page.isDisabled('#fire')) &&
+    (await page.textContent('#fire')).includes('Fire at'), 'one tap aims (Fire is on), nothing fired yet');
+  check((await save()).shots[0].length === 0, 'aiming is not a shot');
+  await page.click('#fire');
+  s = await save();
+  check(s.shots[0].length === 1 && (await page.textContent('#msg')).includes('Hit') &&
+    await page.locator(`.sea-target .cell.hit[data-i="${ship2[0]}"] svg.x`).count() === 1, 'Fire: "Hit", a red square with a cross');
+  check(await page.isVisible('#pass') && s.turn === 1, 'the turn passed; "Hide and pass" shows');
+  await page.waitForSelector('#cover', { state: 'visible', timeout: 4000 });
+  check(true, 'the cover comes up by itself after the result');
+  await coverClean('between turns');
+  check((await page.textContent('#cv-text')).includes('Player 1 fired at'), 'the cover says where Player 1 fired');
+  await reveal();
+  check((await band()).includes("Player 2's turn") && await page.getAttribute('#band', 'class') === 'band p1' &&
+    (await page.textContent('#msg')).includes('Player 1 fired at ' + SB.name(ship2[0], 10)), 'Player 2\'s turn: told where Player 1 fired');
+  check(await page.locator('.own .cell.hit').count() === 1 && await page.locator('.sea-target .cell.hit, .sea-target .cell.miss').count() === 0,
+    'Player 2 sees the hit on their own fleet, and a blank target');
+  await fireAt(water1[0]);
+  check((await page.textContent('#msg')).includes('Miss') && await page.locator(`.sea-target .cell.miss[data-i="${water1[0]}"]`).count() === 1,
+    'tap twice fires: "Miss", a dot');
+  await page.click('#pass');
+  await coverClean('after "Hide and pass"');
+
+  // ---- reload during battle lands on the cover ----
+  await page.reload();
+  await page.waitForSelector('#cover', { state: 'visible' });
+  check((await page.textContent('#cv-title')) === 'Paused' && (await page.textContent('#reveal')).includes('Player 1'), 'reload during battle: a cover for Player 1');
+  await coverClean('after reload');
+  await reveal();
+  check((await band()).includes("Player 1's turn") && await page.locator('.sea-target .cell.hit').count() === 1, 'reveal: back to Player 1\'s turn with the shot kept');
+
+  // ---- pause and hidden page ----
+  await page.keyboard.press('p');
+  await page.waitForSelector('#cover', { state: 'visible' });
+  await coverClean('P pauses');
+  await page.keyboard.press('Escape');
+  check(await covered(), 'Esc does not lift the cover');
+  await reveal();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+  });
+  await coverClean('page hidden (app switch)');
+  await reveal();
+
+  // ---- play it out: Player 1 hits every ship square, Player 2 misses ----
+  let shot = 1, wv = 1, mid = false;
+  while (shot < ship2.length) {
+    await fireAt(ship2[shot]);
+    shot++;
+    if (shot === ship2.length) break;
+    if (shot === 9 && !mid) { await page.screenshot({ path: path.join(OUT, 'battle-p1.png') }); }
+    await page.click('#pass');
+    await reveal();
+    await fireAt(water1[wv++]);
+    if (shot === 9 && !mid) { mid = true; await page.screenshot({ path: path.join(OUT, 'battle-p2.png') }); }
+    await page.click('#pass');
+    await reveal();
+    if (shot === 5) {
+      check(await page.locator('.sea-target .cell.sunk').count() === 5 && await page.locator('#tracker li.down').count() === 1,
+        'the Carrier sunk: outlined on the target, struck in the ship list');
+    }
+  }
+  check((await page.textContent('#msg')).includes('fleet'), 'the last shot: "The whole fleet is down"');
+  await page.waitForSelector('#win', { timeout: 4000 });
+  check((await page.textContent('#win h2')) === 'Player 1 wins' && await page.locator('#win .mk.p0').count() === 1 && await page.getAttribute('#band', 'class') === 'band p0',
+    'win banner: "Player 1 wins" with the circle, in P1 colours');
+  check(await page.isHidden('#both'), 'boards stay hidden until "Reveal both boards"');
+  await page.click('#show-both');
+  check(await page.locator('#both .sea').count() === 2 && await page.locator('#both .cell.ship').count() === 34 &&
+    await page.locator('#both .both-sea.p1 .cell.sunk').count() === 17, 'both boards: both fleets, Player 2\'s all sunk');
+  await page.screenshot({ path: path.join(OUT, 'win.png'), fullPage: true });
+  let g = await stats();
+  check(g && g.played === 1 && g.sums.p1 === 1 && (g.sums.p2 || 0) === 0 && g.sums.winShots === 17 && g.sums.sinkWins === 1 &&
+    g.best.classic.score === 100, 'stats: 1 game, Player 1 wins 1, 17 shots to win, best accuracy 100%');
+  check((await page.textContent('.record')).includes('Average shots to win17'), 'the end shows average shots to win');
+  await page.reload();
+  await page.waitForSelector('#win');
+  check((await stats()).played === 1, 'a reload after the end records nothing more');
+
+  // ---- New game, small fleet, resign ----
+  await page.click('#new');
+  await page.waitForSelector('.sea-own .cell');
+  await page.click('#rules summary');
+  await page.click('[data-fleet="small"]');
+  check(await page.locator('.sea-own .cell').count() === 64 && (await save()).cfg.fleet === 'small' &&
+    await page.locator('.shipbtn').count() === 4, 'Rules: Small fleet gives an 8 x 8 sea and 4 ships');
+  await page.click('#r-again');
+  check((await save()).cfg.again === true, 'Rules: Hit = shoot again can be turned on');
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  s = await save();
+  const sm2 = s.fleets[1].flatMap((x) => SB.cells(x, 8));
+  await fireAt(sm2[0]);
+  check((await page.textContent('#msg')).includes('Shoot again') && !(await covered()) && (await save()).turn === 0, 'hit = shoot again: the same player fires again, no cover');
+  await page.click('#resign');
+  await page.waitForSelector('#win');
+  check((await page.textContent('#win h2')) === 'Player 2 wins' && (await page.textContent('#win p')).includes('Player 1 resigned'), 'Resign (confirmed): Player 2 wins');
+  g = await stats();
+  check(g.played === 2 && g.sums.p2 === 1 && g.sums.resigns === 1 && g.sums.winShots === 17, 'stats: a resign counts for Player 2, not in shots to win');
+  await page.click('#new');
+  await page.click('#random');
+  await page.click('#new');   // confirm accepted
+  check((await save()).draft.length === 0, 'New game asks first, then starts over');
+  await page.evaluate(() => localStorage.setItem('og.seabattle.settings', JSON.stringify({ fleet: 'classic' })));
+
+  if (await page.evaluate(() => !!(window.Stats && Stats.get('seabattle')))) {
+    await page.goto(BASE + 'stats/');
+    await page.waitForSelector('#stats-seabattle');
+    check((await page.textContent('#stats-seabattle')).includes('Player 1 wins'), 'Stats page shows Sea Battle');
+  } else console.log('SKIP Stats page: seabattle is not registered in js/stats.js yet (the integrator adds it)');
+
+  // ---- 320 px ----
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => localStorage.removeItem('og.seabattle.v1'));
+  await page.goto(GAME);
+  await page.waitForSelector('.sea-own .cell');
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  const px320 = await page.$eval('.sea-target .cell', (e) => e.getBoundingClientRect().width);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  check(px320 >= 28 && !over, `320 px: target squares ${px320.toFixed(1)}px, no sideways scroll`);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // ---- every file precached, no external requests ----
+  const sw = fs.readFileSync(path.join(app.dst, 'sw.js'), 'utf8');
+  const precache = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);
+  const external = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${port}/`) && !u.startsWith('data:'));
+  check(external.length === 0, 'no external network requests' + (external.length ? ': ' + external : ''));
+  const notPrecached = [...requested].filter((u) => u.startsWith(BASE) && u !== BASE + 'sw.js' && !precache.includes(u.split('?')[0]));
+  check(notPrecached.length === 0, 'every requested file is precached' + (notPrecached.length ? ': ' + notPrecached : ''));
+
+  // ---- offline ----
+  server.kill();
+  await sleep(300);
+  await context.setOffline(true);
+  for (const url of [GAME, GAME + 'index.html']) {
+    let ok = false;
+    try { await page.goto(url); await page.waitForSelector('#cover', { state: 'visible', timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
+    check(ok, 'offline load: ' + url.replace(BASE, './') + ' (opens on the cover)');
+  }
+  await reveal();
+  s = await save();
+  const w2 = [...Array(100).keys()].find((i) => !s.shots[0].includes(i));
+  await fireAt(w2);
+  check((await save()).shots[0].length === s.shots[0].length + 1, 'offline: a shot can be fired');
+  await context.setOffline(false);
+
+  // ---- screenshots: each screen, light and dark, 390 and 320 ----
+  await page.evaluate(() => localStorage.clear());
+  const shotStates = () => {
+    const cfg = SB.config();
+    const st = SB.create();
+    SB.setFleet(st, 0, SB.random(cfg, SB.rng(11)));
+    SB.setFleet(st, 1, SB.random(cfg, SB.rng(12)));
+    const r = SB.rng(5), t2 = st.fleets[1].flatMap((x) => SB.cells(x, 10)), t1 = st.fleets[0].flatMap((x) => SB.cells(x, 10));
+    // 14 rounds: Player 1 sinks the Destroyer and hits more; Player 2 mostly misses.
+    const p1 = [...SB.cells(st.fleets[1][4], 10), t2[0], t2[1], 44, 45, 12, 77, t2[6], 3, 90, 66, 58, 21];
+    const p2 = [t1[0], 50, 51, 9, 88, t1[7], 33, 34, 70, 2, 96, 63, 14];
+    for (let k = 0; k < 13; k++) {
+      if (st.turn === 0) { const i = p1.find((x) => !st.shots[0].includes(x)); SB.fire(st, i); }
+      if (st.turn === 1) { const i = p2.find((x) => !st.shots[1].includes(x)) ?? Math.floor(r() * 100); SB.fire(st, i); }
+    }
+    return st;
+  };
+  const mid2 = shotStates();
+  const win = JSON.parse(JSON.stringify(mid2));
+  { const w = SB.restore(win); const rest = w.fleets[1].flatMap((x) => SB.cells(x, 10)); let k = 0;
+    while (w.phase === 'battle') {
+      if (w.turn === 0) SB.fire(w, rest.find((i) => !w.shots[0].includes(i)));
+      else { while (w.shots[1].includes(k)) k++; SB.fire(w, k); }
+    } Object.assign(win, w); }
+  const plan = [
+    ['setup-p1', null, async () => { await page.click('#random'); await page.click('.shipbtn[data-id="destroyer"]'); }],
+    ['cover-p2', { ...SB.restore(JSON.parse(JSON.stringify(mid2))), turn: 1 }, null],
+    ['battle-p1', { ...mid2, turn: 0 }, 'reveal'],
+    ['battle-p2', { ...mid2, turn: 1 }, 'reveal'],
+    ['win', win, async () => { await page.click('#show-both'); }]
+  ];
+  for (const width of [390, 320]) {
+    for (const scheme of ['light', 'dark']) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 640 });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      for (const [name, state, act] of plan) {
+        await page.goto(BASE);   // a clean page
+        await page.evaluate((st) => { localStorage.setItem('og.fx.v1', JSON.stringify({ on: false }));
+          if (st) localStorage.setItem('og.seabattle.v1', JSON.stringify(st)); else localStorage.removeItem('og.seabattle.v1'); }, state);
+        await page.goto(GAME);
+        await page.waitForSelector(state ? (state.phase === 'over' ? '#win' : '#cover') : '.sea-own .cell');
+        if (act === 'reveal') {
+          await reveal();
+          // Show the message a player sees right after their shot lands, for the battle shot.
+        } else if (act) await act();
+        await page.waitForTimeout(150);
+        await page.screenshot({ path: path.join(SHOTS, `${name}-${scheme}-${width}.png`), fullPage: name === 'win' });
+      }
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: null });
+  console.log('screenshots in ' + SHOTS);
+
+  const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
+  check(realErrors.length === 0, 'no page errors' + (realErrors.length ? ': ' + realErrors.join(' | ') : ''));
+  check(bandBg !== '', 'band edge colour: ' + bandBg);
+  await browser.close();
+  fs.rmSync(app.base, { recursive: true, force: true });
+  console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

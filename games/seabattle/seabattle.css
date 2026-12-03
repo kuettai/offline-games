@@ -1,0 +1,237 @@
+/* Sea Battle: two seas on paper. Player 1 = pencil blue + circle, Player 2 = the red + triangle. */
+.p0 { --pc: var(--pencil); }
+.p1 { --pc: var(--spot); }
+.mk { width: 22px; height: 22px; flex: none; fill: var(--pc); display: inline-block; vertical-align: middle; }
+.mk-big { width: 64px; height: 64px; }
+
+/* Turn band: full width under the masthead, tinted with the player's colour and edged in it. */
+.band { background: color-mix(in srgb, var(--pc) 12%, var(--bg)); border-bottom: 4px solid var(--pc); }
+.band[hidden] { display: none; }
+.band-in { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; }
+.band-text { flex: 1; display: flex; align-items: center; gap: 10px; margin: 0; min-height: 48px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.25rem; line-height: 1.2; text-wrap: balance; }
+.pause-btn { min-width: 52px; min-height: 48px; padding: 0; background: var(--card); }
+.pause-btn .ic { width: 18px; height: 18px; }
+.pause-btn[hidden] { display: none; }
+
+.sb {
+  /* A big sea: 10 squares of at least 28px on a 320px phone (labels take 16px). */
+  --lab: 16px;
+  --sea: min(calc(100vw - 12px - var(--lab)), 400px);
+  max-width: 560px; margin: 0 auto; padding: 6px 4px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.stage { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.stage > .tools, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg {
+  width: calc(var(--sea) + var(--lab));
+}
+.msg { margin: 0; min-height: 2.7em; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-family: var(--serif); font-size: 1.1rem; line-height: 1.3; text-wrap: balance; }
+.msg b { font-weight: 700; }
+.msg.hit b { color: var(--spot); }
+.msg.bad { color: var(--spot); }
+
+/* ---- a sea ---- */
+.sea { --w: var(--sea); display: grid; grid-template-columns: var(--lab) var(--w); grid-template-rows: var(--lab) var(--w); }
+.lab { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1; }
+.lab.cols { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 0 2px; }
+.lab.rows { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(var(--n), 1fr); padding: 2px 0; }
+.lab span { display: flex; align-items: center; justify-content: center; }
+.lab.rows span { justify-content: flex-end; padding-right: 3px; }
+.grid {
+  grid-column: 2; grid-row: 2; display: grid; gap: 1px;
+  grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr);
+  background: var(--line); border: 2px solid var(--fg); border-radius: 2px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sea-own .grid { touch-action: none; }   /* drag ships without scrolling the page */
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0;
+  padding: 0; margin: 0; border: 0; border-radius: 0; background: var(--card); color: var(--fg); font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+button.cell { cursor: pointer; }
+.sea-target button.cell.hit, .sea-target button.cell.miss { cursor: default; }
+.cell:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 3; }
+@media (hover: hover) { .sea-target button.cell:not(.hit):not(.miss):hover { background: color-mix(in srgb, var(--pc) 10%, var(--card)); } }
+
+/* Ship: an ink-tinted square, outlined round the whole ship. The tint bridges the 1px gap inside a ship. */
+.cell.ship::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: color-mix(in srgb, var(--fg) 20%, var(--card));
+  border: 0 solid var(--fg);
+}
+.cell.ship:not(.er)::before { right: -1px; }
+.cell.ship:not(.eb)::before { bottom: -1px; }
+.cell.et::before { border-top-width: 2px; }
+.cell.eb::before { border-bottom-width: 2px; }
+.cell.el::before { border-left-width: 2px; }
+.cell.er::before { border-right-width: 2px; }
+/* On the target sea a ship is only drawn once sunk: no tint, a heavier outline round the red. */
+.sea-target .cell.ship::before { background: none; border-width: 0; }
+.sea-target .cell.et::before { border-top-width: 3px; }
+.sea-target .cell.eb::before { border-bottom-width: 3px; }
+.sea-target .cell.el::before { border-left-width: 3px; }
+.sea-target .cell.er::before { border-right-width: 3px; }
+
+/* Hit: solid red with a paper cross. Miss: a small ink dot. Shape first, colour second. */
+.cell.hit { background: var(--spot); }
+.cell.hit::before { background: none; }
+.cell .x { position: relative; z-index: 2; width: 62%; height: 62%; fill: none; stroke: var(--spot-fg); stroke-width: 1.7; stroke-linecap: round; }
+.cell.miss::after { content: ""; width: 24%; aspect-ratio: 1; border-radius: 50%; background: var(--fg); z-index: 2; }
+.cell.sunk.hit { background: color-mix(in srgb, var(--spot) 78%, var(--fg)); }
+/* Last shot on this sea: a paper-and-ink ring inside the square. */
+.cell.last { box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 4px var(--fg); z-index: 2; }
+/* Aimed: a pencil ring and wash, waiting for the second tap or Fire. */
+.cell.aim { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--pencil); }
+.cell.aim::after { content: ""; width: 34%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--pencil);
+  background: radial-gradient(circle, var(--pencil) 0 22%, transparent 24%); }
+
+/* Placing: the picked-up ship in pencil; where it would go (ghost) in pencil, or hatched red where it cannot. */
+.cell.ship.sel::before { background: color-mix(in srgb, var(--pencil) 34%, var(--card)); border-color: var(--pencil); }
+.cell.ghost { background: color-mix(in srgb, var(--pencil) 26%, var(--card)); box-shadow: inset 0 0 0 2px var(--pencil); }
+.cell.ghost.bad { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--spot) 45%, var(--card)) 0 3px, var(--card) 3px 6px);
+  box-shadow: inset 0 0 0 2px var(--spot); }
+.cell.ghost::before { opacity: .5; }
+
+/* ---- setup ---- */
+.fleet-tray { display: flex; flex-wrap: wrap; gap: 6px; }
+.shipbtn { flex: 1 1 0; min-width: 64px; flex-direction: column; gap: 4px; padding: 6px 4px; min-height: 52px; }
+.shipbtn .sn { font-size: .8rem; line-height: 1; white-space: nowrap; }
+.blocks { display: inline-flex; gap: 2px; }
+.blocks i { width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 1px; }
+.shipbtn.placed .blocks i { background: currentColor; }
+.shipbtn.placed:not([aria-pressed="true"]) { color: var(--muted); background: var(--card-2); }
+.tools { display: flex; gap: 6px; }
+.tools .btn { flex: 1 1 0; padding-left: 6px; padding-right: 6px; font-size: .9rem; white-space: nowrap; }
+.ready { min-height: 52px; font-size: 1.05rem; font-weight: 600; }
+.rules { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.rules summary, .howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+  font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.rules summary .muted { font-family: var(--font); font-weight: 400; font-size: .85rem; color: var(--muted); }
+.rules summary::-webkit-details-marker, .howto summary::-webkit-details-marker { display: none; }
+.rules summary .ic, .howto summary .ic { transition: transform .12s ease-out; }
+.rules[open] summary .ic, .howto[open] summary .ic { transform: rotate(90deg); }
+.rules-body { display: flex; flex-direction: column; gap: 6px; padding: 0 0 10px; }
+.rules-body .row, .seg { display: flex; gap: 6px; }
+.rules-body .btn { flex: 1 1 0; font-size: .9rem; padding-left: 6px; padding-right: 6px; }
+.seg { gap: 0; }
+.seg .btn { border-radius: 0; border-color: var(--fg); }
+.seg .btn + .btn { border-left-width: 0; }
+.seg .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.seg .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.rules-line { margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
+
+/* ---- battle ---- */
+.sea-cap { margin: 0; display: flex; align-items: center; gap: 8px; padding-left: var(--lab);
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem; }
+.sea-cap .mk { width: 16px; height: 16px; }
+.sea-cap > span:not(.muted) { white-space: nowrap; }
+.sea-cap .muted { margin-left: auto; font-family: var(--font); font-weight: 400; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.act { display: flex; gap: 6px; }
+.act .btn { flex: 1 1 0; min-height: 52px; font-size: 1.05rem; font-weight: 600; }
+.act .btn[hidden] { display: none; }
+.fire:not([disabled]) { background: var(--pc); border-color: var(--pc); color: var(--accent-fg); }
+.fire[disabled] { background: var(--card); border-color: var(--line); color: var(--muted); opacity: 1; }
+.lower { display: flex; gap: 12px; align-items: flex-start; }
+.own { margin: 0; flex: none; }
+.own figcaption, .track-h { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-family: var(--serif); font-weight: 700; font-size: .95rem; }
+.own .mk { width: 14px; height: 14px; }
+.own .sea { --lab: 0px; --w: min(40vw, 150px); }
+.own .lab { display: none; }
+.own .grid { border-width: 1.5px; }
+.own .cell.miss::after { width: 30%; }
+.own .cell.ship::before { border-color: var(--fg); }
+.own .cell.et::before { border-top-width: 1.5px; }
+.own .cell.eb::before { border-bottom-width: 1.5px; }
+.own .cell.el::before { border-left-width: 1.5px; }
+.own .cell.er::before { border-right-width: 1.5px; }
+.own .cell.last { box-shadow: inset 0 0 0 1px var(--card), inset 0 0 0 2.5px var(--fg); }
+.track { flex: 1; min-width: 0; }
+.tracker { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.tracker li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px;
+  border-bottom: 1px solid var(--line); font-size: .9rem; }
+.tracker li.down .tn { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--spot); }
+.tracker li.down .blocks i { background: var(--spot); border-color: var(--spot); }
+.stage.passing .sea-target .grid { pointer-events: none; }
+
+/* ---- the end ---- */
+.win { width: calc(var(--sea) + var(--lab)); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px;
+  text-align: center; background: color-mix(in srgb, var(--pc) 10%, var(--card));
+  border-top: 3px double var(--fg); border-bottom: 3px double var(--fg); }
+.win h2 { margin: 0; font-family: var(--serif); font-size: 2rem; line-height: 1.1; }
+.win p { margin: 0; color: var(--muted); max-width: 32ch; text-wrap: balance; }
+.both { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: 100%; }
+.both[hidden] { display: none; }
+.both-sea { margin: 0; }
+.both-sea .sea { --w: min(calc(100vw - 40px), 250px); }
+.both-sea figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px var(--lab);
+  font-family: var(--serif); font-size: 1rem; }
+.both-sea figcaption .mk { width: 16px; height: 16px; }
+.both-sea figcaption .muted { width: 100%; font-family: var(--font); font-size: .85rem; color: var(--muted); }
+.record { width: calc(var(--sea) + var(--lab)); margin: 4px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  border-top: 1px solid var(--fg); }
+.record div { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.record dt { display: flex; align-items: center; gap: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.record dt .mk { width: 12px; height: 12px; }
+.record dd { margin: 2px 0 0; font-family: var(--serif); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+
+/* ---- cover between turns: opaque, full screen, in the next player's colour ---- */
+.cover { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(56px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--pc) 6%, var(--bg)); border-top: 12px solid var(--pc); overflow: auto; }
+.cover[hidden] { display: none; }
+.cv-menu { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 12px; }
+.cv-body { width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.cv-body h2 { margin: 0; padding-bottom: 8px; font-family: var(--serif); font-size: 2rem; line-height: 1.15; border-bottom: 3px double var(--fg); text-wrap: balance; }
+.cv-text { margin: 0; color: var(--muted); max-width: 30ch; }
+.btn.reveal { position: relative; overflow: hidden; width: 100%; min-height: 64px; margin-top: 8px; font-size: 1.1rem; font-weight: 600;
+  background: var(--pc); border-color: var(--pc); color: var(--accent-fg); -webkit-touch-callout: none; touch-action: manipulation; }
+.btn.reveal:hover { border-color: var(--fg); }
+.rv-fill { position: absolute; inset: 0; background: rgba(0, 0, 0, .28); transform: scaleX(0); transform-origin: left center; pointer-events: none; }
+.reveal.holding .rv-fill { transform: scaleX(1); transition: transform .65s linear; }
+.reveal.armed { outline: 3px dashed var(--fg); outline-offset: 3px; }
+.rv-label { position: relative; }
+.cv-hint { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.3em; }
+body.covered > .bar, body.covered > .band, body.covered > .sb { display: none; }
+body.covered { overflow: hidden; }
+
+/* ---- How to play, Effects ---- */
+.howto { width: calc(var(--sea) + var(--lab)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.howto-body { padding: 0 0 12px; }
+.howto-body p { margin: 0 0 6px; font-size: .9rem; line-height: 1.45; max-width: 60ch; }
+.howto-body p.muted { color: var(--muted); }
+.key { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; border: 1px solid var(--line); background: var(--card); position: relative; }
+.k-miss::after { content: ""; position: absolute; inset: 4.5px; border-radius: 50%; background: var(--fg); }
+.k-hit { background: var(--spot); border-color: var(--spot);
+  background-image: linear-gradient(45deg, transparent 44%, var(--spot-fg) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--spot-fg) 44% 56%, transparent 56%); }
+.k-sunk { border: 2px solid var(--fg); background: var(--spot); }
+.settings { display: flex; gap: 6px; }
+
+:root[data-theme="dark"] .cell.ship::before { background: color-mix(in srgb, var(--fg) 24%, var(--card)); }
+:root[data-theme="dark"] .cell.ship.sel::before { background: color-mix(in srgb, var(--pencil) 42%, var(--card)); }
+:root[data-theme="dark"] .rv-fill { background: rgba(0, 0, 0, .35); }
+
+@media (max-width: 360px) {
+  .band-text { font-size: 1.15rem; }
+  .msg { font-size: 1rem; }
+  .tools .btn .ic { display: none; }
+  .cv-body h2 { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rules summary .ic, .howto summary .ic { transition: none; }
+}
+/* Windows high contrast: system colours, shapes unchanged. */
+@media (forced-colors: active) {
+  .mk, .cell, .blocks i, .key { forced-color-adjust: none; }
+  .mk { fill: CanvasText; }
+  .cell { background: Canvas; }
+  .cell.ship::before { background: none; border-color: CanvasText; }
+  .cell.hit, .cell.sunk.hit { background: Highlight; }
+  .cell .x { stroke: HighlightText; }
+  .cell.miss::after { background: CanvasText; }
+  .cell.aim, .cell.ghost { box-shadow: inset 0 0 0 3px Highlight; }
+  .blocks i { border-color: CanvasText; }
+  .shipbtn.placed .blocks i, .tracker li.down .blocks i { background: CanvasText; }
+  .band, .cover { border-color: CanvasText; }
+}
