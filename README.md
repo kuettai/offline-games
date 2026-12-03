@@ -450,16 +450,28 @@ other sea, then tap again or press Fire. No undo (hidden information). The
 game is saved after every change (`og.seabattle.v1`) and always reopens on a
 cover. Stats: games, Player 1 wins, Player 2 wins, best accuracy per fleet.
 
-Special weapons mode (a rule Player 1 picks): Radar (Submarine, 2 uses, a 3 × 3
-count of ship squares not hit yet), Cross bomb (Battleship, 1, a + of 5),
-Torpedo (Destroyer, 1, along a row from the left or right, stops at the first
-ship square not hit yet, new squares on the way are misses), Air strike
-(Carrier, 1, 3 in a line; none in the Small fleet). A weapon is lost when its
-ship sinks. Areas are centred on the picked square and cut off at the edges.
-Salvo (either mode): shots a turn = your ships afloat, fired together; turns
-Hit = shoot again off. Save format v2; v1 saves (before weapons) still resume
-as Classic. Stats add Special and Salvo games and weapon uses; best accuracy
-counts Classic-mode games only.
+New game opens a screen with two big cards, **Classic** and **Special weapons**
+(Special for a first game, then the last choice), and the rules with one line
+each: fleet, Ships may touch, **Turn rule** (one of Normal, Salvo, Hit = shoot
+again, Pity; they never mix) and, for Special, **Weapon draw** (Same for both,
+or Each player own).
+
+Special weapons: each ship carries one of two weapons, drawn at random from
+the game's seed and shown on the setup screen. Carrier: Air strike (3 in a
+line) or Scout plane (a row or column: yes/no, is a ship square not hit yet
+there). Battleship: Cross bomb (a + of 5) or Big gun (2 × 2). Cruiser: Twin
+shot (two single shots) or X bomb (centre + 4 diagonals). Submarine: Radar
+(2 uses, a 3 × 3 count) or Sonar (2 uses, a column count). Destroyer: Torpedo
+(along a row, stops at the first ship square not hit yet) or Depth charge
+(3 random new squares of a 3 × 3). Radar, Sonar and Scout only tell. A weapon
+is lost when its ship sinks; the Small fleet has no Carrier.
+
+Turn rules: Salvo = shots a turn equal to your ships afloat, fired together.
+Hit = shoot again = a hit gives another go. Pity = when your ship is sunk, your
+next turn has 2 shots (never more), with a banner in your colour. Save format
+v3; v2 saves resume with their v1.11.0 weapons (Salvo + hit-again read as
+Salvo), v1 saves as Classic. Stats add Special, Salvo, Hit = shoot again and
+Pity games and uses of each weapon; best accuracy counts Classic-mode games only.
 
 ## Letter Sums
 
@@ -886,7 +898,7 @@ node --test tests/logic-latin.test.js   # Latin-square solver, 100 codes per siz
 node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force, every picture line-solvable, 100 random seeds per size, codes, daily, timing
 node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetition draw, 4 x 4, undo, replay
 node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
-node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, shoot-again, weapon areas at edges, radar count, torpedo stop, lost weapons, salvo, save v1/v2
+node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, all 10 weapons' squares at edges, radar/sonar/scout, twin, depth charge from the seed, the draw, turn rules, Pity, salvo, save v1/v2/v3
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots

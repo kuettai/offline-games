@@ -229,7 +229,10 @@
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' },
       { key: 'sinkWins', label: 'Wins by sinking the fleet' }, { key: 'winShots', label: 'Shots in those wins' },
       { key: 'special', label: 'Special weapons games' }, { key: 'salvo', label: 'Salvo games' },
-      { key: 'radar', label: 'Radar scans' }, { key: 'cross', label: 'Cross bombs' }, { key: 'torpedo', label: 'Torpedoes' }, { key: 'air', label: 'Air strikes' }]
+      { key: 'again', label: 'Hit = shoot again games' }, { key: 'pity', label: 'Pity games' },
+      { key: 'air', label: 'Air strikes' }, { key: 'scout', label: 'Scout planes' }, { key: 'cross', label: 'Cross bombs' }, { key: 'gun', label: 'Big gun shots' },
+      { key: 'twin', label: 'Twin shots' }, { key: 'xbomb', label: 'X bombs' }, { key: 'radar', label: 'Radar scans' }, { key: 'sonar', label: 'Sonar scans' },
+      { key: 'torpedo', label: 'Torpedoes' }, { key: 'depth', label: 'Depth charges' }]
   });
 
   register({

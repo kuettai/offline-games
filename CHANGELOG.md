@@ -7,6 +7,27 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.12.0
+
+- **Sea Battle: New game screen.** Two big cards, Classic and Special weapons. Special is picked for a first game, then the last choice. The rules sit under them, each with one line.
+  - Fleet (10 × 10 or Small 8 × 8) and Ships may touch.
+  - **Turn rule**, pick one: Normal (one action a turn), Salvo, Hit = shoot again, or the new **Pity**. They no longer mix. An old game with Salvo and Hit = shoot again both on resumes as Salvo.
+  - **Weapon draw** (Special): Same for both (fair, the default) or Each player own.
+- **Two weapons per ship, one drawn at random each game** (from the game's seed):
+  - Carrier: Air strike (3 in a line) or **Scout plane** (a row or column: yes or no, is a ship square not hit yet there). 1 use.
+  - Battleship: Cross bomb (a + of 5) or **Big gun** (a 2 × 2 square). 1 use.
+  - Cruiser (no weapon before): **Twin shot** (two single shots) or **X bomb** (the centre and 4 diagonals). 1 use.
+  - Submarine: Radar (3 × 3 count) or **Sonar** (a column count). 2 uses.
+  - Destroyer: Torpedo or **Depth charge** (3 random new squares of a 3 × 3). 1 use.
+  - The setup screen lists your ships with their weapon, icon and uses. The Small fleet has no Carrier, so no Carrier weapon.
+  - The weapons sit in a framed bar right above Fire. It scrolls sideways if a phone is too narrow.
+  - Scans show on the sea (a ring, a square or a tick/dash) and in a line under it.
+- **Pity**: when one or more of your ships were sunk on the other player's turn, your next turn has 2 shots (a weapon counts as one). A banner in your colour says "Pity: 2 shots this turn"; the cover says so too.
+- How to play: a picture for every weapon, by ship, and a Turn rule section.
+- Stats: Hit = shoot again games, Pity games and uses of every weapon.
+- Saved games: format v3. Games saved before still resume as they were (v2 Special games keep their old weapons).
+- Tests: tests/logic-seabattle.test.js (23), tests/e2e-seabattle.js.
+
 ## v1.11.0
 
 - Three new games for two players on one phone, in the Two players group after Chinese Chess.

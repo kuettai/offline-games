@@ -23,7 +23,8 @@
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
 .stage { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-.stage > .tools, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg, .stage > .arms {
+.stage > .tools, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg, .stage > .arms,
+.stage > .chooser, .stage > .loadout, .stage > .dock, .stage > .pity, .stage > .scanlog {
   width: calc(var(--sea) + var(--lab));
 }
 .msg { margin: 0; min-height: 2.7em; display: flex; align-items: center; justify-content: center; text-align: center;
@@ -105,7 +106,20 @@ button.cell { cursor: pointer; }
 .cell .scan-n { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center;
   width: 70%; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--pencil); background: var(--card);
   color: var(--pencil); font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.cell .scan-n.s-sonar { border-radius: 3px; border-style: solid; border-width: 1.5px 1.5px 3px; }
+.cell .scan-n.s-scout svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cell.hit .scan-n, .cell.miss .scan-n, .cell.pick .scan-n { position: absolute; top: 1px; left: 1px; width: 13px; font-size: 9px; border-width: 1px; }
+/* Depth charge: the 3 x 3 it may fire into, dashed (3 random squares of it are fired at). */
+.cell.pv.pv-depth { background: color-mix(in srgb, var(--pencil) 14%, var(--card)); box-shadow: none; outline: 2px dashed var(--pencil); outline-offset: -3px; }
+.cell.pv.pv-depth.aim { box-shadow: inset 0 0 0 3px var(--pencil); outline: 0; }
+/* The scans so far, in words (Radar, Sonar, Scout). */
+.scanlog { margin: -2px 0 0; padding-left: var(--lab); color: var(--muted); font-size: .8rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.scanlog[hidden] { display: none; }
+/* Pity: a banner in the mover's colour on the turn with 2 shots. */
+.pity { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-height: 40px; padding: 4px 10px;
+  border: 2px solid var(--pc); border-radius: var(--radius); background: color-mix(in srgb, var(--pc) 14%, var(--card));
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem; color: color-mix(in srgb, var(--pc) 70%, var(--fg)); }
+.pity .mk { width: 18px; height: 18px; }
 .cell.scan.pick .pick-n { position: absolute; right: 3px; bottom: 2px; font-size: 10px; }
 
 /* Placing: the picked-up ship in pencil; where it would go (ghost) in pencil, or hatched red where it cannot. */
@@ -141,7 +155,57 @@ button.cell { cursor: pointer; }
 .seg .btn + .btn { border-left-width: 0; }
 .seg .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .seg .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-.rules-line { margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
+.rules-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px;
+  color: var(--muted); font-size: .85rem; line-height: 1.4; text-align: center; text-wrap: balance; }
+.linkbtn { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--pencil); font: inherit; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; border-radius: 2px; }
+
+/* ---- New game: two mode cards, then the rules as radio rows with one line each ---- */
+.chooser { display: flex; flex-direction: column; gap: 14px; }
+.chooser fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.chooser input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modecard { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 12px 12px;
+  min-height: 132px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--card); cursor: pointer;
+  transition: border-color .12s ease-out, background-color .12s ease-out; }
+.modecard b { font-family: var(--serif); font-size: 1.2rem; line-height: 1.15; }
+.modecard > span { font-size: .85rem; line-height: 1.35; color: var(--muted); }
+.mc-ic { width: 30px; height: 30px; color: var(--muted); }
+.modecard:has(input:checked) { border-color: var(--pencil); border-width: 3px; padding: 13px 11px 11px;
+  background: color-mix(in srgb, var(--pencil) 9%, var(--card)); }
+.modecard:has(input:checked) .mc-ic { color: var(--pencil); }
+.modecard:has(input:checked) > span { color: var(--fg); }
+.modecard:has(input:checked)::after { content: ""; position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--pencil) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.4 5.2 4.3 7.1 7.7 3.2' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.modecard:has(input:focus-visible), .opt:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.opts legend { padding: 0 0 4px; font-family: var(--serif); font-weight: 700; font-size: 1.05rem; }
+.opts[hidden] { display: none; }
+.opt { display: flex; align-items: flex-start; gap: 10px; min-height: 48px; padding: 8px 4px 8px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.opt:first-of-type { border-top: 1px solid var(--line); }
+.opt::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 1px; border: 2px solid var(--fg); border-radius: 50%; background: var(--card);
+  box-sizing: border-box; }
+.opt:has(input:checked)::before { border-color: var(--pencil); background: radial-gradient(circle, var(--pencil) 0 4px, var(--card) 4.5px); }
+.opt-check::before { border-radius: 3px; }
+.opt-check:has(input:checked)::before { background: var(--pencil) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.2 5.2 4.2 7.2 7.8 3' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.opt-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.opt-t b { font-weight: 600; font-size: .95rem; line-height: 1.25; }
+.opt-t span { font-size: .85rem; line-height: 1.35; color: var(--muted); }
+.chooser .ready { margin-top: 2px; }
+
+/* ---- setup: this game's weapons, one row per ship ---- */
+.loadout { border-top: 1px solid var(--fg); }
+.lo-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 6px 0 2px; font-family: var(--serif); font-weight: 700; font-size: 1rem; }
+.lo-h .muted { font-family: var(--font); font-weight: 400; font-size: .8rem; color: var(--muted); }
+.loadout ul { list-style: none; margin: 0; padding: 0; }
+.loadout li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.lo-s { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lo-s .blocks i { width: 7px; height: 7px; }
+.lo-w { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lo-w .ic { width: 18px; height: 18px; color: var(--pencil); }
+.lo-w b { font-weight: 600; }
+.lo-u { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2ch; }
+.lo-note { margin: 4px 0 0; color: var(--muted); font-size: .8rem; }
 .rules-body .row { flex-wrap: wrap; }
 .rules-body .row .btn { min-width: 92px; }
 .rules-note { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.35; }
@@ -162,9 +226,20 @@ button.cell { cursor: pointer; }
 .act .btn.dir { flex: 0 0 auto; min-width: 0; padding: 0 10px; font-size: .9rem; font-weight: 600; gap: 4px; }
 .act .btn.dir .ic { width: 18px; height: 18px; }
 
-/* Weapon picker: one row under the target sea, icon + name + uses left. Pressed = in pencil. */
-.arms { display: flex; gap: 4px; }
-.arm { flex: 1 1 0; min-width: 0; min-height: 56px; flex-direction: column; gap: 2px; padding: 5px 2px 4px; line-height: 1; }
+/* Weapon dock (Special mode): the weapons right above Fire, framed together. */
+.dock { display: flex; flex-direction: column; gap: 6px; }
+.dock-arms { padding: 6px 6px 8px; border: 2px solid var(--fg); border-radius: var(--radius); background: color-mix(in srgb, var(--pc) 5%, var(--card)); }
+.dock-h { display: flex; align-items: baseline; gap: 8px; margin: 0; font-family: var(--serif); font-weight: 700; font-size: .95rem; }
+.dock-h .muted { font-family: var(--font); font-weight: 400; font-size: .8rem; color: var(--muted); }
+/* Weapon picker: icon + name + uses left. Pressed = in pencil. Scrolls sideways when the row is too wide. */
+.arms { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-bottom: 1px; }
+.arm { flex: 1 1 auto; min-width: 44px; min-height: 56px; flex-direction: column; gap: 2px; padding: 5px 3px 4px; line-height: 1; }
+@media (max-width: 360px) {
+  .dock-arms { padding: 5px 4px 6px; }
+  .arms { gap: 3px; }
+  .arm { padding-left: 2px; padding-right: 2px; }
+  .arm .an { font-size: .72rem; }
+}
 .arm .ic { width: 20px; height: 20px; }
 .arm .an { font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .arm .ac { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -257,6 +332,9 @@ body.covered { overflow: hidden; }
 /* How to play: one line per weapon with a tiny 5 x 5 picture. */
 .howto-body h2 { margin: 12px 0 6px; font-family: var(--serif); font-size: 1rem; }
 .wps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.howto-body h3 { margin: 10px 0 6px; font-size: .9rem; font-weight: 700; }
+.rules-list { margin: 0 0 8px; padding-left: 1.1em; font-size: .9rem; line-height: 1.45; }
+.rules-list li { margin-bottom: 4px; }
 .wps li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; line-height: 1.4; }
 .wp { flex: none; width: 45px; height: 45px; }
 .wp .sq { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
@@ -279,7 +357,7 @@ body.covered { overflow: hidden; }
   .cv-body h2 { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rules summary .ic, .howto summary .ic { transition: none; }
+  .rules summary .ic, .howto summary .ic, .modecard { transition: none; }
 }
 /* Windows high contrast: system colours, shapes unchanged. */
 @media (forced-colors: active) {
@@ -291,6 +369,7 @@ body.covered { overflow: hidden; }
   .cell .x { stroke: HighlightText; }
   .cell.miss::after { background: CanvasText; }
   .cell.aim, .cell.ghost, .cell.pv, .cell.pick { box-shadow: inset 0 0 0 3px Highlight; }
+  .modecard:has(input:checked), .pity, .dock-arms { border-color: Highlight; }
   .cell .scan-n, .cell .pick-n { color: CanvasText; border-color: CanvasText; background: Canvas; }
   .arm[aria-pressed="true"] { border-color: Highlight; }
   .blocks i { border-color: CanvasText; }
