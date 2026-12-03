@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Word Hunt · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/wordgames.css">
+  <link rel="stylesheet" href="wordhunt.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <h1>Word Hunt</h1>
+    <select id="size" class="btn end" aria-label="Grid size">
+      <option value="4">4 × 4</option>
+      <option value="5">5 × 5</option>
+    </select>
+  </header>
+  <main class="wg hunt">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Grid <span id="daily-tag" class="tag" hidden>Daily</span><span id="mode-tag" class="tag tag-line">2 min</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="counts" class="counts">Score 0 · 0 words</span>
+    </div>
+    <p id="entry" class="entry" aria-live="polite"></p>
+    <div class="play">
+      <div id="grid" class="grid" role="group" aria-label="Letter grid"></div>
+      <svg id="trail" class="trail" aria-hidden="true"><polyline points=""/></svg>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Grid</dt><dd id="pz-code" class="code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+          <dt>Score</dt><dd id="pz-score"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <p id="line" class="line" aria-live="polite">Drag across touching letters, or tap them.</p>
+    <div class="tools t3 entry-tools">
+      <button id="clear" class="btn big" type="button" title="Clear (Esc)">Clear</button>
+      <button id="finish" class="btn big" type="button" title="End this grid and see every word">Finish</button>
+      <button id="enter" class="btn primary big" type="button" title="Enter">Enter</button>
+    </div>
+    <section class="words" aria-labelledby="found-title">
+      <h2 id="found-title">Found words <span id="found-n" class="n">0</span></h2>
+      <p id="found-empty" class="empty">None yet.</p>
+      <ul id="found"></ul>
+    </section>
+    <div class="tools">
+      <button id="new" class="btn" type="button">New</button>
+      <button id="daily" class="btn" type="button" title="Today's grid, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="enter-code" class="btn" type="button" title="Play a grid code">Enter #</button>
+      <button id="share" class="btn" type="button" title="Share this grid"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
+    </div>
+    <div class="modes" role="group" aria-label="Mode for new grids">
+      <button class="btn" type="button" data-mode="t2" aria-pressed="false">2 min</button>
+      <button class="btn" type="button" data-mode="t3" aria-pressed="false">3 min</button>
+      <button class="btn" type="button" data-mode="r" aria-pressed="false">Relaxed</button>
+    </div>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg> How to play</summary>
+      <ul>
+        <li>Make words of 3 or more letters from letters that touch: across, up, down or corner to corner.</li>
+        <li>Each tile once per word. Qu is one tile.</li>
+        <li>Drag over the tiles and let go. Or tap them one by one, then tap the last one again (or Enter).</li>
+        <li>Points: 3 letters 1, 4 letters 2, 5 letters 4, 6 letters 6, 7 letters 9, 8 letters 12, then 3 more a letter.</li>
+        <li>Timed: 2 or 3 minutes. Relaxed: no clock; press Finish. At the end you see every word in the grid.</li>
+      </ul>
+    </details>
+    <p class="keyhint">Keys: type a word, Enter, Backspace. Esc clears, then pauses (P too, unless the grid has a P). P or Esc resume.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel wide">
+      <h2 id="ov-title">Time!</h2>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Score</dt><dd id="ov-score"></dd>
+        <dt>Words</dt><dd id="ov-words"></dd>
+        <dt>Grid</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
+      <section class="words all" aria-labelledby="all-title">
+        <h2 id="all-title">Every word <span class="n">yours in blue</span></h2>
+        <ul id="all"></ul>
+      </section>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New grid</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter grid #</h2>
+      <p>Type the code your friend sees, like <b class="code">G4-01234</b>.</p>
+      <label class="sr-only" for="code-input">Grid code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="12" placeholder="G4-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/words/words-data.js"></script>
+  <script src="../../js/words/dict.js"></script>
+  <script src="../../js/words/kit.js"></script>
+  <script src="wordhunt.js"></script>
+  <script src="wordhunt-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

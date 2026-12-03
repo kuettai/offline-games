@@ -1,0 +1,66 @@
+/* Word Hive: rank line, the word you type, and the honeycomb. */
+.rank {
+  width: var(--wide); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  font-family: var(--serif); font-size: 1.05rem;
+}
+.rank b { font-weight: 700; }
+.rank .score {
+  min-width: 2.2em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums lining-nums;
+  border: 1px solid var(--fg); border-radius: var(--radius); padding: 1px 6px; background: var(--card);
+}
+/* The track: a hairline with one tick per rank; ranks reached are ink. */
+.track { position: relative; height: 14px; display: flex; justify-content: space-between; align-items: center; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
+.track .fill { position: absolute; left: 0; top: 50%; border-top: 2px solid var(--fg); margin-top: -.5px; transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.track i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); }
+.track i.on { background: var(--fg); border-color: var(--fg); }
+.track i.now { width: 11px; height: 11px; border: 2px solid var(--fg); background: var(--card); }
+
+.hive .play { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.entry {
+  margin: 0; min-height: 2.6rem; width: 100%; text-align: center;
+  font-family: var(--font); font-weight: 600; font-size: 1.9rem; line-height: 2.6rem; letter-spacing: .06em;
+  color: var(--pencil); text-transform: uppercase; overflow-wrap: anywhere;
+}
+.entry .c { color: var(--fg); }
+.entry .x { color: var(--muted); text-decoration: line-through; }
+.entry::after { content: ""; display: inline-block; width: 2px; height: 1.6rem; margin-left: 2px; vertical-align: -3px; background: var(--pencil); }
+.entry.shake { animation: shake 260ms ease-in-out; }
+@keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* Honeycomb: seven flat-top hexagons. --w is a cell's width. */
+.comb {
+  --w: min(94px, 26vw);
+  --h: calc(var(--w) * .866);
+  position: relative; width: calc(var(--w) * 2.5 + 8px); height: calc(var(--h) * 3 + 8px);
+  touch-action: manipulation;
+}
+.cell {
+  position: absolute; width: var(--w); height: var(--h); padding: 0; border: 0; background: none;
+  left: calc(50% - var(--w) / 2 + var(--dx) * (var(--w) * .75 + 3px));
+  top: calc(50% - var(--h) / 2 + var(--dy) * (var(--h) / 2 + 2px));
+  cursor: pointer; color: var(--fg); font: inherit; -webkit-tap-highlight-color: transparent;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.cell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cell polygon { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cell span { position: relative; font-family: var(--serif); font-weight: 700; font-size: calc(var(--w) * .38); text-transform: uppercase; line-height: 1; }
+.cell.mid polygon { fill: var(--accent); stroke: var(--accent); }
+.cell.mid { color: var(--accent-fg); }
+.cell:active polygon, .cell.hit polygon { fill: var(--accent-soft); }
+.cell.mid:active polygon, .cell.mid.hit polygon { fill: color-mix(in srgb, var(--accent) 78%, var(--card)); }
+.cell:focus-visible { outline: none; }
+.cell:focus-visible polygon { stroke: var(--pencil); stroke-width: 3; }
+.hive.paused .comb, .hive.paused .entry, .hive.paused .entry-tools, .hive.paused .words ul { visibility: hidden; }
+
+/* Hints panel */
+.hint-two { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2em, 1fr)); gap: 4px 10px; margin: 0 0 12px; text-align: left; }
+.hint-two span { font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); padding: 2px 0; }
+.hint-two b { font-family: var(--mono); text-transform: uppercase; color: var(--fg); margin-right: 4px; }
+.hint-len { font-size: .9rem; }
+.overlay .panel .hint-len { margin-bottom: 14px; }
+
+@media (max-width: 360px) {
+  .comb { --w: min(84px, 25vw); }
+  .entry { font-size: 1.6rem; }
+}

@@ -1,0 +1,64 @@
+/* Codewords: the grid, the number key and the letter keys. */
+.cw .play { display: flex; justify-content: center; }
+.board {
+  --n: 9;
+  --side: min(calc(100vw - 20px), 440px);
+  --cell: calc((var(--side) - 6px) / var(--n));
+  --blk: var(--fg); --sq: var(--card);
+  width: var(--side); display: grid; grid-template-columns: repeat(var(--n), 1fr);
+  background: var(--blk); border: 3px solid var(--fg); gap: 1px; user-select: none;
+}
+/* Night edition: black squares stay the darkest thing on the page; hairlines between squares. */
+:root[data-theme="dark"] .board { --blk: #050505; --sq: #2a2a28; background: var(--line); }
+.sq {
+  position: relative; aspect-ratio: 1; padding: 0; margin: 0; border: 0; border-radius: 0;
+  background: var(--sq); color: var(--pencil); font: inherit; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font); font-weight: 600; font-size: calc(var(--cell) * .55); line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.sq.blk { background: var(--blk); cursor: default; }
+.sq .no {
+  position: absolute; left: 2px; top: 1px; font-family: var(--font); font-weight: 500;
+  font-size: max(8px, calc(var(--cell) * .28)); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.sq.empty .no { position: static; font-size: max(10px, calc(var(--cell) * .38)); }
+.sq.given { color: var(--fg); font-family: var(--serif); font-weight: 700; }
+.sq.same { background: var(--accent-soft); }
+.sq.cur { background: var(--accent); color: var(--accent-fg); }
+.sq.cur .no { color: var(--accent-fg); }
+.sq.bad { color: var(--spot); text-decoration: line-through 2px; }
+.sq:focus-visible { outline: 3px solid var(--pencil); outline-offset: -3px; z-index: 1; }
+.cw.paused .board, .cw.paused .keyrow, .cw.paused .abc { visibility: hidden; }
+
+/* Number key: every number with its letter, 1..n, in two rows of 13 on a phone. */
+.keyrow { width: var(--wide); display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; }
+.kn {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0; min-height: 44px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 2px; background: var(--card); color: var(--muted); font: inherit; cursor: pointer;
+}
+.kn .n { font-size: .7rem; font-variant-numeric: tabular-nums; }
+.kn .l { font-family: var(--font); font-weight: 600; font-size: 1.05rem; color: var(--pencil); min-height: 1.15em; line-height: 1.15; }
+.kn .l:empty::before { content: "\2013"; color: var(--line); }
+.kn.given .l { color: var(--fg); font-family: var(--serif); font-weight: 700; }
+.kn.bad .l { color: var(--spot); text-decoration: line-through; }
+.kn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.kn[aria-pressed="true"] .l { color: var(--accent-fg); }
+.kn:disabled { cursor: default; }
+
+/* Letter keys: a phone keyboard. A letter in use is paper-grey with its number. */
+.abc { width: var(--wide); display: flex; flex-direction: column; gap: 4px; }
+.abc .r { display: flex; gap: 3px; justify-content: center; }
+.abc .btn {
+  position: relative; flex: 1 1 0; max-width: 44px; min-width: 0; padding: 0; min-height: 46px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.2rem;
+}
+.abc .btn.used { background: var(--card-2); color: var(--muted); }
+.abc .btn .by { position: absolute; right: 2px; bottom: 1px; font-family: var(--font); font-size: .62rem; font-weight: 600; color: var(--pencil); }
+.abc .btn.wide { max-width: 66px; flex: 1.5 1 0; font-family: var(--font); font-size: .85rem; font-weight: 600; }
+
+@media (max-width: 360px) {
+  .abc .r { gap: 2px; }
+  .abc .btn { min-height: 44px; font-size: 1.05rem; }
+  .kn .l { font-size: .95rem; }
+}

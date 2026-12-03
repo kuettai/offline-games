@@ -1,0 +1,192 @@
+// Logic tests for the word games (v1.10.0): the shared dictionary, Word Hive,
+// Codewords and Word Hunt. Run: node --test tests/logic-words.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Dict = require('../js/words/dict.js');
+const Hive = require('../games/hive/hive.js');
+const CW = require('../games/codewords/codewords.js');
+const WH = require('../games/wordhunt/wordhunt.js');
+
+const BLOCK = fs.readFileSync(path.join(__dirname, '../tools/words/block.txt'), 'utf8').split(/\r?\n/)
+  .filter((l) => l && !l.startsWith('#'));
+const NEVER = BLOCK.filter((l) => l.startsWith('!')).map((l) => l.slice(1)).filter((w) => /^[a-z]{3,15}$/.test(w));
+const NOT_ANSWER = BLOCK.map((l) => l.replace(/^!/, '')).filter((w) => /^[a-z]{3,15}$/.test(w));
+const ms = (f) => { const t = process.hrtime.bigint(); const r = f(); return [Number(process.hrtime.bigint() - t) / 1e6, r]; };
+const p95 = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * 0.95) - 1];
+
+test('dictionary: lookups, lists sorted, blocked words in neither list', () => {
+  for (const w of ['cat', 'plays', 'played', 'running', 'zebra', 'quiz']) assert.ok(Dict.isCommon(w), w);
+  for (const w of ['aardvark', 'abaci']) { assert.ok(Dict.isValid(w), w); assert.ok(!Dict.isCommon(w), w); }
+  for (const w of ['xqzt', 'aaaa', '', 'ca']) assert.ok(!Dict.isValid(w), w);
+  assert.ok(Dict.isValid('CAT'), 'case does not matter');
+  for (const w of NEVER) assert.ok(!Dict.isValid(w) && !Dict.isValid(w + 's'), 'blocked: ' + w);
+  for (const w of NOT_ANSWER) assert.ok(!Dict.isCommon(w), 'never an answer: ' + w);
+  for (let n = 3; n <= Dict.MAX; n++) {
+    for (const kind of ['common', 'extra']) {
+      const l = Dict.list(kind, n);
+      for (let i = 1; i < l.length; i++) assert.ok(l[i - 1] < l[i], kind + ' ' + n + ' sorted');
+    }
+  }
+  assert.ok(Dict.list('common', 5).length > 2000);
+});
+
+test('hive: 100 seeds: answers use the centre, only the 7 letters, are common, not blocked, a pangram, 20-60 words', () => {
+  const never = new Set(NOT_ANSWER);
+  for (let s = 0; s < 100; s++) {
+    const p = Hive.fromCode('V-' + s);
+    assert.ok(p, 'puzzle ' + s);
+    assert.equal(new Set(p.letters).size, 7);
+    assert.ok(!p.letters.includes('s'), 'no S');
+    assert.ok(p.answers.length >= Hive.MIN_WORDS && p.answers.length <= Hive.MAX_WORDS, s + ': ' + p.answers.length);
+    assert.ok(p.pangrams.length >= 1, 'has a pangram');
+    let total = 0;
+    for (const w of p.answers) {
+      assert.ok(w.length >= 4 && w.includes(p.center), w);
+      assert.ok([...w].every((c) => p.letters.includes(c)), w);
+      assert.ok(Dict.isCommon(w) && !never.has(w), w);
+      assert.ok(Hive.check(p, w, []).ok, w);
+      total += Hive.score(w);
+    }
+    assert.equal(total, p.total);
+    // Every common word that fits the rules is in the answer list.
+    assert.deepEqual(Hive.answersFor(p.letters.reduce((m, c) => m | (1 << (c.charCodeAt(0) - 97)), 0), p.center.charCodeAt(0) - 97), p.answers);
+  }
+});
+
+test('hive: scoring, checks, ranks, hints', () => {
+  assert.equal(Hive.score('acid'), 1);
+  assert.equal(Hive.score('addict'), 6);
+  const p = Hive.fromCode('V-2');
+  const pan = p.pangrams[0];
+  assert.equal(Hive.score(pan), pan.length + 7);
+  assert.equal(Hive.check(p, 'abc', []).why, 'short');
+  assert.equal(Hive.check(p, p.answers[0], [p.answers[0]]).why, 'found');
+  const outer = p.outer.join('');
+  assert.equal(Hive.check(p, outer.slice(0, 4), []).why, 'center');
+  assert.equal(Hive.check(p, 'zzzz' + p.center, []).why, 'letters');
+  assert.equal(Hive.rank(p, 0).name, 'Starter');
+  assert.equal(Hive.rank(p, p.total).name, 'Full hive');
+  assert.equal(Hive.rank(p, Math.ceil(p.total * 0.7)).name, 'Brilliant');
+  const h = Hive.hints(p, []);
+  assert.equal(Object.values(h.two).reduce((a, b) => a + b, 0), p.answers.length);
+  assert.equal(Object.values(Hive.hints(p, p.answers).two).length, 0);
+});
+
+test('hive: codes deterministic, daily stable, fast', () => {
+  assert.deepEqual(Hive.parseCode(' v 42 '), { seed: 42, code: 'V-00042' });
+  assert.equal(Hive.parseCode('V-123456'), null);
+  assert.equal(Hive.parseCode('W-123'), null);
+  const a = Hive.fromCode('V-04242'), b = Hive.fromCode('V-4242');
+  assert.deepEqual(a.answers, b.answers);
+  const d = new Date(2026, 11, 3, 9), d2 = new Date(2026, 11, 3, 23), d3 = new Date(2026, 11, 4, 1);
+  assert.equal(Hive.dailyCode(d), Hive.dailyCode(d2));
+  assert.notEqual(Hive.dailyCode(d), Hive.dailyCode(d3));
+  assert.equal(Hive.dailyCode(d), 'V-' + Dict.pad5(Dict.hash('20261203V') % 100000));
+  // Pinned: rebuilding the dictionary would change these (a MAJOR bump).
+  assert.equal(Hive.fromCode('V-00002').letters.join(''), 'iacdept');
+  assert.equal(Hive.fromCode('V-00002').answers.length, 45);
+  const ts = [];
+  for (let s = 5000; s < 5100; s++) ts.push(ms(() => Hive.fromCode('V-' + s))[0]);
+  assert.ok(p95(ts) < 60, 'hive p95 ' + p95(ts).toFixed(1) + ' ms');
+});
+
+test('codewords: lists well formed; every grid word is common; 50 per level have exactly one answer', () => {
+  for (const level of [1, 2, 3]) {
+    const n = CW.listSize(level), size = CW.LEVELS[level].size;
+    assert.ok(n >= 300, 'level ' + level + ' list size ' + n);
+    for (let i = 0; i < n; i++) {
+      const p = CW.fromCode(CW.formatCode(level, i));
+      assert.equal(p.grid.length, size * size);
+      assert.ok(Object.keys(p.given).length >= CW.LEVELS[level].start);
+      for (const s of p.slots) {
+        const w = s.cells.map((c) => p.grid[c]).join('');
+        assert.ok(w.length >= 3 && Dict.isCommon(w), p.code + ' ' + w);
+      }
+      for (const k in p.given) assert.equal(p.key[k], p.given[k]);
+      // Each number is one letter, each letter one number.
+      assert.equal(new Set(Object.values(p.key)).size, p.count);
+    }
+    for (let i = 0; i < 50; i++) {
+      const p = CW.fromCode(CW.formatCode(level, i));
+      const r = CW.solve(p.nums, p.size, p.given, 2);
+      assert.equal(r.count, 1, p.code + ' unique');
+      for (const k in p.key) assert.equal(r.first[k], p.key[k], p.code + ' answer');
+    }
+  }
+});
+
+test('codewords: solver sees a second answer; codes, daily, checks, hints', () => {
+  // A tiny 3x3 frame: CAT across the top, CAR down the left... with no letters given there are many answers.
+  const g = 'CAT' + 'A##' + 'R##';
+  const nums = [1, 2, 3, 2, 0, 0, 4, 0, 0];
+  assert.equal(CW.solve(nums, 3, {}, 2).count, 2, 'many answers without letters');
+  assert.deepEqual(CW.slots(g.split(''), 3).map((s) => s.cells), [[0, 1, 2], [0, 3, 6]]);
+  assert.deepEqual(CW.parseCode('q2 15'), { level: 2, index: 15, code: 'Q2-0015', known: true });
+  assert.equal(CW.parseCode('Q4-1'), null);
+  assert.equal(CW.fromCode('Q1-99999'), null, 'past the end of the list');
+  const a = CW.fromCode('Q3-0007'), b = CW.fromCode('Q3-7');
+  assert.deepEqual(a.nums, b.nums);
+  const d = new Date(2026, 11, 3, 8), d2 = new Date(2026, 11, 3, 22);
+  for (const l of [1, 2, 3]) assert.equal(CW.dailyCode(l, d), CW.dailyCode(l, d2));
+  assert.notEqual(CW.dailyCode(1, d), CW.dailyCode(1, new Date(2026, 11, 4)));
+  const key = Object.assign({}, a.given);
+  assert.ok(!CW.solved(a, key));
+  const n = CW.hint(a, key);
+  assert.ok(n && !key[n]);
+  const wrongLetter = a.key[n] === 'Z' ? 'Y' : 'Z';
+  assert.deepEqual(CW.wrong(a, Object.assign({}, key, { [n]: wrongLetter })), [n]);
+  assert.ok(CW.solved(a, a.key));
+  const ts = [];
+  for (let i = 0; i < 100; i++) ts.push(ms(() => CW.fromCode(CW.formatCode(1 + (i % 3), i)))[0]);
+  assert.ok(p95(ts) < 20, 'codewords load p95 ' + p95(ts).toFixed(1) + ' ms');
+});
+
+test('word hunt: solver on a known grid; paths; scores', () => {
+  // c a t s
+  // o r e d
+  // q n i x
+  // b l u e
+  const tiles = 'catsoredqnixblue'.split('');
+  const all = WH.solve(tiles, 4);
+  for (const w of ['cat', 'cats', 'car', 'care', 'cared', 'rat', 'red', 'tar']) assert.ok(all.includes(w), 'finds ' + w);
+  for (const w of ['cab', 'tub', 'cate']) assert.ok(!all.includes(w), 'not ' + w);
+  // Brute force: every valid word of 3-8 letters with a path is found, and nothing else.
+  const brute = [];
+  for (let n = 3; n <= 8; n++) Dict.list('valid', n).forEach((w) => { if (WH.pathOf(tiles, 4, w)) brute.push(w); });
+  assert.deepEqual(all.filter((w) => w.length <= 8), brute.sort());
+  assert.deepEqual(WH.pathOf(tiles, 4, 'cat'), [0, 1, 2]);
+  assert.equal(WH.pathOf(tiles, 4, 'cac'), null, 'a tile once per word');
+  assert.equal(WH.pathOf(tiles, 4, 'cs'), null);
+  assert.equal(WH.spell(tiles, [8, 13]), 'qul');
+  assert.ok(WH.adjacent(4, 0, 5) && !WH.adjacent(4, 0, 2) && !WH.adjacent(4, 3, 4));
+  assert.deepEqual([3, 4, 5, 6, 7, 8, 9].map((n) => WH.score('x'.repeat(n))), [1, 2, 4, 6, 9, 12, 15]);
+  const g = { tiles, size: 4 };
+  assert.equal(WH.check(g, 'ca', []).why, 'short');
+  assert.equal(WH.check(g, 'cab', []).why, 'path');
+  assert.equal(WH.check(g, 'cat', ['cat']).why, 'found');
+  assert.equal(WH.check(g, 'tac', []).why, 'notword');
+  assert.ok(WH.check(g, 'cats', []).ok);
+});
+
+test('word hunt: generated grids hold enough words; codes; daily; fast', () => {
+  for (const size of WH.SIZES) {
+    const ts = [];
+    for (let s = 0; s < 100; s++) {
+      const [t, g] = ms(() => WH.generate(size, 3000 + s));
+      ts.push(t);
+      assert.equal(g.tiles.length, size * size);
+      assert.ok(g.common.length >= WH.MIN_WORDS[size], size + 'x' + size + ' seed ' + s + ': ' + g.common.length);
+      g.common.forEach((w) => assert.ok(Dict.isCommon(w) && WH.pathOf(g.tiles, size, w)));
+    }
+    assert.ok(p95(ts) < (size === 4 ? 40 : 80), size + 'x' + size + ' p95 ' + p95(ts).toFixed(1) + ' ms');
+  }
+  assert.deepEqual(WH.parseCode('g5 77'), { size: 5, seed: 77, code: 'G5-00077' });
+  assert.equal(WH.parseCode('G6-1'), null);
+  assert.deepEqual(WH.fromCode('G4-00123').tiles, WH.generate(4, 123).tiles);
+  assert.equal(WH.fromCode('G4-00007').tiles.join(''), 'maxtntlwerrbdeoa', 'pinned grid');
+  const d = new Date(2026, 11, 3, 7), d2 = new Date(2026, 11, 3, 21);
+  assert.equal(WH.dailyCode(4, d), WH.dailyCode(4, d2));
+  assert.notEqual(WH.dailyCode(4, d), WH.dailyCode(5, d));
+});

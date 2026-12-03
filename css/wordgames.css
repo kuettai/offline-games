@@ -1,0 +1,119 @@
+/* Shared play screen of Word Hive, Codewords and Word Hunt (Newsprint, see DESIGN.md). */
+.wg {
+  --wide: min(100%, 460px);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Status row: code and timer lead, as in Sudoku. */
+.wg .info {
+  width: var(--wide);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "code time" "cnt time";
+  align-items: center;
+  column-gap: 10px;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.2;
+}
+.wg .code-wrap { grid-area: code; display: flex; flex-direction: column; min-width: 0; }
+.wg .lbl { display: flex; align-items: center; gap: 6px; }
+.wg .info .code { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+.wg .counts { grid-area: cnt; font-variant-numeric: tabular-nums; }
+.wg .timer-wrap { grid-area: time; display: inline-flex; align-items: center; gap: 8px; }
+.code { font-family: var(--mono); color: var(--fg); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.wg .timer { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; font-weight: 700; color: var(--fg); font-size: 2rem; line-height: 1; }
+.wg .timer.low { color: var(--spot); }
+.pause-btn { min-height: 44px; min-width: 44px; padding: 0; }
+.pause-btn .ic { width: 18px; height: 18px; }
+.tag { background: var(--spot); color: var(--spot-fg); border-radius: 2px; padding: 0 5px; font-size: .75rem; font-weight: 700; }
+.tag.tag-line { background: none; color: var(--fg); border: 1px solid var(--fg); padding: 0 4px; }
+.tag[hidden] { display: none; }
+
+.wg .play { position: relative; width: var(--wide); }
+
+/* Pause: an opaque cover over the board. */
+.pause-ov {
+  position: absolute; inset: 0; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px; background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius); text-align: center;
+}
+.pause-ov[hidden] { display: none; }
+.pause-ov h2 { margin: 0; font-family: var(--serif); font-size: 1.8rem; line-height: 1; padding-bottom: 6px; border-bottom: 3px double var(--fg); }
+.pause-ov .result { margin: 0; }
+.resume { min-height: 52px; min-width: 170px; font-size: 1.15rem; font-weight: 700; }
+
+.wg .line {
+  width: var(--wide); min-height: 1.4em; margin: 0;
+  font-family: var(--serif); font-style: italic; font-size: 1rem; line-height: 1.3;
+  color: var(--muted); text-align: center;
+}
+.wg .line.on { color: var(--pencil); }
+.wg .line.bad { color: var(--spot); }
+
+.wg .tools { width: var(--wide); display: grid; gap: 5px; grid-template-columns: repeat(4, 1fr); }
+.wg .tools.t3 { grid-template-columns: repeat(3, 1fr); }
+.wg .tools.t2 { grid-template-columns: 1fr 1fr; }
+.wg .tools .btn { padding: 8px 4px; font-size: .9rem; gap: 5px; min-width: 0; }
+.wg .tools .btn.big { font-size: 1.05rem; font-weight: 700; min-height: 50px; }
+.wg .tools .btn[hidden] { display: none; }
+.wg .settings { width: var(--wide); display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.wg .settings .btn { flex: 1; max-width: 190px; padding: 6px 10px; font-size: .9rem; }
+.wg .keyhint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; }
+@media (hover: none) { .wg .keyhint { display: none; } }
+
+/* How to play */
+.howto { width: var(--wide); border-top: 1px solid var(--line); padding-top: 6px; }
+.howto summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; min-height: 44px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.1rem;
+}
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .chev { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); transform: rotate(-90deg); }
+.howto[open] summary .chev { transform: none; }
+.howto p, .howto li { margin: 0 0 6px; line-height: 1.4; font-size: .95rem; }
+.howto ul { margin: 0 0 6px; padding-left: 1.2em; }
+
+.result {
+  display: grid; grid-template-columns: auto auto; gap: 4px 14px;
+  justify-content: center; margin: 0 0 16px; text-align: left;
+}
+.result dt { color: var(--muted); }
+.result dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
+
+.code-input {
+  width: 100%; font: inherit; font-family: var(--mono); font-size: 1.4rem; text-align: center; text-transform: uppercase;
+  padding: 10px; border: 1px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg);
+}
+.code-input[aria-invalid="true"] { border-color: var(--danger); }
+.overlay .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 12px; font-size: .9rem; }
+
+/* Found words: a ruled list in columns, words in pencil. */
+.words {
+  width: var(--wide); border-top: 1px solid var(--fg); border-bottom: 1px solid var(--line); padding: 6px 2px 8px;
+}
+.words h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.words h2 .n { color: var(--muted); font-family: var(--font); font-weight: 400; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.words ul { list-style: none; margin: 0; padding: 0; columns: 3 7em; column-gap: 14px; }
+.words li { break-inside: avoid; padding: 2px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); color: var(--pencil); text-transform: capitalize; font-size: .95rem; }
+.words li.pan { font-weight: 700; color: var(--fg); }
+.words li.miss { color: var(--muted); }
+.words li.extra::after { content: " +"; color: var(--muted); }
+.words .empty { color: var(--muted); font-style: italic; font-family: var(--serif); margin: 0; }
+
+.overlay .panel.wide { max-width: 380px; max-height: calc(100vh - 40px); overflow: auto; }
+
+@media (max-width: 360px) {
+  .bar h1 { font-size: 1.15rem; white-space: nowrap; }
+  .wg .tools { gap: 4px; }
+  .wg .tools .btn { font-size: .82rem; }
+  .wg .tools .btn .ic { display: none; }
+  .wg .tools .btn.big { font-size: 1rem; }
+  .wg .timer { font-size: 1.7rem; }
+}
