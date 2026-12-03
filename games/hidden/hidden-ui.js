@@ -369,7 +369,8 @@
     S.hintText = '';
     S.hintKey = null;
     var prev = bestTime();
-    statsRecord({ result: 'win', timeMs: S.elapsed, level: 'l' + S.level, extra: { hints: S.hints, mistakes: S.mistakes } });
+    statsRecord({ result: 'win', timeMs: S.elapsed, level: 'l' + S.level, extra: { hints: S.hints, mistakes: S.mistakes },
+      daily: !!S.daily && S.daily === Hidden.dateKey() });
     showResult(prev && S.elapsed < prev ? ' (new best!)' : '');
     if (FX) { FX.confetti(); FX.vibrate(30); }
   }

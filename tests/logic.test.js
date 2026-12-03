@@ -280,6 +280,7 @@ test('2048: canMove and addRandom', () => {
 
 // ---------- Stats (js/stats.js) ----------
 const Stats = require('../js/stats.js');
+const Menu = require('../js/menu.js');
 function memStore(init) {
   const m = new Map(Object.entries(init || {}));
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)),
@@ -377,8 +378,8 @@ test('stats: migrates old Sudoku best times and 2048 best score without losing t
 
 test('stats: every game in the menu is registered and calls Stats.record', () => {
   const ROOT = path.join(__dirname, '..');
-  const menu = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const ids = [...menu.matchAll(/class="card" href="games\/([^/"]+)\/"/g)].map((m) => m[1]);
+  // The menu is drawn from the one list in js/menu.js.
+  const ids = Menu.GAMES.map((g) => g.id);
   assert.ok(ids.length >= 2, 'found menu games: ' + ids);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   // A game folder can register more than one Stats entry (Hidden Sums keeps
@@ -401,6 +402,67 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
   }
   assert.deepEqual(Stats.games().filter((g) => !ids.includes(folder(g))).map((g) => g.id), [], 'no registered game is missing from the menu');
   assert.ok(sw.includes("'./js/stats.js'") && sw.includes("'./stats/'"), 'stats files are precached');
+  // Each menu entry names its Stats ids, and together they are every registered id.
+  const named = Menu.GAMES.flatMap((g) => g.stats);
+  for (const g of Menu.GAMES) for (const s of g.stats) assert.ok(Stats.get(s) && folder(Stats.get(s)) === g.id, `menu ${g.id}: stats id ${s} is registered in its folder`);
+  assert.deepEqual(Stats.games().map((g) => g.id).filter((s) => !named.includes(s)), [], 'every Stats entry is named by a menu entry');
+});
+
+test('menu: every game has a known group, groups in order, one data list', () => {
+  const ROOT = path.join(__dirname, '..');
+  const groups = Menu.GROUPS.map((g) => g.id);
+  assert.deepEqual(Menu.GROUPS.map((g) => g.name), ['Number grids', 'Maths puzzles', 'Word', 'Quick play', 'Two players']);
+  for (const g of Menu.GAMES) {
+    assert.ok(groups.includes(g.group), `menu game "${g.id}" has no group (group: ${g.group})`);
+    assert.ok(g.name && g.sub && /^<svg[\s\S]*<\/svg>$/.test(g.icon) && g.url === 'games/' + g.id + '/', `${g.id}: name, subtitle, inline SVG icon, url`);
+    assert.equal(typeof g.open, 'function', `${g.id}: open() for Continue`);
+  }
+  const want = { grids: ['sudoku', 'calcudoku', 'futoshiki', 'skyscrapers'], maths: ['hidden', 'letters'], word: ['word'], quick: ['2048', 'snake'], two: ['xiangqi'] };
+  for (const gr of groups) assert.deepEqual(Menu.GAMES.filter((g) => g.group === gr).map((g) => g.id), want[gr], 'games in ' + gr);
+  // Every game folder is in the menu, and only those have a daily button when marked daily.
+  const dirs = fs.readdirSync(path.join(ROOT, 'games')).filter((d) => fs.existsSync(path.join(ROOT, 'games', d, 'index.html'))).sort();
+  assert.deepEqual(Menu.GAMES.map((g) => g.id).sort(), dirs, 'every game folder has one menu entry');
+  for (const g of Menu.GAMES) {
+    const html = fs.readFileSync(path.join(ROOT, 'games', g.id, 'index.html'), 'utf8');
+    assert.equal(!!g.daily, html.includes('id="daily"'), `${g.id}: daily flag matches its Daily button`);
+  }
+  assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./js/menu.js'"), 'js/menu.js is precached');
+});
+
+test('menu: Continue reads each saved game and puts the one opened last first', () => {
+  const saved = {
+    'og.sudoku.v1': { code: 'M-48213', solved: false, elapsed: 75000, history: [[1]] },
+    'og.word.v1': { code: 'W-9', done: false, rows: [{ word: 'crane' }] },
+    'og.2048.v1': { score: 0, recorded: false },
+    'og.xiangqi.v1': { moves: [[1, 2]], result: null },
+    'og.letters.v1': { code: 'S1-00001', solved: true, elapsed: 5000, history: [1] },
+    'og.hidden.M.v1': { code: 'M2-00001', solved: false, elapsed: 0, history: [], hints: 1 }
+  };
+  const mem = { 'og.recent.v1': JSON.stringify({ word: 20, sudoku: 10 }) };
+  for (const k in saved) mem[k] = JSON.stringify(saved[k]);
+  globalThis.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  try {
+    const list = Menu.inProgress();
+    assert.deepEqual(list.map((x) => x.game.id), ['word', 'sudoku', 'hidden', 'xiangqi'], 'latest first, then menu order; solved and empty games left out');
+    assert.deepEqual(list[1].info, { code: 'M-48213', time: '01:15' });
+    assert.deepEqual(list[0].info, { code: 'W-9', time: '1/6' });
+    mem['og.recent.v1'] = 'not json';
+    assert.equal(Menu.inProgress()[0].game.id, 'sudoku', 'bad recent data: menu order');
+  } finally { delete globalThis.localStorage; }
+});
+
+test('stats: a won daily ticks Today for that day only', () => {
+  const mem = {};
+  Stats._setStorage({ getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } });
+  const d1 = new Date(2026, 11, 3, 10), d2 = new Date(2026, 11, 4, 10);
+  Stats.record('futoshiki', { result: 'win', timeMs: 1000, level: 's4' }, d1);
+  assert.equal(Stats.dailyDone('futoshiki', d1), false, 'a random puzzle does not tick');
+  Stats.record('futoshiki', { result: 'win', timeMs: 1000, level: 's4', daily: true }, d1);
+  assert.equal(Stats.dailyDone('futoshiki', d1), true, 'the daily ticks');
+  assert.equal(Stats.dailyDone('futoshiki', d2), false, 'not the next day');
+  Stats.record('word', { result: 'loss', daily: true }, d1);
+  assert.equal(Stats.dailyDone('word', d1), false, 'a lost daily does not tick');
+  Stats._setStorage(null);
 });
 
 // ---------- Word ----------

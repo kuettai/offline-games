@@ -54,7 +54,7 @@ function check(ok, msg) {
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   check(await page.isVisible('a.card[href="games/xiangqi/"]') &&
-    (await page.textContent('a.card[href="games/xiangqi/"] h2')) === 'Chinese Chess' &&
+    (await page.textContent('a.card[href="games/xiangqi/"] h3')) === 'Chinese Chess' &&
     (await page.textContent('a.card[href="games/xiangqi/"] .sub')) === '象棋', 'menu has a Chinese Chess card with 象棋');
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(await page.evaluate((cv) => caches.keys().then((k) => k.includes('offline-games-' + cv)), CV), 'cache offline-games-' + CV + ' (from sw.js) is installed');

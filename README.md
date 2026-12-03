@@ -138,7 +138,12 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    `<script src="../../js/app.js" data-root="../../"></script>`.
    Do **not** add a manifest or service worker to the game.
 2. Put its CSS/JS in the same folder. No CDN links or external fonts.
-3. Add a card to the list in `/index.html`.
+3. Add one entry to `GAMES` in `js/menu.js`: `id` (the folder), `name`, a short
+   `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
+   button, `stats` if its Stats ids are not just `[id]`, an `open(get)` that
+   says what Continue shows for its saved game, and its icon in `ICONS` (an
+   inline 64 x 64 SVG). The menu draws the card, the Today chip and Continue from
+   it; `tests/logic.test.js` fails if a game has no group or no entry.
 4. Add every new file to `PRECACHE` in `sw.js` (include both
    `./games/<name>/` and `./games/<name>/index.html`) and bump `CACHE_VERSION` (MINOR: a new game is a new feature).
 5. Use a `localStorage` key starting with `og.<name>.` for saved state.
@@ -171,7 +176,8 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 Win % is won / played. The streak counts days in a row (local date) with a win,
 or a finished game for games with no win; a loss ends it, and it shows 0 once a
 whole day passes without one. Best score is the highest, best time the lowest
-(wins only), per level.
+(wins only), per level. A game passes `daily: true` when it wins today's daily
+puzzle; that stores `dailyDay`, and `Stats.dailyDone(id)` gives the menu's Today tick.
 
 Older builds kept their own bests in `og.sudoku.best` and `og.2048.best`. Those
 games still write them, and Stats merges them in on every read (best of both),
@@ -645,6 +651,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-hidden.js /tmp/hidden-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-latin.js /tmp/latin-shots
 # Theme switch: each choice on every page, after navigation and reload, Auto follows the system, no flash, keyboard, 320 px:
 NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
+# Home menu: groups in order, fold saved, Today chips open each daily and tick after a solve, Continue picks the latest game, 320 px:
+NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

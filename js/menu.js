@@ -1,0 +1,275 @@
+// The home menu, from one list. A new game adds ONE entry to GAMES below
+// (and its Stats.register in js/stats.js); tests/logic.test.js fails if an
+// entry has no group, or a Stats entry has no menu entry.
+//   id:    folder under games/
+//   group: one of GROUPS (the menu shows the groups in that order)
+//   daily: true if the game has a daily puzzle (a chip in Today, opened with ?daily)
+//   stats: its Stats ids (default [id]); Today ticks when any of them solved today's daily
+//   open(get): what "Continue" says about the saved game, or null when nothing is in progress.
+//          get(key) returns that localStorage key, parsed.
+// The menu page (index.html) draws it; js/app.js marks which game was open last (og.recent.v1).
+(function (root) {
+  'use strict';
+  var RECENT_KEY = 'og.recent.v1';
+  var FOLD_KEY = 'og.menu.v1';
+
+  var GROUPS = [
+    { id: 'grids', name: 'Number grids' },
+    { id: 'maths', name: 'Maths puzzles' },
+    { id: 'word', name: 'Word' },
+    { id: 'quick', name: 'Quick play' },
+    { id: 'two', name: 'Two players' }
+  ];
+
+  function mmss(ms) {
+    var t = Math.floor((+ms || 0) / 1000), m = Math.floor(t / 60), s = t % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  // Sudoku-style save: { code, solved, elapsed, history }.
+  function timed(key, more) {
+    return function (get) {
+      var s = get(key);
+      if (!s || s.solved || !s.code || !((s.history && s.history.length) || s.elapsed >= 1000 || (more && more(s)))) return null;
+      return { code: s.code, time: mmss(s.elapsed) };
+    };
+  }
+  function hints(s) { return s.hints > 0; }
+
+  var ICONS = {
+    'sudoku': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g><g font-size="14" text-anchor="middle"><text class="icon-given" x="14" y="19" font-weight="700">5</text><text class="icon-given" x="50" y="37" font-weight="700">3</text><text class="icon-pencil" x="32" y="55" font-weight="500">9</text></g></svg>',
+    '2048': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="2" fill="#2b2b29"/><rect x="8" y="8" width="23" height="23" rx="1.5" fill="#f8f8f6"/><rect x="33" y="8" width="23" height="23" rx="1.5" fill="#c2c2b9"/><rect x="8" y="33" width="23" height="23" rx="1.5" fill="#68685f"/><rect x="33" y="33" width="23" height="23" rx="1.5" fill="#b3201e"/><g font-family="Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif" font-weight="700" text-anchor="middle"><text x="19.5" y="25" font-size="14" fill="#111">2</text><text x="44.5" y="25" font-size="14" fill="#111">8</text><text x="19.5" y="50" font-size="12" fill="#fff">64</text><text x="44.5" y="48.5" font-size="8" fill="#fff">2048</text></g></svg>',
+    'word': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="9" width="18" height="18" rx="1.5" fill="#1d6b3c"/><circle cx="32" cy="18" r="9" fill="#d9a521"/><rect x="43" y="9" width="18" height="18" rx="1.5" fill="#6b6b66"/><g class="icon-ink" fill="none" stroke-width="2"><rect x="4" y="38" width="16" height="16" rx="1.5"/><rect x="24" y="38" width="16" height="16" rx="1.5"/><rect x="44" y="38" width="16" height="16" rx="1.5"/></g><g font-family="Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif" font-weight="700" font-size="13" text-anchor="middle"><text x="12" y="22.5" fill="#fff">W</text><text x="32" y="22.5" fill="#111">O</text><text x="52" y="22.5" fill="#fff">R</text><text class="icon-given" x="12" y="51">D</text></g></svg>',
+    'snake': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><path class="icon-ink" d="M13 46h18V30h18" fill="none" stroke-width="7" stroke-linejoin="miter"/><circle cx="49" cy="17" r="5" fill="#b3201e"/></svg>',
+    'xiangqi': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1.5" fill="none"><path d="M4 32h56M32 4v56M4 18h56M4 46h56M18 4v56M46 4v56"/></g><circle class="icon-paper" cx="18" cy="46" r="12" stroke="#b3201e" stroke-width="2.5"/><circle class="icon-paper icon-ink" cx="46" cy="18" r="12" stroke-width="2.5"/><g class="icon-cjk" font-size="13" font-weight="700" text-anchor="middle"><text x="18" y="50.5" fill="#b3201e">帥</text><text class="icon-given" x="46" y="22.5">將</text></g></svg>',
+    'letters': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-given" font-size="13" font-weight="700" text-anchor="end" style="font-family: ui-monospace, Menlo, Consolas, monospace"><text x="52" y="21">AB</text><text x="52" y="35">CA</text><text x="52" y="54">DEB</text></g><text class="icon-given" x="13" y="35" font-size="13" font-weight="700">+</text><path class="icon-ink" d="M11 40.5h43" stroke-width="2.5"/><text class="icon-pencil" x="27" y="29" font-size="8" font-weight="500" text-anchor="middle">7</text></svg>',
+    'hidden': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1.5" fill="none"><rect x="30" y="10" width="9" height="9" rx="1"/><rect x="41" y="10" width="9" height="9" rx="1"/><rect x="41" y="37" width="9" height="9" rx="1"/></g><path class="icon-ink" d="M21 23q5 9 0 18M21 23h33M28 50h24" stroke-width="2.5" fill="none"/><g class="icon-given" font-size="11" font-weight="700" text-anchor="middle"><text x="14" y="36">7</text><text x="34.5" y="36">8</text><text x="45.5" y="36">4</text><text x="34.5" y="45">7</text></g><text class="icon-pencil" x="45.5" y="18" font-size="8" font-weight="500" text-anchor="middle">2</text></svg>',
+    'calcudoku': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g><path class="icon-ink" d="M23 5v36M5 23h18M41 23v36M23 41h36" stroke-width="3" fill="none"/><g class="icon-given" font-size="8" font-weight="700"><text x="8" y="13">6×</text><text x="26" y="13">3−</text><text x="44" y="31">7+</text></g><text class="icon-pencil" x="14" y="37" font-size="13" font-weight="500" text-anchor="middle">2</text></svg>',
+    'futoshiki': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1.5" fill="none"><rect x="10" y="10" width="17" height="17"/><rect x="37" y="10" width="17" height="17"/><rect x="10" y="37" width="17" height="17"/><rect x="37" y="37" width="17" height="17"/></g><g class="icon-ink" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15l-4 3.5 4 3.5"/><path d="M15 34l3.5-4 3.5 4"/></g><text class="icon-given" x="18.5" y="23" font-size="12" font-weight="700" text-anchor="middle">1</text><text class="icon-pencil" x="45.5" y="23" font-size="12" font-weight="500" text-anchor="middle">3</text></svg>',
+    'skyscrapers': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="14" y="14" width="40" height="40" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M27.3 14v40M40.6 14v40M14 27.3h40M14 40.6h40"/></g><g class="icon-ink" stroke-width="2" fill="none"><path d="M17 51v-7h7v7M30.3 51V37h7v14M43.6 51V31h7v20"/></g><g class="icon-given" font-size="10" font-weight="700" text-anchor="middle"><text x="6" y="51">3</text><text x="20.6" y="10">2</text></g></svg>'
+  };
+
+  var GAMES = [
+    { id: 'sudoku', name: 'Sudoku', sub: 'Six levels, Easy to Extreme.', group: 'grids', daily: true, open: timed('og.sudoku.v1') },
+    { id: 'calcudoku', name: 'CalcuDoku', sub: 'Cages add up to their target.', group: 'grids', daily: true, open: timed('og.calcudoku.v1') },
+    { id: 'futoshiki', name: 'Futoshiki', sub: 'Numbers with < and > signs.', group: 'grids', daily: true, open: timed('og.futoshiki.v1') },
+    { id: 'skyscrapers', name: 'Skyscrapers', sub: 'Edge clues count the towers.', group: 'grids', daily: true, open: timed('og.skyscrapers.v1') },
+    { id: 'hidden', name: 'Hidden Sums', sub: 'Fill in the long division or multiplication.', group: 'maths', daily: true,
+      stats: ['hidden-div', 'hidden-mul'],
+      open: function (get) {
+        // Two tabs, two saves: the tab last used first.
+        var set = get('og.hidden.settings'), first = set && set.mode === 'M' ? 'M' : 'D';
+        return timed('og.hidden.' + first + '.v1', hints)(get) || timed('og.hidden.' + (first === 'M' ? 'D' : 'M') + '.v1', hints)(get);
+      } },
+    { id: 'letters', name: 'Letter Sums', sub: 'Crack the digits behind the letters.', group: 'maths', daily: true, open: timed('og.letters.v1', hints) },
+    { id: 'word', name: 'Word', sub: 'Five letters, six tries.', group: 'word', daily: true,
+      open: function (get) {
+        var s = get('og.word.v1');
+        return s && !s.done && s.code && s.rows && s.rows.length ? { code: s.code, time: s.rows.length + '/6' } : null;
+      } },
+    { id: '2048', name: '2048', sub: 'Slide and merge to 2048.', group: 'quick',
+      open: function (get) {
+        var s = get('og.2048.v1');
+        return s && s.score > 0 && !s.recorded ? { code: '', time: 'Score ' + s.score } : null;
+      } },
+    { id: 'snake', name: 'Snake', sub: 'Eat apples, grow longer.', group: 'quick',
+      open: function (get) {
+        var s = get('og.snake.v1');  // only kept while a game is paused
+        return s && s.st && !s.st.over ? { code: '', time: 'Length ' + (s.st.snake ? s.st.snake.length : 0) } : null;
+      } },
+    { id: 'xiangqi', name: 'Chinese Chess', zh: '象棋', sub: 'Two players, one phone.', group: 'two',
+      open: function (get) {
+        var s = get('og.xiangqi.v1');
+        return s && !s.result && s.moves && s.moves.length ? { code: '', time: 'Move ' + s.moves.length } : null;
+      } }
+  ];
+  GAMES.forEach(function (g) {
+    g.url = 'games/' + g.id + '/';
+    if (!g.stats) g.stats = [g.id];
+    g.icon = ICONS[g.id];
+  });
+
+  // ---- reading saved data (every read survives bad or blocked storage) ----
+  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function get(key) {
+    var s = store();
+    try { return s ? JSON.parse(s.getItem(key)) : null; } catch (e) { return null; }
+  }
+  function put(key, v) {
+    var s = store();
+    try { if (s) s.setItem(key, JSON.stringify(v)); } catch (e) { /* not saved */ }
+  }
+
+  // Games in progress, the one opened last first. Games never marked come after, in menu order.
+  function inProgress() {
+    var recent = get(RECENT_KEY) || {}, out = [];
+    GAMES.forEach(function (g, i) {
+      var o = null;
+      try { o = g.open(get); } catch (e) { o = null; }
+      if (o) out.push({ game: g, info: o, t: +recent[g.id] || 0, i: i });
+    });
+    out.sort(function (a, b) { return b.t - a.t || a.i - b.i; });
+    return out;
+  }
+
+  function dailyDone(g) {
+    var S = root.Stats;
+    if (!S || !S.dailyDone) return false;
+    return g.stats.some(function (id) { return S.dailyDone(id); });
+  }
+  function streak(g) {
+    var S = root.Stats, n = 0;
+    if (!S) return 0;
+    g.stats.forEach(function (id) { try { n = Math.max(n, S.summary(id).streak || 0); } catch (e) { /* none */ } });
+    return n;
+  }
+
+  function folded() {
+    var f = get(FOLD_KEY);
+    return f && Array.isArray(f.folded) ? f.folded : [];
+  }
+  function setFolded(id, on) {
+    var f = folded().filter(function (x) { return x !== id; });
+    if (on) f.push(id);
+    put(FOLD_KEY, { folded: f });
+  }
+
+  // ---- drawing (index.html only) ----
+  var ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var CHEVRON = '<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  var TICK = '<svg class="ic tick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+  function el(doc, tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function drawGroups(doc) {
+    var host = doc.getElementById('groups');
+    if (!host) return;
+    host.textContent = '';
+    var shut = folded();
+    GROUPS.forEach(function (gr) {
+      var games = GAMES.filter(function (g) { return g.group === gr.id; });
+      if (!games.length) return;
+      var sec = el(doc, 'section', 'group');
+      sec.setAttribute('data-group', gr.id);
+      var h = el(doc, 'h2', 'g-head');
+      var btn = el(doc, 'button');
+      btn.type = 'button';
+      btn.setAttribute('aria-controls', 'g-' + gr.id);
+      btn.appendChild(el(doc, 'span', 'g-name', gr.name));
+      var n = el(doc, 'span', 'g-n', String(games.length));
+      n.setAttribute('aria-label', games.length === 1 ? '1 game' : games.length + ' games');
+      btn.appendChild(n);
+      btn.insertAdjacentHTML('beforeend', CHEVRON);
+      h.appendChild(btn);
+      var ul = el(doc, 'ul', 'cards');
+      ul.id = 'g-' + gr.id;
+      games.forEach(function (g) {
+        var li = el(doc, 'li'), a = el(doc, 'a', 'card');
+        a.href = g.url;
+        a.setAttribute('data-game', g.id);
+        a.insertAdjacentHTML('beforeend', g.icon);
+        var t = el(doc, 'div', 'c-text');
+        t.appendChild(el(doc, 'h3', null, g.name));
+        if (g.zh) { var z = el(doc, 'p', 'sub', g.zh); z.lang = 'zh-Hant'; t.appendChild(z); }
+        t.appendChild(el(doc, 'p', 'c-sub', g.sub));
+        var st = el(doc, 'p', 'c-meta');
+        st.hidden = true;
+        t.appendChild(st);
+        a.appendChild(t);
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      var shutNow = shut.indexOf(gr.id) >= 0;
+      btn.setAttribute('aria-expanded', String(!shutNow));
+      ul.hidden = shutNow;
+      btn.addEventListener('click', function () {
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        ul.hidden = !open;
+        setFolded(gr.id, !open);
+      });
+      sec.appendChild(h);
+      sec.appendChild(ul);
+      host.appendChild(sec);
+    });
+  }
+
+  // Continue bar, Today ticks and streak lines: drawn again on every pageshow
+  // (Back from a game restores this page from the browser cache).
+  function drawLive(doc) {
+    var wrap = doc.getElementById('continue-wrap');
+    if (wrap) {
+      var list = inProgress(), bar = doc.getElementById('continue'), more = doc.getElementById('continue-more');
+      wrap.hidden = !list.length;
+      if (list.length) {
+        var top = list[0];
+        bar.href = top.game.url;
+        bar.setAttribute('data-game', top.game.id);
+        // textContent reads "Continue: <game> <code> <time>"; the spans only style it.
+        bar.textContent = '';
+        [['c-lbl', 'Continue:'], ['c-game', top.game.name], ['c-code', top.info.code], ['c-time', top.info.time]].forEach(function (p, i) {
+          if (!p[1]) return;
+          if (i) bar.appendChild(doc.createTextNode(' '));
+          bar.appendChild(el(doc, 'span', p[0], p[1]));
+        });
+        bar.insertAdjacentHTML('beforeend', ARROW);
+        more.textContent = '';
+        more.hidden = list.length < 2;
+        if (list.length > 1) {
+          more.appendChild(el(doc, 'span', 'm-lbl', 'Also in progress:'));
+          list.slice(1).forEach(function (x) {
+            more.appendChild(doc.createTextNode(' '));
+            var a = el(doc, 'a', null, x.game.name);
+            a.href = x.game.url;
+            a.setAttribute('data-game', x.game.id);
+            more.appendChild(a);
+          });
+        }
+      }
+    }
+    var today = doc.getElementById('today-list');
+    if (today) {
+      today.textContent = '';
+      var done = 0, n = 0;
+      GAMES.forEach(function (g) {
+        if (!g.daily) return;
+        n++;
+        var ok = dailyDone(g), li = el(doc, 'li'), a = el(doc, 'a', 'chip' + (ok ? ' done' : ''));
+        if (ok) done++;
+        a.href = g.url + '?daily';
+        a.setAttribute('data-game', g.id);
+        if (ok) a.insertAdjacentHTML('beforeend', TICK);
+        a.appendChild(el(doc, 'span', null, g.name));
+        if (ok) a.appendChild(el(doc, 'span', 'vh', ', solved today'));
+        li.appendChild(a);
+        today.appendChild(li);
+      });
+      var cnt = doc.getElementById('today-count');
+      if (cnt) cnt.textContent = done + ' of ' + n + ' done';
+    }
+    GAMES.forEach(function (g) {
+      var m = doc.querySelector('a.card[data-game="' + g.id + '"] .c-meta');
+      if (!m) return;
+      var s = streak(g);
+      m.hidden = !s;
+      m.textContent = s ? s + '-day streak' : '';
+    });
+  }
+
+  var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, FOLD_KEY: FOLD_KEY, inProgress: inProgress };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = Menu;
+  else {
+    root.Menu = Menu;
+    var doc = root.document;
+    if (doc && doc.getElementById('groups')) {
+      drawGroups(doc);
+      drawLive(doc);
+      root.addEventListener('pageshow', function (e) { if (e.persisted) drawLive(doc); });
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

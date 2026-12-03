@@ -7,6 +7,18 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.8.0
+
+- A tidier home menu. From the top:
+  - Continue: the game you had open last, if it is not finished (any game, not only Sudoku). Other games in progress are listed under it.
+  - Today: one button per daily puzzle (Sudoku, CalcuDoku, Futoshiki, Skyscrapers, Hidden Sums, Letter Sums, Word). It opens today's puzzle. A tick shows when you solved it today.
+  - Games in groups: Number grids, Maths puzzles, Word, Quick play, Two players. Two games per row on a phone.
+  - Tap a group's heading to fold it away. The menu remembers.
+  - A small bar at the bottom: Stats, Effects, Auto / Light / Dark, the version and Check for updates.
+- A game's card shows its day streak when you have one.
+- Any game page opens today's daily with `?daily` in its address.
+- Offline, an unknown address now goes to the menu's own address, so the menu draws fully.
+
 ## v1.7.1
 
 - Skyscrapers is easier to read. Edge clues and tower heights no longer look the same:

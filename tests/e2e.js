@@ -47,9 +47,9 @@ function startServer() {
   await page.goto(BASE);
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller !== null || document.getElementById('offline-status').textContent.includes('Ready'), null, { timeout: 15000 });
   check((await page.textContent('#offline-status')).includes('Ready'), 'service worker registered and ready');
-  const nCards = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/class="card"/g) || []).length;
+  const nCards = require('../js/menu.js').GAMES.length;
   check(await page.locator('.card').count() === nCards && nCards >= 2, `menu shows ${nCards} game cards`);
-  check(!(await page.isVisible('#sudoku-continue')), 'menu: no "Continue" line before any Sudoku game');
+  check(!(await page.isVisible('#continue')), 'menu: no "Continue" bar before any game');
   const swVer = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   await page.waitForFunction(() => document.getElementById('app-version').textContent !== '', null, { timeout: 5000 }).catch(() => {});
   check(/^v\d+\.\d+\.\d+$/.test(swVer), 'CACHE_VERSION is semver v<MAJOR>.<MINOR>.<BUG_FIX>: ' + swVer);
@@ -244,14 +244,15 @@ function startServer() {
     pb.x + pb.width <= 320 && ib.height < 60, 'pause panel and button fit a 320px phone');
   await page.screenshot({ path: path.join(OUT, 'sudoku-paused-320.png') });
   await page.setViewportSize({ width: 390, height: 844 });
-  // Menu shows "Continue: <code> <mm:ss>"; the card brings the game back paused.
+  // Menu shows "Continue: Sudoku <code> <mm:ss>"; the card brings the game back paused.
   const saved = (await sstate()).elapsed, mmss = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
   await page.click('a.back');
-  await page.waitForSelector('#sudoku-continue');
-  check(await page.isVisible('#sudoku-continue') && await page.textContent('#sudoku-continue') === 'Continue: M-48213 ' + mmss(Math.floor(saved / 1000)),
-    'menu Sudoku card shows: ' + await page.textContent('#sudoku-continue'));
+  await page.waitForSelector('#continue');
+  check(await page.isVisible('#continue') && await page.textContent('#continue') === 'Continue: Sudoku M-48213 ' + mmss(Math.floor(saved / 1000)) &&
+    await page.getAttribute('#continue', 'href') === 'games/sudoku/',
+    'menu Continue bar shows: ' + await page.textContent('#continue'));
   await page.screenshot({ path: path.join(OUT, 'menu-continue-light.png') });
-  await page.click('a[href="games/sudoku/"]');
+  await page.click('a.card[href="games/sudoku/"]');
   await page.waitForSelector('#code:text("M-48213")');
   check(await paused(), 'opening Sudoku from the menu continues the game, paused');
 

@@ -210,7 +210,8 @@
       stopClock();
       S.solved = true;
       var prev = bestTime();
-      if (window.Stats) Stats.record(cfg.id, { result: 'win', timeMs: S.elapsed, level: 's' + S.size, extra: { mistakes: S.mistakes } });
+      if (window.Stats) Stats.record(cfg.id, { result: 'win', timeMs: S.elapsed, level: 's' + S.size, extra: { mistakes: S.mistakes },
+        daily: !!S.daily && S.daily === Logic.dateKey() });
       showResult(prev && S.elapsed < prev ? ' (new best!)' : '');
       return true;
     }

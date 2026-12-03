@@ -119,7 +119,8 @@
     else if (S.rows.length === Word.TRIES) { S.done = true; }
     if (S.done && !S.recorded) {
       S.recorded = true;
-      Stats.record('word', S.won ? { result: 'win', level: S.hard ? 'hard' : 'normal', extra: { guesses: S.rows.length } }
+      Stats.record('word', S.won ? { result: 'win', level: S.hard ? 'hard' : 'normal', extra: { guesses: S.rows.length },
+          daily: !!S.daily && S.daily === Word.dateKey(new Date()) }
         : { result: 'loss', level: S.hard ? 'hard' : 'normal' });
     }
     save();

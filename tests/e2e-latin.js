@@ -139,7 +139,7 @@ async function skyChecks(G, open, put, save) {
     // ---- menu card and first open ----
     await page.goto(BASE);
     const card = `a.card[href="games/${G.id}/"]`;
-    check((await page.locator(card).count()) === 1 && (await page.textContent(card + ' h2')) === G.name, `${G.name}: menu card`);
+    check((await page.locator(card).count()) === 1 && (await page.textContent(card + ' h3')) === G.name, `${G.name}: menu card`);
     if (await page.locator(card).count()) await page.click(card); else await page.goto(GAME);
     await page.waitForSelector('#board .cell', { state: 'attached' });
     let st = await save();

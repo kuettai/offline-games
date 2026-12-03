@@ -6,6 +6,29 @@
   'use strict';
   var script = document.currentScript;
   var root = (script && script.dataset.root) || './';
+
+  // A game page: note when it was last open, so the menu's Continue picks the latest game.
+  var gameId = (/\/games\/([^/]+)\/(?:index\.html)?$/.exec(location.pathname) || [])[1];
+  function markRecent() {
+    try {
+      var r = JSON.parse(localStorage.getItem('og.recent.v1')) || {};
+      r[gameId] = Date.now();
+      localStorage.setItem('og.recent.v1', JSON.stringify(r));
+    } catch (e) { /* storage blocked: Continue falls back to menu order */ }
+  }
+  if (gameId) {
+    markRecent();
+    window.addEventListener('pagehide', markRecent);
+    // ?daily (the menu's Today chips) opens today's puzzle: the page's own Daily button.
+    var qs = new URLSearchParams(location.search), dailyBtn = document.getElementById('daily');
+    if (qs.has('daily') && dailyBtn) {
+      qs.delete('daily');
+      var rest = qs.toString();
+      try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (e) { /* ignore */ }
+      dailyBtn.click();
+    }
+  }
+
   if (!('serviceWorker' in navigator)) return;
 
   var sw = navigator.serviceWorker;

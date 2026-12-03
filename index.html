@@ -16,54 +16,101 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/common.css">
   <style>
-    /* The menu is an index page: ruled entries, not floating cards. */
+    /* The menu is a puzzle page index: Continue, Today's dailies, then ruled groups of games. */
     .bar h1 { font-size: 2.3rem; padding: 10px 0 2px; }
-    main { max-width: 560px; margin: 0 auto; padding: 14px 16px 24px; }
-    .intro { font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: var(--muted); margin: 0 0 16px; text-align: center; }
-    .cards { display: grid; grid-template-columns: 1fr; list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--fg); }
+    main { max-width: 560px; margin: 0 auto; padding: 12px 16px 24px; }
+    .intro { font-family: var(--serif); font-style: italic; font-size: 1rem; color: var(--muted); margin: 0 0 14px; text-align: center; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Continue: the main action when a game is in progress, an ink bar. */
+    #continue-wrap { margin: 0 0 18px; }
+    #continue-wrap[hidden] { display: none; }
+    a.continue {
+      display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 14px;
+      background: var(--accent); color: var(--accent-fg); border-radius: var(--radius); text-decoration: none;
+      font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+    }
+    a.continue:focus-visible { outline-color: var(--pencil); }
+    .continue .c-lbl { font-weight: 700; }
+    .continue .c-game { font-family: var(--serif); font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .continue .c-code { font-family: var(--mono); font-size: .9rem; }
+    .continue .c-time { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; margin-left: auto; }
+    .continue .ic { margin-left: 2px; }
+    .continue .c-code + .ic, .continue .c-game + .ic { margin-left: auto; }
+    #continue-more { margin: 8px 2px 0; font-size: .9rem; color: var(--muted); line-height: 1.9; }
+    #continue-more[hidden] { display: none; }
+    #continue-more a { color: var(--fg); text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 6px 2px; margin-right: 4px; }
+
+    /* Section headings: serif, an ink rule under them. */
+    .t-head, .g-head { margin: 0; font-family: var(--serif); font-size: 1.2rem; font-weight: 700; }
+    .t-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 6px; border-bottom: 1px solid var(--fg); }
+    .t-head small { font-family: var(--font); font-weight: 400; font-size: .85rem; color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+    /* Today: one chip per daily puzzle; a pencil tick when today's is solved. Scrolls sideways when it must. */
+    #today { margin: 0 0 22px; }
+    .today { display: flex; gap: 8px; list-style: none; margin: 0 -16px; padding: 10px 16px 4px; overflow-x: auto; scrollbar-width: thin; scroll-padding: 0 16px; }
+    .today li { flex: none; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+      color: var(--fg); text-decoration: none; font-size: .95rem; white-space: nowrap;
+      transition: border-color .12s ease-out;
+    }
+    .chip:hover { border-color: var(--fg); }
+    .chip.done { border-color: var(--fg); }
+    .chip .tick { color: var(--pencil); width: 1.05em; height: 1.05em; }
+
+    /* Groups: a heading button folds its list. */
+    .group { margin: 0 0 14px; }
+    .g-head button {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 2px;
+      background: none; border: 0; border-bottom: 1px solid var(--fg); color: var(--fg);
+      font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
+    }
+    .g-head button:focus-visible { outline-offset: -3px; }
+    .g-n { font-family: var(--font); font-weight: 400; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .g-head .chev { margin-left: auto; width: 22px; height: 22px; transition: transform .18s cubic-bezier(0.16, 1, 0.3, 1); }
+    .g-head button[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+    .g-head button[aria-expanded="false"] { border-bottom-color: var(--line); }
+
+    /* Cards: a ruled two-column index, hairlines between entries. */
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; }
+    .cards[hidden] { display: none; }
+    .cards li { border-bottom: 1px solid var(--line); }
+    .cards li:nth-child(odd):not(:last-child) { border-right: 1px solid var(--line); }
     .card {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
-      color: var(--fg); text-decoration: none;
-      border-bottom: 1px solid var(--line);
-      padding: 18px 4px;
+      display: flex; flex-direction: column; gap: 8px; height: 100%;
+      color: var(--fg); text-decoration: none; padding: 12px 10px;
       transition: background-color .12s ease-out;
     }
+    .cards li:nth-child(odd) .card { padding-left: 2px; }
     .card:hover { background: var(--card); }
     .card:focus-visible { outline-offset: -3px; }
-    .card > svg { flex: none; width: 64px; height: 64px; }
-    .card > div { flex: 1; min-width: 0; }
-    .card h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 1.7rem; font-weight: 700; line-height: 1.1; }
-    .card p { margin: 0; color: var(--muted); font-size: .95rem; }
-    /* A game in progress: "Continue" is the main action, an ink bar under the entry. */
-    .card p.continue {
-      flex: 1 0 100%; display: flex; align-items: center; gap: 10px;
-      margin: -4px 0 0; min-height: 52px; padding: 8px 14px;
-      background: var(--accent); color: var(--accent-fg); border-radius: var(--radius);
-      font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap;
-    }
-    .card p.continue[hidden] { display: none; }
-    .continue .c-lbl { font-weight: 700; }
-    .continue .c-code { font-family: var(--mono); font-size: .95rem; }
-    .continue .c-time { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin-left: auto; }
-    .stats-link { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 4px;
-      color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); transition: background-color .12s ease-out; }
-    .stats-link:hover { background: var(--card); }
-    .stats-link:focus-visible { outline-offset: -3px; }
-    .stats-link .ic { width: 24px; height: 24px; }
-    .stats-link b { font-family: var(--serif); font-size: 1.25rem; }
-    .stats-link span { color: var(--muted); font-size: .95rem; }
-    .stats-link .go { margin-left: auto; width: 20px; height: 20px; }
+    .card > svg { flex: none; width: 44px; height: 44px; }
+    .c-text { min-width: 0; }
+    .card h3 { margin: 0 0 3px; font-family: var(--serif); font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
+    .card p { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+    .card p.c-meta { margin-top: 5px; color: var(--pencil); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .card p.c-meta[hidden] { display: none; }
+    /* A lone entry takes the whole row: icon beside the text. */
+    .cards li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .cards li:last-child:nth-child(odd) .card { flex-direction: row; align-items: center; gap: 14px; }
+
     .icon-paper { fill: var(--card); }
     .icon-ink { stroke: var(--fg); }
     .icon-given { fill: var(--fg); font-family: var(--serif); }
     .icon-pencil { fill: var(--pencil); font-family: var(--font); }
     .icon-cjk text { font-family: "Kaiti TC", "Songti TC", "Songti SC", "Noto Serif CJK TC", "PingFang TC", "PingFang SC", "Noto Sans CJK TC", "Microsoft JhengHei", serif; }
-    .card p.sub { font-family: "Songti TC", "Songti SC", "Noto Serif CJK TC", "PingFang TC", "Noto Sans CJK TC", serif; font-size: 1rem; color: var(--fg); margin: -2px 0 4px; }
-    footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
-      text-align: center; color: var(--muted); font-size: .85rem; margin-top: 28px;
-      border-top: 3px double var(--fg); padding-top: 12px; }
-    footer .btn { min-height: 44px; padding: 6px 14px; font-size: .9rem; }
+    .card p.sub { font-family: "Songti TC", "Songti SC", "Noto Serif CJK TC", "PingFang TC", "Noto Sans CJK TC", serif; font-size: .95rem; color: var(--fg); margin: 0 0 2px; }
+
+    /* Footer: one small bar. Stats, Effects, the theme switch; then version and Check for updates. */
+    footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      color: var(--muted); font-size: .85rem; margin-top: 22px; border-top: 3px double var(--fg); padding-top: 12px; text-align: center; }
+    footer .btn { min-height: 44px; padding: 6px 12px; font-size: .9rem; }
     footer .btn[hidden] { display: none; }
+    .f-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; flex-basis: 100%; }
+    .f-meta { gap: 4px 10px; }
+    a.stats-link .ic { width: 1.1em; height: 1.1em; }
     /* Auto / Light / Dark: one ruled segmented control; the chosen one is ink. */
     .theme-switch { display: inline-flex; }
     .theme-switch .btn { border-radius: 0; margin-left: -1px; min-width: 64px; }
@@ -72,194 +119,58 @@
     .theme-switch .btn:focus-visible { position: relative; z-index: 1; }
     #update-status { flex-basis: 100%; min-height: 1.3em; }
     #update-status:empty { min-height: 0; }
-    @media (max-width: 360px) { .bar h1 { font-size: 1.9rem; } .card { gap: 12px; } .card > svg { width: 56px; height: 56px; } .card p.continue { gap: 8px; padding: 8px 12px; font-size: 1rem; } }
+
+    @media (max-width: 360px) {
+      .bar h1 { font-size: 1.9rem; }
+      .card h3 { font-size: 1.12rem; }
+      .card > svg { width: 40px; height: 40px; }
+      a.continue { gap: 6px; padding: 8px 12px; font-size: 1rem; }
+      .continue .c-code { display: none; }
+    }
+    @media (max-width: 299px) {
+      .cards { grid-template-columns: 1fr; }
+      .cards li:nth-child(odd):not(:last-child) { border-right: 0; }
+      .cards li .card { flex-direction: row; align-items: center; gap: 12px; padding-left: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .g-head .chev, .card, .chip { transition: none; }
+    }
   </style>
 </head>
 <body>
   <header class="bar"><span></span><h1>Offline Games</h1><span></span></header>
   <main>
     <p class="intro">No ads. No tracking. Works without internet.</p>
-    <ul class="cards">
-      <li>
-        <a class="card" href="games/sudoku/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/>
-            <g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g>
-            <g font-size="14" text-anchor="middle">
-              <text class="icon-given" x="14" y="19" font-weight="700">5</text><text class="icon-given" x="50" y="37" font-weight="700">3</text>
-              <text class="icon-pencil" x="32" y="55" font-weight="500">9</text>
-            </g>
-          </svg>
-          <div><h2>Sudoku</h2><p>Six levels, Easy to Extreme. Notes and a daily puzzle.</p></div>
-          <p id="sudoku-continue" class="continue" hidden></p>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/2048/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect x="4" y="4" width="56" height="56" rx="2" fill="#2b2b29"/>
-            <rect x="8" y="8" width="23" height="23" rx="1.5" fill="#f8f8f6"/>
-            <rect x="33" y="8" width="23" height="23" rx="1.5" fill="#c2c2b9"/>
-            <rect x="8" y="33" width="23" height="23" rx="1.5" fill="#68685f"/>
-            <rect x="33" y="33" width="23" height="23" rx="1.5" fill="#b3201e"/>
-            <g font-family="Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif" font-weight="700" text-anchor="middle">
-              <text x="19.5" y="25" font-size="14" fill="#111">2</text>
-              <text x="44.5" y="25" font-size="14" fill="#111">8</text>
-              <text x="19.5" y="50" font-size="12" fill="#fff">64</text>
-              <text x="44.5" y="48.5" font-size="8" fill="#fff">2048</text>
-            </g>
-          </svg>
-          <div><h2>2048</h2><p>Slide and merge tiles to reach 2048.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/word/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect x="3" y="9" width="18" height="18" rx="1.5" fill="#1d6b3c"/>
-            <circle cx="32" cy="18" r="9" fill="#d9a521"/>
-            <rect x="43" y="9" width="18" height="18" rx="1.5" fill="#6b6b66"/>
-            <g class="icon-ink" fill="none" stroke-width="2"><rect x="4" y="38" width="16" height="16" rx="1.5"/><rect x="24" y="38" width="16" height="16" rx="1.5"/><rect x="44" y="38" width="16" height="16" rx="1.5"/></g>
-            <g font-family="Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif" font-weight="700" font-size="13" text-anchor="middle">
-              <text x="12" y="22.5" fill="#fff">W</text><text x="32" y="22.5" fill="#111">O</text><text x="52" y="22.5" fill="#fff">R</text>
-              <text class="icon-given" x="12" y="51">D</text>
-            </g>
-          </svg>
-          <div><h2>Word</h2><p>Find the five-letter word in six tries. Daily word.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/snake/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
-            <path class="icon-ink" d="M13 46h18V30h18" fill="none" stroke-width="7" stroke-linejoin="miter"/>
-            <circle cx="49" cy="17" r="5" fill="#b3201e"/>
-          </svg>
-          <div><h2>Snake</h2><p>Steer, eat apples, grow longer. Three speeds.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/xiangqi/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
-            <g class="icon-ink" stroke-width="1.5" fill="none"><path d="M4 32h56M32 4v56M4 18h56M4 46h56M18 4v56M46 4v56"/></g>
-            <circle class="icon-paper" cx="18" cy="46" r="12" stroke="#b3201e" stroke-width="2.5"/>
-            <circle class="icon-paper icon-ink" cx="46" cy="18" r="12" stroke-width="2.5"/>
-            <g class="icon-cjk" font-size="13" font-weight="700" text-anchor="middle">
-              <text x="18" y="50.5" fill="#b3201e">帥</text><text class="icon-given" x="46" y="22.5">將</text>
-            </g>
-          </svg>
-          <div><h2>Chinese Chess</h2><p lang="zh-Hant" class="sub">象棋</p><p>Two players, one phone. Take turns.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/letters/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
-            <g class="icon-given" font-size="13" font-weight="700" text-anchor="end" style="font-family: ui-monospace, Menlo, Consolas, monospace">
-              <text x="52" y="21">AB</text><text x="52" y="35">CA</text><text x="52" y="54">DEB</text>
-            </g>
-            <text class="icon-given" x="13" y="35" font-size="13" font-weight="700">+</text>
-            <path class="icon-ink" d="M11 40.5h43" stroke-width="2.5"/>
-            <text class="icon-pencil" x="27" y="29" font-size="8" font-weight="500" text-anchor="middle">7</text>
-          </svg>
-          <div><h2>Letter Sums</h2><p>Crack the digits. Each letter is one digit.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/hidden/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
-            <g class="icon-ink" stroke-width="1.5" fill="none">
-              <rect x="30" y="10" width="9" height="9" rx="1"/><rect x="41" y="10" width="9" height="9" rx="1"/>
-              <rect x="41" y="37" width="9" height="9" rx="1"/>
-            </g>
-            <path class="icon-ink" d="M21 23q5 9 0 18M21 23h33M28 50h24" stroke-width="2.5" fill="none"/>
-            <g class="icon-given" font-size="11" font-weight="700" text-anchor="middle">
-              <text x="14" y="36">7</text><text x="34.5" y="36">8</text><text x="45.5" y="36">4</text><text x="34.5" y="45">7</text>
-            </g>
-            <text class="icon-pencil" x="45.5" y="18" font-size="8" font-weight="500" text-anchor="middle">2</text>
-          </svg>
-          <div><h2>Hidden Sums</h2><p>Fill in the long division and multiplication.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/calcudoku/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/>
-            <g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g>
-            <path class="icon-ink" d="M23 5v36M5 23h18M41 23v36M23 41h36" stroke-width="3" fill="none"/>
-            <g class="icon-given" font-size="8" font-weight="700"><text x="8" y="13">6×</text><text x="26" y="13">3−</text><text x="44" y="31">7+</text></g>
-            <text class="icon-pencil" x="14" y="37" font-size="13" font-weight="500" text-anchor="middle">2</text>
-          </svg>
-          <div><h2>CalcuDoku</h2><p>Each row and column once; cages add up to the target.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/futoshiki/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
-            <g class="icon-ink" stroke-width="1.5" fill="none"><rect x="10" y="10" width="17" height="17"/><rect x="37" y="10" width="17" height="17"/><rect x="10" y="37" width="17" height="17"/><rect x="37" y="37" width="17" height="17"/></g>
-            <g class="icon-ink" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15l-4 3.5 4 3.5"/><path d="M15 34l3.5-4 3.5 4"/></g>
-            <text class="icon-given" x="18.5" y="23" font-size="12" font-weight="700" text-anchor="middle">1</text>
-            <text class="icon-pencil" x="45.5" y="23" font-size="12" font-weight="500" text-anchor="middle">3</text>
-          </svg>
-          <div><h2>Futoshiki</h2><p>Numbers once per row and column, with &lt; and &gt; signs.</p></div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="games/skyscrapers/">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect class="icon-paper icon-ink" x="14" y="14" width="40" height="40" stroke-width="3"/>
-            <g class="icon-ink" stroke-width="1" fill="none"><path d="M27.3 14v40M40.6 14v40M14 27.3h40M14 40.6h40"/></g>
-            <g class="icon-ink" stroke-width="2" fill="none"><path d="M17 51v-7h7v7M30.3 51V37h7v14M43.6 51V31h7v20"/></g>
-            <g class="icon-given" font-size="10" font-weight="700" text-anchor="middle"><text x="6" y="51">3</text><text x="20.6" y="10">2</text></g>
-          </svg>
-          <div><h2>Skyscrapers</h2><p>Tower heights; edge clues say how many you see.</p></div>
-        </a>
-      </li>
-    </ul>
-    <a class="stats-link" href="stats/">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>
-      <b>Stats</b><span>Played, streaks and bests</span>
-      <svg class="ic go" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </a>
+    <section id="continue-wrap" aria-label="Continue" hidden>
+      <a id="continue" class="continue"></a>
+      <p id="continue-more" hidden></p>
+    </section>
+    <section id="today" aria-labelledby="today-h">
+      <h2 class="t-head" id="today-h">Today <small id="today-count"></small></h2>
+      <ul class="today" id="today-list"></ul>
+    </section>
+    <div id="groups"></div>
     <footer>
-      <span id="offline-status">Loading…</span>
-      <span id="app-version"></span>
-      <button type="button" class="btn" id="check-update" hidden>Check for updates</button>
-      <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
-      <button type="button" class="btn" id="fx-haptic" data-fx-haptic aria-pressed="false" hidden title="A short buzz with each effect">Vibrate</button>
-      <div class="theme-switch" role="group" aria-label="Theme" data-theme-switch>
-        <button type="button" class="btn" data-theme-set="auto" aria-pressed="true" title="Follow the phone's light or dark setting">Auto</button>
-        <button type="button" class="btn" data-theme-set="light" aria-pressed="false">Light</button>
-        <button type="button" class="btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+      <div class="f-row">
+        <a class="btn stats-link" href="stats/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Stats</a>
+        <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
+        <button type="button" class="btn" id="fx-haptic" data-fx-haptic aria-pressed="false" hidden title="A short buzz with each effect">Vibrate</button>
+        <div class="theme-switch" role="group" aria-label="Theme" data-theme-switch>
+          <button type="button" class="btn" data-theme-set="auto" aria-pressed="true" title="Follow the phone's light or dark setting">Auto</button>
+          <button type="button" class="btn" data-theme-set="light" aria-pressed="false">Light</button>
+          <button type="button" class="btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div class="f-row f-meta">
+        <span id="offline-status">Loading…</span>
+        <span id="app-version"></span>
+        <button type="button" class="btn" id="check-update" hidden>Check for updates</button>
       </div>
       <span id="update-status" role="status" aria-live="polite"></span>
     </footer>
   </main>
-  <script>
-    // "Continue: <code> <mm:ss>" on the Sudoku card when a game is in progress.
-    // pageshow also runs when the browser's Back button restores this page from its cache.
-    var ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    window.addEventListener('pageshow', function () {
-      var el = document.getElementById('sudoku-continue');
-      el.hidden = true;
-      try {
-        var s = JSON.parse(localStorage.getItem('og.sudoku.v1'));
-        if (!s || s.solved || !s.code || !((s.history && s.history.length) || s.elapsed >= 1000)) return;
-        var t = Math.floor((+s.elapsed || 0) / 1000), m = Math.floor(t / 60), sec = t % 60;
-        // textContent stays "Continue: <code> <mm:ss>"; the spans only style it.
-        var parts = [['c-lbl', 'Continue:'], ['c-code', s.code], ['c-time', (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec]];
-        el.textContent = '';
-        parts.forEach(function (p, i) {
-          if (i) el.appendChild(document.createTextNode(' '));
-          var sp = document.createElement('span'); sp.className = p[0]; sp.textContent = p[1]; el.appendChild(sp);
-        });
-        el.insertAdjacentHTML('beforeend', ARROW);
-        el.hidden = false;
-      } catch (e) { /* no or bad save: no line */ }
-    });
-  </script>
+  <script src="js/stats.js"></script>
+  <script src="js/menu.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/app.js" data-root="./"></script>
 </body>

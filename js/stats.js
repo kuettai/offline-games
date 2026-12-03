@@ -1,5 +1,6 @@
 // Shared game stats for every game, in one versioned localStorage key.
-//   Stats.record(gameId, { result: 'win' | 'loss' | 'end', score, timeMs, level, extra })
+//   Stats.record(gameId, { result: 'win' | 'loss' | 'end', score, timeMs, level, extra, daily })
+// daily: true when the game won is today's daily puzzle (the menu's Today ticks; Stats.dailyDone).
 // Per game: played, won, win %, current and best day streak, best score and
 // best time per level, totals of numeric `extra` values, and a distribution
 // (for example Word's guesses). Every game in the menu must be registered at
@@ -106,6 +107,7 @@
       g.streak = 1;
     }
     if (g.streak > g.bestStreak) g.bestStreak = g.streak;
+    if (r.daily && result === 'win') g.dailyDay = today;
     var lv = r.level != null ? String(r.level) : 'all';
     var b = g.best[lv] || (g.best[lv] = {});
     if (typeof r.score === 'number' && isFinite(r.score) && !(b.score >= r.score)) {
@@ -146,6 +148,12 @@
     };
   }
 
+  // True when today's daily puzzle of this game was solved (Stats.record with daily: true).
+  function dailyDone(id, now) {
+    var g = readAll().games[id];
+    return !!(g && g.dailyDay && g.dailyDay === dayKey(now || new Date()));
+  }
+
   function reset(id) {
     var data = readAll(), s = ls();
     delete data.games[id];
@@ -162,7 +170,7 @@
 
   var Stats = {
     KEY: KEY, record: record, summary: summary, reset: reset, register: register,
-    games: function () { return REG.slice(); }, get: reg, dayKey: dayKey,
+    games: function () { return REG.slice(); }, get: reg, dayKey: dayKey, dailyDone: dailyDone,
     _setStorage: function (s) { store = s; }  // tests only
   };
 

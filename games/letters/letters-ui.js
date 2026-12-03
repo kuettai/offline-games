@@ -367,7 +367,8 @@
     S.won = how;
     if (how === 'solve') S.hintText = '';
     var prev = bestTime();
-    if (window.Stats) Stats.record('letters', { result: 'win', timeMs: S.elapsed, level: 'l' + S.level, extra: { hints: S.hints, mistakes: S.mistakes } });
+    if (window.Stats) Stats.record('letters', { result: 'win', timeMs: S.elapsed, level: 'l' + S.level, extra: { hints: S.hints, mistakes: S.mistakes },
+      daily: !!S.daily && S.daily === Letters.dateKey() });
     showResult(prev && S.elapsed < prev ? ' (new best!)' : '');
     if (FX) { FX.confetti(); FX.vibrate(30); }
   }

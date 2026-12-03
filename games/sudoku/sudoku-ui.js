@@ -251,7 +251,8 @@
       best[S.difficulty] = S.elapsed;
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
     }
-    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: S.difficulty, extra: S.assist ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes } });
+    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: S.difficulty, extra: S.assist ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes },
+      daily: !!S.daily && S.daily === Sudoku.dateKey() });
     showResult(isBest && prev ? ' (new best!)' : '');
     return true;
   }

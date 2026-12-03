@@ -70,7 +70,7 @@ const widest = (mode, lv) => {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  check((await page.textContent('a.card[href="games/hidden/"] h2')) === 'Hidden Sums' &&
+  check((await page.textContent('a.card[href="games/hidden/"] h3')) === 'Hidden Sums' &&
     (await page.textContent('a.card[href="games/hidden/"] p')).includes('long division'), 'menu has a Hidden Sums card, "Fill in the long division..."');
   check(await page.locator('a.card').count() >= 7, 'menu lists at least 7 games (the exact count is in e2e-games.js)');
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];

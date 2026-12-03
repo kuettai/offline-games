@@ -58,7 +58,7 @@ const firstTwist = (lv, none) => {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  check((await page.textContent('a.card[href="games/letters/"] h2')) === 'Letter Sums' &&
+  check((await page.textContent('a.card[href="games/letters/"] h3')) === 'Letter Sums' &&
     (await page.textContent('a.card[href="games/letters/"] p')).includes('Crack the digits'), 'menu has a Letter Sums card, "Crack the digits"');
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(/^v1\.([5-9]|\d{2,})\.\d+$/.test(CV), 'CACHE_VERSION is v1.5.0 or later: ' + CV);
