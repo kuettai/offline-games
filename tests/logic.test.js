@@ -719,3 +719,76 @@ test('xiangqi: replay rebuilds a saved game from its move list and stops at a ba
   const d = X.create(); X.agreeDraw(d);
   assert.deepEqual(d.result, { winner: null, reason: 'agreed' });
 });
+
+// ---------- Sudoku effects rules (v1.4.0) ----------
+test('sudoku combo: 3 correct entries inside 10 s make a combo, and it grows', () => {
+  let c = null;
+  c = Sudoku.comboStep(c, 0, true); assert.equal(c.n, 0);
+  c = Sudoku.comboStep(c, 3000, true); assert.equal(c.n, 0);
+  c = Sudoku.comboStep(c, 6000, true); assert.equal(c.n, 3, 'third quick correct entry: x3');
+  c = Sudoku.comboStep(c, 9000, true); assert.equal(c.n, 4, 'x4');
+  c = Sudoku.comboStep(c, 9999, true); assert.equal(c.n, 5, 'x5: the entry at 0 is 9999 ms old, still inside');
+  c = Sudoku.comboStep(c, 10000, true); assert.equal(c.n, 5, 'the entry at 0 is now 10 s old and drops out');
+});
+
+test('sudoku combo: slow entries never combo; the window slides', () => {
+  let c = null;
+  for (const t of [0, 5500, 11000, 16500, 22000]) { c = Sudoku.comboStep(c, t, true); assert.equal(c.n, 0, 'at ' + t); }
+  c = Sudoku.comboStep(null, 0, true);
+  c = Sudoku.comboStep(c, 9000, true);
+  c = Sudoku.comboStep(c, 12000, true);
+  assert.equal(c.n, 0, 'the entry at 0 has left the window at 12 s: only 2 inside');
+  c = Sudoku.comboStep(c, 15000, true);
+  assert.equal(c.n, 3, '9, 12 and 15 s are inside one window');
+});
+
+test('sudoku combo: a wrong entry resets it (notes and erases are never passed in)', () => {
+  let c = null;
+  c = Sudoku.comboStep(c, 0, true);
+  c = Sudoku.comboStep(c, 1000, true);
+  c = Sudoku.comboStep(c, 2000, false);
+  assert.deepEqual(c, { times: [], n: 0 });
+  c = Sudoku.comboStep(c, 3000, true);
+  c = Sudoku.comboStep(c, 4000, true);
+  assert.equal(c.n, 0, 'only 2 since the wrong one');
+  c = Sudoku.comboStep(c, 5000, true);
+  assert.equal(c.n, 3);
+});
+
+// A solved grid, for Assist and unit checks.
+const AS_SOL = '812753649943682175675491283154237896369845721287169534521974368438526917796318452'.split('').map(Number);
+const inUnitOf = (i, k) => (i / 9 | 0) === (k / 9 | 0) || i % 9 === k % 9 || Sudoku.BOX[i] === Sudoku.BOX[k];
+
+test('sudoku assist: a row, column or box is shaded only when all 9 cells hold the right digit', () => {
+  // One hole in every row, column and box, so nothing is complete.
+  const holes = [0, 12, 24, 28, 40, 52, 56, 68, 80];
+  const v = AS_SOL.slice(); holes.forEach((i) => { v[i] = 0; });
+  let s = Sudoku.assistShade(v, AS_SOL, 0);
+  assert.equal(s.done.filter(Boolean).length, 0, 'every unit has a hole: nothing shaded');
+  assert.equal(s.zone.filter(Boolean).length, 0, 'no digit chosen: no zone');
+  // A partial row stays clear: row 0 has 8 of 9.
+  assert.ok(!s.done[1] && !s.done[8], 'partial row 0 is not shaded');
+  // Filling cell 0 correctly completes row 0, column 0 and box 0, and only those.
+  v[0] = AS_SOL[0];
+  s = Sudoku.assistShade(v, AS_SOL, 0);
+  for (let i = 0; i < 81; i++) assert.equal(s.done[i], inUnitOf(i, 0), 'cell ' + i);
+  assert.deepEqual(Sudoku.completedUnits(v, AS_SOL, 0).map((u) => u.kind), ['row', 'col', 'box']);
+  // A wrong digit fills the row but does not shade it.
+  v[0] = AS_SOL[0] === 9 ? 1 : AS_SOL[0] + 1;
+  s = Sudoku.assistShade(v, AS_SOL, 0);
+  assert.equal(s.done.filter(Boolean).length, 0, 'wrong digit: row 0 is full but not shaded');
+  assert.deepEqual(Sudoku.completedUnits(v, AS_SOL, 0), []);
+});
+
+test('sudoku assist: a chosen digit shades every row, column and box that already has it', () => {
+  const v = new Array(81).fill(0);
+  v[0] = 5;           // row 0, column 0, box 0
+  v[40] = 5;          // row 4, column 4, box 4
+  const s = Sudoku.assistShade(v, AS_SOL, 5);
+  for (let i = 0; i < 81; i++) assert.equal(s.zone[i], inUnitOf(i, 0) || inUnitOf(i, 40), 'cell ' + i);
+  // Clear cells (where a 5 can go): 7 rows x 7 columns, minus the 8 such cells in boxes 0 and 4.
+  assert.equal(s.zone.filter((z) => !z).length, 49 - 8);
+  assert.ok(!s.zone[60] && !s.zone[80] && s.zone[20] && s.zone[30], 'cells 60 and 80 are open for 5; 20 (box 0) and 30 (box 4) are not');
+  assert.equal(Sudoku.assistShade(v, AS_SOL, 7).zone.filter(Boolean).length, 0, 'a digit not on the board shades nothing');
+  assert.equal(s.done.filter(Boolean).length, 0, 'an almost empty board has no complete unit');
+});

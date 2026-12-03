@@ -281,7 +281,61 @@
     return formatCode(difficulty, h % MAX_SEED);
   }
 
+  // ---- effects rules (no DOM; the UI only draws what these return) ----
+  // Combo: the correct entries made in the last COMBO_MS, with no wrong entry since.
+  // combo.n >= 3 is a combo ("Combo x3", x4, ...). Notes, erases and undo are not
+  // passed in, so they neither count nor reset. t is a time in ms (Date.now()).
+  var COMBO_MS = 10000, COMBO_MIN = 3;
+  function comboStep(combo, t, correct) {
+    if (!correct) return { times: [], n: 0 };
+    var times = (combo && combo.times || []).filter(function (x) { return t - x < COMBO_MS; });
+    times.push(t);
+    return { times: times, n: times.length >= COMBO_MIN ? times.length : 0 };
+  }
+
+  // Cell indexes of the row, column and box through cell i.
+  function units(i) {
+    var r = (i / 9) | 0, c = i % 9, b = BOX[i], row = [], col = [], box = [];
+    for (var j = 0; j < 81; j++) {
+      if (((j / 9) | 0) === r) row.push(j);
+      if (j % 9 === c) col.push(j);
+      if (BOX[j] === b) box.push(j);
+    }
+    return [{ kind: 'row', cells: row }, { kind: 'col', cells: col }, { kind: 'box', cells: box }];
+  }
+  function unitDone(values, solution, cells) {
+    for (var k = 0; k < cells.length; k++) if (values[cells[k]] !== solution[cells[k]]) return false;
+    return true;
+  }
+  // The row, column and box through cell i that are now filled correctly.
+  function completedUnits(values, solution, i) {
+    return units(i).filter(function (u) { return unitDone(values, solution, u.cells); });
+  }
+
+  // Assist shading for the board.
+  // done[i]: cell i is in a row, column or box whose 9 cells all hold the right digit.
+  // zone[i]: digit d is already somewhere in cell i's row, column or box (so d cannot go in i).
+  //          Uses what is on the board, wrong entries included: that is what the player sees.
+  // A cell can be both; the UI draws done over zone, never darker for overlaps.
+  var ALL_UNITS = [];
+  for (var u = 0; u < 9; u++) {
+    ALL_UNITS.push(units(u * 9)[0].cells, units(u)[1].cells, units(Math.floor(u / 3) * 27 + (u % 3) * 3)[2].cells);
+  }
+  function assistShade(values, solution, d) {
+    var done = new Array(81).fill(false), zone = new Array(81).fill(false);
+    ALL_UNITS.forEach(function (cells) {
+      if (unitDone(values, solution, cells)) cells.forEach(function (j) { done[j] = true; });
+      if (d && cells.some(function (j) { return values[j] === d; })) cells.forEach(function (j) { zone[j] = true; });
+    });
+    return { done: done, zone: zone };
+  }
+
   var api = {
+    COMBO_MS: COMBO_MS,
+    COMBO_MIN: COMBO_MIN,
+    comboStep: comboStep,
+    completedUnits: completedUnits,
+    assistShade: assistShade,
     BOX: BOX,
     DIFFICULTIES: DIFFICULTIES,
     ORDER: ORDER,

@@ -4,6 +4,8 @@
   'use strict';
   var KEY = 'og.sudoku.v1';
   var BEST_KEY = 'og.sudoku.best';
+  var SET_KEY = 'og.sudoku.settings';
+  var FX = window.FX || null;
   var $ = function (id) { return document.getElementById(id); };
   var boardEl = $('board'), padEl = $('pad'), notesBtn = $('notes'), undoBtn = $('undo');
   var eraseBtn = $('erase'), newBtn = $('new'), diffSel = $('difficulty');
@@ -14,6 +16,7 @@
   var PAUSE_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>';
   var pauseBtn = $('pause'), pauseOv = $('pause-ov'), resumeBtn = $('resume'), liveEl = $('pause-live');
   var mainEl = document.querySelector('.sudoku');
+  var assistBtn = $('assist'), assistTag = $('assist-tag');
 
   // Row, column and box neighbours of each cell.
   var PEERS = [];
@@ -34,6 +37,10 @@
   var runningSince = 0;  // Date.now() when the clock last started; 0 = paused
   var lastSaved = 0;
   var toastTimer = 0;
+  var combo = null;      // Sudoku.comboStep state; not saved
+  var pick = 0;          // last digit tapped or typed: Assist shades for it when the selected cell is empty
+  var assist = false;    // Assist setting (saved in SET_KEY)
+  try { assist = !!JSON.parse(localStorage.getItem(SET_KEY)).assist; } catch (e) { /* off */ }
 
   // ---- build DOM ----
   for (var k = 0; k < 81; k++) {
@@ -109,8 +116,10 @@
         history: [],
         mistakes: 0,
         solved: false,
-        paused: false
+        paused: false,
+        assist: assist   // Assist was on at some point in this game (Stats extra)
       };
+      combo = null;
       sel = firstEmpty();
       diffSel.value = c.difficulty;
       statusEl.textContent = '';
@@ -176,7 +185,8 @@
   function input(v) {
     if (!S || S.solved || S.paused || S.puzzle[sel]) return;
     startClock();
-    var i = sel;
+    var i = sel, entered = 0;
+    if (v) pick = v;
     if (notesMode && v) {
       if (S.values[i]) return;
       record([i]);
@@ -193,11 +203,33 @@
       if (v) {
         PEERS[i].forEach(function (p) { S.notes[p] &= ~bit; });
         if (v !== S.solution[i]) S.mistakes++;
+        entered = v;
       }
     }
-    checkWin();
+    var won = checkWin();
     save();
     render();
+    if (entered) celebrate(i, entered === S.solution[i], won);
+  }
+
+  // Effects only: reads the state after the move, changes nothing.
+  function celebrate(i, correct, won) {
+    combo = Sudoku.comboStep(combo, Date.now(), correct);
+    if (!FX || !correct) return;
+    var el = cells[i];
+    if (won) { FX.dismiss(timerEl); FX.confetti(); FX.vibrate(30); return; }
+    FX.pop(el); FX.glow(el);
+    Sudoku.completedUnits(S.values, S.solution, i).forEach(function (u) {
+      // Sweep outward from the cell just filled.
+      var order = u.cells.slice().sort(function (a, b) { return Math.abs(a - i) - Math.abs(b - i); });
+      FX.sweep(order.map(function (j) { return cells[j]; }));
+    });
+    if (combo.n) {
+      var extra = combo.n - Sudoku.COMBO_MIN;
+      FX.burst(el, 12 + extra * 5, 1 + extra * 0.15);
+      FX.badge(timerEl, 'Combo x' + combo.n, { level: extra, place: 'left' });
+      FX.vibrate(15);
+    }
   }
 
   function undo() {
@@ -211,7 +243,7 @@
   }
 
   function checkWin() {
-    for (var i = 0; i < 81; i++) if (S.values[i] !== S.solution[i]) return;
+    for (var i = 0; i < 81; i++) if (S.values[i] !== S.solution[i]) return false;
     stopClock();
     S.solved = true;
     var best = loadBest(), prev = best[S.difficulty], isBest = !prev || S.elapsed < prev;
@@ -219,8 +251,9 @@
       best[S.difficulty] = S.elapsed;
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
     }
-    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: S.difficulty, extra: { mistakes: S.mistakes } });
+    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: S.difficulty, extra: S.assist ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes } });
     showResult(isBest && prev ? ' (new best!)' : '');
+    return true;
   }
 
   function showResult(bestNote) {
@@ -281,6 +314,8 @@
   // ---- render ----
   function render() {
     var sv = S.values[sel];
+    var ad = assist ? (sv || pick) : 0;
+    var sh = assist ? Sudoku.assistShade(S.values, S.solution, ad) : null;
     var placed = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     var focused = document.activeElement && document.activeElement.classList.contains('cell');
     for (var i = 0; i < 81; i++) {
@@ -294,6 +329,7 @@
       if (i === sel) cls += ' sel';
       else if (sv && v === sv) cls += ' same';
       else if (PEERS[sel].indexOf(i) >= 0) cls += ' rel';
+      if (sh) { if (sh.done[i]) cls += ' a-done'; else if (sh.zone[i]) cls += ' a-zone'; }
       var el = cells[i];
       el.className = cls;
       el.tabIndex = i === sel ? 0 : -1;
@@ -316,7 +352,12 @@
       }
       el.setAttribute('aria-label', label);
     }
-    padBtns.forEach(function (b, idx) { b.classList.toggle('done', placed[idx + 1] === 9); });
+    padBtns.forEach(function (b, idx) {
+      b.classList.toggle('done', placed[idx + 1] === 9);
+      b.classList.toggle('pick', idx + 1 === ad);
+    });
+    assistBtn.setAttribute('aria-pressed', String(assist));
+    assistTag.hidden = !assist;
     mistakesEl.textContent = 'Mistakes: ' + S.mistakes;
     codeEl.textContent = S.code || '–';
     dailyTag.hidden = !(S.daily && S.daily === Sudoku.dateKey());
@@ -407,6 +448,12 @@
     if (t) input(+t.dataset.n);
   });
   eraseBtn.addEventListener('click', function () { input(0); });
+  assistBtn.addEventListener('click', function () {
+    assist = !assist;
+    try { localStorage.setItem(SET_KEY, JSON.stringify({ assist: assist })); } catch (e) { /* ignore */ }
+    if (assist && S && !S.solved) { S.assist = true; save(); }
+    if (S) render();
+  });
   pauseBtn.addEventListener('click', function () { if (S && S.paused) resume(); else pause(); });
   resumeBtn.addEventListener('click', resume);
   undoBtn.addEventListener('click', undo);
@@ -480,6 +527,7 @@
   S = load();
   var linked = Sudoku.parseCode(new URLSearchParams(location.search).get('p'));
   if (S) {
+    if (assist && !S.solved) S.assist = true;
     diffSel.value = S.difficulty;
     sel = firstEmpty();
     if (S.paused) save();  // load() opens a game in progress paused; keep that

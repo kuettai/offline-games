@@ -6,6 +6,11 @@
   --entered: var(--pencil);
   --sel: var(--accent-soft);
   --rel: color-mix(in srgb, var(--fg) 6%, var(--card));
+  /* Assist: a full row/column/box is a darker paper; where the chosen digit
+     cannot go is a pale pencil wash with fine pencil hatching. */
+  --a-done: color-mix(in srgb, var(--fg) 16%, var(--card));
+  --a-zone: color-mix(in srgb, var(--pencil) 8%, var(--card));
+  --a-hatch: color-mix(in srgb, var(--pencil) 65%, var(--card));
   /* Tools and pad use the full width they have, so pad keys stay wide at 320px. */
   --wide: max(var(--board), min(100%, 460px));
   max-width: 560px;
@@ -41,6 +46,8 @@
 .pause-btn { min-height: 44px; min-width: 44px; padding: 0; }
 .pause-btn .ic { width: 18px; height: 18px; }
 .tag { background: var(--spot); color: var(--spot-fg); border-radius: 2px; padding: 0 5px; font-size: .75rem; font-weight: 700; }
+.tag.tag-line { background: none; color: var(--fg); border: 1px solid var(--fg); padding: 0 4px; }
+.tag[hidden] { display: none; }
 
 .board {
   width: var(--board);
@@ -104,6 +111,9 @@
 .cell.bb { border-bottom: 2px solid var(--fg); }
 .cell.given { color: var(--given); font-family: var(--serif); font-weight: 700; font-size: calc(var(--board) / 9 * .6); }
 .cell.rel { background: var(--rel); }
+/* Assist. Overlaps never stack: done wins over zone, same-digit and selected win over both. */
+.cell.a-zone { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--a-hatch) 5px 6px), var(--a-zone); }
+.cell.a-done { background: var(--a-done); }
 .cell.same { background: var(--sel); }
 .cell.sel { background: var(--accent); color: var(--accent-fg); }
 /* A mistake is red AND struck through, so it does not rely on colour. */
@@ -138,6 +148,10 @@
 .pad { grid-template-columns: repeat(9, 1fr); gap: 4px; }
 .pad .btn { padding: 0; font-family: var(--serif); font-size: 1.6rem; font-weight: 700; min-height: 52px; min-width: 0; }
 .pad .btn.done { opacity: .35; }
+/* The digit Assist is shading for: underlined, like a pencil mark. */
+.pad .btn.pick { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; text-decoration-color: var(--pencil); }
+.settings { width: var(--wide); min-width: 270px; display: flex; gap: 6px; justify-content: center; }
+.settings .btn { flex: 1; max-width: 160px; padding: 6px 10px; font-size: .9rem; }
 @media (max-width: 360px) { .tools { gap: 4px; } .tools .btn { font-size: .85rem; } }
 
 .hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; }
@@ -170,3 +184,10 @@
 .code-input[aria-invalid="true"] { border-color: var(--danger); }
 .overlay .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 12px; font-size: .9rem; }
 
+@media (prefers-color-scheme: dark) {
+  .sudoku {
+    --a-done: color-mix(in srgb, var(--fg) 17%, var(--card));
+    --a-zone: color-mix(in srgb, var(--pencil) 9%, var(--card));
+    --a-hatch: color-mix(in srgb, var(--pencil) 50%, var(--card));
+  }
+}

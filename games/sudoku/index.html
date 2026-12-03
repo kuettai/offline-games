@@ -29,7 +29,7 @@
   </header>
   <main class="sudoku">
     <div class="info">
-      <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span><span id="assist-tag" class="tag tag-line" hidden title="Assist shading is on">Assist</span></span><b id="code" class="code">&ndash;</b></span>
       <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
       <span id="mistakes">Mistakes: 0</span>
     </div>
@@ -58,6 +58,10 @@
       <button id="share" class="btn" type="button" title="Share this puzzle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
     </div>
     <div id="pad" class="pad" aria-label="Number pad"></div>
+    <div class="settings">
+      <button id="assist" class="btn" type="button" aria-pressed="false" title="Shade full rows, columns and boxes, and where the chosen digit cannot go">Assist</button>
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
     <p class="hint">Keys: arrows move, 1–9 enter, Backspace erases, N notes, U undo, P pause, Esc resume. Timer pauses when you leave.</p>
   </main>
   <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
@@ -98,6 +102,7 @@
   <script src="lists/master.js"></script>
   <script src="lists/extreme.js"></script>
   <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
   <script src="sudoku.js"></script>
   <script src="sudoku-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
