@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stack Tac Toe · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="stacktac.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <h1>Stack Tac Toe</h1>
+    <span></span>
+  </header>
+  <div class="band" id="band">
+    <div class="band-in">
+      <p class="turn" id="turn" role="status" aria-live="polite"></p>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>
+  <main class="stk" id="stk">
+    <div class="tray top" id="tray-top" role="group"></div>
+    <div class="board-wrap">
+      <div class="board" id="board" role="group" aria-label="Board. Pick a piece, then a marked square."></div>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <div class="tray bot" id="tray-bot" role="group"></div>
+    <p class="turn bot-turn" id="turn-bot" aria-hidden="true"></p>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back the last move (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="resign" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Resign</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+    </div>
+    <div class="view" role="group" aria-label="View">
+      <button id="rotate" class="btn" type="button" aria-pressed="false" title="Turn the board so the player to move sees it from their side">Rotate each turn</button>
+      <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: the top player's words are upside down">Face-to-face</button>
+      <button id="big" class="btn" type="button" aria-pressed="false" title="4 x 4 board, 3 of each size, four in a row wins">4 x 4</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div id="howto-pic" class="ex" aria-hidden="true"></div>
+        <div>
+          <p>Get three of your pieces in a row: across, down or corner to corner.</p>
+          <p>Each player has six cups: two small, two medium, two large. On your turn, put a cup from your side on an empty square, or move one of your cups on the board.</p>
+          <p>A cup may cover any <b>smaller</b> cup, yours or the other player's. Only the top cup counts. The cup underneath stays and shows again when the top one moves.</p>
+          <p>Careful: if you lift a cup and that shows the other player's row, they win, unless the same cup lands on that row.</p>
+          <p class="muted">Same position three times is a draw. Hold a square to see how many cups are in it. 4 x 4: three of each size, four in a row wins.</p>
+        </div>
+      </div>
+    </details>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="stacktac.js"></script>
+  <script src="stacktac-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
