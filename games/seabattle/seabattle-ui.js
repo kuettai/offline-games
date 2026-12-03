@@ -190,7 +190,7 @@
     rules += c.touch ? '. Ships may touch' : '. Ships may not touch';
     rules += c.again ? '. A hit shoots again.' : '. One shot a turn.';
     stage.innerHTML = '<p class="msg" id="msg" role="status" aria-live="polite"></p>';
-    setupSea = sea('own', P(p) + '\'s sea. Pick a ship, then tap where its front goes.');
+    setupSea = sea('own', P(p) + '\u2019s sea. Pick a ship, then tap where its front goes.');
     stage.appendChild(setupSea);
     var tray = document.createElement('div');
     tray.className = 'fleet-tray'; tray.id = 'tray';
@@ -436,7 +436,7 @@
     if (!SB.setFleet(st, p, draft)) { msg('Place every ship first.', 'bad'); return; }
     draft = []; sel = null; vert = false;
     save();
-    if (p === 0) showCover(1, 'pass', 'Player 1\'s ships are hidden. Player 2 places ships next.');
+    if (p === 0) showCover(1, 'pass', 'Player 1\u2019s ships are hidden. Player 2 places ships next.');
     else showCover(0, 'pass', 'Both fleets are hidden. Player 1 fires first.');
   }
 
@@ -444,14 +444,14 @@
   var targetSea = null, ownSea = null;
   function showBattle(p) {
     screen = 'battle'; viewer = p; aim = -1;
-    setBand(p, P(p) + '\'s turn');
+    setBand(p, P(p) + '\u2019s turn');
     var o = 1 - p;
     stage.innerHTML = '<p class="msg" id="msg" role="status" aria-live="polite"></p>';
     var cap = document.createElement('p');
     cap.className = 'sea-cap';
-    cap.innerHTML = mk(o) + '<span>' + P(o) + '\'s sea</span><span class="muted" id="tally"></span>';
+    cap.innerHTML = mk(o) + '<span>' + P(o) + '\u2019s sea</span><span class="muted" id="tally"></span>';
     stage.appendChild(cap);
-    targetSea = sea('target', P(o) + '\'s sea. Tap a square, then tap it again to fire.');
+    targetSea = sea('target', P(o) + '\u2019s sea. Tap a square, then tap it again to fire.');
     stage.appendChild(targetSea);
     var act = document.createElement('div');
     act.className = 'act';
@@ -487,7 +487,7 @@
     var l = st.last;
     if (l && l.p === o) {
       msg(P(o) + ' fired at ' + nm(l.idx) + ': <b>' + (l.res === 'miss' ? 'Miss' : l.res === 'hit' ? 'Hit' : sunkLabel(l.ship)) + '</b>. Your turn.');
-    } else msg('Pick a square on ' + P(o) + '\'s sea.');
+    } else msg('Pick a square on ' + P(o) + '\u2019s sea.');
   }
   function renderBattle(passing) {
     if (!targetSea) return;
@@ -640,14 +640,14 @@
       var o = 1 - p, f = document.createElement('figure');
       f.className = 'both-sea p' + p;
       var a = SB.accuracy(st, o);
-      f.innerHTML = '<figcaption>' + mk(p) + '<b>' + P(p) + '\'s fleet</b><span class="muted">' +
+      f.innerHTML = '<figcaption>' + mk(p) + '<b>' + P(p) + '\u2019s fleet</b><span class="muted">' +
         (st.shots[o].length ? P(o) + ' fired ' + st.shots[o].length + ', hit ' + SB.hits(st, o) + ' (' + a + '%)' : 'Not fired at') + '</span></figcaption>';
       var s = sea('view', '');
       f.appendChild(s);
       box.appendChild(f);
       var sunk = named(SB.sunkShips(st, p));
       paint(s, { kind: 'view', ships: named(st.fleets[p]), sunk: sunk, shots: st.shots[o], fleet: st.fleets[p] });
-      s.querySelector('.grid').setAttribute('aria-label', P(p) + '\'s fleet, ' + SB.hits(st, o) + ' of ' +
+      s.querySelector('.grid').setAttribute('aria-label', P(p) + '\u2019s fleet, ' + SB.hits(st, o) + ' of ' +
         st.fleets[p].reduce(function (t, x) { return t + x.len; }, 0) + ' ship squares hit');
     });
     $('show-both').hidden = true;
@@ -683,7 +683,7 @@
     cover.querySelector('.mk-big').outerHTML = mk(p, 'mk-big');
     var setup = st.phase === 'setup';
     $('cv-title').textContent = kind === 'pause' ? 'Paused' : 'Pass the phone to ' + P(p);
-    $('cv-text').textContent = text || (setup ? P(p) + ' is placing ships.' : P(p) + '\'s turn.') + ' The boards are hidden.';
+    $('cv-text').textContent = text || (setup ? P(p) + ' is placing ships.' : P(p) + '\u2019s turn.') + ' The boards are hidden.';
     rvLabel.textContent = 'I\'m ' + P(p) + ', show my board';
     revealBtn.classList.remove('armed', 'holding');
     $('cv-hint').textContent = 'Press and hold, or tap twice.';
@@ -725,7 +725,7 @@
     if (!shown) return;
     if (revealBtn.classList.contains('armed')) { clearTimeout(armT); reveal(); return; }
     revealBtn.classList.add('armed');
-    $('cv-hint').textContent = 'Tap again to show ' + P(cv.p) + '\'s board.';
+    $('cv-hint').textContent = 'Tap again to show ' + P(cv.p) + '\u2019s board.';
     clearTimeout(armT);
     armT = setTimeout(function () {
       revealBtn.classList.remove('armed');

@@ -16,15 +16,15 @@ body { --p1: var(--pencil); --p2: var(--spot); }
 }
 .hand, .status, .tools, .view, .deal, .howto, .hint { width: var(--board); }
 
-/* Turn band: the side's colour, its mark and words, a tinted strip across the page. */
+/* Turn band (same in all two-player games): full width, 10% tint of the mover's ink, 3px edge, serif 1.25rem. */
 .band {
   width: 100%; margin: 0; min-height: 46px; padding: 6px 12px;
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-family: var(--serif); font-weight: 700; font-size: 1.2rem;
+  font-family: var(--serif); font-weight: 700; font-size: 1.25rem;
   --c: var(--fg);
-  color: var(--c);
-  background: color-mix(in srgb, var(--c) 7%, var(--bg));
-  border-bottom: 2px solid color-mix(in srgb, var(--c) 55%, var(--bg));
+  color: color-mix(in srgb, var(--c) 70%, var(--fg));
+  background: color-mix(in srgb, var(--c) 10%, var(--bg));
+  border-bottom: 3px solid var(--c);
 }
 .band.p1 { --c: var(--p1); }
 .band.p2 { --c: var(--p2); }

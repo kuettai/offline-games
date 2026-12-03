@@ -7,6 +7,25 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.11.0
+
+- Three new games for two players on one phone, in the Two players group after Chinese Chess.
+  - **Stack Tac Toe**: tic-tac-toe with cups in three sizes, two of each.
+    - A bigger cup covers a smaller one, yours or theirs. Covered cups show again when the top cup moves.
+    - Three in a row wins. If lifting a cup shows the other player's row, they win, unless that cup lands on the row.
+    - The same position three times is a draw. A 4 × 4 variant: three of each size, four in a row.
+  - **Five Moves**: a 5 × 5 board, a master and four students each, and five move cards from our own deck of 16.
+    - Play one of your two cards to move a piece, then swap it for the spare.
+    - Win by taking the other master or by reaching their temple. Pass when no piece can move.
+    - Deal codes U-01234, Enter #, links. Undo, offer draw, resign.
+  - **Sea Battle**: hide your ships, pass the phone, take turns firing.
+    - Classic 10 × 10 (5, 4, 3, 3, 2) or Small 8 × 8 (4, 3, 3, 2). Options: ships may touch, hit = shoot again.
+    - A full-screen cover hides both boards between turns. Hold to show yours. No board is in the page while it is up.
+    - Win banner, then both boards shown. No undo.
+- One look for the three: Player 1 is blue with a circle, Player 2 is red with a triangle. A turn band across the page says whose turn it is, in their colour.
+- All three: saved games (open paused, or on the cover), pause (also when you leave the app), Rotate each turn or Face-to-face (Stack Tac Toe, Five Moves), resign, effects and stats (games, Player 1 wins, Player 2 wins, draws or best accuracy).
+- Tests: tests/logic-stacktac.test.js, tests/logic-fivemoves.test.js, tests/logic-seabattle.test.js, tests/e2e-stacktac.js, tests/e2e-fivemoves.js, tests/e2e-seabattle.js.
+
 ## v1.10.0
 
 - Three new word games, in the Word group with Word. Each has a daily puzzle in Today.

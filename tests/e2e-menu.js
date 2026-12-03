@@ -54,10 +54,10 @@ function check(ok, msg) {
     ['Maths puzzles', ['hidden', 'letters']],
     ['Word', ['word', 'hive', 'codewords', 'wordhunt']],
     ['Quick play', ['2048', 'snake']],
-    ['Two players', ['xiangqi']]
+    ['Two players', ['xiangqi', 'stacktac', 'fivemoves', 'seabattle']]
   ].map(([name, ids]) => ({ name, games: ids.map((id) => `games/${id}/`) }));
   check(JSON.stringify(groups) === JSON.stringify(want), 'groups in order with their games: ' + groups.map((g) => g.name + ' ' + g.games.length).join(', '));
-  check(await page.locator('a.card').count() === 14 && Menu.GAMES.length === 14, 'all 14 games have a card');
+  check(await page.locator('a.card').count() === 17 && Menu.GAMES.length === 17, 'all 17 games have a card');
   check(!(await page.isVisible('#continue')), 'no Continue bar before any game');
 
   // ---- every game is reachable from its card ----
@@ -67,7 +67,7 @@ function check(ok, msg) {
     await page.click(`a.card[href="${g.url}"]`);
     try { await page.waitForURL((u) => u.pathname.endsWith('/' + g.url), { timeout: 5000 }); await page.waitForSelector('h1', { timeout: 5000 }); reach++; } catch (e) { /* counted */ }
   }
-  check(reach === Menu.GAMES.length && reach === 14, `every card opens its game (${reach}/14)`);
+  check(reach === Menu.GAMES.length && reach === 17, `every card opens its game (${reach}/17)`);
   // Visiting games only opened them: nothing in progress yet except what each game starts by itself.
 
   // ---- fold a group: aria-expanded, hidden list, saved across reload ----

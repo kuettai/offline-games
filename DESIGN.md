@@ -105,3 +105,10 @@ iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows s
 - Word Hunt: the grid is a paper tray with a 3px ink frame; tiles are paper (`--bg`) with a 1px ink border, serif bold 0.42 of a tile (Qu 0.34). Tiles on the path are solid ink; the last one has a 3px pencil ring; a 6px pencil line at 55% joins the tile centres. Timer turns spot red in the last 15 s. Mode switch: one 3-part ruled control, the chosen part ink.
 - Minimum text: the Codewords square numbers at 13 × 13 (8px at 320px) are below the 12px floor; they are labels a player reads once per square, and the key shows the same numbers at 11px.
 
+## Two-player games (v1.11.0): Stack Tac Toe, Five Moves, Sea Battle
+- Player identity, the same in all three: Player 1 = `--pencil` + a circle, Player 2 = `--spot` + a triangle, on pieces, trays, bands, covers and dialogs. Never colour alone. Pencil is now also a player colour in these games.
+- Turn band: full width under the masthead, `color-mix(player 10%, --bg)`, a 3px solid edge in the player colour, serif bold 1.25rem, text 70% player into `--fg`, an 18-22px marker before "Player N’s turn" (curly apostrophe). Win: "Player N wins" plus the reason in muted sans.
+- Legal targets: an ink/pencil dot on an empty square, a dashed ring on a capture or cover. Last move: corner marks.
+- Stack Tac Toe: cups seen from above as inline SVG, three diameters (17/29/42 of 100) with 1/2/3 rim rings; win row tint + 4px ring.
+- Five Moves: master bigger and solid with a paper core, students outlined; triangles point forward for their owner; temples an inset square in the owner's colour.
+- Sea Battle: sea = paper squares with 1px `--line` gaps and a 2px ink frame; own ship `--fg` 20% (dark 24%) with a 2px ink outline; hit = `--spot` with a `--spot-fg` cross; miss = ink dot; sunk = 3px ink outline; aim = `--accent-soft` + 3px pencil ring. Cover: player 6% into `--bg`, 12px top edge, 64px marker, serif 2rem title, reveal button in the player colour with a 650 ms hold fill.

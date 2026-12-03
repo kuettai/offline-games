@@ -16,9 +16,9 @@
 .tools, .view, .tray, .bot-turn, .howto { width: min(var(--board), 440px); }
 .howto { min-width: 0; }
 
-/* Turn band: full width under the masthead, a light tint of the mover's ink and a 3px edge. */
+/* Turn band (same in all two-player games): full width, 10% tint of the mover's ink, 3px edge, serif 1.25rem. */
 .band {
-  background: color-mix(in srgb, var(--pc, var(--fg)) 9%, var(--bg));
+  background: color-mix(in srgb, var(--pc, var(--fg)) 10%, var(--bg));
   border-bottom: 3px solid var(--pc, var(--fg));
   transition: background-color .18s ease-out, border-color .18s ease-out;
 }

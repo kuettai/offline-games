@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.10.0';
+const CACHE_VERSION = 'v1.11.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -59,6 +59,21 @@ const PRECACHE = [
   './games/xiangqi/xiangqi.css',
   './games/xiangqi/xiangqi.js',
   './games/xiangqi/xiangqi-ui.js',
+  './games/stacktac/',
+  './games/stacktac/index.html',
+  './games/stacktac/stacktac.css',
+  './games/stacktac/stacktac.js',
+  './games/stacktac/stacktac-ui.js',
+  './games/fivemoves/',
+  './games/fivemoves/index.html',
+  './games/fivemoves/fivemoves.css',
+  './games/fivemoves/fivemoves.js',
+  './games/fivemoves/fivemoves-ui.js',
+  './games/seabattle/',
+  './games/seabattle/index.html',
+  './games/seabattle/seabattle.css',
+  './games/seabattle/seabattle.js',
+  './games/seabattle/seabattle-ui.js',
   './games/letters/',
   './games/letters/index.html',
   './games/letters/letters.css',

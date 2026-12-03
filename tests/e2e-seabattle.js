@@ -172,7 +172,7 @@ async function serve(dir) {
   await reveal();
   s = await save();
   const f1 = s.fleets[0], f2 = s.fleets[1];
-  check(s.phase === 'battle' && s.turn === 0 && (await band()).includes("Player 1's turn"), 'battle starts: "Player 1\'s turn"');
+  check(s.phase === 'battle' && s.turn === 0 && (await band()).includes('Player 1\u2019s turn'), 'battle starts: "Player 1\'s turn"');
   check(await page.locator('.sea-target .cell.ship').count() === 0 && await page.locator('.own .cell.ship').count() === 17,
     'Player 1 sees none of Player 2\'s ships, and all 17 squares of their own fleet small');
   const cellPx = await page.$eval('.sea-target .cell', (e) => e.getBoundingClientRect().width);
@@ -193,7 +193,7 @@ async function serve(dir) {
   await coverClean('between turns');
   check((await page.textContent('#cv-text')).includes('Player 1 fired at'), 'the cover says where Player 1 fired');
   await reveal();
-  check((await band()).includes("Player 2's turn") && await page.getAttribute('#band', 'class') === 'band p1' &&
+  check((await band()).includes('Player 2\u2019s turn') && await page.getAttribute('#band', 'class') === 'band p1' &&
     (await page.textContent('#msg')).includes('Player 1 fired at ' + SB.name(ship2[0], 10)), 'Player 2\'s turn: told where Player 1 fired');
   check(await page.locator('.own .cell.hit').count() === 1 && await page.locator('.sea-target .cell.hit, .sea-target .cell.miss').count() === 0,
     'Player 2 sees the hit on their own fleet, and a blank target');
@@ -209,7 +209,7 @@ async function serve(dir) {
   check((await page.textContent('#cv-title')) === 'Paused' && (await page.textContent('#reveal')).includes('Player 1'), 'reload during battle: a cover for Player 1');
   await coverClean('after reload');
   await reveal();
-  check((await band()).includes("Player 1's turn") && await page.locator('.sea-target .cell.hit').count() === 1, 'reveal: back to Player 1\'s turn with the shot kept');
+  check((await band()).includes('Player 1\u2019s turn') && await page.locator('.sea-target .cell.hit').count() === 1, 'reveal: back to Player 1\'s turn with the shot kept');
 
   // ---- pause and hidden page ----
   await page.keyboard.press('p');

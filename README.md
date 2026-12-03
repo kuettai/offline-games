@@ -21,6 +21,10 @@ five-letter word in six tries; word codes, daily word, hard mode, share) and
 **Word Hive** (make words from seven letters, always using the centre one; ranks, hints),
 **Codewords** (a crossword with no clues: each number is one letter; 9 × 9 to 13 × 13) and
 **Word Hunt** (trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed).
+Three more games for two players on one phone, next to Chinese Chess:
+**Stack Tac Toe** (tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4),
+**Five Moves** (a 5 × 5 board where five move cards say how pieces may move) and
+**Sea Battle** (hide your ships, pass the phone, take turns firing).
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
 The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
@@ -47,6 +51,9 @@ games/2048/             index.html, 2048.css, game2048.js (logic), 2048-ui.js
 games/word/             index.html, word.css, words.js (lists, APPEND-ONLY), word.js (logic), word-ui.js
 games/snake/            index.html, snake.css, snake.js (logic), snake-ui.js (canvas, loop, input)
 games/xiangqi/          index.html, xiangqi.css, xiangqi.js (rules), xiangqi-ui.js (board, view, save)
+games/stacktac/         index.html, stacktac.css, stacktac.js (rules), stacktac-ui.js
+games/fivemoves/        index.html, fivemoves.css, fivemoves.js (logic), fivemoves-ui.js
+games/seabattle/        index.html, seabattle.css, seabattle.js (rules), seabattle-ui.js (setup, cover, battle)
 games/letters/          index.html, letters.css, letters.js (solver, generator, codes, hints), letters-ui.js
 games/hidden/           index.html, hidden.css, hidden.js (solver, generator, codes, hints), hidden-ui.js
 games/calcudoku/        index.html, calcudoku.js (cages, generator), calcudoku-ui.js (board drawing)
@@ -398,6 +405,50 @@ is not counted.
 Characters use system fonts only: Kaiti / Songti / PingFang on iOS and macOS,
 Noto CJK on Android, JhengHei / YaHei on Windows. All 14 piece characters
 are in those fonts; a desktop with no CJK font shows boxes.
+
+## Two-player games: one look
+
+Chinese Chess, Stack Tac Toe, Five Moves and Sea Battle are played by two
+people on one phone. The three v1.11.0 games share one player look:
+**Player 1** is pencil blue with a **circle**, **Player 2** is the spot red
+with a **triangle** (never colour alone). A full-width **turn band** under the
+masthead says "Player 1’s turn" in the mover's colour, with their marker.
+Each saves its game after every move, opens a game in progress paused, and
+pauses on P / Esc and when the page is hidden.
+
+## Stack Tac Toe
+
+Tic-tac-toe with cups. Each player has two small, two medium and two large
+cups. On your turn, put a cup from your tray on an empty square or on a
+smaller cup (yours or theirs), or move one of your top cups. Covered cups show
+again when the top cup leaves. Three in a row wins. If lifting a cup shows the
+other player's row, they win, unless the same cup lands on that row. The same
+position three times is a draw. **4 × 4** variant: three of each size, four in
+a row. Rotate each turn or Face-to-face view, undo, resign
+(`og.stacktac.v1`, `og.stacktac.settings`). Stats: games, Player 1 wins,
+Player 2 wins, draws, longest game.
+
+## Five Moves
+
+A 5 × 5 board. Each player has a master and four students, and holds two of
+five move cards from our own deck of 16. Play a card to move a piece the way
+the card shows, then swap that card for the spare. Win by taking the other
+master or by moving your master onto their temple. With no legal move you
+pass and still swap a card. Deal codes `U-nnnnn` (Enter # or a link), undo,
+offer draw, resign, Rotate each turn or Face-to-face (`og.fivemoves.v1`,
+`og.fivemoves.settings`). Stats: games, Player 1 wins, Player 2 wins, draws,
+longest game.
+
+## Sea Battle
+
+Hidden ships for two players passing one phone. Classic 10 × 10 fleet
+(5, 4, 3, 3, 2) or Small 8 × 8 (4, 3, 3, 2). Options: ships may touch, hit =
+shoot again (both off by default). Each player places ships (tap or drag,
+Rotate, Random, Clear, Ready). Between turns a full-screen cover hides both
+boards: hold the button (or tap twice) to show yours. Tap a square on the
+other sea, then tap again or press Fire. No undo (hidden information). The
+game is saved after every change (`og.seabattle.v1`) and always reopens on a
+cover. Stats: games, Player 1 wins, Player 2 wins, best accuracy per fleet.
 
 ## Letter Sums
 
@@ -793,6 +844,9 @@ uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
 node --test tests/logic.test.js     # Sudoku, 2048, Word, Snake, Chinese chess, Letter Sums, Hidden Sums rules, stats math, migration, every menu game registered
 node --test tests/logic-latin.test.js   # Latin-square solver, 100 codes per size unique, pinned codes, daily, broken clues, timing
 node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force, every picture line-solvable, 100 random seeds per size, codes, daily, timing
+node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetition draw, 4 x 4, undo, replay
+node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
+node --test tests/logic-seabattle.test.js  # placement bounds/overlap/touching, 500 random seeds x 4 rule sets, shots, sunk, win, shoot-again, save
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
@@ -817,6 +871,10 @@ NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-nonogram.js /tmp/nonogram-shots
 # Word Hive, Codewords, Word Hunt: menu cards + Today chips, play to the end, wrong words, pause/save, codes, daily, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-words.js /tmp/words-shots
+# Stack Tac Toe, Five Moves, Sea Battle: play to a win, illegal moves, undo, views, save + paused, pause, stats, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-stacktac.js /tmp/stacktac-out /tmp/stacktac-shots
+NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /tmp/fivemoves-shots
+NODE_PATH=/path/to/node_modules node tests/e2e-seabattle.js /tmp/seabattle-out /tmp/seabattle-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

@@ -264,8 +264,7 @@ function freePort(tries) {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  // ./games/fivemoves/index.html joins once sw.js PRECACHE lists it (the integrator's step).
-  for (const url of [GAME]) {
+  for (const url of [GAME, GAME + 'index.html']) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector('.sq .pc', { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));

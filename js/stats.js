@@ -208,6 +208,27 @@
     best: 'score', levels: [{ id: 'all', label: 'Longest game (moves)' }],
     sums: [{ key: 'red', label: 'Red wins' }, { key: 'black', label: 'Black wins' }, { key: 'draws', label: 'Draws' }]
   });
+  register({
+    id: 'stacktac', name: 'Stack Tac Toe', href: 'games/stacktac/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'all', label: 'Longest game, 3 x 3 (moves)' }, { id: 'big', label: 'Longest game, 4 x 4 (moves)' }],
+    sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' }]
+  });
+  register({
+    id: 'fivemoves', name: 'Five Moves', href: 'games/fivemoves/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'all', label: 'Longest game (moves)' }],
+    sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' }]
+  });
+  // Sea Battle: score = the winner's accuracy % (higher is better), per fleet.
+  // Average shots to win = winShots / sinkWins (the game's end screen shows it; the Stats page has no averages).
+  register({
+    id: 'seabattle', name: 'Sea Battle', href: 'games/seabattle/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'classic', label: 'Best accuracy %, 10 × 10' }, { id: 'small', label: 'Best accuracy %, 8 × 8' }],
+    sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' },
+      { key: 'sinkWins', label: 'Wins by sinking the fleet' }, { key: 'winShots', label: 'Shots in those wins' }]
+  });
 
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',
