@@ -46,7 +46,7 @@ Every text pair is 4.5:1 or more in both modes. The lowest is 2048 tile 512 in l
 - Shadow: one soft layer in light, a 1px dark one in dark; only on panels and the update banner.
 
 ## Components
-- Menu: a ruled index list. Each entry: icon, serif title, one line of muted text. When a Sudoku game is in progress, a full-width ink bar under the entry reads "Continue: <code> <mm:ss> ->" and is the main action. Footer: offline status, version, Check for updates.
+- Menu: a ruled index list. Each entry: icon, serif title, one line of muted text. When a Sudoku game is in progress, a full-width ink bar under the entry reads "Continue: <code> <mm:ss> ->" and is the main action. Footer: offline status, version, Check for updates, Effects, and the theme switch: Auto | Light | Dark as one segmented control (shared hairline borders, 44px tall, 64px min per segment), the chosen one ink with paper text.
 - Sudoku status row: left stack "Puzzle [Daily]" / code / "Mistakes: n"; right: big timer and a 44px pause button (pause icon, play icon while paused, pressed = ink).
 - Sudoku grid: paper board, 3px ink frame, 2px box lines, 1px hairlines. Given = serif bold ink, a little larger. Entered = sans pencil blue. Notes = small pencil. Selected = solid ink with paper text. Mistake = spot red plus a 2px strike.
 - Paused panel: opaque paper cover over the board, serif "Paused" with a double rule, a Puzzle/Level/Time/Mistakes list, an ink "Resume" button with a play icon. Pad hidden.
@@ -59,7 +59,7 @@ Every text pair is 4.5:1 or more in both modes. The lowest is 2048 tile 512 in l
 - Score boxes: paper with an ink hairline, 12px uppercase muted label, serif value.
 
 ## Dark mode
-Follows `prefers-color-scheme`. Same layout, ink and paper swapped. Every page, 2048 included, uses the dark tokens. `theme-color` metas: #ebebe8 light, #121212 dark.
+Auto (default) follows `prefers-color-scheme`; the footer switch can force Light or Dark (`js/theme.js` sets `html[data-theme]` before first paint, and every dark token lives under `:root[data-theme="dark"]`). Same layout, ink and paper swapped. Every page, 2048 included, uses the dark tokens. `theme-color` metas follow the page: #ebebe8 light, #121212 dark.
 
 ## Fonts on each platform
 iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows shows Palatino Linotype or Georgia and Segoe UI. A desktop Linux with no serif font installed falls back to whatever `serif` maps to (on the build host that was DejaVu Sans Mono); the screenshots in the report were taken with Noto Serif loaded for rendering only.
@@ -81,3 +81,10 @@ iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows s
 - Division: the bracket is a drawn SVG curve (3px ink, non-scaling) in a column 0.55 of a slot wide; the bar is a 3px ink rule over the dividend from the bracket. Each step has a 2px ink rule under its product, as wide as the number above it.
 - Multiplication: a serif `x` before the bottom number and a `+` before the last partial row, both in a full-width first column; 2px ink rules across the sheet under the bottom number and under the partial rows.
 - Hint line, status row, pad, tools and the Paused cover are as in Letter Sums.
+
+## CalcuDoku, Futoshiki, Skyscrapers (v1.7.0)
+- One play screen (`css/latin.css`), laid out like Sudoku: status row, board, Undo / Erase / Notes / New, a 1..n pad (serif bold, 52px tall), Daily / Enter puzzle # / Share, How to play, Effects. Cells: printed numbers serif bold ink, yours pencil sans 500; selected solid ink; same row/column `--rel`; same digit `--accent-soft`; a wrong digit spot red with a 2px strike; a row/column duplicate a 2px inset spot ring on both cells. Board is 94vw up to 440px, at least 270px; type is sized from `--cell`.
+- CalcuDoku: paper board with a 3px ink frame, 1px `--line` hairlines inside a cage and 2px ink lines between cages. The target sits in the cage's first cell, top left: serif bold ink, 0.25 of a cell (at least 11px), with the sign (+ − × ÷); a broken cage's label is spot red and struck through. Digits sit 12% low so they clear the label; notes start a third down.
+- Futoshiki: paper board with a 3px ink frame; cells are boxed in a 1px ink square with gaps of 0.4 of a cell between them; the signs are drawn SVG chevrons (13/100 stroke, round caps, ink) pointing at the smaller cell, spot red when broken. 7 x 7 cells are 28px at 320 x 640.
+- Skyscrapers: the grid has a 3px ink frame and 1px hairlines; edge clues sit outside it on the page in serif bold ink (0.42 of a cell), struck through in spot red when a full line disagrees. Clue tracks are 0.65 of a cell.
+- How to play: a `<details>` with a serif summary and chevron, the rules in three short lines and a 120px solved 3 x 3 example drawn by the same board code.

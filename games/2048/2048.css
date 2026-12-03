@@ -28,21 +28,20 @@
   gap: 12px;
 }
 /* Night edition: tiles get lighter as they grow, so nothing glares on the dark board. */
-@media (prefers-color-scheme: dark) {
-  .g2048 {
-    --frame: #050505; --empty: #1a1a19; --dark-text: #ededE8;
-    --t2: #3a3a35; --t2-fg: #ededE8;
-    --t4: #50504a; --t4-fg: #ededE8;
-    --t8: #686860; --t8-fg: #ffffff;
-    --t16: #8c8c83; --t16-fg: #111111;
-    --t32: #b5b5ac; --t32-fg: #111111;
-    --t64: #e3e3dc; --t64-fg: #111111;
-    --t128: #4d1715; --t128-fg: #ffc9c2;
-    --t256: #7d211c; --t256-fg: #ffe1dc;
-    --t512: #e0574d; --t512-fg: #1a0201;
-    --t1024: #ff8a80; --t1024-fg: #1a0201;
-    --t2048: #ededE8; --t2048-fg: #121212; --ring: #ff7a70;
-  }
+/* Dark: js/theme.js sets data-theme on <html> (Auto follows the system). */
+:root[data-theme="dark"] .g2048 {
+  --frame: #050505; --empty: #1a1a19; --dark-text: #ededE8;
+  --t2: #3a3a35; --t2-fg: #ededE8;
+  --t4: #50504a; --t4-fg: #ededE8;
+  --t8: #686860; --t8-fg: #ffffff;
+  --t16: #8c8c83; --t16-fg: #111111;
+  --t32: #b5b5ac; --t32-fg: #111111;
+  --t64: #e3e3dc; --t64-fg: #111111;
+  --t128: #4d1715; --t128-fg: #ffc9c2;
+  --t256: #7d211c; --t256-fg: #ffe1dc;
+  --t512: #e0574d; --t512-fg: #1a0201;
+  --t1024: #ff8a80; --t1024-fg: #1a0201;
+  --t2048: #ededE8; --t2048-fg: #121212; --ring: #ff7a70;
 }
 
 .top {

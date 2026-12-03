@@ -13,14 +13,22 @@ notes, undo, mistake highlighting, puzzle codes, daily puzzle, timer, pause, bes
 five-letter word in six tries; word codes, daily word, hard mode, share) and
 **Snake** (swipe or keys, three speeds, walls or wrap, pause) and
 **Chinese Chess** 象棋 (two players taking turns on one phone; full move rules, undo, rotate or face-to-face view) and
-**Letter Sums** (crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist).
+**Letter Sums** (crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist) and
+**Hidden Sums** (fill in a long division or multiplication) and three Latin-square puzzles,
+**CalcuDoku** (cages with a target and + − × ÷), **Futoshiki** (< and > signs) and
+**Skyscrapers** (edge clues count the towers you see), each 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause.
 A **Stats** page shows played, wins, streaks and bests for every game.
+The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
 
 ```
 index.html              menu (one card per game)
 manifest.webmanifest    the ONE web app manifest
 sw.js                   the ONE service worker (precache + cache-first)
-css/common.css          shared styles, light/dark
+css/common.css          shared styles, light/dark (dark under html[data-theme="dark"])
+css/latin.css           the play screen of CalcuDoku, Futoshiki and Skyscrapers
+js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
+js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
+js/latin-ui.js          shared play screen for the three Latin-square games
 js/app.js               registers the service worker, shows the update banner
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
 js/fx.js                shared effects (pop, glow, sweep, flip, bounce, pulse, burst, confetti, badge) + the Effects setting
@@ -33,7 +41,13 @@ games/word/             index.html, word.css, words.js (lists, APPEND-ONLY), wor
 games/snake/            index.html, snake.css, snake.js (logic), snake-ui.js (canvas, loop, input)
 games/xiangqi/          index.html, xiangqi.css, xiangqi.js (rules), xiangqi-ui.js (board, view, save)
 games/letters/          index.html, letters.css, letters.js (solver, generator, codes, hints), letters-ui.js
+games/hidden/           index.html, hidden.css, hidden.js (solver, generator, codes, hints), hidden-ui.js
+games/calcudoku/        index.html, calcudoku.js (cages, generator), calcudoku-ui.js (board drawing)
+games/futoshiki/        index.html, futoshiki.js (signs, generator), futoshiki-ui.js
+games/skyscrapers/      index.html, skyscrapers.js (edge clues, generator), skyscrapers-ui.js
 tests/                  node logic tests + headless browser test (not shipped)
+tools/latin-pages.js    writes the three Latin-square index.html pages from one template (not shipped)
+tools/latin-shots.js    screenshots of the three Latin-square games (not shipped)
 tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
 tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
 tools/word-lists/       builds games/word/words.js from the 12dicts lists (not shipped)
@@ -117,7 +131,10 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 
 1. Create `games/<name>/index.html`. Copy the head and header from
    `games/2048/index.html`: link `../../manifest.webmanifest`,
-   `../../css/common.css`, the back link `href="../../"`, and at the end
+   `../../css/common.css`, `<script src="../../js/theme.js"></script>` in the
+   `<head>` before the stylesheets (so the theme is set before first paint; dark
+   colours go under `:root[data-theme="dark"]`, never `prefers-color-scheme`),
+   the back link `href="../../"`, and at the end
    `<script src="../../js/app.js" data-root="../../"></script>`.
    Do **not** add a manifest or service worker to the game.
 2. Put its CSS/JS in the same folder. No CDN links or external fonts.
@@ -526,10 +543,86 @@ or wrong, so it tells nothing), confetti on a win. Stats: two entries,
 `hidden-div` and `hidden-mul`, so the modes keep their own played, solved,
 best time per level, hints used and streak.
 
+## CalcuDoku, Futoshiki, Skyscrapers
+
+Three Latin-square puzzles: an n × n grid where every row and every column
+holds 1 to n once. Sizes 4 × 4 to 7 × 7 (the size menu is the level).
+
+- **CalcuDoku**: thick ink lines split the grid into cages. A cage's numbers
+  make its target with its sign (+ − × ÷; a cage with no sign is just that
+  number). − and ÷ only on two cells, in either order. × targets stay at 999 or
+  less so a label fits a 7 × 7 cell at 320 px.
+- **Futoshiki**: a sign between two cells points at the smaller one. Some
+  puzzles also print a few numbers.
+- **Skyscrapers**: each cell is a tower 1 to n tall; a number at the edge says
+  how many towers you see from there (a taller one hides those behind it). Some
+  7 × 7 puzzles also print a few towers.
+
+**Every puzzle has exactly one answer.** `js/latin.js` has one solver for all
+three: each cell keeps a bitmask of the digits still possible; it repeats
+"a fixed digit leaves its row and column", "a digit with one place in a line
+goes there" and each game's own pruning (cage tuples, sign bounds, the line
+permutations that fit an edge clue), then branches on the cell with the fewest
+digits. The generator (all from a seeded `mulberry32`): a random Latin square,
+then every clue (CalcuDoku: random cages; Futoshiki: every sign; Skyscrapers:
+every edge clue). While the solver finds a second answer, a clue is added where
+the two differ (a cage is cut there, or a number is printed). Then clues are
+taken away in a random order while the answer stays unique, down to the
+size's floor; a removal is kept only if the puzzle with that clue turned
+around (the other sign, another count, another digit) has no answer at all.
+
+| Size | CalcuDoku cages (singles) | Futoshiki signs (givens) | Skyscrapers edge clues (givens) |
+|---|---|---|---|
+| 4 × 4 | 7.7 (1.9) | 6.1 (0.9) | 10.0 (0.6) |
+| 5 × 5 | 10.6 (2.0) | 9.9 (0.5) | 11.0 (0.8) |
+| 6 × 6 | 13.8 (1.5) | 15.4 (1.3) | 12.0 (2.4) |
+| 7 × 7 | 18.1 (1.6) | 22.3 (2.2) | 14.1 (5.1) |
+
+Averages over 100 codes per size. Floors in `LEVELS` of each game's file.
+
+**Generation time** (node on the build host, p95 of 100 codes): at most 12 ms
+(CalcuDoku 7 × 7), 26 ms (Futoshiki 7 × 7) and 39 ms (Skyscrapers 7 × 7); a
+phone 3-5x slower stays under 200 ms, so nothing is precomputed. The logic test
+fails if any size's p95 passes 60 ms.
+
+**Codes:** `<letter><size>-<seed>`: `C5-01234` CalcuDoku, `F5-01234` Futoshiki,
+`T5-01234` Skyscrapers (T for towers: K is Sudoku's Hard). Enter # takes
+`C5-01234`, `c5 1234` or `C501234`; `?p=` links open them, offline too. **Daily**:
+one per game and size from the local date (FNV hash). Do not change
+`mulberry32`, `shuffle`, `randomSquare`, `solve()` in `js/latin.js` or any
+`generate()`/`LEVELS`: old codes would build other puzzles
+(`tests/logic-latin.test.js` pins six).
+
+**Play** (`js/latin-ui.js`, the same as Sudoku): tap a cell, then a number (or
+arrows and digits), Notes (N), Undo (U), Erase (Backspace). A digit that is not
+the answer is red and struck through and counts a mistake; the same digit twice
+in a row or column puts a red ring on both; a broken cage, sign or edge clue
+turns red (struck through for cages and clues). Timer, **Pause** (button, P,
+Esc), pause when hidden, saved in `og.<game>.v1` (the code and your digits) and
+reopened paused. Effects as in Sudoku: pop + glow on a right digit, combo
+(3+ right in 10 s), a sweep along a finished row or column, confetti on a win.
+**How to play** opens a short text with a solved 3 × 3 example. Stats per game:
+played, solved, best time per size, mistakes, streak.
+
+## Theme: Auto / Light / Dark
+
+The menu footer has a three-way switch. **Auto** (the default) follows the
+phone's light or dark setting, live. **Light** and **Dark** force it on every
+page. The choice is in `og.theme.v1` (`light` or `dark`; nothing saved means
+Auto).
+
+`js/theme.js` runs in each page's `<head>` before the stylesheets (a normal,
+blocking script, so there is no flash). It sets `data-theme="light"` or
+`"dark"` on `<html>` and both `theme-color` metas to the page colour. Every
+dark colour in the CSS sits under `:root[data-theme="dark"]`; no stylesheet
+uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
+`themechange` event (Snake redraws); effects read the colours when they run.
+
 ## Tests
 
 ```sh
 node --test tests/logic.test.js     # Sudoku, 2048, Word, Snake, Chinese chess, Letter Sums, Hidden Sums rules, stats math, migration, every menu game registered
+node --test tests/logic-latin.test.js   # Latin-square solver, 100 codes per size unique, pinned codes, daily, broken clues, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Stats page, stats from each game, new games, offline:
@@ -542,6 +635,10 @@ NODE_PATH=/path/to/node_modules node tests/e2e-fx.js /tmp/fx-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-letters.js /tmp/letters-shots
 # Hidden Sums: both tabs, solve, check, hint, reveal, keys, row pop, pause/save, codes, daily, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-hidden.js /tmp/hidden-shots
+# CalcuDoku, Futoshiki, Skyscrapers: solve, wrong entry, clash, broken clue, notes, undo, pause/save, codes, daily, stats, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-latin.js /tmp/latin-shots
+# Theme switch: each choice on every page, after navigation and reload, Auto follows the system, no flash, keyboard, 320 px:
+NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

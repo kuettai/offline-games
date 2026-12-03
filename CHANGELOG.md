@@ -7,6 +7,18 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.7.0
+
+- Three new puzzles on a Latin square (every row and column holds each number once), 4 × 4 to 7 × 7:
+  - CalcuDoku: cages with a target and + − × ÷.
+  - Futoshiki: < and > signs between cells.
+  - Skyscrapers: numbers at the edge say how many towers you see.
+- Every puzzle is made on the phone from a seed and checked by a solver to have exactly one answer.
+- Tap a cell, then a number; notes, undo, erase, arrows and digit keys. A wrong number is red and struck through and counts a mistake; a number twice in a row or column, and a broken cage, sign or edge clue, show in red.
+- Puzzle codes (C5-01234, F5-01234, T5-01234), Enter #, links, a daily puzzle per game and size, Share, timer, pause, saved and reopened paused. How to play with a small solved example.
+- Effects like Sudoku: a pop on a right number, combos, a sweep on a finished row or column, confetti on a win. Stats per game: played, solved, best time per size, mistakes, streak.
+- Theme switch in the menu footer: Auto (follows the phone, as before), Light or Dark, for every page. Set before the page is drawn, so it never flashes.
+
 ## v1.6.0
 
 - Hidden Sums: a new game. A whole worked long division or long multiplication, set out the school way, with most digits hidden in boxes and a few printed as clues. Fill in every box. Digits can repeat; no number starts with 0.

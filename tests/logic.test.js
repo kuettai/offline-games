@@ -393,7 +393,10 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
     const js = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
     for (const def of defs) {
       assert.ok(def.name && Array.isArray(def.fields) && def.fields.length, `${def.id}: name, href, fields`);
-      assert.ok(new RegExp(`Stats\\.record\\('${def.id}'`).test(js), `${id} calls Stats.record('${def.id}', ...)`);
+      // The Latin-square games share js/latin-ui.js, which records for the id they start it with.
+      const shared = new RegExp(`LatinUI\\.start\\(\\{ id: '${def.id}'`).test(js) &&
+        /Stats\.record\(cfg\.id, \{ result: 'win'/.test(fs.readFileSync(path.join(ROOT, 'js', 'latin-ui.js'), 'utf8'));
+      assert.ok(shared || new RegExp(`Stats\\.record\\('${def.id}'`).test(js), `${id} calls Stats.record('${def.id}', ...)`);
     }
   }
   assert.deepEqual(Stats.games().filter((g) => !ids.includes(folder(g))).map((g) => g.id), [], 'no registered game is missing from the menu');

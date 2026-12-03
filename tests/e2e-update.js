@@ -155,6 +155,8 @@ function startServer() {
   check(bb.x >= 0 && bb.x + bb.width <= 390 && bb.height < 70, `banner fits 390px phone width (${Math.round(bb.width)}x${Math.round(bb.height)})`);
   await page.screenshot({ path: path.join(OUT, 'banner-menu-light.png') });
   await page.emulateMedia({ colorScheme: 'dark' });
+  // js/theme.js (Auto) switches data-theme on the media-query change event.
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 2000 }).catch(() => null);
   const dbg = await page.evaluate(() => getComputedStyle(document.getElementById('update-banner')).backgroundColor);
   check(dbg === 'rgb(28, 28, 27)', 'banner uses dark colors in dark mode: ' + dbg);
   await page.screenshot({ path: path.join(OUT, 'banner-menu-dark.png') });

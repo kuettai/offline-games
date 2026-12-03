@@ -72,9 +72,9 @@ const widest = (mode, lv) => {
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   check((await page.textContent('a.card[href="games/hidden/"] h2')) === 'Hidden Sums' &&
     (await page.textContent('a.card[href="games/hidden/"] p')).includes('long division'), 'menu has a Hidden Sums card, "Fill in the long division..."');
-  check(await page.locator('a.card').count() === 7, 'menu lists 7 games');
+  check(await page.locator('a.card').count() >= 7, 'menu lists at least 7 games (the exact count is in e2e-games.js)');
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
-  check(CV === 'v1.6.0', 'CACHE_VERSION is v1.6.0');
+  check(/^v1\.([6-9]|\d{2,})\.\d+$/.test(CV), 'CACHE_VERSION is v1.6.0 or later: ' + CV);
 
   // ---- first open: Division, Level 1 ----
   await page.click('a.card[href="games/hidden/"]');

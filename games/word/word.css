@@ -18,15 +18,14 @@
   align-items: center;
   gap: 10px;
 }
-@media (prefers-color-scheme: dark) {
-  .word {
-    --hit: #5fb67f; --hit-fg: #121212;
-    --near: #e0b13c; --near-fg: #121212;
-    /* Absent tiles: light grey, 3:1+ against the empty tile's border, so they never pass for empty. */
-    --miss: #8c8c83; --miss-fg: #121212;
-    /* Used-up keys stay dim, so unused letters stand out. */
-    --key-miss: #4a4a46; --key-miss-fg: #d4d4cd;
-  }
+/* Dark: js/theme.js sets data-theme on <html> (Auto follows the system). */
+:root[data-theme="dark"] .word {
+  --hit: #5fb67f; --hit-fg: #121212;
+  --near: #e0b13c; --near-fg: #121212;
+  /* Absent tiles: light grey, 3:1+ against the empty tile's border, so they never pass for empty. */
+  --miss: #8c8c83; --miss-fg: #121212;
+  /* Used-up keys stay dim, so unused letters stand out. */
+  --key-miss: #4a4a46; --key-miss-fg: #d4d4cd;
 }
 
 .info {

@@ -163,7 +163,7 @@
       if (before < t && after >= t) {
         FX.badge(boardEl, t === 2048 ? '2048!' : t + '!', { place: 'over', ms: 1100 });
         // The board is ink in both modes: light flecks.
-        var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
         FX.burst(boardEl, 26, 1.5, dark ? ['--fg', '--pencil', '--spot'] : ['--card', '--accent-soft', '--card']);
         if (t === 2048) FX.confetti();
         FX.vibrate(20);

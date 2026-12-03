@@ -211,7 +211,7 @@
   edgesSel.addEventListener('change', changed);
   growBtn.addEventListener('click', function () { set.grow = !set.grow; changed(); });
 
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { readColors(); draw(); });
+  window.addEventListener('themechange', function () { readColors(); draw(); });  // js/theme.js
   window.addEventListener('resize', resize);
 
   // ---- start ----

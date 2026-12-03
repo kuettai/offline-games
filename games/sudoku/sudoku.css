@@ -184,10 +184,9 @@
 .code-input[aria-invalid="true"] { border-color: var(--danger); }
 .overlay .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 12px; font-size: .9rem; }
 
-@media (prefers-color-scheme: dark) {
-  .sudoku {
-    --a-done: color-mix(in srgb, var(--fg) 17%, var(--card));
-    --a-zone: color-mix(in srgb, var(--pencil) 9%, var(--card));
-    --a-hatch: color-mix(in srgb, var(--pencil) 50%, var(--card));
-  }
+/* Dark: js/theme.js sets data-theme on <html> (Auto follows the system). */
+:root[data-theme="dark"] .sudoku {
+  --a-done: color-mix(in srgb, var(--fg) 17%, var(--card));
+  --a-zone: color-mix(in srgb, var(--pencil) 9%, var(--card));
+  --a-hatch: color-mix(in srgb, var(--pencil) 50%, var(--card));
 }

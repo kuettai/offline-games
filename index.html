@@ -7,6 +7,7 @@
   <meta name="description" content="Ad-free games that work offline.">
   <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="js/theme.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Games">
@@ -63,6 +64,12 @@
       border-top: 3px double var(--fg); padding-top: 12px; }
     footer .btn { min-height: 44px; padding: 6px 14px; font-size: .9rem; }
     footer .btn[hidden] { display: none; }
+    /* Auto / Light / Dark: one ruled segmented control; the chosen one is ink. */
+    .theme-switch { display: inline-flex; }
+    .theme-switch .btn { border-radius: 0; margin-left: -1px; min-width: 64px; }
+    .theme-switch .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+    .theme-switch .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+    .theme-switch .btn:focus-visible { position: relative; z-index: 1; }
     #update-status { flex-basis: 100%; min-height: 1.3em; }
     #update-status:empty { min-height: 0; }
     @media (max-width: 360px) { .bar h1 { font-size: 1.9rem; } .card { gap: 12px; } .card > svg { width: 56px; height: 56px; } .card p.continue { gap: 8px; padding: 8px 12px; font-size: 1rem; } }
@@ -175,6 +182,41 @@
           <div><h2>Hidden Sums</h2><p>Fill in the long division and multiplication.</p></div>
         </a>
       </li>
+      <li>
+        <a class="card" href="games/calcudoku/">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/>
+            <g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g>
+            <path class="icon-ink" d="M23 5v36M5 23h18M41 23v36M23 41h36" stroke-width="3" fill="none"/>
+            <g class="icon-given" font-size="8" font-weight="700"><text x="8" y="13">6×</text><text x="26" y="13">3−</text><text x="44" y="31">7+</text></g>
+            <text class="icon-pencil" x="14" y="37" font-size="13" font-weight="500" text-anchor="middle">2</text>
+          </svg>
+          <div><h2>CalcuDoku</h2><p>Each row and column once; cages add up to the target.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="games/futoshiki/">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/>
+            <g class="icon-ink" stroke-width="1.5" fill="none"><rect x="10" y="10" width="17" height="17"/><rect x="37" y="10" width="17" height="17"/><rect x="10" y="37" width="17" height="17"/><rect x="37" y="37" width="17" height="17"/></g>
+            <g class="icon-ink" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15l-4 3.5 4 3.5"/><path d="M15 34l3.5-4 3.5 4"/></g>
+            <text class="icon-given" x="18.5" y="23" font-size="12" font-weight="700" text-anchor="middle">1</text>
+            <text class="icon-pencil" x="45.5" y="23" font-size="12" font-weight="500" text-anchor="middle">3</text>
+          </svg>
+          <div><h2>Futoshiki</h2><p>Numbers once per row and column, with &lt; and &gt; signs.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="games/skyscrapers/">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect class="icon-paper icon-ink" x="14" y="14" width="40" height="40" stroke-width="3"/>
+            <g class="icon-ink" stroke-width="1" fill="none"><path d="M27.3 14v40M40.6 14v40M14 27.3h40M14 40.6h40"/></g>
+            <g class="icon-ink" stroke-width="2" fill="none"><path d="M17 51v-7h7v7M30.3 51V37h7v14M43.6 51V31h7v20"/></g>
+            <g class="icon-given" font-size="10" font-weight="700" text-anchor="middle"><text x="6" y="51">3</text><text x="20.6" y="10">2</text></g>
+          </svg>
+          <div><h2>Skyscrapers</h2><p>Tower heights; edge clues say how many you see.</p></div>
+        </a>
+      </li>
     </ul>
     <a class="stats-link" href="stats/">
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>
@@ -187,6 +229,11 @@
       <button type="button" class="btn" id="check-update" hidden>Check for updates</button>
       <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
       <button type="button" class="btn" id="fx-haptic" data-fx-haptic aria-pressed="false" hidden title="A short buzz with each effect">Vibrate</button>
+      <div class="theme-switch" role="group" aria-label="Theme" data-theme-switch>
+        <button type="button" class="btn" data-theme-set="auto" aria-pressed="true" title="Follow the phone's light or dark setting">Auto</button>
+        <button type="button" class="btn" data-theme-set="light" aria-pressed="false">Light</button>
+        <button type="button" class="btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
       <span id="update-status" role="status" aria-live="polite"></span>
     </footer>
   </main>

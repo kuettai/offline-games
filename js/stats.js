@@ -222,6 +222,16 @@
     best: 'time', levels: HIDDEN_LEVELS, sums: [{ key: 'hints', label: 'Hints used' }]
   });
 
+  // CalcuDoku, Futoshiki, Skyscrapers (js/latin-ui.js): best time per grid size.
+  var SIZE_LEVELS = [{ id: 's4', label: '4 × 4' }, { id: 's5', label: '5 × 5' }, { id: 's6', label: '6 × 6' }, { id: 's7', label: '7 × 7' }];
+  [['calcudoku', 'CalcuDoku'], ['futoshiki', 'Futoshiki'], ['skyscrapers', 'Skyscrapers']].forEach(function (g) {
+    register({
+      id: g[0], name: g[1], href: 'games/' + g[0] + '/',
+      fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+      best: 'time', levels: SIZE_LEVELS, sums: [{ key: 'mistakes', label: 'Mistakes' }]
+    });
+  });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = Stats;
   else root.Stats = Stats;
 })(typeof window !== 'undefined' ? window : globalThis);
