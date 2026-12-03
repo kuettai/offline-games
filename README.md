@@ -22,6 +22,7 @@ sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark
 js/app.js               registers the service worker, shows the update banner
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
+js/fx.js                shared effects (pop, glow, sweep, flip, bounce, pulse, burst, confetti, badge) + the Effects setting
 stats/                  the Stats page: one section per game, Reset per game
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
 games/sudoku/           index.html, sudoku.css, sudoku.js (logic), sudoku-ui.js
@@ -154,6 +155,70 @@ Older builds kept their own bests in `og.sudoku.best` and `og.2048.best`. Those
 games still write them, and Stats merges them in on every read (best of both),
 so no old best is lost. **Reset** on the Stats page asks first, then clears that
 game's stats and its old best key.
+
+## Effects
+
+`js/fx.js` (about 10 KB, no libraries, no images or sounds) draws small celebrations:
+a pop and a pencil glow, a sweep along a row, tile flips, a row hop, a pulse,
+short flecks of ink and pencil (one shared canvas), paper confetti, and a small
+badge or banner.
+
+- **Effects** (menu footer, and the Sudoku settings row): on by default, saved in
+  `og.fx.v1` as `{ on, haptic }`. Off means no effects at all: no nodes added, no animations.
+- **Vibrate** (menu footer, only where the phone supports `navigator.vibrate`): off by
+  default. A short buzz on a combo, a win, a check or a new best. Needs Effects on.
+- **Reduced motion** (the phone's "reduce motion" setting): nothing moves and there are no
+  flecks or confetti. Pops become a short fade, sweeps run all at once, badges only fade in.
+- Effects never block a tap (`pointer-events: none`), run after the move is made and
+  saved, and never change game rules or timing. The Sudoku timer and the Snake step
+  are untouched. Word waits for its flips before the result opens, and Chinese chess
+  shows its Checkmate banner before the dialog; both only when Effects is on.
+- Everything cleans itself up: the canvas is removed when the last fleck fades, and
+  each badge is removed after it fades.
+
+| Game | Effect |
+|---|---|
+| Sudoku | correct digit: pop + glow. Combo: flecks + "Combo xN" badge by the timer. Full row/column/box: a sweep. Solved: confetti, then the dialog |
+| 2048 | merged tile: glow (the pop was already there). First 512, 1024, 2048 tile in a game: "512!" banner + flecks (2048 also confetti). Passing the best you started with: Best flashes once |
+| Word | tiles flip one by one; a win makes the row hop; the result shows the win streak with a flame |
+| Snake | flecks where the apple was; Best flashes once when this game passes it |
+| Chinese chess | capture: a small puff; the checked general pulses; checkmate: a banner |
+
+### Sudoku combo rule
+
+A **combo** is 3 or more correct entries within any 10 seconds, with no wrong entry
+in between.
+
+- "Correct" means the digit you put in matches the solution. Wrong entries keep the
+  red strike-through and get no effect.
+- The window slides: the combo number is how many correct entries you made in the
+  last 10 seconds (an entry exactly 10 s old has dropped out). 3 shows "Combo x3",
+  a 4th inside the window shows "Combo x4", and so on, each a little bigger. If you
+  slow down, older entries drop out and the next quick entries start again.
+- A wrong entry resets it to nothing.
+- Notes, erases and undo do not count and do not reset it.
+- Wall-clock time (`Date.now()`), not the game timer. The combo is not saved.
+- Code: `Sudoku.comboStep()` in `games/sudoku/sudoku.js`; tests in `tests/logic.test.js`.
+
+### Sudoku Assist
+
+**Assist** (Sudoku settings row, under the number pad): off by default, saved in
+`og.sudoku.settings`. Two kinds of shading:
+
+1. **Done (darker paper):** a whole row, column or 3x3 box is shaded once all 9 of its
+   cells hold the right digit (givens plus your entries). A wrong digit keeps it
+   unshaded. A part-filled row is not shaded.
+2. **Where the digit cannot go (pale pencil wash with fine hatching):** the chosen
+   digit is the selected cell's digit, or, on an empty cell, the last digit you
+   tapped or typed (its pad key is underlined). Every row, column and box that
+   already has that digit on the board is shaded. The clear cells left are where it
+   can go.
+
+Overlaps do not get darker: done wins over the wash, and the same-digit highlight and
+the selected cell win over both. The wash is lighter than done and also hatched, so the
+two differ by more than colour. With Assist on, the status line shows an **Assist** tag,
+so a friend comparing times can see it, and the finished game is recorded in Stats with
+`extra: { assist: true }` (counted as `sums.assist`). Code: `Sudoku.assistShade()`.
 
 ## Sudoku pause
 
@@ -301,6 +366,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-games.js /tmp/games-shots
 # Chinese chess: moves, illegal move refused, undo, rotate, face-to-face, save + paused, stats, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi.js /tmp/xiangqi-shots
+# Effects: setting, reduced motion, Sudoku combo + Assist, one effect per game, clean-up:
+NODE_PATH=/path/to/node_modules node tests/e2e-fx.js /tmp/fx-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

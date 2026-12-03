@@ -51,8 +51,19 @@
   function newGame() {
     if (st && st.steps > 0 && !st.over) recordGame();  // a game left mid-way still counts
     st = Snake.create({ wrap: set.wrap });
+    bestAtStart = best(); bestFlashed = false;
     canvas.dataset.steps = '0';
     setMode('ready');
+  }
+  // Effects only (after the step, outside the game state): flecks where the apple was,
+  // and Best flashes once when this game passes the best it started with.
+  var bestAtStart = 0, bestFlashed = false;
+  function ate() {
+    var FX = window.FX;
+    if (!FX) return;
+    var r = canvas.getBoundingClientRect(), c = (r.width - 6) / st.size, h = st.snake[0];
+    FX.burst({ x: r.left + 3 + (h[0] + .5) * c, y: r.top + 3 + (h[1] + .5) * c }, 10, 0.7);
+    if (!bestFlashed && bestAtStart > 0 && st.apples > bestAtStart) { bestFlashed = true; FX.flash(bestEl.parentNode); FX.vibrate(20); }
   }
   function recordGame() {
     Stats.record('snake', { result: 'end', score: st.apples, level: set.speed, extra: { apples: st.apples } });
@@ -98,7 +109,7 @@
       var ev = Snake.step(st);
       moved = true;
       canvas.dataset.steps = String(st.steps);
-      if (ev === 'eat') renderScore();
+      if (ev === 'eat') { renderScore(); ate(); }
       if (ev === 'die' || ev === 'full') { recordGame(); setMode('over'); }
       ms = Snake.stepMs(set.speed, set.grow, st.apples);
     }
@@ -208,7 +219,7 @@
   readColors();
   applySettings();
   var saved = loadGame();
-  if (saved) { st = saved; canvas.dataset.steps = String(st.steps); setMode('paused'); }
+  if (saved) { st = saved; bestAtStart = best(); canvas.dataset.steps = String(st.steps); setMode('paused'); }
   else newGame();
   resize();
   requestAnimationFrame(tick);

@@ -7,6 +7,16 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.4.0
+
+- Effects: small celebrations in every game, in the Newsprint look (ink, pencil, one red). One **Effects** switch in the menu footer (on by default) and an optional **Vibrate** (off by default). With "reduce motion" on, nothing moves and there is no confetti.
+- Sudoku: a pop on each correct digit; **Combo** for 3+ correct digits within 10 seconds (Combo x3, x4...); a sweep when a row, column or box is done; confetti when solved.
+- Sudoku **Assist** (off by default): shades each finished row, column and box, and, for the chosen digit, every row, column and box that already has it, so the open cells stand out. An "Assist" tag shows in the status line and the game is marked in Stats.
+- 2048: merged tiles glow, a cheer at your first 512, 1024 and 2048, Best flashes when you pass it.
+- Word: tiles flip, the winning row hops, the result shows your streak.
+- Snake: flecks on each apple, Best flashes when you pass it.
+- Chinese Chess: a puff on a capture, the checked general pulses, a Checkmate banner.
+
 ## v1.3.0
 
 - Chinese Chess (象棋): a new game for two players on one phone, taking turns. Full move rules (palace, river, elephant eye, horse leg, cannon screen, flying general, no move into check), check, checkmate, stalemate (a loss for the side that cannot move), draw on the same position three times.

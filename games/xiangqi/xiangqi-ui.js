@@ -187,9 +187,26 @@
     focusView = view(t);
     save();
     render();
-    if (st.result) finish();
+    var banner = effects(t);
+    if (st.result) finish(banner ? 1300 : 0);
   }
-  function finish() {
+  // Effects only, after the move is made and drawn: a puff on a capture, a pulse on a
+  // checked general, a banner on checkmate.
+  function effects(t) {
+    var FX = window.FX, m = st.moves[st.moves.length - 1];
+    if (!FX || !m) return;
+    if (m.x) { FX.burst(pts[t], 9, 0.55); FX.pop(pts[t].querySelector('.pc'), 0.08); }
+    if (st.result && st.result.reason === 'checkmate') {
+      FX.vibrate(30);
+      return !!FX.badge(boardEl, 'Checkmate', { place: 'over', ms: 1100 });
+    } else if (!st.result && X.inCheck(st.board, st.turn)) {
+      var g = pts[st.board.indexOf(st.turn === 'r' ? 'K' : 'k')];
+      FX.pulse(g && g.querySelector('.pc'), 3);
+      FX.vibrate(15);
+    }
+  }
+  // wait: ms before the dialog opens, so the Checkmate banner is seen first (effects only).
+  function finish(wait) {
     var r = st.result;
     if (!rec) {
       rec = true;
@@ -200,8 +217,8 @@
     render();
     $('ov-title').textContent = r.winner ? SIDE[r.winner] + ' wins' : 'Draw';
     $('ov-text').textContent = reason(r) + ' ' + st.moves.length + ' moves.';
-    ov.classList.add('show');
-    $('ov-new').focus();
+    var show = function () { if (st.result !== r) return; ov.classList.add('show'); $('ov-new').focus(); };
+    if (wait) setTimeout(show, wait); else show();
   }
   function newGame() {
     st = X.create(); sel = -1; paused = false; rec = false;

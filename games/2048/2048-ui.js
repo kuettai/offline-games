@@ -19,6 +19,10 @@
   var recorded = false;      // this game is already in Stats
   var els = {};              // tile id -> element
   var ovAction = null;
+  var FX = window.FX || null;
+  var bestAtStart = 0;       // best when this game began: passing it flashes Best once
+  var bestFlashed = false;
+  var CHEERS = [512, 1024, 2048];
 
   for (var i = 0; i < 16; i++) $('board').querySelector('.grid').appendChild(document.createElement('span'));
 
@@ -88,7 +92,8 @@
         delete els[id];
         if (el) setTimeout(function () { el.remove(); }, SLIDE_MS);
       });
-      makeTile(res.cells[m.to], m.to, 'merged');
+      var mt = makeTile(res.cells[m.to], m.to, 'merged');
+      if (FX) FX.glow(mt.firstChild);
     });
     if (newAt >= 0) makeTile(cells[newAt], newAt, 'new');
   }
@@ -109,6 +114,7 @@
     prev = null;
     won = false;
     over = false;
+    bestAtStart = best; bestFlashed = false;
     hideOverlay();
     renderAll();
     save();
@@ -119,6 +125,7 @@
     if (over || overlay.classList.contains('show')) return;
     var res = G.move(cells, dir);
     if (!res.moved) return;
+    var topBefore = maxTile(cells);
     prev = { values: G.toValues(cells), score: score };
     cells = res.cells;
     score += res.score;
@@ -127,6 +134,7 @@
     animate(res, newAt);
     renderScore();
     if (res.score) live.textContent = 'Score ' + score;
+    celebrate(topBefore, maxTile(cells));
     if (!won && G.hasValue(cells, 2048)) {
       won = true;
       showOverlay('You win!', 'You made 2048. Keep going for a higher score?', 'Keep going', hideOverlay);
@@ -136,6 +144,31 @@
       showOverlay('Game over', 'Score: ' + score + '. Best: ' + best + '.', 'Undo last move', undo);
     }
     save();
+  }
+
+  function maxTile(cs) {
+    var m = 0;
+    cs.forEach(function (t) { if (t && t.v > m) m = t.v; });
+    return m;
+  }
+
+  // Effects only: a cheer the first time a 512 / 1024 / 2048 tile appears, a flash when Best is passed.
+  function celebrate(before, after) {
+    if (!FX) return;
+    if (!bestFlashed && bestAtStart > 0 && score > bestAtStart) {
+      bestFlashed = true;
+      FX.flash(bestEl.parentNode);
+    }
+    CHEERS.forEach(function (t) {
+      if (before < t && after >= t) {
+        FX.badge(boardEl, t === 2048 ? '2048!' : t + '!', { place: 'over', ms: 1100 });
+        // The board is ink in both modes: light flecks.
+        var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+        FX.burst(boardEl, 26, 1.5, dark ? ['--fg', '--pencil', '--spot'] : ['--card', '--accent-soft', '--card']);
+        if (t === 2048) FX.confetti();
+        FX.vibrate(20);
+      }
+    });
   }
 
   function undo() {
@@ -210,6 +243,7 @@
 
   // ---- start ----
   if (load()) {
+    bestAtStart = best;
     renderAll();
     if (!G.canMove(cells)) {
       over = true;

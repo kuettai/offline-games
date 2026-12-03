@@ -124,7 +124,11 @@
     }
     save();
     render();
-    if (S.done) setTimeout(showResult, 250);
+    // Effects only: tiles turn over one by one; a win makes the row hop. The result waits for it.
+    var FX = window.FX, fx = FX && FX.on(), row = tiles[S.rows.length - 1];
+    if (fx) row.forEach(function (t, c) { FX.flip(t, c * 90); });
+    if (fx && S.won) setTimeout(function () { FX.bounce(row); FX.vibrate(20); }, 5 * 90 + 200);
+    if (S.done) setTimeout(showResult, fx ? (S.won ? 1150 : 750) : 250);
   }
 
   function bad(rowEl, msg) {
@@ -166,7 +170,11 @@
     $('ov-text').textContent = S.won
       ? 'In ' + S.rows.length + ' of ' + Word.TRIES + (S.rows.length === 1 ? ' try.' : ' tries.')
       : 'The word was ' + Word.answer(S.index).toUpperCase() + '.';
+    var streak = S.won && window.Stats ? Stats.summary('word').streak : 0, stEl = $('ov-streak');
+    stEl.hidden = !streak;
+    $('ov-streak-n').textContent = streak === 1 ? 'Streak started' : streak + '-day streak';
     overlay.classList.add('show');
+    if (streak && window.FX) FX.pulse(stEl.querySelector('.flame'), 2);
     $('ov-share').focus();
   }
   function hideOverlay() { overlay.classList.remove('show'); }
