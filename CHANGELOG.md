@@ -7,6 +7,14 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.7.1
+
+- Skyscrapers is easier to read. Edge clues and tower heights no longer look the same:
+  - A clue is a small grey number in a ring, with an arrow pointing into its row or column.
+  - A height is a big number with a little stack of floors beside it, so taller towers look taller. Turn this off with Tower view (on by default, remembered).
+- Tap a clue (or focus it and press Enter) to light its row or column and see what it sees so far: "sees 2 of 3", "incomplete" while the line has gaps, a tick when a full line matches, red when it does not. It only counts what you entered.
+- How to play now says it plainly: the number is the tower's height in floors, bigger number = taller tower. It shows one row, 2 4 1 3, seen from the left (2 and 4, clue 2) and from the right (3 and 4, clue 2).
+
 ## v1.7.0
 
 - Three new puzzles on a Latin square (every row and column holds each number once), 4 × 4 to 7 × 7:

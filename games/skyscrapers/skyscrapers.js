@@ -25,6 +25,19 @@
     return seen;
   }
 
+  // What the player sees so far along a line (0 = empty): towers taller than all
+  // before them, stopping at the first empty cell. Uses only what was entered.
+  function seenSoFar(line) {
+    var top = 0, seen = 0;
+    for (var i = 0; i < line.length && line[i]; i++) if (line[i] > top) { top = line[i]; seen++; }
+    return { seen: seen, full: line.every(Boolean) };
+  }
+  // One clue's live count: state 'ok' (full and matches), 'bad' (full and wrong), 'open' (has empty cells).
+  function clueCount(p, values, side, k) {
+    var clue = p.clues[side][k], r = seenSoFar(lineCells(p.size, side, k).map(function (i) { return values[i]; }));
+    return { clue: clue, seen: r.seen, full: r.full, state: !r.full ? 'open' : r.seen === clue ? 'ok' : 'bad' };
+  }
+
   var PERMS = {};
   function perms(n) {
     if (PERMS[n]) return PERMS[n];
@@ -156,7 +169,7 @@
   EXAMPLE.clues = allClues(3, EXAMPLE.solution);
 
   var api = {
-    LETTER: LETTER, SIZES: SIZES, EXAMPLE: EXAMPLE, LEVELS: LEVELS, visible: visible, fitting: fitting, lineCells: lineCells,
+    LETTER: LETTER, SIZES: SIZES, EXAMPLE: EXAMPLE, LEVELS: LEVELS, visible: visible, seenSoFar: seenSoFar, clueCount: clueCount, fitting: fitting, lineCells: lineCells,
     constraints: constraints, solve: solveP, generate: generate, broken: broken, allClues: allClues, countClues: countClues,
     parseCode: parseCode, fromCode: fromCode, randomCode: randomCode, dailyCode: dailyCode, dateKey: Latin.dateKey
   };

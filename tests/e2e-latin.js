@@ -24,6 +24,81 @@ function check(ok, msg) {
   if (!ok) failures++;
 }
 
+// v1.7.1: clue tags vs heights, Tower view, tap a clue to count.
+let page;
+async function skyChecks(G, open, put, save) {
+  const M = G.M, code = 'T5-01234', g = M.fromCode(code), n = g.size;
+  await page.evaluate(() => localStorage.removeItem('og.skyscrapers.tower.v1'));
+  await open(code);
+  const look = await page.evaluate(() => {
+    const clue = document.querySelector('#board .clue[data-side]'), cell = document.querySelector('#board .cell');
+    const cs = getComputedStyle(clue.querySelector('.cn')), ce = getComputedStyle(cell);
+    return { tag: !!clue.querySelector('.tagc'), arrow: !!clue.querySelector('svg.arr'), isCell: clue.classList.contains('cell'),
+      clueColor: cs.color, cellColor: ce.color, clueSize: parseFloat(cs.fontSize), cellSize: parseFloat(ce.fontSize),
+      ring: getComputedStyle(clue.querySelector('.tagc')).borderRadius };
+  });
+  check(look.tag && look.arrow && !look.isCell && look.clueColor !== look.cellColor && look.clueSize < look.cellSize && look.ring === '50%',
+    `${G.name}: clues are ringed tags with an arrow, smaller and in another ink than heights (${look.clueSize} vs ${look.cellSize} px)`);
+  // Tower view: on by default, floors follow the height, saved.
+  const first = g.givens.findIndex((x) => !x);
+  await put(first, g.solution[first]);
+  const bars = await page.locator(`#board .cell[data-i="${first}"] .bars i`).count();
+  check((await page.getAttribute('#tower-view', 'aria-pressed')) === 'true' && bars === g.solution[first] &&
+    await page.isVisible(`#board .cell[data-i="${first}"] .bars`), `${G.name}: Tower view is on by default; height ${g.solution[first]} shows ${bars} floors`);
+  await page.click('#tower-view');
+  const off = { pressed: await page.getAttribute('#tower-view', 'aria-pressed'), shown: await page.isVisible(`#board .cell[data-i="${first}"] .bars`),
+    saved: await page.evaluate(() => localStorage.getItem('og.skyscrapers.tower.v1')) };
+  await page.reload();
+  await page.waitForSelector('#board .cell');
+  check(off.pressed === 'false' && !off.shown && off.saved === '0' && (await page.getAttribute('#tower-view', 'aria-pressed')) === 'false' &&
+    !(await page.isVisible(`#board .cell[data-i="${first}"] .bars`)), `${G.name}: Tower view off hides the floors and stays off after reload`);
+  await page.click('#tower-view');
+  await page.evaluate(() => { const r = document.getElementById('resume'); if (r && !document.getElementById('pause-ov').hidden) r.click(); });
+  // Pick a left clue; fill its row except one cell, then tap the clue.
+  const k = g.clues[3].findIndex(Boolean), line = M.lineCells(n, 3, k);
+  const blank = line.filter((i) => !g.givens[i]);
+  for (const i of blank.slice(0, -1)) await put(i, g.solution[i]);
+  await page.click(`#board .clue[data-side="3"][data-k="${k}"]`);
+  const lit = await page.$$eval('#board .cell.line', (els) => els.map((e) => +e.dataset.i));
+  const partial = line.map((i) => (i === blank[blank.length - 1] ? 0 : g.solution[i]));
+  const want = M.seenSoFar(partial).seen;
+  const read1 = await page.textContent('#clue-read');
+  check(JSON.stringify(lit.sort((a, b) => a - b)) === JSON.stringify(line.slice().sort((a, b) => a - b)) &&
+    read1.includes(`sees ${want} of ${g.clues[3][k]}`) && read1.includes('incomplete') &&
+    (await page.getAttribute(`#board .clue[data-side="3"][data-k="${k}"]`, 'aria-pressed')) === 'true',
+    `${G.name}: tapping a clue lights row ${k + 1} and shows "${read1.trim()}"`);
+  // Complete the row correctly: a check mark.
+  const last = blank[blank.length - 1];
+  await put(last, g.solution[last]);
+  check((await page.locator('#clue-read.ok svg.ck').count()) === 1 && (await page.textContent('#clue-read')).includes(`sees ${g.clues[3][k]} of ${g.clues[3][k]}`) &&
+    (await page.locator(`#board .clue.ok[data-side="3"][data-k="${k}"]`).count()) === 1, `${G.name}: a full, right line shows a check mark`);
+  // Keyboard: focus another clue and press Enter; tap again to close.
+  const k2 = g.clues[0].findIndex(Boolean);
+  await page.focus(`#board .clue[data-side="0"][data-k="${k2}"]`);
+  await page.keyboard.press('Enter');
+  const read2 = await page.textContent('#clue-read');
+  await page.click(`#board .clue[data-side="0"][data-k="${k2}"]`);
+  check(/Column \d+ from the top: sees \d+ of \d+/.test(read2) && (await page.locator('#board .cell.line').count()) === 0 &&
+    (await page.textContent('#clue-read')).trim() === '', `${G.name}: focus + Enter opens a clue's count, a second tap closes it`);
+  // A full wrong line: the clue is in the mistake style.
+  await open('T4-00042');
+  const g4 = M.fromCode('T4-00042');
+  let bs = -1, bk = -1;
+  for (let side = 0; side < 4 && bs < 0; side++) for (let kk = 0; kk < 4; kk++) {
+    if (g4.clues[side][kk] && M.lineCells(4, side, kk).every((i) => !g4.givens[i])) { bs = side; bk = kk; break; }
+  }
+  if (bs >= 0) {
+    // Any order of 1-4 that sees a different count from that side.
+    const wrong = M.fitting(4, 0, 0).find((t) => M.visible(t) !== g4.clues[bs][bk]);
+    const ln = M.lineCells(4, bs, bk);
+    for (let j = 0; j < 4; j++) await put(ln[j], wrong[j]);
+    await page.click(`#board .clue[data-side="${bs}"][data-k="${bk}"]`);
+    check((await page.locator('#clue-read.bad').count()) === 1 && (await page.locator(`#board .clue.bad[data-side="${bs}"][data-k="${bk}"]`).count()) === 1,
+      `${G.name}: a full, wrong line shows the mismatch in red ("${(await page.textContent('#clue-read')).trim()}")`);
+  } else check(false, `${G.name}: found a clue line with no givens in T4-00042`);
+  await page.evaluate(() => localStorage.removeItem('og.skyscrapers.v1'));
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1',
@@ -32,7 +107,7 @@ function check(ok, msg) {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://127.0.0.1:${PORT}` });
-  const page = await context.newPage();
+  page = await context.newPage();
   const errors = [];
   const requested = new Set();
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -165,7 +240,21 @@ function check(ok, msg) {
     await page.waitForFunction(([k, c]) => (JSON.parse(localStorage.getItem(k)) || {}).code === c, [KEY, dc]);
     check(await page.isVisible('#daily-tag'), `${G.name}: Daily plays today's 7 x 7 puzzle ${dc} with a Daily tag`);
     await page.click('.howto summary');
-    check((await page.locator('#howto-board .cell').count()) === 9 && (await page.textContent('.howto-body')).length > 100, `${G.name}: How to play opens with a 3 x 3 solved example`);
+    if (G.id === 'skyscrapers') {
+      const how = await page.textContent('.howto-body');
+      check(how.includes('Bigger number = taller tower') && (await page.locator('#sky-ex .cell').count()) === 4 &&
+        (await page.locator('#sky-ex .cell .bars i').count()) === 10 && (await page.locator('#sky-ex .clue .tagc').count()) === 2,
+        `${G.name}: How to play says bigger = taller and shows the row 2 4 1 3 with tower bars and two clues`);
+      const seenL = await page.$$eval('#sky-ex .cell', (els) => els.map((e) => e.classList.contains('seen')));
+      const sayL = await page.textContent('#sky-ex-say');
+      await page.click('.sky-steps [data-look="1"]');
+      const seenR = await page.$$eval('#sky-ex .cell', (els) => els.map((e) => e.classList.contains('seen')));
+      check(JSON.stringify(seenL) === '[true,true,false,false]' && /see 2, then 4/.test(sayL) &&
+        JSON.stringify(seenR) === '[false,true,false,true]' && /see 3, then 4/.test(await page.textContent('#sky-ex-say')),
+        `${G.name}: How to play: from the left 2 and 4 are seen, from the right 3 and 4`);
+    } else {
+      check((await page.locator('#howto-board .cell').count()) === 9 && (await page.textContent('.howto-body')).length > 100, `${G.name}: How to play opens with a 3 x 3 solved example`);
+    }
 
     // ---- fits 320 px with the largest grid ----
     await page.setViewportSize({ width: 320, height: 640 });
@@ -177,6 +266,8 @@ function check(ok, msg) {
     check(fit.sw <= 320 && fit.l >= 0 && fit.r <= 320 && fit.pr <= 320 && fit.cell >= 28, `${G.name}: 7 x 7 fits 320 px (board ${Math.round(fit.l)}-${Math.round(fit.r)}, cell ${fit.cell.toFixed(1)} px)`);
     await page.screenshot({ path: path.join(OUT, `${G.id}-7-320.png`), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
+
+    if (G.id === 'skyscrapers') await skyChecks(G, open, put, save);
 
     // ---- stats page ----
     await page.goto(BASE + 'stats/');

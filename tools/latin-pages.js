@@ -38,18 +38,30 @@ const GAMES = [
   },
   {
     id: 'skyscrapers', name: 'Skyscrapers', letter: 'T',
-    howto: [
-      'Each cell is a tower, 1 to the grid size tall. Every row and column has each height once.',
-      'A number at the edge says how many towers you see looking in from there. A taller tower hides every shorter one behind it.',
-      'So a 1 means the tallest tower stands right next to it.'
-    ],
-    exNote: 'Solved 3 × 3 example, every clue shown.'
+    // Own How to play: one row of towers drawn by skyscrapers-ui.js (#sky-ex), seen from each end.
+    howtoBody: `        <div class="sky-how">
+          <p class="lead"><b>The number is the tower's height in floors. Bigger number = taller tower.</b></p>
+          <p>Every row and column has each height once (1 to 4 on a 4 × 4 grid, and so on).</p>
+          <p>A clue sits in a small circle outside the grid, with an arrow into its row or column. It says how many towers you see looking in along the arrow. A taller tower hides every shorter one behind it.</p>
+          <div class="sky-fig">
+            <div id="sky-ex" class="sky-row" aria-hidden="true"></div>
+            <div class="sky-steps" role="group" aria-label="Look from">
+              <button class="btn" type="button" data-look="3" aria-pressed="true">From the left</button>
+              <button class="btn" type="button" data-look="1" aria-pressed="false">From the right</button>
+            </div>
+            <p id="sky-ex-say" class="sky-say" aria-live="polite"></p>
+          </div>
+          <p>So a 1 means the tallest tower stands right next to it.</p>
+          <p class="muted">Tap a clue in the game to see how many towers it sees so far.</p>
+        </div>`,
+    afterBoard: `    <p id="clue-read" class="clue-read" aria-live="polite"></p>`,
+    settings: `      <button id="tower-view" class="btn" type="button" aria-pressed="true" title="Draw each height as a tower of floors next to its number">Tower view</button>`
   }
 ];
 
 function page(g) {
   const sizes = [4, 5, 6, 7].map((n) => `      <option value="${n}">${n} × ${n}</option>`).join('\n');
-  const howto = g.howto.map((t) => `          <p>${t}</p>`).join('\n');
+  const howto = (g.howto || []).map((t) => `          <p>${t}</p>`).join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -94,7 +106,7 @@ ${sizes}
         <button id="resume" class="btn primary resume" type="button">${ICON.play} Resume</button>
       </div>
     </div>
-    <div class="tools">
+${g.afterBoard ? g.afterBoard + '\n' : ''}    <div class="tools">
       <button id="undo" class="btn" type="button" title="Undo (U or Ctrl+Z)">${ICON.undo} Undo</button>
       <button id="erase" class="btn" type="button" title="Erase (Backspace)">${ICON.erase} Erase</button>
       <button id="notes" class="btn" type="button" aria-pressed="false" title="Notes (N)">${ICON.notes} Notes</button>
@@ -109,16 +121,16 @@ ${sizes}
     <details class="howto">
       <summary>${ICON.chev} How to play</summary>
       <div class="howto-body">
-        <div>
+${g.howtoBody || `        <div>
 ${howto}
           <p class="muted">${g.exNote}</p>
         </div>
-        <div id="howto-board" class="board ex" aria-hidden="true"></div>
+        <div id="howto-board" class="board ex" aria-hidden="true"></div>`}
       </div>
     </details>
     <div class="settings">
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
-    </div>
+${g.settings ? g.settings + '\n' : ''}    </div>
     <p class="hint">Keys: arrows move, numbers enter, Backspace erases, N notes, U undo, P pause, Esc resume. Timer pauses when you leave.</p>
   </main>
   <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">

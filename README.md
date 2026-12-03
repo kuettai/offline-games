@@ -556,7 +556,12 @@ holds 1 to n once. Sizes 4 × 4 to 7 × 7 (the size menu is the level).
   puzzles also print a few numbers.
 - **Skyscrapers**: each cell is a tower 1 to n tall; a number at the edge says
   how many towers you see from there (a taller one hides those behind it). Some
-  7 × 7 puzzles also print a few towers.
+  7 × 7 puzzles also print a few towers. Clues are small grey numbers in a ring
+  with an arrow into their line; heights are big numbers with a stack of floors
+  beside them (Tower view, on by default, `og.skyscrapers.tower.v1`; a solid bar
+  on 6 × 6 and 7 × 7). Tap a clue to light its line and see "sees 2 of 3" so far
+  (`Skyscrapers.seenSoFar`: counts up to the first empty cell), a tick when a
+  full line matches, red when it does not.
 
 **Every puzzle has exactly one answer.** `js/latin.js` has one solver for all
 three: each cell keeps a bitmask of the digits still possible; it repeats
@@ -635,7 +640,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-fx.js /tmp/fx-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-letters.js /tmp/letters-shots
 # Hidden Sums: both tabs, solve, check, hint, reveal, keys, row pop, pause/save, codes, daily, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-hidden.js /tmp/hidden-shots
-# CalcuDoku, Futoshiki, Skyscrapers: solve, wrong entry, clash, broken clue, notes, undo, pause/save, codes, daily, stats, 320 px, offline:
+# CalcuDoku, Futoshiki, Skyscrapers: solve, wrong entry, clash, broken clue, notes, undo, pause/save, codes, daily, stats, 320 px, offline,
+# Skyscrapers clue tags, Tower view, tap-a-clue count, How to play row:
 NODE_PATH=/path/to/node_modules node tests/e2e-latin.js /tmp/latin-shots
 # Theme switch: each choice on every page, after navigation and reload, Auto follows the system, no flash, keyboard, 320 px:
 NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots

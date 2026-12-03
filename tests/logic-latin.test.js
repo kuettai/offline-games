@@ -129,6 +129,31 @@ test('latin games: daily code is stable for a local date and differs by game, si
 });
 const DAILY = ['C5-22197', 'F5-77108', 'T5-23698'];
 
+test('skyscrapers: live clue count only uses what is entered (v1.7.1)', () => {
+  assert.deepEqual(T.seenSoFar([2, 4, 1, 3]), { seen: 2, full: true });
+  assert.deepEqual(T.seenSoFar([3, 1, 4, 2]), { seen: 2, full: true }, 'the How to play row read from the right');
+  assert.deepEqual(T.seenSoFar([0, 0, 0, 0]), { seen: 0, full: false });
+  assert.deepEqual(T.seenSoFar([2, 4, 0, 3]), { seen: 2, full: false }, 'stops at the first gap: the 3 after it is not counted');
+  assert.deepEqual(T.seenSoFar([1, 0, 4, 5]), { seen: 1, full: false });
+  assert.deepEqual(T.seenSoFar([1, 2, 3, 0, 0]), { seen: 3, full: false });
+  assert.deepEqual(T.seenSoFar([3, 2, 1]), { seen: 1, full: true });
+  const g = T.fromCode('T5-01234'), n = g.size;
+  for (let side = 0; side < 4; side++) for (let k = 0; k < n; k++) {
+    if (!g.clues[side][k]) continue;
+    assert.equal(T.clueCount(g, g.solution, side, k).state, 'ok', 'the answer matches every clue');
+    assert.equal(T.clueCount(g, new Array(n * n).fill(0), side, k).state, 'open');
+    assert.equal(T.clueCount(g, new Array(n * n).fill(0), side, k).seen, 0);
+  }
+  // A full wrong line reads 'bad' and agrees with broken().
+  const v = g.solution.slice();
+  for (let c = 0; c < n; c++) { const t = v[c]; v[c] = v[n + c]; v[n + c] = t; }   // swap rows 1 and 2
+  const br = T.broken(g, v);
+  for (let side = 0; side < 4; side++) for (let k = 0; k < n; k++) {
+    if (!g.clues[side][k]) continue;
+    assert.equal(T.clueCount(g, v, side, k).state === 'bad', br[side][k]);
+  }
+});
+
 test('latin games: broken clues are flagged, right ones are not', () => {
   for (const [L, M] of GAMES) {
     const g = M.fromCode(`${L}5-00099`), n = g.size;

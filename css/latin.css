@@ -208,10 +208,90 @@
 .skyscrapers .cell.el { border-left: 3px solid var(--fg); }
 .skyscrapers .cell.er { border-right: 3px solid var(--fg); }
 .skyscrapers .cell.eb { border-bottom: 3px solid var(--fg); }
+/* Clues are a different kind of thing from heights: small muted ink in a ring,
+   with a chevron pointing into the line. Heights are big digits with floors beside them. */
 .clue {
+  display: flex; align-items: center; justify-content: center; gap: 1px;
+  appearance: none; border: 0; background: none; padding: 0; margin: 0;
+  font: inherit; color: var(--muted);
+  min-width: 0; min-height: 0; overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+}
+button.clue { cursor: pointer; }
+.clue.s0 { flex-direction: column; justify-content: flex-end; }
+.clue.s2 { flex-direction: column-reverse; justify-content: flex-end; }
+.clue.s3 { flex-direction: row; justify-content: flex-end; }
+.clue.s1 { flex-direction: row-reverse; justify-content: flex-end; }
+.clue .tagc {
+  flex: none;
+  width: max(18px, calc(var(--cell) * .44)); height: max(18px, calc(var(--cell) * .44));
+  border: 1.5px solid currentColor; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--serif); font-weight: 700; color: var(--fg);
-  font-size: max(12px, calc(var(--cell) * .42)); font-variant-numeric: lining-nums;
+  background: var(--card);
+}
+.clue .cn {
+  font-family: var(--font); font-weight: 600; line-height: 1;
+  font-size: max(11px, calc(var(--cell) * .26)); font-variant-numeric: tabular-nums lining-nums;
+}
+.clue .arr { flex: none; width: max(7px, calc(var(--cell) * .17)); height: max(7px, calc(var(--cell) * .17)); }
+.clue:focus-visible { outline: none; }
+.clue:focus-visible .tagc { outline: 3px solid var(--pencil); outline-offset: 1px; }
+.clue.on { color: var(--fg); }
+.clue.on .tagc { background: var(--fg); border-color: var(--fg); color: var(--card); }
+.clue.ok .tagc { background: var(--ok); border-color: var(--ok); color: var(--card); }
+.clue.bad { color: var(--danger); }
+.clue.bad .cn { text-decoration: line-through; text-decoration-thickness: 2px; }
+.clue.bad.on .tagc { background: var(--danger); border-color: var(--danger); color: var(--card); }
+
+/* The line a tapped clue looks along. */
+.skyscrapers .cell.line:not(.sel) { background: color-mix(in srgb, var(--fg) 18%, var(--card)); }
+
+/* Tower view: a stack of floors beside the digit, one floor per unit of height. */
+.skyscrapers .cell { gap: calc(var(--cell) * .07); }
+.bars {
+  flex: none;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 1px;
+  width: calc(var(--cell) * .14); height: calc(var(--cell) * .56);
   pointer-events: none;
 }
-.clue.bad { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 2px; }
+.bars:empty, .towers-off #board .bars { display: none; }
+.bars i { display: block; flex: none; height: calc((var(--cell) * .56 - (var(--n) - 1) * 1px) / var(--n)); background: currentColor; border-radius: 1px; }
+.cell.wrong .bars { opacity: .7; }
+/* 6x6 and 7x7: one solid bar (floors would be under 3 px), still in proportion to the height. */
+.board.dense .bars { gap: 0; width: calc(var(--cell) * .15); }
+.board.dense .bars i { height: calc(var(--cell) * .56 / var(--n)); border-radius: 0; }
+.board.dense .bars i:first-child { border-radius: 1px 1px 0 0; }
+.board.dense .bars i:last-child { border-radius: 0 0 1px 1px; }
+
+/* Live count for the tapped clue, under the board. Space kept so the page does not jump. */
+.clue-read {
+  width: var(--wide); min-width: 270px; min-height: 1.4em; margin: -4px 0 0;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: .95rem; line-height: 1.4; color: var(--fg); text-align: center;
+}
+.clue-read .muted { color: var(--muted); }
+.clue-read .ck { width: 16px; height: 16px; flex: none; }
+.clue-read.ok { color: var(--ok); font-weight: 600; }
+.clue-read.bad { color: var(--danger); font-weight: 600; }
+.clue-read.bad .t { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* How to play: one row of towers, seen from each end. */
+.skyscrapers .howto-body { display: block; }
+.sky-how .lead { font-size: 1rem; }
+.sky-fig { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 10px 0 12px; }
+.sky-row {
+  --n: 4; --cell: 46px;
+  display: grid; grid-template-columns: calc(var(--cell) * .8) repeat(4, var(--cell)) calc(var(--cell) * .8);
+  grid-template-rows: var(--cell);
+}
+.sky-row .cell { cursor: default; color: var(--fg); font-family: var(--serif); font-weight: 700; font-size: calc(var(--cell) * .5); transition: background-color .2s ease-out, color .2s ease-out; }
+.sky-row .bars { width: calc(var(--cell) * .2); height: calc(var(--cell) * .7); }
+.sky-row .bars i { height: calc((var(--cell) * .7 - 3px) / 4); }
+.sky-row .cell.seen { background: var(--accent-soft); }
+.sky-row .cell.hid { color: var(--muted); }
+.sky-row .cell.hid .bars i { background: none; box-shadow: inset 0 0 0 1px currentColor; }
+.sky-steps { display: flex; gap: 6px; }
+.sky-steps .btn { min-height: 44px; padding: 6px 12px; font-size: .9rem; }
+.sky-steps .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.sky-say { text-align: center; min-height: 2.8em; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .sky-row .cell { transition: none; } }
