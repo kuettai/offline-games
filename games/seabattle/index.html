@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sea Battle · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="seabattle.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <h1>Sea Battle</h1>
+    <span></span>
+  </header>
+  <div class="band" id="band" data-p="0">
+    <div class="band-in">
+      <p class="band-text" id="band-text" role="status" aria-live="polite"></p>
+      <button id="pause" class="btn pause-btn" type="button" aria-label="Pause and hide the boards" title="Pause and hide the boards (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>
+  <main class="sb" id="sb">
+    <!-- Filled by seabattle-ui.js for the screen in play: setup, battle or the end summary.
+         Emptied while the cover is up, so no board is in the page then. -->
+    <section id="stage" class="stage" aria-live="off"></section>
+    <details class="howto" id="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Two players, one phone. Each of you hides a fleet on your own sea, then you take turns firing at the other sea. Sink every enemy ship to win.</p>
+        <p><b>Place:</b> pick a ship, then tap where its front goes, or drag it. Tap a placed ship to pick it up again. Rotate turns it. Ships are straight and may not touch, not even at a corner.</p>
+        <p><b>Fire:</b> tap a square, then tap it again or press Fire. <span class="key k-miss" aria-hidden="true"></span> a dot is a miss, <span class="key k-hit" aria-hidden="true"></span> a red cross is a hit, <span class="key k-sunk" aria-hidden="true"></span> an ink outline is a sunk ship.</p>
+        <p><b>Pass:</b> after each shot the boards hide. Hand the phone over; the next player holds the button (or taps it twice) to show their own boards.</p>
+        <p class="muted">Classic fleet on 10 × 10: Carrier 5, Battleship 4, Cruiser 3, Submarine 3, Destroyer 2. Small fleet on 8 × 8: Battleship 4, Cruiser 3, Submarine 3, Destroyer 2. Rules Player 1 can change before placing: Small fleet, Ships may touch, Hit = shoot again (all off at first).</p>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations on a hit, a sink and a win (all games)">Effects</button>
+    </div>
+  </main>
+  <!-- Cover between turns: opaque, full screen, nothing of either sea behind it. -->
+  <div id="cover" class="cover" data-p="1" role="dialog" aria-modal="true" aria-labelledby="cv-title" hidden>
+    <a class="btn back cv-menu" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <div class="cv-body">
+      <span class="mk mk-big" aria-hidden="true"></span>
+      <h2 id="cv-title"></h2>
+      <p class="cv-text" id="cv-text"></p>
+      <button id="reveal" class="btn primary reveal" type="button"><span class="rv-fill" aria-hidden="true"></span><span class="rv-label" id="rv-label"></span></button>
+      <p class="cv-hint" id="cv-hint">Press and hold, or tap twice.</p>
+    </div>
+  </div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="seabattle.js"></script>
+  <script src="seabattle-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
