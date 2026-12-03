@@ -1,5 +1,7 @@
 // Browser test for Sea Battle (v1.11.0): two players pass one phone. Dev-only, not shipped.
-// Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-seabattle.js [outDir] [shotsDir]
+// Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-seabattle.js [outDir] [shotsDir] [weaponsShotsDir]
+// Covers Classic and Special weapons (each weapon with preview + confirm, enemy counts,
+// a lost weapon, Salvo), the cover, save/resume, stats, 320 px and offline.
 //
 // It serves a scratch copy of the repo on 127.0.0.1 (a random port in 8700-8799,
 // never 8000 or 8765, retried when taken). Until the game is in sw.js, the copy's
@@ -81,7 +83,7 @@ async function serve(dir) {
   const stats = () => page.evaluate(() => { const a = JSON.parse(localStorage.getItem('og.stats.v1') || 'null'); return a && a.games.seabattle || null; });
   const band = () => page.textContent('#band-text');
   const covered = () => page.isVisible('#cover');
-  const cellCount = () => page.evaluate(() => document.querySelectorAll('.cell, .grid, .sea').length);
+  const cellCount = () => page.evaluate(() => document.querySelectorAll('.cell, .grid, .sea, .arm, .tracker, .scan-n, .pick-n').length);
   const reveal = async () => { await page.click('#reveal'); await page.click('#reveal'); await page.waitForSelector('#cover', { state: 'hidden' }); await sleep(320); };
   const coverClean = async (what) => {
     const ok = await covered() && await cellCount() === 0 && !(await page.isVisible('#sb')) &&
@@ -287,6 +289,148 @@ async function serve(dir) {
   check((await save()).draft.length === 0, 'New game asks first, then starts over');
   await page.evaluate(() => localStorage.setItem('og.seabattle.settings', JSON.stringify({ fleet: 'classic' })));
 
+  // ---- Special weapons: setup, each weapon once with preview + confirm ----
+  const sorted = (a) => a.slice().sort((x, y) => x - y).join();
+  const nextTurn = async () => { await page.click('#pass'); await reveal(); };
+  await page.goto(BASE);   // leave the game first: its pagehide saves, so clear the save from the menu
+  await page.evaluate(() => localStorage.removeItem('og.seabattle.v1'));
+  await page.goto(GAME);
+  await page.waitForSelector('.sea-own .cell');
+  await page.click('#rules summary');
+  await page.click('[data-mode="special"]');
+  check((await save()).cfg.mode === 'special' && (await page.getAttribute('[data-mode="special"]', 'aria-pressed')) === 'true' &&
+    (await page.textContent('#rules-note')).includes('Air strike'), 'Rules: Player 1 picks Special weapons; the note lists the weapons');
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  check((await page.textContent('.rules-line')).includes('Special weapons'), 'Player 2 sees "Special weapons" in the rules line');
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  s = await save();
+  const W1 = s.fleets[0], W2 = s.fleets[1];
+  const water1w = [...Array(100).keys()].filter((i) => !SB.shipAt(W1, i, 10));
+  let wv2 = 0;
+  const p2Waste = async () => { await fireAt(water1w[wv2++]); await nextTurn(); };
+  const arms = await page.$$eval('.arm', (b) => b.map((x) => x.dataset.w + ' ' + x.querySelector('.ac').textContent + (x.getAttribute('aria-pressed') === 'true' ? ' (on)' : '')));
+  check(arms.join(', ') === 'shot Any (on), radar ×2, cross ×1, torpedo ×1, air ×1', 'weapon picker: ' + arms.join(', '));
+  check((await page.getAttribute('.arm[data-w="radar"]', 'aria-label')) === 'Radar, 2 left, on your Submarine', 'weapon buttons have names for screen readers');
+  const foeArms = await page.$$eval('.tracker .tw', (t) => t.map((x) => x.textContent));
+  check(foeArms.join() === '×1,×1,×2,×1', 'the enemy\'s weapons next to their ships (Carrier, Battleship, Submarine, Destroyer): ' + foeArms.join(' '));
+
+  // Radar at E5.
+  await page.click('.arm[data-w="radar"]');
+  await tapCell(44);
+  check(await page.locator('.sea-target .cell.pv').count() === 9 && (await page.textContent('#fire')).includes('Scan at E5') &&
+    (await save()).scans[0].length === 0, 'Radar: one tap previews its 9 squares, button "Scan at E5", nothing done yet');
+  await page.click('#fire');
+  s = await save();
+  const wantN = SB.area(SB.config(), 'radar', 44).filter((i) => SB.shipAt(W2, i, 10)).length;
+  check(s.scans[0].length === 1 && s.scans[0][0].n === wantN && s.shots[0].length === 0 &&
+    (await page.textContent('.sea-target .cell[data-i="44"] .scan-n')) === String(wantN), `Radar result: ${wantN} on E5, no square fired at`);
+  check((await page.textContent('#msg')).includes('Radar at E5'), 'the message gives the Radar result');
+  await page.waitForSelector('#cover', { state: 'visible', timeout: 4000 });
+  await coverClean('after the Radar');
+  check((await page.textContent('#cv-text')).includes('Player 1 used the Radar'), 'the cover says a Radar was used');
+  await reveal();
+  check((await page.textContent('#msg')).includes('Player 1 used the Radar around E5'), 'Player 2 is told the Radar was used, not its count');
+  check((await page.textContent('.tracker li:nth-child(4) .tw')) === '×1', 'Player 2 sees Player 1\'s Radar: ×1 left');
+  check(await page.locator('.sea-target .scan-n').count() === 0, 'Player 2 does not see Player 1\'s scan');
+  await p2Waste();
+  check(await page.locator('.sea-target .cell[data-i="44"] .scan-n').count() === 1, 'the scan number stays on Player 1\'s target');
+
+  // Cross bomb at F6, confirmed by a second tap.
+  await page.click('.arm[data-w="cross"]');
+  await tapCell(55);
+  check(await page.locator('.sea-target .cell.pv').count() === 5 && (await page.textContent('#fire')).includes('Bomb at F6'), 'Cross bomb: preview of 5 squares, "Bomb at F6"');
+  await tapCell(55);
+  s = await save();
+  check(sorted(s.shots[0]) === '45,54,55,56,65' && s.used[0].cross === 1, 'Cross bomb: the second tap fires at the 5 squares together');
+  await nextTurn();
+  await p2Waste();
+
+  // Torpedo along row 8, from the right.
+  await page.click('.arm[data-w="torpedo"]');
+  check(await page.isVisible('#dir') && (await page.textContent('#dir')).includes('From left'), 'Torpedo: the side button shows "From left"');
+  await tapCell(72);
+  const pvL = await page.locator('.sea-target .cell.pv').count();
+  await page.click('#dir');
+  check(pvL === 10 && (await page.textContent('#dir')).includes('From right') && (await page.textContent('#msg')).includes('from the right') &&
+    await page.locator('.sea-target .cell.aim').count() === 1, 'Torpedo: the row previews (10 squares); the side button flips it to From right, still aimed');
+  const sim = SB.restore(await save());
+  const rr = SB.turn(sim, [{ w: 'torpedo', at: 72, dir: 'right' }]);
+  check((await page.textContent('#fire')).includes('Torpedo row 8'), 'the button reads "Torpedo row 8"');
+  await page.click('#fire');
+  s = await save();
+  check(sorted(s.shots[0]) === sorted(sim.shots[0]) && s.used[0].torpedo === 1,
+    `Torpedo: ${rr.acts[0].cells.length} squares from the right, ${rr.acts[0].hits ? 'stops at the first ship' : 'no ship in the row'}, as the rules say`);
+  await nextTurn();
+  await p2Waste();
+
+  // Air strike at H4, turned down with R.
+  await page.click('.arm[data-w="air"]');
+  await tapCell(37);
+  await page.keyboard.press('r');
+  const airPv = await page.$$eval('.sea-target .cell.pv', (c) => c.map((x) => +x.dataset.i).sort((a, b) => a - b).join());
+  check(airPv === '27,37,47' && (await page.textContent('#dir')).includes('Down'), 'Air strike: R turns it down; preview H3, H4, H5');
+  await page.click('#fire');
+  s = await save();
+  check([27, 37, 47].every((i) => s.shots[0].includes(i)) && s.used[0].air === 1, 'Air strike fires at the 3 squares');
+  await nextTurn();
+  await p2Waste();
+  const after = await page.$$eval('.arm', (b) => b.map((x) => x.dataset.w + ' ' + x.querySelector('.ac').textContent + (x.disabled ? ' off' : '')));
+  check(after.join(', ') === 'shot Any, radar ×1, cross ×0 off, torpedo ×0 off, air ×0 off', 'used weapons are spent: ' + after.join(', '));
+
+  // A weapon is lost with its ship: Player 2 sinks Player 1's Submarine (set in the save), reload.
+  s = await save();
+  const subCells = SB.cells(W1.find((x) => x.id === 'submarine'), 10);
+  s.shots[1] = [...new Set(s.shots[1].concat(subCells))];
+  await page.goto(BASE);
+  await page.evaluate((g) => localStorage.setItem('og.seabattle.v1', JSON.stringify(g)), s);
+  await page.goto(GAME);
+  await page.waitForSelector('#cover', { state: 'visible' });
+  await reveal();
+  check((await page.textContent('.arm[data-w="radar"] .ac')) === 'Lost' && await page.isDisabled('.arm[data-w="radar"]'),
+    'the Submarine sunk: Player 1\'s Radar shows "Lost" and cannot be picked');
+
+  // ---- Salvo (with Special weapons) ----
+  await page.click('#new');
+  await page.waitForSelector('.sea-own .cell');
+  await page.click('#rules summary');
+  await page.click('#r-again');
+  await page.click('#r-salvo');
+  s = await save();
+  check(s.cfg.salvo && !s.cfg.again && await page.isDisabled('#r-again'), 'Rules: Salvo on turns Hit = shoot again off (and greys it)');
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  await page.click('#random'); await page.click('#ready'); await reveal();
+  check((await page.textContent('#msg')).includes('Salvo: place 5 shots') && await page.isDisabled('#fire') &&
+    (await page.textContent('#fire')).includes('Fire salvo'), 'Salvo turn: "place 5 shots"; Fire salvo is off until one is placed');
+  await tapCell(0); await tapCell(0);
+  check(await page.locator('.sea-target .cell.pick').count() === 1 && (await page.textContent('.sea-target .cell[data-i="0"] .pick-n')) === '1' &&
+    (await save()).shots[0].length === 0, 'tap twice adds shot 1 to the salvo (numbered); nothing fired yet');
+  await page.click('.arm[data-w="cross"]');
+  await tapCell(55);
+  check((await page.textContent('#fire')).includes('Add F6 (2 of 5)'), 'a weapon in the salvo: "Add F6 (2 of 5)"');
+  await page.click('#fire');
+  check(await page.locator('.sea-target .cell.pick').count() === 6 && await page.isDisabled('.arm[data-w="cross"]') &&
+    (await page.getAttribute('.arm[data-w="shot"]', 'aria-pressed')) === 'true', 'the Cross bomb is one salvo shot (its 5 squares marked); back to single shots');
+  await tapCell(0);
+  check(await page.locator('.sea-target .cell.pick').count() === 5, 'tapping a number takes that shot back');
+  for (const i of [0, 9, 90]) { await tapCell(i); await tapCell(i); }
+  check((await page.textContent('#fire')).includes('Fire salvo (4 of 5)'), 'Fire salvo (4 of 5)');
+  await tapCell(99); await tapCell(99);
+  await tapCell(98);
+  check((await page.textContent('#msg')).includes('All 5 shots are placed'), 'a sixth shot is refused: "All 5 shots are placed"');
+  await page.click('#fire');
+  s = await save();
+  check(sorted(s.shots[0]) === sorted([0, 9, 90, 99, 45, 54, 55, 56, 65]) && s.last.acts.length === 5 && (await page.textContent('#msg')).startsWith('Salvo:'),
+    'Fire salvo: all 5 land together (9 squares), one result line');
+  check(s.turn === 1 && await page.isVisible('#pass'), 'the turn passes even after hits (no shoot-again with Salvo)');
+  await page.waitForSelector('#cover', { state: 'visible', timeout: 4000 });
+  await coverClean('after a salvo');
+  check((await page.textContent('#cv-text')).includes('Player 1 fired a salvo of 5'), 'the cover: "Player 1 fired a salvo of 5"');
+  await reveal();
+  const per2 = SB.perTurn(SB.restore(await save()));
+  check((await page.textContent('#msg')).includes('Player 1 fired a salvo of 5') && (await page.textContent('#msg')).includes(`place ${per2} shot`),
+    `Player 2 is told about the salvo, and gets ${per2} shots (ships afloat)`);
+  await page.evaluate(() => localStorage.setItem('og.seabattle.settings', JSON.stringify({ fleet: 'classic', mode: 'special' })));
+
   if (await page.evaluate(() => !!(window.Stats && Stats.get('seabattle')))) {
     await page.goto(BASE + 'stats/');
     await page.waitForSelector('#stats-seabattle');
@@ -295,6 +439,7 @@ async function serve(dir) {
 
   // ---- 320 px ----
   await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(BASE);   // leave the game first: its pagehide saves, so clear the save from the menu
   await page.evaluate(() => localStorage.removeItem('og.seabattle.v1'));
   await page.goto(GAME);
   await page.waitForSelector('.sea-own .cell');
@@ -303,6 +448,12 @@ async function serve(dir) {
   const px320 = await page.$eval('.sea-target .cell', (e) => e.getBoundingClientRect().width);
   const over = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   check(px320 >= 28 && !over, `320 px: target squares ${px320.toFixed(1)}px, no sideways scroll`);
+  const fit = await page.evaluate(() => {
+    const bs = [...document.querySelectorAll('.arm')], g = document.querySelector('.sea-target .grid').getBoundingClientRect();
+    return { n: bs.length, ok: bs.every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth &&
+      b.getBoundingClientRect().top >= g.bottom && b.getBoundingClientRect().height >= 44), w: Math.min(...bs.map((b) => b.getBoundingClientRect().width)) };
+  });
+  check(fit.n === 5 && fit.ok, `320 px, Special: the 5 weapon buttons fit under the sea (narrowest ${fit.w.toFixed(0)}px, at least 44px tall), labels not cut`);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // ---- every file precached, no external requests ----
@@ -327,6 +478,11 @@ async function serve(dir) {
   const w2 = [...Array(100).keys()].find((i) => !s.shots[0].includes(i));
   await fireAt(w2);
   check((await save()).shots[0].length === s.shots[0].length + 1, 'offline: a shot can be fired');
+  await page.waitForSelector('#cover', { state: 'visible', timeout: 4000 });
+  await reveal();
+  await page.click('.arm[data-w="radar"]');
+  await tapCell(55); await tapCell(55);
+  check((await save()).scans[1].length === 1, 'offline: a weapon (Radar) works too');
   await context.setOffline(false);
 
   // ---- screenshots: each screen, light and dark, 390 and 320 ----
@@ -379,8 +535,56 @@ async function serve(dir) {
       }
     }
   }
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: null });
   console.log('screenshots in ' + SHOTS);
+
+  // ---- weapons screenshots: picker, each preview, Radar result, Salvo turn ----
+  const WSHOTS = process.argv[4] || path.join(SHOTS, 'weapons');
+  fs.mkdirSync(WSHOTS, { recursive: true });
+  const mkW = (salvo) => {
+    const st = SB.create({ mode: 'special', salvo });
+    SB.setFleet(st, 0, SB.random(st.cfg, SB.rng(11)));
+    SB.setFleet(st, 1, SB.random(st.cfg, SB.rng(12)));
+    const t2 = st.fleets[1].flatMap((x) => SB.cells(x, 10));
+    const turns = salvo
+      ? [[{ w: 'radar', at: 66 }, { w: 'shot', at: t2[0] }, { w: 'shot', at: 12 }], [{ w: 'cross', at: 44 }, { w: 'shot', at: 0 }], ]
+      : [[{ w: 'radar', at: 66 }], [{ w: 'shot', at: 0 }], [{ w: 'shot', at: t2[0] }], [{ w: 'cross', at: 44 }], [{ w: 'shot', at: 12 }], [{ w: 'shot', at: 77 }]];
+    for (const t of turns) if (!SB.turn(st, t)) throw new Error('screenshot state: refused ' + JSON.stringify(t));
+    return st;
+  };
+  const W = mkW(false), WS = mkW(true);
+  const wplan = [
+    ['picker', W, async () => {}],
+    ['radar-preview', W, async () => { await page.click('.arm[data-w="radar"]'); await tapCell(33); }],
+    ['cross-preview', W, async () => { await page.click('.arm[data-w="cross"]'); await tapCell(55); }],
+    ['torpedo-preview', W, async () => { await page.click('.arm[data-w="torpedo"]'); await tapCell(83); await page.click('#dir'); }],
+    ['air-preview', W, async () => { await page.click('.arm[data-w="air"]'); await tapCell(48); await page.keyboard.press('r'); }],
+    ['radar-result', W, async () => { await page.click('.arm[data-w="radar"]'); await tapCell(33); await page.click('#fire'); }],
+    ['salvo', WS, async () => {
+      await tapCell(1); await tapCell(1);
+      await page.click('.arm[data-w="torpedo"]'); await tapCell(95); await page.click('#fire');
+      await page.click('.arm[data-w="air"]'); await tapCell(58); await page.click('#fire');
+      await tapCell(29);
+    }]
+  ];
+  for (const width of [390, 320]) {
+    for (const scheme of ['light', 'dark']) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 640 });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      for (const [name, state, act] of wplan) {
+        await page.goto(BASE);
+        await page.evaluate((st) => { localStorage.setItem('og.fx.v1', JSON.stringify({ on: false }));
+          localStorage.setItem('og.seabattle.v1', JSON.stringify(st)); }, state);
+        await page.goto(GAME);
+        await page.waitForSelector('#cover');
+        await reveal();
+        await act();
+        await page.waitForTimeout(150);
+        await page.screenshot({ path: path.join(WSHOTS, `${name}-${scheme}-${width}.png`), fullPage: true });
+      }
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: null });
+  console.log('weapons screenshots in ' + WSHOTS);
 
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
   check(realErrors.length === 0, 'no page errors' + (realErrors.length ? ': ' + realErrors.join(' | ') : ''));

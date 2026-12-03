@@ -23,7 +23,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
 .stage { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-.stage > .tools, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg {
+.stage > .tools, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg, .stage > .arms {
   width: calc(var(--sea) + var(--lab));
 }
 .msg { margin: 0; min-height: 2.7em; display: flex; align-items: center; justify-content: center; text-align: center;
@@ -88,6 +88,26 @@ button.cell { cursor: pointer; }
 .cell.aim::after { content: ""; width: 34%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--pencil);
   background: radial-gradient(circle, var(--pencil) 0 22%, transparent 24%); }
 
+/* Targeting preview: every square the aimed weapon would cover, in a pencil wash with a dashed ring.
+   Radar's area is lighter (it scans, it does not fire). Squares already fired at keep their mark. */
+.cell.pv { background: color-mix(in srgb, var(--pencil) 22%, var(--card)); box-shadow: inset 0 0 0 2px var(--pencil); }
+.cell.pv.pv-scan { background: color-mix(in srgb, var(--pencil) 12%, var(--card)); box-shadow: inset 0 0 0 1px var(--pencil); }
+.cell.pv.hit { background: var(--spot); }
+/* Torpedo path: a chevron in each square, pointing the way it travels. */
+.cell.pv-run:not(.aim)::after { content: ""; width: 26%; aspect-ratio: 1; border: solid var(--pencil); border-width: 2px 2px 0 0; }
+.cell.pv-r:not(.aim)::after { transform: translateX(-12%) rotate(45deg); }
+.cell.pv-l:not(.aim)::after { transform: translateX(12%) rotate(-135deg); }
+.cell.pv.aim { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--pencil); }
+/* Salvo picks waiting to be fired: a solid pencil ring; the number sits on the picked square. */
+.cell.pick { box-shadow: inset 0 0 0 3px var(--pencil); background: color-mix(in srgb, var(--pencil) 14%, var(--card)); }
+.cell .pick-n { position: relative; z-index: 3; font-size: 13px; font-weight: 700; line-height: 1; color: var(--pencil); font-variant-numeric: tabular-nums; }
+/* Radar result: the count in a pencil ring on the centre square; in a corner when that square is marked. */
+.cell .scan-n { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center;
+  width: 70%; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--pencil); background: var(--card);
+  color: var(--pencil); font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.cell.hit .scan-n, .cell.miss .scan-n, .cell.pick .scan-n { position: absolute; top: 1px; left: 1px; width: 13px; font-size: 9px; border-width: 1px; }
+.cell.scan.pick .pick-n { position: absolute; right: 3px; bottom: 2px; font-size: 10px; }
+
 /* Placing: the picked-up ship in pencil; where it would go (ghost) in pencil, or hatched red where it cannot. */
 .cell.ship.sel::before { background: color-mix(in srgb, var(--pencil) 34%, var(--card)); border-color: var(--pencil); }
 .cell.ghost { background: color-mix(in srgb, var(--pencil) 26%, var(--card)); box-shadow: inset 0 0 0 2px var(--pencil); }
@@ -122,6 +142,11 @@ button.cell { cursor: pointer; }
 .seg .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .seg .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .rules-line { margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
+.rules-body .row { flex-wrap: wrap; }
+.rules-body .row .btn { min-width: 92px; }
+.rules-note { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+.rules-note[hidden] { display: none; }
+.win p.used { font-size: .85rem; }
 
 /* ---- battle ---- */
 .sea-cap { margin: 0; display: flex; align-items: center; gap: 8px; padding-left: var(--lab);
@@ -134,6 +159,22 @@ button.cell { cursor: pointer; }
 .act .btn[hidden] { display: none; }
 .fire:not([disabled]) { background: var(--pc); border-color: var(--pc); color: var(--accent-fg); }
 .fire[disabled] { background: var(--card); border-color: var(--line); color: var(--muted); opacity: 1; }
+.act .btn.dir { flex: 0 0 auto; min-width: 0; padding: 0 10px; font-size: .9rem; font-weight: 600; gap: 4px; }
+.act .btn.dir .ic { width: 18px; height: 18px; }
+
+/* Weapon picker: one row under the target sea, icon + name + uses left. Pressed = in pencil. */
+.arms { display: flex; gap: 4px; }
+.arm { flex: 1 1 0; min-width: 0; min-height: 56px; flex-direction: column; gap: 2px; padding: 5px 2px 4px; line-height: 1; }
+.arm .ic { width: 20px; height: 20px; }
+.arm .an { font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.arm .ac { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.arm[aria-pressed="true"] { border: 2px solid var(--pencil); background: var(--accent-soft); color: var(--fg); }
+.arm[aria-pressed="true"] .ic { color: var(--pencil); }
+.arm[aria-pressed="true"] .ac { color: var(--fg); }
+.arm[disabled] { opacity: 1; color: var(--muted); background: var(--card-2); border-color: var(--line); }
+.arm.lost .an { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--spot); }
+.arm.lost .ac { color: var(--spot); }
+
 .lower { display: flex; gap: 12px; align-items: flex-start; }
 .own { margin: 0; flex: none; }
 .own figcaption, .track-h { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-family: var(--serif); font-weight: 700; font-size: .95rem; }
@@ -154,6 +195,11 @@ button.cell { cursor: pointer; }
   border-bottom: 1px solid var(--line); font-size: .9rem; }
 .tracker li.down .tn { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--spot); }
 .tracker li.down .blocks i { background: var(--spot); border-color: var(--spot); }
+/* The enemy's weapon on each ship: icon + uses left (counts only). */
+.tracker .tw { margin-left: auto; display: inline-flex; align-items: center; gap: 1px; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--pencil); }
+.tracker .tw .ic { width: 14px; height: 14px; }
+.tracker .tw.gone { color: var(--muted); }
+.tracker .tw + .blocks { margin-left: 4px; }
 .stage.passing .sea-target .grid { pointer-events: none; }
 
 /* ---- the end ---- */
@@ -208,6 +254,19 @@ body.covered { overflow: hidden; }
   background-image: linear-gradient(45deg, transparent 44%, var(--spot-fg) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--spot-fg) 44% 56%, transparent 56%); }
 .k-sunk { border: 2px solid var(--fg); background: var(--spot); }
 .settings { display: flex; gap: 6px; }
+/* How to play: one line per weapon with a tiny 5 x 5 picture. */
+.howto-body h2 { margin: 12px 0 6px; font-family: var(--serif); font-size: 1rem; }
+.wps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wps li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; line-height: 1.4; }
+.wp { flex: none; width: 45px; height: 45px; }
+.wp .sq { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
+.wp .gl { stroke: var(--line); stroke-width: 1; }
+.wp .f { fill: color-mix(in srgb, var(--pencil) 32%, var(--card)); }
+.wp .f2 { fill: color-mix(in srgb, var(--pencil) 14%, var(--card)); }
+.wp .h { fill: var(--spot); }
+.wp .d { fill: var(--fg); }
+.wp .ln { stroke: var(--pencil); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wp text { fill: var(--pencil); font: 700 7px var(--font); }
 
 :root[data-theme="dark"] .cell.ship::before { background: color-mix(in srgb, var(--fg) 24%, var(--card)); }
 :root[data-theme="dark"] .cell.ship.sel::before { background: color-mix(in srgb, var(--pencil) 42%, var(--card)); }
@@ -231,7 +290,9 @@ body.covered { overflow: hidden; }
   .cell.hit, .cell.sunk.hit { background: Highlight; }
   .cell .x { stroke: HighlightText; }
   .cell.miss::after { background: CanvasText; }
-  .cell.aim, .cell.ghost { box-shadow: inset 0 0 0 3px Highlight; }
+  .cell.aim, .cell.ghost, .cell.pv, .cell.pick { box-shadow: inset 0 0 0 3px Highlight; }
+  .cell .scan-n, .cell .pick-n { color: CanvasText; border-color: CanvasText; background: Canvas; }
+  .arm[aria-pressed="true"] { border-color: Highlight; }
   .blocks i { border-color: CanvasText; }
   .shipbtn.placed .blocks i, .tracker li.down .blocks i { background: CanvasText; }
   .band, .cover { border-color: CanvasText; }
