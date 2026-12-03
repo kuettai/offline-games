@@ -16,7 +16,8 @@ five-letter word in six tries; word codes, daily word, hard mode, share) and
 **Letter Sums** (crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist) and
 **Hidden Sums** (fill in a long division or multiplication) and three Latin-square puzzles,
 **CalcuDoku** (cages with a target and + − × ÷), **Futoshiki** (< and > signs) and
-**Skyscrapers** (edge clues count the towers you see), each 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause.
+**Skyscrapers** (edge clues count the towers you see), each 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause, and
+**Nonogram** (paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15).
 A **Stats** page shows played, wins, streaks and bests for every game.
 The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
 
@@ -615,6 +616,51 @@ reopened paused. Effects as in Sudoku: pop + glow on a right digit, combo
 **How to play** opens a short text with a solved 3 × 3 example. Stats per game:
 played, solved, best time per size, mistakes, streak.
 
+## Nonogram
+
+`games/nonogram/`: `nonogram.js` (clues, line solver, random patterns, codes,
+daily), `pictures.js` (the picture list), `nonogram-ui.js` (play screen),
+`nonogram.css`. It borrows the status row, tools, pause cover and dialogs from
+`css/latin.css`.
+
+- **Rules**: each row and column clue lists its runs of filled squares, in order.
+- **Pictures**: 20 at 5 × 5, 40 at 10 × 10, 20 at 15 × 15, all our own pixel
+  art, drawn as rows of colour letters in `pictures.js` (`.` is empty; colours
+  are `Nonogram.PALETTE`). The list is **append-only**: `N10-0007` is the 7th
+  10 × 10 picture, so add new ones at the end of their size and never edit or
+  reorder one (`tests/logic-nonogram.test.js` pins a hash of the first 80).
+- **Fair**: every puzzle is solved by line logic alone (`Nonogram.solve`: for
+  each line, the squares that are the same in every placement of its runs that
+  fits what is known; rows and columns again until nothing changes). If that
+  fills the whole grid the answer is the only one. `node tools/nonogram-check.js --fix`
+  lists any picture that fails (or whose row clues are too wide to fit 320 px:
+  more than 4 numbers at 15 × 15) and prints a nearby picture that passes.
+- **Random** (`R` codes): seeded noise (mulberry32), mirrored left-right, both
+  ways or turned half round, smoothed twice into blobs; tried again until it is
+  35-66% filled, fits, and solves by line logic. p95 under 1 ms here at 15 × 15.
+  Do not change `mulberry32`, `blob()` or `randomGrid()`: shared R codes would
+  draw other pictures (three are pinned).
+- **Codes**: `N<size>-<nnnn>` a list picture, `R<size>-<nnnnn>` a random one
+  (N and R are used by no other game). Enter # takes `n10 7`, `R15-01234`;
+  `?p=` links open them, offline too. **Daily**: one list picture per size from
+  the local date (FNV hash), so it changes only when pictures are added.
+- **Play**: tap fills, tap again empties; Mark X mode, or hold a square
+  (450 ms), marks X. Drag paints a run along the row or column you started on,
+  in one undo step (pointer events: touch, pen, mouse). The row and column
+  under your finger light up; a clue goes grey when its line matches. Check
+  counts and marks wrong squares; Show mistakes (off by default) marks them as
+  you go. Keys: arrows, Space fill, X mark, Backspace, C check, U undo, P pause.
+- **Win**: the picture fades in, in colour, top left first (no delay with
+  reduced motion), its title under the grid, confetti. Random patterns take one
+  colour from their seed.
+- Timer, Pause (pauses when hidden too), save in `og.nonogram.v1`, reopens
+  paused. Pictures you solved: `og.nonogram.pics.v1`, shown in the Pictures
+  gallery on the game page (tap one to play it). Stats: played, solved, streak,
+  best time per size, pictures collected, random solved, checks used.
+- **Fit**: the row clue track is measured, the squares share the rest. At
+  320 px a 15 × 15 grid has 18 px squares with 12 px clues, so no zoom is needed.
+  No 20 × 20: it would need 15 px squares at 320 px.
+
 ## Theme: Auto / Light / Dark
 
 The menu footer has a three-way switch. **Auto** (the default) follows the
@@ -634,6 +680,7 @@ uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
 ```sh
 node --test tests/logic.test.js     # Sudoku, 2048, Word, Snake, Chinese chess, Letter Sums, Hidden Sums rules, stats math, migration, every menu game registered
 node --test tests/logic-latin.test.js   # Latin-square solver, 100 codes per size unique, pinned codes, daily, broken clues, timing
+node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force, every picture line-solvable, 100 random seeds per size, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Stats page, stats from each game, new games, offline:
@@ -653,6 +700,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-latin.js /tmp/latin-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
 # Home menu: groups in order, fold saved, Today chips open each daily and tick after a solve, Continue picks the latest game, 320 px:
 NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
+# Nonogram: taps solve + colour reveal, drag a run, X, hold for X, clue greys, Check, Show mistakes, keys, pause/save, codes, daily, stats, gallery, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-nonogram.js /tmp/nonogram-shots
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

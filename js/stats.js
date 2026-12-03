@@ -240,6 +240,14 @@
     });
   });
 
+  // Nonogram (games/nonogram/): best time per size; pictures = list pictures collected (each counts once).
+  register({
+    id: 'nonogram', name: 'Nonogram', href: 'games/nonogram/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 's5', label: '5 × 5' }, { id: 's10', label: '10 × 10' }, { id: 's15', label: '15 × 15' }],
+    sums: [{ key: 'pictures', label: 'Pictures collected' }, { key: 'random', label: 'Random patterns solved' }, { key: 'checks', label: 'Checks used' }]
+  });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = Stats;
   else root.Stats = Stats;
 })(typeof window !== 'undefined' ? window : globalThis);

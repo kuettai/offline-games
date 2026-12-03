@@ -15,6 +15,7 @@
 
   var GROUPS = [
     { id: 'grids', name: 'Number grids' },
+    { id: 'pics', name: 'Picture puzzles' },
     { id: 'maths', name: 'Maths puzzles' },
     { id: 'word', name: 'Word' },
     { id: 'quick', name: 'Quick play' },
@@ -45,7 +46,8 @@
     'hidden': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1.5" fill="none"><rect x="30" y="10" width="9" height="9" rx="1"/><rect x="41" y="10" width="9" height="9" rx="1"/><rect x="41" y="37" width="9" height="9" rx="1"/></g><path class="icon-ink" d="M21 23q5 9 0 18M21 23h33M28 50h24" stroke-width="2.5" fill="none"/><g class="icon-given" font-size="11" font-weight="700" text-anchor="middle"><text x="14" y="36">7</text><text x="34.5" y="36">8</text><text x="45.5" y="36">4</text><text x="34.5" y="45">7</text></g><text class="icon-pencil" x="45.5" y="18" font-size="8" font-weight="500" text-anchor="middle">2</text></svg>',
     'calcudoku': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g><path class="icon-ink" d="M23 5v36M5 23h18M41 23v36M23 41h36" stroke-width="3" fill="none"/><g class="icon-given" font-size="8" font-weight="700"><text x="8" y="13">6×</text><text x="26" y="13">3−</text><text x="44" y="31">7+</text></g><text class="icon-pencil" x="14" y="37" font-size="13" font-weight="500" text-anchor="middle">2</text></svg>',
     'futoshiki': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1.5" fill="none"><rect x="10" y="10" width="17" height="17"/><rect x="37" y="10" width="17" height="17"/><rect x="10" y="37" width="17" height="17"/><rect x="37" y="37" width="17" height="17"/></g><g class="icon-ink" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15l-4 3.5 4 3.5"/><path d="M15 34l3.5-4 3.5 4"/></g><text class="icon-given" x="18.5" y="23" font-size="12" font-weight="700" text-anchor="middle">1</text><text class="icon-pencil" x="45.5" y="23" font-size="12" font-weight="500" text-anchor="middle">3</text></svg>',
-    'skyscrapers': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="14" y="14" width="40" height="40" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M27.3 14v40M40.6 14v40M14 27.3h40M14 40.6h40"/></g><g class="icon-ink" stroke-width="2" fill="none"><path d="M17 51v-7h7v7M30.3 51V37h7v14M43.6 51V31h7v20"/></g><g class="icon-given" font-size="10" font-weight="700" text-anchor="middle"><text x="6" y="51">3</text><text x="20.6" y="10">2</text></g></svg>'
+    'skyscrapers': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="14" y="14" width="40" height="40" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M27.3 14v40M40.6 14v40M14 27.3h40M14 40.6h40"/></g><g class="icon-ink" stroke-width="2" fill="none"><path d="M17 51v-7h7v7M30.3 51V37h7v14M43.6 51V31h7v20"/></g><g class="icon-given" font-size="10" font-weight="700" text-anchor="middle"><text x="6" y="51">3</text><text x="20.6" y="10">2</text></g></svg>',
+    'nonogram': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="20" y="20" width="40" height="40" stroke-width="3"/><g class="icon-pencil"><rect x="30" y="20" width="20" height="10"/><rect x="20" y="30" width="40" height="10"/><rect x="30" y="40" width="20" height="10"/><rect x="40" y="50" width="10" height="10"/></g><g class="icon-ink" stroke-width="1" fill="none"><path d="M30 20v40M40 20v40M50 20v40M20 30h40M20 40h40M20 50h40"/></g><g class="icon-given" font-size="9" font-weight="700" text-anchor="middle"><text x="25" y="15">1</text><text x="35" y="15">3</text><text x="45" y="15">4</text><text x="55" y="15">1</text><text x="11" y="28.5">2</text><text x="11" y="38.5">4</text><text x="11" y="48.5">2</text><text x="11" y="58.5">1</text></g></svg>'
   };
 
   var GAMES = [
@@ -53,6 +55,7 @@
     { id: 'calcudoku', name: 'CalcuDoku', sub: 'Cages add up to their target.', group: 'grids', daily: true, open: timed('og.calcudoku.v1') },
     { id: 'futoshiki', name: 'Futoshiki', sub: 'Numbers with < and > signs.', group: 'grids', daily: true, open: timed('og.futoshiki.v1') },
     { id: 'skyscrapers', name: 'Skyscrapers', sub: 'Edge clues count the towers.', group: 'grids', daily: true, open: timed('og.skyscrapers.v1') },
+    { id: 'nonogram', name: 'Nonogram', sub: 'Paint the hidden picture.', group: 'pics', daily: true, open: timed('og.nonogram.v1') },
     { id: 'hidden', name: 'Hidden Sums', sub: 'Fill in the long division or multiplication.', group: 'maths', daily: true,
       stats: ['hidden-div', 'hidden-mul'],
       open: function (get) {

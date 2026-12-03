@@ -7,6 +7,17 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.9.0
+
+- New game: **Nonogram**, in a new group, Picture puzzles. Fill squares so each row and column matches its number clues, and a hidden picture appears.
+  - 80 pictures of our own: 20 small (5 × 5), 40 medium (10 × 10), 20 large (15 × 15). The picture shows in colour, with its name, when you solve it.
+  - Random patterns too, as many as you like.
+  - Every puzzle can be solved by reasoning alone, with no guessing.
+  - Tap to fill. Drag to fill a line. Hold a square, or use Mark X, to mark it empty. Undo, Clear, Check.
+  - A clue goes grey when its line matches. Show mistakes (off at first) marks wrong squares as you go.
+  - Codes like N10-0007 (a picture) and R10-01234 (random), Enter #, links, Share, and a daily picture per size. It is in Today on the menu.
+  - Timer, pause, saved games, stats, and a gallery of the pictures you solved.
+
 ## v1.8.0
 
 - A tidier home menu. From the top:

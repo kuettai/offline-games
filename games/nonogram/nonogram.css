@@ -1,0 +1,122 @@
+/* Nonogram (v1.9.0). Uses the shared play-screen parts in css/latin.css (status row,
+   tools, pause cover, How to play, dialogs); the grid is its own.
+   Printed clues are serif bold ink; what you paint is pencil. */
+.nonogram { --print: var(--card); padding-left: 2px; padding-right: 2px; }
+:root[data-theme="dark"] .nonogram { --print: #d6d6cf; }
+
+.ngrid {
+  /* --n, --cell, --cf (clue type), --rw (row clue track), --ch (column clue track): set by nonogram-ui.js */
+  display: grid;
+  grid-template-columns: var(--rw) repeat(var(--n), var(--cell));
+  grid-template-rows: var(--ch) repeat(var(--n), var(--cell));
+  background: var(--card);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---- clues ---- */
+.ng-clue {
+  display: flex;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: var(--cf);
+  line-height: 1.18;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.02em;
+  transition: color .18s ease-out;
+}
+.ng-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; }
+.ng-row { flex-direction: row; justify-content: flex-end; align-items: center; gap: max(3px, calc(var(--cf) * .25)); padding-right: 4px; padding-left: 2px; }
+.ng-col.b5 { box-shadow: inset -1px 0 0 var(--line); }
+.ng-row.b5 { box-shadow: inset 0 -1px 0 var(--line); }
+.ng-clue.on { background: color-mix(in srgb, var(--fg) 8%, var(--card)); }
+/* A line whose filled runs already match: its clue goes grey and light. */
+.ng-clue.done { color: color-mix(in srgb, var(--muted) 55%, var(--card)); font-weight: 400; }
+
+/* ---- cells ---- */
+.nc {
+  background-color: var(--card);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  touch-action: none;
+  cursor: pointer;
+  position: relative;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.nc.el { border-left: 2px solid var(--fg); }
+.nc.et { border-top: 2px solid var(--fg); }
+.nc.b5r { border-right: 2px solid var(--fg); }
+.nc.b5b { border-bottom: 2px solid var(--fg); }
+.nc.er { border-right: 2px solid var(--fg); }
+.nc.eb { border-bottom: 2px solid var(--fg); }
+.nc.rel { background-color: var(--rel); }
+.nc.f { background-color: var(--pencil); }
+.nc.x {
+  --xc: var(--muted);
+  background-image:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--xc) calc(50% - 1px), var(--xc) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), var(--xc) calc(50% - 1px), var(--xc) calc(50% + 1px), transparent calc(50% + 1px));
+  background-size: 52% 52%;
+}
+.nc.cur { outline: 3px solid var(--fg); outline-offset: -3px; z-index: 1; }
+.nc.cur.f { box-shadow: inset 0 0 0 4px var(--card); }
+.nc:focus-visible { outline: 3px solid var(--fg); outline-offset: -3px; }
+/* Wrong (after Check, or always with Show mistakes): a red ring, plus a strike on a filled square. */
+.nc.wrong { box-shadow: inset 0 0 0 2px var(--danger); }
+.nc.x.wrong { --xc: var(--danger); }
+.nc.f.wrong {
+  background-color: var(--danger);
+  background-image: linear-gradient(135deg, transparent calc(50% - 1.5px), var(--card) calc(50% - 1.5px), var(--card) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+  box-shadow: none;
+}
+
+/* ---- solved: the picture in colour, top left first ---- */
+.revealed .nc {
+  background-color: var(--pc, var(--print));
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+  cursor: default;
+  transition: background-color .42s cubic-bezier(.16, 1, .3, 1) var(--d), border-color .3s ease-out;
+}
+.revealed .ng-clue { color: var(--muted); font-weight: 400; }
+.revealed.instant .nc { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .revealed .nc { transition-delay: 0s !important; }
+}
+.ng-caption { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 1.2rem; color: var(--fg); text-align: center; }
+.ng-caption:empty { display: none; }
+
+/* ---- Fill / Mark X ---- */
+.ng-mode { width: var(--wide); min-width: 270px; display: grid; grid-template-columns: 1fr 1fr; }
+.ng-mode .btn { min-height: 44px; gap: 8px; font-weight: 600; }
+.ng-mode .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.ng-mode .btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
+.ng-mode .ic { width: 1em; height: 1em; }
+
+/* ---- How to play ---- */
+.howto .ngrid.ex { flex: none; pointer-events: none; }
+.howto .ngrid.ex .nc { cursor: default; }
+
+/* ---- gallery ---- */
+.ng-gallery summary .muted { color: var(--muted); font-weight: 400; font-family: var(--font); font-size: .9rem; }
+.ng-gallery-body { padding: 0 0 12px; }
+.ng-gallery-body h3 { font-family: var(--serif); font-size: 1rem; margin: 10px 0 6px; }
+.ng-gallery-body h3 .muted { color: var(--muted); font-weight: 400; font-family: var(--font); font-size: .85rem; }
+.ng-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.ng-thumb {
+  appearance: none; font: inherit; cursor: pointer; padding: 5px 4px 3px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: var(--card); color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius);
+  min-height: 44px;
+}
+.ng-thumb.got { border-style: solid; color: var(--fg); }
+.ng-thumb:hover { border-color: var(--fg); }
+.ng-thumb svg, .ng-thumb > span { width: 44px; height: 44px; }
+.ng-thumb svg { background: var(--print); }
+.ng-thumb > span { display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 700; font-size: 1rem; }
+.ng-thumb small { font-size: .75rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
