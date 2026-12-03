@@ -792,3 +792,118 @@ test('sudoku assist: a chosen digit shades every row, column and box that alread
   assert.equal(Sudoku.assistShade(v, AS_SOL, 7).zone.filter(Boolean).length, 0, 'a digit not on the board shades nothing');
   assert.equal(s.done.filter(Boolean).length, 0, 'an almost empty board has no complete unit');
 });
+
+// ---------- Letter Sums ----------
+const Letters = require('../games/letters/letters.js');
+const sameMap = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+
+test('letters: solver finds SEND + MORE = MONEY, and only that', () => {
+  const p = { op: '+', terms: ['SEND', 'MORE'], result: 'MONEY' };
+  const r = Letters.solve(p, { limit: 5 });
+  assert.equal(r.count, 1);
+  assert.deepEqual(r.solution, { S: 9, E: 5, N: 6, D: 7, M: 1, O: 0, R: 8, Y: 2 });
+  assert.ok(Letters.checks(p, r.solution));
+  assert.equal(Letters.badColumns(p, r.solution), 0);
+  // Without the no-leading-zero rule there would be more; with a clash, none.
+  assert.equal(Letters.solve({ op: '+', terms: ['A', 'A'], result: 'A' }, { limit: 5 }).count, 1, 'A + A = A only for 0');
+  assert.equal(Letters.solve({ op: '+', terms: ['AB', 'AB'], result: 'AB' }, { limit: 5 }).count, 0);
+  assert.equal(Letters.solve({ op: '+', terms: ['AB', 'CD'], result: 'EF' }, { limit: 2 }).count, 2, 'counts stop at the limit');
+});
+
+test('letters: 100 seeds per level each have exactly one answer, the stored one', () => {
+  for (const lv of [1, 2, 3, 4]) {
+    const cfg = Letters.LEVELS[lv];
+    for (let s = 0; s < 100; s++) {
+      const g = Letters.fromCode(`S${lv}-${s}`);
+      assert.ok(Letters.valid(g.puzzle), `S${lv}-${s} valid shape`);
+      assert.equal(g.puzzle.terms.length, cfg.terms[0].length);
+      const n = Letters.letters(g.puzzle).length;
+      assert.ok(n >= cfg.letters[0] && n <= cfg.letters[1], `S${lv}-${s}: ${n} letters`);
+      const r = Letters.solve(g.puzzle, { limit: 2 });
+      assert.equal(r.count, 1, `S${lv}-${s} unique`);
+      assert.ok(sameMap(r.solution, g.solution) && Letters.checks(g.puzzle, g.solution), `S${lv}-${s} stored answer`);
+      assert.ok(/^[A-J]+$/.test(g.puzzle.terms.join('') + g.puzzle.result));
+    }
+  }
+});
+
+test('letters: twist codes give about 1 in 6 puzzles with a proven no-solution', () => {
+  for (const lv of [1, 2, 3, 4]) {
+    let none = 0;
+    for (let s = 0; s < 120; s++) {
+      const g = Letters.fromCode(`S${lv}N-${s}`);
+      if (g.noSolution) {
+        none++;
+        assert.equal(g.solution, null);
+        assert.equal(Letters.solve(g.puzzle, { limit: 1 }).count, 0, `S${lv}N-${s} has no answer`);
+        assert.ok(Letters.valid(g.puzzle));
+      } else {
+        assert.equal(Letters.solve(g.puzzle, { limit: 2 }).count, 1);
+        assert.ok(sameMap(Letters.fromCode(`S${lv}-${s}`).solution, g.solution), 'a solvable twist puzzle is the plain one');
+      }
+    }
+    assert.ok(none >= 10 && none <= 35, `level ${lv}: ${none} of 120 have no answer`);
+  }
+  for (let s = 0; s < 60; s++) assert.equal(Letters.fromCode(`S2-${s}`).noSolution, false, 'never without the twist');
+});
+
+test('letters: codes are deterministic and parse in friendly forms', () => {
+  const a = Letters.fromCode('S2-01234');
+  Math.random(); Letters.fromCode('S4-777');
+  const b = Letters.fromCode('s2 1234');
+  assert.deepEqual(a.puzzle, b.puzzle);
+  assert.equal(b.code, 'S2-01234');
+  // Pinned: catches any change that would break codes already shared.
+  assert.deepEqual(a.puzzle, { op: '+', terms: ['HJIC', 'CGJE'], result: 'IIIGH' });
+  assert.equal(Letters.parseCode('S3N-7').code, 'S3N-00007');
+  assert.equal(Letters.parseCode('S301234').code, 'S3-01234');
+  for (const bad of ['', 'S5-1', 'S0-1', 'X2-1', 'S2-123456', 'M2-1', 'S2']) assert.equal(Letters.parseCode(bad), null, bad);
+  const seen = new Set();
+  for (let s = 0; s < 20; s++) seen.add(JSON.stringify(Letters.fromCode(`S3-${s}`).puzzle));
+  assert.equal(seen.size, 20);
+  assert.match(Letters.randomCode(4, true, () => 0.5), /^S4N-50000$/);
+});
+
+test('letters: daily code is stable for a local date and differs by level', () => {
+  const d = new Date(2026, 11, 3, 9, 0), e = new Date(2026, 11, 3, 23, 59);
+  assert.equal(Letters.dailyCode(1, d), 'S1-16633');
+  assert.equal(Letters.dailyCode(1, e), 'S1-16633');
+  assert.equal(Letters.dailyCode(4, d), 'S4-49490');
+  assert.notEqual(Letters.dailyCode(1, new Date(2026, 11, 4)), 'S1-16633');
+  assert.equal(Letters.parseCode(Letters.dailyCode(2, d)).twist, false, 'the daily never has the twist');
+});
+
+test('letters: hints never contradict the answer', () => {
+  const rng = Letters.mulberry32(99);
+  for (const lv of [1, 2, 3, 4]) {
+    for (let s = 0; s < 40; s++) {
+      const g = Letters.fromCode(`S${lv}-${s}`), ls = Letters.letters(g.puzzle);
+      for (let t = 0; t < 4; t++) {
+        const map = {};
+        ls.forEach((l) => { const r = rng(); map[l] = r < 0.3 ? g.solution[l] : r < 0.45 ? Math.floor(rng() * 10) : null; });
+        const fixed = {};
+        ls.forEach((l) => { if (map[l] === g.solution[l]) fixed[l] = map[l]; });
+        const pr = Letters.propagate(g.puzzle, fixed);
+        ls.forEach((l) => assert.ok(pr.dom[l] & (1 << g.solution[l]), `S${lv}-${s} ${l} keeps ${g.solution[l]}`));
+        const h = Letters.hint(g.puzzle, map, g.solution);
+        if (!h) { assert.ok(ls.every((l) => map[l] === g.solution[l])); continue; }
+        if (h.letter) {
+          assert.ok(h.digits.includes(g.solution[h.letter]), `hint "${h.text}" includes the answer`);
+          assert.notEqual(map[h.letter], g.solution[h.letter], 'never hints a letter already right');
+        }
+      }
+    }
+  }
+  const m = Letters.hint({ op: '+', terms: ['SEND', 'MORE'], result: 'MONEY' }, {}, { S: 9, E: 5, N: 6, D: 7, M: 1, O: 0, R: 8, Y: 2 });
+  assert.equal(m.letter, 'M');
+  assert.match(m.text, /one digit longer.*M, must be 1/);
+});
+
+test('letters: generation is fast enough for a phone (p95 per level)', () => {
+  for (const lv of [1, 2, 3, 4]) {
+    const ts = [];
+    for (let s = 0; s < 100; s++) { const t = process.hrtime.bigint(); Letters.fromCode(`S${lv}N-${1000 + s}`); ts.push(Number(process.hrtime.bigint() - t) / 1e6); }
+    ts.sort((a, b) => a - b);
+    assert.ok(ts[94] < 60, `level ${lv} p95 ${ts[94].toFixed(1)} ms (phone ~5x)`);
+  }
+});

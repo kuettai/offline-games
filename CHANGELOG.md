@@ -7,6 +7,15 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.5.0
+
+- Letter Sums: a new game. Crack the digits of an addition written in letters (like SEND + MORE = MONEY), set out as a school worksheet. Each letter is a different digit; no number starts with 0.
+- Four levels, from 2 rows and 4-5 letters to 3 rows and up to 10 letters. Every puzzle is checked by a solver to have exactly one answer.
+- Tap a letter, then a digit; used digits show which letter has them. Undo, Clear, Check (says how many letters are wrong, not which), auto-check when all are filled.
+- Hints: a column-logic hint for where you are, or reveal one letter. Hints used show in the result and in Stats.
+- No-solution twist (off by default): about 1 in 6 puzzles has no answer; press No solution to win.
+- Puzzle codes (S2-01234), Enter #, links, a daily puzzle per level, Share, timer, pause, saved and reopened paused. Confetti on a win.
+
 ## v1.4.0
 
 - Effects: small celebrations in every game, in the Newsprint look (ink, pencil, one red). One **Effects** switch in the menu footer (on by default) and an optional **Vibrate** (off by default). With "reduce motion" on, nothing moves and there is no confetti.
