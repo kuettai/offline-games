@@ -176,10 +176,11 @@ function check(ok, msg) {
   st = await stats('codewords');
   check(st && st.won === 1 && st.best.l1 && st.best.l1.timeMs > 0, 'codewords: Stats recorded the win and best time for 9 x 9');
   await page.click('#ov-close');
-  await page.selectOption('#level', '3');
-  await page.waitForFunction(() => /^Q3-/.test((JSON.parse(localStorage.getItem('og.codewords.v1')) || {}).code));
+  check((await page.inputValue('#level')) === '5', 'codewords: a Q1 code shows as Medium');
+  await page.selectOption('#level', '7');
+  await page.waitForFunction(() => /^Q7-/.test((JSON.parse(localStorage.getItem('og.codewords.v1')) || {}).code));
   await page.click('#daily');
-  await waitCode(CK, CW.dailyCode(3, new Date()));
+  await waitCode(CK, CW.dailyCode(7, new Date()));
   check(await page.isVisible('#daily-tag') && (await page.locator('.sq').count()) === 169, 'codewords: Daily plays today\'s 13 x 13 puzzle');
   check(await fits(320), 'codewords: 13 x 13 fits 320 px');
   await page.click('#enter-code');

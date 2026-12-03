@@ -3,15 +3,24 @@
 // Each number stands for one letter (a different letter per number). Every
 // across and down run of 2+ white squares is a word from the shared dictionary.
 // A code Q<level>-<n> is puzzle n of that level's list in lists.js (APPEND-ONLY).
+// Codes: Q4 Easy; Q5 Medium, Q6 Hard, Q7 Expert (the Q1-Q3 grids with more
+// starting letters); Q1-Q3 the v1.10.0 puzzles, unchanged (shown as Medium,
+// Hard, Expert with fewer starting letters).
 (function (root) {
   'use strict';
   var Dict = root.Dict || (typeof require === 'function' ? require('../../js/words/dict.js') : null);
   var LISTS = root.CodewordsLists || (typeof require === 'function' ? require('./lists.js') : null);
+  // base: the list the grid comes from. tier: the level in the picker. stat: the Stats best-time id.
   var LEVELS = {
-    1: { size: 9, start: 4, label: 'Level 1', note: '9 × 9' },
-    2: { size: 11, start: 3, label: 'Level 2', note: '11 × 11' },
-    3: { size: 13, start: 2, label: 'Level 3', note: '13 × 13' }
+    1: { size: 9, start: 4, base: 1, tier: 5, stat: 'l1', label: 'Medium', note: '9 × 9' },
+    2: { size: 11, start: 3, base: 2, tier: 6, stat: 'l2', label: 'Hard', note: '11 × 11' },
+    3: { size: 13, start: 2, base: 3, tier: 7, stat: 'l3', label: 'Expert', note: '13 × 13' },
+    4: { size: 9, start: 8, base: 4, tier: 4, stat: 'l4', label: 'Easy', note: '9 × 9' },
+    5: { size: 9, start: 6, base: 1, tier: 5, stat: 'l1', label: 'Medium', note: '9 × 9' },
+    6: { size: 11, start: 5, base: 2, tier: 6, stat: 'l2', label: 'Hard', note: '11 × 11' },
+    7: { size: 13, start: 4, base: 3, tier: 7, stat: 'l3', label: 'Expert', note: '13 × 13' }
   };
+  var TIERS = [4, 5, 6, 7];   // the picker, Easy first (the default)
   var A = 65;
 
   // Runs of 2+ white squares, across then down: [{ cells: [i...], dir: 'a'|'d' }].
@@ -120,23 +129,30 @@
 
   function formatCode(level, index) { return 'Q' + level + '-' + ('000' + index).slice(-4); }
   function parseCode(text) {
-    var m = /^\s*Q\s*([1-3])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text == null ? '' : text));
+    var m = /^\s*Q\s*([1-7])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text == null ? '' : text));
     if (!m) return null;
     var level = +m[1], index = parseInt(m[2], 10);
     return { level: level, index: index, code: formatCode(level, index), known: index < listSize(level) };
   }
-  function listSize(level) { return LISTS && LISTS[level] ? LISTS[level].length : 0; }
+  function listSize(level) {
+    var lv = LEVELS[level];
+    if (!lv || !LISTS || !LISTS[level]) return 0;
+    return Math.min(LISTS[level].length, LISTS[lv.base] ? LISTS[lv.base].length : 0);
+  }
 
-  // Entry: '<grid letters, # for black>|<starting letters>'.
+  // Levels 1-4 entry: '<grid letters, # for black>|<starting letters>'.
+  // Levels 5-7 entry: extra starting letters for the same entry of the base list;
+  // the numbers are the base level's, so Q5-0012 is Q1-0012 with more letters.
   function fromCode(text) {
     var c = parseCode(text);
     if (!c || !c.known) return null;
     var lv = LEVELS[c.level], size = lv.size;
-    var parts = LISTS[c.level][c.index].split('|');
-    var grid = parts[0].split(''), nb = numbering(grid, c.level, c.index);
+    var parts = LISTS[lv.base][c.index].split('|');
+    var starts = parts[1] + (lv.base !== c.level ? LISTS[c.level][c.index] : '');
+    var grid = parts[0].split(''), nb = numbering(grid, lv.base, c.index);
     var nums = grid.map(function (ch) { return ch === '#' ? 0 : nb.num[ch]; });
     var given = {};
-    parts[1].split('').forEach(function (ch) { given[nb.num[ch]] = ch; });
+    starts.split('').forEach(function (ch) { given[nb.num[ch]] = ch; });
     return { code: c.code, level: c.level, index: c.index, size: size, grid: grid, nums: nums,
       key: nb.key, count: nb.count, given: given, slots: slots(grid, size) };
   }
@@ -162,16 +178,51 @@
     for (var k = 1; k <= p.count; k++) if (key[k] !== p.key[k]) return false;
     return true;
   }
-  // A hint: the number that appears most often among the ones not right yet.
+  // Smart hint: the not-yet-right number whose letter helps most. Gain =
+  // 10 per word it finishes (every square right after it) + 3 per word it
+  // touches + 1 per square. Ties: the smaller number.
+  function hintGain(p, key, n) {
+    if (key[n] === p.key[n]) return 0;
+    var g = 0;
+    p.slots.forEach(function (s) {
+      var has = false, rest = true;
+      s.cells.forEach(function (i) { var m = p.nums[i]; if (m === n) has = true; else if (key[m] !== p.key[m]) rest = false; });
+      if (has) g += 3 + (rest ? 10 : 0);
+    });
+    p.nums.forEach(function (m) { if (m === n) g++; });
+    return g;
+  }
   function hint(p, key) {
-    var freq = {};
-    p.nums.forEach(function (n) { if (n && key[n] !== p.key[n]) freq[n] = (freq[n] || 0) + 1; });
-    var best = 0;
-    Object.keys(freq).forEach(function (n) { if (!best || freq[n] > freq[best]) best = +n; });
+    var best = 0, bestG = 0;
+    for (var n = 1; n <= p.count; n++) {
+      var g = hintGain(p, key, n);
+      if (g > bestG) { best = n; bestG = g; }
+    }
     return best || null;
   }
 
-  var Codewords = { LEVELS: LEVELS, slots: slots, solve: solve, numbering: numbering,
+  // Word helper: common words that fit a word's squares (nums, one per square)
+  // and the player's letters: a set number keeps its letter, the same number is
+  // the same letter, different numbers differ, and an open number cannot take a
+  // letter another number already holds. Returns { words, total } with at most
+  // `max` words (common list only, so never an obscure word).
+  function fits(nums, key, max) {
+    var len = nums.length, words = [], total = 0, used = {};
+    for (var k in key) if (key[k]) used[key[k]] = +k;
+    Dict.scan('common', len, function (s, at) {
+      for (var i = 0; i < len; i++) {
+        var ch = s.charCodeAt(at + i) - 32, L = String.fromCharCode(ch), k = key[nums[i]];
+        if (k) { if (k !== L) return; }
+        else if (used[L]) return;
+        for (var j = 0; j < i; j++) if ((nums[j] === nums[i]) !== (s.charCodeAt(at + j) === s.charCodeAt(at + i))) return;
+      }
+      total++;
+      if (words.length < (max || 8)) words.push(s.substr(at, len).toUpperCase());
+    });
+    return { words: words, total: total };
+  }
+
+  var Codewords = { LEVELS: LEVELS, TIERS: TIERS, hintGain: hintGain, fits: fits, slots: slots, solve: solve, numbering: numbering,
     parseCode: parseCode, formatCode: formatCode, fromCode: fromCode, randomCode: randomCode,
     dailyCode: dailyCode, dayNumber: dayNumber, dateKey: Dict.dateKey, listSize: listSize,
     wrong: wrong, solved: solved, hint: hint };

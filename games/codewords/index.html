@@ -20,9 +20,10 @@
     <a class="btn back" href="../../" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
     <h1>Codewords</h1>
     <select id="level" class="btn end" aria-label="Level">
-      <option value="1">9 × 9</option>
-      <option value="2">11 × 11</option>
-      <option value="3">13 × 13</option>
+      <option value="4">Easy</option>
+      <option value="5">Medium</option>
+      <option value="6">Hard</option>
+      <option value="7">Expert</option>
     </select>
   </header>
   <main class="wg cw">
@@ -32,7 +33,7 @@
       <span id="counts" class="counts">Mistakes 0 · Hints 0</span>
     </div>
     <div class="play">
-      <div id="board" class="board" role="grid" aria-label="Codewords grid"></div>
+      <div id="pan" class="pan"><div id="board" class="board" role="grid" aria-label="Codewords grid"></div></div>
       <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
         <h2 id="pause-title">Paused</h2>
         <dl class="result">
@@ -44,12 +45,14 @@
       </div>
     </div>
     <p id="line" class="line" aria-live="polite">Each number is one letter. Pick a number, then its letter.</p>
+    <p id="helper" class="helper" aria-live="polite" hidden></p>
     <div id="keyrow" class="keyrow" role="group" aria-label="Number key"></div>
+    <p id="guide" class="guide" aria-label="Letter guide: English letters, most used first" title="English letters, most used first. Dim: in your key."></p>
     <div id="abc" class="abc" role="group" aria-label="Letters"></div>
     <div class="tools">
       <button id="undo" class="btn" type="button" title="Undo (Ctrl+Z)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
       <button id="clear" class="btn" type="button" title="Clear this number (Backspace)">Clear</button>
-      <button id="hint" class="btn" type="button" title="Show one letter"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
+      <button id="hint" class="btn" type="button" title="Show the letter that helps most"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
       <button id="check" class="btn primary" type="button" title="Check (Enter)">Check</button>
     </div>
     <div class="tools">
@@ -59,6 +62,7 @@
       <button id="share" class="btn" type="button" title="Share this puzzle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
     </div>
     <div class="settings">
+      <button id="helper-toggle" class="btn" type="button" aria-pressed="false" title="Tap a word to see common words that fit it">Word helper</button>
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
     </div>
     <details class="howto">
@@ -67,7 +71,10 @@
         <li>The grid is a crossword with no clues. Each number stands for one letter, and no two numbers share a letter.</li>
         <li>A few letters are given. Every word across and down is an everyday English word.</li>
         <li>Tap a square or a number in the key, then tap its letter. Every square with that number fills in.</li>
-        <li>Check marks wrong letters in red and counts them as mistakes. Hint shows one letter.</li>
+        <li>Check marks wrong letters in red, in the grid and the key, and counts each as a mistake. Hint shows the letter that fills the most squares and words.</li>
+        <li>Word helper (on for Easy): tap a word, then tap again for the other way. Common words that fit it are listed. They are ideas only and never fill in.</li>
+        <li>The letter guide lists English letters, most used first. Letters you have used are dim.</li>
+        <li>Easy uses short, common words and gives more letters. Medium, Hard and Expert are 9 × 9, 11 × 11 and 13 × 13. Codes: Q4 Easy, Q5 Medium, Q6 Hard, Q7 Expert. Older Q1, Q2, Q3 codes still play their puzzles, with fewer letters given.</li>
         <li>Each puzzle has exactly one answer.</li>
       </ul>
     </details>
@@ -94,10 +101,10 @@
   <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
     <form id="code-form" class="panel" novalidate>
       <h2 id="code-title">Enter puzzle #</h2>
-      <p>Type the code your friend sees, like <b class="code">Q2-0123</b>.</p>
+      <p>Type the code your friend sees, like <b class="code">Q4-0123</b>.</p>
       <label class="sr-only" for="code-input">Puzzle code</label>
       <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
-        spellcheck="false" maxlength="12" placeholder="Q2-0123" aria-describedby="code-err">
+        spellcheck="false" maxlength="12" placeholder="Q4-0123" aria-describedby="code-err">
       <p id="code-err" class="err" role="alert"></p>
       <div class="row">
         <button id="code-go" class="btn primary" type="submit">Play</button>
@@ -109,6 +116,7 @@
   <p id="status" class="toast" role="status" aria-live="polite"></p>
   <script src="../../js/stats.js"></script>
   <script src="../../js/fx.js"></script>
+  <script src="../../js/words/words-data.js"></script>
   <script src="../../js/words/dict.js"></script>
   <script src="../../js/words/kit.js"></script>
   <script src="lists.js"></script>

@@ -93,7 +93,7 @@ test('hive: codes deterministic, daily stable, fast', () => {
 });
 
 test('codewords: lists well formed; every grid word is common; 50 per level have exactly one answer', () => {
-  for (const level of [1, 2, 3]) {
+  for (const level of [1, 2, 3, 4, 5, 6, 7]) {
     const n = CW.listSize(level), size = CW.LEVELS[level].size;
     assert.ok(n >= 300, 'level ' + level + ' list size ' + n);
     for (let i = 0; i < n; i++) {
@@ -117,6 +117,114 @@ test('codewords: lists well formed; every grid word is common; 50 per level have
   }
 });
 
+const EASY = new Set(fs.readFileSync(path.join(__dirname, '../tools/codewords/easy-words.txt'), 'utf8').split(/\n/).filter(Boolean));
+test('codewords Easy: 9 x 9, short common words from the easy band, dense crossings, 8-9 letters given, 50 unique', () => {
+  assert.ok(EASY.size >= 1500 && EASY.size <= 3000, 'easy band ' + EASY.size);
+  for (const w of EASY) assert.ok(/^[a-z]{3,6}$/.test(w) && Dict.isCommon(w) && !NOT_ANSWER.includes(w), w);
+  assert.equal(CW.listSize(4), 300);
+  for (let i = 0; i < 300; i++) {
+    const p = CW.fromCode(CW.formatCode(4, i));
+    assert.equal(p.size, 9);
+    const g = Object.keys(p.given).length;
+    assert.ok(g >= 8 && g <= 9, p.code + ' given ' + g);
+    const inSlots = new Map();
+    p.slots.forEach((s) => s.cells.forEach((c) => inSlots.set(c, (inSlots.get(c) || 0) + 1)));
+    for (const s of p.slots) {
+      const w = s.cells.map((c) => p.grid[c]).join('').toLowerCase();
+      assert.ok(w.length >= 3 && w.length <= 6 && EASY.has(w) && !NOT_ANSWER.includes(w) && !NEVER.includes(w), p.code + ' ' + w);
+      const cross = s.cells.filter((c) => inSlots.get(c) > 1).length;
+      assert.ok(cross >= (w.length === 3 ? 1 : 2), p.code + ' ' + w + ' crosses ' + cross);
+    }
+  }
+  for (let i = 0; i < 50; i++) {
+    const p = CW.fromCode(CW.formatCode(4, i * 6));
+    const r = CW.solve(p.nums, p.size, p.given, 2);
+    assert.equal(r.count, 1, p.code + ' unique');
+    for (const k in p.key) assert.equal(r.first[k], p.key[k], p.code + ' answer');
+  }
+});
+
+test('codewords: v1.10.0 codes Q1-Q3 give the same puzzles; Q5-Q7 are the same grids with more letters', () => {
+  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/codewords-v1.10.0.json'), 'utf8'));
+  assert.ok(Object.keys(fx).length >= 9);
+  for (const code in fx) {
+    const p = CW.fromCode(code);
+    assert.equal(p.nums.join(','), fx[code].nums, code + ' numbers');
+    assert.deepEqual(p.given, fx[code].given, code + ' starting letters');
+    assert.deepEqual(p.key, fx[code].key, code + ' answer');
+  }
+  const want = { 5: 6, 6: 5, 7: 4 };
+  for (const l of [5, 6, 7]) {
+    const base = CW.LEVELS[l].base;
+    assert.equal(CW.listSize(l), 300);
+    for (let i = 0; i < 300; i += 7) {
+      const a = CW.fromCode(CW.formatCode(base, i)), b = CW.fromCode(CW.formatCode(l, i));
+      assert.equal(a.nums.join(), b.nums.join());
+      assert.deepEqual(a.key, b.key);
+      for (const k in a.given) assert.equal(b.given[k], a.given[k]);
+      const n = Object.keys(b.given).length;
+      assert.ok(n >= want[l] && n > Object.keys(a.given).length, b.code + ' given ' + n);
+    }
+  }
+  assert.deepEqual(CW.TIERS, [4, 5, 6, 7]);
+  assert.deepEqual(CW.TIERS.map((l) => CW.LEVELS[l].label), ['Easy', 'Medium', 'Hard', 'Expert']);
+  for (const l of [1, 2, 3]) assert.equal(CW.LEVELS[l].tier, l + 4);
+});
+
+test('codewords: smart hint picks the number with the most gain', () => {
+  const r = Dict.rng(99);
+  for (let t = 0; t < 200; t++) {
+    const p = CW.fromCode(CW.formatCode(1 + (t % 7), t));
+    const key = Object.assign({}, p.given);
+    for (let k = 1; k <= p.count; k++) if (!key[k] && r() < 0.4) key[k] = r() < 0.8 ? p.key[k] : 'Q';
+    const n = CW.hint(p, key);
+    let best = 0;
+    for (let k = 1; k <= p.count; k++) best = Math.max(best, CW.hintGain(p, key, k));
+    assert.ok(n && CW.hintGain(p, key, n) === best && key[n] !== p.key[n], p.code);
+    for (const k in p.given) assert.equal(CW.hintGain(p, key, +k), 0, 'a given number has no gain');
+  }
+  // By hand: 3x3 frame CAT / C.A / R.. with C and A right: T finishes CAT (10 + 3 + 1 square), R only touches CAR.
+  const p = { nums: [1, 2, 3, 2, 0, 0, 4, 0, 0], count: 4, key: { 1: 'C', 2: 'A', 3: 'T', 4: 'R' } };
+  p.slots = CW.slots(['C', 'A', 'T', 'A', '#', '#', 'R', '#', '#'], 3);
+  assert.equal(CW.hintGain(p, { 1: 'C', 2: 'A' }, 3), 14);
+  assert.equal(CW.hintGain(p, { 1: 'C', 2: 'A' }, 4), 14);
+  assert.equal(CW.hintGain(p, { 1: 'C' }, 2), 3 + 3 + 2, 'A: two words, two squares, finishes none');
+  assert.equal(CW.hint(p, { 1: 'C' }), 2);
+  assert.equal(CW.hint(p, p.key), null);
+});
+
+test('codewords: word helper lists common words that fit, with repeated numbers and known letters', () => {
+  const brute = (nums, key) => {
+    const used = {};
+    for (const k in key) used[key[k]] = +k;
+    return Dict.list('common', nums.length).map((w) => w.toUpperCase()).filter((w) => {
+      for (let i = 0; i < nums.length; i++) {
+        const k = key[nums[i]];
+        if (k ? k !== w[i] : used[w[i]]) return false;
+        for (let j = 0; j < nums.length; j++) if ((nums[i] === nums[j]) !== (w[i] === w[j])) return false;
+      }
+      return true;
+    });
+  };
+  const cases = [
+    [[1, 2, 1], {}],                       // EYE, DAD, POP...
+    [[1, 2, 1], { 2: 'Y' }],
+    [[3, 1, 1, 2], { 3: 'B' }],             // BOOK, BEEF
+    [[1, 2, 2, 1], {}],
+    [[5, 6, 7, 8, 5], { 6: 'E', 9: 'S' }],  // S held by 9: no open square may be S
+    [[1, 2, 3, 4, 5], { 1: 'Z' }]
+  ];
+  for (const [nums, key] of cases) {
+    const f = CW.fits(nums, key, 8), want = brute(nums, key);
+    assert.equal(f.total, want.length, JSON.stringify([nums, key]));
+    assert.deepEqual(f.words, want.slice(0, 8));
+    assert.ok(f.words.length <= 8);
+  }
+  assert.ok(CW.fits([1, 2, 1], {}, 8).words.includes('EYE') || CW.fits([1, 2, 1], {}, 8).total > 8);
+  assert.ok(CW.fits([1, 2, 1], { 2: 'Y' }, 8).words.includes('EYE'));
+  assert.ok(!CW.fits([1, 2, 3], { 4: 'C' }, 99).words.some((w) => w.includes('C')), 'a held letter is not used again');
+});
+
 test('codewords: solver sees a second answer; codes, daily, checks, hints', () => {
   // A tiny 3x3 frame: CAT across the top, CAR down the left... with no letters given there are many answers.
   const g = 'CAT' + 'A##' + 'R##';
@@ -124,12 +232,13 @@ test('codewords: solver sees a second answer; codes, daily, checks, hints', () =
   assert.equal(CW.solve(nums, 3, {}, 2).count, 2, 'many answers without letters');
   assert.deepEqual(CW.slots(g.split(''), 3).map((s) => s.cells), [[0, 1, 2], [0, 3, 6]]);
   assert.deepEqual(CW.parseCode('q2 15'), { level: 2, index: 15, code: 'Q2-0015', known: true });
-  assert.equal(CW.parseCode('Q4-1'), null);
+  assert.equal(CW.parseCode('Q8-1'), null);
+  assert.equal(CW.parseCode('Q0-1'), null);
   assert.equal(CW.fromCode('Q1-99999'), null, 'past the end of the list');
   const a = CW.fromCode('Q3-0007'), b = CW.fromCode('Q3-7');
   assert.deepEqual(a.nums, b.nums);
   const d = new Date(2026, 11, 3, 8), d2 = new Date(2026, 11, 3, 22);
-  for (const l of [1, 2, 3]) assert.equal(CW.dailyCode(l, d), CW.dailyCode(l, d2));
+  for (const l of [1, 2, 3, 4, 5, 6, 7]) assert.equal(CW.dailyCode(l, d), CW.dailyCode(l, d2));
   assert.notEqual(CW.dailyCode(1, d), CW.dailyCode(1, new Date(2026, 11, 4)));
   const key = Object.assign({}, a.given);
   assert.ok(!CW.solved(a, key));

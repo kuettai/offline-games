@@ -1,11 +1,14 @@
 /* Codewords: the grid, the number key and the letter keys. */
-.cw .play { display: flex; justify-content: center; }
+/* Squares are at least 26px so a number is 11px or more. A grid wider than the
+   screen (13 x 13 below ~360px, 11 x 11 below ~310px) pans sideways in .pan;
+   the number key and letter keys below never move. */
+.cw .pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .board {
   --n: 9;
   --side: min(calc(100vw - 20px), 440px);
-  --cell: calc((var(--side) - 6px) / var(--n));
+  --cell: max(26px, calc((var(--side) - 6px) / var(--n)));
   --blk: var(--fg); --sq: var(--card);
-  width: var(--side); display: grid; grid-template-columns: repeat(var(--n), 1fr);
+  width: calc(var(--cell) * var(--n) + 6px); margin: 0 auto; display: grid; grid-template-columns: repeat(var(--n), 1fr);
   background: var(--blk); border: 3px solid var(--fg); gap: 1px; user-select: none;
 }
 /* Night edition: black squares stay the darkest thing on the page; hairlines between squares. */
@@ -20,14 +23,22 @@
 .sq.blk { background: var(--blk); cursor: default; }
 .sq .no {
   position: absolute; left: 2px; top: 1px; font-family: var(--font); font-weight: 500;
-  font-size: max(8px, calc(var(--cell) * .28)); color: var(--muted); font-variant-numeric: tabular-nums;
+  font-size: max(11px, calc(var(--cell) * .28)); line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums;
 }
-.sq.empty .no { position: static; font-size: max(10px, calc(var(--cell) * .38)); }
+/* With a letter, it sits a little low so a two-digit number keeps clear of it. */
+.sq .ch { padding-top: calc(var(--cell) * .16); }
+/* Small squares (under 34px, set by the page): the letter sits bottom right, clear of the number. */
+.board.tight .sq:not(.empty) { align-items: flex-end; justify-content: flex-end; }
+.board.tight .sq .ch { padding: 0 3px 1px 0; }
+.sq.empty .no { position: static; font-size: max(12px, calc(var(--cell) * .38)); }
+.sq.empty .ch { display: none; }
 .sq.given { color: var(--fg); font-family: var(--serif); font-weight: 700; }
 .sq.same { background: var(--accent-soft); }
-.sq.cur { background: var(--accent); color: var(--accent-fg); }
+.sq.cur { background: var(--accent); color: var(--accent-fg); box-shadow: inset 0 0 0 3px var(--accent-soft); }
 .sq.cur .no { color: var(--accent-fg); }
-.sq.bad { color: var(--spot); text-decoration: line-through 2px; }
+.sq.word:not(.cur) { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.sq.bad { color: var(--spot); text-decoration: line-through 2px; background: color-mix(in srgb, var(--spot) 18%, var(--sq)); }
+.sq.bad .no { color: var(--spot); }
 .sq:focus-visible { outline: 3px solid var(--pencil); outline-offset: -3px; z-index: 1; }
 .cw.paused .board, .cw.paused .keyrow, .cw.paused .abc { visibility: hidden; }
 
@@ -41,6 +52,7 @@
 .kn .l { font-family: var(--font); font-weight: 600; font-size: 1.05rem; color: var(--pencil); min-height: 1.15em; line-height: 1.15; }
 .kn .l:empty::before { content: "\2013"; color: var(--line); }
 .kn.given .l { color: var(--fg); font-family: var(--serif); font-weight: 700; }
+.kn.bad { border-color: var(--spot); background: color-mix(in srgb, var(--spot) 14%, var(--card)); }
 .kn.bad .l { color: var(--spot); text-decoration: line-through; }
 .kn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .kn[aria-pressed="true"] .l { color: var(--accent-fg); }
@@ -54,8 +66,22 @@
   font-family: var(--serif); font-weight: 700; font-size: 1.2rem;
 }
 .abc .btn.used { background: var(--card-2); color: var(--muted); }
+.abc .btn.bad { color: var(--spot); border-color: var(--spot); }
+.abc .btn.bad .by { color: var(--spot); }
 .abc .btn .by { position: absolute; right: 2px; bottom: 1px; font-family: var(--font); font-size: .62rem; font-weight: 600; color: var(--pencil); }
 .abc .btn.wide { max-width: 66px; flex: 1.5 1 0; font-family: var(--font); font-size: .85rem; font-weight: 600; }
+
+/* Word helper: common words that fit the selected word. Plain text, not buttons:
+   it helps you think, it never fills the grid. */
+.cw .helper { width: var(--wide); margin: 0; min-height: 2.6em; font-size: .9rem; line-height: 1.3; color: var(--muted); text-align: center; }
+.cw .helper[hidden] { display: none; }
+.cw .helper .pat { font-family: var(--font); font-weight: 600; color: var(--fg); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.cw .helper .fit { display: inline-block; margin: 0 3px; font-family: var(--serif); font-weight: 700; color: var(--pencil); letter-spacing: .04em; }
+
+/* Letter guide: English letters, most used first; letters already in your key are dim. */
+.cw .guide { width: var(--wide); margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 3px; font-size: .9rem; }
+.cw .guide b { font-family: var(--serif); font-weight: 700; color: var(--fg); min-width: 10px; text-align: center; }
+.cw .guide b.used { color: var(--muted); font-weight: 400; opacity: .4; }
 
 @media (max-width: 360px) {
   .abc .r { gap: 2px; }

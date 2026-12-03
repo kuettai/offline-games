@@ -279,7 +279,7 @@
   register({
     id: 'codewords', name: 'Codewords', href: 'games/codewords/',
     fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
-    best: 'time', levels: [{ id: 'l1', label: '9 × 9' }, { id: 'l2', label: '11 × 11' }, { id: 'l3', label: '13 × 13' }],
+    best: 'time', levels: [{ id: 'l4', label: 'Easy 9 × 9' }, { id: 'l1', label: 'Medium 9 × 9' }, { id: 'l2', label: 'Hard 11 × 11' }, { id: 'l3', label: 'Expert 13 × 13' }],
     sums: [{ key: 'mistakes', label: 'Mistakes' }, { key: 'hints', label: 'Hints used' }]
   });
   // Word Hunt: a finished grid with at least one word counts as a win; best score per size and mode.

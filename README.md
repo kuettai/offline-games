@@ -783,9 +783,26 @@ A crossword with no clues. Each number stands for one letter, and no two
 numbers share a letter. A few letters are given; every run of 2+ white squares,
 across and down, is a common word.
 
-- **Levels**: 9 × 9 (4 letters given), 11 × 11 (3), 13 × 13 (2).
+- **Levels** (v1.11.0; Easy is the default for a new player):
+
+  | Level | Code | Grid | Letters given | Words |
+  |---|---|---|---|---|
+  | Easy | `Q4-<n>` | 9 × 9 | 8-9 | 3-6 letters, very common (`tools/codewords/easy-words.txt`), each word crosses 2+ others (3-letter words 1+) |
+  | Medium | `Q5-<n>` | 9 × 9 | 6+ | common, 3-9 letters |
+  | Hard | `Q6-<n>` | 11 × 11 | 5 | common, 3-11 letters |
+  | Expert | `Q7-<n>` | 13 × 13 | 4 | common, 3-13 letters |
+  | (v1.10.0) | `Q1-<n>`, `Q2-<n>`, `Q3-<n>` | 9, 11, 13 | 4+, 3+, 2+ | as Medium, Hard, Expert |
+
+  Q5/Q6/Q7 entry n is the SAME grid, numbers and answer as Q1/Q2/Q3 entry n,
+  with more letters given (the most frequent hidden letters). Old Q1-Q3 codes
+  still play exactly the v1.10.0 puzzle and show as Medium, Hard, Expert.
+  Stats best times: `l4` Easy, `l1` Medium, `l2` Hard, `l3` Expert (Q1 and Q5 share `l1`).
+- **Easy band**: 12dicts has no frequency list, so "very common" is a word in
+  3esl.txt, listed by all 12 dictionaries in 2of12full.txt and used in 2+ of its
+  multi-word entries ("ball" in "beach ball"), plus its -s/-es/-ed/-d forms in
+  the common list: 2,063 words of 3-6 letters, made once by build.js.
 - **Lists**: `games/codewords/lists.js`, 300 grids per level, built by
-  `node tools/codewords/build.js <count>`: words from the common list are placed
+  `node tools/codewords/build.js <count> [12dicts dir]`: words from the common list are placed
   so they cross (a new letter may not touch another word side-on), until the
   grid has enough different letters (18 / 22 / 25) and white squares (50-52%).
   Then the solver (`Codewords.solve`, over the whole accepted list, common and
@@ -795,10 +812,22 @@ across and down, is a common word.
   letters in an order fixed by the level and entry.
 - **Play**: tap a square or a number in the key, then a letter (or type it).
   Every square with that number fills in. A letter already used moves. Undo,
-  Clear, Check (wrong letters go red and each counts a mistake), Hint (the
-  number seen most often among the ones still wrong; it is locked). Arrows move,
+  Clear, Check (wrong letters go red in the grid, the number key and the letter
+  keys, and the line names them; each counts a mistake), Hint (smart: the
+  number not yet right with the most gain, 10 per word it finishes + 3 per word
+  it touches + 1 per square; it is locked and counts a hint).
+- **Word helper** (on for Easy, off for the others, kept per level in
+  `og.codewords.prefs`): tap a square to light up its word (tap again for the
+  other way); the line under the grid lists up to 8 common words that fit the
+  word's numbers and your letters (`Codewords.fits`), then "and N more". Plain
+  text: it never fills the grid. **Letter guide**: E T A O I N S H R D L C U M W
+  F G Y P B V K J X Q Z, letters in your key dimmed.
+- **Readable at 320 px**: squares are at least 26px, so numbers are 11px or
+  more. A grid wider than the screen (13 × 13 below ~360px) pans sideways inside
+  its own strip and scrolls to the selected square; the keys never move. Squares
+  under 34px put the letter bottom right, clear of the number. Arrows move,
   Enter checks, Esc pauses (P is a letter here).
-- Daily: entry (day × 37 + level × 11) mod 300 for the local date. Stats: best
+- Daily (per level, Easy to Expert): entry (day × 37 + level × 11) mod 300 for the local date. Stats: best
   time per level, mistakes, hints. Save in `og.codewords.v1`, reopens paused.
 
 ## Word Hunt
@@ -847,7 +876,7 @@ node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force
 node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetition draw, 4 x 4, undo, replay
 node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
 node --test tests/logic-seabattle.test.js  # placement bounds/overlap/touching, 500 random seeds x 4 rule sets, shots, sunk, win, shoot-again, save
-node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Word Hunt solver vs brute force, codes, daily, timing
+node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
 # Stats page, stats from each game, new games, offline:
@@ -871,6 +900,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-nonogram.js /tmp/nonogram-shots
 # Word Hive, Codewords, Word Hunt: menu cards + Today chips, play to the end, wrong words, pause/save, codes, daily, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-words.js /tmp/words-shots
+# Codewords easier: Easy by default, word helper, red Check, smart hint, solve, old codes, 11px numbers at 320, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-codewords.js /tmp/codewords-out
 # Stack Tac Toe, Five Moves, Sea Battle: play to a win, illegal moves, undo, views, save + paused, pause, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-stacktac.js /tmp/stacktac-out /tmp/stacktac-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /tmp/fivemoves-shots

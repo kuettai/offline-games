@@ -26,6 +26,18 @@ in the menu footer):
 - All three: saved games (open paused, or on the cover), pause (also when you leave the app), Rotate each turn or Face-to-face (Stack Tac Toe, Five Moves), resign, effects and stats (games, Player 1 wins, Player 2 wins, draws or best accuracy).
 - Tests: tests/logic-stacktac.test.js, tests/logic-fivemoves.test.js, tests/logic-seabattle.test.js, tests/e2e-stacktac.js, tests/e2e-fivemoves.js, tests/e2e-seabattle.js.
 
+### Codewords is easier
+
+- New **Easy** level, the default for new players: 9 × 9, short everyday words (3-6 letters), 8-9 letters given, every word crosses others. Codes Q4-0000 to Q4-0299.
+- Levels are now Easy, Medium (9 × 9), Hard (11 × 11), Expert (13 × 13), with more letters given: Medium 6, Hard 5, Expert 4. Codes Q5, Q6, Q7.
+- Old codes Q1, Q2, Q3 still give the same puzzles as before, with the letters they gave then.
+- Check shows each wrong letter in red in the grid, the number key and the letter keys. Each one is a mistake.
+- Hint is smarter: it shows the letter that fills the most squares and finishes the most words.
+- Word helper (on for Easy): tap a word to see common words that fit it. They are ideas only and never fill in.
+- Letter guide: English letters, most used first. Letters you have used are dim.
+- Bigger numbers: at least 11px. A 13 × 13 grid on a small phone pans sideways; the keys stay put.
+- Tests: tests/e2e-codewords.js; logic tests for Easy, old codes, smart hint, word helper.
+
 ## v1.10.0
 
 - Three new word games, in the Word group with Word. Each has a daily puzzle in Today.
