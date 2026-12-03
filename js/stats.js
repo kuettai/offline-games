@@ -227,7 +227,9 @@
     fields: ['played'],
     best: 'score', levels: [{ id: 'classic', label: 'Best accuracy %, 10 × 10' }, { id: 'small', label: 'Best accuracy %, 8 × 8' }],
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' },
-      { key: 'sinkWins', label: 'Wins by sinking the fleet' }, { key: 'winShots', label: 'Shots in those wins' }]
+      { key: 'sinkWins', label: 'Wins by sinking the fleet' }, { key: 'winShots', label: 'Shots in those wins' },
+      { key: 'special', label: 'Special weapons games' }, { key: 'salvo', label: 'Salvo games' },
+      { key: 'radar', label: 'Radar scans' }, { key: 'cross', label: 'Cross bombs' }, { key: 'torpedo', label: 'Torpedoes' }, { key: 'air', label: 'Air strikes' }]
   });
 
   register({

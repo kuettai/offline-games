@@ -450,6 +450,17 @@ other sea, then tap again or press Fire. No undo (hidden information). The
 game is saved after every change (`og.seabattle.v1`) and always reopens on a
 cover. Stats: games, Player 1 wins, Player 2 wins, best accuracy per fleet.
 
+Special weapons mode (a rule Player 1 picks): Radar (Submarine, 2 uses, a 3 × 3
+count of ship squares not hit yet), Cross bomb (Battleship, 1, a + of 5),
+Torpedo (Destroyer, 1, along a row from the left or right, stops at the first
+ship square not hit yet, new squares on the way are misses), Air strike
+(Carrier, 1, 3 in a line; none in the Small fleet). A weapon is lost when its
+ship sinks. Areas are centred on the picked square and cut off at the edges.
+Salvo (either mode): shots a turn = your ships afloat, fired together; turns
+Hit = shoot again off. Save format v2; v1 saves (before weapons) still resume
+as Classic. Stats add Special and Salvo games and weapon uses; best accuracy
+counts Classic-mode games only.
+
 ## Letter Sums
 
 A cryptarithm: an addition written in letters, like a school worksheet.
@@ -875,7 +886,7 @@ node --test tests/logic-latin.test.js   # Latin-square solver, 100 codes per siz
 node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force, every picture line-solvable, 100 random seeds per size, codes, daily, timing
 node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetition draw, 4 x 4, undo, replay
 node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
-node --test tests/logic-seabattle.test.js  # placement bounds/overlap/touching, 500 random seeds x 4 rule sets, shots, sunk, win, shoot-again, save
+node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, shoot-again, weapon areas at edges, radar count, torpedo stop, lost weapons, salvo, save v1/v2
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots

@@ -22,6 +22,15 @@ in the menu footer):
     - Classic 10 × 10 (5, 4, 3, 3, 2) or Small 8 × 8 (4, 3, 3, 2). Options: ships may touch, hit = shoot again.
     - A full-screen cover hides both boards between turns. Hold to show yours. No board is in the page while it is up.
     - Win banner, then both boards shown. No undo.
+    - **Special weapons** mode (Player 1 picks it, like the other rules). Each weapon rides on a ship and is lost when that ship sinks.
+      - Radar (Submarine, 2 uses): a 3 × 3 area shows how many ship squares are not hit yet. No places shown.
+      - Cross bomb (Battleship, 1 use): a + of 5 squares.
+      - Torpedo (Destroyer, 1 use): runs along a row from the left or right. It stops at the first ship. Squares it crosses are misses.
+      - Air strike (Carrier, 1 use): 3 squares in a line, across or down. The Small fleet has no Carrier, so no Air strike.
+      - Pick a weapon, see the squares it covers, then tap again to use it. You see the other player's weapons left by their ships.
+    - **Salvo** option (both modes): one shot for each ship still afloat, placed first, fired together. A weapon counts as one shot. Hit = shoot again is off with Salvo.
+    - Short effects for the radar sweep, blast, torpedo trail, splash, hit and sink. Off with Effects; no movement with reduced motion.
+    - Stats: Special weapons games, Salvo games, and weapon uses. A game saved before this still resumes.
 - One look for the three: Player 1 is blue with a circle, Player 2 is red with a triangle. A turn band across the page says whose turn it is, in their colour.
 - All three: saved games (open paused, or on the cover), pause (also when you leave the app), Rotate each turn or Face-to-face (Stack Tac Toe, Five Moves), resign, effects and stats (games, Player 1 wins, Player 2 wins, draws or best accuracy).
 - Tests: tests/logic-stacktac.test.js, tests/logic-fivemoves.test.js, tests/logic-seabattle.test.js, tests/e2e-stacktac.js, tests/e2e-fivemoves.js, tests/e2e-seabattle.js.
