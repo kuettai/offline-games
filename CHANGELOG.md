@@ -7,6 +7,15 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.6.0
+
+- Hidden Sums: a new game. A whole worked long division or long multiplication, set out the school way, with most digits hidden in boxes and a few printed as clues. Fill in every box. Digits can repeat; no number starts with 0.
+- Two tabs, Division and Multiplication, each with its own saved game. Four levels each, from 4-digit / 1-digit division and 2 x 2 multiplication to 7-digit / 2-digit and 4 x 3. Every puzzle is checked by a solver to have exactly one answer.
+- Tap a box, then a digit (or arrows and 0-9). Undo, Clear, Check (says how many boxes are wrong, not which), auto-check when all are filled.
+- Hints: one step of the working ("7 x ? = 42", "7 x ? ends in 2"), or reveal one box. Hints used show in the result and in Stats.
+- Puzzle codes (D2-01234, M3-00042), Enter #, links, a daily puzzle per tab and level, Share, timer, pause, saved and reopened paused. A small pop when a number's boxes are all filled, confetti on a win.
+- Stats: Division and Multiplication are kept apart (played, solved, best time per level, hints, streak).
+
 ## v1.5.0
 
 - Letter Sums: a new game. Crack the digits of an addition written in letters (like SEND + MORE = MONEY), set out as a school worksheet. Each letter is a different digit; no number starts with 0.

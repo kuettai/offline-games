@@ -208,6 +208,19 @@
     levels: [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }],
     sums: [{ key: 'hints', label: 'Hints used' }]
   });
+  // Hidden Sums: one game in the menu, two entries here so Division and
+  // Multiplication keep their own counts, streaks and best times.
+  var HIDDEN_LEVELS = [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }];
+  register({
+    id: 'hidden-div', name: 'Hidden Sums: Division', href: 'games/hidden/?mode=D',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: HIDDEN_LEVELS, sums: [{ key: 'hints', label: 'Hints used' }]
+  });
+  register({
+    id: 'hidden-mul', name: 'Hidden Sums: Multiplication', href: 'games/hidden/?mode=M',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: HIDDEN_LEVELS, sums: [{ key: 'hints', label: 'Hints used' }]
+  });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Stats;
   else root.Stats = Stats;

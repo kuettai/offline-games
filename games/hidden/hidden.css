@@ -1,0 +1,144 @@
+.hidden-sums {
+  --wide: min(100%, 460px);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Two kinds of sum: a ruled pair of tabs, the chosen one in ink. */
+.tabs { width: var(--wide); display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--fg); border-radius: var(--radius); overflow: hidden; }
+.tab {
+  appearance: none; border: 0; margin: 0; font: inherit; font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
+  min-height: 44px; background: var(--card); color: var(--fg); cursor: pointer; touch-action: manipulation;
+}
+.tab + .tab { border-left: 1px solid var(--fg); }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+.tab:focus-visible { outline-offset: -4px; outline-color: var(--pencil); }
+
+/* Status row, as in Sudoku and Letter Sums. */
+.info {
+  width: var(--wide);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "code time" "cnt time";
+  align-items: center;
+  column-gap: 10px;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.2;
+}
+.code-wrap { grid-area: code; display: flex; flex-direction: column; min-width: 0; }
+.lbl { display: flex; align-items: center; gap: 6px; }
+.info .code { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+.counts { grid-area: cnt; }
+.timer-wrap { grid-area: time; display: inline-flex; align-items: center; gap: 8px; }
+.code { font-family: var(--mono); color: var(--fg); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.timer { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; font-weight: 700; color: var(--fg); font-size: 2rem; line-height: 1; }
+.pause-btn { min-height: 44px; min-width: 44px; padding: 0; }
+.pause-btn .ic { width: 18px; height: 18px; }
+.tag { background: var(--spot); color: var(--spot-fg); border-radius: 2px; padding: 0 5px; font-size: .75rem; font-weight: 700; }
+.tag[hidden] { display: none; }
+
+/* The worksheet: a right-aligned grid of digit slots, one column per place.
+   Printed clues are serif bold ink; boxes are hairline squares you fill in pencil.
+   --cw (slot size) is set by hidden-ui.js from the sheet's width. */
+.sheet-wrap { position: relative; width: var(--wide); }
+.sheet {
+  --cw: 40px;
+  display: grid;
+  justify-content: center;
+  row-gap: 5px;
+  padding: 12px 8px 14px;
+  background: var(--card);
+  border: 1px solid var(--fg);
+  border-radius: var(--radius);
+  user-select: none;
+  overflow-x: auto;
+}
+.sheet > * { min-width: 0; }
+.giv, .box {
+  width: var(--cw); height: var(--cw);
+  display: flex; align-items: center; justify-content: center;
+  font-variant-numeric: tabular-nums lining-nums; line-height: 1;
+}
+.giv { font-family: var(--serif); font-weight: 700; font-size: calc(var(--cw) * .66); color: var(--fg); }
+.box {
+  appearance: none; border: 0; margin: 0; padding: 0; background: none; position: relative; cursor: pointer;
+  font-family: var(--font); font-weight: 500; font-size: calc(var(--cw) * .56); color: var(--pencil);
+  touch-action: manipulation; z-index: 1;
+}
+/* The square sits 2px inside the slot, so neighbours do not share a line; the
+   whole slot is the tap target. */
+.box::before {
+  content: ""; position: absolute; inset: 2px; border: 1px solid var(--muted); border-radius: 2px; background: var(--card);
+  z-index: -1;
+}
+.box.set::before { border-color: var(--line); }
+.box.given { font-family: var(--serif); font-weight: 700; color: var(--fg); font-size: calc(var(--cw) * .62); }
+.box.on { color: var(--accent-fg); }
+.box.on::before { background: var(--accent); border-color: var(--accent); }
+.box.hinted::before { box-shadow: 0 0 0 2px var(--pencil); }
+.box:focus { outline: none; }
+.box:focus-visible::before { box-shadow: 0 0 0 3px var(--pencil); }
+.mark { display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 700; font-size: calc(var(--cw) * .62); color: var(--fg); }
+.mark svg { width: 100%; height: calc(var(--cw) + 6px); overflow: visible; }
+.mark path { fill: none; stroke: currentColor; stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+/* Division bar over the dividend, and the rule under each subtraction. */
+.vbar { align-self: start; height: 0; border-top: 3px solid var(--fg); margin-top: -4px; }
+.rule { align-self: end; height: 0; border-top: 2px solid var(--fg); margin-bottom: -4px; }
+
+.hint-text {
+  width: var(--wide); min-height: 2.6em; margin: 0;
+  font-family: var(--serif); font-style: italic; font-size: 1rem; line-height: 1.3;
+  color: var(--muted); text-align: center; font-variant-numeric: lining-nums;
+}
+.hint-text.on { color: var(--pencil); }
+
+/* Pause: an opaque cover over the sum; the pad is hidden. */
+.pause-ov {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px; background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius); text-align: center;
+}
+.pause-ov[hidden] { display: none; }
+.pause-ov h2 { margin: 0; font-family: var(--serif); font-size: 1.8rem; line-height: 1; padding-bottom: 6px; border-bottom: 3px double var(--fg); }
+.pause-ov .result { margin: 0; }
+.resume { min-height: 52px; min-width: 170px; font-size: 1.15rem; font-weight: 700; }
+.hidden-sums.paused .pad, .hidden-sums.paused .hint-text { visibility: hidden; }
+.sheet-wrap.paused-min { min-height: 230px; }
+
+.pad, .tools { width: var(--wide); display: grid; gap: 5px; }
+.pad { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.pad .btn { padding: 0; font-family: var(--serif); font-size: 1.55rem; font-weight: 700; min-height: 50px; min-width: 0; }
+.tools { grid-template-columns: repeat(4, 1fr); }
+.tools.tools-1 { grid-template-columns: 1fr; }
+.tools .btn { padding: 8px 4px; font-size: .9rem; gap: 5px; }
+.tools.tools-1 .btn { font-size: 1.05rem; font-weight: 700; min-height: 48px; }
+.settings { width: var(--wide); display: flex; gap: 6px; justify-content: center; }
+.settings .btn { flex: 1; max-width: 190px; padding: 6px 10px; font-size: .9rem; }
+@media (max-width: 360px) {
+  .bar h1 { font-size: 1.15rem; white-space: nowrap; }
+  .tools { gap: 4px; } .tools .btn { font-size: .82rem; } .tools .btn .ic { display: none; } .tools.tools-1 .btn { font-size: 1rem; }
+  .tab { font-size: .98rem; }
+}
+
+.hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; }
+@media (hover: none) { .hint { display: none; } }
+
+.result {
+  display: grid; grid-template-columns: auto auto; gap: 4px 14px;
+  justify-content: center; margin: 0 0 16px; text-align: left;
+}
+.result dt { color: var(--muted); }
+.result dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
+
+.code-input {
+  width: 100%; font: inherit; font-family: var(--mono); font-size: 1.4rem; text-align: center; text-transform: uppercase;
+  padding: 10px; border: 1px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg);
+}
+.code-input[aria-invalid="true"] { border-color: var(--danger); }
+.overlay .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 12px; font-size: .9rem; }

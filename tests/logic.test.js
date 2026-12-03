@@ -381,17 +381,22 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
   const ids = [...menu.matchAll(/class="card" href="games\/([^/"]+)\/"/g)].map((m) => m[1]);
   assert.ok(ids.length >= 2, 'found menu games: ' + ids);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  // A game folder can register more than one Stats entry (Hidden Sums keeps
+  // Division and Multiplication apart): each entry's href is in that folder.
+  const folder = (def) => (/^games\/([^/?#]+)\/(?:\?[^#]*)?$/.exec(def.href) || [])[1];
   for (const id of ids) {
-    const def = Stats.get(id);
-    assert.ok(def, `game "${id}" in the menu has no Stats.register(...) in js/stats.js`);
-    assert.ok(def.name && def.href === `games/${id}/` && Array.isArray(def.fields) && def.fields.length, `${id}: name, href, fields`);
+    const defs = Stats.games().filter((g) => folder(g) === id);
+    assert.ok(defs.length, `game "${id}" in the menu has no Stats.register(...) in js/stats.js`);
     const dir = path.join(ROOT, 'games', id);
     const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
     assert.ok(html.includes('src="../../js/stats.js"'), `${id}/index.html loads js/stats.js`);
     const js = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-    assert.ok(new RegExp(`Stats\\.record\\('${id}'`).test(js), `${id} calls Stats.record('${id}', ...)`);
+    for (const def of defs) {
+      assert.ok(def.name && Array.isArray(def.fields) && def.fields.length, `${def.id}: name, href, fields`);
+      assert.ok(new RegExp(`Stats\\.record\\('${def.id}'`).test(js), `${id} calls Stats.record('${def.id}', ...)`);
+    }
   }
-  assert.deepEqual(Stats.games().map((g) => g.id).filter((g) => !ids.includes(g)), [], 'no registered game is missing from the menu');
+  assert.deepEqual(Stats.games().filter((g) => !ids.includes(folder(g))).map((g) => g.id), [], 'no registered game is missing from the menu');
   assert.ok(sw.includes("'./js/stats.js'") && sw.includes("'./stats/'"), 'stats files are precached');
 });
 
@@ -905,5 +910,138 @@ test('letters: generation is fast enough for a phone (p95 per level)', () => {
     for (let s = 0; s < 100; s++) { const t = process.hrtime.bigint(); Letters.fromCode(`S${lv}N-${1000 + s}`); ts.push(Number(process.hrtime.bigint() - t) / 1e6); }
     ts.sort((a, b) => a - b);
     assert.ok(ts[94] < 60, `level ${lv} p95 ${ts[94].toFixed(1)} ms (phone ~5x)`);
+  }
+});
+
+// ---------- Hidden Sums ----------
+const Hidden = require('../games/hidden/hidden.js');
+const hsig = (L) => L.cells.map((c) => c.key).join(',');
+const fits = (L, clues) => L.cells.every((c) => clues[c.key] == null || clues[c.key] === c.v);
+
+test('hidden: 8653 / 7 = 1236 r 1 is laid out the school way', () => {
+  const L = Hidden.layoutD(8653, 7), w = L.work;
+  assert.equal(w.q, 1236); assert.equal(w.r, 1);
+  assert.deepEqual(w.steps.map((s) => [s.P, s.prod]), [[8, 7], [16, 14], [25, 21], [43, 42]]);
+  const grid = [];
+  for (let r = 0; r < L.rows; r++) grid.push(Array(L.cols).fill(' '));
+  L.cells.forEach((c) => { grid[c.r][c.c] = String(c.v); });
+  L.marks.forEach((m) => { grid[m.r][m.c] = m.t; });
+  assert.deepEqual(grid.map((r) => r.join('').replace(/\s+$/, '')), [
+    '  1236', '7)8653', '  7', '  16', '  14', '   25', '   21', '    43', '    42', '     1']);
+  assert.deepEqual(L.rules.map((r) => [r.r, r.c0, r.c1]), [[2, 2, 2], [4, 2, 3], [6, 3, 4], [8, 4, 5]]);
+});
+
+test('hidden: the working matches real long division for many random pairs', () => {
+  const rng = Hidden.mulberry32(99);
+  let n = 0;
+  for (let t = 0; t < 4000; t++) {
+    const d = 1 + Math.floor(rng() * 999), N = 1 + Math.floor(rng() * 9999999);
+    const w = Hidden.workD(N, d);
+    const q = Math.floor(N / d);
+    if (!w) { assert.ok(q === 0 || /0/.test(String(q)), `${N}/${d} refused only for a 0 in the quotient`); continue; }
+    n++;
+    assert.equal(w.q, q, `${N}/${d} quotient`); assert.equal(w.r, N % d, `${N}/${d} remainder`);
+    w.steps.forEach((s) => { assert.ok(s.x >= 1 && s.x <= 9 && s.prod === s.x * d && s.R >= 0 && s.R < d); });
+  }
+  assert.ok(n > 300, 'enough pairs had no 0 in the quotient: ' + n);
+  const m = Hidden.layoutM(327, 47);
+  assert.deepEqual([m.work.parts, m.work.S], [[2289, 1308], 15369]);
+  assert.equal(Hidden.layoutM(327, 40), null, 'a 0 in the bottom number is refused');
+});
+
+test('hidden: the solver agrees with brute force (Division L1, Multiplication L1-L2)', () => {
+  const brute = (mode, p, clues) => {
+    const s = hsig(p.layout), [A, B] = mode === 'D' ? [[1000, 9999], [1, 9]] : [[10, 999], [1, 99]];
+    let n = 0;
+    for (let a = A[0]; a <= A[1]; a++) for (let b = B[0]; b <= B[1]; b++) {
+      const L = Hidden.layout(mode, a, b);
+      if (L && hsig(L) === s && fits(L, clues)) n++;
+    }
+    return n;
+  };
+  for (const [mode, lv] of [['D', 1], ['M', 1], ['M', 2]]) {
+    for (let s = 0; s < 6; s++) {
+      const p = Hidden.fromCode(`${mode}${lv}-${s}`);
+      assert.equal(brute(mode, p, p.clues), 1, `${p.code} brute force finds one answer`);
+      const fewer = Object.assign({}, p.clues);
+      delete fewer[Object.keys(fewer)[0]];
+      assert.equal(Hidden.count(mode, p.layout, fewer, { limit: 1e9 }), brute(mode, p, fewer), `${p.code} counts agree with one clue less`);
+    }
+  }
+});
+
+test('hidden: 100 seeds per level each have exactly one answer, the stored one', () => {
+  for (const mode of ['D', 'M']) for (const lv of [1, 2, 3, 4]) {
+    for (let s = 0; s < 100; s++) {
+      const p = Hidden.fromCode(`${mode}${lv}-${s}`);
+      const sols = [];
+      const n = Hidden.count(mode, p.layout, p.clues, { limit: 3, onSol: (a, b) => sols.push([a, b]) });
+      assert.equal(n, 1, `${p.code} has exactly one answer`);
+      assert.deepEqual(sols[0], [p.a, p.b], `${p.code} the one answer is the stored one`);
+      const L = Hidden.layout(mode, p.a, p.b);
+      assert.ok(hsig(L) === hsig(p.layout) && fits(L, p.clues), `${p.code} stored answer fits shape and clues`);
+      assert.ok(Hidden.boxes(p).length > Object.keys(p.clues).length, `${p.code} more boxes than clues`);
+      if (mode === 'D') assert.ok(p.layout.cells.filter((c) => c.g === 'q').every((c) => c.v > 0));
+      else assert.ok(!/0/.test(String(p.b)));
+    }
+  }
+});
+
+test('hidden: codes are deterministic and parse in friendly forms', () => {
+  assert.deepEqual(Hidden.parseCode('d2 1234'), { mode: 'D', level: 2, seed: 1234, code: 'D2-01234' });
+  assert.equal(Hidden.parseCode('M3#7').code, 'M3-00007');
+  assert.equal(Hidden.parseCode('D201234').code, 'D2-01234');
+  for (const bad of ['', 'D5-1', 'X2-1', 'S2-01234', 'D2-123456', null]) assert.equal(Hidden.parseCode(bad), null, String(bad));
+  const g1 = Hidden.generate('D', 3, Hidden.mulberry32(5)), g2 = Hidden.generate('D', 3, Hidden.mulberry32(5));
+  assert.deepEqual([g1.a, g1.b, g1.clues], [g2.a, g2.b, g2.clues]);
+  const a = Hidden.fromCode('M2-00042');
+  assert.equal(Hidden.fromCode('m2 42'), a, 'same code, same puzzle');
+  assert.notEqual(Hidden.fromCode('D2-00042').a, Hidden.fromCode('D2-00043').a);
+});
+
+test('hidden: daily code is stable for a local date and differs by mode and level', () => {
+  const d = new Date(2026, 11, 3, 9), e = new Date(2026, 11, 3, 23);
+  assert.equal(Hidden.dailyCode('D', 2, d), Hidden.dailyCode('D', 2, e));
+  assert.match(Hidden.dailyCode('M', 4, d), /^M4-\d{5}$/);
+  assert.notEqual(Hidden.dailyCode('D', 2, d), Hidden.dailyCode('D', 2, new Date(2026, 11, 4)));
+  const seeds = new Set(['D', 'M'].flatMap((m) => [1, 2, 3, 4].map((l) => Hidden.dailyCode(m, l, d).slice(3))));
+  assert.ok(seeds.size >= 7, 'seeds differ by mode and level');
+});
+
+test('hidden: hints never contradict the answer', () => {
+  const rng = Hidden.mulberry32(7);
+  for (const mode of ['D', 'M']) for (const lv of [1, 2, 3, 4]) {
+    for (let s = 0; s < 25; s++) {
+      const p = Hidden.fromCode(`${mode}${lv}-${s}`), bx = Hidden.boxes(p);
+      for (let t = 0; t < 4; t++) {
+        const grid = {};
+        bx.forEach((c) => { const r = rng(); if (r < 0.4) grid[c.key] = c.v; else if (r < 0.55) grid[c.key] = Math.floor(rng() * 10); });
+        const h = Hidden.stepHint(p, grid);
+        if (!h) { assert.ok(bx.every((c) => grid[c.key] === c.v)); continue; }
+        const c = bx.find((x) => x.key === h.key);
+        assert.ok(c && grid[c.key] !== c.v, `${p.code}: hints a box that is not right yet`);
+        assert.ok(Function('return ' + h.eq.replace(/\?/g, '(' + h.ans + ')'))(), `${p.code}: "${h.eq}" holds with ? = ${h.ans}`);
+        const v = c.g === 'q' || c.g === 'b' ? h.ans : Math.floor(h.ans / 10 ** c.pos) % 10;
+        assert.equal(v, c.v, `${p.code}: "${h.text}" gives the box's digit`);
+        assert.ok(h.text.includes('?'));
+      }
+    }
+  }
+  const full = Hidden.fromCode('D1-00001'), all = {};
+  Hidden.boxes(full).forEach((c) => { all[c.key] = c.v; });
+  assert.equal(Hidden.stepHint(full, all), null);
+  assert.equal(Hidden.wrongBoxes(full, all), 0);
+  const one = Object.assign({}, all), k = Object.keys(one)[0];
+  one[k] = (one[k] + 1) % 10;
+  assert.equal(Hidden.wrongBoxes(full, one), 1, 'counts a wrong box');
+});
+
+test('hidden: generation is fast enough for a phone (p95 per level)', () => {
+  for (const mode of ['D', 'M']) for (const lv of [1, 2, 3, 4]) {
+    const ts = [];
+    for (let s = 0; s < 100; s++) { const t = process.hrtime.bigint(); Hidden.fromCode(`${mode}${lv}-${5000 + s}`); ts.push(Number(process.hrtime.bigint() - t) / 1e6); }
+    ts.sort((a, b) => a - b);
+    console.log(`# hidden ${mode}${lv}: p50 ${ts[49].toFixed(1)} ms, p95 ${ts[94].toFixed(1)} ms, max ${ts[99].toFixed(1)} ms`);
+    assert.ok(ts[94] < 60, `${mode}${lv} p95 ${ts[94].toFixed(1)} ms (phone ~5x, want < 300 ms)`);
   }
 });

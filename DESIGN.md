@@ -7,7 +7,7 @@ The newspaper puzzle page, on a phone. Paper, black ink, a blue pencil, and one 
 - Print logic: what the puzzle gives is printed (serif, bold, ink); what you write is pencil (sans, regular, blue). Two cues, not colour alone.
 - One spot colour. Red means "look here": a mistake (also struck through), the Daily tag, or a big 2048 tile.
 - Zero external requests. System fonts only. No images beyond the app icons. Icons are one inline SVG set.
-- Whole app under 250 KB.
+- Size: the whole app may grow to 10-30 MB (so bundled puzzle lists are fine); v1.6.0 ships about 494 KB.
 
 ## Colour tokens (`css/common.css`)
 | Token | Light | Dark (night edition) | Use |
@@ -74,3 +74,10 @@ iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows s
 - Worksheet: a paper sheet with a 1px ink frame. The sum is right-aligned in mono bold ink (the printed puzzle), a serif "+" before the last row, and a 3px ink rule under it. Your digit sits under each letter in pencil (sans 500); an empty slot is a dotted hairline. A revealed digit is printed (serif bold ink). The selected letter is `--accent-soft` everywhere it appears.
 - Letter keys: up to 5 a row, the letter in serif bold, its digit in pencil below (an en dash when empty). Selected = ink. Digit pad: 5 x 2 (1-5, 6-0), serif bold; a digit another letter holds is `--card-2` and muted with that letter in small pencil mono at its corner; the selected letter's own digit is ink.
 - Hint line under the sheet: serif italic, muted for the rules line, pencil for a hint. Check is the one ink button; No solution sits beside it only on twist codes. Twist tag: outlined ink tag, like Assist.
+
+## Hidden Sums (v1.6.0)
+- Tabs: Division | Multiplication as one ruled segmented control (1px ink frame, serif bold 1.05rem, 44px tall); the chosen tab is ink with paper text.
+- Worksheet: a paper sheet with a 1px ink frame, one grid column per place value, right-aligned. Slots are `--cw` square (44px max; set from the sheet width so the widest Level 4 fits 320px: 29px slots for a 7-digit dividend with a 2-digit divisor). Printed clues: serif bold ink, 0.66 of a slot. Boxes: a 1px `--muted` square 2px inside the slot (so neighbours never share a line; the whole slot is the tap target), your digit in pencil sans 500. Selected box: solid ink with paper digit. Hinted box: a 2px pencil ring. Revealed: serif bold ink in its box.
+- Division: the bracket is a drawn SVG curve (3px ink, non-scaling) in a column 0.55 of a slot wide; the bar is a 3px ink rule over the dividend from the bracket. Each step has a 2px ink rule under its product, as wide as the number above it.
+- Multiplication: a serif `x` before the bottom number and a `+` before the last partial row, both in a full-width first column; 2px ink rules across the sheet under the bottom number and under the partial rows.
+- Hint line, status row, pad, tools and the Paused cover are as in Letter Sums.
