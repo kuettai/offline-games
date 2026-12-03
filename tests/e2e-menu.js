@@ -105,7 +105,7 @@ function check(ok, msg) {
 
   // Solve today's Futoshiki from its chip: the chip gets a tick.
   await page.goto(BASE);
-  check(await page.locator('#today-list a.chip.done').count() === 0 && (await page.textContent('#today-count')) === '0 of 7 done', 'no ticks before a solve');
+  check(await page.locator('#today-list a.chip.done').count() === 0 && (await page.textContent('#today-count')) === '0 of 7', 'no ticks before a solve, count 0 of 7');
   await page.click('#today-list a[href="games/futoshiki/?daily"]');
   await page.waitForSelector('#daily-tag:not([hidden])');
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem('og.futoshiki.v1')));
@@ -121,8 +121,61 @@ function check(ok, msg) {
   await page.goto(BASE);
   const done = await page.$$eval('#today-list a.chip.done', (as) => as.map((a) => a.textContent));
   check(done.length === 1 && done[0] === 'Futoshiki, solved today' && await page.locator('#today-list a.chip.done svg.tick').count() === 1 &&
-    (await page.textContent('#today-count')) === '1 of 7 done', 'after solving the daily, Futoshiki has a tick: ' + done);
+    (await page.textContent('#today-count')) === '1 of 7', 'after solving the daily, Futoshiki has a tick: ' + done);
   await page.locator('#today').screenshot({ path: path.join(OUT, 'today-tick.png') });
+
+  // ---- a second daily done: done chips go last, smaller, ticked; count 2 of 7 ----
+  await page.evaluate(() => Stats.record('calcudoku', { result: 'win', timeMs: 1000, level: 's4', daily: true }));
+  await page.goto(BASE);
+  const order = await page.$$eval('#today-list a.chip', (as) => as.map((a) => ({ id: a.dataset.game, done: a.classList.contains('done'),
+    tick: !!a.querySelector('svg.tick'), fs: parseFloat(getComputedStyle(a).fontSize), w: a.getBoundingClientRect().width, h: a.getBoundingClientRect().height,
+    left: a.getBoundingClientRect().left })));
+  const todoIds = Menu.GAMES.filter((g) => g.daily && g.id !== 'calcudoku' && g.id !== 'futoshiki').map((g) => g.id);
+  check(JSON.stringify(order.map((c) => c.id)) === JSON.stringify(todoIds.concat(['calcudoku', 'futoshiki'])),
+    'not done first in menu order, the 2 done last: ' + order.map((c) => c.id + (c.done ? '*' : '')).join(' '));
+  check(order.slice(5).every((c) => c.done && c.tick) && order.slice(0, 5).every((c) => !c.done && !c.tick), 'the 2 done chips are marked done with a tick, the rest are not');
+  check(order.slice(5).every((c) => c.fs < order[0].fs && c.h >= 44), `done chips are smaller (${order[5].fs}px vs ${order[0].fs}px) and still 44 px tall`);
+  check((await page.textContent('#today-count')) === '2 of 7' && await page.isVisible('#today-count'), 'count beside Today: ' + await page.textContent('#today-count'));
+  // Keyboard order follows what you see: Tab goes left to right through the chips.
+  await page.focus('#today-list a.chip');
+  const tabbed = [];
+  for (let i = 0; i < 7; i++) { tabbed.push(await page.evaluate(() => document.activeElement.dataset.game)); await page.keyboard.press('Tab'); }
+  check(JSON.stringify(tabbed) === JSON.stringify(order.map((c) => c.id)) && order.every((c, i) => !i || c.left > order[i - 1].left), 'Tab order matches the left-to-right order');
+  check(!(await page.isVisible('#today-all')), 'no "All done" line while some are left');
+  for (const [theme, name] of [['light', 'today2-two-done-light-390.png'], ['dark', 'today2-two-done-dark-390.png']]) {
+    await page.evaluate((t) => localStorage.setItem('og.theme.v1', t), theme);
+    await page.goto(BASE);
+    await page.screenshot({ path: path.join(OUT, name), clip: { x: 0, y: 0, width: 390, height: 360 } });
+    // The strip scrolled to its end, where the done chips are.
+    await page.$eval('#today-list', (u) => { u.scrollLeft = u.scrollWidth; });
+    await page.locator('#today').screenshot({ path: path.join(OUT, name.replace('two-done', 'two-done-end')) });
+  }
+  // A done chip still opens today's (solved) daily.
+  await page.click('#today-list a.chip.done[data-game="futoshiki"]');
+  await page.waitForSelector('#daily-tag:not([hidden])');
+  check(page.url().includes('/games/futoshiki/'), 'a done chip still opens its daily');
+
+  // ---- all 7 done: one quiet line instead of the strip ----
+  await page.goto(BASE);
+  await page.evaluate(() => ['sudoku', 'skyscrapers', 'hidden-div', 'letters', 'word'].forEach((id) =>
+    Stats.record(id, { result: 'win', timeMs: 1000, level: 'easy', daily: true })));
+  await page.goto(BASE);
+  check(await page.isVisible('#today-all') && (await page.textContent('#today-all')) === 'All 7 done today' &&
+    await page.locator('#today-all svg.tick').count() === 1, 'all done: one line "All 7 done today" with a tick');
+  check(!(await page.isVisible('#today-list')) && !(await page.isVisible('#today-count')), 'all done: the strip and the count are hidden');
+  for (const [theme, name] of [['light', 'today2-all-done-light-390.png'], ['dark', 'today2-all-done-dark-390.png']]) {
+    await page.evaluate((t) => localStorage.setItem('og.theme.v1', t), theme);
+    await page.goto(BASE);
+    await page.screenshot({ path: path.join(OUT, name), clip: { x: 0, y: 0, width: 390, height: 300 } });
+  }
+  await page.focus('#today-all');
+  await page.keyboard.press('Enter');
+  check(await page.getAttribute('#today-all', 'aria-expanded') === 'true' && await page.locator('#today-list a.chip.done:visible').count() === 7,
+    'Enter on the line opens the 7 done chips (aria-expanded true)');
+  await page.screenshot({ path: path.join(OUT, 'today2-all-done-open-dark-390.png'), clip: { x: 0, y: 0, width: 390, height: 340 } });
+  await page.click('#today-all');
+  check(await page.getAttribute('#today-all', 'aria-expanded') === 'false' && !(await page.isVisible('#today-list')), 'tap again folds them');
+  await page.evaluate(() => { localStorage.removeItem('og.theme.v1'); localStorage.removeItem('og.stats.v1'); });
   // A random (not daily) solve does not tick.
   check(await page.evaluate(() => { Stats.record('sudoku', { result: 'win', timeMs: 1000, level: 'easy' }); return Stats.dailyDone('sudoku'); }) === false,
     'a non-daily win gives no tick');
@@ -178,6 +231,8 @@ function check(ok, msg) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const tr = await page.$eval('.g-head .chev', (c) => [getComputedStyle(c).transitionProperty, parseFloat(getComputedStyle(c).transitionDuration)]);
   check(tr[0] === 'none' || tr[1] <= 0.01, 'reduced motion: the chevron does not animate: ' + tr);
+  const tr2 = await page.$eval('.today-all .chev', (c) => [getComputedStyle(c).transitionProperty, parseFloat(getComputedStyle(c).transitionDuration)]);
+  check(tr2[0] === 'none' || tr2[1] <= 0.01, 'reduced motion: the All done chevron does not animate: ' + tr2);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   const external = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));

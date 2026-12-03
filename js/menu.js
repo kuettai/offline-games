@@ -234,22 +234,38 @@
     var today = doc.getElementById('today-list');
     if (today) {
       today.textContent = '';
-      var done = 0, n = 0;
-      GAMES.forEach(function (g) {
-        if (!g.daily) return;
-        n++;
-        var ok = dailyDone(g), li = el(doc, 'li'), a = el(doc, 'a', 'chip' + (ok ? ' done' : ''));
-        if (ok) done++;
+      // Not done first (menu order), then the done ones, small and ticked.
+      var dailies = GAMES.filter(function (g) { return g.daily; }).map(function (g) { return { g: g, ok: dailyDone(g) }; });
+      var todo = dailies.filter(function (x) { return !x.ok; }), done = dailies.length - todo.length;
+      todo.concat(dailies.filter(function (x) { return x.ok; })).forEach(function (x) {
+        var g = x.g, li = el(doc, 'li'), a = el(doc, 'a', 'chip' + (x.ok ? ' done' : ''));
         a.href = g.url + '?daily';
         a.setAttribute('data-game', g.id);
-        if (ok) a.insertAdjacentHTML('beforeend', TICK);
+        if (x.ok) a.insertAdjacentHTML('beforeend', TICK);
         a.appendChild(el(doc, 'span', null, g.name));
-        if (ok) a.appendChild(el(doc, 'span', 'vh', ', solved today'));
+        if (x.ok) a.appendChild(el(doc, 'span', 'vh', ', solved today'));
         li.appendChild(a);
         today.appendChild(li);
       });
+      var n = dailies.length, all = n > 0 && done === n;
       var cnt = doc.getElementById('today-count');
-      if (cnt) cnt.textContent = done + ' of ' + n + ' done';
+      if (cnt) { cnt.textContent = done + ' of ' + n; cnt.hidden = all; }
+      // All done: one quiet line instead of the strip; it opens the done chips.
+      var line = doc.getElementById('today-all');
+      if (line) {
+        line.hidden = !all;
+        line.setAttribute('aria-expanded', 'false');
+        line.querySelector('.ta-text').textContent = 'All ' + n + ' done today';
+        if (!line._wired) {
+          line._wired = true;
+          line.addEventListener('click', function () {
+            var open = line.getAttribute('aria-expanded') !== 'true';
+            line.setAttribute('aria-expanded', String(open));
+            today.hidden = !open;
+          });
+        }
+      }
+      today.hidden = all;
     }
     GAMES.forEach(function (g) {
       var m = doc.querySelector('a.card[data-game="' + g.id + '"] .c-meta');

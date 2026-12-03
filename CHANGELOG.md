@@ -12,6 +12,9 @@ in the menu footer):
 - A tidier home menu. From the top:
   - Continue: the game you had open last, if it is not finished (any game, not only Sudoku). Other games in progress are listed under it.
   - Today: one button per daily puzzle (Sudoku, CalcuDoku, Futoshiki, Skyscrapers, Hidden Sums, Letter Sums, Word). It opens today's puzzle. A tick shows when you solved it today.
+    - Done ones move to the end, small and grey with a tick, so the ones left come first. You can still tap them.
+    - "2 of 7" beside the heading counts what you did today.
+    - All done: one quiet line, "All 7 done today". Tap it to see them again.
   - Games in groups: Number grids, Maths puzzles, Word, Quick play, Two players. Two games per row on a phone.
   - Tap a group's heading to fold it away. The menu remembers.
   - A small bar at the bottom: Stats, Effects, Auto / Light / Dark, the version and Check for updates.
