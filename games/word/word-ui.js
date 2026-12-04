@@ -278,6 +278,7 @@
   $('ov-close').addEventListener('click', hideOverlay);
   // Leaving mid-row (tab switch, screen off): the typed letters are already saved.
   window.addEventListener('pagehide', function () { if (S) save(); });
+  document.addEventListener('og:exit', function () { if (S) save(); });
 
   // ---- start ----
   // ./?p=W-123 opens that word (the service worker ignores the query, so it works offline).

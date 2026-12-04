@@ -22,25 +22,48 @@
     .intro { font-family: var(--serif); font-style: italic; font-size: 1rem; color: var(--muted); margin: 0 0 14px; text-align: center; }
     .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    /* Continue: the main action when a game is in progress, an ink bar. */
+    /* Continue: one row per game in progress. The latest is an ink bar; the others are paper rows.
+       Each row has its own x (44 px) that hides it; the saved game stays. */
     #continue-wrap { margin: 0 0 18px; }
     #continue-wrap[hidden] { display: none; }
+    .c-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .c-row { display: flex; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+    .c-row.first { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
     a.continue {
-      display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 14px;
-      background: var(--accent); color: var(--accent-fg); border-radius: var(--radius); text-decoration: none;
-      font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 4px 6px 12px;
+      color: inherit; border-radius: var(--radius) 0 0 var(--radius); text-decoration: none;
+      font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
     }
-    a.continue:focus-visible { outline-color: var(--pencil); }
+    .first a.continue { min-height: 52px; padding-left: 14px; font-size: 1.05rem; }
+    .first a.continue:focus-visible, .first .c-x:focus-visible { outline-color: var(--pencil); }
+    a.continue:focus-visible, .c-x:focus-visible { outline-offset: -3px; }
     .continue .c-lbl { font-weight: 700; }
-    .continue .c-game { font-family: var(--serif); font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .continue .c-code { font-family: var(--mono); font-size: .9rem; }
-    .continue .c-time { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; margin-left: auto; }
-    .continue .ic { margin-left: 2px; }
+    .continue .c-game { flex: 0 1 auto; font-family: var(--serif); font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 3ch; }
+    /* The code gives way before the game name. */
+    .continue .c-code { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: .85em; }
+    .continue .c-time { font-family: var(--serif); font-weight: 700; margin-left: auto; padding-left: 4px; }
+    .first .continue .c-time { font-size: 1.1em; }
+    .continue .ic { margin-left: 2px; flex: none; }
     .continue .c-code + .ic, .continue .c-game + .ic { margin-left: auto; }
-    #continue-more { margin: 8px 2px 0; font-size: .9rem; color: var(--muted); line-height: 1.9; }
-    #continue-more[hidden] { display: none; }
-    #continue-more a { color: var(--fg); text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 6px 2px; margin-right: 4px; }
-
+    .c-row:not(.first) .c-lbl { font-weight: 400; color: var(--muted); }
+    .c-x {
+      flex: none; width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+      appearance: none; border: 0; border-left: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) 0;
+      background: none; color: var(--muted); font: inherit; cursor: pointer; touch-action: manipulation;
+    }
+    .c-x .ic { width: 18px; height: 18px; }
+    .c-x:hover { color: var(--fg); }
+    .first .c-x { color: inherit; opacity: .75; border-left-color: var(--accent-fg); border-left-color: color-mix(in srgb, var(--accent-fg) 30%, transparent); }
+    .first .c-x:hover { opacity: 1; }
+    /* Undo after an x: the shared toast, with a button. */
+    .c-toast { display: flex; align-items: center; gap: 12px; padding: 4px 6px 4px 16px; white-space: nowrap; }
+    .c-toast[hidden] { display: none; }
+    .ct-text { overflow: hidden; text-overflow: ellipsis; }
+    .ct-undo {
+      flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; appearance: none; border: 0; border-radius: var(--radius);
+      background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    }
+    .ct-undo:focus-visible { outline-color: var(--bg); outline-offset: -3px; }
     /* Section headings: serif, an ink rule under them. */
     .t-head, .g-head { margin: 0; font-family: var(--serif); font-size: 1.2rem; font-weight: 700; }
     .t-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 6px; border-bottom: 1px solid var(--fg); }
@@ -132,12 +155,20 @@
     #update-status { flex-basis: 100%; min-height: 1.3em; }
     #update-status:empty { min-height: 0; }
 
+    /* Phones: the puzzle code gives its room to the game name (the game shows the code). */
+    @media (max-width: 420px) {
+      .continue .c-code { display: none; }
+      .first a.continue { font-size: 1rem; }
+    }
     @media (max-width: 360px) {
       .bar h1 { font-size: 1.9rem; }
       .card h3 { font-size: 1.12rem; }
       .card > svg { width: 40px; height: 40px; }
-      a.continue { gap: 6px; padding: 8px 12px; font-size: 1rem; }
+      a.continue { gap: 6px; padding-left: 10px; }
+      .first a.continue { padding-left: 12px; font-size: 1rem; }
       .continue .c-code { display: none; }
+      /* The game name matters more than the word "Continue"; screen readers still hear it. */
+      .continue .c-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     }
     @media (max-width: 299px) {
       .cards { grid-template-columns: 1fr; }
@@ -154,9 +185,9 @@
   <main>
     <p class="intro">No ads. No tracking. Works without internet.</p>
     <section id="continue-wrap" aria-label="Continue" hidden>
-      <a id="continue" class="continue"></a>
-      <p id="continue-more" hidden></p>
+      <ul id="continue-list" class="c-list"></ul>
     </section>
+    <div id="continue-toast" class="toast c-toast" role="status" hidden><span class="ct-text"></span> <button type="button" class="ct-undo" id="continue-undo">Undo</button></div>
     <section id="today" aria-labelledby="today-h">
       <h2 class="t-head" id="today-h">Today <small id="today-count"></small></h2>
       <button type="button" class="today-all" id="today-all" aria-controls="today-list" aria-expanded="false" hidden><svg class="ic tick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span class="ta-text">All done today</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>

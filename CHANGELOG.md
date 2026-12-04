@@ -28,6 +28,19 @@ in the menu footer):
 - Saved games: format v3. Games saved before still resume as they were (v2 Special games keep their old weapons).
 - Tests: tests/logic-seabattle.test.js (23), tests/e2e-seabattle.js.
 
+### Exit in every game, and hide a Continue row
+
+- **Exit**: every game has the same Exit button at the top left of its header (an icon and the word Exit). It replaces the old "Menu" link.
+  - Tapping it saves the game and pauses it, as when you switch apps. Then it opens the menu. Nothing is lost, so there is no question first.
+  - Sea Battle: the cover screen has the same Exit. Leaving in a battle opens on a cover next time; the boards never show.
+  - Esc still pauses and resumes.
+  - One shared helper (`js/app.js`) wires it, and adds it to a game page that has none.
+- **Continue**: every game in progress now has its own row, the latest first (the ink bar). "Also in progress" is gone.
+  - Each row has a small × that hides that row only. The saved game stays.
+  - The row comes back by itself when you play that game again. An Undo shows for 4 seconds.
+  - After the last row hides, the Continue area goes.
+- Tests: tests/e2e-exit.js (new), Exit and hidden-row checks in tests/logic.test.js, tests/e2e-menu.js for rows.
+
 ## v1.11.0
 
 - Three new games for two players on one phone, in the Two players group after Chinese Chess.

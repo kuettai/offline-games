@@ -12,6 +12,9 @@
   'use strict';
   var RECENT_KEY = 'og.recent.v1';
   var FOLD_KEY = 'og.menu.v1';
+  // Continue rows hidden with their x: { <game id>: <stamp of the save when hidden> }.
+  // The row comes back by itself once that game's save changes (you play it again).
+  var HIDE_KEY = 'og.continue.hidden.v1';
 
   var GROUPS = [
     { id: 'grids', name: 'Number grids' },
@@ -136,13 +139,41 @@
     try { if (s) s.setItem(key, JSON.stringify(v)); } catch (e) { /* not saved */ }
   }
 
+  // A short id of the raw saved text a game's open() read: it changes whenever the save does.
+  function stampOf(text) {
+    var h = 5381;
+    for (var i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '.' + text.length;
+  }
+  function hiddenRows() {
+    var h = get(HIDE_KEY);
+    return h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+  }
+  // Hide one game's Continue row for the save it has now (stamp), or show it again (stamp null).
+  function setHidden(id, stamp) {
+    var h = hiddenRows();
+    if (stamp) h[id] = stamp; else delete h[id];
+    put(HIDE_KEY, h);
+  }
+
   // Games in progress, the one opened last first. Games never marked come after, in menu order.
-  function inProgress() {
-    var recent = get(RECENT_KEY) || {}, out = [];
+  // Rows hidden with their x are left out while their save is unchanged; all=true keeps them.
+  function inProgress(all) {
+    var recent = get(RECENT_KEY) || {}, hid = hiddenRows(), out = [], s = store();
     GAMES.forEach(function (g, i) {
-      var o = null;
-      try { o = g.open(get); } catch (e) { o = null; }
-      if (o) out.push({ game: g, info: o, t: +recent[g.id] || 0, i: i });
+      var o = null, raw = [];
+      function read(key) {
+        var v = null;
+        try { v = s ? s.getItem(key) : null; } catch (e) { v = null; }
+        // Opening a game marks it paused; that is not playing, so it does not count as a change.
+        raw.push(key + '=' + String(v).replace(/"paused":(true|false),?/g, ''));
+        try { return JSON.parse(v); } catch (e) { return null; }
+      }
+      try { o = g.open(read); } catch (e) { o = null; }
+      if (!o) return;
+      var stamp = stampOf(raw.join('\n'));
+      if (!all && hid[g.id] === stamp) return;
+      out.push({ game: g, info: o, t: +recent[g.id] || 0, i: i, stamp: stamp });
     });
     out.sort(function (a, b) { return b.t - a.t || a.i - b.i; });
     return out;
@@ -173,6 +204,7 @@
   // ---- drawing (index.html only) ----
   var ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var CHEVRON = '<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  var CROSS = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   var TICK = '<svg class="ic tick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
   function el(doc, tag, cls, text) {
@@ -235,39 +267,84 @@
     });
   }
 
+  // Continue: one row per game in progress, the latest first (an ink bar, id "continue"),
+  // each with its own x. The x hides that row only; the saved game stays.
+  var undo = { timer: 0, id: null };
+  function drawContinue(doc, focusAt) {
+    var wrap = doc.getElementById('continue-wrap'), host = doc.getElementById('continue-list');
+    if (!wrap || !host) return;
+    var list = inProgress();
+    host.textContent = '';
+    wrap.hidden = !list.length;
+    list.forEach(function (x, n) {
+      var li = el(doc, 'li', 'c-row' + (n ? '' : ' first')), a = el(doc, 'a', 'continue');
+      if (!n) a.id = 'continue';
+      a.href = x.game.url;
+      a.setAttribute('data-game', x.game.id);
+      // textContent reads "Continue: <game> <code> <time>"; the spans only style it.
+      [['c-lbl', 'Continue:'], ['c-game', x.game.name], ['c-code', x.info.code], ['c-time', x.info.time]].forEach(function (p, i) {
+        if (!p[1]) return;
+        if (i) a.appendChild(doc.createTextNode(' '));
+        a.appendChild(el(doc, 'span', p[0], p[1]));
+      });
+      a.insertAdjacentHTML('beforeend', ARROW);
+      var b = el(doc, 'button', 'c-x');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Hide Continue for ' + x.game.name);
+      b.setAttribute('data-game', x.game.id);
+      b.insertAdjacentHTML('beforeend', CROSS);
+      b.addEventListener('click', function () { hideRow(doc, x, n); });
+      li.appendChild(a);
+      li.appendChild(b);
+      host.appendChild(li);
+    });
+    if (focusAt != null) {
+      var xs = host.querySelectorAll('.c-x');
+      var to = xs[Math.min(focusAt, xs.length - 1)] || doc.getElementById('continue-undo');
+      if (to) to.focus();
+    }
+  }
+  function hideRow(doc, x, n) {
+    setHidden(x.game.id, x.stamp);
+    undo.id = x.game.id;
+    var t = doc.getElementById('continue-toast');
+    if (t) {
+      t.querySelector('.ct-text').textContent = 'Continue for ' + x.game.name + ' hidden';
+      t.hidden = false;
+      clearTimeout(undo.timer);
+      undo.timer = setTimeout(function () { closeToast(doc); }, 4000);
+    }
+    drawContinue(doc, n);
+  }
+  function closeToast(doc) {
+    clearTimeout(undo.timer);
+    var t = doc.getElementById('continue-toast');
+    if (!t || t.hidden) return;
+    var had = t.contains(doc.activeElement);
+    t.hidden = true;
+    undo.id = null;
+    if (had) {
+      var to = doc.querySelector('#continue-list .c-x, #today-list a, #today-all:not([hidden]), .g-head button');
+      if (to) to.focus();
+    }
+  }
+  function wireToast(doc) {
+    var btn = doc.getElementById('continue-undo');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var id = undo.id;
+      if (id) setHidden(id, null);
+      closeToast(doc);
+      drawContinue(doc);
+      var a = doc.querySelector('#continue-list a[data-game="' + id + '"]');
+      if (a) a.focus();
+    });
+  }
+
   // Continue bar, Today ticks and streak lines: drawn again on every pageshow
   // (Back from a game restores this page from the browser cache).
   function drawLive(doc) {
-    var wrap = doc.getElementById('continue-wrap');
-    if (wrap) {
-      var list = inProgress(), bar = doc.getElementById('continue'), more = doc.getElementById('continue-more');
-      wrap.hidden = !list.length;
-      if (list.length) {
-        var top = list[0];
-        bar.href = top.game.url;
-        bar.setAttribute('data-game', top.game.id);
-        // textContent reads "Continue: <game> <code> <time>"; the spans only style it.
-        bar.textContent = '';
-        [['c-lbl', 'Continue:'], ['c-game', top.game.name], ['c-code', top.info.code], ['c-time', top.info.time]].forEach(function (p, i) {
-          if (!p[1]) return;
-          if (i) bar.appendChild(doc.createTextNode(' '));
-          bar.appendChild(el(doc, 'span', p[0], p[1]));
-        });
-        bar.insertAdjacentHTML('beforeend', ARROW);
-        more.textContent = '';
-        more.hidden = list.length < 2;
-        if (list.length > 1) {
-          more.appendChild(el(doc, 'span', 'm-lbl', 'Also in progress:'));
-          list.slice(1).forEach(function (x) {
-            more.appendChild(doc.createTextNode(' '));
-            var a = el(doc, 'a', null, x.game.name);
-            a.href = x.game.url;
-            a.setAttribute('data-game', x.game.id);
-            more.appendChild(a);
-          });
-        }
-      }
-    }
+    drawContinue(doc);
     var today = doc.getElementById('today-list');
     if (today) {
       today.textContent = '';
@@ -313,7 +390,7 @@
     });
   }
 
-  var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, FOLD_KEY: FOLD_KEY, inProgress: inProgress };
+  var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, FOLD_KEY: FOLD_KEY, HIDE_KEY: HIDE_KEY, inProgress: inProgress, setHidden: setHidden };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Menu;
   else {
@@ -321,6 +398,7 @@
     var doc = root.document;
     if (doc && doc.getElementById('groups')) {
       drawGroups(doc);
+      wireToast(doc);
       drawLive(doc);
       root.addEventListener('pageshow', function (e) { if (e.persisted) drawLive(doc); });
     }

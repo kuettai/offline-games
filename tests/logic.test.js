@@ -425,6 +425,10 @@ test('menu: every game has a known group, groups in order, one data list', () =>
   for (const g of Menu.GAMES) {
     const html = fs.readFileSync(path.join(ROOT, 'games', g.id, 'index.html'), 'utf8');
     assert.equal(!!g.daily, html.includes('id="daily"'), `${g.id}: daily flag matches its Daily button`);
+    // Exit: the first thing in the header, the same markup everywhere (js/app.js wires it).
+    assert.match(html, /<header class="bar">\s*<a class="btn back exit" href="\.\.\/\.\.\/" aria-label="Exit to menu" data-exit><svg [^]*?<\/svg> Exit<\/a>/,
+      `${g.id}: header starts with the Exit link`);
+    assert.ok(/<script src="\.\.\/\.\.\/js\/app\.js" data-root="\.\.\/\.\.\/"><\/script>/.test(html), `${g.id}: loads js/app.js (Exit saves the game)`);
   }
   assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./js/menu.js'"), 'js/menu.js is precached');
 });
@@ -446,6 +450,15 @@ test('menu: Continue reads each saved game and puts the one opened last first', 
     assert.deepEqual(list.map((x) => x.game.id), ['word', 'sudoku', 'hidden', 'xiangqi'], 'latest first, then menu order; solved and empty games left out');
     assert.deepEqual(list[1].info, { code: 'M-48213', time: '01:15' });
     assert.deepEqual(list[0].info, { code: 'W-9', time: '1/6' });
+    // x on a row: hidden while that save is unchanged, back when it changes; the save stays.
+    Menu.setHidden('word', list[0].stamp);
+    assert.deepEqual(Menu.inProgress().map((x) => x.game.id), ['sudoku', 'hidden', 'xiangqi'], 'hidden row left out');
+    assert.equal(Menu.inProgress(true).length, 4, 'all=true still sees it');
+    assert.ok(mem['og.word.v1'], 'the save is not deleted');
+    mem['og.word.v1'] = JSON.stringify({ code: 'W-9', done: false, rows: [{ word: 'crane' }, { word: 'slate' }] });
+    assert.equal(Menu.inProgress()[0].game.id, 'word', 'played again: the row is back');
+    mem[Menu.HIDE_KEY] = '[1,2]';
+    assert.equal(Menu.inProgress().length, 4, 'bad hidden data: nothing hidden');
     mem['og.recent.v1'] = 'not json';
     assert.equal(Menu.inProgress()[0].game.id, 'sudoku', 'bad recent data: menu order');
   } finally { delete globalThis.localStorage; }

@@ -1161,6 +1161,7 @@
   // before the system takes its thumbnail.
   document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
   window.addEventListener('pagehide', pause);
+  document.addEventListener('og:exit', pause);
   window.addEventListener('pageshow', function (e) { if (e.persisted) pause(); });
 
   // ---- start ----

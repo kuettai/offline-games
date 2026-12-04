@@ -124,6 +124,7 @@
     else startClock();
   });
   window.addEventListener('pagehide', function () { save(); });
+  document.addEventListener('og:exit', function () { if (S && !S.solved && !S.paused) pause(true); else { stopClock(); save(); } });
 
   // ---- worksheet ----
   function place(el, r, c, c1) {

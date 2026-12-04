@@ -168,6 +168,7 @@
     else startClock();
   });
   window.addEventListener('pagehide', function () { if (S) save(); });
+  document.addEventListener('og:exit', function () { stopClock(); if (S) save(); });
 
   function loadBest() {
     try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; }

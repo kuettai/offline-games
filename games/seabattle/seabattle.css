@@ -303,7 +303,9 @@ button.cell { cursor: pointer; }
   padding: calc(56px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--pc) 6%, var(--bg)); border-top: 12px solid var(--pc); overflow: auto; }
 .cover[hidden] { display: none; }
-.cv-menu { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 12px; }
+/* The cover hides the header, so it carries the same Exit, at the header's left edge. */
+.cv-menu { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: max(12px, calc(50% - 268px)); }
+@media (max-width: 360px) { .cv-menu { left: 8px; } }
 .cv-body { width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .cv-body h2 { margin: 0; padding-bottom: 8px; font-family: var(--serif); font-size: 2rem; line-height: 1.15; border-bottom: 3px double var(--fg); text-wrap: balance; }
 .cv-text { margin: 0; color: var(--muted); max-width: 30ch; }

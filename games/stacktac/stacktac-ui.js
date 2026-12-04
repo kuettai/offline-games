@@ -326,6 +326,7 @@
     else if ((e.key === 'u' || e.key === 'U') && !undoBtn.disabled) undoBtn.click();
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) setPaused(true, true); });
+  document.addEventListener('og:exit', function () { setPaused(true, true); });
 
   // How to play: a tiny board where Player 1's row runs corner to corner and one red cup sits under a blue one.
   (function () {

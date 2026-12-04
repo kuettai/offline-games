@@ -16,8 +16,40 @@
       localStorage.setItem('og.recent.v1', JSON.stringify(r));
     } catch (e) { /* storage blocked: Continue falls back to menu order */ }
   }
+  // Exit: the same control, top-left of every game's header. A page without one gets it here.
+  // Tapping it fires 'og:exit' on document (each game saves and pauses there, as when the
+  // page is hidden), then opens the menu. Nothing is lost, so no confirm.
+  var EXIT_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg>';
+  function setupExit() {
+    var bar = document.querySelector('header.bar');
+    if (!bar) return;
+    var a = bar.querySelector('a[data-exit]');
+    if (!a) {
+      a = document.createElement('a');
+      a.innerHTML = EXIT_ICON + ' Exit';
+      var old = bar.firstElementChild;
+      if (old && old.tagName === 'SPAN' && !old.textContent) bar.replaceChild(a, old);
+      else bar.insertBefore(a, bar.firstChild);
+    }
+    a.className = 'btn back exit';
+    a.setAttribute('data-exit', '');
+    // Every Exit on the page (Sea Battle's cover has one too) works the same way.
+    Array.prototype.forEach.call(document.querySelectorAll('a[data-exit]'), function (x) {
+      x.setAttribute('aria-label', 'Exit to menu');
+      x.href = root;
+      x.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        try { document.dispatchEvent(new Event('og:exit')); } catch (err) { /* still go */ }
+        markRecent();
+        location.href = x.href;
+      });
+    });
+  }
+
   if (gameId) {
     markRecent();
+    setupExit();
     window.addEventListener('pagehide', markRecent);
     // ?daily (the menu's Today chips) opens today's puzzle: the page's own Daily button.
     var qs = new URLSearchParams(location.search), dailyBtn = document.getElementById('daily');

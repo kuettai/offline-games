@@ -24,6 +24,8 @@
     if (s0) { set.rotate = !!s0.rotate; set.ftf = !!s0.ftf && !s0.rotate; }
   } catch (e) { /* defaults */ }
 
+  // Exit (js/app.js): every move is already saved; save once more on the way out.
+  document.addEventListener('og:exit', function () { save(); });
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({

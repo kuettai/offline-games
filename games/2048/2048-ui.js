@@ -27,6 +27,8 @@
   for (var i = 0; i < 16; i++) $('board').querySelector('.grid').appendChild(document.createElement('span'));
 
   // ---- storage ----
+  // Exit (js/app.js): every move is already saved; save once more on the way out.
+  document.addEventListener('og:exit', function () { save(); });
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({ values: G.toValues(cells), score: score, prev: prev, won: won, recorded: recorded }));

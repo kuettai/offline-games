@@ -39,7 +39,7 @@ css/wordgames.css       the play screen of Word Hive, Codewords and Word Hunt
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
-js/app.js               registers the service worker, shows the update banner
+js/app.js               registers the service worker, shows the update banner, wires each game's Exit
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
 js/words/               words-data.js (the shared dictionary), dict.js (lookups, seeded random, dates), kit.js (clock, Share, Enter #)
 js/fx.js                shared effects (pop, glow, sweep, flip, bounce, pulse, burst, confetti, badge) + the Effects setting
@@ -156,9 +156,19 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    `../../css/common.css`, `<script src="../../js/theme.js"></script>` in the
    `<head>` before the stylesheets (so the theme is set before first paint; dark
    colours go under `:root[data-theme="dark"]`, never `prefers-color-scheme`),
-   the back link `href="../../"`, and at the end
+   the Exit link, and at the end
    `<script src="../../js/app.js" data-root="../../"></script>`.
    Do **not** add a manifest or service worker to the game.
+   **Exit** is the first thing in `<header class="bar">`, the same markup in every game:
+   `<a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit>` + the exit icon + ` Exit</a>`
+   (copy it from `games/2048/index.html`). `js/app.js` wires every `a[data-exit]`, and adds one to a header
+   that has none. Tapping it fires `og:exit` on `document`, then opens the menu. Save and pause there,
+   the same way as when the page is hidden:
+   ```js
+   document.addEventListener('og:exit', function () { stopClock(); save(); });
+   ```
+   `tests/logic.test.js` fails if a game page has no Exit link; `tests/e2e-exit.js` checks it sits at the
+   same spot in every game and returns to the menu with the game saved.
 2. Put its CSS/JS in the same folder. No CDN links or external fonts.
 3. Add one entry to `GAMES` in `js/menu.js`: `id` (the folder), `name`, a short
    `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
@@ -190,6 +200,22 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    carry a query such as `games/hidden/?mode=M`.
 7. Run the tests below; the browser test fails if any loaded file is missing
    from `PRECACHE`.
+
+## Continue rows and Exit
+
+The menu shows one Continue row per game in progress, the one opened last
+first. Each row has an × (`Hide Continue for <game>`). It hides that row only;
+the saved game stays.
+
+The hidden rows live in `localStorage['og.continue.hidden.v1']`:
+`{ "<game id>": "<stamp>" }`. The stamp is a short hash of the raw saved
+text that the game's `open()` read (its `og.<game>.*` keys), not counting the
+`paused` flag, since opening a game pauses it. While the save is the same, the
+row stays hidden. Play the game again and the save changes, so the row comes
+back. Undo (4 s) removes the entry.
+
+Exit (top left in every game) fires `og:exit`, the game saves and pauses, and
+the menu opens. See step 1 of Add a new game.
 
 ## Stats
 
@@ -929,6 +955,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-codewords.js /tmp/codewords-out
 NODE_PATH=/path/to/node_modules node tests/e2e-stacktac.js /tmp/stacktac-out /tmp/stacktac-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /tmp/fivemoves-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle.js /tmp/seabattle-out /tmp/seabattle-shots
+# Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
+NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:
 NODE_PATH=/path/to/node_modules node tests/e2e-update.js /tmp/update-shots
 ```

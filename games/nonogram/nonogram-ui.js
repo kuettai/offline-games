@@ -190,6 +190,7 @@
     if (document.visibilityState === 'hidden') { endStroke(); if (S && !S.solved && !S.paused) pause(); else if (S) save(); }
   });
   window.addEventListener('pagehide', function () { if (S) save(); });
+  document.addEventListener('og:exit', function () { endStroke(); if (S && !S.solved && !S.paused) pause(); else if (S) save(); });
 
   // ---- play ----
   function canPlay() { return S && !S.solved && !S.paused; }

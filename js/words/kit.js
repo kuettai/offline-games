@@ -46,6 +46,7 @@
       else start();
     });
     window.addEventListener('pagehide', function () { opts.save(); });
+    document.addEventListener('og:exit', function () { stop(); if (opts.hidden) opts.hidden(); opts.save(); });
     return { start: start, stop: stop, sync: sync, on: function () { return !!since; } };
   }
 

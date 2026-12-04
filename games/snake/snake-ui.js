@@ -194,6 +194,7 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pause(); });
   window.addEventListener('blur', pause);
   window.addEventListener('pagehide', pause);
+  document.addEventListener('og:exit', pause);
 
   function applySettings() {
     speedSel.value = set.speed;

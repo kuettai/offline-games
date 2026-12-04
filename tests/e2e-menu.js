@@ -181,7 +181,7 @@ function check(ok, msg) {
   check(await page.evaluate(() => { Stats.record('sudoku', { result: 'win', timeMs: 1000, level: 'easy' }); return Stats.dailyDone('sudoku'); }) === false,
     'a non-daily win gives no tick');
 
-  // ---- Continue: the latest game first, the others in "Also in progress" ----
+  // ---- Continue: one row per game, the latest first ----
   await page.goto(BASE + 'games/sudoku/?p=E-1');
   await page.waitForSelector('.cell');
   const z = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.v1')));
@@ -196,9 +196,9 @@ function check(ok, msg) {
   await page.goto(BASE);
   check(await page.isVisible('#continue') && (await page.textContent('#continue')) === 'Continue: Word W-9 1/6' &&
     await page.getAttribute('#continue', 'href') === 'games/word/', 'Continue shows the game opened last: ' + await page.textContent('#continue'));
-  const more = await page.$$eval('#continue-more a', (as) => as.map((a) => a.getAttribute('href')));
-  check(more[0] === 'games/sudoku/' && !more.includes('games/word/'), 'Also in progress lists Sudoku: ' + more.join(' '));
-  await page.click('#continue-more a[href="games/sudoku/"]');
+  const more = await page.$$eval('#continue-list a.continue', (as) => as.map((a) => a.getAttribute('href')));
+  check(more.join(' ') === 'games/word/ games/sudoku/', 'a second Continue row for Sudoku: ' + more.join(' '));
+  await page.click('#continue-list a[href="games/sudoku/"]');
   await page.waitForSelector('.cell');
   await page.goto(BASE);
   check((await page.textContent('#continue')).startsWith('Continue: Sudoku E-00001 '), 'after opening Sudoku again, Continue picks Sudoku: ' + await page.textContent('#continue'));

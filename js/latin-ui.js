@@ -134,6 +134,7 @@
       else startClock();
     });
     window.addEventListener('pagehide', function () { if (S) save(); });
+    document.addEventListener('og:exit', function () { stopClock(); if (S) save(); });
 
     // ---- play ----
     function sameLine(a, b) { return ((a / n) | 0) === ((b / n) | 0) || a % n === b % n; }

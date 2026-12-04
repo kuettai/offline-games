@@ -105,6 +105,7 @@
     else startClock();
   });
   window.addEventListener('pagehide', function () { if (S) save(); });
+  document.addEventListener('og:exit', function () { stopClock(); if (S) save(); });
 
   // ---- worksheet ----
   function cell(cls, letter) {

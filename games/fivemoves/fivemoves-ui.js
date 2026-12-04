@@ -388,6 +388,7 @@
   });
   // Leaving the page (another app, the screen off) pauses the game.
   document.addEventListener('visibilitychange', function () { if (document.hidden) setPaused(true, true); });
+  document.addEventListener('og:exit', function () { setPaused(true, true); });
 
   // How to play: one card drawn by the same code.
   var ex = cardEl('lantern', { cls: 'idle' });
