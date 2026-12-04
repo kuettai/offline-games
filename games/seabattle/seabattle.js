@@ -27,6 +27,36 @@
 // Radar, Sonar and Scout only tell; they fire at nothing and never earn another action.
 // Areas are centred on the square picked and cut off at the edges of the sea
 // (the Big gun's 2 x 2 is kept inside the sea). The Small fleet has no Carrier.
+//
+// Weapon pool v2 (v1.15.0 games; older games and saves keep pool v1, the two weapons above):
+//   Carrier:    Air strike, Scout plane, Bomber (a 2 x 3 area; 3 random new squares in it are fired at),
+//               Torpedo bomber (Air and Underwater: a Torpedo dropped by a plane) or, 1 game in 4,
+//               Atomic bomb (a 3 x 3, every square fired at)
+//   Battleship: Cross bomb, Big gun or Dive bomb (one square; a miss next to a ship square not hit
+//               yet, up / right / down / left, hits that square instead)
+//   Cruiser:    Twin shot or X bomb
+//   Submarine:  Radar, Sonar or Sub strike (a 1 x 3 spot across; from each of its squares a shot runs
+//               up or down, drawn from the seed, and stops at the first ship square not hit yet,
+//               sea mine or AA turret, or at the edge; every square on the way is fired at)
+//   Destroyer:  Torpedo or Depth charge
+// Attack types: Air (Air strike, Scout, Bomber, Torpedo bomber, Atomic bomb, Dive bomb),
+// Underwater (Torpedo, Depth charge, Sub strike, Torpedo bomber), Gun (the shot, Cross bomb, Big gun, X bomb, Twin shot), Scan (Radar, Sonar).
+//
+// Defenses (Special weapons, optional): after the ships, each player hides sea mines (0-3) and
+// AA turrets (0-2) on empty water of their own sea (never on a ship or on another defense;
+// they may touch ships and each other).
+//   Sea mine:   an Underwater attack that reaches it is stopped there: a Torpedo or a Sub strike's
+//               shot stops before it; a Depth charge with it in its 3 x 3, or a Sub strike with it in
+//               its 1 x 3 spot, fires at nothing. The mine is shown to both players and is used up.
+//   AA turret:  guards its own row and the row below it. The first Air attack with a target square
+//               in a guarded row (a Scout down a column always crosses it) fires at nothing; the
+//               turret is shown and used up. Several turrets: the first in the list is used.
+//               A Torpedo bomber meets the turret first (the plane must get through to drop),
+//               then any mine on its torpedo's path.
+//   Any other square fired at that holds a defense (a shot, a Gun attack, an Air attack that got
+//   through, a Depth charge's square, a travelling shot meeting a turret) destroys it: a miss,
+//   and the defense is shown to both. A used-up defense's square is not fired at (it can still
+//   be shot at later, a miss). Scans see ships only, never defenses.
 (function (root) {
   'use strict';
 
@@ -42,33 +72,68 @@
   var COLS = 'ABCDEFGHIJ';
   // uses 0 = no limit. ship = the ship that carries it (lost when that ship is sunk).
   // info = it only tells (fires at nothing). dir = it has a direction to pick.
+  // type: 'air', 'under' (Underwater), 'gun' or 'scan'.
   var WEAPONS = [
-    { id: 'shot', name: 'Single shot', short: 'Shot', uses: 0, ship: null },
-    { id: 'air', name: 'Air strike', short: 'Air', uses: 1, ship: 'carrier', dir: ['across', 'down'] },
-    { id: 'scout', name: 'Scout plane', short: 'Scout', uses: 1, ship: 'carrier', info: true, dir: ['across', 'down'] },
-    { id: 'cross', name: 'Cross bomb', short: 'Cross', uses: 1, ship: 'battleship' },
-    { id: 'gun', name: 'Big gun', short: 'Big gun', uses: 1, ship: 'battleship' },
-    { id: 'twin', name: 'Twin shot', short: 'Twin', uses: 1, ship: 'cruiser' },
-    { id: 'xbomb', name: 'X bomb', short: 'X bomb', uses: 1, ship: 'cruiser' },
-    { id: 'radar', name: 'Radar', short: 'Radar', uses: 2, ship: 'submarine', info: true },
-    { id: 'sonar', name: 'Sonar', short: 'Sonar', uses: 2, ship: 'submarine', info: true },
-    { id: 'torpedo', name: 'Torpedo', short: 'Torpedo', uses: 1, ship: 'destroyer', dir: ['left', 'right'] },
-    { id: 'depth', name: 'Depth charge', short: 'Depth', uses: 1, ship: 'destroyer' }
+    { id: 'shot', name: 'Single shot', short: 'Shot', uses: 0, ship: null, type: 'gun' },
+    { id: 'air', name: 'Air strike', short: 'Air', uses: 1, ship: 'carrier', dir: ['across', 'down'], type: 'air' },
+    { id: 'scout', name: 'Scout plane', short: 'Scout', uses: 1, ship: 'carrier', info: true, dir: ['across', 'down'], type: 'air' },
+    { id: 'bomber', name: 'Bomber', short: 'Bomber', uses: 1, ship: 'carrier', dir: ['across', 'down'], type: 'air' },
+    { id: 'tbomber', name: 'Torpedo bomber', short: 'T-bomber', uses: 1, ship: 'carrier', dir: ['left', 'right'], type: 'air', also: 'under' },
+    { id: 'atomic', name: 'Atomic bomb', short: 'Atomic', uses: 1, ship: 'carrier', type: 'air' },
+    { id: 'cross', name: 'Cross bomb', short: 'Cross', uses: 1, ship: 'battleship', type: 'gun' },
+    { id: 'gun', name: 'Big gun', short: 'Big gun', uses: 1, ship: 'battleship', type: 'gun' },
+    { id: 'dive', name: 'Dive bomb', short: 'Dive', uses: 1, ship: 'battleship', type: 'air' },
+    { id: 'twin', name: 'Twin shot', short: 'Twin', uses: 1, ship: 'cruiser', type: 'gun' },
+    { id: 'xbomb', name: 'X bomb', short: 'X bomb', uses: 1, ship: 'cruiser', type: 'gun' },
+    { id: 'radar', name: 'Radar', short: 'Radar', uses: 2, ship: 'submarine', info: true, type: 'scan' },
+    { id: 'sonar', name: 'Sonar', short: 'Sonar', uses: 2, ship: 'submarine', info: true, type: 'scan' },
+    { id: 'sub', name: 'Sub strike', short: 'Sub', uses: 1, ship: 'submarine', type: 'under' },
+    { id: 'torpedo', name: 'Torpedo', short: 'Torpedo', uses: 1, ship: 'destroyer', dir: ['left', 'right'], type: 'under' },
+    { id: 'depth', name: 'Depth charge', short: 'Depth', uses: 1, ship: 'destroyer', type: 'under' }
   ];
-  // The two weapons each ship may carry: [A, B]. A = the v1.11.0 weapon (none for the Cruiser then).
-  var POOL = { carrier: ['air', 'scout'], battleship: ['cross', 'gun'], cruiser: ['twin', 'xbomb'],
-    submarine: ['radar', 'sonar'], destroyer: ['torpedo', 'depth'] };
+  var TYPES = { air: 'Air', under: 'Underwater', gun: 'Gun', scan: 'Scan' };
+  // The weapons each ship may carry. Pool v1 (v1.12.0): [A, B], A = the v1.11.0 weapon (none for
+  // the Cruiser then). Pool v2 (v1.15.0): adds Bomber, Dive bomb and Sub strike. Never change a
+  // pool once shipped: the draw of every saved game depends on it.
+  var POOLS = {
+    1: { carrier: ['air', 'scout'], battleship: ['cross', 'gun'], cruiser: ['twin', 'xbomb'],
+      submarine: ['radar', 'sonar'], destroyer: ['torpedo', 'depth'] },
+    2: { carrier: ['air', 'scout', 'bomber', 'tbomber', 'atomic'], battleship: ['cross', 'gun', 'dive'], cruiser: ['twin', 'xbomb'],
+      submarine: ['radar', 'sonar', 'sub'], destroyer: ['torpedo', 'depth'] }
+  };
+  // Pool v2 draw weights; a ship not listed draws its weapons evenly. The Atomic bomb is rare:
+  // 4 of 16, so a Carrier has it in 1 game in 4.
+  var WEIGHTS = { carrier: [3, 3, 3, 3, 4] };
+  function drawIndex(id, n, x) {
+    var w = WEIGHTS[id] || [], tot = 0, k;
+    if (w.length !== n) return Math.floor(x * n);
+    for (k = 0; k < n; k++) tot += w[k];
+    for (k = 0, x *= tot; k < n - 1; k++) { if (x < w[k]) return k; x -= w[k]; }
+    return n - 1;
+  }
+  var POOL = POOLS[1];
+  function poolOf(cfg) { return POOLS[cfg && cfg.pool === 2 ? 2 : 1]; }
+  // Defense counts: [most, default on 10 x 10, default on 8 x 8].
+  var DEFS = { mine: [3, 2, 1], aa: [2, 1, 1] };
+  function count(v, t, size) {
+    var d = DEFS[t];
+    return Number.isInteger(v) && v >= 0 && v <= d[0] ? v : d[size === 8 ? 2 : 1];
+  }
   var RULES = ['normal', 'salvo', 'again', 'pity'];
 
   // The rules of a game. rule: one turn rule (see above); an old { salvo, again } pair
   // reads as Salvo when both were set. salvo / again / pity are that rule as flags.
   // draw: 'same' (both players get the same weapons) or 'own' (each draws their own).
+  // pool: 1 (v1.12.0 weapons) or 2 (v1.15.0). defenses: on only when asked for, in Special mode;
+  // mines / aa: how many each player hides (0 when defenses are off).
   function config(o) {
     o = o || {};
-    var fleet = FLEETS[o.fleet] ? o.fleet : 'classic';
+    var fleet = FLEETS[o.fleet] ? o.fleet : 'classic', size = FLEETS[fleet].size;
     var rule = RULES.indexOf(o.rule) >= 0 ? o.rule : o.salvo ? 'salvo' : o.again ? 'again' : 'normal';
-    return { fleet: fleet, size: FLEETS[fleet].size, touch: !!o.touch, mode: o.mode === 'special' ? 'special' : 'classic',
-      rule: rule, draw: o.draw === 'own' ? 'own' : 'same', salvo: rule === 'salvo', again: rule === 'again', pity: rule === 'pity' };
+    var mode = o.mode === 'special' ? 'special' : 'classic', def = mode === 'special' && !!o.defenses;
+    return { fleet: fleet, size: size, touch: !!o.touch, mode: mode,
+      rule: rule, draw: o.draw === 'own' ? 'own' : 'same', salvo: rule === 'salvo', again: rule === 'again', pity: rule === 'pity',
+      pool: o.pool === 2 ? 2 : 1, defenses: def, mines: def ? count(o.mines, 'mine', size) : 0, aa: def ? count(o.aa, 'aa', size) : 0 };
   }
   function shipsOf(cfg) { return FLEETS[cfg.fleet].ships; }
   function shipDef(cfg, id) {
@@ -174,25 +239,31 @@
   // used[p][weapon]: uses spent. scans[p]: player p's Radar, Sonar and Scout results, { w, at, dir?, n }.
   // moves: actions left this turn (Pity: 2 after a sink). pity[p]: player p gets 2 actions next turn.
   // last: the latest turn, { p, acts: [{ w, at, at2?, dir?, cells, hits, sunk, n }] } (all its actions).
-  // Save format v3 (v2 = weapons before the draw, v1 = before weapons; restore() reads all three).
+  // defs[p]: player p's defenses, [{ t: 'mine' | 'aa', at, end, by? }]. end: null (live), 'stop' (a mine
+  // stopped a travelling shot), 'null' (it stopped a whole attack) or 'shot' (destroyed); by: the weapon.
+  // Save format v4 (v3 = before defenses and pool v2, v2 = weapons before the draw, v1 = before
+  // weapons; restore() reads all four).
   function create(o) {
     o = o || {};
     var cfg = config(o), seed = Number.isInteger(o.seed) ? o.seed >>> 0 : 1;
-    return { v: 3, cfg: cfg, seed: seed, load: cfg.mode === 'special' ? loadout(cfg, seed, o.load) : null,
-      phase: 'setup', turn: 0, fleets: [null, null], shots: [[], []], used: [{}, {}], scans: [[], []],
+    return { v: 4, cfg: cfg, seed: seed, load: cfg.mode === 'special' ? loadout(cfg, seed, o.load) : null,
+      phase: 'setup', turn: 0, fleets: [null, null], defs: [[], []], shots: [[], []], used: [{}, {}], scans: [[], []],
       moves: 1, pity: [false, false], winner: null, reason: null, last: null };
   }
   // The weapon draw for both players. Each ship of the Classic fleet, in order, takes A or B from
   // rng(seed); 'own' goes on drawing for Player 2. The Small fleet just has no Carrier entry.
   // force: 'a' or 'b' (every ship that weapon; tests and older saves), or [map, map] as is.
+  // Pool v1 draws rand() < 0.5 per ship (kept exactly, so old seeds draw what they drew);
+  // pool v2 draws floor(rand() * choices). force 'c': every ship its last weapon.
   function loadout(cfg, seed, force) {
-    var ids = shipsOf(cfg).map(function (d) { return d.id; }), rand = rng(seed), out = [];
+    var ids = shipsOf(cfg).map(function (d) { return d.id; }), rand = rng(seed), out = [], pool = poolOf(cfg);
     if (Array.isArray(force)) return force.map(function (m) { var c = {}; ids.forEach(function (id) { c[id] = m[id]; }); return c; });
     for (var p = 0; p < 2; p++) {
       var m = {};
       FLEETS.classic.ships.forEach(function (d) {
-        var k = force === 'a' ? 0 : force === 'b' ? 1 : rand() < 0.5 ? 0 : 1;
-        if (ids.indexOf(d.id) >= 0) m[d.id] = POOL[d.id][k];
+        var n = pool[d.id].length;
+        var k = force === 'a' ? 0 : force === 'b' ? 1 : force === 'c' ? n - 1 : cfg.pool === 2 ? drawIndex(d.id, n, rand()) : rand() < 0.5 ? 0 : 1;
+        if (ids.indexOf(d.id) >= 0) m[d.id] = pool[d.id][k];
       });
       out.push(m);
       if (cfg.draw !== 'own' && p === 0) { out.push(JSON.parse(JSON.stringify(m))); break; }
@@ -202,12 +273,70 @@
   function validLoad(load, cfg) {
     if (!Array.isArray(load) || load.length !== 2) return false;
     return load.every(function (m) {
-      return m && shipsOf(cfg).every(function (d) { return POOL[d.id].indexOf(m[d.id]) >= 0; }) && Object.keys(m).length === shipsOf(cfg).length;
+      return m && shipsOf(cfg).every(function (d) { return poolOf(cfg)[d.id].indexOf(m[d.id]) >= 0; }) && Object.keys(m).length === shipsOf(cfg).length;
     });
   }
-  // Player p is ready with this fleet. Player 1 first, then Player 2, then the battle starts (Player 1 fires first).
-  function setFleet(st, p, ships) {
+  // ---- defenses ----
+  // Why defense d cannot go on its square, given the fleet `ships` and the other defenses:
+  // 'bounds', 'ship', 'taken', or null when it can.
+  function checkDef(cfg, ships, defs, d) {
+    var n = cfg.size;
+    if (!d || !Number.isInteger(d.at) || d.at < 0 || d.at >= n * n || (d.t !== 'mine' && d.t !== 'aa')) return 'bounds';
+    if (shipAt(ships || [], d.at, n)) return 'ship';
+    for (var k = 0; k < (defs || []).length; k++) if (defs[k] !== d && defs[k].at === d.at) return 'taken';
+    return null;
+  }
+  // A whole set of defenses for this fleet: exactly cfg.mines mines and cfg.aa turrets, each legal.
+  function validDefs(defs, ships, cfg) {
+    if (!Array.isArray(defs)) return false;
+    var m = 0, a = 0;
+    for (var k = 0; k < defs.length; k++) {
+      if (checkDef(cfg, ships, defs, defs[k])) return false;
+      if (defs[k].t === 'mine') m++; else a++;
+    }
+    return m === cfg.mines && a === cfg.aa;
+  }
+  // Random defenses on empty water for this fleet (mines first, then turrets).
+  function randomDefs(cfg, ships, rand) {
+    rand = rand || Math.random;
+    var out = [], want = [], k;
+    for (k = 0; k < cfg.mines; k++) want.push('mine');
+    for (k = 0; k < cfg.aa; k++) want.push('aa');
+    want.forEach(function (t) {
+      var free = [];
+      for (var i = 0; i < cfg.size * cfg.size; i++) if (!checkDef(cfg, ships, out, { t: t, at: i })) free.push(i);
+      out.push({ t: t, at: free[Math.floor(rand() * free.length)] });
+    });
+    return out;
+  }
+  // The rows an AA turret at `at` guards: its own and the one below (only its own on the last row).
+  function guards(cfg, at) {
+    var r = Math.floor(at / cfg.size);
+    return r + 1 < cfg.size ? [r, r + 1] : [r];
+  }
+  // The squares of those rows, for the owner's view.
+  function guardCells(cfg, at) {
+    var out = [];
+    guards(cfg, at).forEach(function (r) { for (var c = 0; c < cfg.size; c++) out.push(r * cfg.size + c); });
+    return out;
+  }
+  // The live (not used up, not destroyed) defense of player o at square i, or null.
+  function liveDef(st, o, i) {
+    var l = (st.defs && st.defs[o]) || [];
+    for (var k = 0; k < l.length; k++) if (l[k].at === i && !l[k].end) return l[k];
+    return null;
+  }
+  // What player p knows of the other player's defenses: the ones used up or destroyed.
+  function shownDefs(st, p) {
+    return ((st.defs && st.defs[1 - p]) || []).filter(function (d) { return !!d.end; });
+  }
+
+  // Player p is ready with this fleet (and its defenses, when the game has them). Player 1 first,
+  // then Player 2, then the battle starts (Player 1 fires first).
+  function setFleet(st, p, ships, defs) {
     if (st.phase !== 'setup' || p !== st.turn || !validFleet(ships, st.cfg)) return false;
+    if (st.cfg.defenses ? !validDefs(defs, ships, st.cfg) : defs && defs.length) return false;
+    st.defs[p] = st.cfg.defenses ? defs.map(function (d) { return { t: d.t, at: d.at, end: null }; }) : [];
     st.fleets[p] = order(ships, st.cfg).map(function (s) { return { id: s.id, len: s.len, r: s.r, c: s.c, v: !!s.v }; });
     if (p === 0) st.turn = 1;
     else { st.phase = 'battle'; st.turn = 0; st.moves = 1; }
@@ -225,10 +354,13 @@
 
   // ---- weapons ----
   function weapon(id) { for (var i = 0; i < WEAPONS.length; i++) if (WEAPONS[i].id === id) return WEAPONS[i]; return null; }
+  // Is weapon d (an entry or an id) of attack type t? The Torpedo bomber is Air and Underwater.
+  function isType(d, t) { d = typeof d === 'string' ? weapon(d) : d; return !!d && (d.type === t || d.also === t); }
   // Every weapon a game with this config could have: the shot, plus both of each ship's (Special mode).
   function weaponsOf(cfg) {
     if (cfg.mode !== 'special') return [WEAPONS[0]];
-    return WEAPONS.filter(function (w) { return !w.ship || !!shipDef(cfg, w.ship); });
+    var pool = poolOf(cfg);
+    return WEAPONS.filter(function (w) { return !w.ship || (!!shipDef(cfg, w.ship) && pool[w.ship].indexOf(w.id) >= 0); });
   }
   // Player p's weapons this game, in fleet order (Carrier first): the shot, then one per ship.
   function armsOf(st, p) {
@@ -266,21 +398,32 @@
   // The squares weapon w covers, picked at cell `at` (Twin shot: and `at2`). dir: 'down' for an
   // Air strike or Scout down a column (else across a row); 'right' for a Torpedo from the right
   // edge (else the left). A Torpedo's squares are its whole row, in the order it travels.
-  // Sonar: the column of `at`. Depth charge: the 3 x 3 area it may fire into. null = no such square or weapon.
+  // Sonar: the column of `at`. Depth charge: the 3 x 3 area it may fire into. Atomic bomb: its 3 x 3.
+  // Torpedo bomber: as a Torpedo. Bomber: 2 rows x 3 columns, the pick top centre (dir 'down':
+  // 3 rows x 2 columns, the pick left middle), kept inside the sea. Dive bomb: the square.
+  // Sub strike: its 1 x 3 start spot centred on the pick, kept inside the sea.
+  // null = no such square or weapon.
   function area(cfg, w, at, dir, at2) {
     var n = cfg.size;
     if (!Number.isInteger(at) || at < 0 || at >= n * n) return null;
     var r = Math.floor(at / n), c = at % n, out = [], k, dr, dc;
     var add = function (rr, cc) { if (rr >= 0 && cc >= 0 && rr < n && cc < n) out.push(rr * n + cc); };
     if (w === 'shot') add(r, c);
-    else if (w === 'radar' || w === 'depth') { for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) add(r + dr, c + dc); }
+    else if (w === 'radar' || w === 'depth' || w === 'atomic') { for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) add(r + dr, c + dc); }
     else if (w === 'cross') { add(r - 1, c); add(r, c - 1); add(r, c); add(r, c + 1); add(r + 1, c); }
     else if (w === 'xbomb') { add(r - 1, c - 1); add(r - 1, c + 1); add(r, c); add(r + 1, c - 1); add(r + 1, c + 1); }
     else if (w === 'gun') { var r0 = Math.min(r, n - 2), c0 = Math.min(c, n - 2); add(r0, c0); add(r0, c0 + 1); add(r0 + 1, c0); add(r0 + 1, c0 + 1); }
     else if (w === 'air') { for (k = -1; k <= 1; k++) { if (dir === 'down') add(r + k, c); else add(r, c + k); } }
-    else if (w === 'torpedo') { for (k = 0; k < n; k++) add(r, dir === 'right' ? n - 1 - k : k); }
+    else if (w === 'torpedo' || w === 'tbomber') { for (k = 0; k < n; k++) add(r, dir === 'right' ? n - 1 - k : k); }
     else if (w === 'scout') { for (k = 0; k < n; k++) { if (dir === 'down') add(k, c); else add(r, k); } }
     else if (w === 'sonar') { for (k = 0; k < n; k++) add(k, c); }
+    else if (w === 'dive') add(r, c);
+    else if (w === 'sub') { var s0 = Math.max(0, Math.min(c - 1, n - 3)); for (k = 0; k < 3; k++) add(r, s0 + k); }
+    else if (w === 'bomber') {
+      var dn = dir === 'down', h = dn ? 3 : 2, wd = dn ? 2 : 3;
+      var b0 = Math.max(0, Math.min(dn ? r - 1 : r, n - h)), b1 = Math.max(0, Math.min(dn ? c : c - 1, n - wd));
+      for (dr = 0; dr < h; dr++) for (dc = 0; dc < wd; dc++) add(b0 + dr, b1 + dc);
+    }
     else if (w === 'twin') {
       if (!Number.isInteger(at2) || at2 < 0 || at2 >= n * n || at2 === at) return null;
       out = [at, at2];
@@ -290,13 +433,37 @@
 
   // The squares a Depth charge at `at` fires at, given the squares fired at so far: up to 3
   // distinct new squares of its 3 x 3 area, drawn from the game's seed, the player and the shot count.
-  function depthCells(st, p, at, shots) {
-    var fresh = area(st.cfg, 'depth', at).filter(function (i) { return shots.indexOf(i) < 0; });
-    var rand = rng((st.seed ^ Math.imul(p + 1, 0x9E3779B1) ^ Math.imul(shots.length + 1, 0x85EBCA6B) ^ Math.imul(at + 7, 0xC2B2AE35)) >>> 0);
+  function depthCells(st, p, at, shots) { return pick3(st, p, at, shots, area(st.cfg, 'depth', at), 0); }
+  // The squares a Bomber fires at: the same rule in its 2 x 3 area (another stream of the seed).
+  function bomberCells(st, p, at, dir, shots) { return pick3(st, p, at, shots, area(st.cfg, 'bomber', at, dir), 0x27D4EB2F); }
+  // salt 0 = the Depth charge's stream exactly as in v1.12.0.
+  function stream(st, p, at, shots, salt) {
+    return rng((st.seed ^ salt ^ Math.imul(p + 1, 0x9E3779B1) ^ Math.imul(shots.length + 1, 0x85EBCA6B) ^ Math.imul(at + 7, 0xC2B2AE35)) >>> 0);
+  }
+  function pick3(st, p, at, shots, cs, salt) {
+    var fresh = cs.filter(function (i) { return shots.indexOf(i) < 0; }), rand = stream(st, p, at, shots, salt);
     for (var k = fresh.length - 1; k > 0; k--) {   // Fisher-Yates, then the first 3 in area order
       var j = Math.floor(rand() * (k + 1)), t = fresh[k]; fresh[k] = fresh[j]; fresh[j] = t;
     }
     return fresh.slice(0, 3).sort(function (a, b) { return a - b; });
+  }
+  // A Sub strike's direction from each of its 3 squares, 'up' or 'down', drawn from the seed,
+  // the player, the shot count and the square (same game, same directions).
+  function subDirs(st, p, at, shots) {
+    var rand = stream(st, p, at, shots, 0x165667B1);
+    return [0, 1, 2].map(function () { return rand() < 0.5 ? 'up' : 'down'; });
+  }
+  // Every square a Sub strike at `at` could reach: the 3 columns of its spot, both ways.
+  function subReach(cfg, at) {
+    var n = cfg.size, out = [];
+    (area(cfg, 'sub', at) || []).forEach(function (i) { for (var r = 0; r < n; r++) out.push(r * n + i % n); });
+    return out;
+  }
+  // A path from square `from` straight up or down to the edge, the start square first.
+  function column(cfg, from, dir) {
+    var n = cfg.size, out = [], c = from % n;
+    for (var r = Math.floor(from / n); r >= 0 && r < n; r += dir === 'up' ? -1 : 1) out.push(r * n + c);
+    return out;
   }
 
   // Why these actions cannot be the turn now: 'turn', 'count', 'weapon' (none left),
@@ -315,10 +482,12 @@
         if (!cs.some(function (i) { return st.shots[p].indexOf(i) < 0; })) return 'nothing';
         continue;
       }
+      if (q.w === 'sub') cs = subReach(st.cfg, q.at);
       var fresh = cs.filter(function (i) { return !covered[i]; });
       if (!fresh.length || (q.w === 'twin' && fresh.length < 2)) return 'nothing';
-      // A Depth charge's squares are not known until it lands: its whole area is taken in a salvo.
-      (q.w === 'depth' ? cs : fresh).forEach(function (i) { covered[i] = 1; });
+      // A Depth charge's, Bomber's or Sub strike's squares are not known until it lands: its whole
+      // area (Sub strike: its 3 columns) is taken in a salvo.
+      (q.w === 'depth' || q.w === 'bomber' || q.w === 'sub' ? cs : fresh).forEach(function (i) { covered[i] = 1; });
     }
     return null;
   }
@@ -326,7 +495,10 @@
   // The player to move takes one action (or a whole salvo), resolved in order.
   // Returns { acts, win, again } or null (not allowed now; nothing changes).
   // Each act: { w, at, at2?, dir?, cells: the squares newly fired at (Radar, Sonar, Scout: the area),
-  //   hits: how many of them hit, sunk: ids of ships it sank, n: the count (Scout: 1 yes, 0 no) }.
+  //   hits: how many of them hit, sunk: ids of ships it sank, n: the count (Scout: 1 yes, 0 no),
+  //   dirs?: a Sub strike's 3 directions, to?: the square a Dive bomb moved to, nul?: true when a
+  //   defense stopped all of it, defs?: the defenses it met, [{ t, at, how: 'stop' (a mine stopped
+  //   a travelling shot), 'null' (it stopped the whole attack) or 'shot' (destroyed) }] }.
   // again: the same player acts again (Hit = shoot again, or Pity's second action).
   function turn(st, picks) {
     if (checkTurn(st, picks)) return null;
@@ -336,8 +508,23 @@
       var q = picks[k], d = weapon(q.w), cs = area(st.cfg, q.w, q.at, q.dir, q.at2), a = { w: q.w, at: q.at };
       if (q.w === 'twin') a.at2 = q.at2;
       if (q.w === 'torpedo') a.dir = q.dir === 'right' ? 'right' : 'left';
-      if (q.w === 'air' || q.w === 'scout') a.dir = q.dir === 'down' ? 'down' : 'across';
+      if (q.w === 'tbomber') a.dir = q.dir === 'right' ? 'right' : 'left';
+      if (q.w === 'air' || q.w === 'scout' || q.w === 'bomber') a.dir = q.dir === 'down' ? 'down' : 'across';
       if (q.w !== 'shot') st.used[p][q.w] = (st.used[p][q.w] || 0) + 1;
+      var met = [], end = function (x, how) { x.end = how; x.by = q.w; met.push({ t: x.t, at: x.at, how: how }); };
+      // An AA turret stops the first Air attack with a target square in a row it guards.
+      if (isType(d, 'air')) {
+        var rows = cs.map(function (i) { return Math.floor(i / size); });
+        var aa = ((st.defs && st.defs[o]) || []).filter(function (x) {
+          return x.t === 'aa' && !x.end && guards(st.cfg, x.at).some(function (r) { return rows.indexOf(r) >= 0; });
+        })[0];
+        if (aa) {
+          end(aa, 'null');
+          a.cells = []; a.hits = 0; a.sunk = []; a.nul = true; a.defs = met;
+          acts.push(a);
+          continue;
+        }
+      }
       if (d.info) {
         a.cells = cs; a.hits = 0; a.sunk = [];
         a.n = cs.filter(hidden).length;
@@ -348,14 +535,44 @@
         acts.push(a);
         continue;
       }
-      var before = sunkShips(st, o).map(function (s) { return s.id; }), fired = [];
-      if (q.w === 'depth') cs = depthCells(st, p, q.at, st.shots[p]);
-      for (var j = 0; j < cs.length; j++) {
-        if (st.shots[p].indexOf(cs[j]) >= 0) continue;
-        fired.push(cs[j]);
-        if (q.w === 'torpedo' && shipAt(st.fleets[o], cs[j], size)) break;   // stops at the first ship square
+      var before = sunkShips(st, o).map(function (s) { return s.id; }), fired = [], j;
+      var shotAt = function (i) { return st.shots[p].indexOf(i) >= 0 || fired.indexOf(i) >= 0; };
+      // A sea mine in a Depth charge's area or a Sub strike's spot stops the whole attack.
+      var stop = (q.w === 'depth' || q.w === 'sub') && cs.map(function (i) { return liveDef(st, o, i); }).filter(function (x) { return x && x.t === 'mine'; })[0];
+      if (stop) { end(stop, 'null'); a.nul = true; }
+      else if (q.w === 'torpedo' || q.w === 'tbomber' || q.w === 'sub') {
+        // Travelling shots: each runs on until a ship square not hit yet (fired at, a hit), an AA
+        // turret (fired at, destroyed), a sea mine (stops before it, the mine is used up) or the edge.
+        var paths = [cs];
+        if (q.w === 'sub') { a.dirs = subDirs(st, p, q.at, st.shots[p]); paths = cs.map(function (i, k) { return column(st.cfg, i, a.dirs[k]); }); }
+        paths.forEach(function (path) {
+          for (var z = 0; z < path.length; z++) {
+            var i = path[z], x = liveDef(st, o, i);
+            if (shotAt(i)) continue;
+            if (x && x.t === 'mine') { end(x, 'stop'); break; }
+            fired.push(i);
+            if (x || shipAt(st.fleets[o], i, size)) break;
+          }
+        });
+      } else {
+        if (q.w === 'depth') cs = depthCells(st, p, q.at, st.shots[p]);
+        if (q.w === 'bomber') cs = bomberCells(st, p, q.at, q.dir, st.shots[p]);
+        if (q.w === 'dive' && !shotAt(q.at) && !shipAt(st.fleets[o], q.at, size) && !liveDef(st, o, q.at)) {
+          // A miss next to a ship square not hit yet (up, right, down, left) hits that square instead.
+          var r0 = Math.floor(q.at / size), c0 = q.at % size;
+          var nb = [[r0 - 1, c0], [r0, c0 + 1], [r0 + 1, c0], [r0, c0 - 1]].filter(function (x) {
+            return x[0] >= 0 && x[1] >= 0 && x[0] < size && x[1] < size;
+          }).map(function (x) { return x[0] * size + x[1]; }).filter(function (i) {
+            return !shotAt(i) && !!shipAt(st.fleets[o], i, size);
+          });
+          if (nb.length) { cs = [nb[0]]; a.to = nb[0]; }
+        }
+        for (j = 0; j < cs.length; j++) if (!shotAt(cs[j])) fired.push(cs[j]);
       }
+      // A defense on a square fired at is destroyed (a miss).
+      fired.forEach(function (i) { var x = liveDef(st, o, i); if (x) end(x, 'shot'); });
       fired.forEach(function (i) { st.shots[p].push(i); });
+      if (met.length) a.defs = met;
       a.cells = fired;
       a.hits = fired.filter(function (i) { return !!shipAt(st.fleets[o], i, size); }).length;
       a.sunk = sunkShips(st, o).map(function (s) { return s.id; }).filter(function (id) { return before.indexOf(id) < 0; });
@@ -431,6 +648,12 @@
       var b = { w: a.w, at: a.at };
       if (a.w === 'twin') { if (!ok(a.at2)) return null; b.at2 = a.at2; }
       if (a.dir) b.dir = String(a.dir);
+      if (Array.isArray(a.dirs)) b.dirs = a.dirs.map(function (x) { return x === 'up' ? 'up' : 'down'; });
+      if (ok(a.to)) b.to = a.to;
+      if (a.nul) b.nul = true;
+      if (Array.isArray(a.defs)) b.defs = a.defs.filter(function (x) { return x && ok(x.at); }).map(function (x) {
+        return { t: x.t === 'aa' ? 'aa' : 'mine', at: x.at, how: x.how === 'shot' || x.how === 'stop' ? x.how : 'null' };
+      });
       b.cells = a.cells.slice(); b.hits = a.hits | 0;
       b.sunk = Array.isArray(a.sunk) ? a.sunk.map(String) : [];
       if (weapon(a.w).info) b.n = a.n | 0;
@@ -439,21 +662,28 @@
     return acts.every(Boolean) ? { p: l.p, acts: acts } : null;
   }
   // A saved game, checked: anything that does not add up gives null (start fresh).
-  // Reads format v3, v2 (weapons before the draw: every ship its A weapon; Salvo and Hit = shoot
-  // again both set read as Salvo) and v1 (before weapons: always Classic, no Salvo).
+  // Reads format v4, v3 (before defenses: pool v1, Defenses off), v2 (weapons before the draw:
+  // every ship its A weapon; Salvo and Hit = shoot again both set read as Salvo) and v1 (before
+  // weapons: always Classic, no Salvo).
   function restore(g) {
     try {
-      if (!g || (g.v !== 1 && g.v !== 2 && g.v !== 3) || !g.cfg) return null;
+      if (!g || [1, 2, 3, 4].indexOf(g.v) < 0 || !g.cfg) return null;
       var o = g.v === 1 ? { fleet: g.cfg.fleet, touch: g.cfg.touch, again: g.cfg.again } : JSON.parse(JSON.stringify(g.cfg));
-      if (g.v === 3) { o.seed = g.seed; if (o.mode === 'special') { if (!validLoad(g.load, config(o))) return null; o.load = g.load; } }
+      if (g.v < 4) { delete o.pool; delete o.defenses; delete o.mines; delete o.aa; }
+      if (g.v >= 3) { o.seed = g.seed; if (o.mode === 'special') { if (!validLoad(g.load, config(o))) return null; o.load = g.load; } }
       else { o.seed = 1; o.load = 'a'; delete o.rule; delete o.draw; }
-      if (g.v === 3 && !Number.isInteger(g.seed)) return null;
+      if (g.v >= 3 && !Number.isInteger(g.seed)) return null;
       var st = create(o), n = st.cfg.size * st.cfg.size;
       if (['setup', 'battle', 'over'].indexOf(g.phase) < 0 || (g.turn !== 0 && g.turn !== 1)) return null;
       for (var p = 0; p < 2; p++) {
         var f = g.fleets && g.fleets[p];
         if (f != null && !validFleet(f, st.cfg)) return null;
         st.fleets[p] = f ? order(f, st.cfg) : null;
+        var df = g.v === 4 && g.defs ? g.defs[p] : [];
+        if (!Array.isArray(df)) return null;
+        if (f && st.cfg.defenses ? !validDefs(df, f, st.cfg) : df.length) return null;
+        if (df.some(function (x) { return x.end != null && ['stop', 'null', 'shot'].indexOf(x.end) < 0; })) return null;
+        st.defs[p] = df.map(function (x) { var y = { t: x.t, at: x.at, end: x.end || null }; if (x.end && weapon(x.by)) y.by = x.by; return y; });
         var sh = (g.shots && g.shots[p]) || [];
         if (!Array.isArray(sh) || sh.some(function (i) { return !Number.isInteger(i) || i < 0 || i >= n; })) return null;
         st.shots[p] = sh.slice();
@@ -490,7 +720,10 @@
     fire: fire, resign: resign, seen: seen, isSunk: isSunk, sunkShips: sunkShips, hits: hits, accuracy: accuracy,
     name: name, restore: restore, WEAPONS: WEAPONS, weapon: weapon, weaponsOf: weaponsOf, lost: lost, left: left,
     arsenal: arsenal, afloat: afloat, perTurn: perTurn, area: area, checkTurn: checkTurn, turn: turn,
-    POOL: POOL, RULES: RULES, loadout: loadout, armsOf: armsOf, movesLeft: movesLeft, depthCells: depthCells
+    POOL: POOL, POOLS: POOLS, WEIGHTS: WEIGHTS, poolOf: poolOf, RULES: RULES, loadout: loadout, armsOf: armsOf,
+    movesLeft: movesLeft, depthCells: depthCells, TYPES: TYPES, DEFS: DEFS, isType: isType, bomberCells: bomberCells,
+    subDirs: subDirs, subReach: subReach, column: column, checkDef: checkDef, validDefs: validDefs, randomDefs: randomDefs,
+    guards: guards, guardCells: guardCells, liveDef: liveDef, shownDefs: shownDefs
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SeaBattle;
   else root.SeaBattle = SeaBattle;

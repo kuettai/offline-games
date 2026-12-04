@@ -510,6 +510,14 @@ v3; v2 saves resume with their v1.11.0 weapons (Salvo + hit-again read as
 Salvo), v1 saves as Classic. Stats add Special, Salvo, Hit = shoot again and
 Pity games and uses of each weapon; best accuracy counts Classic-mode games only.
 
+v1.15.0 adds **Defenses** (Special weapons, on by default: sea mines 0-3 and AA
+turrets 0-2 per player, hidden on empty water after the ships; a mine stops the
+first Underwater attack that reaches it, a turret the first Air attack on its 2
+rows; a shot destroys either) and **attack types** (Air, Underwater, Gun, Scan).
+New games draw from weapon pool v2, which adds Bomber, Torpedo bomber and the
+rare Atomic bomb (Carrier), Dive bomb (Battleship) and Sub strike (Submarine).
+Save format v4; v3 saves keep pool v1 with Defenses off.
+
 ## Letter Sums
 
 A cryptarithm: an addition written in letters, like a school worksheet.
@@ -1026,6 +1034,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-codewords.js /tmp/codewords-out
 NODE_PATH=/path/to/node_modules node tests/e2e-stacktac.js /tmp/stacktac-out /tmp/stacktac-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /tmp/fivemoves-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle.js /tmp/seabattle-out /tmp/seabattle-shots
+# Sea Battle Defenses + new attacks (placement, hidden after the cover, each trigger and message, stats, offline):
+NODE_PATH=/path/to/node_modules node tests/e2e-seabattle-defenses.js /tmp/seabattle-def-out /tmp/seabattle-def-shots
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:

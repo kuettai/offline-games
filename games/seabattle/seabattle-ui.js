@@ -19,16 +19,25 @@
   var cover = $('cover'), revealBtn = $('reveal'), rvLabel = $('rv-label');
   var PASS_MS = 1800, SUNK_MS = 2400, WIN_MS = 1400, HOLD_MS = 650;
 
-  var st, screen = 'setup', viewer = 0, draft = [], sel = null, vert = false, aim = -1;
+  // draft: ships placed so far; ddraft: defenses placed so far, [{ k: 'mine0' | 'aa0' ..., t, at }].
+  var st, screen = 'setup', viewer = 0, draft = [], ddraft = [], sel = null, vert = false, aim = -1;
   var rec = false, passTimer = 0, guardUntil = 0, focusIdx = 0, shown = false, cv = null;
 
   // ---- saved rules for the next new game ----
-  // A first game opens on Special weapons; after that, the last choice.
-  function readSet() {
-    try { var s = JSON.parse(localStorage.getItem(SET_KEY)); if (s && typeof s === 'object') return SB.config(s); } catch (e) { /* default */ }
-    return SB.config({ mode: 'special' });
+  // A first game opens on Special weapons with Defenses on; after that, the last choice.
+  // New games draw from weapon pool v2. Rules saved before v1.15.0 have no Defenses: on.
+  // The saved choices as picked (Defenses and their counts stay saved while Classic is picked).
+  function readRaw() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(SET_KEY)); } catch (e) { /* default */ }
+    if (!s || typeof s !== 'object') s = { mode: 'special' };
+    var c = SB.config(s), o = { fleet: c.fleet, touch: c.touch, mode: c.mode, rule: c.rule, draw: c.draw, defenses: s.defenses !== false };
+    if (Number.isInteger(s.mines)) o.mines = s.mines;
+    if (Number.isInteger(s.aa)) o.aa = s.aa;
+    return o;
   }
-  function saveSet(c) { try { localStorage.setItem(SET_KEY, JSON.stringify(c || st.cfg)); } catch (e) { /* ignore */ } }
+  function readSet() { return SB.config(Object.assign(readRaw(), { pool: 2 })); }
+  function saveSet(c) { try { localStorage.setItem(SET_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ } }
   function newSeed() {
     try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); }
   }
@@ -36,6 +45,7 @@
     try {
       var o = JSON.parse(JSON.stringify(st));
       o.draft = st.phase === 'setup' ? draft : [];
+      o.ddraft = st.phase === 'setup' ? ddraft : [];
       o.rec = rec;
       localStorage.setItem(KEY, JSON.stringify(o));
     } catch (e) { /* storage full or blocked */ }
@@ -50,6 +60,11 @@
         return d && d.len === x.len && Number.isInteger(x.r) && Number.isInteger(x.c);
       }).map(function (x) { return { id: x.id, len: x.len, r: x.r, c: x.c, v: !!x.v }; }) : [];
       if (draft.some(function (x) { return SB.check(draft, x, st.cfg); })) draft = [];
+      var slots = defSlots();
+      ddraft = Array.isArray(g.ddraft) ? g.ddraft.filter(function (x) {
+        return x && slots.some(function (k) { return k.k === x.k && k.t === x.t; });
+      }).map(function (x) { return { k: x.k, t: x.t, at: x.at }; }) : [];
+      if (ddraft.some(function (x) { return SB.checkDef(st.cfg, draft, ddraft, x); })) ddraft = [];
       return true;
     } catch (e) { return false; }
   }
@@ -66,7 +81,7 @@
   function nm(i) { return SB.name(i, size()); }
   function shipName(id) { var d = SB.shipDef(st.cfg, id); return d ? d.name : ''; }
   function sunkLabel(id) { var d = SB.shipDef(st.cfg, id); return 'Sunk: ' + d.name + ' (' + d.len + ')'; }
-  function inProgress() { return st.phase === 'battle' || (st.phase === 'setup' && (draft.length > 0 || st.turn === 1)); }
+  function inProgress() { return st.phase === 'battle' || (st.phase === 'setup' && (draft.length > 0 || ddraft.length > 0 || st.turn === 1)); }
 
   var toastEl = document.createElement('p'), toastT = 0;
   toastEl.className = 'toast'; toastEl.setAttribute('role', 'status');
@@ -140,10 +155,28 @@
     });
     return out;
   }
+  // Defense marks, drawn in a 10 x 10 box: a sea mine (a ball with 4 horns) and an AA turret
+  // (a dome with two barrels up). Same stroke as the weapon icons.
+  var DEF_SVG = {
+    mine: '<circle cx="5" cy="5.4" r="2.6"/><path d="M5 1.2v1.6M5 8v1.4M1 5.4h1.4M7.6 5.4H9M2.3 2.6l1 1M7.7 2.6l-1 1"/>',
+    aa: '<path d="M1.6 8.8h6.8M2.6 8.8a2.4 2.4 0 0 1 4.8 0"/><path d="M4.1 6.6 2.8 1.6M5.9 6.6l1.3-5"/>'
+  };
+  // Sketch style: the hand-drawn marks from sketch.js; Simple (or no Rough.js): the line marks below.
+  function defIcon(t, cls) {
+    if (typeof sketchOn === 'function' && sketchOn() && SK && SK.def) return SK.def(t, cls || 'dic');
+    return '<svg class="' + (cls || 'dic') + '" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + DEF_SVG[t] + '</svg>';
+  }
+  var DEF_STATE = { stop: 'used up', null: 'used up', shot: 'destroyed' };
   // Paint a sea from what is known. ships: drawn ships (own fleet, or sunk ones on a target),
   // shots: cells fired at on this sea, by the other player; fleet: the real ships under it (for hit/miss).
+  // defs: defenses to draw on it ({ t, at, end? }: the owner's, or the ones the attacker has seen);
+  // guard: shade the rows each live AA turret guards (the owner's view only).
   function paint(wrap, o) {
-    var n = size(), els = cellsOf(wrap), map = {}, sunk = {};
+    var n = size(), els = cellsOf(wrap), map = {}, sunk = {}, dmap = {}, guard = {};
+    (o.defs || []).forEach(function (d) {
+      dmap[d.at] = d;
+      if (o.guard && d.t === 'aa' && !d.end) SB.guardCells(st.cfg, d.at).forEach(function (i) { guard[i] = 1; });
+    });
     (o.ships || []).forEach(function (s) {
       var e = edges(s);
       for (var i in e) map[i] = { ship: s, e: e[i] };
@@ -154,7 +187,7 @@
     (o.scans || []).forEach(function (x) { scan[x.at] = x; });
     (o.pv || []).forEach(function (i) { pv[i] = 1; });
     (o.picks || []).forEach(function (q, k) {
-      SB.area(st.cfg, q.w, q.at, q.dir, q.at2).forEach(function (i) { if (q.w !== 'torpedo' || o.shots.indexOf(i) < 0) pick[i] = 1; });
+      SB.area(st.cfg, q.w, q.at, q.dir, q.at2).forEach(function (i) { if (!RUN[q.w] || o.shots.indexOf(i) < 0) pick[i] = 1; });
       pickAt[q.at] = k + 1;
       if (q.w === 'twin') pickAt[q.at2] = k + 1;
     });
@@ -166,25 +199,33 @@
       if (shot) cls += hit ? ' hit' : ' miss';
       if (o.last && o.last[i]) cls += ' last';
       if (o.aim === i || o.aim2 === i) cls += ' aim';
-      if (pv[i]) cls += INFO[o.pvKind] ? ' pv pv-scan' : o.pvKind === 'depth' ? ' pv pv-depth' :
-        o.pvKind === 'torpedo' ? ' pv pv-run ' + (o.pvDir === 'right' ? 'pv-l' : 'pv-r') : ' pv';
+      if (pv[i]) cls += INFO[o.pvKind] ? ' pv pv-scan' : RANDOM[o.pvKind] ? ' pv pv-depth' :
+        RUN[o.pvKind] ? ' pv pv-run ' + (o.pvDir === 'right' ? 'pv-l' : 'pv-r') : ' pv';
+      if (o.pvCol && o.pvCol[i]) cls += ' pv-col pv-' + o.pvCol[i];
+      if (guard[i]) cls += ' guard';
+      var dd = dmap[i];
+      if (dd) cls += ' def def-' + dd.t + (dd.end ? ' def-' + (dd.end === 'shot' ? 'gone' : 'used') : '');
       if (pick[i]) cls += ' pick';
       if (scan[i] != null) cls += ' scan';
       if (o.ghost && o.ghost.cells.indexOf(i) >= 0) cls += o.ghost.bad ? ' ghost bad' : ' ghost';
-      if (o.sel && m && m.ship.id === o.sel) cls += ' sel';
+      if (o.sel && ((m && m.ship.id === o.sel) || (dd && dd.k === o.sel))) cls += ' sel';
       el.className = cls;
-      el.innerHTML = (hit ? X_SVG : '') + (scan[i] != null ? scanBadge(scan[i]) : '') +
+      el.innerHTML = (dd ? defIcon(dd.t) : '') + (hit ? X_SVG : '') + (scan[i] != null ? scanBadge(scan[i]) : '') +
         (pickAt[i] ? '<span class="pick-n" aria-hidden="true">' + pickAt[i] + '</span>' : '');
       if (el.tagName === 'BUTTON') {
         var t = nm(i) + ', ';
         if (o.kind === 'target') {
           t += shot ? (sunk[i] ? 'sunk ' + sunk[i].name : hit ? 'hit' : 'miss') : 'not fired at';
+          if (dd) t += ', ' + defName(dd.t).toLowerCase() + ' ' + DEF_STATE[dd.end];
           if (scan[i] != null) t += ', ' + scanText(scan[i]);
           if (pickAt[i]) t += ', salvo pick ' + pickAt[i] + ', tap to take it back';
           else if (pick[i]) t += ', in your salvo';
           if (o.aim === i || o.aim2 === i) t += ', aimed, tap again to confirm';
           else if (pv[i]) t += ', in the target area';
-        } else t += m ? shipName(m.ship.id) + (o.sel === m.ship.id ? ', picked up' : '') : 'water';
+        } else {
+          t += m ? shipName(m.ship.id) + (o.sel === m.ship.id ? ', picked up' : '') : dd ? defName(dd.t) + (o.sel === dd.k ? ', picked up' : '') : 'water';
+          if (guard[i]) t += ', guarded by an AA turret';
+        }
         el.setAttribute('aria-label', t);
         el.tabIndex = i === focusIdx ? 0 : -1;
       }
@@ -270,9 +311,9 @@
   }
   function showChooser() {
     screen = 'mode'; viewer = 0; targetSea = ownSea = setupSea = null;
-    choice = SB.config(st.cfg);
+    choice = readRaw();
     setBand(0, 'New game');
-    var c = choice, sp = c.mode === 'special';
+    var c = SB.config(choice), sp = c.mode === 'special', dc = defCounts(choice);
     stage.innerHTML = '<div class="chooser" id="chooser">' +
       '<fieldset class="modes"><legend class="sr-only">Mode</legend>' +
       '<label class="modecard"><input type="radio" name="mode" value="classic" id="m-classic"' + (sp ? '' : ' checked') + '>' + mcIcon('shot') +
@@ -293,39 +334,82 @@
         radio('draw', 'same', c.draw === 'same', 'Same for both', 'Both fleets get the same weapons. Fair.') +
         radio('draw', 'own', c.draw === 'own', 'Each player own', 'Each player draws their own weapons.') +
       '</fieldset>' +
+      '<fieldset class="opts" id="defset"' + (sp ? '' : ' hidden') + '><legend>Defenses</legend>' +
+        radio('def', 'on', choice.defenses, 'On', 'Each player hides sea mines and AA turrets on their own sea.') +
+        radio('def', 'off', !choice.defenses, 'Off', 'Ships and weapons only.') +
+        '<div class="counts" id="counts"' + (choice.defenses ? '' : ' hidden') + '>' + counter('mines', 'Sea mines', dc.mines, SB.DEFS.mine[0]) +
+        counter('aa', 'AA turrets', dc.aa, SB.DEFS.aa[0]) + '</div>' +
+      '</fieldset>' +
       (SK ? '<fieldset class="opts"><legend>Ship style</legend>' +
         radio('ships', 'sketch', stylePref() === 'sketch', 'Sketch', 'Hand-drawn ships on the sea.') +
         radio('ships', 'simple', stylePref() === 'simple', 'Simple', 'Plain shaded squares.') + '</fieldset>' : '') +
       '<button id="start" class="btn primary ready" type="button">Place ships</button></div>';
     var box = $('chooser');
     box.addEventListener('change', function (e) {
-      var t = e.target, o = SB.config(choice);
+      var t = e.target, o = choice;
       if (t.name === 'ships') { setStyle(t.value); return; }
       if (t.name === 'mode') o.mode = t.value;
-      else if (t.name === 'fleet') o.fleet = t.value;
+      else if (t.name === 'fleet') { o.fleet = t.value; delete o.mines; delete o.aa; }   // each fleet has its own default counts
       else if (t.name === 'turn') o.rule = t.value;
       else if (t.name === 'draw') o.draw = t.value;
+      else if (t.name === 'def') o.defenses = t.value === 'on';
       else if (t.id === 'o-touch') o.touch = t.checked;
-      choice = SB.config(o);
-      $('drawset').hidden = choice.mode !== 'special';
+      $('drawset').hidden = $('defset').hidden = o.mode !== 'special';
+      $('counts').hidden = !o.defenses;
+      showCounts();
+      saveSet(o);
+    });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('.step');
+      if (!b) return;
+      var k = b.dataset.k, dc = defCounts(choice), v = dc[k] + (+b.dataset.d), max = k === 'mines' ? SB.DEFS.mine[0] : SB.DEFS.aa[0];
+      if (v < 0 || v > max) return;
+      choice[k] = v;
+      showCounts();
       saveSet(choice);
     });
     $('start').addEventListener('click', startGame);
+  }
+  // Defense counts for these choices: the picked ones, else the fleet's defaults.
+  function defCounts(o) {
+    var c = SB.config({ fleet: o.fleet, mode: 'special', defenses: true, mines: o.mines, aa: o.aa });
+    return { mines: c.mines, aa: c.aa };
+  }
+  function counter(k, title, v, max) {
+    return '<div class="count" data-k="' + k + '"><span class="ct-t"><b>' + title + '</b><span>0 to ' + max + ' each</span></span>' +
+      '<span class="stepper"><button type="button" class="btn step" data-k="' + k + '" data-d="-1" aria-label="One ' + (k === 'mines' ? 'sea mine' : 'AA turret') + ' fewer">' +
+      '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>' +
+      '<output id="n-' + k + '" aria-live="polite">' + v + '</output>' +
+      '<button type="button" class="btn step" data-k="' + k + '" data-d="1" aria-label="One ' + (k === 'mines' ? 'sea mine' : 'AA turret') + ' more">' +
+      '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button></span></div>';
+  }
+  function showCounts() {
+    var dc = defCounts(choice);
+    ['mines', 'aa'].forEach(function (k) {
+      var max = k === 'mines' ? SB.DEFS.mine[0] : SB.DEFS.aa[0];
+      $('n-' + k).textContent = dc[k];
+      $('counts').querySelector('.step[data-k="' + k + '"][data-d="-1"]').disabled = dc[k] <= 0;
+      $('counts').querySelector('.step[data-k="' + k + '"][data-d="1"]').disabled = dc[k] >= max;
+    });
   }
   // Start placing with the chosen rules and a new seed (a new weapon draw). Ships already
   // placed stay when they still fit the rules.
   function startGame() {
     var keep = draft.slice(), old = st.cfg;
-    st = SB.create({ fleet: choice.fleet, touch: choice.touch, mode: choice.mode, rule: choice.rule, draw: choice.draw, seed: newSeed() });
+    var dc = defCounts(choice);
+    st = SB.create({ fleet: choice.fleet, touch: choice.touch, mode: choice.mode, rule: choice.rule, draw: choice.draw, seed: newSeed(),
+      pool: 2, defenses: choice.defenses, mines: dc.mines, aa: dc.aa });
     draft = old.fleet === st.cfg.fleet && !keep.some(function (x) { return SB.check(keep, x, st.cfg); }) ? keep : [];
+    ddraft = [];
     sel = null; rec = false;
-    saveSet(); save();
+    saveSet(choice); save();
     showSetup(0);
     window.scrollTo(0, 0);
   }
   function rulesText(c) {
     var t = (c.fleet === 'small' ? 'Small fleet, 8 × 8' : '10 × 10') + '. ' + (c.mode === 'special' ? 'Special weapons' : 'Classic');
     t += c.touch ? '. Ships may touch' : '';
+    if (c.defenses) t += '. Defenses: ' + c.mines + (c.mines === 1 ? ' sea mine, ' : ' sea mines, ') + c.aa + (c.aa === 1 ? ' AA turret' : ' AA turrets');
     return t + '. ' + RULE_TEXT[c.rule][0] + ': ' + RULE_TEXT[c.rule][1].charAt(0).toLowerCase() + RULE_TEXT[c.rule][1].slice(1);
   }
 
@@ -350,6 +434,22 @@
       tray.appendChild(b);
     });
     stage.appendChild(tray);
+    if (st.cfg.defenses && defSlots().length) {
+      var dtray = document.createElement('div');
+      dtray.className = 'def-tray'; dtray.id = 'dtray';
+      dtray.setAttribute('role', 'group'); dtray.setAttribute('aria-label', 'Your defenses');
+      dtray.innerHTML = '<p class="dt-h">Your defenses <span class="muted">hidden from ' + P(1 - p) + '</span></p>' + defSlots().map(function (x) {
+        return '<button type="button" class="btn defbtn" data-k="' + x.k + '" data-t="' + x.t + '">' + defIcon(x.t) + '<span>' + defName(x.t) + '</span></button>';
+      }).join('');
+      stage.appendChild(dtray);
+      dtray.addEventListener('click', function (e) {
+        var b = e.target.closest('.defbtn');
+        if (!b) return;
+        sel = sel === b.dataset.k ? null : b.dataset.k;
+        ghost = null;
+        renderSetup(); say();
+      });
+    }
     var tools = document.createElement('div');
     tools.className = 'tools';
     tools.innerHTML =
@@ -413,11 +513,13 @@
     $('rotate').addEventListener('click', rotate);
     $('random').addEventListener('click', function () {
       draft = SB.random(st.cfg); sel = null; ghost = null;
+      var slots = defSlots();
+      ddraft = SB.randomDefs(st.cfg, draft).map(function (d, k) { return { k: slots[k].k, t: d.t, at: d.at }; });
       save(); renderSetup();
-      msg('Ships placed at random. Press Ready, or move them.');
+      msg((st.cfg.defenses ? 'Ships and defenses' : 'Ships') + ' placed at random. Press Ready, or move them.');
     });
     $('clear').addEventListener('click', function () {
-      draft = []; sel = nextUnplaced(); ghost = null;
+      draft = []; ddraft = []; sel = nextUnplaced(); ghost = null;
       save(); renderSetup(); say();
     });
     ready.addEventListener('click', onReady);
@@ -449,10 +551,25 @@
 
   function placed(id) { return draft.filter(function (s) { return s.id === id; })[0] || null; }
   function shipOn(i) { return SB.shipAt(draft, i, size()); }
+  // Defenses to place this game, in order: the sea mines, then the AA turrets.
+  function defSlots() {
+    var out = [], k;
+    for (k = 0; k < st.cfg.mines; k++) out.push({ k: 'mine' + k, t: 'mine' });
+    for (k = 0; k < st.cfg.aa; k++) out.push({ k: 'aa' + k, t: 'aa' });
+    return out;
+  }
+  function isDef(k) { return /^(mine|aa)\d$/.test(k || ''); }
+  function dPlaced(k) { return ddraft.filter(function (d) { return d.k === k; })[0] || null; }
+  function defOn(i) { return ddraft.filter(function (d) { return d.at === i; })[0] || null; }
+  function defName(t) { return t === 'mine' ? 'Sea mine' : 'AA turret'; }
   function nextUnplaced() {
     var d = SB.shipsOf(st.cfg).filter(function (x) { return !placed(x.id); })[0];
-    return d ? d.id : null;
+    if (d) return d.id;
+    var k = defSlots().filter(function (x) { return !dPlaced(x.k); })[0];
+    return k ? k.k : null;
   }
+  // A ship on a square that holds a defense is refused.
+  function onDef(s) { return (SB.cells(s, size()) || []).some(function (i) { return !!defOn(i); }); }
   function bow(i, off, v) { var n = size(); return v ? i - off * n : i - off; }
   function cand(id, at, v) {
     var d = SB.shipDef(st.cfg, id), n = size();
@@ -460,9 +577,23 @@
   }
   // A cell index for the bow can wrap a row when dragging across; refuse that as off the sea.
   function fits(s, at) { var n = size(); return at >= 0 && at < n * n && SB.cells(s, n) !== null; }
-  var WHY = { bounds: 'Off the sea. Try another square.', overlap: 'Another ship is there.', touch: 'Ships may not touch, not even at a corner.' };
+  var WHY = { bounds: 'Off the sea. Try another square.', overlap: 'Another ship is there.', touch: 'Ships may not touch, not even at a corner.',
+    def: 'A defense is there. Tap it to pick it up first.', ship: 'Defenses go on empty water, not on a ship.', taken: 'Another defense is there.' };
+  // Put defense slot k on square i (or move it there).
+  function putDef(k, i) {
+    var slot = defSlots().filter(function (x) { return x.k === k; })[0], others = ddraft.filter(function (d) { return d.k !== k; });
+    var d = { k: k, t: slot.t, at: i }, err = SB.checkDef(st.cfg, draft, others, d);
+    if (err) { msg(WHY[err], 'bad'); renderSetup(); return; }
+    var was = dPlaced(k);
+    ddraft = others.concat([d]);
+    sel = was ? null : nextUnplaced();
+    save(); renderSetup();
+    var cell = setupSea.querySelector('.cell[data-i="' + i + '"]');
+    if (window.FX && cell) FX.pop(cell, 0.06);
+    say(defName(d.t) + ' hidden at ' + nm(i) + (d.t === 'aa' ? ', guarding rows ' + SB.guards(st.cfg, i).map(function (r) { return r + 1; }).join(' and ') + '.' : '.'));
+  }
   function preview(i, off, v) {
-    if (!sel || i < 0) { ghost = null; renderSetup(); return; }
+    if (!sel || i < 0 || isDef(sel)) { ghost = null; renderSetup(); return; }
     var s = placed(sel), vv = v != null ? v : (s ? s.v : vert), at = bow(i, off, vv);
     var c = cand(sel, at, vv), n = size();
     // Keep the ghost in the row/column the pointer is in.
@@ -473,11 +604,11 @@
       var r = c.r + (c.v ? k : 0), cc = c.c + (c.v ? 0 : k);
       if (r < n && cc < n) cs.push(r * n + cc);
     }
-    ghost = { cells: cs, bad: !!SB.check(draft, c, st.cfg), ship: c };
+    ghost = { cells: cs, bad: !!SB.check(draft, c, st.cfg) || onDef(c), ship: c };
     renderSetup();
   }
   function put(id, at, v) {
-    var s = cand(id, at, v), err = fits(s, at) ? SB.check(draft, s, st.cfg) : 'bounds';
+    var s = cand(id, at, v), err = fits(s, at) ? SB.check(draft, s, st.cfg) || (onDef(s) ? 'def' : null) : 'bounds';
     if (err) { msg(WHY[err], 'bad'); renderSetup(); return false; }
     var was = placed(id);
     draft = draft.filter(function (x) { return x.id !== id; }).concat([s]);
@@ -491,8 +622,16 @@
     return true;
   }
   function tapSetup(i) {
-    var on = shipOn(i);
+    var on = shipOn(i), dd = defOn(i);
     ghost = null;
+    if (dd) {
+      // Tap a placed defense: pick it up; tap again to leave it.
+      sel = sel === dd.k ? null : dd.k;
+      renderSetup();
+      say(sel ? defName(dd.t) + ' picked up. Tap empty water to move it.' : null);
+      return;
+    }
+    if (isDef(sel) && !on) { putDef(sel, i); return; }
     if (on) {
       // Tap a placed ship: pick it up (it stays put until you tap where it goes); tap again to put it down.
       sel = sel === on.id ? null : on.id;
@@ -506,6 +645,7 @@
     put(sel, i, s ? s.v : vert);
   }
   function rotate() {
+    if (isDef(sel)) { msg('Defenses take one square; there is nothing to turn.'); return; }
     var s = sel && placed(sel), n = size();
     if (!s) {
       vert = !vert;
@@ -530,7 +670,15 @@
   function say(t) {
     var left = SB.shipsOf(st.cfg).filter(function (d) { return !placed(d.id); });
     if (t) { msg(esc(t)); return; }
-    if (!left.length) msg('All ships placed. Press Ready, or tap a ship to move it.');
+    var dl = defSlots().filter(function (x) { return !dPlaced(x.k); });
+    if (isDef(sel)) {
+      var dt = defSlots().filter(function (x) { return x.k === sel; })[0].t;
+      msg(dt === 'mine' ? 'Hide a <b>Sea mine</b>: tap empty water. An Underwater attack that reaches it is stopped.'
+        : 'Place an <b>AA turret</b>: tap empty water. It guards its row and the row below from the first Air attack.');
+      return;
+    }
+    if (!left.length && dl.length) msg('All ships placed. Now hide your defenses: pick one below, then tap empty water.');
+    else if (!left.length) msg('All ' + (st.cfg.defenses ? 'ships and defenses' : 'ships') + ' placed. Press Ready, or tap one to move it.');
     else if (sel && !placed(sel)) {
       var d = SB.shipDef(st.cfg, sel);
       msg('Place the <b>' + d.name + '</b> (' + d.len + '): tap where its front goes. ' + (vert ? 'Down.' : 'Across.'));
@@ -538,7 +686,13 @@
   }
   function renderSetup() {
     if (screen !== 'setup' || !setupSea) return;
-    paint(setupSea, { kind: 'own', ships: named(draft), shots: [], fleet: [], ghost: ghost, sel: sel });
+    paint(setupSea, { kind: 'own', ships: named(draft), shots: [], fleet: [], ghost: ghost, sel: sel, defs: ddraft, guard: true });
+    Array.prototype.forEach.call(stage.querySelectorAll('.defbtn'), function (b) {
+      var on = dPlaced(b.dataset.k);
+      b.classList.toggle('placed', !!on);
+      b.setAttribute('aria-pressed', sel === b.dataset.k ? 'true' : 'false');
+      b.setAttribute('aria-label', defName(b.dataset.t) + ', ' + (on ? 'hidden at ' + nm(on.at) : 'not placed'));
+    });
     Array.prototype.forEach.call(stage.querySelectorAll('.shipbtn'), function (b) {
       var d = SB.shipDef(st.cfg, b.dataset.id), on = placed(b.dataset.id);
       b.classList.toggle('placed', !!on);
@@ -548,7 +702,7 @@
     Array.prototype.forEach.call(stage.querySelectorAll('[data-style]'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.style === stylePref()));
     });
-    var all = SB.validFleet(draft, st.cfg), rd = $('ready');
+    var all = SB.validFleet(draft, st.cfg) && (!st.cfg.defenses || SB.validDefs(ddraft, draft, st.cfg)), rd = $('ready');
     rd.disabled = !all;
     var rot = $('rotate');
     rot.setAttribute('aria-label', 'Rotate' + (sel && placed(sel) ? ' the ' + shipName(sel) : ', ships go ' + (vert ? 'down' : 'across')));
@@ -561,15 +715,17 @@
       SB.shipsOf(st.cfg).map(function (d) {
         var w = SB.weapon(st.load[p][d.id]);
         return '<li data-ship="' + d.id + '" data-w="' + w.id + '"><span class="lo-s">' + d.name + ' <span class="blocks" aria-hidden="true">' + new Array(d.len + 1).join('<i></i>') + '</span></span>' +
-          '<span class="lo-w">' + icon(w.id) + '<b>' + w.name + '</b><span class="lo-u">×' + w.uses + '</span></span>' +
+          '<span class="lo-w">' + icon(w.id) + '<b>' + w.name + '</b>' + typeMarks(w.id) + '<span class="lo-u">×' + w.uses + '</span></span>' +
           '<span class="sr-only">, ' + w.uses + (w.uses === 1 ? ' use' : ' uses') + '</span></li>';
-      }).join('') + '</ul><p class="lo-note">A weapon is lost when its ship sinks. How to play shows each one.</p>';
+      }).join('') + '</ul><p class="lo-note">A weapon is lost when its ship sinks. How to play shows each one' +
+      (st.cfg.defenses ? ', and what stops it.' : '.') + '</p>';
     return box;
   }
   function onReady() {
     var p = viewer;
-    if (!SB.setFleet(st, p, draft)) { msg('Place every ship first.', 'bad'); return; }
-    draft = []; sel = null; vert = false;
+    var defs = st.cfg.defenses ? ddraft.map(function (d) { return { t: d.t, at: d.at }; }) : undefined;
+    if (!SB.setFleet(st, p, draft, defs)) { msg(st.cfg.defenses ? 'Place every ship and defense first.' : 'Place every ship first.', 'bad'); return; }
+    draft = []; ddraft = []; sel = null; vert = false;
     save();
     if (p === 0) showCover(1, 'pass', 'Player 1\u2019s ships are hidden. Player 2 places ships next.');
     else showCover(0, 'pass', 'Both fleets are hidden. Player 1 fires first.');
@@ -589,6 +745,11 @@
     xbomb: '<path d="M4.5 4.5l15 15M19.5 4.5l-15 15"/><circle cx="12" cy="12" r="2.6"/>',
     sonar: '<path d="M12 3v18"/><path d="M8 8.5a5 5 0 0 0 0 7M16 8.5a5 5 0 0 1 0 7"/><path d="M4.8 5.5a9.5 9.5 0 0 0 0 13M19.2 5.5a9.5 9.5 0 0 1 0 13"/>',
     depth: '<rect x="6" y="9" width="12" height="11.5" rx="2"/><path d="M6 13h12M6 16.6h12M12 2.5v4.5M9.5 4.8 12 7.2l2.5-2.4"/>',
+    bomber: '<path d="M12 2.5v9M5 7.5l7-2 7 2M9.5 11.5h5"/><circle cx="7" cy="17" r="1.6"/><circle cx="12" cy="20.5" r="1.6"/><circle cx="17" cy="16" r="1.6"/>',
+    tbomber: '<path d="M12 2.5v7M6 6.5l6-2 6 2M10 9.5h4"/><path d="M8 15h9a2.2 2.2 0 0 1 0 4.4H8z"/><path d="M8 17.2H3"/>',
+    atomic: '<circle cx="12" cy="12" r="2.4"/><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="9.8" stroke-dasharray="2.2 2.6"/>',
+    dive: '<path d="M3.5 3.5 12 12"/><path d="M12 6.5V12H6.5"/><circle cx="17" cy="17" r="3.6"/><circle cx="17" cy="17" r=".9" fill="currentColor"/>',
+    sub: '<path d="M4.5 14h15a2.4 2.4 0 0 1 0 4.8h-15a2.4 2.4 0 0 1 0-4.8z"/><path d="M10 14v-2.4h4V14"/><path d="M6 10V3.5M4 5.5l2-2 2 2M18 10V3.5M16 5.5l2-2 2 2"/>',
     right: '<path d="M4 12h16M14 6l6 6-6 6"/>', left: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
     across: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', down: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'
   };
@@ -596,7 +757,22 @@
     return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[w] + '</svg>';
   }
   var VERB = { shot: 'Fire at', radar: 'Scan at', cross: 'Bomb at', air: 'Strike at', torpedo: 'Torpedo', scout: 'Scout', gun: 'Fire gun at',
-    twin: 'Fire at', xbomb: 'Bomb at', sonar: 'Sonar', depth: 'Drop at' };
+    twin: 'Fire at', xbomb: 'Bomb at', sonar: 'Sonar', depth: 'Drop at', bomber: 'Bomb at', tbomber: 'Torpedo', atomic: 'Drop at',
+    dive: 'Dive at', sub: 'Strike at' };
+  // Attack type marks (10 x 10): Air = a plane from above, Underwater = waves, Gun = a shell, Scan = rings.
+  var TYPE_SVG = {
+    air: '<path d="M5 1.2v7.6M1.2 5.8 5 4l3.8 1.8M3.4 8.8h3.2"/>',
+    under: '<path d="M1 3.8c1.2-1.1 2.3-1.1 3.4 0s2.3 1.1 3.4 0c.5-.4.9-.5 1.2-.4M1 7.2c1.2-1.1 2.3-1.1 3.4 0s2.3 1.1 3.4 0c.5-.4.9-.5 1.2-.4"/>',
+    gun: '<circle cx="5" cy="5" r="3.4"/><circle cx="5" cy="5" r=".9" fill="currentColor"/>',
+    scan: '<path d="M1.4 6.4a5.1 5.1 0 0 1 7.2 0M3.1 8a2.6 2.6 0 0 1 3.8 0"/><circle cx="5" cy="9.2" r=".6" fill="currentColor"/>'
+  };
+  // The type marks of weapon w (the Torpedo bomber has two), with their names for screen readers.
+  function typeMarks(w) {
+    var d = SB.weapon(w), ts = [d.type].concat(d.also ? [d.also] : []);
+    return '<span class="types" title="' + ts.map(function (t) { return SB.TYPES[t]; }).join(' + ') + '">' + ts.map(function (t) {
+      return '<svg class="ty ty-' + t + '" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">' + TYPE_SVG[t] + '</svg>';
+    }).join('') + '<span class="sr-only">' + ts.map(function (t) { return SB.TYPES[t]; }).join(' and ') + '</span></span>';
+  }
   var HINT = {
     shot: 'Single shot: one square.',
     radar: 'Radar: tap the middle of a 3 × 3 area. It tells how many ship squares there are not hit yet.',
@@ -608,11 +784,19 @@
     twin: 'Twin shot: tap two squares. Both are fired at.',
     xbomb: 'X bomb: tap the middle of an X of 5 squares.',
     sonar: 'Sonar: tap a column. It tells how many ship squares there are not hit yet.',
-    depth: 'Depth charge: tap the middle of a 3 × 3 area. 3 random squares in it are fired at.'
+    depth: 'Depth charge: tap the middle of a 3 × 3 area. 3 random squares in it are fired at.',
+    bomber: 'Bomber: tap a square for a 2 × 3 area (3 × 2 with the button next to Fire). 3 random squares in it are fired at.',
+    tbomber: 'Torpedo bomber: tap a row. A plane drops a Torpedo that runs in from the edge until it hits a ship.',
+    atomic: 'Atomic bomb: tap the middle of a 3 × 3 area. Every square in it is fired at.',
+    dive: 'Dive bomb: tap a square. If it misses but a ship square not hit yet is right next to it, it hits that square.',
+    sub: 'Sub strike: tap a spot of 3 squares across. From each one a shot runs up or down until it meets something.'
   };
+  // Weapons whose shots travel (preview: new squares only, with chevrons) and weapons that fire at random squares of an area.
+  var RUN = { torpedo: 1, tbomber: 1 }, RANDOM = { depth: 1, bomber: 1 };
+  var DIRS0 = { torpedo: 'left', tbomber: 'left', air: 'across', scout: 'across', bomber: 'across' };
   // Weapons that only tell (no shots).
   var INFO = { radar: 1, sonar: 1, scout: 1 };
-  var targetSea = null, ownSea = null, wpn = 'shot', dirs = { torpedo: 'left', air: 'across', scout: 'across' }, picks = [], aim2 = -1, pityTurn = false;
+  var targetSea = null, ownSea = null, wpn = 'shot', dirs = Object.assign({}, DIRS0), picks = [], aim2 = -1, pityTurn = false;
   function col(i) { return SB.COLS[i % size()]; }
   function scanBadge(x) {
     if (x.w === 'scout') return '<span class="scan-n s-scout" aria-hidden="true"><svg viewBox="0 0 10 10">' + (x.n ? '<path d="M2.2 5.3 4.2 7.3 7.9 3"/>' : '<path d="M2.6 5h4.8"/>') + '</svg></span>';
@@ -632,7 +816,7 @@
   function row(i) { return Math.floor(i / size()) + 1; }
   function pickFor(i) { var q = { w: wpn, at: i }; if (dirs[wpn]) q.dir = dirs[wpn]; if (wpn === 'twin') q.at2 = aim2; return q; }
   function tgt(i) {
-    if (wpn === 'torpedo' || (wpn === 'scout' && dirs.scout === 'across')) return 'row ' + row(i);
+    if (RUN[wpn] || (wpn === 'scout' && dirs.scout === 'across')) return 'row ' + row(i);
     if (wpn === 'sonar' || wpn === 'scout') return 'column ' + col(i);
     if (wpn === 'twin' && aim2 >= 0) return nm(i) + ', ' + nm(aim2);
     return nm(i);
@@ -649,7 +833,7 @@
 
   function showBattle(p) {
     // Each turn starts on the single shot, Torpedo from the left, Air strike across.
-    screen = 'battle'; viewer = p; aim = -1; aim2 = -1; picks = []; wpn = 'shot'; dirs = { torpedo: 'left', air: 'across', scout: 'across' };
+    screen = 'battle'; viewer = p; aim = -1; aim2 = -1; picks = []; wpn = 'shot'; dirs = Object.assign({}, DIRS0);
     pityTurn = st.cfg.pity && SB.movesLeft(st) === 2;
     setBand(p, P(p) + '\u2019s turn');
     var o = 1 - p, sp = special();
@@ -674,7 +858,7 @@
       arms.setAttribute('role', 'group'); arms.setAttribute('aria-label', 'Your weapons');
       arms.innerHTML = SB.armsOf(st, p).map(function (d, k) {
         return '<button type="button" class="btn arm" data-w="' + d.id + '" title="' + d.name + ' (' + (k + 1) + ')">' + icon(d.id) +
-          '<span class="an">' + d.short + '</span><span class="ac"></span></button>';
+          (d.ship ? typeMarks(d.id) : '') + '<span class="an">' + d.short + '</span><span class="ac"></span></button>';
       }).join('');
       dock.insertAdjacentHTML('beforeend', '<p class="dock-h">Your weapons <span class="muted">pick one, then tap the sea</span></p>');
       dock.appendChild(arms);
@@ -724,11 +908,19 @@
     var sunkO = named(SB.sunkShips(st, o)), sunkP = named(SB.sunkShips(st, p));
     // The squares the aimed weapon would cover (a Torpedo: the new squares on its row).
     var pv = aim >= 0 ? (wpn === 'twin' ? (aim2 >= 0 ? [aim, aim2] : [aim]) : SB.area(st.cfg, wpn, aim, dirs[wpn])) : null;
-    if (pv && wpn === 'torpedo') pv = pv.filter(function (i) { return st.shots[p].indexOf(i) < 0; });
+    if (pv && RUN[wpn]) pv = pv.filter(function (i) { return st.shots[p].indexOf(i) < 0; });
+    // Sub strike: its spot, and the squares its shots may run through (up or down, not known yet).
+    var pvCol = null;
+    if (pv && wpn === 'sub') {
+      pvCol = {};
+      SB.subReach(st.cfg, aim).forEach(function (i) { if (pv.indexOf(i) < 0 && st.shots[p].indexOf(i) < 0) pvCol[i] = 'reach'; });
+    }
     // Target: only what p has learned. Sunk ships drawn with their outline; nothing else of o's fleet.
     paint(targetSea, { kind: 'target', ships: sunkO, sunk: sunkO, shots: st.shots[p], fleet: st.fleets[o],
-      aim: aim, aim2: wpn === 'twin' ? aim2 : -1, pv: pv, pvKind: wpn, pvDir: dirs[wpn], picks: picks, scans: st.scans[p], last: lastSet(p) });
-    paint(ownSea, { kind: 'view', ships: named(st.fleets[p]), sunk: sunkP, shots: st.shots[o], fleet: st.fleets[p], last: lastSet(o) });
+      aim: aim, aim2: wpn === 'twin' ? aim2 : -1, pv: pv, pvKind: wpn, pvDir: dirs[wpn], pvCol: pvCol, picks: picks, scans: st.scans[p], last: lastSet(p),
+      defs: SB.shownDefs(st, p) });
+    paint(ownSea, { kind: 'view', ships: named(st.fleets[p]), sunk: sunkP, shots: st.shots[o], fleet: st.fleets[p], last: lastSet(o),
+      defs: st.defs[p], guard: true });
     var hitsOn = SB.hits(st, o);
     ownSea.querySelector('.grid').setAttribute('aria-label', 'Your fleet: ' + st.shots[o].length + ' squares fired at, ' + hitsOn + ' hits' +
       (sunkP.length ? ', sunk: ' + sunkP.map(function (s) { return s.name; }).join(', ') : ''));
@@ -768,9 +960,10 @@
     var dirB = $('dir'), dd = sp && dirs[wpn];
     dirB.hidden = !dd || !!passing;
     if (dd) {
-      var lab = wpn === 'scout' ? { across: 'Row', down: 'Column' }[dd] : { left: 'From left', right: 'From right', across: 'Across', down: 'Down' }[dd];
+      var lab = wpn === 'scout' ? { across: 'Row', down: 'Column' }[dd] : wpn === 'bomber' ? { across: '2 × 3', down: '3 × 2' }[dd] :
+        { left: 'From left', right: 'From right', across: 'Across', down: 'Down' }[dd];
       dirB.innerHTML = icon(dd === 'left' ? 'right' : dd === 'right' ? 'left' : dd) + ' <span>' + lab + '</span>';
-      dirB.setAttribute('aria-label', (wpn === 'torpedo' ? 'Torpedo comes in ' : wpn === 'scout' ? 'Scout plane flies over a ' : 'Air strike goes ') + lab.toLowerCase() + '. Change (R)');
+      dirB.setAttribute('aria-label', (RUN[wpn] ? wName(wpn) + ' comes in ' : wpn === 'scout' ? 'Scout plane flies over a ' : wpn === 'bomber' ? 'Bomber area ' : 'Air strike goes ') + lab.toLowerCase() + '. Change (R)');
     }
     var fire = $('fire'), text;
     if (st.cfg.salvo) {
@@ -805,7 +998,8 @@
     if (aim >= 0 && SB.checkTurn(st, picks.concat([pickFor(aim)]))) aim = -1;
     renderBattle();
     if (aim >= 0) previewMsg();
-    else msg(wpn === 'torpedo' ? 'The Torpedo comes in from the ' + dirs.torpedo + '.' : wpn === 'scout' ? 'The Scout plane flies over a ' + (dirs.scout === 'down' ? 'column.' : 'row.') : 'The Air strike goes ' + dirs.air + '.');
+    else msg(RUN[wpn] ? 'The ' + wName(wpn) + ' comes in from the ' + dirs[wpn] + '.' : wpn === 'scout' ? 'The Scout plane flies over a ' + (dirs.scout === 'down' ? 'column.' : 'row.') :
+      wpn === 'bomber' ? 'The Bomber covers ' + (dirs.bomber === 'down' ? '3 rows by 2 columns.' : '2 rows by 3 columns.') : 'The Air strike goes ' + dirs.air + '.');
   }
   function previewMsg() {
     var cs = SB.area(st.cfg, wpn, aim, dirs[wpn]), t;
@@ -819,7 +1013,13 @@
       var dn = cs.filter(function (i) { return st.shots[viewer].indexOf(i) < 0; }).length;
       t = 'Depth charge at ' + nm(aim) + ': <b>' + Math.min(3, dn) + ' random ' + (Math.min(3, dn) === 1 ? 'square' : 'squares') + '</b> of the ' + dn + ' new ones here?';
     }
-    else if (wpn === 'torpedo') t = 'Torpedo along <b>row ' + row(aim) + '</b>, from the ' + dirs.torpedo + '?';
+    else if (RUN[wpn]) t = wName(wpn) + ' along <b>row ' + row(aim) + '</b>, from the ' + dirs[wpn] + '?';
+    else if (wpn === 'bomber') {
+      var bn = cs.filter(function (i) { return st.shots[viewer].indexOf(i) < 0; }).length;
+      t = 'Bomber at ' + nm(aim) + ': <b>' + Math.min(3, bn) + ' random ' + (Math.min(3, bn) === 1 ? 'square' : 'squares') + '</b> of the ' + bn + ' new ones here?';
+    }
+    else if (wpn === 'sub') t = 'Sub strike from <b>' + nm(cs[0]) + ' to ' + nm(cs[2]) + '</b>? Each of its 3 shots runs up or down until it meets something.';
+    else if (wpn === 'dive') t = 'Dive bomb at <b>' + nm(aim) + '</b>? If it misses next to a ship, it hits the ship.';
     else {
       var fresh = cs.filter(function (i) { return st.shots[viewer].indexOf(i) < 0; }).length;
       t = wName(wpn) + ' on <b>' + fresh + (fresh < cs.length ? ' new' : '') + (fresh === 1 ? ' square' : ' squares') + '</b> at ' + nm(aim) + '?';
@@ -912,6 +1112,23 @@
   function tally(h, m) { return (h ? h + (h === 1 ? ' hit' : ' hits') : 'No hits') + ', ' + m + (m === 1 ? ' miss' : ' misses'); }
   function countText(n) { return n === 0 ? 'no hidden ship squares' : n + ' hidden ship ' + (n === 1 ? 'square' : 'squares'); }
   function sunkText(ids) { return ids.map(sunkLabel).join('. '); }
+  // Defenses an action met, as the attacker hears it ("Your Torpedo hit a sea mine at E5 and was stopped.").
+  function defMine(a) {
+    return (a.defs || []).map(function (x) {
+      if (x.how === 'shot') return ' ' + (x.t === 'mine' ? 'Mine' : 'Turret') + ' destroyed at ' + nm(x.at) + '.';
+      if (x.t === 'aa') return ' Your ' + wName(a.w) + ' was shot down by an AA turret at ' + nm(x.at) + '.';
+      if (a.w === 'sub' && x.how === 'stop') return ' One shot hit a sea mine at ' + nm(x.at) + ' and was stopped.';
+      return ' Your ' + wName(a.w) + ' hit a sea mine at ' + nm(x.at) + ' and was stopped.';
+    }).join('');
+  }
+  // The same, as the defender hears it.
+  function defTheirs(by, a) {
+    return (a.defs || []).map(function (x) {
+      if (x.how === 'shot') return ' Your ' + (x.t === 'mine' ? 'sea mine' : 'AA turret') + ' at ' + nm(x.at) + ' was destroyed.';
+      if (x.t === 'aa') return ' Your AA turret at ' + nm(x.at) + ' shot it down.';
+      return ' It hit your sea mine at ' + nm(x.at) + (a.nul ? ' and was stopped.' : ', which stopped ' + (a.w === 'sub' ? 'one shot.' : 'it.'));
+    }).join('');
+  }
   // What the player who moved learns: one line for the whole turn.
   function describe(acts) {
     var hits = 0, miss = 0, sunk = [], scans = [], h;
@@ -923,17 +1140,24 @@
     var a = acts[0];
     if (acts.length > 1) {
       h = 'Salvo: <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '') +
-        scans.map(function (s) { return ' ' + scanShort(s) + '.'; }).join('');
-    } else if (a.w === 'radar') h = 'Radar at ' + nm(a.at) + ': <b>' + countText(a.n) + '</b>.';
+        scans.filter(function (s) { return !s.nul; }).map(function (s) { return ' ' + scanShort(s) + '.'; }).join('') + acts.map(defMine).join('');
+    } else if (a.nul) h = '<b>' + defMine(a).trim().replace(/^Your /, 'Your ') + '</b> Nothing was fired at.';
+    else if (a.w === 'radar') h = 'Radar at ' + nm(a.at) + ': <b>' + countText(a.n) + '</b>.';
     else if (a.w === 'sonar') h = 'Sonar, column ' + col(a.at) + ': <b>' + countText(a.n) + '</b>.';
     else if (a.w === 'scout') h = 'Scout plane, ' + (a.dir === 'down' ? 'column ' + col(a.at) : 'row ' + row(a.at)) + ': <b>' +
       (a.n ? 'yes</b>, a ship square not hit yet is there.' : 'no</b> ship squares not hit yet there.');
     else if (a.w === 'twin') h = 'Twin shot at ' + nm(a.at) + ' and ' + nm(a.at2) + ': <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '');
     else if (a.w === 'shot') h = '<b>' + (sunk.length ? sunkLabel(sunk[0]) : hits ? 'Hit' : 'Miss') + '</b> at ' + nm(a.at) + '.';
-    else if (a.w === 'torpedo') {
-      h = 'Torpedo, row ' + row(a.at) + ': ' + (hits ? '<b>' + (sunk.length ? sunkLabel(sunk[0]) : 'Hit') + '</b> at ' + nm(a.cells[a.cells.length - 1]) + '.'
-        : '<b>Miss</b>. It crossed the whole row.');
-    } else h = wName(a.w) + ' at ' + nm(a.at) + ': <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '');
+    else if (RUN[a.w]) {
+      var end = a.cells[a.cells.length - 1], met = (a.defs || []).filter(function (x) { return x.how !== 'shot'; }).length;
+      h = wName(a.w) + ', row ' + row(a.at) + ': ' + (hits ? '<b>' + (sunk.length ? sunkLabel(sunk[0]) : 'Hit') + '</b> at ' + nm(end) + '.'
+        : met || a.defs ? '<b>Miss</b>.' : '<b>Miss</b>. It crossed the whole row.') + defMine(a);
+    } else if (a.w === 'dive' && a.to != null) {
+      h = 'Dive bomb at ' + nm(a.at) + ' swerved to ' + nm(a.to) + ': <b>' + (sunk.length ? sunkLabel(sunk[0]) : 'Hit') + '</b>.';
+    } else if (a.w === 'sub') {
+      h = 'Sub strike from ' + nm(SB.area(st.cfg, 'sub', a.at)[0]) + ': <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '') + defMine(a);
+    } else h = wName(a.w) + ' at ' + nm(a.at) + ': <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '') + defMine(a);
+    if (acts.length === 1 && (a.w === 'shot' || a.w === 'twin' || (a.w === 'dive' && a.to != null))) h += defMine(a);
     return { html: h, hit: hits > 0, sunk: sunk };
   }
   // What the other player is told when their turn starts.
@@ -941,16 +1165,22 @@
   function incoming(l) {
     var by = P(l.p), hits = 0, miss = 0, sunk = [];
     l.acts.forEach(function (x) { if (!INFO[x.w]) { hits += x.hits; miss += x.cells.length - x.hits; } sunk = sunk.concat(x.sunk); });
-    if (l.acts.length > 1 && st.cfg.salvo) return by + ' fired a salvo of ' + l.acts.length + ': <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '');
+    if (l.acts.length > 1 && st.cfg.salvo) return by + ' fired a salvo of ' + l.acts.length + ': <b>' + tally(hits, miss) + '</b>.' + (sunk.length ? ' ' + sunkText(sunk) + '.' : '') +
+      l.acts.map(function (a) { return a.defs ? ' ' + (a.w === 'shot' ? 'A shot' : 'The ' + wName(a.w)) + ':' + defTheirs(by, a) : ''; }).join('');
     return l.acts.map(function (a) { return incomingOne(by, a); }).join(' ');
   }
   function incomingOne(by, a) {
     var s = a.sunk.length ? ' ' + sunkText(a.sunk) + '.' : '', t = tally(a.hits, a.cells.length - a.hits);
+    if (a.nul) return by + ' used the ' + wName(a.w) + (a.w === 'shot' ? '' : ' at ' + nm(a.at)) + '.' + defTheirs(by, a) + ' <b>Nothing was fired at.</b>';
+    return incomingBase(by, a, s, t) + defTheirs(by, a);
+  }
+  function incomingBase(by, a, s, t) {
     if (a.w === 'shot') return by + ' fired at ' + nm(a.at) + ': <b>' + (a.sunk.length ? sunkLabel(a.sunk[0]) : a.hits ? 'Hit' : 'Miss') + '</b>.';
     if (a.w === 'radar') return by + ' used the Radar around ' + nm(a.at) + '.';
     if (a.w === 'sonar') return by + ' used the Sonar on column ' + col(a.at) + '.';
     if (a.w === 'scout') return by + ' sent the Scout plane over ' + (a.dir === 'down' ? 'column ' + col(a.at) : 'row ' + row(a.at)) + '.';
-    if (a.w === 'torpedo') return by + ' sent a Torpedo along row ' + row(a.at) + ': <b>' + (a.hits ? 'Hit' : 'Miss') + '</b>.' + s;
+    if (RUN[a.w]) return by + ' sent a' + (a.w === 'torpedo' ? ' Torpedo' : ' Torpedo bomber') + ' along row ' + row(a.at) + ': <b>' + (a.hits ? 'Hit' : 'Miss') + '</b>.' + s;
+    if (a.w === 'dive' && a.to != null) return by + ' sent a Dive bomb at ' + nm(a.at) + '. It swerved to ' + nm(a.to) + ': <b>Hit</b>.' + s;
     if (a.w === 'twin') return by + ' fired a Twin shot at ' + nm(a.at) + ' and ' + nm(a.at2) + ': <b>' + t + '</b>.' + s;
     return by + ' used the ' + wName(a.w) + ' at ' + nm(a.at) + ': <b>' + t + '</b>.' + s;
   }
@@ -982,6 +1212,8 @@
       sunk = sunk.concat(a.sunk);
       setTimeout(function () {
         if (targetSea !== sea0) return;
+        defFx(a, el);
+        if (a.nul) return;
         if (INFO[a.w] && a.w !== 'radar') {
           // Sonar and Scout: a sweep along the line, then the result pops.
           FX.sweep(a.cells.map(el).filter(Boolean), pencil);
@@ -1001,9 +1233,10 @@
           setTimeout(function () { if (mid && targetSea === sea0) FX.pop(mid.querySelector('.scan-n') || mid, 0.3); }, 260);
           return;
         }
-        var els = a.cells.map(el).filter(Boolean), step = a.w === 'torpedo' ? 28 : 0;
-        if (a.w === 'torpedo' || a.w === 'air') FX.sweep(els, pencil);       // the trail
-        if (a.w === 'cross' || a.w === 'xbomb' || a.w === 'depth') FX.burst(el(a.at), 12, 0.9);   // the blast
+        var els = a.cells.map(el).filter(Boolean), step = RUN[a.w] || a.w === 'sub' ? 28 : 0;
+        if (RUN[a.w] || a.w === 'air' || a.w === 'sub') FX.sweep(els, pencil);       // the trail
+        if (a.w === 'cross' || a.w === 'xbomb' || a.w === 'depth' || a.w === 'bomber') FX.burst(el(a.at), 12, 0.9);   // the blast
+        if (a.w === 'atomic') { FX.burst(el(a.at), 26, 1.5); FX.glow(el(a.at), spot, 600); }
         if (a.w === 'gun' && els[0]) FX.burst(els[0], 12, 0.9);
         els.forEach(function (e, j) {
           setTimeout(function () {
@@ -1029,6 +1262,17 @@
       FX.badge(g, win ? 'Fleet sunk' : sunk.length > 1 ? 'Sunk: ' + sunk.length + ' ships' : 'Sunk: ' + shipName(sunk[0]), { place: 'over', ms: 1100 });
     }, Math.min(r.acts.length - 1, 4) * 150 + 120);
   }
+  // A defense going off on the target sea: a flak burst (AA turret, spot red) or an underwater
+  // blast (sea mine: a pencil ring that swells). Under 0.7 s; reduced motion keeps the colour ring only.
+  function defFx(a, el) {
+    (a.defs || []).forEach(function (x) {
+      var e = el(x.at);
+      if (!e || x.how === 'shot') return;
+      if (x.t === 'aa') { FX.glow(e, cssVar('--spot'), 560); FX.burst(e, 16, 1.1, ['--spot', '--fg', '--muted']); FX.pop(e, 0.18); }
+      else { FX.glow(e, cssVar('--pencil'), 680); FX.burst(e, 10, 0.6, ['--pencil', '--muted']); FX.pop(e, 0.1); }
+    });
+    if (a.defs && a.defs.some(function (x) { return x.how !== 'shot'; })) FX.vibrate(18);
+  }
   function finishSoon() {
     setTimeout(function () { passing = false; finish(); showOver(true); }, WIN_MS);
   }
@@ -1045,7 +1289,7 @@
   }
   function newGame() {
     clearTimeout(passTimer); passing = false;
-    st = SB.create(readSet()); draft = []; sel = null; vert = false; rec = false;
+    st = SB.create(readSet()); draft = []; ddraft = []; sel = null; vert = false; rec = false;
     save();
     hideCover();
     showChooser();
@@ -1061,6 +1305,15 @@
       special: st.cfg.mode === 'special' ? 1 : 0, salvo: st.cfg.salvo ? 1 : 0, again: st.cfg.again ? 1 : 0, pity: st.cfg.pity ? 1 : 0 } };
     // Weapon uses this game, both players together (Special mode only).
     if (st.cfg.mode === 'special') SB.WEAPONS.forEach(function (d) { if (d.uses) r.extra[d.id] = (st.used[0][d.id] || 0) + (st.used[1][d.id] || 0); });
+    // Defenses this game, both players together: games with them, times one went off, whole attacks
+    // it stopped (nullified), and defenses destroyed by fire.
+    if (st.cfg.defenses) {
+      var all = st.defs[0].concat(st.defs[1]);
+      r.extra.defenses = 1;
+      r.extra.defTrig = all.filter(function (d) { return d.end === 'stop' || d.end === 'null'; }).length;
+      r.extra.defNull = all.filter(function (d) { return d.end === 'null'; }).length;
+      r.extra.defShot = all.filter(function (d) { return d.end === 'shot'; }).length;
+    }
     // Best accuracy compares single shots only, so Special games do not set it.
     if (acc != null && sank && st.cfg.mode !== 'special') r.score = acc;
     if (window.Stats) Stats.record('seabattle', r);
@@ -1110,7 +1363,7 @@
       f.appendChild(s);
       box.appendChild(f);
       var sunk = named(SB.sunkShips(st, p));
-      paint(s, { kind: 'view', ships: named(st.fleets[p]), sunk: sunk, shots: st.shots[o], fleet: st.fleets[p] });
+      paint(s, { kind: 'view', ships: named(st.fleets[p]), sunk: sunk, shots: st.shots[o], fleet: st.fleets[p], defs: st.defs[p] });
       s.querySelector('.grid').setAttribute('aria-label', P(p) + '\u2019s fleet, ' + SB.hits(st, o) + ' of ' +
         st.fleets[p].reduce(function (t, x) { return t + x.len; }, 0) + ' ship squares hit');
     });

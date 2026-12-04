@@ -94,9 +94,13 @@ async function serve(dir) {
   };
   const tapCell = (i) => page.click(`.sea-target .cell[data-i="${i}"]`);
   // The New game screen: pick options by their input ids (m-, f-, t-, d-, o-touch), then Place ships.
+  // v1.15.0: Defenses are on by default in Special mode; the checks from before them turn them
+  // off (random defenses would stop weapons at random). Pass 'df-on' to keep them on.
   const choose = async (ids) => {
     await page.waitForSelector('#chooser');
-    for (const id of ids || []) await page.click(`label:has(#${id})`);
+    for (const id of ids || []) if (id !== 'df-on') await page.click(`label:has(#${id})`);
+    if (await page.isVisible('#defset') && !(ids || []).includes('df-on') && await page.isChecked('#d-on')) await page.click('label:has(#d-off)');
+    if ((ids || []).includes('df-on') && await page.isChecked('#d-off')) await page.click('label:has(#d-on)');
     await page.click('#start');
     await page.waitForSelector('.sea-own .cell');
   };
@@ -131,8 +135,8 @@ async function serve(dir) {
     'a first game opens on the New game screen with Special weapons picked, no board');
   check(await page.isChecked('#f-classic') && await page.isChecked('#t-normal') && await page.isChecked('#d-same') && !(await page.isChecked('#o-touch')),
     'defaults: 10 x 10, Turn rule Normal, Weapon draw Same for both, Ships may touch off');
-  check(await page.locator('.chooser .opt').count() === 11 && (await page.textContent('#chooser')).includes('Lose a ship, and your next turn has 2 shots'),
-    'every option has a one-line explanation (fleet, touch, 4 turn rules, 2 draws, 2 ship styles)');
+  check(await page.locator('.chooser .opt').count() === 13 && (await page.textContent('#chooser')).includes('Lose a ship, and your next turn has 2 shots'),
+    'every option has a one-line explanation (fleet, touch, 4 turn rules, 2 draws, 2 ship styles, Defenses on / off)');
   check(await page.isChecked('#s-sketch') && await page.getAttribute('html', 'data-ships') === 'sketch', 'Ship style: Sketch by default');
   await page.click('label:has(#m-classic)');
   check(await page.isHidden('#drawset'), 'Classic hides the Weapon draw');

@@ -1,4 +1,4 @@
-// Logic tests for Sea Battle (v1.11.0, weapons draw + turn rules v1.12.0). Run: node --test tests/logic-seabattle.test.js
+// Logic tests for Sea Battle (v1.11.0, weapons draw + turn rules v1.12.0, defenses + pool v2 v1.15.0). Run: node --test tests/logic-seabattle.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const SB = require('../games/seabattle/seabattle.js');
@@ -218,9 +218,11 @@ test('modes: Classic by default; weapons per fleet; an old Salvo + hit-again pai
     ['shot', 'air', 'scout', 'cross', 'gun', 'twin', 'xbomb', 'radar', 'sonar', 'torpedo', 'depth']);
   assert.deepEqual(SB.weaponsOf(SB.config({ mode: 'special', fleet: 'small' })).map((w) => w.id),
     ['shot', 'cross', 'gun', 'twin', 'xbomb', 'radar', 'sonar', 'torpedo', 'depth'], 'Small fleet: no Carrier, so no Air strike or Scout');
+  // v1.15.0 adds Bomber, Torpedo bomber, Atomic bomb, Dive bomb and Sub strike (pool v2 only).
   assert.deepEqual(SB.WEAPONS.map((w) => [w.id, w.uses, w.ship]), [['shot', 0, null], ['air', 1, 'carrier'], ['scout', 1, 'carrier'],
-    ['cross', 1, 'battleship'], ['gun', 1, 'battleship'], ['twin', 1, 'cruiser'], ['xbomb', 1, 'cruiser'],
-    ['radar', 2, 'submarine'], ['sonar', 2, 'submarine'], ['torpedo', 1, 'destroyer'], ['depth', 1, 'destroyer']]);
+    ['bomber', 1, 'carrier'], ['tbomber', 1, 'carrier'], ['atomic', 1, 'carrier'],
+    ['cross', 1, 'battleship'], ['gun', 1, 'battleship'], ['dive', 1, 'battleship'], ['twin', 1, 'cruiser'], ['xbomb', 1, 'cruiser'],
+    ['radar', 2, 'submarine'], ['sonar', 2, 'submarine'], ['sub', 1, 'submarine'], ['torpedo', 1, 'destroyer'], ['depth', 1, 'destroyer']]);
   assert.deepEqual(SB.armsOf(game({ mode: 'special' }), 0).map((w) => w.id), ['shot', 'air', 'cross', 'twin', 'radar', 'torpedo'], 'one weapon per ship, fleet order');
   assert.equal(SB.config({ again: true, salvo: true }).again, false, 'hit-again is off with Salvo');
   assert.equal(SB.config({ again: true }).again, true);
@@ -401,15 +403,16 @@ test('save format: v3 round trip with weapons; a v1 Classic game from before sti
   assert.equal(SB.restore({ ...st, used: [{ radar: 3 }, {}] }), null, 'more uses than a weapon has');
   assert.equal(SB.restore({ ...st, used: [{ laser: 1 }, {}] }), null, 'an unknown weapon');
   assert.equal(SB.restore({ ...st, scans: [[{ at: 200, n: 1 }], []] }), null, 'a scan off the sea');
-  assert.equal(SB.restore({ ...st, v: 4 }), null, 'an unknown format');
+  assert.equal(SB.restore({ ...st, v: 5 }), null, 'an unknown format');
   // Exactly what v1.11.0 before weapons saved mid-battle (og.seabattle.v1).
   const v1 = { v: 1, cfg: { fleet: 'classic', size: 10, touch: false, again: true }, phase: 'battle', turn: 0,
     fleets: [ROWS(), ROWS()], shots: [[0, 1], [50]], winner: null, reason: null,
     last: { p: 1, idx: 50, res: 'miss', ship: null }, draft: [], rec: false };
   const old = SB.restore(JSON.parse(JSON.stringify(v1)));
   assert.ok(old, 'v1 restores');
-  assert.equal(old.v, 3);
-  assert.deepEqual(old.cfg, { fleet: 'classic', size: 10, touch: false, mode: 'classic', rule: 'again', draw: 'same', salvo: false, again: true, pity: false });
+  assert.equal(old.v, 4);
+  assert.deepEqual(old.cfg, { fleet: 'classic', size: 10, touch: false, mode: 'classic', rule: 'again', draw: 'same', salvo: false, again: true, pity: false,
+    pool: 1, defenses: false, mines: 0, aa: 0 });
   assert.deepEqual(old.shots, [[0, 1], [50]]);
   assert.deepEqual(old.used, [{}, {}]);
   assert.deepEqual(old.last, { p: 1, acts: [{ w: 'shot', at: 50, cells: [50], hits: 0, sunk: [] }] });
@@ -654,4 +657,310 @@ test('sketch: one drawing per ship type, the same every time, sized len x 1 squa
   assert.equal(SK2.svg('carrier', 5, false), SK.svg('carrier', 5, false), 'a fixed seed: the same drawing in a fresh page');
   assert.equal(SK.svg('nothing', 2, false), '', 'an unknown ship draws nothing');
   assert.equal(require('../games/seabattle/sketch.js')(undefined), null, 'no Rough.js: no sketches (the UI falls back to Simple)');
+});
+
+// ---- v1.15.0: attack types, pool v2 (Bomber, Torpedo bomber, Atomic bomb, Dive bomb, Sub strike), defenses ----
+// Both fleets are ROWS(). Player 1 attacks Player 2's sea, which holds `defs`.
+// Water rows: 1, 3, 5, 7, 9. Row 0: Carrier 0-4, water 5-9.
+const M = (at) => ({ t: 'mine', at }), T = (at) => ({ t: 'aa', at });
+function dgame(w, defs, o = {}) {
+  const mines = defs.filter((d) => d.t === 'mine').length, aa = defs.length - mines;
+  const load = { carrier: 'air', battleship: 'cross', cruiser: 'twin', submarine: 'radar', destroyer: 'torpedo', ...w };
+  const st = SB.create({ mode: 'special', pool: 2, defenses: true, mines, aa, seed: 1, load: [load, load], ...o });
+  assert.ok(SB.setFleet(st, 0, ROWS(), SB.randomDefs(st.cfg, ROWS(), SB.rng(9))));
+  assert.ok(SB.setFleet(st, 1, ROWS(), defs), 'defenses accepted');
+  return st;
+}
+const def = (st, at) => st.defs[1].find((d) => d.at === at);
+const one = (st, q) => SB.turn(st, [q]).acts[0];
+
+test('attack types: every weapon has one; the Torpedo bomber is Air and Underwater', () => {
+  const by = (t) => SB.WEAPONS.filter((w) => SB.isType(w, t)).map((w) => w.id);
+  assert.deepEqual(by('air'), ['air', 'scout', 'bomber', 'tbomber', 'atomic', 'dive']);
+  assert.deepEqual(by('under'), ['tbomber', 'sub', 'torpedo', 'depth']);
+  assert.deepEqual(by('gun'), ['shot', 'cross', 'gun', 'twin', 'xbomb']);
+  assert.deepEqual(by('scan'), ['radar', 'sonar']);
+  assert.ok(SB.WEAPONS.every((w) => SB.TYPES[w.type]));
+});
+
+test('pool v1: the draws and Depth charges of v1.12.0 seeds are unchanged', () => {
+  const fx = require('./fixtures/seabattle-pool-v1.json');
+  const enc = (m) => Object.keys(m).map((id) => 'ab'[SB.POOLS[1][id].indexOf(m[id])]).join('');
+  for (let seed = 1; seed <= 200; seed++) {
+    const L = (o) => SB.create({ mode: 'special', seed, ...o }).load.map(enc).join(' ');
+    const d = SB.depthCells(SB.create({ mode: 'special', seed }), seed % 2, (seed * 7) % 100, [1, 2, 3].slice(0, seed % 4)).join(',');
+    assert.equal([L({}), L({ draw: 'own' }), L({ fleet: 'small', draw: 'own' }), d].join('|'), fx[seed], 'seed ' + seed);
+  }
+  assert.equal(SB.config({ mode: 'special' }).pool, 1, 'pool v1 unless asked for');
+});
+
+test('pool v2: from the seed, 2-5 weapons a ship, the Atomic bomb in about 1 game in 4', () => {
+  const seen = {}, N = 4000;
+  let atomic = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    const a = SB.create({ mode: 'special', pool: 2, seed });
+    assert.deepEqual(a.load, SB.create({ mode: 'special', pool: 2, seed }).load, 'same seed, same draw');
+    for (const id of Object.keys(SB.POOLS[2])) { assert.ok(SB.POOLS[2][id].includes(a.load[0][id])); seen[a.load[0][id]] = 1; }
+    if (a.load[0].carrier === 'atomic') atomic++;
+  }
+  assert.deepEqual(Object.keys(seen).sort(), SB.WEAPONS.filter((w) => w.ship).map((w) => w.id).sort(), 'every weapon is drawn');
+  assert.ok(atomic / N > 0.22 && atomic / N < 0.28, 'Atomic bomb ' + (atomic / N));
+  assert.ok(Object.values(SB.POOLS[2]).every((l) => l.length >= 2 && l.length <= 5));
+  assert.deepEqual(SB.weaponsOf(SB.config({ mode: 'special', pool: 2, fleet: 'small' })).map((w) => w.id),
+    ['shot', 'cross', 'gun', 'dive', 'twin', 'xbomb', 'radar', 'sonar', 'sub', 'torpedo', 'depth']);
+  const st = SB.create({ mode: 'special', pool: 2, seed: 3 });
+  assert.equal(SB.restore(JSON.parse(JSON.stringify(st))).cfg.pool, 2);
+});
+
+test('Sub strike: a 1 x 3 spot; each shot runs up or down from the seed and stops at the first object', () => {
+  assert.deepEqual(SB.area(CLASSIC, 'sub', 0), [0, 1, 2], 'left edge: kept inside');
+  assert.deepEqual(SB.area(CLASSIC, 'sub', 99), [97, 98, 99], 'right edge');
+  assert.deepEqual(SB.area(CLASSIC, 'sub', 55), [54, 55, 56]);
+  // Directions: the same for the same game and moment, both ways happen across seeds.
+  const ways = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const g = dgame({ submarine: 'sub' }, [], { seed });
+    assert.deepEqual(SB.subDirs(g, 0, 55, []), SB.subDirs(g, 0, 55, []));
+    SB.subDirs(g, 0, 55, []).forEach((d) => ways.add(d));
+  }
+  assert.deepEqual([...ways].sort(), ['down', 'up']);
+  // Row 5 between the Cruiser (row 4) and the Submarine (row 6): every shot hits after one step.
+  let st = dgame({ submarine: 'sub' }, []);
+  let a = one(st, { w: 'sub', at: 51 });
+  assert.equal(a.hits, 3);
+  assert.deepEqual(sorted(a.cells), sorted([50, 51, 52, ...a.dirs.map((d, k) => (d === 'up' ? 40 : 60) + k)]));
+  // Bottom right: columns 7-9 have no ships, so a shot up runs to the top edge, a shot down ends at once.
+  for (let seed = 1; seed <= 30; seed++) {
+    st = dgame({ submarine: 'sub' }, [M(38), T(19)], { seed });
+    const dirs = SB.subDirs(st, 0, 98, st.shots[0]);
+    a = one(st, { w: 'sub', at: 98 });
+    assert.deepEqual(a.dirs, dirs, 'directions drawn as subDirs says');
+    const want = [];
+    dirs.forEach((d, k) => {
+      const c = 7 + k;
+      if (d === 'down') { want.push(90 + c); return; }
+      for (let r = 9; r >= 0; r--) {
+        const i = r * 10 + c;
+        if (i === 38) break;           // the mine stops it before the square
+        want.push(i);
+        if (i === 19) break;           // the turret is fired at and destroyed
+      }
+    });
+    assert.deepEqual(sorted(a.cells), sorted(want), 'seed ' + seed);
+    assert.equal(def(st, 38).end, dirs[1] === 'up' ? 'stop' : null, 'the mine is used up only when reached');
+    assert.equal(def(st, 19).end, dirs[2] === 'up' ? 'shot' : null);
+    assert.equal(a.hits, 0);
+  }
+  // A shot that meets a square already fired at runs on past it.
+  st = dgame({ submarine: 'sub' }, []);
+  st.shots[0].push(50, 40);
+  a = one(st, { w: 'sub', at: 51 });
+  assert.ok(!a.cells.includes(50) && !a.cells.includes(40));
+  if (a.dirs[0] === 'up') assert.ok(a.cells.includes(30) && a.cells.includes(20), 'on past 40 to the Battleship at 20');
+});
+
+test('Sub strike: a sea mine in its 1 x 3 spot stops it all; a mine on a path stops that shot only', () => {
+  let st = dgame({ submarine: 'sub' }, [M(97)]);
+  let a = one(st, { w: 'sub', at: 98 });
+  assert.deepEqual([a.cells, a.hits, a.nul], [[], 0, true]);
+  assert.deepEqual(a.defs, [{ t: 'mine', at: 97, how: 'null' }]);
+  assert.equal(def(st, 97).end, 'null');
+  assert.equal(SB.left(st, 0, 'sub'), 0, 'the use is spent');
+  assert.ok(!st.shots[0].includes(97), 'a used-up mine\'s square is not fired at');
+  assert.deepEqual(SB.shownDefs(st, 0).map((d) => d.at), [97], 'shown to the attacker');
+  assert.equal(st.turn, 1);
+});
+
+test('Bomber: 3 distinct new squares inside its 2 x 3 (3 x 2 down), the same for the same game', () => {
+  assert.deepEqual(SB.area(CLASSIC, 'bomber', 55), [54, 55, 56, 64, 65, 66], 'the pick top centre');
+  assert.deepEqual(SB.area(CLASSIC, 'bomber', 0), [0, 1, 2, 10, 11, 12], 'corner: kept inside');
+  assert.deepEqual(SB.area(CLASSIC, 'bomber', 99), [87, 88, 89, 97, 98, 99]);
+  assert.deepEqual(SB.area(CLASSIC, 'bomber', 55, 'down'), [45, 46, 55, 56, 65, 66]);
+  assert.deepEqual(SB.area(CLASSIC, 'bomber', 99, 'down'), [78, 79, 88, 89, 98, 99]);
+  const got = new Set();
+  for (let seed = 1; seed <= 100; seed++) {
+    const st = dgame({ carrier: 'bomber' }, [], { seed });
+    const want = SB.bomberCells(st, 0, 55, 'across', st.shots[0]);
+    const a = one(st, { w: 'bomber', at: 55, dir: 'across' });
+    assert.deepEqual(sorted(a.cells), want);
+    assert.equal(new Set(a.cells).size, 3);
+    assert.ok(a.cells.every((i) => SB.area(CLASSIC, 'bomber', 55).includes(i)));
+    got.add(want.join());
+  }
+  assert.ok(got.size > 10, 'varies by seed');
+  const st = dgame({ carrier: 'bomber' }, []);
+  st.shots[0].push(54, 55, 56, 64);
+  assert.deepEqual(sorted(one(st, { w: 'bomber', at: 55 }).cells), [65, 66], 'fewer than 3 new: all of them');
+});
+
+test('Dive bomb: a miss next to a ship square not hit yet hits it instead (up, right, down, left)', () => {
+  let st = dgame({ battleship: 'dive' }, []);
+  let a = one(st, { w: 'dive', at: 10 });
+  assert.deepEqual([a.cells, a.hits, a.to], [[0], 1, 0], 'up to the Carrier');
+  st = dgame({ battleship: 'dive' }, []);
+  a = one(st, { w: 'dive', at: 31 });
+  assert.deepEqual(a.cells, [21], 'up first (21) before down (41)');
+  st = dgame({ battleship: 'dive' }, []);
+  st.shots[0].push(21);
+  assert.deepEqual(one(st, { w: 'dive', at: 31 }).cells, [41], 'up already hit: down');
+  st = dgame({ battleship: 'dive' }, []);
+  assert.deepEqual(one(st, { w: 'dive', at: 5 }).cells, [4], 'left on the same row');
+  st = dgame({ battleship: 'dive' }, []);
+  a = one(st, { w: 'dive', at: 77 });
+  assert.deepEqual([a.cells, a.hits, a.to], [[77], 0, undefined], 'no ship next to it: a plain miss');
+  st = dgame({ battleship: 'dive' }, []);
+  assert.deepEqual(one(st, { w: 'dive', at: 41 }).cells, [41], 'on a ship: a plain hit');
+  st = dgame({ battleship: 'dive' }, [M(10)]);
+  a = one(st, { w: 'dive', at: 10 });
+  assert.deepEqual([a.cells, def(st, 10).end], [[10], 'shot'], 'on a defense: destroys it, no move');
+});
+
+test('Torpedo bomber: runs as a Torpedo; an AA turret on its row stops it first, else a mine on its path', () => {
+  let st = dgame({ carrier: 'tbomber' }, []);
+  assert.deepEqual(one(st, { w: 'tbomber', at: 5, dir: 'right' }).cells, [9, 8, 7, 6, 5, 4], 'stops at the Carrier');
+  st = dgame({ carrier: 'tbomber' }, [M(15), T(9)]);
+  let a = one(st, { w: 'tbomber', at: 12, dir: 'left' });
+  assert.deepEqual([a.cells, a.nul, a.defs], [[], true, [{ t: 'aa', at: 9, how: 'null' }]], 'the turret (rows 1-2) shoots it down');
+  assert.equal(def(st, 15).end, null, 'the mine never sees it');
+  waste(st);
+  a = one(st, { w: 'torpedo', at: 12, dir: 'left' });
+  assert.deepEqual([a.cells, a.defs], [[10, 11, 12, 13, 14], [{ t: 'mine', at: 15, how: 'stop' }]], 'a Torpedo on the same row stops at the mine');
+  st = dgame({ carrier: 'tbomber' }, [M(15), T(90)]);
+  a = one(st, { w: 'tbomber', at: 12, dir: 'left' });
+  assert.deepEqual([a.cells, def(st, 15).end, def(st, 90).end], [[10, 11, 12, 13, 14], 'stop', null], 'no turret on row 1: the mine stops it');
+});
+
+test('Atomic bomb: every square of its 3 x 3; an AA turret guarding any of its rows stops it', () => {
+  assert.deepEqual(SB.area(CLASSIC, 'atomic', 0), [0, 1, 10, 11]);
+  let st = dgame({ carrier: 'atomic' }, [T(70)]);
+  let a = one(st, { w: 'atomic', at: 45 });
+  assert.deepEqual([sorted(a.cells), a.hits], [[34, 35, 36, 44, 45, 46, 54, 55, 56], 0], 'rows 3-5, the turret guards 7-8');
+  st = dgame({ carrier: 'atomic' }, [T(50)]);
+  a = one(st, { w: 'atomic', at: 45 });
+  assert.deepEqual([a.cells, a.nul, def(st, 50).end], [[], true, 'null'], 'row 5 of 3-5 is guarded (5-6): stopped');
+});
+
+test('AA turret: the first Air attack touching its 2 rows fires at nothing; then it is used up', () => {
+  let st = dgame({ carrier: 'air', battleship: 'dive' }, [T(30)]);
+  assert.deepEqual(SB.guards(CLASSIC, 30), [3, 4]);
+  assert.deepEqual(SB.guards(CLASSIC, 95), [9], 'last row: its own only');
+  assert.equal(SB.guardCells(CLASSIC, 30).length, 20);
+  let a = one(st, { w: 'air', at: 65, dir: 'down' });
+  assert.ok(!a.nul && a.cells.length === 3 && def(st, 30).end === null, 'rows 5-7: not guarded');
+  waste(st);
+  a = one(st, { w: 'dive', at: 41 });
+  assert.deepEqual([a.cells, a.nul, a.defs], [[], true, [{ t: 'aa', at: 30, how: 'null' }]], 'row 4: shot down');
+  assert.equal(st.turn, 1, 'no hit, so no more shots');
+  assert.deepEqual(SB.shownDefs(st, 0), [{ t: 'aa', at: 30, end: 'null', by: 'dive' }]);
+  // Scout counts as Air; down a column it crosses every row.
+  st = dgame({ carrier: 'scout' }, [T(90)]);
+  a = one(st, { w: 'scout', at: 7, dir: 'down' });
+  assert.deepEqual([a.nul, st.scans[0]], [true, []], 'no answer, no scan');
+  st = dgame({ carrier: 'scout' }, [T(90)]);
+  a = one(st, { w: 'scout', at: 70, dir: 'across' });
+  assert.ok(!a.nul && st.scans[0].length === 1);
+  // Two turrets: the first in the list that guards the rows is used, the other stays.
+  st = dgame({ carrier: 'air' }, [T(50), T(59)]);
+  one(st, { w: 'air', at: 55 });
+  assert.deepEqual([def(st, 50).end, def(st, 59).end], ['null', null]);
+  // Gun and Underwater attacks pass a turret's rows.
+  st = dgame({}, [T(30)]);
+  assert.equal(one(st, { w: 'cross', at: 41 }).cells.length, 5);
+  assert.equal(def(st, 30).end, null);
+});
+
+test('sea mine: stops each Underwater weapon once; then it is used up', () => {
+  let st = dgame({}, [M(7)]);
+  let a = one(st, { w: 'torpedo', at: 5, dir: 'right' });
+  assert.deepEqual([a.cells, a.defs], [[9, 8], [{ t: 'mine', at: 7, how: 'stop' }]], 'stopped before the mine');
+  waste(st);
+  st.used[0].torpedo = 0;
+  assert.deepEqual(one(st, { w: 'torpedo', at: 5, dir: 'right' }).cells, [7, 6, 5, 4], 'a used-up mine stops nothing');
+  st = dgame({ destroyer: 'depth' }, [M(16)]);
+  a = one(st, { w: 'depth', at: 15 });
+  assert.deepEqual([a.cells, a.nul, def(st, 16).end], [[], true, 'null'], 'in the Depth charge\'s 3 x 3');
+  st = dgame({ destroyer: 'depth' }, [M(36)]);
+  assert.equal(one(st, { w: 'depth', at: 15 }).cells.length, 3, 'outside it: fires as usual');
+  st = dgame({}, [M(16)]);
+  assert.equal(one(st, { w: 'cross', at: 15 }).cells.length, 5, 'Gun attacks are not stopped');
+  assert.equal(def(st, 16).end, 'shot', 'and destroy it');
+});
+
+test('a shot or Gun attack on a defense destroys it (a miss); scans ignore defenses', () => {
+  let st = dgame({}, [M(15), T(30)]);
+  const r = SB.fire(st, 15);
+  assert.equal(r.res, 'miss');
+  assert.deepEqual(def(st, 15), { t: 'mine', at: 15, end: 'shot', by: 'shot' });
+  assert.equal(SB.seen(st, 0, 15), 'miss');
+  waste(st);
+  assert.deepEqual(one(st, { w: 'twin', at: 30, at2: 31 }).defs, [{ t: 'aa', at: 30, how: 'shot' }]);
+  waste(st);
+  assert.ok(!one(st, { w: 'air', at: 35 }).nul, 'a destroyed turret stops nothing');
+  // Radar counts ship squares only, sees no defense and spends none.
+  st = dgame({}, [M(10), T(11)]);
+  const a = one(st, { w: 'radar', at: 11 });
+  assert.equal(a.n, 6);
+  assert.ok(st.defs[1].every((d) => d.end === null) && !a.defs);
+});
+
+test('defenses: placing, counts, random, rules off by default', () => {
+  const c = SB.config({ mode: 'special', defenses: true });
+  assert.deepEqual([c.mines, c.aa], [2, 1], '10 x 10 defaults');
+  const s = SB.config({ mode: 'special', defenses: true, fleet: 'small' });
+  assert.deepEqual([s.mines, s.aa], [1, 1], '8 x 8 defaults');
+  assert.deepEqual([SB.config({ mode: 'special', defenses: true, mines: 0, aa: 2 }).mines, SB.config({ mode: 'special', defenses: true, mines: 9, aa: 7 }).aa], [0, 1]);
+  assert.deepEqual([SB.config({ mode: 'special' }).defenses, SB.config({ defenses: true }).defenses, SB.config({ defenses: true }).mines], [false, false, 0], 'Special only');
+  const f = ROWS(), cfg = SB.config({ mode: 'special', defenses: true, mines: 2, aa: 1 });
+  assert.equal(SB.checkDef(cfg, f, [], M(0)), 'ship');
+  assert.equal(SB.checkDef(cfg, f, [M(10)], M(10)), 'taken');
+  assert.equal(SB.checkDef(cfg, f, [], M(100)), 'bounds');
+  assert.ok(SB.validDefs([M(10), M(11), T(12)], f, cfg), 'next to each other and to ships is fine');
+  assert.ok(!SB.validDefs([M(10), T(12)], f, cfg), 'one mine short');
+  assert.ok(!SB.validDefs([M(10), M(10), T(12)], f, cfg));
+  const st = SB.create({ mode: 'special', pool: 2, defenses: true });
+  assert.ok(!SB.setFleet(st, 0, f, [M(10)]), 'wrong count refused');
+  assert.ok(!SB.setFleet(st, 0, f, [M(0), M(10), T(12)]), 'on a ship refused');
+  assert.ok(!SB.setFleet(SB.create({ mode: 'special' }), 0, f, [M(10)]), 'defenses without the rule refused');
+  for (const fl of ['classic', 'small']) for (let seed = 1; seed <= 200; seed++) {
+    const g = SB.config({ mode: 'special', defenses: true, fleet: fl, mines: 3, aa: 2 }), ships = SB.random(g, SB.rng(seed));
+    assert.ok(SB.validDefs(SB.randomDefs(g, ships, SB.rng(seed)), ships, g));
+  }
+});
+
+test('defenses: no extra shots from a stopped attack; Salvo goes on after one', () => {
+  let st = dgame({ carrier: 'air' }, [T(39)], { rule: 'again' });
+  const r = SB.turn(st, [{ w: 'air', at: 45 }]);
+  assert.deepEqual([r.acts[0].nul, r.again, st.turn], [true, false, 1]);
+  st = dgame({ carrier: 'air' }, [T(39)], { rule: 'salvo' });
+  const s = SB.turn(st, [{ w: 'air', at: 45 }, { w: 'shot', at: 41 }]);
+  assert.deepEqual([s.acts[0].nul, s.acts[1].hits], [true, 1]);
+});
+
+test('save format v4: defenses round trip; a v3 save loads with pool v1 and Defenses off', () => {
+  const st = dgame({ submarine: 'sub', carrier: 'tbomber' }, [M(97), M(15), T(9)], { rule: 'pity' });
+  one(st, { w: 'sub', at: 98 });
+  const back = SB.restore(JSON.parse(JSON.stringify(st)));
+  assert.deepEqual(back, st);
+  assert.equal(back.v, 4);
+  assert.equal(SB.restore({ ...st, defs: [st.defs[0], [M(0), M(15), T(9)]] }), null, 'a defense on a ship');
+  assert.equal(SB.restore({ ...st, defs: [st.defs[0], [M(15), T(9)]] }), null, 'a defense missing');
+  assert.equal(SB.restore({ ...st, defs: [st.defs[0], [{ ...M(97), end: 'boom' }, M(15), T(9)]] }), null);
+  // What v1.12.0 saved (format v3): no pool, no defenses.
+  const v3 = JSON.parse(JSON.stringify(game({ mode: 'special', load: 'b', seed: 12 })));
+  v3.v = 3; delete v3.defs; ['pool', 'defenses', 'mines', 'aa'].forEach((k) => delete v3.cfg[k]);
+  const old = SB.restore(v3);
+  assert.ok(old, 'v3 restores');
+  assert.deepEqual([old.cfg.pool, old.cfg.defenses, old.defs], [1, false, [[], []]]);
+  assert.deepEqual(old.load, v3.load);
+  assert.deepEqual(SB.restore({ ...v3, defs: [[M(10)], []] }).defs, [[], []], 'v3: any defenses are ignored');
+});
+
+test('sketch: the defense marks (sea mine, AA turret) are drawn the same way, the same every time', () => {
+  for (const t of ['mine', 'aa']) {
+    const a = SK.def(t, 'dic');
+    assert.match(a, /^<svg class="skd dic" viewBox="0 0 100 100"/);
+    assert.ok(/class="o"/.test(a) && /class="h"/.test(a) && !/#[0-9a-f]{3,6}|rgb\(/i.test(a), t + ': ink outline + hatching, currentColor only');
+    assert.equal(SK.def(t, 'dic'), a);
+  }
+  assert.equal(SK.def('laser'), '');
 });

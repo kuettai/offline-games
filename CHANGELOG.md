@@ -7,6 +7,17 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.15.0
+
+- **Sea Battle: Defenses** (Special weapons; setup option **Defenses: On / Off**, on by default; counts on the New game screen: sea mines 0-3, AA turrets 0-2, default 2 + 1 on 10 × 10, 1 + 1 on 8 × 8, the same for both players). After the ships, each player hides them on empty water of their own sea (not on a ship or another defense; they may touch). The other player sees one only when it goes off or is destroyed.
+  - **Sea mine**: the first Underwater attack that reaches it is stopped (a Torpedo just before it; a Depth charge with it in its 3 × 3 and a Sub strike with it in its 3 squares fire at nothing; one Sub strike shot stops at it). Shown to both, used up.
+  - **AA turret**: guards its row and the row below (hatched on the owner's sea). The first Air attack with a square in those rows fires at nothing; shown, used up.
+  - A shot or any other square fired at on a defense destroys it (a miss). Radar and Sonar ignore defenses.
+  - Messages: "Your Torpedo hit a sea mine at F2 and was stopped", "Your Air strike was shot down by an AA turret at A4", "Mine destroyed at F6"; the defender is told too and sees it on their own sea. Effects: a flak burst, an underwater blast.
+- **Attack types** with a small mark on each weapon (picker, loadout, How to play): Air, Underwater, Gun, Scan; a table in How to play says what stops each.
+- **New attacks** (weapon pool v2, new games only; old games and saves keep their draw): **Bomber** (Carrier, Air: 3 random new squares of a 2 × 3 or 3 × 2), **Torpedo bomber** (Carrier, Air + Underwater: a Torpedo dropped by a plane; an AA turret on its row stops it first, else a mine on its path), **Atomic bomb** (Carrier, Air, rare: about 1 game in 4; every square of a 3 × 3), **Dive bomb** (Battleship, Air: one square; a miss next to a ship square not hit yet hits that square, looking up, right, down, left), **Sub strike** (Submarine, Underwater: 3 squares across, then from each a shot runs up or down, drawn from the seed, to the first ship square not hit yet, mine, turret or edge).
+- Save format v4 (`defs`, `cfg.pool`, `cfg.defenses`, `cfg.mines`, `cfg.aa`); v3 saves load with pool v1 and Defenses off. Stats: uses of the new attacks, games with defenses, defenses set off, attacks stopped, defenses destroyed.
+
 ## v1.14.0
 
 - **Sea Battle ships are sketches.** Each ship type is a hand-drawn ink drawing over exactly its squares, across or down: Carrier (deck, island, 3 planes), Battleship (turrets fore and aft), Cruiser (one turret), Submarine (conning tower), Destroyer (sharp bow). Drawn with Rough.js and a fixed seed per type, so they look the same every time; strokes are the page ink, so light and dark both work.

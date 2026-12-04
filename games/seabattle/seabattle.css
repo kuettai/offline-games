@@ -24,7 +24,7 @@
 }
 .stage { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .stage > .tools, .stage > .style-line, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg, .stage > .arms,
-.stage > .chooser, .stage > .loadout, .stage > .dock, .stage > .pity, .stage > .scanlog {
+.stage > .chooser, .stage > .loadout, .stage > .dock, .stage > .pity, .stage > .scanlog, .stage > .def-tray {
   width: calc(var(--sea) + var(--lab));
 }
 .msg { margin: 0; min-height: 2.7em; display: flex; align-items: center; justify-content: center; text-align: center;
@@ -137,6 +137,43 @@ button.cell { cursor: pointer; }
 .blocks i { width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 1px; }
 .shipbtn.placed .blocks i { background: currentColor; }
 .shipbtn.placed:not([aria-pressed="true"]) { color: var(--muted); background: var(--card-2); }
+/* Defenses (v1.15.0): a tray under the ships; on the sea, a drawn mark in the square. The owner
+   sees each live AA turret's 2 guarded rows as a light pencil hatch. Used up = pencil mark in a
+   dashed ring (it went off); destroyed = muted mark struck through in spot red. */
+.def-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dt-h { flex: 1 0 100%; margin: 2px 0 0; font-family: var(--serif); font-weight: 700; font-size: 1rem; }
+.dt-h .muted { font-family: var(--font); font-weight: 400; font-size: .8rem; color: var(--muted); }
+.defbtn { flex: 1 1 0; min-width: 64px; min-height: 44px; gap: 5px; padding: 4px 6px; font-size: .8rem; white-space: nowrap; }
+.defbtn .dic { width: 18px; height: 18px; flex: none; }
+.defbtn[aria-pressed="true"] { border: 2px solid var(--pencil); background: var(--accent-soft); }
+.defbtn.placed:not([aria-pressed="true"]) { color: var(--muted); background: var(--card-2); }
+.cell.guard { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pencil) 20%, var(--card)) 0 1.5px, var(--card) 1.5px 5px); }
+.cell .dic { position: relative; z-index: 2; width: 68%; height: 68%; color: var(--fg); }
+.cell.def.miss::after { display: none; }
+.cell.def-used .dic { color: var(--pencil); }
+.cell.def-used { box-shadow: inset 0 0 0 1.5px var(--card), inset 0 0 0 3px var(--pencil); }
+.cell.def-used.last { box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 4px var(--fg); }
+.cell.def-gone .dic { color: var(--muted); }
+.cell.def-gone::after { content: ""; display: block !important; position: absolute; z-index: 3; width: 70%; height: 2px; border-radius: 1px;
+  background: var(--spot); transform: rotate(-45deg); }
+.cell.pv-col:not(.pv):not(.hit):not(.miss) { background: color-mix(in srgb, var(--pencil) 9%, var(--card)); box-shadow: inset 2px 0 0 -0.5px transparent; }
+.cell.pv-col:not(.pv):not(.hit):not(.miss)::after { content: ""; width: 2px; height: 70%; border-radius: 1px; background: color-mix(in srgb, var(--pencil) 55%, var(--card)); }
+.types { display: inline-flex; gap: 1px; color: var(--muted); }
+.types .ty { width: 11px; height: 11px; }
+.arm { position: relative; }
+.arm .types { position: absolute; top: 3px; right: 3px; }
+.arm .types .ty { width: 9px; height: 9px; }
+.lo-w .types { margin-left: -1px; }
+/* New game: the two counts under Defenses. */
+.counts { display: flex; flex-direction: column; }
+.counts[hidden] { display: none; }
+.count { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 4px 0 4px 28px; border-bottom: 1px solid var(--line); }
+.ct-t { display: flex; flex-direction: column; gap: 1px; }
+.ct-t b { font-weight: 600; font-size: .95rem; }
+.ct-t span { font-size: .85rem; color: var(--muted); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper .step { width: 44px; min-height: 44px; padding: 0; }
+.stepper output { min-width: 2ch; text-align: center; font-family: var(--serif); font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .tools { display: flex; gap: 6px; }
 .tools .btn { flex: 1 1 0; padding-left: 6px; padding-right: 6px; font-size: .9rem; white-space: nowrap; }
 .ready { min-height: 52px; font-size: 1.05rem; font-weight: 600; }
@@ -344,6 +381,12 @@ body.covered { overflow: hidden; }
 .wp .f { fill: color-mix(in srgb, var(--pencil) 32%, var(--card)); }
 .wp .f2 { fill: color-mix(in srgb, var(--pencil) 14%, var(--card)); }
 .wp .h { fill: var(--spot); }
+.wp .gd { fill: color-mix(in srgb, var(--pencil) 12%, var(--card)); }
+.howto-body .types { vertical-align: -1px; }
+.types-t { width: 100%; margin: 0 0 8px; border-collapse: collapse; font-size: .85rem; line-height: 1.35; }
+.types-t th, .types-t td { padding: 5px 6px 5px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.types-t thead th { font-weight: 600; color: var(--muted); border-bottom-color: var(--fg); }
+.types-t tbody th { font-weight: 600; white-space: nowrap; }
 .wp .d { fill: var(--fg); }
 .wp .ln { stroke: var(--pencil); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .wp text { fill: var(--pencil); font: 700 7px var(--font); }
@@ -373,6 +416,12 @@ body.covered { overflow: hidden; }
   font: 700 10px/1 var(--font); letter-spacing: .02em; color: var(--spot-fg); background: var(--spot); }
 .own .sk-tag { display: none; }   /* the small fleet: too small for a word; the tracker and labels say it */
 [data-ships="sketch"] .cell.ship::before { display: none; }
+/* v1.15.0 defense marks in Sketch style (the same colours as the line marks). */
+.skd path { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.3px; }
+.skd .h { stroke-width: .8px; opacity: .65; }
+.cell .skd { position: relative; z-index: 2; width: 74%; height: 74%; overflow: visible; }
+.defbtn .skd { width: 20px; height: 20px; flex: none; overflow: visible; }
+.own .cell .skd path, .both-sea .cell .skd path { stroke-width: 1px; }
 [data-ships="sketch"] .cell.ship.sel { background: color-mix(in srgb, var(--pencil) 14%, var(--card)); }
 [data-ships="sketch"] .cell.last, [data-ships="sketch"] .cell:focus-visible { z-index: auto; }
 /* A hit on a drawn ship: a red burn on the paper and a red X over the sketch. */
@@ -416,6 +465,11 @@ body.covered { overflow: hidden; }
   .cell.aim, .cell.ghost, .cell.pv, .cell.pick { box-shadow: inset 0 0 0 3px Highlight; }
   .modecard:has(input:checked), .pity, .dock-arms { border-color: Highlight; }
   .cell .scan-n, .cell .pick-n { color: CanvasText; border-color: CanvasText; background: Canvas; }
+  .cell .dic, .cell.def-used .dic, .cell.def-gone .dic { color: CanvasText; }
+  .cell.guard { background: repeating-linear-gradient(135deg, GrayText 0 1px, Canvas 1px 5px); }
+  .cell.def-gone::after { background: CanvasText; }
+  .cell.def-used { box-shadow: inset 0 0 0 3px CanvasText; }
+  .defbtn[aria-pressed="true"] { border-color: Highlight; }
   .arm[aria-pressed="true"] { border-color: Highlight; }
   .blocks i { border-color: CanvasText; }
   .shipbtn.placed .blocks i, .tracker li.down .blocks i { background: CanvasText; }

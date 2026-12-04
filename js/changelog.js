@@ -4,6 +4,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.15.0', date: '2026-12-04', items: [
+      'Sea Battle: Defenses. Hide sea mines and AA turrets on your sea; they stop the first underwater or air attack that reaches them.',
+      'Sea Battle: five new attacks (Bomber, Torpedo bomber, Atomic bomb, Dive bomb, Sub strike) and a type mark on every weapon.'
+    ] },
     { version: 'v1.14.0', date: '2026-12-04', items: [
       'Sea Battle ships are hand-drawn sketches now: a carrier with planes, turrets, a submarine’s tower. Prefer plain squares? Pick Simple.'
     ] },

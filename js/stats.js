@@ -232,7 +232,11 @@
       { key: 'again', label: 'Hit = shoot again games' }, { key: 'pity', label: 'Pity games' },
       { key: 'air', label: 'Air strikes' }, { key: 'scout', label: 'Scout planes' }, { key: 'cross', label: 'Cross bombs' }, { key: 'gun', label: 'Big gun shots' },
       { key: 'twin', label: 'Twin shots' }, { key: 'xbomb', label: 'X bombs' }, { key: 'radar', label: 'Radar scans' }, { key: 'sonar', label: 'Sonar scans' },
-      { key: 'torpedo', label: 'Torpedoes' }, { key: 'depth', label: 'Depth charges' }]
+      { key: 'torpedo', label: 'Torpedoes' }, { key: 'depth', label: 'Depth charges' },
+      { key: 'bomber', label: 'Bombers' }, { key: 'tbomber', label: 'Torpedo bombers' }, { key: 'atomic', label: 'Atomic bombs' },
+      { key: 'dive', label: 'Dive bombs' }, { key: 'sub', label: 'Sub strikes' },
+      { key: 'defenses', label: 'Games with defenses' }, { key: 'defTrig', label: 'Defenses set off' },
+      { key: 'defNull', label: 'Attacks stopped by a defense' }, { key: 'defShot', label: 'Defenses destroyed' }]
   });
 
   register({

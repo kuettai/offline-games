@@ -108,5 +108,32 @@
     return '<svg class="sk-strike" viewBox="0 0 ' + (v ? U + ' ' + L : L + ' ' + U) + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
       (v ? '<g transform="matrix(0 1 -1 0 ' + U + ' 0)">' + p + '</g>' : p) + '</svg>';
   }
-  return { svg: svg, strike: strike, draw: draw, types: Object.keys(SHIPS) };
+  // v1.15.0: the defense marks, hand-drawn the same way, in a 100 x 100 box (one square):
+  // a sea mine (a hatched ball with 4 horns) and an AA turret (a hatched dome, two barrels up).
+  var DEFS = {
+    mine: { seed: 61, draw: function (g, emit, opt) {
+      emit(g.circle(50, 54, 50, opt({ fillStyle: 'cross-hatch', hachureGap: 9, disableMultiStrokeFill: true })), 'o');
+      [[50, 29, 50, 12], [50, 79, 50, 92], [25, 54, 9, 54], [75, 54, 91, 54]].forEach(function (l) { emit(g.line(l[0], l[1], l[2], l[3], opt({ roughness: 0.8 })), 'o'); });
+    } },
+    aa: { seed: 67, draw: function (g, emit, opt) {
+      emit(g.line(42, 62, 26, 12, opt({ roughness: 0.8 })), 'o');
+      emit(g.line(58, 62, 74, 12, opt({ roughness: 0.8 })), 'o');
+      emit(g.path('M18 86 Q18 52 50 52 Q82 52 82 86 Z', opt({ fillStyle: 'hachure', hachureAngle: 45, hachureGap: 8, disableMultiStrokeFill: true })), 'o');
+      emit(g.line(8, 88, 92, 88, opt({ roughness: 0.8 })), 'o');
+    } }
+  };
+  function def(t, cls) {
+    var d = DEFS[t];
+    if (!d) return '';
+    if (!cache['def-' + t]) {
+      var g = rough.generator(), out = [], base = { seed: d.seed, roughness: 1.2, bowing: 1, stroke: 'currentColor', fill: 'currentColor' };
+      var opt = function (o) { var r = {}, k; for (k in base) r[k] = base[k]; for (k in o) r[k] = o[k]; return r; };
+      d.draw(g, function (dr, c) {
+        dr.sets.forEach(function (set) { out.push('<path class="' + (set.type === 'fillSketch' ? 'h' : c) + '" d="' + g.opsToPath(set, 1) + '"/>'); });
+      }, opt);
+      cache['def-' + t] = out.join('');
+    }
+    return '<svg class="skd' + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + cache['def-' + t] + '</svg>';
+  }
+  return { svg: svg, strike: strike, draw: draw, def: def, types: Object.keys(SHIPS) };
 });
