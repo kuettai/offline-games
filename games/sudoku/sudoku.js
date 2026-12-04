@@ -293,6 +293,33 @@
     return { times: times, n: times.length >= COMBO_MIN ? times.length : 0 };
   }
 
+  // Each cell counts once (v1.20.0). counted[i] is set the first time cell i gets its right digit;
+  // later right entries there (erase or undo, then the same digit again) return false, so they
+  // neither add to a combo nor reset it. Returns true when this entry counts.
+  function countEntry(counted, i, correct) {
+    if (!correct || counted[i]) return false;
+    counted[i] = 1;
+    return true;
+  }
+  // Cells whose right digit is already on the board (for a save from before v1.20.0).
+  function countedFrom(values, puzzle, solution) {
+    return values.map(function (v, i) { return !puzzle[i] && v && v === solution[i] ? 1 : 0; });
+  }
+
+  // Can a digit (v 1-9) or an erase (v 0) go in cell i? null when it can, else why not:
+  // 'given' (printed), 'filled' (a digit is there: erase first; never says if it is right),
+  // 'locked' (Assist on and the digit there is right: it stays).
+  function blockEntry(values, puzzle, solution, i, v, assist) {
+    if (puzzle[i]) return 'given';
+    var cur = values[i];
+    if (!cur) return null;
+    if (assist && cur === solution[i]) return 'locked';
+    return v ? 'filled' : null;
+  }
+
+  // Best times: Assist games keep their own (v1.20.0), as level '<level>-assist'.
+  function bestKey(difficulty, assisted) { return assisted ? difficulty + '-assist' : difficulty; }
+
   // Cell indexes of the row, column and box through cell i.
   function units(i) {
     var r = (i / 9) | 0, c = i % 9, b = BOX[i], row = [], col = [], box = [];
@@ -334,6 +361,10 @@
     COMBO_MS: COMBO_MS,
     COMBO_MIN: COMBO_MIN,
     comboStep: comboStep,
+    countEntry: countEntry,
+    countedFrom: countedFrom,
+    blockEntry: blockEntry,
+    bestKey: bestKey,
     completedUnits: completedUnits,
     assistShade: assistShade,
     BOX: BOX,

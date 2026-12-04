@@ -131,6 +131,7 @@ function battle(load, defs, o = {}) {
   await page.waitForSelector('.sea-own .cell');
   let s = await save();
   check(s.v === 4 && s.cfg.pool === 2 && s.cfg.defenses && s.cfg.mines === 2 && s.cfg.aa === 1, 'the game: save v4, weapon pool v2, Defenses 2 + 1');
+  check(s.cfg.subWalk === 4, 'v1.20.0: a game started from New game caps Sub strike shots at 4 squares (cfg.subWalk 4)');
   check(await page.locator('#dtray .defbtn').count() === 3 && (await page.textContent('.rules-line')).includes('2 sea mines, 1 AA turret'),
     'setup: 3 defense buttons, and the rules line names them');
   check(await page.locator('#loadout .types .ty').count() >= 5, 'the loadout shows a type mark for each weapon');
@@ -249,6 +250,23 @@ function battle(load, defs, o = {}) {
   s = await save();
   check(s.last.acts[0].dirs.join() === dirs.join() && s.last.acts[0].hits === 3, 'Sub strike from row 4: directions as the seed says (' + dirs.join(' ') + '), 3 hits');
   await page.screenshot({ path: path.join(OUT, 'sub-result.png') });
+
+  // ---- v1.20.0: in a new game each Sub strike shot walks at most 4 squares ----
+  // (the game above has no subWalk, like a save from before v1.20.0: its shots run to the edge.)
+  await load(battle({ submarine: 'sub' }, [M(9), M(19), T(99)], { subWalk: 4 }));
+  await page.click('.arm[data-w="sub"]');
+  check((await msgText()).includes('at most 4 squares'), 'v1.20.0 Sub strike hint: "at most 4 squares"');
+  await tapCell(55);
+  const reach = await page.$$eval('.sea-target .cell.pv-col', (els) => els.map((e) => +e.dataset.i).sort((a, b) => a - b));
+  const wantReach = [];
+  for (let r = 2; r <= 8; r++) if (r !== 5) for (const c of [4, 5, 6]) wantReach.push(r * 10 + c);
+  check(reach.join() === wantReach.sort((a, b) => a - b).join(), 'preview: the 3 columns only 3 squares above and below the spot (rows 3-9 of E-G, 18 squares)');
+  check((await msgText()).includes('at most 4 squares'), 'preview line: "at most 4 squares"');
+  await page.screenshot({ path: path.join(SHOTS, 'seabattle-sub-strike-preview-light-390.png') });
+  await tapCell(55);
+  s = await save();
+  const act = s.last.acts[0];
+  check(s.cfg.subWalk === 4 && act.cells.every((i) => Math.abs(Math.floor(i / 10) - 5) <= 3), 'each shot stopped within 4 squares of its start (' + act.cells.map((i) => SB.name(i, 10)).join(' ') + ')');
 
   await load(battle({ carrier: 'tbomber' }, [M(15), T(9)]));
   check((await page.getAttribute('.arm[data-w="tbomber"] .types', 'title')) === 'Air + Underwater', 'Torpedo bomber: Air + Underwater marks');

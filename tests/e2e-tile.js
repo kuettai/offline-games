@@ -298,6 +298,20 @@ function scene(me, foes, extra = {}) {
   s = await st();
   check(s.code === T.dailyCode() && s.daily && await page.isVisible('#daily-tag'), '?daily starts today\'s run with the Daily tag');
 
+  // ---- v1.20.0 harder: a bomb costs 2 hearts; a Sapper throws every turn ----
+  await page.goto(GAME);
+  await load(scene(T.at(0, 2), [{ k: 'bomb', at: T.at(-3, 0), cd: 1 }, { k: 'foot', at: T.at(3, -3) }], { bombs: [{ at: T.at(1, 1), fuse: 1 }], hp: 4, max: 4 }));
+  await tapTile(T.at(0, 1));
+  check((await tagText()).includes('\u22122 hearts'), 'v1.20.0: stepping into a bomb blast previews \u22122 hearts (tag: ' + (await tagText()) + ')');
+  check((await msg()).includes('A bomb hits you here (2 hearts).'), 'the preview line says the bomb costs 2 hearts');
+  await shot('tile-bomb-2-hearts-light-390');
+  await tapTile(T.at(0, 1));
+  s = await st();
+  check(s.hp === 2, 'the blast takes 2 hearts (4 -> 2)');
+  check((await msg()).includes('A bomb hits you (2 hearts).') && (await msg()).includes('2 hearts left.'), 'the story says so: ' + (await msg()));
+  check((await page.getAttribute('#hearts', 'aria-label')) === '2 of 4 hearts', 'hearts show 2 of 4');
+  check((await page.textContent('#howto')).includes('A bomb costs 2 hearts.'), 'How to play: "A bomb costs 2 hearts."');
+
   // ---- dark ----
   await page.emulateMedia({ colorScheme: 'dark' });
   await load(scene(T.at(0, 2), [{ k: 'foot', at: T.at(0, 0) }, { k: 'arch', at: T.at(-3, 2) }, { k: 'bomb', at: T.at(3, -3) }], { bombs: [{ at: T.at(2, -1), fuse: 1 }], pits: [T.at(-2, 0), T.at(2, 1)], rocks: [T.at(1, 0), T.at(-4, 1)], stairs: T.at(-1, -3) }));

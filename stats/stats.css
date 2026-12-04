@@ -24,6 +24,8 @@
 .best th, .best td { padding: 7px 2px; border-bottom: 1px solid var(--line); }
 .best th { text-align: left; font-weight: 400; }
 .best td { text-align: right; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; }
+.best thead th { text-align: right; color: var(--muted); font-size: .85rem; padding-top: 0; }
+.best thead td { border-bottom: 1px solid var(--line); }
 
 .dist { margin: 14px 0 0; }
 .dist ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

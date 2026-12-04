@@ -412,7 +412,7 @@ test('save format: v3 round trip with weapons; a v1 Classic game from before sti
   assert.ok(old, 'v1 restores');
   assert.equal(old.v, 4);
   assert.deepEqual(old.cfg, { fleet: 'classic', size: 10, touch: false, mode: 'classic', rule: 'again', draw: 'same', salvo: false, again: true, pity: false,
-    pool: 1, defenses: false, mines: 0, aa: 0 });
+    pool: 1, defenses: false, mines: 0, aa: 0, subWalk: 0 });
   assert.deepEqual(old.shots, [[0, 1], [50]]);
   assert.deepEqual(old.used, [{}, {}]);
   assert.deepEqual(old.last, { p: 1, acts: [{ w: 'shot', at: 50, cells: [50], hits: 0, sunk: [] }] });
@@ -757,6 +757,42 @@ test('Sub strike: a 1 x 3 spot; each shot runs up or down from the seed and stop
   a = one(st, { w: 'sub', at: 51 });
   assert.ok(!a.cells.includes(50) && !a.cells.includes(40));
   if (a.dirs[0] === 'up') assert.ok(a.cells.includes(30) && a.cells.includes(20), 'on past 40 to the Battleship at 20');
+});
+
+test('v1.20.0 Sub strike: each shot walks at most 4 squares (start included); older games and saves run to the edge', () => {
+  assert.equal(SB.SUB_WALK, 4);
+  assert.equal(SB.config({}).subWalk, 0, 'off unless asked for (old saves have no subWalk)');
+  assert.equal(SB.config({ subWalk: 4 }).subWalk, 4);
+  assert.equal(SB.config({ subWalk: 7 }).subWalk, 0, 'only the one shipped cap');
+  assert.deepEqual(SB.column(SB.config({ subWalk: 4 }), 98, 'up'), [98, 88, 78, 68]);
+  assert.deepEqual(SB.column(SB.config({}), 98, 'up'), [98, 88, 78, 68, 58, 48, 38, 28, 18, 8]);
+  assert.deepEqual(SB.column(SB.config({ subWalk: 4 }), 18, 'up'), [18, 8], 'the edge still stops it first');
+  // Reach for the preview: the 3 columns, 3 squares above and below the spot.
+  assert.deepEqual(SB.subReach(SB.config({ subWalk: 4 }), 55).filter((i) => i % 10 === 5), [25, 35, 45, 55, 65, 75, 85]);
+  // Bottom right (columns 7-9 empty): a shot up stops after 4 squares; a square already fired at still counts as walked.
+  for (let seed = 1; seed <= 30; seed++) {
+    const st = dgame({ submarine: 'sub' }, [], { seed, subWalk: 4 });
+    st.shots[0].push(87);
+    const a = one(st, { w: 'sub', at: 98 }), want = [];
+    a.dirs.forEach((d, k) => {
+      const c = 7 + k;
+      if (d === 'down') { want.push(90 + c); return; }
+      for (let r = 9; r >= 6; r--) if (r * 10 + c !== 87) want.push(r * 10 + c);
+    });
+    assert.deepEqual(sorted(a.cells), sorted(want), 'seed ' + seed);
+    // Saved and read back, the game keeps the cap.
+    const back = SB.restore(JSON.parse(JSON.stringify(st)));
+    assert.equal(back.cfg.subWalk, 4);
+  }
+  // A v1.19.2 save (no subWalk in its cfg) resumes and keeps the run to the edge.
+  const old = dgame({ submarine: 'sub' }, [], { seed: 3 });
+  const saved = JSON.parse(JSON.stringify(old));
+  delete saved.cfg.subWalk;
+  const back = SB.restore(saved);
+  assert.ok(back, 'old save resumes');
+  assert.equal(back.cfg.subWalk, 0);
+  const a = one(back, { w: 'sub', at: 98 });
+  a.dirs.forEach((d, k) => { if (d === 'up') assert.ok(a.cells.includes(7 + k), 'runs to the top edge'); });
 });
 
 test('Sub strike: a sea mine in its 1 x 3 spot stops it all; a mine on a path stops that shot only', () => {

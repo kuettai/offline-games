@@ -120,6 +120,21 @@
 .cell.wrong { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 2px; }
 .cell.sel.wrong { background: var(--danger); color: var(--spot-fg); }
 .cell:focus-visible { outline: 3px solid var(--pencil); outline-offset: -3px; }
+/* Assist: a right digit is locked (v1.20.0): a small padlock in the top right corner. */
+.cell.locked::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: calc(var(--board) / 9 * .24);
+  height: calc(var(--board) / 9 * .24);
+  min-width: 8px;
+  min-height: 8px;
+  background: currentColor;
+  opacity: .8;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Crect x='4' y='11' width='16' height='11' rx='2' fill='black'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Crect x='4' y='11' width='16' height='11' rx='2' fill='black'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 .notes {
   position: absolute;

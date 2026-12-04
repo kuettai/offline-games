@@ -68,14 +68,31 @@
       var t = el('table', 'best');
       var cap = el('caption', null, def.best === 'time' ? 'Best time' : 'Best score');
       t.appendChild(cap);
+      var sp = def.split;
+      if (sp) {  // Sudoku: Normal | Assist columns
+        var hr = el('tr');
+        hr.appendChild(el('td'));
+        hr.appendChild(el('th', null, sp.main));
+        hr.appendChild(el('th', null, sp.label));
+        hr.lastChild.scope = hr.children[1].scope = 'col';
+        var th = el('thead');
+        th.appendChild(hr);
+        t.appendChild(th);
+      }
       var tb = el('tbody');
-      def.levels.forEach(function (lv) {
-        var b = s.best[lv.id] || {};
+      var cell = function (id) {
+        var b = s.best[id] || {};
         var v = def.best === 'time' ? (b.timeMs > 0 ? fmtTime(b.timeMs) : '–') : (b.score > 0 ? String(b.score) : '–');
+        var td = el('td', null, v);
+        td.dataset.level = id;
+        return td;
+      };
+      def.levels.forEach(function (lv) {
         var tr = el('tr');
         tr.dataset.level = lv.id;
         tr.appendChild(el('th', null, lv.label));
-        tr.appendChild(el('td', null, v));
+        tr.appendChild(cell(lv.id));
+        if (sp) tr.appendChild(cell(lv.id + sp.suffix));
         tb.appendChild(tr);
       });
       t.appendChild(tb);

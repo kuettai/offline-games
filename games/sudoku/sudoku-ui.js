@@ -80,6 +80,8 @@
         s.history = s.history || [];
         s.elapsed = +s.elapsed || 0;
         s.code = Sudoku.parseCode(s.code) ? s.code : null;  // saves from before codes have none
+        // Cells that already gave their combo (v1.20.0); older saves: every right digit on the board.
+        if (!Array.isArray(s.counted) || s.counted.length !== 81) s.counted = Sudoku.countedFrom(s.values, s.puzzle, s.solution);
         // Opening the app mid-game always starts paused, so the clock waits for the player.
         s.paused = !s.solved;
         return s;
@@ -113,6 +115,7 @@
         solution: g.solution,
         values: g.puzzle.slice(),
         notes: new Array(81).fill(0),
+        counted: new Array(81).fill(0),  // a cell's right digit counts for a combo once (Sudoku.countEntry)
         history: [],
         mistakes: 0,
         solved: false,
@@ -183,17 +186,25 @@
     if (S.history.length > 300) S.history.shift();
   }
 
+  // Why a digit or erase did nothing, in a short line. Never says whether a digit is right,
+  // except in Assist, where right digits are locked.
+  var BLOCKED = {
+    filled: 'Erase first: tap Erase, or press and hold the square.',
+    locked: 'Assist: this digit is right, so it stays.'
+  };
   function input(v) {
     if (!S || S.solved || S.paused || S.puzzle[sel]) return;
     startClock();
-    var i = sel, entered = 0;
+    var i = sel, entered = 0, fresh = false;
     if (v) pick = v;
     if (notesMode && v) {
       if (S.values[i]) return;
       record([i]);
       S.notes[i] ^= (1 << v);
     } else {
-      if (v && S.values[i] === v) return;
+      // v1.20.0: a digit never replaces another one (erase first); Assist locks right digits.
+      var why = Sudoku.blockEntry(S.values, S.puzzle, S.solution, i, v, assist);
+      if (why) { toast(BLOCKED[why], 2500); render(); return; }
       if (!v && !S.values[i] && !S.notes[i]) return;
       var bit = 1 << v;
       var changed = [i];
@@ -205,20 +216,24 @@
         PEERS[i].forEach(function (p) { S.notes[p] &= ~bit; });
         if (v !== S.solution[i]) S.mistakes++;
         entered = v;
+        fresh = Sudoku.countEntry(S.counted, i, v === S.solution[i]);
       }
     }
     var won = checkWin();
     save();
     render();
-    if (entered) celebrate(i, entered === S.solution[i], won);
+    if (entered) celebrate(i, entered === S.solution[i], won, fresh);
   }
 
   // Effects only: reads the state after the move, changes nothing.
-  function celebrate(i, correct, won) {
-    combo = Sudoku.comboStep(combo, Date.now(), correct);
+  // fresh: the first right digit in this cell. A cell counts once: a right digit put back
+  // (after an erase or undo) neither adds to the combo nor resets it, and shows no effects.
+  function celebrate(i, correct, won, fresh) {
+    if (!correct || fresh) combo = Sudoku.comboStep(combo, Date.now(), correct);
     if (!FX || !correct) return;
     var el = cells[i];
     if (won) { FX.dismiss(timerEl); FX.confetti(); FX.vibrate(30); return; }
+    if (!fresh) return;
     FX.pop(el); FX.glow(el);
     Sudoku.completedUnits(S.values, S.solution, i).forEach(function (u) {
       // Sweep outward from the cell just filled.
@@ -247,24 +262,27 @@
     for (var i = 0; i < 81; i++) if (S.values[i] !== S.solution[i]) return false;
     stopClock();
     S.solved = true;
-    var best = loadBest(), prev = best[S.difficulty], isBest = !prev || S.elapsed < prev;
+    // Assist games keep their own best (level '<level>-assist'), so they never beat a plain best.
+    var bk = Sudoku.bestKey(S.difficulty, S.assist);
+    var best = loadBest(), prev = best[bk], isBest = !prev || S.elapsed < prev;
     if (isBest) {
-      best[S.difficulty] = S.elapsed;
+      best[bk] = S.elapsed;
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
     }
-    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: S.difficulty, extra: S.assist ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes },
+    if (window.Stats) Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: bk, extra: S.assist ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes },
       daily: !!S.daily && S.daily === Sudoku.dateKey() });
     showResult(isBest && prev ? ' (new best!)' : '');
     return true;
   }
 
   function showResult(bestNote) {
-    var best = loadBest()[S.difficulty];
-    $('ov-text').textContent = 'You solved ' + (S.daily ? "today's " : 'a ') + label(S.difficulty) + ' puzzle.';
+    var best = loadBest()[Sudoku.bestKey(S.difficulty, S.assist)];
+    var lv = label(S.difficulty) + (S.assist ? ' Assist' : '');
+    $('ov-text').textContent = 'You solved ' + (S.daily ? "today's " : 'a ') + label(S.difficulty) + ' puzzle' + (S.assist ? ' with Assist.' : '.');
     $('ov-time').textContent = fmt(S.elapsed);
     $('ov-mistakes').textContent = String(S.mistakes);
     $('ov-code').textContent = S.code || '–';
-    $('ov-best').textContent = best ? fmt(best) + ' ' + label(S.difficulty) + (bestNote || '') : '–';
+    $('ov-best').textContent = best ? fmt(best) + ' ' + lv + (bestNote || '') : '–';
     overlay.classList.add('show');
     $('ov-new').focus();
   }
@@ -332,13 +350,15 @@
       else if (sv && v === sv) cls += ' same';
       else if (PEERS[sel].indexOf(i) >= 0) cls += ' rel';
       if (sh) { if (sh.done[i]) cls += ' a-done'; else if (sh.zone[i]) cls += ' a-zone'; }
+      var locked = assist && v && !S.puzzle[i] && v === S.solution[i];
+      if (locked) cls += ' locked';
       var el = cells[i];
       el.className = cls;
       el.tabIndex = i === sel ? 0 : -1;
       var label = 'Row ' + ((i / 9 | 0) + 1) + ', column ' + (i % 9 + 1) + ': ';
       if (v) {
         el.textContent = v;
-        label += v + (S.puzzle[i] ? ' (given)' : '') + (v !== S.solution[i] ? ' (wrong)' : '');
+        label += v + (S.puzzle[i] ? ' (given)' : '') + (v !== S.solution[i] ? ' (wrong)' : '') + (locked ? ' (locked)' : '');
       } else if (S.notes[i]) {
         var html = '<span class="notes" aria-hidden="true">', list = [];
         for (var d = 1; d <= 9; d++) {
@@ -408,10 +428,10 @@
     return true;
   }
 
-  function toast(msg) {
+  function toast(msg, ms) {
     statusEl.textContent = msg;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { statusEl.textContent = ''; }, 5000);
+    toastTimer = setTimeout(function () { statusEl.textContent = ''; }, ms || 5000);
   }
 
   // navigator.share when there is one (phones), else copy to the clipboard.
@@ -445,6 +465,28 @@
     var t = e.target.closest('.cell');
     if (t) { select(+t.dataset.i); t.focus(); }
   });
+  // Press and hold a square (550 ms) to clear it, like Erase (Assist still keeps right digits).
+  var hold = 0, holdAt = null;
+  function endHold() { clearTimeout(hold); hold = 0; holdAt = null; }
+  boardEl.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest('.cell');
+    if (!t || !S || S.paused || S.solved) return;
+    endHold();
+    holdAt = [e.clientX, e.clientY];
+    hold = setTimeout(function () {
+      hold = 0;
+      var i = +t.dataset.i;
+      if (S.puzzle[i] || (!S.values[i] && !S.notes[i])) return;
+      sel = i;
+      input(0);
+      if (FX) FX.vibrate(15);
+    }, 550);
+  });
+  boardEl.addEventListener('pointermove', function (e) {
+    if (holdAt && Math.abs(e.clientX - holdAt[0]) + Math.abs(e.clientY - holdAt[1]) > 12) endHold();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { boardEl.addEventListener(ev, endHold); });
+  boardEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   padEl.addEventListener('click', function (e) {
     var t = e.target.closest('[data-n]');
     if (t) input(+t.dataset.n);

@@ -36,7 +36,7 @@
     if (Number.isInteger(s.aa)) o.aa = s.aa;
     return o;
   }
-  function readSet() { return SB.config(Object.assign(readRaw(), { pool: 2 })); }
+  function readSet() { return SB.config(Object.assign(readRaw(), { pool: 2, subWalk: SB.SUB_WALK })); }
   function saveSet(c) { try { localStorage.setItem(SET_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ } }
   function newSeed() {
     try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); }
@@ -398,7 +398,7 @@
     var keep = draft.slice(), old = st.cfg;
     var dc = defCounts(choice);
     st = SB.create({ fleet: choice.fleet, touch: choice.touch, mode: choice.mode, rule: choice.rule, draw: choice.draw, seed: newSeed(),
-      pool: 2, defenses: choice.defenses, mines: dc.mines, aa: dc.aa });
+      pool: 2, subWalk: SB.SUB_WALK, defenses: choice.defenses, mines: dc.mines, aa: dc.aa });
     draft = old.fleet === st.cfg.fleet && !keep.some(function (x) { return SB.check(keep, x, st.cfg); }) ? keep : [];
     ddraft = [];
     sel = null; rec = false;
@@ -791,6 +791,9 @@
     dive: 'Dive bomb: tap a square. If it misses but a ship square not hit yet is right next to it, it hits that square.',
     sub: 'Sub strike: tap a spot of 3 squares across. From each one a shot runs up or down until it meets something.'
   };
+  // v1.20.0 games: each Sub strike shot walks at most SB.SUB_WALK squares; older saves run to the edge.
+  function subRun() { return st.cfg.subWalk ? ' runs up or down, at most ' + st.cfg.subWalk + ' squares, until it meets something.' : ' runs up or down until it meets something.'; }
+  function subHint() { return 'Sub strike: tap a spot of 3 squares across. From each one a shot' + subRun(); }
   // Weapons whose shots travel (preview: new squares only, with chevrons) and weapons that fire at random squares of an area.
   var RUN = { torpedo: 1, tbomber: 1 }, RANDOM = { depth: 1, bomber: 1 };
   var DIRS0 = { torpedo: 'left', tbomber: 'left', air: 'across', scout: 'across', bomber: 'across' };
@@ -990,7 +993,7 @@
     if (w === 'twin' || was === 'twin') { aim = -1; aim2 = -1; }
     if (aim >= 0 && SB.checkTurn(st, picks.concat([pickFor(aim)]))) aim = -1;
     renderBattle();
-    if (aim >= 0) previewMsg(); else msg(HINT[w]);
+    if (aim >= 0) previewMsg(); else msg(w === 'sub' ? subHint() : HINT[w]);
   }
   function flipDir() {
     if (!special() || !dirs[wpn] || passing) return;
@@ -1018,7 +1021,7 @@
       var bn = cs.filter(function (i) { return st.shots[viewer].indexOf(i) < 0; }).length;
       t = 'Bomber at ' + nm(aim) + ': <b>' + Math.min(3, bn) + ' random ' + (Math.min(3, bn) === 1 ? 'square' : 'squares') + '</b> of the ' + bn + ' new ones here?';
     }
-    else if (wpn === 'sub') t = 'Sub strike from <b>' + nm(cs[0]) + ' to ' + nm(cs[2]) + '</b>? Each of its 3 shots runs up or down until it meets something.';
+    else if (wpn === 'sub') t = 'Sub strike from <b>' + nm(cs[0]) + ' to ' + nm(cs[2]) + '</b>? Each of its 3 shots' + subRun();
     else if (wpn === 'dive') t = 'Dive bomb at <b>' + nm(aim) + '</b>? If it misses next to a ship, it hits the ship.';
     else {
       var fresh = cs.filter(function (i) { return st.shots[viewer].indexOf(i) < 0; }).length;

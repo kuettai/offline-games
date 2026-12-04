@@ -87,7 +87,7 @@
         else if (e.how === 'spear') { parts.push('Javelin: kills'); said.push('The javelin beats the ' + name(e.k) + '.'); }
         else if (e.how === 'pit') { parts.push('Into the pit'); said.push('The ' + name(e.k) + ' falls into the pit.'); }
         else if (e.how === 'bomb') said.push('A bomb beats the ' + name(e.k) + '.');
-      } else if (e.e === 'hit' && !e.spared) { hits++; said.push((e.k === 'bombx' ? 'A bomb' : 'The ' + name(e.k)) + ' hits you here.'); }
+      } else if (e.e === 'hit' && !e.spared) { hits += e.n || 1; said.push(e.k === 'bombx' ? 'A bomb hits you here (' + (e.n || 1) + (e.n > 1 ? ' hearts).' : ' heart).') : 'The ' + name(e.k) + ' hits you here.'); }
       else if (e.e === 'hit' && e.spared) { hits++; said.push('You would be hit here (the guide spares you).'); }
       else if (e.e === 'stun' && a.t === 'bash') { parts.push('Pushed'); said.push('It skips its turn.'); }
       else if (e.e === 'stun') said.push('The ' + name(foe(e.id).k) + ' skips a turn.');
@@ -111,7 +111,7 @@
       var s = null;
       if (e.e === 'kill') s = { stab: 'You sweep the ', lunge: 'You charge at the ', spear: 'Your javelin beats the ', pit: 'Into the pit goes the ', bomb: 'A bomb beats the ' }[e.how] + name(e.k) + '.';
       else if (e.e === 'wound') s = 'The Keeper takes a blow (' + (foe(e.id).hp) + ' left).';
-      else if (e.e === 'hit') s = (e.k === 'bombx' ? 'A bomb' : 'The ' + name(e.k)) + ' hits you.' + (e.spared ? ' The guide spares your last heart.' : '');
+      else if (e.e === 'hit') s = (e.k === 'bombx' ? 'A bomb hits you' + (e.n > 1 ? ' (' + e.n + ' hearts).' : '.') : 'The ' + name(e.k) + ' hits you.') + (e.spared ? ' The guide spares your last heart.' : '');
       else if (e.e === 'throwbomb') s = 'The Sapper throws a bomb next to you.';
       else if (e.e === 'call') s = 'The Keeper calls a Brute.';
       else if (e.e === 'spear' && e.lost) s = 'Your javelin falls into a pit. It is gone for this floor.';

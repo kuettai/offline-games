@@ -138,7 +138,8 @@ test('Sapper (bomb): throws next to you with fuse 2; at fuse 1 its 7 tiles are r
   const inBlast = T.moves(r.st).find((a) => T.dist(a.to, tb.at) <= 1);
   const hp = r.st.hp, r2 = T.act(r.st, inBlast);
   assert.ok(r2.ev.some((e) => e.e === 'bomb'));
-  assert.ok(r2.st.hp < hp);
+  assert.equal(r2.st.hp, hp - 2, 'v1.20.0: a bomb costs 2 hearts');
+  assert.equal(r2.ev.find((e) => e.e === 'hit').n, 2);
   const out = T.moves(r.st).find((a) => T.dist(a.to, tb.at) >= 2 && !T.danger(r.st)[a.to]);
   if (out) assert.equal(T.act(r.st, out).st.hp, hp);
 });
@@ -288,6 +289,40 @@ test('balance: a one-move-deep bot over 120 seeds, per floor', () => {
   assert.equal(pct[0], 100);
   assert.ok(pct[1] >= 95, 'floor 2 is easy to reach');
   for (let f = 1; f < 8; f++) assert.ok(pct[f] <= pct[f - 1]);
-  assert.ok(wins / n < 0.97, 'not every run is won');
-  assert.ok(wins / n > 0.2, 'runs can be won');
+  assert.ok(wins / n < 0.6, 'v1.20.0: harder, the bot wins about 40-50% (was 83%)');
+  assert.ok(wins / n > 0.3, 'runs can be won');
+});
+
+test('v1.20.0 harder: a Sapper throws again the next turn; a bomb at 1 heart ends the run, not below 0', () => {
+  assert.equal(T.BOMBER_CD, 1);
+  assert.equal(T.BOMB_HIT, 2);
+  let st = bare(at(0, 3), [{ k: 'bomb', at: at(0, 0), cd: 0 }]);
+  let r = T.act(st, { t: 'move', to: at(1, 2) });
+  assert.ok(r.ev.some((e) => e.e === 'throwbomb'));
+  const away = T.moves(r.st).find((a) => T.dist(a.to, at(0, 0)) >= 2 && T.dist(a.to, at(0, 0)) <= 4);
+  r = T.act(r.st, away);
+  assert.ok(r.ev.some((e) => e.e === 'throwbomb'), 'it throws again the very next turn');
+  st = bare(at(0, 0), [], { hp: 1 });
+  st.bombs = [{ at: at(1, 0), fuse: 1 }];
+  r = T.act(st, { t: 'move', to: at(0, 1) });
+  assert.equal(r.st.hp, 0);
+  assert.equal(r.st.phase, 'over');
+  // The guide still spares you from a bomb at 2 hearts or fewer.
+  const g = T.guideRun(); g.hp = 2; g.bombs = [{ at: T.NB[g.me][0], fuse: 1 }];
+  const step = T.moves(g).find((a) => T.dist(a.to, g.bombs[0].at) <= 1);
+  r = T.act(g, step);
+  assert.equal(r.st.hp, 2);
+  assert.ok(r.ev.some((e) => e.e === 'hit' && e.spared));
+});
+
+test('v1.20.0: floors, foes and gifts for existing codes are unchanged (200 codes x 8 floors, pinned)', () => {
+  const c = require('crypto').createHash('sha256');
+  for (const code of codes(200)) {
+    for (let f = 1; f <= 8; f++) {
+      const fl = T.makeFloor(code, f);
+      c.update(JSON.stringify([code, f, fl.start, fl.stairs, fl.pits, fl.rocks, fl.foes.map((x) => [x.k, x.at])]));
+    }
+    c.update(JSON.stringify(T.newRun(code) && [1, 2, 3, 4, 5, 6, 7].map((f) => T.offerGifts({ code, floor: f, max: 4, gifts: [] }))));
+  }
+  assert.equal(c.digest('hex').slice(0, 16), '35d33ebd519690a1', 'same as v1.19.2');
 });

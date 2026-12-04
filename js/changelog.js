@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.19.2): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.20.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.20.0', date: '2026-12-04', items: [
+      'Sudoku: a number never replaces one you already wrote. Erase it first, or press and hold the square. With Assist on, a right number is locked so a slip cannot undo it.',
+      'Sudoku: a square counts once for a combo, so erasing and writing the same number again adds nothing. Games won with Assist keep their own best times in Stats.',
+      'Tile Crawler is harder: a Sapper can throw a bomb every turn, and a bomb costs 2 hearts. Codes give the same floors and foes.',
+      'Sea Battle: each Sub strike shot goes at most 4 squares. Games saved before this keep the old rule.'
+    ] },
     { version: 'v1.19.2', date: '2026-12-04', items: [
       'Pip Climb: the boss lets you in after 2 fights won on floor 1 and 3 on floors 2 and 3. The map shows how many are left and shuts a way with too few fights.',
       'Pip Climb: with no key, a locked chest is shut while another way is open. A camp with no gold for an upgrade now offers Train: +3 max health. Codes give the same maps, foes and rewards as before.'

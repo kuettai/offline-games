@@ -376,6 +376,25 @@ test('stats: migrates old Sudoku best times and 2048 best score without losing t
   assert.equal(Object.keys(Stats.summary('sudoku').best).length, 0, 'bad old values are skipped');
 });
 
+test('stats v1.20.0: Sudoku Assist wins keep their own best times; old plain bests stay as they were', () => {
+  const st = memStore({ 'og.sudoku.best': JSON.stringify({ easy: 61000 }) });
+  Stats._setStorage(st);
+  Stats.record('sudoku', { result: 'win', timeMs: 30000, level: Sudoku.bestKey('easy', true), extra: { assist: true } });
+  let s = Stats.summary('sudoku');
+  assert.equal(s.best.easy.timeMs, 61000, 'a faster Assist win does not beat the plain best');
+  assert.equal(s.best['easy-assist'].timeMs, 30000);
+  assert.equal(s.sums.assist, 1);
+  // The game writes the Assist best to og.sudoku.best too; the merge keeps the two apart.
+  st.setItem('og.sudoku.best', JSON.stringify({ easy: 61000, 'easy-assist': 25000 }));
+  s = Stats.summary('sudoku');
+  assert.equal(s.best.easy.timeMs, 61000);
+  assert.equal(s.best['easy-assist'].timeMs, 25000);
+  const def = Stats.get('sudoku');
+  assert.deepEqual(def.split, { suffix: '-assist', label: 'Assist', main: 'Normal' });
+  assert.ok(def.sums.some((x) => x.key === 'assist'));
+  Stats._setStorage(memStore());
+});
+
 test('stats: every game in the menu is registered and calls Stats.record', () => {
   const ROOT = path.join(__dirname, '..');
   // The menu is drawn from the one list in js/menu.js.
@@ -836,6 +855,54 @@ test('sudoku combo: a wrong entry resets it (notes and erases are never passed i
   assert.equal(c.n, 0, 'only 2 since the wrong one');
   c = Sudoku.comboStep(c, 5000, true);
   assert.equal(c.n, 3);
+});
+
+test('sudoku v1.20.0: a cell counts once for a combo (erase or undo, then the same right digit, adds nothing)', () => {
+  const counted = new Array(81).fill(0);
+  assert.equal(Sudoku.countEntry(counted, 5, true), true, 'first right digit counts');
+  assert.equal(Sudoku.countEntry(counted, 5, true), false, 'the same cell again: no');
+  assert.equal(Sudoku.countEntry(counted, 6, false), false, 'a wrong digit never counts');
+  assert.equal(Sudoku.countEntry(counted, 6, true), true, 'then the right one does');
+  // The farm v1.19.2 allowed: enter, erase, enter the same right digit, 3 times in 10 s = "Combo x3".
+  let c = null;
+  for (const t of [0, 1000, 2000]) if (Sudoku.countEntry(counted, 7, true)) c = Sudoku.comboStep(c, t, true);
+  assert.equal(c.n, 0, 'one cell three times is one entry, not a combo');
+  // Old saves: right digits already on the board have counted.
+  const sol = AS_SOL, puz = sol.map((d, i) => (i < 10 ? d : 0)), vals = puz.slice();
+  vals[20] = sol[20]; vals[21] = (sol[21] % 9) + 1;
+  const from = Sudoku.countedFrom(vals, puz, sol);
+  assert.equal(from[20], 1); assert.equal(from[21], 0); assert.equal(from[3], 0, 'givens are not counted');
+});
+
+test('sudoku v1.20.0: a digit never replaces another; Assist locks right digits; erase and givens', () => {
+  const sol = AS_SOL, puz = sol.map((d, i) => (i === 0 ? d : 0)), v = puz.slice();
+  v[1] = sol[1];                     // right
+  v[2] = (sol[2] % 9) + 1;           // wrong
+  const B = (i, d, a) => Sudoku.blockEntry(v, puz, sol, i, d, a);
+  assert.equal(B(0, 3, false), 'given');
+  assert.equal(B(3, 4, false), null, 'empty cell: any digit');
+  assert.equal(B(1, 4, false), 'filled', 'normal: right digit, erase first');
+  assert.equal(B(2, 4, false), 'filled', 'normal: wrong digit, the same answer (it never tells)');
+  assert.equal(B(1, sol[1], false), 'filled');
+  assert.equal(B(1, 0, false), null, 'normal: erase works');
+  assert.equal(B(2, 0, false), null);
+  assert.equal(B(1, 4, true), 'locked', 'Assist: right digit is locked');
+  assert.equal(B(1, 0, true), 'locked', 'Assist: and cannot be erased');
+  assert.equal(B(2, 4, true), 'filled', 'Assist: a wrong digit is as in normal mode');
+  assert.equal(B(2, 0, true), null);
+});
+
+test('sudoku v1.20.0: Assist best times use their own level; puzzle codes are unchanged (pinned)', () => {
+  assert.equal(Sudoku.bestKey('expert', false), 'expert');
+  assert.equal(Sudoku.bestKey('expert', true), 'expert-assist');
+  const h = require('crypto').createHash('sha256');
+  for (const L of ['E', 'M', 'H', 'K', 'X', 'S', 'Z']) for (let n = 0; n < 12; n++) {
+    const g = Sudoku.fromCode(L + '-' + n);
+    h.update(L + n + g.puzzle.join('') + g.solution.join(''));
+  }
+  for (const L of ['K', 'X', 'S', 'Z']) h.update(Sudoku.fromCode('D-20261204-' + L).puzzle.join(''));
+  h.update(Sudoku.dailyCode('easy', new Date(2026, 11, 4)));
+  assert.equal(h.digest('hex').slice(0, 16), 'dbe72b4e49944ad1', 'same puzzles as v1.19.2');
 });
 
 // A solved grid, for Assist and unit checks.

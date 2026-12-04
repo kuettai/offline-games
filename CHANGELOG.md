@@ -7,6 +7,15 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.20.0
+
+- **Sudoku: no more slips over a number you wrote.** Tapping a number on a square that already holds your number does nothing now; a short line says "Erase first: tap Erase, or press and hold the square." It says the same for a right or a wrong number, so it gives nothing away in a race. **Press and hold a square** (about half a second) to clear it. Notes work as before, and Undo still works.
+- **Sudoku Assist locks right numbers.** With Assist on, a right number has a small lock and cannot be changed or erased ("Assist: this digit is right, so it stays."). A wrong number works as in normal play.
+- **Sudoku: a square counts once for a combo.** Before, you could write a right number, erase it (or Undo) and write it again, 3 times in 10 seconds, and get "Combo x3" and its effects on one square. Now each square counts the first time it gets its right number. There are no points in Sudoku, so only the combo badge and effects were farmed.
+- **Sudoku: Assist has its own best times.** A game won with Assist on (at any time in that game) keeps its best time apart. Stats shows a Normal and an Assist column per level, and "Solved with Assist". Old best times stay in Normal: no old record says if Assist was used. Nothing is lost.
+- **Tile Crawler is harder.** A Sapper can throw a bomb every turn (it rested 2 turns, so every other turn), and a bomb costs 2 hearts (was 1). The guide still spares your last hearts. Codes give the same floors, foes and gifts. A simple bot over 500 codes now wins 46.4% (was 83.0%); floors 1-3 are still always reached.
+- **Sea Battle: Sub strike is weaker.** Each of its 3 shots goes at most 4 squares, the square it starts on included (before, it ran to the edge). Hits on a first use on a fresh 10 × 10 sea: 1.18 (was 1.52) with no defenses. Seeds and saves are the same; a game saved before v1.20.0 keeps the old rule to its end.
+
 ## v1.19.2
 
 - **Pip Climb: fights are the way up.** A player could reach each boss after only the start fight (chest, then camp). Now the **boss lets you in after 2 battles won on floor 1, 3 on floors 2 and 3** (the start fight and elites count). The map says "Boss: win N more fights"; a next room whose way up has too few battles left is shut (dashed, tap it: it says why). Every floor of every code and level has enough battles on some way (checked on 500 codes a level), and a run saved before v1.19.2 is never stuck: if no way is left it lets you on.

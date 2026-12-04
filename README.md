@@ -293,6 +293,10 @@ in between.
   slow down, older entries drop out and the next quick entries start again.
 - A wrong entry resets it to nothing.
 - Notes, erases and undo do not count and do not reset it.
+- **Each cell counts once** (v1.20.0): only the first time a cell gets its right digit.
+  Putting the same right digit back after an erase or undo adds nothing and resets
+  nothing (`Sudoku.countEntry`, saved as `counted` in `og.sudoku.v1`; an older save
+  marks the right digits already on the board as counted).
 - Wall-clock time (`Date.now()`), not the game timer. The combo is not saved.
 - Code: `Sudoku.comboStep()` in `games/sudoku/sudoku.js`; tests in `tests/logic.test.js`.
 
@@ -314,7 +318,22 @@ Overlaps do not get darker: done wins over the wash, and the same-digit highligh
 the selected cell win over both. The wash is lighter than done and also hatched, so the
 two differ by more than colour. With Assist on, the status line shows an **Assist** tag,
 so a friend comparing times can see it, and the finished game is recorded in Stats with
-`extra: { assist: true }` (counted as `sums.assist`). Code: `Sudoku.assistShade()`.
+`extra: { assist: true }` (counted as `sums.assist`, shown as "Solved with Assist"). Code: `Sudoku.assistShade()`.
+
+v1.20.0: with Assist on, a **right digit is locked** (a small padlock): it cannot be changed
+or erased, and tapping a number on it says "Assist: this digit is right, so it stays."
+A wrong digit works as in normal play. A game that had Assist on at any time keeps its
+**own best time**, as level `<level>-assist` (`Sudoku.bestKey`) in `og.sudoku.best` and Stats;
+the Stats page shows Normal and Assist columns. Bests from before v1.20.0 stay Normal
+(no old record says whether Assist was used).
+
+### Sudoku: no overwrite (v1.20.0)
+
+A digit never replaces another one you wrote. Tapping or typing a number on a cell
+that holds your digit does nothing and shows "Erase first: tap Erase, or press and hold
+the square." for 2.5 s. The words are the same for a right or a wrong digit, so it never
+tells. **Press and hold** a cell (550 ms, under 12 px of movement) to clear it, like Erase.
+Notes and Undo work as before. Code: `Sudoku.blockEntry()`.
 
 ## Sudoku pause
 
@@ -527,6 +546,11 @@ New games draw from weapon pool v2, which adds Bomber, Torpedo bomber and the
 rare Atomic bomb (Carrier), Dive bomb (Battleship) and Sub strike (Submarine).
 Save format v4; v3 saves keep pool v1 with Defenses off.
 
+v1.20.0: in a new game each Sub strike shot walks **at most 4 squares**, the start square
+included (`cfg.subWalk = 4`, `SeaBattle.SUB_WALK`). A game saved before v1.20.0 has no
+`subWalk`, so its shots still run to the edge until it ends. Hits on a first use on a fresh
+10 × 10 sea: 1.18 (was 1.52).
+
 ## Map Rivals
 
 A small turn-based strategy game for two players passing one phone (v1.16.0).
@@ -676,7 +700,7 @@ A hex-board roguelite for one player (v1.18.0). Our own rules, names and drawing
   to it; **charge** = step straight at a foe 2 tiles away. Both beat it at once.
 - **Foes**: Brute (hits the 6 tiles around it, walks to you), Archer (a straight line
   2-6 tiles; only rocks stop it; keeps about 3 away), Sapper (throws a bomb next to
-  you, fuse 2; rests 2 turns), Keeper (floor 8: hits around it, 3 blows, skips its turn
+  you, fuse 2; rests 1 turn, so it can throw every turn; a bomb costs 2 hearts, since v1.20.0), Keeper (floor 8: hits around it, 3 blows, skips its turn
   after a blow, calls a Brute every 5 turns). Foes start 4+ tiles from you.
   Mixes per floor are in `MIXES` (2 foes on floor 1 up to 9 on floor 7).
 - **Red tiles**: a tile is red (hatched, red edge) when ending your turn there gets you
@@ -1211,6 +1235,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-games.js /tmp/games-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi.js /tmp/xiangqi-shots
 # Effects: setting, reduced motion, Sudoku combo + Assist, one effect per game, clean-up:
 NODE_PATH=/path/to/node_modules node tests/e2e-fx.js /tmp/fx-shots
+# Sudoku v1.20.0: Erase first, press and hold, Assist lock, combo once, Assist bests + Stats, old save:
+NODE_PATH=/path/to/node_modules node tests/e2e-sudoku.js /tmp/sudoku-shots
 # Letter Sums: solve, check, taken digits, hint, reveal, twist, pause/save, codes, daily, stats, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-letters.js /tmp/letters-shots
 # Hidden Sums: both tabs, solve, check, hint, reveal, keys, row pop, pause/save, codes, daily, stats, 320 px, offline:

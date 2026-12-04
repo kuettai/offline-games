@@ -168,7 +168,8 @@
   }
 
   // def: { id, name, href, fields: [id or {id, label}], best: 'time'|'score',
-  //        levels: [{ id, label }], sums: [{ key, label }], dist: { key, max, label } }
+  //        levels: [{ id, label }], sums: [{ key, label }], dist: { key, max, label },
+  //        split: { suffix, label, main } (a second best column: level id + suffix) }
   function register(def) {
     if (!def || !def.id || reg(def.id)) throw new Error('Stats.register: missing or duplicate id');
     REG.push(def);
@@ -188,7 +189,11 @@
     best: 'time',
     levels: [{ id: 'easy', label: 'Easy' }, { id: 'medium', label: 'Medium' }, { id: 'khard', label: 'Hard' },
       { id: 'expert', label: 'Expert' }, { id: 'master', label: 'Master' }, { id: 'extreme', label: 'Extreme' },
-      { id: 'hard', label: 'Classic hard' }]
+      { id: 'hard', label: 'Classic hard' }],
+    // v1.20.0: games won with Assist on keep their own best times, as level '<id>-assist'
+    // (Sudoku.bestKey). Older bests stay plain: no record said whether Assist was used.
+    split: { suffix: '-assist', label: 'Assist', main: 'Normal' },
+    sums: [{ key: 'assist', label: 'Solved with Assist' }]
   });
   register({
     id: '2048', name: '2048', href: 'games/2048/',

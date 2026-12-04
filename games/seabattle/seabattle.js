@@ -37,7 +37,9 @@
 //   Cruiser:    Twin shot or X bomb
 //   Submarine:  Radar, Sonar or Sub strike (a 1 x 3 spot across; from each of its squares a shot runs
 //               up or down, drawn from the seed, and stops at the first ship square not hit yet,
-//               sea mine or AA turret, or at the edge; every square on the way is fired at)
+//               sea mine or AA turret, or at the edge; every square on the way is fired at.
+//               v1.20.0 games (cfg.subWalk = 4): each shot walks at most 4 squares, its start
+//               square included; older games and saves (subWalk 0) keep the run to the edge)
 //   Destroyer:  Torpedo or Depth charge
 // Attack types: Air (Air strike, Scout, Bomber, Torpedo bomber, Atomic bomb, Dive bomb),
 // Underwater (Torpedo, Depth charge, Sub strike, Torpedo bomber), Gun (the shot, Cross bomb, Big gun, X bomb, Twin shot), Scan (Radar, Sonar).
@@ -120,12 +122,14 @@
     return Number.isInteger(v) && v >= 0 && v <= d[0] ? v : d[size === 8 ? 2 : 1];
   }
   var RULES = ['normal', 'salvo', 'again', 'pity'];
+  var SUB_WALK = 4;
 
   // The rules of a game. rule: one turn rule (see above); an old { salvo, again } pair
   // reads as Salvo when both were set. salvo / again / pity are that rule as flags.
   // draw: 'same' (both players get the same weapons) or 'own' (each draws their own).
   // pool: 1 (v1.12.0 weapons) or 2 (v1.15.0). defenses: on only when asked for, in Special mode;
   // mines / aa: how many each player hides (0 when defenses are off).
+  // subWalk: SUB_WALK (v1.20.0 games: a Sub strike shot walks at most 4 squares) or 0 (older games: to the edge).
   function config(o) {
     o = o || {};
     var fleet = FLEETS[o.fleet] ? o.fleet : 'classic', size = FLEETS[fleet].size;
@@ -133,7 +137,8 @@
     var mode = o.mode === 'special' ? 'special' : 'classic', def = mode === 'special' && !!o.defenses;
     return { fleet: fleet, size: size, touch: !!o.touch, mode: mode,
       rule: rule, draw: o.draw === 'own' ? 'own' : 'same', salvo: rule === 'salvo', again: rule === 'again', pity: rule === 'pity',
-      pool: o.pool === 2 ? 2 : 1, defenses: def, mines: def ? count(o.mines, 'mine', size) : 0, aa: def ? count(o.aa, 'aa', size) : 0 };
+      pool: o.pool === 2 ? 2 : 1, defenses: def, mines: def ? count(o.mines, 'mine', size) : 0, aa: def ? count(o.aa, 'aa', size) : 0,
+      subWalk: o.subWalk === SUB_WALK ? SUB_WALK : 0 };
   }
   function shipsOf(cfg) { return FLEETS[cfg.fleet].ships; }
   function shipDef(cfg, id) {
@@ -510,16 +515,20 @@
     var rand = stream(st, p, at, shots, 0x165667B1);
     return [0, 1, 2].map(function () { return rand() < 0.5 ? 'up' : 'down'; });
   }
-  // Every square a Sub strike at `at` could reach: the 3 columns of its spot, both ways.
+  // Every square a Sub strike at `at` could reach: the 3 columns of its spot, both ways
+  // (cfg.subWalk: only up to subWalk - 1 squares above and below the spot).
   function subReach(cfg, at) {
-    var n = cfg.size, out = [];
-    (area(cfg, 'sub', at) || []).forEach(function (i) { for (var r = 0; r < n; r++) out.push(r * n + i % n); });
+    var n = cfg.size, out = [], w = cfg.subWalk || n, r0 = Math.floor(at / n);
+    (area(cfg, 'sub', at) || []).forEach(function (i) {
+      for (var r = 0; r < n; r++) if (Math.abs(r - r0) < w) out.push(r * n + i % n);
+    });
     return out;
   }
-  // A path from square `from` straight up or down to the edge, the start square first.
+  // A path from square `from` straight up or down to the edge, the start square first
+  // (cfg.subWalk: at most that many squares).
   function column(cfg, from, dir) {
-    var n = cfg.size, out = [], c = from % n;
-    for (var r = Math.floor(from / n); r >= 0 && r < n; r += dir === 'up' ? -1 : 1) out.push(r * n + c);
+    var n = cfg.size, out = [], c = from % n, w = cfg.subWalk || n;
+    for (var r = Math.floor(from / n); r >= 0 && r < n && out.length < w; r += dir === 'up' ? -1 : 1) out.push(r * n + c);
     return out;
   }
 
@@ -779,7 +788,7 @@
     arsenal: arsenal, afloat: afloat, perTurn: perTurn, area: area, checkTurn: checkTurn, turn: turn,
     POOL: POOL, POOLS: POOLS, WEIGHTS: WEIGHTS, poolOf: poolOf, RULES: RULES, loadout: loadout, armsOf: armsOf,
     movesLeft: movesLeft, depthCells: depthCells, TYPES: TYPES, DEFS: DEFS, isType: isType, bomberCells: bomberCells,
-    subDirs: subDirs, subReach: subReach, column: column, checkDef: checkDef, validDefs: validDefs, randomDefs: randomDefs,
+    subDirs: subDirs, subReach: subReach, SUB_WALK: SUB_WALK, column: column, checkDef: checkDef, validDefs: validDefs, randomDefs: randomDefs,
     guards: guards, guardCells: guardCells, liveDef: liveDef, shownDefs: shownDefs
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SeaBattle;

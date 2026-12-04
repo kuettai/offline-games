@@ -36,7 +36,8 @@
     bomb: { name: 'Sapper', hp: 1, what: 'throws a bomb; it blows up 7 tiles two turns later' },
     boss: { name: 'Keeper', hp: 3, what: 'hits the 6 tiles around it, takes 3 blows and calls Brutes' }
   };
-  var LEAP_CD = 4, BASH_CD = 3, THROW_RANGE = 4, BOMB_FUSE = 2, BOMBER_CD = 2, CALL_EVERY = 5;
+  // v1.20.0 harder: the Sapper can throw every turn (rest 1, was 2: every other turn) and a bomb costs 2 hearts (was 1). Layouts do not use these.
+  var LEAP_CD = 4, BASH_CD = 3, THROW_RANGE = 4, BOMB_FUSE = 2, BOMBER_CD = 1, CALL_EVERY = 5, BOMB_HIT = 2;
   var GIFTS = {
     heart: { name: 'Extra heart', kind: 'Body', text: 'Max hearts +1. Heal 1.' },
     longleap: { name: 'Long Jump', kind: 'Skill', text: 'Jump 3 tiles, not 2.' },
@@ -262,7 +263,7 @@
   // ---- one turn ----
   // Returns { st, ev } with a new state; ev lists what happened, in order:
   // { e: 'kill', id, k, how: 'stab'|'lunge'|'spear'|'pit'|'bomb', at } / { e: 'wound', id, k, how, at }
-  // { e: 'hit', k, id, at } (you lose a heart) / { e: 'bomb', at } / { e: 'throwbomb', id, at }
+  // { e: 'hit', k, id, at, n } (you lose n hearts) / { e: 'bomb', at } / { e: 'throwbomb', id, at }
   // { e: 'pickup' } / { e: 'stairs' } / { e: 'won' } / { e: 'dead' } / { e: 'stun', id } / { e: 'call', id, at }
   function act(st0, a) {
     if (!isLegal(st0, a)) throw new Error('illegal action ' + JSON.stringify(a));
@@ -327,11 +328,14 @@
     return { st: st, ev: ev };
   }
 
+  // A hit costs 1 heart; a bomb costs BOMB_HIT. ev.n = hearts lost.
   function hurt(st, ev, who, k, at) {
+    var n = k === 'bombx' ? BOMB_HIT : 1;
     st.fHit = true;
-    if (st.guide && st.hp <= 1) { ev.push({ e: 'hit', k: k, id: who, at: at, spared: true }); return; }
-    st.hp--;
-    ev.push({ e: 'hit', k: k, id: who, at: at });
+    if (st.guide && st.hp <= n) { ev.push({ e: 'hit', k: k, id: who, at: at, n: 0, spared: true }); return; }
+    n = Math.min(n, st.hp);
+    st.hp -= n;
+    ev.push({ e: 'hit', k: k, id: who, at: at, n: n });
     if (st.hp <= 0 && !st.why) st.why = k;
   }
 
@@ -584,7 +588,7 @@
   }
 
   var T = {
-    R: R, N: N, FLOORS: FLOORS, DIRS: DIRS, CELLS: CELLS, NB: NB, KINDS: KINDS, GIFTS: GIFTS, GUIDE: GUIDE,
+    R: R, N: N, FLOORS: FLOORS, BOMB_HIT: BOMB_HIT, BOMBER_CD: BOMBER_CD, DIRS: DIRS, CELLS: CELLS, NB: NB, KINDS: KINDS, GIFTS: GIFTS, GUIDE: GUIDE,
     at: at, dist: dist, lineDir: lineDir,
     parseCode: parseCode, isDaily: isDaily, dailyCode: dailyCode, randomCode: randomCode, dayLabel: dayLabel,
     makeFloor: makeFloor, unfair: unfair, walkDist: walkDist, newRun: newRun,
