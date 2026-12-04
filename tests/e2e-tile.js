@@ -33,7 +33,7 @@ function copyApp() {
   fs.cpSync(ROOT, dst, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|out-[^\\/]*|tests|tools)$/.test(src) });
   const swPath = path.join(dst, 'sw.js');
   let sw = fs.readFileSync(swPath, 'utf8');
-  const files = ['./games/tile/'].concat(fs.readdirSync(path.join(ROOT, 'games', 'tile')).map((f) => './games/tile/' + f));
+  const files = ['./games/tile/'].concat(fs.readdirSync(path.join(ROOT, 'games', 'tile')).filter((f) => f !== 'README.md').map((f) => './games/tile/' + f));  // the README is docs, not an app file
   const missing = files.filter((f) => !sw.includes(`'${f}'`));
   if (missing.length) {
     sw = sw.replace(/const PRECACHE = \[\n/, (m) => m + missing.map((f) => `  '${f}',\n`).join(''));

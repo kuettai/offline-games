@@ -25,7 +25,7 @@ function gameFiles() {
   const out = ['./games/kingdoms/'];
   const walk = (d, rel) => fs.readdirSync(d).forEach((f) => {
     const p = path.join(d, f), r = rel + f;
-    if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else out.push('./games/kingdoms/' + r);
+    if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (f !== 'README.md') out.push('./games/kingdoms/' + r);  // the README is docs, not an app file
   });
   walk(path.join(ROOT, 'games', 'kingdoms'), '');
   return out;
