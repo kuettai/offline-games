@@ -153,6 +153,16 @@
     .theme-switch .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
     .theme-switch .btn:focus-visible { position: relative; z-index: 1; }
     #update-status { flex-basis: 100%; min-height: 1.3em; }
+    /* The version is a link to What's new (v1.13.0). */
+    a.wn-link { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; }
+    a.wn-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+    /* What's new card: shown once after an update; ruled like a notice. */
+    .wn-card { border: 1px solid var(--fg); border-radius: var(--radius); background: var(--card); padding: 12px 14px 10px; margin: 0 0 16px; }
+    .wn-card h2 { font-family: var(--serif); font-size: 1.15rem; margin: 0 0 6px; }
+    .wn-card ul { margin: 0 0 10px; padding-left: 1.2em; font-size: .95rem; line-height: 1.4; }
+    .wn-card li { margin: 3px 0; }
+    .wn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .wn-row .btn { min-height: 44px; gap: 6px; }
     #update-status:empty { min-height: 0; }
 
     /* Phones: the puzzle code gives its room to the game name (the game shows the code). */
@@ -207,7 +217,7 @@
       </div>
       <div class="f-row f-meta">
         <span id="offline-status">Loading…</span>
-        <span id="app-version"></span>
+        <a id="app-version" class="wn-link" href="whatsnew/" title="What’s new">What’s new</a>
         <button type="button" class="btn" id="check-update" hidden>Check for updates</button>
       </div>
       <span id="update-status" role="status" aria-live="polite"></span>
@@ -215,6 +225,8 @@
   </main>
   <script src="js/stats.js"></script>
   <script src="js/menu.js"></script>
+  <script src="js/changelog.js"></script>
+  <script src="js/whatsnew-card.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/app.js" data-root="./"></script>
 </body>

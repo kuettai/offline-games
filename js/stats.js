@@ -270,8 +270,10 @@
   register({
     id: 'nonogram', name: 'Nonogram', href: 'games/nonogram/',
     fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
-    best: 'time', levels: [{ id: 's5', label: '5 × 5' }, { id: 's10', label: '10 × 10' }, { id: 's15', label: '15 × 15' }],
-    sums: [{ key: 'pictures', label: 'Pictures collected' }, { key: 'random', label: 'Random patterns solved' }, { key: 'checks', label: 'Checks used' }]
+    best: 'time', levels: [{ id: 's5', label: '5 × 5' }, { id: 's10', label: '10 × 10' }, { id: 's15', label: '15 × 15' },
+      { id: 's20', label: '20 × 20' }, { id: 's25', label: '25 × 25' },
+      { id: 'h10', label: 'Hard 10 × 10' }, { id: 'h15', label: 'Hard 15 × 15' }, { id: 'h20', label: 'Hard 20 × 20' }, { id: 'h25', label: 'Hard 25 × 25' }],
+    sums: [{ key: 'pictures', label: 'Pictures collected' }, { key: 'random', label: 'Random patterns solved' }, { key: 'hard', label: 'Hard puzzles solved' }, { key: 'checks', label: 'Checks used' }]
   });
 
   // Word Hive: a puzzle counts as solved at Brilliant (score and time then); leaving one before that is a loss.

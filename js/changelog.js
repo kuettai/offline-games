@@ -1,0 +1,80 @@
+// What's new (v1.13.0): every version, newest first, in short words for players.
+// Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
+// new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
+(function (root) {
+  'use strict';
+  var C = [
+    { version: 'v1.13.0', date: '2026-12-04', items: [
+      'Codewords has clues: tap a word to see its clue, or show them all. New Easy and Medium puzzles where every word has a clue, with some countries and capitals.',
+      'Word Hive is friendlier: only everyday words count, other real words are bonus words, ranks are lower, and there is a hints grid and Show first letter.',
+      'Easy hives with 12 to 25 words, the start for new players.',
+      'Nonogram: a Hard level that needs more thinking, 20 × 20 and 25 × 25 grids with a Zoom, and a switch to stop finished clues going grey.',
+      'This What’s new page.'
+    ] },
+    { version: 'v1.12.0', date: '2026-12-03', items: [
+      'Sea Battle: a New game screen, two weapons per ship (one picked at random each game) and a new Pity rule.',
+      'An Exit button at the top of every game.',
+      'Each game in progress gets its own Continue row on the menu, and you can hide one.'
+    ] },
+    { version: 'v1.11.0', date: '2026-12-03', items: [
+      'Three new games for two players on one phone: Stack Tac Toe, Five Moves and Sea Battle.',
+      'Sea Battle: Special weapons and Salvo.',
+      'Codewords is easier: a new Easy level, more letters given, a smarter hint and a word helper.'
+    ] },
+    { version: 'v1.10.0', date: '2026-12-03', items: [
+      'Three new word games: Word Hive, Codewords and Word Hunt, each with a daily puzzle.'
+    ] },
+    { version: 'v1.9.0', date: '2026-12-03', items: [
+      'New game: Nonogram. Fill squares to match the clues and a picture appears.'
+    ] },
+    { version: 'v1.8.0', date: '2026-12-03', items: [
+      'A tidier menu: Continue, Today’s puzzles, and games in groups.',
+      'Day streaks on the game cards.'
+    ] },
+    { version: 'v1.7.1', date: '2026-12-03', items: [
+      'Skyscrapers is easier to read: tap a clue to see what it sees so far.'
+    ] },
+    { version: 'v1.7.0', date: '2026-12-03', items: [
+      'Three new number puzzles: CalcuDoku, Futoshiki and Skyscrapers.',
+      'Choose Auto, Light or Dark for every page.'
+    ] },
+    { version: 'v1.6.0', date: '2026-12-03', items: [
+      'New game: Hidden Sums, a long division or multiplication with hidden digits.'
+    ] },
+    { version: 'v1.5.0', date: '2026-12-03', items: [
+      'New game: Letter Sums. Crack the digits of a sum written in letters.'
+    ] },
+    { version: 'v1.4.0', date: '2026-12-03', items: [
+      'Small celebrations in every game, with a switch to turn them off.',
+      'Sudoku Assist shades finished rows, columns and boxes.'
+    ] },
+    { version: 'v1.3.0', date: '2026-12-02', items: [
+      'New game: Chinese Chess for two players on one phone.'
+    ] },
+    { version: 'v1.2.1', date: '2026-12-02', items: [
+      'Word: play a word by its number.',
+      'Word: clearer tile colours in light and dark.'
+    ] },
+    { version: 'v1.2.0', date: '2026-12-02', items: [
+      'A Stats page for every game.',
+      'New games: Word and Snake.'
+    ] },
+    { version: 'v1.1.0', date: '2026-12-02', items: [
+      'Sudoku: pause and resume.',
+      'The newsprint look, a real dark mode and new icons.'
+    ] },
+    { version: 'v1.0.0', date: '2026-12-01', items: [
+      'First release: one app for all games that works without internet.',
+      'Sudoku with 6 levels, puzzle codes and a daily puzzle, and 2048.'
+    ] }
+  ];
+  // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
+  function cmp(a, b) {
+    var x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number);
+    for (var i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+    return 0;
+  }
+  var Changelog = { list: C, current: C[0].version, cmp: cmp };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Changelog;
+  else root.Changelog = Changelog;
+})(typeof window !== 'undefined' ? window : globalThis);

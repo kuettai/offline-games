@@ -59,9 +59,9 @@ games/hidden/           index.html, hidden.css, hidden.js (solver, generator, co
 games/calcudoku/        index.html, calcudoku.js (cages, generator), calcudoku-ui.js (board drawing)
 games/futoshiki/        index.html, futoshiki.js (signs, generator), futoshiki-ui.js
 games/skyscrapers/      index.html, skyscrapers.js (edge clues, generator), skyscrapers-ui.js
-games/nonogram/         index.html, nonogram.css, nonogram.js (clues, line solver, random), pictures.js (APPEND-ONLY), nonogram-ui.js
-games/hive/             index.html, hive.css, hive.js (puzzles, checks, ranks, hints), hive-ui.js
-games/codewords/        index.html, codewords.css, codewords.js (solver, numbers, codes), lists.js (APPEND-ONLY), codewords-ui.js
+games/nonogram/         index.html, nonogram.css, nonogram.js (clues, line solver, difficulty, random, Hard), pictures.js (APPEND-ONLY), nonogram-ui.js
+games/hive/             index.html, hive.css, hive.js (puzzles, checks, ranks, hints), common.js (the common band), hive-ui.js
+games/codewords/        index.html, codewords.css, codewords.js (solver, numbers, codes), lists.js (APPEND-ONLY), clues.js, codewords-ui.js
 games/wordhunt/         index.html, wordhunt.css, wordhunt.js (dice, solver, scores), wordhunt-ui.js
 tests/                  node logic tests + headless browser test (not shipped)
 tools/latin-pages.js    writes the three Latin-square index.html pages from one template (not shipped)
@@ -69,8 +69,9 @@ tools/latin-shots.js    screenshots of the three Latin-square games (not shipped
 tools/make-icons.js     renders icon PNGs from the SVGs (not shipped)
 tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
 tools/word-lists/       builds games/word/words.js from the 12dicts lists (not shipped)
-tools/words/            builds js/words/words-data.js from the 12dicts lists; block.txt (not shipped)
-tools/codewords/        builds games/codewords/lists.js (not shipped)
+tools/words/            builds js/words/words-data.js from the 12dicts lists; block.txt; hive-common.js builds games/hive/common.js (not shipped)
+tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + curated-clues.txt + names.js) (not shipped)
+tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Word Hive and Codewords changes (not shipped)
 tools/word-shots.js     screenshots of the three word games (not shipped)
 BACKLOG.md              ideas for later
 LICENSES.md             where the word lists come from, and their licence
@@ -118,7 +119,17 @@ semver, `v<MAJOR>.<MINOR>.<BUG_FIX>`:
 const CACHE_VERSION = 'v1.1.1';   // was 'v1.1.0': a small fix
 ```
 
-Add a line for it in `CHANGELOG.md`. The version is only used as text (the
+**Releasing** (since v1.13.0): add a section for it in `CHANGELOG.md` (for
+developers) **and** an entry at the top of `js/changelog.js`
+(`{ version, date, items }`: 1-5 short lines for players, no file names, commit
+ids or test counts). `tests/logic-changelog.test.js` fails when `CACHE_VERSION`
+has no entry there, or when the list is not newest first. That list is the
+**What's new** page (`whatsnew/`, opened by the version link in the menu
+footer), and after an update the menu shows a small "What's new in vX" card
+once (`js/whatsnew-card.js`; Close or See all stores the version in
+`og.whatsnew.seen`; a first visit with no saved games shows no card).
+
+The version is only used as text (the
 cache name `offline-games-<version>` and the footer), never compared as a
 number, so any new string works; the rule is for people. The old `v1`..`v7`
 builds count as history: live `v5` is `v1.0.0`.
@@ -738,7 +749,7 @@ daily), `pictures.js` (the picture list), `nonogram-ui.js` (play screen),
 `css/latin.css`.
 
 - **Rules**: each row and column clue lists its runs of filled squares, in order.
-- **Pictures**: 20 at 5 × 5, 40 at 10 × 10, 20 at 15 × 15, all our own pixel
+- **Pictures**: 20 at 5 × 5, 40 at 10 × 10, 20 at 15 × 15, 4 at 20 × 20 (v1.13.0), all our own pixel
   art, drawn as rows of colour letters in `pictures.js` (`.` is empty; colours
   are `Nonogram.PALETTE`). The list is **append-only**: `N10-0007` is the 7th
   10 × 10 picture, so add new ones at the end of their size and never edit or
@@ -754,8 +765,24 @@ daily), `pictures.js` (the picture list), `nonogram-ui.js` (play screen),
   35-66% filled, fits, and solves by line logic. p95 under 1 ms here at 15 × 15.
   Do not change `mulberry32`, `blob()` or `randomGrid()`: shared R codes would
   draw other pictures (three are pinned).
-- **Codes**: `N<size>-<nnnn>` a list picture, `R<size>-<nnnnn>` a random one
-  (N and R are used by no other game). Enter # takes `n10 7`, `R15-01234`;
+- **Hard** (v1.13.0, `L<size>-<nnnnn>`, sizes 10-25): plain noise, half filled,
+  smoothed once (no mirror), tried again until it is 40-65% filled, its clues fit
+  (`HARD_RUNS`: 5, 6, 7, 8 numbers), line logic solves it (one answer, no guessing)
+  and `Nonogram.difficulty()` says it is hard. **The metric**: line logic in
+  *rounds*; each round solves every row and column once using only what was
+  known when the round began, so rounds = how many times you must go back over the
+  grid, each pass building on the last. Hard needs at least `HARD_ROUNDS` (6 at
+  10 × 10, 8 at 15, 9 at 20, 10 at 25), at most 25% of squares known after round 1
+  and at most 1 line solved whole in round 1 (full, empty or exactly filled).
+  Measured over 100 seeds: Hard means 7.3 / 10.2 / 12.4 / 16.4 rounds; Normal R
+  puzzles median 3 / 4 / 6 (10 / 15 / 20). p95 generation 6 / 10 / 21 / 37 ms here
+  (phone estimate x5: up to ~185 ms at 25 × 25). Do not change `roughBlob()`,
+  `hardGrid()` or `difficulty()`: L codes would change.
+- **Level** (Normal / Hard, kept in `og.nonogram.settings.v1`): New, Random and
+  Daily follow it. With Hard at 5 × 5 they use 10 × 10. **Daily Hard**: an L code
+  from the local date (FNV hash).
+- **Codes**: `N<size>-<nnnn>` a list picture, `R<size>-<nnnnn>` a random one,
+  `L<size>-<nnnnn>` a Hard one (N, R and L are used by no other game). Enter # takes `n10 7`, `R15-01234`;
   `?p=` links open them, offline too. **Daily**: one list picture per size from
   the local date (FNV hash), so it changes only when pictures are added.
 - **Play**: tap fills, tap again empties; Mark X mode, or hold a square
@@ -772,8 +799,14 @@ daily), `pictures.js` (the picture list), `nonogram-ui.js` (play screen),
   gallery on the game page (tap one to play it). Stats: played, solved, streak,
   best time per size, pictures collected, random solved, checks used.
 - **Fit**: the row clue track is measured, the squares share the rest. At
-  320 px a 15 × 15 grid has 18 px squares with 12 px clues, so no zoom is needed.
-  No 20 × 20: it would need 15 px squares at 320 px.
+  320 px a 15 × 15 grid has 18 px squares with 12 px clues.
+- **20 × 20 and 25 × 25** (v1.13.0): 20 × 20 has pictures and random patterns,
+  25 × 25 random only (its Daily is a random pattern from the date). When squares
+  would be under 22 px, a **Zoom** button gives 30 px squares in a strip that
+  pans (row and column clues are sticky, so they stay in view); **Move** then lets a
+  finger drag the grid instead of painting. Zoom is kept in the settings.
+- **Grey finished clues** (v1.13.0, on by default): a matched line's clue goes
+  grey. Off: clues stay ink, for a harder feel.
 
 ## Word Hive, Codewords, Word Hunt: the shared dictionary
 
@@ -807,18 +840,34 @@ word uses the centre letter; letters can repeat. Tap the cells or type;
 Delete, Shuffle (Space), Enter.
 
 - **Score**: 4 letters = 1, longer = 1 a letter, a pangram (all seven letters) 7 more.
-- **Ranks** (share of the puzzle's total): Starter 0, Warming up 2%, Busy 5%,
-  Good 8%, Strong 15%, Sharp 25%, Great 40%, Superb 55%, Brilliant 70%, Full hive 100%.
+- **Common words only** (v1.13.0): a hive is scored and ranked on its answers in
+  the common band (`games/hive/common.js`, 15,470 words, built by
+  `tools/words/hive-common.js`): a base word in 3esl, listed by all 12
+  dictionaries in 2of12full and either used in a multi-word entry there or at most
+  5 letters, with its plain forms; or a base word tagged 10+ times in WordNet's
+  sense-tagged texts. Pangrams always score. A V hive with fewer than 10 such words
+  is topped up with its shortest other answers. Any other valid word that fits is a
+  **bonus word**: kept (`bonus` in the save), listed apart, no points.
+- **Ranks** (share of the puzzle's common-word total; v1.13.0, lower): Starter 0,
+  Warming up 2%, Busy 5%, Good 8%, Strong 12%, Sharp 18%, Great 26%, Superb 38%,
+  Brilliant 55%, Full hive 100%. Old V shares keep their letters, but their rank may
+  differ (fewer words count, lower thresholds).
   Brilliant finishes the puzzle (Stats records it then: a win, its time and
   score, pangrams, hints); Full hive is every word.
+- **Easy hives** (v1.13.0): `B-<seed>`. A pangram from the common band, its letters
+  tried as the centre in a seeded order until the hive has 12-25 common words.
+  The default for a new player; **Easy / Classic** under the found words picks what
+  New and Daily give (`og.hive.prefs`). p95 3 ms here.
 - **Puzzles**: `V-<seed>` (00000-99999). The seed picks a common word of 7+ letters
   with exactly 7 different letters (no S, so no plain plurals), then tries its
   letters as the centre in a seeded order until the answer set (every common
   word that fits) has 20-60 words. p95 under 1 ms here; the word table is built
   once per page (14 ms). **Daily**: a seed from the local date (FNV hash).
-- **Hints**: a table of the words left by their first two letters, and counts by
-  length (opening it counts one hint per puzzle). **Reveal a word** shows the
-  shortest one left, for no points, and counts a hint.
+- **Hints**: a grid of the words left by first letter and length, with totals
+  (v1.13.0), and a table by their first two letters (opening it counts one hint
+  per puzzle). **Show first letter** gives the first letter and length of the
+  shortest word left not shown yet (a hint). **Reveal a word** shows the shortest
+  one left, for no points, and counts a hint.
 - Effects: a pop on the score and the word, a burst and "Pangram!" banner on a
   pangram, a rank badge when you go up, confetti at Brilliant and Full hive.
 - Timer, Pause (button; Esc; P when P is not a letter; also when the page is
@@ -828,7 +877,7 @@ Delete, Shuffle (Space), Enter.
 
 ## Codewords
 
-A crossword with no clues. Each number stands for one letter, and no two
+A crossword where each number is a letter, with clues (v1.13.0). Each number stands for one letter, and no two
 numbers share a letter. A few letters are given; every run of 2+ white squares,
 across and down, is a common word.
 
@@ -836,8 +885,10 @@ across and down, is a common word.
 
   | Level | Code | Grid | Letters given | Words |
   |---|---|---|---|---|
-  | Easy | `Q4-<n>` | 9 × 9 | 8-9 | 3-6 letters, very common (`tools/codewords/easy-words.txt`), each word crosses 2+ others (3-letter words 1+) |
-  | Medium | `Q5-<n>` | 9 × 9 | 6+ | common, 3-9 letters |
+  | Easy | `Q8-<n>` (v1.13.0) | 9 × 9 | 8-9 | as Q4, every word clued; names of 4-6 letters allowed |
+  | Medium | `Q9-<n>` (v1.13.0) | 9 × 9 | 6+ | common, 3-9 letters, every word clued; names allowed |
+  | (v1.11.0 Easy) | `Q4-<n>` | 9 × 9 | 8-9 | 3-6 letters, very common (`tools/codewords/easy-words.txt`), each word crosses 2+ others (3-letter words 1+) |
+  | (v1.11.0 Medium) | `Q5-<n>` | 9 × 9 | 6+ | common, 3-9 letters |
   | Hard | `Q6-<n>` | 11 × 11 | 5 | common, 3-11 letters |
   | Expert | `Q7-<n>` | 13 × 13 | 4 | common, 3-13 letters |
   | (v1.10.0) | `Q1-<n>`, `Q2-<n>`, `Q3-<n>` | 9, 11, 13 | 4+, 3+, 2+ | as Medium, Hard, Expert |
@@ -865,8 +916,24 @@ across and down, is a common word.
   keys, and the line names them; each counts a mistake), Hint (smart: the
   number not yet right with the most gain, 10 per word it finishes + 3 per word
   it touches + 1 per square; it is locked and counts a hint).
-- **Word helper** (on for Easy, off for the others, kept per level in
-  `og.codewords.prefs`): tap a square to light up its word (tap again for the
+- **Clues** (v1.13.0): `games/codewords/clues.js`, one clue per grid word (8,786 of
+  9,179 words in all lists; every word in Q8 and Q9). Made by
+  `node tools/codewords/build.js <count> --wordnet <WordNet 3.0 dict dir>`: our own
+  clue (`tools/codewords/curated-clues.txt`, all Easy-band base words, and the same
+  clue put in the word's form: CATS "Purring pets", WALKED "Went on foot"), else a
+  name's category clue (`tools/codewords/names.js`: "Country in ASEAN", "Capital of
+  Peru"), else WordNet: the most-used sense (SemCor tag counts, then WordNet's
+  order), its gloss up to the first ';', cut at a clause edge to 40 characters, or
+  its synonyms; senses with crude or offensive words, slang or a capitalised name
+  are skipped; a clue never holds the answer or its stem (tested). Words with no
+  good clue are left out of new grids. **Clue mode** (`og.codewords.prefs.clue`):
+  Off, **On tap** (default: tap a word in the grid, its clue shows under the grid;
+  1 hint for each new word's clue; picking a number shows none) or **All clues**
+  (Across and Down lists with the word's pattern; 1 hint once per puzzle; tap a clue
+  to pick its word). Old grids show "No clue" for the 4% of words without one.
+  Names (Q8, Q9) are also accepted by the solver that proves one answer.
+- **Pattern helper** (the v1.11.0 word helper; off by default since v1.13.0, kept
+  per level in `og.codewords.prefs.pattern`): tap a square to light up its word (tap again for the
   other way); the line under the grid lists up to 8 common words that fit the
   word's numbers and your letters (`Codewords.fits`), then "and N more". Plain
   text: it never fills the grid. **Letter guide**: E T A O I N S H R D L C U M W
@@ -925,6 +992,8 @@ node --test tests/logic-nonogram.test.js   # Nonogram line solver vs brute force
 node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetition draw, 4 x 4, undo, replay
 node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
 node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, all 10 weapons' squares at edges, radar/sonar/scout, twin, depth charge from the seed, the draw, turn rules, Pity, salvo, save v1/v2/v3
+node --test tests/logic-tune.test.js    # v1.13.0: Nonogram Hard (100 seeds per size unique + difficulty floor), 20/25 sizes, old N/R codes; Hive common band, bonus, B codes, old V letters; Codewords clues for every Q8/Q9 word, none holds its answer, Q8/Q9 unique, old Q4-Q7 codes
+node --test tests/logic-changelog.test.js  # What's new: CACHE_VERSION has an entry, newest first, short items
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
 NODE_PATH=/path/to/node_modules node tests/e2e.js /tmp/e2e-shots
@@ -943,6 +1012,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-hidden.js /tmp/hidden-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-latin.js /tmp/latin-shots
 # Theme switch: each choice on every page, after navigation and reload, Auto follows the system, no flash, keyboard, 320 px:
 NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
+# What's new: footer link, current version first, card once after an update, Close remembers, 320 px dark, keyboard, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-whatsnew.js /tmp/whatsnew-shots
 # Home menu: groups in order, fold saved, Today chips open each daily and tick after a solve, Continue picks the latest game, 320 px:
 NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
 # Nonogram: taps solve + colour reveal, drag a run, X, hold for X, clue greys, Check, Show mistakes, keys, pause/save, codes, daily, stats, gallery, 320 px, offline:

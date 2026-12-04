@@ -7,6 +7,30 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.13.0
+
+- **Nonogram is harder if you want it.**
+  - **Level: Normal / Hard.** Hard gives random puzzles with new `L` codes (`L10-` to `L25-`). Each still has one answer and needs no guessing, but needs many rounds of line logic: at least 6 rounds at 10 × 10, 8 at 15 × 15, 9 at 20 × 20, 10 at 25 × 25 (Normal puzzles take 3-6), with at most a quarter of the squares known after the first round and at most one line you can fill whole at the start. New, Random and Daily follow the Level (Daily Hard: an L code from the date).
+  - **20 × 20** (4 of our own pictures, Rocket, Cat, Lighthouse, Turtle, and random) and **25 × 25** (random; its Daily is a random pattern from the date).
+  - **Zoom**: when squares would be under 22 px (20 × 20 and 25 × 25 on a phone, 15 × 15 at 320 px), Zoom gives 30 px squares in a strip that pans; the clues stay in view. **Move** (shown when zoomed) lets a finger drag the grid instead of painting.
+  - **Grey finished clues** (on, as before): turn it off for a harder feel.
+  - Old N and R codes draw the same pictures.
+- **Word Hive is friendlier.**
+  - A hive is scored and ranked on its **common** words only (`games/hive/common.js`, 15,470 words). Any other real word that fits is a **bonus word**: kept and shown apart, no points.
+  - **Lower ranks**: Brilliant (puzzle done) at 55% of the points (was 70%); Great 26%, Superb 38%.
+  - **Hints**: a grid of the words left by first letter and length (with totals), the first-two-letters list, **Show first letter** (a word's first letter and length; 1 hint) and Reveal a word (1 hint).
+  - **Easy hives** (`B-` codes): 12-25 common words. New players start on Easy; Easy / Classic is chosen under the found words (New and Daily follow it).
+  - Old `V-` codes keep their letters and centre, but fewer words count, so an old share's rank may differ.
+- **Codewords has clues.**
+  - Tap a word to see its clue (1 hint for each new word's clue). **Clues: Off / On tap (default) / All clues** (a crossword-style list, Across and Down; 1 hint once; tap a clue to pick its word).
+  - Clues come from our own text for the Easy words, a small names set (countries, ASEAN members, capitals: "Country in ASEAN") and Princeton WordNet 3.0 definitions, shortened to 40 characters, never holding the answer. 8,786 clues cover 96% of all grid words; every word in the new lists has one.
+  - **New lists with clues**: Easy `Q8-` and Medium `Q9-` (300 each), every word clued, names allowed. Easy and Medium now play these; old Q1-Q7 codes play as before.
+  - The word helper is now **Pattern helper**, off by default.
+- **What's new**: a page listing every version in short words, newest first. The version in the menu footer opens it. After an update the menu shows a small "What's new in v1.13.0" card once, with See all and Close.
+- Stats: Nonogram best times for 20 × 20, 25 × 25 and each Hard size; Hard puzzles solved.
+- Files: `games/hive/common.js` (107 KB), `games/codewords/clues.js` (349 KB); tools `tools/words/hive-common.js`, `tools/codewords/{wordnet-clues,clues-lib,names}.js`, `tools/codewords/curated-clues.txt`, `tools/tune-shots.js`.
+- Tests: `tests/logic-tune.test.js` (12), a fixture of v1.12.0 codes (`tests/fixtures/codes-v1.12.0.json`), e2e checks in `e2e-nonogram.js`, `e2e-words.js`, `e2e-codewords.js`.
+
 ## v1.12.0
 
 - **Sea Battle: New game screen.** Two big cards, Classic and Special weapons. Special is picked for a first game, then the last choice. The rules sit under them, each with one line.

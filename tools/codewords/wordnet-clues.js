@@ -150,7 +150,7 @@ module.exports = function wordnet(dir, opts) {
     const head = t[h - 1];
     if (h < t.length && /^(or|and)$/.test(t[h])) return null;
     if (!/^[a-z]+$/.test(head) || /ly$/.test(head) || /^(it|them|you|me|us|him|her|one|something)$/.test(head) || !hasPos(head, 'n')) return null;
-    for (let i = 0; i < h - 1; i++) if (/[^a-zA-Z'-]/.test(t[i]) || t[i] === 'or' || t[i] === 'and') return null;
+    for (let i = 0; i < h - 1; i++) if (/[^a-zA-Z'-]/.test(t[i]) || /^(or|and|you|your|it|we|they|i)$/.test(t[i])) return null;
     if (h < t.length && /^(that|which|who)$/.test(t[h])) return null;
     t[h - 1] = plural(head);
     if (t[0] === 'a' || t[0] === 'an') t.shift();

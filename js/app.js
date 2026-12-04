@@ -122,7 +122,8 @@
     if (!el || !worker) return;
     var ch = new MessageChannel();
     ch.port1.onmessage = function (e) {
-      el.textContent = e.data && e.data.version ? 'Version ' + e.data.version : '';
+      // The menu's version is a link to What's new (v1.13.0): keep that text when blank.
+      el.textContent = e.data && e.data.version ? 'Version ' + e.data.version : (el.tagName === 'A' ? 'What\u2019s new' : '');
     };
     worker.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
   }
