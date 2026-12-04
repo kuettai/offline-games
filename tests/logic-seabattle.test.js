@@ -629,7 +629,7 @@ test('save format v3: the draw, Pity and new scans round trip; a v2 Special save
   assert.deepEqual([v2c.cfg.rule, v2c.cfg.fleet, v2c.cfg.touch, v2c.load], ['again', 'small', true, null], 'a v2 Classic setup with hit-again');
 });
 
-// ---- v1.13.0 ship sketches (games/seabattle/sketch.js with the vendored Rough.js) ----
+// ---- v1.14.0 ship sketches (games/seabattle/sketch.js with the vendored Rough.js) ----
 const vm = require('vm');
 const fs = require('fs');
 const path = require('path');

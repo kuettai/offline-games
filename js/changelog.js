@@ -1,9 +1,12 @@
-// What's new (v1.13.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.14.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.14.0', date: '2026-12-04', items: [
+      'Sea Battle ships are hand-drawn sketches now: a carrier with planes, turrets, a submarine’s tower. Prefer plain squares? Pick Simple.'
+    ] },
     { version: 'v1.13.0', date: '2026-12-04', items: [
       'Codewords has clues: tap a word to see its clue, or show them all. New Easy and Medium puzzles where every word has a clue, with some countries and capitals.',
       'Word Hive is friendlier: only everyday words count, other real words are bonus words, ranks are lower, and there is a hints grid and Show first letter.',

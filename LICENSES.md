@@ -1,6 +1,6 @@
 # Third-party data
 
-The app ships no third-party code. Its third-party data are word lists from the public-domain 12dicts package and, since v1.13.0, Codewords clues and Word Hive word counts derived from Princeton WordNet 3.0 (licence below).
+The app ships one third-party library, Rough.js (MIT, below), since v1.14.0. Its third-party data are word lists from the public-domain 12dicts package and, since v1.13.0, Codewords clues and Word Hive word counts derived from Princeton WordNet 3.0 (licence below).
 
 ## Word lists (`games/word/words.js`)
 
@@ -95,3 +95,41 @@ and/or database.  Title to copyright in this software, database and
 any associated documentation shall at all times remain with
 Princeton University and LICENSEE agrees to preserve same.
 ```
+
+## Rough.js (`js/vendor/rough.min.js`, v1.14.0)
+
+Used by Sea Battle (`games/seabattle/sketch.js`) to draw the hand-drawn ships.
+Version 4.6.6, the file `bundled/rough.js` of the npm package `roughjs`
+(<https://www.npmjs.com/package/roughjs>, source <https://github.com/rough-stuff/rough>),
+unmodified apart from a one-line comment on top.
+sha256 of the original file: `6853af8619532f3939b156cd16824d2e14f31e71d3df306ad5558eeafacab194`.
+
+Licence: **MIT**.
+
+```
+MIT License
+
+Copyright (c) 2019 Preet Shihn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The ship drawings are this project's own. Their style (wobbly ink outlines, 45° hatching,
+curves for corners) follows the rules in Griffin2/claudedraw's `SKILL.md` (MIT,
+<https://github.com/Griffin2/claudedraw>); none of its code or images are used.

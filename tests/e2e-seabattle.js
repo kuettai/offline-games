@@ -602,7 +602,7 @@ async function serve(dir) {
     check((await page.textContent('#stats-seabattle')).includes('Player 1 wins'), 'Stats page shows Sea Battle');
   } else console.log('SKIP Stats page: seabattle is not registered in js/stats.js yet (the integrator adds it)');
 
-  // ---- Ship style: Sketch (v1.13.0) ----
+  // ---- Ship style: Sketch (v1.14.0) ----
   {
     const ROW = (id, len, r, c, v) => ({ id, len, r, c, v: !!v });
     const A = [ROW('carrier', 5, 0, 0), ROW('battleship', 4, 2, 0, 1), ROW('cruiser', 3, 2, 2), ROW('submarine', 3, 4, 4, 1), ROW('destroyer', 2, 8, 6)];

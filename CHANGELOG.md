@@ -7,6 +7,14 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.14.0
+
+- **Sea Battle ships are sketches.** Each ship type is a hand-drawn ink drawing over exactly its squares, across or down: Carrier (deck, island, 3 planes), Battleship (turrets fore and aft), Cruiser (one turret), Submarine (conning tower), Destroyer (sharp bow). Drawn with Rough.js and a fixed seed per type, so they look the same every time; strokes are the page ink, so light and dark both work.
+  - Shown on setup (the ship tray and the drag preview too), your own fleet (hits are red X marks on a red burn), the enemy sea **only once a ship is sunk** (faded, struck through, a "sunk" tag) and Reveal both boards. Misses keep their ink dot.
+  - **Ship style: Sketch / Simple** (on the New game screen and on setup; Sketch is the default; saved). Windows high contrast always uses Simple.
+- Files: `games/seabattle/sketch.js` (7 KB), `js/vendor/rough.min.js` (Rough.js 4.6.6, 28 KB, 9 KB gzipped, MIT; see LICENSES.md). `CACHE_VERSION` v1.14.0.
+- Tests: 1 logic test (`logic-seabattle.test.js`, 24 in all), 22 e2e checks (`e2e-seabattle.js`, 161 in all).
+
 ## v1.13.0
 
 - **Nonogram is harder if you want it.**
