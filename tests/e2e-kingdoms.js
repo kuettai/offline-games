@@ -378,6 +378,21 @@ async function serve(dir) {
   await page.reload();
   check(await page.locator('#win').count() === 1 && (await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.kingdoms.played)) === 1, 'reload after the win: same screen, not recorded twice');
 
+  // ---- performance: a Medium 14 x 14 map, every square seen, zoomed out and at the default zoom ----
+  {
+    await page.goto(BASE);
+    const big = K.create({ size: 'medium' }, 4321);
+    big.players[0].seen = big.players[0].seen.map(() => 1);
+    await put(big);
+    await page.goto(GAME);
+    await reveal();
+    const at1 = await page.evaluate(() => TKView.bench(120));
+    for (let k = 0; k < 8 && !(await page.isDisabled('#zout')); k++) await page.click('#zout');
+    const atMin = await page.evaluate(() => TKView.bench(120));
+    // 16.7 ms is one frame at 60 fps; leave room for a phone slower than this machine
+    check(at1 < 8 && atMin < 8, `14 x 14 pan: ${at1.toFixed(2)} ms a frame at the default zoom, ${atMin.toFixed(2)} ms zoomed out (under 8 ms)`);
+  }
+
   // ---- screenshots: each screen, light and dark, 390 and 320 ----
   const walk2 = (st, to) => {
     const d = new Array(st.n * st.n).fill(1e9), q = [to]; d[to] = 0;

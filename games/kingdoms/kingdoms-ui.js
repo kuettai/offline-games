@@ -89,7 +89,7 @@
   function themeChanged() {
     var c = colors();
     if (COL && c.key === COL.key) return;
-    COL = c; sprites = {};
+    COL = c; sprites = {}; layer = null;
     if (screen === 'play' || screen === 'over') { redraw(); drawMini(); }
   }
   new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -229,18 +229,44 @@
   }
   function variant(i) { return ((i * 2654435761) >>> 0) % 3; }
 
+  // The still part of the map (terrain, resources, places, fog, borders) is painted once into a
+  // layer the size of the whole map and only copied while panning; it is painted again when the
+  // game, the zoom or the theme changes (ver). A map too big for one layer is painted square by square.
+  var layer = null, miniLayer = null, ver = 0;
   function draw() {
     if (!ctx || !st) return;
     var t = T(), n = st.n, px = frozenPx || Math.max(8, Math.round(t * dpr / 2) * 2);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
     var c0 = Math.max(0, Math.floor(view.ox / t)), c1 = Math.min(n - 1, Math.floor((view.ox + W) / t));
     var r0 = Math.max(0, Math.floor(view.oy / t)), r1 = Math.min(n - 1, Math.floor((view.oy + H) / t));
-    var r, c, i, x, y, kn, info = [];
+    var i, x, y, info = [];
+    for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) info[rr * n + cc] = know(rr * n + cc);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+    var full = Math.ceil(n * t * dpr);
+    if (full <= 4096) {
+      var key = ver + '|' + px + '|' + full + '|' + viewer + '|' + COL.key;
+      if (!layer || layer.key !== key) {
+        var lc = layer && layer.c.width === full ? layer.c : document.createElement('canvas');
+        lc.width = lc.height = full;
+        var g = lc.getContext('2d'), all = [];
+        for (var k = 0; k < n * n; k++) all[k] = know(k);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, n * t, n * t);
+        var keep = ctx; ctx = g;           // drawPlace paints on ctx
+        paintStill(g, t, px, 0, 0, 0, n - 1, 0, n - 1, all);
+        ctx = keep;
+        layer = { key: key, c: lc };
+      }
+      ctx.drawImage(layer.c, -view.ox, -view.oy, full / dpr, full / dpr);
+    } else paintStill(ctx, t, px, view.ox, view.oy, r0, r1, c0, c1, info);
+    drawMoving(t, px, n, r0, r1, c0, c1, info);
+  }
+  function paintStill(ctx, t, px, ox, oy, r0, r1, c0, c1, info) {
+    var n = st.n, r, c, i, x, y, kn, Wl = (c1 + 1) * t - ox, Hl = (r1 + 1) * t - oy;
     // terrain, land tint, resources, places, fog
     for (r = r0; r <= r1; r++) for (c = c0; c <= c1; c++) {
-      i = r * n + c; x = c * t - view.ox; y = r * t - view.oy;
-      kn = know(i); info[i] = kn;
+      i = r * n + c; x = c * t - ox; y = r * t - oy;
+      kn = info[i];
       if (!kn) { ctx.drawImage(fogSprite(px), x, y, t + 0.5, t + 0.5); continue; }
       var ter = st.t[i];
       ctx.fillStyle = COL.ter[ter]; ctx.fillRect(x, y, t + 0.5, t + 0.5);
@@ -253,8 +279,8 @@
     // hairlines between squares
     ctx.strokeStyle = alpha(COL.line, 0.7); ctx.lineWidth = 1;
     ctx.beginPath();
-    for (c = c0; c <= c1 + 1; c++) { x = Math.round(c * t - view.ox) + 0.5; ctx.moveTo(x, Math.max(0, r0 * t - view.oy)); ctx.lineTo(x, Math.min(H, (r1 + 1) * t - view.oy)); }
-    for (r = r0; r <= r1 + 1; r++) { y = Math.round(r * t - view.oy) + 0.5; ctx.moveTo(Math.max(0, c0 * t - view.ox), y); ctx.lineTo(Math.min(W, (c1 + 1) * t - view.ox), y); }
+    for (c = c0; c <= c1 + 1; c++) { x = Math.round(c * t - ox) + 0.5; ctx.moveTo(x, Math.max(0, r0 * t - oy)); ctx.lineTo(x, Math.min(Hl, (r1 + 1) * t - oy)); }
+    for (r = r0; r <= r1 + 1; r++) { y = Math.round(r * t - oy) + 0.5; ctx.moveTo(Math.max(0, c0 * t - ox), y); ctx.lineTo(Math.min(Wl, (c1 + 1) * t - ox), y); }
     ctx.stroke();
     // borders of each kingdom's land: a dashed line in its colour
     ctx.lineWidth = Math.max(1.5, t / 22); ctx.setLineDash([t / 7, t / 10]);
@@ -263,7 +289,7 @@
       for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) {
         var k = rr * n + cc, a = info[k];
         if (!a || a.o !== p) continue;
-        var X = cc * t - view.ox, Y = rr * t - view.oy, in2 = 2;
+        var X = cc * t - ox, Y = rr * t - oy, in2 = 2;
         var nb = function (dr, dc) { var r2 = rr + dr, c2 = cc + dc; if (r2 < 0 || c2 < 0 || r2 >= n || c2 >= n) return -2; var b = info[r2 * n + c2] || know(r2 * n + c2); return b ? b.o : -2; };
         if (nb(-1, 0) !== p) { ctx.moveTo(X + in2, Y + in2); ctx.lineTo(X + t - in2, Y + in2); }
         if (nb(1, 0) !== p) { ctx.moveTo(X + in2, Y + t - in2); ctx.lineTo(X + t - in2, Y + t - in2); }
@@ -273,6 +299,9 @@
       ctx.stroke();
     });
     ctx.setLineDash([]);
+  }
+  function drawMoving(t, px, n, r0, r1, c0, c1, info) {
+    var i, x, y, r, c;
     // where the selected unit can go (dots) and what it can attack (dashed rings)
     var u = selUnit(), rch = {}, tg = [];
     if (u && u.p === viewer && st.turn === viewer && screen === 'play') { rch = K.reach(st, u); tg = K.targets(st, u); }
@@ -404,18 +433,26 @@
     if (!mctx || !st) return;
     var n = st.n, s = 4, w = n * s, d = dpr;
     if (mini.width !== w * d) { mini.width = mini.height = w * d; mini.style.width = mini.style.height = w + 'px'; }
-    mctx.setTransform(d, 0, 0, d, 0, 0);
-    for (var i = 0; i < n * n; i++) {
-      var q = K.rc(i, n), kn = know(i);
-      mctx.fillStyle = kn ? COL.mini[st.t[i]] : COL.unseen;
-      mctx.fillRect(q[1] * s, q[0] * s, s, s);
-      if (kn && kn.c) {
-        mctx.fillStyle = kn.c.o >= 0 ? COL.pl[kn.c.o] : COL.fg;
-        if (kn.c.o === 1) { mctx.beginPath(); mctx.moveTo(q[1] * s + s / 2, q[0] * s); mctx.lineTo(q[1] * s + s, q[0] * s + s); mctx.lineTo(q[1] * s, q[0] * s + s); mctx.fill(); }
-        else if (kn.c.o === 0) { mctx.beginPath(); mctx.arc(q[1] * s + s / 2, q[0] * s + s / 2, s / 2, 0, 7); mctx.fill(); }
-        else mctx.fillRect(q[1] * s + s / 4, q[0] * s + s / 4, s / 2, s / 2);
+    var mk2 = ver + "|" + viewer + "|" + COL.key + "|" + d;
+    if (!miniLayer || miniLayer.key !== mk2) {
+      var mc = document.createElement("canvas"); mc.width = mc.height = w * d;
+      var g = mc.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0);
+      for (var i = 0; i < n * n; i++) {
+        var q = K.rc(i, n), kn = know(i);
+        g.fillStyle = kn ? COL.mini[st.t[i]] : COL.unseen;
+        g.fillRect(q[1] * s, q[0] * s, s, s);
+        if (kn && kn.c) {
+          g.fillStyle = kn.c.o >= 0 ? COL.pl[kn.c.o] : COL.fg;
+          if (kn.c.o === 1) { g.beginPath(); g.moveTo(q[1] * s + s / 2, q[0] * s); g.lineTo(q[1] * s + s, q[0] * s + s); g.lineTo(q[1] * s, q[0] * s + s); g.fill(); }
+          else if (kn.c.o === 0) { g.beginPath(); g.arc(q[1] * s + s / 2, q[0] * s + s / 2, s / 2, 0, 7); g.fill(); }
+          else g.fillRect(q[1] * s + s / 4, q[0] * s + s / 4, s / 2, s / 2);
+        }
       }
+      miniLayer = { key: mk2, c: mc };
     }
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.drawImage(miniLayer.c, 0, 0);
+    mctx.setTransform(d, 0, 0, d, 0, 0);
     // the part of the map on screen
     var t = T(), k = s / t;
     mctx.strokeStyle = COL.fg; mctx.lineWidth = 1.5;
@@ -524,7 +561,7 @@
     else sel = { kind: 'tile', at: i };
     after();
   }
-  function after() { redraw(); renderPanel(); renderHud(); drawMini(); }
+  function after() { ver++; redraw(); renderPanel(); renderHud(); drawMini(); }
 
   // ---------- actions ----------
   function doMove(u, to) {
@@ -626,7 +663,7 @@
     save();
     showCover(st.turn, 'pass', P(p) + ' ended turn ' + round + '.');
   }
-  function refreshVis() { vis = viewer >= 0 ? K.visible(st, viewer) : null; }
+  function refreshVis() { ver++; vis = viewer >= 0 ? K.visible(st, viewer) : null; }
 
   // ---------- the panel under the map ----------
   function say(t) { var l = $('live'); if (l) l.textContent = t; }
@@ -1019,6 +1056,13 @@
     },
     center: function (i) { if (!box) return null; centerOn(i, false); draw(); return point(i); },
     view: function () { return { z: view.z, ox: view.ox, oy: view.oy, T: T(), W: W, H: H }; },
+    // ms per frame for n frames of panning (draw + mini-map), for the performance check
+    bench: function (n) {
+      if (!box) return null;
+      var t0 = performance.now();
+      for (var k = 0; k < n; k++) { view.ox += (k % 20 < 10 ? 3 : -3); view.oy += (k % 14 < 7 ? 2 : -2); clampView(); draw(); drawMini(); }
+      return (performance.now() - t0) / n;
+    },
     screen: function () { return screen; }
   };
 
