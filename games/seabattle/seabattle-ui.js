@@ -83,6 +83,13 @@
     m.innerHTML = '<span>' + t + '</span>';   // one inline run, so bold words stay in the sentence
   }
 
+  // Draw the current screen again (ship style or forced colours changed).
+  function redraw() {
+    if (screen === 'setup') renderSetup();
+    else if (screen === 'battle') renderBattle();
+    else if (screen === 'over' && $('both') && !$('both').hidden) revealBoth();
+  }
+
   // ---- the turn band: who is playing, in their colour and with their marker ----
   function setBand(p, text) {
     band.hidden = false;
@@ -182,6 +189,45 @@
         el.tabIndex = i === focusIdx ? 0 : -1;
       }
     });
+    sketchLayer(wrap, o, sunk);
+  }
+  // Ship style: Sketch (hand-drawn ships over the squares) or Simple (tinted squares).
+  // Sketch needs Rough.js and is off in forced colours (Windows high contrast): Simple there.
+  var STYLE_KEY = 'og.seabattle.style', SK = window.SBSketch;
+  var fcq = window.matchMedia ? window.matchMedia('(forced-colors: active)') : null;
+  function stylePref() { try { return localStorage.getItem(STYLE_KEY) === 'simple' ? 'simple' : 'sketch'; } catch (e) { return 'sketch'; } }
+  function sketchOn() { return !!SK && stylePref() === 'sketch' && !(fcq && fcq.matches); }
+  function applyStyle() { document.documentElement.setAttribute('data-ships', sketchOn() ? 'sketch' : 'simple'); }
+  function setStyle(v) {
+    try { localStorage.setItem(STYLE_KEY, v); } catch (e) { /* ignore */ }
+    applyStyle(); redraw();
+  }
+  if (fcq && fcq.addEventListener) fcq.addEventListener('change', function () { applyStyle(); redraw(); });
+  // Draw the ships on a sea: one sketch per ship, over exactly its squares. Only the ships
+  // passed in (own fleet, or sunk ones on a target), never any other.
+  function sketchLayer(wrap, o, sunk) {
+    var g = wrap.querySelector('.grid'), lay = g.querySelector('.sk-layer');
+    if (!sketchOn()) { if (lay) lay.remove(); return; }
+    var list = (o.ships || []).map(function (s) {
+      var down = SB.cells(s, size()).every(function (i) { return !!sunk[i]; });
+      return { s: s, cls: (o.sel === s.id ? 'sel' : '') + (down ? ' sunk' : '') };
+    });
+    var gh = o.ghost && o.ghost.ship && o.ghost.cells.length === o.ghost.ship.len ? o.ghost : null;
+    if (gh) list.push({ s: gh.ship, cls: gh.bad ? 'ghost bad' : 'ghost' });
+    var key = list.map(function (x) { return [x.s.id, x.s.r, x.s.c, x.s.v ? 1 : 0, x.cls].join(); }).join('|');
+    if (lay && lay.dataset.key === key) return;
+    if (!lay) {
+      lay = document.createElement('div');
+      lay.className = 'sk-layer'; lay.setAttribute('aria-hidden', 'true');
+      g.appendChild(lay);
+    }
+    lay.dataset.key = key;
+    lay.innerHTML = list.map(function (x) {
+      var s = x.s, down = / sunk/.test(x.cls);
+      return '<div class="skp ' + x.cls + '" data-id="' + s.id + '" data-v="' + (s.v ? 1 : 0) + '" data-len="' + s.len + '" style="grid-row:' + (s.r + 1) + ' / span ' + (s.v ? s.len : 1) +
+        ';grid-column:' + (s.c + 1) + ' / span ' + (s.v ? 1 : s.len) + '">' + SK.svg(s.id, s.len, s.v) +
+        (down ? SK.strike(s.len, s.v) + '<span class="sk-tag">sunk</span>' : '') + '</div>';
+    }).join('');
   }
   function named(ships) { return ships.map(function (s) { return { id: s.id, len: s.len, r: s.r, c: s.c, v: s.v, name: shipName(s.id) }; }); }
   // Arrow keys move between squares; Enter or Space taps (they are buttons).
@@ -247,10 +293,14 @@
         radio('draw', 'same', c.draw === 'same', 'Same for both', 'Both fleets get the same weapons. Fair.') +
         radio('draw', 'own', c.draw === 'own', 'Each player own', 'Each player draws their own weapons.') +
       '</fieldset>' +
+      (SK ? '<fieldset class="opts"><legend>Ship style</legend>' +
+        radio('ships', 'sketch', stylePref() === 'sketch', 'Sketch', 'Hand-drawn ships on the sea.') +
+        radio('ships', 'simple', stylePref() === 'simple', 'Simple', 'Plain shaded squares.') + '</fieldset>' : '') +
       '<button id="start" class="btn primary ready" type="button">Place ships</button></div>';
     var box = $('chooser');
     box.addEventListener('change', function (e) {
       var t = e.target, o = SB.config(choice);
+      if (t.name === 'ships') { setStyle(t.value); return; }
       if (t.name === 'mode') o.mode = t.value;
       else if (t.name === 'fleet') o.fleet = t.value;
       else if (t.name === 'turn') o.rule = t.value;
@@ -295,7 +345,8 @@
     SB.shipsOf(st.cfg).forEach(function (d) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn shipbtn'; b.dataset.id = d.id;
-      b.innerHTML = '<span class="sn">' + d.name + '</span><span class="blocks" aria-hidden="true">' + new Array(d.len + 1).join('<i></i>') + '</span>';
+      b.innerHTML = '<span class="sn">' + d.name + '</span><span class="blocks" aria-hidden="true">' + new Array(d.len + 1).join('<i></i>') + '</span>' +
+        (SK ? '<span class="sk-mini" style="--len:' + d.len + '">' + SK.svg(d.id, d.len, false) + '</span>' : '');
       tray.appendChild(b);
     });
     stage.appendChild(tray);
@@ -318,6 +369,14 @@
       (p === 0 && st.turn === 0 ? ' <button type="button" class="linkbtn" id="change">Change rules</button>' : '');
     stage.appendChild(rl);
     if ($('change')) $('change').addEventListener('click', function () { showChooser(); });
+    if (SK) {
+      var sl = document.createElement('p');
+      sl.className = 'style-line'; sl.id = 'style-line';
+      sl.innerHTML = '<span id="style-l">Ship style</span><span class="seg" role="group" aria-labelledby="style-l">' +
+        '<button type="button" class="btn" data-style="sketch">Sketch</button><button type="button" class="btn" data-style="simple">Simple</button></span>';
+      stage.appendChild(sl);
+      sl.addEventListener('click', function (e) { var b = e.target.closest('[data-style]'); if (b) setStyle(b.dataset.style); });
+    }
     var g = setupSea.querySelector('.grid');
     g.addEventListener('click', function (e) {
       var b = e.target.closest('.cell');
@@ -414,7 +473,7 @@
       var r = c.r + (c.v ? k : 0), cc = c.c + (c.v ? 0 : k);
       if (r < n && cc < n) cs.push(r * n + cc);
     }
-    ghost = { cells: cs, bad: !!SB.check(draft, c, st.cfg) };
+    ghost = { cells: cs, bad: !!SB.check(draft, c, st.cfg), ship: c };
     renderSetup();
   }
   function put(id, at, v) {
@@ -485,6 +544,9 @@
       b.classList.toggle('placed', !!on);
       b.setAttribute('aria-pressed', sel === b.dataset.id ? 'true' : 'false');
       b.setAttribute('aria-label', d.name + ', ' + d.len + ' squares, ' + (on ? 'placed at ' + nm(on.r * size() + on.c) : 'not placed'));
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-style]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.style === stylePref()));
     });
     var all = SB.validFleet(draft, st.cfg), rd = $('ready');
     rd.disabled = !all;
@@ -1165,6 +1227,7 @@
   window.addEventListener('pageshow', function (e) { if (e.persisted) pause(); });
 
   // ---- start ----
+  applyStyle();
   if (!load()) st = SB.create(readSet());
   if (st.phase === 'over') { if (!rec) finish(); showOver(false); }
   else if (st.phase === 'setup' && st.turn === 0 && !draft.length) showChooser();

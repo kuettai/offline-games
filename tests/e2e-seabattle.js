@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-seabattle');
 const SHOTS = process.argv[3] || path.join(OUT, 'shots');
 const FILES = ['./games/seabattle/', './games/seabattle/index.html', './games/seabattle/seabattle.css',
-  './games/seabattle/seabattle.js', './games/seabattle/seabattle-ui.js'];
+  './games/seabattle/seabattle.js', './games/seabattle/seabattle-ui.js', './games/seabattle/sketch.js', './js/vendor/rough.min.js'];
 
 let failures = 0;
 function check(ok, msg) {
@@ -131,8 +131,9 @@ async function serve(dir) {
     'a first game opens on the New game screen with Special weapons picked, no board');
   check(await page.isChecked('#f-classic') && await page.isChecked('#t-normal') && await page.isChecked('#d-same') && !(await page.isChecked('#o-touch')),
     'defaults: 10 x 10, Turn rule Normal, Weapon draw Same for both, Ships may touch off');
-  check(await page.locator('.chooser .opt').count() === 9 && (await page.textContent('#chooser')).includes('Lose a ship, and your next turn has 2 shots'),
-    'every option has a one-line explanation (fleet, touch, 4 turn rules, 2 draws)');
+  check(await page.locator('.chooser .opt').count() === 11 && (await page.textContent('#chooser')).includes('Lose a ship, and your next turn has 2 shots'),
+    'every option has a one-line explanation (fleet, touch, 4 turn rules, 2 draws, 2 ship styles)');
+  check(await page.isChecked('#s-sketch') && await page.getAttribute('html', 'data-ships') === 'sketch', 'Ship style: Sketch by default');
   await page.click('label:has(#m-classic)');
   check(await page.isHidden('#drawset'), 'Classic hides the Weapon draw');
   await choose([]);
@@ -283,6 +284,8 @@ async function serve(dir) {
   await page.click('#show-both');
   check(await page.locator('#both .sea').count() === 2 && await page.locator('#both .cell.ship').count() === 34 &&
     await page.locator('#both .both-sea.p1 .cell.sunk').count() === 17, 'both boards: both fleets, Player 2\'s all sunk');
+  check(await page.locator('#both .both-sea.p0 .skp:not(.sunk)').count() === 5 && await page.locator('#both .both-sea.p1 .skp.sunk .sk-strike').count() === 5,
+    'both boards: 10 ship sketches; Player 2\'s 5 struck through as sunk');
   await page.screenshot({ path: path.join(OUT, 'win.png'), fullPage: true });
   let g = await stats();
   check(g && g.played === 1 && g.sums.p1 === 1 && (g.sums.p2 || 0) === 0 && g.sums.winShots === 17 && g.sums.sinkWins === 1 &&
@@ -598,6 +601,100 @@ async function serve(dir) {
     await page.waitForSelector('#stats-seabattle');
     check((await page.textContent('#stats-seabattle')).includes('Player 1 wins'), 'Stats page shows Sea Battle');
   } else console.log('SKIP Stats page: seabattle is not registered in js/stats.js yet (the integrator adds it)');
+
+  // ---- Ship style: Sketch (v1.13.0) ----
+  {
+    const ROW = (id, len, r, c, v) => ({ id, len, r, c, v: !!v });
+    const A = [ROW('carrier', 5, 0, 0), ROW('battleship', 4, 2, 0, 1), ROW('cruiser', 3, 2, 2), ROW('submarine', 3, 4, 4, 1), ROW('destroyer', 2, 8, 6)];
+    const B = [ROW('carrier', 5, 0, 0, 1), ROW('battleship', 4, 6, 0), ROW('cruiser', 3, 0, 3, 1), ROW('submarine', 3, 9, 5), ROW('destroyer', 2, 2, 8, 1)];
+    check(SB.validFleet(A, SB.config()) && SB.validFleet(B, SB.config()), 'sketch test fleets are legal');
+    const open = async (state) => {
+      await page.goto(BASE);
+      await page.evaluate((x) => { localStorage.removeItem('og.seabattle.style'); localStorage.setItem('og.seabattle.v1', JSON.stringify(x)); }, state);
+      await page.goto(GAME);
+      await page.waitForSelector('#cover', { state: 'visible' });
+      await reveal();
+    };
+    // Each sketch over exactly its squares: its box = the box from its first to its last square.
+    const geometry = (sel) => page.evaluate((sel) => {
+      const g = document.querySelector(sel), n = +getComputedStyle(g.closest('.sea')).getPropertyValue('--n');
+      return [...g.querySelectorAll('.sk-layer .skp')].map((e) => {
+        const r = e.getBoundingClientRect(), len = +e.dataset.len, v = e.dataset.v === '1';
+        const area = e.getAttribute('style'), m = area.match(/grid-row:(\d+) \/ span (\d+);grid-column:(\d+) \/ span (\d+)/);
+        const i0 = (m[1] - 1) * n + (m[3] - 1), i1 = i0 + (v ? (len - 1) * n : len - 1);
+        const a = g.querySelector(`.cell[data-i="${i0}"]`).getBoundingClientRect(), b = g.querySelector(`.cell[data-i="${i1}"]`).getBoundingClientRect();
+        const ok = Math.abs(r.left - a.left) < 1.5 && Math.abs(r.top - a.top) < 1.5 && Math.abs(r.right - b.right) < 1.5 && Math.abs(r.bottom - b.bottom) < 1.5;
+        const vb = e.querySelector('svg.sk').getAttribute('viewBox');
+        return { id: e.dataset.id, v, len, r: m[1] - 1, c: m[3] - 1, ok, vbOk: vb === (v ? `0 0 100 ${len * 100}` : `0 0 ${len * 100} 100`), long: v ? r.height > r.width : r.width > r.height, cls: e.className };
+      });
+    }, sel);
+    const sameAs = (geo, fleet) => fleet.every((s) => geo.some((x) => x.id === s.id && x.v === s.v && x.r === s.r && x.c === s.c && x.len === s.len && x.ok && x.vbOk && x.long));
+    for (const [nm, F] of [['A', A], ['B', B]]) {
+      const st0 = SB.create({ mode: 'classic' });
+      await open({ ...st0, draft: F, rec: false });
+      const geo = await geometry('.sea-own .grid');
+      check(geo.length === 5 && sameAs(geo, F), `setup, fleet ${nm}: each of the 5 ship types has its sketch over exactly its squares, across or down as placed`);
+    }
+    check(await page.locator('.shipbtn .sk-mini svg.sk').count() === 5 && await page.locator('.shipbtn .blocks:visible').count() === 0,
+      'the ship tray shows a small sketch of each ship (no blocks)');
+    check(await page.locator('.sea-own .cell.ship').count() === 17, 'the squares still carry the ships (17)');
+    // Pick up the Carrier (B: down at A1) and move the mouse: a pencil sketch shows where it would go.
+    await page.click('.sea-own .cell[data-i="0"]');
+    check(await page.locator('.sea-own .skp.sel[data-id="carrier"]').count() === 1, 'the picked-up ship is drawn in pencil');
+    const gb = await page.$eval('.sea-own .grid', (g) => { const r = g.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width / 10 }; });
+    await page.mouse.move(gb.x + 6.5 * gb.w, gb.y + 4.5 * gb.w);
+    await page.mouse.move(gb.x + 6.5 * gb.w, gb.y + 4.6 * gb.w);
+    const gh = (await geometry('.sea-own .grid')).filter((x) => / ghost/.test(x.cls));
+    check(gh.length === 1 && gh[0].id === 'carrier' && gh[0].v && gh[0].ok && gh[0].r === 4 && gh[0].c === 6, 'the drag preview is the Carrier\'s sketch over the 5 squares it would take');
+    // Style toggle on setup: Simple drops the sketches, and is remembered.
+    await page.click('[data-style="simple"]');
+    check(await page.locator('.sk-layer').count() === 0 && await page.getAttribute('html', 'data-ships') === 'simple' &&
+      await page.locator('.shipbtn .blocks:visible').count() === 5 && await page.locator('.sea-own .cell.ship').count() === 17 &&
+      await page.getAttribute('[data-style="simple"]', 'aria-pressed') === 'true', 'Ship style Simple: no sketches, the shaded squares and tray blocks again');
+    check(await page.evaluate(() => localStorage.getItem('og.seabattle.style')) === 'simple', 'the ship style is saved');
+    await page.reload(); await page.waitForSelector('#cover', { state: 'visible' }); await reveal();
+    check(await page.locator('.sk-layer').count() === 0, 'Simple stays after a reload');
+    await page.click('[data-style="sketch"]');
+    check(await page.locator('.sea-own .skp').count() === 5, 'Sketch again: 5 sketches');
+    // Forced colours (Windows high contrast): Simple outline, no sketches.
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.waitForTimeout(100);
+    check(await page.locator('.sk-layer').count() === 0 && await page.getAttribute('html', 'data-ships') === 'simple', 'forced colours: simple outlines, no sketches');
+    await page.emulateMedia({ forcedColors: 'none' });
+    await page.waitForTimeout(100);
+    check(await page.locator('.sea-own .skp').count() === 5, 'forced colours off: sketches back');
+
+    // Battle: Player 1 (fleet A) sank Player 2's Destroyer and hit their Cruiser once; Player 2 hit the Carrier twice.
+    const st = SB.create({ mode: 'classic' });
+    SB.setFleet(st, 0, A); SB.setFleet(st, 1, B);
+    const d2 = SB.cells(B[4], 10), c2 = SB.cells(B[2], 10), k1 = SB.cells(A[0], 10);
+    for (const [p, i] of [[0, d2[0]], [1, k1[0]], [0, d2[1]], [1, k1[1]], [0, c2[0]], [1, 99]]) { if (st.turn !== p) throw new Error('turn order'); SB.fire(st, i); }
+    await open(st);
+    const tgt = await geometry('.sea-target .grid');
+    check(tgt.length === 1 && tgt[0].id === 'destroyer' && / sunk/.test(tgt[0].cls) && tgt[0].ok && tgt[0].v,
+      'target sea: only the sunk Destroyer is drawn, over its squares, down');
+    check(await page.locator('.sea-target svg.sk').count() === 1 && await page.locator('.sea-target .skp[data-id="cruiser"], .sea-target .skp[data-id="carrier"]').count() === 0,
+      'unsunk enemy ships are not in the page at all (the hit Cruiser neither)');
+    check(await page.locator('.sea-target .skp.sunk .sk-strike').count() === 1 && (await page.textContent('.sea-target .skp.sunk .sk-tag')) === 'sunk',
+      'the sunk ship is struck through, with a "sunk" tag');
+    const own = await geometry('.own .grid');
+    check(own.length === 5 && sameAs(own, A), 'own fleet: all 5 sketches over their squares, across or down');
+    const xs = await page.$$eval('.own .cell.ship.hit .x', (a) => a.map((e) => getComputedStyle(e).stroke));
+    check(xs.length === 2 && xs.every((c) => { const m = c.match(/\d+/g).map(Number); return m[0] > m[1] + 60 && m[0] > m[2] + 60; }),
+      'own fleet: the 2 hits are red X marks on the sketch (' + xs[0] + ')');
+    check(await page.locator('.sea-target .cell.miss, .own .cell.miss').count() >= 1, 'misses keep their ink dot');
+    // Dark mode: the strokes follow the theme ink, never a fixed black.
+    const ink = () => page.$eval('.own .skp svg.sk path.o', (e) => getComputedStyle(e).stroke);
+    const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+    const inkLight = await ink();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.reload(); await page.waitForSelector('#cover', { state: 'visible' }); await reveal();
+    const inkDark = await ink(), fgDark = await page.evaluate(() => getComputedStyle(document.body).color);
+    check(lum(inkLight) < 0.35 && lum(inkDark) > 0.6 && inkDark === fgDark, `dark mode: sketch strokes are the theme ink (${inkLight} light, ${inkDark} dark), not fixed black`);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(BASE);
+    await page.evaluate(() => localStorage.removeItem('og.seabattle.v1'));
+  }
 
   // ---- 320 px ----
   await page.setViewportSize({ width: 320, height: 640 });

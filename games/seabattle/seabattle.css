@@ -23,7 +23,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
 .stage { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-.stage > .tools, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg, .stage > .arms,
+.stage > .tools, .stage > .style-line, .stage > .act, .stage > .ready, .stage > .fleet-tray, .stage > .lower, .stage > .rules, .stage > .rules-line, .stage > .sea-cap, .stage > .msg, .stage > .arms,
 .stage > .chooser, .stage > .loadout, .stage > .dock, .stage > .pity, .stage > .scanlog {
   width: calc(var(--sea) + var(--lab));
 }
@@ -348,6 +348,49 @@ body.covered { overflow: hidden; }
 .wp .ln { stroke: var(--pencil); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .wp text { fill: var(--pencil); font: 700 7px var(--font); }
 
+/* ---- Ship style: Sketch. Hand-drawn ships (sketch.js) on a layer over the squares, one per ship,
+   spanning exactly its squares. Strokes are the theme ink (currentColor) at a fixed screen width,
+   so they stay crisp at any size and follow light / dark. Hits and misses stay on top. ---- */
+.grid { position: relative; isolation: isolate; }
+.sk-layer { position: absolute; inset: 0; pointer-events: none; display: grid; gap: 1px;
+  grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); }
+.skp { position: relative; min-width: 0; min-height: 0; color: var(--fg); }
+.sk, .sk-strike { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sk path, .sk-strike path { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.sk .o { stroke-width: 1.6px; }
+.sk .i { stroke-width: 1px; }
+.sk .h { stroke-width: .9px; opacity: .6; }
+.sk .f { fill: currentColor; stroke: none; }
+.own .sk .o, .both-sea .sk .o { stroke-width: 1.1px; }
+.own .sk .h, .both-sea .sk .h { stroke-width: .7px; }
+.skp.sel { color: var(--pencil); }
+.skp.ghost { color: var(--pencil); opacity: .75; }
+.skp.ghost.bad { color: var(--spot); }
+/* Sunk: the sketch faded, struck through in red, a "sunk" tag on its stern square. */
+.skp.sunk .sk { opacity: .72; }
+.sk-strike path { stroke: var(--spot); stroke-width: 2px; opacity: .85; }
+.sk-tag { position: absolute; z-index: 4; left: 1px; top: 1px; padding: 1px 3px; border-radius: 2px;
+  font: 700 10px/1 var(--font); letter-spacing: .02em; color: var(--spot-fg); background: var(--spot); }
+.own .sk-tag { display: none; }   /* the small fleet: too small for a word; the tracker and labels say it */
+[data-ships="sketch"] .cell.ship::before { display: none; }
+[data-ships="sketch"] .cell.ship.sel { background: color-mix(in srgb, var(--pencil) 14%, var(--card)); }
+[data-ships="sketch"] .cell.last, [data-ships="sketch"] .cell:focus-visible { z-index: auto; }
+/* A hit on a drawn ship: a red burn on the paper and a red X over the sketch. */
+[data-ships="sketch"] .cell.ship.hit { background: radial-gradient(circle, color-mix(in srgb, var(--spot) 40%, var(--card)) 0 28%,
+  color-mix(in srgb, var(--spot) 16%, var(--card)) 60%, var(--card) 96%); }
+[data-ships="sketch"] .cell.ship.hit .x { width: 72%; height: 72%; stroke: var(--spot); stroke-width: 2.2; }
+[data-ships="sketch"] .own .cell.ship.hit .x { width: 96%; height: 96%; stroke-width: 2.6; }
+/* The tray: a small sketch in place of the blocks. */
+.sk-mini { position: relative; display: block; width: calc(var(--len) * 11px); height: 16px; }
+.sk-mini .sk .o { stroke-width: 1.1px; }
+.sk-mini .sk .h { stroke-width: .7px; }
+[data-ships="sketch"] .shipbtn .blocks, :root:not([data-ships="sketch"]) .sk-mini { display: none; }
+.style-line { margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: .95rem; color: var(--muted); }
+.seg { display: inline-flex; }
+.seg .btn { min-height: 44px; padding: 0 14px; border-radius: 0; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; }
+.seg .btn + .btn { margin-left: -1px; border-radius: 0 6px 6px 0; }
+
 :root[data-theme="dark"] .cell.ship::before { background: color-mix(in srgb, var(--fg) 24%, var(--card)); }
 :root[data-theme="dark"] .cell.ship.sel::before { background: color-mix(in srgb, var(--pencil) 42%, var(--card)); }
 :root[data-theme="dark"] .rv-fill { background: rgba(0, 0, 0, .35); }
@@ -377,4 +420,5 @@ body.covered { overflow: hidden; }
   .blocks i { border-color: CanvasText; }
   .shipbtn.placed .blocks i, .tracker li.down .blocks i { background: CanvasText; }
   .band, .cover { border-color: CanvasText; }
+  .sk-layer, .sk-mini { display: none; }
 }

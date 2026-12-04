@@ -628,3 +628,30 @@ test('save format v3: the draw, Pity and new scans round trip; a v2 Special save
   const v2c = SB.restore({ ...v2, cfg: { fleet: 'small', size: 8, touch: true, again: true, mode: 'classic', salvo: false }, fleets: [null, null], phase: 'setup', shots: [[], []], used: [{}, {}], scans: [[], []], last: null });
   assert.deepEqual([v2c.cfg.rule, v2c.cfg.fleet, v2c.cfg.touch, v2c.load], ['again', 'small', true, null], 'a v2 Classic setup with hit-again');
 });
+
+// ---- v1.13.0 ship sketches (games/seabattle/sketch.js with the vendored Rough.js) ----
+const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
+const roughCtx = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'vendor', 'rough.min.js'), 'utf8') + ';this.rough = rough;', roughCtx);
+const SK = require('../games/seabattle/sketch.js')(roughCtx.rough);
+
+test('sketch: one drawing per ship type, the same every time, sized len x 1 squares', () => {
+  assert.deepEqual(SK.types.sort(), SB.shipsOf(CLASSIC).map((d) => d.id).sort(), 'a sketch for every ship type');
+  SB.shipsOf(CLASSIC).forEach((d) => {
+    const a = SK.svg(d.id, d.len, false), b = SK.svg(d.id, d.len, true);
+    assert.match(a, new RegExp('viewBox="0 0 ' + d.len * 100 + ' 100"'), d.id + ' across: len*100 x 100');
+    assert.match(b, new RegExp('viewBox="0 0 100 ' + d.len * 100 + '"'), d.id + ' down: 100 x len*100');
+    assert.match(b, /<g transform="matrix\(0 1 -1 0 100 0\)">/, d.id + ' down is the same drawing turned');
+    assert.ok(/class="o"/.test(a) && /class="h"/.test(a), d.id + ' has ink outlines and hatching');
+    assert.ok(!/#[0-9a-f]{3,6}|rgb\(/i.test(a), d.id + ' has no fixed colour (currentColor only)');
+    assert.ok(a.length < 12000, d.id + ' is small (' + a.length + ' chars)');
+  });
+  const ctx2 = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'vendor', 'rough.min.js'), 'utf8') + ';this.rough = rough;', ctx2);
+  const SK2 = require('../games/seabattle/sketch.js')(ctx2.rough);
+  assert.equal(SK2.svg('carrier', 5, false), SK.svg('carrier', 5, false), 'a fixed seed: the same drawing in a fresh page');
+  assert.equal(SK.svg('nothing', 2, false), '', 'an unknown ship draws nothing');
+  assert.equal(require('../games/seabattle/sketch.js')(undefined), null, 'no Rough.js: no sketches (the UI falls back to Simple)');
+});
