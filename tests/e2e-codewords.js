@@ -7,6 +7,7 @@ const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const CW = require('../games/codewords/codewords.js');
+const CLUES = require('../games/codewords/clues.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-codewords');
@@ -50,10 +51,11 @@ function check(ok, msg) {
   await page.goto(BASE + 'games/codewords/');
   await page.waitForFunction((k) => !!localStorage.getItem(k), CK);
   let s = await get();
-  check(/^Q4-\d{4}$/.test(s.code) && s.level === 4 && (await page.inputValue('#level')) === '4' && (await page.locator('.sq').count()) === 81,
-    'easy: a new player gets an Easy 9 x 9 puzzle (' + s.code + ')');
+  check(/^Q8-\d{4}$/.test(s.code) && s.level === 8 && (await page.inputValue('#level')) === '4' && (await page.locator('.sq').count()) === 81,
+    'easy: a new player gets an Easy 9 x 9 puzzle with clues (' + s.code + ')');
   check((await page.locator('#level option').allTextContents()).join('|') === 'Easy|Medium|Hard|Expert', 'levels: Easy, Medium, Hard, Expert');
-  check((await page.getAttribute('#helper-toggle', 'aria-pressed')) === 'true' && await page.isVisible('#helper'), 'easy: Word helper is on by default');
+  check((await page.getAttribute('#helper-toggle', 'aria-pressed')) === 'false' && !(await page.isVisible('#helper')), 'easy: Pattern helper is off by default');
+  check((await page.getAttribute('#clue-tap', 'aria-pressed')) === 'true' && await page.isVisible('#clue') && s.hints === 0, 'clues: On tap by default, no hint counted before a tap');
   check((await page.locator('#guide b').count()) === 26 && (await page.locator('#guide b').first().textContent()) === 'E', 'letter guide: 26 letters, E first');
 
   // ---- a fixed Easy puzzle ----
@@ -65,6 +67,10 @@ function check(ok, msg) {
   check(given >= 8 && (await page.locator('.kn.given').count()) === given, 'easy: ' + given + ' starting letters shown');
   const usedGuide = await page.locator('#guide b.used').count();
   check(usedGuide === given, 'letter guide: the ' + given + ' given letters are dim');
+  // The v1.11.0 helper checks below run with clues off and the pattern helper on.
+  await page.click('#clue-off');
+  await page.click('#helper-toggle');
+  check(!(await page.isVisible('#clue')) && await page.isVisible('#helper'), 'clues off, pattern helper on');
 
   // Helper: tap a square in a word with an open square; its word lights up and fitting words show.
   const openIn = (sl) => sl.cells.filter((c) => !p.given[p.nums[c]]).length;
@@ -129,9 +135,42 @@ function check(ok, msg) {
   check(st.won === 1 && st.best.l4 && st.best.l4.timeMs > 0, 'stats: Easy best time under l4');
   await page.click('#ov-close');
 
+  // ---- Clues (v1.13.0) on a clued Easy puzzle ----
+  await page.click('#helper-toggle');
+  await page.click('#clue-tap');
+  const cc = 'Q8-0010', cp = CW.fromCode(cc);
+  await page.goto(BASE + 'games/codewords/?p=' + cc);
+  await waitCode(cc);
+  await page.waitForSelector('.sq', { state: 'attached' });
+  const cslot = cp.slots.filter((sl) => sl.dir === 'a').sort((a, b) => b.cells.length - a.cells.length)[0];
+  const cword = cslot.cells.map((i) => cp.grid[i]).join('');
+  await page.click(`.sq[data-i="${cslot.cells[0]}"]`);
+  let ct = await page.textContent('#clue');
+  s = await get();
+  check(ct.includes(CLUES[cword]) && ct.includes('Across') && s.hints === 1, 'clue on tap: "' + CLUES[cword] + '" for the across word, 1 hint');
+  check(!ct.toUpperCase().includes(cword), 'clue on tap: the clue does not show the answer');
+  await page.click(`.sq[data-i="${cslot.cells[1]}"]`);
+  s = await get();
+  check(s.hints === 1, 'clue on tap: the same word again costs no hint');
+  await page.click('#clue-all');
+  s = await get();
+  const items = await page.locator('#clue-list .cl').count();
+  check(await page.isVisible('#clue-list') && items === cp.slots.length && s.hints === 2, 'all clues: a list of all ' + items + ' clues, 1 hint');
+  const texts = await page.$$eval('#clue-list .tx', (els) => els.map((e) => e.textContent));
+  check(cp.slots.every((sl) => texts.includes(CLUES[sl.cells.map((i) => cp.grid[i]).join('')])), 'all clues: every word has its clue');
+  await page.locator('#clue-list .cl').last().click();
+  const dslot = cp.slots.filter((sl) => sl.dir === 'd').pop();
+  const litD = await page.$$eval('.sq.word, .sq.cur', (els) => els.map((e) => +e.dataset.i).sort((a, b) => a - b));
+  check(litD.join() === dslot.cells.slice().sort((a, b) => a - b).join(), 'all clues: tapping a clue selects its word');
+  await page.click('#clue-off');
+  s = await get();
+  check(s.hints === 2 && !(await page.isVisible('#clue-list')), 'all clues: counted once; Off hides clues');
+  await page.screenshot({ path: path.join(OUT, 'easy-clues.png'), fullPage: true });
+  await page.click('#clue-tap');
+
   // ---- Helper is off elsewhere; the toggle is kept per level ----
   await page.selectOption('#level', '5');
-  await page.waitForFunction(() => /^Q5-/.test((JSON.parse(localStorage.getItem('og.codewords.v1')) || {}).code));
+  await page.waitForFunction(() => /^Q9-/.test((JSON.parse(localStorage.getItem('og.codewords.v1')) || {}).code));
   check((await page.getAttribute('#helper-toggle', 'aria-pressed')) === 'false' && !(await page.isVisible('#helper')), 'medium: Word helper is off by default');
   s = await get();
   check(Object.keys(CW.fromCode(s.code).given).length >= 6, 'medium: 6 or more starting letters');
@@ -179,7 +218,7 @@ function check(ok, msg) {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const url of ['games/codewords/', 'games/codewords/?p=Q4-0123', 'games/codewords/?p=Q7-0005', 'games/codewords/?p=Q1-0003']) {
+  for (const url of ['games/codewords/', 'games/codewords/?p=Q8-0123', 'games/codewords/?p=Q4-0123', 'games/codewords/?p=Q7-0005', 'games/codewords/?p=Q1-0003']) {
     let ok = false;
     try { await page.goto(BASE + url); await page.waitForSelector('.sq', { timeout: 5000, state: 'attached' }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ./' + url);

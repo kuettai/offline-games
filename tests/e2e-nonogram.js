@@ -97,7 +97,7 @@ function check(ok, msg) {
     `the title shows on solve: "${await page.textContent('#caption')}", "${await page.textContent('#ov-text')}"`);
   check(st && st.won === 1 && st.best.s5 && st.best.s5.timeMs > 0 && st.sums.pictures === 1, 'Stats: a win, best time for 5 x 5, 1 picture collected');
   const pics = await page.evaluate(() => JSON.parse(localStorage.getItem('og.nonogram.pics.v1')));
-  check(JSON.stringify(pics) === '["N5-0001"]' && (await page.textContent('#gallery-count')) === '1 of 80', 'the picture is in the gallery: ' + await page.textContent('#gallery-count'));
+  check(JSON.stringify(pics) === '["N5-0001"]' && (await page.textContent('#gallery-count')) === '1 of ' + N.PICTURES.length, 'the picture is in the gallery: ' + await page.textContent('#gallery-count'));
   await page.click('#ov-close');
   await page.screenshot({ path: path.join(SHOTS, 'n5-solved-light-390.png'), fullPage: false });
   await page.click('#gallery summary');
@@ -250,6 +250,52 @@ function check(ok, msg) {
     const min = code.includes('15') ? 18 : 24;
     check(fit.sw <= 320 && fit.right <= 320 && fit.cell >= min && !fit.overflow, `${code} at 320 px: no sideways scroll, squares ${fit.cell} px (>= ${min}), row clues fit`);
   }
+  // ---- v1.13.0: Hard (L codes) at 320 px ----
+  await page.goto(GAME + '?p=L15-00042');
+  await page.waitForSelector('#board .nc');
+  check((await page.textContent('#code')) === 'L15-00042' && (await page.textContent('#lv-note')).includes('Hard') && (await page.locator('#board .nc').count()) === 225,
+    'Hard: ?p=L15-00042 opens a Hard 15 x 15');
+  const hl = N.fromCode('L15-00042');
+  const rowsDrawn = await page.$$eval('#board .ng-row', (els) => els.map((e) => [...e.children].map((c) => c.textContent).join(' ')));
+  check(JSON.stringify(rowsDrawn) === JSON.stringify(hl.clues.rows.map((r) => (r.length ? r : [0]).join(' '))), 'Hard: clues drawn from the L code');
+  await page.click('#lv-hard');
+  check((await page.getAttribute('#lv-hard', 'aria-pressed')) === 'true', 'Hard: the Level choice is Hard');
+  await page.click('#random');
+  check(/^L15-\d{5}$/.test(await page.textContent('#code')), 'Hard: Random gives an L code: ' + await page.textContent('#code'));
+  await page.click('#daily');
+  check((await page.textContent('#code')) === N.dailyHardCode(15, new Date()), "Hard: Daily gives today's Hard puzzle");
+  await page.click('#lv-normal');
+
+  // ---- v1.13.0: 20 x 20 with Zoom at 320 px; Grey finished clues ----
+  await page.goto(GAME + '?p=N20-0001');
+  await page.waitForSelector('#board .nc');
+  if (await page.isVisible('#resume')) await page.click('#resume');
+  const z0 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cell: document.querySelector('#board .nc').getBoundingClientRect().width }));
+  check(z0.sw <= 320 && z0.cell < 22 && await page.isVisible('#zoom') && !(await page.isVisible('#mode-move')), `20 x 20 at 320: fits (${z0.cell} px squares), Zoom offered, no Move yet`);
+  await page.click('#zoom');
+  const z1 = await page.evaluate(() => { const w = document.querySelector('.ng-wrap'); return { sw: document.documentElement.scrollWidth, cell: document.querySelector('#board .nc').getBoundingClientRect().width, pans: w.scrollWidth > w.clientWidth, right: w.getBoundingClientRect().right }; });
+  check(z1.cell >= 28 && z1.pans && z1.sw <= 320 && z1.right <= 320 && await page.isVisible('#mode-move'), `Zoom: ${z1.cell} px squares, the grid pans inside its strip, page fits, Move shows`);
+  await page.evaluate(() => { const w = document.querySelector('.ng-wrap'); w.scrollTop = 200; w.scrollLeft = 150; });
+  const sticky = await page.evaluate(() => { const w = document.querySelector('.ng-wrap').getBoundingClientRect(); const c = document.querySelector('#board .ng-col:nth-child(12)').getBoundingClientRect(); const r = document.querySelector('#board .ng-row').getBoundingClientRect(); return { top: Math.abs(c.top - w.top) < 3, left: Math.abs(r.left - w.left) < 3 }; });
+  check(sticky.top && sticky.left, 'Zoom: column and row clues stay in view while panning');
+  await page.click('#mode-move');
+  await page.evaluate(() => { document.querySelector('.ng-wrap').scrollTop = 0; });
+  await page.tap(cell(9));
+  check((await save()).cells[9] === 0, 'Move: a touch on the grid does not paint');
+  await page.click('#mode-fill');
+  await page.locator(cell(9)).scrollIntoViewIfNeeded();
+  await page.tap(cell(9));
+  await page.tap(cell(10));
+  check((await save()).cells[9] === 1 && (await save()).cells[10] === 1, 'Fill again: taps paint the zoomed grid');
+  check(await page.$eval('#board .ng-row', (e) => e.classList.contains('done')), 'Grey finished clues (on): row 1 [2] goes grey');
+  await page.click('#grey-clues');
+  check(!(await page.$eval('#board .ng-row', (e) => e.classList.contains('done'))) && (await page.getAttribute('#grey-clues', 'aria-pressed')) === 'false',
+    'Grey finished clues off: the finished clue stays ink');
+  await page.screenshot({ path: path.join(SHOTS, 'n20-zoom-light-320.png') });
+  await page.click('#grey-clues');
+  await page.click('#zoom');
+  check(!(await page.isVisible('#mode-move')), 'Zoom off: back to the whole grid');
+
   await page.goto(GAME + '?p=N15-0001');
   await page.waitForSelector('#board .nc');
   const p15 = N.fromCode('N15-0001');

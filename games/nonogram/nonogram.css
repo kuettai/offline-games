@@ -104,6 +104,7 @@
 .ng-lbl { font-weight: 600; margin-right: 2px; }
 .ng-note { font-size: .85rem; color: var(--muted); }
 .ng-level .ng-zoom { margin-left: auto; gap: 6px; }
+.ng-level .btn[hidden], .ng-mode .btn[hidden] { display: none; }
 .ng-mode:has(#mode-move:not([hidden])) { grid-template-columns: 1fr 1fr 1fr; }
 .ng-mode #mode-x { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
 .ng-mode #mode-x:has(+ #mode-move:not([hidden])) { border-top-right-radius: 0; border-bottom-right-radius: 0; }

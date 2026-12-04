@@ -70,6 +70,9 @@ function check(ok, msg) {
   await page.waitForSelector('.cell', { state: 'attached' });
   const h0 = await get(HK);
   check(Hive.parseCode(h0.code) && (await page.locator('.cell').count()) === 7, 'hive: first open starts a puzzle with 7 cells: ' + h0.code);
+  check(/^B-\d{5}$/.test(h0.code) && (await page.getAttribute('#kind-easy', 'aria-pressed')) === 'true', 'hive: a new player gets an Easy hive (B code), Easy picked');
+  const e0 = Hive.fromCode(h0.code);
+  check(e0.answers.length >= 12 && e0.answers.length <= 25 && (await page.textContent('#found-n')) === '0 of ' + e0.answers.length, 'hive Easy: 12-25 words to find (' + e0.answers.length + ')');
   const hc = 'V-00002', hp = Hive.fromCode(hc);
   await page.goto(BASE + 'games/hive/?p=' + hc);
   await waitCode(HK, hc);
@@ -90,6 +93,14 @@ function check(ok, msg) {
   check(/word list|this hive/.test(await tryWord(hp.center.repeat(4))), 'hive: a made-up word is rejected');
   check(/Already found/.test(await tryWord(w0)), 'hive: a word found twice is rejected');
   check((await get(HK)).found.length === 1, 'hive: rejected words are not counted');
+  // A real word that is not one of the scored (common) words is a bonus word: kept, no points.
+  const bonusW = Hive.generate(2).answers.find((w) => !hp.answers.includes(w));
+  const scoreBefore = await page.textContent('#score');
+  await tryWord(bonusW);
+  hs = await get(HK);
+  check(hs.bonus.includes(bonusW) && !hs.found.includes(bonusW) && (await page.textContent('#score')) === scoreBefore &&
+    await page.isVisible('#bonus-wrap') && (await page.textContent('#bonus')).toLowerCase().includes(bonusW), 'hive: ' + bonusW + ' is a bonus word, shown apart, no points');
+  check(/Already found/.test(await tryWord(bonusW)), 'hive: a bonus word twice is rejected');
   // Shuffle keeps the centre.
   await page.click('#shuffle');
   check((await page.textContent('.cell.mid')).toLowerCase() === hp.center, 'hive: Shuffle keeps the centre letter');
@@ -97,9 +108,16 @@ function check(ok, msg) {
   await page.click('#hints');
   await page.waitForSelector('#hint-ov.show');
   check((await page.locator('#hint-two span').count()) > 0 && (await get(HK)).hints === 1, 'hive: Hints shows words left by first two letters, counts 1 hint');
+  const gridRows = await page.locator('#hint-grid tbody tr').count();
+  const h1 = Hive.hints(hp, (await get(HK)).found);
+  check(gridRows === Object.keys(h1.grid).length + 1 && (await page.textContent('#hint-grid tbody tr:last-child td:last-child')) === String(hp.answers.length - 1),
+    'hive: the hints grid has a row per first letter and the total left (' + (hp.answers.length - 1) + ')');
+  await page.click('#first');
+  hs = await get(HK);
+  check(hs.hints === 2 && hs.starts.length === 1 && (await page.textContent('#hint-starts')).includes(hs.starts[0][0].toUpperCase()), 'hive: Show first letter shows a start and counts a hint');
   await page.click('#reveal');
   hs = await get(HK);
-  check(hs.hints === 2 && hs.revealed.length === 1 && hs.found.length === 2 && (await page.textContent('#score')) === String(Hive.score(w0)), 'hive: Reveal adds a word for no points and counts a hint');
+  check(hs.hints === 3 && hs.revealed.length === 1 && hs.found.length === 2 && (await page.textContent('#score')) === String(Hive.score(w0)), 'hive: Reveal adds a word for no points and counts a hint');
   // Pause, save, reopen.
   await page.keyboard.press('Escape');
   check(await page.isVisible('#pause-ov') && (await get(HK)).paused === true, 'hive: Esc pauses; the cover hides the letters');
@@ -125,7 +143,7 @@ function check(ok, msg) {
   // Daily.
   await page.click('#ov-new');
   await page.click('#daily');
-  await waitCode(HK, Hive.dailyCode(new Date()));
+  await waitCode(HK, Hive.dailyCode(new Date(), true));
   check(await page.isVisible('#daily-tag'), 'hive: Daily opens today\'s hive with a Daily tag');
 
   // ================= Codewords =================
@@ -184,7 +202,7 @@ function check(ok, msg) {
   check(await page.isVisible('#daily-tag') && (await page.locator('.sq').count()) === 169, 'codewords: Daily plays today\'s 13 x 13 puzzle');
   check(await fits(320), 'codewords: 13 x 13 fits 320 px');
   await page.click('#enter-code');
-  await page.fill('#code-input', 'Q9-1');
+  await page.fill('#code-input', 'Q0-1');
   await page.click('#code-go');
   check((await page.textContent('#code-err')).includes('not a puzzle code'), 'codewords: Enter # rejects a bad code');
   await page.fill('#code-input', 'q2 5');

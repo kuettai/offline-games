@@ -23,6 +23,7 @@
 
   var S = null, P = null, cur = -1, dir = 'a';   // cur: the selected square; dir: its word, across or down
   var sqs = [], kns = {}, abcBtns = {}, lineTimer = 0;
+  var picked = false;   // the player chose a square (not the automatic first square): clues show only then
   var clock = K.clock({
     state: function () { return S; },
     running: function (s) { return !s.paused && !s.solved; },
@@ -70,7 +71,7 @@
     clock.stop();
     if (started() && window.Stats) Stats.record('codewords', { result: 'loss', level: Codewords.LEVELS[S.level].stat });
     overlay.classList.remove('show');
-    P = p; dir = 'a';
+    P = p; dir = 'a'; picked = false;
     var key = {}, locked = {};
     for (var n in p.given) { key[n] = p.given[n]; locked[n] = true; }
     S = { code: p.code, level: p.level, daily: daily || null, key: key, locked: locked, bad: {}, history: [], seen: {},
@@ -186,14 +187,14 @@
   // A word's clue counts one hint the first time it is shown (On tap); All clues
   // counts one hint per puzzle, once.
   function pattern(sl) { return sl.cells.map(function (i) { return S.key[P.nums[i]] || '\u00b7'; }).join(''); }
-  function countHint() { S.hints++; setTimeout(save, 0); $('counts').textContent = 'Mistakes ' + S.mistakes + ' \u00b7 Hints ' + S.hints; }
+  function countHint() { S.hints++; save(); $('counts').textContent = 'Mistakes ' + S.mistakes + ' \u00b7 Hints ' + S.hints; }
   function renderClues(mode, slot) {
     ['off', 'tap', 'all'].forEach(function (m) { $('clue-' + m).setAttribute('aria-pressed', String(mode === m)); });
     clueEl.hidden = mode !== 'tap' || S.solved;
     clueList.hidden = mode !== 'all';
     if (mode === 'tap' && !S.solved) {
       clueEl.textContent = '';
-      if (!slot) { clueEl.textContent = 'Tap a word to see its clue.'; }
+      if (!slot || !picked) { clueEl.textContent = 'Tap a word to see its clue.'; }
       else {
         var c = clueOf(slot), k = slotKey(slot);
         if (c && !S.seen[k] && !S.paused) { S.seen[k] = 1; countHint(); }
@@ -281,7 +282,7 @@
       dir = s && s.dir === 'a' ? 'd' : 'a';
       if (curSlot() === s) dir = s ? s.dir : 'a';
     }
-    cur = i; render(); keepInView();
+    cur = i; picked = true; render(); keepInView();
   }
   // A panned grid scrolls so the selected square stays on screen.
   function keepInView() {
@@ -294,7 +295,7 @@
   function selectNumber(n) {
     if (!canPlay()) return;
     var i = P.nums.indexOf(n);
-    if (i >= 0) { cur = i; render(); keepInView(); }
+    if (i >= 0) { cur = i; picked = false; render(); keepInView(); }   // a number pick shows no clue (no hint)
   }
   // Words (cell lists) that just got every square filled: a small pop, right or wrong.
   function fullSlots() { return P.slots.map(function (s) { return s.cells.every(function (i) { return !!S.key[P.nums[i]]; }); }); }
@@ -315,7 +316,7 @@
     if (h) { delete S.key[h]; delete S.bad[h]; }
     if (ch) S.key[n] = ch; else delete S.key[n];
     delete S.bad[n];
-    if (ch) { cur = firstOpen(cur); setTimeout(keepInView, 0); }
+    if (ch) { cur = firstOpen(cur); picked = false; setTimeout(keepInView, 0); }
     var done = Codewords.solved(P, S.key);
     if (done) win();
     else if (ch && allFilled()) say('Every number has a letter, but some are wrong. Check shows which.', 'bad');
@@ -469,7 +470,7 @@
     var sl = P.slots[+t.dataset.slot];
     cur = sl.cells.filter(function (i) { return !S.key[P.nums[i]]; })[0];
     if (cur == null) cur = sl.cells[0];
-    dir = sl.dir; render(); keepInView();
+    dir = sl.dir; picked = true; render(); keepInView();
   });
   $('ov-new').addEventListener('click', function () { newGame(Codewords.randomCode(codeLevel(+levelSel.value))); });
   $('ov-close').addEventListener('click', function () { overlay.classList.remove('show'); });
@@ -499,7 +500,7 @@
       for (var step = 1; step < n; step++) {
         var rr = r + dr * step, cc = c + dc * step;
         if (rr < 0 || cc < 0 || rr >= n || cc >= n) break;
-        if (P.nums[rr * n + cc]) { cur = rr * n + cc; if (dr) dir = 'd'; else dir = 'a'; render(); sqs[cur].focus(); keepInView(); break; }
+        if (P.nums[rr * n + cc]) { cur = rr * n + cc; picked = true; if (dr) dir = 'd'; else dir = 'a'; render(); sqs[cur].focus(); keepInView(); break; }
       }
     } else handled = false;
     if (handled) e.preventDefault();
