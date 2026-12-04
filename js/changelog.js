@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.18.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.19.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.19.0', date: '2026-12-04', items: [
+      'Dice Dungeon: battles give gold, keys and +2 max health. A chest needs a key. A camp is sleep or upgrade (20 gold), not both. Elites (the skull) are tough but pay well.',
+      'Dice Dungeon: Re-roll the dice you pick, 2 times a fight. Floors 2 and 3 are harder. Hits, blocks and heals now show as numbers that float up.',
+      'Dice Dungeon: danger levels (win one to open the next), a Zen mode, and 12 artifacts that help without taking a gear slot. The rules changed, so old run codes give new runs.'
+    ] },
     { version: 'v1.18.0', date: '2026-12-04', items: [
       'New game: Tile Crawler, in the Adventure group. Step one tile a turn on a hex board, beat foes by moving, and find the stairs down 8 floors.',
       'Red striped tiles show where you get hit next. Tap a tile to see what a step does, tap again to go.',

@@ -87,6 +87,15 @@ async function drag(page, from, to) {
   context.on('request', (r) => requested.add(r.url()));
   page.on('dialog', (d) => d.accept());
   const S = () => page.evaluate(() => window.__dice.get());
+  // Walk into room n (a tap picks it, a second tap or Go enters; one open room is picked already).
+  const goTo = async (n) => { await page.click(`#fmap .node[data-n="${n}"]`); if (await page.isVisible('#map.on #go')) await page.click('#go'); };
+  const shotNow = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+  // Write the run to storage and reload (the page reads it back paused), then Resume.
+  const setRun = async (fn, arg) => {
+    await page.evaluate(([f, a]) => { const s = window.__dice.get(); (new Function('s', 'a', f))(s, a); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, [fn, arg]);
+    await page.reload();
+    if (await page.isVisible('#resume')) await page.click('#resume');
+  };
   const shot = async (name, full) => { if (SHOTS) await sleep(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); };
   const theme = async (t) => { await page.evaluate((x) => localStorage.setItem('og.theme.v1', x), t); };
 
@@ -142,6 +151,18 @@ async function drag(page, from, to) {
   check((await page.textContent('#msg')).includes('End turn'), 'step 5: End turn');
   await page.click('#end');
   check(await page.evaluate(() => window.__dice.tut().fight.hp) === 5 && await page.evaluate(() => window.__dice.tut().hp) === 24, 'end turn: burn 2, the swing blocked');
+  // Re-roll step: the two 1s.
+  check((await page.textContent('#msg')).includes('Re-roll') && await page.locator('#reroll.tut-on').count() === 1, 'practice: the re-roll step lights Re-roll');
+  await page.click('#tray .die[data-d="1"]');
+  check(await page.evaluate(() => window.__dice.tut().fight.dice[1].on) === -1, 'practice: a die on a card is refused before the re-roll');
+  await page.click('#reroll');
+  await page.click('#tray .die[data-d="1"]');
+  check((await page.textContent('#msg')).includes('two 1s'), 'practice: only the 1s can be picked');
+  await page.click('#tray .die[data-d="0"]'); await page.click('#tray .die[data-d="2"]');
+  check((await page.textContent('#end')) === 'Roll 2' && await page.locator('#tray .die.mark').count() === 2, 'practice: two dice picked, End turn reads Roll 2');
+  await page.click('#end');
+  const rrd = await page.evaluate(() => window.__dice.tut().fight.dice.map((x) => x.v));
+  check(JSON.stringify(rrd) === '[4,5,6,3]' && await page.isDisabled('#reroll'), 'practice: re-rolled to 4 and 6, the 5 and 3 kept; no re-roll left: ' + rrd);
   await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="2"]');
   check(await page.locator('#gear .eq[data-c="2"] .slot.two .v').count() === 2, 'Cleaver shows the two halves');
   const two = await page.evaluate(() => window.__dice.tut().fight.dice.findIndex((x) => x.on < 0 && x.v === 2));
@@ -203,6 +224,101 @@ async function drag(page, from, to) {
   check(await page.isVisible('#gear'), 'Resume shows the fight');
   await shot('dice-3-play-light-390');
 
+  // ---- re-roll in a real fight: seeded, one a fight ----
+  {
+    const before = (await S()).fight.dice.map((x) => x.v);
+    check(!(await page.isDisabled('#reroll')) && (await page.textContent('#reroll')).includes('2'), 'fight: Re-roll 2 is on (Normal: 2 a fight)');
+    await page.click('#reroll');
+    check(await page.locator('#tray.rr').count() === 1 && (await page.textContent('#end')) === 'Pick dice' && await page.isDisabled('#end'), 're-roll mode: pick dice first');
+    await page.click('#tray .die[data-d="0"]');
+    check((await page.textContent('#end')) === 'Roll 1', 'one die picked: Roll 1');
+    await page.click('#end');
+    const ss = await S();
+    const want = await page.evaluate((x) => Dice.roll(x.seed, x.floor, x.at, x.fight.turn, 0, 101), ss);
+    check(ss.fight.dice[0].v === want && JSON.stringify(ss.fight.dice.slice(1).map((x) => x.v)) === JSON.stringify(before.slice(1)), 're-roll: die 0 is the seeded roll (' + before[0] + ' -> ' + want + '), the rest stay');
+    check(ss.fight.rrLeft === 1 && (await page.textContent('#reroll')).includes('1') && (await page.textContent('#msg')).includes('Rolled again'), 're-roll used: 1 left this fight');
+    // A second phone on the same code, the same re-roll: the same face.
+    const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p3 = await ctx3.newPage();
+    await p3.goto(GAME);
+    await p3.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
+    await p3.fill('#code-in', ss.code); await p3.click('#codeform button');
+    await p3.waitForSelector('#map.on'); await p3.click('#go'); await p3.waitForSelector('#fight.on');
+    await p3.click('#reroll'); await p3.click('#tray .die[data-d="0"]'); await p3.click('#end');
+    check(await p3.evaluate(() => window.__dice.get().fight.dice[0].v) === want, 'same code on another phone: the same re-roll');
+    await ctx3.close();
+  }
+  // ---- motion: hit, foe hit, block, heal ----
+  {
+    await setRun(`const f = s.fight; f.hp = f.max = f.turnHp = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 5; f.dice[1].v = 3; f.pBlock = 0;`);
+    const sw = await page.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'));
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${sw}"]`);
+    await sleep(200);
+    const m = await page.evaluate(() => ({ fl: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent), lag: document.getElementById('foe-lag').getBoundingClientRect().width, bar: document.getElementById('foe-hpbar').getBoundingClientRect().width,
+      anim: document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.id === 'foe-art').length, slot: document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.slot')).length }));
+    check(m.fl.includes('\u22125'), 'your hit: a red \u22125 floats up from the foe: ' + m.fl);
+    check(m.anim >= 1, 'your hit: the foe shakes');
+    check(m.lag > m.bar, 'your hit: the red lag bar is still wider than the health bar (drains after): ' + Math.round(m.lag) + ' > ' + Math.round(m.bar));
+    await shotNow('dice-6-hit-mid-light-390');
+    await sleep(600);
+    check(Math.abs(await page.evaluate(() => document.getElementById('foe-lag').getBoundingClientRect().width - document.getElementById('foe-hpbar').getBoundingClientRect().width)) < 1, 'the lag bar catches up');
+    // Place a die and watch it fly to the card.
+    const sh = await page.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'shield'));
+    await page.click('#tray .die[data-d="1"]'); await page.click(`#gear .eq[data-c="${sh}"]`);
+    await sleep(60);
+    check(await page.evaluate(() => document.getAnimations().some((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.slot'))), 'a placed die flies into the card slot');
+    await shotNow('dice-6-place-mid-light-390');
+    // Foe hits for more than the block: lean, jolt, red flash, blue blocked.
+    await page.evaluate(() => { const f = window.__dice.get().fight; f.foe = 'rat'; f.step = 0; f.stun = false; f.burn = 0; });
+    await page.click('#end');
+    await sleep(260);
+    const h = await page.evaluate(() => ({ hurt: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent), block: [...document.querySelectorAll('.dd-float.block')].map((e) => e.textContent),
+      jolt: document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.id === 'fight').length }));
+    check(h.block.some((t) => t === '\u22123 blocked'), 'block: \u22123 blocked floats in blue: ' + h.block);
+    check(h.hurt.some((t) => t === '\u22122'), 'foe hit: a red \u22122 on your bar (Bite 4 + 1, block 3): ' + h.hurt);
+    check(h.jolt >= 1, 'foe hit: the screen jolts');
+    await shotNow('dice-6-foehit-mid-light-390');
+    // Heal: green +n.
+    await sleep(700);
+    await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 3;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
+    await sleep(200);
+    check(await page.evaluate(() => [...document.querySelectorAll('.dd-float.heal')].some((e) => e.textContent === '+4')), 'heal: a green +4 rises');
+    await shotNow('dice-6-heal-mid-light-390');
+    // The same frames in dark.
+    await sleep(900);
+    await theme('dark');
+    await setRun(`const f = s.fight; f.hp = f.max = f.turnHp = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 5; f.dice[1].v = 3; f.pBlock = 0; s.hp = 20;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${sw}"]`);
+    await sleep(200); await shotNow('dice-6-hit-mid-dark-390');
+    await sleep(600);
+    await page.click('#tray .die[data-d="1"]'); await page.click(`#gear .eq[data-c="${sh}"]`);
+    await page.evaluate(() => { const f = window.__dice.get().fight; f.foe = 'rat'; f.step = 0; f.stun = false; f.burn = 0; });
+    await page.click('#end');
+    await sleep(260); await shotNow('dice-6-foehit-mid-dark-390');
+    await sleep(900);
+    await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 3;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
+    await sleep(200); await shotNow('dice-6-heal-mid-dark-390');
+    await theme('light');
+    // Effects off: no motion, no floats.
+    await sleep(900);
+    await page.evaluate(() => localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })));
+    await setRun(`const f = s.fight; f.hp = f.max = f.turnHp = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 5;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${sw}"]`);
+    check(await page.evaluate(() => !document.querySelector('.dd-float') && !document.getAnimations().some((a) => a.effect && a.effect.target && (a.effect.target.id === 'foe-art' || a.effect.target.id === 'fight'))), 'Effects off: no floats, no shake');
+    await page.evaluate(() => localStorage.removeItem('og.fx.v1'));
+    // Reduced motion: the number still shows, nothing moves.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setRun(`const f = s.fight; f.hp = f.max = f.turnHp = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 4;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${sw}"]`);
+    await sleep(150);
+    check(await page.evaluate(() => !!document.querySelector('.dd-float.hurt') && !document.getAnimations().some((a) => a.effect && a.effect.target && a.effect.target.id === 'foe-art')), 'reduced motion: the \u2212 number fades in, the foe does not shake');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await sleep(900);
+    await setRun(`const f = s.fight; f.hp = f.turnHp = 8; f.max = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {};`);
+  }
+
   // ---- play the fight through the page ----
   await playFight(page);
   s = await S();
@@ -217,7 +333,7 @@ async function drag(page, from, to) {
     await page.click('#take');
     await page.waitForSelector('#map.on');
     s = await S();
-    check(s.gear.length + s.maxHp + s.hp !== before || s.gear.some((g) => g.up), 'the pick is taken');
+    check(s.gear.length + s.maxHp + s.hp !== before || s.gear.some((g) => g.up) || s.rerolls > 1, 'the pick is taken');
     check(await page.locator('#fmap .node.can').count() === 2 && await page.locator('#fmap .node.done, #fmap .node.here').count() >= 1, 'map: two rooms open next, the start one done');
   }
 
@@ -235,14 +351,15 @@ async function drag(page, from, to) {
   await page.waitForSelector('#map.on');
 
   // ---- a run to its end: walk on, then lose on purpose ----
-  for (let i = 0; i < 6 && (await S()).phase !== 'over'; i++) {
+  for (let i = 0; i < 14 && (await S()).phase !== 'over'; i++) {
     const ph = (await S()).phase;
-    if (ph === 'map') { await page.click('#fmap .node.can >> nth=0'); await page.click('#go'); }
+    if (ph === 'map') { await page.click('#fmap .node.can >> nth=0'); if (await page.isVisible('#go')) await page.click('#go'); }
     else if (ph === 'fight') {
       await page.evaluate(() => { window.__dice.get().hp = 1; window.__dice.get().fight.pBlock = 0; });
       await page.evaluate(() => { const f = window.__dice.get().fight; f.step = Dice.FOES[f.foe].moves.findIndex((m) => m.k === 'hit'); f.stun = false; });
       await page.click('#end');
-    } else { await page.click('#picks .pick >> nth=0'); if (!(await page.isDisabled('#take'))) await page.click('#take'); else await page.click('#pass'); }
+    } else if (!(await page.locator('#picks .pick:not(.poor)').count())) await page.click('#pass');
+    else { await page.click('#picks .pick:not(.poor) >> nth=0'); if (!(await page.isDisabled('#take'))) await page.click('#take'); else await page.click('#pass'); }
     await sleep(100);
   }
   s = await S();
@@ -253,7 +370,7 @@ async function drag(page, from, to) {
   check(await page.locator('#versus tr.me').count() === 1, 'On this code: your row');
   const st = await page.evaluate(() => Stats.summary('dice'));
   check(st.played === 1 && st.won === 0 && st.best.all.score === s.over.score, 'Stats: 1 run, best score');
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem('og.dice.v1')).phase) === 'over', 'a finished run is saved as over (the menu shows no Continue for it)');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('og.dice.v2')).phase) === 'over', 'a finished run is saved as over (the menu shows no Continue for it)');
   // Paste a result.
   await page.click('#paste');
   await page.fill('#paste-in', 'hi\nDice Dungeon\nCode R-99999\nWon \u00b7 2,000 points \u00b7 20:00');
@@ -278,6 +395,64 @@ async function drag(page, from, to) {
   await page.waitForSelector('#map.on');
   s = await S();
   check(s.code === today && s.daily && await page.isVisible('#daily-tag'), 'Daily starts ' + today + ' with the Daily tag');
+
+  // ---- a map with an elite, a chest and keys; a locked chest; the camp choice ----
+  {
+    const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && m.keys[2] && [3, 4].some((n) => m.types[n] === 'rest')) return 'R-' + String(i).padStart(5, '0'); } return null; });
+    await page.evaluate(() => { window.confirm = () => true; });
+    await page.click('#pause'); await page.click('#pz-cover');
+    await page.fill('#code-in', code); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    await setRun(`s.at = 0; s.path[0] = [0]; s.cleared[0] = [0]; s.rooms = 1; s.foes = 1; s.fights = 1; s.gold = 10;`);
+    check(await page.locator('#fmap .node.elite').count() === 1 && await page.locator('#fmap .kmark').count() >= 1, 'map: one elite (skull) room and key marks');
+    check(await page.locator('#fmap .node.locked').count() >= 1 && (await page.getAttribute('#fmap .node[data-n="1"]', 'aria-label')).includes('needs a key'), 'map: a chest with no key looks locked');
+    check((await page.textContent('#map-bag')).includes('10 gold') && (await page.textContent('#map-bag')).includes('0 keys') && (await page.textContent('#map-bag')).includes('2 re-rolls'), 'map: gold, keys and re-rolls show: ' + await page.textContent('#map-bag'));
+    await page.click('#fmap .node[data-n="1"]');
+    check((await page.textContent('#go')).includes('locked chest'), 'map button: Walk past a locked chest');
+    await shot('dice-2-map-elite-light-390');
+    await theme('dark'); await page.reload(); await page.click('#resume'); await page.click('#fmap .node[data-n="1"]'); await shot('dice-2-map-elite-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
+    await goTo(1);
+    await page.waitForSelector('#pick.on');
+    check((await page.textContent('#pk-banner')).includes('locked') && !(await page.isVisible('#take')) && (await page.textContent('#pass')) === 'Walk on', 'a chest with no key: locked, Walk on');
+    await shot('dice-4-chest-locked-light-390');
+    await page.click('#pass');
+    await page.waitForSelector('#map.on');
+    // The camp: sleep or upgrade, one only; an upgrade needs 20 gold.
+    const rest = await page.evaluate(() => { const s = window.__dice.get(), m = Dice.mapOf(s); return Dice.next(s.at).find((n) => m.types[n] === 'rest'); });
+    if (rest != null) {
+      await goTo(rest);
+      await page.waitForSelector('#pick.on');
+      check((await page.textContent('#pk-banner')).includes('one only') && await page.locator('#picks .pick.poor').count() >= 1, 'camp: sleep or upgrade, one only; with 10 gold the upgrades are out of reach');
+      await page.click('#picks .pick.poor >> nth=0', { force: true });
+      check((await page.getAttribute('#picks .pick.poor >> nth=0', 'aria-pressed')) === 'false' && (await page.textContent('#toast')).includes('20 gold'), 'tapping an upgrade you cannot pay for says why');
+      await setRun(`s.gold = 30;`);
+      check(await page.locator('#picks .pick.poor').count() === 0, 'with 30 gold the upgrades are on');
+      await page.click('#picks .pick >> nth=1');
+      await shot('dice-4-camp-light-390');
+      await theme('dark'); await page.reload(); await page.click('#resume'); await page.click('#picks .pick >> nth=1'); await shot('dice-4-camp-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
+      await page.click('#picks .pick >> nth=1');
+      await page.click('#take');
+      s = await S();
+      check(s.gold === 10 && s.gear.some((g) => g.up) && s.phase === 'map', 'camp upgrade: 20 gold paid, a card is +, back to the map');
+    } else check(false, 'no camp found next to the chest');
+    // An elite fight: Elite tag, double red frame.
+    const el = await page.evaluate(() => { const s = window.__dice.get(), m = Dice.mapOf(s); return m.types.indexOf('elite'); });
+    await setRun(`s.at = Dice.EDGES.find((e) => e[1] === a)[0]; s.phase = 'map';`, el);
+    await goTo(el);
+    await page.waitForSelector('#fight.on');
+    check((await page.textContent('#foe-where')).includes('Elite') && await page.locator('#foe-art.elite').count() === 1, 'elite fight: Elite tag and a red frame');
+    await shot('dice-3-elite-light-390');
+    await setRun(`s.fight.hp = 1; s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.uses = {};`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'))}"]`);
+    await page.waitForSelector('#pick.on');
+    const ban = await page.textContent('#pk-banner');
+    check(ban.includes('Elite') && ban.includes('+25 gold') && ban.includes('+1 key') && ban.includes('+2 max health') && (await page.textContent('#picks')).includes('Rare gear'), 'elite won: +25 gold, +1 key, +2 max health, rare gear: ' + ban);
+    await shot('dice-4-elite-reward-light-390');
+    await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-4-elite-reward-dark-390'); await theme('light');
+    await page.click('#pause'); await page.click('#pz-cover');
+    await page.click('#daily');
+    await page.waitForSelector('#map.on');
+  }
   await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-2-map-dark-390');
   await page.click('#go'); await page.waitForSelector('#fight.on');
   await shot('dice-3-play-dark-390');
@@ -301,13 +476,65 @@ async function drag(page, from, to) {
   await page.goto(GAME);
   await page.click('#pz-cover');
   await page.click('#howto summary');
-  check((await page.textContent('#howto')).includes('Cleaver') && await page.locator('#howto .guide li').count() === 5, 'How to play: 5 picture steps and the gear table');
+  check((await page.textContent('#howto')).includes('Cleaver') && await page.locator('#howto .guide li').count() === 6, 'How to play: 6 picture steps and the gear table');
+  const how = await page.textContent('#howto');
+  check(['Re-roll', 'gold', 'key', 'elite', '250'].every((w) => how.includes(w)), 'How to play names re-roll, gold, keys, elites and the battle points');
   await page.click('#practice');
   await page.waitForSelector('#fight.on');
   check(await page.evaluate(() => !!window.__dice.tut()), 'Practice fight replays from How to play');
   await page.click('#skip');
   await page.waitForSelector('#cover.on');
   check(await page.isVisible('#continue'), 'Skip goes back to the cover; the Daily run is still there');
+
+  // ---- danger levels, artifacts, an old save ----
+  {
+    await page.goto(GAME);
+    if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+    check(await page.locator('#levels button').count() === 7 && await page.locator('#levels button:disabled').count() === 5, 'cover: 7 danger levels; only Normal and Zen open on a new phone');
+    await page.evaluate(() => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0 })));
+    await page.reload();
+    if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+    check(await page.locator('#levels button:disabled').count() === 2, 'level 2 won: levels 0-3 and Zen open');
+    await page.click('#levels button[data-lv="3"]');
+    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('3 dice') && (await page.textContent('#daily-code')).startsWith('R3-'), 'level 3 picked: its rule shows; the Daily code reads R3-: ' + await page.textContent('#daily-code'));
+    await shot('dice-1-levels-light-390');
+    await theme('dark'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await shot('dice-1-levels-dark-390'); await theme('light'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+    await page.click('#new');
+    await page.waitForSelector('#map.on');
+    s = await S();
+    check(/^R3-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 3 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 3 dice, 1 re-roll');
+    check((await page.textContent('#st-code')) === s.code, 'the status row shows the level code');
+    // Artifacts under your health; tap one to read it; the Spyglass shows the move after next.
+    await setRun(`s.arts = ['rabbit', 'spyglass', 'bone', 'lantern'];`);
+    check(await page.locator('#map-arts button').count() === 4, 'map: the artifact row');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    check(await page.locator('#me-arts button').count() === 4 && await page.isVisible('#intent-then') && (await page.textContent('#intent-then')).startsWith('Spyglass, then:'), 'fight: the artifact row under your health; Spyglass shows the next move too');
+    await page.click('#me-arts button[data-art="lantern"]');
+    check((await page.textContent('#msg')).startsWith('Lantern:'), 'tap an artifact: it says what it does');
+    check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.needText(Dice.needOf(s, s.gear.findIndex((g) => g.id === 'torch'))); }) === '5+' && (await page.textContent('#gear')).includes('5+'), 'Lantern: the Torch card shows 5+');
+    await shot('dice-3-arts-light-390');
+    await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-3-arts-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
+    // An artifact as a pick.
+    await setRun(`s.fight = null; s.phase = 'reward'; s.won = { foe: 'goblin', kind: 'elite', turns: 3, points: 270, gold: 25, key: true, hp: 2 }; s.offer = [{ t: 'gear', id: 'bomb', up: true }, { t: 'art', id: 'boots' }, { t: 'reroll' }];`);
+    check((await page.textContent('#picks')).includes('Thick Boots') && (await page.textContent('#picks')).includes('Artifact'), 'an artifact pick');
+    await page.click('#picks .pick >> nth=1');
+    await shot('dice-4-artifact-pick-light-390');
+    await theme('dark'); await page.reload(); await page.click('#resume'); await page.click('#picks .pick >> nth=1'); await shot('dice-4-artifact-pick-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
+    await page.click('#picks .pick >> nth=1');
+    const g0 = (await S()).gear.length;
+    await page.click('#take');
+    s = await S();
+    check(s.arts.includes('boots') && s.gear.length === g0, 'the artifact is held; no gear slot used');
+    // Stats: best level won.
+    const mx = await page.evaluate(() => { Stats.record('dice', { result: 'win', score: 10, level: 'all', extra: { level: 3 } }); Stats.record('dice', { result: 'win', score: 10, level: 'all', extra: { level: 1 } }); return Stats.summary('dice').max.level; });
+    check(mx === 3, 'Stats: best level won = 3');
+    // A run saved by v1.18 cannot carry on: it is dropped with a note.
+    await page.evaluate(() => localStorage.setItem('og.dice.v1', JSON.stringify({ v: 1, code: 'R-11111', phase: 'map', floor: 2 })));
+    await page.reload();
+    if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+    check((await page.textContent('#old-note')).includes('R-11111') && await page.evaluate(() => localStorage.getItem('og.dice.v1') === null), 'an old v1.18 run: a note on the cover, the old save removed');
+    await page.evaluate(() => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0 })));
+  }
 
   // ---- 320 px ----
   const small = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -320,6 +547,7 @@ async function drag(page, from, to) {
   await sp.waitForSelector('#map.on');
   await sp.tap('#go');
   await sp.waitForSelector('#fight.on');
+  await sp.waitForTimeout(400);  // the screen slides in 6 px (.22 s); measure after it
   const fit = await sp.evaluate(() => {
     const tr = document.getElementById('trayrow').getBoundingClientRect(), end = document.getElementById('end').getBoundingClientRect();
     const die = document.querySelector('#tray .die').getBoundingClientRect();

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var D = window.Dice, R = window.Run;
-  var KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1';
+  var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1';
   var $ = function (id) { return document.getElementById(id); };
   var dd = $('dd');
 
@@ -12,6 +12,7 @@
   var T = null;        // the practice fight (never saved)
   var tutStep = 0, tutRolled = false, tutThen = null;  // tutThen: code to start after, or null
   var sel = -1;        // lifted die
+  var rr = null;       // re-roll mode: the picked dice, or null
   var mapSel = -1;     // picked room on the map
   var pickSel = -1, dropSel = -1;
   var lastTick = 0, clock = 0;
@@ -21,9 +22,26 @@
     if (!S) return;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ }
   }
+  // v1.19.0 changed the rules (and what codes make): a run saved before it cannot carry on.
+  // It is dropped once with a note; its code can be played again from the start.
+  var oldNote = '';
   function load() {
     try { S = D.restore(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; }
+    try {
+      var old = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (old && old.code && old.phase && old.phase !== 'over') oldNote = 'Dice Dungeon has new rules. Your run ' + old.code + ' could not carry on. Type its code to play it again from the start.';
+      localStorage.removeItem(OLD_KEY);
+    } catch (e) { /* none */ }
   }
+  // Danger levels on this phone: { won: best level won (-1 none), pick: the level picked }.
+  function lvRead() {
+    try { var o = JSON.parse(localStorage.getItem(LEVEL_KEY)); if (o && typeof o.won === 'number') return o; } catch (e) { /* none */ }
+    return { won: -1, pick: 0 };
+  }
+  function lvWrite(o) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  // Level n opens when level n-1 is won; Zen is always open.
+  function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
+  function lvPick() { var p = lvRead().pick; return lvOpen(p) ? p : 0; }
   function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
   function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
   function live() { return S && S.phase !== 'over'; }
@@ -65,9 +83,71 @@
   }
   function foeName(id) { return D.FOES[id].name; }
 
+  // ---- fight motion: short (< 400 ms), off with the Effects switch, no movement with reduced motion ----
+  function fxOn() { return !!(window.FX && FX.on()); }
+  function still() { return !!(window.FX && FX.reduced && FX.reduced()); }
+  function play(el, frames, ms, delay) {
+    if (!el || !el.animate || !fxOn()) return null;
+    try { return el.animate(frames, { duration: ms, delay: delay || 0, easing: 'cubic-bezier(.2, .8, .2, 1)' }); } catch (e) { return null; }
+  }
+  function move(el, frames, ms, delay) { return still() ? null : play(el, frames, ms, delay); }
+  // A number that floats up from an element: rises in 380 ms, holds, fades.
+  function floatText(anchor, text, cls, delay) {
+    if (!fxOn() || !anchor) return;
+    var r = anchor.getBoundingClientRect(), el = document.createElement('span');
+    el.className = 'dd-float ' + cls;
+    el.textContent = text;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = (r.left + r.width / 2 + window.scrollX) + 'px';
+    el.style.top = (r.top + r.height * 0.3 + window.scrollY) + 'px';
+    document.body.appendChild(el);
+    // Keep it on screen (a narrow phone: "-3 blocked" by the right edge).
+    var half = el.offsetWidth / 2 + 4, x = Math.min(Math.max(r.left + r.width / 2, half), document.documentElement.clientWidth - half);
+    el.style.left = (x + window.scrollX) + 'px';
+    var a = still()
+      ? play(el, [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], 900, delay)
+      : play(el, [{ opacity: 0, transform: 'translate(-50%, 0) scale(.8)' }, { opacity: 1, transform: 'translate(-50%, -16px) scale(1.12)', offset: 0.22 },
+        { opacity: 1, transform: 'translate(-50%, -28px) scale(1)', offset: 0.42 }, { opacity: 1, transform: 'translate(-50%, -30px)', offset: 0.8 },
+        { opacity: 0, transform: 'translate(-50%, -32px)' }], 900, delay);
+    if (a) { a.onfinish = function () { el.remove(); }; a.oncancel = a.onfinish; }
+    else el.remove();
+  }
+  function hitFoe(n, delay) {
+    floatText($('foe-art'), '\u2212' + n, 'hurt', delay);
+    move($('foe-art'), [{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-3deg)', offset: 0.2 }, { transform: 'translateX(5px) rotate(2deg)', offset: 0.5 },
+      { transform: 'translateX(-2px)', offset: 0.8 }, { transform: 'none' }], 280, delay);
+    play($('foe-hpbox'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--spot)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360, delay);
+  }
+  function foeLean() {
+    move($('foe-art'), [{ transform: 'none' }, { transform: 'translateY(8px) rotate(-5deg) scale(1.06)', offset: 0.6 }, { transform: 'none' }], 200);
+  }
+  function hitMe(n, delay) {
+    floatText($('me-hp'), '\u2212' + n, 'hurt', delay);
+    move($('fight'), [{ transform: 'none' }, { transform: 'translate(3px, 2px)', offset: 0.25 }, { transform: 'translate(-3px, -1px)', offset: 0.55 }, { transform: 'none' }], 200, delay);
+    play($('me-hpbox'), [{ backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }, { backgroundColor: 'color-mix(in srgb, var(--spot) 45%, var(--card))', boxShadow: '0 0 0 3px var(--spot)', offset: 0.25 },
+      { backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }], 380, delay);
+  }
+  function blockMe(n, delay) {
+    floatText($('me-block'), '\u2212' + n + ' blocked', 'block', delay);
+    move($('me-block'), [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], 260, delay);
+    play($('me-block'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--pencil)', offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], 320, delay);
+  }
+  function healMe(n, delay) { if (n > 0) floatText($('me-hp'), '+' + n, 'heal', delay); }
+  // The die you placed flies from where it was into the card's slot and clicks in.
+  function flyIn(c, from) {
+    if (!from) return;
+    var to = document.querySelector('.eq[data-c="' + c + '"] .slot');
+    if (!to) return;
+    var t = to.getBoundingClientRect(), dx = from.left + from.width / 2 - (t.left + t.width / 2), dy = from.top + from.height / 2 - (t.top + t.height / 2);
+    var el = to.querySelector('.die') || to;
+    if (still()) { play(el, [{ opacity: 0.4 }, { opacity: 1 }], 160); return; }
+    play(el, [{ transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(-8deg) scale(1.05)' }, { transform: 'translate(0, 0) scale(1.08)', offset: 0.72 },
+      { transform: 'scale(.92)', offset: 0.86 }, { transform: 'none' }], 300);
+  }
+
   // ---- screens ----
   function show(id) {
-    if (id !== 'fight' && window.FX && FX.dismiss) { FX.dismiss($('foe-art')); FX.dismiss($('me-row')); }
+    if (id !== 'fight') rr = null;
     Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (s) { s.classList.toggle('on', s.id === id); });
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
@@ -123,15 +203,28 @@
   }
 
   // ---- cover ----
+  function renderLevels() {
+    var pick = lvPick();
+    $('levels').innerHTML = D.LEVELS.map(function (l) {
+      var open = lvOpen(l.n);
+      return '<button type="button" role="radio" data-lv="' + l.n + '" aria-checked="' + (l.n === pick) + '"' + (open ? '' : ' disabled') +
+        ' aria-label="' + esc(l.name + (open ? '' : ', locked: win level ' + (l.n - 1) + ' first')) + '">' + (open ? (l.zen ? 'Zen' : l.n) : ic('lock')) + '</button>';
+    }).join('');
+    var l = D.LEVELS[pick];
+    $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '');
+    $('new-sub').textContent = l.n ? l.name + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
+  }
   function renderCover() {
     if (window.DiceArt) DiceArt.cover($('art-cover'));
-    var today = D.dailyCode(), dt = D.codeDate(today);
+    renderLevels();
+    var today = D.dailyCode(undefined, lvPick()), dt = D.codeDate(today);
     $('daily-day').textContent = D.dayLabel(dt);
     $('daily-code').textContent = today;
     var c = $('continue');
     c.hidden = !live();
     if (live()) $('continue-sub').textContent = S.code + ' \u00b7 floor ' + S.floor;
     $('new').classList.toggle('primary', !live());
+    $('old-note').textContent = oldNote;
     var mine = R.results('dice', today).filter(function (r) { return r.who === 'You'; });
     var best = mine.length ? R.sortRows(mine)[0] : null;
     var sum = window.Stats ? Stats.summary('dice') : { played: 0, won: 0, best: {} };
@@ -140,7 +233,8 @@
       '<li><span>Today <span class="tag">Daily</span> <span class="code">' + today + '</span></span><span' + (best ? '' : ' class="muted"') + '>' +
         (best ? (best.won ? 'won' : 'floor ' + best.reached) + ' \u00b7 <b>' + D.num(best.score) + '</b>' : 'not played') + '</span></li>' +
       '<li><span>Best</span><span>' + (bs ? '<b>' + D.num(bs) + '</b>' : '<span class="muted">none yet</span>') + '</span></li>' +
-      '<li><span>Runs won</span><span>' + sum.won + ' of ' + sum.played + '</span></li>';
+      '<li><span>Runs won</span><span>' + sum.won + ' of ' + sum.played + '</span></li>' +
+      '<li><span>Best level won</span><span>' + (lvRead().won >= 0 ? 'Level ' + lvRead().won : '<span class="muted">none yet</span>') + '</span></li>';
   }
 
   function startRun(code) {
@@ -159,7 +253,7 @@
   }
 
   // ---- floor map ----
-  var TYPE_IC = { fight: 'sword', chest: 'chest', rest: 'fire', boss: 'crown' };
+  var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown' };
   function renderMap() {
     var s = S, m = D.mapOf(s), path = s.path[s.floor - 1], ch = D.choices(s);
     if (ch.indexOf(mapSel) < 0) mapSel = ch.length === 1 ? ch[0] : -1;
@@ -177,12 +271,15 @@
       if (ch.indexOf(n) >= 0) cls += ' can';
       if (n === mapSel) cls += ' sel';
       if (boss) cls += ' boss';
+      if (t === 'elite') cls += ' elite';
+      if (t === 'chest' && s.keys <= 0 && path.indexOf(n) < 0) cls += ' locked';
       var label = roomLabel(m, n);
       h += '<g class="' + cls + '" data-n="' + n + '"' + (ch.indexOf(n) >= 0 ? ' role="button" tabindex="0" aria-pressed="' + (n === mapSel) + '"' : ' role="img"') +
         ' aria-label="' + esc(label + (n === s.at ? ', you are here' : path.indexOf(n) >= 0 ? ', done' : '')) + '">' +
         '<rect class="hit" x="' + (p[0] - 30) + '" y="' + (p[1] - 30) + '" width="60" height="60"/>' +
         '<rect x="' + (p[0] - w / 2) + '" y="' + (p[1] - w / 2) + '" width="' + w + '" height="' + w + '" rx="4"/>' +
-        '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g></g>';
+        '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>' +
+        (m.keys[n] && path.indexOf(n) < 0 ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
     });
     h += '<text x="150" y="331">' + (s.at === 0 ? '' : 'Start') + '</text>';
     h += '<text x="150" y="68">Boss</text>';
@@ -191,21 +288,44 @@
     $('fmap').setAttribute('aria-label', 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Health back: a third of what you lost.') : 'Pick the next room. Paths only go up.';
     renderMe('map');
+    $('map-bag').innerHTML = bag(s);
+    $('map-arts').innerHTML = artsRow(s);
     $('gearline').innerHTML = s.gear.map(function (g) { var c = D.card(g); return '<span class="chip">' + ic(c.icon) + esc(c.name) + '</span>'; }).join('');
     var go = $('go');
     go.disabled = mapSel < 0;
     go.innerHTML = mapSel < 0 ? 'Pick a room' : goLabel(m, mapSel);
   }
+  function artsRow(s) {
+    return (s.arts || []).map(function (id) {
+      var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
+      return '<button type="button" data-art="' + id + '"' + (used ? ' class="used"' : '') + ' aria-label="' + esc(a.name + ': ' + a.text + (used ? ' Used.' : '')) + '" title="' + esc(a.name) + '">' + ic('art-' + id) + '</button>';
+    }).join('');
+  }
+  function artTap(e) {
+    var b = e.target.closest('[data-art]');
+    if (!b) return;
+    var a = D.ARTS[b.dataset.art], text = a.name + ': ' + a.text;
+    if (dd.dataset.screen === 'fight') say(text); else toast(text);
+  }
+  function bag(s) {
+    return '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
+      '<span class="chip pencil">' + ic('reroll') + s.rerolls + (s.rerolls === 1 ? ' re-roll' : ' re-rolls') + ' a fight</span>';
+  }
   function roomLabel(m, n) {
-    var t = m.types[n];
-    if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]);
+    var t = m.types[n], k = m.keys[n] ? ', carries a key' : '';
+    if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]) + k;
+    if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + k;
     if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]);
-    return t === 'chest' ? 'Chest' : 'Rest (heal)';
+    return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep or upgrade)';
   }
   function goLabel(m, n) {
-    var t = m.types[n];
-    if (t === 'fight' || t === 'boss') return (t === 'boss' ? 'Boss: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + D.FOES[m.foes[n]].hp + ' health</span>';
-    return t === 'chest' ? 'Open the chest <span class="sub">pick one thing</span>' : 'Rest at the camp <span class="sub">heal or upgrade</span>';
+    var t = m.types[n], s = S;
+    if (t === 'fight' || t === 'boss' || t === 'elite') {
+      var hp = D.foeHp(s.floor, m.foes[n], t === 'elite', s.level);
+      return (t === 'boss' ? 'Boss: ' : t === 'elite' ? 'Elite: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + hp + ' health' + (m.keys[n] ? ' \u00b7 key' : '') + '</span>';
+    }
+    if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
+    return 'Rest at the camp <span class="sub">sleep or upgrade</span>';
   }
   function renderMe(where) {
     var s = cur(), pct = Math.round(100 * s.hp / s.maxHp) + '%';
@@ -215,8 +335,10 @@
       $('map-dice').innerHTML = ic('dice') + s.dice + ' dice';
     } else {
       $('me-hpbar').style.width = pct;
+      $('me-lag').style.width = pct;
       $('me-hp').innerHTML = '<b>' + s.hp + '</b> / ' + s.maxHp;
       $('me-block-n').textContent = 'Block ' + s.fight.pBlock;
+      $('me-arts').innerHTML = artsRow(s);
     }
   }
   function enterRoom(n) {
@@ -236,8 +358,10 @@
     var art = $('foe-art');
     if (art.dataset.foe !== f.foe) { art.dataset.foe = f.foe; art.setAttribute('aria-label', foe.name); if (window.DiceArt) DiceArt.foe(art, f.foe); }
     $('foe-name').textContent = foe.name;
-    $('foe-where').textContent = T ? 'Practice' : foe.boss ? 'Boss' : 'Floor ' + s.floor;
+    $('foe-where').innerHTML = T ? 'Practice' : foe.boss ? 'Boss' : f.elite ? '<span class="tag">Elite</span> Floor ' + s.floor : 'Floor ' + s.floor;
+    art.classList.toggle('elite', !!f.elite);
     $('foe-hpbar').style.width = (100 * f.hp / f.max) + '%';
+    $('foe-lag').style.width = (100 * f.hp / f.max) + '%';
     var cut = $('foe-cut'), dealt = f.turnHp - f.hp;
     cut.hidden = dealt <= 0;
     cut.style.left = (100 * f.hp / f.max) + '%';
@@ -248,10 +372,33 @@
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
     $('intent-ic').setAttribute('href', '#i-' + (it.stun ? 'net' : INTENT_IC[it.k]));
     $('intent-t').textContent = 'Next: ' + D.intentText(f);
+    var spy = !T && D.has(s, 'spyglass');
+    $('intent-then').hidden = !spy;
+    if (spy) $('intent-then').textContent = 'Spyglass, then: ' + D.intentAfterText(f);
     renderMe('fight');
     renderGear();
     renderTray();
     renderStatus(s);
+  }
+  // The re-roll button and, in re-roll mode, End turn as "Roll N".
+  function renderReroll() {
+    var s = cur(), f = s.fight, b = $('reroll'), end = $('end'), step = T ? TUT[tutStep] : null;
+    if (!f) return;
+    if (T && !tutRolled) { b.hidden = true; return; }
+    b.hidden = false;
+    b.classList.toggle('tut-on', !!(step && step.need === 'reroll' && !rr));
+    if (rr) {
+      b.innerHTML = 'Cancel';
+      b.disabled = false;
+      end.textContent = rr.length ? 'Roll ' + rr.length : 'Pick dice';
+      end.disabled = !rr.length;
+      end.classList.toggle('tut-on', !!(step && step.need === 'reroll' && rr.length === 2));
+    } else {
+      b.innerHTML = ic('reroll') + 'Re-roll <b>' + f.rrLeft + '</b>';
+      b.disabled = !D.canReroll(s);
+      b.setAttribute('aria-label', 'Re-roll dice, ' + f.rrLeft + ' left this fight');
+      end.disabled = false;
+    }
   }
 
   function renderGear() {
@@ -271,8 +418,9 @@
       } else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
       var text = esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
       var usesT = cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(cd.need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (spent ? ', used' : '')) + '">' +
-        '<span class="eq-h">' + ic(cd.icon) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(cd.need) + '</span></span>' +
+      var need = D.needOf(s, c);
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (spent ? ', used' : '')) + '">' +
+        '<span class="eq-h">' + ic(cd.icon) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
         slot + '<p>' + text + '</p>' + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
     $('gear').innerHTML = h;
@@ -286,6 +434,7 @@
       tray.innerHTML = items.join('');
       endBtn.textContent = 'Roll';
       endBtn.classList.add('tut-on');
+      renderReroll();
       return;
     }
     endBtn.textContent = 'End turn';
@@ -293,8 +442,9 @@
     var gaps = [];
     f.dice.forEach(function (x, d) {
       if (x.on >= 0) { if (x.from == null) gaps.push(items.length); items.push('gap'); return; }
-      var tut = step && step.die === x.v && firstDie(f, step.die) === d;
-      items.push('<button type="button" class="die' + (d === sel ? ' lift' : '') + (tut ? ' tut-on' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="Die ' + x.v + '">' + pips(x.v) + '</button>');
+      var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
+      var marked = rr && rr.indexOf(d) >= 0;
+      items.push('<button type="button" class="die' + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (marked ? ', to re-roll' : '') + '">' + pips(x.v) + '</button>');
     });
     // Keep a gap for each used rolled die while the row has room; drop the rest.
     var max = Math.max(4, s.dice), out = [];
@@ -304,7 +454,9 @@
       else out.push(it);
     });
     tray.innerHTML = out.join('');
-    tray.classList.toggle('rolled', !!rolled);
+    tray.classList.toggle('rolled', !!rolled && fxOn());
+    tray.classList.toggle('rr', !!rr);
+    renderReroll();
   }
   function firstDie(f, v) {
     for (var i = 0; i < f.dice.length; i++) if (f.dice[i].on < 0 && f.dice[i].v === v) return i;
@@ -315,7 +467,7 @@
     var s = cur(), f = s.fight;
     if (T) return;
     var n = f.dice.length;
-    if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : '') + foeName(f.foe) + ' waits. Put dice on your gear, then End turn.');
+    if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.'));
     renderTray(true);
   }
@@ -323,6 +475,14 @@
   // Lift / drop a die, or place the lifted die on a card.
   function tapDie(d) {
     if (T && !tutRolled) return;
+    if (rr) {
+      if (T && cur().fight.dice[d].v !== 1) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
+      var k = rr.indexOf(d);
+      if (k >= 0) rr.splice(k, 1); else rr.push(d);
+      if (!T) say(rr.length ? rr.length + (rr.length === 1 ? ' die' : ' dice') + ' to roll again. Tap Roll ' + rr.length + '.' : 'Tap the dice to roll again. The rest stay.');
+      renderTray();
+      return;
+    }
     sel = sel === d ? -1 : d;
     if (sel >= 0 && !T) {
       var v = cur().fight.dice[d].v, fit = cur().gear.filter(function (g, c) { return !D.why(cur(), d, c); }).length;
@@ -333,9 +493,10 @@
   }
   function tapCard(c) {
     var s = cur();
+    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
     if (sel < 0) {
       var cd = D.card(s.gear[c]);
-      say(cd.name + ' takes ' + D.needText(cd.need) + ': ' + cd.text.replace(/\{v\}/g, 'X') + '. Lift a die first.');
+      say(cd.name + ' takes ' + D.needText(D.needOf(s, c)) + ': ' + cd.text.replace(/\{v\}/g, 'X') + '. Lift a die first.');
       return;
     }
     place(sel, c);
@@ -350,49 +511,90 @@
         return;
       }
     }
+    var dieEl = document.querySelector('#tray .die[data-d="' + d + '"]');
+    var from = drag0 || (dieEl && dieEl.getBoundingClientRect());
+    drag0 = null;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     sel = -1;
-    var words = [];
+    var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
-      if (e.k === 'dmg') { words.push(D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); fxBadge($('foe-art'), '\u2212' + e.n); }
+      if (e.k === 'dmg') { words.push(D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); hits.push(e.n); }
       else if (e.k === 'block') words.push('Block ' + s.fight.pBlock + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'burn') words.push('The foe will burn 2 each turn.');
-      else if (e.k === 'heal') words.push('You heal ' + e.n + '.');
+      else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'reroll') words.push('Rolled again: a ' + e.n + '.');
       else if (e.k === 'grow') words.push('Now it is a ' + e.n + '.');
       else if (e.k === 'stun') words.push('Caught in the net: the foe skips its next move.');
+      else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
     });
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     if (T) tutStep++;
     save();
     renderFight();
+    flyIn(c, from);
+    hits.forEach(function (n) { hitFoe(n, 120); });
+    healMe(heals, 120);
     if (T) tutHint(); else {
       var left = s.fight.dice.some(function (x, i) { return x.on < 0 && s.gear.some(function (g, k) { return !D.why(s, i, k); }); });
       say(words.join(' ') + (left ? '' : ' Nothing else fits: End turn.'));
     }
-    var ne = document.querySelector('.eq[data-c="' + c + '"]');
-    if (ne && window.FX) FX.pop(ne, 0.05);
   }
-  function fxBadge(el, text) { if (window.FX && FX.badge) FX.badge(el, text, { place: 'over' }); }
+
+  // Re-roll: the button starts the mode (or cancels it); End turn becomes Roll N.
+  function rerollTap() {
+    var s = cur();
+    if (rr) { rr = null; if (T) tutHint(); else say('No re-roll. Put dice on your gear.'); renderTray(); return; }
+    if (!D.canReroll(s)) return;
+    if (T && !(TUT[tutStep] && TUT[tutStep].need === 'reroll')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('reroll')); return; }
+    sel = -1;
+    rr = [];
+    if (T) say('Tap both 1s, then Roll 2.', 'tut'); else say('Tap the dice to roll again. The rest stay. ' + s.fight.rrLeft + ' re-roll left this fight.');
+    renderGear();
+    renderTray();
+  }
+  function doReroll() {
+    var s = cur(), list = rr;
+    if (T && (list.length !== 2 || list.some(function (d) { return s.fight.dice[d].v !== 1; }))) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
+    var out = D.reroll(s, list);
+    rr = null;
+    if (!out) { renderTray(); return; }
+    if (T) tutStep++;
+    save();
+    renderFight();
+    out.forEach(function (o) {
+      var el = document.querySelector('#tray .die[data-d="' + o.d + '"]');
+      move(el, [{ transform: 'translateY(-18px) rotate(-120deg)', opacity: 0.3 }, { transform: 'translateY(2px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320);
+    });
+    if (T) tutHint();
+    else say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (s.fight.rrLeft ? '' : ' No re-roll left this fight.'));
+  }
 
   function endTurn() {
     var s = cur();
+    if (rr) { doReroll(); return; }
     if (T && !tutRolled) { tutRolled = true; tutStep++; renderFight(); renderTray(true); tutHint(); return; }
     if (T && !(TUT[tutStep] && TUT[tutStep].need === 'end')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('end')); return; }
-    var foe = foeName(s.fight.foe), ev = D.endTurn(s), words = [];
+    var foe = foeName(s.fight.foe), ev = D.endTurn(s), words = [], fx = [];
     sel = -1;
     ev.forEach(function (e) {
-      if (e.k === 'burned') words.push(foe + ' burns: \u2212' + e.n + '.');
+      if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }
       else if (e.k === 'hurt') {
         words.push(foe + ': ' + e.name + '. ' + (e.n ? (e.blocked ? 'You block ' + e.blocked + ', lose ' + e.n + '.' : 'You lose ' + e.n + '.') : 'You block it all.'));
-        if (e.n) { fxBadge($('me-row'), '\u2212' + e.n); if (window.FX) FX.vibrate(15); }
+        fx.push(function () {
+          foeLean();
+          if (e.blocked) blockMe(e.blocked, 170);
+          if (e.n) { hitMe(e.n, 170); if (window.FX) FX.vibrate(15); }
+        });
       } else if (e.k === 'guard') words.push(foe + ' guards ' + e.n + '.');
       else if (e.k === 'rage') words.push(foe + ' gets angry: hits +' + e.n + '.');
-      else if (e.k === 'fheal') words.push(foe + ' heals ' + e.n + '.');
+      else if (e.k === 'fheal') { words.push(foe + ' heals ' + e.n + '.'); fx.push(function () { if (e.n) floatText($('foe-art'), '+' + e.n, 'heal', 0); }); }
       else if (e.k === 'hex') words.push('Hex! Next turn you roll one die less.');
       else if (e.k === 'stunned') words.push(foe + ' is stuck in the net.');
+      else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
+      else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
+      else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
     });
     if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
     if (s.phase === 'over') { finish(); return; }
@@ -400,6 +602,7 @@
     save();
     renderFight();
     renderTray(true);
+    fx.forEach(function (fn) { fn(); });
     if (T) tutHint(); else say(words.join(' ') + ' Your turn.');
   }
 
@@ -424,18 +627,23 @@
 
   // ---- pick (reward, chest, rest) ----
   function renderPick() {
-    var s = S, b = $('pk-banner');
+    var s = S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
     if (s.phase === 'reward' && s.won) {
-      b.innerHTML = esc(foeName(s.won.foe)) + ' beaten<small>' + s.won.turns + (s.won.turns === 1 ? ' turn' : ' turns') + ' \u00b7 +' + s.won.points + ' points</small>';
-    } else if (s.phase === 'chest') b.innerHTML = 'A chest<small>Pick one thing from it</small>';
-    else b.innerHTML = 'A quiet camp<small>Sleep, or work on your gear</small>';
-    $('pk-h').textContent = 'Pick one';
-    $('pk-sub').textContent = 'the rest are gone';
+      var w = s.won, got = ['+' + w.points + ' points', '+' + w.gold + ' gold'];
+      if (w.key) got.push('+1 key');
+      got.push('+' + w.hp + ' max health');
+      b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
+        '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>';
+    } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
+    else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
+    else b.innerHTML = 'A quiet camp<small>Sleep or upgrade: one only. You have ' + s.gold + ' gold.</small>';
+    $('pk-h').textContent = locked ? 'Nothing to take' : 'Pick one';
+    $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
-      var t = D.offerText(o);
-      return '<button type="button" class="pick" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"><span class="kind">' + esc(t.kind) + '</span>' +
+      var t = D.offerText(o), no = D.cantTake(s, i);
+      return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') + '><span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
-        '<span><b>' + esc(t.name) + '</b><span>' + esc(t.text) + '</span></span></button>';
+        '<span><b>' + esc(t.name) + '</b><span>' + esc(no || t.text) + '</span></span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
     $('drop').hidden = !needDrop;
@@ -446,14 +654,18 @@
       }).join('');
     }
     $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.MAX_GEAR + ' cards.' + (s.gear.length >= D.MAX_GEAR ? ' New gear means you drop one.' : '');
+    $('pk-bag').innerHTML = bag(s);
     var take = $('take'), boss = s.at === D.BOSS_NODE;
     var where = boss ? 'on to floor ' + (s.floor + 1) : 'back to the map';
+    take.hidden = locked;
     if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick one'; }
     else {
       take.disabled = needDrop && dropSel < 0;
       take.innerHTML = (needDrop && dropSel < 0 ? 'Pick a card to drop' : 'Take ' + esc(D.offerText(s.offer[pickSel]).name)) + ' <span class="sub">' + where + '</span>';
     }
-    $('pass').textContent = 'Take nothing';
+    $('pass').textContent = locked ? 'Walk on' : 'Take nothing';
+    $('pass').classList.toggle('primary', locked);
+    $('pass').classList.toggle('ghost', !locked);
   }
   function take(i) {
     if (!S || !D.take(S, i, dropSel)) return;
@@ -468,12 +680,14 @@
     var s = S;
     if (!s.recorded) {
       s.recorded = true;
-      var o = s.over, today = D.dailyCode();
-      if (window.Stats) {
+      var o = s.over, today = D.dailyCode(), zen = s.level === D.ZEN;
+      // Zen counts for nothing in Stats; a won level opens the next one.
+      if (window.Stats && !zen) {
         Stats.record('dice', { result: o.won ? 'win' : 'loss', score: o.score, timeMs: s.elapsed, level: 'all',
-          daily: s.daily && s.code === today,
-          extra: { rooms: s.rooms, foes: s.foes, bosses: s.floor - 1 + (o.won ? 1 : 0), daily: s.daily ? 1 : 0 } });
+          daily: s.daily && D.parseCode(s.code).seed === D.parseCode(today).seed,
+          extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level } });
       }
+      if (o.won && !zen) { var lv = lvRead(); if (s.level > lv.won) { lv.won = s.level; lvWrite(lv); } }
       R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed) });
     }
     save();
@@ -483,7 +697,8 @@
   }
   function renderOver() {
     var s = S, o = s.over, sc = D.score(s);
-    $('ov-banner').innerHTML = o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten</small>'
+    var lvl = D.LEVELS[s.level || 0];
+    $('ov-banner').innerHTML = o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < 5 && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
     $('ov-code').textContent = s.code;
@@ -492,7 +707,7 @@
     $('ov-score').textContent = D.num(sc.total);
     $('ov-rows').innerHTML = sc.rows.map(function (r) {
       return '<li><span>' + r.label + '</span><span>' + r.n + ' \u00d7 ' + r.each + ' = ' + D.num(r.pts) + '</span></li>';
-    }).join('') + '<li><span>Time</span><span class="muted">' + D.mmss(s.elapsed) + '</span></li>';
+    }).join('') + (sc.mult !== 1 ? '<li><span>' + (lvl.zen ? 'Zen: no score' : 'Danger level ' + s.level) + '</span><span>' + D.num(sc.sub) + ' \u00d7 ' + sc.mult + ' = ' + D.num(sc.total) + '</span></li>' : '') + '<li><span>Time</span><span class="muted">' + D.mmss(s.elapsed) + '</span></li>';
     renderVersus();
     $('sharebox').textContent = D.shareText(s);
   }
@@ -542,13 +757,14 @@
     { die: 3, card: 'shield', msg: 'The red box is the foe\u2019s next move: Swing 3. Put the 3 on Shield to block it.' },
     { die: 6, card: 'torch', msg: 'Torch takes only a 6. Put the 6 on Torch: the foe burns 2 every turn.' },
     { need: 'end', msg: 'The 2 fits nowhere. That is fine. Tap End turn: the foe swings, and your Shield blocks it.' },
-    { die: 4, card: 'cleaver', msg: 'New turn, new dice. Cleaver cuts a die in two. Put the 4 on Cleaver.' },
+    { need: 'reroll', msg: 'Two 1s do little. Roll them again: tap Re-roll, tap both 1s, then Roll 2. The 5 and the 3 stay.' },
+    { die: 4, card: 'cleaver', msg: 'You kept the 5 and the 3. Cleaver cuts a die in two. Put the 4 on Cleaver.' },
     { die: 2, card: 'shield', msg: 'Now you have two 2s. The foe swings for 2: put a 2 on Shield.' },
     { die: 5, card: 'sword', msg: 'Put the 5 on Sword to win.' }
   ];
   function startTutorial(then) {
     T = D.tutorial();
-    tutStep = 0; tutRolled = false; tutThen = then || null; sel = -1;
+    tutStep = 0; tutRolled = false; tutThen = then || null; sel = -1; rr = null;
     render();
     $('foe-art').dataset.foe = '';
     renderFight();
@@ -558,6 +774,7 @@
   function tutHint() { if (T && TUT[tutStep]) say(TUT[tutStep].msg, 'tut'); }
   function endTutorial() {
     setTutDone();
+    rr = null;
     var then = tutThen;
     T = null; tutThen = null;
     if (then) startRun(then); else toCover();
@@ -580,7 +797,7 @@
   }
 
   // ---- drag a die (pointer) ----
-  var drag = null, swallow = false;
+  var drag = null, swallow = false, drag0 = null;
   function overCard(x, y) {
     var el = document.elementFromPoint(x, y);
     var eq = el && el.closest && el.closest('.eq');
@@ -588,7 +805,7 @@
   }
   $('tray').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('.die[data-d]');
-    if (!b || e.button) return;
+    if (!b || e.button || rr) return;
     drag = { d: +b.dataset.d, x: e.clientX, y: e.clientY, el: b, on: false, id: e.pointerId };
     try { b.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
   });
@@ -620,7 +837,7 @@
     setTimeout(function () { swallow = false; }, 0);
     $('ghost').hidden = true;
     var c = cancel ? -1 : overCard(e.clientX, e.clientY - 34);
-    if (c >= 0) place(d.d, c);
+    if (c >= 0) { drag0 = { left: e.clientX - 26, top: e.clientY - 60, width: 52, height: 52 }; place(d.d, c); }
     else { sel = -1; renderGear(); renderTray(); }
   }
   $('tray').addEventListener('pointerup', function (e) { endDrag(e, false); });
@@ -637,6 +854,7 @@
     if (b) tapCard(+b.dataset.c);
   });
   $('end').addEventListener('click', endTurn);
+  $('reroll').addEventListener('click', rerollTap);
   $('fmap').addEventListener('click', function (e) {
     var g = e.target.closest('.node.can');
     if (!g) return;
@@ -657,6 +875,8 @@
   $('picks').addEventListener('click', function (e) {
     var b = e.target.closest('.pick');
     if (!b) return;
+    var no = D.cantTake(S, +b.dataset.i);
+    if (no) { toast(no); shake(b); return; }
     pickSel = +b.dataset.i;
     dropSel = -1;
     renderPick();
@@ -670,8 +890,18 @@
   $('take').addEventListener('click', function () { if (pickSel >= 0) take(pickSel); });
   $('pass').addEventListener('click', function () { take(-1); });
 
-  $('new').addEventListener('click', function () { startRun(D.randomCode()); });
-  $('daily').addEventListener('click', function () { startRun(D.dailyCode()); });
+  $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick())); });
+  $('daily').addEventListener('click', function () { startRun(D.dailyCode(undefined, lvPick())); });
+  $('levels').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lv]');
+    if (!b || b.disabled) return;
+    var lv = lvRead();
+    lv.pick = +b.dataset.lv;
+    lvWrite(lv);
+    renderCover();
+  });
+  $('map-arts').addEventListener('click', artTap);
+  $('me-arts').addEventListener('click', artTap);
   $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
   $('codeform').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -697,6 +927,7 @@
     if (e.key === 'p' || e.key === 'P') { if (S && S.paused) resume(); else pause(); return; }
     var s = cur();
     if (!s || s.phase !== 'fight' || (S && S.paused && !T)) return;
+    if (e.key === 'Escape' && rr) { rerollTap(); return; }
     if (e.key === 'Escape' && sel >= 0) { sel = -1; renderGear(); renderTray(); return; }
     if (/^[1-9]$/.test(e.key)) {
       var free = [];

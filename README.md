@@ -590,14 +590,33 @@ or have the higher score after the turn limit (20, 30 by default, 50, or none).
 
 ## Dice Dungeon
 
-A dice roguelite for one player (v1.17.0). Our own rules, names and drawings.
+A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0). Our own rules, names and drawings.
 
 - **Run**: 3 floors. Each floor is a map of 9 rooms on fixed paths
   (start, 2, 3, 2, boss), so every path is 5 rooms and a run is 15 rooms.
-  Rooms: fight (the start room is always one), chest (pick 1 of 3), camp
-  (heal 40% of max health, or upgrade one of two cards), boss. Each row
-  has a fight, row 1 has no camp, row 3 has a camp. A new floor gives back
-  a third of the health you lost.
+  Rooms: fight (the start room is always one), elite (a red skull, one a floor
+  in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max
+  health, OR pay 20 gold to upgrade one of two cards), boss. Each row has a
+  battle, row 1 has no camp, row 3 has a camp. A new floor gives back a third
+  of the health you lost.
+- **Battles pay**: gold (fight 10, elite 25, boss 15), +2 max health, maybe a key
+  (a key mark on the map: 2 fights in 5, every elite). An elite has 1.5× health and
+  hits +2, and drops rare gear (already +), an artifact or +1 re-roll.
+- **Re-roll**: tap Re-roll, pick dice, Roll; the rest stay. 2 a fight (by level),
+  +1 from a reward, 3 at most. `Dice.roll(seed, floor, room, turn, die, 100 + n)` for
+  the n-th re-roll of the fight.
+- **Harder floors**: foe health ×`HP_MUL` (1.15, 1.2, 1.2), hits +`HIT_ADD` (1, 1, 2).
+- **Danger levels** (cover, next to New run; `og.dice.level.v1` = { won, pick }):
+  0 Normal (2 re-rolls); 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 start with
+  3 dice; 4 elites hit +2 more, one more elite a floor; 5 no re-rolls, each boss gets up
+  once at a quarter health. Each keeps the ones before. Level N opens when N−1 is won;
+  Zen (`RZ-`) is always open: normal rules, you cannot lose, no score, not in Stats.
+  Points ×1, 1.2, 1.4, 1.6, 1.8, 2. The code carries the level: `R3-48213`.
+- **Artifacts** (12, passive, no gear slot, hold 5; from elites, bosses, keyed chests):
+  Rabbit Foot (first die +1), Thick Boots (block 1 a turn), Spare Die (+1 re-roll, also
+  at level 5), Wolf Tooth (Sword 6+: heal 1), Gold Tooth (+25% gold), Spyglass (the move
+  after next), Oiled Edge (Sword +1), Lantern (Torch takes a 5), Iron Skin (block 3 on
+  turn 1), Key Ring (2 keys), Camp Kit (sleep +10), Bone Charm (once: stay at 1).
 - **Fight**: at the start of each turn you roll your dice (4 to start, 6 at
   most). Drag a die onto a gear card, or tap the die and then the card. A card
   takes one die a turn unless it says twice; some work once a fight. The foe
@@ -606,31 +625,37 @@ A dice roguelite for one player (v1.17.0). Our own rules, names and drawings.
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
   Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
   Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
-  Bow (odd: +2), Buckler (4+: block), Herbs (1-3: heal +1), Lucky Coin (any: roll
+  Bow (odd: +2), Buckler (4+: block), Herbs (1-3: heal +1), Lucky Coin (1-3: roll
   again), Whetstone (1-5: +1), Net (5+: foe skips a move, once), Bomb (6: 12,
   once), Fang (4+: deal, heal 2), Thorn Shield (1-2: block and deal). Carry 6.
 - **Foes**: floor 1 Bog Rat, Mud Slime, Cave Bat, Goblin, boss Big Toad;
   floor 2 Skeleton, Cave Spider, Ghost, Orc, boss Stone Golem; floor 3 Dark
   Knight, Witch, Grey Wolf, Small Wyrm, boss Bone King. Moves loop in order
   from a seeded start.
-- **Rewards**: a fight gives 2 gear + 1 body pick (+5 max health, or a hot meal:
-  heal 10); a boss gives gear, one more die, +5 health. Offers come only from the
+- **Rewards**: a fight gives 2 gear + 1 pick (+5 max health, a hot meal: heal 10,
+  or +1 re-roll); a boss gives an artifact, one more die, +5 health; an elite rare
+  gear+, an artifact, +1 re-roll; a keyed chest gear, an artifact, health. Offers come only from the
   seed and the room; gear you already have shows as its upgrade.
-- **Codes**: `R-` + 5 digits, Daily `R-yymmdd` (js/run.js). The same code gives the
+- **Codes**: `R-` + 5 digits, Daily `R-yymmdd` (js/run.js); a level adds its mark (`R3-`, `RZ-`).
+  v1.19.0 changed what codes make once, before any were shared. The same code gives the
   same map, foes, offers and dice. A die is `Dice.roll(seed, floor, room, turn, die index)`,
   so extra dice or what you did earlier never shift a roll. NEVER change
   `Run.mix()`, `Run.stream()`, the foe and card tables or the draw order:
   shared codes depend on them (tests pin R-48213).
-- **Score**: 50 a room, 60 a foe, 20 a fight won in 3 turns or less, 20 per
-  health left on a win. Share text (code, result, points, time, rooms);
+- **Score**: fight 100, elite 250, boss 300, chest or camp 20, 20 a fight won in
+  3 turns or less, 10 per health left on a win; × the level. Share text (code, result, points, time, rooms);
   **Paste a result** reads one back into the **On this code** table
   (`og.dice.results.v1`).
 - **Practice fight**: before the first run, a Straw Dummy with fixed dice
-  walks through Roll, Sword, Shield, Torch, End turn, Cleaver. Skip any time;
+  walks through Roll, Sword, Shield, Torch, End turn, Re-roll, Cleaver. Skip any time;
   replay with How to play, Practice fight. Done is kept in `og.dice.tut.v1`.
-- **Save**: `og.dice.v1` after every move; reload, Exit and a hidden page pause.
-  Stats `dice`: runs, runs won, streaks, best score, rooms, foes, bosses, daily runs.
-- **Balance**: `node tools/dice-sim.js 500` (a greedy bot, one move of lookahead).
+- **Save**: `og.dice.v2` after every move; reload, Exit and a hidden page pause. A
+  `og.dice.v1` run (v1.18 and before) is dropped once with a note on the cover.
+  Stats `dice`: runs, runs won, streaks, best score, Best level won, rooms, foes, bosses, daily runs.
+- **Motion**: hits, blocks and heals float up as numbers; the foe shakes, leans before
+  it hits; the screen jolts; health bars drain with a red lag; a placed die flies in.
+  Under 400 ms, off with Effects, no movement with reduced motion.
+- **Balance**: `node tools/dice-sim.js 500 [level]` (a greedy bot, one move of lookahead).
 
 ## Tile Crawler
 

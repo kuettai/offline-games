@@ -6,6 +6,9 @@ const D = require('../games/dice/dice.js');
 const { sim, bot } = require('../tools/dice-sim.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
+// Bot runs on six codes (levels 0, 3, 5, Zen) under the v1.19.0 rules. A change here means codes changed.
+const PINNED = [['R-12345', false, 3, 1710, 32], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2550, 50],
+  ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 36]];
 function memStore(init) {
   const m = Object.assign({}, init || {});
   return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, m };
@@ -67,6 +70,7 @@ test('codes: Dice Dungeon uses R-, daily R-yymmdd', () => {
   assert.equal(D.newRun('nope'), null);
   const s = D.newRun('R-261204');
   assert.ok(s.daily && s.seed === 261204 && s.hp === 24 && s.dice === 4);
+  assert.deepEqual([s.gold, s.keys, s.rerolls, s.level, s.arts.length], [0, 0, 2, 0, 0], 'Normal: 2 re-rolls a fight');
   assert.deepEqual(s.gear.map((g) => g.id), ['sword', 'shield', 'cleaver', 'torch']);
 });
 
@@ -97,12 +101,15 @@ test('maps: same code same map; every floor has the shape and room rules', () =>
       assert.equal(m.types[8], 'boss');
       assert.equal(m.foes[8], D.BOSSES[f - 1]);
       const row = (r) => D.ROWS[r].map((n) => m.types[n]);
-      for (let r = 1; r <= 3; r++) assert.ok(row(r).includes('fight'), `seed ${seed} floor ${f} row ${r} has a fight`);
+      for (let r = 1; r <= 3; r++) assert.ok(row(r).some((t) => t === 'fight' || t === 'elite'), `seed ${seed} floor ${f} row ${r} has a battle`);
+      assert.equal(m.types.filter((t) => t === 'elite').length, 1, 'one elite a floor');
+      assert.ok([3, 4, 5, 6, 7].includes(m.types.indexOf('elite')), 'the elite is in row 2 or 3');
+      m.types.forEach((t, n) => assert.equal(m.keys[n], t === 'elite' ? true : t === 'fight' ? m.keys[n] : false, 'keys only on battles; an elite always'));
       assert.ok(!row(1).includes('rest'), 'no rest in row 1');
       assert.ok(row(2).filter((t) => t === 'rest').length <= 1);
       assert.ok(row(3).includes('rest'), 'a rest before the boss');
       m.types.forEach((t, n) => {
-        if (t === 'fight') assert.ok(D.FLOOR_FOES[f - 1].includes(m.foes[n]));
+        if (t === 'fight' || t === 'elite') assert.ok(D.FLOOR_FOES[f - 1].includes(m.foes[n]));
         else if (t !== 'boss') assert.equal(m.foes[n], null);
       });
     }
@@ -112,10 +119,11 @@ test('maps: same code same map; every floor has the shape and room rules', () =>
   // Every path start -> boss is 5 rooms.
   const paths = (n) => (n === 8 ? [[8]] : D.next(n).flatMap((x) => paths(x).map((p) => [n].concat(p))));
   assert.ok(paths(0).every((p) => p.length === 5));
-  // Pinned: R-48213 floor 1 and its first rolls never change.
+  // Pinned (v1.19.0 rules): R-48213 floor 1 and its first rolls never change.
   const m = D.floorMap(48213, 1);
-  assert.deepEqual(m.types, ['fight', 'fight', 'fight', 'fight', 'fight', 'fight', 'fight', 'rest', 'boss']);
-  assert.deepEqual(m.foes, ['rat', 'goblin', 'slime', 'bat', 'rat', 'goblin', 'slime', null, 'toad']);
+  assert.deepEqual(m.types, ['fight', 'fight', 'fight', 'fight', 'fight', 'elite', 'fight', 'rest', 'boss']);
+  assert.deepEqual(m.foes, ['slime', 'rat', 'goblin', 'bat', 'slime', 'rat', 'goblin', null, 'toad']);
+  assert.deepEqual(m.keys.map(Number), [0, 1, 0, 0, 0, 1, 0, 0, 0]);
   assert.deepEqual(fightOn('R-48213').fight.dice.map((x) => x.v), [4, 1, 6, 3]);
 });
 
@@ -173,7 +181,7 @@ test('cards: fits, uses a turn, once a fight, and what each does', () => {
   assert.deepEqual(ev.slice(0, 2).map((e) => e.k), ['burned', 'hurt']);
   assert.equal(f.hp, 92);
   assert.equal(ev[1].blocked, 3);
-  assert.equal(s.hp, 24 - 1);
+  assert.equal(s.hp, 24 - 2, 'Bite 4 + 1 on floor 1, block 3');
   assert.equal(f.pBlock, 0, 'block is gone after the hit');
   // Once a fight: Torch stays spent next turn.
   f.dice = [{ v: 6, on: -1 }];
@@ -224,7 +232,7 @@ test('foe moves: guard, rage, heal, hex', () => {
   f.foe = 'orc'; f.step = 1; f.hp = f.max = f.turnHp = 28;
   D.endTurn(s);
   assert.equal(f.rage, 2);
-  assert.equal(D.intent(f).n, 8, 'Smash 6 + 2');
+  assert.equal(D.intent(f).n, 9, 'Smash 6 + 2 rage + 1 for floor 1');
   f.foe = 'witch'; f.step = 0;
   D.endTurn(s);
   assert.equal(s.fight.dice.length, s.dice - 1, 'hexed: one die less');
@@ -235,7 +243,7 @@ test('foe moves: guard, rage, heal, hex', () => {
   f.foe = 'slime'; f.step = 1;
   D.endTurn(s);
   assert.equal(f.block, 4);
-  assert.equal(D.incoming(f), 5 + 2, 'Slap 5 + the Roar still on');
+  assert.equal(D.incoming(f), 5 + 2 + 1, 'Slap 5 + the Roar still on + floor 1');
 });
 
 test('a fight won: points, reward offers the same for everyone, take and drop', () => {
@@ -244,7 +252,9 @@ test('a fight won: points, reward offers the same for everyone, take and drop', 
   D.place(s, 0, gi(s, 'sword'));
   assert.equal(s.phase, 'reward');
   assert.deepEqual([s.rooms, s.foes, s.fast], [1, 1, 1]);
-  assert.equal(s.won.points, 130);
+  assert.equal(s.won.points, 120, 'a fight 100 + fast 20');
+  assert.deepEqual([s.gold, s.maxHp, s.hp], [10, 26, 26], 'a win: +10 gold, max health +2');
+  assert.equal(s.won.gold, 10);
   assert.equal(s.offer.length, 3);
   // Another player with other gear: gear they have shows as its upgrade.
   const t = fightOn('R-55555');
@@ -277,34 +287,48 @@ test('rest, chest, boss and the next floor', () => {
     D.enter(s, rest);
     assert.equal(s.phase, 'rest');
     assert.deepEqual(s.offer[0], { t: 'rest', n: 10 });
-    assert.ok(s.offer.slice(1).every((o) => o.t === 'up'));
+    assert.ok(s.offer.slice(1).every((o) => o.t === 'up' && o.cost === D.UP_COST));
+    // Camp: heal OR upgrade. No gold: the upgrade is refused.
+    assert.match(D.cantTake(s, 1), /Needs 20 gold/);
+    assert.ok(!D.take(s, 1));
+    const u = clone(s);
+    u.gold = 25;
+    assert.ok(D.take(u, 1));
+    assert.equal(u.gold, 5);
+    assert.ok(u.gear.find((g) => g.id === s.offer[1].id).up);
+    assert.equal(u.hp, 5, 'an upgrade, no sleep');
+    assert.equal(u.phase, 'map', 'one pick, then you leave');
     D.take(s, 0);
     assert.equal(s.hp, 15);
     assert.equal(s.rooms, 1);
+    assert.equal(s.other, 1);
   }
   // A boss win: one more die on offer, then floor 2 with a third of lost health back.
   s.phase = 'map'; s.at = 7;
   D.enter(s, 8);
   assert.equal(s.fight.foe, 'toad');
   s.fight.hp = 1; s.hp = 12; s.maxHp = 24;
+  const g0 = s.gold;
   D.place(s, s.fight.dice.findIndex((x) => x.on < 0), gi(s, 'sword'));
+  assert.equal(s.gold, g0 + 15, 'a boss: 15 gold');
+  assert.equal(s.won.points, 320);
   assert.equal(s.offer[1].t, 'die');
   D.take(s, 1);
   assert.equal(s.dice, 5);
   assert.equal(s.floor, 2);
-  assert.equal(s.hp, 16);
+  assert.equal(s.hp, 18, '12 + 2 for the win, then a third of 26 - 14');
   assert.deepEqual(D.choices(s), [0]);
 });
 
 test('score, share text and a pasted result', () => {
   const s = D.newRun('R-261204');
-  Object.assign(s, { rooms: 14, foes: 11, fast: 8, hp: 16, elapsed: 21 * 60000 + 14000, cleared: [[0, 1, 3, 6, 8], [0, 2, 4, 7, 8], [0, 1, 4, 6, 8]] });
+  Object.assign(s, { rooms: 15, foes: 11, fights: 7, elites: 1, bosses: 3, other: 4, fast: 8, hp: 16, elapsed: 21 * 60000 + 14000, cleared: [[0, 1, 3, 6, 8], [0, 2, 4, 7, 8], [0, 1, 4, 6, 8]] });
   s.phase = 'over'; s.over = { won: true, floor: 3, score: D.score(Object.assign({}, s, { over: { won: true } })).total };
-  assert.equal(s.over.score, 1840);
-  assert.deepEqual(D.score(s).rows.map((r) => r.pts), [700, 660, 320, 160]);
+  assert.deepEqual(D.score(s).rows.map((r) => r.pts), [700, 250, 900, 80, 160, 160]);
+  assert.equal(s.over.score, 2250);
   const text = D.shareText(s);
-  assert.equal(text, 'Dice Dungeon \u00b7 Daily Fri 4 Dec\nCode R-261204\nWon \u00b7 1,840 points \u00b7 21:14\nRooms \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0');
-  assert.deepEqual(D.parseResult('From Ann:\n' + text), { code: 'R-261204', won: true, reached: null, floor: 3, score: 1840, time: '21:14' });
+  assert.equal(text, 'Dice Dungeon \u00b7 Daily Fri 4 Dec\nCode R-261204\nWon \u00b7 2,250 points \u00b7 21:14\nRooms \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0');
+  assert.deepEqual(D.parseResult('From Ann:\n' + text), { code: 'R-261204', won: true, reached: null, floor: 3, score: 2250, time: '21:14' });
   const l = D.newRun('R-48213');
   l.cleared = [[0, 1, 3], []];
   l.over = { won: false, floor: 1, score: 300 };
@@ -313,7 +337,7 @@ test('score, share text and a pasted result', () => {
   assert.equal(D.parseResult(D.shareText(l)).floor, 1);
   // Health counts only on a win.
   const lost = D.newRun('R-48213'); lost.hp = 10; lost.over = { won: false };
-  assert.equal(D.score(lost).rows[2].pts, 0);
+  assert.equal(D.score(lost).rows.find((r) => r.k === 'hp').pts, 0);
 });
 
 test('the practice fight follows its script to a win in 2 turns', () => {
@@ -325,7 +349,10 @@ test('the practice fight follows its script to a win in 2 turns', () => {
   const ev = D.endTurn(s);
   assert.equal(ev.find((e) => e.k === 'hurt').n, 0, 'the Shield blocks the swing');
   assert.equal(s.fight.hp, 5);
-  assert.deepEqual(s.fight.dice.map((x) => x.v), [4, 5, 1, 3]);
+  assert.deepEqual(s.fight.dice.map((x) => x.v), [1, 5, 1, 3]);
+  assert.deepEqual(D.reroll(s, [2, 0]).map((o) => o.v), [4, 6], 'the practice re-roll: both 1s');
+  assert.deepEqual(s.fight.dice.map((x) => x.v), [4, 5, 6, 3]);
+  assert.ok(!D.canReroll(s), 'one re-roll a fight');
   D.place(s, di(s, 4), g('cleaver'));
   D.place(s, di(s, 2), g('shield'));
   D.place(s, di(s, 5), g('sword'));
@@ -342,8 +369,189 @@ test('save mid-fight, restore, carry on the same', () => {
   assert.deepEqual(back, s);
   assert.equal(D.restore(null), null);
   assert.equal(D.restore(Object.assign(clone(s), { v: 99 })), null);
+  assert.equal(D.restore(Object.assign(clone(s), { v: 1 })), null, 'a v1.18 save is not resumed (new rules)');
+  const old = clone(s); old.v = 2; delete old.gold;
+  assert.equal(D.restore(old), null);
   assert.equal(D.restore(Object.assign(clone(s), { gear: [{ id: 'laser' }] })), null);
   assert.equal(D.restore(Object.assign(clone(s), { phase: 'fight', fight: null })), null);
+});
+
+test('re-roll: the dice you pick roll again, the rest stay; seeded; 2 a fight', () => {
+  const a = fightOn('R-48213'), b = fightOn('R-48213');
+  assert.equal(a.fight.rrLeft, 2);
+  const out = D.reroll(a, [1, 3]);
+  assert.deepEqual(out.map((o) => [o.d, o.from]), [[1, 1], [3, 3]]);
+  assert.equal(a.fight.dice[0].v, 4, 'die 0 stays');
+  assert.equal(a.fight.dice[2].v, 6, 'die 2 stays');
+  // Pinned: what R-48213 rolls on its first re-roll.
+  assert.deepEqual(a.fight.dice.map((x) => x.v), [4, out[0].v, 6, out[1].v]);
+  assert.deepEqual(out.map((o) => o.v), [D.roll(48213, 1, 0, 1, 1, 101), D.roll(48213, 1, 0, 1, 3, 101)]);
+  assert.deepEqual(out.map((o) => o.v), [2, 2]);
+  // The same code, the same pick: the same faces, whatever else was done first.
+  D.place(b, 0, gi(b, 'sword'));
+  D.reroll(b, [3, 1]);
+  assert.deepEqual([b.fight.dice[1].v, b.fight.dice[3].v], [2, 2]);
+  const second = D.reroll(a, [0]);
+  assert.equal(second[0].v, D.roll(48213, 1, 0, 1, 0, 102), 'the 2nd re-roll has its own number');
+  assert.equal(D.reroll(a, [0]), null, 'no third re-roll');
+  assert.equal(D.reroll(fightOn('R-48213'), [9]), null, 'no such die');
+  const c = fightOn('R-48213');
+  D.place(c, 0, gi(c, 'sword'));
+  assert.equal(D.reroll(c, [0]), null, 'a used die cannot be re-rolled');
+  // A +1 re-roll reward: three a fight.
+  const r = fightOn('R-48213');
+  r.rerolls = 3;
+  r.phase = 'map'; r.at = -1; r.path = [[]];
+  D.enter(r, 0);
+  assert.equal(r.fight.rrLeft, 3);
+});
+
+test('keys, locked chests, elites and their rare gear', () => {
+  // Find a code whose floor 1 has a chest in row 1.
+  let seed = 0;
+  while (!D.ROWS[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
+  const code = 'R-' + String(seed).padStart(5, '0'), m = D.floorMap(seed, 1);
+  const chest = D.ROWS[1].find((n) => m.types[n] === 'chest');
+  const s = D.newRun(code);
+  s.at = 0; s.path[0].push(0); s.phase = 'map';
+  D.enter(s, chest);
+  assert.ok(s.locked && s.offer.length === 0, 'no key: the chest stays shut');
+  assert.ok(!D.take(s, 0));
+  assert.ok(D.take(s, -1));
+  assert.equal(s.phase, 'map');
+  const t = D.newRun(code);
+  t.at = 0; t.path[0].push(0); t.phase = 'map'; t.keys = 1;
+  D.enter(t, chest);
+  assert.ok(!t.locked && t.keys === 0 && t.offer.length === 3, 'a key opens it');
+  // An elite: more health, harder hits, 25 gold, a key, rare upgraded gear, 250 points.
+  const e = D.newRun('R-48213');
+  e.at = 2; e.path[0].push(0, 2); e.phase = 'map';
+  D.enter(e, 5);
+  assert.ok(e.fight.elite && e.fight.key);
+  assert.equal(e.fight.max, D.foeHp(1, 'rat', true));
+  assert.equal(e.fight.max, Math.ceil(Math.round(14 * D.HP_MUL[0]) * 1.5));
+  assert.equal(e.fight.add, D.HIT_ADD[0] + D.ELITE_HIT);
+  e.fight.hp = 1;
+  D.place(e, 0, gi(e, 'sword'));
+  assert.deepEqual([e.gold, e.keys, e.elites, e.won.points], [25, 1, 1, 270]);
+  assert.ok(e.offer[0].t === 'gear' && e.offer[0].up && D.RARE.includes(e.offer[0].id), 'rare gear+');
+  assert.equal(e.offer[1].t, 'art', 'an artifact');
+  assert.equal(e.offer[2].t, 'reroll');
+  D.take(e, 0);
+  assert.ok(e.gear[e.gear.length - 1].up, 'rare gear comes upgraded');
+});
+
+test('danger levels: codes carry the level; each adds one rule', () => {
+  assert.deepEqual(D.parseCode('r3-48213'), { code: 'R3-48213', seed: 48213, daily: false, level: 3 });
+  assert.deepEqual(D.parseCode('RZ-261204'), { code: 'RZ-261204', seed: 261204, daily: true, level: 6 });
+  assert.equal(D.parseCode('R0-48213').code, 'R-48213', 'level 0 is the plain form');
+  for (const bad of ['R6-48213', 'R9-48213', 'R348213', 'P3-48213']) assert.equal(D.parseCode(bad), null, bad);
+  assert.equal(D.dailyCode(new Date(2026, 11, 4), 3), 'R3-261204');
+  assert.equal(D.dailyCode(new Date(2026, 11, 4)), 'R-261204');
+  assert.equal(D.randomCode(() => 0.48213, 5), 'R5-48213');
+  assert.equal(D.codeDate('R3-261204').getDate(), 4);
+  const lv = (n) => D.newRun('R' + D.LEVELS[n].ch + '-48213');
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).rerolls), [2, 2, 1, 1, 1, 0, 2], 're-rolls a fight per level');
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).dice), [4, 4, 4, 3, 3, 3, 4], 'level 3+: 3 dice');
+  assert.equal(D.foeHp(1, 'rat', false, 1), Math.round(14 * D.HP_MUL[0] * 1.2), 'level 1: foes +20% health');
+  assert.equal(D.foeHp(1, 'rat', false, 6), D.foeHp(1, 'rat', false, 0), 'Zen plays as Normal');
+  // Level 2: camps heal half (20% of max, not 40%).
+  const camp = (n) => { const s = lv(n); s.maxHp = 50; s.at = 4; s.phase = 'map'; D.enter(s, 7); return s.offer[0].n; };
+  assert.deepEqual([camp(0), camp(1), camp(2)], [20, 20, 10]);
+  // Level 4: two elites a floor, and they hit 2 harder. Levels 0-3 share one map.
+  for (let seed = 0; seed < 50; seed++) {
+    assert.deepEqual(D.floorMap(seed, 2, 3), D.floorMap(seed, 2, 0));
+    assert.equal(D.floorMap(seed, 2, 4).types.filter((t) => t === 'elite').length, 2, 'seed ' + seed);
+  }
+  const e4 = lv(4), m4 = D.mapOf(e4), en = m4.types.indexOf('elite');
+  e4.at = D.EDGES.find((e) => e[1] === en)[0]; e4.phase = 'map';
+  D.enter(e4, en);
+  assert.equal(e4.fight.add, D.HIT_ADD[0] + D.ELITE_HIT + D.L4_ELITE_HIT);
+  // Level 5: no re-roll reward; the boss gets up once at a quarter health.
+  const b5 = lv(5);
+  b5.at = 7; b5.phase = 'map';
+  D.enter(b5, 8);
+  b5.fight.hp = 1;
+  const ev = D.place(b5, 0, gi(b5, 'sword')).ev;
+  assert.ok(ev.some((x) => x.k === 'phase2') && b5.phase === 'fight' && b5.fight.hp === Math.ceil(b5.fight.max / 4), 'the boss rises once');
+  b5.fight.hp = 1; b5.fight.uses = {}; b5.fight.dice.push({ v: 3, on: -1 });
+  D.place(b5, b5.fight.dice.length - 1, gi(b5, 'sword'));
+  assert.equal(b5.phase, 'reward', 'then it stays down');
+  assert.ok(b5.offer.every((o) => o.t !== 'reroll'));
+  // Zen: you cannot lose.
+  const z = D.newRun('RZ-48213');
+  D.enter(z, 0);
+  z.hp = 1; z.fight.pBlock = 0; z.fight.step = z.fight.foe === 'slime' ? 0 : z.fight.step;
+  for (let i = 0; i < 6; i++) D.endTurn(z);
+  assert.ok(z.phase === 'fight' && z.hp >= 1, 'Zen: still standing');
+  // Score: x the level; Zen 0.
+  const sc = lv(3); sc.fights = 2;
+  assert.deepEqual([D.score(sc).sub, D.score(sc).total], [200, 320]);
+  const zs = D.newRun('RZ-48213'); zs.fights = 5;
+  assert.equal(D.score(zs).total, 0);
+  // Share text names the level; a pasted result keeps it.
+  sc.over = { won: false, floor: 2, score: 320 };
+  const t = D.shareText(sc);
+  assert.match(t, /^Dice Dungeon \u00b7 Level 3\nCode R3-48213\nLost on floor 2 \u00b7 320 points/);
+  assert.equal(D.parseResult(t).code, 'R3-48213');
+  assert.equal(D.parseResult(t.replace('R3-', 'R-')).code, 'R-48213', 'another level is another code');
+  // A save of another level than its code is refused.
+  const bad = clone(lv(2)); bad.level = 0;
+  assert.equal(D.restore(bad), null);
+});
+
+test('artifacts: no gear slot, up to 5, each one works', () => {
+  assert.equal(D.ART_IDS.length, 12);
+  assert.equal(new Set(D.ART_IDS.map((id) => D.ARTS[id].name)).size, 12);
+  const gearNames = Object.values(D.CARDS).map((c) => c.name);
+  assert.ok(D.ART_IDS.every((id) => !gearNames.includes(D.ARTS[id].name)), 'artifact names differ from gear names');
+  const f1 = (arts, code) => { const s = D.newRun(code || 'R-48213'); s.arts = arts; D.enter(s, 0); return s; };
+  assert.equal(f1(['rabbit']).fight.dice[0].v, 5, 'Rabbit Foot: the first die 4 -> 5');
+  assert.equal(f1(['boots']).fight.pBlock, 1, 'Thick Boots: block 1');
+  assert.equal(f1(['iron', 'boots']).fight.pBlock, 4, 'Iron Skin: +3 on turn 1');
+  assert.equal(f1(['spare']).fight.rrLeft, 3, 'Spare Die');
+  assert.equal(f1(['spare'], 'R5-48213').fight.rrLeft, 1, 'Spare Die works at level 5');
+  const ed = f1(['edge', 'wolf']); ed.fight.hp = ed.fight.max = 99; ed.hp = 10;
+  ed.fight.dice[2].v = 6; D.place(ed, 2, gi(ed, 'sword'));
+  assert.deepEqual([ed.fight.hp, ed.hp], [92, 11], 'Oiled Edge +1, Wolf Tooth heals 1 on 6+');
+  const la = f1(['lantern']); la.fight.dice[0].v = 5;
+  assert.equal(D.why(la, 0, gi(la, 'torch')), '', 'Lantern: Torch takes a 5');
+  const gt = f1(['goldtooth']); gt.fight.hp = 1; D.place(gt, 0, gi(gt, 'sword'));
+  assert.equal(gt.gold, 13, 'Gold Tooth: 10 -> 13');
+  const bo = f1(['bone']); bo.hp = 1; bo.fight.pBlock = 0; bo.fight.stun = false; bo.fight.foe = 'rat'; bo.fight.step = 0;
+  let ev = D.endTurn(bo);
+  assert.ok(ev.some((x) => x.k === 'saved') && bo.hp === 1 && bo.boneUsed, 'Bone Charm once');
+  bo.fight.pBlock = 0; bo.fight.step = 0; ev = D.endTurn(bo);
+  assert.equal(bo.phase, 'over', 'then it is used up');
+  const sp = f1(['spyglass']);
+  assert.ok(D.intentAfterText(sp.fight).length > 0);
+  // Taking one: no gear slot; Key Ring gives 2 keys; at 5 an artifact offer turns into +5 health.
+  const k = D.newRun('R-48213');
+  k.phase = 'reward'; k.at = 1; k.offer = [{ t: 'art', id: 'keyring' }];
+  const g = k.gear.length;
+  assert.ok(D.take(k, 0));
+  assert.deepEqual([k.arts, k.keys, k.gear.length], [['keyring'], 2, g]);
+  const c = D.newRun('R-48213');
+  c.arts = ['rabbit', 'boots', 'spare', 'wolf', 'edge'];
+  c.keys = 1; c.at = 0; c.path[0].push(0); c.phase = 'map';
+  let seed = 0; while (!D.ROWS[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
+  const cc = D.newRun('R-' + String(seed).padStart(5, '0'));
+  Object.assign(cc, { arts: c.arts, keys: 1, at: 0, phase: 'map' });
+  D.enter(cc, D.ROWS[1].find((n) => D.floorMap(seed, 1).types[n] === 'chest'));
+  assert.ok(!cc.offer.some((o) => o.t === 'art'), 'at 5 artifacts, no more are offered');
+  const cd = D.newRun('R-' + String(seed).padStart(5, '0'));
+  Object.assign(cd, { keys: 1, at: 0, phase: 'map' });
+  D.enter(cd, D.ROWS[1].find((n) => D.floorMap(seed, 1).types[n] === 'chest'));
+  assert.equal(cd.offer[1].t, 'art', 'a keyed chest offers an artifact');
+  // Normal fights never offer one.
+  const nf = fightOn('R-48213'); nf.fight.hp = 1; D.place(nf, 0, gi(nf, 'sword'));
+  assert.ok(!nf.offer.some((o) => o.t === 'art'));
+});
+
+test('pinned: v1.19.0 codes play the same (bot runs)', () => {
+  const got = ['R-12345', 'R-48213', 'R-261204', 'R3-48213', 'R5-12345', 'RZ-48213'].map((c) => { const r = bot(c); return [c, r.won, r.floor, r.score, r.turns]; });
+  console.log('pinned bot runs: ' + JSON.stringify(got));
+  assert.deepEqual(got, PINNED);
 });
 
 test('a bot run is the same on the same code', () => {
@@ -355,7 +563,7 @@ test('a bot run is the same on the same code', () => {
 test('balance: a simple greedy bot over 100 codes', () => {
   const r = sim(100);
   console.log('bot: win ' + r.winPct + '%, floors cleared ' + r.clearPct.join(' / ') + '%, score ' + r.avgScore + ', turns ' + r.avgTurns);
-  assert.ok(r.clearPct[0] >= 90, 'floor 1 is gentle: ' + r.clearPct[0]);
-  assert.ok(r.clearPct[1] >= 70 && r.clearPct[1] <= 98, 'floor 2: ' + r.clearPct[1]);
-  assert.ok(r.winPct >= 35 && r.winPct <= 85, 'runs won: ' + r.winPct);
+  assert.ok(r.clearPct[0] >= 88, 'floor 1 is gentle: ' + r.clearPct[0]);
+  assert.ok(r.clearPct[1] >= 60 && r.clearPct[1] <= 90, 'floor 2: ' + r.clearPct[1]);
+  assert.ok(r.winPct >= 25 && r.winPct <= 45, 'runs won (aim 35%): ' + r.winPct);
 });

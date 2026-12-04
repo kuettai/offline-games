@@ -47,6 +47,12 @@
       n.dataset.field = 'sum-' + x.key;
       nums.appendChild(n);
     });
+    (def.maxes || []).forEach(function (x) {
+      var v = s.max && s.max[x.key] != null ? String(s.max[x.key]) : '\u2013';
+      var n = num(x.label, v);
+      n.dataset.field = 'max-' + x.key;
+      nums.appendChild(n);
+    });
     // One level only (2048): its best is one more number, not a table.
     var one = def.best && def.levels && def.levels.length === 1;
     if (one) {

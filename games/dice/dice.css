@@ -97,10 +97,14 @@
 /* Foe panel */
 .foe { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; padding: 12px 0 10px; }
 .foe .art { width: 92px; height: 92px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--fg); }
+.foe .art.elite { border: 3px double var(--spot); }
+.foe h2 small .tag { margin-right: 3px; }
 .foe h2 { margin: 0; font-family: var(--serif); font-size: 1.35rem; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .foe h2 small { font-family: var(--font); font-weight: 400; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .hp { position: relative; height: 14px; border: 1.5px solid var(--fg); border-radius: 2px; background: var(--card); margin: 6px 0 3px; overflow: hidden; }
-.hp b { position: absolute; inset: 0 auto 0 0; background: var(--fg); transition: width .25s ease-out; }
+.hp b { position: absolute; inset: 0 auto 0 0; background: var(--fg); transition: width .12s ease-out; }
+/* The lag bar: red under the health bar, drains a moment after a hit. */
+.hp .lag { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--spot) 70%, var(--card)); transition: width .28s ease-in .12s; }
 .hp .cut { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--spot) 0 3px, transparent 3px 6px); border-left: 2px solid var(--card); }
 .hp.me b { background: var(--pencil); }
 .hpline { display: flex; justify-content: space-between; gap: 6px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -157,6 +161,19 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   border-top: 3px double var(--fg); background: var(--bg); }
 .tray { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 64px; min-width: 0; }
 .trayrow .btn { min-height: 52px; flex: none; }
+.tray-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.trayrow .btn.reroll { min-height: 44px; font-size: .9rem; gap: 4px; color: var(--pencil); border-color: var(--pencil); }
+.btn.reroll svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn.reroll:disabled { color: var(--muted); border-color: var(--line); }
+.btn.reroll.tut-on, .btn.tut-on { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.tray.rr .die { outline: 2px dashed var(--pencil); outline-offset: 2px; }
+.tray.rr .die.mark { transform: translateY(-8px) rotate(8deg); background: color-mix(in srgb, var(--pencil) 22%, var(--card)); outline: 3px solid var(--pencil); }
+/* Floating numbers in a fight: red hurt, blue block, green heal. */
+.dd-float { position: absolute; z-index: 60; pointer-events: none; font: 800 1.35rem/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap;
+  transform: translate(-50%, 0); opacity: 0; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.dd-float.hurt { color: var(--spot); }
+.dd-float.block { color: var(--pencil); font-size: 1.05rem; }
+.dd-float.heal { color: var(--ok); }
 
 /* Floor map */
 .fmap { width: 100%; max-height: 46vh; height: auto; display: block; margin: 6px 0; color: var(--fg); }
@@ -180,6 +197,34 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .fmap .node.boss .g { stroke: var(--spot); }
 .fmap .node.boss.can rect { stroke: var(--pencil); }
 .fmap .node rect.hit { fill: transparent !important; stroke: none !important; }
+.fmap .node.elite rect { stroke: var(--spot); stroke-width: 2.5; }
+.fmap .node.elite .g { stroke: var(--spot); }
+.fmap .node.elite.can rect { stroke: var(--spot); stroke-dasharray: 5 3; }
+.fmap .node.elite.sel rect { stroke: var(--spot); fill: color-mix(in srgb, var(--spot) 12%, var(--card)); }
+.fmap .node.locked .g { opacity: .45; }
+.fmap .kmark circle { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
+.fmap .kmark use { fill: none; stroke: var(--fg); stroke-width: 2.2; stroke-linecap: round; }
+.fmap .node.done .kmark, .fmap .node.here .kmark { display: none; }
+.legend .lg-elite { color: var(--spot); }
+.bag { margin-top: 0; }
+/* Danger levels on the cover */
+.levelbox { display: grid; gap: 4px; }
+.levels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.levels button { min-height: 44px; padding: 0; font: 700 1rem var(--mono); background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; display: grid; place-items: center; }
+.levels button[aria-checked="true"] { border: 3px solid var(--spot); color: var(--spot); }
+.levels button:disabled { color: var(--muted); cursor: default; border-style: dashed; }
+.levels button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.levelbox .note { margin: 0; }
+/* Artifacts: a row of small icons under your health */
+.arts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.arts:empty { display: none; }
+.arts button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--card); color: var(--fg); border: 1px solid var(--fg); border-radius: 50%; cursor: pointer; }
+.arts button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.arts button.used { opacity: .45; }
+.then { display: block; margin-top: 4px; font-size: .8rem; color: var(--muted); }
+.chip.gold svg { stroke: var(--fg); }
+.note.old { color: var(--spot); }
+.note.old:empty { display: none; }
 .fmap text { font-family: var(--font); font-size: 11px; fill: var(--muted); text-anchor: middle; }
 .fmap text.you { fill: var(--pencil); font-weight: 700; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .8rem; color: var(--muted); margin: 0 0 10px; }
@@ -192,15 +237,19 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .banner { text-align: center; font-family: var(--serif); font-weight: 700; font-size: 1.5rem; padding: 8px 0 9px; margin: 12px 0 6px;
   border-top: 3px double var(--fg); border-bottom: 3px double var(--fg); }
 .banner small { display: block; font-family: var(--font); font-weight: 400; font-size: .9rem; color: var(--muted); margin-top: 2px; }
+.banner .loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin-top: 6px; font-family: var(--font); font-size: .85rem; font-weight: 700; }
+.banner .loot span { border: 1px solid var(--fg); border-radius: 2px; padding: 1px 6px; }
 
 /* Pick cards */
 .picks { display: grid; gap: 10px; margin: 10px 0 14px; }
 .pick { position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left;
   min-height: 76px; padding: 10px 12px; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; }
+.pick.art svg { border: 1.5px solid var(--fg); border-radius: 50%; padding: 6px; box-sizing: border-box; }
 .pick svg { width: 52px; height: 52px; color: var(--fg); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pick b { font-family: var(--serif); font-size: 1.15rem; display: block; color: var(--fg); }
 .pick span { font-size: .88rem; color: var(--muted); }
 .pick .kind { position: absolute; top: 6px; right: 10px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.pick.poor { opacity: .55; border-style: dashed; }
 .pick[aria-pressed="true"] { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 9px 11px; }
 .pick[aria-pressed="true"]::after { content: ""; position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--pencil);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 16px; background-position: center; background-repeat: no-repeat; }
@@ -241,6 +290,9 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   .die-gap { width: 40px; height: 40px; }
   .tray { gap: 6px; min-height: 52px; }
   .trayrow .btn { padding: 9px 10px; }
+  .trayrow .btn, .trayrow .btn.reroll { min-height: 44px; padding: 6px 8px; }
+  .tray-btns { gap: 4px; }
+  .trayrow { padding-top: 6px; }
   .foe { grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; }
   .foe .art { width: 64px; height: 64px; }
   .foe h2 { font-size: 1.2rem; }
@@ -256,5 +308,6 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 }
 @media (prefers-reduced-motion: reduce) {
   .screen.on, .tray.rolled .die, .shake { animation: none !important; }
-  .hp b { transition: none; }
+  .hp b, .hp .lag { transition: none; }
+  .tray.rr .die.mark { transform: none; }
 }

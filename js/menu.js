@@ -132,7 +132,7 @@
       } },
     { id: 'dice', name: 'Dice Dungeon', sub: 'Roll dice, beat foes, climb 3 floors.', group: 'adventure', daily: true,
       open: function (get) {
-        var s = get('og.dice.v1');
+        var s = get('og.dice.v2');
         return s && s.code && s.phase && s.phase !== 'over' ? { code: s.code, time: 'Floor ' + s.floor } : null;
       } },
     { id: 'tile', name: 'Tile Crawler', sub: 'One step a turn on a hex board. 8 floors.', group: 'adventure', daily: true,

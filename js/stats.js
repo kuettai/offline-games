@@ -127,6 +127,12 @@
       if (typeof x === 'number' && isFinite(x)) g.sums[k] = (g.sums[k] || 0) + x;
     }
     var def = reg(id);
+    // maxes: the highest value of an extra on a win (Dice Dungeon: best danger level won).
+    if (def && def.maxes && result === 'win') def.maxes.forEach(function (m) {
+      if (typeof ex[m.key] !== 'number') return;
+      var mx = g.max || (g.max = {});
+      if (!(mx[m.key] >= ex[m.key])) mx[m.key] = ex[m.key];
+    });
     if (def && def.dist && result === 'win' && typeof ex[def.dist.key] === 'number') {
       var dk = String(ex[def.dist.key]);
       g.dist[dk] = (g.dist[dk] || 0) + 1;
@@ -144,7 +150,7 @@
       played: g.played, won: g.won,
       winPct: g.played ? Math.round(100 * g.won / g.played) : 0,
       streak: live ? g.streak : 0, bestStreak: g.bestStreak,
-      best: g.best, sums: g.sums, dist: g.dist
+      best: g.best, sums: g.sums, dist: g.dist, max: g.max || {}
     };
   }
 
@@ -252,7 +258,8 @@
     id: 'dice', name: 'Dice Dungeon', href: 'games/dice/',
     fields: ['played', { id: 'won', label: 'Runs won' }, 'winPct', 'streak', 'bestStreak'],
     best: 'score', levels: [{ id: 'all', label: 'Best score' }],
-    sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' }]
+    sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' }],
+    maxes: [{ key: 'level', label: 'Best level won' }]
   });
   // Tile Crawler: a run won = the Warden beaten on floor 8; best score; deepest floor is on the game's cover.
   register({

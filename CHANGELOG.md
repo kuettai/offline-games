@@ -7,6 +7,22 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.19.0
+
+- **Dice Dungeon: battles are worth it, and harder.** No codes were shared yet, so this once the rules (and what every `R-` code makes) changed. Codes from v1.17/v1.18 now give other maps and dice; a run saved before v1.19.0 cannot carry on (the cover says so once; play its code again from the start).
+  - **Gold** only from battles (fight 10, elite 25, boss 15). Spend 20 at a camp to upgrade a card. A **camp** is sleep (heal) **or** one upgrade, not both.
+  - **Keys** only from battles: some foes carry one (a key mark on the map), an elite always does. A **chest needs a key**; with none it stays shut, so the path you pick matters.
+  - **Elites** (a red skull room, one a floor in row 2 or 3): 1.5× health, hits +2; win 25 gold, a key, rare gear that comes upgraded (+), an artifact or +1 re-roll.
+  - Every battle won: **+2 max health**. Points: fight 100, elite 250, boss 300, chest or camp 20, fast fight 20, health left 10 each on a win. Racing on a code rewards fighting.
+  - **Re-roll** with a limit: tap Re-roll, pick the dice, Roll; the rest stay. 2 a fight on Normal; a reward can add one (up to 3). Seeded by (seed, floor, room, turn, die, re-roll number), so both racers on a code get the same faces. Lucky Coin now takes only a 1–3 (Lucky Coin+ 1–4).
+  - **Harder floors**: foe health ×1.15 / ×1.2 / ×1.2 and hits +1 / +1 / +2 on floors 1–3. Bot over 500 codes (Normal, with artifacts): floor 1 cleared 94.2% (was 99.6%), floor 2 79.4% (was 90%), runs won 36.8% (was 56%). Levels 1-5: 20.2, 16.8, 9.2, 5.4, 1.4% won.
+  - **Danger levels** on the cover, next to New run. Win level N−1 to open level N (this phone). Each keeps the rules before it and adds one: 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 start with 3 dice; 4 elites hit 2 harder and one more elite a floor; 5 no re-rolls, each boss gets up once more with a quarter of its health. Points ×1.2 … ×2. **Zen**: normal rules, you cannot lose, no score, not in Stats. The code carries the level: `R3-48213`, `RZ-261204` (`R-48213` is level 0). The Daily is level 0 unless you pick a level. Share text names the level; On this code compares the same code and level. Stats: **Best level won**.
+  - **Artifacts**: 12 passive items that take no gear slot (hold up to 5), from elites, bosses and keyed chests: Rabbit Foot, Thick Boots, Spare Die (works at level 5 too), Wolf Tooth, Gold Tooth, Spyglass, Oiled Edge, Lantern, Iron Skin, Key Ring, Camp Kit, Bone Charm. A row of icons under your health; tap one to read it.
+  - **Motion** (short, under 400 ms; off with Effects; no movement with reduced motion): your hit shakes the foe, a red −5 floats up and the health bar drains with a red lag; a foe hit leans in, jolts the screen and flashes your bar red; a block pops the shield with a blue "−3 blocked"; a heal rises in green; a placed die flies into its card and clicks in; re-rolled dice spin.
+  - The practice fight has a re-roll step; How to play explains re-rolls, gold, keys, elites, artifacts and danger levels.
+- Save `og.dice.v2` (was `og.dice.v1`); the menu's Continue reads the new key. `js/stats.js` gets a small `maxes` field (Best level won).
+- `tests/logic-dice.test.js` 21 tests (pinned codes incl. `R3-48213`, `R5-12345`, `RZ-48213`), `tests/e2e-dice.js` 114 checks.
+
 ## v1.18.0
 
 - **New game: Tile Crawler** (in the **Adventure** group, after Dice Dungeon). A one-player hex-board roguelite; our own rules, names and art.
