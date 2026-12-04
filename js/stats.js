@@ -254,6 +254,13 @@
     best: 'score', levels: [{ id: 'all', label: 'Best score' }],
     sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' }]
   });
+  // Tile Crawler: a run won = the Warden beaten on floor 8; best score; deepest floor is on the game's cover.
+  register({
+    id: 'tile', name: 'Tile Crawler', href: 'games/tile/',
+    fields: ['played', { id: 'won', label: 'Runs to the bottom' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'all', label: 'Best score' }],
+    sums: [{ key: 'floors', label: 'Floors cleared' }, { key: 'kills', label: 'Foes beaten' }, { key: 'daily', label: 'Daily runs' }]
+  });
 
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',

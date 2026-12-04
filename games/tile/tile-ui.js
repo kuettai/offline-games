@@ -1,11 +1,12 @@
 // Tile Crawler page (v1.18.0): cover, floor, gift, going down, run over. Rules live in tile.js.
+// Run codes and the "On this code" table: js/run.js (window.Run).
 // Taps: tap a tile to see what the move does (danger, "Lunge: kills"), tap it again to do it.
 // The hit area of a move is not the drawn hex: a tap goes to the NEAREST tile you can act on,
 // up to one hex width from its centre, so at 320 px (hexes ~32 px) each of the 6 steps has a
 // wedge about 2 hexes wide to land in, and a wrong first tap only previews.
 (function () {
   'use strict';
-  var T = window.Tile;
+  var T = window.Tile, Run = window.Run;
   var KEY = 'og.tile.v1', GUIDE_KEY = 'og.tile.guide.v1', REC_KEY = 'og.tile.runs.v1';
   var NS = 'http://www.w3.org/2000/svg', S = 20, SQ = Math.sqrt(3);
   var $ = function (id) { return document.getElementById(id); };
@@ -16,6 +17,7 @@
   var busy = false;         // a short pause after a turn that ends the floor
   var guideAfter = null;    // a code to start after the guide, or 'cover'
   var hop = false, fresh = false;
+  var lastT = 0;            // when play time last counted (st.elapsed)
 
   // ---- storage ----
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -24,14 +26,14 @@
   function rec() {
     var r = load(REC_KEY);
     if (!r || typeof r !== 'object') r = {};
-    r.runs = r.runs || 0; r.wins = r.wins || 0; r.deepest = r.deepest || 0; r.days = r.days || {}; r.codes = r.codes || {};
+    r.runs = r.runs || 0; r.wins = r.wins || 0; r.deepest = r.deepest || 0; r.days = r.days || {};
     return r;
   }
-  function codeRec(r, code) { return r.codes[code] || (r.codes[code] = { me: null, pasted: [] }); }
-  function better(a, b) { return !b || a.floor > b.floor || (a.floor === b.floor && a.score > b.score); }
-  function trimCodes(r) {
-    var ks = Object.keys(r.codes);
-    if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(function (k) { delete r.codes[k]; });
+  // Play time: the gap since the last tap, at most 30 s (a phone left on the table does not count).
+  function tick() {
+    var now = Date.now();
+    if (st && !st.guide && lastT) st.elapsed = (st.elapsed || 0) + Math.min(now - lastT, 30000);
+    lastT = now;
   }
   function guideDone() { return !!load(GUIDE_KEY); }
 
@@ -249,13 +251,9 @@
     });
   }
   function renderPlay(msg, spot) {
-    var lbl = $('p-floor');
-    lbl.textContent = '';
-    if (st.guide) lbl.appendChild(document.createTextNode('Guide'));
-    else {
-      lbl.appendChild(document.createTextNode('Floor ' + st.floor + ' of ' + T.FLOORS + ' '));
-      if (st.daily) lbl.appendChild(h('span', 'tag', 'Daily'));
-    }
+    $('p-floor').textContent = st.guide ? 'Guide' : 'Floor ' + st.floor + ' of ' + T.FLOORS;
+    // The Daily tag; in the guide, when the run after it is the Daily.
+    $('daily-tag').hidden = !(st.guide ? guideAfter && T.isDaily(guideAfter) : st.daily);
     $('p-code').textContent = st.guide ? 'Practice' : st.code;
     heartsHtml();
     var m = $('msg');
@@ -314,6 +312,7 @@
 
   function go(a) {
     if (busy) return;
+    tick();
     var before = st, r = T.act(st, a);
     st = r.st; sel = null; mode = 'move';
     hop = a.t === 'move' || a.t === 'leap'; fresh = true;
@@ -422,21 +421,18 @@
   function recordEnd() {
     if (st.recorded || st.guide) return;
     st.recorded = true;
-    var sc = T.score(st), r = rec(), mine = { floor: T.reached(st), score: sc.total, steps: st.steps, won: !!st.won };
+    var sc = T.score(st), r = rec(), floor = T.reached(st);
     r.runs++;
     if (st.won) r.wins++;
-    if (mine.floor > r.deepest) r.deepest = mine.floor;
-    if (st.daily && !r.days[st.code]) r.days[st.code] = { floor: mine.floor, score: sc.total, won: mine.won };
-    var cr = codeRec(r, st.code);
-    if (better(mine, cr.me)) cr.me = mine;
-    delete r.codes[st.code]; r.codes[st.code] = cr;  // most recent last
-    trimCodes(r);
+    if (floor > r.deepest) r.deepest = floor;
+    if (st.daily && !r.days[st.code]) r.days[st.code] = { floor: floor, score: sc.total, won: !!st.won };
     put(REC_KEY, r);
+    Run.addResult('tile', st.code, { who: 'You', won: !!st.won, reached: floor, score: sc.total, time: Run.mmss(st.elapsed || 0) });
     save();
     if (window.Stats) {
       try {
-        Stats.record('tile', { result: st.won ? 'win' : 'loss', score: sc.total, daily: st.daily,
-          extra: { floors: st.cleared, kills: st.kills, deepest: mine.floor, daily: st.daily ? 1 : 0 } });
+        Stats.record('tile', { result: st.won ? 'win' : 'loss', score: sc.total, daily: st.daily, timeMs: st.won ? st.elapsed : 0, level: 'all',
+          extra: { floors: st.cleared, kills: st.kills, daily: st.daily ? 1 : 0 } });
       } catch (e) { /* stats are a nicety */ }
     }
   }
@@ -463,17 +459,16 @@
     show('end');
   }
   function drawVersus() {
-    var body = $('versus'), cr = rec().codes[st.code] || { me: null, pasted: [] };
+    var body = $('versus'), rows = Run.sortRows(Run.results('tile', st.code));
     body.innerHTML = '';
-    var list = cr.pasted.map(function (p) { return { who: 'Pasted result', r: p }; });
-    if (cr.me) list.push({ who: 'You', r: cr.me, me: true });
-    list.sort(function (a, b) { return b.r.floor - a.r.floor || b.r.score - a.r.score; });
-    list.forEach(function (x) {
-      var tr = h('tr', x.me ? 'me' : '');
-      [x.who, x.r.won ? 'won' : String(x.r.floor), T.fmt(x.r.score), String(x.r.steps)].forEach(function (v) { tr.appendChild(h('td', null, v)); });
+    rows.forEach(function (x) {
+      var tr = h('tr', x.who === 'You' ? 'me' : '');
+      [x.who, x.won ? 'won' : String(x.reached), T.fmt(x.score), x.time || ''].forEach(function (v) { tr.appendChild(h('td', null, v)); });
       body.appendChild(tr);
     });
-    if (!cr.pasted.length) { var tr = h('tr', 'none'), td = h('td', null, 'Paste a result to compare.'); td.colSpan = 4; tr.appendChild(td); body.appendChild(tr); }
+    if (!rows.some(function (x) { return x.who !== 'You'; })) {
+      var tr = h('tr', 'none'), td = h('td', null, 'Paste a result to compare.'); td.colSpan = 4; tr.appendChild(td); body.appendChild(tr);
+    }
   }
   function toast(t) {
     var e = $('toast'); e.textContent = t;
@@ -496,16 +491,15 @@
   }
   function pasteOpen() { $('paste-in').value = ''; $('paste-err').textContent = ''; $('paste-ov').classList.add('show'); $('paste-in').focus(); }
   function pasteAdd() {
-    var p = T.parseShare($('paste-in').value);
-    if (!p) { $('paste-err').textContent = 'That is not a Tile Crawler result. It needs the "Code P-..." and "Floor" lines.'; return; }
-    var r = rec(), cr = codeRec(r, p.code);
-    cr.pasted.push({ floor: p.floor, score: p.score, steps: p.steps, won: p.won });
-    if (cr.pasted.length > 10) cr.pasted.shift();
-    trimCodes(r);
-    put(REC_KEY, r);
+    var p = T.parseShare($('paste-in').value), err = $('paste-err');
+    if (!p) { err.textContent = 'That is not a Tile Crawler result. It needs the "Code P-..." line and the points.'; return; }
+    if (p.code !== st.code) { err.textContent = 'That result is for ' + p.code + '. Play that code, then paste it.'; return; }
+    var n = Run.results('tile', st.code).filter(function (x) { return x.who !== 'You'; }).length + 1;
+    var row = { who: 'Pasted ' + n, won: p.won, reached: p.floor, score: p.score, time: p.time };
+    if (Run.hasResult('tile', st.code, row) || !Run.addResult('tile', st.code, row)) { err.textContent = 'That result is in the table already.'; return; }
     $('paste-ov').classList.remove('show');
-    if (st && p.code === st.code) { drawVersus(); toast('Added.'); }
-    else toast('Added to code ' + p.code + '.');
+    drawVersus();
+    toast('Added.');
   }
 
   // ---- cover ----
@@ -537,6 +531,7 @@
     st = T.newRun(code);
     mode = 'move'; sel = null; fresh = true;
     save();
+    lastT = Date.now();
     show('play');
     renderPlay(hint(), false);
   }
@@ -547,7 +542,7 @@
     if (st.phase === 'gift') showGift();
     else if (st.phase === 'depth') showDepth();
     else if (st.phase === 'over') showEnd();
-    else { show('play'); renderPlay(hint(), false); }
+    else { lastT = Date.now(); show('play'); renderPlay(hint(), false); }
   }
   function startGuide(after) {
     guideAfter = after || 'cover';
@@ -575,7 +570,7 @@
     $('pause').setAttribute('aria-pressed', 'true');
     $('resume').focus();
   }
-  function unpause() { $('paused').classList.remove('show'); $('pause').setAttribute('aria-pressed', 'false'); }
+  function unpause() { lastT = Date.now(); $('paused').classList.remove('show'); $('pause').setAttribute('aria-pressed', 'false'); }
 
   // ---- cover art (Rough.js, a fixed seed) ----
   function coverArt() {
@@ -652,7 +647,7 @@
     $('heal').addEventListener('click', function () { take(null); });
     $('take').addEventListener('click', function () { if (picked) take(picked); });
     $('down').addEventListener('click', function () {
-      st = T.nextFloor(st); save(); mode = 'move'; sel = null; fresh = true;
+      st = T.nextFloor(st); save(); mode = 'move'; sel = null; fresh = true; lastT = Date.now();
       show('play'); renderPlay(hint(), false);
     });
     $('share').addEventListener('click', share);
@@ -663,8 +658,8 @@
     $('to-cover').addEventListener('click', showCover);
     $('pause').addEventListener('click', function () { if ($('paused').classList.contains('show')) unpause(); else pause(); });
     $('resume').addEventListener('click', unpause);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
-    document.addEventListener('og:exit', function () { save(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { tick(); save(); } else lastT = Date.now(); });
+    document.addEventListener('og:exit', function () { tick(); save(); });
     showCover();
   }
 

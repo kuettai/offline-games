@@ -2,9 +2,10 @@
 // A run is 8 floors on a hex board of radius 4 (61 tiles, axial q,r, pointy top). Each turn you
 // act once (step, Leap, Throw, Bash), then every foe acts. Floors, foes and gifts come from the
 // run code (P-<5 digits>, Daily P-<yymmdd>); foes choose by fixed rules, so the same code and the
-// same taps give the same run.
+// same taps give the same run. Codes, the seeded hash and share / paste come from js/run.js.
 (function (root) {
   'use strict';
+  var Run = root.Run || (typeof require === 'function' ? require('../../js/run.js') : null);
   var R = 4, FLOORS = 8;
   var DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
   var CELLS = [], IDX = {};
@@ -48,33 +49,16 @@
   var GIFT_IDS = Object.keys(GIFTS);
   var MAX_HP = 6;
 
-  // ---- run codes and seeded numbers ----
-  function hash(s) {
-    var h = 2166136261;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
+  // ---- run codes and seeded numbers (js/run.js) ----
+  function parseCode(s) { var r = Run.parseCode('P', s); return r ? r.code : null; }
+  function isDaily(code) { var r = Run.parseCode('P', code); return !!(r && r.daily); }
+  function dailyCode(d) { return Run.dailyCode('P', d); }
+  function randomCode(rand) { return Run.randomCode('P', rand); }
+  // One number stream per (code, what, floor): 1 = a floor, 2 = its gifts.
+  function streamFor(code, what, floor) {
+    var r = Run.parseCode('P', code);
+    return Run.stream(Run.mix(r.seed, r.daily ? 1 : 0, what, floor));
   }
-  function rng(seed) {
-    var a = seed >>> 0;
-    return function () {
-      a = (a + 0x6D2B79F5) >>> 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function pad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
-  // 'P-30517', 'p30517', ' P-261204 ' -> canonical code, or null.
-  function parseCode(s) {
-    var m = /^\s*P\s*-?\s*(\d{5}|\d{6})\s*$/i.exec(String(s || ''));
-    return m ? 'P-' + m[1] : null;
-  }
-  function isDaily(code) { return /^P-\d{6}$/.test(code); }
-  function dailyCode(d) {
-    d = d || new Date();
-    return 'P-' + pad(d.getFullYear() % 100, 2) + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2);
-  }
-  function randomCode(rand) { return 'P-' + pad(Math.floor((rand || Math.random)() * 100000), 5); }
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -104,7 +88,7 @@
     return d;
   }
   function makeFloor(code, floor) {
-    var rand = rng(hash(code + '/f' + floor));
+    var rand = streamFor(code, 1, floor);
     var pick = function (arr) { return arr[Math.floor(rand() * arr.length)]; };
     var mixes = MIXES[floor], mix = mixes[Math.floor(rand() * mixes.length)];
     for (var attempt = 1; attempt <= 400; attempt++) {
@@ -454,7 +438,7 @@
 
   // ---- between floors ----
   function offerGifts(st) {
-    var rand = rng(hash(st.code + '/g' + st.floor));
+    var rand = streamFor(st.code, 2, st.floor);
     var pool = GIFT_IDS.filter(function (g) { return g === 'heart' ? st.max < MAX_HP : !has2(st, g); });
     var out = [];
     while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
@@ -498,35 +482,24 @@
   }
   // Deepest floor reached (the floor you are on or died on).
   function reached(st) { return st.won ? FLOORS : st.floor; }
-  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function dayLabel(code) {
-    var m = /^P-(\d\d)(\d\d)(\d\d)$/.exec(code);
-    if (!m) return '';
-    var d = new Date(2000 + +m[1], +m[2] - 1, +m[3]);
-    return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MO[d.getMonth()];
-  }
+  var fmt = Run.num;
+  function dayLabel(code) { var d = isDaily(code) && Run.codeDate(code); return d ? Run.dayLabel(d) : ''; }
+  // st.elapsed: play time in ms (the page adds it between taps).
   function shareText(st) {
-    var s = score(st), f = reached(st), bar = '';
+    var bar = '';
     for (var i = 1; i <= FLOORS; i++) bar += i <= (st.won ? FLOORS : st.cleared) ? '\u25a0' : '\u25a1';
-    return 'Tile Crawler' + (st.daily ? ' \u00b7 Daily ' + dayLabel(st.code) : '') + '\n' +
-      'Code ' + st.code + '\n' +
-      (st.won ? 'Won, all ' + FLOORS + ' floors' : 'Floor ' + f + ' of ' + FLOORS) + ' \u00b7 ' + fmt(s.total) + ' points \u00b7 ' + st.steps + ' steps\n' +
-      'Depth ' + bar;
+    return Run.shareText({ title: 'Tile Crawler', code: st.code, daily: st.daily, won: !!st.won, reached: reached(st), unit: 'floor',
+      score: score(st).total, timeMs: st.elapsed || 0, lines: [st.steps + ' steps', 'Depth ' + bar] });
   }
-  // Reads a shared result back: { code, floor, score, steps, won } or null.
+  // Reads a shared result back: { code, won, floor, score, time, steps } or null.
   function parseShare(text) {
-    text = String(text || '');
-    var c = /Code\s+(P-\d{5,6})/i.exec(text);
-    var w = /Won, all (\d+) floors/i.exec(text), f = /Floor\s+(\d+)\s+of\s+(\d+)/i.exec(text);
-    var p = /([\d,]+)\s+points/i.exec(text), s = /(\d+)\s+steps/i.exec(text);
-    if (!c || !(w || f) || !p) return null;
-    var code = parseCode(c[1]);
-    if (!code) return null;
-    var floor = w ? +w[1] : +f[1];
-    if (!(floor >= 1 && floor <= FLOORS)) return null;
-    return { code: code, floor: floor, score: +p[1].replace(/,/g, ''), steps: s ? +s[1] : 0, won: !!w };
+    var r = Run.parseResult(text, 'P');
+    if (!r) return null;
+    r.floor = r.won ? FLOORS : r.reached;
+    if (!(r.floor >= 1 && r.floor <= FLOORS)) return null;
+    var s = /(\d+)\s+steps/i.exec(String(text));
+    r.steps = s ? +s[1] : 0;
+    return r;
   }
 
   // ---- the guided first floor ----
@@ -612,7 +585,7 @@
 
   var T = {
     R: R, N: N, FLOORS: FLOORS, DIRS: DIRS, CELLS: CELLS, NB: NB, KINDS: KINDS, GIFTS: GIFTS, GUIDE: GUIDE,
-    at: at, dist: dist, lineDir: lineDir, hash: hash, rng: rng,
+    at: at, dist: dist, lineDir: lineDir,
     parseCode: parseCode, isDaily: isDaily, dailyCode: dailyCode, randomCode: randomCode, dayLabel: dayLabel,
     makeFloor: makeFloor, unfair: unfair, walkDist: walkDist, newRun: newRun,
     foeAt: foeAt, bombAt: bombAt, walkable: walkable, canHit: canHit, danger: danger, blast: blast,

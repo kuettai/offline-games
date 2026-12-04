@@ -210,3 +210,7 @@
 }
 #paused { background: var(--bg); }
 #paused .panel h2 { border-bottom: 3px double var(--fg); padding-bottom: 6px; margin-bottom: 10px; }
+/* 320 px: the cover rows may not push past the screen. */
+.stack { grid-template-columns: minmax(0, 1fr); }
+.btn.wide { flex-wrap: wrap; gap: 2px 8px; text-align: left; }
+.codebox .btn { flex: none; }

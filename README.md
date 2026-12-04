@@ -26,8 +26,9 @@ Three more games for two players on one phone, next to Chinese Chess:
 **Five Moves** (a 5 × 5 board where five move cards say how pieces may move) and
 **Sea Battle** (hide your ships, pass the phone, take turns firing) and
 **Tiny Kingdoms** (a small turn-based strategy game: grow cities, explore a fogged map, take the other capital).
-One game for one player in the **Adventure** group:
-**Dice Dungeon** (a dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight).
+Two games for one player in the **Adventure** group:
+**Dice Dungeon** (a dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight) and
+**Tile Crawler** (a hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor).
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
 The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
@@ -59,6 +60,7 @@ games/fivemoves/        index.html, fivemoves.css, fivemoves.js (logic), fivemov
 games/seabattle/        index.html, seabattle.css, seabattle.js (rules), seabattle-ui.js (setup, cover, battle)
 games/kingdoms/         index.html, kingdoms.css, kingdoms.js (rules, map generator), art.js (Rough.js sketches), kingdoms-ui.js (canvas map, panels, cover)
 games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), art.js (Rough.js sketches), dice-ui.js
+games/tile/             index.html, tile.css, tile.js (rules: board, floors, foes, skills, gifts, score, guide, bot), tile-ui.js (screens, SVG board)
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 games/letters/          index.html, letters.css, letters.js (solver, generator, codes, hints), letters-ui.js
 games/hidden/           index.html, hidden.css, hidden.js (solver, generator, codes, hints), hidden-ui.js
@@ -630,6 +632,60 @@ A dice roguelite for one player (v1.17.0). Our own rules, names and drawings.
   Stats `dice`: runs, runs won, streaks, best score, rooms, foes, bosses, daily runs.
 - **Balance**: `node tools/dice-sim.js 500` (a greedy bot, one move of lookahead).
 
+## Tile Crawler
+
+A hex-board roguelite for one player (v1.18.0). Our own rules, names and drawings.
+
+- **Board**: hexes of radius 4 (61 tiles). Pits (only Leap gets over), rocks (block
+  walking, arrows and spears), the stairs (a thick ink hex). 8 floors; floor 8 has no
+  stairs and the Warden instead.
+- **Turn**: you act once (step to a tile next to you, Leap, Throw or Bash), then every
+  foe acts. Foes act in a fixed order: bombs tick (a bomb at 0 blows up its 7 tiles,
+  foes too), then every foe that can reach you hits (all from where they stand), then
+  the rest move. You have 4 hearts.
+- **Fight by moving**: **stab** = step from a tile next to a foe to another tile next
+  to it; **lunge** = step straight at a foe 2 tiles away. Both beat it at once.
+- **Foes**: Footman (hits the 6 tiles around it, walks to you), Archer (a straight line
+  2-6 tiles; only rocks stop it; keeps about 3 away), Bomber (throws a bomb next to
+  you, fuse 2; rests 2 turns), Warden (floor 8: hits around it, 3 blows, skips its turn
+  after a blow, calls a Footman every 5 turns). Foes start 4+ tiles from you.
+  Mixes per floor are in `MIXES` (2 foes on floor 1 up to 9 on floor 7).
+- **Red tiles**: a tile is red (hatched, red edge) when ending your turn there gets you
+  hit, from foes as they stand now. Tap a tile: the board shows what that step does
+  ("Lunge: kills", "−1 heart", "Stairs", "Safe"); tap it again to do it. The preview
+  runs the real rules (`Tile.act`), so it is exact.
+- **Taps at 320 px**: hexes are about 32 px. A tap goes to the nearest tile you can act
+  on within one hex width of its centre, so each step has a target about twice the
+  hex; a wrong first tap only previews. Keys: arrows pick, Enter goes, Esc clears, P pauses.
+- **Skills**: Leap (jump 2, over pits and rocks; rests 4 turns), Throw (the spear flies
+  4 tiles, beats the first foe; walk over it to pick it up; into a pit it is gone for
+  the floor), Bash (push a foe or bomb 1 tile; the foe skips its turn, into a pit it
+  falls; rests 3 turns).
+- **Stairs**: pick 1 of 3 gifts (Extra heart up to 6, Long Leap, Quick Leap, Shock Leap,
+  Homing Spear, Far Throw, Quick Bash), or heal 1. Then a ladder of the 8 floors and
+  what the next one holds.
+- **Score**: 100 a floor, 30 a foe, 50 a floor with no hit, 40 a floor in under 25 steps,
+  300 for the Warden.
+- **Codes**: `P-` + 5 digits, Daily `P-yymmdd` (js/run.js). A floor is drawn from
+  `Run.stream(Run.mix(seed, daily, 1, floor))`, gifts from `(seed, daily, 2, floor)`.
+  A floor is redrawn until it is fair: stairs reachable and 6+ away, no foe can hit the
+  start, 3+ safe first steps (tested over 500 codes x 8 floors). Foes choose by fixed
+  rules, so the same code and the same taps give the same run. NEVER change `MIXES`,
+  the draw order or the foe rules once shipped (tests pin P-30517 and P-261204).
+- **Share / compare**: share text from `Run.shareText` (code, Won / Lost on floor N,
+  points, time, steps, a depth bar); **Paste a result** for the same code fills
+  **On this code** (`og.tile.results.v1`), once per result.
+- **Guided floor**: the first run starts with a fixed practice floor (5 steps: tap to
+  preview and step, stab, lunge, the Archer's line, the stairs). Foes sleep until their
+  step; you cannot lose there. Skip any time; replay from How to play. Done is kept
+  in `og.tile.guide.v1`.
+- **Save**: `og.tile.v1` after every turn; the cover's Continue (and the menu's) resumes.
+  Your runs (today's Daily, deepest floor, runs to the bottom): `og.tile.runs.v1`.
+  Stats `tile`: runs, runs to the bottom, streaks, best score, floors, foes, daily runs.
+- **Balance**: a one-move-deep bot (`Tile.botRun`) over 120 codes reaches floor 8 in
+  95% and wins 83% (`tests/logic-tile.test.js` prints it). The bot sees every blow,
+  as a careful player does; a first-time player will lose more.
+
 ## Letter Sums
 
 A cryptarithm: an addition written in letters, like a school worksheet.
@@ -1115,6 +1171,7 @@ node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rul
 node --test tests/logic-tune.test.js    # v1.13.0: Nonogram Hard (100 seeds per size unique + difficulty floor), 20/25 sizes, old N/R codes; Hive common band, bonus, B codes, old V letters; Codewords clues for every Q8/Q9 word, none holds its answer, Q8/Q9 unique, old Q4-Q7 codes
 node --test tests/logic-kingdoms.test.js   # Tiny Kingdoms: map generator same + fair for 200 seeds per size, codes, movement + tech gates, combat + strike back, capture, techs, growth + rewards, turns + score, fog, save/load
 node --test tests/logic-dice.test.js   # Dice Dungeon + js/run.js: codes, pinned seeds, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
+node --test tests/logic-tile.test.js   # Tile Crawler: board, codes, same code = same run, 500 codes x 8 floors fair, stab, lunge, each foe's reach, bombs, Leap/Throw/Bash, Warden, gifts, share/paste, guide, save, bot balance
 node --test tests/logic-changelog.test.js  # What's new: CACHE_VERSION has an entry, newest first, short items
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
@@ -1154,6 +1211,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-seabattle-defenses.js /tmp/seabat
 NODE_PATH=/path/to/node_modules node tests/e2e-kingdoms.js /tmp/kingdoms-out /tmp/kingdoms-shots
 # Dice Dungeon: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-dice.js /tmp/dice-out /tmp/dice-shots
+# Tile Crawler: cover, guided floor (tap to preview, tap to step), wide hit area, red tiles, Lunge preview, Leap/Throw/Bash, stairs gift + going down, reload + Continue, Pause, Exit, a lost run, share + paste, Same code again, guide replay + Skip, ?daily, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-tile.js /tmp/tile-out /tmp/tile-shots
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:

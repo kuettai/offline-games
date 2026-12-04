@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.17.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.18.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.18.0', date: '2026-12-04', items: [
+      'New game: Tile Crawler, in the Adventure group. Step one tile a turn on a hex board, beat foes by moving, and find the stairs down 8 floors.',
+      'Red striped tiles show where you get hit next. Tap a tile to see what a step does, tap again to go.',
+      'A short guided floor teaches you how to play. Run codes like P-30517 and a Daily run work like Dice Dungeon\u2019s.'
+    ] },
     { version: 'v1.17.0', date: '2026-12-04', items: [
       'New game: Dice Dungeon, in a new Adventure group. Roll dice, put them on your gear, beat a foe in each room and climb 3 floors to the Bone King.',
       'A short practice fight shows you how to play. Replay it any time from How to play.',

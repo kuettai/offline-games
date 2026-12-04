@@ -98,7 +98,7 @@ Princeton University and LICENSEE agrees to preserve same.
 
 ## Rough.js (`js/vendor/rough.min.js`, v1.14.0)
 
-Used by Sea Battle (`games/seabattle/sketch.js`) to draw the hand-drawn ships, Tiny Kingdoms (`games/kingdoms/art.js`) and Dice Dungeon (`games/dice/art.js`).
+Used by Sea Battle (`games/seabattle/sketch.js`) to draw the hand-drawn ships, Tiny Kingdoms (`games/kingdoms/art.js`), Dice Dungeon (`games/dice/art.js`) and Tile Crawler (`games/tile/tile-ui.js`, the cover sketch).
 Version 4.6.6, the file `bundled/rough.js` of the npm package `roughjs`
 (<https://www.npmjs.com/package/roughjs>, source <https://github.com/rough-stuff/rough>),
 unmodified apart from a one-line comment on top.

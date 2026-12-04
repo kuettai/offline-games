@@ -7,6 +7,20 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.18.0
+
+- **New game: Tile Crawler** (in the **Adventure** group, after Dice Dungeon). A one-player hex-board roguelite; our own rules, names and art.
+  - A run is 8 floors on a hex board of 61 tiles with pits, rocks and stairs. Each turn you step one tile (or use a skill), then every foe acts. 4 hearts.
+  - Fight by moving: **stab** (step from next to a foe to another tile next to it) and **lunge** (step straight at a foe 2 tiles away). Skills: Leap (jump 2), Throw (the spear; pick it up again), Bash (push 1 tile; into a pit it falls), each with a rest.
+  - Foes: Footman (hits the 6 tiles around it), Archer (a straight line, 2-6 tiles), Bomber (a bomb with a 2-turn fuse, 7 tiles), more of them deeper; the Warden on floor 8 (3 blows, calls Footmen). Every tile you would be hit on is red (hatched with a red edge).
+  - Tap a tile to see what the step does ("Lunge: kills", "−1 heart", "Safe"), tap again to go. A tap goes to the nearest tile you can act on within one hex, so taps work at 320 px.
+  - On the stairs pick 1 of 3 gifts (extra heart, Long / Quick / Shock Leap, Homing Spear, Far Throw, Quick Bash) or heal 1.
+  - Seeded runs: `P-` + 5 digits, Daily `P-yymmdd`, through `js/run.js`. The same code gives the same floors, foes and gifts, and foes always choose the same way. Every floor is checked fair (stairs reachable, no hit on the first step).
+  - Score: 100 a floor, 30 a foe, 50 a floor with no hit, 40 a quick floor, 300 for the Warden. Share text with the code; **Paste a result** fills **On this code**.
+  - A guided first floor before the first run (step, stab, lunge, the Archer, the stairs); skip any time, replay from How to play. How to play has small pictures.
+  - Save and resume mid-run (Continue), Pause, Exit, Effects; Stats entry `tile` (runs, runs to the bottom, best score, floors, foes, daily runs); the Daily is in the menu's Today.
+- `tests/logic-tile.test.js` (19 tests incl. 500 codes x 8 floors fair and a bot balance check), `tests/e2e-tile.js`; menu, exit and games tests count 20 games and 13 Today chips.
+
 ## v1.17.0
 
 - **New game: Dice Dungeon** (new **Adventure** group, between Quick play and Two players). A one-player dice roguelite; our own rules, names and art.

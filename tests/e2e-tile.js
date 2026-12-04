@@ -252,15 +252,24 @@ function scene(me, foes, extra = {}) {
   await page.waitForSelector('#end.on', { timeout: 3000 });
   check((await page.textContent('#e-title')).includes('An Archer on floor 3'), 'the end says what got you');
   const share = await page.textContent('#sharebox');
-  check(share.includes('Code P-30517') && share.includes('Floor 3 of 8'), 'the share text has the code and the floor');
+  check(share.includes('Code P-30517') && share.includes('Lost on floor 3') && /\d+ steps/.test(share), 'the share text has the code, the floor and the steps');
   const r = await page.evaluate(() => JSON.parse(localStorage.getItem('og.tile.runs.v1')));
-  check(r.runs === 1 && r.deepest === 3 && r.codes['P-30517'].me.floor === 3, 'the run is recorded (runs 1, deepest floor 3)');
+  const res = await page.evaluate(() => JSON.parse(localStorage.getItem('og.tile.results.v1')));
+  check(r.runs === 1 && r.deepest === 3 && res['P-30517'][0].who === 'You' && res['P-30517'][0].reached === 3, 'the run is recorded (runs 1, deepest floor 3, On this code row in og.tile.results.v1)');
   check(await page.evaluate(() => { const g = (JSON.parse(localStorage.getItem('og.stats.v1')) || { games: {} }).games.tile; return !!g && g.played === 1; }), 'Stats counts the run');
   await page.click('#paste');
-  await page.fill('#paste-in', 'Tile Crawler\nCode P-30517\nFloor 6 of 8 · 1,480 points · 131 steps\nDepth ■■■■■□□□');
+  await page.fill('#paste-in', 'Tile Crawler\nCode P-30518\nLost on floor 6 · 1,480 points · 7:12\n131 steps');
+  await page.click('#paste-ok');
+  check((await page.textContent('#paste-err')).includes('P-30518'), 'a result for another code is refused');
+  await page.fill('#paste-in', 'Tile Crawler\nCode P-30517\nLost on floor 6 · 1,480 points · 7:12\n131 steps\nDepth ■■■■■□□□');
   await page.click('#paste-ok');
   await page.waitForTimeout(100);
-  check(await page.evaluate(() => document.querySelectorAll('#versus tr').length) === 2 && (await page.textContent('#versus')).includes('1,480'), 'Paste a result fills "On this code"');
+  check(await page.evaluate(() => document.querySelectorAll('#versus tr').length) === 2 && (await page.textContent('#versus')).includes('1,480') && (await page.textContent('#versus')).includes('Pasted 1'), 'Paste a result fills "On this code"');
+  await page.click('#paste');
+  await page.fill('#paste-in', 'Tile Crawler\nCode P-30517\nLost on floor 6 · 1,480 points · 7:12\n131 steps');
+  await page.click('#paste-ok');
+  check((await page.textContent('#paste-err')).includes('already'), 'the same result is added once');
+  await page.click('#paste-x');
   await page.click('#paste');
   await page.fill('#paste-in', 'nothing here');
   await page.click('#paste-ok');
@@ -287,7 +296,7 @@ function scene(me, foes, extra = {}) {
   await page.goto(GAME + '?daily');
   await page.waitForSelector('#play.on');
   s = await st();
-  check(s.code === T.dailyCode() && s.daily && (await page.textContent('#p-floor')).includes('Daily'), '?daily starts today\'s run with the Daily tag');
+  check(s.code === T.dailyCode() && s.daily && await page.isVisible('#daily-tag'), '?daily starts today\'s run with the Daily tag');
 
   // ---- dark ----
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -318,6 +327,9 @@ function scene(me, foes, extra = {}) {
   await p2.goto(GAME);
   await p2.evaluate(() => localStorage.setItem('og.tile.guide.v1', '1'));
   await p2.reload();
+  const cw = await p2.evaluate(() => document.documentElement.scrollWidth);
+  check(cw <= 320, '320 px: the cover fits (' + cw + ')');
+  await p2.screenshot({ path: path.join(SHOTS, 'tile-1-cover-light-320.png'), fullPage: true });
   await p2.fill('#code-in', 'P-30517');
   await p2.click('#play-code');
   await p2.waitForSelector('#play.on');

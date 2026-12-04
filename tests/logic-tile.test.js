@@ -12,6 +12,9 @@ function bare(me, foes, extra = {}) {
   st.nextId = st.foes.length + 1;
   return Object.assign(st, extra);
 }
+// Pinned once (v1.18.0): changing these means existing codes give other floors.
+const PIN_A = '54|8|2.36|38.45.18.21|foot9.foot11';
+const PIN_B = '58|1|21.25.33.32|47.7.0.43|foot35.foot22';
 const codes = (n) => Array.from({ length: n }, (_, i) => 'P-' + String((i * 7919 + 13) % 100000).padStart(5, '0'));
 
 test('board: radius 4 has 61 tiles, neighbours, distances and lines', () => {
@@ -29,6 +32,7 @@ test('codes: parse, daily from the date, random has 5 digits', () => {
   assert.equal(T.parseCode('P-261204'), 'P-261204');
   assert.equal(T.parseCode('P-1234'), null);
   assert.equal(T.parseCode('R-30517'), null);
+  assert.equal(T.parseCode('P-261399'), null);   // no month 13
   assert.equal(T.dailyCode(new Date(2026, 11, 4)), 'P-261204');
   assert.equal(T.isDaily('P-261204'), true);
   assert.equal(T.isDaily('P-30517'), false);
@@ -220,20 +224,30 @@ test('stairs: gift of 1 of 3 from the code, heal or take, then the next floor', 
   assert.deepEqual(T.floorFoes('P-30517', 8).includes('the Warden'), true);
 });
 
-test('share text round-trips through Paste a result', () => {
+test('share text (js/run.js format) round-trips through Paste a result', () => {
   const st = T.botRun('P-261204');
+  st.elapsed = 83000;
   const txt = T.shareText(st);
-  assert.match(txt, /^Tile Crawler · Daily Fri 4 Dec\nCode P-261204\n/);
+  assert.match(txt, /^Tile Crawler · Daily Fri 4 Dec\nCode P-261204\n(Won|Lost on floor \d) · [\d,]+ points · 1:23\n\d+ steps\nDepth [■□]{8}$/);
   const p = T.parseShare(txt);
   assert.equal(p.code, 'P-261204');
   assert.equal(p.floor, T.reached(st));
   assert.equal(p.score, T.score(st).total);
   assert.equal(p.steps, st.steps);
   assert.equal(p.won, !!st.won);
-  assert.deepEqual(T.parseShare('Tile Crawler\nCode P-30517\nFloor 5 of 8 · 1,120 points · 96 steps\nDepth ■■■■□□□□'),
-    { code: 'P-30517', floor: 5, score: 1120, steps: 96, won: false });
+  assert.equal(p.time, '1:23');
+  const lost = T.parseShare('Tile Crawler\nCode P-30517\nLost on floor 5 · 1,120 points · 9:05\n96 steps\nDepth ■■■■□□□□');
+  assert.deepEqual([lost.code, lost.floor, lost.score, lost.steps, lost.won, lost.time], ['P-30517', 5, 1120, 96, false, '9:05']);
   assert.equal(T.parseShare('hello'), null);
-  assert.equal(T.parseShare('Code P-30517\nFloor 9 of 8 · 5 points'), null);
+  assert.equal(T.parseShare('Code R-30517\nWon · 5 points · 1:00'), null);   // a Dice Dungeon code
+  assert.equal(T.parseShare('Code P-30517\nLost on floor 9 · 5 points · 1:00'), null);
+});
+
+test('codes and floors come from js/run.js: pinned floor 1 of P-30517 and P-261204', () => {
+  const pin = (c) => { const f = T.makeFloor(c, 1); return [f.start, f.stairs, f.pits.join('.'), f.rocks.join('.'), f.foes.map((x) => x.k + x.at).join('.')].join('|'); };
+  assert.equal(pin('P-30517'), PIN_A);
+  assert.equal(pin('P-261204'), PIN_B);
+  assert.notEqual(pin('P-00101'), pin('P-000101'));   // a daily and a random code with the same digits differ
 });
 
 test('guide: steps advance as each foe is beaten; you cannot lose there', () => {
