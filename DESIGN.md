@@ -134,3 +134,12 @@ iOS shows Iowan Old Style and SF; Android shows Noto Serif and Roboto; Windows s
 - Mini-map: 4px a square, 1.5px ink frame, the view as an ink box; bottom left, top left while the selection is under it. Zoom: two 44px paper buttons bottom right.
 - Panel under the map: serif title, muted stats line, a ruled top; Train buttons 4 across (2 at 360px and below), locked ones `--card-2` with the reason; level rewards as 3 pencil-bordered buttons. Techs: a paper sheet over the map, 3 branch columns; learned = ink with a tick, affordable = 2px pencil border, too dear = plain, locked = `--card-2` with a lock.
 - Band, cover, end screen and record follow the two-player look above.
+
+## Dice Dungeon (v1.17.0)
+- Status row as Sudoku: muted "Floor 2 · Room 3" + the red Daily tag, the run code in mono 700, Turn / Floor in serif right, a 44px Pause.
+- Foe: a 92px paper box with a Rough.js pencil sketch (64px at 360px and below), serif name, a 14px ink health bar in a 1.5px frame; damage dealt this turn is a red hatch from the new end to the turn's start, with "−5" in spot red. Next move: a spot-red chip with a 4px left rule ("Next: Bite 4"); guard and a netted foe use the calm line style. Guard and Burn are small bordered tags beside "Health".
+- You: serif "You", a pencil health bar, a pencil "Block N" chip.
+- Gear: 2 columns of paper cards, a 3px top rule (ink = attack, pencil = defence, muted = tool); serif name, the dice that fit in a mono tag (any, 1–3, 2+, 6, odd, even); a 60px dashed slot (46px at 320); a die that fits lights the slot (3px pencil, 12% pencil wash), the rest drop to 55%. A used card is 50%. Cleaver shows its two halves.
+- Dice: paper squares with a 2px ink frame and a 2px ink drop, ink pips; 52px (40px at 360px and below). Lifted: tilted, raised, a 3px pencil ring. A dragged die follows the finger 34px above it. Dice drop in on each roll (none with reduced motion). The tray and End turn stick to the bottom under a double rule.
+- Map: 40px paper squares on dotted paths; done = ink, You = ink with a pencil ring, can go = dashed pencil, picked = solid pencil with a wash, boss 48px with a spot crown. Legend under it, then your health, dice and gear chips, and one ink button naming the room.
+- Pick, run over, share box, On this code table: as the mock (`offline-apps-design/mock-roguelite/`). The practice hint is a pencil box with a 4px left rule; the hinted card and die get a pencil ring.

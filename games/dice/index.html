@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dice Dungeon · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="dice.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-sword" viewBox="0 0 24 24"><path d="M20 4 9.5 14.5M20 4h-4.5M20 4v4.5M6.5 12.5l5 5M4 20l3.5-3.5"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></symbol>
+      <symbol id="i-split" viewBox="0 0 24 24"><path d="M4 6h6v12H4zM14 6h6v12h-6zM12 2v20"/></symbol>
+      <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 0-2 0-4 0-6z"/></symbol>
+      <symbol id="i-bite" viewBox="0 0 24 24"><path d="M4 6h16l-2.5 8-2.5-3-3 6-3-6-2.5 3z"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></symbol>
+      <symbol id="i-chest" viewBox="0 0 24 24"><path d="M4 11h16v8H4zM4 11V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M11 14h2"/></symbol>
+      <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 18l1.5-10 4.5 4.5L12 6l2 6.5L18.5 8 20 18z"/></symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M12 12h.01" stroke-width="3"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="i-daggers" viewBox="0 0 24 24"><path d="M5 3l7 9M19 3l-7 9M4 9l4-1M20 9l-4-1M8.5 14.5 6 20M15.5 14.5 18 20"/></symbol>
+      <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 5h9v5H5zM10 10l8.5 9.5"/></symbol>
+      <symbol id="i-spear" viewBox="0 0 24 24"><path d="M4 20 16 8M14 4l6 0 0 6-4-2z"/></symbol>
+      <symbol id="i-bow" viewBox="0 0 24 24"><path d="M6 3c8 3 8 15 0 18M6 3v18M4 12h15M16 9l3 3-3 3"/></symbol>
+      <symbol id="i-buckler" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19 13 11"/></symbol>
+      <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5"/></symbol>
+      <symbol id="i-stone" viewBox="0 0 24 24"><path d="M3 15l4-6h11l3 6-4 4H6z"/><path d="M12 3v5M9.5 5.5 12 3l2.5 2.5"/></symbol>
+      <symbol id="i-net" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20M4 12h16M12 4v16M4 4h16v16H4z"/></symbol>
+      <symbol id="i-bomb" viewBox="0 0 24 24"><circle cx="11" cy="14" r="7"/><path d="M15 8l2-2M17 6c1-2 3-2 4-1"/></symbol>
+      <symbol id="i-fang" viewBox="0 0 24 24"><path d="M5 4h14l-3 4-2 11-2-8-2 8-2-11z"/></symbol>
+      <symbol id="i-thorns" viewBox="0 0 24 24"><path d="M12 5l6 2.5v4.5c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8V7.5zM12 1v4M20 5l-2 2.5M4 5l2 2.5M22 12h-4M2 12h4"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 3l2.5 6.5H21l-5.3 4 2 6.5L12 16l-5.7 4 2-6.5L3 9.5h6.5z"/></symbol>
+      <symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    </defs>
+  </svg>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Dice Dungeon</h1>
+    <span></span>
+  </header>
+  <main class="dd wrap" id="dd">
+    <!-- Status row of the map, fight and pick screens (as in Sudoku): run code left, floor / turn and Pause right. -->
+    <div class="status" id="status" hidden>
+      <div class="left">
+        <span class="lbl"><span id="st-lbl"></span> <span class="tag" id="daily-tag" hidden>Daily</span></span>
+        <span class="code" id="st-code"></span>
+      </div>
+      <div class="right">
+        <div class="stat"><small id="st-k">Floor</small><span class="big" id="st-v"></span></div>
+        <button id="pause" class="btn pause" type="button" aria-label="Pause" title="Pause (P)"><svg class="ic" fill="none" stroke="currentColor" stroke-linecap="round"><use href="#i-pause"/></svg></button>
+        <button id="skip" class="btn" type="button" hidden>Skip</button>
+      </div>
+    </div>
+
+    <!-- 1. Cover -->
+    <section class="screen" id="cover" aria-label="Start">
+      <svg class="cover-art" id="art-cover" viewBox="0 0 300 170" role="img" aria-label="A die and a sword in front of a dungeon door"></svg>
+      <p class="intro">Roll your dice. Put them on your gear. Beat one foe a room.</p>
+      <div class="stack">
+        <button class="btn wide primary" id="continue" type="button" hidden>Continue run <span class="sub" id="continue-sub"></span></button>
+        <button class="btn wide" id="new" type="button">New run <span class="sub">3 floors · about 20 min</span></button>
+        <button class="btn wide" id="daily" type="button"><span><span class="tag">Daily</span> <span id="daily-day"></span></span> <span class="sub code" id="daily-code"></span></button>
+        <form class="codebox" id="codeform"><input id="code-in" aria-label="Run code" placeholder="Run code, like R-48213" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"><button class="btn" type="submit">Play code</button></form>
+        <p class="note err" id="code-err" role="alert"></p>
+      </div>
+      <h2 class="rule-h">Your runs <small>this phone</small></h2>
+      <ul class="rows" id="myruns"></ul>
+    </section>
+
+    <!-- 2. Floor map -->
+    <section class="screen" id="map" aria-label="Floor map">
+      <p class="msg" id="map-msg">Pick the next room. Paths only go up.</p>
+      <svg class="fmap" id="fmap" viewBox="0 0 300 340" role="group" aria-label="Floor map"></svg>
+      <div class="legend">
+        <span><svg><use href="#i-sword"/></svg>Fight</span>
+        <span><svg><use href="#i-chest"/></svg>Chest</span>
+        <span><svg><use href="#i-fire"/></svg>Rest (heal)</span>
+        <span><svg><use href="#i-crown"/></svg>Boss</span>
+      </div>
+      <div class="me-row">
+        <span class="who">You</span>
+        <div><div class="hp me"><b id="map-hpbar"></b></div><div class="hpline"><span>Health</span><span id="map-hp"></span></div></div>
+        <span class="chip" id="map-dice"></span>
+      </div>
+      <div class="gearline" id="gearline"></div>
+      <button class="btn wide primary" id="go" type="button" disabled>Pick a room</button>
+    </section>
+
+    <!-- 3. Fight -->
+    <section class="screen" id="fight" aria-label="Fight">
+      <div class="foe">
+        <svg class="art" id="foe-art" viewBox="0 0 100 100" role="img"></svg>
+        <div>
+          <h2><span id="foe-name"></span> <small id="foe-where"></small></h2>
+          <div class="hp" id="foe-hpbox"><b id="foe-hpbar"></b><span class="cut" id="foe-cut"></span></div>
+          <div class="hpline"><span>Health <span id="foe-fx"></span></span><span id="foe-hp"></span></div>
+          <span class="intent" id="intent"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use id="intent-ic" href="#i-bite"/></svg><span id="intent-t"></span></span>
+        </div>
+      </div>
+      <div class="me-row" id="me-row">
+        <span class="who">You</span>
+        <div><div class="hp me"><b id="me-hpbar"></b></div><div class="hpline"><span>Health</span><span id="me-hp"></span></div></div>
+        <span class="chip pencil" id="me-block"><svg fill="none" stroke="currentColor" stroke-width="2"><use href="#i-shield"/></svg><span id="me-block-n">Block 0</span></span>
+      </div>
+      <div class="gear" id="gear" aria-label="Your gear"></div>
+      <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
+      <div class="trayrow" id="trayrow">
+        <div class="tray" id="tray" aria-label="Your dice"></div>
+        <button class="btn primary" id="end" type="button">End turn</button>
+      </div>
+    </section>
+
+    <!-- 4. Pick (after a fight, a chest, a rest) -->
+    <section class="screen" id="pick" aria-label="Pick one">
+      <div class="banner" id="pk-banner"></div>
+      <h2 class="rule-h"><span id="pk-h">Pick one</span> <small id="pk-sub">the rest are gone</small></h2>
+      <div class="picks" id="picks"></div>
+      <div id="drop" hidden>
+        <h2 class="rule-h">Drop one card <small>you carry up to 6</small></h2>
+        <div class="gearline" id="drop-list"></div>
+      </div>
+      <p class="note" id="pk-note">You carry up to 6 cards. A 7th means you drop one.</p>
+      <button class="btn wide primary" id="take" type="button" disabled>Pick one</button>
+      <button class="btn wide ghost" id="pass" type="button">Take nothing</button>
+    </section>
+
+    <!-- 5. Run over -->
+    <section class="screen" id="over" aria-label="Run over">
+      <div class="banner" id="ov-banner"></div>
+      <div class="coderow"><span class="tag" id="ov-tag">Daily</span><span class="code" id="ov-code"></span><span class="muted" id="ov-day"></span></div>
+      <div class="score-big"><b id="ov-score"></b><small>Score</small></div>
+      <ul class="rows" id="ov-rows"></ul>
+      <h2 class="rule-h">On this code <small>this phone + pasted</small></h2>
+      <table class="versus">
+        <thead><tr><th>Who</th><th>Floor</th><th>Score</th><th>Time</th></tr></thead>
+        <tbody id="versus"></tbody>
+      </table>
+      <div class="sharebox" id="sharebox"></div>
+      <div class="row2">
+        <button class="btn primary" id="share" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-share"/></svg> Share</button>
+        <button class="btn" id="paste" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-copy"/></svg> Paste a result</button>
+      </div>
+      <form class="pastebox" id="pastebox" hidden>
+        <label for="paste-in" class="note">Paste the text someone sent you:</label>
+        <textarea id="paste-in" rows="4" spellcheck="false"></textarea>
+        <p class="note err" id="paste-err" role="alert"></p>
+        <div class="row2"><button class="btn primary" type="submit">Add to the table</button><button class="btn" type="button" id="paste-x">Close</button></div>
+      </form>
+      <p class="note">Same code, same rooms, foes and rolls. Send it, then compare.</p>
+      <div class="row2" style="margin-top:8px">
+        <button class="btn" id="again" type="button">Same code again</button>
+        <button class="btn" id="tocover" type="button">New run</button>
+      </div>
+    </section>
+
+    <!-- Tutorial end card -->
+    <section class="screen" id="tutdone" aria-label="Practice done">
+      <div class="banner">You won!<small>That was the practice fight</small></div>
+      <p class="intro">After each fight you pick a reward. Then you walk to the next room. Beat the boss at the top of each floor. Three floors win the run.</p>
+      <button class="btn wide primary" id="tut-go" type="button">Start my run</button>
+    </section>
+
+    <!-- Pause: hides the screen under it. -->
+    <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+      <h2 id="pause-title">Paused</h2>
+      <dl class="result">
+        <dt>Run</dt><dd id="pz-code" class="code"></dd>
+        <dt>Floor</dt><dd id="pz-floor"></dd>
+        <dt>Time</dt><dd id="pz-time"></dd>
+      </dl>
+      <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg> Resume</button>
+      <button id="pz-cover" class="btn ghost" type="button">Start screen (the run is kept)</button>
+    </div>
+
+    <details class="howto" id="howto">
+      <summary><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev"/></svg> How to play</summary>
+      <div class="howto-body">
+        <ol class="guide">
+          <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-die" x="6" y="12" width="32" height="32" rx="6"/><circle class="g-pip" cx="14" cy="20" r="3"/><circle class="g-pip" cx="22" cy="28" r="3"/><circle class="g-pip" cx="30" cy="36" r="3"/><rect class="g-die" x="54" y="12" width="32" height="32" rx="6"/><circle class="g-pip" cx="62" cy="20" r="3"/><circle class="g-pip" cx="78" cy="36" r="3"/><circle class="g-pip" cx="62" cy="36" r="3"/><circle class="g-pip" cx="78" cy="20" r="3"/></svg>
+            <span><b>Roll.</b> Each turn you roll your dice (4 at the start).</span></li>
+          <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-die" x="4" y="16" width="24" height="24" rx="5"/><circle class="g-pip" cx="16" cy="28" r="2.6"/><path class="g-arrow" d="M32 28h18m-5-5 5 5-5 5"/><rect class="g-card" x="56" y="4" width="36" height="48" rx="3"/><path class="g-ink" d="M64 14l20 0"/><rect class="g-slot" x="64" y="22" width="20" height="20" rx="4"/></svg>
+            <span><b>Put dice on gear.</b> Drag a die onto a card, or tap the die and then the card. The small box on a card says which dice fit: <b>any</b>, <b>1–3</b>, <b>2+</b>, <b>6</b>, odd or even.</span></li>
+          <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-intent" x="4" y="16" width="88" height="24" rx="3"/><path class="g-spot" d="M10 22h14l-2 7-2-2-3 5-3-5-2 2z"/><text class="g-t" x="30" y="33">Next: Bite 4</text></svg>
+            <span><b>Watch the red box.</b> It shows the foe’s next move. Block a hit with Shield, or win first.</span></li>
+          <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-btn" x="20" y="14" width="56" height="28" rx="3"/><text class="g-t2" x="48" y="33">End turn</text></svg>
+            <span><b>End turn.</b> Dice you did not use are lost. The foe moves, then you roll again.</span></li>
+          <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
+            <span><b>Win, pick, walk on.</b> After a fight pick one reward: new gear, an upgrade (+) or health. Chests give a pick, camps heal. The boss waits at the top of each floor.</span></li>
+        </ol>
+        <table class="utable" aria-label="Starting gear">
+          <thead><tr><th>Card</th><th>Takes</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><th>Sword</th><td>any</td><td>Deal the die as damage.</td></tr>
+            <tr><th>Shield</th><td>1–3</td><td>Block that much of the next hit.</td></tr>
+            <tr><th>Cleaver</th><td>2+</td><td>Cut a die in two (a 5 gives a 2 and a 3).</td></tr>
+            <tr><th>Torch</th><td>6</td><td>The foe burns 2 every turn. Once a fight.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">Each card takes one die a turn (some say twice). A foe’s Guard soaks up your damage until its next move. Block lasts one turn. Score: 50 a room, 60 a foe, 20 a fight won in 3 turns or less, 20 for each health left when you win.</p>
+        <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today.</p>
+        <button class="btn" id="practice" type="button">Practice fight</button>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a hit, a win and a new best (all games)">Effects</button>
+    </div>
+  </main>
+  <div class="ghost-die" id="ghost" aria-hidden="true" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/run.js"></script>
+  <script src="../../js/vendor/rough.min.js"></script>
+  <script src="art.js"></script>
+  <script src="dice.js"></script>
+  <script src="dice-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

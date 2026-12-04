@@ -26,6 +26,8 @@ Three more games for two players on one phone, next to Chinese Chess:
 **Five Moves** (a 5 × 5 board where five move cards say how pieces may move) and
 **Sea Battle** (hide your ships, pass the phone, take turns firing) and
 **Tiny Kingdoms** (a small turn-based strategy game: grow cities, explore a fogged map, take the other capital).
+One game for one player in the **Adventure** group:
+**Dice Dungeon** (a dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight).
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
 The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
@@ -56,6 +58,8 @@ games/stacktac/         index.html, stacktac.css, stacktac.js (rules), stacktac-
 games/fivemoves/        index.html, fivemoves.css, fivemoves.js (logic), fivemoves-ui.js
 games/seabattle/        index.html, seabattle.css, seabattle.js (rules), seabattle-ui.js (setup, cover, battle)
 games/kingdoms/         index.html, kingdoms.css, kingdoms.js (rules, map generator), art.js (Rough.js sketches), kingdoms-ui.js (canvas map, panels, cover)
+games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), art.js (Rough.js sketches), dice-ui.js
+js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 games/letters/          index.html, letters.css, letters.js (solver, generator, codes, hints), letters-ui.js
 games/hidden/           index.html, hidden.css, hidden.js (solver, generator, codes, hints), hidden-ui.js
 games/calcudoku/        index.html, calcudoku.js (cages, generator), calcudoku-ui.js (board drawing)
@@ -74,6 +78,7 @@ tools/word-lists/       builds games/word/words.js from the 12dicts lists (not s
 tools/words/            builds js/words/words-data.js from the 12dicts lists; block.txt; hive-common.js builds games/hive/common.js (not shipped)
 tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + curated-clues.txt + names.js) (not shipped)
 tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Word Hive and Codewords changes (not shipped)
+tools/dice-sim.js       Dice Dungeon balance: a greedy bot plays many codes (not shipped)
 tools/word-shots.js     screenshots of the three word games (not shipped)
 BACKLOG.md              ideas for later
 LICENSES.md             where the word lists come from, and their licence
@@ -581,6 +586,50 @@ or have the higher score after the turn limit (20, 30 by default, 50, or none).
   Stats `kingdoms`: games, Player 1 / 2 wins, draws, turns (average on the end
   screen), wins by capital, biggest empire (cities) per size.
 
+## Dice Dungeon
+
+A dice roguelite for one player (v1.17.0). Our own rules, names and drawings.
+
+- **Run**: 3 floors. Each floor is a map of 9 rooms on fixed paths
+  (start, 2, 3, 2, boss), so every path is 5 rooms and a run is 15 rooms.
+  Rooms: fight (the start room is always one), chest (pick 1 of 3), camp
+  (heal 40% of max health, or upgrade one of two cards), boss. Each row
+  has a fight, row 1 has no camp, row 3 has a camp. A new floor gives back
+  a third of the health you lost.
+- **Fight**: at the start of each turn you roll your dice (4 to start, 6 at
+  most). Drag a die onto a gear card, or tap the die and then the card. A card
+  takes one die a turn unless it says twice; some work once a fight. The foe
+  shows its next move (hit, guard, rage, heal, hex). End turn: burn ticks, then
+  the foe moves, your Block soaks its hits, and you roll again.
+- **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
+  Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
+  Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
+  Bow (odd: +2), Buckler (4+: block), Herbs (1-3: heal +1), Lucky Coin (any: roll
+  again), Whetstone (1-5: +1), Net (5+: foe skips a move, once), Bomb (6: 12,
+  once), Fang (4+: deal, heal 2), Thorn Shield (1-2: block and deal). Carry 6.
+- **Foes**: floor 1 Bog Rat, Mud Slime, Cave Bat, Goblin, boss Big Toad;
+  floor 2 Skeleton, Cave Spider, Ghost, Orc, boss Stone Golem; floor 3 Dark
+  Knight, Witch, Grey Wolf, Small Wyrm, boss Bone King. Moves loop in order
+  from a seeded start.
+- **Rewards**: a fight gives 2 gear + 1 body pick (+5 max health, or a hot meal:
+  heal 10); a boss gives gear, one more die, +5 health. Offers come only from the
+  seed and the room; gear you already have shows as its upgrade.
+- **Codes**: `R-` + 5 digits, Daily `R-yymmdd` (js/run.js). The same code gives the
+  same map, foes, offers and dice. A die is `Dice.roll(seed, floor, room, turn, die index)`,
+  so extra dice or what you did earlier never shift a roll. NEVER change
+  `Run.mix()`, `Run.stream()`, the foe and card tables or the draw order:
+  shared codes depend on them (tests pin R-48213).
+- **Score**: 50 a room, 60 a foe, 20 a fight won in 3 turns or less, 20 per
+  health left on a win. Share text (code, result, points, time, rooms);
+  **Paste a result** reads one back into the **On this code** table
+  (`og.dice.results.v1`).
+- **Practice fight**: before the first run, a Straw Dummy with fixed dice
+  walks through Roll, Sword, Shield, Torch, End turn, Cleaver. Skip any time;
+  replay with How to play, Practice fight. Done is kept in `og.dice.tut.v1`.
+- **Save**: `og.dice.v1` after every move; reload, Exit and a hidden page pause.
+  Stats `dice`: runs, runs won, streaks, best score, rooms, foes, bosses, daily runs.
+- **Balance**: `node tools/dice-sim.js 500` (a greedy bot, one move of lookahead).
+
 ## Letter Sums
 
 A cryptarithm: an addition written in letters, like a school worksheet.
@@ -1065,6 +1114,7 @@ node --test tests/logic-fivemoves.test.js  # every card for both players, captur
 node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, all 10 weapons' squares at edges, radar/sonar/scout, twin, depth charge from the seed, the draw, turn rules, Pity, salvo, save v1/v2/v3
 node --test tests/logic-tune.test.js    # v1.13.0: Nonogram Hard (100 seeds per size unique + difficulty floor), 20/25 sizes, old N/R codes; Hive common band, bonus, B codes, old V letters; Codewords clues for every Q8/Q9 word, none holds its answer, Q8/Q9 unique, old Q4-Q7 codes
 node --test tests/logic-kingdoms.test.js   # Tiny Kingdoms: map generator same + fair for 200 seeds per size, codes, movement + tech gates, combat + strike back, capture, techs, growth + rewards, turns + score, fog, save/load
+node --test tests/logic-dice.test.js   # Dice Dungeon + js/run.js: codes, pinned seeds, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
 node --test tests/logic-changelog.test.js  # What's new: CACHE_VERSION has an entry, newest first, short items
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
@@ -1102,6 +1152,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-seabattle.js /tmp/seabattle-out /
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle-defenses.js /tmp/seabattle-def-out /tmp/seabattle-def-shots
 # Tiny Kingdoms: new game + code, pan/zoom/mini-map, move + undo, research, gather + reward, train, capture, attack preview, cover, Exit, a game to a capital win, stats, 14 x 14 frame time, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-kingdoms.js /tmp/kingdoms-out /tmp/kingdoms-shots
+# Dice Dungeon: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-dice.js /tmp/dice-out /tmp/dice-shots
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:

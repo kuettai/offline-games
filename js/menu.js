@@ -22,6 +22,7 @@
     { id: 'maths', name: 'Maths puzzles' },
     { id: 'word', name: 'Word' },
     { id: 'quick', name: 'Quick play' },
+    { id: 'adventure', name: 'Adventure' },
     { id: 'two', name: 'Two players' }
   ];
 
@@ -49,6 +50,7 @@
     'fivemoves': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M4 15.2h56M4 26.4h56M4 37.6h56M4 48.8h56M15.2 4v56M26.4 4v56M37.6 4v56M48.8 4v56"/></g><path d="M32 8.5 41 24H23z" fill="#b3201e"/><circle cx="32" cy="43" r="8.5" fill="#24548a"/><circle cx="32" cy="43" r="3" class="icon-paper"/></svg>',
     'seabattle': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M18 4v56M32 4v56M46 4v56M4 18h56M4 32h56M4 46h56"/></g><rect x="32" y="32" width="14" height="14" fill="#b3201e"/><path d="M35.5 35.5l7 7M42.5 35.5l-7 7" stroke="#f8f8f6" stroke-width="2.2" stroke-linecap="round"/><rect class="icon-ink" x="18" y="32" width="28" height="14" fill="none" stroke-width="3"/><circle cx="25" cy="11" r="2.6" style="fill: var(--fg)"/><circle cx="53" cy="25" r="2.6" style="fill: var(--fg)"/><circle cx="39" cy="11" r="4.5" fill="none" stroke="#24548a" stroke-width="2"/></svg>',
     'kingdoms': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M22.7 4v56M41.3 4v56M4 22.7h56M4 41.3h56"/></g><path d="M44 18l5-8 5 8z" class="icon-ink" fill="none" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 38l6-9 6 9" class="icon-ink" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path class="icon-ink" d="M25 56V47h14v9M23.5 47l8.5-6 8.5 6" fill="none" stroke-width="2.2" stroke-linejoin="round"/><path class="icon-ink" d="M40 47V32" stroke-width="1.6"/><circle cx="36" cy="34.5" r="3.6" fill="#24548a"/><path d="M53 33.5 45 37.5l8 4z" fill="#b3201e"/><path class="icon-ink" d="M53 33v18" stroke-width="1.6"/></svg>',
+    'dice': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="6" y="22" width="34" height="34" rx="6" stroke-width="3" transform="rotate(-10 23 39)"/><g class="icon-given" transform="rotate(-10 23 39)"><circle cx="15" cy="30" r="3.2"/><circle cx="23" cy="39" r="3.2"/><circle cx="31" cy="48" r="3.2"/></g><path class="icon-ink" d="M56 6 38 24M56 6h-7M56 6v7M34 21l9 9M31 33l5-5" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="52" cy="50" r="5" fill="#b3201e"/></svg>',
     'letters': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-given" font-size="13" font-weight="700" text-anchor="end" style="font-family: ui-monospace, Menlo, Consolas, monospace"><text x="52" y="21">AB</text><text x="52" y="35">CA</text><text x="52" y="54">DEB</text></g><text class="icon-given" x="13" y="35" font-size="13" font-weight="700">+</text><path class="icon-ink" d="M11 40.5h43" stroke-width="2.5"/><text class="icon-pencil" x="27" y="29" font-size="8" font-weight="500" text-anchor="middle">7</text></svg>',
     'hidden': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="4" y="4" width="56" height="56" rx="2" stroke-width="3"/><g class="icon-ink" stroke-width="1.5" fill="none"><rect x="30" y="10" width="9" height="9" rx="1"/><rect x="41" y="10" width="9" height="9" rx="1"/><rect x="41" y="37" width="9" height="9" rx="1"/></g><path class="icon-ink" d="M21 23q5 9 0 18M21 23h33M28 50h24" stroke-width="2.5" fill="none"/><g class="icon-given" font-size="11" font-weight="700" text-anchor="middle"><text x="14" y="36">7</text><text x="34.5" y="36">8</text><text x="45.5" y="36">4</text><text x="34.5" y="45">7</text></g><text class="icon-pencil" x="45.5" y="18" font-size="8" font-weight="500" text-anchor="middle">2</text></svg>',
     'calcudoku': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="5" y="5" width="54" height="54" stroke-width="3"/><g class="icon-ink" stroke-width="1" fill="none"><path d="M23 5v54M41 5v54M5 23h54M5 41h54"/></g><path class="icon-ink" d="M23 5v36M5 23h18M41 23v36M23 41h36" stroke-width="3" fill="none"/><g class="icon-given" font-size="8" font-weight="700"><text x="8" y="13">6×</text><text x="26" y="13">3−</text><text x="44" y="31">7+</text></g><text class="icon-pencil" x="14" y="37" font-size="13" font-weight="500" text-anchor="middle">2</text></svg>',
@@ -126,6 +128,11 @@
       open: function (get) {
         var s = get('og.kingdoms.v1');
         return s && s.phase === 'play' && s.code ? { code: s.code, time: 'Turn ' + s.round } : null;
+      } },
+    { id: 'dice', name: 'Dice Dungeon', sub: 'Roll dice, beat foes, climb 3 floors.', group: 'adventure', daily: true,
+      open: function (get) {
+        var s = get('og.dice.v1');
+        return s && s.code && s.phase && s.phase !== 'over' ? { code: s.code, time: 'Floor ' + s.floor } : null;
       } }
   ];
   GAMES.forEach(function (g) {

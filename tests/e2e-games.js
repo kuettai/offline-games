@@ -57,8 +57,8 @@ function startServer() {
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   check(await page.isVisible('a.stats-link[href="stats/"]'), 'menu has a Stats link');
-  check(await page.locator('a.card').count() === 18 && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
-    'menu lists 18 games (Sudoku, 2048, Word, Snake, Chinese Chess, Letter Sums, Hidden Sums, CalcuDoku, Futoshiki, Skyscrapers, Nonogram, Word Hive, Codewords, Word Hunt, Stack Tac Toe, Five Moves, Sea Battle, Tiny Kingdoms) and the new Sudoku line');
+  check(await page.locator('a.card').count() === 19 && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
+    'menu lists 19 games (Sudoku, 2048, Word, Snake, Chinese Chess, Letter Sums, Hidden Sums, CalcuDoku, Futoshiki, Skyscrapers, Nonogram, Word Hive, Codewords, Word Hunt, Stack Tac Toe, Five Moves, Sea Battle, Tiny Kingdoms, Dice Dungeon) and the new Sudoku line');
   await page.screenshot({ path: path.join(OUT, 'menu-light.png'), fullPage: true });
   // Old builds' bests, saved before Stats existed.
   await page.evaluate(() => {

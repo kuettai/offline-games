@@ -411,13 +411,13 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
 test('menu: every game has a known group, groups in order, one data list', () => {
   const ROOT = path.join(__dirname, '..');
   const groups = Menu.GROUPS.map((g) => g.id);
-  assert.deepEqual(Menu.GROUPS.map((g) => g.name), ['Number grids', 'Picture puzzles', 'Maths puzzles', 'Word', 'Quick play', 'Two players']);
+  assert.deepEqual(Menu.GROUPS.map((g) => g.name), ['Number grids', 'Picture puzzles', 'Maths puzzles', 'Word', 'Quick play', 'Adventure', 'Two players']);
   for (const g of Menu.GAMES) {
     assert.ok(groups.includes(g.group), `menu game "${g.id}" has no group (group: ${g.group})`);
     assert.ok(g.name && g.sub && /^<svg[\s\S]*<\/svg>$/.test(g.icon) && g.url === 'games/' + g.id + '/', `${g.id}: name, subtitle, inline SVG icon, url`);
     assert.equal(typeof g.open, 'function', `${g.id}: open() for Continue`);
   }
-  const want = { grids: ['sudoku', 'calcudoku', 'futoshiki', 'skyscrapers'], pics: ['nonogram'], maths: ['hidden', 'letters'], word: ['word', 'hive', 'codewords', 'wordhunt'], quick: ['2048', 'snake'], two: ['xiangqi', 'stacktac', 'fivemoves', 'seabattle', 'kingdoms'] };
+  const want = { grids: ['sudoku', 'calcudoku', 'futoshiki', 'skyscrapers'], pics: ['nonogram'], maths: ['hidden', 'letters'], word: ['word', 'hive', 'codewords', 'wordhunt'], quick: ['2048', 'snake'], adventure: ['dice'], two: ['xiangqi', 'stacktac', 'fivemoves', 'seabattle', 'kingdoms'] };
   for (const gr of groups) assert.deepEqual(Menu.GAMES.filter((g) => g.group === gr).map((g) => g.id), want[gr], 'games in ' + gr);
   // Every game folder is in the menu, and only those have a daily button when marked daily.
   const dirs = fs.readdirSync(path.join(ROOT, 'games')).filter((d) => fs.existsSync(path.join(ROOT, 'games', d, 'index.html'))).sort();

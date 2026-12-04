@@ -54,10 +54,11 @@ function check(ok, msg) {
     ['Maths puzzles', ['hidden', 'letters']],
     ['Word', ['word', 'hive', 'codewords', 'wordhunt']],
     ['Quick play', ['2048', 'snake']],
+    ['Adventure', ['dice']],
     ['Two players', ['xiangqi', 'stacktac', 'fivemoves', 'seabattle', 'kingdoms']]
   ].map(([name, ids]) => ({ name, games: ids.map((id) => `games/${id}/`) }));
   check(JSON.stringify(groups) === JSON.stringify(want), 'groups in order with their games: ' + groups.map((g) => g.name + ' ' + g.games.length).join(', '));
-  check(await page.locator('a.card').count() === 18 && Menu.GAMES.length === 18, 'all 18 games have a card');
+  check(await page.locator('a.card').count() === 19 && Menu.GAMES.length === 19, 'all 19 games have a card');
   check(!(await page.isVisible('#continue')), 'no Continue bar before any game');
 
   // ---- every game is reachable from its card ----
@@ -67,7 +68,7 @@ function check(ok, msg) {
     await page.click(`a.card[href="${g.url}"]`);
     try { await page.waitForURL((u) => u.pathname.endsWith('/' + g.url), { timeout: 5000 }); await page.waitForSelector('h1', { timeout: 5000 }); reach++; } catch (e) { /* counted */ }
   }
-  check(reach === Menu.GAMES.length && reach === 18, `every card opens its game (${reach}/18)`);
+  check(reach === Menu.GAMES.length && reach === 19, `every card opens its game (${reach}/19)`);
   // Visiting games only opened them: nothing in progress yet except what each game starts by itself.
 
   // ---- fold a group: aria-expanded, hidden list, saved across reload ----
@@ -91,7 +92,7 @@ function check(ok, msg) {
   // ---- Today: a chip per daily game, each opens that game's daily ----
   const chips = await page.$$eval('#today-list a.chip', (as) => as.map((a) => a.getAttribute('href')));
   const daily = Menu.GAMES.filter((g) => g.daily).map((g) => g.url + '?daily');
-  check(JSON.stringify(chips) === JSON.stringify(daily) && chips.length === 11, 'Today has 11 chips: ' + chips.join(' '));
+  check(JSON.stringify(chips) === JSON.stringify(daily) && chips.length === 12, 'Today has 12 chips: ' + chips.join(' '));
   let opened = 0;
   for (const g of Menu.GAMES.filter((x) => x.daily)) {
     await page.goto(BASE);
@@ -102,11 +103,11 @@ function check(ok, msg) {
     } catch (e) { console.log('  no Daily tag on ' + g.id); }
     check(!page.url().includes('daily'), `${g.id}: ?daily is dropped from the address`);
   }
-  check(opened === 11, `every chip opens today's daily, Daily tag shown (${opened}/11)`);
+  check(opened === 12, `every chip opens today's daily, Daily tag shown (${opened}/12)`);
 
   // Solve today's Futoshiki from its chip: the chip gets a tick.
   await page.goto(BASE);
-  check(await page.locator('#today-list a.chip.done').count() === 0 && (await page.textContent('#today-count')) === '0 of 11', 'no ticks before a solve, count 0 of 11');
+  check(await page.locator('#today-list a.chip.done').count() === 0 && (await page.textContent('#today-count')) === '0 of 12', 'no ticks before a solve, count 0 of 12');
   await page.click('#today-list a[href="games/futoshiki/?daily"]');
   await page.waitForSelector('#daily-tag:not([hidden])');
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem('og.futoshiki.v1')));
@@ -122,10 +123,10 @@ function check(ok, msg) {
   await page.goto(BASE);
   const done = await page.$$eval('#today-list a.chip.done', (as) => as.map((a) => a.textContent));
   check(done.length === 1 && done[0] === 'Futoshiki, solved today' && await page.locator('#today-list a.chip.done svg.tick').count() === 1 &&
-    (await page.textContent('#today-count')) === '1 of 11', 'after solving the daily, Futoshiki has a tick: ' + done);
+    (await page.textContent('#today-count')) === '1 of 12', 'after solving the daily, Futoshiki has a tick: ' + done);
   await page.locator('#today').screenshot({ path: path.join(OUT, 'today-tick.png') });
 
-  // ---- a second daily done: done chips go last, smaller, ticked; count 2 of 11 ----
+  // ---- a second daily done: done chips go last, smaller, ticked; count 2 of 12 ----
   await page.evaluate(() => Stats.record('calcudoku', { result: 'win', timeMs: 1000, level: 's4', daily: true }));
   await page.goto(BASE);
   const order = await page.$$eval('#today-list a.chip', (as) => as.map((a) => ({ id: a.dataset.game, done: a.classList.contains('done'),
@@ -134,13 +135,13 @@ function check(ok, msg) {
   const todoIds = Menu.GAMES.filter((g) => g.daily && g.id !== 'calcudoku' && g.id !== 'futoshiki').map((g) => g.id);
   check(JSON.stringify(order.map((c) => c.id)) === JSON.stringify(todoIds.concat(['calcudoku', 'futoshiki'])),
     'not done first in menu order, the 2 done last: ' + order.map((c) => c.id + (c.done ? '*' : '')).join(' '));
-  check(order.slice(9).every((c) => c.done && c.tick) && order.slice(0, 9).every((c) => !c.done && !c.tick), 'the 2 done chips are marked done with a tick, the rest are not');
-  check(order.slice(9).every((c) => c.fs < order[0].fs && c.h >= 44), `done chips are smaller (${order[9].fs}px vs ${order[0].fs}px) and still 44 px tall`);
-  check((await page.textContent('#today-count')) === '2 of 11' && await page.isVisible('#today-count'), 'count beside Today: ' + await page.textContent('#today-count'));
+  check(order.slice(10).every((c) => c.done && c.tick) && order.slice(0, 10).every((c) => !c.done && !c.tick), 'the 2 done chips are marked done with a tick, the rest are not');
+  check(order.slice(10).every((c) => c.fs < order[0].fs && c.h >= 44), `done chips are smaller (${order[10].fs}px vs ${order[0].fs}px) and still 44 px tall`);
+  check((await page.textContent('#today-count')) === '2 of 12' && await page.isVisible('#today-count'), 'count beside Today: ' + await page.textContent('#today-count'));
   // Keyboard order follows what you see: Tab goes left to right through the chips.
   await page.focus('#today-list a.chip');
   const tabbed = [];
-  for (let i = 0; i < 11; i++) { tabbed.push(await page.evaluate(() => document.activeElement.dataset.game)); await page.keyboard.press('Tab'); }
+  for (let i = 0; i < 12; i++) { tabbed.push(await page.evaluate(() => document.activeElement.dataset.game)); await page.keyboard.press('Tab'); }
   check(JSON.stringify(tabbed) === JSON.stringify(order.map((c) => c.id)) && order.every((c, i) => !i || c.left > order[i - 1].left), 'Tab order matches the left-to-right order');
   check(!(await page.isVisible('#today-all')), 'no "All done" line while some are left');
   for (const [theme, name] of [['light', 'today2-two-done-light-390.png'], ['dark', 'today2-two-done-dark-390.png']]) {
@@ -156,13 +157,13 @@ function check(ok, msg) {
   await page.waitForSelector('#daily-tag:not([hidden])');
   check(page.url().includes('/games/futoshiki/'), 'a done chip still opens its daily');
 
-  // ---- all 11 done: one quiet line instead of the strip ----
+  // ---- all 12 done: one quiet line instead of the strip ----
   await page.goto(BASE);
-  await page.evaluate(() => ['sudoku', 'skyscrapers', 'nonogram', 'hidden-div', 'letters', 'word', 'hive', 'codewords', 'wordhunt'].forEach((id) =>
+  await page.evaluate(() => ['sudoku', 'skyscrapers', 'nonogram', 'hidden-div', 'letters', 'word', 'hive', 'codewords', 'wordhunt', 'dice'].forEach((id) =>
     Stats.record(id, { result: 'win', timeMs: 1000, level: 'easy', daily: true })));
   await page.goto(BASE);
-  check(await page.isVisible('#today-all') && (await page.textContent('#today-all')) === 'All 11 done today' &&
-    await page.locator('#today-all svg.tick').count() === 1, 'all done: one line "All 11 done today" with a tick');
+  check(await page.isVisible('#today-all') && (await page.textContent('#today-all')) === 'All 12 done today' &&
+    await page.locator('#today-all svg.tick').count() === 1, 'all done: one line "All 12 done today" with a tick');
   check(!(await page.isVisible('#today-list')) && !(await page.isVisible('#today-count')), 'all done: the strip and the count are hidden');
   for (const [theme, name] of [['light', 'today2-all-done-light-390.png'], ['dark', 'today2-all-done-dark-390.png']]) {
     await page.evaluate((t) => localStorage.setItem('og.theme.v1', t), theme);
@@ -171,8 +172,8 @@ function check(ok, msg) {
   }
   await page.focus('#today-all');
   await page.keyboard.press('Enter');
-  check(await page.getAttribute('#today-all', 'aria-expanded') === 'true' && await page.locator('#today-list a.chip.done:visible').count() === 11,
-    'Enter on the line opens the 11 done chips (aria-expanded true)');
+  check(await page.getAttribute('#today-all', 'aria-expanded') === 'true' && await page.locator('#today-list a.chip.done:visible').count() === 12,
+    'Enter on the line opens the 12 done chips (aria-expanded true)');
   await page.screenshot({ path: path.join(OUT, 'today2-all-done-open-dark-390.png'), clip: { x: 0, y: 0, width: 390, height: 340 } });
   await page.click('#today-all');
   check(await page.getAttribute('#today-all', 'aria-expanded') === 'false' && !(await page.isVisible('#today-list')), 'tap again folds them');

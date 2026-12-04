@@ -7,6 +7,19 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.17.0
+
+- **New game: Dice Dungeon** (new **Adventure** group, between Quick play and Two players). A one-player dice roguelite; our own rules, names and art.
+  - A run is 3 floors. Each floor is a map of 9 rooms on fixed paths (start, 2, 3, 2, boss); every path is 5 rooms. Rooms: fight, chest (pick 1 of 3), camp (heal 40% or upgrade a card), boss. The room types and foes come from the seed (each row has a fight, no camp in row 1, a camp in row 3).
+  - Fights: roll your dice (4 to start, up to 6), drag a die onto a gear card or tap the die and then the card. Start gear Sword (any: deal it), Shield (1-3: block it), Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight). 12 more in the reward pool (Twin Daggers, Hammer, Spear, Bow, Buckler, Herbs, Lucky Coin, Whetstone, Net, Bomb, Fang, Thorn Shield); every card has an upgrade (+). Carry up to 6 cards.
+  - Foes show their next move (hit, guard, rage, heal, hex). 12 foes (4 a floor) and 3 bosses (Big Toad, Stone Golem, Bone King). A new floor gives back a third of lost health.
+  - Seeded runs: `R-` + 5 digits, Daily `R-yymmdd`. The same code gives the same map, foes, reward offers and dice. A roll is tied to (seed, floor, room, turn, die index), not to how many dice were rolled before, so a race on one code is fair. Reward offers never depend on your gear (gear you have shows as its upgrade).
+  - Score: 50 a room, 60 a foe, 20 a fight won in 3 turns or less, 20 per health left on a win. Share text with the code; **Paste a result** fills the **On this code** table.
+  - A guided practice fight (Straw Dummy, fixed dice) before the first run: Roll, Sword, Shield, Torch, End turn, Cleaver. Skip any time; replay from How to play.
+  - Save and resume mid-fight (Continue on the menu), Pause, Exit, Effects; Stats entry `dice` (runs, runs won, best score, rooms, foes, bosses, daily runs); the Daily is in the menu's Today.
+- **`js/run.js`** (new, shared): run codes (letter + 5 digits, Daily yymmdd), the seeded hash and stream, share text, parsing a pasted result, and the On this code table (`og.<game>.results.v1`). Game-neutral, for Dice Dungeon now and Tile Crawler next.
+- `tests/logic-dice.test.js` (16 tests incl. a 100-code bot balance check), `tests/e2e-dice.js` (66 checks), `tools/dice-sim.js` (the bot); menu, exit and games tests count 19 games and 7 groups.
+
 ## v1.16.1
 
 - **Sea Battle: Random places defenses with sense.** Guard sea mines go 1-3 squares to the left of a ship, in the same row, so a Torpedo from the left edge meets the mine first; each guard on a different ship (a ship at column A has no left spot and is skipped). With 3 mines, the third is a decoy in open water, away from ships and their left lanes. AA turrets take the 2-row band that covers the most ship squares (random among the bands within 1 of the best). Still random each time; only the Random button changed (`SB.randomDefs`), saved games and seeds are the same.

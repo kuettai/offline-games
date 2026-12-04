@@ -247,6 +247,13 @@
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' },
       { key: 'turns', label: 'Turns played' }, { key: 'capital', label: 'Wins by taking the capital' }]
   });
+  // Dice Dungeon: a run won = the Bone King beaten; best score over all runs.
+  register({
+    id: 'dice', name: 'Dice Dungeon', href: 'games/dice/',
+    fields: ['played', { id: 'won', label: 'Runs won' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'all', label: 'Best score' }],
+    sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' }]
+  });
 
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',
