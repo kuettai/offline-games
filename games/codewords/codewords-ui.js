@@ -1,6 +1,6 @@
 // Codewords UI: grid, number key, letter keys, undo, check, hints, codes
 // (enter, share, ?p= links), daily, timer, pause, save, effects, stats,
-// word helper, letter guide.
+// clues (v1.13.0: Off / On tap / All clues), pattern helper, letter guide.
 (function () {
   'use strict';
   var KEY = 'og.codewords.v1', PREFS = 'og.codewords.prefs';
@@ -15,6 +15,10 @@
   // English letters, most used first (the usual ETAOIN SHRDLU order).
   var FREQ = 'ETAOINSHRDLCUMWFGYPBVKJXQZ';
   var helperEl = $('helper'), helperBtn = $('helper-toggle'), guideEl = $('guide'), panEl = $('pan');
+  var clueEl = $('clue'), clueList = $('clue-list'), CLUES = window.CodewordsClues || {};
+  // The level picker shows tiers 4-7; Easy and Medium play the clued lists (v1.13.0).
+  var TIER_CODE = { 4: 8, 5: 9, 6: 6, 7: 7 };
+  function codeLevel(t) { return TIER_CODE[t] || +t; }
   var INTRO = 'Each number is one letter. Pick a number, then its letter.';
 
   var S = null, P = null, cur = -1, dir = 'a';   // cur: the selected square; dir: its word, across or down
@@ -37,21 +41,27 @@
       var p = s && Codewords.fromCode(s.code);
       if (!p || !s.key || typeof s.key !== 'object') return null;
       for (var k in s.key) if (!(k >= 1 && k <= p.count) || (s.key[k] && !/^[A-Z]$/.test(s.key[k]))) return null;
-      s.history = s.history || []; s.locked = s.locked || {}; s.bad = s.bad || {};
+      s.history = s.history || []; s.locked = s.locked || {}; s.bad = s.bad || {}; s.seen = s.seen || {};
       s.elapsed = +s.elapsed || 0; s.hints = +s.hints || 0; s.mistakes = +s.mistakes || 0;
       s.paused = !s.solved && (s.history.length > 0 || s.hints > 0 || s.mistakes > 0 || s.elapsed >= 1000);
       P = p;
       return s;
     } catch (e) { return null; }
   }
-  // Word helper: on for Easy, off for the others, until the player flips it (kept per level).
+  // Pattern helper (the v1.11.0 word helper): off until the player turns it on (kept per level).
+  // Clue mode (v1.13.0): 'off', 'tap' (the default) or 'all', for every level.
   function prefs() { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch (e) { return {}; } }
-  function tier() { return Codewords.LEVELS[S.level].tier; }
-  function helperOn() { var h = prefs().helper || {}; return tier() in h ? !!h[tier()] : tier() === 4; }
-  function setHelper(on) {
-    var p = prefs(); p.helper = p.helper || {}; p.helper[tier()] = !!on;
+  function setPref(k, v) {
+    var p = prefs(); p[k] = v;
     try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) { /* ignore */ }
   }
+  function tier() { return Codewords.LEVELS[S.level].tier; }
+  function helperOn() { var h = prefs().pattern || {}; return !!h[tier()]; }
+  function setHelper(on) { var h = prefs().pattern || {}; h[tier()] = !!on; setPref('pattern', h); }
+  function clueMode() { var m = prefs().clue; return m === 'off' || m === 'all' ? m : 'tap'; }
+  function slotWord(sl) { return sl.cells.map(function (i) { return P.grid[i]; }).join(''); }
+  function slotKey(sl) { return sl.dir + sl.cells[0]; }
+  function clueOf(sl) { return CLUES[slotWord(sl)] || ''; }
   function started() { return S && !S.solved && (S.history.length > 0 || S.hints > 0 || S.elapsed >= 3000); }
 
   function newGame(code, daily) {
@@ -63,7 +73,7 @@
     P = p; dir = 'a';
     var key = {}, locked = {};
     for (var n in p.given) { key[n] = p.given[n]; locked[n] = true; }
-    S = { code: p.code, level: p.level, daily: daily || null, key: key, locked: locked, bad: {}, history: [],
+    S = { code: p.code, level: p.level, daily: daily || null, key: key, locked: locked, bad: {}, history: [], seen: {},
       mistakes: 0, hints: 0, elapsed: 0, paused: false, solved: false };
     build();
     cur = firstOpen();
@@ -130,7 +140,8 @@
   function selNum() { return cur >= 0 ? P.nums[cur] : 0; }
   function holder(ch) { for (var n in S.key) if (S.key[n] === ch) return +n; return 0; }
   function render() {
-    var sn = selNum(), help = helperOn() && !S.solved, slot = help ? curSlot() : null;
+    var sn = selNum(), help = helperOn() && !S.solved, mode = clueMode();
+    var slot = (help || mode !== 'off') && !S.solved ? curSlot() : null;
     sqs.forEach(function (b, i) {
       var n = P.nums[i];
       if (!n) return;
@@ -161,6 +172,7 @@
     });
     guideEl.querySelectorAll('b').forEach(function (g) { g.className = holder(g.dataset.g) ? 'used' : ''; });
     renderHelper(help, slot);
+    renderClues(mode, slot);
     $('code').textContent = S.code;
     $('daily-tag').hidden = !(S.daily && S.daily === Codewords.dateKey());
     $('counts').textContent = 'Mistakes ' + S.mistakes + ' · Hints ' + S.hints;
@@ -170,6 +182,44 @@
     renderTime();
     renderPause();
   }
+  // Clues: the selected word's clue (On tap), or the whole list (All clues).
+  // A word's clue counts one hint the first time it is shown (On tap); All clues
+  // counts one hint per puzzle, once.
+  function pattern(sl) { return sl.cells.map(function (i) { return S.key[P.nums[i]] || '\u00b7'; }).join(''); }
+  function countHint() { S.hints++; setTimeout(save, 0); $('counts').textContent = 'Mistakes ' + S.mistakes + ' \u00b7 Hints ' + S.hints; }
+  function renderClues(mode, slot) {
+    ['off', 'tap', 'all'].forEach(function (m) { $('clue-' + m).setAttribute('aria-pressed', String(mode === m)); });
+    clueEl.hidden = mode !== 'tap' || S.solved;
+    clueList.hidden = mode !== 'all';
+    if (mode === 'tap' && !S.solved) {
+      clueEl.textContent = '';
+      if (!slot) { clueEl.textContent = 'Tap a word to see its clue.'; }
+      else {
+        var c = clueOf(slot), k = slotKey(slot);
+        if (c && !S.seen[k] && !S.paused) { S.seen[k] = 1; countHint(); }
+        var b = document.createElement('b');
+        b.textContent = (slot.dir === 'a' ? 'Across' : 'Down') + ' (' + slot.cells.length + ')';
+        clueEl.appendChild(b);
+        clueEl.appendChild(document.createTextNode(' ' + (c || 'No clue for this word. Try the pattern helper.')));
+      }
+    }
+    if (mode === 'all') {
+      if (!S.allClues && !S.solved && !S.paused) { S.allClues = true; countHint(); }
+      var html = '';
+      ['a', 'd'].forEach(function (d) {
+        html += '<h3>' + (d === 'a' ? 'Across' : 'Down') + '</h3><ol>';
+        P.slots.forEach(function (sl, si) {
+          if (sl.dir !== d) return;
+          var on = slot === sl;
+          html += '<li><button type="button" class="cl' + (on ? ' on' : '') + '" data-slot="' + si + '"' + (on ? ' aria-current="true"' : '') + '>' +
+            '<span class="pt">' + pattern(sl) + '</span> <span class="tx">' + quote(clueOf(sl) || 'No clue') + '</span></button></li>';
+        });
+        html += '</ol>';
+      });
+      clueList.innerHTML = html;
+    }
+  }
+  function quote(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // The helper line: the word's pattern, then up to 8 common words that fit it.
   function renderHelper(help, slot) {
     helperBtn.setAttribute('aria-pressed', String(helperOn()));
@@ -390,10 +440,10 @@
     return true;
   }
   var dlg = K.codeDialog({ parse: Codewords.parseCode, play: function (code) { playCode(code, null); },
-    error: 'That is not a puzzle code. Use Q, a level 1-7 and a number, like Q4-0123.' });
-  function confirmNew(level) {
-    var lv = Codewords.LEVELS[level];
-    if (!started() || window.confirm('Start a new ' + lv.label + ' ' + lv.note + ' puzzle? Your current game will be lost.')) { newGame(Codewords.randomCode(+level)); return true; }
+    error: 'That is not a puzzle code. Use Q, a level 1-9 and a number, like Q8-0123.' });
+  function confirmNew(t) {
+    var level = codeLevel(t), lv = Codewords.LEVELS[level];
+    if (!started() || window.confirm('Start a new ' + lv.label + ' ' + lv.note + ' puzzle? Your current game will be lost.')) { newGame(Codewords.randomCode(level)); return true; }
     return false;
   }
 
@@ -410,13 +460,24 @@
   $('new').addEventListener('click', function () { confirmNew(levelSel.value); });
   levelSel.addEventListener('change', function () { if (!confirmNew(levelSel.value)) levelSel.value = String(tier()); });
   helperBtn.addEventListener('click', function () { if (S) { setHelper(!helperOn()); render(); } });
-  $('ov-new').addEventListener('click', function () { newGame(Codewords.randomCode(+levelSel.value)); });
+  ['off', 'tap', 'all'].forEach(function (m) {
+    $('clue-' + m).addEventListener('click', function () { setPref('clue', m); if (S) render(); });
+  });
+  clueList.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-slot]');
+    if (!t || !canPlay()) return;
+    var sl = P.slots[+t.dataset.slot];
+    cur = sl.cells.filter(function (i) { return !S.key[P.nums[i]]; })[0];
+    if (cur == null) cur = sl.cells[0];
+    dir = sl.dir; render(); keepInView();
+  });
+  $('ov-new').addEventListener('click', function () { newGame(Codewords.randomCode(codeLevel(+levelSel.value))); });
   $('ov-close').addEventListener('click', function () { overlay.classList.remove('show'); });
   $('ov-share').addEventListener('click', function () {
     K.share('Codewords ' + S.code, 'I cracked Codewords ' + S.code + ' in ' + K.fmt(S.elapsed) + ' with ' + S.mistakes + ' mistakes and ' + S.hints + ' hints. Can you?', S.code);
   });
   $('share').addEventListener('click', function () { K.share('Codewords ' + S.code, 'Play Codewords ' + S.code + ' with me.', S.code); });
-  $('daily').addEventListener('click', function () { var now = new Date(); playCode(Codewords.dailyCode(+levelSel.value, now), Codewords.dateKey(now)); });
+  $('daily').addEventListener('click', function () { var now = new Date(); playCode(Codewords.dailyCode(codeLevel(+levelSel.value), now), Codewords.dateKey(now)); });
   $('enter-code').addEventListener('click', dlg.open);
 
   document.addEventListener('keydown', function (e) {
@@ -450,8 +511,8 @@
   if (S) { build(); cur = S.solved ? -1 : firstOpen(); if (S.paused) save(); render(); clock.start(); }
   if (linked) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
-    if (!playCode(linked.code, null) && !S) newGame(Codewords.randomCode(4));
+    if (!playCode(linked.code, null) && !S) newGame(Codewords.randomCode(8));
   } else if (!S) {
-    newGame(Codewords.randomCode(4));   // a new player starts on Easy
+    newGame(Codewords.randomCode(8));   // a new player starts on Easy (with clues)
   }
 })();

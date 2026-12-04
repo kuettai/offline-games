@@ -78,14 +78,14 @@ test('nonogram: every bundled picture is line-solvable (so its answer is the onl
     assert.ok(N.lineSolvable(p.grid, p.size), `${p.size}x${p.size} ${p.title} solves by line logic`);
     const r = N.solve(N.clues(p.grid, p.size), p.size);
     assert.deepEqual(r.grid, p.grid, p.title + ': the solver reaches the picture');
-    assert.ok(Math.max(...N.clues(p.grid, p.size).rows.map((x) => x.length)) <= (p.size === 15 ? 4 : p.size === 10 ? 5 : 3), p.title + ': row clues fit');
+    assert.ok(Math.max(...N.clues(p.grid, p.size).rows.map((x) => x.length)) <= ({ 5: 3, 10: 5, 15: 4, 20: 5 })[p.size], p.title + ': row clues fit');
     assert.ok(p.title && p.title.length <= 12, 'a short title: ' + p.title);
     assert.ok(p.colors.every((c, i) => (p.grid[i] ? /^#[0-9a-f]{6}$/.test(c) : c === '')), p.title + ': a colour for each filled square');
     const key = p.size + p.rows.join('');
     assert.ok(!seen.has(key), 'no picture twice: ' + p.title);
     seen.add(key);
   }
-  assert.deepEqual(counts, { 5: 20, 10: 40, 15: 20 });
+  assert.deepEqual(counts, { 5: 20, 10: 40, 15: 20, 20: 4 });
 });
 
 test('nonogram: the picture list is append-only (codes keep their picture)', () => {
@@ -97,7 +97,7 @@ test('nonogram: the picture list is append-only (codes keep their picture)', () 
 });
 
 test('nonogram: 100 random seeds per size are line-solvable, fit, and look like pictures', () => {
-  for (const size of N.SIZES) {
+  for (const size of [5, 10, 15]) {   // 20 and 25: tests/logic-tune.test.js
     for (let seed = 0; seed < 100; seed++) {
       const g = N.randomGrid(size, seed).grid, cl = N.clues(g, size);
       assert.ok(N.lineSolvable(g, size), `R${size}-${seed}`);
@@ -125,7 +125,7 @@ test('nonogram: codes are deterministic and parse strictly', () => {
 
 test('nonogram: daily is stable for a date, from the list, and differs by size', () => {
   const d = new Date(2026, 11, 3, 9, 0), late = new Date(2026, 11, 3, 23, 59);
-  for (const size of N.SIZES) {
+  for (const size of [5, 10, 15, 20]) {   // 25 x 25 has no pictures: a random daily (logic-tune)
     const c = N.dailyCode(size, d);
     assert.equal(c, N.dailyCode(size, late), 'same all day');
     assert.ok(new RegExp('^N' + size + '-\\d{4}$').test(c) && N.parseCode(c), 'a list picture: ' + c);
@@ -137,7 +137,7 @@ test('nonogram: daily is stable for a date, from the list, and differs by size',
 });
 
 test('nonogram: timing of random generation (p95 per size)', () => {
-  for (const size of N.SIZES) {
+  for (const size of [5, 10, 15]) {
     const t = [];
     for (let seed = 500; seed < 700; seed++) { const a = process.hrtime.bigint(); N.randomGrid(size, seed); t.push(Number(process.hrtime.bigint() - a) / 1e6); }
     t.sort((a, b) => a - b);

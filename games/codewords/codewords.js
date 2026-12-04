@@ -3,9 +3,10 @@
 // Each number stands for one letter (a different letter per number). Every
 // across and down run of 2+ white squares is a word from the shared dictionary.
 // A code Q<level>-<n> is puzzle n of that level's list in lists.js (APPEND-ONLY).
-// Codes: Q4 Easy; Q5 Medium, Q6 Hard, Q7 Expert (the Q1-Q3 grids with more
-// starting letters); Q1-Q3 the v1.10.0 puzzles, unchanged (shown as Medium,
-// Hard, Expert with fewer starting letters).
+// Codes: Q8 Easy and Q9 Medium (v1.13.0: every word has a clue, names may
+// appear); Q4 Easy and Q5 Medium (v1.11.0); Q6 Hard, Q7 Expert (the Q1-Q3 grids
+// with more starting letters); Q1-Q3 the v1.10.0 puzzles, unchanged (shown as
+// Medium, Hard, Expert with fewer starting letters).
 (function (root) {
   'use strict';
   var Dict = root.Dict || (typeof require === 'function' ? require('../../js/words/dict.js') : null);
@@ -18,9 +19,14 @@
     4: { size: 9, start: 8, base: 4, tier: 4, stat: 'l4', label: 'Easy', note: '9 × 9' },
     5: { size: 9, start: 6, base: 1, tier: 5, stat: 'l1', label: 'Medium', note: '9 × 9' },
     6: { size: 11, start: 5, base: 2, tier: 6, stat: 'l2', label: 'Hard', note: '11 × 11' },
-    7: { size: 13, start: 4, base: 3, tier: 7, stat: 'l3', label: 'Expert', note: '13 × 13' }
+    7: { size: 13, start: 4, base: 3, tier: 7, stat: 'l3', label: 'Expert', note: '13 × 13' },
+    // v1.13.0: every word has a clue (clues.js) and names may appear.
+    8: { size: 9, start: 8, base: 8, tier: 4, stat: 'l4', label: 'Easy', note: '9 × 9', clued: true },
+    9: { size: 9, start: 6, base: 9, tier: 5, stat: 'l1', label: 'Medium', note: '9 × 9', clued: true }
   };
-  var TIERS = [4, 5, 6, 7];   // the picker, Easy first (the default)
+  // The picker, Easy first (the default). Easy and Medium play the clued lists (Q8, Q9)
+  // since v1.13.0; Q4 and Q5 codes still open their own puzzles.
+  var TIERS = [8, 9, 6, 7];
   var A = 65;
 
   // Runs of 2+ white squares, across then down: [{ cells: [i...], dir: 'a'|'d' }].
@@ -44,7 +50,8 @@
   // Count answers (up to `limit`) that keep `known` (number -> letter).
   // nums: number per cell (0 for black). Words come from the whole accepted list.
   // Returns { count, first, second } where first/second are number -> letter maps.
-  function solve(nums, size, known, limit, maxNodes) {
+  // extra: more accepted words (upper case), for the grids that hold names (levels 8-9).
+  function solve(nums, size, known, limit, maxNodes, extra) {
     limit = limit || 2;
     var grid = nums.map(function (n) { return n ? '.' : '#'; });
     var sl = slots(grid, size).map(function (s) { return s.cells.map(function (i) { return nums[i]; }); });
@@ -61,6 +68,16 @@
           for (var j = 0; j < i; j++) if ((ns[j] === ns[i]) !== (s[at + j] === s[at + i])) return;
         }
         out.push(s.substr(at, len).toUpperCase());
+      });
+      (extra || []).forEach(function (w) {
+        if (w.length !== len) return;
+        for (var i = 0; i < len; i++) {
+          var k = asg[ns[i]];
+          if (k && k !== w[i]) return;
+          if (!k && used[w[i]]) return;
+          for (var j = 0; j < i; j++) if ((ns[j] === ns[i]) !== (w[j] === w[i])) return;
+        }
+        out.push(w);
       });
       return out;
     });
@@ -84,7 +101,7 @@
         if (!open) {
           // Fully known: it must be a word.
           var w = ns.map(function (x) { return asg[x]; }).join('');
-          if (!Dict.isValid(w)) return;
+          if (!Dict.isValid(w) && !(extra && extra.indexOf(w) >= 0)) return;
           continue;
         }
         var list = [];
@@ -129,7 +146,7 @@
 
   function formatCode(level, index) { return 'Q' + level + '-' + ('000' + index).slice(-4); }
   function parseCode(text) {
-    var m = /^\s*Q\s*([1-7])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text == null ? '' : text));
+    var m = /^\s*Q\s*([1-9])\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text == null ? '' : text));
     if (!m) return null;
     var level = +m[1], index = parseInt(m[2], 10);
     return { level: level, index: index, code: formatCode(level, index), known: index < listSize(level) };

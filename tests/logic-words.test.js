@@ -35,7 +35,11 @@ test('dictionary: lookups, lists sorted, blocked words in neither list', () => {
 test('hive: 100 seeds: answers use the centre, only the 7 letters, are common, not blocked, a pangram, 20-60 words', () => {
   const never = new Set(NOT_ANSWER);
   for (let s = 0; s < 100; s++) {
-    const p = Hive.fromCode('V-' + s);
+    // v1.13.0: the letters come from all common answers (20-60, as before); the scored
+    // answers are the common band of those (tests/logic-tune.test.js).
+    const p = Object.assign({}, Hive.fromCode('V-' + s));
+    p.answers = Hive.generate(s).answers;
+    p.total = p.answers.reduce((t, w) => t + Hive.score(w), 0);
     assert.ok(p, 'puzzle ' + s);
     assert.equal(new Set(p.letters).size, 7);
     assert.ok(!p.letters.includes('s'), 'no S');
@@ -68,14 +72,14 @@ test('hive: scoring, checks, ranks, hints', () => {
   assert.equal(Hive.check(p, 'zzzz' + p.center, []).why, 'letters');
   assert.equal(Hive.rank(p, 0).name, 'Starter');
   assert.equal(Hive.rank(p, p.total).name, 'Full hive');
-  assert.equal(Hive.rank(p, Math.ceil(p.total * 0.7)).name, 'Brilliant');
+  assert.equal(Hive.rank(p, Math.ceil(p.total * 0.55)).name, 'Brilliant');
   const h = Hive.hints(p, []);
   assert.equal(Object.values(h.two).reduce((a, b) => a + b, 0), p.answers.length);
   assert.equal(Object.values(Hive.hints(p, p.answers).two).length, 0);
 });
 
 test('hive: codes deterministic, daily stable, fast', () => {
-  assert.deepEqual(Hive.parseCode(' v 42 '), { seed: 42, code: 'V-00042' });
+  assert.deepEqual(Hive.parseCode(' v 42 '), { seed: 42, easy: false, code: 'V-00042' });
   assert.equal(Hive.parseCode('V-123456'), null);
   assert.equal(Hive.parseCode('W-123'), null);
   const a = Hive.fromCode('V-04242'), b = Hive.fromCode('V-4242');
@@ -86,7 +90,7 @@ test('hive: codes deterministic, daily stable, fast', () => {
   assert.equal(Hive.dailyCode(d), 'V-' + Dict.pad5(Dict.hash('20261203V') % 100000));
   // Pinned: rebuilding the dictionary would change these (a MAJOR bump).
   assert.equal(Hive.fromCode('V-00002').letters.join(''), 'iacdept');
-  assert.equal(Hive.fromCode('V-00002').answers.length, 45);
+  assert.equal(Hive.generate(2).answers.length, 45);
   const ts = [];
   for (let s = 5000; s < 5100; s++) ts.push(ms(() => Hive.fromCode('V-' + s))[0]);
   assert.ok(p95(ts) < 60, 'hive p95 ' + p95(ts).toFixed(1) + ' ms');
@@ -166,7 +170,8 @@ test('codewords: v1.10.0 codes Q1-Q3 give the same puzzles; Q5-Q7 are the same g
       assert.ok(n >= want[l] && n > Object.keys(a.given).length, b.code + ' given ' + n);
     }
   }
-  assert.deepEqual(CW.TIERS, [4, 5, 6, 7]);
+  // v1.13.0: Easy and Medium play the clued lists Q8, Q9 (Q4, Q5 still open their puzzles).
+  assert.deepEqual(CW.TIERS, [8, 9, 6, 7]);
   assert.deepEqual(CW.TIERS.map((l) => CW.LEVELS[l].label), ['Easy', 'Medium', 'Hard', 'Expert']);
   for (const l of [1, 2, 3]) assert.equal(CW.LEVELS[l].tier, l + 4);
 });
@@ -232,7 +237,7 @@ test('codewords: solver sees a second answer; codes, daily, checks, hints', () =
   assert.equal(CW.solve(nums, 3, {}, 2).count, 2, 'many answers without letters');
   assert.deepEqual(CW.slots(g.split(''), 3).map((s) => s.cells), [[0, 1, 2], [0, 3, 6]]);
   assert.deepEqual(CW.parseCode('q2 15'), { level: 2, index: 15, code: 'Q2-0015', known: true });
-  assert.equal(CW.parseCode('Q8-1'), null);
+  assert.equal(CW.parseCode('Q10-1'), null);
   assert.equal(CW.parseCode('Q0-1'), null);
   assert.equal(CW.fromCode('Q1-99999'), null, 'past the end of the list');
   const a = CW.fromCode('Q3-0007'), b = CW.fromCode('Q3-7');

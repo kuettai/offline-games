@@ -16,6 +16,13 @@
 // games/codewords/codewords.js reveals letters until the grid has exactly one
 // answer over the whole accepted word list.
 //
+//   8, 9 (v1.13.0) Easy and Medium with clues: 9 x 9 grids where every word has a
+//        clue (tools/codewords/clues-lib.js: our own, the names set, WordNet) and
+//        names may appear (countries, capitals: tools/codewords/names.js).
+//        8: Easy band words + names of 4-6 letters. 9: common words of 3-9 letters + names.
+// --wordnet <WordNet 3.0 dict folder> is needed for levels 8-9 and to write
+// games/codewords/clues.js (a clue for every word in every list).
+//
 // THE LISTS ARE APPEND-ONLY: a code Q<level>-<n> is entry n. Existing entries
 // are kept; new ones go at the end (the seed walk continues from seeds.json).
 const fs = require('fs');
@@ -24,15 +31,18 @@ const Dict = require('../../js/words/dict.js');
 const OUT = path.join(__dirname, '../../games/codewords/lists.js');
 const SEEDS = path.join(__dirname, 'seeds.json');
 const EASY = path.join(__dirname, 'easy-words.txt');
-const want = parseInt(process.argv[2] || '0', 10);
-if (!want) { console.error('usage: node tools/codewords/build.js <per-level count> [12dicts dir]'); process.exit(1); }
+const args = process.argv.slice(2);
+const wi = args.indexOf('--wordnet');
+const WORDNET = wi >= 0 ? args.splice(wi, 2)[1] : null;
+const want = parseInt(args[0] || '0', 10);
+if (!want) { console.error('usage: node tools/codewords/build.js <per-level count> [12dicts dir] [--wordnet <dir>]'); process.exit(1); }
 
 let lists = {};
 if (fs.existsSync(OUT)) {
   global.CodewordsLists = undefined;
   lists = require(OUT);
 }
-for (let l = 1; l <= 7; l++) lists[l] = lists[l] || [];
+for (let l = 1; l <= 9; l++) lists[l] = lists[l] || [];
 
 // The Easy word band. 12dicts has no frequency list, so "very common" is:
 // in 3esl.txt (all three ESL dictionaries), listed by all 12 dictionaries in
@@ -64,16 +74,26 @@ function easyWords(src) {
   fs.writeFileSync(EASY, list.join('\n') + '\n');
   return list;
 }
-const easySet = new Set(easyWords(process.argv[3]).map((w) => w.toUpperCase()));
+const easySet = new Set(easyWords(args[1]).map((w) => w.toUpperCase()));
 global.CodewordsLists = lists;
 const CW = require('../../games/codewords/codewords.js');
 const seeds = fs.existsSync(SEEDS) ? JSON.parse(fs.readFileSync(SEEDS, 'utf8')) : { 1: 1, 2: 1, 3: 1 };
 seeds[4] = seeds[4] || 1;
+seeds[8] = seeds[8] || 1;
+seeds[9] = seeds[9] || 1;
+const clue = WORDNET ? require('./clues-lib.js')(WORDNET) : null;
+const NAMES = require('./names.js');
+const nameSet = new Set(Object.keys(NAMES).filter((w) => !Dict.isCommon(w.toLowerCase())));
+const namesOf = (min, max) => [...nameSet].filter((w) => w.length >= min && w.length <= max);
+const clued = new Map();
+const hasClue = (W) => { if (!clued.has(W)) clued.set(W, clue ? clue(W) : null); return !!clued.get(W); };
 
 // Rules per level: grid size and the least number of different letters a grid needs.
 // Easy: max word length, the least crossings per word, and the most starting letters.
 const RULE = { 1: { size: 9, letters: 18, fill: 0.50 }, 2: { size: 11, letters: 22, fill: 0.52 }, 3: { size: 13, letters: 25, fill: 0.52 },
-  4: { size: 9, letters: 15, fill: 0.46, maxLen: 6, easy: true, cross: 2, maxStart: 9 } };
+  4: { size: 9, letters: 15, fill: 0.46, maxLen: 6, easy: true, cross: 2, maxStart: 9 },
+  8: { size: 9, letters: 15, fill: 0.46, maxLen: 6, easy: true, cross: 2, maxStart: 9, clued: true },
+  9: { size: 9, letters: 18, fill: 0.50, clued: true } };
 
 // Index: length:pos:letter -> words.
 function index(words) {
@@ -91,9 +111,12 @@ function index(words) {
 }
 const commonIx = index([].concat(...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => Dict.list('common', n).map((w) => w.toUpperCase()))));
 const easyIx = index([...easySet]);
+let easyClueIx = null, commonClueIx = null;
+if (clue && want > lists[8].length) easyClueIx = index([...easySet].filter(hasClue).concat(namesOf(4, 6)));
+if (clue && want > lists[9].length) commonClueIx = index([].concat(...[3, 4, 5, 6, 7, 8, 9].map((n) => Dict.list('common', n).map((w) => w.toUpperCase()))).filter(hasClue).concat(namesOf(4, 9)));
 
 function fill(size, r, rule) {
-  const { byKey, all: allWords } = rule && rule.easy ? easyIx : commonIx;
+  const { byKey, all: allWords } = rule && rule.clued ? (rule.easy ? easyClueIx : commonClueIx) : rule && rule.easy ? easyIx : commonIx;
   const maxLen = (rule && rule.maxLen) || size;
   const g = new Array(size * size).fill(null);
   const at = (rr, cc) => (rr < 0 || cc < 0 || rr >= size || cc >= size) ? undefined : g[rr * size + cc];
@@ -146,7 +169,8 @@ function fill(size, r, rule) {
       seen++;
       let fresh = 0;
       for (const ch of new Set(w)) if (!have.has(ch)) fresh++;
-      const sc = rule && rule.easy ? cross * 4 + fresh + r() : fresh * 3 + cross * 2 + r();
+      let sc = rule && rule.easy ? cross * 4 + fresh + r() : fresh * 3 + cross * 2 + r();
+      if (rule && rule.clued && nameSet.has(w) && r() < 0.7) sc += 12;   // names now and then
       if (sc > bestScore) { bestScore = sc; best = w; }
     }
     if (!best) { fails++; continue; }
@@ -159,15 +183,19 @@ function fill(size, r, rule) {
 
 function gridOk(grid, size, rule) {
   const sl = CW.slots(grid, size);
-  if (!sl.every((s) => Dict.isCommon(s.cells.map((i) => grid[i]).join('')))) return false;
+  const word = (s) => s.cells.map((i) => grid[i]).join('');
+  if (!sl.every((s) => Dict.isCommon(word(s)) || (rule.clued && nameSet.has(word(s))))) return false;
+  if (rule.clued && !sl.every((s) => hasClue(word(s)))) return false;
+  if (rule.clued && sl.filter((s) => nameSet.has(word(s))).length > 3) return false;
   if (!rule.easy) return true;
   // Easy: every word is in the easy band and crosses at least rule.cross others (3-letter words: 1).
   const inSlots = new Map();
   sl.forEach((s) => s.cells.forEach((i) => inSlots.set(i, (inSlots.get(i) || 0) + 1)));
-  return sl.every((s) => easySet.has(s.cells.map((i) => grid[i]).join('')) &&
+  return sl.every((s) => (easySet.has(word(s)) || nameSet.has(word(s))) &&
     s.cells.filter((i) => inSlots.get(i) > 1).length >= (s.cells.length === 3 ? 1 : rule.cross));
 }
 
+const NAME_LIST = [...nameSet];
 function makeOne(level, index, seed) {
   const rule = RULE[level], size = rule.size;
   const r = Dict.rng((seed * 2246822519 + level) >>> 0);
@@ -193,7 +221,7 @@ function makeOne(level, index, seed) {
     known[nb.num[ch]] = ch;
   }
   for (let round = 0; round < 26; round++) {
-    const res = CW.solve(nums, size, known, 2, 400000);
+    const res = CW.solve(nums, size, known, 2, 400000, rule.clued ? NAME_LIST : null);
     if (rule.maxStart && Object.keys(known).length > rule.maxStart) return null;
     if (!res.gaveUp && res.count === 1) {
       const ok = Object.keys(nb.key).every((k) => res.first[k] === nb.key[k]);
@@ -215,7 +243,8 @@ function makeOne(level, index, seed) {
   return null;
 }
 
-for (const level of [1, 2, 3, 4]) {
+for (const level of [1, 2, 3, 4, 8, 9]) {
+  if ((level === 8 || level === 9) && !clue) { if (lists[level].length < want) console.log('level', level, 'needs --wordnet'); continue; }
   const t0 = Date.now();
   while (lists[level].length < want) {
     const index = lists[level].length;
@@ -244,9 +273,9 @@ for (const level of [5, 6, 7]) {
 }
 
 fs.writeFileSync(SEEDS, JSON.stringify(seeds) + '\n');
-const body = [1, 2, 3, 4, 5, 6, 7].map((l) => `    ${l}: [\n${lists[l].map((e) => `      '${e}'`).join(',\n')}\n    ]`).join(',\n');
+const body = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => `    ${l}: [\n${lists[l].map((e) => `      '${e}'`).join(',\n')}\n    ]`).join(',\n');
 fs.writeFileSync(OUT, `// Codewords grids, built by tools/codewords/build.js from the shared dictionary.
-// Levels 1-4, entry: grid letters row by row (# = black square), "|", the starting letters.
+// Levels 1-4 and 8-9, entry: grid letters row by row (# = black square), "|", the starting letters.
 // Levels 5-7, entry: extra starting letters for entry n of level 1-3 (same grid).
 // APPEND-ONLY: a code Q<level>-<n> is entry n. Never reorder, remove or edit an entry.
 (function (root) {
@@ -257,4 +286,32 @@ ${body}
   else root.CodewordsLists = L;
 })(typeof window !== 'undefined' ? window : globalThis);
 `);
-console.log('sizes', [1, 2, 3, 4, 5, 6, 7].map((l) => lists[l].length).join(' '), 'bytes', fs.statSync(OUT).size);
+console.log('sizes', [1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => lists[l].length).join(' '), 'bytes', fs.statSync(OUT).size);
+
+// games/codewords/clues.js: a clue for every word of every grid (old grids too, where
+// one exists), so Clue mode works on any code. Words with no clue are left out.
+if (clue) {
+  const words = new Set();
+  for (const level of [1, 2, 3, 4, 8, 9]) {
+    const size = RULE[level].size;
+    for (const e of lists[level]) {
+      const g = e.split('|')[0].split('');
+      for (const sl of CW.slots(g, size)) words.add(sl.cells.map((i) => g[i]).join(''));
+    }
+  }
+  const out = [...words].sort().map((w) => [w, clue(w)]).filter((x) => x[1]);
+  const CLUES = path.join(__dirname, '../../games/codewords/clues.js');
+  fs.writeFileSync(CLUES, `// Codewords clues (v1.13.0), built by tools/codewords/build.js --wordnet: one short clue
+// for every word in games/codewords/lists.js that has one. Sources: our own clues
+// (tools/codewords/curated-clues.txt, tools/codewords/names.js) and Princeton WordNet 3.0
+// glosses, shortened (WordNet 3.0 Copyright 2006 by Princeton University; licence in LICENSES.md).
+(function (root) {
+  var C = {
+${out.map((x) => `    ${x[0]}: ${JSON.stringify(x[1])}`).join(',\n')}
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = C;
+  else root.CodewordsClues = C;
+})(typeof window !== 'undefined' ? window : globalThis);
+`);
+  console.log('clues', out.length, 'of', words.size, 'words, bytes', fs.statSync(CLUES).size);
+}

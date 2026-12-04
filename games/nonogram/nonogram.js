@@ -1,4 +1,5 @@
-// Nonogram logic (v1.9.0): clues, a line solver, codes, random pictures, daily.
+// Nonogram logic (v1.9.0; Hard, 20 x 20 and 25 x 25 in v1.13.0): clues, a line
+// solver, a difficulty measure, codes, random pictures, daily.
 // Loads in the page (window.Nonogram) and in node (module.exports) for tests.
 //
 // A grid is an array of size*size cells, row by row: 1 = filled, 0 = empty.
@@ -7,14 +8,23 @@
 // Codes (letters no other game uses):
 //   N<size>-<nnnn>  a picture from the bundled list (pictures.js), 1-based, append-only
 //   R<size>-<nnnnn> a random picture made from a seed (0-99999)
-// Do not change mulberry32, blob() or the attempt loop in random(): every shared
-// R code would draw a different picture.
+//   L<size>-<nnnnn> a Hard random puzzle (v1.13.0, sizes 10-25): see hardGrid()
+// Do not change mulberry32, blob(), roughBlob(), the attempt loops in randomGrid()
+// or hardGrid(), or difficulty(): every shared R or L code would draw a different picture.
 (function (root) {
   'use strict';
-  var SIZES = [5, 10, 15];
+  var SIZES = [5, 10, 15, 20, 25];
+  var HARD_SIZES = [10, 15, 20, 25];
   var MAX_SEED = 100000;
-  // The widest clue a size may have, so the row clues fit beside the grid at 320 px.
-  var MAX_RUNS = { 5: 3, 10: 4, 15: 4 };
+  // The widest clue a size may have, so the row clues fit beside the grid at 320 px
+  // (20 x 20 and 25 x 25 use the zoom).
+  var MAX_RUNS = { 5: 3, 10: 4, 15: 4, 20: 5, 25: 6 };
+  // Hard: wider clues are allowed, and the puzzle must need at least this many
+  // rounds of line logic (see difficulty()).
+  var HARD_RUNS = { 10: 5, 15: 6, 20: 7, 25: 8 };
+  var HARD_ROUNDS = { 10: 6, 15: 8, 20: 9, 25: 10 };
+  var HARD_FIRST = 0.25;   // at most this share of squares known after round 1
+  var HARD_EASY = 1;       // at most this many lines solved whole in round 1
 
   function mulberry32(seed) {
     var a = seed >>> 0;
@@ -151,6 +161,34 @@
     }
     return { status: g.indexOf(-1) < 0 ? 'solved' : 'stuck', grid: g, steps: steps };
   }
+  // Difficulty (v1.13.0): line logic in ROUNDS. Each round solves every row and
+  // column once, using only what was known when the round began, so the number of
+  // rounds is how many times you must go back over the grid, each step building on
+  // the last. { solved, rounds, first (share of squares known after round 1),
+  // easy (lines solved whole in round 1: full, empty, or exactly filled) }.
+  // Normal R puzzles take 2-5 rounds at 10 x 10 (median 3, 52% known after
+  // round 1); Hard needs HARD_ROUNDS and at most HARD_FIRST / HARD_EASY.
+  function difficulty(cl, n) {
+    var g = new Array(n * n).fill(-1), rounds = 0, first = 0, easy = 0, i;
+    for (;;) {
+      var ng = g.slice(), changed = false;
+      for (var li = 0; li < 2 * n; li++) {
+        var isRow = li < n, x = isRow ? li : li - n, idx = [];
+        for (i = 0; i < n; i++) idx.push(isRow ? x * n + i : i * n + x);
+        var line = idx.map(function (q) { return g[q]; });
+        if (line.indexOf(-1) < 0) continue;
+        var res = solveLine(line, isRow ? cl.rows[x] : cl.cols[x]);
+        if (!res) return { solved: false, rounds: rounds, first: first, easy: easy };
+        if (rounds === 0 && res.indexOf(-1) < 0) easy++;
+        for (i = 0; i < n; i++) if (res[i] !== line[i] && ng[idx[i]] === -1) { ng[idx[i]] = res[i]; changed = true; }
+      }
+      rounds++;
+      g = ng;
+      if (rounds === 1) first = g.filter(function (v) { return v !== -1; }).length / (n * n);
+      if (!changed || g.indexOf(-1) < 0) break;
+    }
+    return { solved: g.indexOf(-1) < 0, rounds: rounds, first: first, easy: easy };
+  }
   // A grid is a fair puzzle when line logic alone reaches it (so it is the only answer).
   function lineSolvable(grid, n) {
     var r = solve(clues(grid, n), n);
@@ -208,15 +246,54 @@
     }
   }
 
+  // Hard (v1.13.0): plain noise, half filled, smoothed once (no mirror), so the
+  // picture has more small runs and fewer full or empty lines. Tried again until
+  // it is 40-65% filled, fits HARD_RUNS, line logic solves it (one answer), and it
+  // needs HARD_ROUNDS rounds with little known after round 1.
+  function roughBlob(n, rng) {
+    var g = new Array(n * n), r, c;
+    for (r = 0; r < n * n; r++) g[r] = rng() < 0.5 ? 1 : 0;
+    var h = g.slice();
+    for (r = 0; r < n; r++) {
+      for (c = 0; c < n; c++) {
+        var on = 0, all = 0;
+        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+          var rr = r + dr, cc = c + dc;
+          if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+          all++; on += g[rr * n + cc];
+        }
+        if (on * 2 > all) h[r * n + c] = 1;
+        else if (on * 2 < all) h[r * n + c] = 0;
+      }
+    }
+    return h;
+  }
+  function hardGrid(size, seed) {
+    var rng = mulberry32((Math.imul(seed + 7, 2246822519) ^ (size * 104729) ^ 0x4c4c) >>> 0);
+    for (var tries = 1; ; tries++) {
+      var g = roughBlob(size, rng), on = 0;
+      for (var i = 0; i < g.length; i++) on += g[i];
+      var fill = on / g.length;
+      if (fill < 0.40 || fill > 0.65) continue;
+      var cl = clues(g, size);
+      if (widest(cl) > HARD_RUNS[size]) continue;
+      var d = difficulty(cl, size);
+      if (!d.solved || d.rounds < HARD_ROUNDS[size] || d.first > HARD_FIRST || d.easy > HARD_EASY) continue;
+      return { grid: g, tries: tries, rounds: d.rounds };
+    }
+  }
+
   // ---- codes ----
   function pad(x, w) { x = String(x); while (x.length < w) x = '0' + x; return x; }
   function formatCode(kind, size, num) { return kind + size + '-' + pad(num, kind === 'N' ? 4 : 5); }
+  function isHard(code) { return /^L/.test(String(code)); }
   function listOf(size) { return (Nonogram.PICTURES || []).filter(function (p) { return p.size === size; }); }
   function parseCode(text) {
-    var m = /^\s*([NR])\s*(5|10|15)\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text == null ? '' : text));
+    var m = /^\s*([NRL])\s*(5|10|15|20|25)\s*[-\s#]?\s*(\d{1,5})\s*$/i.exec(String(text == null ? '' : text));
     if (!m) return null;
     var kind = m[1].toUpperCase(), size = +m[2], num = parseInt(m[3], 10);
-    if (kind === 'R' && num >= MAX_SEED) return null;
+    if (kind !== 'N' && num >= MAX_SEED) return null;
+    if (kind === 'L' && HARD_SIZES.indexOf(size) < 0) return null;
     if (kind === 'N' && (num < 1 || num > listOf(size).length)) return null;
     return { kind: kind, size: size, num: num, code: formatCode(kind, size, num) };
   }
@@ -228,22 +305,33 @@
     if (c.kind === 'N') {
       pic = listOf(c.size)[c.num - 1];
       grid = pic.grid; title = pic.title; colors = pic.colors;
+    } else if (c.kind === 'L') {
+      grid = hardGrid(c.size, c.num).grid;
     } else {
       grid = randomGrid(c.size, c.num).grid;
     }
-    return { code: c.code, kind: c.kind, size: c.size, grid: grid, clues: clues(grid, c.size), title: title, colors: colors };
+    return { code: c.code, kind: c.kind, size: c.size, hard: c.kind === 'L', grid: grid, clues: clues(grid, c.size), title: title, colors: colors };
   }
   function randomCode(size, rnd) {
     return formatCode('R', size, Math.floor((rnd || Math.random)() * MAX_SEED));
+  }
+  function hardCode(size, rnd) {
+    return formatCode('L', size, Math.floor((rnd || Math.random)() * MAX_SEED));
   }
   function dateKey(date) {
     var d = date || new Date();
     return d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2);
   }
-  // Today's picture per size, the same for everyone that day, offline (from the list).
+  // Today's picture per size, the same for everyone that day, offline (from the list;
+  // a random pattern from the date for a size with no pictures, 25 x 25).
   function dailyCode(size, date) {
     var list = listOf(size);
+    if (!list.length) return formatCode('R', size, fnv(dateKey(date) + 'R' + size) % MAX_SEED);
     return formatCode('N', size, fnv(dateKey(date) + 'N' + size) % list.length + 1);
+  }
+  // Today's Hard puzzle per size (v1.13.0): an L code from the date.
+  function dailyHardCode(size, date) {
+    return formatCode('L', size, fnv(dateKey(date) + 'L' + size) % MAX_SEED);
   }
 
   // ---- the bundled pictures (pictures.js calls this) ----
@@ -273,11 +361,14 @@
   var EXAMPLE = ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'];
 
   var Nonogram = {
-    SIZES: SIZES, MAX_SEED: MAX_SEED, MAX_RUNS: MAX_RUNS, PALETTE: PALETTE, EXAMPLE: EXAMPLE, PICTURES: null,
+    SIZES: SIZES, HARD_SIZES: HARD_SIZES, MAX_SEED: MAX_SEED, MAX_RUNS: MAX_RUNS, HARD_RUNS: HARD_RUNS,
+    HARD_ROUNDS: HARD_ROUNDS, HARD_FIRST: HARD_FIRST, HARD_EASY: HARD_EASY,
+    PALETTE: PALETTE, EXAMPLE: EXAMPLE, PICTURES: null,
     mulberry32: mulberry32, runs: runs, clues: clues, sameRuns: sameRuns, solveLine: solveLine, solve: solve,
-    lineSolvable: lineSolvable, widest: widest, blob: blob, randomGrid: randomGrid,
-    formatCode: formatCode, parseCode: parseCode, fromCode: fromCode, randomCode: randomCode, listOf: listOf,
-    dateKey: dateKey, dailyCode: dailyCode, addPictures: addPictures
+    lineSolvable: lineSolvable, widest: widest, blob: blob, randomGrid: randomGrid, difficulty: difficulty,
+    roughBlob: roughBlob, hardGrid: hardGrid, isHard: isHard,
+    formatCode: formatCode, parseCode: parseCode, fromCode: fromCode, randomCode: randomCode, hardCode: hardCode, listOf: listOf,
+    dateKey: dateKey, dailyCode: dailyCode, dailyHardCode: dailyHardCode, addPictures: addPictures
   };
   if (typeof module === 'object' && module.exports) module.exports = Nonogram;
   else root.Nonogram = Nonogram;

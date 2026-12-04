@@ -3,6 +3,8 @@
 // (pointer events, so touch, pen and mouse work the same); hold a square to mark X.
 // Saves in progress (og.nonogram.v1), reopens paused, records Stats, and keeps the
 // pictures you solved (og.nonogram.pics.v1) for the gallery.
+// v1.13.0: Normal / Hard (L codes), 20 x 20 and 25 x 25 with a Zoom that pans
+// (Move mode), and Grey finished clues (on by default).
 (function () {
   'use strict';
   var NG = window.Nonogram, FX = window.FX || null;
@@ -20,6 +22,9 @@
   var pauseBtn = $('pause'), pauseOv = $('pause-ov'), resumeBtn = $('resume'), liveEl = $('pause-live');
   var undoBtn = $('undo'), modeFill = $('mode-fill'), modeX = $('mode-x'), mistakesBtn = $('show-mistakes');
   var mainEl = document.querySelector('main');
+  var wrapEl = document.querySelector('.ng-wrap'), zoomBtn = $('zoom'), modeMove = $('mode-move');
+  var lvNormal = $('lv-normal'), lvHard = $('lv-hard'), greyBtn = $('grey-clues');
+  var ZOOM_CELL = 30, SMALL_CELL = 22;   // zoomed squares; below SMALL_CELL the Zoom button shows
 
   var S = null, P = null, n = 0, cur = 0, hot = -1;
   var cells = [], rowClues = [], colClues = [], checked = null;
@@ -33,6 +38,9 @@
     return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
   }
   function label(size) { return size + ' \u00d7 ' + size; }
+  function grey() { return settings.grey !== false; }
+  function hardOn() { return !!settings.hard; }
+  function statLevel() { return (P && P.hard ? 'h' : 's') + S.size; }
   function collected() { var c = readJSON(PICS_KEY); return Array.isArray(c) ? c : []; }
 
   // ---- board ----
@@ -88,7 +96,7 @@
   // shortcut: clue width is estimated from digit counts (0.62 em a digit), not measured; fine for system fonts.
   function fit(el, puz, mini) {
     var sz = puz.size, cl = puz.clues;
-    var avail = mini ? 130 : Math.min(440, (mainEl.clientWidth || window.innerWidth) - 4);
+    var avail = mini ? 130 : Math.min(sz > 15 ? 560 : 440, (mainEl.clientWidth || window.innerWidth) - 4);
     var guess = (avail - 36) / sz;
     var font = mini ? 11 : Math.max(12, Math.min(17, Math.round(guess * 0.52)));
     var gap = Math.max(3, Math.round(font * 0.25));
@@ -105,7 +113,26 @@
     var rowClue = el.querySelector('.ng-row'), real = rowClue ? rowClue.getBoundingClientRect().width : 0;
     if (real > 0) wide = real - 6;
     var rw = Math.ceil(wide + 6), cell = Math.floor((avail - rw - 2) / sz);
-    cell = Math.max(mini ? 14 : 16, Math.min(mini ? 20 : 48, cell));
+    cell = Math.max(mini ? 14 : 12, Math.min(mini ? 20 : 48, cell));
+    if (!mini) {
+      // Zoom (v1.13.0): when squares would be small, a Zoom button gives ZOOM_CELL squares
+      // in a strip that pans (clues stay in view: they are sticky).
+      var small = cell < SMALL_CELL;
+      zoomBtn.hidden = !small;
+      var z = small && !!settings.zoom;
+      if (z) {
+        font = Math.max(font, 13);
+        el.style.setProperty('--cf', font + 'px');
+        var real2 = rowClue ? rowClue.getBoundingClientRect().width : 0;
+        if (real2 > 0) rw = Math.ceil(real2);
+        cell = ZOOM_CELL;
+      }
+      wrapEl.classList.toggle('zoom', z);
+      el.classList.toggle('zoomed', z);
+      zoomBtn.setAttribute('aria-pressed', String(z));
+      modeMove.hidden = !z;
+      if (!z && settings.move) settings.move = false;
+    }
     el.style.setProperty('--cell', cell + 'px');
     el.style.setProperty('--cf', font + 'px');
     el.style.setProperty('--rw', rw + 'px');
@@ -144,7 +171,7 @@
     var c = NG.parseCode(code);
     if (!c) return;
     stopClock();
-    if (inProgress() && window.Stats) Stats.record('nonogram', { result: 'loss', level: 's' + S.size });
+    if (inProgress() && window.Stats) Stats.record('nonogram', { result: 'loss', level: statLevel() });
     hideOverlay();
     P = NG.fromCode(c.code);
     S = { code: P.code, daily: daily || null, size: P.size, elapsed: 0, cells: new Array(P.size * P.size).fill(0),
@@ -157,8 +184,11 @@
     render();
     startClock();
   }
+  // What New and Random give: Hard (an L code) when Hard is on and the size has it.
+  function hardSize(size) { return NG.HARD_SIZES.indexOf(size) >= 0 ? size : 10; }
   // The next picture of this size you have not solved, in list order; a random one once all are done.
   function nextCode(size) {
+    if (hardOn()) return NG.hardCode(hardSize(size));
     var got = collected(), list = NG.listOf(size), from = S && S.size === size ? NG.parseCode(S.code) : null;
     var start = from && from.kind === 'N' ? from.num : 0;
     for (var k = 0; k < list.length; k++) {
@@ -268,7 +298,7 @@
 
   function bestTime() {
     if (!window.Stats) return 0;
-    var b = Stats.summary('nonogram').best['s' + S.size];
+    var b = Stats.summary('nonogram').best[statLevel()];
     return b && b.timeMs || 0;
   }
   function checkWin() {
@@ -281,8 +311,8 @@
       var got = collected();
       if (got.indexOf(P.code) < 0) { got.push(P.code); writeJSON(PICS_KEY, got); fresh = 1; }
     }
-    if (window.Stats) Stats.record('nonogram', { result: 'win', timeMs: S.elapsed, level: 's' + S.size,
-      extra: { pictures: fresh, checks: S.checks, random: P.kind === 'R' }, daily: !!S.daily && S.daily === NG.dateKey() });
+    if (window.Stats) Stats.record('nonogram', { result: 'win', timeMs: S.elapsed, level: statLevel(),
+      extra: { pictures: fresh, checks: S.checks, random: P.kind !== 'N', hard: P.hard ? 1 : 0 }, daily: !!S.daily && S.daily === NG.dateKey() });
     paintColours(false);
     renderGallery();
     if (FX) { FX.confetti(); FX.vibrate(30); }
@@ -290,7 +320,7 @@
     setTimeout(function () { if (S.solved) showResult(note); }, FX && FX.reduced() ? 400 : 1300);
     return true;
   }
-  function pictureName() { return P.kind === 'N' ? P.title : 'Pattern ' + P.code; }
+  function pictureName() { return P.kind === 'N' ? P.title : (P.hard ? 'Hard pattern ' : 'Pattern ') + P.code; }
   function colourOf(i) {
     if (!P.grid[i]) return '';
     if (P.colors) return P.colors[i];
@@ -305,7 +335,7 @@
   }
   function showResult(note) {
     $('ov-title').textContent = 'Solved!';
-    $('ov-text').textContent = P.kind === 'N' ? 'It\u2019s ' + article(P.title) + '.' : 'You solved a ' + label(S.size) + ' pattern.';
+    $('ov-text').textContent = P.kind === 'N' ? 'It\u2019s ' + article(P.title) + '.' : 'You solved a ' + (P.hard ? 'Hard ' : '') + label(S.size) + ' pattern.';
     $('ov-time').textContent = fmt(S.elapsed);
     $('ov-checks').textContent = String(S.checks);
     $('ov-code').textContent = S.code;
@@ -351,7 +381,7 @@
     ['clear', 'check'].forEach(function (id) { $(id).disabled = p || S.solved; });
     if (p) {
       $('pz-code').textContent = S.code;
-      $('pz-level').textContent = label(S.size);
+      $('pz-level').textContent = label(S.size) + (P.hard ? ' Hard' : '');
       $('pz-time').textContent = fmt(S.elapsed);
       $('pz-checks').textContent = String(S.checks);
     }
@@ -379,9 +409,10 @@
       el.setAttribute('aria-label', 'Row ' + (r + 1) + ', column ' + (c + 1) + ': ' +
         (v === 1 ? 'filled' : v === 2 ? 'marked empty' : 'blank') + (wrong[i] ? ' (wrong)' : ''));
     }
+    var g = grey();
     for (var k = 0; k < n; k++) {
-      rowClues[k].classList.toggle('done', lineState(true, k));
-      colClues[k].classList.toggle('done', lineState(false, k));
+      rowClues[k].classList.toggle('done', g && lineState(true, k));
+      colClues[k].classList.toggle('done', g && lineState(false, k));
       rowClues[k].classList.toggle('on', k === hr);
       colClues[k].classList.toggle('on', k === hc);
     }
@@ -391,8 +422,14 @@
     if (!S.solved) captionEl.textContent = '';
     renderTime();
     undoBtn.disabled = S.history.length === 0 || S.solved || S.paused;
-    modeFill.setAttribute('aria-pressed', String(!settings.x));
-    modeX.setAttribute('aria-pressed', String(!!settings.x));
+    modeFill.setAttribute('aria-pressed', String(!settings.x && !settings.move));
+    modeX.setAttribute('aria-pressed', String(!!settings.x && !settings.move));
+    modeMove.setAttribute('aria-pressed', String(!!settings.move));
+    wrapEl.classList.toggle('moving', !!settings.move);
+    greyBtn.setAttribute('aria-pressed', String(grey()));
+    lvNormal.setAttribute('aria-pressed', String(!hardOn()));
+    lvHard.setAttribute('aria-pressed', String(hardOn()));
+    $('lv-note').textContent = P.hard ? 'This puzzle: Hard' : 'This puzzle: Normal';
     mistakesBtn.setAttribute('aria-pressed', String(!!settings.mistakes));
     renderPause();
     if (focused && !S.paused) cells[cur].focus();
@@ -455,7 +492,7 @@
     } else render();
   }
   boardEl.addEventListener('pointerdown', function (e) {
-    if (e.button > 0) return;
+    if (e.button > 0 || settings.move) return;   // Move mode: the finger pans the zoomed grid
     var i = cellAt(e.clientX, e.clientY);
     if (i < 0) return;
     e.preventDefault();
@@ -482,7 +519,7 @@
     if (setCells([[cur, value]])) afterMove(cur);
   }
 
-  function setMode(x) { settings.x = !!x; writeJSON(SET_KEY, settings); render(); }
+  function setMode(x) { settings.x = !!x; settings.move = false; writeJSON(SET_KEY, settings); render(); }
   function confirmNew(size) {
     if (!inProgress() || window.confirm('Start a new ' + label(size) + ' puzzle? Your current game will be lost.')) { newGame(nextCode(+size)); return true; }
     return false;
@@ -559,6 +596,22 @@
   });
   modeFill.addEventListener('click', function () { setMode(false); });
   modeX.addEventListener('click', function () { setMode(true); });
+  modeMove.addEventListener('click', function () { settings.move = !settings.move; writeJSON(SET_KEY, settings); render(); });
+  zoomBtn.addEventListener('click', function () {
+    settings.zoom = !settings.zoom;
+    if (!settings.zoom) settings.move = false;
+    writeJSON(SET_KEY, settings);
+    fit(boardEl, P, false);
+    render();
+  });
+  greyBtn.addEventListener('click', function () { settings.grey = !grey(); writeJSON(SET_KEY, settings); render(); });
+  function setLevel(hard) {
+    if (hardOn() === hard) return;
+    settings.hard = hard; writeJSON(SET_KEY, settings); render();
+    toast('New, Random and Daily now give ' + (hard ? 'Hard puzzles (10 \u00d7 10 and up).' : 'Normal puzzles.'));
+  }
+  lvNormal.addEventListener('click', function () { setLevel(false); });
+  lvHard.addEventListener('click', function () { setLevel(true); });
   mistakesBtn.addEventListener('click', function () { settings.mistakes = !settings.mistakes; writeJSON(SET_KEY, settings); render(); });
   pauseBtn.addEventListener('click', function () { if (S && S.paused) resume(); else pause(); });
   resumeBtn.addEventListener('click', resume);
@@ -568,7 +621,8 @@
   $('new').addEventListener('click', function () { confirmNew(levelSel.value); });
   $('random').addEventListener('click', function () {
     var size = +levelSel.value;
-    if (!inProgress() || window.confirm('Start a random ' + label(size) + ' pattern? Your current game will be lost.')) newGame(NG.randomCode(size));
+    var hard = hardOn(), sz = hard ? hardSize(size) : size;
+    if (!inProgress() || window.confirm('Start a random ' + (hard ? 'Hard ' : '') + label(sz) + ' pattern? Your current game will be lost.')) newGame(hard ? NG.hardCode(sz) : NG.randomCode(sz));
   });
   levelSel.addEventListener('change', function () { if (!confirmNew(levelSel.value)) levelSel.value = String(S.size); });
   $('ov-new').addEventListener('click', function () { newGame(nextCode(S.size)); });
@@ -579,7 +633,8 @@
   $('share').addEventListener('click', function () { share('Play Nonogram puzzle ' + S.code + ' with me.'); });
   $('daily').addEventListener('click', function () {
     var now = new Date();
-    playCode(NG.dailyCode(+levelSel.value, now), NG.dateKey(now));
+    var size = +levelSel.value;
+    playCode(hardOn() ? NG.dailyHardCode(hardSize(size), now) : NG.dailyCode(size, now), NG.dateKey(now));
   });
   $('enter').addEventListener('click', openCodeDialog);
   $('code-cancel').addEventListener('click', closeCodeDialog);
@@ -587,7 +642,7 @@
     e.preventDefault();
     var c = NG.parseCode(codeInput.value);
     if (!c) {
-      codeErr.textContent = 'That is not a puzzle code. Use N (a picture) or R (random), a size 5, 10 or 15 and a number, like N10-0007.';
+      codeErr.textContent = 'That is not a puzzle code. Use N (a picture), R (random) or L (Hard), a size 5 to 25 and a number, like N10-0007.';
       codeInput.setAttribute('aria-invalid', 'true');
       codeInput.focus();
       return;
@@ -628,6 +683,7 @@
   // ---- how to play: the tiny heart, solved ----
   var ex = $('howto-board');
   if (ex) {
+    ex.style.setProperty('--cell', '18px');
     var eg = NG.EXAMPLE.join('').split('').map(function (ch) { return ch === '.' ? 0 : 1; });
     var b = draw(ex, { size: 5, clues: NG.clues(eg, 5) }, true);
     b.cells.forEach(function (el, i) { if (eg[i]) el.classList.add('f'); else el.classList.add('x'); });

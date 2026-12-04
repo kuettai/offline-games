@@ -158,5 +158,17 @@
       '..lllllllllbbb.', '....llllllll...', 'b..........bb..', 'bb.........bbb.', 'ccccccccccccccc']]
   ]);
 
+  // v1.13.0: 20 x 20 (played with the Zoom on a phone).
+  N.addPictures(20, [
+['Rocket', [
+      '.........rr.........', '........rrrr........', '.......rrrrrr.......', '.......llllll.......', '......llllllll......', '......llccccll......', '......llccccll......', '......llllllll......', '......llllllll......', '......llrrrrll......', '......llllllll......', '....r.llllllll.r....', '...rr.llllllll.rr...', '..rrr.llllllll.rrr..', '..rrrrllllllllrrrr..', '..rr..llllllll..rr..', '......oooooooo......', '.......oooooo.......', '.......yyooyy.......', '........yyyy........']],
+    ['Cat', [
+      '.s................s.', '.ss..............ss.', '.sss............sss.', '.ssss..........ssss.', '.ssssssssssssssssss.', '.ssssssssssssssssss.', 'ssssssssssssssssssss', 'sssggssssssssssggsss', 'sssgkgssssssssgkgsss', 'sssggssssssssssggsss', 'ssssssssssssssssssss', 'sssssssssppsssssssss', 'kk.ssssssssssssss.kk', '..ksssssskkssssssk..', '.ssssssssssssssssss.', '..ssssssssssssssss..', '...ssssssssssssss...', '....ssssssssssss....', '......ssssssss......', '....................']],
+    ['Lighthouse', [
+      '........kkkk........', '.......kkkkkk.......', '.......yyyyyy..yy...', '....y..yyyyyy..y....', '.......kkkkkk.......', '........rrrr........', '........rrrr........', '.......wwwwww.......', '.......wwwwww.......', '.......rrrrrr.......', '.......rrrrrr.......', '......wwwwwwww......', '......wwwwwwww......', '......rrrrrrrr......', '......rrrrrrrr......', '.....nnnnnnnnnn.....', '...nnnnnnnnnnnnnn...', 'bbb.nnnnnnnnnnnn.bbb', 'bbbbbbbbbbbbbbbbbbbb', '.bbbbbbbbbbbbbbbbbb.']],
+    ['Turtle', [
+      '.........tt.........', '........tttt........', '........tttt........', '.........dd.........', '.......dddddd...tt..', '..tt..dgdggdgd..tt..', '...t.ddggddggdd.t...', '....ddgggddgggdd....', '....dggdggggdggd....', '....dgggdggdgggd....', '....dggdggggdggd....', '....ddgggddgggdd....', '..tt.ddggddggdd.....', '..tt..dgdggdgd..tt..', '..t....dddddd....t..', '.........dd.........', '........tttt........', '........tttt........', '.........tt.........', '....................']]
+  ]);
+
   if (typeof module === 'object' && module.exports) module.exports = N.PICTURES;
 })(this);

@@ -1,8 +1,9 @@
-// Word Hive UI: honeycomb, typing, found words, rank, hints, reveal, codes
-// (enter, share, ?p= links), daily, timer, pause, save, effects, stats.
+// Word Hive UI: honeycomb, typing, found words, bonus words, rank, hints (grid,
+// first letter, reveal), Easy / Classic, codes (enter, share, ?p= links), daily,
+// timer, pause, save, effects, stats.
 (function () {
   'use strict';
-  var KEY = 'og.hive.v1';
+  var KEY = 'og.hive.v1', PREFS = 'og.hive.prefs';
   var FX = window.FX || null, K = window.WGKit;
   var $ = function (id) { return document.getElementById(id); };
   var combEl = $('comb'), entryEl = $('entry'), lineEl = $('line'), foundEl = $('found'), mainEl = document.querySelector('.hive');
@@ -14,6 +15,10 @@
   var INTRO = 'Make words with the centre letter.';
 
   var S = null, P = null, typed = '', lineTimer = 0;
+  // Easy (B codes) is the default for a new player (v1.13.0).
+  var prefs = (function () { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch (e) { return {}; } })();
+  if (prefs.easy == null) prefs.easy = true;
+  function savePrefs() { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* blocked */ } }
   var clock = K.clock({
     state: function () { return S; },
     running: function (s) { return !s.paused && !s.full; },
@@ -31,7 +36,11 @@
       var s = JSON.parse(localStorage.getItem(KEY));
       var p = s && Hive.fromCode(s.code);
       if (!p || !Array.isArray(s.found)) return null;
+      // v1.13.0: words that no longer score (not common) move to the bonus list.
+      var bonus = (Array.isArray(s.bonus) ? s.bonus : []).concat(s.found.filter(function (w) { return p.answers.indexOf(w) < 0; }));
+      s.bonus = bonus.filter(function (w, i) { return bonus.indexOf(w) === i && Hive.check(p, w, []).bonus; });
       s.found = s.found.filter(function (w) { return p.answers.indexOf(w) >= 0; });
+      s.starts = (Array.isArray(s.starts) ? s.starts : []).filter(function (w) { return p.answers.indexOf(w) >= 0; });
       s.revealed = (s.revealed || []).filter(function (w) { return p.answers.indexOf(w) >= 0; });
       s.order = Array.isArray(s.order) && s.order.slice().sort().join('') === p.outer.join('') ? s.order : p.outer.slice();
       s.elapsed = +s.elapsed || 0; s.hints = +s.hints || 0;
@@ -50,7 +59,7 @@
     if (started() && window.Stats) Stats.record('hive', { result: 'loss', score: pts() });
     hide(overlay); hide(hintOv);
     P = p;
-    S = { code: p.code, daily: daily || null, found: [], revealed: [], order: p.outer.slice(), elapsed: 0,
+    S = { code: p.code, daily: daily || null, found: [], bonus: [], starts: [], revealed: [], order: p.outer.slice(), elapsed: 0,
       paused: false, hints: 0, sawHints: false, done: false, full: false };
     typed = '';
     build();
@@ -112,6 +121,14 @@
     });
     $('found-n').textContent = S.found.length + ' of ' + P.answers.length;
     $('found-empty').hidden = S.found.length > 0;
+    var bl = $('bonus');
+    bl.textContent = '';
+    S.bonus.slice().sort().forEach(function (w) { var li = document.createElement('li'); li.textContent = w; bl.appendChild(li); });
+    $('bonus-n').textContent = String(S.bonus.length);
+    $('bonus-wrap').hidden = !S.bonus.length;
+    $('kind-easy').setAttribute('aria-pressed', String(!!prefs.easy));
+    $('kind-classic').setAttribute('aria-pressed', String(!prefs.easy));
+    $('kind-note').textContent = P.easy ? 'This hive: Easy' : 'This hive: Classic';
     renderEntry();
     renderTime();
     renderPause();
@@ -166,7 +183,17 @@
   }
   function enter() {
     if (!canPlay() || !typed) return;
-    var r = Hive.check(P, typed, S.found);
+    var r = Hive.check(P, typed, S.found.concat(S.bonus));
+    if (r.ok && r.bonus) {
+      S.bonus.push(typed);
+      typed = '';
+      save();
+      render();
+      say('Bonus word! A real word, no points.', 'on');
+      var bli = Array.prototype.filter.call($('bonus').children, function (x) { return x.textContent === S.bonus[S.bonus.length - 1]; })[0];
+      if (FX && bli) FX.pop(bli, 0.18);
+      return;
+    }
     if (!r.ok) {
       say(r.text, 'bad');
       entryEl.classList.remove('shake'); void entryEl.offsetWidth; entryEl.classList.add('shake');
@@ -230,10 +257,35 @@
   function hide(el) { el.classList.remove('show'); }
 
   // ---- hints ----
+  // The hints grid: first letter by word length, words still to find (and totals).
+  function hintGrid(h) {
+    var lens = Object.keys(h.len).map(Number).sort(function (a, b) { return a - b; });
+    var letters = Object.keys(h.grid).sort();
+    if (!letters.length) return '';
+    var head = '<tr><th scope="col"><span class="sr-only">First letter</span></th>' +
+      lens.map(function (n) { return '<th scope="col">' + n + '</th>'; }).join('') + '<th scope="col">\u03a3</th></tr>';
+    var body = letters.map(function (f) {
+      var sum = 0;
+      return '<tr><th scope="row">' + f + '</th>' + lens.map(function (n) {
+        var c = h.grid[f][n] || 0; sum += c;
+        return '<td' + (c ? '' : ' class="z"') + '>' + (c || '\u2013') + '</td>';
+      }).join('') + '<td class="t">' + sum + '</td></tr>';
+    }).join('');
+    var tot = 0;
+    var foot = '<tr><th scope="row">\u03a3</th>' + lens.map(function (n) { tot += h.len[n]; return '<td class="t">' + h.len[n] + '</td>'; }).join('') + '<td class="t">' + tot + '</td></tr>';
+    return '<table class="hint-grid"><caption class="sr-only">Words left by first letter and length</caption><thead>' + head +
+      '</thead><tbody>' + body + foot + '</tbody></table>';
+  }
   function openHints() {
     if (!canPlay()) return;
     if (!S.sawHints) { S.sawHints = true; S.hints++; save(); render(); }
     var h = Hive.hints(P, S.found), left = P.answers.length - S.found.length;
+    $('hint-grid').innerHTML = hintGrid(h);
+    var starts = S.starts.filter(function (w) { return S.found.indexOf(w) < 0; });
+    $('hint-starts').textContent = starts.length ? 'First letters: ' + starts.map(function (w) {
+      return w[0].toUpperCase() + '\u2009' + new Array(w.length).join('_\u2009') + '(' + w.length + ')';
+    }).join(' \u00b7 ') : '';
+    $('first').disabled = !left || starts.length >= left;
     $('hint-sum').textContent = left ? left + ' words left. Starting with:' : 'No words left.';
     var two = $('hint-two');
     two.textContent = '';
@@ -244,7 +296,7 @@
       s.appendChild(document.createTextNode(String(h.two[k])));
       two.appendChild(s);
     });
-    $('hint-len').textContent = Object.keys(h.len).map(function (n) { return h.len[n] + ' × ' + n + ' letters'; }).join(' · ');
+    $('hint-len').textContent = '';
     $('reveal').disabled = !left;
     hintOv.classList.add('show');
     $('hint-close').focus();
@@ -262,6 +314,18 @@
     render();
     say('Revealed: ' + w.toUpperCase() + ' (no points).', 'on');
     afterFind(before, Hive.rankIndex(P, pts()));
+  }
+
+  // Show first letter: the shortest word left not shown yet (A-Z among ties); counts a hint.
+  function firstLetter() {
+    if (!canPlay()) return;
+    var left = P.answers.filter(function (w) { return S.found.indexOf(w) < 0 && S.starts.indexOf(w) < 0; });
+    if (!left.length) return;
+    left.sort(function (a, b) { return a.length - b.length || (a < b ? -1 : 1); });
+    S.starts.push(left[0]); S.hints++;
+    save(); render();
+    openHints();
+    say('A word starts with ' + left[0][0].toUpperCase() + ', ' + left[0].length + ' letters.', 'on');
   }
 
   // ---- pause ----
@@ -291,7 +355,7 @@
     return true;
   }
   var dlg = K.codeDialog({ parse: Hive.parseCode, play: function (code) { playCode(code, null); },
-    error: 'That is not a hive code. Use V and a number, like V-01234.' });
+    error: 'That is not a hive code. Use B (Easy) or V (Classic) and a number, like B-01234.' });
 
   // ---- events ----
   combEl.addEventListener('click', function (e) { var t = e.target.closest('[data-l]'); if (t) add(t.dataset.l); });
@@ -300,20 +364,27 @@
   $('enter').addEventListener('click', enter);
   $('hints').addEventListener('click', openHints);
   $('reveal').addEventListener('click', reveal);
+  $('first').addEventListener('click', firstLetter);
+  function setKind(easy) {
+    prefs.easy = easy; savePrefs(); render();
+    if (!!P.easy !== easy) say('New and Daily now give ' + (easy ? 'Easy' : 'Classic') + ' hives.', 'on');
+  }
+  $('kind-easy').addEventListener('click', function () { setKind(true); });
+  $('kind-classic').addEventListener('click', function () { setKind(false); });
   $('hint-close').addEventListener('click', function () { hide(hintOv); });
   pauseBtn.addEventListener('click', function () { if (S && S.paused) resume(); else pause(); });
   resumeBtn.addEventListener('click', resume);
   $('new').addEventListener('click', function () {
-    if (!started() || S.done || window.confirm('Start a new hive? This one counts as not finished.')) newGame(Hive.randomCode());
+    if (!started() || S.done || window.confirm('Start a new hive? This one counts as not finished.')) newGame(Hive.randomCode(null, prefs.easy));
   });
-  $('ov-new').addEventListener('click', function () { newGame(Hive.randomCode()); });
+  $('ov-new').addEventListener('click', function () { newGame(Hive.randomCode(null, prefs.easy)); });
   $('ov-keep').addEventListener('click', function () { hide(overlay); });
   $('ov-share').addEventListener('click', function () {
     K.share('Word Hive ' + S.code, 'Word Hive ' + S.code + ': ' + Hive.rank(P, pts()).name + ', ' + pts() + ' points, ' +
       S.found.length + ' of ' + P.answers.length + ' words' + (S.hints ? ', ' + S.hints + ' hints' : '') + '.', S.code);
   });
   $('share').addEventListener('click', function () { K.share('Word Hive ' + S.code, 'Play Word Hive ' + S.code + ' with me.', S.code); });
-  $('daily').addEventListener('click', function () { var now = new Date(); playCode(Hive.dailyCode(now), Hive.dateKey(now)); });
+  $('daily').addEventListener('click', function () { var now = new Date(); playCode(Hive.dailyCode(now, prefs.easy), Hive.dateKey(now)); });
   $('enter-code').addEventListener('click', dlg.open);
 
   document.addEventListener('keydown', function (e) {
@@ -347,8 +418,8 @@
   if (S) { build(); if (S.paused) save(); render(); clock.start(); }
   if (linked) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
-    if (!playCode(linked.code, null) && !S) newGame(Hive.randomCode());
+    if (!playCode(linked.code, null) && !S) newGame(Hive.randomCode(null, prefs.easy));
   } else if (!S) {
-    newGame(Hive.randomCode());
+    newGame(Hive.randomCode(null, prefs.easy));
   }
 })();

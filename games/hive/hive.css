@@ -60,6 +60,27 @@
 .hint-len { font-size: .9rem; }
 .overlay .panel .hint-len { margin-bottom: 14px; }
 
+/* Hints grid (v1.13.0): first letter x length, words left */
+.hint-grid-wrap { overflow-x: auto; margin: 0 0 10px; }
+.hint-grid { border-collapse: collapse; margin: 0 auto; font-variant-numeric: tabular-nums lining-nums; font-size: .95rem; }
+.hint-grid th, .hint-grid td { min-width: 2em; padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+.hint-grid thead th { font-weight: 600; color: var(--muted); }
+.hint-grid tbody th { font-family: var(--mono); text-transform: uppercase; color: var(--fg); }
+.hint-grid td.z { color: color-mix(in srgb, var(--muted) 55%, var(--card)); }
+.hint-grid .t { font-weight: 700; }
+.hint-grid tr:last-child th, .hint-grid tr:last-child td { border-bottom: 0; border-top: 1px solid var(--fg); }
+.hint-starts { font-family: var(--mono); font-size: .9rem; overflow-wrap: anywhere; }
+.hint-starts:empty { display: none; }
+
+/* Bonus words and the Easy / Classic choice */
+.hive .bonus h3 { font-family: var(--serif); font-size: 1rem; margin: 12px 0 4px; }
+.hive .bonus h3 .muted { color: var(--muted); font-weight: 400; font-family: var(--font); font-size: .85rem; }
+.hive .bonus ul li { color: var(--muted); }
+.kind { width: var(--wide); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.kind-lbl { font-weight: 600; margin-right: 2px; }
+.kind .btn { min-height: 44px; }
+.kind-note { font-size: .85rem; color: var(--muted); }
+
 @media (max-width: 360px) {
   .comb { --w: min(84px, 25vw); }
   .entry { font-size: 1.6rem; }

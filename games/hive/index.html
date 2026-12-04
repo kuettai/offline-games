@@ -55,7 +55,17 @@
       <h2 id="found-title">Found words <span id="found-n" class="n">0</span></h2>
       <p id="found-empty" class="empty">None yet.</p>
       <ul id="found"></ul>
+      <div id="bonus-wrap" class="bonus" hidden>
+        <h3>Bonus words <span id="bonus-n" class="n">0</span> <span class="muted">real words, no points</span></h3>
+        <ul id="bonus"></ul>
+      </div>
     </section>
+    <div class="kind" role="group" aria-labelledby="kind-lbl">
+      <span id="kind-lbl" class="kind-lbl">New hives</span>
+      <button id="kind-easy" class="btn" type="button" aria-pressed="true" title="12-25 everyday words to find">Easy</button>
+      <button id="kind-classic" class="btn" type="button" aria-pressed="false" title="The bigger hives">Classic</button>
+      <span id="kind-note" class="kind-note muted"></span>
+    </div>
     <div class="tools">
       <button id="hints" class="btn" type="button" title="Words left by first two letters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg> Hints</button>
       <button id="daily" class="btn" type="button" title="Today's hive, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
@@ -71,8 +81,10 @@
         <li>Make words of 4 or more letters from the seven letters.</li>
         <li>Every word must use the centre letter. Letters can be used more than once.</li>
         <li>A 4-letter word scores 1. Longer words score 1 a letter. A word that uses all seven letters scores 7 more.</li>
-        <li>Reach Brilliant to finish the puzzle. Find every word for a Full hive.</li>
-        <li>Hints show how many words are left by their first two letters. Revealing a word gives no points.</li>
+        <li>Only everyday words score. Other real words are bonus words: they are kept, but give no points.</li>
+        <li>Reach Brilliant (just over half the points) to finish the puzzle. Find every scoring word for a Full hive.</li>
+        <li>Easy hives have 12 to 25 words to find; Classic hives have more.</li>
+        <li>Hints show the words left by first letter and length, and by their first two letters. Show first letter and Reveal a word each count as a hint; a revealed word gives no points.</li>
       </ul>
     </details>
     <p class="keyhint">Keys: type the letters, Enter, Backspace, Space shuffles. Esc clears, then pauses (P too, unless P is a letter). P or Esc resume.</p>
@@ -80,10 +92,13 @@
   <div id="hint-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="hint-title">
     <div class="panel wide">
       <h2 id="hint-title">Hints</h2>
+      <div id="hint-grid" class="hint-grid-wrap"></div>
       <p id="hint-sum"></p>
       <div id="hint-two" class="hint-two"></div>
       <p id="hint-len" class="hint-len"></p>
+      <p id="hint-starts" class="hint-starts"></p>
       <div class="row">
+        <button id="first" class="btn" type="button">Show first letter</button>
         <button id="reveal" class="btn" type="button">Reveal a word</button>
         <button id="hint-close" class="btn primary" type="button">Close</button>
       </div>
@@ -110,7 +125,7 @@
   <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
     <form id="code-form" class="panel" novalidate>
       <h2 id="code-title">Enter puzzle #</h2>
-      <p>Type the code your friend sees, like <b class="code">V-01234</b>.</p>
+      <p>Type the code your friend sees, like <b class="code">B-01234</b> or <b class="code">V-01234</b>.</p>
       <label class="sr-only" for="code-input">Puzzle code</label>
       <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
         spellcheck="false" maxlength="12" placeholder="V-01234" aria-describedby="code-err">
@@ -128,6 +143,7 @@
   <script src="../../js/words/words-data.js"></script>
   <script src="../../js/words/dict.js"></script>
   <script src="../../js/words/kit.js"></script>
+  <script src="common.js"></script>
   <script src="hive.js"></script>
   <script src="hive-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

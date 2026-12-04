@@ -23,6 +23,8 @@
       <option value="5">5 × 5</option>
       <option value="10">10 × 10</option>
       <option value="15">15 × 15</option>
+      <option value="20">20 × 20</option>
+      <option value="25">25 × 25</option>
     </select>
   </header>
   <main class="lgame nonogram">
@@ -30,6 +32,13 @@
       <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
       <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
       <span id="note">Checks: 0</span>
+    </div>
+    <div class="ng-level" role="group" aria-labelledby="lv-lbl">
+      <span id="lv-lbl" class="ng-lbl">Level</span>
+      <button id="lv-normal" class="btn" type="button" aria-pressed="true" title="Pictures and random patterns">Normal</button>
+      <button id="lv-hard" class="btn" type="button" aria-pressed="false" title="Random puzzles that need many rounds of reasoning">Hard</button>
+      <span id="lv-note" class="ng-note"></span>
+      <button id="zoom" class="btn ng-zoom" type="button" aria-pressed="false" title="Bigger squares; the grid pans" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg> Zoom</button>
     </div>
     <div class="board-wrap ng-wrap">
       <div id="board" class="ngrid" role="grid" aria-label="Nonogram board"></div>
@@ -48,6 +57,7 @@
     <div class="ng-mode" role="group" aria-label="What a tap does">
       <button id="mode-fill" class="btn" type="button" aria-pressed="true" title="Tap fills a square (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1" fill="currentColor"/></svg> Fill</button>
       <button id="mode-x" class="btn" type="button" aria-pressed="false" title="Tap marks a square empty (X)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg> Mark X</button>
+      <button id="mode-move" class="btn" type="button" aria-pressed="false" title="Drag to move the zoomed grid" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg> Move</button>
     </div>
     <div class="tools">
       <button id="undo" class="btn" type="button" title="Undo (U or Ctrl+Z)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
@@ -69,7 +79,8 @@
           <p>Fill squares to paint the hidden picture.</p>
           <p>The numbers beside a row say how long each block of filled squares is, in order. <b>1 1</b> means one square, a gap, then one more. Columns work the same, top to bottom.</p>
           <p>Mark squares you know are empty with an X. Every puzzle can be solved by reasoning alone.</p>
-          <p class="muted">Drag to fill a line in one go. Hold a square to mark it X. A clue goes grey when its line matches.</p>
+          <p class="muted">Drag to fill a line in one go. Hold a square to mark it X. A clue goes grey when its line matches (Grey finished clues).</p>
+          <p class="muted">Hard puzzles need many rounds of reasoning: few lines can be filled at the start. 20 &times; 20 and 25 &times; 25 have a Zoom; then Move lets you drag the grid.</p>
         </div>
       </div>
     </details>
@@ -80,6 +91,7 @@
     <div class="settings">
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
       <button id="show-mistakes" class="btn" type="button" aria-pressed="false" title="Mark a wrong square as soon as you make it">Show mistakes</button>
+      <button id="grey-clues" class="btn" type="button" aria-pressed="true" title="A clue goes grey when its line matches. Off feels harder.">Grey finished clues</button>
     </div>
     <p class="hint">Keys: arrows move, Space fills, X marks, Backspace empties, C check, U undo, P pause, Esc resume. Timer pauses when you leave.</p>
   </main>
@@ -103,7 +115,7 @@
   <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
     <form id="code-form" class="panel" novalidate>
       <h2 id="code-title">Enter puzzle #</h2>
-      <p>Type the code your friend sees, like <b class="code">N10-0007</b> or <b class="code">R15-01234</b>.</p>
+      <p>Type the code your friend sees, like <b class="code">N10-0007</b>, <b class="code">R15-01234</b> or <b class="code">L15-01234</b>.</p>
       <label class="sr-only" for="code-input">Puzzle code</label>
       <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
         spellcheck="false" maxlength="12" placeholder="N10-0007" aria-describedby="code-err">

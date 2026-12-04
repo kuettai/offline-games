@@ -45,6 +45,7 @@
       </div>
     </div>
     <p id="line" class="line" aria-live="polite">Each number is one letter. Pick a number, then its letter.</p>
+    <p id="clue" class="clue" aria-live="polite" hidden></p>
     <p id="helper" class="helper" aria-live="polite" hidden></p>
     <div id="keyrow" class="keyrow" role="group" aria-label="Number key"></div>
     <p id="guide" class="guide" aria-label="Letter guide: English letters, most used first" title="English letters, most used first. Dim: in your key."></p>
@@ -61,20 +62,28 @@
       <button id="enter-code" class="btn" type="button" title="Play a puzzle code">Enter #</button>
       <button id="share" class="btn" type="button" title="Share this puzzle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
     </div>
+    <section id="clue-list" class="clue-list" aria-label="Clues" hidden></section>
+    <div class="clue-mode" role="group" aria-labelledby="clue-lbl">
+      <span id="clue-lbl" class="clue-lbl">Clues</span>
+      <button id="clue-off" class="btn" type="button" aria-pressed="false">Off</button>
+      <button id="clue-tap" class="btn" type="button" aria-pressed="true" title="Tap a word to see its clue (1 hint a word)">On tap</button>
+      <button id="clue-all" class="btn" type="button" aria-pressed="false" title="A list of every clue (1 hint)">All clues</button>
+    </div>
     <div class="settings">
-      <button id="helper-toggle" class="btn" type="button" aria-pressed="false" title="Tap a word to see common words that fit it">Word helper</button>
+      <button id="helper-toggle" class="btn" type="button" aria-pressed="false" title="Tap a word to see common words that fit it">Pattern helper</button>
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
     </div>
     <details class="howto">
       <summary><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg> How to play</summary>
       <ul>
-        <li>The grid is a crossword with no clues. Each number stands for one letter, and no two numbers share a letter.</li>
+        <li>The grid is a crossword where each number stands for one letter, and no two numbers share a letter.</li>
+        <li>Clues: tap a word to see its clue (each new word's clue counts as 1 hint). All clues lists every clue (counts 1 hint). Off hides them.</li>
         <li>A few letters are given. Every word across and down is an everyday English word.</li>
         <li>Tap a square or a number in the key, then tap its letter. Every square with that number fills in.</li>
         <li>Check marks wrong letters in red, in the grid and the key, and counts each as a mistake. Hint shows the letter that fills the most squares and words.</li>
-        <li>Word helper (on for Easy): tap a word, then tap again for the other way. Common words that fit it are listed. They are ideas only and never fill in.</li>
+        <li>Pattern helper (off at first): tap a word, then tap again for the other way. Common words that fit it are listed. They are ideas only and never fill in.</li>
         <li>The letter guide lists English letters, most used first. Letters you have used are dim.</li>
-        <li>Easy uses short, common words and gives more letters. Medium, Hard and Expert are 9 × 9, 11 × 11 and 13 × 13. Codes: Q4 Easy, Q5 Medium, Q6 Hard, Q7 Expert. Older Q1, Q2, Q3 codes still play their puzzles, with fewer letters given.</li>
+        <li>Easy uses short, common words and gives more letters. Medium, Hard and Expert are 9 × 9, 11 × 11 and 13 × 13. Easy and Medium may hold names of countries and capitals. Codes: Q8 Easy, Q9 Medium, Q6 Hard, Q7 Expert. Older Q1-Q5 codes still play their puzzles.</li>
         <li>Each puzzle has exactly one answer.</li>
       </ul>
     </details>
@@ -120,6 +129,7 @@
   <script src="../../js/words/dict.js"></script>
   <script src="../../js/words/kit.js"></script>
   <script src="lists.js"></script>
+  <script src="clues.js"></script>
   <script src="codewords.js"></script>
   <script src="codewords-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

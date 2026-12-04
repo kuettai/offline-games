@@ -1,0 +1,1074 @@
+# Our own clues for the Codewords Easy band (tools/codewords/easy-words.txt), v1.13.0.
+# They win over WordNet's. One per line: <word> <kind> <clue>
+#   kind n: a noun; its plural (in the band) gets the plural clue (head noun + s)
+#   kind v: a verb; its -s / -ed / -d forms get the clue with the verb changed
+#   kind x: this word only
+#   clue "-": keep this word out of new grids (no friendly clue)
+# Rules: at most 40 characters, never the answer or its stem, friendly words.
+able x Having the skill to do it
+and x Plus
+women x Opposite of men
+men x Adult males
+ate x Had a meal
+absent x Not here
+abuse v Treat badly
+act v Perform on stage
+action n Something done
+acute x Sharp, or less than ninety degrees
+agency n Office that acts for others
+agent n Spy or someone acting for you
+air n What we breathe
+alley n Narrow lane between buildings
+anemia x Lack of red blood cells
+angel n Heavenly being with wings
+angle n Corner between two lines
+ant n Tiny insect in a colony
+apple n Fruit of Newton's tree
+arc n Curved line, part of a circle
+arcade n Hall of games or covered shops
+army n Soldiers of a country
+arrest v Take into custody
+artist n Painter or sculptor
+ash n What is left after a fire
+atomic x Of the smallest bits of matter
+awe x Wonder mixed with respect
+baby n Very young child
+bacon x Breakfast strips from a pig
+ball n Round thing to kick or throw
+bank n Place to keep your money
+banner n Long flag with a message
+bar n Long rigid piece of metal
+bare x Not covered, naked
+barn n Farm building for hay and animals
+barrel n Round wooden cask
+basic x Simple, at the base level
+basin n Bowl for washing
+basket n Woven carrier for shopping
+bat n Flying mammal of the night
+battle n Fight between armies
+bay n Wide curve in a coastline
+beach n Sandy shore
+beam n Ray of light
+bean n Seed in a pod, eaten as food
+beast n Wild animal
+beauty x Loveliness
+bee n Honey maker
+beer n Drink brewed from hops
+beetle n Insect with hard wing cases
+being n Living creature
+bell n It rings in a tower
+belly n Tummy
+bench n Long seat in a park
+best x Better than all the rest
+big x Large
+bike n Bicycle, for short
+bill n Bird's beak, or a list of charges
+bit n Small piece
+bite v Use your teeth on
+blade n Cutting edge of a knife
+blank x Empty, with nothing written
+blast n Big explosion
+block n Solid lump, like a toy brick
+bomb n Device that explodes
+bone n Part of a skeleton
+boo v Jeer at a show
+book n Pages bound to read
+boom n Loud deep sound
+booth n Small stall at a fair
+born x Brought into the world
+bottle n Glass container for drinks
+bottom n Lowest part
+bow v Bend at the waist
+box n Cardboard container
+boy n Young lad
+brain n Thinking organ in the head
+brake n Pedal that stops a car
+break v Smash into pieces
+bridge n It takes a road over a river
+bring v Carry here
+broken x Smashed, not working
+bronze x Third-place medal metal
+brown x Colour of chocolate
+bubble n Soapy sphere of air
+buck n Male deer or rabbit
+bucket n Pail for water
+built x Put up, constructed
+bulb n Glass lamp, or a tulip's root
+bumper n Car's front or back guard
+burn v Set on fire
+bush n Small shrub
+button n Small disc that does up a shirt
+cable n Thick wire or rope
+cake n Sweet treat with candles
+camp n Group of tents
+can n Tin for food or drinks
+canal n Man-made waterway
+candle n Wax stick with a wick
+candy n Sweets
+cane n Walking stick
+cap n Peaked hat
+cape n Cloak, or a headland
+car n Vehicle with four wheels
+carbon x Element in coal and diamonds
+care v Look after
+carpet n Floor covering
+carry v Hold while moving
+case n Box for keeping things
+cash x Notes and coins
+cast n Actors in a play
+cat n Purring pet
+cave n Hollow in a rocky hill
+cell n Tiny unit of life, or a jail room
+cement x Builder's grey powder
+center n Middle point
+chain n Linked metal rings
+change v Make different
+charge v Ask as a price
+chart n Graph or map
+chase v Run after
+cheap x Low in price
+check v Make sure
+cheese n Food made from milk curds
+cherry n Small red fruit with a stone
+chick n Baby bird
+chili n Hot red pepper
+chill n Coldness in the air
+chin n Bottom of your face
+china x Fine porcelain
+choke v Struggle to breathe
+chow x Food, informally
+church n Christian place of worship
+city n Large town
+civil x Polite
+clause n Part of a sentence or contract
+clef n Music sign on a staff
+clip n Small fastener for papers
+clock n It shows the time
+close v Shut
+closet n Cupboard for clothes
+club n Group with members
+coal n Black fuel from a mine
+coast n Seashore
+coat n Warm outer garment
+code n Secret writing
+coffee x Morning brew from beans
+column n Tall pillar
+come v Move closer
+comedy n Funny play or film
+comic n Funny book of pictures
+common x Ordinary, shared by many
+con n Argument against
+cone n Ice cream holder
+cookie n Sweet biscuit
+cop n Police officer
+copy v Make the same again
+coral n Sea reef builder
+core n Centre of an apple
+corn n Sweet yellow cobs
+corner n Where two walls meet
+cosmic x Of the universe
+cotton x Soft white fibre for cloth
+couch n Sofa
+cough v Clear your throat noisily
+count v Say numbers in order
+county n Shire, a part of a state
+course n Route, or part of a meal
+cousin n Child of your aunt or uncle
+cover v Put a lid on
+cow n Farm animal giving milk
+crab n Sideways-walking shellfish
+crack n Thin break
+crash v Smash into
+crazy x Mad, silly
+crepe n Thin French pancake
+crew n People working on a ship
+crib n Baby's cot
+crime n Act against the law
+crop n Harvest from a field
+crown n King's headwear
+cruise n Holiday on a ship
+cry v Shed tears
+cub n Young bear or lion
+cube n Shape with six square faces
+custom n Tradition
+cycle n Bicycle, or a repeating series
+daddy x Father, to a child
+dairy x Farm making milk and butter
+dame x Lady, or a role in a pantomime
+dance v Move to music
+dark x Without light
+data x Facts and figures
+deaf x Unable to hear
+deal n Agreement, bargain
+death -
+deck n Floor of a ship
+deep x Going far down
+degree n Unit of temperature
+dental x Of the teeth
+depth n How far down
+desert n Dry sandy land
+design v Plan how it will look
+devil -
+dime n Ten-cent coin
+dinner n Evening meal
+dip v Dunk briefly
+direct x Straight, without stops
+dirt x Mud, soil
+dirty x Not clean
+dish n Plate or bowl
+disk n Flat round shape
+divide v Split into parts
+divine x Heavenly
+doctor n Medical expert
+dodge v Duck out of the way
+doe n Female deer
+dog n Barking pet
+dollar n US money unit
+domain n Area of control
+domino n Spotted tile in a game
+door n Way in or out of a room
+dot n Small round spot
+double v Make twice as big
+draft n First rough version
+draw v Make a picture with a pencil
+drawn x Sketched, or pulled
+dream n Story you see in your sleep
+drill n Tool that makes holes
+drip v Fall in drops
+drive v Steer a car
+driver n Person at the wheel
+drop v Let fall
+drum n Instrument you beat
+dry x Not wet
+dryer n Machine for wet clothes
+duck n Quacking bird
+due x Expected, owed
+dune n Sand hill
+dust x Fine dry dirt
+eagle n Large bird of prey
+ear n Organ you hear with
+east x Where the sun rises
+easy x Not hard
+eaten x Swallowed as food
+eel n Snake-like fish
+effect n Result
+egg n A hen lays it
+elbow n Joint in the middle of your arm
+empire n Lands ruled by an emperor
+empty x With nothing inside
+equal x The same in amount
+escape v Break free
+estate n Large piece of land
+eve n Night before a holiday
+even x Level, flat
+evil x Very wicked
+eye n Organ you see with
+face n Front of your head
+fact n Something true
+fail v Not pass
+fair x Just, or light in colour
+fairy n Tiny magic being with wings
+faith x Strong belief
+fall v Drop down
+false x Not true
+family n Parents and children
+fan n Cooling device, or a supporter
+fancy x Fussy, decorated
+far x A long way off
+fast x Quick
+father n Dad
+feeble x Weak
+feet x You stand on them
+fever n High body temperature
+fiber n Thread, or roughage in food
+fifth x Next after fourth
+fifty x Half of one hundred
+figure n Number, or body shape
+file n Folder of papers
+fill v Make full
+fin n Fish part for swimming
+fine x Okay, or very thin
+finger n One of five on a hand
+finish v Complete
+fir n Evergreen tree with needles
+fire n Flames
+first x Number one
+fish n It swims with gills
+five x One more than four
+flash n Sudden burst of light
+flea n Tiny jumping insect
+flesh x Soft part of the body
+flier n Leaflet, or a pilot
+flight n Journey by plane
+flint n Hard stone that makes sparks
+flip v Toss a coin
+floor n Ground of a room
+flop n Total failure
+flow v Run like a river
+flower n Bloom
+foil x Thin metal wrap
+folk x People
+follow v Go after
+foot n End of your leg
+for x In favour of
+fore x At the front
+forest n Large wood
+form n Paper to fill in
+fort n Castle with soldiers
+forty x Four tens
+foul x Against the rules, or smelly
+four x Number of legs on a dog
+fourth x After third
+fox n Sly red animal
+frame n Border of a picture
+freak n Very odd event
+free x Costing nothing
+freeze v Turn to ice
+front n Forward part
+frost x White ice on cold mornings
+froze x Turned to ice
+frozen x Turned to ice
+fry v Cook in oil
+full x With no room left
+funny x Makes you laugh
+gag n Joke
+gallon n Measure of liquid
+game n Something to play
+garden n Plot for flowers and vegetables
+gear n Toothed wheel in a machine
+germ n Tiny bug that makes you ill
+get v Receive
+ghost n Spirit, spook
+gift n Present
+ginger x Spicy root, or reddish hair
+give v Hand over
+globe n Model of the world
+glory x Fame and honour
+goal n Target, or a score in football
+golden x Shining yellow, like a top medal
+goody n Treat, sweet
+goose n Bird bigger than a duck
+gospel n Story of Jesus
+gown n Long dress
+grade n Mark for school work
+grant v Give, allow
+graph n Chart of numbers
+grave n Burial place
+gravy x Sauce from meat juices
+grease x Thick oil
+great x Very big, or very good
+group n Bunch, set
+grown x Got bigger
+growth x Getting bigger
+guide n Leader on a tour
+gulf n Large bay
+gum n Chewy sweet
+gun n Weapon that fires bullets
+guy n Man, fellow
+hair n It grows on your head
+half n One of two equal parts
+hall n Big room for events
+ham n Meat from a pig's leg
+hammer n Tool for hitting nails
+hang v Fix from above
+hanger n Hook for clothes
+happy x Glad
+hat n Something worn on the head
+have v Own
+hawk n Bird of prey
+heart n Organ that pumps blood
+heat n Warmth
+heater n Device that warms a room
+heave v Lift with effort
+heaven x Paradise
+heavy x Weighing a lot
+heel n Back of the foot
+heir n One who will inherit
+hen n Female chicken
+hidden x Out of sight
+hide v Keep out of sight
+hill n Small mountain
+hockey x Game with sticks and a puck
+hole n Gap, opening
+holy x Sacred
+home n Where you live
+hook n Bent metal to hang things on
+hop v Jump on one foot
+hope v Wish for
+horror x Great fear
+host n Person who has guests
+hot x Very warm
+hour n Sixty minutes
+how x In what way
+human n Person
+humor x Being funny
+hung x Fixed from above
+hunger x Need for food
+hunt v Chase to catch
+hush v Make quiet
+ill x Unwell
+image n Picture
+inner x Inside
+iron n Metal, or tool to press clothes
+ivory x Elephant tusk material
+ivy x Climbing evergreen plant
+jack n Car lifter, or a playing card
+jacket n Short coat
+jam n Fruit spread
+jelly n Wobbly dessert
+jersey n Sports shirt
+jet n Fast plane
+job n Work you are paid for
+jockey n Rider in a horse race
+joint n Place where two bones meet
+joy x Great happiness
+juice n Drink from fruit
+jumbo x Extra large
+junior x Younger
+junk x Rubbish
+kick v Strike with the foot
+kidney n Organ that cleans the blood
+king n Male ruler
+kitty n Young cat, or a shared pot of money
+knee n Joint in the middle of the leg
+knit v Make with wool and needles
+knock v Rap on a door
+knot n Tie in a rope
+know v Be sure of
+lady n Polite word for a woman
+lake n Body of fresh water
+lance n Knight's long spear
+lane n Narrow road
+lap n One time round a track
+large x Big
+laser n Strong narrow beam of light
+last x At the end
+latter x The second of two
+laugh v Show you find it funny
+law n Rule of the land
+lawn n Area of mown grass
+lay v Put down
+leaf n Green part of a plant
+league n Group of sports teams
+leap v Jump
+least x Smallest amount
+leave v Go away
+left x Opposite of right
+legal x Allowed by law
+length n How long it is
+letter n A, B or C
+level n Floor, or a flat surface
+lie v Say what is not true
+lift v Raise
+light n Opposite of dark
+like v Enjoy
+lily n White flower
+limit n Most allowed
+liner n Big passenger ship
+lining x Inside layer of a coat
+lion n King of the jungle
+lip n Edge of the mouth
+list n Names written one under another
+little x Small
+live v Be alive
+liver n Organ that cleans blood
+living x Alive
+local x Nearby
+lock n It needs a key
+locker n Small cupboard at school or a gym
+long x Not short
+look v Use your eyes
+loose x Not tight
+lost x Can't find the way
+lot n A great deal
+lounge n Living room
+louse n Tiny insect in hair
+love v Adore
+low x Not high
+lower v Let down
+lug v Carry with effort
+lunar x Of the moon
+lung n Breathing organ
+lying x Not telling the truth
+made x Built, created
+mail n Post, letters
+main x Most important
+major x Very important
+make v Build, create
+male x A boy or man
+man n Adult male
+manual n Book of instructions
+maple n Tree whose leaf is on Canada's flag
+marine x Of the sea
+mark n Spot, stain
+marsh n Wet boggy land
+mask n Face cover
+mason n Stone builder
+match n Stick to light a fire
+matter x Stuff, substance
+may x Might
+meal n Breakfast, lunch or dinner
+mean x Unkind
+meat n Food from animals
+medal n Prize to wear
+media x Newspapers, TV and radio
+memory n Something remembered
+mental x Of the mind
+metal n Iron, tin or gold
+metric x Decimal, like kilos and litres
+middle n Centre
+milk x White drink from cows
+milky x Cloudy white
+mine n Pit for coal
+minor x Small, not important
+minute n Sixty seconds
+module n Part of a course
+money x Cash
+monkey n Primate with a long tail
+month n About four weeks
+moon n It shines at night
+moth n Night-flying insect
+mother n Mum
+motion x Movement
+motor n Engine
+mount v Climb onto
+mouth n You eat with it
+movie n Film
+mule n Half donkey, half horse
+muscle n It moves a bone
+music x Songs and tunes
+name n What you are called
+narrow x Not wide
+native x Born in a place
+nature x Plants, animals, the outdoors
+navy n Sea force
+near x Close by
+neck n It joins the head to the body
+needle n Sewing tool with an eye
+neon x Bright gas in signs
+nerve n Courage, or a fibre in the body
+nest n Bird's home
+net n Mesh for catching fish
+never x Not ever
+new x Not old
+next x Following
+nice x Pleasant
+nine x Three times three
+nit n Egg of a louse
+north x Up on a map
+nose n You smell with it
+not x In no way
+note n Short message
+noun n Naming word
+now x At this moment
+number n One, two or three
+nurse n Hospital carer
+object n Thing
+ocean n Huge body of sea water
+office n Place of work with desks
+offset v Make up for
+olive n Small green or black fruit
+one x Single
+open v Unlock
+opera n Play set to music
+orange n Citrus fruit
+organ n Heart or lung, or a big instrument
+other x Different
+oven n Hot box for baking
+over x Above
+oxygen x Gas we need to breathe
+paddle n Short oar
+paddy n Rice field
+paint v Colour with a brush
+palate n Roof of the mouth
+palm n Inside of the hand, or a tree
+pan n Frying vessel
+park n Public garden
+party n Celebration
+past x Gone by
+pastry x Dough for pies
+patch n Piece sewn over a hole
+patent n Right to an invention
+path n Track to walk on
+patrol n Guards on the move
+pea n Small green seed in a pod
+peak n Mountain top
+peanut n Nut that grows underground
+pear n Fruit with a narrow top
+pearl n Gem found in an oyster
+peat x Turf for burning
+peer v Look closely
+pen n Ink writer
+penny n Small coin
+pep x Energy, liveliness
+pepper x Hot spice
+per x For each
+person n Human
+pet n Animal kept at home
+petty x Small and mean
+phone n Device for calling
+phrase n Group of words
+piano n Instrument with keys
+pick v Choose
+picket n Pointed fence post
+pig n Farm animal that oinks
+pigeon n City bird
+pile n Heap
+pill n Tablet of medicine
+pilot n Person who flies a plane
+pin n Sharp sewing aid
+pinch v Squeeze with fingers
+pine n Tree with cones
+pint n Measure of milk
+pipe n Tube for water
+piston n Engine part that moves up and down
+pitch n Sports field
+place n Spot, location
+plain x Simple, not fancy
+plan n Idea for later
+plane n Aircraft
+play v Have fun
+player n One in a team
+plea n Earnest request
+ply n Layer of wood
+pocket n Pouch in your trousers
+poetic x Like a poem
+point n Sharp tip
+poison n Deadly substance
+poker n Card game
+polar x Of the North or South Pole
+pole n Long stick
+polish v Rub to a shine
+polka n Lively dance
+poll n Survey of opinions
+polo x Game on horseback
+pony n Small horse
+poor x Having little money
+pop v Burst with a bang
+pork x Meat from a pig
+port n Harbour
+post n Mail
+postal x Of the mail
+poster n Large picture for a wall
+pot n Cooking vessel
+potato n Chip vegetable
+powder n Fine dust
+power x Strength, energy
+prayer n Words to God
+prey x Animal that is hunted
+prime x First, best
+prince n King's son
+prize n Award
+pro n Paid expert
+profit n Money made
+proper x Right, correct
+public x Open to all
+puff v Breathe out hard
+pull v Opposite of push
+punch v Hit with a fist
+puppy n Young dog
+push v Opposite of pull
+put x Place
+puzzle n Brain teaser
+queen n Female ruler
+quick x Fast
+quiz n Test of knowledge
+rabbit n Long-eared animal
+rabble x Noisy crowd
+race n Running contest
+rack n Frame for holding things
+radar x Ship's tracking system
+rag n Old cloth
+rain x Drops from the sky
+ram n Male sheep
+ramp n Slope
+ranch n Big cattle farm
+random x By chance
+rat n Rodent bigger than a mouse
+rate n Speed
+ray n Beam of light
+razor n Shaving tool
+reader n Person with a book
+ready x Prepared
+real x Not fake
+rear n Back
+reef n Coral ridge
+reel n Spool for fishing line
+reform v Change for the better
+relief x Ease after pain or worry
+remote x Far away
+resin x Sticky tree sap
+rest n Break, pause
+return v Come back
+rhythm n Beat in music
+rice x Grain eaten in Asia
+ride v Sit on a horse or bike
+ridge n Long narrow hilltop
+rifle n Long gun
+right x Correct
+ring n Band worn on a finger
+rip v Tear
+rise v Go up
+river n Big stream
+rocket n Spacecraft
+rocky x Full of stones
+role n Part in a play
+roll v Turn over and over
+roller n Hair curler, or a garden drum
+roof n Top of a house
+root n Plant's underground part
+rose n Red flower with thorns
+rough x Not smooth
+row n Line of seats
+royal x Of a king or queen
+rubber x Eraser material
+rug n Small carpet
+rule n Law
+run v Move fast on foot
+runner n Racer on foot
+rush v Hurry
+saber n Curved sword
+saddle n Seat on a horse
+safe x Out of danger
+safety x Freedom from danger
+saint n Very holy person
+sale n Selling at low prices
+sauce n Ketchup, for one
+saw n Tool with teeth for wood
+scale n Weighing machine
+scan v Look over quickly
+school n Place to learn
+screen n TV or computer face
+sea n Salt water
+season n Spring or summer
+seat n Chair
+secret n Something hidden
+sector n Part of a whole, or an area
+see v Look at
+seek v Look for
+self x Your own person
+sell v Swap for money
+senior x Older
+sense n Sight or smell
+serial n Story told in parts
+serve v Wait on
+set n Group of things
+sexual -
+shake v Wobble
+share v Divide among friends
+shark n Big fish with fins and teeth
+sharp x Not blunt
+sheep x Wool animal
+sheet n Bed cover
+shelf n Board for books
+shift v Move
+shirt n Top with buttons
+shoe n Footwear
+shop n Store
+short x Not tall
+shot n Kick at goal
+show v Let someone see
+shrink v Get smaller
+shut v Close
+shy x Timid
+sick x Ill
+sickle n Curved blade for cutting crops
+side n Left or right part
+sight x Vision
+silent x Quiet
+silk x Fine cloth from worms
+silver x Second-place medal metal
+simple x Easy
+singer n Vocalist
+single x Only one
+sit v Take a seat
+site n Location
+six x Half a dozen
+size n How big it is
+skate n Ice boot with a blade
+ski n Long runner for snow
+skin n Outer layer of the body
+skinny x Very thin
+skirt n Garment hanging from the waist
+sky x Where clouds float
+slam v Shut hard
+sleep v Rest at night
+slide v Glide
+slip v Lose your footing
+slow x Not fast
+small x Little
+smart x Clever
+smoke x Grey cloud from a fire
+smoker n Person with a cigarette
+snake n Legless reptile
+snap v Break with a crack
+snow x White winter flakes
+snub v Ignore on purpose
+soap n Washing bar
+sob v Cry hard
+social x Friendly, liking company
+sock n Foot warmer
+soda n Fizzy drink
+sodium x Metal in salt
+soft x Not hard
+solar x Of the sun
+son n Male child
+song n Tune with words
+sore x Painful
+soul n Spirit
+soup n Hot liquid food
+sour x Like a lemon
+south x Down on a map
+space n Room, or the universe
+speech n Talk to an audience
+spell v Write letter by letter
+spin v Turn round fast
+split v Break apart
+spoken x Said aloud
+sponge n Soft thing for washing
+spoon n Soup eater's tool
+spot n Small mark
+spray v Squirt
+spring x Season after winter
+sprout n Young shoot
+square n Shape with four equal sides
+staff n Workers, or a stick
+stag n Male deer
+stage n Platform for actors
+star n Twinkler in the night sky
+start v Begin
+state n Condition, or part of a country
+steady x Stable
+steak n Thick slice of beef
+steam x Hot vapour from water
+steel x Strong metal
+step n Stair
+stick n Twig
+stiff x Hard to bend
+still x Not moving
+stir v Mix with a spoon
+stitch n Loop of thread in sewing
+stock n Goods in a shop
+stone n Rock
+store n Shop
+storm n Thunder and lightning
+story n Tale
+strait n Narrow sea channel
+straw n Tube to drink through
+stream n Small river
+strike v Hit
+string n Thin cord
+strip n Long narrow piece
+strong x Powerful
+struck x Hit
+studio n Artist's workroom
+study v Learn
+stunt n Daring trick
+such x Of that kind
+sudden x All at once
+sugar x Sweet stuff in tea
+sum n Total
+summer n Hottest season
+sun x Star that lights our day
+supper n Evening meal
+supply v Provide
+sure x Certain
+swan n Graceful white water bird
+sweat x Drops on a hot brow
+sweet x Sugary
+swift x Fast
+switch n Button for a light
+symbol n Sign
+syrup x Sweet sticky liquid
+system n Way of doing things
+table n Furniture to eat at
+tackle v Take on
+tag n Label
+tail n Dog's wagger
+take v Grab
+tale n Story
+talk v Speak
+tank n Army vehicle, or water store
+tap n Water outlet at a sink
+tape n Sticky strip
+tar x Black stuff for roads
+tartar x Hard deposit on teeth
+tax n Money paid to a government
+tea x Hot drink from leaves
+team n Side in a game
+tear v Rip
+teeth x You bite with them
+tell v Say to
+teller n Bank clerk
+ten x Number of toes
+tender x Soft, gentle
+tense x Nervous, strained
+tent n Camping shelter
+term n Part of a school year
+thank v Say you are grateful
+the x Definite article
+theme n Main idea
+theory n Idea that explains things
+thin x Not thick
+three x One more than two
+thrift x Careful use of money
+throat n Front of the neck
+throw v Toss
+thumb n Short thick finger
+ticket n Pass for a show
+tide n Rise and fall of the sea
+tie n Neckwear with a knot
+tiger n Big striped cat
+tight x Not loose
+time n What a clock shows
+timer n Kitchen clock that rings
+tin n Can
+tire n Rubber ring on a wheel
+tissue n Paper hanky
+title n Name of a book
+toast x Grilled bread
+toe n One of five on a foot
+toilet n Loo
+toll n Fee for a road
+ton n Very heavy weight
+tone n Sound, or a shade of colour
+tongue n It helps you taste
+tool n Hammer or saw
+tooth x Biter in your mouth
+touch v Feel
+tow v Pull behind a car
+tower n Tall building
+town n Small city
+toxic x Poisonous
+track n Path, or a running circuit
+trade v Swap
+trail n Path in the woods
+train n It runs on rails
+trap n Snare
+trash x Rubbish
+travel v Go on a trip
+treat n Something nice
+tree n Oak or pine
+trench n Long ditch
+trial n Court case
+trick n Magic act
+trip n Journey
+trot v Jog like a horse
+truck n Lorry
+true x Correct
+truth n Fact
+tube n Pipe
+tug v Pull hard
+tumble v Fall over
+tune n Melody
+tunnel n Underground passage
+turkey n Big bird eaten at a feast
+turn v Rotate
+twenty x Two tens
+twin n One of two born together
+two x Pair
+type n Kind, sort
+uncle n Brother of your mum or dad
+under x Below
+union n Joining together
+unit n One of a set
+upon x On top of
+upper x Higher
+urban x Of a city
+user n Person who uses a thing
+vacuum n Empty space
+valley n Low land between hills
+value n Worth
+van n Small truck
+vanity x Too much pride in looks
+vapor x Mist, steam
+vault n Strong room in a bank
+verb n Doing word
+verbal x Spoken, not written
+verse n Lines of a poem
+very x Extremely
+vessel n Ship, or a container
+vest n Sleeveless top
+vice n Bad habit
+video n Film clip
+view n What you can see
+violet x Purple flower or colour
+virgin -
+vision x Sight
+vista n Wide view
+visual x Seen with the eyes
+vital x Very important
+voice n Sound you speak with
+vote v Choose in an election
+vulgar -
+wage n Pay for work
+wagon n Cart
+waist n Middle of the body
+walk v Go on foot
+wall n Side of a room
+war n Fighting between countries
+warm x Not cold
+warp v Bend out of shape
+wash v Clean with water
+wasp n Stinging insect
+waste v Use badly
+water x Rain is made of it
+wave n It rolls onto the beach
+wax x Candle material
+way n Route
+weak x Not strong
+weapon n Sword or gun
+wear v Have on
+web n Spider's trap
+weight n How heavy it is
+well x In good health
+west x Where the sun sets
+wet x Soaked
+whale n Biggest sea mammal
+wheat x Grain for bread
+wheel n Round thing on a car
+whip n Long thin lash
+white x Colour of snow
+whiz n Expert
+whole x Complete
+wide x Broad
+widow n Woman whose husband died
+will n Strength of mind
+willow n Tree by a river
+win v Come first
+window n Glass in a wall
+wine x Drink made from grapes
+wing n Bird's arm
+winter n Coldest season
+wire n Metal thread
+wise x Clever and sensible
+witch n Spell caster on a broom
+wolf n Wild dog that howls
+woman n Opposite of man
+wool x Sheep's coat
+work v Labour
+worker n Employee
+worm n Wriggler in the soil
+worn x Had on, or tired
+worth x Value
+wrap v Cover in paper
+wrench n Spanner
+write v Use a pen
+writer n Author
+year n Twelve months
+yellow x Colour of a banana
+you x The person spoken to
+young x Not old
+zero x Nothing
+zip v Do up a jacket
+zone n Area
+# Words in the Q8 / Q9 grids that WordNet clues badly or not at all
+sir x Knight's title
+elms x Tall shade trees
+critters x Creatures, informally
+bandannas x Bright neckerchiefs
+psalms x Sacred songs
+heirs x People who will inherit
+knobby x Bumpy, lumpy
+barnyard x Yard by a farm shed
+neatly x In a tidy way

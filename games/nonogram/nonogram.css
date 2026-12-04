@@ -98,6 +98,27 @@
 .ng-mode .btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
 .ng-mode .ic { width: 1em; height: 1em; }
 
+/* ---- Level (Normal / Hard) and Zoom (v1.13.0) ---- */
+.ng-level { width: var(--wide); min-width: 270px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ng-level .btn { min-height: 44px; }
+.ng-lbl { font-weight: 600; margin-right: 2px; }
+.ng-note { font-size: .85rem; color: var(--muted); }
+.ng-level .ng-zoom { margin-left: auto; gap: 6px; }
+.ng-mode:has(#mode-move:not([hidden])) { grid-template-columns: 1fr 1fr 1fr; }
+.ng-mode #mode-x { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
+.ng-mode #mode-x:has(+ #mode-move:not([hidden])) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+/* Zoomed: the grid pans inside its strip; the clue rows stay in view (sticky). */
+.ng-wrap.zoom {
+  max-width: calc(100vw - 8px); max-height: min(72vh, 640px); overflow: auto;
+  overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius);
+}
+.ngrid.zoomed .ng-col { position: sticky; top: 0; z-index: 2; background: var(--card); }
+.ngrid.zoomed .ng-row { position: sticky; left: 0; z-index: 2; background: var(--card); }
+.ngrid.zoomed .ng-corner { position: sticky; top: 0; left: 0; z-index: 3; background: var(--card); }
+.ngrid.zoomed .ng-clue.on { background: color-mix(in srgb, var(--fg) 8%, var(--card)); }
+.ng-wrap.moving .nc { touch-action: pan-x pan-y; cursor: grab; }
+
 /* ---- How to play ---- */
 .howto .ngrid.ex { flex: none; pointer-events: none; }
 .howto .ngrid.ex .nc { cursor: default; }

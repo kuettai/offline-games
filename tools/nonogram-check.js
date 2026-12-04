@@ -7,7 +7,7 @@
 const N = require('../games/nonogram/nonogram.js');
 require('../games/nonogram/pictures.js');
 const FIX = process.argv.includes('--fix');
-const WIDE = { 5: 3, 10: 5, 15: 4 };
+const WIDE = { 5: 3, 10: 5, 15: 4, 20: 5 };
 
 function unknowns(grid, n) {
   const r = N.solve(N.clues(grid, n), n);
