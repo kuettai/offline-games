@@ -1,7 +1,7 @@
 {
   "name": "Offline Games",
   "short_name": "Games",
-  "description": "Ad-free games that work offline: Sudoku and 2048.",
+  "description": "Ad-free puzzle, word and board games that work offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

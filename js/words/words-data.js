@@ -1,4 +1,4 @@
-// Shared dictionary for Word Hive, Codewords and Word Hunt. Built by
+// Shared dictionary for Middle Letter, Codewords and Word Hunt. Built by
 // tools/words/build.js from the public-domain 12dicts lists (see LICENSES.md).
 // common: 36877 everyday words (answers). extra: 50324 more accepted words.
 // Each list is grouped by word length: one sorted string per length, no separators.

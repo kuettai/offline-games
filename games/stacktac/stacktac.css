@@ -1,4 +1,4 @@
-/* Stack Tac Toe: a ruled paper grid, cups seen from above in the players' inks.
+/* Cup Cover: a ruled paper grid, cups seen from above in the players' inks.
    Player 1 = pencil blue + dot, Player 2 = the spot red + triangle. Never colour alone. */
 .p1 { --pc: var(--pencil); }
 .p2 { --pc: var(--spot); }

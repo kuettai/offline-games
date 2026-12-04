@@ -1,4 +1,4 @@
-// Small shared UI helpers for Word Hive, Codewords and Word Hunt:
+// Small shared UI helpers for Middle Letter, Codewords and Word Hunt:
 // the game clock, the toast, Share, and the Enter # dialog.
 (function () {
   'use strict';

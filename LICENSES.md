@@ -1,6 +1,6 @@
 # Third-party data
 
-The app ships one third-party library, Rough.js (MIT, below), since v1.14.0. Its third-party data are word lists from the public-domain 12dicts package and, since v1.13.0, Codewords clues and Word Hive word counts derived from Princeton WordNet 3.0 (licence below).
+The app ships one third-party library, Rough.js (MIT, below), since v1.14.0. Its third-party data are word lists from the public-domain 12dicts package and, since v1.13.0, Codewords clues and Middle Letter word counts derived from Princeton WordNet 3.0 (licence below).
 
 ## Word lists (`games/word/words.js`)
 
@@ -24,7 +24,7 @@ are this project's own. No word list from any other word game was used.
 
 ## Shared dictionary (`js/words/words-data.js`)
 
-Used by Word Hive, Codewords and Word Hunt (and the Codewords grids in
+Used by Middle Letter, Codewords and Word Hunt (and the Codewords grids in
 `games/codewords/lists.js`, which are built from it). Built by
 `tools/words/build.js` from four files of the same **12dicts** package by
 Alan Beale, packaged as Alt12Dicts by Kevin Atkinson (version 2020.12.07,
@@ -46,7 +46,7 @@ the Codewords grids, the Word Hunt dice and the puzzle names are this
 project's own. No puzzle, word list, text or art from any other word-game site
 was used. (SCOWL was considered as well; it is not used.)
 
-## Codewords clues and the Word Hive common band (v1.13.0): Princeton WordNet 3.0
+## Codewords clues and the Middle Letter common band (v1.13.0): Princeton WordNet 3.0
 
 `games/codewords/clues.js` holds short clues. Most are WordNet 3.0 glosses (definitions)
 or synonyms, cut to 40 characters and put in the answer's form by
@@ -98,7 +98,7 @@ Princeton University and LICENSEE agrees to preserve same.
 
 ## Rough.js (`js/vendor/rough.min.js`, v1.14.0)
 
-Used by Sea Battle (`games/seabattle/sketch.js`) to draw the hand-drawn ships, Tiny Kingdoms (`games/kingdoms/art.js`), Dice Dungeon (`games/dice/art.js`) and Tile Crawler (`games/tile/tile-ui.js`, the cover sketch).
+Used by Sea Battle (`games/seabattle/sketch.js`) to draw the hand-drawn ships, Map Rivals (`games/kingdoms/art.js`), Pip Climb (`games/dice/art.js`) and Tile Crawler (`games/tile/tile-ui.js`, the cover sketch).
 Version 4.6.6, the file `bundled/rough.js` of the npm package `roughjs`
 (<https://www.npmjs.com/package/roughjs>, source <https://github.com/rough-stuff/rough>),
 unmodified apart from a one-line comment on top.

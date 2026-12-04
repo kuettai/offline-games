@@ -1,4 +1,4 @@
-// Word Hive UI: honeycomb, typing, found words, bonus words, rank, hints (grid,
+// Middle Letter UI: honeycomb, typing, found words, bonus words, rank, hints (grid,
 // first letter, reveal), Easy / Classic, codes (enter, share, ?p= links), daily,
 // timer, pause, save, effects, stats.
 (function () {
@@ -380,10 +380,10 @@
   $('ov-new').addEventListener('click', function () { newGame(Hive.randomCode(null, prefs.easy)); });
   $('ov-keep').addEventListener('click', function () { hide(overlay); });
   $('ov-share').addEventListener('click', function () {
-    K.share('Word Hive ' + S.code, 'Word Hive ' + S.code + ': ' + Hive.rank(P, pts()).name + ', ' + pts() + ' points, ' +
+    K.share('Middle Letter ' + S.code, 'Middle Letter ' + S.code + ': ' + Hive.rank(P, pts()).name + ', ' + pts() + ' points, ' +
       S.found.length + ' of ' + P.answers.length + ' words' + (S.hints ? ', ' + S.hints + ' hints' : '') + '.', S.code);
   });
-  $('share').addEventListener('click', function () { K.share('Word Hive ' + S.code, 'Play Word Hive ' + S.code + ' with me.', S.code); });
+  $('share').addEventListener('click', function () { K.share('Middle Letter ' + S.code, 'Play Middle Letter ' + S.code + ' with me.', S.code); });
   $('daily').addEventListener('click', function () { var now = new Date(); playCode(Hive.dailyCode(now, prefs.easy), Hive.dateKey(now)); });
   $('enter-code').addEventListener('click', dlg.open);
 

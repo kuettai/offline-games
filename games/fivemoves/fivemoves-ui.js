@@ -78,7 +78,7 @@
     return '<svg class="pc p' + s + (m ? ' m' : '') + (up ? ' up' : '') + '" viewBox="0 0 24 24" aria-hidden="true">' +
       sh.body + (m ? sh.core : '') + '</svg>';
   }
-  function pieceName(p) { return who(F.owner(p)) + (F.isMaster(p) ? ' master' : ' student'); }
+  function pieceName(p) { return who(F.owner(p)) + (F.isMaster(p) ? ' leader' : ' pawn'); }
 
   // A card: its name, a 5 x 5 picture (middle = the piece, black squares = where it may go), and its mark.
   function patSvg(card) {
@@ -137,7 +137,7 @@
         (p ? piece(p, F.owner(p) === top) : '');
       el.tabIndex = pos === focusView ? 0 : -1;
       el.setAttribute('aria-label', (p ? pieceName(p) : 'empty') + ', ' + where(idx) +
-        (temple ? ', ' + who(temple) + ' temple' : '') + (idx === selPiece ? ', selected' : '') +
+        (temple ? ', ' + who(temple) + ' home square' : '') + (idx === selPiece ? ', selected' : '') +
         (t ? (p ? ', take' : ', move here') : ''));
     });
     fillHand(handTop, top, true);
@@ -202,7 +202,7 @@
   }
   function reason(r) {
     var loser = r.winner ? who(F.other(r.winner)) : '';
-    return { master: 'Took the master.', temple: 'Reached the temple.', resign: loser + ' resigned.', agreed: 'Draw agreed.' }[r.reason] || '';
+    return { master: 'Took the leader.', temple: 'Reached the home square.', resign: loser + ' resigned.', agreed: 'Draw agreed.' }[r.reason] || '';
   }
   function message(mustPass) {
     if (st.result) return st.moves.length + ' moves. Deal ' + st.code + '.';
@@ -276,7 +276,7 @@
     if (st.result) {
       FX.vibrate(30);
       FX.confetti(70);
-      return !!FX.badge(boardEl, st.result.reason === 'temple' ? 'Temple reached' : 'Master taken', { place: 'over', ms: 1100 });
+      return !!FX.badge(boardEl, st.result.reason === 'temple' ? 'Home reached' : 'Leader taken', { place: 'over', ms: 1100 });
     }
     var got = document.querySelector('.card[data-side="' + m.side + '"][data-slot="' + m.slot + '"]');
     if (got) FX.glow(got);

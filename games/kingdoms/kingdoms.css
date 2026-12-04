@@ -1,4 +1,4 @@
-/* Tiny Kingdoms: a sketched map on paper. Player 1 = pencil blue + circle, Player 2 = the red + triangle. */
+/* Map Rivals: a sketched map on paper. Player 1 = pencil blue + circle, Player 2 = the red + triangle. */
 .p0 { --pc: var(--pencil); }
 .p1 { --pc: var(--spot); }
 .pn { --pc: var(--fg); }

@@ -1,4 +1,4 @@
-// Tiny Kingdoms screen. Rules live in kingdoms.js; drawings in art.js.
+// Map Rivals screen. Rules live in kingdoms.js; drawings in art.js.
 // Screens:
 //   new    - map size, turn limit, map code, Start
 //   play   - the map (canvas, pan / pinch / +- zoom, mini-map), the info panel and the action bar
@@ -38,7 +38,7 @@
     return '<svg class="mk p' + p + (cls ? ' ' + cls : '') + '" viewBox="0 0 20 20" aria-hidden="true">' +
       (p === 0 ? '<circle cx="10" cy="10" r="7.5"/>' : '<path d="M10 2.2 18.4 17.3H1.6Z"/>') + '</svg>';
   }
-  var STAR = '<svg class="ic star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>';
+  var STAR = '<svg class="ic star" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>';  // a coin (v1.19.1)
   var IC = {
     techs: '<path d="M12 3v4M12 17v4M5 12H3M21 12h-2M7 7 5.5 5.5M18.5 18.5 17 17M7 17l-1.5 1.5M18.5 5.5 17 7"/><circle cx="12" cy="12" r="4"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
@@ -49,7 +49,7 @@
   };
   function ic(name, sw) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round">' + IC[name] + '</svg>'; }
   function nm(i) { return K.cellName(i, st.n); }
-  function stars(k) { return k + (k === 1 ? ' star' : ' stars'); }
+  function stars(k) { return k + (k === 1 ? ' coin' : ' coins'); }  // shown money word (v1.19.1); state keeps .stars
   function fxOn() { return window.FX && FX.on(); }
   function moving() { return fxOn() && !FX.reduced(); }
 
@@ -628,7 +628,7 @@
   function doReward(id) {
     var r = K.reward(st, id);
     if (!r.ok) return;
-    note = r.city.name + ': ' + (id === 'stars' ? '+1 star a turn.' : id === 'wall' ? 'a city wall.' : 'a free Warrior.'); noteCls = 'good';
+    note = r.city.name + ': ' + (id === 'stars' ? '+1 coin a turn.' : id === 'wall' ? 'a city wall.' : 'a free Spear.'); noteCls = 'good';
     refreshVis(); save(); after();
   }
   function doTrain(type) {
@@ -697,8 +697,8 @@
     var h = '', i, u = selUnit(), my = mine();
     if (my && st.pending.length) {
       var c = K.cityAt(st, st.pending[0]), rw = K.rewards(st);
-      var lab = { stars: ['+1 star a turn', 'Income ' + (c.level + 1 + c.bonus + (c.cap ? 1 : 0)) + ' \u2192 ' + (c.level + 2 + c.bonus + (c.cap ? 1 : 0))],
-        unit: ['Free Warrior', 'It does not count against the city\u2019s units.'], wall: ['City wall', 'Defence \u00d72.5 here instead of \u00d71.5.'] };
+      var lab = { stars: ['+1 coin a turn', 'Income ' + (c.level + 1 + c.bonus + (c.cap ? 1 : 0)) + ' \u2192 ' + (c.level + 2 + c.bonus + (c.cap ? 1 : 0))],
+        unit: ['Free Spear', 'It does not count against the city\u2019s units.'], wall: ['City wall', 'Defence \u00d72.5 here instead of \u00d71.5.'] };
       h = '<div class="pn-head">' + mk(viewer) + '<b>' + esc(c.name) + ' is level ' + c.level + '</b></div><p class="pn-sub">Pick a reward.</p><div class="rewards">' +
         rw.map(function (r) { return '<button class="btn reward" type="button" data-act="reward" data-v="' + r.id + '"' + (r.ok ? '' : ' disabled') + '><b>' + lab[r.id][0] + '</b><span>' + (r.ok ? lab[r.id][1] : r.id === 'wall' ? 'Already built.' : 'No free square.') + '</span></button>'; }).join('') + '</div>';
     } else if (u) {
@@ -756,7 +756,7 @@
   }
   function terrainLine(t) {
     return { f: 'Open field: moves cost 1.', w: 'Forest: stops a move; defence \u00d71.5.', m: 'Mountain: needs Climbing; stops a move; defence \u00d71.5; sees 1 square further.',
-      s: 'Shallow water: needs Sailing (units go as Boats).', o: 'Ocean: needs Navigation, from the water.' }[t];
+      s: 'Shallow water: needs Sailing (units go as Rafts).', o: 'Ocean: needs Navigation, from the water.' }[t];
   }
   function cityPanel(c, my) {
     var need = K.need(c.level), units = K.homed(st, c), capN = K.cap(c), inc = c.level + 1 + c.bonus + (c.cap ? 1 : 0);
@@ -776,7 +776,7 @@
     var r = K.RES[kn.r], own = kn.o === viewer, c = own ? st.cities[st.terr[i]] : null;
     var h = '<p class="pn-sub"><b>' + r.name + '</b>: +' + r.pop + ' population' + (c ? ' for ' + esc(c.name) : '') + ', costs ' + stars(r.cost) + (r.tech ? ', needs ' + K.tech(r.tech).name : '') + '.</p>';
     if (!my) return h;
-    var why = !own ? 'Only on your own land (next to your cities).' : !kn.live ? '' : !K.has(st, viewer, r.tech) ? 'Learn ' + K.tech(r.tech).name + ' first.' : st.players[viewer].stars < r.cost ? 'Not enough stars.' : '';
+    var why = !own ? 'Only on your own land (next to your cities).' : !kn.live ? '' : !K.has(st, viewer, r.tech) ? 'Learn ' + K.tech(r.tech).name + ' first.' : st.players[viewer].stars < r.cost ? 'Not enough coins.' : '';
     h += '<div class="pn-acts">' + btn('harvest', (kn.r === 'ore' ? 'Dig' : kn.r === 'fish' ? 'Catch' : kn.r === 'animals' ? 'Hunt' : 'Gather') + ' ' + STAR + ' ' + r.cost, { primary: !why, off: !!why, v: i }) + '</div>';
     if (why) h += '<p class="pn-note">' + why + '</p>';
     return h;
@@ -784,7 +784,7 @@
   function renderHud() {
     var el = $('hud'); if (!el || !st) return;
     var pl = st.players[viewer >= 0 ? viewer : 0];
-    el.innerHTML = (viewer >= 0 ? '<span class="h-stars" title="Your stars">' + STAR + '<b>' + pl.stars + '</b><span class="muted">+' + K.income(st, viewer) + '</span></span>' : '') +
+    el.innerHTML = (viewer >= 0 ? '<span class="h-stars" title="Your coins">' + STAR + '<b>' + pl.stars + '</b><span class="muted">+' + K.income(st, viewer) + '</span></span>' : '') +
       '<span class="h-turn">Turn <b>' + st.round + '</b>' + (st.limit ? ' of ' + st.limit : '') + '</span>' +
       '<span class="h-score" title="Score">' + [0, 1].map(function (p) { return '<span class="sc p' + p + '">' + mk(p) + '<b>' + K.score(st, p) + '</b></span>'; }).join('') + '</span>';
   }
@@ -894,7 +894,7 @@
       K.citiesOf(st, p).filter(function (c) { return c.cap; })[0] || K.citiesOf(st, p)[0] || K.unitsOf(st, p)[0];
     if (home) centerOn(home.at, false);
     zoomButtons();
-    // What happened to you while you were away, and your stars.
+    // What happened to you while you were away, and your coins.
     var log = (st.log[p] || []).slice();
     K.clearLog(st, p);
     var inc = pass && st.round > 1 ? K.income(st, p) : 0;

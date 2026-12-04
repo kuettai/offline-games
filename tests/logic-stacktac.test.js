@@ -1,4 +1,4 @@
-// Stack Tac Toe rules. Run: node --test tests/logic-stacktac.test.js
+// Cup Cover rules. Run: node --test tests/logic-stacktac.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../games/stacktac/stacktac.js');

@@ -1,4 +1,4 @@
-// Browser test for Stack Tac Toe (two players, one device). Dev-only, not shipped.
+// Browser test for Cup Cover (two players, one device). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-stacktac.js [outDir] [shotsDir]
 // shotsDir (optional): writes start / mid / win at 390 and 320 px, light and dark.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, the local games app; never 8000).

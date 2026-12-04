@@ -134,7 +134,7 @@ test('fivemoves: win by taking the master', () => {
 test('fivemoves: win by the master reaching the other temple (and only the master)', () => {
   const st = custom({ '1,2': 'a', '3,2': 'A', '4,4': 'B' }, ['lantern', 'ladder'], ['kite', 'flag'], 'saw', 1);
   F.move(st, 0, at(1, 2), at(0, 2));
-  assert.equal(st.result, null, 'a student on the temple does not win');
+  assert.equal(st.result, null, 'a pawn on the home square does not win');
   const st2 = custom({ '1,2': 'A', '4,4': 'B' }, ['lantern', 'ladder'], ['kite', 'flag'], 'saw', 1);
   F.move(st2, 0, at(1, 2), at(0, 2));
   assert.deepEqual(st2.result, { winner: 1, reason: 'temple' });

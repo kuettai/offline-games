@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Credits · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    /* Credits (v1.19.1): the licence notices from LICENSES.md, set like a paper's small print. */
+    .cr { max-width: 640px; margin: 0 auto; padding: 4px 14px 32px; }
+    .cr > p.lead { font-family: var(--serif); font-style: italic; color: var(--muted); margin: 6px 0 14px; }
+    .cr section { border-top: 1px solid var(--line); padding: 14px 0 12px; }
+    .cr section:first-of-type { border-top: 3px double var(--fg); }
+    .cr h2 { font-family: var(--serif); font-size: 1.3rem; margin: 0 0 6px; }
+    .cr p, .cr li { line-height: 1.45; max-width: 68ch; }
+    .cr ul { margin: 0; padding-left: 1.2em; }
+    .cr code { font-family: var(--mono); font-size: .85em; }
+    .cr a { color: var(--fg); text-underline-offset: 3px; overflow-wrap: anywhere; }
+    .cr pre { font-family: var(--mono); font-size: .75rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back" href="./" aria-label="Back to menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Menu</a>
+    <h1>Credits</h1>
+    <span></span>
+  </header>
+  <main class="cr" id="credits">
+    <p class="lead">The games, their names, rules text and drawings are this project's own. These outside parts are used, with thanks.</p>
+
+    <section id="rough">
+      <h2>Rough.js</h2>
+      <p>Draws the pencil sketches in Sea Battle, Map Rivals, Pip Climb and Tile Crawler. Version 4.6.6 by Preet Shihn, file <code>js/vendor/rough.min.js</code>, from <a href="https://github.com/rough-stuff/rough">github.com/rough-stuff/rough</a>. Licence: MIT.</p>
+      <pre>MIT License
+
+Copyright (c) 2019 Preet Shihn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    </section>
+
+    <section id="wordnet">
+      <h2>Princeton WordNet 3.0</h2>
+      <p>Most Codewords clues are short WordNet 3.0 glosses (<code>games/codewords/clues.js</code>). Middle Letter uses WordNet's sense counts as one sign of a common word (<code>games/hive/common.js</code>). Source: <a href="https://wordnet.princeton.edu/">wordnet.princeton.edu</a>. George A. Miller (1995). WordNet: A Lexical Database for English. Communications of the ACM Vol. 38, No. 11: 39-41. Christiane Fellbaum (1998, ed.) WordNet: An Electronic Lexical Database. Cambridge, MA: MIT Press.</p>
+      <pre>WordNet Release 3.0
+
+This software and database is being provided to you, the LICENSEE, by
+Princeton University under the following license.  By obtaining, using
+and/or copying this software and database, you agree that you have
+read, understood, and will comply with these terms and conditions.:
+
+Permission to use, copy, modify and distribute this software and
+database and its documentation for any purpose and without fee or
+royalty is hereby granted, provided that you agree to comply with
+the following copyright notice and statements, including the disclaimer,
+and that the same appear on ALL copies of the software, database and
+documentation, including modifications that you make for internal
+use or for distribution.
+
+WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in
+advertising or publicity pertaining to distribution of the software
+and/or database.  Title to copyright in this software, database and
+any associated documentation shall at all times remain with
+Princeton University and LICENSEE agrees to preserve same.</pre>
+    </section>
+
+    <section id="dicts">
+      <h2>12dicts word lists</h2>
+      <p>The words in Word, Middle Letter, Codewords and Word Hunt come from the 12dicts lists by Alan Beale, as packaged in Alt12Dicts by Kevin Atkinson (version 2020.12.07, from 12dicts 6.0.2): <code>3esl</code>, <code>2of12full</code>, <code>2of12id</code> and <code>2of4brif</code>. Source: <a href="https://github.com/en-wl/wordlist/tree/v1/alt12dicts">github.com/en-wl/wordlist</a>.</p>
+      <p>Licence: public domain. "All of these files have been explicitly placed in the Public Domain by Alan Beale." Alan Beale asks for credit when they are used; this is that credit.</p>
+    </section>
+
+    <section id="claudedraw">
+      <h2>Drawing style</h2>
+      <p>The ship drawings are this project's own. Their style (wobbly ink outlines, 45° hatching, curves for corners) follows the rules in Griffin2/claudedraw's <code>SKILL.md</code> (MIT, <a href="https://github.com/Griffin2/claudedraw">github.com/Griffin2/claudedraw</a>). None of its code or images are used.</p>
+    </section>
+
+    <section id="none">
+      <h2>Nothing else</h2>
+      <p>No outside fonts, sounds or images. No ads and no tracking.</p>
+    </section>
+  </main>
+  <script src="js/app.js" data-root="./"></script>
+</body>
+</html>

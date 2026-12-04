@@ -1,4 +1,4 @@
-// Logic tests for v1.13.0: Nonogram Hard / 20 x 20 / 25 x 25, Word Hive common band
+// Logic tests for v1.13.0: Nonogram Hard / 20 x 20 / 25 x 25, Middle Letter common band
 // and Easy hives, Codewords clues and the clued lists (Q8, Q9).
 // Run: node --test tests/logic-tune.test.js
 const test = require('node:test');
@@ -75,7 +75,7 @@ test('nonogram: generation time (p95; a phone is 3-5x slower, budget 300 ms)', (
   }
 });
 
-// ---- Word Hive ----
+// ---- Middle Letter ----
 test('hive: v1.12.0 V codes keep their letters and centre', () => {
   for (const [code, l] of Object.entries(OLD.hive)) {
     const p = Hive.fromCode(code);

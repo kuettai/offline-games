@@ -1,4 +1,4 @@
-// Word Hive common band (v1.13.0), built by tools/words/hive-common.js from 12dicts
+// Middle Letter common band (v1.13.0), built by tools/words/hive-common.js from 12dicts
 // (public domain) and Princeton WordNet 3.0 tag counts (licence in LICENSES.md).
 // 15470 words of 4+ letters: a hive is scored and ranked on these; any other
 // valid word that fits is a bonus word. One sorted string per word length.

@@ -1,4 +1,4 @@
-// Dice Dungeon screens: cover, floor map, fight (drag or tap-tap dice onto gear), pick,
+// Pip Climb screens: cover, floor map, fight (drag or tap-tap dice onto gear), pick,
 // run over (share, paste a result), the guided practice fight, pause and save.
 // Rules live in dice.js (window.Dice); run codes and the results table in js/run.js.
 (function () {
@@ -29,7 +29,7 @@
     try { S = D.restore(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; }
     try {
       var old = JSON.parse(localStorage.getItem(OLD_KEY));
-      if (old && old.code && old.phase && old.phase !== 'over') oldNote = 'Dice Dungeon has new rules. Your run ' + old.code + ' could not carry on. Type its code to play it again from the start.';
+      if (old && old.code && old.phase && old.phase !== 'over') oldNote = 'Pip Climb has new rules. Your run ' + old.code + ' could not carry on. Type its code to play it again from the start.';
       localStorage.removeItem(OLD_KEY);
     } catch (e) { /* none */ }
   }
@@ -739,7 +739,7 @@
   }
   function addPasted(text) {
     var r = D.parseResult(text), err = $('paste-err');
-    if (!r) { err.textContent = 'That does not look like a Dice Dungeon result. It needs the Code line and the points line.'; return false; }
+    if (!r) { err.textContent = 'That does not look like a Pip Climb result. It needs the Code line and the points line.'; return false; }
     if (r.code !== S.code) { err.textContent = 'That result is for ' + r.code + ', not ' + S.code + '.'; return false; }
     var n = R.results('dice', S.code).filter(function (x) { return x.who !== 'You'; }).length + 1;
     var row = { who: 'Pasted ' + n, won: r.won, reached: r.won ? D.FLOORS : r.floor, score: r.score, time: r.time };

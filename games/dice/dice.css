@@ -1,4 +1,4 @@
-/* Dice Dungeon. Loads after css/common.css (tokens, .bar, .btn, light/dark). */
+/* Pip Climb. Loads after css/common.css (tokens, .bar, .btn, light/dark). */
 :root { --w: min(calc(100vw - 24px), 440px); }
 .wrap { width: var(--w); margin: 0 auto; padding: 0 0 24px; position: relative; }
 .screen { display: none; }

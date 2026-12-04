@@ -1,4 +1,4 @@
-// Word Hive logic (no DOM): seeded puzzles, codes, daily, word checks, score, ranks, hints.
+// Middle Letter logic (no DOM): seeded puzzles, codes, daily, word checks, score, ranks, hints.
 // Seven letters, one in the centre. Words have 4+ letters, use the centre letter,
 // and only the seven letters (any of them more than once).
 // A code V-<seed> always builds the same letters and centre from the shared

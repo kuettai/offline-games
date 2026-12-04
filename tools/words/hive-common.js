@@ -1,4 +1,4 @@
-// Builds games/hive/common.js (v1.13.0): the Word Hive "common band", the words a hive
+// Builds games/hive/common.js (v1.13.0): the Middle Letter "common band", the words a hive
 // is scored and ranked on. Not shipped. Every other valid word is a bonus word.
 // Run: node tools/words/hive-common.js <12dicts folder> <WordNet 3.0 dict folder>
 //   (12dicts files as in tools/words/build.js; WordNet from wordnetcode.princeton.edu)
@@ -60,7 +60,7 @@ for (let n = 4; n <= Dict.MAX; n++) {
 const by = {};
 [...band].sort().forEach((w) => { (by[w.length] = by[w.length] || []).push(w); });
 const body = Object.keys(by).map((n) => `    ${n}: '${by[n].join('')}'`).join(',\n');
-fs.writeFileSync(OUT, `// Word Hive common band (v1.13.0), built by tools/words/hive-common.js from 12dicts
+fs.writeFileSync(OUT, `// Middle Letter common band (v1.13.0), built by tools/words/hive-common.js from 12dicts
 // (public domain) and Princeton WordNet 3.0 tag counts (licence in LICENSES.md).
 // ${band.size} words of 4+ letters: a hive is scored and ranked on these; any other
 // valid word that fits is a bonus word. One sorted string per word length.

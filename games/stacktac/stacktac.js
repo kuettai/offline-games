@@ -1,4 +1,4 @@
-// Stack Tac Toe rules, no DOM. Two players on one device.
+// Cup Cover rules, no DOM. Two players on one device.
 // Board: n x n squares (3, or 4 in the Big variant), index = row * n + col.
 // Each square holds a stack, bottom first: [{ p: 1|2, s: 0|1|2 }] (s: 0 small, 1 medium, 2 large).
 // Only the top piece of a stack shows and counts. Each player has 3 sizes x `count` pieces

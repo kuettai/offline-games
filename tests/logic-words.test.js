@@ -1,4 +1,4 @@
-// Logic tests for the word games (v1.10.0): the shared dictionary, Word Hive,
+// Logic tests for the word games (v1.10.0): the shared dictionary, Middle Letter,
 // Codewords and Word Hunt. Run: node --test tests/logic-words.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,4 +1,4 @@
-// Dice Dungeon rules and the shared run-code file (js/run.js). Run: node --test tests/logic-dice.test.js
+// Pip Climb rules and the shared run-code file (js/run.js). Run: node --test tests/logic-dice.test.js
 const test = require('node:test');
 const assert = require('node:assert');
 const Run = require('../js/run.js');
@@ -63,7 +63,7 @@ test('run.js: share text, paste back, the On this code table', () => {
   } finally { delete globalThis.localStorage; }
 });
 
-test('codes: Dice Dungeon uses R-, daily R-yymmdd', () => {
+test('codes: Pip Climb uses R-, daily R-yymmdd', () => {
   assert.equal(D.parseCode('48213').code, 'R-48213');
   assert.equal(D.parseCode('P-48213'), null);
   assert.equal(D.dailyCode(new Date(2026, 11, 4)), 'R-261204');
@@ -327,13 +327,13 @@ test('score, share text and a pasted result', () => {
   assert.deepEqual(D.score(s).rows.map((r) => r.pts), [700, 250, 900, 80, 160, 160]);
   assert.equal(s.over.score, 2250);
   const text = D.shareText(s);
-  assert.equal(text, 'Dice Dungeon \u00b7 Daily Fri 4 Dec\nCode R-261204\nWon \u00b7 2,250 points \u00b7 21:14\nRooms \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0');
+  assert.equal(text, 'Pip Climb \u00b7 Daily Fri 4 Dec\nCode R-261204\nWon \u00b7 2,250 points \u00b7 21:14\nRooms \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0 \u25a0\u25a0\u25a0\u25a0\u25a0');
   assert.deepEqual(D.parseResult('From Ann:\n' + text), { code: 'R-261204', won: true, reached: null, floor: 3, score: 2250, time: '21:14' });
   const l = D.newRun('R-48213');
   l.cleared = [[0, 1, 3], []];
   l.over = { won: false, floor: 1, score: 300 };
   l.cleared[0].push(-1 - 6);
-  assert.match(D.shareText(l), /^Dice Dungeon\nCode R-48213\nLost on floor 1 \u00b7 300 points \u00b7 0:00\nRooms \u25a0\u25a0\u25a0\u2715$/);
+  assert.match(D.shareText(l), /^Pip Climb\nCode R-48213\nLost on floor 1 \u00b7 300 points \u00b7 0:00\nRooms \u25a0\u25a0\u25a0\u2715$/);
   assert.equal(D.parseResult(D.shareText(l)).floor, 1);
   // Health counts only on a win.
   const lost = D.newRun('R-48213'); lost.hp = 10; lost.over = { won: false };
@@ -492,7 +492,7 @@ test('danger levels: codes carry the level; each adds one rule', () => {
   // Share text names the level; a pasted result keeps it.
   sc.over = { won: false, floor: 2, score: 320 };
   const t = D.shareText(sc);
-  assert.match(t, /^Dice Dungeon \u00b7 Level 3\nCode R3-48213\nLost on floor 2 \u00b7 320 points/);
+  assert.match(t, /^Pip Climb \u00b7 Level 3\nCode R3-48213\nLost on floor 2 \u00b7 320 points/);
   assert.equal(D.parseResult(t).code, 'R3-48213');
   assert.equal(D.parseResult(t.replace('R3-', 'R-')).code, 'R-48213', 'another level is another code');
   // A save of another level than its code is refused.

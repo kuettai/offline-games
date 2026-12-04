@@ -1,4 +1,4 @@
-// Dice Dungeon: rules, run codes, maps, foes, gear, rewards, score, share text.
+// Pip Climb: rules, run codes, maps, foes, gear, rewards, score, share text.
 // Pure logic (no DOM), loaded by the page and by tests/logic-dice.test.js.
 //
 // Everything random comes from the run seed through mix(): the map, foes and reward
@@ -635,7 +635,7 @@
       return fl.map(function (n) { return n < 0 ? '\u2715' : '\u25a0'; }).join('');
     }).filter(Boolean).join(' ');
     var lv = D.LEVELS[s.level || 0];
-    return Run.shareText({ title: 'Dice Dungeon' + (s.level ? ' \u00b7 ' + lv.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
+    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
       score: o.score, timeMs: s.elapsed, lines: ['Rooms ' + rooms] });
   };
   // { code, won, floor, score, time } or null.

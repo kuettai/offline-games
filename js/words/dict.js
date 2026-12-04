@@ -1,4 +1,4 @@
-// The shared dictionary (Word Hive, Codewords, Word Hunt). Reads the packed
+// The shared dictionary (Middle Letter, Codewords, Word Hunt). Reads the packed
 // lists in words-data.js in place: one sorted string per word length, so a
 // lookup is a binary search and nothing is split at load.
 //   Dict.isCommon(w)  an everyday word (answers)

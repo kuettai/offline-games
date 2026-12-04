@@ -1,6 +1,6 @@
 // Tile Crawler page (v1.18.0): cover, floor, gift, going down, run over. Rules live in tile.js.
 // Run codes and the "On this code" table: js/run.js (window.Run).
-// Taps: tap a tile to see what the move does (danger, "Lunge: kills"), tap it again to do it.
+// Taps: tap a tile to see what the move does (danger, "Charge: kills"), tap it again to do it.
 // The hit area of a move is not the drawn hex: a tap goes to the NEAREST tile you can act on,
 // up to one hex width from its centre, so at 320 px (hexes ~32 px) each of the 6 steps has a
 // wedge about 2 hexes wide to land in, and a wrong first tap only previews.
@@ -81,25 +81,25 @@
     var r = T.act(st, a), parts = [], said = [], hits = 0, stab = 0;
     r.ev.forEach(function (e) {
       if (e.e === 'kill' || e.e === 'wound') {
-        if (e.k === 'boss' && e.e === 'wound') { parts.push('Warden \u22121'); said.push('The Warden takes a blow.'); return; }
-        if (e.how === 'stab') { stab++; said.push('Stab the ' + name(e.k) + '.'); }
-        else if (e.how === 'lunge') { parts.push('Lunge: kills'); said.push('Lunge at the ' + name(e.k) + '.'); }
-        else if (e.how === 'spear') { parts.push('Spear: kills'); said.push('The spear beats the ' + name(e.k) + '.'); }
+        if (e.k === 'boss' && e.e === 'wound') { parts.push('Keeper \u22121'); said.push('The Keeper takes a blow.'); return; }
+        if (e.how === 'stab') { stab++; said.push('Sweep the ' + name(e.k) + '.'); }
+        else if (e.how === 'lunge') { parts.push('Charge: kills'); said.push('Charge at the ' + name(e.k) + '.'); }
+        else if (e.how === 'spear') { parts.push('Javelin: kills'); said.push('The javelin beats the ' + name(e.k) + '.'); }
         else if (e.how === 'pit') { parts.push('Into the pit'); said.push('The ' + name(e.k) + ' falls into the pit.'); }
         else if (e.how === 'bomb') said.push('A bomb beats the ' + name(e.k) + '.');
       } else if (e.e === 'hit' && !e.spared) { hits++; said.push((e.k === 'bombx' ? 'A bomb' : 'The ' + name(e.k)) + ' hits you here.'); }
       else if (e.e === 'hit' && e.spared) { hits++; said.push('You would be hit here (the guide spares you).'); }
       else if (e.e === 'stun' && a.t === 'bash') { parts.push('Pushed'); said.push('It skips its turn.'); }
       else if (e.e === 'stun') said.push('The ' + name(foe(e.id).k) + ' skips a turn.');
-      else if (e.e === 'pickup' && !e.homing) { parts.push('Spear'); said.push('Pick up your spear.'); }
+      else if (e.e === 'pickup' && !e.homing) { parts.push('Javelin'); said.push('Pick up your javelin.'); }
     });
-    if (stab) parts.unshift(stab > 1 ? 'Stab \u00d7' + stab : 'Stab: kills');
-    if (r.st.won) { parts.push('Wins'); said.push('This beats the Warden and wins the run.'); }
+    if (stab) parts.unshift(stab > 1 ? 'Sweep \u00d7' + stab : 'Sweep: kills');
+    if (r.st.won) { parts.push('Wins'); said.push('This beats the Keeper and wins the run.'); }
     else if (r.st.phase === 'gift' || r.st.phase === 'guided') { parts.push('Stairs'); said.push('Go down the stairs.'); }
     if (hits) parts.push('\u2212' + hits + (hits > 1 ? ' hearts' : ' heart'));
     if (r.st.phase === 'over' && !r.st.won) said.push('This ends the run.');
     if (!parts.length) parts.push('Safe');
-    if (!said.length) said.push(a.t === 'leap' ? 'Leap here. No hit.' : 'No hit here.');
+    if (!said.length) said.push(a.t === 'leap' ? 'Jump here. No hit.' : 'No hit here.');
     return { tag: parts.join(' \u00b7 '), bad: hits > 0, msg: said.join(' ') + ' Tap again to go.', res: r };
   }
   function foe(id) { for (var i = 0; i < st.foes.length; i++) if (st.foes[i].id === id) return st.foes[i]; return { k: 'foot' }; }
@@ -109,13 +109,13 @@
     var out = [];
     ev.forEach(function (e) {
       var s = null;
-      if (e.e === 'kill') s = { stab: 'You stab the ', lunge: 'You lunge at the ', spear: 'Your spear beats the ', pit: 'Into the pit goes the ', bomb: 'A bomb beats the ' }[e.how] + name(e.k) + '.';
-      else if (e.e === 'wound') s = 'The Warden takes a blow (' + (foe(e.id).hp) + ' left).';
+      if (e.e === 'kill') s = { stab: 'You sweep the ', lunge: 'You charge at the ', spear: 'Your javelin beats the ', pit: 'Into the pit goes the ', bomb: 'A bomb beats the ' }[e.how] + name(e.k) + '.';
+      else if (e.e === 'wound') s = 'The Keeper takes a blow (' + (foe(e.id).hp) + ' left).';
       else if (e.e === 'hit') s = (e.k === 'bombx' ? 'A bomb' : 'The ' + name(e.k)) + ' hits you.' + (e.spared ? ' The guide spares your last heart.' : '');
-      else if (e.e === 'throwbomb') s = 'The Bomber throws a bomb next to you.';
-      else if (e.e === 'call') s = 'The Warden calls a Footman.';
-      else if (e.e === 'spear' && e.lost) s = 'Your spear falls into a pit. It is gone for this floor.';
-      else if (e.e === 'pickup') s = e.homing ? 'Your spear comes back.' : 'You pick up your spear.';
+      else if (e.e === 'throwbomb') s = 'The Sapper throws a bomb next to you.';
+      else if (e.e === 'call') s = 'The Keeper calls a Brute.';
+      else if (e.e === 'spear' && e.lost) s = 'Your javelin falls into a pit. It is gone for this floor.';
+      else if (e.e === 'pickup') s = e.homing ? 'Your javelin comes back.' : 'You pick up your javelin.';
       else if (e.e === 'stun') s = 'The ' + name(foe(e.id).k) + ' skips a turn.';
       if (s && out.indexOf(s) < 0) out.push(s);
     });
@@ -123,11 +123,11 @@
     return out.join(' ');
   }
   function hint() {
-    if (mode === 'leap') return 'Leap: tap a tile 2' + (T.leapRange(st) > 2 ? ' or 3' : '') + ' away. You fly over pits and rocks.';
-    if (mode === 'throw') return 'Throw: tap a line. The spear beats the first foe on it.';
-    if (mode === 'bash') return 'Bash: tap a foe or bomb next to you to push it 1 tile.';
+    if (mode === 'leap') return 'Jump: tap a tile 2' + (T.leapRange(st) > 2 ? ' or 3' : '') + ' away. You fly over pits and rocks.';
+    if (mode === 'throw') return 'Toss: tap a line. The javelin beats the first foe on it.';
+    if (mode === 'bash') return 'Shove: tap a foe or bomb next to you to push it 1 tile.';
     var dz = T.danger(st), red = T.NB[st.me].some(function (n) { return n >= 0 && dz[n]; });
-    if (st.turn === 0) return st.floor === T.FLOORS ? 'Floor 8: beat the Warden to win.' : 'Find the stairs (the thick hex).';
+    if (st.turn === 0) return st.floor === T.FLOORS ? 'Floor 8: beat the Keeper to win.' : 'Find the stairs (the thick hex).';
     return red ? 'Red tiles get hit after your step.' : 'Tap a tile to see it.';
   }
 
@@ -240,7 +240,7 @@
   function skillState() {
     var sk = [
       ['sk-leap', 'leap', st.cd.leap > 0 ? 'in ' + st.cd.leap + (st.cd.leap > 1 ? ' turns' : ' turn') : (T.leaps(st).length ? 'ready' : 'no room'), T.leaps(st).length > 0],
-      ['sk-throw', 'throw', st.spear === -1 ? 'spear in hand' : st.spear === -2 ? 'spear lost' : 'pick it up', T.throws(st).length > 0],
+      ['sk-throw', 'throw', st.spear === -1 ? 'in hand' : st.spear === -2 ? 'lost' : 'pick it up', T.throws(st).length > 0],
       ['sk-bash', 'bash', st.cd.bash > 0 ? 'in ' + st.cd.bash + (st.cd.bash > 1 ? ' turns' : ' turn') : (T.bashes(st).length ? 'ready' : 'no foe near'), T.bashes(st).length > 0]
     ];
     sk.forEach(function (s) {
@@ -302,10 +302,10 @@
     if (i === st.me) return 'You. ' + st.hp + ' of ' + st.max + ' hearts.';
     if (f) return T.KINDS[f.k].name + ': ' + T.KINDS[f.k].what + '.' + (f.sleep ? ' Asleep for now.' : f.stun ? ' It skips its next turn.' : '') + (f.k === 'boss' ? ' ' + f.hp + ' blows left.' : '');
     if (b) return 'A bomb. Fuse ' + b.fuse + '. It blows up the 7 tiles here.';
-    if (st.pits.indexOf(i) >= 0) return 'A pit. Only Leap gets over it. A foe pushed in falls.';
-    if (st.rocks.indexOf(i) >= 0) return 'A rock. It stops arrows and spears.';
+    if (st.pits.indexOf(i) >= 0) return 'A pit. Only Jump gets over it. A foe pushed in falls.';
+    if (st.rocks.indexOf(i) >= 0) return 'A rock. It stops arrows and javelins.';
     if (i === st.stairs) return 'The stairs. Step on them to go down.';
-    if (i === st.spear) return 'Your spear. Walk over it to pick it up.';
+    if (i === st.spear) return 'Your javelin. Walk over it to pick it up.';
     if (dz[i]) return 'Red: ending your step here gets you hit.';
     return 'Too far. You step 1 tile a turn.';
   }
@@ -405,9 +405,9 @@
       li.appendChild(h('span', isNew ? 'pencil' : 'muted', isNew ? 'new: ' + text : text)); rows.appendChild(li);
     }
     var g = function (x) { return st.gifts.indexOf(x) >= 0; };
-    row('Spear', 'throw ' + T.throwRange(st) + ' tiles' + (g('homing') ? ', comes back' : ', then pick it up'), last === 'homing' || last === 'farthrow');
-    row(g('longleap') ? 'Long Leap' : 'Leap', 'jump ' + T.leapRange(st) + ', rests ' + T.leapCd(st) + ' turns' + (g('shockleap') ? ', shocks' : ''), /leap/.test(last || ''));
-    row('Bash', 'push a foe 1 tile, rests ' + T.bashCd(st) + ' turns', last === 'quickbash');
+    row('Javelin', 'toss ' + T.throwRange(st) + ' tiles' + (g('homing') ? ', comes back' : ', then pick it up'), last === 'homing' || last === 'farthrow');
+    row(g('longleap') ? 'Long Jump' : 'Jump', 'jump ' + T.leapRange(st) + ', rests ' + T.leapCd(st) + ' turns' + (g('shockleap') ? ', shocks' : ''), /leap/.test(last || ''));
+    row('Shove', 'push a foe 1 tile, rests ' + T.bashCd(st) + ' turns', last === 'quickbash');
     if (last === 'heart') row('Hearts', st.max + ' max', true);
     if (last === 'heal') row('Hearts', 'healed 1', true);
     var dn = $('down');
@@ -439,7 +439,7 @@
   function showEnd() {
     var sc = T.score(st), t = $('e-title');
     t.textContent = st.won ? 'Run won' : 'Run over';
-    t.appendChild(h('small', null, st.won ? 'You beat the Warden' : (st.why === 'bombx' ? 'A bomb' : aName(st.why || 'foot')) + ' on floor ' + st.floor));
+    t.appendChild(h('small', null, st.won ? 'You beat the Keeper' : (st.why === 'bombx' ? 'A bomb' : aName(st.why || 'foot')) + ' on floor ' + st.floor));
     var cr = $('e-code');
     cr.innerHTML = '';
     if (st.daily) { cr.appendChild(h('span', 'tag', 'Daily')); cr.appendChild(h('span', 'code', st.code)); cr.appendChild(h('span', 'muted', T.dayLabel(st.code))); }
@@ -452,7 +452,7 @@
     row('Foes beaten', sc.kills + ' \u00d7 30 = ' + T.fmt(sc.kills * 30));
     row('Floors with no hit', sc.noHit + ' \u00d7 50 = ' + T.fmt(sc.noHit * 50));
     row('Quick floors (under 25 steps)', sc.quick + ' \u00d7 40 = ' + T.fmt(sc.quick * 40));
-    if (st.won) row('Warden beaten', '300');
+    if (st.won) row('Keeper beaten', '300');
     row('Steps', String(st.steps), true);
     drawVersus();
     $('sharebox').textContent = T.shareText(st);

@@ -1,6 +1,6 @@
 // Tile Crawler rules (v1.18.0). No DOM: the page (tile-ui.js) and the node tests share it.
 // A run is 8 floors on a hex board of radius 4 (61 tiles, axial q,r, pointy top). Each turn you
-// act once (step, Leap, Throw, Bash), then every foe acts. Floors, foes and gifts come from the
+// act once (step, Jump, Toss, Shove; ids leap/throw/bash), then every foe acts. Floors, foes and gifts come from the
 // run code (P-<5 digits>, Daily P-<yymmdd>); foes choose by fixed rules, so the same code and the
 // same taps give the same run. Codes, the seeded hash and share / paste come from js/run.js.
 (function (root) {
@@ -31,20 +31,20 @@
   }
 
   var KINDS = {
-    foot: { name: 'Footman', hp: 1, what: 'hits the 6 tiles around it' },
+    foot: { name: 'Brute', hp: 1, what: 'hits the 6 tiles around it' },
     arch: { name: 'Archer', hp: 1, what: 'shoots along a straight line, 2 to 6 tiles' },
-    bomb: { name: 'Bomber', hp: 1, what: 'throws a bomb; it blows up 7 tiles two turns later' },
-    boss: { name: 'Warden', hp: 3, what: 'hits the 6 tiles around it, takes 3 blows and calls Footmen' }
+    bomb: { name: 'Sapper', hp: 1, what: 'throws a bomb; it blows up 7 tiles two turns later' },
+    boss: { name: 'Keeper', hp: 3, what: 'hits the 6 tiles around it, takes 3 blows and calls Brutes' }
   };
   var LEAP_CD = 4, BASH_CD = 3, THROW_RANGE = 4, BOMB_FUSE = 2, BOMBER_CD = 2, CALL_EVERY = 5;
   var GIFTS = {
     heart: { name: 'Extra heart', kind: 'Body', text: 'Max hearts +1. Heal 1.' },
-    longleap: { name: 'Long Leap', kind: 'Skill', text: 'Leap 3 tiles, not 2.' },
-    quickleap: { name: 'Quick Leap', kind: 'Skill', text: 'Leap is ready 1 turn sooner.' },
-    homing: { name: 'Homing Spear', kind: 'Skill', text: 'A thrown spear comes back next turn.' },
-    farthrow: { name: 'Far Throw', kind: 'Skill', text: 'Throw the spear 2 tiles farther.' },
-    quickbash: { name: 'Quick Bash', kind: 'Skill', text: 'Bash is ready 1 turn sooner.' },
-    shockleap: { name: 'Shock Leap', kind: 'Skill', text: 'Foes next to where you land skip a turn.' }
+    longleap: { name: 'Long Jump', kind: 'Skill', text: 'Jump 3 tiles, not 2.' },
+    quickleap: { name: 'Quick Jump', kind: 'Skill', text: 'Jump is ready 1 turn sooner.' },
+    homing: { name: 'Homing Javelin', kind: 'Skill', text: 'A tossed javelin comes back next turn.' },
+    farthrow: { name: 'Far Toss', kind: 'Skill', text: 'Toss the javelin 2 tiles farther.' },
+    quickbash: { name: 'Quick Shove', kind: 'Skill', text: 'Shove is ready 1 turn sooner.' },
+    shockleap: { name: 'Shock Jump', kind: 'Skill', text: 'Foes next to where you land skip a turn.' }
   };
   var GIFT_IDS = Object.keys(GIFTS);
   var MAX_HP = 6;
@@ -128,14 +128,14 @@
     }
     throw new Error('no fair floor for ' + code + ' ' + floor);
   }
-  // Why a floor would be unfair, or null: the stairs (or the Warden) out of reach, a foe that can
+  // Why a floor would be unfair, or null: the stairs (or the Keeper) out of reach, a foe that can
   // hit the start tile, or fewer than 3 safe first steps.
   function unfair(fl) {
     var st = { me: fl.start, pits: fl.pits, rocks: fl.rocks, stairs: fl.stairs, foes: fl.foes, bombs: [] };
     var wd = walkDist(fl.start, fl.pits, fl.rocks);
     if (fl.stairs >= 0 && wd[fl.stairs] < 0) return 'stairs out of reach';
     for (var i = 0; i < fl.foes.length; i++) {
-      if (wd[fl.foes[i].at] < 0 && fl.foes[i].k === 'boss') return 'Warden out of reach';
+      if (wd[fl.foes[i].at] < 0 && fl.foes[i].k === 'boss') return 'Keeper out of reach';
       if (canHit(st, fl.foes[i], fl.start)) return 'a foe hits the start';
     }
     var dz = danger(st), safe = 0;
@@ -356,7 +356,7 @@
     st.foes.forEach(function (f) {
       if (awake(f) && canHit(st, f, st.me)) { hitters[f.id] = 1; hurt(st, ev, f.id, f.k, f.at); }
     });
-    // 3. The rest move (in order), the Bomber may throw, the Warden may call.
+    // 3. The rest move (in order), the Sapper may throw, the Keeper may call.
     var wd = walkDist(st.me, st.pits, st.rocks);
     st.foes.forEach(function (f) {
       if (!awake(f) || hitters[f.id]) return;
@@ -399,8 +399,8 @@
     if (st.hp <= 0) { st.phase = 'over'; ev.push({ e: 'dead' }); }
   }
 
-  // A foe takes one step (or stays). Footman and Warden: closer by walking distance.
-  // Archer: onto a clear line 2-6 away if it can, else toward 3 away. Bomber: toward 3 away.
+  // A foe takes one step (or stays). Brute and Keeper: closer by walking distance.
+  // Archer: onto a clear line 2-6 away if it can, else toward 3 away. Sapper: toward 3 away.
   function stepFoe(st, f, wd) {
     if (f.hold) return;  // the guide's Archer stands still
     function cost(t) {
@@ -469,7 +469,7 @@
   // What the next floor holds (the depth ladder shows it).
   function floorFoes(code, floor) {
     var fl = makeFloor(code, floor), seen = [];
-    var PL = { foot: 'Footmen', arch: 'Archers', bomb: 'Bombers', boss: 'the Warden' };
+    var PL = { foot: 'Brutes', arch: 'Archers', bomb: 'Sappers', boss: 'the Keeper' };
     fl.foes.forEach(function (f) { var n = PL[f.k]; if (seen.indexOf(n) < 0) seen.push(n); });
     return seen;
   }
@@ -507,9 +507,9 @@
   // You cannot lose here: a hit at 1 heart is spared.
   var GUIDE = [
     { wake: [], text: 'Tap a tile with a dot. It shows what will happen. Tap it again to step there.' },
-    { wake: [1], text: 'A Footman hits the 6 tiles around it (red). Step from one tile next to it to another one next to it. That is a stab, and it wins.' },
-    { wake: [2], text: 'Lunge: when a foe is 2 tiles away in a straight line, step straight at it.' },
-    { wake: [3], text: 'An Archer shoots along a straight red line. Walk around the red, get next to it and stab. Or tap Throw.' },
+    { wake: [1], text: 'A Brute hits the 6 tiles around it (red). Step from one tile next to it to another one next to it. That is a sweep, and it wins.' },
+    { wake: [2], text: 'Charge: when a foe is 2 tiles away in a straight line, step straight at it.' },
+    { wake: [3], text: 'An Archer shoots along a straight red line. Walk around the red, get next to it and sweep. Or tap Toss.' },
     { wake: [], text: 'Now walk onto the stairs (the thick hex) to finish.' }
   ];
   function guideRun() {
@@ -537,7 +537,7 @@
   }
 
   // ---- a simple bot (tests and balance numbers only) ----
-  // One move deep: avoid hits, take kills, head for the stairs (or the Warden).
+  // One move deep: avoid hits, take kills, head for the stairs (or the Keeper).
   // movesOnly: steps only (the browser test taps tiles).
   function botPick(st, seen, movesOnly) {
     var acts = legal(st), best = null, bestV = -Infinity;

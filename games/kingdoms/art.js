@@ -1,4 +1,4 @@
-// Tiny Kingdoms drawings: pencil-and-ink sketches made with Rough.js from a few simple
+// Map Rivals drawings: pencil-and-ink sketches made with Rough.js from a few simple
 // shapes and a fixed seed per drawing, so a drawing looks the same every time (no shimmer).
 // Each drawing is made once, in a 100 x 100 box (one square), as a list of paths with a
 // colour role; kingdoms-ui.js paints them onto small canvases per square size and theme.

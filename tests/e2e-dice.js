@@ -1,4 +1,4 @@
-// Browser test for Dice Dungeon. Dev-only, not shipped.
+// Browser test for Pip Climb. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-dice.js [outDir] [shotsDir]
 // Covers: menu card (Adventure), cover, the practice fight (drag + tap-tap, a wrong move,
 // Skip, replay from How to play), map, a fight played through the page, rewards, reload and
@@ -104,7 +104,7 @@ async function drag(page, from, to) {
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
   check(await page.evaluate((cv) => caches.keys().then((k) => k.includes('offline-games-' + cv)), CV), 'cache offline-games-' + CV + ' installed');
   const card = page.locator('a.card[href="games/dice/"]');
-  check(await card.count() === 1 && (await card.textContent()).includes('Dice Dungeon'), 'menu card Dice Dungeon');
+  check(await card.count() === 1 && (await card.textContent()).includes('Pip Climb'), 'menu card Pip Climb');
   const grp = await page.evaluate(() => { const a = document.querySelector('a.card[href="games/dice/"]'); const s = a.closest('section, .group'); return s ? s.textContent : ''; });
   check(grp.includes('Adventure'), 'the card sits in the Adventure group');
   await card.click();
@@ -366,17 +366,17 @@ async function drag(page, from, to) {
   check(s.phase === 'over' && await page.isVisible('#over.on'), 'run over screen');
   check((await page.textContent('#ov-banner')).startsWith('Run lost') && (await page.textContent('#ov-score')) === s.over.score.toLocaleString('en-US'), 'banner Run lost and the score ' + s.over.score);
   const share = await page.textContent('#sharebox');
-  check(share.startsWith('Dice Dungeon\nCode ' + s.code + '\nLost on floor 1'), 'share text: ' + share.replace(/\n/g, ' | '));
+  check(share.startsWith('Pip Climb\nCode ' + s.code + '\nLost on floor 1'), 'share text: ' + share.replace(/\n/g, ' | '));
   check(await page.locator('#versus tr.me').count() === 1, 'On this code: your row');
   const st = await page.evaluate(() => Stats.summary('dice'));
   check(st.played === 1 && st.won === 0 && st.best.all.score === s.over.score, 'Stats: 1 run, best score');
   check(await page.evaluate(() => JSON.parse(localStorage.getItem('og.dice.v2')).phase) === 'over', 'a finished run is saved as over (the menu shows no Continue for it)');
   // Paste a result.
   await page.click('#paste');
-  await page.fill('#paste-in', 'hi\nDice Dungeon\nCode R-99999\nWon \u00b7 2,000 points \u00b7 20:00');
+  await page.fill('#paste-in', 'hi\nPip Climb\nCode R-99999\nWon \u00b7 2,000 points \u00b7 20:00');
   await page.click('#pastebox button[type="submit"]');
   check((await page.textContent('#paste-err')).includes('R-99999'), 'a result for another code is refused');
-  const theirs = 'Dice Dungeon\nCode ' + s.code + '\nLost on floor 2 \u00b7 1,234 points \u00b7 18:02\nRooms \u25a0';
+  const theirs = 'Pip Climb\nCode ' + s.code + '\nLost on floor 2 \u00b7 1,234 points \u00b7 18:02\nRooms \u25a0';
   await page.fill('#paste-in', theirs);
   await page.click('#pastebox button[type="submit"]');
   const rows = await page.$$eval('#versus tr', (t) => t.map((r) => r.textContent));
@@ -575,7 +575,7 @@ async function drag(page, from, to) {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const pre = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);
   const notPre = [...requested].filter((u) => u.startsWith(BASE) && !u.endsWith('/sw.js') && !pre.includes(u.split('?')[0]) && u.includes('/games/dice/'));
-  check(notPre.length === 0, 'every Dice Dungeon file is precached' + (notPre.length ? ': ' + notPre : ''));
+  check(notPre.length === 0, 'every Pip Climb file is precached' + (notPre.length ? ': ' + notPre : ''));
 
   // ---- offline ----
   server.kill();

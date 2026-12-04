@@ -1,16 +1,17 @@
-// Tiny Kingdoms rules: no DOM, so tests/logic-kingdoms.test.js can load it in Node.
+// Map Rivals rules: no DOM, so tests/logic-kingdoms.test.js can load it in Node.
 // A small turn-based strategy game for two players on one device (pass and play).
 //
 // Map: n x n squares (Small 11, Medium 14), cells numbered r * n + c, 8 neighbours.
 // Terrain: f field, w forest, m mountain, s shallow water, o ocean.
-// Resources: fruit (field), animals (forest), fish (shallow), ore (mountain).
+// Resources (shown names): berries (field), deer (forest), fish (shallow), stone (mountain).
+// Ids stay fruit / animals / fish / ore (saves); only the shown names changed in v1.19.1.
 // Map code: 'Y<n>-<seed>' like Y11-01234 (Y = the free code letter for this game).
 // mulberry32(seed) builds the map; a map that fails the fairness checks is built
 // again from the same stream (attempt 2, 3, ...), so a code always gives one map.
 //
 // Units (hp / attack / defence / move / range):
-//   Warrior 10/2/2/1/1, Archer 10/2/1/1/2, Rider 10/2/1/2/1, Defender 15/1/3/1/1.
-//   On water any unit is a Boat: attack 1, defence 1, move 2, range 2 (keeps its hp).
+//   Spear 10/2/2/1/1, Bow 10/2/1/1/2, Horse 10/2/1/2/1, Shield 15/1/3/1/1 (ids warrior, archer, rider, defender).
+//   On water any unit is a Raft: attack 1, defence 1, move 2, range 2 (keeps its hp).
 // A unit moves once and acts once a turn: move then attack, or attack only. An attack
 // ends its turn. Forest, mountains and going on or off the water stop a move; so does
 // stepping next to an enemy unit.
@@ -26,33 +27,33 @@
   'use strict';
 
   var UNITS = {
-    warrior: { id: 'warrior', name: 'Warrior', cost: 2, hp: 10, atk: 2, def: 2, move: 1, range: 1, tech: null },
-    archer: { id: 'archer', name: 'Archer', cost: 3, hp: 10, atk: 2, def: 1, move: 1, range: 2, tech: 'archery' },
-    rider: { id: 'rider', name: 'Rider', cost: 3, hp: 10, atk: 2, def: 1, move: 2, range: 1, tech: 'riding' },
-    defender: { id: 'defender', name: 'Defender', cost: 3, hp: 15, atk: 1, def: 3, move: 1, range: 1, tech: 'shields' }
+    warrior: { id: 'warrior', name: 'Spear', cost: 2, hp: 10, atk: 2, def: 2, move: 1, range: 1, tech: null },
+    archer: { id: 'archer', name: 'Bow', cost: 3, hp: 10, atk: 2, def: 1, move: 1, range: 2, tech: 'archery' },
+    rider: { id: 'rider', name: 'Horse', cost: 3, hp: 10, atk: 2, def: 1, move: 2, range: 1, tech: 'riding' },
+    defender: { id: 'defender', name: 'Shield', cost: 3, hp: 15, atk: 1, def: 3, move: 1, range: 1, tech: 'shields' }
   };
-  var BOAT = { id: 'boat', name: 'Boat', atk: 1, def: 1, move: 2, range: 2 };
+  var BOAT = { id: 'boat', name: 'Raft', atk: 1, def: 1, move: 2, range: 2 };
   var UNIT_ORDER = ['warrior', 'archer', 'rider', 'defender'];
 
   // Nine techs in three branches. tier 1 needs nothing, tier 2 needs its parent, tier 3 its parent.
   var TECHS = [
-    { id: 'trapping', name: 'Trapping', branch: 'woods', tier: 1, needs: null, gives: 'Hunt animals in forests' },
-    { id: 'archery', name: 'Archery', branch: 'woods', tier: 2, needs: 'trapping', gives: 'Train Archers' },
-    { id: 'riding', name: 'Riding', branch: 'woods', tier: 2, needs: 'trapping', gives: 'Train Riders' },
+    { id: 'trapping', name: 'Trapping', branch: 'woods', tier: 1, needs: null, gives: 'Hunt deer in forests' },
+    { id: 'archery', name: 'Archery', branch: 'woods', tier: 2, needs: 'trapping', gives: 'Train Bows' },
+    { id: 'riding', name: 'Riding', branch: 'woods', tier: 2, needs: 'trapping', gives: 'Train Horses' },
     { id: 'climbing', name: 'Climbing', branch: 'hills', tier: 1, needs: null, gives: 'Walk on mountains' },
-    { id: 'mining', name: 'Mining', branch: 'hills', tier: 2, needs: 'climbing', gives: 'Dig ore' },
-    { id: 'shields', name: 'Shieldcraft', branch: 'hills', tier: 2, needs: 'climbing', gives: 'Train Defenders' },
+    { id: 'mining', name: 'Mining', branch: 'hills', tier: 2, needs: 'climbing', gives: 'Dig stone' },
+    { id: 'shields', name: 'Shieldcraft', branch: 'hills', tier: 2, needs: 'climbing', gives: 'Train Shields' },
     { id: 'fishing', name: 'Fishing', branch: 'water', tier: 1, needs: null, gives: 'Catch fish' },
-    { id: 'sailing', name: 'Sailing', branch: 'water', tier: 2, needs: 'fishing', gives: 'Boats on shallow water' },
-    { id: 'navigation', name: 'Navigation', branch: 'water', tier: 3, needs: 'sailing', gives: 'Boats on the ocean' }
+    { id: 'sailing', name: 'Sailing', branch: 'water', tier: 2, needs: 'fishing', gives: 'Rafts on shallow water' },
+    { id: 'navigation', name: 'Navigation', branch: 'water', tier: 3, needs: 'sailing', gives: 'Rafts on the ocean' }
   ];
   var BRANCHES = [{ id: 'woods', name: 'Woods' }, { id: 'hills', name: 'Hills' }, { id: 'water', name: 'Water' }];
-  // Gathering: stars it costs, the tech it needs, population it gives.
+  // Gathering: coins it costs, the tech it needs, population it gives.
   var RES = {
-    fruit: { id: 'fruit', name: 'Fruit', on: 'f', cost: 2, tech: null, pop: 1 },
-    animals: { id: 'animals', name: 'Animals', on: 'w', cost: 2, tech: 'trapping', pop: 1 },
+    fruit: { id: 'fruit', name: 'Berries', on: 'f', cost: 2, tech: null, pop: 1 },
+    animals: { id: 'animals', name: 'Deer', on: 'w', cost: 2, tech: 'trapping', pop: 1 },
     fish: { id: 'fish', name: 'Fish', on: 's', cost: 2, tech: 'fishing', pop: 1 },
-    ore: { id: 'ore', name: 'Ore', on: 'm', cost: 5, tech: 'mining', pop: 2 }
+    ore: { id: 'ore', name: 'Stone', on: 'm', cost: 5, tech: 'mining', pop: 2 }
   };
   var TERRAIN = { f: 'Field', w: 'Forest', m: 'Mountain', s: 'Shallow water', o: 'Ocean' };
   var SIZES = { small: 11, medium: 14 };
@@ -267,10 +268,10 @@
   function unitsOf(st, p) { return st.units.filter(function (u) { return u.p === p; }); }
   function ownerOf(st, i) { var k = st.terr[i]; return k >= 0 ? st.cities[k].owner : -1; }
   function tech(id) { for (var k = 0; k < TECHS.length; k++) if (TECHS[k].id === id) return TECHS[k]; return null; }
-  // A unit's stats where it stands: on water it is a Boat.
+  // A unit's stats where it stands: on water it is a Raft.
   function stats(st, u, at) {
     var d = UNITS[u.type], here = at == null ? u.at : at;
-    if (isWater(st.t[here])) return { name: 'Boat', atk: BOAT.atk, def: BOAT.def, move: BOAT.move, range: BOAT.range, hp: d.hp, boat: true };
+    if (isWater(st.t[here])) return { name: 'Raft', atk: BOAT.atk, def: BOAT.def, move: BOAT.move, range: BOAT.range, hp: d.hp, boat: true };
     return { name: d.name, atk: d.atk, def: d.def, move: d.move, range: d.range, hp: d.hp, boat: false };
   }
   function need(level) { return level + 1; }
@@ -447,7 +448,7 @@
     return { ok: true, city: c, levelUp: ups > 0 };
   }
   // The level-up reward for the first pending city: 'stars' (+1 star a turn), 'unit' (a free
-  // Warrior) or 'wall' (city wall, once).
+  // Spear) or 'wall' (city wall, once).
   function rewards(st) {
     if (!st.pending.length) return [];
     var c = cityAt(st, st.pending[0]);

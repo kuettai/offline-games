@@ -1,4 +1,4 @@
-// Screenshots of Word Hive, Codewords and Word Hunt: start, mid-game and end,
+// Screenshots of Middle Letter, Codewords and Word Hunt: start, mid-game and end,
 // light and dark, 390 and 320 px wide. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tools/word-shots.js <outDir>
 const path = require('path');
@@ -29,7 +29,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       page.on('dialog', (d) => d.accept());
       const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}-${scheme}-${width}.png`), fullPage: true });
 
-      // Word Hive
+      // Middle Letter
       const hp = Hive.fromCode('V-00002');
       await page.goto(BASE + 'games/hive/?p=V-00002');
       await page.waitForSelector('.cell');

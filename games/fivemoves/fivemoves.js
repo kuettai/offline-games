@@ -1,8 +1,9 @@
 // Five Moves rules, no DOM. Two players on one device, five move cards.
 // Board: 25 squares, index = row * 5 + col. Row 0 is Player 2's back row (top),
 // row 4 is Player 1's (bottom). A square holds '' or one piece:
-//   'a' Player 1 student, 'A' Player 1 master, 'b' Player 2 student, 'B' Player 2 master.
-// Each master starts on its temple: square 22 (Player 1) and 2 (Player 2).
+//   'a' Player 1 pawn, 'A' Player 1 leader, 'b' Player 2 pawn, 'B' Player 2 leader.
+// (Ids keep the old words: isMaster, TEMPLE, reason 'master' / 'temple'.)
+// Each leader starts on its home square: square 22 (Player 1) and 2 (Player 2).
 // A card's moves are [dx, dy] from its owner's side: dx > 0 = to the owner's right,
 // dy > 0 = forward (away from the owner). Player 2 sees the board turned round,
 // so its moves are mirrored on the board.

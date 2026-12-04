@@ -1,8 +1,8 @@
 // Browser test for Tile Crawler (v1.18.0). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-tile.js [outDir] [shotsDir]
 // Covers: the cover, the guided first floor (first run only, Skip, replay from How to play),
-// tap to preview then tap again to move, the wide hit area, danger tiles, Lunge preview, Leap,
-// Bash, Throw, the stairs gift and going down, a lost run with share + Paste a result, Same code
+// tap to preview then tap again to move, the wide hit area, danger tiles, Charge preview, Jump,
+// Shove, Toss, the stairs gift and going down, a lost run with share + Paste a result, Same code
 // again, pause, resume from Continue after a reload, Exit saves, ?daily, 320 px, offline.
 //
 // It serves a scratch copy of the repo on 127.0.0.1 (a random port in 8700-8799, never 8000
@@ -142,7 +142,7 @@ function scene(me, foes, extra = {}) {
   await tapTile(t0);
   s = await st();
   check(s.steps === 1 && s.me === t0, 'the second tap on the same tile moves');
-  check(s.guide.step === 1 && (await page.textContent('#g-text')).includes('stab'), 'the guide moves on to the stab step');
+  check(s.guide.step === 1 && (await page.textContent('#g-text')).includes('sweep'), 'the guide moves on to the sweep (stab) step');
   // Play the rest of the guide with taps.
   for (let i = 0; i < 300; i++) {
     s = await st();
@@ -166,17 +166,17 @@ function scene(me, foes, extra = {}) {
   check((await tagText()) !== '' && (await page.evaluate(() => document.querySelector('#map .hx.sel') !== null)), 'a tap outside the drawn hex (0.6 hex beyond it) still picks the nearest step');
   await page.keyboard.press('Escape');
 
-  // ---- danger tiles and the Lunge preview ----
+  // ---- danger tiles and the Charge preview ----
   await load(scene(T.at(0, 2), [{ k: 'foot', at: T.at(0, 0) }]));
-  check(await page.evaluate(() => document.querySelectorAll('#map .hx.danger').length) === 6, 'a Footman marks its 6 tiles red (hatched, red edge)');
+  check(await page.evaluate(() => document.querySelectorAll('#map .hx.danger').length) === 6, 'a Brute marks its 6 tiles red (hatched, red edge)');
   await tapTile(T.at(0, 1));
-  check((await tagText()) === 'Lunge: kills', 'stepping straight at it shows "Lunge: kills"');
+  check((await tagText()) === 'Charge: kills', 'stepping straight at it shows "Charge: kills"');
   check(await page.evaluate(() => document.querySelectorAll('#map .ring').length) >= 1, 'the foe that falls gets a dashed ring');
   await shot('tile-2-play-light-390');
   await tapTile(T.at(0, 1));
   s = await st();
-  check(s.foes.length === 0 && s.hp === 4 && (await msg()).includes('lunge'), 'the lunge beats it, no heart lost');
-  // Arriving next to a Footman: the preview warns.
+  check(s.foes.length === 0 && s.hp === 4 && (await msg()).includes('charge'), 'the charge (lunge) beats it, no heart lost');
+  // Arriving next to a Brute: the preview warns.
   await load(scene(T.at(0, 3), [{ k: 'foot', at: T.at(1, 1) }]));
   await tapTile(T.at(1, 2));
   check((await tagText()).includes('heart'), 'a step onto red says "−1 heart" (' + (await tagText()) + ')');
@@ -185,23 +185,23 @@ function scene(me, foes, extra = {}) {
   // ---- skills ----
   await load(scene(T.at(0, 3), [{ k: 'foot', at: T.at(-4, 0) }]));
   await page.click('#sk-leap');
-  check(await page.getAttribute('#sk-leap', 'aria-pressed') === 'true', 'Leap arms (pressed)');
+  check(await page.getAttribute('#sk-leap', 'aria-pressed') === 'true', 'Jump arms (pressed)');
   const lt = (await page.evaluate(() => window.TileUI.targets())).map((x) => x.at);
-  check(lt.length > 0 && lt.every((i) => T.dist(i, T.at(0, 3)) === 2), 'Leap targets are 2 tiles away');
+  check(lt.length > 0 && lt.every((i) => T.dist(i, T.at(0, 3)) === 2), 'Jump targets are 2 tiles away');
   await tapTile(T.at(0, 1)); await tapTile(T.at(0, 1));
   s = await st();
-  check(s.me === T.at(0, 1) && (await page.textContent('#sk-leap small')).includes('4 turns'), 'Leap jumps and rests 4 turns');
+  check(s.me === T.at(0, 1) && (await page.textContent('#sk-leap small')).includes('4 turns'), 'Jump jumps and rests 4 turns');
   await load(scene(T.at(0, 3), [{ k: 'foot', at: T.at(0, 0) }]));
   await page.click('#sk-throw');
   await tapTile(T.at(0, 1)); await tapTile(T.at(0, 1));
   s = await st();
-  check(s.foes.length === 0 && s.spear === T.at(0, 0) && (await page.textContent('#sk-throw small')).includes('pick it up'), 'Throw beats the first foe on the line; the spear lies there');
+  check(s.foes.length === 0 && s.spear === T.at(0, 0) && (await page.textContent('#sk-throw small')).includes('pick it up'), 'Toss beats the first foe on the line; the javelin lies there');
   await load(scene(T.at(0, 2), [{ k: 'foot', at: T.at(0, 1) }], { pits: [T.at(0, 0)] }));
   await page.click('#sk-bash');
   await tapTile(T.at(0, 1));
-  check((await tagText()).includes('pit'), 'Bash toward a pit previews "Into the pit"');
+  check((await tagText()).includes('pit'), 'Shove toward a pit previews "Into the pit"');
   await tapTile(T.at(0, 1));
-  check((await st()).foes.length === 0, 'Bash pushes the foe into the pit');
+  check((await st()).foes.length === 0, 'Shove pushes the foe into the pit');
 
   // ---- stairs: gift, going down ----
   let g = T.newRun(runCode);

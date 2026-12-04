@@ -1,4 +1,4 @@
-// Shared run codes for the roguelite games (Dice Dungeon R-, Tile Crawler P-, ...).
+// Shared run codes for the roguelite games (Pip Climb R-, Tile Crawler P-, ...).
 // Game-neutral: each game passes its own letter, title and numbers.
 //   Run.parseCode('R', 'r-48213')  -> { code: 'R-48213', seed: 48213, daily: false }
 //   Run.parseCode('R', 'R-261204') -> { code: 'R-261204', seed: 261204, daily: true }  (yymmdd)

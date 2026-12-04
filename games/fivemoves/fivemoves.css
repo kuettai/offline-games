@@ -61,7 +61,7 @@ body { --p1: var(--pencil); --p2: var(--spot); }
 .card.pick { outline: 2px dashed var(--fg); outline-offset: 2px; }
 .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Board: paper squares with hairlines, an ink frame. Temples carry the owner's colour. */
+/* Board: paper squares with hairlines, an ink frame. Home squares carry the owner's colour. */
 .board-wrap { position: relative; width: var(--board); }
 .board {
   position: relative; width: 100%; aspect-ratio: 1;

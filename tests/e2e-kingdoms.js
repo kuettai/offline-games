@@ -1,4 +1,4 @@
-// Browser test for Tiny Kingdoms (v1.16.0): two players pass one phone. Dev-only, not shipped.
+// Browser test for Map Rivals (v1.16.0): two players pass one phone. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-kingdoms.js [outDir] [shotsDir]
 // Covers: offline load, New game (code), both players, pan / zoom / mini-map / double tap, move
 // with undo, attack with its preview, train, research, gather, a level-up reward, capture a
@@ -6,7 +6,7 @@
 // land on the cover, Exit saves, a scripted game to a capital-capture win, stats, 320 px.
 //
 // It serves a scratch copy of the repo on 127.0.0.1 (a random port in 8700-8799, never 8000
-// or 8765). Until the game is in sw.js, the copy's PRECACHE gets the Tiny Kingdoms files added.
+// or 8765). Until the game is in sw.js, the copy's PRECACHE gets the Map Rivals files added.
 // shotsDir: screenshots (map start, fog, unit selected, attack preview, techs, city, cover, win;
 // light and dark; 390 and 320 px wide).
 const path = require('path');
@@ -75,7 +75,7 @@ async function serve(dir) {
   liveServer = server;
   const BASE = `http://127.0.0.1:${port}/app/`;
   const GAME = BASE + 'games/kingdoms/';
-  console.log('serving a copy on ' + BASE + (app.patched ? ' (Tiny Kingdoms files added to its PRECACHE)' : ''));
+  console.log('serving a copy on ' + BASE + (app.patched ? ' (Map Rivals files added to its PRECACHE)' : ''));
 
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
@@ -127,7 +127,7 @@ async function serve(dir) {
   const CV = fs.readFileSync(path.join(app.dst, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(await page.evaluate((cv) => caches.keys().then((k) => k.includes('offline-games-' + cv)), CV), 'cache offline-games-' + CV + ' is installed');
   const card = await page.$('a.card[href="games/kingdoms/"]');
-  if (card) check(true, 'menu has a Tiny Kingdoms card');
+  if (card) check(true, 'menu has a Map Rivals card');
   else console.log('SKIP menu card: not in js/menu.js yet (the integrator adds it)');
   await page.evaluate(() => localStorage.setItem('og.fx.v1', JSON.stringify({ on: true })));
 
@@ -201,7 +201,7 @@ async function serve(dir) {
   const w0 = unitOf(s, 0)[0];
   await page.keyboard.press('Escape');          // clear the selection the double tap made
   await tap(w0.at);
-  const pt0 = await panel(); check(pt0.includes('Your Warrior'), 'tap a unit: the panel shows it' + (pt0.includes('Your Warrior') ? '' : ' [' + pt0 + '] ' + JSON.stringify(await page.evaluate((i) => [TKView.point(i), TKView.view()], w0.at))));
+  const pt0 = await panel(); check(pt0.includes('Your Spear'), 'tap a unit: the panel shows it' + (pt0.includes('Your Spear') ? '' : ' [' + pt0 + '] ' + JSON.stringify(await page.evaluate((i) => [TKView.point(i), TKView.view()], w0.at))));
   let reach = K.reach(s, w0);
   const dest = Object.keys(reach).map(Number).find((i) => s.t[i] === 'f' && !s.res[i] && !s.cities.some((c) => c.at === i)) ?? +Object.keys(reach)[0];
   check(Object.keys(reach).length > 0, `reachable squares: ${Object.keys(reach).length} (dots)`);
@@ -241,7 +241,7 @@ async function serve(dir) {
   check(await covered() && await page.locator('canvas').count() === 0, 'page hidden: the cover comes up, no map in the page');
   await page.evaluate(() => { delete document.hidden; });
   await reveal();
-  // Player 2 moves the Warrior off its capital and ends the turn
+  // Player 2 moves the Spear (warrior) off its capital and ends the turn
   const w1 = unitOf(s, 1)[0];
   await tap(w1.at);
   const r1 = Object.keys(K.reach(s, w1)).map(Number).sort((a, b) => K.dist(b, cap0, 11) - K.dist(a, cap0, 11))[0];
@@ -258,7 +258,7 @@ async function serve(dir) {
   const ring = K.around(cap0, 11, 1).filter((j) => s.res[j] === 'fruit');
   await reopen(s);
   await pick(ring[0], 'Fruit');
-  check((await panel()).includes('Fruit'), 'tap fruit: the panel offers Gather');
+  check((await panel()).includes('Berries'), 'tap berries (fruit id): the panel offers Gather');
   await page.click('[data-act="harvest"]');
   await pick(ring[1], 'Fruit');
   await page.click('[data-act="harvest"]');
@@ -274,15 +274,15 @@ async function serve(dir) {
   const wNow = unitOf(s, 0)[0];
   if (wNow.at === cap0) { await tap(cap0); const away = +Object.keys(K.reach(s, wNow))[0]; await tap(away); }
   await tap(cap0);
-  if ((await panel()).includes('Your Warrior')) await tap(cap0);
+  if ((await panel()).includes('Your Spear')) await tap(cap0);
   check((await panel()).includes('Level 2') && await page.locator('.tr').count() === 4, 'city panel: level, growth bar and 4 train buttons');
   await page.screenshot({ path: path.join(SHOTS, 'e2e-city.png') });
   await page.click('.tr[data-v="warrior"]');
   s = await save();
-  check(unitOf(s, 0).length === 2 && K.unitAt(s, cap0) && K.unitAt(s, cap0).type === 'warrior', 'train a Warrior in the capital (2 stars)');
+  check(unitOf(s, 0).length === 2 && K.unitAt(s, cap0) && K.unitAt(s, cap0).type === 'warrior', 'train a Spear (warrior) in the capital (2 coins)');
   check(await page.locator('.tr[disabled]').count() === 4, 'train buttons off: the city square is taken');
 
-  // ---- capture a village (set-up save: a Warrior next to a village, its turn) ----
+  // ---- capture a village (set-up save: a Spear next to a village, its turn) ----
   s = await save();
   const vil = s.cities.find((c) => c.owner === -1);
   const nb = K.around(vil.at, 11, 1).find((j) => (s.t[j] === 'f') && !K.unitAt(s, j) && !s.cities.some((c) => c.at === j));
@@ -328,7 +328,7 @@ async function serve(dir) {
   await page.goto(GAME);
   check(await covered(), 'back in the game after Exit: it opens on the cover');
 
-  // ---- a scripted short game: Player 1 walks a Warrior to Player 2's capital and takes it ----
+  // ---- a scripted short game: Player 1 walks a Spear to Player 2's capital and takes it ----
   await page.goto(BASE);
   await page.evaluate(() => localStorage.removeItem('og.stats.v1'));
   await page.evaluate((k) => localStorage.removeItem(k), KEY);
@@ -357,7 +357,7 @@ async function serve(dir) {
     if (process.env.TK_DEBUG) console.log('walk', turns, me.at, best, d[best], d[me.at], s.turn, me.moved);
     if (best != null && d[best] < d[me.at]) { await tap(me.at); await tap(best); }
     await endTurn(); await reveal();
-    // Player 2: step its Warrior out of the way, once, then just end turns
+    // Player 2: step its Spear out of the way, once, then just end turns
     s = await save();
     const them = unitOf(s, 1)[0];
     if (them && them.at === cap1 && !them.moved) {
@@ -400,7 +400,7 @@ async function serve(dir) {
     while (q.length) { const i = q.shift(); K.around(i, st.n, 1).forEach((j) => { if ((st.t[j] === 'f' || st.t[j] === 'w') && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }); }
     return d;
   };
-  // A game some turns in: Player 1's capital at level 2, both Warriors walked towards each other.
+  // A game some turns in: Player 1's capital at level 2, both Spears walked towards each other.
   const midGame = () => {
     const st = K.create({ size: 'small' }, 1234), n = st.n;
     const c0 = st.cities.find((c) => c.owner === 0), c1 = st.cities.find((c) => c.owner === 1);
@@ -444,14 +444,14 @@ async function serve(dir) {
     const mg = midGame();
     await reopen(mg);
     await shot('fog');
-    await pick(unitOf(mg, 0)[0].at, 'Your Warrior');
+    await pick(unitOf(mg, 0)[0].at, 'Your Spear');
     await shot('unit-moves');
     check(await miniClear(unitOf(mg, 0)[0].at), `${tag}: the mini-map does not cover the selected unit`);
     const ar = JSON.parse(JSON.stringify(mg)), u = unitOf(ar, 0)[0], f = unitOf(ar, 1)[0];
     f.at = K.around(u.at, 11, 1).find((j) => !K.unitAt(ar, j) && !K.isWater(ar.t[j]) && ar.t[j] !== 'm');
     K.look(ar, 0);
     await reopen(ar);
-    await pick(u.at, 'Your Warrior'); await tap(f.at);
+    await pick(u.at, 'Your Spear'); await tap(f.at);
     await shot('attack-preview');
     await page.click('#techs-btn');
     await page.waitForTimeout(100);

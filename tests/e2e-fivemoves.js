@@ -14,7 +14,7 @@ const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-fivemoves');
 const SHOTS = process.argv[3] || OUT;
 const SUB = '/' + path.basename(ROOT) + '/';
 const at = (r, c) => r * 5 + c;
-// Deal U-31337: Player 1 starts and can walk the master to the far temple in 3 of its moves.
+// Deal U-31337: Player 1 starts and can walk the leader to the far home square in 3 of its moves.
 const SEED = 31337;
 const LINE = [[1, at(4, 2), at(3, 3)], [1, at(0, 0), at(2, 0)], [0, at(3, 3), at(2, 2)], [0, at(0, 2), at(1, 3)], [0, at(2, 2), at(0, 2)]];
 
@@ -82,7 +82,7 @@ function freePort(tries) {
   await page.waitForFunction(() => document.getElementById('code').textContent === 'U-31337');
   const st = F.create(SEED);
   check(await page.locator('#board .pc').count() === 10 && await page.locator('#board .pc.m').count() === 2,
-    '10 pieces, 2 masters');
+    '10 pieces, 2 leaders');
   check((await band()).includes('Player ' + st.turn + '\u2019s turn') &&
     await page.locator('#band .mk.p' + st.turn).count() === 1, `turn band: "Player ${st.turn}'s turn" with its mark`);
   check(await page.locator('.sq.temple.t1[data-i="22"]').count() === 1 && await page.locator('.sq.temple.t2[data-i="2"]').count() === 1,
@@ -104,7 +104,7 @@ function freePort(tries) {
   const tg = F.targets(st, 1, at(4, 2)).sort((a, b) => a - b);
   const shown = (await page.$$eval('.sq.tgt', (els) => els.map((e) => +e.dataset.i))).sort((a, b) => a - b);
   check(JSON.stringify(tg) === JSON.stringify(shown) && await page.locator('.card.sel').count() === 1,
-    `card + master show exactly the ${tg.length} legal squares`);
+    `card + leader show exactly the ${tg.length} legal squares`);
   await page.screenshot({ path: path.join(OUT, 'fm-targets.png') });
   await sq(at(2, 4));
   check(await moves() === 0 && (await page.textContent('.toast')).includes('Not a legal move'),
@@ -175,13 +175,13 @@ function freePort(tries) {
   await page.evaluate(() => { delete document.hidden; });
   await page.click('#resume');
 
-  // ---- to the win: Player 1's master walks onto Player 2's temple ----
+  // ---- to the win: Player 1's leader walks onto Player 2's home square ----
   await play(st, LINE[3]);
   await play(st, LINE[4]);
   await page.waitForSelector('#overlay.show');
   let s = await stats();
   check((await page.textContent('#ov-title')) === 'Player 1 wins' && await page.locator('#ov-title .mk.p1').count() === 1 &&
-    (await page.textContent('#ov-text')).includes('Reached the temple'), 'win banner: "Player 1 wins" with the circle mark, "Reached the temple"');
+    (await page.textContent('#ov-text')).includes('Reached the home square'), 'win banner: "Player 1 wins" with the circle mark, "Reached the home square"');
   check(s && s.played === 1 && s.sums.p1 === 1 && s.sums.p2 === 0 && s.best.all.score === 5, 'stats: played 1, Player 1 wins 1, longest game 5');
   check(await page.isDisabled('#undo') && await page.isDisabled('#draw'), 'no undo after the game is over');
   await page.screenshot({ path: path.join(OUT, 'fm-win.png') });

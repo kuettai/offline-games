@@ -18,16 +18,16 @@ five-letter word in six tries; word codes, daily word, hard mode, share) and
 **CalcuDoku** (cages with a target and + − × ÷), **Futoshiki** (< and > signs) and
 **Skyscrapers** (edge clues count the towers you see), each 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause, and
 **Nonogram** (paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15), and three more word games:
-**Word Hive** (make words from seven letters, always using the centre one; ranks, hints),
+**Middle Letter** (make words from seven letters, always using the centre one; ranks, hints),
 **Codewords** (a crossword with no clues: each number is one letter; 9 × 9 to 13 × 13) and
 **Word Hunt** (trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed).
 Three more games for two players on one phone, next to Chinese Chess:
-**Stack Tac Toe** (tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4),
+**Cup Cover** (tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4),
 **Five Moves** (a 5 × 5 board where five move cards say how pieces may move) and
 **Sea Battle** (hide your ships, pass the phone, take turns firing) and
-**Tiny Kingdoms** (a small turn-based strategy game: grow cities, explore a fogged map, take the other capital).
+**Map Rivals** (a small turn-based strategy game: grow cities, explore a fogged map, take the other capital).
 Two games for one player in the **Adventure** group:
-**Dice Dungeon** (a dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight) and
+**Pip Climb** (a dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight) and
 **Tile Crawler** (a hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor).
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
@@ -39,7 +39,7 @@ manifest.webmanifest    the ONE web app manifest
 sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark (dark under html[data-theme="dark"])
 css/latin.css           the play screen of CalcuDoku, Futoshiki and Skyscrapers
-css/wordgames.css       the play screen of Word Hive, Codewords and Word Hunt
+css/wordgames.css       the play screen of Middle Letter, Codewords and Word Hunt
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
@@ -79,8 +79,8 @@ tools/sudoku-lists/     grader + list builder for the Sudoku lists (not shipped)
 tools/word-lists/       builds games/word/words.js from the 12dicts lists (not shipped)
 tools/words/            builds js/words/words-data.js from the 12dicts lists; block.txt; hive-common.js builds games/hive/common.js (not shipped)
 tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + curated-clues.txt + names.js) (not shipped)
-tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Word Hive and Codewords changes (not shipped)
-tools/dice-sim.js       Dice Dungeon balance: a greedy bot plays many codes (not shipped)
+tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Middle Letter and Codewords changes (not shipped)
+tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/word-shots.js     screenshots of the three word games (not shipped)
 BACKLOG.md              ideas for later
 LICENSES.md             where the word lists come from, and their licence
@@ -454,15 +454,15 @@ are in those fonts; a desktop with no CJK font shows boxes.
 
 ## Two-player games: one look
 
-Chinese Chess, Stack Tac Toe, Five Moves, Sea Battle and Tiny Kingdoms are played by two
-people on one phone. The v1.11.0 games and Tiny Kingdoms share one player look:
+Chinese Chess, Cup Cover, Five Moves, Sea Battle and Map Rivals are played by two
+people on one phone. The v1.11.0 games and Map Rivals share one player look:
 **Player 1** is pencil blue with a **circle**, **Player 2** is the spot red
 with a **triangle** (never colour alone). A full-width **turn band** under the
 masthead says "Player 1’s turn" in the mover's colour, with their marker.
 Each saves its game after every move, opens a game in progress paused, and
 pauses on P / Esc and when the page is hidden.
 
-## Stack Tac Toe
+## Cup Cover
 
 Tic-tac-toe with cups. Each player has two small, two medium and two large
 cups. On your turn, put a cup from your tray on an empty square or on a
@@ -476,10 +476,10 @@ Player 2 wins, draws, longest game.
 
 ## Five Moves
 
-A 5 × 5 board. Each player has a master and four students, and holds two of
+A 5 × 5 board. Each player has a leader and four pawns, and holds two of
 five move cards from our own deck of 16. Play a card to move a piece the way
 the card shows, then swap that card for the spare. Win by taking the other
-master or by moving your master onto their temple. With no legal move you
+leader or by moving your leader onto their home square. With no legal move you
 pass and still swap a card. Deal codes `U-nnnnn` (Enter # or a link), undo,
 offer draw, resign, Rotate each turn or Face-to-face (`og.fivemoves.v1`,
 `og.fivemoves.settings`). Stats: games, Player 1 wins, Player 2 wins, draws,
@@ -527,15 +527,15 @@ New games draw from weapon pool v2, which adds Bomber, Torpedo bomber and the
 rare Atomic bomb (Carrier), Dive bomb (Battleship) and Sub strike (Submarine).
 Save format v4; v3 saves keep pool v1 with Defenses off.
 
-## Tiny Kingdoms
+## Map Rivals
 
 A small turn-based strategy game for two players passing one phone (v1.16.0).
 Our own rules, names and drawings. Each player starts with a capital and a
-Warrior on a seeded map; take the other capital (or all their cities) to win,
+Spear on a seeded map; take the other capital (or all their cities) to win,
 or have the higher score after the turn limit (20, 30 by default, 50, or none).
 
 - **Map**: Small 11 × 11 (default) or Medium 14 × 14 squares of field, forest,
-  mountain, shallow water and ocean, with fruit, animals, fish and ore, 6-12
+  mountain, shallow water and ocean, with berries, deer, fish and stone, 6-12
   neutral villages. Codes `Y11-<seed>` / `Y14-<seed>` (Y: the free code letter;
   `mulberry32(seed)`). The map is a canvas inside the play area: drag to pan,
   pinch, the wheel or + / − to zoom (down to the whole map), double tap to
@@ -545,7 +545,7 @@ or have the higher score after the turn limit (20, 30 by default, 50, or none).
   panning.
 - **Fair maps**: the capitals sit on point-symmetric spots (the same distance
   to the middle and the edges, 6+ apart), on a field with land all round, each
-  with the same starter kit (2 fruit, 1 animals). A map is kept only when there
+  with the same starter kit (2 berries, 1 deer). A map is kept only when there
   is a land path between the capitals, resources within 2 squares match per
   kind within 1, land within 3 squares within 4, the nearest village within 1,
   villages per side within 1, and each capital reaches 2+ villages on foot;
@@ -558,9 +558,9 @@ or have the higher score after the turn limit (20, 30 by default, 50, or none).
   hold or tap twice). The map, panels and canvas are removed from the page
   under it. It also comes up on Pause (P), Exit and when the page is hidden;
   a reload opens on it.
-- **Units** (cost / health / attack / defence / move / range): Warrior 2/10/2/2/1/1,
-  Archer 3/10/2/1/1/2 (Archery), Rider 3/10/2/1/2/1 (Riding), Defender 3/15/1/3/1/1
-  (Shieldcraft). On water any unit is a **Boat** (attack 1, defence 1, move 2,
+- **Units** (cost / health / attack / defence / move / range): Spear 2/10/2/2/1/1,
+  Bow 3/10/2/1/1/2 (Archery), Horse 3/10/2/1/2/1 (Riding), Shield 3/15/1/3/1/1
+  (Shieldcraft). On water any unit is a **Raft** (attack 1, defence 1, move 2,
   range 2) and keeps its health. One move and one attack a turn: move then
   attack, or attack only; an attack ends the unit's turn. Forest, mountains and
   going on or off the water stop a move, and so does stepping next to an enemy.
@@ -570,15 +570,15 @@ or have the higher score after the turn limit (20, 30 by default, 50, or none).
   its own city, × 2.5 behind a wall. Hit = round(8 × A ÷ (A + D)), at least 1.
   If the defender lives and the attacker is in its range: back =
   round(4 × D′ ÷ (A + D′)) with its new health. The attacker stays where it is.
-- **Techs** (9 in 3 branches; cost = tier × (cities + 2) + 2 stars):
-  Woods: Trapping (animals) → Archery, Riding. Hills: Climbing (mountains) →
-  Mining (ore), Shieldcraft. Water: Fishing (fish) → Sailing (shallow water as
-  Boats) → Navigation (ocean).
-- **Cities**: stars at the start of your turn = each city's level + 1 (+1 for
-  the capital, +1 per star reward). Gather on your own land (the 8 squares round
-  a city): fruit 2 stars (no tech), animals 2, fish 2, ore 5 (+2 population).
+- **Techs** (9 in 3 branches; cost = tier × (cities + 2) + 2 coins):
+  Woods: Trapping (deer) → Archery, Riding. Hills: Climbing (mountains) →
+  Mining (stone), Shieldcraft. Water: Fishing (fish) → Sailing (shallow water as
+  Rafts) → Navigation (ocean).
+- **Cities**: coins at the start of your turn = each city's level + 1 (+1 for
+  the capital, +1 per coin reward). Gather on your own land (the 8 squares round
+  a city): berries 2 coins (no tech), deer 2, fish 2, stone 5 (+2 population).
   A city grows a level at level + 1 population and its player picks one reward:
-  +1 star a turn, a free Warrior, or a city wall (once). A city keeps level + 1
+  +1 coin a turn, a free Spear, or a city wall (once). A city keeps level + 1
   units; train on an empty city square.
 - **Capture**: a land unit that starts its turn on a village or an enemy city
   presses Capture (its whole turn). A village becomes a level 1 city.
@@ -588,7 +588,7 @@ or have the higher score after the turn limit (20, 30 by default, 50, or none).
   Stats `kingdoms`: games, Player 1 / 2 wins, draws, turns (average on the end
   screen), wins by capital, biggest empire (cities) per size.
 
-## Dice Dungeon
+## Pip Climb
 
 A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0). Our own rules, names and drawings.
 
@@ -661,36 +661,36 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 
 A hex-board roguelite for one player (v1.18.0). Our own rules, names and drawings.
 
-- **Board**: hexes of radius 4 (61 tiles). Pits (only Leap gets over), rocks (block
-  walking, arrows and spears), the stairs (a thick ink hex). 8 floors; floor 8 has no
-  stairs and the Warden instead.
-- **Turn**: you act once (step to a tile next to you, Leap, Throw or Bash), then every
+- **Board**: hexes of radius 4 (61 tiles). Pits (only Jump gets over), rocks (block
+  walking, arrows and javelins), the stairs (a thick ink hex). 8 floors; floor 8 has no
+  stairs and the Keeper instead.
+- **Turn**: you act once (step to a tile next to you, Jump, Toss or Shove), then every
   foe acts. Foes act in a fixed order: bombs tick (a bomb at 0 blows up its 7 tiles,
   foes too), then every foe that can reach you hits (all from where they stand), then
   the rest move. You have 4 hearts.
-- **Fight by moving**: **stab** = step from a tile next to a foe to another tile next
-  to it; **lunge** = step straight at a foe 2 tiles away. Both beat it at once.
-- **Foes**: Footman (hits the 6 tiles around it, walks to you), Archer (a straight line
-  2-6 tiles; only rocks stop it; keeps about 3 away), Bomber (throws a bomb next to
-  you, fuse 2; rests 2 turns), Warden (floor 8: hits around it, 3 blows, skips its turn
-  after a blow, calls a Footman every 5 turns). Foes start 4+ tiles from you.
+- **Fight by moving**: **sweep** = step from a tile next to a foe to another tile next
+  to it; **charge** = step straight at a foe 2 tiles away. Both beat it at once.
+- **Foes**: Brute (hits the 6 tiles around it, walks to you), Archer (a straight line
+  2-6 tiles; only rocks stop it; keeps about 3 away), Sapper (throws a bomb next to
+  you, fuse 2; rests 2 turns), Keeper (floor 8: hits around it, 3 blows, skips its turn
+  after a blow, calls a Brute every 5 turns). Foes start 4+ tiles from you.
   Mixes per floor are in `MIXES` (2 foes on floor 1 up to 9 on floor 7).
 - **Red tiles**: a tile is red (hatched, red edge) when ending your turn there gets you
   hit, from foes as they stand now. Tap a tile: the board shows what that step does
-  ("Lunge: kills", "−1 heart", "Stairs", "Safe"); tap it again to do it. The preview
+  ("Charge: kills", "−1 heart", "Stairs", "Safe"); tap it again to do it. The preview
   runs the real rules (`Tile.act`), so it is exact.
 - **Taps at 320 px**: hexes are about 32 px. A tap goes to the nearest tile you can act
   on within one hex width of its centre, so each step has a target about twice the
   hex; a wrong first tap only previews. Keys: arrows pick, Enter goes, Esc clears, P pauses.
-- **Skills**: Leap (jump 2, over pits and rocks; rests 4 turns), Throw (the spear flies
+- **Skills**: Jump (jump 2, over pits and rocks; rests 4 turns), Toss (the javelin flies
   4 tiles, beats the first foe; walk over it to pick it up; into a pit it is gone for
-  the floor), Bash (push a foe or bomb 1 tile; the foe skips its turn, into a pit it
+  the floor), Shove (push a foe or bomb 1 tile; the foe skips its turn, into a pit it
   falls; rests 3 turns).
-- **Stairs**: pick 1 of 3 gifts (Extra heart up to 6, Long Leap, Quick Leap, Shock Leap,
-  Homing Spear, Far Throw, Quick Bash), or heal 1. Then a ladder of the 8 floors and
+- **Stairs**: pick 1 of 3 gifts (Extra heart up to 6, Long Jump, Quick Jump, Shock Jump,
+  Homing Javelin, Far Toss, Quick Shove), or heal 1. Then a ladder of the 8 floors and
   what the next one holds.
 - **Score**: 100 a floor, 30 a foe, 50 a floor with no hit, 40 a floor in under 25 steps,
-  300 for the Warden.
+  300 for the Keeper.
 - **Codes**: `P-` + 5 digits, Daily `P-yymmdd` (js/run.js). A floor is drawn from
   `Run.stream(Run.mix(seed, daily, 1, floor))`, gifts from `(seed, daily, 2, floor)`.
   A floor is redrawn until it is fair: stairs reachable and 6+ away, no foe can hit the
@@ -701,7 +701,7 @@ A hex-board roguelite for one player (v1.18.0). Our own rules, names and drawing
   points, time, steps, a depth bar); **Paste a result** for the same code fills
   **On this code** (`og.tile.results.v1`), once per result.
 - **Guided floor**: the first run starts with a fixed practice floor (5 steps: tap to
-  preview and step, stab, lunge, the Archer's line, the stairs). Foes sleep until their
+  preview and step, sweep, charge, the Archer's line, the stairs). Foes sleep until their
   step; you cannot lose there. Skip any time; replay from How to play. Done is kept
   in `og.tile.guide.v1`.
 - **Save**: `og.tile.v1` after every turn; the cover's Continue (and the menu's) resumes.
@@ -1009,7 +1009,7 @@ daily), `pictures.js` (the picture list), `nonogram-ui.js` (play screen),
 - **Grey finished clues** (v1.13.0, on by default): a matched line's clue goes
   grey. Off: clues stay ink, for a harder feel.
 
-## Word Hive, Codewords, Word Hunt: the shared dictionary
+## Middle Letter, Codewords, Word Hunt: the shared dictionary
 
 `js/words/words-data.js` (754 KB, 311 KB gzipped) is built by
 `node tools/words/build.js <folder>` from four public-domain 12dicts files
@@ -1034,7 +1034,7 @@ it changes what those codes show**: treat a rebuild as a MAJOR bump. Codewords
 grids are stored whole, so they never change. The Word game keeps its own
 `games/word/words.js`.
 
-## Word Hive
+## Middle Letter
 
 Seven letters in a honeycomb. Make words of 4 or more letters from them; every
 word uses the centre letter; letters can repeat. Tap the cells or type;
@@ -1194,9 +1194,9 @@ node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetitio
 node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
 node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, all 10 weapons' squares at edges, radar/sonar/scout, twin, depth charge from the seed, the draw, turn rules, Pity, salvo, save v1/v2/v3
 node --test tests/logic-tune.test.js    # v1.13.0: Nonogram Hard (100 seeds per size unique + difficulty floor), 20/25 sizes, old N/R codes; Hive common band, bonus, B codes, old V letters; Codewords clues for every Q8/Q9 word, none holds its answer, Q8/Q9 unique, old Q4-Q7 codes
-node --test tests/logic-kingdoms.test.js   # Tiny Kingdoms: map generator same + fair for 200 seeds per size, codes, movement + tech gates, combat + strike back, capture, techs, growth + rewards, turns + score, fog, save/load
-node --test tests/logic-dice.test.js   # Dice Dungeon + js/run.js: codes, pinned seeds, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
-node --test tests/logic-tile.test.js   # Tile Crawler: board, codes, same code = same run, 500 codes x 8 floors fair, stab, lunge, each foe's reach, bombs, Leap/Throw/Bash, Warden, gifts, share/paste, guide, save, bot balance
+node --test tests/logic-kingdoms.test.js   # Map Rivals: map generator same + fair for 200 seeds per size, codes, movement + tech gates, combat + strike back, capture, techs, growth + rewards, turns + score, fog, save/load
+node --test tests/logic-dice.test.js   # Pip Climb + js/run.js: codes, pinned seeds, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
+node --test tests/logic-tile.test.js   # Tile Crawler: board, codes, same code = same run, 500 codes x 8 floors fair, sweep, charge, each foe's reach, bombs, Jump/Toss/Shove, Keeper, gifts, share/paste, guide, save, bot balance
 node --test tests/logic-changelog.test.js  # What's new: CACHE_VERSION has an entry, newest first, short items
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
@@ -1222,21 +1222,21 @@ NODE_PATH=/path/to/node_modules node tests/e2e-whatsnew.js /tmp/whatsnew-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
 # Nonogram: taps solve + colour reveal, drag a run, X, hold for X, clue greys, Check, Show mistakes, keys, pause/save, codes, daily, stats, gallery, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-nonogram.js /tmp/nonogram-shots
-# Word Hive, Codewords, Word Hunt: menu cards + Today chips, play to the end, wrong words, pause/save, codes, daily, stats, 320 px, offline:
+# Middle Letter, Codewords, Word Hunt: menu cards + Today chips, play to the end, wrong words, pause/save, codes, daily, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-words.js /tmp/words-shots
 # Codewords easier: Easy by default, word helper, red Check, smart hint, solve, old codes, 11px numbers at 320, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-codewords.js /tmp/codewords-out
-# Stack Tac Toe, Five Moves, Sea Battle: play to a win, illegal moves, undo, views, save + paused, pause, stats, 320 px, offline:
+# Cup Cover, Five Moves, Sea Battle: play to a win, illegal moves, undo, views, save + paused, pause, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-stacktac.js /tmp/stacktac-out /tmp/stacktac-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /tmp/fivemoves-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle.js /tmp/seabattle-out /tmp/seabattle-shots
 # Sea Battle Defenses + new attacks (placement, hidden after the cover, each trigger and message, stats, offline):
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle-defenses.js /tmp/seabattle-def-out /tmp/seabattle-def-shots
-# Tiny Kingdoms: new game + code, pan/zoom/mini-map, move + undo, research, gather + reward, train, capture, attack preview, cover, Exit, a game to a capital win, stats, 14 x 14 frame time, 320 px, offline:
+# Map Rivals: new game + code, pan/zoom/mini-map, move + undo, research, gather + reward, train, capture, attack preview, cover, Exit, a game to a capital win, stats, 14 x 14 frame time, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-kingdoms.js /tmp/kingdoms-out /tmp/kingdoms-shots
-# Dice Dungeon: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline:
+# Pip Climb: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-dice.js /tmp/dice-out /tmp/dice-shots
-# Tile Crawler: cover, guided floor (tap to preview, tap to step), wide hit area, red tiles, Lunge preview, Leap/Throw/Bash, stairs gift + going down, reload + Continue, Pause, Exit, a lost run, share + paste, Same code again, guide replay + Skip, ?daily, 320 px, offline:
+# Tile Crawler: cover, guided floor (tap to preview, tap to step), wide hit area, red tiles, Charge preview, Jump/Toss/Shove, stairs gift + going down, reload + Continue, Pause, Exit, a lost run, share + paste, Same code again, guide replay + Skip, ?daily, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-tile.js /tmp/tile-out /tmp/tile-shots
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]

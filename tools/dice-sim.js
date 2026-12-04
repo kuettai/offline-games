@@ -1,4 +1,4 @@
-// Dice Dungeon balance: a simple greedy bot plays many seeds (not shipped).
+// Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
 // Run: node tools/dice-sim.js [runs]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 

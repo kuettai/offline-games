@@ -1,10 +1,10 @@
-// Logic tests for Tiny Kingdoms (v1.16.0). Run: node --test tests/logic-kingdoms.test.js
+// Logic tests for Map Rivals (v1.16.0). Run: node --test tests/logic-kingdoms.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const K = require('../games/kingdoms/kingdoms.js');
 
 // A plain test board: all field, no resources, capitals at C3 and the point opposite,
-// no villages, one Warrior on each capital. Cells are r * n + c.
+// no villages, one Spear (warrior) on each capital. Cells are r * n + c.
 function flat(n = 11) {
   const st = K.create({ size: n === 14 ? 'medium' : 'small' }, 1);
   st.t = st.t.map(() => 'f');
@@ -72,7 +72,7 @@ test('codes: Y11-01234 and Y14-01234 round-trip; others are refused', () => {
   assert.equal(K.create({ size: 'medium' }, 777).n, 14);
 });
 
-test('movement: 8 neighbours, Rider 2, forest stops, mountains need Climbing, water needs Sailing', () => {
+test('movement: 8 neighbours, Horse (rider) 2, forest stops, mountains need Climbing, water needs Sailing', () => {
   const st = flat(), n = 11, c = at(n, 5, 5);
   const w = put(st, 0, 'warrior', c);
   assert.equal(Object.keys(K.reach(st, w)).length, 8);
@@ -88,14 +88,14 @@ test('movement: 8 neighbours, Rider 2, forest stops, mountains need Climbing, wa
   assert.equal(Object.keys(K.reach(st, r)).length, 0);
   st.players[0].techs.push('climbing');
   assert.equal(Object.keys(K.reach(st, r)).length, 8);
-  // shallow water: Sailing; going onto the water stops; there it is a Boat (move 2)
+  // shallow water: Sailing; going onto the water stops; there it is a Raft (move 2)
   K.around(r.at, n, 1).forEach((j) => { st.t[j] = 's'; });
   assert.equal(Object.keys(K.reach(st, r)).length, 0);
   st.players[0].techs.push('sailing');
   assert.equal(Object.keys(K.reach(st, r)).length, 8);
   const m = K.move(st, r.id, at(n, 8, 9));
   assert.ok(m.ok);
-  assert.equal(K.stats(st, r).name, 'Boat');
+  assert.equal(K.stats(st, r).name, 'Raft');
   assert.equal(K.stats(st, r).range, 2);
   // ocean needs Navigation and must be entered from the water
   st.t[at(n, 8, 10)] = 'o';

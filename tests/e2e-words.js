@@ -1,4 +1,4 @@
-// Browser test for v1.10.0 Word Hive, Codewords and Word Hunt. Dev-only, not shipped.
+// Browser test for v1.10.0 Middle Letter, Codewords and Word Hunt. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-words.js [outDir]
 const path = require('path');
 const fs = require('fs');
@@ -55,7 +55,7 @@ function check(ok, msg) {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  for (const [id, name] of [['hive', 'Word Hive'], ['codewords', 'Codewords'], ['wordhunt', 'Word Hunt']]) {
+  for (const [id, name] of [['hive', 'Middle Letter'], ['codewords', 'Codewords'], ['wordhunt', 'Word Hunt']]) {
     const card = `a.card[href="games/${id}/"]`;
     check(await page.locator(card).count() === 1 && (await page.textContent(card + ' h3')) === name &&
       (await page.locator(`[data-group="word"] ${card}`).count()) === 1, `menu: ${name} card in the Word group`);
@@ -64,7 +64,7 @@ function check(ok, msg) {
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(/^v1\.(1\d|[2-9]\d)\.\d+$/.test(CV), 'CACHE_VERSION is v1.10.0 or later: ' + CV);
 
-  // ================= Word Hive =================
+  // ================= Middle Letter =================
   const HK = 'og.hive.v1';
   await page.goto(BASE + 'games/hive/');
   await page.waitForSelector('.cell', { state: 'attached' });

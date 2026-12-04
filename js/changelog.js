@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.19.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.19.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.19.1', date: '2026-12-04', items: [
+      'New names for four games: Dice Dungeon is now Pip Climb, Tiny Kingdoms is Map Rivals, Stack Tac Toe is Cup Cover and Word Hive is Middle Letter. Your saves, Stats and codes still work.',
+      'Map Rivals: units are Spear, Bow, Horse and Shield, they cross water on a Raft, you pay in coins, and you gather berries, deer, fish and stone. Same rules.',
+      'Tile Crawler: foes are the Brute, the Archer, the Sapper and the Keeper; you sweep, charge, Jump, Toss your javelin and Shove. Five Moves: a leader, four pawns and a home square. Same rules and codes.',
+      'A new Credits page (in the menu footer) shows the licences for the drawing tool and the word lists. It works offline.'
+    ] },
     { version: 'v1.19.0', date: '2026-12-04', items: [
       'Dice Dungeon: battles give gold, keys and +2 max health. A chest needs a key. A camp is sleep or upgrade (20 gold), not both. Elites (the skull) are tough but pay well.',
       'Dice Dungeon: Re-roll the dice you pick, 2 times a fight. Floors 2 and 3 are harder. Hits, blocks and heals now show as numbers that float up.',

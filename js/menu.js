@@ -82,7 +82,7 @@
         var s = get('og.word.v1');
         return s && !s.done && s.code && s.rows && s.rows.length ? { code: s.code, time: s.rows.length + '/6' } : null;
       } },
-    { id: 'hive', name: 'Word Hive', sub: 'Seven letters, one in the middle.', group: 'word', daily: true,
+    { id: 'hive', name: 'Middle Letter', sub: 'Seven letters, one in the middle.', group: 'word', daily: true,
       open: function (get) {
         var s = get('og.hive.v1');
         return s && !s.full && s.code && s.found && s.found.length ? { code: s.code, time: s.found.length + (s.found.length === 1 ? ' word' : ' words') } : null;
@@ -108,7 +108,7 @@
         var s = get('og.xiangqi.v1');
         return s && !s.result && s.moves && s.moves.length ? { code: '', time: 'Move ' + s.moves.length } : null;
       } },
-    { id: 'stacktac', name: 'Stack Tac Toe', sub: 'Big cups cover small ones.', group: 'two',
+    { id: 'stacktac', name: 'Cup Cover', sub: 'Big cups cover small ones.', group: 'two',
       open: function (get) {
         var s = get('og.stacktac.v1');
         return s && !s.result && s.moves && s.moves.length ? { code: s.n === 4 ? '4x4' : '', time: 'Move ' + s.moves.length } : null;
@@ -125,12 +125,12 @@
         if (s.phase === 'setup') return (s.turn === 1 || (s.draft && s.draft.length)) ? { code: '', time: 'Placing ships' } : null;
         return { code: '', time: 'Shot ' + (s.shots[0].length + s.shots[1].length) };
       } },
-    { id: 'kingdoms', name: 'Tiny Kingdoms', sub: 'Grow, explore, take the capital.', group: 'two',
+    { id: 'kingdoms', name: 'Map Rivals', sub: 'Grow, explore, take the capital.', group: 'two',
       open: function (get) {
         var s = get('og.kingdoms.v1');
         return s && s.phase === 'play' && s.code ? { code: s.code, time: 'Turn ' + s.round } : null;
       } },
-    { id: 'dice', name: 'Dice Dungeon', sub: 'Roll dice, beat foes, climb 3 floors.', group: 'adventure', daily: true,
+    { id: 'dice', name: 'Pip Climb', sub: 'Roll dice, beat foes, climb 3 floors.', group: 'adventure', daily: true,
       open: function (get) {
         var s = get('og.dice.v2');
         return s && s.code && s.phase && s.phase !== 'over' ? { code: s.code, time: 'Floor ' + s.floor } : null;

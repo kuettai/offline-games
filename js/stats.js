@@ -127,7 +127,7 @@
       if (typeof x === 'number' && isFinite(x)) g.sums[k] = (g.sums[k] || 0) + x;
     }
     var def = reg(id);
-    // maxes: the highest value of an extra on a win (Dice Dungeon: best danger level won).
+    // maxes: the highest value of an extra on a win (Pip Climb: best danger level won).
     if (def && def.maxes && result === 'win') def.maxes.forEach(function (m) {
       if (typeof ex[m.key] !== 'number') return;
       var mx = g.max || (g.max = {});
@@ -215,7 +215,7 @@
     sums: [{ key: 'red', label: 'Red wins' }, { key: 'black', label: 'Black wins' }, { key: 'draws', label: 'Draws' }]
   });
   register({
-    id: 'stacktac', name: 'Stack Tac Toe', href: 'games/stacktac/',
+    id: 'stacktac', name: 'Cup Cover', href: 'games/stacktac/',
     fields: ['played'],
     best: 'score', levels: [{ id: 'all', label: 'Longest game, 3 x 3 (moves)' }, { id: 'big', label: 'Longest game, 4 x 4 (moves)' }],
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' }]
@@ -244,24 +244,24 @@
       { key: 'defenses', label: 'Games with defenses' }, { key: 'defTrig', label: 'Defenses set off' },
       { key: 'defNull', label: 'Attacks stopped by a defense' }, { key: 'defShot', label: 'Defenses destroyed' }]
   });
-  // Tiny Kingdoms: score = the biggest empire (most cities the winner held), per map size.
+  // Map Rivals: score = the biggest empire (most cities the winner held), per map size.
   // Average turns = turns / played (the game's end screen shows it).
   register({
-    id: 'kingdoms', name: 'Tiny Kingdoms', href: 'games/kingdoms/',
+    id: 'kingdoms', name: 'Map Rivals', href: 'games/kingdoms/',
     fields: ['played'],
     best: 'score', levels: [{ id: 'small', label: 'Biggest empire (cities), 11 × 11' }, { id: 'medium', label: 'Biggest empire (cities), 14 × 14' }],
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' },
       { key: 'turns', label: 'Turns played' }, { key: 'capital', label: 'Wins by taking the capital' }]
   });
-  // Dice Dungeon: a run won = the Bone King beaten; best score over all runs.
+  // Pip Climb: a run won = the Bone King beaten; best score over all runs.
   register({
-    id: 'dice', name: 'Dice Dungeon', href: 'games/dice/',
+    id: 'dice', name: 'Pip Climb', href: 'games/dice/',
     fields: ['played', { id: 'won', label: 'Runs won' }, 'winPct', 'streak', 'bestStreak'],
     best: 'score', levels: [{ id: 'all', label: 'Best score' }],
     sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' }],
     maxes: [{ key: 'level', label: 'Best level won' }]
   });
-  // Tile Crawler: a run won = the Warden beaten on floor 8; best score; deepest floor is on the game's cover.
+  // Tile Crawler: a run won = the Keeper beaten on floor 8; best score; deepest floor is on the game's cover.
   register({
     id: 'tile', name: 'Tile Crawler', href: 'games/tile/',
     fields: ['played', { id: 'won', label: 'Runs to the bottom' }, 'winPct', 'streak', 'bestStreak'],
@@ -310,9 +310,9 @@
     sums: [{ key: 'pictures', label: 'Pictures collected' }, { key: 'random', label: 'Random patterns solved' }, { key: 'hard', label: 'Hard puzzles solved' }, { key: 'checks', label: 'Checks used' }]
   });
 
-  // Word Hive: a puzzle counts as solved at Brilliant (score and time then); leaving one before that is a loss.
+  // Middle Letter: a puzzle counts as solved at Brilliant (score and time then); leaving one before that is a loss.
   register({
-    id: 'hive', name: 'Word Hive', href: 'games/hive/',
+    id: 'hive', name: 'Middle Letter', href: 'games/hive/',
     fields: ['played', { id: 'won', label: 'Reached Brilliant' }, 'winPct', 'streak', 'bestStreak'],
     best: 'time', levels: [{ id: 'all', label: 'Time to Brilliant' }],
     sums: [{ key: 'pangrams', label: 'Pangrams found' }, { key: 'hints', label: 'Hints used' }]

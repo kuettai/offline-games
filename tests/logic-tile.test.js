@@ -96,7 +96,7 @@ test('lunge: a step straight at a foe 2 away beats it', () => {
   assert.equal(r.st.hp, 4);
 });
 
-test('Footman: hits the 6 around it, danger marks them, it walks closer', () => {
+test('Brute (foot): hits the 6 around it, danger marks them, it walks closer', () => {
   const st = bare(at(0, 3), [{ k: 'foot', at: at(0, 0) }]);
   const dz = T.danger(st);
   T.NB[at(0, 0)].forEach((n) => assert.equal(dz[n], true));
@@ -122,7 +122,7 @@ test('Archer: a straight line 2-6 tiles, rocks stop it, next to it is safe', () 
   assert.equal(r.ev.find((e) => e.e === 'hit').k, 'arch');
 });
 
-test('Bomber: throws next to you with fuse 2; at fuse 1 its 7 tiles are red; then it blows up', () => {
+test('Sapper (bomb): throws next to you with fuse 2; at fuse 1 its 7 tiles are red; then it blows up', () => {
   const st = bare(at(0, 3), [{ k: 'bomb', at: at(0, 0), cd: 0 }]);
   let r = T.act(st, { t: 'move', to: at(1, 2) });
   const tb = r.ev.find((e) => e.e === 'throwbomb');
@@ -143,7 +143,7 @@ test('Bomber: throws next to you with fuse 2; at fuse 1 its 7 tiles are red; the
   if (out) assert.equal(T.act(r.st, out).st.hp, hp);
 });
 
-test('skills: Leap 2 then rest, Throw beats the first foe and is picked up, Bash pushes', () => {
+test('skills: Jump 2 then rest, Toss beats the first foe and is picked up, Shove pushes', () => {
   let st = bare(at(0, 3), [{ k: 'foot', at: at(-3, -1) }]);
   assert.ok(T.leaps(st).length > 0 && T.leaps(st).every((a) => T.dist(a.to, st.me) === 2));
   let r = T.act(st, { t: 'leap', to: at(0, 1) });
@@ -169,7 +169,7 @@ test('skills: Leap 2 then rest, Throw beats the first foe and is picked up, Bash
   assert.equal(r.st.cd.bash, 3);
 });
 
-test('Warden: 3 blows, calls a Footman every 5 turns, beating it wins', () => {
+test('Keeper (boss): 3 blows, calls a Brute every 5 turns, beating it wins', () => {
   const st = bare(at(0, 2), [{ k: 'boss', at: at(0, 0) }], { floor: 8, stairs: -1 });
   let r = T.act(st, { t: 'move', to: at(0, 1) });
   assert.equal(r.st.foes[0].hp, 2);
@@ -221,7 +221,7 @@ test('stairs: gift of 1 of 3 from the code, heal or take, then the next floor', 
   assert.equal(n.floor, 2);
   assert.equal(n.spear, -1);
   assert.equal(n.me, T.makeFloor('P-30517', 2).start);
-  assert.deepEqual(T.floorFoes('P-30517', 8).includes('the Warden'), true);
+  assert.deepEqual(T.floorFoes('P-30517', 8).includes('the Keeper'), true);
 });
 
 test('share text (js/run.js format) round-trips through Paste a result', () => {
@@ -239,7 +239,7 @@ test('share text (js/run.js format) round-trips through Paste a result', () => {
   const lost = T.parseShare('Tile Crawler\nCode P-30517\nLost on floor 5 · 1,120 points · 9:05\n96 steps\nDepth ■■■■□□□□');
   assert.deepEqual([lost.code, lost.floor, lost.score, lost.steps, lost.won, lost.time], ['P-30517', 5, 1120, 96, false, '9:05']);
   assert.equal(T.parseShare('hello'), null);
-  assert.equal(T.parseShare('Code R-30517\nWon · 5 points · 1:00'), null);   // a Dice Dungeon code
+  assert.equal(T.parseShare('Code R-30517\nWon · 5 points · 1:00'), null);   // a Pip Climb code
   assert.equal(T.parseShare('Code P-30517\nLost on floor 9 · 5 points · 1:00'), null);
 });
 

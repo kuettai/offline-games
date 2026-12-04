@@ -1,4 +1,4 @@
-/* Shared play screen of Word Hive, Codewords and Word Hunt (Newsprint, see DESIGN.md). */
+/* Shared play screen of Middle Letter, Codewords and Word Hunt (Newsprint, see DESIGN.md). */
 .wg {
   --wide: min(100%, 460px);
   max-width: 560px;

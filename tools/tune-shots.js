@@ -1,4 +1,4 @@
-// Screenshots for v1.13.0: Nonogram Hard and 20 x 20 (zoomed), Word Hive Easy with
+// Screenshots for v1.13.0: Nonogram Hard and 20 x 20 (zoomed), Middle Letter Easy with
 // the hints grid and bonus words, Codewords clue on tap and All clues; light and
 // dark, 390 and 320 px wide. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tools/tune-shots.js <outDir>
@@ -42,7 +42,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       await page.waitForTimeout(150);
       await page.evaluate(() => { const w = document.querySelector('.ng-wrap'); w.scrollLeft = 120; w.scrollTop = 60; });
       await shot('ng-2zoom-20', false);
-      // Word Hive Easy: a few words, a bonus word, hints open
+      // Middle Letter Easy: a few words, a bonus word, hints open
       await page.goto(BASE + 'games/hive/?p=B-00042');
       await page.waitForSelector('.cell');
       for (const w of ['dude', 'duel', 'fluff', 'flute']) { await page.keyboard.type(w); await page.keyboard.press('Enter'); }

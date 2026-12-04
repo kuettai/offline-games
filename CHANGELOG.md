@@ -7,6 +7,17 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.19.1
+
+- **New names** (shown text only, after a name check before going public). Folders, menu ids, save keys, Stats keys, code letters and everything a code makes stay the same, so old saves, Stats, Continue and shared codes keep working.
+  - Dice Dungeon → **Pip Climb**; Tiny Kingdoms → **Map Rivals**; Stack Tac Toe → **Cup Cover**; Word Hive → **Middle Letter**.
+  - Map Rivals: Warrior / Archer / Rider / Defender → **Spear / Bow / Horse / Shield**; Boat → **Raft**; stars → **coins** (a coin icon); fruit / animals / ore → **berries / deer / stone** (fish stays). Same numbers and rules.
+  - Tile Crawler: Footman → **Brute**, Bomber → **Sapper**, Warden → **Keeper** (Archer stays); stab → **sweep**, lunge → **charge**, Leap → **Jump**, Throw (the spear) → **Toss** (the javelin), Bash → **Shove**; gifts Long/Quick/Shock **Jump**, Homing **Javelin**, Far **Toss**, Quick **Shove**.
+  - Five Moves: master / student / temple → **leader / pawn / home square**. No card move changed (codes stay the same).
+- **Credits** page (`credits.html`, linked from the menu footer, precached): the Rough.js MIT notice, the WordNet 3.0 licence, the 12dicts credit and the claudedraw note from `LICENSES.md`.
+- `manifest.webmanifest` description no longer says only "Sudoku and 2048".
+- Past entries below keep the old names.
+
 ## v1.19.0
 
 - **Dice Dungeon: battles are worth it, and harder.** No codes were shared yet, so this once the rules (and what every `R-` code makes) changed. Codes from v1.17/v1.18 now give other maps and dice; a run saved before v1.19.0 cannot carry on (the cover says so once; play its code again from the start).

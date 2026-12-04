@@ -1,4 +1,4 @@
-// Builds js/words/words-data.js, the shared dictionary of Word Hive, Codewords
+// Builds js/words/words-data.js, the shared dictionary of Middle Letter, Codewords
 // and Word Hunt, from the public-domain 12dicts lists (Alan Beale, packaged as
 // Alt12Dicts by Kevin Atkinson; see LICENSES.md). Not shipped.
 //   Sources (download into one folder first):
@@ -80,7 +80,7 @@ function pack(list) {
   return Object.keys(by).map((n) => `    ${n}: '${by[n].join('')}'`).join(',\n');
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, `// Shared dictionary for Word Hive, Codewords and Word Hunt. Built by
+fs.writeFileSync(OUT, `// Shared dictionary for Middle Letter, Codewords and Word Hunt. Built by
 // tools/words/build.js from the public-domain 12dicts lists (see LICENSES.md).
 // common: ${C.length} everyday words (answers). extra: ${X.length} more accepted words.
 // Each list is grouped by word length: one sorted string per length, no separators.

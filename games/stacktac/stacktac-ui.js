@@ -1,4 +1,4 @@
-// Stack Tac Toe UI: two players on one device. Tap a cup in your tray or on the board,
+// Cup Cover UI: two players on one device. Tap a cup in your tray or on the board,
 // then a marked square. Undo (any number), resign, new game, pause (P / Esc, and when the
 // page is hidden). Saved after every move (og.stacktac.v1, the move list) and reopened paused.
 // View: fixed, "Rotate each turn" (board and trays turn for the player to move) or

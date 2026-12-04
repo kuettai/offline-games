@@ -1,4 +1,4 @@
-/* Word Hive: rank line, the word you type, and the honeycomb. */
+/* Middle Letter: rank line, the word you type, and the honeycomb. */
 .rank {
   width: var(--wide); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
   font-family: var(--serif); font-size: 1.05rem;

@@ -1,4 +1,4 @@
-// Dice Dungeon pencil sketches with Rough.js (js/vendor/rough.min.js): the cover and one
+// Pip Climb pencil sketches with Rough.js (js/vendor/rough.min.js): the cover and one
 // drawing per foe in a 100 x 100 box. Fixed seeds, so a foe looks the same every time.
 // Ink is currentColor; paper fills use var(--card), so light and dark both work.
 (function (root) {
