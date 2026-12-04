@@ -335,15 +335,24 @@
     if (anim) { if (performance.now() - anim.t0 < anim.dur) redraw(); else anim = null; }
     placeMini(sAt);
   }
-  // The mini-map sits bottom left; it moves to the top left while the selected square is under it.
+  // The mini-map sits bottom left. It never covers the selected square or the current player's
+  // capital: it takes the first free corner of bottom left, top left, top right (the zoom buttons
+  // hold the bottom right). Called after every draw, so it follows turn starts and camera moves.
   function placeMini(at) {
     if (!mini || mini.hidden) return;
-    var top = false;
-    if (at >= 0) {
-      var t = T(), q = K.rc(at, st.n), x = q[1] * t - view.ox, y = q[0] * t - view.oy, m = mini.offsetWidth + 8;
-      top = x < m && y + t > H - m;
-    }
-    mini.classList.toggle('top', top);
+    var keep = [], t = T(), m = mini.offsetWidth, g = 6, slack = 4;
+    if (at >= 0) keep.push(at);
+    if (viewer >= 0) st.cities.forEach(function (c) { if (c.cap && c.owner === viewer) keep.push(c.at); });
+    var spots = [{ k: '', x: g, y: H - g - m }, { k: 'top', x: g, y: g }, { k: 'top right', x: W - g - m, y: g }];
+    var clear = function (sp) {
+      return keep.every(function (i) {
+        var q = K.rc(i, st.n), x = q[1] * t - view.ox, y = q[0] * t - view.oy;
+        return x + t <= sp.x - slack || x >= sp.x + m + slack || y + t <= sp.y - slack || y >= sp.y + m + slack;
+      });
+    };
+    var pick = spots.filter(clear)[0] || spots[0];
+    mini.classList.toggle('top', pick.k.indexOf('top') >= 0);
+    mini.classList.toggle('right', pick.k.indexOf('right') >= 0);
   }
   function ring(i, col, w, dashed, round) {
     var t = T(), q = K.rc(i, st.n), x = q[1] * t - view.ox, y = q[0] * t - view.oy;

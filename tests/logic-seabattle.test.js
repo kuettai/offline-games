@@ -964,3 +964,106 @@ test('sketch: the defense marks (sea mine, AA turret) are drawn the same way, th
   }
   assert.equal(SK.def('laser'), '');
 });
+
+// ---- v1.16.1: Random defenses with sense (guard mines on a ship's left, one decoy, turrets on ship rows) ----
+// Brute-force helpers, independent of the code under test.
+function grid(ships, n) {
+  const g = new Array(n * n).fill(-1);
+  ships.forEach((s, k) => { for (let j = 0; j < s.len; j++) g[(s.r + (s.v ? j : 0)) * n + s.c + (s.v ? 0 : j)] = k; });
+  return g;
+}
+// The ship (index) a mine at i guards from its left: within 3 squares to its right in the same row, water between.
+function guardOf(g, n, i) {
+  const r = Math.floor(i / n), c = i % n;
+  for (let cc = c + 1; cc < n && cc <= c + 3; cc++) if (g[r * n + cc] >= 0) return g[r * n + cc];
+  return -1;
+}
+function nearAny(g, n, i) {
+  const r = Math.floor(i / n), c = i % n;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    const rr = r + dr, cc = c + dc;
+    if (rr >= 0 && cc >= 0 && rr < n && cc < n && g[rr * n + cc] >= 0) return true;
+  }
+  return false;
+}
+// The plain random placement from v1.15.0, to compare with.
+function plainDefs(cfg, ships, rand) {
+  const out = [], want = [];
+  for (let k = 0; k < cfg.mines; k++) want.push('mine');
+  for (let k = 0; k < cfg.aa; k++) want.push('aa');
+  want.forEach((t) => {
+    const free = [];
+    for (let i = 0; i < cfg.size * cfg.size; i++) if (!SB.checkDef(cfg, ships, out, { t, at: i })) free.push(i);
+    out.push({ t, at: free[Math.floor(rand() * free.length)] });
+  });
+  return out;
+}
+const shipRowsGuarded = (g, n, defs) => {
+  const rows = new Set();
+  defs.filter((d) => d.t === 'aa').forEach((d) => SB.guards({ size: n }, d.at).forEach((r) => rows.add(r)));
+  let a = 0; rows.forEach((r) => { for (let c = 0; c < n; c++) if (g[r * n + c] >= 0) a++; });
+  return a;
+};
+
+test('Random defenses: guard mines sit 1-3 squares left of a ship, in line, on different ships; one decoy with 3 mines', () => {
+  for (const [fl, mines, aa] of [['classic', 2, 1], ['classic', 3, 2], ['classic', 1, 0], ['small', 1, 1], ['small', 3, 1]]) {
+    const cfg = SB.config({ mode: 'special', defenses: true, fleet: fl, mines, aa }), n = cfg.size;
+    let guards = 0, left = 0, decoys = 0, spread = 0, spreadable = 0;
+    for (let seed = 1; seed <= 1000; seed++) {
+      const ships = SB.random(cfg, SB.rng(seed)), defs = SB.randomDefs(cfg, ships, SB.rng(seed + 5000)), g = grid(ships, n);
+      assert.ok(SB.validDefs(defs, ships, cfg), fl + ' seed ' + seed + ': legal');
+      assert.deepEqual(SB.randomDefs(cfg, ships, SB.rng(seed + 5000)), defs, 'same rand, same defenses');
+      const m = defs.filter((d) => d.t === 'mine'), gm = mines >= 3 ? m.slice(0, mines - 1) : m;
+      guards += gm.length;
+      const by = gm.map((d) => guardOf(g, n, d.at));
+      left += by.filter((k) => k >= 0).length;
+      if (by.length > 1) { spreadable++; if (new Set(by).size === by.length) spread++; }
+      if (mines >= 3) {
+        const d = m[mines - 1];
+        if (guardOf(g, n, d.at) < 0 && !nearAny(g, n, d.at)) decoys++;
+      }
+    }
+    assert.ok(left / guards >= 0.97, fl + ' ' + mines + ': guard mines on a ship\'s left ' + left + '/' + guards);
+    if (spreadable) assert.ok(spread / spreadable >= 0.95, fl + ': guards on different ships ' + spread + '/' + spreadable);
+    if (mines >= 3) assert.ok(decoys >= 990, fl + ': a decoy in open water ' + decoys + '/1000');
+  }
+});
+
+test('Random defenses: never right, above or below a ship; a ship at column A is skipped', () => {
+  const cfg = SB.config({ mode: 'special', defenses: true, mines: 2, aa: 1 }), n = cfg.size;
+  // A horizontal ship at D1 (r 0, c 3): its left lane is A1-C1 only.
+  const one = [ship('carrier', 5, 0, 3), ship('battleship', 4, 9, 0), ship('cruiser', 3, 4, 0), ship('submarine', 3, 6, 0), ship('destroyer', 2, 8, 0)];
+  for (let seed = 1; seed <= 200; seed++) {
+    const defs = SB.randomDefs(cfg, one, SB.rng(seed)), m = defs.filter((d) => d.t === 'mine');
+    assert.ok(m.some((d) => [0, 1, 2].includes(d.at)), 'one mine left of the Carrier: ' + m.map((d) => d.at));
+    // Nothing right of a ship's end in its row, nor in the squares straight above/below its ends.
+    m.forEach((d) => assert.ok(![8, 9, 13, 14, 15, 16, 17].includes(d.at), 'not right of / below the Carrier: ' + d.at));
+  }
+  // A vertical ship at column C, rows 3-5: lane is A-B in rows 3-5 (6 squares).
+  const v = [ship('carrier', 5, 0, 5), ship('battleship', 4, 9, 5), ship('cruiser', 3, 3, 2, true), ship('submarine', 3, 5, 8, true), ship('destroyer', 2, 7, 0)];
+  const lane = [30, 31, 40, 41, 50, 51];
+  for (let seed = 1; seed <= 200; seed++) {
+    const m = SB.randomDefs(SB.config({ mode: 'special', defenses: true, mines: 1, aa: 0 }), v, SB.rng(seed));
+    const g = grid(v, n), k = guardOf(g, n, m[0].at);
+    assert.ok(k >= 0, 'the mine guards a ship from its left');
+    if (k === 2) assert.ok(lane.includes(m[0].at), 'Cruiser lane: ' + m[0].at);
+  }
+  // All ships at column A: no left spot, so the mines go on any empty water (still legal).
+  for (let seed = 1; seed <= 50; seed++) {
+    const defs = SB.randomDefs(cfg, ROWS(), SB.rng(seed));
+    assert.ok(SB.validDefs(defs, ROWS(), cfg));
+  }
+});
+
+test('Random defenses: turrets guard more ship squares than plain random', () => {
+  for (const [fl, aa] of [['classic', 1], ['classic', 2], ['small', 1]]) {
+    const cfg = SB.config({ mode: 'special', defenses: true, fleet: fl, mines: 2, aa }), n = cfg.size;
+    let smart = 0, plain = 0;
+    for (let seed = 1; seed <= 1000; seed++) {
+      const ships = SB.random(cfg, SB.rng(seed)), g = grid(ships, n);
+      smart += shipRowsGuarded(g, n, SB.randomDefs(cfg, ships, SB.rng(seed + 9)));
+      plain += shipRowsGuarded(g, n, plainDefs(cfg, ships, SB.rng(seed + 9)));
+    }
+    assert.ok(smart > plain * 1.3, fl + ' ' + aa + ' AA: ship squares guarded ' + smart / 1000 + ' vs plain ' + plain / 1000);
+  }
+});

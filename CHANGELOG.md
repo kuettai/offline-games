@@ -7,6 +7,12 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.16.1
+
+- **Sea Battle: Random places defenses with sense.** Guard sea mines go 1-3 squares to the left of a ship, in the same row, so a Torpedo from the left edge meets the mine first; each guard on a different ship (a ship at column A has no left spot and is skipped). With 3 mines, the third is a decoy in open water, away from ships and their left lanes. AA turrets take the 2-row band that covers the most ship squares (random among the bands within 1 of the best). Still random each time; only the Random button changed (`SB.randomDefs`), saved games and seeds are the same.
+- **Tiny Kingdoms: the mini-map no longer covers your capital.** It takes the first corner (bottom left, top left, top right) where it covers neither the current player's capital nor the selected unit or city, after every draw (turn start, camera moves, taps). Map codes and seeds unchanged.
+- `tests/logic-seabattle.test.js` 43 tests (3 new: left-side guards, decoy, turret cover vs plain random over 1,000 fleets); `tests/e2e-kingdoms.js` 79 checks (12 new: the mini-map clear of each player's capital at the start and of the selected unit, light / dark, 390 / 320); `tests/e2e-seabattle.js` offline weapon check now accepts a Sub strike draw.
+
 ## v1.16.0
 
 - **New game: Tiny Kingdoms** (Two players group, after Sea Battle). A small turn-based strategy game for two players passing one phone; our own rules, names and art.

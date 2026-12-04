@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.16.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.16.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.16.1', date: '2026-12-04', items: [
+      'Sea Battle: Random now hides sea mines just left of your ships, where a torpedo comes in, plus one decoy with 3 mines. AA turrets go over the rows with the most ships.',
+      'Tiny Kingdoms: the mini-map moves out of the way of your capital and the unit or city you picked.'
+    ] },
     { version: 'v1.16.0', date: '2026-12-04', items: [
       'New game for two players on one phone: Tiny Kingdoms. Grow cities, learn techs, explore a map hidden in fog and take the other capital.',
       'Drag, pinch or zoom the map, with a mini-map. The map hides between turns so nobody peeks.'

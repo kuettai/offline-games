@@ -296,18 +296,75 @@
     }
     return m === cfg.mines && a === cfg.aa;
   }
-  // Random defenses on empty water for this fleet (mines first, then turrets).
+  // Random defenses on empty water for this fleet (mines first, then turrets), placed with sense
+  // (v1.16.1). Guard mines sit 1-3 squares to the LEFT of a ship, in line with it (same row), so a
+  // Torpedo from the left edge (the default side) meets the mine first. Each guard goes to a
+  // different ship while ships with a free left spot last; a ship at column A has none and is
+  // skipped. With 3 or more mines, one is a decoy in open water: not next to a ship and not on
+  // any ship's left lane. Turrets take the 2-row band that guards the most ship squares not
+  // guarded yet, picked at random among the bands within 1 square of the best. Short of good
+  // spots, any empty water. Only the Random button calls this; saves keep their squares.
   function randomDefs(cfg, ships, rand) {
     rand = rand || Math.random;
-    var out = [], want = [], k;
-    for (k = 0; k < cfg.mines; k++) want.push('mine');
-    for (k = 0; k < cfg.aa; k++) want.push('aa');
-    want.forEach(function (t) {
-      var free = [];
-      for (var i = 0; i < cfg.size * cfg.size; i++) if (!checkDef(cfg, ships, out, { t: t, at: i })) free.push(i);
-      out.push({ t: t, at: free[Math.floor(rand() * free.length)] });
+    var n = cfg.size, out = [], k, i;
+    var pick = function (l) { return l[Math.floor(rand() * l.length)]; };
+    var free = function (t, i) { return !checkDef(cfg, ships, out, { t: t, at: i }); };
+    var anyFree = function (t) { var l = []; for (var i = 0; i < n * n; i++) if (free(t, i)) l.push(i); return pick(l); };
+    var lanes = (ships || []).map(function (s) { return leftLane(cfg, ships, s); }), lane = {};
+    lanes.forEach(function (l) { l.forEach(function (i) { lane[i] = 1; }); });
+    var decoy = cfg.mines >= 3 ? 1 : 0, used = [];
+    for (k = 0; k < cfg.mines - decoy; k++) {
+      var left = function (j) { return lanes[j].filter(function (i) { return free('mine', i); }).length > 0; };
+      var js = lanes.map(function (l, j) { return j; }).filter(left), fresh = js.filter(function (j) { return used.indexOf(j) < 0; });
+      if (!js.length) { out.push({ t: 'mine', at: anyFree('mine') }); continue; }
+      var j = pick(fresh.length ? fresh : js);
+      used.push(j);
+      out.push({ t: 'mine', at: pick(lanes[j].filter(function (i) { return free('mine', i); })) });
+    }
+    if (decoy) {
+      var open = [];
+      for (i = 0; i < n * n; i++) if (free('mine', i) && !lane[i] && !nearShip(cfg, ships, i)) open.push(i);
+      out.push({ t: 'mine', at: open.length ? pick(open) : anyFree('mine') });
+    }
+    var rows = {};
+    for (k = 0; k < cfg.aa; k++) {
+      var bands = [];
+      for (var r = 0; r < n; r++) {
+        var spots = [];
+        for (var c = 0; c < n; c++) if (free('aa', r * n + c)) spots.push(r * n + c);
+        if (!spots.length) continue;
+        var score = guards(cfg, r * n).filter(function (g) { return !rows[g]; }).reduce(function (a, g) {
+          for (var c = 0; c < n; c++) if (shipAt(ships || [], g * n + c, n)) a++;
+          return a;
+        }, 0);
+        bands.push({ score: score, spots: spots });
+      }
+      var best = Math.max.apply(null, bands.map(function (b) { return b.score; }));
+      var b = pick(bands.filter(function (b) { return b.score >= best - 1; }));
+      var at = pick(b.spots);
+      guards(cfg, at).forEach(function (g) { rows[g] = 1; });
+      out.push({ t: 'aa', at: at });
+    }
+    return out;
+  }
+  // The squares to a ship's left that a guard mine may take: for each of its rows, the 1-3 squares
+  // left of its leftmost square in that row, nearest first, up to (not past) another ship.
+  function leftLane(cfg, ships, s) {
+    var n = cfg.size, out = [], rs = [];
+    for (var k = 0; k < (s.v ? s.len : 1); k++) rs.push(s.r + k);
+    rs.forEach(function (r) {
+      for (var c = s.c - 1; c >= 0 && c >= s.c - 3; c--) { if (shipAt(ships, r * n + c, n)) break; out.push(r * n + c); }
     });
     return out;
+  }
+  // Is a ship square at or next to square i (corners included)?
+  function nearShip(cfg, ships, i) {
+    var n = cfg.size, r = Math.floor(i / n), c = i % n;
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+      var rr = r + dr, cc = c + dc;
+      if (rr >= 0 && cc >= 0 && rr < n && cc < n && shipAt(ships || [], rr * n + cc, n)) return true;
+    }
+    return false;
   }
   // The rows an AA turret at `at` guards: its own and the one below (only its own on the last row).
   function guards(cfg, at) {

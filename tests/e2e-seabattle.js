@@ -747,7 +747,9 @@ async function serve(dir) {
   const subW = (await save()).load[1].submarine;
   await page.click(`.arm[data-w="${subW}"]`);
   await tapCell(55); await tapCell(55);
-  check((await save()).scans[1].length === 1, `offline: a weapon (${subW}) works too`);
+  // The Submarine's draw is random here: Radar / Sonar add a scan, a Sub strike (pool v2) does not.
+  const aw = await save();
+  check(aw.last.p === 1 && aw.last.acts[0].w === subW && (subW === 'sub' || aw.scans[1].length === 1), `offline: a weapon (${subW}) works too`);
   await context.setOffline(false);
 
   // ---- screenshots: each screen, light and dark, 390 and 320 ----

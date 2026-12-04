@@ -174,7 +174,8 @@ async function serve(dir) {
   await page.mouse.click(mm.x + mm.width - 3, mm.y + mm.height - 3);
   await page.waitForTimeout(400);
   const v4 = await page.evaluate(() => TKView.view());
-  await page.mouse.click(mm.x + 3, mm.y + 3);
+  const mm2 = await page.locator('#mini').boundingBox();   // v1.16.1: it may have moved off the capital
+  await page.mouse.click(mm2.x + 3, mm2.y + 3);
   await page.waitForTimeout(400);
   const v5 = await page.evaluate(() => TKView.view());
   check(v4.ox > v5.ox && v4.oy > v5.oy, 'tapping the mini-map jumps the view there');
@@ -420,6 +421,12 @@ async function serve(dir) {
     K.look(st, 0);
     return st;
   };
+  // v1.16.1: the mini-map never covers this square (map coordinates from the view, page rect of the mini-map).
+  const miniClear = (at) => page.evaluate(([at, n]) => {
+    const v = TKView.view(), m = document.getElementById('mini').getBoundingClientRect(), b = document.getElementById('map').getBoundingClientRect();
+    const x = b.left + (at % n) * v.T - v.ox, y = b.top + Math.floor(at / n) * v.T - v.oy;
+    return !(x < m.right && x + v.T > m.left && y < m.bottom && y + v.T > m.top);
+  }, [at, 11]);
   const shotsAt = async (scheme, width) => {
     const tag = `${scheme}-${width}`, shot = (name) => page.screenshot({ path: path.join(SHOTS, `${name}-${tag}.png`), fullPage: true });
     await page.setViewportSize({ width, height: 844 });
@@ -428,11 +435,18 @@ async function serve(dir) {
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })); });
     await reopen(K.create({ size: 'small' }, 1234));
     await shot('map-start-p1');
+    const s1 = K.create({ size: 'small' }, 1234);
+    check(await miniClear(s1.cities.find((c) => c.owner === 0 && c.cap).at), `${tag}: at the start the mini-map does not cover Player 1's capital`);
+    K.endTurn(s1);
+    await reopen(s1);
+    check(await miniClear(s1.cities.find((c) => c.owner === 1 && c.cap).at), `${tag}: at the start the mini-map does not cover Player 2's capital`);
+    await shot('map-start-p2');
     const mg = midGame();
     await reopen(mg);
     await shot('fog');
     await pick(unitOf(mg, 0)[0].at, 'Your Warrior');
     await shot('unit-moves');
+    check(await miniClear(unitOf(mg, 0)[0].at), `${tag}: the mini-map does not cover the selected unit`);
     const ar = JSON.parse(JSON.stringify(mg)), u = unitOf(ar, 0)[0], f = unitOf(ar, 1)[0];
     f.at = K.around(u.at, 11, 1).find((j) => !K.unitAt(ar, j) && !K.isWater(ar.t[j]) && ar.t[j] !== 'm');
     K.look(ar, 0);

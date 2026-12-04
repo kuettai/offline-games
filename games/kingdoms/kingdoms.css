@@ -234,3 +234,4 @@ body.covered { overflow: hidden; }
   .grow .gbar i.on { background: Highlight; }
 }
 .mini.top { bottom: auto; top: 6px; }
+.mini.right { left: auto; right: 6px; }
