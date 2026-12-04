@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tile Crawler · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="tile.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></symbol>
+        <symbol id="i-spear" viewBox="0 0 24 24"><path d="M5 19 17 7M17 7l3-3-1 5zM14 6l4 4"/></symbol>
+        <symbol id="i-leap" viewBox="0 0 24 24"><path d="M4 18c2-8 6-12 10-12s6 3 6 6M17 9l3 3 3-3" transform="translate(-1 0)"/><path d="M4 20h4M14 20h6"/></symbol>
+        <symbol id="i-bash" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 11h6M13 9l2 2-2 2"/></symbol>
+        <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19 5 9 15M19 5h-4M19 5v4M7 13l4 4M5 19l3-3"/></symbol>
+        <symbol id="i-bow" viewBox="0 0 24 24"><path d="M8 3a13 13 0 0 1 0 18M8 3v18M3 12h17M17 9l3 3-3 3"/></symbol>
+        <symbol id="i-bomb" viewBox="0 0 24 24"><circle cx="11" cy="14" r="6"/><path d="M15 9l3-3M18 6l2 0M18 6l0-2"/></symbol>
+        <symbol id="i-stairs" viewBox="0 0 24 24"><path d="M4 20h4v-4h4v-4h4V8h4"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      </defs>
+    </svg>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Tile Crawler</h1>
+    <span></span>
+  </header>
+  <main class="tc">
+
+  <!-- 1. Cover -->
+  <section class="screen" id="cover">
+    <div class="wrap">
+      <svg class="cover-art" id="art-cover" viewBox="0 0 300 170" role="img" aria-label="Hex tiles going down to stairs"></svg>
+      <p class="intro">One step a turn. See every blow coming. Find the stairs.</p>
+      <div class="stack">
+        <button class="btn wide primary" id="continue" type="button" hidden>Continue <span class="sub" id="continue-sub"></span></button>
+        <button class="btn wide" id="new" type="button">New run <span class="sub">8 floors · about 15 min</span></button>
+        <button class="btn wide" id="daily" type="button"><span><span class="tag">Daily</span> <span id="daily-day"></span></span> <span class="sub code" id="daily-code" style="font-size:.95rem"></span></button>
+        <div class="codebox"><input id="code-in" aria-label="Run code" placeholder="Run code, like P-30517" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"><button class="btn" id="play-code" type="button">Play code</button></div>
+        <p class="err" id="code-err" role="alert"></p>
+      </div>
+      <h2 class="rule-h">Your runs <small>this phone</small></h2>
+      <ul class="rows" id="runs"></ul>
+    </div>
+  </section>
+
+  <!-- 2. A floor -->
+  <section class="screen" id="play">
+    <div class="wrap">
+      <div class="status">
+        <div class="left">
+          <span class="lbl" id="p-floor"></span>
+          <span class="code" id="p-code"></span>
+        </div>
+        <div class="right">
+          <div class="hearts" id="hearts" role="img"></div>
+          <button class="btn pause" id="pause" type="button" aria-label="Pause" title="Pause (P)"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-pause"/></svg></button>
+        </div>
+      </div>
+      <div class="guidebar" id="guidebar" hidden><p><span class="step" id="g-step"></span><span id="g-text"></span></p><button class="btn" id="g-skip" type="button">Skip guide</button></div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <svg class="hexmap" id="map" role="group" aria-label="The floor"></svg>
+      <div class="tlegend" aria-hidden="true">
+        <span><i class="d"></i>Hit next turn</span><span><i class="s"></i>Stairs</span><span><i class="p"></i>Pit</span><span><i class="r"></i>Rock</span>
+      </div>
+      <div class="skills">
+        <button class="btn skill" id="sk-leap" type="button" aria-pressed="false"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-leap"/></svg>Leap<small></small></button>
+        <button class="btn skill" id="sk-throw" type="button" aria-pressed="false"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-spear"/></svg>Throw<small></small></button>
+        <button class="btn skill" id="sk-bash" type="button" aria-pressed="false"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bash"/></svg>Bash<small></small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Gift on the stairs -->
+  <section class="screen" id="gift">
+    <div class="wrap">
+      <div class="banner" id="gift-title"></div>
+      <h2 class="rule-h">Pick a gift <small>one per floor</small></h2>
+      <div class="picks" id="picks"></div>
+      <p class="note">Or pick nothing and heal 1 heart.</p>
+      <div class="row2">
+        <button class="btn" id="heal" type="button">Heal 1</button>
+        <button class="btn primary" id="take" type="button" disabled>Pick a gift</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Going down -->
+  <section class="screen" id="depth">
+    <div class="wrap">
+      <div class="status">
+        <div class="left"><span class="lbl" id="d-lbl"></span><span class="code" id="d-code"></span></div>
+        <div class="right"><div class="stat"><small>Score</small><span class="big" id="d-score"></span></div></div>
+      </div>
+      <ol class="ladder" id="ladder"></ol>
+      <h2 class="rule-h">You carry <small id="d-hearts"></small></h2>
+      <ul class="rows" id="carry"></ul>
+      <button class="btn wide primary" id="down" type="button" style="margin-top:14px"></button>
+    </div>
+  </section>
+
+  <!-- 5. Run over -->
+  <section class="screen" id="end">
+    <div class="wrap">
+      <div class="banner" id="e-title"></div>
+      <div class="coderow" id="e-code"></div>
+      <div class="score-big"><b id="e-score"></b><small>Score</small></div>
+      <ul class="rows" id="e-rows"></ul>
+      <h2 class="rule-h">On this code <small>this phone + pasted</small></h2>
+      <table class="versus"><thead><tr><th>Who</th><th>Floor</th><th>Score</th><th>Steps</th></tr></thead><tbody id="versus"></tbody></table>
+      <div class="sharebox" id="sharebox"></div>
+      <div class="row2">
+        <button class="btn primary" id="share" type="button"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-share"/></svg> Share</button>
+        <button class="btn" id="paste" type="button"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-copy"/></svg> Paste a result</button>
+      </div>
+      <div class="row2" style="margin-top:8px">
+        <button class="btn" id="again" type="button">Same code again</button>
+        <button class="btn" id="to-cover" type="button">New run</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap" id="foot">
+    <details class="howto" id="howto">
+      <summary><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev"/></svg> How to play</summary>
+      <ul class="pics">
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><circle class="g-me" cx="48.0" cy="32.0" r="6"/><path class="g-mv" d="M54.7 32.0L63.2 32.0"/><path class="g-mv" d="M44.7 37.8L40.4 45.2"/><path class="g-mv" d="M44.7 26.2L40.4 18.8"/></svg><span><b>Step.</b> Tap a tile next to you. It shows what will happen. Tap it again to step. Then every foe acts.</span></li>
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx d" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx d" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx d" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx d" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx d" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx d" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><circle class="g-foe" cx="48.0" cy="32.0" r="6"/></svg><span><b>Red tiles</b> get hit after your step. Do not end your step on red. Red tiles have stripes and a red edge.</span></li>
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><circle class="g-foe" cx="48.0" cy="32.0" r="6"/><circle class="g-me" cx="38.5" cy="48.5" r="5"/><path class="g-mv" d="M45.1 48.5L53.7 48.5"/><path class="g-x" d="M45.0 29.0l6 6m0-6l-6 6"/></svg><span><b>Stab.</b> Step from a tile next to a foe to another tile next to it. The foe is beaten.</span></li>
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><circle class="g-foe" cx="48.0" cy="32.0" r="6"/><circle class="g-me" cx="9.9" cy="32.0" r="5"/><path class="g-mv" d="M16.6 32.0L25.1 32.0"/><path class="g-x" d="M45.0 29.0l6 6m0-6l-6 6"/></svg><span><b>Lunge.</b> A foe 2 tiles away in a straight line: step straight at it. The foe is beaten.</span></li>
+      </ul>
+      <h3>Foes</h3>
+      <ul class="pics">
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx d" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx d" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx d" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx d" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx d" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx d" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><circle class="g-foe" cx="48.0" cy="32.0" r="6"/></svg><span><b>Footman.</b> Hits the 6 tiles around it. It walks to you.</span></li>
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx d" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx d" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx d" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx d" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="28.4,10.3 28.4,20.7 19.4,25.9 10.4,20.7 10.4,10.3 19.4,5.1"/><polygon class="g-hx" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><polygon class="g-hx" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="85.6,43.3 85.6,53.7 76.6,58.9 67.6,53.7 67.6,43.3 76.6,38.1"/><circle class="g-foe" cx="9.9" cy="32.0" r="6"/><path class="g-ln" d="M17.9 32.0H92.1"/></svg><span><b>Archer.</b> Shoots along a straight line, 2 to 6 tiles. Only rocks stop it. Next to it you are safe from it.</span></li>
+        <li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx d" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx d" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx d" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx d" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx d" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx d" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx d" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><polygon class="g-hx" points="95.1,26.8 95.1,37.2 86.1,42.4 77.1,37.2 77.1,26.8 86.1,21.6"/><polygon class="g-hx" points="18.9,26.8 18.9,37.2 9.9,42.4 0.9,37.2 0.9,26.8 9.9,21.6"/><polygon class="g-hx" points="85.6,10.3 85.6,20.7 76.6,25.9 67.6,20.7 67.6,10.3 76.6,5.1"/><polygon class="g-hx" points="28.4,43.3 28.4,53.7 19.4,58.9 10.4,53.7 10.4,43.3 19.4,38.1"/><circle class="g-foe" cx="48.0" cy="32.0" r="5"/><circle cx="55.0" cy="24.0" r="5" style="fill: var(--spot)"/><text class="g-t" x="55.0" y="27.0" style="fill: var(--spot-fg)">1</text></svg><span><b>Bomber.</b> Throws a bomb next to you. The number is its fuse. At 1 its 7 tiles turn red; then it blows up, foes too.</span></li>
+      </ul>
+      <p><b>Warden</b> (floor 8): hits the 6 tiles around it, takes 3 blows, and calls a Footman every 5 turns. Beat it to win the run.</p>
+      <h3>Skills</h3>
+      <p><b>Leap:</b> jump 2 tiles, over pits and rocks. Then it rests 4 turns. <b>Throw:</b> throw your spear in a straight line (4 tiles); it beats the first foe. Walk over it to pick it up. <b>Bash:</b> push a foe or bomb 1 tile. A pushed foe skips its turn; pushed into a pit, it falls. Then Bash rests 3 turns.</p>
+      <ul class="pics"><li><svg viewBox="0 0 96 64" aria-hidden="true"><polygon class="g-hx s" points="57.0,26.8 57.0,37.2 48.0,42.4 39.0,37.2 39.0,26.8 48.0,21.6"/><polygon class="g-hx" points="76.1,26.8 76.1,37.2 67.1,42.4 58.0,37.2 58.0,26.8 67.1,21.6"/><polygon class="g-hx" points="66.5,10.3 66.5,20.7 57.5,25.9 48.5,20.7 48.5,10.3 57.5,5.1"/><polygon class="g-hx" points="47.5,10.3 47.5,20.7 38.5,25.9 29.5,20.7 29.5,10.3 38.5,5.1"/><polygon class="g-hx" points="38.0,26.8 38.0,37.2 28.9,42.4 19.9,37.2 19.9,26.8 28.9,21.6"/><polygon class="g-hx" points="47.5,43.3 47.5,53.7 38.5,58.9 29.5,53.7 29.5,43.3 38.5,38.1"/><polygon class="g-hx" points="66.5,43.3 66.5,53.7 57.5,58.9 48.5,53.7 48.5,43.3 57.5,38.1"/><path class="g-mv" style="stroke: var(--fg)" d="M40.0 39.0h4v-4h4v-4h4v-4h4"/><circle class="g-me" cx="38.5" cy="48.5" r="5"/><path class="g-mv" d="M41.8 42.7L46.1 35.3"/></svg><span><b>Stairs</b> (thick edge): step on them to go down. Pick 1 of 3 gifts, or heal 1 heart. You have 4 hearts.</span></li></ul>
+      <p class="muted">Score: 100 a floor, 30 a foe, 50 a floor with no hit, 40 a floor in under 25 steps, 300 for the Warden. A run code (P-30517) gives the same floors and foes, and foes always choose the same way. Send the code to someone and race; paste their result to compare. The Daily code is the date.</p>
+      <p><button class="btn" id="guide-btn" type="button">Play the guide again</button></p>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a win, a hit and a new best (all games)">Effects</button>
+    </div>
+  </div>
+  </main>
+
+  <div id="paused" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pz-title">
+    <div class="panel">
+      <h2 id="pz-title">Paused</h2>
+      <ul class="rows" id="pz-rows"></ul>
+      <div class="row"><button class="btn primary" id="resume" type="button"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-play"/></svg> Resume</button></div>
+    </div>
+  </div>
+  <div id="paste-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ps-title">
+    <div class="panel">
+      <h2 id="ps-title">Paste a result</h2>
+      <p>Paste the text someone shared with you.</p>
+      <textarea class="paste-ta" id="paste-in" aria-label="Shared result"></textarea>
+      <p class="err" id="paste-err" role="alert"></p>
+      <div class="row"><button class="btn" id="paste-x" type="button">Cancel</button><button class="btn primary" id="paste-ok" type="button">Add</button></div>
+    </div>
+  </div>
+  <div class="toast-tc" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/vendor/rough.min.js"></script>
+  <script src="tile.js"></script>
+  <script src="tile-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
