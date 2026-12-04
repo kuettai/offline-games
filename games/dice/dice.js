@@ -264,10 +264,52 @@
     };
   };
   D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level); };
+
+  // ---- the boss door (v1.19.2) ----
+  // The boss lets you in only after this many battles won on the floor (fights and
+  // elites; the start fight counts). Rooms that would leave too few battles before the
+  // boss are shut, and a locked chest is shut while another way is open. The map itself
+  // is unchanged (codes make the same rooms); only which next room you may take.
+  D.GATE = [2, 3, 3];
+  function isBattle(t) { return t === 'fight' || t === 'elite'; }
+  // Most battles on a way up from room n (n counted, the boss not).
+  function mostFrom(m, n) {
+    if (n === D.BOSS_NODE) return 0;
+    var best = 0;
+    D.next(n).forEach(function (x) { best = Math.max(best, mostFrom(m, x)); });
+    return (isBattle(m.types[n]) ? 1 : 0) + best;
+  }
+  D.mostFrom = mostFrom;
+  // Battles the boss wants on this floor (never more than the map can give).
+  D.gateNeed = function (s, m) { m = m || D.mapOf(s); return Math.min(D.GATE[s.floor - 1], mostFrom(m, 0)); };
+  D.wonHere = function (s, m) {
+    m = m || D.mapOf(s);
+    return (s.cleared[s.floor - 1] || []).filter(function (n) { return n >= 0 && isBattle(m.types[n]); }).length;
+  };
+  // Battles still to win before the boss lets you in.
+  D.gateLeft = function (s, m) { m = m || D.mapOf(s); return Math.max(0, D.gateNeed(s, m) - D.wonHere(s, m)); };
+  // '' or why next room n is shut now.
+  function shutWhy(s, m, n) {
+    var left = D.gateLeft(s, m);
+    if (n === D.BOSS_NODE) return left ? 'The boss wants ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') + ' won first.' : '';
+    if (D.wonHere(s, m) + mostFrom(m, n) < D.gateNeed(s, m)) return 'Too few fights that way. The boss wants ' + left + ' more.';
+    return '';
+  }
   // Rooms you may walk into now.
   D.choices = function (s) {
     if (s.phase !== 'map') return [];
-    return s.at < 0 ? [0] : D.next(s.at);
+    var nx = s.at < 0 ? [0] : D.next(s.at), m = D.mapOf(s);
+    var ok = nx.filter(function (n) { return !shutWhy(s, m, n); });
+    if (!ok.length) return nx;   // a run saved before v1.19.2 on a short way up: let it on
+    var open = ok.filter(function (n) { return m.types[n] !== 'chest' || s.keys > 0; });
+    return open.length ? open : ok;
+  };
+  // '' or why a next room (one a path leads to) is shut.
+  D.shut = function (s, n) {
+    if (s.phase !== 'map' || D.choices(s).indexOf(n) >= 0) return '';
+    var m = D.mapOf(s);
+    if ((s.at < 0 ? [0] : D.next(s.at)).indexOf(n) < 0) return '';
+    return shutWhy(s, m, n) || (m.types[n] === 'chest' && s.keys <= 0 ? 'A locked chest. You need a key.' : '');
   };
 
   D.enter = function (s, node) {
@@ -534,8 +576,12 @@
     var r = stream(mix(s.seed, 4, s.floor, s.at)), can = [];
     s.gear.forEach(function (g) { if (!g.up) can.push(g.id); });
     while (can.length && out.length < 3) out.push({ t: 'up', id: can.splice(Math.floor(r() * can.length), 1)[0], cost: D.UP_COST });
+    // v1.19.2: no upgrade you can pay for? Train is the other real choice (after the
+    // seeded picks, so the upgrades a code shows stay the same).
+    if (s.gold < D.UP_COST || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
     return out;
   }
+  D.TRAIN_HP = 3;
   function restHeal(s) { return Math.ceil(s.maxHp * (L(s) >= 2 ? 0.2 : 0.4)) + (has(s, 'campkit') ? 10 : 0); }
   // '' or why offer i cannot be taken (an upgrade you cannot pay for).
   D.cantTake = function (s, i) {
@@ -561,6 +607,7 @@
     if (o.t === 'meal') return { kind: 'Body', name: 'Hot meal', text: 'Heal 10.', icon: 'heart' };
     if (o.t === 'die') return { kind: 'Body', name: 'One more die', text: 'Roll one more die each turn.', icon: 'dice' };
     if (o.t === 'rest') return { kind: 'Rest', name: 'Sleep', text: 'Heal ' + o.n + '. No upgrade.', icon: 'fire' };
+    if (o.t === 'train') return { kind: 'Train', name: 'Train', text: 'Max health up by ' + o.n + ', and heal ' + o.n + '. Free.', icon: 'heart' };
     return { kind: '', name: '?', text: '', icon: 'dice' };
   };
   // Needs a card dropped first? (a 7th card)
@@ -588,6 +635,7 @@
       else if (o.t === 'meal') heal(s, 10);
       else if (o.t === 'die') s.dice = Math.min(D.MAX_DICE, s.dice + 1);
       else if (o.t === 'rest') heal(s, o.n);
+      else if (o.t === 'train') { s.maxHp += o.n; heal(s, o.n); }
     }
     if (s.phase !== 'reward') { s.rooms++; s.other++; s.cleared[s.floor - 1].push(s.at); }
     s.offer = null;

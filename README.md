@@ -596,7 +596,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (start, 2, 3, 2, boss), so every path is 5 rooms and a run is 15 rooms.
   Rooms: fight (the start room is always one), elite (a red skull, one a floor
   in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max
-  health, OR pay 20 gold to upgrade one of two cards), boss. Each row has a
+  health, OR pay 20 gold to upgrade one of two cards; with under 20 gold or no card left to
+  upgrade, Train: +3 max health), boss. **Boss door** (v1.19.2): the boss lets you in after
+  2 battles won on floor 1, 3 on floors 2-3 (start fight and elites count; `D.GATE`); a next
+  room whose way up has too few battles is shut, and a locked chest is shut while another
+  way is open (map layout unchanged, so codes make the same rooms). Each row has a
   battle, row 1 has no camp, row 3 has a camp. A new floor gives back a third
   of the health you lost.
 - **Battles pay**: gold (fight 10, elite 25, boss 15), +2 max health, maybe a key

@@ -63,6 +63,7 @@ function pickOffer(s) {
   const o = s.offer, low = s.hp < s.maxHp * 0.6;
   const rank = (x) => {
     if (x.t === 'rest') return low ? 0 : 5;
+    if (x.t === 'train') return 4;
     if (x.t === 'die') return 0.5;
     if (x.t === 'meal') return low ? 0.8 : 4;
     if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : 9;

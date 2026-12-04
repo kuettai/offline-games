@@ -202,6 +202,11 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .fmap .node.elite.can rect { stroke: var(--spot); stroke-dasharray: 5 3; }
 .fmap .node.elite.sel rect { stroke: var(--spot); fill: color-mix(in srgb, var(--spot) 12%, var(--card)); }
 .fmap .node.locked .g { opacity: .45; }
+.fmap .node.shut { cursor: help; }
+.fmap .node.shut rect { stroke-dasharray: 2 3; }
+.fmap .node.shut .g { opacity: .35; }
+.fmap text.gate { font-weight: 700; fill: var(--spot); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.fmap text.gate.open { fill: var(--muted); font-weight: 400; }
 .fmap .kmark circle { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
 .fmap .kmark use { fill: none; stroke: var(--fg); stroke-width: 2.2; stroke-linecap: round; }
 .fmap .node.done .kmark, .fmap .node.here .kmark { display: none; }

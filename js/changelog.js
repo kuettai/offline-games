@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.19.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.19.2): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.19.2', date: '2026-12-04', items: [
+      'Pip Climb: the boss lets you in after 2 fights won on floor 1 and 3 on floors 2 and 3. The map shows how many are left and shuts a way with too few fights.',
+      'Pip Climb: with no key, a locked chest is shut while another way is open. A camp with no gold for an upgrade now offers Train: +3 max health. Codes give the same maps, foes and rewards as before.'
+    ] },
     { version: 'v1.19.1', date: '2026-12-04', items: [
       'New names for four games: Dice Dungeon is now Pip Climb, Tiny Kingdoms is Map Rivals, Stack Tac Toe is Cup Cover and Word Hive is Middle Letter. Your saves, Stats and codes still work.',
       'Map Rivals: units are Spear, Bow, Horse and Shield, they cross water on a Raft, you pay in coins, and you gather berries, deer, fish and stone. Same rules.',

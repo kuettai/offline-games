@@ -6,9 +6,40 @@ const D = require('../games/dice/dice.js');
 const { sim, bot } = require('../tools/dice-sim.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
-// Bot runs on six codes (levels 0, 3, 5, Zen) under the v1.19.0 rules. A change here means codes changed.
-const PINNED = [['R-12345', false, 3, 1710, 32], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2550, 50],
-  ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 36]];
+// Bot runs on six codes (levels 0, 3, 5, Zen) under the v1.19.2 rules (the boss door moves the bot's
+// path; v1.19.0/1 were R-12345 [false, 3, 1710, 32], R-261204 [true, 3, 2550, 50], RZ-48213 [true, 3, 0, 36]).
+// A change here means a rules change: what codes make is pinned by FINGERPRINT below.
+const PINNED = [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2560, 54],
+  ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 37]];
+// What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
+// The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
+const FINGERPRINT = 2072106677;
+function fingerprint() {
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  let h = 2166136261;
+  const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
+  try {
+    for (let i = 0; i < 300; i++) {
+      const code = 'R-' + String(i * 37).padStart(5, '0'), seed = D.parseCode(code).seed;
+      for (let f = 1; f <= 3; f++) {
+        eat(D.floorMap(seed, f, 0)); eat(D.floorMap(seed, f, 4));
+        const m = D.floorMap(seed, f, 0);
+        for (let n = 1; n < 8; n++) {
+          if (m.types[n] !== 'chest' && m.types[n] !== 'rest') continue;
+          const s = D.newRun(code);
+          s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.keys = 1; s.gold = 20;
+          s.at = D.EDGES.find((e) => e[1] === n)[0];
+          D.enter(s, n);
+          eat(s.offer.filter((o) => o.t !== 'train'));
+        }
+      }
+      const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1;
+      D.place(s, 0, s.gear.findIndex((g) => g.id === 'sword'));
+      eat(s.offer); eat(s.won);
+    }
+  } finally { D.GATE = G; }
+  return h;
+}
 function memStore(init) {
   const m = Object.assign({}, init || {});
   return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, m };
@@ -272,7 +303,9 @@ test('a fight won: points, reward offers the same for everyone, take and drop', 
   assert.equal(s.gear.length, 6);
   assert.ok(!s.gear.some((x) => x.id === 'torch'));
   assert.equal(s.phase, 'map');
-  assert.deepEqual(D.choices(s), [1, 2]);
+  // v1.19.2: room 2 is a chest and there is no key, so only the fight in room 1 is open.
+  assert.deepEqual(D.choices(s), [1]);
+  assert.match(D.shut(s, 2), /locked chest/);
 });
 
 test('rest, chest, boss and the next floor', () => {
@@ -281,13 +314,15 @@ test('rest, chest, boss and the next floor', () => {
   const m = D.mapOf(s);
   s.at = m.types[3] !== 'rest' ? 4 : 3;
   s.path[0].push(0, 1, s.at);
+  s.cleared[0].push(0, 1, s.at);
   const rest = D.next(s.at).find((n) => m.types[n] === 'rest');
   if (rest != null) {
     s.hp = 5;
     D.enter(s, rest);
     assert.equal(s.phase, 'rest');
     assert.deepEqual(s.offer[0], { t: 'rest', n: 10 });
-    assert.ok(s.offer.slice(1).every((o) => o.t === 'up' && o.cost === D.UP_COST));
+    assert.ok(s.offer.slice(1, 3).every((o) => o.t === 'up' && o.cost === D.UP_COST));
+    assert.deepEqual(s.offer[3], { t: 'train', n: 3 }, 'v1.19.2: no gold for an upgrade, so Train is on');
     // Camp: heal OR upgrade. No gold: the upgrade is refused.
     assert.match(D.cantTake(s, 1), /Needs 20 gold/);
     assert.ok(!D.take(s, 1));
@@ -413,19 +448,21 @@ test('keys, locked chests, elites and their rare gear', () => {
   const code = 'R-' + String(seed).padStart(5, '0'), m = D.floorMap(seed, 1);
   const chest = D.ROWS[1].find((n) => m.types[n] === 'chest');
   const s = D.newRun(code);
-  s.at = 0; s.path[0].push(0); s.phase = 'map';
-  D.enter(s, chest);
+  s.at = 0; s.path[0].push(0); s.cleared[0].push(0); s.phase = 'map';
+  assert.ok(!D.enter(s, chest) && s.at === 0, 'v1.19.2: no key, a fight open: you cannot walk into the chest');
+  // Every open way a locked chest (here: a run saved before v1.19.2 with only chests on): it stays shut.
+  s.phase = 'chest'; s.at = chest; s.locked = true; s.offer = [];
   assert.ok(s.locked && s.offer.length === 0, 'no key: the chest stays shut');
   assert.ok(!D.take(s, 0));
   assert.ok(D.take(s, -1));
   assert.equal(s.phase, 'map');
   const t = D.newRun(code);
-  t.at = 0; t.path[0].push(0); t.phase = 'map'; t.keys = 1;
+  t.at = 0; t.path[0].push(0); t.cleared[0].push(0); t.phase = 'map'; t.keys = 1;
   D.enter(t, chest);
   assert.ok(!t.locked && t.keys === 0 && t.offer.length === 3, 'a key opens it');
   // An elite: more health, harder hits, 25 gold, a key, rare upgraded gear, 250 points.
   const e = D.newRun('R-48213');
-  e.at = 2; e.path[0].push(0, 2); e.phase = 'map';
+  e.at = 2; e.path[0].push(0, 2); e.cleared[0].push(0, 2); e.phase = 'map';
   D.enter(e, 5);
   assert.ok(e.fight.elite && e.fight.key);
   assert.equal(e.fight.max, D.foeHp(1, 'rat', true));
@@ -566,4 +603,81 @@ test('balance: a simple greedy bot over 100 codes', () => {
   assert.ok(r.clearPct[0] >= 88, 'floor 1 is gentle: ' + r.clearPct[0]);
   assert.ok(r.clearPct[1] >= 60 && r.clearPct[1] <= 90, 'floor 2: ' + r.clearPct[1]);
   assert.ok(r.winPct >= 25 && r.winPct <= 45, 'runs won (aim 35%): ' + r.winPct);
+});
+
+test('v1.19.2: codes make what they made in v1.19.1 (maps, offers, rewards)', () => {
+  assert.equal(fingerprint(), FINGERPRINT);
+});
+
+test('v1.19.2 boss door: battles won before the boss, shut rooms, always reachable', () => {
+  assert.deepEqual(D.GATE, [2, 3, 3]);
+  const s = D.newRun('R-48213'), m = D.mapOf(s);
+  assert.deepEqual([D.gateNeed(s), D.wonHere(s), D.gateLeft(s)], [2, 0, 2]);
+  D.enter(s, 0); s.fight.hp = 1; D.place(s, 0, gi(s, 'sword')); D.take(s, -1);
+  assert.deepEqual([D.wonHere(s), D.gateLeft(s)], [1, 1], 'the start fight counts');
+  // Next to the boss short of battles (only a run saved before v1.19.2 gets there): let on, never stuck.
+  const b = clone(s); b.at = 7; b.path[0].push(7);
+  assert.equal(D.gateLeft(b), 1);
+  assert.deepEqual(D.choices(b), [8]);
+  // A way with no battle left is shut and says why.
+  let code = null;
+  for (let i = 0; i < 9999 && !code; i++) { const mm = D.floorMap(i, 1); if (mm.types[1] === 'chest' && D.mostFrom(mm, 3) === 0) code = 'R-' + String(i).padStart(5, '0'); }
+  const t = D.newRun(code); t.at = 1; t.path[0].push(0, 1); t.cleared[0].push(0, 1);
+  assert.deepEqual(D.choices(t), [4]);
+  assert.match(D.shut(t, 3), /Too few fights that way/);
+  assert.ok(!D.enter(t, 3));
+  // A run saved before v1.19.2 on a short way up is never stuck: all next rooms stay open.
+  const old = clone(t); old.at = 3; old.path[0].push(3); old.cleared[0].push(3);
+  assert.deepEqual(D.choices(old), D.next(3));
+  assert.ok(m.types.length === 9);
+  // 500 codes on every level, random walkers: never stuck, never at the boss short, the full gate always fits.
+  let x = 7;
+  const rnd = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
+  for (let lv = 0; lv <= 6; lv++) {
+    for (let i = 0; i < 500; i++) {
+      const code2 = 'R' + D.LEVELS[lv].ch + '-' + String(i).padStart(5, '0');
+      for (let f = 1; f <= 3; f++) {
+        const r = D.newRun(code2); r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = i % 2;
+        const mm = D.mapOf(r);
+        assert.equal(D.gateNeed(r, mm), D.GATE[f - 1], code2 + ' floor ' + f + ': enough battles on some way');
+        for (let k = 0; k < 6; k++) {
+          const ch = D.choices(r);
+          assert.ok(ch.length > 0, code2 + ' stuck');
+          const n = ch[Math.floor(rnd() * ch.length)];
+          if (n === D.BOSS_NODE) { assert.equal(D.gateLeft(r, mm), 0, code2 + ' at the boss short'); break; }
+          r.at = n; r.path[f - 1].push(n); r.cleared[f - 1].push(n);
+        }
+      }
+    }
+  }
+});
+
+test('v1.19.2 camp: always two live picks; Train when no upgrade is in reach', () => {
+  let seed = 0;
+  while (!['rest'].includes(D.floorMap(seed, 1).types[3]) && !['rest'].includes(D.floorMap(seed, 1).types[4])) seed++;
+  const m = D.floorMap(seed, 1), camp = m.types[3] === 'rest' ? 3 : 4;
+  const at = (gold) => {
+    const s = D.newRun('R-' + String(seed).padStart(5, '0'));
+    s.at = 1; s.path[0].push(0, 1); s.cleared[0].push(0, 1, 2); s.gold = gold; s.hp = 10;
+    const G = D.GATE; D.GATE = [0, 0, 0]; D.enter(s, camp); D.GATE = G;
+    return s;
+  };
+  const live = (s) => s.offer.filter((o, i) => !D.cantTake(s, i)).map((o) => o.t);
+  const poor = at(5);
+  assert.deepEqual(poor.offer.map((o) => o.t), ['rest', 'up', 'up', 'train']);
+  assert.deepEqual(live(poor), ['rest', 'train']);
+  assert.match(D.cantTake(poor, 1), /Needs 20 gold\. You have 5\./);
+  assert.equal(D.offerText(poor.offer[1]).kind, 'Upgrade \u00b7 20 gold');
+  assert.equal(D.offerText(poor.offer[3]).name, 'Train');
+  const mh = poor.maxHp;
+  assert.ok(D.take(poor, 3));
+  assert.deepEqual([poor.maxHp, poor.hp, poor.other], [mh + 3, 13, 1], 'Train: +3 max health, heal 3');
+  const rich = at(20);
+  assert.deepEqual(rich.offer.map((o) => o.t), ['rest', 'up', 'up'], 'with 20 gold: sleep or upgrade, as before');
+  assert.equal(live(rich).length, 3);
+  // Every card upgraded: Sleep and Train.
+  const done = at(40); done.phase = 'map'; done.at = 1; done.path[0].pop();
+  done.gear.forEach((g) => { g.up = true; });
+  const G = D.GATE; D.GATE = [0, 0, 0]; D.enter(done, camp); D.GATE = G;
+  assert.deepEqual(live(done), ['rest', 'train']);
 });

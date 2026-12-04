@@ -268,25 +268,30 @@
     D.NODES.forEach(function (p, n) {
       var t = m.types[n], boss = n === D.BOSS_NODE, w = boss ? 48 : 40, cls = 'node';
       if (n === s.at) cls += ' here'; else if (path.indexOf(n) >= 0) cls += ' done';
+      var shut = D.shut(s, n);
       if (ch.indexOf(n) >= 0) cls += ' can';
+      else if (shut) cls += ' shut';
       if (n === mapSel) cls += ' sel';
       if (boss) cls += ' boss';
       if (t === 'elite') cls += ' elite';
       if (t === 'chest' && s.keys <= 0 && path.indexOf(n) < 0) cls += ' locked';
       var label = roomLabel(m, n);
-      h += '<g class="' + cls + '" data-n="' + n + '"' + (ch.indexOf(n) >= 0 ? ' role="button" tabindex="0" aria-pressed="' + (n === mapSel) + '"' : ' role="img"') +
-        ' aria-label="' + esc(label + (n === s.at ? ', you are here' : path.indexOf(n) >= 0 ? ', done' : '')) + '">' +
+      h += '<g class="' + cls + '" data-n="' + n + '"' + (ch.indexOf(n) >= 0 ? ' role="button" tabindex="0" aria-pressed="' + (n === mapSel) + '"' : shut ? ' role="button" tabindex="0" aria-disabled="true"' : ' role="img"') +
+        ' aria-label="' + esc(label + (n === s.at ? ', you are here' : path.indexOf(n) >= 0 ? ', done' : shut ? ', shut: ' + shut : '')) + '">' +
         '<rect class="hit" x="' + (p[0] - 30) + '" y="' + (p[1] - 30) + '" width="60" height="60"/>' +
         '<rect x="' + (p[0] - w / 2) + '" y="' + (p[1] - w / 2) + '" width="' + w + '" height="' + w + '" rx="4"/>' +
         '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>' +
         (m.keys[n] && path.indexOf(n) < 0 ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
     });
     h += '<text x="150" y="331">' + (s.at === 0 ? '' : 'Start') + '</text>';
-    h += '<text x="150" y="68">Boss</text>';
+    // The boss door: battles still to win on this floor.
+    var left = D.gateLeft(s, m);
+    h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === D.BOSS_NODE ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
     if (s.at >= 0) { var y = D.NODES[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
     $('fmap').innerHTML = h;
     $('fmap').setAttribute('aria-label', 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Health back: a third of what you lost.') : 'Pick the next room. Paths only go up.';
+    $('map-msg').textContent += ' The boss lets you in after ' + D.gateNeed(s, m) + ' fights won on this floor' + (s.at < 0 ? ' (the first one counts).' : '.');
     renderMe('map');
     $('map-bag').innerHTML = bag(s);
     $('map-arts').innerHTML = artsRow(s);
@@ -316,7 +321,7 @@
     if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]) + k;
     if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + k;
     if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]);
-    return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep or upgrade)';
+    return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep, train or upgrade)';
   }
   function goLabel(m, n) {
     var t = m.types[n], s = S;
@@ -325,7 +330,7 @@
       return (t === 'boss' ? 'Boss: ' : t === 'elite' ? 'Elite: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + hp + ' health' + (m.keys[n] ? ' \u00b7 key' : '') + '</span>';
     }
     if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
-    return 'Rest at the camp <span class="sub">sleep or upgrade</span>';
+    return 'Rest at the camp <span class="sub">sleep, train or upgrade</span>';
   }
   function renderMe(where) {
     var s = cur(), pct = Math.round(100 * s.hp / s.maxHp) + '%';
@@ -636,7 +641,7 @@
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>';
     } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
     else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
-    else b.innerHTML = 'A quiet camp<small>Sleep or upgrade: one only. You have ' + s.gold + ' gold.</small>';
+    else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.UP_COST + ' gold. You have ' + s.gold + ' gold.</small>';
     $('pk-h').textContent = locked ? 'Nothing to take' : 'Pick one';
     $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
@@ -855,7 +860,11 @@
   });
   $('end').addEventListener('click', endTurn);
   $('reroll').addEventListener('click', rerollTap);
+  // A shut room says why (the boss door, or a locked chest).
+  function shutTap(g) { var why = D.shut(S, +g.dataset.n); if (why) toast(why); }
   $('fmap').addEventListener('click', function (e) {
+    var sh = e.target.closest('.node.shut');
+    if (sh) { shutTap(sh); return; }
     var g = e.target.closest('.node.can');
     if (!g) return;
     var n = +g.dataset.n;
@@ -864,6 +873,8 @@
     renderMap();
   });
   $('fmap').addEventListener('keydown', function (e) {
+    var sh = e.target.closest && e.target.closest('.node.shut');
+    if (sh && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); shutTap(sh); return; }
     var g = e.target.closest && e.target.closest('.node.can');
     if (!g || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();

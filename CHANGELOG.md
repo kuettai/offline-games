@@ -7,6 +7,13 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.19.2
+
+- **Pip Climb: fights are the way up.** A player could reach each boss after only the start fight (chest, then camp). Now the **boss lets you in after 2 battles won on floor 1, 3 on floors 2 and 3** (the start fight and elites count). The map says "Boss: win N more fights"; a next room whose way up has too few battles left is shut (dashed, tap it: it says why). Every floor of every code and level has enough battles on some way (checked on 500 codes a level), and a run saved before v1.19.2 is never stuck: if no way is left it lets you on.
+- **A locked chest is shut** while you have no key and another way is open (before, you could walk through it to skip a fight). If every open way is a locked chest, you still walk past it, as before.
+- **A camp always has two real picks.** With under 20 gold (or no card left to upgrade) a camp also offers **Train: +3 max health, heal 3**, free. Upgrades still show their price and your gold, dashed, with the reason.
+- **Codes did not change**: the same maps, foes, keys, rolls and reward/chest/camp offers as v1.19.1 (Train is added after them). Only which next room you may take changed. Bot over 500 codes, Normal: runs won 32.4% (was 36.8%), floor 2 cleared 75.8% (79.4%).
+
 ## v1.19.1
 
 - **New names** (shown text only, after a name check before going public). Folders, menu ids, save keys, Stats keys, code letters and everything a code makes stay the same, so old saves, Stats, Continue and shared codes keep working.

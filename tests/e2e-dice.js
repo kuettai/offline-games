@@ -334,7 +334,7 @@ async function drag(page, from, to) {
     await page.waitForSelector('#map.on');
     s = await S();
     check(s.gear.length + s.maxHp + s.hp !== before || s.gear.some((g) => g.up) || s.rerolls > 1, 'the pick is taken');
-    check(await page.locator('#fmap .node.can').count() === 2 && await page.locator('#fmap .node.done, #fmap .node.here').count() >= 1, 'map: two rooms open next, the start one done');
+    check(await page.locator('#fmap .node.can').count() === await page.evaluate(() => Dice.choices(window.__dice.get()).length) && await page.locator('#fmap .node.can, #fmap .node.shut').count() === 2 && await page.locator('#fmap .node.done, #fmap .node.here').count() >= 1, 'map: the two next rooms show (open, or shut with a reason), the start one done');
   }
 
   // ---- Exit + Continue ----
@@ -396,22 +396,39 @@ async function drag(page, from, to) {
   s = await S();
   check(s.code === today && s.daily && await page.isVisible('#daily-tag'), 'Daily starts ' + today + ' with the Daily tag');
 
+  // ---- v1.19.2 the boss door: a way with too few fights is shut, the map says how many are left ----
+  {
+    const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && Dice.mostFrom(m, 3) === 0) return 'R-' + String(i).padStart(5, '0'); } return null; });
+    await page.evaluate(() => { window.confirm = () => true; });
+    await page.click('#pause'); await page.click('#pz-cover');
+    await page.fill('#code-in', code); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    check((await page.textContent('#gate')) === 'Boss: win 2 more fights' && (await page.textContent('#map-msg')).includes('after 2 fights won'), 'map: the boss door wants 2 fights on floor 1: ' + await page.textContent('#gate'));
+    // The start fight won, then a chest (room 1): one fight to go, and room 3 has none on its way up.
+    await setRun(`s.at = 1; s.path[0] = [0, 1]; s.cleared[0] = [0, 1]; s.rooms = 2; s.foes = 1; s.fights = 1; s.gold = 10;`);
+    check((await page.textContent('#gate')) === 'Boss: win 1 more fight', 'map: after the start fight, 1 more: ' + await page.textContent('#gate'));
+    check(await page.locator('#fmap .node.shut[data-n="3"]').count() === 1 && await page.locator('#fmap .node.can').count() === 1 && (await page.getAttribute('#fmap .node[data-n="3"]', 'aria-label')).includes('Too few fights'), 'map: a way with no fight left is shut, the other way is open');
+    await page.click('#fmap .node[data-n="3"]', { force: true });
+    check((await page.textContent('#toast')).includes('Too few fights') && (await S()).at === 1, 'tapping a shut room says why and does not move');
+    await shot('dice-2-map-gate-light-390');
+    check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.enter(s, 3); }) === false, 'rules: entering a shut room is refused');
+  }
   // ---- a map with an elite, a chest and keys; a locked chest; the camp choice ----
   {
-    const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && m.keys[2] && [3, 4].some((n) => m.types[n] === 'rest')) return 'R-' + String(i).padStart(5, '0'); } return null; });
-    await page.evaluate(() => { window.confirm = () => true; });
+    const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && m.keys[2] && [3, 4].some((n) => m.types[n] === 'rest' && Dice.mostFrom(m, n) >= 1)) return 'R-' + String(i).padStart(5, '0'); } return null; });
     await page.click('#pause'); await page.click('#pz-cover');
     await page.fill('#code-in', code); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
     await setRun(`s.at = 0; s.path[0] = [0]; s.cleared[0] = [0]; s.rooms = 1; s.foes = 1; s.fights = 1; s.gold = 10;`);
     check(await page.locator('#fmap .node.elite').count() === 1 && await page.locator('#fmap .kmark').count() >= 1, 'map: one elite (skull) room and key marks');
-    check(await page.locator('#fmap .node.locked').count() >= 1 && (await page.getAttribute('#fmap .node[data-n="1"]', 'aria-label')).includes('needs a key'), 'map: a chest with no key looks locked');
+    check(await page.locator('#fmap .node.locked.shut[data-n="1"]').count() === 1 && (await page.getAttribute('#fmap .node[data-n="1"]', 'aria-label')).includes('needs a key'), 'map: a chest with no key looks locked and is shut while a fight is open');
     check((await page.textContent('#map-bag')).includes('10 gold') && (await page.textContent('#map-bag')).includes('0 keys') && (await page.textContent('#map-bag')).includes('2 re-rolls'), 'map: gold, keys and re-rolls show: ' + await page.textContent('#map-bag'));
-    await page.click('#fmap .node[data-n="1"]');
-    check((await page.textContent('#go')).includes('locked chest'), 'map button: Walk past a locked chest');
+    await page.click('#fmap .node[data-n="1"]', { force: true });
+    check((await page.textContent('#toast')).includes('locked chest') && (await S()).at === 0, 'tapping the locked chest: you need a key, you stay');
     await shot('dice-2-map-elite-light-390');
-    await theme('dark'); await page.reload(); await page.click('#resume'); await page.click('#fmap .node[data-n="1"]'); await shot('dice-2-map-elite-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
-    await goTo(1);
+    await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-2-map-elite-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
+    // A locked chest you still walk into (a run saved before v1.19.2, or every way a locked chest).
+    await setRun(`s.at = 1; s.path[0].push(1); s.phase = 'chest'; s.locked = true; s.offer = [];`);
     await page.waitForSelector('#pick.on');
     check((await page.textContent('#pk-banner')).includes('locked') && !(await page.isVisible('#take')) && (await page.textContent('#pass')) === 'Walk on', 'a chest with no key: locked, Walk on');
     await shot('dice-4-chest-locked-light-390');
@@ -422,7 +439,11 @@ async function drag(page, from, to) {
     if (rest != null) {
       await goTo(rest);
       await page.waitForSelector('#pick.on');
-      check((await page.textContent('#pk-banner')).includes('one only') && await page.locator('#picks .pick.poor').count() >= 1, 'camp: sleep or upgrade, one only; with 10 gold the upgrades are out of reach');
+      check((await page.textContent('#pk-banner')).includes('one only') && (await page.textContent('#pk-banner')).includes('You have 10 gold') && await page.locator('#picks .pick.poor').count() >= 1, 'camp: one only; with 10 gold the upgrades are out of reach');
+      const live = await page.$$eval('#picks .pick:not(.poor) b', (b) => b.map((x) => x.textContent));
+      check(live.length >= 2 && live.includes('Sleep') && live.includes('Train') && (await page.textContent('#picks')).includes('Upgrade \u00b7 20 gold'), 'camp with no gold: 2 live picks (Sleep, Train), upgrades show the price: ' + live.join(', '));
+      await page.click('#picks .pick:not(.poor) >> nth=1');
+      await shot('dice-4-camp-train-light-390');
       await page.click('#picks .pick.poor >> nth=0', { force: true });
       check((await page.getAttribute('#picks .pick.poor >> nth=0', 'aria-pressed')) === 'false' && (await page.textContent('#toast')).includes('20 gold'), 'tapping an upgrade you cannot pay for says why');
       await setRun(`s.gold = 30;`);
