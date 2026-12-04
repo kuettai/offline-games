@@ -24,7 +24,8 @@ five-letter word in six tries; word codes, daily word, hard mode, share) and
 Three more games for two players on one phone, next to Chinese Chess:
 **Stack Tac Toe** (tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4),
 **Five Moves** (a 5 × 5 board where five move cards say how pieces may move) and
-**Sea Battle** (hide your ships, pass the phone, take turns firing).
+**Sea Battle** (hide your ships, pass the phone, take turns firing) and
+**Tiny Kingdoms** (a small turn-based strategy game: grow cities, explore a fogged map, take the other capital).
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
 The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
@@ -54,6 +55,7 @@ games/xiangqi/          index.html, xiangqi.css, xiangqi.js (rules), xiangqi-ui.
 games/stacktac/         index.html, stacktac.css, stacktac.js (rules), stacktac-ui.js
 games/fivemoves/        index.html, fivemoves.css, fivemoves.js (logic), fivemoves-ui.js
 games/seabattle/        index.html, seabattle.css, seabattle.js (rules), seabattle-ui.js (setup, cover, battle)
+games/kingdoms/         index.html, kingdoms.css, kingdoms.js (rules, map generator), art.js (Rough.js sketches), kingdoms-ui.js (canvas map, panels, cover)
 games/letters/          index.html, letters.css, letters.js (solver, generator, codes, hints), letters-ui.js
 games/hidden/           index.html, hidden.css, hidden.js (solver, generator, codes, hints), hidden-ui.js
 games/calcudoku/        index.html, calcudoku.js (cages, generator), calcudoku-ui.js (board drawing)
@@ -445,8 +447,8 @@ are in those fonts; a desktop with no CJK font shows boxes.
 
 ## Two-player games: one look
 
-Chinese Chess, Stack Tac Toe, Five Moves and Sea Battle are played by two
-people on one phone. The three v1.11.0 games share one player look:
+Chinese Chess, Stack Tac Toe, Five Moves, Sea Battle and Tiny Kingdoms are played by two
+people on one phone. The v1.11.0 games and Tiny Kingdoms share one player look:
 **Player 1** is pencil blue with a **circle**, **Player 2** is the spot red
 with a **triangle** (never colour alone). A full-width **turn band** under the
 masthead says "Player 1’s turn" in the mover's colour, with their marker.
@@ -517,6 +519,67 @@ rows; a shot destroys either) and **attack types** (Air, Underwater, Gun, Scan).
 New games draw from weapon pool v2, which adds Bomber, Torpedo bomber and the
 rare Atomic bomb (Carrier), Dive bomb (Battleship) and Sub strike (Submarine).
 Save format v4; v3 saves keep pool v1 with Defenses off.
+
+## Tiny Kingdoms
+
+A small turn-based strategy game for two players passing one phone (v1.16.0).
+Our own rules, names and drawings. Each player starts with a capital and a
+Warrior on a seeded map; take the other capital (or all their cities) to win,
+or have the higher score after the turn limit (20, 30 by default, 50, or none).
+
+- **Map**: Small 11 × 11 (default) or Medium 14 × 14 squares of field, forest,
+  mountain, shallow water and ocean, with fruit, animals, fish and ore, 6-12
+  neutral villages. Codes `Y11-<seed>` / `Y14-<seed>` (Y: the free code letter;
+  `mulberry32(seed)`). The map is a canvas inside the play area: drag to pan,
+  pinch, the wheel or + / − to zoom (down to the whole map), double tap to
+  centre, a mini-map bottom left (tap to jump; it moves to the top while the
+  selected square is under it). About 10 squares across at the default zoom
+  (32 px at 320). The still map is painted into one layer and copied while
+  panning.
+- **Fair maps**: the capitals sit on point-symmetric spots (the same distance
+  to the middle and the edges, 6+ apart), on a field with land all round, each
+  with the same starter kit (2 fruit, 1 animals). A map is kept only when there
+  is a land path between the capitals, resources within 2 squares match per
+  kind within 1, land within 3 squares within 4, the nearest village within 1,
+  villages per side within 1, and each capital reaches 2+ villages on foot;
+  otherwise the same random stream builds the next try (`unfair()` in
+  `kingdoms.js`; tested for 200 seeds per size).
+- **Fog**: you see 2 squares round your units and cities (3 from a mountain).
+  Squares seen before stay as last seen (cities, resources), dimmed and hatched;
+  units are only shown when in view.
+- **Pass and play**: End turn puts up the cover ("Pass the phone to Player 2",
+  hold or tap twice). The map, panels and canvas are removed from the page
+  under it. It also comes up on Pause (P), Exit and when the page is hidden;
+  a reload opens on it.
+- **Units** (cost / health / attack / defence / move / range): Warrior 2/10/2/2/1/1,
+  Archer 3/10/2/1/1/2 (Archery), Rider 3/10/2/1/2/1 (Riding), Defender 3/15/1/3/1/1
+  (Shieldcraft). On water any unit is a **Boat** (attack 1, defence 1, move 2,
+  range 2) and keeps its health. One move and one attack a turn: move then
+  attack, or attack only; an attack ends the unit's turn. Forest, mountains and
+  going on or off the water stop a move, and so does stepping next to an enemy.
+  New units wait a turn; a unit that does nothing heals 2 (4 in its own city).
+- **Combat** (deterministic, previewed before you attack): strength =
+  stat × (1 + health ÷ full) ÷ 2; defence × 1.5 in a forest, on a mountain or in
+  its own city, × 2.5 behind a wall. Hit = round(8 × A ÷ (A + D)), at least 1.
+  If the defender lives and the attacker is in its range: back =
+  round(4 × D′ ÷ (A + D′)) with its new health. The attacker stays where it is.
+- **Techs** (9 in 3 branches; cost = tier × (cities + 2) + 2 stars):
+  Woods: Trapping (animals) → Archery, Riding. Hills: Climbing (mountains) →
+  Mining (ore), Shieldcraft. Water: Fishing (fish) → Sailing (shallow water as
+  Boats) → Navigation (ocean).
+- **Cities**: stars at the start of your turn = each city's level + 1 (+1 for
+  the capital, +1 per star reward). Gather on your own land (the 8 squares round
+  a city): fruit 2 stars (no tech), animals 2, fish 2, ore 5 (+2 population).
+  A city grows a level at level + 1 population and its player picks one reward:
+  +1 star a turn, a free Warrior, or a city wall (once). A city keeps level + 1
+  units; train on an empty city square.
+- **Capture**: a land unit that starts its turn on a village or an enemy city
+  presses Capture (its whole turn). A village becomes a level 1 city.
+- **Score**: 20 a city, 5 a population, 10 a tech, 3 a unit (shown in the header).
+- **Undo**: only your last move, and only when it showed nothing new.
+- **Save**: `og.kingdoms.v1` after every change; settings `og.kingdoms.settings`.
+  Stats `kingdoms`: games, Player 1 / 2 wins, draws, turns (average on the end
+  screen), wins by capital, biggest empire (cities) per size.
 
 ## Letter Sums
 
@@ -1001,6 +1064,7 @@ node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetitio
 node --test tests/logic-fivemoves.test.js  # every card for both players, captures, both wins, swap, pass, pinned deals, 300 random games
 node --test tests/logic-seabattle.test.js  # placement, 500 random seeds x 4 rule sets, shots, sunk, win, all 10 weapons' squares at edges, radar/sonar/scout, twin, depth charge from the seed, the draw, turn rules, Pity, salvo, save v1/v2/v3
 node --test tests/logic-tune.test.js    # v1.13.0: Nonogram Hard (100 seeds per size unique + difficulty floor), 20/25 sizes, old N/R codes; Hive common band, bonus, B codes, old V letters; Codewords clues for every Q8/Q9 word, none holds its answer, Q8/Q9 unique, old Q4-Q7 codes
+node --test tests/logic-kingdoms.test.js   # Tiny Kingdoms: map generator same + fair for 200 seeds per size, codes, movement + tech gates, combat + strike back, capture, techs, growth + rewards, turns + score, fog, save/load
 node --test tests/logic-changelog.test.js  # What's new: CACHE_VERSION has an entry, newest first, short items
 node --test tests/logic-words.test.js   # dictionary + blocklist, 100 hives, every Codewords grid valid and 50 per level unique, Easy band + crossings, v1.10.0 codes unchanged, smart hint, word helper, Word Hunt solver vs brute force, codes, daily, timing
 # Headless browser test (needs the Playwright package and its Chromium):
@@ -1036,6 +1100,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle.js /tmp/seabattle-out /tmp/seabattle-shots
 # Sea Battle Defenses + new attacks (placement, hidden after the cover, each trigger and message, stats, offline):
 NODE_PATH=/path/to/node_modules node tests/e2e-seabattle-defenses.js /tmp/seabattle-def-out /tmp/seabattle-def-shots
+# Tiny Kingdoms: new game + code, pan/zoom/mini-map, move + undo, research, gather + reward, train, capture, attack preview, cover, Exit, a game to a capital win, stats, 14 x 14 frame time, 320 px, offline:
+NODE_PATH=/path/to/node_modules node tests/e2e-kingdoms.js /tmp/kingdoms-out /tmp/kingdoms-shots
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:

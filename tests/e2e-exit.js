@@ -88,7 +88,7 @@ function check(ok, msg) {
     const fired = await page.evaluate(() => sessionStorage.getItem('og.test.exit'));
     if (!atMenu() || fired !== g.id) notBack.push(g.id);
   }
-  check(!notBack.length, 'Exit fires og:exit and lands on the menu in all 17 games' + (notBack.length ? ': not in ' + notBack : ''));
+  check(!notBack.length, 'Exit fires og:exit and lands on the menu in all 18 games' + (notBack.length ? ': not in ' + notBack : ''));
   // A page that forgot the link still gets one from js/app.js (no service worker here, so the route sees the page).
   {
     const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });

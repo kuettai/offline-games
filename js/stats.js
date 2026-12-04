@@ -238,6 +238,15 @@
       { key: 'defenses', label: 'Games with defenses' }, { key: 'defTrig', label: 'Defenses set off' },
       { key: 'defNull', label: 'Attacks stopped by a defense' }, { key: 'defShot', label: 'Defenses destroyed' }]
   });
+  // Tiny Kingdoms: score = the biggest empire (most cities the winner held), per map size.
+  // Average turns = turns / played (the game's end screen shows it).
+  register({
+    id: 'kingdoms', name: 'Tiny Kingdoms', href: 'games/kingdoms/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'small', label: 'Biggest empire (cities), 11 × 11' }, { id: 'medium', label: 'Biggest empire (cities), 14 × 14' }],
+    sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' },
+      { key: 'turns', label: 'Turns played' }, { key: 'capital', label: 'Wins by taking the capital' }]
+  });
 
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',

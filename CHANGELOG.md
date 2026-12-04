@@ -7,6 +7,17 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.16.0
+
+- **New game: Tiny Kingdoms** (Two players group, after Sea Battle). A small turn-based strategy game for two players passing one phone; our own rules, names and art.
+  - Seeded maps, Small 11 × 11 (default) or Medium 14 × 14, codes `Y11-` / `Y14-`; field, forest, mountain, shallow water, ocean; fruit, animals, fish, ore; 6-12 villages; two capitals placed fairly (point-symmetric spots, the same starter kit, a land path, resources, land and villages checked; 200 seeds per size tested).
+  - A canvas map you can drag, pinch, zoom (+ / −, wheel) and double tap to centre, with a mini-map; Rough.js ink sketches (fixed seeds, `js/vendor/rough.min.js`), player colour + marker on units and city flags, light and dark.
+  - Fog of war per player (seen squares stay as last seen, dimmed); the pass-the-phone cover between turns with nothing of the map in the page; Pause, Exit, hidden page and reload all land on the cover.
+  - Warrior, Archer, Rider, Defender, and Boats on water; one move and one attack a turn; a deterministic fight with strike back and a damage preview; 9 techs in 3 branches (Woods, Hills, Water) whose cost grows with your cities.
+  - Stars from cities; gather resources to grow cities; a reward each level (+1 star a turn, a free Warrior or a wall); train units; capture villages and enemy cities; win by the capital, all cities, or the score after 20 / 30 / 50 turns (or no limit). Undo of the last move when it showed nothing new.
+  - Stats: games, Player 1 / 2 wins, draws, turns, wins by capital, biggest empire per size.
+- `tests/logic-kingdoms.test.js` (12 tests), `tests/e2e-kingdoms.js` (66 checks); menu, exit and games tests count 18 games.
+
 ## v1.15.0
 
 - **Sea Battle: Defenses** (Special weapons; setup option **Defenses: On / Off**, on by default; counts on the New game screen: sea mines 0-3, AA turrets 0-2, default 2 + 1 on 10 × 10, 1 + 1 on 8 × 8, the same for both players). After the ships, each player hides them on empty water of their own sea (not on a ship or another defense; they may touch). The other player sees one only when it goes off or is destroyed.
