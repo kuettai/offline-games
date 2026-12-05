@@ -433,6 +433,8 @@
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
 
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
+  // A kill from any card ends the fight here (winFight sets s.fight = null), so an event
+  // carries all the page needs (block: total) and the page must not read s.fight after it.
   D.place = function (s, d, c) {
     var why = D.why(s, d, c);
     if (why) return { ok: false, msg: why };
@@ -445,7 +447,7 @@
       ev.push({ k: 'dmg', n: dmgFoe(f, sw) });
       if (sw >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
     }
-    else if (id === 'shield' || id === 'buckler') { f.pBlock += v; ev.push({ k: 'block', n: v }); }
+    else if (id === 'shield' || id === 'buckler') { f.pBlock += v; ev.push({ k: 'block', n: v, total: f.pBlock }); }
     else if (id === 'cleaver') {
       var a = Math.floor(v / 2), b = v - a;
       f.dice.push({ v: a, on: -1, from: d }, { v: b, on: -1, from: d });
@@ -465,7 +467,7 @@
     } else if (id === 'net') { f.stun = true; ev.push({ k: 'stun' }); }
     else if (id === 'bomb') ev.push({ k: 'dmg', n: dmgFoe(f, 12) });
     else if (id === 'fang') { ev.push({ k: 'dmg', n: dmgFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
-    else if (id === 'thorns') { f.pBlock += v; ev.push({ k: 'block', n: v }); ev.push({ k: 'dmg', n: dmgFoe(f, v) }); }
+    else if (id === 'thorns') { f.pBlock += v; ev.push({ k: 'block', n: v, total: f.pBlock }); ev.push({ k: 'dmg', n: dmgFoe(f, v) }); }
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
   };

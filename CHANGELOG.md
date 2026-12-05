@@ -7,6 +7,10 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.20.1
+
+- **Pip Climb: a Thorn Shield kill no longer freezes the screen.** When Thorn Shield's damage beat a foe, the page tried to show your block after the fight had already ended, hit an error and stopped: no reward screen (Pause and Resume fixed it), and on the Bone King the run was not saved or recorded. Now a kill from any card, or from burn, ends the fight the same way, and the last boss records the win (Stats, On this code, Daily). Codes did not change.
+
 ## v1.20.0
 
 - **Sudoku: no more slips over a number you wrote.** Tapping a number on a square that already holds your number does nothing now; a short line says "Erase first: tap Erase, or press and hold the square." It says the same for a right or a wrong number, so it gives nothing away in a race. **Press and hold a square** (about half a second) to clear it. Notes work as before, and Undo still works.

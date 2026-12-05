@@ -525,7 +525,7 @@
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') { words.push(D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); hits.push(e.n); }
-      else if (e.k === 'block') words.push('Block ' + s.fight.pBlock + '.');
+      else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'burn') words.push('The foe will burn 2 each turn.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }

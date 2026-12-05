@@ -681,3 +681,38 @@ test('v1.19.2 camp: always two live picks; Train when no upgrade is in reach', (
   const G = D.GATE; D.GATE = [0, 0, 0]; D.enter(done, camp); D.GATE = G;
   assert.deepEqual(live(done), ['rest', 'train']);
 });
+
+test('v1.20.1: a kill from any card or burn ends the fight the same way; the last boss ends the run', () => {
+  // Each source that can deal damage: [card, die]. A kill leaves s.fight null and no event needs it.
+  const kills = [['sword', 3], ['thorns', 2], ['bomb', 6], ['fang', 4], ['daggers', 2], ['hammer', 5], ['spear', 2], ['bow', 3]];
+  for (const [id, v] of kills) {
+    for (const last of [false, true]) {
+      const s = D.newRun('R-48213');
+      if (last) { s.floor = 3; s.path = [[], [], []]; s.cleared = [[], [], []]; }
+      D.enter(s, 0);
+      if (last) { s.at = D.BOSS_NODE; s.fight.foe = 'king'; }
+      s.gear.push({ id, up: false });
+      const c = s.gear.length - 1;
+      s.fight.hp = 1; s.fight.block = 0;
+      s.fight.dice[0].v = v;
+      const r = D.place(s, 0, c);
+      assert.ok(r.ok, id);
+      assert.ok(r.ev.some((e) => e.k === 'won'), id + ' won');
+      assert.equal(s.fight, null, id);
+      assert.equal(s.phase, last ? 'over' : 'reward', id);
+      if (last) assert.equal(s.over.won, true);
+      for (const e of r.ev) if (e.k === 'block') assert.equal(typeof e.total, 'number');
+    }
+  }
+  // Burn kills at the end of the turn, on a normal fight and on the last boss.
+  for (const last of [false, true]) {
+    const s = D.newRun('R-48213');
+    if (last) { s.floor = 3; s.path = [[], [], []]; s.cleared = [[], [], []]; }
+    D.enter(s, 0);
+    if (last) s.fight.foe = 'king';
+    s.fight.hp = 2; s.fight.burn = 2;
+    const ev = D.endTurn(s);
+    assert.ok(ev.some((e) => e.k === 'won'));
+    assert.equal(s.phase, last ? 'over' : 'reward');
+  }
+});

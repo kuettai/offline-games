@@ -1,9 +1,12 @@
-// What's new (v1.13.0; latest v1.20.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.20.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.20.1', date: '2026-12-05', items: [
+      'Pip Climb: beating a foe with Thorn Shield no longer freezes the screen, and a win on the Bone King that way is now saved in Stats. Codes did not change.'
+    ] },
     { version: 'v1.20.0', date: '2026-12-04', items: [
       'Sudoku: a number never replaces one you already wrote. Erase it first, or press and hold the square. With Assist on, a right number is locked so a slip cannot undo it.',
       'Sudoku: a square counts once for a combo, so erasing and writing the same number again adds nothing. Games won with Assist keep their own best times in Stats.',

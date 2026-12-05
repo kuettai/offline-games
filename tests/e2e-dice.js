@@ -557,6 +557,36 @@ async function drag(page, from, to) {
     await page.evaluate(() => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0 })));
   }
 
+  // ---- v1.20.1: a Thorn Shield kill ends the fight (it froze the screen); the last boss records the run ----
+  {
+    await page.fill('#code-in', 'R-48213'); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    const e0 = errors.length;
+    await setRun(`s.gear.push({ id: 'thorns', up: false }); s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 2;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${(await S()).gear.length - 1}"]`);
+    await page.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
+    check(await page.isVisible('#pick.on') && (await S()).phase === 'reward' && errors.length === e0 && await page.evaluate(() => JSON.parse(localStorage.getItem('og.dice.v2')).phase) === 'reward',
+      'Thorn Shield kill in a fight: the reward screen shows, saved, no page error');
+    // Today's Daily on the floor-3 boss: a Thorn Shield kill wins and records the run.
+    const day = await page.evaluate(() => Dice.dailyCode());
+    await page.click('#pause'); await page.click('#pz-cover');
+    await page.fill('#code-in', day); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    const st0 = await page.evaluate(() => Stats.summary('dice'));
+    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.stun = false;
+      s.gear.push({ id: 'thorns', up: false }); s.fight.dice[0].v = 2;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${(await S()).gear.length - 1}"]`);
+    await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
+    const st1 = await page.evaluate(() => Stats.summary('dice'));
+    const mine = await page.evaluate((c) => Run.results('dice', c).filter((r) => r.who === 'You'), day);
+    check(await page.isVisible('#over.on') && (await page.textContent('#ov-banner')).startsWith('Run won') && errors.length === e0, 'Thorn Shield kills the Bone King: Run won screen, no page error');
+    check(st1.played === st0.played + 1 && st1.won === st0.won + 1 && await page.evaluate(() => Stats.dailyDone('dice')) && mine.some((r) => r.won),
+      'the run is recorded: Stats +1 won, Daily done, On this code row');
+    await page.click('#tocover');
+  }
+
   // ---- 320 px ----
   const small = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const sp = await small.newPage();
