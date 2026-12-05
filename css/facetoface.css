@@ -1,0 +1,22 @@
+/* Face-to-face copies for Player 2 (js/facetoface.js). Hidden unless <html class="ftf-on">. */
+.ftf-toast { display: none; }
+.ftf-on .ftf-toast:not(:empty) { display: block; }
+.ftf-toast {
+  top: calc(16px + env(safe-area-inset-top)); bottom: auto;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+/* End-of-game dialog: the title and text again above it, upside down. Buttons stay with Player 1. */
+.ftf-copy { display: none; }
+.ftf-on .overlay { flex-direction: column; gap: 12px; }
+.ftf-on .overlay .ftf-copy { display: block; }
+.ftf-copy {
+  background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 14px 22px; max-width: 320px; width: 100%; text-align: center;
+  transform: rotate(180deg);
+}
+.overlay .ftf-copy p { margin: 0; }
+
+/* The win banner's copy over the upper half of the board. `rotate` adds to the
+   transform js/fx.js animates, so the copy grows and fades the same way. */
+.fx-badge.fx-ftf { rotate: 180deg; }

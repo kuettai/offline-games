@@ -14,7 +14,12 @@ the card shows, then swap that card for the spare. Win by taking the other
 leader or by moving your leader onto their home square. With no legal move you
 pass and still swap a card. Deal codes `U-nnnnn` (Enter # or a link), undo,
 offer draw, resign, Rotate each turn or Face-to-face (`og.fivemoves.v1`,
-`og.fivemoves.settings`). Stats: games, Player 1 wins, Player 2 wins, draws,
+`og.fivemoves.settings`). **Face-to-face** (on by default since v1.22.0 when
+nothing is saved; a saved choice is kept): Player 2's cards, the top turn band
+and a copy of the hint line face Player 2; a copy of the band sits under Player
+1's cards. The spare card sits with, and faces, the player who takes it next
+(the player to move). Hint toasts, the end box's title and text and the win
+banner show twice, one copy upside down (`js/facetoface.js`, `css/facetoface.css`). Stats: games, Player 1 wins, Player 2 wins, draws,
 longest game.
 
 ## Files
@@ -32,4 +37,6 @@ node --test tests/logic-fivemoves.test.js  # every card for both players, captur
 # Cup Cover, Five Moves, Sea Battle: play to a win, illegal moves, undo, views, save + paused, pause, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-fivemoves.js /tmp/fivemoves-out /tmp/fivemoves-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
+# Face-to-face in all three games: ON by default, P2 side turned, messages twice, OFF = v1.21.0 look, remembered:
+NODE_PATH=/path/to/node_modules node tests/e2e-facetoface.js /tmp/ftf-shots [checkout of the release before]
 ```

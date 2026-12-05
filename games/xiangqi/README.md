@@ -34,7 +34,12 @@ simply a draw.
 round so the player to move sees it from their side), or **Face-to-face**
 (phone flat between two players: the board stays put and Black's pieces, tray
 and turn line are drawn upside down for the player opposite). Only one of
-the two is on at a time; both are off by default (`og.xiangqi.settings`).
+the two is on at a time (`og.xiangqi.settings`). Since v1.22.0 Face-to-face is
+**on by default** when nothing is saved; a saved choice is kept. Face-to-face,
+the shared messages show twice, one copy upside down for Black (`js/facetoface.js`,
+`css/facetoface.css`, aria-hidden copies): hint toasts, the end box's title and
+text (its buttons stay with Red), and the Checkmate banner (one over each half
+of the board). "Check" is in both turn lines. Menus and dialogs face Red.
 
 **Undo** takes back one move each tap, as far as the start. **Offer draw**
 and **Resign** ask the other player / the player to move to confirm. **New**
@@ -63,4 +68,6 @@ Run from the repo root.
 # Chinese chess: moves, illegal move refused, undo, rotate, face-to-face, save + paused, stats, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi.js /tmp/xiangqi-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
+# Face-to-face in all three games: ON by default, P2 side turned, messages twice, OFF = v1.21.0 look, remembered:
+NODE_PATH=/path/to/node_modules node tests/e2e-facetoface.js /tmp/ftf-shots [checkout of the release before]
 ```

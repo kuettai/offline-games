@@ -7,6 +7,12 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.22.0
+
+- **Face-to-face is on by default in Chinese Chess, Cup Cover and Five Moves.** Lay the phone flat between you: Player 1 sits at the bottom, Player 2 at the top. Player 2's side is turned round for them: their turn line, their cups or captured pieces, their move cards, and in Chinese Chess the characters on Black's pieces. The board stays where it is. If you saved a view before (Face-to-face off, or Rotate each turn), your choice is kept; tap **Face-to-face** to turn it off, and it stays off on this phone.
+- **Messages for both players.** Face-to-face, a short message ("Not a legal move.", "Black to move.") shows twice: at the bottom, and upside down at the top. The end of a game ("Red wins. Checkmate.") shows in both turn lines and above the end box, upside down; the Checkmate or win banner shows twice too. The buttons and menus (Pause, New, How to play, Exit) stay facing Player 1.
+- **Five Moves face-to-face:** the turn line sits at the top facing Player 2 and again under Player 1's cards; the hint line shows for both. The spare card faces the player who takes it next. Rules, deal codes and saves did not change in any of the three games.
+
 ## v1.21.0
 
 - **Pip Climb: pick your starting weapon** on the start screen, under the levels. **Sword** (any die, deal it) is always open. **Dual Swords** (1–4, hit twice for the die: a 4 hits 4 + 4) open when you win a run; **Long Sword** (3+, deal it) when you win level 1; **Fire Sword** (even dice, the foe burns half the die each turn) when you win level 2. Each has a + at camp: Dual Swords+ also blocks 2 on a 1–3; Long Sword+ also takes a 1 and is thrown: 6 damage, you dodge every hit that turn, and it is gone for the rest of the fight; Fire Sword+ takes any die and burns half +1. The Fire Sword lifts burn to 5 at most (the Torch can add on top).

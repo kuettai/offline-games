@@ -21,8 +21,10 @@
   var set = { rotate: false, ftf: false };
   try {
     var s0 = JSON.parse(localStorage.getItem(SET_KEY));
-    if (s0) { set.rotate = !!s0.rotate; set.ftf = !!s0.ftf && !s0.rotate; }
-  } catch (e) { /* defaults */ }
+    if (s0) { set.rotate = !!s0.rotate; }
+  } catch (e) { s0 = null; }
+  // Face-to-face is ON until the player saves another choice.
+  set.ftf = FaceToFace.initial(s0);
 
   // Exit (js/app.js): every move is already saved; save once more on the way out.
   document.addEventListener('og:exit', function () { save(); });
@@ -96,6 +98,7 @@
     var last = st.moves[st.moves.length - 1];
     var chk = !over && X.inCheck(st.board, st.turn) ? st.board.indexOf(st.turn === 'r' ? 'K' : 'k') : -1;
     main.classList.toggle('ftf', set.ftf);
+    FaceToFace.apply(set.ftf);
     main.classList.toggle('flipped', fl);
     boardEl.dataset.flipped = fl ? '1' : '0';
     pts.forEach(function (el, idx) {
@@ -159,14 +162,8 @@
   }
 
   // ---- play ----
-  var toastEl = document.createElement('p'), toastT = 0;
-  toastEl.className = 'toast'; toastEl.setAttribute('role', 'status');
-  document.body.appendChild(toastEl);
-  function toast(msg) {
-    toastEl.textContent = msg;
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.textContent = ''; }, 2200);
-  }
+  // Face-to-face: the same words at the top, upside down, for Player 2 (js/facetoface.js).
+  var toast = FaceToFace.toast();
 
   function tap(idx) {
     if (paused || st.result) return;
@@ -200,7 +197,7 @@
     if (m.x) { FX.burst(pts[t], 9, 0.55); FX.pop(pts[t].querySelector('.pc'), 0.08); }
     if (st.result && st.result.reason === 'checkmate') {
       FX.vibrate(30);
-      return !!FX.badge(boardEl, 'Checkmate', { place: 'over', ms: 1100 });
+      return !!FaceToFace.badge(boardEl, 'Checkmate', { place: 'over', ms: 1100 });
     } else if (!st.result && X.inCheck(st.board, st.turn)) {
       var g = pts[st.board.indexOf(st.turn === 'r' ? 'K' : 'k')];
       FX.pulse(g && g.querySelector('.pc'), 3);
@@ -219,6 +216,7 @@
     render();
     $('ov-title').textContent = r.winner ? SIDE[r.winner] + ' wins' : 'Draw';
     $('ov-text').textContent = reason(r) + ' ' + st.moves.length + ' moves.';
+    FaceToFace.dialog(ov);
     var show = function () { if (st.result !== r) return; ov.classList.add('show'); $('ov-new').focus(); };
     if (wait) setTimeout(show, wait); else show();
   }

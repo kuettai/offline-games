@@ -153,7 +153,9 @@ async function pickPort() {
   check(fi === '5', 'arrow keys move focus between squares');
 
   // ---- face-to-face and rotate ----
-  await page.click('#ftf');
+  // Face-to-face is ON by default (v1.22.0): set it, do not toggle it blind.
+  const ftf = async (on) => { if ((await page.getAttribute('#ftf', 'aria-pressed') === 'true') !== on) await page.click('#ftf'); };
+  await ftf(true);
   const rot = (sel) => page.evaluate((q) => getComputedStyle(document.querySelector(q)).transform, sel);
   check((await rot('#turn')).startsWith('matrix(-1') && (await rot('#tray-top')).startsWith('matrix(-1') &&
     await page.isVisible('#turn-bot') && (await rot('#turn-bot')) === 'none', 'face-to-face: top band and top tray upside down, a bottom band upright');

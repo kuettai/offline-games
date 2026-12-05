@@ -31,6 +31,10 @@ body { --p1: var(--pencil); --p2: var(--spot); }
 .band .over { font-family: var(--font); font-weight: 400; font-size: .9rem; color: var(--muted); }
 .band > span { display: inline-flex; align-items: center; gap: 8px; }
 .ftf .band.up > span { transform: rotate(180deg); }
+/* Face-to-face copies: the band again under Player 1's cards, the hint again above Player 2's. */
+.bot-band, .msg-top { display: none; }
+.ftf .bot-band { display: flex; min-height: 40px; font-size: 1.05rem; border-bottom: 0; border-top: 3px solid var(--c); }
+.ftf .msg-top { display: block; width: var(--board); min-height: 1.25em; text-align: center; transform: rotate(180deg); }
 .mk { width: 18px; height: 18px; flex: none; }
 .mk.p1 { color: var(--p1); }
 .mk.p2 { color: var(--p2); }

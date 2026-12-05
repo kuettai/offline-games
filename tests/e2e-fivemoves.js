@@ -137,7 +137,9 @@ function freePort(tries) {
   await play(st, LINE[0]); await play(st, LINE[1]);
 
   // ---- face-to-face: top cards and the top player's words upside down ----
-  await page.click('#ftf');
+  // Face-to-face is ON by default (v1.22.0): set it, do not toggle it blind.
+  const ftf = async (on) => { if ((await page.getAttribute('#ftf', 'aria-pressed') === 'true') !== on) await page.click('#ftf'); };
+  await ftf(true);
   const topCard = await page.$eval('#hand-top .card[data-slot="0"]', (e) => getComputedStyle(e).transform);
   const botCard = await page.$eval('#hand-bot .card[data-slot="0"]', (e) => getComputedStyle(e).transform);
   const topPiece = await page.$eval(`.sq[data-i="${at(0, 1)}"] .pc`, (e) => getComputedStyle(e).transform);
@@ -147,7 +149,7 @@ function freePort(tries) {
   const bandTop = await page.$eval('#band > span', (e) => getComputedStyle(e).transform);
   check((await band()).includes('Player 2') && bandTop.startsWith('matrix(-1'), 'Face-to-face: on the top player\'s turn the turn words face them');
   await page.screenshot({ path: path.join(OUT, 'fm-ftf.png') });
-  await page.click('#ftf');
+  await ftf(false);
 
   // ---- rotate each turn ----
   await page.click('#rotate');

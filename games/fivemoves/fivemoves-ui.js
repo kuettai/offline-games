@@ -11,6 +11,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var main = $('fm'), boardEl = $('board'), panel = $('panel'), pnText = $('pn-text');
   var band = $('band'), handTop = $('hand-top'), handBot = $('hand-bot'), msgEl = $('msg');
+  var bandBot = $('band-bot'), msgTop = $('msg-top');  // face-to-face copies for Player 1 / Player 2
   var pauseBtn = $('pause'), undoBtn = $('undo'), drawBtn = $('draw'), resignBtn = $('resign'), newBtn = $('new');
   var passBtn = $('pass'), enterBtn = $('enter'), codeEl = $('code');
   var rotBtn = $('rotate'), ftfBtn = $('ftf'), ov = $('overlay');
@@ -35,8 +36,10 @@
   var set = { rotate: false, ftf: false };
   try {
     var s0 = JSON.parse(localStorage.getItem(SET_KEY));
-    if (s0) { set.rotate = !!s0.rotate; set.ftf = !!s0.ftf && !s0.rotate; }
-  } catch (e) { /* defaults */ }
+    if (s0) { set.rotate = !!s0.rotate; }
+  } catch (e) { s0 = null; }
+  // Face-to-face is ON until the player saves another choice.
+  set.ftf = FaceToFace.initial(s0);
 
   function save() {
     try {
@@ -123,6 +126,7 @@
     var over = !!st.result, bot = bottomSide(), top = F.other(bot);
     var rm = reachMap(), last = st.moves[st.moves.length - 1];
     main.classList.toggle('ftf', set.ftf);
+    FaceToFace.apply(set.ftf);
     boardEl.dataset.flipped = flipped() ? '1' : '0';
     boardEl.dataset.moves = String(st.moves.length);
     boardEl.dataset.turn = String(st.turn);
@@ -146,6 +150,10 @@
     band.className = 'band' + (over ? (st.result.winner ? ' p' + st.result.winner : '') : ' p' + st.turn) +
       ((over ? st.result.winner : st.turn) === top ? ' up' : '');
     band.innerHTML = '<span>' + bandText() + '</span>';
+    // Face-to-face: the top band always faces Player 2, and a copy under the board faces Player 1.
+    if (set.ftf && band.className.indexOf(' up') < 0) band.className += ' up';
+    bandBot.className = band.className.replace(/ up/g, '') + ' bot-band';
+    bandBot.innerHTML = band.innerHTML;
 
     var started = st.moves.length > 0, mustPass = !over && !F.canMove(st);
     undoBtn.disabled = paused || over || !started;
@@ -159,7 +167,7 @@
     passBtn.textContent = selCard >= 0 ? 'Pass: give ' + F.card(st.hands[st.turn][selCard]).name : 'Pass';
     panel.hidden = !paused;
     if (paused) pnText.textContent = 'Move ' + (st.moves.length + 1) + '. ' + who(st.turn) + '\u2019s turn.';
-    msgEl.textContent = message(mustPass);
+    msgEl.textContent = msgTop.textContent = message(mustPass);
     codeEl.textContent = st.code;
     rotBtn.setAttribute('aria-pressed', set.rotate ? 'true' : 'false');
     ftfBtn.setAttribute('aria-pressed', set.ftf ? 'true' : 'false');
@@ -215,14 +223,8 @@
   }
 
   // ---- play ----
-  var toastEl = document.createElement('p'), toastT = 0;
-  toastEl.className = 'toast'; toastEl.setAttribute('role', 'status');
-  document.body.appendChild(toastEl);
-  function toast(msg) {
-    toastEl.textContent = msg;
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.textContent = ''; }, 2200);
-  }
+  // Face-to-face: the same words at the top, upside down, for Player 2 (js/facetoface.js).
+  var toast = FaceToFace.toast();
   function clearSel() { selCard = -1; selPiece = -1; pendT = -1; }
 
   function tapSquare(idx) {
@@ -276,7 +278,7 @@
     if (st.result) {
       FX.vibrate(30);
       FX.confetti(70);
-      return !!FX.badge(boardEl, st.result.reason === 'temple' ? 'Home reached' : 'Leader taken', { place: 'over', ms: 1100 });
+      return !!FaceToFace.badge(boardEl, st.result.reason === 'temple' ? 'Home reached' : 'Leader taken', { place: 'over', ms: 1100 });
     }
     var got = document.querySelector('.card[data-side="' + m.side + '"][data-slot="' + m.slot + '"]');
     if (got) FX.glow(got);
@@ -296,6 +298,7 @@
     title.className = r.winner ? 'p' + r.winner : '';
     title.innerHTML = r.winner ? mark(r.winner) + esc(who(r.winner) + ' wins') : 'Draw';
     $('ov-text').textContent = reason(r) + ' ' + st.moves.length + ' moves.';
+    FaceToFace.dialog(ov);
     var show = function () { if (st.result !== r) return; ov.classList.add('show'); $('ov-new').focus(); };
     if (wait) setTimeout(show, wait); else show();
   }

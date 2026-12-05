@@ -52,6 +52,7 @@ sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark (dark under html[data-theme="dark"])
 css/latin.css           the play screen of CalcuDoku, Futoshiki and Skyscrapers
 css/wordgames.css       the play screen of Middle Letter, Codewords and Word Hunt
+css/facetoface.css      Face-to-face copies for Player 2 (Chinese Chess, Cup Cover, Five Moves)
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
@@ -61,6 +62,7 @@ js/app.js               registers the service worker, shows the update banner, w
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
 js/words/               words-data.js (the shared dictionary), dict.js (lookups, seeded random, dates), kit.js (clock, Share, Enter #)
 js/fx.js                shared effects (pop, glow, sweep, flip, bounce, pulse, burst, confetti, badge) + the Effects setting
+js/facetoface.js        Face-to-face: ON by default, upside-down copies of toasts, the end box text and the win banner
 stats/                  the Stats page: one section per game, Reset per game
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table

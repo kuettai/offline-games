@@ -21,8 +21,10 @@
   var set = { rotate: false, ftf: false, big: false };
   try {
     var s0 = JSON.parse(localStorage.getItem(SET_KEY));
-    if (s0) { set.rotate = !!s0.rotate; set.ftf = !!s0.ftf && !s0.rotate; set.big = !!s0.big; }
-  } catch (e) { /* defaults */ }
+    if (s0) { set.rotate = !!s0.rotate; set.big = !!s0.big; }
+  } catch (e) { s0 = null; }
+  // Face-to-face is ON until the player saves another choice.
+  set.ftf = FaceToFace.initial(s0);
 
   function save() {
     try {
@@ -81,6 +83,7 @@
     var over = !!st.result, n = st.n, tg = selTargets(), fl = flipped();
     var last = st.moves[st.moves.length - 1], win = over && st.result.line ? st.result.line : [];
     main.classList.toggle('ftf', set.ftf);
+    FaceToFace.apply(set.ftf);
     main.classList.toggle('flipped', fl);
     band.classList.toggle('ftf', set.ftf);
     boardEl.dataset.flipped = fl ? '1' : '0';
@@ -158,14 +161,8 @@
   }
 
   // ---- play ----
-  var toastEl = document.createElement('p'), toastT = 0;
-  toastEl.className = 'toast'; toastEl.setAttribute('role', 'status');
-  document.body.appendChild(toastEl);
-  function toast(msg) {
-    toastEl.textContent = msg;
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.textContent = ''; }, 2200);
-  }
+  // Face-to-face: the same words at the top, upside down, for Player 2 (js/facetoface.js).
+  var toast = FaceToFace.toast();
 
   function pickReserve(p, s) {
     if (paused || st.result) return;
@@ -211,7 +208,7 @@
       FX.sweep(r.line.map(function (i) { return cells[i]; }),
         getComputedStyle(document.documentElement).getPropertyValue(r.winner === 1 ? '--accent-soft' : '--card-2'));
       FX.vibrate(30);
-      return !!FX.badge(boardEl, NAME[r.winner] + ' wins', { place: 'over', ms: 1100 });
+      return !!FaceToFace.badge(boardEl, NAME[r.winner] + ' wins', { place: 'over', ms: 1100 });
     }
     return false;
   }
@@ -228,6 +225,7 @@
     title.className = r.winner ? 'p' + r.winner : '';
     title.innerHTML = r.winner ? marker(r.winner) + ' ' + NAME[r.winner] + ' wins' : 'Draw';
     $('ov-text').textContent = reason(r) + ' ' + st.moves.length + ' moves.';
+    FaceToFace.dialog(ov);
     var show = function () { if (st.result !== r) return; ov.classList.add('show'); $('ov-new').focus(); };
     if (wait) setTimeout(show, wait); else show();
   }

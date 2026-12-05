@@ -12,6 +12,7 @@
   <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/facetoface.css">
   <link rel="stylesheet" href="fivemoves.css">
 </head>
 <body>
@@ -22,6 +23,7 @@
   </header>
   <main class="fm" id="fm">
     <p class="band" id="band" role="status" aria-live="polite"></p>
+    <p class="msg msg-top" id="msg-top" aria-hidden="true"></p>
     <div class="hand" id="hand-top" role="group"></div>
     <div class="board-wrap">
       <div class="board" id="board" role="group" aria-label="Board. Pick a card and a piece, then a marked square."></div>
@@ -32,6 +34,7 @@
       </div>
     </div>
     <div class="hand" id="hand-bot" role="group"></div>
+    <p class="band bot-band" id="band-bot" aria-hidden="true"></p>
     <div class="status">
       <p class="msg" id="msg"></p>
       <button id="pass" class="btn" type="button" hidden>Pass</button>
@@ -82,6 +85,7 @@
   </div>
   <script src="../../js/stats.js"></script>
   <script src="../../js/fx.js"></script>
+  <script src="../../js/facetoface.js"></script>
   <script src="fivemoves.js"></script>
   <script src="fivemoves-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

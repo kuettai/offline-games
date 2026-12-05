@@ -15,7 +15,12 @@ again when the top cup leaves. Three in a row wins. If lifting a cup shows the
 other player's row, they win, unless the same cup lands on that row. The same
 position three times is a draw. **4 × 4** variant: three of each size, four in
 a row. Rotate each turn or Face-to-face view, undo, resign
-(`og.stacktac.v1`, `og.stacktac.settings`). Stats: games, Player 1 wins,
+(`og.stacktac.v1`, `og.stacktac.settings`). **Face-to-face** (on by default since
+v1.22.0 when nothing is saved; a saved choice is kept): the turn band and Player
+2's tray face Player 2, an upright copy of the band sits under Player 1's tray;
+hint toasts, the end box's title and text and the win banner show twice, one
+copy upside down (`js/facetoface.js`, `css/facetoface.css`). Buttons and menus
+face Player 1. Stats: games, Player 1 wins,
 Player 2 wins, draws, longest game.
 
 ## Files
@@ -33,4 +38,6 @@ node --test tests/logic-stacktac.test.js   # cover rules, reveal rule, repetitio
 # Cup Cover, Five Moves, Sea Battle: play to a win, illegal moves, undo, views, save + paused, pause, stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-stacktac.js /tmp/stacktac-out /tmp/stacktac-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
+# Face-to-face in all three games: ON by default, P2 side turned, messages twice, OFF = v1.21.0 look, remembered:
+NODE_PATH=/path/to/node_modules node tests/e2e-facetoface.js /tmp/ftf-shots [checkout of the release before]
 ```

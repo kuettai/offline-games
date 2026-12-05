@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.21.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.22.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.22.0', date: '2026-12-05', items: [
+      'Chinese Chess, Cup Cover and Five Moves: Face-to-face is on by default. Lay the phone flat between you; Player 2 at the top sees their side turned round to face them.',
+      'Face-to-face, messages and the end of a game show twice, one facing each player. Buttons and menus stay with Player 1. Tap Face-to-face to turn it off; your choice is kept.'
+    ] },
     { version: 'v1.21.0', date: '2026-12-05', items: [
       'Pip Climb: pick your starting weapon. Sword is always open; win runs to open Dual Swords (hit twice), Long Sword (throw it with its +) and Fire Sword (burn the foe).',
       'Pip Climb: some foes now make you Weak (hits deal 1 less), Clumsy (cards block 1 less) or Frozen (one card takes no die next turn). Your status shows next to your health.',
