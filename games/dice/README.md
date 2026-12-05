@@ -50,16 +50,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Oiled Edge and Wolf Tooth work on any starting sword (Dual: +1 on the first hit; Fire: +1 burn).
 - **Classes** (v1.23.0; cover, above the weapons; `og.dice.level.v1` `cls`, the Warrior's pick `wpn`, the Archer's `bow`):
   `D.CLASSES` = Warrior (24 health; weapon + Shield, Cleaver, Torch; the v1.21 hero, unchanged) and Archer (20 health;
-  bow + Dodge, Trap, Step Back, Nock: 5 cards, one gear slot free; opens after a run won, `open: 0`). A typed code plays its
+  bow + Duck, Trap, Step Back, Nock: 5 cards, one gear slot free; opens after a run won, `open: 0`). A typed code plays its
   class even if locked. The practice fight is the Warrior's; the first Archer fight says a tip (`og.dice.tipA.v1`).
   A third class adds an entry to `D.CLASSES` (its `weapons`, `kit`, `hp`), a letter to `CODE_RE`, and its cards.
 - **Archer** (v1.23.0): **Aim** (`D.aim` / `D.unaim` / `D.cantAim`): once a turn one unused die goes to the Aim slot
   (`die.on = D.AIM`, `f.aimV`); next turn it is pushed after the rolled dice (`aim: true`), so roll indexes never move; unused, it
-  is lost. **Dodge** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
+  is lost. **Duck** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
   `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
-  Dodge and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
+  Duck and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
   **Step Back** (1-3 block; +: 1-4). **Nock** (any; next bow shot this turn or next +1; +: +2; `f.nock`).
-  Bows (`D.BOWS`): Short Bow (1-4, deal it, twice; +: three times), Long Bow (1 die: die-1; a 2nd die the same turn tops the
+  Bows (`D.BOWS`): Short Bow (1-4, deal it +1 (`D.BOW_PLUS`), twice; +: three times), Long Bow (1 die: die-1; a 2nd die the same turn tops the
   shot up to ceil(sum/2)+1; +: die / +2; Weak, Corrode and Nock count once a shot), Crossbow (4-6, through Guard; +: 3-6),
   Acid Bow (odd: ceil(die/2), then Corrode +1; +: any die, odd +2 / even +1). **Corrode** (`f.corrode`, cap `D.CORRODE_MAX` 5):
   +1 per stack on every hit the foe takes (not burn), the hit first, then the stack. Oiled Edge and Wolf Tooth work on bows;
@@ -80,6 +80,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Class colours** and **light only** (v1.23.0): see DESIGN.md (Pip Climb). `D.cardCls(id)` says which class a card is.
 - **Heavy Hilt** (v1.23.0): a curse artifact (`D.ARTS.hilt`, `curse`, not in `D.ART_IDS` so never offered). Every run started
   with Dual Swords (rules 2) holds it in slot 1 of 5: every block you gain -1 (cards, Dual Swords+, Thick Boots, Iron Skin).
+- **Slow Crank** (v1.23.1): a curse like Heavy Hilt (`D.ARTS.crank`). Every Crossbow run (RAX-, any level) holds it: turn 1 of
+  each fight rolls 1 fewer die (never under 1); the dice it does roll are the same faces (`D.roll` is per die index).
+  Archer codes are live from v1.23.0: never change what a code generates (maps, foes, rolls, reward offers); rule and number changes are fine.
 - **Statuses** (v1.21.0, rules 2 only; `D.FX` beside each foe's moves, same length, so maps are unchanged): Weak (your
   card hits -1 each), Clumsy (card block -1 a use; not Thick Boots / Iron Skin), Frozen (next turn one usable card,
   `mix(seed, 9, floor, room, turn)`, takes no die). The number is your turns. Shown in the red box ("+ Weak 2") and as
@@ -134,6 +137,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Acid Bow 34.0 / 7.4; Dual Swords with Heavy Hilt 26.2 / 5.0 (was 36.4 / 10.8). Weapon arg `AS` `AL` `AX` `AA` for bows.
   v1.23.0 with the Archer reward pool (`D.TUNE` quick 3, fire 3, cloak 3, mark 4, sling 1, volley 4), 500 codes, L0 / L3:
   Short Bow 17.2 / 0.0%; Long Bow 26.0 / 1.6; Crossbow 33.6 / 4.8; Acid Bow 25.6 / 1.2 (Sword 24.8 / 4.6).
+  v1.23.1 (Short Bow +1 a shot, `D.BOW_PLUS`; Crossbow carries Slow Crank), 500 codes, L0 / L3: Short Bow 37.8 / 0.8%;
+  Crossbow 31.4 / 4.0 (Long Bow, Acid Bow unchanged; Sword 24.8 / 4.6).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
 

@@ -134,7 +134,8 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .eq.util { border-top-color: var(--muted); }
 .eq-h { width: 100%; display: flex; align-items: center; gap: 5px; }
 .eq-h svg { width: 18px; height: 18px; flex: none; }
-.eq-h b { font-family: var(--serif); font-size: 1.02rem; flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-h b { font-family: var(--serif); font-size: 1.02rem; line-height: 1.12; flex: 1; text-align: left; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* long names wrap to 2 lines, never cut */
 .need { font-family: var(--mono); font-size: .75rem; font-weight: 700; border: 1px solid var(--fg); border-radius: 2px; padding: 0 4px; white-space: nowrap; }
 .slot { width: 60px; height: 60px; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 10px; }
 .slot .die { --d: 52px; cursor: default; }
@@ -151,7 +152,7 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 /* Magic Quiver (v1.23.0): 3 short rows, the one the die picks is lit. */
 .eq .mq { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: .74rem; line-height: 1.2; text-align: left; }
 .eq .mq { width: 100%; min-width: 0; }
-.eq { min-width: 0; grid-template-columns: minmax(0, 1fr); }   /* long names (Magic Quiver+) clip, never widen the card */
+.eq { min-width: 0; grid-template-columns: minmax(0, 1fr); }   /* long names (Magic Quiver+) wrap, never widen the card */
 .eq-h b { min-width: 0; }
 .eq .pv { max-width: 100%; overflow-wrap: anywhere; }
 .eq .mq li { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); gap: 3px; align-items: baseline; padding: 1px 3px; border-radius: 4px; }

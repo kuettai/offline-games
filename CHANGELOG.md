@@ -7,6 +7,15 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.23.1
+
+- **Pip Climb, Archer balance and text.** **Short Bow** deals 1 more on every shot: takes 1–4, deal it +1, twice a turn (Short Bow+: three times, each +1). **Split Arrow** says "then rests 1 turn": used this turn, not usable next turn, ready the turn after (the rule did not change; only the words were off).
+- **Slow Crank**, a new curse (marked ✕): every Crossbow run starts with it (RAX- codes, any level). On the first turn of each fight you roll 1 fewer die. It takes 1 of the 5 artifact slots and stays all run. Like Heavy Hilt, it is never offered.
+- **Full card names.** At 320 and 390 px long names (Magic Quiver+, Split Arrow+) wrapped into "Magic Qui…"; they now wrap to a second line.
+- **Dodge is now called Duck** (shown name only; saves and codes are unchanged).
+- Same code, same map, foes, rolls and reward offers as v1.23.0 (the dice a Crossbow does roll on turn 1 are the same faces, one fewer). What a run plays out to can change: Short Bow shots hit harder (RAS-); Crossbow runs (RAX-) roll 1 fewer die on turn 1, and with the curse in a slot a 5th artifact offer turns into a heart one artifact sooner. A Crossbow run saved under v1.23.0 keeps going without the curse.
+- `sw.js` `CACHE_VERSION` v1.23.1.
+
 ## v1.23.0
 
 - **Pip Climb: a new class, the Archer.** The hero you know is now the **Warrior** (24 health, a sword, Shield, Cleaver, Torch; unchanged). The **Archer** opens when you win a run (any level, any weapon); pick the class on the start screen, then its weapon. A typed code plays its class and weapon even if they are not open on your phone.

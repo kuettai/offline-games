@@ -763,7 +763,7 @@ async function drag(page, from, to) {
     await setRun(`s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.pBlock = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.cd = {}; s.fight.aimV = null; s.fight.aimed = false;`);
     const hpD = (await S()).hp;
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="1"]');
-    check((await page.textContent('#me-fx')).includes('Dodge ready'), 'Dodge ready chip');
+    check((await page.textContent('#me-fx')).includes('Duck ready'), 'Duck ready chip');
     await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq[data-c="2"]');
     check((await page.textContent('#foe-fx')).includes('Weak 2') && (await page.textContent('#intent-t')).length > 0, 'Trap: the foe shows Weak 2');
     await page.click('#end');
@@ -781,7 +781,7 @@ async function drag(page, from, to) {
       await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
       await page.click('#tray .die[data-d="0"]');
       const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
-      const want = { short: 'Deal 3', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
+      const want = { short: 'Deal 4', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
       check(pv === want, id + ' preview: ' + pv);
       await shot('dice-3-bow-' + id + '-light-390');
       if (id === 'acid') {
@@ -819,6 +819,8 @@ async function drag(page, from, to) {
     await page.click('#tray .die[data-d="0"]');
     const mq = await page.$$eval('#gear .eq[data-c="1"] .mq li', (l) => l.map((x) => x.classList.contains('on') ? '+' : '-').join(''));
     check(mq === '--+' && (await page.textContent('#gear .eq[data-c="1"] .pv')) === 'Acid Arrow: deal 5, Corrode +2', 'Magic Quiver: a 5 lights the Acid Arrow row; preview: ' + await page.textContent('#gear .eq[data-c="1"] .pv'));
+    const cut390 = await page.$$eval('#gear .eq-h b', (bs) => bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
+    check(cut390.length === 0, '390 px: every card name shows in full' + (cut390.length ? ': cut ' + cut390.join(', ') : ''));
     await shotNow('dice-3-archer-magic-light-390');
     await page.click('#tray .die[data-d="0"]');
     await page.click('#tray .die[data-d="1"]');
@@ -840,6 +842,12 @@ async function drag(page, from, to) {
     await play('RD-00042');
     check(await page.locator('#me-arts button.curse[data-art="hilt"] .curse-mark').count() === 1, 'Dual Swords: Heavy Hilt with a curse mark');
     await shot('dice-3-dual-hilt-light-390');
+    // Slow Crank (v1.23.1): a Crossbow run shows the curse; the first turn of a fight has 1 fewer die.
+    await play('RAX-00042');
+    check(await page.locator('#me-arts button.curse[data-art="crank"] .curse-mark').count() === 1 && await page.locator('#me-arts button[data-art="crank"] svg').count() === 1, 'Crossbow: Slow Crank with a curse mark and its icon');
+    sa = await S();
+    if (sa.fight && sa.fight.turn === 1) check(sa.fight.dice.length === sa.dice - 1, 'Slow Crank: turn 1 rolls ' + sa.fight.dice.length + ' of ' + sa.dice + ' dice');
+    await shot('dice-3-cross-crank-light-390');
     await toCover();
   }
 
@@ -901,7 +909,19 @@ async function drag(page, from, to) {
     return { sw: document.documentElement.scrollWidth, rows: rows.join(), w: Math.round(r.width) };
   });
   check(mfit.sw <= 320 && mfit.rows === 'true,true,true', '320 px: Magic Quiver rows fit the card ' + JSON.stringify(mfit));
-  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-magic-light-320.png') });
+  // Card names show in full (2 lines at most, nothing clipped), e.g. "Magic Quiver+".
+  const cut320 = await sp.$$eval('#gear .eq-h b', (bs) => bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
+  check(cut320.length === 0, '320 px: every card name shows in full' + (cut320.length ? ': cut ' + cut320.join(', ') : ''));
+  if (SHOTS) {
+    await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-magic-light-320.png') });
+    // The reward pick at 320: win the fight with one shot.
+    await sp.evaluate(() => { const s = window.__dice.get(); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 3, on: -1 }; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await sp.reload(); await sp.tap('#resume'); await sp.waitForTimeout(400);
+    await sp.tap('#tray .die[data-d="0"]'); await sp.tap('#gear .eq[data-c="0"]');
+    await sp.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
+    await sp.waitForTimeout(400);
+    await sp.screenshot({ path: path.join(SHOTS, 'dice-4-archer-reward-light-320.png') });
+  }
   await small.close();
 
   // ---- requests ----

@@ -36,7 +36,7 @@ function uses(id, up) {
   if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.once) t.push('once a fight');
   if (c.two) t.push('1 or 2 dice');
-  if (c.cool) t.push('rests ' + c.cool + ' turns');
+  if (c.cool) t.push('rests ' + c.rest + (c.rest === 1 ? ' turn' : ' turns'));
   return t.join(', ');
 }
 function name(id) { return '<span class="nm">' + ic(C[id].icon) + esc(C[id].name) + '</span>'; }

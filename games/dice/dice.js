@@ -87,7 +87,7 @@
   // so they never clash with the Warrior's S/D/L/F. A class code plays rules 2.
   // A third class adds { ch, weapons } here and its letter to CODE_RE below.
   D.BOWS = [
-    { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it. Twice a turn.' },
+    { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it +1. Twice a turn.' },
     { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 or 2 dice. One: deal it \u22121. Two: half the sum +1.' },
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
     { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
@@ -98,7 +98,7 @@
     { id: 'warrior', ch: '', name: 'Warrior', hp: 24, open: -1, kit: ['shield', 'cleaver', 'torch'], weapons: D.WEAPONS,
       rule: '24 health. A sword, Shield, Cleaver and Torch.' },
     { id: 'archer', ch: 'A', name: 'Archer', hp: 20, open: 0, kit: ['dodge', 'trap', 'step', 'nock'], weapons: D.BOWS, aim: true,
-      rule: '20 health. A bow, Dodge, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' }
+      rule: '20 health. A bow, Duck, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
@@ -163,11 +163,11 @@
     long:     { name: 'Long Sword', icon: 'long', kind: 'atk', need: [3, 6], text: 'Deal {v} damage', up: { need: [1, 3, 4, 5, 6], text: 'Deal {v}. A 1: throw it for 6, dodge all hits' } },
     fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
-    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}, twice a turn', up: { per: 3, text: 'Deal {v}, three times a turn' } },
+    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}+1, twice a turn', up: { per: 3, text: 'Deal {v}+1, three times a turn' } },
     longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 2, two: true, text: '1 die: deal {v}\u22121. 2 dice: half the sum +1', up: { text: '1 die: deal {v}. 2 dice: half the sum +2' } },
     cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', up: { need: [3, 6] } },
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' } },
-    dodge:    { name: 'Dodge', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
+    dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', need: [1, 2], cool: true, text: 'Foe Weak 2: its hits deal 1 less', up: { need: [1, 3] } },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Next bow shot +1 (this turn or next)', up: { add: 1, text: 'Next bow shot +2 (this turn or next)' } },
@@ -176,7 +176,7 @@
     cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+3', up: { need: [3, 5] } },
     firearrow: { name: 'Fire Arrow', icon: 'firearrow', kind: 'atk', need: 'even', text: 'Deal half of {v} +3, burn 2', up: { add: 1, text: 'Deal half of {v} +3, burn 3' } },
     mark:     { name: 'Mark', icon: 'mark', kind: 'util', need: [1, 6], text: 'Your next hit deals 4 more', up: { add: 1, text: 'Your next hit deals 5 more' } },
-    split:    { name: 'Split Arrow', icon: 'splitarrow', kind: 'util', need: [1, 6], cool: true, text: 'Get {v} back, and a copy', up: { add: 1, text: 'Get {v} back, and a copy +1' } },
+    split:    { name: 'Split Arrow', icon: 'splitarrow', kind: 'util', need: [1, 6], cool: true, rest: 1, text: 'Get {v} back, and a copy', up: { add: 1, text: 'Get {v} back, and a copy +1' } },
     sling:    { name: 'Sling Stone', icon: 'sling', kind: 'atk', need: [1, 6], text: 'Deal 1. +1 die next turn', up: { add: 1, text: 'Deal 2. +1 die next turn' } },
     volley:   { name: 'Volley', icon: 'volley', kind: 'atk', need: [1, 6], per: 2, two: true, text: '2 dice, same number: the 2nd hits +4', up: { add: 1, text: '2 dice, same number: the 2nd hits +5' } },
     smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [5, 6], cool: true, text: 'Dodge every hit of the next move', up: { need: [4, 6] } },
@@ -214,6 +214,7 @@
     var c = CARDS[g.id], u = g.up ? c.up : {};
     return { id: g.id, up: !!g.up, name: c.name + (g.up ? '+' : ''), icon: c.icon, kind: c.kind,
       need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, two: !!c.two, cool: c.cool ? D.COOL[g.id] : 0,
+      rest: c.cool ? (c.rest || D.COOL[g.id]) : 0,   // shown 'rests N': Split Arrow counts only the turn it skips
       text: (u.text || c.text) };
   }
   D.card = cardOf;
@@ -253,7 +254,9 @@
     campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 10 more.' },
     bone:     { name: 'Bone Charm', text: 'Once a run, a hit that would drop you to 0 leaves you at 1.' },
     // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
-    hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' }
+    hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' },
+    // v1.23.1: a curse on every Crossbow run (any level).
+    crank:    { name: 'Slow Crank', curse: true, text: 'Curse: you roll 1 fewer die on the first turn of each fight. Comes with the Crossbow.' }
   };
   D.ARTS = ARTS;
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
@@ -395,7 +398,7 @@
       floor: 1, at: -1, path: [[]], phase: 'map',
       hp: k.hp, maxHp: k.hp, dice: (c.level !== D.ZEN && c.level >= 3) ? D.START_DICE - 1 : D.START_DICE,
       // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
-      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : [], boneUsed: false,
+      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : [], boneUsed: false,
       gear: [c.weapon].concat(k.kit).map(function (id) { return { id: id, up: false }; }),
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
@@ -499,6 +502,7 @@
     f.turnHp = f.hp;
     // Sling Stone: one more die this turn (never more than one, however many were used).
     var n = Math.max(1, s.dice - f.hex) + (f.sling ? 1 : 0);
+    if (f.turn === 1 && has(s, 'crank')) n = Math.max(1, n - 1);   // Slow Crank (curse, v1.23.1)
     f.hex = 0; f.sling = false;
     f.dice = [];
     for (var i = 0; i < n; i++) f.dice.push({ v: rollFor(s, f.turn, i, 0), on: -1 });
@@ -789,12 +793,14 @@
   };
 
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
+  // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
+  D.BOW_PLUS = { short: 1, longbow: 0, cross: 0, acid: 0 };   // v1.23.1: Short Bow +1
   function bowShot(s, f, c, cd, v, edge, ev) {
     var id = cd.id, n;
     // Nock: the next shot (this turn or next) deals more; the Long Bow's 2nd die keeps the same shot's bonus.
     if (!(id === 'longbow' && f.lb[c] != null) && f.nock && f.nock.until >= f.turn) { f.nockOn = f.nock.n; f.nock = null; ev.push({ k: 'nocked', n: f.nockOn }); }
     else if (!(id === 'longbow' && f.lb[c] != null)) f.nockOn = 0;
-    edge += f.nockOn || 0;
+    edge += (f.nockOn || 0) + (D.BOW_PLUS[id] || 0);
     if (id === 'short') { n = v + edge; ev.push({ k: 'dmg', n: hitFoe(f, n) }); }
     else if (id === 'cross') { n = v + edge; ev.push({ k: 'dmg', n: pierceFoe(f, n), pierce: true }); }
     else if (id === 'acid') {

@@ -91,6 +91,7 @@
       <symbol id="i-quiver" viewBox="0 0 24 24"><path d="M7 9h10l-1 12H8zM10 9V3M14 9V4M9 3l1 1 1-1M13 4l1 1 1-1"/></symbol>
       <symbol id="i-magic" viewBox="0 0 24 24"><path d="M7 10h10l-1 11H8zM12 10V3M10 5l2-2 2 2"/><path d="M4 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 3v3M17.5 4.5h3"/></symbol>
       <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+      <symbol id="i-art-crank" viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="9" cy="10" r="1.5"/><path d="M9 10h8v7"/><circle cx="17" cy="19" r="2"/></symbol>
       <symbol id="i-art-hilt" viewBox="0 0 24 24"><path d="M19 3 10 12M6 10l8 8M8 16l-4 4M7 13l4 4"/><circle cx="4.5" cy="19.5" r="2"/></symbol>
       <symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
     </defs>
@@ -302,22 +303,23 @@
         </section>
         <section class="howto-cls" data-class="archer" aria-labelledby="howto-archer" hidden>
         <h3 class="howto-h" id="howto-archer">The Archer</h3>
-        <p class="muted">20 health, a bow, Dodge, Trap, Step Back and Nock: 5 cards, one gear slot free. A code with the Archer in it plays the Archer: RAX-48213. The practice fight is the Warrior’s; the Archer’s first fight gives a short tip.</p>
+        <p class="muted">20 health, a bow, Duck, Trap, Step Back and Nock: 5 cards, one gear slot free. A code with the Archer in it plays the Archer: RAX-48213. The practice fight is the Warrior’s; the Archer’s first fight gives a short tip.</p>
         <p class="muted"><b>Aim.</b> Once a turn, lift a die and tap <b>Aim</b> (the first box in your dice row). It comes back next turn with the same number. Use it then, or it is lost. Tap Aim again to take it back this turn.</p>
         <table class="utable" aria-label="Archer cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th>Short Bow</th><td>1–4</td><td>Deal the die. Twice a turn. +: three times.</td></tr>
+            <tr><th>Short Bow</th><td>1–4</td><td>Deal the die +1. Twice a turn. +: three times.</td></tr>
             <tr><th>Long Bow</th><td>any</td><td>One die: deal it −1. Add a 2nd die the same turn: the shot is half the sum (round up) +1 (4 + 5 → 6). +: one die deals it all; two dice, half +2.</td></tr>
-            <tr><th>Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+.</td></tr>
+            <tr><th>Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+. Comes with Slow Crank (a curse).</td></tr>
             <tr><th>Acid Bow</th><td>odd</td><td>Deal half the die (round up), then Corrode +1. +: any die; Corrode +2 on odd, +1 on even.</td></tr>
-            <tr><th>Dodge</th><td>6</td><td>One hit of the foe’s next move misses you (a move that hits twice still lands once). Then it rests: ready again 3 turns later. +: takes 5–6 and blocks 1.</td></tr>
+            <tr><th>Duck</th><td>6</td><td>One hit of the foe’s next move misses you (a move that hits twice still lands once). Then it rests: ready again 3 turns later. +: takes 5–6 and blocks 1.</td></tr>
             <tr><th>Trap</th><td>1–2</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. Then it rests 3 turns. +: takes 1–3.</td></tr>
             <tr><th>Step Back</th><td>1–3</td><td>Block that much of the next hit. +: takes 1–4.</td></tr>
             <tr><th>Nock</th><td>any</td><td>Your next bow shot, this turn or next, deals 1 more. +: 2 more.</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
+        <p class="muted"><b>Slow Crank</b> (a curse, marked ✕): a run with the Crossbow starts with it. On the first turn of each fight you roll 1 fewer die. It takes an artifact slot and stays all run.</p>
         <p class="muted"><b>Pick a bow</b> on the start screen. Short Bow is always open. Only Archer wins count: Long Bow opens when you win a run as the Archer, Crossbow when you win level 1 as the Archer, Acid Bow when you win level 2 as the Archer. A code with the bow in it plays that bow.</p>
         <p class="muted"><b>Archer rewards.</b> In an Archer run, fights, chests and elites give Archer cards. A fight gives these:</p>
         <table class="utable" aria-label="Archer reward cards">
@@ -328,7 +330,7 @@
             <tr><th>Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and the foe burns 2 every turn. +: burns 3. It lifts burn to 5 at most.</td></tr>
             <tr><th>Mark</th><td>any</td><td>Your next hit deals 4 more (any card). +: 5 more.</td></tr>
             <tr><th>Herbs</th><td>1–3</td><td>Heal the die +1. +: twice a turn.</td></tr>
-            <tr><th>Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests: ready again 2 turns later. +: the copy is 1 higher.</td></tr>
+            <tr><th>Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests 1 turn: not next turn, ready the turn after. +: the copy is 1 higher.</td></tr>
             <tr><th>Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
           </tbody>
         </table>

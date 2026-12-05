@@ -928,7 +928,8 @@ test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior co
       const base = D.newRun('R-' + n), t = D.newRun('RA' + b.ch + '-' + n);
       for (let f = 1; f <= 3; f++) assert.deepEqual(D.floorMap(t.seed, f, 0), D.floorMap(base.seed, f, 0));
       D.enter(base, 0); D.enter(t, 0);
-      assert.deepEqual(t.fight.dice, base.fight.dice);
+      // Crossbow (v1.23.1 Slow Crank): the same first dice, one fewer.
+      assert.deepEqual(t.fight.dice, b.id === 'cross' ? base.fight.dice.slice(0, -1) : base.fight.dice);
     }
   }
   // Share text names class and bow and reads back.
@@ -1014,7 +1015,7 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   // Rests 3 turns: used on turn 1, ready on turn 4.
   assert.equal(D.coolLeft(s.fight, dg), 2);
   s.fight.dice[0].v = 6;
-  assert.equal(D.why(s, 0, dg), 'Dodge is ready again in 2 turns.');
+  assert.equal(D.why(s, 0, dg), 'Duck is ready again in 2 turns.');
   s.hp = 50; D.endTurn(s); s.hp = 50; D.endTurn(s);
   s.fight.dice[0].v = 6;
   assert.equal(D.why(s, 0, dg), '', 'turn 4: ready');
@@ -1046,9 +1047,9 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [1, 2, 3]);
   assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 3, Nock +1');
-  assert.equal(D.place(s, 1, 0).ev[1].n, 3, 'Short Bow 2 + 1');
-  assert.equal(D.place(s, 2, 0).ev[0].n, 3, 'the second shot has no Nock');
+  assert.equal(D.preview(s, 1, 0), 'Deal 4, Nock +1');
+  assert.equal(D.place(s, 1, 0).ev[1].n, 4, 'Short Bow 2 +1, Nock +1');
+  assert.equal(D.place(s, 2, 0).ev[0].n, 4, 'the second shot has no Nock: 3 +1');
   s = archerAt('RAS-48213', [4, 3]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);
   assert.ok(s.fight.nock, 'kept for next turn');
   s.hp = 50; D.endTurn(s);
@@ -1056,13 +1057,14 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
 });
 
 test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (Corrode)', () => {
-  // Short Bow: 1-4, twice a turn; + three times.
+  // Short Bow: 1-4, deal it +1, twice a turn; + three times (also +1).
   let s = archerAt('RAS-48213', [4, 3, 2, 5]);
   assert.ok(D.why(s, 3, 0));
   D.place(s, 0, 0); D.place(s, 1, 0);
-  assert.equal(s.fight.hp, 99 - 7);
+  assert.equal(s.fight.hp, 99 - 9, 'Short Bow: (4+1) + (3+1)');
   assert.match(D.why(s, 2, 0), /used twice/);
   s.gear[0].up = true; assert.equal(D.why(s, 2, 0), '', 'Short Bow+: a third shot');
+  D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 12, 'Short Bow+: the third shot is +1 too (2+1)');
   // Long Bow: 1 die deals it -1; a 2nd die the same turn makes the shot ceil(sum/2)+1.
   s = archerAt('RAL-48213', [4, 5, 6]);
   assert.equal(D.preview(s, 0, 0), 'Deal 3; 2nd die: 4+X');
@@ -1201,4 +1203,24 @@ test('v1.23.0 Archer reward cards: Quick Shot, Cloak, Fire Arrow, Mark, Split Ar
   s = make(['magic'], [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4, 'Fire Arrow row: half +2'); assert.equal(s.fight.burn, 2);
   s = make(['magic'], [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 94); assert.equal(s.fight.corrode, 2, 'Acid Arrow: Corrode +2');
   assert.equal(D.magicRow(1), 0); assert.equal(D.magicRow(3), 1); assert.equal(D.magicRow(6), 2);
+});
+
+test('v1.23.1 Slow Crank: a curse on every Crossbow run; 1 fewer die on turn 1 of each fight', () => {
+  for (const c of ['RAX-48213', 'R3AX-48213', 'RZAX-261205']) assert.deepEqual(D.newRun(c).arts, ['crank'], c);
+  for (const c of ['RAS-48213', 'RAL-48213', 'RAA-48213', 'RS-48213', 'RX-48213'].filter((c) => D.parseCode(c))) assert.ok(!D.newRun(c).arts.includes('crank'), c);
+  assert.ok(D.ARTS.crank.curse && D.ART_IDS.indexOf('crank') < 0, 'a curse, never offered');
+  const x = D.newRun('RAX-48213'), sx = D.newRun('RAS-48213');
+  D.enter(x, 0); D.enter(sx, 0);
+  assert.equal(x.fight.dice.length, x.dice - 1, 'turn 1: one fewer die');
+  // Same code, same rolls: the dice it does roll match the same faces without the curse.
+  assert.deepEqual(x.fight.dice.map((d) => d.v), sx.fight.dice.slice(0, x.dice - 1).map((d) => d.v));
+  x.hp = 99; D.endTurn(x);
+  assert.equal(x.fight.dice.length, x.dice, 'turn 2: all dice');
+});
+
+test('v1.23.1 Short Bow +1 (and Short Bow+), Split Arrow rests 1 turn', () => {
+  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}+1, twice a turn');
+  assert.equal(D.card({ id: 'short', up: true }).text, 'Deal {v}+1, three times a turn');
+  assert.equal(D.card({ id: 'split' }).rest, 1, 'Split Arrow says: rests 1 turn');
+  assert.equal(D.card({ id: 'dodge' }).name, 'Duck', 'Dodge is shown as Duck (id kept)');
 });
