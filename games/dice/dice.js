@@ -33,6 +33,12 @@
   D.L4_ELITE_HIT = 2;     // level 4+: elites hit this much more
   D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 5: a boss gets up once more
   D.FIRE_MAX = 5;           // the Fire Sword lifts burn to 5 at most (Torch burn can go on top)
+  D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
+  // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
+  // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
+  D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
+  D.COOL = { dodge: 3, trap: 3 };   // used on turn t: ready again on turn t + n (per fight)
+  D.AIM = 100;              // die.on for a die the Archer set aside (Aim); >= 0 reads as "not free"
 
   // Seeded numbers and run codes: js/run.js (shared with the other run-code games).
   var Run = root.Run || (typeof require === 'function' ? require('../../js/run.js') : null);
@@ -73,27 +79,61 @@
     { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 3+. Deal the die. Its + takes a 1: throw it for 6 and dodge every hit.' },
     { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, rule: 'Takes an even die. Burn half of it each turn.' }
   ];
-  D.weapon = function (id) { for (var i = 0; i < D.WEAPONS.length; i++) if (D.WEAPONS[i].id === id || D.WEAPONS[i].ch === id) return D.WEAPONS[i]; return null; };
+  D.WEAPONS.forEach(function (w) { w.cls = 'warrior'; });
+  // ---- classes (v1.23.0) ----
+  // A class letter goes before the weapon letter; the Warrior has none, so every older code
+  // reads as before. Archer: RA + bow letter (RAS- Short Bow, RAL- Long Bow, RAX- Crossbow,
+  // RAA- Acid Bow; R3AX-48213 = level 3, Crossbow). Bow letters are only read after the A,
+  // so they never clash with the Warrior's S/D/L/F. A class code plays rules 2.
+  // A third class adds { ch, weapons } here and its letter to CODE_RE below.
+  D.BOWS = [
+    { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it. Twice a turn.' },
+    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: -1, rule: 'Takes 1 or 2 dice. One: deal it \u22121. Two: half the sum +1.' },
+    { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: -1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
+    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: -1, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
+  ];
+  // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
+  D.CLASSES = [
+    { id: 'warrior', ch: '', name: 'Warrior', hp: 24, open: -1, kit: ['shield', 'cleaver', 'torch'], weapons: D.WEAPONS,
+      rule: '24 health. A sword, Shield, Cleaver and Torch.' },
+    { id: 'archer', ch: 'A', name: 'Archer', hp: 20, open: 0, kit: ['dodge', 'trap', 'step', 'nock'], weapons: D.BOWS, aim: true,
+      rule: '20 health. A bow, Dodge, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' }
+  ];
+  D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
+  // A weapon by id (any class), or by letter within a class (default the Warrior).
+  D.weapon = function (id, cls) {
+    var all = D.WEAPONS.concat(D.BOWS), i;
+    for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    var ws = D.cls(cls || 'warrior').weapons;
+    for (i = 0; i < ws.length; i++) if (ws[i].ch === id) return ws[i];
+    return null;
+  };
   function isBlade(id) { return id === 'sword' || id === 'dual' || id === 'long' || id === 'fire'; }
   D.isBlade = isBlade;
+  function isBow(id) { return id === 'short' || id === 'longbow' || id === 'cross' || id === 'acid'; }
+  D.isBow = isBow;
 
   // ---- codes: R-12345 (random), R-yymmdd (daily); a level adds its mark: R3-48213, RZ-261204;
   // a weapon adds its letter after the level: RS-48213, R3D-48213 ----
   D.LETTER = 'R';
   D.parseCode = function (str) {
-    var m = /^\s*(?:R(?:([0-5Z])?([SDLF])?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i.exec(String(str || ''));
+    var m = CODE_RE.exec(String(str || ''));
     if (!m) return null;
-    var b = Run.parseCode('R', m[3]);
+    var b = Run.parseCode('R', m[5]);
     if (!b) return null;
-    var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0), w = (m[2] || '').toUpperCase();
-    var wp = w ? D.weapon(w) : D.WEAPONS[0];
-    return { code: 'R' + D.LEVELS[lv].ch + w + '-' + m[3], seed: b.seed, daily: b.daily, level: lv, weapon: wp.id, rules: w ? 2 : 1 };
+    var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0);
+    var cl = m[2] ? 'archer' : 'warrior', w = (m[3] || m[4] || '').toUpperCase();
+    var wp = w ? D.weapon(w, cl) : D.WEAPONS[0];
+    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + '-' + m[5], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id, rules: w ? 2 : 1 };
   };
-  // wp: a weapon id or letter; none = the old code form (no letter, rules 1).
-  function withLevel(code, lv, wp) { var w = wp ? D.weapon(wp) : null; return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? w.ch : '') + '-'); }
+  // R, level, then the Archer's A + bow letter or a Warrior letter, a dash, 5 or 6 digits.
+  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|([SDLF]))?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
+  // wp: a weapon id (Warrior letters work too); none = the old code form (no letter, rules 1).
+  function withLevel(code, lv, wp) { var w = wp ? D.weapon(wp) : null; return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch : '') + '-'); }
   D.dailyCode = function (date, lv, wp) { return withLevel(Run.dailyCode('R', date), lv, wp); };
   D.randomCode = function (rand, lv, wp) { return withLevel(Run.randomCode('R', rand), lv, wp); };
   D.weaponOf = function (code) { var c = D.parseCode(code); return c ? c.weapon : 'sword'; };
+  D.clsOf = function (code) { var c = D.parseCode(code); return c ? c.cls : 'warrior'; };
   D.codeDate = function (code) { return D.parseCode(code) ? Run.codeDate(code) : null; };
   D.levelOf = function (code) { var c = D.parseCode(code); return c ? c.level : 0; };
 
@@ -120,7 +160,16 @@
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
     dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', up: { text: 'Hit {v} twice. A 1\u20133 also blocks 2' } },
     long:     { name: 'Long Sword', icon: 'long', kind: 'atk', need: [3, 6], text: 'Deal {v} damage', up: { need: [1, 3, 4, 5, 6], text: 'Deal {v}. A 1: throw it for 6, dodge all hits' } },
-    fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' } }
+    fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' } },
+    // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
+    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}, twice a turn', up: { per: 3, text: 'Deal {v}, three times a turn' } },
+    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 2, two: true, text: '1 die: deal {v}\u22121. 2 dice: half the sum +1', up: { text: '1 die: deal {v}. 2 dice: half the sum +2' } },
+    cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', up: { need: [3, 6] } },
+    acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' } },
+    dodge:    { name: 'Dodge', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
+    trap:     { name: 'Trap', icon: 'trap', kind: 'def', need: [1, 2], cool: true, text: 'Foe Weak 2: its hits deal 1 less', up: { need: [1, 3] } },
+    step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
+    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Next bow shot +1 (this turn or next)', up: { add: 1, text: 'Next bow shot +2 (this turn or next)' } }
   };
   D.CARDS = CARDS;
   D.START_GEAR = ['sword', 'shield', 'cleaver', 'torch'];
@@ -132,7 +181,7 @@
   function cardOf(g) {
     var c = CARDS[g.id], u = g.up ? c.up : {};
     return { id: g.id, up: !!g.up, name: c.name + (g.up ? '+' : ''), icon: c.icon, kind: c.kind,
-      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0,
+      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, two: !!c.two, cool: c.cool ? D.COOL[g.id] : 0,
       text: (u.text || c.text) };
   }
   D.card = cardOf;
@@ -162,15 +211,17 @@
     rabbit:   { name: 'Rabbit Foot', text: 'Your first die in each fight is 1 higher.' },
     boots:    { name: 'Thick Boots', text: 'Block 1 at the start of each turn.' },
     spare:    { name: 'Spare Die', text: 'One more re-roll in every fight (works at level 5 too).' },
-    wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your sword deals 6 or more.' },
+    wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your sword or bow deals 6 or more.' },
     goldtooth: { name: 'Gold Tooth', text: '25% more gold from battles.' },
     spyglass: { name: 'Spyglass', text: 'See the foe\u2019s move after next.' },
-    edge:     { name: 'Oiled Edge', text: 'Your sword deals 1 more (a Fire Sword burns 1 more).' },
+    edge:     { name: 'Oiled Edge', text: 'Your sword or bow deals 1 more (a Fire Sword burns 1 more).' },
     lantern:  { name: 'Lantern', text: 'Torch takes a die one lower (a 5).' },
     iron:     { name: 'Iron Skin', text: 'Block 3 on the first turn of each fight.' },
     keyring:  { name: 'Key Ring', text: 'Gives 2 keys when you take it.' },
     campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 10 more.' },
-    bone:     { name: 'Bone Charm', text: 'Once a run, a hit that would drop you to 0 leaves you at 1.' }
+    bone:     { name: 'Bone Charm', text: 'Once a run, a hit that would drop you to 0 leaves you at 1.' },
+    // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
+    hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' }
   };
   D.ARTS = ARTS;
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
@@ -306,12 +357,14 @@
   D.newRun = function (code, now) {
     var c = D.parseCode(code);
     if (!c) return null;
+    var k = D.cls(c.cls);
     return {
-      v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, weapon: c.weapon, rules: c.rules,
+      v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, cls: c.cls, weapon: c.weapon, rules: c.rules,
       floor: 1, at: -1, path: [[]], phase: 'map',
-      hp: D.START_HP, maxHp: D.START_HP, dice: (c.level !== D.ZEN && c.level >= 3) ? D.START_DICE - 1 : D.START_DICE,
-      arts: [], boneUsed: false,
-      gear: D.START_GEAR.map(function (id, i) { return { id: i === 0 ? c.weapon : id, up: false }; }),
+      hp: k.hp, maxHp: k.hp, dice: (c.level !== D.ZEN && c.level >= 3) ? D.START_DICE - 1 : D.START_DICE,
+      // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
+      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : [], boneUsed: false,
+      gear: [c.weapon].concat(k.kit).map(function (id) { return { id: id, up: false }; }),
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0
@@ -390,7 +443,10 @@
       add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) : 0),
       step: start || 0, turn: 0, dice: [], uses: {}, spent: {}, pBlock: 0, turnHp: hp, rr: 0, fixed: null,
       rrLeft: s.rerolls + (has(s, 'spare') ? 1 : 0), rrN: 0,
-      fx: (s.rules || 1) >= 2, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {} };
+      fx: (s.rules || 1) >= 2, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {},
+      // v1.23.0 Archer: Aim (aimV: the die kept for next turn), Dodge (evade: the next hit misses),
+      // Trap (fweak: foe hits -1, foe turns), Corrode (stacks: +1 on every hit the foe takes), Long Bow first die (lb).
+      aimV: null, aimed: false, aimD: -1, evade: false, fweak: 0, corrode: 0, lb: {}, cd: {}, nock: null };
     startTurn(s);
     if (!s.fight.fixed) s.snapFight = s.snapTurn;
   }
@@ -414,8 +470,13 @@
     f.dice = [];
     for (var i = 0; i < n; i++) f.dice.push({ v: rollFor(s, f.turn, i, 0), on: -1 });
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(6, f.dice[0].v + 1);
-    if (has(s, 'boots')) f.pBlock += 1;
-    if (f.turn === 1 && has(s, 'iron')) f.pBlock += 3;
+    if (has(s, 'boots')) f.pBlock += gain(s, 1);
+    if (f.turn === 1 && has(s, 'iron')) f.pBlock += gain(s, 3);
+    // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
+    f.lb = {};
+    if (f.nock && f.nock.until < f.turn) f.nock = null;
+    if (f.aimV != null) f.dice.push({ v: f.aimV, on: -1, aim: true });
+    f.aimV = null; f.aimed = false; f.aimD = -1;
     // v1.21.0: a dodge lasts the turn it was made; Freeze picks one usable card (seeded).
     f.dodge = false;
     f.frozen = -1;
@@ -470,6 +531,7 @@
     var mv = FOES[f.foe].moves[f.step % FOES[f.foe].moves.length];
     var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun };
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
+    if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
     var fx = f.fx && D.FX[f.foe] && D.FX[f.foe][f.step % FOES[f.foe].moves.length];
     if (fx) o.fx = fx;
     return o;
@@ -493,7 +555,34 @@
   // Damage the foe's next move would do to you after your block (0 for non-hits).
   D.incoming = function (f) {
     var i = D.intent(f);
-    return i.k === 'hit' && !i.stun && !f.dodge ? i.n * i.x : 0;
+    return i.k === 'hit' && !i.stun && !f.dodge ? i.n * (i.x - (f.evade ? 1 : 0)) : 0;
+  };
+
+  // ---- Aim (v1.23.0, the Archer): once a turn, set one unused die aside for next turn ----
+  // '' or why die d cannot be aimed now.
+  D.cantAim = function (s, d) {
+    var f = s.fight, die = f && f.dice[d];
+    if (!f || s.phase !== 'fight' || !D.cls(s.cls).aim) return 'Only the Archer can aim.';
+    if (!die) return 'No such die.';
+    if (f.aimed) return 'You aimed a die this turn already.';
+    if (die.on >= 0) return 'That die is used.';
+    if (die.aim) return 'This die was aimed last turn. Use it now.';
+    return '';
+  };
+  D.aim = function (s, d) {
+    if (D.cantAim(s, d)) return false;
+    var f = s.fight;
+    f.dice[d].on = D.AIM;
+    f.aimV = f.dice[d].v; f.aimed = true; f.aimD = d;
+    return true;
+  };
+  // Take back the die aimed this turn.
+  D.unaim = function (s) {
+    var f = s.fight;
+    if (!f || !f.aimed || f.aimD < 0 || !f.dice[f.aimD]) return false;
+    f.dice[f.aimD].on = -1;
+    f.aimV = null; f.aimed = false; f.aimD = -1;
+    return true;
   };
 
   // Can die d go on card c now? Returns '' or the reason it cannot.
@@ -505,11 +594,16 @@
     if (cd.once && f.spent[c]) return cd.name + ' works once a fight.';
     if (f.thrown && f.thrown[c]) return cd.name + ' is thrown. It is gone for this fight.';
     if (f.frozen === c) return cd.name + ' is frozen this turn.';
+    var rest = D.coolLeft(f, c);
+    if (rest) return cd.name + ' is ready again in ' + rest + (rest === 1 ? ' turn.' : ' turns.');
     if ((f.uses[c] || 0) >= cd.per) return cd.name + (cd.per > 1 ? ' is used twice' : ' is used') + ' this turn.';
     var need = D.needOf(s, c);
     if (!D.fits(need, die.v)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
     return '';
   };
+
+  // Turns until a resting card (Dodge, Trap) is ready again; 0 = ready.
+  D.coolLeft = function (f, c) { return f && f.cd && f.cd[c] > f.turn ? f.cd[c] - f.turn : 0; };
 
   // Re-roll: roll the picked unused dice again, keep the rest. Uses one re-roll of the fight.
   // The new face is tied to (seed, floor, room, turn, die index, re-roll number).
@@ -540,10 +634,15 @@
     return n - b;
   }
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
-  // One hit from your card: Weak takes 1 off each hit. Returns the damage past the foe's guard.
-  function hitFoe(f, n) { return dmgFoe(f, Math.max(0, n - (f.weak > 0 ? 1 : 0))); }
+  // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
+  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0)) + (f.corrode || 0); }
+  function hitFoe(f, n) { return dmgFoe(f, hitSize(f, n)); }
+  // A Crossbow bolt: the same hit, past the foe's guard (the guard stays).
+  function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n)); f.hp -= n; return n; }
+  // Heavy Hilt (curse): every block you gain is 1 less.
+  function gain(s, n) { return has(s, 'hilt') ? Math.max(0, n - 1) : n; }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
-  function addBlock(f, n) { n = Math.max(0, n - (f.clumsy > 0 ? 1 : 0)); f.pBlock += n; return n; }
+  function addBlock(s, f, n) { n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0))); f.pBlock += n; return n; }
 
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
   // A kill from any card ends the fight here (winFight sets s.fight = null), so an event
@@ -555,8 +654,21 @@
     die.on = c;
     f.uses[c] = (f.uses[c] || 0) + 1;
     if (cd.once) f.spent[c] = true;
+    if (cd.cool) { f.cd = f.cd || {}; f.cd[c] = f.turn + cd.cool; }
     var edge = has(s, 'edge') ? 1 : 0;
-    if (id === 'sword') {
+    if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev);
+    else if (id === 'dodge') {
+      f.evade = true; ev.push({ k: 'evade' });
+      if (cd.up) ev.push({ k: 'block', n: addBlock(s, f, 1), total: f.pBlock });
+    }
+    else if (id === 'trap') { f.fweak = Math.max(f.fweak || 0, 2); ev.push({ k: 'trap', n: 2 }); }
+    else if (id === 'step') { var sb = addBlock(s, f, v); ev.push({ k: 'block', n: sb, total: f.pBlock }); }
+    else if (id === 'nock') {
+      var nb = 1 + cd.add;
+      if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: f.turn + 1 };
+      ev.push({ k: 'nock', n: f.nock.n });
+    }
+    else if (id === 'sword') {
       var sw = v + cd.add + edge;
       ev.push({ k: 'dmg', n: hitFoe(f, sw) });
       if (sw >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
@@ -566,7 +678,7 @@
       var d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v);
       ev.push({ k: 'dmg', n: d1 + d2, hits: 2 });
       if (2 * v + edge >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
-      if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(f, 2), total: f.pBlock });
+      if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, 2), total: f.pBlock });
     }
     else if (id === 'long') {
       if (v === 1) {
@@ -587,7 +699,7 @@
       var bn = Math.max(0, Math.min(Math.floor(v / 2) + (cd.up ? 1 : 0) + edge, D.FIRE_MAX + (f.torchB || 0) - f.burn));
       f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn });
     }
-    else if (id === 'shield' || id === 'buckler') { var bk = addBlock(f, v); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
+    else if (id === 'shield' || id === 'buckler') { var bk = addBlock(s, f, v); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
     else if (id === 'cleaver') {
       var a = Math.floor(v / 2), b = v - a;
       f.dice.push({ v: a, on: -1, from: d }, { v: b, on: -1, from: d });
@@ -607,24 +719,75 @@
     } else if (id === 'net') { f.stun = true; ev.push({ k: 'stun' }); }
     else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 12) });
     else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
-    else if (id === 'thorns') { var tb = addBlock(f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
+    else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
   };
+
+  // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
+  function bowShot(s, f, c, cd, v, edge, ev) {
+    var id = cd.id, n;
+    // Nock: the next shot (this turn or next) deals more; the Long Bow's 2nd die keeps the same shot's bonus.
+    if (!(id === 'longbow' && f.lb[c] != null) && f.nock && f.nock.until >= f.turn) { f.nockOn = f.nock.n; f.nock = null; ev.push({ k: 'nocked', n: f.nockOn }); }
+    else if (!(id === 'longbow' && f.lb[c] != null)) f.nockOn = 0;
+    edge += f.nockOn || 0;
+    if (id === 'short') { n = v + edge; ev.push({ k: 'dmg', n: hitFoe(f, n) }); }
+    else if (id === 'cross') { n = v + edge; ev.push({ k: 'dmg', n: pierceFoe(f, n), pierce: true }); }
+    else if (id === 'acid') {
+      n = Math.ceil(v / 2) + edge;
+      ev.push({ k: 'dmg', n: hitFoe(f, n) });
+      // The hit lands first, then the new stacks.
+      var add = cd.up && v % 2 === 0 ? 1 : cd.up ? 2 : 1, was = f.corrode || 0;
+      f.corrode = Math.min(D.CORRODE_MAX, was + add);
+      ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode });
+    } else if (id === 'longbow') {
+      // One shot from 1 or 2 dice. The first die shoots at once (die -1; + full die); a second
+      // die on the same turn tops the shot up to half the sum (round up) +1 (+: +2). The top-up
+      // is never below 0 and is not a new hit (Weak and Corrode count once).
+      var first = f.lb[c];
+      if (first == null) {
+        f.lb[c] = v;
+        n = v - (cd.up ? 0 : 1) + edge;
+        ev.push({ k: 'dmg', n: hitFoe(f, n), shot: hitSize(f, n), lb: 1 });
+      } else {
+        var one = first - (cd.up ? 0 : 1) + edge;
+        n = Math.ceil((first + v) / 2) + (cd.up ? 2 : 1) + edge;
+        f.lb[c] = -1;
+        ev.push({ k: 'dmg', n: dmgFoe(f, Math.max(0, hitSize(f, n) - hitSize(f, one))), shot: hitSize(f, n), lb: 2, a: first });
+        if (one >= 6) n = 0;   // Wolf Tooth paid on the first die already
+      }
+    }
+    if (n >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+  }
 
   // What die d on card c would do now, in short words ('4 \u00d72, Weak \u22121 each = 6'), or ''.
   D.preview = function (s, d, c) {
     if (D.why(s, d, c)) return '';
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
-    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false;
-    r.ev.forEach(function (e) { if (e.k === 'dmg') dmg += e.n; else if (e.k === 'block') blk += e.n; else if (e.k === 'burn') burn += e.n; else if (e.k === 'throw') thrown = true; });
-    var out = [];
+    var c0 = f.corrode || 0;
+    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0;
+    r.ev.forEach(function (e) {
+      if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; }
+      else if (e.k === 'block') blk += e.n; else if (e.k === 'burn') burn += e.n; else if (e.k === 'throw') thrown = true;
+      else if (e.k === 'corrode') cor = e.n;
+      else if (e.k === 'nocked') nk = e.n;
+    });
+    var out = [], cr = c0 > 0 ? ' (Corrode +' + c0 + ')' : '';
     if (id === 'dual') out.push(v + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
+    else if (shot && shot.lb === 2) out.push('Long Bow: ' + shot.a + '+' + v + ' \u2192 ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; 2nd die: ' + v + '+X');
+    else if (id === 'cross') out.push('Deal ' + dmg + ' through Guard' + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (id === 'dodge') out.push('Dodge the next hit');
+    else if (id === 'trap') out.push('Foe Weak 2');
+    else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (thrown) out.push('Throw: ' + dmg + ', dodge all hits');
     else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
     if (blk || (clumsy && r.ev.some(function (e) { return e.k === 'block'; }))) out.push('block ' + blk + (clumsy ? ' (Clumsy \u22121)' : ''));
     if (burn) out.push('burn +' + burn);
+    if (cor) out.push('Corrode +' + cor);
+    if (nk) out.push('Nock +' + nk);
+    if (id === 'nock') out.push('next shot +' + (1 + D.card(t.gear[c]).add));
     return out.join(', ');
   };
 
@@ -681,21 +844,25 @@
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
-      var total = 0, blocked = 0;
+      var total = 0, blocked = 0, missed = 0;
       for (var i = 0; i < mv.x; i++) {
+        // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
+        if (f.evade) { f.evade = false; missed++; continue; }
         var bl = Math.min(f.pBlock, mv.n);
         f.pBlock -= bl;
         blocked += bl;
         total += mv.n - bl;
       }
       s.hp = Math.max(0, s.hp - total);
-      ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name });
+      ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x });
     } else if (mv.k === 'guard') { f.block = mv.n; ev.push({ k: 'guard', n: mv.n }); }
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
     else if (mv.k === 'hex') { f.hex = 1; ev.push({ k: 'hex' }); }
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
+    if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
+    if (!D.DODGE_KEEP) f.evade = false;
     f.step++;
     if (s.hp <= 0 && !f.fixed && has(s, 'bone') && !s.boneUsed) { s.boneUsed = true; s.hp = 1; ev.push({ k: 'saved' }); }
     if (s.hp <= 0 && s.level === D.ZEN) { s.hp = 1; ev.push({ k: 'zen' }); }
@@ -727,7 +894,7 @@
     else { var x = r(); out = [{ t: 'gear', id: gear() }, { t: 'gear', id: gear() }, { t: x < 0.35 ? 'heart' : x < 0.65 ? 'meal' : 'reroll' }]; }
     return out.map(function (o) {
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
-      if (o.t === 'art') return has(s, o.id) || s.arts.length >= D.MAX_ARTS ? { t: 'heart' } : o;
+      if (o.t === 'art') return has(s, o.id) || s.arts.length >= D.MAX_ARTS || (o.id === 'lantern' && s.cls === 'archer') ? { t: 'heart' } : o;
       if (o.t !== 'gear') return o;
       var have = indexOfGear(s, o.id);
       if (have < 0) return o;
@@ -847,15 +1014,15 @@
     var rooms = s.cleared.map(function (fl) {
       return fl.map(function (n) { return n < 0 ? '\u2715' : '\u25a0'; }).join('');
     }).filter(Boolean).join(' ');
-    var lv = D.LEVELS[s.level || 0], wp = s.weapon && s.weapon !== 'sword' ? D.weapon(s.weapon) : null;
-    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
+    var lv = D.LEVELS[s.level || 0], arch = s.cls === 'archer', wp = s.weapon && (s.weapon !== 'sword' || arch) ? D.weapon(s.weapon) : null;
+    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name : '') + (arch ? ' \u00b7 Archer' : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
       score: o.score, timeMs: s.elapsed, lines: ['Rooms ' + rooms].concat(s.restarts ? ['Restarts ' + s.restarts] : []) });
   };
   // { code, won, floor, score, time } or null.
   // The code may carry a level (R3-48213); Run.parseResult reads the plain form.
   D.parseResult = function (text) {
     text = String(text || '');
-    var m = /Code\s+(R[0-5Z]?[SDLF]?-\d{5,6})\b/i.exec(text), c = m && D.parseCode(m[1]);
+    var m = /Code\s+(R[0-5Z]?(?:A[SLXA]|[SDLF])?-\d{5,6})\b/i.exec(text), c = m && D.parseCode(m[1]);
     if (!c) return null;
     var r = Run.parseResult(text.replace(m[0], 'Code R-' + c.code.split('-')[1]), 'R');
     if (!r) return null;
@@ -895,6 +1062,7 @@
     for (var i = 0; i < o.gear.length; i++) if (!CARDS[o.gear[i].id]) return null;
     var c = D.parseCode(o.code);
     if (!o.weapon) o.weapon = c.weapon;
+    if (!o.cls) o.cls = c.cls;
     if (!o.rules) o.rules = c.rules;
     return o;
   };

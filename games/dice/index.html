@@ -69,6 +69,19 @@
       <symbol id="i-clumsy" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M13 4l-2 6 3 3-3 7"/></symbol>
       <symbol id="i-freeze" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></symbol>
       <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></symbol>
+      <symbol id="i-cls-warrior" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 7v9M9 10h6"/></symbol>
+      <symbol id="i-cls-archer" viewBox="0 0 24 24"><path d="M7 3c7 3 7 15 0 18M7 3v18M3 12h16M16 9l3 3-3 3M3 10l2 2-2 2"/></symbol>
+      <symbol id="i-shortbow" viewBox="0 0 24 24"><path d="M8 5c5 2 5 12 0 14M8 5v14M5 12h12M14 9.5l3 2.5-3 2.5"/></symbol>
+      <symbol id="i-longbow" viewBox="0 0 24 24"><path d="M6 2c9 4 9 16 0 20M6 2v20M3 12h18M18 9l3 3-3 3"/></symbol>
+      <symbol id="i-crossbow" viewBox="0 0 24 24"><path d="M4 8c4-3 12-3 16 0M4 8l8 3 8-3M12 4v16M9 20h6M12 4l-2 3M12 4l2 3"/></symbol>
+      <symbol id="i-acidbow" viewBox="0 0 24 24"><path d="M6 3c7 3 7 13 0 16M6 3v16M3 11h12M12 8.5l3 2.5-3 2.5"/><path d="M18 14c1.5 2 2.5 3 2.5 4.3a2.5 2.5 0 0 1-5 0c0-1.3 1-2.3 2.5-4.3z"/></symbol>
+      <symbol id="i-dodge" viewBox="0 0 24 24"><circle cx="15" cy="5" r="2"/><path d="M14 8l-3 5 3 3v5M11 13l-4 1M14 11l4 2M3 7h5M2 11h4M3 15h3"/></symbol>
+      <symbol id="i-trap" viewBox="0 0 24 24"><path d="M3 17h18M5 17l2-6 2 6M10 17l2-6 2 6M15 17l2-6 2 6M8 20h8"/></symbol>
+      <symbol id="i-corrode" viewBox="0 0 24 24"><path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.5 9 7 12 3z"/><path d="M10 13h.01M13 15h.01M12 11h.01" stroke-width="3"/></symbol>
+      <symbol id="i-step" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2"/><path d="M13 8v6l3 6M13 14l-4 6M13 10l4-1M13 10l-4 2M3 9l3 3-3 3"/></symbol>
+      <symbol id="i-nock" viewBox="0 0 24 24"><path d="M3 21 17 7M17 7l4-1-1 4M6 15l-3-1M9 18l1 3M5 19l-2 2"/></symbol>
+      <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+      <symbol id="i-art-hilt" viewBox="0 0 24 24"><path d="M19 3 10 12M6 10l8 8M8 16l-4 4M7 13l4 4"/><circle cx="4.5" cy="19.5" r="2"/></symbol>
       <symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
     </defs>
   </svg>
@@ -101,6 +114,8 @@
         <div class="levelbox">
           <div class="levels" id="levels" role="radiogroup" aria-label="Danger level"></div>
           <p class="note" id="level-rule"></p>
+          <div class="weapons classes" id="classes" role="radiogroup" aria-label="Class"></div>
+          <p class="note" id="class-rule"></p>
           <div class="weapons" id="weapons" role="radiogroup" aria-label="Starting weapon"></div>
           <p class="note" id="weapon-rule"></p>
         </div>
@@ -269,6 +284,24 @@
           </tbody>
         </table>
         <p class="muted"><b>Pick a weapon</b> on the start screen, under the levels. Sword is always open. Dual Swords open when you win a run, Long Sword when you win level 1, Fire Sword when you win level 2. A code with the weapon in it plays that weapon: RD-48213.</p>
+        <h3 class="howto-h" id="howto-archer">The Archer</h3>
+        <p class="muted"><b>Pick a class</b> on the start screen, above the weapons: <b>Warrior</b> (the hero above: 24 health, a sword, Shield, Cleaver, Torch) or <b>Archer</b> (20 health, a bow, Dodge, Trap, Step Back and Nock: 5 cards, one gear slot free). The Archer opens when you win a run. A code with the Archer in it plays the Archer: RAX-48213. The practice fight is the Warrior’s; the Archer’s first fight gives a short tip.</p>
+        <p class="muted"><b>Aim.</b> Once a turn, lift a die and tap <b>Aim</b> (the first box in your dice row). It comes back next turn with the same number. Use it then, or it is lost. Tap Aim again to take it back this turn.</p>
+        <table class="utable" aria-label="Archer cards">
+          <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
+          <tbody>
+            <tr><th>Short Bow</th><td>1–4</td><td>Deal the die. Twice a turn. +: three times.</td></tr>
+            <tr><th>Long Bow</th><td>any</td><td>One die: deal it −1. Add a 2nd die the same turn: the shot is half the sum (round up) +1 (4 + 5 → 6). +: one die deals it all; two dice, half +2.</td></tr>
+            <tr><th>Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+.</td></tr>
+            <tr><th>Acid Bow</th><td>odd</td><td>Deal half the die (round up), then Corrode +1. +: any die; Corrode +2 on odd, +1 on even.</td></tr>
+            <tr><th>Dodge</th><td>6</td><td>One hit of the foe’s next move misses you (a move that hits twice still lands once). Then it rests: ready again 3 turns later. +: takes 5–6 and blocks 1.</td></tr>
+            <tr><th>Trap</th><td>1–2</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. Then it rests 3 turns. +: takes 1–3.</td></tr>
+            <tr><th>Step Back</th><td>1–3</td><td>Block that much of the next hit. +: takes 1–4.</td></tr>
+            <tr><th>Nock</th><td>any</td><td>Your next bow shot, this turn or next, deals 1 more. +: 2 more.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
+        <p class="muted"><b>Heavy Hilt</b> (a curse, marked ✕): a run with Dual Swords starts with it. Every block you gain is 1 less. It takes an artifact slot and stays all run.</p>
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted">Each card takes one die a turn (some say twice). A foe’s Guard soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>

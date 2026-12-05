@@ -671,6 +671,108 @@ async function drag(page, from, to) {
     await page.click('#pause'); await page.click('#pz-cover');
   }
 
+  // ---- v1.23.0: the Archer (class pick, bows, Aim, Dodge, Trap, Corrode), Heavy Hilt ----
+  {
+    const lvSet = async (won, extra) => { await page.evaluate(([w, x]) => localStorage.setItem('og.dice.level.v1', JSON.stringify(Object.assign({ won: w, pick: 0 }, x || {}))), [won, extra]); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await page.waitForSelector('#cover.on'); };
+    const cls = () => page.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
+    const wps = () => page.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
+    const toCover = async () => { if (await page.isVisible('#pause')) { await page.click('#pause'); await page.click('#pz-cover'); } else if (await page.isVisible('#tocover')) await page.click('#tocover'); await page.waitForSelector('#cover.on'); };
+    const play = async (code) => { await toCover(); await page.fill('#code-in', code); await page.click('#codeform button'); await page.waitForSelector('#map.on'); await page.click('#go'); await page.waitForSelector('#fight.on'); };
+    await lvSet(-1);
+    check(await cls() === 'warrior+ archer-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open'), 'cover: the Archer is locked before a win: ' + await cls());
+    check(await wps() === 'sword+ dual- long- fire-', 'the Warrior keeps the v1.21 weapons');
+    await lvSet(0);
+    check(await cls() === 'warrior+ archer+', 'a run won opens the Archer');
+    await page.click('#classes [data-cls="archer"]');
+    check(await wps() === 'short+ longbow+ cross+ acid+' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: four bows: ' + await wps());
+    await page.click('#weapons [data-wp="cross"]');
+    check(/^RAX-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Crossbow.'), 'Crossbow picked: Daily ' + await page.textContent('#daily-code'));
+    await shot('dice-1-cover-class-bow-light-390', true);
+    await page.click('#classes [data-cls="warrior"]');
+    check(/^RS-\d{6}$/.test(await page.textContent('#daily-code')), 'back to the Warrior: its own pick (Sword) is kept: ' + await page.textContent('#daily-code'));
+    await page.click('#classes [data-cls="archer"]');
+    check(/^RAX-/.test(await page.textContent('#daily-code')), 'and the bow pick is kept');
+    // A typed Archer code plays even when locked, and needs no practice fight.
+    await lvSet(-1);
+    await page.evaluate(() => { localStorage.removeItem('og.dice.tut.v1'); localStorage.removeItem('og.dice.tipA.v1'); });
+    await page.fill('#code-in', 'ral-48213'); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    let s = await S();
+    check(s.code === 'RAL-48213' && s.cls === 'archer' && s.hp === 20 && s.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'a locked Archer code plays: ' + s.code + ', 20 health, 5 cards');
+    check(!(await page.evaluate(() => window.__dice.tut())), 'no practice fight for the Archer');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
+    await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
+    // Long Bow: 1 die then a 2nd die; the preview says the shot.
+    await setRun(`s.fight.dice = [{ v: 4, on: -1 }, { v: 5, on: -1 }, { v: 6, on: -1 }, { v: 2, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
+    await page.click('#tray .die[data-d="0"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 3; 2nd die: 4+X', 'Long Bow preview on one die: ' + await page.textContent('#gear .eq[data-c="0"] .pv'));
+    await page.click('#gear .eq[data-c="0"]');
+    await page.click('#tray .die[data-d="1"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Long Bow: 4+5 \u2192 6', 'Long Bow preview: 4+5 \u2192 6');
+    await shot('dice-3-bow-longbow-light-390');
+    await page.click('#gear .eq[data-c="0"]');
+    check((await S()).fight.hp === 34 && (await page.textContent('#msg')).includes('4 + 5 \u2192 a shot of 6'), 'Long Bow: 4 + 5 makes a 6 shot');
+    // Aim: lift the 6, tap Aim; it comes back next turn, marked.
+    await page.click('#tray .die[data-d="2"]');
+    check(await page.locator('#tray .aimslot.target').count() === 1, 'a lifted die lights the Aim slot');
+    await page.click('#tray .aimslot');
+    s = await S();
+    check(s.fight.aimV === 6 && await page.locator('#tray .aimslot.held').count() === 1 && (await page.textContent('#msg')).includes('waits for next turn'), 'Aim: the 6 waits in the Aim slot');
+    await page.click('#end');
+    s = await S();
+    const aimed = s.fight.dice.findIndex((x) => x.aim);
+    check(aimed >= 0 && s.fight.dice[aimed].v === 6 && await page.locator('#tray .die.aimed').count() === 1, 'next turn: the aimed 6 is back in the tray, marked');
+    // Dodge: a 6 makes one hit of the next move miss ("Dodged!"), then it rests 3 turns.
+    await setRun(`s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.pBlock = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.cd = {}; s.fight.aimV = null; s.fight.aimed = false;`);
+    const hpD = (await S()).hp;
+    await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="1"]');
+    check((await page.textContent('#me-fx')).includes('Dodge ready'), 'Dodge ready chip');
+    await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq[data-c="2"]');
+    check((await page.textContent('#foe-fx')).includes('Weak 2') && (await page.textContent('#intent-t')).length > 0, 'Trap: the foe shows Weak 2');
+    await page.click('#end');
+    await sleep(140);
+    await shotNow('dice-3-archer-dodge-light-390');
+    s = await S();
+    check(s.hp === hpD && (await page.textContent('#msg')).includes('Dodged!'), 'Dodged! no health lost');
+    check((await page.textContent('#gear .eq[data-c="1"]')).includes('Ready in 2') && (await page.textContent('#gear .eq[data-c="2"]')).includes('Ready in 2'), 'Dodge and Trap rest: Ready in 2');
+    await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="1"]', { force: true });
+    check((await page.textContent('#msg')).includes('ready again in 2'), 'a resting card says when it is ready');
+    // Acid Bow: Corrode chip with stacks; Aim slot; each bow card.
+    const bows = [['RAS-48213', 'short', 3], ['RAX-48213', 'cross', 5], ['RAA-48213', 'acid', 5]];
+    for (const [code, id, v] of bows) {
+      await play(code);
+      await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
+      await page.click('#tray .die[data-d="0"]');
+      const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
+      const want = { short: 'Deal 3', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
+      check(pv === want, id + ' preview: ' + pv);
+      await shot('dice-3-bow-' + id + '-light-390');
+      if (id === 'acid') {
+        await page.click('#gear .eq[data-c="0"]');
+        await page.click('#tray .die[data-d="1"]'); await page.click('#tray .aimslot');
+        check((await page.textContent('#foe-fx')).includes('Corrode 4') && await page.locator('#foe-fx .fx-chip.corrode svg').count() === 1 && await page.locator('#tray .aimslot.held').count() === 1, 'Corrode chip with stacks (4) and the Aim slot holding a 6');
+        await shot('dice-3-archer-aim-corrode-light-390');
+        await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-3-archer-aim-corrode-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
+      }
+    }
+    // Win as the Archer on the Bone King: share text, Stats per class and bow.
+    await play('RAX-48213');
+    const w0 = await page.evaluate(() => [Stats.summary('dice').sums.win_archer || 0, Stats.summary('dice').sums.win_cross || 0]);
+    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 6; s.fight.dice[0].on = -1;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
+    await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
+    const share = await page.textContent('#sharebox');
+    check(share.startsWith('Pip Climb \u00b7 Archer \u00b7 Crossbow\nCode RAX-48213\nWon'), 'share text names class and bow: ' + share.replace(/\n/g, ' | '));
+    const w1 = await page.evaluate(() => [Stats.summary('dice').sums.win_archer, Stats.summary('dice').sums.win_cross]);
+    check(w1[0] === w0[0] + 1 && w1[1] === w0[1] + 1, 'Stats: a win as Archer and with Crossbow');
+    // Heavy Hilt: a Dual Swords run shows the curse in the artifact row.
+    await play('RD-00042');
+    check(await page.locator('#me-arts button.curse[data-art="hilt"] .curse-mark').count() === 1, 'Dual Swords: Heavy Hilt with a curse mark');
+    await shot('dice-3-dual-hilt-light-390');
+    await toCover();
+  }
+
   // ---- 320 px ----
   const small = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const sp = await small.newPage();
@@ -702,6 +804,21 @@ async function drag(page, from, to) {
     await sp.reload(); await sp.tap('#resume');
     await sp.screenshot({ path: path.join(SHOTS, 'dice-3-play-dark-320.png') });
   }
+  // The Archer at 320: the Aim slot fits the dice row.
+  await sp.evaluate(() => { localStorage.setItem('og.theme.v1', 'light'); localStorage.removeItem('og.dice.v2'); });
+  await sp.reload();
+  if (await sp.isVisible('#pz-cover')) await sp.tap('#pz-cover');
+  await sp.fill('#code-in', 'RAA-48213'); await sp.click('#codeform button');
+  await sp.waitForSelector('#map.on'); await sp.tap('#go'); await sp.waitForSelector('#fight.on');
+  await sp.evaluate(() => { const s = window.__dice.get(); s.fight.corrode = 2; s.fight.dice.push({ v: 5, on: -1, aim: true }); localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+  await sp.reload(); await sp.tap('#resume');
+  await sp.waitForTimeout(400);
+  const afit = await sp.evaluate(() => {
+    const tr = document.getElementById('trayrow').getBoundingClientRect(), a = document.querySelector('#tray .aimslot').getBoundingClientRect();
+    return { sw: document.documentElement.scrollWidth, tb: tr.bottom, h: innerHeight, aw: a.width, ar: a.right };
+  });
+  check(afit.sw <= 320 && afit.tb <= afit.h + 2 && Math.round(afit.aw) === 40, '320 px Archer: Aim slot 40 px, no sideways scroll, dice row on screen ' + JSON.stringify(afit));
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-light-320.png') });
   await small.close();
 
   // ---- requests ----

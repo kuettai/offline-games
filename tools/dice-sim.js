@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, or AS/AL/AX/AA for the Archer's bows]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -10,7 +10,25 @@ function value(s) {
   const f = s.fight, inc = D.incoming(f), it = D.intent(f);
   // A dodge (Long Sword+ thrown) is worth the whole hit it stops.
   const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : 0;
-  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0);
+  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it);
+}
+// v1.23.0 Archer states (all 0 for the Warrior, so Warrior runs are unchanged):
+// a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
+function archer(f, it) {
+  const hit = it.k === 'hit' && !it.stun;
+  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + (f.corrode || 0) * Math.min(4, f.hp / 6) + (f.nock ? f.nock.n * 0.9 : 0);
+}
+// Aim: keep the unused die that fits your cards best (the highest one that fits any card).
+function aimLeft(s) {
+  const f = s.fight;
+  let top = -1, tv = 0;
+  f.dice.forEach((x, d) => {
+    if (D.cantAim(s, d)) return;
+    const fit = s.gear.some((g, c) => D.fits(D.needOf(s, c), x.v));
+    const v = fit ? x.v : 0;
+    if (v > tv) { tv = v; top = d; }
+  });
+  if (top >= 0) D.aim(s, top);
 }
 const UTIL = { cleaver: 1, coin: 1, stone: 1 };
 
@@ -47,10 +65,11 @@ function playTurn(s) {
   placeAll(s);
   if (s.phase === 'fight' && D.canReroll(s)) {
     const f = s.fight;
-    const free = s.gear.some((g, c) => { const cd = D.card(g); return (f.uses[c] || 0) < cd.per && !(cd.once && f.spent[c]); });
+    const free = s.gear.some((g, c) => { const cd = D.card(g); return (f.uses[c] || 0) < cd.per && !(cd.once && f.spent[c]) && !D.coolLeft(f, c); });
     const left = f.dice.map((x, i) => (x.on < 0 ? i : -1)).filter((i) => i >= 0);
     if (free && left.length) { D.reroll(s, left); placeAll(s); }
   }
+  if (s.phase === 'fight' && D.cls(s.cls).aim) aimLeft(s);
   if (s.phase === 'fight') D.endTurn(s);
 }
 

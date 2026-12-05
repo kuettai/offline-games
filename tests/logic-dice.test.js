@@ -479,8 +479,8 @@ test('keys, locked chests, elites and their rare gear', () => {
 });
 
 test('danger levels: codes carry the level; each adds one rule', () => {
-  assert.deepEqual(D.parseCode('r3-48213'), { code: 'R3-48213', seed: 48213, daily: false, level: 3, weapon: 'sword', rules: 1 });
-  assert.deepEqual(D.parseCode('RZ-261204'), { code: 'RZ-261204', seed: 261204, daily: true, level: 6, weapon: 'sword', rules: 1 });
+  assert.deepEqual(D.parseCode('r3-48213'), { code: 'R3-48213', seed: 48213, daily: false, level: 3, cls: 'warrior', weapon: 'sword', rules: 1 });
+  assert.deepEqual(D.parseCode('RZ-261204'), { code: 'RZ-261204', seed: 261204, daily: true, level: 6, cls: 'warrior', weapon: 'sword', rules: 1 });
   assert.equal(D.parseCode('R0-48213').code, 'R-48213', 'level 0 is the plain form');
   for (const bad of ['R6-48213', 'R9-48213', 'R348213', 'P3-48213']) assert.equal(D.parseCode(bad), null, bad);
   assert.equal(D.dailyCode(new Date(2026, 11, 4), 3), 'R3-261204');
@@ -729,9 +729,9 @@ function fightAt(code, dice, foe, step) {
 }
 
 test('v1.21.0 codes: a weapon letter after the level; no letter = Sword, old rules', () => {
-  assert.deepEqual(D.parseCode('R-48213'), { code: 'R-48213', seed: 48213, daily: false, level: 0, weapon: 'sword', rules: 1 });
-  assert.deepEqual(D.parseCode('rs-48213'), { code: 'RS-48213', seed: 48213, daily: false, level: 0, weapon: 'sword', rules: 2 });
-  assert.deepEqual(D.parseCode('R3D-48213'), { code: 'R3D-48213', seed: 48213, daily: false, level: 3, weapon: 'dual', rules: 2 });
+  assert.deepEqual(D.parseCode('R-48213'), { code: 'R-48213', seed: 48213, daily: false, level: 0, cls: 'warrior', weapon: 'sword', rules: 1 });
+  assert.deepEqual(D.parseCode('rs-48213'), { code: 'RS-48213', seed: 48213, daily: false, level: 0, cls: 'warrior', weapon: 'sword', rules: 2 });
+  assert.deepEqual(D.parseCode('R3D-48213'), { code: 'R3D-48213', seed: 48213, daily: false, level: 3, cls: 'warrior', weapon: 'dual', rules: 2 });
   assert.equal(D.parseCode('RZF-261204').level, D.ZEN);
   assert.equal(D.parseCode('RZF-261204').weapon, 'fire');
   assert.equal(D.parseCode('RL-261204').daily, true);
@@ -836,7 +836,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   s = fightAt('RD-48213', [3]); s.gear[0].up = true;
   const pb = s.fight.pBlock;
   D.place(s, 0, 0);
-  assert.equal(s.fight.pBlock - pb, 2);
+  assert.equal(s.fight.pBlock - pb, 1, 'v1.23.0: 2 - 1 for the Heavy Hilt');
   s = fightAt('RD-48213', [4]); s.gear[0].up = true;
   D.place(s, 0, 0); assert.equal(s.fight.pBlock, pb, 'a 4: no block');
   // Long Sword: 3+; + takes a 1: 6 damage, dodge all, gone for the fight.
@@ -901,4 +901,234 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
   // A fight won clears them.
   const w = D.newRun('RS-48213'); D.enter(w, 0); w.fight.hp = 1; w.fight.block = 0; D.place(w, 0, 0);
   assert.equal(w.snapTurn, null); assert.equal(w.snapFight, null);
+});
+
+// ---- v1.23.0: the Archer, Heavy Hilt ----
+// Bot runs of Warrior rules-2 codes, as v1.22.0 (743870a) played them. Dual Swords moved (Heavy Hilt).
+const PINNED_V122 = [['RS-48213', false, 2, 1270, 25], ['RL-12345', false, 2, 1130, 18], ['RF-261204', true, 3, 2610, 59], ['R3S-48213', false, 1, 704, 17]];
+const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
+
+test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
+  assert.deepEqual(D.parseCode('ras-48213'), { code: 'RAS-48213', seed: 48213, daily: false, level: 0, cls: 'archer', weapon: 'short', rules: 2 });
+  assert.deepEqual(['RAL-1', 'R3AX-48213', 'RZAA-261205'].map((c) => D.parseCode(c) && [D.parseCode(c).level, D.parseCode(c).weapon]), [null, [3, 'cross'], [D.ZEN, 'acid']]);
+  for (const bad of ['RA-48213', 'RAD-48213', 'RAF-48213', 'RX-48213', 'RA3S-48213', 'RSA-48213']) assert.equal(D.parseCode(bad), null, bad);
+  assert.equal(D.dailyCode(new Date(2026, 11, 5), 0, 'longbow'), 'RAL-261205');
+  assert.equal(D.dailyCode(new Date(2026, 11, 5), 2, 'cross'), 'R2AX-261205');
+  assert.equal(D.dailyCode(new Date(2026, 11, 5), 0, 'S'), 'RS-261205', 'a bare letter is the Warrior\u2019s');
+  assert.equal(D.dailyCode(new Date(2026, 11, 5), 1, 'short'), 'R1AS-261205');
+  assert.match(D.randomCode(() => 0.5, 0, 'acid'), /^RAA-\d{5}$/);
+  // Old codes and Warrior codes read as before.
+  assert.equal(D.parseCode('R-48213').rules, 1);
+  assert.equal(D.parseCode('R3-48213').cls, 'warrior');
+  for (const w of D.WEAPONS) assert.equal(D.parseCode('R' + w.ch + '-48213').weapon, w.id);
+  // Same map, foes and first dice as the old code (only the hero and rules 2 differ).
+  for (let i = 0; i < 30; i++) {
+    const n = String(i * 113).padStart(5, '0');
+    for (const b of D.BOWS) {
+      const base = D.newRun('R-' + n), t = D.newRun('RA' + b.ch + '-' + n);
+      for (let f = 1; f <= 3; f++) assert.deepEqual(D.floorMap(t.seed, f, 0), D.floorMap(base.seed, f, 0));
+      D.enter(base, 0); D.enter(t, 0);
+      assert.deepEqual(t.fight.dice, base.fight.dice);
+    }
+  }
+  // Share text names class and bow and reads back.
+  const s = D.newRun('R3AX-48213'); s.phase = 'over'; s.over = { won: true, floor: 3, score: 2000 };
+  const t = D.shareText(s);
+  assert.ok(t.startsWith('Pip Climb \u00b7 Level 3 \u00b7 Archer \u00b7 Crossbow\nCode R3AX-48213'), t);
+  assert.equal(D.parseResult(t).code, 'R3AX-48213');
+  assert.equal(D.parseResult(D.shareText(Object.assign(D.newRun('RAS-48213'), { phase: 'over', over: { won: false, floor: 2, score: 5 } }))).code, 'RAS-48213');
+  // Warrior bot runs are what v1.22.0 played; old codes too (PINNED, FINGERPRINT in the tests above).
+  assert.deepEqual(PINNED_V122.map(([c]) => { const r = bot(c); return [c, r.won, r.floor, r.score, r.turns]; }), PINNED_V122);
+  // A save from v1.22 (no cls) restores as the Warrior.
+  const old = D.newRun('RL-48213'); delete old.cls;
+  assert.equal(D.restore(JSON.parse(JSON.stringify(old))).cls, 'warrior');
+});
+
+test('v1.23.0 Archer start, Heavy Hilt on Dual Swords only', () => {
+  const a = D.newRun('RAL-48213');
+  assert.deepEqual([a.hp, a.maxHp, a.cls, a.arts], [20, 20, 'archer', []]);
+  assert.deepEqual(a.gear.map((g) => g.id), ['longbow', 'dodge', 'trap', 'step', 'nock']);
+  assert.ok(a.gear.length < D.MAX_GEAR, 'one gear slot free');
+  assert.deepEqual(D.newRun('R4D-48213').arts, ['hilt']);
+  for (const c of ['R-48213', 'RS-48213', 'RL-48213', 'RF-48213', 'RAS-48213']) assert.deepEqual(D.newRun(c).arts, [], c);
+  assert.ok(D.ARTS.hilt.curse && D.ART_IDS.indexOf('hilt') < 0, 'a curse, never offered');
+  // Every block gain is 1 less: Shield, Thorn Shield, Thick Boots, Iron Skin; with Clumsy too.
+  let s = fightAt('RD-48213', [3, 2]); s.gear.push({ id: 'thorns', up: false });
+  const b0 = s.fight.pBlock;
+  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock - b0, 2);
+  assert.deepEqual(D.place(s, 1, gi(s, 'thorns')).ev.map((e) => [e.k, e.n]), [['block', 1], ['dmg', 2]]);
+  s = fightAt('RD-48213', [3]); s.fight.clumsy = 2; D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 1, 'Clumsy and Hilt: 3 - 2');
+  const f1 = (arts) => { const r = D.newRun('RD-48213'); r.arts = r.arts.concat(arts); D.enter(r, 0); return r; };
+  assert.equal(f1(['boots']).fight.pBlock, 0);
+  assert.equal(f1(['iron', 'boots']).fight.pBlock, 2);
+  // It takes an artifact slot: at 5, no more are offered.
+  const full = D.newRun('RD-48213'); full.arts = ['hilt', 'rabbit', 'boots', 'spare', 'wolf'];
+  full.phase = 'reward'; full.at = 1;
+  assert.equal(full.arts.length, D.MAX_ARTS);
+  // The Lantern (Torch) is +5 health for the Archer, who has no Torch.
+  let seed = 0; while (!D.ROWS[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
+  let found = 0;
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  for (let i = seed; i < seed + 400 && !found; i++) {
+    const m = D.floorMap(i, 1), n = D.ROWS[1].find((x) => m.types[x] === 'chest');
+    if (n == null) continue;
+    const w = D.newRun('RS-' + String(i).padStart(5, '0')), ar = D.newRun('RAS-' + String(i).padStart(5, '0'));
+    for (const r of [w, ar]) { Object.assign(r, { keys: 1, at: 0, phase: 'map' }); D.enter(r, n); }
+    if (w.offer[1].t === 'art' && w.offer[1].id === 'lantern') { found = 1; assert.equal(ar.offer[1].t, 'heart'); }
+  }
+  D.GATE = G;
+  assert.ok(found, 'a chest that offers the Lantern');
+});
+
+test('v1.23.0 Aim: one die a turn waits for next turn, then must be used', () => {
+  const s = archerAt('RAS-48213', [6, 2, 5, 1]);
+  assert.equal(D.cantAim(fightAt('RS-48213', [3]), 0), 'Only the Archer can aim.');
+  assert.ok(D.aim(s, 0));
+  assert.equal(D.why(s, 0, 0), 'That die is used.');
+  assert.equal(D.cantAim(s, 1), 'You aimed a die this turn already.');
+  assert.ok(D.unaim(s) && D.aim(s, 2), 'take it back, aim another');
+  s.hp = 99; D.endTurn(s);
+  const f = s.fight, last = f.dice[f.dice.length - 1];
+  assert.deepEqual(last, { v: 5, on: -1, aim: true });
+  assert.equal(f.dice.length, 5, '4 rolled + the aimed one');
+  assert.equal(D.cantAim(s, f.dice.length - 1), 'This die was aimed last turn. Use it now.');
+  // Rolls keep their index: the 4 rolled dice are the same as a Warrior's on this code.
+  const w = D.newRun('R-48213'); D.enter(w, 0);
+  const a = D.newRun('RAS-48213'); D.enter(a, 0);
+  assert.deepEqual(a.fight.dice, w.fight.dice);
+  // Not used: lost at the end of that turn.
+  D.endTurn(s); assert.ok(!s.fight.dice.some((x) => x.aim));
+});
+
+test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
+  // Dodge: a 6; one hit of the next move misses; a 2-hit move still lands once.
+  let s = archerAt('RAS-48213', [5, 6], 'bat', 0);
+  const dg = gi(s, 'dodge');
+  assert.match(D.why(s, 0, dg), /takes a 6/);
+  assert.deepEqual(D.place(s, 1, dg).ev, [{ k: 'evade' }]);
+  const it = D.intent(s.fight);
+  assert.equal(D.incoming(s.fight), it.n * (it.x - 1));
+  s.hp = 50; s.fight.pBlock = 0;
+  const ev = D.endTurn(s).find((e) => e.k === 'hurt');
+  assert.deepEqual([ev.dodged, ev.n, s.hp], [1, it.n, 50 - it.n]);
+  // Rests 3 turns: used on turn 1, ready on turn 4.
+  assert.equal(D.coolLeft(s.fight, dg), 2);
+  s.fight.dice[0].v = 6;
+  assert.equal(D.why(s, 0, dg), 'Dodge is ready again in 2 turns.');
+  s.hp = 50; D.endTurn(s); s.hp = 50; D.endTurn(s);
+  s.fight.dice[0].v = 6;
+  assert.equal(D.why(s, 0, dg), '', 'turn 4: ready');
+  // Only the next move: a Dodge before a Guard is gone after it.
+  s = archerAt('RAS-48213', [6], 'slime', 1);
+  D.place(s, 0, gi(s, 'dodge')); D.endTurn(s);
+  assert.equal(s.fight.evade, false);
+  // Dodge+: 5-6 and block 1.
+  s = archerAt('RAS-48213', [5]); s.gear[gi(s, 'dodge')].up = true;
+  assert.deepEqual(D.place(s, 0, gi(s, 'dodge')).ev.map((e) => e.k), ['evade', 'block']);
+  assert.equal(s.fight.pBlock, 1);
+  // Trap: 1-2; the foe's hits deal 1 less for its next 2 moves; rests 3 turns.
+  s = archerAt('RAS-48213', [2], 'rat', 0);
+  const before = D.intent(s.fight).n;
+  D.place(s, 0, gi(s, 'trap'));
+  assert.equal(D.intent(s.fight).n, before - 1);
+  s.hp = 50; s.fight.pBlock = 0; D.endTurn(s);
+  assert.equal(s.hp, 50 - (before - 1));
+  assert.equal(s.fight.fweak, 1);
+  s.hp = 50; D.endTurn(s); assert.equal(s.fight.fweak, 0);
+  assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 1);
+  // Step Back: 1-3 block; + 1-4.
+  s = archerAt('RAS-48213', [3, 4]);
+  D.place(s, 0, gi(s, 'step')); assert.equal(s.fight.pBlock, 3);
+  assert.ok(D.why(s, 1, gi(s, 'step')));
+  s.gear[gi(s, 'step')].up = true; s.fight.uses = {};
+  assert.equal(D.why(s, 1, gi(s, 'step')), '');
+  // Nock: any die; the next bow shot (this turn or next) +1, then it is used; + gives 2.
+  s = archerAt('RAS-48213', [1, 2, 3]);
+  assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
+  D.place(s, 0, gi(s, 'nock'));
+  assert.equal(D.preview(s, 1, 0), 'Deal 3, Nock +1');
+  assert.equal(D.place(s, 1, 0).ev[1].n, 3, 'Short Bow 2 + 1');
+  assert.equal(D.place(s, 2, 0).ev[0].n, 3, 'the second shot has no Nock');
+  s = archerAt('RAS-48213', [4, 3]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);
+  assert.ok(s.fight.nock, 'kept for next turn');
+  s.hp = 50; D.endTurn(s);
+  assert.equal(s.fight.nock, null, 'gone after next turn');
+});
+
+test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (Corrode)', () => {
+  // Short Bow: 1-4, twice a turn; + three times.
+  let s = archerAt('RAS-48213', [4, 3, 2, 5]);
+  assert.ok(D.why(s, 3, 0));
+  D.place(s, 0, 0); D.place(s, 1, 0);
+  assert.equal(s.fight.hp, 99 - 7);
+  assert.match(D.why(s, 2, 0), /used twice/);
+  s.gear[0].up = true; assert.equal(D.why(s, 2, 0), '', 'Short Bow+: a third shot');
+  // Long Bow: 1 die deals it -1; a 2nd die the same turn makes the shot ceil(sum/2)+1.
+  s = archerAt('RAL-48213', [4, 5, 6]);
+  assert.equal(D.preview(s, 0, 0), 'Deal 3; 2nd die: 4+X');
+  D.place(s, 0, 0); assert.equal(s.fight.hp, 96);
+  assert.equal(D.preview(s, 1, 0), 'Long Bow: 4+5 \u2192 6');
+  D.place(s, 1, 0); assert.equal(s.fight.hp, 93, '6 in all');
+  assert.match(D.why(s, 2, 0), /used/);
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (const up of [false, true]) {
+    const t = archerAt('RAL-48213', [a, b]); t.gear[0].up = up;
+    D.place(t, 0, 0); D.place(t, 1, 0);
+    assert.equal(99 - t.fight.hp, Math.ceil((a + b) / 2) + (up ? 2 : 1), a + '+' + b + (up ? '+' : ''));
+    const o = archerAt('RAL-48213', [a]); o.gear[0].up = up; D.place(o, 0, 0);
+    assert.equal(99 - o.fight.hp, up ? a : a - 1);
+  }
+  // Weak counts once on a 2-dice shot: 4+5 -> 6 - 1 = 5.
+  s = archerAt('RAL-48213', [4, 5]); s.fight.weak = 2; D.place(s, 0, 0); D.place(s, 1, 0);
+  assert.equal(99 - s.fight.hp, 5);
+  // Crossbow: 4-6 (+ 3-6), through the foe's Guard (the Guard stays).
+  s = archerAt('RAX-48213', [3, 5]); s.fight.block = 4;
+  assert.ok(D.why(s, 0, 0));
+  assert.equal(D.preview(s, 1, 0), 'Deal 5 through Guard');
+  D.place(s, 1, 0); assert.deepEqual([s.fight.hp, s.fight.block], [94, 4]);
+  s.gear[0].up = true; s.fight.uses = {}; assert.equal(D.why(s, 0, 0), '');
+  // Acid Bow: odd, deal ceil(die/2), then Corrode +1 (5 at most); every later hit +Corrode.
+  s = archerAt('RAA-48213', [5, 4, 3]);
+  assert.ok(D.why(s, 1, 0));
+  assert.equal(D.preview(s, 0, 0), 'Deal 3, Corrode +1');
+  D.place(s, 0, 0);
+  assert.deepEqual([s.fight.hp, s.fight.corrode], [96, 1], 'the hit lands before its stack');
+  D.place(s, 2, gi(s, 'step'));
+  s.gear.push({ id: 'hammer', up: false }); s.fight.dice.push({ v: 5, on: -1 });
+  D.place(s, 3, gi(s, 'hammer'));
+  assert.equal(s.fight.hp, 96 - 9, 'Hammer 5+3, Corrode +1');
+  s.fight.corrode = 5; s.fight.uses = {}; s.fight.dice.push({ v: 1, on: -1 });
+  D.place(s, 4, 0); assert.equal(s.fight.corrode, 5, 'capped at 5');
+  // Acid Bow+: any die; odd +2, even +1.
+  for (const [v, add] of [[1, 2], [2, 1], [5, 2], [6, 1]]) {
+    const t = archerAt('RAA-48213', [v]); t.gear[0].up = true; D.place(t, 0, 0);
+    assert.deepEqual([99 - t.fight.hp, t.fight.corrode], [Math.ceil(v / 2), add], 'Acid+ ' + v);
+  }
+  // Burn is not a hit: no Corrode on it.
+  s = archerAt('RAA-48213', []); s.fight.corrode = 3; s.fight.burn = 2; s.hp = 50; D.endTurn(s);
+  assert.equal(s.fight.hp, 97);
+  // Oiled Edge and Wolf Tooth work on bows.
+  s = archerAt('RAX-48213', [6]); s.arts = ['edge', 'wolf']; s.hp = 10;
+  D.place(s, 0, 0); assert.deepEqual([s.fight.hp, s.hp], [92, 11]);
+});
+
+test('v1.23.0 Archer: kills end the fight, save and restore mid-fight with Aim', () => {
+  for (const [code, v] of [['RAS-48213', 2], ['RAL-48213', 5], ['RAX-48213', 4], ['RAA-48213', 3]]) {
+    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = v;
+    const r = D.place(s, 0, 0);
+    assert.ok(r.ev.some((e) => e.k === 'won'), code);
+    assert.equal(s.fight, null);
+  }
+  const s = D.newRun('RAS-48213'); D.enter(s, 0); D.aim(s, 0);
+  const r = D.restore(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual([r.cls, r.fight.aimV, r.fight.aimed], ['archer', s.fight.dice[0].v, true]);
+  r.hp = 99; D.endTurn(r);
+  assert.ok(r.fight.dice.some((x) => x.aim));
+});
+
+test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Sword', () => {
+  for (const b of D.BOWS) {
+    const r = sim(60, 0, 0, 'A' + b.ch);
+    console.log('Archer ' + b.name + ' L0: ' + r.winPct + '%');
+    assert.ok(r.winPct >= 8 && r.winPct <= 45, b.name + ': ' + r.winPct);
+  }
 });

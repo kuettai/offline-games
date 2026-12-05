@@ -42,12 +42,30 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   takes one die a turn unless it says twice; some work once a fight. The foe
   shows its next move (hit, guard, rage, heal, hex). End turn: burn ticks, then
   the foe moves, your Block soaks its hits, and you roll again.
-- **Starting weapon** (v1.21.0; cover, under the levels; `og.dice.level.v1` `wpn`): the first card. Sword (any:
+- **Starting weapon** (v1.21.0, the Warrior's; cover, under the levels; `og.dice.level.v1` `wpn`): the first card. Sword (any:
   deal it; +1); Dual Swords (1-4: hit twice for the die; +: a 1-3 also blocks 2); Long Sword (3+: deal it; +: also takes
   a 1: thrown, 6 damage, dodge every hit this turn, gone for the fight); Fire Sword (even: burn half the die; +: any die,
   burn half +1; the sword lifts burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top). Opens: Sword always, Dual Swords
   after a run won, Long Sword after level 1 won, Fire Sword after level 2 won (`D.WEAPONS[].open` vs the best level won).
   Oiled Edge and Wolf Tooth work on any starting sword (Dual: +1 on the first hit; Fire: +1 burn).
+- **Classes** (v1.23.0; cover, above the weapons; `og.dice.level.v1` `cls`, the Warrior's pick `wpn`, the Archer's `bow`):
+  `D.CLASSES` = Warrior (24 health; weapon + Shield, Cleaver, Torch; the v1.21 hero, unchanged) and Archer (20 health;
+  bow + Dodge, Trap, Step Back, Nock: 5 cards, one gear slot free; opens after a run won, `open: 0`). A typed code plays its
+  class even if locked. The practice fight is the Warrior's; the first Archer fight says a tip (`og.dice.tipA.v1`).
+  A third class adds an entry to `D.CLASSES` (its `weapons`, `kit`, `hp`), a letter to `CODE_RE`, and its cards.
+- **Archer** (v1.23.0): **Aim** (`D.aim` / `D.unaim` / `D.cantAim`): once a turn one unused die goes to the Aim slot
+  (`die.on = D.AIM`, `f.aimV`); next turn it is pushed after the rolled dice (`aim: true`), so roll indexes never move; unused, it
+  is lost. **Dodge** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
+  `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
+  Dodge and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
+  **Step Back** (1-3 block; +: 1-4). **Nock** (any; next bow shot this turn or next +1; +: +2; `f.nock`).
+  Bows (`D.BOWS`): Short Bow (1-4, deal it, twice; +: three times), Long Bow (1 die: die-1; a 2nd die the same turn tops the
+  shot up to ceil(sum/2)+1; +: die / +2; Weak, Corrode and Nock count once a shot), Crossbow (4-6, through Guard; +: 3-6),
+  Acid Bow (odd: ceil(die/2), then Corrode +1; +: any die, odd +2 / even +1). **Corrode** (`f.corrode`, cap `D.CORRODE_MAX` 5):
+  +1 per stack on every hit the foe takes (not burn), the hit first, then the stack. Oiled Edge and Wolf Tooth work on bows;
+  the Lantern is offered to the Archer as +5 health. Rewards: the same pool and offers as the Warrior.
+- **Heavy Hilt** (v1.23.0): a curse artifact (`D.ARTS.hilt`, `curse`, not in `D.ART_IDS` so never offered). Every run started
+  with Dual Swords (rules 2) holds it in slot 1 of 5: every block you gain -1 (cards, Dual Swords+, Thick Boots, Iron Skin).
 - **Statuses** (v1.21.0, rules 2 only; `D.FX` beside each foe's moves, same length, so maps are unchanged): Weak (your
   card hits -1 each), Clumsy (card block -1 a use; not Thick Boots / Iron Skin), Frozen (next turn one usable card,
   `mix(seed, 9, floor, room, turn)`, takes no die). The number is your turns. Shown in the red box ("+ Weak 2") and as
@@ -73,7 +91,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Codes**: `R-` + 5 digits, Daily `R-yymmdd` (js/run.js); a level adds its mark (`R3-`, `RZ-`); a weapon adds its
   letter after the level (v1.21.0: `RS-` Sword, `RD-`, `RL-`, `RF-`; `R3D-48213`). A code with a letter plays rules 2
   (the status moves); a code with none is the Sword on rules 1, exactly as v1.20 (tests pin both). New run and Daily
-  always add the letter.
+  always add the letter. v1.23.0: the Archer is `A` + a bow letter after the level (`RAS-` Short Bow, `RAL-` Long Bow,
+  `RAX-` Crossbow, `RAA-` Acid Bow; `R3AX-48213`); bow letters are read only after the `A`, so they never clash with S/D/L/F.
+  Archer codes play rules 2. Parse/format live in `dice.js` (`CODE_RE`, `D.parseCode`, `withLevel`); `js/run.js` stays
+  game-neutral (digits, daily, share, paste). Same map, foes and dice as the same number on any letter (tests).
   v1.19.0 changed what codes make once, before any were shared. The same code gives the
   same map, foes, offers and dice. A die is `Dice.roll(seed, floor, room, turn, die index)`,
   so extra dice or what you did earlier never shift a roll. NEVER change
@@ -95,7 +116,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Balance**: `node tools/dice-sim.js 500 [level] [weapon letter]` (a greedy bot, one move of lookahead).
   v1.21.0, 500 codes, runs won L0 / L3: old codes 32.4 / 8.4%; Sword 24.8 / 4.6; Dual Swords 36.4 / 10.8;
   Long Sword 22.6 / 4.6; Fire Sword 22.8 / 7.2.
-- **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`).
+  v1.23.0 (Dodge 6, rests 3, Step Back 1-3), 500 codes, L0 / L3: Short Bow 20.4 / 4.2%; Long Bow 24.6 / 4.8; Crossbow 30.8 / 6.6;
+  Acid Bow 34.0 / 7.4; Dual Swords with Heavy Hilt 26.2 / 5.0 (was 36.4 / 10.8). Weapon arg `AS` `AL` `AX` `AA` for bows.
+- **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
+  (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
 
 ## Files
 

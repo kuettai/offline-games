@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var D = window.Dice, R = window.Run;
-  var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1';
+  var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1', TIP_A_KEY = 'og.dice.tipA.v1';
   var $ = function (id) { return document.getElementById(id); };
   var dd = $('dd');
 
@@ -42,9 +42,19 @@
   // Level n opens when level n-1 is won; Zen is always open.
   function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
   function lvPick() { var p = lvRead().pick; return lvOpen(p) ? p : 0; }
+  // Classes (v1.23.0): Warrior always; Archer opens with a run won (D.CLASSES[].open). Kept as `cls`.
+  function clsOpen(k) { return k.open < 0 || lvRead().won >= k.open; }
+  function clsPick() { var k = D.cls(lvRead().cls || 'warrior'); return clsOpen(k) ? k.id : 'warrior'; }
   // Starting weapons (v1.21.0): Sword always; the others open with a win (D.WEAPONS[].open).
-  function wpOpen(w) { return w.open < 0 || lvRead().won >= w.open; }
-  function wpPick() { var w = D.weapon(lvRead().wpn || 'sword') || D.WEAPONS[0]; return wpOpen(w) ? w.id : 'sword'; }
+  // The Warrior's pick is kept as `wpn`, the Archer's bow as `bow`.
+  function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || lvRead().won >= w.open); }
+  function wpPick() {
+    var k = clsPick(), lv = lvRead(), w = D.weapon(k === 'archer' ? lv.bow || 'short' : lv.wpn || 'sword');
+    if (!w || w.cls !== k || !wpOpen(w)) w = D.cls(k).weapons[0];
+    return w.id;
+  }
+  function tipSeen() { try { return localStorage.getItem(TIP_A_KEY) === '1'; } catch (e) { return true; } }
+  function setTipSeen() { try { localStorage.setItem(TIP_A_KEY, '1'); } catch (e) { /* ignore */ } }
   function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
   function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
   function live() { return S && S.phase !== 'over'; }
@@ -135,6 +145,11 @@
     move($('me-block'), [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], 260, delay);
     play($('me-block'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--pencil)', offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], 320, delay);
   }
+  // Dodge (v1.23.0): "Dodged!" floats up and you step aside.
+  function dodgeMe() {
+    floatText($('me-hp'), 'Dodged!', 'block', 60);
+    move($('me-row'), [{ transform: 'none' }, { transform: 'translateX(-14px) skewX(-6deg)', offset: 0.35 }, { transform: 'translateX(4px)', offset: 0.75 }, { transform: 'none' }], 320, 60);
+  }
   function healMe(n, delay) { if (n > 0) floatText($('me-hp'), '+' + n, 'heal', delay); }
   // The die you placed flies from where it was into the card's slot and clicks in.
   function flyIn(c, from) {
@@ -218,20 +233,33 @@
     $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '');
     $('new-sub').textContent = l.n ? l.name + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
   }
+  function renderClasses() {
+    var pick = clsPick();
+    $('classes').innerHTML = D.CLASSES.map(function (k) {
+      var open = clsOpen(k);
+      return '<button type="button" role="radio" data-cls="' + k.id + '" aria-checked="' + (k.id === pick) + '"' + (open ? '' : ' disabled') +
+        ' aria-label="' + esc(k.name + (open ? '' : ', locked: win a run first')) + '">' + ic(open ? 'cls-' + k.id : 'lock') + '<span>' + esc(k.name) + '</span></button>';
+    }).join('');
+    var k = D.cls(pick);
+    $('class-rule').innerHTML = '<b>' + esc(k.name) + '.</b> ' + esc(k.rule) +
+      D.CLASSES.filter(function (x) { return !clsOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': win a run to open.'; }).join('');
+  }
   function renderWeapons() {
     var pick = wpPick();
-    $('weapons').innerHTML = D.WEAPONS.map(function (w) {
+    $('weapons').setAttribute('aria-label', clsPick() === 'archer' ? 'Bow' : 'Starting weapon');
+    $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
       var open = wpOpen(w), why = w.open === 0 ? 'win a run first' : 'win level ' + w.open + ' first';
       return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
         ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock') + '<span>' + esc(w.name) + '</span></button>';
     }).join('');
     var w = D.weapon(pick);
     $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + esc(w.rule) +
-      D.WEAPONS.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + (x.open === 0 ? 'win a run' : 'win level ' + x.open) + ' to open.'; }).join('');
+      D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + (x.open === 0 ? 'win a run' : 'win level ' + x.open) + ' to open.'; }).join('');
   }
   function renderCover() {
     if (window.DiceArt) DiceArt.cover($('art-cover'));
     renderLevels();
+    renderClasses();
     renderWeapons();
     var today = D.dailyCode(undefined, lvPick(), wpPick()), dt = D.codeDate(today);
     $('daily-day').textContent = D.dayLabel(dt);
@@ -258,7 +286,7 @@
     if (!c) return false;
     if (live() && S.code !== c.code && !window.confirm('Start run ' + c.code + '? Your run ' + S.code + ' will be lost.')) return false;
     if (live() && S.code === c.code) { S.paused = false; save(); render(); return true; }
-    if (!tutDone()) { startTutorial(c.code); return true; }
+    if (!tutDone() && c.cls !== 'archer') { startTutorial(c.code); return true; }   // the practice fight is the Warrior's
     S = D.newRun(c.code, Date.now());
     mapSel = 0;
     save();
@@ -319,7 +347,7 @@
   function artsRow(s) {
     return (s.arts || []).map(function (id) {
       var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
-      return '<button type="button" data-art="' + id + '"' + (used ? ' class="used"' : '') + ' aria-label="' + esc(a.name + ': ' + a.text + (used ? ' Used.' : '')) + '" title="' + esc(a.name) + '">' + ic('art-' + id) + '</button>';
+      return '<button type="button" data-art="' + id + '"' + (used ? ' class="used"' : a.curse ? ' class="curse"' : '') + ' aria-label="' + esc(a.name + ': ' + a.text + (used ? ' Used.' : '')) + '" title="' + esc(a.name) + '">' + ic('art-' + id) + (a.curse ? '<i class="curse-mark" aria-hidden="true">\u2715</i>' : '') + '</button>';
     }).join('');
   }
   function artTap(e) {
@@ -381,6 +409,8 @@
     if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
     if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
     else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
+    if (f.nock) h += '<span class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
+    if (f.evade) h += '<span class="st-chip good" aria-label="Dodge ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Dodge ready</span>';
     return h;
   }
 
@@ -400,7 +430,9 @@
     cut.style.left = (100 * f.hp / f.max) + '%';
     cut.style.width = (100 * Math.max(0, dealt) / f.max) + '%';
     $('foe-hp').innerHTML = '<b>' + f.hp + '</b> / ' + f.max + (dealt > 0 ? ' <span class="minus">\u2212' + dealt + '</span>' : '');
-    $('foe-fx').innerHTML = (f.block ? '<span class="fx-chip guard">Guard ' + f.block + '</span>' : '') + (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '');
+    $('foe-fx').innerHTML = (f.block ? '<span class="fx-chip guard">Guard ' + f.block + '</span>' : '') + (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
+      (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
+      (f.fweak ? '<span class="fx-chip fweak" title="Weak: its hits deal 1 less" aria-label="Foe Weak ' + f.fweak + ': its hits deal 1 less">' + ic('weak') + 'Weak ' + f.fweak + '</span>' : '');
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
     $('intent-ic').setAttribute('href', '#i-' + (it.stun ? 'net' : INTENT_IC[it.k]));
@@ -438,9 +470,9 @@
     var s = cur(), f = s.fight, h = '';
     var step = T ? TUT[tutStep] : null;
     s.gear.forEach(function (g, c) {
-      var cd = D.card(g), uses = f.uses[c] || 0, spent = (cd.once && f.spent[c]) || uses >= cd.per;
-      var on = null;
-      f.dice.forEach(function (x) { if (x.on === c) on = x; });
+      var cd = D.card(g), uses = f.uses[c] || 0, rest = D.coolLeft(f, c), spent = (cd.once && f.spent[c]) || uses >= cd.per || rest > 0;
+      var on = null, ons = [];
+      f.dice.forEach(function (x) { if (x.on === c) { on = x; ons.push(x); } });
       var frozen = f.frozen === c, thrown = !!(f.thrown && f.thrown[c]);
       var cls = 'eq ' + cd.kind + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
@@ -450,12 +482,16 @@
       if (g.id === 'cleaver') {
         var kids = f.dice.filter(function (x) { return x.from != null && on && f.dice[x.from] === on; });
         slot = '<div class="slot two">' + (kids.length ? kids.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') : '<span>?</span><span>?</span>') + '</div>';
+      } else if (cd.two) {
+        // Long Bow: 1 or 2 dice make one shot.
+        slot = '<div class="slot two">' + [0, 1].map(function (k) { return ons[k] ? '<span class="v">' + ons[k].v + '</span>' : '<span>' + (k ? '+?' : '?') + '</span>'; }).join('') + '</div>';
+        if (ons.length) on = ons[0];
       } else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
       var text = thrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
-      var usesT = cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
-      var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
+      var usesT = cd.cool ? (rest ? '' : 'then rests ' + cd.cool + ' turns') : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c);
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (rest ? ', ready in ' + rest + ' turns' : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
         '<span class="eq-h">' + ic(cd.icon) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
         slot + '<p>' + text + '</p>' + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
@@ -480,7 +516,7 @@
       if (x.on >= 0) { if (x.from == null) gaps.push(items.length); items.push('gap'); return; }
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
-      items.push('<button type="button" class="die' + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (marked ? ', to re-roll' : '') + '">' + pips(x.v) + '</button>');
+      items.push('<button type="button" class="die' + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.aim ? ', aimed last turn: use it this turn' : '') + (marked ? ', to re-roll' : '') + '">' + pips(x.v) + '</button>');
     });
     // Keep a gap for each used rolled die while the row has room; drop the rest.
     var max = Math.max(4, s.dice), out = [];
@@ -489,10 +525,35 @@
       if (it === 'gap') { if (extra > 0) { extra--; return; } out.push('<span class="die-gap" aria-hidden="true"></span>'); }
       else out.push(it);
     });
-    tray.innerHTML = out.join('');
+    tray.innerHTML = aimSlot(s) + out.join('');
     tray.classList.toggle('rolled', !!rolled && fxOn());
     tray.classList.toggle('rr', !!rr);
     renderReroll();
+  }
+  // The Archer's Aim slot (v1.23.0): first in the tray. Holds the die kept for next turn.
+  function aimSlot(s) {
+    if (T || !D.cls(s.cls).aim) return '';
+    var f = s.fight, can = sel >= 0 && !D.cantAim(s, sel), held = f.aimed && f.aimV != null;
+    return '<button type="button" class="aimslot' + (held ? ' held' : '') + (can ? ' target' : sel >= 0 ? ' nofit' : '') + '" data-aim="1" aria-label="' +
+      esc(held ? 'Aim: a ' + f.aimV + ' kept for next turn. Tap to take it back.' : 'Aim: keep one die for next turn. ' + (f.aimed ? 'Used this turn.' : 'Lift a die, then tap here.')) + '">' +
+      (held ? '<span class="die sm" aria-hidden="true">' + pips(f.aimV) + '</span>' : ic('aim')) + '<small>' + (held ? 'next turn' : 'Aim') + '</small></button>';
+  }
+  function tapAim() {
+    var s = cur();
+    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (sel >= 0) {
+      var why = D.cantAim(s, sel);
+      if (why) { say(why, 'spot'); shake(document.querySelector('.aimslot')); return; }
+      var v = s.fight.dice[sel].v;
+      D.aim(s, sel);
+      sel = -1;
+      save();
+      renderGear(); renderTray();
+      say('Aimed: the ' + v + ' waits for next turn. Use it then, or it is lost.');
+      return;
+    }
+    if (s.fight.aimed && D.unaim(s)) { save(); renderGear(); renderTray(); say('Aim taken back. The die is in your tray.'); return; }
+    say(s.fight.aimed ? 'You aimed a die this turn already.' : 'Aim: lift a die, then tap Aim. It comes back next turn with the same number. Once a turn.');
   }
   function firstDie(f, v) {
     for (var i = 0; i < f.dice.length; i++) if (f.dice[i].on < 0 && f.dice[i].v === v) return i;
@@ -503,7 +564,10 @@
     var s = cur(), f = s.fight;
     if (T) return;
     var n = f.dice.length;
-    if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Put dice on your gear, then End turn.');
+    if (first && s.cls === 'archer' && !tipSeen()) {
+      setTipSeen();
+      say('Archer tip: lift a die and tap Aim to keep it for next turn. Dodge (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
+    } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.'));
     renderTray(true);
   }
@@ -550,12 +614,22 @@
     var dieEl = document.querySelector('#tray .die[data-d="' + d + '"]');
     var from = drag0 || (dieEl && dieEl.getBoundingClientRect());
     drag0 = null;
+    var dv = s.fight.dice[d] && s.fight.dice[d].v;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     sel = -1;
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
-      if (e.k === 'dmg') { words.push(D.card(s.gear[c]).name + (e.hits === 2 ? ' hits twice: ' : ' hits for ') + e.n + '.'); hits.push(e.n); }
+      if (e.k === 'dmg') {
+        var nm = D.card(s.gear[c]).name;
+        words.push(e.lb === 2 ? nm + ': ' + e.a + ' + ' + dv + ' \u2192 a shot of ' + e.shot + '.' : nm + (e.hits === 2 ? ' hits twice: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Add a 2nd die for a bigger shot.' : '.'));
+        hits.push(e.n);
+      }
+      else if (e.k === 'nock') words.push('Nocked: your next bow shot (this turn or next) deals ' + e.n + ' more.');
+      else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
+      else if (e.k === 'evade') words.push('Dodge ready: one hit of the foe\u2019s next move misses.');
+      else if (e.k === 'trap') words.push('Trap! The foe is Weak for 2 moves: its hits deal 1 less.');
+      else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
@@ -618,9 +692,11 @@
     ev.forEach(function (e) {
       if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }
       else if (e.k === 'hurt') {
-        words.push(foe + ': ' + e.name + '. ' + (e.n ? (e.blocked ? 'You block ' + e.blocked + ', lose ' + e.n + '.' : 'You lose ' + e.n + '.') : 'You block it all.'));
+        words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged!' + (e.x > 1 ? ' One hit misses.' : '') + ' ' : '') +
+          (e.n ? (e.blocked ? 'You block ' + e.blocked + ', lose ' + e.n + '.' : 'You lose ' + e.n + '.') : e.dodged && e.x === 1 ? 'It misses you.' : 'You block it all.'));
         fx.push(function () {
           foeLean();
+          if (e.dodged) dodgeMe();
           if (e.blocked) blockMe(e.blocked, 170);
           if (e.n) { hitMe(e.n, 170); if (window.FX) FX.vibrate(15); }
         });
@@ -724,7 +800,9 @@
       if (window.Stats && !zen) {
         Stats.record('dice', { result: o.won ? 'win' : 'loss', score: o.score, timeMs: s.elapsed, level: 'all',
           daily: s.daily && D.parseCode(s.code).seed === D.parseCode(today).seed,
-          extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level, win_sword: o.won && (s.weapon || 'sword') === 'sword' ? 1 : 0, win_dual: o.won && s.weapon === 'dual' ? 1 : 0, win_long: o.won && s.weapon === 'long' ? 1 : 0, win_fire: o.won && s.weapon === 'fire' ? 1 : 0 } });
+          extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level, win_sword: o.won && (s.weapon || 'sword') === 'sword' ? 1 : 0, win_dual: o.won && s.weapon === 'dual' ? 1 : 0, win_long: o.won && s.weapon === 'long' ? 1 : 0, win_fire: o.won && s.weapon === 'fire' ? 1 : 0,
+            win_warrior: o.won && s.cls !== 'archer' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
+            win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0 } });
       }
       if (o.won && !zen) { var lv = lvRead(); if (s.level > lv.won) { lv.won = s.level; lvWrite(lv); } }
       R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed), restarts: s.restarts || 0 });
@@ -900,6 +978,8 @@
     setTimeout(function () { swallow = false; }, 0);
     $('ghost').hidden = true;
     var c = cancel ? -1 : overCard(e.clientX, e.clientY - 34);
+    var ae = !cancel && document.elementFromPoint(e.clientX, e.clientY - 34);
+    if (c < 0 && ae && ae.closest && ae.closest('[data-aim]')) { sel = d.d; tapAim(); return; }
     if (c >= 0) { drag0 = { left: e.clientX - 26, top: e.clientY - 60, width: 52, height: 52 }; place(d.d, c); }
     else { sel = -1; renderGear(); renderTray(); }
   }
@@ -909,6 +989,7 @@
   // ---- taps ----
   $('tray').addEventListener('click', function (e) {
     if (swallow) { swallow = false; return; }
+    if (e.target.closest('[data-aim]')) { tapAim(); return; }
     var b = e.target.closest('.die[data-d]');
     if (b) tapDie(+b.dataset.d);
   });
@@ -961,11 +1042,19 @@
 
   $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick(), wpPick())); });
   $('daily').addEventListener('click', function () { startRun(D.dailyCode(undefined, lvPick(), wpPick())); });
+  $('classes').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cls]');
+    if (!b || b.disabled) return;
+    var lv = lvRead();
+    lv.cls = b.dataset.cls;
+    lvWrite(lv);
+    renderCover();
+  });
   $('weapons').addEventListener('click', function (e) {
     var b = e.target.closest('[data-wp]');
     if (!b || b.disabled) return;
     var lv = lvRead();
-    lv.wpn = b.dataset.wp;
+    if (D.weapon(b.dataset.wp).cls === 'archer') lv.bow = b.dataset.wp; else lv.wpn = b.dataset.wp;
     lvWrite(lv);
     renderCover();
   });

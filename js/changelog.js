@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.22.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.23.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.23.0', date: '2026-12-05', items: [
+      'Pip Climb: a new class, the Archer. Win a run to open it, then pick Warrior or Archer on the start screen. The Archer has 20 health and a bow: Short Bow, Long Bow, Crossbow or Acid Bow.',
+      'Pip Climb Archer: Aim keeps a die for next turn. Dodge (a 6) makes one hit miss and Trap makes the foe Weak; both rest 3 turns. Step Back blocks, Nock adds to your next shot.',
+      'Pip Climb Archer: the Acid Bow adds Corrode to the foe: +1 on every hit it takes, all fight.',
+      'Pip Climb: Dual Swords now start with Heavy Hilt, a curse: every block you gain is 1 less. Archer codes look like RAX-48213. Older codes play as before.'
+    ] },
     { version: 'v1.22.0', date: '2026-12-05', items: [
       'Chinese Chess, Cup Cover and Five Moves: Face-to-face is on by default. Lay the phone flat between you; Player 2 at the top sees their side turned round to face them.',
       'Face-to-face, messages and the end of a game show twice, one facing each player. Buttons and menus stay with Player 1. Tap Face-to-face to turn it off; your choice is kept.'

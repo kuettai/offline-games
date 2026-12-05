@@ -335,3 +335,31 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   .hp b, .hp .lag { transition: none; }
   .tray.rr .die.mark { transform: none; }
 }
+/* v1.23.0 Archer: class pick, Aim slot, Corrode and foe Weak chips, Dodge ready, the Heavy Hilt curse */
+.weapons.classes { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
+.weapons.classes button { min-height: 48px; grid-auto-flow: column; justify-content: center; gap: 8px; font-size: .9rem; }
+.aimslot { width: 52px; height: 52px; flex: none; display: grid; place-items: center; align-content: center; gap: 1px; padding: 0; background: var(--card); color: var(--pencil);
+  border: 2px dashed var(--pencil); border-radius: 9px; font: 700 .68rem var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aimslot svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.aimslot small { font-size: .62rem; line-height: 1; }
+.aimslot.held { border-style: solid; background: color-mix(in srgb, var(--pencil) 12%, var(--card)); }
+.aimslot.held .die.sm { --d: 30px; }
+.aimslot.target { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 22%, var(--card)); }
+.aimslot.nofit { opacity: .5; }
+.die.aimed { border-color: var(--pencil); box-shadow: 0 2px 0 var(--pencil); }
+.die.aimed::after { content: "aim"; position: absolute; top: -9px; right: -6px; padding: 0 3px; font: 700 .6rem/1.3 var(--font); color: var(--card); background: var(--pencil); border-radius: 3px; }
+.fx-chip svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.fx-chip.corrode { color: var(--ok); }
+.fx-chip.fweak { color: var(--pencil); }
+.st-chip.good { color: var(--pencil); }
+.arts button { position: relative; }
+.arts button.curse { border: 2px dashed var(--spot); color: var(--spot); }
+.arts .curse-mark { position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; display: grid; place-items: center; font: 800 .65rem/1 var(--font); font-style: normal;
+  color: var(--card); background: var(--spot); border-radius: 50%; }
+.howto-h { font-family: var(--serif); font-size: 1.05rem; margin: 12px 0 2px; }
+@media (max-width: 360px) {
+  .aimslot { width: 40px; height: 40px; border-radius: 7px; }
+  .aimslot svg { width: 16px; height: 16px; }
+  .aimslot.held .die.sm { --d: 22px; }
+  .aimslot small { font-size: .55rem; }
+}
