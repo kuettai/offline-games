@@ -357,6 +357,9 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .arts .curse-mark { position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; display: grid; place-items: center; font: 800 .65rem/1 var(--font); font-style: normal;
   color: var(--card); background: var(--spot); border-radius: 50%; }
 .howto-h { font-family: var(--serif); font-size: 1.05rem; margin: 12px 0 2px; }
+/* How to play per class (v1.23.0): only the picked class shows; this link opens the other. */
+.howto .linkbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.howto .linkbtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (max-width: 360px) {
   .aimslot { width: 40px; height: 40px; border-radius: 7px; }
   .aimslot svg { width: 16px; height: 16px; }

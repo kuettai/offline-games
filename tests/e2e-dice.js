@@ -681,6 +681,10 @@ async function drag(page, from, to) {
     await lvSet(-1);
     check(await cls() === 'warrior+ archer-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open'), 'cover: the Archer is locked before a win: ' + await cls());
     check(await wps() === 'sword+ dual- long- fire-', 'the Warrior keeps the v1.21 weapons');
+    // How to play follows the class: shared basics always, one class section, a link for the other.
+    const how = () => page.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '));
+    const howShot = async (name) => { if (SHOTS) { await page.evaluate(() => { document.getElementById('howto').open = true; }); await sleep(300); await page.locator('#howto').screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+    check(await how() === 'warrior+ archer-' && (await page.textContent('#howto-other')).includes('opens after a win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
     await lvSet(0);
     check(await cls() === 'warrior+ archer+', 'a run won opens the Archer');
     await page.click('#classes [data-cls="archer"]');
@@ -692,6 +696,22 @@ async function drag(page, from, to) {
     check(/^RS-\d{6}$/.test(await page.textContent('#daily-code')), 'back to the Warrior: its own pick (Sword) is kept: ' + await page.textContent('#daily-code'));
     await page.click('#classes [data-cls="archer"]');
     check(/^RAX-/.test(await page.textContent('#daily-code')), 'and the bow pick is kept');
+    check(await how() === 'warrior- archer+' && await page.textContent('#howto-other') === 'Show the Warrior too', 'How to play, Archer picked: Archer section only: ' + await how());
+    check(await page.$$eval('#howto section[data-class]', (x) => x.every((e) => !/Re-roll|Danger levels|Artifacts|Restart/.test(e.textContent))), 'shared basics (re-roll, levels, artifacts, restarts) sit outside the class sections');
+    await page.click('#howto summary');
+    check(await page.isVisible('#howto .guide') && await page.isVisible('#howto-archer') && !(await page.isVisible('#howto-warrior')), 'How to play open as the Archer: basics + Archer, no Warrior');
+    await howShot('howto-archer');
+    await page.click('#howto-other');
+    check(await how() === 'warrior+ archer+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the Warrior', 'the link shows the Warrior too');
+    await page.click('#howto-other');
+    check(await how() === 'warrior- archer+', 'and hides it again');
+    await page.click('#classes [data-cls="warrior"]');
+    check(await how() === 'warrior+ archer-' && await page.textContent('#howto-other') === 'Show the Archer too', 'How to play, Warrior picked: Warrior section only');
+    await howShot('howto-warrior');
+    await page.click('#howto-other');
+    check(await how() === 'warrior+ archer+', 'the link shows the Archer too');
+    await page.click('#howto summary');
+    await page.click('#classes [data-cls="archer"]');
     // A typed Archer code plays even when locked, and needs no practice fight.
     await lvSet(-1);
     await page.evaluate(() => { localStorage.removeItem('og.dice.tut.v1'); localStorage.removeItem('og.dice.tipA.v1'); });
@@ -700,6 +720,7 @@ async function drag(page, from, to) {
     let s = await S();
     check(s.code === 'RAL-48213' && s.cls === 'archer' && s.hp === 20 && s.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'a locked Archer code plays: ' + s.code + ', 20 health, 5 cards');
     check(!(await page.evaluate(() => window.__dice.tut())), 'no practice fight for the Archer');
+    check(await how() === 'warrior- archer+', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
     await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));

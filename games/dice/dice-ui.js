@@ -164,8 +164,30 @@
   }
 
   // ---- screens ----
+  // How to play per class (v1.23.0): shared basics always; a section[data-class] shows only for
+  // the class picked on the cover, or the run's class in a run. The link opens the others.
+  // A new class only needs its own <section data-class="id">.
+  var howtoAll = false, howtoCls = '';
+  function renderHowto(screen) {
+    var s = cur(), k = screen === 'cover' || !s ? clsPick() : T ? 'warrior' : s.cls || 'warrior';
+    if (k !== howtoCls) { howtoCls = k; howtoAll = false; }
+    var secs = document.querySelectorAll('#howto section[data-class]'), others = [];
+    Array.prototype.forEach.call(secs, function (sec) {
+      var mine = sec.dataset.class === k;
+      sec.hidden = !mine && !howtoAll;
+      if (!mine) others.push(D.cls(sec.dataset.class));
+    });
+    var b = $('howto-other');
+    b.hidden = !others.length;
+    if (!others.length) return;
+    var name = others.length === 1 ? 'the ' + others[0].name : 'the other classes';
+    var locked = others.filter(function (x) { return !clsOpen(x); }).map(function (x) { return x.name; });
+    b.textContent = howtoAll ? 'Hide ' + name : 'Show ' + name + ' too' + (locked.length ? ' (the ' + locked.join(' and ') + ' opens after a win)' : '');
+    b.setAttribute('aria-expanded', String(howtoAll));
+  }
   function show(id) {
     if (id !== 'fight') rr = null;
+    renderHowto(id);
     Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (s) { s.classList.toggle('on', s.id === id); });
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
@@ -261,6 +283,7 @@
     renderLevels();
     renderClasses();
     renderWeapons();
+    renderHowto('cover');
     var today = D.dailyCode(undefined, lvPick(), wpPick()), dt = D.codeDate(today);
     $('daily-day').textContent = D.dayLabel(dt);
     $('daily-code').textContent = today;
@@ -1075,6 +1098,7 @@
     $('code-err').textContent = c ? '' : 'That is not a run code. A code looks like R-48213.';
     if (c) startRun(c.code);
   });
+  $('howto-other').addEventListener('click', function () { howtoAll = !howtoAll; renderHowto(dd.dataset.screen); });
   $('practice').addEventListener('click', function () { $('howto').open = false; startTutorial(null); });
   $('skip').addEventListener('click', endTutorial);
   $('tut-go').addEventListener('click', endTutorial);

@@ -257,7 +257,7 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-die" x="4" y="16" width="24" height="24" rx="5"/><circle class="g-pip" cx="16" cy="28" r="2.6"/><path class="g-arrow" d="M32 28h18m-5-5 5 5-5 5"/><rect class="g-card" x="56" y="4" width="36" height="48" rx="3"/><path class="g-ink" d="M64 14l20 0"/><rect class="g-slot" x="64" y="22" width="20" height="20" rx="4"/></svg>
             <span><b>Put dice on gear.</b> Drag a die onto a card, or tap the die and then the card. The small box on a card says which dice fit: <b>any</b>, <b>1–3</b>, <b>2+</b>, <b>6</b>, odd or even.</span></li>
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-intent" x="4" y="16" width="88" height="24" rx="3"/><path class="g-spot" d="M10 22h14l-2 7-2-2-3 5-3-5-2 2z"/><text class="g-t" x="30" y="33">Next: Bite 4</text></svg>
-            <span><b>Watch the red box.</b> It shows the foe’s next move. Block a hit with Shield, or win first.</span></li>
+            <span><b>Watch the red box.</b> It shows the foe’s next move. Block a hit (Shield, Step Back), or win first.</span></li>
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-btn" x="20" y="14" width="56" height="28" rx="3"/><text class="g-t2" x="48" y="33">End turn</text></svg>
             <span><b>End turn.</b> Dice you did not use are lost. The foe moves, then you roll again.</span></li>
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-die" x="6" y="12" width="32" height="32" rx="6"/><circle class="g-pip" cx="22" cy="28" r="3"/><path class="g-arrow" d="M70 16a12 12 0 1 1-10 0M70 10v7h-7"/></svg>
@@ -265,6 +265,10 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
             <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
         </ol>
+        <p class="muted" id="howto-cls"><b>Pick a class</b> on the start screen, above the weapons: <b>Warrior</b> or <b>Archer</b>. The Archer opens when you win a run. Here you see the class you picked; in a run, the class of the run.</p>
+        <section class="howto-cls" data-class="warrior" aria-labelledby="howto-warrior">
+        <h3 class="howto-h" id="howto-warrior">The Warrior</h3>
+        <p class="muted">24 health, a sword, Shield, Cleaver and Torch.</p>
         <table class="utable" aria-label="Starting gear">
           <thead><tr><th>Card</th><th>Takes</th><th>Does</th></tr></thead>
           <tbody>
@@ -284,8 +288,11 @@
           </tbody>
         </table>
         <p class="muted"><b>Pick a weapon</b> on the start screen, under the levels. Sword is always open. Dual Swords open when you win a run, Long Sword when you win level 1, Fire Sword when you win level 2. A code with the weapon in it plays that weapon: RD-48213.</p>
+        <p class="muted"><b>Heavy Hilt</b> (a curse, marked ✕): a run with Dual Swords starts with it. Every block you gain is 1 less. It takes an artifact slot and stays all run.</p>
+        </section>
+        <section class="howto-cls" data-class="archer" aria-labelledby="howto-archer" hidden>
         <h3 class="howto-h" id="howto-archer">The Archer</h3>
-        <p class="muted"><b>Pick a class</b> on the start screen, above the weapons: <b>Warrior</b> (the hero above: 24 health, a sword, Shield, Cleaver, Torch) or <b>Archer</b> (20 health, a bow, Dodge, Trap, Step Back and Nock: 5 cards, one gear slot free). The Archer opens when you win a run. A code with the Archer in it plays the Archer: RAX-48213. The practice fight is the Warrior’s; the Archer’s first fight gives a short tip.</p>
+        <p class="muted">20 health, a bow, Dodge, Trap, Step Back and Nock: 5 cards, one gear slot free. A code with the Archer in it plays the Archer: RAX-48213. The practice fight is the Warrior’s; the Archer’s first fight gives a short tip.</p>
         <p class="muted"><b>Aim.</b> Once a turn, lift a die and tap <b>Aim</b> (the first box in your dice row). It comes back next turn with the same number. Use it then, or it is lost. Tap Aim again to take it back this turn.</p>
         <table class="utable" aria-label="Archer cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
@@ -301,7 +308,8 @@
           </tbody>
         </table>
         <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
-        <p class="muted"><b>Heavy Hilt</b> (a curse, marked ✕): a run with Dual Swords starts with it. Every block you gain is 1 less. It takes an artifact slot and stays all run.</p>
+        </section>
+        <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted">Each card takes one die a turn (some say twice). A foe’s Guard soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>
