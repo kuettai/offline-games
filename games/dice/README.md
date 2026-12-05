@@ -73,7 +73,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   i.e. skips a turn; +: copy +1), Sling Stone (any: deal 1, a hit, so Mark and Corrode count; `f.sling`: 1 more die next
   turn only, never more than 1; +: deal 2). `D.ARARE` (elites, upgraded; keyed chests, not): Volley (two dice, same number:
   1st hits for itself, 2nd for itself +4, `f.vol`; +: +5), Smoke Bomb (5-6: every hit of the next move misses, `f.dodge`,
-  rests 3; +: 4-6), Big Quiver (a gear card, not an artifact: any die comes back next turn, a 2nd Aim, `f.aimV2`; +: +1),
+  rests 2; +: 4-6), Big Quiver (a gear card, not an artifact: any die comes back next turn, a 2nd Aim, `f.aimV2`; +: +1),
   Magic Quiver (any; `D.MAGIC`: 1-2 Steel Arrow 5 through Guard, 3-4 Fire Arrow ceil(die/2)+2 burn 2, 5-6 Acid Arrow 5
   Corrode +2; +: +1 damage each). Numbers in `D.TUNE` (tuned with the sim). None of these are bow shots (Nock, Oiled Edge,
   Wolf Tooth: bows only).

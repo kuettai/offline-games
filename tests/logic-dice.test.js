@@ -1012,7 +1012,7 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s.hp = 50; s.fight.pBlock = 0;
   const ev = D.endTurn(s).find((e) => e.k === 'hurt');
   assert.deepEqual([ev.dodged, ev.n, s.hp], [1, it.n, 50 - it.n]);
-  // Rests 3 turns: used on turn 1, ready on turn 4.
+  // Rests 2 turns: used on turn 1, ready on turn 4.
   assert.equal(D.coolLeft(s.fight, dg), 2);
   s.fight.dice[0].v = 6;
   assert.equal(D.why(s, 0, dg), 'Duck is ready again in 2 turns.');
@@ -1027,7 +1027,7 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [5]); s.gear[gi(s, 'dodge')].up = true;
   assert.deepEqual(D.place(s, 0, gi(s, 'dodge')).ev.map((e) => e.k), ['evade', 'block']);
   assert.equal(s.fight.pBlock, 1);
-  // Trap: 1-2; the foe's hits deal 1 less for its next 2 moves; rests 3 turns.
+  // Trap: 1-2; the foe's hits deal 1 less for its next 2 moves; rests 2 turns.
   s = archerAt('RAS-48213', [2], 'rat', 0);
   const before = D.intent(s.fight).n;
   D.place(s, 0, gi(s, 'trap'));

@@ -214,7 +214,7 @@
     var c = CARDS[g.id], u = g.up ? c.up : {};
     return { id: g.id, up: !!g.up, name: c.name + (g.up ? '+' : ''), icon: c.icon, kind: c.kind,
       need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, two: !!c.two, cool: c.cool ? D.COOL[g.id] : 0,
-      rest: c.cool ? (c.rest || D.COOL[g.id]) : 0,   // shown 'rests N': Split Arrow counts only the turn it skips
+      rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       text: (u.text || c.text) };
   }
   D.card = cardOf;

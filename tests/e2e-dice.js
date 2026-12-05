@@ -759,7 +759,7 @@ async function drag(page, from, to) {
     s = await S();
     const aimed = s.fight.dice.findIndex((x) => x.aim);
     check(aimed >= 0 && s.fight.dice[aimed].v === 6 && await page.locator('#tray .die.aimed').count() === 1, 'next turn: the aimed 6 is back in the tray, marked');
-    // Dodge: a 6 makes one hit of the next move miss ("Dodged!"), then it rests 3 turns.
+    // Dodge: a 6 makes one hit of the next move miss ("Dodged!"), then it rests 2 turns.
     await setRun(`s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.pBlock = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.cd = {}; s.fight.aimV = null; s.fight.aimed = false;`);
     const hpD = (await S()).hp;
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="1"]');
