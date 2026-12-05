@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -7,8 +7,10 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // How good a fight state looks for you right now.
 function value(s) {
   if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
-  const f = s.fight, inc = D.incoming(f);
-  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0);
+  const f = s.fight, inc = D.incoming(f), it = D.intent(f);
+  // A dodge (Long Sword+ thrown) is worth the whole hit it stops.
+  const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : 0;
+  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0);
 }
 const UTIL = { cleaver: 1, coin: 1, stone: 1 };
 
@@ -90,11 +92,11 @@ function bot(code) {
   return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, s };
 }
 
-// level: 0-5 (6 = Zen); codes R<level>-00000 .. on.
-function sim(n, from, level) {
+// level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
+function sim(n, from, level, w) {
   const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0 };
   for (let i = 0; i < n; i++) {
-    const r = bot('R' + D.LEVELS[level || 0].ch + '-' + String((from || 0) + i).padStart(5, '0'));
+    const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'));
     if (r.won) out.won++;
     out.reach[r.floor]++;
     for (let f = 1; f <= 3; f++) if (r.floor > f || r.won) out.clear[f - 1]++;
@@ -110,7 +112,7 @@ function sim(n, from, level) {
 
 module.exports = { bot, sim, best, value, playTurn };
 if (require.main === module) {
-  const n = +process.argv[2] || 500, lv = process.argv[3] != null ? +process.argv[3] : 0;
+  const n = +process.argv[2] || 500, lv = process.argv[3] != null ? +process.argv[3] : 0, w = (process.argv[4] || '').toUpperCase();
   const t = Date.now();
-  console.log(JSON.stringify(sim(n, 0, lv), null, 1), (Date.now() - t) + ' ms');
+  console.log(JSON.stringify(sim(n, 0, lv, w), null, 1), (Date.now() - t) + ' ms');
 }

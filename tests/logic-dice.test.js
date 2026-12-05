@@ -479,8 +479,8 @@ test('keys, locked chests, elites and their rare gear', () => {
 });
 
 test('danger levels: codes carry the level; each adds one rule', () => {
-  assert.deepEqual(D.parseCode('r3-48213'), { code: 'R3-48213', seed: 48213, daily: false, level: 3 });
-  assert.deepEqual(D.parseCode('RZ-261204'), { code: 'RZ-261204', seed: 261204, daily: true, level: 6 });
+  assert.deepEqual(D.parseCode('r3-48213'), { code: 'R3-48213', seed: 48213, daily: false, level: 3, weapon: 'sword', rules: 1 });
+  assert.deepEqual(D.parseCode('RZ-261204'), { code: 'RZ-261204', seed: 261204, daily: true, level: 6, weapon: 'sword', rules: 1 });
   assert.equal(D.parseCode('R0-48213').code, 'R-48213', 'level 0 is the plain form');
   for (const bad of ['R6-48213', 'R9-48213', 'R348213', 'P3-48213']) assert.equal(D.parseCode(bad), null, bad);
   assert.equal(D.dailyCode(new Date(2026, 11, 4), 3), 'R3-261204');
@@ -715,4 +715,190 @@ test('v1.20.1: a kill from any card or burn ends the fight the same way; the las
     assert.ok(ev.some((e) => e.k === 'won'));
     assert.equal(s.phase, last ? 'over' : 'reward');
   }
+});
+
+// ---- v1.21.0 ----
+// A fresh fight on room 0 of a code, with chosen dice and foe move.
+function fightAt(code, dice, foe, step) {
+  const s = D.newRun(code);
+  D.enter(s, 0);
+  if (foe) { s.fight.foe = foe; s.fight.step = step || 0; }
+  if (dice) s.fight.dice = dice.map((v) => ({ v, on: -1 }));
+  s.fight.hp = s.fight.max = 99; s.fight.block = 0;
+  return s;
+}
+
+test('v1.21.0 codes: a weapon letter after the level; no letter = Sword, old rules', () => {
+  assert.deepEqual(D.parseCode('R-48213'), { code: 'R-48213', seed: 48213, daily: false, level: 0, weapon: 'sword', rules: 1 });
+  assert.deepEqual(D.parseCode('rs-48213'), { code: 'RS-48213', seed: 48213, daily: false, level: 0, weapon: 'sword', rules: 2 });
+  assert.deepEqual(D.parseCode('R3D-48213'), { code: 'R3D-48213', seed: 48213, daily: false, level: 3, weapon: 'dual', rules: 2 });
+  assert.equal(D.parseCode('RZF-261204').level, D.ZEN);
+  assert.equal(D.parseCode('RZF-261204').weapon, 'fire');
+  assert.equal(D.parseCode('RL-261204').daily, true);
+  assert.equal(D.parseCode('RX-48213'), null);
+  assert.equal(D.parseCode('RD3-48213'), null, 'the level comes first');
+  assert.equal(D.dailyCode(new Date(2026, 11, 5), 0, 'dual'), 'RD-261205');
+  assert.equal(D.dailyCode(new Date(2026, 11, 5), 2, 'S'), 'R2S-261205');
+  assert.equal(D.dailyCode(new Date(2026, 11, 5)), 'R-261205', 'no weapon: the old form');
+  assert.match(D.randomCode(() => 0.5, 4, 'long'), /^R4L-\d{5}$/);
+  assert.equal(D.levelOf('R3D-48213'), 3);
+  for (const w of D.WEAPONS) {
+    const s = D.newRun('R' + w.ch + '-48213');
+    assert.deepEqual(s.gear.map((g) => g.id), [w.id, 'shield', 'cleaver', 'torch']);
+    assert.equal(s.rules, 2);
+  }
+  // Same map, foes and first dice for R-, RS-, RD-, RL-, RF- (only foe statuses and the weapon differ).
+  for (let i = 0; i < 50; i++) {
+    const n = String(i * 91).padStart(5, '0');
+    for (const w of 'SDLF') {
+      const base = D.newRun('R-' + n), t = D.newRun('R' + w + '-' + n);
+      for (let f = 1; f <= 3; f++) assert.deepEqual(D.floorMap(t.seed, f, 0), D.floorMap(base.seed, f, 0));
+      D.enter(base, 0); D.enter(t, 0);
+      assert.deepEqual(t.fight.dice, base.fight.dice);
+      assert.equal(t.fight.step, base.fight.step);
+    }
+  }
+  // Share text names the weapon and reads back.
+  const s = D.newRun('R3D-48213'); s.phase = 'over'; s.over = { won: false, floor: 2, score: 900 }; s.restarts = 2;
+  const t = D.shareText(s);
+  assert.ok(t.startsWith('Pip Climb \u00b7 Level 3 \u00b7 Dual Swords\nCode R3D-48213'), t);
+  assert.ok(/\nRestarts 2$/.test(t), t);
+  const r = D.parseResult(t);
+  assert.equal(r.code, 'R3D-48213'); assert.equal(r.restarts, 2); assert.equal(r.score, 900);
+  assert.ok(!/Restarts/.test(D.shareText(Object.assign(D.newRun('R-48213'), { phase: 'over', over: { won: true, floor: 3, score: 1 } }))), 'no restarts: no line');
+});
+
+test('v1.21.0 old codes keep the old rules: no status moves, pinned bot runs, fingerprint', () => {
+  for (let i = 0; i < 30; i++) {
+    const s = D.newRun('R-' + String(i * 7).padStart(5, '0'));
+    D.enter(s, 0);
+    assert.equal(s.fight.fx, false);
+    for (let k = 0; k < 8 && s.phase === 'fight'; k++) {
+      assert.equal(D.intent(s.fight).fx, undefined);
+      const ev = D.endTurn(s);
+      assert.ok(!ev.some((e) => e.k === 'status'));
+      if (s.phase === 'fight') s.hp = s.maxHp;
+    }
+  }
+  assert.equal(fingerprint(), FINGERPRINT);
+  assert.deepEqual(PINNED.map(([c]) => { const r = bot(c); return [c, r.won, r.floor, r.score, r.turns]; }), PINNED);
+});
+
+test('v1.21.0 statuses: Weak -1 a hit, Clumsy -1 a block, Freeze a seeded card; from new-rules foe moves', () => {
+  // Weak: Sword 5 -> 4; Dual Swords 4 hits 4 + 4 = 8, Weak 3 + 3 = 6 (the preview says so).
+  let s = fightAt('RD-48213', [4, 4, 5, 6]);
+  assert.equal(D.preview(s, 0, 0), '4 \u00d72 = 8');
+  s.fight.weak = 2;
+  assert.equal(D.preview(s, 0, 0), '4 \u00d72, Weak \u22121 each = 6');
+  assert.equal(D.place(s, 0, 0).ev[0].n, 6);
+  s = fightAt('RS-48213', [5]); s.fight.weak = 1;
+  assert.equal(D.place(s, 0, 0).ev[0].n, 4);
+  // Clumsy: Shield 3 blocks 2; Thorn Shield 2 blocks 1, still deals 2.
+  s = fightAt('RS-48213', [3, 2]); s.fight.clumsy = 2; s.gear.push({ id: 'thorns', up: false });
+  const b0 = s.fight.pBlock;
+  D.place(s, 0, gi(s, 'shield'));
+  assert.equal(s.fight.pBlock - b0, 2);
+  const ev = D.place(s, 1, gi(s, 'thorns')).ev;
+  assert.deepEqual(ev.map((e) => [e.k, e.n]), [['block', 1], ['dmg', 2]]);
+  // Turns: Weak 2 is set by the foe and lasts your next 2 turns.
+  s = fightAt('RS-48213', null, 'spider', 0);
+  assert.match(D.intentText(s.fight), /^Bite \d+ \u00d7 2 \+ Weak 2$/);
+  s.hp = 99;
+  const e2 = D.endTurn(s);
+  assert.ok(e2.some((e) => e.k === 'status' && e.s === 'weak' && e.n === 2));
+  assert.equal(s.fight.weak, 2);
+  s.hp = 99; D.endTurn(s); assert.equal(s.fight.weak, 1);
+  s.hp = 99; D.endTurn(s); assert.equal(s.fight.weak, 0);
+  // Netted: no move, no status.
+  s = fightAt('RS-48213', null, 'spider', 0); s.fight.stun = true; s.hp = 99;
+  assert.ok(!D.endTurn(s).some((e) => e.k === 'status'));
+  // Freeze: next turn one card is frozen (seeded), refused with a reason, then thaws.
+  s = fightAt('RS-48213', null, 'ghost', 1); s.hp = 99;
+  assert.match(D.intentText(s.fight), /\+ Frozen$/);
+  D.endTurn(s);
+  const fz = s.fight.frozen;
+  assert.ok(fz >= 0 && fz < s.gear.length);
+  const t = fightAt('RS-48213', null, 'ghost', 1); t.hp = 99; D.endTurn(t);
+  assert.equal(t.fight.frozen, fz, 'same code, same frozen card');
+  s.fight.dice[0].v = 2;
+  assert.equal(D.why(s, 0, fz), D.card(s.gear[fz]).name + ' is frozen this turn.');
+  s.hp = 99; D.endTurn(s);
+  assert.equal(s.fight.frozen, -1);
+  // Each status list fits its foe's moves (so maps and move order are unchanged).
+  for (const id in D.FX) assert.equal(D.FX[id].length, D.FOES[id].moves.length, id);
+});
+
+test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)', () => {
+  // Dual Swords: 1-4, two hits; + a 1-3 also blocks 2.
+  let s = fightAt('RD-48213', [5, 3]);
+  assert.ok(D.why(s, 0, 0));
+  assert.deepEqual(D.place(s, 1, 0).ev, [{ k: 'dmg', n: 6, hits: 2 }]);
+  s = fightAt('RD-48213', [3]); s.gear[0].up = true;
+  const pb = s.fight.pBlock;
+  D.place(s, 0, 0);
+  assert.equal(s.fight.pBlock - pb, 2);
+  s = fightAt('RD-48213', [4]); s.gear[0].up = true;
+  D.place(s, 0, 0); assert.equal(s.fight.pBlock, pb, 'a 4: no block');
+  // Long Sword: 3+; + takes a 1: 6 damage, dodge all, gone for the fight.
+  s = fightAt('RL-48213', [1, 2, 6]);
+  assert.ok(D.why(s, 0, 0) && D.why(s, 1, 0));
+  assert.equal(D.place(s, 2, 0).ev[0].n, 6);
+  s = fightAt('RL-48213', [1, 2], 'rat', 0); s.gear[0].up = true;
+  assert.equal(D.needText(D.needOf(s, 0)), '1,3+');
+  assert.ok(D.why(s, 1, 0), 'a 2 does not fit Long Sword+');
+  assert.equal(D.preview(s, 0, 0), 'Throw: 6, dodge all hits');
+  const ev = D.place(s, 0, 0).ev;
+  assert.deepEqual(ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }]);
+  assert.equal(D.incoming(s.fight), 0);
+  const hp = s.hp;
+  assert.ok(D.endTurn(s).some((e) => e.k === 'dodged'));
+  assert.equal(s.hp, hp);
+  s.fight.dice[0].v = 5;
+  assert.equal(D.why(s, 0, 0), 'Long Sword+ is thrown. It is gone for this fight.');
+  // Fire Sword: even, burn half; + any die, half + 1; the sword lifts burn to 5 at most.
+  s = fightAt('RF-48213', [3, 4]);
+  assert.ok(D.why(s, 0, 0));
+  D.place(s, 1, 0); assert.equal(s.fight.burn, 2);
+  const want = [1, 2, 2, 3, 3, 4];
+  for (let v = 1; v <= 6; v++) { const u = fightAt('RF-48213', [v]); u.gear[0].up = true; D.place(u, 0, 0); assert.equal(u.fight.burn, want[v - 1], 'Fire Sword+ ' + v); }
+  s = fightAt('RF-48213', [6, 6]); s.gear[0].up = true; s.fight.burn = 3;
+  D.place(s, 0, 0); assert.equal(s.fight.burn, 5, 'capped at 5');
+  D.place(s, 1, gi(s, 'torch')); assert.equal(s.fight.burn, 7, 'the Torch goes on top');
+  assert.deepEqual(D.WEAPONS.map((w) => [w.id, w.open]), [['sword', -1], ['dual', 0], ['long', 1], ['fire', 2]]);
+});
+
+test('v1.21.0 restart turn / restart battle: same state back, counted, kept in the save, not after death', () => {
+  const strip = (s) => { const o = JSON.parse(JSON.stringify(s)); delete o.restarts; return JSON.stringify(o); };
+  const s = D.newRun('RS-48213');
+  D.enter(s, 0);
+  const atFight = strip(s);
+  assert.equal(D.cantRestart(s, 'fight'), 'The fight just started.');
+  const first = () => s.fight.dice.findIndex((x, i) => !D.why(s, i, 0));
+  D.place(s, first(), 0); D.endTurn(s);
+  const atTurn2 = strip(s);
+  D.place(s, first(), 0);
+  // Through a save (JSON) and restore.
+  const r = D.restore(JSON.parse(JSON.stringify(s)));
+  assert.ok(D.restartTurn(r));
+  assert.equal(strip(r), atTurn2);
+  assert.equal(r.restarts, 1);
+  assert.equal(D.cantRestart(r, 'turn'), 'Nothing done this turn yet.');
+  assert.ok(D.restartFight(r));
+  assert.equal(strip(r), atFight);
+  assert.equal(r.restarts, 2);
+  // Play on after a restart: the same as never having restarted (seeded).
+  const a = D.newRun('RS-48213'); D.enter(a, 0);
+  for (let k = 0; k < 2 && a.phase === 'fight'; k++) { D.place(a, 0, 0); D.place(r, 0, 0); D.endTurn(a); D.endTurn(r); }
+  assert.equal(strip(r), strip(a));
+  // Not on the map, not after death.
+  const m = D.newRun('RS-48213');
+  assert.ok(D.cantRestart(m, 'turn') && !D.restartTurn(m));
+  const dead = D.newRun('RS-48213'); D.enter(dead, 0); D.place(dead, 0, 0);
+  dead.hp = 1; dead.fight.pBlock = 0; dead.fight.foe = 'rat'; dead.fight.step = 0; dead.fight.stun = false;
+  D.endTurn(dead);
+  assert.equal(dead.phase, 'over');
+  assert.ok(!D.restartTurn(dead) && !D.restartFight(dead));
+  // A fight won clears them.
+  const w = D.newRun('RS-48213'); D.enter(w, 0); w.fight.hp = 1; w.fight.block = 0; D.place(w, 0, 0);
+  assert.equal(w.snapTurn, null); assert.equal(w.snapFight, null);
 });

@@ -263,7 +263,8 @@
     id: 'dice', name: 'Pip Climb', href: 'games/dice/',
     fields: ['played', { id: 'won', label: 'Runs won' }, 'winPct', 'streak', 'bestStreak'],
     best: 'score', levels: [{ id: 'all', label: 'Best score' }],
-    sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' }],
+    sums: [{ key: 'rooms', label: 'Rooms cleared' }, { key: 'foes', label: 'Foes beaten' }, { key: 'bosses', label: 'Bosses beaten' }, { key: 'daily', label: 'Daily runs' },
+      { key: 'win_sword', label: 'Wins with Sword' }, { key: 'win_dual', label: 'Wins with Dual Swords' }, { key: 'win_long', label: 'Wins with Long Sword' }, { key: 'win_fire', label: 'Wins with Fire Sword' }],
     maxes: [{ key: 'level', label: 'Best level won' }]
   });
   // Tile Crawler: a run won = the Keeper beaten on floor 8; best score; deepest floor is on the game's cover.

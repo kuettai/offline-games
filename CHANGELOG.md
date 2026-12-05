@@ -7,6 +7,14 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.21.0
+
+- **Pip Climb: pick your starting weapon** on the start screen, under the levels. **Sword** (any die, deal it) is always open. **Dual Swords** (1–4, hit twice for the die: a 4 hits 4 + 4) open when you win a run; **Long Sword** (3+, deal it) when you win level 1; **Fire Sword** (even dice, the foe burns half the die each turn) when you win level 2. Each has a + at camp: Dual Swords+ also blocks 2 on a 1–3; Long Sword+ also takes a 1 and is thrown: 6 damage, you dodge every hit that turn, and it is gone for the rest of the fight; Fire Sword+ takes any die and burns half +1. The Fire Sword lifts burn to 5 at most (the Torch can add on top).
+- **New ways foes hurt you: Weak, Clumsy and Frozen.** Weak: each hit you deal is 1 less (Dual Swords lose 1 on each of their two hits). Clumsy: each card blocks 1 less. Frozen: next turn one card is frozen and takes no die. Some foe moves add them; the red box says so ("Bite 4 × 2 + Weak 2"), and they show with an icon and turns left next to your health. A lifted die shows what a card would do ("4 ×2, Weak −1 each = 6").
+- **Restart turn and Restart battle** (in Pause, during a fight): back to the start of this turn or this fight, with the same dice. Not once you are out of health. Restarts are counted and shown on the run-over screen, in the share text ("Restarts 2") and in On this code. No points are taken.
+- **Codes:** the weapon is a letter after the level: RS-48213 (Sword), RD- (Dual Swords), RL- (Long Sword), RF- (Fire Sword); R3D-48213 is level 3 with Dual Swords. New runs and the Daily now carry the letter and play the new foe moves. **Every older code (no letter, like R-48213 or R3-48213) plays exactly as before**: the Sword, the same map, foes, moves, dice and rewards. A typed code plays its weapon even if it is not open on your phone, so you can race any code.
+- Stats shows wins per weapon (from now on; older wins count only in Runs won).
+
 ## v1.20.1
 
 - **Pip Climb: a Thorn Shield kill no longer freezes the screen.** When Thorn Shield's damage beat a foe, the page tried to show your block after the fight had already ended, hit an error and stopped: no reward screen (Pause and Resume fixed it), and on the Bone King the run was not saved or recorded. Now a kill from any card, or from burn, ends the fight the same way, and the last boss records the win (Stats, On this code, Daily). Codes did not change.

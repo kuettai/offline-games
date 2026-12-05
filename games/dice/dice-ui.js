@@ -42,6 +42,9 @@
   // Level n opens when level n-1 is won; Zen is always open.
   function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
   function lvPick() { var p = lvRead().pick; return lvOpen(p) ? p : 0; }
+  // Starting weapons (v1.21.0): Sword always; the others open with a win (D.WEAPONS[].open).
+  function wpOpen(w) { return w.open < 0 || lvRead().won >= w.open; }
+  function wpPick() { var w = D.weapon(lvRead().wpn || 'sword') || D.WEAPONS[0]; return wpOpen(w) ? w.id : 'sword'; }
   function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
   function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
   function live() { return S && S.phase !== 'over'; }
@@ -160,6 +163,7 @@
       $('pz-code').textContent = S.code;
       $('pz-floor').textContent = S.floor + ' of ' + D.FLOORS;
       $('pz-time').textContent = D.mmss(S.elapsed);
+      renderRestart();
     }
   }
 
@@ -214,10 +218,22 @@
     $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '');
     $('new-sub').textContent = l.n ? l.name + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
   }
+  function renderWeapons() {
+    var pick = wpPick();
+    $('weapons').innerHTML = D.WEAPONS.map(function (w) {
+      var open = wpOpen(w), why = w.open === 0 ? 'win a run first' : 'win level ' + w.open + ' first';
+      return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
+        ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock') + '<span>' + esc(w.name) + '</span></button>';
+    }).join('');
+    var w = D.weapon(pick);
+    $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + esc(w.rule) +
+      D.WEAPONS.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + (x.open === 0 ? 'win a run' : 'win level ' + x.open) + ' to open.'; }).join('');
+  }
   function renderCover() {
     if (window.DiceArt) DiceArt.cover($('art-cover'));
     renderLevels();
-    var today = D.dailyCode(undefined, lvPick()), dt = D.codeDate(today);
+    renderWeapons();
+    var today = D.dailyCode(undefined, lvPick(), wpPick()), dt = D.codeDate(today);
     $('daily-day').textContent = D.dayLabel(dt);
     $('daily-code').textContent = today;
     var c = $('continue');
@@ -343,6 +359,7 @@
       $('me-lag').style.width = pct;
       $('me-hp').innerHTML = '<b>' + s.hp + '</b> / ' + s.maxHp;
       $('me-block-n').textContent = 'Block ' + s.fight.pBlock;
+      $('me-fx').innerHTML = statusChips(s);
       $('me-arts').innerHTML = artsRow(s);
     }
   }
@@ -354,6 +371,17 @@
     render();
     if (S.phase === 'fight') turnHello(true);
     window.scrollTo(0, 0);
+  }
+
+  // Weak / Clumsy / Frozen next to your health: icon + turns left.
+  function statusChips(s) {
+    var f = s.fight, h = '';
+    if (!f) return '';
+    if (f.weak > 0) h += '<span class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak, ' + f.weak + ' turns: ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + '</span>';
+    if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
+    if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
+    else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
+    return h;
   }
 
   // ---- fight ----
@@ -376,7 +404,7 @@
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
     $('intent-ic').setAttribute('href', '#i-' + (it.stun ? 'net' : INTENT_IC[it.k]));
-    $('intent-t').textContent = 'Next: ' + D.intentText(f);
+    $('intent-t').textContent = 'Next: ' + D.intentText(f) + (f.dodge && it.k === 'hit' && !it.stun ? ' (you dodge it)' : '');
     var spy = !T && D.has(s, 'spyglass');
     $('intent-then').hidden = !spy;
     if (spy) $('intent-then').textContent = 'Spyglass, then: ' + D.intentAfterText(f);
@@ -413,20 +441,23 @@
       var cd = D.card(g), uses = f.uses[c] || 0, spent = (cd.once && f.spent[c]) || uses >= cd.per;
       var on = null;
       f.dice.forEach(function (x) { if (x.on === c) on = x; });
-      var cls = 'eq ' + cd.kind + (spent ? ' spent' : '');
+      var frozen = f.frozen === c, thrown = !!(f.thrown && f.thrown[c]);
+      var cls = 'eq ' + cd.kind + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
+      var pv = sel >= 0 && !T ? D.preview(s, sel, c) : '';
       if (step && step.card === g.id && tutRolled) cls += ' tut-on';
       var slot;
       if (g.id === 'cleaver') {
         var kids = f.dice.filter(function (x) { return x.from != null && on && f.dice[x.from] === on; });
         slot = '<div class="slot two">' + (kids.length ? kids.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') : '<span>?</span><span>?</span>') + '</div>';
       } else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
-      var text = esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
+      var text = thrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
       var usesT = cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c);
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (spent ? ', used' : '')) + '">' +
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
         '<span class="eq-h">' + ic(cd.icon) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
-        slot + '<p>' + text + '</p>' + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
+        slot + '<p>' + text + '</p>' + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
     $('gear').innerHTML = h;
   }
@@ -524,10 +555,11 @@
     sel = -1;
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
-      if (e.k === 'dmg') { words.push(D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); hits.push(e.n); }
+      if (e.k === 'dmg') { words.push(D.card(s.gear[c]).name + (e.hits === 2 ? ' hits twice: ' : ' hits for ') + e.n + '.'); hits.push(e.n); }
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
-      else if (e.k === 'burn') words.push('The foe will burn 2 each turn.');
+      else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
+      else if (e.k === 'throw') words.push('Thrown! You dodge every hit this turn. The Long Sword is gone for this fight.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'reroll') words.push('Rolled again: a ' + e.n + '.');
       else if (e.k === 'grow') words.push('Now it is a ' + e.n + '.');
@@ -599,6 +631,8 @@
       else if (e.k === 'stunned') words.push(foe + ' is stuck in the net.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
+      else if (e.k === 'dodged') words.push(foe + ': ' + e.name + '. You dodge it all.');
+      else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase());
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
     });
     if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
@@ -608,7 +642,7 @@
     renderFight();
     renderTray(true);
     fx.forEach(function (fn) { fn(); });
-    if (T) tutHint(); else say(words.join(' ') + ' Your turn.');
+    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : ''));
   }
 
   // A fight is won (s.won holds the foe, turns and points).
@@ -690,10 +724,10 @@
       if (window.Stats && !zen) {
         Stats.record('dice', { result: o.won ? 'win' : 'loss', score: o.score, timeMs: s.elapsed, level: 'all',
           daily: s.daily && D.parseCode(s.code).seed === D.parseCode(today).seed,
-          extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level } });
+          extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level, win_sword: o.won && (s.weapon || 'sword') === 'sword' ? 1 : 0, win_dual: o.won && s.weapon === 'dual' ? 1 : 0, win_long: o.won && s.weapon === 'long' ? 1 : 0, win_fire: o.won && s.weapon === 'fire' ? 1 : 0 } });
       }
       if (o.won && !zen) { var lv = lvRead(); if (s.level > lv.won) { lv.won = s.level; lvWrite(lv); } }
-      R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed) });
+      R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed), restarts: s.restarts || 0 });
     }
     save();
     render();
@@ -712,14 +746,15 @@
     $('ov-score').textContent = D.num(sc.total);
     $('ov-rows').innerHTML = sc.rows.map(function (r) {
       return '<li><span>' + r.label + '</span><span>' + r.n + ' \u00d7 ' + r.each + ' = ' + D.num(r.pts) + '</span></li>';
-    }).join('') + (sc.mult !== 1 ? '<li><span>' + (lvl.zen ? 'Zen: no score' : 'Danger level ' + s.level) + '</span><span>' + D.num(sc.sub) + ' \u00d7 ' + sc.mult + ' = ' + D.num(sc.total) + '</span></li>' : '') + '<li><span>Time</span><span class="muted">' + D.mmss(s.elapsed) + '</span></li>';
+    }).join('') + (sc.mult !== 1 ? '<li><span>' + (lvl.zen ? 'Zen: no score' : 'Danger level ' + s.level) + '</span><span>' + D.num(sc.sub) + ' \u00d7 ' + sc.mult + ' = ' + D.num(sc.total) + '</span></li>' : '') + '<li><span>Time</span><span class="muted">' + D.mmss(s.elapsed) + '</span></li>' +
+      '<li><span>Restarts (turn or battle)</span><span' + (s.restarts ? '' : ' class="muted"') + '>' + (s.restarts || 0) + '</span></li>';
     renderVersus();
     $('sharebox').textContent = D.shareText(s);
   }
   function renderVersus() {
     var rows = R.sortRows(R.results('dice', S.code));
     $('versus').innerHTML = rows.length ? rows.map(function (r) {
-      return '<tr' + (r.who === 'You' ? ' class="me"' : '') + '><td>' + esc(r.who) + '</td><td>' + (r.won ? 'won' : r.reached) + '</td><td>' + D.num(r.score) + '</td><td>' + esc(r.time || '') + '</td></tr>';
+      return '<tr' + (r.who === 'You' ? ' class="me"' : '') + '><td>' + esc(r.who) + '</td><td>' + (r.won ? 'won' : r.reached) + (r.restarts ? ' <small class="muted">' + r.restarts + (r.restarts === 1 ? ' restart' : ' restarts') + '</small>' : '') + '</td><td>' + D.num(r.score) + '</td><td>' + esc(r.time || '') + '</td></tr>';
     }).join('') : '<tr><td colspan="4" class="muted">No results yet.</td></tr>';
   }
   function share() {
@@ -747,7 +782,7 @@
     if (!r) { err.textContent = 'That does not look like a Pip Climb result. It needs the Code line and the points line.'; return false; }
     if (r.code !== S.code) { err.textContent = 'That result is for ' + r.code + ', not ' + S.code + '.'; return false; }
     var n = R.results('dice', S.code).filter(function (x) { return x.who !== 'You'; }).length + 1;
-    var row = { who: 'Pasted ' + n, won: r.won, reached: r.won ? D.FLOORS : r.floor, score: r.score, time: r.time };
+    var row = { who: 'Pasted ' + n, won: r.won, reached: r.won ? D.FLOORS : r.floor, score: r.score, time: r.time, restarts: r.restarts || 0 };
     if (R.hasResult('dice', S.code, row) || !R.addResult('dice', S.code, row)) { err.textContent = 'That result is in the table already.'; return false; }
     $('pastebox').hidden = true;
     renderVersus();
@@ -792,6 +827,29 @@
     S.paused = true;
     save();
     if (dd.dataset.screen && dd.dataset.screen !== 'cover') { show(dd.dataset.screen); $('resume').focus(); }
+  }
+  // Restart turn / battle (Pause menu). Each asks first, and is counted.
+  function renderRestart() {
+    var s = S, inFight = !!(s && !T && s.phase === 'fight');
+    $('pz-restart').hidden = !inFight;
+    $('pz-rnote').hidden = !inFight;
+    if (!inFight) return;
+    var t = D.cantRestart(s, 'turn'), b = D.cantRestart(s, 'fight');
+    $('pz-turn').disabled = !!t; $('pz-turn').title = t;
+    $('pz-fight').disabled = !!b; $('pz-fight').title = b;
+    $('pz-rnote').textContent = 'Same dice come back. Restarts so far: ' + (s.restarts || 0) + ' (shown on your result).' + (t && b ? ' ' + t : '');
+  }
+  function restart(what) {
+    var s = S;
+    if (D.cantRestart(s, what)) return;
+    if (!window.confirm(what === 'turn' ? 'Go back to the start of this turn? It counts as a restart.' : 'Go back to the start of this fight? It counts as a restart.')) return;
+    if (what === 'turn') D.restartTurn(s); else D.restartFight(s);
+    sel = -1; rr = null;
+    s.paused = false;
+    lastTick = Date.now();
+    save();
+    render();
+    say(what === 'turn' ? 'Back to the start of this turn. Same dice.' : 'Back to the start of this fight. Same dice.');
   }
   function resume() {
     if (!S || !S.paused) return;
@@ -901,8 +959,16 @@
   $('take').addEventListener('click', function () { if (pickSel >= 0) take(pickSel); });
   $('pass').addEventListener('click', function () { take(-1); });
 
-  $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick())); });
-  $('daily').addEventListener('click', function () { startRun(D.dailyCode(undefined, lvPick())); });
+  $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick(), wpPick())); });
+  $('daily').addEventListener('click', function () { startRun(D.dailyCode(undefined, lvPick(), wpPick())); });
+  $('weapons').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-wp]');
+    if (!b || b.disabled) return;
+    var lv = lvRead();
+    lv.wpn = b.dataset.wp;
+    lvWrite(lv);
+    renderCover();
+  });
   $('levels').addEventListener('click', function (e) {
     var b = e.target.closest('[data-lv]');
     if (!b || b.disabled) return;
@@ -926,6 +992,8 @@
   $('pause').addEventListener('click', pause);
   $('resume').addEventListener('click', resume);
   $('pz-cover').addEventListener('click', toCover);
+  $('pz-turn').addEventListener('click', function () { restart('turn'); });
+  $('pz-fight').addEventListener('click', function () { restart('fight'); });
   $('share').addEventListener('click', share);
   $('paste').addEventListener('click', openPaste);
   $('paste-x').addEventListener('click', function () { $('pastebox').hidden = true; });

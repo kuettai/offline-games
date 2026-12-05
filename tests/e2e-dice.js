@@ -111,8 +111,8 @@ async function drag(page, from, to) {
   await page.waitForSelector('#cover.on');
 
   // ---- cover ----
-  const today = await page.evaluate(() => Dice.dailyCode());
-  check(/^R-\d{6}$/.test(today) && (await page.textContent('#daily-code')) === today, 'cover: Daily shows today\u2019s code ' + today);
+  const today = await page.evaluate(() => Dice.dailyCode(undefined, 0, 'sword'));   // v1.21.0: New run / Daily carry the weapon (RS- = Sword)
+  check(/^RS-\d{6}$/.test(today) && (await page.textContent('#daily-code')) === today, 'cover: Daily shows today\u2019s code ' + today);
   check(await page.isVisible('#new') && await page.isVisible('#codeform') && !(await page.isVisible('#continue')), 'cover: New run, code box, no Continue yet');
   check((await page.textContent('#myruns')).includes('not played'), 'cover: Your runs says the Daily is not played');
   await page.fill('#code-in', 'R-12');
@@ -173,7 +173,7 @@ async function drag(page, from, to) {
   await page.click('#tut-go');
   await page.waitForSelector('#map.on');
   let s = await S();
-  check(/^R-\d{5}$/.test(s.code) && s.floor === 1 && s.at === -1, 'the run starts on its code: ' + s.code);
+  check(/^RS-\d{5}$/.test(s.code) && s.floor === 1 && s.at === -1, 'the run starts on its code: ' + s.code);
   check(!(await page.evaluate(() => !!window.__dice.tut())), 'practice state gone');
 
   // ---- map ----
@@ -517,13 +517,13 @@ async function drag(page, from, to) {
     if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     check(await page.locator('#levels button:disabled').count() === 2, 'level 2 won: levels 0-3 and Zen open');
     await page.click('#levels button[data-lv="3"]');
-    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('3 dice') && (await page.textContent('#daily-code')).startsWith('R3-'), 'level 3 picked: its rule shows; the Daily code reads R3-: ' + await page.textContent('#daily-code'));
+    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('3 dice') && (await page.textContent('#daily-code')).startsWith('R3S-'), 'level 3 picked: its rule shows; the Daily code reads R3S-: ' + await page.textContent('#daily-code'));
     await shot('dice-1-levels-light-390');
     await theme('dark'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await shot('dice-1-levels-dark-390'); await theme('light'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     await page.click('#new');
     await page.waitForSelector('#map.on');
     s = await S();
-    check(/^R3-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 3 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 3 dice, 1 re-roll');
+    check(/^R3S-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 3 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 3 dice, 1 re-roll');
     check((await page.textContent('#st-code')) === s.code, 'the status row shows the level code');
     // Artifacts under your health; tap one to read it; the Spyglass shows the move after next.
     await setRun(`s.arts = ['rabbit', 'spyglass', 'bone', 'lantern'];`);
@@ -585,6 +585,90 @@ async function drag(page, from, to) {
     check(st1.played === st0.played + 1 && st1.won === st0.won + 1 && await page.evaluate(() => Stats.dailyDone('dice')) && mine.some((r) => r.won),
       'the run is recorded: Stats +1 won, Daily done, On this code row');
     await page.click('#tocover');
+  }
+
+  // ---- v1.21.0: starting weapons (unlocks, code letter), statuses, Freeze, Long Sword+ thrown, restarts ----
+  {
+    const lvSet = async (won) => { await page.evaluate((w) => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: w, pick: 0 })), won); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await page.waitForSelector('#cover.on'); };
+    const open = () => page.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
+    await lvSet(-1);
+    check(await open() === 'sword+ dual- long- fire-' && (await page.textContent('#weapon-rule')).includes('Dual Swords: win a run to open'), 'cover: only Sword is open before a win: ' + await open());
+    check(/^R-\d{6}$/.test(await page.textContent('#daily-code')) === false && /^RS-\d{6}$/.test(await page.textContent('#daily-code')), 'cover: the Daily code carries the weapon letter: ' + await page.textContent('#daily-code'));
+    await lvSet(0);
+    check(await open() === 'sword+ dual+ long- fire-', 'a run won opens Dual Swords');
+    await lvSet(2);
+    check(await open() === 'sword+ dual+ long+ fire+', 'level 2 won opens Long Sword and Fire Sword');
+    await page.click('#weapons [data-wp="dual"]');
+    check(await page.getAttribute('#weapons [data-wp="dual"]', 'aria-checked') === 'true' && /^RD-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Dual Swords.'), 'pick Dual Swords: Daily RD-, the rule shows');
+    await shot('dice-1-cover-weapons-light-390', true);
+    await page.click('#new');
+    await page.waitForSelector('#map.on');
+    let s = await S();
+    check(/^RD-\d{5}$/.test(s.code) && s.gear[0].id === 'dual' && s.rules === 2 && (await page.textContent('#gearline')).includes('Dual Swords'), 'New run: ' + s.code + ', Dual Swords in the bag');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    // Weak, Clumsy and Frozen on the fight screen; Shield frozen; the Dual Swords preview.
+    await setRun(`s.fight.weak = 2; s.fight.clumsy = 2; s.fight.frozen = 1; s.fight.block = 0; s.fight.hp = 30; s.fight.max = 30; s.fight.dice[0].v = 4; s.fight.dice[1].v = 2; s.fight.dice[0].on = -1; s.fight.dice[1].on = -1;`);
+    const fx = await page.textContent('#me-fx');
+    check(fx.includes('Weak 2') && fx.includes('Clumsy 2') && fx.includes('Frozen 1') && await page.locator('#me-fx svg').count() === 3, 'status chips with icons and turns: ' + fx);
+    check(await page.locator('#gear .eq.frozen[data-c="1"]').count() === 1 && (await page.textContent('#gear .eq[data-c="1"]')).includes('Frozen this turn'), 'Shield shows Frozen this turn');
+    await page.click('#tray .die[data-d="0"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '4 \u00d72, Weak \u22121 each = 6', 'Dual Swords preview: ' + await page.textContent('#gear .eq[data-c="0"] .pv'));
+    await shot('dice-3-fight-status-light-390');
+    await page.click('#tray .die[data-d="0"]');
+    await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq[data-c="1"]', { force: true });
+    check((await page.textContent('#msg')).includes('frozen this turn') && (await S()).fight.dice[1].on === -1, 'a frozen card refuses a die and says why');
+    await page.click('#tray .die[data-d="1"]');
+    await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
+    check((await S()).fight.hp === 24 && (await page.textContent('#msg')).includes('hits twice: 6'), 'Dual Swords while Weak: 4 + 4 \u2212 2 = 6');
+    // Restart turn from Pause: the die comes back, counted.
+    await page.click('#pause');
+    check(await page.isVisible('#pz-restart') && !(await page.isDisabled('#pz-turn')), 'Pause in a fight: Restart turn and Restart battle');
+    await shot('dice-6-pause-restart-light-390');
+    await page.click('#pz-turn');
+    s = await S();
+    check(!s.paused && s.restarts === 1 && s.fight.dice.every((x) => x.on < 0) && s.fight.turn === 1 && (await page.textContent('#msg')).includes('Same dice'), 'Restart turn: back to the start of the turn, 1 restart');
+    // Not on the map: Restart is hidden there.
+    // Long Sword+: a 1 throws it (6, dodge), then it is gone for the fight.
+    await page.click('#pause'); await page.click('#pz-cover');
+    await page.fill('#code-in', 'RL-48213'); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    await page.click('#pause');
+    check(await page.isHidden('#pz-restart'), 'Pause on the map: no restart');
+    await page.click('#resume');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    await setRun(`s.gear[0].up = true; s.fight.dice[0].v = 1; s.fight.dice[0].on = -1; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.block = 0; s.fight.hp = 40; s.fight.max = 40;`);
+    const hp0 = (await S()).hp;
+    await page.click('#tray .die[data-d="0"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', 'Long Sword+ preview on a 1');
+    await page.click('#gear .eq[data-c="0"]');
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('Thrown') && (await S()).fight.hp === 34, 'Long Sword+ thrown: 6 damage, the card shows Thrown');
+    await shot('dice-3-longsword-thrown-light-390');
+    await page.click('#end');
+    s = await S();
+    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1, 'the dodge: no health lost; the sword stays gone next turn');
+    // Restart battle, then win on the Bone King: the restarts show on the result and in Stats per weapon.
+    await page.click('#pause'); await page.click('#pz-fight');
+    s = await S();
+    check(s.restarts === 1 && s.fight.turn === 1 && !s.fight.thrown[0], 'Restart battle: back to turn 1, the Long Sword back');
+    const w0 = await page.evaluate(() => Stats.summary('dice').sums.win_long || 0);
+    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 6; s.fight.dice[0].on = -1;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
+    await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
+    const share = await page.textContent('#sharebox');
+    check(share.startsWith('Pip Climb \u00b7 Long Sword\nCode RL-48213\nWon') && share.endsWith('Restarts 1'), 'share text names the weapon and the restarts: ' + share.replace(/\n/g, ' | '));
+    check((await page.textContent('#ov-rows')).includes('Restarts (turn or battle)1') && (await page.textContent('#versus tr.me')).includes('1 restart'), 'run over and On this code show 1 restart');
+    check(await page.evaluate(() => Stats.summary('dice').sums.win_long) === w0 + 1, 'Stats: a win with Long Sword');
+    await page.click('#paste');
+    await page.fill('#paste-in', 'Pip Climb \u00b7 Long Sword\nCode RL-48213\nLost on floor 2 \u00b7 999 points \u00b7 12:00\nRooms \u25a0\nRestarts 3');
+    await page.click('#pastebox button[type="submit"]');
+    check((await page.$$eval('#versus tr', (t) => t.map((r) => r.textContent).join(' / '))).includes('3 restarts'), 'a pasted result keeps its restarts');
+    await page.click('#tocover');
+    // Old codes: R-48213 is the Sword with the old foes (no status in the red box).
+    await page.fill('#code-in', 'R-48213'); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    s = await S();
+    check(s.code === 'R-48213' && s.gear[0].id === 'sword' && s.rules === 1, 'an old code: Sword, old rules');
+    await page.click('#pause'); await page.click('#pz-cover');
   }
 
   // ---- 320 px ----

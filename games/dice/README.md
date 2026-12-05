@@ -42,6 +42,20 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   takes one die a turn unless it says twice; some work once a fight. The foe
   shows its next move (hit, guard, rage, heal, hex). End turn: burn ticks, then
   the foe moves, your Block soaks its hits, and you roll again.
+- **Starting weapon** (v1.21.0; cover, under the levels; `og.dice.level.v1` `wpn`): the first card. Sword (any:
+  deal it; +1); Dual Swords (1-4: hit twice for the die; +: a 1-3 also blocks 2); Long Sword (3+: deal it; +: also takes
+  a 1: thrown, 6 damage, dodge every hit this turn, gone for the fight); Fire Sword (even: burn half the die; +: any die,
+  burn half +1; the sword lifts burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top). Opens: Sword always, Dual Swords
+  after a run won, Long Sword after level 1 won, Fire Sword after level 2 won (`D.WEAPONS[].open` vs the best level won).
+  Oiled Edge and Wolf Tooth work on any starting sword (Dual: +1 on the first hit; Fire: +1 burn).
+- **Statuses** (v1.21.0, rules 2 only; `D.FX` beside each foe's moves, same length, so maps are unchanged): Weak (your
+  card hits -1 each), Clumsy (card block -1 a use; not Thick Boots / Iron Skin), Frozen (next turn one usable card,
+  `mix(seed, 9, floor, room, turn)`, takes no die). The number is your turns. Shown in the red box ("+ Weak 2") and as
+  chips by your health; a lifted die previews each card (`D.preview`: "4 ×2, Weak −1 each = 6").
+- **Restart** (v1.21.0, Pause in a fight, with a confirm): Restart turn / Restart battle put back the run as it was when
+  the turn / fight began (`s.snapTurn`, `s.snapFight`, JSON in the save, so it works after a reload; seeded rolls come
+  back the same). Not after death (the run is over). `s.restarts` counts them: run-over screen, share text
+  (`Restarts N`, read back by Paste), On this code. No score change. Time keeps running.
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
   Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
   Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
@@ -56,7 +70,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   or +1 re-roll); a boss gives an artifact, one more die, +5 health; an elite rare
   gear+, an artifact, +1 re-roll; a keyed chest gear, an artifact, health. Offers come only from the
   seed and the room; gear you already have shows as its upgrade.
-- **Codes**: `R-` + 5 digits, Daily `R-yymmdd` (js/run.js); a level adds its mark (`R3-`, `RZ-`).
+- **Codes**: `R-` + 5 digits, Daily `R-yymmdd` (js/run.js); a level adds its mark (`R3-`, `RZ-`); a weapon adds its
+  letter after the level (v1.21.0: `RS-` Sword, `RD-`, `RL-`, `RF-`; `R3D-48213`). A code with a letter plays rules 2
+  (the status moves); a code with none is the Sword on rules 1, exactly as v1.20 (tests pin both). New run and Daily
+  always add the letter.
   v1.19.0 changed what codes make once, before any were shared. The same code gives the
   same map, foes, offers and dice. A die is `Dice.roll(seed, floor, room, turn, die index)`,
   so extra dice or what you did earlier never shift a roll. NEVER change
@@ -75,7 +92,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Motion**: hits, blocks and heals float up as numbers; the foe shakes, leans before
   it hits; the screen jolts; health bars drain with a red lag; a placed die flies in.
   Under 400 ms, off with Effects, no movement with reduced motion.
-- **Balance**: `node tools/dice-sim.js 500 [level]` (a greedy bot, one move of lookahead).
+- **Balance**: `node tools/dice-sim.js 500 [level] [weapon letter]` (a greedy bot, one move of lookahead).
+  v1.21.0, 500 codes, runs won L0 / L3: old codes 32.4 / 8.4%; Sword 24.8 / 4.6; Dual Swords 36.4 / 10.8;
+  Long Sword 22.6 / 4.6; Fire Sword 22.8 / 7.2.
+- **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`).
 
 ## Files
 
@@ -90,7 +110,7 @@ tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not sh
 Run from the repo root.
 
 ```sh
-node --test tests/logic-dice.test.js   # Pip Climb + js/run.js: codes, pinned seeds, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
+node --test tests/logic-dice.test.js   # Pip Climb + js/run.js: codes (old + weapon codes), pinned seeds, weapons, statuses, restart, thorn kill, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
 # Pip Climb: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-dice.js /tmp/dice-out /tmp/dice-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
