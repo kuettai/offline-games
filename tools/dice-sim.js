@@ -16,7 +16,9 @@ function value(s) {
 // a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
 function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
-  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + (f.corrode || 0) * Math.min(4, f.hp / 6) + (f.nock ? f.nock.n * 0.9 : 0);
+  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + (f.corrode || 0) * Math.min(4, f.hp / 6) + (f.nock ? f.nock.n * 0.9 : 0) +
+    // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
+    (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);
 }
 // Aim: keep the unused die that fits your cards best (the highest one that fits any card).
 function aimLeft(s) {
@@ -30,7 +32,7 @@ function aimLeft(s) {
   });
   if (top >= 0) D.aim(s, top);
 }
-const UTIL = { cleaver: 1, coin: 1, stone: 1 };
+const UTIL = { cleaver: 1, coin: 1, stone: 1, split: 1 };
 
 // Best single move (die, card) and its gain; utility moves look one move further.
 function best(s, depth) {

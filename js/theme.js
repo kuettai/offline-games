@@ -15,7 +15,9 @@
     try { v = localStorage.getItem(KEY); } catch (e) { /* blocked */ }
     return v === 'light' || v === 'dark' ? v : 'auto';
   }
-  function resolved(c) { return c === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : c; }
+  // A page can pin one theme with <html data-theme-only="light"> (Pip Climb, v1.23.0: light only).
+  var only = root.getAttribute('data-theme-only');
+  function resolved(c) { if (only === 'light' || only === 'dark') return only; return c === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : c; }
 
   function apply() {
     var c = choice(), r = resolved(c), was = root.getAttribute('data-theme');

@@ -47,7 +47,10 @@
   function clsPick() { var k = D.cls(lvRead().cls || 'warrior'); return clsOpen(k) ? k.id : 'warrior'; }
   // Starting weapons (v1.21.0): Sword always; the others open with a win (D.WEAPONS[].open).
   // The Warrior's pick is kept as `wpn`, the Archer's bow as `bow`.
-  function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || lvRead().won >= w.open); }
+  // Bows (v1.23.0) count Archer wins only: `wonA` is the best level won as the Archer.
+  function wonFor(cls) { var lv = lvRead(); return cls === 'archer' ? (lv.wonA == null ? -1 : lv.wonA) : lv.won; }
+  function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || wonFor(w.cls) >= w.open); }
+  function wpWhy(w) { var as = w.cls === 'archer' ? ' as the Archer' : ''; return (w.open === 0 ? 'win a run' : 'win level ' + w.open) + as; }
   function wpPick() {
     var k = clsPick(), lv = lvRead(), w = D.weapon(k === 'archer' ? lv.bow || 'short' : lv.wpn || 'sword');
     if (!w || w.cls !== k || !wpOpen(w)) w = D.cls(k).weapons[0];
@@ -75,7 +78,8 @@
     for (var i = 0; i < 9; i++) h += '<i' + (on.indexOf(i) >= 0 ? ' class="p"' : '') + '></i>';
     return h;
   }
-  function ic(name) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+  // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
+  function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(m) {
     var t = $('toast');
@@ -260,7 +264,7 @@
     $('classes').innerHTML = D.CLASSES.map(function (k) {
       var open = clsOpen(k);
       return '<button type="button" role="radio" data-cls="' + k.id + '" aria-checked="' + (k.id === pick) + '"' + (open ? '' : ' disabled') +
-        ' aria-label="' + esc(k.name + (open ? '' : ', locked: win a run first')) + '">' + ic(open ? 'cls-' + k.id : 'lock') + '<span>' + esc(k.name) + '</span></button>';
+        ' aria-label="' + esc(k.name + (open ? '' : ', locked: win a run first')) + '">' + ic(open ? 'cls-' + k.id : 'lock', open ? k.id : '') + '<span>' + esc(k.name) + '</span></button>';
     }).join('');
     var k = D.cls(pick);
     $('class-rule').innerHTML = '<b>' + esc(k.name) + '.</b> ' + esc(k.rule) +
@@ -270,13 +274,13 @@
     var pick = wpPick();
     $('weapons').setAttribute('aria-label', clsPick() === 'archer' ? 'Bow' : 'Starting weapon');
     $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
-      var open = wpOpen(w), why = w.open === 0 ? 'win a run first' : 'win level ' + w.open + ' first';
+      var open = wpOpen(w), why = wpWhy(w) + ' first';
       return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
-        ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock') + '<span>' + esc(w.name) + '</span></button>';
+        ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock', open ? w.cls : '') + '<span>' + esc(w.name) + '</span></button>';
     }).join('');
     var w = D.weapon(pick);
     $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + esc(w.rule) +
-      D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + (x.open === 0 ? 'win a run' : 'win level ' + x.open) + ' to open.'; }).join('');
+      D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + wpWhy(x) + ' to open.'; }).join('');
   }
   function renderCover() {
     if (window.DiceArt) DiceArt.cover($('art-cover'));
@@ -362,7 +366,7 @@
     renderMe('map');
     $('map-bag').innerHTML = bag(s);
     $('map-arts').innerHTML = artsRow(s);
-    $('gearline').innerHTML = s.gear.map(function (g) { var c = D.card(g); return '<span class="chip">' + ic(c.icon) + esc(c.name) + '</span>'; }).join('');
+    $('gearline').innerHTML = s.gear.map(function (g) { var c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
     var go = $('go');
     go.disabled = mapSel < 0;
     go.innerHTML = mapSel < 0 ? 'Pick a room' : goLabel(m, mapSel);
@@ -502,7 +506,7 @@
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : '';
       if (step && step.card === g.id && tutRolled) cls += ' tut-on';
       var slot;
-      if (g.id === 'cleaver') {
+      if (g.id === 'cleaver' || g.id === 'split') {
         var kids = f.dice.filter(function (x) { return x.from != null && on && f.dice[x.from] === on; });
         slot = '<div class="slot two">' + (kids.length ? kids.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') : '<span>?</span><span>?</span>') + '</div>';
       } else if (cd.two) {
@@ -511,16 +515,27 @@
         if (ons.length) on = ons[0];
       } else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
       var text = thrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
+      var body = '<p>' + text + '</p>';
+      if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
       var usesT = cd.cool ? (rest ? '' : 'then rests ' + cd.cool + ' turns') : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
       var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c);
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + cd.text.replace(/\{v\}/g, 'the die') + (rest ? ', ready in ' + rest + ' turns' : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
-        '<span class="eq-h">' + ic(cd.icon) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
-        slot + '<p>' + text + '</p>' + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + ' turns' : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
+        '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
+        slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
     $('gear').innerHTML = h;
   }
 
+  // Magic Quiver (v1.23.0): one short row per arrow; the row the lifted (or placed) die picks is lit.
+  function magicRows(cd, v) {
+    var hit = v ? D.magicRow(v) : -1;
+    return '<ul class="mq" aria-hidden="true">' + D.MAGIC.map(function (a, i) {
+      var n = a.dmg == null ? 'half +' + ((a.plus || 0) + cd.add) : String(a.dmg + cd.add);
+      var t = a.lo === 1 ? n + ', past Guard' : a.burn ? n + ', burn ' + a.burn : n + ', Corrode +' + a.corrode;
+      return '<li' + (i === hit ? ' class="on"' : '') + '><span class="r">' + a.lo + '\u2013' + a.hi + '</span><span><b>' + esc(a.name.split(' ')[0]) + '</b>' + t + '</span></li>';
+    }).join('') + '</ul>';
+  }
   function renderTray(rolled) {
     var s = cur(), f = s.fight, items = [], tray = $('tray');
     var step = T ? TUT[tutStep] : null, endBtn = $('end');
@@ -655,6 +670,12 @@
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
+      else if (e.k === 'copy') words.push('Split! You have a ' + e.a + ' and a ' + e.b + '.');
+      else if (e.k === 'sling') words.push('One more die next turn.');
+      else if (e.k === 'mark') words.push('Marked: your next hit deals ' + e.n + ' more.');
+      else if (e.k === 'smoke') words.push('Smoke! Every hit of the foe\u2019s next move misses.');
+      else if (e.k === 'keep') words.push('In the Big Quiver: a ' + e.n + ' comes back next turn.');
+      else if (e.k === 'arrow') words.push(e.name + '!');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
       else if (e.k === 'throw') words.push('Thrown! You dodge every hit this turn. The Long Sword is gone for this fight.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
@@ -780,7 +801,7 @@
     $('picks').innerHTML = s.offer.map(function (o, i) {
       var t = D.offerText(o), no = D.cantTake(s, i);
       return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') + '><span class="kind">' + esc(t.kind) + '</span>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up') && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
         '<span><b>' + esc(t.name) + '</b><span>' + esc(no || t.text) + '</span></span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
@@ -788,7 +809,7 @@
     if (needDrop) {
       $('drop-list').innerHTML = s.gear.map(function (g, i) {
         var c = D.card(g);
-        return '<button type="button" class="chip" data-drop="' + i + '" aria-pressed="' + (i === dropSel) + '">' + ic(c.icon) + esc(c.name) + '</button>';
+        return '<button type="button" class="chip" data-drop="' + i + '" aria-pressed="' + (i === dropSel) + '">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</button>';
       }).join('');
     }
     $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.MAX_GEAR + ' cards.' + (s.gear.length >= D.MAX_GEAR ? ' New gear means you drop one.' : '');
@@ -827,7 +848,12 @@
             win_warrior: o.won && s.cls !== 'archer' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0 } });
       }
-      if (o.won && !zen) { var lv = lvRead(); if (s.level > lv.won) { lv.won = s.level; lvWrite(lv); } }
+      if (o.won && !zen) {
+        var lv = lvRead();
+        if (s.level > lv.won) lv.won = s.level;
+        if (s.cls === 'archer' && s.level > (lv.wonA == null ? -1 : lv.wonA)) lv.wonA = s.level;   // opens bows
+        lvWrite(lv);
+      }
       R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed), restarts: s.restarts || 0 });
     }
     save();

@@ -14,6 +14,7 @@ const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 const PAGES = ['', 'stats/'].concat(fs.readdirSync(path.join(ROOT, 'games')).filter((d) =>
   fs.existsSync(path.join(ROOT, 'games', d, 'index.html'))).sort().map((d) => `games/${d}/`));
+const LIGHT_ONLY = ['games/dice/'];
 const BG = { light: 'rgb(235, 235, 232)', dark: 'rgb(18, 18, 18)' };
 const META = { light: '#ebebe8', dark: '#121212' };
 
@@ -63,7 +64,9 @@ const EARLY = `new MutationObserver(function (m, o) {
     for (const p of PAGES) {
       await go(page, p);
       const s = await state(page);
-      if (s.theme !== want || s.early !== want || s.bg !== BG[want] || !s.metas.every((m) => m === META[want])) bad.push(`${p || 'menu'} ${JSON.stringify(s)}`);
+      // v1.23.0: Pip Climb is light only (<html data-theme-only="light">), whatever the choice.
+      const w = LIGHT_ONLY.includes(p) ? 'light' : want;
+      if (s.theme !== w || s.early !== w || s.bg !== BG[w] || !s.metas.every((m) => m === META[w])) bad.push(`${p || 'menu'} ${JSON.stringify(s)}`);
     }
     check(bad.length === 0, `${label}: all ${PAGES.length} pages are ${want} from the first paint, with a ${META[want]} bar` + (bad.length ? ': ' + bad.join(' | ') : ''));
   }

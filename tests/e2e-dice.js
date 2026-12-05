@@ -89,14 +89,15 @@ async function drag(page, from, to) {
   const S = () => page.evaluate(() => window.__dice.get());
   // Walk into room n (a tap picks it, a second tap or Go enters; one open room is picked already).
   const goTo = async (n) => { await page.click(`#fmap .node[data-n="${n}"]`); if (await page.isVisible('#map.on #go')) await page.click('#go'); };
-  const shotNow = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+  const shotNow = async (name) => { if (SHOTS && !name.includes('-dark-')) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   // Write the run to storage and reload (the page reads it back paused), then Resume.
   const setRun = async (fn, arg) => {
     await page.evaluate(([f, a]) => { const s = window.__dice.get(); (new Function('s', 'a', f))(s, a); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, [fn, arg]);
     await page.reload();
     if (await page.isVisible('#resume')) await page.click('#resume');
   };
-  const shot = async (name, full) => { if (SHOTS) await sleep(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); };
+  // v1.23.0: Pip Climb is light only (data-theme-only), so no dark shots are taken.
+  const shot = async (name, full) => { if (name.includes('-dark-')) return; if (SHOTS) await sleep(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); };
   const theme = async (t) => { await page.evaluate((x) => localStorage.setItem('og.theme.v1', x), t); };
 
   // ---- menu ----
@@ -121,6 +122,8 @@ async function drag(page, from, to) {
   check(await page.$eval('#art-cover', (s) => s.querySelectorAll('path').length > 5), 'cover sketch drawn (Rough.js)');
   await theme('light'); await page.reload(); await shot('dice-1-cover-light-390', true);
   await theme('dark'); await page.reload(); await shot('dice-1-cover-dark-390', true);
+  await theme('dark'); await page.reload();
+  check(await page.getAttribute('html', 'data-theme') === 'light', 'Pip Climb stays light when the app theme is dark');
   await theme('light'); await page.reload();
 
   // ---- practice fight (first run only) ----
@@ -688,7 +691,19 @@ async function drag(page, from, to) {
     await lvSet(0);
     check(await cls() === 'warrior+ archer+', 'a run won opens the Archer');
     await page.click('#classes [data-cls="archer"]');
-    check(await wps() === 'short+ longbow+ cross+ acid+' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: four bows: ' + await wps());
+    check(await wps() === 'short+ longbow- cross- acid-' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: only the Short Bow open (no Archer win yet): ' + await wps());
+    check((await page.textContent('#weapon-rule')).includes('Long Bow: win a run as the Archer to open') && (await page.textContent('#weapon-rule')).includes('Acid Bow: win level 2 as the Archer to open'), 'cover: bow lock reasons: ' + await page.textContent('#weapon-rule'));
+    await lvSet(5, { cls: 'archer' });
+    check(await wps() === 'short+ longbow- cross- acid-', 'Warrior wins (level 5) open no bows');
+    await lvSet(0, { cls: 'archer', wonA: 0 });
+    check(await wps() === 'short+ longbow+ cross- acid-', 'an Archer win opens the Long Bow');
+    await lvSet(1, { cls: 'archer', wonA: 1 });
+    check(await wps() === 'short+ longbow+ cross+ acid-', 'an Archer win on level 1 opens the Crossbow');
+    await lvSet(2, { cls: 'archer', wonA: 2 });
+    check(await wps() === 'short+ longbow+ cross+ acid+', 'an Archer win on level 2 opens the Acid Bow');
+    await lvSet(0, { wonA: 2 });
+    check(await wps() === 'sword+ dual+ long- fire-', 'Archer wins count for the Warrior as runs won only (level 0 here)');
+    await page.click('#classes [data-cls="archer"]');
     await page.click('#weapons [data-wp="cross"]');
     check(/^RAX-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Crossbow.'), 'Crossbow picked: Daily ' + await page.textContent('#daily-code'));
     await shot('dice-1-cover-class-bow-light-390', true);
@@ -787,6 +802,40 @@ async function drag(page, from, to) {
     check(share.startsWith('Pip Climb \u00b7 Archer \u00b7 Crossbow\nCode RAX-48213\nWon'), 'share text names class and bow: ' + share.replace(/\n/g, ' | '));
     const w1 = await page.evaluate(() => [Stats.summary('dice').sums.win_archer, Stats.summary('dice').sums.win_cross]);
     check(w1[0] === w0[0] + 1 && w1[1] === w0[1] + 1, 'Stats: a win as Archer and with Crossbow');
+    const lvA = await page.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
+    check(lvA.wonA === 0 && lvA.won >= 0, 'an Archer win is kept as the best Archer level (wonA 0): ' + JSON.stringify(lvA));
+    // Archer rewards: a fight offers Archer cards; Magic Quiver lights the row a die picks; Split Arrow copies a die.
+    await play('RAS-48213');
+    await setRun(`s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 3; s.fight.dice[0].on = -1;`);
+    await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
+    await page.waitForSelector('#pick.on');
+    const offer = await S();
+    const archerIds = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling'];
+    check(offer.offer.filter((o) => o.t === 'gear').every((o) => archerIds.includes(o.id)) && offer.offer.some((o) => o.t === 'gear'), 'an Archer fight offers Archer cards: ' + offer.offer.map((o) => o.id || o.t).join(','));
+    await shot('dice-4-archer-reward-light-390');
+    check(await page.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'archer'; })), 'reward picks: Archer cards tinted green, others ink');
+    await setRun(`s.phase = 'fight'; s.offer = null; s.won = null; s.gear = [{ id: 'short', up: false }, { id: 'magic', up: false }, { id: 'split', up: false }, { id: 'sling', up: false }, { id: 'step', up: false }, { id: 'nock', up: false }];
+      s.fight = { foe: 'rat', hp: 40, max: 40, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: false, key: false, add: 1, step: 0, turn: 1, dice: [{ v: 5, on: -1 }, { v: 2, on: -1 }, { v: 4, on: -1 }, { v: 6, on: -1 }], uses: {}, spent: {}, pBlock: 0, turnHp: 40, rr: 0, fixed: null, rrLeft: 2, rrN: 0, fx: true, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {}, aimV: null, aimed: false, aimD: -1, evade: false, fweak: 0, corrode: 0, lb: {}, vol: {}, cd: {}, nock: null };`);
+    await page.click('#tray .die[data-d="0"]');
+    const mq = await page.$$eval('#gear .eq[data-c="1"] .mq li', (l) => l.map((x) => x.classList.contains('on') ? '+' : '-').join(''));
+    check(mq === '--+' && (await page.textContent('#gear .eq[data-c="1"] .pv')) === 'Acid Arrow: deal 5, Corrode +2', 'Magic Quiver: a 5 lights the Acid Arrow row; preview: ' + await page.textContent('#gear .eq[data-c="1"] .pv'));
+    await shotNow('dice-3-archer-magic-light-390');
+    await page.click('#tray .die[data-d="0"]');
+    await page.click('#tray .die[data-d="1"]');
+    check(await page.$$eval('#gear .eq[data-c="1"] .mq li', (l) => l.map((x) => x.classList.contains('on') ? '+' : '-').join('')) === '+--', 'Magic Quiver: a 2 lights the Steel Arrow row');
+    await page.click('#tray .die[data-d="1"]');
+    await page.click('#tray .die[data-d="2"]'); await page.click('#gear .eq[data-c="2"]');
+    let sa = await S();
+    check(sa.fight.dice.filter((x) => x.on < 0 && x.v === 4).length === 2 && sa.fight.cd[2] === 3, 'Split Arrow: a 4 gives a 4 and a copy 4; rests (ready on turn 3)');
+    check(await page.locator('#gear .eq[data-c="2"] .slot.two .v').count() === 2, 'Split Arrow card shows the two dice');
+    check(await page.$$eval('#gear .eq .eq-h svg', (x) => x.every((e) => e.dataset.tint === 'archer' && getComputedStyle(e).color === 'rgb(47, 107, 58)')), 'Archer fight: every card icon is forest green');
+    await shot('dice-3-archer-split-light-390');
+    await page.click('#tray .die[data-d="3"]'); await page.click('#gear .eq[data-c="3"]');
+    sa = await S();
+    check(sa.fight.hp === 39 && sa.fight.sling === true, 'Sling Stone: deal 1, one more die next turn');
+    await page.click('#end');
+    sa = await S();
+    check(sa.fight.dice.length === sa.dice + 1, 'next turn: one more die (' + sa.fight.dice.length + ')');
     // Heavy Hilt: a Dual Swords run shows the curse in the artifact row.
     await play('RD-00042');
     check(await page.locator('#me-arts button.curse[data-art="hilt"] .curse-mark').count() === 1, 'Dual Swords: Heavy Hilt with a curse mark');
@@ -814,6 +863,9 @@ async function drag(page, from, to) {
   check(fit.sw <= 320, '320 px: no sideways scroll (' + fit.sw + ')');
   check(fit.tb <= fit.h + 2 && fit.endTop >= fit.trTop, '320 px: the dice row and End turn stay on screen together ' + JSON.stringify(fit));
   check(Math.round(fit.die) === 40 && fit.endW >= 44, '320 px: dice 40 px, End turn >= 44 px');
+  const tw = await sp.$$eval('#gear .eq .eq-h svg', (x) => x.map((e) => (e.dataset.tint || '-') + ':' + getComputedStyle(e).color).join(' '));
+  check(/^warrior:rgb\(138, 45, 31\)( warrior:rgb\(138, 45, 31\)){3}$/.test(tw), 'Warrior fight: the 4 card icons are brick red: ' + tw);
+  check(await sp.$$eval('#gear .eq-h b', (x) => x.every((e) => getComputedStyle(e).color !== 'rgb(138, 45, 31)')), 'card names stay ink (tint on icons only)');
   // Tap-tap with touch at 320.
   const fs1 = await sp.evaluate(() => window.__dice.get().fight.hp);
   const pair = await sp.evaluate(() => { const s = window.__dice.get(); return [0, s.gear.findIndex((g) => g.id === 'sword')]; });
@@ -823,7 +875,6 @@ async function drag(page, from, to) {
     await sp.screenshot({ path: path.join(SHOTS, 'dice-3-play-light-320.png') });
     await sp.evaluate(() => localStorage.setItem('og.theme.v1', 'dark'));
     await sp.reload(); await sp.tap('#resume');
-    await sp.screenshot({ path: path.join(SHOTS, 'dice-3-play-dark-320.png') });
   }
   // The Archer at 320: the Aim slot fits the dice row.
   await sp.evaluate(() => { localStorage.setItem('og.theme.v1', 'light'); localStorage.removeItem('og.dice.v2'); });
@@ -840,6 +891,17 @@ async function drag(page, from, to) {
   });
   check(afit.sw <= 320 && afit.tb <= afit.h + 2 && Math.round(afit.aw) === 40, '320 px Archer: Aim slot 40 px, no sideways scroll, dice row on screen ' + JSON.stringify(afit));
   if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-light-320.png') });
+  // Magic Quiver at 320: three rows fit inside the card.
+  await sp.evaluate(() => { const s = window.__dice.get(); s.gear[1] = { id: 'magic', up: true }; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+  await sp.reload(); await sp.tap('#resume'); await sp.waitForTimeout(400);
+  await sp.tap('#tray .die[data-d="0"]');
+  const mfit = await sp.evaluate(() => {
+    const card = document.querySelector('#gear .eq[data-c="1"]'), r = card.getBoundingClientRect();
+    const rows = [...card.querySelectorAll('.mq li')].map((l) => { const b = l.getBoundingClientRect(); return b.right <= r.right + 0.5 && b.left >= r.left - 0.5 && l.scrollWidth <= l.clientWidth + 1; });
+    return { sw: document.documentElement.scrollWidth, rows: rows.join(), w: Math.round(r.width) };
+  });
+  check(mfit.sw <= 320 && mfit.rows === 'true,true,true', '320 px: Magic Quiver rows fit the card ' + JSON.stringify(mfit));
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-magic-light-320.png') });
   await small.close();
 
   // ---- requests ----

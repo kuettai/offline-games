@@ -63,7 +63,21 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   shot up to ceil(sum/2)+1; +: die / +2; Weak, Corrode and Nock count once a shot), Crossbow (4-6, through Guard; +: 3-6),
   Acid Bow (odd: ceil(die/2), then Corrode +1; +: any die, odd +2 / even +1). **Corrode** (`f.corrode`, cap `D.CORRODE_MAX` 5):
   +1 per stack on every hit the foe takes (not burn), the hit first, then the stack. Oiled Edge and Wolf Tooth work on bows;
-  the Lantern is offered to the Archer as +5 health. Rewards: the same pool and offers as the Warrior.
+  the Lantern is offered to the Archer as +5 health. Bows open like the Warrior's weapons but count Archer wins only
+  (`og.dice.level.v1` `wonA`, the best level won as the Archer): Short Bow always, Long Bow after an Archer run won,
+  Crossbow after Archer level 1 won, Acid Bow after Archer level 2 won (`D.BOWS[].open`). Warrior wins open no bow.
+- **Archer rewards** (v1.23.0): Archer runs draw from their own pools; Warrior runs keep `D.POOL` / `D.RARE`, so Warrior codes
+  give the same rewards (pinned in logic-dice). `D.APOOL` (fights): Quick Shot (1-2: hit die+3 twice; +: 1-3), Cloak (4-5:
+  block die+3; +: 3-5), Fire Arrow (even: ceil(die/2)+3, burn 2, burn cap `D.FIRE_MAX`; +: burn 3), Mark (any: the next hit
+  from any card +4, `f.mark`; +: +5), Herbs (shared), Split Arrow (any: the die back and a copy, then rests `D.COOL.split` 2,
+  i.e. skips a turn; +: copy +1), Sling Stone (any: deal 1, a hit, so Mark and Corrode count; `f.sling`: 1 more die next
+  turn only, never more than 1; +: deal 2). `D.ARARE` (elites, upgraded; keyed chests, not): Volley (two dice, same number:
+  1st hits for itself, 2nd for itself +4, `f.vol`; +: +5), Smoke Bomb (5-6: every hit of the next move misses, `f.dodge`,
+  rests 3; +: 4-6), Big Quiver (a gear card, not an artifact: any die comes back next turn, a 2nd Aim, `f.aimV2`; +: +1),
+  Magic Quiver (any; `D.MAGIC`: 1-2 Steel Arrow 5 through Guard, 3-4 Fire Arrow ceil(die/2)+2 burn 2, 5-6 Acid Arrow 5
+  Corrode +2; +: +1 damage each). Numbers in `D.TUNE` (tuned with the sim). None of these are bow shots (Nock, Oiled Edge,
+  Wolf Tooth: bows only).
+- **Class colours** and **light only** (v1.23.0): see DESIGN.md (Pip Climb). `D.cardCls(id)` says which class a card is.
 - **Heavy Hilt** (v1.23.0): a curse artifact (`D.ARTS.hilt`, `curse`, not in `D.ART_IDS` so never offered). Every run started
   with Dual Swords (rules 2) holds it in slot 1 of 5: every block you gain -1 (cards, Dual Swords+, Thick Boots, Iron Skin).
 - **Statuses** (v1.21.0, rules 2 only; `D.FX` beside each foe's moves, same length, so maps are unchanged): Weak (your
@@ -118,6 +132,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Long Sword 22.6 / 4.6; Fire Sword 22.8 / 7.2.
   v1.23.0 (Dodge 6, rests 3, Step Back 1-3), 500 codes, L0 / L3: Short Bow 20.4 / 4.2%; Long Bow 24.6 / 4.8; Crossbow 30.8 / 6.6;
   Acid Bow 34.0 / 7.4; Dual Swords with Heavy Hilt 26.2 / 5.0 (was 36.4 / 10.8). Weapon arg `AS` `AL` `AX` `AA` for bows.
+  v1.23.0 with the Archer reward pool (`D.TUNE` quick 3, fire 3, cloak 3, mark 4, sling 1, volley 4), 500 codes, L0 / L3:
+  Short Bow 17.2 / 0.0%; Long Bow 26.0 / 1.6; Crossbow 33.6 / 4.8; Acid Bow 25.6 / 1.2 (Sword 24.8 / 4.6).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
 

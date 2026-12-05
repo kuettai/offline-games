@@ -148,6 +148,17 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .eq.target .slot.two span { border-color: var(--pencil); border-width: 3px; }
 .eq p { margin: 0; font-size: .85rem; line-height: 1.25; }
 .eq p b { color: var(--spot); }
+/* Magic Quiver (v1.23.0): 3 short rows, the one the die picks is lit. */
+.eq .mq { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: .74rem; line-height: 1.2; text-align: left; }
+.eq .mq { width: 100%; min-width: 0; }
+.eq { min-width: 0; grid-template-columns: minmax(0, 1fr); }   /* long names (Magic Quiver+) clip, never widen the card */
+.eq-h b { min-width: 0; }
+.eq .pv { max-width: 100%; overflow-wrap: anywhere; }
+.eq .mq li { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); gap: 3px; align-items: baseline; padding: 1px 3px; border-radius: 4px; }
+.eq .mq li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.eq .mq b { margin-right: 3px; }
+.eq .mq .r { font-family: var(--mono); font-weight: 700; }
+.eq .mq li.on { background: var(--spot); color: var(--card); }
 .eq.def p b { color: var(--pencil); }
 .eq.spent { opacity: .5; }
 .eq .uses { font-size: .72rem; color: var(--muted); }
@@ -366,3 +377,12 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   .aimslot.held .die.sm { --d: 22px; }
   .aimslot small { font-size: .55rem; }
 }
+
+/* Class colours (v1.23.0): a touch of colour on class icons only, never on text. Warrior a brick red
+   (not the foe/danger red --spot), Archer a forest green. Shared items (Herbs, artifacts, statuses) stay ink.
+   Pip Climb is light only (data-theme-only="light"). High contrast: ink, no tint. See DESIGN.md. */
+:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; }
+.dd svg[data-tint="warrior"] { color: var(--cls-warrior); }
+.dd svg[data-tint="archer"] { color: var(--cls-archer); }
+@media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
+@media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }

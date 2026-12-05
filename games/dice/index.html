@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme-only="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pip Climb · Offline Games</title>
   <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
   <script src="../../js/theme.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="../../manifest.webmanifest">
@@ -80,6 +80,16 @@
       <symbol id="i-corrode" viewBox="0 0 24 24"><path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.5 9 7 12 3z"/><path d="M10 13h.01M13 15h.01M12 11h.01" stroke-width="3"/></symbol>
       <symbol id="i-step" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2"/><path d="M13 8v6l3 6M13 14l-4 6M13 10l4-1M13 10l-4 2M3 9l3 3-3 3"/></symbol>
       <symbol id="i-nock" viewBox="0 0 24 24"><path d="M3 21 17 7M17 7l4-1-1 4M6 15l-3-1M9 18l1 3M5 19l-2 2"/></symbol>
+      <symbol id="i-quick" viewBox="0 0 24 24"><path d="M3 9h14M14 6l3 3-3 3M3 16h14M14 13l3 3-3 3M3 9l2-2M3 16l2-2"/></symbol>
+      <symbol id="i-cloak" viewBox="0 0 24 24"><path d="M12 3c-3 0-4 2-4 4l-4 13h16L16 7c0-2-1-4-4-4zM9 9l3 2 3-2M12 11v9"/></symbol>
+      <symbol id="i-firearrow" viewBox="0 0 24 24"><path d="M3 21 15 9M15 9l1-4 4-1-1 4-4 1"/><path d="M19 13c1.4 1.8 2 2.8 2 4a2.5 2.5 0 0 1-5 0c0-1.2.6-2.2 2-4z"/></symbol>
+      <symbol id="i-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 8l8 8M16 8l-8 8"/></symbol>
+      <symbol id="i-splitarrow" viewBox="0 0 24 24"><path d="M3 12h8M11 12l7-6M11 12l7 6M15 5l3 1-1 3M15 19l3-1-1-3"/></symbol>
+      <symbol id="i-sling" viewBox="0 0 24 24"><path d="M8 21v-8M8 13 4 4M8 13l4-9M4 4c2 3 6 3 8 0"/><circle cx="17" cy="9" r="3"/></symbol>
+      <symbol id="i-volley" viewBox="0 0 24 24"><path d="M3 18 15 6M7 21 19 9M15 6l1-3 3-1-1 3zM19 9l1-3"/></symbol>
+      <symbol id="i-smoke" viewBox="0 0 24 24"><circle cx="9" cy="17" r="4"/><path d="M11 13.5l3-3M13 9l2-5 2 3M6 9a3 3 0 0 1 5-2M17 14a3 3 0 0 1 3 4"/></symbol>
+      <symbol id="i-quiver" viewBox="0 0 24 24"><path d="M7 9h10l-1 12H8zM10 9V3M14 9V4M9 3l1 1 1-1M13 4l1 1 1-1"/></symbol>
+      <symbol id="i-magic" viewBox="0 0 24 24"><path d="M7 10h10l-1 11H8zM12 10V3M10 5l2-2 2 2"/><path d="M4 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 3v3M17.5 4.5h3"/></symbol>
       <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
       <symbol id="i-art-hilt" viewBox="0 0 24 24"><path d="M19 3 10 12M6 10l8 8M8 16l-4 4M7 13l4 4"/><circle cx="4.5" cy="19.5" r="2"/></symbol>
       <symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
@@ -308,6 +318,30 @@
           </tbody>
         </table>
         <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
+        <p class="muted"><b>Pick a bow</b> on the start screen. Short Bow is always open. Only Archer wins count: Long Bow opens when you win a run as the Archer, Crossbow when you win level 1 as the Archer, Acid Bow when you win level 2 as the Archer. A code with the bow in it plays that bow.</p>
+        <p class="muted"><b>Archer rewards.</b> In an Archer run, fights, chests and elites give Archer cards. A fight gives these:</p>
+        <table class="utable" aria-label="Archer reward cards">
+          <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
+          <tbody>
+            <tr><th>Quick Shot</th><td>1–2</td><td>Hit for the die +3, twice. +: takes 1–3.</td></tr>
+            <tr><th>Cloak</th><td>4–5</td><td>Block the die +3 of the next hit. +: takes 3–5.</td></tr>
+            <tr><th>Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and the foe burns 2 every turn. +: burns 3. It lifts burn to 5 at most.</td></tr>
+            <tr><th>Mark</th><td>any</td><td>Your next hit deals 4 more (any card). +: 5 more.</td></tr>
+            <tr><th>Herbs</th><td>1–3</td><td>Heal the die +1. +: twice a turn.</td></tr>
+            <tr><th>Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests: ready again 2 turns later. +: the copy is 1 higher.</td></tr>
+            <tr><th>Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">A keyed chest gives rare cards; an elite gives them with their + already on:</p>
+        <table class="utable" aria-label="Archer rare cards">
+          <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
+          <tbody>
+            <tr><th>Volley</th><td>any</td><td>Two dice of the same number: the 1st hits for itself, the 2nd for itself +4. +: +5.</td></tr>
+            <tr><th>Smoke Bomb</th><td>5–6</td><td>Every hit of the foe’s next move misses. Then it rests 3 turns. +: takes 4–6.</td></tr>
+            <tr><th>Big Quiver</th><td>any</td><td>A 2nd Aim: the die comes back next turn. +: it comes back 1 higher.</td></tr>
+            <tr><th>Magic Quiver</th><td>any</td><td>The die picks the arrow. 1–2 Steel Arrow: deal 5 through Guard. 3–4 Fire Arrow: deal half +2, burn 2. 5–6 Acid Arrow: deal 5, Corrode +2. +: every arrow deals 1 more.</td></tr>
+          </tbody>
+        </table>
         </section>
         <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health.</p>

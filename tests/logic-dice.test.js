@@ -1132,3 +1132,73 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
     assert.ok(r.winPct >= 8 && r.winPct <= 45, b.name + ': ' + r.winPct);
   }
 });
+
+// v1.23.0 Archer rewards: offers per code prefix (fights, keyed chests, elites), hashed.
+function offerPrint(prefix) {
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  let h = 2166136261;
+  const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
+  for (let i = 0; i < 100; i++) {
+    const code = prefix + '-' + String(i * 37).padStart(5, '0'), seed = D.parseCode(code).seed;
+    for (let f = 1; f <= 3; f++) {
+      const m = D.floorMap(seed, f, 0);
+      for (let n = 1; n < 8; n++) {
+        if (m.types[n] !== 'chest' && m.types[n] !== 'elite') continue;
+        const s = D.newRun(code);
+        s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.keys = 1; s.gold = 20;
+        s.at = D.EDGES.find((e) => e[1] === n)[0];
+        D.enter(s, n);
+        if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 6; D.place(s, 0, 0); }
+        eat(s.offer);
+      }
+    }
+    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
+    D.place(s, 0, 0); eat(s.offer);
+  }
+  D.GATE = G;
+  return h;
+}
+
+test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before; Archer codes pinned', () => {
+  // Warrior numbers = the same file before the Archer pool (819f6a0), so Warrior codes did not change.
+  const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 273223735, R3D: 2390246379, RAS: 907146480, RAX: 14500948 };
+  for (const k in want) assert.equal(offerPrint(k), want[k], k);
+  const s = fightOn('RAS-48213'); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
+  D.place(s, 0, 0);
+  assert.deepEqual(s.offer, [{ t: 'gear', id: 'quick' }, { t: 'gear', id: 'split' }, { t: 'meal' }], 'RAS-48213: first reward pinned');
+  for (const id of D.APOOL.concat(D.ARARE)) assert.ok(D.CARDS[id] && !D.POOL.includes(id) || id === 'herbs', id);
+  assert.equal(D.cardCls('sword'), 'warrior'); assert.equal(D.cardCls('hammer'), 'warrior'); assert.equal(D.cardCls('sling'), 'archer');
+  assert.equal(D.cardCls('magic'), 'archer'); assert.equal(D.cardCls('short'), 'archer'); assert.equal(D.cardCls('herbs'), '');
+});
+
+test('v1.23.0 Archer reward cards: Quick Shot, Cloak, Fire Arrow, Mark, Split Arrow, Sling Stone, Volley, Smoke Bomb, Big Quiver, Magic Quiver', () => {
+  const T = D.TUNE;
+  const make = (ids, dice) => { const s = fightOn('RAS-48213'); s.gear = ids.map((id) => ({ id, up: false })); const f = s.fight; f.hp = f.max = 99; f.block = 0; f.dice = dice.map((v) => ({ v, on: -1 })); return s; };
+  let s = make(['quick', 'cloak', 'firearrow', 'mark'], [2, 4, 6, 1, 3]);
+  D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2 * (2 + T.quick), 'Quick Shot: the die +3, twice');
+  D.place(s, 1, 1); assert.equal(s.fight.pBlock, 4 + T.cloak, 'Cloak: block the die +3');
+  D.place(s, 3, 3); assert.equal(s.fight.mark, T.mark, 'Mark set');
+  const hp = s.fight.hp; D.place(s, 2, 2);
+  assert.equal(s.fight.hp, hp - (3 + T.fire + T.mark), 'Fire Arrow: half +4, and the Mark on top'); assert.equal(s.fight.burn, 2); assert.equal(s.fight.mark, 0, 'Mark is used up');
+  s = make(['split', 'sling', 'volley', 'smoke'], [4, 3, 5, 5, 6]);
+  D.place(s, 0, 0);
+  assert.deepEqual(s.fight.dice.slice(5).map((x) => x.v), [4, 4], 'Split Arrow: the die back and a copy');
+  assert.ok(D.why(s, 5, 0).includes('ready again in 2'), 'Split Arrow rests: ' + D.why(s, 5, 0));
+  D.place(s, 1, 1); assert.equal(s.fight.hp, 99 - T.sling); assert.ok(s.fight.sling);
+  D.place(s, 2, 2); assert.equal(s.fight.hp, 99 - T.sling - 5, 'Volley 1st die');
+  assert.ok(D.why(s, 5, 2).includes('2nd 5'), 'Volley wants the same number');
+  D.place(s, 3, 2); assert.equal(s.fight.hp, 99 - T.sling - 5 - (5 + T.volley), 'Volley 2nd die: +4');
+  D.place(s, 4, 3); assert.ok(s.fight.dodge, 'Smoke Bomb: dodge every hit');
+  const n = s.dice; D.endTurn(s);
+  assert.equal(s.fight.dice.length, n + 1, 'Sling Stone: one more die next turn');
+  assert.equal(s.hp, 20, 'no hit landed (Smoke Bomb)');
+  D.endTurn(s); assert.equal(s.fight.dice.length, n, 'only the next turn');
+  s = make(['quiver', 'magic'], [5, 2, 4, 6]);
+  D.place(s, 0, 0); s.fight.block = 6;
+  D.place(s, 1, 1); assert.equal(s.fight.hp, 94, 'Steel Arrow: 5 through Guard'); assert.equal(s.fight.block, 6);
+  D.endTurn(s);
+  assert.ok(s.fight.dice.some((x) => x.aim && x.v === 5), 'Big Quiver: the 5 comes back next turn');
+  s = make(['magic'], [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4, 'Fire Arrow row: half +2'); assert.equal(s.fight.burn, 2);
+  s = make(['magic'], [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 94); assert.equal(s.fight.corrode, 2, 'Acid Arrow: Corrode +2');
+  assert.equal(D.magicRow(1), 0); assert.equal(D.magicRow(3), 1); assert.equal(D.magicRow(6), 2);
+});

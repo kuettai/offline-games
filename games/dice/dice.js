@@ -37,7 +37,7 @@
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
   D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
-  D.COOL = { dodge: 3, trap: 3 };   // used on turn t: ready again on turn t + n (per fight)
+  D.COOL = { dodge: 3, trap: 3, split: 2, smoke: 3 };   // used on turn t: ready again on turn t + n (per fight)
   D.AIM = 100;              // die.on for a die the Archer set aside (Aim); >= 0 reads as "not free"
 
   // Seeded numbers and run codes: js/run.js (shared with the other run-code games).
@@ -88,10 +88,11 @@
   // A third class adds { ch, weapons } here and its letter to CODE_RE below.
   D.BOWS = [
     { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it. Twice a turn.' },
-    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: -1, rule: 'Takes 1 or 2 dice. One: deal it \u22121. Two: half the sum +1.' },
-    { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: -1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
-    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: -1, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
+    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 or 2 dice. One: deal it \u22121. Two: half the sum +1.' },
+    { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
+    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
   ];
+  // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
     { id: 'warrior', ch: '', name: 'Warrior', hp: 24, open: -1, kit: ['shield', 'cleaver', 'torch'], weapons: D.WEAPONS,
@@ -169,14 +170,45 @@
     dodge:    { name: 'Dodge', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', need: [1, 2], cool: true, text: 'Foe Weak 2: its hits deal 1 less', up: { need: [1, 3] } },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
-    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Next bow shot +1 (this turn or next)', up: { add: 1, text: 'Next bow shot +2 (this turn or next)' } }
+    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Next bow shot +1 (this turn or next)', up: { add: 1, text: 'Next bow shot +2 (this turn or next)' } },
+    // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
+    quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
+    cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+3', up: { need: [3, 5] } },
+    firearrow: { name: 'Fire Arrow', icon: 'firearrow', kind: 'atk', need: 'even', text: 'Deal half of {v} +3, burn 2', up: { add: 1, text: 'Deal half of {v} +3, burn 3' } },
+    mark:     { name: 'Mark', icon: 'mark', kind: 'util', need: [1, 6], text: 'Your next hit deals 4 more', up: { add: 1, text: 'Your next hit deals 5 more' } },
+    split:    { name: 'Split Arrow', icon: 'splitarrow', kind: 'util', need: [1, 6], cool: true, text: 'Get {v} back, and a copy', up: { add: 1, text: 'Get {v} back, and a copy +1' } },
+    sling:    { name: 'Sling Stone', icon: 'sling', kind: 'atk', need: [1, 6], text: 'Deal 1. +1 die next turn', up: { add: 1, text: 'Deal 2. +1 die next turn' } },
+    volley:   { name: 'Volley', icon: 'volley', kind: 'atk', need: [1, 6], per: 2, two: true, text: '2 dice, same number: the 2nd hits +4', up: { add: 1, text: '2 dice, same number: the 2nd hits +5' } },
+    smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [5, 6], cool: true, text: 'Dodge every hit of the next move', up: { need: [4, 6] } },
+    quiver:   { name: 'Big Quiver', icon: 'quiver', kind: 'util', need: [1, 6], text: 'Keep {v} for next turn (a 2nd Aim)', up: { add: 1, text: 'Keep {v} for next turn, +1' } },
+    magic:    { name: 'Magic Quiver', icon: 'magic', kind: 'atk', need: [1, 6], text: 'The die picks the arrow', up: { add: 1, text: 'The die picks the arrow, +1 damage' } }
   };
+  // Magic Quiver: the die picks the arrow. dmg: base damage (null = half the die, round up).
+  D.MAGIC = [
+    { lo: 1, hi: 2, name: 'Steel Arrow', dmg: 5, text: 'Deal 5 through Guard' },
+    { lo: 3, hi: 4, name: 'Fire Arrow', dmg: null, plus: 2, burn: 2, text: 'Deal half +2, burn 2' },
+    { lo: 5, hi: 6, name: 'Acid Arrow', dmg: 5, corrode: 2, text: 'Deal 5, Corrode +2' }
+  ];
+  D.magicRow = function (v) { for (var i = 0; i < D.MAGIC.length; i++) if (v >= D.MAGIC[i].lo && v <= D.MAGIC[i].hi) return i; return -1; };
   D.CARDS = CARDS;
   D.START_GEAR = ['sword', 'shield', 'cleaver', 'torch'];
   // Reward pool, in this order for every code (APPEND ONLY).
   D.POOL = ['daggers', 'hammer', 'spear', 'bow', 'buckler', 'herbs', 'coin', 'stone', 'net', 'bomb', 'fang', 'thorns'];
   // Rare gear: what an elite drops, already upgraded (+).
   D.RARE = ['daggers', 'hammer', 'bomb', 'fang', 'net', 'thorns'];
+  // Archer runs (v1.23.0) draw from their own pools instead (APPEND ONLY). A keyed chest gives
+  // the Archer rare gear (not upgraded); an elite gives it upgraded. Warrior runs are unchanged.
+  // Archer reward numbers (tuned with tools/dice-sim.js): extra damage a hit (Quick Shot, Fire Arrow),
+  // extra block (Cloak), Mark's bonus, Sling Stone's damage.
+  D.TUNE = { quick: 3, fire: 3, cloak: 3, mark: 4, sling: 1, volley: 4 };
+  D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling'];
+  D.ARARE = ['volley', 'smoke', 'quiver', 'magic'];
+  // Which class a card belongs to (v1.23.0, for the icon tint): '' = shared (Herbs).
+  D.cardCls = function (id) {
+    if (id === 'herbs' || !CARDS[id]) return '';
+    if (isBow(id) || D.CLASSES[1].kit.indexOf(id) >= 0 || D.APOOL.indexOf(id) >= 0 || D.ARARE.indexOf(id) >= 0) return 'archer';
+    return 'warrior';
+  };
 
   function cardOf(g) {
     var c = CARDS[g.id], u = g.up ? c.up : {};
@@ -465,18 +497,20 @@
     f.uses = {};
     f.rr = 0;
     f.turnHp = f.hp;
-    var n = Math.max(1, s.dice - f.hex);
-    f.hex = 0;
+    // Sling Stone: one more die this turn (never more than one, however many were used).
+    var n = Math.max(1, s.dice - f.hex) + (f.sling ? 1 : 0);
+    f.hex = 0; f.sling = false;
     f.dice = [];
     for (var i = 0; i < n; i++) f.dice.push({ v: rollFor(s, f.turn, i, 0), on: -1 });
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(6, f.dice[0].v + 1);
     if (has(s, 'boots')) f.pBlock += gain(s, 1);
     if (f.turn === 1 && has(s, 'iron')) f.pBlock += gain(s, 3);
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
-    f.lb = {};
+    f.lb = {}; f.vol = {};
     if (f.nock && f.nock.until < f.turn) f.nock = null;
     if (f.aimV != null) f.dice.push({ v: f.aimV, on: -1, aim: true });
-    f.aimV = null; f.aimed = false; f.aimD = -1;
+    if (f.aimV2 != null) f.dice.push({ v: f.aimV2, on: -1, aim: true });   // Big Quiver
+    f.aimV = null; f.aimV2 = null; f.aimed = false; f.aimD = -1;
     // v1.21.0: a dodge lasts the turn it was made; Freeze picks one usable card (seeded).
     f.dodge = false;
     f.frozen = -1;
@@ -598,6 +632,7 @@
     if (rest) return cd.name + ' is ready again in ' + rest + (rest === 1 ? ' turn.' : ' turns.');
     if ((f.uses[c] || 0) >= cd.per) return cd.name + (cd.per > 1 ? ' is used twice' : ' is used') + ' this turn.';
     var need = D.needOf(s, c);
+    if (g.id === 'volley' && f.vol && f.vol[c] != null && die.v !== f.vol[c]) return cd.name + ' takes a 2nd ' + f.vol[c] + ' now.';
     if (!D.fits(need, die.v)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
     return '';
   };
@@ -636,9 +671,13 @@
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
   // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
   function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0)) + (f.corrode || 0); }
-  function hitFoe(f, n) { return dmgFoe(f, hitSize(f, n)); }
+  // Mark (v1.23.0): the next hit deals more, then the mark is gone.
+  function markOf(f) { var m = f.mark || 0; f.mark = 0; return m; }
+  function hitFoe(f, n) { return dmgFoe(f, hitSize(f, n) + markOf(f)); }
   // A Crossbow bolt: the same hit, past the foe's guard (the guard stays).
-  function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n)); f.hp -= n; return n; }
+  function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n) + markOf(f)); f.hp -= n; return n; }
+  // Fire Arrow burn: lifts burn to D.FIRE_MAX at most, like the Fire Sword.
+  function arrowBurn(f, n, ev) { var b = Math.max(0, Math.min(n, D.FIRE_MAX + (f.torchB || 0) - f.burn)); f.burn += b; ev.push({ k: 'burn', n: b, total: f.burn }); }
   // Heavy Hilt (curse): every block you gain is 1 less.
   function gain(s, n) { return has(s, 'hilt') ? Math.max(0, n - 1) : n; }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
@@ -719,6 +758,31 @@
     } else if (id === 'net') { f.stun = true; ev.push({ k: 'stun' }); }
     else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 12) });
     else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
+    else if (id === 'quick') { var q1 = hitFoe(f, v + D.TUNE.quick), q2 = hitFoe(f, v + D.TUNE.quick); ev.push({ k: 'dmg', n: q1 + q2, hits: 2 }); }
+    else if (id === 'cloak') { var ck = addBlock(s, f, v + D.TUNE.cloak); ev.push({ k: 'block', n: ck, total: f.pBlock }); }
+    else if (id === 'firearrow') { ev.push({ k: 'dmg', n: hitFoe(f, Math.ceil(v / 2) + D.TUNE.fire) }); arrowBurn(f, 2 + cd.add, ev); }
+    else if (id === 'mark') { f.mark = Math.max(f.mark || 0, D.TUNE.mark + cd.add); ev.push({ k: 'mark', n: f.mark }); }
+    else if (id === 'split') {
+      f.dice.push({ v: v, on: -1, from: d }, { v: Math.min(6, v + cd.add), on: -1, from: d });
+      ev.push({ k: 'copy', a: v, b: Math.min(6, v + cd.add) });
+    }
+    else if (id === 'sling') { ev.push({ k: 'dmg', n: hitFoe(f, D.TUNE.sling + cd.add) }); f.sling = true; ev.push({ k: 'sling' }); }
+    else if (id === 'volley') {
+      // The 1st die hits for itself; a 2nd die of the same number hits for itself +2 (+: +3).
+      f.vol = f.vol || {};
+      if (f.vol[c] == null) { f.vol[c] = v; ev.push({ k: 'dmg', n: hitFoe(f, v), vol: 1 }); }
+      else { f.vol[c] = -1; ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.volley + cd.add), vol: 2 }); }
+    }
+    else if (id === 'smoke') { f.dodge = true; ev.push({ k: 'smoke' }); }
+    else if (id === 'quiver') { f.aimV2 = Math.min(6, v + cd.add); ev.push({ k: 'keep', n: f.aimV2 }); }
+    else if (id === 'magic') {
+      var ar = D.MAGIC[D.magicRow(v)], an = (ar.dmg == null ? Math.ceil(v / 2) + (ar.plus || 0) : ar.dmg) + cd.add;
+      ev.push({ k: 'arrow', name: ar.name });
+      if (ar.lo === 1) ev.push({ k: 'dmg', n: pierceFoe(f, an), pierce: true });
+      else ev.push({ k: 'dmg', n: hitFoe(f, an) });
+      if (ar.burn) arrowBurn(f, ar.burn, ev);
+      if (ar.corrode) { var cw = f.corrode || 0; f.corrode = Math.min(D.CORRODE_MAX, cw + ar.corrode); ev.push({ k: 'corrode', n: f.corrode - cw, total: f.corrode }); }
+    }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
@@ -765,7 +829,7 @@
     if (D.why(s, d, c)) return '';
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
-    var c0 = f.corrode || 0;
+    var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null;
     var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; }
@@ -779,6 +843,14 @@
     else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; 2nd die: ' + v + '+X');
     else if (id === 'cross') out.push('Deal ' + dmg + ' through Guard' + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'dodge') out.push('Dodge the next hit');
+    else if (id === 'smoke') out.push('Dodge every hit of the next move');
+    else if (id === 'split') out.push('Get ' + v + ' and ' + Math.min(6, v + D.card(t.gear[c]).add));
+    else if (id === 'quiver') out.push('Keep ' + Math.min(6, v + D.card(t.gear[c]).add) + ' for next turn');
+    else if (id === 'mark') out.push('Next hit +' + (D.TUNE.mark + D.card(t.gear[c]).add));
+    else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
+    else if (id === 'quick') out.push((v + D.TUNE.quick) + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
     else if (id === 'trap') out.push('Foe Weak 2');
     else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (thrown) out.push('Throw: ' + dmg + ', dodge all hits');
@@ -788,6 +860,7 @@
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
     if (id === 'nock') out.push('next shot +' + (1 + D.card(t.gear[c]).add));
+    if (id === 'sling') out.push('+1 die next turn');
     return out.join(', ');
   };
 
@@ -884,7 +957,8 @@
   // have shows as its upgrade (or, when upgraded, as +5 health), so everyone on a code sees
   // the same three picks in the same room.
   function offer(s, kind) {
-    var r = stream(mix(s.seed, 3, s.floor, s.at)), pool = (kind === 'elite' ? D.RARE : D.POOL).slice(), out = [];
+    var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
+    var arch = s.cls === 'archer', pool = (arch ? (kind === 'elite' || kind === 'chest' ? D.ARARE : D.APOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
     var apool = D.ART_IDS.slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
