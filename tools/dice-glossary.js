@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+// Pip Climb glossary: reads the rules tables in games/dice/dice.js (the way the tests load
+// it) and the icon symbols in games/dice/index.html, and writes games/dice/glossary.html,
+// one static page that opens from disk. Every number comes from the data, so the page stays
+// true after a rules change: run it again. Output is gitignored.
+// Run: node tools/dice-glossary.js
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const D = require(path.join(ROOT, 'games/dice/dice.js'));
+const OUT = path.join(ROOT, 'games/dice/glossary.html');
+const page = fs.readFileSync(path.join(ROOT, 'games/dice/index.html'), 'utf8');
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Icons: the game's own <symbol>s, only the ones this page uses.
+const SYM = {};
+page.replace(/<symbol id="([^"]+)"[\s\S]*?<\/symbol>/g, (m, id) => { SYM[id] = m; return m; });
+const used = new Set();
+function ic(id) {
+  if (!SYM['i-' + id]) return '';
+  used.add('i-' + id);
+  return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' + id + '"/></svg>';
+}
+
+const C = D.CARDS;
+const card = (id, up) => D.card({ id: id, up: !!up });
+const takes = (id, up) => D.needText(card(id, up).need);
+const does = (id, up) => D.cardText({ id: id, up: !!up });
+// by: whose wins count ('' = any run; bows count Archer wins only).
+function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n === 0 ? 'Win ' + (by ? 'an ' + by : 'a ') + 'run' : 'Win level ' + n + (by ? ' as ' + by.trim() : ''); }
+function uses(id, up) {
+  const c = card(id, up), t = [];
+  if (c.per > 1) t.push(c.per + '\u00d7 a turn');
+  if (c.once) t.push('once a fight');
+  if (c.two) t.push('1 or 2 dice');
+  if (c.cool) t.push('rests ' + c.cool + ' turns');
+  return t.join(', ');
+}
+function name(id) { return '<span class="nm">' + ic(C[id].icon) + esc(C[id].name) + '</span>'; }
+
+// One table: head = column names, rows = arrays of cell HTML (already escaped).
+function table(head, rows, cls) {
+  return '<div class="wrap"><table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' +
+    head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('\n') +
+    '</tbody></table></div>';
+}
+const sections = [];
+function section(id, title, body) { sections.push({ id, title, html: '<section id="' + id + '"><h2>' + esc(title) + '</h2>' + body + '</section>' }); }
+
+// ---- Classes ----
+section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons', 'Special'],
+  D.CLASSES.map((k) => [
+    ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open),
+    k.kit.map(name).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
+    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '')
+  ])));
+
+// ---- Weapons ----
+let wb = '';
+D.CLASSES.forEach((k) => {
+  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Opens'],
+    k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>',
+      takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1), esc(does(w.id, 1)), opens(w.open, w.cls === 'archer' ? 'Archer' : '')]));
+});
+section('weapons', 'Weapons per class', wb);
+
+// ---- Gear cards ----
+const weaponIds = new Set(D.WEAPONS.concat(D.BOWS).map((w) => w.id));
+const kitOf = {};
+D.START_GEAR.forEach((id) => { if (!weaponIds.has(id)) kitOf[id] = 'Warrior kit'; });
+D.CLASSES.forEach((k) => k.kit.forEach((id) => { kitOf[id] = k.name + ' kit'; }));
+function where(id) {
+  const t = [];
+  if (kitOf[id]) t.push(kitOf[id]);
+  if (D.POOL.indexOf(id) >= 0) t.push('Warrior pool');
+  if (D.RARE.indexOf(id) >= 0) t.push('Warrior rare');
+  if (D.APOOL.indexOf(id) >= 0) t.push('Archer pool');
+  if (D.ARARE.indexOf(id) >= 0) t.push('Archer rare');
+  return t;
+}
+const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length);
+let gb = '<p class="note">Rare: a Warrior elite drops it already +. An Archer keyed chest gives Archer rare gear; an Archer elite gives it +. ' +
+  'A camp upgrade costs ' + D.UP_COST + ' gold. Kind: atk hits, def guards or heals, util changes dice.</p>' +
+  table(['Card', 'Kind', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Where'],
+    gearIds.map((id) => [name(id), C[id].kind, takes(id), esc(does(id)), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
+      where(id).map((w) => '<span class="tag' + (/rare/.test(w) ? ' rare' : '') + '">' + esc(w) + '</span>').join(' ')]));
+if (D.MAGIC) {
+  gb += '<h3>' + ic(C.magic ? C.magic.icon : '') + 'Magic Quiver arrows</h3>' + table(['Die', 'Arrow', 'Does'],
+    D.MAGIC.map((m) => [m.lo + '\u2013' + m.hi, esc(m.name), esc(m.text)]));
+}
+section('gear', 'Gear cards', gb);
+
+// ---- Artifacts ----
+const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.indexOf(id) < 0));
+section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests. A curse is never offered and never lost.</p>' +
+  table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
+    const a = D.ARTS[id];
+    return [ic('art-' + id) + esc(a.name), a.curse ? '<span class="tag rare">Curse</span>' : 'Artifact', esc(a.text)];
+  })));
+
+// ---- Statuses ----
+const stIcon = { weak: 'weak', clumsy: 'clumsy', freeze: 'freeze' };
+const stRows = Object.keys(D.STATUS).map((k) => [ic(stIcon[k]) + esc(D.STATUS[k].name), 'You (rules 2 foe moves)', esc(D.STATUS[k].text)]);
+stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health each turn. Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top).']);
+stRows.push([ic('corrode') + 'Corrode', 'Foe', 'Every hit it takes deals 1 more per stack, up to ' + D.CORRODE_MAX + '. From the Acid Bow and acid arrows.']);
+if (C.trap) stRows.push([ic('trap') + 'Weak (foe)', 'Foe', esc(does('trap'))]);
+stRows.push(['Guard', 'Foe', 'Blocks that much damage until its next move.']);
+stRows.push([ic('hex') + 'Hex', 'You', 'You roll one die less next turn.']);
+section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows));
+
+// ---- Foes and bosses ----
+let fb = '<p class="note">Health at Normal; level 1+ has 20% more. Elite: health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT +
+  ' (+' + D.L4_ELITE_HIT + ' more at level 4+). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in the last column.</p>';
+for (let f = 1; f <= D.FLOORS; f++) {
+  const ids = D.FLOOR_FOES[f - 1].concat([D.BOSSES[f - 1]]);
+  fb += '<h3>Floor ' + f + ' <span class="sub">foe health \u00d7' + D.HP_MUL[f - 1] + ', hits +' + D.HIT_ADD[f - 1] + '</span></h3>' +
+    table(['Foe', 'Health', 'Elite', 'Level 1+', 'Moves (rules 1)', 'Rules 2 adds'], ids.map((id) => {
+      const fo = D.FOES[id], fx = D.FX[id] || [];
+      const mv = fo.moves.map((m, i) => esc(D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false })));
+      const extra = fo.moves.map((m, i) => fx[i] ? esc(m.name) + ': ' + Object.keys(fx[i]).map((k) => D.STATUS[k].name + (k === 'freeze' ? '' : ' ' + fx[i][k])).join(', ') : '').filter(Boolean);
+      return [(fo.boss ? ic('crown') + '<b>' + esc(fo.name) + '</b> <span class="tag rare">Boss</span>' : esc(fo.name)),
+        String(D.foeHp(f, id, false, 0)), fo.boss ? '\u2013' : String(D.foeHp(f, id, true, 0)), String(D.foeHp(f, id, false, 1)),
+        mv.join('<br>'), extra.join('<br>') || '\u2013'];
+    }));
+}
+section('foes', 'Foes and bosses', fb);
+
+// ---- Danger levels ----
+section('levels', 'Danger levels', '<p class="note">Each level keeps the rules before it. Re-rolls: at most ' + D.MAX_REROLLS + ' a fight.</p>' +
+  table(['Level', 'Code mark', 'Rule', 'Re-rolls', 'Score \u00d7'], D.LEVELS.map((l) => [esc(l.name), l.ch ? '<code>' + esc(l.ch) + '</code>' : '\u2013',
+    esc(l.rule), String(l.rr), l.zen ? 'no score' : String(l.mult)])));
+
+// ---- Code formats ----
+const ex = [];
+const seed = '48213';
+function exRow(code, what) { const p = D.parseCode(code); if (p) ex.push(['<code>' + esc(p.code) + '</code>', esc(what), esc(D.cls(p.cls).name), esc(D.weapon(p.weapon).name), esc(D.LEVELS[p.level].name), 'rules ' + p.rules]); }
+exRow('R-' + seed, 'Random code, no letter (old form)');
+exRow('R-261204', 'Daily code (yymmdd)');
+D.LEVELS.forEach((l) => { if (l.ch) exRow('R' + l.ch + '-' + seed, 'Level mark'); });
+D.CLASSES.forEach((k) => k.weapons.forEach((w) => exRow('R' + k.ch + w.ch + '-' + seed, k.name + ' + weapon letter')));
+const lv3 = D.LEVELS[3];
+if (lv3) D.CLASSES.forEach((k) => exRow('R' + lv3.ch + k.ch + k.weapons[k.weapons.length - 1].ch + '-' + seed, 'Level, class, weapon'));
+section('codes', 'Code formats', '<p class="note"><code>R</code>, then a level mark, then a class letter (the Warrior has none), then a weapon letter, a dash, and 5 digits (random) or 6 digits (a day). ' +
+  'A code with a weapon letter plays rules 2. Each row below is read back by the game\u2019s own code reader.</p>' +
+  table(['Code', 'Form', 'Class', 'Weapon', 'Level', 'Rules'], ex));
+
+// ---- page ----
+const syms = Array.from(used).map((id) => SYM[id]).join('\n');
+const nav = sections.map((s) => '<a href="#' + s.id + '">' + esc(s.title) + '</a>').join('');
+const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip Climb glossary</title>
+<script src="../../js/theme.js"></script>
+<link rel="stylesheet" href="../../css/common.css">
+<style>
+body { margin: 0; padding: 0 12px 48px; max-width: 1100px; margin-inline: auto; }
+header { padding: 10px 0 8px; margin-bottom: 8px; border-bottom: 2px solid var(--fg); }
+#q { position: sticky; top: 0; z-index: 2; box-shadow: 0 6px 0 var(--bg); }
+h1 { font-family: var(--serif); margin: 4px 0 6px; font-size: 1.6rem; }
+h2 { font-family: var(--serif); border-bottom: 1px solid var(--fg); margin: 28px 0 8px; padding-bottom: 2px; scroll-margin-top: 48px; }
+h3 { font-size: 1rem; margin: 16px 0 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .85rem; margin-bottom: 6px; }
+nav a { color: var(--pencil); }
+input[type=search] { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--fg); }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--card-2); }
+td:first-child { white-space: nowrap; }
+.ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.nm { white-space: nowrap; }
+.sub { color: var(--muted); font-size: .78rem; font-weight: normal; white-space: normal; }
+.note { color: var(--muted); font-size: .85rem; margin: 4px 0 8px; }
+.tag { display: inline-block; font-size: .7rem; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin: 1px 0; white-space: nowrap; }
+.tag.rare { border-color: var(--spot); color: var(--spot); }
+code { font-family: var(--mono); }
+.none { display: none; color: var(--muted); margin-top: 16px; }
+@media (max-width: 640px) { table { min-width: 600px; } .wrap { margin-inline: -12px; padding-inline: 12px; } }
+.gen { color: var(--muted); font-size: .75rem; margin-top: 32px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+${syms}
+</defs></svg>
+<header>
+<h1>Pip Climb glossary</h1>
+<nav aria-label="Sections">${nav}</nav>
+</header>
+<input type="search" id="q" placeholder="Search (e.g. Corrode, 4+, Archer)" aria-label="Search the glossary">
+<main>
+${sections.map((s) => s.html).join('\n')}
+<p class="none" id="none">Nothing matches.</p>
+</main>
+<p class="gen">Made by <code>node tools/dice-glossary.js</code> from games/dice/dice.js. Do not edit by hand.</p>
+<script>
+(function () {
+  var q = document.getElementById('q'), rows = document.querySelectorAll('tbody tr');
+  q.addEventListener('input', function () {
+    var t = q.value.trim().toLowerCase(), any = false;
+    rows.forEach(function (r) { var on = !t || r.textContent.toLowerCase().indexOf(t) >= 0; r.hidden = !on; any = any || on; });
+    document.querySelectorAll('.wrap').forEach(function (w) { w.hidden = !!t && !w.querySelector('tbody tr:not([hidden])'); });
+    document.querySelectorAll('main section').forEach(function (s) { s.hidden = !!t && !s.querySelector('tbody tr:not([hidden])'); });
+    document.getElementById('none').style.display = any ? 'none' : 'block';
+  });
+})();
+</script>
+</body>
+</html>
+`;
+fs.writeFileSync(OUT, html);
+console.log('wrote ' + path.relative(ROOT, OUT) + ' (' + sections.length + ' sections, ' + used.size + ' icons)');

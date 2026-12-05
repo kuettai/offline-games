@@ -143,6 +143,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), art.js (Rough.js sketches), dice-ui.js
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
+tools/dice-glossary.js  writes games/dice/glossary.html, a local list of classes, weapons, gear, artifacts, statuses, foes, levels, codes from dice.js; run: node tools/dice-glossary.js (output gitignored, not shipped)
 ```
 
 ## Tests
