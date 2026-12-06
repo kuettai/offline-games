@@ -914,7 +914,8 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // ---- v1.23.0: the Archer, Heavy Hilt ----
 // Bot runs of Warrior rules-2 codes, as v1.22.0 (743870a) played them. Dual Swords moved (Heavy Hilt).
 // v1.25.0 numbers (v1.24.0: RL-12345 [false, 2, 1130, 18], RF-261204 [true, 3, 2610, 59], R3S-48213 [false, 1, 704, 17]).
-const PINNED_V122 = [['RS-48213', false, 2, 1270, 25], ['RL-12345', false, 3, 1790, 38], ['RF-261204', true, 3, 2590, 59], ['R3S-48213', false, 1, 736, 15]];
+// v1.25.0 re-pinned with Fury (was [RS-48213, false, 2, 1270, 25], [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2590, 59], [R3S-48213, false, 1, 736, 15]).
+const PINNED_V122 = [['RS-48213', false, 3, 1710, 28], ['RL-12345', false, 3, 1790, 38], ['RF-261204', true, 3, 2680, 57], ['R3S-48213', false, 1, 736, 14]];
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -984,7 +985,8 @@ test('v1.23.0 Archer start, Heavy Hilt on Dual Swords only', () => {
     if (n == null) continue;
     const w = D.newRun('RS-' + String(i).padStart(5, '0')), ar = D.newRun('RAS-' + String(i).padStart(5, '0'));
     for (const r of [w, ar]) { Object.assign(r, { keys: 1, at: 0, phase: 'map' }); D.enter(r, n); }
-    if (w.offer[1].t === 'art' && w.offer[1].id === 'lantern') { found = 1; assert.equal(ar.offer[1].t, 'heart'); }
+    // v1.25.0: the Archer sees the Prism Quiver there (was +5 health).
+    if (w.offer[1].t === 'art' && w.offer[1].id === 'lantern') { found = 1; assert.deepEqual(ar.offer[1], { t: 'art', id: 'prism' }); }
   }
   D.GATE = G;
   assert.ok(found, 'a chest that offers the Lantern');
@@ -1056,9 +1058,9 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [1, 2, 3]);
   assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 4, Nock +1');
-  assert.equal(D.place(s, 1, 0).ev[1].n, 4, 'Short Bow 2 +1, Nock +1');
-  assert.equal(D.place(s, 2, 0).ev[0].n, 4, 'the second shot has no Nock: 3 +1');
+  assert.equal(D.preview(s, 1, 0), 'Deal 3, Nock +1');
+  assert.equal(D.place(s, 1, 0).ev[1].n, 3, 'Short Bow 2, Nock +1 (v1.25.0: no +1)');
+  assert.equal(D.place(s, 2, 0).ev[0].n, 3, 'the second shot has no Nock: 3');
   s = archerAt('RAS-48213', [4, 3]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);
   assert.ok(s.fight.nock, 'kept for next turn');
   s.hp = 50; D.endTurn(s);
@@ -1066,25 +1068,28 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
 });
 
 test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (Corrode)', () => {
-  // Short Bow: 1-4, deal it +1, twice a turn; + three times (also +1).
-  let s = archerAt('RAS-48213', [4, 3, 2, 5]);
+  // Short Bow: 1-4, deal it, twice a turn; + three times (v1.25.0: the +1 a shot is gone).
+  let s = archerAt('RAS-48213', [4, 3, 2, 5, 1]);
   assert.ok(D.why(s, 3, 0));
   D.place(s, 0, 0); D.place(s, 1, 0);
-  assert.equal(s.fight.hp, 99 - 9, 'Short Bow: (4+1) + (3+1)');
+  assert.equal(s.fight.hp, 99 - 7, 'Short Bow: 4 + 3');
   assert.match(D.why(s, 2, 0), /used twice/);
   s.gear[0].up = true; assert.equal(D.why(s, 2, 0), '', 'Short Bow+: a third shot');
-  D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 12, 'Short Bow+: the third shot is +1 too (2+1)');
+  D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 9, 'Short Bow+: the third shot deals the die (2)');
+  assert.match(D.why(s, 4, 0), /used 3 times/);
   // Long Bow (v1.24.0): any number of dice make one shot. The first deals itself, each more die +1 (+: +2).
   s = archerAt('RAL-48213', [4, 5, 6, 2, 1]);
   assert.equal(D.preview(s, 0, 0), 'Deal 4; each more die +1');
   D.place(s, 0, 0); assert.equal(s.fight.hp, 95);
   assert.equal(D.preview(s, 1, 0), '4 +1 = 5');
   D.place(s, 1, 0); assert.equal(s.fight.hp, 94, '4 +1');
-  assert.equal(D.why(s, 2, 0), '', 'no upper limit');
+  assert.equal(D.why(s, 2, 0), '', 'a third die');
   assert.equal(D.preview(s, 2, 0), '4 +1 +1 = 6');
-  D.place(s, 2, 0); D.place(s, 3, 0); D.place(s, 4, 0);
-  assert.equal(99 - s.fight.hp, 4 + 4, 'five dice: 4 +1 +1 +1 +1');
-  for (let a = 1; a <= 6; a++) for (let k = 1; k <= 5; k++) for (const up of [false, true]) {
+  D.place(s, 2, 0);
+  assert.equal(99 - s.fight.hp, 4 + 2, 'three dice: 4 +1 +1');
+  // v1.25.0: 3 dice at most (the first + 2 more), on Long Bow, + and ++.
+  for (const up of [false, true, 2]) { s.gear[0].up = up; assert.equal(D.why(s, 3, 0), 'Long Bow' + (up === 2 ? '++' : up ? '+' : '') + ' has 3 dice this turn.'); }
+  for (let a = 1; a <= 6; a++) for (let k = 1; k <= 3; k++) for (const up of [false, true, 2]) {
     const t = archerAt('RAL-48213', [a, 6, 1, 3, 2].slice(0, k)); t.gear[0].up = up;
     for (let d = 0; d < k; d++) assert.ok(D.place(t, d, 0).ok);
     assert.equal(99 - t.fight.hp, a + (k - 1) * (up ? 2 : 1), a + ' and ' + (k - 1) + ' more' + (up ? ' (+)' : ''));
@@ -1154,12 +1159,15 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
     const r = sim(60, 0, 0, 'A' + b.ch);
     console.log('Archer ' + b.name + ' L0: ' + r.winPct + '%');
     // v1.25.0: the bow goes + and ++ after the bosses, so every bow wins more (not tuned; see REPORT-v1.25.0.md).
-    assert.ok(r.winPct >= 8 && r.winPct <= 70, b.name + ': ' + r.winPct);
+    // v1.25.0 bows tuned (Short Bow no +1, Long Bow 3 dice at most): 500 codes put each bow within 10 points of the Sword.
+    assert.ok(r.winPct >= 8 && r.winPct <= 60, b.name + ': ' + r.winPct);
   }
 });
 
 // v1.23.0 Archer rewards: offers per code prefix (fights, keyed chests, elites), hashed.
-function offerPrint(prefix) {
+// v1.25.0 Archer offer prints with the Prism Quiver in place of Lantern picks (RAS was 907146480, RAX 14500948).
+const RAS_V125 = 2462535320, RAX_V125 = 35817979;
+function offerPrint(prefix, undo) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
   const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
@@ -1175,7 +1183,7 @@ function offerPrint(prefix) {
         D.enter(s, n);
         // v1.25.0: a die card 0 takes (the Long Sword takes 1-5 now; the offer does not depend on it).
         if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 6) ? 6 : 5; D.place(s, 0, 0); }
-        eat(s.offer);
+        eat(undo && s.offer ? s.offer.map((o) => (o.t === 'art' && D.ARTS[o.id].cls ? { t: 'heart' } : o)) : s.offer);
       }
     }
     const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
@@ -1189,7 +1197,9 @@ test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before;
   // Warrior numbers = the same file before the Archer pool (819f6a0), so Warrior codes did not change.
   // v1.25.0: R3D- is level 3, 2 picks now (was 2390246379, the same as RD-); the rest are unchanged.
   const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 273223735, R3D: R3D_V125, RAS: 907146480, RAX: 14500948 };
-  for (const k in want) assert.equal(offerPrint(k), want[k], k);
+  // v1.25.0: an Archer Lantern pick (shown as +5 health) is the Prism Quiver now; undone, the numbers are as before.
+  for (const k in want) assert.equal(offerPrint(k, true), want[k], k);
+  assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
   const s = fightOn('RAS-48213'); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
   D.place(s, 0, 0);
   assert.deepEqual(s.offer, [{ t: 'gear', id: 'quick' }, { t: 'gear', id: 'split' }, { t: 'meal' }], 'RAS-48213: first reward pinned');
@@ -1243,9 +1253,11 @@ test('v1.23.1 Slow Crank: a curse on every Crossbow run; 1 fewer die on turn 1 o
   assert.equal(x.fight.dice.length, x.dice, 'turn 2: all dice');
 });
 
-test('v1.23.1 Short Bow +1 (and Short Bow+), Split Arrow rests 1 turn', () => {
-  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}+1, twice a turn');
-  assert.equal(D.card({ id: 'short', up: true }).text, 'Deal {v}+1, three times a turn');
+test('v1.23.1 Short Bow (+1, cut again in v1.25.0), Split Arrow rests 1 turn', () => {
+  // v1.25.0: the +1 is gone again (too strong with the boss upgrades).
+  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}, twice a turn');
+  assert.equal(D.card({ id: 'short', up: true }).text, 'Deal {v}, three times a turn');
+  assert.equal(D.BOW_PLUS.short, 0);
   assert.equal(D.card({ id: 'split' }).rest, 1, 'Split Arrow says: rests 1 turn');
   assert.equal(D.card({ id: 'dodge' }).name, 'Duck', 'Dodge is shown as Duck (id kept)');
 });
@@ -1322,7 +1334,8 @@ test('v1.24.0 gear order: move on the map or at a camp, never in a fight; saved;
 // v1.25.0: what 100 codes per prefix make (maps, foes, the first 3 turns of dice, fight/elite/chest/boss
 // offers; camps left out), at levels 0 and 2. These are the v1.24.0 numbers (56f9f64): v1.25.0 changed
 // only camps (the locked weapon, see below) and level 3+ picks (2 of the same 3). Replaces the v1.24.0 RAL- pin.
-function codePrint(D, prefix, lvls, camps) {
+// undo: show a v1.25.0 class artifact pick as the +5 health it replaced (so the v1.24.0 numbers still pin the rest).
+function codePrint(D, prefix, lvls, camps, undo) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
   const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
@@ -1345,7 +1358,7 @@ function codePrint(D, prefix, lvls, camps) {
               r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v));
               D.place(r, 0, 0);
             }
-            eat([r.phase, r.offer]);
+            eat([r.phase, undo && r.offer ? r.offer.map((o) => (o.t === 'art' && D.ARTS[o.id] && D.ARTS[o.id].cls ? { t: 'heart' } : o)) : r.offer]);
           }
         }
       }
@@ -1356,7 +1369,7 @@ function codePrint(D, prefix, lvls, camps) {
 const V124_PRINT = { '': [442325263, 4127031095], S: [442325263, 4127031095], D: [442325263, 4127031095], L: [442325263, 4127031095],
   F: [1653824927, 1849982595], AS: [2444076932, 3253537474], AL: [2444076932, 3253537474], AX: [2444076932, 3253537474], AA: [2444076932, 3253537474] };
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
-  for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false), codePrint(D, p, ['2'], false)], V124_PRINT[p], 'R' + p + '-');
+  for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
 
 // The v1.24.0 camp draw, done by hand: every card not upgraded, the weapon too, picked by the seed.
@@ -1452,9 +1465,10 @@ test('v1.25.0 ++ forms of every starting weapon', () => {
   let [s] = one('RD-48213', 2, [5]); assert.equal(s.fight.hp, 89, 'Dual Swords++ takes a 5');
   [s] = one('RD-48213', 2, [3]); assert.equal(s.fight.pBlock, 1, 'Dual Swords++ keeps the 1-3 block (2, Heavy Hilt -1)');
   for (const [v, b] of [[1, 2], [2, 3], [3, 3], [6, 5]]) { [s] = one('RF-48213', 2, [v]); assert.equal(s.fight.burn, b, 'Fire Sword++ ' + v); }
-  [s] = one('RAS-48213', 2, [4]); assert.equal(s.fight.hp, 93, 'Short Bow++: 4 +2');
+  [s] = one('RAS-48213', 2, [4]); assert.equal(s.fight.hp, 94, 'Short Bow++: 4 +1');
   assert.equal(D.card({ id: 'short', up: 2 }).per, 3);
-  [s] = one('RAL-48213', 2, [6, 3]); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 7 - 2, 'Long Bow++: 6+1, then +2');
+  [s] = one('RAL-48213', 2, [6, 3]); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 6 - 2, 'Long Bow++: the same as +: 6, then +2');
+  assert.equal(D.card({ id: 'longbow', up: 2 }).name, 'Long Bow++'); assert.equal(D.card({ id: 'longbow', up: 2 }).per, 3);
   [s] = one('RAX-48213', 2, [3]); assert.equal(s.fight.hp, 95, 'Crossbow++: 3-6, +1');
   [s] = one('RAA-48213', 2, [4]); assert.deepEqual([s.fight.hp, s.fight.corrode], [96, 1], 'Acid Bow++: 2 +1, even Corrode 1');
   [s] = one('RAA-48213', 2, [5]); assert.deepEqual([s.fight.hp, s.fight.corrode], [95, 2], 'Acid Bow++: 3 +1, odd Corrode 2');
@@ -1499,4 +1513,92 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
   // The Gear list keeps it first.
   const g = D.newRun('RAL-48213'); g.order = [3, 2, 0, 1, 4];
   assert.deepEqual(D.gearOrder(g), [0, 3, 2, 1, 4]);
+});
+
+test('v1.25.0 Fury (Warrior, rules 2): +1 a hit past your block, at most 3, used by the next attack card, 0 each fight', () => {
+  const at = (code, foe, step) => { const s = fightAt(code, [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 99; s.fight.pBlock = 0; s.fight.add = 0; return s; };
+  // Cave Bat 2 x 2: each hit that gets through counts; a blocked hit does not.
+  let s = at('RS-48213', 'bat', 0);
+  assert.ok(s.fight.furyOk && s.fight.fury === 0);
+  let ev = D.endTurn(s);
+  assert.equal(s.fight.fury, 2, 'two hits through: +2');
+  assert.deepEqual(ev.filter((e) => e.k === 'furyup'), [{ k: 'furyup', n: 2, total: 2 }]);
+  s = at('RS-48213', 'bat', 0); s.fight.pBlock = 2; D.endTurn(s);
+  assert.equal(s.fight.fury, 1, 'block 2 stops the first hit: +1');
+  s = at('RS-48213', 'bat', 0); s.fight.pBlock = 4; D.endTurn(s);
+  assert.equal(s.fight.fury, 0, 'all blocked: no Fury');
+  s = at('RS-48213', 'bat', 0); s.fight.dodge = true; D.endTurn(s);
+  assert.equal(s.fight.fury, 0, 'dodged: no Fury');
+  // Cap 3.
+  s = at('RS-48213', 'bat', 0); D.endTurn(s); D.endTurn(s); D.endTurn(s);
+  assert.equal(s.fight.fury, 3, 'at most 3');
+  // Used once: the next attack card adds it, then it is 0. Shield (defense) does not use it.
+  s = at('RS-48213', 'rat', 0); s.fight.fury = 2;
+  const sh = s.gear.findIndex((g) => g.id === 'shield');
+  D.place(s, 0, sh); assert.equal(s.fight.fury, 2, 'Shield keeps Fury');
+  assert.equal(D.preview(s, 1, 0), 'Deal 5 (Fury +2)');
+  ev = D.place(s, 1, 0).ev;
+  assert.deepEqual(ev.filter((e) => e.k === 'fury' || e.k === 'dmg'), [{ k: 'fury', n: 2 }, { k: 'dmg', n: 5 }], 'Sword 3 + Fury 2');
+  assert.equal(s.fight.fury, 0);
+  s.fight.uses = {}; D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 5 - 3, 'the next hit has no Fury');
+  // Dual Swords: on the first hit only. Fire Sword: deals it as a hit. Thorn Shield counts.
+  s = at('RD-48213', 'rat', 0); s.fight.fury = 3; D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3 - 3 - 3, 'Dual: 3+3, Fury once');
+  s = at('RF-48213', 'rat', 0); s.fight.dice = [{ v: 4, on: -1 }]; s.fight.fury = 2; D.place(s, 0, 0);
+  assert.deepEqual([s.fight.hp, s.fight.burn], [97, 2], 'Fire Sword: burn 2 and Fury 2 as a hit');
+  s = at('RS-48213', 'rat', 0); s.gear.push({ id: 'thorns', up: false }); s.fight.dice = [{ v: 2, on: -1 }]; s.fight.fury = 1;
+  D.place(s, 0, s.gear.length - 1); assert.deepEqual([s.fight.hp, s.fight.pBlock, s.fight.fury], [96, 2, 0], 'Thorn Shield: 2 +1');
+  // Long Sword throw takes it too.
+  s = at('RL-48213', 'rat', 0); s.fight.dice = [{ v: 1, on: -1 }]; s.fight.fury = 3; D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 9);
+  // Reset each fight: a new fight starts at 0.
+  s = D.newRun('RS-48213'); D.enter(s, 0); s.fight.fury = 3;
+  D.startFight(s, 'rat', 0, false, false); assert.equal(s.fight.fury, 0, 'a new fight: 0');
+  // Not in rules 1 (R-, R3-, RZ-), not for the Archer, not in the practice fight.
+  for (const code of ['R-48213', 'R3-48213', 'RZ-48213', 'RAS-48213']) {
+    s = at(code, 'bat', 0); D.endTurn(s);
+    assert.ok(!s.fight.furyOk && !s.fight.fury, code + ': no Fury');
+  }
+  s = D.tutorial(); assert.ok(!s.fight.furyOk);
+  // A save keeps it.
+  s = at('RS-48213', 'bat', 0); D.endTurn(s);
+  const back = D.restore(JSON.parse(JSON.stringify(s)));
+  assert.ok(back); assert.equal(back.fight.fury, 2);
+});
+
+test('v1.25.0 class artifacts: War Drum (Fury x2), Prism Quiver (aimed die 1 up or down); offered only to their class', () => {
+  // War Drum: each Fury stack is +2 (3 stacks: +6).
+  let s = fightAt('RS-48213', [3, 3, 3, 3], 'rat', 0); s.arts.push('drum'); s.fight.fury = 3;
+  assert.equal(D.furyDmg(s), 6);
+  assert.equal(D.preview(s, 0, 0), 'Deal 9 (Fury +6)');
+  D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 9); assert.equal(s.fight.fury, 0);
+  s = fightAt('RS-48213', [6, 6, 6, 6], 'bat', 0); s.arts.push('drum'); s.hp = s.maxHp = 99; s.fight.add = 0; s.fight.pBlock = 0;
+  const up = D.endTurn(s).find((e) => e.k === 'furyup'); assert.deepEqual([s.fight.fury, up.total], [2, 4], '2 stacks, +4');
+  // Prism Quiver: an aimed die can be 1 lower, the same or 1 higher (1-6), set before you place it.
+  for (const [v, want] of [[1, [1, 2]], [3, [2, 3, 4]], [6, [5, 6]]]) {
+    s = archerAt('RAS-48213', [2, 2, 2, 2]); s.arts.push('prism'); s.fight.aimV = v; s.hp = 50; D.endTurn(s);
+    const d = s.fight.dice.findIndex((x) => x.aim);
+    assert.deepEqual(D.prismChoices(s, d), want, 'a ' + v);
+    assert.equal(D.prismSet(s, d, v === 6 ? 7 : 0), false, 'never past 1-6');
+    assert.ok(D.prismSet(s, d, want[0])); assert.equal(s.fight.dice[d].v, want[0]);
+    assert.ok(D.prismSet(s, d, want[want.length - 1]), 'can change again, from its own number'); assert.deepEqual(D.prismChoices(s, d), want);
+  }
+  s = archerAt('RAS-48213', [2, 2, 2, 2]); s.fight.aimV = 4; s.hp = 50; D.endTurn(s);
+  assert.deepEqual(D.prismChoices(s, s.fight.dice.findIndex((x) => x.aim)), [], 'no Prism Quiver: no choice');
+  s = archerAt('RAS-48213', [2, 2, 2, 2]); s.arts.push('prism');
+  assert.deepEqual(D.prismChoices(s, 0), [], 'a rolled die: no choice');
+  // Not in the seeded draw: D.ART_IDS is unchanged.
+  assert.deepEqual(D.ART_IDS, ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone']);
+  // Offered only to its class, in place of a pick that would be +5 health: an artifact you hold, or the Lantern (Archer).
+  const seen = { drum: 0, prism: 0, wrong: 0, r1: 0 };
+  for (let i = 0; i < 200; i++) for (const pre of ['RS', 'RAS', 'R']) {
+    const r = D.newRun(pre + '-' + String(i).padStart(5, '0'));
+    r.arts = r.arts.concat(D.ART_IDS.slice(0, 4));   // hold some, so dupes come up
+    r.floor = 1; r.at = 7; r.phase = 'map'; r.path = [[7], [], []]; r.cleared = [[], [], []];
+    const G = D.GATE; D.GATE = [0, 0, 0];
+    try { if (D.enter(r, 8)) { r.fight.hp = 1; r.fight.block = 0; r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v)); D.place(r, 0, 0); } } finally { D.GATE = G; }
+    for (const o of r.offer || []) if (o.t === 'art' && D.ARTS[o.id].cls) {
+      if (pre === 'R') seen.r1++; else if (D.ARTS[o.id].cls !== r.cls) seen.wrong++; else seen[o.id]++;
+    }
+  }
+  assert.equal(seen.wrong, 0, 'never to the other class'); assert.equal(seen.r1, 0, 'never on rules 1 codes');
+  assert.ok(seen.drum > 0 && seen.prism > 0, JSON.stringify(seen));
 });

@@ -55,21 +55,34 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   boss sets it + (`up: true`), on the floor 2 boss ++ (`up: 2`, `D.upLv`, the card's `up2` on top of `up`; `s.won.wup` drives the
   "Sword+ !" line). Camps never offer it: `restOffer` keeps it in the seeded draw (as v1.24 had it before you upgraded it) and
   skips a draw that hits it, so only those camps change. A v1.24 save past a boss gets its level on `D.restore`; one that dropped
-  its weapon has no lock. ++ of the bows: Short Bow three times, die +2; Long Bow first die +1; Crossbow 3-6, +1; Acid Bow +1. Opens: Sword always, Dual Swords
+  its weapon has no lock. ++ of the bows: Short Bow three times, die +1; Long Bow the same as +; Crossbow 3-6, +1; Acid Bow +1. Opens: Sword always, Dual Swords
   after a run won, Long Sword after level 1 won, Fire Sword after level 2 won (`D.WEAPONS[].open` vs the best level won).
   Oiled Edge and Wolf Tooth work on any starting sword (Dual: +1 on the first hit; Fire: +1 burn).
 - **Classes** (v1.23.0; cover, above the weapons; `og.dice.level.v1` `cls`, the Warrior's pick `wpn`, the Archer's `bow`):
-  `D.CLASSES` = Warrior (24 health; weapon + Shield, Cleaver, Torch; the v1.21 hero, unchanged) and Archer (20 health;
+  `D.CLASSES` = Warrior (24 health; weapon + Shield, Cleaver, Torch; the v1.21 hero, plus Fury from v1.25.0) and Archer (20 health;
   bow + Duck, Trap, Step Back, Nock: 5 cards, one gear slot free; opens after a run won, `open: 0`). A typed code plays its
   class even if locked. The practice fight is the Warrior's; the first Archer fight says a tip (`og.dice.tipA.v1`).
   A third class adds an entry to `D.CLASSES` (its `weapons`, `kit`, `hp`), a letter to `CODE_RE`, and its cards.
+- **Fury** (v1.25.0, the Warrior's class skill; rules 2 codes only, `D.hasFury`, so R- / R3- / RZ- codes play as before; not in the
+  practice fight): in `D.endTurn` each foe hit that gets past your block (`mv.n - block > 0`, each hit of a multi-hit move) gives
+  `f.fury` +1, at most `D.FURY_MAX` 3 (event `furyup`). `D.place` on a card whose types hold `atk` (the weapon, Hammer, Bomb, Fang,
+  Thorn Shield...) moves it to `f.furyOn` and sets `f.fury` 0 (event `fury`); `hitFoe` / `pierceFoe` add it to the first hit (after
+  Weak). A card with no hit of its own (Fire Sword) deals it as a hit. `f.fury` lives in the fight, so it is 0 at each fight start.
+  The "Fury +N" chip sits by your health (`#me-fx .fury`) and pops when it rises; the preview adds "(Fury +N)".
+- **Class artifacts** (v1.25.0, `D.CLASS_ART`, `ARTS[id].cls`; not in `D.ART_IDS`, so seeded draws are unchanged): in `offer()`, on a
+  rules 2 code, an artifact pick that would show as +5 health (one you hold, or the Lantern for the Archer) shows the class artifact
+  instead, if you do not hold it and have a free slot. **War Drum** (Warrior, `drum`): `D.furyDmg` = stacks x2. **Prism Quiver**
+  (Archer, `prism`): aimed dice get `v0` at `startTurn`; `D.prismChoices` / `D.prismSet` let one be v0-1, v0 or v0+1 (1-6) until
+  placed. UI: rainbow ring (`.die.prism`, high contrast dashed + a ± mark); lifted, `.prism-pick` shows 3 buttons above it.
+  Fresh-run sample (200 codes, elites / keyed chests / bosses): Archer 135 of 1665 offers change (Lantern picks), Warrior 0 (only
+  dupes in a real run). The bot (`tools/dice-sim.js` `prism`) sets each aimed die to the number whose best move gains most.
 - **Archer** (v1.23.0): **Aim** (`D.aim` / `D.unaim` / `D.cantAim`): once a turn one unused die goes to the Aim slot
   (`die.on = D.AIM`, `f.aimV`); next turn it is pushed after the rolled dice (`aim: true`), so roll indexes never move; unused, it
   is lost. **Duck** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
   `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
   Duck and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
   **Step Back** (1-3 block; +: 1-4). **Nock** (any; next bow shot this turn or next +1; +: +2; `f.nock`).
-  Bows (`D.BOWS`): Short Bow (1-4, deal it +1 (`D.BOW_PLUS`), twice; +: three times), Long Bow (v1.24.0, `many`: any number of dice a
+  Bows (`D.BOWS`): Short Bow (1-4, deal it (`D.BOW_PLUS` 0 from v1.25.0; v1.23.1 had +1), twice; +: three times), Long Bow (v1.24.0, `many`: 1 to `per` (3, v1.25.0) dice a
   turn make one shot, `f.lb[c]` = { k dice, shot, raw }; the first die deals itself (+ Oiled Edge, Nock), each more die adds `D.LB_MORE`
   [1, 2] (+: 2) straight to the foe; Weak, Corrode, Mark and Nock count once a shot, on the first die; Wolf Tooth once, when the raw shot
   reaches 6; preview "6 +1 +1 = 8"), Crossbow (4-6, through Guard; +: 3-6),
@@ -170,6 +183,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Sword 35.4 / 11.2 / 8.8 / 2.2% (was 24.8 / 4.6 / 2.0 / 0); Dual 33.2 / 11.4 / 8.0 / 1.4; Long Sword 18.2 / 2.6 / 2.2 / 0.2;
   Fire 22.8 / 10.0 / 6.2 / 2.8; Short Bow 61.0 / 18.2 / 11.4 / 0; Long Bow 66.8 / 28.2 / 22.4 / 0; Crossbow 42.6 / 13.0 / 7.4 / 0;
   Acid Bow 38.2 / 11.2 / 8.0 / 0. Not tuned (REPORT-v1.25.0.md).
+  v1.25.0 tuned (Short Bow no +1, Long Bow 3 dice, Fury, War Drum, Prism Quiver), 500 codes, L0 / L3 / L5: Sword 37.8 / 13.2 / 1.2;
+  Dual 37.6 / 12.4 / 1.6; Long Sword 21.0 / 3.8 / 0; Fire 25.8 / 10.8 / 2.0; Short Bow 44.2 / 9.6 / 0; Long Bow 43.6 / 16.4 / 0;
+  Crossbow 40.6 / 13.0 / 0; Acid Bow 38.2 / 11.4 / 0 (REPORT-v1.25.0-bows.md).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
 

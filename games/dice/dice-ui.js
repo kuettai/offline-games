@@ -451,6 +451,9 @@
     else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
     if (f.nock) h += '<span class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
     if (f.evade) h += '<span class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
+    // Fury (v1.25.0, Warrior): your next attack card deals this much more.
+    var fd = D.furyDmg(s);
+    if (fd > 0) h += '<span class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
     return h;
   }
 
@@ -524,8 +527,8 @@
         var kids = f.dice.filter(function (x) { return x.from != null && on && f.dice[x.from] === on; });
         slot = '<div class="slot two">' + (kids.length ? kids.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') : '<span>?</span><span>?</span>') + '</div>';
       } else if (cd.many) {
-        // Long Bow (v1.24.0): any number of dice make one shot; one empty box for the next.
-        slot = '<div class="slot two many">' + ons.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') + '<span>' + (ons.length ? '+?' : '?') + '</span></div>';
+        // Long Bow (v1.24.0; v1.25.0: up to cd.per dice) make one shot; one empty box for the next while there is room.
+        slot = '<div class="slot two many">' + ons.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') + (ons.length < cd.per ? '<span>' + (ons.length ? '+?' : '?') + '</span>' : '') + '</div>';
         if (ons.length) on = ons[0];
       } else if (cd.two) {
         // Volley: 2 dice.
@@ -535,7 +538,7 @@
       var text = thrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
       var body = '<p>' + text + '</p>';
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
-      var usesT = cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 or more dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var usesT = cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
       var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c);
       h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + '), takes ' + D.needText(need) + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
@@ -572,7 +575,12 @@
       if (x.on >= 0) { if (x.from == null) gaps.push(items.length); items.push('gap'); return; }
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
-      items.push('<button type="button" class="die' + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.aim ? ', aimed last turn: use it this turn' : '') + (marked ? ', to re-roll' : '') + '">' + pips(x.v) + '</button>');
+      var pc = D.prismChoices(s, d);
+      var db = '<button type="button" class="die' + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + pips(x.v) + '</button>';
+      // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
+      if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
+        pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
+      items.push(db);
     });
     // Keep a gap for each used rolled die while the row has room; drop the rest.
     var max = Math.max(4, s.dice), out = [];
@@ -582,6 +590,9 @@
       else out.push(it);
     });
     tray.innerHTML = aimSlot(s) + out.join('');
+    // Prism Quiver: keep the 3 numbers on screen (a die at the row's edge shifts them in).
+    var pk = tray.querySelector('.prism-pick');
+    if (pk) { var pr = pk.getBoundingClientRect(), vw = document.documentElement.clientWidth, sh = pr.left < 6 ? 6 - pr.left : pr.right > vw - 6 ? vw - 6 - pr.right : 0; if (sh) pk.style.setProperty('--px', Math.round(sh) + 'px'); }
     tray.classList.toggle('rolled', !!rolled && fxOn());
     tray.classList.toggle('rr', !!rr);
     renderReroll();
@@ -629,6 +640,16 @@
   }
 
   // Lift / drop a die, or place the lifted die on a card.
+  // Prism Quiver: the lifted aimed die becomes the number tapped; it stays lifted, ready to place.
+  function prismPick(v) {
+    var s = cur();
+    if (sel < 0 || !D.prismSet(s, sel, v)) return;
+    save();
+    renderGear();
+    renderTray();
+    var fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
+    say('Prism Quiver: now a ' + v + '. ' + (fit ? 'Tap a card with a blue box, or drag it.' : 'No card takes a ' + v + ' now.'));
+  }
   function tapDie(d) {
     if (T && !tutRolled) return;
     if (rr) {
@@ -694,6 +715,7 @@
       else if (e.k === 'smoke') words.push('Smoke! Every hit of the foe\u2019s next move misses.');
       else if (e.k === 'keep') words.push('In the Big Quiver: a ' + e.n + ' comes back next turn.');
       else if (e.k === 'arrow') words.push(e.name + '!');
+      else if (e.k === 'fury') words.push('Fury +' + e.n + '!');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
       else if (e.k === 'throw') words.push('Thrown! You dodge every hit this turn. The Long Sword is gone for this fight.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
@@ -772,6 +794,7 @@
       else if (e.k === 'dodged') words.push(foe + ': ' + e.name + '. You dodge it all.');
       else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase());
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
+      else if (e.k === 'furyup') { words.push('Fury +' + e.total + ': your next attack deals ' + e.total + ' more.'); fx.push(furyPop); }
     });
     if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
     if (s.phase === 'over') { finish(); return; }
@@ -781,6 +804,12 @@
     renderTray(true);
     fx.forEach(function (fn) { fn(); });
     if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : ''));
+  }
+
+  // Fury rose: the chip by your health pops once (none with reduced motion).
+  function furyPop() {
+    var el = document.querySelector('#me-fx .fury');
+    if (el) move(el, [{ transform: 'scale(.6)', opacity: 0.2 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 360);
   }
 
   // A fight is won (s.won holds the foe, turns and points).
@@ -1125,6 +1154,8 @@
   $('tray').addEventListener('click', function (e) {
     if (swallow) { swallow = false; return; }
     if (e.target.closest('[data-aim]')) { tapAim(); return; }
+    var pb = e.target.closest('[data-pv]');
+    if (pb) { prismPick(+pb.dataset.pv); return; }
     var b = e.target.closest('.die[data-d]');
     if (b) tapDie(+b.dataset.d);
   });

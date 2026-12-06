@@ -694,6 +694,7 @@ async function drag(page, from, to) {
     await lvSet(-1);
     check(await cls() === 'warrior+ archer-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open'), 'cover: the Archer is locked before a win: ' + await cls());
     check(await wps() === 'sword+ dual- long- fire-', 'the Warrior keeps the v1.21 weapons');
+    check((await page.textContent('#class-rule')).startsWith('Warrior. 24 health. Fury: hits you take power your next attack.'), 'cover: the Warrior pick says Fury: ' + await page.textContent('#class-rule'));
     // How to play follows the class: shared basics always, one class section, a link for the other.
     const how = () => page.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '));
     const howShot = async (name) => { if (SHOTS) { await page.evaluate(() => { document.getElementById('howto').open = true; }); await sleep(300); await page.locator('#howto').screenshot({ path: path.join(SHOTS, name + '.png') }); } };
@@ -761,7 +762,10 @@ async function drag(page, from, to) {
     check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '4 +1 +1 = 6', 'Long Bow preview, a 3rd die: 4 +1 +1 = 6');
     await page.click('#gear .eq[data-c="0"]');
     check((await S()).fight.hp === 34 && (await page.textContent('#msg')).includes('a shot of 6 (3 dice)'), 'Long Bow: 4, 5, 1 make a 6 shot (3 dice)');
-    check(await page.locator('#gear .eq[data-c="0"] .slot.many .v').count() === 3 && await page.locator('#gear .eq[data-c="0"] .slot.many span:not(.v)').count() === 1, 'Long Bow card shows its 3 dice and a box for one more');
+    check(await page.locator('#gear .eq[data-c="0"] .slot.many .v').count() === 3 && await page.locator('#gear .eq[data-c="0"] .slot.many span:not(.v)').count() === 0, 'Long Bow card shows its 3 dice and no box for more (v1.25.0: 3 at most)');
+    await page.click('#tray .die[data-d="2"]');
+    check((await page.locator('#gear .eq[data-c="0"].nofit').count()) === 1 && (await page.textContent('#gear .eq[data-c="0"]')).includes('3 dice in this shot'), 'Long Bow: a 4th die does not fit');
+    await page.click('#tray .die[data-d="2"]');
     await shot('v124-longbow-3-dice-light-390');
     // Aim: lift the 6, tap Aim; it comes back next turn, marked.
     await page.click('#tray .die[data-d="2"]');
@@ -795,7 +799,7 @@ async function drag(page, from, to) {
       await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
       await page.click('#tray .die[data-d="0"]');
       const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
-      const want = { short: 'Deal 4', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
+      const want = { short: 'Deal 3', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
       check(pv === want, id + ' preview: ' + pv);
       await shot('dice-3-bow-' + id + '-light-390');
       if (id === 'acid') {
@@ -1034,7 +1038,7 @@ async function drag(page, from, to) {
     const boxes = [...card.querySelectorAll('.slot.many span')].every((b) => { const x = b.getBoundingClientRect(); return x.left >= r.left - 0.5 && x.right <= r.right + 0.5; });
     return { sw: document.documentElement.scrollWidth, boxes, n: card.querySelectorAll('.slot.many .v').length, pv: (card.querySelector('.pv') || {}).textContent, hp: window.__dice.get().fight.hp };
   });
-  check(lfit.sw <= 320 && lfit.boxes && lfit.n === 3 && lfit.pv === '6 +1 +1 +1 = 9' && lfit.hp === 32, '320 px: Long Bow with 3 dice (6 +1 +1 = 8 dealt) fits; a 4th die previews 9 ' + JSON.stringify(lfit));
+  check(lfit.sw <= 320 && lfit.boxes && lfit.n === 3 && !lfit.pv && lfit.hp === 32, '320 px: Long Bow with 3 dice (6 +1 +1 = 8 dealt) fits; a 4th die does not fit (v1.25.0) ' + JSON.stringify(lfit));
   if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'v124-longbow-3-dice-light-320.png') });
   if (SHOTS) {
     // The reward pick at 320: win the fight with one shot.
@@ -1082,6 +1086,53 @@ async function drag(page, from, to) {
     await tapc('#tray .die[data-d="0"]'); await tapc('#tray .die[data-d="1"]');
     check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', W + ' px Long Sword 1: the throw');
     await vshot('v125-longsword-preview-1');
+    // v1.25.0 Fury: two Cave Bat hits past your block give Fury +2 by your health; the next attack uses it.
+    await vplay('RS-12345');
+    await vset(`s.fight.foe = 'bat'; s.fight.step = 0; s.fight.stun = false; s.fight.add = 0; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.dice.forEach((x) => { x.on = -1; x.v = 6; }); s.hp = s.maxHp;`);
+    await tapc('#end'); await p.waitForTimeout(400);
+    const fu = await p.evaluate(() => { const c = document.querySelector('#me-fx .fury'), hp = document.getElementById('me-hp'); if (!c) return null; const r = c.getBoundingClientRect(), h = hp.getBoundingClientRect();
+      return { t: c.textContent, near: Math.abs(r.top - h.bottom) < 40, sw: document.documentElement.scrollWidth, f: window.__dice.get().fight.fury, msg: document.getElementById('msg').textContent }; });
+    check(fu && fu.t === 'Fury +2' && fu.f === 2 && fu.near && fu.sw <= W && /Fury \+2/.test(fu.msg), W + ' px Fury: 2 hits give a Fury +2 chip by your health ' + JSON.stringify(fu));
+    await vshot('v125-fury', '#fight');
+    await vset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 3, on: -1 }]; s.fight.uses = {};`);
+    await tapc('#tray .die[data-d="0"]');
+    const fpv = await p.textContent('#gear .eq[data-c="0"] .pv');
+    check(fpv === 'Deal 5 (Fury +2)', W + ' px Fury: the Sword preview adds it: ' + fpv);
+    await vshot('v125-fury-preview');
+    await tapc('#gear .eq[data-c="0"]');
+    check(await p.locator('#me-fx .fury').count() === 0 && (await p.evaluate(() => window.__dice.get().fight.fury)) === 0, W + ' px Fury: used by the Sword, the chip is gone');
+    await p.waitForTimeout(600);
+    // v1.25.0 Prism Quiver: the aimed die has a rainbow ring; lifted, 3 numbers show above it; tap one, then place it.
+    await vplay('RAS-12345');
+    await vset(`s.arts.push('prism'); s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.corrode = 0;
+      s.fight.dice = [{ v: 6, on: -1 }, { v: 6, on: -1 }, { v: 3, on: -1, aim: true, v0: 3 }, { v: 5, on: -1, aim: true, v0: 5 }]; s.fight.uses = {};`);
+    const ring = await p.evaluate(() => { const d = document.querySelector('#tray .die[data-d="2"]'); return { prism: d.classList.contains('prism'), bg: getComputedStyle(d).backgroundImage }; });
+    check(ring.prism && /conic-gradient/.test(ring.bg), W + ' px Prism Quiver: the aimed die has a rainbow ring');
+    await tapc('#tray .die[data-d="2"]');
+    const pk = await p.evaluate(() => { const g = document.querySelector('.prism-pick'); if (!g) return null; const r = g.getBoundingClientRect();
+      return { n: [...g.querySelectorAll('.pv-b')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')).join(), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0, sw: document.documentElement.scrollWidth }; });
+    check(pk && pk.n === '2,3*,4' && pk.inside && pk.sw <= W, W + ' px Prism Quiver: lifted, it shows 2, 3, 4 above it ' + JSON.stringify(pk));
+    await vshot('v125-prism-expanded');
+    await tapc('.prism-pick .pv-b[data-pv="4"]');
+    const after = await p.evaluate(() => ({ v: window.__dice.get().fight.dice[2].v, lift: document.querySelector('#tray .die[data-d="2"]').classList.contains('lift'), on: (document.querySelector('.pv-b.on') || {}).textContent }));
+    check(after.v === 4 && after.lift && after.on === '4', W + ' px Prism Quiver: tap 4, the die is a 4 and still lifted ' + JSON.stringify(after));
+    await vshot('v125-prism-picked');
+    await tapc('#gear .eq[data-c="0"]');
+    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 36, W + ' px Prism Quiver: the 4 goes on the Short Bow (deal 4)');
+    if (W === 390) {
+      // Drag: lift the aimed 5, make it a 4, drag it onto the bow.
+      await p.click('#tray .die[data-d="3"]'); await p.click('.prism-pick .pv-b[data-pv="4"]');
+      const a = await p.locator('#tray .die[data-d="3"]').boundingBox(), b = await p.locator('#gear .eq[data-c="0"]').boundingBox();
+      await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
+      await p.mouse.move(a.x + 30, a.y - 30, { steps: 4 }); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 34, { steps: 8 }); await p.mouse.up();
+      await p.waitForTimeout(300);
+      check((await p.evaluate(() => window.__dice.get().fight.hp)) === 32, 'Prism Quiver: a picked 4 can be dragged onto the bow');
+      await p.emulateMedia({ contrast: 'more' });
+      await vset(`s.fight.dice = [{ v: 3, on: -1, aim: true, v0: 3 }]; s.fight.uses = {};`);
+      const hc = await p.evaluate(() => getComputedStyle(document.querySelector('#tray .die.prism')).borderTopStyle);
+      check(hc === 'dashed', 'high contrast: the Prism Quiver die has a dashed ring: ' + hc);
+      await p.emulateMedia({ contrast: 'no-preference' });
+    }
     // The weapon goes + after the floor 1 boss: a short "Sword+ !" in the banner.
     await vplay('RS-48213');
     await vset(`s.at = 8; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);

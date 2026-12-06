@@ -63,7 +63,18 @@ function placeAll(s) {
 }
 // Place what helps; then, with a re-roll left and a card still free, roll the
 // unused dice again and place again. The bot never peeks at a re-roll first.
+// v1.25.0 Prism Quiver: set each aimed die to the number whose best move gains most.
+function prism(s) {
+  s.fight.dice.forEach((x, d) => {
+    const ch = D.prismChoices(s, d);
+    if (ch.length < 2) return;
+    let top = x.v, tg = -1e9;
+    ch.forEach((v) => { const t = clone(s); D.prismSet(t, d, v); const m = best(t, 0); const g = m ? m.gain : 0; if (g > tg) { tg = g; top = v; } });
+    D.prismSet(s, d, top);
+  });
+}
 function playTurn(s) {
+  if (s.phase === 'fight') prism(s);
   placeAll(s);
   if (s.phase === 'fight' && D.canReroll(s)) {
     const f = s.fight;

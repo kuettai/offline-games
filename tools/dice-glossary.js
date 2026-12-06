@@ -36,7 +36,7 @@ function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n ===
 function uses(id, up) {
   const c = card(id, up), t = [];
   if (c.once) t.push('once a fight');
-  if (c.many) t.push('1 or more dice, one shot');
+  if (c.many) t.push('1 to ' + c.per + ' dice, one shot');
   else if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.two) t.push('1 or 2 dice');
   if (c.cool) t.push('rests ' + c.rest + (c.rest === 1 ? ' turn' : ' turns'));
@@ -67,7 +67,7 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
   D.CLASSES.map((k) => [
     ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open),
     k.kit.map(name).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
-    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '')
+    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '')
   ])));
 
 // ---- Weapons ----
@@ -113,7 +113,8 @@ const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.ind
 section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests. A curse is never offered and never lost.</p>' +
   table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
     const a = D.ARTS[id];
-    return [ic('art-' + id) + esc(a.name), a.curse ? '<span class="tag rare">Curse</span>' : 'Artifact', esc(a.text)];
+    return [ic('art-' + id) + esc(a.name), a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : 'Artifact',
+      esc(a.text) + (a.cls ? ' Rare: shows at an elite, boss or keyed chest in place of a pick that would be +5 health (an artifact you hold' + (a.cls === 'archer' ? ', or the Lantern' : '') + '). Rules 2 codes only.' : '')];
   })));
 
 // ---- Statuses ----
@@ -122,6 +123,7 @@ const stRows = Object.keys(D.STATUS).map((k) => [ic(stIcon[k]) + esc(D.STATUS[k]
 stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health each turn. Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top).']);
 stRows.push([ic('corrode') + 'Corrode', 'Foe', 'Every hit it takes deals 1 more per stack, up to ' + D.CORRODE_MAX + '. From the Acid Bow and acid arrows.']);
 if (C.trap) stRows.push([ic('trap') + 'Weak (foe)', 'Foe', esc(does('trap'))]);
+stRows.push([ic('up') + 'Fury', 'You (Warrior, rules 2)', 'Each foe hit that gets past your block gives +1, up to ' + D.FURY_MAX + '. Your next attack card (any card with the Attack type, the sword too; Thorn Shield counts) deals that much more, then Fury is 0. It starts at 0 each fight. A code with no letter (rules 1) has no Fury.']);
 stRows.push(['Guard', 'Foe', 'Blocks that much damage until its next move.']);
 stRows.push([ic('hex') + 'Hex', 'You', 'You roll one die less next turn.']);
 section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows));
