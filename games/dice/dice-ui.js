@@ -397,6 +397,17 @@
 
   // ---- floor map ----
   var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown' };
+  // Map art (map-art.js): one stage per floor, drawn once per floor and put back after each
+  // innerHTML write (renderMap runs on every tap). Static, light mode only, pointer-events none.
+  var ART_STAGE = { 1: '1', 2: '2', 3: '3b' }, artG = null, artFloor = 0;
+  function mapArt(svg, floor) {
+    var st = ART_STAGE[floor];
+    if (!st || !window.MapArt) return;
+    if (artFloor !== floor || !artG) { artG = MapArt.draw(svg, st, D.NODES, D.EDGES, D.BOSS_NODE); artFloor = floor; if (artG) artG.setAttribute('data-stage', st); }
+    else svg.insertBefore(artG, svg.firstChild);
+    var bossG = svg.querySelector('.node.boss');
+    if (artG && bossG) MapArt.gate(bossG, st);
+  }
   function renderMap() {
     var s = S, m = D.mapOf(s), path = s.path[s.floor - 1], ch = D.choices(s);
     if (ch.indexOf(mapSel) < 0) mapSel = ch.length === 1 ? ch[0] : -1;
@@ -432,6 +443,7 @@
     h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === D.BOSS_NODE ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
     if (s.at >= 0) { var y = D.NODES[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
     $('fmap').innerHTML = h;
+    mapArt($('fmap'), s.floor);
     $('fmap').setAttribute('aria-label', 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Health back: a third of what you lost.') : 'Pick the next room. Paths only go up.';
     $('map-msg').textContent += ' The boss lets you in after ' + D.gateNeed(s, m) + ' fights won on this floor' + (s.at < 0 ? ' (the first one counts).' : '.');

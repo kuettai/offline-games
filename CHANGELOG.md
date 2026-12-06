@@ -15,6 +15,7 @@ in the menu footer):
 - Basics: camps heal 35% (was 40%), gold a fight 8 (was 10), an elite 20 (was 25). Guardian: Thorns up to 5 (was 4), Hit Back 3 a Grudge (was 2). Hero tree: Coin Purse 20 gold, Warm Fire +5, Guard Up 3, Lucky Roll 2 re-rolls, Up Again 50%; Spark Start 1 mana, Deep Well +1, Thick Aura +1, Old Grudge 1.
 - Threats: Foe Guard (+1 guard a rank, 2 ranks, 1 point each), More Traits (+1 trait on every foe, 2 points). All threats: L5+20.
 - Names checked: Last Gasp is Bitter End (a Magic card), Mirror Skin is Nettle Skin (a Diablo III rune).
+- **Map art** (`games/dice/map-art.js`, 27.6 KB, Rough.js like `art.js`): each floor has its own stage drawn behind the map. Floor 1 Grassland -> Forest (log fort gate), floor 2 Oasis -> Desert (sand temple), floor 3 Ash -> Volcano (black fortress, lava glow). Drawn once a floor, fixed seeds, static, light only, no taps (pointer-events none); labels get a paper edge, paths a pale line; the door face hides once the boss room is reached.
 
 ## v1.29.0
 

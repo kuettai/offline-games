@@ -97,6 +97,7 @@ const PRECACHE = [
   './games/dice/dice.js',
   './games/dice/dice-meta.js',
   './games/dice/art.js',
+  './games/dice/map-art.js',
   './games/dice/dice-stats.js',
   './games/dice/dice-ui.js',
   './games/tile/',

@@ -39,12 +39,47 @@ function free(port) {
     s.listen(port, '127.0.0.1', () => s.close(() => res(true)));
   });
 }
+// E2E_PORTS=8770-8779 narrows the range (default 8700-8799).
 async function pickPort() {
+  const [lo, hi] = (process.env.E2E_PORTS || '8700-8799').split('-').map(Number);
   for (let i = 0; i < 30; i++) {
-    const p = 8700 + Math.floor(Math.random() * 100);
-    if (p !== 8765 && await free(p)) return p;
+    const p = lo + Math.floor(Math.random() * (hi - lo + 1));
+    if (p !== 8765 && p !== 8000 && await free(p)) return p;
   }
-  throw new Error('no free port in 8700-8799');
+  throw new Error('no free port in ' + lo + '-' + hi);
+}
+// Map art (v1.31.0): the floor's stage is drawn behind the rooms, clicks go through it to every room,
+// labels keep a paper edge, the gate face hides once the boss room is reached.
+async function checkMapArt(page, check, floor, stage) {
+  const r = await page.evaluate(() => {
+    const svg = document.getElementById('fmap'), bg = svg.firstElementChild, boss = svg.querySelector('.node.boss');
+    const sx = window.scrollX, sy = window.scrollY;
+    const hits = [...svg.querySelectorAll('.node')].map((n) => {
+      n.scrollIntoView({ block: 'center' });
+      const c = Dice.NODES[+n.dataset.n], q = svg.getScreenCTM(), el = document.elementFromPoint(q.a * c[0] + q.e, q.d * c[1] + q.f);
+      return !!el && el.closest('.node') === n;
+    });
+    window.scrollTo(sx, sy);
+    const gf = boss && boss.querySelector('.gateface');
+    let hidden = null;
+    if (gf) { const was = boss.classList.contains('here'); boss.classList.add('here'); hidden = getComputedStyle(gf).display === 'none'; if (!was) boss.classList.remove('here'); }
+    return {
+      stage: bg && bg.classList.contains('bg') ? bg.getAttribute('data-stage') : null,
+      parts: bg ? bg.querySelectorAll('path').length : 0,
+      pe: bg ? getComputedStyle(bg).pointerEvents : '', gpe: gf ? getComputedStyle(gf).pointerEvents : '',
+      hits: hits.filter(Boolean).length, rooms: hits.length, gate: !!gf, hidden,
+      edge: [...svg.querySelectorAll('text')].every((t) => getComputedStyle(t).paintOrder.startsWith('stroke') && getComputedStyle(t).stroke !== 'none'),
+      icon: !!boss && !!boss.querySelector('.gateface + .g'),
+    };
+  });
+  check(r.stage === stage && r.parts > 100, 'map art: floor ' + floor + ' draws stage ' + stage + ' (' + r.parts + ' pencil parts)');
+  check(r.pe === 'none' && r.gpe === 'none' && r.hits === r.rooms && r.rooms === 9, 'map art: floor ' + floor + ' art takes no taps, all ' + r.hits + '/9 rooms are on top');
+  check(r.gate && r.icon && r.hidden === true, 'map art: floor ' + floor + ' boss door face under the crown, hidden once the boss room is reached');
+  check(r.edge, 'map art: floor ' + floor + ' labels (Start, You, Boss) have a paper edge');
+  const can = page.locator('#fmap .node.can >> nth=0');
+  let ok = true;
+  try { await can.click({ trial: true, timeout: 3000 }); } catch (e) { ok = false; }
+  check(ok, 'map art: floor ' + floor + ' an open room takes a real tap');
 }
 
 // Play the current fight through the page: lift each die, drop it on the first card that
@@ -187,6 +222,8 @@ async function drag(page, from, to) {
 
   // ---- map ----
   check(await page.locator('#fmap .node').count() === 9 && await page.locator('#fmap .node.can').count() === 1, 'map: 9 rooms, the start one open');
+  await checkMapArt(page, check, 1, '1');
+  const mapLS = await page.evaluate(() => JSON.stringify(localStorage));
   check((await page.textContent('#go')).startsWith('Fight:'), 'map button names the first fight: ' + (await page.textContent('#go')).trim());
   await sleep(2000);
   await shot('dice-2-map-light-390');
@@ -1751,6 +1788,48 @@ async function drag(page, from, to) {
     await tapc('#tray .die.stuck');
     check(/taken by the Dice Thief this turn/.test(await p.textContent('#msg')) && (await VS()).fight.dice[2].on < 0, W + ' px a stuck die says why and stays');
     check(await sw() <= W, W + ' px Herbs and the stuck die fit');
+    await cx.close();
+  }
+
+  // ---- map art on floors 2 and 3 (and floor 1 again), 390 px ----
+  {
+    const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    cx.on('request', (r) => requested.add(r.url()));
+    await p.goto(GAME);
+    await p.evaluate((ls) => { const o = JSON.parse(ls); for (const k in o) localStorage.setItem(k, o[k]); }, mapLS);
+    await p.reload();
+    for (const f of [1, 2, 3]) {
+      // Change the live run in place (the page saves it on the way out), then reload.
+      await p.evaluate((fl) => {
+        const s = window.__dice.get();
+        s.phase = 'map'; s.fight = null; s.floor = fl; s.at = -1;
+        s.path = Array.from({ length: fl }, (_, i) => (i < fl - 1 ? [0] : []));
+        s.cleared = Array.from({ length: fl }, (_, i) => (i < fl - 1 ? [0] : []));
+        localStorage.setItem('og.dice.v2', JSON.stringify(s));
+      }, f);
+      await p.reload();
+      if (await p.isVisible('#resume')) await p.click('#resume');
+      await p.waitForSelector('#map.on');
+      await checkMapArt(p, check, f, ['1', '2', '3b'][f - 1]);
+      if (process.env.MAP_SHOTS) {
+        fs.mkdirSync(process.env.MAP_SHOTS, { recursive: true });
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await sleep(300);
+        await p.screenshot({ path: path.join(process.env.MAP_SHOTS, 'map-floor' + f + '-390.png') });
+      }
+    }
+    // A real tap on a room through the art picks it and redraws the map: the same art comes back
+    // (drawn once a floor). Floor 3, standing on the start room, two ways up.
+    await p.evaluate(() => { const s = window.__dice.get(); s.at = 0; s.path[2] = [0]; s.cleared[2] = [0]; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await p.reload();
+    if (await p.isVisible('#resume')) await p.click('#resume');
+    await p.waitForSelector('#map.on');
+    await p.evaluate(() => { document.querySelector('#fmap > g.bg').__kept = 1; });
+    const pick = await p.getAttribute('#fmap .node.can:not(.sel) >> nth=0', 'data-n');
+    await p.click('#fmap .node[data-n="' + pick + '"]');
+    check(await p.evaluate((n) => { const g = document.querySelector('#fmap > g.bg'); return !!g && g.__kept === 1 && g === document.getElementById('fmap').firstElementChild && document.querySelector('#fmap .node[data-n="' + n + '"]').getAttribute('aria-pressed') === 'true'; }, pick), 'map art: a tap on room ' + pick + ' picks it; the art is kept across the redraw');
     await cx.close();
   }
 

@@ -275,6 +275,11 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .note.old:empty { display: none; }
 .fmap text { font-family: var(--font); font-size: 11px; fill: var(--muted); text-anchor: middle; }
 .fmap text.you { fill: var(--pencil); font-weight: 700; }
+/* Map art (map-art.js): static, light only. Clicks go through it to the rooms. Labels get a paper
+   edge (like text.gate) and paths a pale line under them (drawn in the art), so both read on it. */
+.fmap .bg, .fmap .gateface { pointer-events: none; }
+.fmap text { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.fmap .node.here .gateface, .fmap .node.done .gateface { display: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .8rem; color: var(--muted); margin: 0 0 10px; }
 .legend span { display: inline-flex; gap: 4px; align-items: center; }
 .legend svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
