@@ -42,11 +42,18 @@
   function offerKey(o) { return o.t === 'gear' ? 'card:' + o.id : o.t === 'up' ? 'up:' + o.id : o.t === 'art' ? 'art:' + o.id : o.t; }
   function roomKind(s) { return s.phase === 'rest' ? 'camp' : s.phase === 'chest' ? 'chest' : (s.won && s.won.kind) || 'fight'; }
 
+  // v1.29.0: Pips earned (DiceMeta, loaded after this file on the page) and the threats used (level 5).
+  function meta() {
+    if (root.DiceMeta) return root.DiceMeta;
+    try { return typeof require === 'function' ? require('./dice-meta.js') : null; } catch (e) { return null; }
+  }
+  function thrOf(s) { var t = s && s.level === 5 && s.thrPick, o = {}; if (t) for (var k in t) o[k] = t[k]; return o; }
   function begin(store, s, ver, now) {
     store.cur = {
       id: rid(), player: store.player || '', date: new Date(now || Date.now()).toISOString(), ver: ver || '',
       code: s.code, rules: s.rules || 1, cls: s.cls || 'warrior', weapon: s.weapon, level: s.level || 0, daily: !!s.daily,
       end: null, floor: 1, room: 0, fights: 0, killer: null, hp: s.hp, maxHp: s.maxHp, gold: 0, deck: [], arts: [], restarts: 0, score: 0,
+      pips: 0, threat: meta() ? meta().threatPts(s.thrPick) : 0, thr: thrOf(s),
       picks: [], fx: [], _: { key: runKey(s), fight: null, offer: null }
     };
   }
@@ -80,6 +87,7 @@
     if (rec._.fight) closeFight(rec, s, end === 'won' ? true : end === 'lost' ? false : null);
     rec.end = end;
     if (s && s.over) rec.score = s.over.score || 0;
+    if (s && s.over) rec.pips = s.pipsGot != null ? s.pipsGot : meta() ? meta().pips(s) : 0;   // v1.29.0 (a quit run earns none)
     delete rec._;
     store.runs.push(rec);
     if (store.runs.length > MAX_RUNS) store.runs.splice(0, store.runs.length - MAX_RUNS);
@@ -153,6 +161,7 @@
       end: end, floor: num(r.floor), room: num(r.room), fights: num(r.fights), killer: r.killer ? str(r.killer, 20) : null,
       hp: num(r.hp), maxHp: num(r.maxHp), gold: num(r.gold), deck: arr(r.deck, function (x) { return str(x, 24); }), arts: arr(r.arts, function (x) { return str(x, 20); }),
       restarts: num(r.restarts), score: num(r.score),
+      pips: num(r.pips), threat: num(r.threat), thr: (function (t) { var o = {}; if (t && typeof t === 'object') for (var k in t) if (/^\w{1,12}$/.test(k)) o[k] = num(t[k]); return o; })(r.thr),
       picks: arr(r.picks, function (p) { p = p || {}; return { f: num(p.f), at: str(p.at, 10), o: arr(p.o, function (x) { return str(x, 30); }), k: p.k ? str(p.k, 30) : null }; }),
       fx: arr(r.fx, function (x) { x = x || {}; return { foe: str(x.foe, 20), kind: str(x.kind, 10), f: num(x.f), turns: num(x.turns), lost: num(x.lost), won: x.won === true ? true : x.won === false ? false : null, plays: plays(x.plays) }; })
     };

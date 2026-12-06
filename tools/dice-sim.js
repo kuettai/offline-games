@@ -1,6 +1,7 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's staffs; add N for rules 3: SN]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's staffs; add N for rules 3: SN] [tree: full] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
+const M = require('../games/dice/dice-meta.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -124,7 +125,7 @@ function mageDice(s) {
       if (!D.why(s, d, hb) && s.maxHp - s.hp >= f.dice[d].v + 1 + 2) { D.place(s, d, hb); done = true; break; }
     }
     if (done) continue;
-    if (wl >= 0 && !D.why(s, free[0], wl) && f.mana < D.MANA_MAX) { D.place(s, free[0], wl); continue; }
+    if (wl >= 0 && !D.why(s, free[0], wl) && f.mana < D.manaMax(f)) { D.place(s, free[0], wl); continue; }
     break;
   }
 }
@@ -172,14 +173,14 @@ function playTurn(s) {
     const left = f.dice.map((x, i) => (x.on < 0 ? i : -1)).filter((i) => i >= 0);
     if (free && left.length) { D.reroll(s, left); placeAll(s); }
   }
-  if (s.phase === 'fight' && D.cls(s.cls).aim) aimLeft(s);
+  if (s.phase === 'fight' && D.cls(s.cls).aim) { aimLeft(s); aimLeft(s); }   // the 2nd only works with Quick Aim (v1.29.0)
   if (s.phase === 'fight') D.endTurn(s);
 }
 
 function pickRoom(s) {
   const m = D.mapOf(s), ch = D.choices(s);
   const low = s.hp < s.maxHp * 0.5, strong = s.hp >= s.maxHp * 0.7;
-  const rank = (n) => ({ rest: low ? 0 : s.gold >= D.UP_COST ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2 })[m.types[n]];
+  const rank = (n) => ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2 })[m.types[n]];
   return ch.slice().sort((a, b) => rank(a) - rank(b))[0];
 }
 
@@ -204,21 +205,24 @@ function pickOffer(s) {
 }
 
 // One run with the bot. Returns { won, floor, score, turns }.
-function bot(code) {
+// meta (v1.29.0, optional): { own: hero tree node ids, thr: a threat pick } (dice-meta.js M.apply).
+function bot(code, meta) {
   const s = D.newRun(code);
+  if (meta) M.apply(s, meta.own, meta.thr);
   for (let step = 0; step < 2000 && s.phase !== 'over'; step++) {
     if (s.phase === 'map') D.enter(s, pickRoom(s));
     else if (s.phase === 'fight') playTurn(s);
     else D.take(s, pickOffer(s));
   }
-  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, s };
+  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), s };
 }
 
 // level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
-function sim(n, from, level, w) {
-  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0 };
+function sim(n, from, level, w, meta) {
+  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0 };
   for (let i = 0; i < n; i++) {
-    const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'));
+    const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
+    out.pips += r.pips;
     if (r.won) out.won++;
     out.reach[r.floor]++;
     for (let f = 1; f <= 3; f++) if (r.floor > f || r.won) out.clear[f - 1]++;
@@ -229,12 +233,15 @@ function sim(n, from, level, w) {
   out.clearPct = out.clear.map((c) => Math.round(c / n * 1000) / 10);
   out.avgScore = Math.round(out.score / n);
   out.avgTurns = Math.round(out.turns / n);
+  out.avgPips = Math.round(out.pips / n * 10) / 10;
   return out;
 }
 
 module.exports = { bot, sim, best, value, playTurn };
 if (require.main === module) {
   const n = +process.argv[2] || 500, lv = process.argv[3] != null ? +process.argv[3] : 0, w = (process.argv[4] || '').toUpperCase();
+  const full = process.argv[5] === 'full', all = process.argv[6] === 'all';
+  const meta = full || all ? { own: full ? M.NODES.map((x) => x.id) : [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
   const t = Date.now();
-  console.log(JSON.stringify(sim(n, 0, lv, w), null, 1), (Date.now() - t) + ' ms');
+  console.log(JSON.stringify(sim(n, 0, lv, w, meta), null, 1), (Date.now() - t) + ' ms');
 }

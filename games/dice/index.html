@@ -179,11 +179,13 @@
         <div class="levelbox">
           <div class="levels" id="levels" role="radiogroup" aria-label="Danger level"></div>
           <p class="note" id="level-rule"></p>
+          <div class="threats" id="threats" hidden></div>
           <div class="weapons classes" id="classes" role="radiogroup" aria-label="Class"></div>
           <p class="note" id="class-rule"></p>
           <div class="weapons" id="weapons" role="radiogroup" aria-label="Starting weapon"></div>
           <p class="note" id="weapon-rule"></p>
         </div>
+        <button class="btn wide" id="treebtn" type="button"><span>Hero tree</span> <span class="sub" id="tree-sub"></span></button>
         <button class="btn wide" id="daily" type="button"><span><span class="tag">Daily</span> <span id="daily-day"></span></span> <span class="sub code" id="daily-code"></span></button>
         <p class="note old" id="old-note" role="status"></p>
         <form class="codebox" id="codeform"><input id="code-in" aria-label="Run code" placeholder="Run code, like R-48213" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"><button class="btn" type="submit">Play code</button></form>
@@ -274,12 +276,26 @@
       <button class="btn wide primary" id="gs-done" type="button">Done</button>
     </section>
 
+    <!-- 4c. Hero tree (v1.29.0): from the cover. Pips buy nodes; Respec gives every Pip back. -->
+    <section class="screen" id="tree" aria-labelledby="tr-h">
+      <h2 class="rule-h"><span id="tr-h">Hero tree</span> <small id="tr-pips"></small></h2>
+      <p class="note" id="tr-note"></p>
+      <div class="trtabs" id="tr-tabs" role="tablist" aria-label="Trees"></div>
+      <div class="trgrid" id="tr-grid" role="tabpanel"></div>
+      <p class="sr-only" id="tr-live" role="status" aria-live="polite"></p>
+      <div class="row2">
+        <button class="btn" id="tr-respec" type="button">Respec: all Pips back</button>
+        <button class="btn primary" id="tr-done" type="button">Done</button>
+      </div>
+    </section>
+
     <!-- 5. Run over -->
     <section class="screen" id="over" aria-label="Run over">
       <div class="banner" id="ov-banner"></div>
       <div class="coderow"><span class="tag" id="ov-tag">Daily</span><span class="code" id="ov-code"></span><span class="muted" id="ov-day"></span></div>
       <div class="score-big"><b id="ov-score"></b><small>Score</small></div>
       <ul class="rows" id="ov-rows"></ul>
+      <p class="pipsgot" id="ov-pips" hidden></p>
       <h2 class="rule-h">On this code <small>this phone + pasted</small></h2>
       <table class="versus">
         <thead><tr><th>Who</th><th>Floor</th><th>Score</th><th>Time</th></tr></thead>
@@ -560,6 +576,8 @@
         </table>
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 2 fights won on floor 1, 3 on floors 2 and 3. You roll 4 dice at every level.</p>
         <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its staff: RMF-48213 is the Fire Staff. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
+        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. Respec gives every Pip back, free. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
+        <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each changes foe numbers only (more health, harder hits, block, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept.</p>
         <button class="btn" id="practice" type="button">Practice fight</button>
       </div>
     </details>
@@ -579,6 +597,7 @@
   <script src="dice.js"></script>
   <script src="../../js/changelog.js"></script>
   <script src="dice-stats.js"></script>
+  <script src="dice-meta.js"></script>
   <script src="dice-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

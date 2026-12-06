@@ -7,6 +7,13 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.29.0
+
+- Pip Climb meta-progression (`games/dice/dice-meta.js`): Pips (fight 1, elite 2, boss 5, run won 10; x level 0.5-1.5; L5 +10% a threat point; round down; Zen none), shown on the run-end screen.
+- Hero tree (opens with a run won): Common (Tough I-III, Coin Purse, Haggle, Warm Fire, Guard Up, Lucky Roll, Second Look, Up Again) and one per class: Warrior, Archer, Mage, Guardian (opens once played). Free respec. Stored in `og.dice.meta.v1`.
+- Foe threats (after a level 5 win, level 5 runs only, L5+N): Hardy Foes, Sharp Teeth, Elite Guard, Stout Bosses, Cold Camps, Thin Purse, Tired Legs. Foe numbers only.
+- Codes unchanged: no nodes and no threats play exactly as before; the tree re-roll, extra reward card and class artifact pick use their own seeded streams.
+
 ## v1.28.0
 
 - **Pip Climb: the Guardian**, a fourth class. Opens when you win a run as the Mage. 28 health; starts with a shield or mace (locked first card), Shield, Taunt and Cleaver. Steel blue-grey icons. Guardian codes are G + weapon letter (RGT-, RGS-, RGM-, RGB-) and always play rules 3.

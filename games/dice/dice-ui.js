@@ -3,7 +3,7 @@
 // Rules live in dice.js (window.Dice); run codes and the results table in js/run.js.
 (function () {
   'use strict';
-  var D = window.Dice, R = window.Run;
+  var D = window.Dice, R = window.Run, Mt = window.DiceMeta;
   var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1', TIP_A_KEY = 'og.dice.tipA.v1', TIP_M_KEY = 'og.dice.tipM.v1', TIP_G_KEY = 'og.dice.tipG.v1';
   var $ = function (id) { return document.getElementById(id); };
   var dd = $('dd');
@@ -46,6 +46,16 @@
     return { won: -1, pick: 0 };
   }
   function lvWrite(o) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  // v1.29.0 meta: Pips, hero tree nodes, classes played, the threat pick (dice-meta.js). Kept across updates.
+  function metaRead() { try { return Mt.clean(JSON.parse(localStorage.getItem(Mt.KEY))); } catch (e) { return Mt.blank(); } }
+  function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  // A new run gets the tree (once it is open, always on) and, on level 5, the threats (once open).
+  function applyMeta(s) {
+    var st = metaRead(), lv = lvRead();
+    Mt.apply(s, Mt.treeOpen(lv) ? st.own : [], Mt.threatsOpen(lv) ? st.threats : null);
+  }
+  // 'R5S-48213 \u00b7 L5+4': the code and the threat points, so the run can be played the same way again.
+  function codeLabel(s) { var t = Mt.threatLabel(s); return s.code + (t ? ' \u00b7 ' + t : ''); }
   // Level n opens when level n-1 is won; Zen is always open.
   function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
   function lvPick() { var p = lvRead().pick; return lvOpen(p) ? p : 0; }
@@ -265,7 +275,7 @@
     }
     $('daily-tag').hidden = !s.daily;
     var room = s.path[s.floor - 1].length;
-    $('st-code').textContent = s.code;
+    $('st-code').textContent = codeLabel(s);
     if (s.phase === 'map') {
       lbl.textContent = 'Run';
       $('st-k').textContent = 'Floor';
@@ -288,7 +298,24 @@
     var l = D.LEVELS[pick];
     $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '') +
       (l.n >= 2 && !l.zen ? ' <span class="muted">In all: ' + esc(D.levelSum(l.n).join(', ')) + '.</span>' : '');   // v1.25.0: the levels add up
-    $('new-sub').textContent = l.n ? l.name + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
+    var tp = pick === 5 && Mt.threatsOpen(lvRead()) ? Mt.threatPts(metaRead().threats) : 0;
+    $('new-sub').textContent = l.n ? l.name + (tp ? '+' + tp : '') + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
+    renderThreats(pick);
+  }
+  // v1.29.0 foe threats: level 5 only, after a level 5 win. Each row: name, what it does, rank, minus and plus.
+  function renderThreats(pick) {
+    var box = $('threats'), on = pick === 5 && Mt.threatsOpen(lvRead());
+    box.hidden = !on;
+    if (!on) return;
+    var t = metaRead().threats, pts = Mt.threatPts(t);
+    box.innerHTML = '<p class="thr-h"><b>Threats</b> <span class="code" id="thr-lbl">L5+' + pts + '</span> <span class="muted">Pips +' + (pts * Mt.THREAT_PCT) + '%</span></p>' +
+      Mt.THREATS.map(function (x) {
+        var r = t[x.id] || 0;
+        return '<div class="thr-row' + (r ? ' on' : '') + '"><span class="thr-t"><b>' + esc(x.name) + '</b> <small>' + x.pts + (x.pts === 1 ? ' pt' : ' pts') + (x.ranks > 1 ? ' a rank' : '') + '</small><span>' + esc(x.text) + '</span></span>' +
+          '<span class="thr-step"><button type="button" class="btn" data-thr="' + x.id + '" data-d="-1"' + (r ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' down">\u2212</button>' +
+          '<b aria-label="' + esc(x.name) + ' rank ' + r + ' of ' + x.ranks + '">' + r + '/' + x.ranks + '</b>' +
+          '<button type="button" class="btn" data-thr="' + x.id + '" data-d="1"' + (r < x.ranks ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' up">+</button></span></div>';
+      }).join('') + '<p class="note">Threats change foe numbers only. Same code, same map, foes and dice. Your pick is kept.</p>';
   }
   function renderClasses() {
     var pick = clsPick();
@@ -323,6 +350,8 @@
     var today = D.dailyCode(undefined, lvPick(), wpPick(), D.RULES_NOW), dt = D.codeDate(today);
     $('daily-day').textContent = D.dayLabel(dt);
     $('daily-code').textContent = today;
+    var mst = metaRead(), mopen = Mt.treeOpen(lvRead());
+    $('tree-sub').textContent = mst.pips + ' Pips' + (mopen ? '' : ' \u00b7 win a run to open');
     var c = $('continue');
     c.hidden = !live();
     if (live()) $('continue-sub').textContent = S.code + ' \u00b7 floor ' + S.floor;
@@ -348,6 +377,7 @@
     if (!tutDone() && c.cls === 'warrior') { startTutorial(c.code); return true; }   // the practice fight is the Warrior's
     if (live()) recHook(function () { return DS.quit(REC, S); });   // the run left behind counts as quit
     S = D.newRun(c.code, Date.now());
+    applyMeta(S);   // v1.29.0: the hero tree and threats are the player's, never in the code
     mapSel = 0;
     save();
     lastTick = Date.now();
@@ -463,8 +493,8 @@
         $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': hits past your block add 1; Grudge Mace and Hit Back spend it');
       }
       if (mage) {
-        $('me-manabar').style.width = Math.round(100 * f.mana / D.MANA_MAX) + '%';
-        $('me-mana-n').innerHTML = '<b>' + f.mana + '</b> / ' + D.MANA_MAX;
+        $('me-manabar').style.width = Math.round(100 * f.mana / D.manaMax(f)) + '%';
+        $('me-mana-n').innerHTML = '<b>' + f.mana + '</b> / ' + D.manaMax(f);
       }
       $('me-fx').innerHTML = statusChips(s);
       $('me-arts').innerHTML = artsRow(s);
@@ -553,9 +583,10 @@
       end.disabled = !rr.length;
       end.classList.toggle('tut-on', !!(step && step.need === 'reroll' && rr.length === 2));
     } else {
-      b.innerHTML = ic('reroll') + 'Re-roll <b>' + f.rrLeft + '</b>';
+      var rn = f.rrLeft + (f.trr || 0);   // v1.29.0: + the tree's Lucky Roll
+      b.innerHTML = ic('reroll') + 'Re-roll <b>' + rn + '</b>';
       b.disabled = !D.canReroll(s);
-      b.setAttribute('aria-label', 'Re-roll dice, ' + f.rrLeft + ' left this fight');
+      b.setAttribute('aria-label', 'Re-roll dice, ' + rn + ' left this fight');
       end.disabled = false;
     }
   }
@@ -594,7 +625,7 @@
         if (ons.length) on = ons[0];
       } else if (cd.well) {
         // The Mana Well: the mana you have now, and the dice put in this turn.
-        slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.MANA_MAX + '</small></span></div>';
+        slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.manaMax(f) + '</small></span></div>';
       } else if (cd.spell || cd.staff) slot = '';
       else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
       var text = justThrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
@@ -603,7 +634,7 @@
       var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : 'tap to cast') : cd.staff ? 'works all the time' : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
       var tagT = cd.spell && noCast ? '<span class="tagline nocast">' + esc(noCast.replace(cd.name + ' ', '').replace(/^is /, '')) + '</span>' : thrown ? '<span class="tagline">' + (back > D.THROW_BACK ? 'Thrown: gone this fight' : 'Back in ' + back) + '</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c), box = cd.spell ? (cd.all ? 'all' : D.spellCost(s, c)) + ' mana' : cd.staff ? 'staff' : D.needText(need);
-      var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : cd.staff ? ', your staff, takes no die' : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.MANA_MAX : '');
+      var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : cd.staff ? ', your staff, takes no die' : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
       h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
         tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r">' + (cd.staff ? '' : '<span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>') + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
@@ -862,7 +893,7 @@
     if (T && !(TUT[tutStep] && TUT[tutStep].need === 'reroll')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('reroll')); return; }
     sel = -1;
     rr = [];
-    if (T) say('Tap both 1s, then Roll 2.', 'tut'); else say('Tap the dice to roll again. The rest stay. ' + s.fight.rrLeft + ' re-roll left this fight.');
+    if (T) say('Tap both 1s, then Roll 2.', 'tut'); else say('Tap the dice to roll again. The rest stay. ' + (s.fight.rrLeft + (s.fight.trr || 0)) + ' re-roll left this fight.');
     renderGear();
     renderTray();
   }
@@ -880,7 +911,7 @@
       move(el, [{ transform: 'translateY(-18px) rotate(-120deg)', opacity: 0.3 }, { transform: 'translateY(2px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320);
     });
     if (T) tutHint();
-    else say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (s.fight.rrLeft ? '' : ' No re-roll left this fight.'));
+    else say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (s.fight.rrLeft || s.fight.trr ? '' : ' No re-roll left this fight.'));
   }
 
   function endTurn() {
@@ -909,6 +940,7 @@
       else if (e.k === 'stunned') words.push(foe + ' is stuck in the net.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
+      else if (e.k === 'upagain') { words.push('Up Again: you get back up with ' + e.n + ' health.'); fx.push(function () { healMe(e.n, 100); }); }
       else if (e.k === 'dodged') words.push(foe + ': ' + e.name + '. You dodge it all.');
       else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : e.s === 'mute' ? 'Mute next turn: ' + muteText(s) + '.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase());
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
@@ -973,7 +1005,7 @@
         (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText({ id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
     } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
     else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
-    else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.UP_COST + ' gold. You have ' + s.gold + ' gold.</small>';
+    else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.upCost(s) + ' gold. You have ' + s.gold + ' gold.</small>';
     $('pk-h').textContent = locked ? 'Nothing to take' : 'Pick one';
     $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
@@ -1079,12 +1111,66 @@
     });
   }
 
+  // ---- hero tree (v1.29.0) ----
+  var treeTab = 'common';
+  function openTree() { T = null; sel = -1; renderTree(); show('tree'); window.scrollTo(0, 0); }
+  function nodeDepth(n) { return n.req.length ? 1 + Math.max.apply(null, n.req.map(function (r) { return nodeDepth(Mt.node(r)); })) : 0; }
+  function renderTree() {
+    var st = metaRead(), lv = lvRead(), open = Mt.treeOpen(lv);
+    if (Mt.TREES.indexOf(treeTab) < 0) treeTab = 'common';
+    $('tr-pips').textContent = st.pips + ' Pips';
+    $('tr-note').textContent = !open ? 'Win a run (any level) to open the hero tree. Every run earns Pips, win or lose: you have ' + st.pips + '.'
+      : !Mt.tabOpen(st, lv, treeTab) ? 'Play a run as the ' + D.cls(treeTab).name + ' to open this tree.'
+      : 'Tap a box to buy it. Every new run gets what you own. Respec is free.';
+    $('tr-tabs').innerHTML = Mt.TREES.map(function (id) {
+      var ok = Mt.tabOpen(st, lv, id), name = id === 'common' ? 'Common' : D.cls(id).name;
+      return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + (id === treeTab) + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(name) + '</span></button>';
+    }).join('');
+    var nodes = Mt.treeNodes(treeTab), rows = [];
+    nodes.forEach(function (n) { var d = nodeDepth(n); (rows[d] = rows[d] || []).push(n); });
+    $('tr-grid').innerHTML = rows.map(function (row) {
+      return '<div class="trrow">' + row.map(function (n) {
+        var own = Mt.owns(st, n.id), why = own ? '' : Mt.cantBuy(st, lv, n.id), poor = /^Needs \d+ Pips/.test(why);
+        var cls = 'tnode' + (own ? ' owned' : why ? (poor ? ' poor' : ' locked') : ' can');
+        var foot = own ? 'Owned' : n.cost + ' Pips';
+        return '<button type="button" class="' + cls + '" data-node="' + n.id + '" aria-label="' + esc(n.name + ': ' + n.text + ' ' + (own ? 'Owned.' : n.cost + ' Pips. ' + (why || 'Tap to buy.'))) + '"' + (own ? ' aria-pressed="true"' : '') + '>' +
+          '<b>' + esc(n.name) + '</b><span class="tn-t">' + esc(n.text) + '</span>' +
+          (n.req.length && !own ? '<small>after ' + esc(n.req.map(function (r) { return Mt.node(r).name; }).join(' + ')) + '</small>' : '') +
+          '<span class="tn-c">' + foot + '</span></button>';
+      }).join('') + '</div>';
+    }).join('');
+    var spent = Mt.spentOn(st);
+    $('tr-respec').disabled = !spent;
+    $('tr-respec').textContent = spent ? 'Respec: ' + spent + ' Pips back' : 'Respec: nothing to give back';
+  }
+  function buyNode(id) {
+    var st = metaRead(), lv = lvRead(), why = Mt.cantBuy(st, lv, id), n = Mt.node(id);
+    if (why) { toast(why); shake(document.querySelector('.tnode[data-node="' + id + '"]')); return; }
+    Mt.buy(st, lv, id);
+    metaWrite(st);
+    renderTree();
+    $('tr-live').textContent = n.name + ' bought. ' + st.pips + ' Pips left.';
+    toast(n.name + ': yours.' + (live() ? ' It works from your next run.' : ''));
+  }
+  function respec() {
+    var st = metaRead(), n = Mt.spentOn(st);
+    if (!n || !window.confirm('Take back every node? You get all ' + n + ' Pips back. It is free.')) return;
+    Mt.respec(st);
+    metaWrite(st);
+    renderTree();
+    toast(n + ' Pips back. Buy again any way you like.');
+  }
+
   // ---- run over ----
   function finish() {
     var s = S;
     if (!s.recorded) {
       s.recorded = true;
       var o = s.over, today = D.dailyCode(), zen = s.level === D.ZEN;
+      // v1.29.0: Pips for this run go in the wallet (win or lose); the class counts as played.
+      var mst = metaRead();
+      s.pipsGot = Mt.earn(mst, s);
+      metaWrite(mst);
       // Zen counts for nothing in Stats; a won level opens the next one.
       if (window.Stats && !zen) {
         Stats.record('dice', { result: o.won ? 'win' : 'loss', score: o.score, timeMs: s.elapsed, level: 'all',
@@ -1093,7 +1179,8 @@
             win_warrior: o.won && (s.cls || 'warrior') === 'warrior' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
             win_guardian: o.won && s.cls === 'guardian' ? 1 : 0, win_tower: o.won && s.weapon === 'tower' ? 1 : 0, win_spiked: o.won && s.weapon === 'spiked' ? 1 : 0, win_mace: o.won && s.weapon === 'mace' ? 1 : 0, win_bash: o.won && s.weapon === 'bash' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
-            win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0 } });
+            win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
+            pips: s.pipsGot || 0, threat: Mt.threatPts(s.thrPick) } });
       }
       if (o.won && !zen) {
         var lv = lvRead();
@@ -1116,7 +1203,12 @@
     $('ov-banner').innerHTML = o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < 5 && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
-    $('ov-code').textContent = s.code;
+    $('ov-code').textContent = codeLabel(s);
+    // v1.29.0: the Pips this run earned.
+    var pg = $('ov-pips'), mst = metaRead();
+    pg.hidden = s.pipsGot == null;
+    if (s.pipsGot != null) pg.innerHTML = '<b>+' + s.pipsGot + ' Pips</b> <span class="muted">\u00b7 ' + (s.level === D.ZEN ? 'Zen earns none' : 'you have ' + mst.pips) +
+      (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>';
     var dt = s.daily && D.codeDate(s.code);
     $('ov-day').textContent = dt ? D.dayLabel(dt) : '';
     $('ov-score').textContent = D.num(sc.total);
@@ -1236,7 +1328,8 @@
   }
   function openStats() { if (!REC) return; statsFrom = dd.dataset.screen; statsOpen = true; sxMsg(''); render(); window.scrollTo(0, 0); }
   function closeStats() { statsOpen = false; if (statsFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } $('stats-open').focus(); }
-  function statsText() { return JSON.stringify(DS.exportObj(REC)); }
+  // v1.29.0: the export also carries your Pips, hero tree and threat pick (a backup to read; Import adds runs only).
+  function statsText() { var o = DS.exportObj(REC); o.meta = metaRead(); return JSON.stringify(o); }
   function statsName() { return 'pip-climb-stats' + (REC.player ? '-' + REC.player.replace(/[^\w-]+/g, '_').slice(0, 20) : '') + '-' + new Date().toISOString().slice(0, 10) + '.json'; }
   function statsSaveFile() {
     var text = statsText(), name = statsName(), n = REC.runs.length + (REC.runs.length === 1 ? ' run' : ' runs');
@@ -1475,6 +1568,23 @@
     lvWrite(lv);
     renderCover();
   });
+  // v1.29.0 hero tree and threats.
+  $('treebtn').addEventListener('click', openTree);
+  $('tr-done').addEventListener('click', toCover);
+  $('tr-respec').addEventListener('click', respec);
+  $('tr-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab; renderTree(); });
+  $('tr-grid').addEventListener('click', function (e) { var b = e.target.closest('[data-node]'); if (b) buyNode(b.dataset.node); });
+  $('threats').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-thr]');
+    if (!b || b.disabled) return;
+    var st = metaRead(), x = Mt.threat(b.dataset.thr), r = (st.threats[x.id] || 0) + (+b.dataset.d);
+    st.threats[x.id] = Math.max(0, Math.min(x.ranks, r));
+    st.threats = Mt.cleanThreats(st.threats);
+    metaWrite(st);
+    renderLevels();
+    var nb = document.querySelector('#threats [data-thr="' + x.id + '"][data-d="' + b.dataset.d + '"]');
+    if (nb && !nb.disabled) nb.focus();
+  });
   $('map-arts').addEventListener('click', artTap);
   $('me-arts').addEventListener('click', artTap);
   $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
@@ -1570,5 +1680,5 @@
   } else toCover();
   if (window.FX) FX.bind();
   // Tests: a peek at the run (no effect on play).
-  window.__dice = { get: function () { return S; }, tut: function () { return T; }, step: function () { return tutStep; }, rec: function () { return REC; } };
+  window.__dice = { get: function () { return S; }, tut: function () { return T; }, step: function () { return tutStep; }, rec: function () { return REC; }, meta: metaRead };
 })();

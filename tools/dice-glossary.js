@@ -181,6 +181,17 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
     ['Foe health', 'Floor \u00d7' + D.HP_MUL.join(' / ') + '; level 1+: \u00d71.2 more']
   ]));
 
+// ---- Hero tree, Pips, threats (v1.29.0, games/dice/dice-meta.js) ----
+const M = require(path.join(ROOT, 'games/dice/dice-meta.js'));
+section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + ' a fight won, ' + M.EARN.elite + ' an elite, ' + M.EARN.boss + ' a boss, ' + M.EARN.win + ' a run won; times ' +
+  M.MULT10.map((m, i) => 'L' + i + ' \u00d7' + m / 10).join(', ') + '; level 5: +' + M.THREAT_PCT + '% a threat point; round down; Zen none. ' +
+  'The tree opens with a run won; a class tree with a run of that class. Respec is free. Tree and threats are the player\u2019s, never in the code.</p>' +
+  M.TREES.map((t) => '<h3>' + esc(t === 'common' ? 'Common' : D.cls(t).name) + ' (' + M.treeCost(t) + ' Pips in all)</h3>' +
+    table(['Node', 'Cost', 'After', 'Does'], M.treeNodes(t).map((n) => [esc(n.name), String(n.cost), esc(n.req.map((r) => M.node(r).name).join(' + ') || '\u2013'), esc(n.text)]))).join('') +
+  '<h3>Foe threats (level 5, after a level 5 win; shown as L5+N)</h3>' +
+  table(['Threat', 'Ranks', 'Points a rank', 'Does'], M.THREATS.map((x) => [esc(x.name), String(x.ranks), String(x.pts), esc(x.text)])) +
+  '<p class="note">All threats: L5+' + M.MAX_PTS + '. Threats change foe numbers only: never the map, the foes or the dice.</p>');
+
 // ---- Code formats ----
 const ex = [];
 const seed = '48213';

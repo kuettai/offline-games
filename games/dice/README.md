@@ -268,10 +268,25 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   player, runs }`. **Import**: paste or pick a file; runs are merged by id (no duplicates), each checked field by field.
   **Clear stats** asks first. `node tools/dice-stats.js a.json b.json [--player NAME] [--all]` prints the same tables offline.
 
+- **Pips, Hero tree, threats** (v1.29.0, `games/dice/dice-meta.js` = `window.DiceMeta`, saved in `og.dice.meta.v1`
+  = { pips, earned, own, played, threats }). Pips a run (win or lose): `M.EARN` fight 1, elite 2, boss 5, run won 10, times
+  `M.MULT10` / 10 (L0 0.5 .. L5 1.5), on L5 x(1 + 10% a threat point), round down; Zen 0. The tree opens with a run won
+  (`lv.won >= 0`); a class tab once that class has played a run (`played`). Nodes (`M.NODES`, with `req` prerequisites,
+  costs: Common 210, Warrior 120, Archer 120, Mage 130, Guardian 130) add perks to the run (`M.apply` sets `s.tree`), read in dice.js by
+  `T(s, key)`: hp, gold, shop (`D.upCost`), camp, block (turn 1), rr (`f.trr`, rolled by `D.rollT` on stream 11 after the
+  fight's own re-rolls), cards (more gear after the code's own draws), wind (Up Again, after the Bone Charm), skillStart /
+  skillMax (class defs `D.CLASSES[].skillStart`, `.skillMax`: Fury, mana; `D.furyMax`, `f.manaCap`), auraMax, wup (weapon
+  starts +), art (the class artifact as an extra pick, stream 12, odds `D.TREE_ART_ODDS` 0.4), torch, freeAim (`f.aimF`),
+  duck, trap; Guardian: grudgeStart, grudgeMax (added to the class def numbers), thornsSlow (Thorns drop every 2nd turn).
+  Threats (`M.THREATS`, L5 only, after a level 5 win; `s.thr`, `X(s, key)`): hp +10% a rank (3), hit +1 a rank
+  (2, 2 pts), eblock 3, boss +20% a rank (2, 2 pts), camp -25%, gold -25%, weak 1 (2 pts); 16 points in all; shown as
+  L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
+  run plays as before (tests pin it). Respec is free (`M.respec`).
+
 ## Files
 
 ```
-games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), art.js (Rough.js sketches), dice-stats.js (Record stats: record, tables, export / import), dice-ui.js
+games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), dice-meta.js (Pips, hero trees, threats), art.js (Rough.js sketches), dice-stats.js (Record stats: record, tables, export / import), dice-ui.js
 tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)

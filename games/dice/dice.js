@@ -46,7 +46,7 @@
   D.AIM = 100;              // die.on for a die the Archer set aside (Aim); >= 0 reads as "not free"
   // v1.26.0 Mage: mana (a pool, kept between turns, 0 each fight) and Aura (the Mage's block:
   // kept between turns, 0 each fight). Shown names: 'Aura' is the design's Energy Shield.
-  D.MANA_MAX = 15;
+  D.MANA_MAX = 15;          // = D.CLASSES mage skillMax (v1.29.0: the tree adds; a fight keeps its cap as f.manaCap)
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   D.PEARL_KEEP = 5;         // Mana Pearl: mana kept for the next fight
@@ -70,6 +70,10 @@
   // k = 100 + n is the n-th re-roll of the fight (die index i is the die you re-roll).
   D.roll = function (seed, floor, node, turn, i, k) {
     return 1 + Math.floor(mix(seed, 7, floor, node, turn, i, k || 0) / 4294967296 * 6);
+  };
+  // v1.29.0: the hero tree's re-roll (Lucky Roll) rolls on its own stream (11), never one a code makes.
+  D.rollT = function (seed, floor, node, turn, i, k) {
+    return 1 + Math.floor(mix(seed, 11, floor, node, turn, i, k || 0) / 4294967296 * 6);
   };
 
   // ---- danger levels: each keeps the rules before it and adds one ----
@@ -148,12 +152,13 @@
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
-    { id: 'warrior', ch: '', name: 'Warrior', hp: 24, open: -1, kit: ['shield', 'cleaver', 'torch'], weapons: D.WEAPONS, fury: true,
+    // v1.29.0 skillStart / skillMax: the class skill at the start of a fight and its cap (Fury, mana); hero tree nodes add to them.
+    { id: 'warrior', ch: '', name: 'Warrior', hp: 24, open: -1, kit: ['shield', 'cleaver', 'torch'], weapons: D.WEAPONS, fury: true, skillStart: 0, skillMax: 3,
       rule: '24 health. Fury: hits you take power your next attack.' },
     { id: 'archer', ch: 'A', name: 'Archer', hp: 20, open: 0, kit: ['dodge', 'trap', 'step', 'nock'], weapons: D.BOWS, aim: true,
       rule: '20 health. A bow, Duck, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' },
     // v1.26.0: opens with a run won on level 2 or higher.
-    { id: 'mage', ch: 'M', name: 'Mage', hp: 18, open: 2, kit: ['well', 'spark', 'ward', 'hex'], weapons: D.STAFFS, mana: true,
+    { id: 'mage', ch: 'M', name: 'Mage', hp: 18, open: 2, kit: ['well', 'spark', 'ward', 'hex'], weapons: D.STAFFS, mana: true, skillStart: 0, skillMax: 15, auraMax: 12,
       rule: '18 health. Dice in the Mana Well give mana; spells cost mana and take no die. No block: Aura stays between turns.' },
     // v1.28.0: opens with a run won as the Mage (openCls: the class whose wins count; open: the level).
     // grudgeStart, grudgeMax, thornsFade, thornsMax: named here so a later meta tree can change them.
@@ -180,7 +185,8 @@
   D.isShield = isShield;
   // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
   // Grudge max now: the class number, 15 with Old Scar.
-  D.grudgeMax = function (s) { return has(s, 'heart') ? D.SCAR_MAX : D.cls('guardian').grudgeMax; };
+  // v1.29.0: + the hero tree (Long Memory, perk grudgeMax).
+  D.grudgeMax = function (s) { return (has(s, 'heart') ? D.SCAR_MAX : D.cls('guardian').grudgeMax) + T(s, 'grudgeMax'); };
   D.hasGrudge = function (s) { return s.cls === 'guardian' && !s.tut; };
   function addGrudge(s, f, n) { var a = Math.max(0, Math.min(n, D.grudgeMax(s) - f.grudge)); f.grudge += a; return a; }
   function addThorns(f, n) { var k = D.cls('guardian'), a = Math.max(0, Math.min(n, k.thornsMax - (f.thorns || 0))); f.thorns = (f.thorns || 0) + a; return a; }
@@ -190,6 +196,15 @@
   // Fury (v1.25.0): the Warrior's class skill, rules 2 codes only (R-/R3-/RZ- codes play as before).
   // Each foe hit that gets past your block gives +1, at most 3; your next attack card adds it.
   D.FURY_MAX = 3;
+  // v1.29.0 hero tree hooks. s.tree: the run's perks, s.thr: its threats (dice-meta.js); null = none, and then
+  // every rule below plays as before. Perks and threats change numbers only: never a map, a foe or a die.
+  function T(s, k) { return (s && s.tree && s.tree[k]) || 0; }
+  function X(s, k) { return (s && s.thr && s.thr[k]) || 0; }
+  D.perk = T; D.thrOf = X;
+  // The class skill's start and cap now (class defs + the tree).
+  D.skillStart = function (s) { return (D.cls(s.cls).skillStart || 0) + T(s, 'skillStart'); };
+  D.skillMax = function (s) { return (D.cls(s.cls).skillMax || 0) + T(s, 'skillMax'); };
+  D.furyMax = function (s) { return s.cls === 'warrior' ? D.skillMax(s) : D.FURY_MAX; };
   // The damage the Fury adds now: 1 a stack, 2 with the Battle Drum.
   D.furyDmg = function (s) { var f = s.fight; return f && f.fury > 0 ? f.fury * (has(s, 'drum') ? 2 : 1) : 0; };
   D.hasFury = function (s) { return s.cls === 'warrior' && (s.rules || 1) >= 2 && !s.tut; };
@@ -383,7 +398,15 @@
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       // v1.26.0 Mage: a spell (cost, all: Overload), a staff (passive), the Mana Well.
       spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, staff: !!c.staff, well: !!c.well, sp: spellNums(g.id, lv),
-      text: spellText(g.id, lv, u.text || c.text) };
+      text: treeText(g.id, lv, s, spellText(g.id, lv, u.text || c.text)) };
+  }
+  // v1.29.0: card text with the run's hero tree perks in it (Hot Torch, Long Trap, Low Duck).
+  function treeText(id, lv, s, t) {
+    if (!s || !s.tree) return t;
+    if (id === 'torch' && T(s, 'torch')) return 'Burn ' + (2 + T(s, 'torch'));
+    if (id === 'trap' && T(s, 'trap')) return t.replace('Weak 2', 'Weak ' + (2 + T(s, 'trap')));
+    if (id === 'dodge' && T(s, 'duck')) return 'Dodge one hit of the next move, block ' + ((lv ? 1 : 0) + T(s, 'duck'));
+    return t;
   }
   function spellNums(id, lv) { var n = D.SPELL[id]; return n ? n[lv ? 1 : 0] : null; }
   function spellText(id, lv, t) {
@@ -621,6 +644,11 @@
     var h = Math.round(FOES[id].hp * (FOES[id].tut ? 1 : D.HP_MUL[floor - 1] * (lv >= 1 ? 1.2 : 1)));
     return elite ? Math.ceil(h * D.ELITE_HP) : h;
   };
+  // v1.29.0: the health a run's foe has (threats: foes +10% a rank, bosses +20% a rank on top). Round up.
+  D.foeHpOf = function (s, id, elite) {
+    var h = D.foeHp(s.floor, id, elite, s.level), a = X(s, 'hp') + (FOES[id].boss ? X(s, 'boss') : 0);
+    return a ? Math.ceil(h * (1 + a) - 1e-9) : h;
+  };
   D.newRun = function (code, now) {
     var c = D.parseCode(code);
     if (!c) return null;
@@ -738,7 +766,7 @@
   };
 
   function startFight(s, foeId, start, elite, key) {
-    var hp = D.foeHp(s.floor, foeId, elite, s.level);
+    var hp = D.foeHpOf(s, foeId, elite);
     s.phase = 'fight';
     s.fight = { foe: foeId, hp: hp, max: hp, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: !!elite, key: !!key,
       add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) : 0),
@@ -751,15 +779,24 @@
     // v1.26.0: rules 3 (Mute moves); the Mage's mana, Aura, Cold Hand (chill: attacks left), Mirror, last spell.
     var f = s.fight;
     f.r3 = (s.rules || 1) >= 3; f.mute = 0;
+    // v1.29.0 tree: Fury at the start (Hot Blood), a tree re-roll (Lucky Roll); threats: hits +1, elites 3 block, Weak 1.
+    if (f.furyOk && D.skillStart(s)) f.fury = Math.min(D.furyMax(s), D.skillStart(s));
+    if (T(s, 'rr')) { f.trr = T(s, 'rr'); f.trrN = 0; }
+    if (s.thr) {
+      f.add += X(s, 'hit');
+      if (f.elite && X(s, 'eblock')) f.block = X(s, 'eblock');
+      if (X(s, 'weak')) f.weak = Math.max(f.weak, X(s, 'weak'));
+    }
     if (s.cls === 'mage') {
-      f.mana = has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0;
+      if (s.tree) f.manaCap = D.skillMax(s);
+      f.mana = Math.min(D.manaMax(f), (has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0) + D.skillStart(s));
       f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
     }
     s.pearl = 0;
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
     // Unbreakable (unb: hits of the next move deal 1 at most), Heavy Plate (plate: attack cards 1 less a hit).
     if (D.hasGrudge(s)) {
-      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + (has(s, 'heart') ? s.scar || 0 : 0));
+      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge
       f.thorns = 0; f.taunt = false; f.hold = false; f.keep = 0; f.unb = false;
     }
     if (has(s, 'plate')) f.plate = 1;
@@ -793,15 +830,17 @@
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(6, f.dice[0].v + 1);
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
+    if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
     if (f.mana != null) f.wellTop = 0;   // v1.26.0 Storm Staff +: the highest die in the Mana Well this turn
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
     f.lb = {}; f.vol = {};
     if (f.nock && f.nock.until < f.turn) f.nock = null;
     if (f.aimV != null) f.dice.push({ v: f.aimV, on: -1, aim: true });
     if (f.aimV2 != null) f.dice.push({ v: f.aimV2, on: -1, aim: true });   // Big Quiver
+    if (f.aimF != null) f.dice.push({ v: f.aimF, on: -1, aim: true });     // v1.29.0 Quick Aim: the 2nd aimed die
     // v1.25.0 Prism Quiver: an aimed die remembers its number (v0) and can go 1 up or down (D.prismSet).
     if (has(s, 'prism')) f.dice.forEach(function (x) { if (x.aim) x.v0 = x.v; });
-    f.aimV = null; f.aimV2 = null; f.aimed = false; f.aimD = -1;
+    f.aimV = null; f.aimV2 = null; f.aimed = false; f.aimD = -1; f.aimF = null; f.aimFD = -1;
     // v1.21.0: a dodge lasts the turn it was made; Freeze picks one usable card (seeded).
     f.dodge = false;
     f.frozen = -1;
@@ -896,7 +935,7 @@
     var f = s.fight, die = f && f.dice[d];
     if (!f || s.phase !== 'fight' || !D.cls(s.cls).aim) return 'Only the Archer can aim.';
     if (!die) return 'No such die.';
-    if (f.aimed) return 'You aimed a die this turn already.';
+    if (f.aimed && !(T(s, 'freeAim') && !f.freeAimUsed)) return 'You aimed a die this turn already.';   // v1.29.0 Quick Aim: once a fight, a 2nd
     if (die.on >= 0) return 'That die is used.';
     if (die.aim) return 'This die was aimed last turn. Use it now.';
     if (f.mute > 0) return 'You are Mute this turn: no Aim.';
@@ -906,12 +945,14 @@
     if (D.cantAim(s, d)) return false;
     var f = s.fight;
     f.dice[d].on = D.AIM;
+    if (f.aimed) { f.aimF = f.dice[d].v; f.aimFD = d; f.freeAimUsed = true; return true; }   // v1.29.0 Quick Aim
     f.aimV = f.dice[d].v; f.aimed = true; f.aimD = d;
     return true;
   };
   // Take back the die aimed this turn.
   D.unaim = function (s) {
     var f = s.fight;
+    if (f && f.aimF != null && f.aimFD >= 0 && f.dice[f.aimFD]) { f.dice[f.aimFD].on = -1; f.aimF = null; f.aimFD = -1; f.freeAimUsed = false; return true; }
     if (!f || !f.aimed || f.aimD < 0 || !f.dice[f.aimD]) return false;
     f.dice[f.aimD].on = -1;
     f.aimV = null; f.aimed = false; f.aimD = -1;
@@ -963,17 +1004,19 @@
   // The new face is tied to (seed, floor, room, turn, die index, re-roll number).
   D.canReroll = function (s) {
     var f = s.fight;
-    return !!f && s.phase === 'fight' && f.rrLeft > 0 && f.dice.some(function (x) { return x.on < 0; });
+    return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0) && f.dice.some(function (x) { return x.on < 0; });
   };
   D.reroll = function (s, list) {
     var f = s.fight;
     if (!D.canReroll(s) || !list || !list.length) return null;
     list = list.slice().sort(function (a, b) { return a - b; }).filter(function (d, i, a) { return a.indexOf(d) === i; });
     for (var i = 0; i < list.length; i++) if (!f.dice[list[i]] || f.dice[list[i]].on >= 0) return null;
-    f.rrLeft--;
-    f.rrN++;
+    // v1.29.0 Lucky Roll: the fight's own re-rolls go first; the tree's comes after, on its own dice stream (D.rollT),
+    // so the re-rolls a code makes are the same with or without the tree.
+    var tr = !(f.rrLeft > 0);
+    if (tr) { f.trr--; f.trrN = (f.trrN || 0) + 1; } else { f.rrLeft--; f.rrN++; }
     var out = list.map(function (d, j) {
-      var v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : D.roll(s.seed, s.floor, s.at, f.turn, d, 100 + f.rrN);
+      var v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : tr ? D.rollT(s.seed, s.floor, s.at, f.turn, d, f.trrN) : D.roll(s.seed, s.floor, s.at, f.turn, d, 100 + f.rrN);
       var was = f.dice[d].v;
       f.dice[d].v = v;
       return { d: d, from: was, v: v };
@@ -1010,12 +1053,14 @@
     f.pBlock += n; return n;
   }
   // Aura (v1.26.0, the Mage): like block, but it stays between turns; 12 at most (Still Mind 18). Returns what was added.
-  D.auraMax = function (s) { return has(s, 'calm') ? D.AURA_CALM : D.AURA_MAX; };
+  D.auraMax = function (s) { return (has(s, 'calm') ? D.AURA_CALM : D.AURA_MAX) + T(s, 'auraMax'); };
   function addAura(s, f, n) { var a = Math.max(0, Math.min(n, D.auraMax(s) - f.aura)); f.aura += a; return a; }
   // Thick Boots, Iron Skin: block, or as much Aura for the Mage (an artifact, not a card: not halved).
   function passiveBlock(s, f, n) { if (f.aura != null) addAura(s, f, n); else f.pBlock += gain(s, n); }
   // Mana (v1.26.0): 15 at most. Returns what was added.
-  function addMana(f, n) { var a = Math.max(0, Math.min(n, D.MANA_MAX - f.mana)); f.mana += a; return a; }
+  // v1.29.0: the cap is the fight's (f.manaCap, Deep Well), else D.MANA_MAX.
+  D.manaMax = function (f) { return (f && f.manaCap) || D.MANA_MAX; };
+  function addMana(f, n) { var a = Math.max(0, Math.min(n, D.manaMax(f) - f.mana)); f.mana += a; return a; }
   // What a die in the Mana Well gives: the die, +1 with the Oak Staff (a 6: +2 more on the +, +3 on the ++),
   // +1 for a 1-3 on Mana Well+. Mute: half (round down).
   D.wellGain = function (s, c, v) {
@@ -1049,9 +1094,10 @@
     else if (id === 'focus') { var fg = v + cd.sp; ev.push({ k: 'mana', n: addMana(f, fg), got: fg, total: f.mana }); }
     else if (id === 'dodge') {
       f.evade = true; ev.push({ k: 'evade' });
-      if (cd.up) ev.push({ k: 'block', n: addBlock(s, f, 1), total: f.pBlock });
+      var dk = (cd.up ? 1 : 0) + T(s, 'duck');   // v1.29.0 Low Duck: 1 more
+      if (dk) ev.push({ k: 'block', n: addBlock(s, f, dk), total: f.pBlock });
     }
-    else if (id === 'trap') { f.fweak = Math.max(f.fweak || 0, 2); ev.push({ k: 'trap', n: 2 }); }
+    else if (id === 'trap') { var tp = 2 + T(s, 'trap'); f.fweak = Math.max(f.fweak || 0, tp); ev.push({ k: 'trap', n: tp }); }
     else if (id === 'step') { var sb = addBlock(s, f, v); ev.push({ k: 'block', n: sb, total: f.pBlock }); }
     else if (id === 'nock') {
       var nb = 1 + cd.add;
@@ -1099,7 +1145,7 @@
       var a = Math.floor(v / 2), b = v - a;
       f.dice.push({ v: a, on: -1, from: d }, { v: b, on: -1, from: d });
       ev.push({ k: 'split', a: a, b: b });
-    } else if (id === 'torch') { f.burn += 2; f.torchB = (f.torchB || 0) + 2; ev.push({ k: 'burn', n: 2, total: f.burn }); }
+    } else if (id === 'torch') { var tb2 = 2 + T(s, 'torch'); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
     else if (id === 'daggers') ev.push({ k: 'dmg', n: hitFoe(f, v * 2) });
     else if (id === 'hammer') ev.push({ k: 'dmg', n: hitFoe(f, v + 3) });
     else if (id === 'spear' || id === 'bow') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) });
@@ -1398,6 +1444,7 @@
     if (fast) s.fast++;
     ev.push({ k: 'won', boss: boss, elite: f.elite });
     var gold = f.fixed ? 0 : Math.ceil(D.GOLD[kind] * (has(s, 'goldtooth') ? 1.25 : 1)), key = !f.fixed && f.key;
+    if (X(s, 'gold')) gold = Math.floor(gold * (1 - X(s, 'gold')));   // v1.29.0 Thin Purse
     s.gold += gold;
     if (key) s.keys++;
     if (!f.fixed) { s.maxHp += D.WIN_HP; heal(s, D.WIN_HP); }
@@ -1472,7 +1519,7 @@
       // v1.28.0 Grudge: +1 for each hit that got past your block, at most the max; none from a Mute move.
       if (got && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, got); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
       // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
-      if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.FURY_MAX, fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
+      if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
     } else if (mv.k === 'guard') { f.block = mv.n; ev.push({ k: 'guard', n: mv.n }); }
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
@@ -1484,11 +1531,14 @@
     if (f.thorns != null) {
       if (f.hold) { f.keep = Math.min(f.pBlock, D.GTUNE.holdMax); f.hold = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }
       f.taunt = false; f.unb = false;
-      if (f.thorns > 0) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
+      // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
+      if (f.thorns > 0 && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
     }
     if (!D.DODGE_KEEP) f.evade = false;
     f.step++;
     if (s.hp <= 0 && !f.fixed && has(s, 'bone') && !s.boneUsed) { s.boneUsed = true; s.hp = 1; ev.push({ k: 'saved' }); }
+    // v1.29.0 Up Again (tree): once a run, after the Bone Charm.
+    if (s.hp <= 0 && !f.fixed && T(s, 'wind') && !s.windUsed) { s.windUsed = true; s.hp = Math.max(1, Math.ceil(s.maxHp * T(s, 'wind') - 1e-9)); ev.push({ k: 'upagain', n: s.hp }); }
     if (s.hp <= 0 && s.level === D.ZEN) { s.hp = 1; ev.push({ k: 'zen' }); }
     if (s.hp <= 0) {
       ev.push({ k: 'dead' });
@@ -1520,6 +1570,12 @@
     else { var x = r(); out = [{ t: 'gear', id: gear() }, { t: 'gear', id: gear() }, { t: x < 0.35 ? 'heart' : x < 0.65 ? 'meal' : 'reroll' }]; }
     // v1.25.0 level 3+: the first 2 of the 3 the seed makes (same draws, same order).
     if (L(s) >= 3) out = out.slice(0, D.REWARD_PICKS);
+    // v1.29.0 tree. Second Look: a battle reward shows more gear, drawn after all the code's own draws (so those
+    // stay the same). A class artifact call (Drum Call...): its own stream (12) may add the class artifact as a pick.
+    if (T(s, 'cards') && (kind === 'fight' || kind === 'elite')) for (var xc = 0; xc < T(s, 'cards') && pool.length; xc++) out.push({ t: 'gear', id: gear(), up: kind === 'elite', more: true });
+    var cart = D.CLASS_ART[s.cls];
+    if (T(s, 'art') && cart && kind !== 'fight' && (s.rules || 1) >= 2 && !has(s, cart) && s.arts.length < D.MAX_ARTS &&
+      !out.some(function (o) { return o.t === 'art' && o.id === cart; }) && stream(mix(s.seed, 12, s.floor, s.at))() < D.TREE_ART_ODDS) out.push({ t: 'art', id: cart, more: true });
     return out.map(function (o) {
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if (o.t === 'art') {
@@ -1534,7 +1590,9 @@
       return s.gear[have].up ? { t: 'heart' } : { t: 'up', id: o.id };
     });
   }
-  D._offer = offer;   // tests: the offers a room kind makes now
+  D._offer = offer;
+  D.TREE_ART_ODDS = 0.4;
+  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2 };   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
@@ -1542,19 +1600,26 @@
     // v1.25.0: the locked weapon is never offered (bosses upgrade it). It stays in the draw, as it was
     // in v1.24 before you upgrade it, so the draws are the same; a draw that picks it is skipped and the
     // next draw is shown instead (or Train, with none left). Only those camps change for a v1.24 code.
-    var r = stream(mix(s.seed, 4, s.floor, s.at)), can = [], lock = D.locked(s, 0) ? s.gear[0].id : null;
+    var r = stream(mix(s.seed, 4, s.floor, s.at)), can = [], lock = D.locked(s, 0) ? s.gear[0].id : null, cost = D.upCost(s);
     s.gear.forEach(function (g, i) { if (!g.up || (lock && i === 0)) can.push(g.id); });
     while (can.length && out.length < 3) {
       var pk = can.splice(Math.floor(r() * can.length), 1)[0];
-      if (pk !== lock) out.push({ t: 'up', id: pk, cost: D.UP_COST });
+      if (pk !== lock) out.push({ t: 'up', id: pk, cost: cost });
     }
     // v1.19.2: no upgrade you can pay for? Train is the other real choice (after the
     // seeded picks, so the upgrades a code shows stay the same).
-    if (s.gold < D.UP_COST || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
+    if (s.gold < cost || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
     return out;
   }
+  // v1.29.0: a camp upgrade's cost (Haggle: 10% less, round off).
+  D.upCost = function (s) { return Math.round(D.UP_COST * (1 - T(s, 'shop'))); };
   D.TRAIN_HP = 3;
-  function restHeal(s) { return Math.ceil(s.maxHp * (L(s) >= 2 ? 0.2 : 0.4)) + (has(s, 'campkit') ? 10 : 0); }
+  // v1.29.0: Cold Camps (threat) a quarter less, Warm Fire (tree) +3.
+  function restHeal(s) {
+    var h = Math.ceil(s.maxHp * (L(s) >= 2 ? 0.2 : 0.4));
+    if (X(s, 'camp')) h = Math.ceil(h * (1 - X(s, 'camp')));
+    return h + (has(s, 'campkit') ? 10 : 0) + T(s, 'camp');
+  }
   // '' or why offer i cannot be taken (an upgrade you cannot pay for).
   D.cantTake = function (s, i) {
     var o = s.offer && s.offer[i];
@@ -1666,7 +1731,9 @@
       return fl.map(function (n) { return n < 0 ? '\u2715' : '\u25a0'; }).join('');
     }).filter(Boolean).join(' ');
     var lv = D.LEVELS[s.level || 0], other = s.cls && s.cls !== 'warrior', wp = s.weapon && (s.weapon !== 'sword' || other) ? D.weapon(s.weapon) : null;
-    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name : '') + (other ? ' \u00b7 ' + D.cls(s.cls).name : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
+    // v1.29.0: a level 5 run with threats shows its threat points (Level 5+4), so it can be played the same way.
+    var tp = s.level === 5 && s.thrPick ? Object.keys(s.thrPick).reduce(function (n, k) { return n + (D.THREAT_PTS[k] || 0) * s.thrPick[k]; }, 0) : 0;
+    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name + (tp ? '+' + tp : '') : '') + (other ? ' \u00b7 ' + D.cls(s.cls).name : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
       score: o.score, timeMs: s.elapsed, lines: ['Rooms ' + rooms].concat(s.restarts ? ['Restarts ' + s.restarts] : []) });
   };
   // { code, won, floor, score, time } or null.

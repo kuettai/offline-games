@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.28.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.29.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.29.0', date: '2026-12-06', items: [
+      'Pip Climb: every run earns Pips, win or lose. More for elites, bosses and a win, and more on higher levels.',
+      'Pip Climb: win a run to open the Hero tree on the start screen. Spend Pips on more health, gold, a re-roll and more. Respec is free.',
+      'Pip Climb: each class has its own tree, open once you have played it. Fury 1 at the start, a 2nd Aim, more mana, Grudge 2, and more.',
+      'Pip Climb: after a level 5 win, pick threats for level 5 runs: tougher foes for more Pips. Your run shows as L5+N.',
+      'Pip Climb: codes stay the same. The tree and threats never change the map, the foes or the dice.'
+    ] },
     { version: 'v1.28.0', date: '2026-12-06', items: [
       'Pip Climb: a fourth class, the Guardian. Win a run as the Mage to open it. 28 health, a shield or a mace, Shield, Taunt and Cleaver.',
       'Pip Climb Guardian: Grudge. Each hit that gets past your block gives 1 (up to 10). The Grudge Mace and Hit Back spend it.',

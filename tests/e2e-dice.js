@@ -6,6 +6,7 @@
 // run over (score, share text, Paste a result, On this code), Stats, 320 px fit, offline, 0 external requests.
 // v1.26.0: the Mage (unlock, staffs, cast flow, mana, Aura, staff +, rewards, a Mage win), Mute (Mage, Archer), rules 3 codes (N).
 // v1.28.0: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +, a Guardian win), at 390 and 320.
+// v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
 const path = require('path');
@@ -1487,6 +1488,121 @@ async function drag(page, from, to) {
       const L = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
       check(L.wonG === 1 && L.wonM === 0 && /Guardian/.test(await p.textContent('#sharebox')), W + ' px a Guardian win on level 1 is kept as wonG 1: ' + JSON.stringify(L));
     }
+    await cx.close();
+  }
+
+  // ---- v1.29.0 Pips, the Hero tree, foe threats (390 and 320) ----
+  // TREE_SHOTS (env): where the four v1.29.0 shots go (tree Common, a class tree, threat picker, run-end Pips) at 390.
+  const TSHOTS = process.env.TREE_SHOTS || SHOTS;
+  if (TSHOTS) fs.mkdirSync(TSHOTS, { recursive: true });
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const tshot = async (name) => { if (!TSHOTS || W !== 390) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(TSHOTS, name + '.png'), fullPage: true }); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    const MS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => {
+      localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.tipA.v1', '1'); localStorage.setItem('og.dice.tipM.v1', '1');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: -1, pick: 0 }));
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 40, earned: 40, own: [], played: {}, threats: {} }));
+    });
+    await p.reload();
+    await p.waitForSelector('#cover.on');
+    // Locked before the first win: the screen opens, says why, and buys nothing.
+    check(/40 Pips/.test(await p.textContent('#treebtn')) && /win a run/.test(await p.textContent('#treebtn')), W + ' px tree: cover button shows 40 Pips, locked until a win');
+    await tapc('#treebtn');
+    await p.waitForSelector('#tree.on');
+    check(/Win a run/.test(await p.textContent('#tr-note')), W + ' px tree: locked note before the first win');
+    await tapc('.tnode[data-node="tough1"]');
+    check((await meta()).own.length === 0, W + ' px tree: a locked tree buys nothing');
+    // Open it: a run won, and a Warrior run played.
+    await p.evaluate(() => { localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 300, earned: 300, own: [], played: { warrior: true }, threats: {} })); });
+    await p.reload();
+    await p.waitForSelector('#cover.on');
+    await tapc('#treebtn');
+    await p.waitForSelector('#tree.on');
+    const tabs = await p.$$eval('#tr-tabs button', (b) => b.map((x) => x.dataset.tab));
+    check(tabs.length === 1 + await p.evaluate(() => Dice.CLASSES.length) && tabs[0] === 'common', W + ' px tree: tabs Common + every class: ' + tabs.join(' '));
+    const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
+    check(clip.length === 0, W + ' px tree: no tab name is cut off' + (clip.length ? ': ' + clip : ''));
+    check(await p.locator('.tnode.can[data-node="tough1"]').count() === 1 && await p.locator('.tnode.locked[data-node="tough2"]').count() === 1, W + ' px tree: Tough I can be bought, Tough II is locked');
+    await tapc('.tnode[data-node="tough1"]');
+    await tapc('.tnode[data-node="purse"]');
+    await tapc('.tnode[data-node="tough2"]');
+    let m = await meta();
+    check(m.own.join() === 'tough1,purse,tough2' && m.pips === 300 - 5 - 5 - 10, W + ' px tree: buy Tough I, Coin Purse, Tough II: ' + JSON.stringify(m));
+    check(await p.locator('.tnode.owned').count() === 3 && /280 Pips/.test(await p.textContent('#tr-pips')), W + ' px tree: 3 boxes owned, 280 Pips left');
+    await tapc('.tnode[data-node="up"]');
+    check((await meta()).own.length === 3 && /first/.test(await p.textContent('#toast')), W + ' px tree: a box with its prerequisites missing says so: ' + await p.textContent('#toast'));
+    check(await sw() <= W, W + ' px tree: Common fits (' + await sw() + ')');
+    await tshot('tree-common-390');
+    await tapc('#tr-tabs [data-tab="warrior"]');
+    check(await p.locator('.tnode[data-node="w-start"]').count() === 1 && await p.locator('.tnode.can').count() >= 2, W + ' px tree: the Warrior tab is open (a Warrior run played)');
+    await tapc('.tnode[data-node="w-torch"]');
+    check(await sw() <= W, W + ' px tree: the Warrior tree fits');
+    await tshot('tree-warrior-390');
+    await tapc('#tr-tabs [data-tab="archer"]');
+    check(/Play a run as the Archer/.test(await p.textContent('#tr-note')) && await p.locator('.tnode.can').count() === 0, W + ' px tree: the Archer tab stays shut until an Archer run');
+    // Respec: every Pip back.
+    await tapc('#tr-respec');
+    m = await meta();
+    check(m.own.length === 0 && m.pips === 300, W + ' px tree: Respec gives every Pip back: ' + JSON.stringify(m));
+    await tapc('#tr-tabs [data-tab="common"]');
+    await tapc('.tnode[data-node="tough1"]');
+    await tapc('.tnode[data-node="purse"]');
+    await tapc('#tr-done');
+    await p.waitForSelector('#cover.on');
+    // A new run gets the tree: 26 health, 15 gold.
+    await tapc('#new');
+    await p.waitForSelector('#map.on');
+    let s = await MS();
+    check(s.maxHp === 26 && s.gold === 15 && s.tree && s.tree.hp === 2, W + ' px tree: a new run has Tough I and Coin Purse: ' + s.maxHp + ' health, ' + s.gold + ' gold');
+    // Threats: on the level picker for level 5 (a level 5 win opens them); kept.
+    await p.goto(GAME);
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    check(await p.isHidden('#threats'), W + ' px threats: hidden on level 0');
+    await tapc('#levels [data-lv="5"]');
+    check(await p.isVisible('#threats') && (await p.textContent('#thr-lbl')) === 'L5+0', W + ' px threats: shown on level 5, L5+0');
+    await tapc('#threats [data-thr="hit"][data-d="1"]');
+    await tapc('#threats [data-thr="hit"][data-d="1"]');
+    check((await p.textContent('#thr-lbl')) === 'L5+4' && (await meta()).threats.hit === 2, W + ' px threats: Sharp Teeth 2 ranks = L5+4');
+    check(await p.isDisabled('#threats [data-thr="hit"][data-d="1"]'), W + ' px threats: + stops at the last rank');
+    await p.reload();
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    check((await p.textContent('#thr-lbl')) === 'L5+4' && /Level 5\+4/.test(await p.textContent('#new-sub')), W + ' px threats: the pick is kept after a reload');
+    check(await sw() <= W, W + ' px threats: fits');
+    if (TSHOTS && W === 390) { await p.waitForTimeout(400); await p.locator('.levelbox').screenshot({ path: path.join(TSHOTS, 'threat-picker-390.png') }); }
+    // A level 5 run with threats: L5+4 next to the code; foes hit 2 harder; same map as without.
+    await tapc('#new');
+    await p.waitForSelector('#map.on');
+    s = await MS();
+    check(s.level === 5 && s.thrPick && s.thrPick.hit === 2 && /L5\+4/.test(await p.textContent('#st-code')), W + ' px threats: the run shows ' + await p.textContent('#st-code'));
+    const same = await p.evaluate((c) => JSON.stringify(Dice.mapOf(Dice.newRun(c))) === JSON.stringify(Dice.mapOf(window.__dice.get())), s.code);
+    check(same, W + ' px threats: same code, same map');
+    await tapc('#go');
+    await p.waitForSelector('#fight.on');
+    const add = await p.evaluate((c) => { const a = Dice.newRun(c); Dice.enter(a, 0); return window.__dice.get().fight.add - a.fight.add; }, s.code);
+    check(add === 2, W + ' px threats: foe hits +2');
+    // Lose the run (as if 5 fights, an elite and a boss were won): the run-end screen shows the Pips earned.
+    await p.evaluate(() => { const r = window.__dice.get(); r.fights = 5; r.elites = 1; r.bosses = 1; r.hp = 1; r.fight.pBlock = 0; r.fight.foe = 'rat'; r.fight.step = 0; r.fight.stun = false; r.fight.dodge = false; localStorage.setItem('og.dice.v2', JSON.stringify(r)); });
+    await p.reload();
+    if (await p.isVisible('#resume')) await tapc('#resume');
+    const before = (await meta()).pips;
+    await tapc('#end');
+    await p.waitForSelector('#over.on');
+    s = await MS();
+    const want = await p.evaluate(() => DiceMeta.pips(window.__dice.get()));
+    check(await p.isVisible('#ov-pips') && (await p.textContent('#ov-pips')).includes('+' + want + ' Pips') && s.pipsGot === want, W + ' px run end: ' + await p.textContent('#ov-pips'));
+    check((await meta()).pips === before + want && /L5\+4/.test(await p.textContent('#ov-code')) && /Level 5\+4/.test(await p.textContent('#sharebox')), W + ' px run end: Pips in the wallet, L5+4 by the code and in the share text');
+    check(await sw() <= W, W + ' px run end fits');
+    await tshot('run-end-pips-390');
     await cx.close();
   }
 
