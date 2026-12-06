@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.25.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.26.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.26.0', date: '2026-12-06', items: [
+      'Pip Climb: a new class, the Mage. Win a run on level 2 or higher to open it. 18 health, a staff, and spells that cost mana.',
+      'Pip Climb Mage: put dice in the Mana Well for mana, then tap a spell to cast it. Aura is the Mage\u2019s block: it stays between turns.',
+      'Pip Climb Mage: four staffs (Oak, Fire, Rune, Storm), its own rewards, and rare Mana Pearl: up to 5 mana carries to the next fight.',
+      'Pip Climb: a new status, Mute, and a new artifact, Brace (unused dice block). Both are in new runs only; old codes play as before.'
+    ] },
     { version: 'v1.25.0', date: '2026-12-06', items: [
       'Pip Climb: card types take less room. Level 3 keeps 4 dice, but rewards show 2 picks. How to play has a table of the levels.',
       'Pip Climb: the Long Sword takes 1-5. A 4 deals 4 and blocks 1 (they add up to 5). A 1 throws it: deal 6, dodge every hit.',

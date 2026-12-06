@@ -4,6 +4,7 @@
 // Skip, replay from How to play), map, a fight played through the page, rewards, reload and
 // resume mid-fight, Pause, Exit + Continue, same code = same dice in a second browser, Daily,
 // run over (score, share text, Paste a result, On this code), Stats, 320 px fit, offline, 0 external requests.
+// v1.26.0: the Mage (unlock, staffs, cast flow, mana, Aura, staff +, rewards, a Mage win), Mute (Mage, Archer), rules 3 codes (N).
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
 const path = require('path');
@@ -112,8 +113,8 @@ async function drag(page, from, to) {
   await page.waitForSelector('#cover.on');
 
   // ---- cover ----
-  const today = await page.evaluate(() => Dice.dailyCode(undefined, 0, 'sword'));   // v1.21.0: New run / Daily carry the weapon (RS- = Sword)
-  check(/^RS-\d{6}$/.test(today) && (await page.textContent('#daily-code')) === today, 'cover: Daily shows today\u2019s code ' + today);
+  const today = await page.evaluate(() => Dice.dailyCode(undefined, 0, 'sword', Dice.RULES_NOW));   // v1.21.0: New run / Daily carry the weapon (RS- = Sword); v1.26.0: + N (rules 3)
+  check(/^RSN-\d{6}$/.test(today) && (await page.textContent('#daily-code')) === today, 'cover: Daily shows today\u2019s code ' + today);
   check(await page.isVisible('#new') && await page.isVisible('#codeform') && !(await page.isVisible('#continue')), 'cover: New run, code box, no Continue yet');
   check((await page.textContent('#myruns')).includes('not played'), 'cover: Your runs says the Daily is not played');
   await page.fill('#code-in', 'R-12');
@@ -176,7 +177,7 @@ async function drag(page, from, to) {
   await page.click('#tut-go');
   await page.waitForSelector('#map.on');
   let s = await S();
-  check(/^RS-\d{5}$/.test(s.code) && s.floor === 1 && s.at === -1, 'the run starts on its code: ' + s.code);
+  check(/^RSN-\d{5}$/.test(s.code) && s.rules === 3 && s.floor === 1 && s.at === -1, 'the run starts on its code: ' + s.code);
   check(!(await page.evaluate(() => !!window.__dice.tut())), 'practice state gone');
 
   // ---- map ----
@@ -520,13 +521,13 @@ async function drag(page, from, to) {
     if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     check(await page.locator('#levels button:disabled').count() === 2, 'level 2 won: levels 0-3 and Zen open');
     await page.click('#levels button[data-lv="3"]');
-    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('2 picks, not 3') && (await page.textContent('#level-rule')).includes('In all: foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks') && (await page.textContent('#daily-code')).startsWith('R3S-'), 'level 3 picked: its rule and all in effect show; the Daily code reads R3S-: ' + await page.textContent('#daily-code'));
+    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('2 picks, not 3') && (await page.textContent('#level-rule')).includes('In all: foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks') && (await page.textContent('#daily-code')).startsWith('R3SN-'), 'level 3 picked: its rule and all in effect show; the Daily code reads R3SN-: ' + await page.textContent('#daily-code'));
     await shot('dice-1-levels-light-390');
     await theme('dark'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await shot('dice-1-levels-dark-390'); await theme('light'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     await page.click('#new');
     await page.waitForSelector('#map.on');
     s = await S();
-    check(/^R3S-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 4 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 4 dice (v1.25.0), 1 re-roll');
+    check(/^R3SN-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 4 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 4 dice (v1.25.0), 1 re-roll');
     check((await page.textContent('#st-code')) === s.code, 'the status row shows the level code');
     // Artifacts under your health; tap one to read it; the Spyglass shows the move after next.
     await setRun(`s.arts = ['rabbit', 'spyglass', 'bone', 'lantern'];`);
@@ -596,18 +597,18 @@ async function drag(page, from, to) {
     const open = () => page.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
     await lvSet(-1);
     check(await open() === 'sword+ dual- long- fire-' && (await page.textContent('#weapon-rule')).includes('Dual Swords: win a run to open'), 'cover: only Sword is open before a win: ' + await open());
-    check(/^R-\d{6}$/.test(await page.textContent('#daily-code')) === false && /^RS-\d{6}$/.test(await page.textContent('#daily-code')), 'cover: the Daily code carries the weapon letter: ' + await page.textContent('#daily-code'));
+    check(/^R-\d{6}$/.test(await page.textContent('#daily-code')) === false && /^RSN-\d{6}$/.test(await page.textContent('#daily-code')), 'cover: the Daily code carries the weapon letter: ' + await page.textContent('#daily-code'));
     await lvSet(0);
     check(await open() === 'sword+ dual+ long- fire-', 'a run won opens Dual Swords');
     await lvSet(2);
     check(await open() === 'sword+ dual+ long+ fire+', 'level 2 won opens Long Sword and Fire Sword');
     await page.click('#weapons [data-wp="dual"]');
-    check(await page.getAttribute('#weapons [data-wp="dual"]', 'aria-checked') === 'true' && /^RD-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Dual Swords.'), 'pick Dual Swords: Daily RD-, the rule shows');
+    check(await page.getAttribute('#weapons [data-wp="dual"]', 'aria-checked') === 'true' && /^RDN-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Dual Swords.'), 'pick Dual Swords: Daily RDN-, the rule shows');
     await shot('dice-1-cover-weapons-light-390', true);
     await page.click('#new');
     await page.waitForSelector('#map.on');
     let s = await S();
-    check(/^RD-\d{5}$/.test(s.code) && s.gear[0].id === 'dual' && s.rules === 2 && (await page.textContent('#gearline')).includes('Dual Swords'), 'New run: ' + s.code + ', Dual Swords in the bag');
+    check(/^RDN-\d{5}$/.test(s.code) && s.gear[0].id === 'dual' && s.rules === 3 && (await page.textContent('#gearline')).includes('Dual Swords'), 'New run: ' + s.code + ', Dual Swords in the bag');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     // Weak, Clumsy and Frozen on the fight screen; Shield frozen; the Dual Swords preview.
     await setRun(`s.fight.weak = 2; s.fight.clumsy = 2; s.fight.frozen = 1; s.fight.block = 0; s.fight.hp = 30; s.fight.max = 30; s.fight.dice[0].v = 4; s.fight.dice[1].v = 2; s.fight.dice[0].on = -1; s.fight.dice[1].on = -1;`);
@@ -692,15 +693,15 @@ async function drag(page, from, to) {
     const toCover = async () => { if (await page.isVisible('#pause')) { await page.click('#pause'); await page.click('#pz-cover'); } else if (await page.isVisible('#tocover')) await page.click('#tocover'); await page.waitForSelector('#cover.on'); };
     const play = async (code) => { await toCover(); await page.fill('#code-in', code); await page.click('#codeform button'); await page.waitForSelector('#map.on'); await page.click('#go'); await page.waitForSelector('#fight.on'); };
     await lvSet(-1);
-    check(await cls() === 'warrior+ archer-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open'), 'cover: the Archer is locked before a win: ' + await cls());
+    check(await cls() === 'warrior+ archer- mage-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open') && (await page.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), 'cover: the Archer is locked before a win: ' + await cls());
     check(await wps() === 'sword+ dual- long- fire-', 'the Warrior keeps the v1.21 weapons');
     check((await page.textContent('#class-rule')).startsWith('Warrior. 24 health. Fury: hits you take power your next attack.'), 'cover: the Warrior pick says Fury: ' + await page.textContent('#class-rule'));
     // How to play follows the class: shared basics always, one class section, a link for the other.
     const how = () => page.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '));
     const howShot = async (name) => { if (SHOTS) { await page.evaluate(() => { document.getElementById('howto').open = true; }); await sleep(300); await page.locator('#howto').screenshot({ path: path.join(SHOTS, name + '.png') }); } };
-    check(await how() === 'warrior+ archer-' && (await page.textContent('#howto-other')).includes('opens after a win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
+    check(await how() === 'warrior+ archer- mage-' && (await page.textContent('#howto-other')).includes('the Archer opens after a win; the Mage opens after a level 2 win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
     await lvSet(0);
-    check(await cls() === 'warrior+ archer+', 'a run won opens the Archer');
+    check(await cls() === 'warrior+ archer+ mage-', 'a run won opens the Archer (not the Mage)');
     await page.click('#classes [data-cls="archer"]');
     check(await wps() === 'short+ longbow- cross- acid-' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: only the Short Bow open (no Archer win yet): ' + await wps());
     check((await page.textContent('#weapon-rule')).includes('Long Bow: win a run as the Archer to open') && (await page.textContent('#weapon-rule')).includes('Acid Bow: win level 2 as the Archer to open'), 'cover: bow lock reasons: ' + await page.textContent('#weapon-rule'));
@@ -716,26 +717,26 @@ async function drag(page, from, to) {
     check(await wps() === 'sword+ dual+ long- fire-', 'Archer wins count for the Warrior as runs won only (level 0 here)');
     await page.click('#classes [data-cls="archer"]');
     await page.click('#weapons [data-wp="cross"]');
-    check(/^RAX-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Crossbow.'), 'Crossbow picked: Daily ' + await page.textContent('#daily-code'));
+    check(/^RAXN-\d{6}$/.test(await page.textContent('#daily-code')) && (await page.textContent('#weapon-rule')).startsWith('Crossbow.'), 'Crossbow picked: Daily ' + await page.textContent('#daily-code'));
     await shot('dice-1-cover-class-bow-light-390', true);
     await page.click('#classes [data-cls="warrior"]');
-    check(/^RS-\d{6}$/.test(await page.textContent('#daily-code')), 'back to the Warrior: its own pick (Sword) is kept: ' + await page.textContent('#daily-code'));
+    check(/^RSN-\d{6}$/.test(await page.textContent('#daily-code')), 'back to the Warrior: its own pick (Sword) is kept: ' + await page.textContent('#daily-code'));
     await page.click('#classes [data-cls="archer"]');
-    check(/^RAX-/.test(await page.textContent('#daily-code')), 'and the bow pick is kept');
-    check(await how() === 'warrior- archer+' && await page.textContent('#howto-other') === 'Show the Warrior too', 'How to play, Archer picked: Archer section only: ' + await how());
+    check(/^RAXN-/.test(await page.textContent('#daily-code')), 'and the bow pick is kept');
+    check(await how() === 'warrior- archer+ mage-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win)', 'How to play, Archer picked: Archer section only: ' + await how());
     check(await page.$$eval('#howto section[data-class]', (x) => x.every((e) => !/Re-roll|Danger levels|Artifacts|Restart/.test(e.textContent))), 'shared basics (re-roll, levels, artifacts, restarts) sit outside the class sections');
     await page.click('#howto summary');
     check(await page.isVisible('#howto .guide') && await page.isVisible('#howto-archer') && !(await page.isVisible('#howto-warrior')), 'How to play open as the Archer: basics + Archer, no Warrior');
     await howShot('howto-archer');
     await page.click('#howto-other');
-    check(await how() === 'warrior+ archer+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the Warrior', 'the link shows the Warrior too');
+    check(await how() === 'warrior+ archer+ mage+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the other classes', 'the link shows the Warrior and the Mage too');
     await page.click('#howto-other');
-    check(await how() === 'warrior- archer+', 'and hides it again');
+    check(await how() === 'warrior- archer+ mage-', 'and hides it again');
     await page.click('#classes [data-cls="warrior"]');
-    check(await how() === 'warrior+ archer-' && await page.textContent('#howto-other') === 'Show the Archer too', 'How to play, Warrior picked: Warrior section only');
+    check(await how() === 'warrior+ archer- mage-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win)', 'How to play, Warrior picked: Warrior section only');
     await howShot('howto-warrior');
     await page.click('#howto-other');
-    check(await how() === 'warrior+ archer+', 'the link shows the Archer too');
+    check(await how() === 'warrior+ archer+ mage+', 'the link shows the Archer and the Mage too');
     await page.click('#howto summary');
     await page.click('#classes [data-cls="archer"]');
     // A typed Archer code plays even when locked, and needs no practice fight.
@@ -746,7 +747,7 @@ async function drag(page, from, to) {
     let s = await S();
     check(s.code === 'RAL-48213' && s.cls === 'archer' && s.hp === 20 && s.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'a locked Archer code plays: ' + s.code + ', 20 health, 5 cards');
     check(!(await page.evaluate(() => window.__dice.tut())), 'no practice fight for the Archer');
-    check(await how() === 'warrior- archer+', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
+    check(await how() === 'warrior- archer+ mage-', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
     await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
@@ -1167,6 +1168,112 @@ async function drag(page, from, to) {
       check((await p.textContent('#levels')).includes('All in effect') && (await p.textContent('#levels')).includes('2 reward picks, not 3'), W + ' px glossary: Danger levels with All in effect');
       await vshot('v125-glossary-levels', '#levels');
     } else check(true, 'glossary.html not built (run node tools/dice-glossary.js): skipped');
+    await cx.close();
+  }
+
+  // ---- v1.26.0 at 390 and 320: the Mage (unlock, cast flow, mana, Aura, staff going +, rewards), Mute ----
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const mshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const mset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const mplay = async (code) => {
+      await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
+    };
+    const lv = async (o) => { await p.evaluate((x) => localStorage.setItem('og.dice.level.v1', JSON.stringify(x)), o); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const MS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.tipA.v1', '1'); localStorage.removeItem('og.dice.tipM.v1'); });
+    // Unlock: the Mage opens with a run won on level 2+ (a level 1 win is not enough). Staffs count Mage wins.
+    const clsS = () => p.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
+    const wpS = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
+    await lv({ won: 1, pick: 0 });
+    check(await clsS() === 'warrior+ archer+ mage-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
+    await lv({ won: 2, pick: 0, cls: 'mage' });
+    check(await clsS() === 'warrior+ archer+ mage+' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Staff (no Mage win yet): ' + await wpS());
+    check(/^RMO-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Staff', W + ' px Mage Daily RMO-, no N: ' + await p.textContent('#daily-code'));
+    const tint = await p.$eval('#classes [data-cls="mage"] svg', (e) => getComputedStyle(e).color);
+    check(tint === 'rgb(106, 61, 154)' && await sw() <= W, W + ' px Mage icon purple ' + tint + ', 3 classes fit');
+    await mshot('v126-cover-mage', '#cover');
+    await lv({ won: 2, pick: 0, cls: 'mage', wonM: 1 });
+    check(await wpS() === 'oak+ firestaff+ rune+ storm-' && (await p.textContent('#weapon-rule')).includes('Storm Staff: win level 2 as the Mage to open'), W + ' px a Mage win on level 1 opens Fire and Rune: ' + await wpS());
+    // How to play: the Mage section with the Mage picked.
+    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage+', W + ' px How to play shows the Mage section');
+    // A fight: the Mage tip, mana in the Mana Well, spells with their cost, Aura in the Block place.
+    await mplay('RMO-48213');
+    check((await p.textContent('#msg')).startsWith('Mage tip:'), W + ' px the first Mage fight gives the tip');
+    await mset(`s.fight.dice = [{ v: 5, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }, { v: 2, on: -1 }]; s.fight.mana = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30;`);
+    const wl = await p.$eval('#gear .eq.well', (e) => e.dataset.c), jo = await p.$eval('#gear .eq.spell[aria-label^="Jolt"]', (e) => e.dataset.c);
+    let g = await p.$eval(`#gear .eq[data-c="${jo}"]`, (e) => ({ cls: e.className, need: e.querySelector('.need').textContent, tag: (e.querySelector('.tagline') || {}).textContent }));
+    check(/nomana/.test(g.cls) && g.need === '3 mana' && g.tag === 'needs 3 mana. You have 0.', W + ' px Jolt greyed with its reason at 0 mana ' + JSON.stringify(g));
+    await tapc('#tray .die[data-d="0"]');
+    check((await p.textContent(`#gear .eq[data-c="${wl}"] .pv`)) === 'Mana +6', W + ' px the Mana Well preview: Mana +6 (Oak +1)');
+    await tapc(`#gear .eq[data-c="${wl}"]`);
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${wl}"]`);
+    let st = await MS();
+    check(st.fight.mana === 11 && (await p.textContent(`#gear .eq[data-c="${wl}"] .mana-n b`)) === '11' && (await p.textContent('#me-mana-n')).replace(/\s/g, '') === '11/15' && await p.isVisible('#me-mana'), W + ' px mana 11: in the Mana Well and under your health');
+    // A lifted die then a spell: the die drops, no cast; the next tap casts.
+    await tapc('#tray .die[data-d="2"]'); await tapc(`#gear .eq[data-c="${jo}"]`);
+    st = await MS();
+    check(st.fight.mana === 11 && /takes no die/.test(await p.textContent('#msg')), W + ' px a spell tapped with a die lifted: no cast, it says why');
+    await tapc(`#gear .eq[data-c="${jo}"]`);
+    st = await MS();
+    check(st.fight.mana === 8 && st.fight.hp === 27 && /Jolt \(3 mana\)\. Hits for 3/.test(await p.textContent('#msg')), W + ' px tap Jolt: deal 3, mana 8: ' + await p.textContent('#msg'));
+    const wd = await p.$eval('#gear .eq.spell[aria-label^="Ward"]', (e) => e.dataset.c);
+    await tapc(`#gear .eq[data-c="${wd}"]`);
+    const au = await p.$eval('#me-block', (e) => ({ t: e.textContent, cls: e.className, bs: getComputedStyle(e).borderTopStyle }));
+    check(au.t === 'Aura 4' && /aura/.test(au.cls) && au.bs === 'dashed', W + ' px Ward: Aura 4 where Block shows, dashed ' + JSON.stringify(au));
+    check(await sw() <= W, W + ' px Mage fight fits');
+    await mshot('v126-mage-fight');
+    await tapc('#end'); await p.waitForTimeout(350);
+    st = await MS();
+    check(st.fight.aura === 0 && st.hp === 18 && /Aura takes it all/.test(await p.textContent('#msg')) && st.fight.mana === 4, W + ' px the Bite hits the Aura; mana stays: ' + await p.textContent('#msg'));
+    // Mute: the Spider's Pounce mutes (rules 3); the chip shows; the Mana Well gives half.
+    await mset(`s.fight.foe = 'spider'; s.fight.step = 1; s.fight.add = 0; s.hp = s.maxHp = 40; s.fight.dice.forEach((x) => { x.on = -1; x.v = 6; });`);
+    check(/Pounce 8 \+ Mute/.test(await p.textContent('#intent-t')), W + ' px the foe move says + Mute: ' + await p.textContent('#intent-t'));
+    await tapc('#end'); await p.waitForTimeout(350);
+    const mu = await p.evaluate(() => { const c = document.querySelector('#me-fx .mute'); return c && { t: c.textContent, l: c.getAttribute('aria-label') }; });
+    check(mu && mu.t === 'Mute 1' && /half mana/.test(mu.l) && /Mute next turn/.test(await p.textContent('#msg')), W + ' px the Mute chip shows by your health ' + JSON.stringify(mu));
+    await mset(`s.fight.dice = [{ v: 5, on: -1 }]; s.fight.mana = 0;`);
+    await tapc('#tray .die[data-d="0"]');
+    check((await p.textContent(`#gear .eq[data-c="${wl}"] .pv`)) === 'Mana +3 (Mute: half)', W + ' px Mute: the Mana Well preview is half');
+    await mshot('v126-mute');
+    // A Mage fight won: Mage reward cards, tinted purple, with mana costs.
+    await mplay('RMO-00042');
+    await mset(`s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 3;`);
+    await tapc('#gear .eq.spell[aria-label^="Jolt"]');
+    await p.waitForSelector('#pick.on');
+    st = await MS();
+    const mIds = ['chill', 'lance', 'arc', 'barrier', 'focus', 'siphon', 'herbs'];
+    check(st.offer.filter((o) => o.t === 'gear').every((o) => mIds.includes(o.id)) && await p.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'mage'; })), W + ' px a Mage fight offers Mage cards, purple: ' + st.offer.map((o) => o.id || o.t).join(','));
+    await mshot('v126-mage-reward');
+    // The floor 1 boss: the staff goes + ("Oak Staff+ !").
+    await mplay('RMO-48213');
+    await mset(`s.fight.foe = 'toad'; s.at = 8; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 3; s.fight.elite = false;`);
+    await tapc('#gear .eq.spell[aria-label^="Jolt"]');
+    await p.waitForSelector('#pick.on');
+    check((await p.textContent('#pk-wup')).startsWith('Oak Staff+ !') && (await MS()).gear[0].up === true, W + ' px the floor 1 boss: Oak Staff+ !');
+    await mshot('v126-staff-up');
+    // Mute for the Archer: no Aim (rules 3 code).
+    await mplay('RASN-48213');
+    await mset(`s.fight.mute = 1;`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('.aimslot');
+    check(/Mute this turn: no Aim/.test(await p.textContent('#msg')), W + ' px Archer Mute: no Aim: ' + await p.textContent('#msg'));
+    // A Mage run won records the Mage win (opens staffs).
+    if (W === 390) {
+      await lv({ won: 2, pick: 0, cls: 'mage' });
+      await mplay('R1MO-48213');
+      await mset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 3;`);
+      await tapc('#gear .eq.spell[aria-label^="Jolt"]');
+      await p.waitForSelector('#over.on');
+      const L = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
+      check(L.wonM === 1 && /Mage/.test(await p.textContent('#sharebox')), W + ' px a Mage win on level 1 is kept as wonM 1: ' + JSON.stringify(L));
+    }
     await cx.close();
   }
 

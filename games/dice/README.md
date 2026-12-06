@@ -91,6 +91,28 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the Lantern is offered to the Archer as +5 health. Bows open like the Warrior's weapons but count Archer wins only
   (`og.dice.level.v1` `wonA`, the best level won as the Archer): Short Bow always, Long Bow after an Archer run won,
   Crossbow after Archer level 1 won, Acid Bow after Archer level 2 won (`D.BOWS[].open`). Warrior wins open no bow.
+- **Mage** (v1.26.0; `D.CLASSES[2]`, `cls: 'mage'`, opens with a run won on level 2+, `open: 2`): 18 health; staff (locked first,
+  passive, `CARDS[id].staff`) + Mana Well, Jolt, Ward, Sap (Fire Staff: Fireball instead of Sap). Purple icons (`--cls-mage`).
+  **Mana** (`f.mana`, 0 each fight, cap `D.MANA_MAX` 15): the **Mana Well** (`well`, any die, any number a turn, `per: 99`)
+  adds the die (`D.wellGain`: Oak +1, Oak+ a 6 +2 more, Oak++ +3 more; Mana Well+ a 1-3 +1; Mute: half, round down).
+  **Spells** (`CARDS[id].spell`, `D.cast` / `D.cantCast` / `D.spellCost` / `D.castPreview`): tap to cast, no die, as often as
+  mana pays (Recast `per: 1`). Numbers in `D.SPELL` [base, +] and `CARDS[id].cost`. **Aura** (`f.aura`, the design's Energy
+  Shield; no block for the Mage): soaks hits after block in `D.endTurn`, kept between turns, 0 each fight, cap `D.auraMax`
+  (12; Still Mind 18). Block from a shared card is half Aura (`addBlock`); Thick Boots / Iron Skin give full Aura (artifacts).
+  Cold Hand (`f.chill`: attacks left; `D.intent` takes 1 hit off a multi-hit move or 2 off a single hit; a guard waits), Mirror
+  (`f.mirror`: the next hit goes to the foe; a kill ends the fight in the foe move), Overload (all mana, floor(1.5x) + 3 on +),
+  Recast (`f.last`). Staffs (`D.STAFFS`, letters O/F/R/S, opened by Mage wins `wonM`): Oak (free), Fire (Fireball burns 2;
+  + costs `D.FIRE_COST` 5; ++ burns 3), Rune (Sap / Cold Hand +1 longer; + cost `D.RUNE_COST` 2; ++ +2 longer), Storm (all -1;
+  **Blood Price** curse `blood`: 1 health a cast, never the last, `D.bloodCost`; + free on a turn a 6 went in the Mana Well,
+  ++ a 4+, `f.wellTop`). Mage pools `D.MPOOL` / `D.MRARE`; artifact draw `D.MART_IDS` (Lantern -> Spell Ink `ink`, Oiled
+  Edge -> Still Mind `calm`); Wolf Tooth is the Mage's +5-health pick, so it shows **Mana Pearl** (`gem`, `D.CLASS_ART.mage`;
+  up to `D.PEARL_KEEP` 5 mana carried in `s.pearl`). First Mage fight tip `og.dice.tipM.v1`. Stats `win_mage`, `win_oak`,
+  `win_firestaff`, `win_rune`, `win_storm`.
+- **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
+  Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
+  turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the Mana Well. **Brace**
+  (`brace`, every class): at End turn each unused die is 1 block (Mage: 1 Aura per 2). Drawn from `D.ART_IDS3` /
+  `D.MART_IDS3` (the old list + Brace at the end), so rules 1 and 2 artifact draws are unchanged.
 - **Archer rewards** (v1.23.0): Archer runs draw from their own pools; Warrior runs keep `D.POOL` / `D.RARE`, so Warrior codes
   give the same rewards (pinned in logic-dice). `D.APOOL` (fights): Quick Shot (1-2: hit die+3 twice; +: 1-3), Cloak (4-5:
   block die+3; +: 3-5), Fire Arrow (even: ceil(die/2)+3, burn 2, burn cap `D.FIRE_MAX`; +: burn 3), Mark (any: the next hit
@@ -150,6 +172,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `RAX-` Crossbow, `RAA-` Acid Bow; `R3AX-48213`); bow letters are read only after the `A`, so they never clash with S/D/L/F.
   Archer codes play rules 2. Parse/format live in `dice.js` (`CODE_RE`, `D.parseCode`, `withLevel`); `js/run.js` stays
   game-neutral (digits, daily, share, paste). Same map, foes and dice as the same number on any letter (tests).
+  v1.26.0: the Mage is `M` + a staff letter (`RMO-` Oak, `RMF-` Fire, `RMR-` Rune, `RMS-` Storm; `R2MS-48213`), always rules 3.
+  An `N` after a Warrior or Archer weapon letter is rules 3 (`RSN-48213`, `R3AXN-48213`); New run and Daily pass
+  `D.RULES_NOW` (3) to `D.randomCode` / `D.dailyCode`, so new runs get it. `N` with no weapon, or on a Mage code, is refused.
+  A code without the N plays rules 1 or 2 exactly as before (pinned: `PINNED`, `FINGERPRINT`, `V124_PRINT`, `offerPrint`;
+  rules 3 vs rules 2 maps / foes / dice / offers equal but for Brace picks; Mage prints `MAGE_PRINT`).
   v1.19.0 changed what codes make once, before any were shared. The same code gives the
   same map, foes, offers and dice. A die is `Dice.roll(seed, floor, room, turn, die index)`,
   so extra dice or what you did earlier never shift a roll. NEVER change
@@ -186,8 +213,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   v1.25.0 tuned (Short Bow no +1, Long Bow 3 dice, Fury, Battle Drum, Prism Quiver), 500 codes, L0 / L3 / L5: Sword 37.8 / 13.2 / 1.2;
   Dual 37.6 / 12.4 / 1.6; Long Sword 21.0 / 3.8 / 0; Fire 25.8 / 10.8 / 2.0; Short Bow 44.2 / 9.6 / 0; Long Bow 43.6 / 16.4 / 0;
   Crossbow 40.6 / 13.0 / 0; Acid Bow 38.2 / 11.4 / 0 (REPORT-v1.25.0-bows.md).
+  v1.26.0 Mage (rules 3; the bot banks for Fireball when the next hit is small, casts Ward / Barrier / Cold Hand on a big hit;
+  weapon arg `MO` `MF` `MR` `MS`, `SN` = Sword rules 3), 500 codes, L0 / L3 / L5: Oak 38.0 / 19.8 / 6.4; Fire 51.2 / 21.2 / 7.4;
+  Rune 37.8 / 16.2 / 3.6; Storm 30.4 / 19.4 / 11.8; Sword rules 3 42.4 / 15.8 / 3.6 (REPORT-v1.26.0.md).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
-  (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
+  (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`), from v1.26.0 the Mage and staffs.
 
 ## Files
 

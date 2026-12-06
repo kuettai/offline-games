@@ -29,13 +29,16 @@ const C = D.CARDS;
 // up: 0 / 1 (+) / 2 (++, starting weapons only, v1.25.0).
 const lvUp = (up) => (up === 2 ? 2 : !!up);
 const card = (id, up) => D.card({ id: id, up: lvUp(up) });
-const takes = (id, up) => D.needText(card(id, up).need);
+const takes = (id, up) => D.costText({ id: id, up: lvUp(up) });   // v1.26.0: a spell's mana cost, 'staff'
 const does = (id, up) => D.cardText({ id: id, up: lvUp(up) });
 // by: whose wins count ('' = any run; bows count Archer wins only).
 function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n === 0 ? 'Win ' + (by ? 'an ' + by : 'a ') + 'run' : 'Win level ' + n + (by ? ' as ' + by.trim() : ''); }
 function uses(id, up) {
   const c = card(id, up), t = [];
   if (c.once) t.push('once a fight');
+  if (c.spell) { t.push(c.per === 1 ? 'tap to cast, once a turn' : 'tap to cast, as often as mana pays'); return t.join(', '); }
+  if (c.well) { t.push('any number of dice a turn'); return t.join(', '); }
+  if (c.staff) { t.push('passive'); return t.join(', '); }
   if (c.many) t.push('1 to ' + c.per + ' dice, one shot');
   else if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.two) t.push('1 or 2 dice');
@@ -67,7 +70,7 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
   D.CLASSES.map((k) => [
     ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open),
     k.kit.map(name).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
-    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '')
+    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '') + (k.mana ? ' <span class="tag">Mana</span> <span class="tag">Aura</span>' : '')
   ])));
 
 // ---- Weapons ----
@@ -76,13 +79,13 @@ D.CLASSES.forEach((k) => {
   wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', '+ (floor 1 boss)', '++ (floor 2 boss)', 'Opens'],
     k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>', tyCell(w.id),
       takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1) + ': ' + esc(does(w.id, 1)) + (uses(w.id, 1) ? '<div class="sub">' + esc(uses(w.id, 1)) + '</div>' : ''),
-      takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls === 'archer' ? 'Archer' : '')]));
+      takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls === 'archer' ? 'Archer' : w.cls === 'mage' ? 'Mage' : '')]));
 });
 section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
   'It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it.</p>' + wb);
 
 // ---- Gear cards ----
-const weaponIds = new Set(D.WEAPONS.concat(D.BOWS).map((w) => w.id));
+const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS).map((w) => w.id));
 const kitOf = {};
 D.START_GEAR.forEach((id) => { if (!weaponIds.has(id)) kitOf[id] = 'Warrior kit'; });
 D.CLASSES.forEach((k) => k.kit.forEach((id) => { kitOf[id] = k.name + ' kit'; }));
@@ -93,12 +96,15 @@ function where(id) {
   if (D.RARE.indexOf(id) >= 0) t.push('Warrior rare');
   if (D.APOOL.indexOf(id) >= 0) t.push('Archer pool');
   if (D.ARARE.indexOf(id) >= 0) t.push('Archer rare');
+  if (D.MPOOL.indexOf(id) >= 0) t.push('Mage pool');
+  if (D.MRARE.indexOf(id) >= 0) t.push('Mage rare');
   return t;
 }
 const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length);
 let gb = '<p class="note">Rare: a Warrior elite drops it already +. An Archer keyed chest gives Archer rare gear; an Archer elite gives it +. ' +
   'A camp upgrade costs ' + D.UP_COST + ' gold. Type (the strip on the card): ' + tyOne('atk') + 'Attack deals damage or burn, ' + tyOne('def') +
-  'Defense blocks, dodges, heals or slows the foe, ' + tyOne('util') + 'Utility changes or saves dice or boosts the next hit. A card can be two.</p>' +
+  'Defense blocks, dodges, heals or slows the foe, ' + tyOne('util') + 'Utility changes or saves dice or boosts the next hit. A card can be two. ' +
+  'v1.26.0 Mage: a spell takes no die (Takes = its mana cost); a Mage keyed chest gives Mage rare cards, a Mage elite gives them +.</p>' +
   table(['Card', 'Type', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Where'],
     gearIds.map((id) => [name(id), tyCell(id), takes(id), esc(does(id)), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
       where(id).map((w) => '<span class="tag' + (/rare/.test(w) ? ' rare' : '') + '">' + esc(w) + '</span>').join(' ')]));
@@ -110,16 +116,23 @@ section('gear', 'Gear cards', gb);
 
 // ---- Artifacts ----
 const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.indexOf(id) < 0));
+const artTag = (id, a) => a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
+const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth' };
 section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests. A curse is never offered and never lost.</p>' +
   table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
     const a = D.ARTS[id];
-    return [ic('art-' + id) + esc(a.name), a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : 'Artifact',
-      esc(a.text) + (a.cls ? ' Rare: shows at an elite, boss or keyed chest in place of a pick that would be +5 health (an artifact you hold' + (a.cls === 'archer' ? ', or the Lantern' : '') + '). Rules 2 codes only.' : '')];
+    return [ic('art-' + id) + esc(a.name), artTag(id, a),
+      esc(a.text) + (a.cls ? ' Rare: shows at an elite, boss or keyed chest in place of a pick that would be +5 health (an artifact you hold' + (dudOf[a.cls] || '') + '). Rules 2 and 3 codes.' : '') +
+      (a.mage ? ' In Mage runs it takes the Lantern\u2019s or the Oiled Edge\u2019s place in the draw.' : '') + (id === 'brace' ? ' In the shared draw of rules 3 runs only (new runs from v1.26.0, Mage codes).' : '')];
   })));
 
 // ---- Statuses ----
-const stIcon = { weak: 'weak', clumsy: 'clumsy', freeze: 'freeze' };
-const stRows = Object.keys(D.STATUS).map((k) => [ic(stIcon[k]) + esc(D.STATUS[k].name), 'You (rules 2 foe moves)', esc(D.STATUS[k].text)]);
+const stIcon = { weak: 'weak', clumsy: 'clumsy', freeze: 'freeze', mute: 'mute' };
+const stRows = Object.keys(D.STATUS).map((k) => [ic(stIcon[k]) + esc(D.STATUS[k].name), k === 'mute' ? 'You (rules 3 foe moves, every elite\u2019s first hit)' : 'You (rules 2 foe moves)', esc(D.STATUS[k].text)]);
+stRows.push([ic('mana') + 'Mana', 'You (Mage)', 'Dice in the Mana Well add their number. Stays between turns, ' + D.MANA_MAX + ' at most, 0 each fight (Mana Pearl: up to ' + D.PEARL_KEEP + ' carry on). Spells cost it.']);
+stRows.push([ic('aura') + 'Aura', 'You (Mage)', 'The Mage\u2019s block: soaks up hits, stays between turns, ' + D.AURA_MAX + ' at most (Still Mind ' + D.AURA_CALM + '), 0 each fight. Block from a shared card is half as much Aura. Thick Boots and Iron Skin give their full number as Aura.']);
+stRows.push([ic('chill') + 'Cold Hand', 'Foe', esc(does('chill')) + '. A guard or other move waits for the next attack.']);
+stRows.push([ic('mirror') + 'Mirror', 'You (Mage)', 'The foe\u2019s next hit goes back at it, and you take none of it.']);
 stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health each turn. Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top).']);
 stRows.push([ic('corrode') + 'Corrode', 'Foe', 'Every hit it takes deals 1 more per stack, up to ' + D.CORRODE_MAX + '. From the Acid Bow and acid arrows.']);
 if (C.trap) stRows.push([ic('trap') + 'Weak (foe)', 'Foe', esc(does('trap'))]);
@@ -130,17 +143,19 @@ section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows));
 
 // ---- Foes and bosses ----
 let fb = '<p class="note">Health at Normal; level 1+ has 20% more. Elite: health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT +
-  ' (+' + D.L4_ELITE_HIT + ' more at level 4+). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in the last column.</p>';
+  ' (+' + D.L4_ELITE_HIT + ' more at level 4+). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in its column. ' +
+  'Rules 3 (an N after the weapon, or a Mage code) adds Mute on top, and every elite\u2019s first hit move Mutes too.</p>';
 for (let f = 1; f <= D.FLOORS; f++) {
   const ids = D.FLOOR_FOES[f - 1].concat([D.BOSSES[f - 1]]);
   fb += '<h3>Floor ' + f + ' <span class="sub">foe health \u00d7' + D.HP_MUL[f - 1] + ', hits +' + D.HIT_ADD[f - 1] + '</span></h3>' +
-    table(['Foe', 'Health', 'Elite', 'Level 1+', 'Moves (rules 1)', 'Rules 2 adds'], ids.map((id) => {
-      const fo = D.FOES[id], fx = D.FX[id] || [];
+    table(['Foe', 'Health', 'Elite', 'Level 1+', 'Moves (rules 1)', 'Rules 2 adds', 'Rules 3 adds'], ids.map((id) => {
+      const fo = D.FOES[id], fx = D.FX[id] || [], fx3 = D.FX3[id] || [];
+      const extra3 = fo.moves.map((m, i) => fx3[i] ? esc(m.name) + ': Mute' : '').filter(Boolean);
       const mv = fo.moves.map((m, i) => esc(D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false })));
       const extra = fo.moves.map((m, i) => fx[i] ? esc(m.name) + ': ' + Object.keys(fx[i]).map((k) => D.STATUS[k].name + (k === 'freeze' ? '' : ' ' + fx[i][k])).join(', ') : '').filter(Boolean);
       return [(fo.boss ? ic('crown') + '<b>' + esc(fo.name) + '</b> <span class="tag rare">Boss</span>' : esc(fo.name)),
         String(D.foeHp(f, id, false, 0)), fo.boss ? '\u2013' : String(D.foeHp(f, id, true, 0)), String(D.foeHp(f, id, false, 1)),
-        mv.join('<br>'), extra.join('<br>') || '\u2013'];
+        mv.join('<br>'), extra.join('<br>') || '\u2013', extra3.join('<br>') || '\u2013'];
     }));
 }
 section('foes', 'Foes and bosses', fb);
@@ -169,8 +184,10 @@ D.LEVELS.forEach((l) => { if (l.ch) exRow('R' + l.ch + '-' + seed, 'Level mark')
 D.CLASSES.forEach((k) => k.weapons.forEach((w) => exRow('R' + k.ch + w.ch + '-' + seed, k.name + ' + weapon letter')));
 const lv3 = D.LEVELS[3];
 if (lv3) D.CLASSES.forEach((k) => exRow('R' + lv3.ch + k.ch + k.weapons[k.weapons.length - 1].ch + '-' + seed, 'Level, class, weapon'));
+exRow('RSN-' + seed, 'Warrior, rules 3 (N after the weapon, v1.26.0)');
+exRow('R3AXN-' + seed, 'Archer, level 3, rules 3');
 section('codes', 'Code formats', '<p class="note"><code>R</code>, then a level mark, then a class letter (the Warrior has none), then a weapon letter, a dash, and 5 digits (random) or 6 digits (a day). ' +
-  'A code with a weapon letter plays rules 2. Each row below is read back by the game\u2019s own code reader.</p>' +
+  'A code with a weapon letter plays rules 2. v1.26.0: an N after a Warrior or Archer weapon letter plays rules 3 (Mute, Brace); the page makes new runs that way. A Mage code (M + staff) always plays rules 3. Each row below is read back by the game\u2019s own code reader.</p>' +
   table(['Code', 'Form', 'Class', 'Weapon', 'Level', 'Rules'], ex));
 
 // ---- page ----

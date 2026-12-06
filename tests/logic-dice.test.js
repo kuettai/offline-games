@@ -1273,7 +1273,7 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     if (t.length > 1) mixed[id + (up ? '+' : '')] = t.join('+');
   }
   assert.deepEqual(mixed, { 'fang': 'atk+def', 'fang+': 'atk+def', 'thorns': 'def+atk', 'thorns+': 'def+atk', 'dual+': 'atk+def',
-    'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util' });
+    'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util', 'siphon': 'atk+def', 'siphon+': 'atk+def' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -1601,4 +1601,350 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
   }
   assert.equal(seen.wrong, 0, 'never to the other class'); assert.equal(seen.r1, 0, 'never on rules 1 codes');
   assert.ok(seen.drum > 0 && seen.prism > 0, JSON.stringify(seen));
+});
+
+// ---- v1.26.0: the Mage, Mute, Brace, rules 3 ----
+// Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
+// (Oak, Rune and Storm share a print: the staff changes no draw; the Fire Staff starts with Fireball, so its offers differ.)
+const MAGE_PRINT = { MO: [2873166717, 1297590565], MF: [2347025725, 1499769159], MR: [2873166717, 1297590565], MS: [2873166717, 1297590565] };
+const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
+const castBy = (s, id) => D.cast(s, gi(s, id));
+const addCard = (s, id, up) => { s.gear.push({ id, up: !!up }); return s.gear.length - 1; };
+
+test('v1.26.0 codes: M + staff, N = rules 3 for Warrior and Archer; old codes keep their rules', () => {
+  const p = (c) => { const x = D.parseCode(c); return x && [x.code, x.cls, x.weapon, x.rules, x.level]; };
+  assert.deepEqual(p('RMO-48213'), ['RMO-48213', 'mage', 'oak', 3, 0]);
+  assert.deepEqual(p('r2mf-261206'), ['R2MF-261206', 'mage', 'firestaff', 3, 2]);
+  assert.deepEqual(p('R5MR-12345'), ['R5MR-12345', 'mage', 'rune', 3, 5]);
+  assert.deepEqual(p('RZMS-12345'), ['RZMS-12345', 'mage', 'storm', 3, D.ZEN]);
+  assert.deepEqual(p('RSN-48213'), ['RSN-48213', 'warrior', 'sword', 3, 0]);
+  assert.deepEqual(p('R3AXN-48213'), ['R3AXN-48213', 'archer', 'cross', 3, 3]);
+  assert.deepEqual(p('RDN-48213'), ['RDN-48213', 'warrior', 'dual', 3, 0]);
+  // Old forms: rules 1 and 2, as before.
+  assert.deepEqual(p('R-48213'), ['R-48213', 'warrior', 'sword', 1, 0]);
+  assert.deepEqual(p('R3-48213'), ['R3-48213', 'warrior', 'sword', 1, 3]);
+  assert.deepEqual(p('RZ-48213'), ['RZ-48213', 'warrior', 'sword', 1, D.ZEN]);
+  for (const c of ['RS', 'RD', 'RL', 'RF', 'RAS', 'RAL', 'RAX', 'RAA']) assert.equal(D.parseCode(c + '-48213').rules, 2, c);
+  // Refused: N with no weapon or on a Mage code; a staff letter without the M; bad staff letters.
+  for (const c of ['RN-48213', 'R3N-48213', 'RMON-48213', 'RMX-48213', 'RM-48213', 'RO-48213', 'RMA-48213', 'RNS-48213']) assert.equal(D.parseCode(c), null, c);
+  // Making codes: the page passes D.RULES_NOW (3); without it the old forms.
+  const d = new Date(2026, 11, 6);
+  assert.equal(D.RULES_NOW, 3);
+  assert.equal(D.dailyCode(d, 0, 'sword', 3), 'RSN-261206');
+  assert.equal(D.dailyCode(d, 2, 'cross', 3), 'R2AXN-261206');
+  assert.equal(D.dailyCode(d, 0, 'oak', 3), 'RMO-261206');
+  assert.equal(D.dailyCode(d, 1, 'storm'), 'R1MS-261206', 'a Mage code needs no N');
+  assert.equal(D.dailyCode(d, 0, 'sword'), 'RS-261206');
+  assert.equal(D.dailyCode(d), 'R-261206');
+  assert.match(D.randomCode(() => 0.5, 4, 'longbow', 3), /^R4ALN-\d{5}$/);
+  // Share text and a pasted result read the new forms.
+  const s = D.newRun('R2MF-48213'); s.phase = 'over'; s.over = { won: false, floor: 2, score: 900 }; s.elapsed = 61000;
+  const t = D.shareText(s);
+  assert.ok(t.startsWith('Pip Climb \u00b7 Level 2 \u00b7 Mage \u00b7 Fire Staff'), t);
+  assert.equal(D.parseResult(t).code, 'R2MF-48213');
+  const w = D.newRun('RSN-48213'); w.phase = 'over'; w.over = { won: true, floor: 3, score: 3000 };
+  assert.equal(D.parseResult(D.shareText(w)).code, 'RSN-48213');
+  assert.equal(D.parseResult(D.shareText(Object.assign(D.newRun('RAX-48213'), { phase: 'over', over: { won: true, floor: 3, score: 5 } }))).code, 'RAX-48213');
+});
+
+test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as rules 2 (Brace aside); Mage codes pinned', () => {
+  // Rules 3 Warrior and Archer codes: same as the same code without the N, once a Brace pick is shown as what
+  // rules 2 draws there (the draws are the same; only Brace was added at the end of the artifact list).
+  const strip = (o) => o && o.map((x) => (x.t === 'art' && x.id === 'brace' ? { t: 'art3' } : x));
+  for (const w of ['S', 'D', 'L', 'F', 'AS', 'AL', 'AX', 'AA']) {
+    for (let i = 0; i < 40; i++) {
+      const a = 'R' + w + '-' + String(i * 53).padStart(5, '0'), b = 'R' + w + 'N-' + String(i * 53).padStart(5, '0');
+      const ra = D.newRun(a), rb = D.newRun(b);
+      for (let f = 1; f <= 3; f++) assert.deepEqual(D.floorMap(ra.seed, f, 0), D.floorMap(rb.seed, f, 0));
+      D.enter(ra, 0); D.enter(rb, 0);
+      assert.deepEqual(ra.fight.dice, rb.fight.dice, a);
+      assert.equal(ra.fight.hp, rb.fight.hp);
+    }
+  }
+  // The artifact draw: rules 3 picks from D.ART_IDS3, which is D.ART_IDS + Brace; where rules 2 shows an artifact, rules 3
+  // shows the same one or Brace. Counted over elites, chests and bosses: nothing else differs.
+  let same = 0, brace = 0, other = 0;
+  for (let i = 0; i < 60; i++) for (const w of ['S', 'AX']) {
+    const code = String(i * 41).padStart(5, '0');
+    for (let f = 1; f <= 3; f++) for (const kind of ['elite', 'chest', 'boss', 'fight']) {
+      const mk = (c) => { const s = D.newRun(c); s.floor = f; s.at = 4; return s; };
+      const A = mk('R' + w + '-' + code), B = mk('R' + w + 'N-' + code);
+      const oa = D._offer(A, kind), ob = D._offer(B, kind);
+      oa.forEach((o, k) => { const x = ob[k]; if (JSON.stringify(o) === JSON.stringify(x)) same++; else if (x.t === 'art' && x.id === 'brace' || o.t === 'art' && x.t === 'art') brace++; else other++; });
+    }
+  }
+  assert.equal(other, 0, 'only artifact picks can differ');
+  assert.ok(same > 1000 && brace > 0, same + ' / ' + brace);
+  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.at(-1) === 'brace' && D.ART_IDS3.length === D.ART_IDS.length + 1, 'rules 1 and 2 draws unchanged');
+  void strip;
+  // Mage codes: the numbers v1.26.0 makes, pinned.
+  for (const p in MAGE_PRINT) assert.deepEqual([codePrint(D, p, [''], true), codePrint(D, p, ['2'], true)], MAGE_PRINT[p], 'R' + p + '-');
+});
+
+test('v1.26.0 Mage start: 18 health, staff locked first, kit; Fire Staff has Fireball; Storm Staff has Blood Price', () => {
+  const k = D.cls('mage');
+  assert.equal(k.hp, 18); assert.equal(k.open, 2);
+  const o = D.newRun('RMO-48213');
+  assert.deepEqual(o.gear.map((g) => g.id), ['oak', 'well', 'spark', 'ward', 'hex']);
+  assert.equal(o.hp, 18); assert.ok(D.locked(o, 0)); assert.deepEqual(o.arts, []);
+  assert.deepEqual(D.newRun('RMF-48213').gear.map((g) => g.id), ['firestaff', 'well', 'spark', 'ward', 'fireball']);
+  assert.deepEqual(D.newRun('RMR-48213').gear.map((g) => g.id), ['rune', 'well', 'spark', 'ward', 'hex']);
+  assert.deepEqual(D.newRun('RMS-48213').arts, ['blood']);
+  assert.deepEqual(D.STAFFS.map((w) => [w.ch, w.open]), [['O', -1], ['F', 0], ['R', 1], ['S', 2]]);
+  // Shown names (renamed after the name check; ids stay).
+  assert.deepEqual(['spark', 'hex', 'chill', 'echo', 'well', 'fireball'].map((id) => D.CARDS[id].name), ['Jolt', 'Sap', 'Cold Hand', 'Recast', 'Mana Well', 'Fireball']);
+  assert.deepEqual(['gem', 'calm', 'blood', 'ink', 'brace'].map((id) => D.ARTS[id].name), ['Mana Pearl', 'Still Mind', 'Blood Price', 'Spell Ink', 'Brace']);
+  for (const id of ['oak', 'well', 'spark', 'chill', 'echo', 'focus']) assert.equal(D.cardCls(id), 'mage', id);
+  assert.equal(D.cardCls('herbs'), '');
+  // A staff or spell takes no die; a die never fits them.
+  const s = mageAt();
+  assert.match(D.why(s, 0, 0), /takes no die/);
+  assert.match(D.why(s, 0, gi(s, 'spark')), /spell/);
+  assert.equal(D.costText({ id: 'spark' }), '3 mana');
+  assert.equal(D.costText({ id: 'overload' }), 'all mana');
+  assert.equal(D.costText({ id: 'oak' }), 'staff');
+});
+
+test('v1.26.0 mana: the Mana Well takes any number of dice, cap 15, kept between turns, 0 each fight; Oak Staff + / ++; Focus', () => {
+  const s = mageAt('RMR-48213', [6, 5, 4, 3]);
+  const w = gi(s, 'well');
+  for (let d = 0; d < 3; d++) assert.ok(D.place(s, d, w).ok);
+  assert.equal(s.fight.mana, 15, '6 + 5 + 4');
+  const r = D.place(s, 3, w);
+  assert.equal(r.ev.find((e) => e.k === 'mana').n, 0, 'cap 15');
+  assert.equal(s.fight.mana, 15);
+  D.endTurn(s);
+  assert.equal(s.fight.mana, 15, 'kept to the next turn');
+  // A new fight: 0.
+  s.fight.hp = 1; s.fight.dice = [{ v: 6, on: -1 }]; castBy(s, 'spark');
+  assert.equal(s.phase, 'reward');
+  // Oak Staff: +1 a die; + a 6: +2 more; ++ a 6: +3 more. Mana Well+: a 1-3 adds 1 more.
+  const o = mageAt('RMO-48213', [6, 2]);
+  assert.equal(D.wellGain(o, 1, 6), 7); assert.equal(D.wellGain(o, 1, 2), 3);
+  o.gear[0].up = true; assert.equal(D.wellGain(o, 1, 6), 9); assert.equal(D.wellGain(o, 1, 5), 6);
+  o.gear[0].up = 2; assert.equal(D.wellGain(o, 1, 6), 10); assert.equal(D.wellGain(o, 1, 1), 2);
+  o.gear[1].up = true; assert.equal(D.wellGain(o, 1, 3), 5); assert.equal(D.wellGain(o, 1, 4), 5);
+  // Focus: the die + 2 (+: +3), once a turn.
+  const f = mageAt('RMR-48213', [4, 4]), fo = addCard(f, 'focus');
+  D.place(f, 0, fo); assert.equal(f.fight.mana, 6);
+  assert.match(D.why(f, 1, fo), /used/);
+  f.gear[fo].up = true; f.fight.uses = {}; f.fight.mana = 0; D.place(f, 1, fo); assert.equal(f.fight.mana, 7);
+  // Preview.
+  const pv = mageAt('RMR-48213', [5]);
+  assert.equal(D.preview(pv, 0, gi(pv, 'well')), 'Mana +5');
+});
+
+test('v1.26.0 Aura: no block; kept between turns, cap 12 (Still Mind 18), 0 each fight; shared block is half; boots and Iron Skin full', () => {
+  const s = mageAt('RMR-48213', [1, 1, 1, 1], 'rat', 0);   // Bite 4
+  s.fight.mana = 15;
+  castBy(s, 'ward'); castBy(s, 'ward');
+  assert.equal(s.fight.aura, 8); assert.equal(s.fight.mana, 7);
+  castBy(s, 'ward');
+  assert.equal(s.fight.aura, 12, 'cap 12'); assert.equal(s.fight.pBlock, 0, 'no block');
+  const hp = s.hp; D.endTurn(s);
+  assert.equal(s.hp, hp, 'Bite soaked'); assert.equal(s.fight.aura, 8, 'the rest stays');
+  s.arts.push('calm'); s.fight.mana = 15; castBy(s, 'ward'); castBy(s, 'ward');
+  assert.equal(s.fight.aura, 16); castBy(s, 'ward'); assert.equal(s.fight.aura, 18, 'Still Mind 18');
+  // A shared card's block: half (round down). Clumsy takes 1 off a Ward.
+  const h = mageAt('RMR-48213', [3, 3]), sh = addCard(h, 'shield');
+  D.place(h, 0, sh); assert.equal(h.fight.aura, 1); assert.equal(h.fight.pBlock, 0);
+  h.fight.clumsy = 1; h.fight.mana = 9; castBy(h, 'ward'); assert.equal(h.fight.aura, 4);
+  // Boots / Iron Skin: their number as Aura.
+  const b = D.newRun('RMR-48213'); b.arts = ['boots', 'iron']; D.enter(b, 0);
+  assert.equal(b.fight.aura, 4); assert.equal(b.fight.pBlock, 0);
+  // A new fight starts at 0.
+  b.fight.hp = 1; b.fight.mana = 3; castBy(b, 'spark'); D.take(b, -1);
+  const m = D.mapOf(b), n = D.choices(b).find((x) => m.types[x] === 'fight' || m.types[x] === 'elite');
+  if (n != null) { D.enter(b, n); assert.equal(b.fight.mana, 0); assert.equal(b.fight.aura, 4, 'only boots + iron'); }
+});
+
+test('v1.26.0 spells: costs, reasons, Jolt, Sap, Cold Hand, Fireball, Frost Lance, Arc, Barrier, Siphon, Mirror, Overload, Recast', () => {
+  const s = mageAt('RMR-48213', [1], 'rat', 0);
+  const j = gi(s, 'spark');
+  assert.equal(D.cantCast(s, j), 'Jolt needs 3 mana. You have 0.');
+  s.fight.mana = 15;
+  assert.equal(D.castPreview(s, j), 'Deal 3');
+  const r = D.cast(s, j);
+  assert.ok(r.ok); assert.equal(s.fight.hp, 96); assert.equal(s.fight.mana, 12);
+  assert.ok(D.cast(s, j).ok, 'cast as often as mana pays'); assert.equal(s.fight.hp, 93);
+  s.fight.weak = 1; D.cast(s, j); assert.equal(s.fight.hp, 91, 'Weak takes 1 off');
+  s.fight.weak = 0;
+  // Sap: the foe is Weak 2 moves (Rune Staff: 3).
+  castBy(s, 'hex'); assert.equal(s.fight.fweak, 3);
+  const plain = mageAt('RMO-48213'); plain.fight.mana = 3; castBy(plain, 'hex'); assert.equal(plain.fight.fweak, 2);
+  // Cold Hand: 2 hits -> 1; 1 hit -> 2 less; a guard waits.
+  const c = mageAt('RMO-48213', [1], 'bat', 0); const ch = addCard(c, 'chill'); c.fight.mana = 15;
+  D.cast(c, ch);
+  assert.deepEqual([D.intent(c.fight).n, D.intent(c.fight).x], [2, 1]);
+  assert.match(D.intentText(c.fight), /\(Cold Hand\)/);
+  D.endTurn(c); assert.equal(c.fight.chill, 0, 'used on the attack');
+  const g = mageAt('RMO-48213', [1], 'slime', 1); const gc = addCard(g, 'chill'); g.fight.mana = 3; D.cast(g, gc);   // Guard 4 next
+  D.endTurn(g); assert.equal(g.fight.chill, 1, 'a guard waits');
+  assert.equal(D.intent(g.fight).n, 3, 'Slap 5 - 2');
+  g.gear[gc].up = true; g.fight.chill = 0; g.fight.mana = 3; g.fight.uses = {}; D.cast(g, gc); assert.equal(g.fight.chill, 2, 'Cold Hand+: 2 attacks');
+  // Fireball: 9 mana, deal 6; + deal 9.
+  const f = mageAt('RMO-48213'), fb = addCard(f, 'fireball'); f.fight.mana = 15;
+  D.cast(f, fb); assert.equal(f.fight.hp, 93); assert.equal(f.fight.mana, 6); assert.equal(f.fight.burn, 0);
+  f.gear[fb].up = true; f.fight.mana = 9; D.cast(f, fb); assert.equal(f.fight.hp, 84);
+  // Frost Lance 5: 5 (+7); Arc 4: 2 twice (+3 twice, Corrode counts each); Barrier 5: +7 (+9); Siphon 4: 3 and heal 2.
+  const x = mageAt('RMO-48213'); x.hp = 40; x.fight.mana = 15;
+  const ln = addCard(x, 'lance'), ar = addCard(x, 'arc'), ba = addCard(x, 'barrier');
+  D.cast(x, ln); assert.equal(x.fight.hp, 94); assert.equal(x.fight.mana, 10);
+  x.fight.corrode = 1; D.cast(x, ar); assert.equal(x.fight.hp, 88); x.fight.corrode = 0;
+  D.cast(x, ba); assert.equal(x.fight.aura, 7); assert.equal(x.fight.mana, 1);
+  x.gear.pop(); const si = addCard(x, 'siphon'); x.fight.mana = 4; D.cast(x, si); assert.equal(x.fight.hp, 85); assert.equal(x.hp, 42);
+  // Mirror: the next hit goes back; the move's other hits land.
+  const mi = mageAt('RMO-48213', [1], 'bat', 0); const mr = addCard(mi, 'mirror'); mi.fight.mana = 4; D.cast(mi, mr);
+  const hp0 = mi.hp, ev = D.endTurn(mi);
+  assert.equal(mi.fight.hp, 97); assert.equal(mi.hp, hp0 - 2); assert.ok(ev.some((e) => e.k === 'mirrored' && e.n === 2));
+  assert.equal(mi.fight.mirror, false);
+  // A Mirror kill wins the fight in the foe's move.
+  const mk = mageAt('RMO-48213', [1], 'rat', 0); const mk2 = addCard(mk, 'mirror'); mk.fight.mana = 4; D.cast(mk, mk2); mk.fight.hp = 3;
+  D.endTurn(mk); assert.equal(mk.phase, 'reward');
+  // Overload: all mana, 1.5x (round down); + 3 more; needs mana.
+  const ov = mageAt('RMO-48213'); const oc = addCard(ov, 'overload');
+  assert.match(D.cantCast(ov, oc), /needs mana/);
+  ov.fight.mana = 9; D.cast(ov, oc); assert.equal(ov.fight.hp, 86); assert.equal(ov.fight.mana, 0);
+  ov.gear[oc].up = true; ov.fight.mana = 5; ov.fight.uses = {}; D.cast(ov, oc); assert.equal(ov.fight.hp, 76);
+  // Recast: your last spell again, free (2 mana; + 1); once a turn; none before a spell.
+  const e = mageAt('RMO-48213'); const ec = addCard(e, 'echo'); e.fight.mana = 15;
+  assert.match(D.cantCast(e, ec), /no spell cast yet/);
+  castBy(e, 'spark'); D.cast(e, ec);
+  assert.equal(e.fight.hp, 93); assert.equal(e.fight.mana, 10);
+  assert.match(D.cantCast(e, ec), /cast this turn already/);
+  e.gear[ec].up = true; assert.equal(D.spellCost(e, ec), 1);
+  // Frozen spell.
+  const z = mageAt('RMO-48213'); z.fight.mana = 15; z.fight.frozen = gi(z, 'spark');
+  assert.match(D.cantCast(z, gi(z, 'spark')), /frozen/);
+  // Spell Ink: the first spell of the fight 1 less.
+  const ink = mageAt('RMO-48213'); ink.arts.push('ink'); ink.fight.mana = 15;
+  assert.equal(D.spellCost(ink, gi(ink, 'spark')), 2); castBy(ink, 'spark'); assert.equal(D.spellCost(ink, gi(ink, 'spark')), 3);
+});
+
+test('v1.26.0 staffs: Fire, Rune, Storm (+ Blood Price), and + after the floor 1 boss, ++ after floor 2', () => {
+  // Fire Staff: Fireball burns 2; + costs 5; ++ costs 5, burns 3.
+  const f = mageAt('RMF-48213'), fb = gi(f, 'fireball');
+  assert.equal(D.spellCost(f, fb), 9); f.fight.mana = 15; D.cast(f, fb); assert.equal(f.fight.burn, 2);
+  f.gear[0].up = true; assert.equal(D.spellCost(f, fb), 5);
+  f.gear[0].up = 2; f.fight.burn = 0; f.fight.mana = 5; D.cast(f, fb); assert.equal(f.fight.burn, 3);
+  // Rune Staff: Sap 2 -> 3 turns, Cold Hand 1 -> 2; + cost 2; ++ cost 2 and 2 longer.
+  const r = mageAt('RMR-48213'), ch = addCard(r, 'chill'), sp = gi(r, 'hex');
+  r.fight.mana = 15; D.cast(r, ch); assert.equal(r.fight.chill, 2); assert.equal(D.spellCost(r, sp), 3);
+  r.gear[0].up = true; assert.equal(D.spellCost(r, sp), 2); assert.equal(D.spellCost(r, ch), 2);
+  r.gear[0].up = 2; r.fight.fweak = 0; D.cast(r, sp); assert.equal(r.fight.fweak, 4);
+  // Storm Staff: 1 less; Blood Price 1 health a cast, never the last; + no cost on a turn a 6 went in the Mana Well; ++ a 4+.
+  const s = mageAt('RMS-48213', [6, 4, 3, 1]); s.hp = 5;
+  assert.equal(D.spellCost(s, gi(s, 'spark')), 2); assert.equal(D.spellCost(s, gi(s, 'ward')), 3);
+  s.fight.mana = 15; castBy(s, 'spark'); assert.equal(s.hp, 4);
+  s.hp = 1; assert.match(D.cantCast(s, gi(s, 'spark')), /Blood Price/);
+  s.hp = 5; s.gear[0].up = true;
+  D.place(s, 1, gi(s, 'well')); castBy(s, 'spark'); assert.equal(s.hp, 4, 'a 4: still costs on Storm+');
+  D.place(s, 0, gi(s, 'well')); castBy(s, 'spark'); assert.equal(s.hp, 4, 'a 6 went in: free');
+  const s2 = mageAt('RMS-48213', [4, 2]); s2.hp = 5; s2.gear[0].up = 2; s2.fight.mana = 9;
+  D.place(s2, 1, gi(s2, 'well')); castBy(s2, 'spark'); assert.equal(s2.hp, 4, 'a 2: costs');
+  D.place(s2, 0, gi(s2, 'well')); castBy(s2, 'spark'); assert.equal(s2.hp, 4, 'a 4 on Storm++: free');
+  s2.hp = 40; D.endTurn(s2); assert.equal(D.bloodCost(s2), 1, 'next turn it costs again');
+  // + after the floor 1 boss, ++ after floor 2, for each staff ("Oak Staff+ !").
+  for (const code of ['RMO-48213', 'RMF-12345', 'RMR-48213', 'RMS-48213']) {
+    const t = D.newRun(code);
+    for (let fl = 1; fl <= 2; fl++) {
+      t.floor = fl; t.phase = 'map'; t.at = 7; t.path[fl - 1] = [7]; t.cleared[fl - 1] = t.cleared[fl - 1] || [];
+      const G = D.GATE; D.GATE = [0, 0, 0];
+      try { assert.ok(D.enter(t, 8)); } finally { D.GATE = G; }
+      t.fight.hp = 1; t.fight.block = 0; t.fight.mana = 9; t.hp = 18;
+      const ev = castBy(t, 'spark').ev, want = D.CARDS[t.weapon].name + (fl === 1 ? '+' : '++');
+      assert.ok(ev.some((e) => e.k === 'wup' && e.to === want), code + ' ' + want);
+      assert.equal(D.upLv(t.gear[0]), fl);
+      D.take(t, -1);
+    }
+  }
+  for (const id of D.STAFFS.map((w) => w.id)) assert.ok(![D.MPOOL, D.MRARE].some((p) => p.includes(id)), id);
+});
+
+test('v1.26.0 Mute (rules 3): per class; in the foe move text; from FX3 moves and elites; none in rules 1 and 2', () => {
+  // Rules 2 Spider Pounce: no Mute. Rules 3: + Mute.
+  const r2 = fightAt('RS-48213', [3], 'spider', 1), r3 = fightAt('RSN-48213', [3], 'spider', 1);
+  assert.equal(D.intentText(r2.fight), 'Pounce ' + (8 + r2.fight.add));
+  assert.equal(D.intentText(r3.fight), 'Pounce ' + (8 + r3.fight.add) + ' + Mute');
+  assert.equal(D.fxOf(fightAt('R-48213', [3], 'spider', 1).fight, 1), null, 'rules 1: none');
+  // Elites (rules 3): the first hit move Mutes.
+  const el = fightAt('RAXN-48213', [3], 'rat', 0); el.fight.elite = true;
+  assert.deepEqual(D.fxOf(el.fight, 0), { mute: 1 });
+  assert.deepEqual(D.fxOf(el.fight, 2), { weak: 2 });
+  el.fight.foe = 'slime'; assert.deepEqual(D.fxOf(el.fight, 0), { clumsy: 2, mute: 1 });
+  const el2 = fightAt('RAX-48213', [3], 'rat', 0); el2.fight.elite = true; assert.equal(D.fxOf(el2.fight, 0), null, 'rules 2 elite: none');
+  for (const id in D.FX3) assert.equal(D.FX3[id].length, D.FOES[id].moves.length, id);
+  assert.ok(D.BOSSES.every((b) => !D.FX3[b]) && D.FLOOR_FOES[0].every((b) => !D.FX3[b]), 'floors 2-3 foes only');
+  // Warrior: the Mute hit gives no Fury; while Mute, attacks use none (it is kept).
+  const w = fightAt('RSN-48213', [5, 5], 'spider', 1); w.hp = w.maxHp = 99; w.fight.add = 0;
+  D.endTurn(w);
+  assert.equal(w.fight.fury, 0, 'the Mute hit gives no Fury'); assert.equal(w.fight.mute, 1);
+  w.fight.fury = 2; w.fight.dice = [{ v: 4, on: -1 }];
+  const hp = w.fight.hp; D.place(w, 0, 0);
+  assert.equal(w.fight.hp, hp - 4); assert.equal(w.fight.fury, 2, 'kept');
+  D.endTurn(w); assert.equal(w.fight.mute, 0, 'one turn');
+  // Archer: no Aim while Mute; an aimed die is kept.
+  const a = fightAt('RASN-48213', [3, 4]); a.fight.mute = 1;
+  assert.match(D.cantAim(a, 0), /Mute/);
+  a.fight.mute = 0; D.aim(a, 0); a.fight.foe = 'spider'; a.fight.step = 1; a.hp = 99; D.endTurn(a);
+  assert.equal(a.fight.mute, 1); assert.ok(a.fight.dice.some((x) => x.aim && x.v === 3), 'aimed die kept');
+  // Mage: the Mana Well gives half (round down).
+  const m = mageAt('RMO-48213', [5, 3]); m.fight.mute = 1;
+  D.place(m, 0, gi(m, 'well')); assert.equal(m.fight.mana, 3, '(5+1)/2');
+  assert.equal(D.preview(m, 1, gi(m, 'well')), 'Mana +2 (Mute: half)');
+});
+
+test('v1.26.0 Brace (rules 3, all classes): each unused die 1 block for the foe move; the Mage 1 Aura per 2', () => {
+  assert.equal(D.ARTS.brace.name, 'Brace');
+  const w = fightAt('RSN-48213', [1, 1, 1, 6], 'rat', 0); w.arts.push('brace'); w.hp = 30; w.fight.add = 0;
+  D.place(w, 3, 0);
+  const ev = D.endTurn(w);
+  assert.ok(ev.some((e) => e.k === 'brace' && e.n === 3 && e.dice === 3));
+  assert.equal(w.hp, 30 - 1, 'Bite 4 - 3 block'); assert.equal(w.fight.pBlock, 0, 'resets next turn');
+  const m = mageAt('RMO-48213', [1, 1, 1], 'rat', 0); m.arts.push('brace'); const hp = m.hp;
+  D.endTurn(m);
+  assert.equal(m.hp, hp - 3, '3 dice: 1 Aura'); assert.equal(m.fight.aura, 0);
+  // Offered only in rules 3 draws: never in rules 2 offers.
+  let seen2 = 0, seen3 = 0;
+  for (let i = 0; i < 200; i++) for (const p of ['RS', 'RSN', 'RMO']) {
+    const s = D.newRun(p + '-' + String(i * 7).padStart(5, '0')); s.at = 8;
+    const o = D._offer(s, 'boss').concat(D._offer(s, 'elite'));
+    if (o.some((x) => x.t === 'art' && x.id === 'brace')) { if (p === 'RS') seen2++; else seen3++; }
+  }
+  assert.equal(seen2, 0); assert.ok(seen3 > 0);
+});
+
+test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell Ink, Still Mind in the draw; Pearl carries 5', () => {
+  let seenPearl = 0, gear = new Set(), arts = new Set();
+  for (let i = 0; i < 200; i++) {
+    const s = D.newRun('RMR-' + String(i * 13).padStart(5, '0')); s.at = 5;
+    for (const k of ['fight', 'elite', 'chest', 'boss']) for (const o of D._offer(s, k)) {
+      if (o.t === 'gear' || o.t === 'up') gear.add(o.id);
+      if (o.t === 'art') { arts.add(o.id); if (o.id === 'gem') seenPearl++; }
+    }
+  }
+  for (const id of gear) assert.ok(D.MPOOL.includes(id) || D.MRARE.includes(id), id);
+  assert.ok(!arts.has('wolf') && !arts.has('lantern') && !arts.has('edge') && arts.has('ink') && arts.has('calm') && seenPearl > 0, [...arts].join());
+  // Mana Pearl: up to 5 mana left over carries to the next fight.
+  const p = mageAt('RMO-48213'); p.arts.push('gem'); p.fight.mana = 13; p.fight.hp = 1;
+  castBy(p, 'spark');
+  assert.equal(p.pearl, 5);
+  D.take(p, -1);
+  const m = D.mapOf(p), n = D.choices(p).find((x) => m.types[x] === 'fight' || m.types[x] === 'elite');
+  if (n != null) { D.enter(p, n); assert.equal(p.fight.mana, 5); }
+  // Offer text for a spell and its +.
+  assert.deepEqual(D.offerText({ t: 'gear', id: 'lance' }).text, '5 mana: Deal 5.');
+  assert.equal(D.offerText({ t: 'up', id: 'mirror' }).text, 'Costs 3 mana now, not 4.');
+  // A save with mana and Aura restores.
+  const sv = mageAt('RMO-48213'); sv.fight.mana = 7; sv.fight.aura = 3;
+  const back = D.restore(clone(sv));
+  assert.deepEqual([back.fight.mana, back.fight.aura], [7, 3]);
+});
+
+test('v1.26.0 balance: bot over 60 codes per staff (L0), in reach of the Sword', () => {
+  for (const w of D.STAFFS) {
+    const r = sim(60, 0, 0, 'M' + w.ch);
+    console.log('Mage ' + w.name + ' L0: ' + r.winPct + '%');
+    assert.ok(r.winPct >= 10 && r.winPct <= 75, w.name + ': ' + r.winPct);
+  }
 });

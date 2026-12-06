@@ -7,6 +7,20 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.26.0
+
+- **Pip Climb: the Mage**, a third class. Opens when you win a run on level 2 or higher. 18 health; starts with a staff (locked first card), the Mana Well, Jolt, Ward and Sap. Purple icons.
+- **Mana.** Dice in the **Mana Well** (any die, as many as you like a turn) add their number as mana. Mana shows under your health, stays between turns (15 at most) and is 0 at the start of each fight. **Spells** take no die: tap one to cast it, as often as your mana pays (Recast: once a turn). A spell you cannot cast is grey and says why. Cards that take dice (Herbs, Focus) still work.
+- **Aura** (the Mage has no block): soaks up hits like block but stays between turns, 12 at most, 0 each fight; shown where Block shows, in a dashed purple box. Block a Mage would get from a shared card is half as much Aura.
+- **Spells**: Jolt (3 mana: deal 3), Ward (4: +4 Aura), Sap (3: foe Weak 2 moves), Fireball (9: deal 6). Rewards: Cold Hand (3: the next attack hits once fewer, or a single hit 2 less), Frost Lance (5: deal 5), Arc (4: deal 2 twice), Barrier (5: +7 Aura), Focus (a die: the die +2 mana), Siphon (4: deal 3, heal 2), Herbs. Rare: Fireball, Mirror (4: the next hit goes back at the foe), Overload (all mana: deal 1.5× it), Recast (2: your last spell again, free). Every card has a +.
+- **Staffs** (+ after the floor 1 boss, ++ after floor 2; Mage wins open them): **Oak** (always; each Mana Well die +1 mana; + a 6 gives 2 more, ++ 3 more), **Fire** (a Mage win; starts with Fireball, not Sap; Fireball also burns 2; + costs 5; ++ costs 5, burns 3), **Rune** (a Mage win on level 1+; Sap and Cold Hand last 1 longer; + they cost 2; ++ also 2 longer), **Storm** (a Mage win on level 2+; spells cost 1 less, with the curse **Blood Price**: 1 health a cast, never your last; + not on a turn a 6 went in the Mana Well; ++ a 4 or more).
+- **Mage artifacts**: **Mana Pearl** (the Mage's rare one: up to 5 unused mana carries to the next fight; shows in place of a Wolf Tooth or a repeat), **Spell Ink** (first spell each fight 1 less), **Still Mind** (Aura up to 18).
+- **New status: Mute** (one turn; a dashed chip, and "+ Mute" in the foe's move): the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed before is kept), the Mana Well gives half mana. Spider, Ghost, Orc, Dark Knight, Witch and Small Wyrm each have one Mute move, and every elite's first hit Mutes.
+- **New artifact: Brace** (every class): when you end your turn, each unused die is 1 block for the foe's move (Mage: 1 Aura for every 2).
+- **Codes: rules 3.** Mute and Brace are only in **new runs**: the page now makes Warrior and Archer codes with an **N** after the weapon (RSN-48213, R3AXN-48213); Mage codes (RMO-, RMF-, RMR-, RMS-) always play rules 3. A code without the N (R-, RS-, RAX-, ...) plays exactly as before: same map, foes, dice and offers.
+- **Balance** (bot, 500 codes, level 0): spell costs were tuned up from the first design (Jolt 2→3, Ward 3→4, Fireball 6 for 10 → 9 for 6, Frost Lance 4→5, Arc 3→4, Siphon 3→4).
+- `sw.js` `CACHE_VERSION` v1.26.0.
+
 ## v1.25.0
 
 - **Pip Climb: slimmer type marks.** The wide strip with a shape box is now a thin 4 px coloured line down the card's left side (split in two for a two-type card), and the type shape is a small 12 px mark after the card name (orange spike Attack, blue shield Defense, grey ring Utility). Cards are back to about their v1.23 size at 320 and 390 px. High contrast: ink line and ink marks; the shapes tell the types apart.

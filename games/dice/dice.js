@@ -39,6 +39,15 @@
   D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
   D.COOL = { dodge: 3, trap: 3, split: 2, smoke: 3 };   // used on turn t: ready again on turn t + n (per fight)
   D.AIM = 100;              // die.on for a die the Archer set aside (Aim); >= 0 reads as "not free"
+  // v1.26.0 Mage: mana (a pool, kept between turns, 0 each fight) and Aura (the Mage's block:
+  // kept between turns, 0 each fight). Shown names: 'Aura' is the design's Energy Shield.
+  D.MANA_MAX = 15;
+  D.AURA_MAX = 12;          // Still Mind: 18
+  D.AURA_CALM = 18;
+  D.PEARL_KEEP = 5;         // Mana Pearl: mana kept for the next fight
+  // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
+  // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
+  D.RULES_NOW = 3;
 
   // Seeded numbers and run codes: js/run.js (shared with the other run-code games).
   var Run = root.Run || (typeof require === 'function' ? require('../../js/run.js') : null);
@@ -106,18 +115,29 @@
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
     { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
   ];
+  // v1.26.0 Mage staffs: M + staff letter (RMO- Oak, RMF- Fire, RMR- Rune, RMS- Storm). Staff letters
+  // are only read after the M. Mage codes always play rules 3. Opened by Mage wins only (wonM).
+  D.STAFFS = [
+    { ch: 'O', id: 'oak', cls: 'mage', name: 'Oak Staff', open: -1, rule: 'Each die in the Mana Well gives 1 more mana.' },
+    { ch: 'F', id: 'firestaff', cls: 'mage', name: 'Fire Staff', open: 0, rule: 'Fireball also burns 2. You start with Fireball, not Sap.' },
+    { ch: 'R', id: 'rune', cls: 'mage', name: 'Rune Staff', open: 1, rule: 'Sap and Cold Hand last 1 turn longer.' },
+    { ch: 'S', id: 'storm', cls: 'mage', name: 'Storm Staff', open: 2, rule: 'Every spell costs 1 less. Comes with Blood Price: each cast costs 1 health.' }
+  ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
     { id: 'warrior', ch: '', name: 'Warrior', hp: 24, open: -1, kit: ['shield', 'cleaver', 'torch'], weapons: D.WEAPONS, fury: true,
       rule: '24 health. Fury: hits you take power your next attack.' },
     { id: 'archer', ch: 'A', name: 'Archer', hp: 20, open: 0, kit: ['dodge', 'trap', 'step', 'nock'], weapons: D.BOWS, aim: true,
-      rule: '20 health. A bow, Duck, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' }
+      rule: '20 health. A bow, Duck, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' },
+    // v1.26.0: opens with a run won on level 2 or higher.
+    { id: 'mage', ch: 'M', name: 'Mage', hp: 18, open: 2, kit: ['well', 'spark', 'ward', 'hex'], weapons: D.STAFFS, mana: true,
+      rule: '18 health. Dice in the Mana Well give mana; spells cost mana and take no die. No block: Aura stays between turns.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
   D.weapon = function (id, cls) {
-    var all = D.WEAPONS.concat(D.BOWS), i;
+    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS), i;
     for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     var ws = D.cls(cls || 'warrior').weapons;
     for (i = 0; i < ws.length; i++) if (ws[i].ch === id) return ws[i];
@@ -127,6 +147,8 @@
   D.isBlade = isBlade;
   function isBow(id) { return id === 'short' || id === 'longbow' || id === 'cross' || id === 'acid'; }
   D.isBow = isBow;
+  function isStaff(id) { return id === 'oak' || id === 'firestaff' || id === 'rune' || id === 'storm'; }
+  D.isStaff = isStaff;
   // Fury (v1.25.0): the Warrior's class skill, rules 2 codes only (R-/R3-/RZ- codes play as before).
   // Each foe hit that gets past your block gives +1, at most 3; your next attack card adds it.
   D.FURY_MAX = 3;
@@ -140,19 +162,28 @@
   D.parseCode = function (str) {
     var m = CODE_RE.exec(String(str || ''));
     if (!m) return null;
-    var b = Run.parseCode('R', m[5]);
+    var b = Run.parseCode('R', m[8]);
     if (!b) return null;
     var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0);
-    var cl = m[2] ? 'archer' : 'warrior', w = (m[3] || m[4] || '').toUpperCase();
+    var cl = m[2] ? 'archer' : m[4] ? 'mage' : 'warrior', w = (m[3] || m[5] || m[6] || '').toUpperCase(), n3 = !!m[7];
+    // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage code is always rules 3.
+    if (n3 && (!w || cl === 'mage')) return null;
     var wp = w ? D.weapon(w, cl) : D.WEAPONS[0];
-    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + '-' + m[5], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id, rules: w ? 2 : 1 };
+    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[8], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
+      rules: cl === 'mage' || n3 ? 3 : w ? 2 : 1 };
   };
-  // R, level, then the Archer's A + bow letter or a Warrior letter, a dash, 5 or 6 digits.
-  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|([SDLF]))?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
+  // R, level, then the Archer's A + bow letter, the Mage's M + staff letter or a Warrior letter,
+  // then N for rules 3 (v1.26.0: RSN-48213, R3AXN-48213), a dash, 5 or 6 digits.
+  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|([SDLF]))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
   // wp: a weapon id (Warrior letters work too); none = the old code form (no letter, rules 1).
-  function withLevel(code, lv, wp) { var w = wp ? D.weapon(wp) : null; return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch : '') + '-'); }
-  D.dailyCode = function (date, lv, wp) { return withLevel(Run.dailyCode('R', date), lv, wp); };
-  D.randomCode = function (rand, lv, wp) { return withLevel(Run.randomCode('R', rand), lv, wp); };
+  // rules: 3 adds the N to a Warrior or Archer code (the page passes D.RULES_NOW); a Mage code needs none.
+  function withLevel(code, lv, wp, rules) {
+    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' ? 'N' : '';
+    return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch + n : '') + '-');
+  }
+  D.dailyCode = function (date, lv, wp, rules) { return withLevel(Run.dailyCode('R', date), lv, wp, rules); };
+  D.randomCode = function (rand, lv, wp, rules) { return withLevel(Run.randomCode('R', rand), lv, wp, rules); };
+  D.rulesOf = function (code) { var c = D.parseCode(code); return c ? c.rules : 1; };
   D.weaponOf = function (code) { var c = D.parseCode(code); return c ? c.weapon : 'sword'; };
   D.clsOf = function (code) { var c = D.parseCode(code); return c ? c.cls : 'warrior'; };
   D.codeDate = function (code) { return D.parseCode(code) ? Run.codeDate(code) : null; };
@@ -208,8 +239,43 @@
     volley:   { name: 'Volley', icon: 'volley', kind: 'atk', need: [1, 6], per: 2, two: true, text: '2 dice, same number: the 2nd hits +4', up: { add: 1, text: '2 dice, same number: the 2nd hits +5' } },
     smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [5, 6], cool: true, text: 'Dodge every hit of the next move', up: { need: [4, 6] } },
     quiver:   { name: 'Big Quiver', icon: 'quiver', kind: 'util', need: [1, 6], text: 'Keep {v} for next turn (a 2nd Aim)', up: { add: 1, text: 'Keep {v} for next turn, +1' } },
-    magic:    { name: 'Magic Quiver', icon: 'magic', kind: 'atk', need: [1, 6], text: 'The die picks the arrow', up: { add: 1, text: 'The die picks the arrow, +1 damage' } }
+    magic:    { name: 'Magic Quiver', icon: 'magic', kind: 'atk', need: [1, 6], text: 'The die picks the arrow', up: { add: 1, text: 'The die picks the arrow, +1 damage' } },
+    // ---- Mage (v1.26.0) ----
+    // Staffs: the Mage's locked first card. Passive (staff: takes no die); + after the floor 1 boss, ++ after floor 2.
+    oak:      { name: 'Oak Staff', icon: 'oakstaff', kind: 'util', staff: true, text: 'Each die in the Mana Well: +1 mana',
+      up: { text: 'Each die in the Mana Well: +1 mana. A 6: +2 more' }, up2: { text: 'Each die in the Mana Well: +1 mana. A 6: +3 more' } },
+    firestaff: { name: 'Fire Staff', icon: 'firestaff', kind: 'atk', staff: true, text: 'Fireball also burns 2',
+      up: { text: 'Fireball costs 5 and burns 2' }, up2: { text: 'Fireball costs 5 and burns 3' } },
+    rune:     { name: 'Rune Staff', icon: 'runestaff', kind: 'def', staff: true, text: 'Sap and Cold Hand last 1 turn longer',
+      up: { text: 'Sap and Cold Hand cost 2 and last 1 turn longer' }, up2: { text: 'Sap and Cold Hand cost 2 and last 2 turns longer' } },
+    storm:    { name: 'Storm Staff', icon: 'stormstaff', kind: 'util', staff: true, text: 'Spells cost 1 less. Blood Price: 1 health a cast',
+      up: { text: 'Spells cost 1 less. No Blood Price on a turn a 6 went in the Mana Well' }, up2: { text: 'Spells cost 1 less. No Blood Price on a turn a 4+ went in the Mana Well' } },
+    // The Mana Well takes any number of dice a turn (per 99). The Mage's die cards: Mana Well, Focus, Herbs.
+    well:     { name: 'Mana Well', icon: 'well', kind: 'util', need: [1, 6], per: 99, well: true, text: 'Add {v} as mana', up: { text: 'Add {v} as mana. A 1\u20133 adds 1 more' } },
+    focus:    { name: 'Focus', icon: 'focus', kind: 'util', need: [1, 6], text: 'Add {v}+{a} as mana', up: { text: 'Add {v}+{a} as mana' } },
+    // Spells (spell: true): tap to cast, no die, as often as your mana pays (Recast: once a turn).
+    // cost (up.cost: the +'s); {a} {b}: numbers from D.SPELL [base, +].
+    spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, cost: 3, text: 'Deal {a}' },
+    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak {a} turns: its hits deal 1 less' },
+    ward:     { name: 'Ward', icon: 'ward', kind: 'def', spell: true, cost: 4, text: '+{a} Aura' },
+    fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 9, text: 'Deal {a}' },
+    chill:    { name: 'Cold Hand', icon: 'chill', kind: 'def', spell: true, cost: 3, text: 'The foe\u2019s next attack: 1 hit fewer, or 2 less if it hits once',
+      up: { text: 'The foe\u2019s next 2 attacks: 1 hit fewer, or 2 less if it hits once' } },
+    lance:    { name: 'Frost Lance', icon: 'lance', kind: 'atk', spell: true, cost: 5, text: 'Deal {a}' },
+    arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, cost: 4, text: 'Deal {a} twice' },
+    barrier:  { name: 'Barrier', icon: 'barrier', kind: 'def', spell: true, cost: 5, text: '+{a} Aura' },
+    siphon:   { name: 'Siphon', icon: 'siphon', kind: 'atk', types: ['atk', 'def'], spell: true, cost: 4, text: 'Deal {a}, heal {b}' },
+    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 4, text: 'The foe\u2019s next hit is sent back at it', up: { cost: 3 } },
+    overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
+    echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 2, per: 1, text: 'Cast your last spell again, free', up: { cost: 1 } }
   };
+  // Mage spell numbers [base, +] (tools/dice-sim.js tunes them). siphon: [deal, heal] each.
+  // v1.26.0 tuning (bot, 500 codes, rules 3, L0): the design costs (Jolt 2, Ward 3, Fireball 6 for 10, Frost Lance 4, Arc 3,
+  // Siphon 3) won 77-86% with Oak, Fire and Rune; now Jolt 3, Ward 4, Fireball 9 for 6 (+: 9), Frost Lance 5, Arc 4, Siphon 4.
+  D.SPELL = { spark: [3, 4], hex: [2, 3], ward: [4, 6], fireball: [6, 9], chill: [1, 2], lance: [5, 7], arc: [2, 3], barrier: [7, 9],
+    siphon: [[3, 2], [4, 3]], focus: [2, 3], overload: [0, 3] };
+  D.FIRE_COST = 5;          // Fireball with the Fire Staff+ / ++
+  D.RUNE_COST = 2;          // Sap and Cold Hand with the Rune Staff+ / ++
   // Magic Quiver: the die picks the arrow. dmg: base damage (null = half the die, round up).
   D.MAGIC = [
     { lo: 1, hi: 2, name: 'Steel Arrow', dmg: 5, text: 'Deal 5 through Guard' },
@@ -230,10 +296,14 @@
   D.TUNE = { quick: 3, fire: 3, cloak: 3, mark: 4, sling: 1, volley: 4 };
   D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling'];
   D.ARARE = ['volley', 'smoke', 'quiver', 'magic'];
+  // Mage runs (v1.26.0, APPEND ONLY): their own pools, like the Archer's (a keyed chest: rare, not upgraded).
+  D.MPOOL = ['chill', 'lance', 'arc', 'barrier', 'focus', 'siphon', 'herbs'];
+  D.MRARE = ['fireball', 'mirror', 'overload', 'echo'];
   // Which class a card belongs to (v1.23.0, for the icon tint): '' = shared (Herbs).
   D.cardCls = function (id) {
     if (id === 'herbs' || !CARDS[id]) return '';
     if (isBow(id) || D.CLASSES[1].kit.indexOf(id) >= 0 || D.APOOL.indexOf(id) >= 0 || D.ARARE.indexOf(id) >= 0) return 'archer';
+    if (isStaff(id) || CARDS[id].spell || CARDS[id].well || id === 'focus') return 'mage';
     return 'warrior';
   };
 
@@ -245,9 +315,17 @@
     if (lv) for (k in c.up) u[k] = c.up[k];
     if (lv === 2) for (k in c.up2) u[k] = c.up2[k];
     return { id: g.id, up: !!g.up, lv: lv, name: c.name + (lv === 2 ? '++' : lv ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
-      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
+      need: u.need || c.need, per: u.per || c.per || (c.spell ? 99 : 1), once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
-      text: (u.text || c.text) };
+      // v1.26.0 Mage: a spell (cost, all: Overload), a staff (passive), the Mana Well.
+      spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, staff: !!c.staff, well: !!c.well, sp: spellNums(g.id, lv),
+      text: spellText(g.id, lv, u.text || c.text) };
+  }
+  function spellNums(id, lv) { var n = D.SPELL[id]; return n ? n[lv ? 1 : 0] : null; }
+  function spellText(id, lv, t) {
+    var n = spellNums(id, lv);
+    if (n == null) return t;
+    return t.replace(/\{a\}/g, String(Array.isArray(n) ? n[0] : n)).replace(/\{b\}/g, String(Array.isArray(n) ? n[1] : ''));
   }
   D.card = cardOf;
   // Card types (v1.24.0): the strip and tags on every gear card. A card can be two.
@@ -255,6 +333,7 @@
   D.cardTypes = function (g) { return cardOf(typeof g === 'string' ? { id: g } : g).types; };
   D.typesText = function (g) { return D.cardTypes(g).map(function (t) { return D.TYPES[t].name; }).join(' and '); };
   D.needText = function (need) {
+    if (!need) return '';   // a spell or a staff (v1.26.0) takes no die
     if (Array.isArray(need) && need.length > 2) return need[0] === 1 && need[1] === 3 ? '1,3+' : need.join(',');
     if (need === 'odd') return 'odd';
     if (need === 'even') return 'even';
@@ -264,6 +343,7 @@
     return need[0] + '\u2013' + need[1];
   };
   D.fits = function (need, v) {
+    if (!need) return false;
     if (need === 'odd') return v % 2 === 1;
     if (need === 'even') return v % 2 === 0;
     if (Array.isArray(need) && need.length > 2) return need.indexOf(v) >= 0;
@@ -292,6 +372,14 @@
     // v1.25.0 class artifacts (not in D.ART_IDS, so the seeded draws stay the same): see D.CLASS_ART.
     drum:     { name: 'Battle Drum', cls: 'warrior', text: 'Fury hits twice as hard: each stack is +2 (up to +6).' },
     prism:    { name: 'Prism Quiver', cls: 'archer', text: 'Your aimed die can go 1 up or 1 down when you use it.' },
+    // v1.26.0 Mage: its class artifact (D.CLASS_ART) and two artifacts only Mage runs draw (D.MART_IDS).
+    gem:      { name: 'Mana Pearl', cls: 'mage', text: 'Up to 5 mana you did not use carries on to the next fight.' },
+    ink:      { name: 'Spell Ink', mage: true, text: 'Your first spell in each fight costs 1 less.' },
+    calm:     { name: 'Still Mind', mage: true, text: 'Your Aura can go up to 18, not 12.' },
+    // v1.26.0 rules 3 only (D.ART_IDS3): a shared artifact for every class.
+    brace:    { name: 'Brace', text: 'When you end your turn, each die you did not use gives 1 block for the foe\u2019s move (the Mage: 1 Aura for every 2).' },
+    // A curse on every Storm Staff run.
+    blood:    { name: 'Blood Price', curse: true, text: 'Curse: each spell you cast costs 1 health. Comes with the Storm Staff.' },
     // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
     hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' },
     // v1.23.1: a curse on every Crossbow run (any level).
@@ -301,7 +389,13 @@
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
   // v1.25.0: each class has one rare artifact, offered only to it (rules 2 codes), in place of an artifact
   // pick that would show as +5 health (one you already have, or the Lantern for the Archer). See offer().
-  D.CLASS_ART = { warrior: 'drum', archer: 'prism' };
+  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem' };
+  // v1.26.0 Mage artifact draws: the same 12 places, the Lantern and the Oiled Edge (no use to a Mage) swapped
+  // for Spell Ink and Still Mind. Wolf Tooth (sword or bow) is the Mage's +5-health pick, so it shows the Mana Pearl.
+  D.MART_IDS = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'ink' : id === 'edge' ? 'calm' : id; });
+  // v1.26.0 rules 3 draws add Brace at the end (APPEND ONLY), so rules 1 and 2 codes draw as before.
+  D.ART_IDS3 = D.ART_IDS.concat(['brace']);
+  D.MART_IDS3 = D.MART_IDS.concat(['brace']);
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
   D.has = has;
   // What a card takes now (the Lantern lowers the Torch by one).
@@ -357,10 +451,32 @@
     wyrm:     [null, null, { clumsy: 2 }],
     king:     [{ weak: 2 }, null, null, { freeze: 1 }]
   };
+  // v1.26.0 rules 3 (Mage codes, and Warrior and Archer codes with N): some floor 2 and 3 foes also Mute you
+  // (one turn), and so does an elite's first hit move. Added on top of D.FX; the move lists are unchanged.
+  D.FX3 = {
+    spider:   [null, { mute: 1 }, null],
+    ghost:    [null, null, null, { mute: 1 }],
+    orc:      [null, null, { mute: 1 }],
+    knight:   [null, null, { mute: 1 }],
+    witch:    [null, { mute: 1 }, null, null],
+    wyrm:     [{ mute: 1 }, null, null]
+  };
   D.STATUS = {
     weak:   { name: 'Weak', text: 'Your hits deal 1 less each.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
-    freeze: { name: 'Frozen', text: 'One card is frozen this turn.' }
+    freeze: { name: 'Frozen', text: 'One card is frozen this turn.' },
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mana Well gives half mana.' }
+  };
+  // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
+  function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
+  D.fxOf = function (f, i) {
+    var a = f.fx && D.FX[f.foe] && D.FX[f.foe][i];
+    if (!f.r3) return a || null;
+    var o = {}, k, b = D.FX3[f.foe] && D.FX3[f.foe][i], any = false;
+    if (a) for (k in a) { o[k] = a[k]; any = true; }
+    if (b) for (k in b) { o[k] = b[k]; any = true; }
+    if (f.elite && i === firstHit(f.foe)) { o.mute = 1; any = true; }
+    return any ? o : null;
   };
   D.FLOOR_FOES = [['rat', 'slime', 'bat', 'goblin'], ['skeleton', 'spider', 'ghost', 'orc'], ['knight', 'witch', 'wolf', 'wyrm']];
   D.BOSSES = ['toad', 'golem', 'king'];
@@ -434,15 +550,16 @@
   D.newRun = function (code, now) {
     var c = D.parseCode(code);
     if (!c) return null;
-    var k = D.cls(c.cls);
+    var k = D.cls(c.cls), kit = k.kit.map(function (id) { return id === 'hex' && c.weapon === 'firestaff' ? 'fireball' : id; });   // v1.26.0 Fire Staff: Fireball, not Sap
     return {
       v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, cls: c.cls, weapon: c.weapon, rules: c.rules,
       floor: 1, at: -1, path: [[]], phase: 'map',
       hp: k.hp, maxHp: k.hp, dice: D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice)
       // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
-      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : [], boneUsed: false,
-      gear: [c.weapon].concat(k.kit).map(function (id) { return { id: id, up: false }; }),
-      order: [c.weapon].concat(k.kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
+      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : c.weapon === 'storm' ? ['blood'] : [], boneUsed: false,
+      gear: [c.weapon].concat(kit).map(function (id) { return { id: id, up: false }; }),
+      order: [c.weapon].concat(kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
+      pearl: 0,   // v1.26.0 Mana Pearl: mana carried to the next fight
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0
@@ -556,6 +673,14 @@
       // v1.23.0 Archer: Aim (aimV: the die kept for next turn), Dodge (evade: the next hit misses),
       // Trap (fweak: foe hits -1, foe turns), Corrode (stacks: +1 on every hit the foe takes), Long Bow first die (lb).
       aimV: null, aimed: false, aimD: -1, evade: false, fweak: 0, corrode: 0, lb: {}, cd: {}, nock: null };
+    // v1.26.0: rules 3 (Mute moves); the Mage's mana, Aura, Cold Hand (chill: attacks left), Mirror, last spell.
+    var f = s.fight;
+    f.r3 = (s.rules || 1) >= 3; f.mute = 0;
+    if (s.cls === 'mage') {
+      f.mana = has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0;
+      f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
+    }
+    s.pearl = 0;
     startTurn(s);
     if (!s.fight.fixed) s.snapFight = s.snapTurn;
   }
@@ -581,8 +706,9 @@
     f.dice = [];
     for (var i = 0; i < n; i++) f.dice.push({ v: rollFor(s, f.turn, i, 0), on: -1 });
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(6, f.dice[0].v + 1);
-    if (has(s, 'boots')) f.pBlock += gain(s, 1);
-    if (f.turn === 1 && has(s, 'iron')) f.pBlock += gain(s, 3);
+    if (has(s, 'boots')) passiveBlock(s, f, 1);
+    if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
+    if (f.mana != null) f.wellTop = 0;   // v1.26.0 Storm Staff +: the highest die in the Mana Well this turn
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
     f.lb = {}; f.vol = {};
     if (f.nock && f.nock.until < f.turn) f.nock = null;
@@ -597,7 +723,7 @@
     if (f.freeze > 0) {
       f.freeze--;
       var can = [];
-      s.gear.forEach(function (g, c) { if (!(f.thrown && f.thrown[c]) && !(cardOf(g).once && f.spent[c])) can.push(c); });
+      s.gear.forEach(function (g, c) { if (!(f.thrown && f.thrown[c]) && !(cardOf(g).once && f.spent[c]) && !CARDS[g.id].staff) can.push(c); });   // a staff takes nothing to freeze
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
     if (!f.fixed) s.snapTurn = snap(s);
@@ -646,7 +772,9 @@
     var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun };
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
     if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
-    var fx = f.fx && D.FX[f.foe] && D.FX[f.foe][f.step % FOES[f.foe].moves.length];
+    // v1.26.0 Cold Hand: the next attack hits once fewer, or a single hit deals 2 less. A guard waits.
+    if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
+    var fx = D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
     return o;
   };
@@ -657,7 +785,8 @@
     else if (i.k === 'rage') t = i.name + ': hits +' + i.n;
     else if (i.k === 'heal') t = i.name + ': heal ' + i.n;
     else t = i.name + ': you roll 1 die less';
-    if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' ? '' : ' ' + i.fx[k]);
+    if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' || k === 'mute' ? '' : ' ' + i.fx[k]);
+    if (i.chill) t += ' (Cold Hand)';
     return i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
   // The move after next (Spyglass), as it reads now.
@@ -681,6 +810,7 @@
     if (f.aimed) return 'You aimed a die this turn already.';
     if (die.on >= 0) return 'That die is used.';
     if (die.aim) return 'This die was aimed last turn. Use it now.';
+    if (f.mute > 0) return 'You are Mute this turn: no Aim.';
     return '';
   };
   D.aim = function (s, d) {
@@ -705,6 +835,8 @@
     if (!die || !g) return 'No such die or card.';
     if (die.on >= 0) return 'That die is used.';
     var cd = cardOf(g);
+    if (cd.spell) return cd.name + ' is a spell: it takes no die. Tap it to cast.';
+    if (cd.staff) return 'The ' + cd.name + ' takes no die. It works all the time.';
     if (cd.once && f.spent[c]) return cd.name + ' works once a fight.';
     if (f.thrown && f.thrown[c]) return cd.name + ' is thrown. It is gone for this fight.';
     if (f.frozen === c) return cd.name + ' is frozen this turn.';
@@ -774,7 +906,27 @@
   // Heavy Hilt (curse): every block you gain is 1 less.
   function gain(s, n) { return has(s, 'hilt') ? Math.max(0, n - 1) : n; }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
-  function addBlock(s, f, n) { n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0))); f.pBlock += n; return n; }
+  // v1.26.0: the Mage has no block. Block from a shared card is half as much Aura (round down).
+  function addBlock(s, f, n) {
+    n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0)));
+    if (f.aura != null) return addAura(s, f, Math.floor(n / 2));
+    f.pBlock += n; return n;
+  }
+  // Aura (v1.26.0, the Mage): like block, but it stays between turns; 12 at most (Still Mind 18). Returns what was added.
+  D.auraMax = function (s) { return has(s, 'calm') ? D.AURA_CALM : D.AURA_MAX; };
+  function addAura(s, f, n) { var a = Math.max(0, Math.min(n, D.auraMax(s) - f.aura)); f.aura += a; return a; }
+  // Thick Boots, Iron Skin: block, or as much Aura for the Mage (an artifact, not a card: not halved).
+  function passiveBlock(s, f, n) { if (f.aura != null) addAura(s, f, n); else f.pBlock += gain(s, n); }
+  // Mana (v1.26.0): 15 at most. Returns what was added.
+  function addMana(f, n) { var a = Math.max(0, Math.min(n, D.MANA_MAX - f.mana)); f.mana += a; return a; }
+  // What a die in the Mana Well gives: the die, +1 with the Oak Staff (a 6: +2 more on the +, +3 on the ++),
+  // +1 for a 1-3 on Mana Well+. Mute: half (round down).
+  D.wellGain = function (s, c, v) {
+    var f = s.fight, n = v, st = s.gear[0], lv = st && st.id === 'oak' ? upLv(st) + 1 : 0;
+    if (lv) n += 1 + (v === 6 && lv > 1 ? lv : 0);
+    if (s.gear[c] && s.gear[c].up && v <= 3) n += 1;
+    return f && f.mute > 0 ? Math.floor(n / 2) : n;
+  };
 
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
   // A kill from any card ends the fight here (winFight sets s.fight = null), so an event
@@ -789,9 +941,15 @@
     if (cd.cool) { f.cd = f.cd || {}; f.cd[c] = f.turn + cd.cool; }
     var edge = has(s, 'edge') ? 1 : 0;
     // Fury: the next attack card (any card with the Attack type) adds it to its damage, then it is 0.
-    var fu = f.fury > 0 && cd.types.indexOf('atk') >= 0 ? D.furyDmg(s) : 0;
+    var fu = f.fury > 0 && !(f.mute > 0) && cd.types.indexOf('atk') >= 0 ? D.furyDmg(s) : 0;   // v1.26.0: none while Mute
     if (fu) { f.fury = 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu }); }
     if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev);
+    else if (id === 'well') {
+      var wg = D.wellGain(s, c, v);
+      f.wellTop = Math.max(f.wellTop || 0, v);
+      ev.push({ k: 'mana', n: addMana(f, wg), got: wg, total: f.mana, mute: f.mute > 0 });
+    }
+    else if (id === 'focus') { var fg = v + cd.sp; ev.push({ k: 'mana', n: addMana(f, fg), got: fg, total: f.mana }); }
     else if (id === 'dodge') {
       f.evade = true; ev.push({ k: 'evade' });
       if (cd.up) ev.push({ k: 'block', n: addBlock(s, f, 1), total: f.pBlock });
@@ -888,6 +1046,102 @@
     return { ok: true, ev: ev };
   };
 
+  // ---- spells (v1.26.0, the Mage): tap a spell card to cast it; it costs mana and takes no die ----
+  // What spell c costs now: the card's cost; Fire Staff+ Fireball 5; Rune Staff+ Sap and Cold Hand 2;
+  // the Storm Staff 1 less; Spell Ink 1 less on the first spell of the fight. Never below 0. Overload: all your mana.
+  D.spellCost = function (s, c) {
+    var f = s.fight, cd = cardOf(s.gear[c]), st = s.gear[0], sl = st ? upLv(st) : 0, n = cd.cost;
+    if (!cd.spell) return 0;
+    if (cd.all) return f ? f.mana : 0;
+    if (cd.id === 'fireball' && st && st.id === 'firestaff' && sl >= 1) n = Math.min(n, D.FIRE_COST);
+    if ((cd.id === 'hex' || cd.id === 'chill') && st && st.id === 'rune' && sl >= 1) n = Math.min(n, D.RUNE_COST);
+    if (st && st.id === 'storm') n--;
+    if (has(s, 'ink') && f && !f.inked) n--;
+    return Math.max(0, n);
+  };
+  // Blood Price (the Storm Staff's curse): 1 health a cast, but not on a turn the Mana Well took a 6
+  // (Storm Staff+) or a 4+ (Storm Staff++).
+  D.bloodCost = function (s) {
+    var f = s.fight, st = s.gear[0], sl = st && st.id === 'storm' ? upLv(st) : 0;
+    if (!has(s, 'blood')) return 0;
+    if (f && ((sl === 1 && f.wellTop >= 6) || (sl === 2 && f.wellTop >= 4))) return 0;
+    return 1;
+  };
+  // '' or why spell c cannot be cast now.
+  D.cantCast = function (s, c) {
+    var f = s.fight, g = s.gear[c];
+    if (!f || s.phase !== 'fight' || !g) return 'Only in a fight.';
+    var cd = cardOf(g);
+    if (!cd.spell) return cd.name + ' is not a spell.';
+    if (f.frozen === c) return cd.name + ' is frozen this turn.';
+    if ((f.uses[c] || 0) >= cd.per) return cd.name + ' is cast this turn already.';
+    var n = D.spellCost(s, c);
+    if (cd.all && f.mana < 1) return cd.name + ' needs mana. You have none.';
+    if (f.mana < n) return cd.name + ' needs ' + n + ' mana. You have ' + f.mana + '.';
+    if (cd.id === 'echo' && !f.last) return cd.name + ': no spell cast yet this fight.';
+    if (D.bloodCost(s) && s.hp <= 1) return 'Blood Price: a cast would take your last health.';
+    return '';
+  };
+  // Cast spell c. Returns { ok, msg, ev } like D.place, and may end the fight.
+  D.cast = function (s, c) {
+    var why = D.cantCast(s, c);
+    if (why) return { ok: false, msg: why };
+    var f = s.fight, cd = cardOf(s.gear[c]), ev = [], n = D.spellCost(s, c), bc = D.bloodCost(s);
+    f.uses[c] = (f.uses[c] || 0) + 1;
+    f.mana -= n;
+    f.inked = true;
+    f.casts = (f.casts || 0) + 1;
+    ev.push({ k: 'cast', name: cd.name, cost: n, total: f.mana });
+    if (bc) { s.hp = Math.max(1, s.hp - bc); ev.push({ k: 'blood', n: bc }); }
+    if (cd.id === 'echo') {
+      var last = f.last;
+      ev.push({ k: 'echo', name: cardOf(last.g).name });
+      spellFx(s, f, cardOf(last.g), last.n, ev);
+    } else {
+      var all = cd.all ? n : 0;
+      f.last = { g: { id: cd.id, up: s.gear[c].up }, n: all };
+      spellFx(s, f, cd, all, ev);
+    }
+    if (f.hp <= 0) winFight(s, ev);
+    return { ok: true, ev: ev };
+  };
+  // What a spell does (cd: its card; all: the mana an Overload spent).
+  function spellFx(s, f, cd, all, ev) {
+    var id = cd.id, sp = cd.sp, st = s.gear[0], sl = st ? upLv(st) : 0;
+    if (id === 'spark' || id === 'lance') ev.push({ k: 'dmg', n: hitFoe(f, sp) });
+    else if (id === 'fireball') {
+      ev.push({ k: 'dmg', n: hitFoe(f, sp) });
+      if (st && st.id === 'firestaff') arrowBurn(f, sl >= 2 ? 3 : 2, ev);
+    }
+    else if (id === 'arc') { var a1 = hitFoe(f, sp), a2 = hitFoe(f, sp); ev.push({ k: 'dmg', n: a1 + a2, hits: 2 }); }
+    else if (id === 'siphon') { ev.push({ k: 'dmg', n: hitFoe(f, sp[0]) }); ev.push({ k: 'heal', n: heal(s, sp[1]) }); }
+    else if (id === 'overload') ev.push({ k: 'dmg', n: hitFoe(f, Math.floor(all * 1.5) + sp) });
+    else if (id === 'ward' || id === 'barrier') ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp - (f.clumsy > 0 ? 1 : 0))), total: f.aura });
+    else if (id === 'hex') { var ht = sp + (st && st.id === 'rune' ? Math.max(1, sl) : 0); f.fweak = Math.max(f.fweak || 0, ht); ev.push({ k: 'sap', n: ht }); }
+    else if (id === 'chill') { var ct = sp + (st && st.id === 'rune' ? Math.max(1, sl) : 0); f.chill = Math.max(f.chill || 0, ct); ev.push({ k: 'chill', n: ct }); }
+    else if (id === 'mirror') { f.mirror = true; ev.push({ k: 'mirror' }); }
+  }
+  // Rune Staff: Sap and Cold Hand last 1 longer (base and +), 2 longer (++): Math.max(1, sl) is 1, 1, 2.
+  // What spell c would do now, in short words ('Deal 10, burn +2'), or ''.
+  D.castPreview = function (s, c) {
+    if (D.cantCast(s, c)) return '';
+    var t = JSON.parse(JSON.stringify(s)), weak = t.fight.weak > 0;
+    t.fight.block = 0;
+    var r = D.cast(t, c), dmg = 0, out = [];
+    r.ev.forEach(function (e) {
+      if (e.k === 'dmg') dmg += e.n;
+      else if (e.k === 'aura') out.push('+' + e.n + ' Aura');
+      else if (e.k === 'burn') out.push('burn +' + e.n);
+      else if (e.k === 'heal') out.push('heal ' + e.n);
+      else if (e.k === 'sap') out.push('foe Weak ' + e.n);
+      else if (e.k === 'chill') out.push('Cold Hand ' + e.n);
+      else if (e.k === 'mirror') out.push('the next hit goes back');
+      else if (e.k === 'blood') out.push('\u22121 health');
+    });
+    if (dmg || r.ev.some(function (e) { return e.k === 'dmg'; })) out.unshift('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
+    return out.join(', ');
+  };
+
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
   D.BOW_PLUS = { short: 0, longbow: 0, cross: 0, acid: 0 };   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
@@ -937,15 +1191,16 @@
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
     var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null;
-    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0, fy = 0;
+    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0, fy = 0, out0 = [];
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; }
       else if (e.k === 'block') blk += e.n; else if (e.k === 'burn') burn += e.n; else if (e.k === 'throw') thrown = true;
       else if (e.k === 'corrode') cor = e.n;
       else if (e.k === 'nocked') nk = e.n;
       else if (e.k === 'fury') fy = e.n;
+      else if (e.k === 'mana') out0.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + (e.n < e.got ? ' (15 at most)' : ''));
     });
-    var out = [], cr = c0 > 0 ? ' (Corrode +' + c0 + ')' : '';
+    var out = out0, cr = c0 > 0 ? ' (Corrode +' + c0 + ')' : '';
     if (id === 'dual') out.push(v + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
     else if (shot && shot.lb > 1) {
       // '6 +1 +1 = 8': the first die's hit, then +1 (+: +2) for each more die.
@@ -969,6 +1224,7 @@
     else if (thrown) out.push('Throw: ' + dmg + ', dodge all hits');
     else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
     if (blk || (clumsy && r.ev.some(function (e) { return e.k === 'block'; }))) out.push('block ' + blk + (clumsy ? ' (Clumsy \u22121)' : ''));
+    r.ev.forEach(function (e) { if (e.k === 'aura') out.push('Aura +' + e.n); });
     if (burn) out.push('burn +' + burn);
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
@@ -992,6 +1248,7 @@
       ev.push({ k: 'phase2', n: f.hp });
       return;
     }
+    if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
     s.foes++;
     s.rooms++;
     s[kind === 'fight' ? 'fights' : kind === 'elite' ? 'elites' : 'bosses']++;
@@ -1028,28 +1285,43 @@
       ev.push({ k: 'burned', n: b });
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
     }
+    // v1.26.0 Brace: each unused die is 1 block for this move (the Mage: 1 Aura for every 2, kept as Aura).
+    if (has(s, 'brace')) {
+      var un = f.dice.filter(function (x) { return x.on < 0; }).length, bn = f.aura != null ? addAura(s, f, Math.floor(un / 2)) : gain(s, un);
+      if (f.aura == null) f.pBlock += bn;
+      if (bn) ev.push({ k: 'brace', n: bn, dice: un, aura: f.aura != null });
+    }
     var mv = D.intent(f);
     f.block = 0;
     // Weak and Clumsy count your turns: the turn that just ended is one of them.
     if (f.weak > 0) f.weak--;
     if (f.clumsy > 0) f.clumsy--;
+    if (f.mute > 0) f.mute--;   // v1.26.0
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
-      var total = 0, blocked = 0, missed = 0, got = 0;
+      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0;
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
+        // v1.26.0 Mirror: the next hit goes back at the foe instead (a kill stops the move).
+        if (f.mirror) { f.mirror = false; back += Math.min(f.hp, mv.n); f.hp = Math.max(0, f.hp - mv.n); if (f.hp <= 0) break; continue; }
         var bl = Math.min(f.pBlock, mv.n);
         f.pBlock -= bl;
         blocked += bl;
-        total += mv.n - bl;
-        if (mv.n - bl > 0) got++;
+        var au = f.aura ? Math.min(f.aura, mv.n - bl) : 0;   // v1.26.0 Aura: after block (the Mage has none)
+        f.aura = f.aura != null ? f.aura - au : f.aura;
+        aur += au;
+        total += mv.n - bl - au;
+        if (mv.n - bl - au > 0) got++;
       }
+      if (mv.chill) f.chill--;   // Cold Hand: used on this attack
+      if (back) ev.push({ k: 'mirrored', n: back, name: mv.name });
+      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
       s.hp = Math.max(0, s.hp - total);
-      ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x });
-      // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX.
-      if (got && f.furyOk) { var fw = f.fury || 0; f.fury = Math.min(D.FURY_MAX, fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
+      ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
+      // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
+      if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.FURY_MAX, fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
     } else if (mv.k === 'guard') { f.block = mv.n; ev.push({ k: 'guard', n: mv.n }); }
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
@@ -1080,8 +1352,9 @@
   // the same three picks in the same room.
   function offer(s, kind) {
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
-    var arch = s.cls === 'archer', pool = (arch ? (kind === 'elite' || kind === 'chest' ? D.ARARE : D.APOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
-    var apool = D.ART_IDS.slice();
+    var arch = s.cls === 'archer', mage = s.cls === 'mage', rare = kind === 'elite' || kind === 'chest';
+    var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
+    var r3 = (s.rules || 1) >= 3, apool = (mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? D.ART_IDS3 : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
@@ -1094,7 +1367,7 @@
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
-        var dud = has(s, o.id) || (o.id === 'lantern' && s.cls === 'archer'), ca = D.CLASS_ART[s.cls];
+        var dud = has(s, o.id) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage), ca = D.CLASS_ART[s.cls];
         if (dud && ca && (s.rules || 1) >= 2 && !has(s, ca)) return { t: 'art', id: ca };   // v1.25.0 class artifact
         return dud ? { t: 'heart' } : o;
       }
@@ -1104,6 +1377,7 @@
       return s.gear[have].up ? { t: 'heart' } : { t: 'up', id: o.id };
     });
   }
+  D._offer = offer;   // tests: the offers a room kind makes now
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
@@ -1134,11 +1408,19 @@
     for (var i = 0; i < s.gear.length; i++) if (s.gear[i].id === id) return i;
     return -1;
   }
+  // What the small box on a card says (v1.26.0): the dice it takes, or a spell's mana cost, or 'staff'.
+  D.costText = function (g) {
+    var c = cardOf(g);
+    if (c.spell) return c.all ? 'all mana' : c.cost + ' mana';
+    if (c.staff) return 'staff';
+    return D.needText(c.need);
+  };
   D.offerText = function (o) {
-    if (o.t === 'gear') { var g = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare gear' : 'New gear', name: cardOf(g).name, text: D.needText(cardOf(g).need) + ': ' + D.cardText(g) + '.', icon: CARDS[o.id].icon }; }
+    if (o.t === 'gear') { var g = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare gear' : CARDS[o.id].spell ? 'New spell' : 'New gear', name: cardOf(g).name, text: D.costText(g) + ': ' + D.cardText(g) + '.', icon: CARDS[o.id].icon }; }
     if (o.t === 'up') {
       var c = CARDS[o.id], a = cardOf({ id: o.id }), b = cardOf({ id: o.id, up: true }), t;
-      if (JSON.stringify(a.need) !== JSON.stringify(b.need)) t = 'Takes ' + D.needText(b.need) + ' now, not just ' + D.needText(a.need) + '.';
+      if (a.spell && a.cost !== b.cost && a.text === b.text) t = 'Costs ' + b.cost + ' mana now, not ' + a.cost + '.';
+      else if (JSON.stringify(a.need) !== JSON.stringify(b.need)) t = 'Takes ' + D.needText(b.need) + ' now, not just ' + D.needText(a.need) + '.';
       else t = D.cardText({ id: o.id, up: true }) + '.';
       return { kind: o.cost ? 'Upgrade \u00b7 ' + o.cost + ' gold' : 'Upgrade', name: c.name + '+', text: t, icon: c.icon };
     }
@@ -1225,15 +1507,15 @@
     var rooms = s.cleared.map(function (fl) {
       return fl.map(function (n) { return n < 0 ? '\u2715' : '\u25a0'; }).join('');
     }).filter(Boolean).join(' ');
-    var lv = D.LEVELS[s.level || 0], arch = s.cls === 'archer', wp = s.weapon && (s.weapon !== 'sword' || arch) ? D.weapon(s.weapon) : null;
-    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name : '') + (arch ? ' \u00b7 Archer' : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
+    var lv = D.LEVELS[s.level || 0], other = s.cls && s.cls !== 'warrior', wp = s.weapon && (s.weapon !== 'sword' || other) ? D.weapon(s.weapon) : null;
+    return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name : '') + (other ? ' \u00b7 ' + D.cls(s.cls).name : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
       score: o.score, timeMs: s.elapsed, lines: ['Rooms ' + rooms].concat(s.restarts ? ['Restarts ' + s.restarts] : []) });
   };
   // { code, won, floor, score, time } or null.
   // The code may carry a level (R3-48213); Run.parseResult reads the plain form.
   D.parseResult = function (text) {
     text = String(text || '');
-    var m = /Code\s+(R[0-5Z]?(?:A[SLXA]|[SDLF])?-\d{5,6})\b/i.exec(text), c = m && D.parseCode(m[1]);
+    var m = /Code\s+(R[0-5Z]?(?:A[SLXA]|M[OFRS]|[SDLF])?N?-\d{5,6})\b/i.exec(text), c = m && D.parseCode(m[1]);
     if (!c) return null;
     var r = Run.parseResult(text.replace(m[0], 'Code R-' + c.code.split('-')[1]), 'R');
     if (!r) return null;

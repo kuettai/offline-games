@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, or AS/AL/AX/AA for the Archer's bows]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's staffs; add N for rules 3: SN]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -73,7 +73,73 @@ function prism(s) {
     D.prismSet(s, d, top);
   });
 }
+// ---- the Mage (v1.26.0) ----
+// Dice: re-roll 1s and 2s once (a re-roll left), Focus takes the top die, Herbs a fitting die when hurt
+// by more than it heals, the rest go in the Mana Well. Then cast: a kill first; Ward / Barrier / Cold Hand /
+// Mirror when the hit past your Aura is big; Sap on a hitting foe; damage spells, but bank mana for
+// Fireball when the next hit is small (safe) and Fireball is in reach next turn.
+function mageHit(s) {
+  const f = s.fight, it = D.intent(f);
+  if (it.k !== 'hit' || it.stun) return 0;
+  return Math.max(0, it.n * it.x - (f.aura || 0));
+}
+function mageDice(s) {
+  const f = s.fight;
+  const ci = (id) => s.gear.findIndex((g) => g.id === id);
+  if (D.canReroll(s)) {
+    const low = f.dice.map((x, i) => (x.on < 0 && x.v <= 2 ? i : -1)).filter((i) => i >= 0);
+    if (low.length) D.reroll(s, low);
+  }
+  for (let guard = 0; guard < 20 && s.phase === 'fight'; guard++) {
+    const free = f.dice.map((x, i) => (x.on < 0 ? i : -1)).filter((i) => i >= 0).sort((a, b) => f.dice[b].v - f.dice[a].v);
+    if (!free.length) break;
+    const fo = ci('focus'), hb = ci('herbs'), wl = ci('well');
+    let done = false;
+    if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
+    if (hb >= 0) for (const d of free.slice().reverse()) {
+      if (!D.why(s, d, hb) && s.maxHp - s.hp >= f.dice[d].v + 1 + 2) { D.place(s, d, hb); done = true; break; }
+    }
+    if (done) continue;
+    if (wl >= 0 && !D.why(s, free[0], wl) && f.mana < D.MANA_MAX) { D.place(s, free[0], wl); continue; }
+    break;
+  }
+}
+// How good a Mage fight state looks: foe health, your health, the hit you would take past your Aura,
+// Aura and mana left over (mana is worth more while you save up for a Fireball and the next hit is small).
+function mageValue(s, mv) {
+  if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
+  const f = s.fight, it = D.intent(f), hit = it.k === 'hit' && !it.stun;
+  const inc = hit ? it.n * it.x : 0, back = f.mirror && hit ? it.n : 0, loss = Math.max(0, inc - back - (f.aura || 0));
+  return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + f.burn * Math.min(3, f.hp / 5) +
+    (f.fweak > 0 ? (f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + (f.chill > (it.chill ? 1 : 0) ? 2 : 0) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
+    (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
+}
+function mageCast(s) {
+  for (let guard = 0; guard < 40 && s.phase === 'fight'; guard++) {
+    const f = s.fight, can = s.gear.map((g, c) => (D.cantCast(s, c) ? -1 : c)).filter((c) => c >= 0);
+    if (!can.length) return;
+    // Save up for Fireball: mana is worth more while it is out of reach and the next hit is small.
+    const fb = s.gear.findIndex((g) => g.id === 'fireball'), it = D.intent(f);
+    const safe = !(it.k === 'hit' && !it.stun) || it.n * it.x <= (f.aura || 0) + 2;
+    const mv = fb >= 0 && f.mana < D.spellCost(s, fb) && safe ? 1.2 : 0.45;
+    const base = mageValue(s, mv);
+    let top = -1, tg = 0.05;
+    for (const c of can) {
+      const t = clone(s); D.cast(t, c);
+      const g = mageValue(t, mv) - base;
+      if (g > tg) { tg = g; top = c; }
+    }
+    if (top < 0) return;
+    D.cast(s, top);
+  }
+}
+function mageTurn(s) {
+  mageDice(s);
+  if (s.phase === 'fight') mageCast(s);
+  if (s.phase === 'fight') D.endTurn(s);
+}
 function playTurn(s) {
+  if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
   if (s.phase === 'fight') prism(s);
   placeAll(s);
   if (s.phase === 'fight' && D.canReroll(s)) {
