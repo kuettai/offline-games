@@ -917,7 +917,8 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.25.0 re-pinned with Fury (was [RS-48213, false, 2, 1270, 25], [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2590, 59], [R3S-48213, false, 1, 736, 15]).
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
-const PINNED_V122 = [['RS-48213', false, 3, 1710, 28], ['RL-12345', true, 3, 2380, 37], ['RF-261204', true, 3, 2270, 52], ['R3S-48213', false, 1, 736, 14]];
+// v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
+const PINNED_V122 = [['RS-48213', false, 3, 1730, 26], ['RL-12345', true, 3, 2150, 38], ['RF-261204', true, 3, 2190, 51], ['R3S-48213', false, 1, 736, 14]];
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -2305,7 +2306,7 @@ test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other clas
 
 test('v1.28.0 Guardian start: 28 health, weapon locked first, kit, class numbers, unlock, names', () => {
   const k = D.cls('guardian');
-  assert.deepEqual([k.hp, k.open, k.openCls, k.grudgeStart, k.grudgeMax, k.thornsFade, k.thornsMax], [28, 0, 'mage', 0, 10, 1, 4]);
+  assert.deepEqual([k.hp, k.open, k.openCls, k.grudgeStart, k.grudgeMax, k.thornsFade, k.thornsMax], [28, 0, 'mage', 0, 10, 1, 5]);
   const s = D.newRun('RGS-48213');
   assert.deepEqual(s.gear.map((g) => g.id), ['spiked', 'shield', 'taunt', 'cleaver']);
   assert.equal(s.hp, 28); assert.ok(D.locked(s, 0)); assert.deepEqual(s.arts, []);
@@ -2326,14 +2327,14 @@ test('v1.28.0 Guardian start: 28 health, weapon locked first, kit, class numbers
   assert.ok(!('grudge' in w.fight) && !('thorns' in w.fight) && !('keep' in w.fight), 'the Warrior has none of it');
 });
 
-test('v1.28.0 Grudge: +1 a hit past your block, at most 10, 0 each fight; none from a Mute move; Mute stops spending', () => {
+test('v1.28.0 Grudge (v1.30.1: +1 a hit, +2 past your block), at most 10, 0 each fight; none from a Mute move; Mute stops spending', () => {
   const s = guardAt('RGM-48213', [1, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
   D.endTurn(s);
-  assert.equal(s.fight.grudge, 2, 'two hits past no block: 2');
+  assert.equal(s.fight.grudge, 4, 'two hits past no block: 2 each');
   s.fight.dice = [{ v: 2, on: -1 }]; s.fight.step = 0;
   D.place(s, 0, gi(s, 'shield'));                           // block 2: the first hit is stopped
   D.endTurn(s);
-  assert.equal(s.fight.grudge, 3, 'a blocked hit gives none');
+  assert.equal(s.fight.grudge, 7, 'a blocked hit gives 1, the one past block 2');
   s.fight.grudge = 9; s.fight.step = 0; D.endTurn(s);
   assert.equal(s.fight.grudge, 10, 'at most 10');
   // A Mute move (the Spider's Pounce, rules 3) gives no Grudge.
@@ -2351,16 +2352,16 @@ test('v1.28.0 Grudge: +1 a hit past your block, at most 10, 0 each fight; none f
   assert.equal(n.fight.grudge, 0);
 });
 
-test('v1.28.0 Thorns: each foe hit (blocked too) costs it your Thorns, at most 4, drop by 1 a turn; a kill stops the move', () => {
+test('v1.28.0 Thorns: each foe hit (blocked too) costs it your Thorns, at most 5 (v1.30.1), drop by 1 a turn; a kill stops the move', () => {
   const s = guardAt('RGS-48213', [3, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
-  const r = D.place(s, 0, 0);                               // Spiked Shield: block 3, Thorns +2
-  assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [2]);
+  const r = D.place(s, 0, 0);                               // Spiked Shield (v1.30.1): block 1, Thorns 3 +1
+  assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [4]);
   const hp = s.fight.hp, ev = D.endTurn(s);
-  assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each (one of them blocked)');
-  assert.equal(ev.find((e) => e.k === 'thorned').n, 4);
-  assert.equal(s.fight.thorns, 1, 'Thorns drop by 1 at the end of the turn');
-  s.fight.thorns = 3; s.fight.dice = [{ v: 1, on: -1 }]; D.place(s, 0, 0);
-  assert.equal(s.fight.thorns, 4, 'at most 4');
+  assert.equal(hp - s.fight.hp, 8, 'two hits, 4 Thorns each (one of them partly blocked)');
+  assert.equal(ev.find((e) => e.k === 'thorned').n, 8);
+  assert.equal(s.fight.thorns, 3, 'Thorns drop by 1 at the end of the turn');
+  s.fight.thorns = 4; s.fight.dice = [{ v: 1, on: -1 }]; D.place(s, 0, 0);
+  assert.equal(s.fight.thorns, 5, 'at most 5');
   // A guard move: no hit, no Thorns damage; they still drop.
   const g = guardAt('RGS-48213', [3, 3, 3, 3], 'slime', 1);
   g.fight.thorns = 3; const gh = g.fight.hp; D.endTurn(g);
@@ -2384,12 +2385,12 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   let s = guardAt('RGT-48213', [5, 3, 6, 2]);
   assert.match(D.why(s, 1, 0), /takes a 4\+/);
   let r = D.place(s, 0, 0);
-  assert.deepEqual([blk(r), s.fight.thorns], [[5], 1], 'Tower: block the die, Thorns +1');
+  assert.deepEqual([blk(r), s.fight.thorns], [[2], 2], 'Tower (v1.30.1): block the die -3, Thorns +2');
   s = guardAt('RGT-48213', [3, 6]); s.gear[0].up = true; assert.equal(D.why(s, 0, 0), '', 'Tower+: takes 3');
-  s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [7], 'Tower++: the die +1');
+  s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [4], 'Tower++: the die -2');
   s = guardAt('RGS-48213', [4, 3]);
   assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
-  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[3], 3], 'Spiked+: Thorns +3');
+  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[1], 5], 'Spiked+ (v1.30.1): block 1, Thorns 3 +2');
   s.gear[0].up = 2; s.fight.uses = {}; assert.equal(D.why(s, 0, 0), '', 'Spiked++: takes 1-4');
   // Grudge Mace: the die + all your Grudge, Grudge to 0.
   s = guardAt('RGM-48213', [4, 1, 6]); s.fight.grudge = 6;
@@ -2445,9 +2446,9 @@ test('v1.28.0 Heavy Plate: attack cards deal 1 less a hit; Thorns are not cut', 
   s.gear.push({ id: 'spite', up: false });
   D.place(s, 0, gi(s, 'spite'));
   assert.equal(99 - s.fight.hp, 3, 'Get Even 4 - 1');
-  D.place(s, 1, 0);   // Tower: Thorns 1
+  D.place(s, 1, 0);   // Tower: Thorns 2 (v1.30.1)
   const hp = s.fight.hp; D.endTurn(s);
-  assert.equal(hp - s.fight.hp, 2, 'two hits, 1 Thorns each, not cut');
+  assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each, not cut');
   const w = guardAt('RGM-48213', [4]); D.place(w, 0, 0);
   assert.equal(99 - w.fight.hp, 4, 'no Heavy Plate on a Mace run');
 });
@@ -2494,7 +2495,7 @@ test('v1.28.0 Guardian rewards: own pools; Old Scar (Grudge 15, half carries); B
   D.place(ub, 0, uc);
   const before = ub.hp, uev = D.endTurn(ub);
   assert.equal(before - ub.hp, 1, 'Unbreakable: the hit deals 1');
-  assert.equal(ub.fight.grudge, 1, 'and still gives Grudge');
+  assert.equal(ub.fight.grudge, 2, 'and still gives Grudge (2: past your block)');
   assert.equal(uev.find((x) => x.k === 'hurt').capped, 4);
   assert.equal(ub.fight.unb, false, 'only that move');
 });
@@ -2914,4 +2915,85 @@ test('v1.29.0 Guardian nodes: Grudge 2 at the start, Grudge max 12 (Old Scar 17)
     if (ob.length > oa.length) { more++; assert.deepEqual(ob[oa.length], { t: 'art', id: 'heart', more: true }); }
   }
   assert.ok(more > 10 && more < 35, more + ' of 60');
+});
+
+// ---- v1.30.1 hotfix: Freeze never on the slot-1 card; End turn always works; Guardian Grudge, Thorns and shields ----
+test('v1.30.1 Freeze never picks the locked slot-1 card (weapon, the Mage\u2019s well), for any class', () => {
+  let frozen = 0;
+  for (const code of ['RSN-', 'RASN-', 'RMO-', 'RMF-', 'RMR-', 'RMS-', 'RGT-', 'RGS-', 'RGM-', 'RGB-']) {
+    for (let i = 0; i < 40; i++) {
+      const s = fightAt(code + String(30000 + i * 7));
+      assert.ok(D.locked(s, 0), code);
+      for (let t = 0; t < 6 && s.phase === 'fight'; t++) {
+        s.fight.freeze = 1; s.fight.foe = 'slime'; s.fight.step = 1;   // a Guard move: no damage
+        D.endTurn(s);
+        assert.notEqual(s.fight.frozen, 0, code + i + ': the slot-1 card is never frozen');
+        if (s.fight.frozen > 0) frozen++;
+      }
+    }
+  }
+  assert.ok(frozen > 1000, 'another card is frozen instead: ' + frozen);
+});
+
+test('v1.30.1 no stuck turn: a Mage with a frozen well (an old save), Mute, nothing fits: End turn still ends it', () => {
+  const s = mageAt('RMO-48213', [1, 2, 3, 4, 4], 'slime', 1);
+  s.fight.mana = 0; s.fight.frozen = 0; s.fight.mute = 1;
+  assert.match(D.why(s, 0, 0), /frozen/);
+  for (let c = 0; c < s.gear.length; c++) for (let d = 0; d < 5; d++) assert.ok(D.why(s, d, c), 'no die fits card ' + c);
+  s.fight.rrLeft = 0;
+  assert.equal(D.canAct(s), false, 'nothing to do but End turn');
+  const t = s.fight.turn;
+  D.endTurn(s);
+  assert.deepEqual([s.phase, s.fight.turn, s.fight.frozen], ['fight', t + 1, -1], 'End turn works, the freeze is gone');
+  assert.equal(D.canAct(s), true, 'the next turn the well takes dice');
+  // A re-roll left, a spell with mana, an Archer's Aim: each counts as something to do.
+  s.fight.frozen = 0; s.fight.rrLeft = 1; assert.equal(D.canAct(s), true);
+  s.fight.rrLeft = 0; s.fight.mana = 15; assert.equal(D.canAct(s), true);
+  const a = fightAt('RASN-48213', [6, 6, 6]); a.gear = [a.gear[0]]; a.fight.rrLeft = 0;
+  assert.equal(D.canAct(a), true, 'an Archer can still Aim (or use the bow)');
+  // Any class, every card frozen or used, no dice left: End turn moves on.
+  for (const code of ['RSN-48213', 'RASN-48213', 'RMS-48213', 'RGB-48213']) {
+    const x = fightAt(code); x.fight.dice.forEach((d) => { d.on = 99; }); x.fight.rrLeft = 0;
+    const tt = x.fight.turn; x.fight.foe = 'slime'; x.fight.step = 1; D.endTurn(x);
+    assert.equal(x.fight.turn, tt + 1, code);
+  }
+});
+
+test('v1.30.1 Guardian: Grudge +1 a hit you take, +2 past your block; Thorns max 5; Spiked block 1, Thorns die +1; Tower block die -3', () => {
+  const k = D.cls('guardian');
+  assert.deepEqual([k.grudgeMax, k.thornsMax], [10, 5]);
+  const s = guardAt('RGM-48213', [2, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
+  D.place(s, 0, gi(s, 'shield'));                           // block 2: the first hit is stopped
+  D.endTurn(s);
+  assert.equal(s.fight.grudge, 3, 'blocked hit 1 + hit past block 2');
+  s.fight.step = 0; D.endTurn(s);
+  assert.equal(s.fight.grudge, 7, 'two hits past block: +4');
+  s.fight.step = 0; D.endTurn(s);
+  assert.equal(s.fight.grudge, 10, 'at most 10');
+  const m = guardAt('RGM-48213', [1, 1, 1, 1], 'spider', 1); D.endTurn(m);
+  assert.equal(m.fight.grudge, 0, 'none from a Mute move');
+  // Spiked Shield: block 1, Thorns the die +1; + the die +2; ++ takes 1-4.
+  const blk = (r) => r.ev.filter((e) => e.k === 'block').map((e) => e.n);
+  let g = guardAt('RGS-48213', [3, 2, 4, 1]);
+  let r = D.place(g, 0, 0);
+  assert.deepEqual([blk(r), g.fight.thorns], [[1], 4]);
+  g.gear[0].up = true; g.fight.uses = {}; g.fight.thorns = 0; r = D.place(g, 1, 0);
+  assert.deepEqual([blk(r), g.fight.thorns], [[1], 4], 'Spiked+: Thorns 2 +2');
+  g.gear[0].up = 2; g.fight.uses = {}; assert.equal(D.why(g, 2, 0), '', 'Spiked++ takes a 4');
+  g.fight.thorns = 3; D.place(g, 2, 0); assert.equal(g.fight.thorns, 5, 'Thorns at most 5');
+  // Tower Shield: block the die -3 (1 at least), Thorns +2; ++ the die -2.
+  let t = guardAt('RGT-48213', [5, 4]); r = D.place(t, 0, 0);
+  assert.deepEqual([blk(r), t.fight.thorns], [[2], 2]);
+  t.gear[0].up = 2; t.fight.uses = {}; r = D.place(t, 1, 0); assert.deepEqual(blk(r), [2], 'Tower++: the die -2');
+  t = guardAt('RGT-48213', [3]); t.gear[0].up = true; r = D.place(t, 0, 0); assert.deepEqual(blk(r), [1], 'Tower+: a 3 blocks 1 (1 at least)');
+  assert.match(D.card({ id: 'spiked' }).text, /Block 1, Thorns \{v\}\+1/);
+});
+
+test('v1.30.1 balance: Guardian runs no longer stall (turns within 3x the Sword\u2019s)', () => {
+  const w = sim(30, 0, 0, 'SN');
+  for (const x of D.SHIELDS) {
+    const r = sim(30, 0, 0, 'G' + x.ch);
+    console.log('v1.30.1 Guardian ' + x.name + ' L0: ' + r.winPct + '%, ' + r.avgTurns + ' turns (Sword ' + w.avgTurns + ')');
+    assert.ok(r.avgTurns <= w.avgTurns * 3, x.name + ': ' + r.avgTurns + ' turns vs ' + w.avgTurns);   // v1.30.0: Tower 142, Spiked 106 (500 codes)
+  }
 });

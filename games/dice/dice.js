@@ -50,14 +50,16 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   D.PEARL_KEEP = 5;         // Mana Pearl: mana kept for the next fight
-  // v1.28.0 Guardian: Grudge (+1 for each foe hit that gets past your block; spent by Grudge Mace and
+  // v1.28.0 Guardian: Grudge (v1.30.1: +1 for each foe hit you take, +2 when it gets past your block; spent by Grudge Mace and
   // Hit Back) and Thorns (each foe hit takes them; they drop at the end of each turn). The numbers that a
   // later meta tree may change live on the class (D.CLASSES: grudgeStart, grudgeMax, thornsFade, thornsMax, hp).
   D.SCAR_MAX = 15;          // Old Scar (the Guardian's class artifact): Grudge max 15; half carries to the next fight
   // Guardian card numbers (tools/dice-sim.js tunes them): Tower Shield and Hide Coat block the die +n; Thorns from
   // the Tower Shield (towerThorns), Spiked Shield, Bramble Wall and Taunt; Hold Fast's block and the most it keeps;
   // Hit Back's damage a Grudge; Get Even's share of Grudge (1/n); the share of block the Shove Shield uses up.
-  D.GTUNE = { tower: 0, towerThorns: 1, hide: 1, spiked: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 2, even: 2, shoveSpend: 0.5 };
+  // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
+  // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
+  D.GTUNE = { tower: -3, towerThorns: 2, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 2, even: 2, shoveSpend: 0.5 };
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
   D.RULES_NOW = 3;
@@ -148,8 +150,8 @@
   // letters are only read after the G. Guardian codes always play rules 3. Opened by Guardian wins only (wonG).
   // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
   D.SHIELDS = [
-    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die, and Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
-    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Block the die, and Thorns +2.' },
+    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22123 (1 at least), and Thorns +2. Comes with Heavy Plate: your attack cards deal 1 less.' },
+    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Block 1, and Thorns the die +1.' },
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
   ];
@@ -168,8 +170,8 @@
     // v1.28.0: opens with a run won as the Mage (openCls: the class whose wins count; open: the level).
     // grudgeStart, grudgeMax, thornsFade, thornsMax: named here so a later meta tree can change them.
     { id: 'guardian', ch: 'G', name: 'Guardian', hp: 28, open: 0, openCls: 'mage', kit: ['shield', 'taunt', 'cleaver'], weapons: D.SHIELDS, grudge: true,
-      grudgeStart: 0, grudgeMax: 10, thornsFade: 1, thornsMax: 4,
-      rule: '28 health. Grudge: each hit that gets past your block gives 1. Thorns hit back each time the foe hits you.' }
+      grudgeStart: 0, grudgeMax: 10, thornsFade: 1, thornsMax: 5,   // v1.30.1: 4 -> 5 (12 made the Guardian win 80-98%, tools/dice-sim.js)
+      rule: '28 health. Grudge: each foe hit gives 1, or 2 if it gets past your block. Thorns hit back each time the foe hits you.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
@@ -331,8 +333,8 @@
     echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
-    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}, Thorns +1', up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}+1, Thorns +1' } },
-    spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Block {v}, Thorns +2', up: { add: 1, text: 'Block {v}, Thorns +3' }, up2: { need: [1, 4] } },
+    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22123, Thorns +2', up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22122, Thorns +2' } },
+    spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Block 1, Thorns {v}+1', up: { add: 1, text: 'Block 1, Thorns {v}+2' }, up2: { need: [1, 4] } },
     mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + all your Grudge', up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + all your Grudge' } },
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
     // Taunt (kit): the foe's next move is an attack. A Guard, Roar, Brew or Hex turns into its first attack (no status).
@@ -857,7 +859,8 @@
     if (f.freeze > 0) {
       f.freeze--;
       var can = [];
-      s.gear.forEach(function (g, c) { if (!D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c])) can.push(c); });
+      // v1.30.1: never the locked slot-1 card (the weapon, the Mage's well): a frozen well left the Mage nothing to do.
+      s.gear.forEach(function (g, c) { if (!D.locked(s, c) && !D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c])) can.push(c); });
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
     if (!f.fixed) s.snapTurn = snap(s);
@@ -1009,6 +1012,19 @@
     return true;
   };
 
+  // v1.30.1: can you do anything this turn but End turn? A die that fits a card, a spell to cast, a die to Aim
+  // or a re-roll. False: the page points at End turn (End turn always works in a fight).
+  D.canAct = function (s) {
+    var f = s.fight;
+    if (!f || s.phase !== 'fight') return false;
+    for (var d = 0; d < f.dice.length; d++) {
+      if (f.dice[d].on >= 0) continue;
+      for (var c = 0; c < s.gear.length; c++) if (!D.why(s, d, c)) return true;
+      if (D.cls(s.cls).aim && !D.cantAim(s, d)) return true;
+    }
+    for (c = 0; c < s.gear.length; c++) if (cardOf(s.gear[c]).spell && !D.cantCast(s, c)) return true;
+    return D.canReroll(s);
+  };
   // Re-roll: roll the picked unused dice again, keep the rest. Uses one re-roll of the fight.
   // The new face is tied to (seed, floor, room, turn, die index, re-roll number).
   D.canReroll = function (s) {
@@ -1201,10 +1217,11 @@
     }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
-    else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, v + D.GTUNE[id] + cd.add); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
+    else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE[id] + cd.add)); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
     else if (id === 'spiked' || id === 'bramble') {
-      ev.push({ k: 'block', n: addBlock(s, f, v), total: f.pBlock });
-      thornsEv(f, D.GTUNE[id] + cd.add, ev);
+      // v1.30.1 Spiked Shield: block spikedBlock, Thorns the die + spiked (+ cd.add).
+      ev.push({ k: 'block', n: addBlock(s, f, id === 'spiked' ? D.GTUNE.spikedBlock : v), total: f.pBlock });
+      thornsEv(f, (id === 'spiked' ? v : 0) + D.GTUNE[id] + cd.add, ev);
     }
     else if (id === 'taunt') {
       f.taunt = true; ev.push({ k: 'taunt' });
@@ -1557,7 +1574,7 @@
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
-      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0;
+      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0;
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
@@ -1573,6 +1590,7 @@
         if (f.unb && past > 1) { capped += past - 1; past = 1; }   // v1.28.0 Unbreakable: 1 at most a hit
         total += past;
         if (past > 0) got++;
+        took++;   // v1.30.1: a hit that reached you (blocked or not)
         // v1.28.0 Thorns: each hit that reaches you (blocked or not) costs the foe your Thorns. A kill stops the move.
         if (f.thorns > 0) { var th = Math.min(f.hp, f.thorns); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
       }
@@ -1583,8 +1601,9 @@
       s.hp = Math.max(0, s.hp - total);
       ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
       if (capped) ev[ev.length - 1].capped = capped;
-      // v1.28.0 Grudge: +1 for each hit that got past your block, at most the max; none from a Mute move.
-      if (got && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, got); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
+      // v1.28.0 Grudge; v1.30.1: +1 for each hit you took, +2 for one past your block, at most the max; none from a Mute move.
+      var gw = (took - got) * D.GTUNE.grudgeHit + got * D.GTUNE.grudgePast;
+      if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
       // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
       if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
     } else if (mv.k === 'guard') { f.block = mv.n; ev.push({ k: 'guard', n: mv.n }); }

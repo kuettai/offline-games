@@ -127,14 +127,14 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Guardian** (v1.28.0; `D.CLASSES[3]`, `cls: 'guardian'`, opens with a run won as the Mage: `open: 0`, `openCls: 'mage'`,
   read from `wonM`): 28 health; weapon (locked first) + Shield, Taunt, Cleaver. Steel blue-grey icons (`--cls-guardian` #4a5b6c).
   The class def carries the numbers a later meta tree may change: `hp`, `grudgeStart` 0, `grudgeMax` 10, `thornsFade` 1,
-  `thornsMax` 4. **Grudge** (`f.grudge`, 0 each fight): +1 for each foe hit that gets past block (and Aura) in `D.endTurn`, cap
+  `thornsMax` 5 (v1.30.1; 4 before). **Grudge** (`f.grudge`, 0 each fight; v1.30.1): +1 for each foe hit that reaches you (`D.GTUNE.grudgeHit`), +2 instead when it gets past block (`grudgePast`) in `D.endTurn`, cap
   `D.grudgeMax` (Old Scar 15); none from a Mute move, none spent while Mute (`grudgeUse`). **Thorns** (`f.thorns`): each foe hit
   that reaches you (blocked or not; not dodged or mirrored) costs the foe your Thorns; a kill stops the move before you lose any
   health; -`thornsFade` at the end of each turn (after the foe move). **Taunt** (`taunt`, 1-3, rests 2 turns, `D.COOL.taunt` 3):
   `f.taunt`; `D.intent` turns a non-attack move into the foe's first attack (`firstHit`), with no status; the step still
-  advances. Weapons (`D.SHIELDS`, letters T/S/M/B, opened by Guardian wins `wonG`): Tower Shield (free; 4-6, block the die,
-  Thorns +1; + 3-6; ++ +1; carries the **Heavy Plate** curse `plate`: attack cards 1 less a hit, `f.plate` in `hitSize`),
-  Spiked Shield (1-3, block, Thorns +2; + Thorns +3; ++ 1-4), Grudge Mace (2-6, die + all Grudge; + any die; ++ +2),
+  advances. Weapons (`D.SHIELDS`, letters T/S/M/B, opened by Guardian wins `wonG`): Tower Shield (free; 4-6, v1.30.1: block the die -3 (1 at least),
+  Thorns +2; + 3-6; ++ +1; carries the **Heavy Plate** curse `plate`: attack cards 1 less a hit, `f.plate` in `hitSize`),
+  Spiked Shield (1-3, v1.30.1: block 1, Thorns the die +1; + the die +2; ++ 1-4), Grudge Mace (2-6, die + all Grudge; + any die; ++ +2),
   Shove Shield (`bash`; 1-3, block the die, deal your block, then half of it (round up) is used up, `D.GTUNE.shoveSpend`;
   + 1-4; ++ +2). Numbers in `D.GTUNE`. Pools `D.GPOOL` (Hide Coat, Hold Fast, Get Even, Herbs, Buckler) / `D.GRARE` (Hit Back,
   Bramble Wall, Unbreakable); artifact draw `D.GART_IDS3` (Lantern -> **Bark Plate** `bark`: Thorns +1 a turn; + Brace); Wolf
@@ -180,7 +180,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Archer codes are live from v1.23.0: never change what a code generates (maps, foes, rolls, reward offers); rule and number changes are fine.
 - **Statuses** (v1.21.0, rules 2 only; `D.FX` beside each foe's moves, same length, so maps are unchanged): Weak (your
   card hits -1 each), Clumsy (card block -1 a use; not Thick Boots / Iron Skin), Frozen (next turn one usable card,
-  `mix(seed, 9, floor, room, turn)`, takes no die). The number is your turns. Shown in the red box ("+ Weak 2") and as
+  `mix(seed, 9, floor, room, turn)`, takes no die; v1.30.1: never the locked slot-1 card, and `D.canAct` false lights End turn). The number is your turns. Shown in the red box ("+ Weak 2") and as
   chips by your health; a lifted die previews each card (`D.preview`: "4 ×2, Weak −1 each = 6").
 - **Restart** (v1.21.0, Pause in a fight, with a confirm): Restart turn / Restart battle put back the run as it was when
   the turn / fight began (`s.snapTurn`, `s.snapFight`, JSON in the save, so it works after a reload; seeded rolls come

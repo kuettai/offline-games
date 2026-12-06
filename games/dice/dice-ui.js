@@ -499,7 +499,7 @@
         var gx = D.grudgeMax(s);
         $('me-grudgebar').style.width = Math.round(100 * f.grudge / gx) + '%';
         $('me-grudge-n').innerHTML = '<b>' + f.grudge + '</b> / ' + gx;
-        $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': hits past your block add 1; Grudge Mace and Hit Back spend it');
+        $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Grudge Mace and Hit Back spend it');
       }
       if (mage) {
         $('me-manabar').style.width = Math.round(100 * f.mana / D.manaMax(f)) + '%';
@@ -600,6 +600,7 @@
       b.disabled = !D.canReroll(s);
       b.setAttribute('aria-label', 'Re-roll dice, ' + rn + ' left this fight');
       end.disabled = false;
+      if (!T) end.classList.toggle('tut-on', !D.canAct(s));   // v1.30.1: nothing else to do: End turn is lit
     }
   }
 
@@ -741,7 +742,7 @@
       say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
     } else if (first && s.cls === 'guardian' && !tipGSeen()) {
       setTipGSeen();
-      say('Guardian tip: each hit that gets past your block gives 1 Grudge. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack.');
+      say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack.');
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
@@ -974,7 +975,7 @@
     renderFight();
     renderTray(true);
     fx.forEach(function (fn) { fn(); });
-    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : ''));
+    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
   }
 
   // Grudge rose (v1.28.0): the meter pops once.

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.30.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.30.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.30.1', date: '2026-12-07', items: [
+      'Pip Climb fix: Freeze never hits your first card (your weapon or the Mage\u2019s well), so a Mage is never left with nothing to do.',
+      'Pip Climb: when nothing fits, End turn lights up and the message says so.',
+      'Pip Climb Guardian: each foe hit gives 1 Grudge, or 2 if it gets past your block. Thorns go up to 5.',
+      'Pip Climb Guardian: Spiked Shield blocks 1 and gives Thorns the die +1. Tower Shield blocks the die \u22123 and gives Thorns +2. Fights end sooner.'
+    ] },
     { version: 'v1.30.0', date: '2026-12-06', items: [
       'Pip Climb Mage, new: you roll 5 dice of 1-4 (purple triangles). Your staff and the Mana Well are now one card, your well.',
       'Pip Climb Mage: each well starts with its own spells. Oak mixes lightning and cold, Storm has lightning, Fire has Fireball, Rune has cold.',

@@ -1268,6 +1268,23 @@ async function drag(page, from, to) {
     await tapc('#end'); await p.waitForTimeout(350);
     st = await MS();
     check(st.fight.aura === 0 && st.hp === 18 && /Aura takes it all/.test(await p.textContent('#msg')) && st.fight.mana === 2 && st.fight.shock === 0, W + ' px the Bite hits the Aura; mana stays, Shock resets: ' + await p.textContent('#msg'));
+    // v1.30.1 softlock: a frozen well (a save from v1.30.0) at 0 mana leaves nothing to do; End turn is lit and works.
+    await mplay('RMO-12345');
+    await mset(`s.fight.frozen = 0; s.fight.mana = 0; s.fight.mute = 1; s.fight.rrLeft = 0; s.fight.trr = 0; s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.foe = 'slime'; s.fight.step = 1;`);
+    let t0 = (await MS()).fight.turn;
+    check(await p.locator('#gear .eq.frozen[data-c="0"]').count() === 1 && await p.locator('#end.tut-on').count() === 1 && !(await p.isDisabled('#end')), W + ' px a frozen well at 0 mana: End turn is lit');
+    await tapc('#end'); await p.waitForTimeout(400);
+    st = await MS();
+    check(st.fight.turn === t0 + 1 && st.fight.frozen === -1 && await p.locator('#end.tut-on').count() === 0, W + ' px End turn ends it; the well takes dice again');
+    // Freeze never picks the well now.
+    let wellFrozen = 0;
+    for (let k = 0; k < 4; k++) {
+      await p.evaluate(() => { const s = window.__dice.get(); s.fight.freeze = 1; s.fight.foe = 'slime'; s.fight.step = 1; });
+      await tapc('#end'); await p.waitForTimeout(250);
+      st = await MS();
+      if (st.fight.frozen === 0) wellFrozen++;
+    }
+    check(wellFrozen === 0 && /Your turn\./.test(await p.textContent('#msg')), W + ' px Freeze never picks the well (4 turns)');
     // Lightning (Storm Well): Jolt, Jolt, then Arc twice: Shock 3, 4: 2 + 2 + 6 + 8.
     await mplay('RMS-48213');
     await mset(`s.fight.mana = 15; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 60; s.hp = s.maxHp = 40;`);
@@ -1496,17 +1513,17 @@ async function drag(page, from, to) {
     check(await p.isVisible('#me-grudge') && (await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '0/10', W + ' px the Grudge meter shows 0/10');
     await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false;`);
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'block 3, Thorns +2', W + ' px Spiked Shield preview: ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'block 1, Thorns +4', W + ' px Spiked Shield preview (v1.30.1: block 1, Thorns the die +1): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
     await tapc('#gear .eq[data-c="0"]');
     const ta = await p.$eval('#gear .eq[aria-label^="Taunt"]', (e) => e.dataset.c);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${ta}"]`);
     let st = await GS();
-    check(st.fight.thorns === 3 && st.fight.taunt === true && (await p.textContent('#me-fx .thorns')) === 'Thorns 3' && (await p.textContent('#foe-fx')).includes('Taunted'), W + ' px Thorns 3 by your health, the foe Taunted');
+    check(st.fight.thorns === 5 && st.fight.taunt === true && (await p.textContent('#me-fx .thorns')) === 'Thorns 5' && (await p.textContent('#foe-fx')).includes('Taunted'), W + ' px Thorns 5 (the most) by your health, the foe Taunted');
     check(/Ready in 3/.test(await p.textContent(`#gear .eq[data-c="${ta}"]`)), W + ' px Taunt rests after use (ready on turn 4): ' + await p.textContent(`#gear .eq[data-c="${ta}"] .tagline`));
     await tapc('#end'); await p.waitForTimeout(400);
     st = await GS();
-    check(st.fight.hp === 24 && st.fight.grudge === 1 && st.fight.thorns === 2 && /Thorns! Cave Bat loses 6/.test(await p.textContent('#msg')) && /Grudge 1/.test(await p.textContent('#msg')), W + ' px end turn: Thorns hit back 3 x 2, one hit past block gives Grudge 1: ' + await p.textContent('#msg'));
-    check((await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '1/10' && (await p.getAttribute('#me-grudge', 'aria-label')).startsWith('Grudge 1 of 10'), W + ' px the meter reads 1/10');
+    check(st.fight.hp === 20 && st.fight.grudge === 4 && st.fight.thorns === 4 && /Thorns! Cave Bat loses 10/.test(await p.textContent('#msg')) && /Grudge 4/.test(await p.textContent('#msg')), W + ' px end turn: Thorns hit back 5 x 2, two hits past block give Grudge 2 each: ' + await p.textContent('#msg'));
+    check((await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '4/10' && (await p.getAttribute('#me-grudge', 'aria-label')).startsWith('Grudge 4 of 10'), W + ' px the meter reads 4/10');
     check(await sw() <= W, W + ' px Guardian fight fits');
     await gshot('v128-guardian-fight');
     // Taunt on a Guard move: the foe box says (Taunt) and shows the attack.
