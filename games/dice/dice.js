@@ -68,13 +68,16 @@
   D.mix = mix;
   // One die: k > 0 is the k-th "roll again" of that turn (Lucky Coin);
   // k = 100 + n is the n-th re-roll of the fight (die index i is the die you re-roll).
-  D.roll = function (seed, floor, node, turn, i, k) {
-    return 1 + Math.floor(mix(seed, 7, floor, node, turn, i, k || 0) / 4294967296 * 6);
+  // v1.30.0 sides: the faces of the die (the Mage rolls d4: 1-4); none = 6. Same draw, scaled.
+  D.roll = function (seed, floor, node, turn, i, k, sides) {
+    return 1 + Math.floor(mix(seed, 7, floor, node, turn, i, k || 0) / 4294967296 * (sides || 6));
   };
   // v1.29.0: the hero tree's re-roll (Lucky Roll) rolls on its own stream (11), never one a code makes.
-  D.rollT = function (seed, floor, node, turn, i, k) {
-    return 1 + Math.floor(mix(seed, 11, floor, node, turn, i, k || 0) / 4294967296 * 6);
+  D.rollT = function (seed, floor, node, turn, i, k, sides) {
+    return 1 + Math.floor(mix(seed, 11, floor, node, turn, i, k || 0) / 4294967296 * (sides || 6));
   };
+  // v1.30.0: the faces of a run's dice (the Mage: 4) and the dice it starts with (the Mage: 5).
+  D.sides = function (s) { return (s && D.cls(s.cls).sides) || 6; };
 
   // ---- danger levels: each keeps the rules before it and adds one ----
   // rr: re-rolls a fight at the start. mult: score multiplier. Level 6 is Zen (level 0 rules, cannot lose, no score).
@@ -134,11 +137,12 @@
   ];
   // v1.26.0 Mage staffs: M + staff letter (RMO- Oak, RMF- Fire, RMR- Rune, RMS- Storm). Staff letters
   // are only read after the M. Mage codes always play rules 3. Opened by Mage wins only (wonM).
+  // v1.30.0: the staff and the Mana Well are one card, the well (ids kept: codes and stats use them). kit: its spells.
   D.STAFFS = [
-    { ch: 'O', id: 'oak', cls: 'mage', name: 'Oak Staff', open: -1, rule: 'Each die in the Mana Well gives 1 more mana.' },
-    { ch: 'F', id: 'firestaff', cls: 'mage', name: 'Fire Staff', open: 0, rule: 'Fireball also burns 2. You start with Fireball, not Sap.' },
-    { ch: 'R', id: 'rune', cls: 'mage', name: 'Rune Staff', open: 1, rule: 'Sap and Cold Hand last 1 turn longer.' },
-    { ch: 'S', id: 'storm', cls: 'mage', name: 'Storm Staff', open: 2, rule: 'Every spell costs 1 less. Comes with Blood Price: each cast costs 1 health.' }
+    { ch: 'O', id: 'oak', cls: 'mage', name: 'Oak Well', open: -1, kit: ['arc', 'lance', 'ward'], rule: 'Each die gives 1 more mana. Arc, Frost Lance and Ward.' },
+    { ch: 'F', id: 'firestaff', cls: 'mage', name: 'Fire Well', open: 0, kit: ['fireball', 'flame', 'ward'], rule: 'Fire Coat burns 1 more. Fireball, Fire Coat and Ward.' },
+    { ch: 'R', id: 'rune', cls: 'mage', name: 'Rune Well', open: 1, kit: ['chill', 'lance', 'ward'], rule: 'Chill goes up to 4. Cold Hand, Frost Lance and Ward.' },
+    { ch: 'S', id: 'storm', cls: 'mage', name: 'Storm Well', open: 2, kit: ['spark', 'arc', 'ward'], rule: 'Jolt and Arc cost 1 less. Comes with Blood Price: each cast costs 1 health. Jolt, Arc and Ward.' }
   ];
   // v1.28.0 Guardian weapons: G + letter (RGT- Tower, RGS- Spiked, RGM- Grudge Mace, RGB- Shove Shield). The
   // letters are only read after the G. Guardian codes always play rules 3. Opened by Guardian wins only (wonG).
@@ -158,8 +162,9 @@
     { id: 'archer', ch: 'A', name: 'Archer', hp: 20, open: 0, kit: ['dodge', 'trap', 'step', 'nock'], weapons: D.BOWS, aim: true,
       rule: '20 health. A bow, Duck, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' },
     // v1.26.0: opens with a run won on level 2 or higher.
-    { id: 'mage', ch: 'M', name: 'Mage', hp: 18, open: 2, kit: ['well', 'spark', 'ward', 'hex'], weapons: D.STAFFS, mana: true, skillStart: 0, skillMax: 15, auraMax: 12,
-      rule: '18 health. Dice in the Mana Well give mana; spells cost mana and take no die. No block: Aura stays between turns.' },
+    // v1.30.0: 5 dice of 1-4; the kit comes with the well (D.STAFFS kit), so the class kit is empty.
+    { id: 'mage', ch: 'M', name: 'Mage', hp: 18, open: 2, kit: [], weapons: D.STAFFS, mana: true, skillStart: 0, skillMax: 15, auraMax: 12, dice: 5, sides: 4,
+      rule: '18 health. 5 dice of 1\u20134. Dice in your well give mana; spells cost mana and take no die. No block: Aura stays between turns.' },
     // v1.28.0: opens with a run won as the Mage (openCls: the class whose wins count; open: the level).
     // grudgeStart, grudgeMax, thornsFade, thornsMax: named here so a later meta tree can change them.
     { id: 'guardian', ch: 'G', name: 'Guardian', hp: 28, open: 0, openCls: 'mage', kit: ['shield', 'taunt', 'cleaver'], weapons: D.SHIELDS, grudge: true,
@@ -296,34 +301,34 @@
     smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [5, 6], cool: true, text: 'Dodge every hit of the next move', up: { need: [4, 6] } },
     quiver:   { name: 'Big Quiver', icon: 'quiver', kind: 'util', need: [1, 6], text: 'Keep {v} for next turn (a 2nd Aim)', up: { add: 1, text: 'Keep {v} for next turn, +1' } },
     magic:    { name: 'Magic Quiver', icon: 'magic', kind: 'atk', need: [1, 6], text: 'The die picks the arrow', up: { add: 1, text: 'The die picks the arrow, +1 damage' } },
-    // ---- Mage (v1.26.0) ----
-    // Staffs: the Mage's locked first card. Passive (staff: takes no die); + after the floor 1 boss, ++ after floor 2.
-    oak:      { name: 'Oak Staff', icon: 'oakstaff', kind: 'util', staff: true, text: 'Each die in the Mana Well: +1 mana',
-      up: { text: 'Each die in the Mana Well: +1 mana. A 6: +2 more' }, up2: { text: 'Each die in the Mana Well: +1 mana. A 6: +3 more' } },
-    firestaff: { name: 'Fire Staff', icon: 'firestaff', kind: 'atk', staff: true, text: 'Fireball also burns 2',
-      up: { text: 'Fireball costs 5 and burns 2' }, up2: { text: 'Fireball costs 5 and burns 3' } },
-    rune:     { name: 'Rune Staff', icon: 'runestaff', kind: 'def', staff: true, text: 'Sap and Cold Hand last 1 turn longer',
-      up: { text: 'Sap and Cold Hand cost 2 and last 1 turn longer' }, up2: { text: 'Sap and Cold Hand cost 2 and last 2 turns longer' } },
-    storm:    { name: 'Storm Staff', icon: 'stormstaff', kind: 'util', staff: true, text: 'Spells cost 1 less. Blood Price: 1 health a cast',
-      up: { text: 'Spells cost 1 less. No Blood Price on a turn a 6 went in the Mana Well' }, up2: { text: 'Spells cost 1 less. No Blood Price on a turn a 4+ went in the Mana Well' } },
-    // The Mana Well takes any number of dice a turn (per 99). The Mage's die cards: Mana Well, Focus, Herbs.
-    well:     { name: 'Mana Well', icon: 'well', kind: 'util', need: [1, 6], per: 99, well: true, text: 'Add {v} as mana', up: { text: 'Add {v} as mana. A 1\u20133 adds 1 more' } },
+    // ---- Mage (v1.26.0; v1.30.0 rework) ----
+    // The well (v1.30.0: staff and Mana Well in one): the Mage's locked first card. Takes any number of dice a
+    // turn (per 99), each adds its number as mana. + after the floor 1 boss, ++ after floor 2. Never at a camp.
+    oak:      { name: 'Oak Well', icon: 'oakstaff', kind: 'util', need: [1, 6], per: 99, well: true, text: 'Add {v}+1 as mana',
+      up: { text: 'Add {v}+1 as mana; a 4: +2' }, up2: { text: 'Add {v}+1 as mana; a 4: +3' } },
+    firestaff: { name: 'Fire Well', icon: 'firestaff', kind: 'util', need: [1, 6], per: 99, well: true, text: 'Add {v} as mana. Fire Coat burns 1 more',
+      up: { text: 'Add {v} as mana. Fire Coat burns 1 more. Fireball at 13 mana' }, up2: { text: 'Add {v} as mana. Fire Coat burns 1 more. Fireball at 11 mana' } },
+    rune:     { name: 'Rune Well', icon: 'runestaff', kind: 'util', need: [1, 6], per: 99, well: true, text: 'Add {v} as mana. Chill up to 4',
+      up: { text: 'Add {v} as mana. Chill up to 4. Sap 1 turn longer' }, up2: { text: 'Add {v} as mana. Chill up to 4. Sap 1 turn longer. Cold Crack leaves 1 Chill' } },
+    storm:    { name: 'Storm Well', icon: 'stormstaff', kind: 'util', need: [1, 6], per: 99, well: true, text: 'Add {v} as mana. Jolt and Arc cost 1 less. Blood Price',
+      up: { text: 'Add {v} as mana. Jolt and Arc cost 1 less. No Blood Price on a turn a 4 went in' }, up2: { text: 'Add {v} as mana. Jolt and Arc cost 1 less. No Blood Price on a turn a 3+ went in' } },
     focus:    { name: 'Focus', icon: 'focus', kind: 'util', need: [1, 6], text: 'Add {v}+{a} as mana', up: { text: 'Add {v}+{a} as mana' } },
-    // Spells (spell: true): tap to cast, no die, as often as your mana pays (Recast: once a turn).
-    // cost (up.cost: the +'s); {a} {b}: numbers from D.SPELL [base, +].
-    spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, cost: 3, text: 'Deal {a}' },
+    // Spells (spell: true): tap to cast, no die. per: casts a turn (none: as often as mana pays). Recast counts too.
+    // cost (up.cost: the +'s); {a} {b}: numbers from D.SPELL [base, +]. bolt: a lightning spell (Shock, Storm Well).
+    // all: spends all your mana (Overload, Fireball; one of the two a turn).
+    spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, bolt: true, cost: 3, per: 2, text: 'Shock +1, deal {a}' },
+    arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, bolt: true, cost: 4, per: 4, text: 'Shock +1, then hit twice for your Shock', up: { text: 'Shock +1, then hit twice for your Shock +1' } },
     hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak {a} turns: its hits deal 1 less' },
     ward:     { name: 'Ward', icon: 'ward', kind: 'def', spell: true, cost: 4, text: '+{a} Aura' },
-    fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 9, text: 'Deal {a}' },
-    chill:    { name: 'Cold Hand', icon: 'chill', kind: 'def', spell: true, cost: 3, text: 'The foe\u2019s next attack: 1 hit fewer, or 2 less if it hits once',
-      up: { text: 'The foe\u2019s next 2 attacks: 1 hit fewer, or 2 less if it hits once' } },
-    lance:    { name: 'Frost Lance', icon: 'lance', kind: 'atk', spell: true, cost: 5, text: 'Deal {a}' },
-    arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, cost: 4, text: 'Deal {a} twice' },
-    barrier:  { name: 'Barrier', icon: 'barrier', kind: 'def', spell: true, cost: 5, text: '+{a} Aura' },
+    fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 0, all: true, full: true, per: 1, text: 'At full mana: spend it all. Deal {a}, burn 5' },
+    flame:    { name: 'Fire Coat', icon: 'flameshield', kind: 'def', types: ['def', 'atk'], spell: true, cost: 3, per: 2, text: '+{a} Aura. The foe burns now. If it attacks: burn +1' },
+    chill:    { name: 'Cold Hand', icon: 'chill', kind: 'def', spell: true, cost: 3, text: 'Chill +1', up: { cost: 2 } },
+    lance:    { name: 'Frost Lance', icon: 'lance', kind: 'atk', spell: true, cost: 6, text: 'Deal {a}, Chill +1' },   // v1.30.0 tuning: 6 (design 5)
+    shatter:  { name: 'Cold Crack', icon: 'shatter', kind: 'atk', spell: true, cost: 6, per: 1, text: 'Deal {a} per Chill, then clear Chill' },
     siphon:   { name: 'Siphon', icon: 'siphon', kind: 'atk', types: ['atk', 'def'], spell: true, cost: 4, text: 'Deal {a}, heal {b}' },
     mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 4, text: 'The foe\u2019s next hit is sent back at it', up: { cost: 3 } },
-    overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
-    echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 2, per: 1, text: 'Cast your last spell again, free', up: { cost: 1 } },
+    overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, per: 1, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
+    echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
     tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}, Thorns +1', up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}+1, Thorns +1' } },
@@ -343,12 +348,15 @@
     unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } }
   };
   // Mage spell numbers [base, +] (tools/dice-sim.js tunes them). siphon: [deal, heal] each.
-  // v1.26.0 tuning (bot, 500 codes, rules 3, L0): the design costs (Jolt 2, Ward 3, Fireball 6 for 10, Frost Lance 4, Arc 3,
-  // Siphon 3) won 77-86% with Oak, Fire and Rune; now Jolt 3, Ward 4, Fireball 9 for 6 (+: 9), Frost Lance 5, Arc 4, Siphon 4.
-  D.SPELL = { spark: [3, 4], hex: [2, 3], ward: [4, 6], fireball: [6, 9], chill: [1, 2], lance: [5, 7], arc: [2, 3], barrier: [7, 9],
-    siphon: [[3, 2], [4, 3]], focus: [2, 3], overload: [0, 3] };
-  D.FIRE_COST = 5;          // Fireball with the Fire Staff+ / ++
-  D.RUNE_COST = 2;          // Sap and Cold Hand with the Rune Staff+ / ++
+  // v1.30.0 tuning (bot, 500 codes, L0): the design's Frost Lance 5 mana put the Oak Well at 56%: 6 now; Blood Price
+  // 1 a cast with no cap left the Storm Well 8% at L3: 3 a turn at most now (D.BLOOD_MAX).
+  // v1.30.0 Mage rework: Jolt 2 (Shock), Fireball 10 at full mana (+ burn 5), Fire Coat Aura, Frost Lance 4,
+  // Cold Crack 4 a Chill, Siphon heal 2 (+: 3).
+  D.SPELL = { spark: [2, 3], hex: [2, 3], ward: [4, 6], fireball: [10, 14], lance: [4, 6], flame: [1, 2], shatter: [4, 5],
+    siphon: [[3, 2], [3, 3]], focus: [2, 3], overload: [0, 3] };
+  D.CHILL_MAX = 3;          // Chill on a foe (the Rune Well: 4)
+  D.FIREBALL_BURN = 5;      // Fireball's burn (the cap D.FIRE_MAX holds it)
+  D.FIRE_AT = [0, 13, 11];  // Fire Well + / ++: Fireball at this much mana (base: full mana)
   // Magic Quiver: the die picks the arrow. dmg: base damage (null = half the die, round up).
   D.MAGIC = [
     { lo: 1, hi: 2, name: 'Steel Arrow', dmg: 5, text: 'Deal 5 through Guard' },
@@ -370,7 +378,8 @@
   D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling'];
   D.ARARE = ['volley', 'smoke', 'quiver', 'magic'];
   // Mage runs (v1.26.0, APPEND ONLY): their own pools, like the Archer's (a keyed chest: rare, not upgraded).
-  D.MPOOL = ['chill', 'lance', 'arc', 'barrier', 'focus', 'siphon', 'herbs'];
+  // v1.30.0: Barrier gone, Fire Coat and Cold Crack in; Jolt and Sap too (each well starts with other spells).
+  D.MPOOL = ['chill', 'lance', 'arc', 'flame', 'focus', 'siphon', 'herbs', 'shatter', 'spark', 'hex'];
   D.MRARE = ['fireball', 'mirror', 'overload', 'echo'];
   // Guardian runs (v1.28.0, APPEND ONLY): their own pools (a keyed chest: rare, not upgraded). Buckler is shared.
   D.GPOOL = ['hide', 'hold', 'spite', 'herbs', 'buckler'];
@@ -380,7 +389,7 @@
     if (id === 'herbs' || !CARDS[id]) return '';
     if (isShield(id) || id === 'taunt' || D.GPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.GRARE.indexOf(id) >= 0) return 'guardian';
     if (isBow(id) || D.CLASSES[1].kit.indexOf(id) >= 0 || D.APOOL.indexOf(id) >= 0 || D.ARARE.indexOf(id) >= 0) return 'archer';
-    if (isStaff(id) || CARDS[id].spell || CARDS[id].well || id === 'focus') return 'mage';
+    if (CARDS[id].spell || CARDS[id].well || id === 'focus') return 'mage';
     return 'warrior';
   };
 
@@ -396,8 +405,8 @@
     return { id: g.id, up: !!g.up, lv: lv, name: c.name + (lv === 2 ? '++' : lv ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
       need: u.need || c.need, per: u.per || c.per || (c.spell ? 99 : 1), once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
-      // v1.26.0 Mage: a spell (cost, all: Overload), a staff (passive), the Mana Well.
-      spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, staff: !!c.staff, well: !!c.well, sp: spellNums(g.id, lv),
+      // v1.26.0 Mage: a spell (cost, all: all mana), the well. v1.30.0: bolt (lightning), full (Fireball), half (Recast).
+      spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, well: !!c.well, bolt: !!c.bolt, full: !!c.full, half: !!c.half, sp: spellNums(g.id, lv),
       text: treeText(g.id, lv, s, spellText(g.id, lv, u.text || c.text)) };
   }
   // v1.29.0: card text with the run's hero tree perks in it (Hot Torch, Long Trap, Low Duck).
@@ -420,7 +429,7 @@
   D.cardTypes = function (g) { return cardOf(typeof g === 'string' ? { id: g } : g).types; };
   D.typesText = function (g) { return D.cardTypes(g).map(function (t) { return D.TYPES[t].name; }).join(' and '); };
   D.needText = function (need) {
-    if (!need) return '';   // a spell or a staff (v1.26.0) takes no die
+    if (!need) return '';   // a spell (v1.26.0) takes no die
     if (Array.isArray(need) && need.length > 2) return need[0] === 1 && need[1] === 3 ? '1,3+' : need.join(',');
     if (need === 'odd') return 'odd';
     if (need === 'even') return 'even';
@@ -470,8 +479,8 @@
     heart:    { name: 'Old Scar', cls: 'guardian', text: 'Your Grudge can go up to 15, not 10, and half of it (round down) carries on to the next fight.' },
     bark:     { name: 'Bark Plate', guardian: true, text: 'Thorns +1 at the start of each of your turns.' },
     plate:    { name: 'Heavy Plate', curse: true, text: 'Curse: your attack cards deal 1 less on each hit. Comes with the Tower Shield.' },
-    // A curse on every Storm Staff run.
-    blood:    { name: 'Blood Price', curse: true, text: 'Curse: each spell you cast costs 1 health. Comes with the Storm Staff.' },
+    // A curse on every Storm Well run.
+    blood:    { name: 'Blood Price', curse: true, text: 'Curse: each spell you cast costs 1 health (3 a turn at most). Comes with the Storm Well.' },
     // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
     hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' },
     // v1.23.1: a curse on every Crossbow run (any level).
@@ -562,7 +571,7 @@
     weak:   { name: 'Weak', text: 'Your hits deal 1 less each.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
     freeze: { name: 'Frozen', text: 'One card is frozen this turn.' },
-    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mana Well gives half mana, the Guardian gets and spends no Grudge.' }
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana, the Guardian gets and spends no Grudge.' }
   };
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
@@ -652,11 +661,11 @@
   D.newRun = function (code, now) {
     var c = D.parseCode(code);
     if (!c) return null;
-    var k = D.cls(c.cls), kit = k.kit.map(function (id) { return id === 'hex' && c.weapon === 'firestaff' ? 'fireball' : id; });   // v1.26.0 Fire Staff: Fireball, not Sap
+    var k = D.cls(c.cls), kit = (D.weapon(c.weapon).kit || k.kit).slice();   // v1.30.0: a Mage's kit comes with its well
     return {
       v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, cls: c.cls, weapon: c.weapon, rules: c.rules,
       floor: 1, at: -1, path: [[]], phase: 'map',
-      hp: k.hp, maxHp: k.hp, dice: D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice)
+      hp: k.hp, maxHp: k.hp, dice: k.dice || D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice); v1.30.0 the Mage 5
       // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
       arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : c.weapon === 'storm' ? ['blood'] : c.weapon === 'tower' ? ['plate'] : [], boneUsed: false,
       gear: [c.weapon].concat(kit).map(function (id) { return { id: id, up: false }; }),
@@ -791,6 +800,7 @@
       if (s.tree) f.manaCap = D.skillMax(s);
       f.mana = Math.min(D.manaMax(f), (has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0) + D.skillStart(s));
       f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
+      f.shock = 0; f.flame = 0; f.allT = 0;   // v1.30.0: Shock and Fire Coat casts (this turn), the turn of the last all-mana spell
     }
     s.pearl = 0;
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
@@ -809,7 +819,7 @@
   function rollFor(s, turn, i, k) {
     var f = s.fight;
     if (f.fixed) { var row = f.fixed[(turn - 1) % f.fixed.length]; return row[i % row.length]; }
-    return D.roll(s.seed, s.floor, s.at, turn, i, k);
+    return D.roll(s.seed, s.floor, s.at, turn, i, k, D.sides(s));
   }
   function startTurn(s) {
     var f = s.fight;
@@ -827,11 +837,11 @@
     f.hex = 0; f.sling = false;
     f.dice = [];
     for (var i = 0; i < n; i++) f.dice.push({ v: rollFor(s, f.turn, i, 0), on: -1 });
-    if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(6, f.dice[0].v + 1);
+    if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(D.sides(s), f.dice[0].v + 1);
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
     if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
-    if (f.mana != null) f.wellTop = 0;   // v1.26.0 Storm Staff +: the highest die in the Mana Well this turn
+    if (f.mana != null) { f.wellTop = 0; f.shock = 0; f.flame = 0; f.blood = 0; }   // v1.26.0 Storm Well +: the highest die in the well this turn; v1.30.0 Shock
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
     f.lb = {}; f.vol = {};
     if (f.nock && f.nock.until < f.turn) f.nock = null;
@@ -847,7 +857,7 @@
     if (f.freeze > 0) {
       f.freeze--;
       var can = [];
-      s.gear.forEach(function (g, c) { if (!D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c]) && !CARDS[g.id].staff) can.push(c); });   // a staff takes nothing to freeze
+      s.gear.forEach(function (g, c) { if (!D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c])) can.push(c); });
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
     if (!f.fixed) s.snapTurn = snap(s);
@@ -899,7 +909,7 @@
     if (taunted) o.taunt = true;
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
     if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
-    // v1.26.0 Cold Hand: the next attack hits once fewer, or a single hit deals 2 less. A guard waits.
+    // v1.26.0 Cold Hand; v1.30.0 Chill: each attack uses 1 Chill: it hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
     var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
@@ -913,7 +923,7 @@
     else if (i.k === 'heal') t = i.name + ': heal ' + i.n;
     else t = i.name + ': you roll 1 die less';
     if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' || k === 'mute' ? '' : ' ' + i.fx[k]);
-    if (i.chill) t += ' (Cold Hand)';
+    if (i.chill) t += ' (Chill)';
     if (i.taunt) t += ' (Taunt)';
     return i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
@@ -966,7 +976,6 @@
     if (die.on >= 0) return 'That die is used.';
     var cd = cardOf(g, s);
     if (cd.spell) return cd.name + ' is a spell: it takes no die. Tap it to cast.';
-    if (cd.staff) return 'The ' + cd.name + ' takes no die. It works all the time.';
     if (cd.once && f.spent[c]) return cd.name + ' works once a fight.';
     var back = D.thrownLeft(f, c);
     if (back) return cd.name + ' is thrown. ' + (back > D.THROW_BACK ? 'It is gone for this fight.' : 'It is back in ' + back + (back === 1 ? ' turn.' : ' turns.'));
@@ -1016,7 +1025,7 @@
     var tr = !(f.rrLeft > 0);
     if (tr) { f.trr--; f.trrN = (f.trrN || 0) + 1; } else { f.rrLeft--; f.rrN++; }
     var out = list.map(function (d, j) {
-      var v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : tr ? D.rollT(s.seed, s.floor, s.at, f.turn, d, f.trrN) : D.roll(s.seed, s.floor, s.at, f.turn, d, 100 + f.rrN);
+      var v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : tr ? D.rollT(s.seed, s.floor, s.at, f.turn, d, f.trrN, D.sides(s)) : D.roll(s.seed, s.floor, s.at, f.turn, d, 100 + f.rrN, D.sides(s));
       var was = f.dice[d].v;
       f.dice[d].v = v;
       return { d: d, from: was, v: v };
@@ -1061,14 +1070,19 @@
   // v1.29.0: the cap is the fight's (f.manaCap, Deep Well), else D.MANA_MAX.
   D.manaMax = function (f) { return (f && f.manaCap) || D.MANA_MAX; };
   function addMana(f, n) { var a = Math.max(0, Math.min(n, D.manaMax(f) - f.mana)); f.mana += a; return a; }
-  // What a die in the Mana Well gives: the die, +1 with the Oak Staff (a 6: +2 more on the +, +3 on the ++),
-  // +1 for a 1-3 on Mana Well+. Mute: half (round down).
+  // What a die in the well gives (v1.30.0): the die; the Oak Well +1 (+: a 4 gives +2; ++: a 4 gives +3).
+  // Mute: half (round down).
   D.wellGain = function (s, c, v) {
-    var f = s.fight, n = v, st = s.gear[0], lv = st && st.id === 'oak' ? upLv(st) + 1 : 0;
-    if (lv) n += 1 + (v === 6 && lv > 1 ? lv : 0);
-    if (s.gear[c] && s.gear[c].up && v <= 3) n += 1;
+    var f = s.fight, n = v, g = s.gear[c], lv = g && g.id === 'oak' ? upLv(g) : -1;
+    if (lv >= 0) n += v === 4 && lv ? 1 + lv : 1;
     return f && f.mute > 0 ? Math.floor(n / 2) : n;
   };
+  // v1.30.0: the run's well (its first card) and its level (-1: none), for the well's spell rules.
+  function wellLv(s, id) { var g = s.gear[0]; return g && g.id === id ? upLv(g) : -1; }
+  D.wellLv = wellLv;
+  // Chill on a foe: 3 at most (the Rune Well: 4).
+  D.chillMax = function (s) { return D.CHILL_MAX + (wellLv(s, 'rune') >= 0 ? 1 : 0); };
+  function addChill(s, f, n) { var a = Math.max(0, Math.min(n, D.chillMax(s) - (f.chill || 0))); f.chill = (f.chill || 0) + a; return a; }
 
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
   // A kill from any card ends the fight here (winFight sets s.fight = null), so an event
@@ -1086,7 +1100,7 @@
     var fu = f.fury > 0 && !(f.mute > 0) && cd.types.indexOf('atk') >= 0 ? D.furyDmg(s) : 0;   // v1.26.0: none while Mute
     if (fu) { f.fury = 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu }); }
     if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev);
-    else if (id === 'well') {
+    else if (cd.well) {
       var wg = D.wellGain(s, c, v);
       f.wellTop = Math.max(f.wellTop || 0, v);
       ev.push({ k: 'mana', n: addMana(f, wg), got: wg, total: f.mana, mute: f.mute > 0 });
@@ -1152,7 +1166,7 @@
     else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, v + cd.add) });   // cd.add: 1 under rules 1 and on Herbs+ (v1.26.0)
     else if (id === 'coin') {
       f.rr++;
-      f.dice.push({ v: f.fixed ? ((v % 6) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 50 + f.rr, f.rr), on: -1, from: d });
+      f.dice.push({ v: f.fixed ? ((v % 6) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 50 + f.rr, f.rr, D.sides(s)), on: -1, from: d });
       ev.push({ k: 'reroll', n: f.dice[f.dice.length - 1].v });
     } else if (id === 'stone') {
       f.dice.push({ v: Math.min(6, v + 1 + cd.add), on: -1, from: d });
@@ -1222,27 +1236,47 @@
     return { ok: true, ev: ev };
   };
 
-  // ---- spells (v1.26.0, the Mage): tap a spell card to cast it; it costs mana and takes no die ----
-  // What spell c costs now: the card's cost; Fire Staff+ Fireball 5; Rune Staff+ Sap and Cold Hand 2;
-  // the Storm Staff 1 less; Spell Ink 1 less on the first spell of the fight. Never below 0. Overload: all your mana.
+  // ---- spells (v1.26.0, the Mage; v1.30.0 rework): tap a spell card to cast it; it costs mana and takes no die ----
+  // What spell c costs now: the card's cost; the Storm Well: Jolt and Arc 1 less; Spell Ink 1 less on the first
+  // spell of the fight. Never below 0. Overload and Fireball: all your mana. Recast: half the mana your last spell
+  // cost (round down; +: 1 less).
   D.spellCost = function (s, c) {
-    var f = s.fight, cd = cardOf(s.gear[c]), st = s.gear[0], sl = st ? upLv(st) : 0, n = cd.cost;
+    var f = s.fight, cd = cardOf(s.gear[c]), n = cd.cost;
     if (!cd.spell) return 0;
     if (cd.all) return f ? f.mana : 0;
-    if (cd.id === 'fireball' && st && st.id === 'firestaff' && sl >= 1) n = Math.min(n, D.FIRE_COST);
-    if ((cd.id === 'hex' || cd.id === 'chill') && st && st.id === 'rune' && sl >= 1) n = Math.min(n, D.RUNE_COST);
-    if (st && st.id === 'storm') n--;
+    if (cd.half) n = f && f.last ? Math.floor((f.last.cost || 0) / 2) - (cd.lv ? 1 : 0) : 0;
+    if (cd.bolt && wellLv(s, 'storm') >= 0) n--;
     if (has(s, 'ink') && f && !f.inked) n--;
     return Math.max(0, n);
   };
-  // Blood Price (the Storm Staff's curse): 1 health a cast, but not on a turn the Mana Well took a 6
-  // (Storm Staff+) or a 4+ (Storm Staff++).
+  // Fireball: the mana it needs (full mana; the Fire Well + 13, ++ 11).
+  D.fireNeed = function (s) {
+    var lv = wellLv(s, 'firestaff'), full = D.manaMax(s.fight);
+    return lv >= 1 ? Math.min(full, D.FIRE_AT[lv]) : full;
+  };
+  // The small box on a spell now (v1.30.0): '3 mana', 'all mana', 'full mana' (Fireball), 'half' (Recast before a spell).
+  D.costBox = function (s, c) {
+    var cd = cardOf(s.gear[c]), f = s.fight;
+    if (cd.full) return D.fireNeed(s) >= D.manaMax(f) ? 'full mana' : D.fireNeed(s) + '+ mana';
+    if (cd.all) return 'all mana';
+    if (cd.half && !(f && f.last)) return 'half';
+    return D.spellCost(s, c) + ' mana';
+  };
+  // Blood Price (the Storm Well's curse): 1 health a cast, but not on a turn the well took a 4
+  // (Storm Well+) or a 3+ (Storm Well++). v1.30.0 tuning: D.BLOOD_MAX a turn at most (f.blood: paid this turn).
+  D.BLOOD_MAX = 3;
   D.bloodCost = function (s) {
-    var f = s.fight, st = s.gear[0], sl = st && st.id === 'storm' ? upLv(st) : 0;
+    var f = s.fight, sl = wellLv(s, 'storm');
     if (!has(s, 'blood')) return 0;
-    if (f && ((sl === 1 && f.wellTop >= 6) || (sl === 2 && f.wellTop >= 4))) return 0;
+    if (f && ((sl === 1 && f.wellTop >= 4) || (sl === 2 && f.wellTop >= 3))) return 0;
+    if (f && (f.blood || 0) >= D.BLOOD_MAX) return 0;
     return 1;
   };
+  // The card a cast acts as: Recast acts as your last spell.
+  function castCard(s, c) {
+    var cd = cardOf(s.gear[c]), f = s.fight;
+    return cd.half && f && f.last ? cardOf(f.last.g) : cd;
+  }
   // '' or why spell c cannot be cast now.
   D.cantCast = function (s, c) {
     var f = s.fight, g = s.gear[c];
@@ -1250,11 +1284,17 @@
     var cd = cardOf(g);
     if (!cd.spell) return cd.name + ' is not a spell.';
     if (f.frozen === c) return cd.name + ' is frozen this turn.';
-    if ((f.uses[c] || 0) >= cd.per) return cd.name + ' is cast this turn already.';
+    if ((f.uses[c] || 0) >= cd.per) return cd.name + (cd.per === 1 ? ' is cast this turn already.' : ': ' + cd.per + ' casts a turn at most.');
+    if (cd.half && !f.last) return cd.name + ': no spell cast yet this fight.';
+    // v1.30.0 Recast counts as a cast of your last spell: its own limit holds.
+    var as = castCard(s, c), lc = cd.half ? f.last.c : c;
+    if (cd.half && (f.uses[lc] || 0) >= as.per) return cd.name + ': ' + as.name + (as.per === 1 ? ' is cast this turn already.' : ' is cast ' + as.per + ' times this turn already.');
+    if (as.all && f.allT === f.turn) return cd.name + ': one all-mana spell a turn (Fireball or Overload).';
     var n = D.spellCost(s, c);
+    if (cd.full && f.mana < D.fireNeed(s)) return cd.name + ' needs ' + (D.fireNeed(s) >= D.manaMax(f) ? 'full mana (' + D.fireNeed(s) + ')' : D.fireNeed(s) + ' mana') + '. You have ' + f.mana + '.';
     if (cd.all && f.mana < 1) return cd.name + ' needs mana. You have none.';
     if (f.mana < n) return cd.name + ' needs ' + n + ' mana. You have ' + f.mana + '.';
-    if (cd.id === 'echo' && !f.last) return cd.name + ': no spell cast yet this fight.';
+    if (as.id === 'shatter' && !(f.chill > 0)) return cd.name + ' needs Chill on the foe.';
     if (D.bloodCost(s) && s.hp <= 1) return 'Blood Price: a cast would take your last health.';
     return '';
   };
@@ -1268,37 +1308,61 @@
     f.inked = true;
     f.casts = (f.casts || 0) + 1;
     ev.push({ k: 'cast', name: cd.name, cost: n, total: f.mana });
-    if (bc) { s.hp = Math.max(1, s.hp - bc); ev.push({ k: 'blood', n: bc }); }
-    if (cd.id === 'echo') {
-      var last = f.last;
-      ev.push({ k: 'echo', name: cardOf(last.g).name });
-      spellFx(s, f, cardOf(last.g), last.n, ev);
+    if (bc) { s.hp = Math.max(1, s.hp - bc); f.blood = (f.blood || 0) + bc; ev.push({ k: 'blood', n: bc }); }
+    if (cd.half) {
+      var last = f.last, lc = cardOf(last.g);
+      f.uses[last.c] = (f.uses[last.c] || 0) + 1;   // counts toward the spell's own casts a turn
+      ev.push({ k: 'echo', name: lc.name });
+      if (lc.all) f.allT = f.turn;
+      spellFx(s, f, lc, last.n, ev);
     } else {
       var all = cd.all ? n : 0;
-      f.last = { g: { id: cd.id, up: s.gear[c].up }, n: all };
+      f.last = { g: { id: cd.id, up: s.gear[c].up }, n: all, cost: n, c: c };
+      if (cd.all) f.allT = f.turn;
       spellFx(s, f, cd, all, ev);
     }
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
   };
-  // What a spell does (cd: its card; all: the mana an Overload spent).
+  // What a spell does (cd: its card; all: the mana an Overload or Fireball spent).
   function spellFx(s, f, cd, all, ev) {
-    var id = cd.id, sp = cd.sp, st = s.gear[0], sl = st ? upLv(st) : 0;
-    if (id === 'spark' || id === 'lance') ev.push({ k: 'dmg', n: hitFoe(f, sp) });
-    else if (id === 'fireball') {
-      ev.push({ k: 'dmg', n: hitFoe(f, sp) });
-      if (st && st.id === 'firestaff') arrowBurn(f, sl >= 2 ? 3 : 2, ev);
+    var id = cd.id, sp = cd.sp;
+    if (id === 'spark') { f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock }); ev.push({ k: 'dmg', n: hitFoe(f, sp) }); }
+    else if (id === 'arc') {
+      // Shock +1, then two hits of your Shock (Arc+: +1 each). 1, 2, 3 Arcs in a turn: 2, 6, 12 in all.
+      f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock });
+      var ah = f.shock + (cd.lv ? 1 : 0), a1 = hitFoe(f, ah), a2 = hitFoe(f, ah);
+      ev.push({ k: 'dmg', n: a1 + a2, hits: 2 });
     }
-    else if (id === 'arc') { var a1 = hitFoe(f, sp), a2 = hitFoe(f, sp); ev.push({ k: 'dmg', n: a1 + a2, hits: 2 }); }
+    else if (id === 'lance') { ev.push({ k: 'dmg', n: hitFoe(f, sp) }); ev.push({ k: 'chill', n: addChill(s, f, 1), total: f.chill }); }
+    else if (id === 'chill') ev.push({ k: 'chill', n: addChill(s, f, 1), total: f.chill });
+    else if (id === 'shatter') {
+      var k = f.chill || 0;
+      ev.push({ k: 'dmg', n: hitFoe(f, sp * k), chill: k });
+      f.chill = wellLv(s, 'rune') >= 2 && k ? 1 : 0;   // Rune Well++: 1 Chill stays
+      ev.push({ k: 'shatter', n: k, total: f.chill });
+    }
+    else if (id === 'fireball') { ev.push({ k: 'dmg', n: hitFoe(f, sp) }); arrowBurn(f, D.FIREBALL_BURN, ev); }
+    else if (id === 'flame') {
+      // Fire Coat: Aura; the foe burns now (then burn drops 1); burn +1 a cast this turn if the foe attacks (endTurn).
+      ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp - (f.clumsy > 0 ? 1 : 0))), total: f.aura });
+      if (f.burn > 0) {
+        var bt = Math.min(f.burn, f.hp);
+        f.hp -= bt; f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn);
+        ev.push({ k: 'burned', n: bt, left: f.burn, now: true });
+      }
+      f.flame = (f.flame || 0) + 1;
+      ev.push({ k: 'flame', n: f.flame * D.flameBurn(s) });
+    }
     else if (id === 'siphon') { ev.push({ k: 'dmg', n: hitFoe(f, sp[0]) }); ev.push({ k: 'heal', n: heal(s, sp[1]) }); }
     else if (id === 'overload') ev.push({ k: 'dmg', n: hitFoe(f, Math.floor(all * 1.5) + sp) });
-    else if (id === 'ward' || id === 'barrier') ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp - (f.clumsy > 0 ? 1 : 0))), total: f.aura });
-    else if (id === 'hex') { var ht = sp + (st && st.id === 'rune' ? Math.max(1, sl) : 0); f.fweak = Math.max(f.fweak || 0, ht); ev.push({ k: 'sap', n: ht }); }
-    else if (id === 'chill') { var ct = sp + (st && st.id === 'rune' ? Math.max(1, sl) : 0); f.chill = Math.max(f.chill || 0, ct); ev.push({ k: 'chill', n: ct }); }
+    else if (id === 'ward') ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp - (f.clumsy > 0 ? 1 : 0))), total: f.aura });
+    else if (id === 'hex') { var ht = sp + (wellLv(s, 'rune') >= 1 ? 1 : 0); f.fweak = Math.max(f.fweak || 0, ht); ev.push({ k: 'sap', n: ht }); }
     else if (id === 'mirror') { f.mirror = true; ev.push({ k: 'mirror' }); }
   }
-  // Rune Staff: Sap and Cold Hand last 1 longer (base and +), 2 longer (++): Math.max(1, sl) is 1, 1, 2.
-  // What spell c would do now, in short words ('Deal 10, burn +2'), or ''.
+  // Fire Coat: the burn each cast this turn adds if the foe attacks (the Fire Well: 1 more).
+  D.flameBurn = function (s) { return 1 + (wellLv(s, 'firestaff') >= 0 ? 1 : 0); };
+  // What spell c would do now, in short words ('Deal 10, burn +5'), or ''.
   D.castPreview = function (s, c) {
     if (D.cantCast(s, c)) return '';
     var t = JSON.parse(JSON.stringify(s)), weak = t.fight.weak > 0;
@@ -1306,11 +1370,14 @@
     var r = D.cast(t, c), dmg = 0, out = [];
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') dmg += e.n;
+      else if (e.k === 'burned') dmg += e.n;
       else if (e.k === 'aura') out.push('+' + e.n + ' Aura');
       else if (e.k === 'burn') out.push('burn +' + e.n);
       else if (e.k === 'heal') out.push('heal ' + e.n);
       else if (e.k === 'sap') out.push('foe Weak ' + e.n);
-      else if (e.k === 'chill') out.push('Cold Hand ' + e.n);
+      else if (e.k === 'chill') out.push('Chill ' + e.total);
+      else if (e.k === 'shock') out.push('Shock ' + e.n);
+      else if (e.k === 'flame') out.push('if it attacks: burn +' + e.n);
       else if (e.k === 'mirror') out.push('the next hit goes back');
       else if (e.k === 'blood') out.push('\u22121 health');
     });
@@ -1509,7 +1576,7 @@
         // v1.28.0 Thorns: each hit that reaches you (blocked or not) costs the foe your Thorns. A kill stops the move.
         if (f.thorns > 0) { var th = Math.min(f.hp, f.thorns); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
       }
-      if (mv.chill) f.chill--;   // Cold Hand: used on this attack
+      if (mv.chill) f.chill--;   // Chill: 1 used on this attack
       if (back) ev.push({ k: 'mirrored', n: back, name: mv.name });
       if (thorn) ev.push({ k: 'thorned', n: thorn, name: mv.name });
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
@@ -1524,6 +1591,8 @@
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
     else if (mv.k === 'hex') { f.hex = 1; ev.push({ k: 'hex' }); }
+    // v1.30.0 Fire Coat: the foe attacked (not stuck in the net): burn +1 for each cast this turn (Fire Well: +2).
+    if (mv.k === 'hit' && !mv.stun && f.flame > 0) arrowBurn(f, f.flame * D.flameBurn(s), ev);
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
@@ -1630,11 +1699,10 @@
     for (var i = 0; i < s.gear.length; i++) if (s.gear[i].id === id) return i;
     return -1;
   }
-  // What the small box on a card says (v1.26.0): the dice it takes, or a spell's mana cost, or 'staff'.
+  // What the small box on a card says (v1.26.0): the dice it takes, or a spell's mana cost (out of a fight).
   D.costText = function (g) {
     var c = cardOf(g);
-    if (c.spell) return c.all ? 'all mana' : c.cost + ' mana';
-    if (c.staff) return 'staff';
+    if (c.spell) return c.full ? 'full mana' : c.all ? 'all mana' : c.half ? 'half' : c.cost + ' mana';
     return D.needText(c.need);
   };
   // s (optional): the run, for card text that differs by rules (Herbs under rules 1).

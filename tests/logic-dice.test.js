@@ -1278,7 +1278,9 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util', 'siphon': 'atk+def', 'siphon+': 'atk+def',
     // v1.28.0 Guardian
     'tower': 'def+atk', 'tower+': 'def+atk', 'spiked': 'def+atk', 'spiked+': 'def+atk', 'bash': 'atk+def', 'bash+': 'atk+def',
-    'taunt': 'def+atk', 'taunt+': 'def+atk', 'bramble': 'def+atk', 'bramble+': 'def+atk' });
+    'taunt': 'def+atk', 'taunt+': 'def+atk', 'bramble': 'def+atk', 'bramble+': 'def+atk',
+    // v1.30.0 Mage
+    'flame': 'def+atk', 'flame+': 'def+atk' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -1347,10 +1349,10 @@ function codePrint(D, prefix, lvls, camps, undo) {
   try {
     for (let i = 0; i < 100; i++) {
       for (const lv of lvls) {
-        const code = 'R' + lv + prefix + '-' + String(i * 41).padStart(5, '0'), seed = D.parseCode(code).seed;
+        const code = 'R' + lv + prefix + '-' + String(i * 41).padStart(5, '0'), seed = D.parseCode(code).seed, sides = D.sides(D.newRun(code));
         for (let f = 1; f <= 3; f++) {
           const m = D.floorMap(seed, f, +lv || 0); eat(m);
-          for (let n = 0; n < 9; n++) for (let t = 1; t <= 3; t++) for (let d = 0; d < 6; d++) eat(D.roll(seed, f, n, t, d, 0));
+          for (let n = 0; n < 9; n++) for (let t = 1; t <= 3; t++) for (let d = 0; d < 6; d++) eat(D.roll(seed, f, n, t, d, 0, sides));
           for (let n = 1; n < 9; n++) {
             if (!camps && m.types[n] === 'rest') continue;
             const r = D.newRun(code);
@@ -1362,6 +1364,7 @@ function codePrint(D, prefix, lvls, camps, undo) {
               r.fight.hp = 1; r.fight.block = 0;
               r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v));
               D.place(r, 0, 0);
+              if (r.phase === 'fight' && r.fight.mana != null) { r.fight.burn = 1; D.endTurn(r); }   // v1.30.0: the Mage's card 1 is its well
             }
             eat([r.phase, undo && r.offer ? r.offer.map((o) => (o.t === 'art' && D.ARTS[o.id] && D.ARTS[o.id].cls ? { t: 'heart' } : o)) : r.offer]);
           }
@@ -1610,10 +1613,12 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 
 // ---- v1.26.0: the Mage, Mute, Brace, rules 3 ----
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
-// (Oak, Rune and Storm share a print: the staff changes no draw; the Fire Staff starts with Fireball, so its offers differ.)
-const MAGE_PRINT = { MO: [2873166717, 1297590565], MF: [2347025725, 1499769159], MR: [2873166717, 1297590565], MS: [2873166717, 1297590565] };
+// v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
+const MAGE_PRINT = { MO: [2420962937, 2862503461], MF: [1529673955, 2399240133], MR: [3353417701, 245833873], MS: [4254387207, 16389587] };
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
-const castBy = (s, id) => D.cast(s, gi(s, id));
+// v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
+const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
+const castBy = (s, id) => D.cast(s, ci(s, id));
 const addCard = (s, id, up) => { s.gear.push({ id, up: !!up }); return s.gear.length - 1; };
 
 test('v1.26.0 codes: M + staff, N = rules 3 for Warrior and Archer; old codes keep their rules', () => {
@@ -1645,7 +1650,7 @@ test('v1.26.0 codes: M + staff, N = rules 3 for Warrior and Archer; old codes ke
   // Share text and a pasted result read the new forms.
   const s = D.newRun('R2MF-48213'); s.phase = 'over'; s.over = { won: false, floor: 2, score: 900 }; s.elapsed = 61000;
   const t = D.shareText(s);
-  assert.ok(t.startsWith('Pip Climb \u00b7 Level 2 \u00b7 Mage \u00b7 Fire Staff'), t);
+  assert.ok(t.startsWith('Pip Climb \u00b7 Level 2 \u00b7 Mage \u00b7 Fire Well'), t);
   assert.equal(D.parseResult(t).code, 'R2MF-48213');
   const w = D.newRun('RSN-48213'); w.phase = 'over'; w.over = { won: true, floor: 3, score: 3000 };
   assert.equal(D.parseResult(D.shareText(w)).code, 'RSN-48213');
@@ -1686,184 +1691,268 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
   for (const p in MAGE_PRINT) assert.deepEqual([codePrint(D, p, [''], true), codePrint(D, p, ['2'], true)], MAGE_PRINT[p], 'R' + p + '-');
 });
 
-test('v1.26.0 Mage start: 18 health, staff locked first, kit; Fire Staff has Fireball; Storm Staff has Blood Price', () => {
+// ---- v1.30.0: the Mage rework (d4 dice, wells, Shock, Chill, Fireball at full mana, Fire Coat, Cold Crack, Recast half) ----
+test('v1.30.0 Mage start: 18 health, 5 dice of 1-4, the well locked first with its kit; Storm Well has Blood Price', () => {
   const k = D.cls('mage');
-  assert.equal(k.hp, 18); assert.equal(k.open, 2);
-  const o = D.newRun('RMO-48213');
-  assert.deepEqual(o.gear.map((g) => g.id), ['oak', 'well', 'spark', 'ward', 'hex']);
-  assert.equal(o.hp, 18); assert.ok(D.locked(o, 0)); assert.deepEqual(o.arts, []);
-  assert.deepEqual(D.newRun('RMF-48213').gear.map((g) => g.id), ['firestaff', 'well', 'spark', 'ward', 'fireball']);
-  assert.deepEqual(D.newRun('RMR-48213').gear.map((g) => g.id), ['rune', 'well', 'spark', 'ward', 'hex']);
-  assert.deepEqual(D.newRun('RMS-48213').arts, ['blood']);
-  assert.deepEqual(D.STAFFS.map((w) => [w.ch, w.open]), [['O', -1], ['F', 0], ['R', 1], ['S', 2]]);
-  // Shown names (renamed after the name check; ids stay).
-  assert.deepEqual(['spark', 'hex', 'chill', 'echo', 'well', 'fireball'].map((id) => D.CARDS[id].name), ['Jolt', 'Sap', 'Cold Hand', 'Recast', 'Mana Well', 'Fireball']);
-  assert.deepEqual(['gem', 'calm', 'blood', 'ink', 'brace'].map((id) => D.ARTS[id].name), ['Mana Pearl', 'Still Mind', 'Blood Price', 'Spell Ink', 'Brace']);
-  for (const id of ['oak', 'well', 'spark', 'chill', 'echo', 'focus']) assert.equal(D.cardCls(id), 'mage', id);
-  assert.equal(D.cardCls('herbs'), '');
-  // A staff or spell takes no die; a die never fits them.
+  assert.equal(k.hp, 18); assert.equal(k.open, 2); assert.equal(k.dice, 5); assert.equal(k.sides, 4);
+  const kits = { O: ['oak', 'arc', 'lance', 'ward'], F: ['firestaff', 'fireball', 'flame', 'ward'], R: ['rune', 'chill', 'lance', 'ward'], S: ['storm', 'spark', 'arc', 'ward'] };
+  for (const ch in kits) {
+    const o = D.newRun('RM' + ch + '-48213');
+    assert.deepEqual(o.gear.map((g) => g.id), kits[ch], ch);
+    assert.equal(o.dice, 5); assert.ok(D.locked(o, 0)); assert.ok(D.card(o.gear[0]).well);
+    assert.deepEqual(o.arts, ch === 'S' ? ['blood'] : []);
+  }
+  assert.deepEqual(D.STAFFS.map((w) => [w.ch, w.name, w.open]), [['O', 'Oak Well', -1], ['F', 'Fire Well', 0], ['R', 'Rune Well', 1], ['S', 'Storm Well', 2]]);
+  assert.deepEqual(['spark', 'hex', 'chill', 'echo', 'flame', 'shatter', 'fireball'].map((id) => D.CARDS[id].name), ['Jolt', 'Sap', 'Cold Hand', 'Recast', 'Fire Coat', 'Cold Crack', 'Fireball']);
+  assert.ok(!D.CARDS.barrier && !D.CARDS.well, 'Barrier and the Mana Well card are gone');
+  for (const id of ['oak', 'storm', 'spark', 'chill', 'echo', 'focus', 'flame', 'shatter']) assert.equal(D.cardCls(id), 'mage', id);
+  assert.deepEqual(['spark', 'overload', 'fireball', 'echo', 'oak'].map((id) => D.costText({ id })), ['3 mana', 'all mana', 'full mana', 'half', 'any']);
+  // A spell takes no die; the well takes any.
   const s = mageAt();
-  assert.match(D.why(s, 0, 0), /takes no die/);
-  assert.match(D.why(s, 0, gi(s, 'spark')), /spell/);
-  assert.equal(D.costText({ id: 'spark' }), '3 mana');
-  assert.equal(D.costText({ id: 'overload' }), 'all mana');
-  assert.equal(D.costText({ id: 'oak' }), 'staff');
+  assert.match(D.why(s, 0, ci(s, 'spark')), /spell/);
+  assert.equal(D.why(s, 0, 0), '');
+  // Every Mage card that takes a die fits 1-4.
+  for (const id of [...D.MPOOL, ...D.MRARE, ...D.STAFFS.map((w) => w.id)]) {
+    for (const up of [false, true]) { const c = D.card({ id, up }); if (c.need) assert.ok([1, 2, 3, 4].some((v) => D.fits(c.need, v)), id); }
+  }
 });
 
-test('v1.26.0 mana: the Mana Well takes any number of dice, cap 15, kept between turns, 0 each fight; Oak Staff + / ++; Focus', () => {
-  const s = mageAt('RMR-48213', [6, 5, 4, 3]);
-  const w = gi(s, 'well');
-  for (let d = 0; d < 3; d++) assert.ok(D.place(s, d, w).ok);
-  assert.equal(s.fight.mana, 15, '6 + 5 + 4');
-  const r = D.place(s, 3, w);
-  assert.equal(r.ev.find((e) => e.k === 'mana').n, 0, 'cap 15');
-  assert.equal(s.fight.mana, 15);
-  D.endTurn(s);
+test('v1.30.0 d4: Mage dice roll 1-4 (every face, re-rolls too); Warrior and Archer still 1-6', () => {
+  const seen = new Set(), seenW = new Set();
+  for (let i = 0; i < 60; i++) {
+    const n = String(i * 77).padStart(5, '0');
+    const m = D.newRun('RMO-' + n); D.enter(m, 0);
+    assert.equal(m.fight.dice.length, 5);
+    m.fight.dice.forEach((x) => { assert.ok(x.v >= 1 && x.v <= 4, x.v); seen.add(x.v); });
+    if (D.canReroll(m)) D.reroll(m, [0, 1]).forEach((r) => { assert.ok(r.v >= 1 && r.v <= 4); seen.add(r.v); });
+    const w = D.newRun('RSN-' + n); D.enter(w, 0);
+    assert.equal(w.fight.dice.length, 4);
+    w.fight.dice.forEach((x) => seenW.add(x.v));
+  }
+  assert.deepEqual([...seen].sort(), [1, 2, 3, 4]);
+  assert.equal(seenW.size, 6);
+  assert.equal(D.sides(D.newRun('RMS-48213')), 4); assert.equal(D.sides(D.newRun('RS-48213')), 6);
+});
+
+test('v1.30.0 well: any number of dice, mana cap 15 kept between turns; Oak +1 (+: a 4 gives +2, ++: +3); Mute half; Focus', () => {
+  const s = mageAt('RMR-48213', [4, 4, 4, 3, 2]);
+  for (let d = 0; d < 4; d++) D.place(s, d, 0);
+  assert.equal(s.fight.mana, 15, '4 + 4 + 4 + 3');
+  assert.equal(D.place(s, 4, 0).ev.find((e) => e.k === 'mana').n, 0, 'cap 15');
+  s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   assert.equal(s.fight.mana, 15, 'kept to the next turn');
-  // A new fight: 0.
-  s.fight.hp = 1; s.fight.dice = [{ v: 6, on: -1 }]; castBy(s, 'spark');
-  assert.equal(s.phase, 'reward');
-  // Oak Staff: +1 a die; + a 6: +2 more; ++ a 6: +3 more. Mana Well+: a 1-3 adds 1 more.
-  const o = mageAt('RMO-48213', [6, 2]);
-  assert.equal(D.wellGain(o, 1, 6), 7); assert.equal(D.wellGain(o, 1, 2), 3);
-  o.gear[0].up = true; assert.equal(D.wellGain(o, 1, 6), 9); assert.equal(D.wellGain(o, 1, 5), 6);
-  o.gear[0].up = 2; assert.equal(D.wellGain(o, 1, 6), 10); assert.equal(D.wellGain(o, 1, 1), 2);
-  o.gear[1].up = true; assert.equal(D.wellGain(o, 1, 3), 5); assert.equal(D.wellGain(o, 1, 4), 5);
-  // Focus: the die + 2 (+: +3), once a turn.
+  const o = mageAt('RMO-48213');
+  assert.deepEqual([1, 2, 3, 4].map((v) => D.wellGain(o, 0, v)), [2, 3, 4, 5]);
+  o.gear[0].up = true; assert.deepEqual([1, 2, 3, 4].map((v) => D.wellGain(o, 0, v)), [2, 3, 4, 6]);
+  o.gear[0].up = 2; assert.deepEqual([1, 2, 3, 4].map((v) => D.wellGain(o, 0, v)), [2, 3, 4, 7]);
+  const r = mageAt('RMR-48213'); assert.deepEqual([1, 4].map((v) => D.wellGain(r, 0, v)), [1, 4], 'no bonus off the Oak Well');
+  o.fight.mute = 1; o.gear[0].up = false; assert.equal(D.wellGain(o, 0, 3), 2, '(3+1)/2');
   const f = mageAt('RMR-48213', [4, 4]), fo = addCard(f, 'focus');
-  D.place(f, 0, fo); assert.equal(f.fight.mana, 6);
-  assert.match(D.why(f, 1, fo), /used/);
-  f.gear[fo].up = true; f.fight.uses = {}; f.fight.mana = 0; D.place(f, 1, fo); assert.equal(f.fight.mana, 7);
-  // Preview.
-  const pv = mageAt('RMR-48213', [5]);
-  assert.equal(D.preview(pv, 0, gi(pv, 'well')), 'Mana +5');
+  D.place(f, 0, fo); assert.equal(f.fight.mana, 6, '4 + 2');
+  const pv = mageAt('RMR-48213', [3]);
+  assert.equal(D.preview(pv, 0, 0), 'Mana +3');
 });
 
-test('v1.26.0 Aura: no block; kept between turns, cap 12 (Still Mind 18), 0 each fight; shared block is half; boots and Iron Skin full', () => {
-  const s = mageAt('RMR-48213', [1, 1, 1, 1], 'rat', 0);   // Bite 4
-  s.fight.mana = 15;
-  castBy(s, 'ward'); castBy(s, 'ward');
-  assert.equal(s.fight.aura, 8); assert.equal(s.fight.mana, 7);
-  castBy(s, 'ward');
-  assert.equal(s.fight.aura, 12, 'cap 12'); assert.equal(s.fight.pBlock, 0, 'no block');
-  const hp = s.hp; D.endTurn(s);
-  assert.equal(s.hp, hp, 'Bite soaked'); assert.equal(s.fight.aura, 8, 'the rest stays');
-  s.arts.push('calm'); s.fight.mana = 15; castBy(s, 'ward'); castBy(s, 'ward');
-  assert.equal(s.fight.aura, 16); castBy(s, 'ward'); assert.equal(s.fight.aura, 18, 'Still Mind 18');
-  // A shared card's block: half (round down). Clumsy takes 1 off a Ward.
-  const h = mageAt('RMR-48213', [3, 3]), sh = addCard(h, 'shield');
-  D.place(h, 0, sh); assert.equal(h.fight.aura, 1); assert.equal(h.fight.pBlock, 0);
-  h.fight.clumsy = 1; h.fight.mana = 9; castBy(h, 'ward'); assert.equal(h.fight.aura, 4);
-  // Boots / Iron Skin: their number as Aura.
-  const b = D.newRun('RMR-48213'); b.arts = ['boots', 'iron']; D.enter(b, 0);
-  assert.equal(b.fight.aura, 4); assert.equal(b.fight.pBlock, 0);
-  // A new fight starts at 0.
-  b.fight.hp = 1; b.fight.mana = 3; castBy(b, 'spark'); D.take(b, -1);
-  const m = D.mapOf(b), n = D.choices(b).find((x) => m.types[x] === 'fight' || m.types[x] === 'elite');
-  if (n != null) { D.enter(b, n); assert.equal(b.fight.mana, 0); assert.equal(b.fight.aura, 4, 'only boots + iron'); }
-});
-
-test('v1.26.0 spells: costs, reasons, Jolt, Sap, Cold Hand, Fireball, Frost Lance, Arc, Barrier, Siphon, Mirror, Overload, Recast', () => {
-  const s = mageAt('RMR-48213', [1], 'rat', 0);
-  const j = gi(s, 'spark');
-  assert.equal(D.cantCast(s, j), 'Jolt needs 3 mana. You have 0.');
-  s.fight.mana = 15;
-  assert.equal(D.castPreview(s, j), 'Deal 3');
-  const r = D.cast(s, j);
-  assert.ok(r.ok); assert.equal(s.fight.hp, 96); assert.equal(s.fight.mana, 12);
-  assert.ok(D.cast(s, j).ok, 'cast as often as mana pays'); assert.equal(s.fight.hp, 93);
-  s.fight.weak = 1; D.cast(s, j); assert.equal(s.fight.hp, 91, 'Weak takes 1 off');
-  s.fight.weak = 0;
-  // Sap: the foe is Weak 2 moves (Rune Staff: 3).
-  castBy(s, 'hex'); assert.equal(s.fight.fweak, 3);
-  const plain = mageAt('RMO-48213'); plain.fight.mana = 3; castBy(plain, 'hex'); assert.equal(plain.fight.fweak, 2);
-  // Cold Hand: 2 hits -> 1; 1 hit -> 2 less; a guard waits.
-  const c = mageAt('RMO-48213', [1], 'bat', 0); const ch = addCard(c, 'chill'); c.fight.mana = 15;
-  D.cast(c, ch);
-  assert.deepEqual([D.intent(c.fight).n, D.intent(c.fight).x], [2, 1]);
-  assert.match(D.intentText(c.fight), /\(Cold Hand\)/);
-  D.endTurn(c); assert.equal(c.fight.chill, 0, 'used on the attack');
-  const g = mageAt('RMO-48213', [1], 'slime', 1); const gc = addCard(g, 'chill'); g.fight.mana = 3; D.cast(g, gc);   // Guard 4 next
-  D.endTurn(g); assert.equal(g.fight.chill, 1, 'a guard waits');
-  assert.equal(D.intent(g.fight).n, 3, 'Slap 5 - 2');
-  g.gear[gc].up = true; g.fight.chill = 0; g.fight.mana = 3; g.fight.uses = {}; D.cast(g, gc); assert.equal(g.fight.chill, 2, 'Cold Hand+: 2 attacks');
-  // Fireball: 9 mana, deal 6; + deal 9.
-  const f = mageAt('RMO-48213'), fb = addCard(f, 'fireball'); f.fight.mana = 15;
-  D.cast(f, fb); assert.equal(f.fight.hp, 93); assert.equal(f.fight.mana, 6); assert.equal(f.fight.burn, 0);
-  f.gear[fb].up = true; f.fight.mana = 9; D.cast(f, fb); assert.equal(f.fight.hp, 84);
-  // Frost Lance 5: 5 (+7); Arc 4: 2 twice (+3 twice, Corrode counts each); Barrier 5: +7 (+9); Siphon 4: 3 and heal 2.
-  const x = mageAt('RMO-48213'); x.hp = 40; x.fight.mana = 15;
-  const ln = addCard(x, 'lance'), ar = addCard(x, 'arc'), ba = addCard(x, 'barrier');
-  D.cast(x, ln); assert.equal(x.fight.hp, 94); assert.equal(x.fight.mana, 10);
-  x.fight.corrode = 1; D.cast(x, ar); assert.equal(x.fight.hp, 88); x.fight.corrode = 0;
-  D.cast(x, ba); assert.equal(x.fight.aura, 7); assert.equal(x.fight.mana, 1);
-  x.gear.pop(); const si = addCard(x, 'siphon'); x.fight.mana = 4; D.cast(x, si); assert.equal(x.fight.hp, 85); assert.equal(x.hp, 42);
-  // Mirror: the next hit goes back; the move's other hits land.
-  const mi = mageAt('RMO-48213', [1], 'bat', 0); const mr = addCard(mi, 'mirror'); mi.fight.mana = 4; D.cast(mi, mr);
-  const hp0 = mi.hp, ev = D.endTurn(mi);
-  assert.equal(mi.fight.hp, 97); assert.equal(mi.hp, hp0 - 2); assert.ok(ev.some((e) => e.k === 'mirrored' && e.n === 2));
-  assert.equal(mi.fight.mirror, false);
-  // A Mirror kill wins the fight in the foe's move.
-  const mk = mageAt('RMO-48213', [1], 'rat', 0); const mk2 = addCard(mk, 'mirror'); mk.fight.mana = 4; D.cast(mk, mk2); mk.fight.hp = 3;
-  D.endTurn(mk); assert.equal(mk.phase, 'reward');
-  // Overload: all mana, 1.5x (round down); + 3 more; needs mana.
-  const ov = mageAt('RMO-48213'); const oc = addCard(ov, 'overload');
-  assert.match(D.cantCast(ov, oc), /needs mana/);
-  ov.fight.mana = 9; D.cast(ov, oc); assert.equal(ov.fight.hp, 86); assert.equal(ov.fight.mana, 0);
-  ov.gear[oc].up = true; ov.fight.mana = 5; ov.fight.uses = {}; D.cast(ov, oc); assert.equal(ov.fight.hp, 76);
-  // Recast: your last spell again, free (2 mana; + 1); once a turn; none before a spell.
-  const e = mageAt('RMO-48213'); const ec = addCard(e, 'echo'); e.fight.mana = 15;
-  assert.match(D.cantCast(e, ec), /no spell cast yet/);
-  castBy(e, 'spark'); D.cast(e, ec);
-  assert.equal(e.fight.hp, 93); assert.equal(e.fight.mana, 10);
-  assert.match(D.cantCast(e, ec), /cast this turn already/);
-  e.gear[ec].up = true; assert.equal(D.spellCost(e, ec), 1);
-  // Frozen spell.
-  const z = mageAt('RMO-48213'); z.fight.mana = 15; z.fight.frozen = gi(z, 'spark');
-  assert.match(D.cantCast(z, gi(z, 'spark')), /frozen/);
-  // Spell Ink: the first spell of the fight 1 less.
-  const ink = mageAt('RMO-48213'); ink.arts.push('ink'); ink.fight.mana = 15;
-  assert.equal(D.spellCost(ink, gi(ink, 'spark')), 2); castBy(ink, 'spark'); assert.equal(D.spellCost(ink, gi(ink, 'spark')), 3);
-});
-
-test('v1.26.0 staffs: Fire, Rune, Storm (+ Blood Price), and + after the floor 1 boss, ++ after floor 2', () => {
-  // Fire Staff: Fireball burns 2; + costs 5; ++ costs 5, burns 3.
-  const f = mageAt('RMF-48213'), fb = gi(f, 'fireball');
-  assert.equal(D.spellCost(f, fb), 9); f.fight.mana = 15; D.cast(f, fb); assert.equal(f.fight.burn, 2);
-  f.gear[0].up = true; assert.equal(D.spellCost(f, fb), 5);
-  f.gear[0].up = 2; f.fight.burn = 0; f.fight.mana = 5; D.cast(f, fb); assert.equal(f.fight.burn, 3);
-  // Rune Staff: Sap 2 -> 3 turns, Cold Hand 1 -> 2; + cost 2; ++ cost 2 and 2 longer.
-  const r = mageAt('RMR-48213'), ch = addCard(r, 'chill'), sp = gi(r, 'hex');
-  r.fight.mana = 15; D.cast(r, ch); assert.equal(r.fight.chill, 2); assert.equal(D.spellCost(r, sp), 3);
-  r.gear[0].up = true; assert.equal(D.spellCost(r, sp), 2); assert.equal(D.spellCost(r, ch), 2);
-  r.gear[0].up = 2; r.fight.fweak = 0; D.cast(r, sp); assert.equal(r.fight.fweak, 4);
-  // Storm Staff: 1 less; Blood Price 1 health a cast, never the last; + no cost on a turn a 6 went in the Mana Well; ++ a 4+.
-  const s = mageAt('RMS-48213', [6, 4, 3, 1]); s.hp = 5;
-  assert.equal(D.spellCost(s, gi(s, 'spark')), 2); assert.equal(D.spellCost(s, gi(s, 'ward')), 3);
-  s.fight.mana = 15; castBy(s, 'spark'); assert.equal(s.hp, 4);
-  s.hp = 1; assert.match(D.cantCast(s, gi(s, 'spark')), /Blood Price/);
-  s.hp = 5; s.gear[0].up = true;
-  D.place(s, 1, gi(s, 'well')); castBy(s, 'spark'); assert.equal(s.hp, 4, 'a 4: still costs on Storm+');
-  D.place(s, 0, gi(s, 'well')); castBy(s, 'spark'); assert.equal(s.hp, 4, 'a 6 went in: free');
-  const s2 = mageAt('RMS-48213', [4, 2]); s2.hp = 5; s2.gear[0].up = 2; s2.fight.mana = 9;
-  D.place(s2, 1, gi(s2, 'well')); castBy(s2, 'spark'); assert.equal(s2.hp, 4, 'a 2: costs');
-  D.place(s2, 0, gi(s2, 'well')); castBy(s2, 'spark'); assert.equal(s2.hp, 4, 'a 4 on Storm++: free');
-  s2.hp = 40; D.endTurn(s2); assert.equal(D.bloodCost(s2), 1, 'next turn it costs again');
-  // + after the floor 1 boss, ++ after floor 2, for each staff ("Oak Staff+ !").
+test('v1.30.0 well lock: first, cannot move or be dropped, never at a camp; + after the floor 1 boss, ++ after floor 2', () => {
+  const s = D.newRun('RMF-48213');
+  assert.equal(D.moveGear(s, 2, 0), false);
+  s.phase = 'reward'; s.at = 1; s.gear.push({ id: 'arc', up: false }, { id: 'siphon', up: false });
+  s.offer = [{ t: 'gear', id: 'lance' }];
+  assert.equal(D.take(s, 0, 0), false, 'a reward can never replace the well');
+  assert.ok(D.take(s, 0, 1));
+  assert.equal(s.gear[0].id, 'firestaff');
+  // Camps never offer the well.
+  let camps = 0;
+  for (let i = 0; i < 150; i++) for (const ch of 'OFRS') {
+    const t = D.newRun('RM' + ch + '-' + String(i * 17).padStart(5, '0'));
+    t.gold = 99; t.phase = 'map';
+    const m = D.mapOf(t), n = [3, 4, 5].find((x) => m.types[x] === 'rest');
+    if (n == null) continue;
+    t.at = D.EDGES.find((e) => e[1] === n)[0]; t.path = [[t.at]]; t.cleared = [[0, 1, 2]];
+    const G = D.GATE; D.GATE = [0, 0, 0];
+    try { if (!D.enter(t, n)) continue; } finally { D.GATE = G; }
+    camps++;
+    assert.ok(!t.offer.some((x) => x.t === 'up' && x.id === t.weapon), t.code);
+  }
+  assert.ok(camps > 30, String(camps));
+  for (const id of D.STAFFS.map((w) => w.id)) assert.ok(![D.MPOOL, D.MRARE].some((p) => p.includes(id)), id);
   for (const code of ['RMO-48213', 'RMF-12345', 'RMR-48213', 'RMS-48213']) {
     const t = D.newRun(code);
     for (let fl = 1; fl <= 2; fl++) {
       t.floor = fl; t.phase = 'map'; t.at = 7; t.path[fl - 1] = [7]; t.cleared[fl - 1] = t.cleared[fl - 1] || [];
       const G = D.GATE; D.GATE = [0, 0, 0];
       try { assert.ok(D.enter(t, 8)); } finally { D.GATE = G; }
-      t.fight.hp = 1; t.fight.block = 0; t.fight.mana = 9; t.hp = 18;
-      const ev = castBy(t, 'spark').ev, want = D.CARDS[t.weapon].name + (fl === 1 ? '+' : '++');
+      t.fight.hp = 1; t.fight.block = 0; t.fight.mana = 15; t.hp = 18;
+      const ev = castBy(t, t.gear[1].id === 'fireball' ? 'fireball' : t.gear[1].id === 'chill' ? 'lance' : 'spark').ev;
+      const want = D.CARDS[t.weapon].name + (fl === 1 ? '+' : '++');
       assert.ok(ev.some((e) => e.k === 'wup' && e.to === want), code + ' ' + want);
       assert.equal(D.upLv(t.gear[0]), fl);
       D.take(t, -1);
     }
   }
-  for (const id of D.STAFFS.map((w) => w.id)) assert.ok(![D.MPOOL, D.MRARE].some((p) => p.includes(id)), id);
+});
+
+test('v1.30.0 Shock: Jolt +1 Shock deal 2 (2 a turn); Arc +1 Shock then 2 hits of it (4 a turn: 2/6/12/20); resets each turn', () => {
+  const s = mageAt('RMO-48213', [1], 'rat', 0); const ar = addCard(s, 'arc');
+  s.fight.mana = 15;
+  const j = ci(s, 'spark');
+  assert.equal(D.castPreview(s, j), 'Deal 2, Shock 1');
+  castBy(s, 'spark'); assert.deepEqual([s.fight.hp, s.fight.shock, s.fight.mana], [97, 1, 12]);
+  castBy(s, 'spark'); assert.equal(s.fight.shock, 2);
+  assert.equal(D.cantCast(s, j), 'Jolt: 2 casts a turn at most.');
+  D.cast(s, ar); assert.equal(s.fight.hp, 95 - 6, 'Shock 3: 3 + 3');
+  // Arc alone: 1, 2, 3, 4 Arcs = 2, 6, 12, 20 in all.
+  const a = mageAt('RMS-48213', [1], 'rat', 0); a.hp = 50; const ac = gi(a, 'arc');
+  a.fight.mana = 15; const dealt = [];
+  for (let i = 0; i < 4; i++) { D.cast(a, ac); dealt.push(99 - a.fight.hp); }
+  assert.deepEqual(dealt, [2, 6, 12, 20]);
+  assert.match(D.cantCast(a, ac), /4 casts a turn/);
+  assert.equal(a.fight.mana, 15 - 4 * 3, 'Storm Well: Arc costs 3');
+  D.endTurn(a); assert.equal(a.fight.shock, 0, 'Shock resets');
+  // Arc+: each hit Shock +1. Jolt+: deal 3.
+  const u = mageAt('RMO-48213', [1], 'rat', 0); const uc = addCard(u, 'arc', true); u.fight.mana = 15;
+  D.cast(u, uc); assert.equal(u.fight.hp, 99 - 4);
+  u.gear[ci(u, 'spark')].up = true; castBy(u, 'spark'); assert.equal(u.fight.hp, 99 - 7);
+  // Weak: 1 less on each Arc hit.
+  const w = mageAt('RMO-48213', [1], 'rat', 0); const wc = addCard(w, 'arc'); w.fight.mana = 15; w.fight.weak = 1;
+  D.cast(w, wc); D.cast(w, wc); assert.equal(w.fight.hp, 99 - 0 - 2);
+});
+
+test('v1.30.0 Storm Well: Jolt and Arc cost 1 less (not Ward); Blood Price 1 health a cast (3 a turn at most); + no cost on a turn a 4 went in; ++ a 3+', () => {
+  const s = mageAt('RMS-48213', [4, 3, 2, 1]); s.hp = 5;
+  assert.deepEqual(['spark', 'arc', 'ward'].map((id) => D.spellCost(s, gi(s, id))), [2, 3, 4]);
+  s.fight.mana = 15; castBy(s, 'spark'); assert.equal(s.hp, 4);
+  s.hp = 1; assert.match(D.cantCast(s, ci(s, 'spark')), /Blood Price/);
+  s.hp = 5; s.gear[0].up = true;
+  D.place(s, 1, 0); castBy(s, 'ward'); assert.equal(s.hp, 4, 'a 3: still costs on Storm+');
+  D.place(s, 0, 0); castBy(s, 'ward'); assert.equal(s.hp, 4, 'a 4 went in: free');
+  const t = mageAt('RMS-48213', [3, 2]); t.hp = 5; t.gear[0].up = 2; t.fight.mana = 9;
+  D.place(t, 1, 0); castBy(t, 'spark'); assert.equal(t.hp, 4, 'a 2: costs');
+  D.place(t, 0, 0); castBy(t, 'spark'); assert.equal(t.hp, 4, 'a 3 on Storm++: free');
+  t.hp = 40; D.endTurn(t); assert.equal(D.bloodCost(t), 1, 'next turn it costs again');
+  // v1.30.0 tuning: 3 health a turn at most.
+  const c = mageAt('RMS-48213', [1], 'rat', 0); c.hp = 20; c.fight.mana = 15; const cc = gi(c, 'arc');
+  for (let i = 0; i < 4; i++) D.cast(c, cc);
+  assert.equal(c.hp, 17, '4 casts: 3 health');
+  D.endTurn(c); c.hp = 20; c.fight.mana = 3; D.cast(c, cc); assert.equal(c.hp, 19, 'a new turn: it costs again');
+});
+
+test('v1.30.0 Fireball: only at full mana (Fire Well + 13, ++ 11), spends it all, deal 10 + burn 5, once a turn', () => {
+  const s = mageAt('RMF-48213', [1], 'slime', 1); const fb = gi(s, 'fireball');
+  s.fight.mana = 14;
+  assert.equal(D.cantCast(s, fb), 'Fireball needs full mana (15). You have 14.');
+  assert.equal(D.costBox(s, fb), 'full mana');
+  s.fight.mana = 15;
+  assert.equal(D.castPreview(s, fb), 'Deal 10, burn +5');
+  D.cast(s, fb);
+  assert.deepEqual([s.fight.hp, s.fight.burn, s.fight.mana], [89, 5, 0]);
+  s.fight.mana = 15; assert.match(D.cantCast(s, fb), /cast this turn already/);
+  // Fireball+: 14. The burn cap holds (5; Torch on top).
+  const u = mageAt('RMF-48213'); const uf = gi(u, 'fireball'); u.gear[uf].up = true; u.fight.mana = 15; u.fight.burn = 3;
+  D.cast(u, uf); assert.deepEqual([u.fight.hp, u.fight.burn], [85, 5]);
+  // Fire Well +: 13; ++: 11.
+  const p = mageAt('RMF-48213'); const pf = gi(p, 'fireball'); p.gear[0].up = true; p.fight.mana = 12;
+  assert.equal(D.cantCast(p, pf), 'Fireball needs 13 mana. You have 12.'); assert.equal(D.costBox(p, pf), '13+ mana');
+  p.fight.mana = 13; D.cast(p, pf); assert.equal(p.fight.mana, 0);
+  p.gear[0].up = 2; assert.equal(D.fireNeed(p), 11);
+  // Deep Well (tree, cap 17): full is 17.
+  const q = mageAt('RMF-48213'); q.fight.manaCap = 17; q.fight.mana = 15; assert.match(D.cantCast(q, gi(q, 'fireball')), /full mana \(17\)/);
+  // Overload and Fireball: one all-mana spell a turn.
+  const o = mageAt('RMF-48213', [1], 'slime', 1); const oc = addCard(o, 'overload'); o.fight.mana = 15;
+  D.cast(o, gi(o, 'fireball')); o.fight.mana = 6;
+  assert.match(D.cantCast(o, oc), /one all-mana spell a turn/);
+  D.endTurn(o); o.fight.mana = 6; assert.equal(D.cantCast(o, oc), '');
+});
+
+test('v1.30.0 Fire Coat: +1 Aura; the foe burns now (then -1); burn +1 a cast if the foe attacks (Fire Well +2); 2 a turn', () => {
+  const s = mageAt('RMO-48213', [1], 'rat', 0); const fl = addCard(s, 'flame'); s.hp = 50;
+  s.fight.mana = 15; s.fight.burn = 3;
+  D.cast(s, fl);
+  assert.deepEqual([s.fight.aura, s.fight.hp, s.fight.burn], [1, 96, 2]);
+  D.cast(s, fl); assert.deepEqual([s.fight.aura, s.fight.hp, s.fight.burn], [2, 94, 1]);
+  assert.match(D.cantCast(s, fl), /2 casts a turn/);
+  const ev = D.endTurn(s);   // burn 1 ticks (then 0), the rat bites: +2 burn (2 casts)
+  assert.ok(ev.some((e) => e.k === 'burn' && e.n === 2), JSON.stringify(ev));
+  assert.equal(s.fight.burn, 2);
+  // A guard move: no burn.
+  const g = mageAt('RMO-48213', [1], 'slime', 1); const gf = addCard(g, 'flame'); g.fight.mana = 3;
+  D.cast(g, gf); D.endTurn(g); assert.equal(g.fight.burn, 0);
+  // Fire Well: +2 a cast. Fire Coat+: +2 Aura.
+  const f = mageAt('RMF-48213', [1], 'rat', 0); f.fight.mana = 3; castBy(f, 'flame'); D.endTurn(f); assert.equal(f.fight.burn, 2);
+  const u = mageAt('RMF-48213'); u.gear[gi(u, 'flame')].up = true; u.fight.mana = 3; castBy(u, 'flame'); assert.equal(u.fight.aura, 2);
+});
+
+test('v1.30.0 Chill: Cold Hand +1 (3 at most, Rune Well 4); each attack uses 1: a hit fewer or 2 less; Frost Lance; Cold Crack', () => {
+  const c = mageAt('RMO-48213', [1], 'bat', 0); const ch = addCard(c, 'chill'); c.fight.mana = 15; c.hp = 50;
+  for (let i = 0; i < 4; i++) D.cast(c, ch);
+  assert.equal(c.fight.chill, 3, '3 at most');
+  assert.equal(D.intentText(c.fight), 'Bite 2 (Chill)', 'Bite 2 x 2: one hit fewer');
+  D.endTurn(c); assert.equal(c.hp, 48); assert.equal(c.fight.chill, 2);
+  assert.equal(D.intent(c.fight).n, 2, 'Bite 4: 2 less');
+  // A guard waits.
+  const g = mageAt('RMO-48213', [1], 'slime', 1); const gc = addCard(g, 'chill'); g.fight.mana = 3; D.cast(g, gc);
+  D.endTurn(g); assert.equal(g.fight.chill, 1);
+  // Rune Well: 4. Cold Hand+: costs 2.
+  const r = mageAt('RMR-48213'); r.fight.mana = 15; for (let i = 0; i < 5; i++) castBy(r, 'chill');
+  assert.equal(r.fight.chill, 4);
+  r.gear[gi(r, 'chill')].up = true; assert.equal(D.spellCost(r, gi(r, 'chill')), 2);
+  // Frost Lance: deal 4, Chill +1; +: 6.
+  const l = mageAt('RMR-48213'); l.fight.mana = 15; castBy(l, 'lance'); assert.deepEqual([l.fight.hp, l.fight.chill], [95, 1]);
+  l.gear[gi(l, 'lance')].up = true; castBy(l, 'lance'); assert.deepEqual([l.fight.hp, l.fight.chill], [89, 2]);
+  // Cold Crack: 4 a Chill, then no Chill; once a turn; needs Chill; +: 5 a Chill; Rune Well++ leaves 1.
+  const t = mageAt('RMO-48213'); const sh = addCard(t, 'shatter'); t.fight.mana = 15;
+  assert.equal(D.cantCast(t, sh), 'Cold Crack needs Chill on the foe.');
+  t.fight.chill = 3; assert.equal(D.castPreview(t, sh), 'Deal 12');
+  D.cast(t, sh); assert.deepEqual([t.fight.hp, t.fight.chill, t.fight.mana], [87, 0, 9]);
+  t.fight.chill = 2; assert.match(D.cantCast(t, sh), /cast this turn already/);
+  t.gear[sh].up = true; t.fight.uses = {}; D.cast(t, sh); assert.equal(t.fight.hp, 77);
+  const rr = mageAt('RMR-48213'); const rs = addCard(rr, 'shatter'); rr.gear[0].up = 2; rr.fight.mana = 15; rr.fight.chill = 4;
+  D.cast(rr, rs); assert.deepEqual([rr.fight.hp, rr.fight.chill], [83, 1]);
+});
+
+test('v1.30.0 Recast: half your last spell\u2019s mana (round down; +: 1 less), once a turn, counts toward that spell\u2019s casts', () => {
+  const s = mageAt('RMO-48213', [1], 'rat', 0); const ec = addCard(s, 'echo'); s.fight.mana = 15;
+  assert.match(D.cantCast(s, ec), /no spell cast yet/);
+  assert.equal(D.costBox(s, ec), 'half');
+  castBy(s, 'lance'); assert.equal(D.spellCost(s, ec), 3, '6 / 2');
+  D.cast(s, ec); assert.deepEqual([s.fight.hp, s.fight.chill, s.fight.mana], [91, 2, 6]);
+  assert.match(D.cantCast(s, ec), /cast this turn already/);
+  // Jolt twice, then Recast Jolt: refused. Jolt once, then Recast: Shock 2, and no 2nd Jolt.
+  const j = mageAt('RMO-48213', [1], 'rat', 0); const je = addCard(j, 'echo'); j.fight.mana = 15; j.hp = 50;
+  castBy(j, 'spark'); castBy(j, 'spark');
+  assert.equal(D.cantCast(j, je), 'Recast: Jolt is cast 2 times this turn already.');
+  D.endTurn(j); j.fight.mana = 15;
+  castBy(j, 'spark'); assert.equal(D.spellCost(j, je), 1); D.cast(j, je);
+  assert.equal(j.fight.shock, 2); assert.match(D.cantCast(j, ci(j, 'spark')), /2 casts a turn/);
+  // Recast+: 1 less. Recast of a Fireball (all 15) costs 7 (+: 6), and Fireball is once a turn.
+  const f = mageAt('RMF-48213', [1], 'slime', 1); const fe = addCard(f, 'echo', true); f.fight.mana = 15; f.hp = 50;
+  castBy(f, 'fireball'); f.fight.mana = 15;
+  assert.equal(D.spellCost(f, fe), 6, '15 / 2 - 1');
+  assert.match(D.cantCast(f, fe), /Fireball is cast this turn already/);
+  D.endTurn(f); f.fight.mana = 7; f.fight.block = 0;
+  const hp = f.fight.hp; D.cast(f, fe); assert.equal(f.fight.hp, hp - 10, 'Fireball again'); assert.equal(f.fight.mana, 1);
+});
+
+test('v1.30.0 other spells: Ward 4 (+6) Aura cap 12, Siphon 3 heal 2 (+ heal 3), Sap Weak 2 (Rune Well+ +1), Mirror, Overload, Spell Ink', () => {
+  const s = mageAt('RMR-48213', [1, 1, 1, 1], 'rat', 0); s.fight.mana = 15;
+  castBy(s, 'ward'); castBy(s, 'ward'); assert.deepEqual([s.fight.aura, s.fight.mana], [8, 7]);
+  s.fight.mana = 15; castBy(s, 'ward'); castBy(s, 'ward'); assert.equal(s.fight.aura, 12, 'cap 12');
+  const x = mageAt('RMO-48213'); x.hp = 40; const si = addCard(x, 'siphon'); x.fight.mana = 8;
+  D.cast(x, si); assert.deepEqual([x.fight.hp, x.hp], [96, 42]);
+  x.gear[si].up = true; D.cast(x, si); assert.deepEqual([x.fight.hp, x.hp], [93, 45]);
+  const h = mageAt('RMO-48213'); const hx = addCard(h, 'hex'); h.fight.mana = 3; D.cast(h, hx); assert.equal(h.fight.fweak, 2);
+  const r = mageAt('RMR-48213'); const rx = addCard(r, 'hex'); r.gear[0].up = true; r.fight.mana = 3; D.cast(r, rx); assert.equal(r.fight.fweak, 3);
+  const mi = mageAt('RMO-48213', [1], 'bat', 0); const mr = addCard(mi, 'mirror'); mi.fight.mana = 4; D.cast(mi, mr);
+  D.endTurn(mi); assert.equal(mi.fight.hp, 99 - 2, 'the first bite goes back');
+  const ov = mageAt('RMO-48213'); const oc = addCard(ov, 'overload');
+  assert.match(D.cantCast(ov, oc), /needs mana/);
+  ov.fight.mana = 9; D.cast(ov, oc); assert.deepEqual([ov.fight.hp, ov.fight.mana], [86, 0]);
+  const ink = mageAt('RMO-48213'); ink.arts.push('ink'); ink.fight.mana = 15;
+  assert.equal(D.spellCost(ink, ci(ink, 'spark')), 2); castBy(ink, 'spark'); assert.equal(D.spellCost(ink, ci(ink, 'spark')), 3);
+  // A Mage save with mana, Aura, Shock and Chill restores.
+  const sv = mageAt('RMO-48213'); sv.fight.mana = 7; sv.fight.aura = 3; sv.fight.shock = 1; sv.fight.chill = 2;
+  const back = D.restore(clone(sv));
+  assert.deepEqual([back.fight.mana, back.fight.aura, back.fight.shock, back.fight.chill], [7, 3, 1, 2]);
 });
 
 test('v1.26.0 Mute (rules 3): per class; in the foe move text; from FX3 moves and elites; none in rules 1 and 2', () => {
@@ -1895,8 +1984,9 @@ test('v1.26.0 Mute (rules 3): per class; in the foe move text; from FX3 moves an
   assert.equal(a.fight.mute, 1); assert.ok(a.fight.dice.some((x) => x.aim && x.v === 3), 'aimed die kept');
   // Mage: the Mana Well gives half (round down).
   const m = mageAt('RMO-48213', [5, 3]); m.fight.mute = 1;
-  D.place(m, 0, gi(m, 'well')); assert.equal(m.fight.mana, 3, '(5+1)/2');
-  assert.equal(D.preview(m, 1, gi(m, 'well')), 'Mana +2 (Mute: half)');
+  m.fight.dice = [{ v: 4, on: -1 }, { v: 3, on: -1 }];
+  D.place(m, 0, 0); assert.equal(m.fight.mana, 2, '(4+1)/2');
+  assert.equal(D.preview(m, 1, 0), 'Mana +2 (Mute: half)');
 });
 
 test('v1.26.0 Brace (rules 3, all classes): each unused die 1 block for the foe move; the Mage 1 Aura per 2', () => {
@@ -1938,7 +2028,7 @@ test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell 
   const m = D.mapOf(p), n = D.choices(p).find((x) => m.types[x] === 'fight' || m.types[x] === 'elite');
   if (n != null) { D.enter(p, n); assert.equal(p.fight.mana, 5); }
   // Offer text for a spell and its +.
-  assert.deepEqual(D.offerText({ t: 'gear', id: 'lance' }).text, '5 mana: Deal 5.');
+  assert.deepEqual(D.offerText({ t: 'gear', id: 'lance' }).text, '6 mana: Deal 4, Chill +1.');
   assert.equal(D.offerText({ t: 'up', id: 'mirror' }).text, 'Costs 3 mana now, not 4.');
   // A save with mana and Aura restores.
   const sv = mageAt('RMO-48213'); sv.fight.mana = 7; sv.fight.aura = 3;
@@ -1946,7 +2036,7 @@ test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell 
   assert.deepEqual([back.fight.mana, back.fight.aura], [7, 3]);
 });
 
-test('v1.26.0 balance: bot over 60 codes per staff (L0), in reach of the Sword', () => {
+test('v1.30.0 balance: bot over 60 codes per well (L0), in reach of the Sword', () => {
   for (const w of D.STAFFS) {
     const r = sim(60, 0, 0, 'M' + w.ch);
     console.log('Mage ' + w.name + ' L0: ' + r.winPct + '%');
@@ -2694,9 +2784,9 @@ test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +
   assert.equal(D.cantAim(p, 1), 'You aimed a die this turn already.');
 });
 
-test('v1.29.0 Mage nodes: 2 mana at the start, mana cap 17, Aura cap 14 (Still Mind 20), staff starts +', () => {
+test('v1.29.0 Mage nodes: 2 mana at the start, mana cap 17, Aura cap 14 (Still Mind 20), well starts +', () => {
   const s = mk('RMO-48213', ['m-start', 'm-max', 'm-aura', 'm-wup']);
-  assert.equal(D.card(s.gear[0], s).name, 'Oak Staff+');
+  assert.equal(D.card(s.gear[0], s).name, 'Oak Well+');
   D.enter(s, 0);
   assert.equal(s.fight.mana, 2);
   assert.equal(D.manaMax(s.fight), 17);
@@ -2704,8 +2794,8 @@ test('v1.29.0 Mage nodes: 2 mana at the start, mana cap 17, Aura cap 14 (Still M
   s.arts.push('calm');
   assert.equal(D.auraMax(s), 20);
   s.fight.mana = 15;
-  s.fight.dice = [{ v: 6, on: -1 }];
-  D.place(s, 0, s.gear.findIndex((g) => g.id === 'well'));
+  s.fight.dice = [{ v: 4, on: -1 }];
+  D.place(s, 0, 0);
   assert.equal(s.fight.mana, 17);
   const p = mk('RMO-48213', []); D.enter(p, 0);
   assert.deepEqual([p.fight.mana, D.manaMax(p.fight), D.auraMax(p)], [0, 15, 12]);

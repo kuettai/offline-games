@@ -94,23 +94,36 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the Lantern is offered to the Archer as +5 health. Bows open like the Warrior's weapons but count Archer wins only
   (`og.dice.level.v1` `wonA`, the best level won as the Archer): Short Bow always, Long Bow after an Archer run won,
   Crossbow after Archer level 1 won, Acid Bow after Archer level 2 won (`D.BOWS[].open`). Warrior wins open no bow.
-- **Mage** (v1.26.0; `D.CLASSES[2]`, `cls: 'mage'`, opens with a run won on level 2+, `open: 2`): 18 health; staff (locked first,
-  passive, `CARDS[id].staff`) + Mana Well, Jolt, Ward, Sap (Fire Staff: Fireball instead of Sap). Purple icons (`--cls-mage`).
-  **Mana** (`f.mana`, 0 each fight, cap `D.MANA_MAX` 15): the **Mana Well** (`well`, any die, any number a turn, `per: 99`)
-  adds the die (`D.wellGain`: Oak +1, Oak+ a 6 +2 more, Oak++ +3 more; Mana Well+ a 1-3 +1; Mute: half, round down).
-  **Spells** (`CARDS[id].spell`, `D.cast` / `D.cantCast` / `D.spellCost` / `D.castPreview`): tap to cast, no die, as often as
-  mana pays (Recast `per: 1`). Numbers in `D.SPELL` [base, +] and `CARDS[id].cost`. **Aura** (`f.aura`, the design's Energy
-  Shield; no block for the Mage): soaks hits after block in `D.endTurn`, kept between turns, 0 each fight, cap `D.auraMax`
-  (12; Still Mind 18). Block from a shared card is half Aura (`addBlock`); Thick Boots / Iron Skin give full Aura (artifacts).
-  Cold Hand (`f.chill`: attacks left; `D.intent` takes 1 hit off a multi-hit move or 2 off a single hit; a guard waits), Mirror
-  (`f.mirror`: the next hit goes to the foe; a kill ends the fight in the foe move), Overload (all mana, floor(1.5x) + 3 on +),
-  Recast (`f.last`). Staffs (`D.STAFFS`, letters O/F/R/S, opened by Mage wins `wonM`): Oak (free), Fire (Fireball burns 2;
-  + costs `D.FIRE_COST` 5; ++ burns 3), Rune (Sap / Cold Hand +1 longer; + cost `D.RUNE_COST` 2; ++ +2 longer), Storm (all -1;
-  **Blood Price** curse `blood`: 1 health a cast, never the last, `D.bloodCost`; + free on a turn a 6 went in the Mana Well,
-  ++ a 4+, `f.wellTop`). Mage pools `D.MPOOL` / `D.MRARE`; artifact draw `D.MART_IDS` (Lantern -> Spell Ink `ink`, Oiled
-  Edge -> Still Mind `calm`); Wolf Tooth is the Mage's +5-health pick, so it shows **Mana Pearl** (`gem`, `D.CLASS_ART.mage`;
-  up to `D.PEARL_KEEP` 5 mana carried in `s.pearl`). First Mage fight tip `og.dice.tipM.v1`. Stats `win_mage`, `win_oak`,
-  `win_firestaff`, `win_rune`, `win_storm`.
+- **Mage** (v1.26.0, reworked v1.30.0; `D.CLASSES[2]`, `cls: 'mage'`, opens with a run won on level 2+, `open: 2`): 18 health,
+  **5 dice of 1-4** (`dice: 5`, `sides: 4`, `D.sides(s)`; `D.roll` / `D.rollT` take `sides`: the same draw scaled to 4 faces),
+  drawn as purple triangles (`triFace` in dice-ui.js, `.die.tri`: the same square tap and drag box). Purple icons (`--cls-mage`).
+  **The well** (v1.30.0: staff and Mana Well in one card; ids kept: `oak`, `firestaff`, `rune`, `storm`; letters O/F/R/S):
+  the locked first card (`D.locked`), any number of dice a turn (`well: true`, `per: 99`), + after the floor 1 boss, ++ after
+  floor 2, never at a camp, never dropped for a reward. Each comes with its kit (`D.STAFFS[].kit`) and Ward: Oak (Arc, Frost
+  Lance; each die +1 mana, +: a 4 gives +2, ++: +3), Fire (Fireball, Fire Coat; Fire Coat burns 1 more, +: Fireball at 13 mana,
+  ++: 11, `D.FIRE_AT`), Rune (Cold Hand, Frost Lance; Chill up to 4, +: Sap +1 turn, ++: Cold Crack leaves 1 Chill), Storm (Jolt,
+  Arc; they cost 1 less; **Blood Price** curse `blood`: 1 health a cast, never the last, 3 a turn at most `D.BLOOD_MAX`,
+  `D.bloodCost`; +: free on a turn a 4 went in the well, ++: a 3+, `f.wellTop`). `D.wellLv(s, id)`: the run's well level or -1.
+  **Mana** (`f.mana`, 0 each fight, cap `D.manaMax` 15, kept between turns; Mute: half, round down; `D.wellGain`).
+  **Spells** (`CARDS[id].spell`, `D.cast` / `D.cantCast` / `D.spellCost` / `D.costBox` / `D.castPreview`): tap to cast, no die;
+  `per` = casts a turn (Jolt 2, Arc 4, Fire Coat 2, Fireball, Cold Crack, Overload, Recast 1; others as mana pays). Numbers in
+  `D.SPELL` [base, +] and `CARDS[id].cost`. **Shock** (`f.shock`, 0 each turn; `bolt` spells): Jolt (3: Shock +1, deal 2; +: 3),
+  Arc (4: Shock +1, then 2 hits of Shock; +: each +1; 1/2/3 Arcs = 2/6/12). **Burn** (cap `D.FIRE_MAX` 5, Torch on top; ticks at
+  End turn, then drops 1): Fireball (`full`: needs full mana, `D.fireNeed`; spends all; deal 10 + burn 5; +: 14), Fire Coat
+  (`flame`, 3: +1 Aura (+: 2); the foe burns now, then burn -1; `f.flame` casts this turn: burn +1 each (Fire Well +2,
+  `D.flameBurn`) when the foe's move is an attack, in `D.endTurn`). **Chill** (`f.chill`, cap `D.chillMax` 3, Rune 4; each foe
+  attack uses 1: one hit fewer, or 2 less on a single hit, in `D.intent`; a guard waits): Cold Hand (3, +: 2: Chill +1), Frost
+  Lance (6: deal 4 (+: 6), Chill +1), Cold Crack (`shatter`, 6: deal 4 a Chill (+: 5), then Chill 0). Ward (4: +4 Aura; +: 6),
+  Siphon (4: deal 3, heal 2; +: heal 3), Sap (3: foe Weak 2; +: 3), Mirror, Overload (all mana, floor(1.5x); +: +3).
+  **Fireball and Overload: one all-mana spell a turn** (`f.allT`). **Recast** (`half`): your last spell (`f.last`: card, level,
+  mana spent `cost`, card index `c`) again for floor(cost / 2) (+: 1 less), once a turn, and it counts as a cast of that spell
+  (its `per` holds; Jolt twice, then no Recast of Jolt). **Aura** (`f.aura`; no block for the Mage): soaks hits after block in
+  `D.endTurn`, kept between turns, 0 each fight, cap `D.auraMax` (12; Still Mind 18). Block from a shared card is half Aura
+  (`addBlock`); Thick Boots / Iron Skin give full Aura. Mage pools `D.MPOOL` (Cold Hand, Frost Lance, Arc, Fire Coat, Focus,
+  Siphon, Herbs, Cold Crack, Jolt, Sap) / `D.MRARE` (Fireball, Mirror, Overload, Recast); artifact draw `D.MART_IDS` (Lantern ->
+  Spell Ink `ink`, Oiled Edge -> Still Mind `calm`); Wolf Tooth is the Mage's +5-health pick, so it shows **Mana Pearl** (`gem`,
+  `D.CLASS_ART.mage`; up to `D.PEARL_KEEP` 5 mana carried in `s.pearl`). First Mage fight tip `og.dice.tipM.v1`. Stats
+  `win_mage`, `win_oak`, `win_firestaff`, `win_rune`, `win_storm`. Pre-alpha: v1.30.0 changed what Mage codes make (no new code mark).
 - **Guardian** (v1.28.0; `D.CLASSES[3]`, `cls: 'guardian'`, opens with a run won as the Mage: `open: 0`, `openCls: 'mage'`,
   read from `wonM`): 28 health; weapon (locked first) + Shield, Taunt, Cleaver. Steel blue-grey icons (`--cls-guardian` #4a5b6c).
   The class def carries the numbers a later meta tree may change: `hp`, `grudgeStart` 0, `grudgeMax` 10, `thornsFade` 1,
@@ -132,7 +145,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Old Scar (`heart`), Hide Coat (`hide`).
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
-  turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the Mana Well; Guardian: no Grudge. **Brace**
+  turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the well; Guardian: no Grudge. **Brace**
   (`brace`, every class): at End turn each unused die is 1 block (Mage: 1 Aura per 2). Drawn from `D.ART_IDS3` /
   `D.MART_IDS3` (the old list + Brace at the end), so rules 1 and 2 artifact draws are unchanged.
 - **Archer rewards** (v1.23.0): Archer runs draw from their own pools; Warrior runs keep `D.POOL` / `D.RARE`, so Warrior codes
@@ -246,6 +259,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (was 24.2 / 4.8 / 0.6); Fire 32.0 / 14.6 / 3.4 (was 29.4 / 13.6 / 2.2); Short Bow 39.6 / 6.4 / 0; Long Bow 46.6 / 13.4 / 0;
   Crossbow 42.2 / 11.4 / 0; Acid Bow 38.2 / 10.0 / 0; Oak 37.4 / 20.0 / 6.4; Fire Staff 46.4 / 12.8 / 3.8; Rune 37.2 / 16.2 / 3.2;
   Storm 25.4 / 15.6 / 11.4 (REPORT-v1.26.0.md, Tuning).
+  v1.30.0 Mage rework (d4, wells, Shock / Chill / Fireball at full mana; the bot looks 2 casts ahead), 500 codes, L0 / L3 / L5:
+  Oak Well 43.4 / 28.2 / 22.0; Fire Well 43.6 / 18.2 / 15.2; Rune Well 42.2 / 26.2 / 14.4; Storm Well 39.4 / 14.2 / 4.8; Sword rules 3
+  30.8 at L0, Long Sword 37.8 (REPORT-v1.30.0.md).
   v1.28.0 Guardian (weapon arg `GT` `GS` `GM` `GB`; the bot values Grudge, Thorns, Taunt, Hold Fast, Unbreakable and plays the
   Shove Shield last), 500 codes, L0 / L3 / L5: Tower 45.0 / 21.4 / 4.8; Spiked 31.2 / 12.2 / 2.6; Grudge Mace 44.0 / 31.2 / 7.2;
   Shove 44.2 / 29.6 / 5.6. The design numbers won 56-99% at L0 (REPORT-v1.28.0.md).

@@ -116,7 +116,8 @@
       <symbol id="i-chill" viewBox="0 0 24 24"><path d="M8 21v-7l-3-3V6a1.5 1.5 0 0 1 3 0v4M8 10V4a1.5 1.5 0 0 1 3 0v6M11 10V5a1.5 1.5 0 0 1 3 0v5M14 10V7a1.5 1.5 0 0 1 3 0v7l-3 7"/><path d="M19 2v4M17 4h4"/></symbol>
       <symbol id="i-lance" viewBox="0 0 24 24"><path d="M3 21 17 7M17 7l4-4-1 5zM14 4l2 2M20 10l-2-2M8 13l3 3"/></symbol>
       <symbol id="i-arc" viewBox="0 0 24 24"><path d="M3 12l4-6 3 9 4-11 3 9 4-5"/></symbol>
-      <symbol id="i-barrier" viewBox="0 0 24 24"><path d="M3 20V9a9 9 0 0 1 18 0v11"/><path d="M7 20v-9a5 5 0 0 1 10 0v9"/></symbol>
+      <symbol id="i-flameshield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 9c1.8 2 2.6 3.2 2.6 4.4a2.6 2.6 0 0 1-5.2 0c0-1.2.8-2.4 2.6-4.4z"/></symbol>
+      <symbol id="i-shatter" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M21 7 3 17"/><path d="M12 6l-3 3 3 3 3-3z"/></symbol>
       <symbol id="i-siphon" viewBox="0 0 24 24"><path d="M4 6c6 0 6 12 12 12M14 15l2 3-3 2"/><path d="M18 4s-3 3-3 5a3 3 0 0 0 6 0c0-2-3-5-3-5z"/></symbol>
       <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="6" ry="8"/><path d="M12 18v4M9 22h6M9 7l3-2M9 11l5-4"/></symbol>
       <symbol id="i-overload" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.5 4.5l3 3M16.5 16.5l3 3M19.5 4.5l-3 3M7.5 16.5l-3 3"/></symbol>
@@ -468,50 +469,45 @@
         </section>
         <section class="howto-cls" data-class="mage" aria-labelledby="howto-mage" hidden>
         <h3 class="howto-h" id="howto-mage">The Mage</h3>
-        <p class="muted">18 health, a staff, the Mana Well, Jolt, Ward and Sap: 5 cards, one gear slot free. A code with the Mage in it plays the Mage: RMO-48213. The Mage’s first fight gives a short tip.</p>
-        <p class="muted" id="howto-mana"><b>Mana.</b> Put dice in the <b>Mana Well</b>: each die adds its number as mana (it takes as many dice as you like). Mana shows under your health. It stays from turn to turn, 15 at most, and goes back to 0 each fight.</p>
-        <p class="muted" id="howto-spells"><b>Spells</b> take no die. Tap a spell card to cast it; the box on it says its mana cost. Cast it as often as your mana pays. A spell you cannot cast now is grey and says why. Your other dice can still go on cards that take dice, like Herbs or Focus.</p>
+        <p class="muted">18 health and <b>5 dice of 1–4</b> (purple triangles). Your first card is your <b>well</b>; it comes with 2 spells and Ward: 4 cards, two gear slots free. A code with the Mage in it plays the Mage: RMO-48213. The Mage’s first fight gives a short tip.</p>
+        <p class="muted" id="howto-mana"><b>Mana.</b> Put dice in your <b>well</b>: each die adds its number as mana (it takes as many dice as you like). Mana shows under your health. It stays from turn to turn, 15 at most, and goes back to 0 each fight.</p>
+        <p class="muted" id="howto-spells"><b>Spells</b> take no die. Tap a spell card to cast it; the box on it says its mana cost. Some can be cast only a few times a turn (the card says “1 of 2 this turn”). A spell you cannot cast now is grey and says why. Your other dice can still go on cards that take dice, like Herbs or Focus.</p>
         <p class="muted" id="howto-aura"><b>Aura</b> (the Mage has no block). Aura soaks up hits like block, but it stays from turn to turn: 12 at most, back to 0 each fight. It shows where Block shows, in a dashed purple box. Block from a shared card is half as much Aura (round down).</p>
+        <p class="muted" id="howto-elements"><b>Shock</b> (lightning): Jolt and Arc each add 1. Arc then hits twice for your Shock. It goes back to 0 at the end of your turn, so cast them in a row: 1, 2, 3 Arcs deal 2, 6, 12. <b>Burn</b> (fire): the foe loses its burn at the end of your turn, then burn drops 1; 5 at most. <b>Chill</b> (cold): 3 at most. Each foe attack uses 1 Chill and hits once fewer (or deals 2 less if it hits once). Cold Crack turns Chill into damage. Small chips show each one.</p>
+        <table class="utable" aria-label="Wells">
+          <thead><tr><th>Well</th><th>Opens</th><th>Does (and its +)</th></tr></thead>
+          <tbody>
+            <tr><th data-card="oak">Oak Well</th><td>always</td><td>Each die gives 1 more mana. Starts with Arc, Frost Lance, Ward. +: a 4 gives 2 more. ++: a 4 gives 3 more.</td></tr>
+            <tr><th data-card="firestaff">Fire Well</th><td>a Mage win</td><td>Fire Coat burns 1 more. Starts with Fireball, Fire Coat, Ward. +: Fireball at 13 mana. ++: at 11.</td></tr>
+            <tr><th data-card="rune">Rune Well</th><td>a Mage win, level 1+</td><td>Chill goes up to 4. Starts with Cold Hand, Frost Lance, Ward. +: Sap lasts 1 turn longer. ++: Cold Crack leaves 1 Chill.</td></tr>
+            <tr><th data-card="storm">Storm Well</th><td>a Mage win, level 2+</td><td>Jolt and Arc cost 1 less. Starts with Jolt, Arc, Ward. Comes with Blood Price (a curse): each cast costs 1 health, 3 a turn at most (never your last). +: no health cost on a turn a 4 went in the well. ++: on a turn a 3 or more went in.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted"><b>Your well is yours for the run.</b> It is always your first card. It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it, and a new card never takes its place. Only Mage wins open wells.</p>
         <table class="utable" aria-label="Mage cards">
           <thead><tr><th>Card</th><th>Costs</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="well">Mana Well</th><td>any die</td><td>Add the die as mana. Any number of dice a turn. +: a 1–3 adds 1 more.</td></tr>
-            <tr><th data-card="spark">Jolt</th><td>3 mana</td><td>Deal 3. +: deal 4.</td></tr>
+            <tr><th data-card="spark">Jolt</th><td>3 mana</td><td>Shock +1, deal 2. 2 a turn. +: deal 3.</td></tr>
+            <tr><th data-card="arc">Arc</th><td>4 mana</td><td>Shock +1, then hit twice for your Shock. 4 a turn. +: each hit +1.</td></tr>
+            <tr><th data-card="fireball">Fireball</th><td>full mana</td><td>Only at full mana (15). Spends it all: deal 10, burn 5. Once a turn. +: deal 14.</td></tr>
+            <tr><th data-card="flame">Fire Coat</th><td>3 mana</td><td>+1 Aura. The foe burns now (then burn drops 1). If it attacks this turn: burn +1 for each Fire Coat. 2 a turn. +: +2 Aura.</td></tr>
+            <tr><th data-card="chill">Cold Hand</th><td>3 mana</td><td>Chill +1. +: costs 2.</td></tr>
+            <tr><th data-card="lance">Frost Lance</th><td>6 mana</td><td>Deal 4, Chill +1. +: deal 6.</td></tr>
+            <tr><th data-card="shatter">Cold Crack</th><td>6 mana</td><td>Deal 4 for each Chill, then the Chill is gone. Once a turn. +: 5 for each.</td></tr>
             <tr><th data-card="ward">Ward</th><td>4 mana</td><td>+4 Aura. +: +6 Aura.</td></tr>
             <tr><th data-card="hex">Sap</th><td>3 mana</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. +: 3 moves.</td></tr>
-          </tbody>
-        </table>
-        <table class="utable" aria-label="Staffs">
-          <thead><tr><th>Staff</th><th>Opens</th><th>Does (and its +)</th></tr></thead>
-          <tbody>
-            <tr><th data-card="oak">Oak Staff</th><td>always</td><td>Each die in the Mana Well gives 1 more mana. +: a 6 gives 2 more on top. ++: a 6 gives 3 more on top.</td></tr>
-            <tr><th data-card="firestaff">Fire Staff</th><td>a Mage win</td><td>You start with Fireball, not Sap. Fireball also burns 2. +: Fireball costs 5. ++: costs 5 and burns 3.</td></tr>
-            <tr><th data-card="rune">Rune Staff</th><td>a Mage win, level 1+</td><td>Sap and Cold Hand last 1 turn longer. +: they cost 2. ++: they cost 2 and last 2 turns longer.</td></tr>
-            <tr><th data-card="storm">Storm Staff</th><td>a Mage win, level 2+</td><td>Every spell costs 1 less. Comes with Blood Price (a curse): each cast costs 1 health (never your last). +: no health cost on a turn a 6 went in the Mana Well. ++: on a turn a 4 or more went in.</td></tr>
-          </tbody>
-        </table>
-        <p class="muted"><b>Your staff is yours for the run.</b> It is always your first card, takes no die and works all the time. It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it. Only Mage wins open staffs.</p>
-        <p class="muted"><b>Mage rewards.</b> In a Mage run, fights give these:</p>
-        <table class="utable" aria-label="Mage reward cards">
-          <thead><tr><th>Card</th><th>Costs</th><th>Does (and its +)</th></tr></thead>
-          <tbody>
-            <tr><th data-card="chill">Cold Hand</th><td>3 mana</td><td>The foe’s next attack hits once fewer; if it hits once, it deals 2 less. A guard or other move waits for the next attack. +: the next 2 attacks.</td></tr>
-            <tr><th data-card="lance">Frost Lance</th><td>5 mana</td><td>Deal 5. +: deal 7.</td></tr>
-            <tr><th data-card="arc">Arc</th><td>4 mana</td><td>Deal 2, twice. +: 3 twice.</td></tr>
-            <tr><th data-card="barrier">Barrier</th><td>5 mana</td><td>+7 Aura. +: +9 Aura.</td></tr>
+            <tr><th data-card="siphon">Siphon</th><td>4 mana</td><td>Deal 3 and heal 2. +: heal 3.</td></tr>
             <tr><th data-card="focus">Focus</th><td>any die</td><td>Add the die +2 as mana. Once a turn. +: the die +3.</td></tr>
-            <tr><th data-card="siphon">Siphon</th><td>4 mana</td><td>Deal 3 and heal 2. +: deal 4, heal 3.</td></tr>
             <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die. +: heal the die +1, twice a turn.</td></tr>
           </tbody>
         </table>
-        <p class="muted">A keyed chest gives rare cards; an elite gives them with their + already on:</p>
+        <p class="muted"><b>Mage rewards.</b> Fights give the cards above (Fireball is a rare card, but for the Fire Well). A keyed chest gives rare cards; an elite gives them with their + already on:</p>
         <table class="utable" aria-label="Mage rare cards">
           <thead><tr><th>Card</th><th>Costs</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="fireball">Fireball</th><td>9 mana</td><td>Deal 6. +: deal 9.</td></tr>
             <tr><th data-card="mirror">Mirror</th><td>4 mana</td><td>The foe’s next hit goes back at it instead of you. +: costs 3.</td></tr>
-            <tr><th data-card="overload">Overload</th><td>all mana</td><td>Spend all your mana: deal 1.5 times it (round down). +: 3 more.</td></tr>
-            <tr><th data-card="echo">Recast</th><td>2 mana</td><td>Cast your last spell again, free. Once a turn. +: costs 1.</td></tr>
+            <tr><th data-card="overload">Overload</th><td>all mana</td><td>Spend all your mana: deal 1.5 times it (round down). +: 3 more. Fireball or Overload: one of the two a turn.</td></tr>
+            <tr><th data-card="echo">Recast</th><td>half</td><td>Cast your last spell again for half the mana it cost (round down). Once a turn, and it counts as a cast of that spell (Jolt twice, then no Recast of Jolt). +: 1 less.</td></tr>
           </tbody>
         </table>
         <p class="muted" id="howto-pearl"><b>Mana Pearl</b> (the Mage’s own artifact, rare): up to 5 mana you did not use carries on to the next fight. It shows in place of a Wolf Tooth or an artifact you already have (those picks were +5 health). <b>Spell Ink</b>: your first spell each fight costs 1 less. <b>Still Mind</b>: your Aura goes up to 18. Only Mage runs find these.</p>
@@ -563,7 +559,7 @@
         <p class="muted" id="howto-scar"><b>Old Scar</b> (the Guardian&rsquo;s own artifact, rare): your Grudge goes up to 15, and half of it (round down) carries on to the next fight. It shows in place of a Wolf Tooth, an Oiled Edge or an artifact you already have. <b>Bark Plate</b>: Thorns +1 at the start of each of your turns. Only Guardian runs find these.</p>
         </section>
         <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
-        <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health. <b>Mute</b> (new runs from v1.26.0, a dashed chip): for one turn the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed last turn is kept), the Mana Well gives half mana (round down), and the Guardian gets and spends no Grudge. Some foes on floors 2 and 3 can Mute you, and so can every elite’s first hit.</p>
+        <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health. <b>Mute</b> (new runs from v1.26.0, a dashed chip): for one turn the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed last turn is kept), the Mage’s well gives half mana (round down), and the Guardian gets and spends no Grudge. Some foes on floors 2 and 3 can Mute you, and so can every elite’s first hit.</p>
         <p class="muted" id="howto-brace"><b>Brace</b> (an artifact for every class, new runs from v1.26.0): when you end your turn, each die you did not use gives 1 block for the foe’s move. The Mage gets 1 Aura for every 2 dice left.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted" id="howto-rec"><b>Record stats</b> (the switch under the game, off at first): each new run keeps what you were offered and what you took, and how the run went. It changes nothing in the game. <b>Stats</b> shows win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player. It stays on this phone: nothing is sent.</p>
@@ -575,7 +571,7 @@
           <tbody id="howto-levels"></tbody>
         </table>
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 2 fights won on floor 1, 3 on floors 2 and 3. You roll 4 dice at every level.</p>
-        <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its staff: RMF-48213 is the Fire Staff. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
+        <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its well: RMF-48213 is the Fire Well. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
         <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. Respec gives every Pip back, free. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
         <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each changes foe numbers only (more health, harder hits, block, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept.</p>
         <button class="btn" id="practice" type="button">Practice fight</button>

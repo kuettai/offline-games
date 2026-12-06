@@ -104,6 +104,15 @@
     for (var i = 0; i < 9; i++) h += '<i' + (on.indexOf(i) >= 0 ? ' class="p"' : '') + '></i>';
     return h;
   }
+  // v1.30.0: the Mage's d4, a triangle (a pyramid seen from the front) with 1-4 pips. Same square box to tap and drag.
+  var TRI = { 1: [[50, 66]], 2: [[37, 72], [63, 72]], 3: [[50, 46], [35, 74], [65, 74]], 4: [[50, 40], [31, 76], [50, 76], [69, 76]] };
+  function triFace(v) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="tri-sh" points="50,10 95,90 5,90" transform="translate(0 4)"/><polygon class="tri-f" points="50,10 95,90 5,90"/>' +
+      (TRI[v] || []).map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7.5"/>'; }).join('') + '</svg>';
+  }
+  // A die's face for run s (the Mage: a triangle) and its extra class.
+  function face(v, s) { return s && D.sides(s) === 4 ? triFace(v) : pips(v); }
+  function triCls(s) { return s && D.sides(s) === 4 ? ' tri' : ''; }
   // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
@@ -330,7 +339,7 @@
   }
   function renderWeapons() {
     var pick = wpPick();
-    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Staff', guardian: 'Shield or mace' }[clsPick()] || 'Starting weapon');
+    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace' }[clsPick()] || 'Starting weapon');
     $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
       var open = wpOpen(w), why = wpWhy(w) + ' first';
       return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
@@ -527,6 +536,9 @@
     if (f.thorns > 0) h += '<span class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
     if (f.hold) h += '<span class="st-chip good" aria-label="Hold Fast: block you do not lose stays for next turn">' + ic('hold') + 'Hold</span>';
     if (f.unb) h += '<span class="st-chip good" aria-label="Unbreakable: each hit of the next move deals 1 at most">' + ic('unbreak') + 'Unbreakable</span>';
+    // v1.30.0 Shock (this turn: Arc hits for it) and Fire Coat burn to come if the foe attacks.
+    if (f.shock > 0) h += '<span class="st-chip shock" title="Shock: your Arc hits for it. Gone at the end of the turn." aria-label="Shock ' + f.shock + ': Arc hits twice for it, this turn only">' + ic('spark') + 'Shock ' + f.shock + '</span>';
+    if (f.flame > 0) h += '<span class="st-chip good" aria-label="Fire Coat: if the foe attacks, burn +' + f.flame * D.flameBurn(s) + '">' + ic('fire') + 'Flame +' + f.flame * D.flameBurn(s) + '</span>';
     // Fury (v1.25.0, Warrior): your next attack card deals this much more.
     var fd = D.furyDmg(s);
     if (fd > 0) h += '<span class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
@@ -534,7 +546,7 @@
   }
 
   function muteText(s) {
-    return s.cls === 'mage' ? 'the Mana Well gives half mana' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
+    return s.cls === 'mage' ? 'your well gives half mana' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
   }
   // ---- fight ----
   var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex' };
@@ -556,7 +568,7 @@
       (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
       (f.fweak ? '<span class="fx-chip fweak" title="Weak: its hits deal 1 less" aria-label="Foe Weak ' + f.fweak + ': its hits deal 1 less">' + ic('weak') + 'Weak ' + f.fweak + '</span>' : '') +
       (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
-      (f.chill ? '<span class="fx-chip fweak" title="Cold Hand: its next attack hits once fewer, or 2 less" aria-label="Cold Hand ' + f.chill + ': its next attack hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Cold ' + f.chill + '</span>' : '');
+      (f.chill ? '<span class="fx-chip chill" title="Chill: each attack uses 1: a hit fewer, or 2 less" aria-label="Chill ' + f.chill + ' of ' + D.chillMax(s) + ': each of its attacks uses 1 and hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Chill ' + f.chill + '</span>' : '');
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
     $('intent-ic').setAttribute('href', '#i-' + (it.stun ? 'net' : INTENT_IC[it.k]));
@@ -602,10 +614,9 @@
       var frozen = f.frozen === c, back = D.thrownLeft(f, c), thrown = back > 0, justThrown = back >= D.THROW_BACK;
       var cls = 'eq k-' + cd.kind + ' ty-' + cd.types.join(' ty-') + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
       if (cd.name.length >= 11) cls += ' mk-r';   // v1.25.0: a long name puts its type mark under the need box
-      // v1.26.0 Mage: a spell is cast with a tap (grey with the reason when you cannot); a staff is passive.
+      // v1.26.0 Mage: a spell is cast with a tap (grey with the reason when you cannot).
       var noCast = cd.spell ? D.cantCast(s, c) : '';
       if (cd.spell) { cls += ' spell' + (noCast ? ' nomana' : ''); spent = false; }
-      if (cd.staff) cls += ' staff';
       if (cd.well) cls += ' well';
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : cd.spell && !noCast && sel < 0 ? D.castPreview(s, c) : '';
@@ -624,19 +635,19 @@
         slot = '<div class="slot two">' + [0, 1].map(function (k) { return ons[k] ? '<span class="v">' + ons[k].v + '</span>' : '<span>' + (k ? '+?' : '?') + '</span>'; }).join('') + '</div>';
         if (ons.length) on = ons[0];
       } else if (cd.well) {
-        // The Mana Well: the mana you have now, and the dice put in this turn.
+        // The well (v1.30.0: the Mage's card 1): the mana you have now.
         slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.manaMax(f) + '</small></span></div>';
-      } else if (cd.spell || cd.staff) slot = '';
-      else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
+      } else if (cd.spell) slot = '';
+      else slot = on ? '<div class="slot full"><span class="die' + triCls(s) + '" aria-hidden="true">' + face(on.v, s) + '</span></div>' : '<div class="slot"></div>';
       var text = justThrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
       var body = '<p>' + text + '</p>';
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
-      var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : 'tap to cast') : cd.staff ? 'works all the time' : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
       var tagT = cd.spell && noCast ? '<span class="tagline nocast">' + esc(noCast.replace(cd.name + ' ', '').replace(/^is /, '')) + '</span>' : thrown ? '<span class="tagline">' + (back > D.THROW_BACK ? 'Thrown: gone this fight' : 'Back in ' + back) + '</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
-      var need = D.needOf(s, c), box = cd.spell ? (cd.all ? 'all' : D.spellCost(s, c)) + ' mana' : cd.staff ? 'staff' : D.needText(need);
-      var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : cd.staff ? ', your staff, takes no die' : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
+      var need = D.needOf(s, c), box = cd.spell ? D.costBox(s, c) : D.needText(need);
+      var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
       h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
-        tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r">' + (cd.staff ? '' : '<span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>') + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
+        tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>' + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
     $('gear').innerHTML = h;
@@ -670,7 +681,7 @@
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + pips(x.v) + '</button>';
+      var db = '<button type="button" class="die' + triCls(s) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s) + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
       if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
@@ -733,7 +744,7 @@
       say('Guardian tip: each hit that gets past your block gives 1 Grudge. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack.');
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
-      say('Mage tip: put dice in the Mana Well for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
+      say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
     } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.'));
     renderTray(true);
@@ -778,7 +789,6 @@
       cast(c);
       return;
     }
-    if (tc.staff) { say('The ' + tc.name + ': ' + D.cardText(s.gear[c]) + '. It takes no die and works all the time.'); return; }
     if (sel < 0) {
       var cd = D.card(s.gear[c], s);
       say(cd.name + ' takes ' + D.needText(D.needOf(s, c)) + ': ' + cd.text.replace(/\{v\}/g, 'X') + '. Lift a die first.');
@@ -869,7 +879,11 @@
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'sap') words.push('Sapped! The foe is Weak for ' + e.n + ' moves: its hits deal 1 less.');
-      else if (e.k === 'chill') words.push('Cold Hand: its next ' + (e.n === 1 ? 'attack' : e.n + ' attacks') + ' hit once fewer, or 2 less.');
+      else if (e.k === 'chill') words.push('Chill ' + e.total + (e.n ? '' : ' (the most)') + ': each attack uses 1 and hits once fewer, or 2 less.');
+      else if (e.k === 'shock') words.push('Shock ' + e.n + '.');
+      else if (e.k === 'shatter') words.push('Cold Crack: ' + e.n + ' Chill broke' + (e.total ? ', 1 stays.' : '.'));
+      else if (e.k === 'burned') { words.push('It burns now: \u2212' + e.n + '. Burn ' + e.left + '.'); hits.push(e.n); }
+      else if (e.k === 'flame') words.push('If it attacks: burn +' + e.n + '.');
       else if (e.k === 'mirror') words.push('Mirror: its next hit goes back at it.');
       else if (e.k === 'blood') words.push('Blood Price: \u2212' + e.n + ' health.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
@@ -946,6 +960,7 @@
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
       else if (e.k === 'brace') words.push('Brace: ' + e.dice + (e.dice === 1 ? ' die' : ' dice') + ' left, ' + (e.aura ? 'Aura +' : 'block ') + e.n + '.');
       else if (e.k === 'mirrored') { words.push('Mirror! Its ' + e.name + ' goes back at it: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 100); }); }
+      else if (e.k === 'burn') words.push('Fire Coat: ' + foe + ' attacked, burn +' + e.n + '.');
       else if (e.k === 'furyup') { words.push('Fury +' + e.total + ': your next attack deals ' + e.total + ' more.'); fx.push(furyPop); }
       else if (e.k === 'thorned') { words.push('Thorns! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
@@ -1060,7 +1075,7 @@
     var s = S, o = D.gearOrder(s), n = o.length;
     $('gorder').innerHTML = o.map(function (c, p) {
       var g = s.gear[c], cd = D.card(g), nm = esc(cd.name), lock = D.locked(s, c), top = D.locked(s, 0) ? 1 : 0;
-      var head = '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + tyMark(cd.types) + '</b><span class="need">' + (cd.spell || cd.staff ? D.costText(g) : D.needText(D.needOf(s, c))) + '</span></span>' +
+      var head = '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + tyMark(cd.types) + '</b><span class="need">' + (cd.spell ? D.costText(g) : D.needText(D.needOf(s, c))) + '</span></span>' +
         '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + (lock ? ', your starting weapon, locked first' : '') + '. </span>' + esc(D.cardText(g, null, s)) + '</span></span>';
       // v1.25.0: the starting weapon is locked first: a lock instead of the dots, no move buttons.
       if (lock) return '<li class="gitem locked" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
@@ -1427,7 +1442,7 @@
       drag.on = true;
       sel = drag.d;
       renderGear();
-      g.innerHTML = '<span class="die">' + pips(cur().fight.dice[drag.d].v) + '</span>';
+      g.innerHTML = '<span class="die' + triCls(cur()) + '">' + face(cur().fight.dice[drag.d].v, cur()) + '</span>';
       g.hidden = false;
       drag.el.classList.add('drag');
       drag.el.classList.remove('lift');

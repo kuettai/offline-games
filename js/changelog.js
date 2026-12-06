@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.29.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.30.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.30.0', date: '2026-12-06', items: [
+      'Pip Climb Mage, new: you roll 5 dice of 1-4 (purple triangles). Your staff and the Mana Well are now one card, your well.',
+      'Pip Climb Mage: each well starts with its own spells. Oak mixes lightning and cold, Storm has lightning, Fire has Fireball, Rune has cold.',
+      'Pip Climb Mage: Jolt and Arc build Shock this turn; Arc hits harder with each one. Fireball needs full mana and burns 5.',
+      'Pip Climb Mage: Chill makes each foe attack weaker; Cold Crack turns it into damage. Fire Coat gives Aura and burns.',
+      'Pip Climb Mage: Recast costs half your last spell. Mage codes now play the new Mage.'
+    ] },
     { version: 'v1.29.0', date: '2026-12-06', items: [
       'Pip Climb: every run earns Pips, win or lose. More for elites, bosses and a win, and more on higher levels.',
       'Pip Climb: win a run to open the Hero tree on the start screen. Spend Pips on more health, gold, a re-roll and more. Respec is free.',

@@ -36,9 +36,8 @@ function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n ===
 function uses(id, up) {
   const c = card(id, up), t = [];
   if (c.once) t.push('once a fight');
-  if (c.spell) { t.push(c.per === 1 ? 'tap to cast, once a turn' : 'tap to cast, as often as mana pays'); return t.join(', '); }
+  if (c.spell) { t.push(c.per === 1 ? 'tap to cast, once a turn' : c.per < 99 ? 'tap to cast, ' + c.per + '\u00d7 a turn' : 'tap to cast, as often as mana pays'); return t.join(', '); }
   if (c.well) { t.push('any number of dice a turn'); return t.join(', '); }
-  if (c.staff) { t.push('passive'); return t.join(', '); }
   if (c.many) t.push('1 to ' + c.per + ' dice, one shot');
   else if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.two) t.push('1 or 2 dice');
@@ -69,7 +68,7 @@ function section(id, title, body) { sections.push({ id, title, html: '<section i
 section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons', 'Special'],
   D.CLASSES.map((k) => [
     ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open, k.openCls ? D.cls(k.openCls).name : ''),
-    k.kit.map(name).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
+    k.kit.length ? k.kit.map(name).join('<br>') : k.weapons.filter((w) => w.kit).map((w) => esc(w.name) + ': ' + w.kit.map(name).join(', ')).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
     esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '') + (k.mana ? ' <span class="tag">Mana</span> <span class="tag">Aura</span>' : '') +
       (k.grudge ? ' <span class="tag">Grudge</span> <span class="tag">Thorns</span><div class="sub">Grudge max ' + k.grudgeMax + ' (start ' + k.grudgeStart + '); Thorns max ' + k.thornsMax + ', drop ' + k.thornsFade + ' a turn</div>' : '')
   ])));
@@ -83,13 +82,15 @@ D.CLASSES.forEach((k) => {
       takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls !== 'warrior' ? D.cls(w.cls).name : '')]));
 });
 section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
-  'It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it.</p>' + wb);
+  'It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it. v1.30.0: the Mage\u2019s weapon is its well (staff and Mana Well in one): it takes any number of dice a turn as mana. The Mage rolls ' + D.cls('mage').dice + ' dice of 1\u20134.</p>' + wb);
 
 // ---- Gear cards ----
 const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => w.id));
 const kitOf = {};
 D.START_GEAR.forEach((id) => { if (!weaponIds.has(id)) kitOf[id] = 'Warrior kit'; });
 D.CLASSES.forEach((k) => k.kit.forEach((id) => { kitOf[id] = k.name + ' kit'; }));
+// v1.30.0: a Mage's kit comes with its well.
+D.STAFFS.forEach((w) => w.kit.forEach((id) => { kitOf[id] = (kitOf[id] ? kitOf[id] + ', ' : 'Mage kit: ') + w.name; }));
 function where(id) {
   const t = [];
   if (kitOf[id]) t.push(kitOf[id]);
@@ -133,11 +134,12 @@ section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold '
 // ---- Statuses ----
 const stIcon = { weak: 'weak', clumsy: 'clumsy', freeze: 'freeze', mute: 'mute' };
 const stRows = Object.keys(D.STATUS).map((k) => [ic(stIcon[k]) + esc(D.STATUS[k].name), k === 'mute' ? 'You (rules 3 foe moves, every elite\u2019s first hit)' : 'You (rules 2 foe moves)', esc(D.STATUS[k].text)]);
-stRows.push([ic('mana') + 'Mana', 'You (Mage)', 'Dice in the Mana Well add their number. Stays between turns, ' + D.MANA_MAX + ' at most, 0 each fight (Mana Pearl: up to ' + D.PEARL_KEEP + ' carry on). Spells cost it.']);
+stRows.push([ic('mana') + 'Mana', 'You (Mage)', 'Dice in your well add their number. Stays between turns, ' + D.MANA_MAX + ' at most, 0 each fight (Mana Pearl: up to ' + D.PEARL_KEEP + ' carry on). Spells cost it.']);
 stRows.push([ic('aura') + 'Aura', 'You (Mage)', 'The Mage\u2019s block: soaks up hits, stays between turns, ' + D.AURA_MAX + ' at most (Still Mind ' + D.AURA_CALM + '), 0 each fight. Block from a shared card is half as much Aura. Thick Boots and Iron Skin give their full number as Aura.']);
-stRows.push([ic('chill') + 'Cold Hand', 'Foe', esc(does('chill')) + '. A guard or other move waits for the next attack.']);
+stRows.push([ic('chill') + 'Chill', 'Foe', 'Up to ' + D.CHILL_MAX + ' (Rune Well ' + (D.CHILL_MAX + 1) + '). Each foe attack uses 1: it hits once fewer, or deals 2 less if it hits once. A guard or other move waits. From Cold Hand and Frost Lance; Cold Crack deals ' + D.SPELL.shatter[0] + ' for each and clears it.']);
+stRows.push([ic('spark') + 'Shock', 'You (Mage)', 'Jolt and Arc each add 1; Arc then hits twice for your Shock. Back to 0 at the end of your turn.']);
 stRows.push([ic('mirror') + 'Mirror', 'You (Mage)', 'The foe\u2019s next hit goes back at it, and you take none of it.']);
-stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health at the end of your turn; then burn drops by ' + D.BURN_FADE + ' (rules 2 and 3; rules 1 keeps it). Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top); what would go past it hits at once.']);
+stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health at the end of your turn; then burn drops by ' + D.BURN_FADE + ' (rules 2 and 3; rules 1 keeps it). Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top); what would go past it hits at once. Every burn stops at ' + D.FIRE_MAX + ' (Fireball, Fire Coat, arrows).']);
 stRows.push([ic('corrode') + 'Corrode', 'Foe', 'Every hit it takes deals 1 more per stack, up to ' + D.CORRODE_MAX + '. From the Acid Bow and acid arrows.']);
 if (C.trap) stRows.push([ic('trap') + 'Weak (foe)', 'Foe', esc(does('trap'))]);
 stRows.push([ic('up') + 'Fury', 'You (Warrior, rules 2)', 'Each foe hit that gets past your block gives +1, up to ' + D.FURY_MAX + '. Your next attack card (any card with the Attack type, the sword too; Thorn Shield counts) deals that much more, then Fury is 0. It starts at 0 each fight. A code with no letter (rules 1) has no Fury.']);

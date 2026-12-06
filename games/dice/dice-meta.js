@@ -69,7 +69,7 @@
     { id: 'm-start', tree: 'mage', name: 'Spark Start', cost: 20, req: [], fx: { skillStart: 2 }, text: 'Start each fight with 2 mana.' },
     { id: 'm-max', tree: 'mage', name: 'Deep Well', cost: 25, req: ['m-start'], fx: { skillMax: 2 }, text: 'Mana goes up to 17, not 15.' },
     { id: 'm-aura', tree: 'mage', name: 'Thick Aura', cost: 25, req: [], fx: { auraMax: 2 }, text: 'Aura goes up to 14, not 12 (Still Mind: 20).' },
-    { id: 'm-wup', tree: 'mage', name: 'Tuned Staff', cost: 35, req: ['m-aura'], fx: { wup: 1 }, text: 'Your staff begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'm-wup', tree: 'mage', name: 'Tuned Well', cost: 35, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins +. It still goes ++ after the floor 2 boss.' },
     { id: 'm-art', tree: 'mage', name: 'Pearl Dive', cost: 25, req: ['m-max'], fx: { art: 1 }, text: 'Mana Pearl shows up more often (an extra pick).' },
     // Guardian (v1.29.0): the class numbers are on D.CLASSES guardian (grudgeStart 0, grudgeMax 10, thornsFade 1).
     { id: 'g-start', tree: 'guardian', name: 'Old Grudge', cost: 20, req: [], fx: { grudgeStart: 2 }, text: 'Start each fight with Grudge 2.' },

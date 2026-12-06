@@ -4,8 +4,9 @@
 // Skip, replay from How to play), map, a fight played through the page, rewards, reload and
 // resume mid-fight, Pause, Exit + Continue, same code = same dice in a second browser, Daily,
 // run over (score, share text, Paste a result, On this code), Stats, 320 px fit, offline, 0 external requests.
-// v1.26.0: the Mage (unlock, staffs, cast flow, mana, Aura, staff +, rewards, a Mage win), Mute (Mage, Archer), rules 3 codes (N).
+// v1.26.0: the Mage (unlock, wells, cast flow, mana, Aura, well +, rewards, a Mage win), Mute (Mage, Archer), rules 3 codes (N).
 // v1.28.0: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +, a Guardian win), at 390 and 320.
+// v1.30.0: Mage triangle d4 dice, Shock combo (Storm Well), Fireball and Fire Coat (Fire Well), Chill and Cold Crack (Rune Well).
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -1219,69 +1220,126 @@ async function drag(page, from, to) {
     await lv({ won: 1, pick: 0 });
     check(await clsS() === 'warrior+ archer+ mage- guardian-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
     await lv({ won: 2, pick: 0, cls: 'mage' });
-    check(await clsS() === 'warrior+ archer+ mage+ guardian-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Staff (no Mage win yet): ' + await wpS());
-    check(/^RMO-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Staff', W + ' px Mage Daily RMO-, no N: ' + await p.textContent('#daily-code'));
+    check(await clsS() === 'warrior+ archer+ mage+ guardian-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Well (no Mage win yet): ' + await wpS());
+    check(/^RMO-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Well', W + ' px Mage Daily RMO-, no N: ' + await p.textContent('#daily-code'));
     const tint = await p.$eval('#classes [data-cls="mage"] svg', (e) => getComputedStyle(e).color);
     check(tint === 'rgb(106, 61, 154)' && await sw() <= W, W + ' px Mage icon purple ' + tint + ', 4 classes fit');
     await mshot('v126-cover-mage', '#cover');
     await lv({ won: 2, pick: 0, cls: 'mage', wonM: 1 });
-    check(await wpS() === 'oak+ firestaff+ rune+ storm-' && (await p.textContent('#weapon-rule')).includes('Storm Staff: win level 2 as the Mage to open'), W + ' px a Mage win on level 1 opens Fire and Rune: ' + await wpS());
+    check(await wpS() === 'oak+ firestaff+ rune+ storm-' && (await p.textContent('#weapon-rule')).includes('Storm Well: win level 2 as the Mage to open'), W + ' px a Mage win on level 1 opens Fire and Rune: ' + await wpS());
     // How to play: the Mage section with the Mage picked.
     check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage+ guardian-', W + ' px How to play shows the Mage section');
-    // A fight: the Mage tip, mana in the Mana Well, spells with their cost, Aura in the Block place.
+    // A fight (v1.30.0): the Mage tip, 5 triangle dice (1-4), mana in the well (card 1), spells with their cost, Aura in the Block place.
     await mplay('RMO-48213');
     check((await p.textContent('#msg')).startsWith('Mage tip:'), W + ' px the first Mage fight gives the tip');
-    await mset(`s.fight.dice = [{ v: 5, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }, { v: 2, on: -1 }]; s.fight.mana = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30;`);
-    const wl = await p.$eval('#gear .eq.well', (e) => e.dataset.c), jo = await p.$eval('#gear .eq.spell[aria-label^="Jolt"]', (e) => e.dataset.c);
+    let st = await MS();
+    const tri = await p.$$eval('#tray .die[data-d]', (ds) => ds.map((d) => ({ tri: d.classList.contains('tri'), poly: !!d.querySelector('svg polygon.tri-f'), pips: d.querySelectorAll('svg circle').length, w: d.getBoundingClientRect().width, h: d.getBoundingClientRect().height })));
+    check(tri.length === 5 && tri.every((x, i) => x.tri && x.poly && x.pips === st.fight.dice[i].v && st.fight.dice[i].v <= 4 && Math.abs(x.w - x.h) < 1 && x.w >= 39), W + ' px 5 triangle dice, pips 1-4, square tap box: ' + JSON.stringify(tri.map((x) => x.pips + '/' + Math.round(x.w))));
+    const fillC = await p.$eval('#tray .die.tri polygon.tri-f', (e) => getComputedStyle(e).fill);
+    check(fillC === 'rgb(106, 61, 154)', W + ' px the triangle is Mage purple: ' + fillC);
+    await mset(`s.fight.dice = [{ v: 4, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.mana = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30;`);
+    const wl = await p.$eval('#gear .eq.well', (e) => e.dataset.c), jo = await p.$eval('#gear .eq.spell[aria-label^="Arc"]', (e) => e.dataset.c);
+    check(wl === '0' && (await p.textContent('#gear .eq[data-c="0"] b')).startsWith('Oak Well'), W + ' px the Oak Well is card 1');
     let g = await p.$eval(`#gear .eq[data-c="${jo}"]`, (e) => ({ cls: e.className, need: e.querySelector('.need').textContent, tag: (e.querySelector('.tagline') || {}).textContent }));
-    check(/nomana/.test(g.cls) && g.need === '3 mana' && g.tag === 'needs 3 mana. You have 0.', W + ' px Jolt greyed with its reason at 0 mana ' + JSON.stringify(g));
+    check(/nomana/.test(g.cls) && g.need === '4 mana' && g.tag === 'needs 4 mana. You have 0.', W + ' px Arc greyed with its reason at 0 mana ' + JSON.stringify(g));
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent(`#gear .eq[data-c="${wl}"] .pv`)) === 'Mana +6', W + ' px the Mana Well preview: Mana +6 (Oak +1)');
+    check((await p.textContent(`#gear .eq[data-c="${wl}"] .pv`)) === 'Mana +5', W + ' px the Oak Well preview: Mana +5 (a 4, Oak +1)');
     await tapc(`#gear .eq[data-c="${wl}"]`);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${wl}"]`);
-    let st = await MS();
-    check(st.fight.mana === 11 && (await p.textContent(`#gear .eq[data-c="${wl}"] .mana-n b`)) === '11' && (await p.textContent('#me-mana-n')).replace(/\s/g, '') === '11/15' && await p.isVisible('#me-mana'), W + ' px mana 11: in the Mana Well and under your health');
-    // A lifted die then a spell: the die drops, no cast; the next tap casts.
+    st = await MS();
+    check(st.fight.mana === 10 && (await p.textContent(`#gear .eq[data-c="${wl}"] .mana-n b`)) === '10' && (await p.textContent('#me-mana-n')).replace(/\s/g, '') === '10/15' && await p.isVisible('#me-mana'), W + ' px mana 10: in the well and under your health');
+    const slotTri = await p.locator('#gear .eq[data-c="0"] .die.tri').count();
+    check(slotTri === 0, W + ' px the well shows mana, not a die');
+    await mshot('v130-mage-dice');
+    // A lifted die then a spell: the die drops, no cast; the next tap casts (Shock 1).
     await tapc('#tray .die[data-d="2"]'); await tapc(`#gear .eq[data-c="${jo}"]`);
     st = await MS();
-    check(st.fight.mana === 11 && /takes no die/.test(await p.textContent('#msg')), W + ' px a spell tapped with a die lifted: no cast, it says why');
+    check(st.fight.mana === 10 && /takes no die/.test(await p.textContent('#msg')), W + ' px a spell tapped with a die lifted: no cast, it says why');
     await tapc(`#gear .eq[data-c="${jo}"]`);
     st = await MS();
-    check(st.fight.mana === 8 && st.fight.hp === 27 && /Jolt \(3 mana\)\. Hits for 3/.test(await p.textContent('#msg')), W + ' px tap Jolt: deal 3, mana 8: ' + await p.textContent('#msg'));
+    check(st.fight.mana === 6 && st.fight.hp === 28 && st.fight.shock === 1 && /Arc \(4 mana\)\. Shock 1\. Hits twice: 2/.test(await p.textContent('#msg')), W + ' px tap Arc: Shock 1, two hits of 1, mana 6: ' + await p.textContent('#msg'));
+    const shc = await p.evaluate(() => { const c = document.querySelector('#me-fx .shock'); return c && { t: c.textContent, h: c.getBoundingClientRect().height }; });
+    check(shc && shc.t === 'Shock 1' && shc.h <= 24, W + ' px a small Shock chip: ' + JSON.stringify(shc));
     const wd = await p.$eval('#gear .eq.spell[aria-label^="Ward"]', (e) => e.dataset.c);
     await tapc(`#gear .eq[data-c="${wd}"]`);
     const au = await p.$eval('#me-block', (e) => ({ t: e.textContent, cls: e.className, bs: getComputedStyle(e).borderTopStyle }));
     check(au.t === 'Aura 4' && /aura/.test(au.cls) && au.bs === 'dashed', W + ' px Ward: Aura 4 where Block shows, dashed ' + JSON.stringify(au));
     check(await sw() <= W, W + ' px Mage fight fits');
-    await mshot('v126-mage-fight');
     await tapc('#end'); await p.waitForTimeout(350);
     st = await MS();
-    check(st.fight.aura === 0 && st.hp === 18 && /Aura takes it all/.test(await p.textContent('#msg')) && st.fight.mana === 4, W + ' px the Bite hits the Aura; mana stays: ' + await p.textContent('#msg'));
-    // Mute: the Spider's Pounce mutes (rules 3); the chip shows; the Mana Well gives half.
-    await mset(`s.fight.foe = 'spider'; s.fight.step = 1; s.fight.add = 0; s.hp = s.maxHp = 40; s.fight.dice.forEach((x) => { x.on = -1; x.v = 6; });`);
+    check(st.fight.aura === 0 && st.hp === 18 && /Aura takes it all/.test(await p.textContent('#msg')) && st.fight.mana === 2 && st.fight.shock === 0, W + ' px the Bite hits the Aura; mana stays, Shock resets: ' + await p.textContent('#msg'));
+    // Lightning (Storm Well): Jolt, Jolt, then Arc twice: Shock 3, 4: 2 + 2 + 6 + 8.
+    await mplay('RMS-48213');
+    await mset(`s.fight.mana = 15; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 60; s.hp = s.maxHp = 40;`);
+    const sj = await p.$eval('#gear .eq.spell[aria-label^="Jolt"]', (e) => e.dataset.c), sa = await p.$eval('#gear .eq.spell[aria-label^="Arc"]', (e) => e.dataset.c);
+    check((await p.textContent(`#gear .eq[data-c="${sj}"] .need`)) === '2 mana' && (await p.textContent(`#gear .eq[data-c="${sa}"] .need`)) === '3 mana', W + ' px Storm Well: Jolt 2, Arc 3 mana');
+    await tapc(`#gear .eq[data-c="${sj}"]`); await tapc(`#gear .eq[data-c="${sj}"]`);
+    check(/2 casts a turn/.test(await p.textContent(`#gear .eq[data-c="${sj}"] .tagline`)), W + ' px Jolt: 2 casts a turn, then grey');
+    await tapc(`#gear .eq[data-c="${sa}"]`); await tapc(`#gear .eq[data-c="${sa}"]`);
+    st = await MS();
+    check(st.fight.hp === 60 - 18 && st.fight.shock === 4 && st.hp === 37 && (await p.textContent(`#gear .eq[data-c="${sa}"] .uses`)) === '2 of 4 this turn', W + ' px Shock combo: 2 + 2 + 6 + 8 = 18, Blood Price 3 (3 a turn at most): ' + st.fight.hp + ' ' + st.hp);
+    check(await sw() <= W, W + ' px Storm fight fits');
+    await mshot('v130-shock');
+    // Fire (Fire Well): Fireball only at full mana; Fire Coat burns now.
+    await mplay('RMF-48213');
+    await mset(`s.fight.mana = 14; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 40; s.fight.block = 0;`);
+    const fb = await p.$eval('#gear .eq.spell[aria-label^="Fireball"]', (e) => e.dataset.c), fs2 = await p.$eval('#gear .eq.spell[aria-label^="Fire Coat"]', (e) => e.dataset.c);
+    check((await p.textContent(`#gear .eq[data-c="${fb}"] .need`)) === 'full mana' && /needs full mana \(15\)/.test(await p.textContent(`#gear .eq[data-c="${fb}"] .tagline`)), W + ' px Fireball grey under full mana');
+    await mset(`s.fight.mana = 15;`);
+    await tapc(`#gear .eq[data-c="${fb}"]`);
+    st = await MS();
+    check(st.fight.hp === 30 && st.fight.burn === 5 && st.fight.mana === 0, W + ' px Fireball: all 15 mana, deal 10, burn 5');
+    const bc = await p.evaluate(() => { const c = document.querySelector('#foe-fx .burn'); return c && c.textContent; });
+    check(bc === 'Burn 5', W + ' px a small Burn chip: ' + bc);
+    await mshot('v130-fireball');
+    await mset(`s.fight.mana = 3;`);
+    await tapc(`#gear .eq[data-c="${fs2}"]`);
+    st = await MS();
+    check(st.fight.hp === 25 && st.fight.burn === 4 && st.fight.aura === 1 && /It burns now/.test(await p.textContent('#msg')), W + ' px Fire Coat: burns now (5), burn 4, Aura 1');
+    await tapc('#end'); await p.waitForTimeout(350);
+    st = await MS();
+    check(st.fight.burn === 5 && /attacked, burn \+2/.test(await p.textContent('#msg')), W + ' px the foe attacked: Fire Well Fire Coat burn +2 (4 ticks, 3 left, +2 = 5): ' + await p.textContent('#msg'));
+    // Cold (Rune Well): Cold Hand x2, Frost Lance: Chill 3 (a chip), the foe move says (Chill); Cold Crack in hand.
+    await mplay('RMR-48213');
+    await mset(`s.gear.push({ id: 'shatter', up: false }); s.fight.mana = 15; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 40; s.fight.block = 0;`);
+    const ch = await p.$eval('#gear .eq.spell[aria-label^="Cold Hand"]', (e) => e.dataset.c), sh = await p.$eval('#gear .eq.spell[aria-label^="Cold Crack"]', (e) => e.dataset.c);
+    check(/needs Chill/.test(await p.textContent(`#gear .eq[data-c="${sh}"] .tagline`)), W + ' px Cold Crack grey with no Chill');
+    await tapc(`#gear .eq[data-c="${ch}"]`); await tapc(`#gear .eq[data-c="${ch}"]`); await tapc('#gear .eq.spell[aria-label^="Frost Lance"]');
+    st = await MS();
+    const cc = await p.evaluate(() => { const c = document.querySelector('#foe-fx .chill'); return c && { t: c.textContent, h: c.getBoundingClientRect().height }; });
+    check(st.fight.chill === 3 && st.fight.hp === 36 && cc && cc.t === 'Chill 3' && cc.h <= 22 && /\(Chill\)/.test(await p.textContent('#intent-t')), W + ' px Chill 3: a small chip; the foe move says (Chill) ' + JSON.stringify(cc));
+    await mset(`s.fight.mana = 6;`);
+    await tapc(`#gear .eq[data-c="${sh}"]`);
+    st = await MS();
+    check(st.fight.hp === 24 && st.fight.chill === 0 && /Cold Crack: 3 Chill broke/.test(await p.textContent('#msg')), W + ' px Cold Crack: 4 a Chill = 12, Chill gone: ' + await p.textContent('#msg'));
+    check(await sw() <= W, W + ' px Rune fight fits');
+    await mshot('v130-shatter');
+    // Mute: the Spider's Pounce mutes (rules 3); the chip shows; the well gives half.
+    await mplay('RMO-48213');
+    await mset(`s.fight.foe = 'spider'; s.fight.step = 1; s.fight.add = 0; s.hp = s.maxHp = 40; s.fight.dice.forEach((x) => { x.on = -1; x.v = 4; });`);
     check(/Pounce 8 \+ Mute/.test(await p.textContent('#intent-t')), W + ' px the foe move says + Mute: ' + await p.textContent('#intent-t'));
     await tapc('#end'); await p.waitForTimeout(350);
     const mu = await p.evaluate(() => { const c = document.querySelector('#me-fx .mute'); return c && { t: c.textContent, l: c.getAttribute('aria-label') }; });
     check(mu && mu.t === 'Mute 1' && /half mana/.test(mu.l) && /Mute next turn/.test(await p.textContent('#msg')), W + ' px the Mute chip shows by your health ' + JSON.stringify(mu));
-    await mset(`s.fight.dice = [{ v: 5, on: -1 }]; s.fight.mana = 0;`);
+    await mset(`s.fight.dice = [{ v: 4, on: -1 }]; s.fight.mana = 0;`);
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent(`#gear .eq[data-c="${wl}"] .pv`)) === 'Mana +3 (Mute: half)', W + ' px Mute: the Mana Well preview is half');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Mana +2 (Mute: half)', W + ' px Mute: the well preview is half');
     await mshot('v126-mute');
     // A Mage fight won: Mage reward cards, tinted purple, with mana costs.
     await mplay('RMO-00042');
-    await mset(`s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 3;`);
-    await tapc('#gear .eq.spell[aria-label^="Jolt"]');
+    await mset(`s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4;`);
+    await tapc('#gear .eq.spell[aria-label^="Arc"]');
     await p.waitForSelector('#pick.on');
     st = await MS();
-    const mIds = ['chill', 'lance', 'arc', 'barrier', 'focus', 'siphon', 'herbs'];
+    const mIds = ['chill', 'lance', 'arc', 'flame', 'focus', 'siphon', 'herbs', 'shatter', 'spark', 'hex'];
     check(st.offer.filter((o) => o.t === 'gear').every((o) => mIds.includes(o.id)) && await p.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'mage'; })), W + ' px a Mage fight offers Mage cards, purple: ' + st.offer.map((o) => o.id || o.t).join(','));
     await mshot('v126-mage-reward');
-    // The floor 1 boss: the staff goes + ("Oak Staff+ !").
+    // The floor 1 boss: the well goes + ("Oak Well+ !").
     await mplay('RMO-48213');
-    await mset(`s.fight.foe = 'toad'; s.at = 8; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 3; s.fight.elite = false;`);
-    await tapc('#gear .eq.spell[aria-label^="Jolt"]');
+    await mset(`s.fight.foe = 'toad'; s.at = 8; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4; s.fight.elite = false;`);
+    await tapc('#gear .eq.spell[aria-label^="Arc"]');
     await p.waitForSelector('#pick.on');
-    check((await p.textContent('#pk-wup')).startsWith('Oak Staff+ !') && (await MS()).gear[0].up === true, W + ' px the floor 1 boss: Oak Staff+ !');
+    check((await p.textContent('#pk-wup')).startsWith('Oak Well+ !') && (await MS()).gear[0].up === true, W + ' px the floor 1 boss: Oak Well+ !');
     await mshot('v126-staff-up');
     // Mute for the Archer: no Aim (rules 3 code).
     await mplay('RASN-48213');
@@ -1292,8 +1350,8 @@ async function drag(page, from, to) {
     if (W === 390) {
       await lv({ won: 2, pick: 0, cls: 'mage' });
       await mplay('R1MO-48213');
-      await mset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 3;`);
-      await tapc('#gear .eq.spell[aria-label^="Jolt"]');
+      await mset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4;`);
+      await tapc('#gear .eq.spell[aria-label^="Arc"]');
       await p.waitForSelector('#over.on');
       const L = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
       check(L.wonM === 1 && /Mage/.test(await p.textContent('#sharebox')), W + ' px a Mage win on level 1 is kept as wonM 1: ' + JSON.stringify(L));

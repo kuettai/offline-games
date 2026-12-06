@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's staffs; add N for rules 3: SN] [tree: full] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
@@ -98,11 +98,11 @@ function prism(s) {
     D.prismSet(s, d, top);
   });
 }
-// ---- the Mage (v1.26.0) ----
-// Dice: re-roll 1s and 2s once (a re-roll left), Focus takes the top die, Herbs a fitting die when hurt
-// by more than it heals, the rest go in the Mana Well. Then cast: a kill first; Ward / Barrier / Cold Hand /
-// Mirror when the hit past your Aura is big; Sap on a hitting foe; damage spells, but bank mana for
-// Fireball when the next hit is small (safe) and Fireball is in reach next turn.
+// ---- the Mage (v1.26.0; v1.30.0 rework: d4 dice, the well is card 1) ----
+// Dice: re-roll 1s once (a re-roll left), Focus takes the top die, Herbs a fitting die when hurt
+// by more than it heals, the rest go in the well. Then cast, greedy one spell at a time: a kill first; Aura, Chill,
+// Mirror when the hit past your Aura is big; Sap on a hitting foe; damage spells, but bank mana for Fireball when
+// the next hit is small (safe).
 function mageHit(s) {
   const f = s.fight, it = D.intent(f);
   if (it.k !== 'hit' || it.stun) return 0;
@@ -112,13 +112,13 @@ function mageDice(s) {
   const f = s.fight;
   const ci = (id) => s.gear.findIndex((g) => g.id === id);
   if (D.canReroll(s)) {
-    const low = f.dice.map((x, i) => (x.on < 0 && x.v <= 2 ? i : -1)).filter((i) => i >= 0);
+    const low = f.dice.map((x, i) => (x.on < 0 && x.v <= 1 ? i : -1)).filter((i) => i >= 0);
     if (low.length) D.reroll(s, low);
   }
   for (let guard = 0; guard < 20 && s.phase === 'fight'; guard++) {
     const free = f.dice.map((x, i) => (x.on < 0 ? i : -1)).filter((i) => i >= 0).sort((a, b) => f.dice[b].v - f.dice[a].v);
     if (!free.length) break;
-    const fo = ci('focus'), hb = ci('herbs'), wl = ci('well');
+    const fo = ci('focus'), hb = ci('herbs'), wl = s.gear.findIndex((g) => D.card(g).well);
     let done = false;
     if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
     if (hb >= 0) for (const d of free.slice().reverse()) {
@@ -130,32 +130,42 @@ function mageDice(s) {
   }
 }
 // How good a Mage fight state looks: foe health, your health, the hit you would take past your Aura,
-// Aura and mana left over (mana is worth more while you save up for a Fireball and the next hit is small).
+// Aura and mana left over (mana is worth more while you save up for a Fireball and the next hit is small),
+// burn, Chill (fewer hits, and Cold Crack), Fire Coat burn to come, Sap, Mirror.
 function mageValue(s, mv) {
   if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
   const f = s.fight, it = D.intent(f), hit = it.k === 'hit' && !it.stun;
   const inc = hit ? it.n * it.x : 0, back = f.mirror && hit ? it.n : 0, loss = Math.max(0, inc - back - (f.aura || 0));
+  const sh = s.gear.findIndex((g) => g.id === 'shatter'), shv = sh >= 0 ? D.card(s.gear[sh]).sp * 0.6 : 0;
+  const chillLeft = Math.max(0, (f.chill || 0) - (it.chill ? 1 : 0));
   return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + f.burn * Math.min(3, f.hp / 5) +
-    (f.fweak > 0 ? (f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + (f.chill > (it.chill ? 1 : 0) ? 2 : 0) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
+    (f.fweak > 0 ? (f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
+    (hit && f.flame ? f.flame * D.flameBurn(s) * Math.min(3, f.hp / 5) : 0) +
     (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
+}
+// The best cast now and its gain, looking `depth` casts further (Shock and Chill pay off over a few casts).
+function mageBest(s, mv, depth) {
+  const base = mageValue(s, mv);
+  let top = -1, tg = -1e9;
+  s.gear.forEach((g, c) => {
+    if (D.cantCast(s, c)) return;
+    const t = clone(s); D.cast(t, c);
+    let v = mageValue(t, mv) - base;
+    if (depth > 0 && t.phase === 'fight') { const nx = mageBest(t, mv, depth - 1); if (nx.c >= 0 && nx.gain > 0) v += nx.gain; }
+    if (v > tg) { tg = v; top = c; }
+  });
+  return { c: top, gain: tg };
 }
 function mageCast(s) {
   for (let guard = 0; guard < 40 && s.phase === 'fight'; guard++) {
-    const f = s.fight, can = s.gear.map((g, c) => (D.cantCast(s, c) ? -1 : c)).filter((c) => c >= 0);
-    if (!can.length) return;
+    const f = s.fight;
     // Save up for Fireball: mana is worth more while it is out of reach and the next hit is small.
     const fb = s.gear.findIndex((g) => g.id === 'fireball'), it = D.intent(f);
     const safe = !(it.k === 'hit' && !it.stun) || it.n * it.x <= (f.aura || 0) + 2;
-    const mv = fb >= 0 && f.mana < D.spellCost(s, fb) && safe ? 1.2 : 0.45;
-    const base = mageValue(s, mv);
-    let top = -1, tg = 0.05;
-    for (const c of can) {
-      const t = clone(s); D.cast(t, c);
-      const g = mageValue(t, mv) - base;
-      if (g > tg) { tg = g; top = c; }
-    }
-    if (top < 0) return;
-    D.cast(s, top);
+    const mv = fb >= 0 && f.mana < D.fireNeed(s) && f.allT !== f.turn && safe ? 1.2 : 0.45;
+    const m = mageBest(s, mv, 2);
+    if (m.c < 0 || m.gain <= 0.05) return;
+    D.cast(s, m.c);
   }
 }
 function mageTurn(s) {
