@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.23.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.24.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.24.0', date: '2026-12-06', items: [
+      'Pip Climb: every card has a coloured strip with a shape: orange spike for Attack, blue shield for Defense, grey ring for Utility. Cards that do two show both.',
+      'Pip Climb: tap Gear on the map or at a camp to change the order of your cards. Drag them, or use the arrows. Fights show your cards in that order.',
+      'Pip Climb Archer: the Long Bow takes as many dice as you like in a turn. The first die deals its full number; each more die adds 1 (Long Bow+: 2).'
+    ] },
     { version: 'v1.23.1', date: '2026-12-06', items: [
       'Pip Climb Archer: the Short Bow deals 1 more each shot. Split Arrow now rests 1 turn: skip next turn, ready the turn after.',
       'Pip Climb Archer: a Crossbow run starts with Slow Crank, a curse: 1 fewer die on the first turn of each fight.',

@@ -59,8 +59,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
   Duck and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
   **Step Back** (1-3 block; +: 1-4). **Nock** (any; next bow shot this turn or next +1; +: +2; `f.nock`).
-  Bows (`D.BOWS`): Short Bow (1-4, deal it +1 (`D.BOW_PLUS`), twice; +: three times), Long Bow (1 die: die-1; a 2nd die the same turn tops the
-  shot up to ceil(sum/2)+1; +: die / +2; Weak, Corrode and Nock count once a shot), Crossbow (4-6, through Guard; +: 3-6),
+  Bows (`D.BOWS`): Short Bow (1-4, deal it +1 (`D.BOW_PLUS`), twice; +: three times), Long Bow (v1.24.0, `many`: any number of dice a
+  turn make one shot, `f.lb[c]` = { k dice, shot, raw }; the first die deals itself (+ Oiled Edge, Nock), each more die adds `D.LB_MORE`
+  [1, 2] (+: 2) straight to the foe; Weak, Corrode, Mark and Nock count once a shot, on the first die; Wolf Tooth once, when the raw shot
+  reaches 6; preview "6 +1 +1 = 8"), Crossbow (4-6, through Guard; +: 3-6),
   Acid Bow (odd: ceil(die/2), then Corrode +1; +: any die, odd +2 / even +1). **Corrode** (`f.corrode`, cap `D.CORRODE_MAX` 5):
   +1 per stack on every hit the foe takes (not burn), the hit first, then the stack. Oiled Edge and Wolf Tooth work on bows;
   the Lantern is offered to the Archer as +5 health. Bows open like the Warrior's weapons but count Archer wins only
@@ -78,6 +80,17 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Corrode +2; +: +1 damage each). Numbers in `D.TUNE` (tuned with the sim). None of these are bow shots (Nock, Oiled Edge,
   Wolf Tooth: bows only).
 - **Class colours** and **light only** (v1.23.0): see DESIGN.md (Pip Climb). `D.cardCls(id)` says which class a card is.
+- **Card types** (v1.24.0): `D.cardTypes(g)` = the card's `types` (its + may have its own `up.types`), else `[kind]`; the first is
+  the main one (`kind`). `D.TYPES` names them (Attack, Defense, Utility), `D.typesText(g)` says them. Two-type cards: Thorn Shield
+  def+atk, Fang atk+def, Sling Stone atk+util, Dual Swords+ and Long Sword+ atk+def (Duck+ dodges and blocks: both Defense, one type).
+  Shown as a strip on fight cards, reward/camp picks, the Gear list, How to play (`th[data-card]`, tags added from the data) and the
+  glossary. Colours and shapes: DESIGN.md (Pip Climb).
+- **Gear order** (v1.24.0): `s.order` = indexes into `s.gear` in the order you see them; `D.gearOrder(s)` mends a missing or broken
+  one; `D.moveGear(s, from, to)` (places, not indexes) works on the map, a reward, a chest or a camp (`D.cantMoveGear`), never in a
+  fight. `s.gear` itself stays in the order you got the cards, so camp upgrade offers and the Frozen card (both picked from it) and
+  the fight rules never depend on the order. `D.take` keeps it (a new card goes last; a dropped card's place closes). UI: a Gear
+  button on the map and at a camp opens `#gearsheet` (drag by the dots, up / down buttons, Escape or Done to go back).
+  Save `og.dice.v2` key, format `v` 3 (`D.SAVE_V`); a `v` 2 save restores with the order it had.
 - **Heavy Hilt** (v1.23.0): a curse artifact (`D.ARTS.hilt`, `curse`, not in `D.ART_IDS` so never offered). Every run started
   with Dual Swords (rules 2) holds it in slot 1 of 5: every block you gain -1 (cards, Dual Swords+, Thick Boots, Iron Skin).
 - **Slow Crank** (v1.23.1): a curse like Heavy Hilt (`D.ARTS.crank`). Every Crossbow run (RAX-, any level) holds it: turn 1 of
@@ -124,7 +137,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Practice fight**: before the first run, a Straw Dummy with fixed dice
   walks through Roll, Sword, Shield, Torch, End turn, Re-roll, Cleaver. Skip any time;
   replay with How to play, Practice fight. Done is kept in `og.dice.tut.v1`.
-- **Save**: `og.dice.v2` after every move; reload, Exit and a hidden page pause. A
+- **Save**: `og.dice.v2` (format `v` 3 from v1.24.0, adds `order`) after every move; reload, Exit and a hidden page pause. A
   `og.dice.v1` run (v1.18 and before) is dropped once with a note on the cover.
   Stats `dice`: runs, runs won, streaks, best score, Best level won, rooms, foes, bosses, daily runs.
 - **Motion**: hits, blocks and heals float up as numbers; the foe shakes, leans before
@@ -139,6 +152,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Short Bow 17.2 / 0.0%; Long Bow 26.0 / 1.6; Crossbow 33.6 / 4.8; Acid Bow 25.6 / 1.2 (Sword 24.8 / 4.6).
   v1.23.1 (Short Bow +1 a shot, `D.BOW_PLUS`; Crossbow carries Slow Crank), 500 codes, L0 / L3: Short Bow 37.8 / 0.8%;
   Crossbow 31.4 / 4.0 (Long Bow, Acid Bow unchanged; Sword 24.8 / 4.6).
+  v1.24.0 (Long Bow any number of dice, `D.LB_MORE` [1, 2]), 500 codes, L0 / L3: Long Bow 40.4 / 5.6% (was 26.0 / 1.6); Sword 24.8 / 4.6.
+  Not tuned further (15.6 points over Sword at L0; the user decides).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
 

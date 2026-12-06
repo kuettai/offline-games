@@ -15,6 +15,7 @@
   var rr = null;       // re-roll mode: the picked dice, or null
   var mapSel = -1;     // picked room on the map
   var pickSel = -1, dropSel = -1;
+  var gearOpen = false, gearDrag = null;   // the Gear order screen (v1.24.0), a drag in it
   var lastTick = 0, clock = 0;
 
   // ---- storage ----
@@ -80,6 +81,16 @@
   }
   // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
+  // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
+  // (attack a spike, defense a shield, utility a ring), split in two for a card that is both.
+  function tyStrip(types) {
+    return '<span class="ty' + (types.length > 1 ? ' two' : '') + '" aria-hidden="true">' + types.map(function (t) {
+      return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>';
+    }).join('') + '</span>';
+  }
+  function tyTags(types) {
+    return '<span class="tytags" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>'; }).join('') + '</span>';
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(m) {
     var t = $('toast');
@@ -196,7 +207,7 @@
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
-    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick');
+    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet');
     var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over');
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
@@ -213,6 +224,8 @@
     if (!s) { renderCover(); show('cover'); return; }
     if (s.phase === 'tutdone') { show('tutdone'); $('tut-go').textContent = tutThen ? 'Start my run' : 'Done'; return; }
     renderStatus(s);
+    if (gearOpen && s === S && !D.cantMoveGear(s)) { renderGearSheet(); show('gearsheet'); return; }
+    gearOpen = false;
     if (s.phase === 'map') { renderMap(); show('map'); }
     else if (s.phase === 'fight') { renderFight(); show('fight'); }
     else if (s.phase === 'over') { renderOver(); show('over'); }
@@ -366,7 +379,7 @@
     renderMe('map');
     $('map-bag').innerHTML = bag(s);
     $('map-arts').innerHTML = artsRow(s);
-    $('gearline').innerHTML = s.gear.map(function (g) { var c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
+    $('gearline').innerHTML = D.gearOrder(s).map(function (i) { var g = s.gear[i], c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
     var go = $('go');
     go.disabled = mapSel < 0;
     go.innerHTML = mapSel < 0 ? 'Pick a room' : goLabel(m, mapSel);
@@ -496,12 +509,12 @@
   function renderGear() {
     var s = cur(), f = s.fight, h = '';
     var step = T ? TUT[tutStep] : null;
-    s.gear.forEach(function (g, c) {
-      var cd = D.card(g), uses = f.uses[c] || 0, rest = D.coolLeft(f, c), spent = (cd.once && f.spent[c]) || uses >= cd.per || rest > 0;
+    D.gearOrder(s).forEach(function (c) {
+      var g = s.gear[c], cd = D.card(g), uses = f.uses[c] || 0, rest = D.coolLeft(f, c), spent = (cd.once && f.spent[c]) || uses >= cd.per || rest > 0;
       var on = null, ons = [];
       f.dice.forEach(function (x) { if (x.on === c) { on = x; ons.push(x); } });
       var frozen = f.frozen === c, thrown = !!(f.thrown && f.thrown[c]);
-      var cls = 'eq ' + cd.kind + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
+      var cls = 'eq k-' + cd.kind + ' ty-' + cd.types.join(' ty-') + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : '';
       if (step && step.card === g.id && tutRolled) cls += ' tut-on';
@@ -509,19 +522,23 @@
       if (g.id === 'cleaver' || g.id === 'split') {
         var kids = f.dice.filter(function (x) { return x.from != null && on && f.dice[x.from] === on; });
         slot = '<div class="slot two">' + (kids.length ? kids.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') : '<span>?</span><span>?</span>') + '</div>';
+      } else if (cd.many) {
+        // Long Bow (v1.24.0): any number of dice make one shot; one empty box for the next.
+        slot = '<div class="slot two many">' + ons.map(function (x) { return '<span class="v">' + x.v + '</span>'; }).join('') + '<span>' + (ons.length ? '+?' : '?') + '</span></div>';
+        if (ons.length) on = ons[0];
       } else if (cd.two) {
-        // Long Bow: 1 or 2 dice make one shot.
+        // Volley: 2 dice.
         slot = '<div class="slot two">' + [0, 1].map(function (k) { return ons[k] ? '<span class="v">' + ons[k].v + '</span>' : '<span>' + (k ? '+?' : '?') + '</span>'; }).join('') + '</div>';
         if (ons.length) on = ons[0];
       } else slot = on ? '<div class="slot full"><span class="die" aria-hidden="true">' + pips(on.v) + '</span></div>' : '<div class="slot"></div>';
       var text = thrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on ? '<b>' + on.v + '</b>' : 'X');
       var body = '<p>' + text + '</p>';
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
-      var usesT = cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var usesT = cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 or more dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
       var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c);
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ', takes ' + D.needText(need) + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
-        '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + '), takes ' + D.needText(need) + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
+        tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
     $('gear').innerHTML = h;
@@ -660,7 +677,7 @@
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') {
         var nm = D.card(s.gear[c]).name;
-        words.push(e.lb === 2 ? nm + ': ' + e.a + ' + ' + dv + ' \u2192 a shot of ' + e.shot + '.' : nm + (e.hits === 2 ? ' hits twice: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Add a 2nd die for a bigger shot.' : '.'));
+        words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.LB_MORE[D.card(s.gear[c]).up ? 1 : 0] + '.' : '.'));
         hits.push(e.n);
       }
       else if (e.k === 'nock') words.push('Nocked: your next bow shot (this turn or next) deals ' + e.n + ' more.');
@@ -799,16 +816,17 @@
     $('pk-h').textContent = locked ? 'Nothing to take' : 'Pick one';
     $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
-      var t = D.offerText(o), no = D.cantTake(s, i);
-      return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') + '><span class="kind">' + esc(t.kind) + '</span>' +
+      var t = D.offerText(o), no = D.cantTake(s, i), card = o.t === 'gear' || o.t === 'up' ? { id: o.id, up: o.t === 'up' || !!o.up } : null;
+      return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
+        (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text)) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up') && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
         '<span><b>' + esc(t.name) + '</b><span>' + esc(no || t.text) + '</span></span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
     $('drop').hidden = !needDrop;
     if (needDrop) {
-      $('drop-list').innerHTML = s.gear.map(function (g, i) {
-        var c = D.card(g);
+      $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
+        var g = s.gear[i], c = D.card(g);
         return '<button type="button" class="chip" data-drop="' + i + '" aria-pressed="' + (i === dropSel) + '">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</button>';
       }).join('');
     }
@@ -822,6 +840,7 @@
       take.disabled = needDrop && dropSel < 0;
       take.innerHTML = (needDrop && dropSel < 0 ? 'Pick a card to drop' : 'Take ' + esc(D.offerText(s.offer[pickSel]).name)) + ' <span class="sub">' + where + '</span>';
     }
+    $('pk-gear').hidden = s.phase !== 'rest';   // at a camp
     $('pass').textContent = locked ? 'Walk on' : 'Take nothing';
     $('pass').classList.toggle('primary', locked);
     $('pass').classList.toggle('ghost', !locked);
@@ -832,6 +851,57 @@
     save();
     render();
     window.scrollTo(0, 0);
+  }
+
+  // ---- gear order (v1.24.0): a list of your cards; drag by the dots, or the up / down buttons ----
+  function openGear() { if (!S || D.cantMoveGear(S)) return; gearOpen = true; render(); window.scrollTo(0, 0); $('gs-done').focus(); }
+  function closeGear() {
+    var back = S && S.phase === 'map' ? 'map-gear' : 'pk-gear';
+    gearOpen = false; gearDrag = null; render();
+    if ($(back) && !$(back).hidden) $(back).focus();
+  }
+  function renderGearSheet() {
+    var s = S, o = D.gearOrder(s), n = o.length;
+    $('gorder').innerHTML = o.map(function (c, p) {
+      var g = s.gear[c], cd = D.card(g), nm = esc(cd.name);
+      return '<li class="gitem' + (gearDrag && gearDrag.p === p ? ' dragging' : '') + '" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
+        '<span class="grip" data-grip="' + p + '" aria-hidden="true">' + ic('grip') + '</span>' +
+        '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + '</b><span class="need">' + D.needText(D.needOf(s, c)) + '</span></span>' +
+        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + '. </span>' + esc(D.cardText(g)) + '</span></span>' +
+        '<span class="gi-mv">' +
+        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="up"' + (p === 0 ? ' disabled' : '') + ' aria-label="Move ' + nm + ' up">' + ic('up') + '</button>' +
+        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="down"' + (p === n - 1 ? ' disabled' : '') + ' aria-label="Move ' + nm + ' down">' + ic('down') + '</button>' +
+        '</span></li>';
+    }).join('');
+  }
+  // Move the card at place `from` to `to`; dir: the button used (focus stays on it, or its pair at an end).
+  function moveGear(from, to, dir) {
+    if (!D.moveGear(S, from, to)) return false;
+    save();
+    if (gearDrag) gearDrag.p = to;
+    renderGearSheet();
+    var c = D.gearOrder(S)[to];
+    $('gorder-live').textContent = D.card(S.gear[c]).name + ': ' + (to + 1) + ' of ' + S.gear.length + '.';
+    if (dir) {
+      var b = document.querySelector('#gorder [data-mv="' + to + '"][data-dir="' + dir + '"]');
+      if (!b || b.disabled) b = document.querySelector('#gorder [data-mv="' + to + '"][data-dir="' + (dir === 'up' ? 'down' : 'up') + '"]');
+      if (b) b.focus();
+    }
+    return true;
+  }
+  // The place in the list under a screen y (a drag): the last card whose middle is above it.
+  function gearAt(y) {
+    var items = document.querySelectorAll('#gorder .gitem'), at = 0;
+    Array.prototype.forEach.call(items, function (li, p) { var r = li.getBoundingClientRect(); if (y > r.top + r.height / 2) at = p; });
+    return items.length ? at : -1;
+  }
+  // Card names on How to play (v1.24.0): the type tags in front, from the card data.
+  function howtoTypes() {
+    Array.prototype.forEach.call(document.querySelectorAll('#howto th[data-card]'), function (th) {
+      if (th.querySelector('.tytags') || !D.CARDS[th.dataset.card]) return;
+      th.insertAdjacentHTML('afterbegin', tyTags(D.cardTypes(th.dataset.card)));
+      th.insertAdjacentHTML('beforeend', '<span class="sr-only"> (' + esc(D.typesText(th.dataset.card)) + ')</span>');
+    });
   }
 
   // ---- run over ----
@@ -1087,6 +1157,35 @@
     renderPick();
   });
   $('take').addEventListener('click', function () { if (pickSel >= 0) take(pickSel); });
+  $('map-gear').addEventListener('click', openGear);
+  $('pk-gear').addEventListener('click', openGear);
+  $('gs-done').addEventListener('click', closeGear);
+  $('gorder').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mv]');
+    if (!b || b.disabled) return;
+    var p = +b.dataset.mv;
+    moveGear(p, b.dataset.dir === 'up' ? p - 1 : p + 1, b.dataset.dir);
+  });
+  // Drag by the dots: the card moves one place at a time under the finger (the list re-draws).
+  $('gorder').addEventListener('pointerdown', function (e) {
+    var g = e.target.closest('[data-grip]');
+    if (!g || gearDrag) return;
+    e.preventDefault();
+    gearDrag = { p: +g.dataset.grip, id: e.pointerId };
+    renderGearSheet();
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!gearDrag || e.pointerId !== gearDrag.id) return;
+    var to = gearAt(e.clientY);
+    if (to >= 0 && to !== gearDrag.p) moveGear(gearDrag.p, to);
+  });
+  function gearDrop(e) {
+    if (!gearDrag || e.pointerId !== gearDrag.id) return;
+    gearDrag = null;
+    renderGearSheet();
+  }
+  document.addEventListener('pointerup', gearDrop);
+  document.addEventListener('pointercancel', gearDrop);
   $('pass').addEventListener('click', function () { take(-1); });
 
   $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick(), wpPick())); });
@@ -1143,6 +1242,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.key === 'p' || e.key === 'P') { if (S && S.paused) resume(); else pause(); return; }
+    if (gearOpen && e.key === 'Escape') { closeGear(); return; }
     var s = cur();
     if (!s || s.phase !== 'fight' || (S && S.paused && !T)) return;
     if (e.key === 'Escape' && rr) { rerollTap(); return; }
@@ -1161,6 +1261,7 @@
   document.addEventListener('og:exit', function () { pause(); save(); });
 
   // ---- start ----
+  howtoTypes();
   load();
   startClock();
   if (live()) {

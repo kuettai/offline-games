@@ -1065,23 +1065,36 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   assert.match(D.why(s, 2, 0), /used twice/);
   s.gear[0].up = true; assert.equal(D.why(s, 2, 0), '', 'Short Bow+: a third shot');
   D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 12, 'Short Bow+: the third shot is +1 too (2+1)');
-  // Long Bow: 1 die deals it -1; a 2nd die the same turn makes the shot ceil(sum/2)+1.
-  s = archerAt('RAL-48213', [4, 5, 6]);
-  assert.equal(D.preview(s, 0, 0), 'Deal 3; 2nd die: 4+X');
-  D.place(s, 0, 0); assert.equal(s.fight.hp, 96);
-  assert.equal(D.preview(s, 1, 0), 'Long Bow: 4+5 \u2192 6');
-  D.place(s, 1, 0); assert.equal(s.fight.hp, 93, '6 in all');
-  assert.match(D.why(s, 2, 0), /used/);
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (const up of [false, true]) {
-    const t = archerAt('RAL-48213', [a, b]); t.gear[0].up = up;
-    D.place(t, 0, 0); D.place(t, 1, 0);
-    assert.equal(99 - t.fight.hp, Math.ceil((a + b) / 2) + (up ? 2 : 1), a + '+' + b + (up ? '+' : ''));
-    const o = archerAt('RAL-48213', [a]); o.gear[0].up = up; D.place(o, 0, 0);
-    assert.equal(99 - o.fight.hp, up ? a : a - 1);
+  // Long Bow (v1.24.0): any number of dice make one shot. The first deals itself, each more die +1 (+: +2).
+  s = archerAt('RAL-48213', [4, 5, 6, 2, 1]);
+  assert.equal(D.preview(s, 0, 0), 'Deal 4; each more die +1');
+  D.place(s, 0, 0); assert.equal(s.fight.hp, 95);
+  assert.equal(D.preview(s, 1, 0), '4 +1 = 5');
+  D.place(s, 1, 0); assert.equal(s.fight.hp, 94, '4 +1');
+  assert.equal(D.why(s, 2, 0), '', 'no upper limit');
+  assert.equal(D.preview(s, 2, 0), '4 +1 +1 = 6');
+  D.place(s, 2, 0); D.place(s, 3, 0); D.place(s, 4, 0);
+  assert.equal(99 - s.fight.hp, 4 + 4, 'five dice: 4 +1 +1 +1 +1');
+  for (let a = 1; a <= 6; a++) for (let k = 1; k <= 5; k++) for (const up of [false, true]) {
+    const t = archerAt('RAL-48213', [a, 6, 1, 3, 2].slice(0, k)); t.gear[0].up = up;
+    for (let d = 0; d < k; d++) assert.ok(D.place(t, d, 0).ok);
+    assert.equal(99 - t.fight.hp, a + (k - 1) * (up ? 2 : 1), a + ' and ' + (k - 1) + ' more' + (up ? ' (+)' : ''));
   }
-  // Weak counts once on a 2-dice shot: 4+5 -> 6 - 1 = 5.
-  s = archerAt('RAL-48213', [4, 5]); s.fight.weak = 2; D.place(s, 0, 0); D.place(s, 1, 0);
-  assert.equal(99 - s.fight.hp, 5);
+  // Long Bow+ preview: 6 +2 +2 = 10.
+  s = archerAt('RAL-48213', [6, 1, 1]); s.gear[0].up = true; D.place(s, 0, 0); D.place(s, 1, 0);
+  assert.equal(D.preview(s, 2, 0), '6 +2 +2 = 10');
+  // Weak, Corrode, Mark and Nock count once a shot (on the first die): 4 -1 Weak +2 Corrode +4 Mark +1 Nock, then +1 +1.
+  s = archerAt('RAL-48213', [4, 5, 6]); s.fight.weak = 2; s.fight.corrode = 2; s.fight.mark = 4; s.fight.nock = { n: 1, until: 9 };
+  D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 4 - 1 + 2 + 4 + 1);
+  D.place(s, 1, 0); D.place(s, 2, 0);
+  assert.equal(99 - s.fight.hp, 10 + 2, 'the more dice add +1 each, nothing else');
+  assert.equal(s.fight.mark, 0); assert.equal(s.fight.nock, null);
+  // Guard soaks the shot like any damage; a new turn starts a new shot.
+  s = archerAt('RAL-48213', [3, 3]); s.fight.block = 4; D.place(s, 0, 0); D.place(s, 1, 0);
+  assert.deepEqual([99 - s.fight.hp, s.fight.block], [0, 0]);
+  // Wolf Tooth heals once a shot, when it reaches 6.
+  s = archerAt('RAL-48213', [5, 1, 1]); s.arts = ['wolf']; s.hp = 10;
+  D.place(s, 0, 0); assert.equal(s.hp, 10); D.place(s, 1, 0); assert.equal(s.hp, 11); D.place(s, 2, 0); assert.equal(s.hp, 11);
   // Crossbow: 4-6 (+ 3-6), through the foe's Guard (the Guard stays).
   s = archerAt('RAX-48213', [3, 5]); s.fight.block = 4;
   assert.ok(D.why(s, 0, 0));
@@ -1223,4 +1236,101 @@ test('v1.23.1 Short Bow +1 (and Short Bow+), Split Arrow rests 1 turn', () => {
   assert.equal(D.card({ id: 'short', up: true }).text, 'Deal {v}+1, three times a turn');
   assert.equal(D.card({ id: 'split' }).rest, 1, 'Split Arrow says: rests 1 turn');
   assert.equal(D.card({ id: 'dodge' }).name, 'Duck', 'Dodge is shown as Duck (id kept)');
+});
+
+test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed ones', () => {
+  const mixed = {};
+  for (const id of Object.keys(D.CARDS)) for (const up of [false, true]) {
+    const t = D.cardTypes({ id, up });
+    assert.ok(t.length >= 1 && t.length <= 2, id);
+    assert.ok(t.every((x) => D.TYPES[x]), id + ': ' + t);
+    assert.equal(new Set(t).size, t.length, id);
+    assert.equal(t[0], D.CARDS[id].kind, id + ': the first type is the main one');
+    if (t.length > 1) mixed[id + (up ? '+' : '')] = t.join('+');
+  }
+  assert.deepEqual(mixed, { 'fang': 'atk+def', 'fang+': 'atk+def', 'thorns': 'def+atk', 'thorns+': 'def+atk', 'dual+': 'atk+def',
+    'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util' });
+  assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
+  assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
+});
+
+test('v1.24.0 gear order: move on the map or at a camp, never in a fight; saved; drop and take keep it', () => {
+  const s = D.newRun('RS-48213');
+  assert.deepEqual(D.gearOrder(s), [0, 1, 2, 3]);
+  assert.ok(D.moveGear(s, 3, 0), 'Torch first');
+  assert.ok(D.moveGear(s, 1, 2));
+  assert.deepEqual(s.order, [3, 1, 0, 2]);
+  assert.equal(D.moveGear(s, 0, 9), false); assert.equal(D.moveGear(s, 1, 1), false);
+  // The gear itself is in the order you got it, so offers and rolls do not move.
+  assert.deepEqual(s.gear.map((g) => g.id), ['sword', 'shield', 'cleaver', 'torch']);
+  // Saved and loaded.
+  const back = D.restore(clone(s));
+  assert.deepEqual(back.order, [3, 1, 0, 2]); assert.equal(back.v, D.SAVE_V);
+  // A v2 save (v1.23) loads with the order it had; a broken order is mended.
+  const old = clone(D.newRun('RAL-48213')); old.v = 2; delete old.order;
+  assert.deepEqual(D.restore(old).order, [0, 1, 2, 3, 4]);
+  assert.deepEqual(D.restore(Object.assign(clone(s), { order: [2, 2, 'x', 7] })).order, [2, 0, 1, 3]);
+  // Not in a fight.
+  D.enter(s, 0);
+  assert.equal(D.cantMoveGear(s), 'Not in a fight.');
+  assert.equal(D.moveGear(s, 0, 1), false);
+  // A new card goes last; dropping one keeps the rest in place.
+  const t = D.newRun('RS-48213'); t.phase = 'reward'; t.at = 1; t.path = [[0, 1]];
+  t.order = [3, 2, 1, 0];
+  t.offer = [{ t: 'gear', id: 'hammer' }]; assert.ok(D.take(t, 0));
+  assert.deepEqual(t.order.map((i) => t.gear[i].id), ['torch', 'cleaver', 'shield', 'sword', 'hammer']);
+  t.gear.push({ id: 'spear', up: false }); t.order = D.gearOrder(t);
+  t.phase = 'reward'; t.offer = [{ t: 'gear', id: 'bow' }];
+  assert.ok(D.take(t, 0, 1), 'drop the Shield for the Bow');
+  assert.deepEqual(t.order.map((i) => t.gear[i].id), ['torch', 'cleaver', 'sword', 'hammer', 'spear', 'bow']);
+  // Camp upgrades come from the order you got the cards, not the order you see them.
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  try {
+    let seen = 0;
+    for (let i = 0; i < 40 && seen < 5; i++) {
+      const code = 'RS-' + String(i * 7).padStart(5, '0'), m = D.mapOf(D.newRun(code));
+      const n = [3, 4, 5, 6, 7].find((k) => m.types[k] === 'rest');
+      if (n == null) continue;
+      const p = D.EDGES.find((e) => e[1] === n)[0], offers = [];
+      for (const order of [null, [3, 2, 1, 0]]) {
+        const x = D.newRun(code); x.gold = 40; x.at = p; x.path = [[p]];
+        if (order) x.order = order;
+        assert.ok(D.enter(x, n), code);
+        offers.push(JSON.stringify(x.offer));
+      }
+      assert.equal(offers[0], offers[1], code + ': the same camp offers');
+      seen++;
+    }
+    assert.ok(seen >= 3);
+  } finally { D.GATE = G; }
+});
+
+// v1.24.0: what 200 RAL- codes (levels 0 and 3) make, from v1.23.1 (890dd53): maps, foes, the first 3 turns of dice, offers.
+const ralPrint = function ralPrint(D) {
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  let h = 2166136261;
+  const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
+  try {
+    for (let i = 0; i < 100; i++) {
+      for (const lv of ['', '3']) {
+        const code = 'R' + lv + 'AL-' + String(i * 41).padStart(5, '0'), seed = D.parseCode(code).seed;
+        for (let f = 1; f <= 3; f++) {
+          const m = D.floorMap(seed, f, +lv || 0); eat(m);
+          for (let n = 0; n < 9; n++) for (let t = 1; t <= 3; t++) for (let d = 0; d < 6; d++) eat(D.roll(seed, f, n, t, d, 0));
+          for (let n = 1; n < 8; n++) {
+            const r = D.newRun(code);
+            r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = 1; r.gold = 20;
+            const p = D.EDGES.find((e) => e[1] === n)[0]; r.at = p; r.path[f - 1] = [p];
+            if (!D.enter(r, n)) continue;
+            if (r.phase === 'fight') { eat([r.fight.foe, r.fight.hp, r.fight.step, r.fight.dice]); r.fight.hp = 1; r.fight.dice[0].v = 6; D.place(r, 0, 0); }
+            eat([r.phase, r.offer]);
+          }
+        }
+      }
+    }
+  } finally { D.GATE = G; }
+  return h;
+};
+test('v1.24.0 pinned: Long Bow codes make the same maps, foes, dice and offers as v1.23.1', () => {
+  assert.equal(ralPrint(D), 4150238921);
 });

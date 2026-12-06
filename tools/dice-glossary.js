@@ -33,13 +33,21 @@ const does = (id, up) => D.cardText({ id: id, up: !!up });
 function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n === 0 ? 'Win ' + (by ? 'an ' + by : 'a ') + 'run' : 'Win level ' + n + (by ? ' as ' + by.trim() : ''); }
 function uses(id, up) {
   const c = card(id, up), t = [];
-  if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.once) t.push('once a fight');
+  if (c.many) t.push('1 or more dice, one shot');
+  else if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.two) t.push('1 or 2 dice');
   if (c.cool) t.push('rests ' + c.rest + (c.rest === 1 ? ' turn' : ' turns'));
   return t.join(', ');
 }
 function name(id) { return '<span class="nm">' + ic(C[id].icon) + esc(C[id].name) + '</span>'; }
+// Card types (v1.24.0): the game's tag shapes and colours, then the words; the + when it differs.
+function tyOne(t) { used.add('i-ty-' + t); return '<i class="ty ty-' + t + '"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-' + t + '"/></svg></i>'; }
+function tyCell(id) {
+  const a = D.cardTypes({ id }), b = D.cardTypes({ id, up: true });
+  const one = (t) => '<span class="nm">' + t.map(tyOne).join('') + esc(t.map((x) => D.TYPES[x].name).join(' + ')) + '</span>';
+  return one(a) + (a.join() !== b.join() ? '<div class="sub">+: ' + one(b) + '</div>' : '');
+}
 
 // One table: head = column names, rows = arrays of cell HTML (already escaped).
 function table(head, rows, cls) {
@@ -62,8 +70,8 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
 // ---- Weapons ----
 let wb = '';
 D.CLASSES.forEach((k) => {
-  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Opens'],
-    k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>',
+  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Opens'],
+    k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>', tyCell(w.id),
       takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1), esc(does(w.id, 1)), opens(w.open, w.cls === 'archer' ? 'Archer' : '')]));
 });
 section('weapons', 'Weapons per class', wb);
@@ -84,9 +92,10 @@ function where(id) {
 }
 const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length);
 let gb = '<p class="note">Rare: a Warrior elite drops it already +. An Archer keyed chest gives Archer rare gear; an Archer elite gives it +. ' +
-  'A camp upgrade costs ' + D.UP_COST + ' gold. Kind: atk hits, def guards or heals, util changes dice.</p>' +
-  table(['Card', 'Kind', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Where'],
-    gearIds.map((id) => [name(id), C[id].kind, takes(id), esc(does(id)), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
+  'A camp upgrade costs ' + D.UP_COST + ' gold. Type (the strip on the card): ' + tyOne('atk') + 'Attack deals damage or burn, ' + tyOne('def') +
+  'Defense blocks, dodges, heals or slows the foe, ' + tyOne('util') + 'Utility changes or saves dice or boosts the next hit. A card can be two.</p>' +
+  table(['Card', 'Type', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Where'],
+    gearIds.map((id) => [name(id), tyCell(id), takes(id), esc(does(id)), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
       where(id).map((w) => '<span class="tag' + (/rare/.test(w) ? ' rare' : '') + '">' + esc(w) + '</span>').join(' ')]));
 if (D.MAGIC) {
   gb += '<h3>' + ic(C.magic ? C.magic.icon : '') + 'Magic Quiver arrows</h3>' + table(['Die', 'Arrow', 'Does'],
@@ -184,6 +193,10 @@ code { font-family: var(--mono); }
 .none { display: none; color: var(--muted); margin-top: 16px; }
 @media (max-width: 640px) { table { min-width: 600px; } .wrap { margin-inline: -12px; padding-inline: 12px; } }
 .gen { color: var(--muted); font-size: .75rem; margin-top: 32px; }
+.ty { display: inline-flex; width: 15px; height: 15px; align-items: center; justify-content: center; border-radius: 3px; color: var(--card); margin-right: 3px; vertical-align: -3px; }
+.ty svg { width: 10px; height: 10px; }
+.ty-atk { background: #b85c00; } .ty-def { background: var(--pencil); } .ty-util { background: #6b6b66; }
+@media (forced-colors: active) { .ty { forced-color-adjust: none; background: CanvasText; color: Canvas; } }
 </style>
 </head>
 <body>

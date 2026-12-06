@@ -17,7 +17,7 @@
   D.START_DICE = 4;
   D.MAX_DICE = 6;
   D.MAX_GEAR = 6;
-  D.SAVE_V = 2;
+  D.SAVE_V = 3;           // v1.24.0: + s.order (gear order); a v2 save loads with the order it had
   D.MAX_REROLLS = 3;      // re-rolls a fight at most (a reward adds one; not at level 5)
   D.MAX_ARTS = 5;         // artifacts held (they take no gear slot)
   D.GOLD = { fight: 10, elite: 25, boss: 15 };
@@ -88,7 +88,7 @@
   // A third class adds { ch, weapons } here and its letter to CODE_RE below.
   D.BOWS = [
     { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it +1. Twice a turn.' },
-    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 or 2 dice. One: deal it \u22121. Two: half the sum +1.' },
+    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 or more dice, one shot. The first deals itself, each more die +1.' },
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
     { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
   ];
@@ -140,7 +140,8 @@
 
   // ---- gear ----
   // need: [min, max] or 'odd' / 'even'; up: the upgraded card's changes.
-  // per: uses a turn; once: once a fight. kind: atk (ink top), def (pencil top), util.
+  // per: uses a turn; once: once a fight. kind: atk, def or util (the card's main type);
+  // types (v1.24.0): every type a card is, when it is more than one (Thorn Shield: def + atk). up.types: the +'s.
   var CARDS = {
     sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', up: { add: 1, text: 'Deal {v}+1 damage' } },
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
@@ -156,15 +157,16 @@
     stone:    { name: 'Whetstone', icon: 'stone', kind: 'util', need: [1, 5], text: 'Add 1 to the die', up: { add: 1, text: 'Add 2 to the die' } },
     net:      { name: 'Net', icon: 'net', kind: 'def', need: [5, 6], once: true, text: 'Foe skips its next move', up: { need: [4, 6] } },
     bomb:     { name: 'Bomb', icon: 'bomb', kind: 'atk', need: [6, 6], once: true, text: 'Deal 12 damage', up: { need: [5, 6] } },
-    fang:     { name: 'Fang', icon: 'fang', kind: 'atk', need: [4, 6], text: 'Deal {v}, heal 2', up: { add: 2, text: 'Deal {v}, heal 4' } },
-    thorns:   { name: 'Thorn Shield', icon: 'thorns', kind: 'def', need: [1, 2], text: 'Block {v} and deal {v}', up: { need: [1, 3] } },
+    fang:     { name: 'Fang', icon: 'fang', kind: 'atk', types: ['atk', 'def'], need: [4, 6], text: 'Deal {v}, heal 2', up: { add: 2, text: 'Deal {v}, heal 4' } },
+    thorns:   { name: 'Thorn Shield', icon: 'thorns', kind: 'def', types: ['def', 'atk'], need: [1, 2], text: 'Block {v} and deal {v}', up: { need: [1, 3] } },
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
-    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', up: { text: 'Hit {v} twice. A 1\u20133 also blocks 2' } },
-    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', need: [3, 6], text: 'Deal {v} damage', up: { need: [1, 3, 4, 5, 6], text: 'Deal {v}. A 1: throw it for 6, dodge all hits' } },
+    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 2' } },
+    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', need: [3, 6], text: 'Deal {v} damage', up: { need: [1, 3, 4, 5, 6], types: ['atk', 'def'], text: 'Deal {v}. A 1: throw it for 6, dodge all hits' } },
     fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
     short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}+1, twice a turn', up: { per: 3, text: 'Deal {v}+1, three times a turn' } },
-    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 2, two: true, text: '1 die: deal {v}\u22121. 2 dice: half the sum +1', up: { text: '1 die: deal {v}. 2 dice: half the sum +2' } },
+    // v1.24.0 Long Bow: any number of dice a turn make one shot (many). See D.LB_MORE.
+    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 99, many: true, text: 'Deal {v}. Each more die: +1', up: { text: 'Deal {v}. Each more die: +2' } },
     cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', up: { need: [3, 6] } },
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
@@ -177,7 +179,7 @@
     firearrow: { name: 'Fire Arrow', icon: 'firearrow', kind: 'atk', need: 'even', text: 'Deal half of {v} +3, burn 2', up: { add: 1, text: 'Deal half of {v} +3, burn 3' } },
     mark:     { name: 'Mark', icon: 'mark', kind: 'util', need: [1, 6], text: 'Your next hit deals 4 more', up: { add: 1, text: 'Your next hit deals 5 more' } },
     split:    { name: 'Split Arrow', icon: 'splitarrow', kind: 'util', need: [1, 6], cool: true, rest: 1, text: 'Get {v} back, and a copy', up: { add: 1, text: 'Get {v} back, and a copy +1' } },
-    sling:    { name: 'Sling Stone', icon: 'sling', kind: 'atk', need: [1, 6], text: 'Deal 1. +1 die next turn', up: { add: 1, text: 'Deal 2. +1 die next turn' } },
+    sling:    { name: 'Sling Stone', icon: 'sling', kind: 'atk', types: ['atk', 'util'], need: [1, 6], text: 'Deal 1. +1 die next turn', up: { add: 1, text: 'Deal 2. +1 die next turn' } },
     volley:   { name: 'Volley', icon: 'volley', kind: 'atk', need: [1, 6], per: 2, two: true, text: '2 dice, same number: the 2nd hits +4', up: { add: 1, text: '2 dice, same number: the 2nd hits +5' } },
     smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [5, 6], cool: true, text: 'Dodge every hit of the next move', up: { need: [4, 6] } },
     quiver:   { name: 'Big Quiver', icon: 'quiver', kind: 'util', need: [1, 6], text: 'Keep {v} for next turn (a 2nd Aim)', up: { add: 1, text: 'Keep {v} for next turn, +1' } },
@@ -212,12 +214,16 @@
 
   function cardOf(g) {
     var c = CARDS[g.id], u = g.up ? c.up : {};
-    return { id: g.id, up: !!g.up, name: c.name + (g.up ? '+' : ''), icon: c.icon, kind: c.kind,
-      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, two: !!c.two, cool: c.cool ? D.COOL[g.id] : 0,
+    return { id: g.id, up: !!g.up, name: c.name + (g.up ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
+      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       text: (u.text || c.text) };
   }
   D.card = cardOf;
+  // Card types (v1.24.0): the strip and tags on every gear card. A card can be two.
+  D.TYPES = { atk: { name: 'Attack' }, def: { name: 'Defense' }, util: { name: 'Utility' } };
+  D.cardTypes = function (g) { return cardOf(typeof g === 'string' ? { id: g } : g).types; };
+  D.typesText = function (g) { return D.cardTypes(g).map(function (t) { return D.TYPES[t].name; }).join(' and '); };
   D.needText = function (need) {
     if (Array.isArray(need) && need.length > 2) return need[0] === 1 && need[1] === 3 ? '1,3+' : need.join(',');
     if (need === 'odd') return 'odd';
@@ -400,12 +406,38 @@
       // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
       arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : [], boneUsed: false,
       gear: [c.weapon].concat(k.kit).map(function (id) { return { id: id, up: false }; }),
+      order: [c.weapon].concat(k.kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0
     };
   };
   D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level); };
+
+  // ---- gear order (v1.24.0) ----
+  // s.gear stays in the order you got the cards (camp upgrades and the frozen card are picked
+  // from it, so a code gives the same offers whatever order you like). s.order is the order you
+  // see them in (map, camp, fight): indexes into s.gear. Missing or broken: the order you got them.
+  D.gearOrder = function (s) {
+    var n = s.gear.length, out = [];
+    (Array.isArray(s.order) ? s.order : []).forEach(function (i) { if (i === (i | 0) && i >= 0 && i < n && out.indexOf(i) < 0) out.push(i); });
+    for (var i = 0; i < n; i++) if (out.indexOf(i) < 0) out.push(i);
+    return out;
+  };
+  // '' or why the gear cannot be moved now (not in a fight).
+  D.cantMoveGear = function (s) {
+    if (!s || s.tut || ['map', 'reward', 'chest', 'rest'].indexOf(s.phase) < 0) return 'Not in a fight.';
+    return '';
+  };
+  // Move the card shown at place `from` to place `to` (0 = first).
+  D.moveGear = function (s, from, to) {
+    if (D.cantMoveGear(s)) return false;
+    var o = D.gearOrder(s);
+    if (!(from >= 0 && from < o.length && to >= 0 && to < o.length) || from === to) return false;
+    o.splice(to, 0, o.splice(from, 1)[0]);
+    s.order = o;
+    return true;
+  };
 
   // ---- the boss door (v1.19.2) ----
   // The boss lets you in only after this many battles won on the floor (fights and
@@ -795,6 +827,8 @@
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
   D.BOW_PLUS = { short: 1, longbow: 0, cross: 0, acid: 0 };   // v1.23.1: Short Bow +1
+  // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
+  D.LB_MORE = [1, 2];
   function bowShot(s, f, c, cd, v, edge, ev) {
     var id = cd.id, n;
     // Nock: the next shot (this turn or next) deals more; the Long Bow's 2nd die keeps the same shot's bonus.
@@ -811,20 +845,23 @@
       f.corrode = Math.min(D.CORRODE_MAX, was + add);
       ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode });
     } else if (id === 'longbow') {
-      // One shot from 1 or 2 dice. The first die shoots at once (die -1; + full die); a second
-      // die on the same turn tops the shot up to half the sum (round up) +1 (+: +2). The top-up
-      // is never below 0 and is not a new hit (Weak and Corrode count once).
-      var first = f.lb[c];
-      if (first == null) {
-        f.lb[c] = v;
-        n = v - (cd.up ? 0 : 1) + edge;
-        ev.push({ k: 'dmg', n: hitFoe(f, n), shot: hitSize(f, n), lb: 1 });
+      // v1.24.0: one shot from any number of dice the same turn. The first die deals itself
+      // (+ Oiled Edge, Nock); each more die adds D.LB_MORE (+: the second number) and is not a
+      // new hit: Weak, Corrode, Mark and Nock count once a shot, on the first die. f.lb[c]:
+      // { k: dice in the shot, shot: its size, raw: before Weak / Corrode / Mark (Wolf Tooth) }.
+      var sh = f.lb[c];
+      if (typeof sh === 'number') sh = { k: 1, shot: Math.max(0, sh), raw: Math.max(0, sh) };   // shortcut: a v1.23 save mid-shot; the shot size shown starts from its first die
+      if (!sh) {
+        n = v + edge;
+        var size = hitSize(f, n) + (f.mark || 0);
+        f.lb[c] = { k: 1, shot: size, raw: n };
+        ev.push({ k: 'dmg', n: hitFoe(f, n), shot: size, lb: 1, plus: 0 });
       } else {
-        var one = first - (cd.up ? 0 : 1) + edge;
-        n = Math.ceil((first + v) / 2) + (cd.up ? 2 : 1) + edge;
-        f.lb[c] = -1;
-        ev.push({ k: 'dmg', n: dmgFoe(f, Math.max(0, hitSize(f, n) - hitSize(f, one))), shot: hitSize(f, n), lb: 2, a: first });
-        if (one >= 6) n = 0;   // Wolf Tooth paid on the first die already
+        var more = D.LB_MORE[cd.up ? 1 : 0], was = sh.raw;
+        sh.k++; sh.shot += more; sh.raw += more;
+        f.lb[c] = sh;
+        ev.push({ k: 'dmg', n: dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });
+        n = was < 6 ? sh.raw : 0;   // Wolf Tooth: once a shot, when it reaches 6
       }
     }
     if (n >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
@@ -845,8 +882,13 @@
     });
     var out = [], cr = c0 > 0 ? ' (Corrode +' + c0 + ')' : '';
     if (id === 'dual') out.push(v + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
-    else if (shot && shot.lb === 2) out.push('Long Bow: ' + shot.a + '+' + v + ' \u2192 ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr);
-    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; 2nd die: ' + v + '+X');
+    else if (shot && shot.lb > 1) {
+      // '6 +1 +1 = 8': the first die's hit, then +1 (+: +2) for each more die.
+      var head = shot.shot - (shot.lb - 1) * shot.plus, parts = [String(head)];
+      for (var x = 1; x < shot.lb; x++) parts.push('+' + shot.plus);
+      out.push(parts.join(' ') + ' = ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr);
+    }
+    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; each more die +' + D.LB_MORE[D.card(t.gear[c]).up ? 1 : 0]);
     else if (id === 'cross') out.push('Deal ' + dmg + ' through Guard' + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'dodge') out.push('Dodge the next hit');
     else if (id === 'smoke') out.push('Dodge every hit of the next move');
@@ -1037,9 +1079,11 @@
       if (o.t === 'gear') {
         if (s.gear.length >= D.MAX_GEAR) {
           if (!(drop >= 0 && drop < s.gear.length)) return false;
+          s.order = D.gearOrder(s).filter(function (k) { return k !== drop; }).map(function (k) { return k > drop ? k - 1 : k; });
           s.gear.splice(drop, 1);
         }
         s.gear.push({ id: o.id, up: !!o.up });
+        s.order = D.gearOrder(s);   // the new card goes last
       } else if (o.t === 'up') { var k = indexOfGear(s, o.id); if (k >= 0) s.gear[k].up = true; if (o.cost) s.gold -= o.cost; }
       else if (o.t === 'reroll') s.rerolls = Math.min(D.MAX_REROLLS, s.rerolls + 1);
       else if (o.t === 'art') { if (s.arts.length >= D.MAX_ARTS) return false; s.arts.push(o.id); if (o.id === 'keyring') s.keys += 2; }
@@ -1133,7 +1177,7 @@
 
   // ---- save / restore ----
   D.restore = function (o) {
-    if (!o || o.v !== D.SAVE_V || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
+    if (!o || (o.v !== D.SAVE_V && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
     if (['map', 'fight', 'reward', 'chest', 'rest', 'over'].indexOf(o.phase) < 0) return null;
     if (o.phase === 'fight' && (!o.fight || !FOES[o.fight.foe])) return null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
@@ -1144,6 +1188,8 @@
     if (!o.weapon) o.weapon = c.weapon;
     if (!o.cls) o.cls = c.cls;
     if (!o.rules) o.rules = c.rules;
+    o.v = D.SAVE_V;              // a v2 save (v1.23 and before) carries on in the order it had
+    o.order = D.gearOrder(o);
     return o;
   };
 

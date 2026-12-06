@@ -739,16 +739,20 @@ async function drag(page, from, to) {
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
     await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
-    // Long Bow: 1 die then a 2nd die; the preview says the shot.
-    await setRun(`s.fight.dice = [{ v: 4, on: -1 }, { v: 5, on: -1 }, { v: 6, on: -1 }, { v: 2, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
+    // Long Bow (v1.24.0): any number of dice, one shot: the first deals itself, each more die +1.
+    await setRun(`s.fight.dice = [{ v: 4, on: -1 }, { v: 5, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 3; 2nd die: 4+X', 'Long Bow preview on one die: ' + await page.textContent('#gear .eq[data-c="0"] .pv'));
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4; each more die +1', 'Long Bow preview on one die: ' + await page.textContent('#gear .eq[data-c="0"] .pv'));
     await page.click('#gear .eq[data-c="0"]');
     await page.click('#tray .die[data-d="1"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Long Bow: 4+5 \u2192 6', 'Long Bow preview: 4+5 \u2192 6');
-    await shot('dice-3-bow-longbow-light-390');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '4 +1 = 5', 'Long Bow preview: 4 +1 = 5');
     await page.click('#gear .eq[data-c="0"]');
-    check((await S()).fight.hp === 34 && (await page.textContent('#msg')).includes('4 + 5 \u2192 a shot of 6'), 'Long Bow: 4 + 5 makes a 6 shot');
+    await page.click('#tray .die[data-d="3"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '4 +1 +1 = 6', 'Long Bow preview, a 3rd die: 4 +1 +1 = 6');
+    await page.click('#gear .eq[data-c="0"]');
+    check((await S()).fight.hp === 34 && (await page.textContent('#msg')).includes('a shot of 6 (3 dice)'), 'Long Bow: 4, 5, 1 make a 6 shot (3 dice)');
+    check(await page.locator('#gear .eq[data-c="0"] .slot.many .v').count() === 3 && await page.locator('#gear .eq[data-c="0"] .slot.many span:not(.v)').count() === 1, 'Long Bow card shows its 3 dice and a box for one more');
+    await shot('v124-longbow-3-dice-light-390');
     // Aim: lift the 6, tap Aim; it comes back next turn, marked.
     await page.click('#tray .die[data-d="2"]');
     check(await page.locator('#tray .aimslot.target').count() === 1, 'a lifted die lights the Aim slot');
@@ -848,6 +852,75 @@ async function drag(page, from, to) {
     sa = await S();
     if (sa.fight && sa.fight.turn === 1) check(sa.fight.dice.length === sa.dice - 1, 'Slow Crank: turn 1 rolls ' + sa.fight.dice.length + ' of ' + sa.dice + ' dice');
     await shot('dice-3-cross-crank-light-390');
+
+    // ---- v1.24.0: card type strips and tags; the Gear order (map, camp), used in the fight ----
+    const tyOf = () => page.$$eval('#gear .eq', (x) => x.map((e) => e.dataset.c + ':' + [...e.querySelectorAll('.ty i')].map((i) => i.className.replace('ty-', '')).join('+')).join(' '));
+    await play('RS-00042');
+    check(await tyOf() === '0:atk 1:def 2:util 3:atk', 'Warrior fight: Sword attack, Shield defense, Cleaver utility, Torch attack: ' + await tyOf());
+    const tyc = await page.$$eval('#gear .eq .ty i', (x) => x.map((i) => getComputedStyle(i).backgroundColor).join(' '));
+    check(tyc === 'rgb(184, 92, 0) rgb(36, 84, 138) rgb(107, 107, 102) rgb(184, 92, 0)', 'strip colours: orange attack, blue defense, grey utility: ' + tyc);
+    check(await page.$$eval('#gear .eq .ty i', (x) => x.every((i) => i.querySelector('use') && /#i-ty-(atk|def|util)$/.test(i.querySelector('use').getAttribute('href')))), 'every strip part has its tag shape');
+    check(await page.$$eval('#gear .eq', (x) => x.every((e) => /\((Attack|Defense|Utility)( and (Attack|Defense|Utility))?\)/.test(e.getAttribute('aria-label')))), 'each card says its type to a screen reader');
+    await setRun(`s.gear.push({ id: 'thorns', up: false }); s.gear.push({ id: 'fang', up: true });`);
+    check(await page.locator('#gear .eq .ty.two').count() === 2 && (await tyOf()).endsWith('4:def+atk 5:atk+def'), 'Thorn Shield and Fang+ split the strip in two: ' + await tyOf());
+    await shot('v124-fight-types-warrior-light-390');
+    // High contrast: the strips turn ink, the tag shapes stay.
+    let hc = true;
+    try { await page.emulateMedia({ contrast: 'more' }); } catch (e) { hc = false; }
+    if (hc) {
+      const hcs = await page.$$eval('#gear .eq .ty i', (x) => [...new Set(x.map((i) => getComputedStyle(i).backgroundColor))].join(' '));
+      check(hcs === 'rgb(17, 17, 17)' && await page.locator('#gear .eq .ty i use').count() === 8, 'high contrast: ink strips, shapes still there: ' + hcs);
+      await page.emulateMedia({ contrast: 'no-preference' });
+    } else check(true, 'high contrast: not emulated by this Playwright (skipped)');
+    // The Archer: Long Bow attack, Duck / Trap / Step Back defense, Nock utility.
+    await play('RAL-00042');
+    check(await tyOf() === '0:atk 1:def 2:def 3:def 4:util', 'Archer fight types: ' + await tyOf());
+    await shot('v124-fight-types-archer-light-390');
+    // Reward and camp picks of a card carry the strip too.
+    await setRun(`s.fight = null; s.phase = 'reward'; s.snapTurn = s.snapFight = null; s.won = { foe: 'rat', kind: 'fight', turns: 3, points: 120, gold: 10, key: false, hp: 2 }; s.offer = [{ t: 'gear', id: 'sling' }, { t: 'up', id: 'step' }, { t: 'heart' }];`);
+    check(await page.locator('#picks .pick.typed .ty').count() === 2 && await page.locator('#picks .pick.typed .ty.two').count() === 1 && !(await page.isVisible('#pk-gear')),
+      'reward: Sling Stone (attack + utility) and Step Back+ show their strips; no Gear button after a fight');
+    // The Gear order from the map: buttons, focus stays on the moved card, a status line says where it is.
+    await setRun(`s.phase = 'map'; s.offer = null; s.won = null; s.at = 0; s.path[0] = [0]; s.cleared[0] = [0];`);
+    check(await page.isVisible('#map-gear'), 'map: a Gear button');
+    await page.click('#map-gear'); await page.waitForSelector('#gearsheet.on');
+    const gnames = () => page.$$eval('#gorder .gitem', (x) => x.map((e) => e.dataset.id).join());
+    check(await gnames() === 'longbow,dodge,trap,step,nock' && await page.locator('#gorder .gitem .ty').count() === 5, 'Gear screen: the 5 cards in order, with type strips');
+    for (let k = 4; k > 0; k--) await page.click(`#gorder [data-mv="${k}"][data-dir="up"]`);
+    check(await gnames() === 'nock,longbow,dodge,trap,step', 'Nock moved to the top by its up button 4 times: ' + await gnames());
+    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label')) === 'Move Nock down' && (await page.textContent('#gorder-live')) === 'Nock: 1 of 5.',
+      'at the top, focus goes to Nock\u2019s down button; the status says 1 of 5');
+    await page.keyboard.press('Enter');
+    check(await gnames() === 'longbow,nock,dodge,trap,step', 'keyboard: Enter on the focused button moves Nock down');
+    // Drag by the dots: Duck to the top.
+    const g2 = await page.locator('#gorder .gitem[data-p="2"] .grip').boundingBox(), g0 = await page.locator('#gorder .gitem[data-p="0"]').boundingBox();
+    await page.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2); await page.mouse.down();
+    await page.mouse.move(g2.x + g2.width / 2, g0.y + 4, { steps: 8 }); await page.mouse.up();
+    check(await gnames() === 'dodge,longbow,nock,trap,step', 'drag: Duck dragged to the top: ' + await gnames());
+    let sg = await S();
+    check(JSON.stringify(sg.order) === '[1,0,4,2,3]' && sg.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'saved as s.order; the gear itself keeps the order you got it');
+    await shot('v124-gear-order-light-390');
+    await page.click('#gs-done'); await page.waitForSelector('#map.on');
+    check(await page.$$eval('#gearline .chip', (x) => x.map((e) => e.textContent).join()) === 'Duck,Long Bow,Nock,Trap,Step Back', 'map gear chips follow the order');
+    // Saved: a reload keeps it; the fight shows the cards in this order and they work.
+    await setRun(`Dice.startFight(s, 'rat', 0, false, false); s.fight.dice = [{ v: 6, on: -1 }, { v: 3, on: -1 }, { v: 2, on: -1 }]; s.fight.hp = s.fight.max = 40;`);
+    check(await page.$$eval('#gear .eq', (x) => x.map((e) => e.dataset.c).join()) === '1,0,4,2,3', 'fight: cards in the saved order (Duck first)');
+    check(!(await page.isVisible('#map-gear')) && !(await page.isVisible('#gearsheet')), 'no Gear button or list in a fight');
+    await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq >> nth=1');
+    check((await S()).fight.hp === 37, 'fight: the 2nd card shown (Long Bow) takes the die: 3 damage');
+    await shot('v124-fight-order-light-390');
+    // The camp: a Gear button too.
+    await setRun(`s.fight = null; s.phase = 'rest'; s.snapTurn = s.snapFight = null; s.offer = [{ t: 'rest', n: 8 }, { t: 'up', id: 'nock', cost: 20 }, { t: 'train', n: 3 }];`);
+    check(await page.isVisible('#pk-gear') && await page.locator('#picks .pick.typed').count() === 1, 'camp: a Gear button; the upgrade shows its strip');
+    await page.click('#pk-gear'); await page.waitForSelector('#gearsheet.on');
+    await page.click('#gorder [data-mv="0"][data-dir="down"]');
+    await page.keyboard.press('Escape'); await page.waitForSelector('#pick.on');
+    check(JSON.stringify((await S()).order) === '[0,1,4,2,3]' && await page.evaluate(() => document.activeElement && document.activeElement.id) === 'pk-gear', 'camp: moved, Escape goes back to the camp, focus on Gear');
+    // How to play: every card name in the tables has its type tags; the legend is there.
+    const howTy = await page.$$eval('#howto th[data-card]', (x) => x.map((th) => th.dataset.card + ':' + [...th.querySelectorAll('.tytags i')].map((i) => i.className.replace('ty-', '')).join('+')));
+    const want = await page.evaluate((ids) => ids.map((id) => id + ':' + Dice.cardTypes(id).join('+')), howTy.map((t) => t.split(':')[0]));
+    check(howTy.length >= 26 && JSON.stringify(howTy) === JSON.stringify(want), 'How to play: ' + howTy.length + ' card names carry their type tags');
+    check(await page.locator('#howto-types .tyl i').count() === 3, 'How to play: the card type legend');
     await toCover();
   }
 
@@ -884,6 +957,21 @@ async function drag(page, from, to) {
     await sp.evaluate(() => localStorage.setItem('og.theme.v1', 'dark'));
     await sp.reload(); await sp.tap('#resume');
   }
+  // v1.24.0 at 320: the type strips fit; the Gear list fits and moves a card.
+  const sset = async (fn) => { await sp.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await sp.reload(); if (await sp.isVisible('#resume')) await sp.tap('#resume'); await sp.waitForTimeout(400); };
+  await sset(`s.gear.push({ id: 'thorns', up: false });`);
+  const tfit = await sp.evaluate(() => ({ sw: document.documentElement.scrollWidth, ok: [...document.querySelectorAll('#gear .eq')].every((e) => { const r = e.getBoundingClientRect(), t = e.querySelector('.ty').getBoundingClientRect(); return t.width >= 9.5 && t.left >= r.left - 1.5 && t.height >= r.height - 2; }) }));
+  check(tfit.sw <= 320 && tfit.ok, '320 px: every card has its full-height type strip, no sideways scroll ' + JSON.stringify(tfit));
+  const cutT = await sp.$$eval('#gear .eq-h b', (bs) => bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
+  check(cutT.length === 0, '320 px with strips: every card name shows in full' + (cutT.length ? ': cut ' + cutT.join(', ') : ''));
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'v124-fight-types-warrior-light-320.png') });
+  await sset(`s.fight = null; s.phase = 'map'; s.snapTurn = s.snapFight = null; s.at = 0; s.path[0] = [0]; s.cleared[0] = [0];`);
+  await sp.tap('#map-gear'); await sp.waitForSelector('#gearsheet.on'); await sp.waitForTimeout(300);
+  await sp.tap('#gorder [data-mv="3"][data-dir="up"]');
+  const gfit = await sp.evaluate(() => ({ sw: document.documentElement.scrollWidth, btn: [...document.querySelectorAll('#gorder .btn.mv')].every((b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44), order: window.__dice.get().order.join() }));
+  check(gfit.sw <= 320 && gfit.btn && gfit.order === '0,1,3,2,4', '320 px: the Gear list fits; arrow buttons 44 px; a tap moves a card ' + JSON.stringify(gfit));
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'v124-gear-order-light-320.png'), fullPage: true });
+  await sp.tap('#gs-done');
   // The Archer at 320: the Aim slot fits the dice row.
   await sp.evaluate(() => { localStorage.setItem('og.theme.v1', 'light'); localStorage.removeItem('og.dice.v2'); });
   await sp.reload();
@@ -912,8 +1000,19 @@ async function drag(page, from, to) {
   // Card names show in full (2 lines at most, nothing clipped), e.g. "Magic Quiver+".
   const cut320 = await sp.$$eval('#gear .eq-h b', (bs) => bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
   check(cut320.length === 0, '320 px: every card name shows in full' + (cut320.length ? ': cut ' + cut320.join(', ') : ''));
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-magic-light-320.png') });
+  // v1.24.0 Long Bow with 3 dice at 320: the dice boxes wrap inside the card.
+  await sset(`s.gear[0] = { id: 'longbow', up: false }; s.fight.dice = [{ v: 6, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }, { v: 5, on: -1 }]; s.fight.uses = {}; s.fight.lb = {}; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.corrode = 0;`);
+  for (const d of [0, 1, 2]) { await sp.tap(`#tray .die[data-d="${d}"]`); await sp.tap('#gear .eq[data-c="0"]'); }
+  await sp.tap('#tray .die[data-d="3"]');
+  const lfit = await sp.evaluate(() => {
+    const card = document.querySelector('#gear .eq[data-c="0"]'), r = card.getBoundingClientRect();
+    const boxes = [...card.querySelectorAll('.slot.many span')].every((b) => { const x = b.getBoundingClientRect(); return x.left >= r.left - 0.5 && x.right <= r.right + 0.5; });
+    return { sw: document.documentElement.scrollWidth, boxes, n: card.querySelectorAll('.slot.many .v').length, pv: (card.querySelector('.pv') || {}).textContent, hp: window.__dice.get().fight.hp };
+  });
+  check(lfit.sw <= 320 && lfit.boxes && lfit.n === 3 && lfit.pv === '6 +1 +1 +1 = 9' && lfit.hp === 32, '320 px: Long Bow with 3 dice (6 +1 +1 = 8 dealt) fits; a 4th die previews 9 ' + JSON.stringify(lfit));
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'v124-longbow-3-dice-light-320.png') });
   if (SHOTS) {
-    await sp.screenshot({ path: path.join(SHOTS, 'dice-3-archer-magic-light-320.png') });
     // The reward pick at 320: win the fight with one shot.
     await sp.evaluate(() => { const s = window.__dice.get(); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 3, on: -1 }; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
     await sp.reload(); await sp.tap('#resume'); await sp.waitForTimeout(400);

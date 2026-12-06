@@ -7,6 +7,14 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.24.0
+
+- **Pip Climb: card types.** Every gear card (in fights, rewards, camps, the new Gear list, How to play and the glossary) has a strip down its left side with a tag shape: **Attack** orange with a spike (damage, burn), **Defense** blue with a shield (block, dodge, heal, slow the foe), **Utility** grey with a ring (change or keep dice, boost the next hit). A card that does two kinds splits the strip and shows both: Thorn Shield (Defense and Attack), Fang (Attack and Defense), Sling Stone (Attack and Utility), Dual Swords+ and Long Sword+ (Attack and Defense). In high contrast the strips turn ink and the shapes stay. Screen readers hear the type with the card name. The old coloured top rule on fight cards is gone.
+- **Pip Climb: change the order of your gear.** A **Gear** button on the map and at a camp opens a list of your cards: drag one by its dots, or use its up and down arrows (keyboard and screen reader friendly; a status line says where it went). Fights, the map and the drop list show your cards in that order. Not during a fight. The order is saved with the run (save format v3; a run saved by v1.23 carries on in the order it had). Camp upgrade offers and the Frozen card still come from the order you got the cards, so an order change never changes what a code offers or rolls.
+- **Pip Climb Archer: the Long Bow takes any number of dice.** All the dice you put on it in a turn make one shot: the first die deals its full number, each more die adds 1 (Long Bow+: each more adds 2). 6, 1, 1 make 6 +1 +1 = 8; the card shows the dice and says so before you drop one. Weak, Corrode, Mark and Nock count once a shot, on the first die; Oiled Edge adds 1 to the shot; Wolf Tooth heals once when the shot reaches 6. Before: one die dealt the die −1 and a 2nd die made half the sum +1.
+- Same code, same map, foes, rolls and reward offers as v1.23.1 (pinned for 200 RAL- codes). What a Long Bow run (RAL-) plays out to changes, because shots hit harder. All other codes play as before.
+- `sw.js` `CACHE_VERSION` v1.24.0.
+
 ## v1.23.1
 
 - **Pip Climb, Archer balance and text.** **Short Bow** deals 1 more on every shot: takes 1–4, deal it +1, twice a turn (Short Bow+: three times, each +1). **Split Arrow** says "then rests 1 turn": used this turn, not usable next turn, ready the turn after (the rule did not change; only the words were off).

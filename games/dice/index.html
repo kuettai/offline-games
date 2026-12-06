@@ -44,6 +44,12 @@
       <symbol id="i-fang" viewBox="0 0 24 24"><path d="M5 4h14l-3 4-2 11-2-8-2 8-2-11z"/></symbol>
       <symbol id="i-thorns" viewBox="0 0 24 24"><path d="M12 5l6 2.5v4.5c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8V7.5zM12 1v4M20 5l-2 2.5M4 5l2 2.5M22 12h-4M2 12h4"/></symbol>
       <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
+      <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/></symbol>
+      <!-- v1.24.0 card type tags: attack a spike, defense a shield, utility a ring (shape, not only colour). -->
+      <symbol id="i-ty-atk" viewBox="0 0 12 12"><path d="M6 .8 11 10.6H1z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-ty-def" viewBox="0 0 12 12"><path d="M6 .6l4.8 1.9v3.3c0 3-2.1 4.8-4.8 5.9C3.3 10.6 1.2 8.8 1.2 5.8V2.5z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-ty-util" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.7" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
       <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 3l2.5 6.5H21l-5.3 4 2 6.5L12 16l-5.7 4 2-6.5L3 9.5h6.5z"/></symbol>
       <symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-5 14.2V20h10v-2.8A8 8 0 0 0 12 3z"/><circle cx="9" cy="11" r="1.8" fill="currentColor"/><circle cx="15" cy="11" r="1.8" fill="currentColor"/><path d="M10 20v-2M14 20v-2M11 15h2"/></symbol>
       <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.5"/><path d="M11.2 11.2 20 20M16 16l2.5-2.5M18.5 18.5 20 17"/></symbol>
@@ -159,6 +165,7 @@
       <div class="arts" id="map-arts" aria-label="Your artifacts"></div>
       <div class="gearline bag" id="map-bag"></div>
       <div class="gearline" id="gearline"></div>
+      <button class="btn wide gearbtn" id="map-gear" type="button"><span>Gear</span><span class="sub">change the order</span></button>
       <button class="btn wide primary" id="go" type="button" disabled>Pick a room</button>
     </section>
 
@@ -202,8 +209,18 @@
       </div>
       <p class="note" id="pk-note">You carry up to 6 cards. A 7th means you drop one.</p>
       <div class="gearline bag" id="pk-bag"></div>
+      <button class="btn wide gearbtn" id="pk-gear" type="button" hidden><span>Gear</span><span class="sub">change the order</span></button>
       <button class="btn wide primary" id="take" type="button" disabled>Pick one</button>
       <button class="btn wide ghost" id="pass" type="button">Take nothing</button>
+    </section>
+
+    <!-- 4b. Gear order (v1.24.0): from the map or a camp, never in a fight. -->
+    <section class="screen" id="gearsheet" aria-labelledby="gs-h">
+      <h2 class="rule-h"><span id="gs-h">Your gear</span> <small>the order in a fight</small></h2>
+      <p class="note" id="gs-note">Drag a card by its dots, or use the arrows. Your fights show the cards in this order.</p>
+      <ol class="gorder" id="gorder" aria-labelledby="gs-h"></ol>
+      <p class="sr-only" id="gorder-live" role="status" aria-live="polite"></p>
+      <button class="btn wide primary" id="gs-done" type="button">Done</button>
     </section>
 
     <!-- 5. Run over -->
@@ -276,6 +293,11 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
             <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
         </ol>
+        <p class="muted tylegend" id="howto-types"><b>Card types.</b> A strip down the left of each card says what it does:
+          <span class="tyl"><i class="ty-atk"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-atk"/></svg></i>Attack</span> (orange, a spike: damage, burn),
+          <span class="tyl"><i class="ty-def"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-def"/></svg></i>Defense</span> (blue, a shield: block, dodge, heal, slow the foe),
+          <span class="tyl"><i class="ty-util"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-util"/></svg></i>Utility</span> (grey, a ring: change or save dice, boost the next hit).
+          A card that does two shows both, split in half (Thorn Shield: Defense and Attack). <b>Gear</b> on the map or at a camp: change the order of your cards.</p>
         <p class="muted" id="howto-cls"><b>Pick a class</b> on the start screen, above the weapons: <b>Warrior</b> or <b>Archer</b>. The Archer opens when you win a run. Here you see the class you picked; in a run, the class of the run.</p>
         <section class="howto-cls" data-class="warrior" aria-labelledby="howto-warrior">
         <h3 class="howto-h" id="howto-warrior">The Warrior</h3>
@@ -283,19 +305,19 @@
         <table class="utable" aria-label="Starting gear">
           <thead><tr><th>Card</th><th>Takes</th><th>Does</th></tr></thead>
           <tbody>
-            <tr><th>Sword</th><td>any</td><td>Deal the die as damage.</td></tr>
-            <tr><th>Shield</th><td>1–3</td><td>Block that much of the next hit.</td></tr>
-            <tr><th>Cleaver</th><td>2+</td><td>Cut a die in two (a 5 gives a 2 and a 3).</td></tr>
-            <tr><th>Torch</th><td>6</td><td>The foe burns 2 every turn. Once a fight.</td></tr>
+            <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die as damage.</td></tr>
+            <tr><th data-card="shield">Shield</th><td>1–3</td><td>Block that much of the next hit.</td></tr>
+            <tr><th data-card="cleaver">Cleaver</th><td>2+</td><td>Cut a die in two (a 5 gives a 2 and a 3).</td></tr>
+            <tr><th data-card="torch">Torch</th><td>6</td><td>The foe burns 2 every turn. Once a fight.</td></tr>
           </tbody>
         </table>
         <table class="utable" aria-label="Starting weapons">
           <thead><tr><th>Weapon</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th>Sword</th><td>any</td><td>Deal the die. +: deal 1 more.</td></tr>
-            <tr><th>Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 2.</td></tr>
-            <tr><th>Long Sword</th><td>3+</td><td>Deal the die. +: also takes a 1: throw it for 6 and dodge every hit this turn, but it is gone for the rest of the fight.</td></tr>
-            <tr><th>Fire Sword</th><td>even</td><td>The foe burns half the die every turn (a 4 burns 2). +: takes any die, burns half +1. It lifts burn to 5 at most.</td></tr>
+            <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die. +: deal 1 more.</td></tr>
+            <tr><th data-card="dual">Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 2.</td></tr>
+            <tr><th data-card="long">Long Sword</th><td>3+</td><td>Deal the die. +: also takes a 1: throw it for 6 and dodge every hit this turn, but it is gone for the rest of the fight.</td></tr>
+            <tr><th data-card="fire">Fire Sword</th><td>even</td><td>The foe burns half the die every turn (a 4 burns 2). +: takes any die, burns half +1. It lifts burn to 5 at most.</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Pick a weapon</b> on the start screen, under the levels. Sword is always open. Dual Swords open when you win a run, Long Sword when you win level 1, Fire Sword when you win level 2. A code with the weapon in it plays that weapon: RD-48213.</p>
@@ -308,14 +330,14 @@
         <table class="utable" aria-label="Archer cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th>Short Bow</th><td>1–4</td><td>Deal the die +1. Twice a turn. +: three times.</td></tr>
-            <tr><th>Long Bow</th><td>any</td><td>One die: deal it −1. Add a 2nd die the same turn: the shot is half the sum (round up) +1 (4 + 5 → 6). +: one die deals it all; two dice, half +2.</td></tr>
-            <tr><th>Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+. Comes with Slow Crank (a curse).</td></tr>
-            <tr><th>Acid Bow</th><td>odd</td><td>Deal half the die (round up), then Corrode +1. +: any die; Corrode +2 on odd, +1 on even.</td></tr>
-            <tr><th>Duck</th><td>6</td><td>One hit of the foe’s next move misses you (a move that hits twice still lands once). Then it rests 2 turns. +: takes 5–6 and blocks 1.</td></tr>
-            <tr><th>Trap</th><td>1–2</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. Then it rests 2 turns. +: takes 1–3.</td></tr>
-            <tr><th>Step Back</th><td>1–3</td><td>Block that much of the next hit. +: takes 1–4.</td></tr>
-            <tr><th>Nock</th><td>any</td><td>Your next bow shot, this turn or next, deals 1 more. +: 2 more.</td></tr>
+            <tr><th data-card="short">Short Bow</th><td>1–4</td><td>Deal the die +1. Twice a turn. +: three times.</td></tr>
+            <tr><th data-card="longbow">Long Bow</th><td>any</td><td>Takes 1 or more dice a turn, one shot. The first die deals itself; each more die adds 1 (6, 1, 1 → 6 +1 +1 = 8). Weak, Corrode, Mark and Nock count once a shot. +: each more die adds 2.</td></tr>
+            <tr><th data-card="cross">Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+. Comes with Slow Crank (a curse).</td></tr>
+            <tr><th data-card="acid">Acid Bow</th><td>odd</td><td>Deal half the die (round up), then Corrode +1. +: any die; Corrode +2 on odd, +1 on even.</td></tr>
+            <tr><th data-card="dodge">Duck</th><td>6</td><td>One hit of the foe’s next move misses you (a move that hits twice still lands once). Then it rests 2 turns. +: takes 5–6 and blocks 1.</td></tr>
+            <tr><th data-card="trap">Trap</th><td>1–2</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. Then it rests 2 turns. +: takes 1–3.</td></tr>
+            <tr><th data-card="step">Step Back</th><td>1–3</td><td>Block that much of the next hit. +: takes 1–4.</td></tr>
+            <tr><th data-card="nock">Nock</th><td>any</td><td>Your next bow shot, this turn or next, deals 1 more. +: 2 more.</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
@@ -325,23 +347,23 @@
         <table class="utable" aria-label="Archer reward cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th>Quick Shot</th><td>1–2</td><td>Hit for the die +3, twice. +: takes 1–3.</td></tr>
-            <tr><th>Cloak</th><td>4–5</td><td>Block the die +3 of the next hit. +: takes 3–5.</td></tr>
-            <tr><th>Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and the foe burns 2 every turn. +: burns 3. It lifts burn to 5 at most.</td></tr>
-            <tr><th>Mark</th><td>any</td><td>Your next hit deals 4 more (any card). +: 5 more.</td></tr>
-            <tr><th>Herbs</th><td>1–3</td><td>Heal the die +1. +: twice a turn.</td></tr>
-            <tr><th>Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests 1 turn: not next turn, ready the turn after. +: the copy is 1 higher.</td></tr>
-            <tr><th>Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
+            <tr><th data-card="quick">Quick Shot</th><td>1–2</td><td>Hit for the die +3, twice. +: takes 1–3.</td></tr>
+            <tr><th data-card="cloak">Cloak</th><td>4–5</td><td>Block the die +3 of the next hit. +: takes 3–5.</td></tr>
+            <tr><th data-card="firearrow">Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and the foe burns 2 every turn. +: burns 3. It lifts burn to 5 at most.</td></tr>
+            <tr><th data-card="mark">Mark</th><td>any</td><td>Your next hit deals 4 more (any card). +: 5 more.</td></tr>
+            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die +1. +: twice a turn.</td></tr>
+            <tr><th data-card="split">Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests 1 turn: not next turn, ready the turn after. +: the copy is 1 higher.</td></tr>
+            <tr><th data-card="sling">Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
           </tbody>
         </table>
         <p class="muted">A keyed chest gives rare cards; an elite gives them with their + already on:</p>
         <table class="utable" aria-label="Archer rare cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th>Volley</th><td>any</td><td>Two dice of the same number: the 1st hits for itself, the 2nd for itself +4. +: +5.</td></tr>
-            <tr><th>Smoke Bomb</th><td>5–6</td><td>Every hit of the foe’s next move misses. Then it rests 2 turns. +: takes 4–6.</td></tr>
-            <tr><th>Big Quiver</th><td>any</td><td>A 2nd Aim: the die comes back next turn. +: it comes back 1 higher.</td></tr>
-            <tr><th>Magic Quiver</th><td>any</td><td>The die picks the arrow. 1–2 Steel Arrow: deal 5 through Guard. 3–4 Fire Arrow: deal half +2, burn 2. 5–6 Acid Arrow: deal 5, Corrode +2. +: every arrow deals 1 more.</td></tr>
+            <tr><th data-card="volley">Volley</th><td>any</td><td>Two dice of the same number: the 1st hits for itself, the 2nd for itself +4. +: +5.</td></tr>
+            <tr><th data-card="smoke">Smoke Bomb</th><td>5–6</td><td>Every hit of the foe’s next move misses. Then it rests 2 turns. +: takes 4–6.</td></tr>
+            <tr><th data-card="quiver">Big Quiver</th><td>any</td><td>A 2nd Aim: the die comes back next turn. +: it comes back 1 higher.</td></tr>
+            <tr><th data-card="magic">Magic Quiver</th><td>any</td><td>The die picks the arrow. 1–2 Steel Arrow: deal 5 through Guard. 3–4 Fire Arrow: deal half +2, burn 2. 5–6 Acid Arrow: deal 5, Corrode +2. +: every arrow deals 1 more.</td></tr>
           </tbody>
         </table>
         </section>

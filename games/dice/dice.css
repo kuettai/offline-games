@@ -128,10 +128,8 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 
 /* Gear cards: buttons, so a tap places the lifted die. */
 .gear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
-.eq { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 3px solid var(--fg); border-radius: var(--radius); padding: 7px 8px 8px;
+.eq { position: relative; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 8px 8px calc(var(--ty-w) + 7px);
   display: grid; gap: 4px; justify-items: center; text-align: center; min-width: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.eq.def { border-top-color: var(--pencil); }
-.eq.util { border-top-color: var(--muted); }
 .eq-h { width: 100%; display: flex; align-items: center; gap: 5px; }
 .eq-h svg { width: 18px; height: 18px; flex: none; }
 .eq-h b { font-family: var(--serif); font-size: 1.02rem; line-height: 1.12; flex: 1; text-align: left; overflow-wrap: break-word;
@@ -160,7 +158,7 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .eq .mq b { margin-right: 3px; }
 .eq .mq .r { font-family: var(--mono); font-weight: 700; }
 .eq .mq li.on { background: var(--spot); color: var(--card); }
-.eq.def p b { color: var(--pencil); }
+.eq.k-def p b { color: var(--pencil); }
 .eq.spent { opacity: .5; }
 .eq .uses { font-size: .72rem; color: var(--muted); }
 .eq.tut-on { outline: 3px solid var(--pencil); outline-offset: 2px; }
@@ -333,7 +331,7 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   .foe .art { width: 64px; height: 64px; }
   .foe h2 { font-size: 1.2rem; }
   .gear { gap: 6px; margin: 8px 0; }
-  .eq { padding: 5px 6px 6px; gap: 3px; }
+  .eq { padding: 5px 6px 6px calc(var(--ty-w) + 5px); gap: 3px; }
   .slot { width: 46px; height: 46px; border-radius: 8px; }
   .slot.two span { width: 32px; height: 32px; }
   .eq-h b { font-size: .95rem; }
@@ -387,3 +385,59 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .dd svg[data-tint="archer"] { color: var(--cls-archer); }
 @media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
 @media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }
+
+/* Card types (v1.24.0): a strip down the left of every gear card with a paper tag shape in it
+   (attack a spike, defense a shield, utility a ring). Two types: the strip splits in half.
+   Attack orange (not the foe red --spot, not the Warrior brick), defense the block blue --pencil,
+   utility grey. All >= 4.3:1 on --card, the paper tag >= 4.6:1 on each. High contrast: ink strips, the shapes still show. */
+:root { --ty-w: 14px; --ty-atk: #b85c00; --ty-def: var(--pencil); --ty-util: #6b6b66; }
+.ty { position: absolute; left: -1px; top: -1px; bottom: -1px; width: var(--ty-w); display: flex; flex-direction: column;
+  border-radius: var(--radius) 0 0 var(--radius); overflow: hidden; pointer-events: none; }
+.ty i, .tytags i, .tyl i { display: flex; justify-content: center; color: var(--card); }
+.ty i { flex: 1; align-items: flex-start; padding-top: 6px; }
+.ty.two i + i { border-top: 2px solid var(--card); }
+.ty svg, .tytags svg, .tyl svg { width: 10px; height: 10px; flex: none; }
+i.ty-atk { background: var(--ty-atk); }
+i.ty-def { background: var(--ty-def); }
+i.ty-util { background: var(--ty-util); }
+/* Small tags in text (How to play, the legend): 16px squares. */
+.tytags { display: inline-flex; gap: 2px; margin-right: 5px; vertical-align: -2px; }
+.tytags i, .tyl i { width: 15px; height: 15px; align-items: center; border-radius: 3px; }
+.tyl { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 600; color: var(--fg); }
+.tylegend { line-height: 1.6; }
+/* Reward and camp picks of a card: the same strip. */
+.pick.typed { padding-left: calc(var(--ty-w) + 10px); }
+.pick.typed[aria-pressed="true"] { padding-left: calc(var(--ty-w) + 9px); }
+.pick .ty { left: -2px; top: -2px; bottom: -2px; }
+.pick[aria-pressed="true"] .ty { left: -3px; top: -3px; bottom: -3px; }
+/* Long Bow (v1.24.0): any number of dice; the boxes wrap. */
+.slot.two.many { grid-auto-flow: row; display: flex; flex-wrap: wrap; justify-content: center; height: auto; min-height: 60px; align-content: center; max-width: 100%; }
+.slot.two.many span { width: 34px; height: 34px; }
+/* 360 and below: a 10px strip, so long names (Magic Quiver+) still fit in 2 lines. */
+@media (max-width: 360px) { :root { --ty-w: 10px; } .ty i { padding-top: 5px; } .ty svg { width: 8px; height: 8px; } .eq-h { gap: 3px; } }
+@media (max-width: 360px) { .slot.two.many span { width: 28px; height: 28px; font-size: .8rem; } .slot.two.many { min-height: 46px; gap: 3px; } }
+/* Gear order screen (v1.24.0). */
+.gearbtn { margin-bottom: 10px; }
+.gorder { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 8px; }
+.gitem { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px;
+  padding: 4px 6px 4px calc(var(--ty-w) + 2px); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.gitem.dragging { border: 2px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 3px 5px 3px calc(var(--ty-w) + 1px); box-shadow: 0 3px 0 var(--line); }
+.gitem.dragging .ty { left: -2px; top: -2px; bottom: -2px; }
+.grip { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.grip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-linecap: round; }
+.gitem.dragging .grip { cursor: grabbing; color: var(--pencil); }
+.gi-main { display: grid; gap: 2px; min-width: 0; }
+.gi-main .eq-h svg { stroke-width: 2; }
+.gi-t { font-size: .82rem; color: var(--muted); line-height: 1.25; }
+.gi-mv { display: flex; gap: 4px; }
+.gi-mv .btn.mv { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.gi-mv svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 360px) { .gitem { grid-template-columns: 36px minmax(0, 1fr) auto; } .grip { width: 36px; } .gi-mv { flex-direction: column; } }
+@media (prefers-contrast: more) {
+  .ty i, .tytags i, .tyl i { background: var(--fg) !important; }
+}
+@media (forced-colors: active) {
+  .ty, .tytags, .tyl i { forced-color-adjust: none; }
+  .ty i, .tytags i, .tyl i { background: CanvasText !important; color: Canvas; }
+  .ty.two i + i { border-top-color: Canvas; }
+}
