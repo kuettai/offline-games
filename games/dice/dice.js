@@ -202,7 +202,7 @@
     sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', up: { add: 1, text: 'Deal {v}+1 damage' }, up2: { add: 2, text: 'Deal {v}+2 damage' } },
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     cleaver:  { name: 'Cleaver', icon: 'split', kind: 'util', need: [2, 6], text: 'Cut a die in two', up: { per: 2, text: 'Cut a die in two, twice a turn' } },
-    torch:    { name: 'Torch', icon: 'fire', kind: 'atk', need: [6, 6], once: true, text: 'Burn 2 each turn', up: { need: [5, 6] } },
+    torch:    { name: 'Torch', icon: 'fire', kind: 'atk', need: [6, 6], once: true, text: 'Burn 2', up: { need: [5, 6] } },
     daggers:  { name: 'Twin Daggers', icon: 'daggers', kind: 'atk', need: [1, 3], per: 2, text: 'Deal double, twice a turn', up: { need: [1, 4] } },
     hammer:   { name: 'Hammer', icon: 'hammer', kind: 'atk', need: [5, 6], text: 'Deal {v}+3 damage', up: { need: [4, 6] } },
     spear:    { name: 'Spear', icon: 'spear', kind: 'atk', need: 'even', text: 'Deal {v}+2 damage', up: { add: 2, text: 'Deal {v}+4 damage' } },

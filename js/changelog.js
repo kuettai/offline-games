@@ -8,7 +8,8 @@
       'Pip Climb: a new class, the Mage. Win a run on level 2 or higher to open it. 18 health, a staff, and spells that cost mana.',
       'Pip Climb Mage: put dice in the Mana Well for mana, then tap a spell to cast it. Aura is the Mage\u2019s block: it stays between turns.',
       'Pip Climb Mage: four staffs (Oak, Fire, Rune, Storm), its own rewards, and rare Mana Pearl: up to 5 mana carries to the next fight.',
-      'Pip Climb: a new status, Mute, and a new artifact, Brace (unused dice block). Both are in new runs only; old codes play as before.'
+      'Pip Climb: a new status, Mute, and a new artifact, Brace (unused dice block). Both are in new runs only; old codes play as before.',
+      'Pip Climb: burn now drops by 1 each turn. Fire Sword burn past 5 hits at once. Herbs heals the die. A thrown Long Sword comes back 3 turns later.'
     ] },
     { version: 'v1.25.0', date: '2026-12-06', items: [
       'Pip Climb: card types take less room. Level 3 keeps 4 dice, but rewards show 2 picks. How to play has a table of the levels.',
