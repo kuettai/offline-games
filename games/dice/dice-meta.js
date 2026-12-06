@@ -44,7 +44,8 @@
   // 2 -> 3, Lucky Roll 1 -> 2 re-rolls, Up Again 30% -> 50%; the Mage and Guardian trees were too strong with them:
   // Spark Start 2 -> 1 mana, Deep Well +2 -> +1, Thick Aura +2 -> +1, Old Grudge 2 -> 1.
   // Costs (v1.29.0 tuning, tools/dice-sim.js): Common 210, a class 120-130; about 15-20 Pips a run, so the
-  // trees fill in about 30-45 runs (REPORT-v1.29.0.md).
+  // trees fill in about 30-45 runs (REPORT-v1.29.0.md). v1.32.0: 12 boxes a class, re-costed (a class: 100-105 to fill,
+  // one side of each pick); Common + every class about 45 runs (tools/dice-journey.js, REPORT-v1.32.0.md).
   M.NODES = [
     { id: 'tough1', tree: 'common', name: 'Tough I', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'tough2', tree: 'common', name: 'Tough II', cost: 10, req: ['tough1'], fx: { hp: 2 }, text: '+2 max health more.' },
@@ -56,32 +57,226 @@
     { id: 'roll', tree: 'common', name: 'Lucky Roll', cost: 25, req: ['haggle'], fx: { rr: 2 }, text: '2 more re-rolls in every fight (level 5 too). They roll their own dice.' },
     { id: 'look', tree: 'common', name: 'Second Look', cost: 35, req: ['roll'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
     { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.5 }, text: 'Once a run, at 0 health you get up with 50% health.' },
+    // ---- class trees (v1.32.0: 12 nodes each). br A: the class skill, br B: survival + kit. tier 1 = the v1.29.0 nodes
+    // (re-costed) and a new tier 1 in B; tier 2: an exclusive pick (same pick: own one, the other is shut; respec frees it);
+    // tier 3: a capstone that needs either pick (any).
     // Warrior
-    { id: 'w-start', tree: 'warrior', name: 'Hot Blood', cost: 20, req: [], fx: { skillStart: 1 }, text: 'Start each fight with Fury 1 (new runs: codes with a weapon letter).' },
-    { id: 'w-max', tree: 'warrior', name: 'Deep Rage', cost: 25, req: ['w-start'], fx: { skillMax: 1 }, text: 'Fury goes up to 4, not 3.' },
-    { id: 'w-torch', tree: 'warrior', name: 'Hot Torch', cost: 15, req: [], fx: { torch: 1 }, text: 'Torch burns 3, not 2.' },
-    { id: 'w-wup', tree: 'warrior', name: 'Honed Edge', cost: 35, req: ['w-torch'], fx: { wup: 1 }, text: 'Your starting weapon begins +. It still goes ++ after the floor 2 boss.' },
-    { id: 'w-art', tree: 'warrior', name: 'Drum Call', cost: 25, req: ['w-max'], fx: { art: 1 }, text: 'Battle Drum shows up more often (an extra pick).' },
+    { id: 'w-start', tree: 'warrior', br: 'A', tier: 1, name: 'Hot Blood', cost: 10, req: [], fx: { skillStart: 1 }, text: 'Start each fight with Fury 1 (new runs: codes with a weapon letter).' },
+    { id: 'w-max', tree: 'warrior', br: 'A', tier: 1, name: 'Deep Rage', cost: 15, req: ['w-start'], fx: { skillMax: 1 }, text: 'Fury goes up to 4, not 3.' },
+    { id: 'w-art', tree: 'warrior', br: 'A', tier: 1, name: 'Drum Call', cost: 10, req: ['w-max'], fx: { art: 1 }, text: 'Battle Drum shows up more often (an extra pick).' },
+    { id: 'w-rg', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Rage Guard', cost: 10, req: ['w-start'], fx: { furyBlk: 2 }, text: 'When you spend Fury, block 2 for each stack.' },
+    { id: 'w-sf', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Short Fuse', cost: 10, req: ['w-start'], fx: { skillMax: 1, skillStart: 1 }, text: 'Fury goes up to 1 more, and each fight starts with Fury 1 more.' },
+    { id: 'w-cap', tree: 'warrior', br: 'A', tier: 3, name: 'Simmer', cost: 10, req: [], any: ['w-rg', 'w-sf'], fx: { furyKeep: 1 }, text: 'Half your Fury (round down) stays after an attack.' },
+    { id: 'w-torch', tree: 'warrior', br: 'B', tier: 1, name: 'Hot Torch', cost: 10, req: [], fx: { torch: 1 }, text: 'Torch burns 3, not 2.' },
+    { id: 'w-wup', tree: 'warrior', br: 'B', tier: 1, name: 'Honed Edge', cost: 10, req: ['w-torch'], fx: { wup: 1 }, text: 'Your starting weapon begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'w-hp', tree: 'warrior', br: 'B', tier: 1, name: 'Thick Skin', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
+    { id: 'w-sh', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Big Shield', cost: 10, req: ['w-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
+    { id: 'w-cl', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Sharp Cleaver', cost: 10, req: ['w-hp'], fx: { cleave: 1 }, text: 'Each half of a cut die is 1 higher (6 at most).' },
+    { id: 'w-wind', tree: 'warrior', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['w-sh', 'w-cl'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
     // Archer
-    { id: 'a-aim', tree: 'archer', name: 'Quick Aim', cost: 20, req: [], fx: { freeAim: 1 }, text: 'Once a fight, you may Aim a 2nd die in the same turn.' },
-    { id: 'a-duck', tree: 'archer', name: 'Low Duck', cost: 15, req: [], fx: { duck: 1 }, text: 'Duck also blocks 1 more.' },
-    { id: 'a-trap', tree: 'archer', name: 'Long Trap', cost: 25, req: ['a-duck'], fx: { trap: 1 }, text: 'Trap: the foe is Weak 1 turn longer.' },
-    { id: 'a-wup', tree: 'archer', name: 'Strung Bow', cost: 35, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins +. It still goes ++ after the floor 2 boss.' },
-    { id: 'a-art', tree: 'archer', name: 'Prism Call', cost: 25, req: ['a-trap'], fx: { art: 1 }, text: 'Prism Quiver shows up more often (an extra pick).' },
+    { id: 'a-aim', tree: 'archer', br: 'A', tier: 1, name: 'Quick Aim', cost: 10, req: [], fx: { freeAim: 1 }, text: 'Once a fight, you may Aim a 2nd die in the same turn.' },
+    { id: 'a-wup', tree: 'archer', br: 'A', tier: 1, name: 'Strung Bow', cost: 10, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'a-up', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Sure Aim', cost: 10, req: ['a-aim'], fx: { aimUp: 1 }, text: 'Your aimed die comes back 1 higher (6 at most).' },
+    { id: 'a-two', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Twin Aim', cost: 10, req: ['a-aim'], fx: { aim2: 1 }, text: 'Aim a 2nd die every turn, not once a fight.' },
+    { id: 'a-cap', tree: 'archer', br: 'A', tier: 3, name: 'Opening Shot', cost: 10, req: [], any: ['a-up', 'a-two'], fx: { first: 4 }, text: 'Your first bow shot in each fight deals 4 more.' },
+    { id: 'a-duck', tree: 'archer', br: 'B', tier: 1, name: 'Low Duck', cost: 10, req: [], fx: { duck: 1 }, text: 'Duck also blocks 1 more.' },
+    { id: 'a-trap', tree: 'archer', br: 'B', tier: 1, name: 'Long Trap', cost: 15, req: ['a-duck'], fx: { trap: 1 }, text: 'Trap: the foe is Weak 1 turn longer.' },
+    { id: 'a-art', tree: 'archer', br: 'B', tier: 1, name: 'Prism Call', cost: 10, req: ['a-trap'], fx: { art: 1 }, text: 'Prism Quiver shows up more often (an extra pick).' },
+    { id: 'a-hp', tree: 'archer', br: 'B', tier: 1, name: 'Light Boots', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
+    { id: 'a-qd', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'Deep Duck', cost: 10, req: ['a-hp'], fx: { duck: 1 }, text: 'Duck blocks 1 more again.' },
+    { id: 'a-qt', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'Quick Trap', cost: 10, req: ['a-hp'], fx: { trapCool: 1, trap: 1 }, text: 'Trap rests 1 turn less and lasts 1 turn longer.' },
+    { id: 'a-wind', tree: 'archer', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['a-qd', 'a-qt'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
     // Mage
-    { id: 'm-start', tree: 'mage', name: 'Spark Start', cost: 20, req: [], fx: { skillStart: 1 }, text: 'Start each fight with 1 mana.' },
-    { id: 'm-max', tree: 'mage', name: 'Deep Well', cost: 25, req: ['m-start'], fx: { skillMax: 1 }, text: 'Mana goes up to 16, not 15.' },
-    { id: 'm-aura', tree: 'mage', name: 'Thick Aura', cost: 25, req: [], fx: { auraMax: 1 }, text: 'Aura goes up to 13, not 12 (Still Mind: 19).' },
-    { id: 'm-wup', tree: 'mage', name: 'Tuned Well', cost: 35, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins +. It still goes ++ after the floor 2 boss.' },
-    { id: 'm-art', tree: 'mage', name: 'Pearl Dive', cost: 25, req: ['m-max'], fx: { art: 1 }, text: 'Mana Pearl shows up more often (an extra pick).' },
+    { id: 'm-start', tree: 'mage', br: 'A', tier: 1, name: 'Spark Start', cost: 10, req: [], fx: { skillStart: 1 }, text: 'Start each fight with 1 mana.' },
+    { id: 'm-max', tree: 'mage', br: 'A', tier: 1, name: 'Deep Well', cost: 15, req: ['m-start'], fx: { skillMax: 1 }, text: 'Mana goes up to 16, not 15.' },
+    { id: 'm-art', tree: 'mage', br: 'A', tier: 1, name: 'Pearl Dive', cost: 10, req: ['m-max'], fx: { art: 1 }, text: 'Mana Pearl shows up more often (an extra pick).' },
+    { id: 'm-ink', tree: 'mage', br: 'A', tier: 2, pick: 'm-a', name: 'Clear Mind', cost: 10, req: ['m-start'], fx: { ink: 3 }, text: 'Your first spell in each fight costs 3 less.' },
+    { id: 'm-ovf', tree: 'mage', br: 'A', tier: 2, pick: 'm-a', name: 'Overflow', cost: 10, req: ['m-start'], fx: { overflow: 1 }, text: 'Half the mana from your well past the cap (round down) turns into Aura.' },
+    { id: 'm-cap', tree: 'mage', br: 'A', tier: 3, name: 'First Word', cost: 10, req: [], any: ['m-ink', 'm-ovf'], fx: { turnInk: 1 }, text: 'Your 1st spell each turn costs 1 less.' },
+    { id: 'm-aura', tree: 'mage', br: 'B', tier: 1, name: 'Thick Aura', cost: 15, req: [], fx: { auraMax: 1 }, text: 'Aura goes up to 13, not 12 (Still Mind: 19).' },
+    { id: 'm-wup', tree: 'mage', br: 'B', tier: 1, name: 'Tuned Well', cost: 10, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'm-hp', tree: 'mage', br: 'B', tier: 1, name: 'Warm Robe', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
+    { id: 'm-as', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Aura Start', cost: 10, req: ['m-hp'], fx: { auraStart: 3 }, text: 'Start each fight with 3 Aura.' },
+    { id: 'm-hb', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Herbal', cost: 10, req: ['m-hp'], fx: { herb: 1 }, text: 'Herbs heal 1 more.' },
+    { id: 'm-wind', tree: 'mage', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['m-as', 'm-hb'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
     // Guardian (v1.29.0): the class numbers are on D.CLASSES guardian (grudgeStart 0, grudgeMax 10, thornsFade 1).
-    { id: 'g-start', tree: 'guardian', name: 'Old Grudge', cost: 20, req: [], fx: { grudgeStart: 1 }, text: 'Start each fight with Grudge 1.' },
-    { id: 'g-max', tree: 'guardian', name: 'Long Memory', cost: 25, req: ['g-start'], fx: { grudgeMax: 2 }, text: 'Grudge goes up to 12, not 10 (Old Scar: 17).' },
-    { id: 'g-thorns', tree: 'guardian', name: 'Slow Thorns', cost: 25, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
-    { id: 'g-wup', tree: 'guardian', name: 'Braced Shield', cost: 35, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins +. It still goes ++ after the floor 2 boss.' },
-    { id: 'g-art', tree: 'guardian', name: 'Scar Call', cost: 25, req: ['g-max'], fx: { art: 1 }, text: 'Old Scar shows up more often (an extra pick).' }
+    { id: 'g-start', tree: 'guardian', br: 'A', tier: 1, name: 'Old Grudge', cost: 10, req: [], fx: { grudgeStart: 1 }, text: 'Start each fight with Grudge 1.' },
+    { id: 'g-max', tree: 'guardian', br: 'A', tier: 1, name: 'Long Memory', cost: 15, req: ['g-start'], fx: { grudgeMax: 2 }, text: 'Grudge goes up to 12, not 10 (Old Scar: 17).' },
+    { id: 'g-art', tree: 'guardian', br: 'A', tier: 1, name: 'Scar Call', cost: 10, req: ['g-max'], fx: { art: 1 }, text: 'Old Scar shows up more often (an extra pick).' },
+    { id: 'g-cs', tree: 'guardian', br: 'A', tier: 2, pick: 'g-a', name: 'Cold Spite', cost: 10, req: ['g-start'], fx: { gblock: 1 }, text: 'A foe hit you block in full gives 1 more Grudge.' },
+    { id: 'g-sw', tree: 'guardian', br: 'A', tier: 2, pick: 'g-a', name: 'Spite Wall', cost: 10, req: ['g-start'], fx: { block: 2 }, text: 'Start each fight with 2 more block.' },
+    { id: 'g-cap', tree: 'guardian', br: 'A', tier: 3, name: 'Old Wounds', cost: 10, req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3, grudgeStart: 1 }, text: 'Grudge goes up to 3 more, and each fight starts with 1 more.' },
+    { id: 'g-thorns', tree: 'guardian', br: 'B', tier: 1, name: 'Slow Thorns', cost: 15, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
+    { id: 'g-wup', tree: 'guardian', br: 'B', tier: 1, name: 'Braced Shield', cost: 10, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
+    { id: 'g-qt', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Quick Taunt', cost: 10, req: ['g-hp'], fx: { tauntCool: 1 }, text: 'Taunt rests 1 turn less.' },
+    { id: 'g-sh', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Broad Shield', cost: 10, req: ['g-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
+    { id: 'g-wind', tree: 'guardian', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['g-qt', 'g-sh'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' }
   ];
   M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }));
+  // Branch names (the UI's headings): class trees and weapon trees.
+  M.BRANCHES = {
+    warrior: { A: 'Fury', B: 'Kit' }, archer: { A: 'Aim', B: 'Kit' }, mage: { A: 'Mana', B: 'Aura' }, guardian: { A: 'Grudge', B: 'Kit' }
+  };
+
+  // ---- weapon trees (v1.32.0): one per starting weapon (16), a subtab of its class tab ----
+  // tree: the weapon id. Two branches (A, B), each: tier 1, an exclusive pick of two (tier 2, pick '<weapon>-<br>'),
+  // a capstone (tier 3, any of the two). Branches are independent (fill both if you like). fx: perks for runs with
+  // that weapon only (dice.js reads them as W(s, key), the run's s.wt). Opens once the weapon was used in a run.
+  // Node ids: <weapon>-<a|b><1|x|y|3>. Costs: M.WT_COST by tier.
+  M.WT_COST = [15, 25, 40];
+  // [branch name, [tier 1], [X], [Y], [capstone]]; each node [name, fx, text].
+  M.WT = {
+    sword: [
+      ['Flurry', ['Quick Hands', { per: 1, less: 4 }, 'The Sword takes a 2nd die a turn. Swings after the 1st deal 4 less.'],
+        ['Even Pace', { less: -2 }, 'Later swings deal only 2 less.'], ['Guard Swing', { blk: 1 }, 'Every Sword swing also blocks 1.'],
+        ['Spin Cut', { per: 1 }, 'The Sword takes a 3rd die a turn.']],
+      ['Heavy', ['Keen Edge', { six: 2 }, 'A 6 on the Sword deals 2 more.'],
+        ['Finisher', { low: 2 }, 'The Sword deals 2 more to a foe at half health or less.'], ['Guard Break', { pierce: 5 }, 'A 5 or 6 on the Sword goes through the foe\u2019s guard.'],
+        ['Great Blow', { furyX: 1, six: 1 }, 'Fury on the Sword counts double, and a 6 deals 1 more again.']]
+    ],
+    dual: [
+      ['Rend', ['Triple Cut', { tri: 2 }, 'A 1 or 2 on the Dual Swords hits three times.'],
+        ['Deep Cuts', { cor12: 2, corTo: 1 }, 'A 1 or 2 gives the foe Corrode 1 if it has none (every hit it takes +1).'], ['Blood Up', { fury: 1 }, 'Each use: Fury +1 for your next attack.'],
+        ['Twin Storm', { low: 3 }, 'The Dual Swords deal 3 more to a foe at half health or less.']],
+      ['Light Hilt', ['Light Hilt', { nohilt: 1 }, 'No Heavy Hilt curse.'],
+        ['Cross Guard', { blk: 2 }, 'Each use also blocks 2.'], ['Wide Grip', { hi: 1 }, 'The Dual Swords take 1 more: 1\u20135 (++: 1\u20136).'],
+        ['Parry', { parry: 1 }, 'Each foe hit you block (even in part) costs the foe 1.']]
+    ],
+    long: [
+      ['Javelin', ['Quick Return', { back: -1 }, 'A thrown Long Sword is back 2 turns later, not 3.'],
+        ['Long Throw', { throw: 4 }, 'A throw deals 10, not 6.'], ['Low Throw', { throwAt: 3, throw: 2 }, 'A 2 or 3 is thrown too, and a throw deals 8.'],
+        ['Daze', { tweak: 3 }, 'A throw leaves the foe Weak 3: its hits deal 1 less.']],
+      ['Stance', ['Wide Stance', { tot: 2 }, 'Deal + block add up to 2 more.'],
+        ['High Guard', { blk: 2, add: 2 }, 'The Long Sword blocks 2 more and deals 2 more.'], ['Low Cut', { add: 4 }, 'The Long Sword deals 4 more.'],
+        ['Two Stances', { per: 1, add: 3 }, 'The Long Sword takes 2 dice a turn and deals 3 more.']]
+    ],
+    fire: [
+      ['Inferno', ['Dry Wood', { fireMax: 1 }, 'Burn goes up to 6, not 5.'],
+        ['Blaze Up', { fireMax: 1 }, 'Burn goes up to 7.'], ['Deep Burn', { burnX: 0.2 }, 'Burn deals a fifth more when it ticks (round down).'],
+        ['Embers', { embers: 1 }, 'A foe that dies burning passes a quarter of its burn to the next foe.']],
+      ['Blaze', ['Flame Lick', { hit: 1 }, 'The Fire Sword also hits for 1.'],
+        ['Flash Point', { spillX: 0.5 }, 'The hit past the burn cap deals half again as much (round down).'], ['Heat Ward', { blk: 1 }, 'The Fire Sword also blocks 1.'],
+        ['Ember Guard', { blk: 1 }, 'The Fire Sword also blocks 1 more.']]
+    ],
+    short: [
+      ['Volley', ['Pin Shot', { pin: 1 }, 'The 1st shot each turn, if a 4 or more, leaves the foe Weak 1.'],
+        ['Light Draw', { hi: 1, five: 2 }, 'The Short Bow takes a 5 too; it deals 3.'], ['Extra Arrow', { per: 1, blk1: 1 }, 'One more shot a turn, and the 1st shot each turn blocks 1.'],
+        ['Rising Shots', { at: 4, atAdd: 1 }, 'A shot of 4 or more deals 1 more.']],
+      ['Skirmish', ['Hit and Run', { blk1: 2 }, 'The 1st shot each turn also blocks 2.'],
+        ['Barbs', { cor12: 1, corTo: 1 }, 'A 1 shot gives the foe Corrode 1 if it has none.'], ['Sidestep', { evade4: 3 }, 'Three times a fight, a 4 shot also Ducks one hit of the next move.'],
+        ['Calm Shot', { aim: 1 }, 'An aimed die on the Short Bow deals 1 more.']]
+    ],
+    longbow: [
+      ['Big Draw', ['Heavy String', { full: 1 }, 'A 3-die shot deals 1 more.'],
+        ['Full Draw', { full: 2 }, 'A 3-die shot deals 2 more again.'], ['Quick Draw', { single: 1 }, 'The 1st die of a shot deals 1 more.'],
+        ['Through Shot', { pierce: 1 }, 'The 1st die of a Long Bow shot goes through the foe\u2019s guard.']],
+      ['Hunter', ['Ready Nock', { nock: 1 }, 'Nock gives the Long Bow 1 more.'],
+        ['Bleeding Arrow', { cor: 1, corTo: 1 }, 'A shot gives the foe Corrode 1 if it has none.'], ['Pinning Arrow', { weak10: 3 }, 'A shot of 8 or more leaves the foe Weak 3.'],
+        ['Quiver of Four', { per: 1 }, 'A shot takes 1 more die.']]
+    ],
+    cross: [
+      ['Bolts', ['Oiled Crank', { nocrank: 1 }, 'No Slow Crank curse.'],
+        ['Heavy Bolt', { six: 1 }, 'A 6 on the Crossbow deals 1 more.'], ['Light Bolt', { lo: 1, six: 1 }, 'The Crossbow takes 1 lower (3\u20136, +: 2\u20136), and a 6 deals 1 more.'],
+        ['Second Bolt', { per: 1, less: 3 }, 'The Crossbow takes 2 dice a turn; the 2nd deals 3 less.']],
+      ['Hunter', ['Steady Aim', { aim: 1 }, 'An aimed die on the Crossbow deals 1 more.'],
+        ['Pinning Bolt', { weak: 1 }, 'Each bolt leaves the foe Weak 1.'], ['Barbed Bolt', { cor: 1, corTo: 1 }, 'A bolt gives the foe Corrode 1 if it has none.'],
+        ['Last Bolt', { low: 3 }, 'The Crossbow deals 3 more to a foe at half health or less.']]
+    ],
+    acid: [
+      ['Corrosion', ['Strong Acid', { corMax: 3 }, 'Corrode goes up to 8, not 5.'],
+        ['Eat Through', { pierce: 1, low: 2 }, 'Acid Bow shots go through the foe\u2019s guard, and deal 2 more to a foe at half health or less.'], ['Acid Pool', { pool: 1 }, 'At the end of your turn the foe takes half its Corrode.'],
+        ['Dissolve', { cor: 1 }, 'Each shot gives Corrode +1 more.']],
+      ['Venom', ['Sharp Tip', { at: 5, atAdd: 1 }, 'An Acid Bow shot of 5 or 6 deals 1 more.'],
+        ['Weakening Acid', { weakC: 1 }, 'A shot on a foe with Corrode 3+ leaves it Weak 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
+        ['Twin Vials', { per: 1, less: 3 }, 'The Acid Bow takes 2 dice a turn; the 2nd deals 3 less.']]
+    ],
+    oak: [
+      ['Growth', ['Deep Roots', { manaMax: 3 }, 'Mana goes up to 3 more.'],
+        ['Sap Flow', { low12: 1 }, 'A 1 or 2 in the well gives 1 more mana.'], ['Oak Hide', { bark1: 2 }, 'A 1 in the well also gives 2 Aura.'],
+        ['Old Growth', { mstart: 3 }, 'Start each fight with 3 more mana.']],
+      ['Mixed', ['Frost Bark', { lanceCost: 1 }, 'Frost Lance costs 1 less.'],
+        ['Deep Frost', { lanceChill: 2 }, 'Frost Lance gives Chill +3, not +1.'], ['Static Lance', { lanceShock: 1 }, 'Frost Lance also gives Shock +1.'],
+        ['Storm Oak', { lanceChill: 1 }, 'Frost Lance gives Chill +1 more.']]
+    ],
+    firestaff: [
+      ['Pyre', ['Hot Coals', { fireMax: 1 }, 'Burn goes up to 6, not 5.'],
+        ['Big Fireball', { fbAdd: 1 }, 'Fireball deals 1 more.'], ['Quick Fireball', { fbNeed: 1 }, 'Fireball needs 1 less mana.'],
+        ['Coal Bed', { fireMax: 1 }, 'Burn goes up to 1 more.']],
+      ['Fire Coat', ['Thick Coat', { coatAura: 1 }, 'Fire Coat gives 1 more Aura.'],
+        ['Hot Coat', { coatBurn: 3, coatAura: 1 }, 'Fire Coat burns 3 more when the foe attacks and gives 1 more Aura.'], ['Ember Coat', { coatCost: 1 }, 'Fire Coat costs 1 less.'],
+        ['Coat of Flames', { coatPer: 1 }, 'Fire Coat: 3 casts a turn.']]
+    ],
+    rune: [
+      ['Frost', ['Deep Cold', { chillMax: 1 }, 'Chill goes up to 5.'],
+        ['Cold Bite', { bite: 1 }, 'At the end of your turn the foe takes 1 for each 2 Chill.'], ['Cold Grip', { handChill: 3 }, 'Cold Hand gives Chill +4, not +1.'],
+        ['Sharp Frost', { lancePer: 1 }, 'Frost Lance deals 1 more for each Chill.']],
+      ['Runes', ['Rune Ward', { wardAdd: 4 }, 'Ward gives 4 more Aura.'],
+        ['Cheap Ward', { wardCost: 2, wardAdd: 1 }, 'Ward costs 2 less and gives 1 more Aura.'], ['Frost Skin', { wardChill: 3, wardAdd: 4 }, 'Ward also gives Chill +3 and 4 more Aura.'],
+        ['Cold Aura', { auraChill: 2 }, 'A foe hit that meets your Aura gives it Chill +2 (once a turn).']]
+    ],
+    storm: [
+      ['Lightning', ['Live Wire', { joltAdd: 1 }, 'Jolt deals 1 more.'],
+        ['Held Charge', { keepShock: 1 }, 'A third of your Shock (round down) stays for next turn.'], ['Chain Arc', { arcHits: 1 }, 'At Shock 4 or more, Arc hits three times, not twice.'],
+        ['Storm Ward', { wardAdd: 1 }, 'Ward gives 1 more Aura.']],
+      ['Blood', ['Thick Blood', { bloodMax: 1 }, 'Blood Price: 2 a turn at most, not 3.'],
+        ['Blood Rite', { bloodAura: 3 }, 'Each Blood Price you pay gives 3 Aura.'], ['Blood Mana', { bloodMana: 2 }, 'Each Blood Price you pay gives 2 mana.'],
+        ['Blood Debt', { bloodHit: 2 }, 'Each Blood Price you pay also hits the foe for 2.']]
+    ],
+    tower: [
+      ['Wall', ['Light Plate', { noplate: 1 }, 'No Heavy Plate curse.'],
+        ['Bulwark', { blk: 1 }, 'The Tower Shield blocks 1 more.'], ['Spiked Wall', { thorns: 2, blk: 1 }, 'The Tower Shield gives Thorns +2 more and blocks 1 more.'],
+        ['Fortress', { keep: 1 }, 'A turn you use it: block left after the foe\u2019s move stays (6 at most).']],
+      ['Counter', ['Shield Edge', { hit: 1 }, 'The Tower Shield also hits for 1.'],
+        ['Grudge Wall', { ghalf: 1 }, 'It also hits for a quarter of your Grudge (you keep it).'], ['Low Wall', { lo: 1, blk: 2 }, 'The Tower Shield takes 1 lower (3\u20136, +: 2\u20136) and blocks 2 more.'],
+        ['Twin Walls', { per: 1, less: 2 }, 'The Tower Shield takes 2 dice a turn; the 2nd blocks 2 less.']]
+    ],
+    spiked: [
+      ['Thorns', ['Long Spikes', { thornsMax: 2 }, 'Thorns go up to 2 more.'],
+        ['Deep Spikes', { thorns: 2, blk: 1 }, 'The Spiked Shield gives Thorns +2 more and blocks 1 more.'], ['Sting Back', { thornsX: 1 }, 'The 1st foe hit each turn meets 1 more Thorn.'],
+        ['Iron Briar', { noFadeT: 1 }, 'Thorns do not drop.']],
+      ['Guard', ['Wide Shield', { hi: 1, blk: 1 }, 'The Spiked Shield takes 1\u20134 (++: 1\u20135) and blocks 1 more.'],
+        ['Firm Stand', { blk: 1 }, 'The Spiked Shield blocks 1 more.'], ['Barbed Rim', { hit: 1, thorns: 1, blk: 1 }, 'The Spiked Shield also hits for 1, gives Thorns +1 more and blocks 1 more.'],
+        ['Double Spike', { per: 1 }, 'The Spiked Shield takes 2 dice a turn.']]
+    ],
+    mace: [
+      ['Wrath', ['Long Grudge', { grudgeMax: 3 }, 'Grudge goes up to 3 more.'],
+        ['Keep Some', { keepHalf: 1 }, 'The Mace keeps half your Grudge (round down).'], ['Heavy Head', { gX: 1 }, 'The Mace deals 1 more for each 2 Grudge it spends.'],
+        ['Rage Start', { gstart: 4 }, 'Start each fight with Grudge 4 more.']],
+      ['Bruiser', ['Iron Cap', { six: 1 }, 'A 6 on the Mace deals 1 more.'],
+        ['Stun Blow', { weak12: 2 }, 'A Mace hit of 10 or more leaves the foe Weak 2.'], ['Brace Swing', { blk: 1 }, 'The Mace also blocks 1.'],
+        ['Second Swing', { per: 1, less: 4 }, 'The Mace takes 2 dice a turn; the 2nd deals 4 less.']]
+    ],
+    bash: [
+      ['Shove', ['Hard Shove', { shove6: 1 }, 'A shove of 6 or more deals 1 more.'],
+        ['Firm Grip', { spend: 0.15 }, 'Only 35% of your block is used up, not half.'], ['Spiked Edge', { thorns: 1 }, 'Each shove gives Thorns +1.'],
+        ['Shield Rush', { shove6: 1 }, 'A shove of 6 or more deals 1 more again.']],
+      ['Pile Up', ['Wide Shove', { hi: 1 }, 'The Shove Shield takes 1\u20134 (+: 1\u20135).'],
+        ['Stack Up', { blk: 1 }, 'The Shove Shield blocks 1 more.'], ['Grudge Shove', { ghalf: 1 }, 'It also hits for a quarter of your Grudge (you keep it).'],
+        ['Held Wall', { keep: 1 }, 'A turn you use it: block left after the foe\u2019s move stays (6 at most).']]
+    ]
+  };
+  M.WEAPON_IDS = [];
+  Object.keys(M.WT).forEach(function (w) {
+    M.WEAPON_IDS.push(w);
+    M.WT[w].forEach(function (b, bi) {
+      var br = bi ? 'B' : 'A', p = w + '-' + br.toLowerCase(), t = [[b[1], '1', 1, [], null], [b[2], 'x', 2, [p + '1'], null], [b[3], 'y', 2, [p + '1'], null], [b[4], '3', 3, [], [p + 'x', p + 'y']]];
+      t.forEach(function (x) {
+        var n = { id: p + x[1], tree: w, br: br, tier: x[2], name: x[0][0], cost: M.WT_COST[x[2] - 1], req: x[3], fx: x[0][1], text: x[0][2] };
+        if (x[2] === 2) n.pick = p;
+        if (x[4]) n.any = x[4];
+        M.NODES.push(n);
+      });
+    });
+  });
+  M.branchName = function (tree, br) {
+    if (M.BRANCHES[tree]) return M.BRANCHES[tree][br];
+    var b = M.WT[tree];
+    return b ? b[br === 'B' ? 1 : 0][0] : '';
+  };
+  M.isWeaponTree = function (tree) { return !!M.WT[tree]; };
+  // The weapon trees of a class, in the class's weapon order.
+  M.weaponTrees = function (cls) { return D.cls(cls).weapons.map(function (w) { return w.id; }).filter(function (id) { return !!M.WT[id]; }); };
   M.node = function (id) { for (var i = 0; i < M.NODES.length; i++) if (M.NODES[i].id === id) return M.NODES[i]; return null; };
   M.treeNodes = function (tree) { return M.NODES.filter(function (n) { return n.tree === tree; }); };
   M.treeCost = function (tree) { return M.treeNodes(tree).reduce(function (a, n) { return a + n.cost; }, 0); };
@@ -118,21 +313,31 @@
   M.threatLabel = function (s) { var p = s && s.level === 5 ? M.threatPts(s.thrPick) : 0; return p ? 'L5+' + p : ''; };
 
   // ---- the player's saved state ----
-  // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, threats: { id: rank } }
-  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, threats: {} }; };
+  // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, used: { weapon id: true } (v1.32.0), threats: { id: rank } }
+  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {} }; };
   M.clean = function (o) {
     var st = M.blank();
     if (!o || typeof o !== 'object') return st;
     st.pips = Math.max(0, o.pips | 0); st.earned = Math.max(st.pips, o.earned | 0);
     st.own = (Array.isArray(o.own) ? o.own : []).filter(function (id, i, a) { return M.node(id) && a.indexOf(id) === i; });
     if (o.played && typeof o.played === 'object') D.CLASSES.forEach(function (k) { if (o.played[k.id]) st.played[k.id] = true; });
+    if (o.used && typeof o.used === 'object') M.WEAPON_IDS.forEach(function (w) { if (o.used[w]) st.used[w] = true; });
+    // v1.32.0: one node of each exclusive pick (the first kept), so an edited save cannot hold both.
+    st.own = st.own.filter(function (id, i, a) { var n = M.node(id); return !n.pick || !a.slice(0, i).some(function (x) { return M.node(x).pick === n.pick; }); });
     st.threats = M.cleanThreats(o.threats);
     return st;
   };
   // The hero tree opens with a run won (any level, not Zen): lv is the page's level record ({ won }).
   M.treeOpen = function (lv) { return !!lv && lv.won >= 0; };
-  // A class tree also needs a run played with that class (won or lost).
-  M.tabOpen = function (st, lv, tree) { return M.treeOpen(lv) && (tree === 'common' || !!st.played[tree]); };
+  // A class tree also needs a run played with that class (won or lost); a weapon tree (v1.32.0) a run with that weapon.
+  M.tabOpen = function (st, lv, tree) { return M.treeOpen(lv) && (tree === 'common' || (M.WT[tree] ? !!(st.used && st.used[tree]) : !!st.played[tree])); };
+  // The node of n's exclusive pick that is owned (not n), or null.
+  M.takenBy = function (st, id) {
+    var n = M.node(id);
+    if (!n || !n.pick) return null;
+    for (var i = 0; i < st.own.length; i++) { var o = M.node(st.own[i]); if (o && o.id !== id && o.pick === n.pick) return o; }
+    return null;
+  };
   // Threats open with a level 5 win.
   M.threatsOpen = function (lv) { return !!lv && lv.won >= 5; };
   M.owns = function (st, id) { return st.own.indexOf(id) >= 0; };
@@ -142,9 +347,12 @@
     if (!n) return 'No such node.';
     if (M.owns(st, id)) return 'You have it.';
     if (!M.treeOpen(lv)) return 'Win a run to open the hero tree.';
-    if (!M.tabOpen(st, lv, n.tree)) return 'Play a run as the ' + D.cls(n.tree).name + ' to open this tree.';
+    if (!M.tabOpen(st, lv, n.tree)) return M.WT[n.tree] ? 'Use the ' + D.weapon(n.tree).name + ' in a run to open this tree.' : 'Play a run as the ' + D.cls(n.tree).name + ' to open this tree.';
+    var tk = M.takenBy(st, id);
+    if (tk) return 'Taken: ' + tk.name + '. Respec to switch.';
     var need = n.req.filter(function (r) { return !M.owns(st, r); });
     if (need.length) return 'Get ' + need.map(function (r) { return M.node(r).name; }).join(' and ') + ' first.';
+    if (n.any && !n.any.some(function (r) { return M.owns(st, r); })) return 'Get ' + n.any.map(function (r) { return M.node(r).name; }).join(' or ') + ' first.';
     if (st.pips < n.cost) return 'Needs ' + n.cost + ' Pips. You have ' + st.pips + '.';
     return '';
   };
@@ -162,6 +370,16 @@
     st.pips += back;
     return back;
   };
+  // The perks a run with weapon w gets from its weapon tree (v1.32.0), or null for none.
+  M.wperks = function (own, w) {
+    var p = {}, any = false;
+    (own || []).forEach(function (id) {
+      var n = M.node(id);
+      if (!n || n.tree !== w) return;
+      for (var k in n.fx) { p[k] = (p[k] || 0) + n.fx[k]; any = true; }
+    });
+    return any ? p : null;
+  };
   // The perks a run of class cls gets from the nodes owned (Common + that class), or null for none.
   M.perks = function (own, cls) {
     var p = {}, any = false;
@@ -177,6 +395,7 @@
     var n = M.pips(s);
     st.pips += n; st.earned += n;
     if (s && s.cls) st.played[s.cls] = true;
+    if (s && s.weapon && M.WT[s.weapon] && !s.tut) { st.used = st.used || {}; st.used[s.weapon] = true; }   // v1.32.0: opens its weapon tree
     return n;
   };
 
@@ -187,6 +406,10 @@
     if (!s) return s;
     var p = M.perks(own, s.cls), t = s.level === 5 ? M.cleanThreats(thr) : {};
     s.tree = p;
+    // v1.32.0 weapon tree: perks for this run's weapon (s.wt). A curse node takes the weapon's curse away.
+    var w = M.wperks(own, s.weapon);
+    if (w) s.wt = w; else delete s.wt;
+    if (w && s.arts) s.arts = s.arts.filter(function (a) { return !((a === 'hilt' && w.nohilt) || (a === 'crank' && w.nocrank) || (a === 'plate' && w.noplate) || (a === 'blood' && w.noBlood)); });
     s.thr = M.threats(t);
     s.thrPick = s.thr ? t : null;
     if (p) {

@@ -553,6 +553,17 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .tnode.poor .tn-c { color: var(--muted); }
 .tnode.locked { border-style: dashed; color: var(--muted); }
 .tnode.locked b { color: var(--fg); opacity: .7; }
+/* v1.32.0 trees: the subtab row (Class + 4 weapons), branch blocks, the exclusive pick row, a box shut by the other pick */
+.trsub { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: -4px 0 10px; }
+.trsub button { min-height: 44px; padding: 2px 3px; font: 600 .72rem/1.15 var(--font); background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 2px; text-align: center; overflow-wrap: anywhere; }
+.trsub button[aria-selected="true"] { border: 2px solid var(--pencil); color: var(--pencil); }
+.trsub button svg { width: 11px; height: 11px; flex: none; }
+.trbr { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+.trbr-h { margin: 0; font: 700 .95rem var(--serif); }
+.trpick { grid-template-columns: 1fr 1fr; }
+.tnode.excluded { border-style: dashed; color: var(--muted); background: color-mix(in srgb, var(--line) 25%, var(--card)); }
+.tnode.excluded b { color: var(--muted); text-decoration: line-through; }
+.tnode.excluded .tn-c { color: var(--muted); }
 #tree .row2 { margin-top: 14px; }
 
 /* v1.29.0 Foe threats (level 5): rows with a minus / plus stepper. */

@@ -121,7 +121,7 @@ section('gear', 'Gear cards', gb);
 // ---- Artifacts ----
 const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.indexOf(id) < 0));
 const artTag = (id, a) => a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : a.guardian ? '<span class="tag">Guardian only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
-const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth', guardian: ', the Wolf Tooth or the Oiled Edge' };
+const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth', guardian: ', the Oiled Edge, or the Wolf Tooth with the Tower or Spiked Shield' };
 section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests. A curse is never offered and never lost.</p>' +
   table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
     const a = D.ARTS[id];
@@ -195,9 +195,17 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
 const M = require(path.join(ROOT, 'games/dice/dice-meta.js'));
 section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + ' a fight won, ' + M.EARN.elite + ' an elite, ' + M.EARN.boss + ' a boss, ' + M.EARN.win + ' a run won; times ' +
   M.MULT10.map((m, i) => 'L' + i + ' \u00d7' + m / 10).join(', ') + '; level 5: +' + M.THREAT_PCT + '% a threat point; round down; Zen none. ' +
-  'The tree opens with a run won; a class tree with a run of that class. Respec is free. Tree and threats are the player\u2019s, never in the code.</p>' +
-  M.TREES.map((t) => '<h3>' + esc(t === 'common' ? 'Common' : D.cls(t).name) + ' (' + M.treeCost(t) + ' Pips in all)</h3>' +
-    table(['Node', 'Cost', 'After', 'Does'], M.treeNodes(t).map((n) => [esc(n.name), String(n.cost), esc(n.req.map((r) => M.node(r).name).join(' + ') || '\u2013'), esc(n.text)]))).join('') +
+  'The tree opens with a run won; a class tree with a run of that class; a weapon tree (v1.32.0, a subtab of its class) with a run using that weapon. ' +
+  'In each branch of a class or weapon tree the two middle boxes are a pick: owning one shuts the other (respec frees it); the last box needs either. Respec is free. Tree and threats are the player\u2019s, never in the code.</p>' +
+  M.TREES.concat(M.WEAPON_IDS).map((t) => {
+    const w = M.isWeaponTree(t), title = t === 'common' ? 'Common' : w ? D.weapon(t).name + ' <span class="sub">(' + esc(D.cls(D.weapon(t).cls).name) + ' weapon tree)</span>' : D.cls(t).name;
+    const after = (n) => n.req.map((r) => M.node(r).name).concat(n.any ? [n.any.map((r) => M.node(r).name).join(' or ')] : []).join(' + ') || '\u2013';
+    const cols = M.treeNodes(t).some((n) => n.br) ? ['Node', 'Branch', 'Cost', 'After', 'Does'] : ['Node', 'Cost', 'After', 'Does'];
+    // A tree with picks: the Pips to fill it (one box of each pick).
+    const fill = M.treeNodes(t).filter((n) => !n.pick || M.treeNodes(t).find((m) => m.pick === n.pick) === n).reduce((a, n) => a + n.cost, 0);
+    return '<h3>' + (w ? title : esc(title)) + ' (' + (fill === M.treeCost(t) ? M.treeCost(t) + ' Pips in all' : fill + ' Pips to fill, one box of each pick') + ')</h3>' +
+      table(cols, M.treeNodes(t).map((n) => [esc(n.name)].concat(n.br ? [esc(M.branchName(t, n.br)) + (n.pick ? ' (pick 1 of 2)' : '')] : []).concat([String(n.cost), esc(after(n)), esc(n.text)])));
+  }).join('') +
   '<h3>Foe threats (level 5, after a level 5 win; shown as L5+N)</h3>' +
   table(['Threat', 'Ranks', 'Points a rank', 'Does'], M.THREATS.map((x) => [esc(x.name), String(x.ranks), String(x.pts), esc(x.text)])) +
   '<p class="note">All threats: L5+' + M.MAX_PTS + '. Threats change foe numbers only: never the map, the foes or the dice.</p>');

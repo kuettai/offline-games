@@ -921,7 +921,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 2, 1310, 22], ['RL-12345', true, 3, 2350, 45], ['RF-261204', true, 3, 2240, 54], ['R3S-48213', false, 1, 736, 11]];   // v1.31.0 (guard, traits, Herbs, camp heal, gold)
+const PINNED_V122 = [['RS-48213', false, 2, 1310, 22], ['RL-12345', true, 3, 2350, 45], ['RF-261204', false, 3, 1810, 50], ['R3S-48213', false, 1, 736, 11]];   // v1.31.0 (guard, traits, Herbs, camp heal, gold); v1.32.0 RF-: the bot values burn at most 0.9 of the foe's health (tools/dice-sim.js burnV)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -2259,7 +2259,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [2365592282, 27411103], GS: [2365592282, 27411103], GM: [400218608, 1429078299], GB: [400218608, 1429078299] };
+const GUARD_PRINT = { GT: [2365592282, 27411103], GS: [2365592282, 27411103], GM: [3630225262, 1380566985], GB: [3630225262, 1380566985] };   // v1.32.0 GM, GB: Wolf Tooth is no Guardian dud with the Mace or Shove Shield
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2578,16 +2578,17 @@ test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that 
   for (const t of M.TREES) assert.ok(M.treeNodes(t).some((n) => !n.req.length), t);
   // A saved state is cleaned: unknown nodes, bad ranks, bad numbers dropped.
   const c = M.clean({ pips: -3, own: ['tough1', 'nope', 'tough1'], played: { mage: 1, x: 1 }, threats: { hp: 9, hit: -1, x: 1 } });
-  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1'], played: { mage: true }, threats: { hp: 3 } });
+  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1'], played: { mage: true }, used: {}, threats: { hp: 3 } });
 });
 
 test('v1.29.0 respec: free, every Pip back (all trees, or one)', () => {
   const st = M.blank(), lv = { won: 0 };
   st.pips = 1000; st.played.archer = true;
   ['tough1', 'tough2', 'purse', 'a-aim', 'a-duck'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
-  assert.equal(st.pips, 1000 - 5 - 10 - 5 - 20 - 15);
-  assert.equal(M.spentOn(st, 'archer'), 35);
-  assert.equal(M.respec(st, 'archer'), 35);
+  const ac = M.node('a-aim').cost + M.node('a-duck').cost;   // v1.32.0: class boxes re-costed
+  assert.equal(st.pips, 1000 - 5 - 10 - 5 - ac);
+  assert.equal(M.spentOn(st, 'archer'), ac);
+  assert.equal(M.respec(st, 'archer'), ac);
   assert.deepEqual(st.own, ['tough1', 'tough2', 'purse']);
   assert.equal(M.respec(st), 20);
   assert.deepEqual(st.own, []);

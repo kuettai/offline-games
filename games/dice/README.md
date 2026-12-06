@@ -306,7 +306,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   = { pips, earned, own, played, threats }). Pips a run (win or lose): `M.EARN` fight 1, elite 2, boss 5, run won 10, times
   `M.MULT10` / 10 (L0 0.5 .. L5 1.5), on L5 x(1 + 10% a threat point), round down; Zen 0. The tree opens with a run won
   (`lv.won >= 0`); a class tab once that class has played a run (`played`). Nodes (`M.NODES`, with `req` prerequisites,
-  costs: Common 210, Warrior 120, Archer 120, Mage 130, Guardian 130) add perks to the run (`M.apply` sets `s.tree`), read in dice.js by
+  costs: Common 210; v1.32.0 class trees of 12 boxes, 100-105 Pips to fill each) add perks to the run (`M.apply` sets `s.tree`), read in dice.js by
   `T(s, key)`: hp, gold, shop (`D.upCost`), camp, block (turn 1), rr (`f.trr`, rolled by `D.rollT` on stream 11 after the
   fight's own re-rolls), cards (more gear after the code's own draws), wind (Up Again, after the Bone Charm), skillStart /
   skillMax (class defs `D.CLASSES[].skillStart`, `.skillMax`: Fury, mana; `D.furyMax`, `f.manaCap`), auraMax, wup (weapon
@@ -317,6 +317,23 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   trait +1 on every foe (2 pts); 20 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec is free (`M.respec`).
+- **Weapon trees and 12-node class trees** (v1.32.0, `dice-meta.js`). Nodes carry `br` (branch A / B), `tier` (1-3), `pick`
+  (an exclusive pair: owning one shuts the other, `M.takenBy`; `M.clean` keeps the first of a pair) and `any` (a capstone
+  needs either pick). Class trees: the v1.29.0 nodes are tier 1 (re-costed), plus 7 new (`M.BRANCHES`: A the class skill,
+  B survival + kit; perks furyBlk, furyBlock, furyKeep, shieldHi, cleave, winHeal, aimUp, aim2, first, duckCool, trapCool,
+  ink, overflow, turnInk, auraStart, herb, gblock, gthorns, tauntCool). Weapon trees: `M.WT` (16, built into `M.NODES` with ids
+  `<weapon>-<a|b><1|x|y|3>`, costs `M.WT_COST` 15 / 30 / 50), a subtab of the class tab (`#tr-sub`). A weapon tree opens with a
+  run using that weapon (`st.used`, set by `M.earn`). `M.apply` puts its perks on `s.wt` (only for the run's weapon; none:
+  no key), read in dice.js by `W(s, key)`: per / lo / hi (`cardOf`, the run's weapon only), the use hooks `wtAdd` (add, six,
+  low, less, ramp, aim) and `wtAfter` (blk, blk1, weak, pin, weakC, cor, cor12, fury, thorns, evade4, keep, hit, ghalf), and
+  weapon or spell numbers in place (tri, back, throw, throwAt, tweak, tot, fireMax `f.fireCap`, burnX, embers `s.embers`,
+  spillX, more, full, single, pierce, nock, weak10, corMax `f.corCap`, pool, manaMax, low12, bark1, mstart, the spell cost
+  cuts `D.SPELL_CUT`, lanceChill, lanceShock, lancePer, fbAdd, fbNeed, noFade, coatAura, coatBurn, coatPer, chillMax, bite,
+  handChill, wardAdd, wardChill, auraChill, joltAdd, keepShock, arcHits, bloodMax, bloodAura, bloodMana, thornsMax
+  `f.thornsCap`, thornsX, noFadeT, bark, grudgeMax, keepHalf, gX, gstart, weak12, spend, parry). A curse node (nohilt, nocrank,
+  noplate, noBlood) takes the weapon's curse off `s.arts`. Wolf Tooth (v1.32.0): "your weapon"; the Fire Sword's burn added +
+  its hits, the Grudge Mace and the Shove Shield count, and a thrown Long Sword; it is no Guardian dud with the Mace or the
+  Shove Shield. Balance: `node tools/dice-wsim.js weapons|classes [codes] [levels] [jobs]` (REPORT-v1.32.0.md).
 
 ## Files
 

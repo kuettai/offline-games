@@ -7,6 +7,13 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.32.0
+
+- Pip Climb weapon trees: one per starting weapon (16), a subtab row under each class tab of the Hero tree. A tree opens once that weapon was used in a run; its boxes only change runs with that weapon. Two branches each: tier 1, an exclusive pick of two (owning one shuts the other, shown "Taken: X"; respec frees it), a capstone that needs either.
+- Class trees grow to 12 boxes (the v1.29.0 five, re-costed, plus seven): branch A the class skill, branch B health and kit, each with a pick of two and a capstone. Common tree unchanged.
+- Wolf Tooth: "your weapon deals 6 or more". The Fire Sword counts the burn it adds plus its hits; the Grudge Mace and Shove Shield count (no longer a Guardian dud with them); a thrown Long Sword counts.
+- Caps that trees change are per fight now (burn, Corrode, Thorns, mana); numbers live in `DiceMeta.WT`. `tools/dice-wsim.js` runs the balance matrix.
+
 ## v1.31.0
 
 - Pip Climb is harder (every code: pre-alpha, codes now play the new rules). **Foe guard**: block a foe gets back at the start of each of its turns, drawn at the fight's start (fights 0 / 0-1 / 0-2 by floor, elites 0-1 / 0-2 / 1-3, bosses 0-1 / 1-2 / 1-2). The Crossbow goes through it. A small shield number by the foe's name.

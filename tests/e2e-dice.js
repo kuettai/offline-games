@@ -1676,6 +1676,69 @@ async function drag(page, from, to) {
     await p.waitForSelector('#map.on');
     let s = await MS();
     check(s.maxHp === 26 && s.gold === 20 && s.tree && s.tree.hp === 2, W + ' px tree: a new run has Tough I and Coin Purse: ' + s.maxHp + ' health, ' + s.gold + ' gold');
+    // ---- v1.32.0 weapon trees: a subtab row under each class tab; exclusive picks; respec ----
+    // WTREE_SHOTS (env): where the v1.32.0 shots go (4 weapon trees and the Warrior class tree) at 390.
+    const WSHOTS = process.env.WTREE_SHOTS || '';
+    if (WSHOTS) fs.mkdirSync(WSHOTS, { recursive: true });
+    const wshot = async (name) => { if (!WSHOTS || W !== 390) return; await p.waitForTimeout(400); await p.screenshot({ path: path.join(WSHOTS, name + '.png'), fullPage: true }); };
+    await p.goto(GAME);
+    // No live run (a paused run hides the tree): the page saves on pagehide, so drop the save after it does.
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); window.addEventListener('pagehide', () => localStorage.removeItem('og.dice.v2')); });
+    await p.evaluate(() => localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 600, earned: 600, own: [], played: { warrior: true, archer: true, mage: true, guardian: true }, used: { fire: true, longbow: true, storm: true, mace: true }, threats: {} })));
+    await p.reload();
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await tapc('#treebtn');
+    await p.waitForSelector('#tree.on');
+    check(await p.isHidden('#tr-sub'), W + ' px weapon trees: no subtab row on the Common tab');
+    await tapc('#tr-tabs [data-tab="warrior"]');
+    const subs = await p.$$eval('#tr-sub button', (b) => b.map((x) => x.dataset.sub + (x.querySelector('svg') ? '*' : '')));
+    check(subs.join() === 'class,sword*,dual*,long*,fire', W + ' px weapon trees: Warrior subtabs Class + 4 weapons, unused ones locked: ' + subs.join());
+    const sclip = await p.$$eval('#tr-sub button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => x.dataset.sub));
+    check(sclip.length === 0, W + ' px weapon trees: no subtab name is cut off' + (sclip.length ? ': ' + sclip : ''));
+    check(await p.locator('.trbr').count() === 2 && await p.locator('.tnode[data-node="w-rg"]').count() === 1, W + ' px weapon trees: the Warrior class tree shows 2 branches with its new boxes');
+    await tapc('.tnode[data-node="w-start"]'); await tapc('.tnode[data-node="w-rg"]');
+    await wshot('class-warrior-390');
+    await tapc('#tr-sub [data-sub="sword"]');
+    check(/Use the Sword in a run/.test(await p.textContent('#tr-note')) && await p.locator('.tnode.can').count() === 0, W + ' px weapon trees: an unused weapon\u2019s tree is shut');
+    await tapc('#tr-sub [data-sub="fire"]');
+    check(await p.locator('.trbr').count() === 2 && await p.locator('.tnode').count() === 8, W + ' px weapon trees: Fire Sword tree: 2 branches, 8 boxes');
+    await tapc('.tnode[data-node="fire-a1"]');
+    await tapc('.tnode[data-node="fire-ax"]');
+    let wm = await meta();
+    const spent4 = await p.evaluate(() => ['w-start', 'w-rg', 'fire-a1', 'fire-ax'].reduce((a, id) => a + DiceMeta.node(id).cost, 0));
+    check(wm.own.indexOf('fire-ax') >= 0 && wm.pips === 600 - spent4, W + ' px weapon trees: buy Dry Wood, then Blaze Up: ' + JSON.stringify(wm.own) + ' ' + wm.pips);
+    await tapc('.tnode[data-node="fire-ay"]');
+    wm = await meta();
+    check(wm.own.indexOf('fire-ay') < 0 && /Taken: Blaze Up/.test(await p.textContent('#toast')), W + ' px weapon trees: Deep Burn is blocked once Blaze Up is owned: ' + await p.textContent('#toast'));
+    check(await p.locator('.tnode.excluded[data-node="fire-ay"]').count() === 1 && /Taken: Blaze Up/.test(await p.textContent('.tnode[data-node="fire-ay"] .tn-c')), W + ' px weapon trees: Deep Burn shows greyed, Taken: Blaze Up');
+    await tapc('.tnode[data-node="fire-a3"]');
+    check(await sw() <= W, W + ' px weapon trees: the Fire Sword tree fits (' + await sw() + ')');
+    await wshot('wtree-fire-390');
+    for (const [tab, sub] of [['archer', 'longbow'], ['mage', 'storm'], ['guardian', 'mace']]) {
+      await tapc('#tr-tabs [data-tab="' + tab + '"]');
+      await tapc('#tr-sub [data-sub="' + sub + '"]');
+      check(await p.locator('.tnode').count() === 8 && await sw() <= W, W + ' px weapon trees: the ' + sub + ' tree shows and fits');
+      await tapc('.tnode[data-node="' + sub + '-b1"]'); await tapc('.tnode[data-node="' + sub + '-by"]');
+      await wshot('wtree-' + sub + '-390');
+    }
+    // The subtab pick is kept per class tab.
+    await tapc('#tr-tabs [data-tab="warrior"]');
+    check(await p.getAttribute('#tr-sub [data-sub="fire"]', 'aria-selected') === 'true', W + ' px weapon trees: the Warrior tab comes back on the Fire Sword');
+    // Respec frees the pick: every Pip back, Deep Burn can be bought now.
+    await tapc('#tr-respec');
+    wm = await meta();
+    check(wm.own.length === 0 && wm.pips === 600, W + ' px weapon trees: Respec gives every Pip back: ' + wm.pips);
+    await tapc('.tnode[data-node="fire-a1"]');
+    await tapc('.tnode[data-node="fire-ay"]');
+    wm = await meta();
+    check(wm.own.join() === 'fire-a1,fire-ay' && await p.locator('.tnode.excluded[data-node="fire-ax"]').count() === 1, W + ' px weapon trees: after respec Deep Burn is bought and Blaze Up is shut: ' + wm.own.join());
+    // A run with the Fire Sword gets its weapon tree; a Sword run does not.
+    await tapc('#tr-done');
+    await p.waitForSelector('#cover.on');
+    const wr = await p.evaluate(() => { const r = DiceMeta.apply(Dice.newRun('RFN-48213'), DiceMeta.clean(JSON.parse(localStorage.getItem('og.dice.meta.v1'))).own); const q = DiceMeta.apply(Dice.newRun('RSN-48213'), DiceMeta.clean(JSON.parse(localStorage.getItem('og.dice.meta.v1'))).own); return [r.wt, q.wt === undefined]; });
+    const wfx = await p.evaluate(() => [DiceMeta.node('fire-a1').fx.fireMax, DiceMeta.node('fire-ay').fx.burnX]);
+    check(wr[0] && wr[0].fireMax === wfx[0] && wr[0].burnX === wfx[1] && wr[1], W + ' px weapon trees: a Fire Sword run gets them, a Sword run not: ' + JSON.stringify(wr));
     // Threats: on the level picker for level 5 (a level 5 win opens them); kept.
     await p.goto(GAME);
     if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');

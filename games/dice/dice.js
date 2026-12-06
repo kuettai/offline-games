@@ -197,10 +197,11 @@
   // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
   // Grudge max now: the class number, 15 with Old Scar.
   // v1.29.0: + the hero tree (Long Memory, perk grudgeMax).
-  D.grudgeMax = function (s) { return (has(s, 'heart') ? D.SCAR_MAX : D.cls('guardian').grudgeMax) + T(s, 'grudgeMax'); };
+  D.grudgeMax = function (s) { return (has(s, 'heart') ? D.SCAR_MAX : D.cls('guardian').grudgeMax) + T(s, 'grudgeMax') + W(s, 'grudgeMax'); };   // v1.32.0 + Long Grudge (Mace tree)
   D.hasGrudge = function (s) { return s.cls === 'guardian' && !s.tut; };
   function addGrudge(s, f, n) { var a = Math.max(0, Math.min(n, D.grudgeMax(s) - f.grudge)); f.grudge += a; return a; }
-  function addThorns(f, n) { var k = D.cls('guardian'), a = Math.max(0, Math.min(n, k.thornsMax - (f.thorns || 0))); f.thorns = (f.thorns || 0) + a; return a; }
+  // v1.32.0: the fight's cap (f.thornsCap: Long Spikes), else the class number.
+  function addThorns(f, n) { var a = Math.max(0, Math.min(n, (f.thornsCap || D.cls('guardian').thornsMax) - (f.thorns || 0))); f.thorns = (f.thorns || 0) + a; return a; }
   // Grudge a card can spend now: none while Mute (it stays).
   function grudgeUse(f) { return f.grudge != null && !(f.mute > 0) ? f.grudge : 0; }
   function thornsEv(f, n, ev) { var a = addThorns(f, n); ev.push({ k: 'thorns', n: a, total: f.thorns }); }
@@ -211,7 +212,9 @@
   // every rule below plays as before. Perks and threats change numbers only: never a map, a foe or a die.
   function T(s, k) { return (s && s.tree && s.tree[k]) || 0; }
   function X(s, k) { return (s && s.thr && s.thr[k]) || 0; }
-  D.perk = T; D.thrOf = X;
+  // v1.32.0 weapon tree hooks: s.wt, the perks of this run's weapon tree (dice-meta.js M.WT); null = none.
+  function W(s, k) { return (s && s.wt && s.wt[k]) || 0; }
+  D.perk = T; D.thrOf = X; D.wperk = W;
   // The class skill's start and cap now (class defs + the tree).
   D.skillStart = function (s) { return (D.cls(s.cls).skillStart || 0) + T(s, 'skillStart'); };
   D.skillMax = function (s) { return (D.cls(s.cls).skillMax || 0) + T(s, 'skillMax'); };
@@ -407,13 +410,24 @@
     var c = CARDS[g.id], lv = upLv(g), u = {}, k;
     if (lv) for (k in c.up) u[k] = c.up[k];
     if (lv === 2) for (k in c.up2) u[k] = c.up2[k];
+    var need = u.need || c.need, per = u.per || c.per || (c.spell ? 99 : 1);
+    // v1.32.0 trees: the weapon tree widens the run's weapon (lo, hi) and adds uses a turn (per); Quick Draw caps a
+    // Long Bow shot at 2 dice; Coat of Flames; Big Shield (class tree).
+    if (s && s.wt && g.id === s.weapon) {
+      if (Array.isArray(need) && need.length === 2) need = [Math.max(1, need[0] - W(s, 'lo')), Math.min(6, need[1] + W(s, 'hi'))];
+      per += W(s, 'per');
+    }
+    if (s && g.id === 'flame') per += W(s, 'coatPer');
+    if (s && g.id === 'shield' && T(s, 'shieldHi')) need = [need[0], Math.min(6, need[1] + T(s, 'shieldHi'))];
     return { id: g.id, up: !!g.up, lv: lv, name: c.name + (lv === 2 ? '++' : lv ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
-      need: u.need || c.need, per: u.per || c.per || (c.spell ? 99 : 1), once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
-      rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
+      need: need, per: per, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] - coolCut(s, g.id) : 0,
+      rest: c.cool ? (c.rest || D.COOL[g.id] - 1) - coolCut(s, g.id) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       // v1.26.0 Mage: a spell (cost, all: all mana), the well. v1.30.0: bolt (lightning), full (Fireball), half (Recast).
       spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, well: !!c.well, bolt: !!c.bolt, full: !!c.full, half: !!c.half, sp: spellNums(g.id, lv),
       text: treeText(g.id, lv, s, spellText(g.id, lv, u.text || c.text)) };
   }
+  // v1.32.0 class trees: Quick Duck, Quick Trap, Quick Taunt rest 1 turn less.
+  function coolCut(s, id) { return id === 'dodge' ? T(s, 'duckCool') : id === 'trap' ? T(s, 'trapCool') : id === 'taunt' ? T(s, 'tauntCool') : 0; }
   // v1.29.0: card text with the run's hero tree perks in it (Hot Torch, Long Trap, Low Duck).
   function treeText(id, lv, s, t) {
     if (!s || !s.tree) return t;
@@ -463,7 +477,8 @@
     rabbit:   { name: 'Rabbit Foot', text: 'Your first die in each fight is 1 higher.' },
     boots:    { name: 'Thick Boots', text: 'Block 1 at the start of each turn.' },
     spare:    { name: 'Spare Die', text: 'One more re-roll in every fight (works at level 5 too).' },
-    wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your sword or bow deals 6 or more.' },
+    // v1.32.0: 'your weapon' (was: sword or bow): the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count too.
+    wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your weapon deals 6 or more.' },
     goldtooth: { name: 'Gold Tooth', text: '25% more gold from battles.' },
     spyglass: { name: 'Spyglass', text: 'See the foe\u2019s move after next.' },
     edge:     { name: 'Oiled Edge', text: 'Your sword or bow deals 1 more (a Fire Sword burns 1 more).' },
@@ -507,13 +522,13 @@
   // v1.28.0 Guardian draws (always rules 3): the Lantern (no Torch) swapped for Bark Plate. Wolf Tooth and the
   // Oiled Edge (sword or bow) are its +5-health picks, so they show Old Scar until it is held.
   D.GART_IDS3 = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'bark' : id; }).concat(['brace']);
-  // Guardian duds: picks no use to it.
-  function gDud(id) { return id === 'wolf' || id === 'edge'; }
+  // Guardian duds: picks no use to it. v1.32.0: Wolf Tooth works with the Grudge Mace and the Shove Shield (they deal damage).
+  function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
   D.has = has;
   // What a card takes now (the Lantern lowers the Torch by one).
   D.needOf = function (s, c) {
-    var g = s.gear[c], n = cardOf(g).need;
+    var g = s.gear[c], n = cardOf(g, s).need;   // v1.32.0: s for the trees (weapon tree, Big Shield)
     if (g.id === 'torch' && has(s, 'lantern')) return [n[0] - 1, 6];
     return n;
   };
@@ -887,17 +902,26 @@
       if (f.elite && X(s, 'eblock')) f.block += X(s, 'eblock');
       if (X(s, 'weak')) f.weak = Math.max(f.weak, X(s, 'weak'));
     }
+    // v1.32.0 weapon tree caps for this fight (burn: Dry Wood, Blaze Up, Hot Coals; Corrode: Strong Acid); Embers.
+    if (s.wt) {
+      f.fireCap = D.FIRE_MAX + W(s, 'fireMax');
+      f.corCap = D.CORRODE_MAX + W(s, 'corMax');
+      if (s.embers) f.burn = Math.min(f.fireCap, s.embers);
+    }
+    s.embers = 0;
     if (s.cls === 'mage') {
-      if (s.tree) f.manaCap = D.skillMax(s);
-      f.mana = Math.min(D.manaMax(f), (has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0) + D.skillStart(s));
+      if (s.tree || s.wt) f.manaCap = D.skillMax(s) + W(s, 'manaMax');
+      f.mana = Math.min(D.manaMax(f), (has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0) + D.skillStart(s) + W(s, 'mstart'));
       f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
       f.shock = 0; f.flame = 0; f.allT = 0;   // v1.30.0: Shock and Fire Coat casts (this turn), the turn of the last all-mana spell
+      if (T(s, 'auraStart')) addAura(s, f, T(s, 'auraStart'));   // v1.32.0 Aura Start (class tree)
     }
     s.pearl = 0;
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
     // Unbreakable (unb: hits of the next move deal 1 at most), Heavy Plate (plate: attack cards 1 less a hit).
     if (D.hasGrudge(s)) {
-      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge
+      if (W(s, 'thornsMax')) f.thornsCap = D.cls('guardian').thornsMax + W(s, 'thornsMax');   // v1.32.0 Long Spikes
+      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + W(s, 'gstart') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge; v1.32.0 Rage Start
       f.thorns = 0; f.taunt = false; f.hold = false; f.keep = 0; f.unb = false;
     }
     if (has(s, 'plate')) f.plate = 1;
@@ -929,6 +953,7 @@
     f.rr = 0;
     f.turnHp = f.hp;
     if (f.thorns != null && has(s, 'bark')) addThorns(f, 1);   // v1.28.0 Bark Plate
+    if (f.thorns != null && W(s, 'bark')) addThorns(f, W(s, 'bark'));   // v1.32.0 Bark Grip (Spiked Shield tree)
     // Sling Stone: one more die this turn (never more than one, however many were used).
     var n = Math.max(1, s.dice - f.hex) + (f.sling ? 1 : 0);
     if (f.turn === 1 && has(s, 'crank')) n = Math.max(1, n - 1);   // Slow Crank (curse, v1.23.1)
@@ -940,10 +965,12 @@
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
     if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
-    if (f.mana != null) { f.wellTop = 0; f.shock = 0; f.flame = 0; f.blood = 0; }   // v1.26.0 Storm Well +: the highest die in the well this turn; v1.30.0 Shock
+    if (f.mana != null) { f.wellTop = 0; f.shock = W(s, 'keepShock') ? Math.floor((f.shock || 0) / 3) : 0; f.flame = 0; f.blood = 0; }   // v1.32.0 Held Charge   // v1.26.0 Storm Well +: the highest die in the well this turn; v1.30.0 Shock
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
     f.lb = {}; f.vol = {};
     if (f.nock && f.nock.until < f.turn) f.nock = null;
+    if (T(s, 'aim2')) f.freeAimUsed = false;   // v1.32.0 Twin Aim: a 2nd Aim every turn
+    if (T(s, 'aimUp')) { if (f.aimV != null) f.aimV = Math.min(D.sides(s), f.aimV + 1); if (f.aimF != null) f.aimF = Math.min(D.sides(s), f.aimF + 1); }   // v1.32.0 Sure Aim
     if (f.aimV != null) f.dice.push({ v: f.aimV, on: -1, aim: true });
     if (f.aimV2 != null) f.dice.push({ v: f.aimV2, on: -1, aim: true });   // Big Quiver
     if (f.aimF != null) f.dice.push({ v: f.aimF, on: -1, aim: true });     // v1.29.0 Quick Aim: the 2nd aimed die
@@ -1171,7 +1198,10 @@
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
   function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n) + markOf(f) + furyOf(f)); f.hp -= n; return dealt(f, n); }
   // Fire Arrow burn: lifts burn to D.FIRE_MAX at most, like the Fire Sword.
-  function arrowBurn(f, n, ev) { var b = Math.max(0, Math.min(n, D.FIRE_MAX + (f.torchB || 0) - f.burn)); f.burn += b; ev.push({ k: 'burn', n: b, total: f.burn }); }
+  // v1.32.0: the cap is the fight's (f.fireCap: a weapon tree), else D.FIRE_MAX.
+  function fireCap(f) { return f.fireCap || D.FIRE_MAX; }
+  function corCap(f) { return f.corCap || D.CORRODE_MAX; }
+  function arrowBurn(f, n, ev) { var b = Math.max(0, Math.min(n, fireCap(f) + (f.torchB || 0) - f.burn)); f.burn += b; ev.push({ k: 'burn', n: b, total: f.burn }); }
   // Heavy Hilt (curse): every block you gain is 1 less.
   function gain(s, n) { return has(s, 'hilt') ? Math.max(0, n - 1) : n; }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
@@ -1197,13 +1227,14 @@
   D.wellGain = function (s, c, v) {
     var f = s.fight, n = v, g = s.gear[c], lv = g && g.id === 'oak' ? upLv(g) : -1;
     if (lv >= 0) n += v === 4 && lv ? 1 + lv : 1;
+    if (g && g.id === s.weapon && v <= 2) n += W(s, 'low12');   // v1.32.0 Sap Flow (Oak Well tree)
     return f && f.mute > 0 ? Math.floor(n / 2) : n;
   };
   // v1.30.0: the run's well (its first card) and its level (-1: none), for the well's spell rules.
   function wellLv(s, id) { var g = s.gear[0]; return g && g.id === id ? upLv(g) : -1; }
   D.wellLv = wellLv;
   // Chill on a foe: 3 at most (the Rune Well: 4).
-  D.chillMax = function (s) { return D.CHILL_MAX + (wellLv(s, 'rune') >= 0 ? 1 : 0); };
+  D.chillMax = function (s) { return D.CHILL_MAX + (wellLv(s, 'rune') >= 0 ? 1 : 0) + W(s, 'chillMax'); };   // v1.32.0 Deep Cold
   function addChill(s, f, n) { var a = Math.max(0, Math.min(n, D.chillMax(s) - (f.chill || 0))); f.chill = (f.chill || 0) + a; return a; }
 
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
@@ -1224,14 +1255,26 @@
     mirrorSkin(s, f, ev);
     if (cd.cool) { f.cd = f.cd || {}; f.cd[c] = f.turn + cd.cool; }
     var edge = has(s, 'edge') ? 1 : 0;
+    // v1.32.0 weapon tree: wo, this die is on the run's weapon (slot 1) and it has a tree; wa, the damage it adds now.
+    // wb: the block it adds now (the block cards: Long Sword, Tower, Spiked, Shove; a 2nd use a turn blocks `less` less).
+    var wo = !!(s.wt && D.locked(s, c)), wa = wo ? wtAdd(s, f, c, v, die) : 0, wolfDeal = -1;
+    var wb = wo ? W(s, 'blk') - ((f.uses[c] || 1) > cardOf(s.gear[c]).per ? W(s, 'less') : 0) : 0;
+    if (wo && (isBlade(id) || isBow(id))) edge += wa;
     // Fury: the next attack card (any card with the Attack type) adds it to its damage, then it is 0.
     var fu = f.fury > 0 && !(f.mute > 0) && cd.types.indexOf('atk') >= 0 ? D.furyDmg(s) : 0;   // v1.26.0: none while Mute
-    if (fu) { f.fury = 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu }); }
-    if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev);
+    if (fu) {
+      var stk = f.fury;
+      if (wo && id === 'sword' && W(s, 'furyX')) fu *= 2;   // v1.32.0 Great Blow
+      f.fury = T(s, 'furyKeep') ? Math.floor(stk / 2) : 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu });   // v1.32.0 Simmer: half stays
+      if (T(s, 'furyBlk')) ev.push({ k: 'block', n: addBlock(s, f, stk * T(s, 'furyBlk')), total: f.pBlock });   // v1.32.0 Rage Guard
+    }
+    if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo);
     else if (cd.well) {
-      var wg = Math.max(0, D.wellGain(s, c, v) - cutAny(f));
+      var wg = Math.max(0, D.wellGain(s, c, v) - cutAny(f)), wad;
       f.wellTop = Math.max(f.wellTop || 0, v);
-      ev.push({ k: 'mana', n: addMana(f, wg), got: wg, total: f.mana, mute: f.mute > 0 });
+      ev.push({ k: 'mana', n: (wad = addMana(f, wg)), got: wg, total: f.mana, mute: f.mute > 0 });
+      if (T(s, 'overflow') && wg > wad + 1) ev.push({ k: 'aura', n: addAura(s, f, Math.floor((wg - wad) / 2)), total: f.aura });   // v1.32.0 Overflow: half the mana past the cap
+      if (wo && v === 1 && W(s, 'bark1')) ev.push({ k: 'aura', n: addAura(s, f, W(s, 'bark1')), total: f.aura });   // v1.32.0 Oak Hide
     }
     else if (id === 'focus') { var fg = v + cd.sp; ev.push({ k: 'mana', n: addMana(f, fg), got: fg, total: f.mana }); }
     else if (id === 'dodge') {
@@ -1248,50 +1291,59 @@
     }
     else if (id === 'sword') {
       var sw = v + cd.add + edge;
-      ev.push({ k: 'dmg', n: hitFoe(f, sw) });
+      ev.push({ k: 'dmg', n: (wo && W(s, 'pierce') && v >= W(s, 'pierce') ? pierceFoe : hitFoe)(f, sw) });   // v1.32.0 Guard Break
       if (sw >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
     }
     else if (id === 'dual') {
       // Two hits for the die (Oiled Edge adds 1 to the first); Weak takes 1 off each.
-      var d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v);   // ++ only widens the need (1-5)
-      ev.push({ k: 'dmg', n: d1 + d2, hits: 2 });
-      if (2 * v + edge >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+      // v1.32.0 Triple Cut (tree): a low die hits three times.
+      var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
+      ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3 });
+      if (x3 * v + edge >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
       if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, 2), total: f.pBlock });
     }
     else if (id === 'long') {
-      if (v === 1) {
+      if (v <= Math.max(1, wo ? W(s, 'throwAt') : 0)) {
         // A 1 (v1.25.0: on every Long Sword, was the + only): thrown like a javelin. 6 damage, no hit lands this turn.
         // v1.26.0 tuning: back D.THROW_BACK turns later (thrown on turn t: usable on turn t + 3; was gone for the fight).
+        // v1.32.0 tree: Low Throw (a 2 too), Quick Return (back sooner), Long Throw (more), Daze (foe Weak).
         f.thrown = f.thrown || {};
-        f.thrown[c] = f.turn + D.THROW_BACK;
+        f.thrown[c] = f.turn + D.THROW_BACK + W(s, 'back');
         f.dodge = true;
-        ev.push({ k: 'dmg', n: hitFoe(f, 6 + edge) });
+        var lt = 6 + edge + W(s, 'throw');
+        ev.push({ k: 'dmg', n: hitFoe(f, lt) });
         ev.push({ k: 'throw' });
+        if (lt >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+        if (wo && W(s, 'tweak')) { f.fweak = Math.max(f.fweak || 0, W(s, 'tweak')); ev.push({ k: 'trap', n: f.fweak }); }
       } else {
         // v1.25.0: deal the die, block the rest of cd.tot (5; +: 6; ++: 7). A 5 on the base sword blocks 0.
-        var ls = v + edge;
+        // v1.32.0 tree: Wide Stance (tot +1), High Guard (block more).
+        var ls = v + edge, lb = cd.tot + W(s, 'tot') - v;
         ev.push({ k: 'dmg', n: hitFoe(f, ls) });
         if (ls >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
-        if (cd.tot - v > 0) ev.push({ k: 'block', n: addBlock(s, f, cd.tot - v), total: f.pBlock });
+        if (lb + wb > 0) ev.push({ k: 'block', n: addBlock(s, f, lb + wb), total: f.pBlock });
       }
     }
     else if (id === 'fire') {
       // Burn stacks, but the Fire Sword never lifts it past D.FIRE_MAX (balance; the Torch's 2 can go on top).
       // v1.26.0 tuning: the burn past the cap is a hit at once (block, Weak, Corrode, Mark and Fury as any hit).
-      var fw = Math.floor(v / 2) + cd.lv + edge, bn = Math.max(0, Math.min(fw, D.FIRE_MAX + (f.torchB || 0) - f.burn));
+      // v1.32.0 tree: the cap is the fight's (Dry Wood, Blaze Up); Flash Point doubles the hit past it.
+      var fw = Math.floor(v / 2) + cd.lv + edge, bn = Math.max(0, Math.min(fw, fireCap(f) + (f.torchB || 0) - f.burn)), sp = Math.floor((fw - bn) * (1 + W(s, 'spillX')));
       f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn });
-      if (fw > bn) ev.push({ k: 'dmg', n: hitFoe(f, fw - bn), spill: fw - bn });
+      if (fw > bn) ev.push({ k: 'dmg', n: hitFoe(f, sp), spill: sp });
+      wolfDeal = bn + (fw > bn ? sp : 0) + W(s, 'hit');   // v1.32.0 Wolf Tooth: the burn it adds + the hits count as its deal
     }
     else if (id === 'shield' || id === 'buckler') { var bk = addBlock(s, f, v); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
     else if (id === 'cleaver') {
       var a = Math.floor(v / 2), b = v - a;
+      if (T(s, 'cleave')) { a = Math.min(6, a + T(s, 'cleave')); b = Math.min(6, b + T(s, 'cleave')); }   // v1.32.0 Sharp Cleaver
       f.dice.push({ v: a, on: -1, from: d }, { v: b, on: -1, from: d });
       ev.push({ k: 'split', a: a, b: b });
     } else if (id === 'torch') { var tb2 = 2 + T(s, 'torch'); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
     else if (id === 'daggers') ev.push({ k: 'dmg', n: hitFoe(f, v * 2) });
     else if (id === 'hammer') ev.push({ k: 'dmg', n: hitFoe(f, v + 3) });
     else if (id === 'spear' || id === 'bow') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) });
-    else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, Math.max(0, D.herbsHeal(cd, v, f.uses[c]) - cutAny(f))) });
+    else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, Math.max(0, D.herbsHeal(cd, v, f.uses[c]) + T(s, 'herb') - cutAny(f))) });   // v1.32.0 Herbal (Mage tree)
     else if (id === 'coin') {
       f.rr++;
       f.dice.push({ v: f.fixed ? ((v % 6) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 50 + f.rr, f.rr, D.sides(s)), on: -1, from: d });
@@ -1325,14 +1377,14 @@
       if (ar.lo === 1) ev.push({ k: 'dmg', n: pierceFoe(f, an), pierce: true });
       else ev.push({ k: 'dmg', n: hitFoe(f, an) });
       if (ar.burn) arrowBurn(f, ar.burn, ev);
-      if (ar.corrode) { var cw = f.corrode || 0; f.corrode = Math.min(D.CORRODE_MAX, cw + ar.corrode); ev.push({ k: 'corrode', n: f.corrode - cw, total: f.corrode }); }
+      if (ar.corrode) { var cw = f.corrode || 0; f.corrode = Math.min(corCap(f), cw + ar.corrode); ev.push({ k: 'corrode', n: f.corrode - cw, total: f.corrode }); }
     }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
-    else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE[id] + cd.add)); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
+    else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE[id] + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
     else if (id === 'spiked' || id === 'bramble') {
       // v1.30.1 Spiked Shield: block spikedBlock, Thorns the die + spiked (+ cd.add).
-      ev.push({ k: 'block', n: addBlock(s, f, id === 'spiked' ? D.GTUNE.spikedBlock : v), total: f.pBlock });
+      ev.push({ k: 'block', n: addBlock(s, f, (id === 'spiked' ? D.GTUNE.spikedBlock : v) + wb), total: f.pBlock });
       thornsEv(f, (id === 'spiked' ? v : 0) + D.GTUNE[id] + cd.add, ev);
     }
     else if (id === 'taunt') {
@@ -1340,16 +1392,22 @@
       thornsEv(f, D.GTUNE.taunt + cd.add, ev);
     }
     else if (id === 'mace') {
-      var gm = grudgeUse(f);
-      if (gm) { f.grudge = 0; ev.push({ k: 'grudge', n: -gm, total: 0 }); }
-      ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add + gm), grudge: gm });
+      // v1.32.0 tree: Keep Some (half stays), Heavy Head (1 more a 2 Grudge), Stun Blow (12+: foe Weak 2).
+      var gm = grudgeUse(f), gk = W(s, 'keepHalf') ? Math.floor(gm / 2) : 0, mh = v + cd.add + gm + wa + (W(s, 'gX') ? Math.floor(gm / 2) : 0);
+      if (gm) { f.grudge = gk; ev.push({ k: 'grudge', n: gk - gm, total: gk }); }
+      ev.push({ k: 'dmg', n: hitFoe(f, mh), grudge: gm });
+      wolfDeal = mh;
+      if (wo && W(s, 'weak12') && mh >= 10) { f.fweak = Math.max(f.fweak || 0, W(s, 'weak12')); ev.push({ k: 'trap', n: f.fweak }); }
     }
     else if (id === 'bash') {
       // v1.28.0 tuning: half the block (round up) is used up by the shove (keeping it all won 85-91%).
-      ev.push({ k: 'block', n: addBlock(s, f, v), total: f.pBlock });
-      var sb2 = f.pBlock;
-      if (D.GTUNE.shoveSpend) { f.pBlock = Math.floor(sb2 * (1 - D.GTUNE.shoveSpend)); ev.push({ k: 'block', n: f.pBlock - sb2, total: f.pBlock }); }
-      ev.push({ k: 'dmg', n: hitFoe(f, sb2 + cd.add), bash: sb2 });
+      // v1.32.0 tree: Stack Up (block more), Firm Grip (a third used up), Hard Shove (wa).
+      ev.push({ k: 'block', n: addBlock(s, f, v + (wo ? W(s, 'blk') : 0)), total: f.pBlock });
+      var sb2 = f.pBlock, spd = D.GTUNE.shoveSpend - W(s, 'spend');   // Firm Grip: a smaller share used up
+      if (spd) { f.pBlock = Math.floor(sb2 * (1 - spd)); ev.push({ k: 'block', n: f.pBlock - sb2, total: f.pBlock }); }
+      var sv = sb2 + cd.add + wa + (sb2 >= 6 ? W(s, 'shove6') : 0);   // Hard Shove: a shove of 6+ deals more
+      ev.push({ k: 'dmg', n: hitFoe(f, sv), bash: sb2 });
+      wolfDeal = sv;
     }
     else if (id === 'hold') { f.hold = true; ev.push({ k: 'block', n: addBlock(s, f, D.GTUNE.hold), total: f.pBlock }); ev.push({ k: 'hold' }); }
     else if (id === 'spite') { var gh = Math.floor(grudgeUse(f) / D.GTUNE.even); ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add + gh), grudge: gh }); }
@@ -1359,6 +1417,9 @@
       ev.push({ k: 'dmg', n: hitFoe(f, D.GTUNE.hitback * gr), grudge: gr });
     }
     else if (id === 'unbreak') { f.unb = true; ev.push({ k: 'unbreak' }); }
+    if (wo) wtAfter(s, f, c, id, v, ev);
+    // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
+    if (wolfDeal >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
     if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });
     f.cutA = f.cutB = f.cutD = 0;
@@ -1375,6 +1436,39 @@
     halfway(s, f, ev);
   }
 
+  // ---- v1.32.0 weapon trees (dice-meta.js M.WT): what the run's weapon gets on a use ----
+  // The damage the tree adds to this use (f.uses[c] counts it already): Low Cut / Iron Cap (add), Keen Edge / Heavy
+  // Bolt (a 6), Finisher / Last Bolt (a foe at half health or less), Quick Hands (later swings deal less, Even Pace
+  // undoes it), Rising Shots (each shot before it this turn), Calm Shot / Steady Aim (an aimed die).
+  function wtAdd(s, f, c, v, die) {
+    var u = f.uses[c] || 1, base = cardOf(s.gear[c]).per;   // less: only the uses past the card's own a turn
+    // at / atAdd: a die of `at` or more deals atAdd more (Rising Shots).
+    return W(s, 'add') + (v === 6 ? W(s, 'six') : 0) + (W(s, 'at') && v >= W(s, 'at') ? W(s, 'atAdd') : 0) + (f.hp * 2 <= f.max ? W(s, 'low') : 0) - (u > base ? W(s, 'less') : 0) +
+      (u - 1) * W(s, 'ramp') + (die.aim ? W(s, 'aim') : 0);
+  }
+  // After the weapon's own effect: block (blk; blk1 on the 1st use a turn), foe Weak (weak, Pin Shot, Weakening Acid),
+  // Corrode (cor; Barbs on a 1 or 2), Fury (Blood Up), Thorns, Sidestep (a 4 Ducks, once a turn), Fortress / Held Wall
+  // (the block left stays, like Hold Fast), an extra hit (Flame Lick, Shield Edge; Grudge Wall / Grudge Shove: half the Grudge).
+  // The block cards (Long Sword, Tower, Spiked, Shove) add blk to their own block; the Acid Bow its own Corrode.
+  function wtAfter(s, f, c, id, v, ev) {
+    var first = (f.uses[c] || 0) === 1, more = id === 'longbow' && f.lb[c] && f.lb[c].k > 1, b = 0;
+    if (id !== 'long' && id !== 'tower' && id !== 'spiked' && id !== 'bash') b += W(s, 'blk');
+    if (first) b += W(s, 'blk1');
+    if (b) ev.push({ k: 'block', n: addBlock(s, f, b), total: f.pBlock });
+    var wk = W(s, 'weak') + (first && v >= 4 ? W(s, 'pin') : 0) + (f.corrode >= 3 ? W(s, 'weakC') : 0);   // Pin Shot: a 4 or more
+    if (wk) { f.fweak = Math.max(f.fweak || 0, wk); ev.push({ k: 'trap', n: f.fweak }); }
+    var cr = (more || id === 'acid' ? 0 : W(s, 'cor')) + (W(s, 'cor12') && v <= W(s, 'cor12') ? 1 : 0);   // cor12: a die this low or lower
+    // corTo: the most Corrode this tree adds up to (Deep Cuts, Bleeding Arrow, Barbed Bolt: 3).
+    if (cr) { var was = f.corrode || 0; f.corrode = Math.max(was, Math.min(corCap(f), W(s, 'corTo') || 99, was + cr)); ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode }); }
+    if (W(s, 'fury') && f.furyOk) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + W(s, 'fury')); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
+    if (W(s, 'thorns') && f.thorns != null) thornsEv(f, W(s, 'thorns'), ev);
+    if (W(s, 'evade4') && v === 4 && (f.ev4 || 0) < W(s, 'evade4') && !f.evade) { f.ev4 = (f.ev4 || 0) + 1; f.evade = true; ev.push({ k: 'evade' }); }   // evade4 times a fight
+    if (W(s, 'keep') && f.thorns != null) { f.hold = true; ev.push({ k: 'hold' }); }
+    // ghalf: quarters of your Grudge (2: half, 1: a quarter), round down.
+    var xh = W(s, 'hit') + (W(s, 'ghalf') ? Math.floor(grudgeUse(f) * W(s, 'ghalf') / 4) : 0);
+    if (xh && f.hp > 0) ev.push({ k: 'dmg', n: hitFoe(f, xh) });
+  }
+
   // ---- spells (v1.26.0, the Mage; v1.30.0 rework): tap a spell card to cast it; it costs mana and takes no die ----
   // What spell c costs now: the card's cost; the Storm Well: Jolt and Arc 1 less; Spell Ink 1 less on the first
   // spell of the fight. Never below 0. Overload and Fireball: all your mana. Recast: half the mana your last spell
@@ -1386,12 +1480,18 @@
     if (cd.half) n = f && f.last ? Math.floor((f.last.cost || 0) / 2) - (cd.lv ? 1 : 0) : 0;
     if (cd.bolt && wellLv(s, 'storm') >= 0) n--;
     if (has(s, 'ink') && f && !f.inked) n--;
+    // v1.32.0 trees: a well tree's cheaper spell (Frost Bark, Storm Oak, Quick Jolt, Ember Coat, Cheap Ward);
+    // Clear Mind (the first spell of a fight), First Word (the first spell of a turn).
+    if (!cd.half && D.SPELL_CUT[cd.id]) n -= W(s, D.SPELL_CUT[cd.id]);
+    if (f && !f.inked) n -= T(s, 'ink');
+    if (f && T(s, 'turnInk') && f.tInk !== f.turn) n -= T(s, 'turnInk');
     return Math.max(0, n);
   };
-  // Fireball: the mana it needs (full mana; the Fire Well + 13, ++ 11).
+  D.SPELL_CUT = { lance: 'lanceCost', arc: 'arcCost', spark: 'joltCost', flame: 'coatCost', ward: 'wardCost' };
+  // Fireball: the mana it needs (full mana; the Fire Well + 13, ++ 11). v1.32.0 Quick Fireball: 2 less.
   D.fireNeed = function (s) {
     var lv = wellLv(s, 'firestaff'), full = D.manaMax(s.fight);
-    return lv >= 1 ? Math.min(full, D.FIRE_AT[lv]) : full;
+    return Math.max(1, (lv >= 1 ? Math.min(full, D.FIRE_AT[lv]) : full) - W(s, 'fbNeed'));
   };
   // The small box on a spell now (v1.30.0): '3 mana', 'all mana', 'full mana' (Fireball), 'half' (Recast before a spell).
   D.costBox = function (s, c) {
@@ -1408,19 +1508,19 @@
     var f = s.fight, sl = wellLv(s, 'storm');
     if (!has(s, 'blood')) return 0;
     if (f && ((sl === 1 && f.wellTop >= 4) || (sl === 2 && f.wellTop >= 3))) return 0;
-    if (f && (f.blood || 0) >= D.BLOOD_MAX) return 0;
+    if (f && (f.blood || 0) >= D.BLOOD_MAX - W(s, 'bloodMax')) return 0;   // v1.32.0 Thick Blood
     return 1;
   };
   // The card a cast acts as: Recast acts as your last spell.
   function castCard(s, c) {
-    var cd = cardOf(s.gear[c]), f = s.fight;
-    return cd.half && f && f.last ? cardOf(f.last.g) : cd;
+    var cd = cardOf(s.gear[c], s), f = s.fight;
+    return cd.half && f && f.last ? cardOf(f.last.g, s) : cd;
   }
   // '' or why spell c cannot be cast now.
   D.cantCast = function (s, c) {
     var f = s.fight, g = s.gear[c];
     if (!f || s.phase !== 'fight' || !g) return 'Only in a fight.';
-    var cd = cardOf(g);
+    var cd = cardOf(g, s);   // v1.32.0: s for Coat of Flames (casts a turn)
     if (!cd.spell) return cd.name + ' is not a spell.';
     if (f.frozen === c) return cd.name + ' is frozen this turn.';
     if ((f.uses[c] || 0) >= cd.per) return cd.name + (cd.per === 1 ? ' is cast this turn already.' : ': ' + cd.per + ' casts a turn at most.');
@@ -1444,11 +1544,16 @@
     var f = s.fight, cd = cardOf(s.gear[c]), ev = [], n = D.spellCost(s, c), bc = D.bloodCost(s);
     f.uses[c] = (f.uses[c] || 0) + 1;
     f.mana -= n;
-    f.inked = true;
+    f.inked = true; f.tInk = f.turn;
     f.casts = (f.casts || 0) + 1;
     ev.push({ k: 'cast', name: cd.name, cost: n, total: f.mana });
     mirrorSkin(s, f, ev);
-    if (bc) { s.hp = Math.max(1, s.hp - bc); f.blood = (f.blood || 0) + bc; ev.push({ k: 'blood', n: bc }); }
+    if (bc) {
+      s.hp = Math.max(1, s.hp - bc); f.blood = (f.blood || 0) + bc; ev.push({ k: 'blood', n: bc });
+      if (W(s, 'bloodAura')) ev.push({ k: 'aura', n: addAura(s, f, bc * W(s, 'bloodAura')), total: f.aura });   // v1.32.0 Blood Rite
+      if (W(s, 'bloodMana')) addMana(f, bc * W(s, 'bloodMana'));   // v1.32.0 Blood Mana
+      if (W(s, 'bloodHit')) ev.push({ k: 'dmg', n: hitFoe(f, bc * W(s, 'bloodHit')) });   // v1.32.0 Blood Debt
+    }
     if (cd.half) {
       var last = f.last, lc = cardOf(last.g);
       f.uses[last.c] = (f.uses[last.c] || 0) + 1;   // counts toward the spell's own casts a turn
@@ -1468,28 +1573,32 @@
   // What a spell does (cd: its card; all: the mana an Overload or Fireball spent).
   function spellFx(s, f, cd, all, ev) {
     var id = cd.id, sp = cd.sp;
-    if (id === 'spark') { f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock }); ev.push({ k: 'dmg', n: hitFoe(f, sp) }); }
+    if (id === 'spark') { f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock }); ev.push({ k: 'dmg', n: hitFoe(f, sp + W(s, 'joltAdd')) }); }   // v1.32.0 Live Wire
     else if (id === 'arc') {
       // Shock +1, then two hits of your Shock (Arc+: +1 each). 1, 2, 3 Arcs in a turn: 2, 6, 12 in all.
       f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock });
-      var ah = f.shock + (cd.lv ? 1 : 0), a1 = hitFoe(f, ah), a2 = hitFoe(f, ah);
-      ev.push({ k: 'dmg', n: a1 + a2, hits: 2 });
+      var ah = f.shock + (cd.lv ? 1 : 0), a1 = hitFoe(f, ah), a2 = hitFoe(f, ah), a3 = W(s, 'arcHits') && f.shock >= 4 ? hitFoe(f, ah) : 0;   // v1.32.0 Chain Arc: from Shock 4
+      ev.push({ k: 'dmg', n: a1 + a2 + a3, hits: a3 ? 3 : 2 });
     }
-    else if (id === 'lance') { ev.push({ k: 'dmg', n: hitFoe(f, sp) }); ev.push({ k: 'chill', n: addChill(s, f, 1), total: f.chill }); }
-    else if (id === 'chill') ev.push({ k: 'chill', n: addChill(s, f, 1), total: f.chill });
+    else if (id === 'lance') {
+      // v1.32.0 tree: Sharp Frost (1 more a Chill), Deep Frost (Chill +2), Static Lance (Shock +1).
+      ev.push({ k: 'dmg', n: hitFoe(f, sp + W(s, 'lancePer') * (f.chill || 0)) }); ev.push({ k: 'chill', n: addChill(s, f, 1 + W(s, 'lanceChill')), total: f.chill });
+      if (W(s, 'lanceShock')) { f.shock = (f.shock || 0) + W(s, 'lanceShock'); ev.push({ k: 'shock', n: f.shock }); }
+    }
+    else if (id === 'chill') ev.push({ k: 'chill', n: addChill(s, f, 1 + W(s, 'handChill')), total: f.chill });   // v1.32.0 Cold Grip
     else if (id === 'shatter') {
       var k = f.chill || 0;
       ev.push({ k: 'dmg', n: hitFoe(f, sp * k), chill: k });
       f.chill = wellLv(s, 'rune') >= 2 && k ? 1 : 0;   // Rune Well++: 1 Chill stays
       ev.push({ k: 'shatter', n: k, total: f.chill });
     }
-    else if (id === 'fireball') { ev.push({ k: 'dmg', n: hitFoe(f, sp) }); arrowBurn(f, D.FIREBALL_BURN, ev); }
+    else if (id === 'fireball') { ev.push({ k: 'dmg', n: hitFoe(f, sp + W(s, 'fbAdd')) }); arrowBurn(f, D.FIREBALL_BURN, ev); }   // v1.32.0 Big Fireball
     else if (id === 'flame') {
       // Fire Coat: Aura; the foe burns now (then burn drops 1); burn +1 a cast this turn if the foe attacks (endTurn).
-      ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp - (f.clumsy > 0 ? 1 : 0))), total: f.aura });
+      ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp + W(s, 'coatAura') - (f.clumsy > 0 ? 1 : 0))), total: f.aura });   // v1.32.0 Thick Coat
       if (f.burn > 0) {
         var bt = Math.min(f.burn, f.hp);
-        f.hp -= bt; f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn);
+        f.hp -= bt; if (!W(s, 'noFade')) f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn);   // v1.32.0 Undying Flame
         ev.push({ k: 'burned', n: bt, left: f.burn, now: true });
       }
       f.flame = (f.flame || 0) + 1;
@@ -1497,12 +1606,15 @@
     }
     else if (id === 'siphon') { ev.push({ k: 'dmg', n: hitFoe(f, sp[0]) }); ev.push({ k: 'heal', n: heal(s, sp[1]) }); }
     else if (id === 'overload') ev.push({ k: 'dmg', n: hitFoe(f, Math.floor(all * 1.5) + sp) });
-    else if (id === 'ward') ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp - (f.clumsy > 0 ? 1 : 0))), total: f.aura });
+    else if (id === 'ward') {
+      ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp + W(s, 'wardAdd') - (f.clumsy > 0 ? 1 : 0))), total: f.aura });   // v1.32.0 Rune Ward
+      if (W(s, 'wardChill')) ev.push({ k: 'chill', n: addChill(s, f, W(s, 'wardChill')), total: f.chill });   // v1.32.0 Frost Skin
+    }
     else if (id === 'hex') { var ht = sp + (wellLv(s, 'rune') >= 1 ? 1 : 0); f.fweak = Math.max(f.fweak || 0, ht); ev.push({ k: 'sap', n: ht }); }
     else if (id === 'mirror') { f.mirror = true; ev.push({ k: 'mirror' }); }
   }
   // Fire Coat: the burn each cast this turn adds if the foe attacks (the Fire Well: 1 more).
-  D.flameBurn = function (s) { return 1 + (wellLv(s, 'firestaff') >= 0 ? 1 : 0); };
+  D.flameBurn = function (s) { return 1 + (wellLv(s, 'firestaff') >= 0 ? 1 : 0) + W(s, 'coatBurn'); };   // v1.32.0 Hot Coat
   // What spell c would do now, in short words ('Deal 10, burn +5'), or ''.
   D.castPreview = function (s, c) {
     if (D.cantCast(s, c)) return '';
@@ -1531,20 +1643,23 @@
   D.BOW_PLUS = { short: 0, longbow: 0, cross: 0, acid: 0 };   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
   // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
   D.LB_MORE = [1, 2];
-  function bowShot(s, f, c, cd, v, edge, ev) {
-    var id = cd.id, n;
+  function bowShot(s, f, c, cd, v, edge, ev, wo) {
+    var id = cd.id, n, pin = wo && W(s, 'pierce');   // v1.32.0 Through Shot, Eat Through: through the foe's guard
+    // v1.32.0 Opening Shot (Archer tree): the first bow shot of a fight (a Long Bow's first die) deals more.
+    if (T(s, 'first') && !f.shot1 && !(id === 'longbow' && f.lb[c] != null)) edge += T(s, 'first');
+    f.shot1 = true;
     // Nock: the next shot (this turn or next) deals more; the Long Bow's 2nd die keeps the same shot's bonus.
-    if (!(id === 'longbow' && f.lb[c] != null) && f.nock && f.nock.until >= f.turn) { f.nockOn = f.nock.n; f.nock = null; ev.push({ k: 'nocked', n: f.nockOn }); }
+    if (!(id === 'longbow' && f.lb[c] != null) && f.nock && f.nock.until >= f.turn) { f.nockOn = f.nock.n + (wo && id === 'longbow' ? W(s, 'nock') : 0); f.nock = null; ev.push({ k: 'nocked', n: f.nockOn }); }   // v1.32.0 Ready Nock
     else if (!(id === 'longbow' && f.lb[c] != null)) f.nockOn = 0;
     edge += (f.nockOn || 0) + (D.BOW_PLUS[id] || 0) + cd.add;   // cd.add: a bow's ++ (v1.25.0)
-    if (id === 'short') { n = v + edge; ev.push({ k: 'dmg', n: hitFoe(f, n) }); }
+    if (id === 'short') { n = v + edge - (v === 5 ? W(s, 'five') : 0); ev.push({ k: 'dmg', n: hitFoe(f, n) }); }   // v1.32.0 Light Draw: a 5 deals `five` less
     else if (id === 'cross') { n = v + edge; ev.push({ k: 'dmg', n: pierceFoe(f, n), pierce: true }); }
     else if (id === 'acid') {
       n = Math.ceil(v / 2) + edge;
-      ev.push({ k: 'dmg', n: hitFoe(f, n) });
+      ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n) });
       // The hit lands first, then the new stacks.
       var add = cd.up && v % 2 === 0 ? 1 : cd.up ? 2 : 1, was = f.corrode || 0;
-      f.corrode = Math.min(D.CORRODE_MAX, was + add);
+      f.corrode = Math.min(corCap(f), was + add + W(s, 'cor'));   // v1.32.0 Dissolve (Acid Bow tree)
       ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode });
     } else if (id === 'longbow') {
       // v1.24.0: one shot from any number of dice the same turn. The first die deals itself
@@ -1553,18 +1668,22 @@
       // { k: dice in the shot, shot: its size, raw: before Weak / Corrode / Mark (Wolf Tooth) }.
       var sh = f.lb[c];
       if (typeof sh === 'number') sh = { k: 1, shot: Math.max(0, sh), raw: Math.max(0, sh) };   // shortcut: a v1.23 save mid-shot; the shot size shown starts from its first die
+      // v1.32.0 tree: Quick Draw (the 1st die more), Heavy String (each more die more), Full Draw (a 3rd die: more),
+      // Through Shot (all of the shot through guard), Pinning Arrow (a shot of 10+: foe Weak, once a shot).
       if (!sh) {
-        n = v + edge;
+        n = v + edge + (wo ? W(s, 'single') : 0);
         var size = hitSize(f, n) + (f.mark || 0);
         f.lb[c] = { k: 1, shot: size, raw: n };
-        ev.push({ k: 'dmg', n: hitFoe(f, n), shot: size, lb: 1, plus: 0 });
+        ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n), shot: size, lb: 1, plus: 0 });
+        sh = f.lb[c];
       } else {
-        var more = D.LB_MORE[cd.up ? 1 : 0], was = sh.raw;
+        var more = D.LB_MORE[cd.up ? 1 : 0] + (wo ? W(s, 'more') + (sh.k === 2 ? W(s, 'full') : 0) : 0), was = sh.raw;
         sh.k++; sh.shot += more; sh.raw += more;
         f.lb[c] = sh;
-        ev.push({ k: 'dmg', n: dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });
+        ev.push({ k: 'dmg', n: dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });   // v1.32.0 Through Shot: the 1st die only
         n = was < 6 ? sh.raw : 0;   // Wolf Tooth: once a shot, when it reaches 6
       }
+      if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; f.fweak = Math.max(f.fweak || 0, W(s, 'weak10')); ev.push({ k: 'trap', n: f.fweak }); }
     }
     if (n >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
   }
@@ -1645,6 +1764,7 @@
     if (tr(f, 'gasp')) traitHurt(s, D.GASP, 'gasp', ev);   // v1.31.0 Bitter End (design: Last Gasp)
     if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
     if (f.grudge != null && has(s, 'heart')) s.scar = Math.floor(f.grudge / 2);      // v1.28.0 Old Scar
+    if (W(s, 'embers') && f.burn > 0 && !f.fixed) s.embers = Math.floor(f.burn * W(s, 'embers') / 4);  // v1.32.0 Embers: quarters of the burn to the next foe
     s.foes++;
     s.rooms++;
     s[kind === 'fight' ? 'fights' : kind === 'elite' ? 'elites' : 'bosses']++;
@@ -1657,6 +1777,7 @@
     s.gold += gold;
     if (key) s.keys++;
     if (!f.fixed) { s.maxHp += D.WIN_HP; heal(s, D.WIN_HP); }
+    if (!f.fixed && T(s, 'winHeal')) heal(s, T(s, 'winHeal'));   // v1.32.0 Catch Breath (class trees)
     s.won = { foe: f.foe, kind: kind, turns: f.turn, points: D.POINTS[kind] + (fast ? D.POINTS.fast : 0), gold: gold, key: key, hp: f.fixed ? 0 : D.WIN_HP };
     if (f.fixed) { s.phase = 'tutdone'; return; }
     // v1.25.0: a boss beaten (floor 1, 2) makes the starting weapon + then ++.
@@ -1677,12 +1798,18 @@
     var f = s.fight, ev = [];
     if (!f || s.phase !== 'fight') return ev;
     if (f.burn) {
-      var b = Math.min(f.burn, f.hp);
+      var b = Math.min(Math.floor(f.burn * (1 + W(s, 'burnX'))), f.hp);   // v1.32.0 Deep Burn: burn deals more (burnX 0.5: half again, round down)
       f.hp -= b;
       if (f.hp <= 0) { ev.push({ k: 'burned', n: b }); winFight(s, ev); if (s.phase !== 'fight') return ev; }
       // v1.26.0 tuning (rules 2+): burn drops by 1 after it ticks. The Torch's share never tops the burn left.
-      else if ((s.rules || 1) >= 2) { f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn); ev.push({ k: 'burned', n: b, left: f.burn }); }
+      else if ((s.rules || 1) >= 2) { if (!W(s, 'noFade')) f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn); ev.push({ k: 'burned', n: b, left: f.burn }); }   // v1.32.0 Undying Flame
       else ev.push({ k: 'burned', n: b });
+    }
+    // v1.32.0 weapon trees, at the end of your turn: Cold Bite (1 a Chill), Acid Pool (half the Corrode). Past guard.
+    var zap = (W(s, 'bite') ? Math.floor((f.chill || 0) * W(s, 'bite') / 2) : 0) + (W(s, 'pool') ? Math.floor((f.corrode || 0) / 2) : 0);   // bite 1: 1 for each 2 Chill
+    if (zap > 0) {
+      zap = Math.min(zap, f.hp); f.hp -= zap; ev.push({ k: 'zap', n: zap, name: W(s, 'bite') ? 'Cold Bite' : 'Acid Pool' });
+      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
     }
     // Dice left unused (a stuck die does not count): Brace and Sting (v1.31.0).
     var un = f.dice.filter(function (x) { return x.on < 0 && !x.stuck; }).length;
@@ -1706,7 +1833,7 @@
       if (f.hold) { f.keep = Math.min(f.pBlock, D.GTUNE.holdMax); f.hold = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }
       f.taunt = false; f.unb = false;
       // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
-      if (f.thorns > 0 && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
+      if (f.thorns > 0 && !W(s, 'noFadeT') && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
     }
     if (!D.DODGE_KEEP) f.evade = false;
     if (lost(s, f, ev)) return ev;
@@ -1722,7 +1849,7 @@
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
-      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0;
+      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0, full = 0, par = 0;
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
@@ -1739,12 +1866,17 @@
         total += past;
         if (past > 0) got++;
         took++;   // v1.30.1: a hit that reached you (blocked or not)
+        // v1.32.0 trees: Parry (Dual Swords) on a hit you block; a hit blocked in full counts for Cold Spite.
+        if (bl > 0 && W(s, 'parry')) { var pr = Math.min(f.hp, W(s, 'parry')); f.hp -= pr; par += pr; if (f.hp <= 0) break; }   // Parry: a hit you block, even in part
+        if (past === 0 && bl > 0) full++;   // a hit blocked in full: Cold Spite
         // v1.28.0 Thorns: each hit that reaches you (blocked or not) costs the foe your Thorns. A kill stops the move.
-        if (f.thorns > 0) { var th = Math.min(f.hp, f.thorns); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
+        // v1.32.0 Sting Back (Spiked Shield tree): the 1st hit of the move meets more Thorns.
+        if (f.thorns > 0) { var th = Math.min(f.hp, f.thorns + (i === 0 ? W(s, 'thornsX') : 0)); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
       }
       if (mv.chill) f.chill--;   // Chill: 1 used on this attack
       if (back) ev.push({ k: 'mirrored', n: back, name: mv.name });
       if (thorn) ev.push({ k: 'thorned', n: thorn, name: mv.name });
+      if (par) ev.push({ k: 'parried', n: par, name: mv.name });   // v1.32.0 Parry
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return; }
       s.hp = Math.max(0, s.hp - total);
       ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
@@ -1754,6 +1886,8 @@
       if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
       // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
       if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
+      if (full && f.grudge != null && T(s, 'gblock') && !(mv.fx && mv.fx.mute)) { var gb = addGrudge(s, f, full * T(s, 'gblock')); if (gb) ev.push({ k: 'grudgeup', n: gb, total: f.grudge }); }   // v1.32.0 Cold Spite
+      if (aur > 0 && W(s, 'auraChill')) ev.push({ k: 'chill', n: addChill(s, f, W(s, 'auraChill')), total: f.chill });   // v1.32.0 Cold Aura
       // v1.31.0 traits: Greedy steals gold, Hex Touch's first hit past your block leaves you Weak 1.
       if (got && tr(f, 'greedy') && s.gold > 0) { var gs = Math.min(s.gold, D.GREEDY * got); s.gold -= gs; ev.push({ k: 'trait', id: 'greedy', n: gs }); }
       if (got && tr(f, 'hextouch') && !f.hexed) { f.hexed = true; f.weak = Math.max(f.weak, 1); ev.push({ k: 'trait', id: 'hextouch', n: 1 }); }
@@ -1817,7 +1951,7 @@
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
-        var dud = has(s, o.id) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage) || (grd && gDud(o.id)), ca = D.CLASS_ART[s.cls];
+        var dud = has(s, o.id) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage) || (grd && gDud(o.id, s)), ca = D.CLASS_ART[s.cls];
         if (dud && ca && (s.rules || 1) >= 2 && !has(s, ca)) return { t: 'art', id: ca };   // v1.25.0 class artifact
         return dud ? { t: 'heart' } : o;
       }

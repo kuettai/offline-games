@@ -877,13 +877,13 @@
       if (e.k === 'dmg') {
         var nm = D.card(s.gear[c]).name;
         if (e.spill) words.push('Burn is full: ' + D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); else
-        words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.LB_MORE[D.card(s.gear[c]).up ? 1 : 0] + '.' : '.'));
+        words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.LB_MORE[D.card(s.gear[c]).up ? 1 : 0] + '.' : '.'));
         hits.push(e.n);
       }
       else if (e.k === 'nock') words.push('Nocked: your next bow shot (this turn or next) deals ' + e.n + ' more.');
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
       else if (e.k === 'evade') words.push('Duck ready: one hit of the foe\u2019s next move misses.');
-      else if (e.k === 'trap') words.push('Trap! The foe is Weak for 2 moves: its hits deal 1 less.');
+      else if (e.k === 'trap') words.push((s.gear[c].id === 'trap' ? 'Trap! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
@@ -897,7 +897,7 @@
       else if (e.k === 'thorns') words.push('Thorns ' + e.total + '.');
       else if (e.k === 'taunt') words.push('Taunt! The foe must attack next.');
       else if (e.k === 'grudge') words.push('Grudge spent: ' + (-e.n) + '.');
-      else if (e.k === 'hold') words.push('Hold Fast: the block you keep stays for next turn.');
+      else if (e.k === 'hold') words.push('The block you keep stays for next turn (6 at most).');
       else if (e.k === 'unbreak') words.push('Unbreakable: each hit of the next move deals 1 at most.');
       else if (e.k === 'mana') words.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + ': you have ' + e.total + '.' + (e.n < e.got ? ' 15 is the most.' : ''));
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
@@ -1035,6 +1035,9 @@
       else if (e.k === 'burn') words.push('Fire Coat: ' + foe + ' attacked, burn +' + e.n + '.');
       else if (e.k === 'furyup') { words.push('Fury +' + e.total + ': your next attack deals ' + e.total + ' more.'); fx.push(furyPop); }
       else if (e.k === 'thorned') { words.push('Thorns! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }
+      else if (e.k === 'parried') { words.push('Parry! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }   // v1.32.0
+      else if (e.k === 'zap') { words.push(e.name + ': ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }   // v1.32.0 Cold Bite, Acid Pool
+      else if (e.k === 'chill') words.push('Cold Aura: Chill ' + e.total + '.');
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
       else if (e.k === 'kept') words.push('Hold Fast: block ' + e.n + ' stays.');
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
@@ -1201,33 +1204,58 @@
   }
 
   // ---- hero tree (v1.29.0) ----
-  var treeTab = 'common';
+  // v1.32.0: a class tab has a subtab row: its class tree and its 4 weapon trees (treeSub[class]: 'class' or a weapon id).
+  var treeTab = 'common', treeSub = {};
   function openTree() { T = null; sel = -1; renderTree(); show('tree'); window.scrollTo(0, 0); }
-  function nodeDepth(n) { return n.req.length ? 1 + Math.max.apply(null, n.req.map(function (r) { return nodeDepth(Mt.node(r)); })) : 0; }
+  function nodeDepth(n) { var r = n.req.concat(n.any || []); return r.length ? 1 + Math.max.apply(null, r.map(function (x) { return nodeDepth(Mt.node(x)); })) : 0; }
+  // The tree shown now: 'common', a class id or a weapon id.
+  function shownTree() { var sub = treeSub[treeTab]; return treeTab !== 'common' && sub && sub !== 'class' ? sub : treeTab; }
+  function nodeBox(st, lv, n) {
+    var own = Mt.owns(st, n.id), tk = own ? null : Mt.takenBy(st, n.id), why = own ? '' : Mt.cantBuy(st, lv, n.id), poor = /^Needs \d+ Pips/.test(why);
+    var cls = 'tnode' + (own ? ' owned' : tk ? ' excluded' : why ? (poor ? ' poor' : ' locked') : ' can');
+    var foot = own ? 'Owned' : tk ? 'Taken: ' + tk.name : n.cost + ' Pips';
+    var pre = n.req.map(function (r) { return Mt.node(r).name; }).concat(n.any ? [n.any.map(function (r) { return Mt.node(r).name; }).join(' or ')] : []);
+    return '<button type="button" class="' + cls + '" data-node="' + n.id + '" aria-label="' + esc(n.name + ': ' + n.text + ' ' + (own ? 'Owned.' : n.cost + ' Pips. ' + (why || 'Tap to buy.'))) + '"' + (own ? ' aria-pressed="true"' : '') + '>' +
+      '<b>' + esc(n.name) + '</b><span class="tn-t">' + esc(n.text) + '</span>' +
+      (pre.length && !own && !tk ? '<small>after ' + esc(pre.join(' + ')) + '</small>' : '') +
+      '<span class="tn-c">' + esc(foot) + '</span></button>';
+  }
   function renderTree() {
     var st = metaRead(), lv = lvRead(), open = Mt.treeOpen(lv);
     if (Mt.TREES.indexOf(treeTab) < 0) treeTab = 'common';
+    var tree = shownTree(), wtree = Mt.isWeaponTree(tree);
     $('tr-pips').textContent = st.pips + ' Pips';
     $('tr-note').textContent = !open ? 'Win a run (any level) to open the hero tree. Every run earns Pips, win or lose: you have ' + st.pips + '.'
       : !Mt.tabOpen(st, lv, treeTab) ? 'Play a run as the ' + D.cls(treeTab).name + ' to open this tree.'
+      : wtree && !Mt.tabOpen(st, lv, tree) ? 'Use the ' + D.weapon(tree).name + ' in a run to open its tree.'
+      : wtree ? 'Only runs with the ' + D.weapon(tree).name + ' get these. In each branch, pick one of the middle two.'
       : 'Tap a box to buy it. Every new run gets what you own. Respec is free.';
     $('tr-tabs').innerHTML = Mt.TREES.map(function (id) {
       var ok = Mt.tabOpen(st, lv, id), name = id === 'common' ? 'Common' : D.cls(id).name;
       return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + (id === treeTab) + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(name) + '</span></button>';
     }).join('');
-    var nodes = Mt.treeNodes(treeTab), rows = [];
-    nodes.forEach(function (n) { var d = nodeDepth(n); (rows[d] = rows[d] || []).push(n); });
-    $('tr-grid').innerHTML = rows.map(function (row) {
-      return '<div class="trrow">' + row.map(function (n) {
-        var own = Mt.owns(st, n.id), why = own ? '' : Mt.cantBuy(st, lv, n.id), poor = /^Needs \d+ Pips/.test(why);
-        var cls = 'tnode' + (own ? ' owned' : why ? (poor ? ' poor' : ' locked') : ' can');
-        var foot = own ? 'Owned' : n.cost + ' Pips';
-        return '<button type="button" class="' + cls + '" data-node="' + n.id + '" aria-label="' + esc(n.name + ': ' + n.text + ' ' + (own ? 'Owned.' : n.cost + ' Pips. ' + (why || 'Tap to buy.'))) + '"' + (own ? ' aria-pressed="true"' : '') + '>' +
-          '<b>' + esc(n.name) + '</b><span class="tn-t">' + esc(n.text) + '</span>' +
-          (n.req.length && !own ? '<small>after ' + esc(n.req.map(function (r) { return Mt.node(r).name; }).join(' + ')) + '</small>' : '') +
-          '<span class="tn-c">' + foot + '</span></button>';
-      }).join('') + '</div>';
+    var sub = $('tr-sub');
+    sub.hidden = treeTab === 'common';
+    sub.innerHTML = treeTab === 'common' ? '' : ['class'].concat(Mt.weaponTrees(treeTab)).map(function (x) {
+      var ok = Mt.tabOpen(st, lv, x === 'class' ? treeTab : x), on = (treeSub[treeTab] || 'class') === x;
+      return '<button type="button" role="tab" data-sub="' + x + '" aria-selected="' + on + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(x === 'class' ? 'Class' : D.weapon(x).name) + '</span></button>';
     }).join('');
+    var nodes = Mt.treeNodes(tree), html;
+    if (nodes.some(function (n) { return n.br; })) {
+      // v1.32.0: a branch is a block: its name, then a row a tier (tier 2: the exclusive pick of two).
+      html = ['A', 'B'].map(function (br) {
+        var rows = [];
+        nodes.forEach(function (n) { if (n.br === br) (rows[n.tier - 1] = rows[n.tier - 1] || []).push(n); });
+        return '<div class="trbr"><h3 class="trbr-h">' + esc(Mt.branchName(tree, br)) + '</h3>' + rows.map(function (row, i) {
+          return '<div class="trrow' + (i === 1 ? ' trpick' : '') + '">' + row.map(function (n) { return nodeBox(st, lv, n); }).join('') + '</div>';
+        }).join('') + '</div>';
+      }).join('');
+    } else {
+      var rows = [];
+      nodes.forEach(function (n) { var d = nodeDepth(n); (rows[d] = rows[d] || []).push(n); });
+      html = rows.map(function (row) { return '<div class="trrow">' + row.map(function (n) { return nodeBox(st, lv, n); }).join('') + '</div>'; }).join('');
+    }
+    $('tr-grid').innerHTML = html;
     var spent = Mt.spentOn(st);
     $('tr-respec').disabled = !spent;
     $('tr-respec').textContent = spent ? 'Respec: ' + spent + ' Pips back' : 'Respec: nothing to give back';
@@ -1663,6 +1691,7 @@
   $('tr-done').addEventListener('click', toCover);
   $('tr-respec').addEventListener('click', respec);
   $('tr-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab; renderTree(); });
+  $('tr-sub').addEventListener('click', function (e) { var b = e.target.closest('[data-sub]'); if (!b) return; treeSub[treeTab] = b.dataset.sub; renderTree(); });   // v1.32.0
   $('tr-grid').addEventListener('click', function (e) { var b = e.target.closest('[data-node]'); if (b) buyNode(b.dataset.node); });
   $('threats').addEventListener('click', function (e) {
     var b = e.target.closest('[data-thr]');

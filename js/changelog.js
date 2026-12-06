@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.31.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.32.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.32.0', date: '2026-12-07', items: [
+      'Pip Climb Hero tree: weapon trees. Each class tab has small tabs for its 4 weapons. A weapon tree opens once you use that weapon.',
+      'Pip Climb weapon trees: 2 branches each. In a branch you pick 1 of 2 boxes, like more burn or harder burn for the Fire Sword.',
+      'Pip Climb class trees grow to 12 boxes: one branch for the class skill, one for health and kit, each with a pick of 2.',
+      'Pip Climb: Wolf Tooth heals when your weapon deals 6 or more. The Fire Sword (burn), Grudge Mace and Shove Shield count now.',
+      'Pip Climb: respec is still free, and frees your picks.'
+    ] },
     { version: 'v1.31.0', date: '2026-12-07', items: [
       'Pip Climb is harder. Foes have guard: block they get back each turn (a small shield by the name). The Crossbow goes through it.',
       'Pip Climb: foes have traits, small marks by the name. Tap one to read it. Later floors have harsher ones, higher levels more. Bosses get a boss trait, like Rising Tide or Dice Thief.',

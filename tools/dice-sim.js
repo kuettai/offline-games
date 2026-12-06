@@ -3,22 +3,28 @@
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
-// The bot's look-ahead copies: the restart snapshots (long strings) are shared, not copied (they never change in place).
-const clone = (o) => {
-  const a = o.snapTurn, b = o.snapFight;
-  o.snapTurn = o.snapFight = undefined;
-  const c = JSON.parse(JSON.stringify(o));
-  o.snapTurn = c.snapTurn = a; o.snapFight = c.snapFight = b;
+// The bot's look-ahead copies: a plain deep copy (the state is JSON data; strings are shared, never changed in place).
+// v1.32.0: a hand copy, about 4x faster than a JSON round trip (the sims are long); undefined keys stay out, as in JSON.
+function deep(o) {
+  if (o === null || typeof o !== 'object') return o;
+  if (Array.isArray(o)) { const a = new Array(o.length); for (let i = 0; i < o.length; i++) { const v = o[i]; a[i] = v === undefined ? null : deep(v); } return a; }
+  const c = {};
+  for (const k in o) { const v = o[k]; if (v !== undefined && typeof v !== 'function') c[k] = deep(v); }
   return c;
-};
+}
+const clone = deep;
 
+// Burn still to come, worth at most 0.9 of the foe's health (v1.32.0): with burn 5+ (a weapon tree's cap 15) the old
+// burn x min(3, health / 5) fell faster than the health, so the bot stopped hitting a burning foe. Same number up to burn 4.
+// Corrode (archer below) has the same cap, for Corrode 6+.
+function burnV(f) { return Math.min(f.burn * Math.min(3, f.hp / 5), f.hp * 0.9); }
 // How good a fight state looks for you right now.
 function value(s) {
   if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
   const f = s.fight, inc = D.incoming(f), it = D.intent(f);
   // A dodge (Long Sword+ thrown) is worth the whole hit it stops.
   const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : 0;
-  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
+  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
     (f.grudge != null ? guardian(s, f, it) : 0);
 }
 // v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
@@ -46,7 +52,7 @@ const LAST = { bash: 1 };
 // a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
 function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
-  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + (f.corrode || 0) * Math.min(4, f.hp / 6) + (f.nock ? f.nock.n * 0.9 : 0) +
+  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
     (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);
 }
@@ -145,7 +151,7 @@ function mageValue(s, mv) {
   const inc = hit ? it.n * it.x : 0, back = f.mirror && hit ? it.n : 0, loss = Math.max(0, inc - back - (f.aura || 0));
   const sh = s.gear.findIndex((g) => g.id === 'shatter'), shv = sh >= 0 ? D.card(s.gear[sh]).sp * 0.6 : 0;
   const chillLeft = Math.max(0, (f.chill || 0) - (it.chill ? 1 : 0));
-  return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + f.burn * Math.min(3, f.hp / 5) +
+  return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + burnV(f) +
     (f.fweak > 0 ? (f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
     (hit && f.flame ? f.flame * D.flameBurn(s) * Math.min(3, f.hp / 5) : 0) +
     (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
@@ -226,6 +232,7 @@ function pickOffer(s) {
 function bot(code, meta) {
   const s = D.newRun(code);
   if (meta) M.apply(s, meta.own, meta.thr);
+  if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);   // v1.32.0 tuning: try weapon tree numbers without nodes (tools/dice-wsim-fx.js)
   for (let step = 0; step < 2000 && s.phase !== 'over'; step++) {
     if (s.phase === 'map') D.enter(s, pickRoom(s));
     else if (s.phase === 'fight') playTurn(s);
