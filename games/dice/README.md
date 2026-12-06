@@ -27,9 +27,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the n-th re-roll of the fight.
 - **Harder floors**: foe health ×`HP_MUL` (1.15, 1.2, 1.2), hits +`HIT_ADD` (1, 1, 2).
 - **Danger levels** (cover, next to New run; `og.dice.level.v1` = { won, pick }):
-  0 Normal (2 re-rolls); 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 start with
-  3 dice; 4 elites hit +2 more, one more elite a floor; 5 no re-rolls, each boss gets up
-  once at a quarter health. Each keeps the ones before. Level N opens when N−1 is won;
+  0 Normal (2 re-rolls); 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 (v1.25.0; was
+  3 dice) every reward, elite, boss and keyed-chest pick shows `D.REWARD_PICKS` 2: the first 2
+  of the 3 `offer()` makes, same draws (camps keep theirs; 4 dice at every level); 4 elites
+  hit +2 more, one more elite a floor; 5 no re-rolls, each boss gets up once at a quarter
+  health. Each keeps the ones before; `D.levelSum(n)` lists all in effect (How to play
+  `#howto-levels`, the glossary). Level N opens when N−1 is won;
   Zen (`RZ-`) is always open: normal rules, you cannot lose, no score, not in Stats.
   Points ×1, 1.2, 1.4, 1.6, 1.8, 2. The code carries the level: `R3-48213`.
 - **Artifacts** (12, passive, no gear slot, hold 5; from elites, bosses, keyed chests):
@@ -43,9 +46,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   shows its next move (hit, guard, rage, heal, hex). End turn: burn ticks, then
   the foe moves, your Block soaks its hits, and you roll again.
 - **Starting weapon** (v1.21.0, the Warrior's; cover, under the levels; `og.dice.level.v1` `wpn`): the first card. Sword (any:
-  deal it; +1); Dual Swords (1-4: hit twice for the die; +: a 1-3 also blocks 2); Long Sword (3+: deal it; +: also takes
-  a 1: thrown, 6 damage, dodge every hit this turn, gone for the fight); Fire Sword (even: burn half the die; +: any die,
-  burn half +1; the sword lifts burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top). Opens: Sword always, Dual Swords
+  deal it; +1; ++ +2); Dual Swords (1-4: hit twice for the die; +: a 1-3 also blocks 2; ++ takes 1-5); Long Sword (v1.25.0:
+  1-5, deal the die, block `tot` minus it, tot 5 / + 6 / ++ 7; a 1 is thrown instead: 6 damage, dodge every hit this turn,
+  gone for the fight, no block); Fire Sword (even: burn half the die; +: any die, burn half +1; ++ half +2; the sword lifts
+  burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top).
+- **Locked weapon + boss upgrades** (v1.25.0, both classes): `D.locked(s, 0)` = `s.gear[0]` is `s.weapon`. It stays first in
+  `D.gearOrder`, `D.moveGear` refuses to move it or put a card above it, `D.take` refuses to drop it. `winFight` on the floor 1
+  boss sets it + (`up: true`), on the floor 2 boss ++ (`up: 2`, `D.upLv`, the card's `up2` on top of `up`; `s.won.wup` drives the
+  "Sword+ !" line). Camps never offer it: `restOffer` keeps it in the seeded draw (as v1.24 had it before you upgraded it) and
+  skips a draw that hits it, so only those camps change. A v1.24 save past a boss gets its level on `D.restore`; one that dropped
+  its weapon has no lock. ++ of the bows: Short Bow three times, die +2; Long Bow first die +1; Crossbow 3-6, +1; Acid Bow +1. Opens: Sword always, Dual Swords
   after a run won, Long Sword after level 1 won, Fire Sword after level 2 won (`D.WEAPONS[].open` vs the best level won).
   Oiled Edge and Wolf Tooth work on any starting sword (Dual: +1 on the first hit; Fire: +1 burn).
 - **Classes** (v1.23.0; cover, above the weapons; `og.dice.level.v1` `cls`, the Warrior's pick `wpn`, the Archer's `bow`):
@@ -80,6 +90,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Corrode +2; +: +1 damage each). Numbers in `D.TUNE` (tuned with the sim). None of these are bow shots (Nock, Oiled Edge,
   Wolf Tooth: bows only).
 - **Class colours** and **light only** (v1.23.0): see DESIGN.md (Pip Climb). `D.cardCls(id)` says which class a card is.
+- **Type marks** (v1.25.0): a 4px strip (`tyStrip`, no shapes) and a 12px coloured shape after the name (`tyMark`, `.tym`);
+  fight cards with an 11+ letter name show the mark under the need tag (`.mk-r`). Long Sword is atk + def from its base.
 - **Card types** (v1.24.0): `D.cardTypes(g)` = the card's `types` (its + may have its own `up.types`), else `[kind]`; the first is
   the main one (`kind`). `D.TYPES` names them (Attack, Defense, Utility), `D.typesText(g)` says them. Two-type cards: Thorn Shield
   def+atk, Fang atk+def, Sling Stone atk+util, Dual Swords+ and Long Sword+ atk+def (Duck+ dodges and blocks: both Defense, one type).
@@ -154,6 +166,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Crossbow 31.4 / 4.0 (Long Bow, Acid Bow unchanged; Sword 24.8 / 4.6).
   v1.24.0 (Long Bow any number of dice, `D.LB_MORE` [1, 2]), 500 codes, L0 / L3: Long Bow 40.4 / 5.6% (was 26.0 / 1.6); Sword 24.8 / 4.6.
   Not tuned further (15.6 points over Sword at L0; the user decides).
+  v1.25.0 (locked weapon, + / ++ after bosses, Long Sword split, level 3 = 2 picks and 4 dice), 500 codes, runs won L0 / L3 / L4 / L5:
+  Sword 35.4 / 11.2 / 8.8 / 2.2% (was 24.8 / 4.6 / 2.0 / 0); Dual 33.2 / 11.4 / 8.0 / 1.4; Long Sword 18.2 / 2.6 / 2.2 / 0.2;
+  Fire 22.8 / 10.0 / 6.2 / 2.8; Short Bow 61.0 / 18.2 / 11.4 / 0; Long Bow 66.8 / 28.2 / 22.4 / 0; Crossbow 42.6 / 13.0 / 7.4 / 0;
+  Acid Bow 38.2 / 11.2 / 8.0 / 0. Not tuned (REPORT-v1.25.0.md).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`).
 

@@ -83,13 +83,12 @@
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
   // (attack a spike, defense a shield, utility a ring), split in two for a card that is both.
+  // v1.25.0: the strip is a thin 4px colour bar (no shapes); the shapes are a 12px mark after the name (tyMark).
   function tyStrip(types) {
-    return '<span class="ty' + (types.length > 1 ? ' two' : '') + '" aria-hidden="true">' + types.map(function (t) {
-      return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>';
-    }).join('') + '</span>';
+    return '<span class="ty' + (types.length > 1 ? ' two' : '') + '" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"></i>'; }).join('') + '</span>';
   }
-  function tyTags(types) {
-    return '<span class="tytags" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>'; }).join('') + '</span>';
+  function tyMark(types) {
+    return '<span class="tym" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>'; }).join('') + '</span>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(m) {
@@ -269,7 +268,8 @@
         ' aria-label="' + esc(l.name + (open ? '' : ', locked: win level ' + (l.n - 1) + ' first')) + '">' + (open ? (l.zen ? 'Zen' : l.n) : ic('lock')) + '</button>';
     }).join('');
     var l = D.LEVELS[pick];
-    $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '');
+    $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '') +
+      (l.n >= 2 && !l.zen ? ' <span class="muted">In all: ' + esc(D.levelSum(l.n).join(', ')) + '.</span>' : '');   // v1.25.0: the levels add up
     $('new-sub').textContent = l.n ? l.name + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
   }
   function renderClasses() {
@@ -515,6 +515,7 @@
       f.dice.forEach(function (x) { if (x.on === c) { on = x; ons.push(x); } });
       var frozen = f.frozen === c, thrown = !!(f.thrown && f.thrown[c]);
       var cls = 'eq k-' + cd.kind + ' ty-' + cd.types.join(' ty-') + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
+      if (cd.name.length >= 11) cls += ' mk-r';   // v1.25.0: a long name puts its type mark under the need box
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : '';
       if (step && step.card === g.id && tutRolled) cls += ' tut-on';
@@ -538,7 +539,7 @@
       var tagT = thrown ? '<span class="tagline">Thrown: gone this fight</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c);
       h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + '), takes ' + D.needText(need) + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' : '') + (pv ? ', ' + pv : '')) + '">' +
-        tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + '</b><span class="need">' + D.needText(need) + '</span></span>' +
+        tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need">' + D.needText(need) + '</span>' + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
     });
     $('gear').innerHTML = h;
@@ -809,7 +810,9 @@
       if (w.key) got.push('+1 key');
       got.push('+' + w.hp + ' max health');
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
-        '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>';
+        '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
+        // v1.25.0: the boss made your starting weapon + (floor 1) or ++ (floor 2).
+        (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText({ id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
     } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
     else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
     else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.UP_COST + ' gold. You have ' + s.gold + ' gold.</small>';
@@ -820,13 +823,15 @@
       return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
         (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text)) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up') && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
-        '<span><b>' + esc(t.name) + '</b><span>' + esc(no || t.text) + '</span></span></button>';
+        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || t.text) + '</span></span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
     $('drop').hidden = !needDrop;
     if (needDrop) {
       $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
         var g = s.gear[i], c = D.card(g);
+        // v1.25.0: the starting weapon cannot be dropped.
+        if (D.locked(s, i)) return '<button type="button" class="chip locked" disabled aria-label="' + esc(c.name) + ', your starting weapon: locked">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + ic('lock') + '</button>';
         return '<button type="button" class="chip" data-drop="' + i + '" aria-pressed="' + (i === dropSel) + '">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</button>';
       }).join('');
     }
@@ -863,13 +868,16 @@
   function renderGearSheet() {
     var s = S, o = D.gearOrder(s), n = o.length;
     $('gorder').innerHTML = o.map(function (c, p) {
-      var g = s.gear[c], cd = D.card(g), nm = esc(cd.name);
+      var g = s.gear[c], cd = D.card(g), nm = esc(cd.name), lock = D.locked(s, c), top = D.locked(s, 0) ? 1 : 0;
+      var head = '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + tyMark(cd.types) + '</b><span class="need">' + D.needText(D.needOf(s, c)) + '</span></span>' +
+        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + (lock ? ', your starting weapon, locked first' : '') + '. </span>' + esc(D.cardText(g)) + '</span></span>';
+      // v1.25.0: the starting weapon is locked first: a lock instead of the dots, no move buttons.
+      if (lock) return '<li class="gitem locked" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
+        '<span class="gi-lock" aria-hidden="true">' + ic('lock') + '</span>' + head + '<span class="gi-mv"><span class="gi-lockt">Locked</span></span></li>';
       return '<li class="gitem' + (gearDrag && gearDrag.p === p ? ' dragging' : '') + '" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
-        '<span class="grip" data-grip="' + p + '" aria-hidden="true">' + ic('grip') + '</span>' +
-        '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + '</b><span class="need">' + D.needText(D.needOf(s, c)) + '</span></span>' +
-        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + '. </span>' + esc(D.cardText(g)) + '</span></span>' +
+        '<span class="grip" data-grip="' + p + '" aria-hidden="true">' + ic('grip') + '</span>' + head +
         '<span class="gi-mv">' +
-        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="up"' + (p === 0 ? ' disabled' : '') + ' aria-label="Move ' + nm + ' up">' + ic('up') + '</button>' +
+        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="up"' + (p <= top ? ' disabled' : '') + ' aria-label="Move ' + nm + ' up">' + ic('up') + '</button>' +
         '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="down"' + (p === n - 1 ? ' disabled' : '') + ' aria-label="Move ' + nm + ' down">' + ic('down') + '</button>' +
         '</span></li>';
     }).join('');
@@ -896,10 +904,18 @@
     return items.length ? at : -1;
   }
   // Card names on How to play (v1.24.0): the type tags in front, from the card data.
+  // Danger levels on How to play (v1.25.0): each level's own rule and everything in effect, from D.LEVELS.
+  function howtoLevels() {
+    var tb = $('howto-levels');
+    if (!tb) return;
+    tb.innerHTML = D.LEVELS.map(function (l) {
+      return '<tr><td>' + esc(l.zen ? 'Zen' : String(l.n)) + '</td><td>' + esc(l.rule) + '</td><td>' + esc(D.levelSum(l.n).join(', ')) + '</td><td>' + (l.zen ? 'no score' : '\u00d7' + l.mult) + '</td></tr>';
+    }).join('');
+  }
   function howtoTypes() {
     Array.prototype.forEach.call(document.querySelectorAll('#howto th[data-card]'), function (th) {
-      if (th.querySelector('.tytags') || !D.CARDS[th.dataset.card]) return;
-      th.insertAdjacentHTML('afterbegin', tyTags(D.cardTypes(th.dataset.card)));
+      if (th.querySelector('.tym') || !D.CARDS[th.dataset.card]) return;
+      th.insertAdjacentHTML('beforeend', tyMark(D.cardTypes(th.dataset.card)));
       th.insertAdjacentHTML('beforeend', '<span class="sr-only"> (' + esc(D.typesText(th.dataset.card)) + ')</span>');
     });
   }
@@ -1177,6 +1193,7 @@
   document.addEventListener('pointermove', function (e) {
     if (!gearDrag || e.pointerId !== gearDrag.id) return;
     var to = gearAt(e.clientY);
+    if (to === 0 && D.locked(S, 0)) to = 1;   // v1.25.0: nothing goes above the locked weapon
     if (to >= 0 && to !== gearDrag.p) moveGear(gearDrag.p, to);
   });
   function gearDrop(e) {
@@ -1262,6 +1279,7 @@
 
   // ---- start ----
   howtoTypes();
+  howtoLevels();
   load();
   startClock();
   if (live()) {

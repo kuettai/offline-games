@@ -520,13 +520,13 @@ async function drag(page, from, to) {
     if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     check(await page.locator('#levels button:disabled').count() === 2, 'level 2 won: levels 0-3 and Zen open');
     await page.click('#levels button[data-lv="3"]');
-    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('3 dice') && (await page.textContent('#daily-code')).startsWith('R3S-'), 'level 3 picked: its rule shows; the Daily code reads R3S-: ' + await page.textContent('#daily-code'));
+    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('2 picks, not 3') && (await page.textContent('#level-rule')).includes('In all: foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks') && (await page.textContent('#daily-code')).startsWith('R3S-'), 'level 3 picked: its rule and all in effect show; the Daily code reads R3S-: ' + await page.textContent('#daily-code'));
     await shot('dice-1-levels-light-390');
     await theme('dark'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await shot('dice-1-levels-dark-390'); await theme('light'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     await page.click('#new');
     await page.waitForSelector('#map.on');
     s = await S();
-    check(/^R3S-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 3 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 3 dice, 1 re-roll');
+    check(/^R3S-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 4 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 4 dice (v1.25.0), 1 re-roll');
     check((await page.textContent('#st-code')) === s.code, 'the status row shows the level code');
     // Artifacts under your health; tap one to read it; the Spyglass shows the move after next.
     await setRun(`s.arts = ['rabbit', 'spyglass', 'bone', 'lantern'];`);
@@ -639,7 +639,17 @@ async function drag(page, from, to) {
     check(await page.isHidden('#pz-restart'), 'Pause on the map: no restart');
     await page.click('#resume');
     await page.click('#go'); await page.waitForSelector('#fight.on');
-    await setRun(`s.gear[0].up = true; s.fight.dice[0].v = 1; s.fight.dice[0].on = -1; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.block = 0; s.fight.hp = 40; s.fight.max = 40;`);
+    // v1.25.0: a 4 deals 4 and blocks 1 (5 - 4); a 1 throws it, on the base sword too.
+    await setRun(`s.fight.dice[0].v = 1; s.fight.dice[0].on = -1; s.fight.dice[1].v = 4; s.fight.dice[1].on = -1; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.block = 0; s.fight.hp = 40; s.fight.max = 40;`);
+    await page.click('#tray .die[data-d="1"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4, block 1' && (await page.textContent('#gear .eq[data-c="0"] p')).includes("block 5\u2212X"), 'Long Sword preview on a 4: Deal 4, block 1');
+    await shot('v125-longsword-preview-4-light-390');
+    await page.click('#tray .die[data-d="1"]');
+    await page.click('#tray .die[data-d="0"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', 'Long Sword (base) preview on a 1: the throw');
+    await shot('v125-longsword-preview-1-light-390');
+    await page.click('#tray .die[data-d="0"]');
+    await setRun(`s.gear[0].up = true;`);
     const hp0 = (await S()).hp;
     await page.click('#tray .die[data-d="0"]');
     check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', 'Long Sword+ preview on a 1');
@@ -654,7 +664,7 @@ async function drag(page, from, to) {
     s = await S();
     check(s.restarts === 1 && s.fight.turn === 1 && !s.fight.thrown[0], 'Restart battle: back to turn 1, the Long Sword back');
     const w0 = await page.evaluate(() => Stats.summary('dice').sums.win_long || 0);
-    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 6; s.fight.dice[0].on = -1;`);
+    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 5; s.fight.dice[0].on = -1;`);
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
     await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
     const share = await page.textContent('#sharebox');
@@ -834,7 +844,7 @@ async function drag(page, from, to) {
     let sa = await S();
     check(sa.fight.dice.filter((x) => x.on < 0 && x.v === 4).length === 2 && sa.fight.cd[2] === 3, 'Split Arrow: a 4 gives a 4 and a copy 4; rests (ready on turn 3)');
     check(await page.locator('#gear .eq[data-c="2"] .slot.two .v').count() === 2, 'Split Arrow card shows the two dice');
-    check(await page.$$eval('#gear .eq .eq-h svg', (x) => x.every((e) => e.dataset.tint === 'archer' && getComputedStyle(e).color === 'rgb(47, 107, 58)')), 'Archer fight: every card icon is forest green');
+    check(await page.$$eval('#gear .eq .eq-h > svg', (x) => x.every((e) => e.dataset.tint === 'archer' && getComputedStyle(e).color === 'rgb(47, 107, 58)')), 'Archer fight: every card icon is forest green');
     await shot('dice-3-archer-split-light-390');
     await page.click('#tray .die[data-d="3"]'); await page.click('#gear .eq[data-c="3"]');
     sa = await S();
@@ -859,7 +869,12 @@ async function drag(page, from, to) {
     check(await tyOf() === '0:atk 1:def 2:util 3:atk', 'Warrior fight: Sword attack, Shield defense, Cleaver utility, Torch attack: ' + await tyOf());
     const tyc = await page.$$eval('#gear .eq .ty i', (x) => x.map((i) => getComputedStyle(i).backgroundColor).join(' '));
     check(tyc === 'rgb(184, 92, 0) rgb(36, 84, 138) rgb(107, 107, 102) rgb(184, 92, 0)', 'strip colours: orange attack, blue defense, grey utility: ' + tyc);
-    check(await page.$$eval('#gear .eq .ty i', (x) => x.every((i) => i.querySelector('use') && /#i-ty-(atk|def|util)$/.test(i.querySelector('use').getAttribute('href')))), 'every strip part has its tag shape');
+    // v1.25.0: a 4px strip with no shapes; the shape is a 12px mark after the name, in the type colour.
+    const slim = await page.$$eval('#gear .eq', (x) => x.map((e) => { const t = e.querySelector('.ty').getBoundingClientRect(), m = e.querySelector('.eq-h b .tym svg'); return Math.round(t.width) + ':' + !e.querySelector('.ty svg') + ':' + (m ? Math.round(m.getBoundingClientRect().width) + getComputedStyle(m.parentNode).color : '-'); }));
+    check(slim.join(' ') === '4:true:12rgb(184, 92, 0) 4:true:12rgb(36, 84, 138) 4:true:12rgb(107, 107, 102) 4:true:12rgb(184, 92, 0)', 'slim marks: 4px strips, no shape box, a 12px coloured mark by each name: ' + slim.join(' '));
+    check(await page.$$eval('#gear .eq .tym i', (x) => x.every((i) => i.querySelector('use') && /#i-ty-(atk|def|util)$/.test(i.querySelector('use').getAttribute('href')))), 'every mark has its type shape');
+    const eqH = await page.$$eval('#gear .eq', (x) => x.map((e) => Math.round(e.getBoundingClientRect().height)));
+    check(eqH.every((h) => h <= 150), 'card heights back near v1.23 (' + eqH.join(', ') + ' px)');
     check(await page.$$eval('#gear .eq', (x) => x.every((e) => /\((Attack|Defense|Utility)( and (Attack|Defense|Utility))?\)/.test(e.getAttribute('aria-label')))), 'each card says its type to a screen reader');
     await setRun(`s.gear.push({ id: 'thorns', up: false }); s.gear.push({ id: 'fang', up: true });`);
     check(await page.locator('#gear .eq .ty.two').count() === 2 && (await tyOf()).endsWith('4:def+atk 5:atk+def'), 'Thorn Shield and Fang+ split the strip in two: ' + await tyOf());
@@ -869,7 +884,8 @@ async function drag(page, from, to) {
     try { await page.emulateMedia({ contrast: 'more' }); } catch (e) { hc = false; }
     if (hc) {
       const hcs = await page.$$eval('#gear .eq .ty i', (x) => [...new Set(x.map((i) => getComputedStyle(i).backgroundColor))].join(' '));
-      check(hcs === 'rgb(17, 17, 17)' && await page.locator('#gear .eq .ty i use').count() === 8, 'high contrast: ink strips, shapes still there: ' + hcs);
+      const hcm = await page.$$eval('#gear .eq .tym i', (x) => [...new Set(x.map((i) => getComputedStyle(i).color))].join(' '));
+      check(hcs === 'rgb(17, 17, 17)' && hcm === 'rgb(17, 17, 17)' && await page.locator('#gear .eq .eq-h b .tym i use').count() === 8, 'high contrast: ink strips and ink marks, the shapes tell the types: ' + hcs + ' / ' + hcm);
       await page.emulateMedia({ contrast: 'no-preference' });
     } else check(true, 'high contrast: not emulated by this Playwright (skipped)');
     // The Archer: Long Bow attack, Duck / Trap / Step Back defense, Nock utility.
@@ -886,41 +902,49 @@ async function drag(page, from, to) {
     await page.click('#map-gear'); await page.waitForSelector('#gearsheet.on');
     const gnames = () => page.$$eval('#gorder .gitem', (x) => x.map((e) => e.dataset.id).join());
     check(await gnames() === 'longbow,dodge,trap,step,nock' && await page.locator('#gorder .gitem .ty').count() === 5, 'Gear screen: the 5 cards in order, with type strips');
-    for (let k = 4; k > 0; k--) await page.click(`#gorder [data-mv="${k}"][data-dir="up"]`);
-    check(await gnames() === 'nock,longbow,dodge,trap,step', 'Nock moved to the top by its up button 4 times: ' + await gnames());
-    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label')) === 'Move Nock down' && (await page.textContent('#gorder-live')) === 'Nock: 1 of 5.',
-      'at the top, focus goes to Nock\u2019s down button; the status says 1 of 5');
+    // v1.25.0: the Long Bow is locked first: a lock, no dots, no move buttons; Duck's up button is off.
+    check(await page.locator('#gorder .gitem.locked[data-p="0"] .gi-lock svg').count() === 1 && await page.locator('#gorder .gitem[data-p="0"] .grip, #gorder .gitem[data-p="0"] .btn.mv').count() === 0 &&
+      await page.isDisabled('#gorder [data-mv="1"][data-dir="up"]'), 'Gear screen: the starting bow is locked first (lock icon, no moves)');
+    for (let k = 4; k > 1; k--) await page.click(`#gorder [data-mv="${k}"][data-dir="up"]`);
+    check(await gnames() === 'longbow,nock,dodge,trap,step', 'Nock moved up to just under the locked bow, 3 taps: ' + await gnames());
+    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label')) === 'Move Nock down' && (await page.textContent('#gorder-live')) === 'Nock: 2 of 5.',
+      'at the top it can go, focus goes to Nock\u2019s down button; the status says 2 of 5');
     await page.keyboard.press('Enter');
-    check(await gnames() === 'longbow,nock,dodge,trap,step', 'keyboard: Enter on the focused button moves Nock down');
-    // Drag by the dots: Duck to the top.
+    check(await gnames() === 'longbow,dodge,nock,trap,step', 'keyboard: Enter on the focused button moves Nock down');
+    // Drag by the dots: Nock to the very top lands just under the locked bow.
     const g2 = await page.locator('#gorder .gitem[data-p="2"] .grip').boundingBox(), g0 = await page.locator('#gorder .gitem[data-p="0"]').boundingBox();
     await page.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2); await page.mouse.down();
     await page.mouse.move(g2.x + g2.width / 2, g0.y + 4, { steps: 8 }); await page.mouse.up();
-    check(await gnames() === 'dodge,longbow,nock,trap,step', 'drag: Duck dragged to the top: ' + await gnames());
+    check(await gnames() === 'longbow,nock,dodge,trap,step', 'drag: Nock dragged to the top stops under the locked bow: ' + await gnames());
     let sg = await S();
-    check(JSON.stringify(sg.order) === '[1,0,4,2,3]' && sg.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'saved as s.order; the gear itself keeps the order you got it');
+    check(JSON.stringify(sg.order) === '[0,4,1,2,3]' && sg.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'saved as s.order; the gear itself keeps the order you got it');
     await shot('v124-gear-order-light-390');
+    await shot('v125-gear-locked-light-390');
     await page.click('#gs-done'); await page.waitForSelector('#map.on');
-    check(await page.$$eval('#gearline .chip', (x) => x.map((e) => e.textContent).join()) === 'Duck,Long Bow,Nock,Trap,Step Back', 'map gear chips follow the order');
+    check(await page.$$eval('#gearline .chip', (x) => x.map((e) => e.textContent).join()) === 'Long Bow,Nock,Duck,Trap,Step Back', 'map gear chips follow the order');
     // Saved: a reload keeps it; the fight shows the cards in this order and they work.
     await setRun(`Dice.startFight(s, 'rat', 0, false, false); s.fight.dice = [{ v: 6, on: -1 }, { v: 3, on: -1 }, { v: 2, on: -1 }]; s.fight.hp = s.fight.max = 40;`);
-    check(await page.$$eval('#gear .eq', (x) => x.map((e) => e.dataset.c).join()) === '1,0,4,2,3', 'fight: cards in the saved order (Duck first)');
+    check(await page.$$eval('#gear .eq', (x) => x.map((e) => e.dataset.c).join()) === '0,4,1,2,3', 'fight: cards in the saved order (the bow first, then Nock)');
     check(!(await page.isVisible('#map-gear')) && !(await page.isVisible('#gearsheet')), 'no Gear button or list in a fight');
-    await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq >> nth=1');
-    check((await S()).fight.hp === 37, 'fight: the 2nd card shown (Long Bow) takes the die: 3 damage');
+    await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq >> nth=0');
+    check((await S()).fight.hp === 37, 'fight: the 1st card shown (Long Bow) takes the die: 3 damage');
     await shot('v124-fight-order-light-390');
     // The camp: a Gear button too.
     await setRun(`s.fight = null; s.phase = 'rest'; s.snapTurn = s.snapFight = null; s.offer = [{ t: 'rest', n: 8 }, { t: 'up', id: 'nock', cost: 20 }, { t: 'train', n: 3 }];`);
     check(await page.isVisible('#pk-gear') && await page.locator('#picks .pick.typed').count() === 1, 'camp: a Gear button; the upgrade shows its strip');
     await page.click('#pk-gear'); await page.waitForSelector('#gearsheet.on');
-    await page.click('#gorder [data-mv="0"][data-dir="down"]');
+    await page.click('#gorder [data-mv="1"][data-dir="down"]');
     await page.keyboard.press('Escape'); await page.waitForSelector('#pick.on');
     check(JSON.stringify((await S()).order) === '[0,1,4,2,3]' && await page.evaluate(() => document.activeElement && document.activeElement.id) === 'pk-gear', 'camp: moved, Escape goes back to the camp, focus on Gear');
     // How to play: every card name in the tables has its type tags; the legend is there.
-    const howTy = await page.$$eval('#howto th[data-card]', (x) => x.map((th) => th.dataset.card + ':' + [...th.querySelectorAll('.tytags i')].map((i) => i.className.replace('ty-', '')).join('+')));
+    const howTy = await page.$$eval('#howto th[data-card]', (x) => x.map((th) => th.dataset.card + ':' + [...th.querySelectorAll('.tym i')].map((i) => i.className.replace('ty-', '')).join('+')));
     const want = await page.evaluate((ids) => ids.map((id) => id + ':' + Dice.cardTypes(id).join('+')), howTy.map((t) => t.split(':')[0]));
     check(howTy.length >= 26 && JSON.stringify(howTy) === JSON.stringify(want), 'How to play: ' + howTy.length + ' card names carry their type tags');
-    check(await page.locator('#howto-types .tyl i').count() === 3, 'How to play: the card type legend');
+    check(await page.locator('#howto-types .tyl .tym i').count() === 3, 'How to play: the card type legend');
+    // v1.25.0: the Danger levels table, from D.LEVELS, each level's rule and all in effect.
+    const lvRows = await page.$$eval('#howto-levels tr', (x) => x.map((r) => [...r.children].map((c) => c.textContent)));
+    check(lvRows.length === 7 && lvRows[3][1] === 'Rewards and chests show 2 picks, not 3.' && lvRows[3][2] === 'foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks, not 3' && lvRows[3][3] === '\u00d71.6' && lvRows[6][3] === 'no score',
+      'How to play: Danger levels table (7 rows; level 3 adds up): ' + JSON.stringify(lvRows[3]));
     await toCover();
   }
 
@@ -944,7 +968,7 @@ async function drag(page, from, to) {
   check(fit.sw <= 320, '320 px: no sideways scroll (' + fit.sw + ')');
   check(fit.tb <= fit.h + 2 && fit.endTop >= fit.trTop, '320 px: the dice row and End turn stay on screen together ' + JSON.stringify(fit));
   check(Math.round(fit.die) === 40 && fit.endW >= 44, '320 px: dice 40 px, End turn >= 44 px');
-  const tw = await sp.$$eval('#gear .eq .eq-h svg', (x) => x.map((e) => (e.dataset.tint || '-') + ':' + getComputedStyle(e).color).join(' '));
+  const tw = await sp.$$eval('#gear .eq .eq-h > svg', (x) => x.map((e) => (e.dataset.tint || '-') + ':' + getComputedStyle(e).color).join(' '));
   check(/^warrior:rgb\(138, 45, 31\)( warrior:rgb\(138, 45, 31\)){3}$/.test(tw), 'Warrior fight: the 4 card icons are brick red: ' + tw);
   check(await sp.$$eval('#gear .eq-h b', (x) => x.every((e) => getComputedStyle(e).color !== 'rgb(138, 45, 31)')), 'card names stay ink (tint on icons only)');
   // Tap-tap with touch at 320.
@@ -960,8 +984,8 @@ async function drag(page, from, to) {
   // v1.24.0 at 320: the type strips fit; the Gear list fits and moves a card.
   const sset = async (fn) => { await sp.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await sp.reload(); if (await sp.isVisible('#resume')) await sp.tap('#resume'); await sp.waitForTimeout(400); };
   await sset(`s.gear.push({ id: 'thorns', up: false });`);
-  const tfit = await sp.evaluate(() => ({ sw: document.documentElement.scrollWidth, ok: [...document.querySelectorAll('#gear .eq')].every((e) => { const r = e.getBoundingClientRect(), t = e.querySelector('.ty').getBoundingClientRect(); return t.width >= 9.5 && t.left >= r.left - 1.5 && t.height >= r.height - 2; }) }));
-  check(tfit.sw <= 320 && tfit.ok, '320 px: every card has its full-height type strip, no sideways scroll ' + JSON.stringify(tfit));
+  const tfit = await sp.evaluate(() => ({ sw: document.documentElement.scrollWidth, ok: [...document.querySelectorAll('#gear .eq')].every((e) => { const r = e.getBoundingClientRect(), t = e.querySelector('.ty').getBoundingClientRect(); return Math.round(t.width) === 4 && t.left >= r.left - 1.5 && t.height >= r.height - 2 && !!e.querySelector('.eq-h .tym'); }) }));
+  check(tfit.sw <= 320 && tfit.ok, '320 px: every card has its full-height 4px type strip and a name mark, no sideways scroll ' + JSON.stringify(tfit));
   const cutT = await sp.$$eval('#gear .eq-h b', (bs) => bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
   check(cutT.length === 0, '320 px with strips: every card name shows in full' + (cutT.length ? ': cut ' + cutT.join(', ') : ''));
   if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'v124-fight-types-warrior-light-320.png') });
@@ -1022,6 +1046,78 @@ async function drag(page, from, to) {
     await sp.screenshot({ path: path.join(SHOTS, 'dice-4-archer-reward-light-320.png') });
   }
   await small.close();
+
+  // ---- v1.25.0 at 390 and 320: slim marks, Long Sword split, the weapon going +, the locked weapon, level 3 picks, levels table ----
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const vshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const vplay = async (code) => {
+      await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
+    };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.tipA.v1', '1'); });
+    // Fight with slim marks: the Warrior (two-type Thorn Shield, Fang+) and the Archer.
+    await vplay('RS-00042');
+    await vset(`s.gear.push({ id: 'thorns', up: false }); s.gear.push({ id: 'fang', up: true }); s.order = null;`);
+    const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, strip: [...document.querySelectorAll('#gear .eq .ty')].map((t) => Math.round(t.getBoundingClientRect().width)).join(),
+      marks: [...document.querySelectorAll('#gear .eq')].map((e) => e.querySelectorAll('.eq-h b .tym svg').length).join(),
+      cut: [...document.querySelectorAll('#gear .eq-h b')].filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).length }));
+    check(m.sw <= W && m.strip === '4,4,4,4,4,4' && m.marks === '1,1,1,1,2,2' && m.cut === 0, W + ' px Warrior: 4px strips, one mark a type by each name (2 on two-type cards), names in full ' + JSON.stringify(m));
+    await vshot('v125-fight-warrior');
+    await vplay('RAL-00042');
+    check(await p.evaluate(() => document.documentElement.scrollWidth) <= W && await p.locator('#gear .eq .eq-h b .tym').count() === 5, W + ' px Archer: marks on all 5 cards');
+    await vshot('v125-fight-archer');
+    // Long Sword: preview 4 (deal 4, block 1) and 1 (the throw).
+    await vplay('RL-48213');
+    await vset(`s.fight.dice[0] = { v: 4, on: -1 }; s.fight.dice[1] = { v: 1, on: -1 };`);
+    await tapc('#tray .die[data-d="0"]');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4, block 1', W + ' px Long Sword 4: Deal 4, block 1');
+    await vshot('v125-longsword-preview-4');
+    await tapc('#tray .die[data-d="0"]'); await tapc('#tray .die[data-d="1"]');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', W + ' px Long Sword 1: the throw');
+    await vshot('v125-longsword-preview-1');
+    // The weapon goes + after the floor 1 boss: a short "Sword+ !" in the banner.
+    await vplay('RS-48213');
+    await vset(`s.at = 8; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
+    const wu = await p.evaluate(() => ({ t: (document.getElementById('pk-wup') || {}).textContent || '', up: window.__dice.get().gear[0].up }));
+    check(/^Sword\+ !/.test(wu.t) && wu.up === true, W + ' px: after the floor 1 boss the banner says Sword+ ! and the Sword is +: ' + JSON.stringify(wu));
+    await vshot('v125-weapon-up');
+    // The Gear list: the Sword is locked first; the drop list cannot drop it.
+    await vset(`s.phase = 'map'; s.offer = null; s.won = null; s.floor = 2; s.at = -1; s.path = [[0], []]; s.cleared = [[0], []];`);
+    await tapc('#map-gear'); await p.waitForSelector('#gearsheet.on');
+    check(await p.locator('#gorder .gitem.locked[data-id="sword"] .gi-lock').count() === 1 && (await p.textContent('#gorder .gitem[data-p="0"]')).includes('Sword+'), W + ' px Gear list: Sword+ locked first');
+    await vshot('v125-gear-locked');
+    await tapc('#gs-done');
+    await vset(`s.gear.push({ id: 'spear', up: false }, { id: 'bow', up: false }); s.order = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'fight', turns: 2, points: 120, gold: 10, key: false, hp: 2 }; s.offer = [{ t: 'gear', id: 'hammer' }, { t: 'heart' }];`);
+    await tapc('#picks .pick >> nth=0');
+    check(await p.locator('#drop-list .chip.locked[disabled]').count() === 1 && await p.locator('#drop-list .chip[data-drop="0"]').count() === 0, W + ' px: the drop list shows the Sword locked');
+    // Level 3: a reward shows 2 picks.
+    await vplay('R3S-48213');
+    await vset(`s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
+    check(await p.locator('#picks .pick').count() === 2 && (await p.evaluate(() => window.__dice.get().dice)) === 4, W + ' px level 3: 2 reward picks, 4 dice');
+    await vshot('v125-level3-reward');
+    // How to play: the Danger levels table; the glossary's too.
+    await p.evaluate(() => { document.getElementById('howto').open = true; });
+    await p.locator('.lvtable').scrollIntoViewIfNeeded();
+    check(await p.evaluate(() => document.documentElement.scrollWidth) <= W, W + ' px: the levels table fits');
+    await vshot('v125-howto-levels', '.lvtable');
+    const gl = await p.goto(GAME + 'glossary.html#levels').catch(() => null);
+    if (gl && gl.ok()) {
+      check((await p.textContent('#levels')).includes('All in effect') && (await p.textContent('#levels')).includes('2 reward picks, not 3'), W + ' px glossary: Danger levels with All in effect');
+      await vshot('v125-glossary-levels', '#levels');
+    } else check(true, 'glossary.html not built (run node tools/dice-glossary.js): skipped');
+    await cx.close();
+  }
 
   // ---- requests ----
   const external = [...requested].filter((u) => !u.startsWith(ORIGIN) && !u.startsWith('data:'));

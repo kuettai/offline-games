@@ -7,6 +7,16 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.25.0
+
+- **Pip Climb: slimmer type marks.** The wide strip with a shape box is now a thin 4 px coloured line down the card's left side (split in two for a two-type card), and the type shape is a small 12 px mark after the card name (orange spike Attack, blue shield Defense, grey ring Utility). Cards are back to about their v1.23 size at 320 and 390 px. High contrast: ink line and ink marks; the shapes tell the types apart.
+- **Pip Climb Warrior: Long Sword reworked.** Takes 1–5. The die and the block add up to 5: put a 4 on it to deal 4 and block 1; a 5 deals 5 and blocks 0. A **1 always throws it**: deal 6 and dodge every hit this turn, then it is gone for the fight (no block on a throw; this was the + power, now every Long Sword has it). Long Sword+ adds up to 6, Long Sword++ to 7 (still takes 1–5). The card says "Deal 4, block 1" before you drop the die.
+- **Pip Climb: your starting weapon is locked in.** It is always your first card: it cannot be moved in the Gear list (a lock shows), dropped, swapped or replaced. **It grows with you**: beat the floor 1 boss and it becomes + ("Sword+ !"), beat the floor 2 boss and it becomes ++. Camps no longer offer it. ++ forms: Sword deal +2; Dual Swords take 1–5; Long Sword adds up to 7; Fire Sword burns half +2; Short Bow three times, the die +2; Long Bow first die +1 too; Crossbow 3–6 and +1; Acid Bow +1 damage.
+- **Pip Climb: Danger level 3 changed.** You keep 4 dice at every level. Instead, at level 3 and up, every reward (fights, elites, bosses, keyed chests) shows 2 picks, not 3: the first 2 of the 3 the code makes. Camps keep their choices.
+- **Pip Climb: Danger levels table** in How to play and the glossary: each level's own rule, everything in effect (the levels add up), the points, plus elites (×1.5 health, hits +2; level 4: +2 more and one more elite a floor), the level 5 boss (gets up with a quarter of its health, hits +1) and the boss door (2 / 3 / 3 fights).
+- Same code, same map, foes, rolls and reward offers as v1.24.0, except: at a camp, a seeded upgrade pick that would have been your starting weapon is skipped and the next seeded pick shows instead (1205 of 2661 camps in a 600-code sample show one different upgrade); level 3+ rewards show the first 2 of the same 3. Saves carry on (a v1.24 run already past a boss gets its + or ++ on load).
+- `sw.js` `CACHE_VERSION` v1.25.0.
+
 ## v1.24.0
 
 - **Pip Climb: card types.** Every gear card (in fights, rewards, camps, the new Gear list, How to play and the glossary) has a strip down its left side with a tag shape: **Attack** orange with a spike (damage, burn), **Defense** blue with a shield (block, dodge, heal, slow the foe), **Utility** grey with a ring (change or keep dice, boost the next hit). A card that does two kinds splits the strip and shows both: Thorn Shield (Defense and Attack), Fang (Attack and Defense), Sling Stone (Attack and Utility), Dual Swords+ and Long Sword+ (Attack and Defense). In high contrast the strips turn ink and the shapes stay. Screen readers hear the type with the card name. The old coloured top rule on fight cards is gone.

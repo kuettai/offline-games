@@ -26,9 +26,11 @@ function ic(id) {
 }
 
 const C = D.CARDS;
-const card = (id, up) => D.card({ id: id, up: !!up });
+// up: 0 / 1 (+) / 2 (++, starting weapons only, v1.25.0).
+const lvUp = (up) => (up === 2 ? 2 : !!up);
+const card = (id, up) => D.card({ id: id, up: lvUp(up) });
 const takes = (id, up) => D.needText(card(id, up).need);
-const does = (id, up) => D.cardText({ id: id, up: !!up });
+const does = (id, up) => D.cardText({ id: id, up: lvUp(up) });
 // by: whose wins count ('' = any run; bows count Archer wins only).
 function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n === 0 ? 'Win ' + (by ? 'an ' + by : 'a ') + 'run' : 'Win level ' + n + (by ? ' as ' + by.trim() : ''); }
 function uses(id, up) {
@@ -42,6 +44,7 @@ function uses(id, up) {
 }
 function name(id) { return '<span class="nm">' + ic(C[id].icon) + esc(C[id].name) + '</span>'; }
 // Card types (v1.24.0): the game's tag shapes and colours, then the words; the + when it differs.
+// v1.25.0: the game's 12px coloured mark, no box.
 function tyOne(t) { used.add('i-ty-' + t); return '<i class="ty ty-' + t + '"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-' + t + '"/></svg></i>'; }
 function tyCell(id) {
   const a = D.cardTypes({ id }), b = D.cardTypes({ id, up: true });
@@ -70,11 +73,13 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
 // ---- Weapons ----
 let wb = '';
 D.CLASSES.forEach((k) => {
-  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Opens'],
+  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', '+ (floor 1 boss)', '++ (floor 2 boss)', 'Opens'],
     k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>', tyCell(w.id),
-      takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1), esc(does(w.id, 1)), opens(w.open, w.cls === 'archer' ? 'Archer' : '')]));
+      takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1) + ': ' + esc(does(w.id, 1)) + (uses(w.id, 1) ? '<div class="sub">' + esc(uses(w.id, 1)) + '</div>' : ''),
+      takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls === 'archer' ? 'Archer' : '')]));
 });
-section('weapons', 'Weapons per class', wb);
+section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
+  'It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it.</p>' + wb);
 
 // ---- Gear cards ----
 const weaponIds = new Set(D.WEAPONS.concat(D.BOWS).map((w) => w.id));
@@ -139,9 +144,18 @@ for (let f = 1; f <= D.FLOORS; f++) {
 section('foes', 'Foes and bosses', fb);
 
 // ---- Danger levels ----
-section('levels', 'Danger levels', '<p class="note">Each level keeps the rules before it. Re-rolls: at most ' + D.MAX_REROLLS + ' a fight.</p>' +
-  table(['Level', 'Code mark', 'Rule', 'Re-rolls', 'Score \u00d7'], D.LEVELS.map((l) => [esc(l.name), l.ch ? '<code>' + esc(l.ch) + '</code>' : '\u2013',
-    esc(l.rule), String(l.rr), l.zen ? 'no score' : String(l.mult)])));
+section('levels', 'Danger levels', '<p class="note">Each level keeps the rules before it and adds its own: the levels add up (All in effect). ' +
+  'Re-rolls: at most ' + D.MAX_REROLLS + ' a fight. ' + D.START_DICE + ' dice at every level.</p>' +
+  table(['Level', 'Code mark', 'Its rule', 'All in effect', 'Re-rolls', 'Score \u00d7'], D.LEVELS.map((l) => [esc(l.name), l.ch ? '<code>' + esc(l.ch) + '</code>' : '\u2013',
+    esc(l.rule), esc(D.levelSum(l.n).join(', ')), String(l.rr), l.zen ? 'no score' : String(l.mult)])) +
+  '<h3>Fixed numbers</h3>' + table(['What', 'Rule'], [
+    ['Elite', 'Health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT + '; level 4+: hits +' + D.L4_ELITE_HIT + ' more (+' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ') and one more elite a floor'],
+    ['Boss, level 5', 'Gets up once more with ' + D.PHASE2.hp * 4 + '/4 of its health; its hits +' + D.PHASE2.rage],
+    ['Boss door', 'Opens after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3 (the start fight and elites count)'],
+    ['Reward picks, level 3+', 'The first ' + D.REWARD_PICKS + ' of the 3 the code makes (fights, elites, chests, bosses; camps keep theirs)'],
+    ['Camp heal', '40% of max health; level 2+: 20%'],
+    ['Foe health', 'Floor \u00d7' + D.HP_MUL.join(' / ') + '; level 1+: \u00d71.2 more']
+  ]));
 
 // ---- Code formats ----
 const ex = [];
@@ -193,10 +207,11 @@ code { font-family: var(--mono); }
 .none { display: none; color: var(--muted); margin-top: 16px; }
 @media (max-width: 640px) { table { min-width: 600px; } .wrap { margin-inline: -12px; padding-inline: 12px; } }
 .gen { color: var(--muted); font-size: .75rem; margin-top: 32px; }
-.ty { display: inline-flex; width: 15px; height: 15px; align-items: center; justify-content: center; border-radius: 3px; color: var(--card); margin-right: 3px; vertical-align: -3px; }
-.ty svg { width: 10px; height: 10px; }
-.ty-atk { background: #b85c00; } .ty-def { background: var(--pencil); } .ty-util { background: #6b6b66; }
-@media (forced-colors: active) { .ty { forced-color-adjust: none; background: CanvasText; color: Canvas; } }
+.ty { display: inline-flex; width: 12px; height: 12px; margin-right: 3px; vertical-align: -1px; }
+.ty svg { width: 12px; height: 12px; }
+.ty-atk { color: #b85c00; } .ty-def { color: var(--pencil); } .ty-util { color: #6b6b66; }
+@media (prefers-contrast: more) { .ty { color: var(--fg); } }
+@media (forced-colors: active) { .ty { color: CanvasText; } }
 </style>
 </head>
 <body>

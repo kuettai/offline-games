@@ -128,7 +128,7 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 
 /* Gear cards: buttons, so a tap places the lifted die. */
 .gear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
-.eq { position: relative; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 8px 8px calc(var(--ty-w) + 7px);
+.eq { position: relative; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 8px 8px calc(var(--ty-w) + 5px);
   display: grid; gap: 4px; justify-items: center; text-align: center; min-width: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .eq-h { width: 100%; display: flex; align-items: center; gap: 5px; }
 .eq-h svg { width: 18px; height: 18px; flex: none; }
@@ -331,7 +331,7 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   .foe .art { width: 64px; height: 64px; }
   .foe h2 { font-size: 1.2rem; }
   .gear { gap: 6px; margin: 8px 0; }
-  .eq { padding: 5px 6px 6px calc(var(--ty-w) + 5px); gap: 3px; }
+  .eq { padding: 5px 6px 6px calc(var(--ty-w) + 3px); gap: 3px; }
   .slot { width: 46px; height: 46px; border-radius: 8px; }
   .slot.two span { width: 32px; height: 32px; }
   .eq-h b { font-size: .95rem; }
@@ -386,42 +386,69 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 @media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
 @media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }
 
-/* Card types (v1.24.0): a strip down the left of every gear card with a paper tag shape in it
-   (attack a spike, defense a shield, utility a ring). Two types: the strip splits in half.
-   Attack orange (not the foe red --spot, not the Warrior brick), defense the block blue --pencil,
-   utility grey. All >= 4.3:1 on --card, the paper tag >= 4.6:1 on each. High contrast: ink strips, the shapes still show. */
-:root { --ty-w: 14px; --ty-atk: #b85c00; --ty-def: var(--pencil); --ty-util: #6b6b66; }
+/* Card types (v1.24.0; v1.25.0 slim): a 4px coloured strip down the left of every gear card (split in two
+   for a two-type card) and a 12px type mark after the card name (attack a spike, defense a shield, utility a
+   ring). Attack orange (not the foe red --spot, not the Warrior brick), defense the block blue --pencil,
+   utility grey. All >= 4.3:1 on --card. High contrast: ink strip and marks; the mark shapes tell the types apart. */
+:root { --ty-w: 4px; --ty-atk: #b85c00; --ty-def: var(--pencil); --ty-util: #6b6b66; }
 .ty { position: absolute; left: -1px; top: -1px; bottom: -1px; width: var(--ty-w); display: flex; flex-direction: column;
   border-radius: var(--radius) 0 0 var(--radius); overflow: hidden; pointer-events: none; }
-.ty i, .tytags i, .tyl i { display: flex; justify-content: center; color: var(--card); }
-.ty i { flex: 1; align-items: flex-start; padding-top: 6px; }
+.ty i { flex: 1; }
 .ty.two i + i { border-top: 2px solid var(--card); }
-.ty svg, .tytags svg, .tyl svg { width: 10px; height: 10px; flex: none; }
-i.ty-atk { background: var(--ty-atk); }
-i.ty-def { background: var(--ty-def); }
-i.ty-util { background: var(--ty-util); }
-/* Small tags in text (How to play, the legend): 16px squares. */
-.tytags { display: inline-flex; gap: 2px; margin-right: 5px; vertical-align: -2px; }
-.tytags i, .tyl i { width: 15px; height: 15px; align-items: center; border-radius: 3px; }
-.tyl { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 600; color: var(--fg); }
+.ty i.ty-atk { background: var(--ty-atk); }
+.ty i.ty-def { background: var(--ty-def); }
+.ty i.ty-util { background: var(--ty-util); }
+/* The mark after a name (cards, picks, the Gear list, How to play): coloured shapes, no box. */
+.tym { display: inline-flex; gap: 1px; margin-left: 4px; vertical-align: 0; white-space: nowrap; }
+.tym i { display: block; }
+.tym svg, .eq-h .tym svg, .pick .tym svg { width: 12px; height: 12px; flex: none; display: block; padding: 0; border: 0; stroke: none; }
+.tym .ty-atk { color: var(--ty-atk); }
+.tym .ty-def { color: var(--ty-def); }
+.tym .ty-util { color: var(--ty-util); }
+.tyl { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-weight: 600; color: var(--fg); }
+.tyl .tym { margin-left: 0; }
 .tylegend { line-height: 1.6; }
 /* Reward and camp picks of a card: the same strip. */
-.pick.typed { padding-left: calc(var(--ty-w) + 10px); }
-.pick.typed[aria-pressed="true"] { padding-left: calc(var(--ty-w) + 9px); }
+.pick.typed { padding-left: calc(var(--ty-w) + 12px); }
+.pick.typed[aria-pressed="true"] { padding-left: calc(var(--ty-w) + 10px); }
 .pick .ty { left: -2px; top: -2px; bottom: -2px; }
 .pick[aria-pressed="true"] .ty { left: -3px; top: -3px; bottom: -3px; }
+/* The locked starting weapon (v1.25.0): a lock in the Gear list and the drop list. */
+.gi-lock { width: 44px; height: 44px; display: grid; place-items: center; color: var(--fg); }
+.gi-lock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.gi-mv .gi-lockt { font-size: .75rem; color: var(--muted); align-self: center; padding: 0 4px; }
+.chip.locked { opacity: .6; cursor: not-allowed; }
+.chip.locked svg + svg { margin-left: 2px; }
+/* Weapon up after a boss (v1.25.0): a short line in the reward banner. */
+.wup { display: flex; width: fit-content; align-items: center; gap: 4px; margin: 6px auto 0; padding: 2px 8px; border: 2px solid var(--fg); border-radius: 3px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem; background: var(--card); color: var(--fg); }
+.wup svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) { .wup { animation: wup .45s ease-out 1; } }
+@keyframes wup { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+/* Danger levels table (How to play, v1.25.0). */
+.lvtable td:first-child { white-space: nowrap; font-weight: 700; }
+.lvtable td:nth-child(2) { font-family: inherit; font-weight: 600; white-space: normal; }
+.lvtable td:nth-child(3) { min-width: 40%; }
 /* Long Bow (v1.24.0): any number of dice; the boxes wrap. */
 .slot.two.many { grid-auto-flow: row; display: flex; flex-wrap: wrap; justify-content: center; height: auto; min-height: 60px; align-content: center; max-width: 100%; }
 .slot.two.many span { width: 34px; height: 34px; }
-/* 360 and below: a 10px strip, so long names (Magic Quiver+) still fit in 2 lines. */
-@media (max-width: 360px) { :root { --ty-w: 10px; } .ty i { padding-top: 5px; } .ty svg { width: 8px; height: 8px; } .eq-h { gap: 3px; } }
+/* Fight cards carry the mark twice: after the name, and under the need box (.tym-r). The one after
+   the name shows; a long name (11+ letters: Fire Arrow+, Thorn Shield, Dual Swords++, .mk-r) shows the one under
+   the need box instead, so it keeps its 2 lines at 320. */
+.eq-r { display: contents; }
+.eq-h .tym-r { display: none; }
+.eq.mk-r .eq-h { align-items: flex-start; }
+.eq.mk-r .eq-h b .tym { display: none; }
+.eq.mk-r .eq-r { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.eq.mk-r .eq-h .tym-r { display: inline-flex; margin: 0 1px 0 0; }
+@media (max-width: 360px) { .eq-h { gap: 3px; } .tym { margin-left: 3px; } }
 @media (max-width: 360px) { .slot.two.many span { width: 28px; height: 28px; font-size: .8rem; } .slot.two.many { min-height: 46px; gap: 3px; } }
 /* Gear order screen (v1.24.0). */
 .gearbtn { margin-bottom: 10px; }
 .gorder { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 8px; }
 .gitem { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px;
-  padding: 4px 6px 4px calc(var(--ty-w) + 2px); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
-.gitem.dragging { border: 2px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 3px 5px 3px calc(var(--ty-w) + 1px); box-shadow: 0 3px 0 var(--line); }
+  padding: 4px 6px 4px calc(var(--ty-w) + 4px); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.gitem.dragging { border: 2px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 3px 5px 3px calc(var(--ty-w) + 3px); box-shadow: 0 3px 0 var(--line); }
 .gitem.dragging .ty { left: -2px; top: -2px; bottom: -2px; }
 .grip { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .grip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-linecap: round; }
@@ -434,10 +461,12 @@ i.ty-util { background: var(--ty-util); }
 .gi-mv svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 360px) { .gitem { grid-template-columns: 36px minmax(0, 1fr) auto; } .grip { width: 36px; } .gi-mv { flex-direction: column; } }
 @media (prefers-contrast: more) {
-  .ty i, .tytags i, .tyl i { background: var(--fg) !important; }
+  .ty i { background: var(--fg) !important; }
+  .tym i { color: var(--fg) !important; }
 }
 @media (forced-colors: active) {
-  .ty, .tytags, .tyl i { forced-color-adjust: none; }
-  .ty i, .tytags i, .tyl i { background: CanvasText !important; color: Canvas; }
+  .ty { forced-color-adjust: none; }
+  .ty i { background: CanvasText !important; }
+  .tym i { color: CanvasText !important; }
   .ty.two i + i { border-top-color: Canvas; }
 }

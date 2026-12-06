@@ -293,11 +293,11 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
             <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
         </ol>
-        <p class="muted tylegend" id="howto-types"><b>Card types.</b> A strip down the left of each card says what it does:
-          <span class="tyl"><i class="ty-atk"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-atk"/></svg></i>Attack</span> (orange, a spike: damage, burn),
-          <span class="tyl"><i class="ty-def"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-def"/></svg></i>Defense</span> (blue, a shield: block, dodge, heal, slow the foe),
-          <span class="tyl"><i class="ty-util"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-util"/></svg></i>Utility</span> (grey, a ring: change or save dice, boost the next hit).
-          A card that does two shows both, split in half (Thorn Shield: Defense and Attack). <b>Gear</b> on the map or at a camp: change the order of your cards.</p>
+        <p class="muted tylegend" id="howto-types"><b>Card types.</b> A thin colour line down the left of each card, and a small mark after its name, say what it does:
+          <span class="tyl"><span class="tym"><i class="ty-atk"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-atk"/></svg></i></span>Attack</span> (orange, a spike: damage, burn),
+          <span class="tyl"><span class="tym"><i class="ty-def"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-def"/></svg></i></span>Defense</span> (blue, a shield: block, dodge, heal, slow the foe),
+          <span class="tyl"><span class="tym"><i class="ty-util"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-util"/></svg></i></span>Utility</span> (grey, a ring: change or save dice, boost the next hit).
+          A card that does two shows both, and its line is split in half (Thorn Shield: Defense and Attack). <b>Gear</b> on the map or at a camp: change the order of your cards.</p>
         <p class="muted" id="howto-cls"><b>Pick a class</b> on the start screen, above the weapons: <b>Warrior</b> or <b>Archer</b>. The Archer opens when you win a run. Here you see the class you picked; in a run, the class of the run.</p>
         <section class="howto-cls" data-class="warrior" aria-labelledby="howto-warrior">
         <h3 class="howto-h" id="howto-warrior">The Warrior</h3>
@@ -314,12 +314,13 @@
         <table class="utable" aria-label="Starting weapons">
           <thead><tr><th>Weapon</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die. +: deal 1 more.</td></tr>
-            <tr><th data-card="dual">Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 2.</td></tr>
-            <tr><th data-card="long">Long Sword</th><td>3+</td><td>Deal the die. +: also takes a 1: throw it for 6 and dodge every hit this turn, but it is gone for the rest of the fight.</td></tr>
-            <tr><th data-card="fire">Fire Sword</th><td>even</td><td>The foe burns half the die every turn (a 4 burns 2). +: takes any die, burns half +1. It lifts burn to 5 at most.</td></tr>
+            <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die. +: deal 1 more. ++: deal 2 more.</td></tr>
+            <tr><th data-card="dual">Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 2. ++: takes 1–5.</td></tr>
+            <tr><th data-card="long">Long Sword</th><td>1–5</td><td>Deal the die and block the rest of 5 (a 4 deals 4, blocks 1; a 5 blocks 0). A 1 is thrown instead: deal 6 and dodge every hit this turn, but it is gone for the rest of the fight (no block). +: the rest of 6. ++: the rest of 7.</td></tr>
+            <tr><th data-card="fire">Fire Sword</th><td>even</td><td>The foe burns half the die every turn (a 4 burns 2). +: takes any die, burns half +1. ++: half +2. It lifts burn to 5 at most.</td></tr>
           </tbody>
         </table>
+        <p class="muted"><b>Your starting weapon is yours for the run.</b> It is always your first card: you cannot move it, drop it or swap it. Beat the floor 1 boss and it becomes + (Sword+); beat the floor 2 boss and it becomes ++. Camps never offer to upgrade it.</p>
         <p class="muted"><b>Pick a weapon</b> on the start screen, under the levels. Sword is always open. Dual Swords open when you win a run, Long Sword when you win level 1, Fire Sword when you win level 2. A code with the weapon in it plays that weapon: RD-48213.</p>
         <p class="muted"><b>Heavy Hilt</b> (a curse, marked ✕): a run with Dual Swords starts with it. Every block you gain is 1 less. It takes an artifact slot and stays all run.</p>
         </section>
@@ -330,16 +331,17 @@
         <table class="utable" aria-label="Archer cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="short">Short Bow</th><td>1–4</td><td>Deal the die +1. Twice a turn. +: three times.</td></tr>
-            <tr><th data-card="longbow">Long Bow</th><td>any</td><td>Takes 1 or more dice a turn, one shot. The first die deals itself; each more die adds 1 (6, 1, 1 → 6 +1 +1 = 8). Weak, Corrode, Mark and Nock count once a shot. +: each more die adds 2.</td></tr>
-            <tr><th data-card="cross">Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+. Comes with Slow Crank (a curse).</td></tr>
-            <tr><th data-card="acid">Acid Bow</th><td>odd</td><td>Deal half the die (round up), then Corrode +1. +: any die; Corrode +2 on odd, +1 on even.</td></tr>
+            <tr><th data-card="short">Short Bow</th><td>1–4</td><td>Deal the die +1. Twice a turn. +: three times. ++: three times, the die +2.</td></tr>
+            <tr><th data-card="longbow">Long Bow</th><td>any</td><td>Takes 1 or more dice a turn, one shot. The first die deals itself; each more die adds 1 (6, 1, 1 → 6 +1 +1 = 8). Weak, Corrode, Mark and Nock count once a shot. +: each more die adds 2. ++: the first die +1 too.</td></tr>
+            <tr><th data-card="cross">Crossbow</th><td>4+</td><td>Deal the die straight through the foe’s Guard. +: takes 3+. ++: takes 3+, deals 1 more. Comes with Slow Crank (a curse).</td></tr>
+            <tr><th data-card="acid">Acid Bow</th><td>odd</td><td>Deal half the die (round up), then Corrode +1. +: any die; Corrode +2 on odd, +1 on even. ++: the same, deals 1 more.</td></tr>
             <tr><th data-card="dodge">Duck</th><td>6</td><td>One hit of the foe’s next move misses you (a move that hits twice still lands once). Then it rests 2 turns. +: takes 5–6 and blocks 1.</td></tr>
             <tr><th data-card="trap">Trap</th><td>1–2</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. Then it rests 2 turns. +: takes 1–3.</td></tr>
             <tr><th data-card="step">Step Back</th><td>1–3</td><td>Block that much of the next hit. +: takes 1–4.</td></tr>
             <tr><th data-card="nock">Nock</th><td>any</td><td>Your next bow shot, this turn or next, deals 1 more. +: 2 more.</td></tr>
           </tbody>
         </table>
+        <p class="muted"><b>Your bow is yours for the run.</b> It is always your first card and cannot be moved, dropped or swapped. It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it.</p>
         <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
         <p class="muted"><b>Slow Crank</b> (a curse, marked ✕): a run with the Crossbow starts with it. On the first turn of each fight you roll 1 fewer die. It takes an artifact slot and stays all run.</p>
         <p class="muted"><b>Pick a bow</b> on the start screen. Short Bow is always open. Only Archer wins count: Long Bow opens when you win a run as the Archer, Crossbow when you win level 1 as the Archer, Acid Bow when you win level 2 as the Archer. A code with the bow in it plays that bow.</p>
@@ -372,7 +374,12 @@
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted">Each card takes one die a turn (some say twice). A foe’s Guard soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>
         <p class="muted"><b>Artifacts</b> come from elites, bosses and chests. They work all the time and take no gear slot; you hold up to 5. Tap one under your health to read it.</p>
-        <p class="muted"><b>Danger levels.</b> Win a run to open the next level. Each keeps the rules before it and adds one: 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 start with 3 dice; 4 elites hit harder, one more elite a floor; 5 no re-rolls, bosses get up once more. Points ×1.2 to ×2. Zen: you cannot lose, no score.</p>
+        <p class="muted"><b>Danger levels.</b> Win a run to open the next level. Each level keeps the rules before it and adds its own, so they add up:</p>
+        <table class="utable lvtable" aria-label="Danger levels">
+          <thead><tr><th>Level</th><th>Its rule</th><th>All in effect</th><th>Points</th></tr></thead>
+          <tbody id="howto-levels"></tbody>
+        </table>
+        <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 2 fights won on floor 1, 3 on floors 2 and 3. You roll 4 dice at every level.</p>
         <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did.</p>
         <button class="btn" id="practice" type="button">Practice fight</button>
       </div>

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.24.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.25.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.25.0', date: '2026-12-06', items: [
+      'Pip Climb: card types take less room. A thin coloured line on the left, and a small shape after the card name.',
+      'Pip Climb: the Long Sword takes 1-5. A 4 deals 4 and blocks 1 (they add up to 5). A 1 throws it: deal 6, dodge every hit.',
+      'Pip Climb: your starting weapon stays first and cannot be dropped. It becomes + after the floor 1 boss and ++ after the floor 2 boss.',
+      'Pip Climb: level 3 now keeps 4 dice, but rewards show 2 picks instead of 3. How to play has a table of what each level adds.'
+    ] },
     { version: 'v1.24.0', date: '2026-12-06', items: [
       'Pip Climb: every card has a coloured strip with a shape: orange spike for Attack, blue shield for Defense, grey ring for Utility. Cards that do two show both.',
       'Pip Climb: tap Gear on the map or at a camp to change the order of your cards. Drag them, or use the arrows. Fights show your cards in that order.',

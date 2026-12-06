@@ -56,12 +56,26 @@
     { n: 0, ch: '', name: 'Normal', rule: 'The base game. 2 re-rolls a fight.', rr: 2, mult: 1 },
     { n: 1, ch: '1', name: 'Level 1', rule: 'Foes have 20% more health.', rr: 2, mult: 1.2 },
     { n: 2, ch: '2', name: 'Level 2', rule: 'Camps heal half as much. 1 re-roll a fight.', rr: 1, mult: 1.4 },
-    { n: 3, ch: '3', name: 'Level 3', rule: 'You start with 3 dice, not 4.', rr: 1, mult: 1.6 },
+    { n: 3, ch: '3', name: 'Level 3', rule: 'Rewards and chests show 2 picks, not 3.', rr: 1, mult: 1.6 },   // v1.25.0 (was: start with 3 dice)
     { n: 4, ch: '4', name: 'Level 4', rule: 'Elites hit 2 harder, and each floor has one more elite.', rr: 1, mult: 1.8 },
     { n: 5, ch: '5', name: 'Level 5', rule: 'No re-rolls. Each boss gets up once more with a quarter of its health.', rr: 0, mult: 2 },
     { n: 6, ch: 'Z', name: 'Zen', rule: 'You cannot lose. Normal rules, no score, no Stats win.', rr: 2, mult: 0, zen: true }
   ];
   D.ZEN = 6;
+  // v1.25.0 level 3+: a reward, chest or boss pick shows the first REWARD_PICKS of the offers the seed makes (camps keep theirs).
+  D.REWARD_PICKS = 2;
+  // What is in effect at level n, all levels so far added up (How to play and the glossary).
+  D.levelSum = function (n) {
+    var lv = n === D.ZEN ? 0 : (n || 0), rr = D.LEVELS[n].rr, out = [];
+    if (lv >= 1) out.push('foes +20% health');
+    if (lv >= 2) out.push('camps heal half');
+    out.push(rr === 0 ? 'no re-rolls' : rr + (rr === 1 ? ' re-roll' : ' re-rolls') + ' a fight');
+    if (lv >= 3) out.push(D.REWARD_PICKS + ' reward picks, not 3');
+    if (lv >= 4) out.push('elites hit +' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ', 2 elites a floor');
+    if (lv >= 5) out.push('bosses get up once (' + Math.round(D.PHASE2.hp * 4) + '/4 health, hits +' + D.PHASE2.rage + ')');
+    if (n === D.ZEN) out.push('you cannot lose');
+    return out;
+  };
   // The rules level: Zen plays as Normal.
   function L(s) { return s.level === D.ZEN ? 0 : (s.level || 0); }
   D.rulesLevel = L;
@@ -76,7 +90,7 @@
   D.WEAPONS = [
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
     { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs 1 on each hit.' },
-    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 3+. Deal the die. Its + takes a 1: throw it for 6 and dodge every hit.' },
+    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit.' },
     { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, rule: 'Takes an even die. Burn half of it each turn.' }
   ];
   D.WEAPONS.forEach(function (w) { w.cls = 'warrior'; });
@@ -143,7 +157,7 @@
   // per: uses a turn; once: once a fight. kind: atk, def or util (the card's main type);
   // types (v1.24.0): every type a card is, when it is more than one (Thorn Shield: def + atk). up.types: the +'s.
   var CARDS = {
-    sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', up: { add: 1, text: 'Deal {v}+1 damage' } },
+    sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', up: { add: 1, text: 'Deal {v}+1 damage' }, up2: { add: 2, text: 'Deal {v}+2 damage' } },
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     cleaver:  { name: 'Cleaver', icon: 'split', kind: 'util', need: [2, 6], text: 'Cut a die in two', up: { per: 2, text: 'Cut a die in two, twice a turn' } },
     torch:    { name: 'Torch', icon: 'fire', kind: 'atk', need: [6, 6], once: true, text: 'Burn 2 each turn', up: { need: [5, 6] } },
@@ -160,15 +174,19 @@
     fang:     { name: 'Fang', icon: 'fang', kind: 'atk', types: ['atk', 'def'], need: [4, 6], text: 'Deal {v}, heal 2', up: { add: 2, text: 'Deal {v}, heal 4' } },
     thorns:   { name: 'Thorn Shield', icon: 'thorns', kind: 'def', types: ['def', 'atk'], need: [1, 2], text: 'Block {v} and deal {v}', up: { need: [1, 3] } },
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
-    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 2' } },
-    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', need: [3, 6], text: 'Deal {v} damage', up: { need: [1, 3, 4, 5, 6], types: ['atk', 'def'], text: 'Deal {v}. A 1: throw it for 6, dodge all hits' } },
-    fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' } },
+    // v1.25.0: the starting weapon is locked in slot 1 and goes + after the floor 1 boss, ++ after the
+    // floor 2 boss (up2: the ++'s changes, on top of up). Camps never offer it.
+    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 2' }, up2: { need: [1, 5] } },
+    // v1.25.0 Long Sword: the die and the block add up to tot (5; +: 6; ++: 7). A 1 is thrown instead (no block).
+    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits',
+      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits' } },
+    fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' }, up2: { text: 'Burn half of {v} +2 each turn' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
-    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}+1, twice a turn', up: { per: 3, text: 'Deal {v}+1, three times a turn' } },
+    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}+1, twice a turn', up: { per: 3, text: 'Deal {v}+1, three times a turn' }, up2: { add: 1, text: 'Deal {v}+2, three times a turn' } },
     // v1.24.0 Long Bow: any number of dice a turn make one shot (many). See D.LB_MORE.
-    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 99, many: true, text: 'Deal {v}. Each more die: +1', up: { text: 'Deal {v}. Each more die: +2' } },
-    cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', up: { need: [3, 6] } },
-    acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' } },
+    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 99, many: true, text: 'Deal {v}. Each more die: +1', up: { text: 'Deal {v}. Each more die: +2' }, up2: { add: 1, text: 'Deal {v}+1. Each more die: +2' } },
+    cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', up: { need: [3, 6] }, up2: { add: 1, text: 'Deal {v}+1, through Guard' } },
+    acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' }, up2: { add: 1, text: 'Deal half of {v} +1. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', need: [1, 2], cool: true, text: 'Foe Weak 2: its hits deal 1 less', up: { need: [1, 3] } },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
@@ -212,10 +230,15 @@
     return 'warrior';
   };
 
+  // g.up: false, true (+) or 2 (++, v1.25.0: only a starting weapon, after the floor 2 boss).
+  function upLv(g) { return g.up === 2 && CARDS[g.id].up2 ? 2 : g.up ? 1 : 0; }
+  D.upLv = upLv;
   function cardOf(g) {
-    var c = CARDS[g.id], u = g.up ? c.up : {};
-    return { id: g.id, up: !!g.up, name: c.name + (g.up ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
-      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
+    var c = CARDS[g.id], lv = upLv(g), u = {}, k;
+    if (lv) for (k in c.up) u[k] = c.up[k];
+    if (lv === 2) for (k in c.up2) u[k] = c.up2[k];
+    return { id: g.id, up: !!g.up, lv: lv, name: c.name + (lv === 2 ? '++' : lv ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
+      need: u.need || c.need, per: u.per || c.per || 1, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       text: (u.text || c.text) };
   }
@@ -402,7 +425,7 @@
     return {
       v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, cls: c.cls, weapon: c.weapon, rules: c.rules,
       floor: 1, at: -1, path: [[]], phase: 'map',
-      hp: k.hp, maxHp: k.hp, dice: (c.level !== D.ZEN && c.level >= 3) ? D.START_DICE - 1 : D.START_DICE,
+      hp: k.hp, maxHp: k.hp, dice: D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice)
       // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
       arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : [], boneUsed: false,
       gear: [c.weapon].concat(k.kit).map(function (id) { return { id: id, up: false }; }),
@@ -422,8 +445,13 @@
     var n = s.gear.length, out = [];
     (Array.isArray(s.order) ? s.order : []).forEach(function (i) { if (i === (i | 0) && i >= 0 && i < n && out.indexOf(i) < 0) out.push(i); });
     for (var i = 0; i < n; i++) if (out.indexOf(i) < 0) out.push(i);
+    if (D.locked(s, 0) && out[0] !== 0) { out.splice(out.indexOf(0), 1); out.unshift(0); }   // v1.25.0: the locked weapon is always first
     return out;
   };
+  // v1.25.0: the starting weapon is locked in the first gear slot (s.gear[0]; it was put there by
+  // newRun and nothing goes before it). It cannot be moved, dropped or swapped, and camps never offer it.
+  // A v1.24 save that dropped it has no lock.
+  D.locked = function (s, i) { return i === 0 && !!s.gear && !!s.gear[0] && s.gear[0].id === s.weapon; };
   // '' or why the gear cannot be moved now (not in a fight).
   D.cantMoveGear = function (s) {
     if (!s || s.tut || ['map', 'reward', 'chest', 'rest'].indexOf(s.phase) < 0) return 'Not in a fight.';
@@ -434,6 +462,7 @@
     if (D.cantMoveGear(s)) return false;
     var o = D.gearOrder(s);
     if (!(from >= 0 && from < o.length && to >= 0 && to < o.length) || from === to) return false;
+    if (D.locked(s, 0) && (from === 0 || to === 0)) return false;   // the locked weapon stays first
     o.splice(to, 0, o.splice(from, 1)[0]);
     s.order = o;
     return true;
@@ -750,28 +779,30 @@
     }
     else if (id === 'dual') {
       // Two hits for the die (Oiled Edge adds 1 to the first); Weak takes 1 off each.
-      var d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v);
+      var d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v);   // ++ only widens the need (1-5)
       ev.push({ k: 'dmg', n: d1 + d2, hits: 2 });
       if (2 * v + edge >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
       if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, 2), total: f.pBlock });
     }
     else if (id === 'long') {
       if (v === 1) {
-        // Long Sword+: thrown like a javelin. 6 damage, no hit lands this turn, gone for the fight.
+        // A 1 (v1.25.0: on every Long Sword, was the + only): thrown like a javelin. 6 damage, no hit lands this turn, gone for the fight.
         f.thrown = f.thrown || {};
         f.thrown[c] = true;
         f.dodge = true;
         ev.push({ k: 'dmg', n: hitFoe(f, 6 + edge) });
         ev.push({ k: 'throw' });
       } else {
+        // v1.25.0: deal the die, block the rest of cd.tot (5; +: 6; ++: 7). A 5 on the base sword blocks 0.
         var ls = v + edge;
         ev.push({ k: 'dmg', n: hitFoe(f, ls) });
         if (ls >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+        if (cd.tot - v > 0) ev.push({ k: 'block', n: addBlock(s, f, cd.tot - v), total: f.pBlock });
       }
     }
     else if (id === 'fire') {
       // Burn stacks, but the Fire Sword never lifts it past D.FIRE_MAX (balance; the Torch's 2 can go on top).
-      var bn = Math.max(0, Math.min(Math.floor(v / 2) + (cd.up ? 1 : 0) + edge, D.FIRE_MAX + (f.torchB || 0) - f.burn));
+      var bn = Math.max(0, Math.min(Math.floor(v / 2) + cd.lv + edge, D.FIRE_MAX + (f.torchB || 0) - f.burn));
       f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn });
     }
     else if (id === 'shield' || id === 'buckler') { var bk = addBlock(s, f, v); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
@@ -834,7 +865,7 @@
     // Nock: the next shot (this turn or next) deals more; the Long Bow's 2nd die keeps the same shot's bonus.
     if (!(id === 'longbow' && f.lb[c] != null) && f.nock && f.nock.until >= f.turn) { f.nockOn = f.nock.n; f.nock = null; ev.push({ k: 'nocked', n: f.nockOn }); }
     else if (!(id === 'longbow' && f.lb[c] != null)) f.nockOn = 0;
-    edge += (f.nockOn || 0) + (D.BOW_PLUS[id] || 0);
+    edge += (f.nockOn || 0) + (D.BOW_PLUS[id] || 0) + cd.add;   // cd.add: a bow's ++ (v1.25.0)
     if (id === 'short') { n = v + edge; ev.push({ k: 'dmg', n: hitFoe(f, n) }); }
     else if (id === 'cross') { n = v + edge; ev.push({ k: 'dmg', n: pierceFoe(f, n), pierce: true }); }
     else if (id === 'acid') {
@@ -939,6 +970,11 @@
     if (!f.fixed) { s.maxHp += D.WIN_HP; heal(s, D.WIN_HP); }
     s.won = { foe: f.foe, kind: kind, turns: f.turn, points: D.POINTS[kind] + (fast ? D.POINTS.fast : 0), gold: gold, key: key, hp: f.fixed ? 0 : D.WIN_HP };
     if (f.fixed) { s.phase = 'tutdone'; return; }
+    // v1.25.0: a boss beaten (floor 1, 2) makes the starting weapon + then ++.
+    if (boss && s.floor < D.FLOORS && D.locked(s, 0)) {
+      var wg = s.gear[0], wl = Math.min(2, s.floor);
+      if (upLv(wg) < wl) { var wfrom = cardOf(wg).name; wg.up = wl === 2 ? 2 : true; s.won.wup = { from: wfrom, to: cardOf(wg).name, id: wg.id }; ev.push({ k: 'wup', to: s.won.wup.to }); }
+    }
     s.snapTurn = s.snapFight = null;
     if (boss && s.floor === D.FLOORS) { s.fight = null; endRun(s, true); return; }
     s.phase = 'reward';
@@ -1014,6 +1050,8 @@
     else if (kind === 'elite') out = [{ t: 'gear', id: gear(), up: true }, art(), { t: 'reroll' }];
     else if (kind === 'chest') out = [{ t: 'gear', id: gear() }, art(), { t: r() < 0.5 ? 'heart' : 'meal' }];
     else { var x = r(); out = [{ t: 'gear', id: gear() }, { t: 'gear', id: gear() }, { t: x < 0.35 ? 'heart' : x < 0.65 ? 'meal' : 'reroll' }]; }
+    // v1.25.0 level 3+: the first 2 of the 3 the seed makes (same draws, same order).
+    if (L(s) >= 3) out = out.slice(0, D.REWARD_PICKS);
     return out.map(function (o) {
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if (o.t === 'art') return has(s, o.id) || s.arts.length >= D.MAX_ARTS || (o.id === 'lantern' && s.cls === 'archer') ? { t: 'heart' } : o;
@@ -1027,9 +1065,15 @@
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
     // Two of your cards that are not upgraded yet, picked by the seed in card order.
-    var r = stream(mix(s.seed, 4, s.floor, s.at)), can = [];
-    s.gear.forEach(function (g) { if (!g.up) can.push(g.id); });
-    while (can.length && out.length < 3) out.push({ t: 'up', id: can.splice(Math.floor(r() * can.length), 1)[0], cost: D.UP_COST });
+    // v1.25.0: the locked weapon is never offered (bosses upgrade it). It stays in the draw, as it was
+    // in v1.24 before you upgrade it, so the draws are the same; a draw that picks it is skipped and the
+    // next draw is shown instead (or Train, with none left). Only those camps change for a v1.24 code.
+    var r = stream(mix(s.seed, 4, s.floor, s.at)), can = [], lock = D.locked(s, 0) ? s.gear[0].id : null;
+    s.gear.forEach(function (g, i) { if (!g.up || (lock && i === 0)) can.push(g.id); });
+    while (can.length && out.length < 3) {
+      var pk = can.splice(Math.floor(r() * can.length), 1)[0];
+      if (pk !== lock) out.push({ t: 'up', id: pk, cost: D.UP_COST });
+    }
     // v1.19.2: no upgrade you can pay for? Train is the other real choice (after the
     // seeded picks, so the upgrades a code shows stay the same).
     if (s.gold < D.UP_COST || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
@@ -1078,7 +1122,7 @@
       if (D.cantTake(s, i)) return false;
       if (o.t === 'gear') {
         if (s.gear.length >= D.MAX_GEAR) {
-          if (!(drop >= 0 && drop < s.gear.length)) return false;
+          if (!(drop >= 0 && drop < s.gear.length) || D.locked(s, drop)) return false;   // never the locked weapon
           s.order = D.gearOrder(s).filter(function (k) { return k !== drop; }).map(function (k) { return k > drop ? k - 1 : k; });
           s.gear.splice(drop, 1);
         }
@@ -1189,6 +1233,8 @@
     if (!o.cls) o.cls = c.cls;
     if (!o.rules) o.rules = c.rules;
     o.v = D.SAVE_V;              // a v2 save (v1.23 and before) carries on in the order it had
+    // v1.25.0: a v1.24 save past a boss gets the weapon level it would have now (floor 1 boss +, floor 2 ++).
+    if (o.gear[0] && o.gear[0].id === o.weapon && upLv(o.gear[0]) < Math.min(2, o.bosses || 0) && CARDS[o.weapon].up2) o.gear[0].up = Math.min(2, o.bosses) === 2 ? 2 : true;
     o.order = D.gearOrder(o);
     return o;
   };

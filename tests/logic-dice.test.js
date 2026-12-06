@@ -9,12 +9,18 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // Bot runs on six codes (levels 0, 3, 5, Zen) under the v1.19.2 rules (the boss door moves the bot's
 // path; v1.19.0/1 were R-12345 [false, 3, 1710, 32], R-261204 [true, 3, 2550, 50], RZ-48213 [true, 3, 0, 36]).
 // A change here means a rules change: what codes make is pinned by FINGERPRINT below.
-const PINNED = [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2560, 54],
-  ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 37]];
+// v1.25.0 (locked weapon + boss upgrades, camps skip the weapon, level 3: 4 dice and 2 picks). v1.24.0 was
+// [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2560, 54], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 37]].
+const PINNED = [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 26], ['R-261204', true, 3, 2850, 51],
+  ['R3-48213', false, 1, 736, 15], ['R5-12345', false, 1, 1020, 14], ['RZ-48213', true, 3, 0, 35]];
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
-const FINGERPRINT = 2072106677;
-function fingerprint() {
+// v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
+// v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
+// v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
+const R3D_V125 = 161782645, CAMP_CHANGES = [2661, 1205, 0];
+const FINGERPRINT = 2353513931, FINGERPRINT_NO_CAMP = 4259850370;
+function fingerprint(noCamp) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
   const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
@@ -26,6 +32,7 @@ function fingerprint() {
         const m = D.floorMap(seed, f, 0);
         for (let n = 1; n < 8; n++) {
           if (m.types[n] !== 'chest' && m.types[n] !== 'rest') continue;
+          if (noCamp && m.types[n] === 'rest') continue;
           const s = D.newRun(code);
           s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.keys = 1; s.gold = 20;
           s.at = D.EDGES.find((e) => e[1] === n)[0];
@@ -489,7 +496,7 @@ test('danger levels: codes carry the level; each adds one rule', () => {
   assert.equal(D.codeDate('R3-261204').getDate(), 4);
   const lv = (n) => D.newRun('R' + D.LEVELS[n].ch + '-48213');
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).rerolls), [2, 2, 1, 1, 1, 0, 2], 're-rolls a fight per level');
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).dice), [4, 4, 4, 3, 3, 3, 4], 'level 3+: 3 dice');
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).dice), [4, 4, 4, 4, 4, 4, 4], 'v1.25.0: 4 dice at every level');
   assert.equal(D.foeHp(1, 'rat', false, 1), Math.round(14 * D.HP_MUL[0] * 1.2), 'level 1: foes +20% health');
   assert.equal(D.foeHp(1, 'rat', false, 6), D.foeHp(1, 'rat', false, 0), 'Zen plays as Normal');
   // Level 2: camps heal half (20% of max, not 40%).
@@ -607,6 +614,7 @@ test('balance: a simple greedy bot over 100 codes', () => {
 
 test('v1.19.2: codes make what they made in v1.19.1 (maps, offers, rewards)', () => {
   assert.equal(fingerprint(), FINGERPRINT);
+  assert.equal(fingerprint(true), FINGERPRINT_NO_CAMP, 'v1.25.0: all but camps as v1.24.0');
 });
 
 test('v1.19.2 boss door: battles won before the boss, shut rooms, always reachable', () => {
@@ -839,13 +847,12 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   assert.equal(s.fight.pBlock - pb, 1, 'v1.23.0: 2 - 1 for the Heavy Hilt');
   s = fightAt('RD-48213', [4]); s.gear[0].up = true;
   D.place(s, 0, 0); assert.equal(s.fight.pBlock, pb, 'a 4: no block');
-  // Long Sword: 3+; + takes a 1: 6 damage, dodge all, gone for the fight.
-  s = fightAt('RL-48213', [1, 2, 6]);
-  assert.ok(D.why(s, 0, 0) && D.why(s, 1, 0));
-  assert.equal(D.place(s, 2, 0).ev[0].n, 6);
+  // Long Sword (v1.25.0): 1-5, deal the die, block 5 - die; a 1 throws it: 6 damage, dodge all, gone for the fight.
+  s = fightAt('RL-48213', [6, 2]);
+  assert.equal(D.why(s, 0, 0), 'Long Sword takes a 1\u20135.');
+  assert.equal(D.preview(s, 1, 0), 'Deal 2, block 3');
   s = fightAt('RL-48213', [1, 2], 'rat', 0); s.gear[0].up = true;
-  assert.equal(D.needText(D.needOf(s, 0)), '1,3+');
-  assert.ok(D.why(s, 1, 0), 'a 2 does not fit Long Sword+');
+  assert.equal(D.needText(D.needOf(s, 0)), '1\u20135');
   assert.equal(D.preview(s, 0, 0), 'Throw: 6, dodge all hits');
   const ev = D.place(s, 0, 0).ev;
   assert.deepEqual(ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }]);
@@ -854,6 +861,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   assert.ok(D.endTurn(s).some((e) => e.k === 'dodged'));
   assert.equal(s.hp, hp);
   s.fight.dice[0].v = 5;
+  s.fight.dice[0].v = 4;
   assert.equal(D.why(s, 0, 0), 'Long Sword+ is thrown. It is gone for this fight.');
   // Fire Sword: even, burn half; + any die, half + 1; the sword lifts burn to 5 at most.
   s = fightAt('RF-48213', [3, 4]);
@@ -905,7 +913,8 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 
 // ---- v1.23.0: the Archer, Heavy Hilt ----
 // Bot runs of Warrior rules-2 codes, as v1.22.0 (743870a) played them. Dual Swords moved (Heavy Hilt).
-const PINNED_V122 = [['RS-48213', false, 2, 1270, 25], ['RL-12345', false, 2, 1130, 18], ['RF-261204', true, 3, 2610, 59], ['R3S-48213', false, 1, 704, 17]];
+// v1.25.0 numbers (v1.24.0: RL-12345 [false, 2, 1130, 18], RF-261204 [true, 3, 2610, 59], R3S-48213 [false, 1, 704, 17]).
+const PINNED_V122 = [['RS-48213', false, 2, 1270, 25], ['RL-12345', false, 3, 1790, 38], ['RF-261204', true, 3, 2590, 59], ['R3S-48213', false, 1, 736, 15]];
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1144,7 +1153,8 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
   for (const b of D.BOWS) {
     const r = sim(60, 0, 0, 'A' + b.ch);
     console.log('Archer ' + b.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 8 && r.winPct <= 45, b.name + ': ' + r.winPct);
+    // v1.25.0: the bow goes + and ++ after the bosses, so every bow wins more (not tuned; see REPORT-v1.25.0.md).
+    assert.ok(r.winPct >= 8 && r.winPct <= 70, b.name + ': ' + r.winPct);
   }
 });
 
@@ -1163,7 +1173,8 @@ function offerPrint(prefix) {
         s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.keys = 1; s.gold = 20;
         s.at = D.EDGES.find((e) => e[1] === n)[0];
         D.enter(s, n);
-        if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 6; D.place(s, 0, 0); }
+        // v1.25.0: a die card 0 takes (the Long Sword takes 1-5 now; the offer does not depend on it).
+        if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 6) ? 6 : 5; D.place(s, 0, 0); }
         eat(s.offer);
       }
     }
@@ -1176,7 +1187,8 @@ function offerPrint(prefix) {
 
 test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before; Archer codes pinned', () => {
   // Warrior numbers = the same file before the Archer pool (819f6a0), so Warrior codes did not change.
-  const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 273223735, R3D: 2390246379, RAS: 907146480, RAX: 14500948 };
+  // v1.25.0: R3D- is level 3, 2 picks now (was 2390246379, the same as RD-); the rest are unchanged.
+  const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 273223735, R3D: R3D_V125, RAS: 907146480, RAX: 14500948 };
   for (const k in want) assert.equal(offerPrint(k), want[k], k);
   const s = fightOn('RAS-48213'); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
   D.place(s, 0, 0);
@@ -1249,7 +1261,7 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     if (t.length > 1) mixed[id + (up ? '+' : '')] = t.join('+');
   }
   assert.deepEqual(mixed, { 'fang': 'atk+def', 'fang+': 'atk+def', 'thorns': 'def+atk', 'thorns+': 'def+atk', 'dual+': 'atk+def',
-    'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util' });
+    'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -1257,32 +1269,34 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
 test('v1.24.0 gear order: move on the map or at a camp, never in a fight; saved; drop and take keep it', () => {
   const s = D.newRun('RS-48213');
   assert.deepEqual(D.gearOrder(s), [0, 1, 2, 3]);
-  assert.ok(D.moveGear(s, 3, 0), 'Torch first');
-  assert.ok(D.moveGear(s, 1, 2));
-  assert.deepEqual(s.order, [3, 1, 0, 2]);
-  assert.equal(D.moveGear(s, 0, 9), false); assert.equal(D.moveGear(s, 1, 1), false);
+  assert.equal(D.moveGear(s, 3, 0), false, 'v1.25.0: the locked Sword stays first');
+  assert.ok(D.moveGear(s, 3, 1), 'Torch second');
+  assert.ok(D.moveGear(s, 2, 3));
+  assert.deepEqual(s.order, [0, 3, 2, 1]);
+  assert.equal(D.moveGear(s, 1, 9), false); assert.equal(D.moveGear(s, 1, 1), false);
   // The gear itself is in the order you got it, so offers and rolls do not move.
   assert.deepEqual(s.gear.map((g) => g.id), ['sword', 'shield', 'cleaver', 'torch']);
   // Saved and loaded.
   const back = D.restore(clone(s));
-  assert.deepEqual(back.order, [3, 1, 0, 2]); assert.equal(back.v, D.SAVE_V);
+  assert.deepEqual(back.order, [0, 3, 2, 1]); assert.equal(back.v, D.SAVE_V);
   // A v2 save (v1.23) loads with the order it had; a broken order is mended.
   const old = clone(D.newRun('RAL-48213')); old.v = 2; delete old.order;
   assert.deepEqual(D.restore(old).order, [0, 1, 2, 3, 4]);
-  assert.deepEqual(D.restore(Object.assign(clone(s), { order: [2, 2, 'x', 7] })).order, [2, 0, 1, 3]);
+  assert.deepEqual(D.restore(Object.assign(clone(s), { order: [2, 2, 'x', 7] })).order, [0, 2, 1, 3], 'mended, the locked weapon first');
   // Not in a fight.
   D.enter(s, 0);
   assert.equal(D.cantMoveGear(s), 'Not in a fight.');
   assert.equal(D.moveGear(s, 0, 1), false);
   // A new card goes last; dropping one keeps the rest in place.
   const t = D.newRun('RS-48213'); t.phase = 'reward'; t.at = 1; t.path = [[0, 1]];
-  t.order = [3, 2, 1, 0];
+  t.order = [0, 3, 2, 1];
   t.offer = [{ t: 'gear', id: 'hammer' }]; assert.ok(D.take(t, 0));
-  assert.deepEqual(t.order.map((i) => t.gear[i].id), ['torch', 'cleaver', 'shield', 'sword', 'hammer']);
+  assert.deepEqual(t.order.map((i) => t.gear[i].id), ['sword', 'torch', 'cleaver', 'shield', 'hammer']);
   t.gear.push({ id: 'spear', up: false }); t.order = D.gearOrder(t);
   t.phase = 'reward'; t.offer = [{ t: 'gear', id: 'bow' }];
+  assert.equal(D.take(t, 0, 0), false, 'v1.25.0: never drop the locked Sword');
   assert.ok(D.take(t, 0, 1), 'drop the Shield for the Bow');
-  assert.deepEqual(t.order.map((i) => t.gear[i].id), ['torch', 'cleaver', 'sword', 'hammer', 'spear', 'bow']);
+  assert.deepEqual(t.order.map((i) => t.gear[i].id), ['sword', 'torch', 'cleaver', 'hammer', 'spear', 'bow']);
   // Camp upgrades come from the order you got the cards, not the order you see them.
   const G = D.GATE; D.GATE = [0, 0, 0];
   try {
@@ -1292,7 +1306,7 @@ test('v1.24.0 gear order: move on the map or at a camp, never in a fight; saved;
       const n = [3, 4, 5, 6, 7].find((k) => m.types[k] === 'rest');
       if (n == null) continue;
       const p = D.EDGES.find((e) => e[1] === n)[0], offers = [];
-      for (const order of [null, [3, 2, 1, 0]]) {
+      for (const order of [null, [0, 3, 2, 1]]) {
         const x = D.newRun(code); x.gold = 40; x.at = p; x.path = [[p]];
         if (order) x.order = order;
         assert.ok(D.enter(x, n), code);
@@ -1305,24 +1319,32 @@ test('v1.24.0 gear order: move on the map or at a camp, never in a fight; saved;
   } finally { D.GATE = G; }
 });
 
-// v1.24.0: what 200 RAL- codes (levels 0 and 3) make, from v1.23.1 (890dd53): maps, foes, the first 3 turns of dice, offers.
-const ralPrint = function ralPrint(D) {
+// v1.25.0: what 100 codes per prefix make (maps, foes, the first 3 turns of dice, fight/elite/chest/boss
+// offers; camps left out), at levels 0 and 2. These are the v1.24.0 numbers (56f9f64): v1.25.0 changed
+// only camps (the locked weapon, see below) and level 3+ picks (2 of the same 3). Replaces the v1.24.0 RAL- pin.
+function codePrint(D, prefix, lvls, camps) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
   const eat = (o) => { const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
   try {
     for (let i = 0; i < 100; i++) {
-      for (const lv of ['', '3']) {
-        const code = 'R' + lv + 'AL-' + String(i * 41).padStart(5, '0'), seed = D.parseCode(code).seed;
+      for (const lv of lvls) {
+        const code = 'R' + lv + prefix + '-' + String(i * 41).padStart(5, '0'), seed = D.parseCode(code).seed;
         for (let f = 1; f <= 3; f++) {
           const m = D.floorMap(seed, f, +lv || 0); eat(m);
           for (let n = 0; n < 9; n++) for (let t = 1; t <= 3; t++) for (let d = 0; d < 6; d++) eat(D.roll(seed, f, n, t, d, 0));
-          for (let n = 1; n < 8; n++) {
+          for (let n = 1; n < 9; n++) {
+            if (!camps && m.types[n] === 'rest') continue;
             const r = D.newRun(code);
             r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = 1; r.gold = 20;
             const p = D.EDGES.find((e) => e[1] === n)[0]; r.at = p; r.path[f - 1] = [p];
             if (!D.enter(r, n)) continue;
-            if (r.phase === 'fight') { eat([r.fight.foe, r.fight.hp, r.fight.step, r.fight.dice]); r.fight.hp = 1; r.fight.dice[0].v = 6; D.place(r, 0, 0); }
+            if (r.phase === 'fight') {
+              eat([r.fight.foe, r.fight.hp, r.fight.step]);
+              r.fight.hp = 1; r.fight.block = 0;
+              r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v));
+              D.place(r, 0, 0);
+            }
             eat([r.phase, r.offer]);
           }
         }
@@ -1330,7 +1352,151 @@ const ralPrint = function ralPrint(D) {
     }
   } finally { D.GATE = G; }
   return h;
-};
-test('v1.24.0 pinned: Long Bow codes make the same maps, foes, dice and offers as v1.23.1', () => {
-  assert.equal(ralPrint(D), 4150238921);
+}
+const V124_PRINT = { '': [442325263, 4127031095], S: [442325263, 4127031095], D: [442325263, 4127031095], L: [442325263, 4127031095],
+  F: [1653824927, 1849982595], AS: [2444076932, 3253537474], AL: [2444076932, 3253537474], AX: [2444076932, 3253537474], AA: [2444076932, 3253537474] };
+test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
+  for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false), codePrint(D, p, ['2'], false)], V124_PRINT[p], 'R' + p + '-');
+});
+
+// The v1.24.0 camp draw, done by hand: every card not upgraded, the weapon too, picked by the seed.
+function v124CampDraws(s) {
+  const r = Run.stream(Run.mix(s.seed, 4, s.floor, s.at)), can = [], out = [];
+  s.gear.forEach((g, i) => { if (!g.up || i === 0) can.push(g.id); });
+  while (can.length) out.push(can.splice(Math.floor(r() * can.length), 1)[0]);
+  return out;
+}
+test('v1.25.0 camps: the locked weapon is never offered; a draw that hits it shows the next draw (or Train)', () => {
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  let camps = 0, changed = 0, toTrain = 0;
+  try {
+    for (const p of ['S', 'L', 'AL']) for (let i = 0; i < 200; i++) {
+      const code = 'R' + p + '-' + String(i * 37).padStart(5, '0'), seed = D.parseCode(code).seed;
+      for (let f = 1; f <= 3; f++) {
+        const m = D.floorMap(seed, f, 0);
+        for (let n = 1; n < 8; n++) {
+          if (m.types[n] !== 'rest') continue;
+          const s = D.newRun(code);
+          s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.gold = 20;
+          s.at = D.EDGES.find((e) => e[1] === n)[0];
+          if (f > 1) s.gear[0].up = f === 3 ? 2 : true;   // what the bosses gave
+          assert.ok(D.enter(s, n));
+          const ups = s.offer.filter((o) => o.t === 'up').map((o) => o.id), all = v124CampDraws(s);
+          const old = all.slice(0, 2), now = all.filter((id) => id !== s.weapon).slice(0, 2);
+          assert.deepEqual(ups, now, code + ' floor ' + f);
+          assert.ok(!ups.includes(s.weapon));
+          camps++;
+          if (old.join() !== now.join()) { changed++; if (now.length < 2) toTrain++; }
+        }
+      }
+    }
+  } finally { D.GATE = G; }
+  console.log('v1.25.0 camps: ' + changed + ' of ' + camps + ' camp offers changed (' + toTrain + ' of them show 1 upgrade + Train)');
+  assert.deepEqual([camps, changed, toTrain], CAMP_CHANGES);
+});
+
+test('v1.25.0 level 3+: rewards, chests and bosses show the first 2 of the 3 the seed makes; camps keep theirs', () => {
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  let seen = 0;
+  try {
+    for (const p of ['S', 'AL']) for (let i = 0; i < 60; i++) {
+      const num = String(i * 53).padStart(5, '0');
+      for (let f = 1; f <= 3; f++) for (let n = 0; n < 9; n++) {
+        const go = (lv) => {
+          const r = D.newRun('R' + lv + p + '-' + num);
+          r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = 1; r.gold = 20;
+          if (n) { r.at = D.EDGES.find((e) => e[1] === n)[0]; r.path[f - 1] = [r.at]; }
+          if (!D.enter(r, n)) return null;
+          if (r.phase === 'fight') { r.fight.hp = 1; r.fight.block = 0; r.fight.dice[0].v = D.fits(D.needOf(r, 0), 6) ? 6 : 5; D.place(r, 0, 0); }
+          return r;
+        };
+        const a = go('2'), b = go('3'), c = go('4');
+        if (!a || !a.offer || !a.offer.length) continue;
+        if (a.phase === 'rest') { assert.deepEqual(b.offer, a.offer, 'camps: the same'); continue; }
+        assert.deepEqual(b.offer, a.offer.slice(0, 2), p + num + ' f' + f + ' n' + n);
+        assert.ok(b.offer.length === 2);
+        if (D.mapOf(c).types[n] === D.mapOf(a).types[n]) assert.deepEqual(c.offer.slice(0, 2), b.offer.slice(0, 2), 'level 4 too');
+        seen++;
+      }
+    }
+  } finally { D.GATE = G; }
+  assert.ok(seen > 300, 'rooms ' + seen);
+  assert.equal(D.LEVELS[3].rule, 'Rewards and chests show 2 picks, not 3.');
+  assert.deepEqual(D.levelSum(3), ['foes +20% health', 'camps heal half', '1 re-roll a fight', '2 reward picks, not 3']);
+  assert.equal(D.levelSum(5).length, 6);
+});
+
+test('v1.25.0 Long Sword: deal the die, block the rest of 5 (+ 6, ++ 7); a 1 throws it (no block)', () => {
+  for (const [up, tot] of [[false, 5], [true, 6], [2, 7]]) {
+    for (let v = 2; v <= 5; v++) {
+      const s = fightAt('RL-48213', [v], 'rat', 0); s.gear[0].up = up;
+      assert.equal(D.preview(s, 0, 0), 'Deal ' + v + (tot - v ? ', block ' + (tot - v) : ''), 'preview ' + up + ' ' + v);
+      const ev = D.place(s, 0, 0).ev;
+      assert.equal(ev[0].n, v);
+      assert.equal(s.fight.pBlock, tot - v, 'block ' + up + ' ' + v);
+    }
+    const s = fightAt('RL-48213', [6, 1], 'rat', 0); s.gear[0].up = up;
+    assert.ok(D.why(s, 0, 0), 'a 6 never fits');
+    assert.deepEqual(D.place(s, 1, 0).ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }], 'a 1 throws: no split block');
+    assert.equal(s.fight.pBlock, 0); assert.ok(s.fight.dodge && s.fight.thrown[0]);
+  }
+  // Clumsy takes 1 off the block, Weak 1 off the hit; the preview says so.
+  const s = fightAt('RL-48213', [4], 'rat', 0); s.fight.weak = 1; s.fight.clumsy = 1;
+  assert.equal(D.preview(s, 0, 0), 'Deal 3 (Weak \u22121), block 0 (Clumsy \u22121)');
+  assert.deepEqual(D.card({ id: 'long', up: 2 }).name, 'Long Sword++');
+});
+
+test('v1.25.0 ++ forms of every starting weapon', () => {
+  const one = (code, up, dice, c) => { const s = fightAt(code, dice, 'rat', 0); s.gear[0].up = up; return [s, D.place(s, 0, c || 0)]; };
+  assert.equal(one('RS-48213', 2, [4])[1].ev[0].n, 6, 'Sword++: +2');
+  let [s] = one('RD-48213', 2, [5]); assert.equal(s.fight.hp, 89, 'Dual Swords++ takes a 5');
+  [s] = one('RD-48213', 2, [3]); assert.equal(s.fight.pBlock, 1, 'Dual Swords++ keeps the 1-3 block (2, Heavy Hilt -1)');
+  for (const [v, b] of [[1, 2], [2, 3], [3, 3], [6, 5]]) { [s] = one('RF-48213', 2, [v]); assert.equal(s.fight.burn, b, 'Fire Sword++ ' + v); }
+  [s] = one('RAS-48213', 2, [4]); assert.equal(s.fight.hp, 93, 'Short Bow++: 4 +2');
+  assert.equal(D.card({ id: 'short', up: 2 }).per, 3);
+  [s] = one('RAL-48213', 2, [6, 3]); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 7 - 2, 'Long Bow++: 6+1, then +2');
+  [s] = one('RAX-48213', 2, [3]); assert.equal(s.fight.hp, 95, 'Crossbow++: 3-6, +1');
+  [s] = one('RAA-48213', 2, [4]); assert.deepEqual([s.fight.hp, s.fight.corrode], [96, 1], 'Acid Bow++: 2 +1, even Corrode 1');
+  [s] = one('RAA-48213', 2, [5]); assert.deepEqual([s.fight.hp, s.fight.corrode], [95, 2], 'Acid Bow++: 3 +1, odd Corrode 2');
+  // ++ is only for starting weapons; other cards read up: 2 as +.
+  assert.equal(D.card({ id: 'shield', up: 2 }).name, 'Shield+');
+});
+
+test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 boss, ++ after floor 2', () => {
+  for (const code of ['RS-48213', 'RL-12345', 'RAX-48213', 'R-48213']) {
+    const s = D.newRun(code);
+    assert.ok(D.locked(s, 0) && !D.locked(s, 1), code);
+    // Beat each boss.
+    for (let f = 1; f <= 2; f++) {
+      s.floor = f; s.phase = 'map'; s.at = 7; s.path[f - 1] = [7]; s.cleared[f - 1] = s.cleared[f - 1] || [];
+      const G = D.GATE; D.GATE = [0, 0, 0];
+      try { assert.ok(D.enter(s, 8)); } finally { D.GATE = G; }
+      s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 4) ? 4 : 5;
+      const ev = D.place(s, 0, 0).ev;
+      const want = D.CARDS[s.weapon].name + (f === 1 ? '+' : '++');
+      assert.ok(ev.some((e) => e.k === 'wup' && e.to === want), code + ' ' + want);
+      assert.deepEqual(s.won.wup.to, want);
+      assert.equal(D.upLv(s.gear[0]), f);
+      assert.ok(s.offer.every((o) => o.id !== s.weapon), 'no second copy');
+      D.take(s, 1);
+    }
+    // A camp never offers it, even with no other card to upgrade.
+    const G = D.GATE; D.GATE = [0, 0, 0];
+    try {
+      const c = D.newRun(code); c.gear.slice(1).forEach((g) => { g.up = true; }); c.gold = 99;
+      const m = D.mapOf(c), n = [3, 4, 5, 6, 7].find((k) => m.types[k] === 'rest');
+      if (n != null) { c.at = D.EDGES.find((e) => e[1] === n)[0]; c.path = [[c.at]]; D.enter(c, n); assert.deepEqual(c.offer.map((o) => o.t), ['rest', 'train']); }
+    } finally { D.GATE = G; }
+  }
+  // Rewards never hold a starting weapon (the pools have none).
+  for (const id of D.WEAPONS.concat(D.BOWS).map((w) => w.id)) assert.ok(![D.POOL, D.RARE, D.APOOL, D.ARARE].some((p) => p.includes(id)), id);
+  // A v1.24 save past the floor 1 boss gets Sword+.
+  const o = clone(D.newRun('RS-48213')); o.bosses = 1; o.floor = 2; o.v = 3;
+  assert.equal(D.upLv(D.restore(o).gear[0]), 1);
+  // A v1.24 save that dropped its weapon: no lock.
+  const d = D.newRun('RS-48213'); d.gear.shift(); d.order = null;
+  assert.equal(D.locked(d, 0), false);
+  // The Gear list keeps it first.
+  const g = D.newRun('RAL-48213'); g.order = [3, 2, 0, 1, 4];
+  assert.deepEqual(D.gearOrder(g), [0, 3, 2, 1, 4]);
 });
