@@ -291,6 +291,32 @@
       <button class="btn wide primary" id="tut-go" type="button">Start my run</button>
     </section>
 
+    <!-- v1.27.0 Stats: what you were offered and picked, and how runs went. Recorded only with Record stats on; kept on this phone. -->
+    <section class="screen" id="stats" aria-labelledby="sx-h">
+      <h2 class="rule-h"><span id="sx-h">Stats</span> <small>recorded runs</small></h2>
+      <p class="note" id="sx-note"></p>
+      <div class="sx-ctl">
+        <label for="sx-player">Player</label><input id="sx-player" maxlength="40" placeholder="Your name (optional)" autocomplete="off" spellcheck="false">
+        <label for="sx-who">Show</label><select id="sx-who"></select>
+      </div>
+      <div id="sx-tables"></div>
+      <h2 class="rule-h">Export <small>send it to compare</small></h2>
+      <div class="row2">
+        <button class="btn primary" id="sx-save" type="button">Save file</button>
+        <button class="btn" id="sx-copy" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-copy"/></svg> Copy</button>
+      </div>
+      <h2 class="rule-h">Import <small>runs from another player</small></h2>
+      <textarea id="sx-in" rows="3" spellcheck="false" aria-label="Paste stats text" placeholder="Paste stats text here"></textarea>
+      <div class="row2">
+        <button class="btn" id="sx-add" type="button">Add pasted</button>
+        <label class="btn" for="sx-file" id="sx-pick">Pick a file</label>
+      </div>
+      <input type="file" id="sx-file" accept=".json,application/json,text/plain" hidden>
+      <p class="note" id="sx-msg" role="status" aria-live="polite"></p>
+      <button class="btn wide ghost" id="sx-clear" type="button">Clear stats</button>
+      <button class="btn wide primary" id="sx-back" type="button">Back</button>
+    </section>
+
     <!-- Pause: hides the screen under it. -->
     <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
       <h2 id="pause-title">Paused</h2>
@@ -459,6 +485,7 @@
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health. <b>Mute</b> (new runs from v1.26.0, a dashed chip): for one turn the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed last turn is kept), and the Mana Well gives half mana (round down). Some foes on floors 2 and 3 can Mute you, and so can every elite’s first hit.</p>
         <p class="muted" id="howto-brace"><b>Brace</b> (an artifact for every class, new runs from v1.26.0): when you end your turn, each die you did not use gives 1 block for the foe’s move. The Mage gets 1 Aura for every 2 dice left.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
+        <p class="muted" id="howto-rec"><b>Record stats</b> (the switch under the game, off at first): each new run keeps what you were offered and what you took, and how the run went. It changes nothing in the game. <b>Stats</b> shows win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player. It stays on this phone: nothing is sent.</p>
         <p class="muted">Each card takes one die a turn (some say twice). A foe’s Guard soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>
         <p class="muted"><b>Artifacts</b> come from elites, bosses and chests. They work all the time and take no gear slot; you hold up to 5. Tap one under your health to read it.</p>
         <p class="muted"><b>Danger levels.</b> Win a run to open the next level. Each level keeps the rules before it and adds its own, so they add up:</p>
@@ -473,6 +500,8 @@
     </details>
     <div class="settings">
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a hit, a win and a new best (all games)">Effects</button>
+      <button class="btn" type="button" id="rec-toggle" aria-pressed="false" title="Keep what you are offered and pick, on this phone only">Record stats</button>
+      <button class="btn" type="button" id="stats-open">Stats</button>
     </div>
   </main>
   <div class="ghost-die" id="ghost" aria-hidden="true" hidden></div>
@@ -483,6 +512,8 @@
   <script src="../../js/vendor/rough.min.js"></script>
   <script src="art.js"></script>
   <script src="dice.js"></script>
+  <script src="../../js/changelog.js"></script>
+  <script src="dice-stats.js"></script>
   <script src="dice-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

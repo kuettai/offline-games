@@ -77,6 +77,7 @@ tools/words/            builds js/words/words-data.js from the 12dicts lists; bl
 tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + curated-clues.txt + names.js) (not shipped)
 tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Middle Letter and Codewords changes (not shipped)
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
+tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 tools/word-shots.js     screenshots of the three word games (not shipped)
 BACKLOG.md              ideas for later
 LICENSES.md             where the word lists come from, and their licence

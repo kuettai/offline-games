@@ -7,6 +7,12 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.27.0
+
+- **Pip Climb: Record stats** (a switch under the game, next to Effects; off by default). While on, each new run is kept on this phone: date, version, code, rules, class, weapon, level, how far you got, won or lost, what beat you, final health, gold, cards and artifacts; every reward, chest and camp offer and what you took (or nothing); each fight's foe, turns, health lost and cards played. Recording only reads the run: codes play the same, saves are unchanged. The last 500 runs are kept; a full storage drops the oldest quietly.
+- **Stats page** (the Stats button): runs and win % by class, weapon and level; each card and artifact's times seen, pick % and win % of runs that took it (rows under 5 are grey); foes (fights, turns, health lost, deaths). A player name and a player filter tell merged data apart.
+- **Export / Import**: Save file (a JSON file; on an iPhone home-screen app, the share sheet) or Copy (the same text). Import pastes text or picks a file and adds runs it does not have yet (each run has a random id). Clear stats asks first. Nothing is ever sent anywhere. `tools/dice-stats.js` prints the same tables from saved files.
+
 ## v1.26.0
 
 - **Pip Climb: the Mage**, a third class. Opens when you win a run on level 2 or higher. 18 health; starts with a staff (locked first card), the Mana Well, Jolt, Ward and Sap. Purple icons.

@@ -22,7 +22,13 @@
   function save() {
     if (!S) return;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ }
+    recSync();
   }
+  // ---- Record stats (v1.27.0, games/dice/dice-stats.js): off by default; only reads the run ----
+  var DS = window.DiceStats, REC = DS ? DS.load(localStorage) : null;
+  function recSave() { if (REC) DS.save(localStorage, REC); }
+  function recSync() { if (REC && REC.on && DS.sync(REC, S, window.Changelog ? Changelog.current : '')) recSave(); }
+  function recHook(fn) { if (REC && REC.on && fn()) recSave(); }
   // v1.19.0 changed the rules (and what codes make): a run saved before it cannot carry on.
   // It is dropped once with a note; its code can be played again from the start.
   var oldNote = '';
@@ -71,7 +77,7 @@
   // ---- clock: play time, not paused, page visible ----
   function tick() {
     var now = Date.now();
-    if (S && live() && !T && !S.paused && !document.hidden && dd.dataset.screen !== 'cover') S.elapsed += Math.min(now - lastTick, 5000);
+    if (S && live() && !T && !S.paused && !document.hidden && dd.dataset.screen !== 'cover' && dd.dataset.screen !== 'stats') S.elapsed += Math.min(now - lastTick, 5000);
     lastTick = now;
   }
   function startClock() { lastTick = Date.now(); if (!clock) clock = setInterval(function () { tick(); }, 1000); }
@@ -211,7 +217,7 @@
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
     $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet');
-    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over');
+    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats');
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
     if (paused) {
@@ -224,6 +230,9 @@
 
   function render() {
     var s = cur();
+    renderRec();
+    if (statsOpen && !T && !(S && S.phase === 'fight')) { renderStats(); show('stats'); return; }
+    statsOpen = false;
     if (!s) { renderCover(); show('cover'); return; }
     if (s.phase === 'tutdone') { show('tutdone'); $('tut-go').textContent = tutThen ? 'Start my run' : 'Done'; return; }
     renderStatus(s);
@@ -300,6 +309,7 @@
       D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + wpWhy(x) + ' to open.'; }).join('');
   }
   function renderCover() {
+    renderRec();
     if (window.DiceArt) DiceArt.cover($('art-cover'));
     renderLevels();
     renderClasses();
@@ -331,6 +341,7 @@
     if (live() && S.code !== c.code && !window.confirm('Start run ' + c.code + '? Your run ' + S.code + ' will be lost.')) return false;
     if (live() && S.code === c.code) { S.paused = false; save(); render(); return true; }
     if (!tutDone() && c.cls === 'warrior') { startTutorial(c.code); return true; }   // the practice fight is the Warrior's
+    if (live()) recHook(function () { return DS.quit(REC, S); });   // the run left behind counts as quit
     S = D.newRun(c.code, Date.now());
     mapSel = 0;
     save();
@@ -738,6 +749,7 @@
     var dv = s.fight.dice[d] && s.fight.dice[d].v;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
+    if (!T) recHook(function () { return DS.played(REC, S, c); });
     sel = -1;
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
@@ -789,6 +801,7 @@
   function cast(c) {
     var s = cur(), cardEl = document.querySelector('.eq[data-c="' + c + '"]'), r = D.cast(s, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
+    if (!T) recHook(function () { return DS.played(REC, S, c); });
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'cast') words.push(e.name + (e.cost ? ' (' + e.cost + ' mana)' : '') + '.');
@@ -961,6 +974,7 @@
   }
   function take(i) {
     if (!S || !D.take(S, i, dropSel)) return;
+    recHook(function () { return DS.picked(REC, i); });
     pickSel = -1; dropSel = -1; mapSel = -1;
     save();
     render();
@@ -1144,6 +1158,82 @@
     if (then) startRun(then); else toCover();
   }
 
+  // ---- Stats (v1.27.0): recorded runs as tables; Export (Save file, Copy), Import, Clear ----
+  var statsOpen = false, statsWho = '*', statsFrom = '';
+  function renderRec() {
+    $('rec-toggle').setAttribute('aria-pressed', String(!!(REC && REC.on)));
+    $('stats-open').hidden = !REC;
+    $('rec-toggle').hidden = !REC;
+  }
+  function sxMsg(t) { $('sx-msg').textContent = t; }
+  function sxTable(label, head, rows) {
+    if (!rows.length) return '';
+    return '<table class="versus sx" aria-label="' + esc(label) + '"><caption>' + esc(label) + '</caption><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+  }
+  function sxRow(cells, few) { return '<tr' + (few ? ' class="few"' : '') + '>' + cells.map(function (c, i) { return i ? '<td>' + c + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }
+  function renderStats() {
+    var all = REC.runs, who = DS.players(all);
+    if (statsWho !== '*' && who.indexOf(statsWho) < 0) statsWho = '*';
+    var runs = statsWho === '*' ? all : all.filter(function (r) { return (r.player || '') === statsWho; });
+    $('sx-note').textContent = (REC.on ? 'Record stats is on. Each new run is kept on this phone (the last ' + DS.MAX_RUNS + '). Nothing is sent anywhere.'
+      : 'Record stats is off. Turn it on under the game to record your next runs.') + ' Rows with fewer than ' + DS.FEW + ' are grey: too few to tell.';
+    if (document.activeElement !== $('sx-player')) $('sx-player').value = REC.player || '';
+    $('sx-who').innerHTML = '<option value="*">All players</option>' + who.map(function (p) { return '<option value="' + esc(p) + '"' + (p === statsWho ? ' selected' : '') + '>' + esc(p || 'No name') + '</option>'; }).join('');
+    var T = DS.tables(runs, D), h = '';
+    if (!runs.length) h = '<p class="note sx-none">No runs recorded yet.</p>';
+    else {
+      h += '<ul class="rows"><li><span>Runs</span><span><b>' + T.runs + '</b></span></li><li><span>Won</span><span>' + T.won + ' \u00b7 ' + T.winPct + '%</span></li></ul>';
+      var grp = function (label, list) { return sxTable(label, [label.replace('By ', ''), 'Runs', 'Won', 'Win %'], list.map(function (g) { return sxRow([g.label, g.runs, g.won, g.winPct + '%'], g.few); })); };
+      h += grp('By class', T.byClass) + grp('By weapon', T.byWeapon) + grp('By level', T.byLevel);
+      var items = function (label, list) {
+        return sxTable(label, [label, 'Seen', 'Pick %', 'Win %'], list.map(function (x) { return sxRow([x.label, x.offered, x.pickPct + '%', x.runs ? x.winPct + '% <small>(' + x.runs + ')</small>' : '\u2013'], x.few); }));
+      };
+      h += items('Cards', T.cards) + items('Artifacts', T.arts) + items('Other picks', T.other);
+      h += sxTable('Foes', ['Foe', 'Fights', 'Turns', 'Lost', 'Died'], T.foes.map(function (g) { return sxRow([g.label, g.fights, g.avgTurns, g.avgLost, g.deaths], g.few); }));
+      h += '<p class="note">Seen: times it was offered. Pick %: how often it was taken. Win %: runs that took it and won (how many runs). Turns and Lost (health) are a fight\u2019s average.</p>';
+    }
+    $('sx-tables').innerHTML = h;
+    $('sx-save').disabled = $('sx-copy').disabled = $('sx-clear').disabled = !all.length;
+  }
+  function openStats() { if (!REC) return; statsFrom = dd.dataset.screen; statsOpen = true; sxMsg(''); render(); window.scrollTo(0, 0); }
+  function closeStats() { statsOpen = false; if (statsFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } $('stats-open').focus(); }
+  function statsText() { return JSON.stringify(DS.exportObj(REC)); }
+  function statsName() { return 'pip-climb-stats' + (REC.player ? '-' + REC.player.replace(/[^\w-]+/g, '_').slice(0, 20) : '') + '-' + new Date().toISOString().slice(0, 10) + '.json'; }
+  function statsSaveFile() {
+    var text = statsText(), name = statsName(), n = REC.runs.length + (REC.runs.length === 1 ? ' run' : ' runs');
+    // A phone app on iOS (added to the home screen) cannot download: hand the file to the share sheet.
+    if (navigator.standalone === true && navigator.share && typeof File === 'function') {
+      try {
+        var file = new File([text], name, { type: 'application/json' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Pip Climb stats' }).then(function () { sxMsg('Shared ' + name + ' (' + n + ').'); }, function () { /* closed */ });
+          return;
+        }
+      } catch (e) { /* fall back to a download */ }
+    }
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = name; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    sxMsg('Saved ' + name + ' (' + n + ').');
+  }
+  function statsCopy() {
+    var text = statsText(), box = $('sx-in');
+    var fallback = function () { box.value = text; box.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no */ } sxMsg(ok ? 'Copied. Paste it in a message.' : 'Copy the text in the box.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { sxMsg('Copied ' + REC.runs.length + ' runs. Paste it in a message.'); }, fallback);
+    else fallback();
+  }
+  function statsImport(text) {
+    var p = DS.parse(text);
+    if (!p) { sxMsg('That is not Pip Climb stats. Paste the text from Copy, or pick a saved file.'); return; }
+    var n = DS.merge(REC, p.runs);
+    recSave();
+    $('sx-in').value = '';
+    renderStats();
+    sxMsg('Added ' + n + (n === 1 ? ' run' : ' runs') + (p.runs.length - n ? ' (' + (p.runs.length - n) + ' already here)' : '') + (p.player ? ' from ' + p.player : '') + '.');
+  }
+
   // ---- pause ----
   function pause() {
     if (!S || T || !live() || S.paused) return;
@@ -1168,6 +1258,7 @@
     if (D.cantRestart(s, what)) return;
     if (!window.confirm(what === 'turn' ? 'Go back to the start of this turn? It counts as a restart.' : 'Go back to the start of this fight? It counts as a restart.')) return;
     if (what === 'turn') D.restartTurn(s); else D.restartFight(s);
+    recHook(function () { return DS.restarted(REC, s, what); });
     sel = -1; rr = null;
     s.paused = false;
     lastTick = Date.now();
@@ -1370,6 +1461,43 @@
   $('pastebox').addEventListener('submit', function (e) { e.preventDefault(); addPasted($('paste-in').value); });
   $('again').addEventListener('click', function () { var c = S.code; S = null; startRun(c); });
   $('tocover').addEventListener('click', toCover);
+  // v1.27.0 Record stats and the Stats page.
+  $('rec-toggle').addEventListener('click', function () {
+    if (!REC) return;
+    DS.setOn(REC, !REC.on);
+    recSave();
+    renderRec();
+    toast(REC.on ? 'Record stats is on. It starts with your next new run.' : 'Record stats is off. Runs kept so far stay in Stats.');
+    if (statsOpen) renderStats();
+  });
+  $('stats-open').addEventListener('click', openStats);
+  $('sx-back').addEventListener('click', closeStats);
+  $('sx-player').addEventListener('change', function () {
+    REC.player = this.value.trim().slice(0, 40);
+    if (REC.cur) REC.cur.player = REC.player;
+    recSave();
+    renderStats();
+  });
+  $('sx-who').addEventListener('change', function () { statsWho = this.value; renderStats(); });
+  $('sx-save').addEventListener('click', statsSaveFile);
+  $('sx-copy').addEventListener('click', statsCopy);
+  $('sx-add').addEventListener('click', function () { statsImport($('sx-in').value); });
+  $('sx-file').addEventListener('change', function () {
+    var f = this.files && this.files[0], inp = this;
+    if (!f) return;
+    if (f.size > 5e6) { sxMsg('That file is too big for Pip Climb stats.'); inp.value = ''; return; }
+    var rd = new FileReader();
+    rd.onload = function () { statsImport(String(rd.result || '')); inp.value = ''; };
+    rd.onerror = function () { sxMsg('Could not read that file.'); inp.value = ''; };
+    rd.readAsText(f);
+  });
+  $('sx-clear').addEventListener('click', function () {
+    if (!REC.runs.length || !window.confirm('Clear all ' + REC.runs.length + ' recorded runs on this phone? This cannot be undone. Save a file first to keep them.')) return;
+    REC.runs = [];
+    recSave();
+    renderStats();
+    sxMsg('Stats cleared.');
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -1396,6 +1524,7 @@
   howtoTypes();
   howtoLevels();
   load();
+  recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit
   startClock();
   if (live()) {
     render();
@@ -1403,5 +1532,5 @@
   } else toCover();
   if (window.FX) FX.bind();
   // Tests: a peek at the run (no effect on play).
-  window.__dice = { get: function () { return S; }, tut: function () { return T; }, step: function () { return tutStep; } };
+  window.__dice = { get: function () { return S; }, tut: function () { return T; }, step: function () { return tutStep; }, rec: function () { return REC; } };
 })();

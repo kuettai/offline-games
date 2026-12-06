@@ -1299,8 +1299,104 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  // ---- v1.27.0 Record stats: off by default; a run records when on and not when off; Stats page; export + import ----
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320, acceptDownloads: true });
+    await cx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+    cx.on('request', (r) => requested.add(r.url()));
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const REC = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.rec.v1') || 'null'));
+    const rshot = async (name, full) => { if (SHOTS && W === 390) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); } };
+    const rset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    // Start a code, win its first fight with one die (foe at 1 health), take the first reward.
+    const winFirst = async (code) => {
+      await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+      await rset('s.fight.hp = 1; s.fight.block = 0;');
+      const d = await p.evaluate(() => { const s = window.__dice.get(); return s.fight.dice.findIndex((x, i) => !Dice.why(s, i, 0)); });
+      await tapc(`#tray .die[data-d="${d}"]`); await tapc('#gear .eq[data-c="0"]');
+      await p.waitForSelector('#pick.on');
+      await tapc('#picks .pick[data-i="0"]');
+      if (await p.isVisible('#drop-list [data-drop]')) await tapc('#drop-list [data-drop] >> nth=0');
+      await tapc('#take'); await p.waitForSelector('#map.on');
+    };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); });
+    await p.reload(); await p.waitForSelector('#cover.on');
+    check(await p.getAttribute('#rec-toggle', 'aria-pressed') === 'false' && (await REC()) === null && await p.isVisible('#stats-open'), W + ' px Record stats is off by default (nothing stored)');
+    // Off: a run played records nothing.
+    await winFirst('RSN-12345');
+    check((await REC()) === null, W + ' px off: a run played records nothing');
+    await p.click('[data-exit]').catch(() => {});
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    // On: the next new run records; leaving it for another code keeps it as quit; a won run is kept as won.
+    await tapc('#rec-toggle');
+    check(await p.getAttribute('#rec-toggle', 'aria-pressed') === 'true' && (await REC()).on === true, W + ' px the switch turns Record stats on (kept in localStorage)');
+    if (W === 390 && SHOTS) { await p.locator('.settings').scrollIntoViewIfNeeded(); await p.waitForTimeout(2900); await rshot('stats-1-switch-390'); }   // after the toast
+    await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('og.dice.rec.v1')); r.player = 'Ann'; localStorage.setItem('og.dice.rec.v1', JSON.stringify(r)); });
+    await p.reload(); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    await winFirst('RSN-22222');
+    let R1 = await REC();
+    check(R1.cur && R1.cur.code === 'RSN-22222' && R1.cur.fx.length === 1 && R1.cur.fx[0].won === true && R1.cur.picks.length === 1 && R1.runs.length === 0, W + ' px on: the run records a fight and a pick: ' + JSON.stringify(R1.cur && { fx: R1.cur.fx, picks: R1.cur.picks }));
+    const before = await p.evaluate(() => localStorage.getItem('og.dice.v2'));
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RSN-33333'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    R1 = await REC();
+    check(R1.runs.length === 1 && R1.runs[0].end === 'quit' && R1.runs[0].player === 'Ann' && /^[0-9a-f]{24}$/.test(R1.runs[0].id) && R1.cur.code === 'RSN-33333', W + ' px a run left for a new code is kept as quit, with a random id and the player');
+    // The run save carries no stats fields.
+    check(!/\"rec|\"stats/.test(before), W + ' px the run save has no stats fields');
+    await tapc('#go'); await p.waitForSelector('#fight.on');
+    await rset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0;`);
+    const d = await p.evaluate(() => { const s = window.__dice.get(); return s.fight.dice.findIndex((x, i) => !Dice.why(s, i, 0)); });
+    await tapc(`#tray .die[data-d="${d}"]`); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#over.on');
+    R1 = await REC();
+    const wonRun = R1.runs[1] || {};
+    check(R1.runs.length === 2 && wonRun.end === 'won' && wonRun.floor === 3 && wonRun.deck.length >= 4 && wonRun.ver === CV && !R1.cur, W + ' px a won run is kept as won (floor 3, deck, version ' + CV + ')');
+    await tapc('#tocover'); await p.waitForSelector('#cover.on');
+    // Stats page.
+    await tapc('#stats-open'); await p.waitForSelector('#stats.on');
+    const tb = await p.$$eval('#sx-tables table', (ts) => ts.map((x) => x.getAttribute('aria-label')));
+    check(['By class', 'By weapon', 'By level', 'Cards', 'Foes'].every((x) => tb.includes(x)), W + ' px Stats page shows the tables: ' + tb.join(', '));
+    check((await p.textContent('#sx-tables')).includes('Warrior') && await p.locator('#sx-tables tr.few').count() > 0, W + ' px Stats rows under 5 runs are grey');
+    check(await p.evaluate(() => document.documentElement.scrollWidth) <= W && !(await p.isVisible('#howto')), W + ' px Stats fits the width (no sideways scroll), no How to play under it');
+    if (W === 390 && SHOTS) { await p.waitForTimeout(4000); await rshot('stats-2-page-390', true); }   // after the win confetti
+    // Export: Save file (a download), Copy (clipboard). Import: clear, then the file back; the text again adds nothing.
+    if (W === 390) {
+      const [dl] = await Promise.all([p.waitForEvent('download'), tapc('#sx-save')]);
+      const file = path.join(OUT, 'stats-export.json');
+      await dl.saveAs(file);
+      const ex = JSON.parse(fs.readFileSync(file, 'utf8'));
+      check(ex.app === 'pip-climb-stats' && ex.v === 1 && ex.player === 'Ann' && ex.runs.length === 2 && /^pip-climb-stats-Ann-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()), 'Save file downloads the JSON: ' + dl.suggestedFilename());
+      await tapc('#sx-copy');
+      await p.waitForFunction(() => /Copied/.test(document.getElementById('sx-msg').textContent));
+      const clip = await p.evaluate(() => navigator.clipboard.readText());
+      check(JSON.parse(clip).runs.length === 2, 'Copy puts the same JSON on the clipboard');
+      await rshot('stats-3-export-390');
+      await tapc('#sx-clear');
+      check((await REC()).runs.length === 0 && (await p.textContent('#sx-tables')).includes('No runs'), 'Clear stats (after a confirm) empties it');
+      await p.setInputFiles('#sx-file', file);
+      await p.waitForFunction(() => /Added 2 runs/.test(document.getElementById('sx-msg').textContent));
+      check(JSON.stringify((await REC()).runs) === JSON.stringify(ex.runs), 'Import a file: the runs come back as they were');
+      await p.fill('#sx-in', clip); await tapc('#sx-add');
+      check((await p.textContent('#sx-msg')).includes('Added 0 runs (2 already here)') && (await REC()).runs.length === 2, 'Import the same text again: no duplicates');
+      const other = JSON.parse(clip); other.player = 'Bo'; other.runs.forEach((r, i) => { r.id = 'b0b0b0b0b0b0b0b0b0b0b0b' + i; r.player = 'Bo'; });
+      await p.fill('#sx-in', JSON.stringify(other)); await tapc('#sx-add');
+      check((await REC()).runs.length === 4 && (await p.$$eval('#sx-who option', (o) => o.map((x) => x.textContent))).join() === 'All players,Ann,Bo', 'Import another player: merged, and the Show list tells them apart');
+      await p.selectOption('#sx-who', 'Bo');
+      check(/Runs\s*2/.test(await p.textContent('#sx-tables ul.rows')), 'Show one player: only their runs');
+      await p.fill('#sx-in', 'not stats'); await tapc('#sx-add');
+      check((await p.textContent('#sx-msg')).includes('not Pip Climb stats'), 'Bad text is refused with a short line');
+      await tapc('#sx-back'); await p.waitForSelector('#cover.on');
+      check(true, 'Back returns to the start screen');
+    }
+    await cx.close();
+  }
+
   // ---- requests ----
-  const external = [...requested].filter((u) => !u.startsWith(ORIGIN) && !u.startsWith('data:'));
+  const external = [...requested].filter((u) => !u.startsWith(ORIGIN) && !u.startsWith('data:') && !u.startsWith('blob:' + ORIGIN));   // v1.27.0: Save file is a local blob
   check(external.length === 0, '0 external requests' + (external.length ? ': ' + external.slice(0, 3) : ''));
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const pre = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);

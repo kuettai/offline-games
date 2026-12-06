@@ -2035,3 +2035,142 @@ test('v1.26.0 tuning: a thrown Long Sword is back 3 turns later (thrown on turn 
   s.fight.dice.push({ v: 2, on: -1 });
   assert.equal(D.why(s, s.fight.dice.length - 1, 0), 'Long Sword is thrown. It is gone for this fight.');
 });
+
+// ---- v1.27.0 Record stats (games/dice/dice-stats.js) ----
+const DS = require('../games/dice/dice-stats.js');
+// Play bot(code) with stats hooks on the live run (not the bot's look-ahead clones), the way the page
+// calls them: played after a die or spell, picked after a take, sync after every change.
+// Every hook call must leave the run exactly as it was.
+function botWithStats(code, store) {
+  const keep = {}, names = ['newRun', 'enter', 'place', 'cast', 'reroll', 'aim', 'prismSet', 'endTurn', 'take'];
+  let live = null, calls = 0;
+  const hook = (s, fn) => { const before = JSON.stringify(s); fn(); calls++; assert.equal(JSON.stringify(s), before, 'a stats hook changed the run'); };
+  names.forEach((n) => { keep[n] = D[n]; });
+  D.newRun = function () { const s = keep.newRun.apply(D, arguments); live = s; hook(s, () => DS.sync(store, s, 'v1.27.0', 1)); return s; };
+  ['enter', 'place', 'cast', 'reroll', 'aim', 'prismSet', 'endTurn', 'take'].forEach((n) => {
+    D[n] = function (s, a) {
+      const r = keep[n].apply(D, arguments);
+      if (s !== live) return r;
+      hook(s, () => {
+        if ((n === 'place' || n === 'cast') && r && r.ok) DS.played(store, s, n === 'place' ? arguments[2] : a);
+        if (n === 'take' && r) DS.picked(store, a);
+        DS.sync(store, s, 'v1.27.0', 1);
+      });
+      return r;
+    };
+  });
+  try { return { r: bot(code), calls }; } finally { names.forEach((n) => { D[n] = keep[n]; }); }
+}
+const STAT_CODES = ['R-48213', 'R-261204', 'RSN-12345', 'R3AXN-48213', 'RMF-00007', 'RMO-48213', 'R5-12345'];
+
+test('v1.27.0 stats: a seeded run plays the same with Record stats on and off', () => {
+  for (const code of STAT_CODES) {
+    const off = bot(code).s, offStore = DS.empty();
+    const { r: on, calls } = botWithStats(code, Object.assign(DS.empty(), { on: true }));
+    assert.ok(calls > 20, code + ': hooks ran ' + calls + ' times');
+    assert.equal(JSON.stringify(on.s), JSON.stringify(off), code + ': the run (and so its save) is the same');
+    // Off: nothing is recorded.
+    const r2 = botWithStats(code, offStore);
+    assert.equal(JSON.stringify(r2.r.s), JSON.stringify(off));
+    assert.deepEqual(offStore, DS.empty(), code + ': off records nothing');
+  }
+  // What codes make is untouched (same numbers as before v1.27.0).
+  assert.deepEqual(PINNED.map(([c]) => { const r = bot(c); return [c, r.won, r.floor, r.score, r.turns]; }), PINNED);
+});
+
+test('v1.27.0 stats: a recorded run has its result, fights, picks and final kit', () => {
+  for (const code of STAT_CODES) {
+    const store = Object.assign(DS.empty(), { on: true, player: 'Ann' });
+    const { r } = botWithStats(code, store), s = r.s, rec = store.runs[0];
+    assert.equal(store.runs.length, 1, code);
+    assert.equal(store.cur, null);
+    assert.ok(/^[0-9a-f]{24}$/.test(rec.id), 'a random id');
+    assert.equal(rec._, undefined, 'no working state left in a finished run');
+    assert.equal(rec.end, r.won ? 'won' : 'lost', code);
+    assert.deepEqual([rec.code, rec.cls, rec.weapon, rec.level, rec.rules, rec.player, rec.ver], [s.code, s.cls, s.weapon, s.level, s.rules, 'Ann', 'v1.27.0']);
+    assert.deepEqual([rec.floor, rec.hp, rec.maxHp, rec.gold, rec.score], [s.floor, s.hp, s.maxHp, s.gold, s.over.score]);
+    assert.deepEqual(rec.deck, s.gear.map((g) => g.id + (g.up === 2 ? '++' : g.up ? '+' : '')));
+    assert.deepEqual(rec.arts, s.arts);
+    assert.equal(rec.fights, s.foes + (r.won ? 0 : 1), code + ': fights entered');
+    assert.equal(rec.fx.length, rec.fights);
+    assert.equal(rec.fx.filter((x) => x.won).length, s.foes);
+    assert.equal(rec.fx.reduce((a, x) => a + x.turns, 0), s.turns, code + ': turns add up');
+    assert.ok(rec.fx.every((x) => x.lost >= 0 && Object.values(x.plays).reduce((a, b) => a + b, 0) >= 0));
+    assert.ok(rec.fx.some((x) => Object.keys(x.plays).length), code + ': cards played counted');
+    if (r.won) assert.equal(rec.killer, null); else assert.equal(rec.killer, s.fight.foe, code + ': what killed you');
+    // Every take is a pick: rewards after fights won (but the last boss), chests, camps.
+    assert.equal(rec.picks.length, s.foes - (r.won ? 1 : 0) + s.other, code + ': picks');
+    rec.picks.forEach((p) => { assert.ok(p.o.length >= 1 && (p.k === null || p.o.includes(p.k))); assert.ok(['fight', 'elite', 'boss', 'chest', 'camp'].includes(p.at)); });
+  }
+});
+
+test('v1.27.0 stats: a run left for another is kept as quit; off drops the run in progress; restarts undo plays', () => {
+  const store = Object.assign(DS.empty(), { on: true });
+  const s = D.newRun('RSN-12345', 5);
+  DS.sync(store, s);
+  const m = D.mapOf(s); D.enter(s, 0); DS.sync(store, s);
+  assert.equal(store.cur.fights, 1);
+  const before = store.cur._.fight.tp;
+  assert.deepEqual(before, {});
+  DS.played(store, s, 0);
+  assert.deepEqual(store.cur._.fight.tp, { sword: 1 });
+  D.restartFight(s); DS.restarted(store, s, 'fight'); DS.sync(store, s);
+  assert.deepEqual(store.cur._.fight.tp, {});
+  // Another run (a new code) while this one is live: kept as quit.
+  const t = D.newRun('RSN-99999', 6);
+  DS.sync(store, t);
+  assert.equal(store.runs.length, 1);
+  assert.deepEqual([store.runs[0].end, store.runs[0].fx.length, store.runs[0].fx[0].won, store.runs[0].killer], ['quit', 1, null, null]);
+  assert.equal(store.cur.code, 'RSN-99999');
+  assert.ok(DS.quit(store, t) && store.runs.length === 2 && store.cur === null);
+  // Switched on mid-run: that run is not recorded (it starts with the next new run).
+  const u = D.newRun('RSN-11111', 7); D.enter(u, 0);
+  assert.equal(DS.sync(store, u), false);
+  assert.equal(store.cur, null);
+  // Off drops the run in progress.
+  const v = D.newRun('RSN-22222', 8); DS.sync(store, v);
+  DS.setOn(store, false);
+  assert.equal(store.cur, null);
+  assert.equal(DS.sync(store, v), false);
+  void m;
+});
+
+test('v1.27.0 stats: export, import (merge without duplicates), cap, a full storage, tables', () => {
+  const a = Object.assign(DS.empty(), { on: true, player: 'Ann' }), b = Object.assign(DS.empty(), { on: true, player: 'Bo' });
+  botWithStats('R-48213', a); botWithStats('R-261204', a); botWithStats('RSN-12345', b);
+  const text = JSON.stringify(DS.exportObj(a, 0));
+  const p = DS.parse(text);
+  assert.equal(JSON.parse(text).app, 'pip-climb-stats');
+  assert.deepEqual(p.runs, a.runs, 'a round trip keeps every field');
+  assert.equal(DS.merge(b, p.runs), 2);
+  assert.equal(DS.merge(b, DS.parse(text).runs), 0, 'no duplicates');
+  assert.deepEqual(DS.players(b.runs), ['Ann', 'Bo']);
+  assert.equal(DS.parse('not json'), null);
+  assert.equal(DS.parse('{"a":1}'), null);
+  const bad = DS.parse(JSON.stringify([{ id: 'x' }, { id: 'abcdef12', code: 'R-1', end: 'won', deck: ['<b>'], fx: [{ plays: { 'a b': 3, sword: 2 } }] }]));
+  assert.equal(bad.runs.length, 1, 'broken runs are dropped');
+  assert.deepEqual(bad.runs[0].fx[0].plays, { sword: 2 });
+  // Cap: the newest 500.
+  const c = DS.empty(), many = [];
+  for (let i = 0; i < 520; i++) many.push(Object.assign({}, a.runs[0], { id: 'id' + String(i).padStart(6, '0'), date: '2026-01-01T00:00:' + String(i % 60).padStart(2, '0') + '.' + String(i).padStart(3, '0') + 'Z' }));
+  DS.merge(c, many);
+  assert.equal(c.runs.length, DS.MAX_RUNS);
+  // A full storage: oldest runs dropped until it fits; never throws.
+  let size = 0;
+  const ls = { setItem: (k, v) => { if (v.length > 40000) throw new Error('QuotaExceededError'); size = v.length; }, getItem: () => null };
+  assert.equal(DS.save(ls, c), true);
+  assert.ok(c.runs.length < DS.MAX_RUNS && size <= 40000);
+  assert.equal(DS.save({ setItem: () => { throw new Error('full'); } }, DS.empty()), false);
+  assert.deepEqual(DS.load({ getItem: () => '{bad' }), DS.empty());
+  // Tables.
+  const T = DS.tables(b.runs, D);
+  assert.equal(T.runs, 3);
+  assert.equal(T.byClass[0].label, 'Warrior');
+  assert.equal(T.byClass[0].runs, 3);
+  assert.equal(T.won, b.runs.filter((r) => r.end === 'won').length);
+  assert.ok(T.cards.length && T.cards.every((x) => x.offered >= x.picked && x.pickPct <= 100 && x.few === (x.offered < 5)));
+  const off = T.cards.reduce((n, x) => n + x.offered, 0) + T.arts.reduce((n, x) => n + x.offered, 0) + T.other.reduce((n, x) => n + x.offered, 0);
+  const offers = b.runs.reduce((n, r) => n + r.picks.reduce((m, p) => m + new Set(p.o).size, 0), 0);
+  assert.equal(off, offers, 'every offer counted once');
+  assert.ok(T.foes.length && T.foes[0].fights >= 1);
+});

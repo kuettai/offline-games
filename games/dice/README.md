@@ -227,11 +227,27 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Storm 25.4 / 15.6 / 11.4 (REPORT-v1.26.0.md, Tuning).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`), from v1.26.0 the Mage and staffs.
+- **Record stats** (v1.27.0; a switch under the game next to Effects, off by default; `games/dice/dice-stats.js`,
+  `og.dice.rec.v1` = { v 1, on, player, runs, cur }). While on, each new run (from its start) is recorded: id (random, not the
+  seeded dice), player, date, version, code, rules, class, weapon, level, daily, end (`won` / `lost` / `quit`: left for another
+  code), floor, room, fights entered, killer (foe id), hp / maxHp, gold, score, deck (`id`, `id+`, `id++`), arts, restarts;
+  `picks` [{ f, at: fight / elite / boss / chest / camp, o: offer keys, k: the key taken or null }] with keys `card:<id>`,
+  `up:<id>`, `art:<id>`, `heart`, `meal`, `reroll`, `die`, `rest`, `train`; `fx` [{ foe, kind, f, turns, lost (health
+  drops), won (true / false / null when left), plays { card id: dice put on it or casts } }]. A restart undoes that turn's or
+  fight's plays and health lost. Recording only reads the run (no seeded draws, nothing written to the run or `og.dice.v2`);
+  tested on bot runs. The last 500 runs are kept; a full storage drops the oldest 50 at a time, quietly.
+- **Stats page** (the Stats button): runs and win % by class, weapon and level; cards, artifacts and other picks (Seen, Pick %,
+  Win % of runs that took it, with that number); foes (fights, average turns and health lost, deaths). Rows under 5 are grey.
+  Player name field and a Show (player) filter. **Export**: Save file (`pip-climb-stats-<player>-<date>.json`, a Blob download;
+  in an iOS home-screen app the share sheet with a File) or Copy; the text is `{ app: 'pip-climb-stats', v: 1, exported,
+  player, runs }`. **Import**: paste or pick a file; runs are merged by id (no duplicates), each checked field by field.
+  **Clear stats** asks first. `node tools/dice-stats.js a.json b.json [--player NAME] [--all]` prints the same tables offline.
 
 ## Files
 
 ```
-games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), art.js (Rough.js sketches), dice-ui.js
+games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), art.js (Rough.js sketches), dice-stats.js (Record stats: record, tables, export / import), dice-ui.js
+tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/dice-glossary.js  writes games/dice/glossary.html, a local list of classes, weapons, gear, artifacts, statuses, foes, levels, codes from dice.js; run: node tools/dice-glossary.js (output gitignored, not shipped)
@@ -243,7 +259,7 @@ Run from the repo root.
 
 ```sh
 node --test tests/logic-dice.test.js   # Pip Climb + js/run.js: codes (old + weapon codes), pinned seeds, weapons, statuses, restart, thorn kill, maps for 200 seeds, roll independence, every card and foe move, rewards, score, share/paste, practice script, save, bot balance (100 codes)
-# Pip Climb: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline:
+# Pip Climb: practice fight (drag + tap-tap), map, a fight, reward, reload + resume, pause, Exit + Continue, same code = same dice, Daily, run over, share + paste, Stats, 320 px, offline, Record stats (off by default, records when on, export + import, Stats page at 390 and 320):
 NODE_PATH=/path/to/node_modules node tests/e2e-dice.js /tmp/dice-out /tmp/dice-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
 ```
