@@ -1275,7 +1275,10 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     if (t.length > 1) mixed[id + (up ? '+' : '')] = t.join('+');
   }
   assert.deepEqual(mixed, { 'fang': 'atk+def', 'fang+': 'atk+def', 'thorns': 'def+atk', 'thorns+': 'def+atk', 'dual+': 'atk+def',
-    'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util', 'siphon': 'atk+def', 'siphon+': 'atk+def' });
+    'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util', 'siphon': 'atk+def', 'siphon+': 'atk+def',
+    // v1.28.0 Guardian
+    'tower': 'def+atk', 'tower+': 'def+atk', 'spiked': 'def+atk', 'spiked+': 'def+atk', 'bash': 'atk+def', 'bash+': 'atk+def',
+    'taunt': 'def+atk', 'taunt+': 'def+atk', 'bramble': 'def+atk', 'bramble+': 'def+atk' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -2061,7 +2064,7 @@ function botWithStats(code, store) {
   });
   try { return { r: bot(code), calls }; } finally { names.forEach((n) => { D[n] = keep[n]; }); }
 }
-const STAT_CODES = ['R-48213', 'R-261204', 'RSN-12345', 'R3AXN-48213', 'RMF-00007', 'RMO-48213', 'R5-12345'];
+const STAT_CODES = ['R-48213', 'R-261204', 'RSN-12345', 'R3AXN-48213', 'RMF-00007', 'RMO-48213', 'R5-12345', 'RGS-00011', 'R1GM-48213'];   // v1.28.0: + Guardian runs
 
 test('v1.27.0 stats: a seeded run plays the same with Record stats on and off', () => {
   for (const code of STAT_CODES) {
@@ -2173,4 +2176,251 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
   const offers = b.runs.reduce((n, r) => n + r.picks.reduce((m, p) => m + new Set(p.o).size, 0), 0);
   assert.equal(off, offers, 'every offer counted once');
   assert.ok(T.foes.length && T.foes[0].fights >= 1);
+});
+
+// ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
+// What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
+const GUARD_PRINT = { GT: [2526502271, 1349295932], GS: [2526502271, 1349295932], GM: [1088230432, 3361460511], GB: [1088230432, 3361460511] };
+const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
+
+test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
+  const p = (c) => { const x = D.parseCode(c); return x && [x.code, x.cls, x.weapon, x.rules, x.level]; };
+  assert.deepEqual(p('RGT-48213'), ['RGT-48213', 'guardian', 'tower', 3, 0]);
+  assert.deepEqual(p('rgs-261206'), ['RGS-261206', 'guardian', 'spiked', 3, 0]);
+  assert.deepEqual(p('R3GM-12345'), ['R3GM-12345', 'guardian', 'mace', 3, 3]);
+  assert.deepEqual(p('RZGB-12345'), ['RZGB-12345', 'guardian', 'bash', 3, D.ZEN]);
+  for (const c of ['RGTN-48213', 'RG-48213', 'RGX-48213', 'RGO-48213', 'RT-48213', 'RGA-48213']) assert.equal(D.parseCode(c), null, c);
+  assert.deepEqual(p('RMS-48213'), ['RMS-48213', 'mage', 'storm', 3, 0]);
+  assert.deepEqual(p('RSN-48213'), ['RSN-48213', 'warrior', 'sword', 3, 0]);
+  assert.deepEqual(p('R-48213'), ['R-48213', 'warrior', 'sword', 1, 0]);
+  assert.deepEqual(p('RAS-48213'), ['RAS-48213', 'archer', 'short', 2, 0]);
+  const d = new Date(2026, 11, 6);
+  assert.equal(D.dailyCode(d, 0, 'tower', 3), 'RGT-261206', 'a Guardian code needs no N');
+  assert.equal(D.dailyCode(d, 4, 'mace'), 'R4GM-261206');
+  const s = D.newRun('R2GB-48213'); s.phase = 'over'; s.over = { won: true, floor: 3, score: 900 };
+  const t = D.shareText(s);
+  assert.ok(t.startsWith('Pip Climb \u00b7 Level 2 \u00b7 Guardian \u00b7 Shove Shield'), t);
+  assert.equal(D.parseResult(t).code, 'R2GB-48213');
+  // Maps, foes and dice come from the digits only: the same as the Warrior code.
+  for (let i = 0; i < 30; i++) {
+    const n = String(i * 77).padStart(5, '0'), a = D.newRun('RSN-' + n), b = D.newRun('RGT-' + n);
+    for (let f = 1; f <= 3; f++) assert.deepEqual(D.floorMap(a.seed, f, 0), D.floorMap(b.seed, f, 0));
+    D.enter(a, 0); D.enter(b, 0);
+    assert.deepEqual(a.fight.dice, b.fight.dice); assert.equal(a.fight.hp, b.fight.hp);
+  }
+  for (const k in GUARD_PRINT) assert.deepEqual([codePrint(D, k, [''], true), codePrint(D, k, ['2'], true)], GUARD_PRINT[k], 'R' + k + '-');
+  // The other classes' pins hold (old code families unchanged).
+  for (const k in MAGE_PRINT) assert.deepEqual([codePrint(D, k, [''], true), codePrint(D, k, ['2'], true)], MAGE_PRINT[k], 'R' + k + '-');
+});
+
+test('v1.28.0 Guardian start: 28 health, weapon locked first, kit, class numbers, unlock, names', () => {
+  const k = D.cls('guardian');
+  assert.deepEqual([k.hp, k.open, k.openCls, k.grudgeStart, k.grudgeMax, k.thornsFade, k.thornsMax], [28, 0, 'mage', 0, 10, 1, 4]);
+  const s = D.newRun('RGS-48213');
+  assert.deepEqual(s.gear.map((g) => g.id), ['spiked', 'shield', 'taunt', 'cleaver']);
+  assert.equal(s.hp, 28); assert.ok(D.locked(s, 0)); assert.deepEqual(s.arts, []);
+  assert.deepEqual(D.newRun('RGT-48213').arts, ['plate'], 'Heavy Plate comes with the Tower Shield');
+  for (const c of ['RGM-48213', 'RGB-48213']) assert.deepEqual(D.newRun(c).arts, []);
+  assert.deepEqual(D.SHIELDS.map((w) => [w.ch, w.id, w.open]), [['T', 'tower', -1], ['S', 'spiked', 0], ['M', 'mace', 1], ['B', 'bash', 2]]);
+  // Shown names after the name check (ids stay).
+  assert.deepEqual(['tower', 'spiked', 'mace', 'bash', 'taunt', 'hide', 'hold', 'spite', 'retaliate', 'bramble', 'unbreak'].map((id) => D.CARDS[id].name),
+    ['Tower Shield', 'Spiked Shield', 'Grudge Mace', 'Shove Shield', 'Taunt', 'Hide Coat', 'Hold Fast', 'Get Even', 'Hit Back', 'Bramble Wall', 'Unbreakable']);
+  assert.deepEqual(['heart', 'bark', 'plate'].map((id) => D.ARTS[id].name), ['Old Scar', 'Bark Plate', 'Heavy Plate']);
+  for (const id of ['tower', 'taunt', 'hide', 'retaliate', 'unbreak']) assert.equal(D.cardCls(id), 'guardian', id);
+  assert.equal(D.cardCls('buckler'), 'warrior', 'Buckler keeps its tint');
+  assert.equal(D.cardCls('herbs'), '');
+  // A fresh Guardian fight: Grudge 0, Thorns 0; other classes carry no Guardian state.
+  const g = guardAt();
+  assert.deepEqual([g.fight.grudge, g.fight.thorns, g.fight.taunt], [0, 0, false]);
+  const w = fightAt('RSN-48213');
+  assert.ok(!('grudge' in w.fight) && !('thorns' in w.fight) && !('keep' in w.fight), 'the Warrior has none of it');
+});
+
+test('v1.28.0 Grudge: +1 a hit past your block, at most 10, 0 each fight; none from a Mute move; Mute stops spending', () => {
+  const s = guardAt('RGM-48213', [1, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
+  D.endTurn(s);
+  assert.equal(s.fight.grudge, 2, 'two hits past no block: 2');
+  s.fight.dice = [{ v: 2, on: -1 }]; s.fight.step = 0;
+  D.place(s, 0, gi(s, 'shield'));                           // block 2: the first hit is stopped
+  D.endTurn(s);
+  assert.equal(s.fight.grudge, 3, 'a blocked hit gives none');
+  s.fight.grudge = 9; s.fight.step = 0; D.endTurn(s);
+  assert.equal(s.fight.grudge, 10, 'at most 10');
+  // A Mute move (the Spider's Pounce, rules 3) gives no Grudge.
+  const m = guardAt('RGM-48213', [1, 1, 1, 1], 'spider', 1);
+  D.endTurn(m);
+  assert.deepEqual([m.fight.grudge, m.fight.mute], [0, 1]);
+  // Mute: the Grudge Mace deals the die only, and the Grudge stays.
+  m.fight.grudge = 5; m.fight.dice = [{ v: 4, on: -1 }]; m.fight.hp = 50; m.fight.block = 0;
+  D.place(m, 0, 0);
+  assert.deepEqual([m.fight.hp, m.fight.grudge], [46, 5]);
+  assert.match(D.STATUS.mute.text, /Guardian gets and spends no Grudge/);
+  // A new fight: 0 again.
+  const n = guardAt('RGM-48213'); n.fight.grudge = 7;
+  D.startFight(n, 'rat', 0, false, false);
+  assert.equal(n.fight.grudge, 0);
+});
+
+test('v1.28.0 Thorns: each foe hit (blocked too) costs it your Thorns, at most 4, drop by 1 a turn; a kill stops the move', () => {
+  const s = guardAt('RGS-48213', [3, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
+  const r = D.place(s, 0, 0);                               // Spiked Shield: block 3, Thorns +2
+  assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [2]);
+  const hp = s.fight.hp, ev = D.endTurn(s);
+  assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each (one of them blocked)');
+  assert.equal(ev.find((e) => e.k === 'thorned').n, 4);
+  assert.equal(s.fight.thorns, 1, 'Thorns drop by 1 at the end of the turn');
+  s.fight.thorns = 3; s.fight.dice = [{ v: 1, on: -1 }]; D.place(s, 0, 0);
+  assert.equal(s.fight.thorns, 4, 'at most 4');
+  // A guard move: no hit, no Thorns damage; they still drop.
+  const g = guardAt('RGS-48213', [3, 3, 3, 3], 'slime', 1);
+  g.fight.thorns = 3; const gh = g.fight.hp; D.endTurn(g);
+  assert.deepEqual([g.fight.hp, g.fight.thorns], [gh, 2]);
+  // A kill by Thorns stops the move: you lose nothing.
+  const k = guardAt('RGS-48213', [3, 3, 3, 3], 'bat', 0);
+  k.fight.thorns = 4; k.fight.hp = 3; const myHp = k.hp;
+  const kev = D.endTurn(k);
+  assert.ok(kev.some((e) => e.k === 'won') && k.hp >= myHp, 'Thorns win the fight before the hit lands');
+  // Bark Plate: Thorns +1 at the start of each of your turns.
+  const b = guardAt('RGS-48213'); b.arts.push('bark'); b.fight.thorns = 0;
+  D.endTurn(b);
+  assert.equal(b.fight.thorns, 1);
+  // Other classes never get Thorns.
+  const w = fightAt('RSN-48213'); w.arts.push('bark'); D.endTurn(w);
+  assert.ok(!('thorns' in w.fight));
+});
+
+test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++', () => {
+  const blk = (r) => r.ev.filter((e) => e.k === 'block').map((e) => e.n);
+  let s = guardAt('RGT-48213', [5, 3, 6, 2]);
+  assert.match(D.why(s, 1, 0), /takes a 4\+/);
+  let r = D.place(s, 0, 0);
+  assert.deepEqual([blk(r), s.fight.thorns], [[5], 1], 'Tower: block the die, Thorns +1');
+  s = guardAt('RGT-48213', [3, 6]); s.gear[0].up = true; assert.equal(D.why(s, 0, 0), '', 'Tower+: takes 3');
+  s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [7], 'Tower++: the die +1');
+  s = guardAt('RGS-48213', [4, 3]);
+  assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
+  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[3], 3], 'Spiked+: Thorns +3');
+  s.gear[0].up = 2; s.fight.uses = {}; assert.equal(D.why(s, 0, 0), '', 'Spiked++: takes 1-4');
+  // Grudge Mace: the die + all your Grudge, Grudge to 0.
+  s = guardAt('RGM-48213', [4, 1, 6]); s.fight.grudge = 6;
+  assert.equal(D.preview(s, 0, 0), 'Deal 10 (Grudge 6)');
+  r = D.place(s, 0, 0);
+  assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [10, 0]);
+  s.fight.uses = {};
+  assert.match(D.why(s, 1, 0), /takes a 2\+/);
+  s.gear[0].up = 2; s.fight.grudge = 1; const h = s.fight.hp; D.place(s, 1, 0);
+  assert.equal(h - s.fight.hp, 4, 'Mace++: a 1 fits, +2');
+  // Shove Shield: block the die, deal all your block, half of it is used up.
+  s = guardAt('RGB-48213', [3, 3]);
+  D.place(s, 0, gi(s, 'shield'));
+  r = D.place(s, 1, 0);
+  assert.deepEqual([99 - s.fight.hp, s.fight.pBlock], [6, 3], 'block 3 + 3, deal 6, keep 3');
+  s = guardAt('RGB-48213', [1]); s.gear[0].up = 2; D.place(s, 0, 0);
+  assert.deepEqual([99 - s.fight.hp, s.fight.pBlock], [3, 0], 'Shove++: block 1, deal 1 +2, block 0');
+  // Locked and upgraded by bosses like every weapon.
+  const b = guardAt('RGM-48213', [6]); b.fight.foe = 'toad'; b.at = 8; b.fight.hp = 1;
+  D.place(b, 0, 0);
+  assert.deepEqual([b.gear[0].up, b.won.wup.to], [true, 'Grudge Mace+']);
+});
+
+test('v1.28.0 Taunt: a Guard, Roar, Brew or Hex becomes the first attack (no status); rests 2 turns; Thorns +1', () => {
+  const s = guardAt('RGS-48213', [2, 2, 2, 2], 'slime', 1);   // Guard 4
+  assert.equal(D.intent(s.fight).k, 'guard');
+  const r = D.place(s, 0, gi(s, 'taunt'));
+  assert.ok(r.ev.some((e) => e.k === 'taunt'));
+  assert.equal(s.fight.thorns, 1);
+  const it = D.intent(s.fight);
+  assert.deepEqual([it.k, it.name, it.n, it.x, !!it.fx], ['hit', 'Slap', 3, 1, false], 'the first attack, Slap 3, and no Clumsy');
+  assert.equal(D.intentText(s.fight), 'Slap 3 (Taunt)');
+  const ev = D.endTurn(s);
+  assert.ok(ev.some((e) => e.k === 'hurt') && !ev.some((e) => e.k === 'guard' || e.k === 'status'));
+  assert.deepEqual([s.fight.step, s.fight.taunt, s.fight.block], [2, false, 0], 'the list moved on by one; no Guard');
+  assert.match(D.why(s, 0, gi(s, 'taunt')), /ready again in 2 turns/);
+  D.endTurn(s); D.endTurn(s);
+  assert.equal(D.coolLeft(s.fight, gi(s, 'taunt')), 0, 'ready on turn 4');
+  // An attack stays as it is; a Brew (Witch) and a Roar (Orc) turn into the first attack.
+  const a = guardAt('RGS-48213', [1], 'bat', 1); D.place(a, 0, gi(a, 'taunt'));
+  assert.deepEqual([D.intent(a.fight).n, D.intent(a.fight).x], [4, 1]);
+  const w = guardAt('RGS-48213', [1], 'witch', 2); D.place(w, 0, gi(w, 'taunt'));
+  assert.equal(D.intentText(w.fight), 'Zap 8 (Taunt)');
+  const o = guardAt('RGS-48213', [1], 'orc', 1); D.place(o, 0, gi(o, 'taunt'));
+  assert.equal(D.intent(o.fight).name, 'Smash');
+  // Taunt+: takes 1-4, Thorns +2.
+  const u = guardAt('RGS-48213', [4]); u.gear[gi(u, 'taunt')].up = true; D.place(u, 0, gi(u, 'taunt'));
+  assert.equal(u.fight.thorns, 2);
+});
+
+test('v1.28.0 Heavy Plate: attack cards deal 1 less a hit; Thorns are not cut', () => {
+  const s = guardAt('RGT-48213', [4, 4, 4, 4], 'bat', 0);
+  s.gear.push({ id: 'spite', up: false });
+  D.place(s, 0, gi(s, 'spite'));
+  assert.equal(99 - s.fight.hp, 3, 'Get Even 4 - 1');
+  D.place(s, 1, 0);   // Tower: Thorns 1
+  const hp = s.fight.hp; D.endTurn(s);
+  assert.equal(hp - s.fight.hp, 2, 'two hits, 1 Thorns each, not cut');
+  const w = guardAt('RGM-48213', [4]); D.place(w, 0, 0);
+  assert.equal(99 - w.fight.hp, 4, 'no Heavy Plate on a Mace run');
+});
+
+test('v1.28.0 Guardian rewards: own pools; Old Scar (Grudge 15, half carries); Bark Plate in the draw; the reward cards', () => {
+  const ids = new Set(), rares = new Set(), arts = new Set();
+  for (let i = 0; i < 80; i++) {
+    const s = D.newRun('RGS-' + String(i * 31).padStart(5, '0')); s.at = 4;
+    for (const k of ['fight', 'elite', 'chest', 'boss']) D._offer(s, k).forEach((o) => { if (o.t === 'gear') (k === 'fight' ? ids : rares).add(o.id); if (o.t === 'art') arts.add(o.id); });
+  }
+  assert.deepEqual([...ids].sort(), D.GPOOL.slice().sort());
+  assert.deepEqual([...rares].sort(), D.GRARE.slice().sort());
+  assert.ok(arts.has('bark') && arts.has('heart') && arts.has('brace') && !arts.has('lantern') && !arts.has('wolf') && !arts.has('edge') && !arts.has('gem') && !arts.has('drum'), [...arts].join());
+  // Old Scar: Grudge max 15; half (round down) carries to the next fight.
+  const g = guardAt('RGM-48213', [6], 'rat', 0); g.arts.push('heart');
+  assert.equal(D.grudgeMax(g), 15);
+  g.fight.grudge = 14; g.fight.step = 0; g.fight.add = 5; D.endTurn(g);
+  assert.equal(g.fight.grudge, 15);
+  g.fight.grudge = 9; g.fight.hp = 1; g.fight.dice = [{ v: 6, on: -1 }]; g.fight.uses = {};
+  g.gear.push({ id: 'sword', up: false });
+  D.place(g, 0, g.gear.length - 1);
+  assert.equal(g.scar, 4, 'half of 9');
+  D.startFight(g, 'rat', 0, false, false);
+  assert.equal(g.fight.grudge, 4);
+  // The cards.
+  const c = guardAt('RGS-48213', [5, 4, 3, 6]);
+  const add = (id, up) => { c.gear.push({ id, up: !!up }); return c.gear.length - 1; };
+  const hc = add('hide'); D.place(c, 0, hc); assert.equal(c.fight.pBlock, 6, 'Hide Coat: 5 + 1');
+  const hf = add('hold'); D.place(c, 1, hf); assert.equal(c.fight.pBlock, 9, 'Hold Fast: block 3');
+  c.fight.foe = 'rat'; c.fight.step = 1; c.fight.add = 0;   // Bite 3
+  D.endTurn(c);
+  assert.equal(c.fight.pBlock, 6, 'Hold Fast: 6 of the 6 left stay (at most 6)');
+  assert.equal(c.fight.keep, 0);
+  const e = guardAt('RGS-48213', [2, 2, 2, 2]); e.fight.grudge = 5;
+  const ge = e.gear.push({ id: 'spite', up: false }) - 1;
+  D.place(e, 0, ge); assert.deepEqual([99 - e.fight.hp, e.fight.grudge], [4, 5], 'Get Even: 2 + half of 5, Grudge kept');
+  const hb = e.gear.push({ id: 'retaliate', up: false }) - 1;
+  D.place(e, 1, hb); assert.deepEqual([99 - e.fight.hp, e.fight.grudge], [14, 0], 'Hit Back: 2 for each of 5');
+  const bw = e.gear.push({ id: 'bramble', up: true }) - 1;
+  e.fight.dice.push({ v: 4, on: -1 });
+  D.place(e, e.fight.dice.length - 1, bw); assert.equal(e.fight.thorns, 4, 'Bramble Wall+: Thorns +4');
+  const ub = guardAt('RGS-48213', [6], 'goblin', 0); ub.fight.add = 0;   // Stab 5
+  const uc = ub.gear.push({ id: 'unbreak', up: false }) - 1;
+  D.place(ub, 0, uc);
+  const before = ub.hp, uev = D.endTurn(ub);
+  assert.equal(before - ub.hp, 1, 'Unbreakable: the hit deals 1');
+  assert.equal(ub.fight.grudge, 1, 'and still gives Grudge');
+  assert.equal(uev.find((x) => x.k === 'hurt').capped, 4);
+  assert.equal(ub.fight.unb, false, 'only that move');
+});
+
+test('v1.28.0 Guardian: save and restore mid-fight with Grudge and Thorns; a kill ends the fight', () => {
+  const s = guardAt('RGM-48213'); s.fight.grudge = 4; s.fight.thorns = 3; s.fight.taunt = true;
+  const back = D.restore(clone(s));
+  assert.deepEqual([back.fight.grudge, back.fight.thorns, back.fight.taunt], [4, 3, true]);
+  s.fight.hp = 2; D.place(s, 0, 0);
+  assert.equal(s.phase, 'reward');
+});
+
+test('v1.28.0 balance: bot over 30 codes per Guardian weapon (L0), in reach of the others', () => {
+  for (const w of D.SHIELDS) {
+    const r = sim(30, 0, 0, 'G' + w.ch);   // 30 codes: Guardian fights run long
+    console.log('Guardian ' + w.name + ' L0: ' + r.winPct + '%');
+    assert.ok(r.winPct >= 10 && r.winPct <= 75, w.name + ': ' + r.winPct);
+  }
 });

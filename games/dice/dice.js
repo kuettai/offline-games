@@ -42,7 +42,7 @@
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
   D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
-  D.COOL = { dodge: 3, trap: 3, split: 2, smoke: 3 };   // used on turn t: ready again on turn t + n (per fight)
+  D.COOL = { dodge: 3, trap: 3, split: 2, smoke: 3, taunt: 3 };   // used on turn t: ready again on turn t + n (per fight)
   D.AIM = 100;              // die.on for a die the Archer set aside (Aim); >= 0 reads as "not free"
   // v1.26.0 Mage: mana (a pool, kept between turns, 0 each fight) and Aura (the Mage's block:
   // kept between turns, 0 each fight). Shown names: 'Aura' is the design's Energy Shield.
@@ -50,6 +50,14 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   D.PEARL_KEEP = 5;         // Mana Pearl: mana kept for the next fight
+  // v1.28.0 Guardian: Grudge (+1 for each foe hit that gets past your block; spent by Grudge Mace and
+  // Hit Back) and Thorns (each foe hit takes them; they drop at the end of each turn). The numbers that a
+  // later meta tree may change live on the class (D.CLASSES: grudgeStart, grudgeMax, thornsFade, thornsMax, hp).
+  D.SCAR_MAX = 15;          // Old Scar (the Guardian's class artifact): Grudge max 15; half carries to the next fight
+  // Guardian card numbers (tools/dice-sim.js tunes them): Tower Shield and Hide Coat block the die +n; Thorns from
+  // the Tower Shield (towerThorns), Spiked Shield, Bramble Wall and Taunt; Hold Fast's block and the most it keeps;
+  // Hit Back's damage a Grudge; Get Even's share of Grudge (1/n); the share of block the Shove Shield uses up.
+  D.GTUNE = { tower: 0, towerThorns: 1, hide: 1, spiked: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 2, even: 2, shoveSpend: 0.5 };
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
   D.RULES_NOW = 3;
@@ -128,6 +136,15 @@
     { ch: 'R', id: 'rune', cls: 'mage', name: 'Rune Staff', open: 1, rule: 'Sap and Cold Hand last 1 turn longer.' },
     { ch: 'S', id: 'storm', cls: 'mage', name: 'Storm Staff', open: 2, rule: 'Every spell costs 1 less. Comes with Blood Price: each cast costs 1 health.' }
   ];
+  // v1.28.0 Guardian weapons: G + letter (RGT- Tower, RGS- Spiked, RGM- Grudge Mace, RGB- Shove Shield). The
+  // letters are only read after the G. Guardian codes always play rules 3. Opened by Guardian wins only (wonG).
+  // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
+  D.SHIELDS = [
+    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die, and Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
+    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Block the die, and Thorns +2.' },
+    { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge (it goes to 0).' },
+    { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
+  ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
@@ -137,12 +154,17 @@
       rule: '20 health. A bow, Duck, Trap, Step Back and Nock. Aim: once a turn, keep one die for next turn.' },
     // v1.26.0: opens with a run won on level 2 or higher.
     { id: 'mage', ch: 'M', name: 'Mage', hp: 18, open: 2, kit: ['well', 'spark', 'ward', 'hex'], weapons: D.STAFFS, mana: true,
-      rule: '18 health. Dice in the Mana Well give mana; spells cost mana and take no die. No block: Aura stays between turns.' }
+      rule: '18 health. Dice in the Mana Well give mana; spells cost mana and take no die. No block: Aura stays between turns.' },
+    // v1.28.0: opens with a run won as the Mage (openCls: the class whose wins count; open: the level).
+    // grudgeStart, grudgeMax, thornsFade, thornsMax: named here so a later meta tree can change them.
+    { id: 'guardian', ch: 'G', name: 'Guardian', hp: 28, open: 0, openCls: 'mage', kit: ['shield', 'taunt', 'cleaver'], weapons: D.SHIELDS, grudge: true,
+      grudgeStart: 0, grudgeMax: 10, thornsFade: 1, thornsMax: 4,
+      rule: '28 health. Grudge: each hit that gets past your block gives 1. Thorns hit back each time the foe hits you.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
   D.weapon = function (id, cls) {
-    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS), i;
+    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS), i;
     for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     var ws = D.cls(cls || 'warrior').weapons;
     for (i = 0; i < ws.length; i++) if (ws[i].ch === id) return ws[i];
@@ -154,6 +176,17 @@
   D.isBow = isBow;
   function isStaff(id) { return id === 'oak' || id === 'firestaff' || id === 'rune' || id === 'storm'; }
   D.isStaff = isStaff;
+  function isShield(id) { return id === 'tower' || id === 'spiked' || id === 'mace' || id === 'bash'; }
+  D.isShield = isShield;
+  // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
+  // Grudge max now: the class number, 15 with Old Scar.
+  D.grudgeMax = function (s) { return has(s, 'heart') ? D.SCAR_MAX : D.cls('guardian').grudgeMax; };
+  D.hasGrudge = function (s) { return s.cls === 'guardian' && !s.tut; };
+  function addGrudge(s, f, n) { var a = Math.max(0, Math.min(n, D.grudgeMax(s) - f.grudge)); f.grudge += a; return a; }
+  function addThorns(f, n) { var k = D.cls('guardian'), a = Math.max(0, Math.min(n, k.thornsMax - (f.thorns || 0))); f.thorns = (f.thorns || 0) + a; return a; }
+  // Grudge a card can spend now: none while Mute (it stays).
+  function grudgeUse(f) { return f.grudge != null && !(f.mute > 0) ? f.grudge : 0; }
+  function thornsEv(f, n, ev) { var a = addThorns(f, n); ev.push({ k: 'thorns', n: a, total: f.thorns }); }
   // Fury (v1.25.0): the Warrior's class skill, rules 2 codes only (R-/R3-/RZ- codes play as before).
   // Each foe hit that gets past your block gives +1, at most 3; your next attack card adds it.
   D.FURY_MAX = 3;
@@ -167,23 +200,24 @@
   D.parseCode = function (str) {
     var m = CODE_RE.exec(String(str || ''));
     if (!m) return null;
-    var b = Run.parseCode('R', m[8]);
+    var b = Run.parseCode('R', m[10]);
     if (!b) return null;
     var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0);
-    var cl = m[2] ? 'archer' : m[4] ? 'mage' : 'warrior', w = (m[3] || m[5] || m[6] || '').toUpperCase(), n3 = !!m[7];
-    // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage code is always rules 3.
-    if (n3 && (!w || cl === 'mage')) return null;
+    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : 'warrior', w = (m[3] || m[5] || m[7] || m[8] || '').toUpperCase(), n3 = !!m[9];
+    // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage or Guardian code is always rules 3.
+    var always3 = cl === 'mage' || cl === 'guardian';
+    if (n3 && (!w || always3)) return null;
     var wp = w ? D.weapon(w, cl) : D.WEAPONS[0];
-    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[8], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
-      rules: cl === 'mage' || n3 ? 3 : w ? 2 : 1 };
+    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[10], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
+      rules: always3 || n3 ? 3 : w ? 2 : 1 };
   };
-  // R, level, then the Archer's A + bow letter, the Mage's M + staff letter or a Warrior letter,
-  // then N for rules 3 (v1.26.0: RSN-48213, R3AXN-48213), a dash, 5 or 6 digits.
-  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|([SDLF]))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
+  // R, level, then the Archer's A + bow letter, the Mage's M + staff letter, the Guardian's G + shield letter
+  // (v1.28.0) or a Warrior letter, then N for rules 3 (v1.26.0: RSN-48213, R3AXN-48213), a dash, 5 or 6 digits.
+  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|([SDLF]))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
   // wp: a weapon id (Warrior letters work too); none = the old code form (no letter, rules 1).
   // rules: 3 adds the N to a Warrior or Archer code (the page passes D.RULES_NOW); a Mage code needs none.
   function withLevel(code, lv, wp, rules) {
-    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' ? 'N' : '';
+    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' && w.cls !== 'guardian' ? 'N' : '';
     return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch + n : '') + '-');
   }
   D.dailyCode = function (date, lv, wp, rules) { return withLevel(Run.dailyCode('R', date), lv, wp, rules); };
@@ -274,7 +308,24 @@
     siphon:   { name: 'Siphon', icon: 'siphon', kind: 'atk', types: ['atk', 'def'], spell: true, cost: 4, text: 'Deal {a}, heal {b}' },
     mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 4, text: 'The foe\u2019s next hit is sent back at it', up: { cost: 3 } },
     overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
-    echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 2, per: 1, text: 'Cast your last spell again, free', up: { cost: 1 } }
+    echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 2, per: 1, text: 'Cast your last spell again, free', up: { cost: 1 } },
+    // ---- Guardian (v1.28.0) ----
+    // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
+    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}, Thorns +1', up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}+1, Thorns +1' } },
+    spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Block {v}, Thorns +2', up: { add: 1, text: 'Block {v}, Thorns +3' }, up2: { need: [1, 4] } },
+    mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + all your Grudge', up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + all your Grudge' } },
+    bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
+    // Taunt (kit): the foe's next move is an attack. A Guard, Roar, Brew or Hex turns into its first attack (no status).
+    // Rests 2 turns (D.COOL): a Taunt every turn made the Guardian win 80-90% (tools/dice-sim.js).
+    taunt:    { name: 'Taunt', icon: 'taunt', kind: 'def', types: ['def', 'atk'], need: [1, 3], cool: true, text: 'The foe must attack next. Thorns +1', up: { need: [1, 4], add: 1, text: 'The foe must attack next. Thorns +2' } },
+    // Guardian rewards (D.GPOOL, D.GRARE). Shown names after the name check: Hide Coat (design: Iron Skin, our own
+    // artifact's name), Get Even (design: Spite), Hit Back (design: Retaliate).
+    hide:     { name: 'Hide Coat', icon: 'hide', kind: 'def', need: [4, 6], text: 'Block {v}+1', up: { need: [3, 6] } },
+    hold:     { name: 'Hold Fast', icon: 'hold', kind: 'def', need: [4, 6], text: 'Block 3. Up to 6 block you do not lose stays for next turn', up: { need: [3, 6] } },
+    spite:    { name: 'Get Even', icon: 'spite', kind: 'atk', need: [1, 4], text: 'Deal {v} + half your Grudge (you keep it)', up: { add: 1, text: 'Deal {v}+1 + half your Grudge (you keep it)' } },
+    retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 2 for each', up: { need: [1, 6] } },
+    bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], text: 'Block {v}, Thorns +3', up: { add: 1, text: 'Block {v}, Thorns +4' } },
+    unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } }
   };
   // Mage spell numbers [base, +] (tools/dice-sim.js tunes them). siphon: [deal, heal] each.
   // v1.26.0 tuning (bot, 500 codes, rules 3, L0): the design costs (Jolt 2, Ward 3, Fireball 6 for 10, Frost Lance 4, Arc 3,
@@ -306,9 +357,13 @@
   // Mage runs (v1.26.0, APPEND ONLY): their own pools, like the Archer's (a keyed chest: rare, not upgraded).
   D.MPOOL = ['chill', 'lance', 'arc', 'barrier', 'focus', 'siphon', 'herbs'];
   D.MRARE = ['fireball', 'mirror', 'overload', 'echo'];
+  // Guardian runs (v1.28.0, APPEND ONLY): their own pools (a keyed chest: rare, not upgraded). Buckler is shared.
+  D.GPOOL = ['hide', 'hold', 'spite', 'herbs', 'buckler'];
+  D.GRARE = ['retaliate', 'bramble', 'unbreak'];
   // Which class a card belongs to (v1.23.0, for the icon tint): '' = shared (Herbs).
   D.cardCls = function (id) {
     if (id === 'herbs' || !CARDS[id]) return '';
+    if (isShield(id) || id === 'taunt' || D.GPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.GRARE.indexOf(id) >= 0) return 'guardian';
     if (isBow(id) || D.CLASSES[1].kit.indexOf(id) >= 0 || D.APOOL.indexOf(id) >= 0 || D.ARARE.indexOf(id) >= 0) return 'archer';
     if (isStaff(id) || CARDS[id].spell || CARDS[id].well || id === 'focus') return 'mage';
     return 'warrior';
@@ -387,6 +442,11 @@
     calm:     { name: 'Still Mind', mage: true, text: 'Your Aura can go up to 18, not 12.' },
     // v1.26.0 rules 3 only (D.ART_IDS3): a shared artifact for every class.
     brace:    { name: 'Brace', text: 'When you end your turn, each die you did not use gives 1 block for the foe\u2019s move (the Mage: 1 Aura for every 2).' },
+    // v1.28.0 Guardian: its class artifact (D.CLASS_ART; design name Iron Heart, renamed: Marvel's Ironheart),
+    // Bark Plate (only Guardian runs draw it, D.GART_IDS) and the Tower Shield's curse.
+    heart:    { name: 'Old Scar', cls: 'guardian', text: 'Your Grudge can go up to 15, not 10, and half of it (round down) carries on to the next fight.' },
+    bark:     { name: 'Bark Plate', guardian: true, text: 'Thorns +1 at the start of each of your turns.' },
+    plate:    { name: 'Heavy Plate', curse: true, text: 'Curse: your attack cards deal 1 less on each hit. Comes with the Tower Shield.' },
     // A curse on every Storm Staff run.
     blood:    { name: 'Blood Price', curse: true, text: 'Curse: each spell you cast costs 1 health. Comes with the Storm Staff.' },
     // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
@@ -398,13 +458,18 @@
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
   // v1.25.0: each class has one rare artifact, offered only to it (rules 2 codes), in place of an artifact
   // pick that would show as +5 health (one you already have, or the Lantern for the Archer). See offer().
-  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem' };
+  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem', guardian: 'heart' };
   // v1.26.0 Mage artifact draws: the same 12 places, the Lantern and the Oiled Edge (no use to a Mage) swapped
   // for Spell Ink and Still Mind. Wolf Tooth (sword or bow) is the Mage's +5-health pick, so it shows the Mana Pearl.
   D.MART_IDS = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'ink' : id === 'edge' ? 'calm' : id; });
   // v1.26.0 rules 3 draws add Brace at the end (APPEND ONLY), so rules 1 and 2 codes draw as before.
   D.ART_IDS3 = D.ART_IDS.concat(['brace']);
   D.MART_IDS3 = D.MART_IDS.concat(['brace']);
+  // v1.28.0 Guardian draws (always rules 3): the Lantern (no Torch) swapped for Bark Plate. Wolf Tooth and the
+  // Oiled Edge (sword or bow) are its +5-health picks, so they show Old Scar until it is held.
+  D.GART_IDS3 = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'bark' : id; }).concat(['brace']);
+  // Guardian duds: picks no use to it.
+  function gDud(id) { return id === 'wolf' || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
   D.has = has;
   // What a card takes now (the Lantern lowers the Torch by one).
@@ -474,7 +539,7 @@
     weak:   { name: 'Weak', text: 'Your hits deal 1 less each.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
     freeze: { name: 'Frozen', text: 'One card is frozen this turn.' },
-    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mana Well gives half mana.' }
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mana Well gives half mana, the Guardian gets and spends no Grudge.' }
   };
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
@@ -565,10 +630,11 @@
       floor: 1, at: -1, path: [[]], phase: 'map',
       hp: k.hp, maxHp: k.hp, dice: D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice)
       // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
-      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : c.weapon === 'storm' ? ['blood'] : [], boneUsed: false,
+      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : c.weapon === 'storm' ? ['blood'] : c.weapon === 'tower' ? ['plate'] : [], boneUsed: false,
       gear: [c.weapon].concat(kit).map(function (id) { return { id: id, up: false }; }),
       order: [c.weapon].concat(kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
       pearl: 0,   // v1.26.0 Mana Pearl: mana carried to the next fight
+      scar: 0,    // v1.28.0 Old Scar: Grudge carried to the next fight
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0
@@ -690,6 +756,14 @@
       f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
     }
     s.pearl = 0;
+    // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
+    // Unbreakable (unb: hits of the next move deal 1 at most), Heavy Plate (plate: attack cards 1 less a hit).
+    if (D.hasGrudge(s)) {
+      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + (has(s, 'heart') ? s.scar || 0 : 0));
+      f.thorns = 0; f.taunt = false; f.hold = false; f.keep = 0; f.unb = false;
+    }
+    if (has(s, 'plate')) f.plate = 1;
+    s.scar = 0;
     startTurn(s);
     if (!s.fight.fixed) s.snapFight = s.snapTurn;
   }
@@ -704,10 +778,12 @@
     var f = s.fight;
     f.turn++;
     s.turns++;
-    f.pBlock = 0;
+    f.pBlock = f.keep || 0;   // v1.28.0 Hold Fast: block not lost last turn stays (0 for everyone else)
+    if (f.keep != null) f.keep = 0;
     f.uses = {};
     f.rr = 0;
     f.turnHp = f.hp;
+    if (f.thorns != null && has(s, 'bark')) addThorns(f, 1);   // v1.28.0 Bark Plate
     // Sling Stone: one more die this turn (never more than one, however many were used).
     var n = Math.max(1, s.dice - f.hex) + (f.sling ? 1 : 0);
     if (f.turn === 1 && has(s, 'crank')) n = Math.max(1, n - 1);   // Slow Crank (curse, v1.23.1)
@@ -777,13 +853,16 @@
   };
 
   D.intent = function (f) {
-    var mv = FOES[f.foe].moves[f.step % FOES[f.foe].moves.length];
+    var mv = FOES[f.foe].moves[f.step % FOES[f.foe].moves.length], taunted = false;
+    // v1.28.0 Taunt: a move that is not an attack turns into the foe's first attack (no status). The step still moves on by 1.
+    if (f.taunt && mv.k !== 'hit') { mv = FOES[f.foe].moves[firstHit(f.foe)]; taunted = true; }
     var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun };
+    if (taunted) o.taunt = true;
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
     if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
     // v1.26.0 Cold Hand: the next attack hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
-    var fx = D.fxOf(f, f.step % FOES[f.foe].moves.length);
+    var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
     return o;
   };
@@ -796,18 +875,19 @@
     else t = i.name + ': you roll 1 die less';
     if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' || k === 'mute' ? '' : ' ' + i.fx[k]);
     if (i.chill) t += ' (Cold Hand)';
+    if (i.taunt) t += ' (Taunt)';
     return i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
   // The move after next (Spyglass), as it reads now.
   D.intentAfterText = function (f) {
     var g = JSON.parse(JSON.stringify(f));
-    g.step++; g.stun = false;
+    g.step++; g.stun = false; if (g.taunt) g.taunt = false;
     return D.intentText(g);
   };
   // Damage the foe's next move would do to you after your block (0 for non-hits).
   D.incoming = function (f) {
     var i = D.intent(f);
-    return i.k === 'hit' && !i.stun && !f.dodge ? i.n * (i.x - (f.evade ? 1 : 0)) : 0;
+    return i.k === 'hit' && !i.stun && !f.dodge ? (f.unb ? Math.min(i.n, 1) : i.n) * (i.x - (f.evade ? 1 : 0)) : 0;
   };
 
   // ---- Aim (v1.23.0, the Archer): once a turn, set one unused die aside for next turn ----
@@ -909,7 +989,8 @@
   }
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
   // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
-  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0)) + (f.corrode || 0); }
+  // v1.28.0 Heavy Plate (f.plate): 1 less a hit too.
+  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0)) + (f.corrode || 0); }
   // Mark (v1.23.0): the next hit deals more, then the mark is gone.
   function markOf(f) { var m = f.mark || 0; f.mark = 0; return m; }
   // Fury (v1.25.0, Warrior rules 2): set by D.place on an attack card, added to its first hit only.
@@ -1059,6 +1140,36 @@
       if (ar.corrode) { var cw = f.corrode || 0; f.corrode = Math.min(D.CORRODE_MAX, cw + ar.corrode); ev.push({ k: 'corrode', n: f.corrode - cw, total: f.corrode }); }
     }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
+    // ---- Guardian (v1.28.0) ----
+    else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, v + D.GTUNE[id] + cd.add); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
+    else if (id === 'spiked' || id === 'bramble') {
+      ev.push({ k: 'block', n: addBlock(s, f, v), total: f.pBlock });
+      thornsEv(f, D.GTUNE[id] + cd.add, ev);
+    }
+    else if (id === 'taunt') {
+      f.taunt = true; ev.push({ k: 'taunt' });
+      thornsEv(f, D.GTUNE.taunt + cd.add, ev);
+    }
+    else if (id === 'mace') {
+      var gm = grudgeUse(f);
+      if (gm) { f.grudge = 0; ev.push({ k: 'grudge', n: -gm, total: 0 }); }
+      ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add + gm), grudge: gm });
+    }
+    else if (id === 'bash') {
+      // v1.28.0 tuning: half the block (round up) is used up by the shove (keeping it all won 85-91%).
+      ev.push({ k: 'block', n: addBlock(s, f, v), total: f.pBlock });
+      var sb2 = f.pBlock;
+      if (D.GTUNE.shoveSpend) { f.pBlock = Math.floor(sb2 * (1 - D.GTUNE.shoveSpend)); ev.push({ k: 'block', n: f.pBlock - sb2, total: f.pBlock }); }
+      ev.push({ k: 'dmg', n: hitFoe(f, sb2 + cd.add), bash: sb2 });
+    }
+    else if (id === 'hold') { f.hold = true; ev.push({ k: 'block', n: addBlock(s, f, D.GTUNE.hold), total: f.pBlock }); ev.push({ k: 'hold' }); }
+    else if (id === 'spite') { var gh = Math.floor(grudgeUse(f) / D.GTUNE.even); ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add + gh), grudge: gh }); }
+    else if (id === 'retaliate') {
+      var gr = grudgeUse(f);
+      if (gr) { f.grudge = 0; ev.push({ k: 'grudge', n: -gr, total: 0 }); }
+      ev.push({ k: 'dmg', n: hitFoe(f, D.GTUNE.hitback * gr), grudge: gr });
+    }
+    else if (id === 'unbreak') { f.unb = true; ev.push({ k: 'unbreak' }); }
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
     if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });
     if (f.hp <= 0) winFight(s, ev);
@@ -1245,6 +1356,15 @@
     else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
     if (blk || (clumsy && r.ev.some(function (e) { return e.k === 'block'; }))) out.push('block ' + blk + (clumsy ? ' (Clumsy \u22121)' : ''));
     r.ev.forEach(function (e) { if (e.k === 'aura') out.push('Aura +' + e.n); });
+    // v1.28.0 Guardian
+    r.ev.forEach(function (e) {
+      if (e.k === 'thorns') out.push('Thorns +' + e.n);
+      else if (e.k === 'taunt') out.push('the foe must attack');
+      else if (e.k === 'hold') out.push('the block left stays');
+      else if (e.k === 'unbreak') out.push('hits deal 1 at most');
+      else if (e.k === 'dmg' && e.grudge && out.length) out[0] += ' (Grudge ' + e.grudge + ')';
+    });
+    if (f.mute > 0 && (id === 'mace' || id === 'spite' || id === 'retaliate') && f.grudge > 0) out.push('Mute: no Grudge');
     if (burn && !spill) out.push('burn +' + burn);
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
@@ -1269,6 +1389,7 @@
       return;
     }
     if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
+    if (f.grudge != null && has(s, 'heart')) s.scar = Math.floor(f.grudge / 2);      // v1.28.0 Old Scar
     s.foes++;
     s.rooms++;
     s[kind === 'fight' ? 'fights' : kind === 'elite' ? 'elites' : 'bosses']++;
@@ -1322,7 +1443,7 @@
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
-      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0;
+      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0;
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
@@ -1334,14 +1455,22 @@
         var au = f.aura ? Math.min(f.aura, mv.n - bl) : 0;   // v1.26.0 Aura: after block (the Mage has none)
         f.aura = f.aura != null ? f.aura - au : f.aura;
         aur += au;
-        total += mv.n - bl - au;
-        if (mv.n - bl - au > 0) got++;
+        var past = mv.n - bl - au;
+        if (f.unb && past > 1) { capped += past - 1; past = 1; }   // v1.28.0 Unbreakable: 1 at most a hit
+        total += past;
+        if (past > 0) got++;
+        // v1.28.0 Thorns: each hit that reaches you (blocked or not) costs the foe your Thorns. A kill stops the move.
+        if (f.thorns > 0) { var th = Math.min(f.hp, f.thorns); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
       }
       if (mv.chill) f.chill--;   // Cold Hand: used on this attack
       if (back) ev.push({ k: 'mirrored', n: back, name: mv.name });
+      if (thorn) ev.push({ k: 'thorned', n: thorn, name: mv.name });
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
       s.hp = Math.max(0, s.hp - total);
       ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
+      if (capped) ev[ev.length - 1].capped = capped;
+      // v1.28.0 Grudge: +1 for each hit that got past your block, at most the max; none from a Mute move.
+      if (got && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, got); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
       // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
       if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.FURY_MAX, fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
     } else if (mv.k === 'guard') { f.block = mv.n; ev.push({ k: 'guard', n: mv.n }); }
@@ -1351,6 +1480,12 @@
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
+    // v1.28.0 Guardian, after the foe's move: Hold Fast keeps the block left, Taunt and Unbreakable are used, Thorns drop.
+    if (f.thorns != null) {
+      if (f.hold) { f.keep = Math.min(f.pBlock, D.GTUNE.holdMax); f.hold = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }
+      f.taunt = false; f.unb = false;
+      if (f.thorns > 0) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
+    }
     if (!D.DODGE_KEEP) f.evade = false;
     f.step++;
     if (s.hp <= 0 && !f.fixed && has(s, 'bone') && !s.boneUsed) { s.boneUsed = true; s.hp = 1; ev.push({ k: 'saved' }); }
@@ -1374,9 +1509,9 @@
   // the same three picks in the same room.
   function offer(s, kind) {
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
-    var arch = s.cls === 'archer', mage = s.cls === 'mage', rare = kind === 'elite' || kind === 'chest';
-    var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
-    var r3 = (s.rules || 1) >= 3, apool = (mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? D.ART_IDS3 : D.ART_IDS).slice();
+    var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', rare = kind === 'elite' || kind === 'chest';
+    var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
+    var r3 = (s.rules || 1) >= 3, apool = (grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? D.ART_IDS3 : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
@@ -1389,7 +1524,7 @@
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
-        var dud = has(s, o.id) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage), ca = D.CLASS_ART[s.cls];
+        var dud = has(s, o.id) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage) || (grd && gDud(o.id)), ca = D.CLASS_ART[s.cls];
         if (dud && ca && (s.rules || 1) >= 2 && !has(s, ca)) return { t: 'art', id: ca };   // v1.25.0 class artifact
         return dud ? { t: 'heart' } : o;
       }
@@ -1538,7 +1673,7 @@
   // The code may carry a level (R3-48213); Run.parseResult reads the plain form.
   D.parseResult = function (text) {
     text = String(text || '');
-    var m = /Code\s+(R[0-5Z]?(?:A[SLXA]|M[OFRS]|[SDLF])?N?-\d{5,6})\b/i.exec(text), c = m && D.parseCode(m[1]);
+    var m = /Code\s+(R[0-5Z]?(?:A[SLXA]|M[OFRS]|G[TSMB]|[SDLF])?N?-\d{5,6})\b/i.exec(text), c = m && D.parseCode(m[1]);
     if (!c) return null;
     var r = Run.parseResult(text.replace(m[0], 'Code R-' + c.code.split('-')[1]), 'R');
     if (!r) return null;

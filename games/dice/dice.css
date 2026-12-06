@@ -395,10 +395,11 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 /* Class colours (v1.23.0): a touch of colour on class icons only, never on text. Warrior a brick red
    (not the foe/danger red --spot), Archer a forest green. Shared items (Herbs, artifacts, statuses) stay ink.
    Pip Climb is light only (data-theme-only="light"). High contrast: ink, no tint. See DESIGN.md. */
-:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; }
+:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; --cls-guardian: #4a5b6c; }
 .dd svg[data-tint="warrior"] { color: var(--cls-warrior); }
 .dd svg[data-tint="archer"] { color: var(--cls-archer); }
 .dd svg[data-tint="mage"] { color: var(--cls-mage); }
+.dd svg[data-tint="guardian"] { color: var(--cls-guardian); }
 @media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
 @media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }
 
@@ -520,3 +521,12 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
   .chip.aura, .eq .need.cost, .slot.mana { border-color: var(--fg); color: var(--fg); }
 }
 @media (forced-colors: active) { .hp.mana b { background: CanvasText; } }
+
+/* v1.28.0 Guardian: the Grudge meter (a steel blue-grey bar under your health), Thorns (a chip by your
+   health), Taunted (a chip on the foe). Steel blue-grey --cls-guardian #4a5b6c is about 6.5:1 on --card. */
+.hp.grudge { height: 6px; }
+.hp.grudge b { background: var(--cls-guardian); transition: width .25s; }
+.st-chip.thorns { color: var(--cls-guardian); }
+.fx-chip.taunt { color: var(--cls-guardian); }
+@media (prefers-contrast: more) { .hp.grudge b { background: var(--fg); } }
+@media (forced-colors: active) { .hp.grudge b { background: CanvasText; } }

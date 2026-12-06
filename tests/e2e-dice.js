@@ -5,6 +5,7 @@
 // resume mid-fight, Pause, Exit + Continue, same code = same dice in a second browser, Daily,
 // run over (score, share text, Paste a result, On this code), Stats, 320 px fit, offline, 0 external requests.
 // v1.26.0: the Mage (unlock, staffs, cast flow, mana, Aura, staff +, rewards, a Mage win), Mute (Mage, Archer), rules 3 codes (N).
+// v1.28.0: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +, a Guardian win), at 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
 const path = require('path');
@@ -715,15 +716,15 @@ async function drag(page, from, to) {
     const toCover = async () => { if (await page.isVisible('#pause')) { await page.click('#pause'); await page.click('#pz-cover'); } else if (await page.isVisible('#tocover')) await page.click('#tocover'); await page.waitForSelector('#cover.on'); };
     const play = async (code) => { await toCover(); await page.fill('#code-in', code); await page.click('#codeform button'); await page.waitForSelector('#map.on'); await page.click('#go'); await page.waitForSelector('#fight.on'); };
     await lvSet(-1);
-    check(await cls() === 'warrior+ archer- mage-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open') && (await page.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), 'cover: the Archer is locked before a win: ' + await cls());
+    check(await cls() === 'warrior+ archer- mage- guardian-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open') && (await page.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), 'cover: the Archer is locked before a win: ' + await cls());
     check(await wps() === 'sword+ dual- long- fire-', 'the Warrior keeps the v1.21 weapons');
     check((await page.textContent('#class-rule')).startsWith('Warrior. 24 health. Fury: hits you take power your next attack.'), 'cover: the Warrior pick says Fury: ' + await page.textContent('#class-rule'));
     // How to play follows the class: shared basics always, one class section, a link for the other.
     const how = () => page.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '));
     const howShot = async (name) => { if (SHOTS) { await page.evaluate(() => { document.getElementById('howto').open = true; }); await sleep(300); await page.locator('#howto').screenshot({ path: path.join(SHOTS, name + '.png') }); } };
-    check(await how() === 'warrior+ archer- mage-' && (await page.textContent('#howto-other')).includes('the Archer opens after a win; the Mage opens after a level 2 win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
+    check(await how() === 'warrior+ archer- mage- guardian-' && (await page.textContent('#howto-other')).includes('the Archer opens after a win; the Mage opens after a level 2 win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
     await lvSet(0);
-    check(await cls() === 'warrior+ archer+ mage-', 'a run won opens the Archer (not the Mage)');
+    check(await cls() === 'warrior+ archer+ mage- guardian-', 'a run won opens the Archer (not the Mage)');
     await page.click('#classes [data-cls="archer"]');
     check(await wps() === 'short+ longbow- cross- acid-' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: only the Short Bow open (no Archer win yet): ' + await wps());
     check((await page.textContent('#weapon-rule')).includes('Long Bow: win a run as the Archer to open') && (await page.textContent('#weapon-rule')).includes('Acid Bow: win level 2 as the Archer to open'), 'cover: bow lock reasons: ' + await page.textContent('#weapon-rule'));
@@ -745,20 +746,20 @@ async function drag(page, from, to) {
     check(/^RSN-\d{6}$/.test(await page.textContent('#daily-code')), 'back to the Warrior: its own pick (Sword) is kept: ' + await page.textContent('#daily-code'));
     await page.click('#classes [data-cls="archer"]');
     check(/^RAXN-/.test(await page.textContent('#daily-code')), 'and the bow pick is kept');
-    check(await how() === 'warrior- archer+ mage-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win)', 'How to play, Archer picked: Archer section only: ' + await how());
+    check(await how() === 'warrior- archer+ mage- guardian-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win; the Guardian opens after a Mage win)', 'How to play, Archer picked: Archer section only: ' + await how());
     check(await page.$$eval('#howto section[data-class]', (x) => x.every((e) => !/Re-roll|Danger levels|Artifacts|Restart/.test(e.textContent))), 'shared basics (re-roll, levels, artifacts, restarts) sit outside the class sections');
     await page.click('#howto summary');
     check(await page.isVisible('#howto .guide') && await page.isVisible('#howto-archer') && !(await page.isVisible('#howto-warrior')), 'How to play open as the Archer: basics + Archer, no Warrior');
     await howShot('howto-archer');
     await page.click('#howto-other');
-    check(await how() === 'warrior+ archer+ mage+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the other classes', 'the link shows the Warrior and the Mage too');
+    check(await how() === 'warrior+ archer+ mage+ guardian+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the other classes', 'the link shows the Warrior and the Mage too');
     await page.click('#howto-other');
-    check(await how() === 'warrior- archer+ mage-', 'and hides it again');
+    check(await how() === 'warrior- archer+ mage- guardian-', 'and hides it again');
     await page.click('#classes [data-cls="warrior"]');
-    check(await how() === 'warrior+ archer- mage-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win)', 'How to play, Warrior picked: Warrior section only');
+    check(await how() === 'warrior+ archer- mage- guardian-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win; the Guardian opens after a Mage win)', 'How to play, Warrior picked: Warrior section only');
     await howShot('howto-warrior');
     await page.click('#howto-other');
-    check(await how() === 'warrior+ archer+ mage+', 'the link shows the Archer and the Mage too');
+    check(await how() === 'warrior+ archer+ mage+ guardian+', 'the link shows the Archer and the Mage too');
     await page.click('#howto summary');
     await page.click('#classes [data-cls="archer"]');
     // A typed Archer code plays even when locked, and needs no practice fight.
@@ -769,7 +770,7 @@ async function drag(page, from, to) {
     let s = await S();
     check(s.code === 'RAL-48213' && s.cls === 'archer' && s.hp === 20 && s.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'a locked Archer code plays: ' + s.code + ', 20 health, 5 cards');
     check(!(await page.evaluate(() => window.__dice.tut())), 'no practice fight for the Archer');
-    check(await how() === 'warrior- archer+ mage-', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
+    check(await how() === 'warrior- archer+ mage- guardian-', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
     await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
@@ -1215,17 +1216,17 @@ async function drag(page, from, to) {
     const clsS = () => p.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
     const wpS = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
     await lv({ won: 1, pick: 0 });
-    check(await clsS() === 'warrior+ archer+ mage-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
+    check(await clsS() === 'warrior+ archer+ mage- guardian-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
     await lv({ won: 2, pick: 0, cls: 'mage' });
-    check(await clsS() === 'warrior+ archer+ mage+' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Staff (no Mage win yet): ' + await wpS());
+    check(await clsS() === 'warrior+ archer+ mage+ guardian-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Staff (no Mage win yet): ' + await wpS());
     check(/^RMO-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Staff', W + ' px Mage Daily RMO-, no N: ' + await p.textContent('#daily-code'));
     const tint = await p.$eval('#classes [data-cls="mage"] svg', (e) => getComputedStyle(e).color);
-    check(tint === 'rgb(106, 61, 154)' && await sw() <= W, W + ' px Mage icon purple ' + tint + ', 3 classes fit');
+    check(tint === 'rgb(106, 61, 154)' && await sw() <= W, W + ' px Mage icon purple ' + tint + ', 4 classes fit');
     await mshot('v126-cover-mage', '#cover');
     await lv({ won: 2, pick: 0, cls: 'mage', wonM: 1 });
     check(await wpS() === 'oak+ firestaff+ rune+ storm-' && (await p.textContent('#weapon-rule')).includes('Storm Staff: win level 2 as the Mage to open'), W + ' px a Mage win on level 1 opens Fire and Rune: ' + await wpS());
     // How to play: the Mage section with the Mage picked.
-    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage+', W + ' px How to play shows the Mage section');
+    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage+ guardian-', W + ' px How to play shows the Mage section');
     // A fight: the Mage tip, mana in the Mana Well, spells with their cost, Aura in the Block place.
     await mplay('RMO-48213');
     check((await p.textContent('#msg')).startsWith('Mage tip:'), W + ' px the first Mage fight gives the tip');
@@ -1391,6 +1392,100 @@ async function drag(page, from, to) {
       check((await p.textContent('#sx-msg')).includes('not Pip Climb stats'), 'Bad text is refused with a short line');
       await tapc('#sx-back'); await p.waitForSelector('#cover.on');
       check(true, 'Back returns to the start screen');
+    }
+    await cx.close();
+  }
+
+  // ---- v1.28.0 at 390 and 320: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +) ----
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const gshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const gset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const gplay = async (code) => {
+      await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
+    };
+    const lv = async (o) => { await p.evaluate((x) => localStorage.setItem('og.dice.level.v1', JSON.stringify(x)), o); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const GS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.tipA.v1', '1'); localStorage.setItem('og.dice.tipM.v1', '1'); localStorage.removeItem('og.dice.tipG.v1'); });
+    const clsS = () => p.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
+    const wpS = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
+    // Unlock: a run won as the Mage opens the Guardian (other wins do not). Shields count Guardian wins.
+    await lv({ won: 5, pick: 0 });
+    check(await clsS() === 'warrior+ archer+ mage+ guardian-' && (await p.textContent('#class-rule')).includes('Guardian: win a run as the Mage to open'), W + ' px level 5 won, no Mage win: the Guardian is locked: ' + await clsS());
+    await lv({ won: 2, pick: 0, wonM: 0, cls: 'guardian' });
+    check(await clsS() === 'warrior+ archer+ mage+ guardian+' && await wpS() === 'tower+ spiked- mace- bash-' && (await p.textContent('#class-rule')).startsWith('Guardian. 28 health'), W + ' px a Mage win opens the Guardian; only the Tower Shield: ' + await wpS());
+    check(/^RGT-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Shield or mace', W + ' px Guardian Daily RGT-, no N: ' + await p.textContent('#daily-code'));
+    const tint = await p.$eval('#classes [data-cls="guardian"] svg', (e) => getComputedStyle(e).color);
+    check(tint === 'rgb(74, 91, 108)' && await sw() <= W, W + ' px Guardian icon steel blue-grey ' + tint + ', 4 classes fit');
+    check((await p.textContent('#weapon-rule')).includes('Spiked Shield: win a run as the Guardian to open') && (await p.textContent('#weapon-rule')).includes('Shove Shield: win level 2 as the Guardian to open'), W + ' px shield lock reasons');
+    await gshot('v128-cover-guardian', '#cover');
+    await lv({ won: 2, pick: 0, wonM: 0, cls: 'guardian', wonG: 1 });
+    check(await wpS() === 'tower+ spiked+ mace+ bash-', W + ' px a Guardian win on level 1 opens Spiked and the Mace: ' + await wpS());
+    await tapc('#weapons [data-wp="mace"]');
+    check(/^RGM-\d{6}$/.test(await p.textContent('#daily-code')), W + ' px Grudge Mace picked: Daily RGM-');
+    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage- guardian+', W + ' px How to play shows the Guardian section');
+    // A fight: the tip, Spiked Shield (block + Thorns), Taunt, the Grudge meter, Thorns hitting back.
+    await gplay('RGS-48213');
+    check((await p.textContent('#msg')).startsWith('Guardian tip:'), W + ' px the first Guardian fight gives the tip');
+    check(await p.isVisible('#me-grudge') && (await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '0/10', W + ' px the Grudge meter shows 0/10');
+    await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false;`);
+    await tapc('#tray .die[data-d="0"]');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'block 3, Thorns +2', W + ' px Spiked Shield preview: ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
+    await tapc('#gear .eq[data-c="0"]');
+    const ta = await p.$eval('#gear .eq[aria-label^="Taunt"]', (e) => e.dataset.c);
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${ta}"]`);
+    let st = await GS();
+    check(st.fight.thorns === 3 && st.fight.taunt === true && (await p.textContent('#me-fx .thorns')) === 'Thorns 3' && (await p.textContent('#foe-fx')).includes('Taunted'), W + ' px Thorns 3 by your health, the foe Taunted');
+    check(/Ready in 3/.test(await p.textContent(`#gear .eq[data-c="${ta}"]`)), W + ' px Taunt rests after use (ready on turn 4): ' + await p.textContent(`#gear .eq[data-c="${ta}"] .tagline`));
+    await tapc('#end'); await p.waitForTimeout(400);
+    st = await GS();
+    check(st.fight.hp === 24 && st.fight.grudge === 1 && st.fight.thorns === 2 && /Thorns! Cave Bat loses 6/.test(await p.textContent('#msg')) && /Grudge 1/.test(await p.textContent('#msg')), W + ' px end turn: Thorns hit back 3 x 2, one hit past block gives Grudge 1: ' + await p.textContent('#msg'));
+    check((await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '1/10' && (await p.getAttribute('#me-grudge', 'aria-label')).startsWith('Grudge 1 of 10'), W + ' px the meter reads 1/10');
+    check(await sw() <= W, W + ' px Guardian fight fits');
+    await gshot('v128-guardian-fight');
+    // Taunt on a Guard move: the foe box says (Taunt) and shows the attack.
+    await gset(`s.fight.foe = 'slime'; s.fight.step = 1; s.fight.cd = {}; s.fight.dice.forEach((x) => { x.on = -1; x.v = 2; });`);
+    check(/^Next: Guard 4/.test(await p.textContent('#intent-t')), W + ' px the slime will Guard');
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${ta}"]`);
+    check(/^Next: Slap 3 \(Taunt\)/.test(await p.textContent('#intent-t')), W + ' px Taunt turns it into Slap 3: ' + await p.textContent('#intent-t'));
+    // A Guardian fight won: Guardian reward cards, tinted steel blue-grey.
+    await gplay('RGM-00042');
+    await gset(`s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 4, on: -1 }];`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on');
+    st = await GS();
+    const gIds = ['hide', 'hold', 'spite', 'herbs', 'buckler'];
+    check(st.offer.filter((o) => o.t === 'gear').every((o) => gIds.includes(o.id)) && await p.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'guardian' || t === 'warrior'; })), W + ' px a Guardian fight offers Guardian cards: ' + st.offer.map((o) => o.id || o.t).join(','));
+    check(await sw() <= W, W + ' px Guardian reward fits');
+    await gshot('v128-guardian-reward');
+    // The floor 1 boss: the weapon goes + ("Grudge Mace+ !").
+    await gplay('RGM-48213');
+    await gset(`s.fight.foe = 'toad'; s.at = 8; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.elite = false; s.fight.dice = [{ v: 5, on: -1 }];`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on');
+    check((await p.textContent('#pk-wup')).startsWith('Grudge Mace+ !') && (await GS()).gear[0].up === true, W + ' px the floor 1 boss: Grudge Mace+ !');
+    await gshot('v128-weapon-up');
+    // Mute for the Guardian: no Grudge spent (the Mace deals the die only).
+    await gplay('RGM-12345');
+    await gset(`s.fight.mute = 1; s.fight.grudge = 4; s.fight.dice = [{ v: 3, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = 0;`);
+    await tapc('#tray .die[data-d="0"]');
+    check(/Mute: no Grudge/.test(await p.textContent('#gear .eq[data-c="0"] .pv')), W + ' px Mute: the Mace preview says no Grudge: ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
+    // A Guardian run won records the Guardian win (opens shields).
+    if (W === 390) {
+      await lv({ won: 2, pick: 0, wonM: 0, cls: 'guardian' });
+      await gplay('R1GM-48213');
+      await gset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 5, on: -1 }];`);
+      await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+      await p.waitForSelector('#over.on');
+      const L = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
+      check(L.wonG === 1 && L.wonM === 0 && /Guardian/.test(await p.textContent('#sharebox')), W + ' px a Guardian win on level 1 is kept as wonG 1: ' + JSON.stringify(L));
     }
     await cx.close();
   }

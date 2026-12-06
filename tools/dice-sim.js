@@ -10,8 +10,30 @@ function value(s) {
   const f = s.fight, inc = D.incoming(f), it = D.intent(f);
   // A dodge (Long Sword+ thrown) is worth the whole hit it stops.
   const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : 0;
-  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it);
+  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + f.burn * Math.min(3, f.hp / 5) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
+    (f.grudge != null ? guardian(s, f, it) : 0);
 }
+// v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
+// that spends it), Thorns (the hits they will meet), a Taunt that turns a Guard, Brew or Roar into a hit,
+// Hold Fast (the block that will stay), Unbreakable (the damage it stops).
+function guardian(s, f, it) {
+  const hit = it.k === 'hit' && !it.stun && !f.dodge;
+  const spend = s.gear.some((g) => g.id === 'mace' || g.id === 'retaliate') ? 0.7 : s.gear.some((g) => g.id === 'spite') ? 0.35 : 0;
+  const hits = hit ? it.x : 0, thornsNow = Math.min(f.hp, (f.thorns || 0) * hits);
+  // Thorns left after this move still count a little (they fade by 1).
+  const later = Math.max(0, (f.thorns || 0) - 1) * 0.6;
+  let taunt = 0;
+  if (f.taunt && it.taunt) {
+    const g = D.intent(Object.assign({}, f, { taunt: false }));
+    taunt = g.k === 'guard' ? Math.min(g.n, f.hp) * 0.8 : g.k === 'heal' ? g.n : g.k === 'rage' ? g.n * 3 : g.k === 'hex' ? 3 : 0;
+    taunt -= Math.max(0, D.incoming(f) - f.pBlock) * 0.9;   // the hit it brings, past your block
+  }
+  const keep = f.hold ? Math.max(0, f.pBlock - (hit ? it.n * it.x : 0)) * 0.8 : 0;
+  const unb = f.unb && hit ? Math.max(0, it.n - 1) * it.x * 0.9 : 0;
+  return f.grudge * spend + thornsNow + later + taunt + keep + unb;
+}
+// Shove Shield deals your block: the bot places it after the other cards.
+const LAST = { bash: 1 };
 // v1.23.0 Archer states (all 0 for the Warrior, so Warrior runs are unchanged):
 // a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
 function archer(f, it) {
@@ -35,12 +57,13 @@ function aimLeft(s) {
 const UTIL = { cleaver: 1, coin: 1, stone: 1, split: 1 };
 
 // Best single move (die, card) and its gain; utility moves look one move further.
-function best(s, depth) {
+function best(s, depth, skip) {
   let top = null;
   const base = value(s);
   for (let d = 0; d < s.fight.dice.length; d++) {
     for (let c = 0; c < s.gear.length; c++) {
       if (D.why(s, d, c)) continue;
+      if (skip && LAST[s.gear[c].id]) continue;
       const t = clone(s);
       D.place(t, d, c);
       let v = value(t) - base;
@@ -56,7 +79,8 @@ function best(s, depth) {
 
 function placeAll(s) {
   for (let guard = 0; guard < 40 && s.phase === 'fight'; guard++) {
-    const m = best(s, 1);
+    let m = best(s, 1, true);
+    if (!m || m.gain <= 0) m = best(s, 1);   // v1.28.0: Shove Shield last (no other card helps)
     if (!m || m.gain <= 0) break;
     D.place(s, m.d, m.c);
   }

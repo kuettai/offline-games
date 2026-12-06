@@ -111,9 +111,28 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Edge -> Still Mind `calm`); Wolf Tooth is the Mage's +5-health pick, so it shows **Mana Pearl** (`gem`, `D.CLASS_ART.mage`;
   up to `D.PEARL_KEEP` 5 mana carried in `s.pearl`). First Mage fight tip `og.dice.tipM.v1`. Stats `win_mage`, `win_oak`,
   `win_firestaff`, `win_rune`, `win_storm`.
+- **Guardian** (v1.28.0; `D.CLASSES[3]`, `cls: 'guardian'`, opens with a run won as the Mage: `open: 0`, `openCls: 'mage'`,
+  read from `wonM`): 28 health; weapon (locked first) + Shield, Taunt, Cleaver. Steel blue-grey icons (`--cls-guardian` #4a5b6c).
+  The class def carries the numbers a later meta tree may change: `hp`, `grudgeStart` 0, `grudgeMax` 10, `thornsFade` 1,
+  `thornsMax` 4. **Grudge** (`f.grudge`, 0 each fight): +1 for each foe hit that gets past block (and Aura) in `D.endTurn`, cap
+  `D.grudgeMax` (Old Scar 15); none from a Mute move, none spent while Mute (`grudgeUse`). **Thorns** (`f.thorns`): each foe hit
+  that reaches you (blocked or not; not dodged or mirrored) costs the foe your Thorns; a kill stops the move before you lose any
+  health; -`thornsFade` at the end of each turn (after the foe move). **Taunt** (`taunt`, 1-3, rests 2 turns, `D.COOL.taunt` 3):
+  `f.taunt`; `D.intent` turns a non-attack move into the foe's first attack (`firstHit`), with no status; the step still
+  advances. Weapons (`D.SHIELDS`, letters T/S/M/B, opened by Guardian wins `wonG`): Tower Shield (free; 4-6, block the die,
+  Thorns +1; + 3-6; ++ +1; carries the **Heavy Plate** curse `plate`: attack cards 1 less a hit, `f.plate` in `hitSize`),
+  Spiked Shield (1-3, block, Thorns +2; + Thorns +3; ++ 1-4), Grudge Mace (2-6, die + all Grudge; + any die; ++ +2),
+  Shove Shield (`bash`; 1-3, block the die, deal your block, then half of it (round up) is used up, `D.GTUNE.shoveSpend`;
+  + 1-4; ++ +2). Numbers in `D.GTUNE`. Pools `D.GPOOL` (Hide Coat, Hold Fast, Get Even, Herbs, Buckler) / `D.GRARE` (Hit Back,
+  Bramble Wall, Unbreakable); artifact draw `D.GART_IDS3` (Lantern -> **Bark Plate** `bark`: Thorns +1 a turn; + Brace); Wolf
+  Tooth and Oiled Edge are its +5-health picks, so they show **Old Scar** (`heart`, `D.CLASS_ART.guardian`; Grudge 15, half
+  carried in `s.scar`). Hold Fast keeps up to 6 block for the next turn (`f.hold` / `f.keep`); Unbreakable (`f.unb`) caps each
+  hit of the next move at 1. First fight tip `og.dice.tipG.v1`. Stats `win_guardian`, `win_tower`, `win_spiked`, `win_mace`,
+  `win_bash`. Shown names after the name check (ids stay): Get Even (`spite`), Hit Back (`retaliate`), Shove Shield (`bash`),
+  Old Scar (`heart`), Hide Coat (`hide`).
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
-  turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the Mana Well. **Brace**
+  turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the Mana Well; Guardian: no Grudge. **Brace**
   (`brace`, every class): at End turn each unused die is 1 block (Mage: 1 Aura per 2). Drawn from `D.ART_IDS3` /
   `D.MART_IDS3` (the old list + Brace at the end), so rules 1 and 2 artifact draws are unchanged.
 - **Archer rewards** (v1.23.0): Archer runs draw from their own pools; Warrior runs keep `D.POOL` / `D.RARE`, so Warrior codes
@@ -181,6 +200,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.RULES_NOW` (3) to `D.randomCode` / `D.dailyCode`, so new runs get it. `N` with no weapon, or on a Mage code, is refused.
   A code without the N plays rules 1 or 2 exactly as before (pinned: `PINNED`, `FINGERPRINT`, `V124_PRINT`, `offerPrint`;
   rules 3 vs rules 2 maps / foes / dice / offers equal but for Brace picks; Mage prints `MAGE_PRINT`).
+  v1.28.0: the Guardian is `G` + a weapon letter (`RGT-` Tower, `RGS-` Spiked, `RGM-` Grudge Mace, `RGB-` Shove; `R3GM-48213`),
+  always rules 3; `N` on it is refused. Guardian prints `GUARD_PRINT`.
   v1.19.0 changed what codes make once, before any were shared. The same code gives the
   same map, foes, offers and dice. A die is `Dice.roll(seed, floor, room, turn, die index)`,
   so extra dice or what you did earlier never shift a roll. NEVER change
@@ -225,8 +246,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (was 24.2 / 4.8 / 0.6); Fire 32.0 / 14.6 / 3.4 (was 29.4 / 13.6 / 2.2); Short Bow 39.6 / 6.4 / 0; Long Bow 46.6 / 13.4 / 0;
   Crossbow 42.2 / 11.4 / 0; Acid Bow 38.2 / 10.0 / 0; Oak 37.4 / 20.0 / 6.4; Fire Staff 46.4 / 12.8 / 3.8; Rune 37.2 / 16.2 / 3.2;
   Storm 25.4 / 15.6 / 11.4 (REPORT-v1.26.0.md, Tuning).
+  v1.28.0 Guardian (weapon arg `GT` `GS` `GM` `GB`; the bot values Grudge, Thorns, Taunt, Hold Fast, Unbreakable and plays the
+  Shove Shield last), 500 codes, L0 / L3 / L5: Tower 45.0 / 21.4 / 4.8; Spiked 31.2 / 12.2 / 2.6; Grudge Mace 44.0 / 31.2 / 7.2;
+  Shove 44.2 / 29.6 / 5.6. The design numbers won 56-99% at L0 (REPORT-v1.28.0.md).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
-  (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`), from v1.26.0 the Mage and staffs.
+  (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`), from v1.26.0 the Mage and staffs,
+  from v1.28.0 the Guardian and its weapons.
 - **Record stats** (v1.27.0; a switch under the game next to Effects, off by default; `games/dice/dice-stats.js`,
   `og.dice.rec.v1` = { v 1, on, player, runs, cur }). While on, each new run (from its start) is recorded: id (random, not the
   seeded dice), player, date, version, code, rules, class, weapon, level, daily, end (`won` / `lost` / `quit`: left for another

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var D = window.Dice, R = window.Run;
-  var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1', TIP_A_KEY = 'og.dice.tipA.v1', TIP_M_KEY = 'og.dice.tipM.v1';
+  var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1', TIP_A_KEY = 'og.dice.tipA.v1', TIP_M_KEY = 'og.dice.tipM.v1', TIP_G_KEY = 'og.dice.tipG.v1';
   var $ = function (id) { return document.getElementById(id); };
   var dd = $('dd');
 
@@ -50,18 +50,21 @@
   function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
   function lvPick() { var p = lvRead().pick; return lvOpen(p) ? p : 0; }
   // Classes (v1.23.0): Warrior always; Archer opens with a run won (D.CLASSES[].open). Kept as `cls`.
-  function clsOpen(k) { return k.open < 0 || lvRead().won >= k.open; }
+  // v1.28.0: a class with openCls opens with a run won as that class (the Guardian: a Mage win).
+  function clsOpen(k) { return k.open < 0 || (k.openCls ? wonFor(k.openCls) : lvRead().won) >= k.open; }
   function clsPick() { var k = D.cls(lvRead().cls || 'warrior'); return clsOpen(k) ? k.id : 'warrior'; }
   // Starting weapons (v1.21.0): Sword always; the others open with a win (D.WEAPONS[].open).
   // The Warrior's pick is kept as `wpn`, the Archer's bow as `bow`.
   // Bows (v1.23.0) count Archer wins only: `wonA` is the best level won as the Archer.
   // v1.26.0 staffs count Mage wins only: `wonM`; the Mage's pick is kept as `staff`.
-  function wonFor(cls) { var lv = lvRead(); return cls === 'archer' ? (lv.wonA == null ? -1 : lv.wonA) : cls === 'mage' ? (lv.wonM == null ? -1 : lv.wonM) : lv.won; }
+  // v1.28.0 shields count Guardian wins only: `wonG`; the Guardian's pick is kept as `shield`.
+  var WON_KEY = { archer: 'wonA', mage: 'wonM', guardian: 'wonG' }, PICK_KEY = { warrior: 'wpn', archer: 'bow', mage: 'staff', guardian: 'shield' };
+  function wonFor(cls) { var lv = lvRead(), k = WON_KEY[cls]; return k ? (lv[k] == null ? -1 : lv[k]) : lv.won; }
   function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || wonFor(w.cls) >= w.open); }
-  function wpWhy(w) { var as = w.cls === 'archer' ? ' as the Archer' : w.cls === 'mage' ? ' as the Mage' : ''; return (w.open === 0 ? 'win a run' : 'win level ' + w.open) + as; }
-  function clsWhy(k) { return k.open === 0 ? 'win a run' : 'win level ' + k.open + ' or higher'; }
+  function wpWhy(w) { var as = w.cls !== 'warrior' ? ' as the ' + D.cls(w.cls).name : ''; return (w.open === 0 ? 'win a run' : 'win level ' + w.open) + as; }
+  function clsWhy(k) { return (k.open === 0 ? 'win a run' : 'win level ' + k.open + ' or higher') + (k.openCls ? ' as the ' + D.cls(k.openCls).name : ''); }
   function wpPick() {
-    var k = clsPick(), lv = lvRead(), w = D.weapon(k === 'archer' ? lv.bow || 'short' : k === 'mage' ? lv.staff || 'oak' : lv.wpn || 'sword');
+    var k = clsPick(), lv = lvRead(), w = D.weapon(lv[PICK_KEY[k]] || D.cls(k).weapons[0].id);
     if (!w || w.cls !== k || !wpOpen(w)) w = D.cls(k).weapons[0];
     return w.id;
   }
@@ -69,6 +72,8 @@
   function setTipSeen() { try { localStorage.setItem(TIP_A_KEY, '1'); } catch (e) { /* ignore */ } }
   function tipMSeen() { try { return localStorage.getItem(TIP_M_KEY) === '1'; } catch (e) { return true; } }
   function setTipMSeen() { try { localStorage.setItem(TIP_M_KEY, '1'); } catch (e) { /* ignore */ } }
+  function tipGSeen() { try { return localStorage.getItem(TIP_G_KEY) === '1'; } catch (e) { return true; } }
+  function setTipGSeen() { try { localStorage.setItem(TIP_G_KEY, '1'); } catch (e) { /* ignore */ } }
   function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
   function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
   function live() { return S && S.phase !== 'over'; }
@@ -205,7 +210,7 @@
     b.hidden = !others.length;
     if (!others.length) return;
     var name = others.length === 1 ? 'the ' + others[0].name : 'the other classes';
-    var locked = others.filter(function (x) { return !clsOpen(x); }).map(function (x) { return 'the ' + x.name + ' opens after ' + (x.open === 0 ? 'a win' : 'a level ' + x.open + ' win'); });
+    var locked = others.filter(function (x) { return !clsOpen(x); }).map(function (x) { return 'the ' + x.name + ' opens after ' + (x.open === 0 ? 'a ' + (x.openCls ? D.cls(x.openCls).name + ' ' : '') + 'win' : 'a level ' + x.open + ' win'); });
     b.textContent = howtoAll ? 'Hide ' + name : 'Show ' + name + ' too' + (locked.length ? ' (' + locked.join('; ') + ')' : '');
     b.setAttribute('aria-expanded', String(howtoAll));
   }
@@ -298,7 +303,7 @@
   }
   function renderWeapons() {
     var pick = wpPick();
-    $('weapons').setAttribute('aria-label', clsPick() === 'archer' ? 'Bow' : clsPick() === 'mage' ? 'Staff' : 'Starting weapon');
+    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Staff', guardian: 'Shield or mace' }[clsPick()] || 'Starting weapon');
     $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
       var open = wpOpen(w), why = wpWhy(w) + ' first';
       return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
@@ -448,6 +453,15 @@
       $('me-block-n').textContent = mage ? 'Aura ' + f.aura : 'Block ' + f.pBlock;
       $('me-block').setAttribute('aria-label', mage ? 'Aura ' + f.aura + ' of ' + D.auraMax(s) + ': it soaks up hits and stays between turns' : 'Block ' + f.pBlock);
       $('me-mana').hidden = !mage;
+      // v1.28.0 Guardian: the Grudge meter under your health.
+      var gm = f.grudge != null;
+      $('me-grudge').hidden = !gm;
+      if (gm) {
+        var gx = D.grudgeMax(s);
+        $('me-grudgebar').style.width = Math.round(100 * f.grudge / gx) + '%';
+        $('me-grudge-n').innerHTML = '<b>' + f.grudge + '</b> / ' + gx;
+        $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': hits past your block add 1; Grudge Mace and Hit Back spend it');
+      }
       if (mage) {
         $('me-manabar').style.width = Math.round(100 * f.mana / D.MANA_MAX) + '%';
         $('me-mana-n').innerHTML = '<b>' + f.mana + '</b> / ' + D.MANA_MAX;
@@ -479,6 +493,10 @@
     // v1.26.0 Mute (one turn) and the Mage's Mirror.
     if (f.mute > 0) h += '<span class="st-chip mute" title="' + esc(muteText(s)) + '" aria-label="Mute this turn: ' + esc(muteText(s)) + '">' + ic('mute') + 'Mute 1</span>';
     if (f.mirror) h += '<span class="st-chip good" aria-label="Mirror ready: the foe\u2019s next hit goes back at it">' + ic('mirror') + 'Mirror</span>';
+    // v1.28.0 Guardian: Thorns, Hold Fast, Unbreakable.
+    if (f.thorns > 0) h += '<span class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
+    if (f.hold) h += '<span class="st-chip good" aria-label="Hold Fast: block you do not lose stays for next turn">' + ic('hold') + 'Hold</span>';
+    if (f.unb) h += '<span class="st-chip good" aria-label="Unbreakable: each hit of the next move deals 1 at most">' + ic('unbreak') + 'Unbreakable</span>';
     // Fury (v1.25.0, Warrior): your next attack card deals this much more.
     var fd = D.furyDmg(s);
     if (fd > 0) h += '<span class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
@@ -486,7 +504,7 @@
   }
 
   function muteText(s) {
-    return s.cls === 'mage' ? 'the Mana Well gives half mana' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : 'you get and use no Fury';
+    return s.cls === 'mage' ? 'the Mana Well gives half mana' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
   }
   // ---- fight ----
   var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex' };
@@ -507,6 +525,7 @@
     $('foe-fx').innerHTML = (f.block ? '<span class="fx-chip guard">Guard ' + f.block + '</span>' : '') + (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
       (f.fweak ? '<span class="fx-chip fweak" title="Weak: its hits deal 1 less" aria-label="Foe Weak ' + f.fweak + ': its hits deal 1 less">' + ic('weak') + 'Weak ' + f.fweak + '</span>' : '') +
+      (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
       (f.chill ? '<span class="fx-chip fweak" title="Cold Hand: its next attack hits once fewer, or 2 less" aria-label="Cold Hand ' + f.chill + ': its next attack hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Cold ' + f.chill + '</span>' : '');
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
@@ -678,6 +697,9 @@
     if (first && s.cls === 'archer' && !tipSeen()) {
       setTipSeen();
       say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
+    } else if (first && s.cls === 'guardian' && !tipGSeen()) {
+      setTipGSeen();
+      say('Guardian tip: each hit that gets past your block gives 1 Grudge. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack.');
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
       say('Mage tip: put dice in the Mana Well for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
@@ -773,6 +795,11 @@
       else if (e.k === 'keep') words.push('In the Big Quiver: a ' + e.n + ' comes back next turn.');
       else if (e.k === 'arrow') words.push(e.name + '!');
       else if (e.k === 'fury') words.push('Fury +' + e.n + '!');
+      else if (e.k === 'thorns') words.push('Thorns ' + e.total + '.');
+      else if (e.k === 'taunt') words.push('Taunt! The foe must attack next.');
+      else if (e.k === 'grudge') words.push('Grudge spent: ' + (-e.n) + '.');
+      else if (e.k === 'hold') words.push('Hold Fast: the block you keep stays for next turn.');
+      else if (e.k === 'unbreak') words.push('Unbreakable: each hit of the next move deals 1 at most.');
       else if (e.k === 'mana') words.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + ': you have ' + e.total + '.' + (e.n < e.got ? ' 15 is the most.' : ''));
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
@@ -888,6 +915,10 @@
       else if (e.k === 'brace') words.push('Brace: ' + e.dice + (e.dice === 1 ? ' die' : ' dice') + ' left, ' + (e.aura ? 'Aura +' : 'block ') + e.n + '.');
       else if (e.k === 'mirrored') { words.push('Mirror! Its ' + e.name + ' goes back at it: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 100); }); }
       else if (e.k === 'furyup') { words.push('Fury +' + e.total + ': your next attack deals ' + e.total + ' more.'); fx.push(furyPop); }
+      else if (e.k === 'thorned') { words.push('Thorns! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }
+      else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
+      else if (e.k === 'kept') words.push('Hold Fast: block ' + e.n + ' stays.');
+      else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
     });
     if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
     if (s.phase === 'over') { finish(); return; }
@@ -899,6 +930,11 @@
     if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : ''));
   }
 
+  // Grudge rose (v1.28.0): the meter pops once.
+  function grudgePop() {
+    var el = $('me-grudge');
+    if (el && !el.hidden) move(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.5 }, { transform: 'none' }], 300);
+  }
   // Fury rose: the chip by your health pops once (none with reduced motion).
   function furyPop() {
     var el = document.querySelector('#me-fx .fury');
@@ -1054,7 +1090,8 @@
         Stats.record('dice', { result: o.won ? 'win' : 'loss', score: o.score, timeMs: s.elapsed, level: 'all',
           daily: s.daily && D.parseCode(s.code).seed === D.parseCode(today).seed,
           extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level, win_sword: o.won && (s.weapon || 'sword') === 'sword' ? 1 : 0, win_dual: o.won && s.weapon === 'dual' ? 1 : 0, win_long: o.won && s.weapon === 'long' ? 1 : 0, win_fire: o.won && s.weapon === 'fire' ? 1 : 0,
-            win_warrior: o.won && s.cls !== 'archer' && s.cls !== 'mage' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
+            win_warrior: o.won && (s.cls || 'warrior') === 'warrior' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
+            win_guardian: o.won && s.cls === 'guardian' ? 1 : 0, win_tower: o.won && s.weapon === 'tower' ? 1 : 0, win_spiked: o.won && s.weapon === 'spiked' ? 1 : 0, win_mace: o.won && s.weapon === 'mace' ? 1 : 0, win_bash: o.won && s.weapon === 'bash' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0 } });
       }
@@ -1062,7 +1099,8 @@
         var lv = lvRead();
         if (s.level > lv.won) lv.won = s.level;
         if (s.cls === 'archer' && s.level > (lv.wonA == null ? -1 : lv.wonA)) lv.wonA = s.level;   // opens bows
-        if (s.cls === 'mage' && s.level > (lv.wonM == null ? -1 : lv.wonM)) lv.wonM = s.level;   // opens staffs (v1.26.0)
+        if (s.cls === 'mage' && s.level > (lv.wonM == null ? -1 : lv.wonM)) lv.wonM = s.level;   // opens staffs (v1.26.0) and the Guardian (v1.28.0)
+        if (s.cls === 'guardian' && s.level > (lv.wonG == null ? -1 : lv.wonG)) lv.wonG = s.level;   // opens shields (v1.28.0)
         lvWrite(lv);
       }
       R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed), restarts: s.restarts || 0 });
@@ -1425,7 +1463,7 @@
     if (!b || b.disabled) return;
     var lv = lvRead();
     var wc = D.weapon(b.dataset.wp).cls;
-    if (wc === 'archer') lv.bow = b.dataset.wp; else if (wc === 'mage') lv.staff = b.dataset.wp; else lv.wpn = b.dataset.wp;
+    lv[PICK_KEY[wc] || 'wpn'] = b.dataset.wp;
     lvWrite(lv);
     renderCover();
   });

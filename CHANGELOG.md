@@ -7,6 +7,17 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.28.0
+
+- **Pip Climb: the Guardian**, a fourth class. Opens when you win a run as the Mage. 28 health; starts with a shield or mace (locked first card), Shield, Taunt and Cleaver. Steel blue-grey icons. Guardian codes are G + weapon letter (RGT-, RGS-, RGM-, RGB-) and always play rules 3.
+- **Grudge**: +1 for each foe hit that gets past your block, 10 at most, 0 each fight (a grey meter under your health). The Grudge Mace and Hit Back spend it; Get Even adds half of it and keeps it. Mute: no Grudge gained or spent that turn, and none from the Mute move.
+- **Thorns**: each foe hit (blocked or not) costs the foe your Thorns; 4 at most; -1 at the end of each turn. A kill by Thorns stops the move.
+- **Taunt** (kit, 1-3, rests 2 turns): a Guard, Roar, Brew or Hex becomes the foe's first attack (no status); Thorns +1.
+- **Weapons**: Tower Shield (4-6: block the die, Thorns +1; comes with the Heavy Plate curse: attack cards -1 a hit), Spiked Shield (1-3: block, Thorns +2), Grudge Mace (2-6: the die + all Grudge), Shove Shield (1-3: block, then deal your block; half of it is used up). + after the floor 1 boss, ++ after floor 2.
+- **Rewards**: Hide Coat, Hold Fast, Get Even, Herbs, Buckler; rare Hit Back, Bramble Wall, Unbreakable. Artifacts: Old Scar (class: Grudge 15, half carries over), Bark Plate (Thorns +1 a turn).
+- Names checked against well-known games: Spite is Get Even, Retaliate is Hit Back, Bash Shield is Shove Shield, Iron Heart is Old Scar, the Iron Skin card is Hide Coat.
+- Old codes play exactly as before (maps, foes and dice of every code are unchanged).
+
 ## v1.27.0
 
 - **Pip Climb: Record stats** (a switch under the game, next to Effects; off by default). While on, each new run is kept on this phone: date, version, code, rules, class, weapon, level, how far you got, won or lost, what beat you, final health, gold, cards and artifacts; every reward, chest and camp offer and what you took (or nothing); each fight's foe, turns, health lost and cards played. Recording only reads the run: codes play the same, saves are unchanged. The last 500 runs are kept; a full storage drops the oldest quietly.

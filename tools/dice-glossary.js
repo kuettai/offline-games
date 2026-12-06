@@ -32,7 +32,7 @@ const card = (id, up) => D.card({ id: id, up: lvUp(up) });
 const takes = (id, up) => D.costText({ id: id, up: lvUp(up) });   // v1.26.0: a spell's mana cost, 'staff'
 const does = (id, up) => D.cardText({ id: id, up: lvUp(up) });
 // by: whose wins count ('' = any run; bows count Archer wins only).
-function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n === 0 ? 'Win ' + (by ? 'an ' + by : 'a ') + 'run' : 'Win level ' + n + (by ? ' as ' + by.trim() : ''); }
+function opens(n, by) { by = by ? by + ' ' : ''; return n < 0 ? 'Always' : n === 0 ? 'Win ' + (by ? (/^[AEIOU]/.test(by) ? 'an ' : 'a ') + by : 'a ') + 'run' : 'Win level ' + n + (by ? ' as ' + by.trim() : ''); }
 function uses(id, up) {
   const c = card(id, up), t = [];
   if (c.once) t.push('once a fight');
@@ -68,9 +68,10 @@ function section(id, title, body) { sections.push({ id, title, html: '<section i
 // ---- Classes ----
 section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons', 'Special'],
   D.CLASSES.map((k) => [
-    ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open),
+    ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open, k.openCls ? D.cls(k.openCls).name : ''),
     k.kit.map(name).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
-    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '') + (k.mana ? ' <span class="tag">Mana</span> <span class="tag">Aura</span>' : '')
+    esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '') + (k.mana ? ' <span class="tag">Mana</span> <span class="tag">Aura</span>' : '') +
+      (k.grudge ? ' <span class="tag">Grudge</span> <span class="tag">Thorns</span><div class="sub">Grudge max ' + k.grudgeMax + ' (start ' + k.grudgeStart + '); Thorns max ' + k.thornsMax + ', drop ' + k.thornsFade + ' a turn</div>' : '')
   ])));
 
 // ---- Weapons ----
@@ -79,13 +80,13 @@ D.CLASSES.forEach((k) => {
   wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', '+ (floor 1 boss)', '++ (floor 2 boss)', 'Opens'],
     k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>', tyCell(w.id),
       takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1) + ': ' + esc(does(w.id, 1)) + (uses(w.id, 1) ? '<div class="sub">' + esc(uses(w.id, 1)) + '</div>' : ''),
-      takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls === 'archer' ? 'Archer' : w.cls === 'mage' ? 'Mage' : '')]));
+      takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls !== 'warrior' ? D.cls(w.cls).name : '')]));
 });
 section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
   'It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it.</p>' + wb);
 
 // ---- Gear cards ----
-const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS).map((w) => w.id));
+const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => w.id));
 const kitOf = {};
 D.START_GEAR.forEach((id) => { if (!weaponIds.has(id)) kitOf[id] = 'Warrior kit'; });
 D.CLASSES.forEach((k) => k.kit.forEach((id) => { kitOf[id] = k.name + ' kit'; }));
@@ -98,6 +99,8 @@ function where(id) {
   if (D.ARARE.indexOf(id) >= 0) t.push('Archer rare');
   if (D.MPOOL.indexOf(id) >= 0) t.push('Mage pool');
   if (D.MRARE.indexOf(id) >= 0) t.push('Mage rare');
+  if (D.GPOOL.indexOf(id) >= 0) t.push('Guardian pool');
+  if (D.GRARE.indexOf(id) >= 0) t.push('Guardian rare');
   return t;
 }
 const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length);
@@ -117,14 +120,14 @@ section('gear', 'Gear cards', gb);
 
 // ---- Artifacts ----
 const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.indexOf(id) < 0));
-const artTag = (id, a) => a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
-const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth' };
+const artTag = (id, a) => a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : a.guardian ? '<span class="tag">Guardian only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
+const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth', guardian: ', the Wolf Tooth or the Oiled Edge' };
 section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests. A curse is never offered and never lost.</p>' +
   table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
     const a = D.ARTS[id];
     return [ic('art-' + id) + esc(a.name), artTag(id, a),
       esc(a.text) + (a.cls ? ' Rare: shows at an elite, boss or keyed chest in place of a pick that would be +5 health (an artifact you hold' + (dudOf[a.cls] || '') + '). Rules 2 and 3 codes.' : '') +
-      (a.mage ? ' In Mage runs it takes the Lantern\u2019s or the Oiled Edge\u2019s place in the draw.' : '') + (id === 'brace' ? ' In the shared draw of rules 3 runs only (new runs from v1.26.0, Mage codes).' : '')];
+      (a.mage ? ' In Mage runs it takes the Lantern\u2019s or the Oiled Edge\u2019s place in the draw.' : '') + (a.guardian ? ' In Guardian runs it takes the Lantern\u2019s place in the draw.' : '') + (id === 'brace' ? ' In the shared draw of rules 3 runs only (new runs from v1.26.0, Mage codes).' : '')];
   })));
 
 // ---- Statuses ----
@@ -138,6 +141,9 @@ stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health at the end of
 stRows.push([ic('corrode') + 'Corrode', 'Foe', 'Every hit it takes deals 1 more per stack, up to ' + D.CORRODE_MAX + '. From the Acid Bow and acid arrows.']);
 if (C.trap) stRows.push([ic('trap') + 'Weak (foe)', 'Foe', esc(does('trap'))]);
 stRows.push([ic('up') + 'Fury', 'You (Warrior, rules 2)', 'Each foe hit that gets past your block gives +1, up to ' + D.FURY_MAX + '. Your next attack card (any card with the Attack type, the sword too; Thorn Shield counts) deals that much more, then Fury is 0. It starts at 0 each fight. A code with no letter (rules 1) has no Fury.']);
+stRows.push([ic('grudge') + 'Grudge', 'You (Guardian)', '+1 for each foe hit that gets past your block, ' + D.cls('guardian').grudgeMax + ' at most (Old Scar ' + D.SCAR_MAX + ', half carries on), 0 each fight. None from a Mute move; none spent while Mute. Grudge Mace and Hit Back spend it all; Get Even adds half and keeps it.']);
+stRows.push([ic('thorn') + 'Thorns', 'You (Guardian)', 'Each foe hit (blocked or not) costs the foe your Thorns. ' + D.cls('guardian').thornsMax + ' at most; drop by ' + D.cls('guardian').thornsFade + ' at the end of each turn. A kill by Thorns stops the move.']);
+stRows.push([ic('taunt') + 'Taunted', 'Foe', 'Its next move is an attack: a Guard, Roar, Brew or Hex turns into its first attack (no status). The list still moves on by one.']);
 stRows.push(['Guard', 'Foe', 'Blocks that much damage until its next move.']);
 stRows.push([ic('hex') + 'Hex', 'You', 'You roll one die less next turn.']);
 section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows));
@@ -145,7 +151,7 @@ section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows));
 // ---- Foes and bosses ----
 let fb = '<p class="note">Health at Normal; level 1+ has 20% more. Elite: health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT +
   ' (+' + D.L4_ELITE_HIT + ' more at level 4+). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in its column. ' +
-  'Rules 3 (an N after the weapon, or a Mage code) adds Mute on top, and every elite\u2019s first hit move Mutes too.</p>';
+  'Rules 3 (an N after the weapon, or a Mage or Guardian code) adds Mute on top, and every elite\u2019s first hit move Mutes too.</p>';
 for (let f = 1; f <= D.FLOORS; f++) {
   const ids = D.FLOOR_FOES[f - 1].concat([D.BOSSES[f - 1]]);
   fb += '<h3>Floor ' + f + ' <span class="sub">foe health \u00d7' + D.HP_MUL[f - 1] + ', hits +' + D.HIT_ADD[f - 1] + '</span></h3>' +
@@ -188,7 +194,7 @@ if (lv3) D.CLASSES.forEach((k) => exRow('R' + lv3.ch + k.ch + k.weapons[k.weapon
 exRow('RSN-' + seed, 'Warrior, rules 3 (N after the weapon, v1.26.0)');
 exRow('R3AXN-' + seed, 'Archer, level 3, rules 3');
 section('codes', 'Code formats', '<p class="note"><code>R</code>, then a level mark, then a class letter (the Warrior has none), then a weapon letter, a dash, and 5 digits (random) or 6 digits (a day). ' +
-  'A code with a weapon letter plays rules 2. v1.26.0: an N after a Warrior or Archer weapon letter plays rules 3 (Mute, Brace); the page makes new runs that way. A Mage code (M + staff) always plays rules 3. Each row below is read back by the game\u2019s own code reader.</p>' +
+  'A code with a weapon letter plays rules 2. v1.26.0: an N after a Warrior or Archer weapon letter plays rules 3 (Mute, Brace); the page makes new runs that way. A Mage code (M + staff) or a Guardian code (G + weapon, v1.28.0) always plays rules 3. Each row below is read back by the game\u2019s own code reader.</p>' +
   table(['Code', 'Form', 'Class', 'Weapon', 'Level', 'Rules'], ex));
 
 // ---- page ----

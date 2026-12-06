@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.27.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.28.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.28.0', date: '2026-12-06', items: [
+      'Pip Climb: a fourth class, the Guardian. Win a run as the Mage to open it. 28 health, a shield or a mace, Shield, Taunt and Cleaver.',
+      'Pip Climb Guardian: Grudge. Each hit that gets past your block gives 1 (up to 10). The Grudge Mace and Hit Back spend it.',
+      'Pip Climb Guardian: Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack next.',
+      'Pip Climb Guardian: four weapons (Tower, Spiked and Shove Shields, Grudge Mace), its own rewards, and rare Old Scar: Grudge up to 15, half kept for the next fight.'
+    ] },
     { version: 'v1.27.0', date: '2026-12-06', items: [
       'Pip Climb: a Record stats switch (off at first). It keeps what you were offered and picked, and how each run went, on this phone only.',
       'Pip Climb Stats: win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player.'
