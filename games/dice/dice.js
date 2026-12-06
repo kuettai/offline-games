@@ -130,7 +130,7 @@
   // Fury (v1.25.0): the Warrior's class skill, rules 2 codes only (R-/R3-/RZ- codes play as before).
   // Each foe hit that gets past your block gives +1, at most 3; your next attack card adds it.
   D.FURY_MAX = 3;
-  // The damage the Fury adds now: 1 a stack, 2 with the War Drum.
+  // The damage the Fury adds now: 1 a stack, 2 with the Battle Drum.
   D.furyDmg = function (s) { var f = s.fight; return f && f.fury > 0 ? f.fury * (has(s, 'drum') ? 2 : 1) : 0; };
   D.hasFury = function (s) { return s.cls === 'warrior' && (s.rules || 1) >= 2 && !s.tut; };
 
@@ -290,7 +290,7 @@
     campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 10 more.' },
     bone:     { name: 'Bone Charm', text: 'Once a run, a hit that would drop you to 0 leaves you at 1.' },
     // v1.25.0 class artifacts (not in D.ART_IDS, so the seeded draws stay the same): see D.CLASS_ART.
-    drum:     { name: 'War Drum', cls: 'warrior', text: 'Fury hits twice as hard: each stack is +2 (up to +6).' },
+    drum:     { name: 'Battle Drum', cls: 'warrior', text: 'Fury hits twice as hard: each stack is +2 (up to +6).' },
     prism:    { name: 'Prism Quiver', cls: 'archer', text: 'Your aimed die can go 1 up or 1 down when you use it.' },
     // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
     hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' },

@@ -1564,8 +1564,8 @@ test('v1.25.0 Fury (Warrior, rules 2): +1 a hit past your block, at most 3, used
   assert.ok(back); assert.equal(back.fight.fury, 2);
 });
 
-test('v1.25.0 class artifacts: War Drum (Fury x2), Prism Quiver (aimed die 1 up or down); offered only to their class', () => {
-  // War Drum: each Fury stack is +2 (3 stacks: +6).
+test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 up or down); offered only to their class', () => {
+  // Battle Drum: each Fury stack is +2 (3 stacks: +6).
   let s = fightAt('RS-48213', [3, 3, 3, 3], 'rat', 0); s.arts.push('drum'); s.fight.fury = 3;
   assert.equal(D.furyDmg(s), 6);
   assert.equal(D.preview(s, 0, 0), 'Deal 9 (Fury +6)');

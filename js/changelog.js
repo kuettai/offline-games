@@ -8,7 +8,7 @@
       'Pip Climb: card types take less room. Level 3 keeps 4 dice, but rewards show 2 picks. How to play has a table of the levels.',
       'Pip Climb: the Long Sword takes 1-5. A 4 deals 4 and blocks 1 (they add up to 5). A 1 throws it: deal 6, dodge every hit.',
       'Pip Climb: your starting weapon stays first and cannot be dropped. It becomes + after the floor 1 boss and ++ after the floor 2 boss.',
-      'Pip Climb Warrior: Fury. Each hit you take gives +1 (up to 3); your next attack deals that much more. Rare War Drum: Fury counts double.',
+      'Pip Climb Warrior: Fury. Each hit you take gives +1 (up to 3); your next attack deals that much more. Rare Battle Drum: Fury counts double.',
       'Pip Climb Archer: Short Bow deals the die (no +1); Long Bow takes up to 3 dice. Rare Prism Quiver: your aimed die can go 1 up or down.'
     ] },
     { version: 'v1.24.0', date: '2026-12-06', items: [

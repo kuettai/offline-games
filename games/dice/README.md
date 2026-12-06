@@ -71,7 +71,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   The "Fury +N" chip sits by your health (`#me-fx .fury`) and pops when it rises; the preview adds "(Fury +N)".
 - **Class artifacts** (v1.25.0, `D.CLASS_ART`, `ARTS[id].cls`; not in `D.ART_IDS`, so seeded draws are unchanged): in `offer()`, on a
   rules 2 code, an artifact pick that would show as +5 health (one you hold, or the Lantern for the Archer) shows the class artifact
-  instead, if you do not hold it and have a free slot. **War Drum** (Warrior, `drum`): `D.furyDmg` = stacks x2. **Prism Quiver**
+  instead, if you do not hold it and have a free slot. **Battle Drum** (Warrior, `drum`): `D.furyDmg` = stacks x2. **Prism Quiver**
   (Archer, `prism`): aimed dice get `v0` at `startTurn`; `D.prismChoices` / `D.prismSet` let one be v0-1, v0 or v0+1 (1-6) until
   placed. UI: rainbow ring (`.die.prism`, high contrast dashed + a ± mark); lifted, `.prism-pick` shows 3 buttons above it.
   Fresh-run sample (200 codes, elites / keyed chests / bosses): Archer 135 of 1665 offers change (Lantern picks), Warrior 0 (only
@@ -183,7 +183,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Sword 35.4 / 11.2 / 8.8 / 2.2% (was 24.8 / 4.6 / 2.0 / 0); Dual 33.2 / 11.4 / 8.0 / 1.4; Long Sword 18.2 / 2.6 / 2.2 / 0.2;
   Fire 22.8 / 10.0 / 6.2 / 2.8; Short Bow 61.0 / 18.2 / 11.4 / 0; Long Bow 66.8 / 28.2 / 22.4 / 0; Crossbow 42.6 / 13.0 / 7.4 / 0;
   Acid Bow 38.2 / 11.2 / 8.0 / 0. Not tuned (REPORT-v1.25.0.md).
-  v1.25.0 tuned (Short Bow no +1, Long Bow 3 dice, Fury, War Drum, Prism Quiver), 500 codes, L0 / L3 / L5: Sword 37.8 / 13.2 / 1.2;
+  v1.25.0 tuned (Short Bow no +1, Long Bow 3 dice, Fury, Battle Drum, Prism Quiver), 500 codes, L0 / L3 / L5: Sword 37.8 / 13.2 / 1.2;
   Dual 37.6 / 12.4 / 1.6; Long Sword 21.0 / 3.8 / 0; Fire 25.8 / 10.8 / 2.0; Short Bow 44.2 / 9.6 / 0; Long Bow 43.6 / 16.4 / 0;
   Crossbow 40.6 / 13.0 / 0; Acid Bow 38.2 / 11.4 / 0 (REPORT-v1.25.0-bows.md).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
