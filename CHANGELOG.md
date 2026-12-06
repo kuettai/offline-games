@@ -7,6 +7,15 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+## v1.31.0
+
+- Pip Climb is harder (every code: pre-alpha, codes now play the new rules). **Foe guard**: block a foe gets back at the start of each of its turns, drawn at the fight's start (fights 0 / 0-1 / 0-2 by floor, elites 0-1 / 0-2 / 1-3, bosses 0-1 / 1-2 / 1-2). The Crossbow goes through it. A small shield number by the foe's name.
+- **Traits**: the floor sets which can show, the level how many (fight 0 / half 1 / 1 / 1 / 1 / 2 at L0-L5, elite 1 / 1 / 1 / 2 / 2 / 2, boss 1 boss trait plus 0 / 0 / 0 / 1 / 1 / 2). Floor 1 Dull, Swift, Greedy, Spiked; floor 2 Thick, Hungry, Grows, Hex Touch; floor 3 Sticky, Doubles, Sting, Bitter End. Boss traits: Rising Tide, Nettle Skin; Odd or Even, Call Help, Rage; Two Phase, Dice Thief. Small marks by the name; tap for the tip.
+- **Herbs** (shared): any die, 2 a turn; the 1st heals half of it (round up; Herbs+ +1), the 2nd heals 1.
+- Basics: camps heal 35% (was 40%), gold a fight 8 (was 10), an elite 20 (was 25). Guardian: Thorns up to 5 (was 4), Hit Back 3 a Grudge (was 2). Hero tree: Coin Purse 20 gold, Warm Fire +5, Guard Up 3, Lucky Roll 2 re-rolls, Up Again 50%; Spark Start 1 mana, Deep Well +1, Thick Aura +1, Old Grudge 1.
+- Threats: Foe Guard (+1 guard a rank, 2 ranks, 1 point each), More Traits (+1 trait on every foe, 2 points). All threats: L5+20.
+- Names checked: Last Gasp is Bitter End (a Magic card), Mirror Skin is Nettle Skin (a Diablo III rune).
+
 ## v1.29.0
 
 - Pip Climb meta-progression (`games/dice/dice-meta.js`): Pips (fight 1, elite 2, boss 5, run won 10; x level 0.5-1.5; L5 +10% a threat point; round down; Zen none), shown on the run-end screen.

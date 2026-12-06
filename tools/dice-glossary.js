@@ -110,8 +110,7 @@ let gb = '<p class="note">Rare: a Warrior elite drops it already +. An Archer ke
   'Defense blocks, dodges, heals or slows the foe, ' + tyOne('util') + 'Utility changes or saves dice or boosts the next hit. A card can be two. ' +
   'v1.26.0 Mage: a spell takes no die (Takes = its mana cost); a Mage keyed chest gives Mage rare cards, a Mage elite gives them +.</p>' +
   table(['Card', 'Type', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Where'],
-    // v1.26.0: a card whose base differs under rules 1 (Herbs) says so.
-    gearIds.map((id) => [name(id), tyCell(id), takes(id), esc(does(id)) + (C[id].r1 ? '<div class="sub">Rules 1: ' + esc(D.cardText({ id: id }, null, { rules: 1 })) + '</div>' : ''), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
+    gearIds.map((id) => [name(id), tyCell(id), takes(id), esc(does(id)), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
       where(id).map((w) => '<span class="tag' + (/rare/.test(w) ? ' rare' : '') + '">' + esc(w) + '</span>').join(' ')]));
 if (D.MAGIC) {
   gb += '<h3>' + ic(C.magic ? C.magic.icon : '') + 'Magic Quiver arrows</h3>' + table(['Die', 'Arrow', 'Does'],
@@ -169,6 +168,15 @@ for (let f = 1; f <= D.FLOORS; f++) {
 }
 section('foes', 'Foes and bosses', fb);
 
+// ---- Guard and traits (v1.31.0) ----
+const gRange = (k) => D.GUARD[k].map((g, i) => 'floor ' + (i + 1) + ': ' + (g[0] === g[1] ? g[0] : g[0] + '\u2013' + g[1])).join(', ');
+const nTr = (x) => (x === 0.5 ? 'half 1' : String(x));
+section('traits', 'Foe guard and traits', '<p class="note">Guard: the block a foe gets back at the start of each of its turns (drawn at the start of the fight). ' +
+  'Your hits break it first; the Crossbow and the Steel Arrow go through. Fights ' + esc(gRange('fight')) + '. Elites ' + esc(gRange('elite')) + '. Bosses ' + esc(gRange('boss')) + '.</p>' +
+  '<p class="note">Traits: the floor sets which can show, the level how many. A boss always has 1 boss trait too. Every code.</p>' +
+  table(['Level', 'Fight', 'Elite', 'Boss (+ its boss trait)'], [0, 1, 2, 3, 4, 5].map((lv) => [String(lv), nTr(D.TRAIT_N.fight[lv]), nTr(D.TRAIT_N.elite[lv]), nTr(D.TRAIT_N.boss[lv])])) +
+  table(['Trait', 'Floor', 'On', 'Does'], D.TRAIT_IDS.map((id) => { const x = D.TRAITS[id]; return [esc(x.name), String(x.stage), x.boss ? 'Bosses' : 'Any foe', esc(x.text)]; })));
+
 // ---- Danger levels ----
 section('levels', 'Danger levels', '<p class="note">Each level keeps the rules before it and adds its own: the levels add up (All in effect). ' +
   'Re-rolls: at most ' + D.MAX_REROLLS + ' a fight. ' + D.START_DICE + ' dice at every level.</p>' +
@@ -179,7 +187,7 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
     ['Boss, level 5', 'Gets up once more with ' + D.PHASE2.hp * 4 + '/4 of its health; its hits +' + D.PHASE2.rage],
     ['Boss door', 'Opens after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3 (the start fight and elites count)'],
     ['Reward picks, level 3+', 'The first ' + D.REWARD_PICKS + ' of the 3 the code makes (fights, elites, chests, bosses; camps keep theirs)'],
-    ['Camp heal', '40% of max health; level 2+: 20%'],
+    ['Camp heal', Math.round(D.CAMP_HEAL[0] * 100) + '% of max health; level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%'],
     ['Foe health', 'Floor \u00d7' + D.HP_MUL.join(' / ') + '; level 1+: \u00d71.2 more']
   ]));
 

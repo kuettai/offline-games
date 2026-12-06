@@ -11,7 +11,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Run**: 3 floors. Each floor is a map of 9 rooms on fixed paths
   (start, 2, 3, 2, boss), so every path is 5 rooms and a run is 15 rooms.
   Rooms: fight (the start room is always one), elite (a red skull, one a floor
-  in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max
+  in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 35% of max (v1.31.0; was 40%; `D.CAMP_HEAL`)
   health, OR pay 20 gold to upgrade one of two cards; with under 20 gold or no card left to
   upgrade, Train: +3 max health), boss. **Boss door** (v1.19.2): the boss lets you in after
   2 battles won on floor 1, 3 on floors 2-3 (start fight and elites count; `D.GATE`); a next
@@ -19,7 +19,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   way is open (map layout unchanged, so codes make the same rooms). Each row has a
   battle, row 1 has no camp, row 3 has a camp. A new floor gives back a third
   of the health you lost.
-- **Battles pay**: gold (fight 10, elite 25, boss 15), +2 max health, maybe a key
+- **Battles pay**: gold (v1.31.0: fight 8, elite 20, boss 15; was 10 / 25 / 15), +2 max health, maybe a key
   (a key mark on the map: 2 fights in 5, every elite). An elite has 1.5× health and
   hits +2, and drops rare gear (already +), an artifact or +1 re-roll.
 - **Re-roll**: tap Re-roll, pick dice, Roll; the rest stay. 2 a fight (by level),
@@ -127,7 +127,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Guardian** (v1.28.0; `D.CLASSES[3]`, `cls: 'guardian'`, opens with a run won as the Mage: `open: 0`, `openCls: 'mage'`,
   read from `wonM`): 28 health; weapon (locked first) + Shield, Taunt, Cleaver. Steel blue-grey icons (`--cls-guardian` #4a5b6c).
   The class def carries the numbers a later meta tree may change: `hp`, `grudgeStart` 0, `grudgeMax` 10, `thornsFade` 1,
-  `thornsMax` 5 (v1.30.1; 4 before). **Grudge** (`f.grudge`, 0 each fight; v1.30.1): +1 for each foe hit that reaches you (`D.GTUNE.grudgeHit`), +2 instead when it gets past block (`grudgePast`) in `D.endTurn`, cap
+  `thornsMax` 5 (v1.30.1; 4 before; v1.31.0: Hit Back 3 a Grudge, was 2). **Grudge** (`f.grudge`, 0 each fight; v1.30.1): +1 for each foe hit that reaches you (`D.GTUNE.grudgeHit`), +2 instead when it gets past block (`grudgePast`) in `D.endTurn`, cap
   `D.grudgeMax` (Old Scar 15); none from a Mute move, none spent while Mute (`grudgeUse`). **Thorns** (`f.thorns`): each foe hit
   that reaches you (blocked or not; not dodged or mirrored) costs the foe your Thorns; a kill stops the move before you lose any
   health; -`thornsFade` at the end of each turn (after the foe move). **Taunt** (`taunt`, 1-3, rests 2 turns, `D.COOL.taunt` 3):
@@ -189,14 +189,32 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
   Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
   Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
-  Bow (odd: +2), Buckler (4+: block), Herbs (1-3: heal the die; +: die +1, twice a turn; v1.26.0,
-  rules 1 keeps die +1 via `CARDS.herbs.r1`, `D.card(g, s)`), Lucky Coin (1-3: roll
+  Bow (odd: +2), Buckler (4+: block), Herbs (v1.31.0, every code: any die, 2 a turn; the 1st heals half of it, round
+  up, Herbs+ +1; the 2nd heals 1; `D.herbsHeal`), Lucky Coin (1-3: roll
   again), Whetstone (1-5: +1), Net (5+: foe skips a move, once), Bomb (6: 12,
   once), Fang (4+: deal, heal 2), Thorn Shield (1-2: block and deal). Carry 6.
 - **Foes**: floor 1 Bog Rat, Mud Slime, Cave Bat, Goblin, boss Big Toad;
   floor 2 Skeleton, Cave Spider, Ghost, Orc, boss Stone Golem; floor 3 Dark
   Knight, Witch, Grey Wolf, Small Wyrm, boss Bone King. Moves loop in order
   from a seeded start.
+- **Guard and traits** (v1.31.0, every code; `D.foeTraits(s, kind)` draws both at the fight's start on stream 13
+  (seed, floor, room); threats add after the code's draws). **Guard** (`f.guard`): the foe's block at the start and again
+  at the start of each of its turns (`foeMove`: `f.block = f.guard`, a Guard move adds on top). `D.GUARD` [min, max] by floor:
+  fight 0 / 0-1 / 0-2, elite 0-1 / 0-2 / 1-3, boss 0-1 / 1-2 / 2-3. The Crossbow and the Steel Arrow go through block.
+  **Traits** (`f.traits`, `D.TRAITS`; the floor sets which (`stage`), `D.TRAIT_N` by level how many: fight 0 / half 1 / 1 /
+  1 / 1 / 2, elite 1 / 1 / 1 / 2 / 2 / 2, boss foe traits 0 / 0 / 0 / 1 / 1 / 2 plus 1 boss trait always). Floor 1: Dull
+  (a die showing 1 does 1 less: its first hit, block, mana or heal; `f.cutA`), Swift (moves once before turn 1; `f.opening`
+  for the page), Greedy (2 gold a hit past block), Spiked (a 6 on an attack card costs 1). Floor 2: Thick (block from
+  dice -1), Hungry (heals 2 after a turn it lost no health), Grows (hits +1 every 2nd turn), Hex Touch (the first hit past
+  block: Weak 1). Floor 3: Sticky / Doubles (a die marked `stuck` at the turn start: no card, Aim or re-roll; Brace and
+  Sting skip it), Sting (each unused die costs 1 at the end of your turn; it can kill), Bitter End (3 when it dies). Boss
+  traits: floor 1 Rising Tide (guard +1 a turn, `D.TIDE_MAX` 4 more at most), Nettle Skin (your first card or spell a turn
+  costs 1); floor 2 Odd or Even (odd turns: odd dice block 1 less, `f.cutB`; even turns: even dice deal 1 less, `f.cutD`),
+  Call Help (one foe a fight in this game, so: at half health, once, block 6 and hits +1, `D.HELP`), Rage (a hit of 8+ makes
+  its hits +1); floor 3 Two Phase (at half health: guard +5, hits +2, `D.PHASE_T`), Dice Thief (your highest die each turn).
+  Trait health costs outside the foe's move (Spiked, Nettle Skin, Bitter End) never go below 1. The page shows guard as a small
+  shield number and traits as small marks after the foe's name (a boss trait red); a tap opens `#foe-tip`. Shown names after
+  the name check: Bitter End (design: Last Gasp, a Magic card), Nettle Skin (design: Mirror Skin, a Diablo III rune).
 - **Rewards**: a fight gives 2 gear + 1 pick (+5 max health, a hot meal: heal 10,
   or +1 re-roll); a boss gives an artifact, one more die, +5 health; an elite rare
   gear+, an artifact, +1 re-roll; a keyed chest gear, an artifact, health. Offers come only from the
@@ -295,7 +313,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   starts +), art (the class artifact as an extra pick, stream 12, odds `D.TREE_ART_ODDS` 0.4), torch, freeAim (`f.aimF`),
   duck, trap; Guardian: grudgeStart, grudgeMax (added to the class def numbers), thornsSlow (Thorns drop every 2nd turn).
   Threats (`M.THREATS`, L5 only, after a level 5 win; `s.thr`, `X(s, key)`): hp +10% a rank (3), hit +1 a rank
-  (2, 2 pts), eblock 3, boss +20% a rank (2, 2 pts), camp -25%, gold -25%, weak 1 (2 pts); 16 points in all; shown as
+  (2, 2 pts), eblock 3, boss +20% a rank (2, 2 pts), camp -25%, gold -25%, weak 1 (2 pts), v1.31.0 guard +1 a rank (2),
+  trait +1 on every foe (2 pts); 20 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec is free (`M.respec`).
 

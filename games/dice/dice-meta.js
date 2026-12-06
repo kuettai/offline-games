@@ -40,19 +40,22 @@
   //   torch: Torch burns more; freeAim: once a fight, Aim a 2nd die the same turn; duck: Duck blocks more;
   //   trap: Trap lasts longer. Guardian: grudgeStart, grudgeMax (class def + tree), thornsSlow (Thorns drop every 2nd turn).
   M.ART_ODDS = 0.4;
+  // v1.31.0 tuning (the game got harder, so the tree matters more): Coin Purse 15 -> 20 gold, Warm Fire 3 -> 5, Guard Up
+  // 2 -> 3, Lucky Roll 1 -> 2 re-rolls, Up Again 30% -> 50%; the Mage and Guardian trees were too strong with them:
+  // Spark Start 2 -> 1 mana, Deep Well +2 -> +1, Thick Aura +2 -> +1, Old Grudge 2 -> 1.
   // Costs (v1.29.0 tuning, tools/dice-sim.js): Common 210, a class 120-130; about 15-20 Pips a run, so the
   // trees fill in about 30-45 runs (REPORT-v1.29.0.md).
   M.NODES = [
     { id: 'tough1', tree: 'common', name: 'Tough I', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'tough2', tree: 'common', name: 'Tough II', cost: 10, req: ['tough1'], fx: { hp: 2 }, text: '+2 max health more.' },
     { id: 'tough3', tree: 'common', name: 'Tough III', cost: 20, req: ['tough2'], fx: { hp: 2 }, text: '+2 max health more.' },
-    { id: 'purse', tree: 'common', name: 'Coin Purse', cost: 5, req: [], fx: { gold: 15 }, text: 'Start each run with 15 gold.' },
+    { id: 'purse', tree: 'common', name: 'Coin Purse', cost: 5, req: [], fx: { gold: 20 }, text: 'Start each run with 20 gold.' },
     { id: 'haggle', tree: 'common', name: 'Haggle', cost: 10, req: ['purse'], fx: { shop: 0.1 }, text: 'Camp upgrades cost 10% less (18 gold).' },
-    { id: 'fire', tree: 'common', name: 'Warm Fire', cost: 15, req: ['tough1'], fx: { camp: 3 }, text: 'Sleeping at a camp heals 3 more.' },
-    { id: 'guard', tree: 'common', name: 'Guard Up', cost: 25, req: ['fire'], fx: { block: 2 }, text: 'Start each fight with 2 block (the Mage: 2 Aura).' },
-    { id: 'roll', tree: 'common', name: 'Lucky Roll', cost: 25, req: ['haggle'], fx: { rr: 1 }, text: '1 more re-roll in every fight (level 5 too). It rolls its own dice.' },
+    { id: 'fire', tree: 'common', name: 'Warm Fire', cost: 15, req: ['tough1'], fx: { camp: 5 }, text: 'Sleeping at a camp heals 5 more.' },
+    { id: 'guard', tree: 'common', name: 'Guard Up', cost: 25, req: ['fire'], fx: { block: 3 }, text: 'Start each fight with 3 block (the Mage: 3 Aura).' },
+    { id: 'roll', tree: 'common', name: 'Lucky Roll', cost: 25, req: ['haggle'], fx: { rr: 2 }, text: '2 more re-rolls in every fight (level 5 too). They roll their own dice.' },
     { id: 'look', tree: 'common', name: 'Second Look', cost: 35, req: ['roll'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
-    { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.3 }, text: 'Once a run, at 0 health you get up with 30% health.' },
+    { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.5 }, text: 'Once a run, at 0 health you get up with 50% health.' },
     // Warrior
     { id: 'w-start', tree: 'warrior', name: 'Hot Blood', cost: 20, req: [], fx: { skillStart: 1 }, text: 'Start each fight with Fury 1 (new runs: codes with a weapon letter).' },
     { id: 'w-max', tree: 'warrior', name: 'Deep Rage', cost: 25, req: ['w-start'], fx: { skillMax: 1 }, text: 'Fury goes up to 4, not 3.' },
@@ -66,13 +69,13 @@
     { id: 'a-wup', tree: 'archer', name: 'Strung Bow', cost: 35, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins +. It still goes ++ after the floor 2 boss.' },
     { id: 'a-art', tree: 'archer', name: 'Prism Call', cost: 25, req: ['a-trap'], fx: { art: 1 }, text: 'Prism Quiver shows up more often (an extra pick).' },
     // Mage
-    { id: 'm-start', tree: 'mage', name: 'Spark Start', cost: 20, req: [], fx: { skillStart: 2 }, text: 'Start each fight with 2 mana.' },
-    { id: 'm-max', tree: 'mage', name: 'Deep Well', cost: 25, req: ['m-start'], fx: { skillMax: 2 }, text: 'Mana goes up to 17, not 15.' },
-    { id: 'm-aura', tree: 'mage', name: 'Thick Aura', cost: 25, req: [], fx: { auraMax: 2 }, text: 'Aura goes up to 14, not 12 (Still Mind: 20).' },
+    { id: 'm-start', tree: 'mage', name: 'Spark Start', cost: 20, req: [], fx: { skillStart: 1 }, text: 'Start each fight with 1 mana.' },
+    { id: 'm-max', tree: 'mage', name: 'Deep Well', cost: 25, req: ['m-start'], fx: { skillMax: 1 }, text: 'Mana goes up to 16, not 15.' },
+    { id: 'm-aura', tree: 'mage', name: 'Thick Aura', cost: 25, req: [], fx: { auraMax: 1 }, text: 'Aura goes up to 13, not 12 (Still Mind: 19).' },
     { id: 'm-wup', tree: 'mage', name: 'Tuned Well', cost: 35, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins +. It still goes ++ after the floor 2 boss.' },
     { id: 'm-art', tree: 'mage', name: 'Pearl Dive', cost: 25, req: ['m-max'], fx: { art: 1 }, text: 'Mana Pearl shows up more often (an extra pick).' },
     // Guardian (v1.29.0): the class numbers are on D.CLASSES guardian (grudgeStart 0, grudgeMax 10, thornsFade 1).
-    { id: 'g-start', tree: 'guardian', name: 'Old Grudge', cost: 20, req: [], fx: { grudgeStart: 2 }, text: 'Start each fight with Grudge 2.' },
+    { id: 'g-start', tree: 'guardian', name: 'Old Grudge', cost: 20, req: [], fx: { grudgeStart: 1 }, text: 'Start each fight with Grudge 1.' },
     { id: 'g-max', tree: 'guardian', name: 'Long Memory', cost: 25, req: ['g-start'], fx: { grudgeMax: 2 }, text: 'Grudge goes up to 12, not 10 (Old Scar: 17).' },
     { id: 'g-thorns', tree: 'guardian', name: 'Slow Thorns', cost: 25, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
     { id: 'g-wup', tree: 'guardian', name: 'Braced Shield', cost: 35, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins +. It still goes ++ after the floor 2 boss.' },
@@ -91,7 +94,10 @@
     { id: 'boss', name: 'Stout Bosses', ranks: 2, pts: 2, text: 'Bosses have 20% more health a rank.' },
     { id: 'camp', name: 'Cold Camps', ranks: 1, pts: 1, text: 'Sleeping at a camp heals a quarter less.' },
     { id: 'gold', name: 'Thin Purse', ranks: 1, pts: 1, text: 'Battles give a quarter less gold.' },
-    { id: 'weak', name: 'Tired Legs', ranks: 1, pts: 2, text: 'You start each fight Weak 1.' }
+    { id: 'weak', name: 'Tired Legs', ranks: 1, pts: 2, text: 'You start each fight Weak 1.' },
+    // v1.31.0: guard (block a foe gets back each turn) and traits (dice.js D.TRAITS).
+    { id: 'guard', name: 'Foe Guard', ranks: 2, pts: 1, text: 'Every foe has 1 more guard a rank.' },
+    { id: 'trait', name: 'More Traits', ranks: 1, pts: 2, text: 'Every foe has 1 more trait.' }
   ];
   M.threat = function (id) { for (var i = 0; i < M.THREATS.length; i++) if (M.THREATS[i].id === id) return M.THREATS[i]; return null; };
   // A clean pick: { id: rank } with ranks in range only.
@@ -106,7 +112,7 @@
   M.threats = function (t) {
     t = M.cleanThreats(t);
     if (!M.threatPts(t)) return null;
-    return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0 };
+    return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0, guard: t.guard || 0, trait: t.trait ? 1 : 0 };
   };
   // 'L5+4' for a level 5 run with 4 threat points, else ''.
   M.threatLabel = function (s) { var p = s && s.level === 5 ? M.threatPts(s.thrPick) : 0; return p ? 'L5+' + p : ''; };

@@ -7,6 +7,7 @@
 // v1.26.0: the Mage (unlock, wells, cast flow, mana, Aura, well +, rewards, a Mage win), Mute (Mage, Archer), rules 3 codes (N).
 // v1.28.0: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +, a Guardian win), at 390 and 320.
 // v1.30.0: Mage triangle d4 dice, Shock combo (Storm Well), Fireball and Fire Coat (Fire Well), Chill and Cold Crack (Rune Well).
+// v1.31.0: foe guard (shield number), trait marks and tips, a boss trait, Herbs (half, then 1), a stuck die; 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -19,6 +20,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-dice');
 const SHOTS = process.argv[3] || '';
+const SHOTS31 = process.env.DICE_SHOTS31 || SHOTS;   // v1.31.0 screenshots (390 px, light) can go to their own folder
 const SUB = '/' + path.basename(ROOT) + '/';
 const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
 
@@ -287,10 +289,10 @@ async function drag(page, from, to) {
     await shotNow('dice-6-foehit-mid-light-390');
     // Heal: green +n.
     await sleep(700);
-    await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 3;`);
+    await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 6;`);
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
     await sleep(200);
-    check(await page.evaluate(() => [...document.querySelectorAll('.dd-float.heal')].some((e) => e.textContent === '+3')), 'heal: a green +3 rises (v1.26.0: Herbs heals the die)');
+    check(await page.evaluate(() => [...document.querySelectorAll('.dd-float.heal')].some((e) => e.textContent === '+3')), 'heal: a green +3 rises (v1.31.0: Herbs heals half of a 6)');
     await shotNow('dice-6-heal-mid-light-390');
     // The same frames in dark.
     await sleep(900);
@@ -304,7 +306,7 @@ async function drag(page, from, to) {
     await page.click('#end');
     await sleep(260); await shotNow('dice-6-foehit-mid-dark-390');
     await sleep(900);
-    await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 3;`);
+    await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 6;`);
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
     await sleep(200); await shotNow('dice-6-heal-mid-dark-390');
     await theme('light');
@@ -474,7 +476,7 @@ async function drag(page, from, to) {
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'))}"]`);
     await page.waitForSelector('#pick.on');
     const ban = await page.textContent('#pk-banner');
-    check(ban.includes('Elite') && ban.includes('+25 gold') && ban.includes('+1 key') && ban.includes('+2 max health') && (await page.textContent('#picks')).includes('Rare gear'), 'elite won: +25 gold, +1 key, +2 max health, rare gear: ' + ban);
+    check(ban.includes('Elite') && ban.includes('+20 gold') && ban.includes('+1 key') && ban.includes('+2 max health') && (await page.textContent('#picks')).includes('Rare gear'), 'elite won: +20 gold, +1 key, +2 max health, rare gear: ' + ban);
     await shot('dice-4-elite-reward-light-390');
     await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-4-elite-reward-dark-390'); await theme('light');
     await page.click('#pause'); await page.click('#pz-cover');
@@ -973,7 +975,7 @@ async function drag(page, from, to) {
     check(await page.locator('#howto-types .tyl .tym i').count() === 3, 'How to play: the card type legend');
     // v1.25.0: the Danger levels table, from D.LEVELS, each level's rule and all in effect.
     const lvRows = await page.$$eval('#howto-levels tr', (x) => x.map((r) => [...r.children].map((c) => c.textContent)));
-    check(lvRows.length === 7 && lvRows[3][1] === 'Rewards and chests show 2 picks, not 3.' && lvRows[3][2] === 'foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks, not 3' && lvRows[3][3] === '\u00d71.6' && lvRows[6][3] === 'no score',
+    check(lvRows.length === 7 && lvRows[3][1] === 'Rewards and chests show 2 picks, not 3.' && lvRows[3][2] === 'foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks, not 3, traits: fights 1, elites 2, bosses 1 boss trait + 1' && lvRows[3][3] === '\u00d71.6' && lvRows[6][3] === 'no score',
       'How to play: Danger levels table (7 rows; level 3 adds up): ' + JSON.stringify(lvRows[3]));
     await toCover();
   }
@@ -1636,7 +1638,7 @@ async function drag(page, from, to) {
     await tapc('#new');
     await p.waitForSelector('#map.on');
     let s = await MS();
-    check(s.maxHp === 26 && s.gold === 15 && s.tree && s.tree.hp === 2, W + ' px tree: a new run has Tough I and Coin Purse: ' + s.maxHp + ' health, ' + s.gold + ' gold');
+    check(s.maxHp === 26 && s.gold === 20 && s.tree && s.tree.hp === 2, W + ' px tree: a new run has Tough I and Coin Purse: ' + s.maxHp + ' health, ' + s.gold + ' gold');
     // Threats: on the level picker for level 5 (a level 5 win opens them); kept.
     await p.goto(GAME);
     if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
@@ -1678,6 +1680,77 @@ async function drag(page, from, to) {
     check((await meta()).pips === before + want && /L5\+4/.test(await p.textContent('#ov-code')) && /Level 5\+4/.test(await p.textContent('#sharebox')), W + ' px run end: Pips in the wallet, L5+4 by the code and in the share text');
     check(await sw() <= W, W + ' px run end fits');
     await tshot('run-end-pips-390');
+    await cx.close();
+  }
+
+  // ---- v1.31.0 at 390 and 320: foe guard (a small shield number), trait marks and their tip, a boss trait, Herbs, a stuck die ----
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const vshot = async (name, el) => { if (!SHOTS31 || W !== 390) return; await p.waitForTimeout(450); const f = path.join(SHOTS31, name + '-390.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
+    let st = await VS();
+    check(Array.isArray(st.fight.traits) && st.fight.traits.length === 1 && typeof st.fight.guard === 'number', W + ' px a level 3 fight has 1 trait and a guard: ' + JSON.stringify([st.fight.traits, st.fight.guard]));
+    // A foe with guard 2 and two traits.
+    await vset(`s.fight.foe = 'skeleton'; s.fight.step = 1; s.fight.guard = 2; s.fight.block = 2; s.fight.traits = ['thick', 'hextouch']; s.fight.hp = s.fight.max = 30; s.fight.add = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }]; s.hp = 10; s.maxHp = 30;`);
+    const marks = await p.$$eval('#foe-marks .fmark', (m) => m.map((e) => ({ t: e.textContent, cls: e.className, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width })));
+    check(marks.length === 3 && /guard/.test(marks[0].cls) && marks[0].t === '2' && marks[1].t === 'Thick' && marks[2].t === 'Hex Touch' && marks.every((m) => m.h <= 22), W + ' px a small guard shield (2) and 2 trait marks: ' + JSON.stringify(marks));
+    check(await sw() <= W, W + ' px the fight with guard and traits fits');
+    const nameTop = await p.$eval('#foe-name', (e) => e.getBoundingClientRect().top), markTop = await p.$eval('#foe-marks .fmark', (e) => e.getBoundingClientRect().top);
+    check(markTop - nameTop < 40, W + ' px the marks sit by the foe name');
+    await vshot('v131-guard-traits', '#fight .foe');
+    // Tap a trait: its tip in plain words; tap again: it closes. The guard mark has its own tip.
+    await tapc('#foe-marks [data-tip="thick"]');
+    const tip = await p.textContent('#foe-tip');
+    check(await p.isVisible('#foe-tip') && tip.includes('Thick') && tip.includes('Your block from dice is 1 less.'), W + ' px trait tip: ' + tip);
+    check(await p.getAttribute('#foe-marks [data-tip="thick"]', 'title') === 'Thick: Your block from dice is 1 less.', W + ' px hover tip (title)');
+    await vshot('v131-trait-tip', '#fight .foe');
+    await tapc('#foe-marks [data-tip="thick"]');
+    check(!(await p.isVisible('#foe-tip')), W + ' px the tip closes on a 2nd tap');
+    await tapc('#foe-marks [data-tip="guard"]');
+    check(/gets 2 block back at the start of each of its turns/.test(await p.textContent('#foe-tip')), W + ' px guard tip');
+    // A hit breaks the guard first; Thick takes 1 off your block.
+    const swc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword')), shc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'shield'));
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${swc}"]`);
+    st = await VS();
+    check(st.fight.hp === 30 - 4 && st.fight.block === 0, W + ' px a 6 against guard 2: 4 damage');
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${shc}"]`);
+    st = await VS();
+    check(st.fight.pBlock === 2, W + ' px Thick: a 3 on Shield blocks 2');
+    await tapc('#end'); await p.waitForTimeout(400);
+    st = await VS();
+    check(st.fight.block === 2 + 5 && /guards 5/.test(await p.textContent('#msg')), W + ' px its guard comes back, plus its Guard 5 move: block ' + st.fight.block);
+    // A boss trait: a red mark.
+    await vset(`s.fight.foe = 'golem'; s.fight.step = 1; s.fight.guard = 1; s.fight.block = 1; s.fight.traits = ['oddeven', 'grows']; s.fight.hp = s.fight.max = 69; s.fight.add = 0;`);
+    const bm = await p.$eval('#foe-marks .fmark.trait.boss', (e) => ({ t: e.textContent, c: getComputedStyle(e).color, a: e.getAttribute('aria-label') }));
+    check(bm.t === 'Odd or Even' && bm.c === 'rgb(179, 32, 30)' && /^Boss trait Odd or Even/.test(bm.a), W + ' px a boss trait is a red mark: ' + JSON.stringify(bm));
+    check(await sw() <= W, W + ' px the boss with marks fits');
+    await tapc('#foe-marks [data-tip="oddeven"]');
+    check(/\(boss trait\)/.test(await p.textContent('#foe-tip')), W + ' px boss trait tip says so');
+    await vshot('v131-boss-trait', '#fight .foe');
+    // Herbs: the 1st die heals half (round up), the 2nd 1. A stuck die says why.
+    await vset(`s.gear.push({ id: 'herbs', up: false }); s.fight.traits = ['thief']; s.fight.foe = 'toad'; s.fight.step = 0; s.fight.hp = s.fight.max = 44; s.fight.dice = [{ v: 6, on: -1 }, { v: 5, on: -1 }, { v: 6, on: -1, stuck: 'thief' }]; s.hp = 10; s.maxHp = 30; s.fight.uses = {};`);
+    const hb = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'herbs'));
+    check((await p.textContent(`#gear .eq[data-c="${hb}"] .need`)) === 'any', W + ' px Herbs takes any die');
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${hb}"]`);
+    check((await VS()).hp === 13 && /You heal 3/.test(await p.textContent('#msg')), W + ' px Herbs: a 6 heals 3');
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${hb}"]`);
+    check((await VS()).hp === 14 && /You heal 1/.test(await p.textContent('#msg')), W + ' px Herbs: the 2nd die heals 1');
+    await vshot('v131-herbs');
+    const stuck = await p.$$eval('#tray .die.stuck', (d) => d.map((e) => e.getAttribute('aria-label')));
+    check(stuck.length === 1 && /taken by the Dice Thief/.test(stuck[0]), W + ' px a stuck die is marked: ' + stuck);
+    await tapc('#tray .die.stuck');
+    check(/taken by the Dice Thief this turn/.test(await p.textContent('#msg')) && (await VS()).fight.dice[2].on < 0, W + ' px a stuck die says why and stays');
+    check(await sw() <= W, W + ' px Herbs and the stuck die fit');
     await cx.close();
   }
 

@@ -578,3 +578,16 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .st-chip.shock { color: var(--cls-mage); }
 .fx-chip.chill { color: #1f5f8b; }
 @media (prefers-contrast: more) { .die.tri .tri-f { fill: var(--fg); } .fx-chip.chill { color: var(--fg); } }
+
+/* v1.31.0 foe guard and traits: small marks after the foe's name; tap one for its tip. */
+.foe h2 { flex-wrap: wrap; row-gap: 2px; }
+.foe-marks { flex: 1; display: inline-flex; flex-wrap: wrap; gap: 3px; align-self: center; }
+.foe-marks:empty { display: none; }
+.fmark { font: 700 .68rem/1.25 var(--font); color: var(--fg); background: none; border: 1px dotted currentColor; border-radius: 2px; padding: 0 3px; min-height: 18px; cursor: pointer; }
+.fmark.guard { display: inline-flex; align-items: center; gap: 1px; border-style: solid; }
+.fmark.guard svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+.fmark.trait.boss { color: var(--spot); border-style: solid; }
+.fmark:focus-visible { outline: 2px solid var(--pencil); outline-offset: 1px; }
+.foe-tip { margin: 2px 0 4px; padding: 4px 6px; font-size: .78rem; line-height: 1.3; border: 1px solid var(--line); border-radius: 2px; background: var(--card); }
+/* A die you cannot use this turn (Sticky, Doubles, Dice Thief). */
+.die.stuck { opacity: .38; border-style: dashed; cursor: not-allowed; }

@@ -225,7 +225,8 @@
       <div class="foe">
         <svg class="art" id="foe-art" viewBox="0 0 100 100" role="img"></svg>
         <div>
-          <h2><span id="foe-name"></span> <small id="foe-where"></small></h2>
+          <h2><span id="foe-name"></span> <span class="foe-marks" id="foe-marks"></span> <small id="foe-where"></small></h2>
+          <p class="foe-tip" id="foe-tip" hidden></p>
           <div class="hp" id="foe-hpbox"><i class="lag" id="foe-lag"></i><b id="foe-hpbar"></b><span class="cut" id="foe-cut"></span></div>
           <div class="hpline"><span>Health <span id="foe-fx"></span></span><span id="foe-hp"></span></div>
           <span class="intent" id="intent"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use id="intent-ic" href="#i-bite"/></svg><span id="intent-t"></span></span>
@@ -451,7 +452,7 @@
             <tr><th data-card="cloak">Cloak</th><td>4–5</td><td>Block the die +3 of the next hit. +: takes 3–5.</td></tr>
             <tr><th data-card="firearrow">Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and burn 2. +: burn 3. It lifts burn to 5 at most.</td></tr>
             <tr><th data-card="mark">Mark</th><td>any</td><td>Your next hit deals 4 more (any card). +: 5 more.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die. +: heal the die +1, twice a turn.</td></tr>
+            <tr><th data-card="herbs">Herbs</th><td>any</td><td>2 dice a turn. The 1st heals half of it, round up (a 6 heals 3); the 2nd heals 1. +: the 1st heals 1 more.</td></tr>
             <tr><th data-card="split">Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests 1 turn: not next turn, ready the turn after. +: the copy is 1 higher.</td></tr>
             <tr><th data-card="sling">Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
           </tbody>
@@ -498,7 +499,7 @@
             <tr><th data-card="hex">Sap</th><td>3 mana</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. +: 3 moves.</td></tr>
             <tr><th data-card="siphon">Siphon</th><td>4 mana</td><td>Deal 3 and heal 2. +: heal 3.</td></tr>
             <tr><th data-card="focus">Focus</th><td>any die</td><td>Add the die +2 as mana. Once a turn. +: the die +3.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die. +: heal the die +1, twice a turn.</td></tr>
+            <tr><th data-card="herbs">Herbs</th><td>any</td><td>2 dice a turn. The 1st heals half of it, round up (a 4 heals 2); the 2nd heals 1. +: the 1st heals 1 more.</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Mage rewards.</b> Fights give the cards above (Fireball is a rare card, but for the Fire Well). A keyed chest gives rare cards; an elite gives them with their + already on:</p>
@@ -543,7 +544,7 @@
             <tr><th data-card="hide">Hide Coat</th><td>4&ndash;6</td><td>Block the die +1. +: takes 3&ndash;6.</td></tr>
             <tr><th data-card="hold">Hold Fast</th><td>4&ndash;6</td><td>Block 3. Up to 6 block you do not lose to the foe&rsquo;s move stays for your next turn. +: takes 3&ndash;6.</td></tr>
             <tr><th data-card="spite">Get Even</th><td>1&ndash;4</td><td>Deal the die plus half your Grudge (round down). You keep the Grudge. +: 1 more.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>1&ndash;3</td><td>Heal the die. +: heal the die +1, twice a turn.</td></tr>
+            <tr><th data-card="herbs">Herbs</th><td>any</td><td>2 dice a turn. The 1st heals half of it, round up (a 6 heals 3); the 2nd heals 1. +: the 1st heals 1 more.</td></tr>
             <tr><th data-card="buckler">Buckler</th><td>4&ndash;6</td><td>Block the die. +: takes 3&ndash;6.</td></tr>
           </tbody>
         </table>
@@ -551,7 +552,7 @@
         <table class="utable" aria-label="Guardian rare cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="retaliate">Hit Back</th><td>1&ndash;3</td><td>Spend all your Grudge: deal 2 for each. +: takes any die.</td></tr>
+            <tr><th data-card="retaliate">Hit Back</th><td>1&ndash;3</td><td>Spend all your Grudge: deal 3 for each. +: takes any die.</td></tr>
             <tr><th data-card="bramble">Bramble Wall</th><td>3&ndash;6</td><td>Block the die, Thorns +3. +: Thorns +4.</td></tr>
             <tr><th data-card="unbreak">Unbreakable</th><td>5&ndash;6</td><td>Once a fight: each hit of the foe&rsquo;s next move deals 1 at most (it still gives Grudge). +: takes 4&ndash;6.</td></tr>
           </tbody>
@@ -560,10 +561,16 @@
         </section>
         <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health. <b>Mute</b> (new runs from v1.26.0, a dashed chip): for one turn the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed last turn is kept), the Mage’s well gives half mana (round down), and the Guardian gets and spends no Grudge. Some foes on floors 2 and 3 can Mute you, and so can every elite’s first hit.</p>
+        <p class="muted" id="howto-guard"><b>Guard</b> (v1.31.0): a small shield and a number after a foe&rsquo;s name. At the start of each of its turns the foe gets that much block back. Your hits break the block first; the Crossbow (and the Steel Arrow) go straight through. More on later floors and on elites and bosses.</p>
+        <p class="muted" id="howto-traitsp"><b>Traits</b> (v1.31.0): small marks after a foe&rsquo;s name. Tap one (or hover) to read it. The floor sets which traits can show, the level how many: level 0, an elite has 1; level 1, about half the fights 1; level 2, every fight 1; level 3 and 4, elites 2; level 5, every foe 2. A boss always has 1 boss trait (red mark), plus 1 foe trait at level 3 and 4, and 2 at level 5. A die you cannot use this turn is pale and dashed.</p>
+        <table class="utable" aria-label="Foe traits">
+          <thead><tr><th>Trait</th><th>Floor</th><th>What it does</th></tr></thead>
+          <tbody id="howto-traits"></tbody>
+        </table>
         <p class="muted" id="howto-brace"><b>Brace</b> (an artifact for every class, new runs from v1.26.0): when you end your turn, each die you did not use gives 1 block for the foe’s move. The Mage gets 1 Aura for every 2 dice left.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted" id="howto-rec"><b>Record stats</b> (the switch under the game, off at first): each new run keeps what you were offered and what you took, and how the run went. It changes nothing in the game. <b>Stats</b> shows win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player. It stays on this phone: nothing is sent.</p>
-        <p class="muted">Each card takes one die a turn (some say twice). A foe’s Guard soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>
+        <p class="muted">Each card takes one die a turn (some say twice). A foe’s block (its Guard move and its guard) soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>
         <p class="muted"><b>Artifacts</b> come from elites, bosses and chests. They work all the time and take no gear slot; you hold up to 5. Tap one under your health to read it.</p>
         <p class="muted"><b>Danger levels.</b> Win a run to open the next level. Each level keeps the rules before it and adds its own, so they add up:</p>
         <table class="utable lvtable" aria-label="Danger levels">
@@ -573,7 +580,7 @@
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 2 fights won on floor 1, 3 on floors 2 and 3. You roll 4 dice at every level.</p>
         <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its well: RMF-48213 is the Fire Well. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
         <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. Respec gives every Pip back, free. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
-        <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each changes foe numbers only (more health, harder hits, block, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept.</p>
+        <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each makes foes harder (more health, harder hits, block, guard, one more trait, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept.</p>
         <button class="btn" id="practice" type="button">Practice fight</button>
       </div>
     </details>

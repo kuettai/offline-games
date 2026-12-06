@@ -324,7 +324,7 @@
           '<span class="thr-step"><button type="button" class="btn" data-thr="' + x.id + '" data-d="-1"' + (r ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' down">\u2212</button>' +
           '<b aria-label="' + esc(x.name) + ' rank ' + r + ' of ' + x.ranks + '">' + r + '/' + x.ranks + '</b>' +
           '<button type="button" class="btn" data-thr="' + x.id + '" data-d="1"' + (r < x.ranks ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' up">+</button></span></div>';
-      }).join('') + '<p class="note">Threats change foe numbers only. Same code, same map, foes and dice. Your pick is kept.</p>';
+      }).join('') + '<p class="note">Threats make foes harder. Same code, same map, foes and dice. Your pick is kept.</p>';
   }
   function renderClasses() {
     var pick = clsPick();
@@ -514,6 +514,7 @@
     mapSel = -1;
     sel = -1;
     save();
+    if (S.phase === 'over') { finish(); return; }   // a Swift foe's first move can end a run (v1.31.0)
     render();
     if (S.phase === 'fight') turnHello(true);
     window.scrollTo(0, 0);
@@ -548,6 +549,41 @@
   function muteText(s) {
     return s.cls === 'mage' ? 'your well gives half mana' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
   }
+  // v1.31.0: the foe's guard (a small shield and its number) and traits (small marks; tap or hover for the tip).
+  function foeMarks(f) {
+    var h = '';
+    if (f.guard > 0) h += '<button type="button" class="fmark guard" data-tip="guard" title="' + esc(guardTip(f)) + '" aria-label="' + esc(guardTip(f)) + '">' +
+      '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield"/></svg>' + f.guard + '</button>';
+    (f.traits || []).forEach(function (id) {
+      var x = D.TRAITS[id];
+      h += '<button type="button" class="fmark trait' + (x.boss ? ' boss' : '') + '" data-tip="' + id + '" title="' + esc(x.name + ': ' + x.text) + '" aria-label="' + esc((x.boss ? 'Boss trait ' : 'Trait ') + x.name + ': ' + x.text) + '">' + esc(x.name) + '</button>';
+    });
+    return h;
+  }
+  function guardTip(f) { return 'Guard ' + f.guard + ': it gets ' + f.guard + ' block back at the start of each of its turns. Your hits break it first; the Crossbow goes through.'; }
+  function foeTip(id) {
+    var f = cur().fight, tip = $('foe-tip');
+    if (!f || tip.dataset.on === id) { tip.hidden = true; tip.dataset.on = ''; return; }
+    var x = D.TRAITS[id];
+    tip.innerHTML = id === 'guard' ? esc(guardTip(f)) : '<b>' + esc(x.name) + '</b>' + (x.boss ? ' (boss trait)' : '') + ': ' + esc(x.text);
+    tip.dataset.on = id;
+    tip.hidden = false;
+  }
+  // Words for a trait event (v1.31.0), or ''.
+  function traitWords(e, foe) {
+    var x = D.TRAITS[e.id];
+    if (!x) return '';
+    if (e.id === 'sting') return 'Sting: ' + e.n + (e.n === 1 ? ' die' : ' dice') + ' left, you lose ' + e.n + '.';
+    if (e.id === 'greedy') return 'Greedy: ' + foe + ' steals ' + e.n + ' gold.';
+    if (e.id === 'hextouch') return 'Hex Touch: you are Weak 1.';
+    if (e.id === 'hungry') return 'Hungry: ' + foe + ' heals ' + e.n + '.';
+    if (e.id === 'grows') return 'Grows: its hits deal 1 more.';
+    if (e.id === 'rage') return 'Rage: its hits deal ' + e.n + ' more.';
+    if (e.id === 'help') return 'Call Help: block ' + e.n + ', and its hits deal ' + D.HELP.rage + ' more.';
+    if (e.id === 'phase') return 'Two Phase: guard +' + e.n + ', and its hits deal ' + D.PHASE_T.rage + ' more.';
+    return x.name + ': you lose ' + e.n + '.';   // Spiked, Nettle Skin, Bitter End
+  }
+
   // ---- fight ----
   var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex' };
   function renderFight() {
@@ -555,6 +591,7 @@
     var art = $('foe-art');
     if (art.dataset.foe !== f.foe) { art.dataset.foe = f.foe; art.setAttribute('aria-label', foe.name); if (window.DiceArt) DiceArt.foe(art, f.foe); }
     $('foe-name').textContent = foe.name;
+    $('foe-marks').innerHTML = foeMarks(f);
     $('foe-where').innerHTML = T ? 'Practice' : foe.boss ? 'Boss' : f.elite ? '<span class="tag">Elite</span> Floor ' + s.floor : 'Floor ' + s.floor;
     art.classList.toggle('elite', !!f.elite);
     $('foe-hpbar').style.width = (100 * f.hp / f.max) + '%';
@@ -682,7 +719,7 @@
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + triCls(s) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s) + '</button>';
+      var db = '<button type="button" class="die' + triCls(s) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s) + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
       if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
@@ -737,7 +774,13 @@
     var s = cur(), f = s.fight;
     if (T) return;
     var n = f.dice.length;
-    if (first && s.cls === 'archer' && !tipSeen()) {
+    if (first && f.opening) {
+      // v1.31.0 Swift: the foe moved before your first turn.
+      var w = [], fx = [];
+      foeWords(f.opening, foeName(f.foe), w, fx);
+      fx.forEach(function (fn) { fn(); });
+      say('Swift! ' + w.join(' ') + ' Your turn.');
+    } else if (first && s.cls === 'archer' && !tipSeen()) {
       setTipSeen();
       say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
     } else if (first && s.cls === 'guardian' && !tipGSeen()) {
@@ -746,7 +789,7 @@
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
-    } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Put dice on your gear, then End turn.');
+    } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + (f.traits && f.traits.length ? ' (tap its marks to see what they do)' : '') + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.'));
     renderTray(true);
   }
@@ -764,6 +807,8 @@
   }
   function tapDie(d) {
     if (T && !tutRolled) return;
+    var sd = cur().fight.dice[d];
+    if (sd && sd.stuck) { say('That ' + sd.v + ' is ' + D.STUCK[sd.stuck] + ' this turn.', 'spot'); return; }   // v1.31.0 traits
     if (rr) {
       if (T && cur().fight.dice[d].v !== 1) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
       var k = rr.indexOf(d);
@@ -851,6 +896,7 @@
       else if (e.k === 'grow') words.push('Now it is a ' + e.n + '.');
       else if (e.k === 'stun') words.push('Caught in the net: the foe skips its next move.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
+      else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     if (T) tutStep++;
@@ -888,6 +934,7 @@
       else if (e.k === 'mirror') words.push('Mirror: its next hit goes back at it.');
       else if (e.k === 'blood') words.push('Blood Price: \u2212' + e.n + ' health.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
+      else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     save();
@@ -936,6 +983,18 @@
     if (T && !(TUT[tutStep] && TUT[tutStep].need === 'end')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('end')); return; }
     var foe = foeName(s.fight.foe), ev = D.endTurn(s), words = [], fx = [];
     sel = -1;
+    foeWords(ev, foe, words, fx);
+    if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
+    if (s.phase === 'over') { finish(); return; }
+    if (T) tutStep++;
+    save();
+    renderFight();
+    renderTray(true);
+    fx.forEach(function (fn) { fn(); });
+    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
+  }
+  // The words and effects for the end of a turn (the foe's move). Also a Swift foe's first move (v1.31.0).
+  function foeWords(ev, foe, words, fx) {
     ev.forEach(function (e) {
       if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { hitFoe(e.n, 0); }); }
       else if (e.k === 'hurt') {
@@ -957,7 +1016,7 @@
       else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
       else if (e.k === 'upagain') { words.push('Up Again: you get back up with ' + e.n + ' health.'); fx.push(function () { healMe(e.n, 100); }); }
       else if (e.k === 'dodged') words.push(foe + ': ' + e.name + '. You dodge it all.');
-      else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : e.s === 'mute' ? 'Mute next turn: ' + muteText(s) + '.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase());
+      else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : e.s === 'mute' ? 'Mute next turn: ' + muteText(cur()) + '.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase());
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
       else if (e.k === 'brace') words.push('Brace: ' + e.dice + (e.dice === 1 ? ' die' : ' dice') + ' left, ' + (e.aura ? 'Aura +' : 'block ') + e.n + '.');
       else if (e.k === 'mirrored') { words.push('Mirror! Its ' + e.name + ' goes back at it: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 100); }); }
@@ -967,15 +1026,8 @@
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
       else if (e.k === 'kept') words.push('Hold Fast: block ' + e.n + ' stays.');
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
+      else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); }); }
     });
-    if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
-    if (s.phase === 'over') { finish(); return; }
-    if (T) tutStep++;
-    save();
-    renderFight();
-    renderTray(true);
-    fx.forEach(function (fn) { fn(); });
-    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
   }
 
   // Grudge rose (v1.28.0): the meter pops once.
@@ -1117,6 +1169,15 @@
     if (!tb) return;
     tb.innerHTML = D.LEVELS.map(function (l) {
       return '<tr><td>' + esc(l.zen ? 'Zen' : String(l.n)) + '</td><td>' + esc(l.rule) + '</td><td>' + esc(D.levelSum(l.n).join(', ')) + '</td><td>' + (l.zen ? 'no score' : '\u00d7' + l.mult) + '</td></tr>';
+    }).join('');
+  }
+  // Foe traits on How to play (v1.31.0): by floor, from D.TRAITS.
+  function howtoTraits() {
+    var tb = $('howto-traits');
+    if (!tb) return;
+    tb.innerHTML = D.TRAIT_IDS.map(function (id) {
+      var x = D.TRAITS[id];
+      return '<tr><th>' + esc(x.name) + '</th><td>' + x.stage + (x.boss ? ' (boss)' : '') + '</td><td>' + esc(x.text) + '</td></tr>';
     }).join('');
   }
   function howtoTypes() {
@@ -1430,7 +1491,7 @@
   }
   $('tray').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('.die[data-d]');
-    if (!b || e.button || rr) return;
+    if (!b || e.button || rr || b.classList.contains('stuck')) return;
     drag = { d: +b.dataset.d, x: e.clientX, y: e.clientY, el: b, on: false, id: e.pointerId };
     try { b.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
   });
@@ -1483,6 +1544,7 @@
     var b = e.target.closest('.eq');
     if (b) tapCard(+b.dataset.c);
   });
+  $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
   $('reroll').addEventListener('click', rerollTap);
   // A shut room says why (the boss door, or a locked chest).
@@ -1687,6 +1749,7 @@
   // ---- start ----
   howtoTypes();
   howtoLevels();
+  howtoTraits();
   load();
   recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit
   startClock();

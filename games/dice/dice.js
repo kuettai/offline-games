@@ -20,7 +20,7 @@
   D.SAVE_V = 3;           // v1.24.0: + s.order (gear order); a v2 save loads with the order it had
   D.MAX_REROLLS = 3;      // re-rolls a fight at most (a reward adds one; not at level 5)
   D.MAX_ARTS = 5;         // artifacts held (they take no gear slot)
-  D.GOLD = { fight: 10, elite: 25, boss: 15 };
+  D.GOLD = { fight: 8, elite: 20, boss: 15 };   // v1.31.0: fight 10 -> 8, elite 25 -> 20
   D.UP_COST = 20;
   D.FLOOR_HEAL = 1 / 3;         // gold for one upgrade at a camp
   D.WIN_HP = 2;           // max health up (and healed) per battle won
@@ -59,7 +59,8 @@
   // Hit Back's damage a Grudge; Get Even's share of Grudge (1/n); the share of block the Shove Shield uses up.
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
-  D.GTUNE = { tower: -3, towerThorns: 2, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 2, even: 2, shoveSpend: 0.5 };
+  // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
+  D.GTUNE = { tower: -3, towerThorns: 2, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5 };
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
   D.RULES_NOW = 3;
@@ -104,6 +105,9 @@
     if (lv >= 3) out.push(D.REWARD_PICKS + ' reward picks, not 3');
     if (lv >= 4) out.push('elites hit +' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ', 2 elites a floor');
     if (lv >= 5) out.push('bosses get up once (' + Math.round(D.PHASE2.hp * 4) + '/4 health, hits +' + D.PHASE2.rage + ')');
+    // v1.31.0 traits (D.TRAIT_N; read when the page asks, after the table is made)
+    var tn = function (k) { var x = D.TRAIT_N[k][lv]; return x === 0.5 ? 'half 1' : String(x); };
+    out.push('traits: fights ' + tn('fight') + ', elites ' + tn('elite') + ', bosses 1 boss trait' + (D.TRAIT_N.boss[lv] ? ' + ' + tn('boss') : ''));
     if (n === D.ZEN) out.push('you cannot lose');
     return out;
   };
@@ -264,8 +268,8 @@
     spear:    { name: 'Spear', icon: 'spear', kind: 'atk', need: 'even', text: 'Deal {v}+2 damage', up: { add: 2, text: 'Deal {v}+4 damage' } },
     bow:      { name: 'Bow', icon: 'bow', kind: 'atk', need: 'odd', text: 'Deal {v}+2 damage', up: { add: 2, text: 'Deal {v}+4 damage' } },
     buckler:  { name: 'Buckler', icon: 'buckler', kind: 'def', need: [4, 6], text: 'Block that much', up: { need: [3, 6] } },
-    // v1.26.0 tuning: Herbs heals the die, Herbs+ the die +1 twice a turn. r1: the base card under rules 1 (R- codes), as before.
-    herbs:    { name: 'Herbs', icon: 'leaf', kind: 'def', need: [1, 3], text: 'Heal {v}', up: { per: 2, add: 1, text: 'Heal {v}+1, twice a turn' }, r1: { add: 1, text: 'Heal {v}+1' } },
+    // v1.31.0: the 1st die a turn (any) heals half of it, round up (Herbs+: +1); a 2nd die heals 1. Every code.
+    herbs:    { name: 'Herbs', icon: 'leaf', kind: 'def', need: [1, 6], per: 2, text: 'Heal half of {v}, round up. A 2nd die: heal 1', up: { add: 1, text: 'Heal half of {v}, round up, +1. A 2nd die: heal 1' } },
     coin:     { name: 'Lucky Coin', icon: 'coin', kind: 'util', need: [1, 3], text: 'Roll a low die again', up: { need: [1, 4] } },
     stone:    { name: 'Whetstone', icon: 'stone', kind: 'util', need: [1, 5], text: 'Add 1 to the die', up: { add: 1, text: 'Add 2 to the die' } },
     net:      { name: 'Net', icon: 'net', kind: 'def', need: [5, 6], once: true, text: 'Foe skips its next move', up: { need: [4, 6] } },
@@ -345,7 +349,7 @@
     hide:     { name: 'Hide Coat', icon: 'hide', kind: 'def', need: [4, 6], text: 'Block {v}+1', up: { need: [3, 6] } },
     hold:     { name: 'Hold Fast', icon: 'hold', kind: 'def', need: [4, 6], text: 'Block 3. Up to 6 block you do not lose stays for next turn', up: { need: [3, 6] } },
     spite:    { name: 'Get Even', icon: 'spite', kind: 'atk', need: [1, 4], text: 'Deal {v} + half your Grudge (you keep it)', up: { add: 1, text: 'Deal {v}+1 + half your Grudge (you keep it)' } },
-    retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 2 for each', up: { need: [1, 6] } },
+    retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 3 for each', up: { need: [1, 6] } },
     bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], text: 'Block {v}, Thorns +3', up: { add: 1, text: 'Block {v}, Thorns +4' } },
     unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } }
   };
@@ -398,10 +402,9 @@
   // g.up: false, true (+) or 2 (++, v1.25.0: only a starting weapon, after the floor 2 boss).
   function upLv(g) { return g.up === 2 && CARDS[g.id].up2 ? 2 : g.up ? 1 : 0; }
   D.upLv = upLv;
-  // s (optional): the run, for its rules (a card's r1: its base form under rules 1). None: D.RULES_NOW.
+  // s (optional): the run, for the hero tree's card text.
   function cardOf(g, s) {
     var c = CARDS[g.id], lv = upLv(g), u = {}, k;
-    if (!lv && c.r1 && (s ? s.rules || 1 : D.RULES_NOW) < 2) for (k in c.r1) u[k] = c.r1[k];
     if (lv) for (k in c.up) u[k] = c.up[k];
     if (lv === 2) for (k in c.up2) u[k] = c.up2[k];
     return { id: g.id, up: !!g.up, lv: lv, name: c.name + (lv === 2 ? '++' : lv ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
@@ -426,6 +429,8 @@
     return t.replace(/\{a\}/g, String(Array.isArray(n) ? n[0] : n)).replace(/\{b\}/g, String(Array.isArray(n) ? n[1] : ''));
   }
   D.card = cardOf;
+  // Herbs (v1.31.0): what die v heals as the n-th die on it this turn (1: half, round up, + its add; 2: 1).
+  D.herbsHeal = function (cd, v, n) { return n === 1 ? Math.ceil(v / 2) + cd.add : 1; };
   // Card types (v1.24.0): the strip and tags on every gear card. A card can be two.
   D.TYPES = { atk: { name: 'Attack' }, def: { name: 'Defense' }, util: { name: 'Utility' } };
   D.cardTypes = function (g) { return cardOf(typeof g === 'string' ? { id: g } : g).types; };
@@ -588,6 +593,87 @@
   };
   D.FLOOR_FOES = [['rat', 'slime', 'bat', 'goblin'], ['skeleton', 'spider', 'ghost', 'orc'], ['knight', 'witch', 'wolf', 'wyrm']];
   D.BOSSES = ['toad', 'golem', 'king'];
+
+  // ---- foe guard and traits (v1.31.0, every code; drawn at the start of each fight on stream 13) ----
+  // Guard: block a foe gets back at the start of each of its turns (your hits break it first; the Crossbow goes
+  // through it). [min, max] by floor, for a fight, an elite and a boss.
+  D.GUARD = { fight: [[0, 0], [0, 1], [0, 2]], elite: [[0, 1], [0, 2], [1, 3]], boss: [[0, 1], [1, 2], [1, 2]] };
+  // Traits: the floor (stage) picks WHICH can show, the level HOW MANY. boss: a boss trait (bosses get one, always).
+  // Shown names after the name check: Bitter End (design: Last Gasp, a Magic card), Nettle Skin (design: Mirror Skin,
+  // a Diablo III rune). ids stay.
+  D.TRAITS = {
+    dull:    { stage: 1, name: 'Dull', text: 'Your dice that show 1 do 1 less.' },
+    swift:   { stage: 1, name: 'Swift', text: 'It moves first, before your first turn.' },
+    greedy:  { stage: 1, name: 'Greedy', text: 'Each hit that gets past your block steals 2 gold.' },
+    spiked:  { stage: 1, name: 'Spiked', text: 'Hit it with a 6 and you lose 1 health.' },
+    thick:   { stage: 2, name: 'Thick', text: 'Your block from dice is 1 less.' },
+    hungry:  { stage: 2, name: 'Hungry', text: 'It heals 2 after a turn you did not hurt it.' },
+    grows:   { stage: 2, name: 'Grows', text: 'Its hits deal 1 more every 2 turns.' },
+    hextouch: { stage: 2, name: 'Hex Touch', text: 'The first hit that gets past your block makes you Weak 1.' },
+    sticky:  { stage: 3, name: 'Sticky', text: 'One die is stuck each turn: you cannot use it.' },
+    doubles: { stage: 3, name: 'Doubles', text: 'Roll a pair and one of the two is lost this turn.' },
+    sting:   { stage: 3, name: 'Sting', text: 'Each die you leave unused at the end of your turn costs you 1 health.' },
+    gasp:    { stage: 3, name: 'Bitter End', text: 'When it dies, you lose 3 health (never below 1).' },
+    tide:    { stage: 1, boss: true, name: 'Rising Tide', text: 'Its guard goes up by 1 each turn, 2 more at most.' },
+    mskin:   { stage: 1, boss: true, name: 'Nettle Skin', text: 'Your first card each turn also costs you 1 health.' },
+    oddeven: { stage: 2, boss: true, name: 'Odd or Even', text: 'Odd turns: your odd dice block 1 less. Even turns: your even dice deal 1 less.' },
+    help:    { stage: 2, boss: true, name: 'Call Help', text: 'At half health: 6 block once, and its hits deal 1 more.' },
+    rage:    { stage: 2, boss: true, name: 'Rage', text: 'Each time one of your hits deals 8 or more, its hits deal 1 more.' },
+    phase:   { stage: 3, boss: true, name: 'Two Phase', text: 'At half health: guard +2, and its hits deal 1 more.' },
+    thief:   { stage: 3, boss: true, name: 'Dice Thief', text: 'Every 2nd turn it takes your highest die.' }
+  };
+  D.TRAIT_IDS = Object.keys(D.TRAITS);
+  // Traits a fight, elite and boss get at levels 0-5 (0.5: half the fights get 1). A boss also gets 1 boss trait.
+  D.TRAIT_N = { fight: [0, 0.5, 1, 1, 1, 2], elite: [1, 1, 1, 2, 2, 2], boss: [0, 0, 0, 1, 1, 2] };
+  D.HELP = { block: 6, rage: 1 };      // Call Help (one foe at a time in this game: a one-time block and +1 hits)
+  D.PHASE_T = { guard: 2, rage: 1 };   // Two Phase (design: guard +5, hits +2: the bot lost 70-100% of those fights)
+  D.RAGE_AT = 8;                       // Rage: a hit this big
+  D.GASP = 3;
+  D.THIEF_EVERY = 2;                   // Dice Thief: on every 2nd turn (each turn: the bot lost 85-100% of these fights)
+  D.TIDE_MAX = 2;                      // Rising Tide: guard +1 a turn, this much more at most (no cap: a fight never ended; 4: Short Bow,
+                                       // Acid Bow and Rune Well fights with the Big Toad ran 50+ turns)
+  D.HUNGRY = 2;
+  D.GREEDY = 2;
+  // A fight's guard and traits (the code's own stream 13; the threats add after the draws).
+  D.foeTraits = function (s, kind) {
+    var r = stream(mix(s.seed, 13, s.floor, s.at)), g = D.GUARD[kind][s.floor - 1], out = { guard: 0, traits: [] };
+    out.guard = g[0] + Math.floor(r() * (g[1] - g[0] + 1)) + X(s, 'guard');
+    var n = D.TRAIT_N[kind][L(s)];
+    if (n === 0.5) n = r() < 0.5 ? 1 : 0;
+    n += X(s, 'trait');
+    function pick(boss) {
+      var can = D.TRAIT_IDS.filter(function (id) { var x = D.TRAITS[id]; return x.stage === s.floor && !!x.boss === boss && out.traits.indexOf(id) < 0; });
+      if (can.length) out.traits.push(can[Math.floor(r() * can.length)]);
+    }
+    if (kind === 'boss') pick(true);
+    for (var i = 0; i < n; i++) pick(false);
+    return out;
+  };
+  function tr(f, id) { return !!(f && f.traits && f.traits.indexOf(id) >= 0); }
+  D.hasTrait = tr;
+  // A trait that costs you health outside the foe's move (Spiked, Nettle Skin, Bitter End): never below 1.
+  function traitHurt(s, n, id, ev) { var h = Math.max(0, Math.min(n, s.hp - 1)); s.hp -= h; ev.push({ k: 'trait', id: id, n: h }); }
+  // Call Help, Two Phase: once, when the foe drops to half health or less.
+  function halfway(s, f, ev) {
+    if (f.half || f.hp <= 0 || f.hp > f.max / 2) return;
+    if (tr(f, 'help')) { f.half = true; f.block += D.HELP.block; f.rage += D.HELP.rage; ev.push({ k: 'trait', id: 'help', n: D.HELP.block }); }
+    if (tr(f, 'phase')) { f.half = true; f.guard += D.PHASE_T.guard; f.rage += D.PHASE_T.rage; ev.push({ k: 'trait', id: 'phase', n: D.PHASE_T.guard }); }
+  }
+  // Dice you cannot use this turn (die.stuck): Dice Thief takes the highest, Sticky one at random, Doubles one of a pair.
+  D.STUCK = { thief: 'taken by the Dice Thief', sticky: 'stuck (Sticky)', pair: 'lost (Doubles: a pair)' };
+  function stuckDice(s, f) {
+    var free = function () { return f.dice.map(function (x, i) { return x.stuck ? -1 : i; }).filter(function (i) { return i >= 0; }); };
+    if (tr(f, 'thief') && f.turn % D.THIEF_EVERY === 0 && free().length > 1) { var top = free().sort(function (a, b) { return f.dice[b].v - f.dice[a].v || a - b; })[0]; f.dice[top].stuck = 'thief'; }
+    var fr = free();
+    if (tr(f, 'sticky') && fr.length > 1) f.dice[fr[mix(s.seed, 14, s.floor, s.at, f.turn) % fr.length]].stuck = 'sticky';
+    if (tr(f, 'doubles')) {
+      fr = free();
+      for (var j = 1; j < fr.length; j++) {
+        var hit = fr.slice(0, j).some(function (i) { return f.dice[i].v === f.dice[fr[j]].v; });
+        if (hit && fr.length > 1) { f.dice[fr[j]].stuck = 'pair'; break; }
+      }
+    }
+  }
 
   // ---- floor map ----
   // The same shape on every floor (start, 2, 3, 2, boss); the rooms in it come from the seed.
@@ -793,9 +879,12 @@
     // v1.29.0 tree: Fury at the start (Hot Blood), a tree re-roll (Lucky Roll); threats: hits +1, elites 3 block, Weak 1.
     if (f.furyOk && D.skillStart(s)) f.fury = Math.min(D.furyMax(s), D.skillStart(s));
     if (T(s, 'rr')) { f.trr = T(s, 'rr'); f.trrN = 0; }
+    // v1.31.0: guard (its block back each turn, from the start) and traits.
+    var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
+    f.guard = ft.guard; f.traits = ft.traits; f.block = f.guard; f.half = false;
     if (s.thr) {
       f.add += X(s, 'hit');
-      if (f.elite && X(s, 'eblock')) f.block = X(s, 'eblock');
+      if (f.elite && X(s, 'eblock')) f.block += X(s, 'eblock');
       if (X(s, 'weak')) f.weak = Math.max(f.weak, X(s, 'weak'));
     }
     if (s.cls === 'mage') {
@@ -813,6 +902,13 @@
     }
     if (has(s, 'plate')) f.plate = 1;
     s.scar = 0;
+    // v1.31.0 Swift: the foe moves once before your first turn (f.opening: what it did, for the page).
+    if (tr(f, 'swift')) {
+      var ev = [];
+      foeMove(s, f, ev);
+      f.opening = ev;
+      if (s.phase !== 'fight' || lost(s, f, ev)) return;
+    }
     startTurn(s);
     if (!s.fight.fixed) s.snapFight = s.snapTurn;
   }
@@ -840,6 +936,7 @@
     f.dice = [];
     for (var i = 0; i < n; i++) f.dice.push({ v: rollFor(s, f.turn, i, 0), on: -1 });
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(D.sides(s), f.dice[0].v + 1);
+    if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
     if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
@@ -951,6 +1048,7 @@
     if (f.aimed && !(T(s, 'freeAim') && !f.freeAimUsed)) return 'You aimed a die this turn already.';   // v1.29.0 Quick Aim: once a fight, a 2nd
     if (die.on >= 0) return 'That die is used.';
     if (die.aim) return 'This die was aimed last turn. Use it now.';
+    if (die.stuck) return 'That die is ' + D.STUCK[die.stuck] + ' this turn.';
     if (f.mute > 0) return 'You are Mute this turn: no Aim.';
     return '';
   };
@@ -977,6 +1075,7 @@
     var f = s.fight, die = f && f.dice[d], g = s.gear[c];
     if (!die || !g) return 'No such die or card.';
     if (die.on >= 0) return 'That die is used.';
+    if (die.stuck) return 'That die is ' + D.STUCK[die.stuck] + ' this turn.';
     var cd = cardOf(g, s);
     if (cd.spell) return cd.name + ' is a spell: it takes no die. Tap it to cast.';
     if (cd.once && f.spent[c]) return cd.name + ' works once a fight.';
@@ -1029,13 +1128,13 @@
   // The new face is tied to (seed, floor, room, turn, die index, re-roll number).
   D.canReroll = function (s) {
     var f = s.fight;
-    return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0) && f.dice.some(function (x) { return x.on < 0; });
+    return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0) && f.dice.some(function (x) { return x.on < 0 && !x.stuck; });
   };
   D.reroll = function (s, list) {
     var f = s.fight;
     if (!D.canReroll(s) || !list || !list.length) return null;
     list = list.slice().sort(function (a, b) { return a - b; }).filter(function (d, i, a) { return a.indexOf(d) === i; });
-    for (var i = 0; i < list.length; i++) if (!f.dice[list[i]] || f.dice[list[i]].on >= 0) return null;
+    for (var i = 0; i < list.length; i++) if (!f.dice[list[i]] || f.dice[list[i]].on >= 0 || f.dice[list[i]].stuck) return null;
     // v1.29.0 Lucky Roll: the fight's own re-rolls go first; the tree's comes after, on its own dice stream (D.rollT),
     // so the re-rolls a code makes are the same with or without the tree.
     var tr = !(f.rrLeft > 0);
@@ -1058,22 +1157,29 @@
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
   // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
   // v1.28.0 Heavy Plate (f.plate): 1 less a hit too.
-  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0)) + (f.corrode || 0); }
+  // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
+  // an even die on an even turn deals 1 less; cutB: an odd die on an odd turn blocks 1 less). Set by D.place, used once.
+  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0)) + (f.corrode || 0); }
+  function cutAny(f) { var c = f.cutA || 0; f.cutA = 0; return c; }
+  // Rage (a boss trait): a hit of D.RAGE_AT or more makes its hits 1 harder (f.raged: for the event).
+  function dealt(f, n) { f.cutA = 0; f.cutD = 0; if (n >= D.RAGE_AT && tr(f, 'rage')) { f.rage++; f.raged = (f.raged || 0) + 1; } return n; }
   // Mark (v1.23.0): the next hit deals more, then the mark is gone.
   function markOf(f) { var m = f.mark || 0; f.mark = 0; return m; }
   // Fury (v1.25.0, Warrior rules 2): set by D.place on an attack card, added to its first hit only.
   function furyOf(f) { var u = f.furyOn || 0; f.furyOn = 0; return u; }
-  function hitFoe(f, n) { return dmgFoe(f, hitSize(f, n) + markOf(f) + furyOf(f)); }
-  // A Crossbow bolt: the same hit, past the foe's guard (the guard stays).
-  function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n) + markOf(f) + furyOf(f)); f.hp -= n; return n; }
+  function hitFoe(f, n) { return dealt(f, dmgFoe(f, hitSize(f, n) + markOf(f) + furyOf(f))); }
+  // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
+  function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n) + markOf(f) + furyOf(f)); f.hp -= n; return dealt(f, n); }
   // Fire Arrow burn: lifts burn to D.FIRE_MAX at most, like the Fire Sword.
   function arrowBurn(f, n, ev) { var b = Math.max(0, Math.min(n, D.FIRE_MAX + (f.torchB || 0) - f.burn)); f.burn += b; ev.push({ k: 'burn', n: b, total: f.burn }); }
   // Heavy Hilt (curse): every block you gain is 1 less.
   function gain(s, n) { return has(s, 'hilt') ? Math.max(0, n - 1) : n; }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
   // v1.26.0: the Mage has no block. Block from a shared card is half as much Aura (round down).
+  // v1.31.0: Thick (a trait) 1 less; Dull and Odd or Even (see hitSize).
   function addBlock(s, f, n) {
-    n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0)));
+    n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0) - (tr(f, 'thick') ? 1 : 0) - cutAny(f) - (f.cutB || 0)));
+    f.cutB = 0;
     if (f.aura != null) return addAura(s, f, Math.floor(n / 2));
     f.pBlock += n; return n;
   }
@@ -1110,6 +1216,12 @@
     die.on = c;
     f.uses[c] = (f.uses[c] || 0) + 1;
     if (cd.once) f.spent[c] = true;
+    // v1.31.0 traits on this die (used once, by the first hit / block it makes) and Nettle Skin.
+    var oe = tr(f, 'oddeven'), odd = v % 2 === 1, oddT = f.turn % 2 === 1;
+    f.cutA = tr(f, 'dull') && v === 1 ? 1 : 0;
+    f.cutD = oe && !oddT && !odd ? 1 : 0;
+    f.cutB = oe && oddT && odd ? 1 : 0;
+    mirrorSkin(s, f, ev);
     if (cd.cool) { f.cd = f.cd || {}; f.cd[c] = f.turn + cd.cool; }
     var edge = has(s, 'edge') ? 1 : 0;
     // Fury: the next attack card (any card with the Attack type) adds it to its damage, then it is 0.
@@ -1117,7 +1229,7 @@
     if (fu) { f.fury = 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu }); }
     if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev);
     else if (cd.well) {
-      var wg = D.wellGain(s, c, v);
+      var wg = Math.max(0, D.wellGain(s, c, v) - cutAny(f));
       f.wellTop = Math.max(f.wellTop || 0, v);
       ev.push({ k: 'mana', n: addMana(f, wg), got: wg, total: f.mana, mute: f.mute > 0 });
     }
@@ -1179,7 +1291,7 @@
     else if (id === 'daggers') ev.push({ k: 'dmg', n: hitFoe(f, v * 2) });
     else if (id === 'hammer') ev.push({ k: 'dmg', n: hitFoe(f, v + 3) });
     else if (id === 'spear' || id === 'bow') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) });
-    else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, v + cd.add) });   // cd.add: 1 under rules 1 and on Herbs+ (v1.26.0)
+    else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, Math.max(0, D.herbsHeal(cd, v, f.uses[c]) - cutAny(f))) });
     else if (id === 'coin') {
       f.rr++;
       f.dice.push({ v: f.fixed ? ((v % 6) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 50 + f.rr, f.rr, D.sides(s)), on: -1, from: d });
@@ -1249,9 +1361,19 @@
     else if (id === 'unbreak') { f.unb = true; ev.push({ k: 'unbreak' }); }
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
     if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });
+    f.cutA = f.cutB = f.cutD = 0;
+    // v1.31.0 Spiked: a 6 on an attack card costs you 1.
+    if (v === 6 && tr(f, 'spiked') && cd.types.indexOf('atk') >= 0) traitHurt(s, 1, 'spiked', ev);
+    afterHits(s, f, ev);
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
   };
+  // v1.31.0 traits after your card or spell: Nettle Skin (the first a turn costs 1), Rage, Call Help, Two Phase.
+  function mirrorSkin(s, f, ev) { if (tr(f, 'mskin') && f.mskin !== f.turn) { f.mskin = f.turn; traitHurt(s, 1, 'mskin', ev); } }
+  function afterHits(s, f, ev) {
+    if (f.raged) { ev.push({ k: 'trait', id: 'rage', n: f.raged }); f.raged = 0; }
+    halfway(s, f, ev);
+  }
 
   // ---- spells (v1.26.0, the Mage; v1.30.0 rework): tap a spell card to cast it; it costs mana and takes no die ----
   // What spell c costs now: the card's cost; the Storm Well: Jolt and Arc 1 less; Spell Ink 1 less on the first
@@ -1325,6 +1447,7 @@
     f.inked = true;
     f.casts = (f.casts || 0) + 1;
     ev.push({ k: 'cast', name: cd.name, cost: n, total: f.mana });
+    mirrorSkin(s, f, ev);
     if (bc) { s.hp = Math.max(1, s.hp - bc); f.blood = (f.blood || 0) + bc; ev.push({ k: 'blood', n: bc }); }
     if (cd.half) {
       var last = f.last, lc = cardOf(last.g);
@@ -1338,6 +1461,7 @@
       if (cd.all) f.allT = f.turn;
       spellFx(s, f, cd, all, ev);
     }
+    afterHits(s, f, ev);
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
   };
@@ -1518,6 +1642,7 @@
       ev.push({ k: 'phase2', n: f.hp });
       return;
     }
+    if (tr(f, 'gasp')) traitHurt(s, D.GASP, 'gasp', ev);   // v1.31.0 Bitter End (design: Last Gasp)
     if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
     if (f.grudge != null && has(s, 'heart')) s.scar = Math.floor(f.grudge / 2);      // v1.28.0 Old Scar
     s.foes++;
@@ -1559,18 +1684,41 @@
       else if ((s.rules || 1) >= 2) { f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn); ev.push({ k: 'burned', n: b, left: f.burn }); }
       else ev.push({ k: 'burned', n: b });
     }
+    // Dice left unused (a stuck die does not count): Brace and Sting (v1.31.0).
+    var un = f.dice.filter(function (x) { return x.on < 0 && !x.stuck; }).length;
     // v1.26.0 Brace: each unused die is 1 block for this move (the Mage: 1 Aura for every 2, kept as Aura).
     if (has(s, 'brace')) {
-      var un = f.dice.filter(function (x) { return x.on < 0; }).length, bn = f.aura != null ? addAura(s, f, Math.floor(un / 2)) : gain(s, un);
+      var bn = f.aura != null ? addAura(s, f, Math.floor(un / 2)) : gain(s, un);
       if (f.aura == null) f.pBlock += bn;
       if (bn) ev.push({ k: 'brace', n: bn, dice: un, aura: f.aura != null });
     }
-    var mv = D.intent(f);
-    f.block = 0;
+    if (un && tr(f, 'sting')) { s.hp = Math.max(0, s.hp - un); ev.push({ k: 'trait', id: 'sting', n: un }); }
     // Weak and Clumsy count your turns: the turn that just ended is one of them.
     if (f.weak > 0) f.weak--;
     if (f.clumsy > 0) f.clumsy--;
     if (f.mute > 0) f.mute--;   // v1.26.0
+    if (s.hp > 0) {
+      foeMove(s, f, ev);
+      if (s.phase !== 'fight') return ev;
+    }
+    // v1.28.0 Guardian, after the foe's move: Hold Fast keeps the block left, Taunt and Unbreakable are used, Thorns drop.
+    if (f.thorns != null) {
+      if (f.hold) { f.keep = Math.min(f.pBlock, D.GTUNE.holdMax); f.hold = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }
+      f.taunt = false; f.unb = false;
+      // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
+      if (f.thorns > 0 && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
+    }
+    if (!D.DODGE_KEEP) f.evade = false;
+    if (lost(s, f, ev)) return ev;
+    startTurn(s);
+    return ev;
+  };
+  // The foe's move (the end of your turn, or before your first turn: Swift). It may end the fight (a kill from
+  // Thorns or Mirror). v1.31.0: its block is its guard again first (Rising Tide: guard +1), then the move.
+  function foeMove(s, f, ev) {
+    var mv = D.intent(f), wasHit = f.hp < f.turnHp;
+    if (tr(f, 'tide') && f.turn > 0 && (f.tide || 0) < D.TIDE_MAX) { f.guard++; f.tide = (f.tide || 0) + 1; }
+    f.block = f.guard || 0;
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
@@ -1597,7 +1745,7 @@
       if (mv.chill) f.chill--;   // Chill: 1 used on this attack
       if (back) ev.push({ k: 'mirrored', n: back, name: mv.name });
       if (thorn) ev.push({ k: 'thorned', n: thorn, name: mv.name });
-      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
+      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return; }
       s.hp = Math.max(0, s.hp - total);
       ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
       if (capped) ev[ev.length - 1].capped = capped;
@@ -1606,7 +1754,10 @@
       if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
       // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
       if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
-    } else if (mv.k === 'guard') { f.block = mv.n; ev.push({ k: 'guard', n: mv.n }); }
+      // v1.31.0 traits: Greedy steals gold, Hex Touch's first hit past your block leaves you Weak 1.
+      if (got && tr(f, 'greedy') && s.gold > 0) { var gs = Math.min(s.gold, D.GREEDY * got); s.gold -= gs; ev.push({ k: 'trait', id: 'greedy', n: gs }); }
+      if (got && tr(f, 'hextouch') && !f.hexed) { f.hexed = true; f.weak = Math.max(f.weak, 1); ev.push({ k: 'trait', id: 'hextouch', n: 1 }); }
+    } else if (mv.k === 'guard') { f.block += mv.n; ev.push({ k: 'guard', n: mv.n }); }
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
     else if (mv.k === 'hex') { f.hex = 1; ev.push({ k: 'hex' }); }
@@ -1615,26 +1766,24 @@
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
-    // v1.28.0 Guardian, after the foe's move: Hold Fast keeps the block left, Taunt and Unbreakable are used, Thorns drop.
-    if (f.thorns != null) {
-      if (f.hold) { f.keep = Math.min(f.pBlock, D.GTUNE.holdMax); f.hold = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }
-      f.taunt = false; f.unb = false;
-      // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
-      if (f.thorns > 0 && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
-    }
-    if (!D.DODGE_KEEP) f.evade = false;
+    // v1.31.0 traits after the move: Hungry heals when you did not hurt it this turn; Grows every 2nd turn.
+    if (f.turn > 0 && tr(f, 'hungry') && !wasHit && f.hp < f.max) { var hh = Math.min(D.HUNGRY, f.max - f.hp); f.hp += hh; ev.push({ k: 'trait', id: 'hungry', n: hh }); }
+    if (f.turn > 0 && f.turn % 2 === 0 && tr(f, 'grows')) { f.rage++; ev.push({ k: 'trait', id: 'grows', n: 1 }); }
+    halfway(s, f, ev);
     f.step++;
+  }
+  // Out of health after the foe's move: the Bone Charm, Up Again, Zen, or the run is lost (true).
+  function lost(s, f, ev) {
     if (s.hp <= 0 && !f.fixed && has(s, 'bone') && !s.boneUsed) { s.boneUsed = true; s.hp = 1; ev.push({ k: 'saved' }); }
     // v1.29.0 Up Again (tree): once a run, after the Bone Charm.
     if (s.hp <= 0 && !f.fixed && T(s, 'wind') && !s.windUsed) { s.windUsed = true; s.hp = Math.max(1, Math.ceil(s.maxHp * T(s, 'wind') - 1e-9)); ev.push({ k: 'upagain', n: s.hp }); }
     if (s.hp <= 0 && s.level === D.ZEN) { s.hp = 1; ev.push({ k: 'zen' }); }
     if (s.hp <= 0) {
       ev.push({ k: 'dead' });
-      if (f.fixed) { s.hp = 1; } else { s.cleared[s.floor - 1].push(-1 - s.at); s.snapTurn = s.snapFight = null; endRun(s, false); return ev; }
+      if (f.fixed) { s.hp = 1; } else { s.cleared[s.floor - 1].push(-1 - s.at); s.snapTurn = s.snapFight = null; endRun(s, false); return true; }
     }
-    startTurn(s);
-    return ev;
-  };
+    return false;
+  }
 
   function endRun(s, won) {
     s.phase = 'over';
@@ -1680,7 +1829,7 @@
   }
   D._offer = offer;
   D.TREE_ART_ODDS = 0.4;
-  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2 };   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
+  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2, guard: 1, trait: 2 };   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
@@ -1702,9 +1851,10 @@
   // v1.29.0: a camp upgrade's cost (Haggle: 10% less, round off).
   D.upCost = function (s) { return Math.round(D.UP_COST * (1 - T(s, 'shop'))); };
   D.TRAIN_HP = 3;
+  D.CAMP_HEAL = [0.35, 0.2];   // camp sleep: this share of max health (level 2+: the second). v1.31.0: 0.4 -> 0.35
   // v1.29.0: Cold Camps (threat) a quarter less, Warm Fire (tree) +3.
   function restHeal(s) {
-    var h = Math.ceil(s.maxHp * (L(s) >= 2 ? 0.2 : 0.4));
+    var h = Math.ceil(s.maxHp * D.CAMP_HEAL[L(s) >= 2 ? 1 : 0]);
     if (X(s, 'camp')) h = Math.ceil(h * (1 - X(s, 'camp')));
     return h + (has(s, 'campkit') ? 10 : 0) + T(s, 'camp');
   }

@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.30.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.31.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.31.0', date: '2026-12-07', items: [
+      'Pip Climb is harder. Foes have guard: block they get back each turn (a small shield by the name). The Crossbow goes through it.',
+      'Pip Climb: foes have traits, small marks by the name. Tap one to read it. Later floors have harsher ones, higher levels more of them.',
+      'Pip Climb: every boss has a boss trait, like Rising Tide, Call Help or Dice Thief.',
+      'Pip Climb Herbs: any die. The 1st die a turn heals half of it, the 2nd heals 1.',
+      'Pip Climb: camps heal a bit less and fights give less gold. The Hero tree gives more, so it matters. New threats: Foe Guard, More Traits.'
+    ] },
     { version: 'v1.30.1', date: '2026-12-07', items: [
       'Pip Climb fix: Freeze never hits your first card (your weapon or the Mage\u2019s well), so a Mage is never left with nothing to do.',
       'Pip Climb: when nothing fits, End turn lights up and the message says so.',

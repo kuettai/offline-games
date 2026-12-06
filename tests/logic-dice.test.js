@@ -11,15 +11,16 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // A change here means a rules change: what codes make is pinned by FINGERPRINT below.
 // v1.25.0 (locked weapon + boss upgrades, camps skip the weapon, level 3: 4 dice and 2 picks). v1.24.0 was
 // [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2560, 54], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 37]].
-const PINNED = [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 26], ['R-261204', true, 3, 2850, 51],
-  ['R3-48213', false, 1, 736, 15], ['R5-12345', false, 1, 1020, 14], ['RZ-48213', true, 3, 0, 35]];
+// v1.31.0: guard, traits, Herbs, camp heal 35% and gold 8 / 20 changed these runs (pre-alpha).
+const PINNED = [['R-12345', false, 2, 1230, 20], ['R-48213', false, 3, 1730, 27], ['R-261204', false, 3, 2060, 56], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 1, 680, 14], ['RZ-48213', true, 3, 0, 36]];
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
 // v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
 // v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
 const R3D_V125 = 161782645, CAMP_CHANGES = [2661, 1205, 0];
-const FINGERPRINT = 2353513931, FINGERPRINT_NO_CAMP = 4259850370;
+// v1.31.0: guard, traits and gold changed what codes make (v1.19.1-v1.30: 2353513931, no camps 4259850370).
+const FINGERPRINT = 4100265413, FINGERPRINT_NO_CAMP = 3089233482;
 function fingerprint(noCamp) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
@@ -243,7 +244,7 @@ test('gear pool: each card in a fight', () => {
   assert.ok(!at('bow', 4).ok, 'Bow takes odd');
   at('bow', 5); assert.equal(f.hp, 72);
   at('buckler', 5); assert.equal(f.pBlock, 5);
-  s.hp = 10; at('herbs', 3); assert.equal(s.hp, 14);
+  s.hp = 10; at('herbs', 3); assert.equal(s.hp, 12);   // v1.31.0: half of 3, round up
   s.gear = D.POOL.slice(6).map((id) => ({ id, up: false }));
   const before = f.dice.length;
   at('coin', 2); assert.equal(f.dice.length, before + 2, 'a new die from Lucky Coin');
@@ -291,8 +292,8 @@ test('a fight won: points, reward offers the same for everyone, take and drop', 
   assert.equal(s.phase, 'reward');
   assert.deepEqual([s.rooms, s.foes, s.fast], [1, 1, 1]);
   assert.equal(s.won.points, 120, 'a fight 100 + fast 20');
-  assert.deepEqual([s.gold, s.maxHp, s.hp], [10, 26, 26], 'a win: +10 gold, max health +2');
-  assert.equal(s.won.gold, 10);
+  assert.deepEqual([s.gold, s.maxHp, s.hp], [8, 26, 26], 'a win: +8 gold (v1.31.0; was 10), max health +2');
+  assert.equal(s.won.gold, 8);
   assert.equal(s.offer.length, 3);
   // Another player with other gear: gear they have shows as its upgrade.
   const t = fightOn('R-55555');
@@ -467,7 +468,7 @@ test('keys, locked chests, elites and their rare gear', () => {
   t.at = 0; t.path[0].push(0); t.cleared[0].push(0); t.phase = 'map'; t.keys = 1;
   D.enter(t, chest);
   assert.ok(!t.locked && t.keys === 0 && t.offer.length === 3, 'a key opens it');
-  // An elite: more health, harder hits, 25 gold, a key, rare upgraded gear, 250 points.
+  // An elite: more health, harder hits, 20 gold, a key, rare upgraded gear, 250 points.
   const e = D.newRun('R-48213');
   e.at = 2; e.path[0].push(0, 2); e.cleared[0].push(0, 2); e.phase = 'map';
   D.enter(e, 5);
@@ -477,7 +478,7 @@ test('keys, locked chests, elites and their rare gear', () => {
   assert.equal(e.fight.add, D.HIT_ADD[0] + D.ELITE_HIT);
   e.fight.hp = 1;
   D.place(e, 0, gi(e, 'sword'));
-  assert.deepEqual([e.gold, e.keys, e.elites, e.won.points], [25, 1, 1, 270]);
+  assert.deepEqual([e.gold, e.keys, e.elites, e.won.points], [20, 1, 1, 270]);   // v1.31.0: 20 gold (was 25)
   assert.ok(e.offer[0].t === 'gear' && e.offer[0].up && D.RARE.includes(e.offer[0].id), 'rare gear+');
   assert.equal(e.offer[1].t, 'art', 'an artifact');
   assert.equal(e.offer[2].t, 'reroll');
@@ -499,9 +500,9 @@ test('danger levels: codes carry the level; each adds one rule', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).dice), [4, 4, 4, 4, 4, 4, 4], 'v1.25.0: 4 dice at every level');
   assert.equal(D.foeHp(1, 'rat', false, 1), Math.round(14 * D.HP_MUL[0] * 1.2), 'level 1: foes +20% health');
   assert.equal(D.foeHp(1, 'rat', false, 6), D.foeHp(1, 'rat', false, 0), 'Zen plays as Normal');
-  // Level 2: camps heal half (20% of max, not 40%).
+  // Level 2: camps heal less (20% of max, not 35%; v1.31.0: level 0-1 35%, was 40%).
   const camp = (n) => { const s = lv(n); s.maxHp = 50; s.at = 4; s.phase = 'map'; D.enter(s, 7); return s.offer[0].n; };
-  assert.deepEqual([camp(0), camp(1), camp(2)], [20, 20, 10]);
+  assert.deepEqual([camp(0), camp(1), camp(2)], [18, 18, 10]);
   // Level 4: two elites a floor, and they hit 2 harder. Levels 0-3 share one map.
   for (let seed = 0; seed < 50; seed++) {
     assert.deepEqual(D.floorMap(seed, 2, 3), D.floorMap(seed, 2, 0));
@@ -561,7 +562,7 @@ test('artifacts: no gear slot, up to 5, each one works', () => {
   const la = f1(['lantern']); la.fight.dice[0].v = 5;
   assert.equal(D.why(la, 0, gi(la, 'torch')), '', 'Lantern: Torch takes a 5');
   const gt = f1(['goldtooth']); gt.fight.hp = 1; D.place(gt, 0, gi(gt, 'sword'));
-  assert.equal(gt.gold, 13, 'Gold Tooth: 10 -> 13');
+  assert.equal(gt.gold, 10, 'Gold Tooth: 8 -> 10');
   const bo = f1(['bone']); bo.hp = 1; bo.fight.pBlock = 0; bo.fight.stun = false; bo.fight.foe = 'rat'; bo.fight.step = 0;
   let ev = D.endTurn(bo);
   assert.ok(ev.some((x) => x.k === 'saved') && bo.hp === 1 && bo.boneUsed, 'Bone Charm once');
@@ -607,9 +608,10 @@ test('a bot run is the same on the same code', () => {
 test('balance: a simple greedy bot over 100 codes', () => {
   const r = sim(100);
   console.log('bot: win ' + r.winPct + '%, floors cleared ' + r.clearPct.join(' / ') + '%, score ' + r.avgScore + ', turns ' + r.avgTurns);
-  assert.ok(r.clearPct[0] >= 88, 'floor 1 is gentle: ' + r.clearPct[0]);
-  assert.ok(r.clearPct[1] >= 60 && r.clearPct[1] <= 90, 'floor 2: ' + r.clearPct[1]);
-  assert.ok(r.winPct >= 25 && r.winPct <= 45, 'runs won (aim 35%): ' + r.winPct);
+  // v1.31.0 (guard, traits, less camp heal and gold): an empty tree wins about 15-20% at L0.
+  assert.ok(r.clearPct[0] >= 70, 'floor 1: ' + r.clearPct[0]);
+  assert.ok(r.clearPct[1] >= 25 && r.clearPct[1] <= 80, 'floor 2: ' + r.clearPct[1]);
+  assert.ok(r.winPct >= 8 && r.winPct <= 35, 'runs won (aim 15-20%): ' + r.winPct);
 });
 
 test('v1.19.2: codes make what they made in v1.19.1 (maps, offers, rewards)', () => {
@@ -733,6 +735,7 @@ function fightAt(code, dice, foe, step) {
   if (foe) { s.fight.foe = foe; s.fight.step = step || 0; }
   if (dice) s.fight.dice = dice.map((v) => ({ v, on: -1 }));
   s.fight.hp = s.fight.max = 99; s.fight.block = 0;
+  s.fight.guard = 0; s.fight.traits = [];   // v1.31.0: the room's guard and traits off (trait tests set their own)
   return s;
 }
 
@@ -918,7 +921,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 3, 1730, 26], ['RL-12345', true, 3, 2150, 38], ['RF-261204', true, 3, 2190, 51], ['R3S-48213', false, 1, 736, 14]];
+const PINNED_V122 = [['RS-48213', false, 2, 1310, 22], ['RL-12345', true, 3, 2350, 45], ['RF-261204', true, 3, 2240, 54], ['R3S-48213', false, 1, 736, 11]];   // v1.31.0 (guard, traits, Herbs, camp heal, gold)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1145,7 +1148,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
 
 test('v1.23.0 Archer: kills end the fight, save and restore mid-fight with Aim', () => {
   for (const [code, v] of [['RAS-48213', 2], ['RAL-48213', 5], ['RAX-48213', 4], ['RAA-48213', 3]]) {
-    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = v;
+    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = v;
     const r = D.place(s, 0, 0);
     assert.ok(r.ev.some((e) => e.k === 'won'), code);
     assert.equal(s.fight, null);
@@ -1163,7 +1166,7 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
     console.log('Archer ' + b.name + ' L0: ' + r.winPct + '%');
     // v1.25.0: the bow goes + and ++ after the bosses, so every bow wins more (not tuned; see REPORT-v1.25.0.md).
     // v1.25.0 bows tuned (Short Bow no +1, Long Bow 3 dice at most): 500 codes put each bow within 10 points of the Sword.
-    assert.ok(r.winPct >= 8 && r.winPct <= 60, b.name + ': ' + r.winPct);
+    assert.ok(r.winPct >= 3 && r.winPct <= 45, b.name + ': ' + r.winPct);   // v1.31.0: the game is harder (aim 15-20%)
   }
 });
 
@@ -1185,11 +1188,11 @@ function offerPrint(prefix, undo) {
         s.at = D.EDGES.find((e) => e[1] === n)[0];
         D.enter(s, n);
         // v1.25.0: a die card 0 takes (the Long Sword takes 1-5 now; the offer does not depend on it).
-        if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 6) ? 6 : 5; D.place(s, 0, 0); }
+        if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 6) ? 6 : 5; D.place(s, 0, 0); }
         eat(undo && s.offer ? s.offer.map((o) => (o.t === 'art' && D.ARTS[o.id].cls ? { t: 'heart' } : o)) : s.offer);
       }
     }
-    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
+    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = 4;
     D.place(s, 0, 0); eat(s.offer);
   }
   D.GATE = G;
@@ -1199,11 +1202,12 @@ function offerPrint(prefix, undo) {
 test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before; Archer codes pinned', () => {
   // Warrior numbers = the same file before the Archer pool (819f6a0), so Warrior codes did not change.
   // v1.25.0: R3D- is level 3, 2 picks now (was 2390246379, the same as RD-); the rest are unchanged.
-  const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 273223735, R3D: R3D_V125, RAS: 907146480, RAX: 14500948 };
+  // v1.31.0: the Fire Sword's prints moved (RF was 273223735): a foe with guard takes another hit to kill.
+  const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 3751944226, R3D: R3D_V125, RAS: 907146480, RAX: 14500948 };
   // v1.25.0: an Archer Lantern pick (shown as +5 health) is the Prism Quiver now; undone, the numbers are as before.
   for (const k in want) assert.equal(offerPrint(k, true), want[k], k);
   assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
-  const s = fightOn('RAS-48213'); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = 4;
+  const s = fightOn('RAS-48213'); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = 4;
   D.place(s, 0, 0);
   assert.deepEqual(s.offer, [{ t: 'gear', id: 'quick' }, { t: 'gear', id: 'split' }, { t: 'meal' }], 'RAS-48213: first reward pinned');
   for (const id of D.APOOL.concat(D.ARARE)) assert.ok(D.CARDS[id] && !D.POOL.includes(id) || id === 'herbs', id);
@@ -1375,8 +1379,9 @@ function codePrint(D, prefix, lvls, camps, undo) {
   } finally { D.GATE = G; }
   return h;
 }
-const V124_PRINT = { '': [442325263, 4127031095], S: [442325263, 4127031095], D: [442325263, 4127031095], L: [442325263, 4127031095],
-  F: [1653824927, 1849982595], AS: [2444076932, 3253537474], AL: [2444076932, 3253537474], AX: [2444076932, 3253537474], AA: [2444076932, 3253537474] };
+// v1.31.0: guard and traits (and less gold) changed what every code makes. The v1.24.0 numbers were S/D/L [442325263, 4127031095],
+// F [1653824927, 1849982595], bows [2444076932, 3253537474]. The Crossbow differs from the other bows now: it goes through guard.
+const V124_PRINT = { '': [3952658321, 2508550812], S: [3952658321, 2508550812], D: [3952658321, 2508550812], L: [3952658321, 2508550812], F: [3465539740, 3401853291], AS: [545018710, 891354744], AL: [545018710, 891354744], AX: [3722864169, 4122647500], AA: [545018710, 891354744] };
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
   for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
@@ -1429,7 +1434,7 @@ test('v1.25.0 level 3+: rewards, chests and bosses show the first 2 of the 3 the
           r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = 1; r.gold = 20;
           if (n) { r.at = D.EDGES.find((e) => e[1] === n)[0]; r.path[f - 1] = [r.at]; }
           if (!D.enter(r, n)) return null;
-          if (r.phase === 'fight') { r.fight.hp = 1; r.fight.block = 0; r.fight.dice[0].v = D.fits(D.needOf(r, 0), 6) ? 6 : 5; D.place(r, 0, 0); }
+          if (r.phase === 'fight') { r.fight.hp = 1; r.fight.block = 0; delete r.fight.dice[0].stuck; r.fight.dice[0].v = D.fits(D.needOf(r, 0), 6) ? 6 : 5; D.place(r, 0, 0); }
           return r;
         };
         const a = go('2'), b = go('3'), c = go('4');
@@ -1444,8 +1449,8 @@ test('v1.25.0 level 3+: rewards, chests and bosses show the first 2 of the 3 the
   } finally { D.GATE = G; }
   assert.ok(seen > 300, 'rooms ' + seen);
   assert.equal(D.LEVELS[3].rule, 'Rewards and chests show 2 picks, not 3.');
-  assert.deepEqual(D.levelSum(3), ['foes +20% health', 'camps heal half', '1 re-roll a fight', '2 reward picks, not 3']);
-  assert.equal(D.levelSum(5).length, 6);
+  assert.deepEqual(D.levelSum(3), ['foes +20% health', 'camps heal half', '1 re-roll a fight', '2 reward picks, not 3', 'traits: fights 1, elites 2, bosses 1 boss trait + 1']);   // v1.31.0: + traits
+  assert.equal(D.levelSum(5).length, 7);
 });
 
 test('v1.25.0 Long Sword: deal the die, block the rest of 5 (+ 6, ++ 7); a 1 throws it (no block)', () => {
@@ -1494,7 +1499,7 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
       s.floor = f; s.phase = 'map'; s.at = 7; s.path[f - 1] = [7]; s.cleared[f - 1] = s.cleared[f - 1] || [];
       const G = D.GATE; D.GATE = [0, 0, 0];
       try { assert.ok(D.enter(s, 8)); } finally { D.GATE = G; }
-      s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 4) ? 4 : 5;
+      s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 4) ? 4 : 5;
       const ev = D.place(s, 0, 0).ev;
       const want = D.CARDS[s.weapon].name + (f === 1 ? '+' : '++');
       assert.ok(ev.some((e) => e.k === 'wup' && e.to === want), code + ' ' + want);
@@ -1603,7 +1608,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
     r.arts = r.arts.concat(D.ART_IDS.slice(0, 4));   // hold some, so dupes come up
     r.floor = 1; r.at = 7; r.phase = 'map'; r.path = [[7], [], []]; r.cleared = [[], [], []];
     const G = D.GATE; D.GATE = [0, 0, 0];
-    try { if (D.enter(r, 8)) { r.fight.hp = 1; r.fight.block = 0; r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v)); D.place(r, 0, 0); } } finally { D.GATE = G; }
+    try { if (D.enter(r, 8)) { r.fight.hp = 1; r.fight.block = 0; delete r.fight.dice[0].stuck; r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v)); D.place(r, 0, 0); } } finally { D.GATE = G; }
     for (const o of r.offer || []) if (o.t === 'art' && D.ARTS[o.id].cls) {
       if (pre === 'R') seen.r1++; else if (D.ARTS[o.id].cls !== r.cls) seen.wrong++; else seen[o.id]++;
     }
@@ -1615,7 +1620,8 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // ---- v1.26.0: the Mage, Mute, Brace, rules 3 ----
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
-const MAGE_PRINT = { MO: [2420962937, 2862503461], MF: [1529673955, 2399240133], MR: [3353417701, 245833873], MS: [4254387207, 16389587] };
+// v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
+const MAGE_PRINT = { MO: [2395272829, 362273744], MF: [3668731915, 3124993656], MR: [3230780413, 932471712], MS: [2543603255, 3264916314] };
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
 const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
@@ -2041,7 +2047,7 @@ test('v1.30.0 balance: bot over 60 codes per well (L0), in reach of the Sword', 
   for (const w of D.STAFFS) {
     const r = sim(60, 0, 0, 'M' + w.ch);
     console.log('Mage ' + w.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 10 && r.winPct <= 75, w.name + ': ' + r.winPct);
+    assert.ok(r.winPct >= 3 && r.winPct <= 45, w.name + ': ' + r.winPct);
   }
 });
 
@@ -2084,25 +2090,6 @@ test('v1.26.0 tuning: burn drops by 1 after it ticks (rules 2 and 3); rules 1 as
     assert.deepEqual(D.endTurn(s).find((e) => e.k === 'burned'), { k: 'burned', n: 4 }, code);
     assert.equal(s.fight.burn, 4, code);
   }
-});
-
-test('v1.26.0 tuning: Herbs heals the die, Herbs+ the die +1 twice a turn; rules 1 as before', () => {
-  const herbs = (code, up, dice) => { const s = fightAt(code, dice); s.gear.push({ id: 'herbs', up }); s.maxHp = 50; s.hp = 10; return s; };
-  let s = herbs('RSN-48213', false, [2, 3]);
-  const h = gi(s, 'herbs');
-  assert.deepEqual(D.place(s, 0, h).ev, [{ k: 'heal', n: 2 }]);
-  assert.ok(D.why(s, 1, h), 'once a turn');
-  s = herbs('RAS-48213', true, [2, 3]);
-  assert.deepEqual(D.place(s, 0, gi(s, 'herbs')).ev, [{ k: 'heal', n: 3 }]);
-  assert.deepEqual(D.place(s, 1, gi(s, 'herbs')).ev, [{ k: 'heal', n: 4 }], 'Herbs+: twice a turn');
-  s = herbs('R-48213', false, [2]);
-  assert.deepEqual(D.place(s, 0, gi(s, 'herbs')).ev, [{ k: 'heal', n: 3 }], 'rules 1: the die +1');
-  assert.equal(D.cardText({ id: 'herbs' }), 'Heal X');
-  assert.equal(D.cardText({ id: 'herbs' }, null, s), 'Heal X+1');
-  assert.equal(D.cardText({ id: 'herbs', up: true }, null, s), 'Heal X+1, twice a turn');
-  assert.equal(D.offerText({ t: 'gear', id: 'herbs' }).text, '1\u20133: Heal X.');
-  assert.equal(D.offerText({ t: 'gear', id: 'herbs' }, s).text, '1\u20133: Heal X+1.');
-  assert.equal(D.offerText({ t: 'up', id: 'herbs' }).text, 'Heal X+1, twice a turn.');
 });
 
 test('v1.26.0 tuning: a thrown Long Sword is back 3 turns later (thrown on turn t, usable on turn t + 3)', () => {
@@ -2271,7 +2258,8 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
-const GUARD_PRINT = { GT: [2526502271, 1349295932], GS: [2526502271, 1349295932], GM: [1088230432, 3361460511], GB: [1088230432, 3361460511] };
+// v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
+const GUARD_PRINT = { GT: [2365592282, 27411103], GS: [2365592282, 27411103], GM: [400218608, 1429078299], GB: [400218608, 1429078299] };
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2486,7 +2474,7 @@ test('v1.28.0 Guardian rewards: own pools; Old Scar (Grudge 15, half carries); B
   const ge = e.gear.push({ id: 'spite', up: false }) - 1;
   D.place(e, 0, ge); assert.deepEqual([99 - e.fight.hp, e.fight.grudge], [4, 5], 'Get Even: 2 + half of 5, Grudge kept');
   const hb = e.gear.push({ id: 'retaliate', up: false }) - 1;
-  D.place(e, 1, hb); assert.deepEqual([99 - e.fight.hp, e.fight.grudge], [14, 0], 'Hit Back: 2 for each of 5');
+  D.place(e, 1, hb); assert.deepEqual([99 - e.fight.hp, e.fight.grudge], [19, 0], 'Hit Back: 3 for each of 5 (v1.31.0; was 2)');
   const bw = e.gear.push({ id: 'bramble', up: true }) - 1;
   e.fight.dice.push({ v: 4, on: -1 });
   D.place(e, e.fight.dice.length - 1, bw); assert.equal(e.fight.thorns, 4, 'Bramble Wall+: Thorns +4');
@@ -2512,7 +2500,7 @@ test('v1.28.0 balance: bot over 30 codes per Guardian weapon (L0), in reach of t
   for (const w of D.SHIELDS) {
     const r = sim(30, 0, 0, 'G' + w.ch);   // 30 codes: Guardian fights run long
     console.log('Guardian ' + w.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 10 && r.winPct <= 75, w.name + ': ' + r.winPct);
+    assert.ok(r.winPct >= 0 && r.winPct <= 50, w.name + ': ' + r.winPct);
   }
 });
 
@@ -2548,7 +2536,7 @@ test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L5 
   assert.equal(M.pips(Object.assign({}, s, { level: D.ZEN })), 0);
   assert.equal(M.pips({ fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } }), 1);  // a loss earns too
   assert.equal(M.threatPts(ALL_THR()), M.MAX_PTS);
-  assert.equal(M.MAX_PTS, 16);
+  assert.equal(M.MAX_PTS, 20);   // v1.31.0: + Foe Guard (2 ranks x 1) and More Traits (2)
   for (const x of M.THREATS) assert.equal(D.THREAT_PTS[x.id], x.pts, x.id);   // dice.js share text reads its own copy
   assert.equal(D.TREE_ART_ODDS, M.ART_ODDS);
   const sh = mk('R5SN-48213', [], { hit: 2 }); sh.over = { won: false, floor: 1, score: 0 };
@@ -2626,24 +2614,24 @@ test('v1.29.0 tree off: no nodes and no threats change nothing (same run, same b
 
 test('v1.29.0 Common nodes: Tough, Coin Purse, Haggle, Warm Fire, Guard Up, Second Look, Up Again', () => {
   const s = mk('RSN-48213', ['tough1', 'tough2', 'tough3', 'purse']);
-  assert.deepEqual([s.hp, s.maxHp, s.gold], [30, 30, 15]);
-  // Haggle: 18 gold; Warm Fire: +3 sleep.
+  assert.deepEqual([s.hp, s.maxHp, s.gold], [30, 30, 20]);   // v1.31.0: Coin Purse 20 (was 15)
+  // Haggle: 18 gold; Warm Fire: +5 sleep (v1.31.0; was +3).
   const camp = codeWith('rest');
   const a = mk(camp, []), b = mk(camp, ['purse', 'haggle', 'tough1', 'fire']);
   a.gold = b.gold = 40;
   enterKind(a, 'rest'); enterKind(b, 'rest');
   assert.equal(D.upCost(b), 18);
   assert.deepEqual(b.offer.filter((o) => o.t === 'up').map((o) => [o.id, o.cost]), a.offer.filter((o) => o.t === 'up').map((o) => [o.id, 18]));
-  assert.equal(b.offer[0].n, Math.ceil(b.maxHp * 0.4) + 3);
-  // Guard Up: 2 block on turn 1 only (the Mage: 2 Aura).
+  assert.equal(b.offer[0].n, Math.ceil(b.maxHp * D.CAMP_HEAL[0]) + 5);
+  // Guard Up: 3 block on turn 1 only (the Mage: 3 Aura; v1.31.0, was 2).
   const g = mk('RSN-48213', ['tough1', 'fire', 'guard']);
   D.enter(g, 0);
-  assert.equal(g.fight.pBlock, 2);
+  assert.equal(g.fight.pBlock, 3);
   D.endTurn(g);
   if (g.fight) assert.equal(g.fight.pBlock, 0);
   const gm = mk('RMO-48213', ['tough1', 'fire', 'guard']);
   D.enter(gm, 0);
-  assert.equal(gm.fight.aura, 2);
+  assert.equal(gm.fight.aura, 3);
   // Second Look: a fight reward shows 1 more gear card, the code's own picks first and unchanged.
   for (let i = 0; i < 40; i++) {
     const code = 'RSN-' + String(20000 + i * 7), x = mk(code, []), y = mk(code, ['purse', 'haggle', 'roll', 'look']);
@@ -2656,21 +2644,21 @@ test('v1.29.0 Common nodes: Tough, Coin Purse, Haggle, Warm Fire, Guard Up, Seco
     assert.deepEqual(ey.slice(0, 3), ex);
     assert.equal(ey.length, 4);
   }
-  // Up Again: once a run, at 0 health back up with 30% (after the Bone Charm).
+  // Up Again: once a run, at 0 health back up with 50% (v1.31.0, was 30%; after the Bone Charm).
   const u = fightAt('RSN-48213', [1], 'rat', 0);
   M.apply(u, ['tough1', 'tough2', 'tough3', 'fire', 'guard', 'up']);
   u.hp = 1; u.fight.pBlock = 0;
   const ev = D.endTurn(u);
   assert.ok(ev.some((e) => e.k === 'upagain'));
-  assert.equal(u.hp, Math.ceil(u.maxHp * 0.3));
+  assert.equal(u.hp, Math.ceil(u.maxHp * 0.5));
   assert.equal(u.windUsed, true);
   u.hp = 1; u.fight.pBlock = 0; u.fight.step = 0;
   D.endTurn(u);
   assert.equal(u.phase, 'over');
 });
 
-test('v1.29.0 Lucky Roll: 1 more re-roll a fight on its own dice stream; the code\u2019s re-rolls stay the same', () => {
-  // Level 0 (2 re-rolls): the first two match the run with no tree, the 3rd is the tree's (D.rollT).
+test('v1.29.0 Lucky Roll: 2 more re-rolls a fight (v1.31.0; was 1) on its own dice stream; the code\u2019s re-rolls stay the same', () => {
+  // Level 0 (2 re-rolls): the first two match the run with no tree, the 3rd and 4th are the tree's (D.rollT).
   const code = 'RSN-48213', a = mk(code, []), b = mk(code, ['purse', 'haggle', 'roll']);
   D.enter(a, 0); D.enter(b, 0);
   assert.deepEqual(b.fight.dice, a.fight.dice);
@@ -2679,16 +2667,18 @@ test('v1.29.0 Lucky Roll: 1 more re-roll a fight on its own dice stream; the cod
   assert.equal(D.canReroll(b), true);
   const t = D.reroll(b, [0]);
   assert.equal(t[0].v, D.rollT(b.seed, 1, 0, 1, 0, 1));
+  assert.equal(D.reroll(b, [0])[0].v, D.rollT(b.seed, 1, 0, 1, 0, 2));
   assert.equal(D.canReroll(b), false);
   // After the fight's turns the dice are still the code's dice.
   D.endTurn(a); D.endTurn(b);
   if (a.fight && b.fight) assert.deepEqual(b.fight.dice.map((x) => x.v), a.fight.dice.map((x) => x.v));
-  // Level 5 (no re-rolls): the tree's one works.
+  // Level 5 (no re-rolls): the tree's two work.
   const c = mk('R5SN-48213', ['purse', 'haggle', 'roll']);
   D.enter(c, 0);
   assert.equal(c.fight.rrLeft, 0);
   assert.equal(D.canReroll(c), true);
-  assert.ok(D.reroll(c, [0]));
+  const c0 = c.fight.dice.findIndex((x) => !x.stuck);
+  assert.ok(D.reroll(c, [c0]) && D.reroll(c, [c0]));
   assert.equal(D.canReroll(c), false);
   // The tree stream is not the code's stream.
   let same = 0;
@@ -2785,19 +2775,19 @@ test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +
   assert.equal(D.cantAim(p, 1), 'You aimed a die this turn already.');
 });
 
-test('v1.29.0 Mage nodes: 2 mana at the start, mana cap 17, Aura cap 14 (Still Mind 20), well starts +', () => {
+test('v1.29.0 Mage nodes: 1 mana at the start, mana cap 16, Aura cap 13 (Still Mind 19; v1.31.0, were 2, 17, 14, 20), well starts +', () => {
   const s = mk('RMO-48213', ['m-start', 'm-max', 'm-aura', 'm-wup']);
   assert.equal(D.card(s.gear[0], s).name, 'Oak Well+');
   D.enter(s, 0);
-  assert.equal(s.fight.mana, 2);
-  assert.equal(D.manaMax(s.fight), 17);
-  assert.equal(D.auraMax(s), 14);
+  assert.equal(s.fight.mana, 1);   // v1.31.0 tuning: Spark Start 1, Deep Well +1, Thick Aura +1 (were 2, 2, 2)
+  assert.equal(D.manaMax(s.fight), 16);
+  assert.equal(D.auraMax(s), 13);
   s.arts.push('calm');
-  assert.equal(D.auraMax(s), 20);
+  assert.equal(D.auraMax(s), 19);
   s.fight.mana = 15;
   s.fight.dice = [{ v: 4, on: -1 }];
   D.place(s, 0, 0);
-  assert.equal(s.fight.mana, 17);
+  assert.equal(s.fight.mana, 16);
   const p = mk('RMO-48213', []); D.enter(p, 0);
   assert.deepEqual([p.fight.mana, D.manaMax(p.fight), D.auraMax(p)], [0, 15, 12]);
 });
@@ -2805,7 +2795,7 @@ test('v1.29.0 Mage nodes: 2 mana at the start, mana cap 17, Aura cap 14 (Still M
 test('v1.29.0 threats: foe numbers only (health, hits, elite block, boss health, camps, gold, Weak); same map, foes and dice', () => {
   const code = 'R5SN-48213', a = mk(code, []), b = mk(code, [], ALL_THR());
   assert.deepEqual(b.thrPick, ALL_THR());
-  assert.equal(M.threatLabel(b), 'L5+16');
+  assert.equal(M.threatLabel(b), 'L5+20');
   assert.deepEqual(D.mapOf(b), D.mapOf(a));
   D.enter(a, 0); D.enter(b, 0);
   assert.deepEqual(b.fight.dice, a.fight.dice);
@@ -2818,7 +2808,7 @@ test('v1.29.0 threats: foe numbers only (health, hits, elite block, boss health,
   assert.equal(D.foeHpOf(b, 'toad', false), Math.ceil(D.foeHp(1, 'toad', false, 5) * 1.7 - 1e-9));
   const e = mk(codeWith('elite', '5S'), [], { eblock: 1 });
   enterKind(e, 'elite');
-  assert.equal(e.fight.block, 3);
+  if (!D.hasTrait(e.fight, 'swift')) assert.equal(e.fight.block, e.fight.guard + 3, 'v1.31.0: on top of its guard');
   // Gold a quarter less; camps heal a quarter less.
   const g = fightAt('R5SN-48213', [6], 'rat', 0);
   M.apply(g, [], { gold: 1 });
@@ -2872,14 +2862,14 @@ test('v1.29.0 stats: a recorded run keeps its Pips and the threats used; export 
   assert.deepEqual([t.cur.threat, t.cur.thr, t.cur.pips], [0, {}, 0]);
 });
 
-test('v1.29.0 Guardian nodes: Grudge 2 at the start, Grudge max 12 (Old Scar 17), Thorns drop every 2nd turn, shield starts +, Old Scar more often', () => {
+test('v1.29.0 Guardian nodes: Grudge 1 at the start (v1.31.0; was 2), Grudge max 12 (Old Scar 17), Thorns drop every 2nd turn, shield starts +, Old Scar more often', () => {
   const k = D.cls('guardian');
   const own = ['g-start', 'g-max', 'g-thorns', 'g-wup', 'g-art'];
-  assert.deepEqual(M.perks(own, 'guardian'), { grudgeStart: 2, grudgeMax: 2, thornsSlow: 1, wup: 1, art: 1 });
+  assert.deepEqual(M.perks(own, 'guardian'), { grudgeStart: 1, grudgeMax: 2, thornsSlow: 1, wup: 1, art: 1 });
   const s = mk('RGT-48213', own);
   assert.equal(D.card(s.gear[0], s).name, 'Tower Shield+');
   D.enter(s, 0);
-  assert.equal(s.fight.grudge, k.grudgeStart + 2);
+  assert.equal(s.fight.grudge, k.grudgeStart + 1);
   assert.equal(D.grudgeMax(s), k.grudgeMax + 2);
   s.arts.push('heart');
   assert.equal(D.grudgeMax(s), D.SCAR_MAX + 2);
@@ -2996,4 +2986,279 @@ test('v1.30.1 balance: Guardian runs no longer stall (turns within 3x the Sword\
     console.log('v1.30.1 Guardian ' + x.name + ' L0: ' + r.winPct + '%, ' + r.avgTurns + ' turns (Sword ' + w.avgTurns + ')');
     assert.ok(r.avgTurns <= w.avgTurns * 3, x.name + ': ' + r.avgTurns + ' turns vs ' + w.avgTurns);   // v1.30.0: Tower 142, Spiked 106 (500 codes)
   }
+});
+
+// ---- v1.31.0: foe guard, Herbs, traits ----
+// A fight with no traits and no guard (the room's own are cleared), then these traits.
+function trAt(code, traits, dice, foe, step) {
+  const s = fightAt(code, dice, foe, step);
+  s.hp = s.maxHp = 50; s.fight.add = 0;
+  s.fight.traits = traits || []; s.fight.guard = 0; s.fight.half = false;
+  return s;
+}
+// A run on floor fl standing in a room of this kind (the draws only read seed, floor, room and level).
+function at(code, fl, kind) { const s = D.newRun(code); s.floor = fl; s.at = kind === 'boss' ? 8 : 4; return s; }
+
+test('v1.31.0 guard: amounts by floor and kind, from the code (stream 13), within D.GUARD', () => {
+  assert.deepEqual(D.GUARD, { fight: [[0, 0], [0, 1], [0, 2]], elite: [[0, 1], [0, 2], [1, 3]], boss: [[0, 1], [1, 2], [1, 2]] });   // v1.31.0 tuning: floor 3 boss 1-2 (design 2-3)
+  for (const kind of ['fight', 'elite', 'boss']) for (let fl = 1; fl <= 3; fl++) {
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) {
+      const code = 'R2SN-' + String(20000 + i), g = D.foeTraits(at(code, fl, kind), kind).guard;
+      assert.equal(g, D.foeTraits(at(code, fl, kind), kind).guard, 'same code, same guard');
+      seen.add(g);
+    }
+    const [lo, hi] = D.GUARD[kind][fl - 1];
+    assert.deepEqual([...seen].sort(), Array.from({ length: hi - lo + 1 }, (_, k) => lo + k), kind + ' floor ' + fl);
+  }
+});
+
+test('v1.31.0 guard: the foe starts with it as block and gets it back at the start of each of its turns', () => {
+  const s = trAt('RSN-48213', [], [6, 6, 6, 6], 'slime', 0);
+  s.fight.guard = 2; s.fight.block = 2;
+  D.place(s, 0, gi(s, 'sword'));
+  assert.equal(s.fight.hp, 99 - 4, 'the hit breaks the guard first');
+  assert.equal(s.fight.block, 0);
+  D.endTurn(s);   // Slap: its block is its guard again
+  assert.equal(s.fight.block, 2);
+  D.endTurn(s);   // Guard 4: on top of its guard
+  assert.equal(s.fight.block, 6);
+  D.endTurn(s);
+  assert.equal(s.fight.block, 2, 'a Guard move lasts until its next move');
+  // A real room: block = guard at the start.
+  for (let i = 0; i < 40; i++) { const r = fightOn('R5SN-' + String(30000 + i)); if (!D.hasTrait(r.fight, 'swift')) assert.equal(r.fight.block, r.fight.guard); }
+});
+
+test('v1.31.0 guard: the Crossbow (+ and ++) goes through guard and block; Foe Guard threat adds 1 a rank', () => {
+  for (const up of [false, true, 2]) {
+    const s = trAt('RAXN-48213', [], [5, 5, 5, 5]);
+    s.gear[0].up = up;
+    s.fight.guard = 3; s.fight.block = 3;
+    D.place(s, 0, 0);
+    assert.equal(s.fight.hp, 99 - 5 - (up === 2 ? 1 : 0), 'Crossbow ' + up);
+    assert.equal(s.fight.block, 3, 'the block stays');
+  }
+  const code = 'R5SN-40001';
+  const base = D.foeTraits(at(code, 2, 'elite'), 'elite');
+  for (const r of [1, 2]) {
+    const s = M.apply(at(code, 2, 'elite'), [], { guard: r });
+    s.floor = 2; s.at = 4;
+    const t = D.foeTraits(s, 'elite');
+    assert.equal(t.guard, base.guard + r);
+    assert.deepEqual(t.traits, base.traits, 'guard adds no trait');
+  }
+  assert.deepEqual(M.threat('guard'), { id: 'guard', name: 'Foe Guard', ranks: 2, pts: 1, text: 'Every foe has 1 more guard a rank.' });
+});
+
+test('v1.31.0 Herbs: any die; the 1st a turn heals half (round up), Herbs+ +1; the 2nd heals 1; 2 a turn', () => {
+  for (const up of [false, true]) for (let v = 1; v <= 6; v++) {
+    const s = trAt('RSN-48213', [], [v, v, 6]);
+    s.hp = 20;
+    const h = addCard(s, 'herbs', up);
+    assert.equal(D.why(s, 0, h), '');
+    D.place(s, 0, h);
+    assert.equal(s.hp, 20 + Math.ceil(v / 2) + (up ? 1 : 0), 'first ' + v + (up ? ' (+)' : ''));
+    D.place(s, 1, h);
+    assert.equal(s.hp, 21 + Math.ceil(v / 2) + (up ? 1 : 0), 'second heals 1');
+    assert.match(D.why(s, 2, h), /used twice/);
+  }
+  // The Mage's d4: 1-2, Herbs+ 2-3.
+  const m = trAt('RMO-48213', [], [1, 2, 3, 4]);
+  m.hp = 20;
+  const h = addCard(m, 'herbs');
+  D.place(m, 3, h); assert.equal(m.hp, 22);
+  assert.equal(D.card({ id: 'herbs' }).text, 'Heal half of {v}, round up. A 2nd die: heal 1');
+  assert.equal(D.costText({ id: 'herbs' }), 'any');
+});
+
+test('v1.31.0 traits: stage picks which, level how many (fight / elite / boss), boss trait always; same code, same traits', () => {
+  const N = 300;
+  for (let lv = 0; lv <= 5; lv++) for (const kind of ['fight', 'elite', 'boss']) for (let fl = 1; fl <= 3; fl++) {
+    let ones = 0;
+    for (let i = 0; i < N; i++) {
+      const code = 'R' + D.LEVELS[lv].ch + 'SN-' + String(50000 + i), t = D.foeTraits(at(code, fl, kind), kind);
+      assert.deepEqual(t, D.foeTraits(at(code, fl, kind), kind));
+      for (const id of t.traits) assert.equal(D.TRAITS[id].stage, fl, id + ' on floor ' + fl);
+      assert.equal(new Set(t.traits).size, t.traits.length, 'no trait twice');
+      const boss = t.traits.filter((id) => D.TRAITS[id].boss).length, foe = t.traits.length - boss;
+      assert.equal(boss, kind === 'boss' ? 1 : 0);
+      const want = D.TRAIT_N[kind][lv];
+      if (want === 0.5) { assert.ok(foe <= 1); ones += foe; } else assert.equal(foe, want, kind + ' L' + lv);
+    }
+    if (D.TRAIT_N[kind][lv] === 0.5) assert.ok(ones > N * 0.4 && ones < N * 0.6, 'about half: ' + ones);
+  }
+  assert.deepEqual(D.TRAIT_N, { fight: [0, 0.5, 1, 1, 1, 2], elite: [1, 1, 1, 2, 2, 2], boss: [0, 0, 0, 1, 1, 2] });
+  // More Traits (threat, 2 points): +1 on every foe, after the code's own.
+  const code = 'R5SN-61234', a = D.foeTraits(at(code, 3, 'boss'), 'boss');
+  const s = M.apply(D.newRun(code), [], { trait: 1 }); s.floor = 3; s.at = 8;
+  const b = D.foeTraits(s, 'boss');
+  assert.deepEqual(b.traits.slice(0, a.traits.length), a.traits);
+  assert.equal(b.traits.length, a.traits.length + 1);
+  assert.deepEqual(M.threat('trait'), { id: 'trait', name: 'More Traits', ranks: 1, pts: 2, text: 'Every foe has 1 more trait.' });
+  // Zen draws as level 0.
+  assert.deepEqual(D.foeTraits(at('RZSN-12345', 2, 'fight'), 'fight').traits, []);
+});
+
+test('v1.31.0 stage 1 traits: Dull, Swift, Greedy, Spiked', () => {
+  // Dull: a 1 does 1 less (its first hit or block), other dice as usual.
+  let s = trAt('RSN-48213', ['dull'], [1, 2, 1, 3]);
+  D.place(s, 0, gi(s, 'sword')); assert.equal(s.fight.hp, 99);
+  D.place(s, 1, gi(s, 'sword')); assert.match(D.why(s, 1, 0), /used/);
+  s = trAt('RSN-48213', ['dull'], [1, 2, 1, 3]);
+  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 0);
+  s = trAt('RSN-48213', ['dull'], [3, 2]);
+  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 3, 'a 3 blocks 3');
+  // Dull on the Mage's well: a 1 gives 1 less mana (Oak: 1 + 1 - 1).
+  s = trAt('RMO-48213', ['dull'], [1, 4]);
+  D.place(s, 0, 0); assert.equal(s.fight.mana, 1);
+  // Swift: the foe moves before your first turn.
+  let found = 0;
+  for (let i = 0; i < 300 && found < 3; i++) {
+    const code = 'R2SN-' + String(70000 + i), r = D.newRun(code);
+    r.dice = 4;
+    D.enter(r, 0);
+    if (!D.hasTrait(r.fight, 'swift')) continue;
+    found++;
+    assert.ok(r.fight.opening && r.fight.opening.length, 'it moved');
+    assert.equal(r.fight.turn, 1);
+    assert.equal(r.fight.step, D.mapOf(r).starts[0] + 1, 'its list moved on by one');
+    const hurt = r.fight.opening.find((e) => e.k === 'hurt');
+    if (hurt) assert.equal(r.hp, r.maxHp - hurt.n);
+  }
+  assert.ok(found >= 1, 'a Swift start room');
+  // Greedy: each hit past your block steals 2 gold.
+  s = trAt('RSN-48213', ['greedy'], [6], 'bat', 0);   // Bite 2 x 2
+  s.gold = 3;
+  D.endTurn(s);
+  assert.equal(s.gold, 0);
+  s = trAt('RSN-48213', ['greedy'], [3], 'rat', 0); s.gold = 10;
+  D.place(s, 0, gi(s, 'shield')); s.fight.pBlock = 9;
+  D.endTurn(s);
+  assert.equal(s.gold, 10, 'all blocked: nothing stolen');
+  // Spiked: a 6 on an attack card costs 1; a 6 on a block card does not.
+  s = trAt('RSN-48213', ['spiked'], [6, 6, 5]);
+  D.place(s, 0, gi(s, 'sword')); assert.equal(s.hp, 49);
+  D.place(s, 2, gi(s, 'cleaver')); assert.equal(s.hp, 49);
+});
+
+test('v1.31.0 stage 2 traits: Thick, Hungry, Grows, Hex Touch', () => {
+  let s = trAt('RSN-48213', ['thick'], [3, 2]);
+  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 2);
+  // Hungry: heals 2 after a turn you did not hurt it; not after one you did.
+  s = trAt('RSN-48213', ['hungry'], [3, 3], 'slime', 1);
+  s.fight.hp = 50; s.fight.turnHp = 50;
+  D.endTurn(s); assert.equal(s.fight.hp, 52);
+  s.fight.dice = [{ v: 4, on: -1 }]; s.fight.block = 0;   // (its Guard 4 would soak the hit: then it was not hurt)
+  D.place(s, 0, gi(s, 'sword'));
+  D.endTurn(s); assert.equal(s.fight.hp, 48);
+  // Grows: +1 on its hits at the end of every 2nd turn.
+  s = trAt('RSN-48213', ['grows'], [1], 'slime', 1);
+  const r0 = s.fight.rage;
+  D.endTurn(s); assert.equal(s.fight.rage, r0);
+  D.endTurn(s); assert.equal(s.fight.rage, r0 + 1);
+  D.endTurn(s); D.endTurn(s); assert.equal(s.fight.rage, r0 + 2);
+  // Hex Touch: the first hit past your block leaves you Weak 1 (only once a fight).
+  s = trAt('RSN-48213', ['hextouch'], [1], 'rat', 1);   // Bite 3, no status of its own
+  D.endTurn(s); assert.equal(s.fight.weak, 1);
+  s.fight.weak = 0; s.fight.step = 1;
+  D.endTurn(s); assert.equal(s.fight.weak, 0);
+});
+
+test('v1.31.0 stage 3 traits: Sticky, Doubles, Sting, Bitter End', () => {
+  // Sticky / Doubles: marked at the start of a turn; such a die takes no card, no Aim and no re-roll.
+  let seenS = 0, seenP = 0;
+  for (let i = 0; i < 60; i++) {
+    const s = trAt('RASN-' + String(10000 + i), ['sticky', 'doubles']);
+    s.fight.dice = []; s.fight.turn = 0;
+    D.endTurn(s);   // a new turn rolls and marks
+    const f = s.fight, st = f.dice.filter((x) => x.stuck === 'sticky'), pr = f.dice.filter((x) => x.stuck === 'pair');
+    assert.equal(st.length, 1);
+    seenS++;
+    const free = f.dice.filter((x) => !x.stuck).map((x) => x.v);
+    const pairRolled = f.dice.filter((x) => x.stuck !== 'sticky').some((x, j, a) => a.findIndex((y) => y.v === x.v) !== j);
+    assert.equal(pr.length, pairRolled ? 1 : 0);
+    if (pr.length) { seenP++; assert.ok(free.includes(pr[0].v), 'the other die of the pair stays'); }
+    const d = f.dice.indexOf(st[0]);
+    assert.match(D.why(s, d, 0), /stuck \(Sticky\)/);
+    assert.match(D.cantAim(s, d), /stuck/);
+    assert.equal(D.reroll(s, [d]), null);
+  }
+  assert.ok(seenP > 5, 'pairs: ' + seenP);
+  // Sting: each unused die (not a stuck one) costs 1 at the end of your turn.
+  let s = trAt('RSN-48213', ['sting'], [2, 2, 2, 2], 'ghost', 0);   // Guard 7: no hit
+  s.fight.dice[3].stuck = 'sticky';
+  D.place(s, 0, gi(s, 'sword'));
+  D.endTurn(s);
+  assert.equal(s.hp, 48);
+  // Bitter End: 3 when it dies, never below 1.
+  s = trAt('RSN-48213', ['gasp'], [6]);
+  s.fight.hp = 5;
+  D.place(s, 0, gi(s, 'sword'));
+  assert.equal(s.phase, 'reward');
+  assert.equal(s.hp, 50 - 3 + D.WIN_HP);
+  s = trAt('RSN-48213', ['gasp'], [6]); s.fight.hp = 5; s.hp = 2;
+  D.place(s, 0, gi(s, 'sword'));
+  assert.equal(s.hp, 1 + D.WIN_HP);
+});
+
+test('v1.31.0 boss traits: Rising Tide, Nettle Skin, Odd or Even, Call Help, Rage, Two Phase, Dice Thief', () => {
+  // Rising Tide: guard +1 at each of its turns.
+  let s = trAt('RSN-48213', ['tide'], [1], 'slime', 0);
+  s.fight.guard = 1;
+  D.endTurn(s); assert.deepEqual([s.fight.guard, s.fight.block], [2, 2]);
+  D.endTurn(s); assert.deepEqual([s.fight.guard, s.fight.block], [3, 3 + 4]);
+  // Nettle Skin: your first card each turn (die or spell) costs 1.
+  s = trAt('RSN-48213', ['mskin'], [3, 3, 3]);
+  D.place(s, 0, gi(s, 'sword')); D.place(s, 1, gi(s, 'shield'));
+  assert.equal(s.hp, 49);
+  let m = trAt('RMO-48213', ['mskin'], [4, 4]);
+  m.fight.mana = 10; m.hp = 50;
+  D.cast(m, gi(m, 'ward')); assert.equal(m.hp, 49);
+  // Odd or Even: odd turn: odd dice block 1 less; even turn: even dice deal 1 less.
+  s = trAt('RSN-48213', ['oddeven'], [3, 2, 3, 4]);
+  s.fight.turn = 1;
+  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 2);
+  D.place(s, 3, gi(s, 'sword')); assert.equal(s.fight.hp, 95, 'even die on an odd turn: full');
+  s = trAt('RSN-48213', ['oddeven'], [4, 2]); s.fight.turn = 2;
+  D.place(s, 0, gi(s, 'sword')); assert.equal(s.fight.hp, 96);
+  // Call Help: at half health, block 6 once and hits +1.
+  s = trAt('RSN-48213', ['help'], [6, 6, 6, 6]);
+  s.fight.hp = s.fight.max = 20;
+  const r0 = s.fight.rage;
+  D.place(s, 0, gi(s, 'sword')); assert.equal(s.fight.block, 0);
+  D.place(s, 1, gi(s, 'cleaver'));
+  s.fight.dice.push({ v: 5, on: -1 });
+  D.place(s, s.fight.dice.length - 1, gi(s, 'sword'));
+  assert.equal(s.fight.hp, 20 - 6, 'one sword a turn');
+  s.fight.uses = {};
+  s.fight.dice.push({ v: 4, on: -1 });
+  D.place(s, s.fight.dice.length - 1, gi(s, 'sword'));
+  assert.deepEqual([s.fight.hp, s.fight.block, s.fight.rage], [10, 6, r0 + 1]);
+  // Rage: a hit of 8+ makes its hits 1 harder (each time).
+  s = trAt('RSN-48213', ['rage'], [6, 6]);
+  s.gear[0].up = 2;   // Sword++: 6 + 2
+  const r1 = s.fight.rage;
+  const ev = D.place(s, 0, 0).ev;
+  assert.equal(s.fight.rage, r1 + 1);
+  assert.ok(ev.some((e) => e.k === 'trait' && e.id === 'rage'));
+  // Two Phase: at half health guard +2 and hits +1 (v1.31.0 tuning; design +5 / +2). It gets the guard at its next turn.
+  s = trAt('RSN-48213', ['phase'], [6], 'rat', 0);
+  s.fight.hp = s.fight.max = 12;
+  const r2 = s.fight.rage;
+  D.place(s, 0, gi(s, 'sword'));
+  assert.deepEqual([s.fight.guard, s.fight.rage], [D.PHASE_T.guard, r2 + D.PHASE_T.rage]);
+  assert.deepEqual(D.PHASE_T, { guard: 2, rage: 1 });
+  D.endTurn(s); assert.equal(s.fight.block, 2);
+  // Dice Thief: every 2nd turn, the highest die (the first of the highest).
+  s = trAt('RSN-48213', ['thief'], [1], 'ghost', 0);
+  D.endTurn(s);
+  const f = s.fight, top = Math.max(...f.dice.map((x) => x.v));
+  assert.equal(f.turn, 2);
+  assert.equal(f.dice.findIndex((x) => x.stuck === 'thief'), f.dice.findIndex((x) => x.v === top));
+  D.endTurn(s);
+  assert.ok(!s.fight.dice.some((x) => x.stuck), 'turn 3: no theft');
+  // Rising Tide stops at D.TIDE_MAX more.
+  s = trAt('RSN-48213', ['tide'], [1], 'ghost', 0);
+  for (let i = 0; i < 8; i++) D.endTurn(s);
+  assert.equal(s.fight.guard, D.TIDE_MAX);
 });

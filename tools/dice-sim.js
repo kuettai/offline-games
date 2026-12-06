@@ -3,7 +3,14 @@
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
-const clone = (o) => JSON.parse(JSON.stringify(o));
+// The bot's look-ahead copies: the restart snapshots (long strings) are shared, not copied (they never change in place).
+const clone = (o) => {
+  const a = o.snapTurn, b = o.snapFight;
+  o.snapTurn = o.snapFight = undefined;
+  const c = JSON.parse(JSON.stringify(o));
+  o.snapTurn = c.snapTurn = a; o.snapFight = c.snapFight = b;
+  return c;
+};
 
 // How good a fight state looks for you right now.
 function value(s) {
@@ -112,7 +119,7 @@ function mageDice(s) {
   const f = s.fight;
   const ci = (id) => s.gear.findIndex((g) => g.id === id);
   if (D.canReroll(s)) {
-    const low = f.dice.map((x, i) => (x.on < 0 && x.v <= 1 ? i : -1)).filter((i) => i >= 0);
+    const low = f.dice.map((x, i) => (x.on < 0 && !x.stuck && x.v <= 1 ? i : -1)).filter((i) => i >= 0);
     if (low.length) D.reroll(s, low);
   }
   for (let guard = 0; guard < 20 && s.phase === 'fight'; guard++) {
@@ -122,7 +129,7 @@ function mageDice(s) {
     let done = false;
     if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
     if (hb >= 0) for (const d of free.slice().reverse()) {
-      if (!D.why(s, d, hb) && s.maxHp - s.hp >= f.dice[d].v + 1 + 2) { D.place(s, d, hb); done = true; break; }
+      if (!D.why(s, d, hb) && s.maxHp - s.hp >= D.herbsHeal(D.card(s.gear[hb]), f.dice[d].v, (f.uses[hb] || 0) + 1) + 2) { D.place(s, d, hb); done = true; break; }
     }
     if (done) continue;
     if (wl >= 0 && !D.why(s, free[0], wl) && f.mana < D.manaMax(f)) { D.place(s, free[0], wl); continue; }
@@ -180,7 +187,7 @@ function playTurn(s) {
   if (s.phase === 'fight' && D.canReroll(s)) {
     const f = s.fight;
     const free = s.gear.some((g, c) => { const cd = D.card(g); return (f.uses[c] || 0) < cd.per && !(cd.once && f.spent[c]) && !D.coolLeft(f, c); });
-    const left = f.dice.map((x, i) => (x.on < 0 ? i : -1)).filter((i) => i >= 0);
+    const left = f.dice.map((x, i) => (x.on < 0 && !x.stuck ? i : -1)).filter((i) => i >= 0);
     if (free && left.length) { D.reroll(s, left); placeAll(s); }
   }
   if (s.phase === 'fight' && D.cls(s.cls).aim) { aimLeft(s); aimLeft(s); }   // the 2nd only works with Quick Aim (v1.29.0)
@@ -247,7 +254,7 @@ function sim(n, from, level, w, meta) {
   return out;
 }
 
-module.exports = { bot, sim, best, value, playTurn };
+module.exports = { bot, sim, best, value, playTurn, pickRoom, pickOffer };
 if (require.main === module) {
   const n = +process.argv[2] || 500, lv = process.argv[3] != null ? +process.argv[3] : 0, w = (process.argv[4] || '').toUpperCase();
   const full = process.argv[5] === 'full', all = process.argv[6] === 'all';
