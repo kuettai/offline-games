@@ -43,13 +43,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Fight**: at the start of each turn you roll your dice (4 to start, 6 at
   most). Drag a die onto a gear card, or tap the die and then the card. A card
   takes one die a turn unless it says twice; some work once a fight. The foe
-  shows its next move (hit, guard, rage, heal, hex). End turn: burn ticks, then
-  the foe moves, your Block soaks its hits, and you roll again.
+  shows its next move (hit, guard, rage, heal, hex). End turn: burn ticks (v1.26.0, rules 2 and 3: then
+  drops by `D.BURN_FADE` 1, `f.torchB` cut to the burn left; rules 1 keeps it), then the foe moves, your
+  Block soaks its hits, and you roll again.
 - **Starting weapon** (v1.21.0, the Warrior's; cover, under the levels; `og.dice.level.v1` `wpn`): the first card. Sword (any:
   deal it; +1; ++ +2); Dual Swords (1-4: hit twice for the die; +: a 1-3 also blocks 2; ++ takes 1-5); Long Sword (v1.25.0:
   1-5, deal the die, block `tot` minus it, tot 5 / + 6 / ++ 7; a 1 is thrown instead: 6 damage, dodge every hit this turn,
-  gone for the fight, no block); Fire Sword (even: burn half the die; +: any die, burn half +1; ++ half +2; the sword lifts
-  burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top).
+  no block; v1.26.0: back `D.THROW_BACK` 3 turns later, `f.thrown[c]` = throw turn + 3, `D.thrownLeft`, "Back in N" on the card;
+  a pre-v1.26 save's `true` stays gone for the fight); Fire Sword (even: burn half the die; +: any die, burn half +1; ++ half +2;
+  the sword lifts burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top; v1.26.0: what would go past the cap is a hit at once
+  through `hitFoe`, event `dmg` with `spill`).
 - **Locked weapon + boss upgrades** (v1.25.0, both classes): `D.locked(s, 0)` = `s.gear[0]` is `s.weapon`. It stays first in
   `D.gearOrder`, `D.moveGear` refuses to move it or put a card above it, `D.take` refuses to drop it. `winFight` on the floor 1
   boss sets it + (`up: true`), on the floor 2 boss ++ (`up: 2`, `D.upLv`, the card's `up2` on top of `up`; `s.won.wup` drives the
@@ -154,7 +157,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
   Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
   Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
-  Bow (odd: +2), Buckler (4+: block), Herbs (1-3: heal +1), Lucky Coin (1-3: roll
+  Bow (odd: +2), Buckler (4+: block), Herbs (1-3: heal the die; +: die +1, twice a turn; v1.26.0,
+  rules 1 keeps die +1 via `CARDS.herbs.r1`, `D.card(g, s)`), Lucky Coin (1-3: roll
   again), Whetstone (1-5: +1), Net (5+: foe skips a move, once), Bomb (6: 12,
   once), Fang (4+: deal, heal 2), Thorn Shield (1-2: block and deal). Carry 6.
 - **Foes**: floor 1 Bog Rat, Mud Slime, Cave Bat, Goblin, boss Big Toad;
@@ -216,6 +220,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   v1.26.0 Mage (rules 3; the bot banks for Fireball when the next hit is small, casts Ward / Barrier / Cold Hand on a big hit;
   weapon arg `MO` `MF` `MR` `MS`, `SN` = Sword rules 3), 500 codes, L0 / L3 / L5: Oak 38.0 / 19.8 / 6.4; Fire 51.2 / 21.2 / 7.4;
   Rune 37.8 / 16.2 / 3.6; Storm 30.4 / 19.4 / 11.8; Sword rules 3 42.4 / 15.8 / 3.6 (REPORT-v1.26.0.md).
+  v1.26.0 tuning (Fire Sword spill-over, burn fades 1 a turn, Herbs heals the die, thrown Long Sword back in 3; rules 2 and 3),
+  500 codes, rules 3, L0 / L3 / L5: Sword 30.8 / 9.2 / 0 (was 42.4 / 15.8 / 3.6); Dual 29.8 / 7.6 / 0; Long Sword 37.8 / 15.8 / 0
+  (was 24.2 / 4.8 / 0.6); Fire 32.0 / 14.6 / 3.4 (was 29.4 / 13.6 / 2.2); Short Bow 39.6 / 6.4 / 0; Long Bow 46.6 / 13.4 / 0;
+  Crossbow 42.2 / 11.4 / 0; Acid Bow 38.2 / 10.0 / 0; Oak 37.4 / 20.0 / 6.4; Fire Staff 46.4 / 12.8 / 3.8; Rune 37.2 / 16.2 / 3.2;
+  Storm 25.4 / 15.6 / 11.4 (REPORT-v1.26.0.md, Tuning).
 - **Stats** also count wins per weapon (`win_sword`, `win_dual`, `win_long`, `win_fire`), and from v1.23.0 per class and bow
   (`win_warrior`, `win_archer`, `win_short`, `win_longbow`, `win_cross`, `win_acid`), from v1.26.0 the Mage and staffs.
 

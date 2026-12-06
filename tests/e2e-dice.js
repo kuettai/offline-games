@@ -287,7 +287,7 @@ async function drag(page, from, to) {
     await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 3;`);
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
     await sleep(200);
-    check(await page.evaluate(() => [...document.querySelectorAll('.dd-float.heal')].some((e) => e.textContent === '+4')), 'heal: a green +4 rises');
+    check(await page.evaluate(() => [...document.querySelectorAll('.dd-float.heal')].some((e) => e.textContent === '+3')), 'heal: a green +3 rises (v1.26.0: Herbs heals the die)');
     await shotNow('dice-6-heal-mid-light-390');
     // The same frames in dark.
     await sleep(900);
@@ -632,7 +632,7 @@ async function drag(page, from, to) {
     s = await S();
     check(!s.paused && s.restarts === 1 && s.fight.dice.every((x) => x.on < 0) && s.fight.turn === 1 && (await page.textContent('#msg')).includes('Same dice'), 'Restart turn: back to the start of the turn, 1 restart');
     // Not on the map: Restart is hidden there.
-    // Long Sword+: a 1 throws it (6, dodge), then it is gone for the fight.
+    // Long Sword+: a 1 throws it (6, dodge); v1.26.0: it is back 3 turns later.
     await page.click('#pause'); await page.click('#pz-cover');
     await page.fill('#code-in', 'RL-48213'); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
@@ -647,19 +647,26 @@ async function drag(page, from, to) {
     await shot('v125-longsword-preview-4-light-390');
     await page.click('#tray .die[data-d="1"]');
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', 'Long Sword (base) preview on a 1: the throw');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 3', 'Long Sword (base) preview on a 1: the throw');
     await shot('v125-longsword-preview-1-light-390');
     await page.click('#tray .die[data-d="0"]');
     await setRun(`s.gear[0].up = true;`);
     const hp0 = (await S()).hp;
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', 'Long Sword+ preview on a 1');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 3', 'Long Sword+ preview on a 1');
     await page.click('#gear .eq[data-c="0"]');
-    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('Thrown') && (await S()).fight.hp === 34, 'Long Sword+ thrown: 6 damage, the card shows Thrown');
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('back in 3 turns') && (await S()).fight.hp === 34 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 3', 'Long Sword+ thrown: 6 damage, the card shows Thrown, Back in 3');
     await shot('dice-3-longsword-thrown-light-390');
     await page.click('#end');
     s = await S();
-    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1, 'the dodge: no health lost; the sword stays gone next turn');
+    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 2', 'the dodge: no health lost; next turn the sword is Back in 2');
+    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 2 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 6\u2212X'), 'the thrown card says back in 2 turns and its own text again');
+    await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
+    await page.click('#end');
+    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 1', 'the turn after: Back in 1');
+    await page.click('#end');
+    s = await S();
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 0 && !(s.fight.thrown[0] > s.fight.turn), 'three turns on: the Long Sword is back in hand');
     // Restart battle, then win on the Bone King: the restarts show on the result and in Stats per weapon.
     await page.click('#pause'); await page.click('#pz-fight');
     s = await S();
@@ -677,6 +684,21 @@ async function drag(page, from, to) {
     await page.click('#pastebox button[type="submit"]');
     check((await page.$$eval('#versus tr', (t) => t.map((r) => r.textContent).join(' / '))).includes('3 restarts'), 'a pasted result keeps its restarts');
     await page.click('#tocover');
+    // v1.26.0 tuning: the Fire Sword at full burn hits with what would go past 5; burn drops by 1 after it ticks.
+    await page.fill('#code-in', 'RFN-48213'); await page.click('#codeform button');
+    await page.waitForSelector('#map.on');
+    await page.click('#go'); await page.waitForSelector('#fight.on');
+    await setRun(`s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.dice[0].v = 6; s.fight.burn = 5; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.block = 0; s.fight.hp = 40; s.fight.max = 40; s.hp = s.maxHp = 99;`);
+    await page.click('#tray .die[data-d="0"]');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Burn is full: hit 3' && (await page.textContent('#gear .eq[data-c="0"] p')).includes('past 5, hits instead') && (await page.textContent('#foe-fx')).includes('Burn 5'), 'Fire Sword preview at Burn 5 on a 6: Burn is full: hit 3');
+    await shot('v126-firesword-spill-light-390');
+    await page.click('#gear .eq[data-c="0"]');
+    s = await S();
+    check(s.fight.hp === 37 && s.fight.burn === 5 && (await page.textContent('#msg')).includes('Burn is full: Fire Sword hits for 3.'), 'Fire Sword spill-over: 3 damage at once, burn stays 5');
+    await page.click('#end');
+    s = await S();
+    check(s.fight.hp === 32 && s.fight.burn === 4 && (await page.textContent('#foe-fx')).includes('Burn 4') && (await page.textContent('#msg')).includes('Burn drops to 4.'), 'end turn: burn 5 ticks, then drops to 4');
+    await page.click('#pause'); await page.click('#pz-cover');
     // Old codes: R-48213 is the Sword with the old foes (no status in the red box).
     await page.fill('#code-in', 'R-48213'); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
@@ -1085,7 +1107,7 @@ async function drag(page, from, to) {
     check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4, block 1', W + ' px Long Sword 4: Deal 4, block 1');
     await vshot('v125-longsword-preview-4');
     await tapc('#tray .die[data-d="0"]'); await tapc('#tray .die[data-d="1"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all hits', W + ' px Long Sword 1: the throw');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 3', W + ' px Long Sword 1: the throw');
     await vshot('v125-longsword-preview-1');
     // v1.25.0 Fury: two Cave Bat hits past your block give Fury +2 by your health; the next attack uses it.
     await vplay('RS-12345');

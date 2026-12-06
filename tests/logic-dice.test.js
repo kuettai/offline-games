@@ -847,13 +847,13 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   assert.equal(s.fight.pBlock - pb, 1, 'v1.23.0: 2 - 1 for the Heavy Hilt');
   s = fightAt('RD-48213', [4]); s.gear[0].up = true;
   D.place(s, 0, 0); assert.equal(s.fight.pBlock, pb, 'a 4: no block');
-  // Long Sword (v1.25.0): 1-5, deal the die, block 5 - die; a 1 throws it: 6 damage, dodge all, gone for the fight.
+  // Long Sword (v1.25.0): 1-5, deal the die, block 5 - die; a 1 throws it: 6 damage, dodge all (v1.26.0: back 3 turns later).
   s = fightAt('RL-48213', [6, 2]);
   assert.equal(D.why(s, 0, 0), 'Long Sword takes a 1\u20135.');
   assert.equal(D.preview(s, 1, 0), 'Deal 2, block 3');
   s = fightAt('RL-48213', [1, 2], 'rat', 0); s.gear[0].up = true;
   assert.equal(D.needText(D.needOf(s, 0)), '1\u20135');
-  assert.equal(D.preview(s, 0, 0), 'Throw: 6, dodge all hits');
+  assert.equal(D.preview(s, 0, 0), 'Throw: 6, dodge all, back in 3');
   const ev = D.place(s, 0, 0).ev;
   assert.deepEqual(ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }]);
   assert.equal(D.incoming(s.fight), 0);
@@ -862,7 +862,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   assert.equal(s.hp, hp);
   s.fight.dice[0].v = 5;
   s.fight.dice[0].v = 4;
-  assert.equal(D.why(s, 0, 0), 'Long Sword+ is thrown. It is gone for this fight.');
+  assert.equal(D.why(s, 0, 0), 'Long Sword+ is thrown. It is back in 2 turns.');
   // Fire Sword: even, burn half; + any die, half + 1; the sword lifts burn to 5 at most.
   s = fightAt('RF-48213', [3, 4]);
   assert.ok(D.why(s, 0, 0));
@@ -915,7 +915,9 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // Bot runs of Warrior rules-2 codes, as v1.22.0 (743870a) played them. Dual Swords moved (Heavy Hilt).
 // v1.25.0 numbers (v1.24.0: RL-12345 [false, 2, 1130, 18], RF-261204 [true, 3, 2610, 59], R3S-48213 [false, 1, 704, 17]).
 // v1.25.0 re-pinned with Fury (was [RS-48213, false, 2, 1270, 25], [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2590, 59], [R3S-48213, false, 1, 736, 15]).
-const PINNED_V122 = [['RS-48213', false, 3, 1710, 28], ['RL-12345', false, 3, 1790, 38], ['RF-261204', true, 3, 2680, 57], ['R3S-48213', false, 1, 736, 14]];
+// v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
+// [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
+const PINNED_V122 = [['RS-48213', false, 3, 1710, 28], ['RL-12345', true, 3, 2380, 37], ['RF-261204', true, 3, 2270, 52], ['R3S-48213', false, 1, 736, 14]];
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1947,4 +1949,89 @@ test('v1.26.0 balance: bot over 60 codes per staff (L0), in reach of the Sword',
     console.log('Mage ' + w.name + ' L0: ' + r.winPct + '%');
     assert.ok(r.winPct >= 10 && r.winPct <= 75, w.name + ': ' + r.winPct);
   }
+});
+
+// ---- v1.26.0 tuning: Fire Sword spill-over, burn fades, Herbs heals the die, the thrown Long Sword comes back ----
+test('v1.26.0 tuning: Fire Sword burn past the cap hits at once (block, + and ++ too)', () => {
+  let s = fightAt('RFN-48213', [6]); s.fight.burn = 5;
+  assert.equal(D.preview(s, 0, 0), 'Burn is full: hit 3');
+  assert.deepEqual(D.place(s, 0, 0).ev, [{ k: 'burn', n: 0, total: 5 }, { k: 'dmg', n: 3, spill: 3 }]);
+  assert.equal(s.fight.burn, 5); assert.equal(s.fight.hp, 96);
+  // Part burn, part hit; the foe's guard takes the hit like any other.
+  s = fightAt('RFN-48213', [6]); s.gear[0].up = true; s.fight.burn = 4; s.fight.block = 2;
+  assert.equal(D.preview(s, 0, 0), 'Burn +1, then hit 3');
+  D.place(s, 0, 0);
+  assert.deepEqual([s.fight.burn, s.fight.hp, s.fight.block], [5, 98, 0]);
+  s = fightAt('RFN-48213', [4]); s.gear[0].up = 2; s.fight.burn = 5;   // ++: half of 4 + 2 = 4, all past the cap
+  D.place(s, 0, 0); assert.equal(s.fight.hp, 95);
+  // Under the cap: burn only, as before. The Torch's share still lifts the cap.
+  s = fightAt('RFN-48213', [4]); s.fight.burn = 1;
+  assert.deepEqual(D.place(s, 0, 0).ev, [{ k: 'burn', n: 2, total: 3 }]);
+  s = fightAt('RFN-48213', [6]); s.fight.burn = 7; s.fight.torchB = 2;
+  D.place(s, 0, 0); assert.deepEqual([s.fight.burn, s.fight.hp], [7, 96]);
+  assert.equal(D.card({ id: 'fire' }).text, 'Burn half of {v}; past 5, hits instead');
+  assert.equal(D.card({ id: 'fire', up: 2 }).text, 'Burn half of {v} +2; past 5, hits instead');
+});
+
+test('v1.26.0 tuning: burn drops by 1 after it ticks (rules 2 and 3); rules 1 as before', () => {
+  for (const code of ['RFN-48213', 'RF-48213', 'RAS-48213', 'RMF-48213']) {
+    const s = fightAt(code, [1]); s.hp = s.maxHp = 99; s.fight.burn = 5;
+    const ev = D.endTurn(s);
+    assert.deepEqual(ev.find((e) => e.k === 'burned'), { k: 'burned', n: 5, left: 4 }, code);
+    assert.deepEqual([s.fight.hp, s.fight.burn], [94, 4], code);
+  }
+  // The Torch's share never tops the burn left (so the Fire Sword's cap stays 5 + what the Torch still burns).
+  let s = fightAt('RSN-48213', [6]); s.hp = s.maxHp = 99;
+  D.place(s, 0, gi(s, 'torch'));
+  for (const want of [1, 0]) { D.endTurn(s); assert.deepEqual([s.fight.burn, s.fight.torchB], [want, want]); }
+  // Rules 1 (R-, R3-, RZ-): burn stays.
+  for (const code of ['R-48213', 'R3-48213', 'RZ-48213']) {
+    s = fightAt(code, [1]); s.hp = s.maxHp = 99; s.fight.burn = 4;
+    assert.deepEqual(D.endTurn(s).find((e) => e.k === 'burned'), { k: 'burned', n: 4 }, code);
+    assert.equal(s.fight.burn, 4, code);
+  }
+});
+
+test('v1.26.0 tuning: Herbs heals the die, Herbs+ the die +1 twice a turn; rules 1 as before', () => {
+  const herbs = (code, up, dice) => { const s = fightAt(code, dice); s.gear.push({ id: 'herbs', up }); s.maxHp = 50; s.hp = 10; return s; };
+  let s = herbs('RSN-48213', false, [2, 3]);
+  const h = gi(s, 'herbs');
+  assert.deepEqual(D.place(s, 0, h).ev, [{ k: 'heal', n: 2 }]);
+  assert.ok(D.why(s, 1, h), 'once a turn');
+  s = herbs('RAS-48213', true, [2, 3]);
+  assert.deepEqual(D.place(s, 0, gi(s, 'herbs')).ev, [{ k: 'heal', n: 3 }]);
+  assert.deepEqual(D.place(s, 1, gi(s, 'herbs')).ev, [{ k: 'heal', n: 4 }], 'Herbs+: twice a turn');
+  s = herbs('R-48213', false, [2]);
+  assert.deepEqual(D.place(s, 0, gi(s, 'herbs')).ev, [{ k: 'heal', n: 3 }], 'rules 1: the die +1');
+  assert.equal(D.cardText({ id: 'herbs' }), 'Heal X');
+  assert.equal(D.cardText({ id: 'herbs' }, null, s), 'Heal X+1');
+  assert.equal(D.cardText({ id: 'herbs', up: true }, null, s), 'Heal X+1, twice a turn');
+  assert.equal(D.offerText({ t: 'gear', id: 'herbs' }).text, '1\u20133: Heal X.');
+  assert.equal(D.offerText({ t: 'gear', id: 'herbs' }, s).text, '1\u20133: Heal X+1.');
+  assert.equal(D.offerText({ t: 'up', id: 'herbs' }).text, 'Heal X+1, twice a turn.');
+});
+
+test('v1.26.0 tuning: a thrown Long Sword is back 3 turns later (thrown on turn t, usable on turn t + 3)', () => {
+  const s = fightAt('RLN-48213', [1], 'rat', 0); s.hp = s.maxHp = 99;
+  const t0 = s.fight.turn;
+  assert.deepEqual(D.place(s, 0, 0).ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }]);
+  assert.equal(D.thrownLeft(s.fight, 0), 3);
+  for (const left of [2, 1]) {
+    D.endTurn(s);
+    assert.equal(s.fight.turn, t0 + 3 - left);
+    assert.equal(D.thrownLeft(s.fight, 0), left);
+    s.fight.dice[0].v = 3;
+    assert.equal(D.why(s, 0, 0), 'Long Sword is thrown. It is back in ' + left + (left === 1 ? ' turn.' : ' turns.'));
+  }
+  D.endTurn(s);
+  assert.equal(s.fight.turn, t0 + 3);
+  assert.equal(D.thrownLeft(s.fight, 0), 0);
+  s.fight.dice[0].v = 3;
+  assert.equal(D.why(s, 0, 0), '');
+  assert.equal(D.place(s, 0, 0).ok, true);
+  // A save from before v1.26.0 (true): gone for the fight, as it was.
+  s.fight.thrown[0] = true;
+  assert.equal(D.thrownLeft(s.fight, 0), 99);
+  s.fight.dice.push({ v: 2, on: -1 });
+  assert.equal(D.why(s, s.fight.dice.length - 1, 0), 'Long Sword is thrown. It is gone for this fight.');
 });

@@ -106,7 +106,8 @@ let gb = '<p class="note">Rare: a Warrior elite drops it already +. An Archer ke
   'Defense blocks, dodges, heals or slows the foe, ' + tyOne('util') + 'Utility changes or saves dice or boosts the next hit. A card can be two. ' +
   'v1.26.0 Mage: a spell takes no die (Takes = its mana cost); a Mage keyed chest gives Mage rare cards, a Mage elite gives them +.</p>' +
   table(['Card', 'Type', 'Takes', 'Does', 'Uses', 'Takes +', 'Does +', 'Where'],
-    gearIds.map((id) => [name(id), tyCell(id), takes(id), esc(does(id)), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
+    // v1.26.0: a card whose base differs under rules 1 (Herbs) says so.
+    gearIds.map((id) => [name(id), tyCell(id), takes(id), esc(does(id)) + (C[id].r1 ? '<div class="sub">Rules 1: ' + esc(D.cardText({ id: id }, null, { rules: 1 })) + '</div>' : ''), esc(uses(id)), takes(id, 1), esc(does(id, 1)),
       where(id).map((w) => '<span class="tag' + (/rare/.test(w) ? ' rare' : '') + '">' + esc(w) + '</span>').join(' ')]));
 if (D.MAGIC) {
   gb += '<h3>' + ic(C.magic ? C.magic.icon : '') + 'Magic Quiver arrows</h3>' + table(['Die', 'Arrow', 'Does'],
@@ -133,7 +134,7 @@ stRows.push([ic('mana') + 'Mana', 'You (Mage)', 'Dice in the Mana Well add their
 stRows.push([ic('aura') + 'Aura', 'You (Mage)', 'The Mage\u2019s block: soaks up hits, stays between turns, ' + D.AURA_MAX + ' at most (Still Mind ' + D.AURA_CALM + '), 0 each fight. Block from a shared card is half as much Aura. Thick Boots and Iron Skin give their full number as Aura.']);
 stRows.push([ic('chill') + 'Cold Hand', 'Foe', esc(does('chill')) + '. A guard or other move waits for the next attack.']);
 stRows.push([ic('mirror') + 'Mirror', 'You (Mage)', 'The foe\u2019s next hit goes back at it, and you take none of it.']);
-stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health each turn. Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top).']);
+stRows.push([ic('fire') + 'Burn', 'Foe', 'Loses its burn in health at the end of your turn; then burn drops by ' + D.BURN_FADE + ' (rules 2 and 3; rules 1 keeps it). Torch: ' + esc(does('torch')) + '. Fire Sword burn stops at ' + D.FIRE_MAX + ' (Torch can go on top); what would go past it hits at once.']);
 stRows.push([ic('corrode') + 'Corrode', 'Foe', 'Every hit it takes deals 1 more per stack, up to ' + D.CORRODE_MAX + '. From the Acid Bow and acid arrows.']);
 if (C.trap) stRows.push([ic('trap') + 'Weak (foe)', 'Foe', esc(does('trap'))]);
 stRows.push([ic('up') + 'Fury', 'You (Warrior, rules 2)', 'Each foe hit that gets past your block gives +1, up to ' + D.FURY_MAX + '. Your next attack card (any card with the Attack type, the sword too; Thorn Shield counts) deals that much more, then Fury is 0. It starts at 0 each fight. A code with no letter (rules 1) has no Fury.']);

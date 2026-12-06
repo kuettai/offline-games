@@ -342,16 +342,17 @@
             <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die as damage.</td></tr>
             <tr><th data-card="shield">Shield</th><td>1–3</td><td>Block that much of the next hit.</td></tr>
             <tr><th data-card="cleaver">Cleaver</th><td>2+</td><td>Cut a die in two (a 5 gives a 2 and a 3).</td></tr>
-            <tr><th data-card="torch">Torch</th><td>6</td><td>The foe burns 2 every turn. Once a fight.</td></tr>
+            <tr><th data-card="torch">Torch</th><td>6</td><td>The foe burns 2 more. Once a fight.</td></tr>
           </tbody>
         </table>
+        <p class="muted" id="howto-burn"><b>Burn</b> hurts the foe at the end of your turn, then drops by 1 (burn 5: the foe loses 5, then it is 4). On a code with no weapon letter (R-48213) burn does not drop.</p>
         <table class="utable" aria-label="Starting weapons">
           <thead><tr><th>Weapon</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
             <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die. +: deal 1 more. ++: deal 2 more.</td></tr>
             <tr><th data-card="dual">Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 2. ++: takes 1–5.</td></tr>
-            <tr><th data-card="long">Long Sword</th><td>1–5</td><td>Deal the die and block the rest of 5 (a 4 deals 4, blocks 1; a 5 blocks 0). A 1 is thrown instead: deal 6 and dodge every hit this turn, but it is gone for the rest of the fight (no block). +: the rest of 6. ++: the rest of 7.</td></tr>
-            <tr><th data-card="fire">Fire Sword</th><td>even</td><td>The foe burns half the die every turn (a 4 burns 2). +: takes any die, burns half +1. ++: half +2. It lifts burn to 5 at most.</td></tr>
+            <tr><th data-card="long">Long Sword</th><td>1–5</td><td>Deal the die and block the rest of 5 (a 4 deals 4, blocks 1; a 5 blocks 0). A 1 is thrown instead: deal 6 and dodge every hit this turn (no block). It comes back 3 turns later: thrown on turn 2, you can use it again on turn 5. The card shows "Back in" and the turns left. +: the rest of 6. ++: the rest of 7.</td></tr>
+            <tr><th data-card="fire">Fire Sword</th><td>even</td><td>Burn half the die (a 4 burns 2). +: takes any die, burns half +1. ++: half +2. It lifts burn to 5 at most; what would go past 5 hits the foe at once instead (burn 5 and a 6: hit 3).</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Your starting weapon is yours for the run.</b> It is always your first card: you cannot move it, drop it or swap it. Beat the floor 1 boss and it becomes + (Sword+); beat the floor 2 boss and it becomes ++. Camps never offer to upgrade it.</p>
@@ -386,9 +387,9 @@
           <tbody>
             <tr><th data-card="quick">Quick Shot</th><td>1–2</td><td>Hit for the die +3, twice. +: takes 1–3.</td></tr>
             <tr><th data-card="cloak">Cloak</th><td>4–5</td><td>Block the die +3 of the next hit. +: takes 3–5.</td></tr>
-            <tr><th data-card="firearrow">Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and the foe burns 2 every turn. +: burns 3. It lifts burn to 5 at most.</td></tr>
+            <tr><th data-card="firearrow">Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and burn 2. +: burn 3. It lifts burn to 5 at most.</td></tr>
             <tr><th data-card="mark">Mark</th><td>any</td><td>Your next hit deals 4 more (any card). +: 5 more.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die +1. +: twice a turn.</td></tr>
+            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die. +: heal the die +1, twice a turn.</td></tr>
             <tr><th data-card="split">Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests 1 turn: not next turn, ready the turn after. +: the copy is 1 higher.</td></tr>
             <tr><th data-card="sling">Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
           </tbody>
@@ -439,7 +440,7 @@
             <tr><th data-card="barrier">Barrier</th><td>5 mana</td><td>+7 Aura. +: +9 Aura.</td></tr>
             <tr><th data-card="focus">Focus</th><td>any die</td><td>Add the die +2 as mana. Once a turn. +: the die +3.</td></tr>
             <tr><th data-card="siphon">Siphon</th><td>4 mana</td><td>Deal 3 and heal 2. +: deal 4, heal 3.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die +1. +: twice a turn.</td></tr>
+            <tr><th data-card="herbs">Herbs</th><td>1–3</td><td>Heal the die. +: heal the die +1, twice a turn.</td></tr>
           </tbody>
         </table>
         <p class="muted">A keyed chest gives rare cards; an elite gives them with their + already on:</p>
@@ -466,7 +467,7 @@
           <tbody id="howto-levels"></tbody>
         </table>
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 2 fights won on floor 1, 3 on floors 2 and 3. You roll 4 dice at every level.</p>
-        <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its staff: RMF-48213 is the Fire Staff. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before. Mage codes always play the new rules.</p>
+        <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its staff: RMF-48213 is the Fire Staff. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage codes always play the new rules.</p>
         <button class="btn" id="practice" type="button">Practice fight</button>
       </div>
     </details>

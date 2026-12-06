@@ -33,6 +33,11 @@
   D.L4_ELITE_HIT = 2;     // level 4+: elites hit this much more
   D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 5: a boss gets up once more
   D.FIRE_MAX = 5;           // the Fire Sword lifts burn to 5 at most (Torch burn can go on top)
+  // v1.26.0 tuning: burn the Fire Sword would add past the cap hits at once (D.place); rules 2+: after
+  // burn ticks at the end of a turn it drops by D.BURN_FADE (D.endTurn); a thrown Long Sword is back
+  // D.THROW_BACK turns later (thrown on turn t: usable again on turn t + 3).
+  D.BURN_FADE = 1;
+  D.THROW_BACK = 3;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
@@ -99,8 +104,8 @@
   D.WEAPONS = [
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
     { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs 1 on each hit.' },
-    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit.' },
-    { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, rule: 'Takes an even die. Burn half of it each turn.' }
+    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 3 turns later.' },
+    { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
   ];
   D.WEAPONS.forEach(function (w) { w.cls = 'warrior'; });
   // ---- classes (v1.23.0) ----
@@ -203,7 +208,8 @@
     spear:    { name: 'Spear', icon: 'spear', kind: 'atk', need: 'even', text: 'Deal {v}+2 damage', up: { add: 2, text: 'Deal {v}+4 damage' } },
     bow:      { name: 'Bow', icon: 'bow', kind: 'atk', need: 'odd', text: 'Deal {v}+2 damage', up: { add: 2, text: 'Deal {v}+4 damage' } },
     buckler:  { name: 'Buckler', icon: 'buckler', kind: 'def', need: [4, 6], text: 'Block that much', up: { need: [3, 6] } },
-    herbs:    { name: 'Herbs', icon: 'leaf', kind: 'def', need: [1, 3], text: 'Heal {v}+1', up: { per: 2, text: 'Heal {v}+1, twice a turn' } },
+    // v1.26.0 tuning: Herbs heals the die, Herbs+ the die +1 twice a turn. r1: the base card under rules 1 (R- codes), as before.
+    herbs:    { name: 'Herbs', icon: 'leaf', kind: 'def', need: [1, 3], text: 'Heal {v}', up: { per: 2, add: 1, text: 'Heal {v}+1, twice a turn' }, r1: { add: 1, text: 'Heal {v}+1' } },
     coin:     { name: 'Lucky Coin', icon: 'coin', kind: 'util', need: [1, 3], text: 'Roll a low die again', up: { need: [1, 4] } },
     stone:    { name: 'Whetstone', icon: 'stone', kind: 'util', need: [1, 5], text: 'Add 1 to the die', up: { add: 1, text: 'Add 2 to the die' } },
     net:      { name: 'Net', icon: 'net', kind: 'def', need: [5, 6], once: true, text: 'Foe skips its next move', up: { need: [4, 6] } },
@@ -215,9 +221,10 @@
     // floor 2 boss (up2: the ++'s changes, on top of up). Camps never offer it.
     dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 2' }, up2: { need: [1, 5] } },
     // v1.25.0 Long Sword: the die and the block add up to tot (5; +: 6; ++: 7). A 1 is thrown instead (no block).
-    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits',
-      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits' } },
-    fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v} each turn', up: { need: [1, 6], text: 'Burn half of {v} +1 each turn' }, up2: { text: 'Burn half of {v} +2 each turn' } },
+    // v1.26.0 tuning: the thrown sword is back 3 turns later (D.THROW_BACK).
+    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns',
+      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' } },
+    fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v}; past 5, hits instead', up: { need: [1, 6], text: 'Burn half of {v} +1; past 5, hits instead' }, up2: { text: 'Burn half of {v} +2; past 5, hits instead' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
     short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}, twice a turn', up: { per: 3, text: 'Deal {v}, three times a turn' }, up2: { add: 1, text: 'Deal {v}+1, three times a turn' } },
     // v1.24.0 Long Bow: dice the same turn make one shot (many). See D.LB_MORE. v1.25.0: 3 dice at most (per),
@@ -310,8 +317,10 @@
   // g.up: false, true (+) or 2 (++, v1.25.0: only a starting weapon, after the floor 2 boss).
   function upLv(g) { return g.up === 2 && CARDS[g.id].up2 ? 2 : g.up ? 1 : 0; }
   D.upLv = upLv;
-  function cardOf(g) {
+  // s (optional): the run, for its rules (a card's r1: its base form under rules 1). None: D.RULES_NOW.
+  function cardOf(g, s) {
     var c = CARDS[g.id], lv = upLv(g), u = {}, k;
+    if (!lv && c.r1 && (s ? s.rules || 1 : D.RULES_NOW) < 2) for (k in c.r1) u[k] = c.r1[k];
     if (lv) for (k in c.up) u[k] = c.up[k];
     if (lv === 2) for (k in c.up2) u[k] = c.up2[k];
     return { id: g.id, up: !!g.up, lv: lv, name: c.name + (lv === 2 ? '++' : lv ? '+' : ''), icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
@@ -350,8 +359,8 @@
     return v >= need[0] && v <= need[1];
   };
   // What a card says now: {v} becomes the die on it, or stays as the letter.
-  D.cardText = function (g, v) {
-    var c = cardOf(g);
+  D.cardText = function (g, v, s) {
+    var c = cardOf(g, s);
     return c.text.replace(/\{v\}/g, v == null ? 'X' : String(v));
   };
 
@@ -723,7 +732,7 @@
     if (f.freeze > 0) {
       f.freeze--;
       var can = [];
-      s.gear.forEach(function (g, c) { if (!(f.thrown && f.thrown[c]) && !(cardOf(g).once && f.spent[c]) && !CARDS[g.id].staff) can.push(c); });   // a staff takes nothing to freeze
+      s.gear.forEach(function (g, c) { if (!D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c]) && !CARDS[g.id].staff) can.push(c); });   // a staff takes nothing to freeze
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
     if (!f.fixed) s.snapTurn = snap(s);
@@ -834,11 +843,12 @@
     var f = s.fight, die = f && f.dice[d], g = s.gear[c];
     if (!die || !g) return 'No such die or card.';
     if (die.on >= 0) return 'That die is used.';
-    var cd = cardOf(g);
+    var cd = cardOf(g, s);
     if (cd.spell) return cd.name + ' is a spell: it takes no die. Tap it to cast.';
     if (cd.staff) return 'The ' + cd.name + ' takes no die. It works all the time.';
     if (cd.once && f.spent[c]) return cd.name + ' works once a fight.';
-    if (f.thrown && f.thrown[c]) return cd.name + ' is thrown. It is gone for this fight.';
+    var back = D.thrownLeft(f, c);
+    if (back) return cd.name + ' is thrown. ' + (back > D.THROW_BACK ? 'It is gone for this fight.' : 'It is back in ' + back + (back === 1 ? ' turn.' : ' turns.'));
     if (f.frozen === c) return cd.name + ' is frozen this turn.';
     var rest = D.coolLeft(f, c);
     if (rest) return cd.name + ' is ready again in ' + rest + (rest === 1 ? ' turn.' : ' turns.');
@@ -849,6 +859,12 @@
     return '';
   };
 
+  // Turns until a thrown Long Sword is back (v1.26.0); 0 = in hand. A save from before v1.26.0 has true: gone for the fight (99).
+  D.thrownLeft = function (f, c) {
+    var t = f && f.thrown && f.thrown[c];
+    if (!t) return 0;
+    return t === true ? 99 : t > f.turn ? t - f.turn : 0;
+  };
   // Turns until a resting card (Dodge, Trap) is ready again; 0 = ready.
   D.coolLeft = function (f, c) { return f && f.cd && f.cd[c] > f.turn ? f.cd[c] - f.turn : 0; };
   // Prism Quiver (v1.25.0): the numbers an aimed die can be (its own, 1 up, 1 down; 1-6), or [] if none.
@@ -934,7 +950,7 @@
   D.place = function (s, d, c) {
     var why = D.why(s, d, c);
     if (why) return { ok: false, msg: why };
-    var f = s.fight, die = f.dice[d], v = die.v, cd = cardOf(s.gear[c]), ev = [], id = cd.id;
+    var f = s.fight, die = f.dice[d], v = die.v, cd = cardOf(s.gear[c], s), ev = [], id = cd.id;
     die.on = c;
     f.uses[c] = (f.uses[c] || 0) + 1;
     if (cd.once) f.spent[c] = true;
@@ -975,9 +991,10 @@
     }
     else if (id === 'long') {
       if (v === 1) {
-        // A 1 (v1.25.0: on every Long Sword, was the + only): thrown like a javelin. 6 damage, no hit lands this turn, gone for the fight.
+        // A 1 (v1.25.0: on every Long Sword, was the + only): thrown like a javelin. 6 damage, no hit lands this turn.
+        // v1.26.0 tuning: back D.THROW_BACK turns later (thrown on turn t: usable on turn t + 3; was gone for the fight).
         f.thrown = f.thrown || {};
-        f.thrown[c] = true;
+        f.thrown[c] = f.turn + D.THROW_BACK;
         f.dodge = true;
         ev.push({ k: 'dmg', n: hitFoe(f, 6 + edge) });
         ev.push({ k: 'throw' });
@@ -991,8 +1008,10 @@
     }
     else if (id === 'fire') {
       // Burn stacks, but the Fire Sword never lifts it past D.FIRE_MAX (balance; the Torch's 2 can go on top).
-      var bn = Math.max(0, Math.min(Math.floor(v / 2) + cd.lv + edge, D.FIRE_MAX + (f.torchB || 0) - f.burn));
+      // v1.26.0 tuning: the burn past the cap is a hit at once (block, Weak, Corrode, Mark and Fury as any hit).
+      var fw = Math.floor(v / 2) + cd.lv + edge, bn = Math.max(0, Math.min(fw, D.FIRE_MAX + (f.torchB || 0) - f.burn));
       f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn });
+      if (fw > bn) ev.push({ k: 'dmg', n: hitFoe(f, fw - bn), spill: fw - bn });
     }
     else if (id === 'shield' || id === 'buckler') { var bk = addBlock(s, f, v); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
     else if (id === 'cleaver') {
@@ -1003,7 +1022,7 @@
     else if (id === 'daggers') ev.push({ k: 'dmg', n: hitFoe(f, v * 2) });
     else if (id === 'hammer') ev.push({ k: 'dmg', n: hitFoe(f, v + 3) });
     else if (id === 'spear' || id === 'bow') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) });
-    else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, v + 1) });
+    else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, v + cd.add) });   // cd.add: 1 under rules 1 and on Herbs+ (v1.26.0)
     else if (id === 'coin') {
       f.rr++;
       f.dice.push({ v: f.fixed ? ((v % 6) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 50 + f.rr, f.rr), on: -1, from: d });
@@ -1191,9 +1210,9 @@
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
     var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null;
-    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0, fy = 0, out0 = [];
+    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0, fy = 0, out0 = [], spill = 0;
     r.ev.forEach(function (e) {
-      if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; }
+      if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; if (e.spill) spill = e.spill; }
       else if (e.k === 'block') blk += e.n; else if (e.k === 'burn') burn += e.n; else if (e.k === 'throw') thrown = true;
       else if (e.k === 'corrode') cor = e.n;
       else if (e.k === 'nocked') nk = e.n;
@@ -1220,12 +1239,13 @@
     else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
     else if (id === 'quick') out.push((v + D.TUNE.quick) + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
     else if (id === 'trap') out.push('Foe Weak 2');
+    else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
-    else if (thrown) out.push('Throw: ' + dmg + ', dodge all hits');
+    else if (thrown) out.push('Throw: ' + dmg + ', dodge all, back in ' + D.THROW_BACK);
     else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
     if (blk || (clumsy && r.ev.some(function (e) { return e.k === 'block'; }))) out.push('block ' + blk + (clumsy ? ' (Clumsy \u22121)' : ''));
     r.ev.forEach(function (e) { if (e.k === 'aura') out.push('Aura +' + e.n); });
-    if (burn) out.push('burn +' + burn);
+    if (burn && !spill) out.push('burn +' + burn);
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
     if (id === 'nock') out.push('next shot +' + (1 + D.card(t.gear[c]).add));
@@ -1282,8 +1302,10 @@
     if (f.burn) {
       var b = Math.min(f.burn, f.hp);
       f.hp -= b;
-      ev.push({ k: 'burned', n: b });
-      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
+      if (f.hp <= 0) { ev.push({ k: 'burned', n: b }); winFight(s, ev); if (s.phase !== 'fight') return ev; }
+      // v1.26.0 tuning (rules 2+): burn drops by 1 after it ticks. The Torch's share never tops the burn left.
+      else if ((s.rules || 1) >= 2) { f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn); ev.push({ k: 'burned', n: b, left: f.burn }); }
+      else ev.push({ k: 'burned', n: b });
     }
     // v1.26.0 Brace: each unused die is 1 block for this move (the Mage: 1 Aura for every 2, kept as Aura).
     if (has(s, 'brace')) {
@@ -1415,10 +1437,11 @@
     if (c.staff) return 'staff';
     return D.needText(c.need);
   };
-  D.offerText = function (o) {
-    if (o.t === 'gear') { var g = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare gear' : CARDS[o.id].spell ? 'New spell' : 'New gear', name: cardOf(g).name, text: D.costText(g) + ': ' + D.cardText(g) + '.', icon: CARDS[o.id].icon }; }
+  // s (optional): the run, for card text that differs by rules (Herbs under rules 1).
+  D.offerText = function (o, s) {
+    if (o.t === 'gear') { var g = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare gear' : CARDS[o.id].spell ? 'New spell' : 'New gear', name: cardOf(g).name, text: D.costText(g) + ': ' + D.cardText(g, null, s) + '.', icon: CARDS[o.id].icon }; }
     if (o.t === 'up') {
-      var c = CARDS[o.id], a = cardOf({ id: o.id }), b = cardOf({ id: o.id, up: true }), t;
+      var c = CARDS[o.id], a = cardOf({ id: o.id }, s), b = cardOf({ id: o.id, up: true }, s), t;
       if (a.spell && a.cost !== b.cost && a.text === b.text) t = 'Costs ' + b.cost + ' mana now, not ' + a.cost + '.';
       else if (JSON.stringify(a.need) !== JSON.stringify(b.need)) t = 'Takes ' + D.needText(b.need) + ' now, not just ' + D.needText(a.need) + '.';
       else t = D.cardText({ id: o.id, up: true }) + '.';
