@@ -844,7 +844,7 @@ async function drag(page, from, to) {
     const aimed = s.fight.dice.findIndex((x) => x.aim);
     check(aimed >= 0 && s.fight.dice[aimed].v === 6 && await page.locator('#tray .die.aimed').count() === 1, 'next turn: the aimed 6 is back in the tray, marked');
     // Dodge: a 6 makes one hit of the next move miss ("Dodged!"), then it rests 2 turns.
-    await setRun(`s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.pBlock = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.cd = {}; s.fight.aimV = null; s.fight.aimed = false;`);
+    await setRun(`s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false; s.fight.pBlock = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 1, on: -1 }, { v: 3, on: -1 }]; s.fight.cd = {}; s.fight.aimV = null; s.fight.aimed = false;`);   // v1.33.0: a 1 on the split Trap is Weak 2
     const hpD = (await S()).hp;
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="1"]');
     check((await page.textContent('#me-fx')).includes('Duck ready'), 'Duck ready chip');
@@ -1380,7 +1380,8 @@ async function drag(page, from, to) {
     check(mu && mu.t === 'Mute 1' && /half mana/.test(mu.l) && /Mute next turn/.test(await p.textContent('#msg')), W + ' px the Mute chip shows by your health ' + JSON.stringify(mu));
     await mset(`s.fight.dice = [{ v: 4, on: -1 }]; s.fight.mana = 0;`);
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Mana +2 (Mute: half)', W + ' px Mute: the well preview is half');
+    const mw = (await MS()).gear[0].dn ? 2 : 3;   // v1.33.0: a 4 (Oak Well: +1, not at Oak Well-), half, round up
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Mana +' + mw + ' (Mute: half)', W + ' px Mute: the well preview is half (round up): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
     await mshot('v126-mute');
     // A Mage fight won: Mage reward cards, tinted purple, with mana costs.
     await mplay('RMO-00042');
@@ -2025,8 +2026,8 @@ async function drag(page, from, to) {
       }
     }
     // A real tap on a room through the art picks it and redraws the map: the same art comes back
-    // (drawn once a floor). Floor 3, standing on the start room, two ways up.
-    await p.evaluate(() => { const s = window.__dice.get(); s.at = 0; s.path[2] = [0]; s.cleared[2] = [0]; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    // (drawn once a floor). Floor 3, standing on the start room, two ways up (a key: a chest room is open too).
+    await p.evaluate(() => { const s = window.__dice.get(); s.at = 0; s.path[2] = [0]; s.cleared[2] = [0]; s.keys = Math.max(s.keys || 0, 1); localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
     await p.reload();
     if (await p.isVisible('#resume')) await p.click('#resume');
     await p.waitForSelector('#map.on');
