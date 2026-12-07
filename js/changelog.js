@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.35.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.36.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.36.0', date: '2026-12-07', items: [
+      'Pip Climb: fewer look-alike cards. Hide Coat takes odd dice: block +1, Grudge +1. Bramble Wall 5\u20136: Thorns stop fading.',
+      'Pip Climb Archer: Smoke Bomb takes 1\u20132. Mark (4+): your next hit deals double. High Arrow hits 4, three times.',
+      'Pip Climb Archer: Forked Arrow odd goes through Guard. Cloak blocks the die +2 and makes the foe Weak 1.',
+      'Pip Climb: Moon Charm (Mage) deals the die and gives Shock +1. Twin Daggers deal the die +2 and give Fury +1.'
+    ] },
     { version: 'v1.35.0', date: '2026-12-07', items: [
       'Pip Climb Herbs is a potion now, not a card. Tap the green leaf: heal 5. 2 uses a floor, back on each new floor. Herbs+ gives 3.',
       'Pip Climb: a boss won heals you to full. An elite won heals 10. Level 3+: a boss heals to 80%, an elite 7. A fight heals nothing (+2 max health).',

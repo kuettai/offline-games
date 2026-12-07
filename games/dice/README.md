@@ -155,12 +155,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.MART_IDS3` (the old list + Brace at the end), so rules 1 and 2 artifact draws are unchanged.
 - **Archer rewards** (v1.23.0): Archer runs draw from their own pools; Warrior runs keep `D.POOL` / `D.RARE`, so Warrior codes
   give the same rewards (pinned in logic-dice). `D.APOOL` (fights): Quick Shot (1-2: hit die+3 twice; +: 1-3), Cloak (4-5:
-  block die+3; +: 3-5), Fire Arrow (even: ceil(die/2)+3, burn 2, burn cap `D.FIRE_MAX`; +: burn 3), Mark (any: the next hit
-  from any card +4, `f.mark`; +: +5), Herbs (shared), Split Arrow (any: the die back and a copy, then rests `D.COOL.split` 2,
+  block die+2, foe Weak 1 since v1.36.0; +: 3-5), Fire Arrow (even: ceil(die/2)+3, burn 2, burn cap `D.FIRE_MAX`; +: burn 3), Mark
+  (v1.36.0: 4+, the next hit from any card deals double, `f.markX`; +: 3+), Herbs (shared), Split Arrow (any: the die back and a copy, then rests `D.COOL.split` 2,
   i.e. skips a turn; +: copy +1), Sling Stone (any: deal 1, a hit, so Mark and Corrode count; `f.sling`: 1 more die next
   turn only, never more than 1; +: deal 2). `D.ARARE` (elites, upgraded; keyed chests, not): Volley (two dice, same number:
-  1st hits for itself, 2nd for itself +4, `f.vol`; +: +5), Smoke Bomb (5-6: every hit of the next move misses, `f.dodge`,
-  rests 2; +: 4-6), Big Quiver (a gear card, not an artifact: any die comes back next turn, a 2nd Aim, `f.aimV2`; +: +1),
+  1st hits for itself, 2nd for itself +4, `f.vol`; +: +5), Smoke Bomb (v1.36.0: 1-2: every hit of the next move misses, `f.dodge`,
+  rests 2; +: 1-3), Big Quiver (a gear card, not an artifact: any die comes back next turn, a 2nd Aim, `f.aimV2`; +: +1),
   Magic Quiver (any; `D.MAGIC`: 1-2 Steel Arrow 5 through Guard, 3-4 Fire Arrow ceil(die/2)+2 burn 2, 5-6 Acid Arrow 5
   Corrode +2; +: +1 damage each). Numbers in `D.TUNE` (tuned with the sim). None of these are bow shots (Nock, Oiled Edge,
   Wolf Tooth: bows only).
@@ -193,7 +193,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (`Restarts N`, read back by Paste), On this code. No score change. Time keeps running.
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
   Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
-  Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
+  Twin Daggers (1-3: deal it +2, Fury +1, twice; v1.36.0), Hammer (5+: +3), Spear (even: +2),
   Bow (odd: +2), Buckler (4+: block), Herbs (v1.31.0 card, any die, 2 a turn; a potion since v1.35.0, above;
   the card stays only for old saves, `D.herbsHeal`), Lucky Coin (1-3: roll
   again), Whetstone (1-5: +1), Net (5+: foe skips a move, once), Bomb (6: 12,
@@ -364,7 +364,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     `M.apply` puts the fitting ones on `s.pact`, read in dice.js by `P(s, key)` (hit `f.glass`, hpCut, chain, heavy / fewer, rr /
     rrHurt, gold, camp, bond / bondCut `f.bcut`, small, spellCut / wellPer, thornsX / blockCut, fury). The Pacts tab's respec drops
     pacts only. Balance: `node tools/dice-msim.js [codes] [levels] [jobs] [empty,full] [weapons] [pacts]` (REPORT-v1.33.0.md).
-  - **Split conversions** (`D.SPLIT_OLD`, numbers `D.SPLIT`, `splitFx`): Mark, Hammer, Nock, Hold Fast, Bramble Wall, Focus,
+  - **Split conversions** (`D.SPLIT_OLD`, numbers `D.SPLIT`, `splitFx`): Mark (one line again in v1.36.0), Hammer, Nock, Hold Fast, Bramble Wall, Focus,
     Taunt, Spear, Bow, Get Even, Trap (SPLIT-REVIEW.md top 10).
   - **Small asks**: Retry fight on the loss screen (`D.retryFight`, `s.lostSnap`, no limit, counts as a restart); All to Well
     (`D.allToWell` / `D.canAllWell`, Mage only); one Mirror at a time (`D.cantCast`); Resign run in Pause (`D.resign`, cause
@@ -379,6 +379,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   asides in brackets; a split card shows one line (the lit one, or the first); `artItems` and `#tsh-text` use `brief`; CSS
   puts the artifact lists, `#tsh-text`, the tree box names and split lines on one line; the pause button applies it at once.
   Also: the Hero tree opened from the cover with a paused run no longer sits under the pause screen (`show`).
+- **v1.36.0 near-twins** (GitHub issue #4; review: offline-apps-design/dedupe-v1.36/REVIEW.md). Cards that can be in one run
+  with the same die range and the same job now differ: Hide Coat (odd: block die +1, Grudge +1; +: +2), Smoke Bomb (1-2;
+  +: 1-3), Mark (4+: the next hit deals double, `f.markX`, `markX()` in `hitFoe` / `pierceFoe`; +: 3+; one line again, not in
+  `D.SPLIT_OLD`), High Arrow (total 9+: hit `D.DUO.high` 4 three times), Forked Arrow (odd: deal die +3 through Guard),
+  Moon Charm (1-4: deal die, Shock +1 for Arc this turn; +: +1), Twin Daggers (1-3: deal die +2, Fury +1, twice a turn),
+  Bramble Wall (5-6: block die, Thorns stop fading, `f.tkeep`; was Thorns +1). Never-meet twin with flavour: Cloak (block die +2, foe Weak 1).
 
 ## Files
 

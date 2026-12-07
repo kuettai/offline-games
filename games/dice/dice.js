@@ -278,7 +278,8 @@
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     cleaver:  { name: 'Cleaver', icon: 'split', kind: 'util', need: [2, 6], text: 'Cut a die in two', up: { per: 2, text: 'Cut a die in two, twice a turn' } },
     torch:    { name: 'Torch', icon: 'fire', kind: 'atk', need: [6, 6], once: true, text: 'Burn 2', up: { need: [5, 6] } },
-    daggers:  { name: 'Twin Daggers', icon: 'daggers', kind: 'atk', need: [1, 3], per: 2, text: 'Deal double, twice a turn', up: { need: [1, 4] } },
+    // v1.36.0 (#4): not 'deal double' (the Dual Swords' twin): deal it +2 and Fury +1 (Warrior rules 2+).
+    daggers:  { name: 'Twin Daggers', icon: 'daggers', kind: 'atk', need: [1, 3], per: 2, text: 'Deal {v}+2, Fury +1, twice a turn', up: { need: [1, 4] } },
     hammer:   { name: 'Hammer', icon: 'hammer', kind: 'atk', need: [5, 6], sx: [1, 5], lines: ['A 5: deal {v}+3', 'A 6: deal 6, foe Weak 2'], up: { need: [4, 6], lines: ['4\u20135: deal {v}+3', 'A 6: deal 6, foe Weak 2'] } },
     spear:    { name: 'Spear', icon: 'spear', kind: 'atk', types: ['atk', 'def'], need: 'even', sx: [4, 6], lines: ['4 or 6: deal {v}+2', 'A 2: block 2'], up: { add: 2, lines: ['4 or 6: deal {v}+4', 'A 2: block 4'] } },
     bow:      { name: 'Bow', icon: 'bow', kind: 'atk', types: ['atk', 'def'], need: 'odd', sx: [3, 6], lines: ['3 or 5: deal {v}+2', 'A 1: foe Weak 1'], up: { add: 2, lines: ['3 or 5: deal {v}+4', 'A 1: foe Weak 2'] } },
@@ -313,13 +314,13 @@
     nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2 now, or +1 next turn'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3 now, or +2 next turn'] } },
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
     quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
-    cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+3', up: { need: [3, 5] } },
+    cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+2, foe Weak 1', up: { need: [3, 5] } },   // v1.36.0 (#4): +3 -> +2, foe Weak 1
     firearrow: { name: 'Fire Arrow', icon: 'firearrow', kind: 'atk', need: 'even', text: 'Deal half of {v} +3, burn 2', up: { add: 1, text: 'Deal half of {v} +3, burn 3' } },
-    mark:     { name: 'Mark', icon: 'mark', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: your next hit +4', 'Even: your next 2 hits +2 each'], up: { add: 1, lines: ['Odd: your next hit +5', 'Even: your next 2 hits +3 each'] } },
+    mark:     { name: 'Mark', icon: 'mark', kind: 'util', need: [4, 6], text: 'Your next hit deals double', up: { need: [3, 6] } },   // v1.36.0 (#4): was Nock's twin (next hit +4 / +2 +2)
     split:    { name: 'Split Arrow', icon: 'splitarrow', kind: 'util', need: [1, 6], cool: true, rest: 1, text: 'Get {v} back, and a copy', up: { add: 1, text: 'Get {v} back, and a copy +1' } },
     sling:    { name: 'Sling Stone', icon: 'sling', kind: 'atk', types: ['atk', 'util'], need: [1, 6], text: 'Deal 1. +1 die next turn', up: { add: 1, text: 'Deal 2. +1 die next turn' } },
     volley:   { name: 'Volley', icon: 'volley', kind: 'atk', need: [1, 6], per: 2, two: true, text: '2 dice, same number: the 2nd hits +4', up: { add: 1, text: '2 dice, same number: the 2nd hits +5' } },
-    smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [5, 6], cool: true, text: 'Dodge every hit of the next move', up: { need: [4, 6] } },
+    smoke:    { name: 'Smoke Bomb', icon: 'smoke', kind: 'def', need: [1, 2], cool: true, text: 'Dodge every hit of the next move', up: { need: [1, 3] } },   // v1.36.0 (#4): 5-6 -> 1-2 (Duck takes the 6)
     quiver:   { name: 'Big Quiver', icon: 'quiver', kind: 'util', need: [1, 6], text: 'Keep {v} for next turn (a 2nd Aim)', up: { add: 1, text: 'Keep {v} for next turn, +1' } },
     magic:    { name: 'Magic Quiver', icon: 'magic', kind: 'atk', need: [1, 6], text: 'The die picks the arrow', up: { add: 1, text: 'The die picks the arrow, +1 damage' } },
     // ---- Mage (v1.26.0; v1.30.0 rework) ----
@@ -361,11 +362,11 @@
     taunt:    { name: 'Taunt', icon: 'taunt', kind: 'def', types: ['def', 'atk'], need: [1, 3], cool: true, sx: [1, 2], lines: ['1\u20132: the foe must attack next, Thorns +1', 'A 3: the foe must attack next, Grudge +1'], up: { need: [1, 4], add: 1, lines: ['1\u20132: the foe must attack next, Thorns +2', '3\u20134: the foe must attack next, Grudge +2'] } },
     // Guardian rewards (D.GPOOL, D.GRARE). Shown names after the name check: Hide Coat (design: Iron Skin, our own
     // artifact's name), Get Even (design: Spite), Hit Back (design: Retaliate).
-    hide:     { name: 'Hide Coat', icon: 'hide', kind: 'def', need: [4, 6], text: 'Block {v}+1', up: { need: [3, 6] } },
+    hide:     { name: 'Hide Coat', icon: 'hide', kind: 'def', need: 'odd', text: 'Block {v}+1, Grudge +1', up: { add: 1, text: 'Block {v}+2, Grudge +1' } },   // v1.36.0 (#4): was Buckler's twin (4-6: block +1)
     hold:     { name: 'Hold Fast', icon: 'hold', kind: 'def', need: [4, 6], sx: [1, 5], lines: ['4\u20135: block 3; up to 6 block you keep stays', 'A 6: block 5; up to 3 block you keep stays'], up: { need: [3, 6], lines: ['3\u20135: block 3; up to 6 block you keep stays', 'A 6: block 5; up to 3 block you keep stays'] } },
     spite:    { name: 'Get Even', icon: 'spite', kind: 'atk', need: [1, 4], sx: [1, 2], lines: ['1\u20132: deal {v} + half your Grudge (you keep it)', '3\u20134: deal {v}+2, Grudge +2'], up: { add: 1, lines: ['1\u20132: deal {v}+1 + half your Grudge (you keep it)', '3\u20134: deal {v}+3, Grudge +2'] } },
     retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 3 for each', up: { need: [1, 6] } },
-    bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], sx: [1, 4], lines: ['3\u20134: block {v}, Thorns +3', '5\u20136: block {v}, Thorns +1'], up: { add: 1, lines: ['3\u20134: block {v}, Thorns +4', '5\u20136: block {v}+1, Thorns +1'] } },
+    bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], sx: [1, 4], lines: ['3\u20134: block {v}, Thorns +3', '5\u20136: block {v}, Thorns stop fading'], up: { add: 1, lines: ['3\u20134: block {v}, Thorns +4', '5\u20136: block {v}+1, Thorns stop fading'] } },   // v1.36.0 (#4): 5-6 was block it, Thorns +1 (Tower's twin)
     unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } },
     // ---- v1.33.0 two-dice cards (duo): the 1st die waits on the card, the 2nd must make the pair with it; then the card
     // works with both (a: the 1st, b: the 2nd; {t}: their total). duo k: 'sum' (lo..hi total), 'pair' (same number),
@@ -375,14 +376,15 @@
     eight:    { name: 'Dead Eight', icon: 'eight', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 8, hi: 8 }, text: 'Total 8 exactly: deal 15', up: { duo: { k: 'sum', lo: 7, hi: 8 }, text: 'Total 7 or 8: deal 15' } },
     stair:    { name: 'Stair Cut', icon: 'stair', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: hit the higher +1, twice', up: { add: 1, text: 'Two in a row: hit the higher +2, twice' } },
     ladder:   { name: 'Ladder Shot', icon: 'ladder', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: deal the total +2, through Guard', up: { add: 2, text: 'Two in a row: deal the total +4, through Guard' } },
-    higharrow: { name: 'High Arrow', icon: 'higharrow', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 9, hi: 12 }, text: 'Total 9+: deal the total, Corrode +1', up: { duo: { k: 'sum', lo: 8, hi: 12 }, text: 'Total 8+: deal the total, Corrode +1' } },
+    higharrow: { name: 'High Arrow', icon: 'higharrow', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 9, hi: 12 }, text: 'Total 9+: hit 4, three times', up: { duo: { k: 'sum', lo: 8, hi: 12 }, text: 'Total 8+: hit 4, three times' } },   // v1.36.0 (#4): was Heave's twin (deal the total)
     sigil:    { name: 'Twin Sigil', icon: 'sigil', kind: 'util', need: [1, 6], duo: { k: 'pair' }, text: 'A pair: mana the total \u00d72, Aura 2', up: { add: 2, text: 'A pair: mana the total \u00d72, Aura 4' } },
     lowwall:  { name: 'Low Hedge', icon: 'lowwall', kind: 'def', types: ['def', 'atk'], need: [1, 6], duo: { k: 'sum', lo: 2, hi: 5 }, text: 'Total 5 or less: block 5, Thorns +2', up: { duo: { k: 'sum', lo: 2, hi: 6 }, text: 'Total 6 or less: block 5, Thorns +2' } },
     // ---- v1.33.0 split cards: one die, two effects by its value (lines: the two short lines the card shows) ----
     forkaxe:  { name: 'Fork Axe', icon: 'forkaxe', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3', 'Even: block {v}+2'], up: { add: 1, lines: ['Odd: deal {v}+4', 'Even: block {v}+3'] } },
     horn:     { name: 'Rally Horn', icon: 'horn', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: Fury +2', '1\u20133: block 3'], up: { add: 1, lines: ['A 4: Fury +3', '1\u20133: block 4'] } },
-    forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+2, Corrode +1', 'Even: deal {v}, foe Weak 1'], up: { add: 1, lines: ['Odd: deal {v}+3, Corrode +1', 'Even: deal {v}+1, foe Weak 1'] } },
-    moon:     { name: 'Moon Charm', icon: 'moon', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: mana {v}+2', 'Even: Aura {v}+2'], up: { add: 1, lines: ['Odd: mana {v}+3', 'Even: Aura {v}+3'] } },
+    forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3, through Guard', 'Even: deal {v}, foe Weak 1'], up: { add: 1, lines: ['Odd: deal {v}+4, through Guard', 'Even: deal {v}+1, foe Weak 1'] } },   // v1.36.0 (#4): odd was +2, Corrode +1 (the Acid Bow's twin)
+    // v1.36.0 (#4): was Focus's twin (odd: mana +2) and Ward's (even: Aura +2). Now one line: deal the die, Shock +1 (bot check: 'make it a 4' was only mana, ~0; Aura or Chill each turn, +20 or more).
+    moon:     { name: 'Moon Charm', icon: 'moon', kind: 'atk', need: [1, 4], text: 'Deal {v}, Shock +1', up: { add: 1, text: 'Deal {v}+1, Shock +1' } },
     spikebash: { name: 'Spike Bash', icon: 'spikebash', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: deal 4 + your Thorns', '1\u20133: Thorns {v}+1'], up: { add: 1, lines: ['A 4: deal 5 + your Thorns', '1\u20133: Thorns {v}+2'] } },
     fieldkit: { name: 'Field Kit', icon: 'fieldkit', kind: 'def', need: [1, 4], sx: 'odd', lines: ['Odd: heal half of {v}, round up', 'Even: block {v}+1'], up: { add: 1, lines: ['Odd: heal half of {v}, round up, +1', 'Even: block {v}+2'] } }   // v1.35.0: heal {v} -> half
   };
@@ -404,7 +406,7 @@
     { lo: 5, hi: 6, name: 'Acid Arrow', dmg: 2, corrode: 2, text: 'Deal 2, Corrode +2' }   // v1.33.0: deal 5 -> 2 (too strong)
   ];
   // v1.33.0 two-dice card numbers (tools/dice-sim.js tunes them): Dead Eight's hit, Low Hedge's block, Twin Luck's heal.
-  D.DUO = { eight: 15, lowwall: 5, luckHeal: 0 };   // bot check: Low Hedge 7 and Twin Luck heal 2 lifted empty-tree L0 wins ~3 pts
+  D.DUO = { eight: 15, lowwall: 5, luckHeal: 0, high: 4 };   // v1.36.0 high: High Arrow's 3 hits   // bot check: Low Hedge 7 and Twin Luck heal 2 lifted empty-tree L0 wins ~3 pts
   D.magicRow = function (v) { for (var i = 0; i < D.MAGIC.length; i++) if (v >= D.MAGIC[i].lo && v <= D.MAGIC[i].hi) return i; return -1; };
   D.CARDS = CARDS;
   D.START_GEAR = ['sword', 'shield', 'cleaver', 'torch'];
@@ -416,7 +418,7 @@
   // the Archer rare gear (not upgraded); an elite gives it upgraded. Warrior runs are unchanged.
   // Archer reward numbers (tuned with tools/dice-sim.js): extra damage a hit (Quick Shot, Fire Arrow),
   // extra block (Cloak), Mark's bonus, Sling Stone's damage.
-  D.TUNE = { quick: 3, fire: 3, cloak: 3, mark: 4, sling: 1, volley: 4 };
+  D.TUNE = { quick: 3, fire: 3, cloak: 2, mark: 4, sling: 1, volley: 4, dagger: 2, moon: 0 };   // v1.36.0 dagger: Twin Daggers' +; moon: Moon Charm's hit +
   D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked'];
   D.ARARE = ['volley', 'smoke', 'quiver', 'magic', 'higharrow'];
   // Mage runs (v1.26.0, APPEND ONLY): their own pools, like the Archer's (a keyed chest: rare, not upgraded).
@@ -1434,9 +1436,11 @@
   function markOf(f) { var m = f.mark || 0; f.mark = 0; if (f.mark2 && f.mark2.k > 0) { m += f.mark2.n; if (--f.mark2.k <= 0) f.mark2 = null; } return m; }
   // Fury (v1.25.0, Warrior rules 2): set by D.place on an attack card, added to its first hit only.
   function furyOf(f) { var u = f.furyOn || 0; f.furyOn = 0; return u; }
-  function hitFoe(f, n) { return dealt(f, dmgFoe(f, hitSize(f, n) + markOf(f) + furyOf(f))); }
+  function hitFoe(f, n) { return dealt(f, dmgFoe(f, markX(f, hitSize(f, n) + markOf(f) + furyOf(f)))); }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
-  function pierceFoe(f, n) { n = Math.min(f.hp, hitSize(f, n) + markOf(f) + furyOf(f)); f.hp -= n; return dealt(f, n); }
+  function pierceFoe(f, n) { n = Math.min(f.hp, markX(f, hitSize(f, n) + markOf(f) + furyOf(f))); f.hp -= n; return dealt(f, n); }
+  // v1.36.0 Mark: the next hit deals double (f.markX), then it is gone.
+  function markX(f, n) { if (!f.markX) return n; f.markX = false; return n * 2; }
   // Fire Arrow burn: lifts burn to D.FIRE_MAX at most, like the Fire Sword.
   // v1.32.0: the cap is the fight's (f.fireCap: a weapon tree), else D.FIRE_MAX.
   function fireCap(f) { return f.fireCap || D.FIRE_MAX; }
@@ -1591,7 +1595,10 @@
       f.dice.push(mkDie(a, dieSides(s, die), s, { from: d }), mkDie(b, dieSides(s, die), s, { from: d }));
       ev.push({ k: 'split', a: a, b: b });
     } else if (id === 'torch') { var tb2 = 2 + T(s, 'torch'); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
-    else if (id === 'daggers') ev.push({ k: 'dmg', n: hitFoe(f, v * 2) });
+    else if (id === 'daggers') {
+      ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.dagger) });
+      if (f.furyOk) { var df = f.fury || 0; f.fury = Math.min(D.furyMax(s), df + 1); if (f.fury > df) ev.push({ k: 'furyup', n: f.fury - df, total: D.furyDmg(s) }); }
+    }
     else if (id === 'hammer') ev.push({ k: 'dmg', n: hitFoe(f, v + 3) });
     else if (id === 'spear' || id === 'bow') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) });
     else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, Math.max(0, D.herbsHeal(cd, v, f.uses[c]) + T(s, 'herb') - cutAny(f))) });   // v1.32.0 Herbal (Mage tree)
@@ -1606,9 +1613,9 @@
     else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 12) });
     else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 1 + cd.add) }); }
     else if (id === 'quick') { var q1 = hitFoe(f, v + D.TUNE.quick), q2 = hitFoe(f, v + D.TUNE.quick); ev.push({ k: 'dmg', n: q1 + q2, hits: 2 }); }
-    else if (id === 'cloak') { var ck = addBlock(s, f, v + D.TUNE.cloak); ev.push({ k: 'block', n: ck, total: f.pBlock }); }
+    else if (id === 'cloak') { var ck = addBlock(s, f, v + D.TUNE.cloak); ev.push({ k: 'block', n: ck, total: f.pBlock }); weakFoe(f, 1, ev); }
     else if (id === 'firearrow') { ev.push({ k: 'dmg', n: hitFoe(f, Math.ceil(v / 2) + D.TUNE.fire) }); arrowBurn(f, 2 + cd.add, ev); }
-    else if (id === 'mark') { f.mark = Math.max(f.mark || 0, D.TUNE.mark + cd.add); ev.push({ k: 'mark', n: f.mark }); }
+    else if (id === 'mark') { f.markX = true; ev.push({ k: 'mark', x: true }); }
     else if (id === 'split') {
       f.dice.push(mkDie(v, dieSides(s, die), s, { from: d }), mkDie(Math.min(6, v + cd.add), dieSides(s, die), s, { from: d }));
       ev.push({ k: 'copy', a: v, b: Math.min(6, v + cd.add) });
@@ -1636,7 +1643,7 @@
     else if (id === 'eight') ev.push({ k: 'dmg', n: hitFoe(f, D.DUO.eight + bond) });
     else if (id === 'stair') { var st1 = hitFoe(f, Math.max(duoA, v) + 1 + cd.add + bond), st2 = hitFoe(f, Math.max(duoA, v) + 1 + cd.add); ev.push({ k: 'dmg', n: st1 + st2, hits: 2 }); }
     else if (id === 'ladder') ev.push({ k: 'dmg', n: pierceFoe(f, tot2 + 2 + cd.add), pierce: true });
-    else if (id === 'higharrow') { ev.push({ k: 'dmg', n: hitFoe(f, tot2) }); var hw = f.corrode || 0; f.corrode = Math.min(corCap(f), hw + 1); ev.push({ k: 'corrode', n: f.corrode - hw, total: f.corrode }); }
+    else if (id === 'higharrow') { var ha = hitFoe(f, D.DUO.high + bond), hb = hitFoe(f, D.DUO.high), hc = hitFoe(f, D.DUO.high); ev.push({ k: 'dmg', n: ha + hb + hc, hits: 3 }); }
     else if (id === 'sigil') {
       var sg = (duoA + v) * 2 + bond;
       if (f.mana != null) ev.push({ k: 'mana', n: addMana(f, sg), got: sg, total: f.mana });
@@ -1651,20 +1658,23 @@
       else ev.push({ k: 'block', n: addBlock(s, f, 3 + cd.add), total: f.pBlock });
     }
     else if (id === 'forked') {
-      if (odd) { ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) }); var fk = f.corrode || 0; f.corrode = Math.min(corCap(f), fk + 1); ev.push({ k: 'corrode', n: f.corrode - fk, total: f.corrode }); }
+      if (odd) ev.push({ k: 'dmg', n: pierceFoe(f, v + 3 + cd.add), pierce: true });
       else { ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) }); f.fweak = Math.max(f.fweak || 0, 1); ev.push({ k: 'trap', n: f.fweak }); }
     }
     else if (id === 'moon') {
-      if (odd && f.mana != null) { var mg = v + 2 + cd.add; ev.push({ k: 'mana', n: addMana(f, mg), got: mg, total: f.mana }); }
-      else if (odd) ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock });
-      else if (f.aura != null) ev.push({ k: 'aura', n: addAura(s, f, v + 2 + cd.add), total: f.aura });
-      else ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock });
+      // v1.36.0: the Mage's one die hit; Shock +1 feeds Arc this turn.
+      ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.moon + cd.add) });
+      if (f.mana != null) { f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock }); }
     }
     else if (id === 'spikebash') { if (v === 4) ev.push({ k: 'dmg', n: hitFoe(f, 4 + cd.add + (f.thorns || 0)) }); else thornsEv(f, v + 1 + cd.add, ev); }
     else if (id === 'fieldkit') { if (odd) ev.push({ k: 'heal', n: heal(s, Math.max(0, Math.ceil(v / 2) + cd.add - cutAny(f))) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
-    else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE[id] + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
+    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE.tower + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
+    else if (id === 'hide') {   // v1.36.0: odd, block it +1, Grudge +1
+      ev.push({ k: 'block', n: addBlock(s, f, v + D.GTUNE.hide + cd.add), total: f.pBlock });
+      if (f.grudge != null && !(f.mute > 0)) { var hg = addGrudge(s, f, 1); ev.push({ k: 'grudge', n: hg, total: f.grudge }); }
+    }
     else if (id === 'spiked' || id === 'bramble') {
       // v1.30.1 Spiked Shield: block spikedBlock, Thorns the die + spiked (+ cd.add).
       ev.push({ k: 'block', n: addBlock(s, f, (id === 'spiked' ? D.GTUNE.spikedBlock : v) + wb), total: f.pBlock });
@@ -1714,8 +1724,8 @@
   };
   // ---- v1.33.0: existing cards turned into split cards (SPLIT-REVIEW.md top 10). The die picks the line (D.splitLine). ----
   // Numbers: D.SPLIT (tools/dice-sim.js tunes them). A card with no lines plays the old way (the bot's old-card check).
-  D.SPLIT_OLD = ['hammer', 'spear', 'bow', 'trap', 'nock', 'mark', 'focus', 'taunt', 'hold', 'spite', 'bramble'];
-  D.SPLIT = { trapWeak: 1, trapCor: 1, trapTo: 0, trapRest: 1, trapTurns: 2, brambleHi: 0, hammerWeak: 2, spearBlock: 2, bowWeak: 1, markEven: 2, focusAura: 1, holdHi: 5, holdKeepHi: 3, spiteHi: 2, spiteGrudge: 2 };
+  D.SPLIT_OLD = ['hammer', 'spear', 'bow', 'trap', 'nock', 'focus', 'taunt', 'hold', 'spite', 'bramble'];   // v1.36.0: Mark is one line again
+  D.SPLIT = { trapWeak: 1, trapCor: 1, trapTo: 0, trapRest: 1, trapTurns: 2, hammerWeak: 2, spearBlock: 2, bowWeak: 1, focusAura: 1, holdHi: 5, holdKeepHi: 3, spiteHi: 2, spiteGrudge: 2 };
   function splitFx(s, f, c, cd, v, ev) {
     var id = cd.id, one = D.splitLine(id, v) === 0, X = D.SPLIT;
     if (id === 'hammer') { if (one) ev.push({ k: 'dmg', n: hitFoe(f, v + 3) }); else { ev.push({ k: 'dmg', n: hitFoe(f, 6) }); weakFoe(f, X.hammerWeak, ev); } }
@@ -1741,10 +1751,6 @@
       if (!f.nock || f.nock.n <= nb) f.nock = one ? { n: nb, until: f.turn + 1 } : { n: nb, until: f.turn + 1, drop: 1 };
       ev.push({ k: 'nock', n: f.nock.n, now: !one });
     }
-    else if (id === 'mark') {
-      if (one) { f.mark = Math.max(f.mark || 0, D.TUNE.mark + cd.add); ev.push({ k: 'mark', n: f.mark }); }
-      else { f.mark2 = { n: X.markEven + cd.add, k: 2 }; ev.push({ k: 'mark', n: f.mark2.n, two: true }); }
-    }
     else if (id === 'focus') {
       var fg = v + (one ? cd.sp : cd.sp - 1);
       ev.push({ k: 'mana', n: addMana(f, fg), got: fg, total: f.mana });
@@ -1767,8 +1773,11 @@
       }
     }
     else if (id === 'bramble') {
-      ev.push({ k: 'block', n: addBlock(s, f, v + (one ? 0 : X.brambleHi + cd.add)), total: f.pBlock });
-      thornsEv(f, one ? D.GTUNE.bramble + cd.add : 1, ev);
+      // v1.36.0: the 5-6 line: block it (+: +1), no Thorns, but your Thorns stop fading this fight (f.tkeep).
+      // Bot check: 'Thorns +1, no block' (and block 2-5) lost 8-15 points; block it is within 2 of v1.35.0.
+      ev.push({ k: 'block', n: addBlock(s, f, v + (one ? 0 : cd.add)), total: f.pBlock });
+      if (one) thornsEv(f, D.GTUNE.bramble + cd.add, ev);
+      if (!one) { f.tkeep = true; ev.push({ k: 'tkeep' }); }
     }
   }
   // v1.33.0 Cornered (pact): at half health or less your hits deal P corner more, above it 1 less (f.glass: with Glass Heart).
@@ -2020,7 +2029,7 @@
       // Through Shot (all of the shot through guard), Pinning Arrow (a shot of 10+: foe Weak, once a shot).
       if (!sh) {
         n = v + edge + (wo ? W(s, 'single') : 0);
-        var size = hitSize(f, n) + (f.mark || 0);
+        var size = (hitSize(f, n) + (f.mark || 0)) * (f.markX ? 2 : 1);   // v1.36.0 Mark: double
         f.lb[c] = { k: 1, shot: size, raw: n };
         ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n), shot: size, lb: 1, plus: 0 });
         sh = f.lb[c];
@@ -2065,7 +2074,7 @@
     else if (id === 'smoke') out.push('Dodge every hit of the next move');
     else if (id === 'split') out.push('Get ' + v + ' and ' + Math.min(6, v + D.card(t.gear[c]).add));
     else if (id === 'quiver') out.push('Keep ' + Math.min(6, v + D.card(t.gear[c]).add) + ' for next turn');
-    else if (id === 'mark') out.push(f.mark2 ? 'Next 2 hits +' + f.mark2.n + ' each' : 'Next hit +' + (D.TUNE.mark + D.card(t.gear[c]).add));
+    else if (id === 'mark') out.push('Next hit deals double');
     else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
@@ -2091,6 +2100,13 @@
     if (nk) out.push('Nock +' + nk);
     if (id === 'nock') out.push('next shot +' + (f.nock ? f.nock.n : 1) + (f.nock && f.nock.drop ? ' now, +' + (f.nock.n - f.nock.drop) + ' next turn' : ''));
     if (id === 'sling') out.push('+1 die next turn');
+    // v1.36.0: Hide Coat's Grudge, Cloak's Weak, Twin Daggers' Fury, Bramble Wall's no fading.
+    r.ev.forEach(function (e) {
+      if (e.k === 'grudge' && e.n > 0 && id === 'hide') out.push('Grudge +' + e.n);
+      else if (e.k === 'trap' && id === 'cloak') out.push('foe Weak ' + e.n);
+      else if (e.k === 'furyup' && id === 'daggers') out.push('Fury +' + e.n);
+      else if (e.k === 'tkeep') out.push('Thorns stop fading');
+    });
     if (fy && out.length) out[0] += ' (Fury +' + fy + ')';
     return out.join(', ');
   };
@@ -2191,7 +2207,7 @@
       if (f.hold) { f.keep = Math.min(f.pBlock, f.holdCap || D.GTUNE.holdMax); f.hold = false; f.holdCap = 0; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }   // v1.33.0 Hold Fast: a 6 keeps 3
       f.taunt = false; f.unb = false;
       // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
-      if (f.thorns > 0 && !W(s, 'noFadeT') && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
+      if (f.thorns > 0 && !W(s, 'noFadeT') && !f.tkeep && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
     }
     if (!D.DODGE_KEEP) f.evade = false;
     if (lost(s, f, ev)) return ev;

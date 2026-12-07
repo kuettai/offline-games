@@ -37,7 +37,8 @@ function guardian(s, f, it) {
   const spend = s.gear.some((g) => g.id === 'mace' || g.id === 'retaliate') ? 0.7 : s.gear.some((g) => g.id === 'spite') ? 0.35 : 0;
   const hits = hit ? it.x : 0, thornsNow = Math.min(f.hp, (f.thorns || 0) * hits);
   // Thorns left after this move still count a little (they fade by 1).
-  const later = Math.max(0, (f.thorns || 0) - 1) * 0.6;
+  // v1.36.0 Bramble Wall: Thorns that stop fading are worth a few more moves.
+  const later = f.tkeep ? (f.thorns || 0) * 0.9 : Math.max(0, (f.thorns || 0) - 1) * 0.6;
   let taunt = 0;
   if (f.taunt && it.taunt) {
     const g = D.intent(Object.assign({}, f, { taunt: false }));
@@ -56,7 +57,8 @@ function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
   return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
-    (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.mark2 ? f.mark2.n * f.mark2.k * 0.9 : 0) + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);   // v1.33.0 Mark (even): 2 hits
+    (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.markX ? 4 : 0) +   // v1.36.0 Mark: the next hit doubled (about 4)
+ (f.mark2 ? f.mark2.n * f.mark2.k * 0.9 : 0) + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);   // v1.33.0 Mark (even): 2 hits
 }
 // Aim: keep the unused die that fits your cards best (the highest one that fits any card).
 function aimLeft(s) {
@@ -158,10 +160,9 @@ function mageDice(s) {
     }
     const mo = ci('moon');
     if (mo >= 0) {
-      const od = free.find((d) => !D.why(s, d, mo) && f.dice[d].v % 2 === 1 && f.mana < D.manaMax(f));
-      const ev = free.find((d) => !D.why(s, d, mo) && f.dice[d].v % 2 === 0 && mageHit(s) > 0);
-      if (od != null) { D.place(s, od, mo); continue; }
-      if (ev != null) { D.place(s, ev, mo); continue; }
+      // v1.36.0 Moon Charm (deal the die, Shock +1): the lowest die that fits, once a turn.
+      const lo = free.slice().reverse().find((d) => !D.why(s, d, mo));
+      if (lo != null) { D.place(s, lo, mo); continue; }
     }
     if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
     if (hb >= 0) for (const d of free.slice().reverse()) {

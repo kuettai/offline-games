@@ -609,12 +609,13 @@
     if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
     else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
     if (f.nock) h += '<span class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
+    if (f.markX) h += '<span class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
     if (f.evade) h += '<span class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
     // v1.26.0 Mute (one turn) and the Mage's Mirror.
     if (f.mute > 0) h += '<span class="st-chip mute" title="' + esc(muteText(s)) + '" aria-label="Mute this turn: ' + esc(muteText(s)) + '">' + ic('mute') + 'Mute 1</span>';
     if (f.mirror) h += '<span class="st-chip good" aria-label="Mirror ready: the foe\u2019s next hit goes back at it">' + ic('mirror') + 'Mirror</span>';
     // v1.28.0 Guardian: Thorns, Hold Fast, Unbreakable.
-    if (f.thorns > 0) h += '<span class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
+    if (f.thorns > 0) h += '<span class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + (f.tkeep ? '. They stop fading this fight (Bramble Wall)' : '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn') + '">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
     if (f.hold) h += '<span class="st-chip good" aria-label="Hold Fast: block you do not lose stays for next turn">' + ic('hold') + 'Hold</span>';
     if (f.unb) h += '<span class="st-chip good" aria-label="Unbreakable: each hit of the next move deals 1 at most">' + ic('unbreak') + 'Unbreakable</span>';
     // v1.30.0 Shock (this turn: Arc hits for it) and Fire Coat burn to come if the foe attacks.
@@ -991,6 +992,7 @@
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'copy') words.push('Split! You have a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'sling') words.push('One more die next turn.');
+      else if (e.k === 'mark' && e.x) words.push('Marked: your next hit deals double.');   // v1.36.0
       else if (e.k === 'mark') words.push(e.two ? 'Marked: your next 2 hits deal ' + e.n + ' more each.' : 'Marked: your next hit deals ' + e.n + ' more.');
       else if (e.k === 'smoke') words.push('Smoke! Every hit of the foe\u2019s next move misses.');
       else if (e.k === 'keep') words.push('In the Big Quiver: a ' + e.n + ' comes back next turn.');
@@ -1000,6 +1002,7 @@
       else if (e.k === 'thorns') words.push('Thorns ' + e.total + '.');
       else if (e.k === 'taunt') words.push('Taunt! The foe must attack next.');
       else if (e.k === 'grudge') words.push(e.n >= 0 ? 'Grudge +' + e.n + ': ' + e.total + '.' : 'Grudge spent: ' + (-e.n) + '.');
+      else if (e.k === 'tkeep') words.push('Your Thorns stop fading this fight.');   // v1.36.0 Bramble Wall
       else if (e.k === 'hold') words.push('The block you keep stays for next turn (' + (e.n || 6) + ' at most).');
       else if (e.k === 'unbreak') words.push('Unbreakable: each hit of the next move deals 1 at most.');
       else if (e.k === 'mana') words.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + ': you have ' + e.total + '.' + (e.n < e.got ? ' 15 is the most.' : ''));
