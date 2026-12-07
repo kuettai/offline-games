@@ -607,3 +607,19 @@ button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--s
 .foe-tip { margin: 2px 0 4px; padding: 4px 6px; font-size: .78rem; line-height: 1.3; border: 1px solid var(--line); border-radius: 2px; background: var(--card); }
 /* A die you cannot use this turn (Sticky, Doubles, Dice Thief). */
 .die.stuck { opacity: .38; border-style: dashed; cursor: not-allowed; }
+/* v1.33.0: split cards (two short lines; the one the die picks is lit), two-dice cards (the waiting die), pacts. */
+.eq .mq.split li { grid-template-columns: minmax(0, 1fr); }
+.eq .mq.split b { margin-right: 0; }
+.slot.two.duo span.wait { border-color: var(--spot); color: var(--spot); }
+.eq.waiting { outline: 2px dashed var(--spot); outline-offset: 2px; }
+.tnode .tn-down { color: var(--spot); }
+.tnode .tn-for { font-size: .72rem; }
+.utable.wrap2 td:nth-child(2) { font-family: inherit; font-weight: 400; white-space: normal; }
+.utable.wrap2 tbody th { white-space: normal; }
+.retrybox { margin: 8px 0 12px; }
+.retrybox .btn { width: 100%; }
+.retrybox p { margin: 4px 0 0; font-size: .8rem; }
+.btn.allwell { font-size: .85rem; }
+.pause-ov .resign { margin-top: 6px; }
+.resign-ask { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.resign-ask p { margin: 0 0 8px; }

@@ -12,15 +12,17 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // v1.25.0 (locked weapon + boss upgrades, camps skip the weapon, level 3: 4 dice and 2 picks). v1.24.0 was
 // [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2560, 54], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 37]].
 // v1.31.0: guard, traits, Herbs, camp heal 35% and gold 8 / 20 changed these runs (pre-alpha).
-const PINNED = [['R-12345', false, 2, 1230, 20], ['R-48213', false, 3, 1730, 27], ['R-261204', false, 3, 2060, 56], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 1, 680, 14], ['RZ-48213', true, 3, 0, 36]];
+// v1.33.0: weapon-, Small Die rewards, the dice artifacts and the new cards changed these runs (pre-alpha).
+const PINNED = [['R-12345', false, 3, 1810, 50], ['R-48213', false, 3, 1990, 30], ['R-261204', false, 3, 1710, 83], ['R3-48213', false, 1, 736, 11], ['R5-12345', false, 1, 680, 23], ['RZ-48213', true, 3, 0, 33]];
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
 // v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
 // v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
-const R3D_V125 = 161782645, CAMP_CHANGES = [2661, 1205, 0];
+const R3D_V125 = 2876474766, CAMP_CHANGES = [2661, 1205, 0];
 // v1.31.0: guard, traits and gold changed what codes make (v1.19.1-v1.30: 2353513931, no camps 4259850370).
-const FINGERPRINT = 4100265413, FINGERPRINT_NO_CAMP = 3089233482;
+// v1.33.0: offers changed (Small Die, new cards in the pools); v1.31.0-v1.32.1 were 4100265413 / 3089233482.
+const FINGERPRINT = 1192163380, FINGERPRINT_NO_CAMP = 3652671261;
 function fingerprint(noCamp) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
@@ -41,7 +43,7 @@ function fingerprint(noCamp) {
           eat(s.offer.filter((o) => o.t !== 'train'));
         }
       }
-      const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1;
+      const s = plain(D.newRun(code)); D.enter(s, 0); s.fight.hp = 1;   // v1.33.0: the plain Sword (Sword- deals a 1 as 0)
       D.place(s, 0, s.gear.findIndex((g) => g.id === 'sword'));
       eat(s.offer); eat(s.won);
     }
@@ -53,8 +55,10 @@ function memStore(init) {
   return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, m };
 }
 // A fight in a fresh run on this code: enter the start room.
+// v1.33.0: the rule tests before v1.33.0 use the plain weapon (plain() drops the weapon's '-'); the v1.33.0 tests check the '-'.
+const plain = (s) => { if (s && s.gear && s.gear[0]) delete s.gear[0].dn; return s; };
 function fightOn(code, dice) {
-  const s = D.newRun(code);
+  const s = plain(D.newRun(code));
   if (dice) s.dice = dice;
   D.enter(s, 0);
   return s;
@@ -115,7 +119,7 @@ test('codes: Pip Climb uses R-, daily R-yymmdd', () => {
 
 test('content: 16 gear cards with upgrades, 4 foes a floor + 3 bosses', () => {
   const ids = D.START_GEAR.concat(D.POOL);
-  assert.equal(new Set(ids).size, 16);
+  assert.equal(new Set(ids).size, 22);   // v1.33.0: + 6 (two-dice and split cards)
   for (const id of ids) {
     const c = D.card({ id }), u = D.card({ id, up: true });
     assert.ok(c.name && c.icon && D.cardText({ id }).length, id);
@@ -550,7 +554,7 @@ test('artifacts: no gear slot, up to 5, each one works', () => {
   assert.equal(new Set(D.ART_IDS.map((id) => D.ARTS[id].name)).size, 12);
   const gearNames = Object.values(D.CARDS).map((c) => c.name);
   assert.ok(D.ART_IDS.every((id) => !gearNames.includes(D.ARTS[id].name)), 'artifact names differ from gear names');
-  const f1 = (arts, code) => { const s = D.newRun(code || 'R-48213'); s.arts = arts; D.enter(s, 0); return s; };
+  const f1 = (arts, code) => { const s = plain(D.newRun(code || 'R-48213')); s.arts = arts; D.enter(s, 0); return s; };
   assert.equal(f1(['rabbit']).fight.dice[0].v, 5, 'Rabbit Foot: the first die 4 -> 5');
   assert.equal(f1(['boots']).fight.pBlock, 1, 'Thick Boots: block 1');
   assert.equal(f1(['iron', 'boots']).fight.pBlock, 4, 'Iron Skin: +3 on turn 1');
@@ -694,7 +698,7 @@ test('v1.19.2 camp: always two live picks; Train when no upgrade is in reach', (
 
 test('v1.20.1: a kill from any card or burn ends the fight the same way; the last boss ends the run', () => {
   // Each source that can deal damage: [card, die]. A kill leaves s.fight null and no event needs it.
-  const kills = [['sword', 3], ['thorns', 2], ['bomb', 6], ['fang', 4], ['daggers', 2], ['hammer', 5], ['spear', 2], ['bow', 3]];
+  const kills = [['sword', 3], ['thorns', 2], ['bomb', 6], ['fang', 4], ['daggers', 2], ['hammer', 5], ['spear', 4], ['bow', 3]];   // v1.33.0: a 2 on the Spear blocks (split)
   for (const [id, v] of kills) {
     for (const last of [false, true]) {
       const s = D.newRun('R-48213');
@@ -730,7 +734,7 @@ test('v1.20.1: a kill from any card or burn ends the fight the same way; the las
 // ---- v1.21.0 ----
 // A fresh fight on room 0 of a code, with chosen dice and foe move.
 function fightAt(code, dice, foe, step) {
-  const s = D.newRun(code);
+  const s = plain(D.newRun(code));
   D.enter(s, 0);
   if (foe) { s.fight.foe = foe; s.fight.step = step || 0; }
   if (dice) s.fight.dice = dice.map((v) => ({ v, on: -1 }));
@@ -921,7 +925,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 2, 1310, 22], ['RL-12345', true, 3, 2350, 45], ['RF-261204', false, 3, 1810, 50], ['R3S-48213', false, 1, 736, 11]];   // v1.31.0 (guard, traits, Herbs, camp heal, gold); v1.32.0 RF-: the bot values burn at most 0.9 of the foe's health (tools/dice-sim.js burnV)
+const PINNED_V122 = [['RS-48213', false, 3, 1990, 31], ['RL-12345', false, 3, 1750, 74], ['RF-261204', false, 3, 1710, 83], ['R3S-48213', false, 1, 736, 12]];   // v1.33.0 (weapon-, new rewards); before: v1.31.0 / v1.32.0 numbers
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1045,7 +1049,7 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   assert.deepEqual(D.place(s, 0, gi(s, 'dodge')).ev.map((e) => e.k), ['evade', 'block']);
   assert.equal(s.fight.pBlock, 1);
   // Trap: 1-2; the foe's hits deal 1 less for its next 2 moves; rests 2 turns.
-  s = archerAt('RAS-48213', [2], 'rat', 0);
+  s = archerAt('RAS-48213', [1], 'rat', 0);   // v1.33.0: a 1 is the Weak 2 line (a 2: Weak 1, Corrode)
   const before = D.intent(s.fight).n;
   D.place(s, 0, gi(s, 'trap'));
   assert.equal(D.intent(s.fight).n, before - 1);
@@ -1067,7 +1071,7 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   assert.equal(D.preview(s, 1, 0), 'Deal 3, Nock +1');
   assert.equal(D.place(s, 1, 0).ev[1].n, 3, 'Short Bow 2, Nock +1 (v1.25.0: no +1)');
   assert.equal(D.place(s, 2, 0).ev[0].n, 3, 'the second shot has no Nock: 3');
-  s = archerAt('RAS-48213', [4, 3]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);
+  s = archerAt('RAS-48213', [3, 4]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);   // v1.33.0: an odd die (an even one is this turn only)
   assert.ok(s.fight.nock, 'kept for next turn');
   s.hp = 50; D.endTurn(s);
   assert.equal(s.fight.nock, null, 'gone after next turn');
@@ -1148,7 +1152,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
 
 test('v1.23.0 Archer: kills end the fight, save and restore mid-fight with Aim', () => {
   for (const [code, v] of [['RAS-48213', 2], ['RAL-48213', 5], ['RAX-48213', 4], ['RAA-48213', 3]]) {
-    const s = D.newRun(code); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = v;
+    const s = plain(D.newRun(code)); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = v;
     const r = D.place(s, 0, 0);
     assert.ok(r.ev.some((e) => e.k === 'won'), code);
     assert.equal(s.fight, null);
@@ -1172,7 +1176,7 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
 
 // v1.23.0 Archer rewards: offers per code prefix (fights, keyed chests, elites), hashed.
 // v1.25.0 Archer offer prints with the Prism Quiver in place of Lantern picks (RAS was 907146480, RAX 14500948).
-const RAS_V125 = 2462535320, RAX_V125 = 35817979;
+const RAS_V125 = 185791103, RAX_V125 = 3599012778;
 function offerPrint(prefix, undo) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
@@ -1203,7 +1207,8 @@ test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before;
   // Warrior numbers = the same file before the Archer pool (819f6a0), so Warrior codes did not change.
   // v1.25.0: R3D- is level 3, 2 picks now (was 2390246379, the same as RD-); the rest are unchanged.
   // v1.31.0: the Fire Sword's prints moved (RF was 273223735): a foe with guard takes another hit to kill.
-  const want = { RS: 1290249802, RD: 2390246379, RL: 1290249802, RF: 3751944226, R3D: R3D_V125, RAS: 907146480, RAX: 14500948 };
+  // v1.33.0: new cards in the pools and the Small Die moved every print.
+  const want = { RS: 4059861063, RD: 2121111352, RL: 3730749549, RF: 2040239229, R3D: R3D_V125, RAS: 3035567857, RAX: 1325756551 };
   // v1.25.0: an Archer Lantern pick (shown as +5 health) is the Prism Quiver now; undone, the numbers are as before.
   for (const k in want) assert.equal(offerPrint(k, true), want[k], k);
   assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
@@ -1243,7 +1248,7 @@ test('v1.23.0 Archer reward cards: Quick Shot, Cloak, Fire Arrow, Mark, Split Ar
   D.endTurn(s);
   assert.ok(s.fight.dice.some((x) => x.aim && x.v === 5), 'Big Quiver: the 5 comes back next turn');
   s = make(['magic'], [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4, 'Fire Arrow row: half +2'); assert.equal(s.fight.burn, 2);
-  s = make(['magic'], [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 94); assert.equal(s.fight.corrode, 2, 'Acid Arrow: Corrode +2');
+  s = make(['magic'], [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 97, 'v1.33.0 Acid Arrow: deal 2'); assert.equal(s.fight.corrode, 2, 'Acid Arrow: Corrode +2');
   assert.equal(D.magicRow(1), 0); assert.equal(D.magicRow(3), 1); assert.equal(D.magicRow(6), 2);
 });
 
@@ -1279,13 +1284,16 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     assert.equal(t[0], D.CARDS[id].kind, id + ': the first type is the main one');
     if (t.length > 1) mixed[id + (up ? '+' : '')] = t.join('+');
   }
-  assert.deepEqual(mixed, { 'fang': 'atk+def', 'fang+': 'atk+def', 'thorns': 'def+atk', 'thorns+': 'def+atk', 'dual+': 'atk+def',
+  assert.deepEqual(mixed, { 'spear': 'atk+def', 'spear+': 'atk+def', 'bow': 'atk+def', 'bow+': 'atk+def', 'fang': 'atk+def', 'fang+': 'atk+def', 'thorns': 'def+atk', 'thorns+': 'def+atk', 'dual+': 'atk+def',
     'long': 'atk+def', 'long+': 'atk+def', 'sling': 'atk+util', 'sling+': 'atk+util', 'siphon': 'atk+def', 'siphon+': 'atk+def',
     // v1.28.0 Guardian
     'tower': 'def+atk', 'tower+': 'def+atk', 'spiked': 'def+atk', 'spiked+': 'def+atk', 'bash': 'atk+def', 'bash+': 'atk+def',
     'taunt': 'def+atk', 'taunt+': 'def+atk', 'bramble': 'def+atk', 'bramble+': 'def+atk',
     // v1.30.0 Mage
-    'flame': 'def+atk', 'flame+': 'def+atk' });
+    'flame': 'def+atk', 'flame+': 'def+atk',
+    // v1.33.0 split and two-dice cards
+    'forkaxe': 'atk+def', 'forkaxe+': 'atk+def', 'horn': 'util+def', 'horn+': 'util+def', 'lowwall': 'def+atk', 'lowwall+': 'def+atk',
+    'moon': 'util+def', 'moon+': 'util+def', 'spikebash': 'atk+def', 'spikebash+': 'atk+def', 'focus': 'util+def', 'focus+': 'util+def' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -1381,7 +1389,7 @@ function codePrint(D, prefix, lvls, camps, undo) {
 }
 // v1.31.0: guard and traits (and less gold) changed what every code makes. The v1.24.0 numbers were S/D/L [442325263, 4127031095],
 // F [1653824927, 1849982595], bows [2444076932, 3253537474]. The Crossbow differs from the other bows now: it goes through guard.
-const V124_PRINT = { '': [3952658321, 2508550812], S: [3952658321, 2508550812], D: [3952658321, 2508550812], L: [3952658321, 2508550812], F: [3465539740, 3401853291], AS: [545018710, 891354744], AL: [545018710, 891354744], AX: [3722864169, 4122647500], AA: [545018710, 891354744] };
+const V124_PRINT = { '': [4050208243, 3367905044], S: [4050208243, 3367905044], D: [4050208243, 3367905044], L: [4050208243, 3367905044], F: [3439487952, 3404504767], AS: [1147685244, 17463628], AL: [1147685244, 17463628], AX: [703408886, 955327779], AA: [1147685244, 17463628] };   // v1.33.0 numbers (new pools, Small Die)
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
   for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
@@ -1501,10 +1509,11 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
       try { assert.ok(D.enter(s, 8)); } finally { D.GATE = G; }
       s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 4) ? 4 : 5;
       const ev = D.place(s, 0, 0).ev;
-      const want = D.CARDS[s.weapon].name + (f === 1 ? '+' : '++');
+      // v1.33.0: it starts at '-': the floor 1 boss makes it plain, the floor 2 boss +.
+      const want = D.CARDS[s.weapon].name + (f === 1 ? '' : '+');
       assert.ok(ev.some((e) => e.k === 'wup' && e.to === want), code + ' ' + want);
       assert.deepEqual(s.won.wup.to, want);
-      assert.equal(D.upLv(s.gear[0]), f);
+      assert.equal(D.upLv(s.gear[0]), f - 1);
       assert.ok(s.offer.every((o) => o.id !== s.weapon), 'no second copy');
       D.take(s, 1);
     }
@@ -1519,7 +1528,7 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
   // Rewards never hold a starting weapon (the pools have none).
   for (const id of D.WEAPONS.concat(D.BOWS).map((w) => w.id)) assert.ok(![D.POOL, D.RARE, D.APOOL, D.ARARE].some((p) => p.includes(id)), id);
   // A v1.24 save past the floor 1 boss gets Sword+.
-  const o = clone(D.newRun('RS-48213')); o.bosses = 1; o.floor = 2; o.v = 3;
+  const o = clone(plain(D.newRun('RS-48213'))); o.bosses = 1; o.floor = 2; o.v = 3;   // a v3 save had no '-'
   assert.equal(D.upLv(D.restore(o).gear[0]), 1);
   // A v1.24 save that dropped its weapon: no lock.
   const d = D.newRun('RS-48213'); d.gear.shift(); d.order = null;
@@ -1621,7 +1630,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [2395272829, 362273744], MF: [3668731915, 3124993656], MR: [3230780413, 932471712], MS: [2543603255, 3264916314] };
+const MAGE_PRINT = { MO: [391300482, 3021413725], MF: [1459592830, 1210051523], MR: [3391979752, 2551634623], MS: [1780052414, 3747951269] };   // v1.33.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
 const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
@@ -1692,7 +1701,8 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
   }
   assert.equal(other, 0, 'only artifact picks can differ');
   assert.ok(same > 1000 && brace > 0, same + ' / ' + brace);
-  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.at(-1) === 'brace' && D.ART_IDS3.length === D.ART_IDS.length + 1, 'rules 1 and 2 draws unchanged');
+  // v1.33.0: rules 3 draws also add Pebble Pouch and Early Die after Brace.
+  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.slice(D.ART_IDS.length).join() === 'brace,pebble,early', 'rules 1 and 2 draws unchanged');
   void strip;
   // Mage codes: the numbers v1.26.0 makes, pinned.
   for (const p in MAGE_PRINT) assert.deepEqual([codePrint(D, p, [''], true), codePrint(D, p, ['2'], true)], MAGE_PRINT[p], 'R' + p + '-');
@@ -1755,7 +1765,7 @@ test('v1.30.0 well: any number of dice, mana cap 15 kept between turns; Oak +1 (
   const r = mageAt('RMR-48213'); assert.deepEqual([1, 4].map((v) => D.wellGain(r, 0, v)), [1, 4], 'no bonus off the Oak Well');
   o.fight.mute = 1; o.gear[0].up = false; assert.equal(D.wellGain(o, 0, 3), 2, '(3+1)/2');
   const f = mageAt('RMR-48213', [4, 4]), fo = addCard(f, 'focus');
-  D.place(f, 0, fo); assert.equal(f.fight.mana, 6, '4 + 2');
+  D.place(f, 0, fo); assert.equal(f.fight.mana, 5, 'v1.33.0 split: a 4 gives 4 + 1 (and Aura 1)'); assert.equal(f.fight.aura, 1);
   const pv = mageAt('RMR-48213', [3]);
   assert.equal(D.preview(pv, 0, 0), 'Mana +3');
 });
@@ -1791,9 +1801,9 @@ test('v1.30.0 well lock: first, cannot move or be dropped, never at a camp; + af
       try { assert.ok(D.enter(t, 8)); } finally { D.GATE = G; }
       t.fight.hp = 1; t.fight.block = 0; t.fight.mana = 15; t.hp = 18;
       const ev = castBy(t, t.gear[1].id === 'fireball' ? 'fireball' : t.gear[1].id === 'chill' ? 'lance' : 'spark').ev;
-      const want = D.CARDS[t.weapon].name + (fl === 1 ? '+' : '++');
+      const want = D.CARDS[t.weapon].name + (fl === 1 ? '' : '+');   // v1.33.0: '-' -> plain -> +
       assert.ok(ev.some((e) => e.k === 'wup' && e.to === want), code + ' ' + want);
-      assert.equal(D.upLv(t.gear[0]), fl);
+      assert.equal(D.upLv(t.gear[0]), fl - 1);
       D.take(t, -1);
     }
   }
@@ -2259,7 +2269,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [2365592282, 27411103], GS: [2365592282, 27411103], GM: [3630225262, 1380566985], GB: [3630225262, 1380566985] };   // v1.32.0 GM, GB: Wolf Tooth is no Guardian dud with the Mace or Shove Shield
+const GUARD_PRINT = { GT: [3688613939, 3740884796], GS: [3688613939, 3740884796], GM: [638989906, 1313410793], GB: [638989906, 1313410793] };   // v1.33.0 numbers (v1.32.0 GM, GB: Wolf Tooth is no Guardian dud with the Mace or Shove Shield)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2425,15 +2435,15 @@ test('v1.28.0 Taunt: a Guard, Roar, Brew or Hex becomes the first attack (no sta
   const o = guardAt('RGS-48213', [1], 'orc', 1); D.place(o, 0, gi(o, 'taunt'));
   assert.equal(D.intent(o.fight).name, 'Smash');
   // Taunt+: takes 1-4, Thorns +2.
-  const u = guardAt('RGS-48213', [4]); u.gear[gi(u, 'taunt')].up = true; D.place(u, 0, gi(u, 'taunt'));
-  assert.equal(u.fight.thorns, 2);
+  const u = guardAt('RGS-48213', [2]); u.gear[gi(u, 'taunt')].up = true; D.place(u, 0, gi(u, 'taunt'));
+  assert.equal(u.fight.thorns, 2);   // v1.33.0: a 1-2 (a 3-4 gives Grudge, split)
 });
 
 test('v1.28.0 Heavy Plate: attack cards deal 1 less a hit; Thorns are not cut', () => {
   const s = guardAt('RGT-48213', [4, 4, 4, 4], 'bat', 0);
   s.gear.push({ id: 'spite', up: false });
   D.place(s, 0, gi(s, 'spite'));
-  assert.equal(99 - s.fight.hp, 3, 'Get Even 4 - 1');
+  assert.equal(99 - s.fight.hp, 5, 'v1.33.0 Get Even (split): a 4 deals 4 +2, -1');
   D.place(s, 1, 0);   // Tower: Thorns 2 (v1.30.1)
   const hp = s.fight.hp; D.endTurn(s);
   assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each, not cut');
@@ -2690,8 +2700,8 @@ test('v1.29.0 Lucky Roll: 2 more re-rolls a fight (v1.31.0; was 1) on its own di
 test('v1.29.0 Warrior nodes: Fury 1 at the start, Fury max 4, Torch burn 3, weapon starts +, Battle Drum more often', () => {
   const own = ['w-start', 'w-max', 'w-torch', 'w-wup', 'w-art'];
   const s = mk('RFN-48213', own);
-  assert.equal(D.upLv(s.gear[0]), 1);
-  assert.equal(D.card(s.gear[0], s).name, 'Fire Sword+');
+  assert.equal(D.upLv(s.gear[0]), 0);   // v1.33.0: Honed Edge starts it plain (not '-'); + and ++ after the bosses
+  assert.equal(D.card(s.gear[0], s).name, 'Fire Sword');
   D.enter(s, 0);
   assert.equal(s.fight.fury, 1);
   assert.equal(D.furyMax(s), 4);
@@ -2709,9 +2719,9 @@ test('v1.29.0 Warrior nodes: Fury 1 at the start, Fury max 4, Torch burn 3, weap
   // An old code (rules 1) has no Fury, tree or not.
   const o = mk('R-48213', own); D.enter(o, 0);
   assert.equal(o.fight.fury, 0);
-  // The weapon still goes ++ after the floor 2 boss (floor 1 boss: no change).
+  // v1.33.0: Honed Edge starts the weapon plain (no '-'); + after the floor 1 boss, ++ after floor 2.
   const w = mk('RSN-48213', own);
-  assert.equal(D.upLv(w.gear[0]), 1);
+  assert.equal(D.upLv(w.gear[0]), 0); assert.ok(!w.gear[0].dn);
 });
 
 test('v1.29.0 class artifact call: an extra pick on its own stream; the code\u2019s own picks stay the same', () => {
@@ -2738,7 +2748,7 @@ test('v1.29.0 class artifact call: an extra pick on its own stream; the code\u20
 
 test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +1, Long Trap Weak 3, bow starts +', () => {
   const s = mk('RASN-48213', ['a-aim', 'a-duck', 'a-trap', 'a-wup']);
-  assert.equal(D.card(s.gear[0], s).name, 'Short Bow+');
+  assert.equal(D.card(s.gear[0], s).name, 'Short Bow');   // v1.33.0: Strung Bow starts it plain
   D.enter(s, 0);
   const f = s.fight;
   f.dice = [{ v: 6, on: -1 }, { v: 5, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }];
@@ -2760,7 +2770,7 @@ test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +
   // Duck: base Duck blocks 1; Trap: Weak 3.
   const di = s.gear.findIndex((g) => g.id === 'dodge'), tr = s.gear.findIndex((g) => g.id === 'trap');
   assert.equal(D.card(s.gear[di], s).text, 'Dodge one hit of the next move, block 1');
-  assert.equal(D.card(s.gear[tr], s).text, 'Foe Weak 3: its hits deal 1 less');
+  assert.ok(/^A 1: foe Weak 3/.test(D.card(s.gear[tr], s).text), 'v1.33.0 Trap is a split card: ' + D.card(s.gear[tr], s).text);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 1, on: -1 });
   const n = s.fight.dice.length;
   s.fight.clumsy = 0;
@@ -2778,7 +2788,7 @@ test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +
 
 test('v1.29.0 Mage nodes: 1 mana at the start, mana cap 16, Aura cap 13 (Still Mind 19; v1.31.0, were 2, 17, 14, 20), well starts +', () => {
   const s = mk('RMO-48213', ['m-start', 'm-max', 'm-aura', 'm-wup']);
-  assert.equal(D.card(s.gear[0], s).name, 'Oak Well+');
+  assert.equal(D.card(s.gear[0], s).name, 'Oak Well');   // v1.33.0: Tuned Well starts it plain
   D.enter(s, 0);
   assert.equal(s.fight.mana, 1);   // v1.31.0 tuning: Spark Start 1, Deep Well +1, Thick Aura +1 (were 2, 2, 2)
   assert.equal(D.manaMax(s.fight), 16);
@@ -2868,7 +2878,7 @@ test('v1.29.0 Guardian nodes: Grudge 1 at the start (v1.31.0; was 2), Grudge max
   const own = ['g-start', 'g-max', 'g-thorns', 'g-wup', 'g-art'];
   assert.deepEqual(M.perks(own, 'guardian'), { grudgeStart: 1, grudgeMax: 2, thornsSlow: 1, wup: 1, art: 1 });
   const s = mk('RGT-48213', own);
-  assert.equal(D.card(s.gear[0], s).name, 'Tower Shield+');
+  assert.equal(D.card(s.gear[0], s).name, 'Tower Shield');   // v1.33.0: Braced Shield starts it plain
   D.enter(s, 0);
   assert.equal(s.fight.grudge, k.grudgeStart + 1);
   assert.equal(D.grudgeMax(s), k.grudgeMax + 2);
@@ -3262,4 +3272,259 @@ test('v1.31.0 boss traits: Rising Tide, Nettle Skin, Odd or Even, Call Help, Rag
   s = trAt('RSN-48213', ['tide'], [1], 'ghost', 0);
   for (let i = 0; i < 8; i++) D.endTurn(s);
   assert.equal(s.fight.guard, D.TIDE_MAX);
+});
+
+// ---- v1.33.0: weapon-, dice sides, pacts, two-dice cards, split cards, Magic Quiver ----
+const ALL_WEAPONS = () => D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS);
+// A fight that keeps the weapon's '-' (fightAt drops it).
+const v133 = (code, dice, foe) => {
+  const s = D.newRun(code);
+  D.enter(s, 0);
+  Object.assign(s.fight, { foe: foe || 'rat', step: 0, dice: dice.map((v) => ({ v, on: -1 })), hp: 99, max: 99, block: 0, guard: 0, traits: [] });
+  return s;
+};
+test('v1.33.0 weapon-: every run starts at -, a boss lifts it one step (- -> base -> +)', () => {
+  const codes = { warrior: '', archer: 'A', mage: 'M', guardian: 'G' };
+  ALL_WEAPONS().forEach((w) => {
+    const s = D.newRun('R' + codes[w.cls] + w.ch + (w.cls === 'warrior' || w.cls === 'archer' ? 'N' : '') + '-48213');
+    assert.equal(s.weapon, w.id);
+    assert.ok(s.gear[0].dn, w.id);
+    assert.ok(D.CARDS[w.id].dn, w.id + ' has a - patch');
+    assert.equal(D.card(s.gear[0]).name, w.name + '-');
+    assert.ok(D.minusText(w.id).length > 5, w.id);
+    const g = s.gear[0];
+    assert.ok(D.wupStep(g)); assert.equal(D.card(g).name, w.name);
+    assert.ok(D.wupStep(g)); assert.equal(D.card(g).name, w.name + '+');
+  });
+  const c = (id) => D.card({ id, up: false, dn: true });
+  assert.equal(c('sword').add, -1);
+  assert.deepEqual(c('dual').need, [1, 3]);
+  assert.equal(c('long').tot, 4); assert.deepEqual(c('long').need, [1, 4]);
+  assert.ok(D.fits(c('fire').need, 4) && D.fits(c('fire').need, 6) && !D.fits(c('fire').need, 2));
+  assert.equal(D.needText(c('fire').need), '4,6');
+  assert.deepEqual(c('short').need, [1, 3]);
+  assert.equal(c('longbow').per, 2);
+  assert.deepEqual(c('cross').need, [5, 6]);
+  assert.deepEqual(c('tower').need, [5, 6]);
+  assert.deepEqual(c('mace').need, [3, 6]);
+  // Sword- deals the die -1; Acid Bow- rounds down; Oak Well- gives no +1; Spiked- Thorns the die.
+  let s = v133('RSN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4);
+  s = v133('RAAN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2); assert.equal(s.fight.corrode, 1);
+  s = v133('RMO-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.mana, 3);
+  s = v133('RGS-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.thorns, 3);
+  // Rune Well-: Chill up to 3; Storm Well-: Arc costs full, Jolt 1 less.
+  s = D.newRun('RMR-48213'); assert.equal(D.chillMax(s), 3); delete s.gear[0].dn; assert.equal(D.chillMax(s), 4);
+  s = v133('RMS-48213', [1]);
+  assert.equal(D.spellCost(s, gi(s, 'arc')), D.CARDS.arc.cost); assert.equal(D.spellCost(s, gi(s, 'spark')), D.CARDS.spark.cost - 1);
+});
+test('v1.33.0 weapon-: the floor boss lifts it; a "starts +" box starts at base; the tutorial has none; a v3 save keeps the old levels', () => {
+  const s = D.newRun('RSN-48213');
+  s.floor = 1; s.at = 8; D.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.guard = 0; s.fight.block = 0;
+  s.fight.dice = [{ v: 6, on: -1 }]; D.place(s, 0, 0);
+  assert.equal(D.card(s.gear[0]).name, 'Sword'); assert.equal(s.won.wup.to, 'Sword');
+  const t = M.apply(D.newRun('RSN-48213'), ['w-start', 'w-max', 'w-art', 'w-torch', 'w-wup']);
+  assert.equal(D.card(t.gear[0]).name, 'Sword');
+  assert.ok(!D.tutorial().gear[0].dn);
+  const old = clone(D.newRun('RSN-48213')); old.v = 3; delete old.gear[0].dn; delete old.ds; old.bosses = 1; old.gear[0].up = true;
+  const r = D.restore(old);
+  assert.ok(r.old); assert.deepEqual(r.ds, [6, 6, 6, 6]); assert.equal(r.v, D.SAVE_V);
+});
+test('v1.33.0 dice sides: d4 rewards, the dice array, cap 7, rolls by sides, save', () => {
+  const s = D.newRun('RSN-48213');
+  assert.deepEqual(s.ds, [6, 6, 6, 6]);
+  assert.ok(D.addDie(s, 4)); assert.deepEqual(s.ds, [6, 6, 6, 6, 4]); assert.equal(s.dice, 5);
+  D.addDie(s, 6); D.addDie(s, 4); assert.equal(s.dice, D.MAX_DICE); assert.ok(!D.addDie(s, 4));
+  assert.equal(D.diceWords(s), '5 d6 + 2 d4');
+  D.enter(s, 0);
+  const f = s.fight;
+  assert.ok(f.dice.length >= 7);
+  f.dice.slice(0, 7).forEach((x, i) => { assert.equal(D.dieSides(s, x), s.ds[i]); assert.ok(x.v >= 1 && x.v <= s.ds[i]); });
+  assert.equal(f.dice[4].s, 4);
+  for (let k = 0; k < 40; k++) { const v = D.roll(s.seed, 1, 0, k, 4, 0, 4); assert.ok(v >= 1 && v <= 4); }
+  s.gear.push({ id: 'hammer', up: false });
+  f.dice[4].v = 4; f.dice[4].on = -1; f.dice[4].stuck = false; assert.ok(D.why(s, 4, gi(s, 'hammer')));
+  const r = D.restore(clone(s)); assert.deepEqual(r.ds, s.ds);
+  const m = D.newRun('RMO-48213'); D.addDie(m, 6); assert.deepEqual(m.ds, [4, 4, 4, 4, 4, 6]);
+  const o = D.newRun('RSN-48213'); o.phase = 'reward'; o.offer = [{ t: 'die4' }]; D.take(o, 0); assert.deepEqual(o.ds, [6, 6, 6, 6, 4]);
+  o.phase = 'reward'; o.offer = [{ t: 'die' }]; D.take(o, 0); assert.deepEqual(o.ds, [6, 6, 6, 6, 4, 6]);
+  assert.equal(D.offerText({ t: 'die4' }).name, 'Small Die'); assert.equal(D.offerText({ t: 'die' }).name, 'Big Die');
+  const p = D.newRun('RSN-48213'); p.phase = 'reward'; p.offer = [{ t: 'art', id: 'pebble' }]; D.take(p, 0); assert.deepEqual(p.ds, [6, 6, 6, 6, 4]);
+  const e = D.newRun('RSN-48213'); e.arts.push('early'); D.enter(e, 0); assert.equal(e.fight.dice.length, 5);
+  let small = 0;
+  for (let i = 0; i < 200; i++) { const q = D.newRun('RSN-' + String(i).padStart(5, '0')); q.at = 1; if (D._offer(q, 'fight').some((x) => x.t === 'die4')) small++; }
+  assert.ok(small > 15 && small < 70, String(small));
+});
+test('v1.33.0 two-dice cards: the 1st die waits, take it back, the 2nd must make the pair, then it works', () => {
+  const s = v133('RSN-48213', [3, 5, 4, 3]);
+  s.gear.push({ id: 'blow2', up: false }, { id: 'luck2', up: false });
+  const b = gi(s, 'blow2'), l = gi(s, 'luck2');
+  let r = D.place(s, 0, b);
+  assert.ok(r.ok && r.wait); assert.equal(D.waiting(s.fight, b), 0); assert.equal(s.fight.hp, 99);
+  assert.equal(D.unwait(s, b), 0); assert.equal(s.fight.dice[0].on, -1); assert.equal(D.waiting(s.fight, b), -1);
+  D.place(s, 0, b); assert.ok(/total of 7 or more/.test(D.why(s, 3, b)));
+  r = D.place(s, 1, b); assert.ok(r.ok && !r.wait); assert.equal(s.fight.hp, 99 - (3 + 5 + 1));
+  assert.ok(D.why(s, 2, b));
+  D.place(s, 2, l); assert.ok(D.why(s, 3, l));
+  s.fight.dice.push({ v: 4, on: -1 }); r = D.place(s, 4, l);
+  assert.ok(r.ok); assert.equal(s.fight.pBlock, 8);
+  const one = (id, a, c2) => { const t = v133('RSN-48213', [a, c2]); t.gear.push({ id, up: false }); const k = gi(t, id); D.place(t, 0, k); const rr = D.place(t, 1, k); return { t, rr }; };
+  let x = one('eight', 3, 5); assert.equal(x.t.fight.hp, 99 - D.DUO.eight);
+  x = one('eight', 3, 4); assert.ok(!x.rr.ok);
+  x = one('stair', 3, 4); assert.equal(x.t.fight.hp, 99 - 2 * 5);
+  x = one('stair', 3, 5); assert.ok(!x.rr.ok);
+  x = one('ladder', 4, 5); assert.equal(x.t.fight.hp, 99 - 11);
+  x = one('higharrow', 4, 5); assert.equal(x.t.fight.hp, 99 - 9); assert.equal(x.t.fight.corrode, 1);
+  x = one('lowwall', 2, 3); assert.equal(x.t.fight.pBlock, D.DUO.lowwall); assert.equal(x.t.fight.thorns, 2);
+  x = one('lowwall', 3, 3); assert.ok(!x.rr.ok);
+  const m = v133('RMO-48213', [2, 2]); m.gear.push({ id: 'sigil', up: false }); const sg = gi(m, 'sigil');
+  D.place(m, 0, sg); D.place(m, 1, sg); assert.equal(m.fight.mana, 8); assert.equal(m.fight.aura, 2);
+  assert.equal(D.duoText(D.CARDS.blow2.duo), '7+ total'); assert.equal(D.duoText(D.CARDS.eight.duo), '8 total');
+  assert.equal(D.duoText(D.CARDS.lowwall.duo), '5\u2212 total'); assert.equal(D.costText({ id: 'luck2' }), 'pair');
+  const w = v133('RSN-48213', [6, 1]); w.gear.push({ id: 'blow2', up: false }); D.place(w, 0, gi(w, 'blow2')); D.endTurn(w);
+  if (w.fight) assert.equal(D.waiting(w.fight, gi(w, 'blow2')), -1);
+});
+test('v1.33.0 two-dice cards: the bot plays them', () => {
+  const s = v133('RSN-48213', [3, 4, 1, 1]); s.gear = [s.gear[0], { id: 'blow2', up: false }];
+  const f = s.fight;
+  require('../tools/dice-sim.js').playTurn(s);
+  assert.ok(f.hp <= 99 - 8, 'the bot made 7 with 3 + 4: ' + f.hp);
+});
+test('v1.33.0 split cards: the die picks the line', () => {
+  const one = (code, id, v) => { const t = v133(code, [v]); t.gear.push({ id, up: false }); D.place(t, 0, gi(t, id)); return t; };
+  let t = one('RSN-48213', 'forkaxe', 3); assert.equal(t.fight.hp, 99 - 6);
+  t = one('RSN-48213', 'forkaxe', 2); assert.equal(t.fight.pBlock, 4);
+  t = one('RSN-48213', 'horn', 4); assert.equal(t.fight.fury, 2);
+  t = one('RSN-48213', 'horn', 2); assert.equal(t.fight.pBlock, 3);
+  t = one('RAAN-48213', 'forked', 3); assert.equal(t.fight.hp, 99 - 5); assert.equal(t.fight.corrode, 1);
+  t = one('RAAN-48213', 'forked', 4); assert.equal(t.fight.hp, 99 - 4); assert.equal(t.fight.fweak, 1);
+  t = one('RMO-48213', 'moon', 3); assert.equal(t.fight.mana, 5);
+  t = one('RMO-48213', 'moon', 2); assert.equal(t.fight.aura, 4);
+  t = one('RGS-48213', 'spikebash', 3); assert.equal(t.fight.thorns, 4);
+  t = v133('RGS-48213', [4]); t.fight.thorns = 3; t.gear.push({ id: 'spikebash', up: false }); D.place(t, 0, gi(t, 'spikebash')); assert.equal(t.fight.hp, 99 - 7);
+  t = one('RSN-48213', 'fieldkit', 4); assert.equal(t.fight.pBlock, 5);
+  t = v133('RSN-48213', [3]); t.hp = 10; t.gear.push({ id: 'fieldkit', up: false }); D.place(t, 0, gi(t, 'fieldkit')); assert.equal(t.hp, 13);
+  ['forkaxe', 'horn', 'forked', 'moon', 'spikebash', 'fieldkit'].forEach((id) => {
+    assert.equal(D.card({ id }).lines.length, 2, id);
+    assert.ok(D.fits(D.card({ id }).need, 4) && !D.fits(D.card({ id }).need, 5), id + ' takes 1-4 (a d4 fits)');
+  });
+  assert.equal(D.splitLine('horn', 4), 0); assert.equal(D.splitLine('horn', 3), 1); assert.equal(D.splitLine('forkaxe', 3), 0); assert.equal(D.splitLine('forkaxe', 2), 1);
+});
+test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
+  assert.ok(M.PACTS.length >= 8 && M.PACTS.length <= 12);
+  assert.ok(M.PACTS.filter((p) => !p.cls && !p.weapons).length >= 5, 'most fit every class');
+  M.PACTS.forEach((p) => { assert.ok(p.up && p.down && p.cost === M.PACT_COST, p.id); });
+  const sc = M.node('p-small');
+  ['dual', 'short', 'spiked', 'bash', 'oak', 'acid'].forEach((w) => assert.ok(!M.pactFits(sc, D.weapon(w).cls, w), w));
+  M.BIG_DICE.forEach((w) => assert.ok(M.pactFits(sc, D.weapon(w).cls, w), w));
+  const st = M.blank(); st.pips = 200; const lv = { won: 0 };
+  assert.ok(M.buy(st, lv, 'p-glass')); assert.ok(M.buy(st, lv, 'p-chain'));
+  assert.ok(/2 pacts/.test(M.cantBuy(st, lv, 'p-heavy')));
+  assert.equal(M.respec(st, 'pact'), 60); assert.equal(M.pactsHeld(st).length, 0);
+  const g = M.apply(D.newRun('RGS-48213'), ['p-small']); assert.ok(!g.pact); assert.deepEqual(g.ds, [6, 6, 6, 6]);
+  const sm = M.apply(D.newRun('RSN-48213'), ['p-small']); assert.deepEqual(sm.ds, [4, 4, 6, 6, 6]);
+  const pf = (code, own) => { const s = M.apply(D.newRun(code), own); D.enter(s, 0); Object.assign(s.fight, { hp: 99, max: 99, block: 0, guard: 0, traits: [] }); return s; };
+  let s = M.apply(D.newRun('RSN-48213'), ['p-glass']); assert.equal(s.maxHp, 12);
+  s = pf('RSN-48213', ['p-glass']); s.fight.dice = [{ v: 4, on: -1 }]; D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4);   // Sword- 3, +1
+  s = pf('RSN-48213', ['p-heavy']); assert.ok(s.fight.dice.length <= 3 + 1); s.fight.dice.forEach((x) => assert.ok(x.v >= 2));
+  let more = 0, hurt = 0;
+  for (let i = 0; i < 40; i++) { const c = M.apply(D.newRun('RSN-' + String(i).padStart(5, '0')), ['p-chain']); D.enter(c, 0); if (!c.fight) continue; more += c.fight.dice.filter((x) => x.chain).length; hurt += c.fight.chainHurt || 0; }
+  assert.ok(more > 5 && hurt > 5, more + ' ' + hurt);
+  s = M.apply(D.newRun('R5SN-48213'), ['p-paid']); D.enter(s, 0); assert.equal(s.fight.rrLeft, 3);
+  const hp0 = s.hp; D.reroll(s, [0]); assert.equal(s.hp, hp0 - 1);
+  // Cornered: at half health or less hits +1, above it -2.
+  s = pf('RSN-48213', ['p-corner']); s.fight.dice = [{ v: 5, on: -1 }]; D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2);   // Sword- 4, -2
+  s = pf('RSN-48213', ['p-corner']); s.fight.dice = [{ v: 5, on: -1 }]; s.hp = Math.floor(s.maxHp / 2); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 5);   // 4 + 1
+  s = pf('RSN-48213', ['p-bond']); s.gear.push({ id: 'blow2', up: false }); s.fight.dice = [{ v: 3, on: -1 }, { v: 4, on: -1 }, { v: 5, on: -1 }];
+  D.place(s, 0, gi(s, 'blow2')); D.place(s, 1, gi(s, 'blow2')); assert.equal(s.fight.hp, 99 - 10);
+  D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 10 - 3);   // Sword- 4, -1
+  assert.ok(!M.pactFits(M.node('p-bond'), 'mage', 'oak'));
+  s = pf('RMO-48213', ['p-lean']); s.fight.dice = [1, 2, 3].map((v) => ({ v, on: -1 }));
+  assert.equal(D.spellCost(s, gi(s, 'arc')), D.CARDS.arc.cost - 1);
+  D.place(s, 0, 0); D.place(s, 1, 0); assert.ok(D.why(s, 2, 0));
+  s = pf('RGT-48213', ['p-oath']); s.fight.dice = [{ v: 3, on: -1 }]; D.place(s, 0, gi(s, 'shield'));
+  assert.equal(s.fight.pBlock, 1);   // Shield 3, -2
+  s.fight.thorns = 3; s.fight.step = 0; const fh = s.fight.hp; D.endTurn(s); if (s.fight) assert.ok(fh - s.fight.hp >= 6, 'Thorns 3 x2');
+  s = M.apply(D.newRun('RSN-48213'), ['p-wild']); assert.equal(s.maxHp, 18); D.enter(s, 0); s.fight.fury = 2; assert.equal(D.furyDmg(s), 4);
+});
+test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => {
+  const one = (code, id, v, set) => { const t = v133(code, [v]); delete t.gear[0].dn; t.gear.push({ id, up: false }); if (set) set(t); const k = t.gear.findIndex((g) => g.id === id); const r = D.place(t, 0, k); return Object.assign(t, { r }); };
+  let t = one('RSN-48213', 'hammer', 5); assert.equal(t.fight.hp, 99 - 8);
+  t = one('RSN-48213', 'hammer', 6); assert.equal(t.fight.hp, 99 - 6); assert.equal(t.fight.fweak, D.SPLIT.hammerWeak);
+  t = one('RSN-48213', 'spear', 4); assert.equal(t.fight.hp, 99 - 6);
+  t = one('RSN-48213', 'spear', 2); assert.equal(t.fight.hp, 99); assert.equal(t.fight.pBlock, D.SPLIT.spearBlock);
+  t = one('RSN-48213', 'bow', 5); assert.equal(t.fight.hp, 99 - 7);
+  t = one('RSN-48213', 'bow', 1); assert.equal(t.fight.hp, 99); assert.equal(t.fight.fweak, D.SPLIT.bowWeak);
+  // Trap: a 1 Weak 2; a 2 Weak 1, Corrode +1, rests 1 turn more.
+  t = one('RASN-48213', 'trap', 1); assert.equal(t.fight.fweak, 2); assert.equal(t.fight.corrode, 0);
+  const tc = gi(t, 'trap'); assert.equal(D.coolLeft(t.fight, tc), D.COOL.trap);
+  t = one('RASN-48213', 'trap', 2); assert.equal(t.fight.fweak, 1); assert.equal(t.fight.corrode, 1); assert.equal(D.coolLeft(t.fight, gi(t, 'trap')), D.COOL.trap + 1);
+  t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 1, 'Corrode on the next turn'); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone after 2 turns');
+  // Nock: odd +1 this turn or next; even +2 this turn only.
+  t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn + 1 });
+  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn });
+  // Mark: odd the next hit +4; even the next 2 hits +2 each.
+  t = one('RASN-48213', 'mark', 3); assert.equal(t.fight.mark, 4);
+  t = one('RASN-48213', 'mark', 4); assert.deepEqual(t.fight.mark2, { n: 2, k: 2 });
+  t.fight.dice.push({ v: 2, on: -1 }, { v: 2, on: -1 }); D.place(t, 1, 0); D.place(t, 2, 0);
+  assert.equal(t.fight.hp, 99 - 4 - 4, 'Short Bow 2 +2, twice'); assert.equal(t.fight.mark2, null);
+  // Focus: 1-2 mana +2; 3-4 mana +1 and Aura 2.
+  t = one('RMO-48213', 'focus', 2); assert.equal(t.fight.mana, 4);
+  t = one('RMO-48213', 'focus', 4); assert.equal(t.fight.mana, 5); assert.equal(t.fight.aura, D.SPLIT.focusAura);
+  // Taunt: 1-2 Thorns +1; a 3 Grudge +1.
+  t = one('RGT-48213', 'taunt', 2); assert.ok(t.fight.taunt); assert.equal(t.fight.thorns, 1);
+  t = one('RGT-48213', 'taunt', 3); assert.ok(t.fight.taunt); assert.equal(t.fight.thorns, 0); assert.equal(t.fight.grudge, 1);
+  // Hold Fast: 4-5 block 3, keep 6; a 6 block 5, keep 3.
+  t = one('RGT-48213', 'hold', 4); assert.equal(t.fight.pBlock, 3); assert.equal(t.fight.holdCap, 6);
+  t = one('RGT-48213', 'hold', 6); assert.equal(t.fight.pBlock, 5); assert.equal(t.fight.holdCap, 3);
+  // Get Even: 1-2 deal + half Grudge (kept); 3-4 deal +2, Grudge +2.
+  t = one('RGT-48213', 'spite', 2, (u) => { u.fight.grudge = 6; }); assert.equal(t.fight.hp, 99 - (2 + 3 - 1)); assert.equal(t.fight.grudge, 6);   // Heavy Plate -1
+  t = one('RGT-48213', 'spite', 3, (u) => { u.fight.grudge = 6; }); assert.equal(t.fight.hp, 99 - (3 + 2 - 1)); assert.equal(t.fight.grudge, 8);
+  // Bramble Wall: 3-4 block it, Thorns +3; 5-6 block it +1, Thorns +1.
+  t = one('RGT-48213', 'bramble', 4); assert.equal(t.fight.pBlock, 4); assert.equal(t.fight.thorns, 3);
+  t = one('RGT-48213', 'bramble', 6); assert.equal(t.fight.pBlock, 6); assert.equal(t.fight.thorns, 1);
+  D.SPLIT_OLD.forEach((id) => { assert.equal(D.card({ id }).lines.length, 2, id); assert.equal(D.card({ id, up: true }).lines.length, 2, id + '+'); });
+});
+test('v1.33.0 Retry fight: after a lost fight, back to its start (same foe, dice, health, gear); counts as a restart', () => {
+  const s = D.newRun('RSN-48213');
+  D.enter(s, 0);
+  const start = clone(s.fight), hp = s.hp, gear = clone(s.gear);
+  assert.ok(D.cantRetry(s));
+  s.hp = 1; s.fight.step = 0; s.fight.pBlock = 0; s.fight.block = 0;
+  D.endTurn(s);
+  assert.equal(s.phase, 'over'); assert.equal(s.over.won, false);
+  assert.equal(D.cantRetry(s), '');
+  assert.ok(D.retryFight(s));
+  assert.equal(s.phase, 'fight'); assert.equal(s.over, undefined);
+  assert.deepEqual(s.fight.dice, start.dice); assert.equal(s.fight.foe, start.foe); assert.equal(s.fight.hp, start.hp);
+  assert.equal(s.hp, hp); assert.deepEqual(s.gear, gear);
+  assert.equal(s.restarts, 1);
+  assert.ok(!s.lostSnap); assert.equal(D.cantRestart(s, 'fight'), 'The fight just started.');
+  // A won run, or a run with no fight start kept: no retry.
+  const w = D.newRun('RSN-48213'); w.phase = 'over'; w.over = { won: true }; assert.ok(D.cantRetry(w));
+});
+test('v1.33.0 Mirror: one at a time (a 2nd cast is refused, with a reason)', () => {
+  const s = D.newRun('RMO-48213'); D.enter(s, 0); s.gear.push({ id: 'mirror', up: false }); s.fight.mana = 15;
+  const m = gi(s, 'mirror');
+  assert.equal(D.cantCast(s, m), '');
+  assert.ok(D.cast(s, m).ok);
+  s.fight.uses = {};
+  assert.equal(D.cantCast(s, m), 'Mirror is up already (1 at a time).');
+  assert.ok(!D.cast(s, m).ok); assert.equal(s.fight.mana, 15 - D.CARDS.mirror.cost);
+});
+test('v1.33.0 All to Well: every unused die that fits goes in the well (mana cap, Mute half, stuck dice stay)', () => {
+  const s = v133('RMO-48213', [1, 2, 3, 4]);
+  assert.ok(D.canAllWell(s));
+  let r = D.allToWell(s);
+  assert.equal(r.n, 4); assert.equal(s.fight.mana, 1 + 2 + 3 + 4);   // Oak Well-: no +1
+  assert.ok(!D.canAllWell(s));
+  const u = v133('RMO-48213', [4, 4, 4, 4, 4]); u.fight.mana = 12; r = D.allToWell(u); assert.equal(u.fight.mana, 15); assert.equal(r.n, 1, 'stops at the cap: the rest stay');
+  const t = v133('RMO-48213', [4, 2, 3]); t.fight.dice[1].stuck = 'sticky'; t.fight.mute = 1; r = D.allToWell(t);
+  assert.equal(r.n, 2); assert.equal(t.fight.mana, 2 + 1); assert.equal(t.fight.dice[1].on, -1);
+  assert.ok(!D.canAllWell(v133('RSN-48213', [1, 2])), 'no well: not for other classes');
+});
+test('v1.33.0 Magic Quiver: Acid Arrow deals 2, Corrode +2', () => {
+  const a = D.MAGIC[D.magicRow(6)];
+  assert.equal(a.dmg, 2); assert.equal(a.corrode, 2);
+  const s = v133('RASN-48213', [6]); s.gear.push({ id: 'magic', up: false }); D.place(s, 0, gi(s, 'magic'));
+  assert.equal(s.fight.hp, 99 - 2); assert.equal(s.fight.corrode, 2);
 });

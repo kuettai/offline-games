@@ -8,7 +8,7 @@ const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 const { bot } = require('./dice-sim.js');
 
-const want = M.NODES.filter((n) => !M.WT[n.tree] && !(n.pick && M.NODES.filter((m) => m.pick === n.pick)[0] !== n));
+const want = M.NODES.filter((n) => !M.WT[n.tree] && n.tree !== 'pact' && !(n.pick && M.NODES.filter((m) => m.pick === n.pick)[0] !== n));
 const wtCost = M.NODES.filter((n) => n.tree === 'fire' && !(n.pick && n.id.slice(-1) === 'y')).reduce((a, n) => a + n.cost, 0);
 const seeds = +process.argv[2] || 4, maxRuns = +process.argv[3] || 120;
 const out = [];

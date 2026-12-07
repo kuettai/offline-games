@@ -119,7 +119,7 @@ async function drag(page, from, to) {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
   liveServer = server;
   for (let i = 0; i < 30; i++) { await sleep(150); try { if ((await fetch(BASE + 'sw.js')).ok) break; } catch (e) { /* not up */ } }
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: false });
   const page = await context.newPage();
   const errors = [], requested = new Set();
@@ -133,7 +133,8 @@ async function drag(page, from, to) {
   const shotNow = async (name) => { if (SHOTS && !name.includes('-dark-')) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   // Write the run to storage and reload (the page reads it back paused), then Resume.
   const setRun = async (fn, arg) => {
-    await page.evaluate(([f, a]) => { const s = window.__dice.get(); (new Function('s', 'a', f))(s, a); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, [fn, arg]);
+  // v1.33.0: the sections before v1.33.0 play the plain weapon (a state set here drops the weapon -); the v1.33.0 section tests the -.
+    await page.evaluate(([f, a]) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', 'a', f))(s, a); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, [fn, arg]);
     await page.reload();
     if (await page.isVisible('#resume')) await page.click('#resume');
   };
@@ -653,7 +654,7 @@ async function drag(page, from, to) {
     check(/^RDN-\d{5}$/.test(s.code) && s.gear[0].id === 'dual' && s.rules === 3 && (await page.textContent('#gearline')).includes('Dual Swords'), 'New run: ' + s.code + ', Dual Swords in the bag');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     // Weak, Clumsy and Frozen on the fight screen; Shield frozen; the Dual Swords preview.
-    await setRun(`s.fight.weak = 2; s.fight.clumsy = 2; s.fight.frozen = 1; s.fight.block = 0; s.fight.hp = 30; s.fight.max = 30; s.fight.dice[0].v = 4; s.fight.dice[1].v = 2; s.fight.dice[0].on = -1; s.fight.dice[1].on = -1;`);
+    await setRun(`delete s.gear[0].dn; s.fight.weak = 2; s.fight.clumsy = 2; s.fight.frozen = 1; s.fight.block = 0; s.fight.hp = 30; s.fight.max = 30; s.fight.dice[0].v = 4; s.fight.dice[1].v = 2; s.fight.dice[0].on = -1; s.fight.dice[1].on = -1;`);
     const fx = await page.textContent('#me-fx');
     check(fx.includes('Weak 2') && fx.includes('Clumsy 2') && fx.includes('Frozen 1') && await page.locator('#me-fx svg').count() === 3, 'status chips with icons and turns: ' + fx);
     check(await page.locator('#gear .eq.frozen[data-c="1"]').count() === 1 && (await page.textContent('#gear .eq[data-c="1"]')).includes('Frozen this turn'), 'Shield shows Frozen this turn');
@@ -893,7 +894,7 @@ async function drag(page, from, to) {
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
     await page.waitForSelector('#pick.on');
     const offer = await S();
-    const archerIds = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling'];
+    const archerIds = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked'];   // v1.33.0 + shared and Archer two-dice / split cards
     check(offer.offer.filter((o) => o.t === 'gear').every((o) => archerIds.includes(o.id)) && offer.offer.some((o) => o.t === 'gear'), 'an Archer fight offers Archer cards: ' + offer.offer.map((o) => o.id || o.t).join(','));
     await shot('dice-4-archer-reward-light-390');
     check(await page.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'archer'; })), 'reward picks: Archer cards tinted green, others ink');
@@ -901,7 +902,7 @@ async function drag(page, from, to) {
       s.fight = { foe: 'rat', hp: 40, max: 40, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: false, key: false, add: 1, step: 0, turn: 1, dice: [{ v: 5, on: -1 }, { v: 2, on: -1 }, { v: 4, on: -1 }, { v: 6, on: -1 }], uses: {}, spent: {}, pBlock: 0, turnHp: 40, rr: 0, fixed: null, rrLeft: 2, rrN: 0, fx: true, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {}, aimV: null, aimed: false, aimD: -1, evade: false, fweak: 0, corrode: 0, lb: {}, vol: {}, cd: {}, nock: null };`);
     await page.click('#tray .die[data-d="0"]');
     const mq = await page.$$eval('#gear .eq[data-c="1"] .mq li', (l) => l.map((x) => x.classList.contains('on') ? '+' : '-').join(''));
-    check(mq === '--+' && (await page.textContent('#gear .eq[data-c="1"] .pv')) === 'Acid Arrow: deal 5, Corrode +2', 'Magic Quiver: a 5 lights the Acid Arrow row; preview: ' + await page.textContent('#gear .eq[data-c="1"] .pv'));
+    check(mq === '--+' && (await page.textContent('#gear .eq[data-c="1"] .pv')) === 'Acid Arrow: deal 2, Corrode +2', 'Magic Quiver: a 5 lights the Acid Arrow row; preview: ' + await page.textContent('#gear .eq[data-c="1"] .pv'));
     const cut390 = await page.$$eval('#gear .eq-h b', (bs) => bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
     check(cut390.length === 0, '390 px: every card name shows in full' + (cut390.length ? ': cut ' + cut390.join(', ') : ''));
     await shotNow('dice-3-archer-magic-light-390');
@@ -1051,7 +1052,7 @@ async function drag(page, from, to) {
     await sp.reload(); await sp.tap('#resume');
   }
   // v1.24.0 at 320: the type strips fit; the Gear list fits and moves a card.
-  const sset = async (fn) => { await sp.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await sp.reload(); if (await sp.isVisible('#resume')) await sp.tap('#resume'); await sp.waitForTimeout(400); };
+  const sset = async (fn) => { await sp.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await sp.reload(); if (await sp.isVisible('#resume')) await sp.tap('#resume'); await sp.waitForTimeout(400); };
   await sset(`s.gear.push({ id: 'thorns', up: false });`);
   const tfit = await sp.evaluate(() => ({ sw: document.documentElement.scrollWidth, ok: [...document.querySelectorAll('#gear .eq')].every((e) => { const r = e.getBoundingClientRect(), t = e.querySelector('.ty').getBoundingClientRect(); return Math.round(t.width) === 4 && t.left >= r.left - 1.5 && t.height >= r.height - 2 && !!e.querySelector('.eq-h .tym'); }) }));
   check(tfit.sw <= 320 && tfit.ok, '320 px: every card has its full-height 4px type strip and a name mark, no sideways scroll ' + JSON.stringify(tfit));
@@ -1124,7 +1125,7 @@ async function drag(page, from, to) {
     p.on('dialog', (d) => d.accept());
     const vshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
-    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const vplay = async (code) => {
       await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
       await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
@@ -1243,7 +1244,7 @@ async function drag(page, from, to) {
     p.on('dialog', (d) => d.accept());
     const mshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
-    const mset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const mset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const mplay = async (code) => {
       await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
       await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
@@ -1387,7 +1388,7 @@ async function drag(page, from, to) {
     await tapc('#gear .eq.spell[aria-label^="Arc"]');
     await p.waitForSelector('#pick.on');
     st = await MS();
-    const mIds = ['chill', 'lance', 'arc', 'flame', 'focus', 'siphon', 'herbs', 'shatter', 'spark', 'hex'];
+    const mIds = ['chill', 'lance', 'arc', 'flame', 'focus', 'siphon', 'herbs', 'shatter', 'spark', 'hex', 'luck2', 'fieldkit', 'sigil', 'moon'];   // v1.33.0 + shared and Mage two-dice / split cards
     check(st.offer.filter((o) => o.t === 'gear').every((o) => mIds.includes(o.id)) && await p.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'mage'; })), W + ' px a Mage fight offers Mage cards, purple: ' + st.offer.map((o) => o.id || o.t).join(','));
     await mshot('v126-mage-reward');
     // The floor 1 boss: the well goes + ("Oak Well+ !").
@@ -1426,7 +1427,7 @@ async function drag(page, from, to) {
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
     const REC = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.rec.v1') || 'null'));
     const rshot = async (name, full) => { if (SHOTS && W === 390) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); } };
-    const rset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const rset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     // Start a code, win its first fight with one die (foe at 1 health), take the first reward.
     const winFirst = async (code) => {
       await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
@@ -1519,7 +1520,7 @@ async function drag(page, from, to) {
     p.on('dialog', (d) => d.accept());
     const gshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
-    const gset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const gset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const gplay = async (code) => {
       await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
       await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
@@ -1576,7 +1577,7 @@ async function drag(page, from, to) {
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on');
     st = await GS();
-    const gIds = ['hide', 'hold', 'spite', 'herbs', 'buckler'];
+    const gIds = ['hide', 'hold', 'spite', 'herbs', 'buckler', 'blow2', 'luck2', 'fieldkit', 'lowwall', 'spikebash'];   // v1.33.0 + shared and Guardian two-dice / split cards
     check(st.offer.filter((o) => o.t === 'gear').every((o) => gIds.includes(o.id)) && await p.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'guardian' || t === 'warrior'; })), W + ' px a Guardian fight offers Guardian cards: ' + st.offer.map((o) => o.id || o.t).join(','));
     check(await sw() <= W, W + ' px Guardian reward fits');
     await gshot('v128-guardian-reward');
@@ -1641,7 +1642,7 @@ async function drag(page, from, to) {
     await tapc('#treebtn');
     await p.waitForSelector('#tree.on');
     const tabs = await p.$$eval('#tr-tabs button', (b) => b.map((x) => x.dataset.tab));
-    check(tabs.length === 1 + await p.evaluate(() => Dice.CLASSES.length) && tabs[0] === 'common', W + ' px tree: tabs Common + every class: ' + tabs.join(' '));
+    check(tabs.length === 2 + await p.evaluate(() => Dice.CLASSES.length) && tabs[0] === 'common' && tabs[tabs.length - 1] === 'pact', W + ' px tree: tabs Common + every class + Pacts (v1.33.0): ' + tabs.join(' '));
     const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip.length === 0, W + ' px tree: no tab name is cut off' + (clip.length ? ': ' + clip : ''));
     check(await p.locator('.tnode.can[data-node="tough1"]').count() === 1 && await p.locator('.tnode.locked[data-node="tough2"]').count() === 1, W + ' px tree: Tough I can be bought, Tough II is locked');
@@ -1791,7 +1792,7 @@ async function drag(page, from, to) {
     p.on('dialog', (d) => d.accept());
     const vshot = async (name, el) => { if (!SHOTS31 || W !== 390) return; await p.waitForTimeout(450); const f = path.join(SHOTS31, name + '-390.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
-    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
     const VS = () => p.evaluate(() => window.__dice.get());
     await p.goto(GAME);
@@ -1851,6 +1852,146 @@ async function drag(page, from, to) {
     await tapc('#tray .die.stuck');
     check(/taken by the Dice Thief this turn/.test(await p.textContent('#msg')) && (await VS()).fight.dice[2].on < 0, W + ' px a stuck die says why and stays');
     check(await sw() <= W, W + ' px Herbs and the stuck die fit');
+    await cx.close();
+  }
+
+  // ---- v1.33.0 at 390 and 320: weapon- to base, a d4 for a Warrior, two dice on one card, a split card, a pact buy ----
+  const SH133 = process.env.SHOTS133 || '';
+  if (SH133) fs.mkdirSync(SH133, { recursive: true });
+  for (const W of [390, 320]) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    let cx = await browser.newContext(opts), p = await cx.newPage();
+    const hook = () => { p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept()); };
+    hook();
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH133 || W !== 390) return; await p.waitForTimeout(450); const f = path.join(SH133, name + '-390.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
+    // Weapon-: the run starts with Sword-.
+    const n0 = await p.textContent('#gear .eq[data-c="0"] .eq-h b');
+    check(/^Sword-/.test(n0) && (await VS()).gear[0].dn === true, W + ' px the run starts with Sword-: ' + n0);
+    check(/Deal X\u22121 damage/.test(await p.textContent('#gear .eq[data-c="0"] p')), W + ' px Sword- says deal X-1');
+    await shot('v133-sword-minus', '#gear .eq[data-c="0"]');
+    // A d4 for the Warrior: drawn as a triangle, and fits a 1-3 card.
+    await vset(`s.ds = [6, 6, 6, 6, 4]; s.dice = 5; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40; s.fight.add = 0; s.fight.dice = [{ v: 5, on: -1 }, { v: 3, on: -1 }, { v: 4, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1, s: 4 }]; s.fight.uses = {}; s.fight.wait = {}; s.gear.push({ id: 'blow2', up: false }, { id: 'forkaxe', up: false });`);
+    const tri = await p.$$eval('#tray .die', (d) => d.map((e) => e.classList.contains('tri')));
+    check(tri.length === 5 && tri[4] && !tri[0], W + ' px a d4 in a Warrior run is a triangle: ' + JSON.stringify(tri));
+    check(/d4 Die 3/.test(await p.getAttribute('#tray .die[data-d="4"]', 'aria-label')), W + ' px the d4 says so');
+    check(/4 d6 \+ 1 d4|5 dice/.test(await p.evaluate(() => Dice.diceWords(window.__dice.get()))), W + ' px dice words');
+    await shot('v133-d4-warrior', '#tray');
+    const shc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'shield'));
+    await tapc('#tray .die[data-d="4"]'); await tapc(`#gear .eq[data-c="${shc}"]`);
+    check((await VS()).fight.pBlock === 3, W + ' px the d4 3 blocks 3 on the Shield');
+    check(await sw() <= W, W + ' px the fight with a d4 fits');
+    // Two dice on one card: the 1st waits, tap the card to take it back, then 3 + 4 = 7.
+    const bc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'blow2'));
+    check((await p.textContent(`#gear .eq[data-c="${bc}"] .need`)) === '7+ total', W + ' px Heave shows 7+ total');
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
+    let st = await VS();
+    check(st.fight.wait[bc] === 1 && st.fight.hp === 40 && /waits on Heave/.test(await p.textContent('#msg')), W + ' px the 1st die waits on the card');
+    check(await p.locator(`#gear .eq.waiting[data-c="${bc}"] .slot.duo .wait`).count() === 1, W + ' px the waiting die shows in its box');
+    await shot('v133-duo-waiting', `#gear .eq[data-c="${bc}"]`);
+    await tapc(`#gear .eq[data-c="${bc}"]`);
+    st = await VS();
+    check(st.fight.wait[bc] == null && st.fight.dice[1].on === -1 && /Took back the 3/.test(await p.textContent('#msg')), W + ' px tap the card: the die comes back');
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
+    await tapc('#tray .die[data-d="3"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
+    check((await VS()).fight.wait[bc] === 1 && /total of 7 or more/.test(await p.textContent('#msg')), W + ' px a 2 does not make 7 with the 3: refused');
+    await tapc('#tray .die[data-d="2"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
+    st = await VS();
+    check(st.fight.hp === 40 - 8 && st.fight.wait[bc] == null, W + ' px 3 + 4 on Heave: deal 8 (hp ' + st.fight.hp + ')');
+    // A split card: two lines, the one the lifted die picks is lit.
+    const fc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'forkaxe'));
+    const lines = await p.$$eval(`#gear .eq[data-c="${fc}"] .mq.split li`, (l) => l.map((e) => e.textContent));
+    check(lines.length === 2 && /^Odd: deal X\+3/.test(lines[0]) && /^Even: block X\+2/.test(lines[1]), W + ' px Fork Axe shows two lines: ' + JSON.stringify(lines));
+    await tapc('#tray .die[data-d="3"]');
+    check(await p.locator(`#gear .eq[data-c="${fc}"] .mq.split li.on`).count() === 1 && /Even/.test(await p.textContent(`#gear .eq[data-c="${fc}"] .mq.split li.on`)), W + ' px a lifted 2 lights the Even line');
+    await shot('v133-split', `#gear .eq[data-c="${fc}"]`);
+    await tapc(`#gear .eq[data-c="${fc}"]`);
+    check((await VS()).fight.pBlock === 3 + 4, W + ' px a 2 on Fork Axe blocks 4');
+    check(await sw() <= W, W + ' px the fight with two-dice and split cards fits');
+    await shot('v133-fight');
+    // Weapon- to base: the floor 1 boss lifts Sword- to Sword.
+    await vset(`s.at = 8; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
+    const wu = await p.evaluate(() => ({ t: (document.getElementById('pk-wup') || {}).textContent || '', dn: !!window.__dice.get().gear[0].dn, up: window.__dice.get().gear[0].up }));
+    check(/^Sword !/.test(wu.t) && !wu.dn && !wu.up, W + ' px after the floor 1 boss Sword- is now Sword: ' + JSON.stringify(wu));
+    await shot('v133-weapon-up');
+    // A pact buy: the Pacts tab, Glass Heart, 2 at most, a fitted run gets it.
+    // A fresh phone (the page saves its run when it closes, so a new context, not a reload).
+    await cx.close(); cx = await browser.newContext(opts); p = await cx.newPage(); hook();
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 100, earned: 100, own: [], played: { warrior: true }, threats: {} })); });
+    await p.reload(); await p.waitForSelector('#cover.on');
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    await tapc('#tr-tabs [data-tab="pact"]');
+    const pn = await p.$$eval('#tr-grid .tnode', (b) => b.map((x) => x.dataset.node));
+    check(pn.length >= 8 && pn.every((x) => /^p-/.test(x)), W + ' px the Pacts tab lists the pacts: ' + pn.length);
+    check(/hold 2 at most/i.test(await p.textContent('#tr-note')), W + ' px the Pacts note');
+    const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
+    check(clip.length === 0 && await sw() <= W, W + ' px tree tabs with Pacts fit' + (clip.length ? ': ' + clip : ''));
+    check(/But: Max health/.test(await p.textContent('.tnode[data-node="p-glass"] .tn-down')) && /Only: Sword/.test(await p.textContent('.tnode[data-node="p-small"] .tn-for')), W + ' px a pact shows its downside and who it fits');
+    await tapc('.tnode[data-node="p-glass"]');
+    await tapc('.tnode[data-node="p-chain"]');
+    let mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(mt.own.includes('p-glass') && mt.own.includes('p-chain') && mt.pips === 40, W + ' px bought Glass Heart and Chain Roll: ' + JSON.stringify(mt.own));
+    await tapc('.tnode[data-node="p-heavy"]');
+    mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(!mt.own.includes('p-heavy'), W + ' px a 3rd pact is refused');
+    check(/Drop pacts: 60/.test(await p.textContent('#tr-respec')), W + ' px Drop pacts button');
+    await shot('v133-pacts');
+    // Drop the pacts: Pips back; buy them again.
+    await tapc('#tr-respec');
+    mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(mt.pips === 100 && !mt.own.some((x) => /^p-/.test(x)), W + ' px Drop pacts gives the Pips back');
+    await tapc('.tnode[data-node="p-glass"]'); await tapc('.tnode[data-node="p-chain"]');
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    st = await VS();
+    check(st.pact && st.pact.hit === 1 && st.pact.chain === 2 && st.maxHp === 24 - 12, W + ' px a new run gets the pacts: ' + JSON.stringify([st.pact, st.maxHp]));
+    // Retry fight: lose the first fight, the run-over screen offers Retry fight; it goes back to the fight's start.
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    const f0 = await VS();
+    await vset(`s.hp = 1; s.fight.step = 0; s.fight.foe = 'rat'; s.fight.pBlock = 0; s.fight.dice.forEach((x) => { x.on = 99; });`);
+    await tapc('#end'); await p.waitForSelector('#over.on', { timeout: 5000 }).catch(() => {});
+    check(await p.isVisible('#ov-retry') && /No limit/.test(await p.textContent('#ov-rnote')), W + ' px a lost fight: Retry fight on the result screen');
+    const pipsLost = (await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).pips;
+    await shot('v133-retry', '#over');
+    await tapc('#ov-retry'); await p.waitForSelector('#fight.on', { timeout: 5000 }).catch(() => {});
+    st = await VS();
+    check(st.phase === 'fight' && st.restarts === 1 && st.fight.foe === f0.fight.foe && JSON.stringify(st.fight.dice) === JSON.stringify(f0.fight.dice) && st.hp === f0.hp, W + ' px Retry fight: back to the fight start, same dice, a restart: ' + JSON.stringify([st.phase, st.restarts, st.hp, f0.hp]));
+    check((await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).pips <= pipsLost, W + ' px the loss Pips go back');
+    // Resign run (issue #1): Pause, Resign run, No keeps it; Yes ends it as a loss.
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    await tapc('#pz-resign');
+    check(await p.isVisible('#pz-rask') && /Give up this run\?/.test(await p.textContent('#pz-rq')), W + ' px Resign run asks first');
+    await shot('v133-resign-ask', '#pause-ov');
+    await tapc('#pz-rno');
+    check(!(await p.isVisible('#pz-rask')) && (await VS()).phase === 'fight', W + ' px No keeps the run');
+    await tapc('#pz-resign'); await tapc('#pz-ryes');
+    await p.waitForSelector('#over.on', { timeout: 5000 }).catch(() => {});
+    st = await VS();
+    check(st.phase === 'over' && st.over.won === false && st.over.cause === 'resigned' && /You gave up/.test(await p.textContent('#ov-banner')) && !(await p.isVisible('#ov-retry')), W + ' px Yes: the run ends as a loss (resigned)');
+    await cx.close();
+    // All to Well (the Mage): every unused die into the well at once.
+    cx = await browser.newContext(opts); p = await cx.newPage(); hook();
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.tipM.v1', '1'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0, wonM: 5 })); });
+    await p.reload(); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RMO-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    await vset(`s.fight.traits = []; s.fight.mute = 0; s.fight.frozen = -1; s.fight.mana = 0; s.fight.uses = {}; s.fight.dice = [1, 2, 3, 4, 2].map((v) => ({ v, on: -1 }));`);
+    check(await p.isVisible('#allwell'), W + ' px All to Well shows for the Mage');
+    await shot('v133-allwell', '#trayrow');
+    await tapc('#allwell');
+    st = await VS();
+    check(st.fight.mana === 12 && st.fight.dice.every((x) => x.on >= 0) && /All to Well: 5 dice, mana \+12/.test(await p.textContent('#msg')), W + ' px All to Well: 5 dice in, mana 12: ' + st.fight.mana);
+    check(!(await p.isVisible('#allwell')) && await sw() <= W, W + ' px then the button hides; the fight fits');
     await cx.close();
   }
 

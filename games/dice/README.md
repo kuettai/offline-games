@@ -334,6 +334,22 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   noplate, noBlood) takes the weapon's curse off `s.arts`. Wolf Tooth (v1.32.0): "your weapon"; the Fire Sword's burn added +
   its hits, the Grudge Mace and the Shove Shield count, and a thrown Long Sword; it is no Guardian dud with the Mace or the
   Shove Shield. Balance: `node tools/dice-wsim.js weapons|classes [codes] [levels] [jobs]` (REPORT-v1.32.0.md).
+- **v1.33.0 mechanics** (save v4; a v3 save plays on with `s.old`, the old weapon levels).
+  - **Weapon-**: `newRun` puts `dn: true` on the locked weapon (`CARDS[id].dn`: its changes, `D.MINUS` in words); `upLv` reads it as 0
+    and `cardOf` names it `Sword-`. Each boss beaten: `D.wupStep` (- -> base -> + -> ++). The `wup` boxes delete `dn` (start at base).
+    The wells' side effects read `wellLv` (-1 at `-`, but the Storm Well keeps Blood Price; `D.spellCost` gives Jolt only its cut).
+  - **Dice sides**: `s.ds` (sides of each die; `s.dice` = its length; `D.diceSides` fills it for an old save), `D.addDie(s, 4|6)`,
+    cap `D.MAX_DICE` 7. A rolled die carries `s: 4` when it differs from the class's sides; `D.dieSides(s, die)`; dice made from a
+    die (Cleaver, Coin, Whetstone, Split Arrow) keep its sides; Aim keeps it (`f.aimS`). Offers `die4` (Small Die: fights, chests,
+    `D.SMALL_ODDS`) and `die` (Big Die, the boss); artifacts Pebble Pouch (+1 d4) and Early Die (turn 1 +1 d6) in the rules 3 draws.
+    The page draws a d4 as the triangle (`isTri`: a d4 at 1-4).
+  - **Two-dice cards** (`CARDS[id].duo`: `{ k: 'sum', lo, hi }`, `'pair'`, `'run'`): the 1st die waits (`f.wait[c]`, `D.waiting`,
+    `D.unwait`), the 2nd must make it (`D.duoFits`, words `D.duoWords`, box `D.duoText`). The bot tries every pair (`best` d2).
+  - **Split cards** (`CARDS[id].lines`, `D.splitLine(id, v)`): two lines on the card, the picked one lit.
+  - **Pacts** (`M.PACTS`, tree `pact` in `M.NODES`, `M.PACT_COST` 30, `M.PACT_MAX` 2, `M.pactFits` by `cls` / `weapons`):
+    `M.apply` puts the fitting ones on `s.pact`, read in dice.js by `P(s, key)` (hit `f.glass`, hpCut, chain, heavy / fewer, rr /
+    rrHurt, gold, camp, bond / bondCut `f.bcut`, small, spellCut / wellPer, thornsX / blockCut, fury). The Pacts tab's respec drops
+    pacts only. Balance: `node tools/dice-msim.js [codes] [levels] [jobs] [empty,full] [weapons] [pacts]` (REPORT-v1.33.0.md).
 
 ## Files
 
@@ -342,6 +358,7 @@ games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, 
 tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
+tools/dice-msim.js      Pip Climb v1.33.0 balance matrix: every weapon, empty and full tree, levels, pacts (not shipped)
 tools/dice-glossary.js  writes games/dice/glossary.html, a local list of classes, weapons, gear, artifacts, statuses, foes, levels, codes from dice.js; run: node tools/dice-glossary.js (output gitignored, not shipped)
 ```
 

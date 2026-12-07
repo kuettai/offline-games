@@ -41,6 +41,8 @@ function uses(id, up) {
   if (c.many) t.push('1 to ' + c.per + ' dice, one shot');
   else if (c.per > 1) t.push(c.per + '\u00d7 a turn');
   if (c.two) t.push('1 or 2 dice');
+  if (c.duo) t.push('2 dice: ' + D.duoWords(c.duo) + '; the 1st waits on the card');
+  if (c.lines) t.push('the die picks the line');
   if (c.cool) t.push('rests ' + c.rest + (c.rest === 1 ? ' turn' : ' turns'));
   return t.join(', ');
 }
@@ -82,7 +84,11 @@ D.CLASSES.forEach((k) => {
       takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls !== 'warrior' ? D.cls(w.cls).name : '')]));
 });
 section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
-  'It becomes + after the floor 1 boss and ++ after the floor 2 boss; camps never offer it. v1.30.0: the Mage\u2019s weapon is its well (staff and Mana Well in one): it takes any number of dice a turn as mana. The Mage rolls ' + D.cls('mage').dice + ' dice of 1\u20134.</p>' + wb);
+  'v1.33.0: it starts at - (Sword-) and each boss beaten lifts it one step: - then plain (floor 1 boss) then + (floor 2 boss); a \u201cstarts +\u201d class box (Honed Edge, Strung Bow, Tuned Well, Braced Shield) starts it plain, then + and ++. Camps never offer it. v1.30.0: the Mage\u2019s weapon is its well (staff and Mana Well in one): it takes any number of dice a turn as mana. The Mage rolls ' + D.cls('mage').dice + ' dice of 1\u20134.</p>' + wb +
+  '<h3>Weapon- (v1.33.0)</h3>' + table(['Weapon-', 'Takes', 'Does', 'What the - takes away'], D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => {
+    const g = { id: w.id, up: false, dn: true };
+    return [esc(D.card(g).name), esc(D.costText(g)), esc(D.cardText(g)), esc(D.minusText(w.id))];
+  })));
 
 // ---- Gear cards ----
 const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => w.id));
@@ -116,6 +122,13 @@ if (D.MAGIC) {
   gb += '<h3>' + ic(C.magic ? C.magic.icon : '') + 'Magic Quiver arrows</h3>' + table(['Die', 'Arrow', 'Does'],
     D.MAGIC.map((m) => [m.lo + '\u2013' + m.hi, esc(m.name), esc(m.text)]));
 }
+gb += '<h3>Two-dice cards (v1.33.0)</h3><p class="note">Put a die on the card: it waits there (tap the card to take it back). The 2nd die must make the pair with it: a total, a pair (same number) or two in a row. Then the card works with both. A die still waiting at the end of the turn is used up. Shared ones are in every class\u2019s pool (not Heave for the Mage).</p>';
+gb += '<h3>Dice (v1.33.0)</h3>' + table(['Pick', 'Where', 'Does'], [
+  [ic('die4') + 'Small Die', 'Some fight and chest rewards (3rd pick)', 'One more d4 (1\u20134) each turn. Drawn as a triangle.'],
+  [ic('dice') + 'Big Die', 'Boss rewards', 'One more d6 each turn (the Mage too).'],
+  [ic('art-pebble') + 'Pebble Pouch', 'Artifact (rules 3)', esc(D.ARTS.pebble.text)],
+  [ic('art-early') + 'Early Die', 'Artifact (rules 3)', esc(D.ARTS.early.text)]]) +
+  '<p class="note">' + D.MAX_DICE + ' dice a turn at most from the run (Sling Stone, Early Die and Chain Roll go on top). A d4 shows 1\u20134, so it never fits a 5\u20136 card.</p>';
 section('gear', 'Gear cards', gb);
 
 // ---- Artifacts ----
@@ -197,7 +210,7 @@ section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + 
   M.MULT10.map((m, i) => 'L' + i + ' \u00d7' + m / 10).join(', ') + '; level 5: +' + M.THREAT_PCT + '% a threat point; round down; Zen none. ' +
   'The tree opens with a run won; a class tree with a run of that class; a weapon tree (v1.32.0, a subtab of its class) with a run using that weapon. ' +
   'In each branch of a class or weapon tree the two middle boxes are a pick: owning one shuts the other (respec frees it); the last box needs either. Respec is free. Tree and threats are the player\u2019s, never in the code.</p>' +
-  M.TREES.concat(M.WEAPON_IDS).map((t) => {
+  M.TREES.filter((t) => t !== 'pact').concat(M.WEAPON_IDS).map((t) => {
     const w = M.isWeaponTree(t), title = t === 'common' ? 'Common' : w ? D.weapon(t).name + ' <span class="sub">(' + esc(D.cls(D.weapon(t).cls).name) + ' weapon tree)</span>' : D.cls(t).name;
     const after = (n) => n.req.map((r) => M.node(r).name).concat(n.any ? [n.any.map((r) => M.node(r).name).join(' or ')] : []).join(' + ') || '\u2013';
     const cols = M.treeNodes(t).some((n) => n.br) ? ['Node', 'Branch', 'Cost', 'After', 'Does'] : ['Node', 'Cost', 'After', 'Does'];
@@ -206,6 +219,9 @@ section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + 
     return '<h3>' + (w ? title : esc(title)) + ' (' + (fill === M.treeCost(t) ? M.treeCost(t) + ' Pips in all' : fill + ' Pips to fill, one box of each pick') + ')</h3>' +
       table(cols, M.treeNodes(t).map((n) => [esc(n.name)].concat(n.br ? [esc(M.branchName(t, n.br)) + (n.pick ? ' (pick 1 of 2)' : '')] : []).concat([String(n.cost), esc(after(n)), esc(n.text)])));
   }).join('') +
+  '<h3>Pacts (v1.33.0: ' + M.PACT_COST + ' Pips each, hold ' + M.PACT_MAX + ' at most)</h3>' +
+  '<p class="note">Strong, each with a downside. A pact you hold works in every run it fits; one whose downside only costs some builds fits only them. Drop them on the Pacts tab (Pips back) to swap.</p>' +
+  table(['Pact', 'Up', 'Down', 'Fits'], M.PACTS.map((x) => [esc(x.name), esc(x.up), esc(x.down), esc(M.pactFor(x).replace(/^Only:? (the )?/, '').replace(/\.$/, '') || 'Every class')])) +
   '<h3>Foe threats (level 5, after a level 5 win; shown as L5+N)</h3>' +
   table(['Threat', 'Ranks', 'Points a rank', 'Does'], M.THREATS.map((x) => [esc(x.name), String(x.ranks), String(x.pts), esc(x.text)])) +
   '<p class="note">All threats: L5+' + M.MAX_PTS + '. Threats change foe numbers only: never the map, the foes or the dice.</p>');

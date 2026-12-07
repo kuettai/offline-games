@@ -26,6 +26,7 @@ function value(s) {
   // v1.32.1 Quick Return leap: worth the part of each hit it stops; block does not help that turn.
   const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : f.leap && it.k === 'hit' && !it.stun ? (it.n - D.leapHit(it.n)) * it.x * 1.1 : 0;
   return -f.hp * 1 + (f.leap ? 0 : Math.min(f.pBlock, inc)) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
+    (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
     (f.grudge != null ? guardian(s, f, it) : 0);
 }
 // v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
@@ -55,7 +56,7 @@ function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
   return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
-    (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);
+    (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.mark2 ? f.mark2.n * f.mark2.k * 0.9 : 0) + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);   // v1.33.0 Mark (even): 2 hits
 }
 // Aim: keep the unused die that fits your cards best (the highest one that fits any card).
 function aimLeft(s) {
@@ -79,6 +80,19 @@ function best(s, depth, skip) {
     for (let c = 0; c < s.gear.length; c++) {
       if (D.why(s, d, c)) continue;
       if (skip && LAST[s.gear[c].id]) continue;
+      // v1.33.0 two-dice cards: try each 2nd die with this one (the pair is one move).
+      if (D.CARDS[s.gear[c].id].duo && D.waiting(s.fight, c) < 0) {
+        const t1 = clone(s);
+        D.place(t1, d, c);
+        for (let d2 = 0; d2 < t1.fight.dice.length; d2++) {
+          if (d2 === d || D.why(t1, d2, c)) continue;
+          const t = clone(t1);
+          D.place(t, d2, c);
+          const v = value(t) - base;
+          if (!top || v > top.gain) top = { d, c, d2, gain: v };
+        }
+        continue;
+      }
       const t = clone(s);
       D.place(t, d, c);
       let v = value(t) - base;
@@ -98,6 +112,7 @@ function placeAll(s) {
     if (!m || m.gain <= 0) m = best(s, 1);   // v1.28.0: Shove Shield last (no other card helps)
     if (!m || m.gain <= 0) break;
     D.place(s, m.d, m.c);
+    if (m.d2 != null && s.phase === 'fight') D.place(s, m.d2, m.c);
   }
 }
 // Place what helps; then, with a re-roll left and a card still free, roll the
@@ -134,6 +149,20 @@ function mageDice(s) {
     if (!free.length) break;
     const fo = ci('focus'), hb = ci('herbs'), wl = s.gear.findIndex((g) => D.card(g).well);
     let done = false;
+    // v1.33.0: Twin Sigil takes a pair (mana x2); Moon Charm takes an odd die (mana +2), or an even one for Aura when a hit comes.
+    const sg = ci('sigil');
+    if (sg >= 0 && D.waiting(f, sg) < 0 && !D.why(s, free[0], sg)) {
+      let pr = null;
+      for (let a = 0; a < free.length && !pr; a++) for (let b = a + 1; b < free.length && !pr; b++) if (f.dice[free[a]].v === f.dice[free[b]].v) pr = [free[a], free[b]];
+      if (pr) { D.place(s, pr[0], sg); if (s.phase === 'fight') D.place(s, pr[1], sg); continue; }
+    }
+    const mo = ci('moon');
+    if (mo >= 0) {
+      const od = free.find((d) => !D.why(s, d, mo) && f.dice[d].v % 2 === 1 && f.mana < D.manaMax(f));
+      const ev = free.find((d) => !D.why(s, d, mo) && f.dice[d].v % 2 === 0 && mageHit(s) > 0);
+      if (od != null) { D.place(s, od, mo); continue; }
+      if (ev != null) { D.place(s, ev, mo); continue; }
+    }
     if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
     if (hb >= 0) for (const d of free.slice().reverse()) {
       if (!D.why(s, d, hb) && s.maxHp - s.hp >= D.herbsHeal(D.card(s.gear[hb]), f.dice[d].v, (f.uses[hb] || 0) + 1) + 2) { D.place(s, d, hb); done = true; break; }
@@ -191,7 +220,8 @@ function playTurn(s) {
   if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
   if (s.phase === 'fight') prism(s);
   placeAll(s);
-  if (s.phase === 'fight' && D.canReroll(s)) {
+  // v1.33.0 Paid Rolls (a re-roll costs health): no re-roll at half health or less.
+  if (s.phase === 'fight' && D.canReroll(s) && !(D.pperk(s, 'rrHurt') && s.hp * 2 <= s.maxHp)) {
     const f = s.fight;
     const free = s.gear.some((g, c) => { const cd = D.card(g); return (f.uses[c] || 0) < cd.per && !(cd.once && f.spent[c]) && !D.coolLeft(f, c); });
     const left = f.dice.map((x, i) => (x.on < 0 && !x.stuck ? i : -1)).filter((i) => i >= 0);
@@ -214,6 +244,7 @@ function pickOffer(s) {
     if (x.t === 'rest') return low ? 0 : 5;
     if (x.t === 'train') return 4;
     if (x.t === 'die') return 0.5;
+    if (x.t === 'die4') return 0.85;   // v1.33.0 Small Die
     if (x.t === 'meal') return low ? 0.8 : 4;
     if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : 9;
     if (x.t === 'reroll') return 1.2;
@@ -266,7 +297,7 @@ module.exports = { bot, sim, best, value, playTurn, pickRoom, pickOffer };
 if (require.main === module) {
   const n = +process.argv[2] || 500, lv = process.argv[3] != null ? +process.argv[3] : 0, w = (process.argv[4] || '').toUpperCase();
   const full = process.argv[5] === 'full', all = process.argv[6] === 'all';
-  const meta = full || all ? { own: full ? M.NODES.map((x) => x.id) : [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
+  const meta = full || all ? { own: full ? M.NODES.filter((x) => x.tree !== 'pact').map((x) => x.id) : [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
   const t = Date.now();
   console.log(JSON.stringify(sim(n, 0, lv, w, meta), null, 1), (Date.now() - t) + ' ms');
 }

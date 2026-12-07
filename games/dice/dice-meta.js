@@ -68,14 +68,14 @@
     { id: 'w-sf', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Short Fuse', cost: 10, req: ['w-start'], fx: { skillMax: 1, skillStart: 1 }, text: 'Fury goes up to 1 more, and each fight starts with Fury 1 more.' },
     { id: 'w-cap', tree: 'warrior', br: 'A', tier: 3, name: 'Simmer', cost: 10, req: [], any: ['w-rg', 'w-sf'], fx: { furyKeep: 1 }, text: 'Half your Fury (round down) stays after an attack.' },
     { id: 'w-torch', tree: 'warrior', br: 'B', tier: 1, name: 'Hot Torch', cost: 10, req: [], fx: { torch: 1 }, text: 'Torch burns 3, not 2.' },
-    { id: 'w-wup', tree: 'warrior', br: 'B', tier: 1, name: 'Honed Edge', cost: 10, req: ['w-torch'], fx: { wup: 1 }, text: 'Your starting weapon begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'w-wup', tree: 'warrior', br: 'B', tier: 1, name: 'Honed Edge', cost: 10, req: ['w-torch'], fx: { wup: 1 }, text: 'Your starting weapon begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'w-hp', tree: 'warrior', br: 'B', tier: 1, name: 'Thick Skin', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'w-sh', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Big Shield', cost: 10, req: ['w-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
     { id: 'w-cl', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Sharp Cleaver', cost: 10, req: ['w-hp'], fx: { cleave: 1 }, text: 'Each half of a cut die is 1 higher (6 at most).' },
     { id: 'w-wind', tree: 'warrior', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['w-sh', 'w-cl'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
     // Archer
     { id: 'a-aim', tree: 'archer', br: 'A', tier: 1, name: 'Quick Aim', cost: 10, req: [], fx: { freeAim: 1 }, text: 'Once a fight, you may Aim a 2nd die in the same turn.' },
-    { id: 'a-wup', tree: 'archer', br: 'A', tier: 1, name: 'Strung Bow', cost: 10, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'a-wup', tree: 'archer', br: 'A', tier: 1, name: 'Strung Bow', cost: 10, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'a-up', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Sure Aim', cost: 10, req: ['a-aim'], fx: { aimUp: 1 }, text: 'Your aimed die comes back 1 higher (6 at most).' },
     { id: 'a-two', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Twin Aim', cost: 10, req: ['a-aim'], fx: { aim2: 1 }, text: 'Aim a 2nd die every turn, not once a fight.' },
     { id: 'a-cap', tree: 'archer', br: 'A', tier: 3, name: 'Opening Shot', cost: 10, req: [], any: ['a-up', 'a-two'], fx: { first: 4 }, text: 'Your first bow shot in each fight deals 4 more.' },
@@ -94,7 +94,7 @@
     { id: 'm-ovf', tree: 'mage', br: 'A', tier: 2, pick: 'm-a', name: 'Overflow', cost: 10, req: ['m-start'], fx: { overflow: 1 }, text: 'Half the mana from your well past the cap (round down) turns into Aura.' },
     { id: 'm-cap', tree: 'mage', br: 'A', tier: 3, name: 'First Word', cost: 10, req: [], any: ['m-ink', 'm-ovf'], fx: { turnInk: 1 }, text: 'Your 1st spell each turn costs 1 less.' },
     { id: 'm-aura', tree: 'mage', br: 'B', tier: 1, name: 'Thick Aura', cost: 15, req: [], fx: { auraMax: 1 }, text: 'Aura goes up to 13, not 12 (Still Mind: 19).' },
-    { id: 'm-wup', tree: 'mage', br: 'B', tier: 1, name: 'Tuned Well', cost: 10, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'm-wup', tree: 'mage', br: 'B', tier: 1, name: 'Tuned Well', cost: 10, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'm-hp', tree: 'mage', br: 'B', tier: 1, name: 'Warm Robe', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'm-as', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Aura Start', cost: 10, req: ['m-hp'], fx: { auraStart: 3 }, text: 'Start each fight with 3 Aura.' },
     { id: 'm-hb', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Herbal', cost: 10, req: ['m-hp'], fx: { herb: 1 }, text: 'Herbs heal 1 more.' },
@@ -107,13 +107,13 @@
     { id: 'g-sw', tree: 'guardian', br: 'A', tier: 2, pick: 'g-a', name: 'Spite Wall', cost: 10, req: ['g-start'], fx: { block: 2 }, text: 'Start each fight with 2 more block.' },
     { id: 'g-cap', tree: 'guardian', br: 'A', tier: 3, name: 'Old Wounds', cost: 10, req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3, grudgeStart: 1 }, text: 'Grudge goes up to 3 more, and each fight starts with 1 more.' },
     { id: 'g-thorns', tree: 'guardian', br: 'B', tier: 1, name: 'Slow Thorns', cost: 15, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
-    { id: 'g-wup', tree: 'guardian', br: 'B', tier: 1, name: 'Braced Shield', cost: 10, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins +. It still goes ++ after the floor 2 boss.' },
+    { id: 'g-wup', tree: 'guardian', br: 'B', tier: 1, name: 'Braced Shield', cost: 10, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'g-qt', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Quick Taunt', cost: 10, req: ['g-hp'], fx: { tauntCool: 1 }, text: 'Taunt rests 1 turn less.' },
     { id: 'g-sh', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Broad Shield', cost: 10, req: ['g-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
     { id: 'g-wind', tree: 'guardian', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['g-qt', 'g-sh'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' }
   ];
-  M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }));
+  M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }), ['pact']);   // v1.33.0 + Pacts
   // Branch names (the UI's headings): class trees and weapon trees.
   M.BRANCHES = {
     warrior: { A: 'Fury', B: 'Kit' }, archer: { A: 'Aim', B: 'Kit' }, mage: { A: 'Mana', B: 'Aura' }, guardian: { A: 'Grudge', B: 'Kit' }
@@ -258,6 +258,57 @@
         ['Held Wall', { keep: 1 }, 'A turn you use it: block left after the foe\u2019s move stays (6 at most).']]
     ]
   };
+  // ---- pacts (v1.33.0): strong, each with a downside. The Pacts tab of the hero tree; hold M.PACT_MAX at most ----
+  // A pact you hold is on in every run it fits (fits: classes / weapons; none = every class). A pact whose downside
+  // only costs some builds fits only them (Small Change: big-dice weapons). fx: the run's s.pact (dice.js P(s, key)):
+  //   hit: every hit +n (f.glass); hpCut: max health less; chain: top-face dice roll more (a turn at most), 1s cost 1;
+  //   heavy / fewer: each die 1 higher / dice fewer; rr / rrHurt: re-rolls a fight / health a re-roll; corner: hits at half
+  //   health or less +n, above it -1 (gold / camp: gold x(1 + n), camp sleep less: no pact uses them now); bond / bondCut: two-dice cards +n / one-die attacks -n; small: +1 die,
+  //   two d6 become d4; spellCut / wellPer: spells cost less / the well's dice a turn; thornsX / blockCut: Thorns x(1 + n) /
+  //   block less; fury: each Fury stack +n.
+  M.PACT_COST = 30;
+  M.PACT_MAX = 2;
+  M.BIG_DICE = ['sword', 'fire', 'longbow', 'cross', 'tower', 'mace'];
+  M.PACTS = [
+    { id: 'p-glass', name: 'Glass Heart', fx: { hit: 1, hpCut: 12 }, up: 'Every hit you deal is 1 more.', down: 'Max health \u221212.' },
+    { id: 'p-chain', name: 'Chain Roll', fx: { chain: 2, chainOnes: 2 }, up: 'A die on its top face (6; a d4: 4) rolls 1 more die (2 a turn at most).', down: 'A turn you roll two or more 1s costs 1 health.' },
+    { id: 'p-heavy', name: 'Heavy Dice', fx: { heavy: 1, fewer: 1 }, up: 'Each die rolls 1 higher (the top face stays top).', down: 'You roll 1 die fewer each turn.' },
+    { id: 'p-paid', name: 'Paid Rolls', fx: { rr: 3, rrHurt: 1 }, up: '3 more re-rolls in every fight (level 5 too).', down: 'Each re-roll costs 1 health.' },
+    { id: 'p-corner', name: 'Cornered', fx: { corner: 1, cornerDown: 2 }, up: 'At half health or less, every hit you deal is 1 more.', down: 'Above half health, every hit you deal is 2 less.' },
+    { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards deal 1 less.' },
+    { id: 'p-small', name: 'Small Change', weapons: M.BIG_DICE, fx: { small: 1 }, up: '+1 die.', down: 'Two of your d6 become d4 (1\u20134).' },
+    { id: 'p-lean', name: 'Lean Spells', cls: ['mage'], fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.' },
+    { id: 'p-oath', name: 'Thorn Oath', cls: ['guardian'], fx: { thornsX: 1, blockCut: 2 }, up: 'Thorns hit twice as hard.', down: 'Every block you gain is 2 less.' },
+    { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' }
+  ];
+  M.PACTS.forEach(function (p) {
+    p.tree = 'pact'; p.cost = M.PACT_COST; p.req = [];
+    p.text = p.up + ' But: ' + p.down.charAt(0).toLowerCase() + p.down.slice(1);
+    M.NODES.push(p);
+  });
+  // Does pact p fit a run of class cls with weapon w?
+  M.pactFits = function (p, cls, w) {
+    if (p.cls && p.cls.indexOf(cls) < 0) return false;
+    if (p.weapons && p.weapons.indexOf(w) < 0) return false;
+    return true;
+  };
+  // Who a pact fits, in words ('' = everyone).
+  M.pactFor = function (p) {
+    if (p.weapons) return 'Only: ' + p.weapons.map(function (w) { return D.weapon(w).name; }).join(', ') + '.';
+    if (p.cls) return 'Only the ' + p.cls.map(function (c) { return D.cls(c).name; }).join(', the ') + '.';
+    return '';
+  };
+  M.pactsHeld = function (st) { return st.own.filter(function (id) { var n = M.node(id); return n && n.tree === 'pact'; }); };
+  // The pact perks a run gets (the held pacts that fit it), or null.
+  M.pperks = function (own, cls, w) {
+    var p = {}, any = false;
+    (own || []).forEach(function (id) {
+      var n = M.node(id);
+      if (!n || n.tree !== 'pact' || !M.pactFits(n, cls, w)) return;
+      for (var k in n.fx) { p[k] = (p[k] || 0) + n.fx[k]; any = true; }
+    });
+    return any ? p : null;
+  };
   M.WEAPON_IDS = [];
   Object.keys(M.WT).forEach(function (w) {
     M.WEAPON_IDS.push(w);
@@ -332,7 +383,7 @@
   // The hero tree opens with a run won (any level, not Zen): lv is the page's level record ({ won }).
   M.treeOpen = function (lv) { return !!lv && lv.won >= 0; };
   // A class tree also needs a run played with that class (won or lost); a weapon tree (v1.32.0) a run with that weapon.
-  M.tabOpen = function (st, lv, tree) { return M.treeOpen(lv) && (tree === 'common' || (M.WT[tree] ? !!(st.used && st.used[tree]) : !!st.played[tree])); };
+  M.tabOpen = function (st, lv, tree) { return M.treeOpen(lv) && (tree === 'common' || tree === 'pact' || (M.WT[tree] ? !!(st.used && st.used[tree]) : !!st.played[tree])); };
   // The node of n's exclusive pick that is owned (not n), or null.
   M.takenBy = function (st, id) {
     var n = M.node(id);
@@ -350,6 +401,7 @@
     if (M.owns(st, id)) return 'You have it.';
     if (!M.treeOpen(lv)) return 'Win a run to open the hero tree.';
     if (!M.tabOpen(st, lv, n.tree)) return M.WT[n.tree] ? 'Use the ' + D.weapon(n.tree).name + ' in a run to open this tree.' : 'Play a run as the ' + D.cls(n.tree).name + ' to open this tree.';
+    if (n.tree === 'pact' && M.pactsHeld(st).length >= M.PACT_MAX) return 'You hold ' + M.PACT_MAX + ' pacts. Respec Pacts to swap.';
     var tk = M.takenBy(st, id);
     if (tk) return 'Taken: ' + tk.name + '. Respec to switch.';
     var need = n.req.filter(function (r) { return !M.owns(st, r); });
@@ -414,10 +466,19 @@
     if (w && s.arts) s.arts = s.arts.filter(function (a) { return !((a === 'hilt' && w.nohilt) || (a === 'crank' && w.nocrank) || (a === 'plate' && w.noplate) || (a === 'blood' && w.noBlood)); });
     s.thr = M.threats(t);
     s.thrPick = s.thr ? t : null;
+    // v1.33.0 pacts that fit this run (s.pact): max health, Small Change's dice.
+    var pp = M.pperks(own, s.cls, s.weapon);
+    if (pp) s.pact = pp; else delete s.pact;
+    if (pp && pp.hpCut) { s.maxHp = Math.max(1, s.maxHp - pp.hpCut); s.hp = Math.min(s.hp, s.maxHp); }
+    if (pp && pp.small) {
+      D.addDie(s, 6);
+      var ds = D.diceSides(s), cut = 0;
+      for (var i = 0; i < ds.length && cut < 2; i++) if (ds[i] === 6) { ds[i] = 4; cut++; }
+    }
     if (p) {
       if (p.hp) { s.maxHp += p.hp; s.hp += p.hp; }
       if (p.gold) s.gold += p.gold;
-      if (p.wup && D.locked(s, 0) && !s.gear[0].up) s.gear[0].up = true;
+      if (p.wup && D.locked(s, 0)) delete s.gear[0].dn;   // v1.33.0: 'starts +' boxes start at base (then + and ++)
     }
     return s;
   };

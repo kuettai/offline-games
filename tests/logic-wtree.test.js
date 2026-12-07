@@ -12,6 +12,7 @@ const CODE = { sword: 'RSN', dual: 'RDN', long: 'RLN', fire: 'RFN', short: 'RASN
 function at(w, own, dice, o) {
   o = o || {};
   const s = M.apply(D.newRun((CODE[w] || w) + '-48213'), own || []);
+  delete s.gear[0].dn;   // v1.33.0: these tests use the plain weapon (logic-dice tests the '-')
   D.enter(s, 0);
   const f = s.fight;
   f.foe = o.foe || 'rat'; f.step = o.step || 0; f.hp = f.max = o.hp || 99; f.block = 0; f.weak = 0; f.clumsy = 0; f.mute = 0; f.frozen = -1;

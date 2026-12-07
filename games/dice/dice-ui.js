@@ -111,8 +111,10 @@
       (TRI[v] || []).map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7.5"/>'; }).join('') + '</svg>';
   }
   // A die's face for run s (the Mage: a triangle) and its extra class.
-  function face(v, s) { return s && D.sides(s) === 4 ? triFace(v) : pips(v); }
-  function triCls(s) { return s && D.sides(s) === 4 ? ' tri' : ''; }
+  // v1.33.0: by the die's own sides (x: the die; a d4 reward is a triangle in any class); a d4 past 4 (Whetstone) is square.
+  function isTri(v, s, x) { return !!s && (x ? D.dieSides(s, x) : D.sides(s)) === 4 && v <= 4; }
+  function face(v, s, x) { return isTri(v, s, x) ? triFace(v) : pips(v); }
+  function triCls(s, x, v) { return isTri(v == null ? (x ? x.v : 1) : v, s, x) ? ' tri' : ''; }
   // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
@@ -249,6 +251,8 @@
       $('pz-floor').textContent = S.floor + ' of ' + D.FLOORS;
       $('pz-time').textContent = D.mmss(S.elapsed);
       renderRestart();
+      $('pz-resign').hidden = !!D.cantResign(S);
+      $('pz-rask').hidden = true;
     }
   }
 
@@ -492,7 +496,7 @@
     if (where === 'map') {
       $('map-hpbar').style.width = pct;
       $('map-hp').innerHTML = '<b>' + s.hp + '</b> / ' + s.maxHp;
-      $('map-dice').innerHTML = ic('dice') + s.dice + ' dice';
+      $('map-dice').innerHTML = ic('dice') + D.diceWords(s);   // v1.33.0: '4 dice' or '4 d6 + 1 d4'
     } else {
       $('me-hpbar').style.width = pct;
       $('me-lag').style.width = pct;
@@ -634,6 +638,8 @@
   function renderReroll() {
     var s = cur(), f = s.fight, b = $('reroll'), end = $('end'), step = T ? TUT[tutStep] : null;
     if (!f) return;
+    // v1.33.0 All to Well (the Mage): shown while the well can take a die.
+    $('allwell').hidden = !!T || s.cls !== 'mage' || !!rr || !D.canAllWell(s);
     if (T && !tutRolled) { b.hidden = true; return; }
     b.hidden = false;
     b.classList.toggle('tut-on', !!(step && step.need === 'reroll' && !rr));
@@ -688,15 +694,27 @@
         // The well (v1.30.0: the Mage's card 1): the mana you have now.
         slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.manaMax(f) + '</small></span></div>';
       } else if (cd.spell) slot = '';
-      else slot = on ? '<div class="slot full"><span class="die' + triCls(s) + '" aria-hidden="true">' + face(on.v, s) + '</span></div>' : '<div class="slot"></div>';
+      else if (cd.duo) {
+        // v1.33.0 two-dice cards: the 1st die waits in the left box (tap the card to take it back), the 2nd box waits for its partner.
+        var wd = D.waiting(f, c);
+        slot = '<div class="slot two duo">' + (wd >= 0 ? '<span class="v wait">' + f.dice[wd].v + '</span><span>+?</span>' : uses ? '<span>\u2713</span><span>\u2713</span>' : '<span>?</span><span>?</span>') + '</div>';
+        if (wd >= 0) cls += ' waiting';
+        on = null;
+      }
+      else slot = on ? '<div class="slot full"><span class="die' + triCls(s, on) + '" aria-hidden="true">' + face(on.v, s, on) + '</span></div>' : '<div class="slot"></div>';
       // v1.32.1 Quick Return: the throw turn is a leap (a quarter of each hit, block does not help).
       var text = justThrown ? (f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.') : esc(cd.text).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
       var body = '<p>' + text + '</p>';
+      // v1.33.0 split cards: two short lines; the line the lifted (or placed) die picks is lit.
+      if (cd.lines) {
+        var lv0 = sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0, pick = lv0 ? D.splitLine(g.id, lv0) : -1;
+        body = '<ul class="mq split" aria-hidden="true">' + cd.lines.map(function (t, i) { return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X') + '</span></li>'; }).join('') + '</ul>';
+      }
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
-      var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.duo ? (D.waiting(f, c) >= 0 ? 'tap to take back' : '2 dice, once a turn') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
       var tagT = cd.spell && noCast ? '<span class="tagline nocast">' + esc(noCast.replace(cd.name + ' ', '').replace(/^is /, '')) + '</span>' : thrown ? '<span class="tagline">' + (back > D.THROW_BACK ? 'Thrown: gone this fight' : 'Back in ' + back) + '</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
-      var need = D.needOf(s, c), box = cd.spell ? D.costBox(s, c) : D.needText(need);
-      var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
+      var need = D.needOf(s, c), box = cd.spell ? D.costBox(s, c) : cd.duo ? D.duoText(cd.duo) : D.needText(need);
+      var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : cd.duo ? ', takes 2 dice: ' + D.duoWords(cd.duo) + (D.waiting(f, c) >= 0 ? ', a ' + f.dice[D.waiting(f, c)].v + ' waits, tap to take it back' : '') : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
       h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
         tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>' + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
@@ -732,7 +750,7 @@
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + triCls(s) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="Die ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s) + '</button>';
+      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s, x) + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
       if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
@@ -803,7 +821,7 @@
       setTipMSeen();
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
     } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + (f.traits && f.traits.length ? ' (tap its marks to see what they do)' : '') + ' waits. Put dice on your gear, then End turn.');
-    else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.'));
+    else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.') + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
     renderTray(true);
   }
 
@@ -848,8 +866,17 @@
       cast(c);
       return;
     }
+    if (sel < 0 && D.waiting(s.fight, c) >= 0) {
+      // v1.33.0: take back the die waiting on a two-dice card.
+      var wv = s.fight.dice[D.waiting(s.fight, c)].v;
+      D.unwait(s, c);
+      save(); renderGear(); renderTray();
+      say('Took back the ' + wv + '.');
+      return;
+    }
     if (sel < 0) {
       var cd = D.card(s.gear[c], s);
+      if (cd.duo) { say(cd.name + ' takes 2 dice: ' + D.duoWords(cd.duo) + '. ' + cd.text + '. Lift a die first.'); return; }
       say(cd.name + ' takes ' + D.needText(D.needOf(s, c)) + ': ' + cd.text.replace(/\{v\}/g, 'X') + '. Lift a die first.');
       return;
     }
@@ -871,6 +898,14 @@
     var dv = s.fight.dice[d] && s.fight.dice[d].v;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
+    if (r.wait) {
+      // v1.33.0 two-dice card: the 1st die waits.
+      sel = -1;
+      save(); renderFight(); flyIn(c, from);
+      var wc = D.card(s.gear[c], s);
+      say('The ' + dv + ' waits on ' + wc.name + '. Add a 2nd die: ' + D.duoWords(wc.duo) + '. Or tap the card to take it back.');
+      return;
+    }
     if (!T) recHook(function () { return DS.played(REC, S, c); });
     sel = -1;
     var words = [], hits = [], heals = 0;
@@ -881,7 +916,7 @@
         words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.LB_MORE[D.card(s.gear[c]).up ? 1 : 0] + '.' : '.'));
         hits.push(e.n);
       }
-      else if (e.k === 'nock') words.push('Nocked: your next bow shot (this turn or next) deals ' + e.n + ' more.');
+      else if (e.k === 'nock') words.push('Nocked: your next bow shot (' + (e.now ? 'this turn only' : 'this turn or next') + ') deals ' + e.n + ' more.');
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
       else if (e.k === 'evade') words.push('Duck ready: one hit of the foe\u2019s next move misses.');
       else if (e.k === 'trap') words.push((s.gear[c].id === 'trap' ? 'Trap! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.32.0: weapon trees make foes Weak too
@@ -890,15 +925,16 @@
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'copy') words.push('Split! You have a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'sling') words.push('One more die next turn.');
-      else if (e.k === 'mark') words.push('Marked: your next hit deals ' + e.n + ' more.');
+      else if (e.k === 'mark') words.push(e.two ? 'Marked: your next 2 hits deal ' + e.n + ' more each.' : 'Marked: your next hit deals ' + e.n + ' more.');
       else if (e.k === 'smoke') words.push('Smoke! Every hit of the foe\u2019s next move misses.');
       else if (e.k === 'keep') words.push('In the Big Quiver: a ' + e.n + ' comes back next turn.');
       else if (e.k === 'arrow') words.push(e.name + '!');
       else if (e.k === 'fury') words.push('Fury +' + e.n + '!');
+      else if (e.k === 'furyup') words.push('Fury ' + e.total + ': your next attack deals ' + e.total + ' more.');
       else if (e.k === 'thorns') words.push('Thorns ' + e.total + '.');
       else if (e.k === 'taunt') words.push('Taunt! The foe must attack next.');
-      else if (e.k === 'grudge') words.push('Grudge spent: ' + (-e.n) + '.');
-      else if (e.k === 'hold') words.push('The block you keep stays for next turn (6 at most).');
+      else if (e.k === 'grudge') words.push(e.n >= 0 ? 'Grudge +' + e.n + ': ' + e.total + '.' : 'Grudge spent: ' + (-e.n) + '.');
+      else if (e.k === 'hold') words.push('The block you keep stays for next turn (' + (e.n || 6) + ' at most).');
       else if (e.k === 'unbreak') words.push('Unbreakable: each hit of the next move deals 1 at most.');
       else if (e.k === 'mana') words.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + ': you have ' + e.total + '.' + (e.n < e.got ? ' 15 is the most.' : ''));
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
@@ -986,7 +1022,7 @@
       move(el, [{ transform: 'translateY(-18px) rotate(-120deg)', opacity: 0.3 }, { transform: 'translateY(2px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320);
     });
     if (T) tutHint();
-    else say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (s.fight.rrLeft || s.fight.trr ? '' : ' No re-roll left this fight.'));
+    else say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (out.hurt ? ' Paid Rolls: \u2212' + out.hurt + ' health.' : '') + (s.fight.rrLeft || s.fight.trr ? '' : ' No re-roll left this fight.'));
   }
 
   function endTurn() {
@@ -1087,7 +1123,7 @@
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
         // v1.25.0: the boss made your starting weapon + (floor 1) or ++ (floor 2).
-        (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText({ id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
+        (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText(w.wup.g || { id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
     } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
     else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
     else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.upCost(s) + ' gold. You have ' + s.gold + ' gold.</small>';
@@ -1197,6 +1233,12 @@
       return '<tr><th>' + esc(x.name) + '</th><td>' + x.stage + (x.boss ? ' (boss)' : '') + '</td><td>' + esc(x.text) + '</td></tr>';
     }).join('');
   }
+  // v1.33.0: weapon − and pacts on How to play, from the card and pact data.
+  function howtoV133() {
+    var mt = $('howto-minus-t'), pt = $('howto-pacts-t');
+    if (mt) mt.innerHTML = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map(function (w) { return '<tr><th>' + esc(w.name + '-') + '</th><td>' + esc(D.minusText(w.id)) + '</td></tr>'; }).join('');
+    if (pt) pt.innerHTML = Mt.PACTS.map(function (p) { var f = Mt.pactFor(p); return '<tr><th>' + esc(p.name) + '</th><td>' + esc(p.up) + (f ? ' <small>' + esc(f) + '</small>' : '') + '</td><td>' + esc(p.down) + '</td></tr>'; }).join('');
+  }
   function howtoTypes() {
     Array.prototype.forEach.call(document.querySelectorAll('#howto th[data-card]'), function (th) {
       if (th.querySelector('.tym') || !D.CARDS[th.dataset.card]) return;
@@ -1215,10 +1257,10 @@
   function nodeBox(st, lv, n) {
     var own = Mt.owns(st, n.id), tk = own ? null : Mt.takenBy(st, n.id), why = own ? '' : Mt.cantBuy(st, lv, n.id), poor = /^Needs \d+ Pips/.test(why);
     var cls = 'tnode' + (own ? ' owned' : tk ? ' excluded' : why ? (poor ? ' poor' : ' locked') : ' can');
-    var foot = own ? 'Owned' : tk ? 'Taken: ' + tk.name : n.cost + ' Pips';
+    var foot = own ? (n.tree === 'pact' ? 'Held' : 'Owned') : tk ? 'Taken: ' + tk.name : n.cost + ' Pips';
     var pre = n.req.map(function (r) { return Mt.node(r).name; }).concat(n.any ? [n.any.map(function (r) { return Mt.node(r).name; }).join(' or ')] : []);
     return '<button type="button" class="' + cls + '" data-node="' + n.id + '" aria-label="' + esc(n.name + ': ' + n.text + ' ' + (own ? 'Owned.' : n.cost + ' Pips. ' + (why || 'Tap to buy.'))) + '"' + (own ? ' aria-pressed="true"' : '') + '>' +
-      '<b>' + esc(n.name) + '</b><span class="tn-t">' + esc(n.text) + '</span>' +
+      '<b>' + esc(n.name) + '</b>' + (n.tree === 'pact' ? '<span class="tn-t">' + esc(n.up) + '</span><span class="tn-t tn-down">' + esc('But: ' + n.down) + '</span>' + (Mt.pactFor(n) ? '<small class="tn-for">' + esc(Mt.pactFor(n)) + '</small>' : '') : '<span class="tn-t">' + esc(n.text) + '</span>') +
       (pre.length && !own && !tk ? '<small>after ' + esc(pre.join(' + ')) + '</small>' : '') +
       '<span class="tn-c">' + esc(foot) + '</span></button>';
   }
@@ -1231,14 +1273,15 @@
       : !Mt.tabOpen(st, lv, treeTab) ? 'Play a run as the ' + D.cls(treeTab).name + ' to open this tree.'
       : wtree && !Mt.tabOpen(st, lv, tree) ? 'Use the ' + D.weapon(tree).name + ' in a run to open its tree.'
       : wtree ? 'Only runs with the ' + D.weapon(tree).name + ' get these. In each branch, pick one of the middle two.'
+      : tree === 'pact' ? 'Pacts: strong, each with a downside. Hold ' + Mt.PACT_MAX + ' at most; each works in every run it fits. Drop them to swap (Pips back).'
       : 'Tap a box to buy it. Every new run gets what you own. Respec is free.';
     $('tr-tabs').innerHTML = Mt.TREES.map(function (id) {
-      var ok = Mt.tabOpen(st, lv, id), name = id === 'common' ? 'Common' : D.cls(id).name;
+      var ok = Mt.tabOpen(st, lv, id), name = id === 'common' ? 'Common' : id === 'pact' ? 'Pacts' : D.cls(id).name;
       return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + (id === treeTab) + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(name) + '</span></button>';
     }).join('');
     var sub = $('tr-sub');
-    sub.hidden = treeTab === 'common';
-    sub.innerHTML = treeTab === 'common' ? '' : ['class'].concat(Mt.weaponTrees(treeTab)).map(function (x) {
+    sub.hidden = treeTab === 'common' || treeTab === 'pact';
+    sub.innerHTML = treeTab === 'common' || treeTab === 'pact' ? '' : ['class'].concat(Mt.weaponTrees(treeTab)).map(function (x) {
       var ok = Mt.tabOpen(st, lv, x === 'class' ? treeTab : x), on = (treeSub[treeTab] || 'class') === x;
       return '<button type="button" role="tab" data-sub="' + x + '" aria-selected="' + on + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(x === 'class' ? 'Class' : D.weapon(x).name) + '</span></button>';
     }).join('');
@@ -1258,9 +1301,10 @@
       html = rows.map(function (row) { return '<div class="trrow">' + row.map(function (n) { return nodeBox(st, lv, n); }).join('') + '</div>'; }).join('');
     }
     $('tr-grid').innerHTML = html;
-    var spent = Mt.spentOn(st);
+    // v1.33.0: on the Pacts tab the button drops the pacts only.
+    var pt = tree === 'pact', spent = Mt.spentOn(st, pt ? 'pact' : null);
     $('tr-respec').disabled = !spent;
-    $('tr-respec').textContent = spent ? 'Respec: ' + spent + ' Pips back' : 'Respec: nothing to give back';
+    $('tr-respec').textContent = pt ? (spent ? 'Drop pacts: ' + spent + ' Pips back' : 'No pacts held') : spent ? 'Respec: ' + spent + ' Pips back' : 'Respec: nothing to give back';
   }
   function buyNode(id) {
     var st = metaRead(), lv = lvRead(), why = Mt.cantBuy(st, lv, id), n = Mt.node(id);
@@ -1272,9 +1316,9 @@
     toast(n.name + ': yours.' + (live() ? ' It works from your next run.' : ''));
   }
   function respec() {
-    var st = metaRead(), n = Mt.spentOn(st);
-    if (!n || !window.confirm('Take back every node? You get all ' + n + ' Pips back. It is free.')) return;
-    Mt.respec(st);
+    var pt = shownTree() === 'pact', st = metaRead(), n = Mt.spentOn(st, pt ? 'pact' : null);
+    if (!n || !window.confirm(pt ? 'Drop your pacts? You get ' + n + ' Pips back.' : 'Take back every node? You get all ' + n + ' Pips back. It is free.')) return;
+    Mt.respec(st, pt ? 'pact' : null);
     metaWrite(st);
     renderTree();
     toast(n + ' Pips back. Buy again any way you like.');
@@ -1299,7 +1343,7 @@
             win_guardian: o.won && s.cls === 'guardian' ? 1 : 0, win_tower: o.won && s.weapon === 'tower' ? 1 : 0, win_spiked: o.won && s.weapon === 'spiked' ? 1 : 0, win_mace: o.won && s.weapon === 'mace' ? 1 : 0, win_bash: o.won && s.weapon === 'bash' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
-            pips: s.pipsGot || 0, threat: Mt.threatPts(s.thrPick) } });
+            pips: s.pipsGot || 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
       }
       if (o.won && !zen) {
         var lv = lvRead();
@@ -1320,8 +1364,11 @@
     var s = S, o = s.over, sc = D.score(s);
     var lvl = D.LEVELS[s.level || 0];
     $('ov-banner').innerHTML = o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < 5 && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
-      : 'Run lost<small>' + (s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
+      : 'Run lost<small>' + (o.cause === 'resigned' ? 'You gave up on floor ' + o.floor : s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
+    var rt = !T && !D.cantRetry(s);
+    $('ov-retrybox').hidden = !rt;
+    if (rt) $('ov-rnote').textContent = 'Back to the start of the fight you lost, with the same dice. No limit; each retry counts as a restart (so far: ' + (s.restarts || 0) + ').';
     $('ov-code').textContent = codeLabel(s);
     // v1.29.0: the Pips this run earned.
     var pg = $('ov-pips'), mst = metaRead();
@@ -1516,6 +1563,36 @@
     render();
     say(what === 'turn' ? 'Back to the start of this turn. Same dice.' : 'Back to the start of this fight. Same dice.');
   }
+  // v1.33.0 All to Well: every unused die that fits goes in the well (as one by one).
+  function allToWell() {
+    var s = cur();
+    if (T || !D.canAllWell(s)) return;
+    var r = D.allToWell(s);
+    if (!r.ok) return;
+    sel = -1;
+    if (!T) recHook(function () { return DS.played(REC, S, D.wellCard(S)); });
+    if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
+    save();
+    renderFight();
+    var got = r.ev.filter(function (e) { return e.k === 'mana'; }).reduce(function (a, e) { return a + e.n; }, 0);
+    say('All to Well: ' + r.n + (r.n === 1 ? ' die' : ' dice') + ', mana +' + got + '. You have ' + s.fight.mana + ' of ' + D.manaMax(s.fight) + '.');
+  }
+  // v1.33.0 Retry fight (run-over screen, after a lost fight): back to that fight's start. The loss's Pips go back
+  // (you earn them again when the run ends); Stats keep the lost run. Counted as a restart.
+  function retryFight() {
+    var s = S;
+    if (!s || D.cantRetry(s)) return;
+    if (!window.confirm('Go back to the start of this fight? It counts as a restart.')) return;
+    if (s.recorded && s.pipsGot) { var mst = metaRead(); mst.pips = Math.max(0, mst.pips - s.pipsGot); mst.earned = Math.max(0, mst.earned - s.pipsGot); metaWrite(mst); }
+    D.retryFight(s);
+    s.recorded = false; s.pipsGot = 0;
+    sel = -1; rr = null; s.paused = false;
+    lastTick = Date.now();
+    save();
+    render();
+    window.scrollTo(0, 0);
+    say('Back to the start of this fight. Same dice. Restarts so far: ' + (s.restarts || 0) + '.');
+  }
   function resume() {
     if (!S || !S.paused) return;
     S.paused = false;
@@ -1546,7 +1623,8 @@
       drag.on = true;
       sel = drag.d;
       renderGear();
-      g.innerHTML = '<span class="die' + triCls(cur()) + '">' + face(cur().fight.dice[drag.d].v, cur()) + '</span>';
+      var dx = cur().fight.dice[drag.d];
+      g.innerHTML = '<span class="die' + triCls(cur(), dx) + '">' + face(dx.v, cur(), dx) + '</span>';
       g.hidden = false;
       drag.el.classList.add('drag');
       drag.el.classList.remove('lift');
@@ -1589,6 +1667,16 @@
   $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
   $('reroll').addEventListener('click', rerollTap);
+  $('allwell').addEventListener('click', allToWell);
+  $('ov-retry').addEventListener('click', retryFight);
+  // v1.33.0 Resign run (issue #1): Pause, Resign run, then Yes ends the run as a loss (the same end screen as losing).
+  $('pz-resign').addEventListener('click', function () { $('pz-rask').hidden = false; $('pz-resign').hidden = true; $('pz-ryes').focus(); });
+  $('pz-rno').addEventListener('click', function () { $('pz-rask').hidden = true; $('pz-resign').hidden = false; $('pz-resign').focus(); });
+  $('pz-ryes').addEventListener('click', function () {
+    if (!S || !D.resign(S)) return;
+    S.paused = false;
+    finish();
+  });
   // A shut room says why (the boss door, or a locked chest).
   function shutTap(g) { var why = D.shut(S, +g.dataset.n); if (why) toast(why); }
   $('fmap').addEventListener('click', function (e) {
@@ -1793,6 +1881,7 @@
   howtoTypes();
   howtoLevels();
   howtoTraits();
+  howtoV133();
   load();
   recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit
   startClock();
