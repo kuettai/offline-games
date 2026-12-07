@@ -7,6 +7,13 @@
   var script = document.currentScript;
   var root = (script && script.dataset.root) || './';
 
+  // v1.34.0 (#2): no zoom on game boards (.no-zoom). CSS touch-action stops double-tap zoom; this stops a pinch
+  // that starts on a board (iOS: gesturestart; others: a 2-finger touchmove). Page text elsewhere stays zoomable.
+  function onBoard(e) { var t = e.target; return !!(t && t.closest && t.closest('.no-zoom')); }
+  document.addEventListener('gesturestart', function (e) { if (onBoard(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1 && onBoard(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', function (e) { if (onBoard(e)) e.preventDefault(); });
+
   // A game page: note when it was last open, so the menu's Continue picks the latest game.
   var gameId = (/\/games\/([^/]+)\/(?:index\.html)?$/.exec(location.pathname) || [])[1];
   function markRecent() {

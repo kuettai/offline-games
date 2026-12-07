@@ -48,6 +48,13 @@
   function lvWrite(o) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // v1.29.0 meta: Pips, hero tree nodes, classes played, the threat pick (dice-meta.js). Kept across updates.
   function metaRead() { try { return Mt.clean(JSON.parse(localStorage.getItem(Mt.KEY))); } catch (e) { return Mt.blank(); } }
+  // v1.34.0 (#2): Short text (the pause screen): cards, rewards and the replace step show one line. Full text: tap / long-press.
+  var SHORT_KEY = 'og.dice.short.v1';
+  function shortOn() { try { return localStorage.getItem(SHORT_KEY) === '1'; } catch (e) { return false; } }
+  function setShort(on) { try { localStorage.setItem(SHORT_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } }
+  // The first clause, without 'damage': 'Deal {v}, block 5-{v}. A 1: throw it...' -> 'Deal {v}, block 5-{v}'.
+  function shortOf(t) { t = String(t || ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
+  function brief(t) { return shortOn() ? shortOf(t) : t; }
   function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // A new run gets the tree (once it is open, always on) and, on level 5, the threats (once open).
   function applyMeta(s) {
@@ -237,6 +244,9 @@
   }
   function show(id) {
     if (id !== 'fight') rr = null;
+    if (id !== 'tree') { $('tsheet').hidden = true; $('tsh-back').hidden = true; treeOpenId = null; }   // v1.34.0
+    if (id !== 'map' && id !== 'fight') { $('asheet').hidden = true; $('ash-back').hidden = true; }
+    dd.classList.toggle('short', shortOn());
     renderHowto(id);
     Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (s) { s.classList.toggle('on', s.id === id); });
     dd.dataset.screen = id;
@@ -253,6 +263,7 @@
       renderRestart();
       $('pz-resign').hidden = !!D.cantResign(S);
       $('pz-rask').hidden = true;
+      renderPauseExtras();
     }
   }
 
@@ -465,12 +476,45 @@
       return '<button type="button" data-art="' + id + '"' + (used ? ' class="used"' : a.curse ? ' class="curse"' : '') + ' aria-label="' + esc(a.name + ': ' + a.text + (used ? ' Used.' : '')) + '" title="' + esc(a.name) + '">' + ic('art-' + id) + (a.curse ? '<i class="curse-mark" aria-hidden="true">\u2715</i>' : '') + '</button>';
     }).join('');
   }
+  // v1.34.0 (#2): tap the artifact row: a sheet with every artifact you carry and its text (the tapped one marked).
+  function artItems(s) {
+    return (s.arts || []).map(function (id) {
+      var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
+      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(a.text) + '</span></li>';
+    }).join('');
+  }
+  var artFrom = null;
+  function openArts(id, from) {
+    var s = cur();
+    if (!s || !(s.arts || []).length) return;
+    $('ash-list').innerHTML = artItems(s);
+    var li = document.querySelector('#ash-list [data-art="' + id + '"]');
+    if (li) li.classList.add('on');
+    artFrom = from || null;
+    $('asheet').hidden = false; $('ash-back').hidden = false;
+    $('ash-close').focus();
+    if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+  }
+  function closeArts() {
+    if ($('asheet').hidden) return;
+    $('asheet').hidden = true; $('ash-back').hidden = true;
+    if (artFrom && artFrom.isConnected) artFrom.focus();
+    artFrom = null;
+  }
   function artTap(e) {
     var b = e.target.closest('[data-art]');
-    if (!b) return;
-    var a = D.ARTS[b.dataset.art], text = a.name + ': ' + a.text;
-    if (dd.dataset.screen === 'fight') say(text); else toast(text);
+    if (b) openArts(b.dataset.art, b);
   }
+  // Pause screen (v1.34.0, #2): the Short text switch and the artifact list.
+  function renderPauseExtras() {
+    var on = shortOn(), b = $('pz-short');
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = 'Short text: ' + (on ? 'on' : 'off');
+    $('pz-arts').hidden = !(S && (S.arts || []).length);
+    $('pz-alist').innerHTML = S ? artItems(S) : '';
+  }
+  // A long press on a fight card (v1.34.0): its full text in the message line; the tap after it does nothing.
+  function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
   function bag(s) {
     return '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
       '<span class="chip pencil">' + ic('reroll') + s.rerolls + (s.rerolls === 1 ? ' re-roll' : ' re-rolls') + ' a fight</span>';
@@ -703,7 +747,7 @@
       }
       else slot = on ? '<div class="slot full"><span class="die' + triCls(s, on) + '" aria-hidden="true">' + face(on.v, s, on) + '</span></div>' : '<div class="slot"></div>';
       // v1.32.1 Quick Return: the throw turn is a leap (a quarter of each hit, block does not help).
-      var text = justThrown ? (f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.') : esc(cd.text).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
+      var text = justThrown ? esc(brief(f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.')) : esc(brief(cd.text)).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
       var body = '<p>' + text + '</p>';
       // v1.33.0 split cards: two short lines; the line the lifted (or placed) die picks is lit.
       if (cd.lines) {
@@ -1134,16 +1178,17 @@
       return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
         (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text)) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up') && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
-        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || t.text) + '</span></span></button>';
+        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || (i === pickSel ? t.text : brief(t.text))) + '</span></span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
     $('drop').hidden = !needDrop;
     if (needDrop) {
+      // v1.34.0 (#2): your gear as the fight shows it (2 a row, the same order), each card with what it does.
       $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
-        var g = s.gear[i], c = D.card(g);
+        var g = s.gear[i], c = D.card(g, s), full = D.cardText(g, null, s), on = i === dropSel;
         // v1.25.0: the starting weapon cannot be dropped.
-        if (D.locked(s, i)) return '<button type="button" class="chip locked" disabled aria-label="' + esc(c.name) + ', your starting weapon: locked">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + ic('lock') + '</button>';
-        return '<button type="button" class="chip" data-drop="' + i + '" aria-pressed="' + (i === dropSel) + '">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</button>';
+        if (D.locked(s, i)) return '<button type="button" class="eq gcard locked ty-' + c.types.join(' ty-') + '" disabled aria-label="' + esc(c.name + ': ' + full) + ', your starting weapon: locked">' + cardHead(s, i) + '<p>' + esc(brief(full)) + '</p><span class="tagline">' + ic('lock') + 'Locked</span></button>';
+        return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + '" data-drop="' + i + '" aria-pressed="' + on + '" aria-label="' + esc('Drop ' + c.name + ': ' + full) + '">' + cardHead(s, i) + '<p>' + esc(on ? full : brief(full)) + '</p></button>';
       }).join('');
     }
     $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.MAX_GEAR + ' cards.' + (s.gear.length >= D.MAX_GEAR ? ' New gear means you drop one.' : '');
@@ -1179,18 +1224,19 @@
   }
   function renderGearSheet() {
     var s = S, o = D.gearOrder(s), n = o.length;
+    // v1.34.0 (#2): 2 a row, the order and look of the fight (1 2 / 3 4 / 5 6); arrows move a card earlier or later.
     $('gorder').innerHTML = o.map(function (c, p) {
       var g = s.gear[c], cd = D.card(g), nm = esc(cd.name), lock = D.locked(s, c), top = D.locked(s, 0) ? 1 : 0;
       var head = '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + tyMark(cd.types) + '</b><span class="need">' + (cd.spell ? D.costText(g) : D.needText(D.needOf(s, c))) + '</span></span>' +
-        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + (lock ? ', your starting weapon, locked first' : '') + '. </span>' + esc(D.cardText(g, null, s)) + '</span></span>';
+        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + (lock ? ', your starting weapon, locked first' : '') + '. </span>' + esc(brief(D.cardText(g, null, s))) + '</span></span>';
       // v1.25.0: the starting weapon is locked first: a lock instead of the dots, no move buttons.
       if (lock) return '<li class="gitem locked" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
         '<span class="gi-lock" aria-hidden="true">' + ic('lock') + '</span>' + head + '<span class="gi-mv"><span class="gi-lockt">Locked</span></span></li>';
       return '<li class="gitem' + (gearDrag && gearDrag.p === p ? ' dragging' : '') + '" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
         '<span class="grip" data-grip="' + p + '" aria-hidden="true">' + ic('grip') + '</span>' + head +
         '<span class="gi-mv">' +
-        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="up"' + (p <= top ? ' disabled' : '') + ' aria-label="Move ' + nm + ' up">' + ic('up') + '</button>' +
-        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="down"' + (p === n - 1 ? ' disabled' : '') + ' aria-label="Move ' + nm + ' down">' + ic('down') + '</button>' +
+        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="up"' + (p <= top ? ' disabled' : '') + ' aria-label="Move ' + nm + ' earlier">' + ic('left') + '</button>' +
+        '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="down"' + (p === n - 1 ? ' disabled' : '') + ' aria-label="Move ' + nm + ' later">' + ic('right') + '</button>' +
         '</span></li>';
     }).join('');
   }
@@ -1209,11 +1255,16 @@
     }
     return true;
   }
-  // The place in the list under a screen y (a drag): the last card whose middle is above it.
-  function gearAt(y) {
-    var items = document.querySelectorAll('#gorder .gitem'), at = 0;
-    Array.prototype.forEach.call(items, function (li, p) { var r = li.getBoundingClientRect(); if (y > r.top + r.height / 2) at = p; });
-    return items.length ? at : -1;
+  // The place in the grid under a screen point (a drag): the card whose middle is nearest (v1.34.0: 2 a row).
+  function gearAt(x, y) {
+    var items = document.querySelectorAll('#gorder .gitem'), at = -1, best = Infinity;
+    Array.prototype.forEach.call(items, function (li, p) { var r = li.getBoundingClientRect(), d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); if (d < best) { best = d; at = p; } });
+    return at;
+  }
+  // A card's head as the fight draws it: type strip, icon, name, type mark, the need box.
+  function cardHead(s, c) {
+    var g = s.gear[c], cd = D.card(g, s), box = cd.spell ? D.costText(g) : D.needText(D.needOf(s, c));
+    return tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need' + (cd.spell ? ' cost' : '') + '">' + esc(box) + '</span></span></span>';
   }
   // Card names on How to play (v1.24.0): the type tags in front, from the card data.
   // Danger levels on How to play (v1.25.0): each level's own rule and everything in effect, from D.LEVELS.
@@ -1249,20 +1300,67 @@
 
   // ---- hero tree (v1.29.0) ----
   // v1.32.0: a class tab has a subtab row: its class tree and its 4 weapon trees (treeSub[class]: 'class' or a weapon id).
-  var treeTab = 'common', treeSub = {};
-  function openTree() { T = null; sel = -1; renderTree(); show('tree'); window.scrollTo(0, 0); }
-  function nodeDepth(n) { var r = n.req.concat(n.any || []); return r.length ? 1 + Math.max.apply(null, r.map(function (x) { return nodeDepth(Mt.node(x)); })) : 0; }
+  // v1.34.0: the tree is a node map (the approved mock): tap a node for the buy sheet; buy only from the sheet.
+  var treeTab = 'common', treeSub = {}, treeOpenId = null, treeFrom = null;
+  function openTree() { T = null; sel = -1; treeOpenId = null; renderTree(); show('tree'); window.scrollTo(0, 0); }
   // The tree shown now: 'common', a class id or a weapon id.
   function shownTree() { var sub = treeSub[treeTab]; return treeTab !== 'common' && sub && sub !== 'class' ? sub : treeTab; }
-  function nodeBox(st, lv, n) {
-    var own = Mt.owns(st, n.id), tk = own ? null : Mt.takenBy(st, n.id), why = own ? '' : Mt.cantBuy(st, lv, n.id), poor = /^Needs \d+ Pips/.test(why);
-    var cls = 'tnode' + (own ? ' owned' : tk ? ' excluded' : why ? (poor ? ' poor' : ' locked') : ' can');
-    var foot = own ? (n.tree === 'pact' ? 'Held' : 'Owned') : tk ? 'Taken: ' + tk.name : n.cost + ' Pips';
-    var pre = n.req.map(function (r) { return Mt.node(r).name; }).concat(n.any ? [n.any.map(function (r) { return Mt.node(r).name; }).join(' or ')] : []);
-    return '<button type="button" class="' + cls + '" data-node="' + n.id + '" aria-label="' + esc(n.name + ': ' + n.text + ' ' + (own ? 'Owned.' : n.cost + ' Pips. ' + (why || 'Tap to buy.'))) + '"' + (own ? ' aria-pressed="true"' : '') + '>' +
-      '<b>' + esc(n.name) + '</b>' + (n.tree === 'pact' ? '<span class="tn-t">' + esc(n.up) + '</span><span class="tn-t tn-down">' + esc('But: ' + n.down) + '</span>' + (Mt.pactFor(n) ? '<small class="tn-for">' + esc(Mt.pactFor(n)) + '</small>' : '') : '<span class="tn-t">' + esc(n.text) + '</span>') +
-      (pre.length && !own && !tk ? '<small>after ' + esc(pre.join(' + ')) + '</small>' : '') +
-      '<span class="tn-c">' + esc(foot) + '</span></button>';
+  // 'owned' | 'taken' | 'can' | 'locked' (locked: any cantBuy reason but Taken).
+  function nodeState(st, lv, n) { return Mt.owns(st, n.id) ? 'owned' : Mt.takenBy(st, n.id) ? 'taken' : Mt.cantBuy(st, lv, n.id) ? 'locked' : 'can'; }
+  function treeCount(st, lv, trees) {
+    var o = 0, all = 0, can = false;
+    trees.forEach(function (t) { if (!Mt.tabOpen(st, lv, t)) return; Mt.treeNodes(t).forEach(function (n) { all++; if (Mt.owns(st, n.id)) o++; else if (!Mt.cantBuy(st, lv, n.id)) can = true; }); });
+    return { o: o, all: all, can: can };
+  }
+  function treeName(t) { return t === 'common' ? 'Common' : t === 'pact' ? 'Pacts' : Mt.isWeaponTree(t) ? D.weapon(t).name : D.cls(t).name; }
+  // The trees a top tab counts: a class tab its class tree + its weapon trees.
+  function tabTrees(id) { return id === 'common' || id === 'pact' ? [id] : [id].concat(Mt.weaponTrees(id)); }
+  // Pacts (v1.33.0): no lines, 3 a row in list order.
+  function pactLay(nodes) { var pos = {}; nodes.forEach(function (n, i) { pos[n.id] = [[0.17, 0.5, 0.83][i % 3], Math.floor(i / 3)]; }); return { pos: pos, rows: Math.ceil(nodes.length / 3), lane: 0.3 }; }
+  // Layout: x = a share of the field, y = a row (84 px apart); 34 px nodes.
+  var TR_RH = 84, TR_ND = 34;
+  // A branch: the root the pick needs, the pick of two, the capstone; other tier 1 boxes go in a side lane at their chain depth.
+  // shortcut: one root for the pick and a side chain of at most 3; a new tree shape needs a layout case.
+  function layBranch(nodes) {
+    var picks = nodes.filter(function (n) { return n.tier === 2; }), cap = nodes.filter(function (n) { return n.tier === 3; })[0];
+    var root = Mt.node(picks[0].req[0]), side = nodes.filter(function (n) { return n.tier === 1 && n !== root; });
+    var three = side.length > 0, pos = {};
+    var X = three ? { a: 0.13, b: 0.52, mid: 0.325, side: 0.87 } : { a: 0.23, b: 0.77, mid: 0.5 };
+    pos[root.id] = [X.mid, 0]; pos[picks[0].id] = [X.a, 1]; pos[picks[1].id] = [X.b, 1]; pos[cap.id] = [X.mid, 2];
+    var depth = function (n) { return n === root || !n.req.length ? 0 : 1 + depth(Mt.node(n.req[0])); };
+    side.forEach(function (n) { pos[n.id] = [X.side, depth(n)]; });
+    return { pos: pos, rows: 3, narrow: three, lane: three ? 0.3 : 0.44, pick: [picks[0].id, picks[1].id], cap: cap.id };
+  }
+  // The Common tree (no branches): hand-placed, 3 lanes, 4 rows. shortcut: a new Common node needs a spot here.
+  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.33, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3] };
+  function treeField(st, lv, nodes, L) {
+    var h = (L.rows - 1) * TR_RH + TR_ND + 34, lines = '', html = '';
+    var stOf = {};
+    nodes.forEach(function (n) { stOf[n.id] = nodeState(st, lv, n); });
+    nodes.forEach(function (n) {
+      var p = L.pos[n.id];
+      n.req.concat(n.any || []).forEach(function (r) {
+        var q = L.pos[r]; if (!q) return;
+        var on = stOf[r] === 'owned' && stOf[n.id] === 'owned', off = stOf[n.id] === 'taken' || stOf[r] === 'taken';
+        lines += '<line class="' + (on ? 'on' : off ? 'off' : '') + '" x1="' + q[0] * 100 + '%" y1="' + (q[1] * TR_RH + TR_ND / 2) + '" x2="' + p[0] * 100 + '%" y2="' + (p[1] * TR_RH + TR_ND / 2) + '"/>';
+      });
+    });
+    if (L.pick) {
+      var a = L.pos[L.pick[0]], b = L.pos[L.pick[1]], y = a[1] * TR_RH + TR_ND / 2;
+      lines += '<line class="orbar" x1="' + a[0] * 100 + '%" y1="' + y + '" x2="' + b[0] * 100 + '%" y2="' + y + '"/>';
+      html += '<span class="tor" style="left:' + (a[0] + b[0]) * 50 + '%;top:' + y + 'px" aria-hidden="true">or</span>';
+    }
+    nodes.forEach(function (n) {
+      var p = L.pos[n.id], s = stOf[n.id], tk = s === 'taken' ? Mt.takenBy(st, n.id) : null;
+      var say = n.name + '. ' + (s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
+      html += '<button type="button" class="tnode ' + s + (n.id === L.cap ? ' cap' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
+        '<span class="tnd ' + s + '" aria-hidden="true">' + (s === 'can' || s === 'locked' ? n.cost : '') + '</span><span class="tnm" aria-hidden="true">' + esc(n.name) + '</span></button>';
+    });
+    return '<div class="tfield' + (L.narrow ? ' narrow' : '') + '" style="height:' + h + 'px;--lane:' + L.lane * 100 + '%"><svg class="tedges" aria-hidden="true">' + lines + '</svg>' + html + '</div>';
+  }
+  function tabBtn(attr, id, name, ok, c, on) {
+    return '<button type="button" role="tab" ' + attr + '="' + id + '" aria-selected="' + on + '" aria-label="' + esc(name + (ok ? ', ' + c.o + ' of ' + c.all + ' owned' + (c.can ? ', can buy' : '') : ', locked')) + '">' +
+      '<span>' + esc(name) + '</span><span class="tab-n">' + (ok ? c.o + '/' + c.all : ic('lock')) + (c.can ? '<i class="tab-dot"></i>' : '') + '</span></button>';
   }
   function renderTree() {
     var st = metaRead(), lv = lvRead(), open = Mt.treeOpen(lv);
@@ -1272,33 +1370,31 @@
     $('tr-note').textContent = !open ? 'Win a run (any level) to open the hero tree. Every run earns Pips, win or lose: you have ' + st.pips + '.'
       : !Mt.tabOpen(st, lv, treeTab) ? 'Play a run as the ' + D.cls(treeTab).name + ' to open this tree.'
       : wtree && !Mt.tabOpen(st, lv, tree) ? 'Use the ' + D.weapon(tree).name + ' in a run to open its tree.'
-      : wtree ? 'Only runs with the ' + D.weapon(tree).name + ' get these. In each branch, pick one of the middle two.'
-      : tree === 'pact' ? 'Pacts: strong, each with a downside. Hold ' + Mt.PACT_MAX + ' at most; each works in every run it fits. Drop them to swap (Pips back).'
-      : 'Tap a box to buy it. Every new run gets what you own. Respec is free.';
+      : wtree ? D.weapon(tree).name + ' runs only. Tap a box to see it.'
+      : tree === 'pact' ? 'Pacts: strong, each with a downside. Hold ' + Mt.PACT_MAX + ' at most. Tap one to see it.'
+      : 'Tap a box to see it. Every new run gets what you own. Respec is free.';
     $('tr-tabs').innerHTML = Mt.TREES.map(function (id) {
-      var ok = Mt.tabOpen(st, lv, id), name = id === 'common' ? 'Common' : id === 'pact' ? 'Pacts' : D.cls(id).name;
-      return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + (id === treeTab) + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(name) + '</span></button>';
+      return tabBtn('data-tab', id, treeName(id), Mt.tabOpen(st, lv, id), treeCount(st, lv, tabTrees(id)), id === treeTab);
     }).join('');
-    var sub = $('tr-sub');
-    sub.hidden = treeTab === 'common' || treeTab === 'pact';
-    sub.innerHTML = treeTab === 'common' || treeTab === 'pact' ? '' : ['class'].concat(Mt.weaponTrees(treeTab)).map(function (x) {
-      var ok = Mt.tabOpen(st, lv, x === 'class' ? treeTab : x), on = (treeSub[treeTab] || 'class') === x;
-      return '<button type="button" role="tab" data-sub="' + x + '" aria-selected="' + on + '">' + (ok ? '' : ic('lock')) + '<span>' + esc(x === 'class' ? 'Class' : D.weapon(x).name) + '</span></button>';
+    var sub = $('tr-sub'), noSub = treeTab === 'common' || treeTab === 'pact';
+    sub.hidden = noSub;
+    sub.innerHTML = noSub ? '' : ['class'].concat(Mt.weaponTrees(treeTab)).map(function (x) {
+      var t = x === 'class' ? treeTab : x, ok = Mt.tabOpen(st, lv, t) && Mt.tabOpen(st, lv, treeTab);
+      return tabBtn('data-sub', x, x === 'class' ? 'Class' : D.weapon(x).name, ok, treeCount(st, lv, ok ? [t] : []), (treeSub[treeTab] || 'class') === x);
     }).join('');
     var nodes = Mt.treeNodes(tree), html;
-    if (nodes.some(function (n) { return n.br; })) {
-      // v1.32.0: a branch is a block: its name, then a row a tier (tier 2: the exclusive pick of two).
-      html = ['A', 'B'].map(function (br) {
-        var rows = [];
-        nodes.forEach(function (n) { if (n.br === br) (rows[n.tier - 1] = rows[n.tier - 1] || []).push(n); });
-        return '<div class="trbr"><h3 class="trbr-h">' + esc(Mt.branchName(tree, br)) + '</h3>' + rows.map(function (row, i) {
-          return '<div class="trrow' + (i === 1 ? ' trpick' : '') + '">' + row.map(function (n) { return nodeBox(st, lv, n); }).join('') + '</div>';
-        }).join('') + '</div>';
-      }).join('');
+    if (!open || !Mt.tabOpen(st, lv, treeTab) || !Mt.tabOpen(st, lv, tree)) html = '<div class="tlocknote">' + ic('lock') + '<br>' + esc($('tr-note').textContent) + '</div>';
+    else if (tree === 'pact') {
+      var held = Mt.pactsHeld(st).length;
+      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">Pacts <small>held ' + held + '/' + Mt.PACT_MAX + '</small></h3>' + treeField(st, lv, nodes, pactLay(nodes)) + '</div></div>';
+    } else if (!nodes.some(function (n) { return n.br; })) {
+      var c = treeCount(st, lv, [tree]);
+      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">' + esc(treeName(tree)) + ' <small>' + c.o + '/' + c.all + '</small></h3>' + treeField(st, lv, nodes, { pos: TR_COMMON, rows: 4, lane: 0.3 }) + '</div></div>';
     } else {
-      var rows = [];
-      nodes.forEach(function (n) { var d = nodeDepth(n); (rows[d] = rows[d] || []).push(n); });
-      html = rows.map(function (row) { return '<div class="trrow">' + row.map(function (n) { return nodeBox(st, lv, n); }).join('') + '</div>'; }).join('');
+      html = '<div class="tmap">' + ['A', 'B'].map(function (br) {
+        var bn = nodes.filter(function (n) { return n.br === br; }), o = bn.filter(function (n) { return Mt.owns(st, n.id); }).length;
+        return '<div class="trbr"><h3 class="trbr-h">' + esc(Mt.branchName(tree, br)) + ' <small>' + o + '/' + bn.length + '</small></h3>' + treeField(st, lv, bn, layBranch(bn)) + '</div>';
+      }).join('') + '</div>';
     }
     $('tr-grid').innerHTML = html;
     // v1.33.0: on the Pacts tab the button drops the pacts only.
@@ -1306,12 +1402,52 @@
     $('tr-respec').disabled = !spent;
     $('tr-respec').textContent = pt ? (spent ? 'Drop pacts: ' + spent + ' Pips back' : 'No pacts held') : spent ? 'Respec: ' + spent + ' Pips back' : 'Respec: nothing to give back';
   }
+  // ---- the buy sheet (v1.34.0) ----
+  function openTreeSheet(id, from) {
+    var st = metaRead(), lv = lvRead(), n = Mt.node(id), s = nodeState(st, lv, n), tk = Mt.takenBy(st, id), why = Mt.cantBuy(st, lv, id);
+    treeOpenId = id; treeFrom = from || null;
+    var where = treeName(n.tree) + (n.br ? ' \u00b7 ' + Mt.branchName(n.tree, n.br) : '') + (n.tier === 2 ? ' \u00b7 pick one' : n.tier === 3 ? ' \u00b7 last box' : '');
+    $('tsh-where').textContent = where;
+    $('tsh-state').className = 'tsh-state ' + s;
+    var pact = n.tree === 'pact', full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost;   // full: 2 pacts held
+    $('tsh-state').textContent = { owned: pact ? 'Held' : 'Owned', can: 'Can buy', locked: 'Locked', taken: 'Taken' }[s];
+    $('tsh-name').textContent = n.name;
+    $('tsh-name').className = s === 'taken' ? 'struck' : '';
+    $('tsh-text').textContent = pact ? '' : n.text;
+    $('tsh-text').hidden = pact;
+    var rows = '<dt>Cost</dt><dd>' + n.cost + ' Pips' + (s === 'owned' ? '' : ' <span class="' + (st.pips >= n.cost ? 'ok' : 'no') + '">(you have ' + st.pips + ')</span>') + '</dd>';
+    var pre = n.req.map(function (r) { var ok = Mt.owns(st, r); return '<span class="' + (ok ? 'ok' : 'no') + '">' + esc(Mt.node(r).name) + (ok ? ' \u2713' : '') + '</span>'; });
+    if (n.any) { var anyOk = n.any.some(function (r) { return Mt.owns(st, r); }); pre.push('<span class="' + (anyOk ? 'ok' : 'no') + '">' + n.any.map(function (r) { return esc(Mt.node(r).name); }).join(' or ') + (anyOk ? ' \u2713' : '') + '</span>'); }
+    // v1.33.0 pacts: the upside, the downside and who it fits, in place of Needs.
+    if (pact) rows += '<dt>Up</dt><dd class="ok">' + esc(n.up) + '</dd><dt>But</dt><dd class="no">' + esc(n.down) + '</dd>' + (Mt.pactFor(n) ? '<dt>For</dt><dd>' + esc(Mt.pactFor(n)) + '</dd>' : '');
+    else rows += '<dt>Needs</dt><dd>' + (pre.length ? pre.join(' + ') : 'Nothing') + '</dd>';
+    if (n.pick) { var other = Mt.NODES.filter(function (x) { return x.pick === n.pick && x.id !== id; })[0]; rows += '<dt>Or</dt><dd>' + esc(other.name) + ' (own one, the other shuts)</dd>'; }
+    $('tsh-rows').innerHTML = rows;
+    var need = n.req.filter(function (r) { return !Mt.owns(st, r); }).map(function (r) { return Mt.node(r).name; });
+    if (n.any && !n.any.some(function (r) { return Mt.owns(st, r); })) need.push(n.any.map(function (r) { return Mt.node(r).name; }).join(' or '));
+    var b = $('tsh-buy');
+    b.disabled = s !== 'can';
+    b.textContent = s === 'owned' ? (pact ? 'Held' : 'Owned') : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? 'Buy: ' + n.cost + ' Pips'
+      : !Mt.tabOpen(st, lv, n.tree) ? 'Locked' : full ? 'Holding ' + Mt.PACT_MAX + ' already' : need.length ? 'Needs ' + need.join(' + ') : 'Needs ' + (n.cost - st.pips) + ' more Pips';
+    $('tsh-why').textContent = s === 'taken' ? 'You own ' + tk.name + '. Respec to switch.' : s === 'owned' ? (pact ? 'Every run it fits gets it. Drop pacts to swap.' : 'Every new run gets it.') : s === 'locked' && (full || !Mt.tabOpen(st, lv, n.tree)) ? why : '';
+    $('tsheet').hidden = false; $('tsh-back').hidden = false;
+    renderTree();
+    (b.disabled ? $('tsh-close') : b).focus();
+  }
+  function closeTreeSheet() {
+    if ($('tsheet').hidden) return;
+    var id = treeOpenId;
+    treeOpenId = null; $('tsheet').hidden = true; $('tsh-back').hidden = true;
+    renderTree();
+    var el = document.querySelector('.tnode[data-node="' + id + '"]');
+    if (el) el.focus(); else if (treeFrom && treeFrom.isConnected) treeFrom.focus();
+  }
   function buyNode(id) {
     var st = metaRead(), lv = lvRead(), why = Mt.cantBuy(st, lv, id), n = Mt.node(id);
-    if (why) { toast(why); shake(document.querySelector('.tnode[data-node="' + id + '"]')); return; }
+    if (why) { toast(why); shake($('tsh-buy')); return; }
     Mt.buy(st, lv, id);
     metaWrite(st);
-    renderTree();
+    closeTreeSheet();
     $('tr-live').textContent = n.name + ' bought. ' + st.pips + ' Pips left.';
     toast(n.name + ': yours.' + (live() ? ' It works from your next run.' : ''));
   }
@@ -1660,10 +1796,22 @@
     var b = e.target.closest('.die[data-d]');
     if (b) tapDie(+b.dataset.d);
   });
+  var lp = null, lpFired = false;
   $('gear').addEventListener('click', function (e) {
+    if (lpFired) { lpFired = false; return; }
     var b = e.target.closest('.eq');
     if (b) tapCard(+b.dataset.c);
   });
+  $('gear').addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('.eq');
+    if (!b) return;
+    lpFired = false;
+    if (lp) clearTimeout(lp.t);
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(function () { lp = null; lpFired = true; cardTip(+b.dataset.c); }, 500) };
+  });
+  function lpStop(e) { if (lp && (e.type !== 'pointermove' || Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10)) { clearTimeout(lp.t); lp = null; } }
+  ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (t) { $('gear').addEventListener(t, lpStop); });
+  $('gear').addEventListener('contextmenu', function (e) { if (e.target.closest('.eq')) e.preventDefault(); });
   $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
   $('reroll').addEventListener('click', rerollTap);
@@ -1735,7 +1883,7 @@
   });
   document.addEventListener('pointermove', function (e) {
     if (!gearDrag || e.pointerId !== gearDrag.id) return;
-    var to = gearAt(e.clientY);
+    var to = gearAt(e.clientX, e.clientY);
     if (to === 0 && D.locked(S, 0)) to = 1;   // v1.25.0: nothing goes above the locked weapon
     if (to >= 0 && to !== gearDrag.p) moveGear(gearDrag.p, to);
   });
@@ -1782,7 +1930,22 @@
   $('tr-respec').addEventListener('click', respec);
   $('tr-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab; renderTree(); });
   $('tr-sub').addEventListener('click', function (e) { var b = e.target.closest('[data-sub]'); if (!b) return; treeSub[treeTab] = b.dataset.sub; renderTree(); });   // v1.32.0
-  $('tr-grid').addEventListener('click', function (e) { var b = e.target.closest('[data-node]'); if (b) buyNode(b.dataset.node); });
+  $('tr-grid').addEventListener('click', function (e) { var b = e.target.closest('[data-node]'); if (b) openTreeSheet(b.dataset.node, b); });   // v1.34.0: the sheet, not a buy
+  $('tsh-close').addEventListener('click', closeTreeSheet);
+  $('tsh-back').addEventListener('click', closeTreeSheet);
+  $('tsh-buy').addEventListener('click', function () { if (treeOpenId) buyNode(treeOpenId); });
+  $('ash-close').addEventListener('click', closeArts);
+  $('ash-back').addEventListener('click', closeArts);
+  $('pz-short').addEventListener('click', function () { setShort(!shortOn()); render(); $('pz-short').focus(); });
+  document.addEventListener('keydown', function (e) {
+    var sh = !$('tsheet').hidden ? 'tsheet' : !$('asheet').hidden ? 'asheet' : '';
+    if (!sh) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (sh === 'tsheet') closeTreeSheet(); else closeArts(); return; }
+    if (e.key === 'Tab') {   // keep focus in the sheet
+      var f = [].slice.call($(sh).querySelectorAll('button:not([disabled])')), i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  }, true);
   $('threats').addEventListener('click', function (e) {
     var b = e.target.closest('[data-thr]');
     if (!b || b.disabled) return;

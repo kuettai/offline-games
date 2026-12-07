@@ -317,6 +317,15 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   trait +1 on every foe (2 pts); 20 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec is free (`M.respec`).
+- **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
+  by side (`layBranch`: root, the pick of two with an `or` mark, a rounded-square capstone, extra tier-1 boxes in a side lane;
+  Common hand-placed in `TR_COMMON`), 4 states (owned / can / locked / taken, from `M.owns`, `M.takenBy`, `M.cantBuy`), a key,
+  tab counts owned/all (a class tab counts its class tree + open weapon trees) and a red dot when a box there can be bought.
+  A tap opens the buy sheet (`#tsheet`); only its Buy buys. Logic unchanged.
+- **Issue #2** (v1.34.0): Short text (`og.dice.short.v1`, the pause screen; `shortOf` keeps the first clause) for fight cards,
+  rewards, the gear order and the drop step; full text on a long press (fight) or on the picked card. The artifact sheet
+  (`#asheet`, tap the artifact row) and a list on the pause screen. The gear order and the drop step are 2 a row, as `#gear`.
+  Boards carry `.no-zoom` (css/common.css + js/app.js stop double-tap and pinch zoom).
 - **Weapon trees and 12-node class trees** (v1.32.0, `dice-meta.js`). Nodes carry `br` (branch A / B), `tier` (1-3), `pick`
   (an exclusive pair: owning one shuts the other, `M.takenBy`; `M.clean` keeps the first of a pair) and `any` (a capstone
   needs either pick). Class trees: the v1.29.0 nodes are tier 1 (re-costed), plus 7 new (`M.BRANCHES`: A the class skill,

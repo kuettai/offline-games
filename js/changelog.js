@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.33.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.34.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.34.0', date: '2026-12-07', items: [
+      'Pip Climb Hero tree: a map of round boxes. Tap one to read it, then Buy. Tabs show how many you own, and a red dot when you can buy there.',
+      'Pip Climb: Short text on the pause screen makes cards one line. Hold a card in a fight for its full text.',
+      'Pip Climb: tap your artifacts to read them all. The pause screen lists them too.',
+      'Pip Climb: the gear order and the drop step show your cards 2 a row, as in a fight, with what each does.',
+      'All games: no zoom on a double tap or pinch on the boards. The home screen never slides sideways.'
+    ] },
     { version: 'v1.33.0', date: '2026-12-07', items: [
       'Pip Climb: your weapon starts a step weaker, like Sword-. Each boss makes it one step better.',
       'Pip Climb: more dice. A Small Die adds a d4 (1\u20134, a triangle), a Big Die a d6. Two new dice artifacts.',

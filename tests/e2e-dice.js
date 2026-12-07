@@ -578,7 +578,8 @@ async function drag(page, from, to) {
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check(await page.locator('#me-arts button').count() === 4 && await page.isVisible('#intent-then') && (await page.textContent('#intent-then')).startsWith('Spyglass, then:'), 'fight: the artifact row under your health; Spyglass shows the next move too');
     await page.click('#me-arts button[data-art="lantern"]');
-    check((await page.textContent('#msg')).startsWith('Lantern:'), 'tap an artifact: it says what it does');
+    check(await page.isVisible('#asheet') && /^Lantern/.test(await page.textContent('#ash-list li.on')), 'tap an artifact: the artifact sheet says what it does (v1.34.0)');
+    await page.click('#ash-close');
     check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.needText(Dice.needOf(s, s.gear.findIndex((g) => g.id === 'torch'))); }) === '5+' && (await page.textContent('#gear')).includes('5+'), 'Lantern: the Torch card shows 5+');
     await shot('dice-3-arts-light-390');
     await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-3-arts-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
@@ -977,8 +978,8 @@ async function drag(page, from, to) {
       await page.isDisabled('#gorder [data-mv="1"][data-dir="up"]'), 'Gear screen: the starting bow is locked first (lock icon, no moves)');
     for (let k = 4; k > 1; k--) await page.click(`#gorder [data-mv="${k}"][data-dir="up"]`);
     check(await gnames() === 'longbow,nock,dodge,trap,step', 'Nock moved up to just under the locked bow, 3 taps: ' + await gnames());
-    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label')) === 'Move Nock down' && (await page.textContent('#gorder-live')) === 'Nock: 2 of 5.',
-      'at the top it can go, focus goes to Nock\u2019s down button; the status says 2 of 5');
+    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label')) === 'Move Nock later' && (await page.textContent('#gorder-live')) === 'Nock: 2 of 5.',
+      'at the top it can go, focus goes to Nock\u2019s later button; the status says 2 of 5');
     await page.keyboard.press('Enter');
     check(await gnames() === 'longbow,dodge,nock,trap,step', 'keyboard: Enter on the focused button moves Nock down');
     // Drag by the dots: Nock to the very top lands just under the locked bow.
@@ -1215,7 +1216,7 @@ async function drag(page, from, to) {
     await tapc('#gs-done');
     await vset(`s.gear.push({ id: 'spear', up: false }, { id: 'bow', up: false }); s.order = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'fight', turns: 2, points: 120, gold: 10, key: false, hp: 2 }; s.offer = [{ t: 'gear', id: 'hammer' }, { t: 'heart' }];`);
     await tapc('#picks .pick >> nth=0');
-    check(await p.locator('#drop-list .chip.locked[disabled]').count() === 1 && await p.locator('#drop-list .chip[data-drop="0"]').count() === 0, W + ' px: the drop list shows the Sword locked');
+    check(await p.locator('#drop-list .gcard.locked[disabled]').count() === 1 && await p.locator('#drop-list .gcard[data-drop="0"]').count() === 0, W + ' px: the drop list shows the Sword locked');
     // Level 3: a reward shows 2 picks.
     await vplay('R3S-48213');
     await vset(`s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
@@ -1621,6 +1622,24 @@ async function drag(page, from, to) {
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
     const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     const MS = () => p.evaluate(() => window.__dice.get());
+    // v1.34.0: a node opens the buy sheet; only the sheet's Buy buys. buy(id): open, Buy if it can, else Close.
+    const openNode = async (id) => { await tapc('.tnode[data-node="' + id + '"]'); await p.waitForSelector('#tsheet:not([hidden])'); };
+    const closeSheet = async () => { await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' }); };
+    const buy = async (id) => { await openNode(id); if (await p.isEnabled('#tsh-buy')) { await tapc('#tsh-buy'); await p.waitForSelector('#tsheet', { state: 'hidden' }); } else await closeSheet(); };
+    const tabN = (sel) => p.$eval(sel, (b) => (b.querySelector('.tab-n').textContent || (b.querySelector('.tab-n svg') ? 'lock' : '')) + (b.querySelector('.tab-dot') ? '*' : ''));
+    // Node names never touch each other and stay on the screen.
+    const labelsOk = () => p.evaluate(() => {
+      const bad = [];
+      document.querySelectorAll('#tr-grid .tfield').forEach((f) => {
+        const r = [...f.querySelectorAll('.tnm')].map((x) => [x.closest('.tnode').dataset.node, x.getBoundingClientRect()]);
+        r.forEach(([a, x]) => { if (x.left < 0 || x.right > document.documentElement.clientWidth) bad.push(a + ' off screen'); });
+        for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
+          const a = r[i][1], b = r[j][1];
+          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(r[i][0] + '/' + r[j][0]);
+        }
+      });
+      return bad;
+    });
     await p.goto(GAME);
     await p.evaluate(() => {
       localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.tipA.v1', '1'); localStorage.setItem('og.dice.tipM.v1', '1');
@@ -1634,7 +1653,7 @@ async function drag(page, from, to) {
     await tapc('#treebtn');
     await p.waitForSelector('#tree.on');
     check(/Win a run/.test(await p.textContent('#tr-note')), W + ' px tree: locked note before the first win');
-    await tapc('.tnode[data-node="tough1"]');
+    check(await p.locator('.tnode').count() === 0 && await p.locator('#tr-grid .tlocknote').count() === 1 && await p.locator('#tr-tabs .tab-dot').count() === 0, W + ' px tree: a locked tree shows a lock note, no boxes, no red dot');
     check((await meta()).own.length === 0, W + ' px tree: a locked tree buys nothing');
     // Open it: a run won, and a Warrior run played.
     await p.evaluate(() => { localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 300, earned: 300, own: [], played: { warrior: true }, threats: {} })); });
@@ -1647,19 +1666,46 @@ async function drag(page, from, to) {
     const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip.length === 0, W + ' px tree: no tab name is cut off' + (clip.length ? ': ' + clip : ''));
     check(await p.locator('.tnode.can[data-node="tough1"]').count() === 1 && await p.locator('.tnode.locked[data-node="tough2"]').count() === 1, W + ' px tree: Tough I can be bought, Tough II is locked');
-    await tapc('.tnode[data-node="tough1"]');
-    await tapc('.tnode[data-node="purse"]');
-    await tapc('.tnode[data-node="tough2"]');
+    check(await p.locator('.tlegend li').count() === 6 && await p.locator('.tnode.cap').count() === 0, W + ' px tree: the key shows 6 marks');
+    let lb = await labelsOk();
+    check(lb.length === 0, W + ' px tree: Common node names do not touch' + (lb.length ? ': ' + lb : ''));
+    // Tap a node: the sheet opens with its name, text, cost and 'you have N'; nothing is bought yet.
+    await openNode('tough1');
+    const sh = await p.evaluate(() => ({ n: document.getElementById('tsh-name').textContent, t: document.getElementById('tsh-text').textContent, r: document.getElementById('tsh-rows').textContent, st: document.getElementById('tsh-state').textContent, b: document.getElementById('tsh-buy').textContent, ex: document.querySelector('.tnode[data-node="tough1"]').getAttribute('aria-expanded'), f: document.activeElement.id }));
+    check(sh.n === 'Tough I' && /max health/.test(sh.t) && /5 Pips/.test(sh.r) && /you have 300/.test(sh.r) && sh.st === 'Can buy' && sh.b === 'Buy: 5 Pips' && sh.ex === 'true' && sh.f === 'tsh-buy', W + ' px tree: tap a node opens the sheet (name, text, cost, you have 300, Buy): ' + JSON.stringify(sh));
+    check((await meta()).own.length === 0, W + ' px tree: tapping a node does not buy it (Buy needs the sheet button)');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#tsheet', { state: 'hidden' });
+    check((await meta()).own.length === 0 && await p.evaluate(() => document.activeElement && document.activeElement.dataset.node) === 'tough1', W + ' px tree: Esc shuts the sheet, buys nothing, focus back on the node');
+    await openNode('tough1');
+    await tapc('#tsh-back');
+    await p.waitForSelector('#tsheet', { state: 'hidden' });
+    check((await meta()).own.length === 0, W + ' px tree: a tap outside shuts the sheet');
+    await openNode('tough1');
+    await tapc('#tsh-buy');
+    await p.waitForSelector('#tsheet', { state: 'hidden' });
+    check((await meta()).own.join() === 'tough1' && await p.locator('.tnode.owned[data-node="tough1"]').count() === 1, W + ' px tree: the sheet\u2019s Buy buys it and shuts the sheet');
+    await buy('purse');
+    await buy('tough2');
     let m = await meta();
     check(m.own.join() === 'tough1,purse,tough2' && m.pips === 300 - 5 - 5 - 10, W + ' px tree: buy Tough I, Coin Purse, Tough II: ' + JSON.stringify(m));
     check(await p.locator('.tnode.owned').count() === 3 && /280 Pips/.test(await p.textContent('#tr-pips')), W + ' px tree: 3 boxes owned, 280 Pips left');
-    await tapc('.tnode[data-node="up"]');
-    check((await meta()).own.length === 3 && /first/.test(await p.textContent('#toast')), W + ' px tree: a box with its prerequisites missing says so: ' + await p.textContent('#toast'));
+    await openNode('up');
+    const upb = await p.textContent('#tsh-buy');
+    check(!(await p.isEnabled('#tsh-buy')) && /^Needs Tough III \+ Guard Up$/.test(upb) && /Locked/.test(await p.textContent('#tsh-state')) && /no/.test(await p.innerHTML('#tsh-rows')), W + ' px tree: a box with its prerequisites missing says so: ' + upb);
+    await closeSheet();
+    check((await meta()).own.length === 3, W + ' px tree: nothing bought from a locked box');
+    // Tab counts (owned/all) and the red dot (a box you can buy there).
+    const cn = [await tabN('#tr-tabs [data-tab="common"]'), await tabN('#tr-tabs [data-tab="warrior"]'), await tabN('#tr-tabs [data-tab="archer"]')];
+    check(cn.join() === '3/10*,0/12*,lock', W + ' px tree: tab counts and red dots (Common 3/10 dot, Warrior 0/12 dot, Archer locked): ' + cn.join());
     check(await sw() <= W, W + ' px tree: Common fits (' + await sw() + ')');
     await tshot('tree-common-390');
     await tapc('#tr-tabs [data-tab="warrior"]');
     check(await p.locator('.tnode[data-node="w-start"]').count() === 1 && await p.locator('.tnode.can').count() >= 2, W + ' px tree: the Warrior tab is open (a Warrior run played)');
-    await tapc('.tnode[data-node="w-torch"]');
+    check(await p.locator('.tnode.cap').count() === 2 && await p.locator('#tr-grid .tor').count() === 2, W + ' px tree: Warrior: 2 capstones, 2 \u2018or\u2019 marks');
+    lb = await labelsOk();
+    check(lb.length === 0, W + ' px tree: Warrior node names do not touch' + (lb.length ? ': ' + lb : ''));
+    await buy('w-torch');
     check(await sw() <= W, W + ' px tree: the Warrior tree fits');
     await tshot('tree-warrior-390');
     await tapc('#tr-tabs [data-tab="archer"]');
@@ -1669,8 +1715,8 @@ async function drag(page, from, to) {
     m = await meta();
     check(m.own.length === 0 && m.pips === 300, W + ' px tree: Respec gives every Pip back: ' + JSON.stringify(m));
     await tapc('#tr-tabs [data-tab="common"]');
-    await tapc('.tnode[data-node="tough1"]');
-    await tapc('.tnode[data-node="purse"]');
+    await buy('tough1');
+    await buy('purse');
     await tapc('#tr-done');
     await p.waitForSelector('#cover.on');
     // A new run gets the tree: 26 health, 15 gold.
@@ -1699,29 +1745,39 @@ async function drag(page, from, to) {
     const sclip = await p.$$eval('#tr-sub button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => x.dataset.sub));
     check(sclip.length === 0, W + ' px weapon trees: no subtab name is cut off' + (sclip.length ? ': ' + sclip : ''));
     check(await p.locator('.trbr').count() === 2 && await p.locator('.tnode[data-node="w-rg"]').count() === 1, W + ' px weapon trees: the Warrior class tree shows 2 branches with its new boxes');
-    await tapc('.tnode[data-node="w-start"]'); await tapc('.tnode[data-node="w-rg"]');
+    check(await tabN('#tr-tabs [data-tab="warrior"]') === '0/20*' && await tabN('#tr-sub [data-sub="fire"]') === '0/8*' && await tabN('#tr-sub [data-sub="sword"]') === 'lock', W + ' px weapon trees: Warrior counts its class + open weapon trees (0/20), Fire Sword 0/8, Sword locked');
+    await buy('w-start'); await buy('w-rg');
     await wshot('class-warrior-390');
     await tapc('#tr-sub [data-sub="sword"]');
     check(/Use the Sword in a run/.test(await p.textContent('#tr-note')) && await p.locator('.tnode.can').count() === 0, W + ' px weapon trees: an unused weapon\u2019s tree is shut');
     await tapc('#tr-sub [data-sub="fire"]');
     check(await p.locator('.trbr').count() === 2 && await p.locator('.tnode').count() === 8, W + ' px weapon trees: Fire Sword tree: 2 branches, 8 boxes');
-    await tapc('.tnode[data-node="fire-a1"]');
-    await tapc('.tnode[data-node="fire-ax"]');
+    await buy('fire-a1');
+    await buy('fire-ax');
     let wm = await meta();
     const spent4 = await p.evaluate(() => ['w-start', 'w-rg', 'fire-a1', 'fire-ax'].reduce((a, id) => a + DiceMeta.node(id).cost, 0));
     check(wm.own.indexOf('fire-ax') >= 0 && wm.pips === 600 - spent4, W + ' px weapon trees: buy Dry Wood, then Blaze Up: ' + JSON.stringify(wm.own) + ' ' + wm.pips);
-    await tapc('.tnode[data-node="fire-ay"]');
+    await openNode('fire-ay');
+    const tkb = await p.textContent('#tsh-buy');
+    check(!(await p.isEnabled('#tsh-buy')) && tkb === 'Taken: Blaze Up' && /Respec to switch/.test(await p.textContent('#tsh-why')) && await p.getAttribute('#tsh-name', 'class') === 'struck', W + ' px weapon trees: Deep Burn\u2019s sheet says Taken: Blaze Up, no Buy: ' + tkb);
+    await closeSheet();
     wm = await meta();
-    check(wm.own.indexOf('fire-ay') < 0 && /Taken: Blaze Up/.test(await p.textContent('#toast')), W + ' px weapon trees: Deep Burn is blocked once Blaze Up is owned: ' + await p.textContent('#toast'));
-    check(await p.locator('.tnode.excluded[data-node="fire-ay"]').count() === 1 && /Taken: Blaze Up/.test(await p.textContent('.tnode[data-node="fire-ay"] .tn-c')), W + ' px weapon trees: Deep Burn shows greyed, Taken: Blaze Up');
-    await tapc('.tnode[data-node="fire-a3"]');
+    check(wm.own.indexOf('fire-ay') < 0, W + ' px weapon trees: Deep Burn is blocked once Blaze Up is owned');
+    const tkn = await p.evaluate(() => { const n = document.querySelector('.tnode[data-node="fire-ay"]'); return [n.classList.contains('taken'), getComputedStyle(n.querySelector('.tnm')).textDecorationLine, n.getAttribute('aria-label')]; });
+    check(tkn[0] && /line-through/.test(tkn[1]) && /Taken: Blaze Up/.test(tkn[2]), W + ' px weapon trees: Deep Burn shows faded, x, struck name, Taken: Blaze Up: ' + tkn.join(' | '));
+    await buy('fire-a3');
+    check(await p.locator('.tnode.owned[data-node="fire-a3"]').count() === 1 && await p.locator('.tnode.cap[data-node="fire-a3"]').count() === 1, W + ' px weapon trees: the capstone (rounded square) is bought');
+    lb = await labelsOk();
+    check(lb.length === 0, W + ' px weapon trees: Fire Sword node names do not touch' + (lb.length ? ': ' + lb : ''));
     check(await sw() <= W, W + ' px weapon trees: the Fire Sword tree fits (' + await sw() + ')');
     await wshot('wtree-fire-390');
     for (const [tab, sub] of [['archer', 'longbow'], ['mage', 'storm'], ['guardian', 'mace']]) {
       await tapc('#tr-tabs [data-tab="' + tab + '"]');
       await tapc('#tr-sub [data-sub="' + sub + '"]');
       check(await p.locator('.tnode').count() === 8 && await sw() <= W, W + ' px weapon trees: the ' + sub + ' tree shows and fits');
-      await tapc('.tnode[data-node="' + sub + '-b1"]'); await tapc('.tnode[data-node="' + sub + '-by"]');
+      lb = await labelsOk();
+      check(lb.length === 0, W + ' px weapon trees: ' + sub + ' node names do not touch' + (lb.length ? ': ' + lb : ''));
+      await buy(sub + '-b1'); await buy(sub + '-by');
       await wshot('wtree-' + sub + '-390');
     }
     // The subtab pick is kept per class tab.
@@ -1731,10 +1787,10 @@ async function drag(page, from, to) {
     await tapc('#tr-respec');
     wm = await meta();
     check(wm.own.length === 0 && wm.pips === 600, W + ' px weapon trees: Respec gives every Pip back: ' + wm.pips);
-    await tapc('.tnode[data-node="fire-a1"]');
-    await tapc('.tnode[data-node="fire-ay"]');
+    await buy('fire-a1');
+    await buy('fire-ay');
     wm = await meta();
-    check(wm.own.join() === 'fire-a1,fire-ay' && await p.locator('.tnode.excluded[data-node="fire-ax"]').count() === 1, W + ' px weapon trees: after respec Deep Burn is bought and Blaze Up is shut: ' + wm.own.join());
+    check(wm.own.join() === 'fire-a1,fire-ay' && await p.locator('.tnode.taken[data-node="fire-ax"]').count() === 1, W + ' px weapon trees: after respec Deep Burn is bought and Blaze Up is shut: ' + wm.own.join());
     // A run with the Fire Sword gets its weapon tree; a Sword run does not.
     await tapc('#tr-done');
     await p.waitForSelector('#cover.on');
@@ -1937,21 +1993,31 @@ async function drag(page, from, to) {
     check(/hold 2 at most/i.test(await p.textContent('#tr-note')), W + ' px the Pacts note');
     const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip.length === 0 && await sw() <= W, W + ' px tree tabs with Pacts fit' + (clip.length ? ': ' + clip : ''));
-    check(/But: Max health/.test(await p.textContent('.tnode[data-node="p-glass"] .tn-down')) && /Only: Sword/.test(await p.textContent('.tnode[data-node="p-small"] .tn-for')), W + ' px a pact shows its downside and who it fits');
-    await tapc('.tnode[data-node="p-glass"]');
-    await tapc('.tnode[data-node="p-chain"]');
+    // v1.34.0: a pact is a node; its sheet shows the upside, the downside and who it fits; only the sheet's Buy buys.
+    const pbuy = async (id) => { await tapc('.tnode[data-node="' + id + '"]'); await p.waitForSelector('#tsheet:not([hidden])'); if (await p.isEnabled('#tsh-buy')) await tapc('#tsh-buy'); else await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' }); };
+    check(await p.locator('#tr-grid .tnode').count() === pn.length && await p.isHidden('#tr-sub') && /0\/10\*/.test(await p.$eval('#tr-tabs [data-tab="pact"] .tab-n', (e) => e.textContent + (e.querySelector('.tab-dot') ? '*' : ''))), W + ' px Pacts: nodes, no subtabs, tab count 0/10 + red dot');
+    await tapc('.tnode[data-node="p-small"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    const psh = await p.textContent('#tsh-rows');
+    check(/Up\+1 die/.test(psh) && /ButTwo of your d6/.test(psh) && /Only: Sword/.test(psh) && /Buy: 30 Pips/.test(await p.textContent('#tsh-buy')), W + ' px a pact\u2019s sheet shows its upside, downside and who it fits: ' + psh);
+    await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' });
+    if (TSHOTS && W === 390) { await tapc('.tnode[data-node="p-glass"]'); await p.waitForSelector('#tsheet:not([hidden])'); await p.waitForTimeout(400); await p.screenshot({ path: path.join(TSHOTS, 'tree-pacts-panel-390.png'), fullPage: true }); await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' }); }
+    await pbuy('p-glass');
+    await pbuy('p-chain');
     let mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     check(mt.own.includes('p-glass') && mt.own.includes('p-chain') && mt.pips === 40, W + ' px bought Glass Heart and Chain Roll: ' + JSON.stringify(mt.own));
-    await tapc('.tnode[data-node="p-heavy"]');
+    await tapc('.tnode[data-node="p-heavy"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    check(!(await p.isEnabled('#tsh-buy')) && /Holding 2 already/.test(await p.textContent('#tsh-buy')) && /held 2\/2/.test(await p.textContent('#tr-grid .trbr-h')), W + ' px a 3rd pact: the sheet says Holding 2 already: ' + await p.textContent('#tsh-buy'));
+    await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' });
     mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     check(!mt.own.includes('p-heavy'), W + ' px a 3rd pact is refused');
+    if (TSHOTS && W === 390) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(TSHOTS, 'tree-pacts-390.png'), fullPage: true }); }
     check(/Drop pacts: 60/.test(await p.textContent('#tr-respec')), W + ' px Drop pacts button');
     await shot('v133-pacts');
     // Drop the pacts: Pips back; buy them again.
     await tapc('#tr-respec');
     mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     check(mt.pips === 100 && !mt.own.some((x) => /^p-/.test(x)), W + ' px Drop pacts gives the Pips back');
-    await tapc('.tnode[data-node="p-glass"]'); await tapc('.tnode[data-node="p-chain"]');
+    await pbuy('p-glass'); await pbuy('p-chain');
     await p.goto(GAME); await p.waitForSelector('#cover.on');
     await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
     st = await VS();
@@ -2035,6 +2101,110 @@ async function drag(page, from, to) {
     const pick = await p.getAttribute('#fmap .node.can:not(.sel) >> nth=0', 'data-n');
     await p.click('#fmap .node[data-n="' + pick + '"]');
     check(await p.evaluate((n) => { const g = document.querySelector('#fmap > g.bg'); return !!g && g.__kept === 1 && g === document.getElementById('fmap').firstElementChild && document.querySelector('#fmap .node[data-n="' + n + '"]').getAttribute('aria-pressed') === 'true'; }, pick), 'map art: a tap on room ' + pick + ' picks it; the art is kept across the redraw');
+    await cx.close();
+  }
+
+  // ---- v1.34.0 (issue #2): home never scrolls sideways; no zoom on game boards; Pip Climb gear grid, Short text,
+  // the artifact sheet, the replace step as fight cards ----
+  for (const W of [390, 320]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: 700 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    await p.goto(BASE);
+    await p.waitForSelector('.card');
+    const hs = await p.evaluate(() => { window.scrollTo(200, 0); return { sw: document.documentElement.scrollWidth, x: window.scrollX, ox: getComputedStyle(document.documentElement).overflowX }; });
+    check(hs.sw <= W && hs.x === 0 && /clip|hidden/.test(hs.ox), W + ' px #2 home: no sideways scroll ' + JSON.stringify(hs));
+    await cx.close();
+  }
+  {
+    const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    const BOARDS = { '2048': '#board', calcudoku: '#board', codewords: '#pan', dice: '#fight', fivemoves: '#board', futoshiki: '#board', hidden: '#sheet-wrap', hive: '#comb', kingdoms: '#stage',
+      letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board' };
+    const games = fs.readdirSync(path.join(ROOT, 'games')).filter((g) => fs.existsSync(path.join(ROOT, 'games', g, 'index.html')));
+    check(games.every((g) => BOARDS[g]), '#2 boards: every game has a board on the list: ' + games.filter((g) => !BOARDS[g]));
+    const bad = [];
+    for (const g of games) {
+      await p.goto(BASE + 'games/' + g + '/');
+      const r = await p.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return 'missing';
+        const ta = getComputedStyle(el).touchAction;
+        const pinch = (t) => { const a = new Touch({ identifier: 1, target: t, clientX: 10, clientY: 10 }), b = new Touch({ identifier: 2, target: t, clientX: 60, clientY: 60 }); const e = new TouchEvent('touchmove', { touches: [a, b], cancelable: true, bubbles: true }); t.dispatchEvent(e); return e.defaultPrevented; };
+        const h = document.querySelector('header.bar h1') || document.body;
+        return el.classList.contains('no-zoom') && ta !== 'auto' && pinch(el) && !pinch(h) ? '' : 'class ' + el.classList.contains('no-zoom') + ', touch-action ' + ta;
+      }, BOARDS[g]);
+      if (r) bad.push(g + ': ' + r);
+    }
+    check(bad.length === 0, '#2 boards: every game board has .no-zoom (touch-action set, a pinch on it is stopped, not on the header)' + (bad.length ? ': ' + bad.join('; ') : ''));
+    await cx.close();
+  }
+  {
+    const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const VS = () => p.evaluate(() => window.__dice.get());
+    const setRun = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); };
+    const SHOTS2 = process.env.ISSUE2_SHOTS || '';
+    const shot2 = async (n) => { if (!SHOTS2) return; fs.mkdirSync(SHOTS2, { recursive: true }); await sleep(350); await p.screenshot({ path: path.join(SHOTS2, n + '.png'), fullPage: true }); };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.removeItem('og.dice.short.v1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); });
+    await p.reload();
+    if (await p.isVisible('#pz-cover')) await p.click('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button');
+    await p.waitForSelector('#map.on');
+    await setRun(`s.gear.push({ id: 'spear', up: false }, { id: 'herbs', up: false }); s.order = [0, 5, 1, 2, 3, 4]; s.arts = ['rabbit', 'spyglass', 'hilt'];`);
+    // Gear order: the same 2-a-row grid and order as the fight.
+    await p.click('#map-gear'); await p.waitForSelector('#gearsheet.on');
+    const grid = (sel, attr) => p.$$eval(sel, (els, a) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute(a), Math.round(r.left), Math.round(r.top)]; }), attr);
+    const go = await grid('#gorder .gitem', 'data-id');
+    await shot2('gear-order-390');
+    await p.click('#gs-done'); await p.waitForSelector('#map.on');
+    await setRun(`Dice.startFight(s, 'rat', 0, false, false); s.fight.hp = s.fight.max = 40;`);
+    const fg = await grid('#gear .eq', 'data-c'), ids = await p.evaluate(() => { const s = window.__dice.get(); return Dice.gearOrder(s).map((c) => s.gear[c].id); });
+    const shape = (g) => g.map((x, i) => (new Set(g.map((y) => y[1])).size === 2) && (i % 2 ? x[1] > g[i - 1][1] && x[2] === g[i - 1][2] : i < 2 || x[2] > g[i - 2][2]));
+    check(go.map((x) => x[0]).join() === ids.join() && shape(go).every(Boolean) && shape(fg).every(Boolean) && go.length === 6 && fg.length === 6,
+      '#2 gear order: 2 a row (3 rows of 2) in the fight\u2019s order: ' + go.map((x) => x[0]).join() + ' / fight ' + ids.join());
+    // Long-press a fight card: its full text in the message line; it places nothing.
+    const herb = '#gear .eq[data-c="5"]';
+    await p.click('#tray .die[data-d="0"]');
+    const hb = await p.locator(herb).boundingBox();
+    await p.mouse.move(hb.x + hb.width / 2, hb.y + 12); await p.mouse.down(); await sleep(650); await p.mouse.up();
+    const lp = await VS();
+    check(/^Herbs: Heal half of X, round up\. A 2nd die: heal 1/.test(await p.textContent('#msg')) && lp.fight.dice.every((d) => d.on < 0), '#2 long-press a card: full text, no die placed: ' + await p.textContent('#msg'));
+    const fullP = await p.textContent(herb + ' p');
+    // Short text: on the pause screen, kept in storage, shortens the cards.
+    await p.click('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    check(await p.locator('#pz-alist li').count() === 3 && /Rabbit Foot/.test(await p.textContent('#pz-alist')) && /1 higher/.test(await p.textContent('#pz-alist')), '#2 pause: the artifact list with each text');
+    check(await p.getAttribute('#pz-short', 'aria-pressed') === 'false', '#2 pause: Short text off at first');
+    await p.click('#pz-short');
+    await shot2('pause-short-390');
+    check(await p.evaluate(() => localStorage.getItem('og.dice.short.v1')) === '1' && await p.getAttribute('#pz-short', 'aria-pressed') === 'true', '#2 Short text: on, saved');
+    await p.reload();
+    check(await p.getAttribute('#pz-short', 'aria-pressed') === 'true', '#2 Short text: still on after a reload');
+    await p.click('#resume');
+    const shortP = await p.textContent(herb + ' p'), oneLine = await p.$eval(herb + ' p', (e) => getComputedStyle(e).whiteSpace);
+    check(/A 2nd die/.test(fullP) && shortP === 'Heal half of X, round up' && oneLine === 'nowrap', '#2 Short text: the card shows one line: \u2018' + shortP + '\u2019 (was \u2018' + fullP + '\u2019)');
+    await shot2('fight-short-390');
+    // The artifact sheet: tap the row in the fight.
+    await p.click('#me-arts button[data-art="spyglass"]');
+    await p.waitForSelector('#asheet:not([hidden])');
+    check(await p.locator('#ash-list li').count() === 3 && await p.locator('#ash-list li.on[data-art="spyglass"]').count() === 1 && /move after next/.test(await p.textContent('#ash-list')), '#2 artifacts: tap the row, a sheet lists each artifact with its text');
+    await shot2('artifacts-390');
+    await p.keyboard.press('Escape'); await p.waitForSelector('#asheet', { state: 'hidden' });
+    // The replace step: your gear as fight cards (2 a row, same order) with their effect; Short text applies.
+    await setRun(`s.fight = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'fight', turns: 2, points: 120, gold: 10, key: false, hp: 2 }; s.offer = [{ t: 'gear', id: 'hammer' }, { t: 'heart' }];`);
+    await p.click('#picks .pick >> nth=0');
+    const dg = await grid('#drop-list .eq.gcard', 'data-drop'), dt = await p.$$eval('#drop-list .eq.gcard p', (x) => x.map((e) => e.textContent));
+    check(dg.length === 6 && shape(dg).every(Boolean) && dt.every((t) => t.length > 2) && dt[1] === 'Heal half of X, round up' && await p.locator('#drop-list .eq.gcard.locked[disabled]').count() === 1,
+      '#2 replace step: 6 fight cards, 2 a row, each with its effect (short): ' + dt.join(' | '));
+    await p.click('#drop-list .eq.gcard[data-drop="5"]');
+    check(/A 2nd die/.test(await p.textContent('#drop-list .eq.gcard[data-drop="5"] p')) && /Take Hammer/.test(await p.textContent('#take')), '#2 replace step: the card you tap shows its full text; Take is on');
+    await shot2('replace-390');
+    await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
     await cx.close();
   }
 

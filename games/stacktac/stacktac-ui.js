@@ -127,7 +127,7 @@
   }
   function fillTray(el, p) {
     el.textContent = '';
-    el.className = 'tray p' + p + (el === trayTop ? ' top' : ' bot') + (!st.result && st.turn === p ? ' on' : '');
+    el.className = 'tray no-zoom p' + p + (el === trayTop ? ' top' : ' bot') + (!st.result && st.turn === p ? ' on' : '');
     el.dataset.p = String(p);
     el.setAttribute('aria-label', NAME[p] + ' cups to place');
     var lab = document.createElement('span');

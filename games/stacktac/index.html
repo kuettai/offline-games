@@ -28,16 +28,16 @@
     </div>
   </div>
   <main class="stk" id="stk">
-    <div class="tray top" id="tray-top" role="group"></div>
+    <div class="tray top no-zoom" id="tray-top" role="group"></div>
     <div class="board-wrap">
-      <div class="board" id="board" role="group" aria-label="Board. Pick a piece, then a marked square."></div>
+      <div class="board no-zoom" id="board" role="group" aria-label="Board. Pick a piece, then a marked square."></div>
       <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
         <h2 id="pn-title">Paused</h2>
         <p id="pn-text"></p>
         <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
       </div>
     </div>
-    <div class="tray bot" id="tray-bot" role="group"></div>
+    <div class="tray bot no-zoom" id="tray-bot" role="group"></div>
     <p class="turn bot-turn" id="turn-bot" aria-hidden="true"></p>
     <div class="tools">
       <button id="undo" class="btn" type="button" title="Take back the last move (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>

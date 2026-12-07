@@ -48,6 +48,9 @@
 * { box-sizing: border-box; }
 
 html, body { margin: 0; height: 100%; }
+/* v1.34.0 (#2): never sideways page scroll (iOS after a double-tap zoom in and out). Inner strips (Today) still scroll. */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
 
 body {
   background: var(--bg);
@@ -93,6 +96,9 @@ body {
   touch-action: manipulation;
   user-select: none;
 }
+/* v1.34.0 (#2): game boards. No double-tap zoom (js/app.js also stops a pinch on them). A game rule
+   with touch-action: none (drag) loads later and wins. */
+.no-zoom { touch-action: manipulation; }
 .btn:hover { border-color: var(--fg); }
 .btn:active { transform: translateY(1px); }
 .btn[disabled] { opacity: .45; cursor: default; transform: none; }
