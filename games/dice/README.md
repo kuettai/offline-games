@@ -339,7 +339,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     and `cardOf` names it `Sword-`. Each boss beaten: `D.wupStep` (- -> base -> + -> ++). The `wup` boxes delete `dn` (start at base).
     The wells' side effects read `wellLv` (-1 at `-`, but the Storm Well keeps Blood Price; `D.spellCost` gives Jolt only its cut).
   - **Dice sides**: `s.ds` (sides of each die; `s.dice` = its length; `D.diceSides` fills it for an old save), `D.addDie(s, 4|6)`,
-    cap `D.MAX_DICE` 7. A rolled die carries `s: 4` when it differs from the class's sides; `D.dieSides(s, die)`; dice made from a
+    cap `D.MAX_DICE` 6 (as before). A rolled die carries `s: 4` when it differs from the class's sides; `D.dieSides(s, die)`; dice made from a
     die (Cleaver, Coin, Whetstone, Split Arrow) keep its sides; Aim keeps it (`f.aimS`). Offers `die4` (Small Die: fights, chests,
     `D.SMALL_ODDS`) and `die` (Big Die, the boss); artifacts Pebble Pouch (+1 d4) and Early Die (turn 1 +1 d6) in the rules 3 draws.
     The page draws a d4 as the triangle (`isTri`: a d4 at 1-4).

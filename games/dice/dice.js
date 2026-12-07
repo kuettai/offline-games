@@ -15,7 +15,7 @@
   D.FLOORS = 3;
   D.START_HP = 24;
   D.START_DICE = 4;
-  D.MAX_DICE = 7;          // v1.33.0: dice a turn from the run (s.ds); turn-only extras (Sling Stone, Early Die, Chain Roll) go on top
+  D.MAX_DICE = 6;          // v1.33.0: dice a turn from the run (s.ds), the old cap kept (7 lifted full-tree wins); turn-only extras (Sling Stone, Early Die, Chain Roll) go on top
   D.MAX_GEAR = 6;
   D.SAVE_V = 4;           // v1.24.0: + s.order (gear order); a v2 save loads with the order it had. v1.33.0: 4 (s.ds, weapon-, s.pact); a v3 save keeps the old weapon levels
   D.MAX_REROLLS = 3;      // re-rolls a fight at most (a reward adds one; not at level 5)
@@ -364,13 +364,13 @@
     // works with both (a: the 1st, b: the 2nd; {t}: their total). duo k: 'sum' (lo..hi total), 'pair' (same number),
     // 'run' (two in a row). One pair a turn. Shared ones (D.SHARED) are in every class's pool.
     blow2:    { name: 'Heave', icon: 'blow2', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 7, hi: 12 }, text: 'Total 7+: deal the total +1', up: { add: 2, text: 'Total 7+: deal the total +3' } },
-    luck2:    { name: 'Twin Luck', icon: 'luck2', kind: 'def', need: [1, 6], duo: { k: 'pair' }, text: 'A pair: block the total, heal 2', up: { add: 1, text: 'A pair: block the total +1, heal 3' } },
+    luck2:    { name: 'Twin Luck', icon: 'luck2', kind: 'def', need: [1, 6], duo: { k: 'pair' }, text: 'A pair: block the total', up: { add: 1, text: 'A pair: block the total +1, heal 1' } },
     eight:    { name: 'Dead Eight', icon: 'eight', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 8, hi: 8 }, text: 'Total 8 exactly: deal 15', up: { duo: { k: 'sum', lo: 7, hi: 8 }, text: 'Total 7 or 8: deal 15' } },
     stair:    { name: 'Stair Cut', icon: 'stair', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: hit the higher +1, twice', up: { add: 1, text: 'Two in a row: hit the higher +2, twice' } },
     ladder:   { name: 'Ladder Shot', icon: 'ladder', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: deal the total +2, through Guard', up: { add: 2, text: 'Two in a row: deal the total +4, through Guard' } },
     higharrow: { name: 'High Arrow', icon: 'higharrow', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 9, hi: 12 }, text: 'Total 9+: deal the total, Corrode +1', up: { duo: { k: 'sum', lo: 8, hi: 12 }, text: 'Total 8+: deal the total, Corrode +1' } },
     sigil:    { name: 'Twin Sigil', icon: 'sigil', kind: 'util', need: [1, 6], duo: { k: 'pair' }, text: 'A pair: mana the total \u00d72, Aura 2', up: { add: 2, text: 'A pair: mana the total \u00d72, Aura 4' } },
-    lowwall:  { name: 'Low Hedge', icon: 'lowwall', kind: 'def', types: ['def', 'atk'], need: [1, 6], duo: { k: 'sum', lo: 2, hi: 5 }, text: 'Total 5 or less: block 7, Thorns +2', up: { duo: { k: 'sum', lo: 2, hi: 6 }, text: 'Total 6 or less: block 7, Thorns +2' } },
+    lowwall:  { name: 'Low Hedge', icon: 'lowwall', kind: 'def', types: ['def', 'atk'], need: [1, 6], duo: { k: 'sum', lo: 2, hi: 5 }, text: 'Total 5 or less: block 5, Thorns +2', up: { duo: { k: 'sum', lo: 2, hi: 6 }, text: 'Total 6 or less: block 5, Thorns +2' } },
     // ---- v1.33.0 split cards: one die, two effects by its value (lines: the two short lines the card shows) ----
     forkaxe:  { name: 'Fork Axe', icon: 'forkaxe', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3', 'Even: block {v}+2'], up: { add: 1, lines: ['Odd: deal {v}+4', 'Even: block {v}+3'] } },
     horn:     { name: 'Rally Horn', icon: 'horn', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: Fury +2', '1\u20133: block 3'], up: { add: 1, lines: ['A 4: Fury +3', '1\u20133: block 4'] } },
@@ -395,8 +395,8 @@
     { lo: 3, hi: 4, name: 'Fire Arrow', dmg: null, plus: 2, burn: 2, text: 'Deal half +2, burn 2' },
     { lo: 5, hi: 6, name: 'Acid Arrow', dmg: 2, corrode: 2, text: 'Deal 2, Corrode +2' }   // v1.33.0: deal 5 -> 2 (too strong)
   ];
-  // v1.33.0 two-dice card numbers (tools/dice-sim.js tunes them): Dead Eight's hit, Low Hedge's block.
-  D.DUO = { eight: 15, lowwall: 7 };
+  // v1.33.0 two-dice card numbers (tools/dice-sim.js tunes them): Dead Eight's hit, Low Hedge's block, Twin Luck's heal.
+  D.DUO = { eight: 15, lowwall: 5, luckHeal: 0 };   // bot check: Low Hedge 7 and Twin Luck heal 2 lifted empty-tree L0 wins ~3 pts
   D.magicRow = function (v) { for (var i = 0; i < D.MAGIC.length; i++) if (v >= D.MAGIC[i].lo && v <= D.MAGIC[i].hi) return i; return -1; };
   D.CARDS = CARDS;
   D.START_GEAR = ['sword', 'shield', 'cleaver', 'torch'];
@@ -1587,7 +1587,7 @@
     }
     // ---- v1.33.0 two-dice cards (duoA: the 1st die, v: the 2nd; tot2: their total + Twin Bond) ----
     else if (id === 'blow2') ev.push({ k: 'dmg', n: hitFoe(f, tot2 + 1 + cd.add) });
-    else if (id === 'luck2') { ev.push({ k: 'block', n: addBlock(s, f, tot2 + cd.add), total: f.pBlock }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
+    else if (id === 'luck2') { ev.push({ k: 'block', n: addBlock(s, f, tot2 + cd.add), total: f.pBlock }); if (D.DUO.luckHeal + cd.add > 0) ev.push({ k: 'heal', n: heal(s, D.DUO.luckHeal + cd.add) }); }
     else if (id === 'eight') ev.push({ k: 'dmg', n: hitFoe(f, D.DUO.eight + bond) });
     else if (id === 'stair') { var st1 = hitFoe(f, Math.max(duoA, v) + 1 + cd.add + bond), st2 = hitFoe(f, Math.max(duoA, v) + 1 + cd.add); ev.push({ k: 'dmg', n: st1 + st2, hits: 2 }); }
     else if (id === 'ladder') ev.push({ k: 'dmg', n: pierceFoe(f, tot2 + 2 + cd.add), pierce: true });

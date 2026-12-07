@@ -3330,16 +3330,16 @@ test('v1.33.0 weapon-: the floor boss lifts it; a "starts +" box starts at base;
   const r = D.restore(old);
   assert.ok(r.old); assert.deepEqual(r.ds, [6, 6, 6, 6]); assert.equal(r.v, D.SAVE_V);
 });
-test('v1.33.0 dice sides: d4 rewards, the dice array, cap 7, rolls by sides, save', () => {
+test('v1.33.0 dice sides: d4 rewards, the dice array, cap 6, rolls by sides, save', () => {
   const s = D.newRun('RSN-48213');
   assert.deepEqual(s.ds, [6, 6, 6, 6]);
   assert.ok(D.addDie(s, 4)); assert.deepEqual(s.ds, [6, 6, 6, 6, 4]); assert.equal(s.dice, 5);
-  D.addDie(s, 6); D.addDie(s, 4); assert.equal(s.dice, D.MAX_DICE); assert.ok(!D.addDie(s, 4));
-  assert.equal(D.diceWords(s), '5 d6 + 2 d4');
+  D.addDie(s, 6); assert.equal(s.dice, D.MAX_DICE); assert.equal(D.MAX_DICE, 6); assert.ok(!D.addDie(s, 4));
+  assert.equal(D.diceWords(s), '5 d6 + 1 d4');
   D.enter(s, 0);
   const f = s.fight;
-  assert.ok(f.dice.length >= 7);
-  f.dice.slice(0, 7).forEach((x, i) => { assert.equal(D.dieSides(s, x), s.ds[i]); assert.ok(x.v >= 1 && x.v <= s.ds[i]); });
+  assert.ok(f.dice.length >= 6);
+  f.dice.slice(0, 6).forEach((x, i) => { assert.equal(D.dieSides(s, x), s.ds[i]); assert.ok(x.v >= 1 && x.v <= s.ds[i]); });
   assert.equal(f.dice[4].s, 4);
   for (let k = 0; k < 40; k++) { const v = D.roll(s.seed, 1, 0, k, 4, 0, 4); assert.ok(v >= 1 && v <= 4); }
   s.gear.push({ id: 'hammer', up: false });
