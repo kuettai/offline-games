@@ -216,7 +216,14 @@ function mageTurn(s) {
   if (s.phase === 'fight') mageCast(s);
   if (s.phase === 'fight') D.endTurn(s);
 }
+// v1.35.0 the Herbs potion (uses a floor, back each floor): in a fight at 40% health or less; on the map before the
+// boss (they come back on the next floor anyway). Only when the whole heal lands.
+function useHerbs(s, boss) {
+  if (!D.useHerb) return;
+  for (let k = 0; k < 3 && !D.cantHerb(s) && s.maxHp - s.hp >= D.herbHeal(s) && (boss || s.hp <= s.maxHp * 0.4); k++) D.useHerb(s);
+}
 function playTurn(s) {
+  if (s.phase === 'fight') useHerbs(s, false);
   if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
   if (s.phase === 'fight') prism(s);
   placeAll(s);
@@ -246,6 +253,7 @@ function pickOffer(s) {
     if (x.t === 'die') return 0.5;
     if (x.t === 'die4') return 0.85;   // v1.33.0 Small Die
     if (x.t === 'meal') return low ? 0.8 : 4;
+    if (x.t === 'herbsup') return 1.1;   // v1.35.0 Herbs+
     if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : 9;
     if (x.t === 'reroll') return 1.2;
     if (x.t === 'art') return 0.9;
@@ -265,20 +273,26 @@ function bot(code, meta) {
   const s = D.newRun(code);
   if (meta) M.apply(s, meta.own, meta.thr);
   if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);   // v1.32.0 tuning: try weapon tree numbers without nodes (tools/dice-wsim-fx.js)
+  let camps = 0, rests = 0;
   for (let step = 0; step < 2000 && s.phase !== 'over'; step++) {
-    if (s.phase === 'map') D.enter(s, pickRoom(s));
+    if (s.phase === 'map') { const n = pickRoom(s); if (n === D.BOSS_NODE) useHerbs(s, true); D.enter(s, n); }
     else if (s.phase === 'fight') playTurn(s);
-    else D.take(s, pickOffer(s));
+    else {
+      const i = pickOffer(s);
+      if (s.phase === 'rest') { camps++; if (i >= 0 && s.offer[i].t === 'rest') rests++; }   // v1.35.0: how often camp sleep is picked
+      D.take(s, i);
+    }
   }
-  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), s };
+  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps, rests, s };
 }
 
 // level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
 function sim(n, from, level, w, meta) {
-  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0 };
+  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0 };
   for (let i = 0; i < n; i++) {
     const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
     out.pips += r.pips;
+    out.camps += r.camps; out.rests += r.rests;
     if (r.won) out.won++;
     out.reach[r.floor]++;
     for (let f = 1; f <= 3; f++) if (r.floor > f || r.won) out.clear[f - 1]++;
@@ -290,6 +304,7 @@ function sim(n, from, level, w, meta) {
   out.avgScore = Math.round(out.score / n);
   out.avgTurns = Math.round(out.turns / n);
   out.avgPips = Math.round(out.pips / n * 10) / 10;
+  out.restPct = out.camps ? Math.round(out.rests / out.camps * 1000) / 10 : 0;   // camps where the bot slept
   return out;
 }
 

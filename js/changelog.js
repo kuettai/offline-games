@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.34.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.35.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.35.0', date: '2026-12-07', items: [
+      'Pip Climb Herbs is a potion now, not a card. Tap the green leaf: heal 5. 2 uses a floor, back on each new floor. Herbs+ gives 3.',
+      'Pip Climb: a boss won heals you to full. An elite won heals 10. Level 3+: a boss heals to 80%, an elite 7. A fight heals nothing (+2 max health).',
+      'Pip Climb: a camp sleep heals 40% of your max health (was 35%). The new floor heal (a third of what you lost) is gone.',
+      'Pip Climb: other heals are smaller. Siphon, Fang and Field Kit heal less, Wolf Tooth once a turn, Catch Breath 1, Warm Fire 3, Camp Kit 6, Up Again 40%, Hot meal 8.',
+      'Pip Climb Short text works now: one line on cards, split cards, rewards, the replace step, artifacts and the tree. It changes at once on the pause screen.'
+    ] },
     { version: 'v1.34.0', date: '2026-12-07', items: [
       'Pip Climb Hero tree: a map of round boxes. Tap one to read it, then Buy. Tabs show how many you own, and a red dot when you can buy there.',
       'Pip Climb: Short text on the pause screen makes cards one line. Hold a card in a fight for its full text.',

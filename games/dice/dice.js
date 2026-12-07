@@ -22,8 +22,15 @@
   D.MAX_ARTS = 5;         // artifacts held (they take no gear slot)
   D.GOLD = { fight: 8, elite: 20, boss: 15 };   // v1.31.0: fight 10 -> 8, elite 25 -> 20
   D.UP_COST = 20;
-  D.FLOOR_HEAL = 1 / 3;         // gold for one upgrade at a camp
-  D.WIN_HP = 2;           // max health up (and healed) per battle won
+  // v1.35.0 (issue #3): healing between battles. A boss won heals you to this share of max health, an elite won heals
+  // this much ([level 0-2, level 3+]); the old new-floor heal (a third of what you lost) is gone. Normal fights heal
+  // nothing (only the +2 max health a battle won, D.WIN_HP). Herbs is a potion, not a card: HERB.uses a floor
+  // (Herbs+: HERB.up), filled again at each new floor; a use heals HERB.heal (+1: the Mage's Herbal box).
+  D.BOSS_HEAL = [1, 0.8];
+  D.ELITE_HEAL = [10, 7];
+  D.HERB = { uses: 2, up: 3, heal: 5 };
+  D.WIN_HP = 2;           // max health up per battle won
+  D.WIN_HEAL = 0;         // v1.35.0 (issue #3: "normal fights heal nothing"): was 2 (the max health added was healed too)
   // Foe health x HP_MUL and every hit + HIT_ADD, per floor (tuned with tools/dice-sim.js:
   // floor 1 ~95% cleared, runs won ~35%).
   D.HP_MUL = [1.15, 1.2, 1.2];
@@ -91,7 +98,7 @@
     { n: 0, ch: '', name: 'Normal', rule: 'The base game. 2 re-rolls a fight.', rr: 2, mult: 1 },
     { n: 1, ch: '1', name: 'Level 1', rule: 'Foes have 20% more health.', rr: 2, mult: 1.2 },
     { n: 2, ch: '2', name: 'Level 2', rule: 'Camps heal half as much. 1 re-roll a fight.', rr: 1, mult: 1.4 },
-    { n: 3, ch: '3', name: 'Level 3', rule: 'Rewards and chests show 2 picks, not 3.', rr: 1, mult: 1.6 },   // v1.25.0 (was: start with 3 dice)
+    { n: 3, ch: '3', name: 'Level 3', rule: 'Rewards and chests show 2 picks, not 3. A boss heals you to 80%, not full; an elite heals 7, not 10.', rr: 1, mult: 1.6 },   // v1.35.0: + the heal   // v1.25.0 (was: start with 3 dice)
     { n: 4, ch: '4', name: 'Level 4', rule: 'Elites hit 2 harder, and each floor has one more elite.', rr: 1, mult: 1.8 },
     { n: 5, ch: '5', name: 'Level 5', rule: 'No re-rolls. Each boss gets up once more with a quarter of its health.', rr: 0, mult: 2 },
     { n: 6, ch: 'Z', name: 'Zen', rule: 'You cannot lose. Normal rules, no score, no Stats win.', rr: 2, mult: 0, zen: true }
@@ -105,7 +112,7 @@
     if (lv >= 1) out.push('foes +20% health');
     if (lv >= 2) out.push('camps heal half');
     out.push(rr === 0 ? 'no re-rolls' : rr + (rr === 1 ? ' re-roll' : ' re-rolls') + ' a fight');
-    if (lv >= 3) out.push(D.REWARD_PICKS + ' reward picks, not 3');
+    if (lv >= 3) out.push(D.REWARD_PICKS + ' reward picks, not 3', 'a boss heals to ' + Math.round(D.BOSS_HEAL[1] * 100) + '%, an elite ' + D.ELITE_HEAL[1]);   // v1.35.0
     if (lv >= 4) out.push('elites hit +' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ', 2 elites a floor');
     if (lv >= 5) out.push('bosses get up once (' + Math.round(D.PHASE2.hp * 4) + '/4 health, hits +' + D.PHASE2.rage + ')');
     // v1.31.0 traits (D.TRAIT_N; read when the page asks, after the table is made)
@@ -282,7 +289,7 @@
     stone:    { name: 'Whetstone', icon: 'stone', kind: 'util', need: [1, 5], text: 'Add 1 to the die', up: { add: 1, text: 'Add 2 to the die' } },
     net:      { name: 'Net', icon: 'net', kind: 'def', need: [5, 6], once: true, text: 'Foe skips its next move', up: { need: [4, 6] } },
     bomb:     { name: 'Bomb', icon: 'bomb', kind: 'atk', need: [6, 6], once: true, text: 'Deal 12 damage', up: { need: [5, 6] } },
-    fang:     { name: 'Fang', icon: 'fang', kind: 'atk', types: ['atk', 'def'], need: [4, 6], text: 'Deal {v}, heal 2', up: { add: 2, text: 'Deal {v}, heal 4' } },
+    fang:     { name: 'Fang', icon: 'fang', kind: 'atk', types: ['atk', 'def'], need: [4, 6], text: 'Deal {v}, heal 1', up: { add: 1, text: 'Deal {v}, heal 2' } },   // v1.35.0: heal 2 / 4 -> 1 / 2
     thorns:   { name: 'Thorn Shield', icon: 'thorns', kind: 'def', types: ['def', 'atk'], need: [1, 2], text: 'Block {v} and deal {v}', up: { need: [1, 3] } },
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
     // v1.25.0: the starting weapon is locked in slot 1 and goes + after the floor 1 boss, ++ after the
@@ -377,7 +384,7 @@
     forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+2, Corrode +1', 'Even: deal {v}, foe Weak 1'], up: { add: 1, lines: ['Odd: deal {v}+3, Corrode +1', 'Even: deal {v}+1, foe Weak 1'] } },
     moon:     { name: 'Moon Charm', icon: 'moon', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: mana {v}+2', 'Even: Aura {v}+2'], up: { add: 1, lines: ['Odd: mana {v}+3', 'Even: Aura {v}+3'] } },
     spikebash: { name: 'Spike Bash', icon: 'spikebash', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: deal 4 + your Thorns', '1\u20133: Thorns {v}+1'], up: { add: 1, lines: ['A 4: deal 5 + your Thorns', '1\u20133: Thorns {v}+2'] } },
-    fieldkit: { name: 'Field Kit', icon: 'fieldkit', kind: 'def', need: [1, 4], sx: 'odd', lines: ['Odd: heal {v}', 'Even: block {v}+1'], up: { add: 1, lines: ['Odd: heal {v}+1', 'Even: block {v}+2'] } }
+    fieldkit: { name: 'Field Kit', icon: 'fieldkit', kind: 'def', need: [1, 4], sx: 'odd', lines: ['Odd: heal half of {v}, round up', 'Even: block {v}+1'], up: { add: 1, lines: ['Odd: heal half of {v}, round up, +1', 'Even: block {v}+2'] } }   // v1.35.0: heal {v} -> half
   };
   // Mage spell numbers [base, +] (tools/dice-sim.js tunes them). siphon: [deal, heal] each.
   // v1.30.0 tuning (bot, 500 codes, L0): the design's Frost Lance 5 mana put the Oak Well at 56%: 6 now; Blood Price
@@ -385,7 +392,8 @@
   // v1.30.0 Mage rework: Jolt 2 (Shock), Fireball 10 at full mana (+ burn 5), Fire Coat Aura, Frost Lance 4,
   // Cold Crack 4 a Chill, Siphon heal 2 (+: 3).
   D.SPELL = { spark: [2, 3], hex: [2, 3], ward: [4, 6], fireball: [10, 14], lance: [4, 6], flame: [1, 2], shatter: [4, 5],
-    siphon: [[3, 2], [3, 3]], focus: [2, 3], overload: [0, 3] };
+    siphon: [[3, 1], [3, 2]],   // v1.35.0: heal 2 / 3 -> 1 / 2
+    focus: [2, 3], overload: [0, 3] };
   D.CHILL_MAX = 3;          // Chill on a foe (the Rune Well: 4)
   D.FIREBALL_BURN = 5;      // Fireball's burn (the cap D.FIRE_MAX holds it)
   D.FIRE_AT = [0, 13, 11];  // Fire Well + / ++: Fireball at this much mana (base: full mana)
@@ -565,14 +573,14 @@
     boots:    { name: 'Thick Boots', text: 'Block 1 at the start of each turn.' },
     spare:    { name: 'Spare Die', text: 'One more re-roll in every fight (works at level 5 too).' },
     // v1.32.0: 'your weapon' (was: sword or bow): the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count too.
-    wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your weapon deals 6 or more.' },
+    wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your weapon deals 6 or more, once a turn.' },
     goldtooth: { name: 'Gold Tooth', text: '25% more gold from battles.' },
     spyglass: { name: 'Spyglass', text: 'See the foe\u2019s move after next.' },
     edge:     { name: 'Oiled Edge', text: 'Your sword or bow deals 1 more (a Fire Sword burns 1 more).' },
     lantern:  { name: 'Lantern', text: 'Torch takes a die one lower (a 5).' },
     iron:     { name: 'Iron Skin', text: 'Block 3 on the first turn of each fight.' },
     keyring:  { name: 'Key Ring', text: 'Gives 2 keys when you take it.' },
-    campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 10 more.' },
+    campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 6 more.' },
     bone:     { name: 'Bone Charm', text: 'Once a run, a hit that would drop you to 0 leaves you at 1.' },
     // v1.25.0 class artifacts (not in D.ART_IDS, so the seeded draws stay the same): see D.CLASS_ART.
     drum:     { name: 'Battle Drum', cls: 'warrior', text: 'Fury hits twice as hard: each stack is +2 (up to +6).' },
@@ -865,6 +873,7 @@
       // v1.33.0: the starting weapon begins at '-' (Sword-); bosses lift it to base, then + (D.wupStep).
       gear: [c.weapon].concat(kit).map(function (id, i) { return i === 0 ? { id: id, up: false, dn: true } : { id: id, up: false }; }),
       order: [c.weapon].concat(kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
+      herbs: D.HERB.uses, herbUp: false,   // v1.35.0 the Herbs potion: uses left this floor; Herbs+ (3 a floor)
       pearl: 0,   // v1.26.0 Mana Pearl: mana carried to the next fight
       scar: 0,    // v1.28.0 Old Scar: Grudge carried to the next fight
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
@@ -1375,6 +1384,42 @@
     return n - b;
   }
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
+  // Wolf Tooth (v1.35.0): heals once a turn at most (f.wolfT: the turn it last did).
+  function wolfOk(s) { var f = s.fight; if (!has(s, 'wolf') || !f || f.wolfT === f.turn) return false; f.wolfT = f.turn; return true; }
+  // ---- the Herbs potion (v1.35.0, issue #3) ----
+  D.herbMax = function (s) { return s.herbUp ? D.HERB.up : D.HERB.uses; };
+  D.herbLeft = function (s) { return typeof s.herbs === 'number' ? s.herbs : D.herbMax(s); };
+  D.herbHeal = function (s) { return D.HERB.heal + T(s, 'herb'); };   // v1.32.0 Herbal (Mage tree): +1
+  // '' or why the potion cannot be used now (on the map or in your turn of a fight).
+  D.cantHerb = function (s) {
+    if (!s || s.tut || (s.fight && s.fight.fixed)) return 'No Herbs in the practice fight.';
+    if (s.phase !== 'map' && s.phase !== 'fight') return 'Use Herbs on the map or in a fight.';
+    if (D.herbLeft(s) <= 0) return 'No Herbs left until the next floor.';
+    if (s.hp >= s.maxHp) return 'You are at full health.';
+    return '';
+  };
+  // Use one: returns the health healed (0: not now). In a fight, Hungry (a cut on your next heal) takes its part.
+  D.useHerb = function (s) {
+    if (D.cantHerb(s)) return 0;
+    s.herbs = D.herbLeft(s) - 1;
+    return heal(s, Math.max(0, D.herbHeal(s) - (s.phase === 'fight' ? cutAny(s.fight) : 0)));
+  };
+  // A save from before v1.35.0: a Herbs card leaves the gear and becomes the potion (Herbs+ if the card was +).
+  // Not in a fight (dice and uses point at card places): that waits for the fight's end (winFight).
+  // Only a save from before v1.35.0 (no s.herbs; s.herbConv: still to do after its fight).
+  D.herbFix = function (s) {
+    if (typeof s.herbs !== 'number') { s.herbs = D.herbMax(s); s.herbConv = true; }
+    if (!s.herbConv || s.phase === 'fight') return s;
+    delete s.herbConv;
+    for (var i = s.gear.length - 1; i >= 0; i--) {
+      if (s.gear[i].id !== 'herbs') continue;
+      if (s.gear[i].up) { if (!s.herbUp) s.herbs++; s.herbUp = true; }
+      s.order = D.gearOrder(s).filter(function (k) { return k !== i; }).map(function (k) { return k > i ? k - 1 : k; });
+      s.gear.splice(i, 1);
+    }
+    s.herbs = Math.min(s.herbs, D.herbMax(s));
+    return s;
+  };
   // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
   // v1.28.0 Heavy Plate (f.plate): 1 less a hit too.
   // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
@@ -1497,14 +1542,14 @@
     else if (id === 'sword') {
       var sw = v + cd.add + edge;
       ev.push({ k: 'dmg', n: (wo && W(s, 'pierce') && v >= W(s, 'pierce') ? pierceFoe : hitFoe)(f, sw) });   // v1.32.0 Guard Break
-      if (sw >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+      if (sw >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     }
     else if (id === 'dual') {
       // Two hits for the die (Oiled Edge adds 1 to the first); Weak takes 1 off each.
       // v1.32.0 Triple Cut (tree): a low die hits three times.
       var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
       ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3 });
-      if (x3 * v + edge >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+      if (x3 * v + edge >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
       if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, 2), total: f.pBlock });
     }
     else if (id === 'long') {
@@ -1519,14 +1564,14 @@
         var lt = 6 + edge + (wo ? W(s, 'throw') : 0);
         ev.push({ k: 'dmg', n: hitFoe(f, lt) });
         ev.push(f.leap ? { k: 'throw', back: D.throwBack(s, c), leap: true } : { k: 'throw' });   // v1.32.1: back and leap only with Quick Return
-        if (lt >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+        if (lt >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
         if (wo && W(s, 'tweak')) { f.fweak = Math.max(f.fweak || 0, W(s, 'tweak')); ev.push({ k: 'trap', n: f.fweak }); }
       } else {
         // v1.25.0: deal the die, block the rest of cd.tot (5; +: 6; ++: 7). A 5 on the base sword blocks 0.
         // v1.32.0 tree: Wide Stance (tot +1), High Guard (block more).
         var ls = v + edge, lb = cd.tot + W(s, 'tot') - v;
         ev.push({ k: 'dmg', n: hitFoe(f, ls) });
-        if (ls >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+        if (ls >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
         if (lb + wb > 0) ev.push({ k: 'block', n: addBlock(s, f, lb + wb), total: f.pBlock });
       }
     }
@@ -1559,7 +1604,7 @@
       ev.push({ k: 'grow', n: f.dice[f.dice.length - 1].v });
     } else if (id === 'net') { f.stun = true; ev.push({ k: 'stun' }); }
     else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 12) });
-    else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
+    else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 1 + cd.add) }); }
     else if (id === 'quick') { var q1 = hitFoe(f, v + D.TUNE.quick), q2 = hitFoe(f, v + D.TUNE.quick); ev.push({ k: 'dmg', n: q1 + q2, hits: 2 }); }
     else if (id === 'cloak') { var ck = addBlock(s, f, v + D.TUNE.cloak); ev.push({ k: 'block', n: ck, total: f.pBlock }); }
     else if (id === 'firearrow') { ev.push({ k: 'dmg', n: hitFoe(f, Math.ceil(v / 2) + D.TUNE.fire) }); arrowBurn(f, 2 + cd.add, ev); }
@@ -1616,7 +1661,7 @@
       else ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock });
     }
     else if (id === 'spikebash') { if (v === 4) ev.push({ k: 'dmg', n: hitFoe(f, 4 + cd.add + (f.thorns || 0)) }); else thornsEv(f, v + 1 + cd.add, ev); }
-    else if (id === 'fieldkit') { if (odd) ev.push({ k: 'heal', n: heal(s, Math.max(0, v + cd.add - cutAny(f))) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); }
+    else if (id === 'fieldkit') { if (odd) ev.push({ k: 'heal', n: heal(s, Math.max(0, Math.ceil(v / 2) + cd.add - cutAny(f))) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
     else if (id === 'tower' || id === 'hide') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE[id] + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (id === 'tower' && D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
@@ -1657,7 +1702,7 @@
     else if (id === 'unbreak') { f.unb = true; ev.push({ k: 'unbreak' }); }
     if (wo) wtAfter(s, f, c, id, v, ev);
     // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
-    if (wolfDeal >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+    if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
     if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });
     f.cutA = f.cutB = f.cutD = 0; f.bcut = 0;
@@ -1988,7 +2033,7 @@
       }
       if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; f.fweak = Math.max(f.fweak || 0, W(s, 'weak10')); ev.push({ k: 'trap', n: f.fweak }); }
     }
-    if (n >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
+    if (n >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
   }
 
   // What die d on card c would do now, in short words ('4 \u00d72, Weak \u22121 each = 6'), or ''.
@@ -2080,9 +2125,13 @@
     if (P(s, 'gold')) gold = Math.floor(gold * (1 + P(s, 'gold')));   // v1.33.0 Coin Hunger
     s.gold += gold;
     if (key) s.keys++;
-    if (!f.fixed) { s.maxHp += D.WIN_HP; heal(s, D.WIN_HP); }
+    if (!f.fixed) { s.maxHp += D.WIN_HP; heal(s, D.WIN_HEAL); }   // v1.35.0: max health up, no heal (a fight heals nothing)
     if (!f.fixed && T(s, 'winHeal')) heal(s, T(s, 'winHeal'));   // v1.32.0 Catch Breath (class trees)
-    s.won = { foe: f.foe, kind: kind, turns: f.turn, points: D.POINTS[kind] + (fast ? D.POINTS.fast : 0), gold: gold, key: key, hp: f.fixed ? 0 : D.WIN_HP };
+    // v1.35.0 (issue #3): an elite heals 10 (level 3+: 7); a boss heals you to full (level 3+: 80%), not after the last one.
+    var lv3 = L(s) >= 3 ? 1 : 0, rest = 0;
+    if (!f.fixed && kind === 'elite') rest = heal(s, D.ELITE_HEAL[lv3]);
+    if (!f.fixed && boss && s.floor < D.FLOORS) rest = heal(s, Math.max(0, Math.ceil(s.maxHp * D.BOSS_HEAL[lv3] - 1e-9) - s.hp));
+    s.won = { foe: f.foe, kind: kind, turns: f.turn, points: D.POINTS[kind] + (fast ? D.POINTS.fast : 0), gold: gold, key: key, hp: f.fixed ? 0 : D.WIN_HP, heal: rest };
     if (f.fixed) { s.phase = 'tutdone'; return; }
     // v1.25.0: a boss beaten (floor 1, 2) makes the starting weapon + then ++.
     // v1.33.0: one step a boss ('-' -> base -> +; a 'starts +' box: base -> + -> ++). A save from before v1.33.0 (s.v < 4)
@@ -2096,8 +2145,9 @@
     s.snapTurn = s.snapFight = null;
     if (boss && s.floor === D.FLOORS) { s.fight = null; endRun(s, true); return; }
     s.phase = 'reward';
-    s.offer = offer(s, kind);
     s.fight = null;
+    D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
+    s.offer = offer(s, kind);
   }
   D.POINTS = { fight: 100, elite: 250, boss: 300, room: 20, fast: 20, hp: 10 };
 
@@ -2261,6 +2311,8 @@
     if (T(s, 'art') && cart && kind !== 'fight' && (s.rules || 1) >= 2 && !has(s, cart) && s.arts.length < D.MAX_ARTS &&
       !out.some(function (o) { return o.t === 'art' && o.id === cart; }) && stream(mix(s.seed, 12, s.floor, s.at))() < D.TREE_ART_ODDS) out.push({ t: 'art', id: cart, more: true });
     return out.map(function (o) {
+      // v1.35.0: Herbs is a potion now. Its old card draw (same draws, same order) is Herbs+ (3 uses a floor), or +5 health once you have it.
+      if (o.t === 'gear' && o.id === 'herbs') return s.herbUp ? { t: 'heart' } : { t: 'herbsup' };
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
       if (o.t === 'art') {
@@ -2300,13 +2352,15 @@
   // v1.29.0: a camp upgrade's cost (Haggle: 10% less, round off).
   D.upCost = function (s) { return Math.round(D.UP_COST * (1 - T(s, 'shop'))); };
   D.TRAIN_HP = 3;
-  D.CAMP_HEAL = [0.35, 0.2];   // camp sleep: this share of max health (level 2+: the second). v1.31.0: 0.4 -> 0.35
+  D.CAMP_HEAL = [0.4, 0.2];   // camp sleep: this share of max health (level 2+: the second). v1.31.0: 0.4 -> 0.35; v1.35.0: 0.35 -> 0.4
+  D.MEAL = 8;                  // Hot meal (a reward pick) heals this. v1.35.0: 10 -> 8
+  D.CAMP_KIT = 6;              // Camp Kit (artifact): camp sleep heals this more. v1.35.0: 10 -> 6
   // v1.29.0: Cold Camps (threat) a quarter less, Warm Fire (tree) +3.
   function restHeal(s) {
     var h = Math.ceil(s.maxHp * D.CAMP_HEAL[L(s) >= 2 ? 1 : 0]);
     if (X(s, 'camp')) h = Math.ceil(h * (1 - X(s, 'camp')));
     if (P(s, 'camp')) h = Math.ceil(h * (1 - P(s, 'camp')));   // v1.33.0 Coin Hunger: half
-    return h + (has(s, 'campkit') ? 10 : 0) + T(s, 'camp');
+    return h + (has(s, 'campkit') ? D.CAMP_KIT : 0) + T(s, 'camp');
   }
   // '' or why offer i cannot be taken (an upgrade you cannot pay for).
   D.cantTake = function (s, i) {
@@ -2338,7 +2392,8 @@
     if (o.t === 'art') return { kind: 'Artifact', name: ARTS[o.id].name, text: ARTS[o.id].text + ' No gear slot.', icon: 'art-' + o.id };
     if (o.t === 'reroll') return { kind: 'Dice', name: '+1 re-roll', text: 'One more re-roll in every fight.', icon: 'reroll' };
     if (o.t === 'heart') return { kind: 'Body', name: '+5 health', text: 'Max health up by 5, and heal 5.', icon: 'heart' };
-    if (o.t === 'meal') return { kind: 'Body', name: 'Hot meal', text: 'Heal 10.', icon: 'heart' };
+    if (o.t === 'meal') return { kind: 'Body', name: 'Hot meal', text: 'Heal ' + D.MEAL + '.', icon: 'heart' };
+    if (o.t === 'herbsup') return { kind: 'Potion', name: 'Herbs+', text: 'Herbs: ' + D.HERB.up + ' uses a floor, not ' + D.HERB.uses + '. One more now.', icon: 'leaf' };
     if (o.t === 'die') return { kind: 'Dice', name: 'Big Die', text: 'Roll one more d6 (1\u20136) each turn.', icon: 'dice' };
     if (o.t === 'die4') return { kind: 'Dice', name: 'Small Die', text: 'Roll one more d4 (1\u20134) each turn.', icon: 'die4' };
     if (o.t === 'rest') return { kind: 'Rest', name: 'Sleep', text: 'Heal ' + o.n + '. No upgrade.', icon: 'fire' };
@@ -2369,7 +2424,8 @@
       else if (o.t === 'reroll') s.rerolls = Math.min(D.MAX_REROLLS, s.rerolls + 1);
       else if (o.t === 'art') { if (s.arts.length >= D.MAX_ARTS) return false; s.arts.push(o.id); if (o.id === 'keyring') s.keys += 2; if (o.id === 'pebble') D.addDie(s, 4); }
       else if (o.t === 'heart') { s.maxHp += 5; heal(s, 5); }
-      else if (o.t === 'meal') heal(s, 10);
+      else if (o.t === 'meal') heal(s, D.MEAL);
+      else if (o.t === 'herbsup') { if (!s.herbUp) s.herbs = D.herbLeft(s) + 1; s.herbUp = true; }
       else if (o.t === 'die') D.addDie(s, 6);
       else if (o.t === 'die4') D.addDie(s, 4);
       else if (o.t === 'rest') heal(s, o.n);
@@ -2383,13 +2439,13 @@
     else s.phase = 'map';
     return true;
   };
-  // A new floor: heal a third of what you lost (D.FLOOR_HEAL).
+  // A new floor: the Herbs potion fills up (v1.35.0; the boss won already healed you, winFight).
   function nextFloor(s) {
     s.floor++;
     s.at = -1;
     s.path.push([]);
     s.cleared.push([]);
-    heal(s, Math.ceil((s.maxHp - s.hp) * D.FLOOR_HEAL));
+    s.herbs = D.herbMax(s);
     s.phase = 'map';
   }
 
@@ -2484,6 +2540,7 @@
     if (Array.isArray(o.ds) && !o.ds.every(function (x) { return x === 4 || x === 6; })) o.ds = null;
     D.diceSides(o);
     o.order = D.gearOrder(o);
+    D.herbFix(o);   // v1.35.0: a Herbs card becomes the potion
     return o;
   };
 

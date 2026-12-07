@@ -110,7 +110,7 @@ function where(id) {
   if (D.GRARE.indexOf(id) >= 0) t.push('Guardian rare');
   return t;
 }
-const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length);
+const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length && id !== 'herbs');   // v1.35.0: Herbs is a potion (Fixed numbers)
 let gb = '<p class="note">Rare: a Warrior elite drops it already +. An Archer keyed chest gives Archer rare gear; an Archer elite gives it +. ' +
   'A camp upgrade costs ' + D.UP_COST + ' gold. Type (the strip on the card): ' + tyOne('atk') + 'Attack deals damage or burn, ' + tyOne('def') +
   'Defense blocks, dodges, heals or slows the foe, ' + tyOne('util') + 'Utility changes or saves dice or boosts the next hit. A card can be two. ' +
@@ -201,6 +201,12 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
     ['Boss door', 'Opens after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3 (the start fight and elites count)'],
     ['Reward picks, level 3+', 'The first ' + D.REWARD_PICKS + ' of the 3 the code makes (fights, elites, chests, bosses; camps keep theirs)'],
     ['Camp heal', Math.round(D.CAMP_HEAL[0] * 100) + '% of max health; level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%'],
+    // v1.35.0 (issue #3) healing
+    ['Herbs (potion)', 'No card, no die. Heals ' + D.HERB.heal + ' a use (Mage Herbal box: +1); ' + D.HERB.uses + ' uses a floor, back on each new floor. Herbs+ (a reward, where the Herbs card was): ' + D.HERB.up + '. Use it on the map or in your turn.'],
+    ['Boss won', 'Heals you to ' + Math.round(D.BOSS_HEAL[0] * 100) + '% of max health; level 3+: ' + Math.round(D.BOSS_HEAL[1] * 100) + '% (not the floor 3 boss)'],
+    ['Elite won', 'Heals ' + D.ELITE_HEAL[0] + '; level 3+: ' + D.ELITE_HEAL[1]],
+    ['Battle won', 'Max health +' + D.WIN_HP + ', not healed (v1.35.0; a fight heals nothing)'],
+    ['Hot meal', 'Heals ' + D.MEAL],
     ['Foe health', 'Floor \u00d7' + D.HP_MUL.join(' / ') + '; level 1+: \u00d71.2 more']
   ]));
 

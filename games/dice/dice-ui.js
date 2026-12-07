@@ -53,7 +53,8 @@
   function shortOn() { try { return localStorage.getItem(SHORT_KEY) === '1'; } catch (e) { return false; } }
   function setShort(on) { try { localStorage.setItem(SHORT_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } }
   // The first clause, without 'damage': 'Deal {v}, block 5-{v}. A 1: throw it...' -> 'Deal {v}, block 5-{v}'.
-  function shortOf(t) { t = String(t || ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
+  // v1.35.0 (#6): asides in brackets go too ('Block 3 (Thorns 1)' -> 'Block 3').
+  function shortOf(t) { t = String(t || '').replace(/ \([^)]*\)/g, ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
   function brief(t) { return shortOn() ? shortOf(t) : t; }
   function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // A new run gets the tree (once it is open, always on) and, on level 5, the threats (once open).
@@ -253,7 +254,7 @@
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
     $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet');
-    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats');
+    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree');   // v1.35.0: the Hero tree from the cover with a paused run
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
     if (paused) {
@@ -460,10 +461,10 @@
     $('fmap').innerHTML = h;
     mapArt($('fmap'), s.floor);
     $('fmap').setAttribute('aria-label', 'Floor ' + s.floor + ' map');
-    $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Health back: a third of what you lost.') : 'Pick the next room. Paths only go up.';
+    $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Your Herbs grew back: ' + D.herbLeft(s) + ' uses.') : 'Pick the next room. Paths only go up.';
     $('map-msg').textContent += ' The boss lets you in after ' + D.gateNeed(s, m) + ' fights won on this floor' + (s.at < 0 ? ' (the first one counts).' : '.');
     renderMe('map');
-    $('map-bag').innerHTML = bag(s);
+    $('map-bag').innerHTML = bag(s, true);
     $('map-arts').innerHTML = artsRow(s);
     $('gearline').innerHTML = D.gearOrder(s).map(function (i) { var g = s.gear[i], c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
     var go = $('go');
@@ -480,7 +481,7 @@
   function artItems(s) {
     return (s.arts || []).map(function (id) {
       var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
-      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(a.text) + '</span></li>';
+      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(brief(a.text)) + '</span></li>';   // v1.35.0 (#6): Short text
     }).join('');
   }
   var artFrom = null;
@@ -515,8 +516,24 @@
   }
   // A long press on a fight card (v1.34.0): its full text in the message line; the tap after it does nothing.
   function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
-  function bag(s) {
-    return '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
+  // v1.35.0 the Herbs potion: uses left this floor. tap: a button (map and fight), else a plain chip (pick screen).
+  function herbChip(s, tap) {
+    var n = D.herbLeft(s), lbl = 'Herbs: ' + n + ' of ' + D.herbMax(s) + ' left this floor. A use heals ' + D.herbHeal(s) + '.';
+    if (!tap) return '<span class="chip herb" aria-label="' + lbl + '">' + ic('leaf') + n + '/' + D.herbMax(s) + '</span>';
+    return '<button type="button" class="chip herb' + (D.cantHerb(s) ? ' off' : '') + '" data-herb="1" aria-label="' + lbl + (D.cantHerb(s) ? ' ' + D.cantHerb(s) : ' Tap to use.') + '">' + ic('leaf') + '<b>' + n + '</b></button>';
+  }
+  function herbTap() {
+    var s = cur(), why = D.cantHerb(s), fight = s.phase === 'fight';
+    if (T) return;
+    if (why || (fight && rr)) { var m = why || 'Finish the re-roll first.'; if (fight) say(m); else toast(m); shake(document.querySelector(fight ? '#me-herb' : '#map-bag .herb')); return; }
+    var n = D.useHerb(s);
+    save();
+    render();
+    var txt = 'Herbs: healed ' + n + '. ' + D.herbLeft(s) + ' left this floor.';
+    if (fight) { say(txt); if (fxOn()) healMe(n, 0); } else toast(txt);
+  }
+  function bag(s, tap) {
+    return herbChip(s, tap) + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
       '<span class="chip pencil">' + ic('reroll') + s.rerolls + (s.rerolls === 1 ? ' re-roll' : ' re-rolls') + ' a fight</span>';
   }
   function roomLabel(m, n) {
@@ -566,6 +583,9 @@
         $('me-mana-n').innerHTML = '<b>' + f.mana + '</b> / ' + D.manaMax(f);
       }
       $('me-fx').innerHTML = statusChips(s);
+      var hb = $('me-herb');
+      hb.hidden = !!T;
+      if (!T) { var hc = herbChip(s, true); hb.outerHTML = hc.replace('<button type="button"', '<button type="button" id="me-herb"'); }
       $('me-arts').innerHTML = artsRow(s);
     }
   }
@@ -752,7 +772,9 @@
       // v1.33.0 split cards: two short lines; the line the lifted (or placed) die picks is lit.
       if (cd.lines) {
         var lv0 = sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0, pick = lv0 ? D.splitLine(g.id, lv0) : -1;
-        body = '<ul class="mq split" aria-hidden="true">' + cd.lines.map(function (t, i) { return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X') + '</span></li>'; }).join('') + '</ul>';
+        // v1.35.0 (#6): Short text: only one line (the lit one, or the first).
+        var one = shortOn() ? (pick >= 0 ? pick : 0) : -1;
+        body = '<ul class="mq split' + (one >= 0 ? ' one' : '') + '" aria-hidden="true">' + cd.lines.map(function (t, i) { if (one >= 0 && i !== one) return ''; return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X') + '</span></li>'; }).join('') + '</ul>';
       }
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
       var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.duo ? (D.waiting(f, c) >= 0 ? 'tap to take back' : '2 dice, once a turn') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
@@ -1164,6 +1186,7 @@
       var w = s.won, got = ['+' + w.points + ' points', '+' + w.gold + ' gold'];
       if (w.key) got.push('+1 key');
       got.push('+' + w.hp + ' max health');
+      if (w.heal) got.push('heal ' + w.heal);   // v1.35.0: an elite or a boss won heals
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
         // v1.25.0: the boss made your starting weapon + (floor 1) or ++ (floor 2).
@@ -1413,7 +1436,7 @@
     $('tsh-state').textContent = { owned: pact ? 'Held' : 'Owned', can: 'Can buy', locked: 'Locked', taken: 'Taken' }[s];
     $('tsh-name').textContent = n.name;
     $('tsh-name').className = s === 'taken' ? 'struck' : '';
-    $('tsh-text').textContent = pact ? '' : n.text;
+    $('tsh-text').textContent = pact ? '' : brief(n.text);   // v1.35.0 (#6): Short text
     $('tsh-text').hidden = pact;
     var rows = '<dt>Cost</dt><dd>' + n.cost + ' Pips' + (s === 'owned' ? '' : ' <span class="' + (st.pips >= n.cost ? 'ok' : 'no') + '">(you have ' + st.pips + ')</span>') + '</dd>';
     var pre = n.req.map(function (r) { var ok = Mt.owns(st, r); return '<span class="' + (ok ? 'ok' : 'no') + '">' + esc(Mt.node(r).name) + (ok ? ' \u2713' : '') + '</span>'; });
@@ -1815,6 +1838,9 @@
   $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
   $('reroll').addEventListener('click', rerollTap);
+  // v1.35.0 the Herbs potion (fight and map)
+  $('me-row').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });
+  $('map-bag').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });
   $('allwell').addEventListener('click', allToWell);
   $('ov-retry').addEventListener('click', retryFight);
   // v1.33.0 Resign run (issue #1): Pause, Resign run, then Yes ends the run as a loss (the same end screen as losing).
@@ -1936,7 +1962,7 @@
   $('tsh-buy').addEventListener('click', function () { if (treeOpenId) buyNode(treeOpenId); });
   $('ash-close').addEventListener('click', closeArts);
   $('ash-back').addEventListener('click', closeArts);
-  $('pz-short').addEventListener('click', function () { setShort(!shortOn()); render(); $('pz-short').focus(); });
+  $('pz-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); renderPauseExtras(); $('pz-short').focus(); });   // v1.35.0 (#6): at once
   document.addEventListener('keydown', function (e) {
     var sh = !$('tsheet').hidden ? 'tsheet' : !$('asheet').hidden ? 'asheet' : '';
     if (!sh) return;

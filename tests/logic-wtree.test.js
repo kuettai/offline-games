@@ -260,7 +260,7 @@ test('v1.32.0 Fire Sword: Dry Wood, Blaze Up, Deep Burn, Embers; Flame Lick, Fla
 });
 
 test('v1.32.0 Wolf Tooth: "your weapon"; the Fire Sword counts burn + hits; the Grudge Mace and Shove Shield count; not a Guardian dud with them', () => {
-  assert.equal(D.ARTS.wolf.text, 'Heal 1 when your weapon deals 6 or more.');
+  assert.equal(D.ARTS.wolf.text, 'Heal 1 when your weapon deals 6 or more, once a turn.');
   let s = at('fire', [], [6]); s.arts.push('wolf'); s.hp = 50; s.fight.burn = 3;
   put(s, 0); assert.equal(s.hp, 50);   // 3 burn (2 fit + 1 hit): 3
   s = at('fire', [], [6]); s.gear[0].up = 2; s.arts.push('wolf'); s.hp = 50;   // Fire Sword++: 3 + 2 = 5 burn
@@ -445,7 +445,7 @@ test('v1.32.0 class trees: Warrior (Rage Guard, Short Fuse, Simmer, Thick Skin, 
   assert.equal(M.apply(D.newRun('RSN-00001'), ['w-hp']).maxHp, 24 + M.node('w-hp').fx.hp);
   s = at('sword', ['w-hp', 'w-sh'], [4]); put(s, 0, 'shield'); assert.equal(s.fight.pBlock, 4);
   s = at('sword', ['w-hp', 'w-cl'], [5]); put(s, 0, 'cleaver'); assert.deepEqual(s.fight.dice.slice(1).map((x) => x.v), [3, 4]);
-  s = at('sword', ['w-hp', 'w-cl', 'w-wind'], [6], { hp: 1 }); s.hp = 50; s.fight.hp = 1; put(s, 0); assert.equal(s.hp, 50 + D.WIN_HP + M.node('w-wind').fx.winHeal);
+  s = at('sword', ['w-hp', 'w-cl', 'w-wind'], [6], { hp: 1 }); s.hp = 50; s.fight.hp = 1; put(s, 0); assert.equal(s.hp, 50 + D.WIN_HEAL + M.node('w-wind').fx.winHeal);   // v1.35.0: a win heals nothing, Catch Breath 1
 });
 
 test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots, Deep Duck, Quick Trap, Catch Breath)', () => {

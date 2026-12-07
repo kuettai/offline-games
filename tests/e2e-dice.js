@@ -8,6 +8,7 @@
 // v1.28.0: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +, a Guardian win), at 390 and 320.
 // v1.30.0: Mage triangle d4 dice, Shock combo (Storm Well), Fireball and Fire Coat (Fire Well), Chill and Cold Crack (Rune Well).
 // v1.31.0: foe guard (shield number), trait marks and tips, a boss trait, Herbs (half, then 1), a stuck die; 390 and 320.
+// v1.35.0: the Herbs potion chip (fight, map, pick), an elite's heal, How to play (issue #3); 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -1014,7 +1015,7 @@ async function drag(page, from, to) {
     check(await page.locator('#howto-types .tyl .tym i').count() === 3, 'How to play: the card type legend');
     // v1.25.0: the Danger levels table, from D.LEVELS, each level's rule and all in effect.
     const lvRows = await page.$$eval('#howto-levels tr', (x) => x.map((r) => [...r.children].map((c) => c.textContent)));
-    check(lvRows.length === 7 && lvRows[3][1] === 'Rewards and chests show 2 picks, not 3.' && lvRows[3][2] === 'foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks, not 3, traits: fights 1, elites 2, bosses 1 boss trait + 1' && lvRows[3][3] === '\u00d71.6' && lvRows[6][3] === 'no score',
+    check(lvRows.length === 7 && lvRows[3][1] === 'Rewards and chests show 2 picks, not 3. A boss heals you to 80%, not full; an elite heals 7, not 10.' && lvRows[3][2] === 'foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks, not 3, a boss heals to 80%, an elite 7, traits: fights 1, elites 2, bosses 1 boss trait + 1' && lvRows[3][3] === '\u00d71.6' && lvRows[6][3] === 'no score',
       'How to play: Danger levels table (7 rows; level 3 adds up): ' + JSON.stringify(lvRows[3]));
     await toCover();
   }
@@ -2205,6 +2206,106 @@ async function drag(page, from, to) {
     check(/A 2nd die/.test(await p.textContent('#drop-list .eq.gcard[data-drop="5"] p')) && /Take Hammer/.test(await p.textContent('#take')), '#2 replace step: the card you tap shows its full text; Take is on');
     await shot2('replace-390');
     await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
+    await cx.close();
+  }
+
+  // ---- v1.35.0 at 390 and 320 (issue #3): the Herbs potion chip in a fight and on the map, an elite's heal, How to play ----
+  const SH135 = process.env.SHOTS135 || '';
+  if (SH135) fs.mkdirSync(SH135, { recursive: true });
+  for (const W of [390, 320]) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH135) return; await p.waitForTimeout(450); const f = path.join(SH135, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    // The map: a small leaf chip with the uses left (2), a button.
+    const mb = await p.$eval('#map-bag .herb', (e) => ({ tag: e.tagName, t: e.textContent, a: e.getAttribute('aria-label'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }));
+    check(mb.tag === 'BUTTON' && mb.t === '2' && /^Herbs: 2 of 2 left this floor\. A use heals 5\./.test(mb.a) && mb.h >= 44 && mb.w >= 44, W + ' px map: the Herbs chip shows 2: ' + JSON.stringify(mb));
+    await tapc('#map-bag .herb');
+    check((await VS()).herbs === 2 && /full health/.test(await p.textContent('#toast')), W + ' px map: at full health the potion is kept');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    // In a fight: the chip sits on your health row.
+    await vset(`s.hp = 10; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40; s.fight.add = 0;`);
+    const fb = await p.$eval('#me-herb', (e) => { const r = e.getBoundingClientRect(), row = document.getElementById('me-row').getBoundingClientRect(), bar = document.getElementById('me-hpbox').getBoundingClientRect(); return { t: e.textContent, vis: !e.hidden && r.width > 0, w: r.width, h: r.height, inRow: r.top >= row.top - 1 && r.bottom <= row.bottom + 1, bar: bar.width }; });
+    check(fb.vis && fb.t === '2' && fb.w >= 44 && fb.h >= 44 && fb.inRow && fb.bar >= 80, W + ' px fight: the Herbs chip on your health row, the bar keeps room: ' + JSON.stringify(fb));
+    check(await sw() <= W, W + ' px fight: the row with the chip fits');
+    const dice0 = JSON.stringify((await VS()).fight.dice);
+    await tapc('#me-herb'); await p.waitForTimeout(200);
+    let st = await VS();
+    check(st.hp === 15 && st.herbs === 1 && JSON.stringify(st.fight.dice) === dice0 && /Herbs: healed 5\. 1 left this floor\./.test(await p.textContent('#msg')), W + ' px fight: tap heals 5, no die used, 1 left');
+    check((await p.textContent('#me-herb')) === '1' && (await p.textContent('#me-hp')).startsWith('15'), W + ' px fight: chip and health update');
+    await shot('v135-herbs-fight', '#me-row');
+    await tapc('#me-herb'); await p.waitForTimeout(200);
+    st = await VS();
+    check(st.hp === 20 && st.herbs === 0 && await p.$eval('#me-herb', (e) => e.classList.contains('off')), W + ' px fight: the 2nd use, then the chip greys out');
+    await tapc('#me-herb');
+    check(/No Herbs left until the next floor\./.test(await p.textContent('#msg')) && (await VS()).hp === 20, W + ' px fight: empty says when they come back');
+    await shot('v135-fight', null);
+    // Reload mid-fight: the uses are saved.
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300);
+    check((await p.textContent('#me-herb')) === '0', W + ' px reload: 0 uses kept');
+    // An elite won heals 10: the reward banner says so.
+    await vset(`s.hp = 5; s.fight.elite = true; s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice = [{ v: 6, on: -1 }]; s.fight.uses = {};`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on'); await p.waitForTimeout(300);
+    st = await VS();
+    check(st.hp === 5 + 10 && /heal 10/.test(await p.textContent('#pk-banner')), W + ' px an elite won heals 10, shown in the banner: ' + st.hp);
+    check(/0\/2/.test(await p.textContent('#pk-bag')), W + ' px the pick screen shows the chip (0/2), not a button');
+    await shot('v135-elite-heal', '#pk-banner');
+    // The map again: a hurt run uses the potion from the map chip.
+    await vset(`s.phase = 'map'; s.offer = null; s.won = null; s.hp = 6; s.herbs = 2;`);
+    await p.waitForSelector('#map.on');
+    await tapc('#map-bag .herb'); await p.waitForTimeout(150);
+    st = await VS();
+    check(st.hp === 11 && st.herbs === 1 && /Herbs: healed 5/.test(await p.textContent('#toast')) && (await p.textContent('#map-bag .herb')) === '1', W + ' px map: tap heals 5');
+    check(await sw() <= W, W + ' px map with the chip fits');
+    await shot('v135-herbs-map', '#map-bag');
+    // How to play: the healing paragraph.
+    check(/Herbs\b[\s\S]*2 uses a floor/.test(await p.$eval('#howto-heal', (e) => e.textContent)) && !(await p.$('#howto th[data-card="herbs"]')), W + ' px How to play: a Healing paragraph, no Herbs card row');
+    // v1.35.0 fixes #6: Short text on vs off changes what you see (fight cards, split cards, rewards, the replace grid, artifacts, the tree sheet).
+    if (W === 390) {
+      // [shown characters, lines]: the lines are the rows the text's own boxes take (a range over the text, distinct tops).
+      const lines = (sel) => p.$$eval(sel, (els) => els.filter((e) => e.offsetParent).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const tops = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))); return [e.textContent.length, tops.size]; }));
+      const sum = (a) => a.reduce((x, y) => [x[0] + y[0], Math.max(x[1], y[1])], [0, 0]);
+      const setShort = async (on) => { await p.evaluate((o) => localStorage.setItem('og.dice.short.v1', o ? '1' : '0'), on); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+      await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false); s.gear = s.gear.slice(0, 4).concat([{ id: 'fieldkit', up: false }, { id: 'hammer', up: false }]); s.order = null; s.arts = ['rabbit', 'spyglass', 'iron']; s.fight.hp = s.fight.max = 40;`);
+      await setShort(false);
+      const offG = sum(await lines('#gear .eq p, #gear .mq.split li > span')), offSplit = await p.locator('#gear .mq.split li').count();
+      // The toggle on the pause screen works at once: the artifact list there gets shorter.
+      await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+      const offA = sum(await lines('#pz-alist li span'));
+      await tapc('#pz-short'); await p.waitForTimeout(150);
+      const onA = sum(await lines('#pz-alist li span'));
+      check(onA[0] < offA[0] && onA[1] === 1 && offA[1] >= 2, W + ' px #6 pause: Short text shortens the artifact list at once: ' + JSON.stringify([offA, onA]));
+      await shot('v135-short-pause', '#pz-arts');
+      await tapc('#resume'); await p.waitForTimeout(250);
+      const onG = sum(await lines('#gear .eq p, #gear .mq.split li > span')), onSplit = await p.locator('#gear .mq.split li').count();
+      check(onG[0] < offG[0] && onG[1] === 1 && onSplit === offSplit / 2, W + ' px #6 fight: cards one line, split cards one line: ' + JSON.stringify({ off: offG, on: onG, split: [offSplit, onSplit] }));
+      await shot('v135-short-fight-on', '#gear');
+      await setShort(false); await shot('v135-short-fight-off', '#gear');
+      // Rewards and the replace grid.
+      await vset(`s.fight = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'fight', turns: 2, points: 120, gold: 8, key: false, hp: 2 }; s.offer = [{ t: 'gear', id: 'spear' }, { t: 'heart' }, { t: 'train', n: 3 }];`);
+      const rw = async () => { await tapc('#picks .pick >> nth=0'); await p.waitForTimeout(200); return [sum(await lines('#picks .pick:not([aria-pressed="true"]) > span > span')), sum(await lines('#drop-list .eq.gcard:not([aria-pressed="true"]) p'))]; };
+      const offR = await rw();
+      await setShort(true);
+      const onR = await rw();
+      check(onR[0][0] < offR[0][0] && onR[0][1] === 1 && onR[1][1] === 1 && onR[1][0] < offR[1][0], W + ' px #6 rewards and the replace grid: one line each, shorter: ' + JSON.stringify({ off: offR, on: onR }));
+      // The tree sheet: the box text is one line.
+      await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      const tree = async () => { await tapc('#treebtn'); await p.waitForSelector('#tree.on'); await tapc('.tnode[data-node="haggle"]'); await p.waitForSelector('#tsheet:not([hidden])'); const r = sum(await lines('#tsh-text')); await tapc('#tsh-close'); return r; };
+      const onT = await tree();
+      await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '0')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      const offT = await tree();
+      check(onT[0] < offT[0] && onT[1] === 1, W + ' px #6 tree sheet: shorter, one line: ' + JSON.stringify({ off: offT, on: onT }));
+      await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
+    }
     await cx.close();
   }
 

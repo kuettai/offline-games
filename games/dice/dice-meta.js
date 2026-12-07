@@ -52,11 +52,11 @@
     { id: 'tough3', tree: 'common', name: 'Tough III', cost: 20, req: ['tough2'], fx: { hp: 2 }, text: '+2 max health more.' },
     { id: 'purse', tree: 'common', name: 'Coin Purse', cost: 5, req: [], fx: { gold: 20 }, text: 'Start each run with 20 gold.' },
     { id: 'haggle', tree: 'common', name: 'Haggle', cost: 10, req: ['purse'], fx: { shop: 0.1 }, text: 'Camp upgrades cost 10% less (18 gold).' },
-    { id: 'fire', tree: 'common', name: 'Warm Fire', cost: 15, req: ['tough1'], fx: { camp: 5 }, text: 'Sleeping at a camp heals 5 more.' },
+    { id: 'fire', tree: 'common', name: 'Warm Fire', cost: 15, req: ['tough1'], fx: { camp: 3 }, text: 'Sleeping at a camp heals 3 more.' },
     { id: 'guard', tree: 'common', name: 'Guard Up', cost: 25, req: ['fire'], fx: { block: 3 }, text: 'Start each fight with 3 block (the Mage: 3 Aura).' },
     { id: 'roll', tree: 'common', name: 'Lucky Roll', cost: 25, req: ['haggle'], fx: { rr: 2 }, text: '2 more re-rolls in every fight (level 5 too). They roll their own dice.' },
     { id: 'look', tree: 'common', name: 'Second Look', cost: 35, req: ['roll'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
-    { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.5 }, text: 'Once a run, at 0 health you get up with 50% health.' },
+    { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.4 }, text: 'Once a run, at 0 health you get up with 40% health.' },
     // ---- class trees (v1.32.0: 12 nodes each). br A: the class skill, br B: survival + kit. tier 1 = the v1.29.0 nodes
     // (re-costed) and a new tier 1 in B; tier 2: an exclusive pick (same pick: own one, the other is shut; respec frees it);
     // tier 3: a capstone that needs either pick (any).
@@ -72,7 +72,7 @@
     { id: 'w-hp', tree: 'warrior', br: 'B', tier: 1, name: 'Thick Skin', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'w-sh', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Big Shield', cost: 10, req: ['w-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
     { id: 'w-cl', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Sharp Cleaver', cost: 10, req: ['w-hp'], fx: { cleave: 1 }, text: 'Each half of a cut die is 1 higher (6 at most).' },
-    { id: 'w-wind', tree: 'warrior', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['w-sh', 'w-cl'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
+    { id: 'w-wind', tree: 'warrior', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['w-sh', 'w-cl'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
     // Archer
     { id: 'a-aim', tree: 'archer', br: 'A', tier: 1, name: 'Quick Aim', cost: 10, req: [], fx: { freeAim: 1 }, text: 'Once a fight, you may Aim a 2nd die in the same turn.' },
     { id: 'a-wup', tree: 'archer', br: 'A', tier: 1, name: 'Strung Bow', cost: 10, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
@@ -85,7 +85,7 @@
     { id: 'a-hp', tree: 'archer', br: 'B', tier: 1, name: 'Light Boots', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'a-qd', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'Deep Duck', cost: 10, req: ['a-hp'], fx: { duck: 1 }, text: 'Duck blocks 1 more again.' },
     { id: 'a-qt', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'Quick Trap', cost: 10, req: ['a-hp'], fx: { trapCool: 1, trap: 1 }, text: 'Trap rests 1 turn less and lasts 1 turn longer.' },
-    { id: 'a-wind', tree: 'archer', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['a-qd', 'a-qt'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
+    { id: 'a-wind', tree: 'archer', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['a-qd', 'a-qt'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
     // Mage
     { id: 'm-start', tree: 'mage', br: 'A', tier: 1, name: 'Spark Start', cost: 10, req: [], fx: { skillStart: 1 }, text: 'Start each fight with 1 mana.' },
     { id: 'm-max', tree: 'mage', br: 'A', tier: 1, name: 'Deep Well', cost: 15, req: ['m-start'], fx: { skillMax: 1 }, text: 'Mana goes up to 16, not 15.' },
@@ -97,8 +97,8 @@
     { id: 'm-wup', tree: 'mage', br: 'B', tier: 1, name: 'Tuned Well', cost: 10, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'm-hp', tree: 'mage', br: 'B', tier: 1, name: 'Warm Robe', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'm-as', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Aura Start', cost: 10, req: ['m-hp'], fx: { auraStart: 3 }, text: 'Start each fight with 3 Aura.' },
-    { id: 'm-hb', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Herbal', cost: 10, req: ['m-hp'], fx: { herb: 1 }, text: 'Herbs heal 1 more.' },
-    { id: 'm-wind', tree: 'mage', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['m-as', 'm-hb'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' },
+    { id: 'm-hb', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Herbal', cost: 10, req: ['m-hp'], fx: { herb: 1 }, text: 'Each Herbs use heals 1 more.' },
+    { id: 'm-wind', tree: 'mage', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['m-as', 'm-hb'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
     // Guardian (v1.29.0): the class numbers are on D.CLASSES guardian (grudgeStart 0, grudgeMax 10, thornsFade 1).
     { id: 'g-start', tree: 'guardian', br: 'A', tier: 1, name: 'Old Grudge', cost: 10, req: [], fx: { grudgeStart: 1 }, text: 'Start each fight with Grudge 1.' },
     { id: 'g-max', tree: 'guardian', br: 'A', tier: 1, name: 'Long Memory', cost: 15, req: ['g-start'], fx: { grudgeMax: 2 }, text: 'Grudge goes up to 12, not 10 (Old Scar: 17).' },
@@ -111,7 +111,7 @@
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'g-qt', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Quick Taunt', cost: 10, req: ['g-hp'], fx: { tauntCool: 1 }, text: 'Taunt rests 1 turn less.' },
     { id: 'g-sh', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Broad Shield', cost: 10, req: ['g-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
-    { id: 'g-wind', tree: 'guardian', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['g-qt', 'g-sh'], fx: { winHeal: 2 }, text: 'Heal 2 after each battle won.' }
+    { id: 'g-wind', tree: 'guardian', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['g-qt', 'g-sh'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' }
   ];
   M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }), ['pact']);   // v1.33.0 + Pacts
   // Branch names (the UI's headings): class trees and weapon trees.

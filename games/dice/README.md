@@ -11,14 +11,19 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Run**: 3 floors. Each floor is a map of 9 rooms on fixed paths
   (start, 2, 3, 2, boss), so every path is 5 rooms and a run is 15 rooms.
   Rooms: fight (the start room is always one), elite (a red skull, one a floor
-  in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 35% of max (v1.31.0; was 40%; `D.CAMP_HEAL`)
+  in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max (v1.35.0; v1.31.0 35%; level 2+ 20%; `D.CAMP_HEAL`)
   health, OR pay 20 gold to upgrade one of two cards; with under 20 gold or no card left to
   upgrade, Train: +3 max health), boss. **Boss door** (v1.19.2): the boss lets you in after
   2 battles won on floor 1, 3 on floors 2-3 (start fight and elites count; `D.GATE`); a next
   room whose way up has too few battles is shut, and a locked chest is shut while another
   way is open (map layout unchanged, so codes make the same rooms). Each row has a
-  battle, row 1 has no camp, row 3 has a camp. A new floor gives back a third
-  of the health you lost.
+  battle, row 1 has no camp, row 3 has a camp. **Healing** (v1.35.0, issue #3; was: a new floor gives
+  back a third of what you lost): a boss won heals you to full (level 3+: 80%; `D.BOSS_HEAL`; not the floor 3 boss), an
+  elite won heals 10 (level 3+: 7; `D.ELITE_HEAL`), a fight heals nothing (+2 max health, no longer healed: `D.WIN_HEAL` 0, was 2). **Herbs** is a potion,
+  not a card (`D.HERB`): 2 uses a floor (`s.herbs`; Herbs+ `s.herbUp`: 3), filled at each new floor; a use heals 5 (Mage
+  Herbal box +1), no die, on the map or in your turn (`D.useHerb`, `D.cantHerb`; the green leaf chip `#me-herb` /
+  `#map-bag .herb`). The pools keep 'herbs' (same draws): that draw is Herbs+ (`{ t: 'herbsup' }`), or +5 health once you
+  have it. An old save's Herbs card becomes the potion (`D.herbFix`, on `D.restore`, only a save with no `s.herbs`; in a fight it waits for the win: `s.herbConv`).
 - **Battles pay**: gold (v1.31.0: fight 8, elite 20, boss 15; was 10 / 25 / 15), +2 max health, maybe a key
   (a key mark on the map: 2 fights in 5, every elite). An elite has 1.5× health and
   hits +2, and drops rare gear (already +), an artifact or +1 re-roll.
@@ -37,9 +42,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Points ×1, 1.2, 1.4, 1.6, 1.8, 2. The code carries the level: `R3-48213`.
 - **Artifacts** (12, passive, no gear slot, hold 5; from elites, bosses, keyed chests):
   Rabbit Foot (first die +1), Thick Boots (block 1 a turn), Spare Die (+1 re-roll, also
-  at level 5), Wolf Tooth (Sword 6+: heal 1), Gold Tooth (+25% gold), Spyglass (the move
+  at level 5), Wolf Tooth (Sword 6+: heal 1, v1.35.0 once a turn), Gold Tooth (+25% gold), Spyglass (the move
   after next), Oiled Edge (Sword +1), Lantern (Torch takes a 5), Iron Skin (block 3 on
-  turn 1), Key Ring (2 keys), Camp Kit (sleep +10), Bone Charm (once: stay at 1).
+  turn 1), Key Ring (2 keys), Camp Kit (sleep +6; v1.35.0, was +10; `D.CAMP_KIT`), Bone Charm (once: stay at 1).
 - **Fight**: at the start of each turn you roll your dice (4 to start, 6 at
   most). Drag a die onto a gear card, or tap the die and then the card. A card
   takes one die a turn unless it says twice; some work once a fight. The foe
@@ -114,7 +119,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.flameBurn`) when the foe's move is an attack, in `D.endTurn`). **Chill** (`f.chill`, cap `D.chillMax` 3, Rune 4; each foe
   attack uses 1: one hit fewer, or 2 less on a single hit, in `D.intent`; a guard waits): Cold Hand (3, +: 2: Chill +1), Frost
   Lance (6: deal 4 (+: 6), Chill +1), Cold Crack (`shatter`, 6: deal 4 a Chill (+: 5), then Chill 0). Ward (4: +4 Aura; +: 6),
-  Siphon (4: deal 3, heal 2; +: heal 3), Sap (3: foe Weak 2; +: 3), Mirror, Overload (all mana, floor(1.5x); +: +3).
+  Siphon (4: deal 3, heal 1; +: heal 2; v1.35.0, was 2 / 3), Sap (3: foe Weak 2; +: 3), Mirror, Overload (all mana, floor(1.5x); +: +3).
   **Fireball and Overload: one all-mana spell a turn** (`f.allT`). **Recast** (`half`): your last spell (`f.last`: card, level,
   mana spent `cost`, card index `c`) again for floor(cost / 2) (+: 1 less), once a turn, and it counts as a cast of that spell
   (its `per` holds; Jolt twice, then no Recast of Jolt). **Aura** (`f.aura`; no block for the Mage): soaks hits after block in
@@ -189,10 +194,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
   Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
   Twin Daggers (1-3: double, twice), Hammer (5+: +3), Spear (even: +2),
-  Bow (odd: +2), Buckler (4+: block), Herbs (v1.31.0, every code: any die, 2 a turn; the 1st heals half of it, round
-  up, Herbs+ +1; the 2nd heals 1; `D.herbsHeal`), Lucky Coin (1-3: roll
+  Bow (odd: +2), Buckler (4+: block), Herbs (v1.31.0 card, any die, 2 a turn; a potion since v1.35.0, above;
+  the card stays only for old saves, `D.herbsHeal`), Lucky Coin (1-3: roll
   again), Whetstone (1-5: +1), Net (5+: foe skips a move, once), Bomb (6: 12,
-  once), Fang (4+: deal, heal 2), Thorn Shield (1-2: block and deal). Carry 6.
+  once), Fang (4+: deal, heal 1; +: 2; v1.35.0, was 2 / 4), Thorn Shield (1-2: block and deal). Carry 6.
 - **Foes**: floor 1 Bog Rat, Mud Slime, Cave Bat, Goblin, boss Big Toad;
   floor 2 Skeleton, Cave Spider, Ghost, Orc, boss Stone Golem; floor 3 Dark
   Knight, Witch, Grey Wolf, Small Wyrm, boss Bone King. Moves loop in order
@@ -215,7 +220,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Trait health costs outside the foe's move (Spiked, Nettle Skin, Bitter End) never go below 1. The page shows guard as a small
   shield number and traits as small marks after the foe's name (a boss trait red); a tap opens `#foe-tip`. Shown names after
   the name check: Bitter End (design: Last Gasp, a Magic card), Nettle Skin (design: Mirror Skin, a Diablo III rune).
-- **Rewards**: a fight gives 2 gear + 1 pick (+5 max health, a hot meal: heal 10,
+- **Rewards**: a fight gives 2 gear + 1 pick (+5 max health, a hot meal: heal 8 (v1.35.0, was 10; `D.MEAL`),
   or +1 re-roll); a boss gives an artifact, one more die, +5 health; an elite rare
   gear+, an artifact, +1 re-roll; a keyed chest gear, an artifact, health. Offers come only from the
   seed and the room; gear you already have shows as its upgrade.
@@ -364,6 +369,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   - **Small asks**: Retry fight on the loss screen (`D.retryFight`, `s.lostSnap`, no limit, counts as a restart); All to Well
     (`D.allToWell` / `D.canAllWell`, Mage only); one Mirror at a time (`D.cantCast`); Resign run in Pause (`D.resign`, cause
     `resigned`, GitHub issue #1); a Muted well rounds up (`D.wellGain`).
+- **v1.35.0 healing** (GitHub issue #3; numbers above under Run): Herbs potion, boss / elite heal, camp 40%. Other heals
+  cut so healing is not the plan: Siphon heal 1 (+: 2), Fang heal 1 (+: 2), Field Kit odd heals half of the die round up
+  (+: +1), Wolf Tooth once a turn (`wolfOk`, `f.wolfT`), Catch Breath 1 a battle, Warm Fire +3, Camp Kit +6, Up Again 40%,
+  Hot meal 8. The bot (tools/dice-sim.js) uses Herbs at 40% health or less in a fight and before the boss, and counts camp
+  sleeps (`camps`, `rests`, `restPct`).
+- **v1.35.0 Short text fix** (GitHub issue #6: on and off looked the same). The starting cards are one short clause, so
+  `shortOf` changed nothing, and split cards, the artifact lists and the tree sheet never read it. Now: `shortOf` also drops
+  asides in brackets; a split card shows one line (the lit one, or the first); `artItems` and `#tsh-text` use `brief`; CSS
+  puts the artifact lists, `#tsh-text`, the tree box names and split lines on one line; the pause button applies it at once.
+  Also: the Hero tree opened from the cover with a paused run no longer sits under the pause screen (`show`).
 
 ## Files
 

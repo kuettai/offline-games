@@ -260,6 +260,7 @@
           <div class="manaline" id="me-mana" hidden><div class="hp mana" aria-hidden="true"><b id="me-manabar"></b></div><div class="hpline"><span>Mana</span><span id="me-mana-n"></span></div></div>
           <div class="fx-row" id="me-fx" aria-label="Your status"></div></div>
         <span class="chip pencil" id="me-block"><svg fill="none" stroke="currentColor" stroke-width="2"><use id="me-block-ic" href="#i-shield"/></svg><span id="me-block-n">Block 0</span></span>
+        <button type="button" class="chip herb" id="me-herb" data-herb="1" hidden></button>
       </div>
       <div class="arts" id="me-arts" aria-label="Your artifacts"></div>
       <div class="gear" id="gear" aria-label="Your gear"></div>
@@ -450,6 +451,7 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
             <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
         </ol>
+        <p class="muted" id="howto-heal"><b>Healing.</b> A normal fight won does not heal (only +2 max health). An elite won heals 10. A boss won heals you to full. Level 3+: an elite heals 7, a boss to 80%. A camp sleep heals 40% of your max health (level 2+: 20%). <b>Herbs</b> is a potion, not a card: tap the green leaf chip on the map or in your turn to heal 5. You get 2 uses a floor; they grow back on each new floor. Herbs+ (a reward) gives 3.</p>
         <p class="muted tylegend" id="howto-types"><b>Card types.</b> A thin colour line down the left of each card, and a small mark after its name, say what it does:
           <span class="tyl"><span class="tym"><i class="ty-atk"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-atk"/></svg></i></span>Attack</span> (orange, a spike: damage, burn),
           <span class="tyl"><span class="tym"><i class="ty-def"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-def"/></svg></i></span>Defense</span> (blue, a shield: block, dodge, heal, slow the foe),
@@ -514,7 +516,6 @@
             <tr><th data-card="cloak">Cloak</th><td>4–5</td><td>Block the die +3 of the next hit. +: takes 3–5.</td></tr>
             <tr><th data-card="firearrow">Fire Arrow</th><td>even</td><td>Deal half the die (round up) +3, and burn 2. +: burn 3. It lifts burn to 5 at most.</td></tr>
             <tr><th data-card="mark">Mark</th><td>any</td><td>Split. Odd: your next hit deals 4 more (any card). Even: your next 2 hits deal 2 more each. +: 1 more on each.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>any</td><td>2 dice a turn. The 1st heals half of it, round up (a 6 heals 3); the 2nd heals 1. +: the 1st heals 1 more.</td></tr>
             <tr><th data-card="split">Split Arrow</th><td>any</td><td>You get the die back and a copy of it, to use this turn. Then it rests 1 turn: not next turn, ready the turn after. +: the copy is 1 higher.</td></tr>
             <tr><th data-card="sling">Sling Stone</th><td>any</td><td>Deal 1 (Mark and Corrode count), and roll 1 more die next turn (never more than 1 more). +: deal 2.</td></tr>
           </tbody>
@@ -559,9 +560,8 @@
             <tr><th data-card="shatter">Cold Crack</th><td>6 mana</td><td>Deal 4 for each Chill, then the Chill is gone. Once a turn. +: 5 for each.</td></tr>
             <tr><th data-card="ward">Ward</th><td>4 mana</td><td>+4 Aura. +: +6 Aura.</td></tr>
             <tr><th data-card="hex">Sap</th><td>3 mana</td><td>The foe is Weak for its next 2 moves: each of its hits deals 1 less. +: 3 moves.</td></tr>
-            <tr><th data-card="siphon">Siphon</th><td>4 mana</td><td>Deal 3 and heal 2. +: heal 3.</td></tr>
+            <tr><th data-card="siphon">Siphon</th><td>4 mana</td><td>Deal 3 and heal 1. +: heal 2.</td></tr>
             <tr><th data-card="focus">Focus</th><td>any die</td><td>Split. 1–2: add the die +2 as mana. 3–4: add the die +1 as mana and get 2 Aura. Once a turn. +: 1 more mana on each.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>any</td><td>2 dice a turn. The 1st heals half of it, round up (a 4 heals 2); the 2nd heals 1. +: the 1st heals 1 more.</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Mage rewards.</b> Fights give the cards above (Fireball is a rare card, but for the Fire Well). A keyed chest gives rare cards; an elite gives them with their + already on:</p>
@@ -606,7 +606,6 @@
             <tr><th data-card="hide">Hide Coat</th><td>4&ndash;6</td><td>Block the die +1. +: takes 3&ndash;6.</td></tr>
             <tr><th data-card="hold">Hold Fast</th><td>4&ndash;6</td><td>Split. 4&ndash;5: block 3, and up to 6 block you do not lose stays for your next turn. A 6: block 5, up to 3 stays. +: takes 3&ndash;6.</td></tr>
             <tr><th data-card="spite">Get Even</th><td>1&ndash;4</td><td>Split. 1&ndash;2: deal the die plus half your Grudge (round down); you keep the Grudge. 3&ndash;4: deal the die +2, Grudge +2. +: 1 more damage.</td></tr>
-            <tr><th data-card="herbs">Herbs</th><td>any</td><td>2 dice a turn. The 1st heals half of it, round up (a 6 heals 3); the 2nd heals 1. +: the 1st heals 1 more.</td></tr>
             <tr><th data-card="buckler">Buckler</th><td>4&ndash;6</td><td>Block the die. +: takes 3&ndash;6.</td></tr>
           </tbody>
         </table>
