@@ -3462,7 +3462,8 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 1, 'Corrode on the next turn'); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone after 2 turns');
   // Nock: odd +1 this turn or next; even +2 this turn only.
   t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn + 1 });
-  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn });
+  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn + 1, drop: 1 });
+  t.hp = 50; D.endTurn(t); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn }, 'even, unused: +1 next turn');
   // Mark: odd the next hit +4; even the next 2 hits +2 each.
   t = one('RASN-48213', 'mark', 3); assert.equal(t.fight.mark, 4);
   t = one('RASN-48213', 'mark', 4); assert.deepEqual(t.fight.mark2, { n: 2, k: 2 });

@@ -303,7 +303,7 @@
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Weak 2 (its hits deal 1 less)', 'A 2: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'], up: { need: [1, 3], lines: ['A 1: foe Weak 2 (its hits deal 1 less)', '2\u20133: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'] } },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
-    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2, this turn only'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3, this turn only'] } },
+    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2 now, or +1 next turn'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3 now, or +2 next turn'] } },
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
     quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
     cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+3', up: { need: [3, 5] } },
@@ -1102,6 +1102,7 @@
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
     f.lb = {}; f.vol = {};
     if (f.nock && f.nock.until < f.turn) f.nock = null;
+    else if (f.nock && f.nock.drop) { f.nock.n -= f.nock.drop; delete f.nock.drop; }   // v1.33.0 Nock (even): +1 less next turn
     if (f.tcor && f.tcor.until <= f.turn) { f.corrode = Math.max(0, (f.corrode || 0) - f.tcor.n); f.tcor = null; }   // v1.33.0 Trap's Corrode goes
     if (T(s, 'aim2')) f.freeAimUsed = false;   // v1.32.0 Twin Aim: a 2nd Aim every turn
     if (T(s, 'aimUp')) { if (f.aimV != null) f.aimV = Math.min(D.sides(s), f.aimV + 1); if (f.aimF != null) f.aimF = Math.min(D.sides(s), f.aimF + 1); }   // v1.32.0 Sure Aim
@@ -1690,8 +1691,9 @@
       }
     }
     else if (id === 'nock') {
-      var nb = (one ? 1 : 2) + cd.add, nu = one ? f.turn + 1 : f.turn;
-      if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: nu };
+      // The even line: +1 more this turn; unused, it drops by 1 for next turn (bot check: 'this turn only' was -6 for the Archer).
+      var nb = (one ? 1 : 2) + cd.add;
+      if (!f.nock || f.nock.n <= nb) f.nock = one ? { n: nb, until: f.turn + 1 } : { n: nb, until: f.turn + 1, drop: 1 };
       ev.push({ k: 'nock', n: f.nock.n, now: !one });
     }
     else if (id === 'mark') {
@@ -2042,7 +2044,7 @@
     if (burn && !spill) out.push('burn +' + burn);
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
-    if (id === 'nock') out.push('next shot +' + (f.nock ? f.nock.n : 1) + (f.nock && f.nock.until === f.turn ? ', this turn' : ''));
+    if (id === 'nock') out.push('next shot +' + (f.nock ? f.nock.n : 1) + (f.nock && f.nock.drop ? ' now, +' + (f.nock.n - f.nock.drop) + ' next turn' : ''));
     if (id === 'sling') out.push('+1 die next turn');
     if (fy && out.length) out[0] += ' (Fury +' + fy + ')';
     return out.join(', ');

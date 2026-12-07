@@ -916,7 +916,7 @@
         words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.LB_MORE[D.card(s.gear[c]).up ? 1 : 0] + '.' : '.'));
         hits.push(e.n);
       }
-      else if (e.k === 'nock') words.push('Nocked: your next bow shot (' + (e.now ? 'this turn only' : 'this turn or next') + ') deals ' + e.n + ' more.');
+      else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
       else if (e.k === 'evade') words.push('Duck ready: one hit of the foe\u2019s next move misses.');
       else if (e.k === 'trap') words.push((s.gear[c].id === 'trap' ? 'Trap! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.32.0: weapon trees make foes Weak too
