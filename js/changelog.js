@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.37.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.38.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.38.0', date: '2026-12-07', items: [
+      'Pip Climb: each pact is locked until you do its challenge. Then it still costs Pips.',
+      'Pip Climb: a locked pact shows its challenge and how far you are, like \u201cArcher L3+ wins: 5/8\u201d.',
+      'Pip Climb: runs from this version on count. A note pops up when you finish one.',
+      'Pip Climb: a pact you hold already stays yours.'
+    ] },
     { version: 'v1.37.0', date: '2026-12-07', items: [
       'Pip Climb Warrior: every foe hit on you gives Fury +1, blocked or not. Still 3 at most.',
       'Pip Climb Guardian: Spite Strike replaces the Cleaver. It takes 1\u20134: spend all your Grudge, deal 2 for each. The Grudge Mace deals your Grudge \u00d71.5.',

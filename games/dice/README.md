@@ -364,6 +364,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     `M.apply` puts the fitting ones on `s.pact`, read in dice.js by `P(s, key)` (hit `f.glass`, hpCut, chain, heavy / fewer, rr /
     rrHurt, gold, camp, bond / bondCut `f.bcut`, small, spellCut / wellPer, thornsX / blockCut, fury). The Pacts tab's respec drops
     pacts only. Balance: `node tools/dice-msim.js [codes] [levels] [jobs] [empty,full] [weapons] [pacts]` (REPORT-v1.33.0.md).
+  - **Pact challenges** (v1.38.0, `M.ACH`: one a pact, `need`, `lbl`, `text`, `test(s, s.ach)`): a pact is locked
+    (`M.cantBuy` 'Locked: ...') until `st.ach[id] >= need`; then it costs Pips as before. dice.js keeps what a run did in
+    `s.ach` (die, hurt on floor 1-2, sleep, chest, buy, spells a turn, bossT, low); `M.achRun` counts a run once when it
+    ends (page `finish()`, toast on done; Retry fight: `M.achUndo`). Zen, the tutorial and runs from before v1.38.0 count
+    for none. `st.ach` lives in `og.dice.meta.v1` (so in the Stats export's `meta`). A pact held from before stays held.
+    Glass Heart's "no reward route": no chest room. Paid Rolls' "shop": a camp upgrade paid in gold. `M.CHAIN_TURNS` 1.
   - **Split conversions** (`D.SPLIT_OLD`, numbers `D.SPLIT`, `splitFx`): Mark (one line again in v1.36.0), Hammer, Nock, Hold Fast, Bramble Wall, Focus,
     Taunt, Spear, Bow, Get Even, Trap (SPLIT-REVIEW.md top 10).
   - **Small asks**: Retry fight on the loss screen (`D.retryFight`, `s.lostSnap`, no limit, counts as a restart); All to Well
@@ -400,6 +406,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   each hits too (`D.TUNE` snagAdd 1, preyAdd 2 / prey 3, wear 2 a Weak turn + the die, burrAdd 1; average 42). Spite Strike
   made the Tower and Spiked Shield much stronger and the Grudge Mace the weakest Guardian weapon, so the Mace deals its Grudge
   x1.5 (`D.GTUNE.maceX` 0.5, round down).
+- **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
+  the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
 ## Files
 

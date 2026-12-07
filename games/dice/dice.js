@@ -785,7 +785,9 @@
   function tr(f, id) { return !!(f && f.traits && f.traits.indexOf(id) >= 0); }
   D.hasTrait = tr;
   // A trait that costs you health outside the foe's move (Spiked, Nettle Skin, Bitter End): never below 1.
-  function traitHurt(s, n, id, ev) { var h = Math.max(0, Math.min(n, s.hp - 1)); s.hp -= h; ev.push({ k: 'trait', id: id, n: h }); }
+  function traitHurt(s, n, id, ev) { var h = Math.max(0, Math.min(n, s.hp - 1)); s.hp -= h; ouch(s, h); ev.push({ k: 'trait', id: id, n: h }); }
+  // v1.38.0: health lost on floor 1 or 2 (Thorn Oath's challenge).
+  function ouch(s, n) { if (n > 0 && s.ach && s.floor <= 2) s.ach.hurt = 1; }
   // Call Help, Two Phase: once, when the foe drops to half health or less.
   function halfway(s, f, ev) {
     if (f.half || f.hp <= 0 || f.hp > f.max / 2) return;
@@ -898,7 +900,8 @@
       scar: 0,    // v1.28.0 Old Scar: Grudge carried to the next fight
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
-      fight: null, offer: null, over: null, elapsed: 0, started: now || 0
+      fight: null, offer: null, over: null, elapsed: 0, started: now || 0,
+      ach: {}   // v1.38.0: what this run did, for the pact challenges (DiceMeta.ACH); a run from before has none and counts for none
     };
   };
   D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level); };
@@ -1006,6 +1009,7 @@
     var m = D.mapOf(s), t = m.types[node];
     s.at = node;
     s.path[s.floor - 1].push(node);
+    if (t === 'chest' && s.ach) s.ach.chest = 1;   // v1.38.0: a chest room taken (Glass Heart's challenge)
     if (t === 'fight' || t === 'boss' || t === 'elite') startFight(s, m.foes[node], m.starts[node], t === 'elite', m.keys[node]);
     else if (t === 'rest') { s.phase = 'rest'; s.offer = restOffer(s); }
     else {
@@ -1121,7 +1125,7 @@
       var tops = f.dice.filter(function (x) { return x.v === dieSides(s, x); }).length, xn = Math.min(tops, P(s, 'chain'));
       for (var j = 0; j < xn; j++) { var xs = dieSides(s, f.dice[j]); f.dice.push(mkDie(rollFor(s, f.turn, 40 + j, 0, xs), xs, s, { chain: true })); }
       var ones = f.dice.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1) ? 1 : 0, oh = Math.max(0, Math.min(ones, s.hp - 1));
-      s.hp -= oh; f.chainHurt = oh;
+      s.hp -= oh; f.chainHurt = oh; ouch(s, oh);
     }
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
     if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
@@ -1397,7 +1401,7 @@
       f.dice[d].v = v;
       return { d: d, from: was, v: v };
     });
-    if (P(s, 'rrHurt') && !f.fixed) { var ph = Math.max(0, Math.min(P(s, 'rrHurt'), s.hp - 1)); s.hp -= ph; out.hurt = ph; }   // v1.33.0 Paid Rolls
+    if (P(s, 'rrHurt') && !f.fixed) { var ph = Math.max(0, Math.min(P(s, 'rrHurt'), s.hp - 1)); s.hp -= ph; ouch(s, ph); out.hurt = ph; }   // v1.33.0 Paid Rolls
     return out;
   };
 
@@ -1934,11 +1938,14 @@
     f.mana -= n;
     f.inked = true; f.tInk = f.turn;
     f.casts = (f.casts || 0) + 1;
+    if (f.tcT !== f.turn) { f.tcT = f.turn; f.tcN = 0; }   // v1.38.0: spells this turn (Lean Spells' challenge)
+    f.tcN++;
+    if (s.ach && f.tcN > (s.ach.spells || 0)) s.ach.spells = f.tcN;
     ev.push({ k: 'cast', name: cd.name, cost: n, total: f.mana });
     mirrorSkin(s, f, ev);
     cornered(s, f);
     if (bc) {
-      s.hp = Math.max(1, s.hp - bc); f.blood = (f.blood || 0) + bc; ev.push({ k: 'blood', n: bc });
+      ouch(s, Math.min(bc, s.hp - 1)); s.hp = Math.max(1, s.hp - bc); f.blood = (f.blood || 0) + bc; ev.push({ k: 'blood', n: bc });
       if (W(s, 'bloodAura')) ev.push({ k: 'aura', n: addAura(s, f, bc * W(s, 'bloodAura')), total: f.aura });   // v1.32.0 Blood Rite
       if (W(s, 'bloodMana')) addMana(f, bc * W(s, 'bloodMana'));   // v1.32.0 Blood Mana
       if (W(s, 'bloodHit')) ev.push({ k: 'dmg', n: hitFoe(f, bc * W(s, 'bloodHit')) });   // v1.32.0 Blood Debt
@@ -2158,6 +2165,8 @@
       return;
     }
     if (tr(f, 'gasp')) traitHurt(s, D.GASP, 'gasp', ev);   // v1.31.0 Bitter End (design: Last Gasp)
+    // v1.38.0 challenges: a boss beaten at 3 health or less (Cornered), the fewest turns a boss took (Chain Roll).
+    if (boss && s.ach && !f.fixed) { if (s.hp <= 3) s.ach.low = 1; s.ach.bossT = Math.min(s.ach.bossT || 99, f.turn); }
     if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
     if (f.grudge != null && has(s, 'heart')) s.scar = Math.floor(f.grudge / 2);      // v1.28.0 Old Scar
     if (W(s, 'embers') && f.burn > 0 && !f.fixed) s.embers = Math.floor(f.burn * W(s, 'embers') / 4);  // v1.32.0 Embers: quarters of the burn to the next foe
@@ -2225,7 +2234,7 @@
       if (f.aura == null) f.pBlock += bn;
       if (bn) ev.push({ k: 'brace', n: bn, dice: un, aura: f.aura != null });
     }
-    if (un && tr(f, 'sting')) { s.hp = Math.max(0, s.hp - un); ev.push({ k: 'trait', id: 'sting', n: un }); }
+    if (un && tr(f, 'sting')) { ouch(s, Math.min(un, s.hp)); s.hp = Math.max(0, s.hp - un); ev.push({ k: 'trait', id: 'sting', n: un }); }
     // Weak and Clumsy count your turns: the turn that just ended is one of them.
     if (f.weak > 0) f.weak--;
     if (f.clumsy > 0) f.clumsy--;
@@ -2286,7 +2295,7 @@
       if (thorn) ev.push({ k: 'thorned', n: thorn, name: mv.name });
       if (par) ev.push({ k: 'parried', n: par, name: mv.name });   // v1.32.0 Parry
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return; }
-      s.hp = Math.max(0, s.hp - total);
+      ouch(s, Math.min(total, s.hp)); s.hp = Math.max(0, s.hp - total);
       ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
       if (capped) ev[ev.length - 1].capped = capped;
       if (f.leap) ev[ev.length - 1].leap = true;   // v1.32.1 'Leap: took N'
@@ -2462,6 +2471,12 @@
     if (i >= 0 && !o) return false;
     if (o) {
       if (D.cantTake(s, i)) return false;
+      // v1.38.0 challenges: an extra die (Heavy Dice), gold paid at a camp (Paid Rolls), a camp sleep (Glass Heart).
+      if (s.ach) {
+        if (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early'))) s.ach.die = 1;
+        if (o.cost) s.ach.buy = 1;
+        if (o.t === 'rest') s.ach.sleep = 1;
+      }
       if (o.t === 'gear') {
         if (s.gear.length >= D.MAX_GEAR) {
           if (!(drop >= 0 && drop < s.gear.length) || D.locked(s, drop)) return false;   // never the locked weapon
@@ -2591,6 +2606,7 @@
     D.diceSides(o);
     o.order = D.gearOrder(o);
     D.herbFix(o);   // v1.35.0: a Herbs card becomes the potion
+    if (o.ach != null && (typeof o.ach !== 'object' || Array.isArray(o.ach))) delete o.ach;   // v1.38.0: a broken one counts for none
     return o;
   };
 

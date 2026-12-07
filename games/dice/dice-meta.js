@@ -281,6 +281,49 @@
     { id: 'p-oath', name: 'Thorn Oath', cls: ['guardian'], fx: { thornsX: 1, blockCut: 1 }, up: 'Thorns hit twice as hard.', down: 'Every block you gain is 1 less.' },
     { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' }
   ];
+  // ---- pact challenges (v1.38.0): each pact is locked until its challenge is done; then it still costs Pips to hold ----
+  // st.ach: { pact id: count }; done at count >= need. A run counts once, when it ends (M.achRun), and only a run from
+  // v1.38.0 on (s.ach: what it did, kept by dice.js); Zen and the tutorial count for none. A pact held from before stays held.
+  // s.ach keys: die (an extra die taken: Big / Small Die, Pebble Pouch, Early Die), hurt (health lost on floor 1 or 2),
+  // sleep (a camp sleep), chest (a chest room taken), buy (gold paid at a camp), spells (most spells in one turn),
+  // bossT (fewest turns a boss took), low (a boss beaten at 3 health or less).
+  M.CHAIN_TURNS = 1;   // Chain Roll: a boss in this many turns. 1 is in reach: the bot (Storm Well, full legal tree, L3) does it on floor 1
+  function won(s) { return !!(s.over && s.over.won); }
+  function l5t(s) { return s.level === 5 && M.threatPts(s.thrPick) >= 2; }
+  M.ACH = [
+    { id: 'p-wild', need: 1, lbl: 'Done', text: 'Win level 5 as the Warrior with 2+ threat points.', test: function (s, a) { return won(s) && s.cls === 'warrior' && l5t(s); } },
+    { id: 'p-heavy', need: 1, lbl: 'Done', text: 'Win level 5 as the Warrior with 2+ threat points, and never take an extra die (no Big or Small Die, Pebble Pouch or Early Die).', test: function (s, a) { return won(s) && s.cls === 'warrior' && l5t(s) && !a.die; } },
+    { id: 'p-bond', need: 8, lbl: 'Archer L3+ wins', text: 'Win level 3 or up as the Archer, 8 times.', test: function (s, a) { return won(s) && s.cls === 'archer' && s.level >= 3; } },
+    { id: 'p-chain', need: 1, lbl: 'Done', text: 'Beat a floor boss in ' + (M.CHAIN_TURNS === 1 ? 'one turn' : M.CHAIN_TURNS + ' turns') + ' (level 3 or up).', test: function (s, a) { return s.level >= 3 && (a.bossT || 99) <= M.CHAIN_TURNS; } },
+    { id: 'p-oath', need: 1, lbl: 'Done', text: 'As the Guardian, lose no health on floors 1 and 2 of one run (any level).', test: function (s, a) { return s.cls === 'guardian' && s.floor >= 3 && !a.hurt; } },
+    { id: 'p-corner', need: 1, lbl: 'Done', text: 'Beat a boss with 3 health or less left.', test: function (s, a) { return !!a.low; } },
+    { id: 'p-lean', need: 1, lbl: 'Done', text: 'Win level 3 or up as the Mage, and cast 6+ spells in one turn in that run.', test: function (s, a) { return won(s) && s.cls === 'mage' && s.level >= 3 && (a.spells || 0) >= 6; } },
+    { id: 'p-glass', need: 1, lbl: 'Done', text: 'Win level 4 or up with no camp sleep and no chest room.', test: function (s, a) { return won(s) && s.level >= 4 && !a.sleep && !a.chest; } },
+    { id: 'p-paid', need: 1, lbl: 'Done', text: 'Win a run without paying gold for a camp upgrade.', test: function (s, a) { return won(s) && !a.buy; } },
+    { id: 'p-small', need: 3, lbl: 'Runs ended with 100+ gold', text: 'End 3 runs (won or lost) with 100 gold or more.', test: function (s, a) { return (s.gold || 0) >= 100; } }
+  ];
+  M.ach = function (id) { for (var i = 0; i < M.ACH.length; i++) if (M.ACH[i].id === id) return M.ACH[i]; return null; };
+  M.achN = function (st, id) { return Math.min(M.ach(id).need, (st.ach && st.ach[id]) || 0); };
+  M.achDone = function (st, id) { var a = M.ach(id); return !a || M.achN(st, id) >= a.need; };
+  // 'Archer L3+ wins: 5/8'
+  M.achProgress = function (st, id) { var a = M.ach(id); return a.lbl + ': ' + M.achN(st, id) + '/' + a.need; };
+  // A run that ended: count it for each challenge it meets (not done yet). Returns { got: [ids counted], done: [ids now done] }.
+  M.achRun = function (st, s) {
+    var out = { got: [], done: [] };
+    if (!s || !s.ach || typeof s.ach !== 'object' || s.tut || s.level === D.ZEN || !s.over) return out;
+    st.ach = st.ach || {};
+    M.ACH.forEach(function (a) {
+      if (M.achDone(st, a.id) || !a.test(s, s.ach)) return;
+      st.ach[a.id] = M.achN(st, a.id) + 1;
+      out.got.push(a.id);
+      if (M.achDone(st, a.id)) out.done.push(a.id);
+    });
+    return out;
+  };
+  // Retry fight (the run is back on): take back what achRun counted, except a challenge it finished (that stays done).
+  M.achUndo = function (st, ids) {
+    (ids || []).forEach(function (id) { if (M.ach(id) && !M.achDone(st, id) && st.ach[id] > 0) st.ach[id]--; });
+  };
   M.PACTS.forEach(function (p) {
     p.tree = 'pact'; p.cost = M.PACT_COST; p.req = [];
     p.text = p.up + ' But: ' + p.down.charAt(0).toLowerCase() + p.down.slice(1);
@@ -367,7 +410,7 @@
 
   // ---- the player's saved state ----
   // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, used: { weapon id: true } (v1.32.0), threats: { id: rank } }
-  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {} }; };
+  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {}, ach: {} }; };   // v1.38.0 ach: pact challenges
   M.clean = function (o) {
     var st = M.blank();
     if (!o || typeof o !== 'object') return st;
@@ -378,6 +421,7 @@
     // v1.32.0: one node of each exclusive pick (the first kept), so an edited save cannot hold both.
     st.own = st.own.filter(function (id, i, a) { var n = M.node(id); return !n.pick || !a.slice(0, i).some(function (x) { return M.node(x).pick === n.pick; }); });
     st.threats = M.cleanThreats(o.threats);
+    if (o.ach && typeof o.ach === 'object') M.ACH.forEach(function (a) { var n = o.ach[a.id] | 0; if (n > 0) st.ach[a.id] = Math.min(a.need, n); });
     return st;
   };
   // The hero tree opens with a run won (any level, not Zen): lv is the page's level record ({ won }).
@@ -401,6 +445,7 @@
     if (M.owns(st, id)) return 'You have it.';
     if (!M.treeOpen(lv)) return 'Win a run to open the hero tree.';
     if (!M.tabOpen(st, lv, n.tree)) return M.WT[n.tree] ? 'Use the ' + D.weapon(n.tree).name + ' in a run to open this tree.' : 'Play a run as the ' + D.cls(n.tree).name + ' to open this tree.';
+    if (n.tree === 'pact' && !M.achDone(st, id)) return 'Locked: ' + M.ach(id).text + ' ' + M.achProgress(st, id) + '.';
     if (n.tree === 'pact' && M.pactsHeld(st).length >= M.PACT_MAX) return 'You hold ' + M.PACT_MAX + ' pacts. Respec Pacts to swap.';
     var tk = M.takenBy(st, id);
     if (tk) return 'Taken: ' + tk.name + '. Respec to switch.';

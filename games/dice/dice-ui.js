@@ -141,6 +141,10 @@
     clearTimeout(toast.t);
     toast.t = setTimeout(function () { t.textContent = ''; }, 2600);
   }
+  // v1.38.0: a pact challenge done.
+  function achToast(ids) {
+    toast(ids.map(function (id) { return Mt.node(id).name; }).join(', ') + ': challenge done. ' + (ids.length > 1 ? 'Pacts' : 'Pact') + ' open in the hero tree.');
+  }
   function say(text, cls) {
     var m = $('msg');
     m.className = 'msg ' + (cls || 'pencil');
@@ -1316,7 +1320,7 @@
   function howtoV133() {
     var mt = $('howto-minus-t'), pt = $('howto-pacts-t');
     if (mt) mt.innerHTML = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map(function (w) { return '<tr><th>' + esc(w.name + '-') + '</th><td>' + esc(D.minusText(w.id)) + '</td></tr>'; }).join('');
-    if (pt) pt.innerHTML = Mt.PACTS.map(function (p) { var f = Mt.pactFor(p); return '<tr><th>' + esc(p.name) + '</th><td>' + esc(p.up) + (f ? ' <small>' + esc(f) + '</small>' : '') + '</td><td>' + esc(p.down) + '</td></tr>'; }).join('');
+    if (pt) pt.innerHTML = Mt.PACTS.map(function (p) { var f = Mt.pactFor(p); return '<tr><th>' + esc(p.name) + '</th><td>' + esc(p.up) + (f ? ' <small>' + esc(f) + '</small>' : '') + '</td><td>' + esc(p.down) + '</td><td>' + esc(Mt.ach(p.id).text) + '</td></tr>'; }).join('');   // v1.38.0 challenge
   }
   function howtoTypes() {
     Array.prototype.forEach.call(document.querySelectorAll('#howto th[data-card]'), function (th) {
@@ -1399,7 +1403,7 @@
       : !Mt.tabOpen(st, lv, treeTab) ? 'Play a run as the ' + D.cls(treeTab).name + ' to open this tree.'
       : wtree && !Mt.tabOpen(st, lv, tree) ? 'Use the ' + D.weapon(tree).name + ' in a run to open its tree.'
       : wtree ? D.weapon(tree).name + ' runs only. Tap a box to see it.'
-      : tree === 'pact' ? 'Pacts: strong, each with a downside. Hold ' + Mt.PACT_MAX + ' at most. Tap one to see it.'
+      : tree === 'pact' ? 'Pacts: strong, each with a downside. Do its challenge to open it, then buy it. Hold ' + Mt.PACT_MAX + ' at most.'
       : 'Tap a box to see it. Every new run gets what you own. Respec is free.';
     $('tr-tabs').innerHTML = Mt.TREES.map(function (id) {
       return tabBtn('data-tab', id, treeName(id), Mt.tabOpen(st, lv, id), treeCount(st, lv, tabTrees(id)), id === treeTab);
@@ -1437,7 +1441,7 @@
     var where = treeName(n.tree) + (n.br ? ' \u00b7 ' + Mt.branchName(n.tree, n.br) : '') + (n.tier === 2 ? ' \u00b7 pick one' : n.tier === 3 ? ' \u00b7 last box' : '');
     $('tsh-where').textContent = where;
     $('tsh-state').className = 'tsh-state ' + s;
-    var pact = n.tree === 'pact', full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost;   // full: 2 pacts held
+    var pact = n.tree === 'pact', full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost && Mt.achDone(st, id);   // full: 2 pacts held
     $('tsh-state').textContent = { owned: pact ? 'Held' : 'Owned', can: 'Can buy', locked: 'Locked', taken: 'Taken' }[s];
     $('tsh-name').textContent = n.name;
     $('tsh-name').className = s === 'taken' ? 'struck' : '';
@@ -1448,6 +1452,9 @@
     if (n.any) { var anyOk = n.any.some(function (r) { return Mt.owns(st, r); }); pre.push('<span class="' + (anyOk ? 'ok' : 'no') + '">' + n.any.map(function (r) { return esc(Mt.node(r).name); }).join(' or ') + (anyOk ? ' \u2713' : '') + '</span>'); }
     // v1.33.0 pacts: the upside, the downside and who it fits, in place of Needs.
     if (pact) rows += '<dt>Up</dt><dd class="ok">' + esc(n.up) + '</dd><dt>But</dt><dd class="no">' + esc(n.down) + '</dd>' + (Mt.pactFor(n) ? '<dt>For</dt><dd>' + esc(Mt.pactFor(n)) + '</dd>' : '');
+    // v1.38.0: a pact opens with its challenge (then it still costs Pips).
+    var shut = pact && !Mt.owns(st, id) && !Mt.achDone(st, id);
+    if (pact) rows += '<dt>Open</dt><dd class="tsh-ach' + (shut ? '' : ' ok') + '">' + (shut ? esc(Mt.ach(id).text) + '<br><b class="tsh-prog">' + esc(Mt.achProgress(st, id)) + '</b>' : Mt.achDone(st, id) ? 'Challenge done \u2713' : 'Held from before. Drop it and it locks.') + '</dd>';
     else rows += '<dt>Needs</dt><dd>' + (pre.length ? pre.join(' + ') : 'Nothing') + '</dd>';
     if (n.pick) { var other = Mt.NODES.filter(function (x) { return x.pick === n.pick && x.id !== id; })[0]; rows += '<dt>Or</dt><dd>' + esc(other.name) + ' (own one, the other shuts)</dd>'; }
     $('tsh-rows').innerHTML = rows;
@@ -1456,7 +1463,7 @@
     var b = $('tsh-buy');
     b.disabled = s !== 'can';
     b.textContent = s === 'owned' ? (pact ? 'Held' : 'Owned') : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? 'Buy: ' + n.cost + ' Pips'
-      : !Mt.tabOpen(st, lv, n.tree) ? 'Locked' : full ? 'Holding ' + Mt.PACT_MAX + ' already' : need.length ? 'Needs ' + need.join(' + ') : 'Needs ' + (n.cost - st.pips) + ' more Pips';
+      : !Mt.tabOpen(st, lv, n.tree) || shut ? 'Locked' : full ? 'Holding ' + Mt.PACT_MAX + ' already' : need.length ? 'Needs ' + need.join(' + ') : 'Needs ' + (n.cost - st.pips) + ' more Pips';
     $('tsh-why').textContent = s === 'taken' ? 'You own ' + tk.name + '. Respec to switch.' : s === 'owned' ? (pact ? 'Every run it fits gets it. Drop pacts to swap.' : 'Every new run gets it.') : s === 'locked' && (full || !Mt.tabOpen(st, lv, n.tree)) ? why : '';
     $('tsheet').hidden = false; $('tsh-back').hidden = false;
     renderTree();
@@ -1497,7 +1504,10 @@
       // v1.29.0: Pips for this run go in the wallet (win or lose); the class counts as played.
       var mst = metaRead();
       s.pipsGot = Mt.earn(mst, s);
+      var ach = Mt.achRun(mst, s);   // v1.38.0 pact challenges
+      s.achGot = ach.got;
       metaWrite(mst);
+      if (ach.done.length) setTimeout(function () { achToast(ach.done); }, 400);
       // Zen counts for nothing in Stats; a won level opens the next one.
       if (window.Stats && !zen) {
         Stats.record('dice', { result: o.won ? 'win' : 'loss', score: o.score, timeMs: s.elapsed, level: 'all',
@@ -1747,9 +1757,9 @@
     var s = S;
     if (!s || D.cantRetry(s)) return;
     if (!window.confirm('Go back to the start of this fight? It counts as a restart.')) return;
-    if (s.recorded && s.pipsGot) { var mst = metaRead(); mst.pips = Math.max(0, mst.pips - s.pipsGot); mst.earned = Math.max(0, mst.earned - s.pipsGot); metaWrite(mst); }
+    if (s.recorded && (s.pipsGot || (s.achGot && s.achGot.length))) { var mst = metaRead(); mst.pips = Math.max(0, mst.pips - (s.pipsGot || 0)); mst.earned = Math.max(0, mst.earned - (s.pipsGot || 0)); Mt.achUndo(mst, s.achGot); metaWrite(mst); }
     D.retryFight(s);
-    s.recorded = false; s.pipsGot = 0;
+    s.recorded = false; s.pipsGot = 0; s.achGot = null;
     sel = -1; rr = null; s.paused = false;
     lastTick = Date.now();
     save();

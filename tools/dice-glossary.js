@@ -226,8 +226,8 @@ section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + 
       table(cols, M.treeNodes(t).map((n) => [esc(n.name)].concat(n.br ? [esc(M.branchName(t, n.br)) + (n.pick ? ' (pick 1 of 2)' : '')] : []).concat([String(n.cost), esc(after(n)), esc(n.text)])));
   }).join('') +
   '<h3>Pacts (v1.33.0: ' + M.PACT_COST + ' Pips each, hold ' + M.PACT_MAX + ' at most)</h3>' +
-  '<p class="note">Strong, each with a downside. A pact you hold works in every run it fits; one whose downside only costs some builds fits only them. Drop them on the Pacts tab (Pips back) to swap.</p>' +
-  table(['Pact', 'Up', 'Down', 'Fits'], M.PACTS.map((x) => [esc(x.name), esc(x.up), esc(x.down), esc(M.pactFor(x).replace(/^Only:? (the )?/, '').replace(/\.$/, '') || 'Every class')])) +
+  '<p class="note">Strong, each with a downside. A pact you hold works in every run it fits; one whose downside only costs some builds fits only them. Drop them on the Pacts tab (Pips back) to swap. v1.38.0: each is locked until its challenge is done (runs from v1.38.0 on count); then it still costs Pips.</p>' +
+  table(['Pact', 'Up', 'Down', 'Fits', 'To open'], M.PACTS.map((x) => [esc(x.name), esc(x.up), esc(x.down), esc(M.pactFor(x).replace(/^Only:? (the )?/, '').replace(/\.$/, '') || 'Every class'), esc(M.ach(x.id).text)])) +
   '<h3>Foe threats (level 5, after a level 5 win; shown as L5+N)</h3>' +
   table(['Threat', 'Ranks', 'Points a rank', 'Does'], M.THREATS.map((x) => [esc(x.name), String(x.ranks), String(x.pts), esc(x.text)])) +
   '<p class="note">All threats: L5+' + M.MAX_PTS + '. Threats change foe numbers only: never the map, the foes or the dice.</p>');

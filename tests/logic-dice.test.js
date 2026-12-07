@@ -2599,7 +2599,7 @@ test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that 
   for (const t of M.TREES) assert.ok(M.treeNodes(t).some((n) => !n.req.length), t);
   // A saved state is cleaned: unknown nodes, bad ranks, bad numbers dropped.
   const c = M.clean({ pips: -3, own: ['tough1', 'nope', 'tough1'], played: { mage: 1, x: 1 }, threats: { hp: 9, hit: -1, x: 1 } });
-  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1'], played: { mage: true }, used: {}, threats: { hp: 3 } });
+  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1'], played: { mage: true }, used: {}, threats: { hp: 3 }, ach: {} });   // v1.38.0 ach
 });
 
 test('v1.29.0 respec: free, every Pip back (all trees, or one)', () => {
@@ -3442,6 +3442,7 @@ test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
   ['dual', 'short', 'spiked', 'bash', 'oak', 'acid'].forEach((w) => assert.ok(!M.pactFits(sc, D.weapon(w).cls, w), w));
   M.BIG_DICE.forEach((w) => assert.ok(M.pactFits(sc, D.weapon(w).cls, w), w));
   const st = M.blank(); st.pips = 200; const lv = { won: 0 };
+  M.ACH.forEach((a) => { st.ach[a.id] = a.need; });   // v1.38.0: each pact opens with its challenge
   assert.ok(M.buy(st, lv, 'p-glass')); assert.ok(M.buy(st, lv, 'p-chain'));
   assert.ok(/2 pacts/.test(M.cantBuy(st, lv, 'p-heavy')));
   assert.equal(M.respec(st, 'pact'), 60); assert.equal(M.pactsHeld(st).length, 0);
@@ -3774,4 +3775,137 @@ test("v1.37.0 Scout's Lens (Archer rare artifact) and First Snare (Archer tree B
   // Not for another class.
   const w = fightAt('RSN-48213', [3]); w.arts.push('lens'); w.fight.fweak = 2; D.place(w, 0, 0); assert.equal(99 - w.fight.hp, 3, 'not the Archer');
   assert.equal(M.node('a-qd').name, 'First Snare'); assert.deepEqual(M.node('a-qd').fx, { startWeak: 1 });
+});
+
+// ---- v1.38.0: pact challenges (each pact is locked until its challenge is done; then it costs Pips to hold) ----
+test('v1.38.0 run trackers (s.ach): dice, camp, chest, health, spells, boss', () => {
+  assert.deepEqual(D.newRun('RSN-48213').ach, {});
+  const offerTake = (o) => { const s = fightAt('RSN-48213'); s.fight = null; s.phase = 'reward'; s.offer = [o]; s.gold = 50; assert.ok(D.take(s, 0)); return s.ach; };
+  for (const o of [{ t: 'die' }, { t: 'die4' }, { t: 'art', id: 'pebble' }, { t: 'art', id: 'early' }]) assert.equal(offerTake(o).die, 1, JSON.stringify(o));
+  for (const o of [{ t: 'heart' }, { t: 'art', id: 'bone' }, { t: 'reroll' }]) assert.ok(!offerTake(o).die, JSON.stringify(o));
+  const camp = (o) => { const s = fightAt('RSN-48213'); s.fight = null; s.phase = 'rest'; s.offer = [o]; s.gold = 50; assert.ok(D.take(s, 0)); return s.ach; };
+  assert.deepEqual(camp({ t: 'up', id: 'shield', cost: 20 }), { buy: 1 });
+  assert.deepEqual(camp({ t: 'rest', n: 5 }), { sleep: 1 });
+  assert.deepEqual(camp({ t: 'train', n: 3 }), {});
+  // A chest room taken (opened or not).
+  let s = D.newRun('RSN-48213'); D.enter(s, 0); s.fight = null; s.phase = 'map'; s.cleared[0].push(0); s.gold = 0;
+  const m = D.mapOf(s); s.at = 0; s.keys = 1;
+  const ch = [1, 2].find((n) => m.types[n] === 'chest');
+  if (ch != null && D.choices(s).indexOf(ch) >= 0) { D.enter(s, ch); assert.equal(s.ach.chest, 1); }
+  s = D.newRun('RSN-48213'); D.enter(s, 0); assert.ok(!s.ach.chest, 'a fight is not a chest');
+  // Health lost on floor 1 or 2 only.
+  s = fightAt('RSN-48213', [1], 'rat', 1); s.hp = s.maxHp = 30; D.endTurn(s); assert.ok(s.hp < 30); assert.equal(s.ach.hurt, 1);
+  s = fightAt('RSN-48213', [1], 'rat', 1); s.hp = s.maxHp = 30; s.floor = 3; D.endTurn(s); assert.ok(s.hp < 30); assert.ok(!s.ach.hurt, 'floor 3 does not count');
+  s = fightAt('RSN-48213', [1], 'rat', 1); s.hp = s.maxHp = 30; s.fight.pBlock = 20; D.endTurn(s); assert.equal(s.hp, 30); assert.ok(!s.ach.hurt, 'all blocked');
+  // Spells: the most cast in one turn.
+  s = fightAt('RMO-48213'); s.fight.mana = 99; s.fight.manaCap = 99;
+  let n = 0;
+  for (let k = 0; k < 20; k++) { const c = s.gear.findIndex((g, i) => !D.cantCast(s, i)); if (c < 0 || s.phase !== 'fight') break; D.cast(s, c); n++; }
+  assert.ok(n >= 1); assert.equal(s.ach.spells, n);
+  if (s.phase === 'fight') { D.endTurn(s); if (s.phase === 'fight') { s.fight.mana = 99; const c = s.gear.findIndex((g, i) => !D.cantCast(s, i)); if (c >= 0) D.cast(s, c); assert.equal(s.ach.spells, n, 'a new turn counts from 0; the most stays'); } }
+  // A boss beaten: turns and 3 health or less.
+  s = fightAt('RSN-48213', [6], 'toad'); s.fight.hp = 1; s.hp = 3; D.place(s, 0, 0);
+  assert.equal(s.phase, 'reward'); assert.deepEqual([s.ach.low, s.ach.bossT], [1, 1]);
+  s = fightAt('RSN-48213', [6], 'toad'); s.fight.hp = 1; s.hp = 4; s.fight.turn = 3; D.place(s, 0, 0); assert.deepEqual([s.ach.low, s.ach.bossT], [undefined, 3]);
+  s = fightAt('RSN-48213', [6]); s.fight.hp = 1; s.hp = 1; D.place(s, 0, 0); assert.ok(!s.ach.low && !s.ach.bossT, 'not a boss');
+  // Saved with the run; a broken one is dropped.
+  const r = D.restore(JSON.parse(JSON.stringify(Object.assign(D.newRun('RSN-48213'), { ach: { die: 1, spells: 4 } }))));
+  assert.deepEqual(r.ach, { die: 1, spells: 4 });
+  assert.ok(!('ach' in D.restore(JSON.parse(JSON.stringify(Object.assign(D.newRun('RSN-48213'), { ach: [1] }))))));
+});
+
+test('v1.38.0 pact challenges: one a pact, lock, progress, unlock, then Pips', () => {
+  assert.deepEqual(M.ACH.map((a) => a.id).sort(), M.PACTS.map((p) => p.id).sort(), 'one challenge a pact');
+  M.ACH.forEach((a) => assert.ok(a.need >= 1 && a.text && a.lbl && typeof a.test === 'function', a.id));
+  assert.equal(M.ach('p-bond').need, 8); assert.equal(M.ach('p-small').need, 3);
+  const st = M.blank(); st.pips = 100; const lv = { won: 0 };
+  assert.match(M.cantBuy(st, lv, 'p-bond'), /^Locked: Win level 3 or up as the Archer, 8 times\. Archer L3\+ wins: 0\/8\.$/);
+  assert.ok(!M.buy(st, lv, 'p-bond')); assert.equal(st.pips, 100);
+  st.ach['p-bond'] = 5; assert.equal(M.achProgress(st, 'p-bond'), 'Archer L3+ wins: 5/8'); assert.ok(!M.achDone(st, 'p-bond'));
+  st.ach['p-bond'] = 8; assert.ok(M.achDone(st, 'p-bond')); assert.equal(M.cantBuy(st, lv, 'p-bond'), '');
+  assert.ok(M.buy(st, lv, 'p-bond')); assert.equal(st.pips, 100 - M.PACT_COST);
+  const poor = M.blank(); poor.ach['p-glass'] = 1; poor.pips = 5; assert.match(M.cantBuy(poor, lv, 'p-glass'), /Needs 30 Pips/, 'done still costs Pips');
+  // A pact held from before v1.38.0 stays held and works; dropped, it locks.
+  const old = M.clean({ pips: 0, own: ['p-heavy'] }); assert.ok(M.owns(old, 'p-heavy'));
+  assert.ok(M.apply(D.newRun('RSN-48213'), old.own).pact.heavy);
+  M.respec(old, 'pact'); assert.match(M.cantBuy(old, lv, 'p-heavy'), /^Locked/);
+  // The hero tree must be open first, as before.
+  assert.match(M.cantBuy(M.blank(), null, 'p-glass'), /Win a run/);
+});
+
+test('v1.38.0 pact challenges: every trigger', () => {
+  // A finished run as the challenges see it.
+  const run = (code, o) => { const s = D.newRun(code); s.over = { won: !!o.won }; s.phase = 'over'; Object.assign(s, o.s || {}); s.ach = Object.assign({}, o.ach || {}); if (o.thr) s.thrPick = o.thr; return s; };
+  const gets = (s, st) => M.achRun(st || M.blank(), s).got.sort();
+  const t2 = { hit: 1 }, t1 = { hp: 1 };   // 2 threat points; 1 point
+  // Wild Fury + Heavy Dice: Warrior L5 with 2+ threat points (Heavy: no extra die). Paid Rolls rides on any win with no gold paid.
+  // (sleep: 1 keeps Glass Heart, an L4+ win, out of these.)
+  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2 })), ['p-glass', 'p-heavy', 'p-paid', 'p-wild']);
+  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2, ach: { die: 1, buy: 1, sleep: 1 } })), ['p-wild']);
+  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t1, ach: { buy: 1, sleep: 1 } })), [], '1 threat point is too few');
+  assert.deepEqual(gets(run('R5ASN-00001', { won: true, thr: t2, ach: { buy: 1, sleep: 1 } })), ['p-bond'], 'not the Warrior');
+  assert.deepEqual(gets(run('R5SN-00001', { won: false, thr: t2 })), [], 'a loss');
+  // Twin Bond: Archer L3+ wins, counted to 8.
+  const st = M.blank();
+  for (let i = 0; i < 7; i++) assert.deepEqual(M.achRun(st, run('R3ASN-00001', { won: true, ach: { buy: 1 } })).done, []);
+  assert.equal(M.achProgress(st, 'p-bond'), 'Archer L3+ wins: 7/8');
+  assert.deepEqual(M.achRun(st, run('R4AAN-00001', { won: true, ach: { buy: 1, sleep: 1 } })).done, ['p-bond']);
+  assert.deepEqual(M.achRun(st, run('R4AAN-00001', { won: true, ach: { buy: 1, sleep: 1 } })).got, [], 'done: counts no more');
+  assert.equal(st.ach['p-bond'], 8);
+  assert.deepEqual(gets(run('R2ASN-00001', { won: true, ach: { buy: 1 } })), [], 'level 2 is too low');
+  // Chain Roll: a boss in M.CHAIN_TURNS turns, level 3+ (won or lost).
+  assert.equal(M.CHAIN_TURNS, 1);
+  assert.deepEqual(gets(run('R3MS-00001', { won: false, ach: { bossT: 1 } })), ['p-chain']);
+  assert.deepEqual(gets(run('R3MS-00001', { won: false, ach: { bossT: 2 } })), []);
+  assert.deepEqual(gets(run('R2MS-00001', { won: false, ach: { bossT: 1 } })), [], 'level 2');
+  // Thorn Oath: Guardian, no health lost on floors 1 and 2 (so floor 3 reached), any level.
+  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 3 } })), ['p-oath']);
+  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 2 } })), [], 'floor 2 not done');
+  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 3 }, ach: { hurt: 1 } })), []);
+  assert.deepEqual(gets(run('RSN-00001', { won: false, s: { floor: 3 } })), [], 'not the Guardian');
+  // Cornered: a boss beaten at 3 health or less (won or lost later).
+  assert.deepEqual(gets(run('RSN-00001', { won: false, ach: { low: 1 } })), ['p-corner']);
+  // Lean Spells: Mage L3+ win with 6+ spells in one turn.
+  assert.deepEqual(gets(run('R3MO-00001', { won: true, ach: { spells: 6, buy: 1 } })), ['p-lean']);
+  assert.deepEqual(gets(run('R3MO-00001', { won: true, ach: { spells: 5, buy: 1 } })), []);
+  assert.deepEqual(gets(run('R2MO-00001', { won: true, ach: { spells: 9, buy: 1 } })), []);
+  // Glass Heart: L4+ win, no camp sleep, no chest room.
+  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1 } })), ['p-glass']);
+  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1, sleep: 1 } })), []);
+  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1, chest: 1 } })), []);
+  assert.deepEqual(gets(run('R3SN-00001', { won: true, ach: { buy: 1 } })), [], 'level 3');
+  // Paid Rolls: any win (any level but Zen) with no gold paid at a camp.
+  assert.deepEqual(gets(run('RSN-00001', { won: true })), ['p-paid']);
+  // Small Change: 3 runs ended with 100+ gold, won or lost.
+  const sc = M.blank();
+  assert.deepEqual(M.achRun(sc, run('RSN-00001', { won: false, s: { gold: 99 } })).got, []);
+  M.achRun(sc, run('RSN-00001', { won: false, s: { gold: 100 } })); M.achRun(sc, run('RDN-00001', { won: false, s: { gold: 140 } }));
+  assert.equal(M.achProgress(sc, 'p-small'), 'Runs ended with 100+ gold: 2/3');
+  assert.deepEqual(M.achRun(sc, run('RSN-00001', { won: false, s: { gold: 100 } })).done, ['p-small']);
+  // Not counted: Zen, the tutorial, a run from before v1.38.0 (no s.ach), a run not over.
+  assert.deepEqual(gets(run('RZSN-00001', { won: true })), []);
+  assert.deepEqual(gets(Object.assign(run('RSN-00001', { won: true }), { tut: true })), []);
+  const pre = run('RSN-00001', { won: true }); delete pre.ach; assert.deepEqual(gets(pre), []);
+  const mid = run('RSN-00001', { won: true }); mid.over = null; assert.deepEqual(gets(mid), []);
+});
+
+test('v1.38.0 pact challenges: Retry fight takes back a count, save and load', () => {
+  const st = M.blank();
+  const s = D.newRun('RSN-00001'); s.over = { won: false }; s.phase = 'over'; s.gold = 120;
+  const r = M.achRun(st, s); assert.deepEqual(r.got, ['p-small']); assert.equal(st.ach['p-small'], 1);
+  M.achUndo(st, r.got); assert.equal(st.ach['p-small'], 0, 'retry: back');
+  st.ach['p-corner'] = 1; M.achUndo(st, ['p-corner']); assert.equal(st.ach['p-corner'], 1, 'a done challenge stays done');
+  // Save and load (with the tree, in og.dice.meta.v1).
+  const a = M.blank(); a.ach = { 'p-bond': 5, 'p-small': 3, 'p-wild': 1 };
+  assert.deepEqual(M.clean(JSON.parse(JSON.stringify(a))).ach, { 'p-bond': 5, 'p-small': 3, 'p-wild': 1 });
+  assert.deepEqual(M.clean({ ach: { 'p-bond': 99, 'p-glass': -2, nope: 3, 'p-chain': 'x' } }).ach, { 'p-bond': 8 }, 'capped, junk out');
+  assert.deepEqual(M.clean({ own: [] }).ach, {}, 'a save from before has none');
+  assert.deepEqual(M.clean(null).ach, {});
+});
+
+test('v1.38.0 trackers ride a whole bot run', () => {
+  const r = bot('R3MS-00000');
+  assert.ok(r.s.ach && typeof r.s.ach === 'object');
+  if (r.s.bosses) assert.ok(r.s.ach.bossT >= 1);
+  assert.ok((r.s.ach.spells || 0) >= 1, 'the Mage casts');
 });

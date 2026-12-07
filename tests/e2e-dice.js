@@ -1916,6 +1916,8 @@ async function drag(page, from, to) {
   // ---- v1.33.0 at 390 and 320: weapon- to base, a d4 for a Warrior, two dice on one card, a split card, a pact buy ----
   const SH133 = process.env.SHOTS133 || '';
   if (SH133) fs.mkdirSync(SH133, { recursive: true });
+  const SH138 = process.env.SHOTS138 || '';   // v1.38.0 pact challenge shots (390 and 320)
+  if (SH138) fs.mkdirSync(SH138, { recursive: true });
   for (const W of [390, 320]) {
     const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
     let cx = await browser.newContext(opts), p = await cx.newPage();
@@ -1985,7 +1987,7 @@ async function drag(page, from, to) {
     // A fresh phone (the page saves its run when it closes, so a new context, not a reload).
     await cx.close(); cx = await browser.newContext(opts); p = await cx.newPage(); hook();
     await p.goto(GAME);
-    await p.evaluate(() => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 100, earned: 100, own: [], played: { warrior: true }, threats: {} })); });
+    await p.evaluate(() => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 100, earned: 100, own: [], played: { warrior: true }, threats: {}, ach: Object.assign(Object.fromEntries(DiceMeta.ACH.map((a) => [a.id, a.need])), { 'p-bond': 5, 'p-small': 2 }) })); });
     await p.reload(); await p.waitForSelector('#cover.on');
     await tapc('#treebtn'); await p.waitForSelector('#tree.on');
     await tapc('#tr-tabs [data-tab="pact"]');
@@ -1999,9 +2001,23 @@ async function drag(page, from, to) {
     check(await p.locator('#tr-grid .tnode').count() === pn.length && await p.isHidden('#tr-sub') && /0\/10\*/.test(await p.$eval('#tr-tabs [data-tab="pact"] .tab-n', (e) => e.textContent + (e.querySelector('.tab-dot') ? '*' : ''))), W + ' px Pacts: nodes, no subtabs, tab count 0/10 + red dot');
     await tapc('.tnode[data-node="p-small"]'); await p.waitForSelector('#tsheet:not([hidden])');
     const psh = await p.textContent('#tsh-rows');
-    check(/Up\+1 die/.test(psh) && /ButTwo of your d6/.test(psh) && /Only: Sword/.test(psh) && /Buy: 30 Pips/.test(await p.textContent('#tsh-buy')), W + ' px a pact\u2019s sheet shows its upside, downside and who it fits: ' + psh);
+    check(/Up\+1 die/.test(psh) && /ButTwo of your d6/.test(psh) && /Only: Sword/.test(psh) && (await p.textContent('#tsh-buy')) === 'Locked', W + ' px a pact\u2019s sheet shows its upside, downside and who it fits (v1.38.0: locked, 2/3): ' + psh);
     await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' });
     if (TSHOTS && W === 390) { await tapc('.tnode[data-node="p-glass"]'); await p.waitForSelector('#tsheet:not([hidden])'); await p.waitForTimeout(400); await p.screenshot({ path: path.join(TSHOTS, 'tree-pacts-panel-390.png'), fullPage: true }); await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' }); }
+    // v1.38.0: a locked pact's sheet shows its challenge and progress; it cannot be bought.
+    await tapc('.tnode[data-node="p-bond"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    const lk = await p.textContent('#tsh-rows');
+    check(/OpenWin level 3 or up as the Archer, 8 times\.Archer L3\+ wins: 5\/8/.test(lk) && !(await p.isEnabled('#tsh-buy')) && (await p.textContent('#tsh-buy')) === 'Locked' && (await p.textContent('#tsh-state')) === 'Locked', W + ' px v1.38.0 a locked pact shows its challenge and progress: ' + lk + ' / ' + await p.textContent('#tsh-buy'));
+    const lkFit = await p.evaluate(() => { const r = document.getElementById('tsheet').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
+    check(lkFit, W + ' px v1.38.0 the locked pact sheet fits');
+    if (SH138) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SH138, 'pact-locked-' + W + '.png') }); }
+    await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' });
+    await tapc('.tnode[data-node="p-glass"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    check(/Challenge done/.test(await p.textContent('#tsh-rows')) && /Buy: 30 Pips/.test(await p.textContent('#tsh-buy')), W + ' px v1.38.0 a done challenge: the pact costs Pips');
+    if (SH138) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SH138, 'pact-open-' + W + '.png') }); }
+    await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' });
+    check(/do its challenge/i.test(await p.textContent('#tr-note')), W + ' px v1.38.0 the Pacts note says challenges');
+    if (SH138) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(SH138, 'pacts-tab-' + W + '.png'), fullPage: true }); }
     await pbuy('p-glass');
     await pbuy('p-chain');
     let mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
@@ -2026,8 +2042,13 @@ async function drag(page, from, to) {
     // Retry fight: lose the first fight, the run-over screen offers Retry fight; it goes back to the fight's start.
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     const f0 = await VS();
-    await vset(`s.hp = 1; s.fight.step = 0; s.fight.foe = 'rat'; s.fight.pBlock = 0; s.fight.dice.forEach((x) => { x.on = 99; });`);
+    await vset(`s.hp = 1; s.gold = 120; s.fight.step = 0; s.fight.foe = 'rat'; s.fight.pBlock = 0; s.fight.dice.forEach((x) => { x.on = 99; });`);   // v1.38.0: 120 gold, Small Change's 3rd run
     await tapc('#end'); await p.waitForSelector('#over.on', { timeout: 5000 }).catch(() => {});
+    // v1.38.0: the run ended with 100+ gold: Small Change's challenge is done, a toast says so.
+    await p.waitForFunction(() => /Small Change: challenge done/.test(document.getElementById('toast').textContent), null, { timeout: 3000 }).catch(() => {});
+    check(/^Small Change: challenge done\. Pact open in the hero tree\.$/.test(await p.textContent('#toast')), W + ' px v1.38.0 unlock toast: ' + await p.textContent('#toast'));
+    check((await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).ach['p-small'] === 3, W + ' px v1.38.0 Small Change 3/3 saved');
+    if (SH138) await p.screenshot({ path: path.join(SH138, 'unlock-toast-' + W + '.png') });
     check(await p.isVisible('#ov-retry') && /No limit/.test(await p.textContent('#ov-rnote')), W + ' px a lost fight: Retry fight on the result screen');
     const pipsLost = (await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).pips;
     await shot('v133-retry', '#over');
@@ -2035,6 +2056,7 @@ async function drag(page, from, to) {
     st = await VS();
     check(st.phase === 'fight' && st.restarts === 1 && st.fight.foe === f0.fight.foe && JSON.stringify(st.fight.dice) === JSON.stringify(f0.fight.dice) && st.hp === f0.hp, W + ' px Retry fight: back to the fight start, same dice, a restart: ' + JSON.stringify([st.phase, st.restarts, st.hp, f0.hp]));
     check((await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).pips <= pipsLost, W + ' px the loss Pips go back');
+    check((await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).ach['p-small'] === 3, W + ' px v1.38.0 Retry fight: a done challenge stays done');
     // Resign run (issue #1): Pause, Resign run, No keeps it; Yes ends it as a loss.
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     await tapc('#pz-resign');
@@ -2046,6 +2068,19 @@ async function drag(page, from, to) {
     await p.waitForSelector('#over.on', { timeout: 5000 }).catch(() => {});
     st = await VS();
     check(st.phase === 'over' && st.over.won === false && st.over.cause === 'resigned' && /You gave up/.test(await p.textContent('#ov-banner')) && !(await p.isVisible('#ov-retry')), W + ' px Yes: the run ends as a loss (resigned)');
+    // v1.38.0: buy after unlock. Small Change (done by the lost run's 120 gold) can be bought now, for Pips.
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on'); await tapc('#tr-tabs [data-tab="pact"]');
+    await tapc('#tr-respec');
+    const pb = (await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')))).pips;
+    await tapc('.tnode[data-node="p-small"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    check(/Challenge done/.test(await p.textContent('#tsh-rows')) && await p.isEnabled('#tsh-buy'), W + ' px v1.38.0 Small Change is open after its challenge');
+    await tapc('#tsh-buy'); await p.waitForSelector('#tsheet', { state: 'hidden' });
+    mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(mt.own.includes('p-small') && mt.pips === pb - 30, W + ' px v1.38.0 bought Small Change after unlock: ' + JSON.stringify([mt.own, pb, mt.pips]));
+    await tapc('.tnode[data-node="p-bond"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    check(!(await p.isEnabled('#tsh-buy')) && /5\/8/.test(await p.textContent('#tsh-rows')), W + ' px v1.38.0 Twin Bond still locked at 5/8');
+    await tapc('#tsh-close');
     await cx.close();
     // All to Well (the Mage): every unused die into the well at once.
     cx = await browser.newContext(opts); p = await cx.newPage(); hook();
