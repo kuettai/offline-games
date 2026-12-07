@@ -72,7 +72,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   class even if locked. The practice fight is the Warrior's; the first Archer fight says a tip (`og.dice.tipA.v1`).
   A third class adds an entry to `D.CLASSES` (its `weapons`, `kit`, `hp`), a letter to `CODE_RE`, and its cards.
 - **Fury** (v1.25.0, the Warrior's class skill; rules 2 codes only, `D.hasFury`, so R- / R3- / RZ- codes play as before; not in the
-  practice fight): in `D.endTurn` each foe hit that gets past your block (`mv.n - block > 0`, each hit of a multi-hit move) gives
+  practice fight): in `D.endTurn` each foe hit that reaches you (v1.37.0, issue #5: blocked or not, `took`; a Duck or Mirror stops it) gives
   `f.fury` +1, at most `D.FURY_MAX` 3 (event `furyup`). `D.place` on a card whose types hold `atk` (the weapon, Hammer, Bomb, Fang,
   Thorn Shield...) moves it to `f.furyOn` and sets `f.fury` 0 (event `fury`); `hitFoe` / `pierceFoe` add it to the first hit (after
   Weak). A card with no hit of its own (Fire Sword) deals it as a hit. `f.fury` lives in the fight, so it is 0 at each fight start.
@@ -130,7 +130,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.CLASS_ART.mage`; up to `D.PEARL_KEEP` 5 mana carried in `s.pearl`). First Mage fight tip `og.dice.tipM.v1`. Stats
   `win_mage`, `win_oak`, `win_firestaff`, `win_rune`, `win_storm`. Pre-alpha: v1.30.0 changed what Mage codes make (no new code mark).
 - **Guardian** (v1.28.0; `D.CLASSES[3]`, `cls: 'guardian'`, opens with a run won as the Mage: `open: 0`, `openCls: 'mage'`,
-  read from `wonM`): 28 health; weapon (locked first) + Shield, Taunt, Cleaver. Steel blue-grey icons (`--cls-guardian` #4a5b6c).
+  read from `wonM`): 28 health; weapon (locked first) + Shield, Taunt, Spite Strike (v1.37.0, issue #5: `sstrike`, 1-4, spend all Grudge, deal `D.GTUNE.sstrike` 2 each; + 1-5; was the Cleaver). Steel blue-grey icons (`--cls-guardian` #4a5b6c).
   The class def carries the numbers a later meta tree may change: `hp`, `grudgeStart` 0, `grudgeMax` 10, `thornsFade` 1,
   `thornsMax` 5 (v1.30.1; 4 before; v1.31.0: Hit Back 3 a Grudge, was 2). **Grudge** (`f.grudge`, 0 each fight; v1.30.1): +1 for each foe hit that reaches you (`D.GTUNE.grudgeHit`), +2 instead when it gets past block (`grudgePast`) in `D.endTurn`, cap
   `D.grudgeMax` (Old Scar 15); none from a Mute move, none spent while Mute (`grudgeUse`). **Thorns** (`f.thorns`): each foe hit
@@ -385,6 +385,21 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.SPLIT_OLD`), High Arrow (total 9+: hit `D.DUO.high` 4 three times), Forked Arrow (odd: deal die +3 through Guard),
   Moon Charm (1-4: deal die, Shock +1 for Arc this turn; +: +1), Twin Daggers (1-3: deal die +2, Fury +1, twice a turn),
   Bramble Wall (5-6: block die, Thorns stop fading, `f.tkeep`; was Thorns +1). Never-meet twin with flavour: Cloak (block die +2, foe Weak 1).
+- **v1.37.0** (GitHub issues #5 and #7). **Fury**: +1 for every foe hit that reaches you, blocked or not (`took` in
+  `foeMove`; a Duck, Mirror, stun or Mute move gives none), max 3 as before. **Guardian kit**: Spite Strike (`sstrike`) in place
+  of the Cleaver (1-4: spend all Grudge, deal `D.GTUNE.sstrike` 2 each; +: 1-5); Hit Back stays the rare 3 each. **Foe Weak
+  stacks** in turns (`addWeak` / `weakFoe`, `D.WEAK_MAX` 6; every source adds, it was the longer of two), still 1 less a hit,
+  -1 after each foe move, the `Weak N` chip. Archer pool (`D.APOOL`, appended): Snag Shot (`snag`, 1-3: Weak +2; +: +3), Prey
+  Shot (`prey`, 4-6: deal die, +2 if Weak; +: 3-6), Wear Down (`wear`, any: deal 1 a Weak turn, then Weak -2; +: +2), Burr Arrow
+  (`burr`, 1-2: Weak +1, `f.pin`: the next attack hits once fewer, 1 at least, so it is no Duck twin; +: 1-3; `Burr` chip).
+  Scout's Lens (`lens`, Archer rules 3 draws `D.AART_IDS3`, in the Lantern's place): the bow and Archer attack cards +1 a hit
+  to a Weak foe (`f.lens` in `hitSize`). Archer tree B tier 2: First Snare (`a-qd`, was Deep Duck; `startWeak` 1). Name check:
+  Hamstring (WoW) -> Snag Shot, Bleed Out (Flesh and Blood) -> Wear Down, Pin Down (Divinity, Guild Wars) -> Burr Arrow,
+  Hunter's Eye (Borderlands 3) -> Scout's Lens. Hex Touch makes YOU Weak (player Weak does not stack), so it is not a source.
+  Tuning (bot, 200 codes): with Weak alone the four cards were duds for the bot (Archer L0 empty 44 -> 34 on average), so
+  each hits too (`D.TUNE` snagAdd 1, preyAdd 2 / prey 3, wear 2 a Weak turn + the die, burrAdd 1; average 42). Spite Strike
+  made the Tower and Spiked Shield much stronger and the Grudge Mace the weakest Guardian weapon, so the Mace deals its Grudge
+  x1.5 (`D.GTUNE.maceX` 0.5, round down).
 
 ## Files
 

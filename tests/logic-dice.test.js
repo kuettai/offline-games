@@ -927,7 +927,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', true, 3, 2300, 36], ['RL-12345', false, 3, 1750, 72], ['RF-261204', false, 3, 1770, 52], ['R3S-48213', false, 1, 736, 13]];   // v1.33.0 (weapon-, new rewards); before: v1.31.0 / v1.32.0 numbers
+const PINNED_V122 = [['RS-48213', true, 3, 2300, 36], ['RL-12345', false, 3, 1750, 69], ['RF-261204', false, 3, 1770, 52], ['R3S-48213', false, 1, 736, 13]];   // v1.33.0 (weapon-, new rewards); before: v1.31.0 / v1.32.0 numbers   // v1.37.0: RL- 72 -> 69 turns (Fury from blocked hits)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1216,7 +1216,7 @@ test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before;
   assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
   const s = fightOn('RAS-48213'); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = 4;
   D.place(s, 0, 0);
-  assert.deepEqual(s.offer, [{ t: 'gear', id: 'quick' }, { t: 'gear', id: 'fieldkit' }, { t: 'reroll' }], 'RAS-48213: first reward pinned');
+  assert.deepEqual(s.offer, [{ t: 'gear', id: 'quick' }, { t: 'gear', id: 'snag' }, { t: 'reroll' }], 'RAS-48213: first reward pinned (v1.37.0: Snag Shot; was Field Kit)');
   // v1.33.0: the new shared two-dice / split cards (Heave, Twin Luck, Field Kit) are in both pools, as Herbs is.
   for (const id of D.APOOL.concat(D.ARARE)) assert.ok(D.CARDS[id] && !D.POOL.includes(id) || ['herbs', 'blow2', 'luck2', 'fieldkit'].includes(id), id);
   assert.equal(D.cardCls('sword'), 'warrior'); assert.equal(D.cardCls('hammer'), 'warrior'); assert.equal(D.cardCls('sling'), 'archer');
@@ -1296,6 +1296,8 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     'taunt': 'def+atk', 'taunt+': 'def+atk', 'bramble': 'def+atk', 'bramble+': 'def+atk',
     // v1.30.0 Mage
     'flame': 'def+atk', 'flame+': 'def+atk',
+    // v1.37.0 Archer Weak cards
+    'snag': 'atk+def', 'snag+': 'atk+def', 'burr': 'atk+def', 'burr+': 'atk+def',
     // v1.33.0 split and two-dice cards
     'forkaxe': 'atk+def', 'forkaxe+': 'atk+def', 'horn': 'util+def', 'horn+': 'util+def', 'lowwall': 'def+atk', 'lowwall+': 'def+atk',
     'spikebash': 'atk+def', 'spikebash+': 'atk+def', 'focus': 'util+def', 'focus+': 'util+def' });
@@ -1394,7 +1396,7 @@ function codePrint(D, prefix, lvls, camps, undo) {
 }
 // v1.31.0: guard and traits (and less gold) changed what every code makes. The v1.24.0 numbers were S/D/L [442325263, 4127031095],
 // F [1653824927, 1849982595], bows [2444076932, 3253537474]. The Crossbow differs from the other bows now: it goes through guard.
-const V124_PRINT = { '': [1506506807, 838138203], S: [1506506807, 838138203], D: [1506506807, 838138203], L: [1506506807, 838138203], F: [2309673077, 1860591212], AS: [2363820338, 276432906], AL: [2363820338, 276432906], AX: [2030500252, 1573251519], AA: [2363820338, 276432906] };   // v1.35.0 numbers (Herbs+, boss / elite heal)
+const V124_PRINT = { '': [1506506807, 838138203], S: [1506506807, 838138203], D: [1506506807, 838138203], L: [1506506807, 838138203], F: [2309673077, 1860591212], AS: [802434922, 3946138100], AL: [802434922, 3946138100], AX: [3275514012, 3105309064], AA: [802434922, 3946138100] };   // v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
   for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
@@ -1543,18 +1545,20 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
   assert.deepEqual(D.gearOrder(g), [0, 3, 2, 1, 4]);
 });
 
-test('v1.25.0 Fury (Warrior, rules 2): +1 a hit past your block, at most 3, used by the next attack card, 0 each fight', () => {
+test('v1.25.0 Fury (Warrior, rules 2): +1 a hit (v1.37.0: blocked or not), at most 3, used by the next attack card, 0 each fight', () => {
   const at = (code, foe, step) => { const s = fightAt(code, [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 99; s.fight.pBlock = 0; s.fight.add = 0; return s; };
-  // Cave Bat 2 x 2: each hit that gets through counts; a blocked hit does not.
+  // Cave Bat 2 x 2: each hit on you counts. v1.37.0 (issue #5): blocked or not (was: only hits past your block).
   let s = at('RS-48213', 'bat', 0);
   assert.ok(s.fight.furyOk && s.fight.fury === 0);
   let ev = D.endTurn(s);
   assert.equal(s.fight.fury, 2, 'two hits through: +2');
   assert.deepEqual(ev.filter((e) => e.k === 'furyup'), [{ k: 'furyup', n: 2, total: 2 }]);
   s = at('RS-48213', 'bat', 0); s.fight.pBlock = 2; D.endTurn(s);
-  assert.equal(s.fight.fury, 1, 'block 2 stops the first hit: +1');
+  assert.equal(s.fight.fury, 2, 'v1.37.0: block 2 stops the first hit, still +2');
   s = at('RS-48213', 'bat', 0); s.fight.pBlock = 4; D.endTurn(s);
-  assert.equal(s.fight.fury, 0, 'all blocked: no Fury');
+  assert.equal(s.fight.fury, 2, 'v1.37.0: all blocked, still +2');
+  s = at('RS-48213', 'bat', 0); s.fight.evade = true; D.endTurn(s);
+  assert.equal(s.fight.fury, 1, 'v1.37.0: a Duck stops one hit: +1');
   s = at('RS-48213', 'bat', 0); s.fight.dodge = true; D.endTurn(s);
   assert.equal(s.fight.fury, 0, 'dodged: no Fury');
   // Cap 3.
@@ -2274,7 +2278,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [1301077621, 3740884796], GS: [1301077621, 3740884796], GM: [649955396, 3929087806], GB: [649955396, 3929087806] };   // v1.35.0 numbers
+const GUARD_PRINT = { GT: [2852059823, 2680573394], GS: [2852059823, 2680573394], GM: [2399998542, 1038654774], GB: [2399998542, 1038654774] };   // v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2311,7 +2315,7 @@ test('v1.28.0 Guardian start: 28 health, weapon locked first, kit, class numbers
   const k = D.cls('guardian');
   assert.deepEqual([k.hp, k.open, k.openCls, k.grudgeStart, k.grudgeMax, k.thornsFade, k.thornsMax], [28, 0, 'mage', 0, 10, 1, 5]);
   const s = D.newRun('RGS-48213');
-  assert.deepEqual(s.gear.map((g) => g.id), ['spiked', 'shield', 'taunt', 'cleaver']);
+  assert.deepEqual(s.gear.map((g) => g.id), ['spiked', 'shield', 'taunt', 'sstrike']);
   assert.equal(s.hp, 28); assert.ok(D.locked(s, 0)); assert.deepEqual(s.arts, []);
   assert.deepEqual(D.newRun('RGT-48213').arts, ['plate'], 'Heavy Plate comes with the Tower Shield');
   for (const c of ['RGM-48213', 'RGB-48213']) assert.deepEqual(D.newRun(c).arts, []);
@@ -2395,11 +2399,11 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
   s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[1], 5], 'Spiked+ (v1.30.1): block 1, Thorns 3 +2');
   s.gear[0].up = 2; s.fight.uses = {}; assert.equal(D.why(s, 0, 0), '', 'Spiked++: takes 1-4');
-  // Grudge Mace: the die + all your Grudge, Grudge to 0.
+  // Grudge Mace: the die + all your Grudge (v1.37.0: x1.5, round down), Grudge to 0.
   s = guardAt('RGM-48213', [4, 1, 6]); s.fight.grudge = 6;
-  assert.equal(D.preview(s, 0, 0), 'Deal 10 (Grudge 6)');
+  assert.equal(D.preview(s, 0, 0), 'Deal 13 (Grudge 6)');   // v1.37.0: 4 + 6 x1.5 (was 10)
   r = D.place(s, 0, 0);
-  assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [10, 0]);
+  assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [13, 0]);
   s.fight.uses = {};
   assert.match(D.why(s, 1, 0), /takes a 2\+/);
   s.gear[0].up = 2; s.fight.grudge = 1; const h = s.fight.hp; D.place(s, 1, 0);
@@ -2517,7 +2521,7 @@ test('v1.28.0 balance: bot over 30 codes per Guardian weapon (L0), in reach of t
   for (const w of D.SHIELDS) {
     const r = sim(30, 0, 0, 'G' + w.ch);   // 30 codes: Guardian fights run long
     console.log('Guardian ' + w.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 0 && r.winPct <= 50, w.name + ': ' + r.winPct);
+    assert.ok(r.winPct >= 0 && r.winPct <= 60, w.name + ': ' + r.winPct);   // v1.37.0: 60 (was 50); Spite Strike in the kit (200 codes: Tower 48, Spiked 54)
   }
 });
 
@@ -3690,4 +3694,84 @@ test('v1.35.0 other heals cut: Siphon 1 (+2), Fang 1 (+2), Field Kit half, Wolf 
   assert.equal(D.offerText({ t: 'meal' }).text, 'Heal 8.');
   ['w-wind', 'a-wind', 'm-wind', 'g-wind'].forEach((id) => assert.equal(M.node(id).fx.winHeal, 1));
   assert.equal(M.node('up').fx.wind, 0.4);
+});
+
+// ---- v1.37.0 (issues #5 and #7) ----
+test('v1.37.0 Fury (#5): +1 for every foe hit on you, blocked or not; max 3; Mute and a Duck still stop it', () => {
+  const at = (foe, step) => { const s = fightAt('RSN-48213', [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 99; s.fight.add = 0; s.fight.pBlock = 0; return s; };
+  let s = at('bat', 0); s.fight.pBlock = 20; const hp = s.hp; D.endTurn(s);
+  assert.equal(s.hp, hp, 'all blocked'); assert.equal(s.fight.fury, 2, 'two blocked hits: +2');
+  s = at('bat', 0); s.fight.fury = 2; s.fight.pBlock = 20; D.endTurn(s); assert.equal(s.fight.fury, 3, 'max 3');
+  s = at('bat', 0); s.fight.evade = true; s.fight.pBlock = 20; D.endTurn(s); assert.equal(s.fight.fury, 1, 'a Duck: that hit gives none');
+  s = at('bat', 0); s.fight.stun = true; D.endTurn(s); assert.equal(s.fight.fury, 0, 'no attack, no Fury');
+  // Used by the next attack, then 0.
+  s = at('rat', 0); s.fight.fury = 2; D.place(s, 0, 0); assert.equal(s.fight.fury, 0);
+});
+
+test('v1.37.0 Spite Strike (#5): the Guardian kit spender (1-4: spend all Grudge, 2 each); Hit Back stays 3 each', () => {
+  assert.deepEqual(D.cls('guardian').kit, ['shield', 'taunt', 'sstrike']);
+  assert.equal(D.CARDS.sstrike.name, 'Spite Strike'); assert.equal(D.cardCls('sstrike'), 'guardian');
+  assert.deepEqual(D.cls('warrior').kit, ['shield', 'cleaver', 'torch'], 'the Warrior keeps the Cleaver');
+  let s = guardAt('RGS-48213', [4, 5]); s.fight.grudge = 5;
+  const c = gi(s, 'sstrike');
+  assert.ok(D.why(s, 1, c), '5 does not fit');
+  D.place(s, 0, c); assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [10, 0], '2 x 5, Grudge 0');
+  s = guardAt('RGS-48213', [4]); s.fight.grudge = 5; s.fight.mute = 1; D.place(s, 0, gi(s, 'sstrike'));
+  assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [0, 5], 'Mute: none spent');
+  s = guardAt('RGS-48213', [5]); s.gear[gi(s, 'sstrike')].up = true; s.fight.grudge = 3; D.place(s, 0, gi(s, 'sstrike'));
+  assert.equal(99 - s.fight.hp, 6, '+: takes a 5');
+  s = guardAt('RGS-48213', [2]); s.fight.grudge = 5; D.place(s, 0, addCard(s, 'retaliate')); assert.equal(99 - s.fight.hp, 15, 'Hit Back 3 each');
+});
+
+test('v1.37.0 foe Weak (#7): stacks in turns, max 6; every source adds; 1 less a hit; drops 1 a foe move', () => {
+  assert.equal(D.WEAK_MAX, 6);
+  let s = fightAt('RASN-48213', [1, 1, 1, 1], 'rat', 1); s.hp = s.maxHp = 99; s.fight.add = 0;
+  D.place(s, 0, gi(s, 'trap')); assert.equal(s.fight.fweak, 2, 'Trap 1: Weak 2');
+  s.fight.fweak = 5; s.fight.cd = {}; s.fight.uses = {}; D.place(s, 1, gi(s, 'trap')); assert.equal(s.fight.fweak, 6, 'adds, but 6 at most');
+  const hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 2, 'Bite 3 - 1: no extra'); assert.equal(s.fight.fweak, 5, 'drops 1 a foe move');
+  // Sap (Mage) adds too.
+  const m = fightAt('RMO-48213', [4, 4, 4, 4]); m.fight.fweak = 3; m.fight.mana = 9; m.gear.push({ id: 'hex', up: false });
+  D.cast(m, m.gear.length - 1); assert.equal(m.fight.fweak, 5, 'Sap 2 on top of 3');
+  // Intent shows 1 less.
+  s = fightAt('RASN-48213', [3], 'rat', 1); s.fight.add = 0; s.fight.fweak = 4; assert.equal(D.intent(s.fight).n, 2);
+});
+
+test('v1.37.0 Archer Weak cards (#7): Snag Shot, Prey Shot, Wear Down, Burr Arrow; names; in the Archer pool', () => {
+  assert.deepEqual(['snag', 'prey', 'wear', 'burr'].map((id) => D.CARDS[id].name), ['Snag Shot', 'Prey Shot', 'Wear Down', 'Burr Arrow']);
+  for (const id of ['snag', 'prey', 'wear', 'burr']) { assert.ok(D.APOOL.indexOf(id) >= 0, id); assert.equal(D.cardCls(id), 'archer', id); }
+  const at = (dice, foe, step) => { const s = fightAt('RASN-48213', dice, foe, step); s.hp = s.maxHp = 99; s.fight.add = 0; return s; };
+  // Snag Shot 1-3: deal the die +1, Weak +2 (+: +3).
+  let s = at([3, 4]); const sn = addCard(s, 'snag');
+  assert.ok(D.why(s, 1, sn), 'Snag Shot takes 1-3');
+  D.place(s, 0, sn); assert.deepEqual([99 - s.fight.hp, s.fight.fweak], [4, 2]);
+  s = at([1]); D.place(s, 0, addCard(s, 'snag', true)); assert.equal(s.fight.fweak, 3, '+: Weak +3');
+  // Prey Shot 4-6: the die +2, 3 more on a Weak foe.
+  s = at([5, 5]); const pr = addCard(s, 'prey');
+  assert.ok(D.why(s, 0, pr) === '' || !D.why(s, 0, pr));
+  D.place(s, 0, pr); assert.equal(99 - s.fight.hp, 7, 'not Weak: the die +2');
+  s.fight.fweak = 1; s.fight.uses = {}; D.place(s, 1, pr); assert.equal(99 - s.fight.hp, 7 + 10, 'Weak: 3 more');
+  // Wear Down, any die: the die + 2 a Weak turn, then Weak -2 (not below 0).
+  s = at([6]); s.fight.fweak = 5; D.place(s, 0, addCard(s, 'wear')); assert.deepEqual([99 - s.fight.hp, s.fight.fweak], [16, 3]);
+  s = at([2]); s.fight.fweak = 1; D.place(s, 0, addCard(s, 'wear', true)); assert.deepEqual([99 - s.fight.hp, s.fight.fweak], [6, 0], '+: 2 more');
+  // Burr Arrow 1-2: the die +1, Weak +1, the next attack hits once fewer (1 at least), then it is gone.
+  s = at([2, 1], 'bat', 0); const bu = addCard(s, 'burr');
+  D.place(s, 0, bu); assert.deepEqual([99 - s.fight.hp, s.fight.fweak], [3, 1]); assert.equal(D.intent(s.fight).x, 1); assert.match(D.intentText(s.fight), /\(Burr\)/);
+  let hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 1, 'one Bite 2 - Weak 1'); assert.ok(!s.fight.pin, 'used');
+  s = at([1], 'rat', 1); D.place(s, 0, addCard(s, 'burr')); assert.equal(D.intent(s.fight).x, 1, 'a single hit stays');
+  hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 2);
+  // Grudge Mace (v1.37.0): the die + Grudge x1.5, round down, so it stays the best Grudge weapon next to Spite Strike.
+  const g = guardAt('RGM-48213', [4]); g.gear[0].dn = false; g.fight.grudge = 5; D.place(g, 0, 0); assert.equal(99 - g.fight.hp, 4 + 7);
+});
+
+test("v1.37.0 Scout's Lens (Archer rare artifact) and First Snare (Archer tree B)", () => {
+  assert.equal(D.ARTS.lens.name, 'Scout\u2019s Lens');
+  assert.deepEqual(D.AART_IDS3, D.ART_IDS3.map((id) => (id === 'lantern' ? 'lens' : id)), 'in the Lantern\u2019s place');
+  assert.ok(D.ART_IDS3.indexOf('lens') < 0 && D.GART_IDS3.indexOf('lens') < 0 && D.MART_IDS3.indexOf('lens') < 0, 'only the Archer');
+  const at = (dice) => { const s = fightAt('RASN-48213', dice); s.arts.push('lens'); return s; };
+  let s = at([3]); D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 3, 'not Weak: no bonus');
+  s = at([3]); s.fight.fweak = 2; D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 4, 'bow +1 to a Weak foe');
+  s = at([2]); s.fight.fweak = 2; D.place(s, 0, addCard(s, 'quick')); assert.equal(99 - s.fight.hp, (2 + 3 + 1) * 2, 'each hit +1');
+  // Not for another class.
+  const w = fightAt('RSN-48213', [3]); w.arts.push('lens'); w.fight.fweak = 2; D.place(w, 0, 0); assert.equal(99 - w.fight.hp, 3, 'not the Archer');
+  assert.equal(M.node('a-qd').name, 'First Snare'); assert.deepEqual(M.node('a-qd').fx, { startWeak: 1 });
 });

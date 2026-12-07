@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.36.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.37.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.37.0', date: '2026-12-07', items: [
+      'Pip Climb Warrior: every foe hit on you gives Fury +1, blocked or not. Still 3 at most.',
+      'Pip Climb Guardian: Spite Strike replaces the Cleaver. It takes 1\u20134: spend all your Grudge, deal 2 for each. The Grudge Mace deals your Grudge \u00d71.5.',
+      'Pip Climb: Weak on a foe adds up now, 6 turns at most. Each of its hits still deals 1 less.',
+      'Pip Climb Archer: new cards Snag Shot, Prey Shot, Wear Down and Burr Arrow. A new artifact, Scout\u2019s Lens.',
+      'Pip Climb Archer tree: First Snare (was Deep Duck). Each fight starts with the foe Weak 1.'
+    ] },
     { version: 'v1.36.0', date: '2026-12-07', items: [
       'Pip Climb: fewer look-alike cards. Hide Coat takes odd dice: block +1, Grudge +1. Bramble Wall 5\u20136: Thorns stop fading.',
       'Pip Climb Archer: Smoke Bomb takes 1\u20132. Mark (4+): your next hit deals double. High Arrow hits 4, three times.',

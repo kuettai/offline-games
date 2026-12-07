@@ -34,7 +34,7 @@ function value(s) {
 // Hold Fast (the block that will stay), Unbreakable (the damage it stops).
 function guardian(s, f, it) {
   const hit = it.k === 'hit' && !it.stun && !f.dodge;
-  const spend = s.gear.some((g) => g.id === 'mace' || g.id === 'retaliate') ? 0.7 : s.gear.some((g) => g.id === 'spite') ? 0.35 : 0;
+  const spend = s.gear.some((g) => g.id === 'mace' || g.id === 'retaliate') ? 0.7 : s.gear.some((g) => g.id === 'sstrike') ? 0.5 : s.gear.some((g) => g.id === 'spite') ? 0.35 : 0;   // v1.37.0 Spite Strike (2 a Grudge)
   const hits = hit ? it.x : 0, thornsNow = Math.min(f.hp, (f.thorns || 0) * hits);
   // Thorns left after this move still count a little (they fade by 1).
   // v1.36.0 Bramble Wall: Thorns that stop fading are worth a few more moves.
@@ -57,6 +57,7 @@ function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
   return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
+    (f.pin && hit && it.x >= 2 ? it.n * 0.9 : 0) +   // v1.37.0 Burr Arrow: a hit it stops
     (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.markX ? 4 : 0) +   // v1.36.0 Mark: the next hit doubled (about 4)
  (f.mark2 ? f.mark2.n * f.mark2.k * 0.9 : 0) + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);   // v1.33.0 Mark (even): 2 hits
 }

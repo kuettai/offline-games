@@ -83,7 +83,7 @@
     { id: 'a-trap', tree: 'archer', br: 'B', tier: 1, name: 'Long Trap', cost: 15, req: ['a-duck'], fx: { trap: 1 }, text: 'Trap: the foe is Weak 1 turn longer.' },
     { id: 'a-art', tree: 'archer', br: 'B', tier: 1, name: 'Prism Call', cost: 10, req: ['a-trap'], fx: { art: 1 }, text: 'Prism Quiver shows up more often (an extra pick).' },
     { id: 'a-hp', tree: 'archer', br: 'B', tier: 1, name: 'Light Boots', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
-    { id: 'a-qd', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'Deep Duck', cost: 10, req: ['a-hp'], fx: { duck: 1 }, text: 'Duck blocks 1 more again.' },
+    { id: 'a-qd', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'First Snare', cost: 10, req: ['a-hp'], fx: { startWeak: 1 }, text: 'Each fight starts with the foe Weak 1.' },   // v1.37.0 (issue #7): was Deep Duck (Duck blocks 1 more again); id kept for saves
     { id: 'a-qt', tree: 'archer', br: 'B', tier: 2, pick: 'a-b', name: 'Quick Trap', cost: 10, req: ['a-hp'], fx: { trapCool: 1, trap: 1 }, text: 'Trap rests 1 turn less and lasts 1 turn longer.' },
     { id: 'a-wind', tree: 'archer', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['a-qd', 'a-qt'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
     // Mage

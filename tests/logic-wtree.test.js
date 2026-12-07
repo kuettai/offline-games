@@ -414,8 +414,8 @@ test('v1.32.0 Spiked Shield: Long Spikes, Deep Spikes, Sting Back, Iron Briar; W
 
 test('v1.32.0 Grudge Mace: Long Grudge, Keep Some, Heavy Head, Rage Start; Iron Cap, Stun Blow, Brace Swing, Second Swing', () => {
   let s = at('mace', [n('mace', 'a1')], []); assert.equal(D.grudgeMax(s), D.cls('guardian').grudgeMax + fx('mace-a1', 'grudgeMax'));
-  s = at('mace', [n('mace', 'a1'), n('mace', 'ax')], [2]); s.fight.grudge = 7; put(s, 0); assert.equal(s.fight.grudge, 3); assert.equal(dealt(s), 9);
-  s = at('mace', [n('mace', 'a1'), n('mace', 'ay')], [2]); s.fight.grudge = 7; put(s, 0); assert.equal(dealt(s), 2 + 7 + 3);
+  s = at('mace', [n('mace', 'a1'), n('mace', 'ax')], [2]); s.fight.grudge = 7; put(s, 0); assert.equal(s.fight.grudge, 3); assert.equal(dealt(s), 9 + Math.floor(7 * D.GTUNE.maceX));   // v1.37.0 Grudge x1.5
+  s = at('mace', [n('mace', 'a1'), n('mace', 'ay')], [2]); s.fight.grudge = 7; put(s, 0); assert.equal(dealt(s), 2 + 7 + 3 + Math.floor(7 * D.GTUNE.maceX));
   const g = M.apply(D.newRun('RGM-48213'), path('mace', 'a', 'x')); D.enter(g, 0); assert.equal(g.fight.grudge, D.cls('guardian').grudgeStart + fx('mace-a3', 'gstart'));
   const add = 0;
   s = at('mace', [n('mace', 'b1')], [6]); put(s, 0); assert.equal(dealt(s), 6 + fx('mace-b1', 'six'));
@@ -448,14 +448,14 @@ test('v1.32.0 class trees: Warrior (Rage Guard, Short Fuse, Simmer, Thick Skin, 
   s = at('sword', ['w-hp', 'w-cl', 'w-wind'], [6], { hp: 1 }); s.hp = 50; s.fight.hp = 1; put(s, 0); assert.equal(s.hp, 50 + D.WIN_HEAL + M.node('w-wind').fx.winHeal);   // v1.35.0: a win heals nothing, Catch Breath 1
 });
 
-test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots, Deep Duck, Quick Trap, Catch Breath)', () => {
+test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots, First Snare, Quick Trap, Catch Breath)', () => {
   let s = at('short', ['a-aim', 'a-up'], [4, 2]); D.aim(s, 0); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   assert.deepEqual(s.fight.dice.filter((x) => x.aim).map((x) => x.v), [5]);
   s = at('short', ['a-aim', 'a-two'], [4, 3, 2, 1]); D.aim(s, 0); D.aim(s, 1); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 6, on: -1 }); const k = s.fight.dice.length;
   assert.ok(D.aim(s, k - 1)); assert.ok(D.aim(s, k - 2));   // a 2nd Aim again this turn
   s = at('short', ['a-aim', 'a-up', 'a-cap'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 6 + 2);
-  s = at('short', ['a-duck', 'a-hp', 'a-qd'], [6]); put(s, 0, 'dodge'); assert.equal(s.fight.pBlock, 2);   // Low Duck 1 + Deep Duck 1
+  s = at('short', ['a-duck', 'a-hp', 'a-qd'], [6]); assert.equal(s.fight.fweak, 1, 'v1.37.0 First Snare (was Deep Duck): the foe starts Weak 1'); put(s, 0, 'dodge'); assert.equal(s.fight.pBlock, 1);   // Low Duck 1
   s = at('short', ['a-hp', 'a-qt'], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 2);
   s = at('short', [], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 3);
 });

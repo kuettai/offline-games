@@ -896,7 +896,7 @@ async function drag(page, from, to) {
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
     await page.waitForSelector('#pick.on');
     const offer = await S();
-    const archerIds = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked'];   // v1.33.0 + shared and Archer two-dice / split cards
+    const archerIds = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked', 'snag', 'prey', 'wear', 'burr'];   // v1.33.0 + shared and Archer two-dice / split cards; v1.37.0 + the Weak cards
     check(offer.offer.filter((o) => o.t === 'gear').every((o) => archerIds.includes(o.id)) && offer.offer.some((o) => o.t === 'gear'), 'an Archer fight offers Archer cards: ' + offer.offer.map((o) => o.id || o.t).join(','));
     await shot('dice-4-archer-reward-light-390');
     check(await page.$$eval('#picks .pick', (x) => x.every((e) => { const t = e.querySelector('svg').dataset.tint; return !t || t === 'archer'; })), 'reward picks: Archer cards tinted green, others ink');

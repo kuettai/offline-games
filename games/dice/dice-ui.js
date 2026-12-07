@@ -576,7 +576,7 @@
         var gx = D.grudgeMax(s);
         $('me-grudgebar').style.width = Math.round(100 * f.grudge / gx) + '%';
         $('me-grudge-n').innerHTML = '<b>' + f.grudge + '</b> / ' + gx;
-        $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Grudge Mace and Hit Back spend it');
+        $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it');
       }
       if (mage) {
         $('me-manabar').style.width = Math.round(100 * f.mana / D.manaMax(f)) + '%';
@@ -685,6 +685,7 @@
     $('foe-fx').innerHTML = (f.block ? '<span class="fx-chip guard">Guard ' + f.block + '</span>' : '') + (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
       (f.fweak ? '<span class="fx-chip fweak" title="Weak: its hits deal 1 less" aria-label="Foe Weak ' + f.fweak + ': its hits deal 1 less">' + ic('weak') + 'Weak ' + f.fweak + '</span>' : '') +
+      (f.pin ? '<span class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
       (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
       (f.chill ? '<span class="fx-chip chill" title="Chill: each attack uses 1: a hit fewer, or 2 less" aria-label="Chill ' + f.chill + ' of ' + D.chillMax(s) + ': each of its attacks uses 1 and hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Chill ' + f.chill + '</span>' : '');
     var it = D.intent(f), iel = $('intent');
@@ -883,7 +884,7 @@
       say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
     } else if (first && s.cls === 'guardian' && !tipGSeen()) {
       setTipGSeen();
-      say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack.');
+      say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack. Spite Strike spends your Grudge.');
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
@@ -986,7 +987,8 @@
       else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
       else if (e.k === 'evade') words.push('Duck ready: one hit of the foe\u2019s next move misses.');
-      else if (e.k === 'trap') words.push((s.gear[c].id === 'trap' ? 'Trap! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.32.0: weapon trees make foes Weak too
+      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (s.gear[c].id === 'trap' ? 'Trap! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
+      else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');

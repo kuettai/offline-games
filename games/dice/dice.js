@@ -70,7 +70,8 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -3, towerThorns: 2, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5 };
+  D.GTUNE = { tower: -3, towerThorns: 2, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.5 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
   D.RULES_NOW = 3;
@@ -166,7 +167,7 @@
   D.SHIELDS = [
     { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22123 (1 at least), and Thorns +2. Comes with Heavy Plate: your attack cards deal 1 less.' },
     { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Block 1, and Thorns the die +1.' },
-    { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge (it goes to 0).' },
+    { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and half again (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
   ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
@@ -183,7 +184,7 @@
       rule: '18 health. 5 dice of 1\u20134. Dice in your well give mana; spells cost mana and take no die. No block: Aura stays between turns.' },
     // v1.28.0: opens with a run won as the Mage (openCls: the class whose wins count; open: the level).
     // grudgeStart, grudgeMax, thornsFade, thornsMax: named here so a later meta tree can change them.
-    { id: 'guardian', ch: 'G', name: 'Guardian', hp: 28, open: 0, openCls: 'mage', kit: ['shield', 'taunt', 'cleaver'], weapons: D.SHIELDS, grudge: true,
+    { id: 'guardian', ch: 'G', name: 'Guardian', hp: 28, open: 0, openCls: 'mage', kit: ['shield', 'taunt', 'sstrike'], weapons: D.SHIELDS, grudge: true,
       grudgeStart: 0, grudgeMax: 10, thornsFade: 1, thornsMax: 5,   // v1.30.1: 4 -> 5 (12 made the Guardian win 80-98%, tools/dice-sim.js)
       rule: '28 health. Grudge: each foe hit gives 1, or 2 if it gets past your block. Thorns hit back each time the foe hits you.' }
   ];
@@ -216,7 +217,7 @@
   function grudgeUse(f) { return f.grudge != null && !(f.mute > 0) ? f.grudge : 0; }
   function thornsEv(f, n, ev) { var a = addThorns(f, n); ev.push({ k: 'thorns', n: a, total: f.thorns }); }
   // Fury (v1.25.0): the Warrior's class skill, rules 2 codes only (R-/R3-/RZ- codes play as before).
-  // Each foe hit that gets past your block gives +1, at most 3; your next attack card adds it.
+  // Each foe hit on you gives +1 (v1.37.0: blocked or not), at most 3; your next attack card adds it.
   D.FURY_MAX = 3;
   // v1.29.0 hero tree hooks. s.tree: the run's perks, s.thr: its threats (dice-meta.js); null = none, and then
   // every rule below plays as before. Perks and threats change numbers only: never a map, a foe or a die.
@@ -355,7 +356,7 @@
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
     tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22123, Thorns +2', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22122, Thorns +2' } },
     spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Block 1, Thorns {v}+1', dn: { add: -1, text: 'Block 1, Thorns {v}' },  up: { add: 1, text: 'Block 1, Thorns {v}+2' }, up2: { need: [1, 4] } },
-    mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + all your Grudge', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + all your Grudge' } },
+    mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + your Grudge \u00d71.5', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + your Grudge \u00d71.5' } },
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', dn: { add: -1, text: 'Block {v}, then deal your block \u22121. Half of it is used up' },  up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
     // Taunt (kit): the foe's next move is an attack. A Guard, Roar, Brew or Hex turns into its first attack (no status).
     // Rests 2 turns (D.COOL): a Taunt every turn made the Guardian win 80-90% (tools/dice-sim.js).
@@ -365,6 +366,14 @@
     hide:     { name: 'Hide Coat', icon: 'hide', kind: 'def', need: 'odd', text: 'Block {v}+1, Grudge +1', up: { add: 1, text: 'Block {v}+2, Grudge +1' } },   // v1.36.0 (#4): was Buckler's twin (4-6: block +1)
     hold:     { name: 'Hold Fast', icon: 'hold', kind: 'def', need: [4, 6], sx: [1, 5], lines: ['4\u20135: block 3; up to 6 block you keep stays', 'A 6: block 5; up to 3 block you keep stays'], up: { need: [3, 6], lines: ['3\u20135: block 3; up to 6 block you keep stays', 'A 6: block 5; up to 3 block you keep stays'] } },
     spite:    { name: 'Get Even', icon: 'spite', kind: 'atk', need: [1, 4], sx: [1, 2], lines: ['1\u20132: deal {v} + half your Grudge (you keep it)', '3\u20134: deal {v}+2, Grudge +2'], up: { add: 1, lines: ['1\u20132: deal {v}+1 + half your Grudge (you keep it)', '3\u20134: deal {v}+3, Grudge +2'] } },
+    // v1.37.0 (issue #5): Spite Strike, the Guardian's kit spender in place of the Cleaver (Hit Back stays the rarer, stronger one).
+    sstrike:  { name: 'Spite Strike', icon: 'sstrike', kind: 'atk', need: [1, 4], text: 'Spend all Grudge: deal 2 for each', up: { need: [1, 5] } },
+    // v1.37.0 (issue #7) Archer Weak cards. Shown names after the name check: Snag Shot (design: Hamstring, a WoW
+    // skill), Wear Down (design: Bleed Out, a Flesh and Blood card), Burr Arrow (design: Pin Down, a Divinity and Guild Wars skill).
+    snag:     { name: 'Snag Shot', icon: 'snag', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Deal {v}+1, foe Weak +2', up: { add: 1, text: 'Deal {v}+1, foe Weak +3' } },
+    prey:     { name: 'Prey Shot', icon: 'prey', kind: 'atk', need: [4, 6], text: 'Deal {v}+2, 3 more if the foe is Weak', up: { need: [3, 6] } },
+    wear:     { name: 'Wear Down', icon: 'wear', kind: 'atk', need: [1, 6], text: 'Deal {v} + 2 for each foe Weak, then Weak \u22122', up: { add: 2, text: 'Deal {v}+2 + 2 for each foe Weak, then Weak \u22122' } },
+    burr:     { name: 'Burr Arrow', icon: 'burr', kind: 'atk', types: ['atk', 'def'], need: [1, 2], text: 'Deal {v}+1, foe Weak +1, its next attack hits once fewer', up: { need: [1, 3] } },
     retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 3 for each', up: { need: [1, 6] } },
     bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], sx: [1, 4], lines: ['3\u20134: block {v}, Thorns +3', '5\u20136: block {v}, Thorns stop fading'], up: { add: 1, lines: ['3\u20134: block {v}, Thorns +4', '5\u20136: block {v}+1, Thorns stop fading'] } },   // v1.36.0 (#4): 5-6 was block it, Thorns +1 (Tower's twin)
     unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } },
@@ -418,8 +427,12 @@
   // the Archer rare gear (not upgraded); an elite gives it upgraded. Warrior runs are unchanged.
   // Archer reward numbers (tuned with tools/dice-sim.js): extra damage a hit (Quick Shot, Fire Arrow),
   // extra block (Cloak), Mark's bonus, Sling Stone's damage.
-  D.TUNE = { quick: 3, fire: 3, cloak: 2, mark: 4, sling: 1, volley: 4, dagger: 2, moon: 0 };   // v1.36.0 dagger: Twin Daggers' +; moon: Moon Charm's hit +
-  D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked'];
+  D.TUNE = { quick: 3, fire: 3, cloak: 2, mark: 4, sling: 1, volley: 4, dagger: 2, moon: 0, snag: 2, snagAdd: 1, prey: 3, preyAdd: 2, wear: 2, wearCut: 2, burrAdd: 1, lens: 1 };   // v1.36.0 dagger: Twin Daggers' +; moon: Moon Charm's hit +
+  // v1.37.0 Weak cards (issue #7): Snag Shot Weak +snag, deals the die +snagAdd; Prey Shot the die +preyAdd, +prey more on a Weak foe; Wear Down
+  // the die + wear a Weak turn, then Weak -wearCut; Burr Arrow the die +burrAdd. Bot tuning (200 codes): with Weak alone (the design) the
+  // four were duds for the bot and the Archer fell 7-17 points (L0 empty), so each one hits too.
+  D.WEAK_MAX = 6;           // v1.37.0: foe Weak stacks in turns up to this
+  D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked', 'snag', 'prey', 'wear', 'burr'];   // v1.37.0: + the Weak cards
   D.ARARE = ['volley', 'smoke', 'quiver', 'magic', 'higharrow'];
   // Mage runs (v1.26.0, APPEND ONLY): their own pools, like the Archer's (a keyed chest: rare, not upgraded).
   // v1.30.0: Barrier gone, Fire Coat and Cold Crack in; Jolt and Sap too (each well starts with other spells).
@@ -434,7 +447,7 @@
   D.cardCls = function (id) {
     if (D.SHARED.indexOf(id) >= 0 || !CARDS[id]) return '';
     if (id === 'eight' || id === 'stair' || id === 'forkaxe' || id === 'horn') return 'warrior';
-    if (isShield(id) || id === 'taunt' || D.GPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.GRARE.indexOf(id) >= 0) return 'guardian';
+    if (isShield(id) || id === 'taunt' || id === 'sstrike' || D.GPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.GRARE.indexOf(id) >= 0) return 'guardian';
     if (id === 'sigil' || id === 'moon') return 'mage';
     if (isBow(id) || D.CLASSES[1].kit.indexOf(id) >= 0 || D.APOOL.indexOf(id) >= 0 || D.ARARE.indexOf(id) >= 0) return 'archer';
     if (CARDS[id].spell || CARDS[id].well || id === 'focus') return 'mage';
@@ -587,6 +600,9 @@
     // v1.25.0 class artifacts (not in D.ART_IDS, so the seeded draws stay the same): see D.CLASS_ART.
     drum:     { name: 'Battle Drum', cls: 'warrior', text: 'Fury hits twice as hard: each stack is +2 (up to +6).' },
     prism:    { name: 'Prism Quiver', cls: 'archer', text: 'Your aimed die can go 1 up or 1 down when you use it.' },
+    // v1.37.0 (issue #7): only Archer runs (rules 3) draw it, in the Lantern's place (D.AART_IDS3). Design name Hunter's Eye
+    // (a Borderlands 3 skill).
+    lens:     { name: 'Scout\u2019s Lens', archer: true, text: 'Archer: your bow and Archer attack cards deal 1 more on each hit to a Weak foe.' },
     // v1.26.0 Mage: its class artifact (D.CLASS_ART) and two artifacts only Mage runs draw (D.MART_IDS).
     gem:      { name: 'Mana Pearl', cls: 'mage', text: 'Up to 5 mana you did not use carries on to the next fight.' },
     ink:      { name: 'Spell Ink', mage: true, text: 'Your first spell in each fight costs 1 less.' },
@@ -619,6 +635,8 @@
   // v1.26.0 rules 3 draws add Brace at the end (APPEND ONLY), so rules 1 and 2 codes draw as before.
   D.ART_IDS3 = D.ART_IDS.concat(['brace', 'pebble', 'early']);   // v1.33.0 + the dice artifacts
   D.MART_IDS3 = D.MART_IDS.concat(['brace', 'pebble', 'early']);
+  // v1.37.0 Archer draws (rules 3): the Lantern (no Torch, a dud) swapped for Scout's Lens, so the draws keep their places.
+  D.AART_IDS3 = D.ART_IDS3.map(function (id) { return id === 'lantern' ? 'lens' : id; });
   // v1.28.0 Guardian draws (always rules 3): the Lantern (no Torch) swapped for Bark Plate. Wolf Tooth and the
   // Oiled Edge (sword or bow) are its +5-health picks, so they show Old Scar until it is held.
   D.GART_IDS3 = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'bark' : id; }).concat(['brace', 'pebble', 'early']);
@@ -1018,6 +1036,7 @@
     // v1.29.0 tree: Fury at the start (Hot Blood), a tree re-roll (Lucky Roll); threats: hits +1, elites 3 block, Weak 1.
     if (f.furyOk && D.skillStart(s)) f.fury = Math.min(D.furyMax(s), D.skillStart(s));
     if (T(s, 'rr')) { f.trr = T(s, 'rr'); f.trrN = 0; }
+    if (T(s, 'startWeak')) addWeak(f, T(s, 'startWeak'));   // v1.37.0 First Snare (Archer tree): the foe starts Weak
     // v1.31.0: guard (its block back each turn, from the start) and traits.
     var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
     f.guard = ft.guard; f.traits = ft.traits; f.block = f.guard; f.half = false;
@@ -1209,6 +1228,8 @@
     if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
     // v1.26.0 Cold Hand; v1.30.0 Chill: each attack uses 1 Chill: it hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
+    // v1.37.0 Burr Arrow (f.pin): the next attack hits once fewer, 1 hit at least (so it is no Duck twin).
+    if (mv.k === 'hit' && f.pin && o.x >= 2) { o.x--; o.pin = true; }
     var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
     return o;
@@ -1223,6 +1244,7 @@
     if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' || k === 'mute' ? '' : ' ' + i.fx[k]);
     if (i.chill) t += ' (Chill)';
     if (i.taunt) t += ' (Taunt)';
+    if (i.pin) t += ' (Burr)';   // v1.37.0 Burr Arrow: one hit fewer
     return i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
   // The move after next (Spyglass), as it reads now.
@@ -1427,7 +1449,7 @@
   // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
   // an even die on an even turn deals 1 less; cutB: an odd die on an odd turn blocks 1 less). Set by D.place, used once.
   // v1.33.0 pacts: Glass Heart (f.glass: every hit +1), Twin Bond (f.bcut: a one-die attack card 1 less, set by D.place).
-  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0); }
+  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0); }   // v1.37.0 + Scout's Lens
   function cutAny(f) { var c = f.cutA || 0; f.cutA = 0; return c; }
   // Rage (a boss trait): a hit of D.RAGE_AT or more makes its hits 1 harder (f.raged: for the event).
   function dealt(f, n) { f.cutA = 0; f.cutD = 0; if (n >= D.RAGE_AT && tr(f, 'rage')) { f.rage++; f.raged = (f.raged || 0) + 1; } return n; }
@@ -1521,6 +1543,8 @@
       f.fury = T(s, 'furyKeep') ? Math.floor(stk / 2) : 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu });   // v1.32.0 Simmer: half stays
       if (T(s, 'furyBlk')) ev.push({ k: 'block', n: addBlock(s, f, stk * T(s, 'furyBlk')), total: f.pBlock });   // v1.32.0 Rage Guard
     }
+    // v1.37.0 Scout's Lens (Archer): the bow and Archer attack cards deal 1 more on each hit to a Weak foe (hitSize).
+    f.lens = has(s, 'lens') && s.cls === 'archer' && cd.types.indexOf('atk') >= 0 && D.cardCls(id) === 'archer' ? D.TUNE.lens : 0;
     if (cd.lines && D.SPLIT_OLD.indexOf(id) >= 0) splitFx(s, f, c, cd, v, ev);   // v1.33.0 cards converted to split cards
     else if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo);
     else if (cd.well) {
@@ -1536,7 +1560,7 @@
       var dk = (cd.up ? 1 : 0) + T(s, 'duck');   // v1.29.0 Low Duck: 1 more
       if (dk) ev.push({ k: 'block', n: addBlock(s, f, dk), total: f.pBlock });
     }
-    else if (id === 'trap') { var tp = 2 + T(s, 'trap'); f.fweak = Math.max(f.fweak || 0, tp); ev.push({ k: 'trap', n: tp }); }
+    else if (id === 'trap') weakFoe(f, 2 + T(s, 'trap'), ev);
     else if (id === 'step') { var sb = addBlock(s, f, v); ev.push({ k: 'block', n: sb, total: f.pBlock }); }
     else if (id === 'nock') {
       var nb = 1 + cd.add;
@@ -1569,7 +1593,7 @@
         ev.push({ k: 'dmg', n: hitFoe(f, lt) });
         ev.push(f.leap ? { k: 'throw', back: D.throwBack(s, c), leap: true } : { k: 'throw' });   // v1.32.1: back and leap only with Quick Return
         if (lt >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
-        if (wo && W(s, 'tweak')) { f.fweak = Math.max(f.fweak || 0, W(s, 'tweak')); ev.push({ k: 'trap', n: f.fweak }); }
+        if (wo && W(s, 'tweak')) weakFoe(f, W(s, 'tweak'), ev);
       } else {
         // v1.25.0: deal the die, block the rest of cd.tot (5; +: 6; ++: 7). A 5 on the base sword blocks 0.
         // v1.32.0 tree: Wide Stance (tot +1), High Guard (block more).
@@ -1659,7 +1683,7 @@
     }
     else if (id === 'forked') {
       if (odd) ev.push({ k: 'dmg', n: pierceFoe(f, v + 3 + cd.add), pierce: true });
-      else { ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) }); f.fweak = Math.max(f.fweak || 0, 1); ev.push({ k: 'trap', n: f.fweak }); }
+      else { ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) }); weakFoe(f, 1, ev); }
     }
     else if (id === 'moon') {
       // v1.36.0: the Mage's one die hit; Shock +1 feeds Arc this turn.
@@ -1686,11 +1710,11 @@
     }
     else if (id === 'mace') {
       // v1.32.0 tree: Keep Some (half stays), Heavy Head (1 more a 2 Grudge), Stun Blow (12+: foe Weak 2).
-      var gm = grudgeUse(f), gk = W(s, 'keepHalf') ? Math.floor(gm / 2) : 0, mh = v + cd.add + gm + wa + (W(s, 'gX') ? Math.floor(gm / 2) : 0);
+      var gm = grudgeUse(f), gk = W(s, 'keepHalf') ? Math.floor(gm / 2) : 0, mh = v + cd.add + gm + wa + (W(s, 'gX') ? Math.floor(gm / 2) : 0) + Math.floor(gm * (D.GTUNE.maceX || 0));
       if (gm) { f.grudge = gk; ev.push({ k: 'grudge', n: gk - gm, total: gk }); }
       ev.push({ k: 'dmg', n: hitFoe(f, mh), grudge: gm });
       wolfDeal = mh;
-      if (wo && W(s, 'weak12') && mh >= 10) { f.fweak = Math.max(f.fweak || 0, W(s, 'weak12')); ev.push({ k: 'trap', n: f.fweak }); }
+      if (wo && W(s, 'weak12') && mh >= 10) weakFoe(f, W(s, 'weak12'), ev);
     }
     else if (id === 'bash') {
       // v1.28.0 tuning: half the block (round up) is used up by the shove (keeping it all won 85-91%).
@@ -1704,18 +1728,23 @@
     }
     else if (id === 'hold') { f.hold = true; ev.push({ k: 'block', n: addBlock(s, f, D.GTUNE.hold), total: f.pBlock }); ev.push({ k: 'hold' }); }
     else if (id === 'spite') { var gh = Math.floor(grudgeUse(f) / D.GTUNE.even); ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add + gh), grudge: gh }); }
-    else if (id === 'retaliate') {
+    else if (id === 'retaliate' || id === 'sstrike') {
       var gr = grudgeUse(f);
       if (gr) { f.grudge = 0; ev.push({ k: 'grudge', n: -gr, total: 0 }); }
-      ev.push({ k: 'dmg', n: hitFoe(f, D.GTUNE.hitback * gr), grudge: gr });
+      ev.push({ k: 'dmg', n: hitFoe(f, D.GTUNE[id === 'sstrike' ? 'sstrike' : 'hitback'] * gr), grudge: gr });
     }
     else if (id === 'unbreak') { f.unb = true; ev.push({ k: 'unbreak' }); }
+    // ---- Archer Weak cards (v1.37.0, issue #7) ----
+    else if (id === 'snag') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.snagAdd) }); weakFoe(f, D.TUNE.snag + cd.add, ev); }
+    else if (id === 'prey') ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.preyAdd + (f.fweak > 0 ? D.TUNE.prey : 0)) });
+    else if (id === 'wear') { ev.push({ k: 'dmg', n: hitFoe(f, v + (f.fweak || 0) * D.TUNE.wear + cd.add) }); var wk0 = f.fweak || 0; f.fweak = Math.max(0, wk0 - D.TUNE.wearCut); ev.push({ k: 'trap', n: f.fweak, add: f.fweak - wk0 }); }
+    else if (id === 'burr') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.burrAdd) }); weakFoe(f, 1, ev); f.pin = 1; ev.push({ k: 'pin' }); }
     if (wo) wtAfter(s, f, c, id, v, ev);
     // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
     if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
     if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });
-    f.cutA = f.cutB = f.cutD = 0; f.bcut = 0;
+    f.cutA = f.cutB = f.cutD = 0; f.bcut = 0; f.lens = 0;
     // v1.31.0 Spiked: a 6 on an attack card costs you 1.
     if (v === 6 && tr(f, 'spiked') && cd.types.indexOf('atk') >= 0) traitHurt(s, 1, 'spiked', ev);
     afterHits(s, f, ev);
@@ -1736,7 +1765,7 @@
     }
     else if (id === 'trap') {
       var tp = (one ? 2 : X.trapWeak) + T(s, 'trap');
-      if (tp > 0) { f.fweak = Math.max(f.fweak || 0, tp); ev.push({ k: 'trap', n: tp }); }
+      if (tp > 0) weakFoe(f, tp, ev);
       // trapCor: the Corrode it gives (trapTo: only up to this much, so it does not stack up a fight).
       // The 2 line's Corrode lasts X.trapTurns of your turns (f.tcor), then it goes (a whole fight of it was far too strong).
       if (!one) {
@@ -1782,7 +1811,10 @@
   }
   // v1.33.0 Cornered (pact): at half health or less your hits deal P corner more, above it 1 less (f.glass: with Glass Heart).
   function cornered(s, f) { if (P(s, 'corner')) f.glass = P(s, 'hit') + (s.hp * 2 <= s.maxHp ? P(s, 'corner') : -(P(s, 'cornerDown') || 1)); }
-  function weakFoe(f, n, ev) { f.fweak = Math.max(f.fweak || 0, n); ev.push({ k: 'trap', n: f.fweak }); }
+  // v1.37.0 (issue #7): foe Weak stacks in turns (it was: the longer of the two), D.WEAK_MAX at most. Every source adds
+  // to it (Trap, the bows and their trees, Sap, Forked Arrow...). Event n: the Weak now; add: what this gave.
+  function addWeak(f, n) { var a = Math.max(0, Math.min(n, D.WEAK_MAX - (f.fweak || 0))); f.fweak = (f.fweak || 0) + a; return a; }
+  function weakFoe(f, n, ev) { var a = addWeak(f, n); ev.push({ k: 'trap', n: f.fweak, add: a }); }
   // v1.31.0 traits after your card or spell: Nettle Skin (the first a turn costs 1), Rage, Call Help, Two Phase.
   function mirrorSkin(s, f, ev) { if (tr(f, 'mskin') && f.mskin !== f.turn) { f.mskin = f.turn; traitHurt(s, 1, 'mskin', ev); } }
   function afterHits(s, f, ev) {
@@ -1810,7 +1842,7 @@
     if (first) b += W(s, 'blk1');
     if (b) ev.push({ k: 'block', n: addBlock(s, f, b), total: f.pBlock });
     var wk = W(s, 'weak') + (first && v >= 4 ? W(s, 'pin') : 0) + (f.corrode >= 3 ? W(s, 'weakC') : 0);   // Pin Shot: a 4 or more
-    if (wk) { f.fweak = Math.max(f.fweak || 0, wk); ev.push({ k: 'trap', n: f.fweak }); }
+    if (wk) weakFoe(f, wk, ev);
     var cr = (more || id === 'acid' ? 0 : W(s, 'cor')) + (W(s, 'cor12') && v <= W(s, 'cor12') ? 1 : 0);   // cor12: a die this low or lower
     // corTo: the most Corrode this tree adds up to (Deep Cuts, Bleeding Arrow, Barbed Bolt: 3).
     if (cr) { var was = f.corrode || 0; f.corrode = Math.max(was, Math.min(corCap(f), W(s, 'corTo') || 99, was + cr)); ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode }); }
@@ -1967,7 +1999,7 @@
       ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp + W(s, 'wardAdd') - (f.clumsy > 0 ? 1 : 0))), total: f.aura });   // v1.32.0 Rune Ward
       if (W(s, 'wardChill')) ev.push({ k: 'chill', n: addChill(s, f, W(s, 'wardChill')), total: f.chill });   // v1.32.0 Frost Skin
     }
-    else if (id === 'hex') { var ht = sp + (wellLv(s, 'rune') >= 1 ? 1 : 0); f.fweak = Math.max(f.fweak || 0, ht); ev.push({ k: 'sap', n: ht }); }
+    else if (id === 'hex') { var ht = sp + (wellLv(s, 'rune') >= 1 ? 1 : 0); addWeak(f, ht); ev.push({ k: 'sap', n: f.fweak }); }
     else if (id === 'mirror') { f.mirror = true; ev.push({ k: 'mirror' }); }
   }
   // Fire Coat: the burn each cast this turn adds if the foe attacks (the Fire Well: 1 more).
@@ -2040,7 +2072,7 @@
         ev.push({ k: 'dmg', n: dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });   // v1.32.0 Through Shot: the 1st die only
         n = was < 6 ? sh.raw : 0;   // Wolf Tooth: once a shot, when it reaches 6
       }
-      if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; f.fweak = Math.max(f.fweak || 0, W(s, 'weak10')); ev.push({ k: 'trap', n: f.fweak }); }
+      if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; weakFoe(f, W(s, 'weak10'), ev); }
     }
     if (n >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
   }
@@ -2094,7 +2126,7 @@
       else if (e.k === 'unbreak') out.push('hits deal 1 at most');
       else if (e.k === 'dmg' && e.grudge && out.length) out[0] += ' (Grudge ' + e.grudge + ')';
     });
-    if (f.mute > 0 && (id === 'mace' || id === 'spite' || id === 'retaliate') && f.grudge > 0) out.push('Mute: no Grudge');
+    if (f.mute > 0 && (id === 'mace' || id === 'spite' || id === 'retaliate' || id === 'sstrike') && f.grudge > 0) out.push('Mute: no Grudge');
     if (burn && !spill) out.push('burn +' + burn);
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
@@ -2261,8 +2293,9 @@
       // v1.28.0 Grudge; v1.30.1: +1 for each hit you took, +2 for one past your block, at most the max; none from a Mute move.
       var gw = (took - got) * D.GTUNE.grudgeHit + got * D.GTUNE.grudgePast;
       if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
-      // Fury: +1 for each hit that gets past your block, at most D.FURY_MAX. v1.26.0: none from a Mute move.
-      if (got && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + got); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
+      // Fury: +1 for each hit that reaches you, at most D.FURY_MAX. v1.26.0: none from a Mute move.
+      // v1.37.0 (issue #5): blocked or not (was: only a hit past your block). A Duck, Mirror or a stunned foe gives none.
+      if (took && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + took); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
       if (full && f.grudge != null && T(s, 'gblock') && !(mv.fx && mv.fx.mute)) { var gb = addGrudge(s, f, full * T(s, 'gblock')); if (gb) ev.push({ k: 'grudgeup', n: gb, total: f.grudge }); }   // v1.32.0 Cold Spite
       if (aur > 0 && W(s, 'auraChill')) ev.push({ k: 'chill', n: addChill(s, f, W(s, 'auraChill')), total: f.chill });   // v1.32.0 Cold Aura
       // v1.31.0 traits: Greedy steals gold, Hex Touch's first hit past your block leaves you Weak 1.
@@ -2276,6 +2309,7 @@
     if (mv.k === 'hit' && !mv.stun && f.flame > 0) arrowBurn(f, f.flame * D.flameBurn(s), ev);
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
+    if (mv.k === 'hit' && !mv.stun) f.pin = 0;   // v1.37.0 Burr Arrow: used by the next attack (a net stun keeps it)
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
     // v1.31.0 traits after the move: Hungry heals when you did not hurt it this turn; Grows every 2nd turn.
     if (f.turn > 0 && tr(f, 'hungry') && !wasHit && f.hp < f.max) { var hh = Math.min(D.HUNGRY, f.max - f.hp); f.hp += hh; ev.push({ k: 'trait', id: 'hungry', n: hh }); }
@@ -2310,7 +2344,7 @@
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', rare = kind === 'elite' || kind === 'chest';
     var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
-    var r3 = (s.rules || 1) >= 3, apool = (grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? D.ART_IDS3 : D.ART_IDS).slice();
+    var r3 = (s.rules || 1) >= 3, apool = (grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
