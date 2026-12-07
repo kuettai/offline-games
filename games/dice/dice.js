@@ -1446,7 +1446,7 @@
     var duoA = null;
     if (cd.duo) { duoA = f.dice[f.wait[c]].v; delete f.wait[c]; }
     var bond = cd.duo ? P(s, 'bond') : 0, tot2 = cd.duo ? duoA + v + bond : 0;
-    if (!cd.duo && P(s, 'bondCut') && cd.types.indexOf('atk') >= 0) f.bcut = P(s, 'bondCut');   // v1.33.0 Twin Bond: one-die attacks 1 less
+    if (!cd.duo && P(s, 'bondCut') && cd.types.indexOf('atk') >= 0 && id !== s.weapon) f.bcut = P(s, 'bondCut');   // v1.33.0 Twin Bond: one-die attacks 1 less (not your weapon)
     die.on = c;
     f.uses[c] = (f.uses[c] || 0) + 1;
     if (cd.once) f.spent[c] = true;

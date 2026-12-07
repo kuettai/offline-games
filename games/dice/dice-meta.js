@@ -275,10 +275,10 @@
     { id: 'p-heavy', name: 'Heavy Dice', fx: { heavy: 1, fewer: 1 }, up: 'Each die rolls 1 higher (the top face stays top).', down: 'You roll 1 die fewer each turn.' },
     { id: 'p-paid', name: 'Paid Rolls', fx: { rr: 3, rrHurt: 1 }, up: '3 more re-rolls in every fight (level 5 too).', down: 'Each re-roll costs 1 health.' },
     { id: 'p-corner', name: 'Cornered', fx: { corner: 1, cornerDown: 2 }, up: 'At half health or less, every hit you deal is 1 more.', down: 'Above half health, every hit you deal is 2 less.' },
-    { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards deal 1 less.' },
+    { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards (not your weapon) deal 1 less.' },
     { id: 'p-small', name: 'Small Change', weapons: M.BIG_DICE, fx: { small: 1 }, up: '+1 die.', down: 'Two of your d6 become d4 (1\u20134).' },
     { id: 'p-lean', name: 'Lean Spells', cls: ['mage'], fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.' },
-    { id: 'p-oath', name: 'Thorn Oath', cls: ['guardian'], fx: { thornsX: 1, blockCut: 2 }, up: 'Thorns hit twice as hard.', down: 'Every block you gain is 2 less.' },
+    { id: 'p-oath', name: 'Thorn Oath', cls: ['guardian'], fx: { thornsX: 1, blockCut: 1 }, up: 'Thorns hit twice as hard.', down: 'Every block you gain is 1 less.' },
     { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' }
   ];
   M.PACTS.forEach(function (p) {

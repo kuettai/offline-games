@@ -3437,13 +3437,14 @@ test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
   s = pf('RSN-48213', ['p-corner']); s.fight.dice = [{ v: 5, on: -1 }]; s.hp = Math.floor(s.maxHp / 2); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 5);   // 4 + 1
   s = pf('RSN-48213', ['p-bond']); s.gear.push({ id: 'blow2', up: false }); s.fight.dice = [{ v: 3, on: -1 }, { v: 4, on: -1 }, { v: 5, on: -1 }];
   D.place(s, 0, gi(s, 'blow2')); D.place(s, 1, gi(s, 'blow2')); assert.equal(s.fight.hp, 99 - 10);
-  D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 10 - 3);   // Sword- 4, -1
+  D.place(s, 2, 0); assert.equal(s.fight.hp, 99 - 10 - 4);   // Sword- 4: your weapon is not cut
+  s.gear.push({ id: 'hammer', up: false }); s.fight.dice.push({ v: 5, on: -1 }); D.place(s, 3, gi(s, 'hammer')); assert.equal(s.fight.hp, 99 - 14 - 7);   // Hammer 5+3, -1
   assert.ok(!M.pactFits(M.node('p-bond'), 'mage', 'oak'));
   s = pf('RMO-48213', ['p-lean']); s.fight.dice = [1, 2, 3].map((v) => ({ v, on: -1 }));
   assert.equal(D.spellCost(s, gi(s, 'arc')), D.CARDS.arc.cost - 1);
   D.place(s, 0, 0); D.place(s, 1, 0); assert.ok(D.why(s, 2, 0));
   s = pf('RGT-48213', ['p-oath']); s.fight.dice = [{ v: 3, on: -1 }]; D.place(s, 0, gi(s, 'shield'));
-  assert.equal(s.fight.pBlock, 1);   // Shield 3, -2
+  assert.equal(s.fight.pBlock, 2);   // Shield 3, -1
   s.fight.thorns = 3; s.fight.step = 0; const fh = s.fight.hp; D.endTurn(s); if (s.fight) assert.ok(fh - s.fight.hp >= 6, 'Thorns 3 x2');
   s = M.apply(D.newRun('RSN-48213'), ['p-wild']); assert.equal(s.maxHp, 18); D.enter(s, 0); s.fight.fury = 2; assert.equal(D.furyDmg(s), 4);
 });
