@@ -8,8 +8,8 @@
       'Pip Climb: your weapon starts a step weaker, like Sword-. Each boss makes it one step better.',
       'Pip Climb: more dice. A Small Die adds a d4 (1\u20134, a triangle), a Big Die a d6. Two new dice artifacts.',
       'Pip Climb: two-dice cards. Put 2 dice on one card: a total, a pair or two in a row. Tap the card to take the first die back.',
-      'Pip Climb: split cards. The die picks the line: odd or even, or a 4 or 1\u20133. The Magic Quiver Acid Arrow deals 2 now.',
-      'Pip Climb Hero tree: a Pacts tab. Each pact is strong, with a downside. Hold 2 and find your combos.'
+      'Pip Climb: split cards. The die picks the line: odd or even, or a 4 or 1\u20133. Acid Arrow deals 2 now. A Muted well rounds up.',
+      'Pip Climb: a Pacts tab in the Hero tree (strong, with a downside). Retry fight after a loss. Resign run in Pause.'
     ] },
     { version: 'v1.32.1', date: '2026-12-07', items: [
       'Pip Climb Long Sword tree: Quick Return is now a pick of 2, not a must-have box.',

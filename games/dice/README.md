@@ -350,6 +350,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     `M.apply` puts the fitting ones on `s.pact`, read in dice.js by `P(s, key)` (hit `f.glass`, hpCut, chain, heavy / fewer, rr /
     rrHurt, gold, camp, bond / bondCut `f.bcut`, small, spellCut / wellPer, thornsX / blockCut, fury). The Pacts tab's respec drops
     pacts only. Balance: `node tools/dice-msim.js [codes] [levels] [jobs] [empty,full] [weapons] [pacts]` (REPORT-v1.33.0.md).
+  - **Split conversions** (`D.SPLIT_OLD`, numbers `D.SPLIT`, `splitFx`): Mark, Hammer, Nock, Hold Fast, Bramble Wall, Focus,
+    Taunt, Spear, Bow, Get Even, Trap (SPLIT-REVIEW.md top 10).
+  - **Small asks**: Retry fight on the loss screen (`D.retryFight`, `s.lostSnap`, no limit, counts as a restart); All to Well
+    (`D.allToWell` / `D.canAllWell`, Mage only); one Mirror at a time (`D.cantCast`); Resign run in Pause (`D.resign`, cause
+    `resigned`, GitHub issue #1); a Muted well rounds up (`D.wellGain`).
 
 ## Files
 
