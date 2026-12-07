@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.32.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.32.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.32.1', date: '2026-12-07', items: [
+      'Pip Climb Long Sword tree: Quick Return is now a pick of 2, not a must-have box.',
+      'Pip Climb Quick Return: the sword is back in 2 turns. But a throw turn is a leap: each hit still deals a quarter, and block does not help.',
+      'Pip Climb Long Sword: the new first box is Heavy Tip: a throw deals 4 more. Daze deals 3 more too. Low Throw is gone.'
+    ] },
     { version: 'v1.32.0', date: '2026-12-07', items: [
       'Pip Climb Hero tree: weapon trees. Each class tab has small tabs for its 4 weapons. A weapon tree opens once you use that weapon.',
       'Pip Climb weapon trees: 2 branches each. In a branch you pick 1 of 2 boxes, like more burn or harder burn for the Fire Sword.',

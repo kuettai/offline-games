@@ -38,6 +38,9 @@
   // D.THROW_BACK turns later (thrown on turn t: usable again on turn t + 3).
   D.BURN_FADE = 1;
   D.THROW_BACK = 3;
+  // v1.32.1 Quick Return (Long Sword tree): a throw turn is a leap, not a dodge: each foe hit still deals this share
+  // (round up), and block does not help.
+  D.LEAP_TAKE = 0.25;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
@@ -979,6 +982,7 @@
     f.aimV = null; f.aimV2 = null; f.aimed = false; f.aimD = -1; f.aimF = null; f.aimFD = -1;
     // v1.21.0: a dodge lasts the turn it was made; Freeze picks one usable card (seeded).
     f.dodge = false;
+    f.leap = false;   // v1.32.1 Quick Return: a leap lasts the turn too
     f.frozen = -1;
     if (f.freeze > 0) {
       f.freeze--;
@@ -1063,6 +1067,7 @@
   // Damage the foe's next move would do to you after your block (0 for non-hits).
   D.incoming = function (f) {
     var i = D.intent(f);
+    if (i.k === 'hit' && !i.stun && !f.dodge && f.leap) return Math.min(f.unb ? 1 : 99, D.leapHit(i.n)) * (i.x - (f.evade ? 1 : 0));   // v1.32.1
     return i.k === 'hit' && !i.stun && !f.dodge ? (f.unb ? Math.min(i.n, 1) : i.n) * (i.x - (f.evade ? 1 : 0)) : 0;
   };
 
@@ -1118,6 +1123,10 @@
     return '';
   };
 
+  // Turns a throw puts the Long Sword away for (v1.32.1: Quick Return, for the run's weapon only).
+  D.throwBack = function (s, c) { return D.THROW_BACK + (s && s.wt && D.locked(s, c) ? W(s, 'back') : 0); };
+  // What one foe hit of n deals on a leap (Quick Return's throw turn): a quarter, round up, past any block.
+  D.leapHit = function (n) { return Math.ceil(n * D.LEAP_TAKE); };
   // Turns until a thrown Long Sword is back (v1.26.0); 0 = in hand. A save from before v1.26.0 has true: gone for the fight (99).
   D.thrownLeft = function (f, c) {
     var t = f && f.thrown && f.thrown[c];
@@ -1307,12 +1316,13 @@
         // A 1 (v1.25.0: on every Long Sword, was the + only): thrown like a javelin. 6 damage, no hit lands this turn.
         // v1.26.0 tuning: back D.THROW_BACK turns later (thrown on turn t: usable on turn t + 3; was gone for the fight).
         // v1.32.0 tree: Low Throw (a 2 too), Quick Return (back sooner), Long Throw (more), Daze (foe Weak).
+        // v1.32.1 Quick Return: back 1 turn sooner, but the turn is a leap (f.leap): each hit still deals a quarter, unblocked.
         f.thrown = f.thrown || {};
-        f.thrown[c] = f.turn + D.THROW_BACK + W(s, 'back');
-        f.dodge = true;
-        var lt = 6 + edge + W(s, 'throw');
+        f.thrown[c] = f.turn + D.throwBack(s, c);
+        if (wo && W(s, 'leap')) f.leap = true; else f.dodge = true;
+        var lt = 6 + edge + (wo ? W(s, 'throw') : 0);
         ev.push({ k: 'dmg', n: hitFoe(f, lt) });
-        ev.push({ k: 'throw' });
+        ev.push(f.leap ? { k: 'throw', back: D.throwBack(s, c), leap: true } : { k: 'throw' });   // v1.32.1: back and leap only with Quick Return
         if (lt >= 6 && has(s, 'wolf')) ev.push({ k: 'heal', n: heal(s, 1) });
         if (wo && W(s, 'tweak')) { f.fweak = Math.max(f.fweak || 0, W(s, 'tweak')); ev.push({ k: 'trap', n: f.fweak }); }
       } else {
@@ -1694,10 +1704,10 @@
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
     var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null;
-    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = false, shot = null, cor = 0, nk = 0, fy = 0, out0 = [], spill = 0;
+    var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = null, shot = null, cor = 0, nk = 0, fy = 0, out0 = [], spill = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; if (e.spill) spill = e.spill; }
-      else if (e.k === 'block') blk += e.n; else if (e.k === 'burn') burn += e.n; else if (e.k === 'throw') thrown = true;
+      else if (e.k === 'block') blk += e.n; else if (e.k === 'burn') burn += e.n; else if (e.k === 'throw') thrown = e;
       else if (e.k === 'corrode') cor = e.n;
       else if (e.k === 'nocked') nk = e.n;
       else if (e.k === 'fury') fy = e.n;
@@ -1725,7 +1735,7 @@
     else if (id === 'trap') out.push('Foe Weak 2');
     else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
-    else if (thrown) out.push('Throw: ' + dmg + ', dodge all, back in ' + D.THROW_BACK);
+    else if (thrown) out.push('Throw: ' + dmg + (thrown.leap ? ', leap: take \u00bc of each hit, no block' : ', dodge all') + ', back in ' + (thrown.back || D.THROW_BACK));
     else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
     if (blk || (clumsy && r.ev.some(function (e) { return e.k === 'block'; }))) out.push('block ' + blk + (clumsy ? ' (Clumsy \u22121)' : ''));
     r.ev.forEach(function (e) { if (e.k === 'aura') out.push('Aura +' + e.n); });
@@ -1855,13 +1865,15 @@
         if (f.evade) { f.evade = false; missed++; continue; }
         // v1.26.0 Mirror: the next hit goes back at the foe instead (a kill stops the move).
         if (f.mirror) { f.mirror = false; back += Math.min(f.hp, mv.n); f.hp = Math.max(0, f.hp - mv.n); if (f.hp <= 0) break; continue; }
-        var bl = Math.min(f.pBlock, mv.n);
+        // v1.32.1 Quick Return leap: a quarter of the hit (round up) gets you, past block and Aura.
+        var lp = f.leap ? D.leapHit(mv.n) : 0;
+        var bl = f.leap ? 0 : Math.min(f.pBlock, mv.n);
         f.pBlock -= bl;
         blocked += bl;
-        var au = f.aura ? Math.min(f.aura, mv.n - bl) : 0;   // v1.26.0 Aura: after block (the Mage has none)
+        var au = f.aura && !f.leap ? Math.min(f.aura, mv.n - bl) : 0;   // v1.26.0 Aura: after block (the Mage has none)
         f.aura = f.aura != null ? f.aura - au : f.aura;
         aur += au;
-        var past = mv.n - bl - au;
+        var past = f.leap ? lp : mv.n - bl - au;
         if (f.unb && past > 1) { capped += past - 1; past = 1; }   // v1.28.0 Unbreakable: 1 at most a hit
         total += past;
         if (past > 0) got++;
@@ -1881,6 +1893,7 @@
       s.hp = Math.max(0, s.hp - total);
       ev.push({ k: 'hurt', n: total, blocked: blocked, name: mv.name, dodged: missed, x: mv.x, aura: aur, back: back });
       if (capped) ev[ev.length - 1].capped = capped;
+      if (f.leap) ev[ev.length - 1].leap = true;   // v1.32.1 'Leap: took N'
       // v1.28.0 Grudge; v1.30.1: +1 for each hit you took, +2 for one past your block, at most the max; none from a Mute move.
       var gw = (took - got) * D.GTUNE.grudgeHit + got * D.GTUNE.grudgePast;
       if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }

@@ -175,12 +175,56 @@ test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Light Hi
   const ev = bite(s); assert.ok(ev.some((e) => e.k === 'parried' && e.n === fx('dual-b3', 'parry'))); assert.equal(dealt(s), fx('dual-b3', 'parry'));
 });
 
-test('v1.32.0 Long Sword: Quick Return, Long Throw, Low Throw, Daze; Wide Stance, High Guard, Low Cut, Two Stances', () => {
-  let s = at('long', [n('long', 'a1')], [1]); put(s, 0); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK + fx('long-a1', 'back'));
-  s = at('long', [n('long', 'a1'), n('long', 'ax')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-ax', 'throw'));
-  s = at('long', [n('long', 'a1'), n('long', 'ay')], [2]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-ay', 'throw')); assert.equal(s.fight.dodge, true);
+test('v1.32.1 Long Sword: Heavy Tip, Quick Return (a pick: back in 2, a leap), Long Throw, Daze; Wide Stance, High Guard, Low Cut, Two Stances', () => {
+  assert.equal(M.node('long-a1').name, 'Heavy Tip'); assert.equal(M.node('long-ax').name, 'Quick Return'); assert.equal(M.node('long-ay').name, 'Long Throw');
+  let s = at('long', [n('long', 'a1')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-a1', 'throw')); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK);
+  s = at('long', [n('long', 'a1'), n('long', 'ay')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-a1', 'throw') + fx('long-ay', 'throw')); assert.equal(s.fight.dodge, true);
   s = at('long', [], [2]); put(s, 0); assert.equal(dealt(s), 2);
-  s = at('long', path('long', 'a', 'x'), [1]); put(s, 0); assert.equal(s.fight.fweak, fx('long-a3', 'tweak'));
+  s = at('long', path('long', 'a', 'y'), [1]); put(s, 0); assert.equal(s.fight.fweak, fx('long-a3', 'tweak'));
+  s = at('long', [n('long', 'a1'), n('long', 'ax')], [1]); put(s, 0); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK + fx('long-ax', 'back'));
+  assert.equal(D.thrownLeft(s.fight, 0), 2);
+});
+
+test('v1.32.1 Quick Return is an exclusive pick: Long Throw shuts it ("Taken"), and a save cannot keep both', () => {
+  assert.equal(M.node('long-ax').tier, 2); assert.equal(M.node('long-ax').pick, M.node('long-ay').pick);
+  const st = M.clean({ pips: 999, earned: 999, own: ['long-a1', 'long-ay'], played: { warrior: true }, used: { long: true } });
+  assert.match(M.cantBuy(st, { won: 0 }, 'long-ax'), /Taken: Long Throw/);
+  assert.deepEqual(M.clean({ own: ['long-a1', 'long-ax', 'long-ay'] }).own, ['long-a1', 'long-ax']);
+  assert.deepEqual(M.node('long-a3').any, ['long-ax', 'long-ay']);
+});
+
+test('v1.32.1 Quick Return leap: a throw turn takes a quarter of each hit (round up), block does not help; no chip without it', () => {
+  // The rat's Bite on step 0 (4, +1 on floor 1): one hit of h.
+  const h = D.intent(at('long', [], []).fight).n;
+  assert.ok(h > 0);
+  const qr = [n('long', 'a1'), n('long', 'ax')];
+  // No block.
+  let s = at('long', qr, [1]); put(s, 0); assert.equal(s.fight.leap, true); assert.equal(s.fight.dodge, false);
+  assert.equal(D.incoming(s.fight), Math.ceil(h / 4));
+  let ev = bite(s); let hu = ev.find((e) => e.k === 'hurt');
+  assert.ok(hu && hu.leap); assert.equal(hu.n, Math.ceil(h / 4)); assert.equal(hu.blocked, 0); assert.equal(s.hp, 99 - Math.ceil(h / 4));
+  assert.equal(s.fight.leap, false);   // the next turn is a normal turn
+  // With block: block does not help, and it is kept.
+  s = at('long', qr, [1]); s.fight.pBlock = 20; put(s, 0);
+  ev = bite(s); hu = ev.find((e) => e.k === 'hurt');
+  assert.equal(hu.n, Math.ceil(h / 4)); assert.equal(hu.blocked, 0); assert.equal(s.hp, 99 - Math.ceil(h / 4));
+  // Round up: a hit of 5 deals 2, of 4 deals 1, of 9 deals 3.
+  assert.equal(D.leapHit(5), 2); assert.equal(D.leapHit(4), 1); assert.equal(D.leapHit(9), 3); assert.equal(D.leapHit(1), 1);
+  // Without Quick Return the throw is a full dodge (no chip), with or without other Javelin boxes.
+  for (const own of [[], [n('long', 'a1')], path('long', 'a', 'y')]) {
+    s = at('long', own, [1]); put(s, 0); assert.equal(s.fight.dodge, true); assert.ok(!s.fight.leap);
+    assert.equal(D.incoming(s.fight), 0);
+    ev = bite(s); assert.ok(ev.some((e) => e.k === 'dodged')); assert.ok(!ev.some((e) => e.k === 'hurt')); assert.equal(s.hp, 99);
+  }
+  // A non-throw turn with Quick Return: block works as usual.
+  s = at('long', qr, [4]); s.fight.pBlock = 20; put(s, 0); ev = bite(s); hu = ev.find((e) => e.k === 'hurt');
+  assert.ok(!hu.leap); assert.equal(hu.n, 0); assert.equal(s.hp, 99);
+  // The preview says so.
+  s = at('long', qr, [1]); assert.match(D.preview(s, 0, 0), /leap/);
+});
+
+test('v1.32.0 Long Sword Stance: Wide Stance, High Guard, Low Cut, Two Stances', () => {
+  let s;
   const tot = 5 + fx('long-b1', 'tot');
   s = at('long', [n('long', 'b1')], [2]); put(s, 0); assert.equal(s.fight.pBlock, tot - 2);
   s = at('long', [n('long', 'b1'), n('long', 'bx')], [2]); put(s, 0); assert.equal(s.fight.pBlock, tot - 2 + fx('long-bx', 'blk'));

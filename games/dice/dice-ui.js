@@ -661,7 +661,7 @@
       var on = null, ons = [];
       f.dice.forEach(function (x) { if (x.on === c) { on = x; ons.push(x); } });
       // v1.26.0: a thrown Long Sword is back in a few turns (back); the turn it is thrown it says what it did.
-      var frozen = f.frozen === c, back = D.thrownLeft(f, c), thrown = back > 0, justThrown = back >= D.THROW_BACK;
+      var frozen = f.frozen === c, back = D.thrownLeft(f, c), thrown = back > 0, justThrown = thrown && back >= D.throwBack(s, c);
       var cls = 'eq k-' + cd.kind + ' ty-' + cd.types.join(' ty-') + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '');
       if (cd.name.length >= 11) cls += ' mk-r';   // v1.25.0: a long name puts its type mark under the need box
       // v1.26.0 Mage: a spell is cast with a tap (grey with the reason when you cannot).
@@ -689,7 +689,8 @@
         slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.manaMax(f) + '</small></span></div>';
       } else if (cd.spell) slot = '';
       else slot = on ? '<div class="slot full"><span class="die' + triCls(s) + '" aria-hidden="true">' + face(on.v, s) + '</span></div>' : '<div class="slot"></div>';
-      var text = justThrown ? 'Thrown for 6. You dodge every hit this turn.' : esc(cd.text).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
+      // v1.32.1 Quick Return: the throw turn is a leap (a quarter of each hit, block does not help).
+      var text = justThrown ? (f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.') : esc(cd.text).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
       var body = '<p>' + text + '</p>';
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
       var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
@@ -902,7 +903,7 @@
       else if (e.k === 'mana') words.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + ': you have ' + e.total + '.' + (e.n < e.got ? ' 15 is the most.' : ''));
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
-      else if (e.k === 'throw') words.push('Thrown! You dodge every hit this turn. The Long Sword is back in ' + D.THROW_BACK + ' turns.');
+      else if (e.k === 'throw') words.push('Thrown! ' + (e.leap ? 'Leap: each hit this turn deals a quarter (round up), and block does not help.' : 'You dodge every hit this turn.') + ' The Long Sword is back in ' + (e.back || D.THROW_BACK) + ' turns.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'reroll') words.push('Rolled again: a ' + e.n + '.');
       else if (e.k === 'grow') words.push('Now it is a ' + e.n + '.');
@@ -1011,7 +1012,8 @@
       if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { hitFoe(e.n, 0); }); }
       else if (e.k === 'hurt') {
         var soak = e.blocked || e.aura, sw = e.aura ? 'Aura takes ' + e.aura : 'You block ' + e.blocked;
-        words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged!' + (e.x > 1 ? ' One hit misses.' : '') + ' ' : '') +
+        if (e.leap) words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged! One hit misses. ' : '') + 'Leap: took ' + e.n + '.');
+        else words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged!' + (e.x > 1 ? ' One hit misses.' : '') + ' ' : '') +
           (e.n ? (soak ? sw + ', you lose ' + e.n + '.' : 'You lose ' + e.n + '.') : e.dodged && e.x === 1 ? 'It misses you.' : e.back && !soak ? '' : e.aura ? 'Aura takes it all.' : 'You block it all.'));
         fx.push(function () {
           foeLean();

@@ -144,9 +144,11 @@
         ['Parry', { parry: 1 }, 'Each foe hit you block (even in part) costs the foe 1.']]
     ],
     long: [
-      ['Javelin', ['Quick Return', { back: -1 }, 'A thrown Long Sword is back 2 turns later, not 3.'],
-        ['Long Throw', { throw: 4 }, 'A throw deals 10, not 6.'], ['Low Throw', { throwAt: 3, throw: 2 }, 'A 2 or 3 is thrown too, and a throw deals 8.'],
-        ['Daze', { tweak: 3 }, 'A throw leaves the foe Weak 3: its hits deal 1 less.']],
+      // v1.32.1: Quick Return was tier 1 (every other turn a full dodge); now a pick, and its throw turn is a leap.
+      ['Javelin', ['Heavy Tip', { throw: 4 }, 'A throw deals 4 more (10, not 6).'],
+        ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 2 turns later, not 3. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
+        ['Long Throw', { throw: 4 }, 'A throw deals 4 more again.'],
+        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 1 less.']],
       ['Stance', ['Wide Stance', { tot: 2 }, 'Deal + block add up to 2 more.'],
         ['High Guard', { blk: 2, add: 2 }, 'The Long Sword blocks 2 more and deals 2 more.'], ['Low Cut', { add: 4 }, 'The Long Sword deals 4 more.'],
         ['Two Stances', { per: 1, add: 3 }, 'The Long Sword takes 2 dice a turn and deals 3 more.']]

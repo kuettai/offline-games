@@ -23,8 +23,9 @@ function value(s) {
   if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
   const f = s.fight, inc = D.incoming(f), it = D.intent(f);
   // A dodge (Long Sword+ thrown) is worth the whole hit it stops.
-  const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : 0;
-  return -f.hp * 1 + Math.min(f.pBlock, inc) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
+  // v1.32.1 Quick Return leap: worth the part of each hit it stops; block does not help that turn.
+  const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : f.leap && it.k === 'hit' && !it.stun ? (it.n - D.leapHit(it.n)) * it.x * 1.1 : 0;
+  return -f.hp * 1 + (f.leap ? 0 : Math.min(f.pBlock, inc)) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
     (f.grudge != null ? guardian(s, f, it) : 0);
 }
 // v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
