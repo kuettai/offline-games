@@ -683,7 +683,7 @@
     weak:   { name: 'Weak', text: 'Your hits deal 1 less each.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
     freeze: { name: 'Frozen', text: 'One card is frozen this turn.' },
-    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana, the Guardian gets and spends no Grudge.' }
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge.' }
   };
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
@@ -1418,12 +1418,12 @@
   D.manaMax = function (f) { return (f && f.manaCap) || D.MANA_MAX; };
   function addMana(f, n) { var a = Math.max(0, Math.min(n, D.manaMax(f) - f.mana)); f.mana += a; return a; }
   // What a die in the well gives (v1.30.0): the die; the Oak Well +1 (+: a 4 gives +2; ++: a 4 gives +3).
-  // Mute: half (round down).
+  // Mute: half (v1.33.0: round up, so a 1 still gives 1).
   D.wellGain = function (s, c, v) {
     var f = s.fight, n = v, g = s.gear[c], lv = g && g.id === 'oak' ? upLv(g) : -1;
     if (lv >= 0 && !g.dn) n += v === 4 && lv ? 1 + lv : 1;   // v1.33.0 Oak Well-: no +1
     if (g && g.id === s.weapon && v <= 2) n += W(s, 'low12');   // v1.32.0 Sap Flow (Oak Well tree)
-    return f && f.mute > 0 ? Math.floor(n / 2) : n;
+    return f && f.mute > 0 ? Math.ceil(n / 2) : n;
   };
   // v1.30.0: the run's well (its first card) and its level (-1: none), for the well's spell rules.
   // v1.33.0: a well at '-' has no side effect (-1), but the Storm Well keeps Blood Price and Jolt's cut (see D.spellCost).

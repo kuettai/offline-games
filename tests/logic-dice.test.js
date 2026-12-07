@@ -1999,10 +1999,10 @@ test('v1.26.0 Mute (rules 3): per class; in the foe move text; from FX3 moves an
   assert.match(D.cantAim(a, 0), /Mute/);
   a.fight.mute = 0; D.aim(a, 0); a.fight.foe = 'spider'; a.fight.step = 1; a.hp = 99; D.endTurn(a);
   assert.equal(a.fight.mute, 1); assert.ok(a.fight.dice.some((x) => x.aim && x.v === 3), 'aimed die kept');
-  // Mage: the Mana Well gives half (round down).
+  // Mage: the Mana Well gives half (v1.33.0: round up).
   const m = mageAt('RMO-48213', [5, 3]); m.fight.mute = 1;
   m.fight.dice = [{ v: 4, on: -1 }, { v: 3, on: -1 }];
-  D.place(m, 0, 0); assert.equal(m.fight.mana, 2, '(4+1)/2');
+  D.place(m, 0, 0); assert.equal(m.fight.mana, 3, '(4+1)/2, round up');
   assert.equal(D.preview(m, 1, 0), 'Mana +2 (Mute: half)');
 });
 
@@ -3519,7 +3519,7 @@ test('v1.33.0 All to Well: every unused die that fits goes in the well (mana cap
   assert.ok(!D.canAllWell(s));
   const u = v133('RMO-48213', [4, 4, 4, 4, 4]); u.fight.mana = 12; r = D.allToWell(u); assert.equal(u.fight.mana, 15); assert.equal(r.n, 1, 'stops at the cap: the rest stay');
   const t = v133('RMO-48213', [4, 2, 3]); t.fight.dice[1].stuck = 'sticky'; t.fight.mute = 1; r = D.allToWell(t);
-  assert.equal(r.n, 2); assert.equal(t.fight.mana, 2 + 1); assert.equal(t.fight.dice[1].on, -1);
+  assert.equal(r.n, 2); assert.equal(t.fight.mana, 2 + 2, 'Mute: 4 -> 2, 3 -> 2 (round up)'); assert.equal(t.fight.dice[1].on, -1);
   assert.ok(!D.canAllWell(v133('RSN-48213', [1, 2])), 'no well: not for other classes');
 });
 test('v1.33.0 Magic Quiver: Acid Arrow deals 2, Corrode +2', () => {
@@ -3527,4 +3527,19 @@ test('v1.33.0 Magic Quiver: Acid Arrow deals 2, Corrode +2', () => {
   assert.equal(a.dmg, 2); assert.equal(a.corrode, 2);
   const s = v133('RASN-48213', [6]); s.gear.push({ id: 'magic', up: false }); D.place(s, 0, gi(s, 'magic'));
   assert.equal(s.fight.hp, 99 - 2); assert.equal(s.fight.corrode, 2);
+});
+test('v1.33.0 Mute: the Mana Well gives half, round up (1 -> 1, 2 -> 1, 3 -> 2, 4 -> 2)', () => {
+  const s = v133('RMO-48213', [1, 2, 3, 4]); s.fight.mute = 1;   // Oak Well-: no +1
+  assert.deepEqual([1, 2, 3, 4].map((v) => D.wellGain(s, 0, v)), [1, 1, 2, 2]);
+  s.fight.mute = 0; assert.deepEqual([1, 2, 3, 4].map((v) => D.wellGain(s, 0, v)), [1, 2, 3, 4]);
+  s.fight.mute = 1; D.place(s, 0, 0); assert.equal(s.fight.mana, 1, 'a 1 still gives 1');
+  assert.match(D.STATUS.mute.text, /round up/);
+});
+test('v1.33.0 Resign run (issue #1): ends the run as a loss now, cause resigned, no Retry fight', () => {
+  const s = v133('RSN-48213', [3, 4]);
+  assert.equal(D.cantResign(s), '');
+  assert.ok(D.resign(s));
+  assert.equal(s.phase, 'over'); assert.equal(s.over.won, false); assert.equal(s.over.cause, 'resigned');
+  assert.ok(D.cantRetry(s), 'nothing to retry after a resign');
+  assert.ok(!D.resign(s), 'once only');
 });

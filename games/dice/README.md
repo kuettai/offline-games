@@ -104,7 +104,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   ++: 11, `D.FIRE_AT`), Rune (Cold Hand, Frost Lance; Chill up to 4, +: Sap +1 turn, ++: Cold Crack leaves 1 Chill), Storm (Jolt,
   Arc; they cost 1 less; **Blood Price** curse `blood`: 1 health a cast, never the last, 3 a turn at most `D.BLOOD_MAX`,
   `D.bloodCost`; +: free on a turn a 4 went in the well, ++: a 3+, `f.wellTop`). `D.wellLv(s, id)`: the run's well level or -1.
-  **Mana** (`f.mana`, 0 each fight, cap `D.manaMax` 15, kept between turns; Mute: half, round down; `D.wellGain`).
+  **Mana** (`f.mana`, 0 each fight, cap `D.manaMax` 15, kept between turns; Mute: half, round up since v1.33.0; `D.wellGain`).
   **Spells** (`CARDS[id].spell`, `D.cast` / `D.cantCast` / `D.spellCost` / `D.costBox` / `D.castPreview`): tap to cast, no die;
   `per` = casts a turn (Jolt 2, Arc 4, Fire Coat 2, Fireball, Cold Crack, Overload, Recast 1; others as mana pays). Numbers in
   `D.SPELL` [base, +] and `CARDS[id].cost`. **Shock** (`f.shock`, 0 each turn; `bolt` spells): Jolt (3: Shock +1, deal 2; +: 3),

@@ -563,7 +563,7 @@
   }
 
   function muteText(s) {
-    return s.cls === 'mage' ? 'your well gives half mana' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
+    return s.cls === 'mage' ? 'your well gives half mana (round up)' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
   }
   // v1.31.0: the foe's guard (a small shield and its number) and traits (small marks; tap or hover for the tip).
   function foeMarks(f) {
