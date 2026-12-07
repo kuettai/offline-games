@@ -13,7 +13,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // [['R-12345', false, 2, 1130, 18], ['R-48213', false, 3, 1730, 28], ['R-261204', true, 3, 2560, 54], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 1, 200, 6], ['RZ-48213', true, 3, 0, 37]].
 // v1.31.0: guard, traits, Herbs, camp heal 35% and gold 8 / 20 changed these runs (pre-alpha).
 // v1.33.0: weapon-, Small Die rewards, the dice artifacts and the new cards changed these runs (pre-alpha).
-const PINNED = [['R-12345', false, 3, 1790, 50], ['R-48213', false, 3, 1990, 30], ['R-261204', false, 3, 1710, 83], ['R3-48213', false, 1, 736, 11], ['R5-12345', false, 2, 1520, 31], ['RZ-48213', true, 3, 0, 33]];
+const PINNED = [['R-12345', false, 3, 1770, 51], ['R-48213', false, 2, 1310, 19], ['R-261204', false, 3, 1710, 84], ['R3-48213', false, 1, 736, 11], ['R5-12345', false, 2, 1520, 31], ['RZ-48213', true, 3, 0, 35]];
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
@@ -925,7 +925,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 3, 1990, 31], ['RL-12345', false, 3, 1750, 78], ['RF-261204', false, 3, 1710, 83], ['R3S-48213', false, 1, 736, 12]];   // v1.33.0 (weapon-, new rewards); before: v1.31.0 / v1.32.0 numbers
+const PINNED_V122 = [['RS-48213', false, 2, 1310, 20], ['RL-12345', false, 3, 1750, 78], ['RF-261204', false, 3, 1710, 83], ['R3S-48213', false, 1, 736, 12]];   // v1.33.0 (weapon-, new rewards); before: v1.31.0 / v1.32.0 numbers
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
