@@ -1779,7 +1779,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [1353989348, 2016000415], MF: [2574401699, 2047586804], MR: [3946227262, 2814159233], MS: [651161398, 738062397] };   // v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
+const MAGE_PRINT = { MO: [1306102006, 3504222205], MF: [4207656379, 2157704308], MR: [1857374340, 1978934219], MS: [3293913200, 2784784971] };   // v1.62.0: an elite's 3rd pick is 'Notch a card', not +1 re-roll (v1.59.0: MO [1353989348, 2016000415], MF [2574401699, 2047586804], MR [3946227262, 2814159233], MS [651161398, 738062397]). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
 // v1.43.0: Ward is a quest item, no + at camps (v1.41.0: MO [1429153517, 218673716], MF [1189624364, 2116336487], MR [90920555, 4140168898], MS [1131018400, 469479733]). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
@@ -1846,7 +1846,8 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
       const mk = (c) => { const s = D.newRun(c); s.floor = f; s.at = 4; return s; };
       const A = mk('R' + w + '-' + code), B = mk('R' + w + 'N-' + code);
       const oa = D._offer(A, kind), ob = D._offer(B, kind);
-      oa.forEach((o, k) => { const x = ob[k]; if (JSON.stringify(o) === JSON.stringify(x)) same++; else if (x.t === 'art' && x.id === 'brace' || o.t === 'art' && x.t === 'art') brace++; else other++; });
+      // v1.62.0: rules 3 elites show 'Notch a card' where rules 2 shows +1 re-roll (or +5 health at the re-roll cap).
+      oa.forEach((o, k) => { const x = ob[k]; if (JSON.stringify(o) === JSON.stringify(x)) same++; else if (x.t === 'art' && x.id === 'brace' || o.t === 'art' && x.t === 'art') brace++; else if (kind === 'elite' && x.t === 'notch' && (o.t === 'reroll' || o.t === 'heart')) same++; else other++; });
     }
   }
   assert.equal(other, 0, 'only artifact picks can differ');
@@ -2414,7 +2415,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [2828288643, 2402943235], GS: [2828288643, 2402943235], GM: [910128337, 3206525541], GB: [910128337, 3206525541] };   // v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
+const GUARD_PRINT = { GT: [2828288643, 2402943235], GS: [2828288643, 2402943235], GM: [3452924595, 584158331], GB: [3452924595, 584158331] };   // v1.62.0: an elite's 3rd pick is 'Notch a card' (v1.59.0: GM / GB 910128337 / 3206525541). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
 // v1.43.0: Taunt is a quest item, no + at camps (v1.41.0: 771194665 / 4283523187, 3718668747 / 3170675973). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
@@ -2659,7 +2660,7 @@ test('v1.28.0 balance: bot over 30 codes per Guardian weapon (L0), in reach of t
   for (const w of D.SHIELDS) {
     const r = sim(30, 0, 0, 'G' + w.ch);   // 30 codes: Guardian fights run long
     console.log('Guardian ' + w.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 0 && r.winPct <= 70, w.name + ': ' + r.winPct);   // v1.39.0: 70 (Spare Die min 3, 5 gold a skipped reward)   // v1.37.0: 60 (was 50); Spite Strike in the kit (200 codes: Tower 48, Spiked 54)
+    assert.ok(r.winPct >= 0 && r.winPct <= 80, w.name + ': ' + r.winPct);   // v1.62.0: 80, elite notches at L0 (Spiked 63.3 -> 73.3 on 30 codes). v1.39.0: 70 (Spare Die min 3, 5 gold a skipped reward)   // v1.37.0: 60 (was 50); Spite Strike in the kit (200 codes: Tower 48, Spiked 54)
   }
 });
 
@@ -5007,4 +5008,202 @@ test('v1.58.0 Druid: Seed (+4, not turn 1), on-transform paths, Ripe Grove, Fera
   // Save and load mid-rest: the state is plain data.
   const sv = D.restore(JSON.parse(JSON.stringify(m)));
   assert.equal(D.restLeft(sv.fight), D.restLeft(m.fight)); assert.deepEqual(sv.fight.boost, m.fight.boost);
+});
+
+// ---- v1.62.0: notches (one lasting mod on one card) and twisted notches (2 upsides, 1 downside) ----
+// A rules 3 fight (plain weapon, no guard or traits), these dice, notch n on card c (default the weapon).
+function notchAt(code, dice, n, c) {
+  const s = fightAt(code, dice);
+  s.hp = s.maxHp = 50; s.fight.add = 0;
+  if (n) s.gear[c == null ? 0 : c].n = n;
+  return s;
+}
+const dmgOf = (ev) => ev.filter((e) => e.k === 'dmg').reduce((a, e) => a + e.n, 0);
+test('v1.62.0 notches: data, names, texts, ids append only, the card line and long-press text', () => {
+  assert.deepEqual(D.NOTCH_IDS, ['deep', 'wide', 'twice', 'padded', 'spark', 'ember', 'lift', 'again']);
+  assert.deepEqual(D.TWIST_IDS, ['hot', 'glass', 'echo', 'grip', 'thirsty']);
+  assert.deepEqual(D.NOTCH_IDS.concat(D.TWIST_IDS).map((k) => D.NOTCHES[k].name),
+    ['Deep', 'Wide', 'Twice', 'Padded', 'Spark', 'Ember', 'Lift', 'Again', 'Fever Edge', 'Glass Bite', 'Odd Twin', 'Lead Hilt', 'Blood Sip']);
+  assert.ok(D.TWIST_IDS.every((k) => D.NOTCHES[k].tw) && D.NOTCH_IDS.every((k) => !D.NOTCHES[k].tw));
+  assert.deepEqual([D.NOTCH_MAX, D.NOTCH_GOLD, D.NOTCH_PER], [3, 25, 3]);
+  const s = notchAt('RSN-48213', [3], 'deep');
+  assert.equal(D.cardText(s.gear[0], null, s), 'Deal X damage. Notch Deep: +1 to its first hit, block, mana or heal each use');
+  s.gear[0].n = 'glass';
+  assert.match(D.cardText(s.gear[0], null, s), /\. Twisted notch Glass Bite: deals double, through guard\. Breaks after 3 uses a fight$/);
+  assert.equal(D.card(s.gear[0], s).notch, 'glass');
+  assert.equal(D.card({ id: 'sword' }).notch, null);
+});
+test('v1.62.0 notches: what fits where (quest items, the weapon, attack or not, ranges, the well)', () => {
+  const s = D.newRun('RSN-48213'); delete s.gear[0].dn;
+  const why = (c, id) => D.notchWhy(s, c, id);
+  // Sword (any die), Shield (1-3), Cleaver (2-6, util), Torch (quest item).
+  assert.equal(why(3, 'deep'), 'Torch is a quest item: no notch.');
+  assert.equal(why(0, 'deep'), ''); assert.equal(why(2, 'deep'), 'Deep does nothing on Cleaver.');
+  assert.equal(why(0, 'wide'), 'Wide does nothing on Sword.'); assert.equal(why(1, 'wide'), ''); assert.equal(why(2, 'wide'), '');
+  assert.equal(why(0, 'twice'), 'Twice does not go on your starting weapon.'); assert.equal(why(1, 'twice'), '');
+  assert.equal(why(0, 'padded'), ''); assert.equal(why(1, 'padded'), 'Padded goes on attack cards.');
+  assert.equal(why(0, 'spark'), 'Spark goes on defense and utility cards.'); assert.equal(why(1, 'spark'), ''); assert.equal(why(2, 'spark'), '');
+  assert.equal(why(0, 'ember'), ''); assert.equal(why(1, 'lift'), ''); assert.equal(why(2, 'lift'), 'Lift does nothing on Cleaver.');
+  assert.equal(why(0, 'again'), 'Again does not go on your starting weapon.'); assert.equal(why(1, 'again'), '');
+  for (const t of D.TWIST_IDS) { assert.equal(why(0, t), '', t); assert.equal(why(1, t), D.NOTCHES[t].name + ' goes on attack cards.'); }
+  // One a card.
+  s.gear[1].n = 'deep'; assert.equal(why(1, 'wide'), 'Shield has a notch already (Deep).');
+  // Odd Twin needs odd dice; Fire Sword (even) does not take it. Twice: not a once-a-fight card.
+  const f = D.newRun('RFN-48213'); assert.equal(D.notchWhy(f, 0, 'echo'), 'Odd Twin does nothing on Fire Sword-.');
+  f.gear.push({ id: 'bomb', up: false }); assert.equal(D.notchWhy(f, 4, 'twice'), 'Twice does nothing on Bomb.');
+  // Mage: the well takes Deep, not Ember / Spark / Lift / Again; Ward is a quest item; Arc (attack spell) takes Padded and twisted, not Odd Twin.
+  const m = D.newRun('RMO-48213'), arc = gi(m, 'arc');
+  assert.equal(D.notchWhy(m, 0, 'deep'), '');
+  for (const id of ['ember', 'lift', 'again']) assert.ok(D.notchWhy(m, 0, id), id);
+  assert.equal(D.notchWhy(m, 0, 'spark'), 'Spark goes on defense and utility cards.');
+  assert.equal(D.notchWhy(m, gi(m, 'ward'), 'deep'), 'Ward is a quest item: no notch.');
+  assert.equal(D.notchWhy(m, arc, 'padded'), ''); assert.equal(D.notchWhy(m, arc, 'hot'), ''); assert.equal(D.notchWhy(m, arc, 'echo'), 'Odd Twin does nothing on Arc.');
+  // Wide on a d4 card that takes 1-4 already does nothing for the Mage; Long Bow (many dice) takes no twisted notch.
+  m.gear.push({ id: 'fieldkit', up: false }); assert.equal(D.notchWhy(m, m.gear.length - 1, 'wide'), 'Wide does nothing on Field Kit.');
+  const lb = D.newRun('RALN-48213'); assert.equal(D.notchWhy(lb, 0, 'hot'), 'Fever Edge goes on attack cards.');
+});
+test('v1.62.0 plain notches: Deep, Wide, Twice, Padded, Spark, Ember, Lift, Again', () => {
+  // Deep: the first hit +1 (Dual Swords: the first of two), the first block +1, the well's mana +1 a die, Herbs-like heals.
+  let s = notchAt('RSN-48213', [3], 'deep'); assert.equal(dmgOf(D.place(s, 0, 0).ev), 4);
+  s = notchAt('RDN-48213', [3], 'deep'); assert.equal(dmgOf(D.place(s, 0, 0).ev), 7);
+  s = notchAt('RSN-48213', [2], 'deep', 1); D.place(s, 0, 1); assert.equal(s.fight.pBlock, 3);
+  s = notchAt('RMO-48213', [3, 2], 'deep'); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.mana, (3 + 1 + 1) + (2 + 1 + 1));
+  // Deep and the Dull trait cancel out on a 1.
+  s = notchAt('RSN-48213', [1], 'deep'); s.fight.traits = ['dull']; assert.equal(dmgOf(D.place(s, 0, 0).ev), 1);
+  // Wide: Shield 1-3 -> 1-4 (a 4 fits), Buckler 4-6 -> 3-6, Shield+ (1-4) -> 1-5; never past 1-6.
+  s = notchAt('RSN-48213', [4], 'wide', 1); assert.deepEqual(D.needOf(s, 1), [1, 4]); assert.equal(D.why(s, 0, 1), '');
+  s.gear.push({ id: 'buckler', up: false, n: 'wide' }); assert.deepEqual(D.needOf(s, 4), [3, 6]);
+  s.gear[1].up = true; assert.deepEqual(D.needOf(s, 1), [1, 5]);
+  assert.equal(D.why(notchAt('RSN-48213', [4], null), 0, 1), 'Shield takes a 1\u20133.');
+  // Twice: a 2nd die a turn.
+  s = notchAt('RSN-48213', [2, 3], 'twice', 1); D.place(s, 0, 1); assert.equal(D.why(s, 1, 1), ''); D.place(s, 1, 1); assert.equal(s.fight.pBlock, 5);
+  // Padded: an attack card also blocks 1 (the Mage: Aura 1, not halved).
+  s = notchAt('RSN-48213', [3], 'padded'); D.place(s, 0, 0); assert.deepEqual([99 - s.fight.hp, s.fight.pBlock], [3, 1]);
+  const m = notchAt('RMO-48213', [3]); m.fight.mana = 10; const arc = gi(m, 'arc'); m.gear[arc].n = 'padded'; D.cast(m, arc); assert.equal(m.fight.aura, 1);
+  // Spark: a defense card also hits 1 (Weak and Corrode count, as any hit).
+  s = notchAt('RSN-48213', [2], 'spark', 1); D.place(s, 0, 1); assert.deepEqual([99 - s.fight.hp, s.fight.pBlock], [1, 2]);
+  s = notchAt('RSN-48213', [2], 'spark', 1); s.fight.corrode = 2; D.place(s, 0, 1); assert.equal(99 - s.fight.hp, 3);
+  // Ember: burn 1 a use (the cap holds).
+  s = notchAt('RSN-48213', [3], 'ember'); D.place(s, 0, 0); assert.equal(s.fight.burn, 1);
+  s = notchAt('RSN-48213', [3], 'ember'); s.fight.burn = D.FIRE_MAX; D.place(s, 0, 0); assert.equal(s.fight.burn, D.FIRE_MAX);
+  // Lift: a 1 or 2 counts as 3 (a 3 stays); the Dull trait does not cut a lifted 1.
+  for (const [v, b] of [[1, 3], [2, 3], [3, 3]]) { s = notchAt('RSN-48213', [v], 'lift', 1); D.place(s, 0, 1); assert.equal(s.fight.pBlock, b, String(v)); }
+  s = notchAt('RSN-48213', [1], 'lift', 1); s.fight.traits = ['dull']; D.place(s, 0, 1); assert.equal(s.fight.pBlock, 3);
+  // Again: once a fight the die comes back (its rolled number), not a 2nd time.
+  s = notchAt('RSN-48213', [1, 1], 'again', 1);
+  let ev = D.place(s, 0, 1).ev; assert.deepEqual(ev.filter((e) => e.k === 'again'), [{ k: 'again', n: 1 }]);
+  assert.equal(s.fight.dice.length, 3); assert.equal(s.fight.dice[2].v, 1); assert.equal(s.fight.dice[2].on, -1);
+  s.fight.uses = {}; ev = D.place(s, 2, 1).ev; assert.ok(!ev.some((e) => e.k === 'again')); assert.equal(s.fight.dice.length, 3);
+  // Previews say it.
+  assert.match(D.preview(notchAt('RSN-48213', [2], 'again', 1), 0, 1), /the 2 comes back/);
+});
+test('v1.62.0 twisted notches: Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Blood Sip (upsides and the downside)', () => {
+  // Fever Edge: +2 on the first hit, one more number, 1 health a use (never the last; at 1 health it is refused).
+  let s = notchAt('RSN-48213', [3], 'hot');
+  let ev = D.place(s, 0, 0).ev; assert.equal(dmgOf(ev), 5); assert.equal(s.hp, 49); assert.deepEqual(ev.find((e) => e.k === 'nhurt'), { k: 'nhurt', n: 1, name: 'Fever Edge' });
+  s = notchAt('RDN-48213', [5], 'hot'); assert.deepEqual(D.needOf(s, 0), [1, 5]); assert.equal(dmgOf(D.place(s, 0, 0).ev), 12);
+  s = notchAt('RSN-48213', [3], 'hot'); s.hp = 1; assert.equal(D.why(s, 0, 0), 'Fever Edge: a use would take your last health.');
+  assert.match(D.preview(notchAt('RSN-48213', [3], 'hot'), 0, 0), /^Deal 5, \u22121 health$/);
+  // Fever Edge on the Fire Sword (burn, no hit): the +2 lands as a hit.
+  s = notchAt('RFN-48213', [4], 'hot'); ev = D.place(s, 0, 0).ev; assert.equal(s.fight.burn, 2); assert.equal(dmgOf(ev), 2);
+  // Glass Bite: double, through guard (the block stays); 3 uses a fight, then broken (next fight whole again).
+  s = notchAt('RSN-48213', [4, 4, 4, 4], 'glass'); s.fight.block = 5;
+  assert.equal(dmgOf(D.place(s, 0, 0).ev), 8); assert.equal(s.fight.block, 5);
+  for (const d of [1, 2]) { s.fight.uses = {}; ev = D.place(s, d, 0).ev; }
+  assert.deepEqual(ev.filter((e) => e.k === 'broke'), [{ k: 'broke', name: 'Glass Bite' }]);
+  s.fight.uses = {}; assert.equal(D.why(s, 3, 0), 'Sword is broken for this fight (Glass Bite).');
+  s.fight.foe = 'rat'; s.fight.step = 0; s.fight.hp = 1; s.fight.block = 0; s.fight.burn = 1; D.endTurn(s); D.take(s, -1);
+  s.phase = 'map'; s.at = -1; D.enter(s, 0); assert.ok(!(s.fight.nGlass && s.fight.nGlass[0]), 'a new fight: whole');
+  // Odd Twin: twice a turn (the weapon cap: 3), +1 on the first hit, odd dice only.
+  s = notchAt('RSN-48213', [3, 5, 4], 'echo'); assert.equal(D.card(s.gear[0], s).per, 2);
+  assert.equal(D.why(s, 2, 0), 'Sword (Odd Twin) takes odd dice only.');
+  assert.equal(dmgOf(D.place(s, 0, 0).ev), 4); assert.equal(dmgOf(D.place(s, 1, 0).ev), 6); assert.equal(D.why(s, 1, 0), 'That die is used.');
+  const sb = D.newRun('RASN-48213'); sb.gear[0].up = true; sb.gear[0].n = 'echo'; delete sb.gear[0].dn; assert.equal(D.card(sb.gear[0], sb).per, 3, 'Short Bow+ (3 a turn) stays 3');
+  // Lead Hilt: +3, block 2, the next turn 1 fewer die.
+  s = notchAt('RSN-48213', [3], 'grip'); ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.fight.pBlock], [6, 2]);
+  const n0 = s.dice; s.fight.foe = 'rat'; s.fight.step = 0; D.endTurn(s); assert.equal(s.fight.dice.length, n0 - 1);
+  D.endTurn(s); assert.equal(s.fight.dice.length, n0, 'one turn only');
+  assert.match(D.preview(notchAt('RSN-48213', [3], 'grip'), 0, 0), /1 fewer die next turn/);
+  // Blood Sip: not on odd turns; on even turns heal 1, +1.
+  s = notchAt('RSN-48213', [3], 'thirsty'); s.hp = 40; assert.equal(s.fight.turn, 1); assert.equal(D.why(s, 0, 0), 'Sword (Blood Sip) works on even turns only.');
+  s.fight.turn = 2; ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.hp], [4, 41]);
+  // Spells: Fever Edge on Frost Lance (+2, 1 health a cast), Blood Sip stops a cast on odd turns.
+  const m = notchAt('RMO-48213', [3]); m.fight.mana = 15; const ln = gi(m, 'lance'); m.gear[ln].n = 'hot';
+  ev = D.cast(m, ln).ev; assert.equal(dmgOf(ev), 6); assert.equal(m.hp, 49);
+  m.gear[ln].n = 'thirsty'; m.fight.uses = {}; assert.equal(D.cantCast(m, ln), 'Frost Lance (Blood Sip) works on even turns only.');
+});
+test('v1.62.0 notch picks: elites (levels 0-2, rules 3), camps with the Notch Knife, 3 a run, Back, gold, save and load', () => {
+  // The elite's 3rd pick: rules 3 'Notch a card'; rules 2 keeps +1 re-roll; level 3+ cuts it (2 picks).
+  const el = (code) => { const s = D.newRun(code); s.floor = 1; s.at = 4; return D._offer(s, 'elite'); };
+  assert.deepEqual(el('RSN-48213')[2], { t: 'notch' }); assert.deepEqual(el('RS-48213')[2], { t: 'reroll' });
+  assert.equal(el('R3SN-48213').length, 2); assert.ok(!el('R3SN-48213').some((o) => o.t === 'notch'));
+  assert.deepEqual(el('RGT-48213')[2], { t: 'notch' });
+  // Seeded: 2 plain + 1 twisted at an elite, 2 plain (no Twice) at a camp; the same for the same room.
+  const s = D.newRun('RSN-48213'); s.floor = 2; s.at = 3;
+  const a = D.notchDraw(s, 'elite'); assert.deepEqual(a, D.notchDraw(s, 'elite'));
+  assert.ok(D.NOTCH_IDS.includes(a[0]) && D.NOTCH_IDS.includes(a[1]) && a[0] !== a[1] && D.TWIST_IDS.includes(a[2]));
+  for (let i = 0; i < 200; i++) { const t = D.newRun('RSN-' + String(i * 37).padStart(5, '0')); t.at = 2; const r = D.notchDraw(t, 'rest'); assert.equal(r.length, 2); assert.ok(!r.includes('twice')); }
+  // Taking it opens the notch screen; Back returns to the picks (nothing lost); a cut leaves the room.
+  const w = winAs('RSN-48213', 'elite', 30); assert.equal(w.phase, 'reward');
+  const ni = w.offer.findIndex((o) => o.t === 'notch'); assert.ok(ni >= 0);
+  assert.equal(D.offerText(w.offer[ni], w).name, 'Notch a card');
+  assert.ok(D.take(w, ni)); assert.equal(w.phase, 'notch'); assert.equal(w.nOffer.list.length, 3); assert.equal(w.nOffer.from, 'reward');
+  assert.ok(D.notchBack(w)); assert.equal(w.phase, 'reward'); assert.equal(w.offer.length, 3);
+  D.take(w, ni);
+  const k = w.nOffer.list.findIndex((id) => !D.notchWhy(w, 0, id)), id = w.nOffer.list[k];
+  assert.ok(k >= 0);
+  const saved = D.restore(clone(w)); assert.equal(saved.phase, 'notch'); assert.deepEqual(saved.nOffer, w.nOffer);
+  assert.ok(D.cutNotch(w, k, 0)); assert.equal(w.gear[0].n, id); assert.equal(w.notchN, 1); assert.equal(w.phase, 'map');
+  assert.equal(D.restore(clone(w)).gear[0].n, id);
+  // A broken notch screen goes back to the picks; an unknown notch (or one on a quest item) is dropped on load.
+  const bad = clone(saved); bad.nOffer.list = ['laser']; const rb = D.restore(bad); assert.equal(rb.phase, 'reward'); assert.equal(rb.nOffer, null);
+  const odd = clone(w); odd.gear[0].n = 'laser'; odd.gear[3].n = 'deep'; const ro = D.restore(odd); assert.equal(ro.gear[0].n, undefined); assert.equal(ro.gear[3].n, undefined); assert.equal(ro.notchN, 1);
+  // 3 a run: no 4th (elites go back to +1 re-roll), no 3rd pick at a camp.
+  w.notchN = 3; assert.equal(D.notchLeft(w), 0); w.floor = 1; w.at = 4; assert.deepEqual(D._offer(w, 'elite')[2], { t: 'reroll' });
+  // Camps: only with the Notch Knife (perk notch); 25 gold (Haggle 10% off: 23), paid on the cut, not on Back.
+  const M = require('../games/dice/dice-meta.js');
+  assert.equal(M.node('knife').name, 'Notch Knife'); assert.deepEqual(M.node('knife').req, ['haggle']); assert.equal(M.node('knife').tree, 'common');
+  const camp = (own, gold) => { const c = M.apply(D.newRun('RSN-48213'), own); c.gold = gold; c.at = 2; c.phase = 'rest'; c.offer = D._restOffer(c); return c; };
+  assert.ok(!camp([], 50).offer.some((o) => o.t === 'notch'));
+  let c = camp(['purse', 'knife'], 50), ci2 = c.offer.findIndex((o) => o.t === 'notch');
+  assert.deepEqual(c.offer[ci2], { t: 'notch', cost: 25 }); assert.equal(D.offerText(c.offer[ci2], c).kind, 'Notch \u00b7 25 gold');
+  assert.deepEqual(camp(['purse', 'haggle', 'knife'], 50).offer.find((o) => o.t === 'notch'), { t: 'notch', cost: 23 });
+  assert.equal(camp(['knife'], 10).offer.find((o) => o.t === 'notch').cost, 25);
+  assert.match(D.cantTake(camp(['knife'], 10), camp(['knife'], 10).offer.findIndex((o) => o.t === 'notch')), /^Needs 25 gold/);
+  D.take(c, ci2); assert.equal(c.nOffer.list.length, 2); D.notchBack(c); assert.equal(c.gold, 50); assert.equal(c.phase, 'rest');
+  D.take(c, ci2); const ck = c.nOffer.list.findIndex((x) => !D.notchWhy(c, 1, x));
+  if (ck >= 0) { assert.ok(D.cutNotch(c, ck, 1)); assert.equal(c.gold, 25); assert.equal(c.phase, 'map'); assert.equal(c.ach.buy, 1); }
+  // Rules 2 codes: no notches anywhere.
+  const r2 = M.apply(D.newRun('RS-48213'), ['knife']); r2.at = 2; assert.ok(!D._restOffer(r2).some((o) => o.t === 'notch'));
+  // A dropped notched card takes its notch with it; the count stays.
+  const dr = D.newRun('RSN-48213'); dr.gear[1].n = 'deep'; dr.notchN = 1; dr.gear.push({ id: 'bomb', up: false }, { id: 'net', up: false });
+  dr.phase = 'reward'; dr.offer = [{ t: 'gear', id: 'hammer' }]; dr.at = 1;
+  assert.ok(D.take(dr, 0, 1)); assert.ok(!dr.gear.some((g) => g.n)); assert.equal(dr.notchN, 1);
+});
+test('v1.62.0 the bot cuts notches: elites and Notch Knife camps, on cards they fit, 3 a run at most', () => {
+  const M = require('../games/dice/dice-meta.js');
+  let cut = 0, twisted = 0;
+  for (let i = 0; i < 30; i++) {
+    for (const w of ['SN', 'GT']) {
+      const r = bot('R' + w + '-' + String(i * 53).padStart(5, '0'), { own: ['purse', 'haggle', 'knife'] });
+      assert.ok((r.s.notchN || 0) <= D.NOTCH_MAX);
+      r.s.gear.forEach((g, c) => { if (g.n) { cut++; if (D.NOTCHES[g.n].tw) twisted++; const t = clone(r.s); delete t.gear[c].n; assert.equal(D.notchWhy(t, c, g.n), '', g.id + ' ' + g.n); } });
+    }
+  }
+  assert.ok(cut >= 30, 'cut ' + cut); assert.ok(twisted >= 3, 'twisted ' + twisted);
+});
+test('v1.62.0 notches on a path weapon: they stack on the path, 3 dice a turn at most, a notch stays through ++', () => {
+  // Sword Path A (Swing Again: 2 dice a turn) + Odd Twin: 3 a turn, not 4; Sword Path B (1 a turn) + Odd Twin: 2.
+  const s = D.newRun('RSN-48213'); delete s.gear[0].dn; s.gear[0].up = true; s.gear[0].path = 'A'; s.gear[0].n = 'echo';
+  assert.equal(D.card(s.gear[0], s).per, 3);
+  s.gear[0].up = 2; assert.equal(D.card(s.gear[0], s).per, 3, '++ keeps the cap'); assert.equal(s.gear[0].n, 'echo');
+  s.gear[0].path = 'B'; s.gear[0].up = true; assert.equal(D.card(s.gear[0], s).per, 2);
+  // Deep adds to a path's hit: Six Smash, a 6 deals 6 + 3 + 1.
+  const t = fightAt('RSN-48213', [6]); t.gear[0].up = true; t.gear[0].path = 'B'; t.gear[0].n = 'deep';
+  D.place(t, 0, 0); assert.equal(99 - t.fight.hp, 10);
+  // Wide on a path's range: Tower Shield+ Path A (4-6) -> 3-6, never past 1-6.
+  const g = D.newRun('RGT-48213'); delete g.gear[0].dn; g.gear[0].up = true; g.gear[0].path = 'A'; g.gear[0].n = 'wide';
+  const need = D.card(g.gear[0], g).need; assert.ok(need[0] >= 1 && need[1] <= 6); assert.deepEqual(need, [3, 6]);
+  // The notch survives the boss step that opens the path pick.
+  const w = D.newRun('RSN-48213'); w.gear[0].n = 'padded'; assert.ok(D.wupStep(w.gear[0])); assert.ok(D.wupStep(w.gear[0])); assert.equal(w.gear[0].n, 'padded');
 });

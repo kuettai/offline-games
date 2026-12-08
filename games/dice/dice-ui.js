@@ -843,7 +843,13 @@
     var q = D.questOfGear(s, g.id), out = '';
     if (q) out += '<span class="qline' + (q.state === 'failed' ? ' failed' : '') + '">' + ic('quest') + esc(q.state === 'open' ? 'Quest ' + q.n + '/' + q.of : D.questLine(q)) + '</span>';
     if (g === s.gear[0] && D.locked(s, 0)) (s.wmod || []).forEach(function (m) { var w = D.WMODS[m]; if (w) out += '<span class="qline wmod">' + ic(w.icon) + esc(w.name) + '</span>'; });
+    out += notchChip(g);
     return out;
+  }
+  // v1.62.0: a notched card's chip (its long-press text and the card text say what it does).
+  function notchChip(g) {
+    var n = g.n && D.NOTCHES[g.n];
+    return n ? '<span class="qline notch' + (n.tw ? ' tw' : '') + '">' + ic(n.tw ? 'notch2' : 'notch') + esc(n.name) + '</span>' : '';
   }
   // Magic Quiver (v1.23.0): one short row per arrow; the row the lifted (or placed) die picks is lit.
   function magicRows(cd, v) {
@@ -1073,6 +1079,10 @@
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
+      else if (e.k === 'nhurt') words.push(e.name + ': \u2212' + e.n + ' health.');   // v1.62.0 notches
+      else if (e.k === 'again') words.push('Again: the ' + e.n + ' comes back.');
+      else if (e.k === 'grip') words.push('Lead Hilt: 1 fewer die next turn.');
+      else if (e.k === 'broke') words.push(e.name + ': it breaks for this fight.');
       else if (e.k === 'lit') words.push('Lit: ' + e.n + ' guard broken' + (e.left ? ', ' + e.left + ' left.' : '.'));   // v1.42.0 Kindle Steel (the foe's block: its Guard chip)
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'copy') words.push('Split! You have a ' + e.a + ' and a ' + e.b + '.');
@@ -1145,6 +1155,11 @@
       else if (e.k === 'flame') words.push('If it attacks: burn +' + e.n + '.');
       else if (e.k === 'mirror') words.push('Mirror: its next hit goes back at it.');
       else if (e.k === 'blood') words.push('Blood Price: \u2212' + e.n + ' health.');
+      else if (e.k === 'block') words.push('Block ' + e.total + '.');
+      else if (e.k === 'nhurt') words.push(e.name + ': \u2212' + e.n + ' health.');   // v1.62.0 notches
+      else if (e.k === 'again') words.push('Again: the ' + e.n + ' comes back.');
+      else if (e.k === 'grip') words.push('Lead Hilt: 1 fewer die next turn.');
+      else if (e.k === 'broke') words.push(e.name + ': it breaks for this fight.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
@@ -1155,7 +1170,7 @@
     play(el, [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 4px var(--cls-mage)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360);
     hits.forEach(function (n) { hitFoe(n, 80); });
     healMe(heals, 80);
-    if (r.ev.some(function (e) { return e.k === 'blood'; })) floatText($('me-hp'), '\u22121', 'hurt', 60);
+    if (r.ev.some(function (e) { return e.k === 'blood' || (e.k === 'nhurt' && e.n); })) floatText($('me-hp'), '\u22121', 'hurt', 60);
     say(words.join(' '));
   }
 
@@ -1282,7 +1297,41 @@
   }
 
   // ---- pick (reward, chest, rest) ----
+  // v1.62.0 the notch screen (phase 'notch'): the notches (pickSel), then the card (dropSel); Cut, or Back to the picks.
+  function renderNotch() {
+    var s = S, no = s.nOffer;
+    $('pk-banner').innerHTML = 'Cut a notch<small>One lasting change to one card. ' + D.notchLeft(s) + ' of ' + D.NOTCH_MAX + ' left this run' + (no.cost ? '. Costs ' + no.cost + ' gold; you have ' + s.gold : '') + '.</small>';
+    $('pk-h').textContent = 'Pick a notch';
+    $('pk-sub').textContent = 'then a card';
+    $('picks').innerHTML = no.list.map(function (id, i) {
+      var n = D.NOTCHES[id], none = D.notchAny(s, id);
+      return '<button type="button" class="pick notchpick' + (none ? ' poor' : '') + (n.tw ? ' tw' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (none ? ' aria-disabled="true"' : '') + '>' +
+        '<span class="kind">' + (n.tw ? 'Twisted' : 'Notch') + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + (n.tw ? 'notch2' : 'notch') + '"/></svg>' +
+        '<span><b>' + esc(n.name) + '</b><span>' + esc(none || n.text) + '</span></span></button>';
+    }).join('');
+    $('drop').hidden = pickSel < 0;
+    $('drop-h').innerHTML = 'Pick a card <small>one notch a card</small>';
+    if (pickSel >= 0) {
+      $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
+        var g = s.gear[i], c = D.card(g, s), why = D.notchWhy(s, i, no.list[pickSel]), on = i === dropSel, full = D.cardText(g, null, s);
+        return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + (why ? ' nofit' : '') + '" data-drop="' + i + '" aria-pressed="' + on + '"' + (why ? ' aria-disabled="true"' : '') +
+          ' aria-label="' + esc(c.name + ': ' + (why || full)) + '">' + cardHead(s, i) + '<p>' + esc(why || (on ? full : brief(full))) + '</p>' + notchChip(g) + '</button>';
+      }).join('');
+    }
+    $('pk-note').textContent = 'A notch stays on its card for the run. Drop the card and the notch goes with it.';
+    $('pk-bag').innerHTML = bag(s);
+    var take = $('take'), ok = pickSel >= 0 && dropSel >= 0 && !D.cantNotch(s, pickSel, dropSel);
+    take.hidden = false;
+    take.disabled = !ok;
+    take.innerHTML = pickSel < 0 ? 'Pick a notch' : !ok ? 'Pick a card' : 'Cut ' + esc(D.NOTCHES[no.list[pickSel]].name) + ' into ' + esc(D.card(s.gear[dropSel], s).name) + (no.cost ? ' <span class="sub">' + no.cost + ' gold</span>' : '');
+    $('pk-gear').hidden = true;
+    $('pass').textContent = 'Back';
+    $('pass').classList.remove('primary');
+    $('pass').classList.add('ghost');
+  }
   function renderPick() {
+    if (S.phase === 'notch') { renderNotch(); return; }
+    $('drop-h').innerHTML = 'Drop one card <small>you carry up to 6</small>';
     var s = S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
     if ((s.phase === 'reward' || s.phase === 'path') && s.won) {
       var w = s.won, got = ['+' + w.points + ' points', '+' + w.gold + ' gold'];
@@ -1356,6 +1405,25 @@
     take.hidden = false;
     if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick a path'; }
     else { take.disabled = false; take.innerHTML = 'Take ' + esc(ch[pickSel].name) + ' <span class="sub">' + esc(cn) + '</span>'; }
+  }
+  // v1.62.0 notches
+  function cutNotch() {
+    var k = pickSel, c = dropSel, no = S.nOffer;
+    if (!no || k < 0 || c < 0) return;
+    var id = no.list[k], nm = D.card(S.gear[c], S).name;
+    if (!D.cutNotch(S, k, c)) { toast(D.cantNotch(S, k, c)); return; }
+    pickSel = -1; dropSel = -1; mapSel = -1;
+    save();
+    render();
+    window.scrollTo(0, 0);
+    toast(D.NOTCHES[id].name + ' is cut into your ' + nm + '.');
+  }
+  function notchBack() {
+    if (!D.notchBack(S)) return;
+    pickSel = -1; dropSel = -1;
+    save();
+    render();
+    window.scrollTo(0, 0);
   }
   function take(i) {
     if (S && S.phase === 'path') {
@@ -1488,7 +1556,7 @@
     return { pos: pos, rows: 3, narrow: three, lane: three ? 0.3 : 0.44, pick: [picks[0].id, picks[1].id], cap: cap.id };
   }
   // The Common tree (no branches): hand-placed, 3 lanes, 4 rows. shortcut: a new Common node needs a spot here.
-  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.33, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3] };
+  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.33, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0] };
   function treeField(st, lv, nodes, L) {
     var h = (L.rows - 1) * TR_RH + TR_ND + 34, lines = '', html = '';
     var stOf = {};
@@ -2032,6 +2100,14 @@
   $('picks').addEventListener('click', function (e) {
     var b = e.target.closest('.pick');
     if (!b) return;
+    if (S.phase === 'notch') {   // v1.62.0
+      var nn = D.notchAny(S, S.nOffer.list[+b.dataset.i]);
+      if (nn) { toast(nn); shake(b); return; }
+      pickSel = +b.dataset.i;
+      if (dropSel >= 0 && D.notchWhy(S, dropSel, S.nOffer.list[pickSel])) dropSel = -1;
+      renderPick();
+      return;
+    }
     var no = S.phase === 'path' ? '' : D.cantTake(S, +b.dataset.i);
     if (no) { toast(no); shake(b); return; }
     pickSel = +b.dataset.i;
@@ -2041,10 +2117,11 @@
   $('drop-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-drop]');
     if (!b) return;
+    if (S.phase === 'notch') { var nw = D.notchWhy(S, +b.dataset.drop, S.nOffer.list[pickSel]); if (nw) { toast(nw); shake(b); return; } }   // v1.62.0
     dropSel = +b.dataset.drop;
     renderPick();
   });
-  $('take').addEventListener('click', function () { if (pickSel >= 0) take(pickSel); });
+  $('take').addEventListener('click', function () { if (S && S.phase === 'notch') cutNotch(); else if (pickSel >= 0) take(pickSel); });
   $('map-gear').addEventListener('click', openGear);
   $('pk-gear').addEventListener('click', openGear);
   $('gs-done').addEventListener('click', closeGear);
@@ -2075,7 +2152,7 @@
   }
   document.addEventListener('pointerup', gearDrop);
   document.addEventListener('pointercancel', gearDrop);
-  $('pass').addEventListener('click', function () { take(-1); });
+  $('pass').addEventListener('click', function () { if (S && S.phase === 'notch') notchBack(); else take(-1); });
 
   // v1.26.0: new runs play rules 3 (Warrior and Archer codes get the N).
   $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick(), wpPick(), D.RULES_NOW)); });

@@ -59,6 +59,8 @@
     { id: 'guard', tree: 'common', name: 'Guard Up', cost: 25, req: ['fire'], fx: { block: 3 }, text: 'Start each fight with 3 block (the Mage: 3 Aura).' },
     { id: 'roll', tree: 'common', name: 'Lucky Roll', cost: 25, req: ['haggle'], fx: { rr: 2 }, text: '2 more re-rolls in every fight (level 5 too). They roll their own dice.' },
     { id: 'look', tree: 'common', name: 'Second Look', cost: 35, req: ['roll'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
+    // v1.62.0: camps sell a notch (dice.js D.NOTCHES) for gold, the first thing gold buys in a run besides upgrades.
+    { id: 'knife', tree: 'common', name: 'Notch Knife', cost: 20, req: ['haggle'], fx: { notch: 1 }, text: 'Camps can cut a notch into one of your cards for 25 gold (codes with N, the Mage and the Guardian).' },
     { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.4 }, text: 'Once a run, at 0 health you get up with 40% health.' },
     // ---- class trees (v1.32.0: 12 nodes each). br A: the class skill, br B: survival + kit. tier 1 = the v1.29.0 nodes
     // (re-costed) and a new tier 1 in B; tier 2: an exclusive pick (same pick: own one, the other is shut; respec frees it);

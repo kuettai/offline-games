@@ -143,6 +143,9 @@ gb += '<h3>Quests (v1.39.0; class quests v1.43.0)</h3><p class="note">A quest it
     const rw = q.reward.map((r) => r.k === 'consume' ? 'the ' + D.card({ id: r.gear }).name + ' is used up' : r.k === 'mod' ? (r.mod === 'lit' ? 'your weapon is ' : '') + D.WMODS[r.mod].name + ': ' + D.WMODS[r.mod].text.charAt(0).toLowerCase() + D.WMODS[r.mod].text.slice(1) : r.k === 'art' ? 'artifact ' + D.ARTS[r.id].name + ': ' + D.ARTS[r.id].text : r.k === 'gold' ? r.n + ' gold' : r.k).join('; ');
     return [esc(q.name), name(n.gear), esc(who), String(q.on.count), esc(rw)];
   }));
+// v1.62.0 notches (D.NOTCHES): every name and text from the table.
+gb += '<h3>Notches (v1.62.0)</h3><p class="note">One lasting change cut into one card, one a card, ' + D.NOTCH_MAX + ' a run (rules 3 codes). An elite\u2019s 3rd pick, levels 0\u20132: 2 plain + 1 twisted. A camp with Notch Knife (hero tree): ' + D.NOTCH_GOLD + ' gold, 2 plain (no Twice). Never on a quest item; the weapon takes no Twice or Again and 3 dice a turn at most.</p>' +
+  table(['Notch', 'Kind', 'Does'], D.NOTCH_IDS.concat(D.TWIST_IDS).map((k) => [esc(D.NOTCHES[k].name), D.NOTCHES[k].tw ? 'Twisted' : 'Plain', esc(D.NOTCHES[k].text)]));
 section('gear', 'Gear cards', gb);
 
 // ---- Artifacts ----

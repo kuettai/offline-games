@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.61.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.62.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.62.0', date: '2026-12-09', items: [
+      'Pip Climb notches: cut a lasting change into one card. One a card, 3 a run.',
+      'Pip Climb: an elite\u2019s 3rd pick is Notch a card (levels 0\u20132). Pick 1 of 3, then the card.',
+      'Pip Climb twisted notches: 2 upsides and 1 downside. Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Blood Sip.',
+      'Pip Climb hero tree: Notch Knife (Common). Camps sell a notch for 25 gold.',
+      'Pip Climb: a card a notch does nothing on is greyed and says why. Back takes you to the picks.'
+    ] },
     { version: 'v1.61.0', date: '2026-12-09', items: [
       'Pip Climb: a new class, the Druid, a shapeshifter. It opens after a run won as the Guardian.',
       'Pip Climb Druid: the Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform.',

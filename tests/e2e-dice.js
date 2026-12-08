@@ -53,6 +53,7 @@ const SECTIONS = [
   { id: 'paths', t: 14, w: 1, tags: ['paths', 'weapons', 'reward', 'boss', 'guardian'] },
   { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
   { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
+  { id: 'notch', t: 16, w: 1, tags: ['notch', 'reward', 'camp', 'elite', 'tree', 'fight'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -65,7 +66,7 @@ const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: 
   warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
   320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, druid: /druid|grove|beast|boost|transform|\bowl\b|wyvern/i, tree: /tree|tnode|meta/i,
   threats: /threat/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
-  shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
+  notch: /notch/i, shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
 
 const ROOT = path.join(__dirname, '..');
 // Flags: --shards N, --only a,b, --tags a,b, --changed[=base], --verbose, --list; the rest: outDir, shotsDir.
@@ -1896,7 +1897,7 @@ async function worker() {
     await tapc('#tr-tabs [data-tab="classes"]');
     const cls5 = await p.$$eval('#tr-cls button', (b) => b.map((x) => x.dataset.tab));
     const cn = cn0.concat([await tabN('#tr-cls [data-tab="warrior"]'), await tabN('#tr-cls [data-tab="archer"]')]);
-    check(cn.join() === '3/10*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid', W + ' px tree: tab counts and red dots (Common 3/10 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
+    check(cn.join() === '3/11*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife: Common 3/11 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
     const clip5 = await p.$$eval('#tr-cls button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip5.length === 0, W + ' px tree: no class name is cut off' + (clip5.length ? ': ' + clip5 : ''));
     await tapc('#tr-tabs [data-tab="common"]');
@@ -2932,6 +2933,96 @@ async function worker() {
     await tapc('#resume'); await p.waitForTimeout(200);
     const row = await p.$$eval('table[aria-label="Quests"] tr', (r) => r.map((e) => e.textContent).find((t) => /Kindle Steel/.test(t)) || '');
     check(/12 wins/.test(row) && /breaks 2 of the foe\u2019s guard/.test(row) && !/Burn 1/.test(row), W + ' px v1.42.0 How to play: the Kindle Steel row: ' + row);
+    await cx.close();
+  }
+  });
+  sec('notch', async (SEC_W) => {
+  // ---- v1.62.0 at 390 and 320: notches. An elite's 'Notch a card' pick, the notch screen (notches, then a card; a card
+  // that does not fit is greyed and says why; Back), the cut, the chip and text on the card in a fight, a twisted notch's
+  // downside (Glass Bite breaks), a camp notch for gold (Notch Knife), the Notch Knife box in the hero tree ----
+  const SH145 = process.env.SHOTS162 || '';
+  if (SH145) fs.mkdirSync(SH145, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH145) return; await p.waitForTimeout(450); const f = path.join(SH145, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.removeItem('og.dice.short.v1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    // An elite won: the 3rd pick is 'Notch a card'.
+    await vset(`s.fight.elite = true; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+    await tapc('#end'); await p.waitForSelector('#pick.on');
+    const picks = await p.$$eval('#picks .pick b', (b) => b.map((x) => x.textContent));
+    check(picks[2] === 'Notch a card' && /3 \(one twisted: 2 upsides, 1 downside\)/.test(await p.textContent('#picks .pick[data-i="2"]')), W + ' px v1.62.0 an elite shows Notch a card: ' + picks.join(' | '));
+    await tapc('#picks .pick[data-i="2"]'); await tapc('#take'); await p.waitForTimeout(250);
+    check((await p.textContent('#pk-h')) === 'Pick a notch' && await p.locator('#picks .notchpick').count() === 3 && await p.locator('#picks .notchpick.tw').count() === 1, W + ' px v1.62.0 the notch screen: 3 notches, one twisted');
+    check(/0 of 3|3 of 3 left/.test(await p.textContent('#pk-banner')) && (await p.textContent('#pass')) === 'Back' && await p.isDisabled('#take'), W + ' px v1.62.0 notch screen: banner, Back, Cut waits');
+    // Back: the room's picks again; then into the notch screen again with a known list.
+    await tapc('#pass'); await p.waitForTimeout(200);
+    check((await p.textContent('#pk-h')) === 'Pick one' && await p.locator('#picks .pick').count() === 3, W + ' px v1.62.0 Back returns to the picks');
+    await tapc('#picks .pick[data-i="2"]'); await tapc('#take'); await p.waitForTimeout(200);
+    await vset(`s.nOffer.list = ['wide', 'deep', 'glass'];`);
+    await tapc('#picks .notchpick[data-i="0"]'); await p.waitForTimeout(150);
+    const sword = await p.$eval('#drop-list [data-drop="0"]', (e) => ({ c: e.className, t: e.textContent }));
+    check(/nofit/.test(sword.c) && /Wide does nothing on Sword/.test(sword.t) && /Pick a card/.test(await p.textContent('#drop-h')), W + ' px v1.62.0 Wide: the Sword is greyed and says why: ' + sword.t);
+    await p.click('#drop-list [data-drop="0"]', { force: true }); await p.waitForTimeout(150);   // aria-disabled: Playwright waits for it
+    check(/Wide does nothing on Sword/.test(await p.textContent('#toast')) && await p.isDisabled('#take'), W + ' px v1.62.0 a card that does not fit: a toast, no cut');
+    check(await sw() <= W, W + ' px v1.62.0 the notch screen fits');
+    await shot('v162-notch-screen');
+    await tapc('#picks .notchpick[data-i="2"]'); await tapc('#drop-list [data-drop="0"]'); await p.waitForTimeout(150);
+    check(/^Cut Glass Bite into Sword/.test(await p.textContent('#take')) && !(await p.isDisabled('#take')), W + ' px v1.62.0 Cut Glass Bite into Sword');
+    await tapc('#take'); await p.waitForSelector('#map.on');
+    let st = await VS();
+    check(st.gear[0].n === 'glass' && st.notchN === 1 && /Glass Bite is cut into your Sword/.test(await p.textContent('#toast')), W + ' px v1.62.0 the cut: on the card, counted, a toast');
+    // A fight: the chip, the long-press text, the words; Glass Bite deals double through guard and breaks after 3.
+    await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false); const f = s.fight; f.traits = []; f.guard = 3; f.block = 3; f.hp = f.max = 40; f.dice = [{ v: 4, on: -1 }, { v: 2, on: -1 }, { v: 2, on: -1 }, { v: 2, on: -1 }];`);
+    await p.waitForSelector('#fight.on');
+    const chip = await p.$eval('#gear .eq[data-c="0"] .qline.notch', (e) => ({ t: e.textContent, tw: e.classList.contains('tw') })).catch(() => null);
+    const al = await p.getAttribute('#gear .eq[data-c="0"]', 'aria-label');
+    check(chip && chip.t === 'Glass Bite' && chip.tw && /Twisted notch Glass Bite: deals double, through guard/.test(al), W + ' px v1.62.0 the weapon shows its notch: ' + JSON.stringify(chip));
+    check(await sw() <= W, W + ' px v1.62.0 a card with a notch chip fits');
+    await shot('v162-notch-card', '#gear');
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
+    st = await VS();
+    check(st.fight.hp === 32 && st.fight.block === 3, W + ' px v1.62.0 Glass Bite: a 4 deals 8 through 3 guard');
+    await vset(`s.fight.uses = {};`); await tapc('#tray .die[data-d="1"]'); await tapc('#gear .eq[data-c="0"]'); await p.waitForTimeout(200);
+    await vset(`s.fight.uses = {};`); await tapc('#tray .die[data-d="2"]'); await tapc('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
+    check(/Glass Bite: it breaks for this fight/.test(await p.textContent('#msg')), W + ' px v1.62.0 the 3rd use: it breaks (words)');
+    await vset(`s.fight.uses = {};`); await tapc('#tray .die[data-d="3"]'); await tapc('#gear .eq[data-c="0"]'); await p.waitForTimeout(200);
+    check(/broken for this fight/.test(await p.textContent('#msg')) && (await VS()).fight.dice[3].on < 0, W + ' px v1.62.0 a broken card takes no die');
+    // A camp with the Notch Knife: Notch a card for 25 gold; 2 notches; paid on the cut.
+    await vset(`s.fight = null; s.phase = 'rest'; s.at = 2; s.gold = 40; s.tree = { notch: 1 }; s.offer = Dice._restOffer(s);`);
+    await p.waitForSelector('#pick.on');
+    const cn = await p.$$eval('#picks .pick', (b) => b.map((x) => x.textContent));
+    const ni = cn.findIndex((t) => /Notch a card/.test(t));
+    check(ni >= 0 && /Notch \u00b7 25 gold/.test(cn[ni]), W + ' px v1.62.0 a Notch Knife camp sells a notch: ' + cn[ni]);
+    await tapc('#picks .pick[data-i="' + ni + '"]'); await tapc('#take'); await p.waitForTimeout(200);
+    check(await p.locator('#picks .notchpick').count() === 2 && /Costs 25 gold; you have 40/.test(await p.textContent('#pk-banner')), W + ' px v1.62.0 the camp notch: 2 notches, its cost');
+    await vset(`s.nOffer.list = ['deep', 'lift'];`);
+    await tapc('#picks .notchpick[data-i="0"]'); await tapc('#drop-list [data-drop="1"]'); await p.waitForTimeout(150);
+    check(/Cut Deep into Shield/.test(await p.textContent('#take')) && /25 gold/.test(await p.textContent('#take')), W + ' px v1.62.0 Cut Deep into Shield, 25 gold');
+    await shot('v162-notch-camp');
+    await tapc('#take'); await p.waitForSelector('#map.on');
+    st = await VS();
+    check(st.gear[1].n === 'deep' && st.gold === 15 && st.notchN === 2, W + ' px v1.62.0 the camp cut: Deep on the Shield, 25 gold paid');
+    // The hero tree: Notch Knife in Common, its text.
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 300, earned: 300, own: ['purse', 'haggle'], played: { warrior: true }, threats: {} })); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    check(await p.locator('.tnode.can[data-node="knife"]').count() === 1, W + ' px v1.62.0 the tree: Notch Knife can be bought after Haggle');
+    await tapc('.tnode[data-node="knife"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    check(/Notch Knife/.test(await p.textContent('#tsh-name')) && /25 gold/.test(await p.textContent('#tsh-text')), W + ' px v1.62.0 Notch Knife sheet');
+    await tapc('#tsh-close');
+    check(await sw() <= W, W + ' px v1.62.0 the tree with Notch Knife fits');
+    await shot('v162-tree', '#tree');
     await cx.close();
   }
   });

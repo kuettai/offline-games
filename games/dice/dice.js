@@ -637,6 +637,11 @@
     if (s && g.id === 'claw' && T(s, 'claw3')) need = [Math.max(1, need[0] - 1), need[1]];
     if (s && g.id === 'shield' && T(s, 'shieldHi')) need = [need[0], Math.min(6, need[1] + T(s, 'shieldHi'))];
     if (s && c.well && P(s, 'wellPer')) per = Math.min(per, P(s, 'wellPer'));   // v1.33.0 Lean Spells: the well takes 2 dice a turn
+    // v1.62.0 notches (D.NOTCHES, g.n): Wide / Fever Edge take one more number (low end -1, or high end +1 when the low end
+    // is 1; never past 1-6); Twice / Odd Twin one more die a turn (a starting weapon: 3 dice a turn at most).
+    var nt = g.n && D.NOTCHES[g.n] ? D.NOTCHES[g.n] : null;
+    if (nt && nt.wide && Array.isArray(need) && need.length === 2) need = need[0] > 1 ? [need[0] - 1, need[1]] : [need[0], Math.min(6, need[1] + 1)];
+    if (nt && nt.per && per < 99) per = D.weapon(g.id) ? Math.max(per, Math.min(per + nt.per, D.NOTCH_PER)) : per + nt.per;
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
     if (pth) text = pth.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1);   // v1.56.0: the path's name leads the text
     return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, path: pk, pathName: pth ? pth.name : '', name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
@@ -644,6 +649,7 @@
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) - coolCut(s, g.id) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       // v1.26.0 Mage: a spell (cost, all: all mana), the well. v1.30.0: bolt (lightning), full (Fireball), half (Recast).
       grove: !!c.grove, groveOpen: !!c.groveOpen, spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, well: !!c.well, bolt: !!c.bolt, full: !!c.full, half: !!c.half, sp: spellNums(g.id, lv),
+      notch: nt ? g.n : null,   // v1.62.0
       text: treeText(g.id, lv, s, spellText(g.id, lv, text)) };
   }
   // v1.32.0 class trees: Quick Duck, Quick Trap, Quick Taunt rest 1 turn less.
@@ -699,6 +705,7 @@
     var out = '', q = D.questOfGear(s, g.id);
     if (q) out += '. ' + D.questLine(q);
     if (g === s.gear[0] && D.locked(s, 0)) (s.wmod || []).forEach(function (m) { if (D.WMODS[m]) out += '. ' + D.WMODS[m].name + ': ' + D.WMODS[m].text.charAt(0).toLowerCase() + D.WMODS[m].text.slice(1); });
+    if (g.n && D.NOTCHES[g.n]) out += '. ' + D.notchLine(g.n);   // v1.62.0
     return out;
   };
   // v1.33.0 split cards: the two short lines ({v}: X), or null.
@@ -1422,6 +1429,7 @@
     if (f.turn === 1 && has(s, 'crank')) n = Math.max(1, n - 1);   // Slow Crank (curse, v1.23.1)
     if (f.turn === 1 && has(s, 'early')) n++;
     if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
+    if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
@@ -1646,6 +1654,8 @@
       if (g.id === 'greenmend' && f.grove < D.MEND_PIPS) return cd.name + ' needs ' + D.MEND_PIPS + ' pips in the Grove.';
     }
     if (f.grove == null && (cd.grove || cd.groveOpen)) return cd.name + ' needs the Grove.';
+    var nw = notchStop(s, f, c, cd, die.v);   // v1.62.0 twisted notches: their downsides
+    if (nw) return nw;
     var need = D.needOf(s, c);
     if (g.id === 'volley' && f.vol && f.vol[c] != null && die.v !== f.vol[c]) return cd.name + ' takes a 2nd ' + f.vol[c] + ' now.';
     if (!D.fits(need, die.v)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
@@ -1827,8 +1837,10 @@
   // Fury (v1.25.0, Warrior rules 2): set by D.place on an attack card, added to its first hit only.
   function furyOf(f) { var u = f.furyOn || 0; f.furyOn = 0; return u; }
   // v1.58.0 Druid boost on the card being used (f.bst, set by D.place): atk on its first hit; x2: each of its hits twice.
+  // v1.62.0 Glass Bite (f.gx, a notch): each hit of this use deals double, through the foe's guard (as a Crossbow bolt).
   function boostHit(f, n) { var b = f.bst; if (b && b.atk) { n += b.atk; b.atk = 0; } return n; }
   function hitFoe(f, n) {
+    if (f.gx) return pierceFoe(f, n);
     n = boostHit(f, n);
     var d = dealt(f, dmgFoe(f, markX(f, hitSize(f, n) + markOf(f) + furyOf(f))));
     if (f.bst && f.bst.x2 && f.hp > 0) d += dealt(f, dmgFoe(f, hitSize(f, n)));
@@ -1836,7 +1848,7 @@
   }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
   function pierceFoe(f, n) {
-    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, hitSize(f, b0) + markOf(f) + furyOf(f))); f.hp -= m; m = dealt(f, m);
+    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1))); f.hp -= m; m = dealt(f, m);
     if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0)); f.hp -= m2; m += dealt(f, m2); }
     return m;
   }
@@ -1982,11 +1994,15 @@
     f.bst = null;
     if (f.boost && f.boost[c] > 0 && boostable(cd)) { f.boost[c]--; f.bst = D.boostOf(s); f.bstC = c; ev.push({ k: 'boosted', name: cd.name, beast: s.weapon, left: f.boost[c] }); }
     var rst = D.resting(f);
+    // v1.62.0 notch (D.NOTCHES): Lift makes a 1 or 2 count as 3 (before the traits read the die); v0: the die as rolled.
+    var nt = cd.notch ? D.NOTCHES[cd.notch] : null, v0 = v;
+    if (nt && nt.lift && v < nt.lift) v = nt.lift;
     // v1.31.0 traits on this die (used once, by the first hit / block it makes) and Nettle Skin.
     var oe = tr(f, 'oddeven'), odd = v % 2 === 1, oddT = f.turn % 2 === 1;
     f.cutA = tr(f, 'dull') && v === 1 ? 1 : 0;
     f.cutD = oe && !oddT && !odd ? 1 : 0;
     f.cutB = oe && oddT && odd ? 1 : 0;
+    if (nt && nt.deep) f.cutA -= nt.deep;   // v1.62.0 Deep: the first hit, block, mana or heal +1 (Dull's cut, the other way)
     mirrorSkin(s, f, ev);
     cornered(s, f);
     if (cd.cool) { f.cd = f.cd || {}; f.cd[c] = f.turn + cd.cool; }
@@ -2006,6 +2022,7 @@
     }
     // v1.37.0 Scout's Lens (Archer): the bow and Archer attack cards deal 1 more on each hit to a Weak foe (hitSize).
     f.lens = has(s, 'lens') && s.cls === 'archer' && cd.types.indexOf('atk') >= 0 && D.cardCls(id) === 'archer' ? D.TUNE.lens : 0;
+    if (nt) notchPre(f, nt);   // v1.62.0
     // v1.42.0 Lit (Kindle Steel): each use of your weapon first breaks up to D.LIT_BREAK of the foe's block (its guard
     // and any Guard move this turn), once a use (Dual Swords: once, not each hit). No block: nothing. Nothing carries over.
     if (s.wmod && D.locked(s, c) && D.wmod(s, 'brk') && f.block > 0) { var lk = Math.min(D.wmod(s, 'brk'), f.block); f.block -= lk; ev.push({ k: 'lit', n: lk, left: f.block }); }
@@ -2256,6 +2273,7 @@
     else if (id === 'wear') { ev.push({ k: 'dmg', n: hitFoe(f, v + (f.fweak || 0) * D.TUNE.wear + cd.add) }); var wk0 = f.fweak || 0; f.fweak = Math.max(0, wk0 - D.TUNE.wearCut); ev.push({ k: 'trap', n: f.fweak, add: f.fweak - wk0 }); }
     else if (id === 'burr') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.burrAdd) }); weakFoe(f, 1, ev); f.pin = 1; ev.push({ k: 'pin' }); }
     if (wo) wtAfter(s, f, c, id, v, ev);
+    if (nt) notchAfter(s, f, c, nt, ev, die, d, v0);   // v1.62.0
     // v1.58.0 Druid boost, after the card: the Wyvern's burn (attacks) and miss (blocks); then the boost is used.
     if (f.bst) {
       if (f.bst.burn && cd.types.indexOf('atk') >= 0 && f.hp > 0) arrowBurn(f, f.bst.burn, ev);
@@ -2267,7 +2285,7 @@
     if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
     if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });
-    f.cutA = f.cutB = f.cutD = 0; f.bcut = 0; f.lens = 0;
+    f.cutA = f.cutB = f.cutD = 0; f.bcut = 0; f.lens = 0; f.gx = false;
     // v1.31.0 Spiked: a 6 on an attack card costs you 1.
     if (v === 6 && tr(f, 'spiked') && cd.types.indexOf('atk') >= 0) traitHurt(s, 1, 'spiked', ev);
     afterHits(s, f, ev);
@@ -2447,7 +2465,7 @@
     if (as.id === 'shatter' && !(f.chill > 0)) return cd.name + ' needs Chill on the foe.';
     if (as.id === 'mirror' && f.mirror) return 'Mirror is up already (1 at a time).';   // v1.33.0: a 2nd cast wasted mana
     if (D.bloodCost(s) && s.hp <= 1) return 'Blood Price: a cast would take your last health.';
-    return '';
+    return notchStop(s, f, c, cd, null);   // v1.62.0
   };
   // Cast spell c. Returns { ok, msg, ev } like D.place, and may end the fight.
   D.cast = function (s, c) {
@@ -2471,6 +2489,9 @@
       if (W(s, 'bloodHit')) ev.push({ k: 'dmg', n: hitFoe(f, bc * W(s, 'bloodHit')) });   // v1.32.0 Blood Debt
       if (W(s, 'bpHit') && f.bsT !== f.turn && f.hp > 0) { f.bsT = f.turn; ev.push({ k: 'dmg', n: pierceFoe(f, W(s, 'bpHit')), blood: true }); }   // v1.56.0 Blood Static: the 1st Blood Price a turn hits (through guard)
     }
+    // v1.62.0 the spell's own notch (Recast: Recast's, not the last spell's).
+    var nt = cd.notch ? D.NOTCHES[cd.notch] : null;
+    if (nt) { if (nt.deep) f.cutA = -nt.deep; notchPre(f, nt); }
     if (cd.half) {
       var last = f.last, lc = cardOf(last.g);
       f.uses[last.c] = (f.uses[last.c] || 0) + 1;   // counts toward the spell's own casts a turn
@@ -2484,6 +2505,11 @@
       var es = ev.length; spellFx(s, f, cd, all, ev); mastery(s, f, ev, es);
       // v1.56.0 Echo Jolt: the 1st Jolt each turn strikes again for half (round up), no Shock.
       if (cd.id === 'spark' && W(s, 'echo') && f.echoT !== f.turn && f.hp > 0) { f.echoT = f.turn; ev.push({ k: 'dmg', n: hitFoe(f, (W(s, 'echoUp') ? Math.ceil : Math.floor)((cd.sp + W(s, 'joltAdd')) / 2) + W(s, 'echoAdd')), echo: true }); }
+    }
+    if (nt) {
+      notchAfter(s, f, c, nt, ev, null, -1, 0);
+      if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });   // a spell with no hit of its own (Fire Coat): the notch's damage lands as a hit
+      f.cutA = 0; f.gx = false;
     }
     afterHits(s, f, ev);
     if (f.hp <= 0) winFight(s, ev);
@@ -2553,10 +2579,20 @@
       else if (e.k === 'mirror') out.push('the next hit goes back');
       else if (e.k === 'blood') out.push('\u22121 health');
     });
+    notchWords(r.ev, out);   // v1.62.0
     if (dmg || r.ev.some(function (e) { return e.k === 'dmg'; })) out.unshift('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
     return out.join(', ');
   };
 
+  // v1.62.0 a notch's own words in a preview: Fever Edge's health, Again's die, Lead Hilt's next turn, Glass Bite breaking.
+  function notchWords(ev, out) {
+    ev.forEach(function (e) {
+      if (e.k === 'nhurt' && e.n) out.push('\u2212' + e.n + ' health');
+      else if (e.k === 'again') out.push('the ' + e.n + ' comes back');
+      else if (e.k === 'grip') out.push('1 fewer die next turn');
+      else if (e.k === 'broke') out.push('then it breaks');
+    });
+  }
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
   D.BOW_PLUS = { short: 0, longbow: 0, cross: 0, acid: 0 };   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
@@ -2714,6 +2750,7 @@
       else if (e.k === 'tkeep') out.push('Thorns stop fading');
     });
     if (fy && out.length) out[0] += ' (Fury +' + fy + ')';
+    notchWords(r.ev, out);   // v1.62.0
     return out.join(', ');
   };
 
@@ -2821,6 +2858,137 @@
   D.WMODS.kept = { name: 'Kept Ward', icon: 'ward', text: 'Start each fight with Aura ' + D.KEPT_AURA, aura: D.KEPT_AURA };
   D.WMODS.ripe = { name: 'Ripe Grove', icon: 'seed', text: 'Once a fight, a die you put in the Grove counts double', ripe: 1 };
   D.WMODS.pride = { name: 'Sore Pride', icon: 'taunt', text: 'Start each fight with Grudge ' + D.PRIDE_GRUDGE, grudge: D.PRIDE_GRUDGE };
+  // ---- notches (v1.62.0; design: offline-apps-design/mechanics-v2/etchings.md, "Etchings", shown name Notches) ----
+  // A notch is one lasting mod cut into one card (g.n: its id) for the rest of the run: one a card, D.NOTCH_MAX a run
+  // (s.notchN: cut so far; a notched card you drop loses it, the count stays). Rules 3 codes only. Never on a quest item.
+  // Where: an elite's reward has 'Notch a card' as its 3rd pick, levels 0-2 (3 notches: 2 plain + 1 twisted, stream 16); a camp
+  // sells one for D.NOTCH_GOLD gold (2 plain, no Twice) once the hero tree has the Notch Knife box (perk 'notch').
+  // Pick the notch, then the card (phase 'notch', s.nOffer); Back returns to the room's picks.
+  // Keys (read in cardOf, D.why, D.place, D.cast, startTurn): deep (the first hit, block, mana or heal a use +1), wide (one
+  // more number), per (one more die a turn), blk (each use blocks this; the Mage: Aura), hit (each use hits this), burn
+  // (each use: foe burn), lift (a die under it counts as it), again (once a fight the die comes back), dmg (the first hit
+  // a use +n; a card with no hit: one hit), x2 (each hit double, through guard), hurt (health a use, never the last),
+  // breaks (uses a fight, then the card is broken), odd (only odd dice), evenT (not on odd turns), grip (next turn 1
+  // fewer die), heal (a use). Twisted notches (tw): 2 upsides and 1 downside.
+  D.NOTCH_MAX = 3;
+  D.NOTCH_GOLD = 25;
+  D.NOTCH_PER = 3;       // a starting weapon with a notch takes 3 dice a turn at most (weapon-paths.md caps)
+  D.NOTCHES = {
+    deep:    { name: 'Deep', deep: 1, text: '+1 to its first hit, block, mana or heal each use' },
+    wide:    { name: 'Wide', wide: 1, text: 'Takes one more number (1\u20134 becomes 1\u20135)' },
+    twice:   { name: 'Twice', per: 1, text: 'Takes a 2nd die a turn' },
+    padded:  { name: 'Padded', blk: 1, text: 'Each use also blocks 1 (the Mage: Aura 1)' },
+    spark:   { name: 'Spark', hit: 1, text: 'Each use also hits for 1' },
+    ember:   { name: 'Ember', burn: 1, text: 'Each use also burns the foe 1' },
+    lift:    { name: 'Lift', lift: 3, text: 'A 1 or 2 on it counts as 3' },
+    again:   { name: 'Again', again: 1, text: 'Once a fight, the die comes back after use' },
+    hot:     { name: 'Fever Edge', tw: true, dmg: 2, wide: 1, hurt: 1, text: '+2 damage and takes one more number. Costs 1 health a use' },
+    glass:   { name: 'Glass Bite', tw: true, x2: true, breaks: 3, text: 'Deals double, through guard. Breaks after 3 uses a fight' },
+    echo:    { name: 'Odd Twin', tw: true, per: 1, dmg: 1, odd: true, text: 'Twice a turn, +1 damage. Only odd dice' },
+    grip:    { name: 'Lead Hilt', tw: true, dmg: 3, blk: 2, grip: true, text: '+3 damage, also blocks 2. Next turn you roll 1 fewer die' },
+    thirsty: { name: 'Blood Sip', tw: true, heal: 1, dmg: 1, evenT: true, text: 'Heals 1 a use, +1 damage. Not on odd turns' }
+  };
+  D.NOTCH_IDS = ['deep', 'wide', 'twice', 'padded', 'spark', 'ember', 'lift', 'again'];   // APPEND ONLY (the seeded draws)
+  D.TWIST_IDS = ['hot', 'glass', 'echo', 'grip', 'thirsty'];                              // APPEND ONLY
+  // Cards with no hit, block, mana or heal number of their own that Deep can reach (Deep does nothing on them).
+  D.NUMLESS = ['cleaver', 'coin', 'stone', 'net', 'mark', 'smoke', 'dodge', 'trap', 'taunt', 'quiver', 'nock', 'unbreak', 'split', 'torch',
+    'hex', 'mirror', 'chill', 'echo', 'ward', 'flame', 'fan', 'focus', 'sigil'];
+  D.notchOn = function (s) { return (s.rules || 1) >= 3 && !s.tut; };
+  D.notchLine = function (id) { var n = D.NOTCHES[id]; return (n.tw ? 'Twisted notch ' : 'Notch ') + n.name + ': ' + n.text.charAt(0).toLowerCase() + n.text.slice(1); };
+  // '' if notch id fits card c, else why not.
+  D.notchWhy = function (s, c, id) {
+    var g = s.gear[c], N = D.NOTCHES[id];
+    if (!g || !N) return 'No such card.';
+    var C = CARDS[g.id], cd = cardOf(g, s), nm = cd.name;
+    if (C.quest) return nm + ' is a quest item: no notch.';
+    if (g.n) return nm + ' has a notch already (' + (D.NOTCHES[g.n] ? D.NOTCHES[g.n].name : '?') + ').';
+    var weapon = !!D.weapon(g.id), many = cd.per >= 99 || cd.many || cd.two, atk = cd.types.indexOf('atk') >= 0, need = cd.need;
+    var range = Array.isArray(need) && need.length === 2 ? need : null, no = N.name + ' does nothing on ' + nm + '.';
+    if (id === 'deep') return D.NUMLESS.indexOf(g.id) >= 0 ? no : '';
+    if (id === 'wide') return !range || cd.duo || (range[0] <= 1 && range[1] >= D.sides(s)) ? no : '';
+    if (id === 'twice') return weapon ? 'Twice does not go on your starting weapon.' : cd.per !== 1 || cd.once || cd.cool || cd.duo || cd.spell || many ? no : '';
+    if (id === 'padded') return !atk || many ? N.name + ' goes on attack cards.' : '';
+    if (id === 'spark') return atk || many || cd.well ? N.name + ' goes on defense and utility cards.' : '';
+    if (id === 'ember') return many || cd.well ? no : '';
+    if (id === 'lift') return !range || range[0] !== 1 || range[1] < 3 || cd.lines || cd.duo || cd.well ? no : '';
+    if (id === 'again') return weapon ? 'Again does not go on your starting weapon.' : cd.once || cd.duo || cd.spell || many ? no : '';
+    if (!atk || many) return N.name + ' goes on attack cards.';   // the twisted ones
+    if (id === 'echo' && (cd.spell || cd.duo || need === 'even' || need === 'even4')) return no;
+    return '';
+  };
+  // Can notch id go on any card now? ('' or why not)
+  D.notchAny = function (s, id) {
+    for (var c = 0; c < s.gear.length; c++) if (!D.notchWhy(s, c, id)) return '';
+    return 'No card of yours takes ' + D.NOTCHES[id].name + '.';
+  };
+  D.notchLeft = function (s) { return Math.max(0, D.NOTCH_MAX - (s.notchN || 0)); };
+  D.notchCost = function (s) { return Math.round(D.NOTCH_GOLD * (1 - T(s, 'shop'))); };   // Haggle: 10% less
+  // The notches a room shows (seeded: stream 16, never what you carry): an elite 2 plain + 1 twisted, a camp 2 plain (no Twice).
+  D.notchDraw = function (s, kind) {
+    var r = stream(mix(s.seed, 16, s.floor, s.at)), pl = D.NOTCH_IDS.slice(), tw = D.TWIST_IDS.slice(), out = [];
+    if (kind !== 'elite') pl.splice(pl.indexOf('twice'), 1);
+    for (var k = 0; k < 2; k++) out.push(pl.splice(Math.floor(r() * pl.length), 1)[0]);
+    if (kind === 'elite') out.push(tw[Math.floor(r() * tw.length)]);
+    return out;
+  };
+  // A twisted notch's downside that stops die v (null: a spell) on card c now, or ''.
+  function notchStop(s, f, c, cd, v) {
+    var nt = cd.notch ? D.NOTCHES[cd.notch] : null;
+    if (!nt) return '';
+    if (nt.breaks && f.nGlass && (f.nGlass[c] || 0) >= nt.breaks) return cd.name + ' is broken for this fight (' + nt.name + ').';
+    if (nt.evenT && f.turn % 2 === 1) return cd.name + ' (' + nt.name + ') works on even turns only.';
+    if (nt.odd && v != null && v % 2 === 0) return cd.name + ' (' + nt.name + ') takes odd dice only.';
+    if (nt.hurt && s.hp <= nt.hurt) return nt.name + ': a use would take your last health.';
+    return '';
+  }
+  // Before the card works: the first hit's bonus (as Fury: a card with no hit gets one hit), Glass Bite.
+  function notchPre(f, nt) {
+    if (nt.dmg) f.furyOn = (f.furyOn || 0) + nt.dmg;
+    if (nt.x2) f.gx = true;
+  }
+  // After the card works (die: the die used, d its index, v0 its number as rolled; a spell: null).
+  function notchAfter(s, f, c, nt, ev, die, d, v0) {
+    if (f.furyOn && nt.dmg && f.hp > 0) ev.push({ k: 'dmg', n: hitFoe(f, 0) });   // no hit of its own (Fire Sword, Tower Shield)
+    f.gx = false;
+    if (nt.blk) { if (f.aura != null) ev.push({ k: 'aura', n: addAura(s, f, nt.blk), total: f.aura }); else ev.push({ k: 'block', n: addBlock(s, f, nt.blk), total: f.pBlock }); }
+    if (nt.hit && f.hp > 0) ev.push({ k: 'dmg', n: hitFoe(f, nt.hit), notch: true });
+    if (nt.burn && f.hp > 0) arrowBurn(f, nt.burn, ev);
+    if (nt.heal) ev.push({ k: 'heal', n: heal(s, nt.heal) });
+    if (nt.hurt) { var hh = Math.max(0, Math.min(nt.hurt, s.hp - 1)); s.hp -= hh; ouch(s, hh); ev.push({ k: 'nhurt', n: hh, name: nt.name }); }
+    if (nt.grip) { f.grip = true; ev.push({ k: 'grip' }); }
+    if (nt.breaks) { f.nGlass = f.nGlass || {}; f.nGlass[c] = (f.nGlass[c] || 0) + 1; if (f.nGlass[c] >= nt.breaks) ev.push({ k: 'broke', name: nt.name }); }
+    if (nt.again && die && !(f.again && f.again[c])) {
+      f.again = f.again || {}; f.again[c] = true;
+      f.dice.push(mkDie(v0, dieSides(s, die), s, { from: d }));
+      ev.push({ k: 'again', n: v0 });
+    }
+  }
+  // Cut notch k (of s.nOffer.list) into card c: pays a camp's gold, then leaves the room as a pick would.
+  D.cantNotch = function (s, k, c) {
+    var no = s.nOffer;
+    if (s.phase !== 'notch' || !no) return 'No notch to cut.';
+    var id = no.list[k];
+    if (!id) return 'Pick a notch.';
+    if (!D.notchLeft(s)) return 'You have cut ' + D.NOTCH_MAX + ' notches this run (the most).';
+    if (no.cost && s.gold < no.cost) return 'Needs ' + no.cost + ' gold. You have ' + s.gold + '.';
+    return D.notchWhy(s, c, id);
+  };
+  D.cutNotch = function (s, k, c) {
+    if (D.cantNotch(s, k, c)) return false;
+    var no = s.nOffer;
+    s.gear[c].n = no.list[k];
+    s.notchN = (s.notchN || 0) + 1;
+    if (no.cost) { s.gold -= no.cost; if (s.ach) s.ach.buy = 1; }
+    s.phase = no.from; s.nOffer = null;
+    leaveRoom(s);
+    return true;
+  };
+  // Back to the room's picks (nothing cut, nothing paid).
+  D.notchBack = function (s) {
+    if (s.phase !== 'notch' || !s.nOffer) return false;
+    s.phase = s.nOffer.from; s.nOffer = null;
+    return true;
+  };
   D.quest = function (id) { for (var i = 0; i < D.QUESTS.length; i++) if (D.QUESTS[i].id === id) return D.QUESTS[i]; return null; };
   // This run's quest? (weapon, class; a mod needs the starting weapon in slot 1)
   D.questFor = function (s, q) {
@@ -3072,7 +3240,9 @@
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
-    else if (kind === 'elite') out = [{ t: 'gear', id: gear(), up: true }, art(), { t: 'reroll' }];
+    // v1.62.0: rules 3, the elite's 3rd pick is 'Notch a card' (was +1 re-roll; no draw, so the others stay). Level 3+ cuts
+    // it with the re-roll it replaced (2 picks): there notches come from camps (the Notch Knife) only.
+    else if (kind === 'elite') out = [{ t: 'gear', id: gear(), up: true }, art(), D.notchOn(s) && D.notchLeft(s) ? { t: 'notch' } : { t: 'reroll' }];
     // v1.33.0: a Small Die (+1 d4) is the 3rd pick of some fights and chests (D.SMALL_ODDS); the boss's die is a d6 (Big Die).
     else if (kind === 'chest') { var y = r(); out = [{ t: 'gear', id: gear() }, art(), { t: y < 1 - D.SMALL_ODDS.chest ? (y < 0.4 ? 'heart' : 'meal') : 'die4' }]; }
     else { var x = r(); out = [{ t: 'gear', id: gear() }, { t: 'gear', id: gear() }, { t: x < 0.3 ? 'heart' : x < 0.55 ? 'meal' : x < 1 - D.SMALL_ODDS.fight ? 'reroll' : 'die4' }]; }
@@ -3121,9 +3291,12 @@
     // v1.19.2: no upgrade you can pay for? Train is the other real choice (after the
     // seeded picks, so the upgrades a code shows stay the same).
     if (s.gold < cost || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
+    // v1.62.0 the Notch Knife (hero tree): a notch for gold, after all the seeded picks.
+    if (T(s, 'notch') && D.notchOn(s) && D.notchLeft(s)) out.push({ t: 'notch', cost: D.notchCost(s) });
     return out;
   }
   // v1.29.0: a camp upgrade's cost (Haggle: 10% less, round off).
+  D._restOffer = restOffer;   // tests
   D.upCost = function (s) { return Math.round(D.UP_COST * (1 - T(s, 'shop'))); };
   D.TRAIN_HP = 3;
   D.CAMP_HEAL = [0.4, 0.2];   // camp sleep: this share of max health (level 2+: the second). v1.31.0: 0.4 -> 0.35; v1.35.0: 0.35 -> 0.4
@@ -3164,6 +3337,7 @@
       return { kind: o.cost ? 'Upgrade \u00b7 ' + o.cost + ' gold' : 'Upgrade', name: c.name + '+', text: t, icon: c.icon };
     }
     if (o.t === 'art') return { kind: 'Artifact', name: ARTS[o.id].name, text: ARTS[o.id].text + ' No gear slot.', icon: 'art-' + o.id };
+    if (o.t === 'notch') return { kind: o.cost ? 'Notch \u00b7 ' + o.cost + ' gold' : 'Notch', name: 'Notch a card', text: 'Cut a lasting notch into one card: pick from ' + (o.cost ? '2' : '3 (one twisted: 2 upsides, 1 downside)') + '. ' + (s ? D.notchLeft(s) : D.NOTCH_MAX) + ' of ' + D.NOTCH_MAX + ' left this run.', icon: 'notch' };
     if (o.t === 'reroll') return { kind: 'Dice', name: '+1 re-roll', text: 'One more re-roll in every fight.', icon: 'reroll' };
     if (o.t === 'heart') return { kind: 'Body', name: '+5 health', text: 'Max health up by 5, and heal 5.', icon: 'heart' };
     if (o.t === 'meal') return { kind: 'Body', name: 'Hot meal', text: 'Heal ' + D.MEAL + '.', icon: 'heart' };
@@ -3188,6 +3362,7 @@
     if (i >= 0 && !o) return false;
     if (o) {
       if (D.cantTake(s, i)) return false;
+      if (o.t === 'notch') return startNotch(s, o);   // v1.62.0
       // v1.38.0 challenges: an extra die (Heavy Dice), gold paid at a camp (Paid Rolls), a camp sleep (Glass Heart).
       if (s.ach) {
         if (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early'))) s.ach.die = 1;
@@ -3215,14 +3390,24 @@
       else if (o.t === 'train') { s.maxHp += o.n; heal(s, o.n); }
     }
     else if (D.passGold(s)) s.gold += D.PASS_GOLD;   // v1.39.0 (#11): 'Take 5 gold instead'
+    leaveRoom(s);
+    return true;
+  };
+  // v1.62.0: a notch pick opens the notch screen (phase 'notch'); the room is left when a notch is cut (D.cutNotch).
+  function startNotch(s, o) {
+    if (!D.notchLeft(s)) return false;
+    s.nOffer = { list: D.notchDraw(s, o.cost ? 'rest' : s.won && s.won.kind === 'elite' ? 'elite' : s.phase), from: s.phase, cost: o.cost || 0 };
+    s.phase = 'notch';
+    return true;
+  }
+  function leaveRoom(s) {
     if (s.phase !== 'reward') { s.rooms++; s.other++; s.cleared[s.floor - 1].push(s.at); }
     s.offer = null;
     s.won = null;
     s.locked = false;
     if (s.at === D.mapOf(s).boss) nextFloor(s);
     else s.phase = 'map';
-    return true;
-  };
+  }
   // A new floor: the Herbs potion fills up (v1.35.0; the boss won already healed you, winFight).
   function nextFloor(s) {
     s.floor++;
@@ -3303,7 +3488,12 @@
   // ---- save / restore ----
   D.restore = function (o) {
     if (!o || (o.v !== D.SAVE_V && o.v !== 3 && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
-    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over'].indexOf(o.phase) < 0) return null;
+    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch'].indexOf(o.phase) < 0) return null;
+    // v1.62.0 the notch screen: a broken one goes back to the room's picks.
+    if (o.phase === 'notch' && !(o.nOffer && Array.isArray(o.nOffer.list) && o.nOffer.list.length && o.nOffer.list.every(function (x) { return !!D.NOTCHES[x]; }) && ['reward', 'rest'].indexOf(o.nOffer.from) >= 0)) {
+      if (!(o.nOffer && ['reward', 'rest'].indexOf(o.nOffer.from) >= 0) || !Array.isArray(o.offer)) return null;
+      o.phase = o.nOffer.from; o.nOffer = null;
+    }
     if (o.phase === 'fight' && (!o.fight || !FOES[o.fight.foe])) return null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
     if (!D.LEVELS[o.level] || D.levelOf(o.code) !== o.level) return null;
@@ -3348,6 +3538,10 @@
     o.quests = qs;
     D.questCheck(o);
     o.wmod = Array.isArray(o.wmod) ? o.wmod.filter(function (m) { return !!D.WMODS[m]; }) : [];
+    // v1.62.0 notches: an unknown one (or one on a quest item) is dropped; the count is a whole number, at least the ones held.
+    o.gear.forEach(function (g) { if (g.n != null && (!D.NOTCHES[g.n] || CARDS[g.id].quest)) delete g.n; });
+    var nh = o.gear.filter(function (g) { return g.n; }).length;
+    if (o.notchN != null || nh) o.notchN = Math.max(nh, o.notchN === (o.notchN | 0) && o.notchN >= 0 ? o.notchN : 0);
     return o;
   };
 

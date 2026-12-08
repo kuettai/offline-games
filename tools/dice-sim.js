@@ -331,12 +331,41 @@ function pickOffer(s) {
     if (x.t === 'art') return ART_RANK[x.id] || 0.9;
     if (x.t === 'up') return x.cost && s.gold < x.cost ? 9 : 2;
     if (x.t === 'heart') return 3;
+    // v1.62.0 a notch: an elite's (free) after rare gear, before an artifact; a camp's when the gold is there (before an upgrade).
+    if (x.t === 'notch') return s.botNoNotch === s.floor + ':' + s.at ? 9 : x.cost ? (s.gold >= x.cost ? 1.5 : 9) : 0.85;
     return 9;
   };
   if (!o.length) return -1;
   let i = 0;
   o.forEach((x, k) => { if (rank(x) < rank(o[i])) i = k; });
   return rank(o[i]) >= 9 ? -1 : i;
+}
+
+// v1.62.0 the bot's notch pick: each notch on each card it fits, worth the notch's value (NOTCH_V) times how much the
+// card is used (the gain a fight its moves made, at least 0.5; the Mage: the well 3, else 1).
+// Thirsty on the weapon (half the turns) counts less. None fits: back to the room's picks, and the bot skips the notch there.
+// v1.62.0 ids: hot Fever Edge, glass Glass Bite, echo Odd Twin, grip Lead Hilt, thirsty Blood Sip.
+const NOTCH_V = { deep: 1, wide: 0.7, twice: 1.6, padded: 1, spark: 1, ember: 1.1, lift: 0.6, again: 1.2, hot: 1.6, glass: 2, echo: 1.4, grip: 1.5, thirsty: 0.9 };
+function notchUse(s, c) {
+  const g = s.gear[c];
+  if (s.cls === 'mage') return D.card(g).well ? 3 : 1;
+  const t = tally(g);
+  return Math.max(0.5, t.fights ? t.gain / t.fights : D.locked(s, c) ? 10 : 1);
+}
+function pickNotch(s) {
+  const no = s.nOffer;
+  let top = null;
+  no.list.forEach((id, k) => s.gear.forEach((g, c) => {
+    if (D.cantNotch(s, k, c)) return;
+    const v = NOTCH_V[id] * notchUse(s, c) * (id === 'thirsty' && D.locked(s, c) ? 0.6 : 1);
+    if (!top || v > top.v) top = { k, c, v };
+  }));
+  return top;
+}
+function botNotch(s) {
+  const m = pickNotch(s);
+  if (m) D.cutNotch(s, m.k, m.c);
+  else { s.botNoNotch = s.floor + ':' + s.at; D.notchBack(s); }
 }
 
 // v1.56.0 the path pick (phase 'path'): play the next floor on copies with each path, on other seeds (no peeking
@@ -362,6 +391,7 @@ function drive(s, out, upTo) {
     if (s.phase === 'map') { const n = pickRoom(s); if (n === D.mapOf(s).boss) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
     else if (s.phase === 'fight') playTurn(s);
     else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
+    else if (s.phase === 'notch') botNotch(s);
     else {
       const i = pickOffer(s);
       if (s.phase === 'rest') { camps++; if (i >= 0 && s.offer[i].t === 'rest') rests++; }   // v1.35.0: how often camp sleep is picked
@@ -423,7 +453,7 @@ function simDone(out) {
 }
 function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w, meta)); }
 
-module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer };
+module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch };
 if (require.main === module) {
   // v1.38.1: level and weapon take lists (0,3,5 and S,AS,MO): one table row each, run on --jobs worker threads
   // (default 6; tools/dice-par.js, same numbers as one thread). One level and one weapon print the JSON as before.

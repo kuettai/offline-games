@@ -102,6 +102,8 @@
       <symbol id="i-magic" viewBox="0 0 24 24"><path d="M7 10h10l-1 11H8zM12 10V3M10 5l2-2 2 2"/><path d="M4 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 3v3M17.5 4.5h3"/></symbol>
       <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
       <symbol id="i-art-crank" viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="9" cy="10" r="1.5"/><path d="M9 10h8v7"/><circle cx="17" cy="19" r="2"/></symbol>
+      <symbol id="i-notch" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M5 9l4 3-4 3"/></symbol>
+      <symbol id="i-notch2" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M5 9l4 3-4 3M19 9l-4 3 4 3"/></symbol>
       <symbol id="i-quest" viewBox="0 0 24 24"><path d="M6 3h10l2 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
       <symbol id="i-fan" viewBox="0 0 24 24"><path d="M12 20 4 8a10 10 0 0 1 16 0z"/><path d="M12 20 9 7M12 20l3-13M12 20V6"/></symbol>
       <symbol id="i-art-mastery" viewBox="0 0 24 24"><path d="M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/><path d="M5 21h14"/></symbol>
@@ -322,7 +324,7 @@
       <h2 class="rule-h"><span id="pk-h">Pick one</span> <small id="pk-sub">the rest are gone</small></h2>
       <div class="picks" id="picks"></div>
       <div id="drop" hidden>
-        <h2 class="rule-h">Drop one card <small>you carry up to 6</small></h2>
+        <h2 class="rule-h" id="drop-h">Drop one card <small>you carry up to 6</small></h2>
         <div class="gear mini" id="drop-list"></div>
       </div>
       <p class="note" id="pk-note">You carry up to 6 cards. A 7th means you drop one.</p>
@@ -493,9 +495,34 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-die" x="6" y="12" width="32" height="32" rx="6"/><circle class="g-pip" cx="22" cy="28" r="3"/><path class="g-arrow" d="M70 16a12 12 0 1 1-10 0M70 10v7h-7"/></svg>
             <span><b>Re-roll.</b> Tap Re-roll, pick the dice you do not like, then Roll. The rest stay. Normal play gives 2 re-rolls a fight; a reward can give one more.</span></li>
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
-            <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. Skip a reward or a chest: take 5 gold instead. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
+            <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. Skip a reward or a chest: take 5 gold instead. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health; Notch Knife: or a notch for 25 gold). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
         </ol>
         <p class="muted" id="howto-heal"><b>Healing.</b> A normal fight won does not heal (only +2 max health). An elite won heals 10. A boss won heals you to full. Level 3+: an elite heals 7, a boss to 80%. A camp sleep heals 40% of your max health (level 2+: 20%). <b>Herbs</b> is a potion, not a card: tap the green leaf chip on the map or in your turn to heal 5. You get 2 uses a floor; they grow back on each new floor. Herbs+ (a reward) gives 3.</p>
+        <p class="muted" id="howto-notches"><b>Notches</b> (v1.62.0; codes with N, the Mage and the Guardian). A notch is one lasting change cut into one card for the rest of the run. One notch a card, 3 a run. Where: an elite&rsquo;s 3rd pick is <b>Notch a card</b> (levels 0&ndash;2; level 3+ shows 2 picks, so it is cut like the re-roll it replaced): pick 1 of 3 notches (one twisted), then the card. With <b>Notch Knife</b> (hero tree, Common) a camp sells one for 25 gold (Haggle: 23): 1 of 2 plain notches, and that is your camp action. <b>Back</b> takes you to the picks with nothing paid. A card a notch does nothing on is greyed and says why. Quest items take none. The starting weapon takes any but Twice and Again; it keeps its notch through its + steps and its path, adds to the path, and takes 3 dice a turn at most. Drop a notched card and the notch goes with it. The card shows the notch under its text.</p>
+        <table class="utable" aria-label="Notches">
+          <thead><tr><th>Notch</th><th>Goes on</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><th>Deep</th><td>a card with a number</td><td>+1 to its first hit, block, mana or heal each use (the well: each die).</td></tr>
+            <tr><th>Wide</th><td>a card with a range</td><td>Takes one more number: 1&ndash;4 becomes 1&ndash;5, 4&ndash;6 becomes 3&ndash;6.</td></tr>
+            <tr><th>Twice</th><td>a one-die card (not the weapon; elites only)</td><td>Takes a 2nd die a turn.</td></tr>
+            <tr><th>Padded</th><td>attack cards</td><td>Each use also blocks 1 (the Mage: Aura 1).</td></tr>
+            <tr><th>Spark</th><td>defense and utility cards</td><td>Each use also hits for 1.</td></tr>
+            <tr><th>Ember</th><td>any card (not the well)</td><td>Each use also burns the foe 1.</td></tr>
+            <tr><th>Lift</th><td>a range from 1</td><td>A 1 or 2 on it counts as 3.</td></tr>
+            <tr><th>Again</th><td>not the weapon, not once-a-fight</td><td>Once a fight, the die comes back after use.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted"><b>Twisted notches</b> (only in an elite&rsquo;s pick, one of the 3): two upsides and one downside, for attack cards. Build around the downside.</p>
+        <table class="utable" aria-label="Twisted notches">
+          <thead><tr><th>Twisted notch</th><th>Upsides</th><th>Downside</th></tr></thead>
+          <tbody>
+            <tr><th>Fever Edge</th><td>+2 damage; takes one more number</td><td>Each use costs 1 health (never your last).</td></tr>
+            <tr><th>Glass Bite</th><td>Deals double; through guard</td><td>Breaks after 3 uses a fight.</td></tr>
+            <tr><th>Odd Twin</th><td>Twice a turn; +1 damage</td><td>Only odd dice.</td></tr>
+            <tr><th>Lead Hilt</th><td>+3 damage; also blocks 2</td><td>Next turn you roll 1 fewer die.</td></tr>
+            <tr><th>Blood Sip</th><td>Heals 1 a use; +1 damage</td><td>Not on odd turns (turn 1, 3, 5&hellip;).</td></tr>
+          </tbody>
+        </table>
         <p class="muted" id="howto-map"><b>The map</b> (v1.40.0). Each floor has its own map, made by the code. The start fight is at the bottom, the boss at the top, and 3 rows of 2 or 3 rooms are in between. The lines show where you can go: up one row, to the room ahead or one to the side. Ways split and meet again, and every way up is 5 rooms. Pick a way, not just a room: a camp before the boss, a chest when you have a key, an elite when you are strong.</p>
         <p class="muted tylegend" id="howto-types"><b>Card types.</b> A thin colour line down the left of each card, and a small mark after its name, say what it does:
           <span class="tyl"><span class="tym"><i class="ty-atk"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-atk"/></svg></i></span>Attack</span> (orange, a spike: damage, burn),

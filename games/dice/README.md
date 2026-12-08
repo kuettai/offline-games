@@ -500,6 +500,34 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   each hit; a two-dice card: on its 2nd die). No block: nothing. `f.guard` is not touched, so nothing carries over. Oak
   Wedge cuts the guard first. The Torch quest is `D.KINDLE_WINS` 12 wins (was 8: Warrior empty L3 9.8% -> 4.5%,
   REPORT-v1.42.0.md). Bot: no new code (its look-ahead plays the engine, so the break shows in the hits). Names kept.
+- **v1.62.0** notches (design `offline-apps-design/mechanics-v2/etchings.md`, "Etchings"; `D.NOTCHES`, `g.n` on the gear
+  object, `s.notchN`; rules 3 codes, `D.notchOn`):
+  - One a card, `D.NOTCH_MAX` 3 a run (the count stays when a notched card is dropped; the notch goes with the card).
+    Never on a quest item. The starting weapon takes any but Twice and Again; a notch adding dice keeps it at
+    `D.NOTCH_PER` 3 a turn; it stays through the weapon's + steps (and any path: it sits on the gear object).
+    Paths (v1.56.0): a notch works on top of the path and the weapon tree (`cardOf` reads it last); the caps hold (3 dice
+    a turn on the weapon, numbers 1-6). Deep adds to a path's hit, Wide to a path's range; Odd Twin on Swing Again is 3.
+  - Where: the elite's 3rd pick is `{ t: 'notch' }` (was +1 re-roll; no seed draw changes), so level 3+ cuts it with the
+    re-roll (2 picks): an empty tree at level 3+ gets none (the golden rule). A camp sells one for `D.NOTCH_GOLD` 25
+    (`D.notchCost`, Haggle 23) with the Common box **Notch Knife** (`knife`, 20 Pips, after Haggle, perk `notch`), after
+    all the seeded picks. Taking it opens phase `notch` (`s.nOffer` { list, from, cost }); `D.cutNotch` pays and leaves
+    the room, `D.notchBack` goes back. Draws: `D.notchDraw`, stream 16 (an elite 2 plain + 1 twisted, a camp 2 plain, no Twice).
+  - Plain: Deep (`deep`: Dull's `f.cutA` the other way: the first hit, block, mana or heal +1), Wide (`wide`), Twice
+    (`per`), Padded (`blk`), Spark (`hit`), Ember (`burn`), Lift (`lift`: a 1-2 counts as 3, before the traits), Again
+    (`again`: once a fight the die comes back). Fit rules: `D.notchWhy` (`D.NUMLESS`: no number for Deep).
+  - Twisted (`tw`; attack cards; only in an elite's pick): Fever Edge (`hot`: +2 via `f.furyOn`, one more number, 1
+    health a use, never the last), Glass Bite (`glass`: `f.gx` makes each hit double and through guard, `f.nGlass`
+    broken after 3 uses a fight), Odd Twin (`echo`: +1 die a turn, +1, odd dice only), Lead Hilt (`grip`: +3, block 2,
+    `f.grip` 1 fewer die next turn), Blood Sip (`thirsty`: heal 1, +1, not on odd turns). Hooks: `notchPre`,
+    `notchAfter`, `notchStop` (in `D.why` and `D.cantCast`); spells use them too.
+  - UI: the pick screen reused (notches in `#picks`, cards in `#drop-list` with `#drop-h`; a card that does not fit is
+    greyed and says why), chip `.qline.notch` (twisted: `.tw`), card text `D.notchLine`, event words, preview words.
+  - Bot: `pickNotch` (notch value x the card's gain a fight), elite notch rank 0.85, camp 1.5 with the gold.
+  - Names checked: Hot Blade (a Saints Row weapon), Glass Edge (a Nights of Azure item), Echo (a Minecraft Dungeons
+    enchantment: an extra attack), Heavy Grip (Destiny 2, XDefiant, Persona), Thirsty (an enchantment in Voxlpedia;
+    Outward's Thirst) dropped. Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Blood Sip, Notch Knife: no game clash found.
+    Design names changed in-game: Guard -> Padded (the foe's Guard), Floor -> Lift (map floors), Echo -> Again (the
+    twisted one took the name, then lost it).
 - **v1.43.0** class quests (`D.QUESTS` rows `knotted`, `kept`, `pride`; `needs.cls`; counts `D.CQ_WINS`):
   - Archer, Trap (kit), 10 wins -> **Knotted Arrow** (`D.WMODS.knotted`, `bweak` `D.KNOT_WEAK` 1): the first bow shot each
     turn (`f.knotT`; a Long Bow shot once, on its first die) also gives the foe Weak 1 after the hit (`weakFoe`, `D.WEAK_MAX`
