@@ -14,16 +14,16 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // v1.31.0: guard, traits, Herbs, camp heal 35% and gold 8 / 20 changed these runs (pre-alpha).
 // v1.33.0: weapon-, Small Die rewards, the dice artifacts and the new cards changed these runs (pre-alpha).
 // v1.36.0: the near-twin card changes (issue #4) changed R-48213 (was [true, 3, 2370, 35]) and RZ-48213 (was 35 turns).
-const PINNED = [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]];   // v1.35.0: the heal redesign (issue #3) changed these runs
+const PINNED = [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]];   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
 // v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
 // v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
-const R3D_V125 = 3577654349, CAMP_CHANGES = [2661, 1205, 0];   // v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
+const R3D_V125 = 3577654349, CAMP_CHANGES = [2661, 1511, 0];   // v1.39.0: + the Torch draws (no + now; was 1205). v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
 // v1.31.0: guard, traits and gold changed what codes make (v1.19.1-v1.30: 2353513931, no camps 4259850370).
 // v1.33.0: offers changed (Small Die, new cards in the pools); v1.31.0-v1.32.1 were 4100265413 / 3089233482.
-const FINGERPRINT = 3541610711, FINGERPRINT_NO_CAMP = 1336255142;   // v1.35.0: the Herbs draw is Herbs+ (v1.33.0: 1192163380 / 3652671261)
+const FINGERPRINT = 521981578, FINGERPRINT_NO_CAMP = 1336255142;   // v1.39.0: camps never offer the Torch (a quest item, no +; was 3541610711). v1.35.0: the Herbs draw is Herbs+ (v1.33.0: 1192163380 / 3652671261)
 function fingerprint(noCamp) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
@@ -124,6 +124,7 @@ test('content: 16 gear cards with upgrades, 4 foes a floor + 3 bosses', () => {
   for (const id of ids) {
     const c = D.card({ id }), u = D.card({ id, up: true });
     assert.ok(c.name && c.icon && D.cardText({ id }).length, id);
+    if (D.CARDS[id].quest) { assert.equal(u.name, c.name, id + ': a quest item has no + (v1.39.0)'); continue; }
     assert.notEqual(JSON.stringify(c) === JSON.stringify(Object.assign({}, u, { up: false, name: c.name })), true, id + ': the upgrade changes something');
   }
   assert.deepEqual(D.FLOOR_FOES.map((f) => f.length), [4, 4, 4]);
@@ -207,7 +208,7 @@ test('cards: fits, uses a turn, once a fight, and what each does', () => {
   f.dice = [6, 3, 5, 2, 4, 1].map((v) => ({ v, on: -1 }));
   const sw = gi(s, 'sword'), sh = gi(s, 'shield'), cl = gi(s, 'cleaver'), to = gi(s, 'torch');
   assert.match(D.why(s, 2, sh), /Shield takes a 1\u20133/);
-  assert.match(D.why(s, 1, to), /Torch takes a 6/);
+  assert.match(D.why(s, 1, to), /Torch takes a 5\+/);   // v1.39.0: 5-6 (was 6)
   assert.ok(D.place(s, 2, sw).ok);
   assert.equal(f.hp, 94);
   assert.match(D.why(s, 4, sw), /used this turn/);
@@ -217,13 +218,13 @@ test('cards: fits, uses a turn, once a fight, and what each does', () => {
   D.place(s, 4, cl);
   assert.deepEqual(f.dice.slice(-2).map((x) => x.v), [2, 2], 'a 4 cuts into 2 and 2');
   D.place(s, 0, to);
-  assert.equal(f.burn, 2);
+  assert.equal(f.burn, 3);   // v1.39.0: Torch burn 3 (was 2)
   // Foe move: burn first, then the hit against your block.
   f.step = 0;
   f.foe = 'rat';
   const ev = D.endTurn(s);
   assert.deepEqual(ev.slice(0, 2).map((e) => e.k), ['burned', 'hurt']);
-  assert.equal(f.hp, 92);
+  assert.equal(f.hp, 91);
   assert.equal(ev[1].blocked, 3);
   assert.equal(s.hp, 24 - 2, 'Bite 4 + 1 on floor 1, block 3');
   assert.equal(f.pBlock, 0, 'block is gone after the hit');
@@ -235,7 +236,7 @@ test('cards: fits, uses a turn, once a fight, and what each does', () => {
   f.dice = [{ v: 4, on: -1 }];
   D.place(s, 0, sw);
   assert.equal(f.block, 1);
-  assert.equal(f.hp, 92);
+  assert.equal(f.hp, 91);
 });
 
 test('gear pool: each card in a fight', () => {
@@ -397,7 +398,7 @@ test('the practice fight follows its script to a win in 2 turns', () => {
   D.place(s, di(s, 6), g('torch'));
   const ev = D.endTurn(s);
   assert.equal(ev.find((e) => e.k === 'hurt').n, 0, 'the Shield blocks the swing');
-  assert.equal(s.fight.hp, 5);
+  assert.equal(s.fight.hp, 4);   // v1.39.0: the Torch burns 3 (was 2: 5)
   assert.deepEqual(s.fight.dice.map((x) => x.v), [1, 5, 1, 3]);
   assert.deepEqual(D.reroll(s, [2, 0]).map((o) => o.v), [4, 6], 'the practice re-roll: both 1s');
   assert.deepEqual(s.fight.dice.map((x) => x.v), [4, 5, 6, 3]);
@@ -560,8 +561,8 @@ test('artifacts: no gear slot, up to 5, each one works', () => {
   assert.equal(f1(['rabbit']).fight.dice[0].v, 5, 'Rabbit Foot: the first die 4 -> 5');
   assert.equal(f1(['boots']).fight.pBlock, 1, 'Thick Boots: block 1');
   assert.equal(f1(['iron', 'boots']).fight.pBlock, 4, 'Iron Skin: +3 on turn 1');
-  assert.equal(f1(['spare']).fight.rrLeft, 3, 'Spare Die');
-  assert.equal(f1(['spare'], 'R5-48213').fight.rrLeft, 1, 'Spare Die works at level 5');
+  assert.equal(f1(['spare']).fight.rrLeft, 2, 'v1.39.0 Spare Die: no extra re-roll (min 3 instead, tested below)');
+  assert.equal(f1(['spare'], 'R5-48213').fight.rrLeft, 0, 'level 5: no re-rolls');
   const ed = f1(['edge', 'wolf']); ed.fight.hp = ed.fight.max = 99; ed.hp = 10;
   ed.fight.dice[2].v = 6; D.place(ed, 2, gi(ed, 'sword'));
   assert.deepEqual([ed.fight.hp, ed.hp], [92, 11], 'Oiled Edge +1, Wolf Tooth heals 1 on 6+');
@@ -616,8 +617,9 @@ test('balance: a simple greedy bot over 100 codes', () => {
   console.log('bot: win ' + r.winPct + '%, floors cleared ' + r.clearPct.join(' / ') + '%, score ' + r.avgScore + ', turns ' + r.avgTurns);
   // v1.31.0 (guard, traits, less camp heal and gold): an empty tree wins about 15-20% at L0.
   assert.ok(r.clearPct[0] >= 70, 'floor 1: ' + r.clearPct[0]);
-  assert.ok(r.clearPct[1] >= 25 && r.clearPct[1] <= 80, 'floor 2: ' + r.clearPct[1]);
-  assert.ok(r.winPct >= 8 && r.winPct <= 35, 'runs won (aim 15-20%): ' + r.winPct);
+  // v1.39.0: old codes (rules 1: burn never fades) got the stronger Torch (5-6, burn 3) and Spare Die: 45% (was ~20).
+  assert.ok(r.clearPct[1] >= 25 && r.clearPct[1] <= 92, 'floor 2: ' + r.clearPct[1]);
+  assert.ok(r.winPct >= 8 && r.winPct <= 55, 'runs won: ' + r.winPct);
 });
 
 test('v1.19.2: codes make what they made in v1.19.1 (maps, offers, rewards)', () => {
@@ -761,7 +763,7 @@ test('v1.21.0 codes: a weapon letter after the level; no letter = Sword, old rul
   assert.equal(D.levelOf('R3D-48213'), 3);
   for (const w of D.WEAPONS) {
     const s = D.newRun('R' + w.ch + '-48213');
-    assert.deepEqual(s.gear.map((g) => g.id), [w.id, 'shield', 'cleaver', 'torch']);
+    assert.deepEqual(s.gear.map((g) => g.id), [w.id, 'shield', 'cleaver', w.id === 'fire' ? 'fan' : 'torch']);   // v1.39.0: the Fire Sword's kit has the Ember Fan
     assert.equal(s.rules, 2);
   }
   // Same map, foes and first dice for R-, RS-, RD-, RL-, RF- (only foe statuses and the weapon differ).
@@ -880,7 +882,8 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   for (let v = 1; v <= 6; v++) { const u = fightAt('RF-48213', [v]); u.gear[0].up = true; D.place(u, 0, 0); assert.equal(u.fight.burn, want[v - 1], 'Fire Sword+ ' + v); }
   s = fightAt('RF-48213', [6, 6]); s.gear[0].up = true; s.fight.burn = 3;
   D.place(s, 0, 0); assert.equal(s.fight.burn, 5, 'capped at 5');
-  D.place(s, 1, gi(s, 'torch')); assert.equal(s.fight.burn, 7, 'the Torch goes on top');
+  s.gear.push({ id: 'torch', up: false });   // v1.39.0: the Fire Sword's kit has the Ember Fan; a Torch still goes on top
+  D.place(s, 1, gi(s, 'torch')); assert.equal(s.fight.burn, 8, 'the Torch goes on top (burn 3)');
   assert.deepEqual(D.WEAPONS.map((w) => [w.id, w.open]), [['sword', -1], ['dual', 0], ['long', 1], ['fire', 2]]);
 });
 
@@ -927,7 +930,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', true, 3, 2300, 36], ['RL-12345', false, 3, 1750, 69], ['RF-261204', false, 3, 1770, 52], ['R3S-48213', false, 1, 736, 13]];   // v1.33.0 (weapon-, new rewards); before: v1.31.0 / v1.32.0 numbers   // v1.37.0: RL- 72 -> 69 turns (Fury from blocked hits)
+const PINNED_V122 = [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]];   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -972,20 +975,19 @@ test('v1.23.0 Archer start, Heavy Hilt on Dual Swords only', () => {
   assert.deepEqual([a.hp, a.maxHp, a.cls, a.arts], [20, 20, 'archer', []]);
   assert.deepEqual(a.gear.map((g) => g.id), ['longbow', 'dodge', 'trap', 'step', 'nock']);
   assert.ok(a.gear.length < D.MAX_GEAR, 'one gear slot free');
-  assert.deepEqual(D.newRun('R4D-48213').arts, ['hilt']);
-  for (const c of ['R-48213', 'RS-48213', 'RL-48213', 'RF-48213', 'RAS-48213']) assert.deepEqual(D.newRun(c).arts, [], c);
-  assert.ok(D.ARTS.hilt.curse && D.ART_IDS.indexOf('hilt') < 0, 'a curse, never offered');
-  // Every block gain is 1 less: Shield, Thorn Shield, Thick Boots, Iron Skin; with Clumsy too.
+  // v1.39.0 (#10): the Heavy Hilt curse is gone; Dual Swords blocks are full.
+  for (const c of ['R4D-48213', 'RD-48213', 'R-48213', 'RS-48213', 'RL-48213', 'RF-48213', 'RAS-48213']) assert.deepEqual(D.newRun(c).arts, [], c);
+  assert.equal(D.ARTS.hilt, undefined);
   let s = fightAt('RD-48213', [3, 2]); s.gear.push({ id: 'thorns', up: false });
   const b0 = s.fight.pBlock;
-  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock - b0, 2);
-  assert.deepEqual(D.place(s, 1, gi(s, 'thorns')).ev.map((e) => [e.k, e.n]), [['block', 1], ['dmg', 2]]);
-  s = fightAt('RD-48213', [3]); s.fight.clumsy = 2; D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 1, 'Clumsy and Hilt: 3 - 2');
+  D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock - b0, 3);
+  assert.deepEqual(D.place(s, 1, gi(s, 'thorns')).ev.map((e) => [e.k, e.n]), [['block', 2], ['dmg', 2]]);
+  s = fightAt('RD-48213', [3]); s.fight.clumsy = 2; D.place(s, 0, gi(s, 'shield')); assert.equal(s.fight.pBlock, 2, 'Clumsy: 3 - 1');
   const f1 = (arts) => { const r = D.newRun('RD-48213'); r.arts = r.arts.concat(arts); D.enter(r, 0); return r; };
-  assert.equal(f1(['boots']).fight.pBlock, 0);
-  assert.equal(f1(['iron', 'boots']).fight.pBlock, 2);
-  // It takes an artifact slot: at 5, no more are offered.
-  const full = D.newRun('RD-48213'); full.arts = ['hilt', 'rabbit', 'boots', 'spare', 'wolf'];
+  assert.equal(f1(['boots']).fight.pBlock, 1);
+  assert.equal(f1(['iron', 'boots']).fight.pBlock, 4);
+  // At 5 artifacts, no more are offered.
+  const full = D.newRun('RD-48213'); full.arts = ['lens', 'rabbit', 'boots', 'spare', 'wolf'];
   full.phase = 'reward'; full.at = 1;
   assert.equal(full.arts.length, D.MAX_ARTS);
   // The Lantern (Torch) is +5 health for the Archer, who has no Torch.
@@ -1404,7 +1406,7 @@ test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and
 // The v1.24.0 camp draw, done by hand: every card not upgraded, the weapon too, picked by the seed.
 function v124CampDraws(s) {
   const r = Run.stream(Run.mix(s.seed, 4, s.floor, s.at)), can = [], out = [];
-  s.gear.forEach((g, i) => { if (!g.up || i === 0) can.push(g.id); });
+  s.gear.forEach((g, i) => { if ((!g.up || i === 0) && !D.CARDS[g.id].quest) can.push(g.id); });   // v1.39.0: quest items (Torch) have no +
   while (can.length) out.push(can.splice(Math.floor(r() * can.length), 1)[0]);
   return out;
 }
@@ -1492,7 +1494,7 @@ test('v1.25.0 ++ forms of every starting weapon', () => {
   const one = (code, up, dice, c) => { const s = fightAt(code, dice, 'rat', 0); s.gear[0].up = up; return [s, D.place(s, 0, c || 0)]; };
   assert.equal(one('RS-48213', 2, [4])[1].ev[0].n, 6, 'Sword++: +2');
   let [s] = one('RD-48213', 2, [5]); assert.equal(s.fight.hp, 89, 'Dual Swords++ takes a 5');
-  [s] = one('RD-48213', 2, [3]); assert.equal(s.fight.pBlock, 1, 'Dual Swords++ keeps the 1-3 block (2, Heavy Hilt -1)');
+  [s] = one('RD-48213', 2, [3]); assert.equal(s.fight.pBlock, 1, 'Dual Swords++ keeps the 1-3 block (v1.39.0: 1, no Heavy Hilt)');
   for (const [v, b] of [[1, 2], [2, 3], [3, 3], [6, 5]]) { [s] = one('RF-48213', 2, [v]); assert.equal(s.fight.burn, b, 'Fire Sword++ ' + v); }
   [s] = one('RAS-48213', 2, [4]); assert.equal(s.fight.hp, 94, 'Short Bow++: 4 +1');
   assert.equal(D.card({ id: 'short', up: 2 }).per, 3);
@@ -2102,7 +2104,7 @@ test('v1.26.0 tuning: burn drops by 1 after it ticks (rules 2 and 3); rules 1 as
   // The Torch's share never tops the burn left (so the Fire Sword's cap stays 5 + what the Torch still burns).
   let s = fightAt('RSN-48213', [6]); s.hp = s.maxHp = 99;
   D.place(s, 0, gi(s, 'torch'));
-  for (const want of [1, 0]) { D.endTurn(s); assert.deepEqual([s.fight.burn, s.fight.torchB], [want, want]); }
+  for (const want of [2, 1, 0]) { D.endTurn(s); assert.deepEqual([s.fight.burn, s.fight.torchB], [want, want]); }   // v1.39.0: Burn 3
   // Rules 1 (R-, R3-, RZ-): burn stays.
   for (const code of ['R-48213', 'R3-48213', 'RZ-48213']) {
     s = fightAt(code, [1]); s.hp = s.maxHp = 99; s.fight.burn = 4;
@@ -2521,7 +2523,7 @@ test('v1.28.0 balance: bot over 30 codes per Guardian weapon (L0), in reach of t
   for (const w of D.SHIELDS) {
     const r = sim(30, 0, 0, 'G' + w.ch);   // 30 codes: Guardian fights run long
     console.log('Guardian ' + w.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 0 && r.winPct <= 60, w.name + ': ' + r.winPct);   // v1.37.0: 60 (was 50); Spite Strike in the kit (200 codes: Tower 48, Spiked 54)
+    assert.ok(r.winPct >= 0 && r.winPct <= 70, w.name + ': ' + r.winPct);   // v1.39.0: 70 (Spare Die min 3, 5 gold a skipped reward)   // v1.37.0: 60 (was 50); Spite Strike in the kit (200 codes: Tower 48, Spiked 54)
   }
 });
 
@@ -2566,7 +2568,7 @@ test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L5 
   assert.equal(D.parseResult(D.shareText(sh)).code, 'R5SN-48213');
   // A real bot run: Pips from its own counts.
   const r = bot('R1SN-00007');
-  assert.equal(r.pips, Math.floor(M.pipsBase(r.s) * 7 / 10));
+  assert.equal(r.pips, Math.floor(M.pipsBase(r.s) * 7 / 10) + Math.floor(r.s.gold / 20));   // v1.39.0: + gold left / 20
   const st = M.blank();
   assert.equal(M.earn(st, r.s), r.pips);
   assert.equal(st.pips, r.pips); assert.equal(st.earned, r.pips); assert.equal(st.played.warrior, true);
@@ -2719,10 +2721,11 @@ test('v1.29.0 Warrior nodes: Fury 1 at the start, Fury max 4, Torch burn 3, weap
   assert.equal(D.furyMax(mk('RFN-48213', [])), 3);
   s.fight.dice = [{ v: 6, on: -1 }];
   s.fight.hp = s.fight.max = 99; s.fight.burn = 0;
+  s.gear.push({ id: 'torch', up: false });   // v1.39.0: the Fire Sword's kit has the Ember Fan
   const ti = s.gear.findIndex((g) => g.id === 'torch');
-  assert.equal(D.card(s.gear[ti], s).text, 'Burn 3');
+  assert.equal(D.card(s.gear[ti], s).text, 'Burn 4');   // v1.39.0: Torch 3, Hot Torch +1
   D.place(s, 0, ti);
-  assert.equal(s.fight.burn, 3);
+  assert.equal(s.fight.burn, 4);
   // Fury caps at 4.
   s.fight.fury = 3; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.pBlock = 0; s.hp = s.maxHp = 99;
   D.endTurn(s);
@@ -3908,4 +3911,201 @@ test('v1.38.0 trackers ride a whole bot run', () => {
   assert.ok(r.s.ach && typeof r.s.ach === 'object');
   if (r.s.bosses) assert.ok(r.s.ach.bossT >= 1);
   assert.ok((r.s.ach.spells || 0) >= 1, 'the Mage casts');
+});
+
+// ---- v1.39.0: Spare Die (#8), Dual Swords (#10), 5 gold (#11), Torch, quests, Ember Fan, Bellows Mastery, gold Pips ----
+// A fight won (the foe at 1, the sword kills it): the battle counts for the quests.
+function winOne(s) {
+  if (s.phase !== 'fight') { s.phase = 'map'; s.at = -1; D.enter(s, 0); }
+  s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 6, on: -1 }]; s.fight.uses = {}; s.fight.spent = {};
+  if (s.weapon === 'fire') s.fight.burn = 5;   // the Fire Sword hits only past the burn cap
+  D.place(s, 0, 0);
+  if (s.phase === 'reward') D.take(s, -1);
+  s.phase = 'map'; s.at = -1; s.floor = 1; s.cleared = [[], [], []];
+}
+test('v1.39.0 Spare Die (#8): a re-rolled die is never below 3, at level 5 too; no extra re-roll', () => {
+  const lows = (arts) => {
+    const out = [];
+    for (let i = 0; i < 40; i++) {
+      const s = plain(D.newRun('RSN-' + String(i).padStart(5, '0'))); s.arts = arts; D.enter(s, 0); s.fight.rrLeft = 1;
+      out.push(...D.reroll(s, s.fight.dice.map((x, k) => k)).map((o) => o.v));
+    }
+    return out;
+  };
+  assert.ok(lows(['spare']).every((v) => v >= 3), 'min 3');
+  assert.ok(lows([]).some((v) => v < 3), 'without it, 1s and 2s');
+  assert.equal(D.SPARE_MIN, 3);
+  // Level 5: no re-rolls of its own, but a tree re-roll (Lucky Roll) lands 3+.
+  const s = plain(D.newRun('R5SN-00003')); s.arts = ['spare']; D.enter(s, 0);
+  assert.equal(s.fight.rrLeft, 0);
+  s.fight.trr = 1; assert.ok(D.reroll(s, [0, 1, 2, 3]).every((o) => o.v >= 3));
+  assert.match(D.ARTS.spare.text, /never below 3/);
+});
+test('v1.39.0 Dual Swords (#10): no Heavy Hilt; Dual Swords+ blocks 1 on a 1-3; Blade Fence and Cross Guard block 1 each', () => {
+  assert.deepEqual(D.newRun('RDN-00001').arts, []);
+  let s = fightAt('RDN-48213', [3]); s.gear[0] = { id: 'dual', up: true };
+  D.place(s, 0, 0); assert.equal(s.fight.pBlock, 1, 'Dual Swords+ 1-3: block 1 (was 2)');
+  s = fightAt('RDN-48213', [4]); s.gear[0] = { id: 'dual', up: true }; D.place(s, 0, 0); assert.equal(s.fight.pBlock, 0, 'a 4: none');
+  const n = (x) => M.NODES.find((k) => k.id === 'dual-' + x);
+  assert.equal(n('b1').name, 'Blade Fence'); assert.equal(n('b1').tier, 1); assert.equal(n('b1').cost, M.WT_COST[0]);
+  assert.equal(n('bx').name, 'Cross Guard');
+  const t = (own, v, up) => {
+    const r = plain(M.apply(D.newRun('RDN-48213'), own)); D.enter(r, 0);
+    r.fight.hp = r.fight.max = 99; r.fight.block = 0; r.fight.guard = 0; r.fight.traits = [];
+    if (up) r.gear[0].up = true;
+    r.fight.dice = [{ v, on: -1 }]; D.place(r, 0, 0); return r.fight.pBlock;
+  };
+  assert.equal(t([], 2), 0, 'plain: no block');
+  assert.equal(t(['dual-b1'], 2), 1, 'Blade Fence: 1');
+  assert.equal(t(['dual-b1', 'dual-bx'], 4), 2, 'with Cross Guard: 2');
+  assert.equal(t(['dual-b1', 'dual-bx'], 2, true), 3, 'Dual Swords+ on a 1-3: 3');
+  // Wide Grip widens the range, and Blade Fence follows it (a 5 blocks too).
+  assert.equal(t(['dual-b1', 'dual-by'], 5), 1, 'Wide Grip 5: Blade Fence blocks 1');
+  // An old save holding the curse loads without it.
+  const old = D.newRun('RDN-48213'); old.arts = ['hilt', 'rabbit'];
+  assert.deepEqual(D.restore(clone(old)).arts, ['rabbit']);
+});
+test('v1.39.0 reward (#11): skipping a reward or an open chest gives 5 gold; a camp or a locked chest none', () => {
+  const s = fightAt('RSN-48213', [6]); s.fight.hp = 1; D.place(s, 0, 0);
+  assert.equal(s.phase, 'reward');
+  const g = s.gold; assert.equal(D.passGold(s), 5);
+  assert.ok(D.take(s, -1)); assert.equal(s.gold, g + 5);
+  const c = D.newRun('RSN-48213'); c.phase = 'chest'; c.locked = true; c.offer = []; assert.equal(D.passGold(c), 0);
+  c.locked = false; assert.equal(D.passGold(c), 5);
+  c.phase = 'rest'; assert.equal(D.passGold(c), 0);
+});
+test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp upgrade', () => {
+  let s = fightAt('RSN-48213', [5]); const ti = gi(s, 'torch');
+  assert.equal(D.why(s, 0, ti), '');
+  D.place(s, 0, ti); assert.equal(s.fight.burn, 3);
+  s = fightAt('RSN-48213', [4]); assert.ok(D.why(s, 0, gi(s, 'torch')));
+  s.arts = ['lantern']; assert.equal(D.why(s, 0, gi(s, 'torch')), '', 'Lantern: a 4');
+  assert.equal(D.card({ id: 'torch', up: true }).name, 'Torch', 'no Torch+');
+  assert.equal(D.upLv({ id: 'torch', up: true }), 0);
+  const h = M.apply(D.newRun('RSN-48213'), ['w-torch']); assert.equal(D.card(h.gear[gi(h, 'torch')], h).text, 'Burn 4');
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  try {
+    for (let i = 0; i < 200; i++) {
+      const code = 'RSN-' + String(i * 37).padStart(5, '0'), m = D.floorMap(D.parseCode(code).seed, 1, 0);
+      for (let k = 1; k < 8; k++) {
+        if (m.types[k] !== 'rest') continue;
+        const r = D.newRun(code); r.gold = 99; r.at = D.EDGES.find((e) => e[1] === k)[0]; D.enter(r, k);
+        assert.ok(!r.offer.some((o) => o.id === 'torch'), code);
+      }
+    }
+  } finally { D.GATE = G; }
+  // An old save with Torch+ loads plain.
+  const o = D.newRun('RSN-48213'); o.gear[gi(o, 'torch')].up = true;
+  assert.equal(D.restore(clone(o)).gear[3].up, false);
+});
+test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at 8, fail on a swap, save and load', () => {
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 8], ['mastery', 'fan', 8]]);
+  assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
+  assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
+  assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
+  assert.deepEqual(D.newRun('R-00001').quests, {}, 'an old code: none');
+  assert.deepEqual(D.newRun('RAS-00001').quests, {}, 'the Archer has no quest item');
+  // The count: 7 wins, then the 8th pays (any kind of battle).
+  const s = D.newRun('RSN-48213');
+  for (let k = 1; k <= 7; k++) { winOne(s); assert.equal(s.quests.kindle, k); }
+  assert.equal(D.cardText(s.gear[gi(s, 'torch')], null, s), 'Burn 3. Quest 7/8: lights your weapon');
+  assert.deepEqual(D.questList(s).map((x) => [x.q.id, x.state, x.n, x.of]), [['kindle', 'open', 7, 8]]);
+  assert.equal(D.restore(clone(s)).quests.kindle, 7, 'save and load keep the count');
+  winOne(s);
+  assert.equal(s.quests.kindle, 'done');
+  assert.equal(gi(s, 'torch'), -1, 'the Torch is used up (slot freed)');
+  assert.deepEqual(s.wmod, ['lit']);
+  assert.match(D.cardText(s.gear[0], null, s), /Lit: each use also gives the foe Burn 1$/);
+  assert.equal(D.questList(s)[0].state, 'done');
+  // Lit: each weapon use gives Burn 1 (the normal cap).
+  s.phase = 'map'; s.at = -1; D.enter(s, 0);
+  s.fight.hp = s.fight.max = 99; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }];
+  const ev = D.place(s, 0, 0).ev; assert.equal(s.fight.burn, 1); assert.ok(ev.some((e) => e.k === 'burn' && e.lit));
+  s.fight.burn = 5; s.fight.uses = {}; D.place(s, 1, 0); assert.equal(s.fight.burn, 5, 'capped at 5');
+  // Fail: the item dropped for a new card before 8 wins.
+  const f = D.newRun('RSN-48213');
+  winOne(f); winOne(f);
+  f.gear.push({ id: 'hammer', up: false }, { id: 'spear', up: false }); f.order = D.gearOrder(f);
+  f.phase = 'reward'; f.offer = [{ t: 'gear', id: 'bow' }];
+  assert.ok(D.take(f, 0, gi(f, 'torch')));
+  assert.equal(f.quests.kindle, 'failed');
+  assert.deepEqual(D.questList(f).map((x) => x.state), ['failed']);
+  assert.equal(D.questsActive(f).length, 0);
+  for (let k = 0; k < 8; k++) winOne(f);
+  assert.equal(f.quests.kindle, 'failed', 'it cannot start again');
+  assert.deepEqual(f.wmod, []);
+  const g = D.newRun('RSN-48213'); g.quests.kindle = 'failed';
+  assert.equal(D.cardText(g.gear[3], null, g), 'Burn 3. Quest failed');
+  // A save from before v1.39.0 (no quests, no wmod) loads and starts the quest; a broken entry is dropped.
+  const o = D.newRun('RSN-48213'); delete o.quests; delete o.wmod;
+  const back = D.restore(clone(o)); assert.deepEqual([back.quests, back.wmod], [{ kindle: 0 }, []]);
+  const bad = D.newRun('RSN-48213'); bad.quests = { kindle: 'x', nope: 3 }; bad.wmod = ['lit', 'zz'];
+  const b2 = D.restore(clone(bad)); assert.deepEqual([b2.quests, b2.wmod], [{ kindle: 0 }, ['lit']]);
+  // The Fire Sword gets no Kindle Steel (even holding a Torch).
+  const fs = D.newRun('RFN-48213'); fs.gear.push({ id: 'torch', up: false }); D.questCheck(fs);
+  assert.equal(fs.quests.kindle, undefined);
+});
+test('v1.39.0 Retry fight does not count a battle twice', () => {
+  const s = D.newRun('RSN-48213');
+  winOne(s); winOne(s);
+  s.phase = 'map'; s.at = -1; D.enter(s, 0);
+  const snap = clone(s);
+  s.hp = 1; s.fight.hp = s.fight.max = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.pBlock = 0;
+  D.endTurn(s);
+  assert.equal(s.phase, 'over');
+  assert.ok(D.retryFight(s));
+  assert.equal(s.quests.kindle, 2);
+  s.fight.hp = 1; s.fight.dice = [{ v: 6, on: -1 }]; s.fight.uses = {}; D.place(s, 0, 0);
+  assert.equal(s.quests.kindle, 3);
+  assert.equal(snap.quests.kindle, 2);
+});
+test('v1.39.0 Ember Fan: the Fire Sword kit, any dice while the foe burns, 1 each through block; no +', () => {
+  const s = fightAt('RFN-48213', [1, 6, 3]), c = gi(s, 'fan');
+  assert.deepEqual(s.gear.map((g) => g.id), ['fire', 'shield', 'cleaver', 'fan']);
+  assert.equal(D.why(s, 0, c), 'Ember Fan needs the foe burning.');
+  s.fight.burn = 2; s.fight.block = 5;
+  for (const d of [0, 1, 2]) assert.ok(D.place(s, d, c).ok, 'die ' + d);
+  assert.equal(s.fight.hp, 96, '3 dice: 3 through the block');
+  assert.equal(s.fight.block, 5, 'the block stays');
+  assert.equal(D.card({ id: 'fan', up: true }).name, 'Ember Fan');
+});
+test('v1.39.0 Bellows Mastery: the quest gives the artifact; burn-adding attacks deal 1 more a hit', () => {
+  const s = D.newRun('RFN-48213');
+  for (let k = 0; k < 8; k++) winOne(s);
+  assert.equal(s.quests.mastery, 'done');
+  assert.equal(gi(s, 'fan'), -1);
+  assert.ok(D.has(s, 'mastery'));
+  const hit = (code, id, v, prep) => {
+    const t = fightAt(code, [v]); t.arts = t.arts.concat(['mastery']);
+    if (id !== t.gear[0].id) t.gear.push({ id, up: false });
+    if (prep) prep(t);
+    const h0 = t.fight.hp, b0 = t.fight.burn; D.place(t, 0, gi(t, id)); return [h0 - t.fight.hp, t.fight.burn - b0];
+  };
+  assert.deepEqual(hit('RFN-48213', 'fire', 4), [1, 2], 'Fire Sword: burn 2, no hit: hits for 1');
+  assert.deepEqual(hit('RFN-48213', 'torch', 6), [1, 3], 'Torch: +1');
+  assert.deepEqual(hit('RAS-48213', 'firearrow', 4), [6, 2], 'Fire Arrow: 2 + 3, +1');
+  assert.deepEqual(hit('RSN-48213', 'sword', 4), [4, 0], 'the Sword adds no burn: no bonus');
+  // Fire Coat (a spell): 1 a cast when its burn lands at the foe's hit.
+  const m = fightAt('RMF-48213', [1], 'rat', 0); m.arts = ['mastery']; m.hp = m.maxHp = 99;
+  m.fight.mana = 10;
+  assert.ok(D.cast(m, gi(m, 'flame')).ok);
+  const ev = D.endTurn(m);
+  assert.ok(ev.some((e) => e.k === 'dmg' && e.mastery && e.n === 1), 'Fire Coat: 1');
+});
+test('v1.39.0 Pips from gold: 1 a 20 gold left, round down, after the level; Zen and the practice fight none', () => {
+  const base = { fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } };
+  assert.deepEqual([0, 19, 20, 47].map((g) => M.pips(Object.assign({}, base, { gold: g }))), [1, 1, 2, 3]);
+  assert.deepEqual([0, 19, 20, 47].map((g) => M.goldPips({ gold: g, level: 3 })), [0, 0, 1, 2]);
+  assert.equal(M.pips(Object.assign({}, base, { gold: 47, level: 5 })), 3 + 2, 'not times the level: 2 x 1.5 = 3, + 2');
+  assert.equal(M.pips(Object.assign({}, base, { gold: 99, level: D.ZEN })), 0);
+  assert.equal(M.goldPips({ gold: 99, tut: true, level: 0 }), 0);
+});
+test('v1.39.0 bot: plays the quests (meta.swap never swaps an open quest item)', () => {
+  let done = 0;
+  for (let i = 0; i < 10; i++) {
+    const r = bot('RSN-' + String(i).padStart(5, '0'), { own: [], thr: null, swap: true });
+    if (r.s.quests.kindle === 'done') done++;
+    assert.ok(!r.drops.torch, 'the Torch is kept while its quest is open');
+  }
+  assert.ok(done >= 3, 'Kindle Steel done in ' + done + ' of 10');
 });

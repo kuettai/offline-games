@@ -16,7 +16,7 @@
 
   // ---- Pips ----
   // Each battle won, and a run won; times the level (x10, so the math stays whole: L0 x0.5 .. L5 x1.5);
-  // on level 5, +10% a threat point. Round down. Zen earns none (you cannot lose there).
+  // on level 5, +10% a threat point. Round down. Zen earns none (you cannot lose there). v1.39.0: + gold left / 20.
   M.EARN = { fight: 1, elite: 2, boss: 5, win: 10 };
   M.MULT10 = [5, 7, 9, 11, 13, 15];
   M.THREAT_PCT = 10;
@@ -24,8 +24,11 @@
   M.pips = function (s) {
     if (!s || s.tut || s.level === D.ZEN) return 0;
     var lv = s.level || 0, pts = lv >= 5 ? M.threatPts(s.thrPick) : 0;
-    return Math.floor(M.pipsBase(s) * M.MULT10[lv] * (100 + M.THREAT_PCT * pts) / 1000);
+    return Math.floor(M.pipsBase(s) * M.MULT10[lv] * (100 + M.THREAT_PCT * pts) / 1000) + M.goldPips(s);
   };
+  // v1.39.0: gold left at the run's end, 1 Pip each M.GOLD_PIP gold (round down), added after the multiplier, win or lose.
+  M.GOLD_PIP = 20;
+  M.goldPips = function (s) { return !s || s.tut || s.level === D.ZEN ? 0 : Math.floor(Math.max(0, s.gold || 0) / M.GOLD_PIP); };
 
   // ---- the hero trees ----
   // tree: 'common' or a class id. req: nodes to own first. fx: what the node adds to the perks.
@@ -139,8 +142,9 @@
       ['Rend', ['Triple Cut', { tri: 2 }, 'A 1 or 2 on the Dual Swords hits three times.'],
         ['Deep Cuts', { cor12: 2, corTo: 1 }, 'A 1 or 2 gives the foe Corrode 1 if it has none (every hit it takes +1).'], ['Blood Up', { fury: 1 }, 'Each use: Fury +1 for your next attack.'],
         ['Twin Storm', { low: 3 }, 'The Dual Swords deal 3 more to a foe at half health or less.']],
-      ['Light Hilt', ['Light Hilt', { nohilt: 1 }, 'No Heavy Hilt curse.'],
-        ['Cross Guard', { blk: 2 }, 'Each use also blocks 2.'], ['Wide Grip', { hi: 1 }, 'The Dual Swords take 1 more: 1\u20135 (++: 1\u20136).'],
+      // v1.39.0 (#10): the Heavy Hilt curse is gone; Light Hilt (no curse) became Blade Fence, Cross Guard blocks 1 (was 2).
+      ['Fence', ['Blade Fence', { blk: 1 }, 'Every Dual Swords use also blocks 1 (any die they take: 1\u20134, more with Wide Grip).'],
+        ['Cross Guard', { blk: 1 }, 'Each use also blocks 1 more.'], ['Wide Grip', { hi: 1 }, 'The Dual Swords take 1 more: 1\u20135 (++: 1\u20136).'],
         ['Parry', { parry: 1 }, 'Each foe hit you block (even in part) costs the foe 1.']]
     ],
     long: [
@@ -508,7 +512,7 @@
     // v1.32.0 weapon tree: perks for this run's weapon (s.wt). A curse node takes the weapon's curse away.
     var w = M.wperks(own, s.weapon);
     if (w) s.wt = w; else delete s.wt;
-    if (w && s.arts) s.arts = s.arts.filter(function (a) { return !((a === 'hilt' && w.nohilt) || (a === 'crank' && w.nocrank) || (a === 'plate' && w.noplate) || (a === 'blood' && w.noBlood)); });
+    if (w && s.arts) s.arts = s.arts.filter(function (a) { return !((a === 'crank' && w.nocrank) || (a === 'plate' && w.noplate) || (a === 'blood' && w.noBlood)); });
     s.thr = M.threats(t);
     s.thrPick = s.thr ? t : null;
     // v1.33.0 pacts that fit this run (s.pact): max health, Small Change's dice.

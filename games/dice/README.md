@@ -41,9 +41,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Zen (`RZ-`) is always open: normal rules, you cannot lose, no score, not in Stats.
   Points ×1, 1.2, 1.4, 1.6, 1.8, 2. The code carries the level: `R3-48213`.
 - **Artifacts** (12, passive, no gear slot, hold 5; from elites, bosses, keyed chests):
-  Rabbit Foot (first die +1), Thick Boots (block 1 a turn), Spare Die (+1 re-roll, also
-  at level 5), Wolf Tooth (Sword 6+: heal 1, v1.35.0 once a turn), Gold Tooth (+25% gold), Spyglass (the move
-  after next), Oiled Edge (Sword +1), Lantern (Torch takes a 5), Iron Skin (block 3 on
+  Rabbit Foot (first die +1), Thick Boots (block 1 a turn), Spare Die (v1.39.0: a re-rolled die is never below 3,
+  `D.SPARE_MIN`, also at level 5; was +1 re-roll), Wolf Tooth (Sword 6+: heal 1, v1.35.0 once a turn), Gold Tooth (+25% gold), Spyglass (the move
+  after next), Oiled Edge (Sword +1), Lantern (Torch takes a 4), Iron Skin (block 3 on
   turn 1), Key Ring (2 keys), Camp Kit (sleep +6; v1.35.0, was +10; `D.CAMP_KIT`), Bone Charm (once: stay at 1).
 - **Fight**: at the start of each turn you roll your dice (4 to start, 6 at
   most). Drag a die onto a gear card, or tap the die and then the card. A card
@@ -178,9 +178,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the fight rules never depend on the order. `D.take` keeps it (a new card goes last; a dropped card's place closes). UI: a Gear
   button on the map and at a camp opens `#gearsheet` (drag by the dots, up / down buttons, Escape or Done to go back).
   Save `og.dice.v2` key, format `v` 3 (`D.SAVE_V`); a `v` 2 save restores with the order it had.
-- **Heavy Hilt** (v1.23.0): a curse artifact (`D.ARTS.hilt`, `curse`, not in `D.ART_IDS` so never offered). Every run started
-  with Dual Swords (rules 2) holds it in slot 1 of 5: every block you gain -1 (cards, Dual Swords+, Thick Boots, Iron Skin).
-- **Slow Crank** (v1.23.1): a curse like Heavy Hilt (`D.ARTS.crank`). Every Crossbow run (RAX-, any level) holds it: turn 1 of
+- **Heavy Hilt** (v1.23.0 to v1.38.0): the Dual Swords' curse, gone in v1.39.0 (issue #10; a save holding `hilt` drops it on load).
+- **Slow Crank** (v1.23.1): a curse artifact (`D.ARTS.crank`). Every Crossbow run (RAX-, any level) holds it: turn 1 of
   each fight rolls 1 fewer die (never under 1); the dice it does roll are the same faces (`D.roll` is per die index).
   Archer codes are live from v1.23.0: never change what a code generates (maps, foes, rolls, reward offers); rule and number changes are fine.
 - **Statuses** (v1.21.0, rules 2 only; `D.FX` beside each foe's moves, same length, so maps are unchanged): Weak (your
@@ -192,7 +191,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   back the same). Not after death (the run is over). `s.restarts` counts them: run-over screen, share text
   (`Restarts N`, read back by Paste), On this code. No score change. Time keeps running.
 - **Gear** (16, each with an upgrade +): Sword (any: deal it), Shield (1-3: block),
-  Cleaver (2+: cut in two), Torch (6: burn 2 a turn, once a fight); rewards:
+  Cleaver (2+: cut in two), Torch (v1.39.0: 5-6, burn 3 `D.TORCH_BURN`, once a fight, no +; was 6, burn 2); rewards:
   Twin Daggers (1-3: deal it +2, Fury +1, twice; v1.36.0), Hammer (5+: +3), Spear (even: +2),
   Bow (odd: +2), Buckler (4+: block), Herbs (v1.31.0 card, any die, 2 a turn; a potion since v1.35.0, above;
   the card stays only for old saves, `D.herbsHeal`), Lucky Coin (1-3: roll
@@ -406,6 +405,30 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   each hits too (`D.TUNE` snagAdd 1, preyAdd 2 / prey 3, wear 2 a Weak turn + the die, burrAdd 1; average 42). Spite Strike
   made the Tower and Spiked Shield much stronger and the Grudge Mace the weakest Guardian weapon, so the Mace deals its Grudge
   x1.5 (`D.GTUNE.maceX` 0.5, round down).
+- **v1.39.0** (issues #8, #10, #11 and the Torch rework):
+  - Spare Die: a re-rolled die is never below `D.SPARE_MIN` 3 (every re-roll: the fight's, Lucky Roll's; with Heavy Dice
+    the +1 first). No extra re-roll any more (the +1 re-roll reward is the one that adds).
+  - Dual Swords: no Heavy Hilt curse; Dual Swords+ blocks `D.DUAL_BLK` 1 on a 1-3 (was 2); tree Cross Guard blocks 1 (was 2);
+    tier 1 Light Hilt (no curse) is now **Blade Fence** (`dual-b1`, fx `blk` 1: every use blocks 1, so it follows Wide Grip's
+    wider range). Branch name Fence.
+  - Reward or open chest skipped: `D.PASS_GOLD` 5 gold ('Take 5 gold instead'; `D.passGold`). A camp and a locked chest: none.
+  - **Quests** (`D.QUESTS`, data): needs (gear = the quest item; weapon / notWeapon / cls = whose quest), on (`{ ev: 'win',
+    count: 8 }`: battles won while the item is held, any kind; `kind` would narrow it), reward (kinds consume, mod, art,
+    gold). `s.quests` { id: count | 'done' | 'failed' }, `s.wmod` (weapon mods, `D.WMODS`). `D.questCheck` after any gear
+    change starts a quest (item held) or fails it (item gone before the count); `D.questEvent` from `winFight` counts and
+    pays. A quest item (`CARDS[id].quest`: Torch, Ember Fan) has no + (`upLv` 0, never a camp or reward upgrade; an old
+    Torch+ loads plain). Cards show 'Quest 3/8: ...' / 'Quest failed' (`D.cardExtra`, `.qline`); Pause lists the quests.
+    Kindle Steel: Torch, not the Fire Sword -> Torch used up, weapon Lit (each use: foe Burn `D.LIT_BURN` 1 via the burn cap).
+    Bellows Mastery: Ember Fan with the Fire Sword -> fan used up, artifact `mastery` (a card or spell that adds burn deals
+    `D.MASTERY` 1 more a hit, 1 hit if it has none; Fire Coat 1 a cast when its burn lands).
+  - **Ember Fan** (`fan`, the Fire Sword's kit in place of the Torch, `D.WEAPONS` fire `kit`): any die, any number a turn,
+    each deals `D.FAN_HIT` 1 through block and guard; only while the foe burns ('Needs burn'). No +.
+  - Pips: + gold left / `M.GOLD_PIP` 20 (round down), after the level multiplier (`M.goldPips`); run-over line 'Gold 47 -> 2 Pips'.
+  - Short text: fight cards are rows (die slot with the need badge inside, left; icon, name, short text right; two-dice,
+    Volley, Cleaver and Long Bow slots stacked on a slant).
+  - Bot (`tools/dice-sim.js`): `meta.swap` lets it swap a weak card out for new gear (never an open quest's item); off by
+    default so pinned runs stay. Names checked: Bellows (Slay the Spire 2 relic) -> Ember Fan; Light the Blade (Destiny perk)
+    -> Kindle Steel; Bellows Mastery, Blade Fence: no clash found.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

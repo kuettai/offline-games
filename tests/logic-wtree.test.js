@@ -64,7 +64,7 @@ test('v1.32.0 shape: 16 weapon trees of 8 nodes (2 branches: tier 1, an exclusiv
   assert.equal(new Set(names).size, names.length, 'names: ' + names.filter((x, i) => names.indexOf(x) !== i));
   // No new name is an artifact or card name already in the game.
   const old = Object.values(D.ARTS).map((a) => a.name).concat(Object.values(D.CARDS).map((c) => c.name));
-  for (const x of M.NODES) if (x.tier) assert.ok(old.indexOf(x.name) < 0 || x.name === 'Light Hilt', x.name);
+  for (const x of M.NODES) if (x.tier) assert.ok(old.indexOf(x.name) < 0, x.name);   // v1.39.0: Light Hilt (once a curse's twin) is now Blade Fence
 });
 
 test('v1.32.0 exclusive picks: X shuts Y ("Taken: X"), the capstone needs X or Y, respec frees both; a save cannot keep both', () => {
@@ -156,7 +156,7 @@ test('v1.32.0 Sword: Quick Hands, Even Pace, Guard Swing, Spin Cut; Keen Edge, F
   put(s, 0); assert.equal(dealt(s), 2 + 4);   // Great Blow: Fury 2 counts 4
 });
 
-test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Light Hilt, Cross Guard, Wide Grip, Parry', () => {
+test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Blade Fence (v1.39.0), Cross Guard, Wide Grip, Parry', () => {
   const tri = fx('dual-a1', 'tri');
   let s = at('dual', [n('dual', 'a1')], [tri]); put(s, 0); assert.equal(dealt(s), 3 * tri);
   s = at('dual', [n('dual', 'a1')], [tri + 1]); put(s, 0); assert.equal(dealt(s), 2 * (tri + 1));
@@ -167,9 +167,10 @@ test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Light Hi
   s = at('dual', [n('dual', 'a1'), n('dual', 'ay')], [3]); put(s, 0); assert.equal(s.fight.fury, fx('dual-ay', 'fury'));
   s = at('dual', path('dual', 'a', 'y'), [3], { hp: 20 }); s.fight.hp = 10; put(s, 0);
   assert.equal(s.fight.hp, 10 - (3 + fx('dual-a3', 'low')) - 3);   // Twin Storm: the 1st hit 3 more to a foe at half health
-  assert.ok(D.newRun('RDN-00001').arts.indexOf('hilt') >= 0);
-  assert.equal(M.apply(D.newRun('RDN-00001'), [n('dual', 'b1')]).arts.indexOf('hilt'), -1);
-  s = at('dual', [n('dual', 'b1'), n('dual', 'bx')], [4]); put(s, 0); assert.equal(s.fight.pBlock, fx('dual-bx', 'blk'));
+  // v1.39.0 (#10): no Heavy Hilt; Blade Fence (b1) blocks 1 every use, Cross Guard 1 more.
+  assert.deepEqual(D.newRun('RDN-00001').arts, []);
+  s = at('dual', [n('dual', 'b1')], [4]); put(s, 0); assert.equal(s.fight.pBlock, fx('dual-b1', 'blk'));
+  s = at('dual', [n('dual', 'b1'), n('dual', 'bx')], [4]); put(s, 0); assert.equal(s.fight.pBlock, fx('dual-b1', 'blk') + fx('dual-bx', 'blk'));
   s = at('dual', [n('dual', 'b1'), n('dual', 'by')], [5]); put(s, 0); assert.equal(dealt(s), 10);
   assert.match(D.why(at('dual', [], [5]), 0, 0), /takes/);
   s = at('dual', path('dual', 'b', 'x'), []); s.fight.pBlock = 9;

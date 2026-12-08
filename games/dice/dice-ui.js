@@ -517,6 +517,9 @@
     b.textContent = 'Short text: ' + (on ? 'on' : 'off');
     $('pz-arts').hidden = !(S && (S.arts || []).length);
     $('pz-alist').innerHTML = S ? artItems(S) : '';
+    var ql = S ? D.questList(S) : [];   // v1.39.0 quests: open, done, failed
+    $('pz-quests').hidden = !ql.length;
+    $('pz-qlist').innerHTML = ql.map(function (x) { return '<li class="q-' + x.state + '">' + ic('quest') + '<span><b>' + esc(x.q.name) + '</b> <small>' + (x.state === 'open' ? 'Quest ' + x.n + '/' + x.of : x.state === 'done' ? 'Quest done' : 'Quest failed') + '</small><br>' + esc(brief(x.q.goal)) + '</span></li>'; }).join('');
   }
   // A long press on a fight card (v1.34.0): its full text in the message line; the tap after it does nothing.
   function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
@@ -783,17 +786,40 @@
         body = '<ul class="mq split' + (one >= 0 ? ' one' : '') + '" aria-hidden="true">' + cd.lines.map(function (t, i) { if (one >= 0 && i !== one) return ''; return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X') + '</span></li>'; }).join('') + '</ul>';
       }
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
-      var usesT = cd.well ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.duo ? (D.waiting(f, c) >= 0 ? 'tap to take back' : '2 dice, once a turn') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
-      var tagT = cd.spell && noCast ? '<span class="tagline nocast">' + esc(noCast.replace(cd.name + ' ', '').replace(/^is /, '')) + '</span>' : thrown ? '<span class="tagline">' + (back > D.THROW_BACK ? 'Thrown: gone this fight' : 'Back in ' + back) + '</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
+      body += qLine(s, g);   // v1.39.0 quest line, weapon mod
+      var noFire = g.id === 'fan' && !(f.burn > 0);   // v1.39.0 Ember Fan: only while the foe burns
+      if (noFire) cls += ' nofire';
+      if (shortOn()) cls += ' srow';   // v1.39.0: Short text: a compact row (die slot + need badge left, name + text right)
+      var usesT = cd.well || g.id === 'fan' ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' this turn' : 'takes any number of dice') : cd.spell ? (noCast ? '' : cd.per === 1 ? 'tap to cast, once a turn' : cd.per < 99 ? uses + ' of ' + cd.per + ' this turn' : 'tap to cast') : cd.cool ? (rest ? '' : 'then rests ' + cd.rest + (cd.rest === 1 ? ' turn' : ' turns')) : cd.once ? (f.spent[c] ? 'used this fight' : 'once a fight') : cd.many ? (uses ? uses + (uses === 1 ? ' die' : ' dice') + ' in this shot' : 'takes 1 to ' + cd.per + ' dice') : cd.two ? uses + ' of 2 dice this turn' : cd.duo ? (D.waiting(f, c) >= 0 ? 'tap to take back' : '2 dice, once a turn') : cd.per > 1 ? uses + ' of ' + cd.per + ' this turn' : '';
+      var tagT = noFire ? '<span class="tagline nocast">Needs burn</span>' : cd.spell && noCast ? '<span class="tagline nocast">' + esc(noCast.replace(cd.name + ' ', '').replace(/^is /, '')) + '</span>' : thrown ? '<span class="tagline">' + (back > D.THROW_BACK ? 'Thrown: gone this fight' : 'Back in ' + back) + '</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c), box = cd.spell ? D.costBox(s, c) : cd.duo ? D.duoText(cd.duo) : D.needText(need);
       var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : cd.duo ? ', takes 2 dice: ' + D.duoWords(cd.duo) + (D.waiting(f, c) >= 0 ? ', a ' + f.dice[D.waiting(f, c)].v + ' waits, tap to take it back' : '') : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die')) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die') + D.cardExtra(s, g)) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
+        (shortOn() ? shortCard(cd, g, box, slot, body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT) :
         tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>' + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
-        slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '') + '</button>';
+        slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '')) + '</button>';
     });
     $('gear').innerHTML = h;
   }
 
+  // v1.39.0 Short text: a fight card as a row. Left: the die slot with the need badge inside it (two-dice, Volley,
+  // Cleaver and Long Bow slots: their boxes stacked on a slant, the badge over them; a placed die hides the badge;
+  // the well keeps its mana box, a spell shows its cost badge alone). Right: icon + name, then the short text.
+  function shortCard(cd, g, box, slot, rest) {
+    var stack = slot.indexOf('slot two') >= 0, die = slot.indexOf('slot full') >= 0 || slot.indexOf('class="v') >= 0;
+    // A two-dice card's badge keeps its first word ('7+ total' -> '7+'): it sits over the small stacked slots.
+    var badge = cd.well ? '' : '<span class="sbadge"><span class="need' + (cd.spell ? ' cost' : '') + '">' + (cd.duo ? String(box).split(' ')[0] : box) + '</span></span>';
+    return tyStrip(cd.types) + '<span class="s-left' + (stack ? ' stack' : '') + (die ? ' has-die' : '') + (slot ? '' : ' noslot') + '">' + slot + badge + '</span>' +
+      '<span class="s-right"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b></span>' + rest + '</span>';
+  }
+  // v1.39.0: a fight card's quest line (open: 'Quest 3/8', the goal in its long-press text and Pause; failed: greyed
+  // 'Quest failed') and the weapon's mods ('Lit').
+  function qLine(s, g) {
+    var q = D.questOfGear(s, g.id), out = '';
+    if (q) out += '<span class="qline' + (q.state === 'failed' ? ' failed' : '') + '">' + ic('quest') + esc(q.state === 'open' ? 'Quest ' + q.n + '/' + q.of : D.questLine(q)) + '</span>';
+    if (g === s.gear[0] && D.locked(s, 0)) (s.wmod || []).forEach(function (m) { var w = D.WMODS[m]; if (w) out += '<span class="qline wmod">' + ic(w.icon) + esc(w.name) + '</span>'; });
+    return out;
+  }
   // Magic Quiver (v1.23.0): one short row per arrow; the row the lifted (or placed) die picks is lit.
   function magicRows(cd, v) {
     var hit = v ? D.magicRow(v) : -1;
@@ -1196,6 +1222,8 @@
       if (w.key) got.push('+1 key');
       got.push('+' + w.hp + ' max health');
       if (w.heal) got.push('heal ' + w.heal);   // v1.35.0: an elite or a boss won heals
+      if (w.quests) got.push('Quest done');   // v1.39.0
+      if (w.quests && !w.qShown) { w.qShown = true; toast(w.quests.map(function (q) { return q.msg; }).join(' ')); }
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
         // v1.25.0: the boss made your starting weapon + (floor 1) or ++ (floor 2).
@@ -1234,7 +1262,7 @@
       take.innerHTML = (needDrop && dropSel < 0 ? 'Pick a card to drop' : 'Take ' + esc(D.offerText(s.offer[pickSel], s).name)) + ' <span class="sub">' + where + '</span>';
     }
     $('pk-gear').hidden = s.phase !== 'rest';   // at a camp
-    $('pass').textContent = locked ? 'Walk on' : 'Take nothing';
+    $('pass').textContent = locked ? 'Walk on' : D.passGold(s) ? 'Take ' + D.PASS_GOLD + ' gold instead' : 'Take nothing';   // v1.39.0 (#11)
     $('pass').classList.toggle('primary', locked);
     $('pass').classList.toggle('ghost', !locked);
   }
@@ -1548,7 +1576,8 @@
     var pg = $('ov-pips'), mst = metaRead();
     pg.hidden = s.pipsGot == null;
     if (s.pipsGot != null) pg.innerHTML = '<b>+' + s.pipsGot + ' Pips</b> <span class="muted">\u00b7 ' + (s.level === D.ZEN ? 'Zen earns none' : 'you have ' + mst.pips) +
-      (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>';
+      (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>' +
+      (s.level !== D.ZEN && s.gold > 0 ? '<span class="pg-gold" id="ov-gpips">Gold ' + s.gold + ' \u2192 ' + Mt.goldPips(s) + (Mt.goldPips(s) === 1 ? ' Pip' : ' Pips') + '</span>' : '');   // v1.39.0
     var dt = s.daily && D.codeDate(s.code);
     $('ov-day').textContent = dt ? D.dayLabel(dt) : '';
     $('ov-score').textContent = D.num(sc.total);
@@ -1603,7 +1632,7 @@
     { need: 'roll', msg: 'Each turn you roll your dice. Tap Roll.' },
     { die: 5, card: 'sword', msg: 'Put the 5 on Sword to hit for 5. Drag it there, or tap the 5 and then Sword.' },
     { die: 3, card: 'shield', msg: 'The red box is the foe\u2019s next move: Swing 3. Put the 3 on Shield to block it.' },
-    { die: 6, card: 'torch', msg: 'Torch takes only a 6. Put the 6 on Torch: the foe burns 2 every turn.' },
+    { die: 6, card: 'torch', msg: 'Torch takes a 5 or 6. Put the 6 on Torch: the foe burns 3 every turn.' },
     { need: 'end', msg: 'The 2 fits nowhere. That is fine. Tap End turn: the foe swings, and your Shield blocks it.' },
     { need: 'reroll', msg: 'Two 1s do little. Roll them again: tap Re-roll, tap both 1s, then Roll 2. The 5 and the 3 stay.' },
     { die: 4, card: 'cleaver', msg: 'You kept the 5 and the 3. Cleaver cuts a die in two. Put the 4 on Cleaver.' },

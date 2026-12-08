@@ -109,11 +109,17 @@ function best(s, depth, skip) {
   return top;
 }
 
+// v1.39.0 the bot's gear swaps: what each card it holds did for it (the gain of its moves, the fights it was there for),
+// keyed by the gear object. A card that did little (D_SWAP a fight) goes for a new gear pick when the gear is full.
+const TALLY = new WeakMap();
+const tally = (g) => { let t = TALLY.get(g); if (!t) { t = { gain: 0, fights: 0 }; TALLY.set(g, t); } return t; };
+const D_SWAP = 1.5;
 function placeAll(s) {
   for (let guard = 0; guard < 40 && s.phase === 'fight'; guard++) {
     let m = best(s, 1, true);
     if (!m || m.gain <= 0) m = best(s, 1);   // v1.28.0: Shove Shield last (no other card helps)
     if (!m || m.gain <= 0) break;
+    tally(s.gear[m.c]).gain += m.gain;
     D.place(s, m.d, m.c);
     if (m.d2 != null && s.phase === 'fight') D.place(s, m.d2, m.c);
   }
@@ -247,6 +253,22 @@ function pickRoom(s) {
   return ch.slice().sort((a, b) => rank(a) - rank(b))[0];
 }
 
+// The card to drop for a new gear pick (full gear), or -1: the one that did least a fight, below D_SWAP; never the
+// starting weapon, a card held for under 2 fights, or the item of an open quest (D.QUESTS: the bot plays its quests).
+// Not for the Mage (spells are cast, not tallied). Only with meta.swap (the keep-rate runs): the default bot never
+// drops a card, as before, so the pinned bot runs and the balance tables stay comparable.
+function dropPick(s) {
+  if (!s.botSwap || s.cls === 'mage') return -1;
+  const q = D.questsActive ? D.questsActive(s).map((x) => x.needs.gear) : [];
+  let at = -1, low = D_SWAP;
+  s.gear.forEach((g, i) => {
+    const t = tally(g);
+    if (D.locked(s, i) || t.fights < 2 || q.indexOf(g.id) >= 0) return;
+    const v = t.gain / t.fights;
+    if (v < low) { low = v; at = i; }
+  });
+  return at;
+}
 function pickOffer(s) {
   const o = s.offer, low = s.hp < s.maxHp * 0.6;
   const rank = (x) => {
@@ -256,7 +278,7 @@ function pickOffer(s) {
     if (x.t === 'die4') return 0.85;   // v1.33.0 Small Die
     if (x.t === 'meal') return low ? 0.8 : 4;
     if (x.t === 'herbsup') return 1.1;   // v1.35.0 Herbs+
-    if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : 9;
+    if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : dropPick(s) >= 0 ? (x.up ? 1.3 : 1.5) : 9;   // v1.39.0: a swap
     if (x.t === 'reroll') return 1.2;
     if (x.t === 'art') return 0.9;
     if (x.t === 'up') return x.cost && s.gold < x.cost ? 9 : 2;
@@ -274,18 +296,22 @@ function pickOffer(s) {
 function bot(code, meta) {
   const s = D.newRun(code);
   if (meta) M.apply(s, meta.own, meta.thr);
-  if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);   // v1.32.0 tuning: try weapon tree numbers without nodes (tools/dice-wsim-fx.js)
+  if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);
+  if (meta && meta.swap) s.botSwap = true;   // v1.39.0: may swap a weak card out for new gear (dropPick)
   let camps = 0, rests = 0;
+  const out = { drops: {} };   // v1.39.0: the cards the bot swapped out (id: times)
   for (let step = 0; step < 2000 && s.phase !== 'over'; step++) {
-    if (s.phase === 'map') { const n = pickRoom(s); if (n === D.BOSS_NODE) useHerbs(s, true); D.enter(s, n); }
+    if (s.phase === 'map') { const n = pickRoom(s); if (n === D.BOSS_NODE) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
     else if (s.phase === 'fight') playTurn(s);
     else {
       const i = pickOffer(s);
       if (s.phase === 'rest') { camps++; if (i >= 0 && s.offer[i].t === 'rest') rests++; }   // v1.35.0: how often camp sleep is picked
-      D.take(s, i);
+      const drop = i >= 0 && D.needsDrop(s, i) ? dropPick(s) : undefined;
+      if (drop != null && drop >= 0) { const id = s.gear[drop].id; out.drops[id] = (out.drops[id] || 0) + 1; }
+      D.take(s, i, drop);
     }
   }
-  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps, rests, s };
+  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps, rests, drops: out.drops, s };
 }
 
 // level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).

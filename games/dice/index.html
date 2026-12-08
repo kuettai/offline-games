@@ -102,7 +102,9 @@
       <symbol id="i-magic" viewBox="0 0 24 24"><path d="M7 10h10l-1 11H8zM12 10V3M10 5l2-2 2 2"/><path d="M4 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 3v3M17.5 4.5h3"/></symbol>
       <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
       <symbol id="i-art-crank" viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="9" cy="10" r="1.5"/><path d="M9 10h8v7"/><circle cx="17" cy="19" r="2"/></symbol>
-      <symbol id="i-art-hilt" viewBox="0 0 24 24"><path d="M19 3 10 12M6 10l8 8M8 16l-4 4M7 13l4 4"/><circle cx="4.5" cy="19.5" r="2"/></symbol>
+      <symbol id="i-quest" viewBox="0 0 24 24"><path d="M6 3h10l2 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+      <symbol id="i-fan" viewBox="0 0 24 24"><path d="M12 20 4 8a10 10 0 0 1 16 0z"/><path d="M12 20 9 7M12 20l3-13M12 20V6"/></symbol>
+      <symbol id="i-art-mastery" viewBox="0 0 24 24"><path d="M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/><path d="M5 21h14"/></symbol>
       <!-- v1.26.0 Mage -->
       <symbol id="i-cls-mage" viewBox="0 0 24 24"><path d="M12 2 6 14h12zM4 14h16M8 14l-2 7M16 14l2 7M10 9h.01M14 9h.01" /></symbol>
       <symbol id="i-oakstaff" viewBox="0 0 24 24"><path d="M6 21 16 7M14 4c2-1 5 0 5 3-2 1-4 1-5-1M16 7c-2 0-3-2-2-3"/></symbol>
@@ -431,6 +433,7 @@
       <p class="note" id="pz-rnote" hidden></p>
       <button id="pz-short" class="btn" type="button" aria-pressed="false">Short text</button>
       <div class="pz-arts" id="pz-arts" hidden><h3>Artifacts</h3><ul class="alist" id="pz-alist"></ul></div>
+      <div class="pz-arts" id="pz-quests" hidden><h3>Quests</h3><ul class="alist qlist" id="pz-qlist"></ul></div>
       <button id="pz-cover" class="btn ghost" type="button">Start screen (the run is kept)</button>
       <!-- v1.33.0 (issue #1): give up the run. -->
       <button id="pz-resign" class="btn ghost resign" type="button">Resign run</button>
@@ -455,7 +458,7 @@
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-die" x="6" y="12" width="32" height="32" rx="6"/><circle class="g-pip" cx="22" cy="28" r="3"/><path class="g-arrow" d="M70 16a12 12 0 1 1-10 0M70 10v7h-7"/></svg>
             <span><b>Re-roll.</b> Tap Re-roll, pick the dice you do not like, then Roll. The rest stay. Normal play gives 2 re-rolls a fight; a reward can give one more.</span></li>
           <li><svg viewBox="0 0 96 56" aria-hidden="true"><rect class="g-card" x="8" y="10" width="80" height="36" rx="3"/><path class="g-ink" d="M18 28l8 8 14-16"/><text class="g-t" x="46" y="33">Pick 1</text></svg>
-            <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
+            <span><b>Win, pick, walk on.</b> A battle won gives gold, +2 max health, maybe a key, and one reward. A chest needs a key. Skip a reward or a chest: take 5 gold instead. A camp: sleep, or pay 20 gold to upgrade a card (no gold: train for +3 max health). A skull room is an elite: tougher, more gold, rare gear. The boss lets you in after 2 fights won on floor 1, 3 on floors 2 and 3 (the first fight counts; elites count): the map says how many are left and shuts a way with too few.</span></li>
         </ol>
         <p class="muted" id="howto-heal"><b>Healing.</b> A normal fight won does not heal (only +2 max health). An elite won heals 10. A boss won heals you to full. Level 3+: an elite heals 7, a boss to 80%. A camp sleep heals 40% of your max health (level 2+: 20%). <b>Herbs</b> is a potion, not a card: tap the green leaf chip on the map or in your turn to heal 5. You get 2 uses a floor; they grow back on each new floor. Herbs+ (a reward) gives 3.</p>
         <p class="muted tylegend" id="howto-types"><b>Card types.</b> A thin colour line down the left of each card, and a small mark after its name, say what it does:
@@ -466,7 +469,7 @@
         <p class="muted" id="howto-cls"><b>Pick a class</b> on the start screen, above the weapons: <b>Warrior</b>, <b>Archer</b>, <b>Mage</b> or <b>Guardian</b>. The Archer opens when you win a run, the Mage when you win a run on level 2 or higher, the Guardian when you win a run as the Mage. Here you see the class you picked; in a run, the class of the run.</p>
         <section class="howto-cls" data-class="warrior" aria-labelledby="howto-warrior">
         <h3 class="howto-h" id="howto-warrior">The Warrior</h3>
-        <p class="muted">24 health, a sword, Shield, Cleaver and Torch.</p>
+        <p class="muted">24 health, a sword, Shield, Cleaver and Torch (with the Fire Sword: the Ember Fan, not the Torch).</p>
         <p class="muted" id="howto-fury"><b>Fury.</b> Each foe hit on you gives you +1 Fury, blocked or not, up to 3 (a move that hits twice gives 2). A hit you Duck gives none. Your next attack card deals that much more, then Fury is 0. Any card with the Attack type counts: the sword, Hammer, Bomb, Thorn Shield. Fury shows by your health (“Fury +2”) and starts at 0 each fight. A code with no weapon letter (R-48213) has no Fury.</p>
         <p class="muted" id="howto-drum"><b>Battle Drum</b> (the Warrior’s own artifact, rare): each Fury stack deals 2, not 1, so 3 stacks add 6. It can show at an elite, a boss or a keyed chest in place of an artifact you already have (that pick was +5 health before). It takes an artifact slot.</p>
         <table class="utable" aria-label="Starting gear">
@@ -475,7 +478,8 @@
             <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die as damage.</td></tr>
             <tr><th data-card="shield">Shield</th><td>1–3</td><td>Block that much of the next hit.</td></tr>
             <tr><th data-card="cleaver">Cleaver</th><td>2+</td><td>Cut a die in two (a 5 gives a 2 and a 3).</td></tr>
-            <tr><th data-card="torch">Torch</th><td>6</td><td>The foe burns 2 more. Once a fight.</td></tr>
+            <tr><th data-card="torch">Torch</th><td>5–6</td><td>The foe burns 3 more. Once a fight. A quest item: no +. Quest Kindle Steel (below).</td></tr>
+            <tr><th data-card="fan">Ember Fan</th><td>any</td><td>Only the Fire Sword’s kit. While the foe burns: each die you put on it deals 1, through block and guard. Any number of dice a turn. A quest item: no +. Quest Bellows Mastery (below).</td></tr>
           </tbody>
         </table>
         <p class="muted" id="howto-burn"><b>Burn</b> hurts the foe at the end of your turn, then drops by 1 (burn 5: the foe loses 5, then it is 4). On a code with no weapon letter (R-48213) burn does not drop.</p>
@@ -483,14 +487,21 @@
           <thead><tr><th>Weapon</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
             <tr><th data-card="sword">Sword</th><td>any</td><td>Deal the die. +: deal 1 more. ++: deal 2 more.</td></tr>
-            <tr><th data-card="dual">Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 2. ++: takes 1–5.</td></tr>
+            <tr><th data-card="dual">Dual Swords</th><td>1–4</td><td>Hit twice for the die (a 4 hits 4 + 4). Weak takes 1 off each hit. +: a 1–3 also blocks 1. ++: takes 1–5.</td></tr>
             <tr><th data-card="long">Long Sword</th><td>1–5</td><td>Deal the die and block the rest of 5 (a 4 deals 4, blocks 1; a 5 blocks 0). A 1 is thrown instead: deal 6 and dodge every hit this turn (no block). It comes back 3 turns later: thrown on turn 2, you can use it again on turn 5. The card shows "Back in" and the turns left. +: the rest of 6. ++: the rest of 7.</td></tr>
             <tr><th data-card="fire">Fire Sword</th><td>even</td><td>Burn half the die (a 4 burns 2). +: takes any die, burns half +1. ++: half +2. It lifts burn to 5 at most; what would go past 5 hits the foe at once instead (burn 5 and a 6: hit 3).</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Your starting weapon is yours for the run.</b> It is always your first card: you cannot move it, drop it or swap it. It starts a step weaker, at - (Sword-: deal the die −1). Beat the floor 1 boss and it becomes the plain Sword; beat the floor 2 boss and it becomes Sword+. Honed Edge (Warrior tree) starts it plain: + after the floor 1 boss, ++ after floor 2. Camps never offer to upgrade it.</p>
         <p class="muted"><b>Pick a weapon</b> on the start screen, under the levels. Sword is always open. Dual Swords open when you win a run, Long Sword when you win level 1, Fire Sword when you win level 2. A code with the weapon in it plays that weapon: RD-48213.</p>
-        <p class="muted"><b>Heavy Hilt</b> (a curse, marked ✕): a run with Dual Swords starts with it. Every block you gain is 1 less. It takes an artifact slot and stays all run.</p>
+        <p class="muted" id="howto-quests"><b>Quests</b> (v1.39.0). A quest item in your kit has a quest: win 8 battles while you hold it (any battle: fights, elites, bosses, the first fight). The card shows how far you are (“Quest 3/8”), and so does Pause. At the 8th win the item is used up (its slot is free) and you get the reward. Drop the item before that and the quest fails (“Quest failed”): the item stays a plain card and the quest cannot start again that run. Quest items have no +.</p>
+        <table class="utable" aria-label="Quests">
+          <thead><tr><th>Quest</th><th>Hold</th><th>Reward</th></tr></thead>
+          <tbody>
+            <tr><th>Kindle Steel</th><td>Torch, any weapon but the Fire Sword</td><td>Your weapon is <b>Lit</b>: each use also gives the foe Burn 1.</td></tr>
+            <tr><th>Bellows Mastery</th><td>Ember Fan, with the Fire Sword</td><td>Artifact <b>Bellows Mastery</b>: an attack that adds burn deals 1 more on each hit (no hit: it hits for 1). Fire Sword, Torch, Fire Arrow, Fireball; Fire Coat: 1 a cast when its burn lands.</td></tr>
+          </tbody>
+        </table>
         </section>
         <section class="howto-cls" data-class="archer" aria-labelledby="howto-archer" hidden>
         <h3 class="howto-h" id="howto-archer">The Archer</h3>
@@ -651,7 +662,7 @@
         </table>
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 2 fights won on floor 1, 3 on floors 2 and 3. You roll 4 dice at every level.</p>
         <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its well: RMF-48213 is the Fire Well. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
-        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. <b>Weapon trees</b> (v1.32.0): each class tab has a row of 5 small tabs, the class tree and one tree for each of its 4 weapons. A weapon tree opens once you have used that weapon in a run, and its boxes only help runs with that weapon. Class and weapon trees have 2 branches. In each branch, the two middle boxes are a pick: buy one and the other shuts (it shows “Taken”). The last box needs either. Respec gives every Pip back, free, and frees the picks. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
+        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Then +1 Pip for each 20 gold left at the end (v1.39.0; 47 gold: 2 Pips; not times the level). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. <b>Weapon trees</b> (v1.32.0): each class tab has a row of 5 small tabs, the class tree and one tree for each of its 4 weapons. A weapon tree opens once you have used that weapon in a run, and its boxes only help runs with that weapon. Class and weapon trees have 2 branches. In each branch, the two middle boxes are a pick: buy one and the other shuts (it shows “Taken”). The last box needs either. Respec gives every Pip back, free, and frees the picks. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
         <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each makes foes harder (more health, harder hits, block, guard, one more trait, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept.</p>
         <h3 class="howto-h" id="howto-v133">Weapon-, more dice, two-dice cards, pacts (v1.33.0)</h3>
         <p class="muted" id="howto-minus"><b>Weapon-.</b> Every run starts with its weapon one step weaker, shown with a - (Sword-). Each boss you beat lifts it one step: - → plain → +. What the - takes away:</p>

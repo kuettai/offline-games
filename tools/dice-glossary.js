@@ -95,6 +95,8 @@ const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) 
 const kitOf = {};
 D.START_GEAR.forEach((id) => { if (!weaponIds.has(id)) kitOf[id] = 'Warrior kit'; });
 D.CLASSES.forEach((k) => k.kit.forEach((id) => { kitOf[id] = k.name + ' kit'; }));
+// v1.39.0: a Warrior weapon with its own kit (the Fire Sword: the Ember Fan in place of the Torch).
+D.WEAPONS.forEach((w) => (w.kit || []).forEach((id) => { if (!kitOf[id]) kitOf[id] = 'Warrior kit: ' + w.name; }));
 // v1.30.0: a Mage's kit comes with its well.
 D.STAFFS.forEach((w) => w.kit.forEach((id) => { kitOf[id] = (kitOf[id] ? kitOf[id] + ', ' : 'Mage kit: ') + w.name; }));
 function where(id) {
@@ -129,13 +131,20 @@ gb += '<h3>Dice (v1.33.0)</h3>' + table(['Pick', 'Where', 'Does'], [
   [ic('art-pebble') + 'Pebble Pouch', 'Artifact (rules 3)', esc(D.ARTS.pebble.text)],
   [ic('art-early') + 'Early Die', 'Artifact (rules 3)', esc(D.ARTS.early.text)]]) +
   '<p class="note">' + D.MAX_DICE + ' dice a turn at most from the run (Sling Stone, Early Die and Chain Roll go on top). A d4 shows 1\u20134, so it never fits a 5\u20136 card.</p>';
+// v1.39.0 quests (D.QUESTS): every number from the table.
+gb += '<h3>Quests (v1.39.0)</h3><p class="note">A quest item (no +, never upgraded) starts its quest when you hold it. Win the count of battles while you hold it (any battle: fights, elites, bosses, the first fight); the card shows \u201cQuest 3/8\u201d. At the last win the reward comes at once. Drop the item before that and the quest fails (\u201cQuest failed\u201d): the item stays a plain card, and it cannot start again that run.</p>' +
+  table(['Quest', 'Hold', 'Whose', 'Wins', 'Reward'], D.QUESTS.map((q) => {
+    const n = q.needs, who = [n.weapon ? n.weapon.map((w) => D.weapon(w).name).join(', ') : '', n.notWeapon ? 'not the ' + n.notWeapon.map((w) => D.weapon(w).name).join(', ') : '', n.cls ? n.cls.join(', ') : ''].filter(Boolean).join('; ') || 'any';
+    const rw = q.reward.map((r) => r.k === 'consume' ? 'the ' + D.card({ id: r.gear }).name + ' is used up' : r.k === 'mod' ? 'your weapon is ' + D.WMODS[r.mod].name + ': ' + D.WMODS[r.mod].text.toLowerCase() : r.k === 'art' ? 'artifact ' + D.ARTS[r.id].name + ': ' + D.ARTS[r.id].text : r.k === 'gold' ? r.n + ' gold' : r.k).join('; ');
+    return [esc(q.name), name(n.gear), esc(who), String(q.on.count), esc(rw)];
+  }));
 section('gear', 'Gear cards', gb);
 
 // ---- Artifacts ----
 const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.indexOf(id) < 0));
-const artTag = (id, a) => a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : a.guardian ? '<span class="tag">Guardian only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
+const artTag = (id, a) => a.quest ? '<span class="tag rare">Quest</span>' : a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : a.guardian ? '<span class="tag">Guardian only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
 const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth', guardian: ', the Oiled Edge, or the Wolf Tooth with the Tower or Spiked Shield' };
-section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests. A curse is never offered and never lost.</p>' +
+section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests (a quest artifact only from its quest). A curse is never offered and never lost.</p>' +
   table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
     const a = D.ARTS[id];
     return [ic('art-' + id) + esc(a.name), artTag(id, a),

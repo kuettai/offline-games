@@ -501,6 +501,35 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .dd.short .eq p, .dd.short .gi-t, .dd.short .pick:not([aria-pressed="true"]) > span > span { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd.short .eq.gcard[aria-pressed="true"] p { white-space: normal; }
 .dd.short #gear .eq .uses { display: none; }
+/* v1.39.0 Short text: a fight card is a row. Left: the die slot, the need badge inside it; right: icon + name, text. */
+.eq.srow { grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; justify-items: start; text-align: left; padding: 5px 6px 5px calc(var(--ty-w) + 4px); }
+.eq.srow .s-left { position: relative; display: grid; place-items: center; min-width: 46px; min-height: 46px; }
+.eq.srow .s-left .slot { width: 46px; height: 46px; border-radius: 8px; }
+.eq.srow .s-left .slot .die { --d: 40px; }
+.eq.srow .sbadge { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.eq.srow .sbadge .need { background: var(--card); }
+.eq.srow .s-left.has-die .sbadge { display: none; }
+.eq.srow .s-left.noslot { min-height: 30px; }
+/* Two-dice (and Volley, Cleaver, Long Bow) slots: the boxes stacked on a slant, like a pile. */
+.eq.srow .s-left.stack .slot.two { display: flex; padding: 0; gap: 0; width: auto; height: auto; min-height: 0; flex-wrap: nowrap; }
+.eq.srow .s-left.stack .slot.two span { width: 32px; height: 32px; background: var(--card); }
+.eq.srow .s-left.stack .slot.two span + span { margin: 14px 0 0 -18px; }
+.eq.srow .s-left.stack .slot.two span:not(.v) { font-size: 0; }
+.eq.srow .s-right { display: grid; gap: 1px; min-width: 0; width: 100%; }
+.eq.srow .eq-h b { font-size: .95rem; -webkit-line-clamp: 1; }
+.eq.srow p, .eq.srow .mq { font-size: .8rem; }
+.eq.srow .slot.mana { width: 46px; height: 46px; }
+@media (max-width: 360px) {
+  .eq.srow { gap: 4px; padding-right: 4px; }
+  .eq.srow .s-left, .eq.srow .s-left .slot, .eq.srow .slot.mana { min-width: 40px; min-height: 40px; }
+  .eq.srow .s-left .slot { width: 40px; height: 40px; }
+  .eq.srow .s-left .slot .die { --d: 34px; }
+  .eq.srow .s-left.stack .slot.two span { width: 28px; height: 28px; }
+  .eq.srow .s-left.stack .slot.two span + span { margin: 12px 0 0 -16px; }
+  .eq.srow .eq-h b { font-size: .82rem; }
+  .eq.srow .eq-h svg { width: 15px; height: 15px; }
+  .eq.srow .need { font-size: .68rem; padding: 0 3px; }
+}
 /* v1.35.0 (#6): Short text also reaches the artifact lists, the tree sheet and the tree box names. */
 .dd.short .alist li span, .dd.short #tsh-text, .dd.short .tnm { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd.short .alist li span br { display: none; }
@@ -518,6 +547,14 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .pz-arts { width: 100%; max-width: 380px; }
 .pz-arts h3 { margin: 4px 0 0; font: 700 1rem var(--serif); text-align: left; }
 #pz-short[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); }
+/* v1.39.0 quests: the quest line on a card (failed: greyed), a weapon mod chip (Lit), the Ember Fan with no burn */
+.eq .qline, .gcard .qline { display: flex; align-items: center; gap: 3px; font-size: .7rem; font-weight: 700; color: var(--pencil); line-height: 1.2; }
+.eq .qline svg, .gcard .qline svg { width: 12px; height: 12px; flex: none; }
+.eq .qline.failed, .gcard .qline.failed { color: var(--muted); font-weight: 400; text-decoration: line-through; }
+.eq .qline.wmod { color: var(--spot); }
+.eq.nofire { opacity: .55; }
+.alist.qlist li.q-failed { color: var(--muted); }
+.alist.qlist li.q-done b { color: var(--pencil); }
 @media (prefers-contrast: more) {
   .ty i { background: var(--fg) !important; }
   .tym i { color: var(--fg) !important; }
@@ -670,6 +707,7 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .thr-step b { font: 700 .9rem var(--mono); min-width: 2.2em; text-align: center; }
 .pipsgot { text-align: center; margin: 8px 0; font-size: 1rem; }
 .pipsgot b { font-family: var(--serif); font-size: 1.2rem; color: var(--pencil); }
+.pipsgot .pg-gold { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }   /* v1.39.0 the gold line */
 
 /* v1.30.0 Mage d4: a purple triangle (a pyramid seen from the front) with light pips, in the same square box
    (tap and drag area unchanged; lift and roll as any die). Shock and Chill: small chips like the other statuses. */

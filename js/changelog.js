@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.38.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.39.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.39.0', date: '2026-12-08', items: [
+      'Pip Climb quests: hold the Torch and win 8 battles: your weapon is Lit (each use: Burn 1). Fire Sword: the Ember Fan, for Bellows Mastery.',
+      'Pip Climb: the Torch takes 5\u20136 and burns 3. Spare Die: a re-rolled die is never below 3.',
+      'Pip Climb Dual Swords: no Heavy Hilt curse. Dual Swords+ and Cross Guard block 1. New tree box Blade Fence: each use blocks 1.',
+      'Pip Climb: skip a reward for 5 gold. Gold left at the end gives Pips: 1 for each 20.',
+      'Pip Climb Short text: fight cards are short rows, the need inside the die box.'
+    ] },
     { version: 'v1.38.0', date: '2026-12-07', items: [
       'Pip Climb: each pact is locked until you do its challenge. Then it still costs Pips.',
       'Pip Climb: a locked pact shows its challenge and how far you are, like \u201cArcher L3+ wins: 5/8\u201d.',

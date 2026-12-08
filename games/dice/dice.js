@@ -22,6 +22,13 @@
   D.MAX_ARTS = 5;         // artifacts held (they take no gear slot)
   D.GOLD = { fight: 8, elite: 20, boss: 15 };   // v1.31.0: fight 10 -> 8, elite 25 -> 20
   D.UP_COST = 20;
+  D.PASS_GOLD = 5;        // v1.39.0 (#11): 'Take 5 gold instead' on a reward or chest pick
+  D.SPARE_MIN = 3;        // v1.39.0 (#8): with the Spare Die a re-rolled die is never below this
+  D.TORCH_BURN = 3;       // v1.39.0: the Torch's burn (Hot Torch +1)
+  D.FAN_HIT = 1;          // v1.39.0 Ember Fan (Fire Sword kit): each die deals this through block (+: a 5-6 deals 2)
+  D.MASTERY = 1;          // v1.39.0 Bellows Mastery (quest artifact): a burn-adding attack deals this more on each hit
+  D.LIT_BURN = 1;         // v1.39.0 quest Kindle Steel: a Lit weapon gives the foe this much burn a use
+  D.DUAL_BLK = 1;         // v1.39.0 (#10): Dual Swords+ block on a 1-3 (was 2; the Heavy Hilt curse is gone)
   // v1.35.0 (issue #3): healing between battles. A boss won heals you to this share of max health, an elite won heals
   // this much ([level 0-2, level 3+]); the old new-floor heal (a third of what you lost) is gone. Normal fights heal
   // nothing (only the +2 max health a battle won, D.WIN_HP). Herbs is a potion, not a card: HERB.uses a floor
@@ -137,7 +144,7 @@
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
     { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs 1 on each hit.' },
     { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 3 turns later.' },
-    { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
+    { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, kit: ['shield', 'cleaver', 'fan'], rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
   ];
   D.WEAPONS.forEach(function (w) { w.cls = 'warrior'; });
   // ---- classes (v1.23.0) ----
@@ -278,7 +285,11 @@
     sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', dn: { add: -1, text: 'Deal {v}\u22121 damage' },  up: { add: 1, text: 'Deal {v}+1 damage' }, up2: { add: 2, text: 'Deal {v}+2 damage' } },
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     cleaver:  { name: 'Cleaver', icon: 'split', kind: 'util', need: [2, 6], text: 'Cut a die in two', up: { per: 2, text: 'Cut a die in two, twice a turn' } },
-    torch:    { name: 'Torch', icon: 'fire', kind: 'atk', need: [6, 6], once: true, text: 'Burn 2', up: { need: [5, 6] } },
+    // v1.39.0: the Fire Sword's kit has the Ember Fan in place of the Torch (its quest: Bellows Mastery, D.QUESTS).
+    // Any number of dice a turn, any value: each deals D.FAN_HIT through block and guard, only while the foe burns.
+    // quest: a quest item (D.QUESTS): no + (never upgraded: camp, rewards; upLv reads it as plain).
+    fan:      { name: 'Ember Fan', icon: 'fan', kind: 'atk', quest: true, need: [1, 6], per: 99, text: 'Foe burning: each die deals 1 through block' },
+    torch:    { name: 'Torch', icon: 'fire', kind: 'atk', quest: true, need: [5, 6], once: true, text: 'Burn 3' },   // v1.39.0: was 6 (+: 5-6), Burn 2; a quest item, no +
     // v1.36.0 (#4): not 'deal double' (the Dual Swords' twin): deal it +2 and Fury +1 (Warrior rules 2+).
     daggers:  { name: 'Twin Daggers', icon: 'daggers', kind: 'atk', need: [1, 3], per: 2, text: 'Deal {v}+2, Fury +1, twice a turn', up: { need: [1, 4] } },
     hammer:   { name: 'Hammer', icon: 'hammer', kind: 'atk', need: [5, 6], sx: [1, 5], lines: ['A 5: deal {v}+3', 'A 6: deal 6, foe Weak 2'], up: { need: [4, 6], lines: ['4\u20135: deal {v}+3', 'A 6: deal 6, foe Weak 2'] } },
@@ -296,7 +307,7 @@
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
     // v1.25.0: the starting weapon is locked in slot 1 and goes + after the floor 1 boss, ++ after the
     // floor 2 boss (up2: the ++'s changes, on top of up). Camps never offer it.
-    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', dn: { need: [1, 3] },  up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 2' }, up2: { need: [1, 5] } },
+    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', dn: { need: [1, 3] },  up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 1' }, up2: { need: [1, 5] } },
     // v1.25.0 Long Sword: the die and the block add up to tot (5; +: 6; ++: 7). A 1 is thrown instead (no block).
     // v1.26.0 tuning: the thrown sword is back 3 turns later (D.THROW_BACK).
     long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns', dn: { need: [1, 4], tot: 4, text: 'Deal {v}, block 4\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' }, 
@@ -456,7 +467,7 @@
 
   // g.up: false, true (+) or 2 (++, v1.25.0: only a starting weapon, after the floor 2 boss).
   // v1.33.0 g.dn: the starting weapon's '-' (Sword-): CARDS[id].dn changes, level 0. A boss beaten lifts it to base.
-  function upLv(g) { return g.dn ? 0 : g.up === 2 && CARDS[g.id].up2 ? 2 : g.up ? 1 : 0; }
+  function upLv(g) { return g.dn || CARDS[g.id].quest ? 0 : g.up === 2 && CARDS[g.id].up2 ? 2 : g.up ? 1 : 0; }
   D.upLv = upLv;
   // s (optional): the run, for the hero tree's card text.
   function cardOf(g, s) {
@@ -475,7 +486,7 @@
     if (s && g.id === 'shield' && T(s, 'shieldHi')) need = [need[0], Math.min(6, need[1] + T(s, 'shieldHi'))];
     if (s && c.well && P(s, 'wellPer')) per = Math.min(per, P(s, 'wellPer'));   // v1.33.0 Lean Spells: the well takes 2 dice a turn
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
-    return { id: g.id, up: !!g.up && !dn, dn: dn, low: !!u.low, lv: lv, name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
+    return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
       need: need, per: per, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] - coolCut(s, g.id) : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) - coolCut(s, g.id) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       // v1.26.0 Mage: a spell (cost, all: all mana), the well. v1.30.0: bolt (lightning), full (Fireball), half (Recast).
@@ -487,7 +498,7 @@
   // v1.29.0: card text with the run's hero tree perks in it (Hot Torch, Long Trap, Low Duck).
   function treeText(id, lv, s, t) {
     if (!s || !s.tree) return t;
-    if (id === 'torch' && T(s, 'torch')) return 'Burn ' + (2 + T(s, 'torch'));
+    if (id === 'torch' && T(s, 'torch')) return 'Burn ' + (D.TORCH_BURN + T(s, 'torch'));
     if (id === 'trap' && T(s, 'trap')) return t.replace('Weak 2', 'Weak ' + (2 + T(s, 'trap')));
     if (id === 'dodge' && T(s, 'duck')) return 'Dodge one hit of the next move, block ' + ((lv ? 1 : 0) + T(s, 'duck'));
     return t;
@@ -526,8 +537,16 @@
   };
   // What a card says now: {v} becomes the die on it, or stays as the letter.
   D.cardText = function (g, v, s) {
-    var c = cardOf(g, s);
-    return c.text.replace(/\{v\}/g, v == null ? 'X' : String(v));
+    var c = cardOf(g, s), t = c.text.replace(/\{v\}/g, v == null ? 'X' : String(v));
+    return t + (s && s.gear && s.gear.indexOf(g) >= 0 ? D.cardExtra(s, g) : '');
+  };
+  // v1.39.0: a held card's quest line ('. Quest: Floor 2 elite: lights your weapon', or '. Quest failed') and, on the
+  // starting weapon, its weapon mods ('. Lit: each use also gives the foe Burn 1').
+  D.cardExtra = function (s, g) {
+    var out = '', q = D.questOfGear(s, g.id);
+    if (q) out += '. ' + D.questLine(q);
+    if (g === s.gear[0] && D.locked(s, 0)) (s.wmod || []).forEach(function (m) { if (D.WMODS[m]) out += '. ' + D.WMODS[m].name + ': ' + D.WMODS[m].text.charAt(0).toLowerCase() + D.WMODS[m].text.slice(1); });
+    return out;
   };
   // v1.33.0 split cards: the two short lines ({v}: X), or null.
   D.cardLines = function (g, s) {
@@ -586,16 +605,18 @@
   var ARTS = {
     rabbit:   { name: 'Rabbit Foot', text: 'Your first die in each fight is 1 higher.' },
     boots:    { name: 'Thick Boots', text: 'Block 1 at the start of each turn.' },
-    spare:    { name: 'Spare Die', text: 'One more re-roll in every fight (works at level 5 too).' },
+    spare:    { name: 'Spare Die', text: 'A re-rolled die is never below ' + D.SPARE_MIN + ' (works at level 5 too).' },   // v1.39.0 (#8): was one more re-roll
     // v1.32.0: 'your weapon' (was: sword or bow): the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count too.
     wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your weapon deals 6 or more, once a turn.' },
     goldtooth: { name: 'Gold Tooth', text: '25% more gold from battles.' },
     spyglass: { name: 'Spyglass', text: 'See the foe\u2019s move after next.' },
     edge:     { name: 'Oiled Edge', text: 'Your sword or bow deals 1 more (a Fire Sword burns 1 more).' },
-    lantern:  { name: 'Lantern', text: 'Torch takes a die one lower (a 5).' },
+    lantern:  { name: 'Lantern', text: 'Torch takes a die one lower (4\u20136).' },
     iron:     { name: 'Iron Skin', text: 'Block 3 on the first turn of each fight.' },
     keyring:  { name: 'Key Ring', text: 'Gives 2 keys when you take it.' },
     campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 6 more.' },
+    // v1.39.0 quest artifact (D.QUESTS Bellows Mastery; not in any draw).
+    mastery:  { name: 'Bellows Mastery', quest: true, text: 'Attacks that add burn deal 1 more on each hit (no hit: they hit for 1).' },
     bone:     { name: 'Bone Charm', text: 'Once a run, a hit that would drop you to 0 leaves you at 1.' },
     // v1.25.0 class artifacts (not in D.ART_IDS, so the seeded draws stay the same): see D.CLASS_ART.
     drum:     { name: 'Battle Drum', cls: 'warrior', text: 'Fury hits twice as hard: each stack is +2 (up to +6).' },
@@ -616,8 +637,6 @@
     plate:    { name: 'Heavy Plate', curse: true, text: 'Curse: your attack cards deal 1 less on each hit. Comes with the Tower Shield.' },
     // A curse on every Storm Well run.
     blood:    { name: 'Blood Price', curse: true, text: 'Curse: each spell you cast costs 1 health (3 a turn at most). Comes with the Storm Well.' },
-    // v1.23.0: a curse. Every run with Dual Swords starts with it; never offered, never lost.
-    hilt:     { name: 'Heavy Hilt', curse: true, text: 'Curse: every block you gain is 1 less. Comes with Dual Swords.' },
     // v1.23.1: a curse on every Crossbow run (any level).
     crank:    { name: 'Slow Crank', curse: true, text: 'Curse: you roll 1 fewer die on the first turn of each fight. Comes with the Crossbow.' },
     // v1.33.0 dice artifacts (D.ART_IDS3, D.MART_IDS3, D.GART_IDS3: every class, rules 3).
@@ -885,13 +904,13 @@
     var c = D.parseCode(code);
     if (!c) return null;
     var k = D.cls(c.cls), kit = (D.weapon(c.weapon).kit || k.kit).slice();   // v1.30.0: a Mage's kit comes with its well
-    return {
+    var run = {
       v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, cls: c.cls, weapon: c.weapon, rules: c.rules,
       floor: 1, at: -1, path: [[]], phase: 'map',
       hp: k.hp, maxHp: k.hp, dice: k.dice || D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice); v1.30.0 the Mage 5
       ds: dsOf(k.dice || D.START_DICE, k.sides || 6),          // v1.33.0: the sides of each die (a d4 reward, pacts)
-      // v1.23.0: Dual Swords carry the Heavy Hilt curse (an artifact slot, never lost).
-      arts: c.weapon === 'dual' && c.rules >= 2 ? ['hilt'] : c.weapon === 'cross' ? ['crank'] : c.weapon === 'storm' ? ['blood'] : c.weapon === 'tower' ? ['plate'] : [], boneUsed: false,
+      // v1.39.0 (#10): no Heavy Hilt curse on Dual Swords (the swords block 1 less instead).
+      arts: c.weapon === 'cross' ? ['crank'] : c.weapon === 'storm' ? ['blood'] : c.weapon === 'tower' ? ['plate'] : [], boneUsed: false,
       // v1.33.0: the starting weapon begins at '-' (Sword-); bosses lift it to base, then + (D.wupStep).
       gear: [c.weapon].concat(kit).map(function (id, i) { return i === 0 ? { id: id, up: false, dn: true } : { id: id, up: false }; }),
       order: [c.weapon].concat(kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
@@ -901,8 +920,11 @@
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0,
+      quests: {}, wmod: [],   // v1.39.0 quests (D.QUESTS) and weapon mods (D.WMODS)
       ach: {}   // v1.38.0: what this run did, for the pact challenges (DiceMeta.ACH); a run from before has none and counts for none
     };
+    D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
+    return run;
   };
   D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level); };
   function dsOf(n, sides) { var a = []; for (var i = 0; i < n; i++) a.push(sides); return a; }
@@ -1028,7 +1050,7 @@
     s.fight = { foe: foeId, hp: hp, max: hp, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: !!elite, key: !!key,
       add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) : 0),
       step: start || 0, turn: 0, dice: [], uses: {}, spent: {}, pBlock: 0, turnHp: hp, rr: 0, fixed: null,
-      rrLeft: s.rerolls + (has(s, 'spare') ? 1 : 0) + P(s, 'rr'), rrN: 0,   // v1.33.0 Paid Rolls
+      rrLeft: s.rerolls + P(s, 'rr'), rrN: 0,   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
       fx: (s.rules || 1) >= 2, furyOk: D.hasFury(s), fury: 0, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {},
       // v1.23.0 Archer: Aim (aimV: the die kept for next turn), Dodge (evade: the next hit misses),
       // Trap (fweak: foe hits -1, foe turns), Corrode (stacks: +1 on every hit the foe takes), Long Bow first die (lb).
@@ -1316,6 +1338,7 @@
       if (!D.duoFits(cd.duo, f.dice[wt].v, die.v)) return cd.name + ' needs ' + D.duoWords(cd.duo) + ': a ' + f.dice[wt].v + ' and a ' + die.v + ' do not make it.';
       return '';
     }
+    if (g.id === 'fan' && !(f.burn > 0)) return cd.name + ' needs the foe burning.';   // v1.39.0
     var need = D.needOf(s, c);
     if (g.id === 'volley' && f.vol && f.vol[c] != null && die.v !== f.vol[c]) return cd.name + ' takes a 2nd ' + f.vol[c] + ' now.';
     if (!D.fits(need, die.v)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
@@ -1397,6 +1420,7 @@
     var out = list.map(function (d, j) {
       var ss = dieSides(s, f.dice[d]), v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : tr ? D.rollT(s.seed, s.floor, s.at, f.turn, d, f.trrN, ss) : D.roll(s.seed, s.floor, s.at, f.turn, d, 100 + f.rrN, ss);
       if (P(s, 'heavy') && !f.fixed) v = Math.min(ss, v + 1);
+      if (has(s, 'spare')) v = Math.max(v, Math.min(ss, D.SPARE_MIN));   // v1.39.0 (#8) Spare Die
       var was = f.dice[d].v;
       f.dice[d].v = v;
       return { d: d, from: was, v: v };
@@ -1472,9 +1496,16 @@
   function fireCap(f) { return f.fireCap || D.FIRE_MAX; }
   function corCap(f) { return f.corCap || D.CORRODE_MAX; }
   function arrowBurn(f, n, ev) { var b = Math.max(0, Math.min(n, fireCap(f) + (f.torchB || 0) - f.burn)); f.burn += b; ev.push({ k: 'burn', n: b, total: f.burn }); }
-  // Heavy Hilt (curse): every block you gain is 1 less.
   // v1.33.0 Thorn Oath (pact): every block you gain is 2 less.
-  function gain(s, n) { return Math.max(0, n - (has(s, 'hilt') ? 1 : 0) - P(s, 'blockCut')); }
+  // v1.39.0 Bellows Mastery (artifact, the Ember Fan's quest): a card that adds burn (a 'burn' event since ev0: the Fire
+  // Sword, even at its cap; Torch, Fire Arrow, Fireball...) deals D.MASTERY more on each of its hits; with no hit, one hit.
+  function mastery(s, f, ev, ev0) {
+    if (!has(s, 'mastery') || f.hp <= 0) return;
+    var burnt = false, h = 0;
+    for (var i = ev0; i < ev.length; i++) { if (ev[i].k === 'burn') burnt = true; else if (ev[i].k === 'dmg' && !ev[i].mastery) h += ev[i].hits || 1; }
+    if (burnt) ev.push({ k: 'dmg', n: dmgFoe(f, Math.max(1, h) * D.MASTERY), mastery: true });
+  }
+  function gain(s, n) { return Math.max(0, n - P(s, 'blockCut')); }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
   // v1.26.0: the Mage has no block. Block from a shared card is half as much Aura (round down).
   // v1.31.0: Thick (a trait) 1 less; Dull and Odd or Even (see hitSize).
@@ -1549,6 +1580,7 @@
     }
     // v1.37.0 Scout's Lens (Archer): the bow and Archer attack cards deal 1 more on each hit to a Weak foe (hitSize).
     f.lens = has(s, 'lens') && s.cls === 'archer' && cd.types.indexOf('atk') >= 0 && D.cardCls(id) === 'archer' ? D.TUNE.lens : 0;
+    var ev0 = ev.length;   // v1.39.0 Bellows Mastery: the events this card makes
     if (cd.lines && D.SPLIT_OLD.indexOf(id) >= 0) splitFx(s, f, c, cd, v, ev);   // v1.33.0 cards converted to split cards
     else if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo);
     else if (cd.well) {
@@ -1582,7 +1614,7 @@
       var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
       ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3 });
       if (x3 * v + edge >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
-      if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, 2), total: f.pBlock });
+      if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, D.DUAL_BLK), total: f.pBlock });   // v1.39.0 (#10): 1, was 2
     }
     else if (id === 'long') {
       if (v <= Math.max(1, wo ? W(s, 'throwAt') : 0)) {
@@ -1622,7 +1654,8 @@
       if (T(s, 'cleave')) { a = Math.min(6, a + T(s, 'cleave')); b = Math.min(6, b + T(s, 'cleave')); }   // v1.32.0 Sharp Cleaver
       f.dice.push(mkDie(a, dieSides(s, die), s, { from: d }), mkDie(b, dieSides(s, die), s, { from: d }));
       ev.push({ k: 'split', a: a, b: b });
-    } else if (id === 'torch') { var tb2 = 2 + T(s, 'torch'); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
+    } else if (id === 'fan') ev.push({ k: 'dmg', n: pierceFoe(f, D.FAN_HIT) });   // v1.39.0 Ember Fan: through block and guard
+    else if (id === 'torch') { var tb2 = D.TORCH_BURN + T(s, 'torch'); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
     else if (id === 'daggers') {
       ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.dagger) });
       if (f.furyOk) { var df = f.fury || 0; f.fury = Math.min(D.furyMax(s), df + 1); if (f.fury > df) ev.push({ k: 'furyup', n: f.fury - df, total: D.furyDmg(s) }); }
@@ -1744,6 +1777,8 @@
     else if (id === 'wear') { ev.push({ k: 'dmg', n: hitFoe(f, v + (f.fweak || 0) * D.TUNE.wear + cd.add) }); var wk0 = f.fweak || 0; f.fweak = Math.max(0, wk0 - D.TUNE.wearCut); ev.push({ k: 'trap', n: f.fweak, add: f.fweak - wk0 }); }
     else if (id === 'burr') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.burrAdd) }); weakFoe(f, 1, ev); f.pin = 1; ev.push({ k: 'pin' }); }
     if (wo) wtAfter(s, f, c, id, v, ev);
+    if (cd.types.indexOf('atk') >= 0) mastery(s, f, ev, ev0);
+    if (s.wmod && D.locked(s, c) && f.hp > 0 && D.wmod(s, 'burn')) { arrowBurn(f, D.wmod(s, 'burn'), ev); ev[ev.length - 1].lit = true; }   // v1.39.0 weapon mods (Lit)
     // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
     if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
@@ -1955,12 +1990,12 @@
       f.uses[last.c] = (f.uses[last.c] || 0) + 1;   // counts toward the spell's own casts a turn
       ev.push({ k: 'echo', name: lc.name });
       if (lc.all) f.allT = f.turn;
-      spellFx(s, f, lc, last.n, ev);
+      var eh = ev.length; spellFx(s, f, lc, last.n, ev); mastery(s, f, ev, eh);
     } else {
       var all = cd.all ? n : 0;
       f.last = { g: { id: cd.id, up: s.gear[c].up }, n: all, cost: n, c: c };
       if (cd.all) f.allT = f.turn;
-      spellFx(s, f, cd, all, ev);
+      var es = ev.length; spellFx(s, f, cd, all, ev); mastery(s, f, ev, es);
     }
     afterHits(s, f, ev);
     if (f.hp <= 0) winFight(s, ev);
@@ -2190,6 +2225,8 @@
     if (!f.fixed && boss && s.floor < D.FLOORS) rest = heal(s, Math.max(0, Math.ceil(s.maxHp * D.BOSS_HEAL[lv3] - 1e-9) - s.hp));
     s.won = { foe: f.foe, kind: kind, turns: f.turn, points: D.POINTS[kind] + (fast ? D.POINTS.fast : 0), gold: gold, key: key, hp: f.fixed ? 0 : D.WIN_HP, heal: rest };
     if (f.fixed) { s.phase = 'tutdone'; return; }
+    var qd = D.questEvent(s, { ev: 'win', kind: kind, floor: s.floor });   // v1.39.0 quests
+    if (qd.length) { s.won.quests = qd; ev.push({ k: 'quest', list: qd }); }
     // v1.25.0: a boss beaten (floor 1, 2) makes the starting weapon + then ++.
     // v1.33.0: one step a boss ('-' -> base -> +; a 'starts +' box: base -> + -> ++). A save from before v1.33.0 (s.v < 4)
     // goes up the old way (floor 1 +, floor 2 ++).
@@ -2206,6 +2243,95 @@
     D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
     s.offer = offer(s, kind);
   }
+  // ---- quests (v1.39.0): gear + weapon combos that pay off once a run. Data only; a new quest is a row here. ----
+  // needs: gear (the quest item: a card id you must hold), weapon / notWeapon (starting weapon ids), cls (class ids).
+  //   weapon / notWeapon / cls say whose quest it is (a run they do not fit never has it). Rules 2+ codes only.
+  // on: the trigger, a count of run events while you hold the item: { ev: 'win', count: n } = n battles won (any kind:
+  //   fights, elites, bosses, the start fight; kind: 'elite' would count only those). Done right after the n-th: the
+  //   reward then. Rules (all quests): it fails if the item leaves your gear before that (dropped for a new card); it
+  //   cannot start again in that run, and there is no other way to finish it. A quest item (CARDS[id].quest) has no +:
+  //   never upgraded (camp, rewards, upLv).
+  // reward: a list of small kinds. consume: the gear leaves your gear (slot freed). mod: the starting weapon gets a
+  //   weapon mod (D.WMODS). art: an artifact (if a slot is free). gold: n gold.
+  // Run state s.quests: { id: count so far (a number) | 'done' | 'failed' }; no entry: not started (item never held).
+  // s.wmod: weapon mods held. A save from before v1.39.0 has neither: they start empty (D.questCheck starts them).
+  D.QUESTS = [
+    { id: 'kindle', name: 'Kindle Steel', item: 'Torch', text: 'lights your weapon', goal: 'Win 8 battles holding the Torch: your weapon is Lit (each use also gives the foe Burn 1). The Torch is used up.',
+      needs: { gear: 'torch', notWeapon: ['fire'] }, on: { ev: 'win', count: 8 },
+      reward: [{ k: 'consume', gear: 'torch' }, { k: 'mod', mod: 'lit' }], done: 'Quest done: the Torch lights your {w}. Each use burns the foe 1.' },
+    { id: 'mastery', name: 'Bellows Mastery', item: 'Ember Fan', text: 'Bellows Mastery', goal: 'Win 8 battles holding the Ember Fan: Bellows Mastery (attacks that add burn deal 1 more a hit). The fan is used up.',
+      needs: { gear: 'fan', weapon: ['fire'] }, on: { ev: 'win', count: 8 },
+      reward: [{ k: 'consume', gear: 'fan' }, { k: 'art', id: 'mastery' }], done: 'Quest done: the Ember Fan is used up; you have Bellows Mastery. Attacks that add burn deal 1 more a hit.' }
+  ];
+  // Weapon mods: burn: each use of the starting weapon gives the foe this much burn (the normal cap and fade).
+  D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use also gives the foe Burn ' + D.LIT_BURN, burn: D.LIT_BURN } };
+  D.quest = function (id) { for (var i = 0; i < D.QUESTS.length; i++) if (D.QUESTS[i].id === id) return D.QUESTS[i]; return null; };
+  // This run's quest? (weapon, class; a mod needs the starting weapon in slot 1)
+  D.questFor = function (s, q) {
+    var n = q.needs || {};
+    if ((s.rules || 1) < 2 || s.tut) return false;   // codes with a weapon letter (rules 2+); old codes and the practice fight have none
+    if (n.weapon && n.weapon.indexOf(s.weapon) < 0) return false;
+    if (n.notWeapon && n.notWeapon.indexOf(s.weapon) >= 0) return false;
+    if (n.cls && n.cls.indexOf(s.cls) < 0) return false;
+    if (q.reward.some(function (r) { return r.k === 'mod'; }) && !D.locked(s, 0)) return false;
+    return true;
+  };
+  D.questNeeds = function (s, q) { return D.questFor(s, q) && !(q.needs.gear && indexOfGear(s, q.needs.gear) < 0); };
+  D.questState = function (s, id) { var v = s.quests ? s.quests[id] : null; return v == null ? null : v; };
+  function qOpen(v) { return typeof v === 'number'; }
+  // Start the quests whose item you now hold; fail the open ones whose item left your gear. After any gear change.
+  D.questCheck = function (s) {
+    D.QUESTS.forEach(function (q) {
+      if (!D.questFor(s, q)) return;
+      var v = D.questState(s, q.id), held = D.questNeeds(s, q);
+      s.quests = s.quests || {};
+      if (v == null && held) s.quests[q.id] = 0;
+      else if (qOpen(v) && !held) s.quests[q.id] = 'failed';
+    });
+  };
+  // The open quests (started, item held).
+  D.questsActive = function (s) { return D.QUESTS.filter(function (q) { return qOpen(D.questState(s, q.id)) && D.questNeeds(s, q); }); };
+  // The run's quests for the info list: [{ q, state: 'open' | 'done' | 'failed', n: count, of: count needed }].
+  D.questList = function (s) {
+    return D.QUESTS.filter(function (q) { return D.questFor(s, q) && D.questState(s, q.id) != null; }).map(function (q) {
+      var v = D.questState(s, q.id);
+      return { q: q, state: qOpen(v) ? 'open' : v, n: qOpen(v) ? v : q.on.count, of: q.on.count };
+    });
+  };
+  // 'Quest 3/8: lights your weapon' (open), 'Quest failed', 'Quest done'.
+  D.questLine = function (x) { return x.state === 'open' ? 'Quest ' + x.n + '/' + x.of + ': ' + x.q.text : x.state === 'failed' ? 'Quest failed' : 'Quest done'; };
+  // The quest a held card is the item of in this run ({ q, state, n, of }), or null: the card shows its line.
+  D.questOfGear = function (s, id) { var a = D.questList(s); for (var i = 0; i < a.length; i++) if (a[i].q.needs.gear === id && a[i].state !== 'done') return a[i]; return null; };
+  D.wmod = function (s, k) { var n = 0; (s.wmod || []).forEach(function (m) { if (D.WMODS[m] && D.WMODS[m][k]) n += D.WMODS[m][k]; }); return n; };
+  function questReward(s, q) {
+    q.reward.forEach(function (r) {
+      if (r.k === 'consume') {
+        var ti = indexOfGear(s, r.gear);
+        if (ti < 0 || D.locked(s, ti)) return;
+        s.order = D.gearOrder(s).filter(function (k) { return k !== ti; }).map(function (k) { return k > ti ? k - 1 : k; });
+        s.gear.splice(ti, 1);
+      } else if (r.k === 'mod') { s.wmod = s.wmod || []; if (s.wmod.indexOf(r.mod) < 0) s.wmod.push(r.mod); }
+      else if (r.k === 'art') { if (!has(s, r.id) && s.arts.length < D.MAX_ARTS) s.arts.push(r.id); }
+      else if (r.k === 'gold') s.gold += r.n;
+    });
+  }
+  // A run event (e: { ev, kind }): each open quest it counts for goes up 1; at its count it is done (the reward).
+  // Returns the quests done ({ id, name, msg }).
+  D.questEvent = function (s, e) {
+    var out = [];
+    D.questCheck(s);
+    D.QUESTS.forEach(function (q) {
+      var o = q.on, v = D.questState(s, q.id);
+      if (!qOpen(v) || o.ev !== e.ev || (o.kind && o.kind !== e.kind) || !D.questNeeds(s, q)) return;
+      s.quests[q.id] = v + 1;
+      if (v + 1 < o.count) return;
+      s.quests[q.id] = 'done';
+      var w = cardOf(s.gear[0]).name;
+      questReward(s, q);
+      out.push({ id: q.id, name: q.name, msg: (q.done || q.name + ': done.').replace('{w}', w) });
+    });
+    return out;
+  };
   D.POINTS = { fight: 100, elite: 250, boss: 300, room: 20, fast: 20, hp: 10 };
 
   // End your turn: burn, then the foe's move, then your next roll. Returns events.
@@ -2315,7 +2441,7 @@
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
     else if (mv.k === 'hex') { f.hex = 1; ev.push({ k: 'hex' }); }
     // v1.30.0 Fire Coat: the foe attacked (not stuck in the net): burn +1 for each cast this turn (Fire Well: +2).
-    if (mv.k === 'hit' && !mv.stun && f.flame > 0) arrowBurn(f, f.flame * D.flameBurn(s), ev);
+    if (mv.k === 'hit' && !mv.stun && f.flame > 0) { arrowBurn(f, f.flame * D.flameBurn(s), ev); if (has(s, 'mastery') && f.hp > 0) ev.push({ k: 'dmg', n: dmgFoe(f, f.flame * D.MASTERY), mastery: true }); }   // v1.39.0 Bellows Mastery: 1 a Fire Coat cast
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
     if (mv.k === 'hit' && !mv.stun) f.pin = 0;   // v1.37.0 Burr Arrow: used by the next attack (a net stun keeps it)
@@ -2383,7 +2509,7 @@
       if (o.t !== 'gear') return o;
       var have = indexOfGear(s, o.id);
       if (have < 0) return o;
-      return s.gear[have].up ? { t: 'heart' } : { t: 'up', id: o.id };
+      return s.gear[have].up || CARDS[o.id].quest ? { t: 'heart' } : { t: 'up', id: o.id };   // v1.39.0: a quest item has no +
     });
   }
   D._offer = offer;
@@ -2398,7 +2524,7 @@
     // in v1.24 before you upgrade it, so the draws are the same; a draw that picks it is skipped and the
     // next draw is shown instead (or Train, with none left). Only those camps change for a v1.24 code.
     var r = stream(mix(s.seed, 4, s.floor, s.at)), can = [], lock = D.locked(s, 0) ? s.gear[0].id : null, cost = D.upCost(s);
-    s.gear.forEach(function (g, i) { if (!g.up || (lock && i === 0)) can.push(g.id); });
+    s.gear.forEach(function (g, i) { if ((!g.up || (lock && i === 0)) && !CARDS[g.id].quest) can.push(g.id); });   // v1.39.0: no quest items (no +)
     while (can.length && out.length < 3) {
       var pk = can.splice(Math.floor(r() * can.length), 1)[0];
       if (pk !== lock) out.push({ t: 'up', id: pk, cost: cost });
@@ -2464,6 +2590,8 @@
     var o = s.offer && s.offer[i];
     return !!o && o.t === 'gear' && s.gear.length >= D.MAX_GEAR;
   };
+  // v1.39.0 (#11): skipping a reward or an open chest gives D.PASS_GOLD (not a camp, not a locked chest).
+  D.passGold = function (s) { return s.phase === 'reward' || (s.phase === 'chest' && !s.locked) ? D.PASS_GOLD : 0; };
   // Take offer i (drop = gear index to give up when full; skip i = -1). Leaves the room.
   D.take = function (s, i, drop) {
     if (['reward', 'chest', 'rest'].indexOf(s.phase) < 0) return false;
@@ -2485,6 +2613,7 @@
         }
         s.gear.push({ id: o.id, up: !!o.up });
         s.order = D.gearOrder(s);   // the new card goes last
+        D.questCheck(s);   // v1.39.0: a quest item dropped fails its quest; one taken starts it
       } else if (o.t === 'up') { var k = indexOfGear(s, o.id); if (k >= 0) s.gear[k].up = true; if (o.cost) s.gold -= o.cost; }
       else if (o.t === 'reroll') s.rerolls = Math.min(D.MAX_REROLLS, s.rerolls + 1);
       else if (o.t === 'art') { if (s.arts.length >= D.MAX_ARTS) return false; s.arts.push(o.id); if (o.id === 'keyring') s.keys += 2; if (o.id === 'pebble') D.addDie(s, 4); }
@@ -2496,6 +2625,7 @@
       else if (o.t === 'rest') heal(s, o.n);
       else if (o.t === 'train') { s.maxHp += o.n; heal(s, o.n); }
     }
+    else if (D.passGold(s)) s.gold += D.PASS_GOLD;   // v1.39.0 (#11): 'Take 5 gold instead'
     if (s.phase !== 'reward') { s.rooms++; s.other++; s.cleared[s.floor - 1].push(s.at); }
     s.offer = null;
     s.won = null;
@@ -2588,8 +2718,10 @@
     if (o.phase === 'fight' && (!o.fight || !FOES[o.fight.foe])) return null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
     if (!D.LEVELS[o.level] || D.levelOf(o.code) !== o.level) return null;
+    o.arts = o.arts.filter(function (x) { return x !== 'hilt'; });   // v1.39.0: the Heavy Hilt curse is gone
     for (var a = 0; a < o.arts.length; a++) if (!ARTS[o.arts[a]]) return null;
     for (var i = 0; i < o.gear.length; i++) if (!CARDS[o.gear[i].id]) return null;
+    o.gear.forEach(function (g) { if (CARDS[g.id].quest && g.up) g.up = false; });   // v1.39.0: a quest item has no + (an old Torch+)
     var c = D.parseCode(o.code);
     if (!o.weapon) o.weapon = c.weapon;
     if (!o.cls) o.cls = c.cls;
@@ -2607,6 +2739,11 @@
     o.order = D.gearOrder(o);
     D.herbFix(o);   // v1.35.0: a Herbs card becomes the potion
     if (o.ach != null && (typeof o.ach !== 'object' || Array.isArray(o.ach))) delete o.ach;   // v1.38.0: a broken one counts for none
+    // v1.39.0: quests and weapon mods (a save from before has none; unknown ones are dropped).
+    var qs = {}; if (o.quests && typeof o.quests === 'object' && !Array.isArray(o.quests)) for (var qk in o.quests) if (D.quest(qk) && (o.quests[qk] === 'done' || o.quests[qk] === 'failed' || (o.quests[qk] === (o.quests[qk] | 0) && o.quests[qk] >= 0))) qs[qk] = o.quests[qk];
+    o.quests = qs;
+    D.questCheck(o);
+    o.wmod = Array.isArray(o.wmod) ? o.wmod.filter(function (m) { return !!D.WMODS[m]; }) : [];
     return o;
   };
 

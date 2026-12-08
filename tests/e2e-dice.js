@@ -9,6 +9,7 @@
 // v1.30.0: Mage triangle d4 dice, Shock combo (Storm Well), Fireball and Fire Coat (Fire Well), Chill and Cold Crack (Rune Well).
 // v1.31.0: foe guard (shield number), trait marks and tips, a boss trait, Herbs (half, then 1), a stuck die; 390 and 320.
 // v1.35.0: the Herbs potion chip (fight, map, pick), an elite's heal, How to play (issue #3); 390 and 320.
+// v1.39.0: quests (card line, Pause list, done toast, Lit, failed), Take 5 gold, gold Pips, Short text rows; 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -193,10 +194,10 @@ async function drag(page, from, to) {
   check((await page.textContent('#me-block-n')) === 'Block 3', 'tap-tap the 3 onto Shield: Block 3');
   await page.click('#tray .die[data-d="2"]');
   await page.click('#gear .eq[data-c="3"]');
-  check((await page.textContent('#foe-fx')).includes('Burn 2'), 'the 6 on Torch: Burn 2');
+  check((await page.textContent('#foe-fx')).includes('Burn 3'), 'the 6 on Torch: Burn 3 (v1.39.0)');
   check((await page.textContent('#msg')).includes('End turn'), 'step 5: End turn');
   await page.click('#end');
-  check(await page.evaluate(() => window.__dice.tut().fight.hp) === 5 && await page.evaluate(() => window.__dice.tut().hp) === 24, 'end turn: burn 2, the swing blocked');
+  check(await page.evaluate(() => window.__dice.tut().fight.hp) === 4 && await page.evaluate(() => window.__dice.tut().hp) === 24, 'end turn: burn 3, the swing blocked');
   // Re-roll step: the two 1s.
   check((await page.textContent('#msg')).includes('Re-roll') && await page.locator('#reroll.tut-on').count() === 1, 'practice: the re-roll step lights Re-roll');
   await page.click('#tray .die[data-d="1"]');
@@ -581,7 +582,7 @@ async function drag(page, from, to) {
     await page.click('#me-arts button[data-art="lantern"]');
     check(await page.isVisible('#asheet') && /^Lantern/.test(await page.textContent('#ash-list li.on')), 'tap an artifact: the artifact sheet says what it does (v1.34.0)');
     await page.click('#ash-close');
-    check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.needText(Dice.needOf(s, s.gear.findIndex((g) => g.id === 'torch'))); }) === '5+' && (await page.textContent('#gear')).includes('5+'), 'Lantern: the Torch card shows 5+');
+    check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.needText(Dice.needOf(s, s.gear.findIndex((g) => g.id === 'torch'))); }) === '4+' && (await page.textContent('#gear')).includes('4+'), 'Lantern: the Torch card shows 4+ (v1.39.0: 5-6, one lower)');
     await shot('dice-3-arts-light-390');
     await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-3-arts-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
     // An artifact as a pick.
@@ -924,10 +925,9 @@ async function drag(page, from, to) {
     await page.click('#end');
     sa = await S();
     check(sa.fight.dice.length === sa.dice + 1, 'next turn: one more die (' + sa.fight.dice.length + ')');
-    // Heavy Hilt: a Dual Swords run shows the curse in the artifact row.
+    // v1.39.0 (#10): a Dual Swords run has no Heavy Hilt curse.
     await play('RD-00042');
-    check(await page.locator('#me-arts button.curse[data-art="hilt"] .curse-mark').count() === 1, 'Dual Swords: Heavy Hilt with a curse mark');
-    await shot('dice-3-dual-hilt-light-390');
+    check(await page.locator('#me-arts button').count() === 0, 'Dual Swords: no Heavy Hilt curse (v1.39.0)');
     // Slow Crank (v1.23.1): a Crossbow run shows the curse; the first turn of a fight has 1 fewer die.
     await play('RAX-00042');
     check(await page.locator('#me-arts button.curse[data-art="crank"] .curse-mark').count() === 1 && await page.locator('#me-arts button[data-art="crank"] svg').count() === 1, 'Crossbow: Slow Crank with a curse mark and its icon');
@@ -946,7 +946,7 @@ async function drag(page, from, to) {
     check(slim.join(' ') === '4:true:12rgb(184, 92, 0) 4:true:12rgb(36, 84, 138) 4:true:12rgb(107, 107, 102) 4:true:12rgb(184, 92, 0)', 'slim marks: 4px strips, no shape box, a 12px coloured mark by each name: ' + slim.join(' '));
     check(await page.$$eval('#gear .eq .tym i', (x) => x.every((i) => i.querySelector('use') && /#i-ty-(atk|def|util)$/.test(i.querySelector('use').getAttribute('href')))), 'every mark has its type shape');
     const eqH = await page.$$eval('#gear .eq', (x) => x.map((e) => Math.round(e.getBoundingClientRect().height)));
-    check(eqH.every((h) => h <= 150), 'card heights back near v1.23 (' + eqH.join(', ') + ' px)');
+    check(eqH.every((h) => h <= 160), 'card heights back near v1.23 (v1.39.0: + the Torch quest line; ' + eqH.join(', ') + ' px)');
     check(await page.$$eval('#gear .eq', (x) => x.every((e) => /\((Attack|Defense|Utility)( and (Attack|Defense|Utility))?\)/.test(e.getAttribute('aria-label')))), 'each card says its type to a screen reader');
     await setRun(`s.gear.push({ id: 'thorns', up: false }); s.gear.push({ id: 'fang', up: true });`);
     check(await page.locator('#gear .eq .ty.two').count() === 2 && (await tyOf()).endsWith('4:def+atk 5:atk+def'), 'Thorn Shield and Fang+ split the strip in two: ' + await tyOf());
@@ -2192,7 +2192,7 @@ async function drag(page, from, to) {
     await p.waitForSelector('#cover.on');
     await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button');
     await p.waitForSelector('#map.on');
-    await setRun(`s.gear.push({ id: 'spear', up: false }, { id: 'herbs', up: false }); s.order = [0, 5, 1, 2, 3, 4]; s.arts = ['rabbit', 'spyglass', 'hilt'];`);
+    await setRun(`s.gear.push({ id: 'spear', up: false }, { id: 'herbs', up: false }); s.order = [0, 5, 1, 2, 3, 4]; s.arts = ['rabbit', 'spyglass', 'boots'];`);   // v1.39.0: no Heavy Hilt
     // Gear order: the same 2-a-row grid and order as the fight.
     await p.click('#map-gear'); await p.waitForSelector('#gearsheet.on');
     const grid = (sel, attr) => p.$$eval(sel, (els, a) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute(a), Math.round(r.left), Math.round(r.top)]; }), attr);
@@ -2341,6 +2341,99 @@ async function drag(page, from, to) {
       check(onT[0] < offT[0] && onT[1] === 1, W + ' px #6 tree sheet: shorter, one line: ' + JSON.stringify({ off: offT, on: onT }));
       await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
     }
+    await cx.close();
+  }
+
+  // ---- v1.39.0 at 390 and 320: quest lines (Torch, Ember Fan), the Pause quest list, a quest done toast, Lit, Take 5 gold,
+  // the run-end gold Pips line, Short text fight cards as rows (badge in the slot, two-dice slots stacked) ----
+  const SH139 = process.env.SHOTS139 || '';
+  if (SH139) fs.mkdirSync(SH139, { recursive: true });
+  for (const W of [390, 320]) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH139) return; await p.waitForTimeout(450); const f = path.join(SH139, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.removeItem('og.dice.short.v1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    await vset(`s.quests = { kindle: 3 }; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
+    // The Torch card: its quest line.
+    const tq = await p.$eval('#gear .eq[data-c="3"]', (e) => ({ q: (e.querySelector('.qline') || {}).textContent, a: e.getAttribute('aria-label'), h: Math.round(e.getBoundingClientRect().height) }));
+    check(tq.q === 'Quest 3/8' && /Quest 3\/8: lights your weapon/.test(tq.a), W + ' px v1.39.0 the Torch card shows Quest 3/8 (the goal for a screen reader): ' + JSON.stringify(tq));
+    check(await sw() <= W, W + ' px v1.39.0 the fight with a quest line fits');
+    await shot('v139-quest-card', '#gear');
+    // Pause: the quest list.
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    const pq = await p.$eval('#pz-quests', (e) => ({ vis: !e.hidden, t: e.textContent }));
+    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/8/.test(pq.t) && /Win 8 battles holding the Torch/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
+    await shot('v139-pause-quests', '#pz-quests');
+    await tapc('#resume'); await p.waitForTimeout(200);
+    // The 8th win: a toast, the Torch is gone, the weapon is Lit.
+    await vset(`s.quests = { kindle: 7 }; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 6, on: -1 }];`);
+    await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]');
+    await p.waitForSelector('#pick.on');
+    check(/Quest done: the Torch lights your Sword-/.test(await p.textContent('#toast')) && /Quest done/.test(await p.textContent('#pk-banner')), W + ' px v1.39.0 quest done: a toast and a banner chip');
+    let st = await VS();
+    check(st.quests.kindle === 'done' && !st.gear.some((g) => g.id === 'torch') && st.wmod.join() === 'lit', W + ' px v1.39.0 the Torch is used up, the weapon Lit');
+    // Take 5 gold instead.
+    check((await p.textContent('#pass')) === 'Take 5 gold instead', W + ' px v1.39.0 the skip button: Take 5 gold instead');
+    const g0 = st.gold; await tapc('#pass'); await p.waitForSelector('#map.on');
+    check((await VS()).gold === g0 + 5, W + ' px v1.39.0 skipping a reward gives 5 gold');
+    await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false);`); await p.waitForSelector('#fight.on');
+    const lit = await p.$eval('#gear .eq[data-c="0"] .qline.wmod', (e) => e.textContent).catch(() => '');
+    check(lit === 'Lit', W + ' px v1.39.0 the weapon card shows Lit');
+    await shot('v139-lit', '#gear');
+    // A failed quest: greyed 'Quest failed' on the card.
+    await vset(`s.gear.push({ id: 'torch', up: false }); s.order = null; s.quests = { kindle: 'failed' };`);
+    const fq = await p.$eval('#gear .eq .qline.failed', (e) => ({ t: e.textContent, c: getComputedStyle(e).textDecorationLine })).catch(() => null);
+    check(fq && fq.t === 'Quest failed' && /line-through/.test(fq.c), W + ' px v1.39.0 a failed quest: greyed Quest failed');
+    // Short text: rows. Off first (unchanged: the need box top right, the slot under the name).
+    await vset(`s.gear = s.gear.filter((g) => g.id !== 'torch').concat([{ id: 'blow2', up: false }]); s.order = null; s.quests = {}; s.wmod = [];`);
+    const look = () => p.$$eval('#gear .eq', (x) => x.map((e) => {
+      const sl = e.querySelector('.slot'), nd = e.querySelector('.need'), nm = e.querySelector('.eq-h b'), r = (q) => q ? q.getBoundingClientRect() : null;
+      const a = r(sl), b = r(nd), n = r(nm);
+      return { id: e.dataset.c, row: e.classList.contains('srow'), stack: !!e.querySelector('.s-left.stack'), h: Math.round(e.getBoundingClientRect().height),
+        inSlot: !!(a && b && b.left >= a.left - 2 && b.right <= a.right + 2 && b.top >= a.top - 2 && b.bottom <= a.bottom + 2),
+        slotLeft: !!(a && n && a.right <= n.left + 2), needRight: !!(b && n && b.left > n.right - 2) };
+    }));
+    const off = await look();
+    check(off.every((c) => !c.row && !c.inSlot) && off.filter((c) => c.needRight).length >= 3, W + ' px v1.39.0 Short text off: cards as before (need box by the name): ' + JSON.stringify(off.map((c) => [c.row, c.needRight])));
+    await shot('v139-short-off', '#gear');
+    await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '1')); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300);
+    const on = await look();
+    const one = on.filter((c) => !c.stack), two = on.filter((c) => c.stack);
+    check(on.every((c) => c.row) && one.every((c) => c.inSlot && c.slotLeft), W + ' px v1.39.0 Short text on: each card a row, the need badge inside the slot, the slot left of the name: ' + JSON.stringify(on));
+    check(two.length >= 1, W + ' px v1.39.0 Short text on: a two-dice card shows its slots stacked (' + two.length + ')');
+    const tb = await p.$$eval('#gear .s-left.stack .slot.two span', (x) => x.slice(0, 2).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
+    check(tb.length === 2 && tb[1][0] > tb[0][0] && tb[1][1] > tb[0][1] && tb[1][0] - tb[0][0] < 32, W + ' px v1.39.0 the two slots overlap on a slant: ' + JSON.stringify(tb));
+    check(Math.max(...on.map((c) => c.h)) < Math.max(...off.map((c) => c.h)), W + ' px v1.39.0 Short text rows are shorter: ' + Math.max(...off.map((c) => c.h)) + ' -> ' + Math.max(...on.map((c) => c.h)));
+    check(await sw() <= W, W + ' px v1.39.0 Short text rows fit');
+    await shot('v139-short-on', '#gear');
+    // A placed die shows in the slot (the badge hides).
+    await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(200);
+    check(await p.locator('#gear .eq[data-c="0"] .s-left.has-die .slot.full .die').count() === 1 && !(await p.isVisible('#gear .eq[data-c="0"] .sbadge')), W + ' px v1.39.0 Short text: a placed die shows in the slot, the badge hides');
+    await shot('v139-short-on-placed', '#gear');
+    await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
+    // The Ember Fan (Fire Sword): quest line, greyed with no burn.
+    await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RFN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    await vset(`s.fight.burn = 0;`);
+    const fan = await p.$eval('#gear .eq[data-c="3"]', (e) => ({ nf: e.classList.contains('nofire'), t: e.textContent }));
+    check(fan.nf && /Ember Fan/.test(fan.t) && /Needs burn/.test(fan.t) && /Quest 0\/8/.test(fan.t), W + ' px v1.39.0 the Ember Fan: greyed, Needs burn, Quest 0/8: ' + fan.t);
+    await shot('v139-fan', '#gear');
+    // Run end: the gold Pips line.
+    await vset(`s.gold = 47;`);
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    await tapc('#pz-resign'); await tapc('#pz-ryes'); await p.waitForSelector('#over.on');
+    check((await p.textContent('#ov-gpips')) === 'Gold 47 \u2192 2 Pips', W + ' px v1.39.0 run end: Gold 47 -> 2 Pips');
+    await shot('v139-gold-pips', '#ov-pips');
     await cx.close();
   }
 
