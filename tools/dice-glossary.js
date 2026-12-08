@@ -169,7 +169,16 @@ stRows.push([ic('thorn') + 'Thorns', 'You (Guardian)', 'Each foe hit (blocked or
 stRows.push([ic('taunt') + 'Taunted', 'Foe', 'Its next move is an attack: a Guard, Roar, Brew or Hex turns into its first attack (no status). The list still moves on by one.']);
 stRows.push(['Guard', 'Foe', 'Blocks that much damage until its next move.']);
 stRows.push([ic('hex') + 'Hex', 'You', 'You roll one die less next turn.']);
-section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows));
+// v1.41.0 status charms (D.WARDS) and the Bitter Crown threat.
+const wardOf = {};
+Object.keys(D.WARDS).forEach((k) => { (wardOf[D.WARDS[k]] = wardOf[D.WARDS[k]] || []).push(k === 'hex' ? 'Hex' : D.STATUS[k].name); });
+const crown = require('../games/dice/dice-meta.js').threat('crown');
+section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows) +
+  '<h3>Status charms (v1.41.0, rules 3 artifacts)</h3>' +
+  table(['Artifact', 'Stops', 'Does'], Object.keys(wardOf).map((id) => [ic('art-' + id) + esc(D.ARTS[id].name), esc(wardOf[id].join(', ')), esc(D.ARTS[id].text)])
+    .concat([[ic('art-knot') + esc(D.ARTS.knot.name), 'any', esc(D.ARTS.knot.text) + ' A charm that stops a status keeps the knot for later.']])) +
+  '<p class="note">Hex Touch (a trait) makes you Weak 1: that is Weak. Tired Legs (a threat) is a rule of the run, not a foe\u2019s status: no charm stops it. ' +
+  esc(crown.name) + ' (a level 5 threat, ' + crown.pts + ' pt): ' + esc(crown.text) + ' Elites and other foes are still stopped.</p>');
 
 // ---- Foes and bosses ----
 let fb = '<p class="note">Health at Normal; level 1+ has 20% more. Elite: health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT +

@@ -47,6 +47,7 @@ const SECTIONS = [
   { id: 'issue2', t: 7, tags: ['home', 'zoom', 'gear', 'shorttext', 'artifacts'] },
   { id: 'herbs', t: 15, w: 1, tags: ['herbs', 'shorttext', 'howto', 'elite'] },
   { id: 'quests', t: 14, w: 1, tags: ['quests', 'shorttext', 'pips', 'reward'] },
+  { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -2574,6 +2575,93 @@ async function worker() {
     await cx.close();
   }
 
+  });
+  sec('arts41', async (SEC_W) => {
+  // ---- v1.41.0 at 390 and 320: status charms and the 'blocked' chip, Trait Breaker (struck through), the Sly Die slot,
+  // Snail Shell's kept block, the artifact sheet and Pause list, Bitter Crown on a boss and in the threat picker ----
+  const SH141 = process.env.SHOTS141 || '';
+  if (SH141) fs.mkdirSync(SH141, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH141) return; await p.waitForTimeout(450); const f = path.join(SH141, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    // The threat picker lists Bitter Crown (1 pt).
+    await tapc('#levels [data-lv="5"]');
+    const crownRow = await p.textContent('#threats');
+    check(/Bitter Crown/.test(crownRow) && /get past your charms/.test(crownRow), W + ' px threats: Bitter Crown in the picker');
+    await tapc('#threats [data-thr="crown"][data-d="1"]');
+    check((await p.textContent('#thr-lbl')) === 'L5+1' && await p.isDisabled('#threats [data-thr="crown"][data-d="1"]'), W + ' px threats: Bitter Crown 1 rank = L5+1');
+    check(await sw() <= W, W + ' px threats with Bitter Crown fit');
+    await shot('v141-threat-crown', '.levelbox');
+    await tapc('#threats [data-thr="crown"][data-d="-1"]');
+    await tapc('#levels [data-lv="0"]');
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    // A rat about to Bite + Weak 2, two traits (the first broken), 9 block up, the Sly Die.
+    await vset(`s.arts = ['steady', 'coal', 'sly', 'shell', 'breaker']; const f = s.fight; f.foe = 'rat'; f.step = 2; f.guard = 0; f.block = 0; f.traits = ['hextouch', 'greedy']; f.off = 'hextouch'; f.hp = f.max = 40; f.add = 0; f.pBlock = 9; f.dice = [{ v: 2, on: -1 }, { v: 3, on: -1 }, { v: 1, on: -1 }]; f.slyUsed = false; s.hp = 20; s.maxHp = 30;`);
+    const off = await p.$eval('#foe-marks .fmark.trait.off', (e) => ({ s: e.querySelector('s') && e.querySelector('s').textContent, a: e.getAttribute('aria-label') }));
+    check(off.s === 'Hex Touch' && /broken by Trait Breaker/.test(off.a), W + ' px Trait Breaker: the first trait is struck through: ' + JSON.stringify(off));
+    check(await p.locator('#foe-marks .fmark.trait:not(.off)').count() === 1, W + ' px the 2nd trait still shows plain');
+    await tapc('#foe-marks [data-tip="hextouch"]');
+    check(/Broken by your Trait Breaker/.test(await p.textContent('#foe-tip')), W + ' px broken trait tip');
+    await tapc('#foe-marks [data-tip="hextouch"]');
+    // Sly Die: the slot by the dice; a tap with no die explains; lift the 2, tap Sly: a 6.
+    check(await p.isVisible('#tray .slyslot') && /Sly Die: lift a die/.test(await p.getAttribute('#tray .slyslot', 'aria-label')), W + ' px Sly slot in the tray');
+    await tapc('#tray .slyslot');
+    check(/lift a die, then tap Sly/.test(await p.textContent('#msg')), W + ' px Sly with no die lifted explains');
+    await tapc('#tray .die[data-d="0"]'); await tapc('#tray .slyslot');
+    let st = await VS();
+    check(st.fight.dice[0].v === 6 && st.fight.slyUsed && /Sly Die: now a 6/.test(await p.textContent('#msg')), W + ' px Sly Die: the 2 is a 6');
+    check(await p.locator('#tray .die.sly').count() === 1 && await p.locator('#tray .slyslot.used').count() === 1, W + ' px the die shows sly, the slot shows used');
+    check(await sw() <= W, W + ' px the tray with the Sly slot fits');
+    await shot('v141-sly', '#fight');
+    await tapc('#tray .die[data-d="1"]'); await tapc('#tray .slyslot');
+    check(/used this fight/.test(await p.textContent('#msg')) && (await VS()).fight.dice[1].v === 3, W + ' px Sly a 2nd time: used this fight');
+    // End turn: Bite 5 into 9 block; Weak stopped (chip + words); 3 of the 4 left stay (Snail Shell).
+    await tapc('#end'); await p.waitForTimeout(500);
+    st = await VS();
+    const chips = await p.$$eval('#me-fx .st-chip', (c) => c.map((e) => e.textContent));
+    check(st.fight.weak === 0 && chips.some((t) => t === 'Weak blocked'), W + ' px Steady Charm: no Weak, a "Weak blocked" chip: ' + JSON.stringify(chips));
+    check(/Steady Charm: no Weak/.test(await p.textContent('#msg')), W + ' px Steady Charm in the words: ' + await p.textContent('#msg'));
+    check(st.fight.pBlock === 3 && chips.some((t) => t === 'Shell +3') && /Block 3/.test(await p.textContent('#me-block-n')), W + ' px Snail Shell: block 3 carried: ' + st.fight.pBlock);
+    check(await sw() <= W, W + ' px the chips fit');
+    await shot('v141-blocked', '#fight');
+    // The artifact sheet and the Pause list: the new texts.
+    await tapc('#me-arts [data-art="steady"]');
+    const sheet = await p.textContent('#ash-list');
+    check(/Steady Charm/.test(sheet) && /Snail Shell/.test(sheet) && /Trait Breaker/.test(sheet) && await p.locator('#ash-list li.on[data-art="steady"]').count() === 1, W + ' px artifact sheet lists the new ones');
+    await shot('v141-sheet', '#asheet');
+    await tapc('#ash-close');
+    await tapc('#pause');
+    const pz = await p.textContent('#pz-alist');
+    check(/Sly Die/.test(pz) && /Warm Coal/.test(pz), W + ' px Pause lists them');
+    await shot('v141-pause', '#pause-ov');
+    await tapc('#resume');
+    // Bitter Crown: a boss with the crown freezes you through Warm Coal; the mark shows on the boss.
+    await vset(`s.arts = ['coal', 'knot']; const f = s.fight; f.foe = 'toad'; f.crown = true; f.step = 0; f.guard = 0; f.block = 0; f.traits = []; f.off = undefined; f.hp = f.max = 60; f.add = 0; f.pBlock = 20; f.warded = null; f.shell = 0; f.dice = [{ v: 4, on: -1 }]; s.hp = 30;`);
+    check(await p.isVisible('#foe-marks .fmark.crown') && /Bitter Crown/.test(await p.textContent('#foe-marks .fmark.crown')), W + ' px Bitter Crown mark on the boss');
+    await tapc('#foe-marks [data-tip="crown"]');
+    check(/get past your charms/.test(await p.textContent('#foe-tip')), W + ' px crown tip');
+    await shot('v141-crown', '#fight .foe');
+    await tapc('#foe-marks [data-tip="crown"]');
+    await tapc('#end'); await p.waitForTimeout(500);
+    st = await VS();
+    check(st.fight.frozen >= 0 && !st.fight.knotUsed && (await p.locator('#me-fx .st-chip.ward').count()) === 0, W + ' px Bitter Crown: the boss Freeze gets past Warm Coal and the knot');
+    check(await sw() <= W, W + ' px the crown fight fits');
+    // Clang Bell: an elite's Mute is stopped.
+    await vset(`s.arts = ['bell']; const f = s.fight; f.foe = 'rat'; f.crown = false; f.elite = true; f.r3 = true; f.step = 0; f.hp = f.max = 60; f.pBlock = 20; f.freeze = 0; f.frozen = -1; f.mute = 0; f.warded = null;`);
+    await tapc('#end'); await p.waitForTimeout(500);
+    st = await VS();
+    check(st.fight.mute === 0 && (await p.$$eval('#me-fx .st-chip', (c) => c.map((e) => e.textContent))).includes('Mute blocked'), W + ' px Clang Bell: an elite\u2019s Mute is blocked');
+    await cx.close();
+  }
   });
   sec('offline', async () => { await main('offline');
   // ---- offline ----

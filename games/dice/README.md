@@ -56,6 +56,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `D.SPARE_MIN`, also at level 5; was +1 re-roll), Wolf Tooth (Sword 6+: heal 1, v1.35.0 once a turn), Gold Tooth (+25% gold), Spyglass (the move
   after next), Oiled Edge (Sword +1), Lantern (Torch takes a 4), Iron Skin (block 3 on
   turn 1), Key Ring (2 keys), Camp Kit (sleep +6; v1.35.0, was +10; `D.CAMP_KIT`), Bone Charm (once: stay at 1).
+  Rules 3 draws add more (v1.26.0 Brace, v1.33.0 Pebble Pouch and Early Die, v1.41.0 eight more: see v1.41.0 below).
 - **Fight**: at the start of each turn you roll your dice (4 to start, 6 at
   most). Drag a die onto a gear card, or tap the die and then the card. A card
   takes one die a turn unless it says twice; some work once a fight. The foe
@@ -329,7 +330,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   duck, trap; Guardian: grudgeStart, grudgeMax (added to the class def numbers), thornsSlow (Thorns drop every 2nd turn).
   Threats (`M.THREATS`, L5 only, after a level 5 win; `s.thr`, `X(s, key)`): hp +10% a rank (3), hit +1 a rank
   (2, 2 pts), eblock 3, boss +20% a rank (2, 2 pts), camp -25%, gold -25%, weak 1 (2 pts), v1.31.0 guard +1 a rank (2),
-  trait +1 on every foe (2 pts); 20 points in all; shown as
+  trait +1 on every foe (2 pts), v1.41.0 crown (Bitter Crown: a boss's statuses get past your charms, 1 pt); 21 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec is free (`M.respec`).
 - **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
@@ -440,6 +441,27 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   - Bot (`tools/dice-sim.js`): `meta.swap` lets it swap a weak card out for new gear (never an open quest's item); off by
     default so pinned runs stay. Names checked: Bellows (Slay the Spire 2 relic) -> Ember Fan; Light the Blade (Destiny perk)
     -> Kindle Steel; Bellows Mastery, Blade Fence: no clash found.
+- **v1.41.0** 8 artifacts (rules 3 draws, every class: `D.ARTS41`, appended to `D.ART_IDS3`, `D.AART_IDS3`, `D.GART_IDS3`;
+  `D.MART_IDS3` without Snail Shell) and the level 5 threat Bitter Crown:
+  - Status charms (`D.WARDS` { weak, clumsy: `steady`; freeze: `coal`; mute, hex: `bell` }, `ward(s, f, sk)`): Steady Charm
+    (Weak, Clumsy; Hex Touch's Weak is Weak), Warm Coal (Frozen), Clang Bell (Mute, and the Witch's Hex move: one die less),
+    Catch Knot (`knot`: the first status of a fight no charm stopped; `f.knotUsed`). A stopped status is an event `blocked`
+    { s, by, trait } and a chip ('Weak blocked', `f.warded`: the last foe move). Tired Legs (threat) is a rule, not a foe's
+    status: no charm stops it. The bell is in every rules 3 draw because Mute (rules 3 foes, every elite's first hit) and
+    the Witch's Hex happen in all of them.
+  - Oak Wedge (`wedge`): foe guard `D.WEDGE` 1 less (0 at least; Rising Tide and Two Phase add on top). Trait Breaker
+    (`breaker`): `f.off` = the foe's first trait (a boss: its boss trait); `D.hasTrait` is false for it; the mark shows struck
+    through. Sly Die (`sly`, `D.cantSly` / `D.sly`): once a fight an unused die goes to its top face (`f.slyUsed`, `die.sly`;
+    the Sly slot by the tray: lift a die, tap Sly). Snail Shell (`shell`): after the foe move, up to `D.SHELL` 3 block left
+    (past Hold Fast's) carries to the next turn (`f.shell`, chip 'Shell +3'); not for the Mage (Aura).
+  - Bitter Crown (`crown`, 1 point, `M.THREATS`, `D.THREAT_PTS`): `f.crown` on a boss fight; `ward` then stops nothing.
+    Elites and fights are still stopped. The boss shows a 'Bitter Crown' mark.
+  - Bot: `slyPick` (the die whose top face makes the turn's play best, look-ahead, gain 0.5+), Snail Shell block in `value`,
+    `ART_RANK` for artifact picks.
+  - Names checked: Clear Charm (Pokemon) -> Steady Charm; Loud Bell (Lost Odyssey) -> Clang Bell; Ward Knot (Book of Travels)
+    -> Catch Knot; Pry Bar (Guild Wars 2 skill) -> Oak Wedge; Loaded Die (Slay the Spire board game) -> Sly Die; Turtle
+    Shell (Rogue Hex relic) -> Snail Shell; Boss Curse (Megabonk, Yu-Gi-Oh! Rogue Duelist) -> Bitter Crown. Warm Coal, Trait
+    Breaker: kept.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

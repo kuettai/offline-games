@@ -618,6 +618,12 @@
     if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
     if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
     else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
+    // v1.41.0: what your charms stopped on the foe's last move, and block the Snail Shell kept.
+    (f.warded || []).forEach(function (w) {
+      var nm = w.s === 'hex' ? 'Hex' : D.STATUS[w.s].name, by = D.ARTS[w.by].name;
+      h += '<span class="st-chip good ward" title="' + esc(by + ' stopped ' + nm) + '" aria-label="' + esc(nm + ' blocked by ' + by) + '">' + ic('art-' + w.by) + nm + ' blocked</span>';
+    });
+    if (f.shell > 0) h += '<span class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
     if (f.nock) h += '<span class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
     if (f.markX) h += '<span class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
     if (f.evade) h += '<span class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
@@ -646,17 +652,19 @@
     if (f.guard > 0) h += '<button type="button" class="fmark guard" data-tip="guard" title="' + esc(guardTip(f)) + '" aria-label="' + esc(guardTip(f)) + '">' +
       '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield"/></svg>' + f.guard + '</button>';
     (f.traits || []).forEach(function (id) {
-      var x = D.TRAITS[id];
-      h += '<button type="button" class="fmark trait' + (x.boss ? ' boss' : '') + '" data-tip="' + id + '" title="' + esc(x.name + ': ' + x.text) + '" aria-label="' + esc((x.boss ? 'Boss trait ' : 'Trait ') + x.name + ': ' + x.text) + '">' + esc(x.name) + '</button>';
+      var x = D.TRAITS[id], off = f.off === id;   // v1.41.0 Trait Breaker: struck through
+      h += '<button type="button" class="fmark trait' + (x.boss ? ' boss' : '') + (off ? ' off' : '') + '" data-tip="' + id + '" title="' + esc(x.name + ': ' + x.text + (off ? ' Broken: it does nothing (Trait Breaker).' : '')) + '" aria-label="' + esc((x.boss ? 'Boss trait ' : 'Trait ') + x.name + (off ? ', broken by Trait Breaker: it does nothing' : ': ' + x.text)) + '">' + (off ? '<s>' + esc(x.name) + '</s>' : esc(x.name)) + '</button>';
     });
+    if (f.crown) h += '<button type="button" class="fmark crown" data-tip="crown" title="' + esc(crownTip()) + '" aria-label="' + esc(crownTip()) + '">' + ic('crown') + 'Bitter Crown</button>';   // v1.41.0 threat
     return h;
   }
+  function crownTip() { return 'Bitter Crown (threat): this boss\u2019s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot).'; }
   function guardTip(f) { return 'Guard ' + f.guard + ': it gets ' + f.guard + ' block back at the start of each of its turns. Your hits break it first; the Crossbow goes through.'; }
   function foeTip(id) {
     var f = cur().fight, tip = $('foe-tip');
     if (!f || tip.dataset.on === id) { tip.hidden = true; tip.dataset.on = ''; return; }
     var x = D.TRAITS[id];
-    tip.innerHTML = id === 'guard' ? esc(guardTip(f)) : '<b>' + esc(x.name) + '</b>' + (x.boss ? ' (boss trait)' : '') + ': ' + esc(x.text);
+    tip.innerHTML = id === 'guard' ? esc(guardTip(f)) : id === 'crown' ? esc(crownTip()) : '<b>' + esc(x.name) + '</b>' + (x.boss ? ' (boss trait)' : '') + ': ' + esc(x.text) + (f.off === id ? ' <i>Broken by your Trait Breaker: it does nothing.</i>' : '');
     tip.dataset.on = id;
     tip.hidden = false;
   }
@@ -851,7 +859,7 @@
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s, x) + '</button>';
+      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s, x) + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
       if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
@@ -864,7 +872,7 @@
       if (it === 'gap') { if (extra > 0) { extra--; return; } out.push('<span class="die-gap" aria-hidden="true"></span>'); }
       else out.push(it);
     });
-    tray.innerHTML = aimSlot(s) + out.join('');
+    tray.innerHTML = aimSlot(s) + slySlot(s) + out.join('');
     // Prism Quiver: keep the 3 numbers on screen (a die at the row's edge shifts them in).
     var pk = tray.querySelector('.prism-pick');
     if (pk) { var pr = pk.getBoundingClientRect(), vw = document.documentElement.clientWidth, sh = pr.left < 6 ? 6 - pr.left : pr.right > vw - 6 ? vw - 6 - pr.right : 0; if (sh) pk.style.setProperty('--px', Math.round(sh) + 'px'); }
@@ -879,6 +887,25 @@
     return '<button type="button" class="aimslot' + (held ? ' held' : '') + (can ? ' target' : sel >= 0 ? ' nofit' : '') + '" data-aim="1" aria-label="' +
       esc(held ? 'Aim: a ' + f.aimV + ' kept for next turn. Tap to take it back.' : 'Aim: keep one die for next turn. ' + (f.aimed ? 'Used this turn.' : 'Lift a die, then tap here.')) + '">' +
       (held ? '<span class="die sm" aria-hidden="true">' + pips(f.aimV) + '</span>' : ic('aim')) + '<small>' + (held ? 'next turn' : 'Aim') + '</small></button>';
+  }
+  // v1.41.0 Sly Die (artifact): once a fight, lift a die and tap here: it turns to its top face.
+  function slySlot(s) {
+    if (T || !D.has(s, 'sly')) return '';
+    var f = s.fight, used = !!f.slyUsed, can = sel >= 0 && !D.cantSly(s, sel);
+    return '<button type="button" class="aimslot slyslot' + (used ? ' used' : '') + (can ? ' target' : sel >= 0 && !used ? ' nofit' : '') + '" data-sly="1" aria-label="' +
+      esc(used ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap here to turn it to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.') + '">' + ic('art-sly') + '<small>' + (used ? 'used' : 'Sly') + '</small></button>';
+  }
+  function tapSly() {
+    var s = cur();
+    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (sel < 0) { say(s.fight.slyUsed ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap Sly. It turns to its top face. Once a fight.'); return; }
+    var why = D.cantSly(s, sel);
+    if (why) { say(why, 'spot'); shake(document.querySelector('.slyslot')); return; }
+    D.sly(s, sel);
+    save();
+    renderGear(); renderTray();
+    var v = s.fight.dice[sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
+    say('Sly Die: now a ' + v + '. ' + (fit ? 'Tap a card with a blue box.' : 'No card takes a ' + v + ' now.'));
   }
   function tapAim() {
     var s = cur();
@@ -1182,6 +1209,8 @@
       else if (e.k === 'chill') words.push('Cold Aura: Chill ' + e.total + '.');
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
       else if (e.k === 'kept') words.push('Hold Fast: block ' + e.n + ' stays.');
+      else if (e.k === 'shell') words.push('Snail Shell: block ' + e.n + ' stays.');   // v1.41.0
+      else if (e.k === 'blocked') { words.push(D.ARTS[e.by].name + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); }); }
     });
@@ -1851,6 +1880,7 @@
     var c = cancel ? -1 : overCard(e.clientX, e.clientY - 34);
     var ae = !cancel && document.elementFromPoint(e.clientX, e.clientY - 34);
     if (c < 0 && ae && ae.closest && ae.closest('[data-aim]')) { sel = d.d; tapAim(); return; }
+    if (c < 0 && ae && ae.closest && ae.closest('[data-sly]')) { sel = d.d; tapSly(); return; }   // v1.41.0
     if (c >= 0) { drag0 = { left: e.clientX - 26, top: e.clientY - 60, width: 52, height: 52 }; place(d.d, c); }
     else { sel = -1; renderGear(); renderTray(); }
   }
@@ -1861,6 +1891,7 @@
   $('tray').addEventListener('click', function (e) {
     if (swallow) { swallow = false; return; }
     if (e.target.closest('[data-aim]')) { tapAim(); return; }
+    if (e.target.closest('[data-sly]')) { tapSly(); return; }   // v1.41.0
     var pb = e.target.closest('[data-pv]');
     if (pb) { prismPick(+pb.dataset.pv); return; }
     var b = e.target.closest('.die[data-d]');

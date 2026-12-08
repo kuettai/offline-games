@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.40.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.41.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.41.0', date: '2026-12-08', items: [
+      'Pip Climb: 8 new artifacts for every class. Steady Charm, Warm Coal and Clang Bell stop Weak and Clumsy, Frozen, and Mute and Hex.',
+      'Pip Climb: Catch Knot stops the first status of each fight. A \u201cblocked\u201d chip shows what a charm stopped.',
+      'Pip Climb: Oak Wedge takes 1 off foe guard. Trait Breaker turns off each foe\u2019s first trait.',
+      'Pip Climb: Sly Die turns one die to 6, once a fight. Snail Shell keeps up to 3 block for your next turn.',
+      'Pip Climb level 5: a new threat, Bitter Crown (1 point). A boss\u2019s statuses get past your charms.'
+    ] },
     { version: 'v1.40.0', date: '2026-12-08', items: [
       'Pip Climb: every floor has its own map now. The middle rows have 2 or 3 rooms, and the ways split and meet.',
       'Pip Climb: the same code still makes the same maps. Every way up is still 5 rooms.',

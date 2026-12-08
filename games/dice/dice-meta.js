@@ -392,7 +392,9 @@
     { id: 'weak', name: 'Tired Legs', ranks: 1, pts: 2, text: 'You start each fight Weak 1.' },
     // v1.31.0: guard (block a foe gets back each turn) and traits (dice.js D.TRAITS).
     { id: 'guard', name: 'Foe Guard', ranks: 2, pts: 1, text: 'Every foe has 1 more guard a rank.' },
-    { id: 'trait', name: 'More Traits', ranks: 1, pts: 2, text: 'Every foe has 1 more trait.' }
+    { id: 'trait', name: 'More Traits', ranks: 1, pts: 2, text: 'Every foe has 1 more trait.' },
+    // v1.41.0 (design name Boss Curse: a Megabonk shrine and a Yu-Gi-Oh! Rogue Duelist curse): dice.js D.WARDS.
+    { id: 'crown', name: 'Bitter Crown', ranks: 1, pts: 1, text: 'A boss\u2019s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot).' }
   ];
   M.threat = function (id) { for (var i = 0; i < M.THREATS.length; i++) if (M.THREATS[i].id === id) return M.THREATS[i]; return null; };
   // A clean pick: { id: rank } with ranks in range only.
@@ -407,7 +409,7 @@
   M.threats = function (t) {
     t = M.cleanThreats(t);
     if (!M.threatPts(t)) return null;
-    return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0, guard: t.guard || 0, trait: t.trait ? 1 : 0 };
+    return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0, guard: t.guard || 0, trait: t.trait ? 1 : 0, crown: t.crown ? 1 : 0 };
   };
   // 'L5+4' for a level 5 run with 4 threat points, else ''.
   M.threatLabel = function (s) { var p = s && s.level === 5 ? M.threatPts(s.thrPick) : 0; return p ? 'L5+' + p : ''; };

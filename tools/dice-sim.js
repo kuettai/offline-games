@@ -27,6 +27,7 @@ function value(s) {
   const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : f.leap && it.k === 'hit' && !it.stun ? (it.n - D.leapHit(it.n)) * it.x * 1.1 : 0;
   return -f.hp * 1 + (f.leap ? 0 : Math.min(f.pBlock, inc)) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
     (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
+    (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0);
 }
 // v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
@@ -219,7 +220,25 @@ function mageCast(s) {
     D.cast(s, m.c);
   }
 }
+// v1.41.0 Sly Die (once a fight): the die whose top face makes this turn's play best (a look-ahead of the whole
+// turn, play then val), when that gains SLY_MIN or more (1.5: used in half of first fights; 0.5: most).
+const SLY_MIN = 0.5;
+function slyPick(s, play, val) {
+  const f = s.fight;
+  if (!D.has(s, 'sly') || f.slyUsed || !D.sly) return;
+  const run = (t) => { play(t); return val(t); };
+  const base = run(clone(s));
+  let top = -1, tg = SLY_MIN;
+  f.dice.forEach((x, d) => {
+    if (D.cantSly(s, d)) return;
+    const t = clone(s); D.sly(t, d);
+    const g = run(t) - base;
+    if (g > tg) { tg = g; top = d; }
+  });
+  if (top >= 0) D.sly(s, top);
+}
 function mageTurn(s) {
+  slyPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
   mageDice(s);
   if (s.phase === 'fight') mageCast(s);
   if (s.phase === 'fight') D.endTurn(s);
@@ -234,6 +253,7 @@ function playTurn(s) {
   if (s.phase === 'fight') useHerbs(s, false);
   if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
   if (s.phase === 'fight') prism(s);
+  if (s.phase === 'fight') slyPick(s, placeAll, value);
   placeAll(s);
   // v1.33.0 Paid Rolls (a re-roll costs health): no re-roll at half health or less.
   if (s.phase === 'fight' && D.canReroll(s) && !(D.pperk(s, 'rrHurt') && s.hp * 2 <= s.maxHp)) {
@@ -274,6 +294,8 @@ function dropPick(s) {
   });
   return at;
 }
+// v1.41.0 artifact picks (lower: taken first; the rest 0.9). An artifact usually meets gear (1), a die (0.5) or health.
+const ART_RANK = { sly: 0.85, shell: 0.86, steady: 0.87, breaker: 0.88, knot: 0.9, coal: 0.92, bell: 0.92, wedge: 0.92 };
 function pickOffer(s) {
   const o = s.offer, low = s.hp < s.maxHp * 0.6;
   const rank = (x) => {
@@ -285,7 +307,7 @@ function pickOffer(s) {
     if (x.t === 'herbsup') return 1.1;   // v1.35.0 Herbs+
     if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : dropPick(s) >= 0 ? (x.up ? 1.3 : 1.5) : 9;   // v1.39.0: a swap
     if (x.t === 'reroll') return 1.2;
-    if (x.t === 'art') return 0.9;
+    if (x.t === 'art') return ART_RANK[x.id] || 0.9;
     if (x.t === 'up') return x.cost && s.gold < x.cost ? 9 : 2;
     if (x.t === 'heart') return 3;
     return 9;

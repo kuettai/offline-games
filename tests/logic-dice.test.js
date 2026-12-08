@@ -1788,7 +1788,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [3817514094, 229827235], MF: [527193809, 895760150], MR: [956262108, 2923216889], MS: [1195921709, 2877966152] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
+const MAGE_PRINT = { MO: [1429153517, 218673716], MF: [1189624364, 2116336487], MR: [90920555, 4140168898], MS: [1131018400, 469479733] };   // v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
 const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
@@ -1860,7 +1860,7 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
   assert.equal(other, 0, 'only artifact picks can differ');
   assert.ok(same > 1000 && brace > 0, same + ' / ' + brace);
   // v1.33.0: rules 3 draws also add Pebble Pouch and Early Die after Brace.
-  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.slice(D.ART_IDS.length).join() === 'brace,pebble,early', 'rules 1 and 2 draws unchanged');
+  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.slice(D.ART_IDS.length).join() === 'brace,pebble,early,' + D.ARTS41.join(), 'rules 1 and 2 draws unchanged');   // v1.41.0 + 8
   void strip;
   // Mage codes: the numbers v1.26.0 makes, pinned.
   for (const p in MAGE_PRINT) assert.deepEqual([codePrint(D, p, [''], true), codePrint(D, p, ['2'], true)], MAGE_PRINT[p], 'R' + p + '-');
@@ -2427,7 +2427,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [523291538, 4050308272], GS: [523291538, 4050308272], GM: [3277205357, 2687207287], GB: [3277205357, 2687207287] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
+const GUARD_PRINT = { GT: [771194665, 4283523187], GS: [771194665, 4283523187], GM: [3718668747, 3170675973], GB: [3718668747, 3170675973] };   // v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2706,7 +2706,7 @@ test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L5 
   assert.equal(M.pips(Object.assign({}, s, { level: D.ZEN })), 0);
   assert.equal(M.pips({ fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } }), 1);  // a loss earns too
   assert.equal(M.threatPts(ALL_THR()), M.MAX_PTS);
-  assert.equal(M.MAX_PTS, 20);   // v1.31.0: + Foe Guard (2 ranks x 1) and More Traits (2)
+  assert.equal(M.MAX_PTS, 21);   // v1.31.0: + Foe Guard (2 ranks x 1) and More Traits (2); v1.41.0: + Bitter Crown (1)
   for (const x of M.THREATS) assert.equal(D.THREAT_PTS[x.id], x.pts, x.id);   // dice.js share text reads its own copy
   assert.equal(D.TREE_ART_ODDS, M.ART_ODDS);
   const sh = mk('R5SN-48213', [], { hit: 2 }); sh.over = { won: false, floor: 1, score: 0 };
@@ -2967,7 +2967,7 @@ test('v1.29.0 Mage nodes: 1 mana at the start, mana cap 16, Aura cap 13 (Still M
 test('v1.29.0 threats: foe numbers only (health, hits, elite block, boss health, camps, gold, Weak); same map, foes and dice', () => {
   const code = 'R5SN-48213', a = mk(code, []), b = mk(code, [], ALL_THR());
   assert.deepEqual(b.thrPick, ALL_THR());
-  assert.equal(M.threatLabel(b), 'L5+20');
+  assert.equal(M.threatLabel(b), 'L5+21');
   assert.deepEqual(D.mapOf(b), D.mapOf(a));
   D.enter(a, 0); D.enter(b, 0);
   assert.deepEqual(b.fight.dice, a.fight.dice);
@@ -4255,4 +4255,198 @@ test('v1.39.0 bot: plays the quests (meta.swap never swaps an open quest item)',
     assert.ok(!r.drops.torch, 'the Torch is kept while its quest is open');
   }
   assert.ok(done >= 3, 'Kindle Steel done in ' + done + ' of 10');
+});
+
+// ---- v1.41.0: 8 artifacts (status charms, Oak Wedge, Trait Breaker, Sly Die, Snail Shell) and Bitter Crown ----
+const A41 = ['steady', 'coal', 'bell', 'knot', 'wedge', 'breaker', 'sly', 'shell'];
+// A rules 3 fight on floor fl (foe at step), these artifacts, threats thr (s.thr), elite or not.
+function fight41(arts, foe, step, opt) {
+  opt = opt || {};
+  const s = plain(D.newRun(opt.code || 'RSN-48213'));
+  s.arts = arts.slice(); if (opt.thr) s.thr = opt.thr;
+  s.floor = opt.floor || 1; s.at = FOES_BOSS(foe) ? bossOf(s) : 1;
+  D.startFight(s, foe, step || 0, !!opt.elite, false);
+  const f = s.fight;
+  s.hp = s.maxHp = 80; f.add = 0; f.hp = f.max = 99; f.guard = 0; f.block = 0; f.traits = opt.traits || []; f.off = opt.off;
+  f.dice = (opt.dice || [1]).map((v) => ({ v, on: -1 }));
+  return s;
+}
+function FOES_BOSS(id) { return !!D.FOES[id].boss; }
+const evOf = (ev, k) => ev.filter((e) => e.k === k);
+
+test('v1.41.0 artifacts: names, texts, every rules 3 draw (the Mage: no Snail Shell), none in rules 1-2 draws', () => {
+  const names = A41.map((id) => D.ARTS[id].name);
+  assert.deepEqual(names, ['Steady Charm', 'Warm Coal', 'Clang Bell', 'Catch Knot', 'Oak Wedge', 'Trait Breaker', 'Sly Die', 'Snail Shell']);
+  for (const id of A41) {
+    assert.ok(D.ART_IDS3.includes(id) && D.AART_IDS3.includes(id) && D.GART_IDS3.includes(id), id);
+    assert.equal(D.MART_IDS3.includes(id), id !== 'shell', 'Mage ' + id);
+    assert.ok(!D.ART_IDS.includes(id) && !D.MART_IDS.includes(id), 'rules 1-2: ' + id);
+  }
+  assert.equal(D.ART_IDS3.length, 23); assert.equal(new Set(D.ART_IDS3).size, 23);
+  assert.deepEqual(D.WARDS, { weak: 'steady', clumsy: 'steady', freeze: 'coal', mute: 'bell', hex: 'bell' });
+  assert.match(D.ARTS.shell.text, /Up to 3 block/); assert.match(D.ARTS.wedge.text, /1 less/);
+  // A rules 3 code draws them in rewards.
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) { const s = at('RSN-' + String(i).padStart(5, '0'), 1, 'boss'); D._offer(s, 'boss').forEach((o) => { if (o.t === 'art') seen.add(o.id); }); }
+  for (const id of A41) assert.ok(seen.has(id), 'drawn: ' + id);
+});
+
+test('v1.41.0 Steady Charm: no Weak or Clumsy from foe moves or Hex Touch; a blocked event', () => {
+  let s = fight41(['steady'], 'rat', 2);   // Bite 5 + Weak 2
+  let ev = D.endTurn(s);
+  assert.equal(s.fight.weak, 0);
+  assert.deepEqual(evOf(ev, 'blocked')[0], { k: 'blocked', s: 'weak', by: 'steady' });
+  s = fight41(['steady'], 'slime', 0);   // Slap 3 + Clumsy 2
+  D.endTurn(s); assert.equal(s.fight.clumsy, 0);
+  s = fight41([], 'slime', 0); D.endTurn(s); assert.equal(s.fight.clumsy, 2, 'without it: Clumsy 2');
+  // Hex Touch (trait): its Weak 1 is Weak.
+  s = fight41(['steady'], 'rat', 1, { traits: ['hextouch'] });
+  ev = D.endTurn(s);
+  assert.equal(s.fight.weak, 0); assert.equal(evOf(ev, 'blocked')[0].trait, 'hextouch'); assert.equal(evOf(ev, 'trait').length, 0);
+  // Freeze still lands (Warm Coal's job).
+  s = fight41(['steady'], 'ghost', 1); D.endTurn(s); assert.ok(s.fight.frozen >= 0 || s.fight.freeze > 0);
+});
+
+test('v1.41.0 Warm Coal: no Frozen card; Clang Bell: no Mute and no Hex', () => {
+  let s = fight41(['coal'], 'ghost', 1);   // Wail 7 + Freeze
+  let ev = D.endTurn(s);
+  assert.equal(s.fight.frozen, -1); assert.equal(s.fight.freeze, 0); assert.equal(evOf(ev, 'blocked')[0].by, 'coal');
+  s = fight41([], 'ghost', 1); D.endTurn(s); assert.ok(s.fight.frozen >= 0, 'without it: a card frozen');
+  // Mute: an elite's first hit move (rules 3).
+  s = fight41(['bell'], 'rat', 0, { elite: true });
+  ev = D.endTurn(s);
+  assert.equal(s.fight.mute, 0); assert.equal(evOf(ev, 'blocked')[0].s, 'mute');
+  s = fight41([], 'rat', 0, { elite: true }); D.endTurn(s); assert.equal(s.fight.mute, 1, 'without it: Mute');
+  // The Witch's Hex: one die less next turn.
+  s = fight41(['bell'], 'witch', 0, { floor: 3 });
+  const n = s.dice;
+  ev = D.endTurn(s);
+  assert.equal(evOf(ev, 'hex').length, 0); assert.equal(evOf(ev, 'blocked')[0].s, 'hex');
+  assert.equal(s.fight.dice.filter((x) => !x.aim).length, n);
+  s = fight41([], 'witch', 0, { floor: 3 }); D.endTurn(s); assert.equal(s.fight.dice.length, n - 1, 'without it: one die less');
+});
+
+test('v1.41.0 Catch Knot: the first status of each fight does nothing; a charm that stops a status keeps the knot', () => {
+  let s = fight41(['knot'], 'rat', 2);   // Weak 2
+  let ev = D.endTurn(s);
+  assert.equal(s.fight.weak, 0); assert.equal(evOf(ev, 'blocked')[0].by, 'knot'); assert.ok(s.fight.knotUsed);
+  s.fight.step = 2; D.endTurn(s);
+  assert.equal(s.fight.weak, 2, 'the 2nd lands');
+  // Steady Charm takes the Weak; the knot then stops the Clumsy.
+  s = fight41(['steady', 'knot'], 'skeleton', 2, { floor: 2 });   // Slash 7 + Weak 2
+  ev = D.endTurn(s); assert.equal(evOf(ev, 'blocked')[0].by, 'steady'); assert.ok(!s.fight.knotUsed);
+  s.fight.foe = 'ghost'; s.fight.step = 1; ev = D.endTurn(s);   // Wail 7 + Freeze
+  assert.equal(s.fight.frozen, -1); assert.equal(evOf(ev, 'blocked')[0].by, 'knot');
+  // A new fight: a new knot.
+  s = fight41(['knot'], 'rat', 2); assert.ok(!s.fight.knotUsed);
+});
+
+test('v1.41.0 Bitter Crown: a boss gets past every charm and the knot; an elite and a fight do not', () => {
+  const crown = { crown: 1 };
+  let s = fight41(['coal', 'knot'], 'toad', 0, { thr: crown });   // Tongue 6 + Freeze
+  assert.ok(s.fight.crown);
+  let ev = D.endTurn(s);
+  assert.ok(s.fight.frozen >= 0); assert.equal(evOf(ev, 'blocked').length, 0); assert.ok(!s.fight.knotUsed);
+  s = fight41(['steady'], 'golem', 2, { thr: crown, floor: 2 }); D.endTurn(s); assert.equal(s.fight.weak, 2, 'golem Weak 2');
+  // No crown: the boss is stopped.
+  s = fight41(['coal'], 'toad', 0); assert.ok(!s.fight.crown); D.endTurn(s); assert.equal(s.fight.frozen, -1);
+  // An elite and a fight with the crown: still stopped.
+  s = fight41(['bell'], 'rat', 0, { thr: crown, elite: true }); assert.ok(!s.fight.crown); D.endTurn(s); assert.equal(s.fight.mute, 0);
+  s = fight41(['steady'], 'rat', 2, { thr: crown }); D.endTurn(s); assert.equal(s.fight.weak, 0);
+  // The threat: 1 point, +10% Pips, level 5 only, in the picker list.
+  const M = require('../games/dice/dice-meta.js');
+  const t = M.threat('crown');
+  assert.equal(t.name, 'Bitter Crown'); assert.equal(t.pts, 1); assert.equal(t.ranks, 1);
+  assert.equal(D.THREAT_PTS.crown, 1);
+  assert.equal(M.threats({ crown: 1 }).crown, 1); assert.equal(M.threatPts({ crown: 1 }), 1);
+  const r = M.apply(D.newRun('R5SN-00001'), [], { crown: 1 }); assert.equal(r.thr.crown, 1);
+  const r3 = M.apply(D.newRun('R3SN-00001'), [], { crown: 1 }); assert.equal(r3.thr, null, 'level 3: no threats');
+  // Tired Legs (a rule of the run) is not a foe status: Steady Charm does not stop it.
+  s = plain(D.newRun('R5SN-00001')); M.apply(s, [], { weak: 1 }); s.arts = ['steady']; D.enter(s, 0); assert.equal(s.fight.weak, 1);
+});
+
+test('v1.41.0 Oak Wedge: each foe has 1 less guard (0 at least), every turn', () => {
+  let more = 0;
+  for (let i = 0; i < 80; i++) {
+    const code = 'R5SN-' + String(i).padStart(5, '0'), a = plain(D.newRun(code)), b = plain(D.newRun(code));
+    b.arts = ['wedge'];
+    for (const s of [a, b]) { s.floor = 3; s.at = bossOf(s); D.startFight(s, 'king', 0, false, false); }
+    assert.equal(b.fight.guard, Math.max(0, a.fight.guard - 1), code);
+    if (a.fight.guard > 0) more++;
+  }
+  assert.ok(more > 40);
+  const s = fight41(['wedge'], 'slime', 0); s.fight.guard = 1; D.endTurn(s); assert.equal(s.fight.block, 1, 'its guard is the cut one');
+});
+
+test('v1.41.0 Trait Breaker: the first trait of each foe does nothing (still listed); the others work', () => {
+  let s = fight41(['breaker'], 'rat', 1, { traits: ['hextouch', 'greedy'], off: 'hextouch' });
+  s.gold = 10;
+  D.endTurn(s);
+  assert.equal(s.fight.weak, 0, 'Hex Touch off'); assert.ok(s.gold < 10, 'Greedy works');
+  assert.ok(!D.hasTrait(s.fight, 'hextouch')); assert.ok(D.hasTrait(s.fight, 'greedy'));
+  // From the start of a fight: f.off is the first trait (a boss: its boss trait).
+  let n = 0;
+  for (let i = 0; i < 60; i++) {
+    const t = plain(D.newRun('R5SN-' + String(i).padStart(5, '0'))); t.arts = ['breaker']; t.floor = 2; t.at = bossOf(t);
+    D.startFight(t, 'golem', 0, false, false);
+    assert.equal(t.fight.off, t.fight.traits[0]); assert.ok(D.TRAITS[t.fight.off].boss);
+    n++;
+  }
+  assert.equal(n, 60);
+  const t = plain(D.newRun('RSN-00001')); t.floor = 2; t.at = bossOf(t); D.startFight(t, 'golem', 0, false, false); assert.equal(t.fight.off, undefined);
+});
+
+test('v1.41.0 Sly Die: once a fight, an unused die to its top face (a d4: 4)', () => {
+  const s = fight41(['sly'], 'rat', 0, { dice: [2, 5, 6] });
+  assert.equal(D.cantSly(s, 2), 'That die is on its top face already.');
+  assert.equal(D.cantSly(s, 0), '');
+  assert.ok(D.sly(s, 0)); assert.equal(s.fight.dice[0].v, 6); assert.ok(s.fight.dice[0].sly);
+  assert.match(D.cantSly(s, 1), /used this fight/); assert.ok(!D.sly(s, 1));
+  D.endTurn(s); assert.match(D.cantSly(s, 0), /used this fight/, 'once a fight, not a turn');
+  assert.match(D.cantSly(fight41([], 'rat', 0, { dice: [2] }), 0), /no Sly Die/);
+  const u = fight41(['sly'], 'rat', 0, { dice: [2, 3] }); u.fight.dice[0].on = 0; assert.equal(D.cantSly(u, 0), 'That die is used.');
+  u.fight.dice[1].stuck = 'sticky'; assert.match(D.cantSly(u, 1), /stuck/);
+  // The Mage: d4.
+  const m = plain(D.newRun('RMO-00002')); m.arts = ['sly']; D.enter(m, 0);
+  const d = m.fight.dice.findIndex((x) => x.v < 4); D.sly(m, d); assert.equal(m.fight.dice[d].v, 4);
+  // Restart turn undoes it.
+  const r = plain(D.newRun('RSN-00004')); r.arts = ['sly']; D.enter(r, 0);
+  const k = r.fight.dice.findIndex((x) => x.v < 6); D.sly(r, k); D.restartTurn(r); assert.ok(!r.fight.slyUsed);
+});
+
+test('v1.41.0 Snail Shell: up to 3 block left after the foe move stays for your next turn', () => {
+  let s = fight41(['shell'], 'rat', 0);   // Bite 4
+  s.fight.pBlock = 9;
+  let ev = D.endTurn(s);
+  assert.equal(s.fight.shell, 3); assert.equal(s.fight.pBlock, 3); assert.deepEqual(evOf(ev, 'shell')[0], { k: 'shell', n: 3 });
+  s.fight.pBlock = 5; s.fight.step = 0; D.endTurn(s); assert.equal(s.fight.pBlock, 1, '5 - 4 = 1 kept');
+  s.fight.pBlock = 0; D.endTurn(s); assert.equal(s.fight.pBlock, 0);
+  s = fight41([], 'rat', 0); s.fight.pBlock = 9; D.endTurn(s); assert.equal(s.fight.pBlock, 0, 'without it: none');
+  // Guardian Hold Fast: the shell adds what is past the kept block.
+  const g = plain(D.newRun('RGT-00001')); g.arts = ['shell']; D.enter(g, 0);
+  const f = g.fight; f.foe = 'slime'; f.step = 1; f.traits = []; f.add = 0; f.hold = true; f.holdCap = 3; f.pBlock = 8;   // Guard 4: no hit
+  const gev = D.endTurn(g); assert.equal(evOf(gev, 'kept')[0].n, 3); assert.equal(g.fight.shell, 3); assert.equal(g.fight.pBlock, 6, 'Hold Fast 3 + shell 3');
+  // The Mage: Aura stays anyway, no shell.
+  const m = plain(D.newRun('RMO-00002')); m.arts = ['shell']; D.enter(m, 0); D.endTurn(m); assert.equal(m.fight.shell, undefined);
+});
+
+test('v1.41.0 save and load: a fight with the new artifacts and Bitter Crown keeps its state', () => {
+  const s = fight41(['knot', 'sly', 'shell', 'breaker'], 'toad', 0, { thr: { crown: 1 }, traits: ['tide', 'dull'], off: 'tide' });
+  s.fight.pBlock = 8; D.sly(s, 0); D.endTurn(s);
+  const o = D.restore(JSON.parse(JSON.stringify(s)));
+  assert.ok(o);
+  assert.equal(o.fight.shell, s.fight.shell); assert.ok(o.fight.slyUsed); assert.ok(o.fight.crown); assert.equal(o.fight.off, 'tide');
+  assert.deepEqual(o.arts, s.arts);
+});
+
+test('v1.41.0 bot: uses the Sly Die in most fights that have it', () => {
+  const { playTurn } = require('../tools/dice-sim.js');
+  let used = 0;
+  for (let i = 0; i < 30; i++) {
+    const s = plain(D.newRun('RSN-' + String(i).padStart(5, '0'))); s.arts = ['sly']; D.enter(s, 0);
+    const f = s.fight;
+    for (let t = 0; t < 30 && s.phase === 'fight'; t++) playTurn(s);
+    if (f.slyUsed) used++;
+  }
+  assert.ok(used >= 20, 'used in ' + used + ' of 30 first fights');
 });

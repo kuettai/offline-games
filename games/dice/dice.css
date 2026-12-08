@@ -382,6 +382,9 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .aimslot.held .die.sm { --d: 30px; }
 .aimslot.target { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 22%, var(--card)); }
 .aimslot.nofit { opacity: .5; }
+.slyslot.used { opacity: .45; border-style: solid; }   /* v1.41.0 Sly Die */
+.die.sly::after { content: "sly"; position: absolute; top: -9px; right: -6px; padding: 0 3px; font: 700 .6rem/1.3 var(--font); color: var(--card); background: var(--pencil); border-radius: 3px; }
+.st-chip.ward { border-style: dashed; }
 .die.aimed { border-color: var(--pencil); box-shadow: 0 2px 0 var(--pencil); }
 .die.aimed::after { content: "aim"; position: absolute; top: -9px; right: -6px; padding: 0 3px; font: 700 .6rem/1.3 var(--font); color: var(--card); background: var(--pencil); border-radius: 3px; }
 .fx-chip svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
@@ -731,6 +734,10 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .fmark.guard { display: inline-flex; align-items: center; gap: 1px; border-style: solid; }
 .fmark.guard svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
 .fmark.trait.boss { color: var(--spot); border-style: solid; }
+.fmark.trait.off { opacity: .6; }   /* v1.41.0 Trait Breaker */
+.fmark.trait.off s { text-decoration-thickness: 2px; }
+.fmark.crown { display: inline-flex; white-space: nowrap; align-items: center; gap: 2px; color: var(--spot); border-style: solid; }
+.fmark.crown svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 .fmark:focus-visible { outline: 2px solid var(--pencil); outline-offset: 1px; }
 .foe-tip { margin: 2px 0 4px; padding: 4px 6px; font-size: .78rem; line-height: 1.3; border: 1px solid var(--line); border-radius: 2px; background: var(--card); }
 /* A die you cannot use this turn (Sticky, Doubles, Dice Thief). */

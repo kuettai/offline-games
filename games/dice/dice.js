@@ -28,6 +28,8 @@
   D.FAN_HIT = 1;          // v1.39.0 Ember Fan (Fire Sword kit): each die deals this through block (+: a 5-6 deals 2)
   D.MASTERY = 1;          // v1.39.0 Bellows Mastery (quest artifact): a burn-adding attack deals this more on each hit
   D.LIT_BURN = 1;         // v1.39.0 quest Kindle Steel: a Lit weapon gives the foe this much burn a use
+  D.WEDGE = 1;            // v1.41.0 Oak Wedge: foe guard this much less
+  D.SHELL = 3;            // v1.41.0 Snail Shell: block kept for your next turn, at most
   D.DUAL_BLK = 1;         // v1.39.0 (#10): Dual Swords+ block on a 1-3 (was 2; the Heavy Hilt curse is gone)
   // v1.35.0 (issue #3): healing between battles. A boss won heals you to this share of max health, an elite won heals
   // this much ([level 0-2, level 3+]); the old new-floor heal (a third of what you lost) is gone. Normal fights heal
@@ -641,7 +643,19 @@
     crank:    { name: 'Slow Crank', curse: true, text: 'Curse: you roll 1 fewer die on the first turn of each fight. Comes with the Crossbow.' },
     // v1.33.0 dice artifacts (D.ART_IDS3, D.MART_IDS3, D.GART_IDS3: every class, rules 3).
     pebble:   { name: 'Pebble Pouch', text: 'Roll one more d4 (1\u20134) each turn.' },
-    early:    { name: 'Early Die', text: 'Roll one more d6 on the first turn of each fight.' }
+    early:    { name: 'Early Die', text: 'Roll one more d6 on the first turn of each fight.' },
+    // v1.41.0 (rules 3, every class): status charms (D.WARDS), Oak Wedge, Trait Breaker, Sly Die, Snail Shell.
+    // Design names after the name check: Clear Charm (Pokemon's Clear Amulet is 'Clear Charm' in Japanese), Loud Bell
+    // (a Lost Odyssey item), Ward Knot (a Book of Travels item), Pry Bar (a Guild Wars 2 skill), Loaded Die (a Slay the
+    // Spire board game relic), Turtle Shell (a Rogue Hex relic).
+    steady:   { name: 'Steady Charm', text: 'You cannot get Weak or Clumsy (Hex Touch too).' },
+    coal:     { name: 'Warm Coal', text: 'Your cards cannot be Frozen.' },
+    bell:     { name: 'Clang Bell', text: 'You cannot be Muted or Hexed (the Witch\u2019s Hex: one die less).' },
+    knot:     { name: 'Catch Knot', text: 'The first status put on you each fight does nothing.' },
+    wedge:    { name: 'Oak Wedge', text: 'Each foe\u2019s guard is ' + D.WEDGE + ' less.' },
+    breaker:  { name: 'Trait Breaker', text: 'Each foe\u2019s first trait does not work.' },
+    sly:      { name: 'Sly Die', text: 'Once a fight, tap a die to turn it to its top face (6, or 4 on a d4).' },
+    shell:    { name: 'Snail Shell', text: 'Up to ' + D.SHELL + ' block you did not use carries on to your next turn.' }
   };
   D.ARTS = ARTS;
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
@@ -659,6 +673,11 @@
   // v1.28.0 Guardian draws (always rules 3): the Lantern (no Torch) swapped for Bark Plate. Wolf Tooth and the
   // Oiled Edge (sword or bow) are its +5-health picks, so they show Old Scar until it is held.
   D.GART_IDS3 = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'bark' : id; }).concat(['brace', 'pebble', 'early']);
+  // v1.41.0: 8 more for every rules 3 draw (Mute and the Witch's Hex happen in all of them). The Mage gets no Snail
+  // Shell (its Aura stays between turns already, and it has no block).
+  D.ARTS41 = ['steady', 'coal', 'bell', 'knot', 'wedge', 'breaker', 'sly', 'shell'];
+  [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3].forEach(function (a) { a.push.apply(a, D.ARTS41); });
+  D.MART_IDS3.push.apply(D.MART_IDS3, D.ARTS41.filter(function (id) { return id !== 'shell'; }));
   // Guardian duds: picks no use to it. v1.32.0: Wolf Tooth works with the Grudge Mace and the Shove Shield (they deal damage).
   function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
@@ -743,6 +762,21 @@
     if (f.elite && i === firstHit(f.foe)) { o.mute = 1; any = true; }
     return any ? o : null;
   };
+  // v1.41.0 status charms: the artifact that stops each status on you. hex: the Witch's Hex move (one die less next
+  // turn); Hex Touch's Weak is Weak. Catch Knot stops the first status of a fight that no charm stopped. Bitter Crown
+  // (threat): a boss's statuses get past every charm and the knot. Tired Legs (threat) is a rule of the run, not a
+  // status a foe puts on you: no charm stops it.
+  D.WARDS = { weak: 'steady', clumsy: 'steady', freeze: 'coal', mute: 'bell', hex: 'bell' };
+  // The artifact that stops status sk now ('' = none; a Catch Knot is used up).
+  function ward(s, f, sk) {
+    if (f.crown) return '';
+    var a = D.WARDS[sk];
+    var by = a && has(s, a) ? a : has(s, 'knot') && !f.knotUsed ? 'knot' : '';
+    if (by === 'knot') f.knotUsed = true;
+    if (by) (f.warded = f.warded || []).push({ s: sk, by: by });   // the page's 'blocked' chips (the last foe move)
+    return by;
+  }
+  D.ward = ward;
   D.FLOOR_FOES = [['rat', 'slime', 'bat', 'goblin'], ['skeleton', 'spider', 'ghost', 'orc'], ['knight', 'witch', 'wolf', 'wyrm']];
   D.BOSSES = ['toad', 'golem', 'king'];
 
@@ -801,7 +835,8 @@
     for (var i = 0; i < n; i++) pick(false);
     return out;
   };
-  function tr(f, id) { return !!(f && f.traits && f.traits.indexOf(id) >= 0); }
+  // v1.41.0 Trait Breaker: f.off is the trait it breaks (the foe's first): it shows, struck through, and does nothing.
+  function tr(f, id) { return !!(f && f.traits && f.traits.indexOf(id) >= 0 && f.off !== id); }
   D.hasTrait = tr;
   // A trait that costs you health outside the foe's move (Spiked, Nettle Skin, Bitter End): never below 1.
   function traitHurt(s, n, id, ev) { var h = Math.max(0, Math.min(n, s.hp - 1)); s.hp -= h; ouch(s, h); ev.push({ k: 'trait', id: id, n: h }); }
@@ -1132,7 +1167,9 @@
     if (T(s, 'startWeak')) addWeak(f, T(s, 'startWeak'));   // v1.37.0 First Snare (Archer tree): the foe starts Weak
     // v1.31.0: guard (its block back each turn, from the start) and traits.
     var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
-    f.guard = ft.guard; f.traits = ft.traits; f.block = f.guard; f.half = false;
+    f.guard = Math.max(0, ft.guard - (has(s, 'wedge') ? D.WEDGE : 0)); f.traits = ft.traits; f.block = f.guard; f.half = false;   // v1.41.0 Oak Wedge
+    if (has(s, 'breaker') && f.traits.length) f.off = f.traits[0];   // v1.41.0 Trait Breaker
+    if (X(s, 'crown') && FOES[foeId].boss) f.crown = true;           // v1.41.0 Bitter Crown (threat): a boss's statuses get past your charms
     if (s.thr) {
       f.add += X(s, 'hit');
       if (f.elite && X(s, 'eblock')) f.block += X(s, 'eblock');
@@ -1188,7 +1225,7 @@
     var f = s.fight;
     f.turn++;
     s.turns++;
-    f.pBlock = f.keep || 0;   // v1.28.0 Hold Fast: block not lost last turn stays (0 for everyone else)
+    f.pBlock = (f.keep || 0) + (f.shell || 0);   // v1.28.0 Hold Fast: block not lost last turn stays (0 for everyone else); v1.41.0 Snail Shell
     if (f.keep != null) f.keep = 0;
     f.uses = {};
     f.rr = 0;
@@ -1453,6 +1490,27 @@
   D.prismSet = function (s, d, v) {
     if (D.prismChoices(s, d).indexOf(v) < 0) return false;
     s.fight.dice[d].v = v;
+    return true;
+  };
+
+  // v1.41.0 Sly Die (artifact): once a fight, one unused die goes to its top face. '' or why die d cannot.
+  D.cantSly = function (s, d) {
+    var f = s.fight, x = f && f.dice[d];
+    if (!f || s.phase !== 'fight' || !has(s, 'sly')) return 'You have no Sly Die.';
+    if (f.slyUsed) return 'Sly Die: used this fight.';
+    if (!x) return 'No such die.';
+    if (x.on >= 0) return 'That die is used.';
+    if (x.stuck) return 'That die is ' + D.STUCK[x.stuck] + ' this turn.';
+    if (x.v >= dieSides(s, x)) return 'That die is on its top face already.';
+    return '';
+  };
+  D.sly = function (s, d) {
+    if (D.cantSly(s, d)) return false;
+    var f = s.fight, x = f.dice[d];
+    x.v = dieSides(s, x);
+    if (x.v0 != null) x.v0 = x.v;   // Prism Quiver: it can go 1 down from there
+    x.sly = true;
+    f.slyUsed = true;
     return true;
   };
 
@@ -2443,6 +2501,8 @@
       // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
       if (f.thorns > 0 && !W(s, 'noFadeT') && !f.tkeep && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
     }
+    // v1.41.0 Snail Shell: block left after the foe's move (past what Hold Fast keeps), up to D.SHELL, stays a turn.
+    if (has(s, 'shell') && f.aura == null) { f.shell = Math.min(D.SHELL, Math.max(0, f.pBlock - (f.keep || 0))); if (f.shell) ev.push({ k: 'shell', n: f.shell }); }
     if (!D.DODGE_KEEP) f.evade = false;
     if (lost(s, f, ev)) return ev;
     startTurn(s);
@@ -2452,6 +2512,7 @@
   // Thorns or Mirror). v1.31.0: its block is its guard again first (Rising Tide: guard +1), then the move.
   function foeMove(s, f, ev) {
     var mv = D.intent(f), wasHit = f.hp < f.turnHp;
+    f.warded = null;   // v1.41.0: what your charms stop on this move
     if (tr(f, 'tide') && f.turn > 0 && (f.tide || 0) < D.TIDE_MAX) { f.guard++; f.tide = (f.tide || 0) + 1; }
     f.block = f.guard || 0;
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
@@ -2502,15 +2563,24 @@
       if (aur > 0 && W(s, 'auraChill')) ev.push({ k: 'chill', n: addChill(s, f, W(s, 'auraChill')), total: f.chill });   // v1.32.0 Cold Aura
       // v1.31.0 traits: Greedy steals gold, Hex Touch's first hit past your block leaves you Weak 1.
       if (got && tr(f, 'greedy') && s.gold > 0) { var gs = Math.min(s.gold, D.GREEDY * got); s.gold -= gs; ev.push({ k: 'trait', id: 'greedy', n: gs }); }
-      if (got && tr(f, 'hextouch') && !f.hexed) { f.hexed = true; f.weak = Math.max(f.weak, 1); ev.push({ k: 'trait', id: 'hextouch', n: 1 }); }
+      if (got && tr(f, 'hextouch') && !f.hexed) {
+        f.hexed = true;
+        var hw = ward(s, f, 'weak');   // v1.41.0: Hex Touch's Weak is Weak (Steady Charm, Catch Knot)
+        if (hw) ev.push({ k: 'blocked', s: 'weak', by: hw, trait: 'hextouch' });
+        else { f.weak = Math.max(f.weak, 1); ev.push({ k: 'trait', id: 'hextouch', n: 1 }); }
+      }
     } else if (mv.k === 'guard') { f.block += mv.n; ev.push({ k: 'guard', n: mv.n }); }
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
-    else if (mv.k === 'hex') { f.hex = 1; ev.push({ k: 'hex' }); }
+    else if (mv.k === 'hex') { var xw = ward(s, f, 'hex'); if (xw) ev.push({ k: 'blocked', s: 'hex', by: xw }); else { f.hex = 1; ev.push({ k: 'hex' }); } }   // v1.41.0 Clang Bell, Catch Knot
     // v1.30.0 Fire Coat: the foe attacked (not stuck in the net): burn +1 for each cast this turn (Fire Well: +2).
     if (mv.k === 'hit' && !mv.stun && f.flame > 0) { arrowBurn(f, f.flame * D.flameBurn(s), ev); if (has(s, 'mastery') && f.hp > 0) ev.push({ k: 'dmg', n: dmgFoe(f, f.flame * D.MASTERY), mastery: true }); }   // v1.39.0 Bellows Mastery: 1 a Fire Coat cast
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
-    if (mv.fx && !mv.stun) for (var sk in mv.fx) { f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] }); }
+    if (mv.fx && !mv.stun) for (var sk in mv.fx) {
+      var wd = ward(s, f, sk);   // v1.41.0 status charms
+      if (wd) { ev.push({ k: 'blocked', s: sk, by: wd }); continue; }
+      f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] });
+    }
     if (mv.k === 'hit' && !mv.stun) f.pin = 0;   // v1.37.0 Burr Arrow: used by the next attack (a net stun keeps it)
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
     // v1.31.0 traits after the move: Hungry heals when you did not hurt it this turn; Grows every 2nd turn.
@@ -2582,7 +2652,7 @@
   D._offer = offer;
   D.TREE_ART_ODDS = 0.4;
   D.SMALL_ODDS = { fight: 0.2, chest: 0.2 };   // v1.33.0: the share of fight / chest 3rd picks that are a Small Die
-  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2, guard: 1, trait: 2 };   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
+  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2, guard: 1, trait: 2, crown: 1 };   // v1.41.0 Bitter Crown   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
