@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level(s) 0,3,5] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
@@ -315,7 +315,9 @@ function bot(code, meta) {
 }
 
 // level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
-function sim(n, from, level, w, meta) {
+// simSum: the raw counts for codes from .. from + n - 1 (whole numbers, so parts add up to the same totals in any
+// split: tools/dice-par.js runs parts on worker threads and adds them with simAdd); simDone: the averages.
+function simSum(n, from, level, w, meta) {
   const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0 };
   for (let i = 0; i < n; i++) {
     const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
@@ -327,6 +329,15 @@ function sim(n, from, level, w, meta) {
     out.score += r.score;
     out.turns += r.turns;
   }
+  return out;
+}
+function simAdd(a, b) {
+  const o = {};
+  for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => x + b[k][i]) : a[k] + b[k];
+  return o;
+}
+function simDone(out) {
+  const n = out.runs;
   out.winPct = Math.round(out.won / n * 1000) / 10;
   out.clearPct = out.clear.map((c) => Math.round(c / n * 1000) / 10);
   out.avgScore = Math.round(out.score / n);
@@ -335,12 +346,22 @@ function sim(n, from, level, w, meta) {
   out.restPct = out.camps ? Math.round(out.rests / out.camps * 1000) / 10 : 0;   // camps where the bot slept
   return out;
 }
+function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w, meta)); }
 
-module.exports = { bot, sim, best, value, playTurn, pickRoom, pickOffer };
+module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer };
 if (require.main === module) {
-  const n = +process.argv[2] || 500, lv = process.argv[3] != null ? +process.argv[3] : 0, w = (process.argv[4] || '').toUpperCase();
-  const full = process.argv[5] === 'full', all = process.argv[6] === 'all';
+  // v1.38.1: level and weapon take lists (0,3,5 and S,AS,MO): one table row each, run on --jobs worker threads
+  // (default 6; tools/dice-par.js, same numbers as one thread). One level and one weapon print the JSON as before.
+  const P = require('./dice-par.js');
+  const f = P.flags(process.argv.slice(2)), args = f.args, jobs = f.jobs || 6;
+  const n = +args[0] || 500, lvs = (args[1] != null ? args[1] : '0').split(',').map(Number), ws = (args[2] || '').toUpperCase().split(',');
+  const full = args[3] === 'full', all = args[4] === 'all';
   const meta = full || all ? { own: full ? M.NODES.filter((x) => x.tree !== 'pact').map((x) => x.id) : [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
+  const rows = [];
+  ws.forEach((w) => lvs.forEach((lv) => rows.push({ n, lv, w, meta })));
   const t = Date.now();
-  console.log(JSON.stringify(sim(n, 0, lv, w, meta), null, 1), (Date.now() - t) + ' ms');
+  P.run(rows, jobs).then((res) => {
+    if (rows.length === 1) console.log(JSON.stringify(res[0], null, 1), (Date.now() - t) + ' ms');
+    else P.table(rows.map((r, i) => Object.assign({ w: r.w || '-', lv: r.lv }, res[i])), Date.now() - t, jobs);
+  });
 }

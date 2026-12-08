@@ -3,16 +3,15 @@
 // Guardian after a Mage win), each class plays its first weapon. After each run it buys the cheapest box it can
 // (Common and class trees; a pick: the first of the two). Prints the runs to fill Common + all 4 class trees, then the
 // Pips a run after that and the runs a weapon tree (both branches, one side of each pick) takes at that rate.
-// Run: node tools/dice-journey.js [seeds=4] [max runs=120]
+// Run: node tools/dice-journey.js [seeds=4] [max runs=120] [--jobs N]
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 const { bot } = require('./dice-sim.js');
 
 const want = M.NODES.filter((n) => !M.WT[n.tree] && n.tree !== 'pact' && !(n.pick && M.NODES.filter((m) => m.pick === n.pick)[0] !== n));
 const wtCost = M.NODES.filter((n) => n.tree === 'fire' && !(n.pick && n.id.slice(-1) === 'y')).reduce((a, n) => a + n.cost, 0);
-const seeds = +process.argv[2] || 4, maxRuns = +process.argv[3] || 120;
-const out = [];
-for (let sd = 0; sd < seeds; sd++) {
+// One seed's climb (run on a worker thread by tools/dice-par.js).
+function journey(sd, maxRuns) {
   const st = M.blank(), lv = { won: -1, wonM: -1 };
   let full = 0, late = [];
   for (let run = 1; run <= maxRuns; run++) {
@@ -32,7 +31,17 @@ for (let sd = 0; sd < seeds; sd++) {
     if (full && late.length >= 10) break;
   }
   const lp = late.length ? late.reduce((a, b) => a + b, 0) / late.length : 0;
-  out.push({ seed: sd, runsToFill: full || ('>' + maxRuns), latePips: Math.round(lp * 10) / 10, weaponRuns: lp ? Math.round(wtCost / lp * 10) / 10 : null, earned: st.earned });
-  console.log(JSON.stringify(out[out.length - 1]));
+  return { seed: sd, runsToFill: full || ('>' + maxRuns), latePips: Math.round(lp * 10) / 10, weaponRuns: lp ? Math.round(wtCost / lp * 10) / 10 : null, earned: st.earned };
 }
-console.log('Common + class boxes to buy:', want.length, '=', want.reduce((a, n) => a + n.cost, 0), 'Pips; a weapon tree:', wtCost, 'Pips');
+module.exports = { journey };
+if (require.main === module) {
+  // v1.38.1: the seeds run on --jobs worker threads (default 6, tools/dice-par.js); lines print in seed order.
+  const P = require('./dice-par.js');
+  const f = P.flags(process.argv.slice(2)), seeds = +f.args[0] || 4, maxRuns = +f.args[1] || 120;
+  const tasks = [];
+  for (let sd = 0; sd < seeds; sd++) tasks.push({ mod: __filename, fn: 'journey', args: [sd, maxRuns] });
+  P.pool(tasks, f.jobs || 6).then((out) => {
+    out.forEach((o) => console.log(JSON.stringify(o)));
+    console.log('Common + class boxes to buy:', want.length, '=', want.reduce((a, n) => a + n.cost, 0), 'Pips; a weapon tree:', wtCost, 'Pips');
+  });
+}

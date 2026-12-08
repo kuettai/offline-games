@@ -78,6 +78,7 @@ tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + 
 tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Middle Letter and Codewords changes (not shipped)
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/dice-msim.js      Pip Climb v1.33.0 balance matrix: every weapon, empty and full tree, levels, pacts (not shipped)
+tools/dice-par.js       Pip Climb sims on worker threads (--jobs N), same numbers as one thread (not shipped)
 tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 tools/word-shots.js     screenshots of the three word games (not shipped)
 BACKLOG.md              ideas for later
@@ -335,6 +336,7 @@ uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
 
 Run from the repo root. Each game's README lists its own logic and browser tests;
 these are the shared ones.
+[tests/TESTING.md](tests/TESTING.md) has the fast, quiet commands every build should use.
 
 ```sh
 node --test --test-concurrency=1 tests/*.test.js   # every logic test, one file at a time (the timing tests need the CPU to themselves)

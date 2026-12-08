@@ -1,11 +1,9 @@
-// Pip Climb v1.32.0 tree balance: runs tools/dice-sim.js over many tree set-ups, a few processes at a time (not shipped).
-// Run: node tools/dice-wsim.js <weapons|classes> [codes=500] [levels=0,3] [jobs=6] [only=fire,sword] > out.jsonl
+// Pip Climb v1.32.0 tree balance: runs tools/dice-sim.js over many tree set-ups on worker threads (not shipped).
+// Run: node tools/dice-wsim.js <weapons|classes> [codes=500] [levels=0,3] [jobs=6] [only=fire,sword] [--jobs N] > out.jsonl
 // weapons: each weapon at each level with the full Common + class tree (the class picks: X), and its weapon tree empty,
 //   then each full branch path (tier 1 + one pick + capstone): A-X, A-Y, B-X, B-Y.
 // classes: each class with its first weapon, full Common, the class tree's tier-1 nodes only, then each class path.
 // Prints one JSON line a set-up: { kind, id, lv, path, winPct, clearPct, avgPips, avgTurns }.
-const { execFile } = require('child_process');
-const path = require('path');
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
@@ -46,27 +44,17 @@ function setups(kind, only) {
 }
 
 if (require.main === module) {
-  const kind = process.argv[2] || 'weapons', n = +process.argv[3] || 500;
-  const lvs = (process.argv[4] || '0,3').split(',').map(Number), jobs = +process.argv[5] || 6;
-  const only = process.argv[6] ? process.argv[6].split(',') : null;
+  // v1.38.1: the codes of every set-up are split over --jobs worker threads (tools/dice-par.js); lines print in set-up order.
+  const P = require('./dice-par.js');
+  const f = P.flags(process.argv.slice(2)), args = f.args, jobs = f.jobs || +args[3] || 6;
+  const kind = args[0] || 'weapons', n = +args[1] || 500;
+  const lvs = (args[2] || '0,3').split(',').map(Number);
+  const only = args[4] ? args[4].split(',') : null;
   const list = [];
   setups(kind, only).forEach((x) => lvs.forEach((lv) => list.push(Object.assign({ lv }, x))));
-  let next = 0, live = 0;
-  const sim = path.join(__dirname, 'dice-sim.js');
-  const run = () => {
-    while (live < jobs && next < list.length) {
-      const x = list[next++];
-      live++;
-      const code = `const {sim}=require(${JSON.stringify(sim)});const r=sim(${n},0,${x.lv},${JSON.stringify(LETTER[x.w || x.id])},{own:${JSON.stringify(x.own)},thr:null});` +
-        'process.stdout.write(JSON.stringify({winPct:r.winPct,clearPct:r.clearPct,avgPips:r.avgPips,avgTurns:r.avgTurns}))';
-      execFile(process.execPath, ['-e', code], { maxBuffer: 1 << 20 }, (err, stdout) => {
-        live--;
-        const r = err ? { error: String(err).slice(0, 200) } : JSON.parse(stdout);
-        console.log(JSON.stringify(Object.assign({ kind: x.kind, id: x.id, lv: x.lv, path: x.path }, r)));
-        run();
-      });
-    }
-  };
-  run();
+  P.run(list.map((x) => ({ n, lv: x.lv, w: LETTER[x.w || x.id], meta: { own: x.own, thr: null } })), jobs).then((res) => res.forEach((r, i) => {
+    const x = list[i];
+    console.log(JSON.stringify({ kind: x.kind, id: x.id, lv: x.lv, path: x.path, winPct: r.winPct, clearPct: r.clearPct, avgPips: r.avgPips, avgTurns: r.avgTurns }));
+  }));
 }
 module.exports = { setups, branch, LETTER };

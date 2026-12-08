@@ -1,5 +1,11 @@
 // Browser test for Pip Climb. Dev-only, not shipped.
-// Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-dice.js [outDir] [shotsDir]
+// Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-dice.js [outDir] [shotsDir] [--shards N] [--only id,id]
+//        [--tags tag,tag] [--changed[=base]] [--verbose] [--list]
+// v1.38.1: the checks are split into sections (SECTIONS below). The sections run in N shards (default 3), each its own
+// Node process, browser, server port (E2E_PORTS split per shard) and storage; each section starts from its own setup.
+// Quiet by default: FAIL lines (with the section), one line a shard and a total. --verbose prints every PASS line in
+// section order, as one long run did. --only runs some sections (mage, or mage:320 for one width); --tags runs the
+// sections with a tag; --changed picks the tags from what `git diff <base>` (default main) touched; --list shows the sections picked. --shards 1: one process.
 // Covers: menu card (Adventure), cover, the practice fight (drag + tap-tap, a wrong move,
 // Skip, replay from How to play), map, a fight played through the page, rewards, reload and
 // resume mid-fight, Pause, Exit + Continue, same code = same dice in a second browser, Daily,
@@ -16,21 +22,71 @@
 const path = require('path');
 const fs = require('fs');
 const net = require('net');
-const { spawn } = require('child_process');
-const { chromium } = require('playwright');
+const { spawn, execFileSync } = require('child_process');
+
+// The sections, in run order. tags: what each covers (--tags, --changed). w: runs at 390 and 320 (one shard unit each).
+// t: about how many seconds it takes (to balance the shards).
+const SECTIONS = [
+  { id: 'start', t: 27, tags: ['menu', 'cover', 'practice', 'map', 'fight', 'motion', 'reward', 'run', 'share', 'daily', 'stats'] },
+  { id: 'bossdoor', t: 2, tags: ['map'] },
+  { id: 'mapextras', t: 9, tags: ['map', 'camp', 'chest', 'elite', 'reward'] },
+  { id: 'howto', t: 2, tags: ['howto', 'practice'] },
+  { id: 'levels', t: 5, tags: ['cover', 'levels', 'artifacts', 'stats', 'save'] },
+  { id: 'thorns', t: 4, tags: ['fight', 'boss', 'stats', 'daily'] },
+  { id: 'weapons', t: 8, tags: ['cover', 'weapons', 'warrior', 'status', 'fight'] },
+  { id: 'archer', t: 20, tags: ['archer', 'howto', 'camp', 'gear'] },
+  { id: 'w320', t: 7, tags: ['320', 'fight', 'archer', 'gear'] },
+  { id: 'v125', t: 33, w: 1, tags: ['weapons', 'levels', 'reward', '320'] },
+  { id: 'mage', t: 50, w: 1, tags: ['mage'] },
+  { id: 'stats', t: 17, w: 1, tags: ['stats'] },
+  { id: 'guardian', t: 22, w: 1, tags: ['guardian'] },
+  { id: 'tree', t: 26, w: 1, tags: ['tree', 'threats', 'pips'] },
+  { id: 'traits', t: 9, w: 1, tags: ['traits', 'herbs', 'fight'] },
+  { id: 'pacts', t: 30, w: 1, tags: ['pacts', 'tree', 'weapons', 'duo'] },
+  { id: 'mapart', t: 4, tags: ['map', 'art'] },
+  { id: 'issue2', t: 7, tags: ['home', 'zoom', 'gear', 'shorttext', 'artifacts'] },
+  { id: 'herbs', t: 15, w: 1, tags: ['herbs', 'shorttext', 'howto', 'elite'] },
+  { id: 'quests', t: 14, w: 1, tags: ['quests', 'shorttext', 'pips', 'reward'] },
+  { id: 'offline', t: 3, tags: ['offline'] },
+];
+// --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
+const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'],
+  'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
+  'js/app.js': ['home', 'zoom'], 'css/common.css': ['home'] };
+const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
+  reward: /reward|offer/i, camp: /camp|\brest\b|upgrade/i, chest: /chest|\bkeys?\b/i, elite: /elite/i, howto: /howto|how to play/i,
+  levels: /level/i, artifacts: /\barts?\b|artifact/i, save: /localStorage|og\.dice\.v/i, boss: /boss/i, daily: /daily/i, weapons: /weapon/i,
+  warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
+  320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, tree: /tree|tnode|meta/i,
+  threats: /threat/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
+  shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
 
 const ROOT = path.join(__dirname, '..');
-const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-dice');
-const SHOTS = process.argv[3] || '';
+// Flags: --shards N, --only a,b, --tags a,b, --changed[=base], --verbose, --list; the rest: outDir, shotsDir.
+const OPT = { shards: 3, only: null, tags: null, changed: null, verbose: false, list: false }, POS = [];
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i], eq = a.indexOf('='), k = a.startsWith('--') ? (eq > 0 ? a.slice(2, eq) : a.slice(2)) : null;
+  const val = () => (eq > 0 ? a.slice(eq + 1) : process.argv[++i]);
+  if (k === 'shards') OPT.shards = Math.max(1, +val() || 1);
+  else if (k === 'only' || k === 'tags') OPT[k] = val().split(',').filter(Boolean);
+  else if (k === 'changed') OPT.changed = eq > 0 ? a.slice(eq + 1) : 'main';
+  else if (k === 'verbose' || k === 'list') OPT[k] = true;
+  else if (k) throw new Error('unknown flag ' + a);
+  else POS.push(a);
+}
+const OUT = POS[0] || path.join(ROOT, 'tests', 'out-dice');
+const SHOTS = POS[1] || '';
 const SHOTS31 = process.env.DICE_SHOTS31 || SHOTS;   // v1.31.0 screenshots (390 px, light) can go to their own folder
+const TSHOTS = process.env.TREE_SHOTS || SHOTS;   // TREE_SHOTS (env): the v1.29.0 tree shots (the tree and pacts sections)
 const SUB = '/' + path.basename(ROOT) + '/';
 const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
 
-let failures = 0;
+let failures = 0, UNIT = '';
 let liveServer = null;
 process.on('exit', () => { if (liveServer) try { liveServer.kill(); } catch (e) { /* gone */ } });
+// In a shard each line carries its section (the runner sorts and counts them).
 function check(ok, msg) {
-  console.log((ok ? 'PASS ' : 'FAIL ') + msg);
+  console.log((UNIT ? '@' + UNIT + '\t' : '') + (ok ? 'PASS ' : 'FAIL ') + msg);
   if (!ok) failures++;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -111,9 +167,12 @@ async function drag(page, from, to) {
   await page.mouse.up();
 }
 
-(async () => {
+// ---- one shard: the sections in E2E_UNITS (id, or id:width), in order ----
+async function worker() {
+  const { chromium } = require('playwright');
   fs.mkdirSync(OUT, { recursive: true });
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  if (TSHOTS) fs.mkdirSync(TSHOTS, { recursive: true });
   const PORT = await pickPort();
   const ORIGIN = `http://127.0.0.1:${PORT}/`;
   const BASE = ORIGIN + SUB.slice(1);
@@ -122,13 +181,34 @@ async function drag(page, from, to) {
   liveServer = server;
   for (let i = 0; i < 30; i++) { await sleep(150); try { if ((await fetch(BASE + 'sw.js')).ok) break; } catch (e) { /* not up */ } }
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: false });
-  const page = await context.newPage();
+  let context = null, page = null, s;
   const errors = [], requested = new Set();
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  context.on('request', (r) => requested.add(r.url()));
-  page.on('dialog', (d) => d.accept());
+  // The main page (390 px): a fresh context each section. setup: none (a new phone), 'cover' (practice done, light,
+  // on the cover; lv: og.dice.level.v1), 'daily' (and today's Daily started, on the map), 'offline' (the menu, cache ready).
+  const main = async (setup, lv) => {
+    if (context) await context.close().catch(() => {});
+    context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: false });
+    page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    context.on('request', (r) => requested.add(r.url()));
+    page.on('dialog', (d) => d.accept());
+    if (!setup) return;
+    await page.goto(setup === 'offline' ? BASE : GAME);
+    await page.evaluate((x) => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); if (x) localStorage.setItem('og.dice.level.v1', JSON.stringify(x)); }, lv || null);
+    if (setup === 'offline') { await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 }); return; }
+    await page.reload();
+    if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+    await page.waitForSelector('#cover.on');
+    if (setup === 'daily') { await page.click('#daily'); await page.waitForSelector('#map.on'); }
+  };
+  // The saved storage of a run just started on floor 1 (practice done), for the map art section.
+  const mapSnap = async () => {
+    await main('cover'); await page.click('#new'); await page.waitForSelector('#map.on');
+    const ls = await page.evaluate(() => JSON.stringify(localStorage));
+    await context.close(); context = null;
+    return ls;
+  };
   const S = () => page.evaluate(() => window.__dice.get());
   // Walk into room n (a tap picks it, a second tap or Go enters; one open room is picked already).
   const goTo = async (n) => { await page.click(`#fmap .node[data-n="${n}"]`); if (await page.isVisible('#map.on #go')) await page.click('#go'); };
@@ -144,6 +224,9 @@ async function drag(page, from, to) {
   const shot = async (name, full) => { if (name.includes('-dark-')) return; if (SHOTS) await sleep(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); };
   const theme = async (t) => { await page.evaluate((x) => localStorage.setItem('og.theme.v1', x), t); };
 
+  const SEC = {};
+  const sec = (id, fn) => { SEC[id] = fn; };
+  sec('start', async (SEC_W) => { await main();
   // ---- menu ----
   await page.goto(BASE);
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
@@ -219,14 +302,13 @@ async function drag(page, from, to) {
   check((await page.textContent('#tut-go')) === 'Start my run' && await page.evaluate(() => localStorage.getItem('og.dice.tut.v1')) === '1', 'practice won; marked done; Start my run');
   await page.click('#tut-go');
   await page.waitForSelector('#map.on');
-  let s = await S();
+  s = await S();
   check(/^RSN-\d{5}$/.test(s.code) && s.rules === 3 && s.floor === 1 && s.at === -1, 'the run starts on its code: ' + s.code);
   check(!(await page.evaluate(() => !!window.__dice.tut())), 'practice state gone');
 
   // ---- map ----
   check(await page.locator('#fmap .node').count() === 9 && await page.locator('#fmap .node.can').count() === 1, 'map: 9 rooms, the start one open');
   await checkMapArt(page, check, 1, '1');
-  const mapLS = await page.evaluate(() => JSON.stringify(localStorage));
   check((await page.textContent('#go')).startsWith('Fight:'), 'map button names the first fight: ' + (await page.textContent('#go')).trim());
   await sleep(2000);
   await shot('dice-2-map-light-390');
@@ -445,6 +527,8 @@ async function drag(page, from, to) {
   s = await S();
   check(s.code === today && s.daily && await page.isVisible('#daily-tag'), 'Daily starts ' + today + ' with the Daily tag');
 
+  });
+  sec('bossdoor', async (SEC_W) => { await main('daily');
   // ---- v1.19.2 the boss door: a way with too few fights is shut, the map says how many are left ----
   {
     const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && Dice.mostFrom(m, 3) === 0) return 'R-' + String(i).padStart(5, '0'); } return null; });
@@ -462,6 +546,8 @@ async function drag(page, from, to) {
     await shot('dice-2-map-gate-light-390');
     check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.enter(s, 3); }) === false, 'rules: entering a shut room is refused');
   }
+  });
+  sec('mapextras', async (SEC_W) => { await main('daily');
   // ---- a map with an elite, a chest and keys; a locked chest; the camp choice ----
   {
     const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && m.keys[2] && [3, 4].some((n) => m.types[n] === 'rest' && Dice.mostFrom(m, n) >= 1)) return 'R-' + String(i).padStart(5, '0'); } return null; });
@@ -542,6 +628,8 @@ async function drag(page, from, to) {
   await theme('dark'); await page.reload(); await page.click('#resume'); await page.click('#picks .pick >> nth=1'); await shot('dice-4-reward-dark-390');
   await theme('light');
 
+  });
+  sec('howto', async (SEC_W) => { await main('daily');
   // ---- How to play: replay the practice ----
   await page.goto(GAME);
   await page.click('#pz-cover');
@@ -556,6 +644,8 @@ async function drag(page, from, to) {
   await page.waitForSelector('#cover.on');
   check(await page.isVisible('#continue'), 'Skip goes back to the cover; the Daily run is still there');
 
+  });
+  sec('levels', async (SEC_W) => { await main('cover');
   // ---- danger levels, artifacts, an old save ----
   {
     await page.goto(GAME);
@@ -607,6 +697,8 @@ async function drag(page, from, to) {
     await page.evaluate(() => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0 })));
   }
 
+  });
+  sec('thorns', async (SEC_W) => { await main('cover', { won: 2, pick: 0 });
   // ---- v1.20.1: a Thorn Shield kill ends the fight (it froze the screen); the last boss records the run ----
   {
     await page.fill('#code-in', 'R-48213'); await page.click('#codeform button');
@@ -637,6 +729,8 @@ async function drag(page, from, to) {
     await page.click('#tocover');
   }
 
+  });
+  sec('weapons', async (SEC_W) => { await main('cover');
   // ---- v1.21.0: starting weapons (unlocks, code letter), statuses, Freeze, Long Sword+ thrown, restarts ----
   {
     const lvSet = async (won) => { await page.evaluate((w) => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: w, pick: 0 })), won); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await page.waitForSelector('#cover.on'); };
@@ -753,6 +847,8 @@ async function drag(page, from, to) {
     await page.click('#pause'); await page.click('#pz-cover');
   }
 
+  });
+  sec('archer', async (SEC_W) => { await main('cover');
   // ---- v1.23.0: the Archer (class pick, bows, Aim, Dodge, Trap, Corrode), Heavy Hilt ----
   {
     const lvSet = async (won, extra) => { await page.evaluate(([w, x]) => localStorage.setItem('og.dice.level.v1', JSON.stringify(Object.assign({ won: w, pick: 0 }, x || {}))), [won, extra]); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await page.waitForSelector('#cover.on'); };
@@ -1020,6 +1116,8 @@ async function drag(page, from, to) {
     await toCover();
   }
 
+  });
+  sec('w320', async (SEC_W) => {
   // ---- 320 px ----
   const small = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const sp = await small.newPage();
@@ -1119,8 +1217,10 @@ async function drag(page, from, to) {
   }
   await small.close();
 
+  });
+  sec('v125', async (SEC_W) => {
   // ---- v1.25.0 at 390 and 320: slim marks, Long Sword split, the weapon going +, the locked weapon, level 3 picks, levels table ----
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
@@ -1238,8 +1338,10 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('mage', async (SEC_W) => {
   // ---- v1.26.0 at 390 and 320: the Mage (unlock, cast flow, mana, Aura, staff going +, rewards), Mute ----
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
@@ -1419,8 +1521,10 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('stats', async (SEC_W) => {
   // ---- v1.27.0 Record stats: off by default; a run records when on and not when off; Stats page; export + import ----
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320, acceptDownloads: true });
     await cx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
     cx.on('request', (r) => requested.add(r.url()));
@@ -1515,8 +1619,10 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('guardian', async (SEC_W) => {
   // ---- v1.28.0 at 390 and 320: the Guardian (unlock after a Mage win, shields, Grudge meter, Thorns, Taunt, rewards, weapon +) ----
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
@@ -1609,11 +1715,11 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('tree', async (SEC_W) => {
   // ---- v1.29.0 Pips, the Hero tree, foe threats (390 and 320) ----
   // TREE_SHOTS (env): where the four v1.29.0 shots go (tree Common, a class tree, threat picker, run-end Pips) at 390.
-  const TSHOTS = process.env.TREE_SHOTS || SHOTS;
-  if (TSHOTS) fs.mkdirSync(TSHOTS, { recursive: true });
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
@@ -1842,8 +1948,10 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('traits', async (SEC_W) => {
   // ---- v1.31.0 at 390 and 320: foe guard (a small shield number), trait marks and their tip, a boss trait, Herbs, a stuck die ----
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
@@ -1913,12 +2021,14 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('pacts', async (SEC_W) => {
   // ---- v1.33.0 at 390 and 320: weapon- to base, a d4 for a Warrior, two dice on one card, a split card, a pact buy ----
   const SH133 = process.env.SHOTS133 || '';
   if (SH133) fs.mkdirSync(SH133, { recursive: true });
   const SH138 = process.env.SHOTS138 || '';   // v1.38.0 pact challenge shots (390 and 320)
   if (SH138) fs.mkdirSync(SH138, { recursive: true });
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
     let cx = await browser.newContext(opts), p = await cx.newPage();
     const hook = () => { p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept()); };
@@ -2098,6 +2208,8 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('mapart', async (SEC_W) => { const mapLS = await mapSnap();
   // ---- map art on floors 2 and 3 (and floor 1 again), 390 px ----
   {
     const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -2140,6 +2252,8 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('issue2', async (SEC_W) => {
   // ---- v1.34.0 (issue #2): home never scrolls sideways; no zoom on game boards; Pip Climb gear grid, Short text,
   // the artifact sheet, the replace step as fight cards ----
   for (const W of [390, 320]) {
@@ -2244,10 +2358,12 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('herbs', async (SEC_W) => {
   // ---- v1.35.0 at 390 and 320 (issue #3): the Herbs potion chip in a fight and on the map, an elite's heal, How to play ----
   const SH135 = process.env.SHOTS135 || '';
   if (SH135) fs.mkdirSync(SH135, { recursive: true });
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
@@ -2344,11 +2460,13 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
+  });
+  sec('quests', async (SEC_W) => {
   // ---- v1.39.0 at 390 and 320: quest lines (Torch, Ember Fan), the Pause quest list, a quest done toast, Lit, Take 5 gold,
   // the run-end gold Pips line, Short text fight cards as rows (badge in the slot, two-dice slots stacked) ----
   const SH139 = process.env.SHOTS139 || '';
   if (SH139) fs.mkdirSync(SH139, { recursive: true });
-  for (const W of [390, 320]) {
+  for (const W of SEC_W) {
     const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
@@ -2437,14 +2555,8 @@ async function drag(page, from, to) {
     await cx.close();
   }
 
-  // ---- requests ----
-  const external = [...requested].filter((u) => !u.startsWith(ORIGIN) && !u.startsWith('data:') && !u.startsWith('blob:' + ORIGIN));   // v1.27.0: Save file is a local blob
-  check(external.length === 0, '0 external requests' + (external.length ? ': ' + external.slice(0, 3) : ''));
-  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const pre = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);
-  const notPre = [...requested].filter((u) => u.startsWith(BASE) && !u.endsWith('/sw.js') && !pre.includes(u.split('?')[0]) && u.includes('/games/dice/'));
-  check(notPre.length === 0, 'every Pip Climb file is precached' + (notPre.length ? ': ' + notPre : ''));
-
+  });
+  sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();
   await context.setOffline(true);
@@ -2459,8 +2571,117 @@ async function drag(page, from, to) {
   check((await page.locator('#tray .die').count()) >= 1, 'offline: a new run starts and rolls');
   await context.setOffline(false);
 
-  check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  });
+  // ---- run the units; the requests and page errors go to the runner, which checks them over all shards ----
+  let reqDone = false;
+  const reqOut = () => {
+    if (reqDone) return;
+    reqDone = true;
+    const external = [...requested].filter((u) => !u.startsWith(ORIGIN) && !u.startsWith('data:') && !u.startsWith('blob:' + ORIGIN));   // v1.27.0: Save file is a local blob
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const pre = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);
+    const notPre = [...requested].filter((u) => u.startsWith(BASE) && !u.endsWith('/sw.js') && !pre.includes(u.split('?')[0]) && u.includes('/games/dice/'));
+    console.log('@@req\t' + JSON.stringify({ external, notPre: notPre.map((u) => u.slice(BASE.length)) }));
+  };
+  for (const u of process.env.E2E_UNITS.split(',')) {
+    const [id, w] = u.split(':'), t0 = Date.now();
+    if (id === 'offline') reqOut();   // before the server stops
+    UNIT = u;
+    try { await SEC[id](w ? [+w] : [390, 320]); } catch (e) { check(false, 'the section stopped: ' + String((e && e.message) || e).split('\n')[0]); }
+    UNIT = '';
+    if (context) { await context.close().catch(() => {}); context = null; }
+    console.log('@@time\t' + u + '\t' + (Date.now() - t0));
+  }
+  reqOut();
+  console.log('@@errors\t' + JSON.stringify(errors));
   await browser.close();
-  console.log(failures ? failures + ' FAILED' : 'ALL PASS');
-  process.exit(failures ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  server.kill();
+}
+
+// ---- the runner: pick the sections, split them over the shards, print the results in section order ----
+const UNITS = [].concat(...SECTIONS.map((x) => (x.w ? [390, 320].map((w) => ({ u: x.id + ':' + w, id: x.id, t: x.t / 2, tags: x.tags })) : [{ u: x.id, id: x.id, t: x.t, tags: x.tags }])));
+function changedTags(base) {
+  const git = (a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+  const files = git(['diff', '--name-only', base]).split('\n').filter(Boolean);
+  const tags = new Set();
+  files.forEach((f) => (FILE_TAGS[f] || []).forEach((t) => tags.add(t)));
+  const code = files.filter((f) => /^games\/dice\/(dice|dice-ui)\.js$|^games\/dice\/(dice\.css|index\.html)$/.test(f));
+  if (code.length) {
+    const lines = git(['diff', '-U0', base, '--'].concat(code)).split('\n').filter((l) => /^[+-][^+-]/.test(l));
+    for (const t in WORD_TAGS) if (lines.some((l) => WORD_TAGS[t].test(l))) tags.add(t);
+  }
+  return { files, tags: [...tags] };
+}
+function pick() {
+  let list = UNITS;
+  if (OPT.only) list = list.filter((x) => OPT.only.includes(x.u) || OPT.only.includes(x.id));
+  let tags = OPT.tags;
+  if (OPT.changed) {
+    const c = changedTags(OPT.changed);
+    tags = (tags || []).concat(c.tags);
+    console.log('--changed ' + OPT.changed + ': ' + c.files.length + ' files, tags: ' + (c.tags.join(' ') || 'none'));
+  }
+  if (tags) list = list.filter((x) => x.tags.some((t) => tags.includes(t)));
+  return list;
+}
+const mmss = (ms) => Math.floor(ms / 60000) + 'm' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') + 's';
+function runner() {
+  const list = pick();
+  if (OPT.list) { list.forEach((x) => console.log(x.u.padEnd(14) + x.tags.join(' '))); return; }
+  if (!list.length) { console.log('e2e-dice: no section picked'); process.exit(OPT.changed ? 0 : 1); }   // --changed with no tag hit: nothing to run
+  // Longest first onto the least loaded shard; each shard keeps the section order.
+  const n = Math.min(OPT.shards, list.length), shards = Array.from({ length: n }, () => ({ t: 0, units: [] }));
+  list.slice().sort((a, b) => b.t - a.t).forEach((x) => { const sh = shards.reduce((a, b) => (b.t < a.t ? b : a)); sh.t += x.t; sh.units.push(x); });
+  shards.forEach((sh) => sh.units.sort((a, b) => UNITS.indexOf(a) - UNITS.indexOf(b)));
+  // E2E_PORTS split per shard.
+  const [lo, hi] = (process.env.E2E_PORTS || '8700-8799').split('-').map(Number), span = Math.floor((hi - lo + 1) / n);
+  if (span < 2) throw new Error('E2E_PORTS ' + lo + '-' + hi + ' is too small for ' + n + ' shards');
+  const lines = {}, req = [], errs = [], t0 = Date.now();
+  list.forEach((x) => { lines[x.u] = []; });
+  const quietFail = (u, l) => { if (!OPT.verbose && l.startsWith('FAIL ')) console.log('FAIL [' + u + '] ' + l.slice(5)); };
+  const jobs = shards.map((sh, k) => new Promise((done) => {
+    const env = Object.assign({}, process.env, { E2E_UNITS: sh.units.map((x) => x.u).join(','), E2E_PORTS: (lo + k * span) + '-' + (lo + (k + 1) * span - 1) });
+    const ch = spawn(process.execPath, [__filename].concat(POS), { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let buf = '', err = '', got = false;
+    const started = Date.now();
+    ch.stdout.on('data', (d) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const l = buf.slice(0, i), tab = l.indexOf('\t');
+        buf = buf.slice(i + 1);
+        if (l.startsWith('@@req\t')) req.push(JSON.parse(l.slice(6)));
+        else if (l.startsWith('@@errors\t')) { errs.push(...JSON.parse(l.slice(9))); got = true; }
+        else if (l.startsWith('@@time\t')) { if (process.env.E2E_TIMES) console.log(l); }   // ms a section (for the t numbers above)
+        else if (l.startsWith('@') && tab > 0 && lines[l.slice(1, tab)]) { lines[l.slice(1, tab)].push(l.slice(tab + 1)); quietFail(l.slice(1, tab), l.slice(tab + 1)); }
+        else if (l.trim()) err += l + '\n';
+      }
+    });
+    ch.stderr.on('data', (d) => { err += d; });
+    ch.on('close', (code) => { sh.ms = Date.now() - started; sh.code = code; sh.ok = got; sh.err = err; done(); });
+  }));
+  Promise.all(jobs).then(() => {
+    const all = [];
+    const add = (u, l) => { all.push(l); if (!lines[u]) quietFail(u, l); };
+    list.filter((x) => x.id !== 'offline').forEach((x) => lines[x.u].forEach((l) => all.push(l)));
+    if (req.length) {
+      const ext = [].concat(...req.map((r) => r.external)), np = [...new Set([].concat(...req.map((r) => r.notPre)))];
+      add('requests', (ext.length === 0 ? 'PASS ' : 'FAIL ') + '0 external requests' + (ext.length ? ': ' + ext.slice(0, 3) : ''));
+      add('requests', (np.length === 0 ? 'PASS ' : 'FAIL ') + 'every Pip Climb file is precached' + (np.length ? ': ' + np : ''));
+    }
+    list.filter((x) => x.id === 'offline').forEach((x) => lines[x.u].forEach((l) => all.push(l)));
+    add('errors', (errs.length === 0 ? 'PASS ' : 'FAIL ') + 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+    shards.forEach((sh, k) => { if (!sh.ok) add('shard ' + (k + 1), 'FAIL shard ' + (k + 1) + ' stopped (exit ' + sh.code + '): ' + (sh.err.split('\n').find((l) => /Error|error:/.test(l)) || sh.err.trim().split('\n').pop() || '').trim()); });
+    if (OPT.verbose) all.forEach((l) => console.log(l));
+    const pass = all.filter((l) => l.startsWith('PASS ')).length, fail = all.length - pass;
+    shards.forEach((sh, k) => {
+      const ls = [].concat(...sh.units.map((x) => lines[x.u])), f = ls.filter((l) => !l.startsWith('PASS ')).length;
+      console.log('shard ' + (k + 1) + '/' + n + ': ' + (ls.length - f) + ' pass, ' + f + ' fail, ' + mmss(sh.ms) + ' (' + sh.units.map((x) => x.u).join(' ') + ')');
+    });
+    console.log('e2e-dice: ' + pass + ' pass, ' + fail + ' fail, ' + n + ' shard' + (n > 1 ? 's' : '') + ', ' + mmss(Date.now() - t0));
+    process.exit(fail ? 1 : 0);
+  });
+}
+
+if (process.env.E2E_UNITS) worker().then(() => process.exit(failures ? 1 : 0), (e) => { console.error(e); process.exit(1); });
+else runner();
