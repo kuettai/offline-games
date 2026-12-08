@@ -69,6 +69,11 @@
   D.MANA_MAX = 15;          // = D.CLASSES mage skillMax (v1.29.0: the tree adds; a fight keeps its cap as f.manaCap)
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
+  // v1.43.0 class quests (D.QUESTS): the battles each needs, and their rewards (D.WMODS knotted, kept, pride).
+  D.CQ_WINS = { knotted: 10, kept: 8, pride: 12 };
+  D.KNOT_WEAK = 1;          // Knotted Arrow (Trap quest): your first bow shot each turn also gives the foe Weak 1
+  D.KEPT_AURA = 4;          // Kept Ward (Ward quest): each fight starts with Aura 4 (under the cap)
+  D.PRIDE_GRUDGE = 3;       // Sore Pride (Taunt quest): each fight starts with Grudge 3 (under the cap)
   D.PEARL_KEEP = 5;         // Mana Pearl: mana kept for the next fight
   // v1.28.0 Guardian: Grudge (v1.30.1: +1 for each foe hit you take, +2 when it gets past your block; spent by Grudge Mace and
   // Hit Back) and Thorns (each foe hit takes them; they drop at the end of each turn). The numbers that a
@@ -324,7 +329,8 @@
     cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Deal {v}+1, through Guard' } },
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', dn: { low: true, text: 'Deal half of {v}, round down. Corrode +1' },  up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' }, up2: { add: 1, text: 'Deal half of {v} +1. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
-    trap:     { name: 'Trap', icon: 'trap', kind: 'def', need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Weak 2 (its hits deal 1 less)', 'A 2: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'], up: { need: [1, 3], lines: ['A 1: foe Weak 2 (its hits deal 1 less)', '2\u20133: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'] } },
+    // v1.43.0: Trap, Ward and Taunt are quest items (D.QUESTS Knotted Arrow, Kept Ward, Sore Pride): no + any more.
+    trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Weak 2 (its hits deal 1 less)', 'A 2: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'] },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2 now, or +1 next turn'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3 now, or +2 next turn'] } },
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
@@ -356,7 +362,7 @@
     spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, bolt: true, cost: 3, per: 2, text: 'Shock +1, deal {a}' },
     arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, bolt: true, cost: 4, per: 4, text: 'Shock +1, then hit twice for your Shock', up: { text: 'Shock +1, then hit twice for your Shock +1' } },
     hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak {a} turns: its hits deal 1 less' },
-    ward:     { name: 'Ward', icon: 'ward', kind: 'def', spell: true, cost: 4, text: '+{a} Aura' },
+    ward:     { name: 'Ward', icon: 'ward', kind: 'def', quest: true, spell: true, cost: 4, text: '+{a} Aura' },
     fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 0, all: true, full: true, per: 1, text: 'At full mana: spend it all. Deal {a}, burn 5' },
     flame:    { name: 'Fire Coat', icon: 'flameshield', kind: 'def', types: ['def', 'atk'], spell: true, cost: 3, per: 2, text: '+{a} Aura. The foe burns now. If it attacks: burn +1' },
     chill:    { name: 'Cold Hand', icon: 'chill', kind: 'def', spell: true, cost: 3, text: 'Chill +1', up: { cost: 2 } },
@@ -374,7 +380,7 @@
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', dn: { add: -1, text: 'Block {v}, then deal your block \u22121. Half of it is used up' },  up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
     // Taunt (kit): the foe's next move is an attack. A Guard, Roar, Brew or Hex turns into its first attack (no status).
     // Rests 2 turns (D.COOL): a Taunt every turn made the Guardian win 80-90% (tools/dice-sim.js).
-    taunt:    { name: 'Taunt', icon: 'taunt', kind: 'def', types: ['def', 'atk'], need: [1, 3], cool: true, sx: [1, 2], lines: ['1\u20132: the foe must attack next, Thorns +1', 'A 3: the foe must attack next, Grudge +1'], up: { need: [1, 4], add: 1, lines: ['1\u20132: the foe must attack next, Thorns +2', '3\u20134: the foe must attack next, Grudge +2'] } },
+    taunt:    { name: 'Taunt', icon: 'taunt', kind: 'def', types: ['def', 'atk'], quest: true, need: [1, 3], cool: true, sx: [1, 2], lines: ['1\u20132: the foe must attack next, Thorns +1', 'A 3: the foe must attack next, Grudge +1'] },
     // Guardian rewards (D.GPOOL, D.GRARE). Shown names after the name check: Hide Coat (design: Iron Skin, our own
     // artifact's name), Get Even (design: Spite), Hit Back (design: Retaliate).
     hide:     { name: 'Hide Coat', icon: 'hide', kind: 'def', need: 'odd', text: 'Block {v}+1, Grudge +1', up: { add: 1, text: 'Block {v}+2, Grudge +1' } },   // v1.36.0 (#4): was Buckler's twin (4-6: block +1)
@@ -1189,13 +1195,14 @@
       f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
       f.shock = 0; f.flame = 0; f.allT = 0;   // v1.30.0: Shock and Fire Coat casts (this turn), the turn of the last all-mana spell
       if (T(s, 'auraStart')) addAura(s, f, T(s, 'auraStart'));   // v1.32.0 Aura Start (class tree)
+      if (D.wmod(s, 'aura')) addAura(s, f, D.wmod(s, 'aura'));   // v1.43.0 Kept Ward (quest): under the cap
     }
     s.pearl = 0;
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
     // Unbreakable (unb: hits of the next move deal 1 at most), Heavy Plate (plate: attack cards 1 less a hit).
     if (D.hasGrudge(s)) {
       if (W(s, 'thornsMax')) f.thornsCap = D.cls('guardian').thornsMax + W(s, 'thornsMax');   // v1.32.0 Long Spikes
-      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + W(s, 'gstart') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge; v1.32.0 Rage Start
+      f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + W(s, 'gstart') + D.wmod(s, 'grudge') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge; v1.32.0 Rage Start; v1.43.0 Sore Pride
       f.thorns = 0; f.taunt = false; f.hold = false; f.keep = 0; f.unb = false;
     }
     if (has(s, 'plate')) f.plate = 1;
@@ -2244,6 +2251,9 @@
       }
       if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; weakFoe(f, W(s, 'weak10'), ev); }
     }
+    // v1.43.0 Knotted Arrow (the Trap quest): the first bow shot each turn (a Long Bow shot: its first die) also gives
+    // the foe Weak (D.WEAK_MAX at most), after the hit.
+    if (D.wmod(s, 'bweak') && f.knotT !== f.turn && f.hp > 0) { f.knotT = f.turn; weakFoe(f, D.wmod(s, 'bweak'), ev); ev[ev.length - 1].knotted = true; }
     if (n >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
   }
 
@@ -2306,6 +2316,7 @@
     r.ev.forEach(function (e) {
       if (e.k === 'grudge' && e.n > 0 && id === 'hide') out.push('Grudge +' + e.n);
       else if (e.k === 'trap' && id === 'cloak') out.push('foe Weak ' + e.n);
+      else if (e.k === 'trap' && e.knotted) out.push('foe Weak +' + e.add);   // v1.43.0 Knotted Arrow
       else if (e.k === 'furyup' && id === 'daggers') out.push('Fury +' + e.n);
       else if (e.k === 'tkeep') out.push('Thorns stop fading');
     });
@@ -2389,10 +2400,25 @@
       reward: [{ k: 'consume', gear: 'torch' }, { k: 'mod', mod: 'lit' }], done: 'Quest done: the Torch lights your {w}. Each use first breaks 2 of the foe\u2019s guard.' },
     { id: 'mastery', name: 'Bellows Mastery', item: 'Ember Fan', text: 'Bellows Mastery', goal: 'Win 8 battles holding the Ember Fan: Bellows Mastery (attacks that add burn deal 1 more a hit). The fan is used up.',
       needs: { gear: 'fan', weapon: ['fire'] }, on: { ev: 'win', count: 8 },
-      reward: [{ k: 'consume', gear: 'fan' }, { k: 'art', id: 'mastery' }], done: 'Quest done: the Ember Fan is used up; you have Bellows Mastery. Attacks that add burn deal 1 more a hit.' }
+      reward: [{ k: 'consume', gear: 'fan' }, { k: 'art', id: 'mastery' }], done: 'Quest done: the Ember Fan is used up; you have Bellows Mastery. Attacks that add burn deal 1 more a hit.' },
+    // v1.43.0 class quests: the kit's Trap, Ward and Taunt (D.CQ_WINS battles). The reward is a mod on your weapon.
+    { id: 'knotted', name: 'Knotted Arrow', item: 'Trap', text: 'Knotted Arrow', goal: 'Win ' + D.CQ_WINS.knotted + ' battles holding the Trap: Knotted Arrow (your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK + '). The Trap is used up.',
+      needs: { gear: 'trap', cls: ['archer'] }, on: { ev: 'win', count: D.CQ_WINS.knotted },
+      reward: [{ k: 'consume', gear: 'trap' }, { k: 'mod', mod: 'knotted' }], done: 'Quest done: the Trap is used up; Knotted Arrow. Your first bow shot each turn leaves the foe Weak ' + D.KNOT_WEAK + '.' },
+    { id: 'kept', name: 'Kept Ward', item: 'Ward', text: 'Kept Ward', goal: 'Win ' + D.CQ_WINS.kept + ' battles holding the Ward: Kept Ward (start each fight with Aura ' + D.KEPT_AURA + '). The Ward is used up.',
+      needs: { gear: 'ward', cls: ['mage'] }, on: { ev: 'win', count: D.CQ_WINS.kept },
+      reward: [{ k: 'consume', gear: 'ward' }, { k: 'mod', mod: 'kept' }], done: 'Quest done: the Ward is used up; Kept Ward. Each fight starts with Aura ' + D.KEPT_AURA + '.' },
+    { id: 'pride', name: 'Sore Pride', item: 'Taunt', text: 'Sore Pride', goal: 'Win ' + D.CQ_WINS.pride + ' battles holding the Taunt: Sore Pride (start each fight with Grudge ' + D.PRIDE_GRUDGE + '). The Taunt is used up.',
+      needs: { gear: 'taunt', cls: ['guardian'] }, on: { ev: 'win', count: D.CQ_WINS.pride },
+      reward: [{ k: 'consume', gear: 'taunt' }, { k: 'mod', mod: 'pride' }], done: 'Quest done: the Taunt is used up; Sore Pride. Each fight starts with Grudge ' + D.PRIDE_GRUDGE + '.' }
   ];
   // Weapon mods: brk: each use of the starting weapon first breaks this much of the foe's block (v1.42.0; was burn 1).
   D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use first breaks ' + D.LIT_BREAK + ' of the foe\u2019s guard', brk: D.LIT_BREAK } };
+  // v1.43.0 class quest mods: bweak: the first bow shot each turn gives the foe this much Weak; aura / grudge: each
+  // fight starts with this much more (the normal caps).
+  D.WMODS.knotted = { name: 'Knotted Arrow', icon: 'trap', text: 'Your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK, bweak: D.KNOT_WEAK };
+  D.WMODS.kept = { name: 'Kept Ward', icon: 'ward', text: 'Start each fight with Aura ' + D.KEPT_AURA, aura: D.KEPT_AURA };
+  D.WMODS.pride = { name: 'Sore Pride', icon: 'taunt', text: 'Start each fight with Grudge ' + D.PRIDE_GRUDGE, grudge: D.PRIDE_GRUDGE };
   D.quest = function (id) { for (var i = 0; i < D.QUESTS.length; i++) if (D.QUESTS[i].id === id) return D.QUESTS[i]; return null; };
   // This run's quest? (weapon, class; a mod needs the starting weapon in slot 1)
   D.questFor = function (s, q) {

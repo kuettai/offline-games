@@ -16,6 +16,7 @@
 // v1.31.0: foe guard (shield number), trait marks and tips, a boss trait, Herbs (half, then 1), a stuck die; 390 and 320.
 // v1.35.0: the Herbs potion chip (fight, map, pick), an elite's heal, How to play (issue #3); 390 and 320.
 // v1.39.0: quests (card line, Pause list, done toast, Lit, failed), Take 5 gold, gold Pips, Short text rows; 390 and 320.
+// v1.43.0: class quests (Trap: Knotted Arrow, Ward: Kept Ward, Taunt: Sore Pride): card line, Pause, done, chip, reward, failed.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -47,6 +48,7 @@ const SECTIONS = [
   { id: 'issue2', t: 7, tags: ['home', 'zoom', 'gear', 'shorttext', 'artifacts'] },
   { id: 'herbs', t: 15, w: 1, tags: ['herbs', 'shorttext', 'howto', 'elite'] },
   { id: 'quests', t: 14, w: 1, tags: ['quests', 'shorttext', 'pips', 'reward'] },
+  { id: 'cquests', t: 20, w: 1, tags: ['quests', 'archer', 'mage', 'guardian'] },
   { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
   { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
   { id: 'offline', t: 3, tags: ['offline'] },
@@ -2573,6 +2575,78 @@ async function worker() {
     await tapc('#pz-resign'); await tapc('#pz-ryes'); await p.waitForSelector('#over.on');
     check((await p.textContent('#ov-gpips')) === 'Gold 47 \u2192 2 Pips', W + ' px v1.39.0 run end: Gold 47 -> 2 Pips');
     await shot('v139-gold-pips', '#ov-pips');
+    await cx.close();
+  }
+
+  });
+  sec('cquests', async (SEC_W) => {
+  // ---- v1.43.0 at 390 and 320: the class quests (Archer Trap: Knotted Arrow, Mage Ward: Kept Ward, Guardian Taunt:
+  // Sore Pride): the item's quest line, Pause, the last win (toast, item used up, the weapon's chip), the reward in a
+  // fight, a failed quest ----
+  const SH143 = process.env.SHOTS143 || '';
+  if (SH143) fs.mkdirSync(SH143, { recursive: true });
+  const QS = [
+    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 10, goal: /Win 10 battles holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
+    { code: 'RMO-48213', id: 'kept', item: 'ward', name: 'Kept Ward', n: 8, goal: /Win 8 battles holding the Ward/, done: /Quest done: the Ward is used up; Kept Ward/ },
+    { code: 'RGT-48213', id: 'pride', item: 'taunt', name: 'Sore Pride', n: 12, goal: /Win 12 battles holding the Taunt/, done: /Quest done: the Taunt is used up; Sore Pride/ }];
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH143) return; await p.waitForTimeout(450); const f = path.join(SH143, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.removeItem('og.dice.short.v1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); });
+    for (const q of QS) {
+      await p.evaluate(() => localStorage.removeItem('og.dice.v2'));
+      await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      await p.fill('#code-in', q.code); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+      await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+      await vset(`s.quests = { ${q.id}: 3 }; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
+      // The item's card: its quest line.
+      const ci = (await VS()).gear.findIndex((g) => g.id === q.item);
+      const tq = await p.$eval('#gear .eq[data-c="' + ci + '"]', (e) => ({ q: (e.querySelector('.qline') || {}).textContent, a: e.getAttribute('aria-label') }));
+      check(tq.q === 'Quest 3/' + q.n && new RegExp('Quest 3/' + q.n + ': ' + q.name).test(tq.a), W + ' px v1.43.0 ' + q.item + ' card shows Quest 3/' + q.n + ': ' + JSON.stringify(tq));
+      check(await sw() <= W, W + ' px v1.43.0 ' + q.id + ': the fight with a quest line fits');
+      await shot('v143-' + q.id + '-card', '#gear');
+      // Pause: the quest, its count and goal.
+      await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+      const pq = await p.$eval('#pz-quests', (e) => ({ vis: !e.hidden, t: e.textContent }));
+      check(pq.vis && pq.t.includes(q.name) && pq.t.includes('Quest 3/' + q.n) && q.goal.test(pq.t), W + ' px v1.43.0 Pause lists ' + q.name + ': ' + pq.t);
+      await shot('v143-' + q.id + '-pause', '#pz-quests');
+      await tapc('#resume'); await p.waitForTimeout(200);
+      // The last win: a toast, the item is used up, the weapon gets the mod.
+      await vset(`s.quests = { ${q.id}: ${q.n - 1} }; s.fight.hp = 1; s.fight.burn = 1; s.fight.block = 0;`);
+      await tapc('#end'); await p.waitForSelector('#pick.on');
+      check(q.done.test(await p.textContent('#toast')) && /Quest done/.test(await p.textContent('#pk-banner')), W + ' px v1.43.0 ' + q.id + ' done: a toast and a banner chip');
+      await shot('v143-' + q.id + '-done');
+      const st = await VS();
+      check(st.quests[q.id] === 'done' && !st.gear.some((g) => g.id === q.item) && st.wmod.join() === q.id, W + ' px v1.43.0 ' + q.item + ' used up, mod ' + q.id);
+      // Next fight: the chip on the weapon and the reward.
+      await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
+      await p.waitForSelector('#fight.on');
+      const chip = await p.$eval('#gear .eq[data-c="0"] .qline.wmod', (e) => e.textContent).catch(() => '');
+      check(chip === q.name, W + ' px v1.43.0 the weapon card shows ' + q.name + ': ' + chip);
+      check(await sw() <= W, W + ' px v1.43.0 ' + q.id + ': the weapon chip fits');
+      if (q.id === 'kept') check(/Aura 4/.test(await p.textContent('#me-block-n')), W + ' px v1.43.0 Kept Ward: the fight starts with Aura 4');
+      if (q.id === 'pride') check(/^3 \//.test(await p.textContent('#me-grudge-n')), W + ' px v1.43.0 Sore Pride: the fight starts with Grudge 3');
+      if (q.id === 'knotted') {
+        await vset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }];`);
+        await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
+        const fx = await p.textContent('#foe-fx'), msg = await p.textContent('#msg');
+        check(/Weak 1/.test(fx) && /Knotted Arrow!/.test(msg), W + ' px v1.43.0 Knotted Arrow: the first shot leaves the foe Weak 1: ' + fx + ' | ' + msg);
+        await p.click('#tray .die[data-d="1"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
+        check(/Weak 1/.test(await p.textContent('#foe-fx')), W + ' px v1.43.0 Knotted Arrow: the 2nd shot this turn adds none');
+      }
+      await shot('v143-' + q.id + '-reward', '#fight');
+      // A failed quest: greyed 'Quest failed' on the item.
+      await vset(`s.gear.push({ id: '${q.item}', up: false }); s.order = null; s.wmod = []; s.quests = { ${q.id}: 'failed' };`);
+      const fq = await p.$eval('#gear .eq .qline.failed', (e) => ({ t: e.textContent, c: getComputedStyle(e).textDecorationLine })).catch(() => null);
+      check(fq && fq.t === 'Quest failed' && /line-through/.test(fq.c), W + ' px v1.43.0 ' + q.id + ': a failed quest is greyed');
+    }
     await cx.close();
   }
 

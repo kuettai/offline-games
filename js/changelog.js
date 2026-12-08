@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.42.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.43.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.43.0', date: '2026-12-08', items: [
+      'Pip Climb class quests: the Archer\u2019s Trap, the Mage\u2019s Ward and the Guardian\u2019s Taunt each have a quest now.',
+      'Pip Climb Archer: hold the Trap and win 10 battles for Knotted Arrow. Your first bow shot each turn leaves the foe Weak 1.',
+      'Pip Climb Mage: hold the Ward and win 8 battles for Kept Ward. Each fight starts with Aura 4.',
+      'Pip Climb Guardian: hold the Taunt and win 12 battles for Sore Pride. Each fight starts with Grudge 3.',
+      'Pip Climb: the quest item is used up when it is done, so its slot is free. Trap, Ward and Taunt have no + now.'
+    ] },
     { version: 'v1.42.0', date: '2026-12-08', items: [
       'Pip Climb Kindle Steel: a Lit weapon no longer burns. Each use first breaks 2 of the foe\u2019s guard, then hits.',
       'Pip Climb: no guard, nothing more. Dual Swords break 2 a use, not 2 a hit. It stacks with Oak Wedge.',

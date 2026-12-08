@@ -1047,7 +1047,7 @@
       else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
       else if (e.k === 'evade') words.push('Duck ready: one hit of the foe\u2019s next move misses.');
-      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (s.gear[c].id === 'trap' ? 'Trap! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
+      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (s.gear[c].id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');

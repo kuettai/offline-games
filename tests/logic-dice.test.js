@@ -26,7 +26,7 @@ const PINNED = [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], 
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
 // v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
 // v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
-const R3D_V125 = 1603267028, CAMP_CHANGES = [2634, 1527, 0];   // v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 3577654349, [2661, 1511, 0]).   // v1.39.0: + the Torch draws (no + now; was 1205). v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
+const R3D_V125 = 1603267028, CAMP_CHANGES = [2634, 1621, 0];   // v1.43.0: Trap has no + (a quest item; was 1527). v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 3577654349, [2661, 1511, 0]).   // v1.39.0: + the Torch draws (no + now; was 1205). v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
 // v1.31.0: guard, traits and gold changed what codes make (v1.19.1-v1.30: 2353513931, no camps 4259850370).
 // v1.33.0: offers changed (Small Die, new cards in the pools); v1.31.0-v1.32.1 were 4100265413 / 3089233482.
 const FINGERPRINT = 2624207596, FINGERPRINT_NO_CAMP = 3114486686;   // v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 521981578 / 1336255142).   // v1.39.0: camps never offer the Torch (a quest item, no +; was 3541610711). v1.35.0: the Herbs draw is Herbs+ (v1.33.0: 1192163380 / 3652671261)
@@ -1321,7 +1321,7 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
     console.log('Archer ' + b.name + ' L0: ' + r.winPct + '%');
     // v1.25.0: the bow goes + and ++ after the bosses, so every bow wins more (not tuned; see REPORT-v1.25.0.md).
     // v1.25.0 bows tuned (Short Bow no +1, Long Bow 3 dice at most): 500 codes put each bow within 10 points of the Sword.
-    assert.ok(r.winPct >= 3 && r.winPct <= 60, b.name + ': ' + r.winPct);   // v1.31.0: the game is harder (aim 15-20%); v1.35.0 boss/elite heals: 45 -> 60 (Crossbow 56.7 on 60 codes)
+    assert.ok(r.winPct >= 3 && r.winPct <= 70, b.name + ': ' + r.winPct);   // v1.43.0 Knotted Arrow (Trap quest): 60 -> 70 (Long Bow 66.7 on 60 codes). v1.31.0: the game is harder (aim 15-20%); v1.35.0 boss/elite heals: 45 -> 60 (Crossbow 56.7 on 60 codes)
   }
 });
 
@@ -1788,7 +1788,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [1429153517, 218673716], MF: [1189624364, 2116336487], MR: [90920555, 4140168898], MS: [1131018400, 469479733] };   // v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
+const MAGE_PRINT = { MO: [1732413928, 2551527269], MF: [3519808009, 443835836], MR: [2475817926, 1542394267], MS: [3966926702, 3424010543] };   // v1.43.0: Ward is a quest item, no + at camps (v1.41.0: MO [1429153517, 218673716], MF [1189624364, 2116336487], MR [90920555, 4140168898], MS [1131018400, 469479733]). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
 const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
@@ -2427,7 +2427,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [771194665, 4283523187], GS: [771194665, 4283523187], GM: [3718668747, 3170675973], GB: [3718668747, 3170675973] };   // v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
+const GUARD_PRINT = { GT: [4008255861, 3782486599], GS: [4008255861, 3782486599], GM: [1815050661, 3734927909], GB: [1815050661, 3734927909] };   // v1.43.0: Taunt is a quest item, no + at camps (v1.41.0: 771194665 / 4283523187, 3718668747 / 3170675973). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2592,9 +2592,10 @@ test('v1.28.0 Taunt: a Guard, Roar, Brew or Hex becomes the first attack (no sta
   assert.equal(D.intentText(w.fight), 'Zap 8 (Taunt)');
   const o = guardAt('RGS-48213', [1], 'orc', 1); D.place(o, 0, gi(o, 'taunt'));
   assert.equal(D.intent(o.fight).name, 'Smash');
-  // Taunt+: takes 1-4, Thorns +2.
+  // v1.43.0: Taunt is a quest item (Sore Pride): no + (an old Taunt+ plays as Taunt: a 2 gives Thorns +1).
   const u = guardAt('RGS-48213', [2]); u.gear[gi(u, 'taunt')].up = true; D.place(u, 0, gi(u, 'taunt'));
-  assert.equal(u.fight.thorns, 2);   // v1.33.0: a 1-2 (a 3-4 gives Grudge, split)
+  assert.equal(u.fight.thorns, 1);
+  assert.equal(D.card({ id: 'taunt', up: true }).name, 'Taunt');
 });
 
 test('v1.28.0 Heavy Plate: attack cards deal 1 less a hit; Thorns are not cut', () => {
@@ -4147,12 +4148,12 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 12], ['mastery', 'fan', 8]]);
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 12], ['mastery', 'fan', 8], ['knotted', 'trap', 10], ['kept', 'ward', 8], ['pride', 'taunt', 12]]);
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
   assert.deepEqual(D.newRun('R-00001').quests, {}, 'an old code: none');
-  assert.deepEqual(D.newRun('RAS-00001').quests, {}, 'the Archer has no quest item');
+  assert.deepEqual(D.newRun('RAS-00001').quests, { knotted: 0 }, 'v1.43.0: the Archer\u2019s Trap');
   // The count: 11 wins, then the 12th pays (any kind of battle).
   const s = D.newRun('RSN-48213');
   for (let k = 1; k <= 11; k++) { winOne(s); assert.equal(s.quests.kindle, k); }
@@ -4498,4 +4499,126 @@ test('v1.41.0 bot: uses the Sly Die in most fights that have it', () => {
     if (f.slyUsed) used++;
   }
   assert.ok(used >= 20, 'used in ' + used + ' of 30 first fights');
+});
+
+// ---- v1.43.0: class quests (Trap: Knotted Arrow, Ward: Kept Ward, Taunt: Sore Pride) ----
+// Win a battle with any class: the foe at 1 health burns out at the end of the turn.
+function winAny(s) {
+  if (s.phase !== 'fight') { s.phase = 'map'; s.at = -1; D.enter(s, 0); }
+  s.fight.hp = 1; s.fight.burn = 1; s.fight.block = 0;
+  D.endTurn(s);
+  if (s.phase === 'reward') D.take(s, -1);
+  s.phase = 'map'; s.at = -1; s.floor = 1; s.cleared = [[], [], []];
+}
+const CQ = [['RASN-48213', 'knotted', 'trap', 10], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
+test('v1.43.0 class quests: the kit item starts it; count, reward at N, item used up; fail on a swap; save and load', () => {
+  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [10, 8, 12]);
+  for (const [code, id, item, n] of CQ) {
+    const s = D.newRun(code);
+    assert.deepEqual(s.quests, { [id]: 0 }, code);
+    for (let k = 1; k < n; k++) { winAny(s); assert.equal(s.quests[id], k, code + ' ' + k); }
+    assert.match(D.cardText(s.gear[gi(s, item)], null, s), new RegExp('Quest ' + (n - 1) + '/' + n + ': '));
+    assert.deepEqual(D.questList(s).map((x) => [x.q.id, x.state, x.n, x.of]), [[id, 'open', n - 1, n]]);
+    const back = D.restore(clone(s));
+    assert.equal(back.quests[id], n - 1, 'save and load keep the count');
+    winAny(s);
+    assert.equal(s.quests[id], 'done', code);
+    assert.equal(gi(s, item), -1, 'the item is used up (slot freed)');
+    assert.deepEqual(s.wmod, [id]);
+    assert.equal(D.questList(s)[0].state, 'done');
+    assert.ok(D.cardText(s.gear[0], null, s).includes(D.WMODS[id].name + ': '), 'the weapon shows the mod');
+    assert.deepEqual(D.restore(clone(s)).wmod, [id], 'save and load keep the reward');
+    // Fail: the item dropped for a new card before N wins; it cannot start again.
+    const f = D.newRun(code);
+    winAny(f); winAny(f);
+    while (f.gear.length < D.MAX_GEAR) f.gear.push({ id: 'herbs', up: false });
+    f.order = D.gearOrder(f);
+    f.phase = 'reward'; f.offer = [{ t: 'gear', id: 'fieldkit' }];
+    assert.ok(D.take(f, 0, gi(f, item)), code);
+    assert.equal(f.quests[id], 'failed');
+    for (let k = 0; k < n; k++) winAny(f);
+    assert.equal(f.quests[id], 'failed', 'it cannot start again');
+    assert.deepEqual(f.wmod, []);
+  }
+  // Other classes never get them.
+  const w = D.newRun('RSN-48213'); w.gear.push({ id: 'trap', up: false }, { id: 'taunt', up: false }); D.questCheck(w);
+  assert.deepEqual(w.quests, { kindle: 0 });
+  // A save with an unknown mod drops it; the new ones load.
+  const b = D.newRun('RGT-48213'); b.wmod = ['pride', 'zz'];
+  assert.deepEqual(D.restore(clone(b)).wmod, ['pride']);
+});
+test('v1.43.0 quest items have no +: Trap, Ward, Taunt never upgraded (camps, old saves)', () => {
+  for (const id of ['trap', 'ward', 'taunt']) {
+    assert.ok(D.CARDS[id].quest, id);
+    assert.equal(D.card({ id, up: true }).name, D.CARDS[id].name, id + ': no +');
+    assert.equal(D.upLv({ id, up: true }), 0);
+  }
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  try {
+    for (const p of ['ASN', 'MO', 'GT']) for (let i = 0; i < 120; i++) {
+      const code = 'R' + p + '-' + String(i * 37).padStart(5, '0'), m = D.floorMap(D.parseCode(code).seed, 1, 0);
+      for (let k = 1; k < m.boss; k++) {
+        if (m.types[k] !== 'rest') continue;
+        const r = D.newRun(code); r.gold = 99; r.at = parentOf(r, k); D.enter(r, k);
+        assert.ok(!r.offer.some((o) => o.t === 'up' && ['trap', 'ward', 'taunt'].includes(o.id)), code);
+      }
+    }
+  } finally { D.GATE = G; }
+  const o = D.newRun('RASN-48213'); o.gear[gi(o, 'trap')].up = true;
+  assert.equal(D.restore(clone(o)).gear[gi(o, 'trap')].up, false, 'an old Trap+ loads plain');
+});
+test('v1.43.0 Knotted Arrow: the first bow shot each turn also gives the foe Weak 1 (cap 6); a Long Bow shot once', () => {
+  const s = fightAt('RASN-48213', [3, 4]); s.wmod = ['knotted'];
+  const ev = D.place(s, 0, 0).ev;
+  assert.equal(s.fight.fweak, 1);
+  assert.ok(ev.some((e) => e.k === 'trap' && e.knotted && e.add === 1));
+  assert.equal(s.fight.hp, 96, 'the hit lands first, before the Weak');
+  D.place(s, 1, 0);
+  assert.equal(s.fight.fweak, 1, 'the 2nd shot this turn: no more');
+  s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }];
+  D.place(s, 0, 0); assert.equal(s.fight.fweak, 2, 'next turn: again');
+  s.fight.turn++; s.fight.uses = {}; s.fight.fweak = 6; s.fight.dice = [{ v: 2, on: -1 }];
+  D.place(s, 0, 0); assert.equal(s.fight.fweak, D.WEAK_MAX, 'cap 6');
+  const n = fightAt('RASN-48213', [3]); D.place(n, 0, 0); assert.equal(n.fight.fweak, 0, 'no mod: no Weak');
+  const l = fightAt('RALN-48213', [3, 4, 5]); l.wmod = ['knotted'];
+  for (const d of [0, 1, 2]) D.place(l, d, 0);
+  assert.equal(l.fight.fweak, 1, 'a Long Bow shot of 3 dice: Weak 1');
+  const p = fightAt('RASN-48213', [3]); p.wmod = ['knotted'];
+  assert.match(D.preview(p, 0, 0), /foe Weak \+1/);
+});
+test('v1.43.0 Kept Ward: each fight starts with Aura 4, with Aura Start, under the cap (Still Mind 18)', () => {
+  const s = plain(D.newRun('RMO-48213')); s.wmod = ['kept']; D.enter(s, 0);
+  assert.equal(s.fight.aura, D.KEPT_AURA);
+  const t = M.apply(plain(D.newRun('RMO-48213')), ['m-as']); t.wmod = ['kept']; D.enter(t, 0);
+  assert.equal(t.fight.aura, 7, 'Aura Start 3 + 4');
+  const was = D.WMODS.kept.aura;
+  try {
+    D.WMODS.kept.aura = 30;
+    const c = plain(D.newRun('RMO-48213')); c.wmod = ['kept']; D.enter(c, 0); assert.equal(c.fight.aura, 12, 'cap 12');
+    const m = plain(D.newRun('RMO-48213')); m.wmod = ['kept']; m.arts = ['calm']; D.enter(m, 0); assert.equal(m.fight.aura, 18, 'Still Mind 18');
+  } finally { D.WMODS.kept.aura = was; }
+  const n = plain(D.newRun('RMO-48213')); D.enter(n, 0); assert.equal(n.fight.aura, 0, 'no mod: 0');
+});
+test('v1.43.0 Sore Pride: each fight starts with Grudge 3, under the cap; Old Scar carry adds on top', () => {
+  const s = plain(D.newRun('RGT-48213')); s.wmod = ['pride']; D.enter(s, 0);
+  assert.equal(s.fight.grudge, D.PRIDE_GRUDGE);
+  const t = M.apply(plain(D.newRun('RGT-48213')), ['g-start']); t.wmod = ['pride']; D.enter(t, 0);
+  assert.equal(t.fight.grudge, 4, 'Old Grudge 1 + 3');
+  const o = plain(D.newRun('RGT-48213')); o.wmod = ['pride']; o.arts = ['heart']; o.scar = 5; D.enter(o, 0);
+  assert.equal(o.fight.grudge, 8, 'Old Scar 5 + 3');
+  const c = plain(D.newRun('RGT-48213')); c.wmod = ['pride']; c.arts = ['heart']; c.scar = 14; D.enter(c, 0);
+  assert.equal(c.fight.grudge, D.SCAR_MAX, 'capped at 15');
+  const was = D.WMODS.pride.grudge;
+  try { D.WMODS.pride.grudge = 30; const m = plain(D.newRun('RGT-48213')); m.wmod = ['pride']; D.enter(m, 0); assert.equal(m.fight.grudge, 10, 'cap 10'); } finally { D.WMODS.pride.grudge = was; }
+});
+test('v1.43.0 bot: keeps the quest items (meta.swap) and finishes the class quests', () => {
+  const done = { knotted: 0, kept: 0, pride: 0 };
+  for (const [w, id, item] of [['ASN', 'knotted', 'trap'], ['MO', 'kept', 'ward'], ['GT', 'pride', 'taunt']]) {
+    for (let i = 0; i < 10; i++) {
+      const r = bot('R' + w + '-' + String(i).padStart(5, '0'), { own: [], thr: null, swap: true });
+      if (r.s.quests[id] === 'done') done[id]++;
+      assert.ok(!r.drops[item], item + ' kept while its quest is open');
+    }
+  }
+  assert.ok(done.knotted >= 3 && done.kept >= 5 && done.pride >= 3, JSON.stringify(done));
 });

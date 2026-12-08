@@ -468,6 +468,20 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   each hit; a two-dice card: on its 2nd die). No block: nothing. `f.guard` is not touched, so nothing carries over. Oak
   Wedge cuts the guard first. The Torch quest is `D.KINDLE_WINS` 12 wins (was 8: Warrior empty L3 9.8% -> 4.5%,
   REPORT-v1.42.0.md). Bot: no new code (its look-ahead plays the engine, so the break shows in the hits). Names kept.
+- **v1.43.0** class quests (`D.QUESTS` rows `knotted`, `kept`, `pride`; `needs.cls`; counts `D.CQ_WINS`):
+  - Archer, Trap (kit), 10 wins -> **Knotted Arrow** (`D.WMODS.knotted`, `bweak` `D.KNOT_WEAK` 1): the first bow shot each
+    turn (`f.knotT`; a Long Bow shot once, on its first die) also gives the foe Weak 1 after the hit (`weakFoe`, `D.WEAK_MAX`
+    6; event `trap` with `knotted`, words 'Knotted Arrow!', preview 'foe Weak +1').
+  - Mage, Ward (every well's kit), 8 wins -> **Kept Ward** (`kept`, `aura` `D.KEPT_AURA` 4): each fight starts with Aura 4
+    (`addAura` after Aura Start: the cap 12, Still Mind 18).
+  - Guardian, Taunt (kit), 12 wins -> **Sore Pride** (`pride`, `grudge` `D.PRIDE_GRUDGE` 3): each fight starts with Grudge 3
+    (in the `addGrudge` sum with Old Grudge, Rage Start and Old Scar's carry: the cap 10, Old Scar 15).
+  - Each item is used up when done (`consume`, slot freed). The rewards are weapon mods (`s.wmod`, saved; the chip on the
+    weapon card). Trap, Ward and Taunt are quest items (`CARDS[id].quest`): no + (their `up` is gone; an old + loads plain),
+    so camps never offer them. Counts: 8 each broke the empty L3 rule for the Archer (5.0) and the Guardian (8.0), 500 codes.
+  - Names checked: Hobble Shot (Hobbling Shot: Massive Chalice, Daggerheart), Hamper Shot (Hampering Shot: Starfinder),
+    Woven Ward (a WoW raid object), Dawn Ward (a LoL ward skin), Old Feud (a SAGA scenario) dropped; Knotted Arrow, Kept
+    Ward, Sore Pride: no game clash found.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
