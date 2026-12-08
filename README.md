@@ -24,6 +24,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Minesweeper | Number grids | [games/tiptoe/README.md](games/tiptoe/README.md) | Find the hidden hazards by the numbers; every board is no-guess; square or hex, three levels, codes, daily. |
 | Nonogram | Picture puzzles | [games/nonogram/README.md](games/nonogram/README.md) | Paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15. |
 | Dot Lanes | Picture puzzles | [games/dotlanes/README.md](games/dotlanes/README.md) | Join each pair of matching dots; lanes never cross and fill every cell; 50 levels 5 × 5 to 9 × 9, one answer each, a Daily, Undo, Hint. |
+| Spot the Difference | Picture puzzles | [games/spotdiff/README.md](games/spotdiff/README.md) | Find what changed between two drawn pictures; 8 themes in two looks (Ink Sketch, Halftone Line), picture codes, a Daily, Hint. |
 | Hidden Sums | Maths puzzles | [games/hidden/README.md](games/hidden/README.md) | Fill in a long division or multiplication. |
 | Letter Sums | Maths puzzles | [games/letters/README.md](games/letters/README.md) | Crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist. |
 | Target Sums | Maths puzzles | [games/target/README.md](games/target/README.md) | Six numbers, one target: combine them with + − × ÷ to hit it exactly; Easy and Hard, codes, daily, show answer. |

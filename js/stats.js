@@ -221,6 +221,14 @@
     sums: [{ key: 'tries', label: 'Tries' }, { key: 'tacks', label: 'Tacks placed' }, { key: 'daily', label: 'Daily clears' }],
     dist: { key: 'stars', max: 3, label: 'Stars' }
   });
+  // Spot the Difference: one record per picture cleared; best time per style and for the Daily.
+  register({
+    id: 'spotdiff', name: 'Spot the Difference', href: 'games/spotdiff/',
+    fields: [{ id: 'played', label: 'Pictures cleared' }, 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'ink', label: 'Ink Sketch' }, { id: 'ht', label: 'Halftone Line' }, { id: 'daily', label: 'Daily' }],
+    sums: [{ key: 'found', label: 'Differences found' }, { key: 'wrong', label: 'Wrong taps' }, { key: 'hints', label: 'Hints used' }, { key: 'daily', label: 'Daily clears' }],
+    dist: { key: 'stars', max: 3, label: 'Stars' }
+  });
   // Roll Brick: one record per level cleared (a fall is not a loss); best = the highest level cleared.
   register({
     id: 'rollbrick', name: 'Roll Brick', href: 'games/rollbrick/',

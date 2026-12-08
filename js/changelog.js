@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.59.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.60.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.60.0', date: '2026-12-08', items: [
+      'New game: Spot the Difference (Picture puzzles). Two pictures, a few things changed. Tap each one.',
+      'Eight themes in two looks: Ink Sketch in colour, and Halftone Line in one ink, a bit harder.',
+      'A wrong tap adds 5 seconds. Hint rings where to look, for 20 seconds.',
+      'Every picture has a code like park-0123. A new Daily each day.'
+    ] },
     { version: 'v1.59.0', date: '2026-12-08', items: [
       'Pip Climb: a new artifact for every class, the Restless Die.',
       'While you hold it, a die you roll again never lands on the number it had. A d4 has 3 numbers left.',

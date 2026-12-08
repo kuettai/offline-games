@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Spot the Difference · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="spotdiff.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Spot the Difference</h1>
+    <span></span>
+  </header>
+  <main class="sd" id="sd">
+    <div class="top">
+      <div class="score name"><small id="style-name">Ink Sketch</small><b id="lv">Kitchen</b><span class="tag" id="daily-tag" hidden>Daily</span></div>
+      <div class="score"><small>Found</small><b id="found">0/0</b></div>
+      <div class="score"><small>Time</small><b id="time">00:00</b></div>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="board-wrap no-zoom" id="wrap">
+      <div class="pair" id="pair"></div>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
+        <h2 id="pn-title">Spot the Difference</h2>
+        <p class="stars" id="pn-stars" aria-hidden="true"></p>
+        <p id="pn-text"></p>
+        <div class="pn-row">
+          <button id="go" class="btn primary" type="button"><span id="go-label">Start</span></button>
+          <button id="again" class="btn" type="button" hidden>Play again</button>
+        </div>
+      </div>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="picks">
+      <button class="btn" id="hint" type="button" title="Show where to look (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> Hint <span class="muted">+20 s</span></button>
+      <button class="btn" id="daily" type="button"><span class="tag">Daily</span> <span id="daily-day"></span> <span id="daily-done" class="muted"></span></button>
+    </div>
+    <details class="levels" id="levels">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> Pictures <span class="muted" id="levels-sum"></span></summary>
+      <div id="themes"></div>
+      <form class="code-row" id="code-form" autocomplete="off">
+        <label for="code-in">Play a code</label>
+        <input id="code-in" type="text" inputmode="text" placeholder="park-0123" maxlength="16" spellcheck="false" autocapitalize="off">
+        <button class="btn" type="submit">Play</button>
+        <span class="muted" id="code-msg" aria-live="polite"></span>
+      </form>
+    </details>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>The two pictures are almost the same. Find each thing that is different and tap it, in either picture.</p>
+        <p>A found difference gets a circle in both pictures. Something can be gone, moved, a new colour, a new size or flipped. A moved thing counts once: tap either spot.</p>
+        <p>A tap where nothing changed adds 5 seconds. <b>Hint</b> rings a part of the picture to look in, and adds 20 seconds.</p>
+        <p><b>Ink Sketch</b> pictures are in colour, with 5 to 7 differences. <b>Halftone Line</b> pictures are one ink and dot shades, with 5 or 6 smaller differences: a bit harder.</p>
+        <p class="muted">Finish within par for 3 stars, within twice par for 2. Each theme has 9999 pictures, played in order; a code such as park-0123 opens any one. There is a new Daily each day. Pause hides the pictures.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: H hint, P pauses, Esc resumes.</p>
+  </main>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <svg width="0" height="0" class="sd-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="sd-htl" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" class="ht-paper"/>
+        <circle cx="1.5" cy="1.5" r=".62" class="ht-ink"/><circle cx="4.6" cy="1.3" r=".62" class="ht-ink"/>
+        <circle cx="1.3" cy="4.6" r=".62" class="ht-ink"/><circle cx="4.5" cy="4.5" r=".62" class="ht-ink"/>
+      </pattern>
+      <pattern id="sd-htm" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" class="ht-paper"/>
+        <circle cx="1.5" cy="1.5" r="1.05" class="ht-ink"/><circle cx="4.6" cy="1.3" r="1.05" class="ht-ink"/>
+        <circle cx="1.3" cy="4.6" r="1.05" class="ht-ink"/><circle cx="4.5" cy="4.5" r="1.05" class="ht-ink"/>
+      </pattern>
+      <filter id="sd-wob" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="1" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/vendor/rough.min.js"></script>
+  <script src="spotdiff.js"></script>
+  <script src="spotdiff-art.js"></script>
+  <script src="spotdiff-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
