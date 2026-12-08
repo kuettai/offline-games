@@ -221,6 +221,14 @@
     sums: [{ key: 'tries', label: 'Tries' }, { key: 'tacks', label: 'Tacks placed' }, { key: 'daily', label: 'Daily clears' }],
     dist: { key: 'stars', max: 3, label: 'Stars' }
   });
+  // Roll Brick: one record per level cleared (a fall is not a loss); best = the highest level cleared.
+  register({
+    id: 'rollbrick', name: 'Roll Brick', href: 'games/rollbrick/',
+    fields: [{ id: 'played', label: 'Levels cleared' }, 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'all', label: 'Highest level cleared' }],
+    sums: [{ key: 'moves', label: 'Moves' }, { key: 'falls', label: 'Falls' }, { key: 'daily', label: 'Daily clears' }],
+    dist: { key: 'stars', max: 3, label: 'Stars' }
+  });
   register({
     id: 'xiangqi', name: 'Chinese Chess', href: 'games/xiangqi/',
     fields: ['played'],

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.52.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.53.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.53.0', date: '2026-12-08', items: [
+      'New game: Roll Brick (Quick play). Tip the brick and stand it up on the hole.',
+      'If any part of it goes off the floor, it falls. Undo takes it back.',
+      'Later levels add cracked tiles, switches and bridges, one idea at a time.',
+      '60 levels and a Daily. Finish in par for 3 stars.'
+    ] },
     { version: 'v1.52.0', date: '2026-12-08', items: [
       'New game: Mancala (Two players). Sow seeds round the board to fill your store.',
       'Last seed in your store: go again. Last seed in an empty pit on your side: take the seeds across.',
