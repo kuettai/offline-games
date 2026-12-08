@@ -1845,7 +1845,7 @@
       // Two hits for the die (Oiled Edge adds 1 to the first); Weak takes 1 off each.
       // v1.32.0 Triple Cut (tree): a low die hits three times.
       var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v + (wo && W(s, 'keen') && v <= W(s, 'keen') ? 1 : 0)), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
-      ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3 });
+      ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3, parts: x3 > 2 ? [d1, d2, d3] : [d1, d2] });   // v1.56.1 parts: each hit, for D.preview (#13)
       if (x3 * v + edge >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
       if (wo && W(s, 'dlowBlk') && v <= W(s, 'dlowAt')) ev.push({ k: 'block', n: addBlock(s, f, W(s, 'dlowBlk')), total: f.pBlock });   // v1.56.0 Low Guard (was the + : a 1-3 blocks D.DUAL_BLK)
     }
@@ -1907,7 +1907,7 @@
     } else if (id === 'net') { f.stun = true; ev.push({ k: 'stun' }); }
     else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 12) });
     else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 1 + cd.add) }); }
-    else if (id === 'quick') { var q1 = hitFoe(f, v + D.TUNE.quick), q2 = hitFoe(f, v + D.TUNE.quick); ev.push({ k: 'dmg', n: q1 + q2, hits: 2 }); }
+    else if (id === 'quick') { var q1 = hitFoe(f, v + D.TUNE.quick), q2 = hitFoe(f, v + D.TUNE.quick); ev.push({ k: 'dmg', n: q1 + q2, hits: 2, parts: [q1, q2] }); }
     else if (id === 'cloak') { var ck = addBlock(s, f, v + D.TUNE.cloak); ev.push({ k: 'block', n: ck, total: f.pBlock }); weakFoe(f, 1, ev); }
     else if (id === 'firearrow') { ev.push({ k: 'dmg', n: hitFoe(f, Math.ceil(v / 2) + D.TUNE.fire) }); arrowBurn(f, 2 + cd.add, ev); }
     else if (id === 'mark') { f.markX = true; ev.push({ k: 'mark', x: true }); }
@@ -2421,7 +2421,18 @@
       else if (e.k === 'mana') out0.push('Mana +' + e.n + (e.mute ? ' (Mute: half)' : '') + (e.n < e.got ? ' (15 at most)' : ''));
     });
     var out = out0, cr = c0 > 0 ? ' (Corrode +' + c0 + ')' : '';
-    if (id === 'dual') out.push(v + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
+    // v1.56.1 (#13): Dual Swords and Quick Shot show each real hit ('1 \u00d73 = 3', '2 +1, 2, 2 = 7'): the die (Quick: +3)
+    // and what each hit adds (Edge, Keen, Corrode, Fury...; Weak is said once), then any extra hit, then the total.
+    var multi = null;
+    r.ev.forEach(function (e) { if (!multi && e.k === 'dmg' && e.parts) multi = e; });
+    if (multi && (id === 'dual' || id === 'quick')) {
+      var base = v + (id === 'quick' ? D.TUNE.quick : 0), hs = multi.parts.map(function (n) {
+        var k = n - base + (weak ? 1 : 0);
+        return k ? base + (k > 0 ? ' +' : ' \u2212') + Math.abs(k) : String(base);
+      }), sx = hs.every(function (h) { return h === hs[0]; }) ? (hs[0].indexOf(' ') > 0 ? '(' + hs[0] + ')' : hs[0]) + ' \u00d7' + hs.length : hs.join(', ');
+      r.ev.forEach(function (e) { if (e.k === 'dmg' && e !== multi && e.n) sx += ' +' + e.n; });
+      out.push(sx + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
+    }
     else if (shot && shot.lb > 1) {
       // '6 +1 +1 = 8': the first die's hit, then +1 (+: +2) for each more die.
       var head = shot.shot - (shot.lb - 1) * shot.plus, parts = [String(head)];
@@ -2438,7 +2449,6 @@
     else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
-    else if (id === 'quick') out.push((v + D.TUNE.quick) + ' \u00d72' + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
     else if (id === 'trap') out.push('Foe Weak ' + f.fweak);
     else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : '') + cr);

@@ -998,7 +998,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   // Dual Swords: 1-4, two hits; + a 1-3 also blocks 2.
   let s = fightAt('RD-48213', [5, 3]);
   assert.ok(D.why(s, 0, 0));
-  assert.deepEqual(D.place(s, 1, 0).ev, [{ k: 'dmg', n: 6, hits: 2 }]);
+  assert.deepEqual(D.place(s, 1, 0).ev, [{ k: 'dmg', n: 6, hits: 2, parts: [3, 3] }]);
   s = fightAt('RD-48213', [3]); s.gear[0].up = true;
   const pb = s.fight.pBlock;
   D.place(s, 0, 0);
@@ -4752,4 +4752,56 @@ test('v1.56.0 bot: picks a path by look-ahead (both get picked), or the one it i
   assert.equal(r.pathN, 16); assert.ok(r.pathA > 0 && r.pathA < 16, 'both paths picked: A ' + r.pathA);
   const b = bot('R3SN-00003', { own: full, thr: null, path: 'B' });
   assert.equal(b.path, 'B'); assert.equal(b.s.gear[0].path, 'B');
+});
+
+// ---- v1.56.1 (issue #13): the Dual Swords preview shows the real hits (Triple Cut: three) and its total is what D.place deals ----
+test('v1.56.1 #13 Dual Swords preview: each real hit (Triple Cut, Edge, Keen, Weak, Torch, Kindle Steel); total = damage dealt', () => {
+  // A Dual Swords fight (the Warrior kit holds the Torch); o: tree (wt), path, artifacts, Lit, foe guard, statuses.
+  const mk = (v, o = {}) => {
+    const s = p144('dual', o.path || null, o.up || false, [v]);
+    if (!o.path) delete s.gear[0].path;
+    if (o.wt) s.wt = o.wt;
+    s.arts = o.arts || [];
+    if (o.lit) s.wmod = ['lit'];
+    if (o.quest) s.quests = { kindle: 3 };
+    if (o.guard) { s.fight.guard = o.guard; s.fight.block = o.guard; }
+    Object.assign(s.fight, o.f || {});
+    return s;
+  };
+  const tri = { tri: 2 };
+  const SETUPS = [
+    ['plain', {}], ['Triple Cut', { wt: tri }], ['Triple Cut + Edge', { wt: tri, arts: ['edge'] }],
+    ['Keen Pair', { path: 'A', up: true }], ['Keen Pair++', { path: 'A', up: 2 }], ['Triple Cut + Keen + Edge', { wt: tri, path: 'A', up: true, arts: ['edge'] }],
+    ['Low Guard', { path: 'B', up: true }], ['Weak', { f: { weak: 2 } }], ['Triple Cut + Weak', { wt: tri, f: { weak: 1 } }],
+    ['Fury', { wt: tri, f: { fury: 2, furyOk: true } }], ['Corrode', { wt: tri, f: { corrode: 1 } }],
+    ['Torch held, quest open', { wt: tri, quest: true }], ['Torch burning the foe', { wt: tri, f: { burn: 2, torchB: 2 } }],
+    ['Kindle Steel, guard 0', { wt: tri, lit: true }], ['Kindle Steel, guard 2', { wt: tri, lit: true, guard: 2 }], ['Kindle Steel + Edge, guard 1', { wt: tri, lit: true, arts: ['edge'], guard: 1 }]
+  ];
+  assert.ok(gi(mk(1), 'torch') > 0, 'the Torch is held');
+  let n = 0;
+  SETUPS.forEach(([name, o]) => [1, 2, 3, 4].forEach((v) => {
+    const s = mk(v, o), p = D.preview(s, 0, 0);
+    if (!p) return;   // the die does not fit this card
+    const r = D.place(s, 0, 0); assert.ok(r.ok, name + ' ' + v);
+    const dealt = 99 - s.fight.hp, hits = r.ev.find((e) => e.parts).parts.length, m = p.match(/= (\d+)/);
+    assert.ok(m, name + ' ' + v + ': ' + p);
+    assert.equal(Number(m[1]), dealt, name + ' ' + v + ': ' + p);
+    assert.equal(hits, o.wt && v <= 2 ? 3 : 2, name + ' ' + v + ' hits');
+    assert.ok(hits === 3 ? !/\u00d72/.test(p) : !/\u00d73/.test(p), name + ' ' + v + ': ' + p);
+    n++;
+  }));
+  assert.ok(n >= 60, n + ' checks');
+  // The words for a 1 and a 2 with Triple Cut (were '1 \u00d72 = 3', '2 \u00d72 = 6', '2 \u00d72 = 7').
+  assert.equal(D.preview(mk(1, { wt: tri }), 0, 0), '1 \u00d73 = 3');
+  assert.equal(D.preview(mk(2, { wt: tri }), 0, 0), '2 \u00d73 = 6');
+  assert.equal(D.preview(mk(2, { wt: tri, arts: ['edge'] }), 0, 0), '2 +1, 2, 2 = 7');
+  assert.equal(D.preview(mk(2, { wt: tri, f: { weak: 1 } }), 0, 0), '2 \u00d73, Weak \u22121 each = 3');
+  assert.equal(D.preview(mk(2, { path: 'A', up: true }), 0, 0), '2, 2 +1 = 5');
+  assert.equal(D.preview(mk(4), 0, 0), '4 \u00d72 = 8');
+  assert.equal(D.preview(mk(2, { wt: tri, lit: true, guard: 2 }), 0, 0), '2 \u00d73 = 6');
+  assert.equal(D.preview(mk(2, { wt: tri, f: { corrode: 1 } }), 0, 0), '(2 +1) \u00d73 = 9');
+  // Quick Shot (two hits of the die +3) the same way.
+  const q = fightAt('RDN-48213', [2]); q.gear.push({ id: 'quick', up: false }); q.fight.fury = 2; q.fight.furyOk = true;
+  const qp = D.preview(q, 0, gi(q, 'quick')); D.place(q, 0, gi(q, 'quick'));
+  assert.equal(Number(qp.match(/= (\d+)/)[1]), 99 - q.fight.hp, qp);
 });

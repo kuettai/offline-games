@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.56.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.56.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.56.1', date: '2026-12-08', items: [
+      'Pip Climb fix: the Dual Swords damage hint now shows each hit. With Triple Cut, a 1 shows 1 \u00d73 = 3.',
+      'Pip Climb fix: bonus hits show too, like 2 +1, 2, 2 = 7. Quick Shot shows its hits the same way.'
+    ] },
     { version: 'v1.56.0', date: '2026-12-08', items: [
       'Pip Climb weapon paths: the boss that makes your weapon + now shows two cards. Pick one path for the run.',
       'Pip Climb: Path A follows the first branch of the weapon\u2019s tree, Path B the second. ++ adds to the same path.',

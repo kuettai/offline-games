@@ -519,6 +519,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   - Names checked (dropped: Two Swings, Heavy Edge, Far Throw, Firm Stance, Hungry Flame, Flame Edge, Bounce Shot,
     Quick Step, Heavy Draw, Snare Shot, Bleeding Bolt, Acid Drip, Numbing Dart, Taproot, Frost Seed, Kindling, Heat
     Shield, Frostbite, Rune Store, Blood Spark, Shove Back, Pile On and others: REPORT-v1.56.0.md).
+- **v1.56.1** fix (issue #13): the Dual Swords and Quick Shot previews (`D.preview`) show each real hit, from the hit
+  event's `parts` (set by `D.place`): Triple Cut is `1 ×3 = 3`, an Edge or Keen hit `2 +1, 2, 2 = 7`, Weak said once,
+  then any extra hit; the total is what `D.place` deals (before the foe's guard, as every preview). Was always `v ×2`.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
