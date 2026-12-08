@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.48.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.49.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.49.0', date: '2026-12-08', items: [
+      'New game: Tack Wheel. Tap to fire a tack into a turning wheel.',
+      'Do not let a tack touch another one. Place them all to clear the level.',
+      '100 levels and a Daily. Later wheels speed up, slow down and turn back.',
+      'Get 3 stars by clearing a level on your first try.'
+    ] },
     { version: 'v1.48.0', date: '2026-12-08', items: [
       'New game: Suit Sort, in a new Card games group. Sort all 52 cards home, A to K by suit.',
       'Eight columns, four spare cells: a red 6 goes on a black 7. Tap a card to move it, or drag it.',

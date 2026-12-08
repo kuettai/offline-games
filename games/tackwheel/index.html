@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tack Wheel · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="tackwheel.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Tack Wheel</h1>
+    <span></span>
+  </header>
+  <main class="tw" id="tw">
+    <div class="top">
+      <div class="score"><small>Level</small><b id="lv">1</b><span class="tag" id="daily-tag" hidden>Daily</span></div>
+      <div class="score"><small>Tacks left</small><b id="left">0</b></div>
+      <div class="score"><small>Tries</small><b id="tries">1</b></div>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="board-wrap no-zoom" id="wrap">
+      <canvas id="board" role="img" aria-label="The wheel. Tap anywhere to fire a tack."></canvas>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
+        <h2 id="pn-title">Tack Wheel</h2>
+        <p class="stars" id="pn-stars" aria-hidden="true"></p>
+        <p id="pn-text"></p>
+        <div class="pn-row">
+          <button id="go" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="go-label">Start</span></button>
+          <button id="again" class="btn" type="button" hidden>Play again</button>
+        </div>
+      </div>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="picks">
+      <button class="btn wide" id="daily" type="button"><span class="tag">Daily</span> <span id="daily-day"></span> <span id="daily-done" class="muted"></span></button>
+    </div>
+    <details class="levels" id="levels">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> Levels <span class="muted" id="levels-sum"></span></summary>
+      <div class="grid" id="grid" role="group" aria-label="Levels"></div>
+    </details>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>The wheel turns. Tap anywhere to fire a tack up into it. The tack sticks where it lands and turns with the wheel.</p>
+        <p>Do not let a tack touch another tack. If it does, you try the level again. Place every tack to clear it. The number on the wheel says how many are left.</p>
+        <p>Some levels start with tacks already in. Later wheels speed up, slow down, or turn back.</p>
+        <p class="muted">Stars: clear a level on your first try for 3, within 3 tries for 2, else 1. Clear a level to open the next. There are 100 levels and a new Daily each day.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: Space fires, P pauses, Esc resumes.</p>
+  </main>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="tackwheel.js"></script>
+  <script src="tackwheel-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
