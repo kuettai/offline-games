@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.47.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.48.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.48.0', date: '2026-12-08', items: [
+      'New game: Suit Sort, in a new Card games group. Sort all 52 cards home, A to K by suit.',
+      'Eight columns, four spare cells: a red 6 goes on a black 7. Tap a card to move it, or drag it.',
+      'Runs in order move together when there is room. Safe cards go home by themselves.',
+      'Deal codes and a Daily. Every deal can be won: our solver checks each one.'
+    ] },
     { version: 'v1.47.0', date: '2026-12-08', items: [
       'New game: Tiptoe Field. Hazards hide in the field. Each number says how many touch it.',
       'Open every safe cell. Hold a cell, or use Flag, to mark a hazard.',

@@ -292,6 +292,12 @@
     levels: [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }],
     sums: [{ key: 'hints', label: 'Hints used' }]
   });
+  // Suit Sort: best time; moves = moves made in won deals.
+  register({
+    id: 'suitsort', name: 'Suit Sort', href: 'games/suitsort/',
+    fields: ['played', { id: 'won', label: 'Sorted' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'all', label: 'Best time' }]
+  });
   // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
   register({
     id: 'target', name: 'Target Sums', href: 'games/target/',
