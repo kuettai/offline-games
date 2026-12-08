@@ -1077,7 +1077,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', true, 3, 2300, 41], ['RL-12345', false, 3, 2190, 109], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 44]];   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+const PINNED_V122 = [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]];   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -4145,30 +4145,30 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
   const o = D.newRun('RSN-48213'); o.gear[gi(o, 'torch')].up = true;
   assert.equal(D.restore(clone(o)).gear[3].up, false);
 });
-test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at 8, fail on a swap, save and load', () => {
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 8], ['mastery', 'fan', 8]]);
+test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
+  // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 12], ['mastery', 'fan', 8]]);
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
   assert.deepEqual(D.newRun('R-00001').quests, {}, 'an old code: none');
   assert.deepEqual(D.newRun('RAS-00001').quests, {}, 'the Archer has no quest item');
-  // The count: 7 wins, then the 8th pays (any kind of battle).
+  // The count: 11 wins, then the 12th pays (any kind of battle).
   const s = D.newRun('RSN-48213');
-  for (let k = 1; k <= 7; k++) { winOne(s); assert.equal(s.quests.kindle, k); }
-  assert.equal(D.cardText(s.gear[gi(s, 'torch')], null, s), 'Burn 3. Quest 7/8: lights your weapon');
-  assert.deepEqual(D.questList(s).map((x) => [x.q.id, x.state, x.n, x.of]), [['kindle', 'open', 7, 8]]);
-  assert.equal(D.restore(clone(s)).quests.kindle, 7, 'save and load keep the count');
+  for (let k = 1; k <= 11; k++) { winOne(s); assert.equal(s.quests.kindle, k); }
+  assert.equal(D.cardText(s.gear[gi(s, 'torch')], null, s), 'Burn 3. Quest 11/12: lights your weapon');
+  assert.deepEqual(D.questList(s).map((x) => [x.q.id, x.state, x.n, x.of]), [['kindle', 'open', 11, 12]]);
+  assert.equal(D.restore(clone(s)).quests.kindle, 11, 'save and load keep the count');
   winOne(s);
   assert.equal(s.quests.kindle, 'done');
   assert.equal(gi(s, 'torch'), -1, 'the Torch is used up (slot freed)');
   assert.deepEqual(s.wmod, ['lit']);
-  assert.match(D.cardText(s.gear[0], null, s), /Lit: each use also gives the foe Burn 1$/);
+  assert.match(D.cardText(s.gear[0], null, s), /Lit: each use first breaks 2 of the foe\u2019s guard$/);
   assert.equal(D.questList(s)[0].state, 'done');
-  // Lit: each weapon use gives Burn 1 (the normal cap).
+  // v1.42.0: Lit gives no burn (the v1.42.0 test has the block break).
   s.phase = 'map'; s.at = -1; D.enter(s, 0);
-  s.fight.hp = s.fight.max = 99; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }];
-  const ev = D.place(s, 0, 0).ev; assert.equal(s.fight.burn, 1); assert.ok(ev.some((e) => e.k === 'burn' && e.lit));
-  s.fight.burn = 5; s.fight.uses = {}; D.place(s, 1, 0); assert.equal(s.fight.burn, 5, 'capped at 5');
+  s.fight.hp = s.fight.max = 99; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice = [{ v: 3, on: -1 }];
+  D.place(s, 0, 0); assert.equal(s.fight.burn, 0);
   // Fail: the item dropped for a new card before 8 wins.
   const f = D.newRun('RSN-48213');
   winOne(f); winOne(f);
@@ -4178,7 +4178,7 @@ test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at 8, fa
   assert.equal(f.quests.kindle, 'failed');
   assert.deepEqual(D.questList(f).map((x) => x.state), ['failed']);
   assert.equal(D.questsActive(f).length, 0);
-  for (let k = 0; k < 8; k++) winOne(f);
+  for (let k = 0; k < 12; k++) winOne(f);
   assert.equal(f.quests.kindle, 'failed', 'it cannot start again');
   assert.deepEqual(f.wmod, []);
   const g = D.newRun('RSN-48213'); g.quests.kindle = 'failed';
@@ -4255,6 +4255,55 @@ test('v1.39.0 bot: plays the quests (meta.swap never swaps an open quest item)',
     assert.ok(!r.drops.torch, 'the Torch is kept while its quest is open');
   }
   assert.ok(done >= 3, 'Kindle Steel done in ' + done + ' of 10');
+});
+
+// ---- v1.42.0: Kindle Steel's Lit breaks 2 of the foe's block a weapon use (no burn) ----
+// A Lit weapon (wcode) in a fight: the foe has this guard and block, the dice v.
+function lit42(wcode, dice, block, arts) {
+  const s = fightAt(wcode, dice);
+  s.wmod = ['lit']; s.arts = arts || [];
+  s.fight.guard = block; s.fight.block = block;
+  return s;
+}
+test('v1.42.0 Lit: each weapon use first breaks 2 of the foe\u2019s guard, then hits; no burn', () => {
+  assert.equal(D.LIT_BREAK, 2); assert.equal(D.WMODS.lit.brk, 2); assert.equal(D.WMODS.lit.burn, undefined);
+  assert.match(D.quest('kindle').goal, /^Win 12 battles holding the Torch: your weapon is Lit \(each use first breaks 2 of the foe\u2019s guard\)/);
+  assert.match(D.quest('kindle').done, /Each use first breaks 2 of the foe\u2019s guard\.$/);
+  // Guard 3, a Sword 4: 2 broken, then 4 into 1 block: 3 damage (no Lit: 1).
+  let s = lit42('RSN-48213', [4], 3);
+  const ev = D.place(s, 0, 0).ev;
+  assert.deepEqual(ev.filter((e) => e.k === 'lit'), [{ k: 'lit', n: 2, left: 1 }]);
+  assert.equal(s.fight.hp, 96); assert.equal(s.fight.block, 0); assert.equal(s.fight.burn, 0, 'no burn');
+  const n = lit42('RSN-48213', [4], 3); n.wmod = []; D.place(n, 0, 0); assert.equal(n.fight.hp, 98, 'no Lit: 1');
+  // Block 1: only 1 to break; no block: no event, the same damage as without Lit.
+  s = lit42('RSN-48213', [4], 1); assert.equal(D.place(s, 0, 0).ev.find((e) => e.k === 'lit').n, 1); assert.equal(s.fight.hp, 95);
+  s = lit42('RSN-48213', [4], 0); assert.ok(!D.place(s, 0, 0).ev.some((e) => e.k === 'lit')); assert.equal(s.fight.hp, 95, 'a 0-guard foe: no more damage');
+  // Per use, not per hit: Dual Swords (two hits) break 2 once. Guard 5, a 3: 2 more damage than without Lit, not 4.
+  const d = lit42('RDN-48213', [3], 5), d0 = lit42('RDN-48213', [3], 5); d0.wmod = [];
+  const dev = D.place(d, 0, 0).ev; D.place(d0, 0, 0);
+  assert.equal(dev.filter((e) => e.k === 'lit').length, 1);
+  assert.equal((99 - d.fight.hp) - (99 - d0.fight.hp), 2, 'Dual Swords: 2 more, not 4');
+  // A Guard move's block counts too (this turn's block), still 2 at most a use; the 2nd use breaks 2 more.
+  s = lit42('RSN-48213', [1, 1], 0); s.fight.block = 8;
+  let e1 = D.place(s, 0, 0).ev.find((e) => e.k === 'lit'); assert.deepEqual([e1.n, e1.left], [2, 6]); const b1 = s.fight.block;
+  s.fight.uses = {}; e1 = D.place(s, 1, 0).ev.find((e) => e.k === 'lit'); assert.deepEqual([e1.n, e1.left], [2, b1 - 2]);
+  // Only the weapon: another attack card breaks nothing.
+  s = lit42('RSN-48213', [6], 4); s.gear.push({ id: 'hammer', up: false });
+  assert.ok(!D.place(s, 0, gi(s, 'hammer')).ev.some((e) => e.k === 'lit'));
+  // Nothing carries over: the guard comes back whole next turn.
+  s = lit42('RSN-48213', [4], 3); s.fight.foe = 'rat'; s.fight.step = 0; s.hp = s.maxHp = 99;
+  D.place(s, 0, 0); D.endTurn(s); assert.equal(s.fight.guard, 3); assert.equal(s.fight.block, 3);
+  // With Oak Wedge (guard 1 less): a guard 3 foe has 2, and Lit breaks both: a 1 deals its 1 (no wedge: 1 block stays).
+  const ft0 = D.foeTraits;
+  D.foeTraits = () => ({ guard: 3, traits: [] });
+  try {
+    for (const [arts, left, dmg] of [[['wedge'], 0, 1], [[], 1, 0]]) {
+      const t = plain(D.newRun('RSN-48213')); t.arts = arts; t.wmod = ['lit'];
+      D.enter(t, 0); t.fight.hp = t.fight.max = 99; t.fight.dice = [{ v: 1, on: -1 }];
+      const e = D.place(t, 0, 0).ev.find((x) => x.k === 'lit');
+      assert.deepEqual([e.n, e.left, 99 - t.fight.hp], [2, left, dmg], arts.join() || 'no wedge');
+    }
+  } finally { D.foeTraits = ft0; }
 });
 
 // ---- v1.41.0: 8 artifacts (status charms, Oak Wedge, Trait Breaker, Sly Die, Snail Shell) and Bitter Crown ----

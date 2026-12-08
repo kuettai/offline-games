@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.41.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.42.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.42.0', date: '2026-12-08', items: [
+      'Pip Climb Kindle Steel: a Lit weapon no longer burns. Each use first breaks 2 of the foe\u2019s guard, then hits.',
+      'Pip Climb: no guard, nothing more. Dual Swords break 2 a use, not 2 a hit. It stacks with Oak Wedge.',
+      'Pip Climb: the Torch quest now takes 12 wins (was 8).'
+    ] },
     { version: 'v1.41.0', date: '2026-12-08', items: [
       'Pip Climb: 8 new artifacts for every class. Steady Charm, Warm Coal and Clang Bell stop Weak and Clumsy, Frozen, and Mute and Hex.',
       'Pip Climb: Catch Knot stops the first status of each fight. A \u201cblocked\u201d chip shows what a charm stopped.',

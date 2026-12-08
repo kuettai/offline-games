@@ -48,6 +48,7 @@ const SECTIONS = [
   { id: 'herbs', t: 15, w: 1, tags: ['herbs', 'shorttext', 'howto', 'elite'] },
   { id: 'quests', t: 14, w: 1, tags: ['quests', 'shorttext', 'pips', 'reward'] },
   { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
+  { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -2503,17 +2504,17 @@ async function worker() {
     await vset(`s.quests = { kindle: 3 }; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
     // The Torch card: its quest line.
     const tq = await p.$eval('#gear .eq[data-c="3"]', (e) => ({ q: (e.querySelector('.qline') || {}).textContent, a: e.getAttribute('aria-label'), h: Math.round(e.getBoundingClientRect().height) }));
-    check(tq.q === 'Quest 3/8' && /Quest 3\/8: lights your weapon/.test(tq.a), W + ' px v1.39.0 the Torch card shows Quest 3/8 (the goal for a screen reader): ' + JSON.stringify(tq));
+    check(tq.q === 'Quest 3/12' && /Quest 3\/12: lights your weapon/.test(tq.a), W + ' px v1.39.0 the Torch card shows Quest 3/12 (v1.42.0: 12 wins) (the goal for a screen reader): ' + JSON.stringify(tq));
     check(await sw() <= W, W + ' px v1.39.0 the fight with a quest line fits');
     await shot('v139-quest-card', '#gear');
     // Pause: the quest list.
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     const pq = await p.$eval('#pz-quests', (e) => ({ vis: !e.hidden, t: e.textContent }));
-    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/8/.test(pq.t) && /Win 8 battles holding the Torch/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
+    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/12/.test(pq.t) && /Win 12 battles holding the Torch/.test(pq.t) && /breaks 2 of the foe\u2019s guard/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
     await shot('v139-pause-quests', '#pz-quests');
     await tapc('#resume'); await p.waitForTimeout(200);
-    // The 8th win: a toast, the Torch is gone, the weapon is Lit.
-    await vset(`s.quests = { kindle: 7 }; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 6, on: -1 }];`);
+    // The last (12th) win: a toast, the Torch is gone, the weapon is Lit.
+    await vset(`s.quests = { kindle: 11 }; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 6, on: -1 }];`);
     await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on');
     check(/Quest done: the Torch lights your Sword-/.test(await p.textContent('#toast')) && /Quest done/.test(await p.textContent('#pk-banner')), W + ' px v1.39.0 quest done: a toast and a banner chip');
@@ -2660,6 +2661,50 @@ async function worker() {
     await tapc('#end'); await p.waitForTimeout(500);
     st = await VS();
     check(st.fight.mute === 0 && (await p.$$eval('#me-fx .st-chip', (c) => c.map((e) => e.textContent))).includes('Mute blocked'), W + ' px Clang Bell: an elite\u2019s Mute is blocked');
+    await cx.close();
+  }
+  });
+  sec('lit42', async (SEC_W) => {
+  // ---- v1.42.0 at 390 and 320: Kindle Steel's Lit breaks 2 of the foe's guard a weapon use (no burn); 12 wins ----
+  const SH142 = process.env.SHOTS142 || '';
+  if (SH142) fs.mkdirSync(SH142, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH142) return; await p.waitForTimeout(450); const f = path.join(SH142, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    // The quest done: no Torch, the Sword- Lit. A rat with guard 5, its block 5 up; a 2 on the Sword- (deals 1).
+    await vset(`s.gear = s.gear.filter((g) => g.id !== 'torch'); s.order = null; s.quests = { kindle: 'done' }; s.wmod = ['lit']; const f = s.fight; f.foe = 'rat'; f.step = 0; f.traits = []; f.guard = 5; f.block = 5; f.burn = 0; f.hp = f.max = 40; f.dice = [{ v: 2, on: -1 }, { v: 1, on: -1 }];`);
+    check(/Guard 5/.test(await p.textContent('#foe-fx')), W + ' px v1.42.0 the foe shows Guard 5');
+    await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(300);
+    let st = await VS();
+    const msg = await p.textContent('#msg');
+    check(/Lit: 2 guard broken, 3 left\./.test(msg), W + ' px v1.42.0 the words: Lit breaks 2 (then the hit takes 1): ' + msg);
+    check(st.fight.block === 2 && st.fight.hp === 40 && st.fight.burn === 0 && st.fight.guard === 5, W + ' px v1.42.0 block 5 - 2 - 1 = 2, no burn, the guard stays 5: ' + JSON.stringify([st.fight.block, st.fight.hp, st.fight.burn, st.fight.guard]));
+    check(/Guard 2/.test(await p.textContent('#foe-fx')) && !/Burn/.test(await p.textContent('#foe-fx')), W + ' px v1.42.0 the foe chip: Guard 2, no Burn');
+    check((await p.$eval('#gear .eq[data-c="0"] .qline.wmod', (e) => e.textContent).catch(() => '')) === 'Lit', W + ' px v1.42.0 the weapon card shows Lit');
+    check(await sw() <= W, W + ' px v1.42.0 the fight fits');
+    await shot('v142-lit', '#fight');
+    // A foe with no guard: no Lit words.
+    await vset(`const f = s.fight; f.guard = 0; f.block = 0; f.hp = 40; f.uses = {}; f.dice = [{ v: 3, on: -1 }];`);
+    await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(300);
+    check(!/Lit:/.test(await p.textContent('#msg')) && (await VS()).fight.hp === 38, W + ' px v1.42.0 no guard: no Lit words, the plain hit (Sword- 3: 2)');
+    // Pause: the quest done; How to play: the Kindle Steel row.
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    const pq = await p.textContent('#pz-quests');
+    check(/Kindle Steel/.test(pq) && /Quest done/.test(pq) && /Win 12 battles/.test(pq) && /breaks 2 of the foe\u2019s guard/.test(pq), W + ' px v1.42.0 Pause: Kindle Steel done, 12 wins, breaks 2 guard: ' + pq);
+    await tapc('#resume'); await p.waitForTimeout(200);
+    const row = await p.$$eval('table[aria-label="Quests"] tr', (r) => r.map((e) => e.textContent).find((t) => /Kindle Steel/.test(t)) || '');
+    check(/12 wins/.test(row) && /breaks 2 of the foe\u2019s guard/.test(row) && !/Burn 1/.test(row), W + ' px v1.42.0 How to play: the Kindle Steel row: ' + row);
     await cx.close();
   }
   });

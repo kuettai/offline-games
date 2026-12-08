@@ -1051,6 +1051,7 @@
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
+      else if (e.k === 'lit') words.push('Lit: ' + e.n + ' guard broken' + (e.left ? ', ' + e.left + ' left.' : '.'));   // v1.42.0 Kindle Steel (the foe's block: its Guard chip)
       else if (e.k === 'split') words.push('Cut into a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'copy') words.push('Split! You have a ' + e.a + ' and a ' + e.b + '.');
       else if (e.k === 'sling') words.push('One more die next turn.');

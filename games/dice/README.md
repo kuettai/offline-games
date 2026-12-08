@@ -430,7 +430,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     change starts a quest (item held) or fails it (item gone before the count); `D.questEvent` from `winFight` counts and
     pays. A quest item (`CARDS[id].quest`: Torch, Ember Fan) has no + (`upLv` 0, never a camp or reward upgrade; an old
     Torch+ loads plain). Cards show 'Quest 3/8: ...' / 'Quest failed' (`D.cardExtra`, `.qline`); Pause lists the quests.
-    Kindle Steel: Torch, not the Fire Sword -> Torch used up, weapon Lit (each use: foe Burn `D.LIT_BURN` 1 via the burn cap).
+    Kindle Steel: Torch, not the Fire Sword -> Torch used up, weapon Lit (v1.42.0: see below; was foe Burn 1 a use).
     Bellows Mastery: Ember Fan with the Fire Sword -> fan used up, artifact `mastery` (a card or spell that adds burn deals
     `D.MASTERY` 1 more a hit, 1 hit if it has none; Fire Coat 1 a cast when its burn lands).
   - **Ember Fan** (`fan`, the Fire Sword's kit in place of the Torch, `D.WEAPONS` fire `kit`): any die, any number a turn,
@@ -462,6 +462,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     -> Catch Knot; Pry Bar (Guild Wars 2 skill) -> Oak Wedge; Loaded Die (Slay the Spire board game) -> Sly Die; Turtle
     Shell (Rogue Hex relic) -> Snail Shell; Boss Curse (Megabonk, Yu-Gi-Oh! Rogue Duelist) -> Bitter Crown. Warm Coal, Trait
     Breaker: kept.
+- **v1.42.0** Kindle Steel's reward: Lit (`D.WMODS.lit.brk` = `D.LIT_BREAK` 2) no longer burns. In `D.place`, before the
+  card's effect, each use of the starting weapon takes up to 2 off the foe's block (`f.block`: its guard back this turn,
+  a Guard move, an elite's threat block; the 'Guard' chip), event `lit` { n, left }. Once a use (Dual Swords: once, not
+  each hit; a two-dice card: on its 2nd die). No block: nothing. `f.guard` is not touched, so nothing carries over. Oak
+  Wedge cuts the guard first. The Torch quest is `D.KINDLE_WINS` 12 wins (was 8: Warrior empty L3 9.8% -> 4.5%,
+  REPORT-v1.42.0.md). Bot: no new code (its look-ahead plays the engine, so the break shows in the hits). Names kept.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

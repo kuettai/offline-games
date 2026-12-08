@@ -27,7 +27,8 @@
   D.TORCH_BURN = 3;       // v1.39.0: the Torch's burn (Hot Torch +1)
   D.FAN_HIT = 1;          // v1.39.0 Ember Fan (Fire Sword kit): each die deals this through block (+: a 5-6 deals 2)
   D.MASTERY = 1;          // v1.39.0 Bellows Mastery (quest artifact): a burn-adding attack deals this more on each hit
-  D.LIT_BURN = 1;         // v1.39.0 quest Kindle Steel: a Lit weapon gives the foe this much burn a use
+  D.LIT_BREAK = 2;        // v1.42.0 quest Kindle Steel: each use of a Lit weapon first breaks this much of the foe's block (was Burn 1)
+  D.KINDLE_WINS = 12;     // v1.42.0 the Torch quest's battles (D.QUESTS[0].on.count)
   D.WEDGE = 1;            // v1.41.0 Oak Wedge: foe guard this much less
   D.SHELL = 3;            // v1.41.0 Snail Shell: block kept for your next turn, at most
   D.DUAL_BLK = 1;         // v1.39.0 (#10): Dual Swords+ block on a 1-3 (was 2; the Heavy Hilt curse is gone)
@@ -543,7 +544,7 @@
     return t + (s && s.gear && s.gear.indexOf(g) >= 0 ? D.cardExtra(s, g) : '');
   };
   // v1.39.0: a held card's quest line ('. Quest: Floor 2 elite: lights your weapon', or '. Quest failed') and, on the
-  // starting weapon, its weapon mods ('. Lit: each use also gives the foe Burn 1').
+  // starting weapon, its weapon mods ('. Lit: each use first breaks 2 of the foe\u2019s guard').
   D.cardExtra = function (s, g) {
     var out = '', q = D.questOfGear(s, g.id);
     if (q) out += '. ' + D.questLine(q);
@@ -1705,6 +1706,9 @@
     }
     // v1.37.0 Scout's Lens (Archer): the bow and Archer attack cards deal 1 more on each hit to a Weak foe (hitSize).
     f.lens = has(s, 'lens') && s.cls === 'archer' && cd.types.indexOf('atk') >= 0 && D.cardCls(id) === 'archer' ? D.TUNE.lens : 0;
+    // v1.42.0 Lit (Kindle Steel): each use of your weapon first breaks up to D.LIT_BREAK of the foe's block (its guard
+    // and any Guard move this turn), once a use (Dual Swords: once, not each hit). No block: nothing. Nothing carries over.
+    if (s.wmod && D.locked(s, c) && D.wmod(s, 'brk') && f.block > 0) { var lk = Math.min(D.wmod(s, 'brk'), f.block); f.block -= lk; ev.push({ k: 'lit', n: lk, left: f.block }); }
     var ev0 = ev.length;   // v1.39.0 Bellows Mastery: the events this card makes
     if (cd.lines && D.SPLIT_OLD.indexOf(id) >= 0) splitFx(s, f, c, cd, v, ev);   // v1.33.0 cards converted to split cards
     else if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo);
@@ -1903,7 +1907,6 @@
     else if (id === 'burr') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.burrAdd) }); weakFoe(f, 1, ev); f.pin = 1; ev.push({ k: 'pin' }); }
     if (wo) wtAfter(s, f, c, id, v, ev);
     if (cd.types.indexOf('atk') >= 0) mastery(s, f, ev, ev0);
-    if (s.wmod && D.locked(s, c) && f.hp > 0 && D.wmod(s, 'burn')) { arrowBurn(f, D.wmod(s, 'burn'), ev); ev[ev.length - 1].lit = true; }   // v1.39.0 weapon mods (Lit)
     // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
     if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
@@ -2381,15 +2384,15 @@
   // Run state s.quests: { id: count so far (a number) | 'done' | 'failed' }; no entry: not started (item never held).
   // s.wmod: weapon mods held. A save from before v1.39.0 has neither: they start empty (D.questCheck starts them).
   D.QUESTS = [
-    { id: 'kindle', name: 'Kindle Steel', item: 'Torch', text: 'lights your weapon', goal: 'Win 8 battles holding the Torch: your weapon is Lit (each use also gives the foe Burn 1). The Torch is used up.',
-      needs: { gear: 'torch', notWeapon: ['fire'] }, on: { ev: 'win', count: 8 },
-      reward: [{ k: 'consume', gear: 'torch' }, { k: 'mod', mod: 'lit' }], done: 'Quest done: the Torch lights your {w}. Each use burns the foe 1.' },
+    { id: 'kindle', name: 'Kindle Steel', item: 'Torch', text: 'lights your weapon', goal: 'Win ' + D.KINDLE_WINS + ' battles holding the Torch: your weapon is Lit (each use first breaks 2 of the foe\u2019s guard). The Torch is used up.',
+      needs: { gear: 'torch', notWeapon: ['fire'] }, on: { ev: 'win', count: D.KINDLE_WINS },
+      reward: [{ k: 'consume', gear: 'torch' }, { k: 'mod', mod: 'lit' }], done: 'Quest done: the Torch lights your {w}. Each use first breaks 2 of the foe\u2019s guard.' },
     { id: 'mastery', name: 'Bellows Mastery', item: 'Ember Fan', text: 'Bellows Mastery', goal: 'Win 8 battles holding the Ember Fan: Bellows Mastery (attacks that add burn deal 1 more a hit). The fan is used up.',
       needs: { gear: 'fan', weapon: ['fire'] }, on: { ev: 'win', count: 8 },
       reward: [{ k: 'consume', gear: 'fan' }, { k: 'art', id: 'mastery' }], done: 'Quest done: the Ember Fan is used up; you have Bellows Mastery. Attacks that add burn deal 1 more a hit.' }
   ];
-  // Weapon mods: burn: each use of the starting weapon gives the foe this much burn (the normal cap and fade).
-  D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use also gives the foe Burn ' + D.LIT_BURN, burn: D.LIT_BURN } };
+  // Weapon mods: brk: each use of the starting weapon first breaks this much of the foe's block (v1.42.0; was burn 1).
+  D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use first breaks ' + D.LIT_BREAK + ' of the foe\u2019s guard', brk: D.LIT_BREAK } };
   D.quest = function (id) { for (var i = 0; i < D.QUESTS.length; i++) if (D.QUESTS[i].id === id) return D.QUESTS[i]; return null; };
   // This run's quest? (weapon, class; a mod needs the starting weapon in slot 1)
   D.questFor = function (s, q) {
