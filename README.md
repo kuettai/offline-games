@@ -41,6 +41,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Pip Farm | Quick play | [games/pipfarm/README.md](games/pipfarm/README.md) | A calm idle dice game: tap to roll, buy dice and upgrades, an auto-roller that also earns while away (8 h at most), goals, replant for seeds. |
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
+| Chess | Two players | [games/chess/README.md](games/chess/README.md) | Play a friend on one phone or the computer (Easy, Medium, Hard); full rules, Shuffled start, undo, move list, face-to-face view. |
 | Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Two players taking turns on one phone; full move rules, undo, rotate or face-to-face view. |
 | Cup Cover | Two players | [games/stacktac/README.md](games/stacktac/README.md) | Tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4. |
 | Five Moves | Two players | [games/fivemoves/README.md](games/fivemoves/README.md) | A 5 × 5 board where five move cards say how pieces may move. |
@@ -63,7 +64,7 @@ sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark (dark under html[data-theme="dark"])
 css/latin.css           the play screen of CalcuDoku, Futoshiki and Skyscrapers
 css/wordgames.css       the play screen of Middle Letter, Codewords and Word Hunt
-css/facetoface.css      Face-to-face copies for Player 2 (Chinese Chess, Cup Cover, Five Moves)
+css/facetoface.css      Face-to-face copies for Player 2 (Chess, Chinese Chess, Cup Cover, Five Moves)
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games

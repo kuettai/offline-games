@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.54.0';
+const CACHE_VERSION = 'v1.55.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -73,6 +73,12 @@ const PRECACHE = [
   './games/rollbrick/rollbrick-levels.js',
   './games/rollbrick/rollbrick.js',
   './games/rollbrick/rollbrick-ui.js',
+  './games/chess/',
+  './games/chess/index.html',
+  './games/chess/chess.css',
+  './games/chess/chess.js',
+  './games/chess/chess-ui.js',
+  './games/chess/chess-worker.js',
   './games/xiangqi/',
   './games/xiangqi/index.html',
   './games/xiangqi/xiangqi.css',

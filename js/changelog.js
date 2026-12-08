@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.54.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.55.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.55.0', date: '2026-12-08', items: [
+      'New game: Chess. Play a friend on one phone, or the computer.',
+      'The computer has Easy, Medium and Hard. Undo takes back your move and its reply.',
+      'Full rules: castling, en passant, pick your piece when a pawn reaches the end, all the draws.',
+      'Shuffled start: the back row is mixed up, the same for both sides.',
+      'Face-to-face view turns Black upside down for the player across the table.'
+    ] },
     { version: 'v1.54.0', date: '2026-12-08', items: [
       'New game: Pip Farm (Quick play). Tap to roll your dice; every pip is yours.',
       'Buy more dice, rich soil, weeding, twin rows, a lucky 6 and an auto-roller.',

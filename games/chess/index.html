@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chess · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/facetoface.css">
+  <link rel="stylesheet" href="chess.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <!-- Our own piece drawings (45 x 45). -->
+    <symbol id="cp-p" viewBox="0 0 45 45"><path d="M22.5 8.5a5.5 5.5 0 0 0-3.4 9.8c-2.6 1.6-4 3.6-4 5.7h3.3c-.5 4.3-2.6 7.6-5.6 10.2V38h19.4v-3.8c-3-2.6-5.1-5.9-5.6-10.2h3.3c0-2.1-1.4-4.1-4-5.7a5.5 5.5 0 0 0-3.4-9.8z"/></symbol>
+<symbol id="cp-r" viewBox="0 0 45 45"><path d="M11.5 38.5h22v-4h-2.5l-1.8-13.5h2.3V10h-4.5v3.5h-3V10h-4v3.5h-3V10h-4.5v11h2.3L14 34.5h-2.5z"/><path class="d" d="M16 21h13M15.3 30h14.4" fill="none"/></symbol>
+<symbol id="cp-n" viewBox="0 0 45 45"><path d="M13 38.5h21v-4h-1.4c.9-8.4-.6-17.8-7.5-22.6l.6-4.4-3.6 3c-2.2-.3-3.6.6-4.6 2.3l-5.4 9c-.8 1.4-.4 2.8 1 3.5l1.6.8c1 .5 2 .2 2.8-.6l2.6-2.6 2.3-.6c-2.9 3.6-6.4 6.5-7.4 12.2H13z"/><circle class="e" cx="20.6" cy="16" r="1.5"/></symbol>
+<symbol id="cp-b" viewBox="0 0 45 45"><path d="M11.5 38.5h22v-4h-4.2c1.6-2.4 2.6-5.3 2.6-8.2 0-4.7-3.8-9.2-7-11.5a3.3 3.3 0 1 0-4.8 0c-3.2 2.3-7 6.8-7 11.5 0 2.9 1 5.8 2.6 8.2h-4.2z"/><path class="d" d="M22.5 22.5v6M19.5 25.5h6" fill="none"/></symbol>
+<symbol id="cp-q" viewBox="0 0 45 45"><path d="M12 38.5h21v-4h-1.3l2.9-17.4-6.6 8.6-3-12.4h-.1L22.5 26 19.6 13.3h-.1l-3 12.4-6.6-8.6 2.9 17.4H12z"/><circle cx="9.6" cy="15.5" r="2.4"/><circle cx="19.3" cy="11.3" r="2.4"/><circle cx="25.7" cy="11.3" r="2.4"/><circle cx="35.4" cy="15.5" r="2.4"/><path class="d" d="M14.5 31h16" fill="none"/></symbol>
+<symbol id="cp-k" viewBox="0 0 45 45"><path d="M12 38.5h21v-4h-1.6c2.6-3.3 4.6-7.6 3.4-11.2-1.2-3.4-5.4-4.5-8.6-2.4-1.8 1.2-3 2.9-3.7 4.4-.7-1.5-1.9-3.2-3.7-4.4-3.2-2.1-7.4-1-8.6 2.4-1.2 3.6.8 7.9 3.4 11.2H12z"/><path d="M22.5 6.5v13M18.3 10.6h8.4" fill="none" stroke-width="2.6"/><path class="d" d="M14.5 31h16" fill="none"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Chess</h1>
+    <span></span>
+  </header>
+  <main class="ch" id="ch">
+    <p class="turn top-turn" id="turn-top" aria-hidden="true"></p>
+    <div class="tray" id="tray-top" aria-label="Captured"></div>
+    <div class="board-wrap">
+      <div class="board no-zoom" id="board" role="group" aria-label="Board. Tap a piece, then a marked square."></div>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+      <div id="promo" class="promo" role="dialog" aria-label="Pick a piece" hidden>
+        <p>Turn the pawn into:</p>
+        <div class="promo-row" id="promo-row"></div>
+        <button id="promo-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+    <div class="tray" id="tray-bot" aria-label="Captured"></div>
+    <div class="status">
+      <p class="turn" id="turn" role="status" aria-live="polite"></p>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="tools">
+      <button id="undo" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="draw" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14"/></svg> Offer draw</button>
+      <button id="resign" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Resign</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+    </div>
+    <div class="view" id="view" role="group" aria-label="View">
+      <button id="rotate" class="btn" type="button" aria-pressed="false" title="Turn the board so the player to move sees it from their side">Rotate each turn</button>
+      <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: Black is drawn upside down">Face-to-face</button>
+    </div>
+    <p class="game-info" id="info"></p>
+    <ol class="moves" id="moves" aria-label="Moves"></ol>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>White moves first. Tap a piece, then a marked square. A dot is a free square. A ring is a piece you can take.</p>
+        <p>Put the other king in check so it has no way out: that is <b>checkmate</b>, and you win. A king in check gets a red ring.</p>
+        <p><b>Castle:</b> tap the king, then the marked square two steps toward a rook (or the rook). Neither may have moved, and the king may not pass through check.</p>
+        <p><b>Pawns</b> step forward and take one square forward on a slant. A pawn on its first square may step two. A pawn that steps two past an enemy pawn may be taken as if it stepped one, on the very next move only (en passant). A pawn that reaches the far side turns into a queen, rook, bishop or knight: you pick.</p>
+        <p class="muted"><b>Draws:</b> no legal move but not in check (stalemate); the same position 3 times; 50 moves each with no pawn move and nothing taken; too few pieces left to mate; or a draw offer is accepted.</p>
+        <p class="muted"><b>Shuffled start:</b> the back-row pieces are shuffled, the same for both sides (bishops on both colours, king between the rooks). Castling puts the king and rook on the same squares as in a normal game.</p>
+        <p class="muted"><b>Against the computer:</b> Easy makes mistakes, Medium looks a few moves ahead, Hard thinks longest. Undo takes back your last move and its reply.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: arrows move, Enter picks, P pauses, Esc resumes.</p>
+  </main>
+  <div id="setup" class="overlay" role="dialog" aria-modal="true" aria-labelledby="su-title">
+    <div class="panel setup">
+      <h2 id="su-title">New game</h2>
+      <p class="su-label" id="su-l1">Play against</p>
+      <div class="seg" role="group" aria-labelledby="su-l1">
+        <button class="btn" type="button" data-k="mode" data-v="two">A friend</button>
+        <button class="btn" type="button" data-k="mode" data-v="cpu">The computer</button>
+      </div>
+      <div id="su-cpu">
+        <p class="su-label" id="su-l2">Computer level</p>
+        <div class="seg" role="group" aria-labelledby="su-l2">
+          <button class="btn" type="button" data-k="level" data-v="easy">Easy</button>
+          <button class="btn" type="button" data-k="level" data-v="medium">Medium</button>
+          <button class="btn" type="button" data-k="level" data-v="hard">Hard</button>
+        </div>
+        <p class="su-label" id="su-l3">You play</p>
+        <div class="seg" role="group" aria-labelledby="su-l3">
+          <button class="btn" type="button" data-k="you" data-v="w">White</button>
+          <button class="btn" type="button" data-k="you" data-v="b">Black</button>
+        </div>
+      </div>
+      <p class="su-label" id="su-l4">Start</p>
+      <div class="seg" role="group" aria-labelledby="su-l4">
+        <button class="btn" type="button" data-k="shuffle" data-v="0">Normal</button>
+        <button class="btn" type="button" data-k="shuffle" data-v="1">Shuffled start</button>
+      </div>
+      <div class="row">
+        <button id="su-go" class="btn primary" type="button">Start</button>
+        <button id="su-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/facetoface.js"></script>
+  <script src="chess.js"></script>
+  <script src="chess-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

@@ -229,6 +229,14 @@
     sums: [{ key: 'moves', label: 'Moves' }, { key: 'falls', label: 'Falls' }, { key: 'daily', label: 'Daily clears' }],
     dist: { key: 'stars', max: 3, label: 'Stars' }
   });
+  // Chess: one record per finished game. Against the computer a win is a win, a loss a loss.
+  register({
+    id: 'chess', name: 'Chess', href: 'games/chess/',
+    fields: ['played'],
+    best: null,
+    sums: [{ key: 'white', label: 'White wins' }, { key: 'black', label: 'Black wins' }, { key: 'draws', label: 'Draws' },
+      { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
+  });
   register({
     id: 'xiangqi', name: 'Chinese Chess', href: 'games/xiangqi/',
     fields: ['played'],
