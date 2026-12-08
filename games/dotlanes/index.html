@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dot Lanes · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/latin.css">
+  <link rel="stylesheet" href="dotlanes.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Dot Lanes</h1>
+    <select id="size" class="btn end" aria-label="Board size">
+      <option value="5">5 × 5</option>
+      <option value="6">6 × 6</option>
+      <option value="7">7 × 7</option>
+      <option value="8">8 × 8</option>
+      <option value="9">9 × 9</option>
+    </select>
+  </header>
+  <main class="lgame dotlanes">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Board <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="note">Pairs 0 of 0 · Cells 0%</span>
+    </div>
+    <div class="dl-row" role="group" aria-label="Level">
+      <button id="prev" class="btn" type="button" aria-label="Previous level"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+      <span id="lvl" class="dl-lvl">Level 1 of 30</span>
+      <button id="next" class="btn" type="button" aria-label="Next level"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="board-wrap dl-wrap">
+      <svg id="board" class="dl-board no-zoom" role="application" aria-label="Board. Drag from a dot to its twin." tabindex="0" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Board</dt><dd id="pz-code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+          <dt>Pairs joined</dt><dd id="pz-pairs"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <p id="caption" class="dl-caption" aria-live="polite"></p>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back the last line (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg> Undo</button>
+      <button id="reset" class="btn" type="button" title="Clear every line">Reset</button>
+      <button id="hint" class="btn" type="button" title="Show one lane (H)">Hint</button>
+      <button id="daily" class="btn" type="button" title="Today's board, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <svg id="howto-board" class="dl-board ex" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div>
+          <p>Each dot has a twin with the same colour and number.</p>
+          <p>Drag from a dot to its twin to draw a lane. Lanes go up, down, left or right, one cell at a time.</p>
+          <p>Lanes may not cross or share a cell. You win when every pair is joined and every cell is used.</p>
+          <p>Drag back to shorten a lane. Tap a dot to start its lane again.</p>
+          <p class="muted">Every board has one answer. Hint shows one lane.</p>
+        </div>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+      <button id="show-timer" class="btn" type="button" aria-pressed="true" title="Show the clock while you play">Timer</button>
+    </div>
+    <p class="hint">Keys: arrows move, Space picks up a dot and puts it down, U undo, H hint, P pause, Esc resume.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">All joined!</h2>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Board</dt><dd id="ov-code"></dd>
+        <dt>Hints</dt><dd id="ov-hints"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-next" class="btn primary" type="button">Next level</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="dotlanes-levels.js"></script>
+  <script src="dotlanes.js"></script>
+  <script src="dotlanes-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

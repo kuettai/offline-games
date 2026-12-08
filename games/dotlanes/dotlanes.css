@@ -1,0 +1,38 @@
+/* Dot Lanes. Uses the shared play-screen parts in css/latin.css (status row, tools,
+   pause cover, How to play, dialogs); the board is one SVG drawn by dotlanes-ui.js.
+   Each pair has a colour AND a number on its dots, never colour alone. */
+.dotlanes { padding-left: 4px; padding-right: 4px; }
+.dotlanes .timer.dl-off { visibility: hidden; }
+.dl-row { width: var(--wide); min-width: 270px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dl-row .btn { min-width: 48px; min-height: 44px; padding: 0 12px; }
+.dl-lvl { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; text-align: center; flex: 1; }
+.dl-lvl .dl-tick { color: var(--ok); margin-left: 6px; }
+.dl-caption { margin: 0; min-height: 1.2em; color: var(--muted); font-size: .9rem; text-align: center; }
+#overlay .btn[hidden] { display: none; }
+
+.dl-wrap { display: flex; justify-content: center; }
+.dl-board {
+  /* the size is set by dotlanes-ui.js */
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: var(--card);
+  border: 2px solid var(--fg);
+  box-sizing: content-box;
+  cursor: pointer;
+}
+.dl-board:focus { outline: none; }
+.dl-board:focus-visible { outline: 3px solid var(--pencil); outline-offset: 3px; }
+.dl-board .gl { stroke: var(--line); stroke-width: .03; }
+.dl-board .tint { opacity: .2; }
+.dl-board .lane { fill: none; stroke-width: .34; stroke-linecap: round; stroke-linejoin: round; }
+.dl-board .lane.on { stroke-width: .42; }
+.dl-board .dot { stroke: var(--card); stroke-width: .05; }
+.dl-board .num { font-family: var(--font); font-weight: 700; font-size: .4px; text-anchor: middle; dominant-baseline: central; fill: #fff; pointer-events: none; }
+.dl-board .num.dk { fill: #111; }
+.dl-board .ring { fill: none; stroke: var(--fg); stroke-width: .06; }
+.dl-board .cur { fill: none; stroke: var(--fg); stroke-width: .07; stroke-dasharray: .14 .1; }
+.lgame.paused .dl-board { visibility: hidden; }
+.howto .ex.dl-board { flex: none; width: 96px; height: 96px; pointer-events: none; }

@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.49.0';
+const CACHE_VERSION = 'v1.50.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -161,6 +161,12 @@ const PRECACHE = [
   './games/nonogram/nonogram.js',
   './games/nonogram/pictures.js',
   './games/nonogram/nonogram-ui.js',
+  './games/dotlanes/',
+  './games/dotlanes/index.html',
+  './games/dotlanes/dotlanes.css',
+  './games/dotlanes/dotlanes-levels.js',
+  './games/dotlanes/dotlanes.js',
+  './games/dotlanes/dotlanes-ui.js',
   './css/wordgames.css',
   './js/words/words-data.js',
   './js/words/dict.js',

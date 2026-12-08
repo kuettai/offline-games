@@ -23,6 +23,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Skyscrapers | Number grids | [games/skyscrapers/README.md](games/skyscrapers/README.md) | Edge clues count the towers you see; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
 | Tiptoe Field | Number grids | [games/tiptoe/README.md](games/tiptoe/README.md) | Find the hidden hazards by the numbers; every board is no-guess; square or hex, three levels, codes, daily. |
 | Nonogram | Picture puzzles | [games/nonogram/README.md](games/nonogram/README.md) | Paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15. |
+| Dot Lanes | Picture puzzles | [games/dotlanes/README.md](games/dotlanes/README.md) | Join each pair of matching dots; lanes never cross and fill every cell; 150 levels 5 × 5 to 9 × 9, one answer each, a Daily, Undo, Hint. |
 | Hidden Sums | Maths puzzles | [games/hidden/README.md](games/hidden/README.md) | Fill in a long division or multiplication. |
 | Letter Sums | Maths puzzles | [games/letters/README.md](games/letters/README.md) | Crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist. |
 | Target Sums | Maths puzzles | [games/target/README.md](games/target/README.md) | Six numbers, one target: combine them with + − × ÷ to hit it exactly; Easy and Hard, codes, daily, show answer. |
@@ -82,6 +83,7 @@ tools/word-lists/       builds games/word/words.js from the 12dicts lists (not s
 tools/words/            builds js/words/words-data.js from the 12dicts lists; block.txt; hive-common.js builds games/hive/common.js (not shipped)
 tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + curated-clues.txt + names.js) (not shipped)
 tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Middle Letter and Codewords changes (not shipped)
+tools/dotlanes-levels.js writes the 150 Dot Lanes levels (games/dotlanes/dotlanes-levels.js) (not shipped)
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/dice-msim.js      Pip Climb v1.33.0 balance matrix: every weapon, empty and full tree, levels, pacts (not shipped)
 tools/dice-par.js       Pip Climb sims on worker threads (--jobs N), same numbers as one thread (not shipped)

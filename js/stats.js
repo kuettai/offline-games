@@ -356,6 +356,15 @@
     sums: [{ key: 'hex', label: 'Hex fields cleared' }]
   });
 
+  // Dot Lanes (games/dotlanes/): best time per size and for the Daily; leaving a board with lines on it is a loss.
+  register({
+    id: 'dotlanes', name: 'Dot Lanes', href: 'games/dotlanes/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 's5', label: '5 × 5' }, { id: 's6', label: '6 × 6' }, { id: 's7', label: '7 × 7' },
+      { id: 's8', label: '8 × 8' }, { id: 's9', label: '9 × 9' }, { id: 'daily', label: 'Daily 7 × 7' }],
+    sums: [{ key: 'hints', label: 'Hints used' }]
+  });
+
   // Middle Letter: a puzzle counts as solved at Brilliant (score and time then); leaving one before that is a loss.
   register({
     id: 'hive', name: 'Middle Letter', href: 'games/hive/',

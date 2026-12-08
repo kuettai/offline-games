@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.49.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.50.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.50.0', date: '2026-12-08', items: [
+      'New game: Dot Lanes (Picture puzzles). Drag a lane from each dot to its twin.',
+      'Lanes may not cross. Win when every pair is joined and every cell is used.',
+      '150 levels from 5 × 5 to 9 × 9, each with one answer, and a Daily.',
+      'Undo, Reset, and a Hint that shows one lane.'
+    ] },
     { version: 'v1.49.0', date: '2026-12-08', items: [
       'New game: Tack Wheel. Tap to fire a tack into a turning wheel.',
       'Do not let a tack touch another one. Place them all to clear the level.',
