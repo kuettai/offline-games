@@ -261,7 +261,7 @@
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
-    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet');
+    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift');
     var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree');   // v1.35.0: the Hero tree from the cover with a paused run
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
@@ -289,6 +289,7 @@
     if (s.phase === 'map') { renderMap(); show('map'); }
     else if (s.phase === 'fight') { renderFight(); show('fight'); }
     else if (s.phase === 'over') { renderOver(); show('over'); }
+    else if (s.phase === 'gift') { renderGift(); show('gift'); }   // v1.63.0 Trail Gifts
     else { renderPick(); show('pick'); }
   }
   function toCover() { T = null; sel = -1; renderCover(); show('cover'); window.scrollTo(0, 0); }
@@ -453,14 +454,16 @@
       if (n === mapSel) cls += ' sel';
       if (boss) cls += ' boss';
       if (t === 'elite') cls += ' elite';
-      if (t === 'chest' && s.keys <= 0 && path.indexOf(n) < 0) cls += ' locked';
-      var label = roomLabel(m, n);
+      var fog = D.fogHid(s, n);   // v1.63.0 Fog Path: a ? until you stand next to it
+      if (fog) cls += ' fog';
+      if (t === 'chest' && !D.chestOpen(s) && path.indexOf(n) < 0 && !fog) cls += ' locked';
+      var label = fog ? 'A room in the fog (Fog Path)' : roomLabel(m, n);
       h += '<g class="' + cls + '" data-n="' + n + '"' + (ch.indexOf(n) >= 0 ? ' role="button" tabindex="0" aria-pressed="' + (n === mapSel) + '"' : shut ? ' role="button" tabindex="0" aria-disabled="true"' : ' role="img"') +
         ' aria-label="' + esc(label + (n === s.at ? ', you are here' : path.indexOf(n) >= 0 ? ', done' : shut ? ', shut: ' + shut : '')) + '">' +
         '<rect class="hit" x="' + (p[0] - 30) + '" y="' + (p[1] - 30) + '" width="60" height="60"/>' +
         '<rect x="' + (p[0] - w / 2) + '" y="' + (p[1] - w / 2) + '" width="' + w + '" height="' + w + '" rx="4"/>' +
-        '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>' +
-        (m.keys[n] && path.indexOf(n) < 0 ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
+        (fog ? '<text class="fogq" x="' + p[0] + '" y="' + (p[1] + 7) + '" aria-hidden="true">?</text>' : '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>') +
+        (m.keys[n] && path.indexOf(n) < 0 && !fog ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
     });
     h += '<text x="150" y="331">' + (s.at === 0 ? '' : 'Start') + '</text>';
     // The boss door: battles still to win on this floor.
@@ -475,6 +478,7 @@
     renderMe('map');
     $('map-bag').innerHTML = bag(s, true);
     $('map-arts').innerHTML = artsRow(s);
+    $('map-gifts').innerHTML = giftsRow(s);
     $('gearline').innerHTML = D.gearOrder(s).map(function (i) { var g = s.gear[i], c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
     var go = $('go');
     go.disabled = mapSel < 0;
@@ -484,6 +488,17 @@
     return (s.arts || []).map(function (id) {
       var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
       return '<button type="button" data-art="' + id + '"' + (used ? ' class="used"' : a.curse ? ' class="curse"' : '') + ' aria-label="' + esc(a.name + ': ' + a.text + (used ? ' Used.' : '')) + '" title="' + esc(a.name) + '">' + ic('art-' + id) + (a.curse ? '<i class="curse-mark" aria-hidden="true">\u2715</i>' : '') + '</button>';
+    }).join('');
+  }
+  // v1.63.0 Trail Gifts: their own row by the artifacts (a tag, not a round artifact slot); a tap opens the same sheet.
+  function giftsRow(s) {
+    return D.giftList(s).map(function (x) {
+      return '<button type="button" class="gtag" data-gift="' + x.id + '" aria-label="' + esc('Trail Gift ' + x.g.name + ': ' + x.up + (x.down ? ' But: ' + x.down : '')) + '" title="' + esc(x.g.name) + '">' + ic(x.g.icon) + '<i class="gtag-bow" aria-hidden="true">' + ic('gift') + '</i></button>';
+    }).join('');
+  }
+  function giftItems(s) {
+    return D.giftList(s).map(function (x) {
+      return '<li class="gift" data-gift="' + x.id + '"><span class="gtag sm" aria-hidden="true">' + ic(x.g.icon) + '</span><span><b>' + esc(x.g.name) + '</b><br>' + esc(brief(x.up)) + (x.down ? '<br><em class="gdown">But: ' + esc(brief(x.down)) + '</em>' : '') + '</span></li>';
     }).join('');
   }
   // v1.34.0 (#2): tap the artifact row: a sheet with every artifact you carry and its text (the tapped one marked).
@@ -496,9 +511,13 @@
   var artFrom = null;
   function openArts(id, from) {
     var s = cur();
-    if (!s || !(s.arts || []).length) return;
+    if (!s || !((s.arts || []).length || (s.gifts || []).length)) return;
     $('ash-list').innerHTML = artItems(s);
-    var li = document.querySelector('#ash-list [data-art="' + id + '"]');
+    $('ash-list').hidden = !(s.arts || []).length;
+    $('ash-h').hidden = !(s.arts || []).length;
+    $('ash-glist').innerHTML = giftItems(s);   // v1.63.0
+    $('ash-gifts').hidden = !(s.gifts || []).length;
+    var li = document.querySelector('#asheet [data-art="' + id + '"], #asheet [data-gift="' + id + '"]');
     if (li) li.classList.add('on');
     artFrom = from || null;
     $('asheet').hidden = false; $('ash-back').hidden = false;
@@ -512,8 +531,8 @@
     artFrom = null;
   }
   function artTap(e) {
-    var b = e.target.closest('[data-art]');
-    if (b) openArts(b.dataset.art, b);
+    var b = e.target.closest('[data-art], [data-gift]');
+    if (b) openArts(b.dataset.art || b.dataset.gift, b);
   }
   // Pause screen (v1.34.0, #2): the Short text switch and the artifact list.
   function renderPauseExtras() {
@@ -522,6 +541,8 @@
     b.textContent = 'Short text: ' + (on ? 'on' : 'off');
     $('pz-arts').hidden = !(S && (S.arts || []).length);
     $('pz-alist').innerHTML = S ? artItems(S) : '';
+    $('pz-gifts').hidden = !(S && (S.gifts || []).length);   // v1.63.0 Trail Gifts
+    $('pz-glist').innerHTML = S ? giftItems(S) : '';
     var ql = S ? D.questList(S) : [];   // v1.39.0 quests: open, done, failed
     $('pz-quests').hidden = !ql.length;
     $('pz-qlist').innerHTML = ql.map(function (x) { return '<li class="q-' + x.state + '">' + ic('quest') + '<span><b>' + esc(x.q.name) + '</b> <small>' + (x.state === 'open' ? 'Quest ' + x.n + '/' + x.of : x.state === 'done' ? 'Quest done' : 'Quest failed') + '</small><br>' + esc(brief(x.q.goal)) + '</span></li>'; }).join('');
@@ -561,6 +582,7 @@
       var hp = D.foeHp(s.floor, m.foes[n], t === 'elite', s.level);
       return (t === 'boss' ? 'Boss: ' : t === 'elite' ? 'Elite: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + hp + ' health' + (m.keys[n] ? ' \u00b7 key' : '') + '</span>';
     }
+    if (t === 'chest' && s.freeChest === s.floor) return 'Open the chest <span class="sub">free: Fog Path</span>';   // v1.63.0
     if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
     return 'Rest at the camp <span class="sub">sleep, train or upgrade</span>';
   }
@@ -599,6 +621,7 @@
       hb.hidden = !!T;
       if (!T) { var hc = herbChip(s, true); hb.outerHTML = hc.replace('<button type="button"', '<button type="button" id="me-herb"'); }
       $('me-arts').innerHTML = artsRow(s);
+      $('me-gifts').innerHTML = giftsRow(s);
     }
   }
   function enterRoom(n) {
@@ -879,7 +902,7 @@
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s, x) + '</button>';
+      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + (x.flip ? ' flip' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.flip ? ', turned over by the Flip Coin' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s, x) + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
       if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
@@ -892,7 +915,7 @@
       if (it === 'gap') { if (extra > 0) { extra--; return; } out.push('<span class="die-gap" aria-hidden="true"></span>'); }
       else out.push(it);
     });
-    tray.innerHTML = aimSlot(s) + slySlot(s) + out.join('');
+    tray.innerHTML = aimSlot(s) + slySlot(s) + flipSlot(s) + out.join('');
     // Prism Quiver: keep the 3 numbers on screen (a die at the row's edge shifts them in).
     var pk = tray.querySelector('.prism-pick');
     if (pk) { var pr = pk.getBoundingClientRect(), vw = document.documentElement.clientWidth, sh = pr.left < 6 ? 6 - pr.left : pr.right > vw - 6 ? vw - 6 - pr.right : 0; if (sh) pk.style.setProperty('--px', Math.round(sh) + 'px'); }
@@ -914,6 +937,25 @@
     var f = s.fight, used = !!f.slyUsed, can = sel >= 0 && !D.cantSly(s, sel);
     return '<button type="button" class="aimslot slyslot' + (used ? ' used' : '') + (can ? ' target' : sel >= 0 && !used ? ' nofit' : '') + '" data-sly="1" aria-label="' +
       esc(used ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap here to turn it to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.') + '">' + ic('art-sly') + '<small>' + (used ? 'used' : 'Sly') + '</small></button>';
+  }
+  // v1.63.0 Flip Coin (Trail Gift): once a turn, lift a die and tap here: it turns over (7 minus it; a d4: 5 minus it).
+  function flipSlot(s) {
+    if (T || !D.hasGift(s, 'flip')) return '';
+    var f = s.fight, used = f.flipT === f.turn, can = sel >= 0 && !D.cantFlip(s, sel);
+    return '<button type="button" class="aimslot flipslot' + (used ? ' used' : '') + (can ? ' target' : sel >= 0 && !used ? ' nofit' : '') + '" data-flip="1" aria-label="' +
+      esc(used ? 'Flip Coin: used this turn.' : 'Flip Coin: lift a die, then tap here to turn it over. Once a turn.') + '">' + ic('coin') + '<small>' + (used ? 'used' : 'Flip') + '</small></button>';
+  }
+  function tapFlip() {
+    var s = cur();
+    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (sel < 0) { say(s.fight.flipT === s.fight.turn ? 'Flip Coin: used this turn.' : 'Flip Coin: lift a die, then tap Flip. It turns over: a 2 becomes a 5. Once a turn.'); return; }
+    var was = s.fight.dice[sel].v, why = D.cantFlip(s, sel);
+    if (why) { say(why, 'spot'); shake(document.querySelector('.flipslot')); return; }
+    D.flip(s, sel);
+    save();
+    renderGear(); renderTray();
+    var v = s.fight.dice[sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
+    say('Flip Coin: the ' + was + ' is now a ' + v + '. ' + (fit ? 'Tap a card with a blue box.' : 'No card takes a ' + v + ' now.'));
   }
   function tapSly() {
     var s = cur();
@@ -1331,7 +1373,7 @@
   }
   function renderPick() {
     if (S.phase === 'notch') { renderNotch(); return; }
-    $('drop-h').innerHTML = 'Drop one card <small>you carry up to 6</small>';
+    $('drop-h').innerHTML = 'Drop one card <small>you carry up to ' + D.maxGear(s) + '</small>';
     var s = S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
     if ((s.phase === 'reward' || s.phase === 'path') && s.won) {
       var w = s.won, got = ['+' + w.points + ' points', '+' + w.gold + ' gold'];
@@ -1339,6 +1381,7 @@
       got.push('+' + w.hp + ' max health');
       if (w.heal) got.push('heal ' + w.heal);   // v1.35.0: an elite or a boss won heals
       if (w.quests) got.push('Quest done');   // v1.39.0
+      if (w.art) got.push('+' + esc(D.ARTS[w.art].name) + ' (Bold Detour)');   // v1.63.0
       if (w.quests && !w.qShown) { w.qShown = true; toast(w.quests.map(function (q) { return q.msg; }).join(' ')); }
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
@@ -1370,7 +1413,7 @@
         return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + '" data-drop="' + i + '" aria-pressed="' + on + '" aria-label="' + esc('Drop ' + c.name + ': ' + full) + '">' + cardHead(s, i) + '<p>' + esc(on ? full : brief(full)) + '</p></button>';
       }).join('');
     }
-    $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.MAX_GEAR + ' cards.' + (s.gear.length >= D.MAX_GEAR ? ' New gear means you drop one.' : '');
+    $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.maxGear(s) + ' cards.' + (s.gear.length >= D.maxGear(s) ? ' New gear means you drop one.' : '');
     $('pk-bag').innerHTML = bag(s);
     var take = $('take'), boss = D.atBoss(s);
     var where = boss ? 'on to floor ' + (s.floor + 1) : 'back to the map';
@@ -1424,6 +1467,35 @@
     save();
     render();
     window.scrollTo(0, 0);
+  }
+  // ---- Trail Gifts (v1.63.0): the pick at the start of floors 2 and 3 ----
+  var giftSel = -1;
+  function renderGift() {
+    var s = S, o = s.giftOffer || [];
+    if (giftSel >= o.length) giftSel = -1;
+    $('gf-banner').innerHTML = 'Floor ' + s.floor + ': Trail Gifts<small>A gift on the trail. Pick one; it lasts the run.</small>';
+    $('gifts-pick').innerHTML = o.map(function (id, i) {
+      var g = D.GIFTS[id], up = D.giftUp(s, id), on = i === giftSel;
+      return '<button type="button" class="gcard k-' + g.kind + '" data-g="' + i + '" aria-pressed="' + on + '" aria-label="' + esc(g.name + ' (' + GIFT_KIND[g.kind] + '). ' + up + (g.down ? ' But: ' + g.down : '')) + '">' +
+        '<span class="gtag" aria-hidden="true">' + ic(g.icon) + '<i class="gtag-bow">' + ic('gift') + '</i></span>' +
+        '<span class="gc-t"><span class="kind" aria-hidden="true">' + GIFT_KIND[g.kind] + '</span><b>' + esc(g.name) + '</b><span class="gup">' + esc(on ? up : brief(up)) + '</span>' +
+        (g.down ? '<span class="gdown">But: ' + esc(on ? g.down : brief(g.down)) + '</span>' : '') + '</span></button>';
+    }).join('');
+    $('gf-held').innerHTML = (s.gifts || []).length ? 'Your gifts: ' + D.giftList(s).map(function (x) { return esc(x.g.name); }).join(', ') : '';
+    var b = $('gf-take');
+    b.disabled = giftSel < 0;
+    b.innerHTML = giftSel < 0 ? 'Pick a gift' : 'Take ' + esc(D.GIFTS[o[giftSel]].name) + ' <span class="sub">on to the map</span>';
+  }
+  var GIFT_KIND = { safe: 'Safe', strong: 'Strong', odd: 'Odd' };
+  function takeGift() {
+    if (!S || giftSel < 0) return;
+    var id = S.giftOffer[giftSel];
+    if (!D.takeGift(S, giftSel)) return;
+    giftSel = -1; mapSel = -1;
+    save();
+    render();
+    window.scrollTo(0, 0);
+    toast(D.GIFTS[id].name + ': yours for the run.');
   }
   function take(i) {
     if (S && S.phase === 'path') {
@@ -1556,7 +1628,7 @@
     return { pos: pos, rows: 3, narrow: three, lane: three ? 0.3 : 0.44, pick: [picks[0].id, picks[1].id], cap: cap.id };
   }
   // The Common tree (no branches): hand-placed, 3 lanes, 4 rows. shortcut: a new Common node needs a spot here.
-  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.33, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0] };
+  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.33, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0], trail: [0.5, 4] };   // v1.63.0 Trail Luck: a 5th row
   function treeField(st, lv, nodes, L) {
     var h = (L.rows - 1) * TR_RH + TR_ND + 34, lines = '', html = '';
     var stOf = {};
@@ -1624,7 +1696,7 @@
       html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">Pacts <small>held ' + held + '/' + Mt.PACT_MAX + '</small></h3>' + treeField(st, lv, nodes, pactLay(nodes)) + '</div></div>';
     } else if (!nodes.some(function (n) { return n.br; })) {
       var c = treeCount(st, lv, [tree]);
-      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">' + esc(treeName(tree)) + ' <small>' + c.o + '/' + c.all + '</small></h3>' + treeField(st, lv, nodes, { pos: TR_COMMON, rows: 4, lane: 0.3 }) + '</div></div>';
+      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">' + esc(treeName(tree)) + ' <small>' + c.o + '/' + c.all + '</small></h3>' + treeField(st, lv, nodes, { pos: TR_COMMON, rows: 5, lane: 0.3 }) + '</div></div>';
     } else {
       html = '<div class="tmap">' + ['A', 'B'].map(function (br) {
         var bn = nodes.filter(function (n) { return n.br === br; }), o = bn.filter(function (n) { return Mt.owns(st, n.id); }).length;
@@ -2026,6 +2098,7 @@
     var ae = !cancel && document.elementFromPoint(e.clientX, e.clientY - 34);
     if (c < 0 && ae && ae.closest && ae.closest('[data-aim]')) { sel = d.d; tapAim(); return; }
     if (c < 0 && ae && ae.closest && ae.closest('[data-sly]')) { sel = d.d; tapSly(); return; }   // v1.41.0
+    if (c < 0 && ae && ae.closest && ae.closest('[data-flip]')) { sel = d.d; tapFlip(); return; }   // v1.63.0
     if (c >= 0) { drag0 = { left: e.clientX - 26, top: e.clientY - 60, width: 52, height: 52 }; place(d.d, c); }
     else { sel = -1; renderGear(); renderTray(); }
   }
@@ -2037,6 +2110,7 @@
     if (swallow) { swallow = false; return; }
     if (e.target.closest('[data-aim]')) { tapAim(); return; }
     if (e.target.closest('[data-sly]')) { tapSly(); return; }   // v1.41.0
+    if (e.target.closest('[data-flip]')) { tapFlip(); return; }   // v1.63.0
     var pb = e.target.closest('[data-pv]');
     if (pb) { prismPick(+pb.dataset.pv); return; }
     var b = e.target.closest('.die[data-d]');
@@ -2122,6 +2196,8 @@
     renderPick();
   });
   $('take').addEventListener('click', function () { if (S && S.phase === 'notch') cutNotch(); else if (pickSel >= 0) take(pickSel); });
+  $('gifts-pick').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; giftSel = +b.dataset.g; renderGift(); var nb = document.querySelector('#gifts-pick [data-g="' + giftSel + '"]'); if (nb) nb.focus(); });
+  $('gf-take').addEventListener('click', takeGift);
   $('map-gear').addEventListener('click', openGear);
   $('pk-gear').addEventListener('click', openGear);
   $('gs-done').addEventListener('click', closeGear);
@@ -2218,6 +2294,8 @@
   });
   $('map-arts').addEventListener('click', artTap);
   $('me-arts').addEventListener('click', artTap);
+  $('map-gifts').addEventListener('click', artTap);
+  $('me-gifts').addEventListener('click', artTap);
   $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
   $('codeform').addEventListener('submit', function (e) {
     e.preventDefault();

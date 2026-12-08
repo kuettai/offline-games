@@ -258,8 +258,25 @@ function slyPick(s, play, val) {
   });
   if (top >= 0) D.sly(s, top);
 }
+// v1.63.0 Flip Coin (gift, once a turn): the die whose flip makes this turn's play best, when that gains FLIP_MIN or more.
+const FLIP_MIN = 0.5;
+function flipPick(s, play, val) {
+  const f = s.fight;
+  if (!D.flip || !D.hasGift(s, 'flip') || f.flipT === f.turn) return;
+  const run = (t) => { play(t); return val(t); };
+  const base = run(clone(s));
+  let top = -1, tg = FLIP_MIN;
+  f.dice.forEach((x, d) => {
+    if (D.cantFlip(s, d)) return;
+    const t = clone(s); D.flip(t, d);
+    const g = run(t) - base;
+    if (g > tg) { tg = g; top = d; }
+  });
+  if (top >= 0) D.flip(s, top);
+}
 function mageTurn(s) {
   slyPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
+  flipPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
   mageDice(s);
   if (s.phase === 'fight') mageCast(s);
   if (s.phase === 'fight') D.endTurn(s);
@@ -275,6 +292,7 @@ function playTurn(s) {
   if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
   if (s.phase === 'fight') prism(s);
   if (s.phase === 'fight') slyPick(s, placeAll, value);
+  if (s.phase === 'fight') flipPick(s, placeAll, value);
   placeAll(s);
   // v1.33.0 Paid Rolls (a re-roll costs health): no re-roll at half health or less.
   if (s.phase === 'fight' && D.canReroll(s) && !(D.pperk(s, 'rrHurt') && s.hp * 2 <= s.maxHp)) {
@@ -326,7 +344,7 @@ function pickOffer(s) {
     if (x.t === 'die4') return 0.85;   // v1.33.0 Small Die
     if (x.t === 'meal') return low ? 0.8 : 4;
     if (x.t === 'herbsup') return 1.1;   // v1.35.0 Herbs+
-    if (x.t === 'gear') return s.gear.length < D.MAX_GEAR ? (x.up ? 0.8 : 1) : dropPick(s) >= 0 ? (x.up ? 1.3 : 1.5) : 9;   // v1.39.0: a swap
+    if (x.t === 'gear') return s.gear.length < D.maxGear(s) ? (x.up ? 0.8 : 1) : dropPick(s) >= 0 ? (x.up ? 1.3 : 1.5) : 9;   // v1.39.0: a swap
     if (x.t === 'reroll') return 1.2;
     if (x.t === 'art') return ART_RANK[x.id] || 0.9;
     if (x.t === 'up') return x.cost && s.gold < x.cost ? 9 : 2;
@@ -392,6 +410,7 @@ function drive(s, out, upTo) {
     else if (s.phase === 'fight') playTurn(s);
     else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
     else if (s.phase === 'notch') botNotch(s);
+    else if (s.phase === 'gift') D.takeGift(s, pickGift(s));   // v1.63.0 Trail Gifts
     else {
       const i = pickOffer(s);
       if (s.phase === 'rest') { camps++; if (i >= 0 && s.offer[i].t === 'rest') rests++; }   // v1.35.0: how often camp sleep is picked
@@ -402,6 +421,15 @@ function drive(s, out, upTo) {
   }
   out.camps = camps; out.rests = rests;
   return out;
+}
+// v1.63.0 Trail Gift picks (lower: taken first). meta.gift: always that gift when offered (the balance probes).
+const GIFT_RANK = { edge: 1, load: 1.1, cloak: 2, steady: 2.2, road: 2.6, pouch: 2.8, flip: 3, thin: 3.1, bloom: 3.2, keys: 4, blood: 5, fog: 5 };
+function pickGift(s) {
+  const o = s.giftOffer || [];
+  const rank = (id) => (s.botGift && id === s.botGift ? -1 : (GIFT_RANK[id] || 9) + (id === 'edge' && s.maxHp <= 20 ? 3 : 0));
+  let i = 0;
+  o.forEach((id, k) => { if (rank(id) < rank(o[i])) i = k; });
+  return i;
 }
 
 // One run with the bot. Returns { won, floor, score, turns }.
@@ -414,6 +442,7 @@ function bot(code, meta) {
   if (meta && meta.glass) s.botGlass = true;  // v1.40.0: skip chest rooms and camp sleep (the Glass Heart challenge)
   if (meta && meta.path) s.botPath = meta.path;   // v1.56.0: always this weapon path
   if (meta && meta.arts) s.arts = s.arts.concat(meta.arts.filter((a) => s.arts.indexOf(a) < 0));   // v1.59.0: artifacts held from the start (sims)
+  if (meta && meta.gift) s.botGift = meta.gift;   // v1.63.0: prefer this Trail Gift
   const out = drive(s, { drops: {} });   // v1.39.0 drops: the cards the bot swapped out (id: times)
   return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps: out.camps, rests: out.rests, drops: out.drops, path: out.path || null, s };
 }
@@ -453,7 +482,7 @@ function simDone(out) {
 }
 function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w, meta)); }
 
-module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch };
+module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift };
 if (require.main === module) {
   // v1.38.1: level and weapon take lists (0,3,5 and S,AS,MO): one table row each, run on --jobs worker threads
   // (default 6; tools/dice-par.js, same numbers as one thread). One level and one weapon print the JSON as before.

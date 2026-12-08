@@ -798,3 +798,37 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .bline { display: flex; align-items: center; gap: 4px; margin-top: 2px; font: 700 .72rem var(--font); color: var(--cls-druid); }
 .bline svg { width: 14px; height: 14px; }
 @media (forced-colors: active) { .eq.boosted { box-shadow: none; outline: 2px solid CanvasText; } .grove-s .gbar i { background: CanvasText; } }
+/* v1.63.0 Trail Gifts: a tag (not a round artifact slot) with a small bow, in their own row and own lists. */
+.gifts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.gifts:empty { display: none; }
+.gtag { position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--card); color: var(--gift);
+  border: 2px solid var(--gift); border-radius: 4px 14px 4px 14px; cursor: pointer; font: inherit; box-sizing: border-box; }
+.gtag svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gtag .gtag-bow { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--gift); border-radius: 50%; font-style: normal; }
+.gtag .gtag-bow svg { width: 12px; height: 12px; stroke-width: 2; }
+.gtag.sm { width: 30px; height: 30px; border-radius: 3px 10px 3px 10px; cursor: default; }
+.gtag.sm svg { width: 18px; height: 18px; }
+.alist.glist li { border-color: var(--gift); border-style: dashed; grid-template-columns: 30px minmax(0, 1fr); }
+.alist li .gdown, .gcard .gc-t .gdown { color: var(--spot); font-style: normal; }
+.gpicks { display: grid; gap: 10px; margin: 10px 0 14px; }
+.gcard { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; min-height: 84px; padding: 12px;
+  background: var(--card); color: var(--fg); border: 2px dashed var(--gift); border-radius: 4px 18px 4px 18px; font: inherit; cursor: pointer; }
+.gcard .gtag { width: 52px; height: 52px; cursor: inherit; }
+.gcard .gtag > svg { width: 30px; height: 30px; }
+.gcard b { font-family: var(--serif); font-size: 1.15rem; display: block; padding-right: 48px; }
+.gcard .gc-t > span { display: block; font-size: .88rem; color: var(--muted); }
+.gcard .gc-t .gup { color: var(--fg); }
+.gcard .kind { position: absolute; top: 6px; right: 14px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.gcard.k-strong .kind { color: var(--spot); }
+.gcard[aria-pressed="true"] { border: 3px solid var(--gift); background: color-mix(in srgb, var(--gift) 10%, var(--card)); padding: 11px; }
+.gcard:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.dd { --gift: color-mix(in srgb, var(--pencil) 45%, #2f8a4a); }
+.fmap .node.fog rect { stroke-dasharray: 3 3; fill: color-mix(in srgb, var(--muted) 14%, var(--card)); }
+.fmap text.fogq { font: 700 20px var(--serif); fill: var(--muted); text-anchor: middle; }
+.flipslot.used { opacity: .45; border-style: solid; }
+.die.flip { outline: 2px dashed var(--gift); outline-offset: 2px; }
+@media (max-width: 360px) {
+  .gcard { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 10px; }
+  .gcard .gtag { width: 40px; height: 40px; }
+  .gcard .gtag > svg { width: 24px; height: 24px; }
+}

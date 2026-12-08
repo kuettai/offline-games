@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.62.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.63.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.63.0', date: '2026-12-09', items: [
+      'Pip Climb Trail Gifts: buy Trail Luck (Common tree). Floors 2 and 3 start with a pick of 3 gifts.',
+      'Pip Climb: one gift is safe, one strong with a downside, one safe or odd. Each lasts the run.',
+      'Pip Climb gifts: Thick Shawl, Spare Pouch, Key Pair, Spare Throw, Sharp Mood, Laden Pack, Grim Purse.',
+      'Pip Climb gifts: Bold Detour, Flip Coin, Slow Bloom, Thin Pack, Fog Path. Every class, the Druid too.',
+      'Pip Climb: gifts are tags with a bow, in their own row. Pause lists them under Gifts.'
+    ] },
     { version: 'v1.62.0', date: '2026-12-09', items: [
       'Pip Climb notches: cut a lasting change into one card. One a card, 3 a run.',
       'Pip Climb: an elite\u2019s 3rd pick is Notch a card (levels 0\u20132). Pick 1 of 3, then the card.',

@@ -54,6 +54,7 @@ const SECTIONS = [
   { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
   { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
   { id: 'notch', t: 16, w: 1, tags: ['notch', 'reward', 'camp', 'elite', 'tree', 'fight'] },
+  { id: 'gifts', t: 14, w: 1, tags: ['gifts', 'tree', 'map', 'fight', 'artifacts', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -1897,7 +1898,7 @@ async function worker() {
     await tapc('#tr-tabs [data-tab="classes"]');
     const cls5 = await p.$$eval('#tr-cls button', (b) => b.map((x) => x.dataset.tab));
     const cn = cn0.concat([await tabN('#tr-cls [data-tab="warrior"]'), await tabN('#tr-cls [data-tab="archer"]')]);
-    check(cn.join() === '3/11*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife: Common 3/11 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
+    check(cn.join() === '3/12*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife, v1.63.0 Trail Luck: Common 3/12 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
     const clip5 = await p.$$eval('#tr-cls button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip5.length === 0, W + ' px tree: no class name is cut off' + (clip5.length ? ': ' + clip5 : ''));
     await tapc('#tr-tabs [data-tab="common"]');
@@ -2800,6 +2801,86 @@ async function worker() {
     await cx.close();
   }
 
+  });
+  sec('gifts', async (SEC_W) => {
+  // ---- v1.63.0 at 390 and 320: Trail Gifts. The pick at a new floor (3 cards: kind, up, down), a tag row of its own
+  // (not the artifact row), the sheet and Pause lists headed Gifts, the Flip Coin slot, Fog Path's ? rooms, the tree box ----
+  const SH163 = process.env.SHOTS163 || '';
+  if (SH163) fs.mkdirSync(SH163, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH163) return; await p.waitForTimeout(450); const f = path.join(SH163, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.removeItem('og.dice.short.v1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 0, earned: 40, own: ['trail'], played: { warrior: true }, used: {}, threats: {}, ach: {} })); });
+    // The tree box: Trail Luck in the Common tree, owned.
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    const tn = await p.$eval('.tnode[data-node="trail"]', (e) => ({ c: e.className, l: e.getAttribute('aria-label') })).catch(() => null);
+    check(tn && /owned/.test(tn.c) && /Trail Luck/.test(tn.l), W + ' px v1.63.0 Trail Luck box in the Common tree: ' + JSON.stringify(tn));
+    check(await sw() <= W, W + ' px v1.63.0 the Common tree with Trail Luck fits');
+    await shot('v163-tree', '#tr-grid');
+    await tapc('.tnode[data-node="trail"]');
+    check(/floors 2 and 3/.test(await p.textContent('#tsheet')), W + ' px v1.63.0 Trail Luck sheet text');
+    await tapc('#tsh-close');
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    // The pick at floor 2.
+    await vset(`s.floor = 2; s.path.push([]); s.cleared.push([]); s.at = -1; s.phase = 'gift'; s.giftOffer = ['cloak', 'edge', 'flip'];`);
+    await p.waitForSelector('#gift.on');
+    const cards = await p.$$eval('#gifts-pick .gcard', (a) => a.map((e) => ({ t: e.textContent, r: e.getBoundingClientRect().right, k: e.className })));
+    check(cards.length === 3 && /Safe/.test(cards[0].t) && /Strong/.test(cards[1].t) && /Odd/.test(cards[2].t), W + ' px v1.63.0 gift pick: 3 cards, Safe / Strong / Odd');
+    check(/Sharp Mood/.test(cards[1].t) && /But: Max health/.test(cards[1].t) && !/But:/.test(cards[0].t), W + ' px v1.63.0 the strong gift shows its downside');
+    check(cards.every((c) => c.r <= W) && await sw() <= W, W + ' px v1.63.0 the gift pick fits');
+    check(/Trail Gifts/.test(await p.textContent('#gf-banner')) && await p.isDisabled('#gf-take'), W + ' px v1.63.0 banner, Take off until a pick');
+    check(!(await p.isHidden('#status')), W + ' px v1.63.0 the status bar shows on the gift pick');
+    await shot('v163-pick');
+    const hp0 = (await VS()).maxHp;
+    await tapc('#gifts-pick [data-g="1"]');
+    check((await p.getAttribute('#gifts-pick [data-g="1"]', 'aria-pressed')) === 'true' && /Take Sharp Mood/.test(await p.textContent('#gf-take')), W + ' px v1.63.0 a tap picks, Take names it');
+    await shot('v163-picked');
+    await tapc('#gf-take'); await p.waitForSelector('#map.on');
+    const st = await VS();
+    check(st.gifts.join() === 'edge' && st.maxHp === hp0 - 8 && st.phase === 'map', W + ' px v1.63.0 Sharp Mood taken: max health -8');
+    check(/Sharp Mood/.test(await p.textContent('#toast')), W + ' px v1.63.0 toast');
+    const row = await p.$$eval('#map-gifts .gtag', (a) => a.map((e) => e.getAttribute('aria-label')));
+    check(row.length === 1 && /Trail Gift Sharp Mood/.test(row[0]) && (await p.$$('#map-arts [data-gift]')).length === 0, W + ' px v1.63.0 the gift is in its own row, not the artifact row');
+    check(await sw() <= W, W + ' px v1.63.0 the map with a gift fits');
+    await shot('v163-maprow', '.me-row ~ .gifts');
+    await tapc('#map-gifts .gtag'); await p.waitForSelector('#asheet:not([hidden])');
+    const sh = await p.$eval('#asheet', (e) => ({ t: e.textContent, ah: e.querySelector('#ash-h').hidden, g: !e.querySelector('#ash-gifts').hidden }));
+    check(sh.g && /Gifts/.test(sh.t) && /Sharp Mood/.test(sh.t) && /But: Max health/.test(sh.t) && sh.ah, W + ' px v1.63.0 the sheet: Gifts, no artifact heading with none held');
+    await shot('v163-sheet', '#asheet');
+    await tapc('#ash-close');
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    const pz = await p.$eval('#pz-gifts', (e) => ({ v: !e.hidden, t: e.textContent }));
+    check(pz.v && /^Gifts/.test(pz.t) && /Sharp Mood/.test(pz.t), W + ' px v1.63.0 Pause lists Gifts: ' + pz.t);
+    check(await sw() <= W, W + ' px v1.63.0 Pause with gifts fits');
+    await shot('v163-pause', '#pz-gifts');
+    await tapc('#resume'); await p.waitForTimeout(200);
+    // Fog Path: rooms past the next row are a ?, the boss shows.
+    await vset(`s.gifts = ['fog']; s.fogFloor = s.floor; s.freeChest = s.floor;`);
+    const fog = await p.$$eval('#fmap .node.fog', (a) => a.map((e) => e.getAttribute('aria-label')));
+    check(fog.length >= 3 && fog.every((l) => /fog/.test(l)) && (await p.$$('#fmap .node.boss.fog')).length === 0 && (await p.$$('#fmap text.fogq')).length === fog.length, W + ' px v1.63.0 Fog Path: ' + fog.length + ' rooms in the fog, the boss shows');
+    await shot('v163-fog', '#fmap');
+    // Flip Coin: its slot by the tray, once a turn.
+    await vset(`s.gifts = ['flip']; s.fogFloor = 0;`);
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    await vset(`s.fight.dice = [{ v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.traits = [];`);
+    check((await p.$$('#tray .flipslot')).length === 1 && (await p.$$('#me-gifts .gtag')).length === 1, W + ' px v1.63.0 the Flip slot and the gift row in a fight');
+    await p.click('#tray .die[data-d="0"]'); await p.click('#tray .flipslot'); await p.waitForTimeout(250);
+    const fv = await p.evaluate(() => window.__dice.get().fight.dice[0].v);
+    check(fv === 5 && /Flip Coin: the 2 is now a 5/.test(await p.textContent('#msg')), W + ' px v1.63.0 Flip Coin: a 2 turns to a 5');
+    check(/used/.test(await p.textContent('#tray .flipslot')), W + ' px v1.63.0 Flip Coin: used this turn');
+    check(await sw() <= W, W + ' px v1.63.0 the fight with the Flip slot fits');
+    await shot('v163-flip', '#trayrow');
+    await cx.close();
+  }
   });
   sec('arts41', async (SEC_W) => {
   // ---- v1.41.0 at 390 and 320: status charms and the 'blocked' chip, Trait Breaker (struck through), the Sly Die slot,

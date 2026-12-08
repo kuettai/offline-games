@@ -1106,7 +1106,7 @@
 
   // { rows, edges, boss, pos (floorShape), types, foes (foe id or null), starts (foe offsets), keys (a foe carries a key) }, by room id.
   // Types: fight, elite (one a floor, in row 2 or 3), chest (needs a key), rest, boss.
-  D.floorMap = function (seed, floor, level) {
+  D.floorMap = function (seed, floor, level, road) {
     var sh = D.floorShape(seed, floor), N = sh.boss + 1;
     var r = stream(mix(seed, 1, floor)), types = [], foes = [], starts = [], keys = [];
     function pickType(row) {
@@ -1156,6 +1156,12 @@
     }
     // Keys: an elite always carries one, a fight 2 times in 5, a boss never.
     for (n = 0; n < N; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < 0.4);
+    // v1.63.0 Bold Detour (gift): one fight in row 2 or 3 turns elite, on its own stream (19), after all the map's draws,
+    // so the rest of the floor is the same. It keeps its foe and carries a key, as elites do.
+    if (road) {
+      var rf = sh.rows[2].concat(sh.rows[3]).filter(function (x) { return types[x] === 'fight'; });
+      if (rf.length) { var rn = rf[Math.floor(stream(mix(seed, 19, floor))() * rf.length)]; types[rn] = 'elite'; keys[rn] = true; }
+    }
     return { rows: sh.rows, edges: sh.edges, boss: sh.boss, pos: sh.pos, types: types, foes: foes, starts: starts, keys: keys };
   };
 
@@ -1168,7 +1174,7 @@
   };
   // v1.29.0: the health a run's foe has (threats: foes +10% a rank, bosses +20% a rank on top). Round up.
   D.foeHpOf = function (s, id, elite) {
-    var h = D.foeHp(s.floor, id, elite, s.level), a = X(s, 'hp') + (FOES[id].boss ? X(s, 'boss') : 0);
+    var h = D.foeHp(s.floor, id, elite, s.level), a = X(s, 'hp') + (FOES[id].boss ? X(s, 'boss') : 0) + (G(s, 'load') ? D.GIFT_LOAD_HP : 0);   // v1.63.0 Laden Pack
     return a ? Math.ceil(h * (1 + a) - 1e-9) : h;
   };
   D.newRun = function (code, now) {
@@ -1192,13 +1198,16 @@
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0,
       quests: {}, wmod: [],   // v1.39.0 quests (D.QUESTS) and weapon mods (D.WMODS)
+      gifts: [],   // v1.63.0 Trail Gifts (D.GIFTS), in the order taken
       ach: {}   // v1.38.0: what this run did, for the pact challenges (DiceMeta.ACH); a run from before has none and counts for none
     };
     D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
     return run;
   };
-  D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level); };
+  D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level, s.roadFloor === s.floor); };   // v1.63.0 Bold Detour: one more elite
   // v1.40.0: true in the floor's boss room (its id differs per floor).
+  // A chest opens: a key, or Fog Path's free chest on this floor (v1.63.0).
+  D.chestOpen = function (s) { return s.keys > 0 || (s.freeChest > 0 && s.freeChest === s.floor); };
   D.atBoss = function (s) { return s.at >= 0 && s.at === D.mapOf(s).boss; };
   function dsOf(n, sides) { var a = []; for (var i = 0; i < n; i++) a.push(sides); return a; }
   // v1.33.0: the sides of each die the run rolls (s.ds; an old save: s.dice of the class's sides).
@@ -1303,7 +1312,7 @@
     var m = D.mapOf(s), nx = s.at < 0 ? [0] : D.next(m, s.at);
     var ok = nx.filter(function (n) { return !shutWhy(s, m, n); });
     if (!ok.length) return nx;   // a run saved before v1.19.2 on a short way up: let it on
-    var open = ok.filter(function (n) { return m.types[n] !== 'chest' || s.keys > 0; });
+    var open = ok.filter(function (n) { return m.types[n] !== 'chest' || D.chestOpen(s); });
     return open.length ? open : ok;
   };
   // '' or why a next room (one a path leads to) is shut.
@@ -1311,7 +1320,7 @@
     if (s.phase !== 'map' || D.choices(s).indexOf(n) >= 0) return '';
     var m = D.mapOf(s);
     if ((s.at < 0 ? [0] : D.next(m, s.at)).indexOf(n) < 0) return '';
-    return shutWhy(s, m, n) || (m.types[n] === 'chest' && s.keys <= 0 ? 'A locked chest. You need a key.' : '');
+    return shutWhy(s, m, n) || (m.types[n] === 'chest' && !D.chestOpen(s) ? 'A locked chest. You need a key.' : '');
   };
 
   D.enter = function (s, node) {
@@ -1325,9 +1334,9 @@
     else {
       // A chest needs a key: with one, the key is used and you pick; without, it stays shut.
       s.phase = 'chest';
-      s.locked = s.keys <= 0;
+      s.locked = !D.chestOpen(s);
       if (s.locked) s.offer = [];
-      else { s.keys--; s.offer = offer(s, 'chest'); }
+      else { if (s.freeChest === s.floor) s.freeChest = 0; else s.keys--; s.offer = offer(s, 'chest'); }   // v1.63.0 Fog Path: the first chest is free
     }
     return true;
   };
@@ -1336,9 +1345,9 @@
     var hp = D.foeHpOf(s, foeId, elite);
     s.phase = 'fight';
     s.fight = { foe: foeId, hp: hp, max: hp, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: !!elite, key: !!key,
-      add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) : 0),
+      add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) + (G(s, 'road') ? D.GIFT_ROAD_HIT : 0) : 0),   // v1.63.0 Bold Detour
       step: start || 0, turn: 0, dice: [], uses: {}, spent: {}, pBlock: 0, turnHp: hp, rr: 0, fixed: null,
-      rrLeft: s.rerolls + P(s, 'rr'), rrN: 0,   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
+      rrLeft: s.rerolls + P(s, 'rr') + (G(s, 'steady') && L(s) < 5 ? 1 : 0), rrN: 0,   // v1.63.0 Spare Throw   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
       fx: (s.rules || 1) >= 2, furyOk: D.hasFury(s), fury: 0, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {},
       // v1.23.0 Archer: Aim (aimV: the die kept for next turn), Dodge (evade: the next hit misses),
       // Trap (fweak: foe hits -1, foe turns), Corrode (stacks: +1 on every hit the foe takes), Long Bow first die (lb).
@@ -1346,7 +1355,7 @@
     // v1.26.0: rules 3 (Mute moves); the Mage's mana, Aura, Cold Hand (chill: attacks left), Mirror, last spell.
     var f = s.fight;
     f.r3 = (s.rules || 1) >= 3; f.mute = 0;
-    if (P(s, 'hit')) f.glass = P(s, 'hit');   // v1.33.0 Glass Heart
+    if (P(s, 'hit') || G(s, 'edge')) f.glass = P(s, 'hit') + (G(s, 'edge') ? 1 : 0);   // v1.33.0 Glass Heart; v1.63.0 Sharp Mood
     // v1.29.0 tree: Fury at the start (Hot Blood), a tree re-roll (Lucky Roll); threats: hits +1, elites 3 block, Weak 1.
     if (f.furyOk && D.skillStart(s)) f.fury = Math.min(D.furyMax(s), D.skillStart(s));
     if (T(s, 'rr')) { f.trr = T(s, 'rr'); f.trrN = 0; }
@@ -1430,6 +1439,7 @@
     if (f.turn === 1 && has(s, 'early')) n++;
     if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
+    if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
@@ -1789,7 +1799,7 @@
   // Wolf Tooth (v1.35.0): heals once a turn at most (f.wolfT: the turn it last did).
   function wolfOk(s) { var f = s.fight; if (!has(s, 'wolf') || !f || f.wolfT === f.turn) return false; f.wolfT = f.turn; return true; }
   // ---- the Herbs potion (v1.35.0, issue #3) ----
-  D.herbMax = function (s) { return s.herbUp ? D.HERB.up : D.HERB.uses; };
+  D.herbMax = function (s) { return (s.herbUp ? D.HERB.up : D.HERB.uses) + (G(s, 'pouch') ? 1 : 0); };   // v1.63.0 Spare Pouch
   D.herbLeft = function (s) { return typeof s.herbs === 'number' ? s.herbs : D.herbMax(s); };
   D.herbHeal = function (s) { return D.HERB.heal + T(s, 'herb'); };   // v1.32.0 Herbal (Mage tree): +1
   // '' or why the potion cannot be used now (on the map or in your turn of a fight).
@@ -2351,7 +2361,7 @@
     }
   }
   // v1.33.0 Cornered (pact): at half health or less your hits deal P corner more, above it 1 less (f.glass: with Glass Heart).
-  function cornered(s, f) { if (P(s, 'corner')) f.glass = P(s, 'hit') + (s.hp * 2 <= s.maxHp ? P(s, 'corner') : -(P(s, 'cornerDown') || 1)); }
+  function cornered(s, f) { if (P(s, 'corner')) f.glass = P(s, 'hit') + (G(s, 'edge') ? 1 : 0) + (s.hp * 2 <= s.maxHp ? P(s, 'corner') : -(P(s, 'cornerDown') || 1)); }
   // v1.37.0 (issue #7): foe Weak stacks in turns (it was: the longer of the two), D.WEAK_MAX at most. Every source adds
   // to it (Trap, the bows and their trees, Sap, Forked Arrow...). Event n: the Weak now; add: what this gave.
   function addWeak(f, n) { var a = Math.max(0, Math.min(n, D.WEAK_MAX - (f.fweak || 0))); f.fweak = (f.fweak || 0) + a; return a; }
@@ -2785,6 +2795,7 @@
     var gold = f.fixed ? 0 : Math.ceil(D.GOLD[kind] * (has(s, 'goldtooth') ? 1.25 : 1)), key = !f.fixed && f.key;
     if (X(s, 'gold')) gold = Math.floor(gold * (1 - X(s, 'gold')));   // v1.29.0 Thin Purse
     if (P(s, 'gold')) gold = Math.floor(gold * (1 + P(s, 'gold')));   // v1.33.0 Coin Hunger
+    if (!f.fixed && G(s, 'blood')) gold *= 2;   // v1.63.0 Grim Purse
     s.gold += gold;
     if (key) s.keys++;
     if (!f.fixed) { s.maxHp += D.WIN_HP; heal(s, D.WIN_HEAL); }   // v1.35.0: max health up, no heal (a fight heals nothing)
@@ -2795,6 +2806,8 @@
     if (!f.fixed && boss && s.floor < D.FLOORS) rest = heal(s, Math.max(0, Math.ceil(s.maxHp * D.BOSS_HEAL[lv3] - 1e-9) - s.hp));
     s.won = { foe: f.foe, kind: kind, turns: f.turn, points: D.POINTS[kind] + (fast ? D.POINTS.fast : 0), gold: gold, key: key, hp: f.fixed ? 0 : D.WIN_HP, heal: rest };
     if (f.fixed) { s.phase = 'tutdone'; return; }
+    // v1.63.0 Bold Detour: an elite beaten also gives an artifact (own stream 19; one you can use, a slot free).
+    if (kind === 'elite' && G(s, 'road')) { var ra = roadArt(s); if (ra) { s.arts.push(ra); s.won.art = ra; if (ra === 'keyring') s.keys += 2; if (ra === 'pebble') D.addDie(s, 4); } }
     var qd = D.questEvent(s, { ev: 'win', kind: kind, floor: s.floor });   // v1.39.0 quests
     if (qd.length) { s.won.quests = qd; ev.push({ k: 'quest', list: qd }); }
     // v1.25.0: a boss beaten (floor 1, 2) makes the starting weapon + then ++.
@@ -2804,6 +2817,7 @@
       var wg = s.gear[0], wfrom = cardOf(wg).name, moved;
       if (s.old) { var wl = Math.min(2, s.floor); moved = upLv(wg) < wl; if (moved) wg.up = wl === 2 ? 2 : true; }
       else moved = D.wupStep(wg);
+      if (s.bloom) { s.bloom = 0; if (D.wupStep(wg)) moved = true; if (D.wupStep(wg)) moved = true; }   // v1.63.0 Slow Bloom: 2 more steps
       if (moved) { s.won.wup = { from: wfrom, to: cardOf(wg).name, id: wg.id, g: { id: wg.id, up: wg.up, dn: !!wg.dn } }; ev.push({ k: 'wup', to: s.won.wup.to }); }
       // v1.56.0: base -> + is a path pick (phase 'path' before the reward); ++ keeps the path.
       var pick = moved && wg.up === true && CARDS[wg.id].paths && !wg.path;
@@ -3228,6 +3242,126 @@
     s.over = { won: won, floor: s.floor, score: D.score(s).total };
   }
 
+  // ---- Trail Gifts (v1.63.0; design id omen, offline-apps-design/mechanics-v2/omens.md) ----
+  // Opened by the Common tree box Trail Luck (perk gifts). At the start of floors 2 and 3, before the first room
+  // (phase 'gift'), pick 1 of 3; each lasts the run (s.gifts: ids, in the order taken). The 3 come from their own
+  // stream (18, seed + floor): 1 safe, 1 strong (each with a downside), 1 safe or odd; never two the same, never one
+  // you hold, never one whose upside has the same key as a held pact (key: the pact perk, P(s, key)), and only on its
+  // floors. Gifts change numbers only: they never take away a threat or a curse (Bitter Crown still works).
+  // No tree box: no gift phase, and a run plays exactly as before.
+  D.GIFT_FLOORS = [2, 3];
+  D.GIFT_HP = 5;           // Thick Shawl: +5 max health, heal 5
+  D.GIFT_EDGE_HP = 8;      // Sharp Mood: max health -8
+  D.GIFT_LOAD_HP = 0.1;    // Laden Pack: foes +10% health
+  D.GIFT_ROAD_HIT = 1;     // Bold Detour: elites hit +1
+  D.GIFTS = {
+    cloak:  { kind: 'safe', name: 'Thick Shawl', icon: 'cloak', up: '+' + D.GIFT_HP + ' max health, and heal ' + D.GIFT_HP + '.', down: '' },
+    pouch:  { kind: 'safe', name: 'Spare Pouch', icon: 'leaf', up: 'Herbs: 1 more use each floor (this floor too).', down: '' },
+    keys:   { kind: 'safe', name: 'Key Pair', icon: 'key', up: '+2 keys now.', down: '' },
+    steady: { kind: 'safe', name: 'Spare Throw', icon: 'reroll', key: 'rr', up: '1 more re-roll in every fight.', up5: 'Turn 1 of every fight: roll 1 more die (level 5 has no re-rolls).', down: '' },
+    edge:   { kind: 'strong', name: 'Sharp Mood', icon: 'sword', key: 'hit', up: 'Every hit you deal is 1 more.', down: 'Max health \u2212' + D.GIFT_EDGE_HP + '.' },
+    load:   { kind: 'strong', name: 'Laden Pack', icon: 'dice', key: 'small', up: '+1 die (6 at most).', down: 'Foes have 10% more health.' },
+    blood:  { kind: 'strong', name: 'Grim Purse', icon: 'gold', up: 'Battles give double gold.', down: 'Camp sleep heals half.' },
+    road:   { kind: 'strong', name: 'Bold Detour', icon: 'skull', up: 'Each elite you beat also gives an artifact.', down: 'One more elite on this floor, and elites hit 1 harder.' },
+    flip:   { kind: 'odd', name: 'Flip Coin', icon: 'coin', up: 'Once a turn, turn one die over (7 minus it; a d4: 5 minus it).', down: '' },
+    bloom:  { kind: 'odd', name: 'Slow Bloom', icon: 'up', floors: [2], up: 'At the next boss your weapon goes up 2 more steps.', down: 'Now your weapon goes 1 step down (- stays -).' },
+    thin:   { kind: 'odd', name: 'Thin Pack', icon: 'quiver', up: 'Your starting weapon gets a free notch now.', down: 'You carry 5 cards at most, not 6.' },
+    fog:    { kind: 'odd', name: 'Fog Path', icon: 'smoke', up: '+1 key, and this floor\u2019s first chest needs no key.', down: 'This floor\u2019s rooms show as ? until you stand next to them.' }
+  };
+  D.GIFT_IDS = Object.keys(D.GIFTS);
+  function G(s, id) { return !!(s && s.gifts && s.gifts.indexOf(id) >= 0); }
+  D.hasGift = G;
+  // The gift's upside text for this run (Spare Throw at level 5: re-rolls are off there, so it gives a die).
+  D.giftUp = function (s, id) { var g = D.GIFTS[id]; return g.up5 && L(s) >= 5 ? g.up5 : g.up; };
+  D.giftsOn = function (s) { return !!s && !s.tut && !!T(s, 'gifts'); };
+  // The 3 gifts offered at the start of this floor (ids), or [] for none.
+  D.giftDraw = function (s) {
+    if (!D.giftsOn(s) || D.GIFT_FLOORS.indexOf(s.floor) < 0) return [];
+    var r = stream(mix(s.seed, 18, s.floor)), out = [];
+    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)); };
+    var pick = function (kinds) {
+      var a = D.GIFT_IDS.filter(function (id) { return kinds.indexOf(D.GIFTS[id].kind) >= 0 && ok(id); });
+      var x = r();
+      if (a.length) out.push(a[Math.floor(x * a.length)]);
+    };
+    pick(['safe']); pick(['strong']); pick(['safe', 'odd']);
+    return out;
+  };
+  // Thin Pack: the notch it cuts into the starting weapon (the first plain notch that fits, in D.NOTCH_IDS order), or
+  // null: none (notches off, none left, no locked weapon, a notch on it already, or 6 cards: no drop screen here).
+  // shortcut: offered only at 5 cards or fewer, so it never needs a drop; a drop pick would let 6-card runs see it.
+  function thinNotch(s) {
+    if (!D.notchOn(s) || !D.notchLeft(s) || !D.locked(s, 0) || s.gear[0].n || s.gear.length > 5) return null;
+    for (var i = 0; i < D.NOTCH_IDS.length; i++) if (!D.notchWhy(s, 0, D.NOTCH_IDS[i])) return D.NOTCH_IDS[i];
+    return null;
+  }
+  D.thinNotch = thinNotch;
+  // Cards you can carry (v1.63.0 Thin Pack: 5).
+  D.maxGear = function (s) { return G(s, 'thin') ? 5 : D.MAX_GEAR; };
+  // Take gift i of the offer (s.giftOffer). Then the floor's map.
+  D.takeGift = function (s, i) {
+    if (s.phase !== 'gift' || !s.giftOffer || !s.giftOffer[i]) return false;
+    var id = s.giftOffer[i];
+    s.gifts = s.gifts || [];
+    if (id === 'thin' && !thinNotch(s)) return false;
+    s.gifts.push(id);
+    if (id === 'cloak') { s.maxHp += D.GIFT_HP; heal(s, D.GIFT_HP); }
+    else if (id === 'pouch') s.herbs = D.herbLeft(s) + 1;
+    else if (id === 'keys') s.keys += 2;
+    else if (id === 'edge') { s.maxHp = Math.max(1, s.maxHp - D.GIFT_EDGE_HP); s.hp = Math.min(s.hp, s.maxHp); }
+    else if (id === 'load') D.addDie(s, 6);
+    else if (id === 'road') s.roadFloor = s.floor;
+    else if (id === 'thin') { var tn = thinNotch(s); if (tn) { s.gear[0].n = tn; s.notchN = (s.notchN || 0) + 1; s.thinCut = tn; } }
+    else if (id === 'fog') { s.keys += 1; s.fogFloor = s.floor; s.freeChest = s.floor; }
+    else if (id === 'bloom') {
+      var g = D.locked(s, 0) ? s.gear[0] : null;
+      if (g) { if (g.up === 2) g.up = true; else if (g.up) g.up = false; else g.dn = true; }
+      s.bloom = 1;
+    }
+    s.giftOffer = null;
+    s.phase = 'map';
+    return true;
+  };
+  // Fog Path: is room n hidden now (this floor, not the boss, not next to you, not walked)?
+  D.fogHid = function (s, n) {
+    if (s.fogFloor !== s.floor) return false;
+    var m = D.mapOf(s);
+    if (n === m.boss || n === s.at || s.path[s.floor - 1].indexOf(n) >= 0) return false;
+    return (s.at < 0 ? [0] : D.next(m, s.at)).indexOf(n) < 0;
+  };
+  // Flip Coin: once a turn, one unused die turns over (sides + 1 minus it). '' or why die d cannot.
+  D.cantFlip = function (s, d) {
+    var f = s.fight, x = f && f.dice[d];
+    if (!f || s.phase !== 'fight' || !G(s, 'flip')) return 'You have no Flip Coin.';
+    if (f.flipT === f.turn) return 'Flip Coin: used this turn.';
+    if (!x) return 'No such die.';
+    if (x.on >= 0) return 'That die is used.';
+    if (x.stuck) return 'That die is ' + D.STUCK[x.stuck] + ' this turn.';
+    if (dieSides(s, x) + 1 - x.v === x.v) return 'That die reads the same turned over.';
+    return '';
+  };
+  D.flip = function (s, d) {
+    if (D.cantFlip(s, d)) return false;
+    var f = s.fight, x = f.dice[d];
+    x.v = dieSides(s, x) + 1 - x.v;
+    if (x.v0 != null) x.v0 = x.v;
+    x.flip = true;
+    f.flipT = f.turn;
+    return true;
+  };
+  // Bold Detour: the artifact an elite gives (stream 19, seed + floor + room), or null (no slot, none left).
+  // From the run's own artifact draw (class, rules), never one you hold or one that does nothing for you.
+  function roadArt(s) {
+    if (s.arts.length >= D.MAX_ARTS) return null;
+    var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', r3 = (s.rules || 1) >= 3;
+    var pool = (dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).filter(function (id) {
+      return !has(s, id) && !(id === 'pebble' && s.dice >= D.MAX_DICE) && !(id === 'lantern' && arch) && !(id === 'wolf' && mage) && !(grd && gDud(id, s)) && !(dru && id === 'wolf');
+    });
+    return pool.length ? pool[Math.floor(stream(mix(s.seed, 19, s.floor, s.at))() * pool.length)] : null;
+  }
+  // The run's gifts for the info lists: [{ id, g, up, down }].
+  D.giftList = function (s) { return (s.gifts || []).filter(function (id) { return !!D.GIFTS[id]; }).map(function (id) { var g = D.GIFTS[id]; return { id: id, g: g, up: D.giftUp(s, id), down: g.down }; }); };
+
   // ---- rewards ----
   // Offers come from the seed and the room, never from what you carry: a gear you already
   // have shows as its upgrade (or, when upgraded, as +5 health), so everyone on a code sees
@@ -3307,6 +3441,7 @@
     var h = Math.ceil(s.maxHp * D.CAMP_HEAL[L(s) >= 2 ? 1 : 0]);
     if (X(s, 'camp')) h = Math.ceil(h * (1 - X(s, 'camp')));
     if (P(s, 'camp')) h = Math.ceil(h * (1 - P(s, 'camp')));   // v1.33.0 Coin Hunger: half
+    if (G(s, 'blood')) h = Math.floor(h / 2);   // v1.63.0 Grim Purse: half (round down)
     return h + (has(s, 'campkit') ? D.CAMP_KIT : 0) + T(s, 'camp');
   }
   // '' or why offer i cannot be taken (an upgrade you cannot pay for).
@@ -3351,7 +3486,7 @@
   // Needs a card dropped first? (a 7th card)
   D.needsDrop = function (s, i) {
     var o = s.offer && s.offer[i];
-    return !!o && o.t === 'gear' && s.gear.length >= D.MAX_GEAR;
+    return !!o && o.t === 'gear' && s.gear.length >= D.maxGear(s);
   };
   // v1.39.0 (#11): skipping a reward or an open chest gives D.PASS_GOLD (not a camp, not a locked chest).
   D.passGold = function (s) { return s.phase === 'reward' || (s.phase === 'chest' && !s.locked) ? D.PASS_GOLD : 0; };
@@ -3370,7 +3505,7 @@
         if (o.t === 'rest') s.ach.sleep = 1;
       }
       if (o.t === 'gear') {
-        if (s.gear.length >= D.MAX_GEAR) {
+        if (s.gear.length >= D.maxGear(s)) {
           if (!(drop >= 0 && drop < s.gear.length) || D.locked(s, drop)) return false;   // never the locked weapon
           s.order = D.gearOrder(s).filter(function (k) { return k !== drop; }).map(function (k) { return k > drop ? k - 1 : k; });
           s.gear.splice(drop, 1);
@@ -3416,6 +3551,9 @@
     s.cleared.push([]);
     s.herbs = D.herbMax(s);
     s.phase = 'map';
+    // v1.63.0 Trail Gifts (Trail Luck box): floors 2 and 3 start with a pick of 3.
+    var gd = D.giftDraw(s);
+    if (gd.length) { s.phase = 'gift'; s.giftOffer = gd; }
   }
 
   // ---- score ----
@@ -3488,7 +3626,7 @@
   // ---- save / restore ----
   D.restore = function (o) {
     if (!o || (o.v !== D.SAVE_V && o.v !== 3 && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
-    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch'].indexOf(o.phase) < 0) return null;
+    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift'].indexOf(o.phase) < 0) return null;
     // v1.62.0 the notch screen: a broken one goes back to the room's picks.
     if (o.phase === 'notch' && !(o.nOffer && Array.isArray(o.nOffer.list) && o.nOffer.list.length && o.nOffer.list.every(function (x) { return !!D.NOTCHES[x]; }) && ['reward', 'rest'].indexOf(o.nOffer.from) >= 0)) {
       if (!(o.nOffer && ['reward', 'rest'].indexOf(o.nOffer.from) >= 0) || !Array.isArray(o.offer)) return null;
@@ -3542,6 +3680,12 @@
     o.gear.forEach(function (g) { if (g.n != null && (!D.NOTCHES[g.n] || CARDS[g.id].quest)) delete g.n; });
     var nh = o.gear.filter(function (g) { return g.n; }).length;
     if (o.notchN != null || nh) o.notchN = Math.max(nh, o.notchN === (o.notchN | 0) && o.notchN >= 0 ? o.notchN : 0);
+    // v1.63.0 Trail Gifts: unknown ones dropped; a gift pick with a broken offer is drawn again.
+    o.gifts = Array.isArray(o.gifts) ? o.gifts.filter(function (g, i, a) { return !!D.GIFTS[g] && a.indexOf(g) === i; }) : [];
+    if (o.phase === 'gift' && !(Array.isArray(o.giftOffer) && o.giftOffer.length && o.giftOffer.every(function (g) { return !!D.GIFTS[g]; }))) {
+      o.giftOffer = D.giftDraw(o);
+      if (!o.giftOffer.length) { o.giftOffer = null; o.phase = 'map'; }
+    }
     return o;
   };
 

@@ -592,6 +592,32 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   2s too while holding it. Sims: `meta.arts` adds artifacts at the start.
   - Names checked: Fresh Toss (Fresh Pull and Long Toss are our paths), New Face (adding faces is the main idea of
     dice-builder games) dropped; Restless Die: no game item found.
+- **v1.63.0** Trail Gifts (design id `omen`: offline-apps-design/mechanics-v2/omens.md, option A):
+  - Opened by the Common box **Trail Luck** (`trail`, 25 Pips, perk `gifts`); no box: no gift phase, a run plays as before.
+  - At the start of floors 2 and 3 (`D.GIFT_FLOORS`), before the first room, phase `gift` (`nextFloor`): pick 1 of 3
+    (`s.giftOffer`, `D.giftDraw`: stream 18, seed + floor; 1 safe, 1 strong, 1 safe or odd; never two the same, never one
+    held, never one whose `key` matches a held pact perk: Sharp Mood `hit` / Glass Heart, Spare Throw `rr` / Paid Rolls,
+    Laden Pack `small` / Small Change; Slow Bloom floor 2 only). `D.takeGift`; held in `s.gifts` (saved; unknown dropped,
+    a broken offer drawn again on load).
+  - `D.GIFTS` (11): Thick Shawl +5 max health, heal 5; Spare Pouch Herbs +1 use a floor (`D.herbMax`); Key Pair +2 keys;
+    Spare Throw +1 re-roll a fight (level 5: turn 1 +1 die); Sharp Mood hits +1 (`f.glass`), max health -8; Laden Pack
+    +1 die, foes +10% health (`D.foeHpOf`); Grim Purse double battle gold, camp sleep half; Bold Detour an artifact from
+    each elite (`roadArt`, stream 19), one more elite this floor (`D.floorMap(.., road)`: a row 2-3 fight, own stream 19,
+    after the map's draws), elites hit +1; Flip Coin once a turn a die to 7 minus it (d4: 5; `D.flip`, the Flip slot by the
+    tray); Slow Bloom weapon 1 step down now, the next boss 2 more steps (`s.bloom`); Fog Path +1 key, the floor's first
+    chest free (`s.freeChest`, `D.chestOpen`), rooms not next to you shown as ? (`D.fogHid`, UI only).
+  - Thin Pack (`thin`, odd): a free plain notch on the starting weapon (`D.thinNotch`: the first of `D.NOTCH_IDS` that fits;
+    counts in `s.notchN`), then 5 cards at most (`D.maxGear`). Offered only with notches on (codes with N, Mage, Guardian,
+    Druid), a notch left, no notch on the weapon and 5 cards or fewer (no drop screen needed).
+  - Druid: every gift works; Bold Detour's artifact comes from `D.DART_IDS3` (never the Wolf Tooth).
+  - Gifts never take away a threat or a curse; no threat points (Bitter Crown still on).
+  - UI: gift screen (`#gift`, cards with Safe / Strong / Odd, up, "But:" down), tags with a bow in their own row
+    (`#map-gifts`, `#me-gifts`), "Gifts" in the artifact sheet and in Pause. Bot: `pickGift` (`GIFT_RANK`, `meta.gift`),
+    `flipPick`.
+  - Names checked: Warm Cloak (a WoW item), Key Bundle (FFXI item), Steady Hand (Back 4 Blood, FFXIV), Glass Edge (Nights
+    of Azure item), Glass Bite (the v1.62.0 notch's name: Sharp Mood instead), Heavy Load (a perk), Blood Gold (a roguelite relic), Hard Road, Fog Walk (games),
+    Trail Map (Oregon Trail item, Ski Lines: Trail Map), Rocky Way, Thorn Road, Grim Road, Fog Trail, Steep Path, Mist
+    Path, Green Pocket (Slice & Dice) dropped. Shipped names: no game clash found.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

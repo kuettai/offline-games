@@ -58,7 +58,7 @@ test('v1.32.0 shape: 16 weapon trees of 8 nodes (2 branches: tier 1, an exclusiv
       assert.equal(cap.length, 1); assert.deepEqual(cap[0].any, two.map((x) => x.id));
     }
   }
-  assert.equal(M.treeNodes('common').length, 11);   // the Common tree is as it was, + Notch Knife (v1.62.0)
+  assert.equal(M.treeNodes('common').length, 12);   // the Common tree: + Notch Knife (v1.62.0), + Trail Luck (v1.63.0 gifts)
   // Every name is used once across all trees, but the class capstone Catch Breath (the same box in each class).
   const names = M.NODES.map((x) => x.name).filter((x) => x !== 'Catch Breath');
   assert.equal(new Set(names).size, names.length, 'names: ' + names.filter((x, i) => names.indexOf(x) !== i));

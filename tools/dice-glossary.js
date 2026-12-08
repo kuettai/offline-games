@@ -160,6 +160,10 @@ section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold '
       (a.mage ? ' In Mage runs it takes the Lantern\u2019s or the Oiled Edge\u2019s place in the draw.' : '') + (a.guardian ? ' In Guardian runs it takes the Lantern\u2019s place in the draw.' : '') + (a.druid ? ' In Druid runs it takes the ' + (id === 'moult' ? 'Oiled Edge' : 'Lantern') + '\u2019s place in the draw.' : '') + (id === 'brace' ? ' In the shared draw of rules 3 runs only (new runs from v1.26.0, Mage codes).' : '')];
   })));
 
+// v1.63.0 Trail Gifts (D.GIFTS): from the Trail Map box (Common tree).
+section('gifts', 'Trail Gifts', '<p class="note">Buy Trail Map (Common tree) and floors 2 and 3 start with a pick of 3: 1 safe, 1 strong (with a downside), 1 safe or odd. Each lasts the run. Not artifacts: no artifact slot. Never one you hold, never one that doubles a pact you hold (same key), and none takes away a threat or a curse.</p>' +
+  table(['Gift', 'Kind', 'Does', 'But'], D.GIFT_IDS.map((id) => { const g = D.GIFTS[id]; return [ic(g.icon) + esc(g.name), esc(g.kind.charAt(0).toUpperCase() + g.kind.slice(1)) + (g.floors ? ' (floor ' + g.floors.join(', ') + ' only)' : ''), esc(g.up) + (g.up5 ? ' Level 5: ' + esc(g.up5) : ''), esc(g.down || '-')]; })));
+
 // ---- Statuses ----
 const stIcon = { weak: 'weak', clumsy: 'clumsy', freeze: 'freeze', mute: 'mute' };
 const stRows = Object.keys(D.STATUS).map((k) => [ic(stIcon[k]) + esc(D.STATUS[k].name), k === 'mute' ? 'You (rules 3 foe moves, every elite\u2019s first hit)' : 'You (rules 2 foe moves)', esc(D.STATUS[k].text)]);

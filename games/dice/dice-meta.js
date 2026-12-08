@@ -42,6 +42,7 @@
   //   art: the class artifact also shows up as an extra pick (own stream, odds M.ART_ODDS);
   //   torch: Torch burns more; freeAim: once a fight, Aim a 2nd die the same turn; duck: Duck blocks more;
   //   trap: Trap lasts longer. Guardian: grudgeStart, grudgeMax (class def + tree), thornsSlow (Thorns drop every 2nd turn).
+  //   gifts (v1.63.0 Trail Luck): floors 2 and 3 start with a Trail Gift pick (dice.js D.GIFTS).
   M.ART_ODDS = 0.4;
   // v1.31.0 tuning (the game got harder, so the tree matters more): Coin Purse 15 -> 20 gold, Warm Fire 3 -> 5, Guard Up
   // 2 -> 3, Lucky Roll 1 -> 2 re-rolls, Up Again 30% -> 50%; the Mage and Guardian trees were too strong with them:
@@ -61,6 +62,8 @@
     { id: 'look', tree: 'common', name: 'Second Look', cost: 35, req: ['roll'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
     // v1.62.0: camps sell a notch (dice.js D.NOTCHES) for gold, the first thing gold buys in a run besides upgrades.
     { id: 'knife', tree: 'common', name: 'Notch Knife', cost: 20, req: ['haggle'], fx: { notch: 1 }, text: 'Camps can cut a notch into one of your cards for 25 gold (codes with N, the Mage and the Guardian).' },
+    // v1.63.0 Trail Gifts (dice.js D.GIFTS): floors 2 and 3 start with a pick of 3 gifts. Without it a run never sees one.
+    { id: 'trail', tree: 'common', name: 'Trail Luck', cost: 25, req: [], fx: { gifts: 1 }, text: 'At the start of floors 2 and 3, pick 1 of 3 Trail Gifts. Each lasts the run.' },
     { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.4 }, text: 'Once a run, at 0 health you get up with 40% health.' },
     // ---- class trees (v1.32.0: 12 nodes each). br A: the class skill, br B: survival + kit. tier 1 = the v1.29.0 nodes
     // (re-costed) and a new tier 1 in B; tier 2: an exclusive pick (same pick: own one, the other is shut; respec frees it);
