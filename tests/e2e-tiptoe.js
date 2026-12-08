@@ -1,4 +1,4 @@
-// Browser test for Tiptoe Field. Dev-only, not shipped.
+// Browser test for Minesweeper. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-tiptoe.js [outDir] [shotsDir]
 // Port: E2E_PORT, or a random one in 8675-8699 (never 8000 or 8765).
 const path = require('path');
@@ -70,13 +70,13 @@ function check(ok, msg) {
   const card = 'a.card[href="games/tiptoe/"]';
   await page.goto(BASE + '#categories');
   check(await page.locator('#g-grids ' + card).count() === 1 &&
-    (await page.textContent(card + ' h3')) === 'Tiptoe Field' &&
-    (await page.textContent(card + ' p')).includes('No guessing'), 'menu: Tiptoe Field card in Number grids (Categories)');
+    (await page.textContent(card + ' h3')) === 'Minesweeper' &&
+    (await page.textContent(card + ' p')).includes('No guessing'), 'menu: Minesweeper card in Number grids (Categories)');
   check(await page.locator(card + ' svg').count() === 1, 'menu: the card has its icon');
   check(!(await page.evaluate(() => Menu.mine().includes('tiptoe'))), 'menu: not in My games for a new player');
   await page.click('button.c-add[data-game="tiptoe"]');
   await page.goto(BASE);
-  check(await page.locator('#today-list a[href="games/tiptoe/?daily"]').count() === 1, 'menu: after Add, Today has a Tiptoe Field chip');
+  check(await page.locator('#today-list a[href="games/tiptoe/?daily"]').count() === 1, 'menu: after Add, Today has a Minesweeper chip');
   await page.click('a.game-card[href="games/tiptoe/"]');
   await page.waitForSelector('#board .tc', { state: 'attached' });
   let s = await save();
@@ -262,7 +262,7 @@ function check(ok, msg) {
   await page.waitForSelector('#mine');
   s = await save();
   check(s.paused && s.moves > 0, 'Exit saves and pauses');
-  check((await page.textContent('#continue')).includes('Tiptoe Field'), 'the menu Continue lists Tiptoe Field');
+  check((await page.textContent('#continue')).includes('Minesweeper'), 'the menu Continue lists Minesweeper');
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const precache = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);

@@ -1,4 +1,4 @@
-// Tiptoe Field play screen. Boards, solver and codes live in tiptoe.js.
+// Minesweeper play screen. Boards, solver and codes live in tiptoe.js.
 // A cell is 0 hidden, 1 open, 2 flagged. Tap opens (or flags in Flag mode); hold a
 // cell (or right-click) to flag; tap an open number with all its flags to open the rest.
 // The first tap goes on the ringed start cell, always a 0. Saves in og.tiptoe.v1,
@@ -364,7 +364,7 @@
   function share(text) {
     var url = new URL('./?p=' + S.code, location.href).href;
     if (navigator.share) {
-      navigator.share({ title: 'Tiptoe Field ' + S.code, text: text, url: url }).catch(function () { /* cancelled */ });
+      navigator.share({ title: 'Minesweeper ' + S.code, text: text, url: url }).catch(function () { /* cancelled */ });
       return;
     }
     var all = text + ' ' + url;
@@ -401,9 +401,9 @@
   $('ov-again').addEventListener('click', function () { newGame(S.code, S.daily); });
   $('ov-close').addEventListener('click', hideOverlay);
   $('ov-share').addEventListener('click', function () {
-    share('I cleared Tiptoe Field ' + S.code + ' (' + levelName(B) + ') in ' + fmt(S.elapsed) + '. Can you beat it?');
+    share('I cleared Minesweeper ' + S.code + ' (' + levelName(B) + ') in ' + fmt(S.elapsed) + '. Can you beat it?');
   });
-  $('share').addEventListener('click', function () { share('Play Tiptoe Field board ' + S.code + ' with me.'); });
+  $('share').addEventListener('click', function () { share('Play Minesweeper board ' + S.code + ' with me.'); });
   $('daily').addEventListener('click', function () {
     var now = new Date();
     playCode(T.dailyCode(curLevel(), curHex(), now), T.dateKey(now));

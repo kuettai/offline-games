@@ -1,4 +1,4 @@
-// Suit Sort UI: the board (cards placed in piles), tap to move, drag, undo, restart,
+// FreeCell UI: the board (cards placed in piles), tap to move, drag, undo, restart,
 // codes (enter, share, ?p= links), daily, timer, pause, save, stats.
 (function () {
   'use strict';
@@ -417,7 +417,7 @@
   function share(text) {
     var url = new URL('./?p=' + S.code, location.href).href;
     if (navigator.share) {
-      navigator.share({ title: 'Suit Sort ' + S.code, text: text, url: url }).catch(function () { /* cancelled */ });
+      navigator.share({ title: 'FreeCell ' + S.code, text: text, url: url }).catch(function () { /* cancelled */ });
       return;
     }
     var all = text + ' ' + url;
@@ -440,9 +440,9 @@
   $('ov-new').addEventListener('click', newRandom);
   $('ov-close').addEventListener('click', hideOverlay);
   $('ov-share').addEventListener('click', function () {
-    share('I sorted Suit Sort deal ' + S.code + ' in ' + S.moves.length + ' moves, ' + fmt(S.elapsed) + '. Can you?');
+    share('I sorted FreeCell deal ' + S.code + ' in ' + S.moves.length + ' moves, ' + fmt(S.elapsed) + '. Can you?');
   });
-  $('share').addEventListener('click', function () { share('Play Suit Sort deal ' + S.code + ' with me.'); });
+  $('share').addEventListener('click', function () { share('Play FreeCell deal ' + S.code + ' with me.'); });
   $('daily').addEventListener('click', function () {
     var now = new Date();
     playCode(SS.dailyCode(now), SS.dateKey(now));

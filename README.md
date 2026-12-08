@@ -21,7 +21,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | CalcuDoku | Number grids | [games/calcudoku/README.md](games/calcudoku/README.md) | Cages with a target and + − × ÷; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
 | Futoshiki | Number grids | [games/futoshiki/README.md](games/futoshiki/README.md) | < and > signs; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
 | Skyscrapers | Number grids | [games/skyscrapers/README.md](games/skyscrapers/README.md) | Edge clues count the towers you see; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
-| Tiptoe Field | Number grids | [games/tiptoe/README.md](games/tiptoe/README.md) | Find the hidden hazards by the numbers; every board is no-guess; square or hex, three levels, codes, daily. |
+| Minesweeper | Number grids | [games/tiptoe/README.md](games/tiptoe/README.md) | Find the hidden hazards by the numbers; every board is no-guess; square or hex, three levels, codes, daily. |
 | Nonogram | Picture puzzles | [games/nonogram/README.md](games/nonogram/README.md) | Paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15. |
 | Dot Lanes | Picture puzzles | [games/dotlanes/README.md](games/dotlanes/README.md) | Join each pair of matching dots; lanes never cross and fill every cell; 150 levels 5 × 5 to 9 × 9, one answer each, a Daily, Undo, Hint. |
 | Hidden Sums | Maths puzzles | [games/hidden/README.md](games/hidden/README.md) | Fill in a long division or multiplication. |
@@ -31,7 +31,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Middle Letter | Word games | [games/hive/README.md](games/hive/README.md) | Make words from seven letters, always using the centre one; ranks, hints. |
 | Codewords | Word games | [games/codewords/README.md](games/codewords/README.md) | A crossword with no clues: each number is one letter; 9 × 9 to 13 × 13. |
 | Word Hunt | Word games | [games/wordhunt/README.md](games/wordhunt/README.md) | Trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed. |
-| Suit Sort | Card games | [games/suitsort/README.md](games/suitsort/README.md) | 52 cards, 8 columns, 4 spare cells: sort each suit home A to K; tap or drag, undo, deal codes, daily, every deal winnable. |
+| FreeCell | Card games | [games/suitsort/README.md](games/suitsort/README.md) | 52 cards, 8 columns, 4 spare cells: sort each suit home A to K; tap or drag, undo, deal codes, daily, every deal winnable. |
 | 2048 | Quick play | [games/2048/README.md](games/2048/README.md) | Swipe or arrow keys, best score, undo once. |
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
 | Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |

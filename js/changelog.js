@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.56.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.57.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.57.0', date: '2026-12-08', items: [
+      'Tiptoe Field is now called Minesweeper. Your saves, best times and stats stay.',
+      'Suit Sort is now called FreeCell. Your saves, best times and stats stay.'
+    ] },
     { version: 'v1.56.1', date: '2026-12-08', items: [
       'Pip Climb fix: the Dual Swords damage hint now shows each hit. With Triple Cut, a 1 shows 1 \u00d73 = 3.',
       'Pip Climb fix: bonus hits show too, like 2 +1, 2, 2 = 7. Quick Shot shows its hits the same way.'
@@ -47,7 +51,7 @@
       'Par is the fewest moves. Beat it for 3 stars. Stuck? Hint shows the next move.'
     ] },
     { version: 'v1.50.1', date: '2026-12-08', items: [
-      'Tiptoe Field: the Exit button sits in the same place as in the other games on small phones.'
+      'Minesweeper: the Exit button sits in the same place as in the other games on small phones.'
     ] },
     { version: 'v1.50.0', date: '2026-12-08', items: [
       'New game: Dot Lanes (Picture puzzles). Drag a lane from each dot to its twin.',
@@ -62,13 +66,13 @@
       'Get 3 stars by clearing a level on your first try.'
     ] },
     { version: 'v1.48.0', date: '2026-12-08', items: [
-      'New game: Suit Sort, in a new Card games group. Sort all 52 cards home, A to K by suit.',
+      'New game: FreeCell, in a new Card games group. Sort all 52 cards home, A to K by suit.',
       'Eight columns, four spare cells: a red 6 goes on a black 7. Tap a card to move it, or drag it.',
       'Runs in order move together when there is room. Safe cards go home by themselves.',
       'Deal codes and a Daily. Every deal can be won: our solver checks each one.'
     ] },
     { version: 'v1.47.0', date: '2026-12-08', items: [
-      'New game: Tiptoe Field. Hazards hide in the field. Each number says how many touch it.',
+      'New game: Minesweeper. Hazards hide in the field. Each number says how many touch it.',
       'Open every safe cell. Hold a cell, or use Flag, to mark a hazard.',
       'No guessing: every board can be solved by thinking alone. Start on the ringed cell.',
       'Square or Hex fields, Easy, Medium and Hard, board codes and a Daily.'

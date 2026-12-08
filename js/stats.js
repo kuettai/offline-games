@@ -340,9 +340,9 @@
     levels: [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }],
     sums: [{ key: 'hints', label: 'Hints used' }]
   });
-  // Suit Sort: best time; moves = moves made in won deals.
+  // FreeCell: best time; moves = moves made in won deals.
   register({
-    id: 'suitsort', name: 'Suit Sort', href: 'games/suitsort/',
+    id: 'suitsort', name: 'FreeCell', href: 'games/suitsort/',
     fields: ['played', { id: 'won', label: 'Sorted' }, 'winPct', 'streak', 'bestStreak'],
     best: 'time', levels: [{ id: 'all', label: 'Best time' }]
   });
@@ -387,9 +387,9 @@
     sums: [{ key: 'pictures', label: 'Pictures collected' }, { key: 'random', label: 'Random patterns solved' }, { key: 'hard', label: 'Hard puzzles solved' }, { key: 'checks', label: 'Checks used' }]
   });
 
-  // Tiptoe Field (games/tiptoe/): best time per level and shape; a hazard stepped on is a loss.
+  // Minesweeper (games/tiptoe/): best time per level and shape; a hazard stepped on is a loss.
   register({
-    id: 'tiptoe', name: 'Tiptoe Field', href: 'games/tiptoe/',
+    id: 'tiptoe', name: 'Minesweeper', href: 'games/tiptoe/',
     fields: ['played', { id: 'won', label: 'Cleared' }, 'winPct', 'streak', 'bestStreak'],
     best: 'time', levels: [{ id: 'sE', label: 'Easy' }, { id: 'sM', label: 'Medium' }, { id: 'sH', label: 'Hard' },
       { id: 'hE', label: 'Easy Hex' }, { id: 'hM', label: 'Medium Hex' }, { id: 'hH', label: 'Hard Hex' }],

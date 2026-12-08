@@ -1,4 +1,4 @@
-// Logic tests for Tiptoe Field. Run: node --test tests/logic-tiptoe.test.js
+// Logic tests for Minesweeper. Run: node --test tests/logic-tiptoe.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

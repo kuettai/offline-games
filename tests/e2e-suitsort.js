@@ -1,4 +1,4 @@
-// Browser test for Suit Sort. Dev-only, not shipped.
+// Browser test for FreeCell. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8650-8674] node tests/e2e-suitsort.js [outDir]
 const path = require('path');
 const fs = require('fs');
@@ -96,7 +96,7 @@ async function pickPort() {
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   await page.goto(BASE + '#categories');   // v1.44.0: a new game's card is in Categories, not on the front page
   check(await page.isVisible('#g-cards a.card[href="games/suitsort/"]') && (await page.textContent('[data-group="cards"] .g-name')) === 'Card games',
-    'menu: Suit Sort card in Categories, under Card games');
+    'menu: FreeCell card in Categories, under Card games');
   await page.click('a.card[href="games/suitsort/"]');
   await page.waitForSelector('.pc', { state: 'attached' });
   const first = await save();
@@ -231,13 +231,13 @@ async function pickPort() {
   await page.waitForTimeout(1100);
   await page.goto(BASE);
   await page.waitForSelector('#continue', { timeout: 5000 }).catch(() => {});
-  check((await page.textContent('#continue').catch(() => '')).includes('Suit Sort'), 'menu Continue lists Suit Sort');
+  check((await page.textContent('#continue').catch(() => '')).includes('FreeCell'), 'menu Continue lists FreeCell');
 
   // ---- stats page ----
   await page.goto(BASE + 'stats/');
   await page.waitForSelector('#stats-suitsort');
   const fv = (f) => page.textContent(`#stats-suitsort [data-field="${f}"] dd`);
-  check((await fv('won')) === '1', 'Stats page: Suit Sort sorted 1');
+  check((await fv('won')) === '1', 'Stats page: FreeCell sorted 1');
 
   // ---- every file precached, no outside requests ----
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');

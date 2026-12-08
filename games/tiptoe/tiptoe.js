@@ -1,4 +1,4 @@
-// Tiptoe Field logic: boards, a no-guess solver, codes, daily.
+// Minesweeper logic: boards, a no-guess solver, codes, daily.
 // Loads in the page (window.Tiptoe) and in node (module.exports) for tests.
 //
 // A field is w x h cells, row by row (index r * w + c). Some cells hide a hazard.

@@ -1,4 +1,4 @@
-// Suit Sort rules. Run: node --test tests/logic-suitsort.test.js
+// FreeCell rules. Run: node --test tests/logic-suitsort.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('../games/suitsort/suitsort.js');

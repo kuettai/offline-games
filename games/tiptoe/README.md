@@ -1,4 +1,4 @@
-# Tiptoe Field
+# Minesweeper
 
 Find the hidden hazards on a square or hex field; every board is no-guess. Easy, Medium, Hard, codes, daily.
 
@@ -54,6 +54,6 @@ Run from the repo root.
 
 ```sh
 node --test tests/logic-tiptoe.test.js   # neighbours (square, hex), solver sound vs brute force, 120 seeds per level and shape no-guess, first tap safe, fit 320 px, codes + pins, daily, open/chord/win, save shape, timing
-# Tiptoe Field: menu card, start ring, first tap, hold/right-click/Flag mode, chord, save + reload paused, pause, win, loss + Try again, codes, links, hex 6 neighbours on screen, daily, timer, keys, 390 + 320 fit, 0 outside requests, offline:
+# Minesweeper: menu card, start ring, first tap, hold/right-click/Flag mode, chord, save + reload paused, pause, win, loss + Try again, codes, links, hex 6 neighbours on screen, daily, timer, keys, 390 + 320 fit, 0 outside requests, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-tiptoe.js /tmp/tiptoe-out [/tmp/tiptoe-shots]
 ```

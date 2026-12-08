@@ -1,4 +1,4 @@
-// Suit Sort rules, no DOM. 52 cards in 8 columns, 4 spare cells, 4 home piles (one a suit, A to K).
+// FreeCell rules, no DOM. 52 cards in 8 columns, 4 spare cells, 4 home piles (one a suit, A to K).
 // A card is 0-51: suit = c / 13 (0 spades, 1 hearts, 2 diamonds, 3 clubs), rank = c % 13 + 1 (1 A .. 13 K).
 // Hearts and diamonds are red. In a column a card goes on one a rank higher, of the other colour.
 //

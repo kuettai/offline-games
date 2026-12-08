@@ -95,7 +95,7 @@
     { id: 'calcudoku', name: 'CalcuDoku', sub: 'Cages add up to their target.', group: 'grids', daily: true, open: timed('og.calcudoku.v1') },
     { id: 'futoshiki', name: 'Futoshiki', sub: 'Numbers with < and > signs.', group: 'grids', daily: true, open: timed('og.futoshiki.v1') },
     { id: 'skyscrapers', name: 'Skyscrapers', sub: 'Edge clues count the towers.', group: 'grids', daily: true, open: timed('og.skyscrapers.v1') },
-    { id: 'tiptoe', name: 'Tiptoe Field', sub: 'Find the hidden hazards. No guessing.', group: 'grids', daily: true,
+    { id: 'tiptoe', name: 'Minesweeper', sub: 'Find the hidden hazards. No guessing.', group: 'grids', daily: true,
       open: function (get) {
         var s = get('og.tiptoe.v1');
         return s && s.code && !s.over && s.moves > 0 ? { code: s.code, time: mmss(s.elapsed) } : null;
@@ -131,7 +131,7 @@
         var s = get('og.wordhunt.v1');
         return s && !s.over && s.code && s.found && s.found.length ? { code: s.code, time: s.found.length + (s.found.length === 1 ? ' word' : ' words') } : null;
       } },
-    { id: 'suitsort', name: 'Suit Sort', sub: 'Sort a deck home with four spare cells.', group: 'cards', daily: true, open: function (get) {
+    { id: 'suitsort', name: 'FreeCell', sub: 'Sort a deck home with four spare cells.', group: 'cards', daily: true, open: function (get) {
       var s = get('og.suitsort.v1');
       return s && s.code && !s.won && s.moves && s.moves.length ? { code: s.code, time: mmss(s.elapsed) } : null;
     } },

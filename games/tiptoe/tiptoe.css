@@ -1,4 +1,4 @@
-/* Tiptoe Field. Uses the shared play-screen parts in css/latin.css (status row,
+/* Minesweeper. Uses the shared play-screen parts in css/latin.css (status row,
    tools, pause cover, How to play, dialogs); the field is its own.
    Hidden cells are raised paper, open cells flat card; numbers in serif ink colours. */
 .tiptoe { padding-left: 4px; padding-right: 4px; }
