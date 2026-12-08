@@ -264,9 +264,9 @@ test('v1.32.0 Wolf Tooth: "your weapon"; the Fire Sword counts burn + hits; the 
   assert.equal(D.ARTS.wolf.text, 'Heal 1 when your weapon deals 6 or more, once a turn.');
   let s = at('fire', [], [6]); s.arts.push('wolf'); s.hp = 50; s.fight.burn = 3;
   put(s, 0); assert.equal(s.hp, 50);   // 3 burn (2 fit + 1 hit): 3
-  s = at('fire', [], [6]); s.gear[0].up = 2; s.arts.push('wolf'); s.hp = 50;   // Fire Sword++: 3 + 2 = 5 burn
+  s = at('fire', [], [6]); s.gear[0].up = 2; s.gear[0].path = 'B'; s.arts.push('wolf'); s.hp = 50;   // v1.56.0 Singe Cut++: 3 burn + hit 2 = 5
   put(s, 0); assert.equal(s.hp, 50);
-  s = at('fire', [], [6]); s.gear[0].up = 2; s.arts.push('wolf', 'edge'); s.hp = 50;   // 6: 5 burn + 1 hit
+  s = at('fire', [], [6]); s.gear[0].up = 2; s.gear[0].path = 'B'; s.arts.push('wolf', 'edge'); s.hp = 50;   // 6: 4 burn + hit 2
   put(s, 0); assert.equal(s.hp, 51);
   s = at('mace', [], [4]); s.arts.push('wolf'); s.hp = 50; s.fight.grudge = 2;
   put(s, 0); assert.equal(s.hp, 51);
@@ -303,8 +303,8 @@ test('v1.32.0 Long Bow: Heavy String, Full Draw, Quick Draw, Through Shot; Ready
   s = at('longbow', path('longbow', 'a', 'x'), [3, 2]); s.fight.block = 9; put(s, 0); assert.equal(dealt(s), 3); assert.equal(s.fight.block, 9);   // the 1st die through the guard
   s = at('longbow', [n('longbow', 'b1')], [3, 1]); put(s, 1, 'nock'); put(s, 0); assert.equal(dealt(s), 3 + 1 + fx('longbow-b1', 'nock'));
   s = at('longbow', [n('longbow', 'b1'), n('longbow', 'bx')], [3, 2]); put(s, 0); put(s, 1, 0); assert.equal(s.fight.corrode, 1);   // once a shot
-  s = at('longbow', [n('longbow', 'b1'), n('longbow', 'by')], [6, 2, 2]); s.gear[0].up = true; put(s, 0); assert.ok(!s.fight.fweak); put(s, 1, 0);
-  assert.equal(s.fight.fweak, fx('longbow-by', 'weak10'));   // 6 +2 = 8
+  s = at('longbow', [n('longbow', 'b1'), n('longbow', 'by')], [6, 4, 2]); s.gear[0].up = true; put(s, 0); assert.ok(!s.fight.fweak); put(s, 1, 0);
+  assert.equal(s.fight.fweak, fx('longbow-by', 'weak10'));   // v1.56.0 Weighted Draw: 6 + half of 4 = 8
   s = at('longbow', path('longbow', 'b', 'x'), [1, 1, 1, 1]); [0, 1, 2, 3].forEach((d) => put(s, d, 0)); assert.equal(dealt(s), 1 + 3);
 });
 

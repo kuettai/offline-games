@@ -48,7 +48,9 @@ function guardian(s, f, it) {
   }
   const keep = f.hold ? Math.max(0, f.pBlock - (hit ? it.n * it.x : 0)) * 0.8 : 0;
   const unb = f.unb && hit ? Math.max(0, it.n - 1) * it.x * 0.9 : 0;
-  return f.grudge * spend + thornsNow + later + taunt + keep + unb;
+  // v1.56.0 Wall Back: the block left after this move hits the foe.
+  const wall = D.wperk(s, 'wallBack') ? Math.floor(Math.max(0, f.pBlock - (hit ? D.incoming(f) : 0)) / D.wperk(s, 'wallBack')) * 0.9 : 0;
+  return f.grudge * spend + thornsNow + later + taunt + keep + unb + wall;
 }
 // Shove Shield deals your block: the bot places it after the other cards.
 const LAST = { bash: 1 };
@@ -59,6 +61,7 @@ function archer(f, it) {
   return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
     (f.pin && hit && it.x >= 2 ? it.n * 0.9 : 0) +   // v1.37.0 Burr Arrow: a hit it stops
+    (f.bleed ? Math.min(f.bleed * Math.min(3, f.hp / 6), f.hp * 0.9) : 0) +   // v1.56.0 Nick Bolt: the attacks still to come
     (f.sling ? 3 : 0) + (f.mark || 0) * 0.9 + (f.markX ? 4 : 0) +   // v1.36.0 Mark: the next hit doubled (about 4)
  (f.mark2 ? f.mark2.n * f.mark2.k * 0.9 : 0) + (f.aimV2 != null ? f.aimV2 * 0.7 : 0);   // v1.33.0 Mark (even): 2 hits
 }
@@ -193,6 +196,8 @@ function mageValue(s, mv) {
   return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + burnV(f) +
     (f.fweak > 0 ? (f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
     (hit && f.flame ? f.flame * D.flameBurn(s) * Math.min(3, f.hp / 5) : 0) +
+    (it.chill && hit ? D.wperk(s, 'frost') : 0) +   // v1.56.0 Rime Bite: the Chill this attack uses
+    (D.wperk(s, 'store') ? Math.floor(f.mana / D.wperk(s, 'store')) * 0.8 : 0) +   // v1.56.0 Rune Hoard: Aura from mana kept
     (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
 }
 // The best cast now and its gain, looking `depth` casts further (Shock and Chill pay off over a few casts).
@@ -318,19 +323,29 @@ function pickOffer(s) {
   return rank(o[i]) >= 9 ? -1 : i;
 }
 
-// One run with the bot. Returns { won, floor, score, turns }.
-// meta (v1.29.0, optional): { own: hero tree node ids, thr: a threat pick } (dice-meta.js M.apply).
-function bot(code, meta) {
-  const s = D.newRun(code);
-  if (meta) M.apply(s, meta.own, meta.thr);
-  if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);
-  if (meta && meta.swap) s.botSwap = true;   // v1.39.0: may swap a weak card out for new gear (dropPick)
-  if (meta && meta.glass) s.botGlass = true;  // v1.40.0: skip chest rooms and camp sleep (the Glass Heart challenge)
+// v1.56.0 the path pick (phase 'path'): play the next floor on copies with each path, on other seeds (no peeking
+// at this run's own dice), PATH_LOOK copies a path; take the path whose copies did better (ties: A).
+const PATH_LOOK = 2;
+// The score of a copy: the next floor cleared, then rooms won, then fewer turns (a boss heals you, so health alone ties).
+function pathScore(t, f0, turns0) { return (t.floor > f0 + 1 || (t.over && t.over.won) ? 1000 : 0) + t.rooms * 5 - (t.turns - turns0) * 0.5 + t.hp * 0.1; }
+function pickPath(s) {
+  if (s.botPath) return s.botPath;   // meta.path: always this path (the path tables)
+  const sc = { A: 0, B: 0 };
+  for (let k = 0; k < PATH_LOOK; k++) for (const p of ['A', 'B']) {
+    const t = clone(s);
+    t.seed = s.seed * 31 + 7777 + k * 1013;
+    D.pickPath(t, p);
+    drive(t, { drops: {} }, s.floor + 1);
+    sc[p] += pathScore(t, s.floor, s.turns);
+  }
+  return sc.B > sc.A || (sc.B === sc.A && s.seed % 2) ? 'B' : 'A';   // a tie: by the code, not always A
+}
+function drive(s, out, upTo) {
   let camps = 0, rests = 0;
-  const out = { drops: {} };   // v1.39.0: the cards the bot swapped out (id: times)
-  for (let step = 0; step < 2000 && s.phase !== 'over'; step++) {
+  for (let step = 0; step < 2000 && s.phase !== 'over' && !(upTo && s.floor > upTo); step++) {
     if (s.phase === 'map') { const n = pickRoom(s); if (n === D.mapOf(s).boss) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
     else if (s.phase === 'fight') playTurn(s);
+    else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
     else {
       const i = pickOffer(s);
       if (s.phase === 'rest') { camps++; if (i >= 0 && s.offer[i].t === 'rest') rests++; }   // v1.35.0: how often camp sleep is picked
@@ -339,18 +354,33 @@ function bot(code, meta) {
       D.take(s, i, drop);
     }
   }
-  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps, rests, drops: out.drops, s };
+  out.camps = camps; out.rests = rests;
+  return out;
+}
+
+// One run with the bot. Returns { won, floor, score, turns }.
+// meta (v1.29.0, optional): { own: hero tree node ids, thr: a threat pick } (dice-meta.js M.apply).
+function bot(code, meta) {
+  const s = D.newRun(code);
+  if (meta) M.apply(s, meta.own, meta.thr);
+  if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);
+  if (meta && meta.swap) s.botSwap = true;   // v1.39.0: may swap a weak card out for new gear (dropPick)
+  if (meta && meta.glass) s.botGlass = true;  // v1.40.0: skip chest rooms and camp sleep (the Glass Heart challenge)
+  if (meta && meta.path) s.botPath = meta.path;   // v1.56.0: always this weapon path
+  const out = drive(s, { drops: {} });   // v1.39.0 drops: the cards the bot swapped out (id: times)
+  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps: out.camps, rests: out.rests, drops: out.drops, path: out.path || null, s };
 }
 
 // level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
 // simSum: the raw counts for codes from .. from + n - 1 (whole numbers, so parts add up to the same totals in any
 // split: tools/dice-par.js runs parts on worker threads and adds them with simAdd); simDone: the averages.
 function simSum(n, from, level, w, meta) {
-  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0 };
+  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0, pathA: 0, pathN: 0 };
   for (let i = 0; i < n; i++) {
     const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
     out.pips += r.pips;
     out.camps += r.camps; out.rests += r.rests;
+    if (r.path) { out.pathN++; if (r.path === 'A') out.pathA++; }   // v1.56.0: how often the bot took Path A
     if (r.won) out.won++;
     out.reach[r.floor]++;
     for (let f = 1; f <= 3; f++) if (r.floor > f || r.won) out.clear[f - 1]++;

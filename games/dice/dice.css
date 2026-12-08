@@ -301,6 +301,14 @@ button.chip.herb.off svg { stroke: var(--muted); }
 
 /* Pick cards */
 .picks { display: grid; gap: 10px; margin: 10px 0 14px; }
+/* v1.56.0 the path pick: two cards side by side (390 and 320) */
+.picks.paths { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.pick.path { grid-template-columns: 1fr; justify-items: start; align-content: start; gap: 6px; padding-top: 28px; }
+.pick.path svg { width: 40px; height: 40px; }
+.pick.path .kind { left: 10px; right: auto; }
+.pick.path b { font-size: 1.05rem; }
+.pick.path > span > span { display: block; }
+.pick.path[aria-pressed="true"] { padding-top: 27px; }
 .pick { position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left;
   min-height: 76px; padding: 10px 12px; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; }
 .pick.art svg { border: 1.5px solid var(--fg); border-radius: 50%; padding: 6px; box-sizing: border-box; }

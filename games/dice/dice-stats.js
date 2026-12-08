@@ -107,8 +107,8 @@
     if (s.phase === 'fight' && !rec._.fight) openFight(rec, s);
     o = rec._.fight;
     if (o && s.fight.turn !== o.turn) { o.lost += o.tl; o.tl = 0; addPlays(o.plays, o.tp); o.tp = {}; o.turn = s.fight.turn; }
-    if (['reward', 'chest', 'rest'].indexOf(s.phase) >= 0 && s.offer && s.offer.length) {
-      var ok = s.floor + ':' + s.at + ':' + s.phase;
+    if (['reward', 'path', 'chest', 'rest'].indexOf(s.phase) >= 0 && s.offer && s.offer.length) {
+      var ok = s.floor + ':' + s.at + ':' + (s.phase === 'path' ? 'reward' : s.phase);   // v1.56.0: the path pick comes before the same reward
       if (!rec._.offer || rec._.offer.ok !== ok) rec._.offer = { ok: ok, at: roomKind(s), f: s.floor, o: s.offer.map(offerKey) };
     }
     if (s.phase === 'over') finish(store, s.over && s.over.won ? 'won' : 'lost', s);

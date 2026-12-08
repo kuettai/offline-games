@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.55.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.56.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.56.0', date: '2026-12-08', items: [
+      'Pip Climb weapon paths: the boss that makes your weapon + now shows two cards. Pick one path for the run.',
+      'Pip Climb: Path A follows the first branch of the weapon\u2019s tree, Path B the second. ++ adds to the same path.',
+      'Pip Climb: all 16 weapons have two paths. Warrior paths add damage or block.',
+      'Pip Climb: Archer, Mage and Guardian paths do new things: a die back, a held foe move, Bleed, mana that comes back, Aura that burns, block that hits back.',
+      'Pip Climb: Kept Ward now brings your tree\u2019s Ward bonus (Aura, and Frost Skin\u2019s Chill) into each fight.'
+    ] },
     { version: 'v1.55.0', date: '2026-12-08', items: [
       'New game: Chess. Play a friend on one phone, or the computer.',
       'The computer has Easy, Medium and Hard. Undo takes back your move and its reply.',

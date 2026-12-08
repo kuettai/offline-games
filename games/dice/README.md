@@ -482,6 +482,43 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   - Names checked: Hobble Shot (Hobbling Shot: Massive Chalice, Daggerheart), Hamper Shot (Hampering Shot: Starfinder),
     Woven Ward (a WoW raid object), Dawn Ward (a LoL ward skin), Old Feud (a SAGA scenario) dropped; Knotted Arrow, Kept
     Ward, Sore Pride: no game clash found.
+- **v1.56.0** weapon paths (`D.PATHS`, design `mechanics-v2/weapon-paths.md`, option A): the boss step that makes the
+  starting weapon + (`D.wupStep` base -> +) sends the run to phase `path` before the reward: two cards side by side
+  (`D.pathChoices`, the pick screen), `D.pickPath(s, 'A' | 'B')` sets `g.path` and goes on to the reward. ++ keeps the
+  path. Path A follows the weapon tree's branch A theme, Path B branch B (`M.branchName`). Each path has `up` / `up2`
+  (card fields: need, per, add, tot, types, text) and `fx` (perks read by `W(s, key)` with the weapon tree's, `D.pathFx`);
+  the 16 weapons' old flat `up` / `up2` are gone. `cardOf` caps a path's dice a turn at 3 (with the tree too) and keeps
+  need in 1-6; the card text leads with the path's name. A path's fx keys never use a key of its weapon tree's exclusive
+  pair (test). An old save's + with no `g.path` plays `D.OLD_PATH` (Dual Swords, Long Sword, Storm Well: B) or A; a
+  bad `g.path` is dropped; phase `path` with nothing to pick loads as the reward.
+  - Warrior (numbers): Sword **Swing Again** (2 dice a turn, the 2nd -1; ++ in full) / **Six Smash** (a 6 +3; ++ +4); Dual
+    Swords **Keen Pair** (a 1-2: the 2nd hit +1; ++ the 1st hit +1) / **Low Guard** (a 1-3 blocks 2, ++ 3); Long Sword **Long Toss** (a throw leaves Weak 1;
+    ++ throw 7) / **Square Stance** (deal +1; ++ block 6-X); Fire Sword **Wide Flame** (any die, half; ++ round up)
+    / **Singe Cut** (also hits 1; ++ 2).
+  - Archer: Short Bow **Spill Shot** (`bounce`: takes a 6 too, 2 hits of 3; ++ a 5, round up) / **Fresh Pull** (`back12`: a 1-2
+    shot gives the die back, re-rolled); Long Bow **Weighted Draw** (`moreHalf`: each more die adds half itself) /
+    **Stall Shot** (`snare`: once a fight a shot of 8+, ++ 7+, holds the foe's next move: `f.held`, the step waits);
+    Crossbow **Spare Bolt** (`reload`: a 6 gives a new die 3, ++ 4) / **Nick Bolt** (`bleed`: Bleed 1, ++ 2 max;
+    the foe takes it each attack, event `bled`); Acid Bow **Etch Drip** (`drip`: any die, an even one is Corrode +2) /
+    **Dull Sting** (`numb`: a 5, ++ 3+, makes the next attack deal `D.NUMB` 2 less a hit).
+  - Mage: Oak Well **Slow Root** (`root`: the 1st die's mana again next turn) / **Ice Sprout** (`seed4`: a 4 gives
+    Chill +1); Fire Well **Low Embers** (`kindle`: a 1, ++ 1-2, burns 1) / **Scald Skin** (`heat`: Aura a hit takes
+    burns the foe); Rune Well **Rime Bite** (`frost`: each attack Chill stops costs the foe 2, ++ 3) / **Rune Hoard**
+    (`store`: end of turn 1 Aura per 3 mana kept, ++ 2); Storm Well **Echo Jolt** (`echo`: the 1st Jolt a turn strikes
+    again for half) / **Blood Static** (`bpHit`: the 1st Blood Price a turn hits 1 through guard; ++ 2). The Fire Well's
+    Fireball at 13 / 11, the Rune Well's Sap +1 and Cold Crack's 1 Chill, the Storm Well's 4 / 3+ rule are gone.
+  - Guardian: Tower **Wall Back** (`wallBack`: block left after the foe's move hits it, 1 per 4, ++ 3) / **Root Thorns**
+    (`gthorn`: a move that gives Grudge gives Thorns +1 after the fade); Spiked **Thorn Store** (`tstore`: half the Thorns past
+    the cap become block, ++ and Grudge) / **Set Shield** (`brace`: a 1, ++ 1-2, blocks 3, no Thorns); Mace **Spite
+    Mend** (`gheal`) / **Grudge Guard** (`gblk`); Shove **Spike Shove** (`shoveT`) / **Shove Stack** (`stack`,
+    `D.STACK_MAX`).
+  - Kept Ward (v1.43.0 quest) adds the weapon tree's Ward perks: Aura `wardAdd` and Frost Skin's Chill `wardChill`, so
+    the Rune tree still pays off after the Ward is used up.
+  - Bot (`tools/dice-sim.js` `pickPath`): plays the next floor on 2 copies per path with other seeds, takes the better;
+    `meta.path` forces one; `sim` counts `pathA` / `pathN`. Value terms: Bleed, Wall Back, Rime Bite, Rune Hoard.
+  - Names checked (dropped: Two Swings, Heavy Edge, Far Throw, Firm Stance, Hungry Flame, Flame Edge, Bounce Shot,
+    Quick Step, Heavy Draw, Snare Shot, Bleeding Bolt, Acid Drip, Numbing Dart, Taproot, Frost Seed, Kindling, Heat
+    Shield, Frostbite, Rune Store, Blood Spark, Shove Back, Pile On and others: REPORT-v1.56.0.md).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

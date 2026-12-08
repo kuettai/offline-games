@@ -49,6 +49,7 @@ const SECTIONS = [
   { id: 'herbs', t: 15, w: 1, tags: ['herbs', 'shorttext', 'howto', 'elite'] },
   { id: 'quests', t: 14, w: 1, tags: ['quests', 'shorttext', 'pips', 'reward'] },
   { id: 'cquests', t: 20, w: 1, tags: ['quests', 'archer', 'mage', 'guardian'] },
+  { id: 'paths', t: 14, w: 1, tags: ['paths', 'weapons', 'reward', 'boss', 'guardian'] },
   { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
   { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
   { id: 'offline', t: 3, tags: ['offline'] },
@@ -817,7 +818,7 @@ async function worker() {
     await page.click('#end');
     s = await S();
     check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 2', 'the dodge: no health lost; next turn the sword is Back in 2');
-    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 2 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 6\u2212X'), 'the thrown card says back in 2 turns and its own text again');
+    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 2 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 5\u2212X'), 'the thrown card says back in 2 turns and its own text again');
     await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#end');
     check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 1', 'the turn after: Back in 1');
@@ -2284,7 +2285,7 @@ async function worker() {
     const cx = await browser.newContext({ viewport: { width: W, height: 700 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
-    await p.goto(BASE);
+    await p.goto(BASE + '#categories');   // the new home: a fresh phone's My games is empty; every card is in Categories
     await p.waitForSelector('.card');
     const hs = await p.evaluate(() => { window.scrollTo(200, 0); return { sw: document.documentElement.scrollWidth, x: window.scrollX, ox: getComputedStyle(document.documentElement).overflowX }; });
     check(hs.sw <= W && hs.x === 0 && /clip|hidden/.test(hs.ox), W + ' px #2 home: no sideways scroll ' + JSON.stringify(hs));
@@ -2295,7 +2296,9 @@ async function worker() {
     const p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e)));
     const BOARDS = { '2048': '#board', calcudoku: '#board', codewords: '#pan', dice: '#fight', fivemoves: '#board', futoshiki: '#board', hidden: '#sheet-wrap', hive: '#comb', kingdoms: '#stage',
-      letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board' };
+      letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board',
+      // the games added since (their boards, all no-zoom)
+      carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', suitsort: '#board', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board' };
     const games = fs.readdirSync(path.join(ROOT, 'games')).filter((g) => fs.existsSync(path.join(ROOT, 'games', g, 'index.html')));
     check(games.every((g) => BOARDS[g]), '#2 boards: every game has a board on the list: ' + games.filter((g) => !BOARDS[g]));
     const bad = [];
@@ -2647,6 +2650,62 @@ async function worker() {
       await vset(`s.gear.push({ id: '${q.item}', up: false }); s.order = null; s.wmod = []; s.quests = { ${q.id}: 'failed' };`);
       const fq = await p.$eval('#gear .eq .qline.failed', (e) => ({ t: e.textContent, c: getComputedStyle(e).textDecorationLine })).catch(() => null);
       check(fq && fq.t === 'Quest failed' && /line-through/.test(fq.c), W + ' px v1.43.0 ' + q.id + ': a failed quest is greyed');
+    }
+    await cx.close();
+  }
+
+  });
+  sec('paths', async (SEC_W) => {
+  // ---- v1.56.0 at 390 and 320: the boss that makes the weapon + asks for a path (two cards side by side), the pick,
+  // a reload on the pick, the reward after it, the path's name on the banner and the weapon card ----
+  const SH144 = process.env.SHOTS156 || '';
+  if (SH144) fs.mkdirSync(SH144, { recursive: true });
+  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword' },
+    { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield' }];
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (!SH144) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(SH144, name + '-' + W + '.png') }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.removeItem('og.dice.short.v1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); });
+    for (const q of PS) {
+      await p.evaluate(() => localStorage.removeItem('og.dice.v2'));
+      await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      await p.fill('#code-in', q.code); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+      await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+      // The floor 2 boss with the weapon at base: the win makes it + and asks for a path.
+      await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.floor = 2; s.cleared = [[], [], []]; s.path = [[], [], []]; s.at = Dice.mapOf(s).boss; s.path[1] = [s.at]; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+      await tapc('#end'); await p.waitForSelector('#pick.on');
+      const pk = await p.evaluate(() => ({ h: document.getElementById('pk-h').textContent, cards: [...document.querySelectorAll('#picks .pick.path')].map((b) => ({ n: b.querySelector('b').textContent, k: b.querySelector('.kind').textContent, top: b.getBoundingClientRect().top, w: b.getBoundingClientRect().width, r: b.getBoundingClientRect().right })), pass: document.getElementById('pass').hidden, take: document.getElementById('take').textContent }));
+      check(pk.h === 'Pick a path' && pk.cards.length === 2 && pk.cards[0].n === q.a && pk.cards[1].n === q.b, W + ' px v1.56.0 ' + q.w + ': a pick of two paths: ' + JSON.stringify(pk.cards.map((c) => c.n)));
+      check(pk.cards[0].k === 'Path A \u00b7 ' + q.br[0] && pk.cards[1].k === 'Path B \u00b7 ' + q.br[1], W + ' px v1.56.0 ' + q.w + ': each card names its tree branch: ' + pk.cards.map((c) => c.k).join(' | '));
+      check(Math.abs(pk.cards[0].top - pk.cards[1].top) < 2 && pk.cards[1].r <= W, W + ' px v1.56.0 the two path cards sit side by side and fit');
+      check(pk.pass && /Pick a path/.test(pk.take), W + ' px v1.56.0 no Take nothing on the path pick; Take waits: ' + pk.take);
+      check(await sw() <= W, W + ' px v1.56.0 the path pick fits');
+      await shot('v156-' + q.code.slice(1, 3) + '-pick');
+      // A reload on the pick: still the pick.
+      await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300);
+      check(await p.isVisible('#pick.on') && (await p.textContent('#pk-h')) === 'Pick a path', W + ' px v1.56.0 a reload keeps the path pick');
+      await tapc('#picks .pick.path[data-path="B"]');
+      check(new RegExp('Take ' + q.b).test(await p.textContent('#take')), W + ' px v1.56.0 Take names the path: ' + await p.textContent('#take'));
+      await tapc('#take'); await p.waitForTimeout(300);
+      const st = await VS();
+      check(st.phase === 'reward' && st.gear[0].path === 'B' && st.gear[0].up === true, W + ' px v1.56.0 ' + q.w + '+ on Path B, then the reward');
+      check((await p.textContent('#pk-h')) === 'Pick one' && !(await p.$('#picks .pick.path')) && !(await p.isHidden('#pass')), W + ' px v1.56.0 the reward picks after the path');
+      check(new RegExp(q.w + '\\+ \u00b7 ' + q.b).test(await p.textContent('#pk-wup')), W + ' px v1.56.0 the banner names the path: ' + await p.textContent('#pk-wup'));
+      await shot('v156-' + q.code.slice(1, 3) + '-reward');
+      // The next fight: the weapon card's text leads with the path's name.
+      await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
+      await p.waitForSelector('#fight.on');
+      const al = await p.$eval('#gear .eq[data-c="0"]', (e) => e.getAttribute('aria-label') + ' | ' + e.textContent);
+      check(al.includes(q.b), W + ' px v1.56.0 the weapon card names its path: ' + al.slice(0, 120));
+      check(await sw() <= W, W + ' px v1.56.0 the fight with a path weapon fits');
+      await shot('v156-' + q.code.slice(1, 3) + '-card');
     }
     await cx.close();
   }

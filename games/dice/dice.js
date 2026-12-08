@@ -239,7 +239,9 @@
   function T(s, k) { return (s && s.tree && s.tree[k]) || 0; }
   function X(s, k) { return (s && s.thr && s.thr[k]) || 0; }
   // v1.32.0 weapon tree hooks: s.wt, the perks of this run's weapon tree (dice-meta.js M.WT); null = none.
-  function W(s, k) { return (s && s.wt && s.wt[k]) || 0; }
+  // v1.56.0: + the weapon path's perks (D.PATHS fx, the run's weapon at + or ++).
+  function W(s, k) { var a = (s && s.wt && s.wt[k]) || 0, p = pfx(s); return p && p[k] ? a + p[k] : a; }
+  function wOn(s) { return !!(s && (s.wt || pfx(s))); }
   // v1.33.0 pacts: s.pact, the perks of the pacts that fit this run (dice-meta.js M.PACTS); null = none.
   function P(s, k) { return (s && s.pact && s.pact[k]) || 0; }
   D.perk = T; D.thrOf = X; D.wperk = W; D.pperk = P;
@@ -438,6 +440,72 @@
   D.DUO = { eight: 15, lowwall: 5, luckHeal: 0, high: 4 };   // v1.36.0 high: High Arrow's 3 hits   // bot check: Low Hedge 7 and Twin Luck heal 2 lifted empty-tree L0 wins ~3 pts
   D.magicRow = function (v) { for (var i = 0; i < D.MAGIC.length; i++) if (v >= D.MAGIC[i].lo && v <= D.MAGIC[i].hi) return i; return -1; };
   D.CARDS = CARDS;
+  // ---- v1.56.0 weapon paths: the base -> + step of a starting weapon is a pick of two paths (D.pickPath). ----
+  // Path A follows the weapon tree's branch A theme, Path B its branch B (dice-meta.js M.WT). The run's g.path ('A' or
+  // 'B'; none: the weapon's old path, CARDS[id].oldPath or 'A') picks up / up2 below in place of the card's old up / up2.
+  // up / up2: card fields (need, per, add, tot, types, text) and fx: perks read with W(s, key) like the weapon tree's
+  // (they add to it). ++ is up + up2. Caps: per never past 3 dice a turn from a path; need stays in 1-6 (cardOf); a
+  // path's fx keys never use a key of its weapon tree's exclusive pair (tests/logic-dice.test.js).
+  D.PATHS = {
+    sword: { A: { name: 'Swing Again', up: { per: 2, fx: { swing2: 1 }, text: 'Deal {v}. A 2nd die a turn: deal it \u22121' }, up2: { fx: { swing2: -1 }, text: 'Deal {v}. A 2nd die a turn: deal it too' } },
+             B: { name: 'Six Smash', up: { fx: { six: 3 }, text: 'Deal {v}. A 6 deals 3 more' }, up2: { fx: { six: 1 }, text: 'Deal {v}. A 6 deals 4 more' } } },
+    dual: { A: { name: 'Keen Pair', up: { fx: { keen: 2 }, text: 'Hit {v} twice. A 1 or 2: the 2nd hit +1' }, up2: { fx: { add: 1 }, text: 'Hit {v}+1, then {v}. A 1 or 2: the 2nd hit +1' } },
+            B: { name: 'Low Guard', up: { types: ['atk', 'def'], fx: { dlowAt: 3, dlowBlk: 2 }, text: 'Hit {v} twice. A 1\u20133 also blocks 2' }, up2: { fx: { dlowBlk: 1 }, text: 'Hit {v} twice. A 1\u20133 also blocks 3' } } },
+    long: { A: { name: 'Long Toss', up: { fx: { pweak: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, foe Weak 1, dodge all hits, back in 3 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 7, foe Weak 1, dodge all hits, back in 3 turns' } },
+            B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' } } },
+    fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Burn half of {v}, round up; past 5, hits instead' } },
+            B: { name: 'Singe Cut', up: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 1; past 5, hits instead' }, up2: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 2; past 5, hits instead' } } },
+    // Archer, Mage, Guardian: each path is a new way to use dice or a new effect.
+    short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 5 }, text: 'Deal {v}, twice a turn. Takes a 6 too: it spills, 2 hits of 3' }, up2: { need: [1, 6], fx: { bounceUp: 1 }, text: 'Deal {v}, twice a turn. A 5 or 6 spills: 2 hits of half, round up' } },
+             B: { name: 'Fresh Pull', up: { fx: { back12: 1 }, text: 'Deal {v}, twice a turn. A 1 or 2 shot gives the die back, rolled again (once a turn)' }, up2: { fx: { back12: 1 }, text: 'Deal {v}, twice a turn. A 1 or 2 shot gives the die back, rolled again (twice a turn)' } } },
+    longbow: { A: { name: 'Weighted Draw', up: { fx: { moreHalf: 1 }, text: 'Deal {v}. Up to 2 more dice: each adds half itself (1 at least)' }, up2: { fx: { moreUp: 1 }, text: 'Deal {v}. Up to 2 more dice: each adds half itself, round up' } },
+               B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
+    cross: { A: { name: 'Spare Bolt', up: { fx: { reload: 3 }, text: 'Deal {v}, through Guard. A 6 gives you a 3 back (a new die, once a turn)' }, up2: { fx: { reload: 1 }, text: 'Deal {v}, through Guard. A 6 gives you a 4 back (a new die, once a turn)' } },
+             B: { name: 'Nick Bolt', up: { fx: { bleed: 1, bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed 1: the foe takes its Bleed each time it attacks' }, up2: { fx: { bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed +1 (2 at most): the foe takes its Bleed each time it attacks' } } },
+    acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, Corrode +1. Even: Corrode +2. Corrode up to 7' } },
+            B: { name: 'Dull Sting', up: { fx: { numb: 5 }, text: 'Deal half of {v}, Corrode +1. A 5: the foe\u2019s next attack deals 2 less a hit' }, up2: { fx: { numb: -2 }, text: 'Deal half of {v}, Corrode +1. A 3 or 5: the foe\u2019s next attack deals 2 less a hit' } } },
+    oak: { A: { name: 'Slow Root', up: { fx: { root: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number as mana again next turn' }, up2: { fx: { rootAdd: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number +1 as mana again next turn' } },
+           B: { name: 'Ice Sprout', up: { fx: { seed4: 1 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (once a turn)' }, up2: { fx: { seed4: 1 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (twice a turn)' } } },
+    firestaff: { A: { name: 'Low Embers', up: { fx: { kindle: 1 }, text: 'Add {v} as mana. Fire Coat burns 1 more. A 1 also burns the foe 1' }, up2: { fx: { kindle: 1 }, text: 'Add {v} as mana. Fire Coat burns 1 more. A 1 or 2 also burns the foe 1' } },
+                 B: { name: 'Scald Skin', up: { fx: { heat: 2 }, text: 'Add {v} as mana. Fire Coat burns 1 more. Aura a hit takes burns the foe: 1 for each 2' }, up2: { fx: { heat: -1 }, text: 'Add {v} as mana. Fire Coat burns 1 more. Aura a hit takes burns the foe: 1 for each 1' } } },
+    rune: { A: { name: 'Rime Bite', up: { fx: { frost: 2 }, text: 'Add {v} as mana. Chill up to 4. Each attack Chill stops costs the foe 2' }, up2: { fx: { frost: 1 }, text: 'Add {v} as mana. Chill up to 4. Each attack Chill stops costs the foe 3' } },
+            B: { name: 'Rune Hoard', up: { fx: { store: 3 }, text: 'Add {v} as mana. Chill up to 4. At the end of your turn, 1 Aura for each 3 mana you kept' }, up2: { fx: { store: -1 }, text: 'Add {v} as mana. Chill up to 4. At the end of your turn, 1 Aura for each 2 mana you kept' } } },
+    storm: { A: { name: 'Echo Jolt', up: { fx: { echo: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half. Blood Price' }, up2: { fx: { echoUp: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half, round up. Blood Price' } },
+             B: { name: 'Blood Static', up: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 1. Blood Price' }, up2: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 2. Blood Price' } } },
+    tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +2. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +2. Block left after the foe\u2019s move hits it: 1 for each 3' } },
+             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +2. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +2. A foe move that gives you Grudge also gives Thorns +2' } } },
+    spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Block 1, Thorns {v}+1. Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Block 1, Thorns {v}+1. Thorns past the cap: half of them (round up) become block and Grudge' } },
+              B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 3 }, text: 'Block 1, Thorns {v}+1. A 1 blocks 3 instead (no Thorns)' }, up2: { fx: { brace: 1 }, text: 'Block 1, Thorns {v}+1. A 1 or 2 blocks 3 instead (no Thorns)' } } },
+    mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 4 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 4 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 3 Grudge it spends' } },
+            B: { name: 'Grudge Guard', up: { fx: { gblk: 3 }, text: 'Deal {v} + your Grudge \u00d71.5. Block 1 for each 3 Grudge it spends' }, up2: { fx: { gblk: -1 }, text: 'Deal {v} + your Grudge \u00d71.5. Block 1 for each 2 Grudge it spends' } } },
+    bash: { A: { name: 'Spike Shove', up: { fx: { shoveT: 2 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 2 used' }, up2: { fx: { shoveT: -1 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 1 used' } },
+            B: { name: 'Shove Stack', up: { fx: { stack: 1 }, text: 'Block {v}, then deal your block. Half of it is used up. Each shove: later shoves this fight +1 (5 at most)' }, up2: { fx: { stack: 1 }, text: 'Block {v}, then deal your block. Half of it is used up. Each shove: later shoves this fight +2 (6 at most)' } } }
+  };
+  D.STACK_MAX = [0, 5, 6];   // Shove Stack: the most a shove gets (+, ++)
+  D.NUMB = 2;                // Dull Sting: each hit of the next attack deals this much less
+  // The old + of these weapons is closest to their Path B (an old save's + / ++ with no g.path plays B).
+  D.OLD_PATH = { dual: 'B', long: 'B' };
+  Object.keys(D.PATHS).forEach(function (id) {
+    CARDS[id].paths = D.PATHS[id];
+    delete CARDS[id].up; delete CARDS[id].up2;   // the old flat + / ++ are gone
+    ['A', 'B'].forEach(function (k) {
+      var p = D.PATHS[id][k], f1 = p.up.fx || {}, f2 = {}, x;
+      for (x in f1) f2[x] = f1[x];
+      for (x in (p.up2.fx || {})) f2[x] = (f2[x] || 0) + p.up2.fx[x];
+      p.fx1 = f1; p.fx2 = f2;
+    });
+  });
+  // The path a starting weapon plays ('A' / 'B'), or null (no + yet, not a path weapon).
+  function pathOf(g) { var c = CARDS[g.id]; return c.paths && g.up && !g.dn ? (g.path === 'A' || g.path === 'B' ? g.path : D.OLD_PATH[g.id] || 'A') : null; }
+  D.pathOf = pathOf;
+  // The path perks of the run's weapon now (null: none).
+  function pfx(s) {
+    var g = s && s.gear && s.gear[0];
+    if (!g || g.id !== s.weapon) return null;
+    var k = pathOf(g);
+    return k ? (upLv(g) === 2 ? CARDS[g.id].paths[k].fx2 : CARDS[g.id].paths[k].fx1) : null;
+  }
+  D.pathFx = pfx;
   D.START_GEAR = ['sword', 'shield', 'cleaver', 'torch'];
   // Reward pool, in this order for every code (APPEND ONLY).
   D.POOL = ['daggers', 'hammer', 'spear', 'bow', 'buckler', 'herbs', 'coin', 'stone', 'net', 'bomb', 'fang', 'thorns', 'blow2', 'luck2', 'fieldkit', 'stair', 'forkaxe', 'horn'];   // v1.33.0: + two-dice and split cards
@@ -476,26 +544,31 @@
 
   // g.up: false, true (+) or 2 (++, v1.25.0: only a starting weapon, after the floor 2 boss).
   // v1.33.0 g.dn: the starting weapon's '-' (Sword-): CARDS[id].dn changes, level 0. A boss beaten lifts it to base.
-  function upLv(g) { return g.dn || CARDS[g.id].quest ? 0 : g.up === 2 && CARDS[g.id].up2 ? 2 : g.up ? 1 : 0; }
+  function upLv(g) { return g.dn || CARDS[g.id].quest ? 0 : g.up === 2 && (CARDS[g.id].up2 || CARDS[g.id].paths) ? 2 : g.up ? 1 : 0; }
   D.upLv = upLv;
   // s (optional): the run, for the hero tree's card text.
   function cardOf(g, s) {
     var c = CARDS[g.id], lv = upLv(g), u = {}, k, dn = !!(g.dn && c.dn);
     if (dn) for (k in c.dn) u[k] = c.dn[k];
-    if (lv) for (k in c.up) u[k] = c.up[k];
-    if (lv === 2) for (k in c.up2) u[k] = c.up2[k];
+    // v1.56.0: a path weapon's + and ++ come from its path (D.PATHS), not c.up / c.up2.
+    var pk = lv ? pathOf(g) : null, pth = pk ? c.paths[pk] : null, per0 = u.per || c.per || 1;
+    if (lv) for (k in (pth ? pth.up : c.up)) if (k !== 'fx') u[k] = (pth ? pth.up : c.up)[k];
+    if (lv === 2) for (k in (pth ? pth.up2 : c.up2)) if (k !== 'fx') u[k] = k === 'add' && pth ? (u.add || 0) + pth.up2.add : (pth ? pth.up2 : c.up2)[k];
     var need = u.need || c.need, per = u.per || c.per || (c.spell ? 99 : 1);
+    if (pth && per > per0) per = Math.max(per0, Math.min(3, per));   // a path never makes more than 3 dice a turn (with the tree: below)
     // v1.32.0 trees: the weapon tree widens the run's weapon (lo, hi) and adds uses a turn (per); Quick Draw caps a
     // Long Bow shot at 2 dice; Coat of Flames; Big Shield (class tree).
-    if (s && s.wt && g.id === s.weapon) {
+    if (wOn(s) && g.id === s.weapon) {
       if (Array.isArray(need) && need.length === 2) need = [Math.max(1, need[0] - W(s, 'lo')), Math.min(6, need[1] + W(s, 'hi'))];
       per += W(s, 'per');
+      if (pth && per > per0 + W(s, 'per')) per = Math.max(per0 + W(s, 'per'), Math.min(3, per));   // v1.56.0 cap: 3 dice a turn
     }
     if (s && g.id === 'flame') per += W(s, 'coatPer');
     if (s && g.id === 'shield' && T(s, 'shieldHi')) need = [need[0], Math.min(6, need[1] + T(s, 'shieldHi'))];
     if (s && c.well && P(s, 'wellPer')) per = Math.min(per, P(s, 'wellPer'));   // v1.33.0 Lean Spells: the well takes 2 dice a turn
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
-    return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
+    if (pth) text = pth.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1);   // v1.56.0: the path's name leads the text
+    return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, path: pk, pathName: pth ? pth.name : '', name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
       need: need, per: per, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] - coolCut(s, g.id) : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) - coolCut(s, g.id) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       // v1.26.0 Mage: a spell (cost, all: all mana), the well. v1.30.0: bolt (lightning), full (Fireball), half (Recast).
@@ -527,7 +600,7 @@
   D.typesText = function (g) { return D.cardTypes(g).map(function (t) { return D.TYPES[t].name; }).join(' and '); };
   D.needText = function (need) {
     if (!need) return '';   // a spell (v1.26.0) takes no die
-    if (Array.isArray(need) && need.length > 2) return need[0] === 1 && need[1] === 3 ? '1,3+' : need.join(',');
+    if (Array.isArray(need) && need.length > 2) return need[0] === 1 && need[1] === 3 ? '1,3+' : need.join() === '1,2,3,4,6' ? '1\u20134,6' : need.join(',');   // v1.56.0 Spill Shot
     if (need === 'odd') return 'odd';
     if (need === 'even') return 'even';
     if (need === 'even4') return '4,6';   // v1.33.0 Fire Sword-
@@ -1052,9 +1125,24 @@
   // v1.33.0: one step up for the starting weapon (a boss beaten): '-' -> base -> + -> ++. Returns true if it moved.
   D.wupStep = function (g) {
     if (g.dn) { delete g.dn; return true; }
-    if (!g.up) { g.up = true; return true; }
-    if (g.up === true && CARDS[g.id].up2) { g.up = 2; return true; }
+    if (!g.up) { g.up = true; if (CARDS[g.id].paths) delete g.path; return true; }
+    if (g.up === true && (CARDS[g.id].up2 || CARDS[g.id].paths)) { g.up = 2; return true; }   // v1.56.0: a path weapon has ++
     return false;
+  };
+  // v1.56.0 the path pick (phase 'path', after the boss that made the weapon +): k 'A' or 'B'. Then the reward.
+  D.pickPath = function (s, k) {
+    if (!s || s.phase !== 'path' || (k !== 'A' && k !== 'B')) return false;
+    var g = s.gear[0];
+    g.path = k;
+    if (s.won && s.won.wup) { s.won.wup.to = cardOf(g).name; s.won.wup.path = k; s.won.wup.pathName = CARDS[g.id].paths[k].name; s.won.wup.g.path = k; }
+    s.phase = 'reward';
+    return true;
+  };
+  // The two path cards to pick from (phase 'path'): [{ k, name, text, card }].
+  D.pathChoices = function (s) {
+    var g = s && s.gear[0], c = g && CARDS[g.id];
+    if (!c || !c.paths) return [];
+    return ['A', 'B'].map(function (k) { var x = { id: g.id, up: g.up, path: k }; return { k: k, name: c.paths[k].name, text: D.cardText(x, null, s), card: x, branch: k }; });
   };
 
   // ---- gear order (v1.24.0) ----
@@ -1183,19 +1271,20 @@
       if (X(s, 'weak')) f.weak = Math.max(f.weak, X(s, 'weak'));
     }
     // v1.32.0 weapon tree caps for this fight (burn: Dry Wood, Blaze Up, Hot Coals; Corrode: Strong Acid); Embers.
-    if (s.wt) {
+    if (wOn(s)) {
       f.fireCap = D.FIRE_MAX + W(s, 'fireMax');
       f.corCap = D.CORRODE_MAX + W(s, 'corMax');
       if (s.embers) f.burn = Math.min(f.fireCap, s.embers);
     }
     s.embers = 0;
     if (s.cls === 'mage') {
-      if (s.tree || s.wt) f.manaCap = D.skillMax(s) + W(s, 'manaMax');
+      if (s.tree || wOn(s)) f.manaCap = D.skillMax(s) + W(s, 'manaMax');
       f.mana = Math.min(D.manaMax(f), (has(s, 'gem') ? Math.min(D.PEARL_KEEP, s.pearl || 0) : 0) + D.skillStart(s) + W(s, 'mstart'));
       f.aura = 0; f.chill = 0; f.mirror = false; f.last = null; f.inked = false; f.wellTop = 0; f.casts = 0;
       f.shock = 0; f.flame = 0; f.allT = 0;   // v1.30.0: Shock and Fire Coat casts (this turn), the turn of the last all-mana spell
       if (T(s, 'auraStart')) addAura(s, f, T(s, 'auraStart'));   // v1.32.0 Aura Start (class tree)
-      if (D.wmod(s, 'aura')) addAura(s, f, D.wmod(s, 'aura'));   // v1.43.0 Kept Ward (quest): under the cap
+      if (D.wmod(s, 'aura')) addAura(s, f, D.wmod(s, 'aura') + W(s, 'wardAdd'));   // v1.43.0 Kept Ward (quest): under the cap; v1.56.0 + the tree's Ward Aura
+      if (D.wmod(s, 'aura') && W(s, 'wardChill')) addChill(s, f, W(s, 'wardChill'));   // v1.56.0 Kept Ward carries Frost Skin's Chill
     }
     s.pearl = 0;
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
@@ -1266,6 +1355,7 @@
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
     if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
+    if (f.mana != null && f.root) { f.rooted = addMana(f, f.root); f.root = 0; }   // v1.56.0 Slow Root: last turn's first die again
     if (f.mana != null) { f.wellTop = 0; f.shock = W(s, 'keepShock') ? Math.floor((f.shock || 0) / 3) : 0; f.flame = 0; f.blood = 0; }   // v1.32.0 Held Charge   // v1.26.0 Storm Well +: the highest die in the well this turn; v1.30.0 Shock
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
     f.lb = {}; f.vol = {};
@@ -1360,14 +1450,16 @@
     var mv = FOES[f.foe].moves[f.step % FOES[f.foe].moves.length], taunted = false;
     // v1.28.0 Taunt: a move that is not an attack turns into the foe's first attack (no status). The step still moves on by 1.
     if (f.taunt && mv.k !== 'hit') { mv = FOES[f.foe].moves[firstHit(f.foe)]; taunted = true; }
-    var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun };
+    var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun || !!f.held };   // v1.56.0 Stall Shot: a held move counts as stuck
     if (taunted) o.taunt = true;
+    if (f.held && !f.stun) o.held = true;
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
     if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
     // v1.26.0 Cold Hand; v1.30.0 Chill: each attack uses 1 Chill: it hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
     // v1.37.0 Burr Arrow (f.pin): the next attack hits once fewer, 1 hit at least (so it is no Duck twin).
     if (mv.k === 'hit' && f.pin && o.x >= 2) { o.x--; o.pin = true; }
+    if (mv.k === 'hit' && f.numb > 0) { o.n = Math.max(0, o.n - f.numb); o.numb = true; }   // v1.56.0 Dull Sting
     var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
     return o;
@@ -1383,7 +1475,7 @@
     if (i.chill) t += ' (Chill)';
     if (i.taunt) t += ' (Taunt)';
     if (i.pin) t += ' (Burr)';   // v1.37.0 Burr Arrow: one hit fewer
-    return i.stun ? 'Stuck in the net (no ' + t + ')' : t;
+    return i.held ? 'Held (no ' + t + ' this turn)' : i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
   // The move after next (Spyglass), as it reads now.
   D.intentAfterText = function (f) {
@@ -1458,7 +1550,7 @@
   };
 
   // Turns a throw puts the Long Sword away for (v1.32.1: Quick Return, for the run's weapon only).
-  D.throwBack = function (s, c) { return D.THROW_BACK + (s && s.wt && D.locked(s, c) ? W(s, 'back') : 0); };
+  D.throwBack = function (s, c) { return D.THROW_BACK + (wOn(s) && D.locked(s, c) ? W(s, 'back') : 0); };
   // What one foe hit of n deals on a leap (Quick Return's throw turn): a quarter, round up, past any block.
   D.leapHit = function (n) { return Math.ceil(n * D.LEAP_TAKE); };
   // v1.33.0 All to Well (the Mage): the well's card index, and every unused die that fits it put in, in order.
@@ -1661,7 +1753,7 @@
   // Mute: half (v1.33.0: round up, so a 1 still gives 1).
   D.wellGain = function (s, c, v) {
     var f = s.fight, n = v, g = s.gear[c], lv = g && g.id === 'oak' ? upLv(g) : -1;
-    if (lv >= 0 && !g.dn) n += v === 4 && lv ? 1 + lv : 1;   // v1.33.0 Oak Well-: no +1
+    if (lv >= 0 && !g.dn) n += 1;   // v1.33.0 Oak Well-: no +1 (v1.56.0: no + / ++ rule: its paths)
     if (g && g.id === s.weapon && v <= 2) n += W(s, 'low12');   // v1.32.0 Sap Flow (Oak Well tree)
     return f && f.mute > 0 ? Math.ceil(n / 2) : n;
   };
@@ -1700,7 +1792,7 @@
     var edge = has(s, 'edge') ? 1 : 0;
     // v1.32.0 weapon tree: wo, this die is on the run's weapon (slot 1) and it has a tree; wa, the damage it adds now.
     // wb: the block it adds now (the block cards: Long Sword, Tower, Spiked, Shove; a 2nd use a turn blocks `less` less).
-    var wo = !!(s.wt && D.locked(s, c)), wa = wo ? wtAdd(s, f, c, v, die) : 0, wolfDeal = -1;
+    var wo = !!(wOn(s) && D.locked(s, c)), wa = wo ? wtAdd(s, f, c, v, die) : 0, wolfDeal = -1;
     var wb = wo ? W(s, 'blk') - ((f.uses[c] || 1) > cardOf(s.gear[c]).per ? W(s, 'less') : 0) : 0;
     if (wo && (isBlade(id) || isBow(id))) edge += wa;
     // Fury: the next attack card (any card with the Attack type) adds it to its damage, then it is 0.
@@ -1718,13 +1810,18 @@
     if (s.wmod && D.locked(s, c) && D.wmod(s, 'brk') && f.block > 0) { var lk = Math.min(D.wmod(s, 'brk'), f.block); f.block -= lk; ev.push({ k: 'lit', n: lk, left: f.block }); }
     var ev0 = ev.length;   // v1.39.0 Bellows Mastery: the events this card makes
     if (cd.lines && D.SPLIT_OLD.indexOf(id) >= 0) splitFx(s, f, c, cd, v, ev);   // v1.33.0 cards converted to split cards
-    else if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo);
+    else if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo, d);
     else if (cd.well) {
       var wg = Math.max(0, D.wellGain(s, c, v) - cutAny(f)), wad;
       f.wellTop = Math.max(f.wellTop || 0, v);
       ev.push({ k: 'mana', n: (wad = addMana(f, wg)), got: wg, total: f.mana, mute: f.mute > 0 });
       if (T(s, 'overflow') && wg > wad + 1) ev.push({ k: 'aura', n: addAura(s, f, Math.floor((wg - wad) / 2)), total: f.aura });   // v1.32.0 Overflow: half the mana past the cap
       if (wo && v === 1 && W(s, 'bark1')) ev.push({ k: 'aura', n: addAura(s, f, W(s, 'bark1')), total: f.aura });   // v1.32.0 Oak Hide
+      // v1.56.0 well paths: Slow Root (the 1st die a turn: its mana again next turn), Ice Sprout (a 4: Chill +1, seed4 a turn),
+      // Low Embers (a die of `kindle` or less burns the foe 1).
+      if (wo && W(s, 'root') && f.rootT !== f.turn) { f.rootT = f.turn; f.root = v + W(s, 'rootAdd'); ev.push({ k: 'root', n: f.root }); }
+      if (wo && W(s, 'seed4') && v === 4) { if (f.sdT !== f.turn) { f.sdT = f.turn; f.sdN = 0; } if (f.sdN < W(s, 'seed4')) { f.sdN++; ev.push({ k: 'chill', n: addChill(s, f, 1), total: f.chill, seed: true }); } }
+      if (wo && W(s, 'kindle') && v <= W(s, 'kindle')) arrowBurn(f, 1, ev);
     }
     else if (id === 'focus') { var fg = v + cd.sp; ev.push({ k: 'mana', n: addMana(f, fg), got: fg, total: f.mana }); }
     else if (id === 'dodge') {
@@ -1747,10 +1844,10 @@
     else if (id === 'dual') {
       // Two hits for the die (Oiled Edge adds 1 to the first); Weak takes 1 off each.
       // v1.32.0 Triple Cut (tree): a low die hits three times.
-      var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
+      var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v + (wo && W(s, 'keen') && v <= W(s, 'keen') ? 1 : 0)), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
       ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3 });
       if (x3 * v + edge >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
-      if (cd.up && v <= 3) ev.push({ k: 'block', n: addBlock(s, f, D.DUAL_BLK), total: f.pBlock });   // v1.39.0 (#10): 1, was 2
+      if (wo && W(s, 'dlowBlk') && v <= W(s, 'dlowAt')) ev.push({ k: 'block', n: addBlock(s, f, W(s, 'dlowBlk')), total: f.pBlock });   // v1.56.0 Low Guard (was the + : a 1-3 blocks D.DUAL_BLK)
     }
     else if (id === 'long') {
       if (v <= Math.max(1, wo ? W(s, 'throwAt') : 0)) {
@@ -1761,15 +1858,15 @@
         f.thrown = f.thrown || {};
         f.thrown[c] = f.turn + D.throwBack(s, c);
         if (wo && W(s, 'leap')) f.leap = true; else f.dodge = true;
-        var lt = 6 + edge + (wo ? W(s, 'throw') : 0);
+        var lt = 6 + edge + (wo ? W(s, 'throw') + W(s, 'pthrow') : 0);   // v1.56.0 Long Toss: pthrow
         ev.push({ k: 'dmg', n: hitFoe(f, lt) });
         ev.push(f.leap ? { k: 'throw', back: D.throwBack(s, c), leap: true } : { k: 'throw' });   // v1.32.1: back and leap only with Quick Return
         if (lt >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
-        if (wo && W(s, 'tweak')) weakFoe(f, W(s, 'tweak'), ev);
+        if (wo && W(s, 'tweak') + W(s, 'pweak')) weakFoe(f, W(s, 'tweak') + W(s, 'pweak'), ev);   // v1.56.0 Long Toss: pweak
       } else {
         // v1.25.0: deal the die, block the rest of cd.tot (5; +: 6; ++: 7). A 5 on the base sword blocks 0.
         // v1.32.0 tree: Wide Stance (tot +1), High Guard (block more).
-        var ls = v + edge, lb = cd.tot + W(s, 'tot') - v;
+        var ls = v + edge + cd.add, lb = cd.tot + W(s, 'tot') - v;   // v1.56.0 Square Stance++: cd.add
         ev.push({ k: 'dmg', n: hitFoe(f, ls) });
         if (ls >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
         if (lb + wb > 0) ev.push({ k: 'block', n: addBlock(s, f, lb + wb), total: f.pBlock });
@@ -1779,7 +1876,8 @@
       // Burn stacks, but the Fire Sword never lifts it past D.FIRE_MAX (balance; the Torch's 2 can go on top).
       // v1.26.0 tuning: the burn past the cap is a hit at once (block, Weak, Corrode, Mark and Fury as any hit).
       // v1.32.0 tree: the cap is the fight's (Dry Wood, Blaze Up); Flash Point doubles the hit past it.
-      var fw = Math.floor(v / 2) + cd.lv + edge, bn = Math.max(0, Math.min(fw, fireCap(f) + (f.torchB || 0) - f.burn)), sp = Math.floor((fw - bn) * (1 + W(s, 'spillX')));
+      var fw = (W(s, 'fireUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) + cd.add + edge,   // v1.56.0 Wide Flame (round up, ++ +1); was + cd.lv
+          bn = Math.max(0, Math.min(fw, fireCap(f) + (f.torchB || 0) - f.burn)), sp = Math.floor((fw - bn) * (1 + W(s, 'spillX')));
       f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn });
       if (fw > bn) ev.push({ k: 'dmg', n: hitFoe(f, sp), spill: sp });
       wolfDeal = bn + (fw > bn ? sp : 0) + W(s, 'hit');   // v1.32.0 Wolf Tooth: the burn it adds + the hits count as its deal
@@ -1874,8 +1972,19 @@
     }
     else if (id === 'spiked' || id === 'bramble') {
       // v1.30.1 Spiked Shield: block spikedBlock, Thorns the die + spiked (+ cd.add).
-      ev.push({ k: 'block', n: addBlock(s, f, (id === 'spiked' ? D.GTUNE.spikedBlock : v) + wb), total: f.pBlock });
-      thornsEv(f, (id === 'spiked' ? v : 0) + D.GTUNE[id] + cd.add, ev);
+      // v1.56.0 Set Shield: a die of `brace` or less blocks braceBlk instead (no Thorns).
+      var brc = id === 'spiked' && wo && W(s, 'brace') && v <= W(s, 'brace');
+      ev.push({ k: 'block', n: addBlock(s, f, (brc ? W(s, 'braceBlk') : id === 'spiked' ? D.GTUNE.spikedBlock : v) + wb), total: f.pBlock });
+      if (!brc) {
+        var tn = (id === 'spiked' ? v : 0) + D.GTUNE[id] + cd.add, t0 = f.thorns || 0;
+        thornsEv(f, tn, ev);
+        // v1.56.0 Thorn Store: Thorns past the cap become block (++: and Grudge).
+        var tov = tn - ((f.thorns || 0) - t0);
+        if (id === 'spiked' && wo && W(s, 'tstore') && tov > 0) {
+          var tsb = Math.ceil(tov / 2); ev.push({ k: 'block', n: addBlock(s, f, tsb), total: f.pBlock, store: true });
+          if (W(s, 'tstoreG') && f.grudge != null && !(f.mute > 0)) { var tg = addGrudge(s, f, tsb); if (tg) ev.push({ k: 'grudge', n: tg, total: f.grudge }); }
+        }
+      }
     }
     else if (id === 'taunt') {
       f.taunt = true; ev.push({ k: 'taunt' });
@@ -1888,6 +1997,9 @@
       ev.push({ k: 'dmg', n: hitFoe(f, mh), grudge: gm });
       wolfDeal = mh;
       if (wo && W(s, 'weak12') && mh >= 10) weakFoe(f, W(s, 'weak12'), ev);
+      // v1.56.0 Spite Mend (heal 1 a gheal Grudge spent), Grudge Guard (block 1 a gblk Grudge spent).
+      if (wo && gm && W(s, 'gheal') && Math.floor(gm / W(s, 'gheal'))) ev.push({ k: 'heal', n: heal(s, Math.floor(gm / W(s, 'gheal'))) });
+      if (wo && gm && W(s, 'gblk') && f.hp > 0) ev.push({ k: 'block', n: addBlock(s, f, Math.floor(gm / W(s, 'gblk'))), total: f.pBlock });
     }
     else if (id === 'bash') {
       // v1.28.0 tuning: half the block (round up) is used up by the shove (keeping it all won 85-91%).
@@ -1895,8 +2007,11 @@
       ev.push({ k: 'block', n: addBlock(s, f, v + (wo ? W(s, 'blk') : 0)), total: f.pBlock });
       var sb2 = f.pBlock, spd = D.GTUNE.shoveSpend - W(s, 'spend');   // Firm Grip: a smaller share used up
       if (spd) { f.pBlock = Math.floor(sb2 * (1 - spd)); ev.push({ k: 'block', n: f.pBlock - sb2, total: f.pBlock }); }
-      var sv = sb2 + cd.add + wa + (sb2 >= 6 ? W(s, 'shove6') : 0);   // Hard Shove: a shove of 6+ deals more
+      var sv = sb2 + cd.add + wa + (sb2 >= 6 ? W(s, 'shove6') : 0) + (wo ? f.stack || 0 : 0);   // Hard Shove: a shove of 6+ deals more; v1.56.0 Shove Stack
       ev.push({ k: 'dmg', n: hitFoe(f, sv), bash: sb2 });
+      // v1.56.0 Spike Shove: the block used up gives Thorns (1 a shoveT); Shove Stack: later shoves this fight deal more.
+      if (wo && W(s, 'shoveT') && f.thorns != null && sb2 - f.pBlock >= W(s, 'shoveT')) thornsEv(f, Math.floor((sb2 - f.pBlock) / W(s, 'shoveT')), ev);
+      if (wo && W(s, 'stack')) { var sk0 = f.stack || 0; f.stack = Math.min(D.STACK_MAX[upLv(s.gear[c])], sk0 + W(s, 'stack')); if (f.stack > sk0) ev.push({ k: 'stack', n: f.stack }); }
       wolfDeal = sv;
     }
     else if (id === 'hold') { f.hold = true; ev.push({ k: 'block', n: addBlock(s, f, D.GTUNE.hold), total: f.pBlock }); ev.push({ k: 'hold' }); }
@@ -2004,7 +2119,7 @@
     var u = f.uses[c] || 1, base = cardOf(s.gear[c]).per;   // less: only the uses past the card's own a turn
     // at / atAdd: a die of `at` or more deals atAdd more (Rising Shots).
     return W(s, 'add') + (v === 6 ? W(s, 'six') : 0) + (W(s, 'at') && v >= W(s, 'at') ? W(s, 'atAdd') : 0) + (f.hp * 2 <= f.max ? W(s, 'low') : 0) - (u > base ? W(s, 'less') : 0) +
-      (u - 1) * W(s, 'ramp') + (die.aim ? W(s, 'aim') : 0);
+      (u - 1) * W(s, 'ramp') + (die.aim ? W(s, 'aim') : 0) - (u === 2 ? W(s, 'swing2') : 0);   // v1.56.0 Swing Again: the 2nd die a turn
   }
   // After the weapon's own effect: block (blk; blk1 on the 1st use a turn), foe Weak (weak, Pin Shot, Weakening Acid),
   // Corrode (cor; Barbs on a 1 or 2), Fury (Blood Up), Thorns, Sidestep (a 4 Ducks, once a turn), Fortress / Held Wall
@@ -2052,7 +2167,8 @@
   // Fireball: the mana it needs (full mana; the Fire Well + 13, ++ 11). v1.32.0 Quick Fireball: 2 less.
   D.fireNeed = function (s) {
     var lv = wellLv(s, 'firestaff'), full = D.manaMax(s.fight);
-    return Math.max(1, (lv >= 1 ? Math.min(full, D.FIRE_AT[lv]) : full) - W(s, 'fbNeed'));
+    return Math.max(1, full - W(s, 'fbNeed'));   // v1.56.0: no Fire Well + / ++ Fireball at 13 / 11 (its paths); lv kept for the '-'
+    void lv;
   };
   // The small box on a spell now (v1.30.0): '3 mana', 'all mana', 'full mana' (Fireball), 'half' (Recast before a spell).
   D.costBox = function (s, c) {
@@ -2068,7 +2184,7 @@
   D.bloodCost = function (s) {
     var f = s.fight, sl = wellLv(s, 'storm');
     if (!has(s, 'blood')) return 0;
-    if (f && ((sl === 1 && f.wellTop >= 4) || (sl === 2 && f.wellTop >= 3))) return 0;
+    if (f && sl >= 1 && W(s, 'bloodFree') && f.wellTop >= W(s, 'bloodFree')) return 0;   // v1.56.0 Blood Static++ (was the + / ++: a 4 / a 3+)
     if (f && (f.blood || 0) >= D.BLOOD_MAX - W(s, 'bloodMax')) return 0;   // v1.32.0 Thick Blood
     return 1;
   };
@@ -2119,6 +2235,7 @@
       if (W(s, 'bloodAura')) ev.push({ k: 'aura', n: addAura(s, f, bc * W(s, 'bloodAura')), total: f.aura });   // v1.32.0 Blood Rite
       if (W(s, 'bloodMana')) addMana(f, bc * W(s, 'bloodMana'));   // v1.32.0 Blood Mana
       if (W(s, 'bloodHit')) ev.push({ k: 'dmg', n: hitFoe(f, bc * W(s, 'bloodHit')) });   // v1.32.0 Blood Debt
+      if (W(s, 'bpHit') && f.bsT !== f.turn && f.hp > 0) { f.bsT = f.turn; ev.push({ k: 'dmg', n: pierceFoe(f, W(s, 'bpHit')), blood: true }); }   // v1.56.0 Blood Static: the 1st Blood Price a turn hits (through guard)
     }
     if (cd.half) {
       var last = f.last, lc = cardOf(last.g);
@@ -2131,6 +2248,8 @@
       f.last = { g: { id: cd.id, up: s.gear[c].up }, n: all, cost: n, c: c };
       if (cd.all) f.allT = f.turn;
       var es = ev.length; spellFx(s, f, cd, all, ev); mastery(s, f, ev, es);
+      // v1.56.0 Echo Jolt: the 1st Jolt each turn strikes again for half (round up), no Shock.
+      if (cd.id === 'spark' && W(s, 'echo') && f.echoT !== f.turn && f.hp > 0) { f.echoT = f.turn; ev.push({ k: 'dmg', n: hitFoe(f, (W(s, 'echoUp') ? Math.ceil : Math.floor)((cd.sp + W(s, 'joltAdd')) / 2) + W(s, 'echoAdd')), echo: true }); }
     }
     afterHits(s, f, ev);
     if (f.hp <= 0) winFight(s, ev);
@@ -2155,7 +2274,7 @@
     else if (id === 'shatter') {
       var k = f.chill || 0;
       ev.push({ k: 'dmg', n: hitFoe(f, sp * k), chill: k });
-      f.chill = wellLv(s, 'rune') >= 2 && k ? 1 : 0;   // Rune Well++: 1 Chill stays
+      f.chill = 0;   // v1.56.0: the Rune Well++ 1 Chill left is gone (its paths)
       ev.push({ k: 'shatter', n: k, total: f.chill });
     }
     else if (id === 'fireball') { ev.push({ k: 'dmg', n: hitFoe(f, sp + W(s, 'fbAdd')) }); arrowBurn(f, D.FIREBALL_BURN, ev); }   // v1.32.0 Big Fireball
@@ -2176,7 +2295,7 @@
       ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp + W(s, 'wardAdd') - (f.clumsy > 0 ? 1 : 0))), total: f.aura });   // v1.32.0 Rune Ward
       if (W(s, 'wardChill')) ev.push({ k: 'chill', n: addChill(s, f, W(s, 'wardChill')), total: f.chill });   // v1.32.0 Frost Skin
     }
-    else if (id === 'hex') { var ht = sp + (wellLv(s, 'rune') >= 1 ? 1 : 0); addWeak(f, ht); ev.push({ k: 'sap', n: f.fweak }); }
+    else if (id === 'hex') { addWeak(f, sp); ev.push({ k: 'sap', n: f.fweak }); }   // v1.56.0: no Rune Well+ Sap +1 (its paths)
     else if (id === 'mirror') { f.mirror = true; ev.push({ k: 'mirror' }); }
   }
   // Fire Coat: the burn each cast this turn adds if the foe attacks (the Fire Well: 1 more).
@@ -2209,7 +2328,12 @@
   D.BOW_PLUS = { short: 0, longbow: 0, cross: 0, acid: 0 };   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
   // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
   D.LB_MORE = [1, 2];
-  function bowShot(s, f, c, cd, v, edge, ev, wo) {
+  // v1.56.0: what each more die adds to a Long Bow shot, in words ('1', 'half of it', 'half of it +1').
+  D.lbMoreText = function (s, c) {
+    var add = W(s, 'more');
+    return W(s, 'moreHalf') && D.locked(s, c) ? 'half of it' + (add ? ' +' + add : '') : String(D.LB_MORE[0] + (D.locked(s, c) ? add : 0));
+  };
+  function bowShot(s, f, c, cd, v, edge, ev, wo, d) {
     var id = cd.id, n, pin = wo && W(s, 'pierce');   // v1.32.0 Through Shot, Eat Through: through the foe's guard
     // v1.32.0 Opening Shot (Archer tree): the first bow shot of a fight (a Long Bow's first die) deals more.
     if (T(s, 'first') && !f.shot1 && !(id === 'longbow' && f.lb[c] != null)) edge += T(s, 'first');
@@ -2218,13 +2342,26 @@
     if (!(id === 'longbow' && f.lb[c] != null) && f.nock && f.nock.until >= f.turn) { f.nockOn = f.nock.n + (wo && id === 'longbow' ? W(s, 'nock') : 0); f.nock = null; ev.push({ k: 'nocked', n: f.nockOn }); }   // v1.32.0 Ready Nock
     else if (!(id === 'longbow' && f.lb[c] != null)) f.nockOn = 0;
     edge += (f.nockOn || 0) + (D.BOW_PLUS[id] || 0) + cd.add;   // cd.add: a bow's ++ (v1.25.0)
-    if (id === 'short') { n = v + edge - (v === 5 ? W(s, 'five') : 0); ev.push({ k: 'dmg', n: hitFoe(f, n) }); }   // v1.32.0 Light Draw: a 5 deals `five` less
-    else if (id === 'cross') { n = v + edge; ev.push({ k: 'dmg', n: pierceFoe(f, n), pierce: true }); }
+    if (id === 'short' && wo && W(s, 'bounce') && v >= W(s, 'bounce')) {
+      // v1.56.0 Spill Shot: a high die bounces, two hits of half (round up); the 1st takes the shot's extras.
+      var bh = (W(s, 'bounceUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) + W(s, 'bounceAdd'), b1 = hitFoe(f, bh + edge), b2 = hitFoe(f, bh);
+      n = bh * 2 + edge; ev.push({ k: 'dmg', n: b1 + b2, hits: 2, bounce: true });
+    }
+    else if (id === 'short') { n = v + edge - (v === 5 ? W(s, 'five') : 0); ev.push({ k: 'dmg', n: hitFoe(f, n) }); }   // v1.32.0 Light Draw: a 5 deals `five` less
+    else if (id === 'cross') {
+      n = v + edge; ev.push({ k: 'dmg', n: pierceFoe(f, n), pierce: true });
+      // v1.56.0 Spare Bolt: a 6 gives a new die (once a turn). Nick Bolt: Bleed on the foe (it takes it each attack).
+      if (wo && W(s, 'reload') && v === 6 && f.rlT !== f.turn && f.hp > 0) { var rs = dieSides(s, f.dice[d]), rn = Math.min(rs, W(s, 'reload')); f.rlT = f.turn; f.dice.push(mkDie(rn, rs, s, { from: d })); ev.push({ k: 'reload', n: rn }); }
+      if (wo && W(s, 'bleed') && f.hp > 0) { var bw = f.bleed || 0; f.bleed = Math.min(W(s, 'bleedMax'), bw + W(s, 'bleed')); if (f.bleed > bw) ev.push({ k: 'bleed', n: f.bleed - bw, total: f.bleed }); }
+    }
     else if (id === 'acid') {
-      n = (cd.low ? Math.floor(v / 2) : Math.ceil(v / 2)) + edge;   // v1.33.0 Acid Bow-: round down
-      ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n) });
+      // v1.56.0 Etch Drip: an even die deals nothing, Corrode +drip. Dull Sting: a die of `numb`+ numbs the next attack.
+      var drip = wo && W(s, 'drip') && v % 2 === 0;
+      n = drip ? 0 : (cd.low ? Math.floor(v / 2) : Math.ceil(v / 2)) + edge;   // v1.33.0 Acid Bow-: round down
+      if (!drip) ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n) });
+      if (wo && W(s, 'numb') && v >= W(s, 'numb') && v % 2 === 1 && f.hp > 0) { f.numb = D.NUMB; ev.push({ k: 'numb', n: D.NUMB }); }
       // The hit lands first, then the new stacks.
-      var add = cd.up && v % 2 === 0 ? 1 : cd.up ? 2 : 1, was = f.corrode || 0;
+      var add = drip ? W(s, 'drip') : 1, was = f.corrode || 0;   // v1.56.0: the + (odd 2, even 1) is gone: the paths   // v1.56.0: the + (odd 2, even 1) is gone: the paths
       f.corrode = Math.min(corCap(f), was + add + W(s, 'cor'));   // v1.32.0 Dissolve (Acid Bow tree)
       ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode });
     } else if (id === 'longbow') {
@@ -2243,17 +2380,28 @@
         ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n), shot: size, lb: 1, plus: 0 });
         sh = f.lb[c];
       } else {
-        var more = D.LB_MORE[cd.up ? 1 : 0] + (wo ? W(s, 'more') + (sh.k === 2 ? W(s, 'full') : 0) : 0), was = sh.raw;
+        var more = (wo && W(s, 'moreHalf') ? Math.max(1, W(s, 'moreUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) : D.LB_MORE[0]) + (wo ? W(s, 'more') + (sh.k === 2 ? W(s, 'full') : 0) : 0), was = sh.raw;   // v1.56.0 Weighted Draw: half the die (was + : LB_MORE[1])
         sh.k++; sh.shot += more; sh.raw += more;
         f.lb[c] = sh;
         ev.push({ k: 'dmg', n: dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });   // v1.32.0 Through Shot: the 1st die only
         n = was < 6 ? sh.raw : 0;   // Wolf Tooth: once a shot, when it reaches 6
       }
       if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; weakFoe(f, W(s, 'weak10'), ev); }
+      // v1.56.0 Stall Shot: once a fight, a shot of `snare` or more holds the foe's next move a turn (not on a netted foe).
+      if (wo && W(s, 'snare') && sh.shot >= W(s, 'snare') && !f.snared && !f.stun && f.hp > 0) { f.snared = true; f.held = true; ev.push({ k: 'held' }); }
     }
     // v1.43.0 Knotted Arrow (the Trap quest): the first bow shot each turn (a Long Bow shot: its first die) also gives
     // the foe Weak (D.WEAK_MAX at most), after the hit.
     if (D.wmod(s, 'bweak') && f.knotT !== f.turn && f.hp > 0) { f.knotT = f.turn; weakFoe(f, D.wmod(s, 'bweak'), ev); ev[ev.length - 1].knotted = true; }
+    // v1.56.0 Fresh Pull: a 1 or 2 shot gives its die back, rolled again (back12 times a turn).
+    if (id === 'short' && wo && W(s, 'back12') && v <= 2 && f.hp > 0) {
+      if (f.bkT !== f.turn) { f.bkT = f.turn; f.bkN = 0; }
+      if (f.bkN < W(s, 'back12')) {
+        f.bkN++; f.rr++;
+        var bs = dieSides(s, f.dice[d]), bv = f.fixed ? ((v % bs) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 60 + f.rr, f.rr, bs);
+        f.dice.push(mkDie(bv, bs, s, { from: d })); ev.push({ k: 'stepback', n: bv });
+      }
+    }
     if (n >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
   }
 
@@ -2280,7 +2428,7 @@
       for (var x = 1; x < shot.lb; x++) parts.push('+' + shot.plus);
       out.push(parts.join(' ') + ' = ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr);
     }
-    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; each more die +' + D.LB_MORE[D.card(t.gear[c]).up ? 1 : 0]);
+    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; each more die +' + D.lbMoreText(s, c));
     else if (id === 'cross') out.push('Deal ' + dmg + ' through Guard' + (weak ? ' (Weak \u22121)' : '') + cr);
     else if (id === 'dodge') out.push('Dodge the next hit');
     else if (id === 'smoke') out.push('Dodge every hit of the next move');
@@ -2374,10 +2522,13 @@
       if (s.old) { var wl = Math.min(2, s.floor); moved = upLv(wg) < wl; if (moved) wg.up = wl === 2 ? 2 : true; }
       else moved = D.wupStep(wg);
       if (moved) { s.won.wup = { from: wfrom, to: cardOf(wg).name, id: wg.id, g: { id: wg.id, up: wg.up, dn: !!wg.dn } }; ev.push({ k: 'wup', to: s.won.wup.to }); }
+      // v1.56.0: base -> + is a path pick (phase 'path' before the reward); ++ keeps the path.
+      var pick = moved && wg.up === true && CARDS[wg.id].paths && !wg.path;
+      if (moved && wg.path) { s.won.wup.path = wg.path; s.won.wup.pathName = CARDS[wg.id].paths[wg.path].name; s.won.wup.g.path = wg.path; }
     }
     s.snapTurn = s.snapFight = null;
     if (boss && s.floor === D.FLOORS) { s.fight = null; endRun(s, true); return; }
-    s.phase = 'reward';
+    s.phase = pick ? 'path' : 'reward';
     s.fight = null;
     D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
     s.offer = offer(s, kind);
@@ -2519,9 +2670,16 @@
     if (f.weak > 0) f.weak--;
     if (f.clumsy > 0) f.clumsy--;
     if (f.mute > 0) f.mute--;   // v1.26.0
+    // v1.56.0 Rune Hoard: mana kept at the end of your turn gives Aura (1 for each `store`); the mana stays.
+    if (W(s, 'store') && f.mana != null && f.mana >= W(s, 'store')) { var sa = addAura(s, f, Math.floor(f.mana / W(s, 'store'))); if (sa) ev.push({ k: 'aura', n: sa, total: f.aura, store: true }); }
     if (s.hp > 0) {
       foeMove(s, f, ev);
       if (s.phase !== 'fight') return ev;
+    }
+    // v1.56.0 Wall Back: block left after the foe's move hits it (1 for each `wallBack`, through guard); that block is used up.
+    if (W(s, 'wallBack') && f.thorns != null && f.pBlock > 0) {
+      var wbk = Math.min(f.hp, Math.floor(f.pBlock / W(s, 'wallBack')));
+      if (wbk > 0) { f.pBlock -= wbk * W(s, 'wallBack'); f.hp -= wbk; ev.push({ k: 'zap', n: wbk, name: 'Wall Back' }); if (f.hp <= 0) { winFight(s, ev); return ev; } }
     }
     // v1.28.0 Guardian, after the foe's move: Hold Fast keeps the block left, Taunt and Unbreakable are used, Thorns drop.
     if (f.thorns != null) {
@@ -2529,6 +2687,7 @@
       f.taunt = false; f.unb = false;
       // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
       if (f.thorns > 0 && !W(s, 'noFadeT') && !f.tkeep && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
+      if (f.gth) { thornsEv(f, f.gth, ev); ev[ev.length - 1].root = true; f.gth = 0; }   // v1.56.0 Root Thorns: for the next move
     }
     // v1.41.0 Snail Shell: block left after the foe's move (past what Hold Fast keeps), up to D.SHELL, stays a turn.
     if (has(s, 'shell') && f.aura == null) { f.shell = Math.min(D.SHELL, Math.max(0, f.pBlock - (f.keep || 0))); if (f.shell) ev.push({ k: 'shell', n: f.shell }); }
@@ -2544,7 +2703,14 @@
     f.warded = null;   // v1.41.0: what your charms stop on this move
     if (tr(f, 'tide') && f.turn > 0 && (f.tide || 0) < D.TIDE_MAX) { f.guard++; f.tide = (f.tide || 0) + 1; }
     f.block = f.guard || 0;
+    var held = f.held && !f.stun;   // v1.56.0 Stall Shot: this move waits a turn (the step does not move on)
+    // v1.56.0 Nick Bolt: an attack (not stuck) first costs the foe its Bleed; a kill ends the move.
+    if (mv.k === 'hit' && !mv.stun && f.bleed > 0) {
+      var bd = Math.min(f.hp, f.bleed); f.hp -= bd; ev.push({ k: 'bled', n: bd, name: mv.name });
+      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return; }
+    }
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
+    else if (held) { f.held = false; ev.push({ k: 'heldup', name: mv.name }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
       var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0, full = 0, par = 0;
@@ -2574,6 +2740,8 @@
         if (f.thorns > 0) { var th = Math.min(f.hp, (f.thorns + (i === 0 ? W(s, 'thornsX') : 0)) * (1 + P(s, 'thornsX'))); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
       }
       if (mv.chill) f.chill--;   // Chill: 1 used on this attack
+      if (mv.chill && W(s, 'frost') && f.hp > 0) { var fb = Math.min(f.hp, W(s, 'frost')); f.hp -= fb; ev.push({ k: 'zap', n: fb, name: 'Rime Bite' }); }   // v1.56.0 Rime Bite
+      if (aur > 0 && W(s, 'heat') && f.hp > 0) { var hb2 = Math.floor(aur / W(s, 'heat')); if (hb2) arrowBurn(f, hb2, ev); }   // v1.56.0 Scald Skin: Aura it took burns it
       if (back) ev.push({ k: 'mirrored', n: back, name: mv.name });
       if (thorn) ev.push({ k: 'thorned', n: thorn, name: mv.name });
       if (par) ev.push({ k: 'parried', n: par, name: mv.name });   // v1.32.0 Parry
@@ -2584,7 +2752,7 @@
       if (f.leap) ev[ev.length - 1].leap = true;   // v1.32.1 'Leap: took N'
       // v1.28.0 Grudge; v1.30.1: +1 for each hit you took, +2 for one past your block, at most the max; none from a Mute move.
       var gw = (took - got) * D.GTUNE.grudgeHit + got * D.GTUNE.grudgePast;
-      if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); }
+      if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); if (gg && W(s, 'gthorn')) f.gth = W(s, 'gthorn'); }   // v1.56.0 Root Thorns (after the Thorns fade: endTurn)
       // Fury: +1 for each hit that reaches you, at most D.FURY_MAX. v1.26.0: none from a Mute move.
       // v1.37.0 (issue #5): blocked or not (was: only a hit past your block). A Duck, Mirror or a stunned foe gives none.
       if (took && f.furyOk && !(mv.fx && mv.fx.mute)) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + took); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
@@ -2610,13 +2778,13 @@
       if (wd) { ev.push({ k: 'blocked', s: sk, by: wd }); continue; }
       f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] });
     }
-    if (mv.k === 'hit' && !mv.stun) f.pin = 0;   // v1.37.0 Burr Arrow: used by the next attack (a net stun keeps it)
+    if (mv.k === 'hit' && !mv.stun) { f.pin = 0; f.numb = 0; }   // v1.37.0 Burr Arrow: used by the next attack (a net stun keeps it); v1.56.0 Dull Sting
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
     // v1.31.0 traits after the move: Hungry heals when you did not hurt it this turn; Grows every 2nd turn.
     if (f.turn > 0 && tr(f, 'hungry') && !wasHit && f.hp < f.max) { var hh = Math.min(D.HUNGRY, f.max - f.hp); f.hp += hh; ev.push({ k: 'trait', id: 'hungry', n: hh }); }
     if (f.turn > 0 && f.turn % 2 === 0 && tr(f, 'grows')) { f.rage++; ev.push({ k: 'trait', id: 'grows', n: 1 }); }
     halfway(s, f, ev);
-    f.step++;
+    if (!held) f.step++;
   }
   // Out of health after the foe's move: the Bone Charm, Up Again, Zen, or the run is lost (true).
   function lost(s, f, ev) {
@@ -2880,14 +3048,15 @@
   // ---- save / restore ----
   D.restore = function (o) {
     if (!o || (o.v !== D.SAVE_V && o.v !== 3 && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
-    if (['map', 'fight', 'reward', 'chest', 'rest', 'over'].indexOf(o.phase) < 0) return null;
+    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over'].indexOf(o.phase) < 0) return null;
     if (o.phase === 'fight' && (!o.fight || !FOES[o.fight.foe])) return null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
     if (!D.LEVELS[o.level] || D.levelOf(o.code) !== o.level) return null;
     o.arts = o.arts.filter(function (x) { return x !== 'hilt'; });   // v1.39.0: the Heavy Hilt curse is gone
     for (var a = 0; a < o.arts.length; a++) if (!ARTS[o.arts[a]]) return null;
     for (var i = 0; i < o.gear.length; i++) if (!CARDS[o.gear[i].id]) return null;
-    o.gear.forEach(function (g) { if (CARDS[g.id].quest && g.up) g.up = false; });   // v1.39.0: a quest item has no + (an old Torch+)
+    o.gear.forEach(function (g) { if (CARDS[g.id].quest && g.up) g.up = false; if (g.path != null && g.path !== 'A' && g.path !== 'B') delete g.path; });   // v1.39.0: a quest item has no + (an old Torch+); v1.56.0 a bad path
+    if (o.phase === 'path' && !(o.gear[0] && CARDS[o.gear[0].id].paths && o.gear[0].up)) o.phase = 'reward';   // v1.56.0: nothing to pick
     var c = D.parseCode(o.code);
     if (!o.weapon) o.weapon = c.weapon;
     if (!o.cls) o.cls = c.cls;
@@ -2896,7 +3065,7 @@
     if (o.v !== D.SAVE_V) {
       o.old = true;
       // v1.25.0: a v1.24 save past a boss gets the weapon level it would have now (floor 1 boss +, floor 2 ++).
-      if (o.gear[0] && o.gear[0].id === o.weapon && upLv(o.gear[0]) < Math.min(2, o.bosses || 0) && CARDS[o.weapon].up2) o.gear[0].up = Math.min(2, o.bosses) === 2 ? 2 : true;
+      if (o.gear[0] && o.gear[0].id === o.weapon && upLv(o.gear[0]) < Math.min(2, o.bosses || 0) && (CARDS[o.weapon].up2 || CARDS[o.weapon].paths)) o.gear[0].up = Math.min(2, o.bosses) === 2 ? 2 : true;
     }
     o.v = D.SAVE_V;              // a v2 save (v1.23 and before) carries on in the order it had
     // v1.40.0: a run saved on the old one-shape map (rooms 0-8) starts its floor again from the start room

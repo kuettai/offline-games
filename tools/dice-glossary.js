@@ -78,13 +78,15 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
 // ---- Weapons ----
 let wb = '';
 D.CLASSES.forEach((k) => {
-  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', '+ (floor 1 boss)', '++ (floor 2 boss)', 'Opens'],
+  // v1.56.0: the + step is a pick of two paths (D.PATHS); each cell: the path, its + and its ++.
+  const pathCell = (id, k) => { const P = D.PATHS[id][k], one = (up) => { const g = { id, up, path: k }; return '<div class="sub">' + (up === 2 ? '++' : '+') + ' ' + esc(D.costText(g)) + ': ' + esc(D.cardText(g).slice(P.name.length + 2)) + '</div>'; };
+    return '<b>' + esc(P.name) + '</b> <span class="tag">' + esc(require(path.join(ROOT, 'games/dice/dice-meta.js')).branchName(id, k)) + '</span>' + one(true) + one(2); };
+  wb += '<h3>' + ic('cls-' + k.id) + esc(k.name) + '</h3>' + table(['Weapon', 'Letter', 'Type', 'Takes', 'Does', 'Uses', 'Path A (+, ++)', 'Path B (+, ++)', 'Opens'],
     k.weapons.map((w) => [name(w.id) + '<div class="sub">' + esc(w.rule) + '</div>', '<code>' + esc(w.ch) + '</code>', tyCell(w.id),
-      takes(w.id), esc(does(w.id)), esc(uses(w.id)), takes(w.id, 1) + ': ' + esc(does(w.id, 1)) + (uses(w.id, 1) ? '<div class="sub">' + esc(uses(w.id, 1)) + '</div>' : ''),
-      takes(w.id, 2) + ': ' + esc(does(w.id, 2)) + (uses(w.id, 2) ? '<div class="sub">' + esc(uses(w.id, 2)) + '</div>' : ''), opens(w.open, w.cls !== 'warrior' ? D.cls(w.cls).name : '')]));
+      takes(w.id), esc(does(w.id)), esc(uses(w.id)), pathCell(w.id, 'A'), pathCell(w.id, 'B'), opens(w.open, w.cls !== 'warrior' ? D.cls(w.cls).name : '')]));
 });
 section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
-  'v1.33.0: it starts at - (Sword-) and each boss beaten lifts it one step: - then plain (floor 1 boss) then + (floor 2 boss); a \u201cstarts +\u201d class box (Honed Edge, Strung Bow, Tuned Well, Braced Shield) starts it plain, then + and ++. Camps never offer it. v1.30.0: the Mage\u2019s weapon is its well (staff and Mana Well in one): it takes any number of dice a turn as mana. The Mage rolls ' + D.cls('mage').dice + ' dice of 1\u20134.</p>' + wb +
+  'v1.33.0: it starts at - (Sword-) and each boss beaten lifts it one step: - then plain (floor 1 boss) then + (floor 2 boss); a \u201cstarts +\u201d class box (Honed Edge, Strung Bow, Tuned Well, Braced Shield) starts it plain, then + and ++. v1.56.0: the step that makes it + is a pick of two paths (Path A: its weapon tree\u2019s branch A theme, Path B: branch B), for the run; ++ adds to the same path. Camps never offer it. v1.30.0: the Mage\u2019s weapon is its well (staff and Mana Well in one): it takes any number of dice a turn as mana. The Mage rolls ' + D.cls('mage').dice + ' dice of 1\u20134.</p>' + wb +
   '<h3>Weapon- (v1.33.0)</h3>' + table(['Weapon-', 'Takes', 'Does', 'What the - takes away'], D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => {
     const g = { id: w.id, up: false, dn: true };
     return [esc(D.card(g).name), esc(D.costText(g)), esc(D.cardText(g)), esc(D.minusText(w.id))];

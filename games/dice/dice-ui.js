@@ -1041,7 +1041,7 @@
       if (e.k === 'dmg') {
         var nm = D.card(s.gear[c]).name;
         if (e.spill) words.push('Burn is full: ' + D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); else
-        words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.LB_MORE[D.card(s.gear[c]).up ? 1 : 0] + '.' : '.'));
+        words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.lbMoreText(s, c) + '.' : '.'));
         hits.push(e.n);
       }
       else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
@@ -1076,6 +1076,15 @@
       else if (e.k === 'reroll') words.push('Rolled again: a ' + e.n + '.');
       else if (e.k === 'grow') words.push('Now it is a ' + e.n + '.');
       else if (e.k === 'stun') words.push('Caught in the net: the foe skips its next move.');
+      // v1.56.0 weapon paths
+      else if (e.k === 'held') words.push('Stall Shot! The foe\u2019s next move waits a turn.');
+      else if (e.k === 'reload') words.push('Spare Bolt: a ' + e.n + ' comes back as a new die.');
+      else if (e.k === 'stepback') words.push('Fresh Pull: the die comes back as a ' + e.n + '.');
+      else if (e.k === 'bleed') words.push('Bleed ' + e.total + ': the foe takes ' + e.total + ' each time it attacks.');
+      else if (e.k === 'numb') words.push('Dull Sting: its next attack deals ' + e.n + ' less a hit.');
+      else if (e.k === 'root') words.push('Slow Root: ' + e.n + ' more mana next turn.');
+      else if (e.k === 'stack') words.push('Shove Stack: later shoves this fight deal ' + e.n + ' more.');
+      else if (e.k === 'chill') words.push('Chill ' + e.total + '.');
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
@@ -1194,6 +1203,8 @@
       else if (e.k === 'fheal') { words.push(foe + ' heals ' + e.n + '.'); fx.push(function () { if (e.n) floatText($('foe-art'), '+' + e.n, 'heal', 0); }); }
       else if (e.k === 'hex') words.push('Hex! Next turn you roll one die less.');
       else if (e.k === 'stunned') words.push(foe + ' is stuck in the net.');
+      else if (e.k === 'heldup') words.push('Stalled: ' + foe + '\u2019s ' + e.name + ' waits a turn.');   // v1.56.0
+      else if (e.k === 'bled') { words.push('Bleed: ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
       else if (e.k === 'upagain') { words.push('Up Again: you get back up with ' + e.n + ' health.'); fx.push(function () { healMe(e.n, 100); }); }
@@ -1208,6 +1219,7 @@
       else if (e.k === 'parried') { words.push('Parry! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }   // v1.32.0
       else if (e.k === 'zap') { words.push(e.name + ': ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }   // v1.32.0 Cold Bite, Acid Pool
       else if (e.k === 'chill') words.push('Cold Aura: Chill ' + e.total + '.');
+      else if (e.k === 'aura' && e.store) words.push('Rune Hoard: Aura ' + e.total + '.');   // v1.56.0
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
       else if (e.k === 'kept') words.push('Hold Fast: block ' + e.n + ' stays.');
       else if (e.k === 'shell') words.push('Snail Shell: block ' + e.n + ' stays.');   // v1.41.0
@@ -1250,7 +1262,7 @@
   // ---- pick (reward, chest, rest) ----
   function renderPick() {
     var s = S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
-    if (s.phase === 'reward' && s.won) {
+    if ((s.phase === 'reward' || s.phase === 'path') && s.won) {
       var w = s.won, got = ['+' + w.points + ' points', '+' + w.gold + ' gold'];
       if (w.key) got.push('+1 key');
       got.push('+' + w.hp + ' max health');
@@ -1260,10 +1272,13 @@
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
         // v1.25.0: the boss made your starting weapon + (floor 1) or ++ (floor 2).
-        (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText(w.wup.g || { id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
+        (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + (w.wup.pathName ? ' \u00b7 ' + esc(w.wup.pathName) : '') + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText(w.wup.g || { id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
     } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
     else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
     else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.upCost(s) + ' gold. You have ' + s.gold + ' gold.</small>';
+    if (s.phase === 'path') { renderPaths(s); return; }
+    $('picks').classList.remove('paths');
+    $('pk-note').hidden = false; $('pk-bag').hidden = false; $('pass').hidden = false;
     $('pk-h').textContent = locked ? 'Nothing to take' : 'Pick one';
     $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
@@ -1299,7 +1314,33 @@
     $('pass').classList.toggle('primary', locked);
     $('pass').classList.toggle('ghost', !locked);
   }
+  // v1.56.0 the path pick: two cards side by side (Path A, Path B), then Take.
+  function renderPaths(s) {
+    var g = s.gear[0], cn = D.card(g).name, ch = D.pathChoices(s);
+    $('pk-h').textContent = 'Pick a path';
+    $('pk-sub').textContent = 'for the run';
+    $('picks').classList.add('paths');
+    $('picks').innerHTML = ch.map(function (x, i) {
+      var full = D.cardText(x.card, null, s), t = full.slice(x.name.length + 2), br = Mt && Mt.branchName ? Mt.branchName(g.id, x.k) : '';
+      t = t.charAt(0).toUpperCase() + t.slice(1);
+      return '<button type="button" class="pick path" data-i="' + i + '" data-path="' + x.k + '" aria-pressed="' + (i === pickSel) + '" aria-label="' + esc('Path ' + x.k + (br ? ', ' + br : '') + ': ' + x.name + '. ' + cn + ': ' + t) + '">' +
+        '<span class="kind">Path ' + x.k + (br ? ' \u00b7 ' + esc(br) : '') + '</span>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" data-tint="' + D.cardCls(g.id) + '"><use href="#i-' + D.CARDS[g.id].icon + '"/></svg>' +
+        '<span><b>' + esc(x.name) + '</b><span>' + esc(t) + '.</span></span></button>';
+    }).join('');
+    $('drop').hidden = true; $('pk-gear').hidden = true; $('pass').hidden = true;
+    $('pk-note').hidden = true; $('pk-bag').hidden = true;
+    var take = $('take');
+    take.hidden = false;
+    if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick a path'; }
+    else { take.disabled = false; take.innerHTML = 'Take ' + esc(ch[pickSel].name) + ' <span class="sub">' + esc(cn) + '</span>'; }
+  }
   function take(i) {
+    if (S && S.phase === 'path') {
+      if (i < 0 || !D.pickPath(S, i ? 'B' : 'A')) return;
+      pickSel = -1; save(); render(); window.scrollTo(0, 0);
+      return;
+    }
     if (!S || !D.take(S, i, dropSel)) return;
     recHook(function () { return DS.picked(REC, i); });
     pickSel = -1; dropSel = -1; mapSel = -1;
@@ -1956,7 +1997,7 @@
   $('picks').addEventListener('click', function (e) {
     var b = e.target.closest('.pick');
     if (!b) return;
-    var no = D.cantTake(S, +b.dataset.i);
+    var no = S.phase === 'path' ? '' : D.cantTake(S, +b.dataset.i);
     if (no) { toast(no); shake(b); return; }
     pickSel = +b.dataset.i;
     dropSel = -1;
