@@ -1,9 +1,12 @@
-// What's new (v1.13.0; latest v1.50.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.50.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.50.1', date: '2026-12-08', items: [
+      'Tiptoe Field: the Exit button sits in the same place as in the other games on small phones.'
+    ] },
     { version: 'v1.50.0', date: '2026-12-08', items: [
       'New game: Dot Lanes (Picture puzzles). Drag a lane from each dot to its twin.',
       'Lanes may not cross. Win when every pair is joined and every cell is used.',

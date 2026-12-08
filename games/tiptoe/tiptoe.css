@@ -97,5 +97,6 @@
 .howto .ex.tt-board { flex: none; pointer-events: none; }
 .howto .ex .tc { font-size: 15px; cursor: default; }
 @media (max-width: 360px) {
+  .bar h1 { font-size: 1.15rem; white-space: nowrap; }
   .tt-seg .btn { padding: 6px 8px; }
 }
