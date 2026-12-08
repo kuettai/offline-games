@@ -293,6 +293,14 @@
     sums: [{ key: 'fences', label: 'Fences placed' }, { key: 'daily', label: 'Daily boards' }]
   });
 
+  // Car Park: every finish is a win; best time per band; stars and hints summed.
+  register({
+    id: 'carpark', name: 'Car Park', href: 'games/carpark/',
+    fields: [{ id: 'won', label: 'Lots cleared' }, 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'easy', label: 'Easy' }, { id: 'medium', label: 'Medium' }, { id: 'hard', label: 'Hard' }, { id: 'expert', label: 'Expert' }, { id: 'daily', label: 'Daily' }],
+    sums: [{ key: 'stars', label: 'Stars won' }, { key: 'hints', label: 'Hints used' }, { key: 'daily', label: 'Daily lots' }]
+  });
+
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',
     fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],

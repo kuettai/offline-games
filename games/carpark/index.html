@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Car Park · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="carpark.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Car Park</h1>
+    <span></span>
+  </header>
+  <main class="cp">
+    <div class="status">
+      <div class="left">
+        <span class="lbl"><span id="band"></span> <span class="tag" id="daily-tag" hidden>Daily</span></span>
+        <span class="code" id="code"></span>
+      </div>
+      <div class="right">
+        <div class="stat"><small>Moves</small><b id="moves">0</b></div>
+        <div class="stat"><small>Par</small><b id="par">0</b></div>
+        <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <div class="board-wrap">
+      <svg class="lot no-zoom" id="board" role="group" aria-label="Car park. Drag a car along its line, or tap a car and then tap where it should go."></svg>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back your last move (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="reset" class="btn" type="button" title="Put every car back (R)">Reset</button>
+      <button id="hint" class="btn" type="button" title="Shows the next move on a shortest way out (H)">Hint</button>
+    </div>
+    <div class="tools">
+      <button id="prev" class="btn" type="button" aria-label="Last level">&lsaquo;</button>
+      <button id="levels" class="btn" type="button" title="Pick a level">Levels</button>
+      <button id="daily" class="btn" type="button" title="Today's lot: the same for everyone">Daily</button>
+      <button id="next" class="btn" type="button" aria-label="Next level">&rsaquo;</button>
+    </div>
+    <details class="howto" id="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Get the red car out of the gap on the right.</p>
+        <p>Cars and trucks only slide along their own line: across ones go left and right, up-down ones go up and down. They cannot jump or turn.</p>
+        <p>Drag a car to slide it. Or tap a car, then tap the square it should go to.</p>
+        <p>One slide is one move, however far it goes. <b>Par</b> is the fewest moves it can be done in. Par = 3 stars.</p>
+        <p class="muted">Stuck? <b>Hint</b> shows the next move on a shortest way out (then 2 stars at most). Undo takes back a move; Reset puts every car back. 200 levels in 4 bands, and a new Daily lot each day.</p>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a win, a hit and a new best (all games)">Effects</button>
+    </div>
+  </main>
+  <div id="picker" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pk-title">
+    <div class="panel pick">
+      <h2 id="pk-title">Levels</h2>
+      <div class="seg" id="pk-bands" role="group" aria-label="Band"></div>
+      <p class="pk-sum" id="pk-sum"></p>
+      <div class="pk-grid" id="pk-grid"></div>
+      <div class="row"><button id="pk-close" class="btn" type="button">Close</button></div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p class="stars big" id="ov-stars"></p>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-next" class="btn primary" type="button">Next level</button>
+        <button id="ov-again" class="btn" type="button">Play again</button>
+        <button id="ov-close" class="btn" type="button">See lot</button>
+      </div>
+    </div>
+  </div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/run.js"></script>
+  <script src="levels.js"></script>
+  <script src="carpark.js"></script>
+  <script src="carpark-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

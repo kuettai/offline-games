@@ -36,6 +36,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
 | Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |
 | Tack Wheel | Quick play | [games/tackwheel/README.md](games/tackwheel/README.md) | One tap fires a tack into a turning wheel; do not touch the others; 100 levels, daily, stars. |
+| Car Park | Quick play | [games/carpark/README.md](games/carpark/README.md) | Slide cars and trucks to get the red car out of a 6 × 6 car park; 200 levels in 4 bands, a Daily, par and stars, Undo, Reset, Hint. |
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
 | Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Two players taking turns on one phone; full move rules, undo, rotate or face-to-face view. |
@@ -84,6 +85,7 @@ tools/words/            builds js/words/words-data.js from the 12dicts lists; bl
 tools/codewords/        builds games/codewords/lists.js and clues.js (WordNet + curated-clues.txt + names.js) (not shipped)
 tools/tune-shots.js     screenshots of the v1.13.0 Nonogram, Middle Letter and Codewords changes (not shipped)
 tools/dotlanes-levels.js writes the 150 Dot Lanes levels (games/dotlanes/dotlanes-levels.js) (not shipped)
+tools/carpark/build.js  Car Park: writes games/carpark/levels.js, our own 200 levels (not shipped)
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/dice-msim.js      Pip Climb v1.33.0 balance matrix: every weapon, empty and full tree, levels, pacts (not shipped)
 tools/dice-par.js       Pip Climb sims on worker threads (--jobs N), same numbers as one thread (not shipped)
