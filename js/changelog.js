@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.46.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.47.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.47.0', date: '2026-12-08', items: [
+      'New game: Tiptoe Field. Hazards hide in the field. Each number says how many touch it.',
+      'Open every safe cell. Hold a cell, or use Flag, to mark a hazard.',
+      'No guessing: every board can be solved by thinking alone. Start on the ringed cell.',
+      'Square or Hex fields, Easy, Medium and Hard, board codes and a Daily.'
+    ] },
     { version: 'v1.46.0', date: '2026-12-08', items: [
       'New home: My games shows only your games. A new player starts with Sudoku, Pip Climb and Word.',
       'Categories shows every game by kind. Tap Add or Remove to change My games.',

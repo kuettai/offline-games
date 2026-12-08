@@ -333,6 +333,15 @@
     sums: [{ key: 'pictures', label: 'Pictures collected' }, { key: 'random', label: 'Random patterns solved' }, { key: 'hard', label: 'Hard puzzles solved' }, { key: 'checks', label: 'Checks used' }]
   });
 
+  // Tiptoe Field (games/tiptoe/): best time per level and shape; a hazard stepped on is a loss.
+  register({
+    id: 'tiptoe', name: 'Tiptoe Field', href: 'games/tiptoe/',
+    fields: ['played', { id: 'won', label: 'Cleared' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'sE', label: 'Easy' }, { id: 'sM', label: 'Medium' }, { id: 'sH', label: 'Hard' },
+      { id: 'hE', label: 'Easy Hex' }, { id: 'hM', label: 'Medium Hex' }, { id: 'hH', label: 'Hard Hex' }],
+    sums: [{ key: 'hex', label: 'Hex fields cleared' }]
+  });
+
   // Middle Letter: a puzzle counts as solved at Brilliant (score and time then); leaving one before that is a loss.
   register({
     id: 'hive', name: 'Middle Letter', href: 'games/hive/',

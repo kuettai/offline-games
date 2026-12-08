@@ -21,6 +21,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | CalcuDoku | Number grids | [games/calcudoku/README.md](games/calcudoku/README.md) | Cages with a target and + − × ÷; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
 | Futoshiki | Number grids | [games/futoshiki/README.md](games/futoshiki/README.md) | < and > signs; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
 | Skyscrapers | Number grids | [games/skyscrapers/README.md](games/skyscrapers/README.md) | Edge clues count the towers you see; 4 × 4 to 7 × 7 with notes, codes, daily, timer and pause. |
+| Tiptoe Field | Number grids | [games/tiptoe/README.md](games/tiptoe/README.md) | Find the hidden hazards by the numbers; every board is no-guess; square or hex, three levels, codes, daily. |
 | Nonogram | Picture puzzles | [games/nonogram/README.md](games/nonogram/README.md) | Paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15. |
 | Hidden Sums | Maths puzzles | [games/hidden/README.md](games/hidden/README.md) | Fill in a long division or multiplication. |
 | Letter Sums | Maths puzzles | [games/letters/README.md](games/letters/README.md) | Crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist. |

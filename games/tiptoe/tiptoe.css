@@ -1,0 +1,101 @@
+/* Tiptoe Field. Uses the shared play-screen parts in css/latin.css (status row,
+   tools, pause cover, How to play, dialogs); the field is its own.
+   Hidden cells are raised paper, open cells flat card; numbers in serif ink colours. */
+.tiptoe { padding-left: 4px; padding-right: 4px; }
+.tiptoe .timer.tt-off { visibility: hidden; }
+
+.tt-row { width: var(--wide); min-width: 270px; display: flex; gap: 8px; justify-content: space-between; }
+.tt-seg { display: flex; gap: 4px; }
+.tt-seg .btn { padding: 6px 12px; font-size: .9rem; gap: 5px; min-height: 40px; }
+#overlay .btn[hidden] { display: none; }
+.tt-caption { margin: 0; min-height: 1.2em; color: var(--muted); font-size: .9rem; text-align: center; }
+
+.tt-wrap { display: flex; justify-content: center; }
+.tt-board {
+  /* --cell and --w are set by tiptoe-ui.js */
+  --hid: color-mix(in srgb, var(--fg) 8%, var(--card-2));
+  --hid-edge: color-mix(in srgb, var(--fg) 22%, var(--card-2));
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tt-board.sq {
+  display: grid;
+  grid-template-columns: repeat(var(--w), var(--cell));
+  grid-auto-rows: var(--cell);
+  border: 2px solid var(--fg);
+  box-sizing: content-box;
+  background: var(--line);
+}
+
+.tc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: calc(var(--cell) * .6);
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  cursor: pointer;
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+.tc svg { width: 70%; height: 70%; }
+.sq .tc { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tc.h, .tc.f {
+  background: var(--hid);
+  box-shadow: inset 1px 1px 0 var(--card), inset -2px -2px 0 var(--hid-edge);
+}
+.tc.o { background: var(--card); }
+.tc.f { color: var(--fg); }
+.tc.f .tt-pennant { fill: var(--spot); }
+.tc.bad { position: relative; }
+.tc.bad::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 1.5px), var(--danger) calc(50% - 1.5px), var(--danger) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 1.5px), var(--danger) calc(50% - 1.5px), var(--danger) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+.tc.mine { color: var(--fg); }
+.tc.boom { background: var(--danger); color: var(--spot-fg); }
+.tc.start { box-shadow: inset 0 0 0 3px var(--pencil), inset 0 0 0 6px var(--hid); }
+.sq .tc.start::before { content: ""; width: 26%; height: 26%; border-radius: 50%; background: var(--pencil); }
+.tc.cur { outline: 3px solid var(--fg); outline-offset: -3px; z-index: 1; }
+.tc:focus-visible { outline: 3px solid var(--fg); outline-offset: -3px; }
+
+/* Numbers: each its own ink (with the number itself, never colour alone). */
+.tc.n1 { color: var(--pencil); }
+.tc.n2 { color: var(--ok); }
+.tc.n3 { color: var(--spot); }
+.tc.n4 { color: #3a2f86; }
+.tc.n5 { color: #7a2a12; }
+.tc.n6 { color: #136b6b; }
+.tc.n7, .tc.n8 { color: var(--fg); }
+:root[data-theme="dark"] .tc.n4 { color: #b1a6ff; }
+:root[data-theme="dark"] .tc.n5 { color: #f0a080; }
+:root[data-theme="dark"] .tc.n6 { color: #79d6d6; }
+
+/* Hex: pointy-top hexes, placed by tiptoe-ui.js; the gaps show the line colour. */
+.tt-board.hex .tc {
+  position: absolute;
+  width: var(--cell);
+  height: calc(var(--cell) * 1.1547);
+  clip-path: polygon(50% 1.5%, 98% 25.5%, 98% 74.5%, 50% 98.5%, 2% 74.5%, 2% 25.5%);
+  font-size: calc(var(--cell) * .55);
+}
+.tt-board.hex .tc.h, .tt-board.hex .tc.f { box-shadow: none; background: color-mix(in srgb, var(--fg) 14%, var(--card-2)); }
+.tt-board.hex .tc.o { background: var(--card); }
+.tt-board.hex .tc.boom { background: var(--danger); }
+.tt-board.hex .tc.start { box-shadow: none; background: radial-gradient(circle, var(--pencil) 14%, transparent 16%, transparent 34%, var(--pencil) 36%, var(--pencil) 46%, transparent 48%) color-mix(in srgb, var(--fg) 14%, var(--card-2)); }
+.tt-board.hex .tc.cur { outline: none; background-image: radial-gradient(circle, transparent 55%, var(--fg) 57%); }
+
+.lgame.paused .tt-board { visibility: hidden; }
+.howto .ex.tt-board { flex: none; pointer-events: none; }
+.howto .ex .tc { font-size: 15px; cursor: default; }
+@media (max-width: 360px) {
+  .tt-seg .btn { padding: 6px 8px; }
+}

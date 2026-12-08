@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tiptoe Field · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/latin.css">
+  <link rel="stylesheet" href="tiptoe.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Tiptoe Field</h1>
+    <select id="level" class="btn end" aria-label="Level">
+      <option value="E">Easy</option>
+      <option value="M">Medium</option>
+      <option value="H">Hard</option>
+    </select>
+  </header>
+  <main class="lgame tiptoe">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Board <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="note">Hazards left: 0</span>
+    </div>
+    <div class="tt-row">
+      <div class="tt-seg" role="group" aria-label="Field shape">
+        <button id="shape-sq" class="btn" type="button" aria-pressed="true" title="Square cells: 8 neighbours">Square</button>
+        <button id="shape-hex" class="btn" type="button" aria-pressed="false" title="Hex cells: 6 neighbours">Hex</button>
+      </div>
+      <div class="tt-seg" role="group" aria-label="What a tap does">
+        <button id="mode-open" class="btn" type="button" aria-pressed="true" title="Tap opens a cell">Open</button>
+        <button id="mode-flag" class="btn" type="button" aria-pressed="false" title="Tap puts a flag (F)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 4.5 18 8.5 8 12.5z" fill="currentColor"/></svg> Flag</button>
+      </div>
+    </div>
+    <div class="board-wrap tt-wrap">
+      <div id="board" class="tt-board no-zoom" role="grid" aria-label="Field"></div>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Board</dt><dd id="pz-code" class="code"></dd>
+          <dt>Level</dt><dd id="pz-level"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+          <dt>Hazards left</dt><dd id="pz-left"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <p id="caption" class="tt-caption" aria-live="polite"></p>
+    <div class="tools">
+      <button id="new" class="btn" type="button" title="A new board at this level">New</button>
+      <button id="daily" class="btn" type="button" title="Today's board, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="enter" class="btn" type="button" title="Play a board code">Enter #</button>
+      <button id="share" class="btn" type="button" title="Share this board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div id="howto-board" class="tt-board ex" aria-hidden="true"></div>
+        <div>
+          <p>Some cells hide a hazard. Open every cell that is safe.</p>
+          <p>An open cell shows how many hazards touch it. A blank touches none. Square cells have 8 neighbours, Hex cells 6.</p>
+          <p>Start on the ringed cell. It is always safe and opens an area.</p>
+          <p>Hold a cell, or use Flag, to mark a hazard. Tap an open number with all its flags to open the rest around it.</p>
+          <p class="muted">No guessing: every board can be solved by thinking alone. If you are stuck, look again.</p>
+        </div>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+      <button id="show-timer" class="btn" type="button" aria-pressed="true" title="Show the clock while you play">Timer</button>
+    </div>
+    <p class="hint">Keys: arrows move, Space opens, F flags, P pause, Esc resume. Right-click flags too. Timer pauses when you leave.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Field cleared!</h2>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Board</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New board</button>
+        <button id="ov-again" class="btn" type="button">Try again</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter board #</h2>
+      <p>Type the code your friend sees, like <b class="code">WE-01234</b> or <b class="code">WH6-00042</b> (6: hex).</p>
+      <label class="sr-only" for="code-input">Board code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="12" placeholder="WE-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="tiptoe.js"></script>
+  <script src="tiptoe-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
