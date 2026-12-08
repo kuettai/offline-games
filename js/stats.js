@@ -277,6 +277,14 @@
     sums: [{ key: 'floors', label: 'Floors cleared' }, { key: 'kills', label: 'Foes beaten' }, { key: 'daily', label: 'Daily runs' }]
   });
 
+  // Hem In: a win = the runner fenced in; best time per level; fewest fences is on the game's end box.
+  register({
+    id: 'fence', name: 'Hem In', href: 'games/fence/',
+    fields: ['played', { id: 'won', label: 'Hemmed in' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'easy', label: 'Easy' }, { id: 'hard', label: 'Hard' }],
+    sums: [{ key: 'fences', label: 'Fences placed' }, { key: 'daily', label: 'Daily boards' }]
+  });
+
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',
     fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],

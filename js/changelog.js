@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.44.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.45.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.45.0', date: '2026-12-08', items: [
+      'New game: Hem In (Quick play). Put one fence a turn on a hex board. Fence the runner in before it gets to the edge.',
+      'Hem In: Easy and Hard (fewer fences to start, and a smarter runner). Every board can be won.',
+      'Hem In: board codes, a Daily board, and one Undo a game.'
+    ] },
     { version: 'v1.44.0', date: '2026-12-08', items: [
       'New game: Target Sums. Six numbers, one target from 100 to 999.',
       'Tap a number, a sign, then another number to make a new one. Hit the target exactly.',

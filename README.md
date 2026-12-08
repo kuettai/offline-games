@@ -30,6 +30,7 @@ The menu shows them in these groups (`GROUPS` in `js/menu.js`).
 | Word Hunt | Word | [games/wordhunt/README.md](games/wordhunt/README.md) | Trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed. |
 | 2048 | Quick play | [games/2048/README.md](games/2048/README.md) | Swipe or arrow keys, best score, undo once. |
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
+| Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
 | Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Two players taking turns on one phone; full move rules, undo, rotate or face-to-face view. |

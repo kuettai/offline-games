@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hem In · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="fence.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Hem In</h1>
+    <span></span>
+  </header>
+  <main class="fen">
+    <div class="status">
+      <div class="left">
+        <span class="lbl"><span id="lvl"></span> <span class="tag" id="daily-tag" hidden>Daily</span></span>
+        <span class="code" id="code"></span>
+      </div>
+      <div class="right">
+        <div class="stat"><small>Fences</small><b id="count">0</b></div>
+        <div class="stat"><small>Steps out</small><b id="out">5</b></div>
+        <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <div class="board-wrap">
+      <svg class="hexes no-zoom" id="board" role="group" aria-label="Board. Tap an empty hex to put a fence there."></svg>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back your last fence, once a game (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo <small id="undo-n">1</small></button>
+      <button id="new" class="btn" type="button" title="A new board (N)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+      <button id="daily" class="btn" type="button" title="Today's board: the same for everyone">Daily</button>
+    </div>
+    <div class="seg" role="group" aria-label="Level">
+      <button id="lv-easy" class="btn" type="button" aria-pressed="true">Easy</button>
+      <button id="lv-hard" class="btn" type="button" aria-pressed="false" title="Fewer fences to start, and a smarter runner">Hard</button>
+    </div>
+    <div class="codebox"><input id="code-in" aria-label="Board code" placeholder="Code, like E-04213" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"><button class="btn" id="play-code" type="button">Play code</button></div>
+    <p class="err" id="code-err" role="alert"></p>
+    <details class="howto" id="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>The runner starts in the middle. It wants to get to the edge.</p>
+        <p>Your turn: tap an empty hex to put a fence on it. Then the runner takes one step on its shortest way to the edge.</p>
+        <p><b>You win</b> when the runner has no hex to step to. <b>You lose</b> when it steps on an edge hex (the shaded ring).</p>
+        <p>Tip: do not fence right next to it. Build a wall a few hexes ahead. "Steps out" says how far it is from getting out.</p>
+        <p class="muted"><b>Hard</b>: fewer fences to start, and the runner picks the way with the most ways out. One Undo a game. A board code (E-04213) gives the same board; the Daily code is the date. Every board can be won.</p>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a win, a hit and a new best (all games)">Effects</button>
+    </div>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New board</button>
+        <button id="ov-again" class="btn" type="button">Same board again</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/run.js"></script>
+  <script src="fence.js"></script>
+  <script src="fence-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
