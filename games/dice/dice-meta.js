@@ -114,12 +114,27 @@
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'g-qt', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Quick Taunt', cost: 10, req: ['g-hp'], fx: { tauntCool: 1 }, text: 'Taunt rests 1 turn less.' },
     { id: 'g-sh', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Broad Shield', cost: 10, req: ['g-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
-    { id: 'g-wind', tree: 'guardian', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['g-qt', 'g-sh'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' }
+    { id: 'g-wind', tree: 'guardian', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['g-qt', 'g-sh'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
+    // Druid (v1.58.0): A the Grove, B kit and health. Perks: bud (the first Grove die each turn also blocks up to n),
+    // boost2 (a boost lasts 2 uses; the Owl: 1 more free re-roll), gdice (the Grove takes 1 more die a turn), brim (on a
+    // transform, block the pips past the need), rest1 (the Grove rests 1 turn less), twig, seed2, claw3.
+    { id: 'd-bud', tree: 'druid', br: 'A', tier: 1, name: 'First Bud', cost: 10, req: [], fx: { bud: 2 }, text: 'The first die you put in the Grove each turn also blocks up to 2.' },
+    { id: 'd-long', tree: 'druid', br: 'A', tier: 1, name: 'Long Shape', cost: 15, req: ['d-bud'], fx: { boost2: 1 }, text: 'A boost lasts 2 uses of its card, not 1 (the Owl: 1 more free re-roll a turn).' },
+    { id: 'd-art', tree: 'druid', br: 'A', tier: 1, name: 'Moon Call', cost: 10, req: ['d-long'], fx: { art: 1 }, text: 'Pocket Acorn shows up more often (an extra pick).' },
+    { id: 'd-wide', tree: 'druid', br: 'A', tier: 2, pick: 'd-a', name: 'Wide Grove', cost: 10, req: ['d-bud'], fx: { gdice: 1 }, text: 'The Grove takes 3 dice a turn, not 2.' },
+    { id: 'd-brim', tree: 'druid', br: 'A', tier: 2, pick: 'd-a', name: 'Brim Over', cost: 10, req: ['d-bud'], fx: { brim: 1 }, text: 'When you transform, block the pips past 12.' },
+    { id: 'd-cap', tree: 'druid', br: 'A', tier: 3, name: 'Root Memory', cost: 10, req: [], any: ['d-wide', 'd-brim'], fx: { rest1: 1 }, text: 'The Grove rests 2 turns after a transform, not 3.' },
+    { id: 'd-twig', tree: 'druid', br: 'B', tier: 1, name: 'Tough Twigs', cost: 10, req: [], fx: { twig: 1 }, text: 'Twig Fence blocks 1 more.' },
+    { id: 'd-wup', tree: 'druid', br: 'B', tier: 1, name: 'Rooted Grove', cost: 10, req: ['d-twig'], fx: { wup: 1 }, text: 'Your beast begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'd-hp', tree: 'druid', br: 'B', tier: 1, name: 'Thick Fur', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
+    { id: 'd-seed', tree: 'druid', br: 'B', tier: 2, pick: 'd-b', name: 'Spare Seed', cost: 10, req: ['d-hp'], fx: { seed2: 1 }, text: 'The Seed works twice a fight.' },
+    { id: 'd-claw', tree: 'druid', br: 'B', tier: 2, pick: 'd-b', name: 'Long Claw', cost: 10, req: ['d-hp'], fx: { claw3: 1 }, text: 'Claw takes 1 lower: 3\u20136 (Claw+: 2\u20136).' },
+    { id: 'd-wind', tree: 'druid', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['d-seed', 'd-claw'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' }
   ];
   M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }), ['pact']);   // v1.33.0 + Pacts
   // Branch names (the UI's headings): class trees and weapon trees.
   M.BRANCHES = {
-    warrior: { A: 'Fury', B: 'Kit' }, archer: { A: 'Aim', B: 'Kit' }, mage: { A: 'Mana', B: 'Aura' }, guardian: { A: 'Grudge', B: 'Kit' }
+    warrior: { A: 'Fury', B: 'Kit' }, archer: { A: 'Aim', B: 'Kit' }, mage: { A: 'Mana', B: 'Aura' }, guardian: { A: 'Grudge', B: 'Kit' }, druid: { A: 'Grove', B: 'Wild' }
   };
 
   // ---- weapon trees (v1.32.0): one per starting weapon (16), a subtab of its class tab ----
@@ -260,6 +275,41 @@
       ['Pile Up', ['Wide Shove', { hi: 1 }, 'The Shove Shield takes 1\u20134 (+: 1\u20135).'],
         ['Stack Up', { blk: 1 }, 'The Shove Shield blocks 1 more.'], ['Grudge Shove', { ghalf: 1 }, 'It also hits for a quarter of your Grudge (you keep it).'],
         ['Held Wall', { keep: 1 }, 'A turn you use it: block left after the foe\u2019s move stays (6 at most).']]
+    ],
+    // v1.58.0 Druid beasts. Keys: bAtk / bBlk (the boost deals / blocks more), restDie (the Grove takes that many dice while it
+    // rests: the pips wait), rest1, owlRR, owlDice (the Owl's turn: more dice), firstX2 (the first Grove die each fight
+    // counts double), emberG (each Grove die burns the foe), and the on-transform keys of D.PATHS (+ otBlk: block, otHeal: heal).
+    bear: [
+      ['Hide', ['Thick Pelt', { bBlk: 2 }, 'Bear boosts block 2 more.'],
+        ['Den Grove', { restDie: 1 }, 'The Grove takes 1 die a turn while it rests (its pips wait for it to open).'], ['Slow Heart', { otBlk: 4 }, 'When you transform, block 4.'],
+        ['Waking Bear', { rest1: 1 }, 'The Grove rests 1 turn less.']],
+      ['Maul', ['Heavy Paw', { bAtk: 2 }, 'Bear boosts deal 2 more.'],
+        ['Big Paws', { bAtk: 1 }, 'Bear boosts deal 1 more again.'], ['Crush', { otWeak: 1 }, 'When you transform, the foe is Weak 1.'],
+        ['War Growl', { otWeak: 2 }, 'When you transform, the foe is Weak 2.']]
+    ],
+    wolf: [
+      ['Pack', ['Snap', { bAtk: 1 }, 'Wolf boosts deal 1 more a hit.'],
+        ['Pack Call', { otBlk: 3 }, 'When you transform, block 3.'], ['Long Run', { rest1: 1 }, 'The Grove rests 1 turn less.'],
+        ['Howl Back', { otDie: 1 }, 'When you transform, block 1 for each die put in the Grove.']],
+      ['Hunt', ['Scent', { otCor: 1 }, 'When you transform, the foe gets Corrode 1.'],
+        ['Red Trail', { otBurn: 2 }, 'When you transform, the foe burns 2.'], ['Lunge', { firstX2: 1 }, 'The first die you put in the Grove each fight counts double.'],
+        ['Feast', { otHeal: 2 }, 'When you transform, heal 2.']]
+    ],
+    wyvern: [
+      ['Fire', ['Hot Scales', { fireMax: 1 }, 'Burn goes up to 6.'],
+        ['Fire Skin', { otImm: 1 }, 'When you transform, no Weak or Clumsy on you until the Grove opens.'], ['Hot Ash', { emberG: 1 }, 'Each die you put in the Grove burns the foe 1.'],
+        ['Ember Grove', { otBurn: 2 }, 'When you transform, the foe burns 2.']],
+      ['Wing', ['Glide', { missFull: 1 }, 'A boosted block card makes the next foe hit miss, not deal half.'],
+        ['Tail Lash', { otWeak: 2 }, 'When you transform, the foe is Weak 2.'], ['Updraft', { bAtk: 1 }, 'Wyvern boosts deal 1 more.'],
+        ['Sky Grove', { rest1: 1 }, 'The Grove rests 1 turn less.']]
+    ],
+    owl: [
+      ['Sight', ['Clear Eye', { owlRR: 1 }, 'The Owl gets 1 more free re-roll a turn.'],
+        ['Night Watch', { owlDie: 1 }, 'As the Owl, roll 1 more die a turn.'], ['Still Gaze', { otHeal: 3 }, 'When you become the Owl, heal 3.'],
+        ['Quick Owl', { owlDice: 2 }, 'The turn you become the Owl, roll 2 more dice.']],
+      ['Talon', ['Silent Wing', { otDie: 2 }, 'When you become the Owl, block 2 for each die put in the Grove.'],
+        ['Swoop', { otCor: 2 }, 'When you become the Owl, the foe gets Corrode 2.'], ['Night Eyes', { otBurn: 3 }, 'When you become the Owl, the foe burns 3.'],
+        ['Early Owl', { firstX2: 1 }, 'The first die you put in the Grove each fight counts double.']]
     ]
   };
   // ---- pacts (v1.33.0): strong, each with a downside. The Pacts tab of the hero tree; hold M.PACT_MAX at most ----
@@ -279,11 +329,12 @@
     { id: 'p-heavy', name: 'Heavy Dice', fx: { heavy: 1, fewer: 1 }, up: 'Each die rolls 1 higher (the top face stays top).', down: 'You roll 1 die fewer each turn.' },
     { id: 'p-paid', name: 'Paid Rolls', fx: { rr: 3, rrHurt: 1 }, up: '3 more re-rolls in every fight (level 5 too).', down: 'Each re-roll costs 1 health.' },
     { id: 'p-corner', name: 'Cornered', fx: { corner: 1, cornerDown: 2 }, up: 'At half health or less, every hit you deal is 1 more.', down: 'Above half health, every hit you deal is 2 less.' },
-    { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards (not your weapon) deal 1 less.' },
+    { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian', 'druid'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards (not your weapon) deal 1 less.' },
     { id: 'p-small', name: 'Small Change', weapons: M.BIG_DICE, fx: { small: 1 }, up: '+1 die.', down: 'Two of your d6 become d4 (1\u20134).' },
     { id: 'p-lean', name: 'Lean Spells', cls: ['mage'], fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.' },
     { id: 'p-oath', name: 'Thorn Oath', cls: ['guardian'], fx: { thornsX: 1, blockCut: 1 }, up: 'Thorns hit twice as hard.', down: 'Every block you gain is 1 less.' },
-    { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' }
+    { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' },
+    { id: 'p-feral', name: 'Feral Oath', cls: ['druid'], fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.' }
   ];
   // ---- pact challenges (v1.38.0): each pact is locked until its challenge is done; then it still costs Pips to hold ----
   // st.ach: { pact id: count }; done at count >= need. A run counts once, when it ends (M.achRun), and only a run from
@@ -304,6 +355,7 @@
     { id: 'p-lean', need: 1, lbl: 'Done', text: 'Win level 3 or up as the Mage, and cast 6+ spells in one turn in that run.', test: function (s, a) { return won(s) && s.cls === 'mage' && s.level >= 3 && (a.spells || 0) >= 6; } },
     { id: 'p-glass', need: 1, lbl: 'Done', text: 'Win level 4 or up with no camp sleep and no chest room.', test: function (s, a) { return won(s) && s.level >= 4 && !a.sleep && !a.chest; } },
     { id: 'p-paid', need: 1, lbl: 'Done', text: 'Win a run without paying gold for a camp upgrade.', test: function (s, a) { return won(s) && !a.buy; } },
+    { id: 'p-feral', need: 1, lbl: 'Done', text: 'As the Druid, transform 3 times in one fight (level 2 or up).', test: function (s, a) { return s.cls === 'druid' && s.level >= 2 && (a.forms || 0) >= 3; } },
     { id: 'p-small', need: 3, lbl: 'Runs ended with 100+ gold', text: 'End 3 runs (won or lost) with 100 gold or more.', test: function (s, a) { return (s.gold || 0) >= 100; } }
   ];
   M.ach = function (id) { for (var i = 0; i < M.ACH.length; i++) if (M.ACH[i].id === id) return M.ACH[i]; return null; };

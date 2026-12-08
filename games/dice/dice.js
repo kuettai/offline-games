@@ -70,7 +70,20 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   // v1.43.0 class quests (D.QUESTS): the battles each needs, and their rewards (D.WMODS knotted, kept, pride).
-  D.CQ_WINS = { knotted: 10, kept: 8, pride: 12 };
+  D.CQ_WINS = { knotted: 10, kept: 8, pride: 12, ripe: 10 };
+  // v1.58.0 Druid (round 3 design, offline-apps-design/shapeshifter/round3.md). The Grove: up to GROVE_DICE dice a turn,
+  // pips add up; at GROVE_NEED (Feral Oath: + P grove) you transform. Then it rests GROVE_REST turns (tree: less) and
+  // opens empty. SEED_ADD: the Seed's pips (not on turn 1). ACORN_KEEP: Pocket Acorn's pips carried to the next fight.
+  // D.BOOST: the boost a transform puts on each attack / block card [ '-', base ]: atk / blk add, x2: its hits twice,
+  // burn, miss: the next foe hit misses (Dodge). The Owl: die (more a turn), rr (free re-rolls a turn), per (dice a card).
+  D.GROVE_NEED = 12; D.GROVE_DICE = 2; D.GROVE_REST = 3; D.SEED_ADD = 4; D.ACORN_KEEP = 4; D.MOULT_BLK = 1; D.RAIN_HEAL = 2;
+  D.FERAL_HEAL = 3; D.MEND_PIPS = 3; D.BURL_KEEP = 4; D.OT_DIE_MAX = 8;
+  D.BOOST = {
+    bear: [{ atk: 2, blk: 2 }, { atk: 5, blk: 4 }],   // tune (200 codes): +4/+4 full L5 4.5%; +5/+5 empty L3 5.0%
+    wolf: [{ atk: 2 }, { x2: 1 }],
+    wyvern: [{ burn: 1, blk: 1 }, { burn: 2, miss: 0.5 }],
+    owl: [{ rr: 1 }, { die: 1, per: 1 }]
+  };
   D.KNOT_WEAK = 1;          // Knotted Arrow (Trap quest): your first bow shot each turn also gives the foe Weak 1
   D.KEPT_AURA = 4;          // Kept Ward (Ward quest): each fight starts with Aura 4 (under the cap)
   D.PRIDE_GRUDGE = 3;       // Sore Pride (Taunt quest): each fight starts with Grudge 3 (under the cap)
@@ -185,6 +198,15 @@
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and half again (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
   ];
+  // v1.58.0 Druid beasts: H + letter (RHB- Bear, RHW- Wolf, RHY- Wyvern, RHO- Owl). Letters are only read after the H.
+  // Druid codes always play rules 3. Opened by Druid wins only (wonD). The beast is the run's weapon: its card is the
+  // Grove (up to 2 dice a turn, pips add up; at D.GROVE_NEED you transform). One beast a run.
+  D.BEASTS = [
+    { ch: 'B', id: 'bear', cls: 'druid', name: 'Bear', open: -1, rule: 'Transform: each attack card deals 5 more once; each block card blocks 4 more once.' },
+    { ch: 'W', id: 'wolf', cls: 'druid', name: 'Wolf', open: 0, rule: 'Transform: each attack card hits twice, once.' },
+    { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once.' },
+    { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
+  ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
@@ -201,12 +223,15 @@
     // grudgeStart, grudgeMax, thornsFade, thornsMax: named here so a later meta tree can change them.
     { id: 'guardian', ch: 'G', name: 'Guardian', hp: 28, open: 0, openCls: 'mage', kit: ['shield', 'taunt', 'sstrike'], weapons: D.SHIELDS, grudge: true,
       grudgeStart: 0, grudgeMax: 10, thornsFade: 1, thornsMax: 5,   // v1.30.1: 4 -> 5 (12 made the Guardian win 80-98%, tools/dice-sim.js)
-      rule: '28 health. Grudge: each foe hit gives 1, or 2 if it gets past your block. Thorns hit back each time the foe hits you.' }
+      rule: '28 health. Grudge: each foe hit gives 1, or 2 if it gets past your block. Thorns hit back each time the foe hits you.' },
+    // v1.58.0: opens with a run won as the Guardian. tag: the class's one-line tag (the cover).
+    { id: 'druid', ch: 'H', name: 'Druid', tag: 'a shapeshifter', hp: 22, open: 0, openCls: 'guardian', kit: ['claw', 'twig', 'seed'], weapons: D.BEASTS, grove: true,
+      rule: '22 health. The Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform: every attack and block card gets your beast\u2019s boost, once. Then the Grove rests 3 turns.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
   D.weapon = function (id, cls) {
-    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS), i;
+    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS), i;
     for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     var ws = D.cls(cls || 'warrior').weapons;
     for (i = 0; i < ws.length; i++) if (ws[i].ch === id) return ws[i];
@@ -220,6 +245,8 @@
   D.isStaff = isStaff;
   function isShield(id) { return id === 'tower' || id === 'spiked' || id === 'mace' || id === 'bash'; }
   D.isShield = isShield;
+  function isBeast(id) { return id === 'bear' || id === 'wolf' || id === 'wyvern' || id === 'owl'; }
+  D.isBeast = isBeast;
   // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
   // Grudge max now: the class number, 15 with Old Scar.
   // v1.29.0: + the hero tree (Long Memory, perk grudgeMax).
@@ -259,24 +286,25 @@
   D.parseCode = function (str) {
     var m = CODE_RE.exec(String(str || ''));
     if (!m) return null;
-    var b = Run.parseCode('R', m[10]);
+    var b = Run.parseCode('R', m[12]);
     if (!b) return null;
     var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0);
-    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : 'warrior', w = (m[3] || m[5] || m[7] || m[8] || '').toUpperCase(), n3 = !!m[9];
+    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : m[8] ? 'druid' : 'warrior', w = (m[3] || m[5] || m[7] || m[9] || m[10] || '').toUpperCase(), n3 = !!m[11];
     // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage or Guardian code is always rules 3.
-    var always3 = cl === 'mage' || cl === 'guardian';
+    var always3 = cl === 'mage' || cl === 'guardian' || cl === 'druid';
     if (n3 && (!w || always3)) return null;
     var wp = w ? D.weapon(w, cl) : D.WEAPONS[0];
-    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[10], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
+    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[12], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
       rules: always3 || n3 ? 3 : w ? 2 : 1 };
   };
   // R, level, then the Archer's A + bow letter, the Mage's M + staff letter, the Guardian's G + shield letter
   // (v1.28.0) or a Warrior letter, then N for rules 3 (v1.26.0: RSN-48213, R3AXN-48213), a dash, 5 or 6 digits.
-  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|([SDLF]))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
+  // v1.58.0: + the Druid's H + beast letter (RHB-, R3HO-48213).
+  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|(H)([BWYO])|([SDLF]))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
   // wp: a weapon id (Warrior letters work too); none = the old code form (no letter, rules 1).
   // rules: 3 adds the N to a Warrior or Archer code (the page passes D.RULES_NOW); a Mage code needs none.
   function withLevel(code, lv, wp, rules) {
-    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' && w.cls !== 'guardian' ? 'N' : '';
+    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' && w.cls !== 'guardian' && w.cls !== 'druid' ? 'N' : '';
     return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch + n : '') + '-');
   }
   D.dailyCode = function (date, lv, wp, rules) { return withLevel(Run.dailyCode('R', date), lv, wp, rules); };
@@ -410,6 +438,30 @@
     higharrow: { name: 'High Arrow', icon: 'higharrow', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 9, hi: 12 }, text: 'Total 9+: hit 4, three times', up: { duo: { k: 'sum', lo: 8, hi: 12 }, text: 'Total 8+: hit 4, three times' } },   // v1.36.0 (#4): was Heave's twin (deal the total)
     sigil:    { name: 'Twin Sigil', icon: 'sigil', kind: 'util', need: [1, 6], duo: { k: 'pair' }, text: 'A pair: mana the total \u00d72, Aura 2', up: { add: 2, text: 'A pair: mana the total \u00d72, Aura 4' } },
     lowwall:  { name: 'Low Hedge', icon: 'lowwall', kind: 'def', types: ['def', 'atk'], need: [1, 6], duo: { k: 'sum', lo: 2, hi: 5 }, text: 'Total 5 or less: block 5, Thorns +2', up: { duo: { k: 'sum', lo: 2, hi: 6 }, text: 'Total 6 or less: block 5, Thorns +2' } },
+    // ---- v1.58.0 Druid. The Grove card (one id a beast: the run's weapon). grove: takes up to 2 dice a turn, any face;
+    // their pips add up (f.grove); at D.groveNeed(s) you transform (D.transform). dn: the '-' beast (weaker boost, D.BOOST).
+    bear:     { name: 'Bear', icon: 'bear', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Bear', dn: { text: 'Grove: add {v}. At 12: the Bear-' } },
+    wolf:     { name: 'Wolf', icon: 'wolfb', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Wolf', dn: { text: 'Grove: add {v}. At 12: the Wolf-' } },
+    wyvern:   { name: 'Wyvern', icon: 'wyvern', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Wyvern', dn: { text: 'Grove: add {v}. At 12: the Wyvern-' } },
+    owl:      { name: 'Owl', icon: 'owl', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Owl', dn: { text: 'Grove: add {v}. At 12: the Owl-' } },
+    // Druid kit. Seed: a quest item (Ripe Grove), so no +.
+    claw:     { name: 'Claw', icon: 'claw', kind: 'atk', need: [4, 6], text: 'Deal {v}', up: { need: [3, 6] } },
+    twig:     { name: 'Twig Fence', icon: 'twig', kind: 'def', need: [1, 3], text: 'Block {v}', up: { need: [1, 4] } },
+    seed:     { name: 'Seed', icon: 'seed', kind: 'util', need: [1, 6], once: true, quest: true, groveOpen: true, text: 'Add 4 to the Grove (not on turn 1)' },
+    // Druid pool (D.DPOOL / D.DRARE). rest: more while the Grove rests; groveOpen: only while it is open.
+    roottap:  { name: 'Root Tap', icon: 'roottap', kind: 'atk', need: [1, 3], text: 'Deal {v}+1. Grove open: also add {v} to it', up: { need: [1, 4] } },
+    stagram:  { name: 'Stag Ram', icon: 'stagram', kind: 'atk', need: [5, 6], text: 'Deal {v}+2. Grove resting: 2 more', up: { add: 1, text: 'Deal {v}+3. Grove resting: 2 more' } },
+    fernwrap: { name: 'Fern Wrap', icon: 'fernwrap', kind: 'def', need: 'odd', text: 'Block {v}+1. Grove resting: 2 more', up: { add: 1, text: 'Block {v}+2. Grove resting: 2 more' } },
+    denrest:  { name: 'Den Rest', icon: 'denrest', kind: 'def', need: [1, 3], text: 'Block {v}+2. Grove resting: it opens 1 turn sooner', up: { add: 1, text: 'Block {v}+3. Grove resting: it opens 1 turn sooner' } },
+    seedpod:  { name: 'Seed Pod', icon: 'seedpod', kind: 'util', need: [1, 6], duo: { k: 'sum', lo: 2, hi: 12 }, groveOpen: true, text: 'Add both dice to the Grove', up: { add: 2, text: 'Add both dice +2 to the Grove' } },
+    nettle:   { name: 'Nettle Lash', icon: 'nettle', kind: 'atk', need: 'even', text: 'Deal {v}+1, burn 1. Grove resting: burn 2', up: { add: 1, text: 'Deal {v}+2, burn 1. Grove resting: burn 2' } },
+    greenmend: { name: 'Green Mend', icon: 'greenmend', kind: 'def', need: [1, 4], groveOpen: true, text: 'Take 3 pips from the Grove: heal 2', up: { add: 1, text: 'Take 3 pips from the Grove: heal 3' } },
+    thistle:  { name: 'Thistle Dust', icon: 'thistle', kind: 'def', need: [1, 2], text: 'Foe Weak 2', up: { add: 1, text: 'Foe Weak 3' } },
+    shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, text: 'Grove resting: it opens now. Open: add 4 to it', up: { add: 2, text: 'Grove resting: it opens now. Open: add 6 to it' } },
+    suddengrove: { name: 'Sudden Grove', icon: 'suddengrove', kind: 'util', need: [1, 6], once: true, groveOpen: true, text: 'The Grove fills now: transform', up: { add: 4, text: 'The Grove fills now: transform, block 4' } },
+    hoofstorm: { name: 'Hoof Storm', icon: 'hoofstorm', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: deal the total +2', up: { add: 2, text: 'Two in a row: deal the total +4' } },
+    shapestrike: { name: 'Shape Strike', icon: 'shapestrike', kind: 'atk', need: [1, 6], text: 'Grove open: add {v} to it. Resting: deal {v}+2', up: { add: 1, text: 'Grove open: add {v}+1 to it. Resting: deal {v}+3' } },
+    burlguard: { name: 'Burl Guard', icon: 'burlguard', kind: 'def', need: [5, 6], text: 'Block {v}+1. Grove resting: up to 4 block you keep stays', up: { add: 1, text: 'Block {v}+2. Grove resting: up to 4 block you keep stays' } },
     // ---- v1.33.0 split cards: one die, two effects by its value (lines: the two short lines the card shows) ----
     forkaxe:  { name: 'Fork Axe', icon: 'forkaxe', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3', 'Even: block {v}+2'], up: { add: 1, lines: ['Odd: deal {v}+4', 'Even: block {v}+3'] } },
     horn:     { name: 'Rally Horn', icon: 'horn', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: Fury +2', '1\u20133: block 3'], up: { add: 1, lines: ['A 4: Fury +3', '1\u20133: block 4'] } },
@@ -479,7 +531,18 @@
     mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 4 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 4 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 3 Grudge it spends' } },
             B: { name: 'Grudge Guard', up: { fx: { gblk: 3 }, text: 'Deal {v} + your Grudge \u00d71.5. Block 1 for each 3 Grudge it spends' }, up2: { fx: { gblk: -1 }, text: 'Deal {v} + your Grudge \u00d71.5. Block 1 for each 2 Grudge it spends' } } },
     bash: { A: { name: 'Spike Shove', up: { fx: { shoveT: 2 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 2 used' }, up2: { fx: { shoveT: -1 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 1 used' } },
-            B: { name: 'Shove Stack', up: { fx: { stack: 1 }, text: 'Block {v}, then deal your block. Half of it is used up. Each shove: later shoves this fight +1 (5 at most)' }, up2: { fx: { stack: 1 }, text: 'Block {v}, then deal your block. Half of it is used up. Each shove: later shoves this fight +2 (6 at most)' } } }
+            B: { name: 'Shove Stack', up: { fx: { stack: 1 }, text: 'Block {v}, then deal your block. Half of it is used up. Each shove: later shoves this fight +1 (5 at most)' }, up2: { fx: { stack: 1 }, text: 'Block {v}, then deal your block. Half of it is used up. Each shove: later shoves this fight +2 (6 at most)' } } },
+    // v1.58.0 Druid beasts: each path adds an on-transform effect (read when you transform, D.transform).
+    // otDie: block for each die put in the Grove since it opened; otCor / otWeak / otBurn: the foe's Corrode / Weak / burn;
+    // otImm: no Weak or Clumsy on you (1: until the Grove opens again, 2: the rest of the fight); otImmAtk: attacks +n then.
+    bear: { A: { name: 'Fur Wall', up: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Bear, and block 1 for each die put in' }, up2: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Bear, and block 2 for each die put in' } },
+            B: { name: 'Mauler', up: { fx: { otCor: 3 }, text: 'Grove: add {v}. At 12: the Bear, and the foe gets Corrode 3' }, up2: { fx: { otCor: 1 }, text: 'Grove: add {v}. At 12: the Bear, and the foe gets Corrode 4' } } },
+    wolf: { A: { name: 'Pack Bite', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Weak 5' } },
+            B: { name: 'Run Down', up: { fx: { otImm: 1 }, text: 'Grove: add {v}. At 12: the Wolf; no Weak or Clumsy on you until the Grove opens' }, up2: { fx: { otImmAtk: 1 }, text: 'Grove: add {v}. At 12: the Wolf; until the Grove opens, no Weak or Clumsy and attacks +1' } } },
+    wyvern: { A: { name: 'Breath', up: { fx: { otBurn: 3 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 3' }, up2: { fx: { otBurn: 2, fireMax: 2 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 5 (burn up to 7)' } },
+              B: { name: 'Dive', up: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 1 for each die put in' }, up2: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 2 for each die put in' } } },
+    owl: { A: { name: 'Far Sight', up: { fx: { otImm: 2 }, text: 'Grove: add {v}. At 12: the Owl; no Weak or Clumsy on you this fight' }, up2: { fx: { otCoal: 1 }, text: 'Grove: add {v}. At 12: the Owl; no Weak, Clumsy or Freeze on you this fight' } },
+           B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 5' } } }
   };
   D.STACK_MAX = [0, 5, 6];   // Shove Stack: the most a shove gets (+, ++)
   D.NUMB = 2;                // Dull Sting: each hit of the next attack deals this much less
@@ -529,12 +592,16 @@
   // Guardian runs (v1.28.0, APPEND ONLY): their own pools (a keyed chest: rare, not upgraded). Buckler is shared.
   D.GPOOL = ['hide', 'hold', 'spite', 'herbs', 'buckler', 'blow2', 'luck2', 'fieldkit', 'lowwall', 'spikebash'];
   D.GRARE = ['retaliate', 'bramble', 'unbreak'];
+  // v1.58.0 Druid runs (APPEND ONLY): their own pools (a keyed chest: rare, not upgraded). Buckler is shared.
+  D.DPOOL = ['roottap', 'stagram', 'fernwrap', 'denrest', 'seedpod', 'nettle', 'greenmend', 'thistle', 'shiftstep', 'herbs', 'buckler', 'blow2', 'luck2', 'fieldkit'];
+  D.DRARE = ['suddengrove', 'hoofstorm', 'shapestrike', 'burlguard'];
   // Which class a card belongs to (v1.23.0, for the icon tint): '' = shared (Herbs).
   // v1.33.0: shared cards (every class's pool), shown untinted like Herbs.
   D.SHARED = ['herbs', 'blow2', 'luck2', 'fieldkit'];
   D.cardCls = function (id) {
     if (D.SHARED.indexOf(id) >= 0 || !CARDS[id]) return '';
     if (id === 'eight' || id === 'stair' || id === 'forkaxe' || id === 'horn') return 'warrior';
+    if (isBeast(id) || D.CLASSES[4].kit.indexOf(id) >= 0 || D.DPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.DRARE.indexOf(id) >= 0) return 'druid';
     if (isShield(id) || id === 'taunt' || id === 'sstrike' || D.GPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.GRARE.indexOf(id) >= 0) return 'guardian';
     if (id === 'sigil' || id === 'moon') return 'mage';
     if (isBow(id) || D.CLASSES[1].kit.indexOf(id) >= 0 || D.APOOL.indexOf(id) >= 0 || D.ARARE.indexOf(id) >= 0) return 'archer';
@@ -564,6 +631,10 @@
       if (pth && per > per0 + W(s, 'per')) per = Math.max(per0 + W(s, 'per'), Math.min(3, per));   // v1.56.0 cap: 3 dice a turn
     }
     if (s && g.id === 'flame') per += W(s, 'coatPer');
+    // v1.58.0 Druid: Wide Grove (the Grove takes 1 more die a turn), the Owl (every card 1 more die a turn), Long Claw.
+    if (s && isBeast(g.id)) per = D.GROVE_DICE + T(s, 'gdice');
+    else if (s && s.fight && s.fight.owl && s.phase === 'fight' && !c.spell) per += D.boostOf(s).per || 0;
+    if (s && g.id === 'claw' && T(s, 'claw3')) need = [Math.max(1, need[0] - 1), need[1]];
     if (s && g.id === 'shield' && T(s, 'shieldHi')) need = [need[0], Math.min(6, need[1] + T(s, 'shieldHi'))];
     if (s && c.well && P(s, 'wellPer')) per = Math.min(per, P(s, 'wellPer'));   // v1.33.0 Lean Spells: the well takes 2 dice a turn
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
@@ -572,7 +643,7 @@
       need: need, per: per, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] - coolCut(s, g.id) : 0,
       rest: c.cool ? (c.rest || D.COOL[g.id] - 1) - coolCut(s, g.id) : 0,   // shown 'rests N': the turns it cannot be used (cool 3 = rests 2)
       // v1.26.0 Mage: a spell (cost, all: all mana), the well. v1.30.0: bolt (lightning), full (Fireball), half (Recast).
-      spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, well: !!c.well, bolt: !!c.bolt, full: !!c.full, half: !!c.half, sp: spellNums(g.id, lv),
+      grove: !!c.grove, groveOpen: !!c.groveOpen, spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, well: !!c.well, bolt: !!c.bolt, full: !!c.full, half: !!c.half, sp: spellNums(g.id, lv),
       text: treeText(g.id, lv, s, spellText(g.id, lv, text)) };
   }
   // v1.32.0 class trees: Quick Duck, Quick Trap, Quick Taunt rest 1 turn less.
@@ -636,7 +707,7 @@
     return c.lines ? c.lines.map(function (t) { return t.replace(/\{v\}/g, 'X'); }) : null;
   };
   // v1.33.0: what a weapon's '-' takes away, in words (How to play, the glossary).
-  D.MINUS = { sword: 'Deals the die \u22121.', dual: 'Takes 1\u20133, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
+  D.MINUS = { bear: 'Boosts +2, not +5 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20133, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
     short: 'Takes 1\u20133, not 1\u20134.', longbow: 'Up to 2 dice a shot, not 3.', cross: 'Takes 5+, not 4+.', acid: 'Deals half, round down.',
     oak: 'No +1 mana a die.', firestaff: 'Fire Coat burns no more.', rune: 'Chill up to 3, not 4.', storm: 'Only Jolt costs 1 less (not Arc).',
     tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die (no +1).', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.' };
@@ -714,6 +785,10 @@
     brace:    { name: 'Brace', text: 'When you end your turn, each die you did not use gives 1 block for the foe\u2019s move (the Mage: 1 Aura for every 2).' },
     // v1.28.0 Guardian: its class artifact (D.CLASS_ART; design name Iron Heart, renamed: Marvel's Ironheart),
     // Bark Plate (only Guardian runs draw it, D.GART_IDS) and the Tower Shield's curse.
+    // v1.58.0 Druid: the class artifact and the two draws (the Oiled Edge's and the Lantern's places).
+    acorn:    { name: 'Pocket Acorn', cls: 'druid', text: 'Up to 4 Grove pips you did not use carry on to the next fight.' },
+    moult:    { name: 'Moult Charm', druid: true, text: 'Grove resting: block 1 at the start of each of your turns.' },
+    rainbowl: { name: 'Rain Bowl', druid: true, text: 'When the Grove opens again after its rest, heal 2.' },
     heart:    { name: 'Old Scar', cls: 'guardian', text: 'Your Grudge can go up to 15, not 10, and half of it (round down) carries on to the next fight.' },
     bark:     { name: 'Bark Plate', guardian: true, text: 'Thorns +1 at the start of each of your turns.' },
     plate:    { name: 'Heavy Plate', curse: true, text: 'Curse: your attack cards deal 1 less on each hit. Comes with the Tower Shield.' },
@@ -744,7 +819,7 @@
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
   // v1.25.0: each class has one rare artifact, offered only to it (rules 2 codes), in place of an artifact
   // pick that would show as +5 health (one you already have, or the Lantern for the Archer). See offer().
-  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem', guardian: 'heart' };
+  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem', guardian: 'heart', druid: 'acorn' };
   // v1.26.0 Mage artifact draws: the same 12 places, the Lantern and the Oiled Edge (no use to a Mage) swapped
   // for Spell Ink and Still Mind. Wolf Tooth (sword or bow) is the Mage's +5-health pick, so it shows the Mana Pearl.
   D.MART_IDS = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'ink' : id === 'edge' ? 'calm' : id; });
@@ -759,10 +834,13 @@
   // v1.41.0: 8 more for every rules 3 draw (Mute and the Witch's Hex happen in all of them). The Mage gets no Snail
   // Shell (its Aura stays between turns already, and it has no block).
   D.ARTS41 = ['steady', 'coal', 'bell', 'knot', 'wedge', 'breaker', 'sly', 'shell'];
-  [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3].forEach(function (a) { a.push.apply(a, D.ARTS41); });
+  // v1.58.0 Druid draws (always rules 3): the Oiled Edge -> Moult Charm, the Lantern -> Rain Bowl. Wolf Tooth (the Grove
+  // deals nothing) is its +5-health pick, so it shows Pocket Acorn until it is held.
+  D.DART_IDS3 = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'rainbowl' : id === 'edge' ? 'moult' : id; }).concat(['brace', 'pebble', 'early']);
+  [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3, D.DART_IDS3].forEach(function (a) { a.push.apply(a, D.ARTS41); });
   D.MART_IDS3.push.apply(D.MART_IDS3, D.ARTS41.filter(function (id) { return id !== 'shell'; }));
   // v1.59.0: the Restless Die, last in every rules 3 draw (APPEND ONLY).
-  [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3, D.MART_IDS3].forEach(function (a) { a.push('restless'); });
+  [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3, D.MART_IDS3, D.DART_IDS3].forEach(function (a) { a.push('restless'); });
   // Guardian duds: picks no use to it. v1.32.0: Wolf Tooth works with the Grudge Mace and the Shove Shield (they deal damage).
   function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
@@ -854,6 +932,7 @@
   D.WARDS = { weak: 'steady', clumsy: 'steady', freeze: 'coal', mute: 'bell', hex: 'bell' };
   // The artifact that stops status sk now ('' = none; a Catch Knot is used up).
   function ward(s, f, sk) {
+    if (f.immTo >= f.turn && (sk === 'weak' || sk === 'clumsy' || (sk === 'freeze' && f.noFreeze))) { (f.warded = f.warded || []).push({ s: sk, by: 'beast' }); return 'beast'; }   // v1.58.0 Run Down, Far Sight, Flame Burst
     if (f.crown) return '';
     var a = D.WARDS[sk];
     var by = a && has(s, a) ? a : has(s, 'knot') && !f.knotUsed ? 'knot' : '';
@@ -1301,6 +1380,8 @@
     }
     if (has(s, 'plate')) f.plate = 1;
     s.scar = 0;
+    if (s.cls === 'druid' && !s.tut && !FOES[foeId].tut) druidFight(s, f);   // v1.58.0
+    s.acorn = 0;
     // v1.31.0 Swift: the foe moves once before your first turn (f.opening: what it did, for the page).
     if (tr(f, 'swift')) {
       var ev = [];
@@ -1340,6 +1421,7 @@
     var n = Math.max(1, s.dice - f.hex - P(s, 'fewer')) + (f.sling ? 1 : 0);
     if (f.turn === 1 && has(s, 'crank')) n = Math.max(1, n - 1);   // Slow Crank (curse, v1.23.1)
     if (f.turn === 1 && has(s, 'early')) n++;
+    if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
@@ -1358,6 +1440,12 @@
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
     if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
     if (has(s, 'boots')) passiveBlock(s, f, 1);
+    // v1.58.0 Druid: the Owl's free re-rolls a turn; Moult Charm (Grove resting); the Grove opens again (Rain Bowl).
+    if (f.grove != null) {
+      f.orr = f.owl ? D.boostOf(s).rr || 0 : 0;
+      if (D.resting(f) && has(s, 'moult')) passiveBlock(s, f, D.MOULT_BLK);
+      if (f.restTo && f.restTo + 1 === f.turn && !f.owl) { f.openEv = []; groveOpened(s, f, f.openEv); }
+    }
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
     if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
     if (f.mana != null && f.root) { f.rooted = addMana(f, f.root); f.root = 0; }   // v1.56.0 Slow Root: last turn's first die again
@@ -1548,6 +1636,16 @@
       return '';
     }
     if (g.id === 'fan' && !(f.burn > 0)) return cd.name + ' needs the foe burning.';   // v1.39.0
+    // v1.58.0 Druid: the Grove shut (the Owl, its rest), cards that need it open, the Seed on turn 1, Green Mend's pips.
+    if (f.grove != null && (cd.grove || cd.groveOpen || g.id === 'shiftstep')) {
+      if (f.owl) return 'The Grove is shut: you are the Owl for this fight.';
+      var rl = D.restLeft(f);
+      if (rl && cd.grove && !(W(s, 'restDie') && (f.uses[c] || 0) < W(s, 'restDie'))) return 'The Grove rests ' + rl + (rl === 1 ? ' more turn.' : ' more turns.');
+      if (rl && cd.groveOpen) return cd.name + ' needs the Grove open (it rests ' + rl + (rl === 1 ? ' more turn).' : ' more turns).');
+      if (g.id === 'seed' && f.turn === 1) return 'The Seed works from turn 2.';
+      if (g.id === 'greenmend' && f.grove < D.MEND_PIPS) return cd.name + ' needs ' + D.MEND_PIPS + ' pips in the Grove.';
+    }
+    if (f.grove == null && (cd.grove || cd.groveOpen)) return cd.name + ' needs the Grove.';
     var need = D.needOf(s, c);
     if (g.id === 'volley' && f.vol && f.vol[c] != null && die.v !== f.vol[c]) return cd.name + ' takes a 2nd ' + f.vol[c] + ' now.';
     if (!D.fits(need, die.v)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
@@ -1636,7 +1734,7 @@
   // The new face is tied to (seed, floor, room, turn, die index, re-roll number).
   D.canReroll = function (s) {
     var f = s.fight;
-    return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0) && f.dice.some(function (x) { return x.on < 0 && !x.stuck; });
+    return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0 || f.orr > 0) && f.dice.some(function (x) { return x.on < 0 && !x.stuck; });
   };
   // v1.59.0 Restless Die: the face a re-rolled die lands on, drawn evenly from the faces lo..ss that are not old
   // (lo: the Spare Die's 3, Heavy Dice's 2). u: the roll's own draw (0 .. 2^32), so the same code makes the same face.
@@ -1654,8 +1752,8 @@
     for (var i = 0; i < list.length; i++) if (!f.dice[list[i]] || f.dice[list[i]].on >= 0 || f.dice[list[i]].stuck) return null;
     // v1.29.0 Lucky Roll: the fight's own re-rolls go first; the tree's comes after, on its own dice stream (D.rollT),
     // so the re-rolls a code makes are the same with or without the tree.
-    var tr = !(f.rrLeft > 0);
-    if (tr) { f.trr--; f.trrN = (f.trrN || 0) + 1; } else { f.rrLeft--; f.rrN++; }
+    var tr = !(f.rrLeft > 0) || f.orr > 0;   // v1.58.0 the Owl's free re-roll goes first (the tree's dice stream)
+    if (f.orr > 0) { f.orr--; f.trrN = (f.trrN || 0) + 1; } else if (tr) { f.trr--; f.trrN = (f.trrN || 0) + 1; } else { f.rrLeft--; f.rrN++; }
     var out = list.map(function (d, j) {
       // u: the draw of D.rollT (stream 11) or D.roll (stream 7), kept for the Restless Die.
       var ss = dieSides(s, f.dice[d]), u = mix(s.seed, tr ? 11 : 7, s.floor, s.at, f.turn, d, tr ? f.trrN : 100 + f.rrN);
@@ -1719,7 +1817,7 @@
   // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
   // an even die on an even turn deals 1 less; cutB: an odd die on an odd turn blocks 1 less). Set by D.place, used once.
   // v1.33.0 pacts: Glass Heart (f.glass: every hit +1), Twin Bond (f.bcut: a one-die attack card 1 less, set by D.place).
-  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0); }   // v1.37.0 + Scout's Lens
+  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0) + (f.immAtk && f.immTo >= f.turn ? f.immAtk : 0); }   // v1.37.0 + Scout's Lens; v1.58.0 Run Down++
   function cutAny(f) { var c = f.cutA || 0; f.cutA = 0; return c; }
   // Rage (a boss trait): a hit of D.RAGE_AT or more makes its hits 1 harder (f.raged: for the event).
   function dealt(f, n) { f.cutA = 0; f.cutD = 0; if (n >= D.RAGE_AT && tr(f, 'rage')) { f.rage++; f.raged = (f.raged || 0) + 1; } return n; }
@@ -1728,9 +1826,20 @@
   function markOf(f) { var m = f.mark || 0; f.mark = 0; if (f.mark2 && f.mark2.k > 0) { m += f.mark2.n; if (--f.mark2.k <= 0) f.mark2 = null; } return m; }
   // Fury (v1.25.0, Warrior rules 2): set by D.place on an attack card, added to its first hit only.
   function furyOf(f) { var u = f.furyOn || 0; f.furyOn = 0; return u; }
-  function hitFoe(f, n) { return dealt(f, dmgFoe(f, markX(f, hitSize(f, n) + markOf(f) + furyOf(f)))); }
+  // v1.58.0 Druid boost on the card being used (f.bst, set by D.place): atk on its first hit; x2: each of its hits twice.
+  function boostHit(f, n) { var b = f.bst; if (b && b.atk) { n += b.atk; b.atk = 0; } return n; }
+  function hitFoe(f, n) {
+    n = boostHit(f, n);
+    var d = dealt(f, dmgFoe(f, markX(f, hitSize(f, n) + markOf(f) + furyOf(f))));
+    if (f.bst && f.bst.x2 && f.hp > 0) d += dealt(f, dmgFoe(f, hitSize(f, n)));
+    return d;
+  }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
-  function pierceFoe(f, n) { n = Math.min(f.hp, markX(f, hitSize(f, n) + markOf(f) + furyOf(f))); f.hp -= n; return dealt(f, n); }
+  function pierceFoe(f, n) {
+    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, hitSize(f, b0) + markOf(f) + furyOf(f))); f.hp -= m; m = dealt(f, m);
+    if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0)); f.hp -= m2; m += dealt(f, m2); }
+    return m;
+  }
   // v1.36.0 Mark: the next hit deals double (f.markX), then it is gone.
   function markX(f, n) { if (!f.markX) return n; f.markX = false; return n * 2; }
   // Fire Arrow burn: lifts burn to D.FIRE_MAX at most, like the Fire Sword.
@@ -1752,6 +1861,7 @@
   // v1.26.0: the Mage has no block. Block from a shared card is half as much Aura (round down).
   // v1.31.0: Thick (a trait) 1 less; Dull and Odd or Even (see hitSize).
   function addBlock(s, f, n) {
+    if (f.bst && f.bst.blk) { n += f.bst.blk; f.bst.blk = 0; }   // v1.58.0 Druid boost: the card's first block
     n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0) - (tr(f, 'thick') ? 1 : 0) - cutAny(f) - (f.cutB || 0)));
     f.cutB = 0;
     if (f.aura != null) return addAura(s, f, Math.floor(n / 2));
@@ -1785,6 +1895,75 @@
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
   // A kill from any card ends the fight here (winFight sets s.fight = null), so an event
   // carries all the page needs (block: total) and the page must not read s.fight after it.
+  // ---- v1.58.0 Druid: the Grove, transforms, boosts, the Owl (round3.md) ----
+  // f.grove: pips in the Grove (null: not a Druid fight); f.gdice: dice put in since it opened; f.restTo: the last turn
+  // it rests (shut); f.boost[c]: uses of the beast's boost left on card c; f.owl: the Owl (rest of the fight).
+  D.groveNeed = function (s) { return D.GROVE_NEED + P(s, 'grove'); };
+  D.groveRest = function (s) { return Math.max(1, D.GROVE_REST - T(s, 'rest1') - W(s, 'rest1')); };
+  D.groveOpen = function (f) { return !!f && f.grove != null && !f.owl && !(f.restTo >= f.turn); };
+  // Turns the Grove still rests, this one included (the transform's own turn shows the full rest).
+  D.restLeft = function (f) { return f && f.grove != null && !f.owl && f.restTo >= f.turn ? f.restTo - f.turn + (f.formT === f.turn ? 0 : 1) : 0; };
+  D.resting = function (f) { return D.restLeft(f) > 0; };
+  function beastLv(s) { var g = s.gear && s.gear[0]; return g && isBeast(g.id) && g.dn ? 0 : 1; }
+  // The boost a transform puts on each attack / block card now ('-' or base, + the beast tree's numbers).
+  D.boostOf = function (s) {
+    var b = D.BOOST[s.weapon]; if (!b) return null;
+    var o = {}, x = b[beastLv(s)], k; for (k in x) o[k] = x[k];
+    if (W(s, 'bAtk')) o.atk = (o.atk || 0) + W(s, 'bAtk');
+    if (W(s, 'bBlk')) o.blk = (o.blk || 0) + W(s, 'bBlk');
+    if (W(s, 'owlRR')) o.rr = (o.rr || 0) + W(s, 'owlRR');
+    if (W(s, 'owlDie')) o.die = (o.die || 0) + W(s, 'owlDie');
+    if (W(s, 'owlPer')) o.per = (o.per || 0) + W(s, 'owlPer');
+    if (W(s, 'missFull') && o.miss) o.miss = 1;   // Glide (Wyvern tree)
+    if (s.weapon === 'owl' && T(s, 'boost2')) o.rr = (o.rr || 0) + 1;   // Long Shape: the Owl's 1 more free re-roll
+    return o;
+  };
+  function boostable(cd) { return !cd.grove && (cd.types.indexOf('atk') >= 0 || cd.types.indexOf('def') >= 0); }
+  D.boostable = boostable;
+  // The Grove opens again (after its rest, or sooner: Den Rest, Shift Step): Rain Bowl heals.
+  function groveOpened(s, f, ev) {
+    if (f.openedT === f.turn) return;
+    f.openedT = f.turn; f.gdice = 0;
+    ev.push({ k: 'groveopen' });
+    if (has(s, 'rainbowl')) ev.push({ k: 'heal', n: heal(s, D.RAIN_HEAL), why: 'rainbowl' });
+    if (f.grove >= D.groveNeed(s)) transform(s, f, ev);   // Den / Sky Grove: pips put in while it rested
+  }
+  function addGrove(s, f, n, ev) {
+    if (!D.groveOpen(f) || n <= 0) return;
+    f.grove += n;
+    ev.push({ k: 'grove', n: n, total: f.grove, need: D.groveNeed(s) });
+    if (f.grove >= D.groveNeed(s)) transform(s, f, ev);
+  }
+  D.addGrove = addGrove;
+  function transform(s, f, ev) {
+    var over = f.grove - D.groveNeed(s), gd = f.gdice || 0, owl = s.weapon === 'owl', u = 1 + T(s, 'boost2'), nb = 0;
+    f.grove = 0; f.gdice = 0; f.forms = (f.forms || 0) + 1;
+    if (s.ach) s.ach.forms = Math.max(s.ach.forms || 0, f.forms);   // Feral Oath's challenge: transforms in one fight
+    if (owl) {
+      f.owl = true;
+      if (W(s, 'owlDice')) for (var q = 0; q < W(s, 'owlDice'); q++) f.dice.push(mkDie(rollFor(s, f.turn, 60 + q, 0), D.sides(s), s));   // Quick Owl
+    } else {
+      f.restTo = f.turn + D.groveRest(s); f.formT = f.turn;
+      s.gear.forEach(function (g, c) { if (boostable(cardOf(g, s)) && !(f.boost[c] > 0)) { f.boost[c] = u; nb++; } });
+    }
+    ev.push({ k: 'transform', beast: s.weapon, n: f.forms, boosts: nb, owl: owl });
+    // on-transform effects: the path (W, + the beast tree), the class tree, the pact
+    var od = W(s, 'otDie');
+    if (od && gd) ev.push({ k: 'block', n: addBlock(s, f, Math.min(D.OT_DIE_MAX * od, gd * od)), total: f.pBlock, why: 'otdie' });
+    if (T(s, 'brim') && over > 0) ev.push({ k: 'block', n: addBlock(s, f, over), total: f.pBlock, why: 'brim' });
+    if (W(s, 'otBlk')) ev.push({ k: 'block', n: addBlock(s, f, W(s, 'otBlk')), total: f.pBlock, why: 'otblk' });
+    if (W(s, 'otCor')) { var cw = f.corrode || 0; f.corrode = Math.min(corCap(f), cw + W(s, 'otCor')); ev.push({ k: 'corrode', n: f.corrode - cw, total: f.corrode }); }
+    if (W(s, 'otWeak')) weakFoe(f, W(s, 'otWeak'), ev);
+    if (W(s, 'otBurn')) arrowBurn(f, W(s, 'otBurn'), ev);
+    if (W(s, 'otImm') || W(s, 'otImmAtk') || W(s, 'otCoal')) { f.immTo = owl || W(s, 'otImm') >= 2 ? 999 : f.restTo; f.immAtk = W(s, 'otImmAtk'); f.noFreeze = !!W(s, 'otCoal'); ev.push({ k: 'immune', until: f.immTo }); }
+    if (P(s, 'formHeal')) ev.push({ k: 'heal', n: heal(s, P(s, 'formHeal')), why: 'feral' });
+    if (W(s, 'otHeal')) ev.push({ k: 'heal', n: heal(s, W(s, 'otHeal')), why: 'beast' });
+  }
+  D.transform = transform;
+  function druidFight(s, f) {
+    f.grove = has(s, 'acorn') ? Math.min(D.ACORN_KEEP, s.acorn || 0) : 0;
+    f.gdice = 0; f.boost = {}; f.restTo = 0; f.forms = 0; f.owl = false; f.immTo = 0; f.seedN = 0;
+  }
   D.place = function (s, d, c) {
     var why = D.why(s, d, c);
     if (why) return { ok: false, msg: why };
@@ -1798,6 +1977,11 @@
     die.on = c;
     f.uses[c] = (f.uses[c] || 0) + 1;
     if (cd.once) f.spent[c] = true;
+    if (id === 'seed' && T(s, 'seed2') && !(f.seedN > 0)) { f.seedN = 1; f.spent[c] = false; }   // v1.58.0 Spare Seed: twice a fight
+    // v1.58.0 Druid boost: this card's first use since the transform (attack / block cards). Spent now.
+    f.bst = null;
+    if (f.boost && f.boost[c] > 0 && boostable(cd)) { f.boost[c]--; f.bst = D.boostOf(s); f.bstC = c; ev.push({ k: 'boosted', name: cd.name, beast: s.weapon, left: f.boost[c] }); }
+    var rst = D.resting(f);
     // v1.31.0 traits on this die (used once, by the first hit / block it makes) and Nettle Skin.
     var oe = tr(f, 'oddeven'), odd = v % 2 === 1, oddT = f.turn % 2 === 1;
     f.cutA = tr(f, 'dull') && v === 1 ? 1 : 0;
@@ -2040,12 +2224,44 @@
       ev.push({ k: 'dmg', n: hitFoe(f, D.GTUNE[id === 'sstrike' ? 'sstrike' : 'hitback'] * gr), grudge: gr });
     }
     else if (id === 'unbreak') { f.unb = true; ev.push({ k: 'unbreak' }); }
+    // ---- v1.58.0 Druid ----
+    else if (cd.grove) {
+      var gv = v;
+      if (!f.ripeUsed && (D.wmod(s, 'ripe') || (W(s, 'firstX2') && !f.gdAll))) { gv = v * 2; f.ripeUsed = true; ev.push({ k: 'ripe', n: gv }); }   // Ripe Grove, Early Owl
+      f.gdice = (f.gdice || 0) + 1; f.gdAll = (f.gdAll || 0) + 1;
+      if (T(s, 'bud') && f.budT !== f.turn) { f.budT = f.turn; ev.push({ k: 'block', n: addBlock(s, f, Math.min(v, T(s, 'bud'))), total: f.pBlock, why: 'bud' }); }   // First Bud
+      if (W(s, 'emberG')) arrowBurn(f, W(s, 'emberG'), ev);   // Ember Grove
+      if (rst) { f.grove += gv; ev.push({ k: 'grove', n: gv, total: f.grove, need: D.groveNeed(s), rest: true }); }   // Den / Sky Grove: pips wait for it to open
+      else addGrove(s, f, gv, ev);
+    }
+    else if (id === 'claw') ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) });
+    else if (id === 'twig') ev.push({ k: 'block', n: addBlock(s, f, v + T(s, 'twig')), total: f.pBlock });
+    else if (id === 'seed') addGrove(s, f, D.SEED_ADD, ev);
+    else if (id === 'roottap') { ev.push({ k: 'dmg', n: hitFoe(f, v + 1 + cd.add) }); if (D.groveOpen(f)) addGrove(s, f, v, ev); }
+    else if (id === 'stagram') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add + (rst ? 2 : 0)) });
+    else if (id === 'fernwrap') ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add + (rst ? 2 : 0)), total: f.pBlock });
+    else if (id === 'denrest') { ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock }); if (rst) { f.restTo--; ev.push({ k: 'groverest', left: D.restLeft(f) }); if (!D.resting(f)) groveOpened(s, f, ev); } }
+    else if (id === 'seedpod') addGrove(s, f, duoA + v + cd.add, ev);
+    else if (id === 'nettle') { ev.push({ k: 'dmg', n: hitFoe(f, v + 1 + cd.add) }); arrowBurn(f, rst ? 2 : 1, ev); }
+    else if (id === 'greenmend') { f.grove -= D.MEND_PIPS; ev.push({ k: 'grove', n: -D.MEND_PIPS, total: f.grove, need: D.groveNeed(s) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
+    else if (id === 'thistle') weakFoe(f, 2 + cd.add, ev);
+    else if (id === 'shiftstep') { if (rst) { f.restTo = f.turn - 1; groveOpened(s, f, ev); } else addGrove(s, f, 4 + cd.add, ev); }
+    else if (id === 'suddengrove') { addGrove(s, f, Math.max(1, D.groveNeed(s) - f.grove), ev); if (cd.add) ev.push({ k: 'block', n: addBlock(s, f, cd.add), total: f.pBlock }); }
+    else if (id === 'hoofstorm') ev.push({ k: 'dmg', n: hitFoe(f, duoA + v + 2 + cd.add) });
+    else if (id === 'shapestrike') { if (D.groveOpen(f)) addGrove(s, f, v + cd.add, ev); else ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) }); }
+    else if (id === 'burlguard') { ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); if (rst) f.burl = true; }
     // ---- Archer Weak cards (v1.37.0, issue #7) ----
     else if (id === 'snag') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.snagAdd) }); weakFoe(f, D.TUNE.snag + cd.add, ev); }
     else if (id === 'prey') ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.preyAdd + (f.fweak > 0 ? D.TUNE.prey : 0)) });
     else if (id === 'wear') { ev.push({ k: 'dmg', n: hitFoe(f, v + (f.fweak || 0) * D.TUNE.wear + cd.add) }); var wk0 = f.fweak || 0; f.fweak = Math.max(0, wk0 - D.TUNE.wearCut); ev.push({ k: 'trap', n: f.fweak, add: f.fweak - wk0 }); }
     else if (id === 'burr') { ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.burrAdd) }); weakFoe(f, 1, ev); f.pin = 1; ev.push({ k: 'pin' }); }
     if (wo) wtAfter(s, f, c, id, v, ev);
+    // v1.58.0 Druid boost, after the card: the Wyvern's burn (attacks) and miss (blocks); then the boost is used.
+    if (f.bst) {
+      if (f.bst.burn && cd.types.indexOf('atk') >= 0 && f.hp > 0) arrowBurn(f, f.bst.burn, ev);
+      if (f.bst.miss && cd.types.indexOf('def') >= 0) { if (f.bst.miss >= 1) f.evade = true; else f.halfE = true; ev.push({ k: 'evade', beast: true, half: f.bst.miss < 1 }); }
+      f.bst = null;
+    }
     if (cd.types.indexOf('atk') >= 0) mastery(s, f, ev, ev0);
     // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
     if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
@@ -2520,6 +2736,7 @@
     if (boss && s.ach && !f.fixed) { if (s.hp <= 3) s.ach.low = 1; s.ach.bossT = Math.min(s.ach.bossT || 99, f.turn); }
     if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
     if (f.grudge != null && has(s, 'heart')) s.scar = Math.floor(f.grudge / 2);      // v1.28.0 Old Scar
+    if (f.grove != null && has(s, 'acorn')) s.acorn = Math.min(D.ACORN_KEEP, f.grove);   // v1.58.0 Pocket Acorn
     if (W(s, 'embers') && f.burn > 0 && !f.fixed) s.embers = Math.floor(f.burn * W(s, 'embers') / 4);  // v1.32.0 Embers: quarters of the burn to the next foe
     s.foes++;
     s.rooms++;
@@ -2590,7 +2807,11 @@
       reward: [{ k: 'consume', gear: 'ward' }, { k: 'mod', mod: 'kept' }], done: 'Quest done: the Ward is used up; Kept Ward. Each fight starts with Aura ' + D.KEPT_AURA + '.' },
     { id: 'pride', name: 'Sore Pride', item: 'Taunt', text: 'Sore Pride', goal: 'Win ' + D.CQ_WINS.pride + ' battles holding the Taunt: Sore Pride (start each fight with Grudge ' + D.PRIDE_GRUDGE + '). The Taunt is used up.',
       needs: { gear: 'taunt', cls: ['guardian'] }, on: { ev: 'win', count: D.CQ_WINS.pride },
-      reward: [{ k: 'consume', gear: 'taunt' }, { k: 'mod', mod: 'pride' }], done: 'Quest done: the Taunt is used up; Sore Pride. Each fight starts with Grudge ' + D.PRIDE_GRUDGE + '.' }
+      reward: [{ k: 'consume', gear: 'taunt' }, { k: 'mod', mod: 'pride' }], done: 'Quest done: the Taunt is used up; Sore Pride. Each fight starts with Grudge ' + D.PRIDE_GRUDGE + '.' },
+    // v1.58.0 Druid: the Seed.
+    { id: 'ripe', name: 'Ripe Grove', item: 'Seed', text: 'Ripe Grove', goal: 'Win ' + D.CQ_WINS.ripe + ' battles holding the Seed: Ripe Grove (once a fight, a die you put in the Grove counts double). The Seed is used up.',
+      needs: { gear: 'seed', cls: ['druid'] }, on: { ev: 'win', count: D.CQ_WINS.ripe },
+      reward: [{ k: 'consume', gear: 'seed' }, { k: 'mod', mod: 'ripe' }], done: 'Quest done: the Seed is used up; Ripe Grove. Once a fight, a die you put in the Grove counts double.' }
   ];
   // Weapon mods: brk: each use of the starting weapon first breaks this much of the foe's block (v1.42.0; was burn 1).
   D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use first breaks ' + D.LIT_BREAK + ' of the foe\u2019s guard', brk: D.LIT_BREAK } };
@@ -2598,6 +2819,7 @@
   // fight starts with this much more (the normal caps).
   D.WMODS.knotted = { name: 'Knotted Arrow', icon: 'trap', text: 'Your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK, bweak: D.KNOT_WEAK };
   D.WMODS.kept = { name: 'Kept Ward', icon: 'ward', text: 'Start each fight with Aura ' + D.KEPT_AURA, aura: D.KEPT_AURA };
+  D.WMODS.ripe = { name: 'Ripe Grove', icon: 'seed', text: 'Once a fight, a die you put in the Grove counts double', ripe: 1 };
   D.WMODS.pride = { name: 'Sore Pride', icon: 'taunt', text: 'Start each fight with Grudge ' + D.PRIDE_GRUDGE, grudge: D.PRIDE_GRUDGE };
   D.quest = function (id) { for (var i = 0; i < D.QUESTS.length; i++) if (D.QUESTS[i].id === id) return D.QUESTS[i]; return null; };
   // This run's quest? (weapon, class; a mod needs the starting weapon in slot 1)
@@ -2718,9 +2940,11 @@
       if (f.thorns > 0 && !W(s, 'noFadeT') && !f.tkeep && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
       if (f.gth) { thornsEv(f, f.gth, ev); ev[ev.length - 1].root = true; f.gth = 0; }   // v1.56.0 Root Thorns: for the next move
     }
+    if (f.burl) { f.keep = Math.min(D.BURL_KEEP, f.pBlock); f.burl = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }   // v1.58.0 Burl Guard
     // v1.41.0 Snail Shell: block left after the foe's move (past what Hold Fast keeps), up to D.SHELL, stays a turn.
     if (has(s, 'shell') && f.aura == null) { f.shell = Math.min(D.SHELL, Math.max(0, f.pBlock - (f.keep || 0))); if (f.shell) ev.push({ k: 'shell', n: f.shell }); }
     if (!D.DODGE_KEEP) f.evade = false;
+    f.halfE = false;
     if (lost(s, f, ev)) return ev;
     startTurn(s);
     return ev;
@@ -2746,17 +2970,19 @@
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
+        var mn = mv.n;   // v1.58.0 Wyvern boost: the next hit deals half (round up)
+        if (f.halfE) { f.halfE = false; mn = Math.ceil(mv.n / 2); }
         // v1.26.0 Mirror: the next hit goes back at the foe instead (a kill stops the move).
-        if (f.mirror) { f.mirror = false; back += Math.min(f.hp, mv.n); f.hp = Math.max(0, f.hp - mv.n); if (f.hp <= 0) break; continue; }
+        if (f.mirror) { f.mirror = false; back += Math.min(f.hp, mn); f.hp = Math.max(0, f.hp - mn); if (f.hp <= 0) break; continue; }
         // v1.32.1 Quick Return leap: a quarter of the hit (round up) gets you, past block and Aura.
-        var lp = f.leap ? D.leapHit(mv.n) : 0;
-        var bl = f.leap ? 0 : Math.min(f.pBlock, mv.n);
+        var lp = f.leap ? D.leapHit(mn) : 0;
+        var bl = f.leap ? 0 : Math.min(f.pBlock, mn);
         f.pBlock -= bl;
         blocked += bl;
-        var au = f.aura && !f.leap ? Math.min(f.aura, mv.n - bl) : 0;   // v1.26.0 Aura: after block (the Mage has none)
+        var au = f.aura && !f.leap ? Math.min(f.aura, mn - bl) : 0;   // v1.26.0 Aura: after block (the Mage has none)
         f.aura = f.aura != null ? f.aura - au : f.aura;
         aur += au;
-        var past = f.leap ? lp : mv.n - bl - au;
+        var past = f.leap ? lp : mn - bl - au;
         if (f.unb && past > 1) { capped += past - 1; past = 1; }   // v1.28.0 Unbreakable: 1 at most a hit
         total += past;
         if (past > 0) got++;
@@ -2840,9 +3066,9 @@
   // the same three picks in the same room.
   function offer(s, kind) {
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
-    var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', rare = kind === 'elite' || kind === 'chest';
-    var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
-    var r3 = (s.rules || 1) >= 3, apool = (grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
+    var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', rare = kind === 'elite' || kind === 'chest';
+    var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
+    var r3 = (s.rules || 1) >= 3, apool = (dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
@@ -2865,7 +3091,7 @@
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
-        var dud = has(s, o.id) || (o.id === 'pebble' && s.dice >= D.MAX_DICE) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage) || (grd && gDud(o.id, s)), ca = D.CLASS_ART[s.cls];
+        var dud = has(s, o.id) || (o.id === 'pebble' && s.dice >= D.MAX_DICE) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage) || (grd && gDud(o.id, s)) || (dru && o.id === 'wolf'), ca = D.CLASS_ART[s.cls];
         if (dud && ca && (s.rules || 1) >= 2 && !has(s, ca)) return { t: 'art', id: ca };   // v1.25.0 class artifact
         return dud ? { t: 'heart' } : o;
       }

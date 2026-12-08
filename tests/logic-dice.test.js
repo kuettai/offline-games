@@ -4210,7 +4210,7 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 12], ['mastery', 'fan', 8], ['knotted', 'trap', 10], ['kept', 'ward', 8], ['pride', 'taunt', 12]]);
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 12], ['mastery', 'fan', 8], ['knotted', 'trap', 10], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10]]);   // v1.58.0 + the Druid's Seed
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
@@ -4880,4 +4880,131 @@ test('v1.56.1 #13 Dual Swords preview: each real hit (Triple Cut, Edge, Keen, We
   const q = fightAt('RDN-48213', [2]); q.gear.push({ id: 'quick', up: false }); q.fight.fury = 2; q.fight.furyOk = true;
   const qp = D.preview(q, 0, gi(q, 'quick')); D.place(q, 0, gi(q, 'quick'));
   assert.equal(Number(qp.match(/= (\d+)/)[1]), 99 - q.fight.hp, qp);
+});
+
+// ---- v1.58.0 the Druid (round3.md): codes, the Grove, transforms, boosts, the rest, the Owl, save and load ----
+test('v1.58.0 Druid: codes RHB/RHW/RHY/RHO (rules 3, no N), the class, beasts open like weapons, kit and pools', () => {
+  for (const [c, w] of [['RHB-48213', 'bear'], ['R3HW-48213', 'wolf'], ['R5HY-261204', 'wyvern'], ['RHO-00001', 'owl']]) {
+    const p = D.parseCode(c);
+    assert.equal(p.cls, 'druid', c); assert.equal(p.weapon, w, c); assert.equal(p.rules, 3, c); assert.equal(p.code, c.toUpperCase());
+  }
+  assert.equal(D.parseCode('RHBN-48213'), null, 'a Druid code has no N');
+  assert.equal(D.parseCode('RHX-48213'), null, 'no such beast');
+  assert.match(D.randomCode(() => 0.5, 3, 'owl', 3), /^R3HO-\d{5}$/);
+  const k = D.cls('druid');
+  assert.deepEqual([k.hp, k.ch, k.openCls, k.open, k.kit.join()], [22, 'H', 'guardian', 0, 'claw,twig,seed']);
+  assert.deepEqual(D.BEASTS.map((b) => b.open), [-1, 0, 1, 2]);
+  const s = D.newRun('RHW-48213');
+  assert.deepEqual(s.gear.map((g) => g.id), ['wolf', 'claw', 'twig', 'seed']);
+  assert.deepEqual(s.quests, { ripe: 0 }, 'the Seed starts Ripe Grove');
+  assert.ok(D.DPOOL.every((id) => D.CARDS[id]) && D.DRARE.every((id) => D.CARDS[id]));
+  assert.equal(D.DPOOL.length, 14); assert.equal(D.DRARE.length, 4);
+  assert.equal(D.DART_IDS3.length, D.GART_IDS3.length);
+  assert.ok(D.DART_IDS3.includes('moult') && D.DART_IDS3.includes('rainbowl') && !D.DART_IDS3.includes('edge') && !D.DART_IDS3.includes('lantern'));
+  assert.equal(D.CLASS_ART.druid, 'acorn');
+  assert.equal(D.cardCls('roottap'), 'druid'); assert.equal(D.cardCls('buckler'), 'warrior'); assert.equal(D.cardCls('herbs'), '');
+});
+test('v1.58.0 Druid Grove: up to 2 dice a turn, any face, pips add up across turns; 12 transforms at once', () => {
+  const s = fightAt('RHB-48213', [6, 5, 4, 2]);
+  delete s.gear[0].dn;   // the base Bear (+5 attack, +4 block)
+  const f = s.fight;
+  assert.equal(f.grove, 0);
+  assert.ok(D.place(s, 0, 0).ok); assert.equal(f.grove, 6);
+  assert.ok(D.place(s, 3, 0).ok); assert.equal(f.grove, 8);
+  assert.match(D.why(s, 2, 0), /used twice/, 'the 3rd die a turn is refused');
+  D.endTurn(s);
+  assert.equal(s.fight.grove, 8, 'pips stay between turns');
+  s.fight.dice = [{ v: 4, on: -1 }, { v: 5, on: -1 }, { v: 1, on: -1 }, { v: 2, on: -1 }];
+  const r = D.place(s, 0, 0);
+  assert.ok(r.ev.some((e) => e.k === 'transform'), 'at 12 it transforms at once');
+  assert.equal(s.fight.grove, 0, 'the Grove empties');
+  assert.equal(s.fight.forms, 1);
+  // Boosts: every attack / block card, not the Grove or the Seed.
+  assert.deepEqual(Object.keys(s.fight.boost).map(Number).sort(), [gi(s, 'claw'), gi(s, 'twig')]);
+  // The rest: 3 turns (this one shows 3), then it opens empty.
+  assert.equal(D.restLeft(s.fight), 3);
+  assert.match(D.why(s, 1, 0), /rests 3 more turns/);
+});
+test('v1.58.0 Druid boosts: once per card, kept across turns, never stack, refreshed by the next transform', () => {
+  const s = fightAt('RHB-48213', [5, 3, 6, 6]);
+  delete s.gear[0].dn;
+  const f = s.fight, claw = gi(s, 'claw'), twig = gi(s, 'twig');
+  f.grove = 10;
+  D.place(s, 3, 0);   // 10 + 6: the Bear
+  assert.equal(f.boost[claw], 1);
+  D.endTurn(s);   // the boost waits: Claw unused
+  const g = s.fight; g.hp = 99; g.block = 0; g.weak = 0; g.fweak = 0;
+  assert.equal(g.boost[claw], 1, 'kept across turns');
+  g.dice = [{ v: 5, on: -1 }, { v: 3, on: -1 }, { v: 4, on: -1 }, { v: 4, on: -1 }];
+  const before = g.hp; D.place(s, 0, claw);
+  assert.equal(before - g.hp, 5 + 5, 'the Bear boost: the die + 5');
+  assert.equal(g.boost[claw], 0, 'spent on the first use');
+  D.place(s, 1, twig);
+  assert.equal(g.pBlock, 3 + 4, 'block card: the die + 4');
+  // Next transform: Claw and Twig get a boost again; a card with an unused one keeps just one.
+  g.boost[twig] = 1;
+  g.restTo = 0; g.grove = 12; D.addGrove(s, g, 1, []);
+  assert.equal(g.forms, 2);
+  assert.equal(g.boost[claw], 1); assert.equal(g.boost[twig], 1, 'no stacking');
+});
+test('v1.58.0 Druid rest: shut 3 turns after a transform (Root Memory: 2), then open empty; the Wolf, the Wyvern, the Owl', () => {
+  const s = fightAt('RHW-48213', [6, 6, 1, 1]);
+  delete s.gear[0].dn;
+  const f = s.fight; f.foe = 'slime'; f.add = 0; f.grove = 0;
+  D.place(s, 0, 0); D.place(s, 1, 0);   // 12: the Wolf on turn 1
+  const t0 = f.turn;
+  for (let k = 1; k <= 3; k++) { D.endTurn(s); s.hp = s.maxHp; s.fight.hp = 99; assert.ok(D.resting(s.fight), 'turn ' + (t0 + k) + ': resting'); }
+  D.endTurn(s); s.fight.hp = 99;
+  assert.ok(D.groveOpen(s.fight), 'turn ' + (t0 + 4) + ': open');
+  assert.equal(s.fight.grove, 0, 'opens empty');
+  // Wolf boost: an attack card hits twice.
+  const w = fightAt('RHW-48213', [5, 6, 6, 1]); delete w.gear[0].dn;
+  w.fight.grove = 6; D.place(w, 1, 0); D.place(w, 2, 0);   // the Wolf
+  const h0 = w.fight.hp; D.place(w, 0, gi(w, 'claw'));
+  assert.equal(h0 - w.fight.hp, 10, 'Wolf: Claw 5 hits twice');
+  // Root Memory: rests 2.
+  const r = fightAt('RHW-48213', [6, 6]); r.tree = { rest1: 1 };
+  D.place(r, 0, 0); D.place(r, 1, 0);
+  assert.equal(D.groveRest(r), 2); assert.equal(D.restLeft(r.fight), 2);
+  // Wyvern (base): a block card makes the next foe hit deal half; an attack burns 2.
+  const y = fightAt('RHY-48213', [6, 6, 2, 5]); delete y.gear[0].dn;
+  D.place(y, 0, 0); D.place(y, 1, 0);
+  D.place(y, 2, gi(y, 'twig')); assert.equal(y.fight.halfE, true);
+  D.place(y, 3, gi(y, 'claw')); assert.equal(y.fight.burn, 2);
+  // Owl: the rest of the fight, 1 more die, every card 1 more die a turn, the Grove shut.
+  const o = fightAt('RHO-48213', [6, 6, 3, 3]); delete o.gear[0].dn;
+  D.place(o, 0, 0); D.place(o, 1, 0);
+  assert.equal(o.fight.owl, true);
+  assert.match(D.why(o, 2, 0), /Owl/);
+  assert.equal(D.card(o.gear[gi(o, 'twig')], o).per, 2);
+  D.endTurn(o);
+  assert.equal(o.fight.dice.length, 5, 'the Owl rolls 1 more die');
+  assert.equal(o.fight.boost && Object.keys(o.fight.boost).length, 0, 'no boosts for the Owl');
+});
+test('v1.58.0 Druid: Seed (+4, not turn 1), on-transform paths, Ripe Grove, Feral Oath, save and load mid-rest', () => {
+  const s = fightAt('RHB-48213', [3, 3, 3, 3]);
+  assert.match(D.why(s, 0, gi(s, 'seed')), /turn 2/);
+  D.endTurn(s); s.fight.hp = 99;
+  s.fight.dice = [{ v: 2, on: -1 }, { v: 2, on: -1 }];
+  D.place(s, 0, gi(s, 'seed'));
+  assert.equal(s.fight.grove, 4);
+  // Mauler (Bear Path B): Corrode 3 on a transform.
+  const m = fightAt('RHB-48213', [6, 6]); m.gear[0] = { id: 'bear', up: true, path: 'B' };
+  D.place(m, 0, 0); D.place(m, 1, 0);
+  assert.equal(m.fight.corrode, 3);
+  // Fur Wall (A): block 1 for each die put in the Grove (counts dice, not pips).
+  const fw = fightAt('RHB-48213', [6, 6]); fw.gear[0] = { id: 'bear', up: true, path: 'A' }; fw.fight.grove = 0; fw.fight.gdice = 3;
+  D.place(fw, 0, 0); D.place(fw, 1, 0);
+  assert.equal(fw.fight.pBlock, 5);
+  // Ripe Grove: once a fight a Grove die counts double.
+  const rp = fightAt('RHB-48213', [5, 5]); rp.wmod = ['ripe'];
+  D.place(rp, 0, 0); assert.equal(rp.fight.grove, 10); D.place(rp, 1, 0); assert.equal(rp.fight.forms, 1);
+  // Feral Oath: needs 16; each transform heals 3.
+  const fo = fightAt('RHB-48213', [6, 6]); fo.pact = { grove: 4, formHeal: 3 }; fo.hp = 10;
+  D.place(fo, 0, 0); D.place(fo, 1, 0); assert.equal(fo.fight.grove, 12); assert.equal(fo.fight.forms, 0);
+  fo.fight.grove = 15; fo.fight.uses = {}; fo.fight.dice.push({ v: 1, on: -1 }); D.place(fo, 2, 0);
+  assert.equal(fo.fight.forms, 1); assert.equal(fo.hp, 13);
+  // Save and load mid-rest: the state is plain data.
+  const sv = D.restore(JSON.parse(JSON.stringify(m)));
+  assert.equal(D.restLeft(sv.fight), D.restLeft(m.fight)); assert.deepEqual(sv.fight.boost, m.fight.boost);
 });

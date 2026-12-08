@@ -41,6 +41,7 @@ const SECTIONS = [
   { id: 'mage', t: 50, w: 1, tags: ['mage'] },
   { id: 'stats', t: 17, w: 1, tags: ['stats'] },
   { id: 'guardian', t: 22, w: 1, tags: ['guardian'] },
+  { id: 'druid', t: 22, w: 1, tags: ['druid', 'tree'] },
   { id: 'tree', t: 26, w: 1, tags: ['tree', 'threats', 'pips'] },
   { id: 'traits', t: 9, w: 1, tags: ['traits', 'herbs', 'fight'] },
   { id: 'pacts', t: 30, w: 1, tags: ['pacts', 'tree', 'weapons', 'duo'] },
@@ -62,7 +63,7 @@ const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: 
   reward: /reward|offer/i, camp: /camp|\brest\b|upgrade/i, chest: /chest|\bkeys?\b/i, elite: /elite/i, howto: /howto|how to play/i,
   levels: /level/i, artifacts: /\barts?\b|artifact/i, save: /localStorage|og\.dice\.v/i, boss: /boss/i, daily: /daily/i, weapons: /weapon/i,
   warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
-  320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, tree: /tree|tnode|meta/i,
+  320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, druid: /druid|grove|beast|boost|transform|\bowl\b|wyvern/i, tree: /tree|tnode|meta/i,
   threats: /threat/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
   shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
 
@@ -875,15 +876,15 @@ async function worker() {
     const toCover = async () => { if (await page.isVisible('#pause')) { await page.click('#pause'); await page.click('#pz-cover'); } else if (await page.isVisible('#tocover')) await page.click('#tocover'); await page.waitForSelector('#cover.on'); };
     const play = async (code) => { await toCover(); await page.fill('#code-in', code); await page.click('#codeform button'); await page.waitForSelector('#map.on'); await page.click('#go'); await page.waitForSelector('#fight.on'); };
     await lvSet(-1);
-    check(await cls() === 'warrior+ archer- mage- guardian-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open') && (await page.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), 'cover: the Archer is locked before a win: ' + await cls());
+    check(await cls() === 'warrior+ archer- mage- guardian- druid-' && (await page.textContent('#class-rule')).includes('Archer: win a run to open') && (await page.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), 'cover: the Archer is locked before a win: ' + await cls());
     check(await wps() === 'sword+ dual- long- fire-', 'the Warrior keeps the v1.21 weapons');
     check((await page.textContent('#class-rule')).startsWith('Warrior. 24 health. Fury: hits you take power your next attack.'), 'cover: the Warrior pick says Fury: ' + await page.textContent('#class-rule'));
     // How to play follows the class: shared basics always, one class section, a link for the other.
     const how = () => page.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '));
     const howShot = async (name) => { if (SHOTS) { await page.evaluate(() => { document.getElementById('howto').open = true; }); await sleep(300); await page.locator('#howto').screenshot({ path: path.join(SHOTS, name + '.png') }); } };
-    check(await how() === 'warrior+ archer- mage- guardian-' && (await page.textContent('#howto-other')).includes('the Archer opens after a win; the Mage opens after a level 2 win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
+    check(await how() === 'warrior+ archer- mage- guardian- druid-' && (await page.textContent('#howto-other')).includes('the Archer opens after a win; the Mage opens after a level 2 win'), 'How to play, Archer locked: Warrior only; link: ' + await page.textContent('#howto-other'));
     await lvSet(0);
-    check(await cls() === 'warrior+ archer+ mage- guardian-', 'a run won opens the Archer (not the Mage)');
+    check(await cls() === 'warrior+ archer+ mage- guardian- druid-', 'a run won opens the Archer (not the Mage)');
     await page.click('#classes [data-cls="archer"]');
     check(await wps() === 'short+ longbow- cross- acid-' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: only the Short Bow open (no Archer win yet): ' + await wps());
     check((await page.textContent('#weapon-rule')).includes('Long Bow: win a run as the Archer to open') && (await page.textContent('#weapon-rule')).includes('Acid Bow: win level 2 as the Archer to open'), 'cover: bow lock reasons: ' + await page.textContent('#weapon-rule'));
@@ -905,20 +906,20 @@ async function worker() {
     check(/^RSN-\d{6}$/.test(await page.textContent('#daily-code')), 'back to the Warrior: its own pick (Sword) is kept: ' + await page.textContent('#daily-code'));
     await page.click('#classes [data-cls="archer"]');
     check(/^RAXN-/.test(await page.textContent('#daily-code')), 'and the bow pick is kept');
-    check(await how() === 'warrior- archer+ mage- guardian-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win; the Guardian opens after a Mage win)', 'How to play, Archer picked: Archer section only: ' + await how());
+    check(await how() === 'warrior- archer+ mage- guardian- druid-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win; the Guardian opens after a Mage win; the Druid opens after a Guardian win)', 'How to play, Archer picked: Archer section only: ' + await how());
     check(await page.$$eval('#howto section[data-class]', (x) => x.every((e) => !/Re-roll|Danger levels|Artifacts|Restart/.test(e.textContent))), 'shared basics (re-roll, levels, artifacts, restarts) sit outside the class sections');
     await page.click('#howto summary');
     check(await page.isVisible('#howto .guide') && await page.isVisible('#howto-archer') && !(await page.isVisible('#howto-warrior')), 'How to play open as the Archer: basics + Archer, no Warrior');
     await howShot('howto-archer');
     await page.click('#howto-other');
-    check(await how() === 'warrior+ archer+ mage+ guardian+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the other classes', 'the link shows the Warrior and the Mage too');
+    check(await how() === 'warrior+ archer+ mage+ guardian+ druid+' && await page.getAttribute('#howto-other', 'aria-expanded') === 'true' && await page.textContent('#howto-other') === 'Hide the other classes', 'the link shows the Warrior and the Mage too');
     await page.click('#howto-other');
-    check(await how() === 'warrior- archer+ mage- guardian-', 'and hides it again');
+    check(await how() === 'warrior- archer+ mage- guardian- druid-', 'and hides it again');
     await page.click('#classes [data-cls="warrior"]');
-    check(await how() === 'warrior+ archer- mage- guardian-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win; the Guardian opens after a Mage win)', 'How to play, Warrior picked: Warrior section only');
+    check(await how() === 'warrior+ archer- mage- guardian- druid-' && await page.textContent('#howto-other') === 'Show the other classes too (the Mage opens after a level 2 win; the Guardian opens after a Mage win; the Druid opens after a Guardian win)', 'How to play, Warrior picked: Warrior section only');
     await howShot('howto-warrior');
     await page.click('#howto-other');
-    check(await how() === 'warrior+ archer+ mage+ guardian+', 'the link shows the Archer and the Mage too');
+    check(await how() === 'warrior+ archer+ mage+ guardian+ druid+', 'the link shows the Archer and the Mage too');
     await page.click('#howto summary');
     await page.click('#classes [data-cls="archer"]');
     // A typed Archer code plays even when locked, and needs no practice fight.
@@ -929,7 +930,7 @@ async function worker() {
     let s = await S();
     check(s.code === 'RAL-48213' && s.cls === 'archer' && s.hp === 20 && s.gear.map((g) => g.id).join() === 'longbow,dodge,trap,step,nock', 'a locked Archer code plays: ' + s.code + ', 20 health, 5 cards');
     check(!(await page.evaluate(() => window.__dice.tut())), 'no practice fight for the Archer');
-    check(await how() === 'warrior- archer+ mage- guardian-', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
+    check(await how() === 'warrior- archer+ mage- guardian- druid-', 'in a run, How to play follows the run\'s class (Archer code, Warrior on the cover)');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
     await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
@@ -1245,6 +1246,8 @@ async function worker() {
     p.on('dialog', (d) => d.accept());
     const vshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const vplay = async (code) => {
       await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
@@ -1366,6 +1369,8 @@ async function worker() {
     p.on('dialog', (d) => d.accept());
     const mshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const mset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const mplay = async (code) => {
       await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
@@ -1380,9 +1385,9 @@ async function worker() {
     const clsS = () => p.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
     const wpS = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
     await lv({ won: 1, pick: 0 });
-    check(await clsS() === 'warrior+ archer+ mage- guardian-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
+    check(await clsS() === 'warrior+ archer+ mage- guardian- druid-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
     await lv({ won: 2, pick: 0, cls: 'mage' });
-    check(await clsS() === 'warrior+ archer+ mage+ guardian-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Well (no Mage win yet): ' + await wpS());
+    check(await clsS() === 'warrior+ archer+ mage+ guardian- druid-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Well (no Mage win yet): ' + await wpS());
     check(/^RMO-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Well', W + ' px Mage Daily RMO-, no N: ' + await p.textContent('#daily-code'));
     const tint = await p.$eval('#classes [data-cls="mage"] svg', (e) => getComputedStyle(e).color);
     check(tint === 'rgb(106, 61, 154)' && await sw() <= W, W + ' px Mage icon purple ' + tint + ', 4 classes fit');
@@ -1390,7 +1395,7 @@ async function worker() {
     await lv({ won: 2, pick: 0, cls: 'mage', wonM: 1 });
     check(await wpS() === 'oak+ firestaff+ rune+ storm-' && (await p.textContent('#weapon-rule')).includes('Storm Well: win level 2 as the Mage to open'), W + ' px a Mage win on level 1 opens Fire and Rune: ' + await wpS());
     // How to play: the Mage section with the Mage picked.
-    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage+ guardian-', W + ' px How to play shows the Mage section');
+    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage+ guardian- druid-', W + ' px How to play shows the Mage section');
     // A fight (v1.30.0): the Mage tip, 5 triangle dice (1-4), mana in the well (card 1), spells with their cost, Aura in the Block place.
     await mplay('RMO-48213');
     check((await p.textContent('#msg')).startsWith('Mage tip:'), W + ' px the first Mage fight gives the tip');
@@ -1550,6 +1555,8 @@ async function worker() {
     p.on('pageerror', (e) => errors.push(String(e)));
     p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const REC = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.rec.v1') || 'null'));
     const rshot = async (name, full) => { if (SHOTS && W === 390) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }); } };
     const rset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
@@ -1647,6 +1654,8 @@ async function worker() {
     p.on('dialog', (d) => d.accept());
     const gshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const gset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const gplay = async (code) => {
       await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
@@ -1661,9 +1670,9 @@ async function worker() {
     const wpS = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
     // Unlock: a run won as the Mage opens the Guardian (other wins do not). Shields count Guardian wins.
     await lv({ won: 5, pick: 0 });
-    check(await clsS() === 'warrior+ archer+ mage+ guardian-' && (await p.textContent('#class-rule')).includes('Guardian: win a run as the Mage to open'), W + ' px level 5 won, no Mage win: the Guardian is locked: ' + await clsS());
+    check(await clsS() === 'warrior+ archer+ mage+ guardian- druid-' && (await p.textContent('#class-rule')).includes('Guardian: win a run as the Mage to open'), W + ' px level 5 won, no Mage win: the Guardian is locked: ' + await clsS());
     await lv({ won: 2, pick: 0, wonM: 0, cls: 'guardian' });
-    check(await clsS() === 'warrior+ archer+ mage+ guardian+' && await wpS() === 'tower+ spiked- mace- bash-' && (await p.textContent('#class-rule')).startsWith('Guardian. 28 health'), W + ' px a Mage win opens the Guardian; only the Tower Shield: ' + await wpS());
+    check(await clsS() === 'warrior+ archer+ mage+ guardian+ druid-' && await wpS() === 'tower+ spiked- mace- bash-' && (await p.textContent('#class-rule')).startsWith('Guardian. 28 health'), W + ' px a Mage win opens the Guardian; only the Tower Shield: ' + await wpS());
     check(/^RGT-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Shield or mace', W + ' px Guardian Daily RGT-, no N: ' + await p.textContent('#daily-code'));
     const tint = await p.$eval('#classes [data-cls="guardian"] svg', (e) => getComputedStyle(e).color);
     check(tint === 'rgb(74, 91, 108)' && await sw() <= W, W + ' px Guardian icon steel blue-grey ' + tint + ', 4 classes fit');
@@ -1673,7 +1682,7 @@ async function worker() {
     check(await wpS() === 'tower+ spiked+ mace+ bash-', W + ' px a Guardian win on level 1 opens Spiked and the Mace: ' + await wpS());
     await tapc('#weapons [data-wp="mace"]');
     check(/^RGM-\d{6}$/.test(await p.textContent('#daily-code')), W + ' px Grudge Mace picked: Daily RGM-');
-    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage- guardian+', W + ' px How to play shows the Guardian section');
+    check(await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' ')) === 'warrior- archer- mage- guardian+ druid-', W + ' px How to play shows the Guardian section');
     // A fight: the tip, Spiked Shield (block + Thorns), Taunt, the Grudge meter, Thorns hitting back.
     await gplay('RGS-48213');
     check((await p.textContent('#msg')).startsWith('Guardian tip:'), W + ' px the first Guardian fight gives the tip');
@@ -1734,6 +1743,66 @@ async function worker() {
   }
 
   });
+  sec('druid', async (SEC_W) => {
+  // ---- v1.58.0 at 390 and 320: the Druid (unlock after a Guardian win, beasts, the Grove, a transform, boosts, the tree row) ----
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const dshot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
+    const dset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350); };
+    const lv = async (o) => { await p.evaluate((x) => localStorage.setItem('og.dice.level.v1', JSON.stringify(x)), o); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const GS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); ['A', 'M', 'G'].forEach((k) => localStorage.setItem('og.dice.tip' + k + '.v1', '1')); });
+    const clsS = () => p.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
+    const wpS = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.disabled ? '-' : '+')).join(' '));
+    await lv({ won: 5, pick: 0, wonM: 2 });
+    check((await clsS()).endsWith('guardian+ druid-') && (await p.textContent('#class-rule')).includes('Druid: win a run as the Guardian to open'), W + ' px no Guardian win: the Druid is locked: ' + await clsS());
+    await lv({ won: 2, pick: 0, wonM: 2, wonG: 0, cls: 'druid' });
+    check((await clsS()).endsWith('druid+') && await wpS() === 'bear+ wolf- wyvern- owl-' && (await p.textContent('#class-rule')).startsWith('Druid, a shapeshifter. 22 health'), W + ' px a Guardian win opens the Druid; only the Bear: ' + await wpS());
+    check(/^RHB-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Beast', W + ' px Druid Daily RHB-, no N: ' + await p.textContent('#daily-code'));
+    const tint = await p.$eval('#classes [data-cls="druid"] svg', (e) => getComputedStyle(e).color);
+    check(tint === 'rgb(107, 84, 24)' && await sw() <= W, W + ' px Druid icon olive brown ' + tint + ', 5 classes fit');
+    await lv({ won: 2, pick: 0, wonM: 2, wonG: 0, wonD: 2, cls: 'druid' });
+    check(await wpS() === 'bear+ wolf+ wyvern+ owl+', W + ' px Druid wins open the beasts: ' + await wpS());
+    check((await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '))).endsWith('guardian- druid+'), W + ' px How to play shows the Druid section');
+    await dshot('v158-cover-druid', '#cover');
+    // A fight: the Grove card takes up to 2 dice a turn, pips add up; at 12 you transform, boosts go on the attack / block cards.
+    await p.fill('#code-in', 'RHB-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    check((await p.textContent('#gear .eq[data-c="0"] .gnum')) === '0/12' && await p.locator('#gear .eq.grove').count() === 1, W + ' px the Grove card shows 0/12');
+    await dset(`s.fight.dice = [{ v: 6, on: -1 }, { v: 5, on: -1 }, { v: 4, on: -1 }, { v: 2, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = s.fight.guard = 0; s.fight.traits = [];`);
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
+    check((await p.textContent('#gear .eq[data-c="0"] .gnum')) === '6/12' && /Grove \+6: 6 of 12/.test(await p.textContent('#msg')), W + ' px a 6 in the Grove: 6/12');
+    await tapc('#tray .die[data-d="3"]'); await tapc('#gear .eq[data-c="0"]');
+    check((await p.textContent('#gear .eq[data-c="0"] .gnum')) === '8/12' && /used twice|2 of 2/.test(await p.textContent('#gear .eq[data-c="0"]')), W + ' px 2 dice a turn: 8/12, the Grove is full for this turn');
+    await dset(`s.fight.grove = 10; s.fight.uses = {}; s.fight.dice.forEach((x) => { x.on = -1; });`);
+    await tapc('#tray .die[data-d="3"]'); await tapc('#gear .eq[data-c="0"]');
+    let st = await GS();
+    check(st.fight.forms === 1 && /You are the Bear!/.test(await p.textContent('#msg')) && (await p.textContent('#gear .eq[data-c="0"] .gnum')) === 'Rests 3' && await p.locator('#gear .eq.boosted').count() === 2, W + ' px 12 pips: the Bear, 2 cards boosted, the Grove rests 3: ' + await p.textContent('#msg'));
+    await dshot('v158-fight-bear', '#fight');
+    const claw = await p.$eval('#gear .eq[aria-label^="Claw"]', (e) => e.dataset.c);
+    await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${claw}"]`);
+    st = await GS();
+    check(st.fight.hp === 33 && /Bear boost on Claw/.test(await p.textContent('#msg')) && await p.locator('#gear .eq.boosted').count() === 1, W + ' px Claw with the Bear- boost deals 5 + 2: ' + st.fight.hp);
+    check(await sw() <= W, W + ' px the Druid fight fits (' + await sw() + ')');
+    // The tree: Classes > Druid > Bear (option C rows).
+    await p.evaluate(() => localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 40, earned: 40, own: [], played: { druid: true }, used: { bear: true }, threats: {}, ach: {} })));
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    await tapCls('druid');
+    const subs = await p.$$eval('#tr-sub button', (b) => b.map((x) => x.dataset.sub).join(' '));
+    check(subs === 'class bear wolf wyvern owl' && await p.locator('.tnode').count() === 12, W + ' px tree: Druid has Class + 4 beast tabs, 12 class boxes: ' + subs);
+    await tapc('#tr-sub [data-sub="bear"]');
+    check(await p.locator('.tnode').count() === 8 && (await p.textContent('#tr-crumb')).replace(/\s+/g, ' ') === 'Classes \u203a Druid \u203a Bear' && await sw() <= W, W + ' px tree: the Bear tree, the crumb line, fits');
+    await dshot('v158-tree-bear', '#tree');
+    await cx.close();
+  }
+  });
   sec('tree', async (SEC_W) => {
   // ---- v1.29.0 Pips, the Hero tree, foe threats (390 and 320) ----
   // TREE_SHOTS (env): where the four v1.29.0 shots go (tree Common, a class tree, threat picker, run-end Pips) at 390.
@@ -1743,6 +1812,8 @@ async function worker() {
     p.on('pageerror', (e) => errors.push(String(e)));
     p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const tshot = async (name) => { if (!TSHOTS || W !== 390) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(TSHOTS, name + '.png'), fullPage: true }); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
     const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
@@ -1787,7 +1858,7 @@ async function worker() {
     await tapc('#treebtn');
     await p.waitForSelector('#tree.on');
     const tabs = await p.$$eval('#tr-tabs button', (b) => b.map((x) => x.dataset.tab));
-    check(tabs.length === 2 + await p.evaluate(() => Dice.CLASSES.length) && tabs[0] === 'common' && tabs[tabs.length - 1] === 'pact', W + ' px tree: tabs Common + every class + Pacts (v1.33.0): ' + tabs.join(' '));
+    check(tabs.join(' ') === 'common classes pact' && await p.isHidden('#tr-cls'), W + ' px tree: tabs Common, Classes, Pacts (v1.58.0 option C): ' + tabs.join(' '));
     const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip.length === 0, W + ' px tree: no tab name is cut off' + (clip.length ? ': ' + clip : ''));
     check(await p.locator('.tnode.can[data-node="tough1"]').count() === 1 && await p.locator('.tnode.locked[data-node="tough2"]').count() === 1, W + ' px tree: Tough I can be bought, Tough II is locked');
@@ -1821,11 +1892,17 @@ async function worker() {
     await closeSheet();
     check((await meta()).own.length === 3, W + ' px tree: nothing bought from a locked box');
     // Tab counts (owned/all) and the red dot (a box you can buy there).
-    const cn = [await tabN('#tr-tabs [data-tab="common"]'), await tabN('#tr-tabs [data-tab="warrior"]'), await tabN('#tr-tabs [data-tab="archer"]')];
-    check(cn.join() === '3/10*,0/12*,lock', W + ' px tree: tab counts and red dots (Common 3/10 dot, Warrior 0/12 dot, Archer locked): ' + cn.join());
+    const cn0 = [await tabN('#tr-tabs [data-tab="common"]'), await tabN('#tr-tabs [data-tab="classes"]')];
+    await tapc('#tr-tabs [data-tab="classes"]');
+    const cls5 = await p.$$eval('#tr-cls button', (b) => b.map((x) => x.dataset.tab));
+    const cn = cn0.concat([await tabN('#tr-cls [data-tab="warrior"]'), await tabN('#tr-cls [data-tab="archer"]')]);
+    check(cn.join() === '3/10*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid', W + ' px tree: tab counts and red dots (Common 3/10 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
+    const clip5 = await p.$$eval('#tr-cls button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
+    check(clip5.length === 0, W + ' px tree: no class name is cut off' + (clip5.length ? ': ' + clip5 : ''));
+    await tapc('#tr-tabs [data-tab="common"]');
     check(await sw() <= W, W + ' px tree: Common fits (' + await sw() + ')');
     await tshot('tree-common-390');
-    await tapc('#tr-tabs [data-tab="warrior"]');
+    await tapCls('warrior');
     check(await p.locator('.tnode[data-node="w-start"]').count() === 1 && await p.locator('.tnode.can').count() >= 2, W + ' px tree: the Warrior tab is open (a Warrior run played)');
     check(await p.locator('.tnode.cap').count() === 2 && await p.locator('#tr-grid .tor').count() === 2, W + ' px tree: Warrior: 2 capstones, 2 \u2018or\u2019 marks');
     lb = await labelsOk();
@@ -1833,7 +1910,7 @@ async function worker() {
     await buy('w-torch');
     check(await sw() <= W, W + ' px tree: the Warrior tree fits');
     await tshot('tree-warrior-390');
-    await tapc('#tr-tabs [data-tab="archer"]');
+    await tapCls('archer');
     check(/Play a run as the Archer/.test(await p.textContent('#tr-note')) && await p.locator('.tnode.can').count() === 0, W + ' px tree: the Archer tab stays shut until an Archer run');
     // Respec: every Pip back.
     await tapc('#tr-respec');
@@ -1864,13 +1941,13 @@ async function worker() {
     await tapc('#treebtn');
     await p.waitForSelector('#tree.on');
     check(await p.isHidden('#tr-sub'), W + ' px weapon trees: no subtab row on the Common tab');
-    await tapc('#tr-tabs [data-tab="warrior"]');
+    await tapCls('warrior');
     const subs = await p.$$eval('#tr-sub button', (b) => b.map((x) => x.dataset.sub + (x.querySelector('svg') ? '*' : '')));
     check(subs.join() === 'class,sword*,dual*,long*,fire', W + ' px weapon trees: Warrior subtabs Class + 4 weapons, unused ones locked: ' + subs.join());
     const sclip = await p.$$eval('#tr-sub button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => x.dataset.sub));
     check(sclip.length === 0, W + ' px weapon trees: no subtab name is cut off' + (sclip.length ? ': ' + sclip : ''));
     check(await p.locator('.trbr').count() === 2 && await p.locator('.tnode[data-node="w-rg"]').count() === 1, W + ' px weapon trees: the Warrior class tree shows 2 branches with its new boxes');
-    check(await tabN('#tr-tabs [data-tab="warrior"]') === '0/20*' && await tabN('#tr-sub [data-sub="fire"]') === '0/8*' && await tabN('#tr-sub [data-sub="sword"]') === 'lock', W + ' px weapon trees: Warrior counts its class + open weapon trees (0/20), Fire Sword 0/8, Sword locked');
+    check(await tabN('#tr-cls [data-tab="warrior"]') === '0/20*' && await tabN('#tr-sub [data-sub="fire"]') === '0/8*' && await tabN('#tr-sub [data-sub="sword"]') === 'lock', W + ' px weapon trees: Warrior counts its class + open weapon trees (0/20), Fire Sword 0/8, Sword locked');
     await buy('w-start'); await buy('w-rg');
     await wshot('class-warrior-390');
     await tapc('#tr-sub [data-sub="sword"]');
@@ -1897,7 +1974,7 @@ async function worker() {
     check(await sw() <= W, W + ' px weapon trees: the Fire Sword tree fits (' + await sw() + ')');
     await wshot('wtree-fire-390');
     for (const [tab, sub] of [['archer', 'longbow'], ['mage', 'storm'], ['guardian', 'mace']]) {
-      await tapc('#tr-tabs [data-tab="' + tab + '"]');
+      await tapCls(tab);
       await tapc('#tr-sub [data-sub="' + sub + '"]');
       check(await p.locator('.tnode').count() === 8 && await sw() <= W, W + ' px weapon trees: the ' + sub + ' tree shows and fits');
       lb = await labelsOk();
@@ -1906,7 +1983,7 @@ async function worker() {
       await wshot('wtree-' + sub + '-390');
     }
     // The subtab pick is kept per class tab.
-    await tapc('#tr-tabs [data-tab="warrior"]');
+    await tapCls('warrior');
     check(await p.getAttribute('#tr-sub [data-sub="fire"]', 'aria-selected') === 'true', W + ' px weapon trees: the Warrior tab comes back on the Fire Sword');
     // Respec frees the pick: every Pip back, Deep Burn can be bought now.
     await tapc('#tr-respec');
@@ -1976,6 +2053,8 @@ async function worker() {
     p.on('dialog', (d) => d.accept());
     const vshot = async (name, el) => { if (!SHOTS31 || W !== 390) return; await p.waitForTimeout(450); const f = path.join(SHOTS31, name + '-390.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(350); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
     const VS = () => p.evaluate(() => window.__dice.get());
@@ -2052,6 +2131,8 @@ async function worker() {
     const hook = () => { p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept()); };
     hook();
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name, el) => { if (!SH133 || W !== 390) return; await p.waitForTimeout(450); const f = path.join(SH133, name + '-390.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
@@ -2126,7 +2207,7 @@ async function worker() {
     check(clip.length === 0 && await sw() <= W, W + ' px tree tabs with Pacts fit' + (clip.length ? ': ' + clip : ''));
     // v1.34.0: a pact is a node; its sheet shows the upside, the downside and who it fits; only the sheet's Buy buys.
     const pbuy = async (id) => { await tapc('.tnode[data-node="' + id + '"]'); await p.waitForSelector('#tsheet:not([hidden])'); if (await p.isEnabled('#tsh-buy')) await tapc('#tsh-buy'); else await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' }); };
-    check(await p.locator('#tr-grid .tnode').count() === pn.length && await p.isHidden('#tr-sub') && /0\/10\*/.test(await p.$eval('#tr-tabs [data-tab="pact"] .tab-n', (e) => e.textContent + (e.querySelector('.tab-dot') ? '*' : ''))), W + ' px Pacts: nodes, no subtabs, tab count 0/10 + red dot');
+    check(await p.locator('#tr-grid .tnode').count() === pn.length && await p.isHidden('#tr-sub') && /0\/11\*/.test(await p.$eval('#tr-tabs [data-tab="pact"] .tab-n', (e) => e.textContent + (e.querySelector('.tab-dot') ? '*' : ''))), W + ' px Pacts: nodes, no subtabs, tab count 0/10 + red dot');
     await tapc('.tnode[data-node="p-small"]'); await p.waitForSelector('#tsheet:not([hidden])');
     const psh = await p.textContent('#tsh-rows');
     check(/Up\+1 die/.test(psh) && /ButTwo of your d6/.test(psh) && /Only: Sword/.test(psh) && (await p.textContent('#tsh-buy')) === 'Locked', W + ' px a pact\u2019s sheet shows its upside, downside and who it fits (v1.38.0: locked, 2/3): ' + psh);
@@ -2395,6 +2476,8 @@ async function worker() {
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name, el) => { if (!SH135) return; await p.waitForTimeout(450); const f = path.join(SH135, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
@@ -2498,6 +2581,8 @@ async function worker() {
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name, el) => { if (!SH139) return; await p.waitForTimeout(450); const f = path.join(SH139, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
@@ -2598,6 +2683,8 @@ async function worker() {
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name, el) => { if (!SH143) return; await p.waitForTimeout(450); const f = path.join(SH143, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
@@ -2667,6 +2754,8 @@ async function worker() {
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name) => { if (!SH144) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(SH144, name + '-' + W + '.png') }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
@@ -2721,6 +2810,8 @@ async function worker() {
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name, el) => { if (!SH141) return; await p.waitForTimeout(450); const f = path.join(SH141, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); if (s.gear && s.gear[0]) delete s.gear[0].dn; (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
@@ -2807,6 +2898,8 @@ async function worker() {
     const cx = await browser.newContext(opts), p = await cx.newPage();
     p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
     const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // v1.58.0 tree option C: a class tab sits in the class row under Classes.
+    const tapCls = async (id) => { if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]'); await tapc('#tr-cls [data-tab="' + id + '"]'); };
     const shot = async (name, el) => { if (!SH142) return; await p.waitForTimeout(450); const f = path.join(SH142, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);

@@ -78,7 +78,7 @@
   // Bows (v1.23.0) count Archer wins only: `wonA` is the best level won as the Archer.
   // v1.26.0 staffs count Mage wins only: `wonM`; the Mage's pick is kept as `staff`.
   // v1.28.0 shields count Guardian wins only: `wonG`; the Guardian's pick is kept as `shield`.
-  var WON_KEY = { archer: 'wonA', mage: 'wonM', guardian: 'wonG' }, PICK_KEY = { warrior: 'wpn', archer: 'bow', mage: 'staff', guardian: 'shield' };
+  var WON_KEY = { archer: 'wonA', mage: 'wonM', guardian: 'wonG', druid: 'wonD' }, PICK_KEY = { warrior: 'wpn', archer: 'bow', mage: 'staff', guardian: 'shield', druid: 'beast' };   // v1.58.0 the Druid: wonD, beast
   function wonFor(cls) { var lv = lvRead(), k = WON_KEY[cls]; return k ? (lv[k] == null ? -1 : lv[k]) : lv.won; }
   function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || wonFor(w.cls) >= w.open); }
   function wpWhy(w) { var as = w.cls !== 'warrior' ? ' as the ' + D.cls(w.cls).name : ''; return (w.open === 0 ? 'win a run' : 'win level ' + w.open) + as; }
@@ -126,6 +126,8 @@
   function face(v, s, x) { return isTri(v, s, x) ? triFace(v) : pips(v); }
   function triCls(s, x, v) { return isTri(v == null ? (x ? x.v : 1) : v, s, x) ? ' tri' : ''; }
   // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
+  // v1.58.0: what stopped a status: an artifact, or the Druid's beast (Run Down, Far Sight, Fire Skin).
+  function wardBy(s, by) { return by === 'beast' ? 'The ' + D.weapon(s.weapon).name : D.ARTS[by].name; }
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
   // (attack a spike, defense a shield, utility a ring), split in two for a card that is both.
@@ -356,12 +358,12 @@
         ' aria-label="' + esc(k.name + (open ? '' : ', locked: ' + clsWhy(k) + ' first')) + '">' + ic(open ? 'cls-' + k.id : 'lock', open ? k.id : '') + '<span>' + esc(k.name) + '</span></button>';
     }).join('');
     var k = D.cls(pick);
-    $('class-rule').innerHTML = '<b>' + esc(k.name) + '.</b> ' + esc(k.rule) +
+    $('class-rule').innerHTML = '<b>' + esc(k.name) + (k.tag ? ', ' + esc(k.tag) : '') + '.</b> ' + esc(k.rule) +
       D.CLASSES.filter(function (x) { return !clsOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + clsWhy(x) + ' to open.'; }).join('');
   }
   function renderWeapons() {
     var pick = wpPick();
-    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace' }[clsPick()] || 'Starting weapon');
+    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace', druid: 'Beast' }[clsPick()] || 'Starting weapon');
     $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
       var open = wpOpen(w), why = wpWhy(w) + ' first';
       return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
@@ -620,7 +622,7 @@
     else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
     // v1.41.0: what your charms stopped on the foe's last move, and block the Snail Shell kept.
     (f.warded || []).forEach(function (w) {
-      var nm = w.s === 'hex' ? 'Hex' : D.STATUS[w.s].name, by = D.ARTS[w.by].name;
+      var nm = w.s === 'hex' ? 'Hex' : D.STATUS[w.s].name, by = wardBy(cur(), w.by);
       h += '<span class="st-chip good ward" title="' + esc(by + ' stopped ' + nm) + '" aria-label="' + esc(nm + ' blocked by ' + by) + '">' + ic('art-' + w.by) + nm + ' blocked</span>';
     });
     if (f.shell > 0) h += '<span class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
@@ -758,6 +760,10 @@
       var noCast = cd.spell ? D.cantCast(s, c) : '';
       if (cd.spell) { cls += ' spell' + (noCast ? ' nomana' : ''); spent = false; }
       if (cd.well) cls += ' well';
+      // v1.58.0 Druid: the Grove card (pips, its rest, the Owl) and the cards that hold a boost.
+      var grv = cd.grove && f.grove != null, rl = grv ? D.restLeft(f) : 0, bo = f.boost && f.boost[c] > 0;
+      if (grv) cls += ' grove' + (rl ? ' resting spent' : '') + (f.owl ? ' owlon spent' : '');
+      if (bo) cls += ' boosted';
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : cd.spell && !noCast && sel < 0 ? D.castPreview(s, c) : '';
       if (cd.spell && pv === cd.text) pv = '';   // only when it says more than the card (Weak, Blood Price, a kill...)
@@ -777,6 +783,13 @@
       } else if (cd.well) {
         // The well (v1.30.0: the Mage's card 1): the mana you have now.
         slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.manaMax(f) + '</small></span></div>';
+      } else if (grv) {
+        // v1.58.0 the Grove: the dice in it this turn, then its pips (out of the need) or its rest / the Owl.
+        var gn = D.groveNeed(s), gp = Math.min(gn, f.grove);
+        slot = '<div class="slot grove-s"><span class="gdice">' + [0, 1].concat(cd.per > 2 ? [2] : []).map(function (k) { return ons[k] ? '<span class="v">' + ons[k].v + '</span>' : '<span>?</span>'; }).join('') + '</span>' +
+          '<span class="gbar" role="img" aria-label="' + esc(f.owl ? 'You are the Owl' : rl ? 'Resting' : gp + ' of ' + gn + ' pips') + '"><i style="width:' + Math.round(100 * (f.owl ? 1 : gp / gn)) + '%"></i></span>' +
+          '<span class="gnum">' + (f.owl ? 'Owl' : rl ? 'Rests ' + rl : '<b>' + f.grove + '</b>/' + gn) + '</span></div>';
+        if (ons.length) on = ons[0];
       } else if (cd.spell) slot = '';
       else if (cd.duo) {
         // v1.33.0 two-dice cards: the 1st die waits in the left box (tap the card to take it back), the 2nd box waits for its partner.
@@ -798,6 +811,7 @@
       }
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
       body += qLine(s, g);   // v1.39.0 quest line, weapon mod
+      if (bo) body += '<span class="bline">' + ic(D.CARDS[s.weapon].icon, 'druid') + esc(D.weapon(s.weapon).name + ' boost' + (f.boost[c] > 1 ? ' \u00d7' + f.boost[c] : '')) + '</span>';
       var noFire = g.id === 'fan' && !(f.burn > 0);   // v1.39.0 Ember Fan: only while the foe burns
       if (noFire) cls += ' nofire';
       if (shortOn()) cls += ' srow';   // v1.39.0: Short text: a compact row (die slot + need badge left, name + text right)
@@ -1046,7 +1060,15 @@
       }
       else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
-      else if (e.k === 'evade') words.push('Duck ready: one hit of the foe\u2019s next move misses.');
+      else if (e.k === 'evade') words.push(e.beast ? (e.half ? 'Wyvern: the foe\u2019s next hit deals half.' : 'Wyvern: the foe\u2019s next hit misses.') : 'Duck ready: one hit of the foe\u2019s next move misses.');
+      // v1.58.0 Druid
+      else if (e.k === 'grove') words.push(e.n < 0 ? 'The Grove gives ' + (-e.n) + ' pips: ' + e.total + ' left.' : 'Grove +' + e.n + ': ' + e.total + ' of ' + e.need + (e.rest ? ' (it opens soon).' : '.'));
+      else if (e.k === 'transform') words.push(e.owl ? 'You are the Owl for this fight! Roll 1 more die, and every card takes 1 more die a turn.' : 'You are the ' + D.weapon(s.weapon).name + '! ' + e.boosts + (e.boosts === 1 ? ' card gets' : ' cards get') + ' a boost. The Grove rests ' + D.groveRest(s) + ' turns.');
+      else if (e.k === 'boosted') words.push(D.weapon(s.weapon).name + ' boost on ' + e.name + '!');
+      else if (e.k === 'groveopen') words.push('The Grove is open again.');
+      else if (e.k === 'groverest') words.push(e.left ? 'The Grove opens 1 turn sooner: ' + e.left + ' to go.' : 'The Grove opens.');
+      else if (e.k === 'ripe') words.push('Ripe: that die counts double (+' + e.n + ').');
+      else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
       else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (s.gear[c].id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
@@ -1223,7 +1245,7 @@
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
       else if (e.k === 'kept') words.push('Hold Fast: block ' + e.n + ' stays.');
       else if (e.k === 'shell') words.push('Snail Shell: block ' + e.n + ' stays.');   // v1.41.0
-      else if (e.k === 'blocked') { words.push(D.ARTS[e.by].name + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
+      else if (e.k === 'blocked') { words.push(wardBy(cur(), e.by) + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); }); }
     });
@@ -1435,7 +1457,7 @@
   // ---- hero tree (v1.29.0) ----
   // v1.32.0: a class tab has a subtab row: its class tree and its 4 weapon trees (treeSub[class]: 'class' or a weapon id).
   // v1.34.0: the tree is a node map (the approved mock): tap a node for the buy sheet; buy only from the sheet.
-  var treeTab = 'common', treeSub = {}, treeOpenId = null, treeFrom = null;
+  var treeTab = 'common', treeSub = {}, treeOpenId = null, treeFrom = null, treeCls = '';   // treeCls: the class last shown (v1.58.0)
   function openTree() { T = null; sel = -1; treeOpenId = null; renderTree(); show('tree'); window.scrollTo(0, 0); }
   // The tree shown now: 'common', a class id or a weapon id.
   function shownTree() { var sub = treeSub[treeTab]; return treeTab !== 'common' && sub && sub !== 'class' ? sub : treeTab; }
@@ -1507,9 +1529,20 @@
       : wtree ? D.weapon(tree).name + ' runs only. Tap a box to see it.'
       : tree === 'pact' ? 'Pacts: strong, each with a downside. Do its challenge to open it, then buy it. Hold ' + Mt.PACT_MAX + ' at most.'
       : 'Tap a box to see it. Every new run gets what you own. Respec is free.';
-    $('tr-tabs').innerHTML = Mt.TREES.map(function (id) {
-      return tabBtn('data-tab', id, treeName(id), Mt.tabOpen(st, lv, id), treeCount(st, lv, tabTrees(id)), id === treeTab);
+    // v1.58.0 (option C, 5 classes): 3 tabs (Common, Classes, Pacts); under Classes a row of the classes (class colour
+    // bar), then Class + its weapon trees. The class tabs keep their ids (data-tab), only their row is new.
+    var clsIds = D.CLASSES.map(function (k) { return k.id; }), inCls = clsIds.indexOf(treeTab) >= 0;
+    if (inCls) treeCls = treeTab;
+    var clsTrees = [].concat.apply([], clsIds.map(tabTrees)), anyCls = clsIds.some(function (id) { return Mt.tabOpen(st, lv, id); });
+    $('tr-tabs').innerHTML = ['common', 'classes', 'pact'].map(function (id) {
+      return id === 'classes' ? tabBtn('data-tab', 'classes', 'Classes', anyCls, treeCount(st, lv, clsTrees), inCls) : tabBtn('data-tab', id, treeName(id), Mt.tabOpen(st, lv, id), treeCount(st, lv, tabTrees(id)), id === treeTab);
     }).join('');
+    $('tr-cls').hidden = !inCls;
+    $('tr-cls').innerHTML = inCls ? clsIds.map(function (id) {
+      return tabBtn('data-tab', id, treeName(id), Mt.tabOpen(st, lv, id), treeCount(st, lv, tabTrees(id)), id === treeTab).replace('<button ', '<button style="--c: var(--cls-' + id + ')" ');
+    }).join('') : '';
+    $('tr-crumb').hidden = !inCls;
+    $('tr-crumb').innerHTML = inCls ? 'Classes \u203a <b style="color: var(--cls-' + treeTab + ')">' + esc(treeName(treeTab)) + '</b>' + (tree !== treeTab ? ' \u203a ' + esc(treeName(tree)) : '') : '';
     var sub = $('tr-sub'), noSub = treeTab === 'common' || treeTab === 'pact';
     sub.hidden = noSub;
     sub.innerHTML = noSub ? '' : ['class'].concat(Mt.weaponTrees(treeTab)).map(function (x) {
@@ -1617,6 +1650,7 @@
           extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level, win_sword: o.won && (s.weapon || 'sword') === 'sword' ? 1 : 0, win_dual: o.won && s.weapon === 'dual' ? 1 : 0, win_long: o.won && s.weapon === 'long' ? 1 : 0, win_fire: o.won && s.weapon === 'fire' ? 1 : 0,
             win_warrior: o.won && (s.cls || 'warrior') === 'warrior' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
             win_guardian: o.won && s.cls === 'guardian' ? 1 : 0, win_tower: o.won && s.weapon === 'tower' ? 1 : 0, win_spiked: o.won && s.weapon === 'spiked' ? 1 : 0, win_mace: o.won && s.weapon === 'mace' ? 1 : 0, win_bash: o.won && s.weapon === 'bash' ? 1 : 0,
+            win_druid: o.won && s.cls === 'druid' ? 1 : 0, win_bear: o.won && s.weapon === 'bear' ? 1 : 0, win_wolf: o.won && s.weapon === 'wolf' ? 1 : 0, win_wyvern: o.won && s.weapon === 'wyvern' ? 1 : 0, win_owl: o.won && s.weapon === 'owl' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
             pips: s.pipsGot || 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
@@ -1626,7 +1660,8 @@
         if (s.level > lv.won) lv.won = s.level;
         if (s.cls === 'archer' && s.level > (lv.wonA == null ? -1 : lv.wonA)) lv.wonA = s.level;   // opens bows
         if (s.cls === 'mage' && s.level > (lv.wonM == null ? -1 : lv.wonM)) lv.wonM = s.level;   // opens staffs (v1.26.0) and the Guardian (v1.28.0)
-        if (s.cls === 'guardian' && s.level > (lv.wonG == null ? -1 : lv.wonG)) lv.wonG = s.level;   // opens shields (v1.28.0)
+        if (s.cls === 'guardian' && s.level > (lv.wonG == null ? -1 : lv.wonG)) lv.wonG = s.level;   // opens shields (v1.28.0) and the Druid (v1.58.0)
+        if (s.cls === 'druid' && s.level > (lv.wonD == null ? -1 : lv.wonD)) lv.wonD = s.level;   // opens beasts (v1.58.0)
         lvWrite(lv);
       }
       R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed), restarts: s.restarts || 0 });
@@ -2074,7 +2109,8 @@
   $('treebtn').addEventListener('click', openTree);
   $('tr-done').addEventListener('click', toCover);
   $('tr-respec').addEventListener('click', respec);
-  $('tr-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab; renderTree(); });
+  $('tr-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab === 'classes' ? treeCls || clsPick() : b.dataset.tab; renderTree(); });
+  $('tr-cls').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab; renderTree(); });   // v1.58.0
   $('tr-sub').addEventListener('click', function (e) { var b = e.target.closest('[data-sub]'); if (!b) return; treeSub[treeTab] = b.dataset.sub; renderTree(); });   // v1.32.0
   $('tr-grid').addEventListener('click', function (e) { var b = e.target.closest('[data-node]'); if (b) openTreeSheet(b.dataset.node, b); });   // v1.34.0: the sheet, not a buy
   $('tsh-close').addEventListener('click', closeTreeSheet);

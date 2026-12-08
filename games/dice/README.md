@@ -160,6 +160,38 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   hit of the next move at 1. First fight tip `og.dice.tipG.v1`. Stats `win_guardian`, `win_tower`, `win_spiked`, `win_mace`,
   `win_bash`. Shown names after the name check (ids stay): Get Even (`spite`), Hit Back (`retaliate`), Shove Shield (`bash`),
   Old Scar (`heart`), Hide Coat (`hide`).
+- **Druid** (v1.61.0; `D.CLASSES[4]`, `cls: 'druid'`, tag "a shapeshifter", opens with a run won as the Guardian: `open: 0`,
+  `openCls: 'guardian'`, read from `wonG`; design: offline-apps-design/shapeshifter/round3.md): 22 health, 4 d6, always rules 3.
+  Codes `H` + beast letter (`RHB-` Bear, `RHW-` Wolf, `RHY-` Wyvern, `RHO-` Owl; `R3HO-48213`), opened by Druid wins (`wonD`,
+  page pick `beast`). One beast a run (`s.weapon`); its card is the **Grove** (`grove: true`, slot 1, locked): up to
+  `D.GROVE_DICE` 2 dice a turn, any face; pips add up in `f.grove`; at `D.groveNeed(s)` (12; Feral Oath +4) `transform` runs at
+  once. A transform gives every attack / block gear card (`D.boostable`) one use of the beast's **boost** (`f.boost[c]`; Long
+  Shape: 2 uses); a card with one left gets none more (no stacking); spent on the card's next use (`f.bst` while it resolves:
+  `atk` on its first hit, `x2` each hit twice, `blk` on its first block, `burn` after an attack, `miss` 1 = `f.evade`, 0.5 =
+  `f.halfE`: the next foe hit deals half); boosts end with the fight. `D.BOOST` [`-`, base]: Bear +2/+2, +5 attack/+4 block;
+  Wolf +2, hits twice; Wyvern burn 1 + block 1, burn 2 + half hit (Glide: a full miss); Owl (no boosts, the rest of the fight,
+  `f.owl`; Grove shut): 1 free re-roll a turn (`f.orr`), then +1 die and every card +1 die a turn. Then the Grove **rests**
+  `D.groveRest(s)` turns (3; Root Memory, Waking Bear, Long Run, Sky Grove: 1 less each, 1 at least; `f.restTo`, `D.restLeft`)
+  and opens empty (`groveOpened`: Rain Bowl heals 2). Paths (`D.PATHS` bear/wolf/wyvern/owl) and beast trees add on-transform
+  perks: `otDie` (block per die put in since it opened, `f.gdice`), `otCor`, `otWeak`, `otBurn`, `otBlk`, `otHeal`, `otImm`
+  (no Weak/Clumsy: `ward` returns `'beast'`), `otImmAtk`, `otCoal`; beast tree keys `bAtk`, `bBlk`, `restDie` (Den Grove: dice
+  while it rests, the pips wait), `rest1`, `owlRR`, `owlDie`, `owlDice`, `firstX2`, `emberG`, `missFull`. Kit: Claw (4-6, deal;
+  + 3-6), Twig Fence (1-3, block; + 1-4), Seed (quest item: +`D.SEED_ADD` 4 pips once a fight, not on turn 1; Spare Seed twice).
+  Quest **Ripe Grove** (`D.CQ_WINS.ripe` 10 wins holding the Seed; `D.WMODS.ripe`: once a fight a Grove die counts double).
+  Pools `D.DPOOL` (Root Tap, Stag Ram, Fern Wrap, Den Rest, Seed Pod, Nettle Lash, Green Mend, Thistle Dust, Shift Step +
+  Herbs, Buckler, Heave, Twin Luck, Field Kit) / `D.DRARE` (Sudden Grove, Hoof Storm, Shape Strike, Burl Guard): many have a
+  "Grove resting" or "Grove open" line (`D.resting`, `D.groveOpen`; `groveOpen` cards are refused while it rests). Artifact
+  draw `D.DART_IDS3` (Oiled Edge -> **Moult Charm** `moult`: Grove resting, block 1 a turn; Lantern -> **Rain Bowl**
+  `rainbowl`); Wolf Tooth is its +5-health pick, so it shows **Pocket Acorn** (`acorn`, `D.CLASS_ART.druid`: up to 4 Grove pips
+  carried in `s.acorn`). Pact **Feral Oath** (`p-feral`: each transform heals 3; the Grove needs 16; challenge: 3 transforms in
+  one fight at level 2+, `s.ach.forms`). Twin Bond fits the Druid. Hero tree: class tree (A Grove: First Bud, Long Shape, Moon
+  Call, Wide Grove / Brim Over, Root Memory; B Wild: Tough Twigs, Rooted Grove, Thick Fur, Spare Seed / Long Claw, Catch
+  Breath) and 4 beast trees (`M.WT`). The tree screen groups the classes (option C): Common / Classes / Pacts, a class row
+  (`#tr-cls`), then Class + weapon trees. Bot (`tools/dice-sim.js` `druid()`): pips 0.7 each (Owl 0.9), boosts held, the Owl,
+  the half hit; `phase2` +60 (the L5 boss). Stats `win_druid`, `win_bear`, `win_wolf`, `win_wyvern`, `win_owl`. Names checked
+  (web + every Pip Climb name): Wide Bowl -> Rain Bowl (a Crimson Desert item), Grove Sprout -> Ripe Grove (a Blockshock boss),
+  Roar -> War Growl (the Orc's move), Blood Trail -> Red Trail, Flame Burst -> Fire Skin (a Pokemon move), Smolder -> Hot Ash
+  (a League of Legends champion); round 2 dropped 16 more.
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
   turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the well; Guardian: no Grudge. **Brace**

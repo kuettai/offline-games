@@ -28,7 +28,22 @@ function value(s) {
   return -f.hp * 1 + (f.leap ? 0 : Math.min(f.pBlock, inc)) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
     (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
-    (f.grudge != null ? guardian(s, f, it) : 0);
+    (f.grudge != null ? guardian(s, f, it) : 0) +
+    (f.grove != null ? druid(s, f, it) : 0);
+}
+// v1.58.0 Druid states (only in Druid runs): pips in an open Grove (worth part of the transform they lead to), the boosts
+// still on cards (each worth about what it adds), the Owl (its dice and re-rolls for the rest of the fight), the immunity.
+const DRUID = { pip: 0.7, owlPip: 0.9, boost: { bear: 2.6, wolf: 3, wyvern: 2.6 }, owl: 10 };
+function druid(s, f, it) {
+  const need = D.groveNeed(s);
+  let v = 0;
+  if (D.groveOpen(f)) v += Math.min(f.grove, need) * (s.weapon === 'owl' ? DRUID.owlPip : DRUID.pip);
+  else if (f.grove > 0) v += Math.min(f.grove, need) * 0.5;   // Den / Sky Grove: pips that wait for it to open
+  if (f.boost) { const bv = (DRUID.boost[s.weapon] || 0) + (D.wperk(s, 'bAtk') + D.wperk(s, 'bBlk')) * 0.5; for (const c in f.boost) v += (f.boost[c] || 0) * bv; }
+  if (f.owl) v += DRUID.owl;
+  if (f.halfE && it.k === 'hit' && !it.stun && !f.dodge) v += Math.floor(it.n / 2) * 1.1;   // Wyvern: the next hit deals half
+  if (f.phase2) v += 60;   // level 5: knocking the boss down once is progress (as mageValue; else the bot stalls at 1)
+  return v;
 }
 // v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
 // that spends it), Thorns (the hits they will meet), a Taunt that turns a Guard, Brew or Roar into a hit,

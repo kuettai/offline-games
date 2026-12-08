@@ -417,11 +417,12 @@ button.chip.herb.off svg { stroke: var(--muted); }
 /* Class colours (v1.23.0): a touch of colour on class icons only, never on text. Warrior a brick red
    (not the foe/danger red --spot), Archer a forest green. Shared items (Herbs, artifacts, statuses) stay ink.
    Pip Climb is light only (data-theme-only="light"). High contrast: ink, no tint. See DESIGN.md. */
-:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; --cls-guardian: #4a5b6c; }
+:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; --cls-guardian: #4a5b6c; --cls-druid: #6b5418; }   /* v1.58.0 Druid: olive brown, 6.9:1 on --card */
 .dd svg[data-tint="warrior"] { color: var(--cls-warrior); }
 .dd svg[data-tint="archer"] { color: var(--cls-archer); }
 .dd svg[data-tint="mage"] { color: var(--cls-mage); }
 .dd svg[data-tint="guardian"] { color: var(--cls-guardian); }
+.dd svg[data-tint="druid"] { color: var(--cls-druid); }
 @media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
 @media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }
 
@@ -764,3 +765,32 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .pause-ov .resign { margin-top: 6px; }
 .resign-ask { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
 .resign-ask p { margin: 0 0 8px; }
+
+/* v1.58.0 Druid. The tree screen with 5 classes (option C, offline-apps-design/shapeshifter/tree-mock-cd.html): row 1 has
+   3 tabs (Classes a bit wider), row 2 the 5 classes with a class-colour bar on top, then Class + its weapon trees. */
+.trtabs.c3 { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr 1.25fr 1fr; }
+.trtabs.c3 button { font-size: .82rem; }
+.trcls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 0 0 6px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--card) 40%, var(--bg)); }
+.trcls button { position: relative; min-height: 44px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; cursor: pointer; touch-action: manipulation;
+  font: 600 min(.76rem, 3.3vw)/1.15 var(--font); padding: 1px 1px 2px; letter-spacing: -.01em; }
+.trcls button[aria-selected="true"] { border: 2px solid var(--c); border-top-width: 5px; color: var(--c); padding: 0 0 1px; }
+.trcls button[aria-selected="true"] .tab-n { color: inherit; }
+.tcrumb { margin: 0 0 6px; font: 600 .78rem var(--font); color: var(--muted); }
+/* The Grove card: the dice put in this turn, a pips bar (out of 12) and the number, or its rest / the Owl. */
+.eq .slot.grove-s { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; width: 100%; height: auto; min-height: 34px; padding: 2px 4px; border-style: solid; }
+.grove-s .gdice { display: flex; gap: 3px; }
+.grove-s .gdice span { width: 22px; height: 22px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 5px; font: 700 .8rem var(--mono); color: var(--muted); }
+.grove-s .gdice span.v { border: 2px solid var(--cls-druid); color: var(--cls-druid); background: var(--card); }
+.grove-s .gbar { height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+.grove-s .gbar i { display: block; height: 100%; background: var(--cls-druid); transition: width .25s; }
+.grove-s .gnum { font: 600 .78rem var(--mono); color: var(--muted); white-space: nowrap; }
+.grove-s .gnum b { color: var(--fg); }
+.eq.grove.resting .gbar i { background: var(--line); }
+@media (prefers-reduced-motion: reduce) { .grove-s .gbar i { transition: none; } }
+/* A card holding its beast's boost: a line in the class colour, and a thin bar on its left edge. */
+.eq.boosted { box-shadow: inset 4px 0 0 var(--cls-druid); }
+.bline { display: flex; align-items: center; gap: 4px; margin-top: 2px; font: 700 .72rem var(--font); color: var(--cls-druid); }
+.bline svg { width: 14px; height: 14px; }
+@media (forced-colors: active) { .eq.boosted { box-shadow: none; outline: 2px solid CanvasText; } .grove-s .gbar i { background: CanvasText; } }

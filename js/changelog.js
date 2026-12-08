@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.60.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.61.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.61.0', date: '2026-12-09', items: [
+      'Pip Climb: a new class, the Druid, a shapeshifter. It opens after a run won as the Guardian.',
+      'Pip Climb Druid: the Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform.',
+      'Pip Climb Druid: a transform boosts each attack and block card once. Then the Grove rests 3 turns.',
+      'Pip Climb Druid: pick a beast for the run: Bear, Wolf, Wyvern or Owl. The Owl lasts the whole fight.',
+      'Pip Climb Druid: its own reward cards, quest, pact and hero trees. Hero tree: Common, Classes and Pacts tabs.'
+    ] },
     { version: 'v1.60.0', date: '2026-12-08', items: [
       'New game: Spot the Difference (Picture puzzles). Two pictures, a few things changed. Tap each one.',
       'Eight themes in two looks: Ink Sketch in colour, and Halftone Line in one ink, a bit harder.',

@@ -72,6 +72,7 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
     ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open, k.openCls ? D.cls(k.openCls).name : ''),
     k.kit.length ? k.kit.map(name).join('<br>') : k.weapons.filter((w) => w.kit).map((w) => esc(w.name) + ': ' + w.kit.map(name).join(', ')).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
     esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '') + (k.mana ? ' <span class="tag">Mana</span> <span class="tag">Aura</span>' : '') +
+      (k.grove ? ' <span class="tag">Grove</span> <span class="tag">Boosts</span><div class="sub">Grove: up to ' + D.GROVE_DICE + ' dice a turn, ' + D.GROVE_NEED + ' pips to transform, rests ' + D.GROVE_REST + ' turns</div>' : '') +
       (k.grudge ? ' <span class="tag">Grudge</span> <span class="tag">Thorns</span><div class="sub">Grudge max ' + k.grudgeMax + ' (start ' + k.grudgeStart + '); Thorns max ' + k.thornsMax + ', drop ' + k.thornsFade + ' a turn</div>' : '')
   ])));
 
@@ -87,13 +88,13 @@ D.CLASSES.forEach((k) => {
 });
 section('weapons', 'Weapons per class', '<p class="note">v1.25.0: the starting weapon is locked in the first gear slot all run (never moved, dropped or swapped). ' +
   'v1.33.0: it starts at - (Sword-) and each boss beaten lifts it one step: - then plain (floor 1 boss) then + (floor 2 boss); a \u201cstarts +\u201d class box (Honed Edge, Strung Bow, Tuned Well, Braced Shield) starts it plain, then + and ++. v1.56.0: the step that makes it + is a pick of two paths (Path A: its weapon tree\u2019s branch A theme, Path B: branch B), for the run; ++ adds to the same path. Camps never offer it. v1.30.0: the Mage\u2019s weapon is its well (staff and Mana Well in one): it takes any number of dice a turn as mana. The Mage rolls ' + D.cls('mage').dice + ' dice of 1\u20134.</p>' + wb +
-  '<h3>Weapon- (v1.33.0)</h3>' + table(['Weapon-', 'Takes', 'Does', 'What the - takes away'], D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => {
+  '<h3>Weapon- (v1.33.0)</h3>' + table(['Weapon-', 'Takes', 'Does', 'What the - takes away'], D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS).map((w) => {
     const g = { id: w.id, up: false, dn: true };
     return [esc(D.card(g).name), esc(D.costText(g)), esc(D.cardText(g)), esc(D.minusText(w.id))];
   })));
 
 // ---- Gear cards ----
-const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => w.id));
+const weaponIds = new Set(D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS).map((w) => w.id));
 const kitOf = {};
 D.START_GEAR.forEach((id) => { if (!weaponIds.has(id)) kitOf[id] = 'Warrior kit'; });
 D.CLASSES.forEach((k) => k.kit.forEach((id) => { kitOf[id] = k.name + ' kit'; }));
@@ -112,6 +113,8 @@ function where(id) {
   if (D.MRARE.indexOf(id) >= 0) t.push('Mage rare');
   if (D.GPOOL.indexOf(id) >= 0) t.push('Guardian pool');
   if (D.GRARE.indexOf(id) >= 0) t.push('Guardian rare');
+  if (D.DPOOL.indexOf(id) >= 0) t.push('Druid pool');
+  if (D.DRARE.indexOf(id) >= 0) t.push('Druid rare');
   return t;
 }
 const gearIds = Object.keys(C).filter((id) => !weaponIds.has(id) && where(id).length && id !== 'herbs');   // v1.35.0: Herbs is a potion (Fixed numbers)
@@ -144,14 +147,14 @@ section('gear', 'Gear cards', gb);
 
 // ---- Artifacts ----
 const artIds = D.ART_IDS.concat(Object.keys(D.ARTS).filter((id) => D.ART_IDS.indexOf(id) < 0));
-const artTag = (id, a) => a.quest ? '<span class="tag rare">Quest</span>' : a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : a.guardian ? '<span class="tag">Guardian only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
-const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth', guardian: ', the Oiled Edge, or the Wolf Tooth with the Tower or Spiked Shield' };
+const artTag = (id, a) => a.quest ? '<span class="tag rare">Quest</span>' : a.curse ? '<span class="tag rare">Curse</span>' : a.cls ? '<span class="tag rare">' + esc(D.cls(a.cls).name) + ' only</span>' : a.mage ? '<span class="tag">Mage only</span>' : a.guardian ? '<span class="tag">Guardian only</span>' : a.druid ? '<span class="tag">Druid only</span>' : D.ART_IDS.indexOf(id) < 0 ? '<span class="tag">Rules 3</span>' : 'Artifact';
+const dudOf = { archer: ', or the Lantern', mage: ', or the Wolf Tooth', guardian: ', the Oiled Edge, or the Wolf Tooth with the Tower or Spiked Shield', druid: ', or the Wolf Tooth' };
 section('artifacts', 'Artifacts', '<p class="note">Passive, no gear slot, hold ' + D.MAX_ARTS + '. From elites, bosses and keyed chests (a quest artifact only from its quest). A curse is never offered and never lost.</p>' +
   table(['Artifact', 'Type', 'Does'], artIds.map((id) => {
     const a = D.ARTS[id];
     return [ic('art-' + id) + esc(a.name), artTag(id, a),
       esc(a.text) + (a.cls ? ' Rare: shows at an elite, boss or keyed chest in place of a pick that would be +5 health (an artifact you hold' + (dudOf[a.cls] || '') + '). Rules 2 and 3 codes.' : '') +
-      (a.mage ? ' In Mage runs it takes the Lantern\u2019s or the Oiled Edge\u2019s place in the draw.' : '') + (a.guardian ? ' In Guardian runs it takes the Lantern\u2019s place in the draw.' : '') + (id === 'brace' ? ' In the shared draw of rules 3 runs only (new runs from v1.26.0, Mage codes).' : '')];
+      (a.mage ? ' In Mage runs it takes the Lantern\u2019s or the Oiled Edge\u2019s place in the draw.' : '') + (a.guardian ? ' In Guardian runs it takes the Lantern\u2019s place in the draw.' : '') + (a.druid ? ' In Druid runs it takes the ' + (id === 'moult' ? 'Oiled Edge' : 'Lantern') + '\u2019s place in the draw.' : '') + (id === 'brace' ? ' In the shared draw of rules 3 runs only (new runs from v1.26.0, Mage codes).' : '')];
   })));
 
 // ---- Statuses ----

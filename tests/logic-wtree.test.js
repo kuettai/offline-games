@@ -31,8 +31,8 @@ const path = (w, br, p) => [n(w, br + '1'), n(w, br + p), n(w, br + '3')];
 const bite = (s) => { s.fight.foe = 'rat'; s.fight.step = 0; return D.endTurn(s); };
 
 test('v1.32.0 shape: 16 weapon trees of 8 nodes (2 branches: tier 1, an exclusive pick, a capstone); class trees of 12', () => {
-  assert.equal(M.WEAPON_IDS.length, 16);
-  const all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map((w) => w.id).sort();
+  assert.equal(M.WEAPON_IDS.length, 20);   // v1.58.0 + the Druid's 4 beasts
+  const all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS).map((w) => w.id).sort();
   assert.deepEqual(M.WEAPON_IDS.slice().sort(), all);
   for (const w of M.WEAPON_IDS) {
     const t = M.treeNodes(w);
