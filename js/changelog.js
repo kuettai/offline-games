@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.53.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.54.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.54.0', date: '2026-12-08', items: [
+      'New game: Pip Farm (Quick play). Tap to roll your dice; every pip is yours.',
+      'Buy more dice, rich soil, weeding, twin rows, a lucky 6 and an auto-roller.',
+      'The auto-roller earns while you are away, up to 8 hours.',
+      'Goals and replanting give a small bonus that you keep for good.'
+    ] },
     { version: 'v1.53.0', date: '2026-12-08', items: [
       'New game: Roll Brick (Quick play). Tip the brick and stand it up on the hole.',
       'If any part of it goes off the floor, it falls. Undo takes it back.',

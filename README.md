@@ -38,6 +38,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Tack Wheel | Quick play | [games/tackwheel/README.md](games/tackwheel/README.md) | One tap fires a tack into a turning wheel; do not touch the others; 100 levels, daily, stars. |
 | Car Park | Quick play | [games/carpark/README.md](games/carpark/README.md) | Slide cars and trucks to get the red car out of a 6 × 6 car park; 200 levels in 4 bands, a Daily, par and stars, Undo, Reset, Hint. |
 | Roll Brick | Quick play | [games/rollbrick/README.md](games/rollbrick/README.md) | Tip a 1 × 1 × 2 brick around the floor and stand it up on the hole; cracked tiles, switches and bridges; 60 levels, a Daily, par and stars. |
+| Pip Farm | Quick play | [games/pipfarm/README.md](games/pipfarm/README.md) | A calm idle dice game: tap to roll, buy dice and upgrades, an auto-roller that also earns while away (8 h at most), goals, replant for seeds. |
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
 | Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Two players taking turns on one phone; full move rules, undo, rotate or face-to-face view. |

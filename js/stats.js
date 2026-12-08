@@ -317,6 +317,14 @@
     sums: [{ key: 'stars', label: 'Stars won' }, { key: 'hints', label: 'Hints used' }, { key: 'daily', label: 'Daily lots' }]
   });
 
+  // Pip Farm: an idle game with no end; one record per replant (a finished field): best field, seeds.
+  register({
+    id: 'pipfarm', name: 'Pip Farm', href: 'games/pipfarm/',
+    fields: [{ id: 'played', label: 'Replants' }],
+    best: 'score', levels: [{ id: 'all', label: 'Best field (pips)' }],
+    sums: [{ key: 'seeds', label: 'Seeds earned' }]
+  });
+
   register({
     id: 'letters', name: 'Letter Sums', href: 'games/letters/',
     fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Farm · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="pipfarm.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Farm</h1>
+    <span></span>
+  </header>
+  <main class="pf" id="pf">
+    <div class="top">
+      <div class="score big"><small>Pips</small><b id="pips">0</b></div>
+      <div class="score"><small>Bonus</small><b id="bonus">+0%</b></div>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="board-wrap" id="wrap">
+      <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap to roll every die."></div>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <div class="pn-row">
+          <button id="go" class="btn primary" type="button">Resume</button>
+          <button id="no" class="btn" type="button" hidden>Keep growing</button>
+        </div>
+      </div>
+    </div>
+    <button id="roll" class="btn primary roll no-zoom" type="button">Roll</button>
+    <div class="auto" id="auto" hidden><span class="auto-bar"><span id="auto-fill"></span></span><span id="auto-text"></span></div>
+    <p class="msg" id="msg">Tap the field to roll.</p>
+
+    <h2 class="sec">Shop</h2>
+    <div class="shop" id="shop"></div>
+
+    <section class="replant" aria-labelledby="rp-title">
+      <h2 class="sec" id="rp-title">Replant</h2>
+      <p id="rp-text"></p>
+      <button id="rp" class="btn wide" type="button" disabled>Replant</button>
+    </section>
+
+    <details class="goals" id="goals">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> Goals <span class="muted" id="goals-sum"></span></summary>
+      <ul id="goal-list"></ul>
+    </details>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Tap the field (or Roll) to roll every die. Each pip you see is a pip you earn.</p>
+        <p>Spend pips in the Shop: more dice, rich soil (each die pays more), weeding (1s roll again), twin rows (pairs pay double), a lucky 6 and an auto-roller.</p>
+        <p>The auto-roller rolls for you, even while the app is closed: up to 8 hours of rolls wait for you when you come back. Pause rests the farm: nothing grows then.</p>
+        <p>Goals add +5% to every roll, for good. Once a field has earned 100K pips you can replant: start again with one die, and get seeds. Each seed adds +10%, for good.</p>
+        <p class="muted">No rush and no reminders. Come back when you like.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: Space rolls, P pauses, Esc resumes.</p>
+  </main>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="pipfarm.js"></script>
+  <script src="pipfarm-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
