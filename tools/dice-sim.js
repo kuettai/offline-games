@@ -154,7 +154,8 @@ function mageDice(s) {
   const f = s.fight;
   const ci = (id) => s.gear.findIndex((g) => g.id === id);
   if (D.canReroll(s)) {
-    const low = f.dice.map((x, i) => (x.on < 0 && !x.stuck && x.v <= 1 ? i : -1)).filter((i) => i >= 0);
+    const lowV = D.has(s, 'restless') ? 2 : 1;   // v1.59.0 Restless Die: a 2 re-rolls to 1, 3 or 4 (2.7 on average)
+    const low = f.dice.map((x, i) => (x.on < 0 && !x.stuck && x.v <= lowV ? i : -1)).filter((i) => i >= 0);
     if (low.length) D.reroll(s, low);
   }
   for (let guard = 0; guard < 20 && s.phase === 'fight'; guard++) {
@@ -367,6 +368,7 @@ function bot(code, meta) {
   if (meta && meta.swap) s.botSwap = true;   // v1.39.0: may swap a weak card out for new gear (dropPick)
   if (meta && meta.glass) s.botGlass = true;  // v1.40.0: skip chest rooms and camp sleep (the Glass Heart challenge)
   if (meta && meta.path) s.botPath = meta.path;   // v1.56.0: always this weapon path
+  if (meta && meta.arts) s.arts = s.arts.concat(meta.arts.filter((a) => s.arts.indexOf(a) < 0));   // v1.59.0: artifacts held from the start (sims)
   const out = drive(s, { drops: {} });   // v1.39.0 drops: the cards the bot swapped out (id: times)
   return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps: out.camps, rests: out.rests, drops: out.drops, path: out.path || null, s };
 }

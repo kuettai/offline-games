@@ -522,6 +522,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **v1.56.1** fix (issue #13): the Dual Swords and Quick Shot previews (`D.preview`) show each real hit, from the hit
   event's `parts` (set by `D.place`): Triple Cut is `1 ×3 = 3`, an Edge or Keen hit `2 +1, 2, 2 = 7`, Weak said once,
   then any extra hit; the total is what `D.place` deals (before the foe's guard, as every preview). Was always `v ×2`.
+- **v1.59.0** Restless Die (`restless`, rules 3, every class: last in `D.ART_IDS3`, `D.AART_IDS3`, `D.MART_IDS3`,
+  `D.GART_IDS3`, APPEND ONLY; drawn like the other shared artifacts, from elites, bosses and keyed chests): a re-rolled
+  die never lands on the face it had. `D.restFace(u, sides, old, lo)` picks evenly from the faces lo..sides but old,
+  with u the roll's own seeded draw (same code, same face); lo is the Spare Die's `D.SPARE_MIN` and Heavy Dice's 2,
+  so with both artifacts a die lands 3+ and not on its old face (a d4: 3 -> 4, 4 -> 3). No face left (never with a
+  d4 or d6) returns null and the plain roll stays. Every re-roll: Re-roll and Lucky Roll (`D.reroll`), Lucky Coin,
+  Fresh Pull; not the turn's first roll, not the practice fight. Bot: holds it like any artifact; the Mage re-rolls
+  2s too while holding it. Sims: `meta.arts` adds artifacts at the start.
+  - Names checked: Fresh Toss (Fresh Pull and Long Toss are our paths), New Face (adding faces is the main idea of
+    dice-builder games) dropped; Restless Die: no game item found.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

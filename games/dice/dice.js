@@ -735,7 +735,10 @@
     wedge:    { name: 'Oak Wedge', text: 'Each foe\u2019s guard is ' + D.WEDGE + ' less.' },
     breaker:  { name: 'Trait Breaker', text: 'Each foe\u2019s first trait does not work.' },
     sly:      { name: 'Sly Die', text: 'Once a fight, tap a die to turn it to its top face (6, or 4 on a d4).' },
-    shell:    { name: 'Snail Shell', text: 'Up to ' + D.SHELL + ' block you did not use carries on to your next turn.' }
+    shell:    { name: 'Snail Shell', text: 'Up to ' + D.SHELL + ' block you did not use carries on to your next turn.' },
+    // v1.59.0 (rules 3, every class): see D.restFace. Design names Fresh Toss (Fresh Pull, Long Toss are ours) and New Face
+    // (adding faces is the main idea of dice-builder games) dropped.
+    restless: { name: 'Restless Die', text: 'A re-rolled die never lands on the number it had (a d4 has 3 left, a d6 5).' }
   };
   D.ARTS = ARTS;
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
@@ -758,6 +761,8 @@
   D.ARTS41 = ['steady', 'coal', 'bell', 'knot', 'wedge', 'breaker', 'sly', 'shell'];
   [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3].forEach(function (a) { a.push.apply(a, D.ARTS41); });
   D.MART_IDS3.push.apply(D.MART_IDS3, D.ARTS41.filter(function (id) { return id !== 'shell'; }));
+  // v1.59.0: the Restless Die, last in every rules 3 draw (APPEND ONLY).
+  [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3, D.MART_IDS3].forEach(function (a) { a.push('restless'); });
   // Guardian duds: picks no use to it. v1.32.0: Wolf Tooth works with the Grudge Mace and the Shove Shield (they deal damage).
   function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
@@ -1633,6 +1638,15 @@
     var f = s.fight;
     return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0) && f.dice.some(function (x) { return x.on < 0 && !x.stuck; });
   };
+  // v1.59.0 Restless Die: the face a re-rolled die lands on, drawn evenly from the faces lo..ss that are not old
+  // (lo: the Spare Die's 3, Heavy Dice's 2). u: the roll's own draw (0 .. 2^32), so the same code makes the same face.
+  // null: no face is left (none with a d4 or d6); the caller keeps the plain roll.
+  D.restFace = function (u, ss, old, lo) {
+    var ok = [];
+    for (var v = Math.max(1, Math.min(lo || 1, ss)); v <= ss; v++) if (v !== old) ok.push(v);
+    return ok.length ? ok[Math.floor(u / 4294967296 * ok.length)] : null;
+  };
+  function restless(s, u, ss, old, v, lo) { var r = has(s, 'restless') ? D.restFace(u, ss, old, lo) : null; return r == null ? v : r; }
   D.reroll = function (s, list) {
     var f = s.fight;
     if (!D.canReroll(s) || !list || !list.length) return null;
@@ -1643,10 +1657,13 @@
     var tr = !(f.rrLeft > 0);
     if (tr) { f.trr--; f.trrN = (f.trrN || 0) + 1; } else { f.rrLeft--; f.rrN++; }
     var out = list.map(function (d, j) {
-      var ss = dieSides(s, f.dice[d]), v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : tr ? D.rollT(s.seed, s.floor, s.at, f.turn, d, f.trrN, ss) : D.roll(s.seed, s.floor, s.at, f.turn, d, 100 + f.rrN, ss);
+      // u: the draw of D.rollT (stream 11) or D.roll (stream 7), kept for the Restless Die.
+      var ss = dieSides(s, f.dice[d]), u = mix(s.seed, tr ? 11 : 7, s.floor, s.at, f.turn, d, tr ? f.trrN : 100 + f.rrN);
+      var v = f.fixed ? f.fixedRe[j % f.fixedRe.length] : 1 + Math.floor(u / 4294967296 * ss);
       if (P(s, 'heavy') && !f.fixed) v = Math.min(ss, v + 1);
       if (has(s, 'spare')) v = Math.max(v, Math.min(ss, D.SPARE_MIN));   // v1.39.0 (#8) Spare Die
       var was = f.dice[d].v;
+      if (!f.fixed) v = restless(s, u, ss, was, v, Math.max(P(s, 'heavy') ? 2 : 1, has(s, 'spare') ? D.SPARE_MIN : 1));   // v1.59.0
       f.dice[d].v = v;
       return { d: d, from: was, v: v };
     });
@@ -1899,7 +1916,8 @@
     else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, Math.max(0, D.herbsHeal(cd, v, f.uses[c]) + T(s, 'herb') - cutAny(f))) });   // v1.32.0 Herbal (Mage tree)
     else if (id === 'coin') {
       f.rr++;
-      f.dice.push(mkDie(f.fixed ? ((v % 6) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 50 + f.rr, f.rr, dieSides(s, die)), dieSides(s, die), s, { from: d }));
+      var cs = dieSides(s, die), cu = mix(s.seed, 7, s.floor, s.at, f.turn, 50 + f.rr, f.rr);   // = D.roll; v1.59.0 Restless Die
+      f.dice.push(mkDie(f.fixed ? ((v % 6) + 1) : restless(s, cu, cs, v, 1 + Math.floor(cu / 4294967296 * cs), 1), cs, s, { from: d }));
       ev.push({ k: 'reroll', n: f.dice[f.dice.length - 1].v });
     } else if (id === 'stone') {
       f.dice.push(mkDie(Math.min(6, v + 1 + cd.add), dieSides(s, die), s, { from: d }));
@@ -2398,7 +2416,8 @@
       if (f.bkT !== f.turn) { f.bkT = f.turn; f.bkN = 0; }
       if (f.bkN < W(s, 'back12')) {
         f.bkN++; f.rr++;
-        var bs = dieSides(s, f.dice[d]), bv = f.fixed ? ((v % bs) + 1) : D.roll(s.seed, s.floor, s.at, f.turn, 60 + f.rr, f.rr, bs);
+        var bs = dieSides(s, f.dice[d]), bu = mix(s.seed, 7, s.floor, s.at, f.turn, 60 + f.rr, f.rr);   // = D.roll; v1.59.0 Restless Die
+        var bv = f.fixed ? ((v % bs) + 1) : restless(s, bu, bs, v, 1 + Math.floor(bu / 4294967296 * bs), 1);
         f.dice.push(mkDie(bv, bs, s, { from: d })); ev.push({ k: 'stepback', n: bv });
       }
     }

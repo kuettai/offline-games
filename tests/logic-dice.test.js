@@ -1779,7 +1779,8 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [1732413928, 2551527269], MF: [3519808009, 443835836], MR: [2475817926, 1542394267], MS: [3966926702, 3424010543] };   // v1.43.0: Ward is a quest item, no + at camps (v1.41.0: MO [1429153517, 218673716], MF [1189624364, 2116336487], MR [90920555, 4140168898], MS [1131018400, 469479733]). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
+const MAGE_PRINT = { MO: [1353989348, 2016000415], MF: [2574401699, 2047586804], MR: [3946227262, 2814159233], MS: [651161398, 738062397] };   // v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
+// v1.43.0: Ward is a quest item, no + at camps (v1.41.0: MO [1429153517, 218673716], MF [1189624364, 2116336487], MR [90920555, 4140168898], MS [1131018400, 469479733]). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
 const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
@@ -1851,7 +1852,7 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
   assert.equal(other, 0, 'only artifact picks can differ');
   assert.ok(same > 1000 && brace > 0, same + ' / ' + brace);
   // v1.33.0: rules 3 draws also add Pebble Pouch and Early Die after Brace.
-  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.slice(D.ART_IDS.length).join() === 'brace,pebble,early,' + D.ARTS41.join(), 'rules 1 and 2 draws unchanged');   // v1.41.0 + 8
+  assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.slice(D.ART_IDS.length).join() === 'brace,pebble,early,' + D.ARTS41.join() + ',restless', 'rules 1 and 2 draws unchanged');   // v1.41.0 + 8, v1.59.0 + 1
   void strip;
   // Mage codes: the numbers v1.26.0 makes, pinned.
   for (const p in MAGE_PRINT) assert.deepEqual([codePrint(D, p, [''], true), codePrint(D, p, ['2'], true)], MAGE_PRINT[p], 'R' + p + '-');
@@ -2413,7 +2414,8 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [4008255861, 3782486599], GS: [4008255861, 3782486599], GM: [1815050661, 3734927909], GB: [1815050661, 3734927909] };   // v1.43.0: Taunt is a quest item, no + at camps (v1.41.0: 771194665 / 4283523187, 3718668747 / 3170675973). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
+const GUARD_PRINT = { GT: [2828288643, 2402943235], GS: [2828288643, 2402943235], GM: [910128337, 3206525541], GB: [910128337, 3206525541] };   // v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
+// v1.43.0: Taunt is a quest item, no + at camps (v1.41.0: 771194665 / 4283523187, 3718668747 / 3170675973). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -4075,6 +4077,80 @@ test('v1.39.0 Spare Die (#8): a re-rolled die is never below 3, at level 5 too; 
   s.fight.trr = 1; assert.ok(D.reroll(s, [0, 1, 2, 3]).every((o) => o.v >= 3));
   assert.match(D.ARTS.spare.text, /never below 3/);
 });
+// ---- v1.59.0 Restless Die: a re-rolled die never lands on the face it had ----
+// Every die of fight 1 re-rolled on n codes of one class code (w), with arts; [from, to, sides] for each die.
+function restRolls(w, arts, n, tree) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const s = plain(D.newRun('R' + w + '-' + String(i).padStart(5, '0'))); s.arts = arts; D.enter(s, 0);
+    if (tree) { s.fight.rrLeft = 0; s.fight.trr = 1; } else s.fight.rrLeft = 1;
+    const list = s.fight.dice.map((x, k) => (x.stuck ? -1 : k)).filter((k) => k >= 0);
+    D.reroll(s, list).forEach((o) => out.push([o.from, o.v, D.dieSides(s, s.fight.dice[o.d])]));
+  }
+  return out;
+}
+test('v1.59.0 Restless Die: every class, many codes, a re-roll never keeps its face; without it, it does', () => {
+  assert.equal(D.ARTS.restless.name, 'Restless Die');
+  for (const pool of [D.ART_IDS3, D.AART_IDS3, D.MART_IDS3, D.GART_IDS3]) assert.equal(pool[pool.length - 1], 'restless', 'last in each rules 3 draw');
+  assert.ok(!D.ART_IDS.includes('restless') && !D.MART_IDS.includes('restless'), 'not in rules 1-2 draws');
+  for (const w of ['SN', 'ASN', 'MO', 'GT']) {
+    const r = restRolls(w, ['restless'], 150);
+    assert.ok(r.length > 400, w + ' ' + r.length);
+    assert.ok(r.every(([a, b]) => a !== b), w + ': never the same face');
+    assert.ok(r.every(([, b, ss]) => b >= 1 && b <= ss), w + ': a face of the die');
+    assert.ok(restRolls(w, [], 150).some(([a, b]) => a === b), w + ': without it, some land on their face');
+    assert.ok(restRolls(w, ['restless'], 60, true).every(([a, b]) => a !== b), w + ': the tree re-roll (Lucky Roll) too');
+  }
+  // Same code, same faces (seeded).
+  assert.deepEqual(restRolls('SN', ['restless'], 20), restRolls('SN', ['restless'], 20));
+});
+test('v1.59.0 Restless Die: a Mage d4 re-roll has 3 results, about evenly; a d6 has 5', () => {
+  const by = {};
+  for (const [a, b, ss] of restRolls('MO', ['restless'], 400)) { if (ss !== 4) continue; (by[a] = by[a] || {})[b] = (by[a][b] || 0) + 1; }
+  for (let a = 1; a <= 4; a++) {
+    const got = Object.keys(by[a]).map(Number).sort();
+    assert.deepEqual(got, [1, 2, 3, 4].filter((v) => v !== a), 'from ' + a + ': the 3 other faces');
+    const n = Object.values(by[a]), all = n.reduce((x, y) => x + y, 0);
+    assert.ok(n.every((k) => k > all / 3 * 0.6), 'from ' + a + ': even ' + JSON.stringify(by[a]));
+  }
+  const six = new Set(restRolls('SN', ['restless'], 200).filter(([a]) => a === 1).map(([, b]) => b));
+  assert.deepEqual([...six].sort(), [2, 3, 4, 5, 6]);
+});
+test('v1.59.0 Restless Die + Spare Die: only faces both allow (3+, not the old one); fallback keeps the plain roll', () => {
+  const r6 = restRolls('SN', ['spare', 'restless'], 200), r4 = restRolls('MO', ['spare', 'restless'], 300).filter((x) => x[2] === 4);
+  assert.ok(r6.every(([a, b]) => b >= 3 && a !== b), 'd6: 3-6, never the old face');
+  assert.deepEqual([...new Set(r6.filter(([a]) => a === 4).map(([, b]) => b))].sort(), [3, 5, 6], 'from 4: 3, 5 or 6');
+  assert.ok(r4.every(([a, b]) => b >= 3 && a !== b), 'd4: 3 or 4, never the old face');
+  assert.ok(r4.filter(([a]) => a === 3).every(([, b]) => b === 4) && r4.filter(([a]) => a === 4).every(([, b]) => b === 3), 'd4: 3 -> 4, 4 -> 3');
+  assert.deepEqual([...new Set(r4.filter(([a]) => a <= 2).map(([, b]) => b))].sort(), [3, 4], 'd4 from 1 or 2: 3 or 4');
+  // The pick itself: even over the faces left; none left gives null (the caller keeps the Spare Die's roll).
+  const U = 4294967296;
+  assert.deepEqual([0, 1, 2].map((k) => D.restFace(k / 3 * U + 1, 4, 2, 1)), [1, 3, 4]);
+  assert.deepEqual([0, 1, 2].map((k) => D.restFace(k / 3 * U + 1, 6, 5, 3)), [3, 4, 6], 'from 5 with the Spare Die: 3, 4 or 6');
+  assert.equal(D.restFace(0, 3, 3, 3), null, 'only the old face left: null');
+  assert.equal(D.restFace(0, 1, 1, 1), null);
+  assert.equal(D.restFace(0, 4, 4, 9), null, 'lo past the top: only the top face, the old one');
+});
+test('v1.59.0 Restless Die: Lucky Coin and Fresh Pull roll a new face too; the first roll of a turn is plain', () => {
+  let same = 0, n = 0;
+  for (let i = 0; i < 200; i++) {
+    for (const v of [1, 2, 3]) {
+      const s = fightAt('RSN-' + String(i).padStart(5, '0'), [v]); s.arts = ['restless']; s.gear = [{ id: 'coin', up: false }];
+      D.place(s, 0, 0); const nv = s.fight.dice[s.fight.dice.length - 1].v; n++; if (nv === v) same++;
+    }
+  }
+  assert.equal(same, 0, 'Lucky Coin: ' + n + ' rolls');
+  let pulls = 0;
+  for (let i = 0; i < 80; i++) for (const v of [1, 2]) {
+    const s = p144('short', 'B', true, [v]); s.seed = 1000 + i; s.arts = ['restless']; D.place(s, 0, 0);
+    if (s.fight.dice.length > 1) { pulls++; assert.notEqual(s.fight.dice[1].v, v, 'Fresh Pull'); }
+  }
+  assert.ok(pulls > 100, 'Fresh Pull ' + pulls);
+  // The turn's first roll is the code's own: the same dice with or without it.
+  const a = plain(D.newRun('RSN-00007')), b = plain(D.newRun('RSN-00007')); b.arts = ['restless'];
+  D.enter(a, 0); D.enter(b, 0);
+  assert.deepEqual(a.fight.dice, b.fight.dice);
+});
 test('v1.39.0 Dual Swords (#10): no Heavy Hilt; Dual Swords+ blocks 1 on a 1-3; Blade Fence and Cross Guard block 1 each', () => {
   assert.deepEqual(D.newRun('RDN-00001').arts, []);
   let s = fightAt('RDN-48213', [3]); s.gear[0] = { id: 'dual', up: true };
@@ -4318,7 +4394,7 @@ test('v1.41.0 artifacts: names, texts, every rules 3 draw (the Mage: no Snail Sh
     assert.equal(D.MART_IDS3.includes(id), id !== 'shell', 'Mage ' + id);
     assert.ok(!D.ART_IDS.includes(id) && !D.MART_IDS.includes(id), 'rules 1-2: ' + id);
   }
-  assert.equal(D.ART_IDS3.length, 23); assert.equal(new Set(D.ART_IDS3).size, 23);
+  assert.equal(D.ART_IDS3.length, 24); assert.equal(new Set(D.ART_IDS3).size, 24);   // v1.59.0 + Restless Die
   assert.deepEqual(D.WARDS, { weak: 'steady', clumsy: 'steady', freeze: 'coal', mute: 'bell', hex: 'bell' });
   assert.match(D.ARTS.shell.text, /Up to 3 block/); assert.match(D.ARTS.wedge.text, /1 less/);
   // A rules 3 code draws them in rewards.

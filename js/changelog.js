@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.58.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.59.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.59.0', date: '2026-12-08', items: [
+      'Pip Climb: a new artifact for every class, the Restless Die.',
+      'While you hold it, a die you roll again never lands on the number it had. A d4 has 3 numbers left.',
+      'With the Spare Die too, it lands on a 3 or more that is not its old number.'
+    ] },
     { version: 'v1.58.0', date: '2026-12-08', items: [
       'Dot Lanes: 10 levels a size now, not 30. We kept the hardest 10.',
       'Dot Lanes: your ticks stay on the levels that are still here.'
