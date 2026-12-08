@@ -21,10 +21,14 @@ It borrows the status row, tools, pause cover, How to play and dialogs from `css
 - **Drawing**: drag back to shorten a lane; press on a lane cell to cut it there and go on; tap a dot to
   start its lane again. A lane stops at its twin. A fast drag that skips cells takes side steps (the
   bigger gap first) and stops at the first cell it may not enter.
-- **Levels**: 30 per size, 5 × 5 (4-6 pairs), 6 × 6 (5-7), 7 × 7 (6-9), 8 × 8 (7-11), 9 × 9 (9-13), easiest
+- **Levels**: 10 per size, 5 × 5 (4-5 pairs), 6 × 6 (5-7), 7 × 7 (7-9), 8 × 8 (8-11), 9 × 9 (11-13), easiest
   first. Every level has exactly one answer. Prev / Next and the size menu pick a level; a solved level has
   a tick (`og.dotlanes.done.v1`). The size menu opens the last level played at that size, else the first
   not solved.
+- **Old saves** (before v1.58 there were 30 a size, ids `L0`-`L149`): `DotLanes.migrate()` runs once
+  (`lv: 2` in the settings marks it). Solved ticks and last-played levels keep only the 10 kept levels, under
+  their new numbers (`DotLanes.OLD[j]` is level j's old index). A game on a dropped level is cleared and the
+  size menu opens that size's first unsolved level, with a short note.
 - **One answer**: `DotLanes.solve()` counts answers (stops at 2). It grows lanes from either end, always the
   end with the fewest ways on, and drops a branch when an empty cell has fewer than two ways in, a pair's
   ends can no longer meet, or an empty area touches no pair at both ends. `tests/logic-dotlanes.test.js`
@@ -32,9 +36,9 @@ It borrows the status row, tools, pause cover, How to play and dialogs from `css
 - **Making a board**: `DotLanes.make(n, seed)` joins single cells into lanes end to end at random (shortest
   first) until there are the size's least pairs, then while `solve()` finds a second answer it cuts a lane
   in two where the answers differ (one more pair). Lanes are 3 cells or more. `tools/dotlanes-levels.js`
-  writes `dotlanes-levels.js` from it (60 boards per size, the 30 with the most solver steps). Each level is
+  writes `dotlanes-levels.js` from it (60 boards per size, the 10 with the most solver steps, the same boards as the hardest 10 of the old 30). Each level is
   a string of `n × n` letters: the answer, a letter per cell (a = pair 1), upper case on the dots
-  (9.2 KB for all 150). Rewriting the file changes what level numbers show (the test pins a hash).
+  (3.2 KB for all 50). Rewriting the file changes what level numbers show (the test pins a hash).
 - **Daily**: a 7 × 7 board made in the page from the local date (`D<yyyymmdd>`, FNV hash), about 20 ms.
   Do not change `mulberry32` or `make()`: the Daily would differ between versions (one is pinned).
 - **Hint** (H): the first pair (cycling with each hint) whose lane is not its answer lane gets it; lanes in
@@ -43,7 +47,7 @@ It borrows the status row, tools, pause cover, How to play and dialogs from `css
 - **Timer** (on by default; the Timer button hides it), Pause (also when hidden), save in `og.dotlanes.v1`
   (`{ id, label, daily, lanes, undo, elapsed, moves, hints, over, paused }`; `lanes[p]` is the cells of pair
   p's lane from the dot it started on), reopens paused; a broken save is dropped. Settings
-  `og.dotlanes.settings.v1` (`{ size, last: { <n>: level }, timer }`). Stats: played, solved, streak,
+  `og.dotlanes.settings.v1` (`{ size, last: { <n>: level }, timer, lv }`). Stats: played, solved, streak,
   best time per size (`s5` ... `s9`) and for the Daily (`daily`), hints used. Leaving a board with lines on
   it for another counts as a loss, as in the other puzzles.
 - Keys: arrows move the cursor; Space or Enter picks up the dot or lane cell under it, arrows then draw,
@@ -61,7 +65,7 @@ tools/dotlanes-levels.js  writes dotlanes-levels.js (not shipped)
 Run from the repo root.
 
 ```sh
-node --test tests/logic-dotlanes.test.js   # neighbours, solver vs brute force (300 boards), 150 levels one answer each + pin, make/daily seeding + pin, lane rules, fill check, hint, broken saves, size, daily timing
+node --test tests/logic-dotlanes.test.js   # neighbours, solver vs brute force (300 boards), 50 levels one answer each + pin, old saves move, make/daily seeding + pin, lane rules, fill check, hint, broken saves, size, daily timing
 # Dot Lanes: menu card (Categories), draw / shorten / cut / no crossing / restart, Undo, Reset, Hint, save + reload paused, pause, win + tick + Next, all joined with cells left, size menu, daily + ?daily, timer, keys, 390 + 320 fit, dark, 0 outside requests, offline:
 NODE_PATH=/path/to/node_modules E2E_PORT=8683 node tests/e2e-dotlanes.js <outDir> [shotsDir]
 ```

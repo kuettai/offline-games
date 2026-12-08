@@ -7,8 +7,8 @@ const path = require('node:path');
 const D = require('../games/dotlanes/dotlanes.js');
 
 const hash = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 10);
-// Pinned: the 150 levels and one Daily. Do not update them without meaning to change what players see.
-const LEVELS_PIN = 'd0728202f9';
+// Pinned: the 50 levels and one Daily. Do not update them without meaning to change what players see.
+const LEVELS_PIN = 'a875e89ef3';
 const DAILY_PIN = ['D20261208', 'ABbbbBCaddDECcadFfeeGadDfFegaAhHeeghHheeIghhhEIiG'];
 
 // Every way to fill the board, by brute force: pair after pair, every simple lane from
@@ -74,12 +74,12 @@ test('dotlanes: the solver agrees with brute force on 300 small boards (0, 1 or 
   assert.ok(seen[0] > 10 && seen[1] > 10 && seen[2] > 10, 'all three cases were tried: ' + JSON.stringify(seen));
 });
 
-test('dotlanes: 150 stored levels, 30 per size, each with one answer and lanes of 3+', () => {
+test('dotlanes: 50 stored levels, 10 per size, each with one answer and lanes of 3+', () => {
   const L = D.levels(), bands = D.bands();
-  assert.equal(L.length, 150);
-  for (const n of [5, 6, 7, 8, 9]) assert.equal(bands[n].length, 30, n + ' x ' + n);
+  assert.equal(L.length, 50);
+  for (const n of [5, 6, 7, 8, 9]) assert.equal(bands[n].length, 10, n + ' x ' + n);
   assert.deepEqual(Object.keys(bands).map(Number), [5, 6, 7, 8, 9]);
-  assert.equal(new Set(L).size, 150, 'no level twice');
+  assert.equal(new Set(L).size, 50, 'no level twice');
   L.forEach((s, i) => {
     const b = D.board('L' + i);
     assert.ok(b && b.k >= D.SIZES[b.n].min && b.k <= D.SIZES[b.n].max, `L${i}: ${b && b.k} pairs`);
@@ -96,6 +96,43 @@ test('dotlanes: 150 stored levels, 30 per size, each with one answer and lanes o
   assert.equal(hash(L.join(',')), LEVELS_PIN);
 });
 
+test('dotlanes: the 10 levels a size are the hardest 10 of the old 30, and old saves move', () => {
+  // tests/fixtures/dotlanes-levels-v1.js: the 150 levels shipped v1.50.0-v1.57.0.
+  const O = require('./fixtures/dotlanes-levels-v1.js'), L = D.levels();
+  assert.equal(O.length, 150);
+  assert.equal(D.OLD.length, 50);
+  L.forEach((s, j) => assert.equal(O[D.OLD[j]], s, 'level ' + j + ' is old level ' + D.OLD[j]));
+  for (let j = 0; j < 50; j++) assert.equal(Math.floor(D.OLD[j] / 30), Math.floor(j / 10), 'same size');
+  // Every old level runs through migrate; a kept one keeps its board and lanes.
+  const keep = D.OLD[3], lanes = solvedLanes(D.board('L3'));
+  let r = D.migrate({ size: 6, last: { 5: keep, 6: 31, 9: 'x' }, timer: false },
+    { L0: 1, ['L' + keep]: 1, L149: 1, L200: 1, D20261208: 1, junk: 1 },
+    { id: 'L' + keep, lanes, undo: [], elapsed: 5, moves: 3 });
+  assert.ok(r.changed);
+  assert.deepEqual(r.done, { L3: 1, L49: 1 }, 'ticks kept only on levels still here');
+  assert.deepEqual(r.set, { size: 6, last: { 5: 3 }, timer: false, lv: D.LEVELS_V });
+  assert.equal(r.game.id, 'L3');
+  assert.ok(D.valid(D.board(r.game.id), r.game.lanes), 'the game in progress loads on the same board');
+  assert.equal(r.gone, 0);
+  // A game on a dropped level is cleared; the size menu goes to its size.
+  r = D.migrate({ size: 5 }, {}, { id: 'L35', lanes: [], moves: 2 });
+  assert.equal(r.game, null);
+  assert.equal(r.gone, 6);
+  assert.equal(r.set.size, 6);
+  // A Daily in progress stays; broken saves do not throw.
+  const day = { id: 'D20261208', lanes: [] };
+  r = D.migrate(null, [1, 2], day);
+  assert.equal(r.game, day);
+  assert.deepEqual(r.done, {});
+  assert.equal(r.set.lv, D.LEVELS_V);
+  for (const bad of [null, 'x', 7, [], { id: 5 }, { id: 'L999' }, { id: null }]) D.migrate('x', 'y', bad);
+  // Only once: new saves are left alone.
+  const set = { lv: D.LEVELS_V, last: { 5: 9 } }, done = { L9: 1 }, game = { id: 'L45' };
+  r = D.migrate(set, done, game);
+  assert.ok(!r.changed);
+  assert.deepEqual([r.set, r.done, r.game], [set, done, game]);
+});
+
 test('dotlanes: make() is the same from the same seed, and the Daily follows the date', () => {
   for (const n of [5, 6, 7]) for (let s = 0; s < 5; s++) assert.equal(D.encode(D.make(n, s)), D.encode(D.make(n, s)));
   const b = D.board(DAILY_PIN[0]);
@@ -105,7 +142,7 @@ test('dotlanes: make() is the same from the same seed, and the Daily follows the
   assert.notEqual(D.encode(D.board('D20261209')), DAILY_PIN[1], 'the next day is another board');
   const r = D.solve(7, b.dots, 2);
   assert.ok(r.count === 1 && !r.capped);
-  assert.equal(D.board('L150'), null);
+  assert.equal(D.board('L50'), null);
   assert.equal(D.board('X1'), null);
   assert.equal(D.board('D2026'), null);
 });
@@ -148,7 +185,7 @@ test('dotlanes: drawing rules: grow, back up, cut, no crossing, no other dot, st
 
 test('dotlanes: win needs every pair joined AND every cell used', () => {
   let tried = 0;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 50; i++) {
     const b = D.board('L' + i), A = solvedLanes(b);
     assert.equal(D.progress(b, A).won, true);
     assert.equal(D.progress(b, D.emptyLanes(b)).joined, 0);
@@ -179,7 +216,7 @@ test('dotlanes: hint draws one right lane and cuts lanes in its way', () => {
   assert.equal(D.hint(b, lanes, 0), -1, 'no hint when every lane is right');
   // A lane drawn into pair 1's answer cells is cut back when pair 1 is hinted.
   let cut = 0;
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 50; i++) {
     const c = D.board('L' + i), nb = D.neighbours(c.n), isDot = (x) => c.dots.some((d) => d.includes(x));
     for (const dot of c.dots[1]) {
       const y = nb[dot].find((x) => c.answer[x] === 0 && !isDot(x));
@@ -228,7 +265,7 @@ test('dotlanes: the How to play board is a real 4 x 4 answer', () => {
 test('dotlanes: small files, and a Daily is quick to make', () => {
   const dir = path.join(__dirname, '..', 'games', 'dotlanes');
   const total = fs.readdirSync(dir).reduce((a, f) => a + fs.statSync(path.join(dir, f)).size, 0);
-  assert.ok(fs.statSync(path.join(dir, 'dotlanes-levels.js')).size < 12000, 'levels file under 12 KB');
+  assert.ok(fs.statSync(path.join(dir, 'dotlanes-levels.js')).size < 5000, 'levels file under 5 KB');
   assert.ok(total < 150000, 'game folder under 150 KB: ' + total);
   const t0 = Date.now();
   for (let d = 1; d <= 20; d++) D.board('D202701' + String(d).padStart(2, '0'));

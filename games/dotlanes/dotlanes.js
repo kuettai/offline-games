@@ -11,7 +11,7 @@
 // area no pair can fill). make() builds a random answer first (cells joined into
 // lanes), then keeps it only when solve() finds no second answer.
 //
-// The 150 levels are stored in dotlanes-levels.js (written by tools/dotlanes-levels.js
+// The 50 levels (10 a size) are stored in dotlanes-levels.js (written by tools/dotlanes-levels.js
 // from make()); the Daily is made here from the date. Do not change mulberry32,
 // make() or DAILY: today's board would change on some phones and not others.
 (function (root) {
@@ -355,6 +355,48 @@
   }
   function dailyId(date) { return 'D' + dateKey(date); }
 
+  // ---- old saves ----
+  // Before v1.58 there were 30 levels a size (150, ids L0-L149); now 10, the hardest 10
+  // of those 30. OLD[j] is the old index of level j (pinned in tests against the old list).
+  var OLD = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 49, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119,
+    140, 141, 142, 143, 144, 145, 146, 147, 148, 149];
+  var LEVELS_V = 2;
+  function oldId(id) {
+    var m = /^L(\d{1,3})$/.exec(String(id == null ? '' : id));
+    return m ? OLD.indexOf(+m[1]) : -2;   // new index, -1 gone, -2 not a level id
+  }
+  // Moves pre-v1.58 progress onto the new level numbers, once (set.lv marks it done).
+  // set: og.dotlanes.settings.v1, done: og.dotlanes.done.v1, game: og.dotlanes.v1 (any of
+  // them may be null or broken). Solved levels and "last played" keep only levels that are
+  // still here; a game on a level that is gone is dropped and its size picked instead.
+  // Returns { set, done, game, changed, gone } (gone: the size of a dropped game, else 0).
+  function migrate(set, done, game) {
+    set = set && typeof set === 'object' && !Array.isArray(set) ? set : {};
+    done = done && typeof done === 'object' && !Array.isArray(done) ? done : {};
+    var out = { set: set, done: done, game: game, changed: false, gone: 0 };
+    if (set.lv === LEVELS_V) return out;
+    out.changed = true;
+    var nd = {};
+    Object.keys(done).forEach(function (k) { var j = oldId(k); if (j >= 0 && done[k]) nd['L' + j] = 1; });
+    out.done = nd;
+    if (set.last && typeof set.last === 'object') {
+      var nl = {};
+      Object.keys(set.last).forEach(function (n) { var j = oldId('L' + set.last[n]); if (j >= 0) nl[n] = j; });
+      set.last = nl;
+    } else delete set.last;
+    if (game && typeof game === 'object' && /^L/.test(String(game.id))) {
+      var g = oldId(game.id), i = +String(game.id).slice(1);
+      if (g >= 0) game.id = 'L' + g;
+      else {
+        out.game = null;
+        if (i < 150) { out.gone = 5 + Math.floor(i / 30); set.size = out.gone; }
+      }
+    }
+    set.lv = LEVELS_V;
+    return out;
+  }
+
   // ---- play ----
   // lanes[p]: the cells of pair p's lane as drawn, starting on one of its dots ([] = none).
   // A lane is joined when it ends on the other dot.
@@ -493,6 +535,7 @@
     mulberry32: mulberry32, fnv: fnv, neighbours: neighbours, adjacent: adjacent,
     solve: solve, cover: cover, make: make, encode: encode, decode: decode, answerLane: answerLane,
     levels: function () { return LIST || []; }, bands: bands, board: board, dateKey: dateKey, dailyId: dailyId,
+    OLD: OLD, LEVELS_V: LEVELS_V, migrate: migrate,
     joined: joined, valid: valid, progress: progress, owner: owner, step: step, grab: grab, drag: drag,
     hint: hint, emptyLanes: emptyLanes
   };

@@ -25,13 +25,18 @@
 
   var S = null, B = null, cur = 0, pen = -1, before = null, pointer = null;
   var runningSince = 0, lastSaved = 0, toastTimer = 0;
-  var settings = readJSON(SET_KEY) || {};
-  var done = readJSON(DONE_KEY);
-  if (!done || typeof done !== 'object' || Array.isArray(done)) done = {};
   var BANDS = D.bands();
-
   function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } }
+  // Saves from before v1.58 (30 levels a size) move to the new numbers once.
+  var mig = D.migrate(readJSON(SET_KEY), readJSON(DONE_KEY), readJSON(KEY));
+  var settings = mig.set, done = mig.done;
+  if (mig.changed) {
+    writeJSON(SET_KEY, settings);
+    writeJSON(DONE_KEY, done);
+    if (mig.game) writeJSON(KEY, mig.game);
+    else if (mig.gone) { try { localStorage.removeItem(KEY); } catch (e) { /* blocked */ } }
+  }
   function fmt(ms) {
     var t = Math.floor(ms / 1000), m = Math.floor(t / 60), sec = t % 60;
     return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
@@ -492,5 +497,6 @@
   } else {
     var n0 = BANDS[settings.size] ? settings.size : 5;
     newGame('L' + levelFor(n0));
+    if (mig.gone) toast('Now 10 levels a size. Your old level is gone, so here is ' + label(B) + '.');
   }
 })();

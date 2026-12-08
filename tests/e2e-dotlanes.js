@@ -97,7 +97,7 @@ function check(ok, msg) {
   check(await page.locator('#board circle.dot').count() === 2 * b0.k, 'two dots a pair: ' + 2 * b0.k);
   check((await page.textContent('#board text.num')) === '1' && (await page.$$eval('#board text.num', (t) => t.map((x) => x.textContent))).includes(String(b0.k)),
     'every dot shows its pair number (not colour alone)');
-  check((await page.textContent('#lvl')).startsWith('Level 1 of 30') && (await page.textContent('#code')) === '5\u00d75 #1', 'Level 1 of 30, board 5x5 #1');
+  check((await page.textContent('#lvl')).startsWith('Level 1 of 10') && (await page.textContent('#code')) === '5\u00d75 #1', 'Level 1 of 10, board 5x5 #1');
   check((await note()) === 'Pairs 0 of ' + b0.k + ' \u00b7 Cells ' + Math.floor(2 * b0.k * 100 / 25) + '%', 'Pairs 0, cells = the dots: ' + await note());
   check((await page.textContent('#caption')).includes('Drag from a dot'), 'caption: drag from a dot');
 
@@ -174,7 +174,7 @@ function check(ok, msg) {
   check(await page.isDisabled('#undo') && await page.isDisabled('#hint'), 'a solved board: Undo and Hint are off');
   await page.click('#next');
   s = await save();
-  check(s.id === 'L1' && (await page.textContent('#lvl')).startsWith('Level 2 of 30'), 'Next opens level 2');
+  check(s.id === 'L1' && (await page.textContent('#lvl')).startsWith('Level 2 of 10'), 'Next opens level 2');
   await page.click('#prev');
   check((await save()).id === 'L0', 'Prev goes back to level 1');
 
@@ -188,7 +188,7 @@ function check(ok, msg) {
   // ---- every pair joined, cells left: no win ----
   // Find a level where lane 1 can go straight while its answer goes around: try them in order.
   let left = null;
-  for (let i = 0; i < 30 && !left; i++) {
+  for (let i = 0; i < 10 && !left; i++) {
     const b = D.board('L' + i);
     const lanes = D.emptyLanes(b);
     for (let p = 0; p < b.k; p++) lanes[p] = D.answerLane(b, p);
@@ -215,7 +215,7 @@ function check(ok, msg) {
   await page.selectOption('#size', '9');
   s = await save();
   const b9 = D.board(s.id);
-  check(b9.n === 9 && s.id === 'L120' && await page.locator('#board circle.dot').count() === 2 * b9.k, '9 x 9 opens level 121 (9 x 9 #1)');
+  check(b9.n === 9 && s.id === 'L40' && await page.locator('#board circle.dot').count() === 2 * b9.k, '9 x 9 opens level 41 (9 x 9 #1)');
   await page.screenshot({ path: path.join(SHOTS, 'nine-390.png'), fullPage: true });
 
   // ---- daily ----
@@ -257,7 +257,7 @@ function check(ok, msg) {
   // ---- fit: 390 and 320, every size, no pan ----
   for (const W of [390, 320]) {
     await page.setViewportSize({ width: W, height: W === 390 ? 844 : 640 });
-    for (const id of ['L0', 'L30', 'L60', 'L90', 'L120']) {
+    for (const id of ['L0', 'L10', 'L20', 'L30', 'L40']) {
       await open(id);
       const n = D.board(id).n;
       const f = await page.evaluate(() => {
@@ -275,10 +275,48 @@ function check(ok, msg) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => localStorage.setItem('og.theme.v1', 'dark'));
-  await open('L75');
-  for (let p = 0; p < 4; p++) await trace(7, D.answerLane(D.board('L75'), p));
+  await open('L25');
+  for (let p = 0; p < 4; p++) await trace(7, D.answerLane(D.board('L25'), p));
   await page.screenshot({ path: path.join(SHOTS, 'dark-390.png'), fullPage: true });
   await page.evaluate(() => localStorage.setItem('og.theme.v1', 'light'));
+
+  // ---- saves from before v1.58 (30 levels a size, ids L0-L149) ----
+  async function oldSaves(game, done, last) {
+    await page.goto(BASE + 'whatsnew/');
+    await page.evaluate(([g, d, l]) => {
+      localStorage.setItem('og.dotlanes.v1', JSON.stringify(g));
+      localStorage.setItem('og.dotlanes.done.v1', JSON.stringify(d));
+      localStorage.setItem('og.dotlanes.settings.v1', JSON.stringify({ size: 5, last: l, timer: true }));
+    }, [game, done, last]);
+    await page.goto(GAME);
+    await page.waitForSelector('#board circle.dot', { state: 'attached' });
+  }
+  const read = (k) => page.evaluate((x) => JSON.parse(localStorage.getItem(x)), k);
+  const errsBefore = errors.length;
+  // Old 6 x 6 #6 (L35) in progress: that level is gone, so 6 x 6 opens at its first unsolved level.
+  // Old L50 (6 x 6 #21) was dropped too; old L51 (6 x 6 #22) is now 6 x 6 #2 (L11) and stays solved.
+  await oldSaves({ id: 'L35', lanes: [[1, 2]], undo: [], elapsed: 9000, moves: 4, hints: 0, over: null, paused: true },
+    { L0: 1, L50: 1, L51: 1, L149: 1 }, { 5: 3, 6: 35 });
+  s = await save();
+  check(s.id === 'L10' && (await page.textContent('#code')) === '6\u00d76 #1' && (await page.textContent('#lvl')).startsWith('Level 1 of 10'),
+    'old save on a dropped level: 6 x 6 opens at level 1 of 10: ' + s.id);
+  check((await page.textContent('#status')).includes('10 levels'), 'a short note says why: ' + await page.textContent('#status'));
+  check(JSON.stringify(await read('og.dotlanes.done.v1')) === '{"L11":1,"L49":1}', 'old ticks kept only on kept levels, new numbers');
+  const set1 = await read('og.dotlanes.settings.v1');
+  check(set1.lv === D.LEVELS_V && set1.size === 6 && set1.last[6] === 10 && !(5 in set1.last), 'settings moved once (lv), last played mapped');
+  await page.click('#next');
+  check((await page.textContent('#lvl')).includes('\u2713'), '6 x 6 #2 (old #22) keeps its tick');
+  // Old 5 x 5 #24 (L23) in progress: kept as 5 x 5 #4 (L3), lines and time intact.
+  const b3 = D.board('L3'), keptLanes = D.emptyLanes(b3);
+  keptLanes[0] = D.answerLane(b3, 0);
+  await oldSaves({ id: 'L23', lanes: keptLanes, undo: [], elapsed: 61000, moves: 3, hints: 0, over: null, paused: true }, ['L1'], null);
+  s = await save();
+  check(s.id === 'L3' && JSON.stringify(s.lanes[0]) === JSON.stringify(keptLanes[0]) && s.elapsed >= 61000 && s.paused,
+    'old save on a kept level opens it under its new number with its lines, paused');
+  check((await page.textContent('#code')) === '5\u00d75 #4', 'labelled 5x5 #4');
+  check(JSON.stringify(await read('og.dotlanes.done.v1')) === '{}', 'a broken solved list (an array) loads as none');
+  check(errors.length === errsBefore, 'old saves: no page errors');
+  await page.click('#resume');
 
   // ---- how to play, Exit ----
   await open('L3');
