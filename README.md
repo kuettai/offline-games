@@ -44,6 +44,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Five Moves | Two players | [games/fivemoves/README.md](games/fivemoves/README.md) | A 5 × 5 board where five move cards say how pieces may move. |
 | Sea Battle | Two players | [games/seabattle/README.md](games/seabattle/README.md) | Hide your ships, pass the phone, take turns firing. |
 | Map Rivals | Two players | [games/kingdoms/README.md](games/kingdoms/README.md) | A small turn-based strategy game: grow cities, explore a fogged map, take the other capital. |
+| Mancala | Two players | [games/mancala/README.md](games/mancala/README.md) | Two rows of pits: sow seeds round the board, fill your store; two players on one phone, or vs the computer (Easy, Hard). |
 
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
@@ -321,8 +322,8 @@ The Sudoku combo rule and Sudoku Assist are in [games/sudoku/README.md](games/su
 
 ## Two-player games: one look
 
-Chinese Chess, Cup Cover, Five Moves, Sea Battle and Map Rivals are played by two
-people on one phone. The v1.11.0 games and Map Rivals share one player look:
+Chinese Chess, Cup Cover, Five Moves, Sea Battle, Map Rivals and Mancala are played by two
+people on one phone (Mancala can also be played vs the computer). The v1.11.0 games, Map Rivals and Mancala share one player look:
 **Player 1** is pencil blue with a **circle**, **Player 2** is the spot red
 with a **triangle** (never colour alone). A full-width **turn band** under the
 masthead says "Player 1’s turn" in the mover's colour, with their marker.

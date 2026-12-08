@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.51.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.52.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.52.0', date: '2026-12-08', items: [
+      'New game: Mancala (Two players). Sow seeds round the board to fill your store.',
+      'Last seed in your store: go again. Last seed in an empty pit on your side: take the seeds across.',
+      'Two players on one phone, face to face, or play the computer on Easy or Hard.',
+      'The seeds drop one pit at a time. Undo, pause, and your game is saved.'
+    ] },
     { version: 'v1.51.0', date: '2026-12-08', items: [
       'New game: Car Park (Quick play). Slide the cars and trucks to get the red car out.',
       'Drag a car along its line, or tap a car and then where it should go.',

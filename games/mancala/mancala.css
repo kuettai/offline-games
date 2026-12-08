@@ -1,0 +1,144 @@
+/* Mancala: a paper-and-ink sowing board. Two rows of six pits, a tall store at each end.
+   Player 1 = pencil blue + dot (bottom row, store on the right), Player 2 = the spot red + triangle (top row,
+   store on the left). Never colour alone: each side has its marker and name. */
+.p1 { --pc: var(--pencil); }
+.p2 { --pc: var(--spot); }
+.p0 { --pc: var(--fg); }
+
+.sow {
+  --board: min(calc(100vw - 16px), 520px);
+  --seed: #7a5a2e;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 6px 4px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.tools, .view, .who, .bot-turn, .howto { width: min(var(--board), 440px); }
+.howto { min-width: 0; }
+
+/* Turn band (same in all two-player games). */
+.band {
+  background: color-mix(in srgb, var(--pc, var(--fg)) 10%, var(--bg));
+  border-bottom: 3px solid var(--pc, var(--fg));
+  transition: background-color .18s ease-out, border-color .18s ease-out;
+}
+.band-in { max-width: 560px; margin: 0 auto; padding: 4px 12px; display: flex; align-items: center; gap: 8px; }
+.turn { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1; min-height: 44px; flex-wrap: wrap;
+  font-family: var(--serif); font-weight: 700; font-size: 1.25rem; color: var(--fg); }
+.turn .txt { color: color-mix(in srgb, var(--pc) 70%, var(--fg)); }
+.turn .over { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); flex-basis: 100%; margin-top: -6px; }
+.turn .over:empty { display: none; }
+.mark { width: 18px; height: 18px; flex: none; fill: var(--pc); }
+.band.ftf .turn { transform: rotate(180deg); }
+.bot-turn { display: none; padding: 0 4px; min-height: 36px; font-size: 1.05rem; }
+.ftf .bot-turn { display: flex; }
+.pause-btn { min-width: 52px; min-height: 44px; padding: 0; flex: none; }
+.pause-btn .ic { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .band { transition: none; } }
+
+/* Whose row: the name and marker above (Player 2) and below (Player 1) the board. */
+.who { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0 6px; min-height: 26px;
+  font-family: var(--serif); font-weight: 700; font-size: .95rem; color: var(--muted); }
+.who .mark { width: 14px; height: 14px; }
+.who.on { color: color-mix(in srgb, var(--pc) 75%, var(--fg)); }
+.who.top { justify-content: flex-end; }
+.ftf .who.top { transform: rotate(180deg); justify-content: flex-start; }
+
+/* Board: an ink frame; pits are tall ovals, stores taller. */
+.board-wrap { position: relative; width: var(--board); }
+.board {
+  --gap: 3px;
+  display: grid; grid-template-columns: 11% repeat(6, 1fr) 11%; grid-template-rows: repeat(2, minmax(64px, calc(var(--board) * .2)));
+  gap: var(--gap); padding: 5px 4px; width: 100%;
+  background: var(--card); border: 3px solid var(--fg); border-radius: 18px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.pit, .store {
+  position: relative; min-width: 0; min-height: 0; margin: 0; padding: 0; color: inherit; font: inherit;
+  background: color-mix(in srgb, var(--fg) 7%, var(--card));
+  border: 2px solid color-mix(in srgb, var(--pc) 45%, var(--line));
+  border-radius: 999px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .16);
+  -webkit-tap-highlight-color: transparent;
+}
+.pit { cursor: default; }
+.pit.can { cursor: pointer; border-color: var(--pc); border-width: 3px; }
+.pit:focus-visible { outline: 3px solid var(--pencil); outline-offset: 1px; }
+.store { border-radius: 999px; border-color: var(--pc); }
+.sd { position: absolute; left: 14%; right: 14%; top: 14%; bottom: 24%; pointer-events: none; }
+.store .sd { top: 10%; bottom: 18%; }
+.sd i {
+  position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+  background: var(--seed); box-shadow: inset -1px -1px 0 rgba(0, 0, 0, .25);
+}
+.cnt {
+  position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; pointer-events: none;
+  font-weight: 700; font-size: .85rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--fg);
+}
+.store .cnt { bottom: 8px; font-family: var(--serif); font-size: 1.15rem; color: color-mix(in srgb, var(--pc) 75%, var(--fg)); }
+/* Top row: the number at the top edge, nearest Player 2; upside down face-to-face. */
+.pit.p2 .cnt { bottom: auto; top: 4px; }
+.pit.p2 .sd { top: 24%; bottom: 14%; }
+.ftf .pit.p2 .cnt, .ftf .store.p2 .cnt { transform: rotate(180deg); }
+.ftf .store.p2 .cnt { bottom: auto; top: 8px; }
+
+/* Sowing: the pit that was picked (dashed), the one a seed just fell in (wash + small hop), seeds taken (spot wash). */
+.pit.from { border-style: dashed; }
+.drop { background: var(--accent-soft); animation: sow-hop .17s ease-out; }
+.took { background: color-mix(in srgb, var(--spot) 18%, var(--card)); }
+.pit.last { box-shadow: inset 0 2px 4px rgba(0, 0, 0, .16), 0 0 0 2px var(--card), 0 0 0 4px var(--muted); }
+@keyframes sow-hop { 0% { transform: scale(1); } 45% { transform: scale(1.07); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .drop { animation: none; } }
+
+.panel-ov {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+}
+.panel-ov[hidden] { display: none; }
+.panel-ov h2 { margin: 0; padding-bottom: 6px; font-family: var(--serif); font-size: 1.8rem; border-bottom: 3px double var(--fg); }
+.panel-ov p { margin: 0; color: var(--muted); max-width: 28ch; }
+.panel-ov .btn { min-width: 150px; min-height: 52px; font-size: 1.05rem; }
+
+.tools, .view { display: flex; gap: 6px; padding: 0 4px; }
+.tools .btn, .view .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: .9rem; white-space: nowrap; }
+.view .btn { font-size: .85rem; min-height: 40px; }
+.view[hidden] { display: none; }
+#m-hard { flex: 0 0 auto; }
+
+#ov-title { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#ov-title .mark { width: 22px; height: 22px; }
+#ov-title.p1, #ov-title.p2 { color: color-mix(in srgb, var(--pc) 70%, var(--fg)); }
+
+/* How to play (same look as the other games' panel). */
+.howto { padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 4px; }
+.howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .ic { transition: transform .12s ease-out; }
+.howto[open] summary .ic { transform: rotate(90deg); }
+.howto summary:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.howto-body { padding: 0 0 12px; }
+.howto-body p { margin: 0 0 6px; font-size: .9rem; line-height: 1.4; color: var(--fg); max-width: 60ch; }
+.howto-body p.muted { color: var(--muted); }
+
+/* Dark: js/theme.js sets data-theme on <html>. */
+:root[data-theme="dark"] .sow { --seed: #d9b27a; }
+:root[data-theme="dark"] .pit, :root[data-theme="dark"] .store { box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); }
+
+/* Forced colours (Windows High Contrast): system colours; the markers and names still tell players apart. */
+@media (forced-colors: active) {
+  .pit, .store { border-color: CanvasText; background: Canvas; }
+  .pit.can { border-color: LinkText; }
+  .sd i { background: CanvasText; }
+  .mark { fill: CanvasText; }
+  .drop, .took { outline: 3px solid Highlight; outline-offset: -5px; }
+  .band { border-bottom-color: CanvasText; }
+}
+
+@media (max-width: 430px) { .tools .btn .ic { display: none; } }
+@media (max-width: 360px) {
+  .turn { font-size: 1.1rem; }
+  .board { --gap: 2px; padding: 4px 3px; }
+  .sd i { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+  .cnt { font-size: .8rem; }
+  .view .btn { font-size: .8rem; padding-left: 4px; padding-right: 4px; }
+}

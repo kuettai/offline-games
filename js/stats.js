@@ -266,6 +266,14 @@
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'draws', label: 'Draws' },
       { key: 'turns', label: 'Turns played' }, { key: 'capital', label: 'Wins by taking the capital' }]
   });
+  // Mancala: score = the most seeds in a store (two players: the winner's; vs computer: yours).
+  register({
+    id: 'mancala', name: 'Mancala', href: 'games/mancala/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'two', label: 'Most seeds, two players' }, { id: 'easy', label: 'Most seeds vs Easy' }, { id: 'hard', label: 'Most seeds vs Hard' }],
+    sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'cpuWin', label: 'Wins vs the computer' },
+      { key: 'cpuLoss', label: 'Losses vs the computer' }, { key: 'draws', label: 'Draws' }]
+  });
   // Pip Climb: a run won = the Bone King beaten; best score over all runs.
   register({
     id: 'dice', name: 'Pip Climb', href: 'games/dice/',
