@@ -284,6 +284,13 @@
     levels: [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }],
     sums: [{ key: 'hints', label: 'Hints used' }]
   });
+  // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
+  register({
+    id: 'target', name: 'Target Sums', href: 'games/target/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'l1', label: 'Easy' }, { id: 'l2', label: 'Hard' }],
+    sums: [{ key: 'gaveup', label: 'Answers shown' }]
+  });
   // Hidden Sums: one game in the menu, two entries here so Division and
   // Multiplication keep their own counts, streaks and best times.
   var HIDDEN_LEVELS = [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }];

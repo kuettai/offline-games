@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Target Sums · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="target.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Target Sums</h1>
+    <select id="level" class="btn end" aria-label="Level">
+      <option value="1">Easy</option>
+      <option value="2">Hard</option>
+    </select>
+  </header>
+  <main class="target">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="counts" class="counts">Closest: &ndash;</span>
+    </div>
+    <div class="play-wrap">
+      <div class="play">
+        <div class="goal"><span class="goal-lbl">Make</span><b id="goal" class="goal-n">&ndash;</b></div>
+        <div id="tiles" class="tiles no-zoom" role="group" aria-label="Numbers"></div>
+        <div id="ops" class="ops no-zoom" role="group" aria-label="Sign">
+          <button class="btn op" type="button" data-op="+" aria-label="plus" aria-pressed="false">+</button>
+          <button class="btn op" type="button" data-op="-" aria-label="minus" aria-pressed="false">&minus;</button>
+          <button class="btn op" type="button" data-op="*" aria-label="times" aria-pressed="false">&times;</button>
+          <button class="btn op" type="button" data-op="/" aria-label="divide" aria-pressed="false">&divide;</button>
+        </div>
+      </div>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Puzzle</dt><dd id="pz-code" class="code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <ol id="lines" class="lines" aria-label="Your steps"></ol>
+    <p id="hint-text" class="hint-text" aria-live="polite">Tap a number, a sign, then another number.</p>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back the last step (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="reset" class="btn" type="button" title="Back to the six numbers (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Reset</button>
+      <button id="giveup" class="btn" type="button" title="Give up and see an answer">Show answer</button>
+    </div>
+    <div class="tools tools-4">
+      <button id="daily" class="btn" type="button" title="Today's puzzle, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="enter" class="btn" type="button" title="Play a puzzle code">Enter #</button>
+      <button id="share" class="btn" type="button" title="Share this puzzle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
+      <button id="new" class="btn" type="button">New</button>
+    </div>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div>
+          <p>Make the big number at the top from the six numbers below.</p>
+          <p>Tap a number, a sign (+ &minus; &times; &divide;), then another number. The two become one new number. Keep going until one of your numbers is the target.</p>
+          <p>Each number is used once. Only whole numbers above 0: take the smaller from the bigger, and divide only when it goes in exactly. You do not have to use all six.</p>
+          <p class="muted">Easy: two big numbers, targets 100 to 399. Hard: one big number, targets 250 to 999, and no quick answer. Every puzzle has an answer. Stuck? Show answer gives one and your closest try.</p>
+        </div>
+      </div>
+    </details>
+    <p class="hint">Keys: 1&ndash;6 pick a number, + &minus; * / pick a sign, U undo, R reset, P pause, Esc resume.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Made it!</h2>
+      <p id="ov-text"></p>
+      <ol id="ov-lines" class="lines ov-lines" aria-label="Answer"></ol>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Closest</dt><dd id="ov-closest"></dd>
+        <dt>Puzzle</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter puzzle #</h2>
+      <p>Type the code your friend sees, like <b class="code">H-01234</b>.</p>
+      <label class="sr-only" for="code-input">Puzzle code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="H-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="target.js"></script>
+  <script src="target-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

@@ -23,6 +23,7 @@ The menu shows them in these groups (`GROUPS` in `js/menu.js`).
 | Nonogram | Picture puzzles | [games/nonogram/README.md](games/nonogram/README.md) | Paint the hidden picture from row and column clues; 80 of our own pictures plus endless random patterns, 5 × 5 to 15 × 15. |
 | Hidden Sums | Maths puzzles | [games/hidden/README.md](games/hidden/README.md) | Fill in a long division or multiplication. |
 | Letter Sums | Maths puzzles | [games/letters/README.md](games/letters/README.md) | Crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist. |
+| Target Sums | Maths puzzles | [games/target/README.md](games/target/README.md) | Six numbers, one target: combine them with + − × ÷ to hit it exactly; Easy and Hard, codes, daily, show answer. |
 | Word | Word | [games/word/README.md](games/word/README.md) | Find a five-letter word in six tries; word codes, daily word, hard mode, share. |
 | Middle Letter | Word | [games/hive/README.md](games/hive/README.md) | Make words from seven letters, always using the centre one; ranks, hints. |
 | Codewords | Word | [games/codewords/README.md](games/codewords/README.md) | A crossword with no clues: each number is one letter; 9 × 9 to 13 × 13. |

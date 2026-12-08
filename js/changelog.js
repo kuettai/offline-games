@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.43.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.44.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.44.0', date: '2026-12-08', items: [
+      'New game: Target Sums. Six numbers, one target from 100 to 999.',
+      'Tap a number, a sign, then another number to make a new one. Hit the target exactly.',
+      'Easy and Hard, puzzle codes and a Daily. Every puzzle has an answer.',
+      'Stuck? Show answer gives your closest try and one way to do it.'
+    ] },
     { version: 'v1.43.0', date: '2026-12-08', items: [
       'Pip Climb class quests: the Archer\u2019s Trap, the Mage\u2019s Ward and the Guardian\u2019s Taunt each have a quest now.',
       'Pip Climb Archer: hold the Trap and win 10 battles for Knotted Arrow. Your first bow shot each turn leaves the foe Weak 1.',
