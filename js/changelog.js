@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.39.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.40.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.40.0', date: '2026-12-08', items: [
+      'Pip Climb: every floor has its own map now. The middle rows have 2 or 3 rooms, and the ways split and meet.',
+      'Pip Climb: the same code still makes the same maps. Every way up is still 5 rooms.',
+      'Pip Climb: a run saved on the old map starts its floor again, with all you had.'
+    ] },
     { version: 'v1.39.0', date: '2026-12-08', items: [
       'Pip Climb quests: hold the Torch and win 8 battles: your weapon is Lit (each use: Burn 1). Fire Sword: the Ember Fan, for Bellows Mastery.',
       'Pip Climb: the Torch takes 5\u20136 and burns 3. Spare Die: a re-rolled die is never below 3.',

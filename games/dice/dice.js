@@ -830,46 +830,111 @@
   }
 
   // ---- floor map ----
-  // The same shape on every floor (start, 2, 3, 2, boss); the rooms in it come from the seed.
-  D.NODES = [[150, 300], [80, 235], [220, 235], [55, 165], [150, 165], [245, 165], [95, 95], [205, 95], [150, 30]];
-  D.ROWS = [[0], [1, 2], [3, 4, 5], [6, 7], [8]];
-  D.EDGES = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4], [2, 5], [3, 6], [4, 6], [4, 7], [5, 7], [6, 8], [7, 8]];
-  D.BOSS_NODE = 8;
-  D.next = function (node) {
-    return D.EDGES.filter(function (e) { return e[0] === node; }).map(function (e) { return e[1]; });
+  // v1.40.0: a branching map on every floor, from the seed (Slay the Spire style). Always 5 rows:
+  // row 0 the start (1 room, a fight), rows 1-3 have 2 or 3 rooms each, row 4 the boss (1 room).
+  // Every way up is 5 rooms. Room ids go row by row, left to right: 0 is the start, the boss the last.
+  // Links: the start to every row 1 room, every row 3 room to the boss. Between middle rows each room
+  // links to 1 or 2 rooms of the next row, straight ahead or one step to the side (by drawn place,
+  // rows centred), lines never cross, every room has a way in: 243 shapes. A shape whose middle rows
+  // fall into two lanes that never meet is drawn again (185 shapes are left).
+  D.MAP_V = 2;              // s.mapV: the map a save was made on (none: the v1.39 diamond)
+  D.MAP_W = 300;            // the map's drawing box (index.html viewBox 0 0 300 340)
+  D.ROW_Y = [300, 235, 165, 95, 30];
+  D.ROW_GAP = { 1: 0, 2: 130, 3: 95 };   // room spacing in a row of 1, 2, 3 rooms
+  D.MAP_BATTLES = 3;        // some way up has this many battles (floorMap)
+  // Every legal link set from a row of x rooms to a row of y rooms: [[i, j], ...] (i in the row below).
+  function linkSets(x, y) {
+    var px = function (i, k) { return i - (k - 1) / 2; }, cand = [], out = [];
+    for (var i = 0; i < x; i++) for (var j = 0; j < y; j++) if (Math.abs(px(i, x) - px(j, y)) <= 1.5) cand.push([i, j]);
+    for (var mask = 1; mask < (1 << cand.length); mask++) {
+      var e = cand.filter(function (_, k) { return (mask >> k) & 1; }), od = [], id = [], ok = true;
+      e.forEach(function (l) { od[l[0]] = (od[l[0]] || 0) + 1; id[l[1]] = (id[l[1]] || 0) + 1; });
+      for (i = 0; i < x; i++) if (!(od[i] >= 1 && od[i] <= 2)) ok = false;
+      for (j = 0; j < y; j++) if (!(id[j] >= 1)) ok = false;
+      e.forEach(function (p) { e.forEach(function (q) { if (p[0] < q[0] && p[1] > q[1]) ok = false; }); });
+      if (ok) out.push(e);
+    }
+    return out;
+  }
+  D.LINKS = { 22: linkSets(2, 2), 23: linkSets(2, 3), 32: linkSets(3, 2), 33: linkSets(3, 3) };   // 3, 3, 5, 10
+  // True if rows 1-3 are one piece: no two lanes that never meet.
+  function oneLane(rows, edges) {
+    var mid = rows[1].concat(rows[2], rows[3]), up = {};
+    mid.forEach(function (n) { up[n] = n; });
+    var f = function (n) { while (up[n] !== n) n = up[n]; return n; };
+    edges.forEach(function (e) { if (up[e[0]] != null && up[e[1]] != null) up[f(e[0])] = f(e[1]); });
+    return mid.every(function (n) { return f(n) === f(mid[0]); });
+  }
+  D.oneLane = oneLane;
+  // { rows: [[ids]] x5, edges: [[from, to]], boss: id, pos: [[x, y]] by id }. Same seed and floor, same shape.
+  D.floorShape = function (seed, floor) {
+    var r = stream(mix(seed, 15, floor)), rows, edges;
+    for (var tries = 0; tries < 60; tries++) {
+      var size = [1, r() < 0.5 ? 2 : 3, r() < 0.5 ? 2 : 3, r() < 0.5 ? 2 : 3, 1], id = 0, last = tries === 59;
+      if (last) size = [1, 2, 3, 2, 1];   // shortcut: never seen (a split 60 times running); the old diamond
+      rows = size.map(function (k) { var row = []; for (var i = 0; i < k; i++) row.push(id++); return row; });
+      edges = [];
+      rows[1].forEach(function (n) { edges.push([0, n]); });
+      for (var row = 1; row <= 2; row++) {
+        var sets = D.LINKS[size[row] * 10 + size[row + 1]], set = last ? sets[sets.length - 1] : sets[Math.floor(r() * sets.length)];
+        set.forEach(function (l) { edges.push([rows[row][l[0]], rows[row + 1][l[1]]]); });
+      }
+      rows[3].forEach(function (n) { edges.push([n, rows[4][0]]); });
+      if (oneLane(rows, edges)) break;
+    }
+    edges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var pos = [];
+    rows.forEach(function (ids, k) {
+      ids.forEach(function (n, i) { pos[n] = [D.MAP_W / 2 + (i - (ids.length - 1) / 2) * D.ROW_GAP[ids.length], D.ROW_Y[k]]; });
+    });
+    return { rows: rows, edges: edges, boss: rows[4][0], pos: pos };
+  };
+  // The rooms a link leads to from room `node` of map m (a floorMap or floorShape).
+  D.next = function (m, node) {
+    return m.edges.filter(function (e) { return e[0] === node; }).map(function (e) { return e[1]; });
+  };
+  // The rooms that link into room `node`.
+  D.prev = function (m, node) {
+    return m.edges.filter(function (e) { return e[1] === node; }).map(function (e) { return e[0]; });
   };
 
-  // { types: [9], foes: [9] (foe id or null), starts: foe offsets [9], keys: [9] (a foe carries a key) }
+  // { rows, edges, boss, pos (floorShape), types, foes (foe id or null), starts (foe offsets), keys (a foe carries a key) }, by room id.
   // Types: fight, elite (one a floor, in row 2 or 3), chest (needs a key), rest, boss.
   D.floorMap = function (seed, floor, level) {
+    var sh = D.floorShape(seed, floor), N = sh.boss + 1;
     var r = stream(mix(seed, 1, floor)), types = [], foes = [], starts = [], keys = [];
     function pickType(row) {
       var x = r();
       if (row === 1) return x < 0.6 ? 'fight' : 'chest';
       return x < 0.5 ? 'fight' : x < 0.75 ? 'chest' : 'rest';
     }
-    types[0] = 'fight';
-    for (var row = 1; row <= 3; row++) {
-      var ids = D.ROWS[row];
-      for (var tries = 0; tries < 50; tries++) {
-        var t = ids.map(function () { return pickType(row); });
-        var fights = t.filter(function (x) { return x === 'fight'; }).length;
-        var rests = t.filter(function (x) { return x === 'rest'; }).length;
-        if (fights < 1) continue;
-        if (row === 2 && rests > 1) continue;
-        if (row === 3 && rests < 1) continue;
-        break;
+    // v1.40.0: drawn again until some way up has D.MAP_BATTLES battles (the start fight counts), so the
+    // boss door (D.GATE, 3 at most) always fits. A fixed number, not D.GATE: the map never moves with the door.
+    for (var pass = 0; pass < 20; pass++) {
+      types = ['fight'];
+      for (var row = 1; row <= 3; row++) {
+        var ids = sh.rows[row];
+        for (var tries = 0; tries < 50; tries++) {
+          var t = ids.map(function () { return pickType(row); });
+          var fights = t.filter(function (x) { return x === 'fight'; }).length;
+          var rests = t.filter(function (x) { return x === 'rest'; }).length;
+          if (fights < 1) continue;
+          if (row === 2 && rests > 1) continue;
+          if (row === 3 && rests < 1) continue;
+          break;
+        }
+        if (tries === 50) t = ids.map(function (_, i) { return i === 0 ? 'fight' : row === 3 ? 'rest' : 'chest'; });
+        ids.forEach(function (id, i) { types[id] = t[i]; });
       }
-      if (tries === 50) t = ids.map(function (_, i) { return i === 0 ? 'fight' : row === 3 ? 'rest' : 'chest'; });
-      ids.forEach(function (id, i) { types[id] = t[i]; });
+      types[sh.boss] = 'boss';
+      if (mostFrom({ edges: sh.edges, boss: sh.boss, types: types }, 0) >= D.MAP_BATTLES) break;
     }
-    types[8] = 'boss';
-    // One elite a floor: a fight or chest in row 2 or 3 turns into it (never a rest).
-    var can = [3, 4, 5, 6, 7].filter(function (n) { return types[n] !== 'rest'; });
+    // One elite a floor: a fight or chest in row 2 or 3 turns into it (never a rest; row 2 always has a fight).
+    var can = sh.rows[2].concat(sh.rows[3]).filter(function (n) { return types[n] !== 'rest'; });
     types[can[Math.floor(r() * can.length)]] = 'elite';
     // Level 4+: one more elite (rules level, so Zen is as Normal).
     if ((level || 0) >= 4 && level !== D.ZEN) {
-      can = [1, 2, 3, 4, 5, 6, 7].filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
+      can = sh.rows[1].concat(sh.rows[2], sh.rows[3]).filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
       if (can.length) types[can[Math.floor(r() * can.length)]] = 'elite';
     }
     // Foes: the floor's four in a seeded order, round and round; the start room gets the
@@ -877,15 +942,15 @@
     var pool = D.FLOOR_FOES[floor - 1].slice();
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp; }
     var k = 0;
-    for (var n = 0; n < 9; n++) {
+    for (var n = 0; n < N; n++) {
       if (types[n] === 'fight' || types[n] === 'elite') foes[n] = pool[k++ % pool.length];
       else if (types[n] === 'boss') foes[n] = D.BOSSES[floor - 1];
       else foes[n] = null;
       starts[n] = foes[n] ? Math.floor(r() * FOES[foes[n]].moves.length) : 0;
     }
     // Keys: an elite always carries one, a fight 2 times in 5, a boss never.
-    for (n = 0; n < 9; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < 0.4);
-    return { types: types, foes: foes, starts: starts, keys: keys };
+    for (n = 0; n < N; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < 0.4);
+    return { rows: sh.rows, edges: sh.edges, boss: sh.boss, pos: sh.pos, types: types, foes: foes, starts: starts, keys: keys };
   };
 
   // ---- a run ----
@@ -906,7 +971,7 @@
     var k = D.cls(c.cls), kit = (D.weapon(c.weapon).kit || k.kit).slice();   // v1.30.0: a Mage's kit comes with its well
     var run = {
       v: D.SAVE_V, code: c.code, seed: c.seed, daily: c.daily, level: c.level, cls: c.cls, weapon: c.weapon, rules: c.rules,
-      floor: 1, at: -1, path: [[]], phase: 'map',
+      floor: 1, at: -1, path: [[]], phase: 'map', mapV: D.MAP_V,   // v1.40.0: branching maps (D.floorShape)
       hp: k.hp, maxHp: k.hp, dice: k.dice || D.START_DICE,   // v1.25.0: 4 dice at every level (level 3 was 3 dice); v1.30.0 the Mage 5
       ds: dsOf(k.dice || D.START_DICE, k.sides || 6),          // v1.33.0: the sides of each die (a d4 reward, pacts)
       // v1.39.0 (#10): no Heavy Hilt curse on Dual Swords (the swords block 1 less instead).
@@ -927,6 +992,8 @@
     return run;
   };
   D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level); };
+  // v1.40.0: true in the floor's boss room (its id differs per floor).
+  D.atBoss = function (s) { return s.at >= 0 && s.at === D.mapOf(s).boss; };
   function dsOf(n, sides) { var a = []; for (var i = 0; i < n; i++) a.push(sides); return a; }
   // v1.33.0: the sides of each die the run rolls (s.ds; an old save: s.dice of the class's sides).
   D.diceSides = function (s) {
@@ -988,9 +1055,9 @@
   function isBattle(t) { return t === 'fight' || t === 'elite'; }
   // Most battles on a way up from room n (n counted, the boss not).
   function mostFrom(m, n) {
-    if (n === D.BOSS_NODE) return 0;
+    if (n === m.boss) return 0;
     var best = 0;
-    D.next(n).forEach(function (x) { best = Math.max(best, mostFrom(m, x)); });
+    D.next(m, n).forEach(function (x) { best = Math.max(best, mostFrom(m, x)); });
     return (isBattle(m.types[n]) ? 1 : 0) + best;
   }
   D.mostFrom = mostFrom;
@@ -1005,14 +1072,14 @@
   // '' or why next room n is shut now.
   function shutWhy(s, m, n) {
     var left = D.gateLeft(s, m);
-    if (n === D.BOSS_NODE) return left ? 'The boss wants ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') + ' won first.' : '';
+    if (n === m.boss) return left ? 'The boss wants ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') + ' won first.' : '';
     if (D.wonHere(s, m) + mostFrom(m, n) < D.gateNeed(s, m)) return 'Too few fights that way. The boss wants ' + left + ' more.';
     return '';
   }
   // Rooms you may walk into now.
   D.choices = function (s) {
     if (s.phase !== 'map') return [];
-    var nx = s.at < 0 ? [0] : D.next(s.at), m = D.mapOf(s);
+    var m = D.mapOf(s), nx = s.at < 0 ? [0] : D.next(m, s.at);
     var ok = nx.filter(function (n) { return !shutWhy(s, m, n); });
     if (!ok.length) return nx;   // a run saved before v1.19.2 on a short way up: let it on
     var open = ok.filter(function (n) { return m.types[n] !== 'chest' || s.keys > 0; });
@@ -1022,7 +1089,7 @@
   D.shut = function (s, n) {
     if (s.phase !== 'map' || D.choices(s).indexOf(n) >= 0) return '';
     var m = D.mapOf(s);
-    if ((s.at < 0 ? [0] : D.next(s.at)).indexOf(n) < 0) return '';
+    if ((s.at < 0 ? [0] : D.next(m, s.at)).indexOf(n) < 0) return '';
     return shutWhy(s, m, n) || (m.types[n] === 'chest' && s.keys <= 0 ? 'A locked chest. You need a key.' : '');
   };
 
@@ -2630,7 +2697,7 @@
     s.offer = null;
     s.won = null;
     s.locked = false;
-    if (s.at === D.BOSS_NODE) nextFloor(s);
+    if (s.at === D.mapOf(s).boss) nextFloor(s);
     else s.phase = 'map';
     return true;
   };
@@ -2733,6 +2800,20 @@
       if (o.gear[0] && o.gear[0].id === o.weapon && upLv(o.gear[0]) < Math.min(2, o.bosses || 0) && CARDS[o.weapon].up2) o.gear[0].up = Math.min(2, o.bosses) === 2 ? 2 : true;
     }
     o.v = D.SAVE_V;              // a v2 save (v1.23 and before) carries on in the order it had
+    // v1.40.0: a run saved on the old one-shape map (rooms 0-8) starts its floor again from the start room
+    // on the new map, with all it has (cards, health, gold, keys). A boss already beaten keeps its reward.
+    if (o.mapV !== D.MAP_V) {
+      var fl = o.floor - 1;
+      if (!(o.floor >= 1 && o.floor <= D.FLOORS) || !Array.isArray(o.path) || !Array.isArray(o.cleared)) return null;
+      o.mapV = D.MAP_V;
+      delete o.lostSnap;   // Retry fight after a lost run would go back to the old map
+      if (o.phase !== 'over') {
+        if (o.at === 8 && o.phase !== 'fight' && o.phase !== 'map') { o.at = D.mapOf(o).boss; o.path[fl] = [o.at]; }
+        else { o.at = -1; o.path[fl] = []; o.cleared[fl] = []; o.phase = 'map'; o.fight = null; o.offer = null; o.won = null; o.locked = false; }
+        o.snapFight = o.snapTurn = null;
+        o.mapReset = true;   // dice-ui shows a note once
+      }
+    }
     if (typeof o.dice !== 'number' || o.dice < 1) return null;
     if (Array.isArray(o.ds) && !o.ds.every(function (x) { return x === 4 || x === 6; })) o.ds = null;
     D.diceSides(o);

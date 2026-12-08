@@ -34,6 +34,8 @@
   var oldNote = '';
   function load() {
     try { S = D.restore(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; }
+    // v1.40.0: a run saved on the old map starts its floor again (D.restore); say so once.
+    if (S && S.mapReset) { delete S.mapReset; oldNote = 'Pip Climb has new floor maps. Your run ' + S.code + ' starts floor ' + S.floor + ' again from the first room, with all you had.'; }
     try {
       var old = JSON.parse(localStorage.getItem(OLD_KEY));
       if (old && old.code && old.phase && old.phase !== 'over') oldNote = 'Pip Climb has new rules. Your run ' + old.code + ' could not carry on. Type its code to play it again from the start.';
@@ -419,11 +421,12 @@
   var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown' };
   // Map art (map-art.js): one stage per floor, drawn once per floor and put back after each
   // innerHTML write (renderMap runs on every tap). Static, light mode only, pointer-events none.
-  var ART_STAGE = { 1: '1', 2: '2', 3: '3b' }, artG = null, artFloor = 0;
-  function mapArt(svg, floor) {
+  // v1.40.0: each floor has its own shape, so the art is kept per run seed and floor.
+  var ART_STAGE = { 1: '1', 2: '2', 3: '3b' }, artG = null, artFloor = '';
+  function mapArt(svg, floor, m, key) {
     var st = ART_STAGE[floor];
     if (!st || !window.MapArt) return;
-    if (artFloor !== floor || !artG) { artG = MapArt.draw(svg, st, D.NODES, D.EDGES, D.BOSS_NODE); artFloor = floor; if (artG) artG.setAttribute('data-stage', st); }
+    if (artFloor !== key || !artG) { artG = MapArt.draw(svg, st, m.pos, m.edges, m.boss); artFloor = key; if (artG) artG.setAttribute('data-stage', st); }
     else svg.insertBefore(artG, svg.firstChild);
     var bossG = svg.querySelector('.node.boss');
     if (artG && bossG) MapArt.gate(bossG, st);
@@ -432,15 +435,15 @@
     var s = S, m = D.mapOf(s), path = s.path[s.floor - 1], ch = D.choices(s);
     if (ch.indexOf(mapSel) < 0) mapSel = ch.length === 1 ? ch[0] : -1;
     var h = '';
-    D.EDGES.forEach(function (e) {
-      var a = D.NODES[e[0]], b = D.NODES[e[1]], cls = 'edge';
+    m.edges.forEach(function (e) {
+      var a = m.pos[e[0]], b = m.pos[e[1]], cls = 'edge';
       var ia = path.indexOf(e[0]);
       if (ia >= 0 && path[ia + 1] === e[1]) cls += ' done';
       else if (e[0] === s.at && ch.indexOf(e[1]) >= 0) cls += ' next';
       h += '<path class="' + cls + '" d="M' + a[0] + ' ' + a[1] + ' L' + b[0] + ' ' + b[1] + '"/>';
     });
-    D.NODES.forEach(function (p, n) {
-      var t = m.types[n], boss = n === D.BOSS_NODE, w = boss ? 48 : 40, cls = 'node';
+    m.pos.forEach(function (p, n) {
+      var t = m.types[n], boss = n === m.boss, w = boss ? 48 : 40, cls = 'node';
       if (n === s.at) cls += ' here'; else if (path.indexOf(n) >= 0) cls += ' done';
       var shut = D.shut(s, n);
       if (ch.indexOf(n) >= 0) cls += ' can';
@@ -460,10 +463,10 @@
     h += '<text x="150" y="331">' + (s.at === 0 ? '' : 'Start') + '</text>';
     // The boss door: battles still to win on this floor.
     var left = D.gateLeft(s, m);
-    h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === D.BOSS_NODE ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
-    if (s.at >= 0) { var y = D.NODES[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
+    h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === m.boss ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
+    if (s.at >= 0) { var y = m.pos[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
     $('fmap').innerHTML = h;
-    mapArt($('fmap'), s.floor);
+    mapArt($('fmap'), s.floor, m, s.seed + ':' + s.floor);
     $('fmap').setAttribute('aria-label', 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Your Herbs grew back: ' + D.herbLeft(s) + ' uses.') : 'Pick the next room. Paths only go up.';
     $('map-msg').textContent += ' The boss lets you in after ' + D.gateNeed(s, m) + ' fights won on this floor' + (s.at < 0 ? ' (the first one counts).' : '.');
@@ -1253,7 +1256,7 @@
     }
     $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.MAX_GEAR + ' cards.' + (s.gear.length >= D.MAX_GEAR ? ' New gear means you drop one.' : '');
     $('pk-bag').innerHTML = bag(s);
-    var take = $('take'), boss = s.at === D.BOSS_NODE;
+    var take = $('take'), boss = D.atBoss(s);
     var where = boss ? 'on to floor ' + (s.floor + 1) : 'back to the map';
     take.hidden = locked;
     if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick one'; }

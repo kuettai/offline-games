@@ -246,11 +246,16 @@ function playTurn(s) {
   if (s.phase === 'fight') D.endTurn(s);
 }
 
+// v1.40.0: the maps branch, so the bot looks at whole routes: each next room is scored by its own rank plus the
+// best way on from it (later rooms count less: x0.5, then x0.25). Lower is better. meta.glass: no chest rooms.
 function pickRoom(s) {
   const m = D.mapOf(s), ch = D.choices(s);
   const low = s.hp < s.maxHp * 0.5, strong = s.hp >= s.maxHp * 0.7;
-  const rank = (n) => ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2 })[m.types[n]];
-  return ch.slice().sort((a, b) => rank(a) - rank(b))[0];
+  const rank = (n) => (s.botGlass && m.types[n] === 'chest' ? 50 : 0) +
+    ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2 })[m.types[n]];
+  const ahead = (n, w) => (n === m.boss ? 0 : Math.min(...D.next(m, n).map((x) => w * rank(x) + ahead(x, w / 2))));
+  const score = (n) => rank(n) + ahead(n, 0.5);
+  return ch.slice().sort((a, b) => score(a) - score(b) || a - b)[0];
 }
 
 // The card to drop for a new gear pick (full gear), or -1: the one that did least a fight, below D_SWAP; never the
@@ -272,7 +277,7 @@ function dropPick(s) {
 function pickOffer(s) {
   const o = s.offer, low = s.hp < s.maxHp * 0.6;
   const rank = (x) => {
-    if (x.t === 'rest') return low ? 0 : 5;
+    if (x.t === 'rest') return s.botGlass ? 9 : low ? 0 : 5;   // v1.40.0 meta.glass: no camp sleep (Glass Heart)
     if (x.t === 'train') return 4;
     if (x.t === 'die') return 0.5;
     if (x.t === 'die4') return 0.85;   // v1.33.0 Small Die
@@ -298,10 +303,11 @@ function bot(code, meta) {
   if (meta) M.apply(s, meta.own, meta.thr);
   if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);
   if (meta && meta.swap) s.botSwap = true;   // v1.39.0: may swap a weak card out for new gear (dropPick)
+  if (meta && meta.glass) s.botGlass = true;  // v1.40.0: skip chest rooms and camp sleep (the Glass Heart challenge)
   let camps = 0, rests = 0;
   const out = { drops: {} };   // v1.39.0: the cards the bot swapped out (id: times)
   for (let step = 0; step < 2000 && s.phase !== 'over'; step++) {
-    if (s.phase === 'map') { const n = pickRoom(s); if (n === D.BOSS_NODE) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
+    if (s.phase === 'map') { const n = pickRoom(s); if (n === D.mapOf(s).boss) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
     else if (s.phase === 'fight') playTurn(s);
     else {
       const i = pickOffer(s);

@@ -8,8 +8,19 @@ Folder `games/dice/`, menu group **Adventure**. Back to the [main README](../../
 
 A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0). Our own rules, names and drawings.
 
-- **Run**: 3 floors. Each floor is a map of 9 rooms on fixed paths
-  (start, 2, 3, 2, boss), so every path is 5 rooms and a run is 15 rooms.
+- **Run**: 3 floors. **Floor maps** (v1.40.0, Slay the Spire style; was one fixed shape: start, 2, 3, 2, boss):
+  each floor's shape comes from the seed (`D.floorShape(seed, floor)`, stream 15; never the level). 5 rows: the start
+  (1 room, a fight), rows 1-3 of 2 or 3 rooms each, the boss (1 room), so every way is 5 rooms and a run is 15 rooms.
+  Room ids go row by row, left to right (0 = start, the boss = `m.boss`, 7 to 10). Links: the start to every row 1
+  room, every row 3 room to the boss; between middle rows each room links to 1 or 2 rooms, straight ahead or one
+  step to the side (rows drawn centred: `|place difference| <= 1.5`), never crossing, every room with a way in
+  (`D.LINKS`: 243 shapes). A shape whose rows 1-3 fall into two lanes that never meet is drawn again (`D.oneLane`;
+  185 shapes left, all of them turn up). `D.floorMap` returns `rows, edges, boss, pos` (drawing places in the 300 x 340
+  box) with `types, foes, starts, keys`; `D.next(m, n)`, `D.prev(m, n)`, `D.atBoss(s)`. Room types are drawn again
+  until some way up has 3 battles (`D.MAP_BATTLES`), so the boss door always fits. Saves carry `s.mapV` (`D.MAP_V` 2);
+  a save from before v1.40.0 starts its floor again from the start room on the new map, with all it has (a boss
+  already beaten keeps its reward; Retry fight after a lost run is dropped), and the start screen says so once.
+  The bot (tools/dice-sim.js `pickRoom`) scores each next room by its own rank plus the best way on from it.
   Rooms: fight (the start room is always one), elite (a red skull, one a floor
   in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max (v1.35.0; v1.31.0 35%; level 2+ 20%; `D.CAMP_HEAL`)
   health, OR pay 20 gold to upgrade one of two cards; with under 20 gold or no card left to

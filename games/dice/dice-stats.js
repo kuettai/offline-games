@@ -67,7 +67,7 @@
   }
   function addPlays(to, from) { for (var k in from) to[k] = (to[k] || 0) + from[k]; }
   function openFight(rec, s) {
-    var f = s.fight, kind = f.elite ? 'elite' : s.at === 8 ? 'boss' : 'fight';   // 8: D.BOSS_NODE, the top room
+    var f = s.fight, kind = f.elite ? 'elite' : (s.path[s.floor - 1] || []).length === 5 ? 'boss' : 'fight';   // v1.40.0: the boss is always a floor's 5th room (its id differs per floor)
     rec.fights++;
     rec._.fight = { k: s.floor + ':' + s.at, foe: f.foe, kind: kind, f: s.floor, turn: f.turn, hp: s.hp, lost: 0, tl: 0, plays: {}, tp: {} };
   }

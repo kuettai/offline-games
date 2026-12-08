@@ -114,7 +114,7 @@ async function checkMapArt(page, check, floor, stage) {
     const sx = window.scrollX, sy = window.scrollY;
     const hits = [...svg.querySelectorAll('.node')].map((n) => {
       n.scrollIntoView({ block: 'center' });
-      const c = Dice.NODES[+n.dataset.n], q = svg.getScreenCTM(), el = document.elementFromPoint(q.a * c[0] + q.e, q.d * c[1] + q.f);
+      const c = Dice.mapOf(window.__dice.get()).pos[+n.dataset.n], q = svg.getScreenCTM(), el = document.elementFromPoint(q.a * c[0] + q.e, q.d * c[1] + q.f);
       return !!el && el.closest('.node') === n;
     });
     window.scrollTo(sx, sy);
@@ -125,13 +125,13 @@ async function checkMapArt(page, check, floor, stage) {
       stage: bg && bg.classList.contains('bg') ? bg.getAttribute('data-stage') : null,
       parts: bg ? bg.querySelectorAll('path').length : 0,
       pe: bg ? getComputedStyle(bg).pointerEvents : '', gpe: gf ? getComputedStyle(gf).pointerEvents : '',
-      hits: hits.filter(Boolean).length, rooms: hits.length, gate: !!gf, hidden,
+      hits: hits.filter(Boolean).length, rooms: hits.length, want: Dice.mapOf(window.__dice.get()).boss + 1, gate: !!gf, hidden,
       edge: [...svg.querySelectorAll('text')].every((t) => getComputedStyle(t).paintOrder.startsWith('stroke') && getComputedStyle(t).stroke !== 'none'),
       icon: !!boss && !!boss.querySelector('.gateface + .g'),
     };
   });
   check(r.stage === stage && r.parts > 100, 'map art: floor ' + floor + ' draws stage ' + stage + ' (' + r.parts + ' pencil parts)');
-  check(r.pe === 'none' && r.gpe === 'none' && r.hits === r.rooms && r.rooms === 9, 'map art: floor ' + floor + ' art takes no taps, all ' + r.hits + '/9 rooms are on top');
+  check(r.pe === 'none' && r.gpe === 'none' && r.hits === r.rooms && r.rooms === r.want, 'map art: floor ' + floor + ' art takes no taps, all ' + r.hits + '/' + r.want + ' rooms are on top');
   check(r.gate && r.icon && r.hidden === true, 'map art: floor ' + floor + ' boss door face under the crown, hidden once the boss room is reached');
   check(r.edge, 'map art: floor ' + floor + ' labels (Start, You, Boss) have a paper edge');
   const can = page.locator('#fmap .node.can >> nth=0');
@@ -307,7 +307,17 @@ async function worker() {
   check(!(await page.evaluate(() => !!window.__dice.tut())), 'practice state gone');
 
   // ---- map ----
-  check(await page.locator('#fmap .node').count() === 9 && await page.locator('#fmap .node.can').count() === 1, 'map: 9 rooms, the start one open');
+  // v1.40.0: the floor's own map (7-11 rooms, from the code).
+  const rooms1 = await page.evaluate(() => Dice.mapOf(window.__dice.get()).boss + 1);
+  check(rooms1 >= 7 && rooms1 <= 11 && await page.locator('#fmap .node').count() === rooms1 && await page.locator('#fmap .node.can').count() === 1, 'map: ' + rooms1 + ' rooms, the start one open');
+  // v1.40.0: links and room places as the map says: lines from the floor's edges, rooms centred in their rows.
+  const geo = await page.evaluate(() => {
+    const m = Dice.mapOf(window.__dice.get()), paths = [...document.querySelectorAll('#fmap path.edge')].map((p) => p.getAttribute('d'));
+    const want = m.edges.map(([a, b]) => 'M' + m.pos[a][0] + ' ' + m.pos[a][1] + ' L' + m.pos[b][0] + ' ' + m.pos[b][1]);
+    const rects = m.pos.map((p, n) => { const r = document.querySelector('#fmap .node[data-n="' + n + '"] rect.hit'); return r ? [+r.getAttribute('x') + 30, +r.getAttribute('y') + 30] : null; });
+    return { edges: JSON.stringify(paths) === JSON.stringify(want), places: JSON.stringify(rects) === JSON.stringify(m.pos), rows: m.rows.map((r) => r.length).join('') };
+  });
+  check(geo.edges && geo.places, 'map: lines and rooms drawn from this floor\'s map (rows ' + geo.rows + ')');
   await checkMapArt(page, check, 1, '1');
   check((await page.textContent('#go')).startsWith('Fight:'), 'map button names the first fight: ' + (await page.textContent('#go')).trim());
   await sleep(2000);
@@ -465,7 +475,7 @@ async function worker() {
     await page.waitForSelector('#map.on');
     s = await S();
     check(s.gear.length + s.maxHp + s.hp !== before || s.gear.some((g) => g.up) || s.rerolls > 1, 'the pick is taken');
-    check(await page.locator('#fmap .node.can').count() === await page.evaluate(() => Dice.choices(window.__dice.get()).length) && await page.locator('#fmap .node.can, #fmap .node.shut').count() === 2 && await page.locator('#fmap .node.done, #fmap .node.here').count() >= 1, 'map: the two next rooms show (open, or shut with a reason), the start one done');
+    check(await page.locator('#fmap .node.can').count() === await page.evaluate(() => Dice.choices(window.__dice.get()).length) && await page.locator('#fmap .node.can, #fmap .node.shut').count() === await page.evaluate(() => { const s = window.__dice.get(); return Dice.next(Dice.mapOf(s), s.at).length; }) && await page.locator('#fmap .node.done, #fmap .node.here').count() >= 1, 'map: the next rooms (2 or 3, v1.40.0) show (open, or shut with a reason), the start one done');
   }
 
   // ---- Exit + Continue ----
@@ -531,46 +541,48 @@ async function worker() {
   sec('bossdoor', async (SEC_W) => { await main('daily');
   // ---- v1.19.2 the boss door: a way with too few fights is shut, the map says how many are left ----
   {
-    const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && Dice.mostFrom(m, 3) === 0) return 'R-' + String(i).padStart(5, '0'); } return null; });
+    // v1.40.0: a row 1 chest with two ways on, one of them with no battle left (found on the seeded maps).
+    const { code, r1, dead } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); for (const n of m.rows[1]) { const nx = Dice.next(m, n); if (m.types[n] === 'chest' && nx.length === 2 && nx.filter((x) => Dice.mostFrom(m, x) === 0).length === 1) return { code: 'R-' + String(i).padStart(5, '0'), r1: n, dead: nx.find((x) => Dice.mostFrom(m, x) === 0) }; } } return {}; });
     await page.evaluate(() => { window.confirm = () => true; });
     await page.click('#pause'); await page.click('#pz-cover');
     await page.fill('#code-in', code); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
     check((await page.textContent('#gate')) === 'Boss: win 2 more fights' && (await page.textContent('#map-msg')).includes('after 2 fights won'), 'map: the boss door wants 2 fights on floor 1: ' + await page.textContent('#gate'));
-    // The start fight won, then a chest (room 1): one fight to go, and room 3 has none on its way up.
-    await setRun(`s.at = 1; s.path[0] = [0, 1]; s.cleared[0] = [0, 1]; s.rooms = 2; s.foes = 1; s.fights = 1; s.gold = 10;`);
+    // The start fight won, then a chest (room r1): one fight to go, and room `dead` has none on its way up.
+    await setRun(`s.at = a; s.path[0] = [0, a]; s.cleared[0] = [0, a]; s.rooms = 2; s.foes = 1; s.fights = 1; s.gold = 10;`, r1);
     check((await page.textContent('#gate')) === 'Boss: win 1 more fight', 'map: after the start fight, 1 more: ' + await page.textContent('#gate'));
-    check(await page.locator('#fmap .node.shut[data-n="3"]').count() === 1 && await page.locator('#fmap .node.can').count() === 1 && (await page.getAttribute('#fmap .node[data-n="3"]', 'aria-label')).includes('Too few fights'), 'map: a way with no fight left is shut, the other way is open');
-    await page.click('#fmap .node[data-n="3"]', { force: true });
-    check((await page.textContent('#toast')).includes('Too few fights') && (await S()).at === 1, 'tapping a shut room says why and does not move');
+    check(await page.locator(`#fmap .node.shut[data-n="${dead}"]`).count() === 1 && await page.locator('#fmap .node.can').count() === 1 && (await page.getAttribute(`#fmap .node[data-n="${dead}"]`, 'aria-label')).includes('Too few fights'), 'map: a way with no fight left is shut, the other way is open');
+    await page.click(`#fmap .node[data-n="${dead}"]`, { force: true });
+    check((await page.textContent('#toast')).includes('Too few fights') && (await S()).at === r1, 'tapping a shut room says why and does not move');
     await shot('dice-2-map-gate-light-390');
-    check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.enter(s, 3); }) === false, 'rules: entering a shut room is refused');
+    check(await page.evaluate((n) => { const s = window.__dice.get(); return Dice.enter(s, n); }, dead) === false, 'rules: entering a shut room is refused');
   }
   });
   sec('mapextras', async (SEC_W) => { await main('daily');
   // ---- a map with an elite, a chest and keys; a locked chest; the camp choice ----
   {
-    const code = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (m.types[1] === 'chest' && m.keys[2] && [3, 4].some((n) => m.types[n] === 'rest' && Dice.mostFrom(m, n) >= 1)) return 'R-' + String(i).padStart(5, '0'); } return null; });
+    // v1.40.0: a row 1 chest that leads to a camp with a battle on past it, and a row 1 fight with a key.
+    const { code, ch } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (!m.rows[1].some((n) => m.types[n] === 'fight' && m.keys[n])) continue; for (const n of m.rows[1]) if (m.types[n] === 'chest' && Dice.mostFrom(m, n) >= 1 && Dice.next(m, n).some((x) => m.types[x] === 'rest' && Dice.mostFrom(m, x) >= 1)) return { code: 'R-' + String(i).padStart(5, '0'), ch: n }; } return {}; });
     await page.click('#pause'); await page.click('#pz-cover');
     await page.fill('#code-in', code); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
     await setRun(`s.at = 0; s.path[0] = [0]; s.cleared[0] = [0]; s.rooms = 1; s.foes = 1; s.fights = 1; s.gold = 10;`);
     check(await page.locator('#fmap .node.elite').count() === 1 && await page.locator('#fmap .kmark').count() >= 1, 'map: one elite (skull) room and key marks');
-    check(await page.locator('#fmap .node.locked.shut[data-n="1"]').count() === 1 && (await page.getAttribute('#fmap .node[data-n="1"]', 'aria-label')).includes('needs a key'), 'map: a chest with no key looks locked and is shut while a fight is open');
+    check(await page.locator(`#fmap .node.locked.shut[data-n="${ch}"]`).count() === 1 && (await page.getAttribute(`#fmap .node[data-n="${ch}"]`, 'aria-label')).includes('needs a key'), 'map: a chest with no key looks locked and is shut while a fight is open');
     check((await page.textContent('#map-bag')).includes('10 gold') && (await page.textContent('#map-bag')).includes('0 keys') && (await page.textContent('#map-bag')).includes('2 re-rolls'), 'map: gold, keys and re-rolls show: ' + await page.textContent('#map-bag'));
-    await page.click('#fmap .node[data-n="1"]', { force: true });
+    await page.click(`#fmap .node[data-n="${ch}"]`, { force: true });
     check((await page.textContent('#toast')).includes('locked chest') && (await S()).at === 0, 'tapping the locked chest: you need a key, you stay');
     await shot('dice-2-map-elite-light-390');
     await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-2-map-elite-dark-390'); await theme('light'); await page.reload(); await page.click('#resume');
     // A locked chest you still walk into (a run saved before v1.19.2, or every way a locked chest).
-    await setRun(`s.at = 1; s.path[0].push(1); s.phase = 'chest'; s.locked = true; s.offer = [];`);
+    await setRun(`s.at = a; s.path[0].push(a); s.phase = 'chest'; s.locked = true; s.offer = [];`, ch);
     await page.waitForSelector('#pick.on');
     check((await page.textContent('#pk-banner')).includes('locked') && !(await page.isVisible('#take')) && (await page.textContent('#pass')) === 'Walk on', 'a chest with no key: locked, Walk on');
     await shot('dice-4-chest-locked-light-390');
     await page.click('#pass');
     await page.waitForSelector('#map.on');
     // The camp: sleep or upgrade, one only; an upgrade needs 20 gold.
-    const rest = await page.evaluate(() => { const s = window.__dice.get(), m = Dice.mapOf(s); return Dice.next(s.at).find((n) => m.types[n] === 'rest'); });
+    const rest = await page.evaluate(() => { const s = window.__dice.get(), m = Dice.mapOf(s); return Dice.next(m, s.at).find((n) => m.types[n] === 'rest'); });
     if (rest != null) {
       await goTo(rest);
       await page.waitForSelector('#pick.on');
@@ -593,7 +605,7 @@ async function worker() {
     } else check(false, 'no camp found next to the chest');
     // An elite fight: Elite tag, double red frame.
     const el = await page.evaluate(() => { const s = window.__dice.get(), m = Dice.mapOf(s); return m.types.indexOf('elite'); });
-    await setRun(`s.at = Dice.EDGES.find((e) => e[1] === a)[0]; s.phase = 'map';`, el);
+    await setRun(`s.at = Dice.prev(Dice.mapOf(s), a)[0]; s.phase = 'map';`, el);
     await goTo(el);
     await page.waitForSelector('#fight.on');
     check((await page.textContent('#foe-where')).includes('Elite') && await page.locator('#foe-art.elite').count() === 1, 'elite fight: Elite tag and a red frame');
@@ -717,7 +729,7 @@ async function worker() {
     await page.waitForSelector('#map.on');
     await page.click('#go'); await page.waitForSelector('#fight.on');
     const st0 = await page.evaluate(() => Stats.summary('dice'));
-    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.stun = false;
+    await setRun(`s.floor = 3; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.stun = false;
       s.gear.push({ id: 'thorns', up: false }); s.fight.dice[0].v = 2;`);
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${(await S()).gear.length - 1}"]`);
     await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
@@ -812,7 +824,7 @@ async function worker() {
     s = await S();
     check(s.restarts === 1 && s.fight.turn === 1 && !s.fight.thrown[0], 'Restart battle: back to turn 1, the Long Sword back');
     const w0 = await page.evaluate(() => Stats.summary('dice').sums.win_long || 0);
-    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 5; s.fight.dice[0].on = -1;`);
+    await setRun(`s.floor = 3; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 5; s.fight.dice[0].on = -1;`);
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
     await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
     const share = await page.textContent('#sharebox');
@@ -978,7 +990,7 @@ async function worker() {
     // Win as the Archer on the Bone King: share text, Stats per class and bow.
     await play('RAX-48213');
     const w0 = await page.evaluate(() => [Stats.summary('dice').sums.win_archer || 0, Stats.summary('dice').sums.win_cross || 0]);
-    await setRun(`s.floor = 3; s.at = 8; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 6; s.fight.dice[0].on = -1;`);
+    await setRun(`s.floor = 3; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.dice[0].v = 6; s.fight.dice[0].on = -1;`);
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
     await page.waitForSelector('#over.on', { timeout: 3000 }).catch(() => {});
     const share = await page.textContent('#sharebox');
@@ -1303,7 +1315,7 @@ async function worker() {
     }
     // The weapon goes + after the floor 1 boss: a short "Sword+ !" in the banner.
     await vplay('RS-48213');
-    await vset(`s.at = 8; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await vset(`s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
     const wu = await p.evaluate(() => ({ t: (document.getElementById('pk-wup') || {}).textContent || '', up: window.__dice.get().gear[0].up }));
@@ -1498,7 +1510,7 @@ async function worker() {
     await mshot('v126-mage-reward');
     // The floor 1 boss: the well goes + ("Oak Well+ !").
     await mplay('RMO-48213');
-    await mset(`s.fight.foe = 'toad'; s.at = 8; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4; s.fight.elite = false;`);
+    await mset(`s.fight.foe = 'toad'; s.at = Dice.mapOf(s).boss; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4; s.fight.elite = false;`);
     await tapc('#gear .eq.spell[aria-label^="Arc"]');
     await p.waitForSelector('#pick.on');
     check((await p.textContent('#pk-wup')).startsWith('Oak Well+ !') && (await MS()).gear[0].up === true, W + ' px the floor 1 boss: Oak Well+ !');
@@ -1512,7 +1524,7 @@ async function worker() {
     if (W === 390) {
       await lv({ won: 2, pick: 0, cls: 'mage' });
       await mplay('R1MO-48213');
-      await mset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4;`);
+      await mset(`s.floor = 3; s.fight.foe = 'king'; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4;`);
       await tapc('#gear .eq.spell[aria-label^="Arc"]');
       await p.waitForSelector('#over.on');
       const L = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
@@ -1572,7 +1584,7 @@ async function worker() {
     // The run save carries no stats fields.
     check(!/\"rec|\"stats/.test(before), W + ' px the run save has no stats fields');
     await tapc('#go'); await p.waitForSelector('#fight.on');
-    await rset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0;`);
+    await rset(`s.floor = 3; s.fight.foe = 'king'; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0;`);
     const d = await p.evaluate(() => { const s = window.__dice.get(); return s.fight.dice.findIndex((x, i) => !Dice.why(s, i, 0)); });
     await tapc(`#tray .die[data-d="${d}"]`); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#over.on');
@@ -1692,7 +1704,7 @@ async function worker() {
     await gshot('v128-guardian-reward');
     // The floor 1 boss: the weapon goes + ("Grudge Mace+ !").
     await gplay('RGM-48213');
-    await gset(`s.fight.foe = 'toad'; s.at = 8; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.elite = false; s.fight.dice = [{ v: 5, on: -1 }];`);
+    await gset(`s.fight.foe = 'toad'; s.at = Dice.mapOf(s).boss; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.elite = false; s.fight.dice = [{ v: 5, on: -1 }];`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on');
     check((await p.textContent('#pk-wup')).startsWith('Grudge Mace+ !') && (await GS()).gear[0].up === true, W + ' px the floor 1 boss: Grudge Mace+ !');
@@ -1706,7 +1718,7 @@ async function worker() {
     if (W === 390) {
       await lv({ won: 2, pick: 0, wonM: 0, cls: 'guardian' });
       await gplay('R1GM-48213');
-      await gset(`s.floor = 3; s.fight.foe = 'king'; s.at = 8; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 5, on: -1 }];`);
+      await gset(`s.floor = 3; s.fight.foe = 'king'; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 5, on: -1 }];`);
       await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
       await p.waitForSelector('#over.on');
       const L = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.level.v1')));
@@ -2087,7 +2099,7 @@ async function worker() {
     check(await sw() <= W, W + ' px the fight with two-dice and split cards fits');
     await shot('v133-fight');
     // Weapon- to base: the floor 1 boss lifts Sword- to Sword.
-    await vset(`s.at = 8; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await vset(`s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice[0] = { v: 4, on: -1 };`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
     const wu = await p.evaluate(() => ({ t: (document.getElementById('pk-wup') || {}).textContent || '', dn: !!window.__dice.get().gear[0].dn, up: window.__dice.get().gear[0].up }));
@@ -2241,7 +2253,14 @@ async function worker() {
     }
     // A real tap on a room through the art picks it and redraws the map: the same art comes back
     // (drawn once a floor). Floor 3, standing on the start room, two ways up (a key: a chest room is open too).
-    await p.evaluate(() => { const s = window.__dice.get(); s.at = 0; s.path[2] = [0]; s.cleared[2] = [0]; s.keys = Math.max(s.keys || 0, 1); localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    // v1.40.0: the map is the floor's own (2 or 3 rooms in row 1). The boss door is met (every battle on the floor
+    // counted won), so no way is shut and every row 1 room is open.
+    await p.evaluate(() => {
+      const s = window.__dice.get(), m = Dice.mapOf(s);
+      s.keys = Math.max(s.keys || 0, 1); s.at = 0; s.path[2] = [0];
+      s.cleared[2] = m.types.map((t, n) => (t === 'fight' || t === 'elite' ? n : -1)).filter((n) => n >= 0);
+      localStorage.setItem('og.dice.v2', JSON.stringify(s));
+    });
     await p.reload();
     if (await p.isVisible('#resume')) await p.click('#resume');
     await p.waitForSelector('#map.on');

@@ -6,6 +6,12 @@ const D = require('../games/dice/dice.js');
 const { sim, bot } = require('../tools/dice-sim.js');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
+// v1.40.0: every floor has its own map shape (D.floorShape). A room that links into room n on s's floor,
+// s's boss room, a map's middle rooms (rows 1-3), and its rooms in rows 2-3 (where the elite goes).
+const parentOf = (s, n) => D.prev(D.mapOf(s), n)[0];
+const bossOf = (s) => D.mapOf(s).boss;
+const midOf = (m) => m.rows[1].concat(m.rows[2], m.rows[3]);
+const upperOf = (m) => m.rows[2].concat(m.rows[3]);
 // Bot runs on six codes (levels 0, 3, 5, Zen) under the v1.19.2 rules (the boss door moves the bot's
 // path; v1.19.0/1 were R-12345 [false, 3, 1710, 32], R-261204 [true, 3, 2550, 50], RZ-48213 [true, 3, 0, 36]).
 // A change here means a rules change: what codes make is pinned by FINGERPRINT below.
@@ -14,16 +20,16 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // v1.31.0: guard, traits, Herbs, camp heal 35% and gold 8 / 20 changed these runs (pre-alpha).
 // v1.33.0: weapon-, Small Die rewards, the dice artifacts and the new cards changed these runs (pre-alpha).
 // v1.36.0: the near-twin card changes (issue #4) changed R-48213 (was [true, 3, 2370, 35]) and RZ-48213 (was 35 turns).
-const PINNED = [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]];   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
+const PINNED = [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]];   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
 // v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
 // v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
-const R3D_V125 = 3577654349, CAMP_CHANGES = [2661, 1511, 0];   // v1.39.0: + the Torch draws (no + now; was 1205). v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
+const R3D_V125 = 1603267028, CAMP_CHANGES = [2634, 1527, 0];   // v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 3577654349, [2661, 1511, 0]).   // v1.39.0: + the Torch draws (no + now; was 1205). v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
 // v1.31.0: guard, traits and gold changed what codes make (v1.19.1-v1.30: 2353513931, no camps 4259850370).
 // v1.33.0: offers changed (Small Die, new cards in the pools); v1.31.0-v1.32.1 were 4100265413 / 3089233482.
-const FINGERPRINT = 521981578, FINGERPRINT_NO_CAMP = 1336255142;   // v1.39.0: camps never offer the Torch (a quest item, no +; was 3541610711). v1.35.0: the Herbs draw is Herbs+ (v1.33.0: 1192163380 / 3652671261)
+const FINGERPRINT = 2624207596, FINGERPRINT_NO_CAMP = 3114486686;   // v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 521981578 / 1336255142).   // v1.39.0: camps never offer the Torch (a quest item, no +; was 3541610711). v1.35.0: the Herbs draw is Herbs+ (v1.33.0: 1192163380 / 3652671261)
 function fingerprint(noCamp) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
@@ -34,12 +40,12 @@ function fingerprint(noCamp) {
       for (let f = 1; f <= 3; f++) {
         eat(D.floorMap(seed, f, 0)); eat(D.floorMap(seed, f, 4));
         const m = D.floorMap(seed, f, 0);
-        for (let n = 1; n < 8; n++) {
+        for (let n = 1; n < m.boss; n++) {
           if (m.types[n] !== 'chest' && m.types[n] !== 'rest') continue;
           if (noCamp && m.types[n] === 'rest') continue;
           const s = D.newRun(code);
           s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.keys = 1; s.gold = 20;
-          s.at = D.EDGES.find((e) => e[1] === n)[0];
+          s.at = parentOf(s, n);
           D.enter(s, n);
           eat(s.offer.filter((o) => o.t !== 'train'));
         }
@@ -143,16 +149,8 @@ test('maps: same code same map; every floor has the shape and room rules', () =>
       const m = D.floorMap(seed, f);
       assert.deepEqual(m, D.floorMap(seed, f));
       assert.equal(m.types[0], 'fight');
-      assert.equal(m.types[8], 'boss');
-      assert.equal(m.foes[8], D.BOSSES[f - 1]);
-      const row = (r) => D.ROWS[r].map((n) => m.types[n]);
-      for (let r = 1; r <= 3; r++) assert.ok(row(r).some((t) => t === 'fight' || t === 'elite'), `seed ${seed} floor ${f} row ${r} has a battle`);
-      assert.equal(m.types.filter((t) => t === 'elite').length, 1, 'one elite a floor');
-      assert.ok([3, 4, 5, 6, 7].includes(m.types.indexOf('elite')), 'the elite is in row 2 or 3');
-      m.types.forEach((t, n) => assert.equal(m.keys[n], t === 'elite' ? true : t === 'fight' ? m.keys[n] : false, 'keys only on battles; an elite always'));
-      assert.ok(!row(1).includes('rest'), 'no rest in row 1');
-      assert.ok(row(2).filter((t) => t === 'rest').length <= 1);
-      assert.ok(row(3).includes('rest'), 'a rest before the boss');
+      assert.equal(m.types[m.boss], 'boss');
+      assert.equal(m.foes[m.boss], D.BOSSES[f - 1]);
       m.types.forEach((t, n) => {
         if (t === 'fight' || t === 'elite') assert.ok(D.FLOOR_FOES[f - 1].includes(m.foes[n]));
         else if (t !== 'boss') assert.equal(m.foes[n], null);
@@ -161,15 +159,149 @@ test('maps: same code same map; every floor has the shape and room rules', () =>
     if (JSON.stringify(D.floorMap(seed, 1)) !== JSON.stringify(D.floorMap(seed + 1, 1))) differ++;
   }
   assert.ok(differ > 150, 'codes give different maps: ' + differ);
-  // Every path start -> boss is 5 rooms.
-  const paths = (n) => (n === 8 ? [[8]] : D.next(n).flatMap((x) => paths(x).map((p) => [n].concat(p))));
-  assert.ok(paths(0).every((p) => p.length === 5));
-  // Pinned (v1.19.0 rules): R-48213 floor 1 and its first rolls never change.
+  // Pinned (v1.40.0): R-48213 floor 1 (rows 3-2-3) and its first rolls.
   const m = D.floorMap(48213, 1);
-  assert.deepEqual(m.types, ['fight', 'fight', 'fight', 'fight', 'fight', 'elite', 'fight', 'rest', 'boss']);
-  assert.deepEqual(m.foes, ['slime', 'rat', 'goblin', 'bat', 'slime', 'rat', 'goblin', null, 'toad']);
-  assert.deepEqual(m.keys.map(Number), [0, 1, 0, 0, 0, 1, 0, 0, 0]);
+  assert.deepEqual(m.rows, [[0], [1, 2, 3], [4, 5], [6, 7, 8], [9]]);
+  assert.deepEqual(m.edges, [[0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [2, 5], [3, 5], [4, 6], [4, 7], [5, 8], [6, 9], [7, 9], [8, 9]]);
+  assert.deepEqual(m.types, ['fight', 'chest', 'chest', 'fight', 'fight', 'fight', 'rest', 'elite', 'rest', 'boss']);
+  assert.deepEqual(m.foes, ['slime', null, null, 'goblin', 'bat', 'rat', null, 'slime', null, 'toad']);
+  assert.deepEqual(m.keys.map(Number), [0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
   assert.deepEqual(fightOn('R-48213').fight.dice.map((x) => x.v), [4, 1, 6, 3]);
+});
+
+// v1.40.0: branching maps. 3000 seeds x 3 floors x levels 0 and 4: the shape rules, the room rules, seeded.
+test('v1.40.0 maps: shapes from the seed (5 rows, links never cross, no split lanes), room rules, 3000 seeds', () => {
+  // The link tables: every legal set between two middle rows (243 shapes, 185 with one lane).
+  assert.deepEqual([D.LINKS[22].length, D.LINKS[23].length, D.LINKS[32].length, D.LINKS[33].length], [3, 3, 5, 10]);
+  let total = 0, one = 0;
+  for (const a of [2, 3]) for (const b of [2, 3]) for (const c of [2, 3]) D.LINKS[a * 10 + b].forEach((x) => D.LINKS[b * 10 + c].forEach((y) => {
+    total++;
+    let id = 0; const rows = [1, a, b, c, 1].map((k) => Array.from({ length: k }, () => id++));
+    const e = rows[1].map((n) => [0, n]).concat(x.map((l) => [rows[1][l[0]], rows[2][l[1]]]), y.map((l) => [rows[2][l[0]], rows[3][l[1]]]), rows[3].map((n) => [n, rows[4][0]]));
+    if (D.oneLane(rows, e)) one++;
+  }));
+  assert.deepEqual([total, one], [243, 185]);
+  const shapes = new Set(), sizes = {};
+  const routes = (m, n) => (n === m.boss ? [[n]] : D.next(m, n).flatMap((x) => routes(m, x).map((p) => [n].concat(p))));
+  for (let seed = 0; seed < 3000; seed++) for (let f = 1; f <= 3; f++) {
+    const m = D.floorMap(seed, f, 0), m4 = D.floorMap(seed, f, 4), key = `seed ${seed} floor ${f}`;
+    assert.deepEqual(D.floorMap(seed, f, 0), m, key + ': stable');
+    assert.deepEqual([m4.rows, m4.edges, m4.pos], [m.rows, m.edges, m.pos], key + ': the level never moves the shape');
+    shapes.add(JSON.stringify([m.rows, m.edges]));
+    // 5 rows: 1, 2-3, 2-3, 2-3, 1; ids row by row; the boss last.
+    assert.equal(m.rows.length, 5);
+    assert.deepEqual([m.rows[0].length, m.rows[4].length], [1, 1]);
+    for (let r = 1; r <= 3; r++) assert.ok(m.rows[r].length === 2 || m.rows[r].length === 3, key);
+    assert.deepEqual([].concat(...m.rows), Array.from({ length: m.boss + 1 }, (_, i) => i));
+    assert.equal(m.types.length, m.boss + 1); assert.equal(m.pos.length, m.boss + 1);
+    const sz = m.rows.map((r) => r.length).join(''); sizes[sz] = (sizes[sz] || 0) + 1;
+    const rowOf = (n) => m.rows.findIndex((r) => r.includes(n)), idx = (n) => m.rows[rowOf(n)].indexOf(n);
+    // Links: one row up; start to all of row 1, all of row 3 to the boss; between middle rows 1-2 out,
+    // straight ahead or one step to the side (by place), never crossing; every room has a way in.
+    m.edges.forEach(([a, b]) => assert.equal(rowOf(b), rowOf(a) + 1, key + ' link ' + a + '-' + b));
+    assert.deepEqual(D.next(m, 0), m.rows[1]);
+    m.rows[3].forEach((n) => assert.deepEqual(D.next(m, n), [m.boss]));
+    for (let r = 1; r <= 2; r++) m.rows[r].forEach((n) => {
+      const out = D.next(m, n);
+      assert.ok(out.length >= 1 && out.length <= 2, key + ' room ' + n + ' links to ' + out.length);
+      const c = (x) => idx(x) - (m.rows[rowOf(x)].length - 1) / 2;   // place in the row, centred
+      out.forEach((x) => assert.ok(Math.abs(c(x) - c(n)) <= 1.5, key + ': ' + n + '-' + x + ' straight or one step'));
+    });
+    for (let i = 1; i <= m.boss; i++) assert.ok(D.prev(m, i).length >= 1, key + ' room ' + i + ' has a way in');
+    m.edges.forEach(([a, b]) => m.edges.forEach(([c, d]) => {
+      if (rowOf(a) === rowOf(c)) assert.ok(!(idx(a) < idx(c) && idx(b) > idx(d)), key + ': links ' + a + '-' + b + ' and ' + c + '-' + d + ' cross');
+    }));
+    assert.ok(D.oneLane(m.rows, m.edges), key + ': two lanes that never meet');
+    // Every room is on a way from the start to the boss; every way is 5 rooms.
+    const all = routes(m, 0);
+    assert.ok(all.every((p) => p.length === 5), key);
+    for (let i = 0; i <= m.boss; i++) assert.ok(all.some((p) => p.includes(i)), key + ' room ' + i + ' reachable');
+    // Drawn: centred rows, inside the 300 wide box, rooms far enough apart for a 60 px tap target.
+    m.rows.forEach((r) => { const xs = r.map((n) => m.pos[n][0]); assert.ok(Math.abs(xs.reduce((a, b) => a + b, 0) / xs.length - 150) < 1e-9); xs.forEach((x) => assert.ok(x >= 30 && x <= 270)); for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 60); });
+    // Room rules, levels 0 and 4.
+    [[m, 0], [m4, 4]].forEach(([mm, lv]) => {
+      const row = (r) => mm.rows[r].map((n) => mm.types[n]), k2 = key + ' L' + lv;
+      assert.equal(mm.types[0], 'fight'); assert.equal(mm.types[mm.boss], 'boss');
+      assert.ok(row(1).every((t) => ['fight', 'chest', 'elite'].includes(t)), k2 + ' row 1: fight or chest');
+      for (let r = 2; r <= 3; r++) assert.ok(row(r).every((t) => ['fight', 'chest', 'rest', 'elite'].includes(t)), k2);
+      for (let r = 1; r <= 3; r++) assert.ok(row(r).some((t) => t === 'fight' || t === 'elite'), k2 + ' row ' + r + ' has a battle');
+      assert.ok(row(2).filter((t) => t === 'rest').length <= 1, k2 + ' row 2: 1 rest at most');
+      assert.ok(row(3).includes('rest'), k2 + ' row 3: a rest before the boss');
+      const el = mm.types.map((t, n) => (t === 'elite' ? n : -1)).filter((n) => n >= 0);
+      assert.equal(el.length, lv >= 4 ? 2 : 1, k2 + ' elites');
+      assert.ok(el.some((n) => upperOf(mm).includes(n)), k2 + ': an elite in row 2 or 3');
+      el.forEach((n) => assert.ok(midOf(mm).includes(n), k2));
+      mm.types.forEach((t, n) => assert.equal(mm.keys[n], t === 'elite' ? true : t === 'fight' ? mm.keys[n] : false, k2 + ': keys only on battles; an elite always'));
+      // The elite at L4 sits where L0 has a fight or chest; the rest of the rooms stay.
+      if (lv === 4) mm.types.forEach((t, n) => { if (t !== 'elite') assert.equal(t, m.types[n], k2); else if (m.types[n] !== 'elite') assert.ok(['fight', 'chest'].includes(m.types[n])); });
+    });
+    // The boss door always fits: some way up has 3 battles (D.MAP_BATTLES; D.GATE asks 3 at most).
+    assert.equal(D.MAP_BATTLES, 3);
+    assert.ok(D.mostFrom(m, 0) >= D.MAP_BATTLES && D.mostFrom(m4, 0) >= D.MAP_BATTLES, key + ': most battles on a way ' + D.mostFrom(m, 0));
+  }
+  assert.equal(shapes.size, 185, 'every one-lane shape turns up');
+  assert.equal(Object.keys(sizes).length, 8, 'all 8 row-size mixes');
+  // Zen plays the level 0 map.
+  assert.deepEqual(D.floorMap(48213, 2, D.ZEN), D.floorMap(48213, 2, 0));
+});
+
+// v1.40.0: node ids, s.at, s.path and s.cleared follow the floor's own map; saves keep them; old-map saves restart the floor.
+test('v1.40.0 maps in a run: ids per floor, save and load mid-floor, an old-map save starts its floor again', () => {
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  try {
+    // A floor walked to its boss on each floor: the ids follow that floor's map.
+    const s = plain(D.newRun('RSN-48213'));
+    assert.equal(s.mapV, D.MAP_V);
+    for (let f = 1; f <= 3; f++) {
+      const m = D.mapOf(s);
+      assert.equal(s.floor, f); assert.equal(s.at, -1);
+      let n = 0;
+      for (let r = 0; r < 5; r++) {
+        const ch = D.choices(s);
+        assert.ok(ch.length && ch.every((x) => (r === 0 ? x === 0 : D.next(m, s.at).includes(x))), 'choices on this floor\'s links');
+        n = r === 0 ? 0 : D.choices(s)[0];
+        assert.ok(D.enter(s, n), 'floor ' + f + ' row ' + r);
+        if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = [6, 5, 4, 3, 2, 1].find((v) => D.fits(D.needOf(s, 0), v)); D.place(s, 0, 0); }
+        assert.equal(D.atBoss(s), r === 4);
+        if (r === 2 && f === 2) {
+          // Save and load mid-floor: the same map, room, path and choices.
+          const back = D.restore(JSON.parse(JSON.stringify(s)));
+          assert.ok(back);
+          assert.deepEqual([back.at, back.path, back.cleared, back.mapV], [s.at, s.path, s.cleared, s.mapV]);
+          if (s.phase === 'map') assert.deepEqual(D.choices(back), D.choices(s));
+          assert.equal(back.mapReset, undefined);
+        }
+        if (s.phase === 'fight') return assert.fail('fight not won');
+        while (s.phase !== 'map' && s.phase !== 'over' && s.floor === f) D.take(s, -1);
+      }
+      assert.equal(s.path[f - 1].length, 5);
+      assert.equal(s.path[f - 1][4], m.boss);
+      if (s.phase === 'over') break;
+    }
+    // An old (v1.39) save mid-floor 2: the floor starts again on the new map, all else kept.
+    const o = plain(D.newRun('RSN-48213'));
+    Object.assign(o, { floor: 2, at: 4, path: [[0, 1, 3, 6, 8], [0, 2, 4]], cleared: [[0, 1, 3, 6, 8], [0, 2]], phase: 'map', gold: 33, keys: 2, hp: 17, fights: 6 });
+    delete o.mapV;
+    const old = D.restore(JSON.parse(JSON.stringify(o)));
+    assert.ok(old);
+    assert.deepEqual([old.floor, old.at, old.path[1], old.cleared[1], old.phase, old.gold, old.keys, old.hp, old.fights, old.mapV, old.mapReset], [2, -1, [], [], 'map', 33, 2, 17, 6, D.MAP_V, true]);
+    assert.deepEqual(D.choices(old), [0]);
+    // In a fight on the old map: the fight goes, the floor starts again.
+    const of = plain(D.newRun('RSN-48213')); D.enter(of, 0); delete of.mapV; of.snapFight = of.snapTurn = '{}';
+    const ofr = D.restore(JSON.parse(JSON.stringify(of)));
+    assert.deepEqual([ofr.phase, ofr.at, ofr.fight, ofr.snapFight, ofr.path[0]], ['map', -1, null, null, []]);
+    // A boss beaten on the old map (its reward waiting): the reward stays and leads on to the next floor.
+    const ob = plain(D.newRun('RSN-48213'));
+    Object.assign(ob, { at: 8, path: [[0, 1, 3, 6, 8]], cleared: [[0, 1, 3, 6, 8]], phase: 'reward', offer: [{ t: 'heart' }] });
+    delete ob.mapV;
+    const obr = D.restore(JSON.parse(JSON.stringify(ob)));
+    assert.equal(obr.at, D.floorMap(obr.seed, 1, obr.level).boss);
+    assert.ok(D.take(obr, 0)); assert.equal(obr.floor, 2); assert.equal(obr.at, -1);
+    // A finished run stays as it was.
+    const ov = plain(D.newRun('RSN-48213')); ov.phase = 'over'; ov.over = { won: false, floor: 1, score: 5 }; ov.at = 3; delete ov.mapV;
+    const ovr = D.restore(JSON.parse(JSON.stringify(ov)));
+    assert.deepEqual([ovr.phase, ovr.at, ovr.mapReset], ['over', 3, undefined]);
+  } finally { D.GATE = G; }
 });
 
 test('rolls: tied to (seed, floor, room, turn, die), fair, not to what you did', () => {
@@ -189,15 +321,16 @@ test('rolls: tied to (seed, floor, room, turn, die), fair, not to what you did',
     D.endTurn(c); D.endTurn(e);
     assert.deepEqual(c.fight.dice.map((x) => x.v), e.fight.dice.map((x) => x.v), 'turn 2 dice the same');
   }
-  // The same room on another path rolls the same: room 4 reached from 1 or from 2.
-  const p1 = D.newRun('R-33333'), p2 = D.newRun('R-33333');
-  [p1, p2].forEach((s) => { s.phase = 'map'; s.at = 0; });
-  p1.at = 1; p2.at = 2;
-  const m = D.floorMap(p1.seed, 1);
-  if (m.types[4] === 'fight') {
-    D.enter(p1, 4); D.enter(p2, 4);
-    assert.deepEqual(p1.fight.dice, p2.fight.dice);
-  }
+  // The same room on another path rolls the same: a row 2 fight with two ways in (v1.40.0: found on the seeded maps).
+  let sd = 0, two = null;
+  for (; sd < 999 && two == null; sd++) { const mm = D.floorMap(sd, 1); two = mm.rows[2].find((n) => mm.types[n] === 'fight' && D.prev(mm, n).length === 2); }
+  sd--;
+  const pc = 'R-' + String(sd).padStart(5, '0'), p1 = D.newRun(pc), p2 = D.newRun(pc), m = D.mapOf(p1);
+  [p1, p2].forEach((s) => { s.phase = 'map'; s.cleared[0].push(0); });
+  [p1.at, p2.at] = D.prev(m, two);
+  const G = D.GATE; D.GATE = [0, 0, 0];
+  try { assert.ok(D.enter(p1, two) && D.enter(p2, two)); } finally { D.GATE = G; }
+  assert.deepEqual(p1.fight.dice, p2.fight.dice);
   // Two players on one code see the same first fight.
   assert.deepEqual(fightOn('R-44444').fight, fightOn('R-44444').fight);
 });
@@ -318,19 +451,20 @@ test('a fight won: points, reward offers the same for everyone, take and drop', 
   assert.equal(s.gear.length, 6);
   assert.ok(!s.gear.some((x) => x.id === 'torch'));
   assert.equal(s.phase, 'map');
-  // v1.19.2: room 2 is a chest and there is no key, so only the fight in room 1 is open.
-  assert.deepEqual(D.choices(s), [1]);
+  // v1.19.2: room 2 is a chest and there is no key, so only the fights in rooms 1 and 3 are open (v1.40.0 map).
+  assert.deepEqual(D.choices(s), [1, 3]);
   assert.match(D.shut(s, 2), /locked chest/);
 });
 
 test('rest, chest, boss and the next floor', () => {
   const s = D.newRun('R-66666');
-  // Walk to a rest on row 3 by hand.
+  // Walk to a rest on row 3 by hand (v1.40.0: from a row 2 room that links to one).
   const m = D.mapOf(s);
-  s.at = m.types[3] !== 'rest' ? 4 : 3;
-  s.path[0].push(0, 1, s.at);
-  s.cleared[0].push(0, 1, s.at);
-  const rest = D.next(s.at).find((n) => m.types[n] === 'rest');
+  s.at = m.rows[2].find((n) => m.types[n] !== 'rest' && D.next(m, n).some((x) => m.types[x] === 'rest'));
+  s.path[0].push(0, D.prev(m, s.at)[0], s.at);
+  s.cleared[0].push(0, D.prev(m, s.at)[0], s.at);
+  const rest = D.next(m, s.at).find((n) => m.types[n] === 'rest');
+  assert.ok(rest != null);
   if (rest != null) {
     s.hp = 5;
     D.enter(s, rest);
@@ -354,8 +488,8 @@ test('rest, chest, boss and the next floor', () => {
     assert.equal(s.other, 1);
   }
   // A boss win: one more die on offer, then floor 2 with a third of lost health back.
-  s.phase = 'map'; s.at = 7;
-  D.enter(s, 8);
+  s.phase = 'map'; s.at = m.rows[3][0];
+  D.enter(s, m.boss);
   assert.equal(s.fight.foe, 'toad');
   s.fight.hp = 1; s.hp = 12; s.maxHp = 24;
   const g0 = s.gold;
@@ -459,9 +593,10 @@ test('re-roll: the dice you pick roll again, the rest stay; seeded; 2 a fight', 
 test('keys, locked chests, elites and their rare gear', () => {
   // Find a code whose floor 1 has a chest in row 1.
   let seed = 0;
-  while (!D.ROWS[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
+  const chestOf = (sd) => { const mm = D.floorMap(sd, 1); return mm.rows[1].find((n) => mm.types[n] === 'chest' && D.mostFrom(mm, n) >= 1); };   // v1.40.0: a chest with a battle on past it (not shut)
+  while (chestOf(seed) == null) seed++;
   const code = 'R-' + String(seed).padStart(5, '0'), m = D.floorMap(seed, 1);
-  const chest = D.ROWS[1].find((n) => m.types[n] === 'chest');
+  const chest = chestOf(seed);
   const s = D.newRun(code);
   s.at = 0; s.path[0].push(0); s.cleared[0].push(0); s.phase = 'map';
   assert.ok(!D.enter(s, chest) && s.at === 0, 'v1.19.2: no key, a fight open: you cannot walk into the chest');
@@ -476,12 +611,13 @@ test('keys, locked chests, elites and their rare gear', () => {
   D.enter(t, chest);
   assert.ok(!t.locked && t.keys === 0 && t.offer.length === 3, 'a key opens it');
   // An elite: more health, harder hits, 20 gold, a key, rare upgraded gear, 250 points.
-  const e = D.newRun('R-48213');
-  e.at = 2; e.path[0].push(0, 2); e.cleared[0].push(0, 2); e.phase = 'map';
-  D.enter(e, 5);
+  const e = D.newRun('R-48213'), em = D.mapOf(e), en = em.types.indexOf('elite');   // v1.40.0: room 7, a Slime
+  e.at = parentOf(e, en); e.path[0].push(0, e.at); e.cleared[0].push(0, e.at); e.phase = 'map';
+  assert.ok(D.enter(e, en));
   assert.ok(e.fight.elite && e.fight.key);
-  assert.equal(e.fight.max, D.foeHp(1, 'rat', true));
-  assert.equal(e.fight.max, Math.ceil(Math.round(14 * D.HP_MUL[0]) * 1.5));
+  assert.equal(e.fight.foe, 'slime');
+  assert.equal(e.fight.max, D.foeHp(1, 'slime', true));
+  assert.equal(e.fight.max, Math.ceil(Math.round(D.FOES.slime.hp * D.HP_MUL[0]) * 1.5));
   assert.equal(e.fight.add, D.HIT_ADD[0] + D.ELITE_HIT);
   e.fight.hp = 1;
   D.place(e, 0, gi(e, 'sword'));
@@ -508,7 +644,7 @@ test('danger levels: codes carry the level; each adds one rule', () => {
   assert.equal(D.foeHp(1, 'rat', false, 1), Math.round(14 * D.HP_MUL[0] * 1.2), 'level 1: foes +20% health');
   assert.equal(D.foeHp(1, 'rat', false, 6), D.foeHp(1, 'rat', false, 0), 'Zen plays as Normal');
   // Level 2: camps heal less (20% of max, not 35%; v1.31.0: level 0-1 35%, was 40%).
-  const camp = (n) => { const s = lv(n); s.maxHp = 50; s.at = 4; s.phase = 'map'; D.enter(s, 7); return s.offer[0].n; };
+  const camp = (n) => { const s = lv(n), m = D.mapOf(s), r = m.rows[3].find((x) => m.types[x] === 'rest'); s.maxHp = 50; s.at = parentOf(s, r); s.phase = 'map'; D.enter(s, r); return s.offer[0].n; };
   assert.deepEqual([camp(0), camp(1), camp(2)], [20, 20, 10]);   // v1.35.0: 40% (was 35%)
   // Level 4: two elites a floor, and they hit 2 harder. Levels 0-3 share one map.
   for (let seed = 0; seed < 50; seed++) {
@@ -516,13 +652,13 @@ test('danger levels: codes carry the level; each adds one rule', () => {
     assert.equal(D.floorMap(seed, 2, 4).types.filter((t) => t === 'elite').length, 2, 'seed ' + seed);
   }
   const e4 = lv(4), m4 = D.mapOf(e4), en = m4.types.indexOf('elite');
-  e4.at = D.EDGES.find((e) => e[1] === en)[0]; e4.phase = 'map';
+  e4.at = parentOf(e4, en); e4.phase = 'map';
   D.enter(e4, en);
   assert.equal(e4.fight.add, D.HIT_ADD[0] + D.ELITE_HIT + D.L4_ELITE_HIT);
   // Level 5: no re-roll reward; the boss gets up once at a quarter health.
   const b5 = lv(5);
-  b5.at = 7; b5.phase = 'map';
-  D.enter(b5, 8);
+  b5.at = D.mapOf(b5).rows[3][0]; b5.phase = 'map';
+  D.enter(b5, bossOf(b5));
   b5.fight.hp = 1;
   const ev = D.place(b5, 0, gi(b5, 'sword')).ev;
   assert.ok(ev.some((x) => x.k === 'phase2') && b5.phase === 'fight' && b5.fight.hp === Math.ceil(b5.fight.max / 4), 'the boss rises once');
@@ -586,14 +722,15 @@ test('artifacts: no gear slot, up to 5, each one works', () => {
   const c = D.newRun('R-48213');
   c.arts = ['rabbit', 'boots', 'spare', 'wolf', 'edge'];
   c.keys = 1; c.at = 0; c.path[0].push(0); c.phase = 'map';
-  let seed = 0; while (!D.ROWS[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
+  const chestOf = (sd) => { const mm = D.floorMap(sd, 1); return mm.rows[1].find((n) => mm.types[n] === 'chest' && D.mostFrom(mm, n) >= 2); };
+  let seed = 0; while (chestOf(seed) == null) seed++;
   const cc = D.newRun('R-' + String(seed).padStart(5, '0'));
   Object.assign(cc, { arts: c.arts, keys: 1, at: 0, phase: 'map' });
-  D.enter(cc, D.ROWS[1].find((n) => D.floorMap(seed, 1).types[n] === 'chest'));
+  D.enter(cc, chestOf(seed));
   assert.ok(!cc.offer.some((o) => o.t === 'art'), 'at 5 artifacts, no more are offered');
   const cd = D.newRun('R-' + String(seed).padStart(5, '0'));
   Object.assign(cd, { keys: 1, at: 0, phase: 'map' });
-  D.enter(cd, D.ROWS[1].find((n) => D.floorMap(seed, 1).types[n] === 'chest'));
+  D.enter(cd, chestOf(seed));
   assert.equal(cd.offer[1].t, 'art', 'a keyed chest offers an artifact');
   // Normal fights never offer one.
   const nf = fightOn('R-48213'); nf.fight.hp = 1; D.place(nf, 0, gi(nf, 'sword'));
@@ -634,20 +771,28 @@ test('v1.19.2 boss door: battles won before the boss, shut rooms, always reachab
   D.enter(s, 0); s.fight.hp = 1; D.place(s, 0, gi(s, 'sword')); D.take(s, -1);
   assert.deepEqual([D.wonHere(s), D.gateLeft(s)], [1, 1], 'the start fight counts');
   // Next to the boss short of battles (only a run saved before v1.19.2 gets there): let on, never stuck.
-  const b = clone(s); b.at = 7; b.path[0].push(7);
+  const b = clone(s); b.at = m.rows[3][0]; b.path[0].push(b.at);
   assert.equal(D.gateLeft(b), 1);
-  assert.deepEqual(D.choices(b), [8]);
-  // A way with no battle left is shut and says why.
-  let code = null;
-  for (let i = 0; i < 9999 && !code; i++) { const mm = D.floorMap(i, 1); if (mm.types[1] === 'chest' && D.mostFrom(mm, 3) === 0) code = 'R-' + String(i).padStart(5, '0'); }
-  const t = D.newRun(code); t.at = 1; t.path[0].push(0, 1); t.cleared[0].push(0, 1);
-  assert.deepEqual(D.choices(t), [4]);
-  assert.match(D.shut(t, 3), /Too few fights that way/);
-  assert.ok(!D.enter(t, 3));
+  assert.deepEqual(D.choices(b), [m.boss]);
+  // A way with no battle left is shut and says why (v1.40.0: found on the seeded maps).
+  let code = null, r1, dead, live;
+  for (let i = 0; i < 9999 && !code; i++) {
+    const mm = D.floorMap(i, 1);
+    mm.rows[1].forEach((n) => {
+      if (code || mm.types[n] !== 'chest') return;
+      const nx = D.next(mm, n), d = nx.find((x) => D.mostFrom(mm, x) === 0), l = nx.find((x) => D.mostFrom(mm, x) > 0);
+      if (d != null && l != null) { code = 'R-' + String(i).padStart(5, '0'); r1 = n; dead = d; live = l; }
+    });
+  }
+  const t = D.newRun(code), tm = D.mapOf(t); t.at = r1; t.path[0].push(0, r1); t.cleared[0].push(0, r1);
+  assert.deepEqual(D.choices(t), D.next(tm, r1).filter((x) => D.mostFrom(tm, x) > 0));
+  assert.ok(D.choices(t).includes(live));
+  assert.match(D.shut(t, dead), /Too few fights that way/);
+  assert.ok(!D.enter(t, dead));
   // A run saved before v1.19.2 on a short way up is never stuck: all next rooms stay open.
-  const old = clone(t); old.at = 3; old.path[0].push(3); old.cleared[0].push(3);
-  assert.deepEqual(D.choices(old), D.next(3));
-  assert.ok(m.types.length === 9);
+  const old = clone(t); old.at = dead; old.path[0].push(dead); old.cleared[0].push(dead);
+  assert.deepEqual(D.choices(old), D.next(tm, dead));
+  assert.equal(m.types.length, m.boss + 1);
   // 500 codes on every level, random walkers: never stuck, never at the boss short, the full gate always fits.
   let x = 7;
   const rnd = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
@@ -662,7 +807,7 @@ test('v1.19.2 boss door: battles won before the boss, shut rooms, always reachab
           const ch = D.choices(r);
           assert.ok(ch.length > 0, code2 + ' stuck');
           const n = ch[Math.floor(rnd() * ch.length)];
-          if (n === D.BOSS_NODE) { assert.equal(D.gateLeft(r, mm), 0, code2 + ' at the boss short'); break; }
+          if (n === mm.boss) { assert.equal(D.gateLeft(r, mm), 0, code2 + ' at the boss short'); break; }
           r.at = n; r.path[f - 1].push(n); r.cleared[f - 1].push(n);
         }
       }
@@ -671,12 +816,14 @@ test('v1.19.2 boss door: battles won before the boss, shut rooms, always reachab
 });
 
 test('v1.19.2 camp: always two live picks; Train when no upgrade is in reach', () => {
+  // v1.40.0: a code with a camp in row 2 (rooms by the floor's own map).
+  const campOf = (sd) => { const mm = D.floorMap(sd, 1); return mm.rows[2].find((n) => mm.types[n] === 'rest'); };
   let seed = 0;
-  while (!['rest'].includes(D.floorMap(seed, 1).types[3]) && !['rest'].includes(D.floorMap(seed, 1).types[4])) seed++;
-  const m = D.floorMap(seed, 1), camp = m.types[3] === 'rest' ? 3 : 4;
+  while (campOf(seed) == null) seed++;
+  const m = D.floorMap(seed, 1), camp = campOf(seed), from = D.prev(m, camp)[0];
   const at = (gold) => {
     const s = D.newRun('R-' + String(seed).padStart(5, '0'));
-    s.at = 1; s.path[0].push(0, 1); s.cleared[0].push(0, 1, 2); s.gold = gold; s.hp = 10;
+    s.at = from; s.path[0].push(0, from); s.cleared[0].push(0, from); s.gold = gold; s.hp = 10;
     const G = D.GATE; D.GATE = [0, 0, 0]; D.enter(s, camp); D.GATE = G;
     return s;
   };
@@ -694,7 +841,7 @@ test('v1.19.2 camp: always two live picks; Train when no upgrade is in reach', (
   assert.deepEqual(rich.offer.map((o) => o.t), ['rest', 'up', 'up'], 'with 20 gold: sleep or upgrade, as before');
   assert.equal(live(rich).length, 3);
   // Every card upgraded: Sleep and Train.
-  const done = at(40); done.phase = 'map'; done.at = 1; done.path[0].pop();
+  const done = at(40); done.phase = 'map'; done.at = from; done.path[0].pop();
   done.gear.forEach((g) => { g.up = true; });
   const G = D.GATE; D.GATE = [0, 0, 0]; D.enter(done, camp); D.GATE = G;
   assert.deepEqual(live(done), ['rest', 'train']);
@@ -708,7 +855,7 @@ test('v1.20.1: a kill from any card or burn ends the fight the same way; the las
       const s = D.newRun('R-48213');
       if (last) { s.floor = 3; s.path = [[], [], []]; s.cleared = [[], [], []]; }
       D.enter(s, 0);
-      if (last) { s.at = D.BOSS_NODE; s.fight.foe = 'king'; }
+      if (last) { s.at = bossOf(s); s.fight.foe = 'king'; }
       s.gear.push({ id, up: false });
       const c = s.gear.length - 1;
       s.fight.hp = 1; s.fight.block = 0;
@@ -930,7 +1077,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]];   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+const PINNED_V122 = [['RS-48213', true, 3, 2300, 41], ['RL-12345', false, 3, 2190, 109], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 44]];   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -991,11 +1138,11 @@ test('v1.23.0 Archer start, Heavy Hilt on Dual Swords only', () => {
   full.phase = 'reward'; full.at = 1;
   assert.equal(full.arts.length, D.MAX_ARTS);
   // The Lantern (Torch) is +5 health for the Archer, who has no Torch.
-  let seed = 0; while (!D.ROWS[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
+  let seed = 0; while (!D.floorMap(seed, 1).rows[1].some((n) => D.floorMap(seed, 1).types[n] === 'chest')) seed++;
   let found = 0;
   const G = D.GATE; D.GATE = [0, 0, 0];
   for (let i = seed; i < seed + 400 && !found; i++) {
-    const m = D.floorMap(i, 1), n = D.ROWS[1].find((x) => m.types[x] === 'chest');
+    const m = D.floorMap(i, 1), n = m.rows[1].find((x) => m.types[x] === 'chest');
     if (n == null) continue;
     const w = D.newRun('RS-' + String(i).padStart(5, '0')), ar = D.newRun('RAS-' + String(i).padStart(5, '0'));
     for (const r of [w, ar]) { Object.assign(r, { keys: 1, at: 0, phase: 'map' }); D.enter(r, n); }
@@ -1180,7 +1327,7 @@ test('v1.23.0 balance: bot over 60 codes per bow (L0), each in reach of the Swor
 
 // v1.23.0 Archer rewards: offers per code prefix (fights, keyed chests, elites), hashed.
 // v1.25.0 Archer offer prints with the Prism Quiver in place of Lantern picks (RAS was 907146480, RAX 14500948).
-const RAS_V125 = 185791103, RAX_V125 = 3599012778;
+const RAS_V125 = 2424852807, RAX_V125 = 841550664;   // v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 185791103 / 3599012778).
 function offerPrint(prefix, undo) {
   const G = D.GATE; D.GATE = [0, 0, 0];
   let h = 2166136261;
@@ -1189,11 +1336,11 @@ function offerPrint(prefix, undo) {
     const code = prefix + '-' + String(i * 37).padStart(5, '0'), seed = D.parseCode(code).seed;
     for (let f = 1; f <= 3; f++) {
       const m = D.floorMap(seed, f, 0);
-      for (let n = 1; n < 8; n++) {
+      for (let n = 1; n < m.boss; n++) {
         if (m.types[n] !== 'chest' && m.types[n] !== 'elite') continue;
         const s = D.newRun(code);
         s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.keys = 1; s.gold = 20;
-        s.at = D.EDGES.find((e) => e[1] === n)[0];
+        s.at = parentOf(s, n);
         D.enter(s, n);
         // v1.25.0: a die card 0 takes (the Long Sword takes 1-5 now; the offer does not depend on it).
         if (s.phase === 'fight') { s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 6) ? 6 : 5; D.place(s, 0, 0); }
@@ -1212,7 +1359,7 @@ test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before;
   // v1.25.0: R3D- is level 3, 2 picks now (was 2390246379, the same as RD-); the rest are unchanged.
   // v1.31.0: the Fire Sword's prints moved (RF was 273223735): a foe with guard takes another hit to kill.
   // v1.33.0: new cards in the pools and the Small Die moved every print.
-  const want = { RS: 4255482998, RD: 2180437533, RL: 420851674, RF: 3921859832, R3D: R3D_V125, RAS: 3035567857, RAX: 1325756551 };   // v1.35.0: Herbs+ in place of the Herbs card
+  const want = { RS: 3422996780, RD: 1817199436, RL: 1526289815, RF: 349854163, R3D: R3D_V125, RAS: 3157298984, RAX: 2712841012 };   // v1.40.0 maps (v1.39.0: RS 4255482998, RD 2180437533, RL 420851674, RF 3921859832, RAS 3035567857, RAX 1325756551);   // v1.35.0: Herbs+ in place of the Herbs card
   // v1.25.0: an Archer Lantern pick (shown as +5 health) is the Prism Quiver now; undone, the numbers are as before.
   for (const k in want) assert.equal(offerPrint(k, true), want[k], k);
   assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
@@ -1344,9 +1491,9 @@ test('v1.24.0 gear order: move on the map or at a camp, never in a fight; saved;
     let seen = 0;
     for (let i = 0; i < 40 && seen < 5; i++) {
       const code = 'RS-' + String(i * 7).padStart(5, '0'), m = D.mapOf(D.newRun(code));
-      const n = [3, 4, 5, 6, 7].find((k) => m.types[k] === 'rest');
+      const n = upperOf(m).find((k) => m.types[k] === 'rest');
       if (n == null) continue;
-      const p = D.EDGES.find((e) => e[1] === n)[0], offers = [];
+      const p = D.prev(m, n)[0], offers = [];
       for (const order of [null, [0, 3, 2, 1]]) {
         const x = D.newRun(code); x.gold = 40; x.at = p; x.path = [[p]];
         if (order) x.order = order;
@@ -1374,12 +1521,12 @@ function codePrint(D, prefix, lvls, camps, undo) {
         const code = 'R' + lv + prefix + '-' + String(i * 41).padStart(5, '0'), seed = D.parseCode(code).seed, sides = D.sides(D.newRun(code));
         for (let f = 1; f <= 3; f++) {
           const m = D.floorMap(seed, f, +lv || 0); eat(m);
-          for (let n = 0; n < 9; n++) for (let t = 1; t <= 3; t++) for (let d = 0; d < 6; d++) eat(D.roll(seed, f, n, t, d, 0, sides));
-          for (let n = 1; n < 9; n++) {
+          for (let n = 0; n <= m.boss; n++) for (let t = 1; t <= 3; t++) for (let d = 0; d < 6; d++) eat(D.roll(seed, f, n, t, d, 0, sides));
+          for (let n = 1; n <= m.boss; n++) {
             if (!camps && m.types[n] === 'rest') continue;
             const r = D.newRun(code);
             r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = 1; r.gold = 20;
-            const p = D.EDGES.find((e) => e[1] === n)[0]; r.at = p; r.path[f - 1] = [p];
+            const p = D.prev(m, n)[0]; r.at = p; r.path[f - 1] = [p];
             if (!D.enter(r, n)) continue;
             if (r.phase === 'fight') {
               eat([r.fight.foe, r.fight.hp, r.fight.step]);
@@ -1398,7 +1545,7 @@ function codePrint(D, prefix, lvls, camps, undo) {
 }
 // v1.31.0: guard and traits (and less gold) changed what every code makes. The v1.24.0 numbers were S/D/L [442325263, 4127031095],
 // F [1653824927, 1849982595], bows [2444076932, 3253537474]. The Crossbow differs from the other bows now: it goes through guard.
-const V124_PRINT = { '': [1506506807, 838138203], S: [1506506807, 838138203], D: [1506506807, 838138203], L: [1506506807, 838138203], F: [2309673077, 1860591212], AS: [802434922, 3946138100], AL: [802434922, 3946138100], AX: [3275514012, 3105309064], AA: [802434922, 3946138100] };   // v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
+const V124_PRINT = { '': [248389882, 2549389471], S: [248389882, 2549389471], D: [248389882, 2549389471], L: [248389882, 2549389471], F: [2897529539, 4198310808], AS: [467125576, 1483210174], AL: [467125576, 1483210174], AX: [1425989953, 2461335358], AA: [467125576, 1483210174] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
   for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
@@ -1418,11 +1565,11 @@ test('v1.25.0 camps: the locked weapon is never offered; a draw that hits it sho
       const code = 'R' + p + '-' + String(i * 37).padStart(5, '0'), seed = D.parseCode(code).seed;
       for (let f = 1; f <= 3; f++) {
         const m = D.floorMap(seed, f, 0);
-        for (let n = 1; n < 8; n++) {
+        for (let n = 1; n < m.boss; n++) {
           if (m.types[n] !== 'rest') continue;
           const s = D.newRun(code);
           s.floor = f; s.path = [[], [], []]; s.cleared = [[], [], []]; s.gold = 20;
-          s.at = D.EDGES.find((e) => e[1] === n)[0];
+          s.at = parentOf(s, n);
           if (f > 1) s.gear[0].up = f === 3 ? 2 : true;   // what the bosses gave
           assert.ok(D.enter(s, n));
           const ups = s.offer.filter((o) => o.t === 'up').map((o) => o.id), all = v124CampDraws(s);
@@ -1449,7 +1596,7 @@ test('v1.25.0 level 3+: rewards, chests and bosses show the first 2 of the 3 the
         const go = (lv) => {
           const r = D.newRun('R' + lv + p + '-' + num);
           r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = 1; r.gold = 20;
-          if (n) { r.at = D.EDGES.find((e) => e[1] === n)[0]; r.path[f - 1] = [r.at]; }
+          if (n) { r.at = parentOf(r, n); r.path[f - 1] = [r.at]; }
           if (!D.enter(r, n)) return null;
           if (r.phase === 'fight') { r.fight.hp = 1; r.fight.block = 0; delete r.fight.dice[0].stuck; r.fight.dice[0].v = D.fits(D.needOf(r, 0), 6) ? 6 : 5; D.place(r, 0, 0); }
           return r;
@@ -1513,9 +1660,9 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
     assert.ok(D.locked(s, 0) && !D.locked(s, 1), code);
     // Beat each boss.
     for (let f = 1; f <= 2; f++) {
-      s.floor = f; s.phase = 'map'; s.at = 7; s.path[f - 1] = [7]; s.cleared[f - 1] = s.cleared[f - 1] || [];
+      s.floor = f; s.phase = 'map'; s.at = D.mapOf(s).rows[3][0]; s.path[f - 1] = [s.at]; s.cleared[f - 1] = s.cleared[f - 1] || [];
       const G = D.GATE; D.GATE = [0, 0, 0];
-      try { assert.ok(D.enter(s, 8)); } finally { D.GATE = G; }
+      try { assert.ok(D.enter(s, bossOf(s))); } finally { D.GATE = G; }
       s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = D.fits(D.needOf(s, 0), 4) ? 4 : 5;
       const ev = D.place(s, 0, 0).ev;
       // v1.33.0: it starts at '-': the floor 1 boss makes it plain, the floor 2 boss +.
@@ -1530,8 +1677,8 @@ test('v1.25.0 starting weapon: locked first, never dropped; + after the floor 1 
     const G = D.GATE; D.GATE = [0, 0, 0];
     try {
       const c = D.newRun(code); c.gear.slice(1).forEach((g) => { g.up = true; }); c.gold = 99;
-      const m = D.mapOf(c), n = [3, 4, 5, 6, 7].find((k) => m.types[k] === 'rest');
-      if (n != null) { c.at = D.EDGES.find((e) => e[1] === n)[0]; c.path = [[c.at]]; D.enter(c, n); assert.deepEqual(c.offer.map((o) => o.t), ['rest', 'train']); }
+      const m = D.mapOf(c), n = upperOf(m).find((k) => m.types[k] === 'rest');
+      if (n != null) { c.at = parentOf(c, n); c.path = [[c.at]]; D.enter(c, n); assert.deepEqual(c.offer.map((o) => o.t), ['rest', 'train']); }
     } finally { D.GATE = G; }
   }
   // Rewards never hold a starting weapon (the pools have none).
@@ -1626,9 +1773,9 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
   for (let i = 0; i < 200; i++) for (const pre of ['RS', 'RAS', 'R']) {
     const r = D.newRun(pre + '-' + String(i).padStart(5, '0'));
     r.arts = r.arts.concat(D.ART_IDS.slice(0, 4));   // hold some, so dupes come up
-    r.floor = 1; r.at = 7; r.phase = 'map'; r.path = [[7], [], []]; r.cleared = [[], [], []];
+    r.floor = 1; r.at = D.mapOf(r).rows[3][0]; r.phase = 'map'; r.path = [[r.at], [], []]; r.cleared = [[], [], []];
     const G = D.GATE; D.GATE = [0, 0, 0];
-    try { if (D.enter(r, 8)) { r.fight.hp = 1; r.fight.block = 0; delete r.fight.dice[0].stuck; r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v)); D.place(r, 0, 0); } } finally { D.GATE = G; }
+    try { if (D.enter(r, bossOf(r))) { r.fight.hp = 1; r.fight.block = 0; delete r.fight.dice[0].stuck; r.fight.dice[0].v = [6, 5, 4, 3].find((v) => D.fits(D.needOf(r, 0), v)); D.place(r, 0, 0); } } finally { D.GATE = G; }
     for (const o of r.offer || []) if (o.t === 'art' && D.ARTS[o.id].cls) {
       if (pre === 'R') seen.r1++; else if (D.ARTS[o.id].cls !== r.cls) seen.wrong++; else seen[o.id]++;
     }
@@ -1641,7 +1788,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [655830662, 1004120780], MF: [3550593116, 1794255344], MR: [3167776516, 105545086], MS: [682259534, 530669948] };   // v1.35.0 numbers
+const MAGE_PRINT = { MO: [3817514094, 229827235], MF: [527193809, 895760150], MR: [956262108, 2923216889], MS: [1195921709, 2877966152] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
 const ci = (s, id) => (gi(s, id) >= 0 ? gi(s, id) : (s.gear.push({ id, up: false }), s.gear.length - 1));
@@ -1796,7 +1943,7 @@ test('v1.30.0 well lock: first, cannot move or be dropped, never at a camp; + af
     t.gold = 99; t.phase = 'map';
     const m = D.mapOf(t), n = [3, 4, 5].find((x) => m.types[x] === 'rest');
     if (n == null) continue;
-    t.at = D.EDGES.find((e) => e[1] === n)[0]; t.path = [[t.at]]; t.cleared = [[0, 1, 2]];
+    t.at = parentOf(t, n); t.path = [[t.at]]; t.cleared = [[0, 1, 2]];
     const G = D.GATE; D.GATE = [0, 0, 0];
     try { if (!D.enter(t, n)) continue; } finally { D.GATE = G; }
     camps++;
@@ -1807,9 +1954,9 @@ test('v1.30.0 well lock: first, cannot move or be dropped, never at a camp; + af
   for (const code of ['RMO-48213', 'RMF-12345', 'RMR-48213', 'RMS-48213']) {
     const t = D.newRun(code);
     for (let fl = 1; fl <= 2; fl++) {
-      t.floor = fl; t.phase = 'map'; t.at = 7; t.path[fl - 1] = [7]; t.cleared[fl - 1] = t.cleared[fl - 1] || [];
+      t.floor = fl; t.phase = 'map'; t.at = D.mapOf(t).rows[3][0]; t.path[fl - 1] = [t.at]; t.cleared[fl - 1] = t.cleared[fl - 1] || [];
       const G = D.GATE; D.GATE = [0, 0, 0];
-      try { assert.ok(D.enter(t, 8)); } finally { D.GATE = G; }
+      try { assert.ok(D.enter(t, bossOf(t))); } finally { D.GATE = G; }
       t.fight.hp = 1; t.fight.block = 0; t.fight.mana = 15; t.hp = 18;
       const ev = castBy(t, t.gear[1].id === 'fireball' ? 'fireball' : t.gear[1].id === 'chill' ? 'lance' : 'spark').ev;
       const want = D.CARDS[t.weapon].name + (fl === 1 ? '' : '+');   // v1.33.0: '-' -> plain -> +
@@ -2280,7 +2427,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [2852059823, 2680573394], GS: [2852059823, 2680573394], GM: [2399998542, 1038654774], GB: [2399998542, 1038654774] };   // v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
+const GUARD_PRINT = { GT: [523291538, 4050308272], GS: [523291538, 4050308272], GM: [3277205357, 2687207287], GB: [3277205357, 2687207287] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
 test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other classes unchanged', () => {
@@ -2418,7 +2565,7 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   s = guardAt('RGB-48213', [1]); s.gear[0].up = 2; D.place(s, 0, 0);
   assert.deepEqual([99 - s.fight.hp, s.fight.pBlock], [3, 0], 'Shove++: block 1, deal 1 +2, block 0');
   // Locked and upgraded by bosses like every weapon.
-  const b = guardAt('RGM-48213', [6]); b.fight.foe = 'toad'; b.at = 8; b.fight.hp = 1;
+  const b = guardAt('RGM-48213', [6]); b.fight.foe = 'toad'; b.at = bossOf(b); b.fight.hp = 1;
   D.place(b, 0, 0);
   assert.deepEqual([b.gear[0].up, b.won.wup.to], [true, 'Grudge Mace+']);
 });
@@ -2537,7 +2684,7 @@ function enterKind(s, type) {
   try {
     const m = D.mapOf(s), n = m.types.findIndex((t, i) => t === type && i > 0);
     if (n < 0) return -1;
-    s.at = D.EDGES.find((e) => e[1] === n)[0]; s.phase = 'map'; s.keys = 1;
+    s.at = parentOf(s, n); s.phase = 'map'; s.keys = 1;
     assert.ok(D.enter(s, n));
     return n;
   } finally { D.GATE = G; }
@@ -3022,7 +3169,7 @@ function trAt(code, traits, dice, foe, step) {
   return s;
 }
 // A run on floor fl standing in a room of this kind (the draws only read seed, floor, room and level).
-function at(code, fl, kind) { const s = D.newRun(code); s.floor = fl; s.at = kind === 'boss' ? 8 : 4; return s; }
+function at(code, fl, kind) { const s = D.newRun(code); s.floor = fl; s.at = kind === 'boss' ? bossOf(s) : 4; return s; }
 
 test('v1.31.0 guard: amounts by floor and kind, from the code (stream 13), within D.GUARD', () => {
   assert.deepEqual(D.GUARD, { fight: [[0, 0], [0, 1], [0, 2]], elite: [[0, 1], [0, 2], [1, 3]], boss: [[0, 1], [1, 2], [1, 2]] });   // v1.31.0 tuning: floor 3 boss 1-2 (design 2-3)
@@ -3115,7 +3262,7 @@ test('v1.31.0 traits: stage picks which, level how many (fight / elite / boss), 
   assert.deepEqual(D.TRAIT_N, { fight: [0, 0.5, 1, 1, 1, 2], elite: [1, 1, 1, 2, 2, 2], boss: [0, 0, 0, 1, 1, 2] });
   // More Traits (threat, 2 points): +1 on every foe, after the code's own.
   const code = 'R5SN-61234', a = D.foeTraits(at(code, 3, 'boss'), 'boss');
-  const s = M.apply(D.newRun(code), [], { trait: 1 }); s.floor = 3; s.at = 8;
+  const s = M.apply(D.newRun(code), [], { trait: 1 }); s.floor = 3; s.at = bossOf(s);
   const b = D.foeTraits(s, 'boss');
   assert.deepEqual(b.traits.slice(0, a.traits.length), a.traits);
   assert.equal(b.traits.length, a.traits.length + 1);
@@ -3333,7 +3480,7 @@ test('v1.33.0 weapon-: every run starts at -, a boss lifts it one step (- -> bas
 });
 test('v1.33.0 weapon-: the floor boss lifts it; a "starts +" box starts at base; the tutorial has none; a v3 save keeps the old levels', () => {
   const s = D.newRun('RSN-48213');
-  s.floor = 1; s.at = 8; D.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.guard = 0; s.fight.block = 0;
+  s.floor = 1; s.at = bossOf(s); D.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.guard = 0; s.fight.block = 0;
   s.fight.dice = [{ v: 6, on: -1 }]; D.place(s, 0, 0);
   assert.equal(D.card(s.gear[0]).name, 'Sword'); assert.equal(s.won.wup.to, 'Sword');
   const t = M.apply(D.newRun('RSN-48213'), ['w-start', 'w-max', 'w-art', 'w-torch', 'w-wup']);
@@ -3584,7 +3731,7 @@ function winAs(code, kind, hp) {
   D.enter(s, 0);
   const f = s.fight;
   if (kind === 'elite') f.elite = true;
-  else if (kind !== 'fight') { f.foe = kind; s.at = D.BOSS_NODE; }
+  else if (kind !== 'fight') { f.foe = kind; s.at = bossOf(s); }
   Object.assign(f, { hp: 1, block: 0, guard: 0, traits: [], dice: [{ v: 6, on: -1 }], uses: {} });
   s.hp = hp;
   D.place(s, 0, 0);
@@ -3644,7 +3791,7 @@ test('v1.35.0 boss won: heal to full at levels 0-2 and Zen, to 80% at level 3+; 
     assert.equal(s.hp, Math.ceil(s.maxHp * 0.8), 'level ' + ch);
     const hi = winAs('R' + ch + '-48213', 'toad', 21); assert.equal(hi.hp, 21, 'above 80% already: no heal'); assert.equal(hi.won.heal, 0);
   }
-  const l2 = plain(D.newRun('R-48213')); l2.floor = 3; l2.path = [[], [], []]; l2.cleared = [[], [], []]; D.enter(l2, 0); Object.assign(l2.fight, { foe: 'king', hp: 1, block: 0, guard: 0, traits: [], dice: [{ v: 6, on: -1 }], uses: {} }); l2.at = D.BOSS_NODE; l2.hp = 3;
+  const l2 = plain(D.newRun('R-48213')); l2.floor = 3; l2.path = [[], [], []]; l2.cleared = [[], [], []]; D.enter(l2, 0); Object.assign(l2.fight, { foe: 'king', hp: 1, block: 0, guard: 0, traits: [], dice: [{ v: 6, on: -1 }], uses: {} }); l2.at = bossOf(l2); l2.hp = 3;
   D.place(l2, 0, 0);
   assert.equal(l2.phase, 'over'); assert.equal(l2.hp, 3, 'the last boss: no heal (score counts health)');
 });
@@ -3659,7 +3806,7 @@ test('v1.35.0 elite won: heal 10 (level 3+: 7); a fight heals nothing (max healt
 });
 test('v1.35.0 camp sleep: 40% of max health (level 2+: 20%), Warm Fire +3, Camp Kit +6', () => {
   assert.deepEqual(D.CAMP_HEAL, [0.4, 0.2]);
-  const sleep = (code, f) => { const s = D.newRun(code); if (f) f(s); s.maxHp = 30; s.floor = 1; s.at = 4; s.phase = 'map'; const m = D.mapOf(s); const n = m.types.indexOf('rest'); s.at = D.EDGES.find((e) => e[1] === n)[0]; const G = D.GATE; D.GATE = [0, 0, 0]; try { assert.ok(D.enter(s, n)); } finally { D.GATE = G; } return s.offer[0].n; };
+  const sleep = (code, f) => { const s = D.newRun(code); if (f) f(s); s.maxHp = 30; s.floor = 1; s.at = 4; s.phase = 'map'; const m = D.mapOf(s); const n = m.types.indexOf('rest'); s.at = parentOf(s, n); const G = D.GATE; D.GATE = [0, 0, 0]; try { assert.ok(D.enter(s, n)); } finally { D.GATE = G; } return s.offer[0].n; };
   const code = codeWith('rest');
   assert.equal(sleep(code), 12);
   assert.equal(sleep(code.replace('R', 'R1')), 12);
@@ -3989,7 +4136,7 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
       const code = 'RSN-' + String(i * 37).padStart(5, '0'), m = D.floorMap(D.parseCode(code).seed, 1, 0);
       for (let k = 1; k < 8; k++) {
         if (m.types[k] !== 'rest') continue;
-        const r = D.newRun(code); r.gold = 99; r.at = D.EDGES.find((e) => e[1] === k)[0]; D.enter(r, k);
+        const r = D.newRun(code); r.gold = 99; r.at = parentOf(r, k); D.enter(r, k);
         assert.ok(!r.offer.some((o) => o.id === 'torch'), code);
       }
     }
