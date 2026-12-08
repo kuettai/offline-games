@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-latin');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
@@ -137,7 +137,7 @@ async function skyChecks(G, open, put, save) {
     };
 
     // ---- menu card and first open ----
-    await page.goto(BASE);
+    await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
     const card = `a.card[href="games/${G.id}/"]`;
     check((await page.locator(card).count()) === 1 && (await page.textContent(card + ' h3')) === G.name, `${G.name}: menu card`);
     if (await page.locator(card).count()) await page.click(card); else await page.goto(GAME);
@@ -299,7 +299,7 @@ async function skyChecks(G, open, put, save) {
     check(c === `${G.L}4-00042`, `${G.name}: offline, a code link still opens its puzzle`);
   }
   let menuOk = false;
-  try { await page.goto(BASE); await page.waitForSelector('a.card[href="games/skyscrapers/"]', { timeout: 5000 }); menuOk = true; } catch (e) { /* reported */ }
+  try { await page.goto(BASE + '#categories'); await page.waitForSelector('a.card[href="games/skyscrapers/"]', { timeout: 5000 }); menuOk = true; } catch (e) { /* reported */ }
   check(menuOk, 'offline load: menu');
 
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));

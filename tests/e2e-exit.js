@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-exit');
 const SHOTS = process.argv[3] || '';
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
@@ -57,7 +57,7 @@ function check(ok, msg) {
   const clickExit = async () => {
     await page.locator('a[data-exit]:visible').first().click();
     await page.waitForURL((u) => u.href === BASE, { timeout: 5000 });
-    await page.waitForSelector('#groups .group');
+    await page.waitForSelector('#mine');
   };
   const rows = () => page.$$eval('#continue-list a.continue', (as) => as.map((a) => a.getAttribute('data-game')));
 
@@ -229,7 +229,7 @@ function check(ok, msg) {
   check(/c-x/.test(focused), 'focus moves to the next row\'s x: ' + focused);
   check((await page.evaluate(() => localStorage.getItem('og.word.v1'))) === wordSave, 'the Word save is not touched');
   await page.reload();
-  await page.waitForSelector('#groups .group');
+  await page.waitForSelector('#mine');
   check(!(await rows()).includes('word') && !(await page.isVisible('#continue-toast')), 'after reload Word stays hidden; no toast');
   // Undo.
   await page.click('#continue-list .c-x[data-game="sudoku"]');

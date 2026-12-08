@@ -235,6 +235,7 @@ async function worker() {
   await page.goto(BASE);
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
   check(await page.evaluate((cv) => caches.keys().then((k) => k.includes('offline-games-' + cv)), CV), 'cache offline-games-' + CV + ' installed');
+  await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
   const card = page.locator('a.card[href="games/dice/"]');
   check(await card.count() === 1 && (await card.textContent()).includes('Pip Climb'), 'menu card Pip Climb');
   const grp = await page.evaluate(() => { const a = document.querySelector('a.card[href="games/dice/"]'); const s = a.closest('section, .group'); return s ? s.textContent : ''; });

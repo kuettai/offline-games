@@ -9,7 +9,7 @@ const X = require('../games/xiangqi/xiangqi.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-xiangqi');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
@@ -53,6 +53,7 @@ function check(ok, msg) {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
+  await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
   check(await page.isVisible('a.card[href="games/xiangqi/"]') &&
     (await page.textContent('a.card[href="games/xiangqi/"] h3')) === 'Chinese Chess' &&
     (await page.textContent('a.card[href="games/xiangqi/"] .sub')) === '象棋', 'menu has a Chinese Chess card with 象棋');
@@ -176,7 +177,7 @@ function check(ok, msg) {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const [url, sel] of [[GAME, '.pt .pc'], [GAME + 'index.html', '.pt .pc'], [BASE, 'a.card[href="games/xiangqi/"]']]) {
+  for (const [url, sel] of [[GAME, '.pt .pc'], [GAME + 'index.html', '.pt .pc'], [BASE + '#categories', 'a.card[href="games/xiangqi/"]']]) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));

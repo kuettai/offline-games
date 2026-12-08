@@ -9,7 +9,7 @@ const L = require('../games/letters/letters.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-letters');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
@@ -58,6 +58,7 @@ const firstTwist = (lv, none) => {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
+  await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
   check((await page.textContent('a.card[href="games/letters/"] h3')) === 'Letter Sums' &&
     (await page.textContent('a.card[href="games/letters/"] p')).includes('Crack the digits'), 'menu has a Letter Sums card, "Crack the digits"');
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
@@ -218,7 +219,7 @@ const firstTwist = (lv, none) => {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const [url, sel] of [[GAME, '.key'], [GAME + 'index.html', '.key'], [GAME + '?p=S1-00042', '.key'], [BASE, 'a.card[href="games/letters/"]']]) {
+  for (const [url, sel] of [[GAME, '.key'], [GAME + 'index.html', '.key'], [GAME + '?p=S1-00042', '.key'], [BASE + '#categories', 'a.card[href="games/letters/"]']]) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000, state: 'attached' }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));

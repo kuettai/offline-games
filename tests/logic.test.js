@@ -430,7 +430,7 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
 test('menu: every game has a known group, groups in order, one data list', () => {
   const ROOT = path.join(__dirname, '..');
   const groups = Menu.GROUPS.map((g) => g.id);
-  assert.deepEqual(Menu.GROUPS.map((g) => g.name), ['Number grids', 'Picture puzzles', 'Maths puzzles', 'Word', 'Quick play', 'Adventure', 'Two players']);
+  assert.deepEqual(Menu.GROUPS.map((g) => g.name), ['Number grids', 'Picture puzzles', 'Maths puzzles', 'Word games', 'Quick play', 'Adventure', 'Two players']);
   for (const g of Menu.GAMES) {
     assert.ok(groups.includes(g.group), `menu game "${g.id}" has no group (group: ${g.group})`);
     assert.ok(g.name && g.sub && /^<svg[\s\S]*<\/svg>$/.test(g.icon) && g.url === 'games/' + g.id + '/', `${g.id}: name, subtitle, inline SVG icon, url`);
@@ -481,6 +481,62 @@ test('menu: Continue reads each saved game and puts the one opened last first', 
     mem['og.recent.v1'] = 'not json';
     assert.equal(Menu.inProgress()[0].game.id, 'sudoku', 'bad recent data: menu order');
   } finally { delete globalThis.localStorage; }
+});
+
+test('menu: My games defaults, first-load migration, add, remove, move, New mark', () => {
+  const mem = {};
+  const ls = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; },
+    key: (i) => Object.keys(mem)[i] ?? null, get length() { return Object.keys(mem).length; } };
+  globalThis.localStorage = ls;
+  globalThis.Stats = Stats;
+  Stats._setStorage(ls);
+  const all = Menu.GAMES.map((g) => g.id);
+  try {
+    // A new player: Sudoku, Pip Climb, Word; every game counts as seen (no New marks).
+    assert.deepEqual(Menu.DEFAULT_MINE, ['sudoku', 'dice', 'word']);
+    assert.deepEqual(Menu.mine(), ['sudoku', 'dice', 'word'], 'new player: the three defaults');
+    assert.deepEqual(JSON.parse(mem[Menu.MINE_KEY]).seen, all, 'saved, with every game seen');
+    assert.ok(all.every((id) => !Menu.isNew(id)), 'no New marks for a new player');
+    // Add, move, remove; unknown ids dropped; no duplicates.
+    assert.deepEqual(Menu.addGame('snake'), ['sudoku', 'dice', 'word', 'snake']);
+    assert.deepEqual(Menu.addGame('snake'), ['sudoku', 'dice', 'word', 'snake'], 'adding twice keeps one');
+    assert.deepEqual(Menu.moveGame('snake', -1), ['sudoku', 'dice', 'snake', 'word']);
+    assert.deepEqual(Menu.moveGame('sudoku', -1), ['sudoku', 'dice', 'snake', 'word'], 'top stays top');
+    assert.deepEqual(Menu.moveGame('word', 1), ['sudoku', 'dice', 'snake', 'word'], 'bottom stays bottom');
+    assert.deepEqual(Menu.removeGame('dice'), ['sudoku', 'snake', 'word']);
+    ['sudoku', 'snake', 'word'].forEach((id) => Menu.removeGame(id));
+    assert.deepEqual(Menu.mine(), [], 'an empty list stays empty (no defaults back)');
+    mem[Menu.MINE_KEY] = JSON.stringify({ ids: ['word', 'gone', 'word', 'tile'], seen: all });
+    assert.deepEqual(Menu.mine(), ['word', 'tile'], 'unknown and repeated ids dropped');
+
+    // A new game in a later release: in Categories with New, not in My games.
+    mem[Menu.MINE_KEY] = JSON.stringify({ ids: ['sudoku'], seen: all.filter((id) => id !== 'tile') });
+    assert.ok(Menu.isNew('tile') && !Menu.isNew('sudoku'), 'a game the player has not seen is New');
+    assert.deepEqual(Menu.mine(), ['sudoku'], 'and it is not added to My games');
+    Menu.markSeen('tile');
+    assert.ok(!Menu.isNew('tile'), 'seen (opened from Categories): no longer New');
+    mem[Menu.MINE_KEY] = JSON.stringify({ ids: [], seen: [] });
+    mem[Menu.RECENT_KEY] = JSON.stringify({ kingdoms: 5 });
+    assert.ok(!Menu.isNew('kingdoms') && Menu.isNew('snake'), 'a game opened before is never New');
+
+    // Migration: no og.mygames.v1 yet. Opened (og.recent.v1), saved (og.<id>.*) or played (stats) games join,
+    // opened last first, then the rest in menu order, then the defaults.
+    for (const k of Object.keys(mem)) delete mem[k];
+    mem[Menu.RECENT_KEY] = JSON.stringify({ xiangqi: 50, nonogram: 90 });
+    mem['og.hidden.M.v1'] = JSON.stringify({ code: 'M2-1' });
+    mem['og.theme.v1'] = '"dark"';
+    Stats.record('2048', { result: 'end', score: 10 });
+    assert.deepEqual(Menu.mine(), ['nonogram', 'xiangqi', 'hidden', '2048', 'sudoku', 'dice', 'word'], 'played games kept, defaults added');
+    mem[Menu.RECENT_KEY] = JSON.stringify({ snake: 1 });
+    assert.deepEqual(Menu.mine(), ['nonogram', 'xiangqi', 'hidden', '2048', 'sudoku', 'dice', 'word'], 'it runs once: saved after the first load');
+    // og.word.* is Word only (not Word Hunt); bad data starts again.
+    for (const k of Object.keys(mem)) delete mem[k];
+    mem['og.wordhunt.v1'] = '{}';
+    mem[Menu.RECENT_KEY] = 'not json';
+    assert.deepEqual(Menu.mine(), ['wordhunt', 'sudoku', 'dice', 'word']);
+    mem[Menu.MINE_KEY] = '{"ids":"x"}';
+    assert.deepEqual(Menu.mine(), ['wordhunt', 'sudoku', 'dice', 'word'], 'bad saved list: built again');
+  } finally { delete globalThis.localStorage; delete globalThis.Stats; Stats._setStorage(null); }
 });
 
 test('stats: a won daily ticks Today for that day only', () => {

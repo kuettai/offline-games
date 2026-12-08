@@ -12,7 +12,7 @@ for (const n of ['hard', 'expert', 'master', 'extreme']) require(`../games/sudok
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 // Serve from a subfolder, like GitHub Pages /<repo>/, to prove relative paths work.
 const SUB = '/' + path.basename(ROOT) + '/';
@@ -252,7 +252,7 @@ function startServer() {
     await page.getAttribute('#continue', 'href') === 'games/sudoku/',
     'menu Continue bar shows: ' + await page.textContent('#continue'));
   await page.screenshot({ path: path.join(OUT, 'menu-continue-light.png') });
-  await page.click('a.card[href="games/sudoku/"]');
+  await page.click('a.game-card[href="games/sudoku/"]');
   await page.waitForSelector('#code:text("M-48213")');
   check(await paused(), 'opening Sudoku from the menu continues the game, paused');
 
@@ -333,7 +333,7 @@ function startServer() {
   await page.screenshot({ path: path.join(OUT, 'sudoku-expert-light.png') });
 
   // ---- 2048 ----
-  await page.goto(BASE);
+  await page.goto(BASE + '#categories');   // v1.44.0: 2048 is in Categories, not in a new player's My games
   await page.click('a[href="games/2048/"]');
   await page.waitForSelector('.tile');
   check(await page.locator('.tile').count() === 2, '2048 starts with 2 tiles');
@@ -380,8 +380,8 @@ function startServer() {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const [url, sel] of [[BASE, '.card'], [BASE + 'games/sudoku/', '.cell.given'], [BASE + 'games/2048/', '.tile'],
-    [BASE + 'index.html', '.card'], [BASE + 'games/sudoku/index.html?x=1', '.cell.given']]) {
+  for (const [url, sel] of [[BASE, '.game-card'], [BASE + 'games/sudoku/', '.cell.given'], [BASE + 'games/2048/', '.tile'],
+    [BASE + 'index.html', '.game-card'], [BASE + 'games/sudoku/index.html?x=1', '.cell.given']]) {
     let ok = false;
     try {
       await page.goto(url);
@@ -392,7 +392,7 @@ function startServer() {
   }
   // Unknown page offline falls back to the menu.
   let fb = false;
-  try { await page.goto(BASE + 'no-such-page/'); await page.waitForSelector('.card', { timeout: 5000 }); fb = true; } catch (e) { /* reported */ }
+  try { await page.goto(BASE + 'no-such-page/'); await page.waitForSelector('.game-card', { timeout: 5000 }); fb = true; } catch (e) { /* reported */ }
   check(fb, 'offline navigation fallback to the menu');
 
   // A shared ?p= link opens that exact puzzle with the server gone and the network off.
@@ -433,7 +433,7 @@ function startServer() {
 
   // ---- dark mode screenshots (offline, from cache) ----
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto(BASE); await page.waitForSelector('.card');
+  await page.goto(BASE); await page.waitForSelector('.game-card');
   await page.screenshot({ path: path.join(OUT, 'menu-dark.png') });
   await page.goto(BASE + 'games/sudoku/'); await page.waitForSelector('.cell.given');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);

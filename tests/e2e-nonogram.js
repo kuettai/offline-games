@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-nonogram');
 const SHOTS = process.argv[3] || OUT;
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
@@ -65,10 +65,14 @@ function check(ok, msg) {
   check(/^v1\.(9|\d{2,})\.\d+$/.test(CV), 'CACHE_VERSION is v1.9.0 or later: ' + CV);
 
   // ---- menu ----
+  await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
   check((await page.textContent('#g-pics a.card[href="games/nonogram/"] h3')) === 'Nonogram' &&
     (await page.textContent('a.card[href="games/nonogram/"] p')).includes('Paint the hidden picture'), 'menu: Nonogram card in Picture puzzles, "Paint the hidden picture."');
-  check(await page.locator('#today-list a[href="games/nonogram/?daily"]').count() === 1, 'menu: Today has a Nonogram chip');
-  await page.click('a.card[href="games/nonogram/"]');
+  // Today shows the dailies of My games: add Nonogram first (v1.44.0).
+  await page.click('button.c-add[data-game="nonogram"]');
+  await page.goto(BASE);
+  check(await page.locator('#today-list a[href="games/nonogram/?daily"]').count() === 1, 'menu: after Add, Today has a Nonogram chip');
+  await page.click('a.game-card[href="games/nonogram/"]');
   await page.waitForSelector('#board .nc');
   const first = await save();
   check(first && first.code === 'N5-0001' && !first.solved, 'a first visit opens the first 5 x 5 picture: ' + (first && first.code));
@@ -354,7 +358,7 @@ function check(ok, msg) {
   }
   check((await save()).code === 'R15-00042', 'offline, a code link still opens its puzzle');
   let menuOk = false;
-  try { await page.goto(BASE); await page.waitForSelector('a.card[href="games/nonogram/"]', { timeout: 5000 }); menuOk = true; } catch (e) { /* reported */ }
+  try { await page.goto(BASE + '#categories'); await page.waitForSelector('a.card[href="games/nonogram/"]', { timeout: 5000 }); menuOk = true; } catch (e) { /* reported */ }
   check(menuOk, 'offline load: menu');
 
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));

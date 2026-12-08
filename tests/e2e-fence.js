@@ -72,7 +72,8 @@ async function pickPort() {
     await new Promise((r2) => setTimeout(r2, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  check(await page.isVisible('a.card[href="games/fence/"]') && (await page.textContent('a.card[href="games/fence/"]')).includes('Hem In'), 'menu: Hem In card');
+  await page.goto(BASE + '#categories');   // v1.44.0: a new game's card is in Categories, not on the front page
+  check(await page.isVisible('#g-quick a.card[href="games/fence/"]') && (await page.textContent('a.card[href="games/fence/"]')).includes('Hem In'), 'menu: Hem In card in Categories');
   await page.goto(GAME + 'index.html');
   await page.waitForSelector('polygon.hx');
   await page.goto(GAME);
@@ -121,7 +122,7 @@ async function pickPort() {
   // ---- Exit: the menu shows Continue for Hem In ----
   await page.click('a[data-exit]');
   await page.waitForURL((u) => u.href === BASE);
-  await page.waitForSelector('#groups .group');
+  await page.waitForSelector('#mine');
   check((await page.textContent('#continue').catch(() => '')).includes('Hem In'), 'menu: Continue row for Hem In');
   await page.goto(GAME); await page.waitForSelector('polygon.hx');
   if (await page.isVisible('#panel')) await page.click('#resume');

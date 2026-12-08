@@ -59,7 +59,11 @@ function check(ok, msg) {
     const card = `a.card[href="games/${id}/"]`;
     check(await page.locator(card).count() === 1 && (await page.textContent(card + ' h3')) === name &&
       (await page.locator(`[data-group="word"] ${card}`).count()) === 1, `menu: ${name} card in the Word group`);
-    check(await page.locator(`a[href="games/${id}/?daily"]`).count() >= 1, `menu: Today chip for ${name}`);
+    // Today shows the dailies of My games: add it first (v1.44.0).
+    await page.goto(BASE + '#categories');
+    await page.click(`button.c-add[data-game="${id}"]`);
+    await page.goto(BASE);
+    check(await page.locator(`#today-list a[href="games/${id}/?daily"]`).count() === 1, `menu: after Add, Today chip for ${name}`);
   }
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(/^v1\.(1\d|[2-9]\d)\.\d+$/.test(CV), 'CACHE_VERSION is v1.10.0 or later: ' + CV);

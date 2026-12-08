@@ -11,8 +11,9 @@
   function remember() { try { localStorage.setItem(KEY, C.current); } catch (e) { /* blocked */ } }
   if (!seen) {
     // Someone who played before v1.13.0 has og.* keys but no seen version: show it.
+    // og.mygames.v1 does not count: the menu writes it on a first visit (v1.44.0).
     var played = false;
-    try { for (var i = 0; i < localStorage.length; i++) if (/^og\./.test(localStorage.key(i))) { played = true; break; } } catch (e) { /* ignore */ }
+    try { for (var i = 0; i < localStorage.length; i++) if (/^og\.(?!mygames\.)/.test(localStorage.key(i))) { played = true; break; } } catch (e) { /* ignore */ }
     if (!played) { remember(); return; }
   } else if (C.cmp(seen, C.current) >= 0) return;
   var v = C.list[0], intro = document.querySelector('main .intro');

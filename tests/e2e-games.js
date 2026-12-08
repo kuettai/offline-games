@@ -12,7 +12,7 @@ const Snake = require('../games/snake/snake.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-games');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
+let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
 if (PORT === 8765) PORT = 8766;
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
@@ -57,8 +57,8 @@ function startServer() {
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   check(await page.isVisible('a.stats-link[href="stats/"]'), 'menu has a Stats link');
-  check(await page.locator('a.card').count() === 20 && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
-    'menu lists 20 games (Sudoku, 2048, Word, Snake, Chinese Chess, Letter Sums, Hidden Sums, CalcuDoku, Futoshiki, Skyscrapers, Nonogram, Middle Letter, Codewords, Word Hunt, Cup Cover, Five Moves, Sea Battle, Map Rivals, Pip Climb, Tile Crawler) and the new Sudoku line');
+  check(await page.locator('a.card').count() === require('../js/menu.js').GAMES.length && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
+    'menu lists every game in js/menu.js (Categories) and the new Sudoku line');
   await page.screenshot({ path: path.join(OUT, 'menu-light.png'), fullPage: true });
   // Old builds' bests, saved before Stats existed.
   await page.evaluate(() => {
@@ -297,7 +297,7 @@ function startServer() {
   await context.setOffline(true);
   for (const [url, sel] of [[BASE + 'stats/', '#stats-sudoku'], [BASE + 'stats/index.html', '#stats-2048'],
     [BASE + 'games/word/', '.tile.c'], [BASE + 'games/word/?p=W-7', '#code:text("W-7")'], [BASE + 'games/snake/', '#panel'],
-    [BASE, 'a.card[href="games/snake/"]']]) {
+    [BASE + '#categories', 'a.card[href="games/snake/"]']]) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));
@@ -322,7 +322,7 @@ function startServer() {
   await page.keyboard.press('ArrowDown'); await page.waitForTimeout(900); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, 'snake-dark.png') });
   await page.keyboard.press('p');
-  await page.goto(BASE); await page.waitForSelector('.card');
+  await page.goto(BASE); await page.waitForSelector('.game-card');
   await page.screenshot({ path: path.join(OUT, 'menu-dark.png'), fullPage: true });
   await page.emulateMedia({ colorScheme: 'light' });
 

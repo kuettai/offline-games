@@ -1,8 +1,11 @@
 // The home menu, from one list. A new game adds ONE entry to GAMES below
 // (and its Stats.register in js/stats.js); tests/logic.test.js fails if an
 // entry has no group, or a Stats entry has no menu entry.
+// v1.44.0: the home shows only the player's own list, My games (og.mygames.v1).
+// A new entry shows up in Categories by itself, with a "New" mark, and is NOT
+// put in My games: the player adds it. Do not add it to DEFAULT_MINE.
 //   id:    folder under games/
-//   group: one of GROUPS (the menu shows the groups in that order)
+//   group: one of GROUPS (Categories shows the groups in that order)
 //   daily: true if the game has a daily puzzle (a chip in Today, opened with ?daily)
 //   stats: its Stats ids (default [id]); Today ticks when any of them solved today's daily
 //   open(get): what "Continue" says about the saved game, or null when nothing is in progress.
@@ -11,7 +14,10 @@
 (function (root) {
   'use strict';
   var RECENT_KEY = 'og.recent.v1';
-  var FOLD_KEY = 'og.menu.v1';
+  // My games: { ids: [game ids, in the player's order], seen: [game ids the player has seen in Categories] }.
+  // A game not in seen (and never opened) gets a "New" mark in Categories.
+  var MINE_KEY = 'og.mygames.v1';
+  var DEFAULT_MINE = ['sudoku', 'dice', 'word'];
   // Continue rows hidden with their x: { <game id>: <stamp of the save when hidden> }.
   // The row comes back by itself once that game's save changes (you play it again).
   var HIDE_KEY = 'og.continue.hidden.v1';
@@ -20,7 +26,7 @@
     { id: 'grids', name: 'Number grids' },
     { id: 'pics', name: 'Picture puzzles' },
     { id: 'maths', name: 'Maths puzzles' },
-    { id: 'word', name: 'Word' },
+    { id: 'word', name: 'Word games' },
     { id: 'quick', name: 'Quick play' },
     { id: 'adventure', name: 'Adventure' },
     { id: 'two', name: 'Two players' }
@@ -218,14 +224,53 @@
     return n;
   }
 
-  function folded() {
-    var f = get(FOLD_KEY);
-    return f && Array.isArray(f.folded) ? f.folded : [];
+  // ---- My games ----
+  function ids() { return GAMES.map(function (g) { return g.id; }); }
+  function byId(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
+  function clean(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (id) { if (byId(id) && out.indexOf(id) < 0) out.push(id); });
+    return out;
   }
-  function setFolded(id, on) {
-    var f = folded().filter(function (x) { return x !== id; });
-    if (on) f.push(id);
-    put(FOLD_KEY, { folded: f });
+  // First load of v1.44.0 (no og.mygames.v1): the three defaults, plus every game this player
+  // has opened (og.recent.v1), saved (an og.<id>.* key) or has stats for. Opened last comes first.
+  function firstList() {
+    var s = store(), keys = [], recent = get(RECENT_KEY), S = root.Stats;
+    if (!recent || typeof recent !== 'object') recent = {};
+    try { for (var i = 0; s && i < s.length; i++) keys.push(s.key(i)); } catch (e) { /* none */ }
+    var used = GAMES.filter(function (g) {
+      if (+recent[g.id] > 0) return true;
+      if (keys.some(function (k) { return k && k.indexOf('og.' + g.id + '.') === 0; })) return true;
+      return !!S && g.stats.some(function (id) { try { return S.summary(id).played > 0; } catch (e) { return false; } });
+    }).map(function (g, i) { return { id: g.id, t: +recent[g.id] || 0, i: i }; });
+    used.sort(function (a, b) { return b.t - a.t || a.i - b.i; });
+    return clean(used.map(function (x) { return x.id; }).concat(DEFAULT_MINE));
+  }
+  function mineData() {
+    var d = get(MINE_KEY);
+    if (d && typeof d === 'object' && Array.isArray(d.ids)) return { ids: clean(d.ids), seen: Array.isArray(d.seen) ? d.seen.slice() : [] };
+    d = { ids: firstList(), seen: ids() };
+    put(MINE_KEY, d);
+    return d;
+  }
+  function mine() { return mineData().ids; }
+  function saveMine(list) { var d = mineData(); d.ids = clean(list); put(MINE_KEY, d); return d.ids; }
+  function markSeen(id) {
+    var d = mineData();
+    if (d.seen.indexOf(id) < 0) { d.seen.push(id); put(MINE_KEY, d); }
+  }
+  function addGame(id) { markSeen(id); var l = mine(); if (l.indexOf(id) < 0) l.push(id); return saveMine(l); }
+  function removeGame(id) { return saveMine(mine().filter(function (x) { return x !== id; })); }
+  // Move one place up (dir -1) or down (+1).
+  function moveGame(id, dir) {
+    var l = mine(), i = l.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= l.length) return l;
+    l[i] = l[j]; l[j] = id;
+    return saveMine(l);
+  }
+  function isNew(id) {
+    var r = get(RECENT_KEY);
+    return mineData().seen.indexOf(id) < 0 && !(r && +r[id] > 0);
   }
 
   // ---- drawing (index.html only) ----
@@ -241,57 +286,178 @@
     return e;
   }
 
-  function drawGroups(doc) {
-    var host = doc.getElementById('groups');
+  var UP = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  var DOWN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  var PLUS = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+  function btn(doc, cls, label, html) {
+    var b = el(doc, 'button', cls);
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    if (html) b.insertAdjacentHTML('beforeend', html);
+    return b;
+  }
+  // Name, Chinese name, subtitle (the same for My games and Categories).
+  function cardText(doc, g, isNewGame) {
+    var t = el(doc, 'div', 'c-text'), h = el(doc, 'h3', null, g.name);
+    if (isNewGame) { h.appendChild(doc.createTextNode(' ')); h.appendChild(el(doc, 'span', 'new-tag', 'New')); }
+    t.appendChild(h);
+    if (g.zh) { var z = el(doc, 'p', 'sub', g.zh); z.lang = 'zh-Hant'; t.appendChild(z); }
+    t.appendChild(el(doc, 'p', 'c-sub', g.sub));
+    return t;
+  }
+
+  // My games: two cards a row. Edit turns them into rows with up, down and Remove.
+  var editing = false;
+  function drawMine(doc, focus) {
+    var host = doc.getElementById('mine-list'), edit = doc.getElementById('mine-edit');
     if (!host) return;
+    var list = mine();
     host.textContent = '';
-    var shut = folded();
-    GROUPS.forEach(function (gr) {
-      var games = GAMES.filter(function (g) { return g.group === gr.id; });
-      if (!games.length) return;
-      var sec = el(doc, 'section', 'group');
-      sec.setAttribute('data-group', gr.id);
-      var h = el(doc, 'h2', 'g-head');
-      var btn = el(doc, 'button');
-      btn.type = 'button';
-      btn.setAttribute('aria-controls', 'g-' + gr.id);
-      btn.appendChild(el(doc, 'span', 'g-name', gr.name));
-      var n = el(doc, 'span', 'g-n', String(games.length));
-      n.setAttribute('aria-label', games.length === 1 ? '1 game' : games.length + ' games');
-      btn.appendChild(n);
-      btn.insertAdjacentHTML('beforeend', CHEVRON);
-      h.appendChild(btn);
-      var ul = el(doc, 'ul', 'cards');
-      ul.id = 'g-' + gr.id;
-      games.forEach(function (g) {
-        var li = el(doc, 'li'), a = el(doc, 'a', 'card');
+    if (!list.length) editing = false;
+    host.className = editing ? 'm-edit' : 'cards';
+    if (edit) {
+      edit.hidden = !list.length;
+      edit.textContent = editing ? 'Done' : 'Edit';
+      edit.setAttribute('aria-pressed', String(editing));
+    }
+    var empty = doc.getElementById('mine-empty');
+    if (empty) empty.hidden = !!list.length;
+    list.forEach(function (id, i) {
+      var g = byId(id), li = el(doc, 'li');
+      li.setAttribute('data-game', id);
+      if (!editing) {
+        var a = el(doc, 'a', 'game-card');
         a.href = g.url;
-        a.setAttribute('data-game', g.id);
+        a.setAttribute('data-game', id);
         a.insertAdjacentHTML('beforeend', g.icon);
-        var t = el(doc, 'div', 'c-text');
-        t.appendChild(el(doc, 'h3', null, g.name));
-        if (g.zh) { var z = el(doc, 'p', 'sub', g.zh); z.lang = 'zh-Hant'; t.appendChild(z); }
-        t.appendChild(el(doc, 'p', 'c-sub', g.sub));
+        var t = cardText(doc, g);
         var st = el(doc, 'p', 'c-meta');
         st.hidden = true;
         t.appendChild(st);
         a.appendChild(t);
         li.appendChild(a);
+      } else {
+        li.className = 'm-row';
+        li.insertAdjacentHTML('beforeend', g.icon);
+        li.appendChild(el(doc, 'span', 'm-name', g.name));
+        var up = btn(doc, 'm-btn m-up', 'Move ' + g.name + ' up', UP), down = btn(doc, 'm-btn m-down', 'Move ' + g.name + ' down', DOWN);
+        var rm = btn(doc, 'm-btn m-rm', 'Remove ' + g.name + ' from My games', CROSS);
+        up.disabled = i === 0;
+        down.disabled = i === list.length - 1;
+        up.addEventListener('click', function () { moveGame(id, -1); drawMine(doc, { id: id, act: 'm-up' }); });
+        down.addEventListener('click', function () { moveGame(id, 1); drawMine(doc, { id: id, act: 'm-down' }); });
+        rm.addEventListener('click', function () {
+          removeGame(id);
+          var next = list[i + 1] || list[i - 1];
+          drawMine(doc, next ? { id: next, act: 'm-rm' } : { done: true });
+        });
+        li.appendChild(up);
+        li.appendChild(down);
+        li.appendChild(rm);
+      }
+      host.appendChild(li);
+    });
+    if (focus) {
+      var to = null;
+      if (focus.id) {
+        to = host.querySelector('li[data-game="' + focus.id + '"] .' + focus.act);
+        if (to && to.disabled) to = host.querySelector('li[data-game="' + focus.id + '"] .m-btn:not([disabled])');
+      }
+      to = to || (edit && !edit.hidden ? edit : doc.getElementById('add-more'));
+      if (to) to.focus();
+    }
+    drawToday(doc);
+    drawStreaks(doc);
+  }
+
+  // Categories: every game, grouped. The card opens the game; Add / Remove changes My games.
+  function drawCats(doc, focusId) {
+    var host = doc.getElementById('groups');
+    if (!host) return;
+    host.textContent = '';
+    var list = mine(), fresh = 0;
+    GROUPS.forEach(function (gr) {
+      var games = GAMES.filter(function (g) { return g.group === gr.id; });
+      if (!games.length) return;
+      var sec = el(doc, 'section', 'group');
+      sec.setAttribute('data-group', gr.id);
+      sec.setAttribute('aria-labelledby', 'gh-' + gr.id);
+      var h = el(doc, 'h2', 'g-head');
+      h.id = 'gh-' + gr.id;
+      h.appendChild(el(doc, 'span', 'g-name', gr.name));
+      var n = el(doc, 'span', 'g-n', String(games.length));
+      n.setAttribute('aria-label', games.length === 1 ? '1 game' : games.length + ' games');
+      h.appendChild(doc.createTextNode(' '));
+      h.appendChild(n);
+      var ul = el(doc, 'ul', 'cat-list');
+      ul.id = 'g-' + gr.id;
+      games.forEach(function (g) {
+        var li = el(doc, 'li', 'cat-row'), a = el(doc, 'a', 'card'), nw = isNew(g.id), have = list.indexOf(g.id) >= 0;
+        if (nw) fresh++;
+        a.href = g.url;
+        a.setAttribute('data-game', g.id);
+        a.insertAdjacentHTML('beforeend', g.icon);
+        a.appendChild(cardText(doc, g, nw));
+        a.addEventListener('click', function () { markSeen(g.id); });
+        var b = btn(doc, 'c-add' + (have ? ' on' : ''), (have ? 'Remove ' + g.name + ' from' : 'Add ' + g.name + ' to') + ' My games', have ? '' : PLUS);
+        b.appendChild(el(doc, 'span', null, have ? 'Remove' : 'Add'));
+        b.setAttribute('data-game', g.id);
+        b.setAttribute('aria-pressed', String(have));
+        b.addEventListener('click', function () {
+          if (mine().indexOf(g.id) >= 0) removeGame(g.id); else addGame(g.id);
+          drawCats(doc, g.id);
+        });
+        li.appendChild(a);
+        li.appendChild(b);
         ul.appendChild(li);
-      });
-      var shutNow = shut.indexOf(gr.id) >= 0;
-      btn.setAttribute('aria-expanded', String(!shutNow));
-      ul.hidden = shutNow;
-      btn.addEventListener('click', function () {
-        var open = btn.getAttribute('aria-expanded') !== 'true';
-        btn.setAttribute('aria-expanded', String(open));
-        ul.hidden = !open;
-        setFolded(gr.id, !open);
       });
       sec.appendChild(h);
       sec.appendChild(ul);
       host.appendChild(sec);
     });
+    var tag = doc.getElementById('cats-new');
+    if (tag) { tag.hidden = !fresh; tag.textContent = fresh + ' new'; }
+    if (focusId) { var f = host.querySelector('button.c-add[data-game="' + focusId + '"]'); if (f) f.focus(); }
+  }
+
+  // Two views on one page: My games (the address with no #) and Categories (#categories).
+  function isCats() { return (root.location && root.location.hash) === '#categories'; }
+  function showView(doc) {
+    var cats = isCats(), vm = doc.getElementById('view-mine'), vc = doc.getElementById('view-cats');
+    if (!vm || !vc) return;
+    if (cats) editing = false;
+    vm.hidden = cats;
+    vc.hidden = !cats;
+    [['tab-mine', !cats], ['tab-cats', cats]].forEach(function (t) {
+      var a = doc.getElementById(t[0]);
+      if (!a) return;
+      if (t[1]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    drawCats(doc);
+    drawMine(doc);
+    drawContinue(doc);
+  }
+  function wireViews(doc) {
+    function go(cats) {
+      return function (e) {
+        if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (cats !== isCats()) {
+          try { root.history.pushState(null, '', cats ? '#categories' : root.location.pathname + root.location.search); } catch (err) { root.location.hash = cats ? 'categories' : ''; }
+          showView(doc);
+          root.scrollTo(0, 0);
+        }
+      };
+    }
+    [['tab-mine', false], ['tab-cats', true], ['add-more', true]].forEach(function (t) {
+      var a = doc.getElementById(t[0]);
+      if (a) a.addEventListener('click', go(t[1]));
+    });
+    var edit = doc.getElementById('mine-edit');
+    if (edit) edit.addEventListener('click', function () { editing = !editing; drawMine(doc, { done: true }); });
+    root.addEventListener('popstate', function () { showView(doc); });
+    root.addEventListener('hashchange', function () { showView(doc); });
   }
 
   // Continue: one row per game in progress, the latest first (an ink bar, id "continue"),
@@ -351,7 +517,7 @@
     t.hidden = true;
     undo.id = null;
     if (had) {
-      var to = doc.querySelector('#continue-list .c-x, #today-list a, #today-all:not([hidden]), .g-head button');
+      var to = doc.querySelector('#continue-list .c-x, #today-list a, #today-all:not([hidden]), #mine-list a, #add-more');
       if (to) to.focus();
     }
   }
@@ -368,15 +534,16 @@
     });
   }
 
-  // Continue bar, Today ticks and streak lines: drawn again on every pageshow
-  // (Back from a game restores this page from the browser cache).
-  function drawLive(doc) {
-    drawContinue(doc);
+  // Today: a chip for each daily game in My games (the section hides when there is none).
+  function drawToday(doc) {
+    var mineIds = mine(), wrap = doc.getElementById('today');
+    var dailies = mineIds.map(byId).filter(function (g) { return g.daily; });
+    if (wrap) wrap.hidden = !dailies.length;
     var today = doc.getElementById('today-list');
     if (today) {
       today.textContent = '';
-      // Not done first (menu order), then the done ones, small and ticked.
-      var dailies = GAMES.filter(function (g) { return g.daily; }).map(function (g) { return { g: g, ok: dailyDone(g) }; });
+      // Not done first (My games order), then the done ones, small and ticked.
+      dailies = dailies.map(function (g) { return { g: g, ok: dailyDone(g) }; });
       var todo = dailies.filter(function (x) { return !x.ok; }), done = dailies.length - todo.length;
       todo.concat(dailies.filter(function (x) { return x.ok; })).forEach(function (x) {
         var g = x.g, li = el(doc, 'li'), a = el(doc, 'a', 'chip' + (x.ok ? ' done' : ''));
@@ -396,7 +563,7 @@
       if (line) {
         line.hidden = !all;
         line.setAttribute('aria-expanded', 'false');
-        line.querySelector('.ta-text').textContent = 'All ' + n + ' done today';
+        line.querySelector('.ta-text').textContent = n === 1 ? 'Done today' : 'All ' + n + ' done today';
         if (!line._wired) {
           line._wired = true;
           line.addEventListener('click', function () {
@@ -408,8 +575,10 @@
       }
       today.hidden = all;
     }
+  }
+  function drawStreaks(doc) {
     GAMES.forEach(function (g) {
-      var m = doc.querySelector('a.card[data-game="' + g.id + '"] .c-meta');
+      var m = doc.querySelector('a.game-card[data-game="' + g.id + '"] .c-meta');
       if (!m) return;
       var s = streak(g);
       m.hidden = !s;
@@ -417,17 +586,19 @@
     });
   }
 
-  var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, FOLD_KEY: FOLD_KEY, HIDE_KEY: HIDE_KEY, inProgress: inProgress, setHidden: setHidden };
+  var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, MINE_KEY: MINE_KEY, DEFAULT_MINE: DEFAULT_MINE,
+    mine: mine, addGame: addGame, removeGame: removeGame, moveGame: moveGame, isNew: isNew, markSeen: markSeen, HIDE_KEY: HIDE_KEY, inProgress: inProgress, setHidden: setHidden };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Menu;
   else {
     root.Menu = Menu;
     var doc = root.document;
     if (doc && doc.getElementById('groups')) {
-      drawGroups(doc);
       wireToast(doc);
-      drawLive(doc);
-      root.addEventListener('pageshow', function (e) { if (e.persisted) drawLive(doc); });
+      wireViews(doc);
+      showView(doc);
+      // Back from a game restores this page from the browser cache: draw it again.
+      root.addEventListener('pageshow', function (e) { if (e.persisted) showView(doc); });
     }
   }
 })(typeof window !== 'undefined' ? window : globalThis);

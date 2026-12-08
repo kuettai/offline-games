@@ -12,7 +12,8 @@ It works offline because one service worker (`sw.js`) caches every app file on t
 ## Games
 
 Each game has its own README in its folder: how to play, rules, codes, levels, save keys, files and tests.
-The menu shows them in these groups (`GROUPS` in `js/menu.js`).
+The home shows the player's own list, **My games**. **Categories** lists every game in these groups
+(`GROUPS` in `js/menu.js`); see [My games and Categories](#my-games-and-categories).
 
 | Game | Group | README | In one line |
 |---|---|---|---|
@@ -24,10 +25,10 @@ The menu shows them in these groups (`GROUPS` in `js/menu.js`).
 | Hidden Sums | Maths puzzles | [games/hidden/README.md](games/hidden/README.md) | Fill in a long division or multiplication. |
 | Letter Sums | Maths puzzles | [games/letters/README.md](games/letters/README.md) | Crack the digits of a letter addition; four levels, hints, codes, daily, an optional no-solution twist. |
 | Target Sums | Maths puzzles | [games/target/README.md](games/target/README.md) | Six numbers, one target: combine them with + − × ÷ to hit it exactly; Easy and Hard, codes, daily, show answer. |
-| Word | Word | [games/word/README.md](games/word/README.md) | Find a five-letter word in six tries; word codes, daily word, hard mode, share. |
-| Middle Letter | Word | [games/hive/README.md](games/hive/README.md) | Make words from seven letters, always using the centre one; ranks, hints. |
-| Codewords | Word | [games/codewords/README.md](games/codewords/README.md) | A crossword with no clues: each number is one letter; 9 × 9 to 13 × 13. |
-| Word Hunt | Word | [games/wordhunt/README.md](games/wordhunt/README.md) | Trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed. |
+| Word | Word games | [games/word/README.md](games/word/README.md) | Find a five-letter word in six tries; word codes, daily word, hard mode, share. |
+| Middle Letter | Word games | [games/hive/README.md](games/hive/README.md) | Make words from seven letters, always using the centre one; ranks, hints. |
+| Codewords | Word games | [games/codewords/README.md](games/codewords/README.md) | A crossword with no clues: each number is one letter; 9 × 9 to 13 × 13. |
+| Word Hunt | Word games | [games/wordhunt/README.md](games/wordhunt/README.md) | Trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed. |
 | 2048 | Quick play | [games/2048/README.md](games/2048/README.md) | Swipe or arrow keys, best score, undo once. |
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
 | Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |
@@ -48,7 +49,7 @@ The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
 Shared files and tools. Each game folder (`games/<id>/`) holds its own files; its README lists them.
 
 ```
-index.html              menu (one card per game)
+index.html              menu: My games and Categories (v1.44.0)
 manifest.webmanifest    the ONE web app manifest
 sw.js                   the ONE service worker (precache + cache-first)
 css/common.css          shared styles, light/dark (dark under html[data-theme="dark"])
@@ -58,7 +59,7 @@ css/facetoface.css      Face-to-face copies for Player 2 (Chinese Chess, Cup Cov
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
-js/menu.js              the home menu, from one list (GROUPS, GAMES, icons, Today chips, Continue rows)
+js/menu.js              the home menu, from one list (GROUPS, GAMES, icons, My games, Categories, Today chips, Continue rows)
 js/changelog.js         the What's new list for players (see Releasing)
 js/app.js               registers the service worker, shows the update banner, wires each game's Exit
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
@@ -199,6 +200,11 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    says what Continue shows for its saved game, and its icon in `ICONS` (an
    inline 64 x 64 SVG). The menu draws the card, the Today chip and Continue from
    it; `tests/logic.test.js` fails if a game has no group or no entry.
+   **A new game goes in Categories only.** It shows there by itself with a "New" mark and is not
+   added to anyone's My games: do not add it to `DEFAULT_MINE`, and do not write `og.mygames.v1`.
+   In the game's browser test, look for its menu card in Categories:
+   `await page.goto(BASE + '#categories')`, then `a.card[href="games/<name>/"]`. On the front page
+   (`BASE`) it is not there for a new player.
 4. Add every new file to `PRECACHE` in `sw.js` (include both
    `./games/<name>/` and `./games/<name>/index.html`) and bump `CACHE_VERSION` (MINOR: a new game is a new feature).
 5. Use a `localStorage` key starting with `og.<name>.` for saved state.
@@ -223,6 +229,27 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    carry a query such as `games/hidden/?mode=M`.
 7. Run the tests below; the browser test fails if any loaded file is missing
    from `PRECACHE`.
+
+## My games and Categories
+
+The home (v1.44.0) has two tabs. **My games** (the address with no `#`) shows Continue, Today and the
+player's own games, two cards a row. **Edit** turns them into rows with up, down and Remove (44 px buttons);
+**Done** ends it. **Categories** (`#categories`, so Back returns to My games) lists every game by group, one
+row a game: tapping the game opens it, **Add** / **Remove** puts it in or takes it out of My games (added
+games go last). Today shows only the daily games in My games, in that order. Continue still shows every
+game in progress.
+
+The list lives in `localStorage['og.mygames.v1']`: `{ ids: [<game id>, ...], seen: [<game id>, ...] }`.
+`ids` is My games in order; unknown ids are dropped. A game not in `seen` and never opened (no
+`og.recent.v1` time) has a **New** mark in Categories, and the Categories tab says "N new". Adding or
+opening it clears the mark.
+
+**First load (no `og.mygames.v1`).** A new player gets Sudoku, Pip Climb and Word (`DEFAULT_MINE`). A
+player from before v1.44.0 keeps every game they used: one they opened (`og.recent.v1`), one with a save
+(any `og.<id>.*` key) or one with Stats (played > 0). Those come first, opened last first, then the
+defaults not already there. Every game then counts as seen. This runs once; after that the list is the
+player's. `js/whatsnew-card.js` does not count `og.mygames.v1` as "played before", so a first visit
+still shows no What's new card.
 
 ## Continue rows and Exit
 
@@ -355,8 +382,9 @@ NODE_PATH=/path/to/node_modules node tests/e2e-fx.js /tmp/fx-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
 # What's new: footer link, current version first, card once after an update, Close remembers, 320 px dark, keyboard, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-whatsnew.js /tmp/whatsnew-shots
-# Home menu: groups in order, fold saved, Today chips open each daily and tick after a solve, Continue picks the latest game, 320 px:
-NODE_PATH=/path/to/node_modules node tests/e2e-menu.js /tmp/menu-shots
+# Home menu: My games (defaults, edit, move, remove, empty), Categories (groups, Add / Remove, New), migration,
+# Today chips open each daily and tick after a solve, Continue picks the latest game, 290-390 px, offline:
+NODE_PATH=/path/to/node_modules E2E_PORT=8590 node tests/e2e-menu.js <outDir> [shotsDir]
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]
 # Update path: serves a copy, bumps CACHE_VERSION, taps the banner:

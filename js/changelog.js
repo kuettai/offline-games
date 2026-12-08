@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.45.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.46.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.46.0', date: '2026-12-08', items: [
+      'New home: My games shows only your games. A new player starts with Sudoku, Pip Climb and Word.',
+      'Categories shows every game by kind. Tap Add or Remove to change My games.',
+      'Edit on My games: move a game up or down, or remove it.',
+      'Played before? Every game you opened, saved or have stats for is already in My games.',
+      'Today shows the daily puzzles of your games. New games get a New mark in Categories.'
+    ] },
     { version: 'v1.45.0', date: '2026-12-08', items: [
       'New game: Hem In (Quick play). Put one fence a turn on a hex board. Fence the runner in before it gets to the edge.',
       'Hem In: Easy and Hard (fewer fences to start, and a smarter runner). Every board can be won.',

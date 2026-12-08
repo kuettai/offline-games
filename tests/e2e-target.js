@@ -75,7 +75,8 @@ async function pickPort() {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  check(await page.isVisible('a.card[href="games/target/"]'), 'menu: Target Sums card in Maths puzzles');
+  await page.goto(BASE + '#categories');   // v1.44.0: a new game's card is in Categories, not on the front page
+  check(await page.isVisible('#g-maths a.card[href="games/target/"]') && !(await page.evaluate(() => Menu.mine().includes('target'))), 'menu: Target Sums card in Maths puzzles, not in My games');
   await page.click('a.card[href="games/target/"]');
   await page.waitForSelector('.tile', { state: 'attached' });
   const first = await save();
@@ -170,7 +171,7 @@ async function pickPort() {
   await play(...(() => { const t = T.fromCode(want); return [t.nums[0], '+', t.nums[1]]; })());
   await page.waitForTimeout(1100);
   await page.goto(BASE);
-  await page.waitForSelector('#groups .card');
+  await page.waitForSelector('#mine');
   check((await page.textContent('#continue')).includes('Target Sums'), 'menu Continue lists Target Sums');
 
   // ---- stats page ----
@@ -191,7 +192,7 @@ async function pickPort() {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const [url, sel] of [[GAME, '.tile'], [GAME + 'index.html', '.tile'], [GAME + '?p=E-00042', '.tile'], [BASE, 'a.card[href="games/target/"]']]) {
+  for (const [url, sel] of [[GAME, '.tile'], [GAME + 'index.html', '.tile'], [GAME + '?p=E-00042', '.tile'], [BASE + '#categories', 'a.card[href="games/target/"]']]) {
     let ok = false;
     try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000, state: 'attached' }); ok = true; } catch (e) { /* reported */ }
     check(ok, 'offline load: ' + url.replace(BASE, './'));
