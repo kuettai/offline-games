@@ -249,7 +249,8 @@
     id: 'xiangqi', name: 'Chinese Chess', href: 'games/xiangqi/',
     fields: ['played'],
     best: 'score', levels: [{ id: 'all', label: 'Longest game (moves)' }],
-    sums: [{ key: 'red', label: 'Red wins' }, { key: 'black', label: 'Black wins' }, { key: 'draws', label: 'Draws' }]
+    sums: [{ key: 'red', label: 'Red wins' }, { key: 'black', label: 'Black wins' }, { key: 'draws', label: 'Draws' },
+      { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
   });
   register({
     id: 'stacktac', name: 'Cup Cover', href: 'games/stacktac/',

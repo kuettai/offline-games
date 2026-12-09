@@ -16,7 +16,7 @@
   align-items: center;
   gap: 6px;
 }
-.status, .tools, .view, .tray { width: min(var(--board), 440px); }
+.status, .tools, .view, .tray, .game-info, .howto, .hint { width: min(var(--board), 440px); }
 .status, .tools, .view { padding: 0 4px; }
 
 /* Turn line: a disc in the side's colour plus words, so not colour alone. */
@@ -26,7 +26,7 @@
 .turn.r .dot { color: var(--spot); background: color-mix(in srgb, var(--spot) 22%, var(--card)); }
 .turn .chk { font-family: var(--font); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em;
   color: var(--spot-fg); background: var(--spot); padding: 3px 8px; border-radius: var(--radius); }
-.turn .over { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); }
+.turn .over, .turn .think { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); }
 .top-turn { display: none; width: min(var(--board), 440px); padding: 0 4px; min-height: 36px; font-size: 1.05rem; transform: rotate(180deg); }
 .ftf .top-turn { display: flex; }
 .status { display: flex; align-items: center; gap: 8px; }
@@ -102,6 +102,31 @@
 .tools, .view { display: flex; gap: 6px; }
 .tools .btn, .view .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: .9rem; white-space: nowrap; }
 .view .btn { font-size: .85rem; min-height: 40px; }
+.view[hidden] { display: none; }
+
+.game-info { margin: 2px 0 0; padding: 0 4px; font-size: .85rem; color: var(--muted); }
+.game-info:empty { display: none; }
+.howto { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .ic { transition: transform .12s ease-out; }
+.howto[open] summary .ic { transform: rotate(90deg); }
+.howto-body { padding: 0 0 10px; }
+.howto-body p { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; }
+.howto-body p.muted { color: var(--muted); }
+.hint { margin: 0; padding: 0 4px; font-size: .8rem; color: var(--muted); }
+
+/* New game box */
+.overlay .panel.setup { text-align: left; max-width: 340px; padding: 18px; }
+.setup h2 { text-align: center; }
+.su-label { margin: 10px 0 4px !important; font-weight: 600; color: var(--fg) !important; font-size: .9rem; }
+.seg { display: flex; gap: 4px; }
+.seg .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; font-size: .9rem; }
+.setup .row { margin-top: 16px; }
+.setup .row .btn { min-width: 110px; }
+#su-cpu[hidden] { display: none; }
+/* The New game box opens on a first visit: keep Exit above its shade so it still works. */
+.bar { position: relative; z-index: 11; background: var(--bg); }
 
 /* Dark: js/theme.js sets data-theme on <html> (Auto follows the system). */
 :root[data-theme="dark"] .xq { --disc: #2a2a28; }
@@ -111,4 +136,5 @@
 @media (max-width: 430px) { .tools .btn .ic { display: none; } }
 @media (max-width: 360px) {
   .turn { font-size: 1.1rem; }
+  .seg .btn { font-size: .82rem; }
 }

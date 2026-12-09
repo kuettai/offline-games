@@ -43,11 +43,52 @@
       <button id="resign" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Resign</button>
       <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
     </div>
-    <div class="view" role="group" aria-label="View">
+    <div class="view" id="view" role="group" aria-label="View">
       <button id="rotate" class="btn" type="button" aria-pressed="false" title="Turn the board so the player to move sees it from their side">Rotate each turn</button>
       <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: the top side is drawn upside down">Face-to-face</button>
     </div>
+    <p class="game-info" id="info"></p>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Red moves first. Tap a piece, then a marked point. A dot is a free point. A dashed ring is a piece you can take.</p>
+        <p>Trap the other general so it has no way out: that is <b>checkmate</b>, and you win. A side with no legal move also loses.</p>
+        <p><b>General</b> and <b>advisors</b> stay in the palace (the box with the cross). The general steps one point straight, the advisors one point on the slant. The two generals may never face each other on an open line.</p>
+        <p><b>Elephant:</b> two points on the slant; it cannot cross the river, and a piece on the point between blocks it. <b>Horse:</b> one point straight, then one on the slant; a piece next to it on that straight point blocks it.</p>
+        <p><b>Chariot:</b> any distance straight. <b>Cannon:</b> moves like a chariot, but takes only by jumping over exactly one piece. <b>Soldier:</b> one point forward; once across the river it may also step sideways.</p>
+        <p class="muted"><b>Draws:</b> the same position 3 times, or a draw offer is accepted. The full rules on endless check and chase are not used.</p>
+        <p class="muted"><b>Against the computer:</b> Easy makes mistakes, Medium looks a few moves ahead, Hard thinks longest. Undo takes back your last move and its reply.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: arrows move, Enter picks, P pauses, Esc resumes.</p>
   </main>
+  <div id="setup" class="overlay" role="dialog" aria-modal="true" aria-labelledby="su-title">
+    <div class="panel setup">
+      <h2 id="su-title">New game</h2>
+      <p class="su-label" id="su-l1">Players</p>
+      <div class="seg" role="group" aria-labelledby="su-l1">
+        <button class="btn" type="button" data-k="mode" data-v="two">Two players</button>
+        <button class="btn" type="button" data-k="mode" data-v="cpu">vs computer</button>
+      </div>
+      <div id="su-cpu">
+        <p class="su-label" id="su-l2">Computer level</p>
+        <div class="seg" role="group" aria-labelledby="su-l2">
+          <button class="btn" type="button" data-k="level" data-v="easy">Easy</button>
+          <button class="btn" type="button" data-k="level" data-v="medium">Medium</button>
+          <button class="btn" type="button" data-k="level" data-v="hard">Hard</button>
+        </div>
+        <p class="su-label" id="su-l3">You play</p>
+        <div class="seg" role="group" aria-labelledby="su-l3">
+          <button class="btn" type="button" data-k="you" data-v="r">Red</button>
+          <button class="btn" type="button" data-k="you" data-v="b">Black</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="su-go" class="btn primary" type="button">Start</button>
+        <button id="su-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
   <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
     <div class="panel">
       <h2 id="ov-title"></h2>

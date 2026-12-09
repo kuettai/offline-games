@@ -183,10 +183,10 @@
         var s = get('og.chess.v1');
         return s && !s.result && s.moves && s.moves.length ? { code: s.mode === 'cpu' ? 'vs computer' : '', time: 'Move ' + (Math.floor(s.moves.length / 2) + 1) } : null;
       } },
-    { id: 'xiangqi', name: 'Chinese Chess', zh: '象棋', sub: 'Two players, one phone.', group: 'two',
+    { id: 'xiangqi', name: 'Chinese Chess', zh: '象棋', sub: 'Play a friend or the computer.', group: 'two',
       open: function (get) {
         var s = get('og.xiangqi.v1');
-        return s && !s.result && s.moves && s.moves.length ? { code: '', time: 'Move ' + s.moves.length } : null;
+        return s && !s.result && s.moves && s.moves.length ? { code: s.mode === 'cpu' ? 'vs computer' : '', time: 'Move ' + s.moves.length } : null;
       } },
     { id: 'stacktac', name: 'Cup Cover', sub: 'Big cups cover small ones.', group: 'two',
       open: function (get) {

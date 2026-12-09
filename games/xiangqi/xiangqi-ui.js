@@ -1,8 +1,8 @@
-// Chinese chess UI: two players on one device. Tap a piece, then a marked
-// point. Undo, offer a draw, resign, new game, pause. Saved after every move
-// (og.xiangqi.v1, the move list) and reopened paused. View: fixed, "Rotate each
-// turn" (the board turns so the player to move sees it from their side) or
-// "Face-to-face" (board fixed, the top player's pieces drawn upside down).
+// Chinese chess UI: two players on one device, or against the computer (Easy / Medium / Hard,
+// in a Web Worker). Tap a piece, then a marked point. Undo, offer a draw, resign, new game,
+// pause. Saved after every move (og.xiangqi.v1, the move list) and reopened paused.
+// View (two players): fixed, "Rotate each turn" (the board turns so the player to move sees it
+// from their side) or "Face-to-face" (board fixed, the top player's pieces drawn upside down).
 (function () {
   'use strict';
   var KEY = 'og.xiangqi.v1', SET_KEY = 'og.xiangqi.settings';
@@ -11,38 +11,54 @@
   var main = $('xq'), boardEl = $('board'), panel = $('panel'), pnText = $('pn-text');
   var turnEl = $('turn'), turnTop = $('turn-top'), trayTop = $('tray-top'), trayBot = $('tray-bot');
   var pauseBtn = $('pause'), undoBtn = $('undo'), drawBtn = $('draw'), resignBtn = $('resign'), newBtn = $('new');
-  var rotBtn = $('rotate'), ftfBtn = $('ftf'), ov = $('overlay');
-  var SIDE = { r: 'Red', b: 'Black' };
+  var rotBtn = $('rotate'), ftfBtn = $('ftf'), viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info');
+  var SIDE = { r: 'Red', b: 'Black' }, LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   var FILES = 'abcdefghi';
   var PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
   var PAUSE_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>';
 
-  var st, sel = -1, paused = false, rec = false, focusView = 85;
-  var set = { rotate: false, ftf: false };
+  // meta: how this game is played (mode 'two' or 'cpu', level, you = 'r' or 'b').
+  var st, meta, sel = -1, paused = false, rec = false, focusView = 85;
+  var think = { id: 0, on: false }, worker = null, workerBad = false;
+  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r' };
+  var s0 = null;
   try {
-    var s0 = JSON.parse(localStorage.getItem(SET_KEY));
-    if (s0) { set.rotate = !!s0.rotate; }
+    s0 = JSON.parse(localStorage.getItem(SET_KEY));
+    if (s0) {
+      set.rotate = !!s0.rotate;
+      if (s0.mode === 'cpu') set.mode = 'cpu';
+      if (LEVEL[s0.level]) set.level = s0.level;
+      if (s0.you === 'b') set.you = 'b';
+    }
   } catch (e) { s0 = null; }
   // Face-to-face is ON until the player saves another choice.
   set.ftf = FaceToFace.initial(s0);
+  function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } }
+
+  function cpu() { return meta.mode === 'cpu'; }
+  function cpuTurn() { return cpu() && !st.result && st.turn !== meta.you; }
 
   // Exit (js/app.js): every move is already saved; save once more on the way out.
-  document.addEventListener('og:exit', function () { save(); });
+  document.addEventListener('og:exit', function () { stopThink(); save(); });
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
+        mode: meta.mode, level: meta.level, you: meta.you,
         moves: st.moves.map(function (m) { return [m.f, m.t]; }), result: st.result, paused: paused, rec: rec
       }));
     } catch (e) { /* storage full or blocked */ }
   }
+  // Saves from before v1.65.0 have no mode: they are two-player games.
   function load() {
     try {
       var g = JSON.parse(localStorage.getItem(KEY));
       if (!g || !Array.isArray(g.moves)) return false;
-      st = X.replay(g.moves);
-      if (st.moves.length !== g.moves.length) return false;  // corrupt: start fresh
+      var s = X.replay(g.moves);
+      if (s.moves.length !== g.moves.length) return false;  // corrupt: start fresh
       // Resign and agreed draws are not in the move list.
-      if (!st.result && g.result && (g.result.reason === 'resign' || g.result.reason === 'agreed')) st.result = g.result;
+      if (!s.result && g.result && (g.result.reason === 'resign' || g.result.reason === 'agreed')) s.result = g.result;
+      st = s;
+      meta = { mode: g.mode === 'cpu' ? 'cpu' : 'two', level: LEVEL[g.level] ? g.level : 'medium', you: g.you === 'b' ? 'b' : 'r' };
       rec = !!g.rec;
       // A game in progress always opens paused, like Sudoku.
       paused = !st.result && st.moves.length > 0;
@@ -79,7 +95,8 @@
     pts.push(b);
   }
 
-  function flipped() { return set.rotate && st.turn === 'b'; }
+  // Against the computer the board is fixed with your side at the bottom.
+  function flipped() { return cpu() ? meta.you === 'b' : set.rotate && st.turn === 'b'; }
   function view(i) { return flipped() ? 89 - i : i; }
   function disc(p) {
     var el = document.createElement('span');
@@ -93,12 +110,12 @@
   function where(i) { return FILES[i % 9] + (10 - Math.floor(i / 9)); }
 
   function render() {
-    var fl = flipped(), over = !!st.result;
+    var fl = flipped(), over = !!st.result, two = !cpu(), ftf = two && set.ftf;
     var tg = sel >= 0 ? X.targets(st, sel) : [];
     var last = st.moves[st.moves.length - 1];
     var chk = !over && X.inCheck(st.board, st.turn) ? st.board.indexOf(st.turn === 'r' ? 'K' : 'k') : -1;
-    main.classList.toggle('ftf', set.ftf);
-    FaceToFace.apply(set.ftf);
+    main.classList.toggle('ftf', ftf);
+    FaceToFace.apply(ftf);
     main.classList.toggle('flipped', fl);
     boardEl.dataset.flipped = fl ? '1' : '0';
     pts.forEach(function (el, idx) {
@@ -126,18 +143,22 @@
     turnTop.innerHTML = line;
 
     var started = st.moves.length > 0;
-    undoBtn.disabled = paused || over || !started;
-    drawBtn.disabled = resignBtn.disabled = paused || over || !started;
+    var mine = st.moves.some(function (m) { return two || X.side(m.p) === meta.you; });
+    undoBtn.disabled = paused || over || !mine;
+    drawBtn.disabled = resignBtn.disabled = paused || over || !started || think.on;
     pauseBtn.disabled = over || !started;
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     pauseBtn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
     pauseBtn.innerHTML = paused ? PLAY_ICON : PAUSE_ICON;
     panel.hidden = !paused;
-    if (paused) pnText.textContent = 'Move ' + (st.moves.length + 1) + '. ' + SIDE[st.turn] + ' to move.';
+    if (paused) pnText.textContent = 'Move ' + (st.moves.length + 1) + '. ' + who(st.turn) + ' to move.';
+    viewRow.hidden = !two;
     rotBtn.setAttribute('aria-pressed', set.rotate ? 'true' : 'false');
     ftfBtn.setAttribute('aria-pressed', set.ftf ? 'true' : 'false');
+    infoEl.textContent = cpu() ? 'Against the computer, ' + LEVEL[meta.level] + '. You are ' + SIDE[meta.you] + '.' : 'Two players.';
     boardEl.dataset.moves = String(st.moves.length);
   }
+  function who(s) { return cpu() ? (s === meta.you ? 'You (' + SIDE[s] + ')' : 'Computer') : SIDE[s]; }
   function fillTray(el, s) {
     el.textContent = '';
     var got = st.moves.filter(function (m) { return m.x && X.side(m.p) === s; }).map(function (m) { return m.x; });
@@ -146,17 +167,19 @@
     got.forEach(function (p) { el.appendChild(disc(p)); });
   }
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function winLine(w) { return cpu() ? (w === meta.you ? 'You win' : 'Computer wins') : SIDE[w] + ' wins'; }
   function turnLine() {
     var r = st.result;
     if (r) {
-      var head = r.winner ? SIDE[r.winner] + ' wins' : 'Draw';
+      var head = r.winner ? winLine(r.winner) : 'Draw';
       return (r.winner ? '<span class="dot"></span>' : '') + esc(head) + ' <span class="over">' + esc(reason(r)) + '</span>';
     }
     var chk = X.inCheck(st.board, st.turn);
-    return '<span class="dot"></span>' + SIDE[st.turn] + ' to move' + (chk ? ' <span class="chk">Check</span>' : '');
+    return '<span class="dot"></span>' + esc(who(st.turn)) + ' to move' + (chk ? ' <span class="chk">Check</span>' : '') +
+      (think.on ? ' <span class="think">Thinking…</span>' : '');
   }
   function reason(r) {
-    var loser = r.winner ? SIDE[r.winner === 'r' ? 'b' : 'r'] : '';
+    var loser = r.winner ? who(r.winner === 'r' ? 'b' : 'r') : '';
     return { checkmate: 'Checkmate.', stalemate: loser + ' cannot move.', resign: loser + ' resigned.',
       repetition: 'Same position 3 times.', agreed: 'Draw agreed.' }[r.reason] || '';
   }
@@ -167,6 +190,7 @@
 
   function tap(idx) {
     if (paused || st.result) return;
+    if (cpuTurn()) { toast('The computer is thinking.'); return; }
     var p = st.board[idx];
     if (sel >= 0 && X.targets(st, sel).indexOf(idx) >= 0) { play(sel, idx); return; }
     if (p && X.side(p) === st.turn) {
@@ -174,7 +198,7 @@
       if (sel >= 0 && !X.targets(st, sel).length) toast('This ' + X.NAME[p.toLowerCase()] + ' has no legal move.');
     } else {
       if (sel >= 0) toast('Not a legal move.');
-      else if (p) toast(SIDE[st.turn] + ' to move.');
+      else if (p) toast(who(st.turn) + ' to move.');
       sel = -1;
     }
     render();
@@ -188,6 +212,7 @@
     render();
     var banner = effects(t);
     if (st.result) finish(banner ? 1300 : 0);
+    else if (cpuTurn()) startThink();
   }
   // Effects only, after the move is made and drawn: a puff on a capture, a pulse on a
   // checked general, a banner on checkmate.
@@ -207,31 +232,114 @@
   // wait: ms before the dialog opens, so the Checkmate banner is seen first (effects only).
   function finish(wait) {
     var r = st.result;
+    stopThink();
     if (!rec) {
       rec = true;
-      Stats.record('xiangqi', { result: 'end', score: st.moves.length, extra: {
-        red: r.winner === 'r' ? 1 : 0, black: r.winner === 'b' ? 1 : 0, draws: r.winner ? 0 : 1 } });
+      var won = cpu() && r.winner === meta.you, lost = cpu() && r.winner && r.winner !== meta.you, ex = {
+        red: r.winner === 'r' ? 1 : 0, black: r.winner === 'b' ? 1 : 0, draws: r.winner ? 0 : 1 };
+      if (won) ex[meta.level] = 1;
+      // Longest game stays one row ('all'); wins per level are counted in the sums.
+      Stats.record('xiangqi', { result: won ? 'win' : lost ? 'loss' : 'end', score: st.moves.length, extra: ex });
     }
     save();
     render();
-    $('ov-title').textContent = r.winner ? SIDE[r.winner] + ' wins' : 'Draw';
-    $('ov-text').textContent = reason(r) + ' ' + st.moves.length + ' moves.';
+    $('ov-title').textContent = r.winner ? winLine(r.winner) : 'Draw';
+    $('ov-text').textContent = reason(r) + ' ' + st.moves.length + (st.moves.length === 1 ? ' move.' : ' moves.');
     FaceToFace.dialog(ov);
     var show = function () { if (st.result !== r) return; ov.classList.add('show'); $('ov-new').focus(); };
     if (wait) setTimeout(show, wait); else show();
   }
-  function newGame() {
-    st = X.create(); sel = -1; paused = false; rec = false;
-    ov.classList.remove('show');
-    save(); render();
+
+  // ---- the computer ----
+  function moveList() { return st.moves.map(function (m) { return [m.f, m.t]; }); }
+  function getWorker() {
+    if (worker || workerBad || typeof Worker === 'undefined') return worker;
+    try {
+      worker = new Worker('xiangqi-worker.js');
+      worker.onmessage = function (e) { answer(e.data.id, e.data.m); };
+      worker.onerror = function () { workerBad = true; worker = null; if (think.on) runHere(think.id); };
+    } catch (e) { workerBad = true; worker = null; }
+    return worker;
   }
+  function startThink() {
+    if (!cpuTurn() || paused) return;
+    var id = ++think.id;
+    think.on = true; think.t0 = Date.now(); think.n = st.moves.length;
+    render();
+    var w = getWorker();
+    if (w) w.postMessage({ id: id, moves: moveList(), level: meta.level });
+    else runHere(id);
+  }
+  // No worker (or it failed): think on the page, after the board is drawn.
+  function runHere(id) {
+    setTimeout(function () {
+      if (id !== think.id || !think.on) return;
+      var r = X.think(X.replay(moveList()), { level: meta.level });
+      answer(id, r && [r.f, r.t]);
+    }, 30);
+  }
+  function answer(id, m) {
+    if (id !== think.id || !think.on || st.moves.length !== think.n) return;
+    // A short pause, so the reply does not land in the same instant as your move.
+    var wait = Math.max(0, 350 - (Date.now() - think.t0));
+    setTimeout(function () {
+      if (id !== think.id || !think.on) return;
+      think.on = false;
+      if (!m || X.targets(st, m[0]).indexOf(m[1]) < 0) { render(); return; }
+      play(m[0], m[1]);
+    }, wait);
+  }
+  function stopThink() { think.id++; think.on = false; }
+
+  // ---- buttons ----
   function inProgress() { return st.moves.length > 0 && !st.result; }
   function setPaused(v) {
     if (v && !inProgress()) return;
+    if (!v && !paused) return;
     paused = v; sel = -1;
+    if (paused) stopThink();
     save(); render();
     (paused ? $('resume') : pauseBtn).focus({ preventScroll: true });
+    if (!paused) startThink();
   }
+  function newGame(m) {
+    stopThink();
+    meta = m; st = X.create(); sel = -1; paused = false; rec = false;
+    ov.classList.remove('show');
+    focusView = 85;
+    save(); render();
+    startThink();
+  }
+
+  // New game box: the last choices are kept in og.xiangqi.settings.
+  var pick = {};
+  function openSetup() {
+    pick = { mode: set.mode, level: set.level, you: set.you };
+    drawSetup();
+    setupEl.classList.add('show');
+    var on = setupEl.querySelector('.btn[aria-pressed="true"]');
+    (on || $('su-go')).focus();
+  }
+  function drawSetup() {
+    setupEl.querySelectorAll('.seg .btn').forEach(function (bt) {
+      bt.setAttribute('aria-pressed', String(pick[bt.dataset.k]) === bt.dataset.v ? 'true' : 'false');
+    });
+    $('su-cpu').hidden = pick.mode !== 'cpu';
+  }
+  setupEl.addEventListener('click', function (e) {
+    var bt = e.target.closest('.seg .btn');
+    if (!bt) return;
+    pick[bt.dataset.k] = bt.dataset.v;
+    drawSetup();
+  });
+  $('su-go').addEventListener('click', function () {
+    if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
+    set.mode = pick.mode; set.level = pick.level; set.you = pick.you;
+    saveSet();
+    setupEl.classList.remove('show');
+    newGame({ mode: set.mode, level: set.level, you: set.you });
+  });
+  $('su-x').addEventListener('click', function () { setupEl.classList.remove('show'); newBtn.focus(); });
 
   boardEl.addEventListener('click', function (e) {
     var b = e.target.closest('.pt');
@@ -251,35 +359,52 @@
     render();
     pts[flipped() ? 89 - v : v].focus();
   });
-  undoBtn.addEventListener('click', function () { if (X.undo(st)) { sel = -1; save(); render(); } });
-  newBtn.addEventListener('click', function () {
-    if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
-    newGame();
+  undoBtn.addEventListener('click', function () {
+    if (!cpu()) { if (X.undo(st)) { sel = -1; save(); render(); } return; }
+    stopThink();
+    // Back to your own turn: your last move and the computer's reply.
+    var any = false;
+    while (st.moves.length && (!any || st.turn !== meta.you)) { X.undo(st); any = true; }
+    sel = -1; save(); render();
+    startThink();
   });
+  newBtn.addEventListener('click', openSetup);
   drawBtn.addEventListener('click', function () {
-    var a = SIDE[st.turn], b = SIDE[st.turn === 'r' ? 'b' : 'r'];
-    if (!window.confirm(a + ' offers a draw. ' + b + ', do you accept?')) return;
+    if (cpu()) {
+      // The computer takes a draw only when it stands clearly worse (by more than a soldier).
+      if (X.score(st, meta.you === 'r' ? 'b' : 'r') <= -150) { X.agreeDraw(st); finish(); } else toast('The computer says no. Play on.');
+      return;
+    }
+    var a = SIDE[st.turn], o = SIDE[st.turn === 'r' ? 'b' : 'r'];
+    if (!window.confirm(a + ' offers a draw. ' + o + ', do you accept?')) return;
     X.agreeDraw(st); finish();
   });
   resignBtn.addEventListener('click', function () {
-    var a = SIDE[st.turn], b = SIDE[st.turn === 'r' ? 'b' : 'r'];
-    if (!window.confirm(a + ': resign this game? ' + b + ' wins.')) return;
-    X.resign(st, st.turn); finish();
+    var s = cpu() ? meta.you : st.turn, o = s === 'r' ? 'b' : 'r';
+    if (!window.confirm(cpu() ? 'Resign this game? The computer wins.' : SIDE[s] + ': resign this game? ' + SIDE[o] + ' wins.')) return;
+    X.resign(st, s); finish();
   });
   pauseBtn.addEventListener('click', function () { setPaused(!paused); });
   $('resume').addEventListener('click', function () { setPaused(false); });
-  $('ov-new').addEventListener('click', newGame);
+  $('ov-new').addEventListener('click', function () { ov.classList.remove('show'); openSetup(); });
   $('ov-close').addEventListener('click', function () { ov.classList.remove('show'); newBtn.focus(); });
   rotBtn.addEventListener('click', function () { set.rotate = !set.rotate; if (set.rotate) set.ftf = false; saveSet(); render(); });
   ftfBtn.addEventListener('click', function () { set.ftf = !set.ftf; if (set.ftf) set.rotate = false; saveSet(); render(); });
-  function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } }
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && setupEl.classList.contains('show')) { setupEl.classList.remove('show'); return; }
     if (e.key === 'Escape' && ov.classList.contains('show')) { ov.classList.remove('show'); return; }
+    if (setupEl.classList.contains('show')) return;
     if (e.key === 'p' || e.key === 'P' || (e.key === 'Escape' && paused)) { e.preventDefault(); setPaused(!paused); }
   });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && inProgress()) setPaused(true); });
 
-  if (!load()) st = X.create();
+  var had = load();
+  if (!had) { meta = { mode: 'two', level: set.level, you: set.you }; st = X.create(); }
   render();
   if (st.result && !rec) finish();
+  else if (!had) openSetup();
+  else startThink();
+  // For the browser test.
+  window.XiangqiUI = { get st() { return st; }, get meta() { return meta; }, get thinking() { return think.on; }, get paused() { return paused; } };
 })();

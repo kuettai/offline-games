@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.64.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.65.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.65.0', date: '2026-12-09', items: [
+      'Chinese Chess: play the computer, or a friend on one phone as before.',
+      'The computer has Easy, Medium and Hard. Play Red or Black.',
+      'Undo takes back your move and the reply. Pause stops the computer thinking.',
+      'Chinese Chess has a New game box and a How to play. Stats count your wins per level.'
+    ] },
     { version: 'v1.64.0', date: '2026-12-09', items: [
       'Pip Climb maps have 6 rows now: every way up is 6 rooms. The boss wants 3, 4, 4 fights won.',
       'Pip Climb event rooms (?): a short scene and a choice. 10 events, 1 or 2 a floor.',

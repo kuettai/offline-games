@@ -43,7 +43,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
 | Chess | Two players | [games/chess/README.md](games/chess/README.md) | Play a friend on one phone or the computer (Easy, Medium, Hard); full rules, Shuffled start, undo, move list, face-to-face view. |
-| Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Two players taking turns on one phone; full move rules, undo, rotate or face-to-face view. |
+| Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Play a friend on one phone or the computer (Easy, Medium, Hard); full move rules, undo, rotate or face-to-face view. |
 | Cup Cover | Two players | [games/stacktac/README.md](games/stacktac/README.md) | Tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4. |
 | Five Moves | Two players | [games/fivemoves/README.md](games/fivemoves/README.md) | A 5 × 5 board where five move cards say how pieces may move. |
 | Sea Battle | Two players | [games/seabattle/README.md](games/seabattle/README.md) | Hide your ships, pass the phone, take turns firing. |

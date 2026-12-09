@@ -1,4 +1,4 @@
-// Browser test for v1.3.0 Chinese chess (two players, one device). Dev-only, not shipped.
+// Browser test for Chinese chess: two players on one device (v1.3.0) and the computer (v1.65.0). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-xiangqi.js [outDir]
 const path = require('path');
 const fs = require('fs');
@@ -63,6 +63,17 @@ function check(ok, msg) {
   // ---- start ----
   await page.click('a.card[href="games/xiangqi/"]');
   await page.waitForSelector('.pt .pc');
+  // ---- New game box on a first visit ----
+  check(await page.isVisible('#setup.show') && await page.getAttribute('#setup [data-v="two"]', 'aria-pressed') === 'true' &&
+    !(await page.isVisible('#su-cpu')), 'first visit: the New game box opens, Two players picked, no computer options');
+  await page.click('#setup [data-v="cpu"]');
+  check(await page.isVisible('#su-cpu') && await page.isVisible('#setup [data-v="hard"]') && await page.isVisible('#setup [data-k="you"][data-v="b"]'),
+    'vs computer shows the level and the side');
+  await page.click('#setup [data-v="two"]');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-setup.png') });
+  await page.click('#su-go');
+  check(!(await page.isVisible('#setup.show')) && await page.isVisible('#view') && (await page.textContent('#info')) === 'Two players.',
+    'Start: two players, the view buttons show');
   check(await page.locator('#board .pc').count() === 32 && (await turn()).includes('Red to move'), 'starts with 32 pieces, "Red to move"');
   check(await page.textContent(`.pt[data-i="${at(9, 4)}"]`) === '帥' && await page.textContent(`.pt[data-i="${at(0, 4)}"]`) === '將',
     'red general 帥 at the bottom, black 將 at the top');
@@ -150,6 +161,8 @@ function check(ok, msg) {
   await page.waitForSelector('.pt .pc');
   check((await turn()).includes('Black wins') && (await stats()).played === 1, 'a finished game reopens finished and is not counted twice');
   await page.click('#new');
+  check(await page.isVisible('#setup.show'), 'New opens the New game box');
+  await page.click('#su-go');
   check(await moves() === 0 && (await turn()).includes('Red to move'), 'New starts a fresh game');
   await tap(at(6, 4)); await tap(at(5, 4));
   await page.click('#draw');
@@ -164,6 +177,90 @@ function check(ok, msg) {
   check(await fv('played') === '2' && await fv('sum-black') === '1' && await fv('sum-red') === '0' && await fv('sum-draws') === '1' &&
     await fv('best-all') === '6' && (await page.textContent('#stats-xiangqi')).includes('Longest game'),
     'Stats page: played, Red wins, Black wins, draws, longest game');
+
+  // ---- old saves (before v1.65.0, no mode) open as two-player games ----
+  await page.goto(GAME); await page.waitForSelector('.pt .pc');
+  await page.evaluate(() => localStorage.setItem('og.xiangqi.v1', JSON.stringify({ moves: [[64, 67]], result: null, paused: false, rec: false })));
+  await page.reload(); await page.waitForSelector('.pt .pc');
+  check(await page.isVisible('#panel') && !(await page.isVisible('#setup.show')) && await moves() === 1 &&
+    (await page.textContent('#info')) === 'Two players.' && await page.isVisible('#view'), 'an old save opens paused as a two-player game');
+
+  // ---- against the computer: Easy, you are Red ----
+  const ui = (f) => page.evaluate(f);
+  const waitMoves = (n, ms = 6000) => page.waitForFunction((k) => +document.getElementById('board').dataset.moves === k, n, { timeout: ms });
+  await page.click('#new');
+  await page.click('#setup [data-v="cpu"]'); await page.click('#setup [data-v="easy"]'); await page.click('#setup [data-k="you"][data-v="r"]');
+  await page.click('#su-go');
+  check((await page.textContent('#info')) === 'Against the computer, Easy. You are Red.' && !(await page.isVisible('#view')) &&
+    (await turn()).includes('You (Red) to move'), 'vs computer: info line, no view buttons, your turn');
+  await tap(at(7, 1)); await tap(at(7, 4));
+  check((await turn()).includes('Thinking') || await moves() === 2, 'the computer thinks after your move');
+  await tap(at(9, 1));
+  check(await page.locator('.pt.sel').count() === 0, 'no picking while the computer thinks');
+  await waitMoves(2);
+  let sv = await save();
+  check(sv.mode === 'cpu' && sv.level === 'easy' && sv.you === 'r' && sv.moves.length === 2 && (await turn()).includes('You (Red) to move'),
+    'the computer replies with a legal move; saved with mode, level and side');
+  check([...requested].some((u) => u.endsWith('games/xiangqi/xiangqi-worker.js')), 'the computer runs in the Web Worker');
+  await page.click('#undo');
+  check(await moves() === 0 && !(await ui(() => window.XiangqiUI.thinking)), 'Undo takes your move and its reply');
+  await page.click('#draw').catch(() => {});
+  check(await page.isDisabled('#draw'), 'no draw offer before a move');
+  // Pause while it thinks: no reply until Resume.
+  await tap(at(9, 1)); await tap(at(7, 2));
+  await page.click('#pause');
+  await page.waitForTimeout(900);
+  check(await moves() === 1 && await page.isVisible('#panel') && !(await ui(() => window.XiangqiUI.thinking)), 'Pause stops the computer thinking');
+  await page.click('#resume');
+  await waitMoves(2);
+  check(true, 'Resume: the computer carries on and replies');
+  await page.click('#draw');
+  check((await page.textContent('.toast')).includes('says no') && await page.isHidden('#overlay.show'), 'an even position: the computer turns down a draw');
+  // A short game: four more moves of yours, each the first legal one, each answered.
+  for (let k = 0; k < 4; k++) {
+    const m = await ui(() => { const s = window.XiangqiUI.st; return s.result ? null : Xiangqi.allMoves(s.board, s.turn)[0]; });
+    if (!m) break;
+    const n = await moves();
+    await tap(m[0]); await tap(m[1]);
+    await waitMoves(n + 2).catch(() => {});
+  }
+  const played = await moves();
+  check(played >= 8 || !!(await ui(() => window.XiangqiUI.st.result)), 'a short game against the computer: ' + played + ' moves');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-cpu-390.png') });
+  await page.click('#resign');
+  await page.waitForSelector('#overlay.show');
+  s = await stats();
+  check((await page.textContent('#ov-title')) === 'Computer wins' && (await page.textContent('#ov-text')).includes('You (Red) resigned') && s.played === 3,
+    'resign against the computer: "Computer wins", counted');
+  await page.click('#ov-close');
+
+  // ---- Hard, you are Black: the computer opens, the board turns ----
+  await page.click('#new');
+  await page.click('#setup [data-v="cpu"]'); await page.click('#setup [data-v="hard"]'); await page.click('#setup [data-k="you"][data-v="b"]');
+  await page.click('#su-go');
+  await waitMoves(1, 4000);
+  check(await page.getAttribute('#board', 'data-flipped') === '1' && (await turn()).includes('You (Black) to move') &&
+    (await page.$eval(`.pt[data-i="${at(0, 4)}"]`, (e) => e.style.top)) === '90%', 'Hard as Red opens in time; your Black general at the bottom');
+  sv = await save();
+  check(sv.mode === 'cpu' && sv.level === 'hard' && sv.you === 'b', 'saved: Hard, you are Black');
+  await page.reload(); await page.waitForSelector('.pt .pc');
+  check(await page.isVisible('#panel') && await moves() === 1 && (await page.textContent('#pn-text')).includes('You (Black) to move'),
+    'reopened paused, your move next');
+  await page.click('#resume');
+  const set = await page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.settings')));
+  check(set.mode === 'cpu' && set.level === 'hard' && set.you === 'b', 'the New game box choices are kept');
+  // Narrow phone: nothing sticks out sideways.
+  await page.setViewportSize({ width: 320, height: 700 });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= 320), '320 px: no sideways scroll');
+  await page.click('#new');
+  check(await page.evaluate(() => { const r = document.querySelector('#setup .panel').getBoundingClientRect(); return r.left >= 0 && r.right <= 320; }),
+    '320 px: the New game box fits');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-setup-320.png') });
+  await page.click('#su-x');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-cpu-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
 
   // ---- every file precached, no external requests ----
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
@@ -183,8 +280,14 @@ function check(ok, msg) {
     check(ok, 'offline load: ' + url.replace(BASE, './'));
   }
   await page.goto(GAME); await page.waitForSelector('.pt .pc');
+  await page.click('#resume').catch(() => {});
+  check(await moves() === 1, 'offline: the Hard game is still there');
+  await page.click('#new');
+  await page.click('#setup [data-v="cpu"]'); await page.click('#setup [data-v="medium"]'); await page.click('#setup [data-k="you"][data-v="r"]');
+  await page.click('#su-go');
   await tap(at(9, 1)); await tap(at(7, 2));
-  check(await moves() === 1, 'offline: a move can be played');
+  await waitMoves(2);
+  check(await moves() === 2, 'offline: a move against the computer is answered (worker from the cache)');
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.screenshot({ path: path.join(OUT, 'xiangqi-dark.png') });
   await page.emulateMedia({ colorScheme: 'light' });

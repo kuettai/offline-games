@@ -310,6 +310,7 @@ function watchFx() {
   page = await newPage();
   await page.goto(BASE + 'games/xiangqi/');
   await page.waitForSelector('.pt .pc');
+  await page.click('#su-go');   // v1.65.0: the New game box opens on a first visit (Two players)
   const at = (r, c) => r * 9 + c;
   const tap = (i) => page.click(`.pt[data-i="${i}"]`);
   const mv = async (a, b) => { await tap(a); await tap(b); };

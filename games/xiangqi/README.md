@@ -1,15 +1,17 @@
 # Chinese Chess
 
-象棋. Two players taking turns on one phone; full move rules, undo, rotate or face-to-face view.
+象棋. Play a friend on one phone or the computer (Easy, Medium, Hard); full move rules, undo, rotate or face-to-face view.
 
 Folder `games/xiangqi/`, menu group **Two players**. Back to the [main README](../../README.md).
 
-Played by two people on one phone. The shared two-player look is in the [main README](../../README.md#two-player-games-one-look).
+Played by two people on one phone, or against the computer. The shared two-player look is in the [main README](../../README.md#two-player-games-one-look).
 
 ## How to play and rules
 
-Xiangqi for two players on the same device, taking turns. No computer
-opponent and no network. A 9 x 10 board with the river and both palaces;
+Xiangqi for two players on the same device, taking turns, or against the
+computer. No network. The **New game** box (opens on a first visit, and from
+**New**) picks **Two players** or **vs computer**, the computer's level and
+your side (Red or Black); the last choice is kept in `og.xiangqi.settings`. A 9 x 10 board with the river and both palaces;
 round paper pieces with the traditional characters (Red 帥仕相俥傌炮兵 in the
 red ink, Black 將士象車馬砲卒 in black ink). Tap a piece, then a marked point:
 a dot is an empty point, a dashed ring is a capture. The last move has
@@ -41,13 +43,35 @@ the shared messages show twice, one copy upside down for Black (`js/facetoface.j
 text (its buttons stay with Red), and the Checkmate banner (one over each half
 of the board). "Check" is in both turn lines. Menus and dialogs face Red.
 
+**Against the computer** (since v1.65.0): `xiangqi.js` holds its own fast
+board (typed arrays, move tables, make / unmake) next to the rules, and
+`xiangqi-worker.js` runs it in a Web Worker so the page never freezes (on the
+page itself if a worker cannot start). Alpha-beta with iterative deepening,
+a 128k-entry table, quiescence on captures, checks extended, null move, and
+move order table move / captures (most valuable victim first) / two killers /
+history. Values: chariot 900, cannon 450, horse 400, advisor and elephant
+200, soldier 100 on its own side and about 160-260 across the river, plus a
+table for each piece (central cannon, horse ahead of the river, chariot near
+the palace). **Easy** looks 1 move ahead with noise (220), **Medium** 4
+moves with a little noise (30), **Hard** deepens for 700 ms (depth 7-8 on a
+laptop). It never misses or walks into a mate in one. Against the computer
+the board is fixed with your side at the bottom (no Rotate or Face-to-face),
+**Undo** takes back your last move and its reply, Pause and leaving the page
+stop its thinking, and it accepts a draw only when it is clearly worse (by
+1.5 soldiers or more). **Repetition:** kept simple and fair. The same
+position 3 times is a draw for both sides; inside its search the computer
+scores any repeat as a draw, so it steers away from repeating when it is
+ahead. The full Asian rules on perpetual check and perpetual chase are not
+modelled.
+
 **Undo** takes back one move each tap, as far as the start. **Offer draw**
 and **Resign** ask the other player / the player to move to confirm. **New**
 asks first while a game is in progress. **Pause** (button, **P**, **Esc** to
 resume) covers the board. The game is saved after every move as its move list
 (`og.xiangqi.v1`) and replayed on open; a game in progress always opens
-paused. Stats: games played, Red wins, Black wins, draws and the longest
-game. A move is one player's move (one piece moved). A game left with **New**
+paused; saves from before v1.65.0 (no mode) open as two-player games.
+Stats: games played, Red wins, Black wins, draws, the longest game, and
+wins against the computer at each level. A move is one player's move (one piece moved). A game left with **New**
 is not counted.
 
 Characters use system fonts only: Kaiti / Songti / PingFang on iOS and macOS,
@@ -57,7 +81,8 @@ are in those fonts; a desktop with no CJK font shows boxes.
 ## Files
 
 ```
-games/xiangqi/          index.html, xiangqi.css, xiangqi.js (rules), xiangqi-ui.js (board, view, save)
+games/xiangqi/          index.html, xiangqi.css, xiangqi.js (rules + computer, no DOM), xiangqi-ui.js (board, view, save),
+                        xiangqi-worker.js (the computer in a Web Worker)
 ```
 
 ## Tests
@@ -68,6 +93,7 @@ Run from the repo root.
 # Chinese chess: moves, illegal move refused, undo, rotate, face-to-face, save + paused, stats, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi.js /tmp/xiangqi-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
+node --test tests/logic-xiangqi.test.js   # perft (start + 7 published positions, depth 4), the computer, menu row
 # Face-to-face in all three games: ON by default, P2 side turned, messages twice, OFF = v1.21.0 look, remembered:
 NODE_PATH=/path/to/node_modules node tests/e2e-facetoface.js /tmp/ftf-shots [checkout of the release before]
 ```

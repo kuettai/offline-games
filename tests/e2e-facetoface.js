@@ -97,6 +97,7 @@ async function serve(dir) {
     await open(G, '.pt .pc');
     await page.evaluate(() => localStorage.clear());
     await page.reload(); await page.waitForSelector('.pt .pc');
+    await page.click('#su-go');   // v1.65.0: the New game box opens on a first visit (Two players)
     check(await pressed() && await htmlOn(), 'Chess: Face-to-face is ON with no saved setting');
     check(await tf('#turn-top') === UP && await tf('#tray-top') === UP && await page.isVisible('#turn-top'),
       'Chess: Player 2\'s turn line and captured tray are turned 180 degrees');
@@ -130,6 +131,7 @@ async function serve(dir) {
     await shot('chess-on-win-390.png');
     check(await page.getAttribute(`.pt[data-i="${at(0, 4)}"]`, 'aria-label') === lbl, 'Chess: screen-reader labels unchanged');
     await page.click('#ov-new');
+    await page.click('#su-go');
     // OFF: today's layout, remembered.
     await page.click('#ftf');
     check(!(await pressed()) && !(await htmlOn()) && await tf('#tray-top') === 'none' && !(await page.isVisible('#turn-top')) &&
