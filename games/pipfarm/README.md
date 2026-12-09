@@ -23,6 +23,8 @@ Tap the field, **Roll** or **Space** to roll every die (a short 350 ms rest betw
 | Lucky 6 | 5 | a 6 pays x(1 + level) | `250 x 6^l` |
 
 **Goals** (13, `PipFarm.GOALS`): each one done adds +5% to every roll, for good.
+"All sixes with exactly 3 dice" needs 3 dice, no more (best early, or after a Replant, which starts with one die).
+Time away pays pips and can finish pip or shop goals, never a roll goal like this one.
 **Replant**: once this field has earned 1M pips, start again with one die and no upgrades for
 `floor(sqrt(field pips / 1M))` seeds; each seed adds +10%, for good. Goals and seeds are kept. It asks first.
 

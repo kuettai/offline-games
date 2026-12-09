@@ -170,6 +170,15 @@ test('pipfarm: goals', () => {
   assert.deepEqual(r.got.map((g) => g.id), ['pair', 'three'], 'a three of a kind is also a pair');
   r = P.roll(s, seq([face(6)]));
   assert.ok(r.got.map((g) => g.id).includes('sixes'), 'all sixes on 3 dice');
+  const sx = P.GOALS.find((g) => g.id === 'sixes');
+  assert.equal(sx.test(s, { faces: [6, 6, 6] }), true, '3 sixes on 3 dice = done');
+  assert.equal(sx.test(s, { faces: [6, 6, 6, 2] }), false, '3 sixes among 4 dice = not');
+  assert.equal(sx.test(s, { faces: [6, 6, 6, 6] }), false, '4 sixes on 4 dice = not (exactly 3)');
+  assert.equal(sx.test(s, { faces: [6, 6] }), false, '2 dice = not');
+  assert.equal(sx.test(s, null), false, 'no roll (time away, shop) = not');
+  const a = P.fresh(); a.lv.dice = 2; a.lv.auto = 1; a.faces = [6, 6, 6]; a.at = 1e12;
+  P.away(a, 1e12 + 3600e3);
+  assert.ok(!a.goals.includes('sixes'), 'time away never awards a roll goal');
   assert.equal(P.roll(s, seq([face(3), face(3), face(3)])).got.length, 0, 'each goal once');
   assert.equal(new Set(P.GOALS.map((g) => g.id)).size, P.GOALS.length);
   s.life = 1e6;

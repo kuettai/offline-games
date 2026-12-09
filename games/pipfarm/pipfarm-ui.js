@@ -82,7 +82,7 @@
   function drawGoals() {
     goalList.innerHTML = P.GOALS.map(function (g) {
       var d = s.goals.indexOf(g.id) >= 0;
-      return '<li class="' + (d ? 'done' : '') + '">' + g.name + (d ? '<span class="sr-only"> (done)</span>' : '') + '</li>';
+      return '<li class="' + (d ? 'done' : '') + '">' + g.name + (g.hint ? ' <span class="muted">(' + g.hint + ')</span>' : '') + (d ? '<span class="sr-only"> (done)</span>' : '') + '</li>';
     }).join('');
     goalsSum.textContent = s.goals.length + ' of ' + P.GOALS.length + ' \u00b7 +' + P.GOAL_PCT + '% each';
   }

@@ -96,6 +96,7 @@
 .goals li { display: flex; gap: 8px; align-items: center; min-height: 30px; font-size: .9rem; color: var(--muted); }
 .goals li::before { content: ""; width: 14px; height: 14px; border: 1.5px solid var(--line); border-radius: 3px; flex: none; }
 .goals li.done { color: var(--fg); }
+.goals li .muted { color: var(--muted); }
 .goals li.done::before { background: var(--fg); border-color: var(--fg); box-shadow: inset 0 0 0 2px var(--card); }
 .muted { color: var(--muted); }
 .howto-body { padding: 0 0 12px; }

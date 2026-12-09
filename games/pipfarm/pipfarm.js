@@ -53,7 +53,8 @@
     { id: 'three', name: 'Roll three of a kind', test: function (s, r) { return !!r && r.top >= 3; } },
     { id: 'pips10k', name: 'Earn 10K pips', test: function (s) { return s.life >= 1e4; } },
     { id: 'dice8', name: 'Own 8 dice', test: function (s) { return s.lv.dice >= 7; } },
-    { id: 'sixes', name: 'All sixes on 3 or more dice', test: function (s, r) { return !!r && r.faces.length >= 3 && r.faces.every(function (v) { return v === 6; }); } },
+    // Exactly 3 dice: all sixes on more dice gets near impossible (6 dice: 1 in 46,656). Id kept for old saves.
+    { id: 'sixes', name: 'All sixes with exactly 3 dice', hint: 'best early, or after a Replant', test: function (s, r) { return !!r && r.faces.length === 3 && r.faces.every(function (v) { return v === 6; }); } },
     { id: 'replant', name: 'Replant once', test: function (s) { return s.replants >= 1; } },
     { id: 'roll10k', name: 'One roll pays 10K', test: function (s) { return s.best >= 1e4; } },
     { id: 'pips1m', name: 'Earn 1M pips', test: function (s) { return s.life >= 1e6; } },
