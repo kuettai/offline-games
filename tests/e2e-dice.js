@@ -2665,7 +2665,7 @@ async function worker() {
     await vset(`s.gold = 47;`);
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     await tapc('#pz-resign'); await tapc('#pz-ryes'); await p.waitForSelector('#over.on');
-    check((await p.textContent('#ov-gpips')) === 'Gold 47 \u2192 2 Pips', W + ' px v1.39.0 run end: Gold 47 -> 2 Pips');
+    check((await p.textContent('#ov-gpips')) === 'Gold won 47 \u2192 2 Pips', W + ' px v1.39.0 run end: Gold won 47 -> 2 Pips (v1.65.1)');
     await shot('v139-gold-pips', '#ov-pips');
     await cx.close();
   }

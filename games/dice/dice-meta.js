@@ -16,19 +16,24 @@
 
   // ---- Pips ----
   // Each battle won, and a run won; times the level (x10, so the math stays whole: L0 x0.5 .. L5 x1.5);
-  // on level 5, +10% a threat point. Round down. Zen earns none (you cannot lose there). v1.39.0: + gold left / 20.
+  // on level 5, +10% a threat point. Round down. Zen earns none (you cannot lose there). v1.39.0: + gold left / 20 (v1.65.1: gold won, not the start gold; no battle fought: 0).
   M.EARN = { fight: 1, elite: 2, boss: 5, win: 10 };
   M.MULT10 = [5, 7, 9, 11, 13, 15];
   M.THREAT_PCT = 10;
   M.pipsBase = function (s) { return (s.fights || 0) * M.EARN.fight + (s.elites || 0) * M.EARN.elite + (s.bosses || 0) * M.EARN.boss + (s.over && s.over.won ? M.EARN.win : 0); };
   M.pips = function (s) {
-    if (!s || s.tut || s.level === D.ZEN) return 0;
+    if (!s || s.tut || s.level === D.ZEN || !M.fought(s)) return 0;   // v1.65.1: no battle, no Pips (start + resign paid 1)
     var lv = s.level || 0, pts = lv >= 5 ? M.threatPts(s.thrPick) : 0;
     return Math.floor(M.pipsBase(s) * M.MULT10[lv] * (100 + M.THREAT_PCT * pts) / 1000) + M.goldPips(s);
   };
   // v1.39.0: gold left at the run's end, 1 Pip each M.GOLD_PIP gold (round down), added after the multiplier, win or lose.
+  // v1.65.1: only gold won in the run counts, not the start gold (the Coin Purse box, perk gold in s.tree).
   M.GOLD_PIP = 20;
-  M.goldPips = function (s) { return !s || s.tut || s.level === D.ZEN ? 0 : Math.floor(Math.max(0, s.gold || 0) / M.GOLD_PIP); };
+  M.startGold = function (s) { return (s && s.tree && s.tree.gold) || 0; };
+  M.goldWon = function (s) { return Math.max(0, ((s && s.gold) || 0) - M.startGold(s)); };
+  M.goldPips = function (s) { return !s || s.tut || s.level === D.ZEN || !M.fought(s) ? 0 : Math.floor(M.goldWon(s) / M.GOLD_PIP); };
+  // v1.65.1: a battle fought: one won, or the run ended in one (lost or resigned mid-fight).
+  M.fought = function (s) { return !!s && ((s.fights || 0) + (s.elites || 0) + (s.bosses || 0) > 0 || !!s.fight); };
 
   // ---- the hero trees ----
   // tree: 'common' or a class id. req: nodes to own first. fx: what the node adds to the perks.

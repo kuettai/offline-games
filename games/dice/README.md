@@ -482,6 +482,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   - **Ember Fan** (`fan`, the Fire Sword's kit in place of the Torch, `D.WEAPONS` fire `kit`): any die, any number a turn,
     each deals `D.FAN_HIT` 1 through block and guard; only while the foe burns ('Needs burn'). No +.
   - Pips: + gold left / `M.GOLD_PIP` 20 (round down), after the level multiplier (`M.goldPips`); run-over line 'Gold 47 -> 2 Pips'.
+    v1.65.1: only gold won counts (`M.goldWon` = gold left minus the start gold, `M.startGold` = perk gold in `s.tree`),
+    and a run with no battle fought (`M.fought`: none won, none it ended in) pays 0 Pips; line 'Gold won 47 -> 2 Pips'.
   - Short text: fight cards are rows (die slot with the need badge inside, left; icon, name, short text right; two-dice,
     Volley, Cleaver and Long Bow slots stacked on a slant).
   - Bot (`tools/dice-sim.js`): `meta.swap` lets it swap a weak card out for new gear (never an open quest's item); off by

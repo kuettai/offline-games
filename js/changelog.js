@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.65.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.65.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.65.1', date: '2026-12-09', items: [
+      'Pip Climb fix: start a run and give up at once no longer gives a Pip.',
+      'Pip Climb: gold Pips count only gold you won, not your start gold. No battle, no Pips.'
+    ] },
     { version: 'v1.65.0', date: '2026-12-09', items: [
       'Chinese Chess: play the computer, or a friend on one phone as before.',
       'The computer has Easy, Medium and Hard. Play Red or Black.',

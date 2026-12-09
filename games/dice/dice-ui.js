@@ -1858,7 +1858,7 @@
     pg.hidden = s.pipsGot == null;
     if (s.pipsGot != null) pg.innerHTML = '<b>+' + s.pipsGot + ' Pips</b> <span class="muted">\u00b7 ' + (s.level === D.ZEN ? 'Zen earns none' : 'you have ' + mst.pips) +
       (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>' +
-      (s.level !== D.ZEN && s.gold > 0 ? '<span class="pg-gold" id="ov-gpips">Gold ' + s.gold + ' \u2192 ' + Mt.goldPips(s) + (Mt.goldPips(s) === 1 ? ' Pip' : ' Pips') + '</span>' : '');   // v1.39.0
+      (s.level !== D.ZEN && Mt.goldWon(s) > 0 ? '<span class="pg-gold" id="ov-gpips">Gold won ' + Mt.goldWon(s) + ' \u2192 ' + Mt.goldPips(s) + (Mt.goldPips(s) === 1 ? ' Pip' : ' Pips') + '</span>' : '');   // v1.39.0; v1.65.1 gold won (not the start gold)
     var dt = s.daily && D.codeDate(s.code);
     $('ov-day').textContent = dt ? D.dayLabel(dt) : '';
     $('ov-score').textContent = D.num(sc.total);

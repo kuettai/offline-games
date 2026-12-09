@@ -4359,7 +4359,7 @@ test('v1.39.0 Bellows Mastery: the quest gives the artifact; burn-adding attacks
 test('v1.39.0 Pips from gold: 1 a 20 gold left, round down, after the level; Zen and the practice fight none', () => {
   const base = { fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } };
   assert.deepEqual([0, 19, 20, 47].map((g) => M.pips(Object.assign({}, base, { gold: g }))), [1, 1, 2, 3]);
-  assert.deepEqual([0, 19, 20, 47].map((g) => M.goldPips({ gold: g, level: 3 })), [0, 0, 1, 2]);
+  assert.deepEqual([0, 19, 20, 47].map((g) => M.goldPips({ gold: g, level: 3, fights: 1 })), [0, 0, 1, 2]);   // v1.65.1: a battle fought
   assert.equal(M.pips(Object.assign({}, base, { gold: 47, level: 5 })), 3 + 2, 'not times the level: 2 x 1.5 = 3, + 2');
   assert.equal(M.pips(Object.assign({}, base, { gold: 99, level: D.ZEN })), 0);
   assert.equal(M.goldPips({ gold: 99, tut: true, level: 0 }), 0);
@@ -5386,4 +5386,35 @@ test('v1.47.0 events: the next battle starts with what the event left (block hol
     const n = go({}); n.nx = { hole: 3, pack: 1 }; assert.deepEqual(D.restore(JSON.parse(JSON.stringify(n))).nx, { hole: 3, pack: 1 });
     const bad = evRun('mirror'); bad.ev = { id: 'nope', step: '' }; assert.equal(D.restore(JSON.parse(JSON.stringify(bad))), null);
   } finally { D.GATE = G; }
+});
+
+// ---- v1.65.1: start + resign paid 1 Pip (the Coin Purse's 20 start gold counted as gold left) ----
+test('v1.65.1 start + resign pays 0 Pips: every class, with and without the Coin Purse', () => {
+  for (const code of ['R3SN-48213', 'R3ASN-48213', 'R3MO-48213', 'R3GT-48213', 'R3HB-48213', 'R5SN-48213']) {
+    for (const own of [[], ['purse'], ['purse', 'tough1']]) {
+      const s = mk(code, own, null);
+      assert.equal(s.gold, own.includes('purse') ? 20 : 0, code + ' start gold');
+      assert.ok(D.resign(s), code);
+      assert.equal(M.goldWon(s), 0, code + ' ' + own);
+      assert.equal(M.pips(s), 0, code + ' ' + own);
+      const st = M.blank(); assert.equal(M.earn(st, s), 0); assert.equal(st.pips, 0);
+    }
+  }
+  // Gold from an event room before any battle pays nothing either; a lost or resigned battle counts as fought.
+  const ev = mk('R3SN-48213', ['purse'], null); ev.gold += 40; D.resign(ev);
+  assert.equal(M.fought(ev), false); assert.equal(M.pips(ev), 0);
+  assert.equal(M.fought({ fights: 0, fight: { foe: 'rat' } }), true);
+});
+test('v1.65.1 gold Pips come from gold won, not the start gold', () => {
+  const base = { fights: 2, elites: 0, bosses: 0, level: 3, over: { won: false } };
+  assert.deepEqual([0, 19, 20, 47].map((g) => M.goldPips(Object.assign({}, base, { gold: g }))), [0, 0, 1, 2]);
+  const purse = { tree: { gold: 20 } };
+  assert.deepEqual([0, 20, 39, 40, 67].map((g) => M.goldPips(Object.assign({}, base, purse, { gold: g }))), [0, 0, 0, 1, 2]);
+  assert.equal(M.goldWon(Object.assign({}, base, purse, { gold: 12 })), 0, 'spent below the start: none, never less');
+  // A normal run (the bot, Coin Purse owned) still pays its fights and its gold won.
+  const r = bot('R1SN-00007', { own: ['purse'], thr: null });
+  assert.ok(r.s.fights > 0);
+  assert.equal(r.pips, Math.floor(M.pipsBase(r.s) * 7 / 10) + Math.floor(Math.max(0, r.s.gold - 20) / 20));
+  const r0 = bot('R1SN-00007');
+  assert.equal(r0.pips, Math.floor(M.pipsBase(r0.s) * 7 / 10) + Math.floor(r0.s.gold / 20), 'no purse: all gold left counts');
 });
