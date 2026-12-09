@@ -29,7 +29,8 @@ function value(s) {
     (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
-    (f.grove != null ? druid(s, f, it) : 0);
+    (f.grove != null ? druid(s, f, it) : 0) +
+    (f.phase2 ? 60 : 0);   // v1.48.0: every class (was Mage and Druid only), level 5: knocking the boss down once is progress (the bot left it at 1 health)
 }
 // v1.58.0 Druid states (only in Druid runs): pips in an open Grove (worth part of the transform they lead to), the boosts
 // still on cards (each worth about what it adds), the Owl (its dice and re-rolls for the rest of the fight), the immunity.
@@ -42,8 +43,7 @@ function druid(s, f, it) {
   if (f.boost) { const bv = (DRUID.boost[s.weapon] || 0) + (D.wperk(s, 'bAtk') + D.wperk(s, 'bBlk')) * 0.5; for (const c in f.boost) v += (f.boost[c] || 0) * bv; }
   if (f.owl) v += DRUID.owl;
   if (f.halfE && it.k === 'hit' && !it.stun && !f.dodge) v += Math.floor(it.n / 2) * 1.1;   // Wyvern: the next hit deals half
-  if (f.phase2) v += 60;   // level 5: knocking the boss down once is progress (as mageValue; else the bot stalls at 1)
-  return v;
+  return v;   // v1.48.0: the level 5 phase2 credit moved to value() (every class)
 }
 // v1.28.0 Guardian states (only in Guardian runs, so other runs are unchanged): Grudge (worth more with a card
 // that spends it), Thorns (the hits they will meet), a Taunt that turns a Guard, Brew or Roar into a hit,

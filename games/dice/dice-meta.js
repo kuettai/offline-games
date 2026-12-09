@@ -77,7 +77,7 @@
     { id: 'w-start', tree: 'warrior', br: 'A', tier: 1, name: 'Hot Blood', cost: 10, req: [], fx: { skillStart: 1 }, text: 'Start each fight with Fury 1 (new runs: codes with a weapon letter).' },
     { id: 'w-max', tree: 'warrior', br: 'A', tier: 1, name: 'Deep Rage', cost: 15, req: ['w-start'], fx: { skillMax: 1 }, text: 'Fury goes up to 4, not 3.' },
     { id: 'w-art', tree: 'warrior', br: 'A', tier: 1, name: 'Drum Call', cost: 10, req: ['w-max'], fx: { art: 1 }, text: 'Battle Drum shows up more often (an extra pick).' },
-    { id: 'w-rg', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Rage Guard', cost: 10, req: ['w-start'], fx: { furyBlk: 2 }, text: 'When you spend Fury, block 2 for each stack.' },
+    { id: 'w-rg', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Rage Guard', cost: 10, req: ['w-start'], fx: { furyBlk: 1 }, text: 'When you spend Fury, block 1 for each stack.' },   // v1.65.0: 1 (was 2)
     { id: 'w-sf', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Short Fuse', cost: 10, req: ['w-start'], fx: { skillMax: 1, skillStart: 1 }, text: 'Fury goes up to 1 more, and each fight starts with Fury 1 more.' },
     { id: 'w-cap', tree: 'warrior', br: 'A', tier: 3, name: 'Simmer', cost: 10, req: [], any: ['w-rg', 'w-sf'], fx: { furyKeep: 1 }, text: 'Half your Fury (round down) stays after an attack.' },
     { id: 'w-torch', tree: 'warrior', br: 'B', tier: 1, name: 'Hot Torch', cost: 10, req: [], fx: { torch: 1 }, text: 'Torch burns 3, not 2.' },
@@ -91,7 +91,7 @@
     { id: 'a-wup', tree: 'archer', br: 'A', tier: 1, name: 'Strung Bow', cost: 10, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'a-up', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Sure Aim', cost: 10, req: ['a-aim'], fx: { aimUp: 1 }, text: 'Your aimed die comes back 1 higher (6 at most).' },
     { id: 'a-two', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Twin Aim', cost: 10, req: ['a-aim'], fx: { aim2: 1 }, text: 'Aim a 2nd die every turn, not once a fight.' },
-    { id: 'a-cap', tree: 'archer', br: 'A', tier: 3, name: 'Opening Shot', cost: 10, req: [], any: ['a-up', 'a-two'], fx: { first: 4 }, text: 'Your first bow shot in each fight deals 4 more.' },
+    { id: 'a-cap', tree: 'archer', br: 'A', tier: 3, name: 'Opening Shot', cost: 10, req: [], any: ['a-up', 'a-two'], fx: { first: 2 }, text: 'Your first bow shot in each fight deals 2 more.' },   // v1.66.0: 2 (was 4)
     { id: 'a-duck', tree: 'archer', br: 'B', tier: 1, name: 'Low Duck', cost: 10, req: [], fx: { duck: 1 }, text: 'Duck also blocks 1 more.' },
     { id: 'a-trap', tree: 'archer', br: 'B', tier: 1, name: 'Long Trap', cost: 15, req: ['a-duck'], fx: { trap: 1 }, text: 'Trap: the foe is Weak 1 turn longer.' },
     { id: 'a-art', tree: 'archer', br: 'B', tier: 1, name: 'Prism Call', cost: 10, req: ['a-trap'], fx: { art: 1 }, text: 'Prism Quiver shows up more often (an extra pick).' },
@@ -118,7 +118,7 @@
     { id: 'g-art', tree: 'guardian', br: 'A', tier: 1, name: 'Scar Call', cost: 10, req: ['g-max'], fx: { art: 1 }, text: 'Old Scar shows up more often (an extra pick).' },
     { id: 'g-cs', tree: 'guardian', br: 'A', tier: 2, pick: 'g-a', name: 'Cold Spite', cost: 10, req: ['g-start'], fx: { gblock: 1 }, text: 'A foe hit you block in full gives 1 more Grudge.' },
     { id: 'g-sw', tree: 'guardian', br: 'A', tier: 2, pick: 'g-a', name: 'Spite Wall', cost: 10, req: ['g-start'], fx: { block: 2 }, text: 'Start each fight with 2 more block.' },
-    { id: 'g-cap', tree: 'guardian', br: 'A', tier: 3, name: 'Old Wounds', cost: 10, req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3, grudgeStart: 1 }, text: 'Grudge goes up to 3 more, and each fight starts with 1 more.' },
+    { id: 'g-cap', tree: 'guardian', br: 'A', tier: 3, name: 'Old Wounds', cost: 10, req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3, grudgeStart: 1, gbig: 3 }, text: 'Grudge goes up to 3 more, and each fight starts with 1 more. A foe hit of 12 or more gives 3 more Grudge.' },   // v1.48.0 gbig: L5 bosses hit few and big
     { id: 'g-thorns', tree: 'guardian', br: 'B', tier: 1, name: 'Slow Thorns', cost: 15, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
     { id: 'g-wup', tree: 'guardian', br: 'B', tier: 1, name: 'Braced Shield', cost: 10, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
@@ -169,13 +169,13 @@
         ['Twin Storm', { low: 3 }, 'The Dual Swords deal 3 more to a foe at half health or less.']],
       // v1.39.0 (#10): the Heavy Hilt curse is gone; Light Hilt (no curse) became Blade Fence, Cross Guard blocks 1 (was 2).
       ['Fence', ['Blade Fence', { blk: 1 }, 'Every Dual Swords use also blocks 1 (any die they take: 1\u20134, more with Wide Grip).'],
-        ['Cross Guard', { blk: 1 }, 'Each use also blocks 1 more.'], ['Wide Grip', { hi: 1 }, 'The Dual Swords take 1 more: 1\u20135 (++: 1\u20136).'],
+        ['Cross Guard', { blk: 1 }, 'Each use also blocks 1 more.'], ['Wide Grip', { hi: 1 }, 'The Dual Swords take 1 more: 1\u20135 (++: 1\u20136). A 5 or 6: the 2nd hit deals 1 less.'],
         ['Parry', { parry: 1 }, 'Each foe hit you block (even in part) costs the foe 1.']]
     ],
     long: [
       // v1.32.1: Quick Return was tier 1 (every other turn a full dodge); now a pick, and its throw turn is a leap.
       ['Javelin', ['Heavy Tip', { throw: 4 }, 'A throw deals 4 more (10, not 6).'],
-        ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 2 turns later, not 3. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
+        ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 3 turns later, not 4. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
         ['Long Throw', { throw: 4 }, 'A throw deals 4 more again.'],
         ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 1 less.']],
       ['Stance', ['Wide Stance', { tot: 2 }, 'Deal + block add up to 2 more.'],
@@ -194,7 +194,7 @@
       ['Volley', ['Pin Shot', { pin: 1 }, 'The 1st shot each turn, if a 4 or more, leaves the foe Weak 1.'],
         ['Light Draw', { hi: 1, five: 2 }, 'The Short Bow takes a 5 too; it deals 3.'], ['Extra Arrow', { per: 1, blk1: 1 }, 'One more shot a turn, and the 1st shot each turn blocks 1.'],
         ['Rising Shots', { at: 4, atAdd: 1 }, 'A shot of 4 or more deals 1 more.']],
-      ['Skirmish', ['Hit and Run', { blk1: 2 }, 'The 1st shot each turn also blocks 2.'],
+      ['Skirmish', ['Hit and Run', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
         ['Barbs', { cor12: 1, corTo: 1 }, 'A 1 shot gives the foe Corrode 1 if it has none.'], ['Sidestep', { evade4: 3 }, 'Three times a fight, a 4 shot also Ducks one hit of the next move.'],
         ['Calm Shot', { aim: 1 }, 'An aimed die on the Short Bow deals 1 more.']]
     ],
@@ -234,8 +234,8 @@
       ['Pyre', ['Hot Coals', { fireMax: 1 }, 'Burn goes up to 6, not 5.'],
         ['Big Fireball', { fbAdd: 1 }, 'Fireball deals 1 more.'], ['Quick Fireball', { fbNeed: 1 }, 'Fireball needs 1 less mana.'],
         ['Coal Bed', { fireMax: 1 }, 'Burn goes up to 1 more.']],
-      ['Fire Coat', ['Thick Coat', { coatAura: 1 }, 'Fire Coat gives 1 more Aura.'],
-        ['Hot Coat', { coatBurn: 3, coatAura: 1 }, 'Fire Coat burns 3 more when the foe attacks and gives 1 more Aura.'], ['Ember Coat', { coatCost: 1 }, 'Fire Coat costs 1 less.'],
+      ['Fire Coat', ['Thick Coat', { coatAura: 2 }, 'Fire Coat gives 2 more Aura.'],
+        ['Hot Coat', { coatBurn: 3, coatAura: 1 }, 'Fire Coat burns 3 more when the foe attacks and gives 1 more Aura.'], ['Ember Coat', { coatCost: 2 }, 'Fire Coat costs 2 less.'],
         ['Coat of Flames', { coatPer: 1 }, 'Fire Coat: 3 casts a turn.']]
     ],
     rune: [
@@ -248,7 +248,7 @@
     ],
     storm: [
       ['Lightning', ['Live Wire', { joltAdd: 1 }, 'Jolt deals 1 more.'],
-        ['Held Charge', { keepShock: 1 }, 'A third of your Shock (round down) stays for next turn.'], ['Chain Arc', { arcHits: 1 }, 'At Shock 4 or more, Arc hits three times, not twice.'],
+        ['Held Charge', { keepShock: 1 }, 'A third of your Shock (round down) stays for next turn.'], ['Chain Arc', { arcHits: 1 }, 'At Shock 5 or more, Arc hits three times, not twice.'],
         ['Storm Ward', { wardAdd: 1 }, 'Ward gives 1 more Aura.']],
       ['Blood', ['Thick Blood', { bloodMax: 1 }, 'Blood Price: 2 a turn at most, not 3.'],
         ['Blood Rite', { bloodAura: 3 }, 'Each Blood Price you pay gives 3 Aura.'], ['Blood Mana', { bloodMana: 2 }, 'Each Blood Price you pay gives 2 mana.'],
@@ -266,8 +266,8 @@
       ['Thorns', ['Long Spikes', { thornsMax: 2 }, 'Thorns go up to 2 more.'],
         ['Deep Spikes', { thorns: 2, blk: 1 }, 'The Spiked Shield gives Thorns +2 more and blocks 1 more.'], ['Sting Back', { thornsX: 1 }, 'The 1st foe hit each turn meets 1 more Thorn.'],
         ['Iron Briar', { noFadeT: 1 }, 'Thorns do not drop.']],
-      ['Guard', ['Wide Shield', { hi: 1, blk: 1 }, 'The Spiked Shield takes 1\u20134 (++: 1\u20135) and blocks 1 more.'],
-        ['Firm Stand', { blk: 1 }, 'The Spiked Shield blocks 1 more.'], ['Barbed Rim', { hit: 1, thorns: 1, blk: 1 }, 'The Spiked Shield also hits for 1, gives Thorns +1 more and blocks 1 more.'],
+      ['Guard', ['Wide Shield', { hi: 1 }, 'The Spiked Shield takes 1\u20134 (++: 1\u20135).'],
+        ['Firm Stand', { blk: 1 }, 'The Spiked Shield blocks 1 more.'], ['Barbed Rim', { hit: 1, thorns: 1 }, 'The Spiked Shield also hits for 1 and gives Thorns +1 more.'],
         ['Double Spike', { per: 1 }, 'The Spiked Shield takes 2 dice a turn.']]
     ],
     mace: [

@@ -1063,7 +1063,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   assert.equal(D.preview(s, 1, 0), 'Deal 2, block 3');
   s = fightAt('RL-48213', [1, 2], 'rat', 0); s.gear[0].up = true;
   assert.equal(D.needText(D.needOf(s, 0)), '1\u20135');
-  assert.equal(D.preview(s, 0, 0), 'Throw: 6, dodge all, back in 3');
+  assert.equal(D.preview(s, 0, 0), 'Throw: 6, dodge all, back in ' + D.THROW_BACK);
   const ev = D.place(s, 0, 0).ev;
   assert.deepEqual(ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }]);
   assert.equal(D.incoming(s.fight), 0);
@@ -1072,7 +1072,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   assert.equal(s.hp, hp);
   s.fight.dice[0].v = 5;
   s.fight.dice[0].v = 4;
-  assert.equal(D.why(s, 0, 0), 'Long Sword+ is thrown. It is back in 2 turns.');
+  assert.equal(D.why(s, 0, 0), 'Long Sword+ is thrown. It is back in ' + (D.THROW_BACK - 1) + ' turns.');
   // Fire Sword: even, burn half; + any die, half + 1; the sword lifts burn to 5 at most.
   s = fightAt('RF-48213', [3, 4]);
   assert.ok(D.why(s, 0, 0));
@@ -1129,7 +1129,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]];   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+const PINNED_V122 = [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3344, 50]];   // v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -2304,16 +2304,16 @@ test('v1.26.0 tuning: a thrown Long Sword is back 3 turns later (thrown on turn 
   const s = fightAt('RLN-48213', [1], 'rat', 0); s.hp = s.maxHp = 99;
   const t0 = s.fight.turn;
   assert.deepEqual(D.place(s, 0, 0).ev, [{ k: 'dmg', n: 6 }, { k: 'throw' }]);
-  assert.equal(D.thrownLeft(s.fight, 0), 3);
-  for (const left of [2, 1]) {
+  assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK);   // v1.65.0: 4
+  for (let left = D.THROW_BACK - 1; left >= 1; left--) {
     D.endTurn(s);
-    assert.equal(s.fight.turn, t0 + 3 - left);
+    assert.equal(s.fight.turn, t0 + D.THROW_BACK - left);
     assert.equal(D.thrownLeft(s.fight, 0), left);
     s.fight.dice[0].v = 3;
     assert.equal(D.why(s, 0, 0), 'Long Sword is thrown. It is back in ' + left + (left === 1 ? ' turn.' : ' turns.'));
   }
   D.endTurn(s);
-  assert.equal(s.fight.turn, t0 + 3);
+  assert.equal(s.fight.turn, t0 + D.THROW_BACK);
   assert.equal(D.thrownLeft(s.fight, 0), 0);
   s.fight.dice[0].v = 3;
   assert.equal(D.why(s, 0, 0), '');
@@ -2583,7 +2583,7 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   let s = guardAt('RGT-48213', [5, 3, 6, 2]);
   assert.match(D.why(s, 1, 0), /takes a 4\+/);
   let r = D.place(s, 0, 0);
-  assert.deepEqual([blk(r), s.fight.thorns], [[2], 2], 'Tower (v1.30.1): block the die -3, Thorns +2');
+  assert.deepEqual([blk(r), s.fight.thorns], [[2], 1], 'Tower: block the die -3, Thorns +1 (v1.65.0, was 2)');
   // v1.56.0: + and ++ are paths (Wall Back by default): the need and the block stay.
   s = guardAt('RGT-48213', [3, 6]); s.gear[0].up = true; assert.match(D.why(s, 0, 0), /takes a 4\+/, 'Tower+: still 4+');
   s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [3], 'Tower++: the die -3');
@@ -2645,9 +2645,9 @@ test('v1.28.0 Heavy Plate: attack cards deal 1 less a hit; Thorns are not cut', 
   s.gear.push({ id: 'spite', up: false });
   D.place(s, 0, gi(s, 'spite'));
   assert.equal(99 - s.fight.hp, 5, 'v1.33.0 Get Even (split): a 4 deals 4 +2, -1');
-  D.place(s, 1, 0);   // Tower: Thorns 2 (v1.30.1)
+  D.place(s, 1, 0);   // Tower: Thorns 1 (v1.65.0; v1.30.1: 2)
   const hp = s.fight.hp; D.endTurn(s);
-  assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each, not cut');
+  assert.equal(hp - s.fight.hp, 2 * D.GTUNE.towerThorns, 'two hits, the Thorns each, not cut');
   const w = guardAt('RGM-48213', [4]); D.place(w, 0, 0);
   assert.equal(99 - w.fight.hp, 4, 'no Heavy Plate on a Mace run');
 });
@@ -3188,7 +3188,7 @@ test('v1.30.1 Guardian: Grudge +1 a hit you take, +2 past your block; Thorns max
   g.fight.thorns = 3; D.place(g, 3, 0); assert.equal(g.fight.thorns, 5, 'Thorns at most 5');
   // Tower Shield: block the die -3 (1 at least), Thorns +2; ++ the die -2.
   let t = guardAt('RGT-48213', [5, 4]); r = D.place(t, 0, 0);
-  assert.deepEqual([blk(r), t.fight.thorns], [[2], 2]);
+  assert.deepEqual([blk(r), t.fight.thorns], [[2], 1]);
   t.gear[0].up = 2; t.fight.uses = {}; r = D.place(t, 1, 0); assert.deepEqual(blk(r), [1], 'v1.56.0 Tower++: the die -3 (1 at least)');
   assert.match(D.card({ id: 'spiked' }).text, /Block 1, Thorns \{v\}\+1/);
 });
@@ -4264,18 +4264,18 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 12], ['mastery', 'fan', 8], ['knotted', 'trap', 10], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10]]);   // v1.58.0 + the Druid's Seed
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 10], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10]]);   // v1.58.0 + the Druid's Seed
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
   assert.deepEqual(D.newRun('R-00001').quests, {}, 'an old code: none');
   assert.deepEqual(D.newRun('RAS-00001').quests, { knotted: 0 }, 'v1.43.0: the Archer\u2019s Trap');
-  // The count: 11 wins, then the 12th pays (any kind of battle).
+  // The count: 8 wins, then the 9th pays (any kind of battle; v1.65.0: 9, was 12).
   const s = D.newRun('RSN-48213');
-  for (let k = 1; k <= 11; k++) { winOne(s); assert.equal(s.quests.kindle, k); }
-  assert.equal(D.cardText(s.gear[gi(s, 'torch')], null, s), 'Burn 3. Quest 11/12: lights your weapon');
-  assert.deepEqual(D.questList(s).map((x) => [x.q.id, x.state, x.n, x.of]), [['kindle', 'open', 11, 12]]);
-  assert.equal(D.restore(clone(s)).quests.kindle, 11, 'save and load keep the count');
+  for (let k = 1; k <= 8; k++) { winOne(s); assert.equal(s.quests.kindle, k); }
+  assert.equal(D.cardText(s.gear[gi(s, 'torch')], null, s), 'Burn 3. Quest 8/9: lights your weapon');
+  assert.deepEqual(D.questList(s).map((x) => [x.q.id, x.state, x.n, x.of]), [['kindle', 'open', 8, 9]]);
+  assert.equal(D.restore(clone(s)).quests.kindle, 8, 'save and load keep the count');
   winOne(s);
   assert.equal(s.quests.kindle, 'done');
   assert.equal(gi(s, 'torch'), -1, 'the Torch is used up (slot freed)');
@@ -4384,7 +4384,7 @@ function lit42(wcode, dice, block, arts) {
 }
 test('v1.42.0 Lit: each weapon use first breaks 2 of the foe\u2019s guard, then hits; no burn', () => {
   assert.equal(D.LIT_BREAK, 2); assert.equal(D.WMODS.lit.brk, 2); assert.equal(D.WMODS.lit.burn, undefined);
-  assert.match(D.quest('kindle').goal, /^Win 12 battles holding the Torch: your weapon is Lit \(each use first breaks 2 of the foe\u2019s guard\)/);
+  assert.match(D.quest('kindle').goal, /^Win 9 battles holding the Torch: your weapon is Lit \(each use first breaks 2 of the foe\u2019s guard\)/);
   assert.match(D.quest('kindle').done, /Each use first breaks 2 of the foe\u2019s guard\.$/);
   // Guard 3, a Sword 4: 2 broken, then 4 into 1 block: 3 damage (no Lit: 1).
   let s = lit42('RSN-48213', [4], 3);
@@ -4811,8 +4811,8 @@ test('v1.56.0 paths: Warrior paths (numbers)', () => {
   s = p144('dual', 'A', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 7, 'Keen Pair++: the 1st hit +1');
   s = p144('dual', 'B', true, [3]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 6); assert.equal(s.fight.pBlock, 2, 'Low Guard');
   s = p144('dual', 'B', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 0);
-  s = p144('long', 'A', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 6); assert.equal(s.fight.fweak, 1, 'Long Toss: a throw leaves Weak 1');
-  s = p144('long', 'A', 2, [1]); D.place(s, 0, 0); assert.ok(s.fight.dodge && s.fight.hp === 99 - 7, 'Long Toss++: a throw for 7');
+  s = p144('long', 'A', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 9, 'Long Toss: a throw for 9 (issue #14)'); assert.ok(!s.fight.fweak, 'Long Toss: no Weak (issue #14)');
+  s = p144('long', 'A', 2, [1]); D.place(s, 0, 0); assert.ok(s.fight.dodge && s.fight.hp === 99 - 10, 'Long Toss++: a throw for 10');
   s = p144('long', 'B', 2, [2]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3); assert.equal(s.fight.pBlock, 4, 'Square Stance++');
   s = p144('fire', 'A', true, [3]); D.place(s, 0, 0); assert.equal(s.fight.burn, 1, 'Wide Flame: any die, half');
   s = p144('fire', 'A', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.burn, 2, 'Wide Flame++: round up');
@@ -5034,6 +5034,14 @@ test('v1.58.0 Druid rest: shut 3 turns after a transform (Root Memory: 2), then 
   D.endTurn(o);
   assert.equal(o.fight.dice.length, 5, 'the Owl rolls 1 more die');
   assert.equal(o.fight.boost && Object.keys(o.fight.boost).length, 0, 'no boosts for the Owl');
+  // v1.65.0: the transform makes the cards used this turn fresh and clears your statuses.
+  const q = fightAt('RHO-48213', [3, 6, 6, 3]); delete q.gear[0].dn;
+  Object.assign(q.fight, { weak: 2, clumsy: 2, freeze: 1, mute: 1, hex: 1 });
+  const tw = gi(q, 'twig'); D.place(q, 0, tw); assert.equal(q.fight.uses[tw], 1);
+  D.place(q, 1, 0); D.place(q, 2, 0);
+  assert.equal(q.fight.owl, true);
+  assert.ok(!q.fight.uses[tw], 'Twig Fence is fresh again');
+  assert.deepEqual([q.fight.weak, q.fight.clumsy, q.fight.freeze, q.fight.mute, q.fight.hex], [0, 0, 0, 0, 0]);
 });
 test('v1.58.0 Druid: Seed (+4, not turn 1), on-transform paths, Ripe Grove, Feral Oath, save and load mid-rest', () => {
   const s = fightAt('RHB-48213', [3, 3, 3, 3]);

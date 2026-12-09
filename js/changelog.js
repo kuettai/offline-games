@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.65.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.66.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.66.0', date: '2026-12-09', items: [
+      'Pip Climb: the Torch quest takes 9 wins (was 12). A thrown Long Sword is back in 4 turns (Quick Return: 3).',
+      'Pip Climb (issue #14): Long Toss throws for 9 (++: 10), no Weak.',
+      'Pip Climb Owl: when you change, used cards are fresh again and your Weak, Clumsy, Frozen and Mute are gone.',
+      'Pip Climb Guardian: Old Wounds gives 3 more Grudge for a foe hit of 12 or more. Tower Shield: Thorns +1 (was 2).',
+      'Pip Climb trims: Rage Guard, Wide Grip, Hit and Run, Opening Shot, Chain Arc, Spiked Shield tree; Fire Well coats are stronger.'
+    ] },
     { version: 'v1.65.1', date: '2026-12-09', items: [
       'Pip Climb fix: start a run and give up at once no longer gives a Pip.',
       'Pip Climb: gold Pips count only gold you won, not your start gold. No battle, no Pips.'

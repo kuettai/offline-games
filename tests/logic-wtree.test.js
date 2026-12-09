@@ -129,7 +129,7 @@ test('v1.32.0 a weapon tree opens once the weapon was used in a run; its nodes c
 });
 
 // Each node's effect. Numbers come from the node's own fx, so a retune keeps these true.
-const fx = (id, k) => M.node(id).fx[k];
+const fx = (id, k) => M.node(id).fx[k] || 0;   // v1.65.0: 0 for a key a node no longer has (Wide Shield's block)
 
 test('v1.32.0 Sword: Quick Hands, Even Pace, Guard Swing, Spin Cut; Keen Edge, Finisher, Guard Break, Great Blow', () => {
   let s = at('sword', [], [3, 3]);
@@ -171,20 +171,20 @@ test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Blade Fe
   assert.deepEqual(D.newRun('RDN-00001').arts, []);
   s = at('dual', [n('dual', 'b1')], [4]); put(s, 0); assert.equal(s.fight.pBlock, fx('dual-b1', 'blk'));
   s = at('dual', [n('dual', 'b1'), n('dual', 'bx')], [4]); put(s, 0); assert.equal(s.fight.pBlock, fx('dual-b1', 'blk') + fx('dual-bx', 'blk'));
-  s = at('dual', [n('dual', 'b1'), n('dual', 'by')], [5]); put(s, 0); assert.equal(dealt(s), 10);
+  s = at('dual', [n('dual', 'b1'), n('dual', 'by')], [5]); put(s, 0); assert.equal(dealt(s), 9, 'v1.65.0 Wide Grip: a 5 hits 5, then 4');
   assert.match(D.why(at('dual', [], [5]), 0, 0), /takes/);
   s = at('dual', path('dual', 'b', 'x'), []); s.fight.pBlock = 9;
   const ev = bite(s); assert.ok(ev.some((e) => e.k === 'parried' && e.n === fx('dual-b3', 'parry'))); assert.equal(dealt(s), fx('dual-b3', 'parry'));
 });
 
-test('v1.32.1 Long Sword: Heavy Tip, Quick Return (a pick: back in 2, a leap), Long Throw, Daze; Wide Stance, High Guard, Low Cut, Two Stances', () => {
+test('v1.32.1 Long Sword: Heavy Tip, Quick Return (a pick: back in 3, a leap; v1.65.0), Long Throw, Daze; Wide Stance, High Guard, Low Cut, Two Stances', () => {
   assert.equal(M.node('long-a1').name, 'Heavy Tip'); assert.equal(M.node('long-ax').name, 'Quick Return'); assert.equal(M.node('long-ay').name, 'Long Throw');
   let s = at('long', [n('long', 'a1')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-a1', 'throw')); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK);
   s = at('long', [n('long', 'a1'), n('long', 'ay')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-a1', 'throw') + fx('long-ay', 'throw')); assert.equal(s.fight.dodge, true);
   s = at('long', [], [2]); put(s, 0); assert.equal(dealt(s), 2);
   s = at('long', path('long', 'a', 'y'), [1]); put(s, 0); assert.equal(s.fight.fweak, fx('long-a3', 'tweak'));
   s = at('long', [n('long', 'a1'), n('long', 'ax')], [1]); put(s, 0); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK + fx('long-ax', 'back'));
-  assert.equal(D.thrownLeft(s.fight, 0), 2);
+  assert.equal(D.thrownLeft(s.fight, 0), 3);   // v1.65.0: back 4 without it, 3 with it
 });
 
 test('v1.32.1 Quick Return is an exclusive pick: Long Throw shuts it ("Taken"), and a save cannot keep both', () => {
@@ -374,7 +374,8 @@ test('v1.32.0 Rune Well: Deep Cold, Cold Bite, Cold Grip, Sharp Frost; Rune Ward
 test('v1.32.0 Storm Well: Live Wire, Held Charge, Chain Arc, Storm Ward; Thick Blood, Blood Rite, Blood Mana, Blood Debt', () => {
   let s = at('storm', [n('storm', 'a1')], [], { mana: 10 }); cast(s, 'spark'); assert.equal(dealt(s), D.SPELL.spark[0] + fx('storm-a1', 'joltAdd'));
   s = at('storm', [n('storm', 'a1'), n('storm', 'ax')], [], { mana: 10 }); s.fight.shock = 3; s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s); assert.equal(s.fight.shock, 1);
-  s = at('storm', [n('storm', 'a1'), n('storm', 'ay')], [], { mana: 10 }); cast(s, 'arc'); assert.equal(dealt(s), 2); s.fight.shock = 3; s.fight.uses = {}; const d0 = dealt(s); cast(s, 'arc'); assert.equal(dealt(s) - d0, 3 * 4);   // 3 hits from Shock 4
+  s = at('storm', [n('storm', 'a1'), n('storm', 'ay')], [], { mana: 10 }); cast(s, 'arc'); assert.equal(dealt(s), 2); s.fight.shock = D.CHAIN_AT - 2; s.fight.uses = {}; let d0 = dealt(s); cast(s, 'arc'); assert.equal(dealt(s) - d0, 2 * (D.CHAIN_AT - 1), '2 hits below Shock 5');   // v1.65.0
+  s.fight.shock = D.CHAIN_AT - 1; s.fight.uses = {}; s.fight.mana = 10; d0 = dealt(s); cast(s, 'arc'); assert.equal(dealt(s) - d0, 3 * D.CHAIN_AT);   // 3 hits from Shock 5
   s = at('storm', [n('storm', 'b1')], [], { mana: 15 }); cast(s, 'spark'); cast(s, 'spark'); cast(s, 'arc'); assert.equal(s.hp, 99 - (D.BLOOD_MAX - fx('storm-b1', 'bloodMax')));
   s = at('storm', [n('storm', 'b1'), n('storm', 'bx')], [], { mana: 10 }); cast(s, 'spark'); assert.equal(s.fight.aura, fx('storm-bx', 'bloodAura'));
   s = at('storm', [n('storm', 'b1'), n('storm', 'by')], [], { mana: 10 }); cast(s, 'spark'); assert.equal(s.fight.mana, 10 - 2 + fx('storm-by', 'bloodMana'));
@@ -455,7 +456,7 @@ test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots
   s = at('short', ['a-aim', 'a-two'], [4, 3, 2, 1]); D.aim(s, 0); D.aim(s, 1); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 6, on: -1 }); const k = s.fight.dice.length;
   assert.ok(D.aim(s, k - 1)); assert.ok(D.aim(s, k - 2));   // a 2nd Aim again this turn
-  s = at('short', ['a-aim', 'a-up', 'a-cap'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 6 + 2);
+  s = at('short', ['a-aim', 'a-up', 'a-cap'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + M.node('a-cap').fx.first + 2);   // v1.66.0: first 2
   s = at('short', ['a-duck', 'a-hp', 'a-qd'], [6]); assert.equal(s.fight.fweak, 1, 'v1.37.0 First Snare (was Deep Duck): the foe starts Weak 1'); put(s, 0, 'dodge'); assert.equal(s.fight.pBlock, 1);   // Low Duck 1
   s = at('short', ['a-hp', 'a-qt'], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 2);
   s = at('short', [], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 3);
@@ -476,4 +477,15 @@ test('v1.32.0 class trees: Guardian (Cold Spite, Spite Wall, Old Wounds, Thick H
   s = at('tower', ['g-start', 'g-cs', 'g-cap'], []); assert.equal(D.grudgeMax(s), D.cls('guardian').grudgeMax + 3);
   s = at('tower', ['g-hp', 'g-qt'], [1]); put(s, 0, 'taunt'); assert.equal(D.coolLeft(s.fight, gi(s, 'taunt')), 2);
   s = at('tower', ['g-hp', 'g-sh'], [4]); put(s, 0, 'shield'); assert.equal(s.fight.pBlock, 4);
+});
+
+test('v1.66.0 Old Wounds: a foe hit of D.GBIG_AT (12) or more (blocked or not) gives 3 more Grudge; a smaller hit none', () => {
+  const gain = (own, add, blk) => { const s = at('tower', own, []); s.fight.add = add; s.fight.pBlock = blk; const n = D.intent(s.fight).n, g0 = s.fight.grudge; bite(s); return [n, s.fight.grudge - g0]; };
+  const big = gain(['g-start', 'g-sw', 'g-cap'], 10, 0), bigNo = gain(['g-start', 'g-sw'], 10, 0);
+  assert.ok(big[0] >= D.GBIG_AT && big[0] === bigNo[0]);
+  assert.equal(big[1], bigNo[1] + M.node('g-cap').fx.gbig);
+  const blocked = gain(['g-start', 'g-sw', 'g-cap'], 10, 99), blockedNo = gain(['g-start', 'g-sw'], 10, 99);
+  assert.equal(blocked[1], blockedNo[1] + M.node('g-cap').fx.gbig);
+  const small = gain(['g-start', 'g-sw', 'g-cap'], 0, 0), smallNo = gain(['g-start', 'g-sw'], 0, 0);
+  assert.ok(small[0] < D.GBIG_AT); assert.equal(small[1], smallNo[1]);
 });

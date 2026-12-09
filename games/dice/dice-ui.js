@@ -1115,7 +1115,7 @@
       else if (e.k === 'evade') words.push(e.beast ? (e.half ? 'Wyvern: the foe\u2019s next hit deals half.' : 'Wyvern: the foe\u2019s next hit misses.') : 'Duck ready: one hit of the foe\u2019s next move misses.');
       // v1.58.0 Druid
       else if (e.k === 'grove') words.push(e.n < 0 ? 'The Grove gives ' + (-e.n) + ' pips: ' + e.total + ' left.' : 'Grove +' + e.n + ': ' + e.total + ' of ' + e.need + (e.rest ? ' (it opens soon).' : '.'));
-      else if (e.k === 'transform') words.push(e.owl ? 'You are the Owl for this fight! Roll 1 more die, and every card takes 1 more die a turn.' : 'You are the ' + D.weapon(s.weapon).name + '! ' + e.boosts + (e.boosts === 1 ? ' card gets' : ' cards get') + ' a boost. The Grove rests ' + D.groveRest(s) + ' turns.');
+      else if (e.k === 'transform') words.push(e.owl ? 'You are the Owl for this fight! Your used cards are fresh again, and your statuses are gone. Roll 1 more die, and every card takes 1 more die a turn.' : 'You are the ' + D.weapon(s.weapon).name + '! ' + e.boosts + (e.boosts === 1 ? ' card gets' : ' cards get') + ' a boost. The Grove rests ' + D.groveRest(s) + ' turns.');
       else if (e.k === 'boosted') words.push(D.weapon(s.weapon).name + ' boost on ' + e.name + '!');
       else if (e.k === 'groveopen') words.push('The Grove is open again.');
       else if (e.k === 'groverest') words.push(e.left ? 'The Grove opens 1 turn sooner: ' + e.left + ' to go.' : 'The Grove opens.');

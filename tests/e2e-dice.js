@@ -809,26 +809,30 @@ async function worker() {
     await shot('v125-longsword-preview-4-light-390');
     await page.click('#tray .die[data-d="1"]');
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 3', 'Long Sword (base) preview on a 1: the throw');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 4', 'Long Sword (base) preview on a 1: the throw');
     await shot('v125-longsword-preview-1-light-390');
     await page.click('#tray .die[data-d="0"]');
     await setRun(`s.gear[0].up = true;`);
     const hp0 = (await S()).hp;
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 3', 'Long Sword+ preview on a 1');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 4', 'Long Sword+ preview on a 1');
     await page.click('#gear .eq[data-c="0"]');
-    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('back in 3 turns') && (await S()).fight.hp === 34 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 3', 'Long Sword+ thrown: 6 damage, the card shows Thrown, Back in 3');
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('back in 4 turns') && (await S()).fight.hp === 34 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 4', 'Long Sword+ thrown: 6 damage, the card shows Thrown, Back in 4');
     await shot('dice-3-longsword-thrown-light-390');
     await page.click('#end');
     s = await S();
-    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 2', 'the dodge: no health lost; next turn the sword is Back in 2');
-    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 2 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 5\u2212X'), 'the thrown card says back in 2 turns and its own text again');
+    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 3', 'the dodge: no health lost; next turn the sword is Back in 3 (v1.66.0: back 4)');
+    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 3 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 5\u2212X'), 'the thrown card says back in 3 turns and its own text again');
     await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#end');
-    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 1', 'the turn after: Back in 1');
+    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 2', 'the turn after: Back in 2');
+    await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
+    await page.click('#end');
+    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 1', 'then: Back in 1');
+    await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#end');
     s = await S();
-    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 0 && !(s.fight.thrown[0] > s.fight.turn), 'three turns on: the Long Sword is back in hand');
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 0 && !(s.fight.thrown[0] > s.fight.turn), 'four turns on: the Long Sword is back in hand');
     // Restart battle, then win on the Bone King: the restarts show on the result and in Stats per weapon.
     await page.click('#pause'); await page.click('#pz-fight');
     s = await S();
@@ -1276,7 +1280,7 @@ async function worker() {
     check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4, block 1', W + ' px Long Sword 4: Deal 4, block 1');
     await vshot('v125-longsword-preview-4');
     await tapc('#tray .die[data-d="0"]'); await tapc('#tray .die[data-d="1"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 3', W + ' px Long Sword 1: the throw');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 4', W + ' px Long Sword 1: the throw');
     await vshot('v125-longsword-preview-1');
     // v1.25.0 Fury: two Cave Bat hits past your block give Fury +2 by your health; the next attack uses it.
     await vplay('RS-12345');
@@ -2598,17 +2602,17 @@ async function worker() {
     await vset(`s.quests = { kindle: 3 }; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
     // The Torch card: its quest line.
     const tq = await p.$eval('#gear .eq[data-c="3"]', (e) => ({ q: (e.querySelector('.qline') || {}).textContent, a: e.getAttribute('aria-label'), h: Math.round(e.getBoundingClientRect().height) }));
-    check(tq.q === 'Quest 3/12' && /Quest 3\/12: lights your weapon/.test(tq.a), W + ' px v1.39.0 the Torch card shows Quest 3/12 (v1.42.0: 12 wins) (the goal for a screen reader): ' + JSON.stringify(tq));
+    check(tq.q === 'Quest 3/9' && /Quest 3\/9: lights your weapon/.test(tq.a), W + ' px v1.39.0 the Torch card shows Quest 3/9 (v1.65.0: 9 wins) (the goal for a screen reader): ' + JSON.stringify(tq));
     check(await sw() <= W, W + ' px v1.39.0 the fight with a quest line fits');
     await shot('v139-quest-card', '#gear');
     // Pause: the quest list.
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     const pq = await p.$eval('#pz-quests', (e) => ({ vis: !e.hidden, t: e.textContent }));
-    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/12/.test(pq.t) && /Win 12 battles holding the Torch/.test(pq.t) && /breaks 2 of the foe\u2019s guard/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
+    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/9/.test(pq.t) && /Win 9 battles holding the Torch/.test(pq.t) && /breaks 2 of the foe\u2019s guard/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
     await shot('v139-pause-quests', '#pz-quests');
     await tapc('#resume'); await p.waitForTimeout(200);
     // The last (12th) win: a toast, the Torch is gone, the weapon is Lit.
-    await vset(`s.quests = { kindle: 11 }; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 6, on: -1 }];`);
+    await vset(`s.quests = { kindle: 8 }; s.fight.hp = 1; s.fight.block = 0; s.fight.dice = [{ v: 6, on: -1 }];`);
     await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on');
     check(/Quest done: the Torch lights your Sword-/.test(await p.textContent('#toast')) && /Quest done/.test(await p.textContent('#pk-banner')), W + ' px v1.39.0 quest done: a toast and a banner chip');
@@ -3011,10 +3015,10 @@ async function worker() {
     // Pause: the quest done; How to play: the Kindle Steel row.
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     const pq = await p.textContent('#pz-quests');
-    check(/Kindle Steel/.test(pq) && /Quest done/.test(pq) && /Win 12 battles/.test(pq) && /breaks 2 of the foe\u2019s guard/.test(pq), W + ' px v1.42.0 Pause: Kindle Steel done, 12 wins, breaks 2 guard: ' + pq);
+    check(/Kindle Steel/.test(pq) && /Quest done/.test(pq) && /Win 9 battles/.test(pq) && /breaks 2 of the foe\u2019s guard/.test(pq), W + ' px v1.42.0 Pause: Kindle Steel done, 9 wins (v1.66.0), breaks 2 guard: ' + pq);
     await tapc('#resume'); await p.waitForTimeout(200);
     const row = await p.$$eval('table[aria-label="Quests"] tr', (r) => r.map((e) => e.textContent).find((t) => /Kindle Steel/.test(t)) || '');
-    check(/12 wins/.test(row) && /breaks 2 of the foe\u2019s guard/.test(row) && !/Burn 1/.test(row), W + ' px v1.42.0 How to play: the Kindle Steel row: ' + row);
+    check(/9 wins/.test(row) && /breaks 2 of the foe\u2019s guard/.test(row) && !/Burn 1/.test(row), W + ' px v1.42.0 How to play: the Kindle Steel row: ' + row);
     await cx.close();
   }
   });

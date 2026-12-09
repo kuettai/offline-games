@@ -28,7 +28,7 @@
   D.FAN_HIT = 1;          // v1.39.0 Ember Fan (Fire Sword kit): each die deals this through block (+: a 5-6 deals 2)
   D.MASTERY = 1;          // v1.39.0 Bellows Mastery (quest artifact): a burn-adding attack deals this more on each hit
   D.LIT_BREAK = 2;        // v1.42.0 quest Kindle Steel: each use of a Lit weapon first breaks this much of the foe's block (was Burn 1)
-  D.KINDLE_WINS = 12;     // v1.42.0 the Torch quest's battles (D.QUESTS[0].on.count)
+  D.KINDLE_WINS = 9;      // v1.42.0 the Torch quest's battles (D.QUESTS[0].on.count); v1.48.0: 9 (was 12), the user's number
   D.WEDGE = 1;            // v1.41.0 Oak Wedge: foe guard this much less
   D.SHELL = 3;            // v1.41.0 Snail Shell: block kept for your next turn, at most
   D.DUAL_BLK = 1;         // v1.39.0 (#10): Dual Swords+ block on a 1-3 (was 2; the Heavy Hilt curse is gone)
@@ -50,12 +50,14 @@
   D.ELITE_HIT = 2;
   D.L4_ELITE_HIT = 2;     // level 4+: elites hit this much more
   D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 5: a boss gets up once more
+  D.CHAIN_AT = 5;                      // v1.65.0 Chain Arc (Storm Well tree): Arc hits three times from this Shock (was 4)
+  D.GBIG_AT = 12;                      // v1.48.0 Old Wounds (Guardian tree): a foe hit this big (before block) gives more Grudge
   D.FIRE_MAX = 5;           // the Fire Sword lifts burn to 5 at most (Torch burn can go on top)
   // v1.26.0 tuning: burn the Fire Sword would add past the cap hits at once (D.place); rules 2+: after
   // burn ticks at the end of a turn it drops by D.BURN_FADE (D.endTurn); a thrown Long Sword is back
   // D.THROW_BACK turns later (thrown on turn t: usable again on turn t + 3).
   D.BURN_FADE = 1;
-  D.THROW_BACK = 3;
+  D.THROW_BACK = 4;   // v1.48.0: 4 (was 3; empty-tree L3 with the Torch quest at 9); Quick Return -2 keeps the full tree at 2
   // v1.32.1 Quick Return (Long Sword tree): a throw turn is a leap, not a dodge: each foe hit still deals this share
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
@@ -99,7 +101,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -3, towerThorns: 2, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.5 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -3, towerThorns: 1, hide: 1, spiked: 1, spikedBlock: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.5 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -165,7 +167,7 @@
   D.WEAPONS = [
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
     { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs 1 on each hit.' },
-    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 3 turns later.' },
+    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 4 turns later.' },
     { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, kit: ['shield', 'cleaver', 'fan'], rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
   ];
   D.WEAPONS.forEach(function (w) { w.cls = 'warrior'; });
@@ -194,7 +196,7 @@
   // letters are only read after the G. Guardian codes always play rules 3. Opened by Guardian wins only (wonG).
   // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
   D.SHIELDS = [
-    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22123 (1 at least), and Thorns +2. Comes with Heavy Plate: your attack cards deal 1 less.' },
+    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22123 (1 at least), and Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
     { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Block 1, and Thorns the die +1.' },
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and half again (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
@@ -206,7 +208,7 @@
     { ch: 'B', id: 'bear', cls: 'druid', name: 'Bear', open: -1, rule: 'Transform: each attack card deals 5 more once; each block card blocks 4 more once.' },
     { ch: 'W', id: 'wolf', cls: 'druid', name: 'Wolf', open: 0, rule: 'Transform: each attack card hits twice, once.' },
     { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once.' },
-    { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
+    { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Cards you used this turn are fresh again, and your Weak, Clumsy, Frozen and Mute are gone. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
   ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
@@ -348,9 +350,9 @@
     // floor 2 boss (up2: the ++'s changes, on top of up). Camps never offer it.
     dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', dn: { need: [1, 3] },  up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 1' }, up2: { need: [1, 5] } },
     // v1.25.0 Long Sword: the die and the block add up to tot (5; +: 6; ++: 7). A 1 is thrown instead (no block).
-    // v1.26.0 tuning: the thrown sword is back 3 turns later (D.THROW_BACK).
-    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns', dn: { need: [1, 4], tot: 4, text: 'Deal {v}, block 4\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' }, 
-      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' } },
+    // v1.26.0 tuning: the thrown sword is back 3 turns later (D.THROW_BACK; v1.65.0: 4).
+    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns', dn: { need: [1, 4], tot: 4, text: 'Deal {v}, block 4\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, 
+      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' } },
     fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v}; past 5, hits instead', dn: { need: 'even4' },  up: { need: [1, 6], text: 'Burn half of {v} +1; past 5, hits instead' }, up2: { text: 'Burn half of {v} +2; past 5, hits instead' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
     short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}, three times a turn' }, up2: { add: 1, text: 'Deal {v}+1, three times a turn' } },
@@ -405,7 +407,7 @@
     echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
-    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22123, Thorns +2', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22122, Thorns +2' } },
+    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22123, Thorns +1', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22122, Thorns +1' } },
     spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Block 1, Thorns {v}+1', dn: { add: -1, text: 'Block 1, Thorns {v}' },  up: { add: 1, text: 'Block 1, Thorns {v}+2' }, up2: { need: [1, 4] } },
     mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + your Grudge \u00d71.5', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + your Grudge \u00d71.5' } },
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', dn: { add: -1, text: 'Block {v}, then deal your block \u22121. Half of it is used up' },  up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
@@ -504,8 +506,9 @@
              B: { name: 'Six Smash', up: { fx: { six: 3 }, text: 'Deal {v}. A 6 deals 3 more' }, up2: { fx: { six: 1 }, text: 'Deal {v}. A 6 deals 4 more' } } },
     dual: { A: { name: 'Keen Pair', up: { fx: { keen: 2 }, text: 'Hit {v} twice. A 1 or 2: the 2nd hit +1' }, up2: { fx: { add: 1 }, text: 'Hit {v}+1, then {v}. A 1 or 2: the 2nd hit +1' } },
             B: { name: 'Low Guard', up: { types: ['atk', 'def'], fx: { dlowAt: 3, dlowBlk: 2 }, text: 'Hit {v} twice. A 1\u20133 also blocks 2' }, up2: { fx: { dlowBlk: 1 }, text: 'Hit {v} twice. A 1\u20133 also blocks 3' } } },
-    long: { A: { name: 'Long Toss', up: { fx: { pweak: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, foe Weak 1, dodge all hits, back in 3 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 7, foe Weak 1, dodge all hits, back in 3 turns' } },
-            B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 3 turns' } } },
+    // v1.61.0 (issue #14): Long Toss throws harder (was: foe Weak 1, which the throw's dodge made useless).
+    long: { A: { name: 'Long Toss', up: { fx: { pthrow: 3 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 9, dodge all hits, back in 4 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 10, dodge all hits, back in 4 turns' } },
+            B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' } } },
     fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Burn half of {v}, round up; past 5, hits instead' } },
             B: { name: 'Singe Cut', up: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 1; past 5, hits instead' }, up2: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 2; past 5, hits instead' } } },
     // Archer, Mage, Guardian: each path is a new way to use dice or a new effect.
@@ -525,8 +528,8 @@
             B: { name: 'Rune Hoard', up: { fx: { store: 3 }, text: 'Add {v} as mana. Chill up to 4. At the end of your turn, 1 Aura for each 3 mana you kept' }, up2: { fx: { store: -1 }, text: 'Add {v} as mana. Chill up to 4. At the end of your turn, 1 Aura for each 2 mana you kept' } } },
     storm: { A: { name: 'Echo Jolt', up: { fx: { echo: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half. Blood Price' }, up2: { fx: { echoUp: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half, round up. Blood Price' } },
              B: { name: 'Blood Static', up: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 1. Blood Price' }, up2: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 2. Blood Price' } } },
-    tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +2. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +2. Block left after the foe\u2019s move hits it: 1 for each 3' } },
-             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +2. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +2. A foe move that gives you Grudge also gives Thorns +2' } } },
+    tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 3' } },
+             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' } } },
     spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Block 1, Thorns {v}+1. Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Block 1, Thorns {v}+1. Thorns past the cap: half of them (round up) become block and Grudge' } },
               B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 3 }, text: 'Block 1, Thorns {v}+1. A 1 blocks 3 instead (no Thorns)' }, up2: { fx: { brace: 1 }, text: 'Block 1, Thorns {v}+1. A 1 or 2 blocks 3 instead (no Thorns)' } } },
     mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 4 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 4 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 3 Grudge it spends' } },
@@ -2179,6 +2182,9 @@
     if (s.ach) s.ach.forms = Math.max(s.ach.forms || 0, f.forms);   // Feral Oath's challenge: transforms in one fight
     if (owl) {
       f.owl = true;
+      // v1.65.0 (user): the cards used this turn are fresh again, and every harmful status on you is gone
+      // (Weak, Clumsy, Frozen, Mute, the Witch's Hex). New ones can still land later.
+      f.uses = {}; f.weak = 0; f.clumsy = 0; f.freeze = 0; f.frozen = -1; f.mute = 0; f.hex = 0;
       if (W(s, 'owlDice')) for (var q = 0; q < W(s, 'owlDice'); q++) f.dice.push(mkDie(rollFor(s, f.turn, 60 + q, 0), D.sides(s), s));   // Quick Owl
     } else {
       f.restTo = f.turn + D.groveRest(s); f.formT = f.turn;
@@ -2288,7 +2294,7 @@
     else if (id === 'dual') {
       // Two hits for the die (Oiled Edge adds 1 to the first); Weak takes 1 off each.
       // v1.32.0 Triple Cut (tree): a low die hits three times.
-      var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v + (wo && W(s, 'keen') && v <= W(s, 'keen') ? 1 : 0)), d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
+      var x3 = wo && v <= W(s, 'tri') ? 3 : 2, d1 = hitFoe(f, v + edge), d2 = hitFoe(f, v + (wo && W(s, 'keen') && v <= W(s, 'keen') ? 1 : 0) - (wo && W(s, 'hi') && v >= 5 ? 1 : 0)),   /* v1.65.0 Wide Grip: a 5 or 6, the 2nd hit 1 less */ d3 = x3 > 2 ? hitFoe(f, v) : 0;   // ++ only widens the need (1-5)
       ev.push({ k: 'dmg', n: d1 + d2 + d3, hits: x3, parts: x3 > 2 ? [d1, d2, d3] : [d1, d2] });   // v1.56.1 parts: each hit, for D.preview (#13)
       if (x3 * v + edge >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
       if (wo && W(s, 'dlowBlk') && v <= W(s, 'dlowAt')) ev.push({ k: 'block', n: addBlock(s, f, W(s, 'dlowBlk')), total: f.pBlock });   // v1.56.0 Low Guard (was the + : a 1-3 blocks D.DUAL_BLK)
@@ -2306,7 +2312,7 @@
         ev.push({ k: 'dmg', n: hitFoe(f, lt) });
         ev.push(f.leap ? { k: 'throw', back: D.throwBack(s, c), leap: true } : { k: 'throw' });   // v1.32.1: back and leap only with Quick Return
         if (lt >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
-        if (wo && W(s, 'tweak') + W(s, 'pweak')) weakFoe(f, W(s, 'tweak') + W(s, 'pweak'), ev);   // v1.56.0 Long Toss: pweak
+        if (wo && W(s, 'tweak')) weakFoe(f, W(s, 'tweak'), ev);   // Daze (tree); v1.61.0 Long Toss lost its Weak 1 (issue #14)
       } else {
         // v1.25.0: deal the die, block the rest of cd.tot (5; +: 6; ++: 7). A 5 on the base sword blocks 0.
         // v1.32.0 tree: Wide Stance (tot +1), High Guard (block more).
@@ -2748,7 +2754,7 @@
     else if (id === 'arc') {
       // Shock +1, then two hits of your Shock (Arc+: +1 each). 1, 2, 3 Arcs in a turn: 2, 6, 12 in all.
       f.shock = (f.shock || 0) + 1; ev.push({ k: 'shock', n: f.shock });
-      var ah = f.shock + (cd.lv ? 1 : 0), a1 = hitFoe(f, ah), a2 = hitFoe(f, ah), a3 = W(s, 'arcHits') && f.shock >= 4 ? hitFoe(f, ah) : 0;   // v1.32.0 Chain Arc: from Shock 4
+      var ah = f.shock + (cd.lv ? 1 : 0), a1 = hitFoe(f, ah), a2 = hitFoe(f, ah), a3 = W(s, 'arcHits') && f.shock >= D.CHAIN_AT ? hitFoe(f, ah) : 0;   // v1.32.0 Chain Arc: from Shock D.CHAIN_AT
       ev.push({ k: 'dmg', n: a1 + a2 + a3, hits: a3 ? 3 : 2 });
     }
     else if (id === 'lance') {
@@ -3371,7 +3377,7 @@
     else if (held) { f.held = false; ev.push({ k: 'heldup', name: mv.name }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
-      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0, full = 0, par = 0;
+      var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0, full = 0, par = 0, big = 0;
       // v1.47.0 Bone Dice Game: block -3. The first block (or Aura) you gained fills the hole; what is left lands on the first hit.
       var hole = f.hole || 0;
       if (hole) { var fl = Math.min(hole, Math.max(0, f.pBlock)); f.pBlock -= fl; hole -= fl; if (f.aura > 0) { fl = Math.min(hole, f.aura); f.aura -= fl; hole -= fl; } }
@@ -3396,6 +3402,7 @@
         total += past;
         if (past > 0) got++;
         took++;   // v1.30.1: a hit that reached you (blocked or not)
+        if (mv.n >= D.GBIG_AT) big++;   // v1.48.0 Old Wounds: a big hit (blocked or not)
         // v1.32.0 trees: Parry (Dual Swords) on a hit you block; a hit blocked in full counts for Cold Spite.
         if (bl > 0 && W(s, 'parry')) { var pr = Math.min(f.hp, W(s, 'parry')); f.hp -= pr; par += pr; if (f.hp <= 0) break; }   // Parry: a hit you block, even in part
         if (past === 0 && bl > 0) full++;   // a hit blocked in full: Cold Spite
@@ -3415,7 +3422,7 @@
       if (capped) ev[ev.length - 1].capped = capped;
       if (f.leap) ev[ev.length - 1].leap = true;   // v1.32.1 'Leap: took N'
       // v1.28.0 Grudge; v1.30.1: +1 for each hit you took, +2 for one past your block, at most the max; none from a Mute move.
-      var gw = (took - got) * D.GTUNE.grudgeHit + got * D.GTUNE.grudgePast;
+      var gw = (took - got) * D.GTUNE.grudgeHit + got * D.GTUNE.grudgePast + big * T(s, 'gbig');
       if (gw && f.grudge != null && !(mv.fx && mv.fx.mute)) { var gg = addGrudge(s, f, gw); if (gg) ev.push({ k: 'grudgeup', n: gg, total: f.grudge }); if (gg && W(s, 'gthorn')) f.gth = W(s, 'gthorn'); }   // v1.56.0 Root Thorns (after the Thorns fade: endTurn)
       // Fury: +1 for each hit that reaches you, at most D.FURY_MAX. v1.26.0: none from a Mute move.
       // v1.37.0 (issue #5): blocked or not (was: only a hit past your block). A Duck, Mirror or a stunned foe gives none.

@@ -514,7 +514,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   card's effect, each use of the starting weapon takes up to 2 off the foe's block (`f.block`: its guard back this turn,
   a Guard move, an elite's threat block; the 'Guard' chip), event `lit` { n, left }. Once a use (Dual Swords: once, not
   each hit; a two-dice card: on its 2nd die). No block: nothing. `f.guard` is not touched, so nothing carries over. Oak
-  Wedge cuts the guard first. The Torch quest is `D.KINDLE_WINS` 12 wins (was 8: Warrior empty L3 9.8% -> 4.5%,
+  Wedge cuts the guard first. The Torch quest is `D.KINDLE_WINS` 9 wins (v1.65.0; v1.42.0 12, was 8: Warrior empty L3 9.8% -> 4.5%,
   REPORT-v1.42.0.md). Bot: no new code (its look-ahead plays the engine, so the break shows in the hits). Names kept.
 - **v1.62.0** notches (design `offline-apps-design/mechanics-v2/etchings.md`, "Etchings"; `D.NOTCHES`, `g.n` on the gear
   object, `s.notchN`; rules 3 codes, `D.notchOn`):
@@ -568,8 +568,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   pair (test). An old save's + with no `g.path` plays `D.OLD_PATH` (Dual Swords, Long Sword, Storm Well: B) or A; a
   bad `g.path` is dropped; phase `path` with nothing to pick loads as the reward.
   - Warrior (numbers): Sword **Swing Again** (2 dice a turn, the 2nd -1; ++ in full) / **Six Smash** (a 6 +3; ++ +4); Dual
-    Swords **Keen Pair** (a 1-2: the 2nd hit +1; ++ the 1st hit +1) / **Low Guard** (a 1-3 blocks 2, ++ 3); Long Sword **Long Toss** (a throw leaves Weak 1;
-    ++ throw 7) / **Square Stance** (deal +1; ++ block 6-X); Fire Sword **Wide Flame** (any die, half; ++ round up)
+    Swords **Keen Pair** (a 1-2: the 2nd hit +1; ++ the 1st hit +1) / **Low Guard** (a 1-3 blocks 2, ++ 3); Long Sword **Long Toss** (a throw deals 9;
+    ++ 10; v1.61.0 issue #14, was Weak 1 / ++ throw 7) / **Square Stance** (deal +1; ++ block 6-X); Fire Sword **Wide Flame** (any die, half; ++ round up)
     / **Singe Cut** (also hits 1; ++ 2).
   - Archer: Short Bow **Spill Shot** (`bounce`: takes a 6 too, 2 hits of 3; ++ a 5, round up) / **Fresh Pull** (`back12`: a 1-2
     shot gives the die back, re-rolled); Long Bow **Weighted Draw** (`moreHalf`: each more die adds half itself) /
@@ -634,6 +634,13 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     of Azure item), Glass Bite (the v1.62.0 notch's name: Sharp Mood instead), Heavy Load (a perk), Blood Gold (a roguelite relic), Hard Road, Fog Walk (games),
     Trail Map (Oregon Trail item, Ski Lines: Trail Map), Rocky Way, Thorn Road, Grim Road, Fog Trail, Steep Path, Mist
     Path, Green Pocket (Slice & Dice) dropped. Shipped names: no game clash found.
+- **v1.66.0** balance tune (REPORT-v1.66.0.md). Bot: `value()` counts a level 5 boss knocked down once (`f.phase2`,
+  +60) for every class (was the Mage and the Druid only; the others left L5 bosses at 1 health and stalled). Game:
+  Torch quest `D.KINDLE_WINS` 9; `D.THROW_BACK` 4 (Quick Return `back` -1: 3); Long Toss `pthrow` 3 / ++ 1 (9 / 10,
+  no Weak; issue #14); Old Wounds `gbig` 3 (a foe hit of `D.GBIG_AT` 12+ gives 3 more Grudge); Owl transform: `f.uses`
+  cleared, Weak, Clumsy, Frozen, Mute and Hex off; Rage Guard `furyBlk` 1; Wide Grip: a 5 or 6, the 2nd hit -1; Hit and
+  Run `blk1` 1; Thick Coat `coatAura` 2, Ember Coat `coatCost` 2; Chain Arc from Shock `D.CHAIN_AT` 5; Spiked Shield
+  Wide Shield and Barbed Rim no block; `D.GTUNE.towerThorns` 1; Opening Shot `first` 2.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
