@@ -834,3 +834,30 @@ button[aria-selected="true"] .tab-n { color: inherit; }
   .gcard .gtag { width: 40px; height: 40px; }
   .gcard .gtag > svg { width: 24px; height: 24px; }
 }
+/* v1.68.0 fight effects (dice-fx.js): ink stamp numbers, ghost bar, pencil ring, red edge. --pfk: 1 Normal, .5 Fast, 0 Off. */
+.hp .lag { transition: width calc(.38s * var(--pfk, 1)) ease-in-out calc(.38s * var(--pfk, 1)); }
+.hp.pf-heal .lag { background: color-mix(in srgb, var(--ok) 60%, var(--card)); transition: width calc(.12s * var(--pfk, 1)) ease-out; }
+.hp.pf-heal b { transition: width calc(.42s * var(--pfk, 1)) ease-out calc(.16s * var(--pfk, 1)); }
+.hp.pf-snap b, .hp.pf-snap .lag, .pf-still .hp b, .pf-still .hp .lag { transition: none; }
+.dd-float.pf-stamp { font: 800 1.6rem/1 var(--serif); padding: 1px 6px 2px; border: 2.5px solid currentColor; border-radius: 3px; text-shadow: none;
+  background: color-mix(in srgb, var(--card) 82%, transparent); transform: translate(-50%, -50%); }
+.dd-float.pf-stamp.block, .dd-float.pf-stamp.guard { color: var(--muted); font-size: 1.1rem; border-width: 2px; }
+.dd-float.pf-stamp s { text-decoration-thickness: 2px; text-decoration-color: var(--fg); }
+.dd-float.pf-stamp.small { font-size: 1.05rem; border-width: 2px; }
+.dd-float.pf-stamp.big { font-size: 2.6rem; border-width: 4px; }
+.dd-float.pf-stamp.ward { color: var(--pencil); font-size: 1rem; border-width: 2px; }
+.pf-banner { position: fixed; left: 50%; top: 38%; z-index: 61; pointer-events: none; opacity: 0; white-space: nowrap; font: 800 1.9rem/1 var(--serif);
+  color: var(--spot); border: 4px double var(--spot); padding: 6px 14px; background: color-mix(in srgb, var(--card) 88%, transparent); }
+.pz-speed { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pz-speed span { flex: 1 0 100%; font-size: .85rem; color: var(--muted); }
+.pz-speed .btn { flex: 1 1 0; min-height: 44px; }
+.pz-speed .btn[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); }
+#pf-edge { position: fixed; inset: 0; z-index: 59; pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 6px var(--spot), inset 0 0 28px color-mix(in srgb, var(--spot) 50%, transparent); }
+.pf-new { position: relative; }
+.pf-new::after { content: ""; position: absolute; inset: -4px -6px; border: 1.6px solid var(--pencil); border-radius: 50%; transform: rotate(-3deg);
+  pointer-events: none; animation: pf-ring calc(.4s * var(--pfk, 1)) ease-out calc(.15s * var(--pfk, 1)) backwards; }
+@keyframes pf-ring { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+#fight.pf-busy .tray { opacity: .45; transition: opacity .2s; }
+.pf-still .pf-new::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pf-new::after { animation: none; } }

@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.67.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.68.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.68.0', date: '2026-12-09', items: [
+      'Pip Climb fights move: hits land as red ink stamps, block and guard show what they soaked, a new status gets a pencil ring, and big hits get a banner.',
+      'Pip Climb: the foe\u2019s turn plays one hit at a time. Tap, or press Space, Enter or Esc, to skip to the end.',
+      'Pip Climb: new Fight speed in Pause: Normal, Fast or Off. Reduced motion on your phone means Off.'
+    ] },
     { version: 'v1.67.1', date: '2026-12-09', items: [
       'Pip Farm fix: the All sixes goal now needs exactly 3 dice. Try it early, or after a replant.'
     ] },

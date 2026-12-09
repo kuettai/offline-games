@@ -56,6 +56,7 @@ const SECTIONS = [
   { id: 'notch', t: 16, w: 1, tags: ['notch', 'reward', 'camp', 'elite', 'tree', 'fight'] },
   { id: 'gifts', t: 14, w: 1, tags: ['gifts', 'tree', 'map', 'fight', 'artifacts', '320'] },
   { id: 'events', t: 8, w: 1, tags: ['map', 'events', 'save', '320'] },
+  { id: 'fightfx', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -190,6 +191,14 @@ async function worker() {
   liveServer = server;
   for (let i = 0; i < 30; i++) { await sleep(150); try { if ((await fetch(BASE + 'sw.js')).ok) break; } catch (e) { /* not up */ } }
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
+  // v1.68.0: every phone starts with fight Speed Off (no foe-turn wait, so a click right after End turn lands).
+  // The fight effects section sets Normal / Fast itself.
+  const newCtx = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const c = await newCtx(o);
+    await c.addInitScript(() => { try { if (localStorage.getItem('og.dice.speed.v1') == null) localStorage.setItem('og.dice.speed.v1', 'off'); } catch (e) { /* no storage */ } });
+    return c;
+  };
   let context = null, page = null, s;
   const errors = [], requested = new Set();
   // The main page (390 px): a fresh context each section. setup: none (a new phone), 'cover' (practice done, light,
@@ -399,8 +408,9 @@ async function worker() {
     check(await p3.evaluate(() => window.__dice.get().fight.dice[0].v) === want, 'same code on another phone: the same re-roll');
     await ctx3.close();
   }
-  // ---- motion: hit, foe hit, block, heal ----
+  // ---- motion: hit, foe hit, block, heal (v1.68.0: at Speed Normal) ----
   {
+    await page.evaluate(() => localStorage.setItem('og.dice.speed.v1', 'normal'));
     await setRun(`const f = s.fight; f.hp = f.max = f.turnHp = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 5; f.dice[1].v = 3; f.pBlock = 0;`);
     const sw = await page.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'));
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${sw}"]`);
@@ -422,10 +432,10 @@ async function worker() {
     // Foe hits for more than the block: lean, jolt, red flash, blue blocked.
     await page.evaluate(() => { const f = window.__dice.get().fight; f.foe = 'rat'; f.step = 0; f.stun = false; f.burn = 0; });
     await page.click('#end');
-    await sleep(260);
+    await sleep(560);
     const h = await page.evaluate(() => ({ hurt: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent), block: [...document.querySelectorAll('.dd-float.block')].map((e) => e.textContent),
       jolt: document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.id === 'fight').length }));
-    check(h.block.some((t) => t === '\u22123 blocked'), 'block: \u22123 blocked floats in blue: ' + h.block);
+    check(h.block.some((t) => t === '3 blocked'), 'block: a grey stamp "3 blocked" (the 3 struck through): ' + h.block);
     check(h.hurt.some((t) => t === '\u22122'), 'foe hit: a red \u22122 on your bar (Bite 4 + 1, block 3): ' + h.hurt);
     check(h.jolt >= 1, 'foe hit: the screen jolts');
     await shotNow('dice-6-foehit-mid-light-390');
@@ -446,7 +456,7 @@ async function worker() {
     await page.click('#tray .die[data-d="1"]'); await page.click(`#gear .eq[data-c="${sh}"]`);
     await page.evaluate(() => { const f = window.__dice.get().fight; f.foe = 'rat'; f.step = 0; f.stun = false; f.burn = 0; });
     await page.click('#end');
-    await sleep(260); await shotNow('dice-6-foehit-mid-dark-390');
+    await sleep(560); await shotNow('dice-6-foehit-mid-dark-390');
     await sleep(900);
     await setRun(`s.hp = 10; s.gear[s.gear.length - 1] = { id: 'herbs', up: false }; const f = s.fight; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 6;`);
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
@@ -468,6 +478,7 @@ async function worker() {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await sleep(900);
     await setRun(`const f = s.fight; f.hp = f.turnHp = 8; f.max = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {};`);
+    await page.evaluate(() => localStorage.setItem('og.dice.speed.v1', 'off'));
   }
 
   // ---- play the fight through the page ----
@@ -3191,6 +3202,137 @@ async function worker() {
     await cx.close();
   }
   });
+  sec('fightfx', async (SEC_W) => {
+  // ---- v1.68.0 fight effects at 390 and 320: ink stamps, the foe turn step by step, skip, Speed Fast / Off, reduced motion ----
+  const SHFX = process.env.FXSHOTS || '';
+  if (SHFX) fs.mkdirSync(SHFX, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const shot = async (name) => { if (SHFX) await p.screenshot({ path: path.join(SHFX, name + '-' + W + '.png'), fullPage: true }); };
+    const speed = (v) => p.evaluate((x) => localStorage.setItem('og.dice.speed.v1', x), v);
+    const busy = () => p.evaluate(() => document.getElementById('fight').classList.contains('pf-busy'));
+    const myHp = () => p.evaluate(() => +document.querySelector('#me-hp b').textContent);
+    const set = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#fight.on'); };
+    const rat = `delete s.gear[0].dn; const f = s.fight; f.foe = 'rat'; f.step = 0; f.stun = false; f.burn = 0; f.block = 0; f.hp = f.max = f.turnHp = 60; f.pBlock = 3; s.hp = 30; s.maxHp = 40; f.dice.forEach((x) => { x.on = -1; }); f.uses = {};`;
+    const endWait = async () => { const t0 = Date.now(); await p.click('#end'); await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy'), null, { timeout: 5000 }); return Date.now() - t0; };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'normal'); });
+    await p.reload(); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await p.click('#go'); await p.waitForSelector('#fight.on');
+    // The Pause screen: Fight speed Normal (default) / Fast / Off, kept.
+    await p.click('#pause');
+    check(await p.getAttribute('#pz-speed [data-speed="normal"]', 'aria-pressed') === 'true', W + ' px fx: Pause shows Fight speed, Normal on');
+    await p.click('#pz-speed [data-speed="fast"]');
+    check(await p.evaluate(() => localStorage.getItem('og.dice.speed.v1')) === 'fast' && await p.getAttribute('#pz-speed [data-speed="fast"]', 'aria-pressed') === 'true', W + ' px fx: Fast is saved and lit');
+    await p.click('#pz-speed [data-speed="normal"]'); await p.click('#resume');
+    // Your hit: an ink stamp, no wait (the next die lifts at once).
+    const sw = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'));
+    await set(rat + ` f.dice[0].v = 5; f.dice[1].v = 2;`);
+    await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${sw}"]`);
+    await p.click('#tray .die[data-d="1"]');
+    const h1 = await p.evaluate(() => ({ st: [...document.querySelectorAll('.dd-float.pf-stamp.hurt')].map((e) => e.textContent), lift: document.querySelectorAll('#tray .die.lift').length }));
+    check(h1.st.includes('\u22125') && h1.lift === 1, W + ' px fx: your hit stamps \u22125 and the next die lifts at once: ' + JSON.stringify(h1));
+    await p.waitForTimeout(250); await shot('fx-1-hit');
+    // Foe Guard first: grey "4 guard", then only the rest.
+    await p.waitForTimeout(900);
+    await set(rat + ` f.block = 4; f.dice[0].v = 6;`);
+    await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${sw}"]`);
+    await p.waitForTimeout(450);
+    const g = await p.evaluate(() => ({ g: [...document.querySelectorAll('.dd-float.guard')].map((e) => e.textContent), s: !!document.querySelector('.dd-float.guard s'), h: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent) }));
+    check(g.g.includes('4 guard') && g.s && g.h.includes('\u22122'), W + ' px fx: foe Guard soaks first (4 struck through), then \u22122: ' + JSON.stringify(g));
+    await shot('fx-4-guard');
+    // A new status: a pencil ring and a pulse (Hammer 6: the foe is Weak).
+    await p.waitForTimeout(900);
+    await set(rat + ` s.gear.push({ id: 'hammer', up: false }); f.dice[0].v = 6;`);
+    await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${await p.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
+    await p.waitForTimeout(500);
+    check(await p.evaluate(() => !!document.querySelector('#foe-fx .fweak.pf-new')), W + ' px fx: a new Weak mark gets the pencil ring');
+    await shot('fx-6-status');
+    // A big hit: a big stamp and a banner (Bomb 12, +3 mark, doubled = 30).
+    await p.waitForTimeout(1200);
+    await set(rat + ` s.gear.push({ id: 'bomb', up: false }); f.dice[0].v = 6; f.mark = 3; f.markX = true;`);
+    await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${await p.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
+    await p.waitForTimeout(350);
+    const bg = await p.evaluate(() => ({ big: [...document.querySelectorAll('.dd-float.big')].map((e) => e.textContent), ban: !!document.querySelector('.pf-banner') }));
+    check(bg.big.includes('\u221230') && bg.ban, W + ' px fx: a hit of 30 gets a big stamp and the banner: ' + JSON.stringify(bg));
+    await shot('fx-7-big');
+    // Heal: a green +3 and a green ghost.
+    await p.waitForTimeout(1200);
+    await set(rat + ` s.hp = 10; s.gear.push({ id: 'herbs', up: false }); f.dice[0].v = 6;`);
+    await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${await p.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
+    await p.waitForTimeout(200);
+    check(await p.evaluate(() => document.getElementById('me-hpbox').classList.contains('pf-heal') && [...document.querySelectorAll('.dd-float.heal')].some((e) => e.textContent === '+3')), W + ' px fx: heal stamps +3, the ghost goes green');
+    await shot('fx-5-heal');
+    // The foe turn at Normal: input waits, the bar steps down from 30, block first, then the rest; it ends by itself.
+    await p.waitForTimeout(1200);
+    await set(rat);
+    await p.click('#end');
+    const b0 = { busy: await busy(), hp: await myHp() };
+    check(b0.busy && b0.hp === 30, W + ' px fx: the foe turn plays (input waits), your health still shows 30: ' + JSON.stringify(b0));
+    await p.waitForTimeout(560);
+    const mid = await p.evaluate(() => ({ b: [...document.querySelectorAll('.dd-float.block')].map((e) => e.textContent), h: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent) }));
+    check(mid.b.includes('3 blocked') && mid.h.includes('\u22121'), W + ' px fx: "3 blocked" first, then only \u22121 (Bite 4): ' + JSON.stringify(mid));
+    await shot('fx-3-block');
+    await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy'), null, { timeout: 5000 });
+    check(await myHp() === 29, W + ' px fx: the foe turn ends by itself at 29 health');
+    // Skip: a tap jumps to the end and does not lift a die; the next tap does.
+    await p.waitForTimeout(600);
+    await set(rat);
+    const d0 = await p.locator('#tray .die[data-d="0"]').boundingBox();
+    await p.click('#end'); await p.waitForTimeout(80);
+    check(await busy(), W + ' px fx: the foe turn is playing');
+    if (W === 320) await p.touchscreen.tap(d0.x + d0.width / 2, d0.y + d0.height / 2); else await p.mouse.click(d0.x + d0.width / 2, d0.y + d0.height / 2);   // no wait for the page to settle
+    const sk = { busy: await busy(), lift: await p.evaluate(() => document.querySelectorAll('#tray .die.lift').length), hp: await myHp() };
+    check(!sk.busy && sk.lift === 0 && sk.hp === 29, W + ' px fx: a tap skips to the end and places nothing: ' + JSON.stringify(sk));
+    await p.click('#tray .die[data-d="0"]');
+    check(await p.evaluate(() => document.querySelectorAll('#tray .die.lift').length) === 1, W + ' px fx: the next tap lifts the die');
+    await set(rat);
+    const tb = await p.evaluate(() => window.__dice.get().fight.turn);
+    await p.focus('#end'); await p.keyboard.press('Enter'); await p.waitForTimeout(80);
+    check(await busy(), W + ' px fx: Enter on End turn starts the foe turn');
+    await p.keyboard.press('Space');
+    const spc = { busy: await busy(), hp: await myHp(), want: await p.evaluate(() => window.__dice.get().hp), turn: await p.evaluate(() => window.__dice.get().fight.turn), tb };
+    check(!spc.busy && spc.hp === spc.want && spc.turn === tb + 1, W + ' px fx: Space skips to the end (and does not press End turn again): ' + JSON.stringify(spc));
+    // Burn tick: a small stamp at the start of the foe turn.
+    await set(rat + ` f.burn = 3;`);
+    await p.click('#end'); await p.waitForTimeout(150);
+    check(await p.evaluate(() => [...document.querySelectorAll('.dd-float.small')].some((e) => e.textContent === '\u22123')), W + ' px fx: burn ticks with a small \u22123');
+    await shot('fx-6b-burn');
+    await p.keyboard.press('Escape');
+    // Fast: about half as long.
+    await set(rat); const tn = await endWait();
+    await speed('fast'); await set(rat); const tf = await endWait();
+    check(tf < tn * 0.8, W + ' px fx: Fast plays the foe turn in about half the time: ' + tf + ' ms vs ' + tn + ' ms');
+    // Off and reduced motion: no wait at all, the next tap lands.
+    for (const mode of ['off', 'reduced']) {
+      if (mode === 'off') await speed('off'); else { await speed('normal'); await p.emulateMedia({ reducedMotion: 'reduce' }); }
+      await set(rat);
+      await p.click('#end');
+      const o = { busy: await busy(), hp: await myHp(), want: await p.evaluate(() => window.__dice.get().hp) };
+      await p.click('#tray .die[data-d="0"]');
+      o.lift = await p.evaluate(() => document.querySelectorAll('#tray .die.lift').length);
+      o.moving = await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && (a.effect.target.id === 'foe-art' || a.effect.target.id === 'fight' || a.effect.target.id === 'pf-edge')).length);
+      check(!o.busy && o.hp === o.want && o.lift === 1 && !o.moving, W + ' px fx: ' + (mode === 'off' ? 'Speed Off' : 'reduced motion') + ' adds no wait and no motion: ' + JSON.stringify(o));
+      if (mode === 'reduced') { await shot('fx-10-reduced'); await p.emulateMedia({ reducedMotion: 'no-preference' }); }
+    }
+    // A full fight at Normal still finishes (each foe turn ends by itself).
+    await speed('normal');
+    await set(`const f = s.fight; f.hp = f.turnHp = 14; s.hp = s.maxHp;`);
+    for (let t = 0; t < 30 && await p.getAttribute('#dd', 'data-screen') === 'fight'; t++) {
+      await playFight(p, 1);
+      await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy'), null, { timeout: 5000 });
+    }
+    const ph = await p.evaluate(() => window.__dice.get().phase);
+    check(ph === 'reward' || ph === 'over' || ph === 'event' || ph === 'map', W + ' px fx: a full fight at Normal finishes: ' + ph);
+    check(await p.evaluate(() => document.documentElement.scrollWidth) <= W, W + ' px fx: nothing spills sideways');
+    await cx.close();
+  }
+  });
+
   sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();

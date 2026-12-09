@@ -313,6 +313,15 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **Motion**: hits, blocks and heals float up as numbers; the foe shakes, leans before
   it hits; the screen jolts; health bars drain with a red lag; a placed die flies in.
   Under 400 ms, off with Effects, no movement with reduced motion.
+  v1.68.0 (`dice-fx.js`, `window.PF`): ink stamp numbers (`.pf-stamp`; block / guard soak grey with the number struck
+  through, then the rest hits 300 ms later), a ghost bar that waits 380 ms then drains (green and leading for a heal),
+  a pencil ring and pulse on a new status chip (`PF.snap` / `PF.rings` diff the chips), a red edge on a foe hit, a big
+  stamp from 20 (`PF.BIG`) and a "Big hit!" banner from 30 (`PF.BANNER`). The foe's turn (`foeWords` fx list, and a
+  Swift opening) is `PF.seq`: one step each 350-400 ms at Normal (a block then hit 650 ms), bars step down from the
+  start health, the tray dims, the dice roll in at the end. Input waits only then; a tap / Space / Enter / Esc skips to
+  the end and that tap is swallowed. Fight speed `og.dice.speed.v1` (Pause): normal (default), fast (x0.5), off (no
+  motion, stamps sit still then fade, no wait); reduced motion and Effects off act as off. UI only: D.place / D.endTurn
+  events, rules, sim and bot are untouched; the message line (screen readers) is said once, as before.
 - **Balance**: `node tools/dice-sim.js 500 [level] [weapon letter]` (a greedy bot, one move of lookahead).
   v1.21.0, 500 codes, runs won L0 / L3: old codes 32.4 / 8.4%; Sword 24.8 / 4.6; Dual Swords 36.4 / 10.8;
   Long Sword 22.6 / 4.6; Fire Sword 22.8 / 7.2.

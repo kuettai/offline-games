@@ -155,7 +155,7 @@
     m.textContent = text;
   }
   function shake(el) {
-    if (!el || (window.FX && FX.reduced && FX.reduced())) return;
+    if (!el || still()) return;
     el.classList.remove('shake');
     void el.offsetWidth;
     el.classList.add('shake');
@@ -163,38 +163,23 @@
   function foeName(id) { return D.FOES[id].name; }
 
   // ---- fight motion: short (< 400 ms), off with the Effects switch, no movement with reduced motion ----
+  // v1.68.0: and none with Speed Off; delays follow the Speed (dice-fx.js: PF.k() 1 Normal, .5 Fast, 0 Off).
   function fxOn() { return !!(window.FX && FX.on()); }
-  function still() { return !!(window.FX && FX.reduced && FX.reduced()); }
+  function still() { return window.PF ? !PF.k() : !!(window.FX && FX.reduced && FX.reduced()); }
   function play(el, frames, ms, delay) {
     if (!el || !el.animate || !fxOn()) return null;
-    try { return el.animate(frames, { duration: ms, delay: delay || 0, easing: 'cubic-bezier(.2, .8, .2, 1)' }); } catch (e) { return null; }
+    try { return el.animate(frames, { duration: ms, delay: (delay || 0) * (window.PF ? PF.k() : 1), easing: 'cubic-bezier(.2, .8, .2, 1)' }); } catch (e) { return null; }
   }
   function move(el, frames, ms, delay) { return still() ? null : play(el, frames, ms, delay); }
-  // A number that floats up from an element: rises in 380 ms, holds, fades.
-  function floatText(anchor, text, cls, delay) {
-    if (!fxOn() || !anchor) return;
-    var r = anchor.getBoundingClientRect(), el = document.createElement('span');
-    el.className = 'dd-float ' + cls;
-    el.textContent = text;
-    el.setAttribute('aria-hidden', 'true');
-    el.style.left = (r.left + r.width / 2 + window.scrollX) + 'px';
-    el.style.top = (r.top + r.height * 0.3 + window.scrollY) + 'px';
-    document.body.appendChild(el);
-    // Keep it on screen (a narrow phone: "-3 blocked" by the right edge).
-    var half = el.offsetWidth / 2 + 4, x = Math.min(Math.max(r.left + r.width / 2, half), document.documentElement.clientWidth - half);
-    el.style.left = (x + window.scrollX) + 'px';
-    var a = still()
-      ? play(el, [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], 900, delay)
-      : play(el, [{ opacity: 0, transform: 'translate(-50%, 0) scale(.8)' }, { opacity: 1, transform: 'translate(-50%, -16px) scale(1.12)', offset: 0.22 },
-        { opacity: 1, transform: 'translate(-50%, -28px) scale(1)', offset: 0.42 }, { opacity: 1, transform: 'translate(-50%, -30px)', offset: 0.8 },
-        { opacity: 0, transform: 'translate(-50%, -32px)' }], 900, delay);
-    if (a) { a.onfinish = function () { el.remove(); }; a.oncancel = a.onfinish; }
-    else el.remove();
-  }
-  function hitFoe(n, delay) {
-    floatText($('foe-art'), '\u2212' + n, 'hurt', delay);
-    move($('foe-art'), [{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-3deg)', offset: 0.2 }, { transform: 'translateX(5px) rotate(2deg)', offset: 0.5 },
-      { transform: 'translateX(-2px)', offset: 0.8 }, { transform: 'none' }], 280, delay);
+  // A number stamped on an element (v1.68.0 ink stamp, dice-fx.js).
+  function floatText(anchor, text, cls, delay) { if (window.PF) PF.num(anchor, text, cls, delay); }
+  function hitFoe(n, delay, small) {
+    var big = n >= PF.BIG, a = big ? 10 : 6;
+    floatText($('foe-art'), '\u2212' + n, 'hurt' + (big ? ' big' : small ? ' small' : ''), delay);
+    if (n >= PF.BANNER) PF.banner('Big hit!', delay);
+    PF.step('foe', -n, delay);
+    move($('foe-art'), [{ transform: 'none' }, { transform: 'translateX(' + -a + 'px) rotate(-3deg)', offset: 0.2 }, { transform: 'translateX(' + (a - 1) + 'px) rotate(2deg)', offset: 0.5 },
+      { transform: 'translateX(-2px)', offset: 0.8 }, { transform: 'none' }], big ? 340 : 280, delay);
     play($('foe-hpbox'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--spot)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360, delay);
   }
   function foeLean() {
@@ -202,12 +187,13 @@
   }
   function hitMe(n, delay) {
     floatText($('me-hp'), '\u2212' + n, 'hurt', delay);
+    PF.step('me', -n, delay); PF.edge(delay);
     move($('fight'), [{ transform: 'none' }, { transform: 'translate(3px, 2px)', offset: 0.25 }, { transform: 'translate(-3px, -1px)', offset: 0.55 }, { transform: 'none' }], 200, delay);
     play($('me-hpbox'), [{ backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }, { backgroundColor: 'color-mix(in srgb, var(--spot) 45%, var(--card))', boxShadow: '0 0 0 3px var(--spot)', offset: 0.25 },
       { backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }], 380, delay);
   }
   function blockMe(n, delay) {
-    floatText($('me-block'), '\u2212' + n + ' blocked', 'block', delay);
+    floatText($('me-block'), n + ' blocked', 'block', delay);
     move($('me-block'), [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], 260, delay);
     play($('me-block'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--pencil)', offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], 320, delay);
   }
@@ -216,7 +202,7 @@
     floatText($('me-hp'), 'Dodged!', 'block', 60);
     move($('me-row'), [{ transform: 'none' }, { transform: 'translateX(-14px) skewX(-6deg)', offset: 0.35 }, { transform: 'translateX(4px)', offset: 0.75 }, { transform: 'none' }], 320, 60);
   }
-  function healMe(n, delay) { if (n > 0) floatText($('me-hp'), '+' + n, 'heal', delay); }
+  function healMe(n, delay) { if (n > 0) { floatText($('me-hp'), '+' + n, 'heal', delay); PF.step('me', n, delay); } }
   // The die you placed flies from where it was into the card's slot and clicks in.
   function flyIn(c, from) {
     if (!from) return;
@@ -717,6 +703,7 @@
   function renderFight() {
     var s = cur(), f = s.fight, foe = D.FOES[f.foe];
     var art = $('foe-art');
+    PF.apply();
     if (art.dataset.foe !== f.foe) { art.dataset.foe = f.foe; art.setAttribute('aria-label', foe.name); if (window.DiceArt) DiceArt.foe(art, f.foe); }
     $('foe-name').textContent = foe.name;
     $('foe-marks').innerHTML = foeMarks(f);
@@ -1003,7 +990,7 @@
       // v1.31.0 Swift: the foe moved before your first turn.
       var w = [], fx = [];
       foeWords(f.opening, foeName(f.foe), w, fx);
-      fx.forEach(function (fn) { fn(); });
+      PF.seq(fx);
       say('Swift! ' + w.join(' ') + ' Your turn.');
     } else if (first && s.cls === 'archer' && !tipSeen()) {
       setTipSeen();
@@ -1090,6 +1077,7 @@
     var from = drag0 || (dieEl && dieEl.getBoundingClientRect());
     drag0 = null;
     var dv = s.fight.dice[d] && s.fight.dice[d].v;
+    var b0 = pre(s);
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     if (r.wait) {
@@ -1171,8 +1159,7 @@
     save();
     renderFight();
     flyIn(c, from);
-    hits.forEach(function (n) { hitFoe(n, 120); });
-    healMe(heals, 120);
+    post(s, b0, hits, heals, 120);
     if (T) tutHint(); else {
       var left = s.fight.dice.some(function (x, i) { return x.on < 0 && s.gear.some(function (g, k) { return !D.why(s, i, k); }); });
       var canCast = s.gear.some(function (g, k) { return D.card(g).spell && !D.cantCast(s, k); });
@@ -1182,7 +1169,7 @@
 
   // Cast spell c (v1.26.0, the Mage).
   function cast(c) {
-    var s = cur(), cardEl = document.querySelector('.eq[data-c="' + c + '"]'), r = D.cast(s, c);
+    var s = cur(), cardEl = document.querySelector('.eq[data-c="' + c + '"]'), b0 = pre(s), r = D.cast(s, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     if (!T) recHook(function () { return DS.played(REC, S, c); });
     var words = [], hits = [], heals = 0;
@@ -1214,8 +1201,7 @@
     renderFight();
     var el = document.querySelector('.eq[data-c="' + c + '"]');
     play(el, [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 4px var(--cls-mage)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360);
-    hits.forEach(function (n) { hitFoe(n, 80); });
-    healMe(heals, 80);
+    post(s, b0, hits, heals, 80);
     if (r.ev.some(function (e) { return e.k === 'blood' || (e.k === 'nhurt' && e.n); })) floatText($('me-hp'), '\u22121', 'hurt', 60);
     say(words.join(' '));
   }
@@ -1254,6 +1240,8 @@
     if (rr) { doReroll(); return; }
     if (T && !tutRolled) { tutRolled = true; tutStep++; renderFight(); renderTray(true); tutHint(); return; }
     if (T && !(TUT[tutStep] && TUT[tutStep].need === 'end')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('end')); return; }
+    var hp = { me: [s.hp, s.maxHp], foe: [s.fight.hp, s.fight.max] };
+    PF.snap();
     var foe = foeName(s.fight.foe), ev = D.endTurn(s), words = [], fx = [];
     sel = -1;
     foeWords(ev, foe, words, fx);
@@ -1262,25 +1250,39 @@
     if (T) tutStep++;
     save();
     renderFight();
-    renderTray(true);
-    fx.forEach(function (fn) { fn(); });
+    // v1.68.0: the foe's move one step at a time (dice-fx.js); the dice roll in at the end.
+    if (fx.length && PF.k()) PF.seq(fx, hp, function () { renderFight(); renderTray(true); });
+    else { renderTray(true); PF.seq(fx); }
     if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
+  }
+  // v1.68.0 your own move: what the effects need from before it (health, the foe's guard, the status marks).
+  function pre(s) { PF.snap(); return { hp: s.hp, fhp: s.fight.hp, g: s.fight.block || 0 }; }
+  // After it: the foe's guard soaks first (grey, struck through), then the rest hits; heals fill green. No wait.
+  function post(s, b0, hits, heals, delay) {
+    var f = s.fight, gs = b0.g - (f.block || 0), d = delay;
+    if (hits.length && gs > 0) { floatText($('foe-hpbox'), gs + ' guard', 'guard', delay); d += 300; PF.bar('foe', b0.fhp, f.hp, f.max, d); }
+    hits.forEach(function (n) { hitFoe(n, d); });
+    if (heals > 0) { healMe(heals, delay); PF.bar('me', b0.hp, s.hp, s.maxHp, delay); }
+    PF.rings();
   }
   // The words and effects for the end of a turn (the foe's move). Also a Swift foe's first move (v1.31.0).
   function foeWords(ev, foe, words, fx) {
     ev.forEach(function (e) {
-      if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { hitFoe(e.n, 0); }); }
+      if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { hitFoe(e.n, 0, true); PF.pop(document.querySelector('#foe-fx .burn')); }); }
       else if (e.k === 'hurt') {
         var soak = e.blocked || e.aura, sw = e.aura ? 'Aura takes ' + e.aura : 'You block ' + e.blocked;
         if (e.leap) words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged! One hit misses. ' : '') + 'Leap: took ' + e.n + '.');
         else words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged!' + (e.x > 1 ? ' One hit misses.' : '') + ' ' : '') +
           (e.n ? (soak ? sw + ', you lose ' + e.n + '.' : 'You lose ' + e.n + '.') : e.dodged && e.x === 1 ? 'It misses you.' : e.back && !soak ? '' : e.aura ? 'Aura takes it all.' : 'You block it all.'));
-        fx.push(function () {
+        // v1.68.0: block first, then only the rest hits, 300 ms later.
+        var hs = function () {
           foeLean();
           if (e.dodged) dodgeMe();
-          if (e.blocked || e.aura) blockMe(e.blocked + (e.aura || 0), 170);
-          if (e.n) { hitMe(e.n, 170); if (window.FX) FX.vibrate(15); }
-        });
+          if (soak) blockMe(e.blocked + (e.aura || 0), 170);
+          if (e.n) { hitMe(e.n, soak ? 470 : 170); if (window.FX) FX.vibrate(15); }
+        };
+        hs.ms = soak && e.n ? 650 : 400;
+        fx.push(hs);
       } else if (e.k === 'guard') words.push(foe + ' guards ' + e.n + '.');
       else if (e.k === 'rage') words.push(foe + ' gets angry: hits +' + e.n + '.');
       else if (e.k === 'fheal') { words.push(foe + ' heals ' + e.n + '.'); fx.push(function () { if (e.n) floatText($('foe-art'), '+' + e.n, 'heal', 0); }); }

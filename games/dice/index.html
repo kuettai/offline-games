@@ -491,6 +491,8 @@
       </div>
       <p class="note" id="pz-rnote" hidden></p>
       <button id="pz-short" class="btn" type="button" aria-pressed="false">Short text</button>
+      <!-- v1.68.0 fight effects speed (dice-fx.js) -->
+      <div class="pz-speed" id="pz-speed" role="group" aria-label="Fight speed"><span>Fight speed</span><button class="btn" type="button" data-speed="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-speed="fast" aria-pressed="false">Fast</button><button class="btn" type="button" data-speed="off" aria-pressed="false">Off</button></div>
       <div class="pz-arts" id="pz-arts" hidden><h3>Artifacts</h3><ul class="alist" id="pz-alist"></ul></div>
       <div class="pz-arts" id="pz-gifts" hidden><h3>Gifts</h3><ul class="alist glist" id="pz-glist"></ul></div>
       <div class="pz-arts" id="pz-quests" hidden><h3>Quests</h3><ul class="alist qlist" id="pz-qlist"></ul></div>
@@ -787,6 +789,7 @@
         </table>
         <p class="muted" id="howto-brace"><b>Brace</b> (an artifact for every class, new runs from v1.26.0): when you end your turn, each die you did not use gives 1 block for the foe’s move. The Mage gets 1 Aura for every 2 dice left.</p>
         <p class="muted" id="howto-a41"><b>More artifacts</b> (v1.41.0, every class, new runs). <b>Steady Charm</b>: you cannot get Weak or Clumsy (Hex Touch&rsquo;s Weak too). <b>Warm Coal</b>: your cards cannot be Frozen. <b>Clang Bell</b>: no Mute, and the Witch&rsquo;s Hex (one die less) does nothing. <b>Catch Knot</b>: the first status put on you each fight does nothing. A &ldquo;blocked&rdquo; chip by your health shows what a charm stopped. <b>Oak Wedge</b>: each foe&rsquo;s guard is 1 less. <b>Trait Breaker</b>: each foe&rsquo;s first trait does nothing (it shows struck through). <b>Sly Die</b>: once a fight, lift a die and tap Sly by your dice: it turns to 6 (a d4: 4). <b>Snail Shell</b>: up to 3 block you did not use carries on to your next turn (&ldquo;Shell +3&rdquo;); not for the Mage, whose Aura stays anyway.</p>
+        <p class="muted" id="howto-speed"><b>Fight speed</b> (v1.68.0). Pause has Fight speed: <b>Normal</b>, <b>Fast</b> (half the time) or <b>Off</b> (no motion: numbers sit still, then fade). Your own dice never wait. The foe’s turn plays one hit at a time (about a second); a tap, Space, Enter or Esc skips to the end, and that tap does nothing else. Reduced motion on your phone works as Off.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted" id="howto-rec"><b>Record stats</b> (the switch under the game, off at first): each new run keeps what you were offered and what you took, and how the run went. It changes nothing in the game. <b>Stats</b> shows win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player. It stays on this phone: nothing is sent.</p>
         <p class="muted">Each card takes one die a turn (some say twice). A foe’s block (its Guard move and its guard) soaks up your damage until its next move. Block lasts one turn. Score: 100 a fight won, 250 an elite, 300 a boss, 20 a chest or camp, 20 a fight won in 3 turns or less, 10 for each health left when you win. Fights score most, so racing on a code rewards fighting.</p>
@@ -839,6 +842,7 @@
   <script src="../../js/changelog.js"></script>
   <script src="dice-stats.js"></script>
   <script src="dice-meta.js"></script>
+  <script src="dice-fx.js"></script>
   <script src="dice-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>
