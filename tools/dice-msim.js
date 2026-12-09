@@ -6,7 +6,7 @@ const M = require('../games/dice/dice-meta.js');
 const { branch, LETTER } = require('./dice-wsim.js');
 // The best weapon path at L3 in v1.32.0 (REPORT-v1.32.0.md).
 const BEST = { sword: 'A-x', dual: 'B-y', long: 'A-x', fire: 'B-x', short: 'B-x', longbow: 'A-y', cross: 'A-y', acid: 'B-y',
-  oak: 'B-y', firestaff: 'B-y', rune: 'A-y', storm: 'A-y', tower: 'B-x', spiked: 'B-y', mace: 'B-y', bash: 'A-y' };
+  oak: 'B-y', firestaff: 'B-y', rune: 'A-y', storm: 'A-y', tower: 'B-x', spiked: 'B-y', mace: 'B-y', bash: 'A-y', hands: 'A-x' };
 const W2C = (w) => require('../games/dice/dice.js').weapon(w).cls;
 function own(w, tree) {
   if (tree === 'empty') return [];

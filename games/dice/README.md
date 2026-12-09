@@ -206,6 +206,39 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (web + every Pip Climb name): Wide Bowl -> Rain Bowl (a Crimson Desert item), Grove Sprout -> Ripe Grove (a Blockshock boss),
   Roar -> War Growl (the Orc's move), Blood Trail -> Red Trail, Flame Burst -> Fire Skin (a Pokemon move), Smolder -> Hot Ash
   (a League of Legends champion); round 2 dropped 16 more.
+- **Magician** (v1.70.0; `D.CLASSES[5]`, `cls: 'magician'`, tag "poker hands", opens with a run won as the Druid: `open: 0`,
+  `openCls: 'druid'`, read from `wonD`; design: offline-apps-design/magician.md + magician-build.md): 15 health, 5 d10
+  (`sides: 10`), always rules 3, **no gear**. Code letter `K`, no subclass letter (`RK-48213`, `R3K-48213`; `D.HANDS_W`: one
+  subclass, **Hands** `hands`, locked in slot 1 and never shown as a card). A fight (`f.hands`) is **two poker hands a
+  turn** (`D.playHand`): roll 5 (`f.dice`, stream 7, die index + 10 a hand, re-roll k = 300 + n), tap to keep
+  (`D.handKeep`, `x.keep`), re-roll the rest (`D.handReroll`: `D.HAND.rr` 3 free a hand in `f.hrr`, then the fight's spare
+  ones `f.rrLeft` / `f.trr`: the level's re-rolls, rewards, Lucky Roll, Paid Rolls), then play. The 2nd hand rolls fresh;
+  then End turn. A hand is the best its dice make in `D.HAND_IDS` order (`D.handRank`; straights 1-5 .. 6-10, no wrap; a
+  flush is all odd or all even); `D.handEval` gives its numbers (`D.HAND`, shares round down, 1 at least; `D.handRules`
+  writes How to play and the glossary). **Five of a Kind wins the fight at once** (`f.fiveWin`: a level 5 boss does not get
+  up; counts for Chain Roll's boss in one turn); with a Magic die it is Four of a Kind. Paths (`D.PATHS.hands`): **Loaded**
+  `kLo` (no 1s; ++ no 1-2) and **Wild** `kWild` (a Magic die once a turn, `D.magic`; ++ twice). Hands- (the start): the first
+  hand each turn gets 1 re-roll fewer. Rewards: a gear pick is **hone** (`{ t: 'hone', id, n }`, `s.hone[id]`, `D.HONE`
+  +1 a level, `D.HONE_MAX` 2; elite: 2 levels; a hand at ++ shows +5 health), pools `D.KPOOL` / `D.KRARE`; camps hone for
+  `D.upCost`; Big / Small Die show Worn Chip. Statuses: Weak, Clumsy as for all; Frozen: the first hand 1 re-roll fewer
+  (`f.frz`); Mute: no Burn, Chill or Weak from hands; Hex, Dice Thief, Sticky, Doubles: the die sits out both hands
+  (4-dice hands). Traits: Dull (a 1 in the hand), Odd or Even (by turn), Spiked (a 10 in a hand that hits), Nettle Skin (the
+  first hand), Sting (dice of an unplayed hand). Artifact draw `D.KART_IDS3` (Oiled Edge -> **Felt Glove** `glove`: High
+  Card and Pair +2; Lantern -> **Silk Scarf** `scarf`: the first hand blocks 2); Brace, Pebble Pouch and Early Die are duds
+  (`kDud`), so they show **Worn Chip** (`chip`, `D.CLASS_ART.magician`: each hand 1 more re-roll). No quests, no notches
+  (`D.notchOn` false; Cold Forge, Still Pool, Fallen Climber's pack and Shouting Cave's drop are shut; Mossy Shrine hones a
+  random hand). Trail Gifts: no Laden Pack or Thin Pack; Spare Throw is a spare re-roll at level 5 too. Pacts: Glass Heart,
+  Cornered, Paid Rolls as written; Chain Roll (a 10 in a hand's first roll: +1 re-roll, 2 a turn; two 1s: 1 health); Heavy
+  Dice (each die 1 higher, each hand 1 re-roll fewer); new **Heavy Wager** (`p-wager`: Three of a Kind or better deals half
+  again, each hand 1 re-roll fewer; challenge: a Straight, a Flush, a Full House and a Four of a Kind in one fight at level
+  2+, `s.ach.hands`). Hero tree: class tree (A Hands: Warm-Up, Sharp Pairs, Chip Call, Long Runs / Full Tables, Second Act;
+  B Stage: Top Hat, Practised Hands, Silk Lining, Quick Shuffle / Smoke Puff, Catch Breath) and the Hands tree (`M.WT.hands`:
+  Odds: Ember Odds, Ash Card / Two Fires, Bonfire; Evens: Iron Evens, Long Weak / Wall of Three, Grand Four). The class row
+  of the tree screen is 2 rows of 3 (6 in a row from 480 px). Bot (`tools/dice-sim.js` `magicianTurn`): for each chase
+  (kind, two pair, flush, straight) it plays the rest of the hand out 16 times on its own seeded draws and re-rolls with the
+  best keep when it beats playing now; a spare re-roll only for a gain of 3+ (6 with Paid Rolls); then Sly Die, Flip Coin and
+  the Magic die where they lift the hand most. Fight fx (dice-fx.js): a played hand goes through `pre` / `post` (ink stamps, guard soak); Flush, Straight, Full House and Four of a Kind show `PF.banner` with the hand's name, Five of a Kind 'Five of a Kind!'. Stats `win_magician`. Names checked (web + every Pip Climb name): none
+  dropped.
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
   turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the well; Guardian: no Grudge. **Brace**

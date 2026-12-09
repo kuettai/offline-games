@@ -432,12 +432,13 @@ button.chip.herb.off svg { stroke: var(--muted); }
 /* Class colours (v1.23.0): a touch of colour on class icons only, never on text. Warrior a brick red
    (not the foe/danger red --spot), Archer a forest green. Shared items (Herbs, artifacts, statuses) stay ink.
    Pip Climb is light only (data-theme-only="light"). High contrast: ink, no tint. See DESIGN.md. */
-:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; --cls-guardian: #4a5b6c; --cls-druid: #6b5418; }   /* v1.58.0 Druid: olive brown, 6.9:1 on --card */
+:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; --cls-guardian: #4a5b6c; --cls-druid: #6b5418; --cls-magician: #7a2457; }   /* v1.70.0 Magician: plum, 8.5:1 on --card */   /* v1.58.0 Druid: olive brown, 6.9:1 on --card */
 .dd svg[data-tint="warrior"] { color: var(--cls-warrior); }
 .dd svg[data-tint="archer"] { color: var(--cls-archer); }
 .dd svg[data-tint="mage"] { color: var(--cls-mage); }
 .dd svg[data-tint="guardian"] { color: var(--cls-guardian); }
 .dd svg[data-tint="druid"] { color: var(--cls-druid); }
+.dd svg[data-tint="magician"] { color: var(--cls-magician); }
 @media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
 @media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }
 
@@ -791,7 +792,7 @@ button[aria-selected="true"] .tab-n { color: inherit; }
    3 tabs (Classes a bit wider), row 2 the 5 classes with a class-colour bar on top, then Class + its weapon trees. */
 .trtabs.c3 { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr 1.25fr 1fr; }
 .trtabs.c3 button { font-size: .82rem; }
-.trcls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 0 0 6px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius);
+.trcls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));   /* v1.70.0: 6 classes, 2 rows of 3 (6 in a row from 480 px) */ gap: 3px; margin: 0 0 6px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius);
   background: color-mix(in srgb, var(--card) 40%, var(--bg)); }
 .trcls button { position: relative; min-height: 44px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; cursor: pointer; touch-action: manipulation;
@@ -880,3 +881,29 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 #fight.pf-busy .tray { opacity: .45; transition: opacity .2s; }
 .pf-still .pf-new::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pf-new::after { animation: none; } }
+
+/* v1.70.0 the Magician's hand: 5 big d10 (tap to keep), a preview line, its buttons. Fits 320 px. */
+@media (min-width: 480px) { .trcls { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.khand { margin: 4px 0 6px; padding: 8px; border: 1px solid var(--line); border-top: 4px solid var(--cls-magician); border-radius: var(--radius); background: var(--card); }
+.khead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 600 .86rem var(--font); margin-bottom: 6px; }
+.khead span { color: var(--muted); font-size: .8rem; text-align: right; }
+.kdice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kdie { position: relative; min-height: 56px; border: 2px solid var(--fg); border-radius: 10px; background: var(--bg); color: var(--fg); font: 700 1.5rem/1 var(--font);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; touch-action: manipulation; padding: 2px 0; }
+.kdie small { font: 600 .64rem var(--font); color: var(--muted); min-height: .8rem; }
+.kdie.keep { background: color-mix(in srgb, var(--cls-magician) 14%, var(--card)); border-color: var(--cls-magician); box-shadow: inset 0 -4px 0 var(--cls-magician); }
+.kdie.keep small { color: var(--cls-magician); }
+.kdie.magic { border-style: dashed; }
+.kdie.stuck { opacity: .45; border-style: dotted; cursor: default; }
+.kdie.target { outline: 3px solid var(--cls-magician); outline-offset: 1px; }
+.kdie.lift { transform: translateY(-3px); }
+.kdie.done { opacity: .5; }
+.kpick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.kpick button { min-height: 40px; border: 1px solid var(--cls-magician); border-radius: 8px; background: var(--card); color: var(--fg); font: 700 1rem var(--font); }
+.kpv { margin: 8px 0 6px; min-height: 2.4em; font: 600 .9rem/1.3 var(--font); }
+.kpv b { color: var(--cls-magician); }
+.kbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.kbtns .btn { flex: 1 1 auto; min-height: 44px; min-width: 0; padding: 6px 8px; }
+.kbtns .btn.on { outline: 3px solid var(--cls-magician); }
+@media (max-width: 360px) { .kdie { min-height: 50px; font-size: 1.3rem; } .kbtns .btn { font-size: .84rem; padding: 6px 4px; } }
+@media (prefers-contrast: more) { .kdie.keep { background: var(--card); border-width: 3px; } }

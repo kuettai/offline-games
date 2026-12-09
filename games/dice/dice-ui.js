@@ -78,7 +78,7 @@
   // Bows (v1.23.0) count Archer wins only: `wonA` is the best level won as the Archer.
   // v1.26.0 staffs count Mage wins only: `wonM`; the Mage's pick is kept as `staff`.
   // v1.28.0 shields count Guardian wins only: `wonG`; the Guardian's pick is kept as `shield`.
-  var WON_KEY = { archer: 'wonA', mage: 'wonM', guardian: 'wonG', druid: 'wonD' }, PICK_KEY = { warrior: 'wpn', archer: 'bow', mage: 'staff', guardian: 'shield', druid: 'beast' };   // v1.58.0 the Druid: wonD, beast
+  var WON_KEY = { archer: 'wonA', mage: 'wonM', guardian: 'wonG', druid: 'wonD', magician: 'wonK' }, PICK_KEY = { warrior: 'wpn', archer: 'bow', mage: 'staff', guardian: 'shield', druid: 'beast', magician: 'hands' };   // v1.58.0 the Druid: wonD, beast
   function wonFor(cls) { var lv = lvRead(), k = WON_KEY[cls]; return k ? (lv[k] == null ? -1 : lv[k]) : lv.won; }
   function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || wonFor(w.cls) >= w.open); }
   function wpWhy(w) { var as = w.cls !== 'warrior' ? ' as the ' + D.cls(w.cls).name : ''; return (w.open === 0 ? 'win a run' : 'win level ' + w.open) + as; }
@@ -223,6 +223,8 @@
   function renderHowto(screen) {
     var s = cur(), k = screen === 'cover' || !s ? clsPick() : T ? 'warrior' : s.cls || 'warrior';
     if (k !== howtoCls) { howtoCls = k; howtoAll = false; }
+    var kh = $('howto-hands');   // v1.70.0 the Magician's hands (D.handRules: the numbers stay the game's)
+    if (kh && !kh.firstChild) kh.innerHTML = D.handRules().map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');
     var secs = document.querySelectorAll('#howto section[data-class]'), others = [];
     Array.prototype.forEach.call(secs, function (sec) {
       var mine = sec.dataset.class === k;
@@ -354,7 +356,7 @@
   }
   function renderWeapons() {
     var pick = wpPick();
-    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace', druid: 'Beast' }[clsPick()] || 'Starting weapon');
+    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace', druid: 'Beast', magician: 'Hands' }[clsPick()] || 'Starting weapon');
     $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
       var open = wpOpen(w), why = wpWhy(w) + ' first';
       return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
@@ -743,8 +745,9 @@
     $('intent-then').hidden = !spy;
     if (spy) $('intent-then').textContent = 'Spyglass, then: ' + D.intentAfterText(f);
     renderMe('fight');
-    renderGear();
-    renderTray();
+    var kh = !!f.hands;   // v1.70.0 the Magician: the hand, not gear and a tray
+    $('gear').hidden = kh; $('trayrow').hidden = kh; $('hand').hidden = !kh;
+    if (kh) renderHand(); else { renderGear(); renderTray(); }
     renderStatus(s);
   }
   // The re-roll button and, in re-roll mode, End turn as "Roll N".
@@ -773,6 +776,7 @@
   }
 
   function renderGear() {
+    if (cur().fight && cur().fight.hands) return;   // v1.70.0 the Magician has no gear
     var s = cur(), f = s.fight, h = '';
     var step = T ? TUT[tutStep] : null;
     D.gearOrder(s).forEach(function (c) {
@@ -888,6 +892,7 @@
     }).join('') + '</ul>';
   }
   function renderTray(rolled) {
+    if (cur().fight && cur().fight.hands) { renderHand(rolled); return; }   // v1.70.0
     var s = cur(), f = s.fight, items = [], tray = $('tray');
     var step = T ? TUT[tutStep] : null, endBtn = $('end');
     if (T && !tutRolled) {
@@ -985,6 +990,125 @@
     if (s.fight.aimed && D.unaim(s)) { save(); renderGear(); renderTray(); say('Aim taken back. The die is in your tray.'); return; }
     say(s.fight.aimed ? 'You aimed a die this turn already.' : 'Aim: lift a die, then tap Aim. It comes back next turn with the same number. Once a turn.');
   }
+  // ---- v1.70.0 the Magician's hand (D.playHand): 5 d10, tap to keep, Re-roll the rest, Play hand. ----
+  // kMode: null, or 'magic' / 'sly' / 'flip' (the next die tapped gets it); kSel: the die picked for the Magic die.
+  var kMode = null, kSel = -1;
+  function renderHand(rolled) {
+    var s = cur(), f = s.fight;
+    if (!f || !f.hands) return;
+    var live = f.hn < 2, o = D.handNow(s);
+    if (!live) { kMode = null; kSel = -1; }
+    $('hand-n').textContent = live ? 'Hand ' + (f.hn + 1) + ' of 2' : 'Both hands played';
+    var spare = Math.max(0, f.rrLeft || 0) + Math.max(0, f.trr || 0);
+    $('hand-rr').textContent = live ? 'Re-rolls ' + (f.hrr || 0) + (spare ? ' + ' + spare + ' spare' : '') : '';
+    $('hand-dice').innerHTML = f.dice.map(function (x, d) {
+      var tgt = live && kMode && !x.stuck && (kMode === 'magic' ? !D.cantMagic(s, d) : kMode === 'sly' ? !D.cantSly(s, d) : !D.cantFlip(s, d));
+      var lbl = x.stuck ? 'out' : x.magic ? 'Magic' : x.keep ? 'Keep' : '';
+      var al = 'A ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] : x.magic ? ', a Magic die' : x.keep ? ', kept' : '') + (live && !x.stuck ? (kMode ? '. Tap to use ' + kMode : '. Tap to ' + (x.keep ? 'roll it again' : 'keep it')) : '');
+      return '<button type="button" class="kdie' + (x.keep ? ' keep' : '') + (x.magic ? ' magic' : '') + (x.stuck ? ' stuck' : '') + (tgt ? ' target' : '') + (d === kSel ? ' lift' : '') + (live ? '' : ' done') +
+        '" data-kd="' + d + '" aria-pressed="' + !!x.keep + '" aria-label="' + esc(al) + '"' + (live ? '' : ' disabled') + '>' + x.v + '<small>' + lbl + '</small></button>';
+    }).join('');
+    var pk = $('hand-pick');
+    pk.hidden = !(live && kMode === 'magic' && kSel >= 0);
+    pk.innerHTML = pk.hidden ? '' : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (v) { return '<button type="button" data-kv="' + v + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('');
+    $('hand-pv').innerHTML = live ? '<b>' + esc(o.name) + '</b> \u00b7 ' + esc(D.handText(o).replace(/^[^:]*: /, '')) : 'Tap End turn: the foe moves.';
+    var rb = $('hand-reroll'), why = D.cantHandReroll(s);
+    rb.innerHTML = ic('reroll') + 'Re-roll';
+    rb.disabled = !live || !!why;
+    rb.setAttribute('aria-label', why || 'Re-roll the dice you do not keep');
+    var mg = $('hand-magic'), ml = D.magicLeft(s);
+    mg.hidden = !D.wperk(s, 'kWild');
+    mg.textContent = 'Magic ' + ml; mg.disabled = !live || !ml; mg.classList.toggle('on', kMode === 'magic');
+    var sl = $('hand-sly');
+    sl.hidden = !D.has(s, 'sly'); sl.disabled = !live || !!f.slyUsed; sl.classList.toggle('on', kMode === 'sly');
+    var fl = $('hand-flip');
+    fl.hidden = !D.hasGift(s, 'flip'); fl.disabled = !live || (f.flipT != null && f.turn - f.flipT <= D.FLIP_REST);   // v1.69.0 Flip Coin rests a turn fl.classList.toggle('on', kMode === 'flip');
+    var pb = $('hand-play');
+    pb.disabled = !live;
+    pb.textContent = live ? 'Play hand' : 'Played';
+    pb.classList.toggle('primary', live);
+    var eb = $('hand-end');
+    eb.classList.toggle('primary', !live);
+    if (rolled && fxOn()) $('hand-dice').querySelectorAll('.kdie').forEach(function (el) { move(el, [{ transform: 'translateY(-14px) rotate(-90deg)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], 300); });
+  }
+  function handDie(d) {
+    var s = cur(), f = s.fight, x = f && f.dice[d];
+    if (!x || f.hn >= 2) return;
+    if (x.stuck) { say('That ' + x.v + ' is ' + D.STUCK[x.stuck] + ' this turn: it sits out your hands.', 'spot'); return; }
+    if (kMode === 'magic') {
+      var mw = D.cantMagic(s, d);
+      if (mw) { say(mw, 'spot'); return; }
+      kSel = d; renderHand(); say('Magic die: pick its number.'); return;
+    }
+    if (kMode === 'sly' || kMode === 'flip') {
+      var was = x.v, w = kMode === 'sly' ? D.cantSly(s, d) : D.cantFlip(s, d);
+      if (w) { say(w, 'spot'); return; }
+      if (kMode === 'sly') D.sly(s, d); else D.flip(s, d);
+      var nm = kMode === 'sly' ? 'Sly Die' : 'Flip Coin';
+      kMode = null; save(); renderHand();
+      say(nm + ': the ' + was + ' is now a ' + f.dice[d].v + '. ' + D.handText(D.handNow(s)) + '.');
+      return;
+    }
+    D.handKeep(s, d);
+    save(); renderHand();
+  }
+  function handPickV(v) {
+    var s = cur();
+    if (kSel < 0 || !D.magic(s, kSel, v)) return;
+    kMode = null; kSel = -1;
+    save(); renderHand();
+    say('Magic die: a ' + v + '. ' + D.handText(D.handNow(s)) + '.');
+  }
+  function handMode(m) {
+    var s = cur();
+    if (!s.fight || s.fight.hn >= 2) return;
+    kMode = kMode === m ? null : m; kSel = -1;
+    renderHand();
+    if (kMode) say(m === 'magic' ? 'Magic die: tap a die, then pick its number. It stays kept.' : m === 'sly' ? 'Sly Die: tap a die to turn it to 10. Once a fight.' : 'Flip Coin: tap a die to turn it over (11 minus it). Then it rests a turn.');
+  }
+  function handReroll() {
+    var s = cur(), out = D.handReroll(s);
+    kMode = null; kSel = -1;
+    if (!out) { say(D.cantHandReroll(s) || 'No re-roll.', 'spot'); return; }
+    save(); renderFight();
+    out.forEach(function (o) {
+      var el = document.querySelector('#hand-dice .kdie[data-kd="' + o.d + '"]');
+      move(el, [{ transform: 'translateY(-18px) rotate(-120deg)', opacity: 0.3 }, { transform: 'translateY(2px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320);
+    });
+    var f = s.fight;
+    say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (out.spare ? ' A spare re-roll.' : '') + (out.hurt ? ' Paid Rolls: \u2212' + out.hurt + ' health.' : '') + ' ' + D.handText(D.handNow(s)) + '.' + (f.hrr ? '' : ' No free re-roll left for this hand.'));
+  }
+  // v1.70.0: the hand's effects go through the fight fx (dice-fx.js: pre / post, ink stamps, guard soak); a big hand
+  // (D.KBIG minus Three of a Kind: Flush, Straight, Full House, Four of a Kind) shows the big-moment banner.
+  var KBANNER = { flush: 1, straight: 1, full: 1, four: 1 };
+  function handPlay() {
+    var s = cur(), b0 = s.fight ? pre(s) : null, r = D.playHand(s), words = [], hits = [], heals = 0, blk = 0;
+    kMode = null; kSel = -1;
+    if (!r.ok) { say(r.msg, 'spot'); return; }
+    r.ev.forEach(function (e) {
+      if (e.k === 'hand') words.push(e.name + '.');
+      else if (e.k === 'five') words.push('Five of a Kind! The foe falls at once.');
+      else if (e.k === 'dmg') { words.push('Hits for ' + e.n + (e.pierce ? ', through Guard.' : '.')); hits.push(e.n); }
+      else if (e.k === 'block') { words.push('Block ' + e.total + '.'); blk += e.n; }
+      else if (e.k === 'burn') words.push('Burn ' + e.total + '.');
+      else if (e.k === 'chill') words.push('Chill ' + e.total + '.');
+      else if (e.k === 'trap') words.push('Foe Weak ' + e.n + ': its hits deal 1 less.');
+      else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
+      else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
+      else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
+      else if (e.k === 'nexthand') words.push('Hand 2: a fresh roll.');
+    });
+    if (r.hand.win && window.PF) PF.banner('Five of a Kind!', 0);
+    if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
+    if (s.phase === 'over') { finish(); return; }
+    save();
+    renderFight();
+    if (s.fight && s.fight.hn < 2) renderHand(true);
+    if (KBANNER[r.hand.id] && window.PF) PF.banner(r.hand.name + '!', 40);
+    post(s, b0, hits, heals, 120);
+    if (blk) blockMe(blk, 120);
+    say(words.join(' ') + (s.fight && s.fight.hn >= 2 ? ' Both hands played: End turn.' : ''));
+  }
   function firstDie(f, v) {
     for (var i = 0; i < f.dice.length; i++) if (f.dice[i].on < 0 && f.dice[i].v === v) return i;
     return -1;
@@ -1006,6 +1130,10 @@
     } else if (first && s.cls === 'guardian' && !tipGSeen()) {
       setTipGSeen();
       say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack. Spite Strike spends your Grudge.');
+    } else if (first && s.cls === 'magician') {
+      say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Tap dice to keep them, Re-roll the rest (' + f.hrr + ' for this hand), then Play hand. Two hands a turn.');
+    } else if (!first && s.cls === 'magician') {
+      say('Your turn: hand 1 of 2, ' + f.dice.length + ' dice.' + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
@@ -1842,7 +1970,7 @@
           extra: { rooms: s.rooms, foes: s.foes, bosses: s.bosses, daily: s.daily ? 1 : 0, level: s.level, win_sword: o.won && (s.weapon || 'sword') === 'sword' ? 1 : 0, win_dual: o.won && s.weapon === 'dual' ? 1 : 0, win_long: o.won && s.weapon === 'long' ? 1 : 0, win_fire: o.won && s.weapon === 'fire' ? 1 : 0,
             win_warrior: o.won && (s.cls || 'warrior') === 'warrior' ? 1 : 0, win_archer: o.won && s.cls === 'archer' ? 1 : 0,
             win_guardian: o.won && s.cls === 'guardian' ? 1 : 0, win_tower: o.won && s.weapon === 'tower' ? 1 : 0, win_spiked: o.won && s.weapon === 'spiked' ? 1 : 0, win_mace: o.won && s.weapon === 'mace' ? 1 : 0, win_bash: o.won && s.weapon === 'bash' ? 1 : 0,
-            win_druid: o.won && s.cls === 'druid' ? 1 : 0, win_bear: o.won && s.weapon === 'bear' ? 1 : 0, win_wolf: o.won && s.weapon === 'wolf' ? 1 : 0, win_wyvern: o.won && s.weapon === 'wyvern' ? 1 : 0, win_owl: o.won && s.weapon === 'owl' ? 1 : 0,
+            win_druid: o.won && s.cls === 'druid' ? 1 : 0, win_magician: o.won && s.cls === 'magician' ? 1 : 0, win_bear: o.won && s.weapon === 'bear' ? 1 : 0, win_wolf: o.won && s.weapon === 'wolf' ? 1 : 0, win_wyvern: o.won && s.weapon === 'wyvern' ? 1 : 0, win_owl: o.won && s.weapon === 'owl' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
             pips: s.pipsGot || 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
@@ -1853,7 +1981,8 @@
         if (s.cls === 'archer' && s.level > (lv.wonA == null ? -1 : lv.wonA)) lv.wonA = s.level;   // opens bows
         if (s.cls === 'mage' && s.level > (lv.wonM == null ? -1 : lv.wonM)) lv.wonM = s.level;   // opens staffs (v1.26.0) and the Guardian (v1.28.0)
         if (s.cls === 'guardian' && s.level > (lv.wonG == null ? -1 : lv.wonG)) lv.wonG = s.level;   // opens shields (v1.28.0) and the Druid (v1.58.0)
-        if (s.cls === 'druid' && s.level > (lv.wonD == null ? -1 : lv.wonD)) lv.wonD = s.level;   // opens beasts (v1.58.0)
+        if (s.cls === 'druid' && s.level > (lv.wonD == null ? -1 : lv.wonD)) lv.wonD = s.level;   // opens beasts (v1.58.0) and the Magician (v1.70.0)
+        if (s.cls === 'magician' && s.level > (lv.wonK == null ? -1 : lv.wonK)) lv.wonK = s.level;   // v1.70.0
         lvWrite(lv);
       }
       R.addResult('dice', s.code, { who: 'You', won: o.won, reached: o.won ? D.FLOORS : o.floor, score: o.score, time: D.mmss(s.elapsed), restarts: s.restarts || 0 });
@@ -2186,6 +2315,18 @@
   $('gear').addEventListener('contextmenu', function (e) { if (e.target.closest('.eq')) e.preventDefault(); });
   $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
+  $('hand').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.kd != null) handDie(+b.dataset.kd);
+    else if (b.dataset.kv != null) handPickV(+b.dataset.kv);
+    else if (b.id === 'hand-reroll') handReroll();
+    else if (b.id === 'hand-magic') handMode('magic');
+    else if (b.id === 'hand-sly') handMode('sly');
+    else if (b.id === 'hand-flip') handMode('flip');
+    else if (b.id === 'hand-play') handPlay();
+    else if (b.id === 'hand-end') endTurn();
+  });
   $('reroll').addEventListener('click', rerollTap);
   // v1.35.0 the Herbs potion (fight and map)
   $('me-row').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });

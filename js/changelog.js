@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.69.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.70.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.70.0', date: '2026-12-09', items: [
+      'Pip Climb: the Magician, a 6th class. Win a run as the Druid to open it.',
+      'The Magician has no gear: 5 dice of 1\u201310 and two poker hands a turn. Keep any dice, re-roll the rest up to 3 times.',
+      'Pair, Two Pair, Three of a Kind, Flush, Straight, Full House, Four of a Kind: each does its own thing. Five of a Kind wins the fight.',
+      'Magician paths: Loaded (no 1s) or Wild (a Magic die). Rewards hone your hands. A new pact: Heavy Wager.'
+    ] },
     { version: 'v1.69.0', date: '2026-12-09', items: [
       'Pip Climb fix: a battle that finishes a quest no longer freezes. The reward shows at once.',
       'Pip Climb Flip Coin: flip a die, then the coin rests a turn. Lift a die and tap the coin (or drop the die on it).',

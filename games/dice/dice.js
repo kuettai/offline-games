@@ -211,6 +211,11 @@
     { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once.' },
     { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Cards you used this turn are fresh again, and your Weak, Clumsy, Frozen and Mute are gone. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
   ];
+  // v1.70.0 Magician: one subclass, Hands (no letter: RK-12345). Its card is never shown as gear: the fight is two poker
+  // hands a turn (D.HAND). + is a path pick (Loaded: no 1s; Wild: a Magic die), then ++ (D.PATHS hands).
+  D.HANDS_W = [
+    { ch: '', id: 'hands', cls: 'magician', name: 'Hands', open: -1, rule: 'Two poker hands a turn with 5 d10. Roll, keep any, re-roll the rest up to 3 times, then play the hand.' }
+  ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
@@ -230,12 +235,15 @@
       rule: '28 health. Grudge: each foe hit gives 1, or 2 if it gets past your block. Thorns hit back each time the foe hits you.' },
     // v1.58.0: opens with a run won as the Guardian. tag: the class's one-line tag (the cover).
     { id: 'druid', ch: 'H', name: 'Druid', tag: 'a shapeshifter', hp: 22, open: 0, openCls: 'guardian', kit: ['claw', 'twig', 'seed'], weapons: D.BEASTS, grove: true,
-      rule: '22 health. The Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform: every attack and block card gets your beast\u2019s boost, once. Then the Grove rests 3 turns.' }
+      rule: '22 health. The Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform: every attack and block card gets your beast\u2019s boost, once. Then the Grove rests 3 turns.' },
+    // v1.70.0: opens with a run won as the Druid. No gear: 5 d10, two poker hands a turn (offline-apps-design/magician-build.md).
+    { id: 'magician', ch: 'K', name: 'Magician', tag: 'poker hands', hp: 15, open: 0, openCls: 'druid', kit: [], weapons: D.HANDS_W, hands: true, dice: 5, sides: 10,
+      rule: '15 health. No gear: 5 dice of 1\u201310. Each turn, make 2 poker hands: roll, keep any, re-roll the rest up to 3 times, then play the hand. Five of a Kind wins the fight.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
   D.weapon = function (id, cls) {
-    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS), i;
+    var all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS, D.HANDS_W), i;
     for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     var ws = D.cls(cls || 'warrior').weapons;
     for (i = 0; i < ws.length; i++) if (ws[i].ch === id) return ws[i];
@@ -251,6 +259,8 @@
   D.isShield = isShield;
   function isBeast(id) { return id === 'bear' || id === 'wolf' || id === 'wyvern' || id === 'owl'; }
   D.isBeast = isBeast;
+  function isHands(id) { return id === 'hands'; }
+  D.isHands = isHands;
   // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
   // Grudge max now: the class number, 15 with Old Scar.
   // v1.29.0: + the hero tree (Long Memory, perk grudgeMax).
@@ -290,25 +300,25 @@
   D.parseCode = function (str) {
     var m = CODE_RE.exec(String(str || ''));
     if (!m) return null;
-    var b = Run.parseCode('R', m[12]);
+    var b = Run.parseCode('R', m[13]);
     if (!b) return null;
     var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0);
-    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : m[8] ? 'druid' : 'warrior', w = (m[3] || m[5] || m[7] || m[9] || m[10] || '').toUpperCase(), n3 = !!m[11];
+    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : m[8] ? 'druid' : m[11] ? 'magician' : 'warrior', w = (m[3] || m[5] || m[7] || m[9] || m[10] || '').toUpperCase(), n3 = !!m[12];
     // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage or Guardian code is always rules 3.
-    var always3 = cl === 'mage' || cl === 'guardian' || cl === 'druid';
+    var always3 = cl === 'mage' || cl === 'guardian' || cl === 'druid' || cl === 'magician';
     if (n3 && (!w || always3)) return null;
-    var wp = w ? D.weapon(w, cl) : D.WEAPONS[0];
-    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[12], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
+    var wp = w ? D.weapon(w, cl) : cl === 'magician' ? D.HANDS_W[0] : D.WEAPONS[0];
+    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[13], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
       rules: always3 || n3 ? 3 : w ? 2 : 1 };
   };
   // R, level, then the Archer's A + bow letter, the Mage's M + staff letter, the Guardian's G + shield letter
   // (v1.28.0) or a Warrior letter, then N for rules 3 (v1.26.0: RSN-48213, R3AXN-48213), a dash, 5 or 6 digits.
   // v1.58.0: + the Druid's H + beast letter (RHB-, R3HO-48213).
-  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|(H)([BWYO])|([SDLF]))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
+  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|(H)([BWYO])|([SDLF])|(K))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
   // wp: a weapon id (Warrior letters work too); none = the old code form (no letter, rules 1).
   // rules: 3 adds the N to a Warrior or Archer code (the page passes D.RULES_NOW); a Mage code needs none.
   function withLevel(code, lv, wp, rules) {
-    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' && w.cls !== 'guardian' && w.cls !== 'druid' ? 'N' : '';
+    var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' && w.cls !== 'guardian' && w.cls !== 'druid' && w.cls !== 'magician' ? 'N' : '';
     return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch + n : '') + '-');
   }
   D.dailyCode = function (date, lv, wp, rules) { return withLevel(Run.dailyCode('R', date), lv, wp, rules); };
@@ -448,6 +458,8 @@
     wolf:     { name: 'Wolf', icon: 'wolfb', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Wolf', dn: { text: 'Grove: add {v}. At 12: the Wolf-' } },
     wyvern:   { name: 'Wyvern', icon: 'wyvern', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Wyvern', dn: { text: 'Grove: add {v}. At 12: the Wyvern-' } },
     owl:      { name: 'Owl', icon: 'owl', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Owl', dn: { text: 'Grove: add {v}. At 12: the Owl-' } },
+    // v1.70.0 Magician: the run's weapon card (never placed: the fight is two hands a turn, D.playHand). dn: Hands- (the first hand a turn: 1 re-roll fewer).
+    hands:    { name: 'Hands', icon: 'hands', kind: 'atk', need: [1, 6], per: 0, text: 'Two poker hands a turn', dn: { text: 'Two poker hands a turn; the first gets 1 re-roll fewer' } },
     // Druid kit. Seed: a quest item (Ripe Grove), so no +.
     claw:     { name: 'Claw', icon: 'claw', kind: 'atk', need: [4, 6], text: 'Deal {v}', up: { need: [3, 6] } },
     twig:     { name: 'Twig Fence', icon: 'twig', kind: 'def', need: [1, 3], text: 'Block {v}', up: { need: [1, 4] } },
@@ -548,7 +560,10 @@
     wyvern: { A: { name: 'Breath', up: { fx: { otBurn: 3 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 3' }, up2: { fx: { otBurn: 2, fireMax: 2 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 5 (burn up to 7)' } },
               B: { name: 'Dive', up: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 1 for each die put in' }, up2: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 2 for each die put in' } } },
     owl: { A: { name: 'Far Sight', up: { fx: { otImm: 2 }, text: 'Grove: add {v}. At 12: the Owl; no Weak or Clumsy on you this fight' }, up2: { fx: { otCoal: 1 }, text: 'Grove: add {v}. At 12: the Owl; no Weak, Clumsy or Freeze on you this fight' } },
-           B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 5' } } }
+           B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 5' } } },
+    // v1.70.0 Magician (user): Loaded, your dice never roll a 1 (++: 1 or 2); Wild, once a turn a Magic die of any face (++: twice).
+    hands: { A: { name: 'Loaded', up: { fx: { kLo: 1 }, text: 'Two poker hands a turn. Your dice never roll a 1' }, up2: { fx: { kLo: 1 }, text: 'Two poker hands a turn. Your dice never roll a 1 or 2' } },
+             B: { name: 'Wild', up: { fx: { kWild: 1 }, text: 'Two poker hands a turn. Once a turn, set one die to any number (a Magic die)' }, up2: { fx: { kWild: 1 }, text: 'Two poker hands a turn. Twice a turn, set one die to any number (a Magic die)' } } }
   };
   D.STACK_MAX = [0, 5, 6];   // Shove Stack: the most a shove gets (+, ++)
   D.NUMB = 2;                // Dull Sting: each hit of the next attack deals this much less
@@ -607,6 +622,7 @@
   D.cardCls = function (id) {
     if (D.SHARED.indexOf(id) >= 0 || !CARDS[id]) return '';
     if (id === 'eight' || id === 'stair' || id === 'forkaxe' || id === 'horn') return 'warrior';
+    if (isHands(id)) return 'magician';
     if (isBeast(id) || D.CLASSES[4].kit.indexOf(id) >= 0 || D.DPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.DRARE.indexOf(id) >= 0) return 'druid';
     if (isShield(id) || id === 'taunt' || id === 'sstrike' || D.GPOOL.indexOf(id) >= 0 && id !== 'buckler' || D.GRARE.indexOf(id) >= 0) return 'guardian';
     if (id === 'sigil' || id === 'moon') return 'mage';
@@ -723,7 +739,7 @@
   D.MINUS = { bear: 'Boosts +2, not +5 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20133, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
     short: 'Takes 1\u20133, not 1\u20134.', longbow: 'Up to 2 dice a shot, not 3.', cross: 'Takes 5+, not 4+.', acid: 'Deals half, round down.',
     oak: 'No +1 mana a die.', firestaff: 'Fire Coat burns no more.', rune: 'Chill up to 3, not 4.', storm: 'Only Jolt costs 1 less (not Arc).',
-    tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die (no +1).', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.' };
+    tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die (no +1).', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.', hands: 'The first hand each turn gets 2 re-rolls, not 3.' };
   D.minusText = function (id) { return D.MINUS[id] || ''; };
   // Which line of split card id a die v uses (0: the 1st, 1: the 2nd).
   // sx: 'odd' (odd: line 1) or [lo, hi] (in it: line 1). g: a card or its id.
@@ -802,6 +818,10 @@
     acorn:    { name: 'Pocket Acorn', cls: 'druid', text: 'Up to 4 Grove pips you did not use carry on to the next fight.' },
     moult:    { name: 'Moult Charm', druid: true, text: 'Grove resting: block 1 at the start of each of your turns.' },
     rainbowl: { name: 'Rain Bowl', druid: true, text: 'When the Grove opens again after its rest, heal 2.' },
+    // v1.70.0 Magician: its class artifact and the two artifacts only Magician runs draw (D.KART_IDS3).
+    chip:     { name: 'Worn Chip', cls: 'magician', text: 'Each of your hands gets 1 more re-roll.' },
+    glove:    { name: 'Felt Glove', magician: true, text: 'Your High Card and Pair hands deal 2 more.' },
+    scarf:    { name: 'Silk Scarf', magician: true, text: 'Your first hand each turn also blocks 2.' },
     heart:    { name: 'Old Scar', cls: 'guardian', text: 'Your Grudge can go up to 15, not 10, and half of it (round down) carries on to the next fight.' },
     bark:     { name: 'Bark Plate', guardian: true, text: 'Thorns +1 at the start of each of your turns.' },
     plate:    { name: 'Heavy Plate', curse: true, text: 'Curse: your attack cards deal 1 less on each hit. Comes with the Tower Shield.' },
@@ -832,7 +852,7 @@
   D.ART_IDS = ['rabbit', 'boots', 'spare', 'wolf', 'goldtooth', 'spyglass', 'edge', 'lantern', 'iron', 'keyring', 'campkit', 'bone'];
   // v1.25.0: each class has one rare artifact, offered only to it (rules 2 codes), in place of an artifact
   // pick that would show as +5 health (one you already have, or the Lantern for the Archer). See offer().
-  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem', guardian: 'heart', druid: 'acorn' };
+  D.CLASS_ART = { warrior: 'drum', archer: 'prism', mage: 'gem', guardian: 'heart', druid: 'acorn', magician: 'chip' };
   // v1.26.0 Mage artifact draws: the same 12 places, the Lantern and the Oiled Edge (no use to a Mage) swapped
   // for Spell Ink and Still Mind. Wolf Tooth (sword or bow) is the Mage's +5-health pick, so it shows the Mana Pearl.
   D.MART_IDS = D.ART_IDS.map(function (id) { return id === 'lantern' ? 'ink' : id === 'edge' ? 'calm' : id; });
@@ -854,6 +874,10 @@
   D.MART_IDS3.push.apply(D.MART_IDS3, D.ARTS41.filter(function (id) { return id !== 'shell'; }));
   // v1.59.0: the Restless Die, last in every rules 3 draw (APPEND ONLY).
   [D.ART_IDS3, D.AART_IDS3, D.GART_IDS3, D.MART_IDS3, D.DART_IDS3].forEach(function (a) { a.push('restless'); });
+  // v1.70.0 Magician draws (always rules 3): the Oiled Edge -> Felt Glove, the Lantern -> Silk Scarf; the rest as every class.
+  // Brace, Pebble Pouch and Early Die do nothing for it (no unused dice, always 5): duds (kDud), like Wolf Tooth for the Druid.
+  D.KART_IDS3 = D.ART_IDS3.map(function (id) { return id === 'lantern' ? 'scarf' : id === 'edge' ? 'glove' : id; });
+  function kDud(id) { return id === 'brace' || id === 'pebble' || id === 'early'; }
   // Guardian duds: picks no use to it. v1.32.0: Wolf Tooth works with the Grudge Mace and the Shove Shield (they deal damage).
   function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
@@ -864,7 +888,7 @@
   // without the Grudge Mace or Shove Shield), the Oiled Edge for a Guardian.
   D.artDud = function (s, id) {
     return has(s, id) || (id === 'pebble' && s.dice >= D.MAX_DICE) || (id === 'lantern' && !s.gear.some(function (g) { return g.id === 'torch'; })) ||
-      (id === 'wolf' && (s.cls === 'mage' || s.cls === 'druid')) || (s.cls === 'guardian' && gDud(id, s));
+      (id === 'wolf' && (s.cls === 'mage' || s.cls === 'druid')) || (s.cls === 'guardian' && gDud(id, s)) || (s.cls === 'magician' && kDud(id));   // v1.70.0 the Magician: Brace, Pebble Pouch, Early Die
   };
   // What a card takes now (the Lantern lowers the Torch by one).
   D.needOf = function (s, c) {
@@ -932,8 +956,8 @@
   D.STATUS = {
     weak:   { name: 'Weak', text: 'Your hits deal 1 less each.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
-    freeze: { name: 'Frozen', text: 'One card is frozen this turn.' },
-    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge.' }
+    freeze: { name: 'Frozen', text: 'One card is frozen this turn (the Magician: your first hand gets 1 re-roll fewer).' },
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge, the Magician\u2019s hands put no Burn, Chill or Weak on the foe.' }
   };
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
@@ -1417,8 +1441,10 @@
   D.SHOUT = 2;
   function evCards(s, test) { var out = []; D.gearOrder(s).forEach(function (i) { if (!D.locked(s, i) && test(s.gear[i], i)) out.push(i); }); return out; }
   function plain(g) { return !CARDS[g.id].quest; }
-  function classPool(s) { return (s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.POOL).filter(function (id) { return id !== 'herbs' && indexOfGear(s, id) < 0; }); }
+  function classPool(s) { return (s.cls === 'magician' ? [] : s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.POOL).filter(function (id) { return id !== 'herbs' && indexOfGear(s, id) < 0; }); }
   function nx(s) { s.nx = s.nx || {}; return s.nx; }
+  // v1.70.0 the Magician's hands that can still be honed (KPOOL order).
+  function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
   D.EVENTS = {
     bones: { name: 'Bone Dice Game', scene: 'Two skeletons rattle dice on a drum. \u201cOne roll, climber. High wins.\u201d',
       lines: function () { return [{ say: 'Roll a die', sub: '4\u20136: ' + D.BONE.win + ' gold \u00b7 1\u20133: next fight, block \u2212' + D.BONE.hole }, { say: 'Walk on' }]; },
@@ -1429,8 +1455,14 @@
         nx(s).hole = D.BONE.hole; return 'You rolled ' + v + '. Your next fight starts with block \u2212' + D.BONE.hole + '.';
       } },
     shrine: { name: 'Mossy Shrine', scene: 'A small stone shrine, green with moss. A bowl waits for a gift.',
-      lines: function (s) { return [{ say: 'Swap a card', sub: 'a random card of its type, already +', why: evCards(s, plain).length ? '' : 'No card to swap.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }]; },
-      pick: function (s, i) { if (i === 0) return { step: 'swap' }; return 'You pray. Healed ' + heal(s, D.PRAY) + '.'; } },
+      lines: function (s) {
+        if (s.cls === 'magician') return [{ say: 'Hone a hand', sub: 'a random hand, +1', why: honeCan(s).length ? '' : 'Every hand is ++.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }];   // v1.70.0
+        return [{ say: 'Swap a card', sub: 'a random card of its type, already +', why: evCards(s, plain).length ? '' : 'No card to swap.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }];
+      },
+      pick: function (s, i, r) {
+        if (i === 0 && s.cls === 'magician') { var hc = honeCan(s), hid = hc[Math.floor(r() * hc.length)]; s.hone = s.hone || {}; s.hone[hid] = D.honeLv(s, hid) + 1; return 'The moss glows. Your ' + D.HAND_NAME[hid] + ' is honed: ' + D.HAND_NAME[hid] + (s.hone[hid] === 2 ? '++' : '+') + '.'; }
+        if (i === 0) return { step: 'swap' }; return 'You pray. Healed ' + heal(s, D.PRAY) + '.';
+      } },
     goblin: { name: 'Netted Goblin', scene: 'A goblin hangs in a net, a key on its belt. \u201cLet me down!\u201d',
       lines: function () { return [{ say: 'Free it', sub: '+1 key' }, { say: 'Rob it', sub: D.GOBLIN.gold + ' gold \u00b7 next foe hits +' + D.GOBLIN.hit }, { say: 'Walk on' }]; },
       pick: function (s, i) {
@@ -1451,7 +1483,7 @@
         s.herbs = D.herbLeft(s) + 1; return 'Into the bag they go. Herbs +1 this floor.';
       } },
     climber: { name: 'Fallen Climber', scene: 'A climber lies still under the cliff, a pack on their back.',
-      lines: function (s) { return [{ say: 'Take the pack', sub: 'a random card \u00b7 next 2 fights: 1 die fewer on turn 1', why: s.gear.length < D.MAX_GEAR ? (classPool(s).length ? '' : 'Nothing in it you need.') : 'Your gear is full (' + D.MAX_GEAR + ' cards).' }, { say: 'Bury them', sub: '+' + D.BURY_HP + ' max health' }]; },
+      lines: function (s) { return [{ say: 'Take the pack', sub: 'a random card \u00b7 next 2 fights: 1 die fewer on turn 1', why: s.cls === 'magician' ? 'The Magician has no cards.' : s.gear.length < D.MAX_GEAR ? (classPool(s).length ? '' : 'Nothing in it you need.') : 'Your gear is full (' + D.MAX_GEAR + ' cards).' }, { say: 'Bury them', sub: '+' + D.BURY_HP + ' max health' }]; },
       pick: function (s, i, r) {
         if (i === 0) {
           var pool = classPool(s), id = pool[Math.floor(r() * pool.length)];
@@ -1461,7 +1493,7 @@
         s.maxHp += D.BURY_HP; heal(s, D.BURY_HP); return 'You bury them and rest a moment. +' + D.BURY_HP + ' max health.';
       } },
     mirror: { name: 'Still Pool', scene: 'A still pool shows your gear, but not quite as it is.',
-      lines: function (s) { var a = evCards(s, function (g) { return g.up === true; }), b = evCards(s, function (g) { return !g.up && plain(g); }); return [{ say: 'Move a +', sub: 'from one card to another (not the weapon)', why: !a.length ? 'No card with a + to move.' : !b.length ? 'No card to take it.' : '' }, { say: 'Walk on' }]; },
+      lines: function (s) { var a = evCards(s, function (g) { return g.up === true; }), b = evCards(s, function (g) { return !g.up && plain(g); }); return [{ say: 'Move a +', sub: 'from one card to another (not the weapon)', why: s.cls === 'magician' ? 'The Magician has no cards.' : !a.length ? 'No card with a + to move.' : !b.length ? 'No card to take it.' : '' }, { say: 'Walk on' }]; },
       pick: function (s, i) { return i === 0 ? { step: 'from' } : 'You walk on.'; } },
     toll: { name: 'Toll Gate', scene: 'A guard in rusty mail blocks the gate. \u201cPay up, or try me.\u201d',
       lines: function (s) { return [{ say: 'Pay ' + D.TOLL.gold + ' gold', why: s.gold >= D.TOLL.gold ? '' : 'You have ' + s.gold + ' gold.' }, { say: 'Pay ' + D.TOLL.hp + ' health', why: s.hp > D.TOLL.hp ? '' : 'Too little health.' }, { say: 'Fight the guard', sub: 'hits like an elite \u00b7 a fight\u2019s reward and a key' }]; },
@@ -1480,7 +1512,7 @@
         return { step: 'notch' };
       } },
     echo: { name: 'Shouting Cave', scene: 'A dark cave. Every sound comes back, louder.',
-      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
+      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
       pick: function (s, i) {
         if (i === 0) return { step: 'drop' };
         if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Weak ' + D.SHOUT + '.'; }
@@ -1492,6 +1524,7 @@
   // Cold Forge: a fifth of your health now, round down (at least 1); '' or why it is shut.
   D.forgeHp = function (s) { return Math.max(1, Math.floor(s.hp * 0.2)); };
   D.forgeWhy = function (s) {
+    if (s.cls === 'magician') return 'The Magician has no cards.';
     if (!D.notchOn(s)) return 'This code has no notches (codes with N).';
     if (!D.notchLeft(s)) return 'You have cut ' + D.NOTCH_MAX + ' notches this run (the most).';
     if (s.hp <= D.forgeHp(s)) return 'Too little health.';
@@ -1574,7 +1607,7 @@
     s.fight = { foe: foeId, hp: hp, max: hp, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: !!elite, key: !!key,
       add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) + (G(s, 'road') ? D.GIFT_ROAD_HIT : 0) : 0),   // v1.63.0 Bold Detour
       step: start || 0, turn: 0, dice: [], uses: {}, spent: {}, pBlock: 0, turnHp: hp, rr: 0, fixed: null,
-      rrLeft: s.rerolls + P(s, 'rr') + (G(s, 'steady') && L(s) < 5 ? 1 : 0), rrN: 0,   // v1.63.0 Spare Throw   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
+      rrLeft: s.rerolls + P(s, 'rr') + (G(s, 'steady') && (L(s) < 5 || s.cls === 'magician') ? 1 : 0), rrN: 0,   // v1.63.0 Spare Throw   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
       fx: (s.rules || 1) >= 2, furyOk: D.hasFury(s), fury: 0, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {},
       // v1.23.0 Archer: Aim (aimV: the die kept for next turn), Dodge (evade: the next hit misses),
       // Trap (fweak: foe hits -1, foe turns), Corrode (stacks: +1 on every hit the foe takes), Long Bow first die (lb).
@@ -1625,6 +1658,7 @@
     s.scar = 0;
     if (s.cls === 'druid' && !s.tut && !FOES[foeId].tut) druidFight(s, f);   // v1.58.0
     s.acorn = 0;
+    if (s.cls === 'magician' && !FOES[foeId].tut) { f.hands = true; f.kinds = 0; f.hn = 0; }   // v1.70.0
     nextFx(s, f);   // v1.47.0: what an event left for this battle
     // v1.31.0 Swift: the foe moves once before your first turn (f.opening: what it did, for the page).
     if (tr(f, 'swift')) {
@@ -1669,16 +1703,18 @@
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
     if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
+    if (f.hands) n = Math.max(1, s.dice - f.hex);   // v1.70.0 the Magician: 5 dice a hand (Hex: 4)
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
+    if (f.hands) { f.hn = 0; f.mag = 0; f.chainN = 0; f.chainHurt = 0; handDeal(s, f, 0, n); n = 0; }   // v1.70.0
     for (var i = 0; i < n; i++) {
       var sd = i < ds.length ? ds[i] : 6, rv = rollFor(s, f.turn, i, 0, sd);
       if (P(s, 'heavy')) rv = Math.min(sd, rv + 1);
       f.dice.push(mkDie(rv, sd, s));
     }
     // v1.33.0 Chain Roll (pact): a die on its top face rolls 1 more die (P chain a turn at most); a turn with a 1 costs 1 health.
-    if (P(s, 'chain') && !f.fixed) {
+    if (P(s, 'chain') && !f.fixed && !f.hands) {
       var tops = f.dice.filter(function (x) { return x.v === dieSides(s, x); }).length, xn = Math.min(tops, P(s, 'chain'));
       for (var j = 0; j < xn; j++) { var xs = dieSides(s, f.dice[j]); f.dice.push(mkDie(rollFor(s, f.turn, 40 + j, 0, xs), xs, s, { chain: true })); }
       var ones = f.dice.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1) ? 1 : 0, oh = Math.max(0, Math.min(ones, s.hp - 1));
@@ -1713,14 +1749,16 @@
     // v1.21.0: a dodge lasts the turn it was made; Freeze picks one usable card (seeded).
     f.dodge = false;
     f.leap = false;   // v1.32.1 Quick Return: a leap lasts the turn too
-    f.frozen = -1;
+    f.frozen = -1; f.frz = false;
     if (f.freeze > 0) {
       f.freeze--;
+      if (f.hands) f.frz = true;   // v1.70.0 the Magician: the first hand gets 1 re-roll fewer
       var can = [];
       // v1.30.1: never the locked slot-1 card (the weapon, the Mage's well): a frozen well left the Mage nothing to do.
       s.gear.forEach(function (g, c) { if (!D.locked(s, c) && !D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c])) can.push(c); });
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
+    if (f.hands) handStart(s, f);   // v1.70.0
     if (!f.fixed) s.snapTurn = snap(s);
   }
 
@@ -1971,6 +2009,7 @@
   D.canAct = function (s) {
     var f = s.fight;
     if (!f || s.phase !== 'fight') return false;
+    if (f.hands) return f.hn < 2;   // v1.70.0
     for (var d = 0; d < f.dice.length; d++) {
       if (f.dice[d].on >= 0) continue;
       for (var c = 0; c < s.gear.length; c++) if (!D.why(s, d, c)) return true;
@@ -2218,6 +2257,266 @@
     f.grove = has(s, 'acorn') ? Math.min(D.ACORN_KEEP, s.acorn || 0) : 0;
     f.gdice = 0; f.boost = {}; f.restTo = 0; f.forms = 0; f.owl = false; f.immTo = 0; f.seedN = 0;
   }
+  // ---- v1.70.0 the Magician: two poker hands a turn with 5 d10 (offline-apps-design/magician-build.md) ----
+  // f.hands: a Magician fight. f.dice: the dice of the hand you are making (x.keep: kept, x.magic: a Magic die, x.stuck:
+  // sits out the turn). f.hn: hands played this turn (2 a turn); f.hrr: free re-rolls left in this hand, f.hrrN: re-rolls
+  // made in it (they seed the faces); f.mag: Magic dice set this turn; f.kinds: the hands played this fight (bits, for the
+  // Heavy Wager challenge). Spare re-rolls (the level's, rewards, Lucky Roll, Paid Rolls) are f.rrLeft / f.trr, used after.
+  // Rolls: stream 7 like every die, die index + 10 a hand (hand 2: 10-14), k = 300 + the hand's re-roll number.
+  D.HAND_IDS = ['high', 'pair', 'two', 'three', 'flush', 'straight', 'full', 'four', 'five'];
+  D.HAND_NAME = { high: 'High Card', pair: 'Pair', two: 'Two Pair', three: 'Three of a Kind', flush: 'Flush', straight: 'Straight', full: 'Full House', four: 'Four of a Kind', five: 'Five of a Kind' };
+  // tune: rr free re-rolls a hand; pairX the pair's number x; oddBurn / oddChill an odd pair's status (seeded pick);
+  // pairWeak an even pair's foe Weak; twoSt each pair's status in Two Pair; flushDiv the Flush deals (and an even one
+  // blocks) the sum / this; fullX, fourX, threeX the number x; fourWeak; wager: Heavy Wager's 'half again'.
+  // Each x is a share of a number (0.5: half, round up): highX the top die, highB the low die; pairX the pair, pairB the
+  // lowest other die; twoX both pairs added, twoB the 5th die; threeX; flushX / flushB the sum; straightX the sum; fullX /
+  // fullB the three's number, fullH the pair's number (heal); fourX.
+  D.HAND = { rr: 3, highX: 0.5, highB: 0.5, pairX: 0.5, pairB: 0.5, oddBurn: 2, oddChill: 1, pairWeak: 2, twoX: 0.34, twoB: 0.5, twoSt: 1, threeX: 0.75,
+    flushX: 0.15, flushB: 0.15, flushBurn: 2, flushChill: 1, flushWeak: 2, straightX: 0.25, fullX: 0.75, fullB: 0.75, fullH: 0.5, fourX: 1, fourWeak: 3, wager: 0.5, glove: 2, scarf: 2 };
+  function xOf(m, n) { return n > 0 ? Math.max(1, Math.floor(m * n + 1e-9)) : 0; }
+  // 'half', 'the', '1.5 \u00d7': a share in words.
+  function xWord(m) { return m === 1 ? '' : m === 0.5 ? 'half of ' : m === 0.2 ? 'a fifth of ' : m === 0.34 ? 'a third of ' : m === 0.25 ? 'a quarter of ' : m === 0.75 ? 'three quarters of ' : m === 0.15 ? '15% of ' : m + ' \u00d7 '; }
+  D.xWord = xWord;
+  // Hone (a hand's +, the Magician's gear reward): this much more damage a level (2 levels at most).
+  D.HONE = { high: 1, pair: 1, two: 1, three: 1, flush: 1, straight: 1, full: 1, four: 1 };
+  D.HONE_MAX = 2;
+  D.KPOOL = ['pair', 'two', 'three', 'flush', 'straight', 'full', 'four', 'high', 'herbs'];   // APPEND ONLY (reward draws)
+  D.KRARE = ['three', 'flush', 'straight', 'full', 'four'];
+  D.KBIG = ['three', 'flush', 'straight', 'full', 'four'];   // Heavy Wager's 'Three of a Kind or better'
+  D.KCHAL = ['straight', 'flush', 'full', 'four'];           // Heavy Wager's challenge: all four in one fight
+  D.honeLv = function (s, id) { return Math.min(D.HONE_MAX, (s && s.hone && s.hone[id]) || 0); };
+  // A hand of dice values (4 or 5: stuck dice sit out). magic: a Magic die is in it (Five of a Kind plays as Four).
+  // { id, v: the main number, v2: the 2nd (Two Pair's low pair, Full House's pair), rest: the other dice, odd, sum }.
+  D.handRank = function (vals, magic) {
+    var n = vals.length, c = {}, i, sum = 0;
+    for (i = 0; i < n; i++) { c[vals[i]] = (c[vals[i]] || 0) + 1; sum += vals[i]; }
+    var g = Object.keys(c).map(Number).map(function (v) { return { v: v, c: c[v] }; }).sort(function (a, b) { return b.c - a.c || b.v - a.v; });
+    var rest = function (skip) { return vals.filter(function (v) { return skip.indexOf(v) < 0; }).sort(function (a, b) { return a - b; }); };
+    var o = { id: 'high', v: 0, v2: 0, rest: [], odd: false, sum: sum, n: n };
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (g[0].c === 5) { o.id = magic ? 'four' : 'five'; o.v = g[0].v; return o; }
+    if (g[0].c === 4) { o.id = 'four'; o.v = g[0].v; o.rest = rest([g[0].v]); return o; }
+    if (n === 5 && g[0].c === 3 && g[1].c === 2) { o.id = 'full'; o.v = g[0].v; o.v2 = g[1].v; return o; }
+    if (n === 5 && g.length === 5 && hi - lo === 4) { o.id = 'straight'; return o; }
+    var odd = vals.every(function (v) { return v % 2 === 1; }), even = vals.every(function (v) { return v % 2 === 0; });
+    if (n === 5 && (odd || even)) { o.id = 'flush'; o.odd = odd; return o; }
+    if (g[0].c === 3) { o.id = 'three'; o.v = g[0].v; o.rest = rest([g[0].v]); return o; }
+    if (g[0].c === 2 && g[1] && g[1].c === 2) { o.id = 'two'; o.v = g[0].v; o.v2 = g[1].v; o.rest = rest([g[0].v, g[1].v]); return o; }
+    if (g[0].c === 2) { o.id = 'pair'; o.v = g[0].v; o.odd = g[0].v % 2 === 1; o.rest = rest([g[0].v]); return o; }
+    o.v = hi; o.v2 = lo; return o;
+  };
+  // An odd pair's status (user: 'random Chill or Burn'): seeded by the room, turn and hand, so the preview shows it.
+  function oddPick(s, f, hn, j) { return mix(s.seed, 21, s.floor, s.at, f ? f.turn : 0, hn * 2 + (j || 0)) % 2 ? 'chill' : 'burn'; }
+  // What a hand does: { id, name, hit, blk, heal, burn, chill, weak, pierce, win, muted }. vals: the dice in it.
+  D.handEval = function (s, vals, magic, hn) {
+    var f = s.fight, H = D.HAND, r = D.handRank(vals, magic), id = r.id;
+    var o = { id: id, name: D.HAND_NAME[id], v: r.v, v2: r.v2, hit: 0, blk: 0, heal: 0, burn: 0, chill: 0, weak: 0, pierce: false, win: false, muted: false, n: vals.length };
+    var st = function (kind, n) { if (kind === 'weak') o.weak += n; else if (kind === 'burn') o.burn += n; else o.chill += n; };
+    if (id === 'five') { o.win = true; return o; }
+    if (id === 'high') { o.hit = xOf(H.highX, r.v); o.blk = xOf(H.highB, r.v2); }
+    else if (id === 'pair') {
+      o.hit = xOf(H.pairX, r.v); o.blk = r.rest.length ? xOf(H.pairB, r.rest[0]) : 0;
+      if (r.odd) { var pk = oddPick(s, f, hn, 0); st(pk, pk === 'burn' ? H.oddBurn : H.oddChill); } else st('weak', H.pairWeak);
+    } else if (id === 'two') {
+      o.hit = xOf(H.twoX, r.v + r.v2); o.blk = r.rest.length ? xOf(H.twoB, r.rest[0]) : 0;
+      [r.v, r.v2].forEach(function (v, j) { st(v % 2 ? oddPick(s, f, hn, j) : 'weak', H.twoSt); });
+    } else if (id === 'three') o.hit = xOf(H.threeX, r.v);
+    else if (id === 'flush') {
+      o.hit = xOf(H.flushX, r.sum);
+      if (r.odd) { o.burn = H.flushBurn; o.chill = H.flushChill; } else { o.blk = xOf(H.flushB, r.sum); o.weak = H.flushWeak; }
+    } else if (id === 'straight') { o.hit = xOf(H.straightX, r.sum); o.pierce = true; }
+    else if (id === 'full') { o.hit = xOf(H.fullX, r.v); o.blk = xOf(H.fullB, r.v); o.heal = xOf(H.fullH, r.v2); }
+    else if (id === 'four') { o.hit = xOf(H.fourX, r.v); o.weak = H.fourWeak; }
+    // Hone, the class tree, artifacts, the Hands tree (W), Heavy Wager, Hands-.
+    o.hit += D.honeLv(s, id) * (D.HONE[id] || 0);
+    if (id === 'pair' || id === 'two') o.hit += T(s, 'kPair');
+    if (id === 'straight' || id === 'flush') o.hit += T(s, 'kRun');
+    if (id === 'full' || id === 'four') o.hit += T(s, 'kBig');
+    if (id === 'high') { o.hit += T(s, 'kHigh'); o.blk += T(s, 'kHigh'); }
+    if (id === 'pair' || id === 'two') o.blk += T(s, 'kStage');
+    if ((id === 'high' || id === 'pair') && has(s, 'glove')) o.hit += H.glove;
+    if (id === 'two') o.hit += W(s, 'twoX');
+    if (id === 'high') o.burn += W(s, 'highBurn');
+    if (id === 'three') o.blk += W(s, 'threeBlk');
+    if (id === 'four') o.heal += W(s, 'fourHeal');
+    if ((id === 'pair' || id === 'flush') && !r.odd) o.blk += W(s, 'evenBlk');
+    if (id === 'pair' && !r.odd) o.weak += W(s, 'weakX');
+    if (id === 'pair' && o.burn) o.burn += W(s, 'oddX');
+    if (P(s, 'wager') && D.KBIG.indexOf(id) >= 0) o.hit = Math.floor(o.hit * (1 + H.wager));
+    if (hn === 0 && has(s, 'scarf')) o.blk += H.scarf;
+    if (f && f.mute > 0 && (o.burn || o.chill || o.weak)) { o.burn = o.chill = o.weak = 0; o.muted = true; }
+    return o;
+  };
+  // The hand on the table now: its dice (not stuck) and whether a Magic die is in it.
+  function handVals(f) { var a = []; f.dice.forEach(function (x) { if (!x.stuck) a.push(x.v); }); return a; }
+  function handMagic(f) { return f.dice.some(function (x) { return x.magic && !x.stuck; }); }
+  D.handNow = function (s) { var f = s.fight; return f && f.hands && f.hn < 2 ? D.handEval(s, handVals(f), handMagic(f), f.hn) : null; };
+  // The preview line: 'Pair of 7s: hit 14, block 3, Chill 1'.
+  D.handText = function (o) {
+    if (!o) return '';
+    var nm = o.id === 'pair' || o.id === 'three' || o.id === 'four' ? o.name + ' of ' + o.v + 's' : o.id === 'two' ? 'Two Pair, ' + o.v + 's and ' + o.v2 + 's' : o.id === 'full' ? 'Full House, ' + o.v + 's over ' + o.v2 + 's' : o.name;
+    if (o.win) return nm + ': you win the fight';
+    var p = [];
+    if (o.hit) p.push('hit ' + o.hit + (o.pierce ? ' through Guard' : ''));
+    if (o.blk) p.push('block ' + o.blk);
+    if (o.heal) p.push('heal ' + o.heal);
+    if (o.burn) p.push('Burn ' + o.burn);
+    if (o.chill) p.push('Chill ' + o.chill);
+    if (o.weak) p.push('foe Weak ' + o.weak);
+    return nm + ': ' + (p.length ? p.join(', ') : 'nothing') + (o.muted ? ' (Mute: no Burn, Chill or Weak)' : '');
+  };
+  // The hand rules in a line each (How to play, the glossary).
+  D.handRules = function () {
+    var H = D.HAND, w = xWord, sp = function (m) { return m === 1 ? 'the' : w(m) + 'the'; };
+    return [
+      ['High Card', 'Hit ' + sp(H.highX) + ' highest die, block ' + sp(H.highB) + ' lowest (round down, 1 at least).'],
+      ['Pair (odd)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, Burn ' + H.oddBurn + ' or Chill ' + H.oddChill + ' (the preview shows which).'],
+      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, foe Weak ' + H.pairWeak + '.'],
+      ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; each pair\u2019s status at ' + H.twoSt + '.'],
+      ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number.'],
+      ['Flush (all odd)', 'Hit ' + sp(H.flushX) + ' sum, Burn ' + H.flushBurn + ', Chill ' + H.flushChill + '.'],
+      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum, foe Weak ' + H.flushWeak + '.'],
+      ['Straight', '5 in a row (1\u20135 up to 6\u201310): hit ' + sp(H.straightX) + ' sum, through Guard.'],
+      ['Full House', 'Hit ' + sp(H.fullX) + ' three\u2019s number and block as much, heal ' + sp(H.fullH) + ' pair\u2019s number.'],
+      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number, foe Weak ' + H.fourWeak + '.'],
+      ['Five of a Kind', 'You win the fight at once, bosses too (not with a Magic die).']
+    ];
+  };
+  function kLo(s) { return 1 + W(s, 'kLo'); }
+  D.handLow = kLo;
+  // One hand die: { u: the draw, v: the face } (Loaded: no 1s / 2s; Heavy Dice: 1 higher, 10 stays 10).
+  function kRoll(s, f, hn, i, k) {
+    var u = mix(s.seed, 7, s.floor, s.at, f.turn, i + 10 * hn, k), lo = kLo(s), v = lo + Math.floor(u / 4294967296 * (11 - lo));
+    if (P(s, 'heavy')) v = Math.min(10, v + 1);
+    return { u: u, v: v };
+  }
+  // Roll a hand's n dice (hand 2 keeps the stuck dice of the turn stuck: they sit out both hands).
+  function handDeal(s, f, hn, n) {
+    var old = f.dice || [];
+    f.dice = [];
+    for (var i = 0; i < n; i++) {
+      var x = mkDie(kRoll(s, f, hn, i, 0).v, 10, s);
+      if (hn && old[i] && old[i].stuck) x.stuck = old[i].stuck;
+      f.dice.push(x);
+    }
+  }
+  // Free re-rolls a hand starts with: 3, Worn Chip +1, Warm-Up (the fight's first hand), Second Act (each 2nd hand);
+  // Frozen (the first hand), Heavy Dice and Heavy Wager take 1 each.
+  D.handRR = function (s, f, hn) {
+    var n = D.HAND.rr + (has(s, 'chip') ? 1 : 0) + (hn === 0 && f.turn === 1 ? T(s, 'kFirst') : 0) + (hn === 1 ? T(s, 'kSecond') : 0);   // v1.70.0 Second Act: each 2nd hand
+    var g0 = s.gear && s.gear[0];
+    n -= (hn === 0 && f.frz ? 1 : 0) + (P(s, 'heavy') ? 1 : 0) + (P(s, 'wager') ? 1 : 0) + (hn === 0 && g0 && g0.id === 'hands' && g0.dn ? 1 : 0);   // Hands-: the first hand 1 fewer
+    return Math.max(0, n);
+  };
+  // A hand begins (its first roll is down): its free re-rolls; Chain Roll (the Magician): a 10 gives the hand 1 more
+  // re-roll (P chain a turn at most); a first roll with P chainOnes 1s or more costs 1 health (never below 1).
+  function handStart(s, f) {
+    f.hrr = D.handRR(s, f, f.hn); f.hrrN = 0; f.chainUp = false;
+    if (P(s, 'chain')) {
+      var live = f.dice.filter(function (x) { return !x.stuck; });
+      if (live.some(function (x) { return x.v === 10; }) && (f.chainN || 0) < P(s, 'chain')) { f.hrr++; f.chainN = (f.chainN || 0) + 1; f.chainUp = true; }
+      if (live.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1)) { var oh = Math.max(0, Math.min(1, s.hp - 1)); s.hp -= oh; f.chainHurt = (f.chainHurt || 0) + oh; ouch(s, oh); }
+    }
+  }
+  // Re-rolls you can still make on this hand: free ones, then the fight's spare ones.
+  D.handLeft = function (f) { return f && f.hands ? (f.hrr || 0) + Math.max(0, f.rrLeft || 0) + Math.max(0, f.trr || 0) : 0; };
+  D.cantHandReroll = function (s) {
+    var f = s.fight;
+    if (!f || !f.hands || s.phase !== 'fight') return 'Not a hand.';
+    if (f.hn >= 2) return 'You played both hands this turn.';
+    if (!D.handLeft(f)) return 'No re-rolls left for this hand.';
+    if (!f.dice.some(function (x) { return !x.keep && !x.stuck; })) return 'You keep every die: tap one to roll it again.';
+    return '';
+  };
+  // Re-roll every die you do not keep. Returns [{ d, from, v }] (out.spare: a spare re-roll was used; out.hurt: Paid Rolls) or null.
+  D.handReroll = function (s) {
+    if (D.cantHandReroll(s)) return null;
+    var f = s.fight, spare = false;
+    if (f.hrr > 0) f.hrr--;
+    else if (f.rrLeft > 0) { f.rrLeft--; f.rrN++; spare = true; }
+    else { f.trr--; f.trrN = (f.trrN || 0) + 1; spare = true; }
+    f.hrrN++;
+    var lo = Math.max(kLo(s), P(s, 'heavy') ? 2 : 1, has(s, 'spare') ? D.SPARE_MIN : 1);
+    var out = [];
+    f.dice.forEach(function (x, d) {
+      if (x.keep || x.stuck) return;
+      var r = kRoll(s, f, f.hn, d, 300 + f.hrrN), v = r.v, was = x.v;
+      if (has(s, 'spare')) v = Math.max(v, D.SPARE_MIN);
+      v = restless(s, r.u, 10, was, v, lo);
+      x.v = v; delete x.sly; delete x.flip;
+      out.push({ d: d, from: was, v: v });
+    });
+    if (spare && P(s, 'rrHurt')) { var ph = Math.max(0, Math.min(P(s, 'rrHurt'), s.hp - 1)); s.hp -= ph; ouch(s, ph); out.hurt = ph; }   // Paid Rolls: the spare ones
+    out.spare = spare;
+    return out;
+  };
+  // Keep (or stop keeping) die d for this hand's re-rolls.
+  D.handKeep = function (s, d, on) {
+    var f = s.fight, x = f && f.hands && f.hn < 2 ? f.dice[d] : null;
+    if (!x || x.stuck || x.magic) return false;
+    x.keep = on == null ? !x.keep : !!on;
+    return true;
+  };
+  // Wild (Path B): Magic dice left this turn; '' or why die d cannot be set; set it to v (it is kept).
+  D.magicLeft = function (s) { var f = s.fight; return f && f.hands ? Math.max(0, W(s, 'kWild') - (f.mag || 0)) : 0; };
+  D.cantMagic = function (s, d, v) {
+    var f = s.fight, x = f && f.dice[d];
+    if (!f || !f.hands || s.phase !== 'fight' || !W(s, 'kWild')) return 'Only Hands on the Wild path have a Magic die.';
+    if (f.hn >= 2) return 'You played both hands this turn.';
+    if (!D.magicLeft(s)) return 'Magic die: used this turn.';
+    if (!x) return 'No such die.';
+    if (x.stuck) return 'That die is ' + D.STUCK[x.stuck] + ' this turn.';
+    if (x.magic) return 'That die is a Magic die already.';
+    if (v != null && !(v >= 1 && v <= 10 && v === (v | 0))) return 'Pick a number from 1 to 10.';
+    return '';
+  };
+  D.magic = function (s, d, v) {
+    if (v == null || D.cantMagic(s, d, v)) return false;
+    var f = s.fight, x = f.dice[d];
+    x.v = v; x.magic = true; x.keep = true; f.mag = (f.mag || 0) + 1;
+    return true;
+  };
+  // Play the hand on the table. Returns { ok, ev, hand } and may end the fight (Five of a Kind wins it at once).
+  // Traits read the hand: Nettle Skin (the first a turn), Dull (a 1 in it: the hit 1 less), Odd or Even (odd turns: block 1
+  // less; even turns: the hit 1 less), Spiked (a 10 in a hand that hits: 1 health). Then hit, block, statuses, heal.
+  D.playHand = function (s) {
+    var f = s.fight;
+    if (!f || !f.hands || s.phase !== 'fight' || f.hn >= 2) return { ok: false, msg: 'No hand to play.' };
+    var vals = handVals(f), o = D.handEval(s, vals, handMagic(f), f.hn), ev = [{ k: 'hand', id: o.id, name: D.handText(o) }];
+    f.dice.forEach(function (x) { x.on = 0; });
+    f.hn++;
+    f.kinds = (f.kinds || 0) | (1 << D.HAND_IDS.indexOf(o.id));
+    if (s.ach) { var kc = D.KCHAL.filter(function (id) { return f.kinds & (1 << D.HAND_IDS.indexOf(id)); }).length; s.ach.hands = Math.max(s.ach.hands || 0, kc); }
+    if (o.win) {
+      f.fiveWin = true; var w5 = f.hp; f.hp = 0;
+      ev.push({ k: 'five', n: w5 });
+      winFight(s, ev);
+      return { ok: true, ev: ev, hand: o };
+    }
+    mirrorSkin(s, f, ev);
+    cornered(s, f);
+    f.bst = null; f.gx = false;
+    f.cutA = tr(f, 'dull') && vals.indexOf(1) >= 0 ? 1 : 0;
+    f.cutD = tr(f, 'oddeven') && f.turn % 2 === 0 ? 1 : 0;
+    f.cutB = tr(f, 'oddeven') && f.turn % 2 === 1 ? 1 : 0;
+    if (o.hit > 0) {
+      var dn = o.pierce ? pierceFoe(f, o.hit) : hitFoe(f, o.hit);
+      ev.push({ k: 'dmg', n: dn, pierce: o.pierce });
+      if (vals.indexOf(10) >= 0 && tr(f, 'spiked')) traitHurt(s, 1, 'spiked', ev);
+      if (dn >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1), why: 'wolf' });
+      if (f.hp <= 0) { winFight(s, ev); return { ok: true, ev: ev, hand: o }; }
+    }
+    f.cutA = 0; f.cutD = 0;
+    if (o.blk > 0) ev.push({ k: 'block', n: addBlock(s, f, o.blk), total: f.pBlock });
+    f.cutB = 0;
+    if (o.burn) arrowBurn(f, o.burn, ev);
+    if (o.chill) ev.push({ k: 'chill', n: addChill(s, f, o.chill), total: f.chill });
+    if (o.weak) weakFoe(f, o.weak, ev);
+    if (o.heal) ev.push({ k: 'heal', n: heal(s, o.heal) });
+    afterHits(s, f, ev);
+    if (s.phase === 'fight' && f.hn < 2) { handDeal(s, f, f.hn, f.dice.length); handStart(s, f); ev.push({ k: 'nexthand' }); }
+    return { ok: true, ev: ev, hand: o };
+  };
   D.place = function (s, d, c) {
     var why = D.why(s, d, c);
     if (why) return { ok: false, msg: why };
@@ -3003,7 +3302,7 @@
   function winFight(s, ev) {
     var f = s.fight, boss = !!FOES[f.foe].boss, kind = boss ? 'boss' : f.elite ? 'elite' : 'fight';
     // Level 5: a boss gets up once more at half health and angrier.
-    if (boss && !f.fixed && L(s) >= 5 && !f.phase2) {
+    if (boss && !f.fixed && L(s) >= 5 && !f.phase2 && !f.fiveWin) {
       f.phase2 = true;
       f.hp = Math.ceil(f.max * D.PHASE2.hp);
       f.turnHp = f.hp;
@@ -3065,8 +3364,9 @@
     s.offer = offer(s, kind);
     // v1.47.0 Rope Bridge: more gear picks, drawn on the event stream after the code's own draws (a card you hold: skipped).
     if (f.morePick) {
-      var mr = stream(mix(s.seed, 17, s.floor, s.at, 2)), mpool = classPool(s).filter(function (id) { return !s.offer.some(function (o) { return o.id === id; }); });
+      var mr = stream(mix(s.seed, 17, s.floor, s.at, 2)), mpool = s.cls === 'magician' ? honeCan(s) : classPool(s).filter(function (id) { return !s.offer.some(function (o) { return o.id === id; }); });
       for (var mk = 0; mk < f.morePick && mpool.length; mk++) s.offer.push({ t: 'gear', id: mpool.splice(Math.floor(mr() * mpool.length), 1)[0], up: kind === 'elite', more: true });
+      if (s.cls === 'magician') s.offer = s.offer.map(function (o) { return o.t === 'gear' ? { t: 'hone', id: o.id, n: 1, more: true } : o; });
     }
   }
   // ---- quests (v1.39.0): gear + weapon combos that pay off once a run. Data only; a new quest is a row here. ----
@@ -3146,7 +3446,7 @@
   // Cards with no hit, block, mana or heal number of their own that Deep can reach (Deep does nothing on them).
   D.NUMLESS = ['cleaver', 'coin', 'stone', 'net', 'mark', 'smoke', 'dodge', 'trap', 'taunt', 'quiver', 'nock', 'unbreak', 'split', 'torch',
     'hex', 'mirror', 'chill', 'echo', 'ward', 'flame', 'fan', 'focus', 'sigil'];
-  D.notchOn = function (s) { return (s.rules || 1) >= 3 && !s.tut; };
+  D.notchOn = function (s) { return (s.rules || 1) >= 3 && !s.tut && s.cls !== 'magician'; };   // v1.70.0: the Magician has no cards
   D.notchLine = function (id) { var n = D.NOTCHES[id]; return (n.tw ? 'Twisted notch ' : 'Notch ') + n.name + ': ' + n.text.charAt(0).toLowerCase() + n.text.slice(1); };
   // '' if notch id fits card c, else why not.
   D.notchWhy = function (s, c, id) {
@@ -3510,7 +3810,7 @@
     load:   { kind: 'strong', name: 'Laden Pack', icon: 'dice', key: 'small', up: '+1 die (6 at most).', down: 'Foes have 10% more health.' },
     blood:  { kind: 'strong', name: 'Grim Purse', icon: 'gold', up: 'Battles give double gold.', down: 'Camp sleep heals half.' },
     road:   { kind: 'strong', name: 'Bold Detour', icon: 'skull', up: 'Each elite you beat also gives an artifact.', down: 'One more elite on this floor, and elites hit 1 harder.' },
-    flip:   { kind: 'odd', name: 'Flip Coin', icon: 'coin', up: 'Turn one die over (7 minus it; a d4: 5 minus it). Then it rests 1 turn.', down: '' },
+    flip:   { kind: 'odd', name: 'Flip Coin', icon: 'coin', up: 'Turn one die over (7 minus it; a d4: 5 minus it; a d10: 11 minus it). Then it rests 1 turn.', down: '' },
     bloom:  { kind: 'odd', name: 'Slow Bloom', icon: 'up', floors: [2], up: 'At the next boss your weapon goes up 2 more steps.', down: 'Now your weapon goes 1 step down (- stays -).' },
     thin:   { kind: 'odd', name: 'Thin Pack', icon: 'quiver', up: 'Your starting weapon gets a free notch now.', down: 'You carry 5 cards at most, not 6.' },
     fog:    { kind: 'odd', name: 'Fog Path', icon: 'smoke', up: '+1 key, and this floor\u2019s first chest needs no key.', down: 'This floor\u2019s rooms show as ? until you stand next to them.' }
@@ -3519,13 +3819,13 @@
   function G(s, id) { return !!(s && s.gifts && s.gifts.indexOf(id) >= 0); }
   D.hasGift = G;
   // The gift's upside text for this run (Spare Throw at level 5: re-rolls are off there, so it gives a die).
-  D.giftUp = function (s, id) { var g = D.GIFTS[id]; return g.up5 && L(s) >= 5 ? g.up5 : g.up; };
+  D.giftUp = function (s, id) { var g = D.GIFTS[id]; return g.up5 && L(s) >= 5 && s.cls !== 'magician' ? g.up5 : g.up; };
   D.giftsOn = function (s) { return !!s && !s.tut && !!T(s, 'gifts'); };
   // The 3 gifts offered at the start of this floor (ids), or [] for none.
   D.giftDraw = function (s) {
     if (!D.giftsOn(s) || D.GIFT_FLOORS.indexOf(s.floor) < 0) return [];
     var r = stream(mix(s.seed, 18, s.floor)), out = [];
-    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)); };
+    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load'); };   // v1.70.0: Laden Pack's die is no use to the Magician
     var pick = function (kinds) {
       var a = D.GIFT_IDS.filter(function (id) { return kinds.indexOf(D.GIFTS[id].kind) >= 0 && ok(id); });
       var x = r();
@@ -3604,7 +3904,8 @@
   function roadArt(s) {
     if (s.arts.length >= D.MAX_ARTS) return null;
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', r3 = (s.rules || 1) >= 3;
-    var pool = (dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).filter(function (id) {
+    var mgc = s.cls === 'magician';
+    var pool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).filter(function (id) {
       return !D.artDud(s, id);
     });
     return pool.length ? pool[Math.floor(stream(mix(s.seed, 19, s.floor, s.at))() * pool.length)] : null;
@@ -3620,8 +3921,9 @@
   function offer(s, kind) {
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', rare = kind === 'elite' || kind === 'chest';
-    var pool = (arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
-    var r3 = (s.rules || 1) >= 3, apool = (dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
+    var mgc = s.cls === 'magician';
+    var pool = (mgc ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
+    var r3 = (s.rules || 1) >= 3, apool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
@@ -3643,6 +3945,7 @@
       // v1.35.0: Herbs is a potion now. Its old card draw (same draws, same order) is Herbs+ (3 uses a floor), or +5 health once you have it.
       if (o.t === 'gear' && o.id === 'herbs') return s.herbUp ? { t: 'heart' } : { t: 'herbsup' };
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
+      if ((o.t === 'die' || o.t === 'die4') && mgc) return !has(s, 'chip') && s.arts.length < D.MAX_ARTS ? { t: 'art', id: 'chip' } : { t: 'heart' };   // v1.70.0: always 5 dice
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
@@ -3651,6 +3954,8 @@
         return dud ? { t: 'heart' } : o;
       }
       if (o.t !== 'gear') return o;
+      // v1.70.0 the Magician: a gear pick hones a hand (rare: twice); a hand at ++ shows as +5 health.
+      if (mgc) { var hl = D.honeLv(s, o.id); return hl >= D.HONE_MAX ? { t: 'heart' } : { t: 'hone', id: o.id, n: Math.min(o.up ? 2 : 1, D.HONE_MAX - hl), more: o.more }; }
       var have = indexOfGear(s, o.id);
       if (have < 0) return o;
       return s.gear[have].up || CARDS[o.id].quest ? { t: 'heart' } : { t: 'up', id: o.id };   // v1.39.0: a quest item has no +
@@ -3663,6 +3968,12 @@
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
+    if (s.cls === 'magician') {   // v1.70.0: hone a hand for gold (two hands, seeded), not a card upgrade
+      var kr = stream(mix(s.seed, 4, s.floor, s.at)), kc = honeCan(s), kcost = D.upCost(s);
+      while (kc.length && out.length < 3) out.push({ t: 'hone', id: kc.splice(Math.floor(kr() * kc.length), 1)[0], n: 1, cost: kcost });
+      if (s.gold < kcost || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
+      return out;
+    }
     // Two of your cards that are not upgraded yet, picked by the seed in card order.
     // v1.25.0: the locked weapon is never offered (bosses upgrade it). It stays in the draw, as it was
     // in v1.24 before you upgrade it, so the draws are the same; a draw that picks it is skipped and the
@@ -3722,6 +4033,10 @@
       else t = D.cardText({ id: o.id, up: true }) + '.';
       return { kind: o.cost ? 'Upgrade \u00b7 ' + o.cost + ' gold' : 'Upgrade', name: c.name + '+', text: t, icon: c.icon };
     }
+    if (o.t === 'hone') {
+      var hl0 = s ? D.honeLv(s, o.id) : 0, hl1 = Math.min(D.HONE_MAX, hl0 + (o.n || 1));
+      return { kind: o.cost ? 'Hone \u00b7 ' + o.cost + ' gold' : o.n === 2 ? 'Rare hone' : 'Hone a hand', name: D.HAND_NAME[o.id] + (hl1 === 2 ? '++' : '+'), text: D.HAND_NAME[o.id] + ' deals ' + (hl1 * D.HONE[o.id]) + ' more' + (hl0 ? ' (now ' + (hl0 * D.HONE[o.id]) + ')' : '') + '.', icon: 'hands' };
+    }
     if (o.t === 'art') return { kind: 'Artifact', name: ARTS[o.id].name, text: ARTS[o.id].text + ' No gear slot.', icon: 'art-' + o.id };
     if (o.t === 'notch') return { kind: o.cost ? 'Notch \u00b7 ' + o.cost + ' gold' : 'Notch', name: 'Notch a card', text: 'Cut a lasting notch into one card: pick from ' + (o.cost ? '2' : '3 (one twisted: 2 upsides, 1 downside)') + '. ' + (s ? D.notchLeft(s) : D.NOTCH_MAX) + ' of ' + D.NOTCH_MAX + ' left this run.', icon: 'notch' };
     if (o.t === 'reroll') return { kind: 'Dice', name: '+1 re-roll', text: 'One more re-roll in every fight.', icon: 'reroll' };
@@ -3764,7 +4079,8 @@
         s.gear.push({ id: o.id, up: !!o.up });
         s.order = D.gearOrder(s);   // the new card goes last
         D.questCheck(s);   // v1.39.0: a quest item dropped fails its quest; one taken starts it
-      } else if (o.t === 'up') { var k = indexOfGear(s, o.id); if (k >= 0) s.gear[k].up = true; if (o.cost) s.gold -= o.cost; }
+      } else if (o.t === 'hone') { s.hone = s.hone || {}; s.hone[o.id] = Math.min(D.HONE_MAX, D.honeLv(s, o.id) + (o.n || 1)); if (o.cost) s.gold -= o.cost; }   // v1.70.0
+      else if (o.t === 'up') { var k = indexOfGear(s, o.id); if (k >= 0) s.gear[k].up = true; if (o.cost) s.gold -= o.cost; }
       else if (o.t === 'reroll') s.rerolls = Math.min(D.MAX_REROLLS, s.rerolls + 1);
       else if (o.t === 'art') { if (s.arts.length >= D.MAX_ARTS) return false; s.arts.push(o.id); if (o.id === 'keyring') s.keys += 2; if (o.id === 'pebble') D.addDie(s, 4); }
       else if (o.t === 'heart') { s.maxHp += 5; heal(s, 5); }
@@ -3888,6 +4204,7 @@
     if (o.nx != null && (typeof o.nx !== 'object' || Array.isArray(o.nx))) o.nx = null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
     if (!D.LEVELS[o.level] || D.levelOf(o.code) !== o.level) return null;
+    if (o.hone != null && (typeof o.hone !== 'object' || Array.isArray(o.hone))) o.hone = {};   // v1.70.0 the Magician's honed hands
     o.arts = o.arts.filter(function (x) { return x !== 'hilt'; });   // v1.39.0: the Heavy Hilt curse is gone
     for (var a = 0; a < o.arts.length; a++) if (!ARTS[o.arts[a]]) return null;
     for (var i = 0; i < o.gear.length; i++) if (!CARDS[o.gear[i].id]) return null;

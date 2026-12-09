@@ -8,7 +8,7 @@ const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
 const LETTER = { sword: 'SN', dual: 'DN', long: 'LN', fire: 'FN', short: 'ASN', longbow: 'ALN', cross: 'AXN', acid: 'AAN',
-  oak: 'MO', firestaff: 'MF', rune: 'MR', storm: 'MS', tower: 'GT', spiked: 'GS', mace: 'GM', bash: 'GB' };
+  oak: 'MO', firestaff: 'MF', rune: 'MR', storm: 'MS', tower: 'GT', spiked: 'GS', mace: 'GM', bash: 'GB', hands: 'K' };
 const ids = (f) => M.NODES.filter(f).map((n) => n.id);
 // A branch path: its tier-1 nodes, one pick (x: the first of the pair, y: the second), the capstone.
 function branch(tree, br, pick) {

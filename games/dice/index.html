@@ -141,6 +141,12 @@
       <symbol id="i-mana" viewBox="0 0 24 24"><path d="M12 3l6 9-6 9-6-9z"/></symbol>
       <!-- v1.28.0 Guardian -->
       <!-- v1.58.0 Druid: class, beasts, kit and pool cards (simple line icons, 24 px grid). -->
+      <!-- v1.70.0 Magician: a top hat; Hands: two dice; Worn Chip, Felt Glove, Silk Scarf. -->
+      <symbol id="i-cls-magician" viewBox="0 0 24 24"><path d="M7 16V5h10v11M4 16h16v3H4zM7 12h10"/></symbol>
+      <symbol id="i-hands" viewBox="0 0 24 24"><rect x="3" y="8" width="10" height="10" rx="2"/><rect x="11" y="4" width="10" height="10" rx="2"/><path d="M8 13h.01M16 9h.01" stroke-width="3"/></symbol>
+      <symbol id="i-art-chip" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></symbol>
+      <symbol id="i-art-glove" viewBox="0 0 24 24"><path d="M7 21v-9l-2-3 1-1 3 3V4h2v6V3h2v7V4h2v7l1-3h2l-1 6-2 7z"/></symbol>
+      <symbol id="i-art-scarf" viewBox="0 0 24 24"><path d="M4 6c5 3 11 3 16 0M6 8l-2 12 4-3 2 3 1-11"/></symbol>
       <symbol id="i-cls-druid" viewBox="0 0 24 24"><path d="M12 21V11M12 11c-4 0-7-3-7-7 4 0 7 3 7 7zM12 14c4 0 7-3 7-7-4 0-7 3-7 7z"/></symbol>
       <symbol id="i-bear" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="6.5" r="2.5"/><path d="M5 13a7 7 0 0 1 14 0v2a7 6 0 0 1-14 0z"/><path d="M10 15h4M12 15v2"/></symbol>
       <symbol id="i-wolfb" viewBox="0 0 24 24"><path d="M4 4l4 5h8l4-5v9l-8 8-8-8z"/><path d="M9 13h.01M15 13h.01M11 17h2" stroke-width="2.5"/></symbol>
@@ -317,6 +323,21 @@
       </div>
       <div class="gear" id="gear" aria-label="Your gear"></div>
       <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
+      <!-- v1.70.0 the Magician: the hand you are making (5 d10: tap to keep), its preview, Re-roll / Magic / Play hand. -->
+      <div class="khand" id="hand" hidden>
+        <div class="khead"><b id="hand-n">Hand 1 of 2</b><span id="hand-rr"></span></div>
+        <div class="kdice" id="hand-dice" role="group" aria-label="Your hand: tap a die to keep it"></div>
+        <div class="kpick" id="hand-pick" role="group" aria-label="Magic die: pick its number" hidden></div>
+        <p class="kpv" id="hand-pv" aria-live="polite"></p>
+        <div class="kbtns">
+          <button class="btn reroll" id="hand-reroll" type="button">Re-roll</button>
+          <button class="btn" id="hand-magic" type="button" hidden>Magic</button>
+          <button class="btn" id="hand-sly" type="button" hidden>Sly</button>
+          <button class="btn" id="hand-flip" type="button" hidden>Flip</button>
+          <button class="btn primary" id="hand-play" type="button">Play hand</button>
+          <button class="btn" id="hand-end" type="button">End turn</button>
+        </div>
+      </div>
       <div class="trayrow" id="trayrow">
         <div class="tray" id="tray" aria-label="Your dice"></div>
         <div class="tray-btns">
@@ -783,6 +804,20 @@
           </tbody>
         </table>
         <p class="muted"><b>Druid artifacts.</b> Pocket Acorn (the Druid&rsquo;s own): up to 4 Grove pips carry on to the next fight. Moult Charm: while the Grove rests, block 1 at the start of each turn. Rain Bowl: when the Grove opens again, heal 2. Pact: <b>Feral Oath</b>, each transform heals 3, but the Grove needs 16.</p>
+        </section>
+        <section class="howto-cls" data-class="magician" aria-labelledby="howto-magician" hidden>
+        <h3 class="howto-h" id="howto-magician">The Magician</h3>
+        <p class="muted">15 health, 5 dice of 1&ndash;10, and no gear: no cards at all. Opens after a run won as the Druid. A code with the Magician in it plays the Magician: RK-48213 (K, no other letter).</p>
+        <p class="muted" id="howto-hand"><b>Two hands a turn.</b> Each hand: roll 5 dice, tap the ones to keep, and roll the rest again, up to 3 times. Then Play hand: it does what the table says. The 2nd hand rolls fresh. Then End turn. Past those 3, a roll again uses a spare one: the level&rsquo;s re-rolls a fight, +1 re-roll rewards, Lucky Roll, Paid Rolls.</p>
+        <p class="muted">A hand counts as the best one its dice make, in the table&rsquo;s order (a Flush that is also a Pair plays the Flush). A Straight is 5 in a row (1&ndash;5 up to 6&ndash;10, no wrap). A Flush is all odd or all even.</p>
+        <table class="utable" aria-label="Magician hands">
+          <thead><tr><th>Hand</th><th>Does</th></tr></thead>
+          <tbody id="howto-hands"></tbody>
+        </table>
+        <p class="muted"><b>Your Hands.</b> They start at - (the first hand each turn gets 2 re-rolls), become plain after the floor 1 boss, and at the floor 2 boss you pick a path (+): <b>Loaded</b>, your dice never roll a 1 (++: 1 or 2), or <b>Wild</b>, once a turn tap Magic and set one die to any number (++: twice a turn). A Five of a Kind with a Magic die plays as Four of a Kind.</p>
+        <p class="muted"><b>Rewards.</b> A gear pick is <b>Hone a hand</b>: that hand deals 1 more (+), then 2 more (++). An elite&rsquo;s rare pick hones twice. Camps hone a hand for gold. A hand at ++ shows as +5 health; a Big or Small Die shows Worn Chip (or +5 health).</p>
+        <p class="muted"><b>What hits your hands.</b> Weak: hits 1 less. Clumsy: block 1 less. Frozen: your first hand gets 1 re-roll fewer. Mute: your hands put no Burn, Chill or Weak on the foe. Hex, Dice Thief, Sticky, Doubles: a die sits out both hands (4 dice: no Straight, Flush, Full House or Five of a Kind). A Straight goes through Guard; every other hand hits the foe&rsquo;s block first.</p>
+        <p class="muted"><b>Magician artifacts.</b> Worn Chip (the Magician&rsquo;s own): each hand gets 1 more re-roll. Felt Glove: High Card and Pair deal 2 more. Silk Scarf: your first hand each turn also blocks 2. Brace, Pebble Pouch and Early Die do nothing for it. No quests, no notches. Its pact is <b>Heavy Wager</b>.</p>
         </section>
         <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is 1 less. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health. <b>Mute</b> (new runs from v1.26.0, a dashed chip): for one turn the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed last turn is kept), the Mage’s well gives half mana (round up: a 1 still gives 1), and the Guardian gets and spends no Grudge. Some foes on floors 2 and 3 can Mute you, and so can every elite’s first hit.</p>
