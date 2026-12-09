@@ -510,7 +510,8 @@
     // v1.61.0 (issue #14): Long Toss throws harder (was: foe Weak 1, which the throw's dodge made useless).
     long: { A: { name: 'Long Toss', up: { fx: { pthrow: 3 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 9, dodge all hits, back in 4 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 10, dodge all hits, back in 4 turns' } },
             B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' } } },
-    fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Burn half of {v}, round up; past 5, hits instead' } },
+    // v1.69.0: Wide Flame's + is the need (any die, not even only), so its text says so (it read like the base card).
+    fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Any die, burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Any die, burn half of {v}, round up; past 5, hits instead' } },
             B: { name: 'Singe Cut', up: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 1; past 5, hits instead' }, up2: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 2; past 5, hits instead' } } },
     // Archer, Mage, Guardian: each path is a new way to use dice or a new effect.
     short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 5 }, text: 'Deal {v}, twice a turn. Takes a 6 too: it spills, 2 hits of 3' }, up2: { need: [1, 6], fx: { bounceUp: 1 }, text: 'Deal {v}, twice a turn. A 5 or 6 spills: 2 hits of half, round up' } },
@@ -530,7 +531,7 @@
     storm: { A: { name: 'Echo Jolt', up: { fx: { echo: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half. Blood Price' }, up2: { fx: { echoUp: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half, round up. Blood Price' } },
              B: { name: 'Blood Static', up: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 1. Blood Price' }, up2: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 2. Blood Price' } } },
     tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 3' } },
-             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' } } },
+             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +2' } } },   // v1.69.0: ++ said +1 (gthorn 1 + 1)
     spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Block 1, Thorns {v}+1. Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Block 1, Thorns {v}+1. Thorns past the cap: half of them (round up) become block and Grudge' } },
               B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 3 }, text: 'Block 1, Thorns {v}+1. A 1 blocks 3 instead (no Thorns)' }, up2: { fx: { brace: 1 }, text: 'Block 1, Thorns {v}+1. A 1 or 2 blocks 3 instead (no Thorns)' } } },
     mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 4 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 4 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.5. Heal 1 for each 3 Grudge it spends' } },
@@ -857,6 +858,14 @@
   function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
   D.has = has;
+  // v1.69.0: an artifact that would do nothing in this run (every reward and Bold Detour ask here): one you hold, the
+  // Pebble at the dice cap, the Lantern with no Torch in your gear (the Fire Sword's kit has the Ember Fan, which takes
+  // any die already; a Torch a quest used up), Wolf Tooth for a weapon that deals nothing (Mage, Druid, a Guardian
+  // without the Grudge Mace or Shove Shield), the Oiled Edge for a Guardian.
+  D.artDud = function (s, id) {
+    return has(s, id) || (id === 'pebble' && s.dice >= D.MAX_DICE) || (id === 'lantern' && !s.gear.some(function (g) { return g.id === 'torch'; })) ||
+      (id === 'wolf' && (s.cls === 'mage' || s.cls === 'druid')) || (s.cls === 'guardian' && gDud(id, s));
+  };
   // What a card takes now (the Lantern lowers the Torch by one).
   D.needOf = function (s, c) {
     var g = s.gear[c], n = cardOf(g, s).need;   // v1.32.0: s for the trees (weapon tree, Big Shield)
@@ -3501,7 +3510,7 @@
     load:   { kind: 'strong', name: 'Laden Pack', icon: 'dice', key: 'small', up: '+1 die (6 at most).', down: 'Foes have 10% more health.' },
     blood:  { kind: 'strong', name: 'Grim Purse', icon: 'gold', up: 'Battles give double gold.', down: 'Camp sleep heals half.' },
     road:   { kind: 'strong', name: 'Bold Detour', icon: 'skull', up: 'Each elite you beat also gives an artifact.', down: 'One more elite on this floor, and elites hit 1 harder.' },
-    flip:   { kind: 'odd', name: 'Flip Coin', icon: 'coin', up: 'Once a turn, turn one die over (7 minus it; a d4: 5 minus it).', down: '' },
+    flip:   { kind: 'odd', name: 'Flip Coin', icon: 'coin', up: 'Turn one die over (7 minus it; a d4: 5 minus it). Then it rests 1 turn.', down: '' },
     bloom:  { kind: 'odd', name: 'Slow Bloom', icon: 'up', floors: [2], up: 'At the next boss your weapon goes up 2 more steps.', down: 'Now your weapon goes 1 step down (- stays -).' },
     thin:   { kind: 'odd', name: 'Thin Pack', icon: 'quiver', up: 'Your starting weapon gets a free notch now.', down: 'You carry 5 cards at most, not 6.' },
     fog:    { kind: 'odd', name: 'Fog Path', icon: 'smoke', up: '+1 key, and this floor\u2019s first chest needs no key.', down: 'This floor\u2019s rooms show as ? until you stand next to them.' }
@@ -3567,11 +3576,14 @@
     if (n === m.boss || n === s.at || s.path[s.floor - 1].indexOf(n) >= 0) return false;
     return (s.at < 0 ? [0] : D.next(m, s.at)).indexOf(n) < 0;
   };
-  // Flip Coin: once a turn, one unused die turns over (sides + 1 minus it). '' or why die d cannot.
+  // Flip Coin: one unused die turns over (sides + 1 minus it), then the coin rests D.FLIP_REST turns (v1.69.0; was once a
+  // turn: every turn's best die was too strong). '' or why die d cannot.
+  D.FLIP_REST = 1;
   D.cantFlip = function (s, d) {
     var f = s.fight, x = f && f.dice[d];
     if (!f || s.phase !== 'fight' || !G(s, 'flip')) return 'You have no Flip Coin.';
     if (f.flipT === f.turn) return 'Flip Coin: used this turn.';
+    if (f.flipT != null && f.turn - f.flipT <= D.FLIP_REST) return 'Flip Coin rests this turn. It is back next turn.';
     if (!x) return 'No such die.';
     if (x.on >= 0) return 'That die is used.';
     if (x.stuck) return 'That die is ' + D.STUCK[x.stuck] + ' this turn.';
@@ -3593,10 +3605,11 @@
     if (s.arts.length >= D.MAX_ARTS) return null;
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', r3 = (s.rules || 1) >= 3;
     var pool = (dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).filter(function (id) {
-      return !has(s, id) && !(id === 'pebble' && s.dice >= D.MAX_DICE) && !(id === 'lantern' && arch) && !(id === 'wolf' && mage) && !(grd && gDud(id, s)) && !(dru && id === 'wolf');
+      return !D.artDud(s, id);
     });
     return pool.length ? pool[Math.floor(stream(mix(s.seed, 19, s.floor, s.at))() * pool.length)] : null;
   }
+  D._roadArt = roadArt;   // v1.69.0: for tests
   // The run's gifts for the info lists: [{ id, g, up, down }].
   D.giftList = function (s) { return (s.gifts || []).filter(function (id) { return !!D.GIFTS[id]; }).map(function (id) { var g = D.GIFTS[id]; return { id: id, g: g, up: D.giftUp(s, id), down: g.down }; }); };
 
@@ -3633,7 +3646,7 @@
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
-        var dud = has(s, o.id) || (o.id === 'pebble' && s.dice >= D.MAX_DICE) || (o.id === 'lantern' && arch) || (o.id === 'wolf' && mage) || (grd && gDud(o.id, s)) || (dru && o.id === 'wolf'), ca = D.CLASS_ART[s.cls];
+        var dud = D.artDud(s, o.id), ca = D.CLASS_ART[s.cls];   // v1.69.0: one rule (was a list here and in roadArt)
         if (dud && ca && (s.rules || 1) >= 2 && !has(s, ca)) return { t: 'art', id: ca };   // v1.25.0 class artifact
         return dud ? { t: 'heart' } : o;
       }

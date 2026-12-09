@@ -18,6 +18,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+      <symbol id="i-short" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
       <symbol id="i-sword" viewBox="0 0 24 24"><path d="M20 4 9.5 14.5M20 4h-4.5M20 4v4.5M6.5 12.5l5 5M4 20l3.5-3.5"/></symbol>
@@ -230,6 +231,7 @@
       </div>
       <div class="right">
         <div class="stat"><small id="st-k">Floor</small><span class="big" id="st-v"></span></div>
+        <button id="st-short" class="btn stshort" type="button" aria-pressed="false" aria-label="Short text" title="Short text"><svg class="ic" fill="none" stroke="currentColor"><use href="#i-short"/></svg></button>
         <button id="pause" class="btn pause" type="button" aria-label="Pause" title="Pause (P)"><svg class="ic" fill="none" stroke="currentColor" stroke-linecap="round"><use href="#i-pause"/></svg></button>
         <button id="skip" class="btn" type="button" hidden>Skip</button>
       </div>
@@ -290,9 +292,9 @@
     <!-- 3. Fight -->
     <section class="screen no-zoom" id="fight" aria-label="Fight">
       <div class="foe">
-        <svg class="art" id="foe-art" viewBox="0 0 100 100" role="img"></svg>
+        <div class="foe-pic"><svg class="art" id="foe-art" viewBox="0 0 100 100" role="img"></svg><small id="foe-where"></small></div>
         <div>
-          <h2><span id="foe-name"></span> <span class="foe-marks" id="foe-marks"></span> <small id="foe-where"></small></h2>
+          <h2><span id="foe-name"></span> <span class="foe-marks" id="foe-marks"></span></h2>
           <p class="foe-tip" id="foe-tip" hidden></p>
           <div class="hp" id="foe-hpbox"><i class="lag" id="foe-lag"></i><b id="foe-hpbar"></b><span class="cut" id="foe-cut"></span></div>
           <div class="hpline"><span>Health <span id="foe-fx"></span></span><span id="foe-hp"></span></div>
@@ -309,8 +311,10 @@
         <span class="chip pencil" id="me-block"><svg fill="none" stroke="currentColor" stroke-width="2"><use id="me-block-ic" href="#i-shield"/></svg><span id="me-block-n">Block 0</span></span>
         <button type="button" class="chip herb" id="me-herb" data-herb="1" hidden></button>
       </div>
-      <div class="arts" id="me-arts" aria-label="Your artifacts"></div>
-      <div class="gifts" id="me-gifts" aria-label="Your Trail Gifts"></div>
+      <div class="belt" id="me-belt">
+        <div class="arts" id="me-arts" aria-label="Your artifacts"></div>
+        <div class="gifts" id="me-gifts" aria-label="Your Trail Gifts"></div>
+      </div>
       <div class="gear" id="gear" aria-label="Your gear"></div>
       <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
       <div class="trayrow" id="trayrow">
@@ -364,7 +368,7 @@
       <button class="btn wide primary" id="gs-done" type="button">Done</button>
     </section>
 
-    <!-- 4c. Hero tree (v1.29.0): from the cover. Pips buy nodes; Respec gives every Pip back. -->
+    <!-- 4c. Hero tree (v1.29.0): from the cover. Pips buy nodes; Respec gives the tab's Pips back, Reset all trees every Pip (v1.69.0). -->
     <section class="screen no-zoom" id="tree" aria-labelledby="tr-h">
       <h2 class="rule-h"><span id="tr-h">Hero tree</span> <small id="tr-pips"></small></h2>
       <p class="note" id="tr-note"></p>
@@ -383,9 +387,10 @@
       <div class="trgrid" id="tr-grid" role="tabpanel" aria-labelledby="tr-h"></div>
       <p class="sr-only" id="tr-live" role="status" aria-live="polite"></p>
       <div class="row2">
-        <button class="btn" id="tr-respec" type="button">Respec: all Pips back</button>
+        <button class="btn" id="tr-respec" type="button">Respec</button>
         <button class="btn primary" id="tr-done" type="button">Done</button>
       </div>
+      <button class="btn wide ghost" id="tr-reset" type="button">Reset all trees</button>
     </section>
 
     <div class="tsheet-back" id="tsh-back" hidden></div>
@@ -801,7 +806,7 @@
         </table>
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 3 fights won on floor 1, 4 on floors 2 and 3. You roll 4 dice at every level.</p>
         <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its well: RMF-48213 is the Fire Well. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
-        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Then +1 Pip for each 20 gold won and still left at the end (v1.39.0; 47 gold won: 2 Pips; not times the level). Start gold (Coin Purse) does not count, and a run with no battle fought earns no Pips (v1.65.1). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. <b>Weapon trees</b> (v1.32.0): each class tab has a row of 5 small tabs, the class tree and one tree for each of its 4 weapons. A weapon tree opens once you have used that weapon in a run, and its boxes only help runs with that weapon. Class and weapon trees have 2 branches. In each branch, the two middle boxes are a pick: buy one and the other shuts (it shows “Taken”). The last box needs either. Respec gives every Pip back, free, and frees the picks. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
+        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Then +1 Pip for each 20 gold won and still left at the end (v1.39.0; 47 gold won: 2 Pips; not times the level). Start gold (Coin Purse) does not count, and a run with no battle fought earns no Pips (v1.65.1). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. <b>Weapon trees</b> (v1.32.0): each class tab has a row of 5 small tabs, the class tree and one tree for each of its 4 weapons. A weapon tree opens once you have used that weapon in a run, and its boxes only help runs with that weapon. Class and weapon trees have 2 branches. In each branch, the two middle boxes are a pick: buy one and the other shuts (it shows “Taken”). The last box needs either. Respec takes back the tab you are on (Common, a class, one weapon tree or Pacts): its Pips back, free, and its picks free again. Reset all trees takes back every tab at once. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
         <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each makes foes harder (more health, harder hits, block, guard, one more trait, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept. <b>Bitter Crown</b> (1 point, v1.41.0): a boss&rsquo;s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot); the boss shows a Bitter Crown mark. Elites and other foes are still stopped.</p>
         <h3 class="howto-h" id="howto-v133">Weapon-, more dice, two-dice cards, pacts (v1.33.0)</h3>
         <p class="muted" id="howto-minus"><b>Weapon-.</b> Every run starts with its weapon one step weaker, shown with a - (Sword-). Each boss you beat lifts it one step: - → plain → +. What the - takes away:</p>
@@ -813,7 +818,7 @@
         <p class="muted" id="howto-d4"><b>More dice.</b> A <b>Small Die</b> (some fight and chest rewards, and the Pebble Pouch artifact) adds a d4: it rolls 1–4 and is drawn as a triangle. A <b>Big Die</b> (a boss reward) adds a d6. Early Die: one more d6 on the first turn of each fight. A d4 never fits a card that needs a 5 or 6. You roll 6 dice a turn at most from these.</p>
         <p class="muted" id="howto-duo"><b>Two-dice cards.</b> They take 2 dice at once: a total (“7+ total”, “8 total”, “5− total”), a pair (two of the same) or two in a row (like 3 and 4). Put the 1st die on the card: it waits there. Then the 2nd: the card works with both. Tap the card to take the waiting die back. A die still waiting at the end of the turn is used up.</p>
         <p class="muted" id="howto-split"><b>Split cards.</b> One die, two lines: the die picks the line (odd or even, or a 4 or 1–3). The line it picks lights up when you lift a die.</p>
-        <p class="muted" id="howto-gifts"><b>Trail Gifts</b> (v1.63.0). Buy <b>Trail Luck</b> in the Common tree (25 Pips). Then floors 2 and 3 start with a pick of 3 gifts, before the first room. Take one; it lasts the run. One is safe, one is strong with a downside (in red, “But:”), and the last is safe or odd. Gifts are not artifacts: they take no artifact slot, and they show as tags with a bow, in their own row by the artifacts. Tap one to read it; Pause lists them under Gifts. A gift never takes away a threat or a curse (Bitter Crown still works), and a gift that would double a pact you hold is not offered (Sharp Mood with Glass Heart, Spare Throw with Paid Rolls, Laden Pack with Small Change). The gifts: <b>Thick Shawl</b> +5 max health, heal 5. <b>Spare Pouch</b> Herbs 1 more use each floor. <b>Key Pair</b> +2 keys. <b>Spare Throw</b> 1 more re-roll each fight (level 5: turn 1 of each fight rolls 1 more die). <b>Sharp Mood</b> every hit you deal +1, but max health −8. <b>Laden Pack</b> +1 die (6 at most), but foes have 10% more health. <b>Grim Purse</b> double gold from battles, but camp sleep heals half. <b>Bold Detour</b> each elite you beat also gives an artifact, but this floor gets one more elite and elites hit 1 harder. <b>Flip Coin</b> once a turn, lift a die and tap Flip: it turns over (7 minus it; a d4: 5 minus it). <b>Slow Bloom</b> (floor 2 only) your weapon goes 1 step down now, and the floor 2 boss lifts it 2 more steps (Sword- → Sword++). <b>Thin Pack</b> your starting weapon gets a free notch now, but you carry 5 cards at most (only with notches, and while you carry 5 or fewer). <b>Fog Path</b> +1 key and this floor’s first chest is free, but the floor’s rooms show as ? until you stand next to them.</p>
+        <p class="muted" id="howto-gifts"><b>Trail Gifts</b> (v1.63.0). Buy <b>Trail Luck</b> in the Common tree (25 Pips). Then floors 2 and 3 start with a pick of 3 gifts, before the first room. Take one; it lasts the run. One is safe, one is strong with a downside (in red, “But:”), and the last is safe or odd. Gifts are not artifacts: they take no artifact slot, and they show as tags with a bow, in their own row by the artifacts. Tap one to read it; Pause lists them under Gifts. A gift never takes away a threat or a curse (Bitter Crown still works), and a gift that would double a pact you hold is not offered (Sharp Mood with Glass Heart, Spare Throw with Paid Rolls, Laden Pack with Small Change). The gifts: <b>Thick Shawl</b> +5 max health, heal 5. <b>Spare Pouch</b> Herbs 1 more use each floor. <b>Key Pair</b> +2 keys. <b>Spare Throw</b> 1 more re-roll each fight (level 5: turn 1 of each fight rolls 1 more die). <b>Sharp Mood</b> every hit you deal +1, but max health −8. <b>Laden Pack</b> +1 die (6 at most), but foes have 10% more health. <b>Grim Purse</b> double gold from battles, but camp sleep heals half. <b>Bold Detour</b> each elite you beat also gives an artifact, but this floor gets one more elite and elites hit 1 harder. <b>Flip Coin</b> lift a die, then tap the coin's tag by your artifacts (or drop the die on it): the die turns over (7 minus it; a d4: 5 minus it). Then the coin rests 1 turn, so you can flip every other turn. <b>Slow Bloom</b> (floor 2 only) your weapon goes 1 step down now, and the floor 2 boss lifts it 2 more steps (Sword- → Sword++). <b>Thin Pack</b> your starting weapon gets a free notch now, but you carry 5 cards at most (only with notches, and while you carry 5 or fewer). <b>Fog Path</b> +1 key and this floor’s first chest is free, but the floor’s rooms show as ? until you stand next to them.</p>
         <p class="muted" id="howto-pacts"><b>Pacts</b> (the Pacts tab of the Hero tree). Each is strong, with a downside. Each is locked until you do its challenge (v1.38.0; the pact's box shows the challenge and how far you are; runs from v1.38.0 on count). Then buy it for Pips; hold 2 at most. When you finish a challenge, a note pops up. A pact you hold works in every run it fits; some fit only some classes or weapons (a pact that turns d6 into d4 fits only weapons that like big dice). Drop them on the Pacts tab to get the Pips back and swap.</p>
         <table class="utable wrap2" aria-label="Pacts">
           <thead><tr><th>Pact</th><th>Up</th><th>But</th><th>To open</th></tr></thead>

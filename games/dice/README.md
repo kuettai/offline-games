@@ -628,8 +628,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     Spare Throw +1 re-roll a fight (level 5: turn 1 +1 die); Sharp Mood hits +1 (`f.glass`), max health -8; Laden Pack
     +1 die, foes +10% health (`D.foeHpOf`); Grim Purse double battle gold, camp sleep half; Bold Detour an artifact from
     each elite (`roadArt`, stream 19), one more elite this floor (`D.floorMap(.., road)`: a row 2-3 fight, own stream 19,
-    after the map's draws), elites hit +1; Flip Coin once a turn a die to 7 minus it (d4: 5; `D.flip`, the Flip slot by the
-    tray); Slow Bloom weapon 1 step down now, the next boss 2 more steps (`s.bloom`); Fog Path +1 key, the floor's first
+    after the map's draws), elites hit +1; Flip Coin a die to 7 minus it (d4: 5; `D.flip`), then it rests `D.FLIP_REST` 1 turn (v1.69.0; was
+    once a turn); the flip spot is its tag in `#me-gifts` (lit for a lifted die; tap, drop or Enter), no tray slot; Slow Bloom weapon 1 step down now, the next boss 2 more steps (`s.bloom`); Fog Path +1 key, the floor's first
     chest free (`s.freeChest`, `D.chestOpen`), rooms not next to you shown as ? (`D.fogHid`, UI only).
   - Thin Pack (`thin`, odd): a free plain notch on the starting weapon (`D.thinNotch`: the first of `D.NOTCH_IDS` that fits;
     counts in `s.notchN`), then 5 cards at most (`D.maxGear`). Offered only with notches on (codes with N, Mage, Guardian,
@@ -653,6 +653,22 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **v1.67.0** follow-up tune (REPORT-v1.67.0.md): Mirror rests `D.MIRROR_REST` 1 turn after it sends a hit back
   (`f.mirT`; the Bone King's Raise grew the hit Mirror sent back each cycle: every no-tree Mage win at L5 held Mirror+);
   Hit and Run (Short Bow tree) blocks only on a 1st shot of 1 or 2 (`blk1Lo` 2).
+- **v1.69.0** phone feedback fixes. Quest freeze: a win that finishes a quest uses its item up (`questReward` splices
+  `s.gear`), and the UI's `place()` read `s.gear[c]` after `D.place` for its words; a card after the item was then
+  another card or gone, `D.card(undefined)` threw and `won()` never ran (a reload showed the reward). `place()` now reads
+  the card before `D.place`. Notch and drop lists: the v1.63.0 gift card styles (bare `.gcard`) also matched
+  `.eq.gcard` and squeezed card names into a 52px column; now `.gpicks .gcard`. Path pick with Short text: texts wrap
+  (`minmax(0, 1fr)` columns). Fight: `#me-belt` puts artifacts left and Trail Gifts right on one row; `#foe-where`
+  (Boss / Elite / Floor) sits under the portrait (`.foe-pic`), the marks wrap under the name. `#st-short`: a square
+  Short text switch by Pause (same `og.dice.short.v1`; the Pause row stays). Flip Coin: `D.FLIP_REST` 1, the tag is the
+  flip spot (see Trail Gifts). Short text no longer cuts the tree sheet (`#tsh-text`), the tree box names or the
+  artifact lists to one line (they keep the short words). Respec per tab: `#tr-respec` calls `M.respec(st,
+  shownTree())` ("Respec Dual Swords: 40 Pips back", "Respec Warrior class: ..."), `#tr-reset` (Reset all trees, a
+  confirm) `M.respec(st, null)`; no node's req or any is in another tree (a logic test holds it), so a tab's respec
+  never strands another tab's box. Path texts: Wide Flame says "Any die, burn half" (its + is the need), Root Thorns ++ "Thorns
+  +2" (was the + text). Artifact duds: one rule `D.artDud` for rewards and Bold Detour; the Lantern is a dud with no
+  Torch in gear (Fire Sword runs, a Torch a quest used up), so those runs get the class artifact or +5 health instead.
+  e2e section `uifix`.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

@@ -285,6 +285,9 @@
     var lbl = $('st-lbl');
     $('pause').hidden = !!T;
     $('skip').hidden = !T;
+    $('st-short').hidden = !!T;   // v1.69.0: the Short text switch by Pause
+    $('st-short').setAttribute('aria-pressed', String(shortOn()));
+    $('st-short').title = 'Short text: ' + (shortOn() ? 'on' : 'off');
     if (T) {
       // A Daily waiting behind the practice fight keeps its tag.
       $('daily-tag').hidden = !(tutThen && D.parseCode(tutThen).daily);
@@ -478,9 +481,19 @@
     }).join('');
   }
   // v1.63.0 Trail Gifts: their own row by the artifacts (a tag, not a round artifact slot); a tap opens the same sheet.
-  function giftsRow(s) {
+  // v1.69.0: in a fight (fight true) the Flip Coin tag is where a lifted die flips: lit when it can (tap it, or drop the
+  // die on it), greyed while the coin rests. No die lifted: a tap opens the sheet, as every tag does.
+  function giftsRow(s, fight) {
     return D.giftList(s).map(function (x) {
-      return '<button type="button" class="gtag" data-gift="' + x.id + '" aria-label="' + esc('Trail Gift ' + x.g.name + ': ' + x.up + (x.down ? ' But: ' + x.down : '')) + '" title="' + esc(x.g.name) + '">' + ic(x.g.icon) + '<i class="gtag-bow" aria-hidden="true">' + ic('gift') + '</i></button>';
+      var lab = 'Trail Gift ' + x.g.name + ': ' + x.up + (x.down ? ' But: ' + x.down : ''), cls = 'gtag', fl = '';
+      if (fight && x.id === 'flip' && !T && s.fight) {
+        var f = s.fight, rest = f.flipT != null && f.turn - f.flipT <= D.FLIP_REST, can = sel >= 0 && !D.cantFlip(s, sel);
+        fl = ' data-flip="1"';
+        cls += ' flipslot' + (rest ? ' used' : '') + (can ? ' target' : sel >= 0 && !rest ? ' nofit' : '');
+        lab = can ? 'Flip Coin: turn the ' + f.dice[sel].v + ' over (it becomes a ' + (D.dieSides(s, f.dice[sel]) + 1 - f.dice[sel].v) + '). Then the coin rests 1 turn.' :
+          rest ? D.cantFlip(s, 0) + ' ' + lab : sel >= 0 ? 'Flip Coin: ' + D.cantFlip(s, sel) : lab + ' Lift a die, then tap here to flip it.';
+      }
+      return '<button type="button" class="' + cls + '" data-gift="' + x.id + '"' + fl + ' aria-label="' + esc(lab) + '" title="' + esc(x.g.name) + '">' + ic(x.g.icon) + '<i class="gtag-bow" aria-hidden="true">' + ic('gift') + '</i></button>';
     }).join('');
   }
   function giftItems(s) {
@@ -610,7 +623,7 @@
       hb.hidden = !!T;
       if (!T) { var hc = herbChip(s, true); hb.outerHTML = hc.replace('<button type="button"', '<button type="button" id="me-herb"'); }
       $('me-arts').innerHTML = artsRow(s);
-      $('me-gifts').innerHTML = giftsRow(s);
+      $('me-gifts').innerHTML = giftsRow(s, true);
     }
   }
   function enterRoom(n) {
@@ -906,7 +919,8 @@
       if (it === 'gap') { if (extra > 0) { extra--; return; } out.push('<span class="die-gap" aria-hidden="true"></span>'); }
       else out.push(it);
     });
-    tray.innerHTML = aimSlot(s) + slySlot(s) + flipSlot(s) + out.join('');
+    tray.innerHTML = aimSlot(s) + slySlot(s) + out.join('');
+    if (!T && D.hasGift(s, 'flip')) $('me-gifts').innerHTML = giftsRow(s, true);   // v1.69.0: the Flip Coin tag lights up for a lifted die
     // Prism Quiver: keep the 3 numbers on screen (a die at the row's edge shifts them in).
     var pk = tray.querySelector('.prism-pick');
     if (pk) { var pr = pk.getBoundingClientRect(), vw = document.documentElement.clientWidth, sh = pr.left < 6 ? 6 - pr.left : pr.right > vw - 6 ? vw - 6 - pr.right : 0; if (sh) pk.style.setProperty('--px', Math.round(sh) + 'px'); }
@@ -929,19 +943,13 @@
     return '<button type="button" class="aimslot slyslot' + (used ? ' used' : '') + (can ? ' target' : sel >= 0 && !used ? ' nofit' : '') + '" data-sly="1" aria-label="' +
       esc(used ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap here to turn it to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.') + '">' + ic('art-sly') + '<small>' + (used ? 'used' : 'Sly') + '</small></button>';
   }
-  // v1.63.0 Flip Coin (Trail Gift): once a turn, lift a die and tap here: it turns over (7 minus it; a d4: 5 minus it).
-  function flipSlot(s) {
-    if (T || !D.hasGift(s, 'flip')) return '';
-    var f = s.fight, used = f.flipT === f.turn, can = sel >= 0 && !D.cantFlip(s, sel);
-    return '<button type="button" class="aimslot flipslot' + (used ? ' used' : '') + (can ? ' target' : sel >= 0 && !used ? ' nofit' : '') + '" data-flip="1" aria-label="' +
-      esc(used ? 'Flip Coin: used this turn.' : 'Flip Coin: lift a die, then tap here to turn it over. Once a turn.') + '">' + ic('coin') + '<small>' + (used ? 'used' : 'Flip') + '</small></button>';
-  }
+  // v1.63.0 Flip Coin (Trail Gift): lift a die and tap the coin's tag by your artifacts (v1.69.0; was a slot in the tray).
   function tapFlip() {
     var s = cur();
     if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
-    if (sel < 0) { say(s.fight.flipT === s.fight.turn ? 'Flip Coin: used this turn.' : 'Flip Coin: lift a die, then tap Flip. It turns over: a 2 becomes a 5. Once a turn.'); return; }
+    if (sel < 0) { say(D.cantFlip(s, 0) && /rests|used/.test(D.cantFlip(s, 0)) ? D.cantFlip(s, 0) : 'Flip Coin: lift a die, then tap the coin. It turns over: a 2 becomes a 5. Then the coin rests 1 turn.'); return; }
     var was = s.fight.dice[sel].v, why = D.cantFlip(s, sel);
-    if (why) { say(why, 'spot'); shake(document.querySelector('.flipslot')); return; }
+    if (why) { say(why, 'spot'); shake(document.querySelector('#me-gifts .flipslot')); return; }
     D.flip(s, sel);
     save();
     renderGear(); renderTray();
@@ -1078,6 +1086,9 @@
     drag0 = null;
     var dv = s.fight.dice[d] && s.fight.dice[d].v;
     var b0 = pre(s);
+    // v1.69.0: the card as it was. A win that finishes a quest uses its item up (questReward splices s.gear), so
+    // s.gear[c] can be another card or gone after D.place; reading it threw and the reward never showed.
+    var pg = s.gear[c], pname = pg && D.card(pg).name;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     if (r.wait) {
@@ -1093,8 +1104,8 @@
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') {
-        var nm = D.card(s.gear[c]).name;
-        if (e.spill) words.push('Burn is full: ' + D.card(s.gear[c]).name + ' hits for ' + e.n + '.'); else
+        var nm = pname;
+        if (e.spill) words.push('Burn is full: ' + nm + ' hits for ' + e.n + '.'); else
         words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.lbMoreText(s, c) + '.' : '.'));
         hits.push(e.n);
       }
@@ -1109,7 +1120,7 @@
       else if (e.k === 'groverest') words.push(e.left ? 'The Grove opens 1 turn sooner: ' + e.left + ' to go.' : 'The Grove opens.');
       else if (e.k === 'ripe') words.push('Ripe: that die counts double (+' + e.n + ').');
       else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
-      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (s.gear[c].id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
+      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (pg.id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
@@ -1738,10 +1749,14 @@
       }).join('') + '</div>';
     }
     $('tr-grid').innerHTML = html;
-    // v1.33.0: on the Pacts tab the button drops the pacts only.
-    var pt = tree === 'pact', spent = Mt.spentOn(st, pt ? 'pact' : null);
+    // v1.33.0: on the Pacts tab the button drops the pacts only. v1.69.0: Respec takes back the tab you are on only
+    // (Common, a class, one weapon tree); Reset all trees takes back everything. No node needs one in another tree
+    // (tests/logic-dice.test.js checks it), so one tab's respec never leaves another tab's box without its root.
+    var pt = tree === 'pact', spent = Mt.spentOn(st, tree), all = Mt.spentOn(st, null);
     $('tr-respec').disabled = !spent;
-    $('tr-respec').textContent = pt ? (spent ? 'Drop pacts: ' + spent + ' Pips back' : 'No pacts held') : spent ? 'Respec: ' + spent + ' Pips back' : 'Respec: nothing to give back';
+    $('tr-respec').textContent = pt ? (spent ? 'Drop pacts: ' + spent + ' Pips back' : 'No pacts held') : 'Respec ' + respecName(tree) + ': ' + (spent ? spent + ' Pips back' : 'nothing to give back');
+    $('tr-reset').disabled = !all;
+    $('tr-reset').textContent = all ? 'Reset all trees: ' + all + ' Pips back' : 'Reset all trees: nothing to give back';
   }
   // ---- the buy sheet (v1.34.0) ----
   function openTreeSheet(id, from) {
@@ -1795,13 +1810,16 @@
     $('tr-live').textContent = n.name + ' bought. ' + st.pips + ' Pips left.';
     toast(n.name + ': yours.' + (live() ? ' It works from your next run.' : ''));
   }
-  function respec() {
-    var pt = shownTree() === 'pact', st = metaRead(), n = Mt.spentOn(st, pt ? 'pact' : null);
-    if (!n || !window.confirm(pt ? 'Drop your pacts? You get ' + n + ' Pips back.' : 'Take back every node? You get all ' + n + ' Pips back. It is free.')) return;
-    Mt.respec(st, pt ? 'pact' : null);
+  // The tab a Respec takes back, in its label: 'Common', 'Warrior class', 'Dual Swords'.
+  function respecName(t) { return Mt.isWeaponTree(t) || t === 'common' ? treeName(t) : treeName(t) + ' class'; }
+  // v1.69.0: tree: the tab you are on (Common, a class, a weapon tree, Pacts); null: Reset all trees.
+  function respec(tree) {
+    var pt = tree === 'pact', st = metaRead(), n = Mt.spentOn(st, tree);
+    if (!n || !window.confirm(pt ? 'Drop your pacts? You get ' + n + ' Pips back.' : tree ? 'Take back your ' + respecName(tree) + ' boxes? You get ' + n + ' Pips back. It is free.' : 'Reset all trees, pacts too? You get all ' + n + ' Pips back. It is free.')) return;
+    Mt.respec(st, tree);
     metaWrite(st);
     renderTree();
-    toast(n + ' Pips back. Buy again any way you like.');
+    toast(n + ' Pips back' + (tree ? ' from ' + (pt ? 'your pacts' : respecName(tree)) : '') + '. Buy again any way you like.');
   }
 
   // ---- run over ----
@@ -2109,6 +2127,7 @@
       drag.on = true;
       sel = drag.d;
       renderGear();
+      if (!T && D.hasGift(cur(), 'flip')) $('me-gifts').innerHTML = giftsRow(cur(), true);   // v1.69.0: lit as a drop spot
       var dx = cur().fight.dice[drag.d];
       g.innerHTML = '<span class="die' + triCls(cur(), dx) + '">' + face(dx.v, cur(), dx) + '</span>';
       g.hidden = false;
@@ -2144,7 +2163,6 @@
     if (swallow) { swallow = false; return; }
     if (e.target.closest('[data-aim]')) { tapAim(); return; }
     if (e.target.closest('[data-sly]')) { tapSly(); return; }   // v1.41.0
-    if (e.target.closest('[data-flip]')) { tapFlip(); return; }   // v1.63.0
     var pb = e.target.closest('[data-pv]');
     if (pb) { prismPick(+pb.dataset.pv); return; }
     var b = e.target.closest('.die[data-d]');
@@ -2296,7 +2314,8 @@
   // v1.29.0 hero tree and threats.
   $('treebtn').addEventListener('click', openTree);
   $('tr-done').addEventListener('click', toCover);
-  $('tr-respec').addEventListener('click', respec);
+  $('tr-respec').addEventListener('click', function () { respec(shownTree()); });
+  $('tr-reset').addEventListener('click', function () { respec(null); });   // v1.69.0
   $('tr-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab === 'classes' ? treeCls || clsPick() : b.dataset.tab; renderTree(); });
   $('tr-cls').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; treeTab = b.dataset.tab; renderTree(); });   // v1.58.0
   $('tr-sub').addEventListener('click', function (e) { var b = e.target.closest('[data-sub]'); if (!b) return; treeSub[treeTab] = b.dataset.sub; renderTree(); });   // v1.32.0
@@ -2307,6 +2326,7 @@
   $('ash-close').addEventListener('click', closeArts);
   $('ash-back').addEventListener('click', closeArts);
   $('pz-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); renderPauseExtras(); $('pz-short').focus(); });   // v1.35.0 (#6): at once
+  $('st-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); $('st-short').focus(); toast('Short text: ' + (shortOn() ? 'on' : 'off')); });   // v1.69.0
   document.addEventListener('keydown', function (e) {
     var sh = !$('tsheet').hidden ? 'tsheet' : !$('asheet').hidden ? 'asheet' : '';
     if (!sh) return;
@@ -2330,7 +2350,12 @@
   $('map-arts').addEventListener('click', artTap);
   $('me-arts').addEventListener('click', artTap);
   $('map-gifts').addEventListener('click', artTap);
-  $('me-gifts').addEventListener('click', artTap);
+  $('me-gifts').addEventListener('click', function (e) {
+    // v1.69.0: a lifted die + the Flip Coin tag: flip it (focus stays on the tag); else the gift sheet.
+    var fb = e.target.closest('[data-flip]');
+    if (fb && sel >= 0 && S && S.phase === 'fight' && !T) { if (swallow) { swallow = false; return; } tapFlip(); var nb = document.querySelector('#me-gifts [data-flip]'); if (nb) nb.focus(); return; }
+    artTap(e);
+  });
   $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
   $('codeform').addEventListener('submit', function (e) {
     e.preventDefault();

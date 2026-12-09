@@ -1411,7 +1411,9 @@ test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before;
   // v1.25.0: R3D- is level 3, 2 picks now (was 2390246379, the same as RD-); the rest are unchanged.
   // v1.31.0: the Fire Sword's prints moved (RF was 273223735): a foe with guard takes another hit to kill.
   // v1.33.0: new cards in the pools and the Small Die moved every print.
-  const want = { RS: 2799363311, RD: 1380227677, RL: 1919601054, RF: 940376607, R3D: R3D_V125, RAS: 1351742920, RAX: 2564490447 };   // v1.40.0 maps (v1.39.0: RS 4255482998, RD 2180437533, RL 420851674, RF 3921859832, RAS 3035567857, RAX 1325756551);   // v1.35.0: Herbs+ in place of the Herbs card
+  // v1.69.0: RF moved (was 940376607; V124_PRINT F was [1091323926, 4146951002]): the Fire Sword has no Torch, so a Lantern
+  // pick is the class artifact or +5 health now (D.artDud).
+  const want = { RS: 2799363311, RD: 1380227677, RL: 1919601054, RF: 867798605, R3D: R3D_V125, RAS: 1351742920, RAX: 2564490447 };   // v1.40.0 maps (v1.39.0: RS 4255482998, RD 2180437533, RL 420851674, RF 3921859832, RAS 3035567857, RAX 1325756551);   // v1.35.0: Herbs+ in place of the Herbs card
   // v1.25.0: an Archer Lantern pick (shown as +5 health) is the Prism Quiver now; undone, the numbers are as before.
   for (const k in want) assert.equal(offerPrint(k, true), want[k], k);
   assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
@@ -1597,7 +1599,7 @@ function codePrint(D, prefix, lvls, camps, undo) {
 }
 // v1.31.0: guard and traits (and less gold) changed what every code makes. The v1.24.0 numbers were S/D/L [442325263, 4127031095],
 // F [1653824927, 1849982595], bows [2444076932, 3253537474]. The Crossbow differs from the other bows now: it goes through guard.
-const V124_PRINT = { '': [3931339071, 3810466795], S: [3931339071, 3810466795], D: [3931339071, 3810466795], L: [3931339071, 3810466795], F: [1091323926, 4146951002], AS: [3704992838, 23132531], AL: [3704992838, 23132531], AX: [3725436400, 2824675469], AA: [3704992838, 23132531] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
+const V124_PRINT = { '': [3931339071, 3810466795], S: [3931339071, 3810466795], D: [3931339071, 3810466795], L: [3931339071, 3810466795], F: [2813869798, 3530536174], AS: [3704992838, 23132531], AL: [3704992838, 23132531], AX: [3725436400, 2824675469], AA: [3704992838, 23132531] };   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
   for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
@@ -2278,7 +2280,7 @@ test('v1.26.0 tuning: Fire Sword burn past the cap hits at once (block, + and ++
   s = fightAt('RFN-48213', [6]); s.fight.burn = 7; s.fight.torchB = 2;
   D.place(s, 0, 0); assert.deepEqual([s.fight.burn, s.fight.hp], [7, 96]);
   assert.equal(D.card({ id: 'fire' }).text, 'Burn half of {v}; past 5, hits instead');
-  assert.equal(D.card({ id: 'fire', up: 2 }).text, 'Wide Flame: burn half of {v}, round up; past 5, hits instead');   // v1.56.0 a path
+  assert.equal(D.card({ id: 'fire', up: 2 }).text, 'Wide Flame: any die, burn half of {v}, round up; past 5, hits instead');   // v1.56.0 a path (v1.69.0: says Any die)
 });
 
 test('v1.26.0 tuning: burn drops by 1 after it ticks (rules 2 and 3); rules 1 as before', () => {

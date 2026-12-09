@@ -490,3 +490,62 @@ test('v1.66.0 Old Wounds: a foe hit of D.GBIG_AT (12) or more (blocked or not) g
   const small = gain(['g-start', 'g-sw', 'g-cap'], 0, 0), smallNo = gain(['g-start', 'g-sw'], 0, 0);
   assert.ok(small[0] < D.GBIG_AT); assert.equal(small[1], smallNo[1]);
 });
+
+test('v1.69.0 respec per tab: one tree back only (Common, a class, a weapon), Reset all = every tree; no node needs one in another tree', () => {
+  // The rule a per-tab respec rests on: every req / any of a node is in its own tree.
+  const cross = [];
+  M.NODES.forEach((n) => (n.req || []).concat(n.any || []).forEach((r) => { if (M.node(r) && M.node(r).tree !== n.tree) cross.push(n.id + '<-' + r); }));
+  assert.deepEqual(cross, []);
+  const st = M.blank(), lv = { won: 1 };
+  st.pips = 2000; st.played.warrior = true; st.used.fire = true; st.used.dual = true;
+  ['tough1', 'purse', 'w-start', 'w-rg', 'fire-a1', 'fire-ax', 'dual-a1'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
+  const cost = (ids) => ids.reduce((a, id) => a + M.node(id).cost, 0);
+  // A weapon tab: that weapon only; its exclusive pick is free again.
+  assert.equal(M.cantBuy(st, lv, 'fire-ay'), 'Taken: Blaze Up. Respec to switch.');
+  let p0 = st.pips;
+  assert.equal(M.respec(st, 'fire'), cost(['fire-a1', 'fire-ax']));
+  assert.equal(st.pips, p0 + cost(['fire-a1', 'fire-ax']));
+  assert.deepEqual(st.own.slice().sort(), ['dual-a1', 'purse', 'tough1', 'w-rg', 'w-start'].sort());
+  assert.ok(M.buy(st, lv, 'fire-a1')); assert.ok(M.buy(st, lv, 'fire-ay'));
+  // The class tab: the Warrior's class boxes only; weapon trees and Common stay.
+  p0 = st.pips;
+  assert.equal(M.respec(st, 'warrior'), cost(['w-start', 'w-rg']));
+  assert.equal(st.pips, p0 + cost(['w-start', 'w-rg']));
+  assert.ok(st.own.includes('fire-ay') && st.own.includes('dual-a1') && st.own.includes('tough1') && !st.own.includes('w-start'));
+  // Common: Common only.
+  assert.equal(M.respec(st, 'common'), cost(['tough1', 'purse']));
+  assert.deepEqual(st.own.slice().sort(), ['dual-a1', 'fire-a1', 'fire-ay'].sort());
+  // Reset all: every tree, every Pip back.
+  assert.equal(M.respec(st, null), cost(['dual-a1', 'fire-a1', 'fire-ay']));
+  assert.equal(st.own.length, 0); assert.equal(st.pips, 2000);
+});
+
+test('v1.69.0 weapon paths: every path step says what it changes (no text equal to the base card or another step)', () => {
+  const bad = [];
+  for (const w in D.PATHS) {
+    const t = {}, base = D.CARDS[w] && D.CARDS[w].text;
+    ['A', 'B'].forEach((k) => { const P = D.PATHS[w][k]; if (!P) return; t[k + '+'] = P.up && P.up.text; t[k + '++'] = P.up2 && P.up2.text; });
+    for (const a in t) { if (t[a] === base) bad.push(w + ' ' + a + ' = base'); for (const b in t) if (a < b && t[a] === t[b]) bad.push(w + ' ' + a + ' = ' + b); }
+  }
+  assert.deepEqual(bad, []);
+  assert.match(D.PATHS.fire.A.up.text, /^Any die/);
+});
+
+test('v1.69.0 no offered artifact is a dud: every class and weapon, rules 1-3, chests, elites, bosses and Bold Detour', () => {
+  const codes = Object.values(CODE).concat(['RHB', 'RHW', 'RHY', 'RHO', 'RS', 'RF', 'RAS', 'RMO']);
+  let seen = 0, lantern = 0;
+  for (const c of codes) for (let k = 1; k <= 30; k++) {
+    const s = D.newRun(c + '-' + String(10000 + k * 37));
+    s.arts = []; s.at = 1;
+    for (const kind of ['chest', 'elite', 'boss']) {
+      D._offer(s, kind).forEach((o) => { if (o.t !== 'art') return; seen++; assert.equal(D.artDud(s, o.id), false, c + ' ' + kind + ': ' + o.id); });
+    }
+    // The Fire Sword (Ember Fan kit, no Torch): never the Lantern; a Torch used up by its quest: no Lantern either.
+    if (!s.gear.some((g) => g.id === 'torch')) assert.ok(D.artDud(s, 'lantern'), c + ': Lantern is a dud with no Torch');
+    else { lantern++; assert.ok(!D.artDud(s, 'lantern')); s.gear = s.gear.filter((g) => g.id !== 'torch'); assert.ok(D.artDud(s, 'lantern')); }
+  }
+  assert.ok(seen > 200 && lantern > 0, seen + ' artifact picks seen');
+  // Bold Detour's artifact: never a dud either.
+  const s = D.newRun('RFN-48213'); s.arts = []; s.gifts = ['road']; s.floor = 2; s.at = 3;
+  for (let k = 0; k < 40; k++) { s.seed = 1000 + k; s.arts = []; const id = D._roadArt ? D._roadArt(s) : null; if (id) assert.equal(D.artDud(s, id), false, id); }
+});

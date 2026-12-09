@@ -15,6 +15,10 @@
 .status .right { display: flex; align-items: center; gap: 8px; }
 .big { font-family: var(--serif); font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .pause { width: 44px; min-height: 44px; padding: 0; }
+/* v1.69.0: the Short text switch by Pause (the same setting as the Pause screen's row). On: a dark border and a darker box. */
+.stshort { width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+.stshort .ic { width: 22px; height: 22px; }
+.stshort[aria-pressed="true"] { border: 2px solid var(--fg); background: color-mix(in srgb, var(--fg) 14%, var(--card)); }
 .stat { text-align: right; line-height: 1.1; }
 .stat small { display: block; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 
@@ -112,9 +116,12 @@
 .foe { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; padding: 12px 0 10px; }
 .foe .art { width: 92px; height: 92px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--fg); }
 .foe .art.elite { border: 3px double var(--spot); }
-.foe h2 small .tag { margin-right: 3px; }
+.foe-pic small .tag { margin-right: 3px; }
 .foe h2 { margin: 0; font-family: var(--serif); font-size: 1.35rem; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.foe h2 small { font-family: var(--font); font-weight: 400; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+/* v1.69.0: Boss / Elite / Floor sits under the portrait, so the foe's marks get the width by its name. */
+.foe-pic { display: grid; justify-items: center; gap: 3px; }
+.foe-pic small { font-family: var(--font); font-weight: 400; font-size: .8rem; line-height: 1.1; color: var(--muted); white-space: nowrap; }
+.foe-pic small:empty { display: none; }
 .hp { position: relative; height: 14px; border: 1.5px solid var(--fg); border-radius: 2px; background: var(--card); margin: 6px 0 3px; overflow: hidden; }
 .hp b { position: absolute; inset: 0 auto 0 0; background: var(--fg); transition: width .12s ease-out; }
 /* The lag bar: red under the health bar, drains a moment after a hit. */
@@ -272,6 +279,9 @@ button.chip.herb.off svg { stroke: var(--muted); }
 /* Artifacts: a row of small icons under your health */
 .arts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .arts:empty { display: none; }
+/* v1.69.0: in a fight, artifacts left and Trail Gifts right share one row. */
+.belt { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; }
+.belt > .gifts { margin-left: auto; justify-content: flex-end; }
 .arts button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--card); color: var(--fg); border: 1px solid var(--fg); border-radius: 50%; cursor: pointer; }
 .arts button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .arts button.used { opacity: .45; }
@@ -302,12 +312,15 @@ button.chip.herb.off svg { stroke: var(--muted); }
 /* Pick cards */
 .picks { display: grid; gap: 10px; margin: 10px 0 14px; }
 /* v1.56.0 the path pick: two cards side by side (390 and 320) */
-.picks.paths { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.picks.paths { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
 .pick.path { grid-template-columns: 1fr; justify-items: start; align-content: start; gap: 6px; padding-top: 28px; }
 .pick.path svg { width: 40px; height: 40px; }
 .pick.path .kind { left: 10px; right: auto; }
 .pick.path b { font-size: 1.05rem; }
 .pick.path > span > span { display: block; }
+/* v1.69.0: Short text cuts pick texts to one line; a path's text is the whole choice, so it wraps (the name too). */
+.pick.path > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.dd.short .picks.paths .pick.path > span > span { white-space: normal; overflow: visible; text-overflow: clip; }
 .pick.path[aria-pressed="true"] { padding-top: 27px; }
 .pick { position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left;
   min-height: 76px; padding: 10px 12px; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; }
@@ -544,8 +557,10 @@ button.chip.herb.off svg { stroke: var(--muted); }
   .eq.srow .eq-h svg { width: 15px; height: 15px; }
   .eq.srow .need { font-size: .68rem; padding: 0 3px; }
 }
-/* v1.35.0 (#6): Short text also reaches the artifact lists, the tree sheet and the tree box names. */
-.dd.short .alist li span, .dd.short #tsh-text, .dd.short .tnm { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* v1.35.0 (#6): Short text also reaches the artifact lists, the tree sheet and the tree box names.
+   v1.69.0: there it is the short words (brief) only, never a cut line: the sheets and the box names are where you read a
+   thing in full, and a one-line ellipsis hid most of a tree box's text (Embers). */
+.dd.short .alist li span { display: block; max-width: 100%; }
 .dd.short .alist li span br { display: none; }
 .dd.short .mq.split li, .dd.short .mq.split li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd.short .alist li span b { margin-right: 6px; }
@@ -743,7 +758,7 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 
 /* v1.31.0 foe guard and traits: small marks after the foe's name; tap one for its tip. */
 .foe h2 { flex-wrap: wrap; row-gap: 2px; }
-.foe-marks { flex: 1; display: inline-flex; flex-wrap: wrap; gap: 3px; align-self: center; }
+.foe-marks { flex: 1 1 auto; min-width: 0; display: inline-flex; flex-wrap: wrap; gap: 3px; align-self: center; }
 .foe-marks:empty { display: none; }
 .fmark { font: 700 .68rem/1.25 var(--font); color: var(--fg); background: none; border: 1px dotted currentColor; border-radius: 2px; padding: 0 3px; min-height: 18px; cursor: pointer; }
 .fmark.guard { display: inline-flex; align-items: center; gap: 1px; border-style: solid; }
@@ -813,26 +828,30 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .alist.glist li { border-color: var(--gift); border-style: dashed; grid-template-columns: 30px minmax(0, 1fr); }
 .alist li .gdown, .gcard .gc-t .gdown { color: var(--spot); font-style: normal; }
 .gpicks { display: grid; gap: 10px; margin: 10px 0 14px; }
-.gcard { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; min-height: 84px; padding: 12px;
+/* v1.69.0: the gift cards are scoped to .gpicks. Bare .gcard also matched the drop and notch lists (.eq.gcard) and squeezed each card name into a 52px column. */
+.gpicks .gcard { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; min-height: 84px; padding: 12px;
   background: var(--card); color: var(--fg); border: 2px dashed var(--gift); border-radius: 4px 18px 4px 18px; font: inherit; cursor: pointer; }
-.gcard .gtag { width: 52px; height: 52px; cursor: inherit; }
-.gcard .gtag > svg { width: 30px; height: 30px; }
-.gcard b { font-family: var(--serif); font-size: 1.15rem; display: block; padding-right: 48px; }
-.gcard .gc-t > span { display: block; font-size: .88rem; color: var(--muted); }
-.gcard .gc-t .gup { color: var(--fg); }
-.gcard .kind { position: absolute; top: 6px; right: 14px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.gcard.k-strong .kind { color: var(--spot); }
-.gcard[aria-pressed="true"] { border: 3px solid var(--gift); background: color-mix(in srgb, var(--gift) 10%, var(--card)); padding: 11px; }
-.gcard:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.gpicks .gcard .gtag { width: 52px; height: 52px; cursor: inherit; }
+.gpicks .gcard .gtag > svg { width: 30px; height: 30px; }
+.gpicks .gcard b { font-family: var(--serif); font-size: 1.15rem; display: block; padding-right: 48px; }
+.gpicks .gcard .gc-t > span { display: block; font-size: .88rem; color: var(--muted); }
+.gpicks .gcard .gc-t .gup { color: var(--fg); }
+.gpicks .gcard .kind { position: absolute; top: 6px; right: 14px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.gpicks .gcard.k-strong .kind { color: var(--spot); }
+.gpicks .gcard[aria-pressed="true"] { border: 3px solid var(--gift); background: color-mix(in srgb, var(--gift) 10%, var(--card)); padding: 11px; }
+.gpicks .gcard:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
 .dd { --gift: color-mix(in srgb, var(--pencil) 45%, #2f8a4a); }
 .fmap .node.fog rect { stroke-dasharray: 3 3; fill: color-mix(in srgb, var(--muted) 14%, var(--card)); }
 .fmap text.fogq { font: 700 20px var(--serif); fill: var(--muted); text-anchor: middle; }
 .flipslot.used { opacity: .45; border-style: solid; }
+/* v1.69.0: the Flip Coin tag is the flip spot: lit for a lifted die that can flip, greyed while the coin rests. */
+.gtag.flipslot.target { border: 3px solid var(--gift); background: color-mix(in srgb, var(--gift) 22%, var(--card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gift) 30%, transparent); }
+.gtag.flipslot.nofit { opacity: .5; }
 .die.flip { outline: 2px dashed var(--gift); outline-offset: 2px; }
 @media (max-width: 360px) {
-  .gcard { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 10px; }
-  .gcard .gtag { width: 40px; height: 40px; }
-  .gcard .gtag > svg { width: 24px; height: 24px; }
+  .gpicks .gcard { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 10px; }
+  .gpicks .gcard .gtag { width: 40px; height: 40px; }
+  .gpicks .gcard .gtag > svg { width: 24px; height: 24px; }
 }
 /* v1.68.0 fight effects (dice-fx.js): ink stamp numbers, ghost bar, pencil ring, red edge. --pfk: 1 Normal, .5 Fast, 0 Off. */
 .hp .lag { transition: width calc(.38s * var(--pfk, 1)) ease-in-out calc(.38s * var(--pfk, 1)); }

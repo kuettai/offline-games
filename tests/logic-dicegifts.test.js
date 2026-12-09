@@ -114,6 +114,9 @@ test('v1.63.0 the odd gifts: Flip Coin, Slow Bloom, Fog Path', () => {
   const d = 0, v = f.fight.dice[d].v;
   { assert.ok(D.flip(f, d)); assert.equal(f.fight.dice[d].v, 7 - v); }
   assert.ok(/used this turn/.test(D.cantFlip(f, (d + 1) % f.fight.dice.length)));
+  // v1.69.0: then it rests 1 turn (back the turn after)
+  { const t0 = f.fight.turn; f.fight.turn = t0 + 1; assert.ok(/rests this turn/.test(D.cantFlip(f, 0))); assert.equal(D.flip(f, 0), false);
+    f.fight.turn = t0 + 2; const y = f.fight.dice.findIndex((z, i) => !D.cantFlip(f, i)); assert.ok(y >= 0 && D.flip(f, y), 'back 2 turns after'); f.fight.turn = t0; }
   const m = withGift('RMO-00007', 'flip'); D.enter(m, 0);
   const x = m.fight.dice[0]; const was = x.v;
   if (was * 2 !== 5) { D.flip(m, 0); assert.equal(x.v, 5 - was, 'a d4: 5 minus it'); }

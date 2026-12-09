@@ -258,11 +258,11 @@ function slyPick(s, play, val) {
   });
   if (top >= 0) D.sly(s, top);
 }
-// v1.63.0 Flip Coin (gift, once a turn): the die whose flip makes this turn's play best, when that gains FLIP_MIN or more.
+// v1.63.0 Flip Coin (gift; v1.69.0: then it rests 1 turn): the die whose flip makes this turn's play best, when that gains FLIP_MIN or more.
 const FLIP_MIN = 0.5;
 function flipPick(s, play, val) {
   const f = s.fight;
-  if (!D.flip || !D.hasGift(s, 'flip') || f.flipT === f.turn) return;
+  if (!D.flip || !D.hasGift(s, 'flip') || f.dice.every((x, d) => D.cantFlip(s, d))) return;
   const run = (t) => { play(t); return val(t); };
   const base = run(clone(s));
   let top = -1, tg = FLIP_MIN;

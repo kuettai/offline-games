@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.68.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.69.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.69.0', date: '2026-12-09', items: [
+      'Pip Climb fix: a battle that finishes a quest no longer freezes. The reward shows at once.',
+      'Pip Climb Flip Coin: flip a die, then the coin rests a turn. Lift a die and tap the coin (or drop the die on it).',
+      'Pip Climb hero tree: Respec takes back only the tab you are on. Reset all trees takes back everything.',
+      'Pip Climb: a Short text switch by Pause. Fights fit better: artifacts and gifts on one row, Boss under its picture.',
+      'Pip Climb fixes: notch cards, path cards and tree texts read in full; Wide Flame says Any die; no Lantern without a Torch.'
+    ] },
     { version: 'v1.68.0', date: '2026-12-09', items: [
       'Pip Climb fights move: hits land as red ink stamps, block and guard show what they soaked, a new status gets a pencil ring, and big hits get a banner.',
       'Pip Climb: the foe\u2019s turn plays one hit at a time. Tap, or press Space, Enter or Esc, to skip to the end.',

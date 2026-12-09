@@ -57,6 +57,7 @@ const SECTIONS = [
   { id: 'gifts', t: 14, w: 1, tags: ['gifts', 'tree', 'map', 'fight', 'artifacts', '320'] },
   { id: 'events', t: 8, w: 1, tags: ['map', 'events', 'save', '320'] },
   { id: 'fightfx', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', '320'] },
+  { id: 'uifix', t: 22, w: 1, tags: ['fight', 'gifts', 'boss', 'notch', 'paths', 'quests', 'shorttext', 'artifacts', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -1930,8 +1931,8 @@ async function worker() {
     await tshot('tree-warrior-390');
     await tapCls('archer');
     check(/Play a run as the Archer/.test(await p.textContent('#tr-note')) && await p.locator('.tnode.can').count() === 0, W + ' px tree: the Archer tab stays shut until an Archer run');
-    // Respec: every Pip back.
-    await tapc('#tr-respec');
+    // Reset all trees (v1.69.0; Respec takes back one tab): every Pip back.
+    await tapc('#tr-reset');
     m = await meta();
     check(m.own.length === 0 && m.pips === 300, W + ' px tree: Respec gives every Pip back: ' + JSON.stringify(m));
     await tapc('#tr-tabs [data-tab="common"]');
@@ -2003,8 +2004,8 @@ async function worker() {
     // The subtab pick is kept per class tab.
     await tapCls('warrior');
     check(await p.getAttribute('#tr-sub [data-sub="fire"]', 'aria-selected') === 'true', W + ' px weapon trees: the Warrior tab comes back on the Fire Sword');
-    // Respec frees the pick: every Pip back, Deep Burn can be bought now.
-    await tapc('#tr-respec');
+    // Reset all trees frees the pick: every Pip back, Deep Burn can be bought now.
+    await tapc('#tr-reset');
     wm = await meta();
     check(wm.own.length === 0 && wm.pips === 600, W + ' px weapon trees: Respec gives every Pip back: ' + wm.pips);
     await buy('fire-a1');
@@ -2562,7 +2563,9 @@ async function worker() {
       const offA = sum(await lines('#pz-alist li span'));
       await tapc('#pz-short'); await p.waitForTimeout(150);
       const onA = sum(await lines('#pz-alist li span'));
-      check(onA[0] < offA[0] && onA[1] === 1 && offA[1] >= 2, W + ' px #6 pause: Short text shortens the artifact list at once: ' + JSON.stringify([offA, onA]));
+      // v1.69.0: the short words, wrapped, never cut to one line (a list or sheet is where you read a thing in full).
+      const aCut = await p.$$eval('#pz-alist li span', (a) => a.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+      check(onA[0] < offA[0] && aCut === 0 && offA[1] >= 2, W + ' px #6 pause: Short text shortens the artifact list at once (v1.69.0: wrapped, not cut): ' + JSON.stringify([offA, onA]));
       await shot('v135-short-pause', '#pz-arts');
       await tapc('#resume'); await p.waitForTimeout(250);
       const onG = sum(await lines('#gear .eq p, #gear .mq.split li > span')), onSplit = await p.locator('#gear .mq.split li').count();
@@ -2884,17 +2887,17 @@ async function worker() {
     const fog = await p.$$eval('#fmap .node.fog', (a) => a.map((e) => e.getAttribute('aria-label')));
     check(fog.length >= 3 && fog.every((l) => /fog/.test(l)) && (await p.$$('#fmap .node.boss.fog')).length === 0 && (await p.$$('#fmap text.fogq')).length === fog.length, W + ' px v1.63.0 Fog Path: ' + fog.length + ' rooms in the fog, the boss shows');
     await shot('v163-fog', '#fmap');
-    // Flip Coin: its slot by the tray, once a turn.
+    // Flip Coin: its tag by the artifacts is the flip spot (v1.69.0: no slot in the tray); then it rests 1 turn.
     await vset(`s.gifts = ['flip']; s.fogFloor = 0;`);
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     await vset(`s.fight.dice = [{ v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.traits = [];`);
-    check((await p.$$('#tray .flipslot')).length === 1 && (await p.$$('#me-gifts .gtag')).length === 1, W + ' px v1.63.0 the Flip slot and the gift row in a fight');
-    await p.click('#tray .die[data-d="0"]'); await p.click('#tray .flipslot'); await p.waitForTimeout(250);
+    check((await p.$$('#tray .flipslot')).length === 0 && (await p.$$('#me-gifts .gtag.flipslot')).length === 1, W + ' px v1.63.0 (v1.69.0) no Flip slot in the tray; the gift tag in a fight');
+    await p.click('#tray .die[data-d="0"]'); await p.click('#me-gifts .flipslot'); await p.waitForTimeout(250);
     const fv = await p.evaluate(() => window.__dice.get().fight.dice[0].v);
     check(fv === 5 && /Flip Coin: the 2 is now a 5/.test(await p.textContent('#msg')), W + ' px v1.63.0 Flip Coin: a 2 turns to a 5');
-    check(/used/.test(await p.textContent('#tray .flipslot')), W + ' px v1.63.0 Flip Coin: used this turn');
-    check(await sw() <= W, W + ' px v1.63.0 the fight with the Flip slot fits');
-    await shot('v163-flip', '#trayrow');
+    check(await p.locator('#me-gifts .flipslot.used').count() === 1, W + ' px v1.63.0 Flip Coin: used this turn (greyed)');
+    check(await sw() <= W, W + ' px v1.63.0 the fight with the Flip Coin tag fits');
+    await shot('v163-flip', '#fight');
     await cx.close();
   }
   });
@@ -3333,6 +3336,170 @@ async function worker() {
   }
   });
 
+  sec('uifix', async (SEC_W) => {
+  // ---- v1.69.0 at 390 and 320 (phone feedback): artifacts + Trail Gifts on one row, Boss under the portrait (a boss with
+  // 5 marks in 2 rows), the Flip Coin tag as the flip spot (tap, drop, keyboard; then it rests 1 turn), the notch
+  // screen's card list, a quest done by a card after the quest item (the reward shows, no reload), the Short text
+  // switch by Pause, the path pick with Short text on ----
+  const SHU = process.env.SHOTSUI || '';
+  if (SHU) fs.mkdirSync(SHU, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    const errs = [];
+    p.on('pageerror', (e) => { errors.push(String(e)); errs.push(String(e)); }); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (!SHU) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(SHU, name + '-' + W + '.png') }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    const box = (sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height), w: Math.round(r.width) }; });
+    const flipOk = (st) => st.fight.dice.findIndex((x) => x.on < 0 && !x.stuck && x.v * 2 !== 7);
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.short.v1', '0'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    // 1-2. A floor 2 boss with 5 marks, an artifact and the Flip Coin.
+    await vset(`s.floor = 2; s.cleared = [[], [], []]; s.path = [[], [], []]; s.at = Dice.mapOf(s).boss; s.path[1] = [s.at]; Dice.startFight(s, 'golem', 0, false, false); s.fight.traits = ['oddeven', 'grows', 'thick']; s.fight.guard = 1; s.fight.crown = true; s.arts = ['brace']; s.gifts = ['flip']; s.hp = s.maxHp = 300; s.fight.dice = [{ v: 2, on: -1 }, { v: 3, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }];`);
+    const ar = await box('#me-arts'), gf = await box('#me-gifts'), fi = await box('#fight');
+    check(Math.abs(ar.t - gf.t) < 2 && ar.r < gf.l && fi.r - gf.r < 4, W + ' px v1.69.0 artifacts left and Trail Gifts right share one row: ' + JSON.stringify([ar, gf]));
+    const art = await box('#foe-art'), wh = await box('#foe-where'), mk = await p.$$eval('#foe-marks .fmark', (a) => a.map((e) => Math.round(e.getBoundingClientRect().top)));
+    check((await p.textContent('#foe-where')) === 'Boss' && wh.t >= art.b && wh.l >= art.l - 2 && wh.r <= art.r + 2, W + ' px v1.69.0 Boss sits under the portrait');
+    check(mk.length === 5 && new Set(mk).size <= 2, W + ' px v1.69.0 a boss with 5 marks: ' + new Set(mk).size + ' rows of marks');
+    check(await sw() <= W, W + ' px v1.69.0 the boss fight fits');
+    await shot('uifix-fight');
+    // 3. Flip Coin: no tray slot; a lifted die lights the tag; a tap flips; then it rests 1 turn.
+    check(await p.locator('#tray .flipslot').count() === 0 && await p.locator('#me-gifts .flipslot.target').count() === 0, W + ' px v1.69.0 no Flip slot in the tray; the tag is not lit with no die lifted');
+    await p.click('#tray .die[data-d="0"]');
+    check(await p.locator('#me-gifts .flipslot.target').count() === 1 && /turn the 2 over \(it becomes a 5\)/.test(await p.getAttribute('#me-gifts .flipslot', 'aria-label')), W + ' px v1.69.0 a lifted die lights the Flip Coin tag (its label says what it does)');
+    await shot('uifix-flip-lit');
+    await p.click('#me-gifts .flipslot'); await p.waitForTimeout(200);
+    check((await VS()).fight.dice[0].v === 5 && /the 2 is now a 5/.test(await p.textContent('#msg')) && await p.locator('#me-gifts .flipslot.used').count() === 1, W + ' px v1.69.0 a tap on the tag flips the die; the tag greys');
+    await p.click('#tray .die[data-d="1"]'); await p.click('#me-gifts .flipslot'); await p.waitForTimeout(150);
+    check((await VS()).fight.dice[1].v === 3 && /used this turn/.test(await p.textContent('#msg')), W + ' px v1.69.0 a second flip this turn: no');
+    await p.click('#tray .die[data-d="1"]');   // put it down
+    // With no die lifted the tag still opens the gift sheet.
+    await p.click('#me-gifts .flipslot'); await p.waitForTimeout(150);
+    check(await p.isVisible('#asheet') && /Flip Coin/.test(await p.textContent('#asheet')) && /rests 1 turn/.test(await p.textContent('#asheet')), W + ' px v1.69.0 no die lifted: the tag opens the gift sheet (new text)');
+    await p.click('#ash-close'); await p.waitForTimeout(100);
+    await tapc('#end'); await p.waitForTimeout(500);
+    let st = await VS();
+    const d1 = flipOk(st);
+    await p.click(`#tray .die[data-d="${d1}"]`);
+    check(await p.locator('#me-gifts .flipslot.used').count() === 1 && await p.locator('#me-gifts .flipslot.target').count() === 0, W + ' px v1.69.0 the next turn the coin rests (greyed, not lit)');
+    const v1 = (await VS()).fight.dice[d1].v;
+    await p.click('#me-gifts .flipslot'); await p.waitForTimeout(150);
+    check((await VS()).fight.dice[d1].v === v1 && /rests this turn/.test(await p.textContent('#msg')), W + ' px v1.69.0 a flip on the rest turn: no, it says why');
+    await p.click(`#tray .die[data-d="${d1}"]`);
+    await tapc('#end'); await p.waitForTimeout(500);
+    // The turn after: back. Keyboard: Enter on a die, then Enter on the tag.
+    st = await VS();
+    const d2 = flipOk(st), v2 = st.fight.dice[d2].v;
+    await p.focus(`#tray .die[data-d="${d2}"]`); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    await p.focus('#me-gifts .flipslot'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    check((await VS()).fight.dice[d2].v === 7 - v2 && await p.evaluate(() => !!document.activeElement && document.activeElement.matches('#me-gifts .flipslot')), W + ' px v1.69.0 two turns on it is back: keyboard Enter on a die, then on the tag, flips it (focus stays on the tag)');
+    // Drop a die on the tag (mouse; 390 only, the 320 page is touch).
+    if (W === 390) {
+      await tapc('#end'); await p.waitForTimeout(500); await tapc('#end'); await p.waitForTimeout(500);
+      st = await VS();
+      const d3 = flipOk(st), v3 = st.fight.dice[d3].v;
+      await drag(p, `#tray .die[data-d="${d3}"]`, '#me-gifts .flipslot'); await p.waitForTimeout(250);
+      check((await VS()).fight.dice[d3].v === 7 - v3, W + ' px v1.69.0 a die dropped on the Flip Coin tag flips');
+    }
+    // 6. The Short text switch by Pause: same setting as the Pause row; fits at 320.
+    const ss = await box('#st-short'), pz = await box('#pause'), cd = await box('#st-code');
+    check(await p.isVisible('#st-short') && ss.w >= 40 && ss.r <= pz.l && cd.r <= ss.l && (await p.getAttribute('#st-short', 'aria-pressed')) === 'false', W + ' px v1.69.0 a square Short text switch by Pause (off), clear of the code');
+    await tapc('#st-short'); await p.waitForTimeout(150);
+    const on = await p.evaluate(() => ({ a: document.getElementById('st-short').getAttribute('aria-pressed'), c: document.getElementById('dd').classList.contains('short'), ls: localStorage.getItem('og.dice.short.v1'), bw: getComputedStyle(document.getElementById('st-short')).borderTopWidth }));
+    check(on.a === 'true' && on.c && on.ls === '1' && on.bw === '2px', W + ' px v1.69.0 the switch turns Short text on (saved, dark border): ' + JSON.stringify(on));
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    check((await p.textContent('#pz-short')) === 'Short text: on', W + ' px v1.69.0 the Pause row shows the same setting');
+    await tapc('#pz-short'); await tapc('#resume'); await p.waitForTimeout(150);
+    check((await p.getAttribute('#st-short', 'aria-pressed')) === 'false', W + ' px v1.69.0 the Pause row turns it off, the switch follows');
+    check(await sw() <= W, W + ' px v1.69.0 the status row with the switch fits');
+    // 5. A quest done by a card after the quest item: the reward shows with no reload (it froze on the fight).
+    await vset(`s.gifts = []; s.arts = []; s.floor = 1; Dice.startFight(s, 'rat', 0, false, false); s.quests = { kindle: 8 }; s.gear.push({ id: 'hammer', up: false }); s.order = null; const f = s.fight; f.traits = []; f.guard = 0; f.block = 0; f.hp = 1; f.dice = [{ v: 6, on: -1 }];`);
+    const e0 = errs.length, gear = (await VS()).gear, hi = gear.findIndex((g) => g.id === 'hammer');
+    check(hi > gear.findIndex((g) => g.id === 'torch'), W + ' px v1.69.0 the hammer sits after the Torch');
+    await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${hi}"]`);
+    await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
+    check(await p.isVisible('#pick.on') && /Quest done/.test(await p.textContent('#pk-banner')) && /Quest done: the Torch/.test(await p.textContent('#toast')) && errs.length === e0, W + ' px v1.69.0 a quest done by a card after its item: the reward shows at once, no page error' + (errs.length > e0 ? ': ' + errs.slice(e0).join(' | ') : ''));
+    await cx.close().catch(() => {});
+  }
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (!SHU) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(SHU, name + '-' + W + '.png') }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.short.v1', '1'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    // 7. The floor 1 boss beaten with Short text on: the path pick's texts wrap, nothing cut.
+    await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.at = Dice.mapOf(s).boss; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+    await tapc('#end'); await p.waitForSelector('#pick.on'); await p.waitForTimeout(200);
+    const pc = await p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector(':scope > span > span'), r = b.getBoundingClientRect(); return { r: Math.round(r.right), cut: t.scrollWidth > t.clientWidth + 1, ws: getComputedStyle(t).whiteSpace, full: /\.$/.test(t.textContent) }; }));
+    check(pc.length === 2 && pc.every((c) => c.r <= W && !c.cut && c.ws === 'normal' && c.full), W + ' px v1.69.0 Short text on: both path cards fit and their text wraps in full: ' + JSON.stringify(pc));
+    check(await sw() <= W, W + ' px v1.69.0 the path pick with Short text fits');
+    await shot('uifix-path-short');
+    // 4. The notch screen: an elite won, Notch a card, a notch picked: each card's name across the card, text under it.
+    await tapc('#picks .pick.path[data-path="A"]'); await tapc('#take'); await p.waitForTimeout(250);
+    if (await p.isVisible('#pick.on')) { await tapc('#pass'); await p.waitForTimeout(250); }
+    await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, true, false); s.fight.elite = true; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+    await tapc('#end'); await p.waitForSelector('#pick.on');
+    await tapc('#picks .pick[data-i="2"]'); await tapc('#take'); await p.waitForTimeout(250);
+    await vset(`s.gear.push({ id: 'hammer', up: true }, { id: 'daggers', up: false }); s.order = null; s.gear[1].n = 'spark'; s.nOffer.list = ['wide', 'deep', 'glass'];`);
+    await tapc('#picks .notchpick[data-i="0"]'); await p.waitForTimeout(150);
+    const cards = await p.$$eval('#drop-list .eq.gcard', (a) => a.map((e) => { const b = e.querySelector('.eq-h b'), q = e.querySelector('p'), nd = e.querySelector('.need'), bb = b.getBoundingClientRect(), qq = q.getBoundingClientRect(), nn = nd.getBoundingClientRect(); return { n: b.textContent, bw: Math.round(bb.width), under: qq.top >= nn.bottom - 1 }; }));
+    check(cards.length === 6 && cards.every((c) => c.bw > 40 && c.under), W + ' px v1.69.0 the notch screen: each card name across the card, its text under the number box: ' + JSON.stringify(cards.map((c) => c.n + ':' + c.bw + (c.under ? '' : ' OVER'))));
+    check(await sw() <= W, W + ' px v1.69.0 the notch screen fits');
+    await p.evaluate(() => document.getElementById('drop').scrollIntoView());
+    await shot('uifix-notch');
+    // 8. Hero tree with Short text on (still on here): the Fire Sword's Embers sheet shows its whole text, no box name is cut.
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 600, earned: 600, own: [], played: { warrior: true, archer: true, mage: true, guardian: true }, used: { fire: true }, threats: {} })); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on'); await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]');
+    await tapc('#tr-cls [data-tab="warrior"]'); await tapc('#tr-sub [data-sub="fire"]'); await p.waitForTimeout(200);
+    const tcut = await p.$$eval('.tnode .tnm', (a) => a.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    await tapc('.tnode[data-node="fire-a3"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    const emb = await p.$eval('#tsh-text', (e) => ({ t: e.textContent, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, ws: getComputedStyle(e).whiteSpace, short: document.getElementById('dd').classList.contains('short') }));
+    check(emb.short && !emb.cut && emb.ws !== 'nowrap' && /passes a quarter of its burn to the next foe/.test(emb.t) && tcut.length === 0, W + ' px v1.69.0 Short text on: the Embers sheet shows its whole text, no tree box name is cut: ' + JSON.stringify(emb) + (tcut.length ? ' cut: ' + tcut : ''));
+    await shot('uifix-tree-embers');
+    // 9. Respec per tab: the Fire Sword tab takes back the Fire Sword only, the class tab the Warrior class only;
+    // Reset all trees takes back everything (pacts too).
+    await tapc('#tsh-close'); await p.waitForTimeout(150);
+    await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('og.dice.meta.v1')); m.own = ['tough1', 'w-start', 'w-rg', 'fire-a1', 'fire-ax']; m.pips = 100; localStorage.setItem('og.dice.meta.v1', JSON.stringify(m)); });
+    await p.reload(); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on'); await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    if (await p.isHidden('#tr-cls')) await tapc('#tr-tabs [data-tab="classes"]');
+    await tapc('#tr-cls [data-tab="warrior"]'); await tapc('#tr-sub [data-sub="fire"]'); await p.waitForTimeout(150);
+    const costs = await p.evaluate(() => Object.fromEntries(['tough1', 'w-start', 'w-rg', 'fire-a1', 'fire-ax'].map((id) => [id, DiceMeta.node(id).cost])));
+    const fireBack = costs['fire-a1'] + costs['fire-ax'], clsBack = costs['w-start'] + costs['w-rg'];
+    const allBack = fireBack + clsBack + costs.tough1;
+    const rb = await p.evaluate(() => ({ r: document.getElementById('tr-respec').textContent, a: document.getElementById('tr-reset').textContent, cut: ['tr-respec', 'tr-reset'].filter((id) => { const e = document.getElementById(id); return e.scrollWidth > e.clientWidth + 1; }) }));
+    check(rb.r === 'Respec Fire Sword: ' + fireBack + ' Pips back' && rb.a === 'Reset all trees: ' + allBack + ' Pips back' && rb.cut.length === 0, W + ' px v1.69.0 the Fire Sword tab: Respec names the tab and its Pips; Reset all trees below: ' + JSON.stringify(rb));
+    await tapc('#tr-respec'); await p.waitForTimeout(150);
+    let mm = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(mm.own.slice().sort().join() === 'tough1,w-rg,w-start' && mm.pips === 100 + fireBack && await p.locator('.tnode[data-node="fire-ay"].taken').count() === 0 && await p.locator('.tnode[data-node="fire-a1"].can').count() === 1, W + ' px v1.69.0 Respec on the Fire Sword tab: only its boxes back, Deep Burn no longer Taken: ' + mm.own.join());
+    await tapc('#tr-sub [data-sub="class"]'); await p.waitForTimeout(150);
+    check((await p.textContent('#tr-respec')) === 'Respec Warrior class: ' + clsBack + ' Pips back', W + ' px v1.69.0 the class tab: Respec Warrior class');
+    await tapc('#tr-respec'); await p.waitForTimeout(150);
+    mm = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(mm.own.join() === 'tough1' && mm.pips === 100 + fireBack + clsBack, W + ' px v1.69.0 Respec on the class tab: the Warrior class boxes only, Common stays');
+    await tapc('#tr-reset'); await p.waitForTimeout(150);
+    mm = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(mm.own.length === 0 && mm.pips === 100 + allBack && await p.isDisabled('#tr-reset') && await p.isDisabled('#tr-respec'), W + ' px v1.69.0 Reset all trees: every box back, both buttons then off');
+    check(await sw() <= W, W + ' px v1.69.0 the tree with both respec buttons fits');
+    await shot('uifix-tree-respec');
+    await cx.close().catch(() => {});
+  }
+  });
   sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();
