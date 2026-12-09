@@ -1503,7 +1503,9 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     'snag': 'atk+def', 'snag+': 'atk+def', 'burr': 'atk+def', 'burr+': 'atk+def',
     // v1.33.0 split and two-dice cards
     'forkaxe': 'atk+def', 'forkaxe+': 'atk+def', 'horn': 'util+def', 'horn+': 'util+def', 'lowwall': 'def+atk', 'lowwall+': 'def+atk',
-    'spikebash': 'atk+def', 'spikebash+': 'atk+def', 'focus': 'util+def', 'focus+': 'util+def' });
+    'spikebash': 'atk+def', 'spikebash+': 'atk+def', 'focus': 'util+def', 'focus+': 'util+def',
+    // v1.71.0 Fire Sword cards
+    'hotguard': 'atk+def', 'hotguard+': 'atk+def' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -5439,4 +5441,88 @@ test('v1.65.1 gold Pips come from gold won, not the start gold', () => {
   assert.equal(r.pips, Math.floor(M.pipsBase(r.s) * 7 / 10) + Math.floor(Math.max(0, r.s.gold - 20) / 20));
   const r0 = bot('R1SN-00007');
   assert.equal(r0.pips, Math.floor(M.pipsBase(r0.s) * 7 / 10) + Math.floor(r0.s.gold / 20), 'no purse: all gold left counts');
+});
+
+// ---- v1.71.0: Fire Sword burn cards (Coal Spill, Flare Cut, Hot Guard), only in Fire Sword runs ----
+const FIRE3 = ['coalspill', 'flarecut', 'hotguard'];
+test('v1.71.0 Fire Sword cards: only Fire Sword runs (rules 3) draw them', () => {
+  assert.deepEqual(D.FPOOL, D.POOL.concat(FIRE3), 'the Warrior pool, then the three (append only)');
+  assert.equal(D.warPool(D.newRun('RFN-48213')), D.FPOOL);
+  ['RSN-48213', 'RDN-48213', 'RLN-48213', 'RF-48213', 'R-48213'].forEach((c) => assert.equal(D.warPool(D.newRun(c)), D.POOL, c));
+  const seen = (code) => {
+    const got = new Set();
+    for (let i = 0; i < 60; i++) {
+      const s = D.newRun(code.replace('#', String(i).padStart(5, '0')));
+      for (let f = 0; f < 3; f++) for (let at = 0; at < 6; at++) {
+        s.floor = f; s.at = at;
+        ['fight', 'chest', 'elite'].forEach((k) => D._offer(s, k).forEach((o) => { if (o.id && FIRE3.includes(o.id)) got.add(o.id); }));
+      }
+    }
+    return [...got].sort();
+  };
+  assert.deepEqual(seen('RFN-#'), FIRE3.slice().sort(), 'a Fire Sword run sees all three');
+  ['RSN-#', 'RDN-#', 'RLN-#', 'RAXN-#', 'RF-#', 'RK-#'].forEach((c) => assert.deepEqual(seen(c), [], c + ' never'));
+  assert.equal(D.newRun('RK-48213').cls, 'magician');
+  FIRE3.forEach((id) => assert.equal(D.cardCls(id), 'warrior'));
+});
+test('v1.71.0 Fire Sword cards: what each does, the burn cap, Bellows Mastery, Mute', () => {
+  const use = (id, v, up, prep) => {
+    const t = fightAt('RFN-48213', [v]); t.gear.push({ id, up: !!up }); if (prep) prep(t);
+    const f = t.fight, h0 = f.hp, b0 = f.burn, k0 = f.pBlock, r = D.place(t, 0, gi(t, id));
+    return [h0 - f.hp, f.burn - b0, f.pBlock - k0, r];
+  };
+  assert.deepEqual(use('coalspill', 1).slice(0, 3), [0, 2, 0], 'Coal Spill: burn 2');
+  assert.deepEqual(use('coalspill', 2, true).slice(0, 3), [0, 3, 0], 'Coal Spill+: burn 3');
+  assert.ok(!D.fits(D.card({ id: 'coalspill' }).need, 3), 'Coal Spill takes 1-2');
+  assert.deepEqual(use('flarecut', 5).slice(0, 3), [5, 1, 0], 'Flare Cut: deal the die, burn 1');
+  assert.deepEqual(use('flarecut', 6, true).slice(0, 3), [7, 1, 0], 'Flare Cut+: the die +1');
+  assert.ok(!D.fits(D.card({ id: 'flarecut' }).need, 4));
+  assert.deepEqual(use('hotguard', 3).slice(0, 3), [0, 1, 1], 'Hot Guard: burn 1, block 1');
+  assert.deepEqual(use('hotguard', 1, true).slice(0, 3), [0, 1, 2], 'Hot Guard+: block 2');
+  assert.ok(!D.fits(D.card({ id: 'hotguard' }).need, 2), 'odd dice only');
+  // The burn cap (5, as the Fire Sword's); the Torch's burn goes on top.
+  assert.equal(use('coalspill', 1, false, (t) => { t.fight.burn = 4; })[1], 1, 'burn 4: up to 5 only');
+  assert.equal(use('coalspill', 1, false, (t) => { t.fight.burn = 5; })[1], 0, 'at the cap: none');
+  assert.equal(use('coalspill', 1, false, (t) => { t.fight.burn = 8; t.fight.torchB = 3; })[1], 0, 'the Torch on top: still its cap');
+  assert.equal(use('coalspill', 1, false, (t) => { t.fight.fireCap = 6; t.fight.burn = 5; })[1], 1, 'a tree cap (6) lets it go to 6');
+  // Bellows Mastery: each counts as a burn-adding attack (+1 a hit; no hit: one hit), at the cap too.
+  const ma = (t) => { t.arts = t.arts.concat(['mastery']); };
+  assert.equal(use('coalspill', 1, false, ma)[0], 1, 'Coal Spill + Mastery: hits 1');
+  assert.equal(use('coalspill', 1, false, (t) => { ma(t); t.fight.burn = 5; })[0], 1, 'at the cap too');
+  assert.equal(use('flarecut', 5, false, ma)[0], 6, 'Flare Cut + Mastery: 5 + 1');
+  assert.equal(use('hotguard', 3, false, ma)[0], 1, 'Hot Guard + Mastery: hits 1');
+  // Fury: an attack card spends it (Coal Spill has no hit: it lands as one hit); Mute: none spent.
+  const fu = (t) => { t.fight.fury = 2; };
+  assert.equal(use('coalspill', 1, false, fu)[0], 2, 'Fury 2 lands as a hit');
+  assert.equal(use('coalspill', 1, false, (t) => { fu(t); t.fight.mute = 1; })[0], 0, 'Mute: no Fury');
+  assert.equal(use('flarecut', 5, false, (t) => { fu(t); t.fight.mute = 1; })[0], 5);
+  // Previews say the burn.
+  const t = fightAt('RFN-48213', [1]); t.gear.push({ id: 'coalspill', up: false });
+  assert.match(JSON.stringify(D.preview(t, 0, gi(t, 'coalspill'))), /[Bb]urn/);
+});
+test('v1.71.0 Fire Sword cards: notches, the Fire Sword paths untouched, icons, the bot uses them', () => {
+  const s = fightAt('RFN-48213', [1]); FIRE3.forEach((id) => s.gear.push({ id, up: false }));
+  const at = (id) => gi(s, id);
+  assert.match(D.notchWhy(s, at('coalspill'), 'deep'), /does nothing/, 'Deep: Coal Spill has no hit or block');
+  assert.equal(D.notchWhy(s, at('hotguard'), 'deep'), '');
+  assert.equal(D.notchWhy(s, at('flarecut'), 'deep'), '');
+  assert.equal(D.notchWhy(s, at('coalspill'), 'ember'), '');
+  s.gear[at('coalspill')].n = 'wide';
+  assert.deepEqual(D.card(s.gear[at('coalspill')], s).need, [1, 3], 'Wide: Coal Spill takes 1-3');
+  s.gear[at('flarecut')].n = 'wide';
+  assert.deepEqual(D.card(s.gear[at('flarecut')], s).need, [4, 6], 'Wide: Flare Cut takes 4-6');
+  // Wide Flame (fireUp) and Singe Cut (hit) are the Fire Sword's own: the cards burn the same with them.
+  const w = fightAt('RFN-48213', [1]); w.gear.push({ id: 'coalspill', up: false }); w.wt = { fireUp: 1, hit: 1 };
+  const b0 = w.fight.burn, h0 = w.fight.hp; D.place(w, 0, gi(w, 'coalspill'));
+  assert.deepEqual([w.fight.burn - b0, h0 - w.fight.hp], [2, 0]);
+  // Icons in the page.
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../games/dice/index.html'), 'utf8');
+  FIRE3.forEach((id) => assert.ok(html.includes('<symbol id="i-' + D.CARDS[id].icon + '"'), id + ' icon'));
+  FIRE3.forEach((id) => assert.ok(html.includes('data-card="' + id + '"'), id + ' How to play row'));
+  // The bot: with only the card that fits, it plays it.
+  const { best } = require('../tools/dice-sim.js');
+  [['coalspill', 1], ['flarecut', 5], ['hotguard', 3]].forEach(([id, v]) => {
+    const b = fightAt('RFN-48213', [v]); b.gear = [b.gear[0], { id, up: false }];
+    const m = best(b, 1); assert.ok(m && b.gear[m.c].id === id, 'the bot plays ' + id);
+  });
 });

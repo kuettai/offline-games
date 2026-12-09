@@ -107,6 +107,7 @@ function where(id) {
   const t = [];
   if (kitOf[id]) t.push(kitOf[id]);
   if (D.POOL.indexOf(id) >= 0) t.push('Warrior pool');
+  if (D.POOL.indexOf(id) < 0 && D.FPOOL && D.FPOOL.indexOf(id) >= 0) t.push('Fire Sword pool');   // v1.71.0: Fire Sword runs only (rules 3)
   if (D.RARE.indexOf(id) >= 0) t.push('Warrior rare');
   if (D.APOOL.indexOf(id) >= 0) t.push('Archer pool');
   if (D.ARARE.indexOf(id) >= 0) t.push('Archer rare');

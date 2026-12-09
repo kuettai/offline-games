@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.70.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.71.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.71.0', date: '2026-12-09', items: [
+      'Pip Climb Fire Sword: three new burn cards can show as rewards, only in Fire Sword runs.',
+      'Coal Spill (1-2: burn 2), Flare Cut (5-6: deal the die, burn 1), Hot Guard (odd: burn 1, block 1).'
+    ] },
     { version: 'v1.70.0', date: '2026-12-09', items: [
       'Pip Climb: the Magician, a 6th class. Win a run as the Druid to open it.',
       'The Magician has no gear: 5 dice of 1\u201310 and two poker hands a turn. Keep any dice, re-roll the rest up to 3 times.',

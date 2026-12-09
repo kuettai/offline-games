@@ -109,6 +109,9 @@
       <symbol id="i-notch2" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M5 9l4 3-4 3M19 9l-4 3 4 3"/></symbol>
       <symbol id="i-quest" viewBox="0 0 24 24"><path d="M6 3h10l2 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
       <symbol id="i-fan" viewBox="0 0 24 24"><path d="M12 20 4 8a10 10 0 0 1 16 0z"/><path d="M12 20 9 7M12 20l3-13M12 20V6"/></symbol>
+      <symbol id="i-coals" viewBox="0 0 24 24"><path d="M4 19h16M6 19a3 3 0 0 1 6 0M12 19a3 3 0 0 1 6 0M9 15.5a3 3 0 0 1 6 0"/><path d="M12 3c1.5 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1-2 1.5-3.5.5 1 1 1.5 1.5 1.5z"/></symbol>
+      <symbol id="i-flarecut" viewBox="0 0 24 24"><path d="M3 19c5-1 10-6 13-15"/><path d="M8 20c4-1 7-3 9-6"/><path d="M19 13c1.4 1.8 2 2.8 2 4a2.5 2.5 0 0 1-5 0c0-1.2.6-2.2 2-4z"/></symbol>
+      <symbol id="i-hotguard" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8c1.5 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1-2 1.5-3.5.5 1 1 1.5 1.5 1.5z"/></symbol>
       <symbol id="i-art-mastery" viewBox="0 0 24 24"><path d="M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/><path d="M5 21h14"/></symbol>
       <!-- v1.26.0 Mage -->
       <symbol id="i-cls-mage" viewBox="0 0 24 24"><path d="M12 2 6 14h12zM4 14h16M8 14l-2 7M16 14l2 7M10 9h.01M14 9h.01" /></symbol>
@@ -614,7 +617,16 @@
           <thead><tr><th>Quest</th><th>Hold</th><th>Reward</th></tr></thead>
           <tbody>
             <tr><th>Kindle Steel</th><td>Torch, any weapon but the Fire Sword (9 wins)</td><td>Your weapon is <b>Lit</b>: each use first breaks 2 of the foe’s guard (the Guard by its health: its guard and any Guard move), then hits. Once a use: Dual Swords break 2, not 2 a hit. No guard: nothing more. Its guard comes back next turn as always.</td></tr>
-            <tr><th>Bellows Mastery</th><td>Ember Fan, with the Fire Sword (8 wins)</td><td>Artifact <b>Bellows Mastery</b>: an attack that adds burn deals 1 more on each hit (no hit: it hits for 1). Fire Sword, Torch, Fire Arrow, Fireball; Fire Coat: 1 a cast when its burn lands.</td></tr>
+            <tr><th>Bellows Mastery</th><td>Ember Fan, with the Fire Sword (8 wins)</td><td>Artifact <b>Bellows Mastery</b>: an attack that adds burn deals 1 more on each hit (no hit: it hits for 1). Fire Sword, Torch, Fire Arrow, Fireball, Coal Spill, Flare Cut, Hot Guard; Fire Coat: 1 a cast when its burn lands.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" id="howto-firecards"><b>Fire Sword reward cards</b> (v1.71.0). Only Fire Sword runs (codes with N) draw these three, on top of the Warrior&rsquo;s rewards. Their burn stops at the same cap as the Fire Sword&rsquo;s (5; the Torch can go on top).</p>
+        <table class="utable" aria-label="Fire Sword reward cards">
+          <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
+          <tbody>
+            <tr><th data-card="coalspill">Coal Spill</th><td>1&ndash;2</td><td>The foe burns 2 more. +: burn 3.</td></tr>
+            <tr><th data-card="flarecut">Flare Cut</th><td>5&ndash;6</td><td>Deal the die, then burn 1. +: deal the die +1.</td></tr>
+            <tr><th data-card="hotguard">Hot Guard</th><td>odd</td><td>Burn 1 and block 1. +: block 2.</td></tr>
           </tbody>
         </table>
         </section>

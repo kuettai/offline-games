@@ -702,6 +702,13 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   +2" (was the + text). Artifact duds: one rule `D.artDud` for rewards and Bold Detour; the Lantern is a dud with no
   Torch in gear (Fire Sword runs, a Torch a quest used up), so those runs get the class artifact or +5 health instead.
   e2e section `uifix`.
+- **v1.71.0** Fire Sword burn cards: Fire Sword runs (rules 3) draw from `D.FPOOL` (`D.warPool`: `D.POOL` + 3, append
+  only; rewards, chests and event cards), so Bellows Mastery has more to boost after the Ember Fan is gone. Coal Spill
+  (1-2: burn 2, +: 3), Flare Cut (5-6: deal the die, burn 1, +: the die +1), Hot Guard (odd: burn 1, block 1, +: block
+  2); numbers in `D.FTUNE`. Burn through `arrowBurn` (the fight's cap, the Torch on top); all three are attack cards
+  (Fury, Mute, Bellows Mastery); Coal Spill is in `D.NUMLESS` (no Deep). Other weapons and older codes keep `D.POOL`.
+  Names checked: Hot Coals (a Fire Well tree box), Ember Strike (a Steam game), Kindling (dropped before), Hot Ash (a
+  Wyvern tree box), Coal Toss (a Monster Sanctuary skill), Live Coals (a Pokemon attack), Smoke Guard (a brand).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

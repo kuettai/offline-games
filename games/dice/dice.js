@@ -481,6 +481,12 @@
     // ---- v1.33.0 split cards: one die, two effects by its value (lines: the two short lines the card shows) ----
     forkaxe:  { name: 'Fork Axe', icon: 'forkaxe', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3', 'Even: block {v}+2'], up: { add: 1, lines: ['Odd: deal {v}+4', 'Even: block {v}+3'] } },
     horn:     { name: 'Rally Horn', icon: 'horn', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: Fury +2', '1\u20133: block 3'], up: { add: 1, lines: ['A 4: Fury +3', '1\u20133: block 4'] } },
+    // v1.71.0 Fire Sword burn cards (D.FPOOL: only Fire Sword runs, rules 3, draw them). Design names Hot Coals, Ember
+    // Strike, Kindling: taken (Hot Coals: a Fire Well tree box; Ember Strike: a Steam game; Kindling: dropped twice).
+    // Burn goes through arrowBurn (the fight's cap, the Torch on top); attack cards, so Fury, Mute and Bellows Mastery apply.
+    coalspill: { name: 'Coal Spill', icon: 'coals', kind: 'atk', need: [1, 2], text: 'Burn 2', up: { add: 1, text: 'Burn 3' } },
+    flarecut:  { name: 'Flare Cut', icon: 'flarecut', kind: 'atk', need: [5, 6], text: 'Deal {v}, burn 1', up: { add: 1, text: 'Deal {v}+1, burn 1' } },
+    hotguard:  { name: 'Hot Guard', icon: 'hotguard', kind: 'atk', types: ['atk', 'def'], need: 'odd', text: 'Burn 1, block 1', up: { add: 1, text: 'Burn 1, block 2' } },
     forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3, through Guard', 'Even: deal {v}, foe Weak 1'], up: { add: 1, lines: ['Odd: deal {v}+4, through Guard', 'Even: deal {v}+1, foe Weak 1'] } },   // v1.36.0 (#4): odd was +2, Corrode +1 (the Acid Bow's twin)
     // v1.36.0 (#4): was Focus's twin (odd: mana +2) and Ward's (even: Aura +2). Now one line: deal the die, Shock +1 (bot check: 'make it a 4' was only mana, ~0; Aura or Chill each turn, +20 or more).
     moon:     { name: 'Moon Charm', icon: 'moon', kind: 'atk', need: [1, 4], text: 'Deal {v}, Shock +1', up: { add: 1, text: 'Deal {v}+1, Shock +1' } },
@@ -593,6 +599,11 @@
   D.START_GEAR = ['sword', 'shield', 'cleaver', 'torch'];
   // Reward pool, in this order for every code (APPEND ONLY).
   D.POOL = ['daggers', 'hammer', 'spear', 'bow', 'buckler', 'herbs', 'coin', 'stone', 'net', 'bomb', 'fang', 'thorns', 'blow2', 'luck2', 'fieldkit', 'stair', 'forkaxe', 'horn'];   // v1.33.0: + two-dice and split cards
+  // v1.71.0 Fire Sword runs (rules 3) draw from the Warrior pool plus its three burn cards (APPEND ONLY). Other
+  // Warrior weapons and older codes keep D.POOL. D.FTUNE: Coal Spill's burn, Flare Cut's burn, Hot Guard's burn and block.
+  D.FPOOL = D.POOL.concat(['coalspill', 'flarecut', 'hotguard']);
+  D.FTUNE = { coal: 2, flare: 1, gburn: 1, gblk: 1 };
+  D.warPool = function (s) { return s.weapon === 'fire' && (s.rules || 1) >= 3 ? D.FPOOL : D.POOL; };
   // Rare gear: what an elite drops, already upgraded (+).
   D.RARE = ['daggers', 'hammer', 'bomb', 'fang', 'net', 'thorns', 'eight'];
   // Archer runs (v1.23.0) draw from their own pools instead (APPEND ONLY). A keyed chest gives
@@ -1441,7 +1452,7 @@
   D.SHOUT = 2;
   function evCards(s, test) { var out = []; D.gearOrder(s).forEach(function (i) { if (!D.locked(s, i) && test(s.gear[i], i)) out.push(i); }); return out; }
   function plain(g) { return !CARDS[g.id].quest; }
-  function classPool(s) { return (s.cls === 'magician' ? [] : s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.POOL).filter(function (id) { return id !== 'herbs' && indexOfGear(s, id) < 0; }); }
+  function classPool(s) { return (s.cls === 'magician' ? [] : s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.warPool(s)).filter(function (id) { return id !== 'herbs' && indexOfGear(s, id) < 0; }); }
   function nx(s) { s.nx = s.nx || {}; return s.nx; }
   // v1.70.0 the Magician's hands that can still be honed (KPOOL order).
   function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
@@ -2708,6 +2719,10 @@
     else if (id === 'lowwall') { ev.push({ k: 'block', n: addBlock(s, f, D.DUO.lowwall + bond), total: f.pBlock }); thornsEv(f, 2, ev); }
     // ---- v1.33.0 split cards: odd / even, or a 4 / 1-3 ----
     else if (id === 'forkaxe') { if (odd) ev.push({ k: 'dmg', n: hitFoe(f, v + 3 + cd.add) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock }); }
+    // v1.71.0 Fire Sword burn cards (D.FTUNE): + adds 1 burn (Coal Spill), 1 damage (Flare Cut), 1 block (Hot Guard).
+    else if (id === 'coalspill') arrowBurn(f, D.FTUNE.coal + cd.add, ev);
+    else if (id === 'flarecut') { ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) }); if (f.hp > 0) arrowBurn(f, D.FTUNE.flare, ev); }
+    else if (id === 'hotguard') { arrowBurn(f, D.FTUNE.gburn, ev); ev.push({ k: 'block', n: addBlock(s, f, D.FTUNE.gblk + cd.add), total: f.pBlock }); }
     else if (id === 'horn') {
       if (v === 4) { if (f.furyOk) { var hf = f.fury || 0; f.fury = Math.min(D.furyMax(s), hf + 2 + cd.add); ev.push({ k: 'furyup', n: f.fury - hf, total: D.furyDmg(s) }); } }
       else ev.push({ k: 'block', n: addBlock(s, f, 3 + cd.add), total: f.pBlock });
@@ -3445,7 +3460,7 @@
   D.TWIST_IDS = ['hot', 'glass', 'echo', 'grip', 'thirsty'];                              // APPEND ONLY
   // Cards with no hit, block, mana or heal number of their own that Deep can reach (Deep does nothing on them).
   D.NUMLESS = ['cleaver', 'coin', 'stone', 'net', 'mark', 'smoke', 'dodge', 'trap', 'taunt', 'quiver', 'nock', 'unbreak', 'split', 'torch',
-    'hex', 'mirror', 'chill', 'echo', 'ward', 'flame', 'fan', 'focus', 'sigil'];
+    'hex', 'mirror', 'chill', 'echo', 'ward', 'flame', 'fan', 'focus', 'sigil', 'coalspill'];   // v1.71.0 Coal Spill (burn only)
   D.notchOn = function (s) { return (s.rules || 1) >= 3 && !s.tut && s.cls !== 'magician'; };   // v1.70.0: the Magician has no cards
   D.notchLine = function (id) { var n = D.NOTCHES[id]; return (n.tw ? 'Twisted notch ' : 'Notch ') + n.name + ': ' + n.text.charAt(0).toLowerCase() + n.text.slice(1); };
   // '' if notch id fits card c, else why not.
@@ -3922,7 +3937,7 @@
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', rare = kind === 'elite' || kind === 'chest';
     var mgc = s.cls === 'magician';
-    var pool = (mgc ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.POOL).slice();
+    var pool = (mgc ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.warPool(s)).slice();   // v1.71.0 D.warPool: the Fire Sword's burn cards
     var r3 = (s.rules || 1) >= 3, apool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
