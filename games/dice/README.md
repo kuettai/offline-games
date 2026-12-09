@@ -194,7 +194,15 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Quest **Ripe Grove** (`D.CQ_WINS.ripe` 10 wins holding the Seed; `D.WMODS.ripe`: once a fight a Grove die counts double).
   Pools `D.DPOOL` (Root Tap, Stag Ram, Fern Wrap, Den Rest, Seed Pod, Nettle Lash, Green Mend, Thistle Dust, Shift Step +
   Herbs, Buckler, Heave, Twin Luck, Field Kit) / `D.DRARE` (Sudden Grove, Hoof Storm, Shape Strike, Burl Guard): many have a
-  "Grove resting" or "Grove open" line (`D.resting`, `D.groveOpen`; `groveOpen` cards are refused while it rests). Artifact
+  "Grove resting" or "Grove open" line (`D.resting`, `D.groveOpen`; `groveOpen` cards are refused while it rests).
+  **Belt items** (v1.77.0, the user: Shift Step 'wasted a card slot badly'): Shift Step and Sudden Grove (`CARDS[id].item`,
+  `D.BELT`) are no longer cards. They sit on the fight's belt after Herbs (`s.belt` `[{ id, up }]`, `#me-kbelt
+  [data-item]`), take no gear slot and no die, and are tapped once a fight (`D.cantItem`, `D.useItem`, `f.bu`): Shift
+  Step ends the Grove's rest, or adds 4 when open (+: 6); Sudden Grove fills an open Grove (+: block 4). The pools keep
+  their ids (same draws): `D.offer` turns that draw into `{ t: 'item' }`, then `{ t: 'itemup' }` (a 2nd pick, the +),
+  then +5 health; an elite's rare draw is the item at + at once. `classPool` (events, Rope Bridge) skips them. An old
+  save's card moves to the belt with its + (`D.beltFix` on `D.restore` and after a fight: in a fight it waits; a notch on
+  it is lost; a toast says so once). The bot (`itemPick`) uses one when the turn's look-ahead gains 0.5 or more. Artifact
   draw `D.DART_IDS3` (Oiled Edge -> **Moult Charm** `moult`: Grove resting, block 1 a turn; Lantern -> **Rain Bowl**
   `rainbowl`); Wolf Tooth is its +5-health pick, so it shows **Pocket Acorn** (`acorn`, `D.CLASS_ART.druid`: up to 4 Grove pips
   carried in `s.acorn`). Pact **Feral Oath** (`p-feral`: each transform heals 3; the Grove needs 16; challenge: 3 transforms in

@@ -473,8 +473,9 @@
     nettle:   { name: 'Nettle Lash', icon: 'nettle', kind: 'atk', need: 'even', text: 'Deal {v}+1, burn 1. Grove resting: burn 2', up: { add: 1, text: 'Deal {v}+2, burn 1. Grove resting: burn 2' } },
     greenmend: { name: 'Green Mend', icon: 'greenmend', kind: 'def', need: [1, 4], groveOpen: true, text: 'Take 3 pips from the Grove: heal 2', up: { add: 1, text: 'Take 3 pips from the Grove: heal 3' } },
     thistle:  { name: 'Thistle Dust', icon: 'thistle', kind: 'def', need: [1, 2], text: 'Foe Weak 2', up: { add: 1, text: 'Foe Weak 3' } },
-    shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, text: 'Grove resting: end the rest now. Grove open: add 4 to it', up: { add: 2, text: 'Grove resting: end the rest now. Grove open: add 6 to it' } },
-    suddengrove: { name: 'Sudden Grove', icon: 'suddengrove', kind: 'util', need: [1, 6], once: true, groveOpen: true, text: 'The Grove fills now: transform', up: { add: 4, text: 'The Grove fills now: transform, block 4' } },
+    // v1.77.0 belt items (D.BELT): no gear slot, no die; tap once a fight (D.useItem). The rest is the old card's text.
+    shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, item: true, text: 'Grove resting: end the rest now. Grove open: add 4 to it', up: { add: 2, text: 'Grove resting: end the rest now. Grove open: add 6 to it' } },
+    suddengrove: { name: 'Sudden Grove', icon: 'suddengrove', kind: 'util', need: [1, 6], once: true, item: true, groveOpen: true, text: 'The Grove fills now: transform', up: { add: 4, text: 'The Grove fills now: transform, block 4' } },
     hoofstorm: { name: 'Hoof Storm', icon: 'hoofstorm', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: deal the total +2', up: { add: 2, text: 'Two in a row: deal the total +4' } },
     shapestrike: { name: 'Shape Strike', icon: 'shapestrike', kind: 'atk', need: [1, 6], text: 'Grove open: add {v} to it. Resting: deal {v}+2', up: { add: 1, text: 'Grove open: add {v}+1 to it. Resting: deal {v}+3' } },
     burlguard: { name: 'Burl Guard', icon: 'burlguard', kind: 'def', need: [5, 6], text: 'Block {v}+1. Grove resting: up to 4 block you keep stays', up: { add: 1, text: 'Block {v}+2. Grove resting: up to 4 block you keep stays' } },
@@ -1316,6 +1317,7 @@
       // v1.33.0: the starting weapon begins at '-' (Sword-); bosses lift it to base, then + (D.wupStep).
       gear: [c.weapon].concat(kit).map(function (id, i) { return i === 0 ? { id: id, up: false, dn: true } : { id: id, up: false }; }),
       order: [c.weapon].concat(kit).map(function (id, i) { return i; }),   // v1.24.0: gear indexes in the order you see them
+      belt: [],   // v1.77.0 belt items [{ id, up }] (D.BELT): Shift Step, Sudden Grove
       herbs: D.HERB.uses, herbUp: false,   // v1.35.0 the Herbs potion: uses left this floor; Herbs+ (3 a floor)
       pearl: 0,   // v1.26.0 Mana Pearl: mana carried to the next fight
       scar: 0,    // v1.28.0 Old Scar: Grudge carried to the next fight
@@ -1484,7 +1486,7 @@
   D.SHOUT = 2;
   function evCards(s, test) { var out = []; D.gearOrder(s).forEach(function (i) { if (!D.locked(s, i) && test(s.gear[i], i)) out.push(i); }); return out; }
   function plain(g) { return !CARDS[g.id].quest; }
-  function classPool(s) { return (s.cls === 'magician' ? [] : s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.warPool(s)).filter(function (id) { return id !== 'herbs' && indexOfGear(s, id) < 0; }); }
+  function classPool(s) { return (s.cls === 'magician' ? [] : s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.warPool(s)).filter(function (id) { return id !== 'herbs' && !(CARDS[id] && CARDS[id].item) && indexOfGear(s, id) < 0; }); }
   function nx(s) { s.nx = s.nx || {}; return s.nx; }
   // v1.70.0 the Magician's hands that can still be honed (KPOOL order).
   function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
@@ -2141,6 +2143,51 @@
       s.gear.splice(i, 1);
     }
     s.herbs = Math.min(s.herbs, D.herbMax(s));
+    return s;
+  };
+  // ---- v1.77.0 belt items (the user: Shift Step 'wasted a card slot badly') ----
+  // Once-a-fight Druid cards that took any die are items on the belt now: no gear slot, no die, tap once a fight.
+  // A reward's draw of the card offers the item (D.offer), a 2nd draw its + (Shift Step+: add 6), then +5 health.
+  D.BELT = ['shiftstep', 'suddengrove'];
+  D.beltOf = function (s, id) { var b = (s && s.belt) || []; for (var i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; };
+  // '' or why item id cannot be used now.
+  D.cantItem = function (s, id) {
+    var b = D.beltOf(s, id), f = s && s.fight, nm = CARDS[id] ? CARDS[id].name : 'That';
+    if (!b) return 'You have no ' + nm + '.';
+    if (!f || s.phase !== 'fight') return nm + ' works in a fight.';
+    if (f.bu && f.bu[id]) return nm + ': used this fight.';
+    if (f.grove == null) return nm + ' needs the Grove.';
+    if (f.owl) return 'The Grove is shut: you are the Owl for this fight.';
+    var rl = D.restLeft(f);
+    if (id === 'suddengrove' && rl) return nm + ' needs the Grove open (it rests ' + rl + (rl === 1 ? ' more turn).' : ' more turns).');
+    return '';
+  };
+  // Use item id: { ok, ev } or { ok: false, msg }. The effect is the old card's (D.place), with no die.
+  D.useItem = function (s, id) {
+    var why = D.cantItem(s, id);
+    if (why) return { ok: false, msg: why };
+    var f = s.fight, cd = cardOf(D.beltOf(s, id), s), ev = [];
+    f.bu = f.bu || {}; f.bu[id] = true;
+    if (id === 'shiftstep') { if (D.resting(f)) { f.restTo = f.turn - 1; groveOpened(s, f, ev); } else addGrove(s, f, 4 + cd.add, ev); }
+    else if (id === 'suddengrove') { addGrove(s, f, Math.max(1, D.groveNeed(s) - f.grove), ev); if (cd.add) ev.push({ k: 'block', n: addBlock(s, f, cd.add), total: f.pBlock }); }
+    afterHits(s, f, ev);
+    if (f.hp <= 0) winFight(s, ev);
+    return { ok: true, ev: ev };
+  };
+  // A save from before v1.77.0: a Shift Step / Sudden Grove card leaves the gear for the belt (its + kept; a notch
+  // on it is lost). In a fight it waits for the fight's end, as herbFix. Also drops broken belt entries.
+  D.beltFix = function (s) {
+    s.belt = Array.isArray(s.belt) ? s.belt.filter(function (b, i, a) { return b && D.BELT.indexOf(b.id) >= 0 && a.findIndex(function (x) { return x && x.id === b.id; }) === i; }).map(function (b) { return { id: b.id, up: !!b.up }; }) : [];
+    if (s.phase === 'fight' || !Array.isArray(s.gear)) return s;
+    for (var i = s.gear.length - 1; i >= 0; i--) {
+      var g = s.gear[i];
+      if (!g || D.BELT.indexOf(g.id) < 0) continue;
+      var b = D.beltOf(s, g.id);
+      if (b) b.up = b.up || !!g.up; else s.belt.push({ id: g.id, up: !!g.up });
+      s.order = D.gearOrder(s).filter(function (k) { return k !== i; }).map(function (k) { return k > i ? k - 1 : k; });
+      s.gear.splice(i, 1);
+      s.beltConv = (s.beltConv || 0) + 1;   // dice-ui says so once
+    }
     return s;
   };
   // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
@@ -2852,8 +2899,8 @@
     else if (id === 'nettle') { ev.push({ k: 'dmg', n: hitFoe(f, v + 1 + cd.add) }); arrowBurn(f, rst ? 2 : 1, ev); }
     else if (id === 'greenmend') { f.grove -= D.MEND_PIPS; ev.push({ k: 'grove', n: -D.MEND_PIPS, total: f.grove, need: D.groveNeed(s) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
     else if (id === 'thistle') weakFoe(f, 2 + cd.add, ev);
-    else if (id === 'shiftstep') { if (rst) { f.restTo = f.turn - 1; groveOpened(s, f, ev); } else addGrove(s, f, 4 + cd.add, ev); }
-    else if (id === 'suddengrove') { addGrove(s, f, Math.max(1, D.groveNeed(s) - f.grove), ev); if (cd.add) ev.push({ k: 'block', n: addBlock(s, f, cd.add), total: f.pBlock }); }
+    // A card from a save before v1.77.0, held through its fight (D.beltFix): the item's effect.
+    else if (CARDS[id].item) { var bf = f.bu; f.bu = {}; var sv = s.belt; s.belt = [{ id: id, up: !!cd.up }]; var ir = D.useItem(s, id); s.belt = sv; f.bu = bf; if (ir.ok) ev.push.apply(ev, ir.ev); }
     else if (id === 'hoofstorm') ev.push({ k: 'dmg', n: hitFoe(f, duoA + v + 2 + cd.add) });
     else if (id === 'shapestrike') { if (D.groveOpen(f)) addGrove(s, f, v + cd.add, ev); else ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) }); }
     else if (id === 'burlguard') { ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); if (rst) f.burl = true; }
@@ -3417,6 +3464,7 @@
     s.phase = pick ? 'path' : 'reward';
     s.fight = null;
     D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
+    D.beltFix(s);   // v1.77.0: the same for a Shift Step or Sudden Grove card
     s.offer = offer(s, kind);
     // v1.47.0 Rope Bridge: more gear picks, drawn on the event stream after the code's own draws (a card you hold: skipped).
     if (f.morePick) {
@@ -4000,6 +4048,8 @@
     return out.map(function (o) {
       // v1.35.0: Herbs is a potion now. Its old card draw (same draws, same order) is Herbs+ (3 uses a floor), or +5 health once you have it.
       if (o.t === 'gear' && o.id === 'herbs') return s.herbUp ? { t: 'heart' } : { t: 'herbsup' };
+      // v1.77.0 a belt item's card draw (same draws): the item, then its + (a 2nd pick), then +5 health.
+      if (o.t === 'gear' && CARDS[o.id] && CARDS[o.id].item) { var bi = D.beltOf(s, o.id); return !bi ? { t: 'item', id: o.id, up: !!o.up, more: o.more } : bi.up ? { t: 'heart' } : { t: 'itemup', id: o.id }; }
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
       if ((o.t === 'die' || o.t === 'die4') && mgc) return !has(s, 'chip') && s.arts.length < D.MAX_ARTS ? { t: 'art', id: 'chip' } : { t: 'heart' };   // v1.70.0: always 5 dice
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
@@ -4098,6 +4148,8 @@
     if (o.t === 'reroll') return { kind: 'Dice', name: '+1 re-roll', text: 'One more re-roll in every fight.', icon: 'reroll' };
     if (o.t === 'heart') return { kind: 'Body', name: '+5 health', text: 'Max health up by 5, and heal 5.', icon: 'heart' };
     if (o.t === 'meal') return { kind: 'Body', name: 'Hot meal', text: 'Heal ' + D.MEAL + '.', icon: 'heart' };
+    if (o.t === 'item') { var ig = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare belt item' : 'Belt item', name: cardOf(ig).name, text: 'Once a fight, tap it: ' + D.cardText(ig, null, s) + '. No gear slot, no die.', icon: CARDS[o.id].icon }; }   // v1.77.0
+    if (o.t === 'itemup') return { kind: 'Upgrade', name: CARDS[o.id].name + '+', text: D.cardText({ id: o.id, up: true }) + '.', icon: CARDS[o.id].icon };
     if (o.t === 'herbsup') return { kind: 'Potion', name: 'Herbs+', text: 'Herbs: ' + D.HERB.up + ' uses a floor, not ' + D.HERB.uses + '. One more now.', icon: 'leaf' };
     if (o.t === 'die') return { kind: 'Dice', name: 'Big Die', text: 'Roll one more d6 (1\u20136) each turn.', icon: 'dice' };
     if (o.t === 'die4') return { kind: 'Dice', name: 'Small Die', text: 'Roll one more d4 (1\u20134) each turn.', icon: 'die4' };
@@ -4142,6 +4194,8 @@
       else if (o.t === 'heart') { s.maxHp += 5; heal(s, 5); }
       else if (o.t === 'meal') heal(s, D.MEAL);
       else if (o.t === 'herbsup') { if (!s.herbUp) s.herbs = D.herbLeft(s) + 1; s.herbUp = true; }
+      else if (o.t === 'item') { s.belt = s.belt || []; var bo = D.beltOf(s, o.id); if (bo) bo.up = bo.up || !!o.up; else s.belt.push({ id: o.id, up: !!o.up }); }   // v1.77.0
+      else if (o.t === 'itemup') { var bu = D.beltOf(s, o.id); if (bu) bu.up = true; }
       else if (o.t === 'die') D.addDie(s, 6);
       else if (o.t === 'die4') D.addDie(s, 4);
       else if (o.t === 'rest') heal(s, o.n);
@@ -4298,6 +4352,7 @@
     D.diceSides(o);
     o.order = D.gearOrder(o);
     D.herbFix(o);   // v1.35.0: a Herbs card becomes the potion
+    D.beltFix(o);   // v1.77.0: a Shift Step / Sudden Grove card becomes a belt item (its slot is free)
     if (o.ach != null && (typeof o.ach !== 'object' || Array.isArray(o.ach))) delete o.ach;   // v1.38.0: a broken one counts for none
     // v1.39.0: quests and weapon mods (a save from before has none; unknown ones are dropped).
     var qs = {}; if (o.quests && typeof o.quests === 'object' && !Array.isArray(o.quests)) for (var qk in o.quests) if (D.quest(qk) && (o.quests[qk] === 'done' || o.quests[qk] === 'failed' || (o.quests[qk] === (o.quests[qk] | 0) && o.quests[qk] >= 0))) qs[qk] = o.quests[qk];

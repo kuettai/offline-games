@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.76.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.77.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.77.0', date: '2026-12-09', items: [
+      'Pip Climb Druid: Shift Step and Sudden Grove are belt items now, not cards. They take no card slot and no die.',
+      'Tap one on your belt, once a fight. A second pick of the same one makes it +.',
+      'A run you saved with one of these cards: it moves to your belt, and its card slot is free.'
+    ] },
     { version: 'v1.76.0', date: '2026-12-09', items: [
       'Pip Climb: each card you can pick shows its type, which dice numbers it takes, and the numbers only it would take (green).',
       'Druid runs show which cards your beast boosts. Warrior runs show which cards use Fury.'

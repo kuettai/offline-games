@@ -274,6 +274,19 @@ function flipPick(s, play, val) {
   });
   if (top >= 0) D.flip(s, top);
 }
+// v1.77.0 belt items (Shift Step, Sudden Grove: once a fight, no die): each one the bot can use now, when using it
+// first makes this turn's play better by ITEM_MIN or more (a look-ahead of the whole turn, as the Sly Die).
+const ITEM_MIN = 0.5;
+function itemPick(s, play, val) {
+  if (!D.useItem || !(s.belt && s.belt.length)) return;
+  const run = (t) => { play(t); return val(t); };
+  for (const b of s.belt) {
+    if (s.phase !== 'fight' || D.cantItem(s, b.id)) continue;
+    const base = run(clone(s)), t = clone(s);
+    D.useItem(t, b.id);
+    if (run(t) - base >= ITEM_MIN) D.useItem(s, b.id);
+  }
+}
 function mageTurn(s) {
   slyPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
   flipPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
@@ -401,6 +414,7 @@ function playTurn(s) {
   if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
   if (s.phase === 'fight' && s.cls === 'magician') { magicianTurn(s); return; }
   if (s.phase === 'fight') prism(s);
+  if (s.phase === 'fight') itemPick(s, placeAll, value);
   if (s.phase === 'fight') slyPick(s, placeAll, value);
   if (s.phase === 'fight') flipPick(s, placeAll, value);
   placeAll(s);
@@ -481,6 +495,8 @@ function pickOffer(s) {
     if (x.t === 'die4') return 0.85;   // v1.33.0 Small Die
     if (x.t === 'meal') return low ? 0.8 : 4;
     if (x.t === 'herbsup') return 1.1;   // v1.35.0 Herbs+
+    if (x.t === 'item') return x.up ? 0.75 : 0.95;   // v1.77.0 a belt item: no gear slot
+    if (x.t === 'itemup') return 1.4;
     if (x.t === 'gear') return s.gear.length < D.maxGear(s) ? (x.up ? 0.8 : 1) : dropPick(s) >= 0 ? (x.up ? 1.3 : 1.5) : 9;   // v1.39.0: a swap
     if (x.t === 'reroll') return 1.2;
     if (x.t === 'art') return ART_RANK[x.id] || 0.9;

@@ -270,6 +270,8 @@
 
   function render() {
     var s = cur();
+    // v1.77.0: a save's Shift Step / Sudden Grove card moved to the belt (D.beltFix): say so once.
+    if (s && s.beltConv && !T) { delete s.beltConv; save(); toast((s.belt || []).map(function (b) { return D.card(b, s).name; }).join(' and ') + ': a belt item now. Tap it in a fight, once a fight. Its card slot is free.'); }
     renderRec();
     if (statsOpen && !T && !(S && S.phase === 'fight')) { renderStats(); show('stats'); return; }
     statsOpen = false;
@@ -632,8 +634,50 @@
     var txt = 'Herbs: healed ' + n + '. ' + D.herbLeft(s) + ' left this floor.';
     if (fight) { say(txt); if (fxOn()) healMe(n, 0); } else toast(txt);
   }
+  // v1.77.0 belt items (D.BELT: Shift Step, Sudden Grove): a button each on the fight's belt, after Herbs, then the
+  // empty slots (2 at 390, 1 at 360 and under, by CSS). Tap: use it now, once a fight (no die).
+  function itemLabel(s, b) {
+    var cd = D.card(b, s), why = D.cantItem(s, b.id), f = s.fight, now = '';
+    if (!why && b.id === 'shiftstep') now = D.restLeft(f) ? ' Now: ends the rest, the Grove opens.' : ' Now: Grove +' + (4 + cd.add) + '.';
+    return cd.name + ', belt item, once a fight: ' + D.cardText(b, null, s) + '.' + (why ? ' ' + why : now + ' Tap to use.');
+  }
+  function itemChip(s, b) {
+    var f = s.fight, used = !!(f && f.bu && f.bu[b.id]), off = !!D.cantItem(s, b.id);
+    return '<button type="button" class="chip bitem' + (used ? ' used' : off ? ' off' : '') + '" data-item="' + b.id + '" title="' + esc(D.card(b, s).name) + '" aria-label="' + esc(itemLabel(s, b)) + '">' +
+      ic(D.CARDS[b.id].icon, 'druid') + '<i class="usetag" aria-hidden="true">' + (used ? 'used' : b.up ? '+' : '1\u00d7') + '</i></button>';
+  }
+  function beltRefresh(s) {
+    var kb = $('me-kbelt'), ae = document.activeElement, k = ae && kb.contains(ae) ? (ae.dataset.item ? '[data-item="' + ae.dataset.item + '"]' : '[data-herb]') : '';
+    var items = (s.belt || []).map(function (b) { return itemChip(s, b); }).join(''), ghosts = Math.max(0, 2 - (s.belt || []).length);
+    kb.innerHTML = herbChip(s, true).replace('<button type="button"', '<button type="button" id="me-herb"') + items +
+      (ghosts ? '<span class="bslot" aria-hidden="true">+</span>' : '') + (ghosts > 1 ? '<span class="bslot" aria-hidden="true"></span>' : '');
+    if (k) { var nb = kb.querySelector(k); if (nb) nb.focus(); }
+  }
+  function itemTap(id) {
+    var s = cur(); if (!s || T || s.phase !== 'fight') return;
+    var el = document.querySelector('#me-kbelt [data-item="' + id + '"]');
+    if (rr) { say('Finish the re-roll first.'); shake(el); return; }
+    var b0 = pre(s), name = D.card(D.beltOf(s, id), s).name, r = D.useItem(s, id);
+    if (!r.ok) { say(r.msg, 'spot'); shake(el); return; }
+    var words = [name + '!'], heals = 0;
+    r.ev.forEach(function (e) {
+      if (e.k === 'grove') words.push('Grove +' + e.n + ': ' + e.total + ' of ' + e.need + '.');
+      else if (e.k === 'groveopen') words.push('The Grove is open again.');
+      else if (e.k === 'transform') words.push(formWords(s, e));
+      else if (e.k === 'block') words.push('Block ' + e.total + '.');
+      else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
+      else if (e.k === 'corrode') words.push('Corrode ' + e.total + '.');
+      else if (e.k === 'burn') words.push('Burn +' + e.n + '.');
+      else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
+    });
+    if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
+    save();
+    renderFight();
+    post(s, b0, [], heals, 80);
+    say(words.join(' '));
+  }
   function bag(s, tap) {
-    return herbChip(s, tap) + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
+    return herbChip(s, tap) + (s.belt || []).map(function (b) { var cd = D.card(b, s); return '<span class="chip bitem-m" aria-label="' + esc(cd.name + ', belt item: ' + D.cardText(b, null, s) + '. Once a fight.') + '">' + ic(D.CARDS[b.id].icon, 'druid') + esc(cd.name) + '</span>'; }).join('') + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
       '<span class="chip pencil">' + ic('reroll') + s.rerolls + (s.rerolls === 1 ? ' re-roll' : ' re-rolls') + ' a fight</span>';
   }
   function roomLabel(m, n) {
@@ -683,7 +727,7 @@
       // v1.75.0 the kit row: the bag (every artifact and gift) | the items you tap in a fight | the belt (Herbs).
       $('me-belt').hidden = !!T;
       if (!T) {
-        var hc = herbChip(s, true); $('me-herb').outerHTML = hc.replace('<button type="button"', '<button type="button" id="me-herb"');
+        beltRefresh(s);
         var bagN = bagCount(s), bb = $('me-bag');
         $('me-bag-n').textContent = bagN;
         bb.setAttribute('aria-label', bagN ? 'Your bag: ' + bagN + (bagN === 1 ? ' artifact or gift' : ' artifacts and gifts') + '. Tap to read them.' : 'Your bag is empty. Artifacts and gifts you find go here.');
@@ -1339,7 +1383,7 @@
       else if (e.k === 'evade') words.push(e.beast ? (e.half ? 'Wyvern: the foe\u2019s next hit deals half.' : 'Wyvern: the foe\u2019s next hit misses.') : 'Duck ready: one hit of the foe\u2019s next move misses.');
       // v1.58.0 Druid
       else if (e.k === 'grove') words.push(e.n < 0 ? 'The Grove gives ' + (-e.n) + ' pips: ' + e.total + ' left.' : 'Grove +' + e.n + ': ' + e.total + ' of ' + e.need + (e.rest ? ' (it opens soon).' : '.'));
-      else if (e.k === 'transform') words.push(e.owl ? 'You are the Owl for this fight! Your used cards are fresh again, and your statuses are gone. Roll 1 more die, and every card takes 1 more die a turn.' : 'You are the ' + D.weapon(s.weapon).name + '! ' + e.boosts + (e.boosts === 1 ? ' card gets' : ' cards get') + ' a boost. The Grove rests ' + D.groveRest(s) + ' turns.');
+      else if (e.k === 'transform') words.push(formWords(s, e));
       else if (e.k === 'boosted') words.push(D.weapon(s.weapon).name + ' boost on ' + e.name + '!');
       else if (e.k === 'groveopen') words.push('The Grove is open again.');
       else if (e.k === 'groverest') words.push(e.left ? 'The Grove opens 1 turn sooner: ' + e.left + ' to go.' : 'The Grove opens.');
@@ -1403,6 +1447,7 @@
     }
   }
 
+  function formWords(s, e) { return e.owl ? 'You are the Owl for this fight! Your used cards are fresh again, and your statuses are gone. Roll 1 more die, and every card takes 1 more die a turn.' : 'You are the ' + D.weapon(s.weapon).name + '! ' + e.boosts + (e.boosts === 1 ? ' card gets' : ' cards get') + ' a boost. The Grove rests ' + D.groveRest(s) + ' turns.'; }
   // Cast spell c (v1.26.0, the Mage).
   function cast(c) {
     var s = cur(), cardEl = document.querySelector('.eq[data-c="' + c + '"]'), b0 = pre(s), r = D.cast(s, c);
@@ -1717,9 +1762,12 @@
     $('picks').innerHTML = s.offer.map(function (o, i) {
       var t = D.offerText(o, s), no = D.cantTake(s, i), card = o.t === 'gear' || o.t === 'up' ? { id: o.id, up: o.t === 'up' || !!o.up } : null;
       var hn = card ? hints(s, card, o.t === 'up' ? heldAt(s, o.id) : -1) : null;   // v1.76.0
+      // v1.77.0 a belt item (Shift Step, Sudden Grove): no type or die strip (it takes no die); a belt tag instead.
+      var bt = o.t === 'item' || o.t === 'itemup';
+      if (bt) hn = { html: '<span class="hints"><span class="hk">' + ic('leaf') + 'Belt: no slot, no die</span></span>', say: '' };
       return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
         (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text) + (hn.say ? ' ' + hn.say : '')) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up') && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up' || bt) && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
         '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || (i === pickSel ? t.text : brief(t.text))) + '</span>' + (hn ? hn.html : '') + '</span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
@@ -2692,7 +2740,7 @@
     if (fb && sel >= 0 && S && S.phase === 'fight' && !T) { tapFlip(); return; }
     artTap(e);
   });
-  $('me-kbelt').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });
+  $('me-kbelt').addEventListener('click', function (e) { var it = e.target.closest('[data-item]'); if (it) { itemTap(it.dataset.item); return; } if (e.target.closest('[data-herb]')) herbTap(); });
   $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
   $('codeform').addEventListener('submit', function (e) {
     e.preventDefault();

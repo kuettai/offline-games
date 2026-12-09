@@ -5601,3 +5601,63 @@ test('v1.74.0 Your perks: Common + the class + that weapon + pacts that fit, wit
   const all = M.NODES.map((n) => n.id);
   D.CLASSES.forEach((k) => k.weapons.forEach((w) => M.perkList(all, k.id, w.id).groups.forEach((g) => assert.ok(['common', k.id, w.id, 'pact'].includes(g.tree) && g.boxes.every((n) => n.tree === g.tree && (n.tree !== 'pact' || M.pactFits(n, k.id, w.id))), k.id + ' ' + w.id))));
 });
+
+// ---- v1.77.0 belt items: Shift Step and Sudden Grove (no gear slot, no die, once a fight) ----
+test('v1.77.0 belt items: use once a fight, Grove rules, offers, the bot pool, old saves', () => {
+  assert.deepEqual(D.BELT, ['shiftstep', 'suddengrove']);
+  const s = fightAt('RHB-48213', [3, 3, 3, 3]);
+  assert.match(D.cantItem(s, 'shiftstep'), /no Shift Step/);
+  s.belt = [{ id: 'shiftstep', up: false }, { id: 'suddengrove', up: true }];
+  const g0 = s.gear.length, d0 = s.fight.dice.map((x) => x.on);
+  // Shift Step, Grove open: +4, no die used; then used this fight.
+  let r = D.useItem(s, 'shiftstep');
+  assert.ok(r.ok); assert.equal(s.fight.grove, 4);
+  assert.deepEqual(s.fight.dice.map((x) => x.on), d0); assert.equal(s.gear.length, g0);
+  assert.match(D.cantItem(s, 'shiftstep'), /used this fight/);
+  assert.equal(D.useItem(s, 'shiftstep').ok, false);
+  // Sudden Grove+: fills the Grove (transform), block 4; then the Grove rests, so a fresh Sudden Grove is refused.
+  r = D.useItem(s, 'suddengrove');
+  assert.ok(r.ev.some((e) => e.k === 'transform')); assert.equal(s.fight.pBlock, 4);
+  assert.ok(D.resting(s.fight));
+  // Shift Step+ while resting: ends the rest; a new fight: fresh again.
+  const t = fightAt('RHB-48213', [3, 3]); t.belt = [{ id: 'shiftstep', up: true }, { id: 'suddengrove' }];
+  t.fight.restTo = t.fight.turn + 2;
+  assert.match(D.cantItem(t, 'suddengrove'), /needs the Grove open/);
+  assert.ok(D.useItem(t, 'shiftstep').ok); assert.ok(!D.resting(t.fight)); assert.ok(D.groveOpen(t.fight));
+  const t2 = fightAt('RHB-48213', [3, 3]); t2.belt = [{ id: 'shiftstep', up: true }];
+  D.useItem(t2, 'shiftstep'); assert.equal(t2.fight.grove, 6, 'Shift Step+: add 6');
+  // Not in a fight, the Owl.
+  const m = plain(D.newRun('RHB-48213')); m.belt = [{ id: 'shiftstep' }];
+  assert.match(D.cantItem(m, 'shiftstep'), /works in a fight/);
+  const o = fightAt('RHO-00001', [3, 3]); o.belt = [{ id: 'shiftstep' }]; o.fight.owl = true;
+  assert.match(D.cantItem(o, 'shiftstep'), /Owl/);
+  // Offers: the card's draw is the item, then its +, then +5 health; take adds it to the belt (no slot).
+  const q = plain(D.newRun('RHB-48213'));
+  q.belt = [];
+  let hit = null;
+  for (let at = 0; at < 300 && !hit; at++) { q.at = at % 14; q.floor = 1 + (at % 3); q.seed = 1000 + at; const out = D._offer(q, 'fight'); hit = out.find((x) => x.t === 'item'); }
+  assert.ok(hit, 'some Druid reward offers a belt item');
+  assert.equal(D.offerText(hit, q).kind, 'Belt item');
+  q.phase = 'reward'; q.offer = [hit];
+  const gl = q.gear.length; D.take(q, 0);
+  assert.equal(q.gear.length, gl); assert.deepEqual(q.belt, [{ id: hit.id, up: false }]);
+  const again = [];
+  for (let at = 0; at < 300; at++) { q.at = at % 14; q.floor = 1 + (at % 3); q.seed = 1000 + at; D._offer(q, 'fight').forEach((x) => { if (x.id === hit.id) again.push(x.t); }); }
+  assert.ok(again.length && again.every((x) => x === 'itemup'));
+  q.phase = 'reward'; q.offer = [{ t: 'itemup', id: hit.id }]; D.take(q, 0);
+  assert.equal(D.beltOf(q, hit.id).up, true);
+  for (let at = 0; at < 300; at++) { q.at = at % 14; q.floor = 1 + (at % 3); q.seed = 1000 + at; D._offer(q, 'fight').forEach((x) => { assert.ok(x.id !== hit.id); }); }
+  // Old saves: the card leaves the gear for the belt (its + kept, the order fixed); in a fight it waits for the win.
+  const v = plain(D.newRun('RHB-48213')); v.gear.push({ id: 'shiftstep', up: true }, { id: 'roottap' }); v.order = [0, 4, 1, 2, 3, 5]; delete v.belt;
+  const w = D.restore(JSON.parse(JSON.stringify(v)));
+  assert.deepEqual(w.gear.map((x) => x.id), ['bear', 'claw', 'twig', 'seed', 'roottap']);
+  assert.deepEqual(w.belt, [{ id: 'shiftstep', up: true }]); assert.deepEqual(w.order, [0, 1, 2, 3, 4]); assert.equal(w.beltConv, 1);
+  const x = fightAt('RHB-48213', [3, 3, 3, 3]); x.gear.push({ id: 'shiftstep' }); x.order = null; delete x.belt;
+  const y = D.restore(JSON.parse(JSON.stringify(x)));
+  const sc = y.gear.findIndex((g) => g.id === 'shiftstep');
+  assert.ok(sc > 0 && !y.belt.length, 'in a fight the card stays until the win');
+  assert.ok(D.place(y, 0, sc).ok); assert.equal(y.fight.grove, 4, 'the old card still works in that fight');
+  y.fight.hp = 1; y.fight.dice.push({ v: 6, on: -1 }); D.place(y, y.fight.dice.length - 1, 1);
+  assert.notEqual(y.phase, 'fight');
+  assert.ok(!y.gear.some((g) => g.id === 'shiftstep')); assert.deepEqual(y.belt, [{ id: 'shiftstep', up: false }]);
+});

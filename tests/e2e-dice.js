@@ -3412,7 +3412,7 @@ async function worker() {
   // block (Aura) and the foe's Guard are drawn on the bars with a shield + number; no 'Health' word. The kit row:
   // the bag (every artifact and gift, its sheet), the tap-to-use items (Sly Die 1x / used, Flip Coin; lit for a
   // lifted die), the belt (Herbs + empty slots). The win moment (Normal, Fast, Off, a tap skips; 'Boss down!').
-  // Ripe Grove: the preview says x2, the count reads 12/12, a x2 tag. Shift Step: the line it does now is lit. ----
+  // Ripe Grove: the preview says x2, the count reads 12/12, a x2 tag. v1.77.0 belt items (Shift Step, Sudden Grove). ----
   const SH175 = process.env.SHOTS175 || '';
   if (SH175) fs.mkdirSync(SH175, { recursive: true });
   for (const W of SEC_W) {
@@ -3500,25 +3500,57 @@ async function worker() {
     await vset(`const f = s.fight; f.aura = 5; f.mana = 3; f.shock = 2; s.hp = 17; s.maxHp = 20;`);
     const mg = await p.evaluate(() => ({ a: document.getElementById('me-block').getAttribute('aria-label'), aura: document.getElementById('me-block').classList.contains('aura') && document.getElementById('me-blk').classList.contains('aura'), chips: [...document.querySelectorAll('#me-fx .st-chip')].map((e) => e.textContent) }));
     check(/^Aura 5 of/.test(mg.a) && mg.aura && mg.chips[0] === 'Mana 3/15' && mg.chips.includes('Shock 2') && await sw() <= W, W + ' px v1.75.0 the Mage: Aura 5 on the bar, Mana and Shock chips: ' + JSON.stringify(mg));
-    // The Druid: Ripe Grove (x2 ready, the preview, 12/12), Shift Step (the line it does now).
+    // The Druid: Ripe Grove (x2 ready, the preview, 12/12). v1.77.0 belt items: Shift Step and Sudden Grove+ on the
+    // belt after Herbs (no gear slot), with the Sly Die and the Flip Coin in the middle (the fullest kit row): 44 px, one line.
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     await start('RHB-48213');
-    await vset(`s.wmod = ['ripe']; s.gear.push({ id: 'shiftstep' }); s.order = null; const f = s.fight; f.hp = f.max = 40; f.block = f.guard = 0; f.traits = []; f.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }, { v: 1, on: -1 }];`);
-    const ss = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'shiftstep'));
-    check((await p.textContent('#gear .eq[data-c="0"] .x2')) === '\u00d72 ready' && (await p.textContent(`#gear .eq[data-c="${ss}"] .mq li.on`)) === 'Grove open: add 4 to it', W + ' px v1.75.0 the Grove card: x2 ready; Shift Step lights "Grove open: add 4"');
+    await vset(`s.wmod = ['ripe']; s.arts = ['sly']; s.gifts = ['flip']; s.belt = [{ id: 'shiftstep', up: false }, { id: 'suddengrove', up: true }]; const f = s.fight; f.hp = f.max = 40; f.block = f.guard = 0; f.traits = []; f.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }, { v: 1, on: -1 }];`);
+    const bk = await p.evaluate(() => {
+      const r = (e) => e.getBoundingClientRect(), kb = document.getElementById('me-kbelt');
+      const items = [document.getElementById('me-bag'), ...document.querySelectorAll('#me-use button'), ...kb.querySelectorAll('button'), ...[...kb.querySelectorAll('.bslot')].filter((e) => getComputedStyle(e).display !== 'none')];
+      return { ids: [...kb.querySelectorAll('button')].map((e) => e.dataset.item || (e.dataset.herb ? 'herb' : '?')), tags: [...kb.querySelectorAll('[data-item] .usetag')].map((e) => e.textContent), slots: kb.querySelectorAll('.bslot').length,
+        a: kb.querySelector('[data-item="shiftstep"]').getAttribute('aria-label'), b: kb.querySelector('[data-item="suddengrove"]').getAttribute('aria-label'), gear: window.__dice.get().gear.map((g) => g.id).join(','),
+        sizes: items.map((e) => Math.round(r(e).width) + 'x' + Math.round(r(e).height)), tops: new Set(items.map((e) => Math.round(r(e).top + r(e).height / 2))).size, right: Math.max(...items.map((e) => r(e).right)) };
+    });
+    check(bk.ids.join() === 'herb,shiftstep,suddengrove' && bk.tags.join() === '1\u00d7,+' && bk.slots === 0 && !/shiftstep|suddengrove/.test(bk.gear), W + ' px v1.77.0 the belt: Herbs, Shift Step 1x, Sudden Grove+ (no empty slot, not in the gear): ' + JSON.stringify(bk.ids) + ' ' + bk.tags);
+    check(bk.sizes.every((x) => x === '44x44') && bk.tops === 1 && bk.right <= W && await sw() <= W, W + ' px v1.77.0 the fullest kit row (bag, Sly, Flip, Herbs + 2 belt items): 44x44 each, one line, fits: ' + JSON.stringify(bk));
+    check(/^Shift Step, belt item, once a fight: Grove resting: end the rest now\. Grove open: add 4 to it\. Now: Grove \+4\. Tap to use\.$/.test(bk.a) && /^Sudden Grove\+, belt item, once a fight: The Grove fills now: transform, block 4\. Tap to use\.$/.test(bk.b), W + ' px v1.77.0 belt item labels say what they do now: ' + bk.a + ' | ' + bk.b);
+    check((await p.textContent('#gear .eq[data-c="0"] .x2')) === '\u00d72 ready', W + ' px v1.75.0 the Grove card: x2 ready');
     await tapc('#tray .die[data-d="0"]');
-    const gpv = await p.textContent('#gear .eq[data-c="0"] .pv'), spv = await p.textContent(`#gear .eq[data-c="${ss}"] .pv`);
-    check(gpv === 'Grove: add 6 \u00d72 = 12. At 12: the Bear' && spv === 'Grove +4', W + ' px v1.75.0 previews: "' + gpv + '", Shift Step "' + spv + '"');
+    const gpv = await p.textContent('#gear .eq[data-c="0"] .pv');
+    check(gpv === 'Grove: add 6 \u00d72 = 12. At 12: the Bear', W + ' px v1.75.0 preview: "' + gpv + '"');
     await tapc('#gear .eq[data-c="0"]');
     const g12 = await p.textContent('#gear .eq[data-c="0"] .gnum'), x2u = await p.textContent('#gear .eq[data-c="0"] .x2');
     await p.waitForTimeout(700);
     const gr = await p.textContent('#gear .eq[data-c="0"] .gnum');
     check(g12 === '12/12' && x2u === '\u00d72 used' && /^Rests \d/.test(gr), W + ' px v1.75.0 Ripe Grove: the count reads 12/12, then ' + gr + '; x2 used');
-    check((await p.textContent(`#gear .eq[data-c="${ss}"] .mq li.on`)) === 'Grove resting: end the rest now', W + ' px v1.75.0 Shift Step lights "Grove resting: end the rest now"');
-    await tapc('#tray .die[data-d="1"]');
-    check((await p.textContent(`#gear .eq[data-c="${ss}"] .pv`)) === 'Ends the rest: the Grove opens now', W + ' px v1.75.0 Shift Step preview while resting');
-    await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '1')); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume');
-    check((await p.textContent(`#gear .eq[data-c="${ss}"] .mq`)) === 'Rest: end itOpen: +4' && await sw() <= W, W + ' px v1.75.0 Short text: Shift Step "Rest: end it" / "Open: +4"');
+    // Resting: Shift Step says it ends the rest; Sudden Grove is off (needs the Grove open) and a tap says so.
+    const rs = await p.evaluate(() => ({ a: document.querySelector('#me-kbelt [data-item="shiftstep"]').getAttribute('aria-label'), off: document.querySelector('#me-kbelt [data-item="suddengrove"]').classList.contains('off') }));
+    check(/Now: ends the rest, the Grove opens\. Tap to use\.$/.test(rs.a) && rs.off, W + ' px v1.77.0 resting: Shift Step "ends the rest", Sudden Grove off: ' + JSON.stringify(rs));
+    await tapc('#me-kbelt [data-item="suddengrove"]');
+    check(/^Sudden Grove needs the Grove open/.test(await p.textContent('#msg')) && (await VS()).fight.bu == null, W + ' px v1.77.0 Sudden Grove while resting: refused, not used');
+    await tapc('#me-kbelt [data-item="shiftstep"]');
+    const st = await VS(), used = await p.evaluate(() => ({ c: document.querySelector('#me-kbelt [data-item="shiftstep"]').className, t: document.querySelector('#me-kbelt [data-item="shiftstep"] .usetag').textContent, f: document.activeElement && document.activeElement.dataset.item }));
+    check(st.fight.bu.shiftstep && !(st.fight.restTo >= st.fight.turn) && /^Shift Step! The Grove is open again\./.test(await p.textContent('#msg')) && /used/.test(used.c) && used.t === 'used' && st.fight.dice.filter((x) => x.on >= 0).length === 1, W + ' px v1.77.0 Shift Step tapped: the rest ends, no die used, tag "used": ' + JSON.stringify(used));
+    await tapc('#me-kbelt [data-item="shiftstep"]');
+    check(/^Shift Step: used this fight\./.test(await p.textContent('#msg')), W + ' px v1.77.0 Shift Step: once a fight');
+    await tapc('#me-kbelt [data-item="suddengrove"]');
+    const sg = await VS();
+    check(sg.fight.forms === 2 && sg.fight.bu.suddengrove && /^Sudden Grove\+! Grove \+12: 12 of 12\. You are the Bear!/.test(await p.textContent('#msg')), W + ' px v1.77.0 Sudden Grove+: the Grove fills, a 2nd transform: ' + await p.textContent('#msg'));
+    await shot('v176-belt');
+    // An old save with a Shift Step+ card on the map: it moves to the belt (the slot is free), a toast says so, the map bag shows it.
+    await vset(`s.belt = []; s.gear.push({ id: 'shiftstep', up: true }); s.order = null; s.phase = 'map'; s.fight = null;`);
+    const cv = await p.evaluate(() => ({ t: document.getElementById('toast').textContent, s: window.__dice.get(), bag: document.getElementById('map-bag').textContent }));
+    check(cv.t === 'Shift Step+: a belt item now. Tap it in a fight, once a fight. Its card slot is free.' && !cv.s.gear.some((g) => g.id === 'shiftstep') && JSON.stringify(cv.s.belt) === '[{"id":"shiftstep","up":true}]' && /Shift Step\+/.test(cv.bag) && await sw() <= W, W + ' px v1.77.0 an old save: Shift Step+ card -> the belt, toast, map bag: ' + cv.t);
+    // The offer view: a belt item pick and its + (a 2nd pick) show the belt tag, no die strip; taking one keeps the gear.
+    await vset(`s.phase = 'reward'; s.won = null; s.offer = [{ t: 'item', id: 'suddengrove', up: true }, { t: 'itemup', id: 'shiftstep' }];`);
+    const of = await p.evaluate(() => [...document.querySelectorAll('#picks .pick')].map((e) => ({ k: e.querySelector('.kind').textContent, n: e.querySelector('b').textContent, h: (e.querySelector('.hints') || {}).textContent, d: !!e.querySelector('.hdice'), r: Math.round(e.getBoundingClientRect().right) })));
+    check(of.length === 2 && of[0].k === 'Rare belt item' && of[0].n === 'Sudden Grove+' && of[1].k === 'Upgrade' && of[1].n === 'Shift Step+' && of.every((x) => x.h === 'Belt: no slot, no die' && !x.d && x.r <= W) && await sw() <= W, W + ' px v1.77.0 belt item offers: kind, name, belt tag, no die strip: ' + JSON.stringify(of));
+    const g0 = (await VS()).gear.length;
+    await tapc('#picks .pick[data-i="0"]'); if (await p.isVisible('#take')) await tapc('#take');
+    await p.waitForTimeout(300);
+    const tk = await VS();
+    check(tk.gear.length === g0 && tk.belt.some((b) => b.id === 'suddengrove' && b.up), W + ' px v1.77.0 taking a belt item: on the belt, gear unchanged: ' + JSON.stringify(tk.belt));
     await cx.close();
   }
   });
