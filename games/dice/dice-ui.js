@@ -1576,16 +1576,20 @@
   // v1.56.0 the path pick: two cards side by side (Path A, Path B), then Take.
   function renderPaths(s) {
     var g = s.gear[0], cn = D.card(g).name, ch = D.pathChoices(s);
+    // v1.72.0: each card shows its ++ too; it comes with the next boss, none after the last floor's.
+    var nf = s.floor < D.FLOORS ? '++ after floor ' + (s.floor + 1) + ':' : '';
     $('pk-h').textContent = 'Pick a path';
     $('pk-sub').textContent = 'for the run';
     $('picks').classList.add('paths');
     $('picks').innerHTML = ch.map(function (x, i) {
       var full = D.cardText(x.card, null, s), t = full.slice(x.name.length + 2), br = Mt && Mt.branchName ? Mt.branchName(g.id, x.k) : '';
       t = t.charAt(0).toUpperCase() + t.slice(1);
-      return '<button type="button" class="pick path" data-i="' + i + '" data-path="' + x.k + '" aria-pressed="' + (i === pickSel) + '" aria-label="' + esc('Path ' + x.k + (br ? ', ' + br : '') + ': ' + x.name + '. ' + cn + ': ' + t) + '">' +
+      var t2 = nf ? plusPlus(t, D.cardText({ id: g.id, up: 2, path: x.k }, null, s).slice(x.name.length + 2)) : '';
+      return '<button type="button" class="pick path" data-i="' + i + '" data-path="' + x.k + '" aria-pressed="' + (i === pickSel) + '" aria-label="' + esc('Path ' + x.k + (br ? ', ' + br : '') + ': ' + x.name + '. ' + cn + ': ' + t + '.' + (t2 ? ' ' + nf + ' ' + t2 + '.' : '')) + '">' +
         '<span class="kind">Path ' + x.k + (br ? ' \u00b7 ' + esc(br) : '') + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true" data-tint="' + D.cardCls(g.id) + '"><use href="#i-' + D.CARDS[g.id].icon + '"/></svg>' +
-        '<span><b>' + esc(x.name) + '</b><span>' + esc(t) + '.</span></span></button>';
+        '<span><b>' + esc(x.name) + '</b><span>' + esc(t) + '.</span>' +
+        (t2 ? '<span class="pp"><i>' + esc(nf) + '</i> ' + esc(t2) + '.</span>' : '') + '</span></button>';
     }).join('');
     $('drop').hidden = true; $('pk-gear').hidden = true; $('pass').hidden = true;
     $('pk-note').hidden = true; $('pk-bag').hidden = true;
@@ -1593,6 +1597,13 @@
     take.hidden = false;
     if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick a path'; }
     else { take.disabled = false; take.innerHTML = 'Take ' + esc(ch[pickSel].name) + ' <span class="sub">' + esc(cn) + '</span>'; }
+  }
+  // A path's ++ text without the sentences it shares with the + text ('Deal X. A 6 deals 4 more' -> 'A 6 deals 4 more').
+  function plusPlus(t1, t2) {
+    t2 = t2.charAt(0).toUpperCase() + t2.slice(1);
+    var a = t1.split('. '), b = t2.split('. '), i = 0;
+    while (i < a.length && i < b.length - 1 && a[i] === b[i]) i++;
+    return b.slice(i).join('. ');
   }
   // v1.62.0 notches
   function cutNotch() {

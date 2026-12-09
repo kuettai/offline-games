@@ -321,6 +321,9 @@ button.chip.herb.off svg { stroke: var(--muted); }
 /* v1.69.0: Short text cuts pick texts to one line; a path's text is the whole choice, so it wraps (the name too). */
 .pick.path > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .dd.short .picks.paths .pick.path > span > span { white-space: normal; overflow: visible; text-overflow: clip; }
+/* The ++ under the +: same card, a small line (what the next boss adds). */
+.pick.path > span > .pp { margin-top: 4px; font-size: .85rem; color: var(--muted); }
+.pick.path > span > .pp i { font-style: normal; font-weight: 700; color: var(--fg); }
 .pick.path[aria-pressed="true"] { padding-top: 27px; }
 .pick { position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left;
   min-height: 76px; padding: 10px 12px; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; }

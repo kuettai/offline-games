@@ -2846,8 +2846,14 @@ async function worker() {
   // a reload on the pick, the reward after it, the path's name on the banner and the weapon card ----
   const SH144 = process.env.SHOTS156 || '';
   if (SH144) fs.mkdirSync(SH144, { recursive: true });
-  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword' },
-    { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield' }];
+  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it too.', 'A 6 deals 4 more.'] },
+    { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield', pp: ['Block left after the foe\u2019s move hits it: 1 for each 3.', 'A foe move that gives you Grudge also gives Thorns +2.'] }];
+  // v1.72.0: each path card also shows its ++ (a small line under the +): a few more weapons, beasts and hands.
+  const PP = [{ id: 'short', pp: ['A 5 or 6 spills', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (twice'] },
+    { id: 'bear', pp: ['block 2 for each die', 'Corrode 4'] }, { id: 'hands', pp: ['never roll a 1 or 2', 'Twice a turn'] }, { id: 'acid', pp: ['Corrode up to 7', 'A 3 or 5'] }];
+  // The ++ line of each path card: its label, its text, and whether any of the card's text is cut.
+  const ppOf = (p) => p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector('.pp'), r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(':scope > span > span')];
+    return { lab: t ? t.querySelector('i').textContent : '', txt: t ? t.textContent : '', r: Math.round(r.right), cut: sp.some((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1), below: t ? t.getBoundingClientRect().bottom <= r.bottom + 1 : false, al: b.getAttribute('aria-label') }; }));
   for (const W of SEC_W) {
     const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
     const cx = await browser.newContext(opts), p = await cx.newPage();
@@ -2875,7 +2881,17 @@ async function worker() {
       check(Math.abs(pk.cards[0].top - pk.cards[1].top) < 2 && pk.cards[1].r <= W, W + ' px v1.56.0 the two path cards sit side by side and fit');
       check(pk.pass && /Pick a path/.test(pk.take), W + ' px v1.56.0 no Take nothing on the path pick; Take waits: ' + pk.take);
       check(await sw() <= W, W + ' px v1.56.0 the path pick fits');
+      const pp = await ppOf(p);
+      check(pp.length === 2 && pp.every((c, i) => c.lab === '++ after floor 3:' && c.txt === c.lab + ' ' + q.pp[i] && c.al.endsWith(c.txt) && c.r <= W && !c.cut && c.below), W + ' px v1.72.0 ' + q.w + ': each path card shows its ++ under the +, nothing cut: ' + JSON.stringify(pp.map((c) => c.txt)));
       await shot('v156-' + q.code.slice(1, 3) + '-pick');
+      if (q === PS[0]) {
+        for (const x of PP) {
+          await vset(`s.gear[0].id = '${x.id}'; s.weapon = '${x.id}';`);
+          const xp = await ppOf(p);
+          check(xp.length === 2 && xp.every((c, i) => c.lab === '++ after floor 3:' && c.txt.includes(x.pp[i]) && c.r <= W && !c.cut && c.below) && await sw() <= W, W + ' px v1.72.0 ' + x.id + ': both path cards show their ++, nothing cut: ' + JSON.stringify(xp.map((c) => c.txt)));
+        }
+        await vset(`s.gear[0].id = 'sword'; s.weapon = 'sword';`);
+      }
       // A reload on the pick: still the pick.
       await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300);
       check(await p.isVisible('#pick.on') && (await p.textContent('#pk-h')) === 'Pick a path', W + ' px v1.56.0 a reload keeps the path pick');
@@ -3521,8 +3537,9 @@ async function worker() {
     // 7. The floor 1 boss beaten with Short text on: the path pick's texts wrap, nothing cut.
     await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.at = Dice.mapOf(s).boss; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
     await tapc('#end'); await p.waitForSelector('#pick.on'); await p.waitForTimeout(200);
-    const pc = await p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector(':scope > span > span'), r = b.getBoundingClientRect(); return { r: Math.round(r.right), cut: t.scrollWidth > t.clientWidth + 1, ws: getComputedStyle(t).whiteSpace, full: /\.$/.test(t.textContent) }; }));
-    check(pc.length === 2 && pc.every((c) => c.r <= W && !c.cut && c.ws === 'normal' && c.full), W + ' px v1.69.0 Short text on: both path cards fit and their text wraps in full: ' + JSON.stringify(pc));
+    const pc = await p.$$eval('#picks .pick.path', (a) => a.map((b) => { const r = b.getBoundingClientRect(), ts = [...b.querySelectorAll(':scope > span > span')]; return { r: Math.round(r.right), n: ts.length, cut: ts.some((t) => t.scrollWidth > t.clientWidth + 1), ws: ts.every((t) => getComputedStyle(t).whiteSpace === 'normal'), full: ts.every((t) => /\.$/.test(t.textContent)), pp: (b.querySelector('.pp') || {}).textContent }; }));
+    check(pc.length === 2 && pc.every((c) => c.r <= W && c.n === 2 && !c.cut && c.ws && c.full), W + ' px v1.69.0 Short text on: both path cards fit and their text (+ and ++) wraps in full: ' + JSON.stringify(pc));
+    check(pc.length === 2 && pc[0].pp === '++ after floor 2: A 2nd die a turn: deal it too.' && pc[1].pp === '++ after floor 2: A 6 deals 4 more.', W + ' px v1.72.0 Short text on: the floor 1 boss path pick shows each ++ in full: ' + JSON.stringify(pc.map((c) => c.pp)));
     check(await sw() <= W, W + ' px v1.69.0 the path pick with Short text fits');
     await shot('uifix-path-short');
     // 4. The notch screen: an elite won, Notch a card, a notch picked: each card's name across the card, text under it.

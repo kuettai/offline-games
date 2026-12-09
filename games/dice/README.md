@@ -709,6 +709,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (Fury, Mute, Bellows Mastery); Coal Spill is in `D.NUMLESS` (no Deep). Other weapons and older codes keep `D.POOL`.
   Names checked: Hot Coals (a Fire Well tree box), Ember Strike (a Steam game), Kindling (dropped before), Hot Ash (a
   Wyvern tree box), Coal Toss (a Monster Sanctuary skill), Live Coals (a Pokemon attack), Smoke Guard (a brand).
+- **v1.72.0** The path pick (phase `path`) shows each path's ++ under its + on the same card: a small line
+  '++ after floor N:' (the next boss; none after the last floor) with only the sentences the ++ changes
+  (`plusPlus` in dice-ui.js), also in the card's aria-label. Short text on or off, it wraps in full. e2e `paths`, `uifix`.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
