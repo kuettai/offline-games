@@ -56,7 +56,9 @@
   function setShort(on) { try { localStorage.setItem(SHORT_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } }
   // The first clause, without 'damage': 'Deal {v}, block 5-{v}. A 1: throw it...' -> 'Deal {v}, block 5-{v}'.
   // v1.35.0 (#6): asides in brackets go too ('Block 3 (Thorns 1)' -> 'Block 3').
-  function shortOf(t) { t = String(t || '').replace(/ \([^)]*\)/g, ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
+  // v1.75.0: texts whose first sentence alone would tell half the story (Shift Step does one of two things).
+  var SHORT_OF = { 'Grove resting: end the rest now. Grove open: add 4 to it': 'Rest: end it. Open: +4', 'Grove resting: end the rest now. Grove open: add 6 to it': 'Rest: end it. Open: +6' };
+  function shortOf(t) { if (SHORT_OF[t]) return SHORT_OF[t]; t = String(t || '').replace(/ \([^)]*\)/g, ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
   function brief(t) { return shortOn() ? shortOf(t) : t; }
   function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // A new run gets the tree (once it is open, always on) and, on level 5, the threats (once open).
@@ -488,29 +490,50 @@
   // v1.63.0 Trail Gifts: their own row by the artifacts (a tag, not a round artifact slot); a tap opens the same sheet.
   // v1.69.0: in a fight (fight true) the Flip Coin tag is where a lifted die flips: lit when it can (tap it, or drop the
   // die on it), greyed while the coin rests. No die lifted: a tap opens the sheet, as every tag does.
-  function giftsRow(s, fight) {
-    return D.giftList(s).map(function (x) {
-      var lab = 'Trail Gift ' + x.g.name + ': ' + x.up + (x.down ? ' But: ' + x.down : ''), cls = 'gtag', fl = '';
+  // v1.75.0: only (an id) draws just that gift (the Flip Coin in the kit row's middle).
+  function giftsRow(s, fight, only) {
+    return D.giftList(s).filter(function (x) { return !only || x.id === only; }).map(function (x) {
+      var lab = 'Trail Gift ' + x.g.name + ': ' + x.up + (x.down ? ' But: ' + x.down : ''), cls = 'gtag', fl = '', tag = '';
       if (fight && x.id === 'flip' && !T && s.fight) {
         var f = s.fight, rest = f.flipT != null && f.turn - f.flipT <= D.FLIP_REST, can = sel >= 0 && !D.cantFlip(s, sel);
         fl = ' data-flip="1"';
         cls += ' flipslot' + (rest ? ' used' : '') + (can ? ' target' : sel >= 0 && !rest ? ' nofit' : '');
         lab = can ? 'Flip Coin: turn the ' + f.dice[sel].v + ' over (it becomes a ' + (D.dieSides(s, f.dice[sel]) + 1 - f.dice[sel].v) + '). Then the coin rests 1 turn.' :
           rest ? D.cantFlip(s, 0) + ' ' + lab : sel >= 0 ? 'Flip Coin: ' + D.cantFlip(s, sel) : lab + ' Lift a die, then tap here to flip it.';
+        if (rest) tag = '<i class="usetag" aria-hidden="true">rests</i>';
       }
-      return '<button type="button" class="' + cls + '" data-gift="' + x.id + '"' + fl + ' aria-label="' + esc(lab) + '" title="' + esc(x.g.name) + '">' + ic(x.g.icon) + '<i class="gtag-bow" aria-hidden="true">' + ic('gift') + '</i></button>';
+      return '<button type="button" class="' + cls + '" data-gift="' + x.id + '"' + fl + ' aria-label="' + esc(lab) + '" title="' + esc(x.g.name) + '">' + ic(x.g.icon) + '<i class="gtag-bow" aria-hidden="true">' + ic('gift') + '</i>' + tag + '</button>';
     }).join('');
   }
+  // v1.75.0 the kit row's middle: the items you tap in a fight (Sly Die, Flip Coin). They light up for a lifted die
+  // (tap them or drop the die on them). The Magician uses them through its hand buttons, so it has none here.
+  function useRow(s) {
+    var f = s.fight, h = '';
+    if (T || !f || f.hands) return '';
+    if (D.has(s, 'sly')) {
+      var used = !!f.slyUsed, can = sel >= 0 && !D.cantSly(s, sel);
+      h += '<button type="button" class="useart slyslot' + (used ? ' used' : can ? ' target' : sel >= 0 ? ' nofit' : '') + '" data-sly="1" title="Sly Die" aria-label="' +
+        esc(used ? 'Sly Die: used this fight.' : can ? 'Sly Die: turn the ' + f.dice[sel].v + ' to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.' : 'Sly Die: lift a die, then tap here to turn it to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.') + '">' +
+        ic('art-sly') + '<i class="usetag" aria-hidden="true">' + (used ? 'used' : '1\u00d7') + '</i></button>';
+    }
+    if (D.hasGift(s, 'flip')) h += giftsRow(s, true, 'flip');
+    return h;
+  }
+  function useItem(kind, id) { return kind === 'art' ? id === 'sly' : id === 'flip'; }
+  // Every artifact and gift you carry: the bag's count, the same as its sheet.
+  function bagCount(s) { return (s.arts || []).length + D.giftList(s).length; }
+  // v1.75.0: in a fight, a tap-to-use item's sheet line says where it is.
+  function whereLine(s, kind, id) { return s.fight && !s.fight.hands && s.phase === 'fight' && useItem(kind, id) ? '<small class="where">Tap it in the row by your bag.</small>' : ''; }
   function giftItems(s) {
     return D.giftList(s).map(function (x) {
-      return '<li class="gift" data-gift="' + x.id + '"><span class="gtag sm" aria-hidden="true">' + ic(x.g.icon) + '</span><span><b>' + esc(x.g.name) + '</b><br>' + esc(brief(x.up)) + (x.down ? '<br><em class="gdown">But: ' + esc(brief(x.down)) + '</em>' : '') + '</span></li>';
+      return '<li class="gift" data-gift="' + x.id + '"><span class="gtag sm" aria-hidden="true">' + ic(x.g.icon) + '</span><span><b>' + esc(x.g.name) + '</b><br>' + esc(brief(x.up)) + (x.down ? '<br><em class="gdown">But: ' + esc(brief(x.down)) + '</em>' : '') + whereLine(s, 'gift', x.id) + '</span></li>';
     }).join('');
   }
   // v1.34.0 (#2): tap the artifact row: a sheet with every artifact you carry and its text (the tapped one marked).
   function artItems(s) {
     return (s.arts || []).map(function (id) {
-      var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
-      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(brief(a.text)) + '</span></li>';   // v1.35.0 (#6): Short text
+      var a = D.ARTS[id], used = (id === 'bone' && s.boneUsed) || (id === 'sly' && s.fight && s.fight.slyUsed);
+      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(brief(a.text)) + whereLine(s, 'art', id) + '</span></li>';   // v1.35.0 (#6): Short text
     }).join('');
   }
   var artFrom = null;
@@ -642,32 +665,31 @@
       $('me-hpbar').style.width = pct;
       $('me-lag').style.width = pct;
       $('me-hp').innerHTML = '<b>' + s.hp + '</b> / ' + s.maxHp;
-      var f = s.fight, mage = f.aura != null;
-      // v1.26.0 Mage: Aura in the Block chip's place (its own look), mana under your health.
-      $('me-block').classList.toggle('aura', mage);
+      var f = s.fight, mage = f.aura != null, bn = mage ? f.aura : f.pBlock;
+      // v1.75.0: block (the Mage: Aura) is drawn on your health bar (hatched, from the left) with a shield + number by
+      // it (faint at 0). Mana and the Guardian's Grudge are chips on the You row, with the other statuses.
+      var bl = mage ? 'Aura ' + f.aura + ' of ' + D.auraMax(s) + ': it soaks up hits and stays between turns' : 'Block ' + f.pBlock;
+      $('me-block').className = 'bk' + (mage ? ' aura' : '') + (bn > 0 ? '' : ' zero');
       $('me-block-ic').setAttribute('href', mage ? '#i-aura' : '#i-shield');
-      $('me-block-n').textContent = mage ? 'Aura ' + f.aura : 'Block ' + f.pBlock;
-      $('me-block').setAttribute('aria-label', mage ? 'Aura ' + f.aura + ' of ' + D.auraMax(s) + ': it soaks up hits and stays between turns' : 'Block ' + f.pBlock);
-      $('me-mana').hidden = !mage;
-      // v1.28.0 Guardian: the Grudge meter under your health.
-      var gm = f.grudge != null;
-      $('me-grudge').hidden = !gm;
-      if (gm) {
-        var gx = D.grudgeMax(s);
-        $('me-grudgebar').style.width = Math.round(100 * f.grudge / gx) + '%';
-        $('me-grudge-n').innerHTML = '<b>' + f.grudge + '</b> / ' + gx;
-        $('me-grudge').setAttribute('aria-label', 'Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it');
-      }
-      if (mage) {
-        $('me-manabar').style.width = Math.round(100 * f.mana / D.manaMax(f)) + '%';
-        $('me-mana-n').innerHTML = '<b>' + f.mana + '</b> / ' + D.manaMax(f);
-      }
+      $('me-block-n').textContent = bn;
+      $('me-block').setAttribute('aria-label', bl);
+      $('me-block').title = bl;
+      var mb = $('me-blk');
+      mb.hidden = !(bn > 0);
+      mb.className = 'blk' + (mage ? ' aura' : '');
+      mb.style.width = (100 * Math.min(bn, s.hp) / s.maxHp) + '%';
+      lastMe = [s.hp, s.maxHp];
       $('me-fx').innerHTML = statusChips(s);
-      var hb = $('me-herb');
-      hb.hidden = !!T;
-      if (!T) { var hc = herbChip(s, true); hb.outerHTML = hc.replace('<button type="button"', '<button type="button" id="me-herb"'); }
-      $('me-arts').innerHTML = artsRow(s);
-      $('me-gifts').innerHTML = giftsRow(s, true);
+      // v1.75.0 the kit row: the bag (every artifact and gift) | the items you tap in a fight | the belt (Herbs).
+      $('me-belt').hidden = !!T;
+      if (!T) {
+        var hc = herbChip(s, true); $('me-herb').outerHTML = hc.replace('<button type="button"', '<button type="button" id="me-herb"');
+        var bagN = bagCount(s), bb = $('me-bag');
+        $('me-bag-n').textContent = bagN;
+        bb.setAttribute('aria-label', bagN ? 'Your bag: ' + bagN + (bagN === 1 ? ' artifact or gift' : ' artifacts and gifts') + '. Tap to read them.' : 'Your bag is empty. Artifacts and gifts you find go here.');
+        bb.classList.toggle('empty', !bagN);
+        useRefresh(s);
+      }
     }
   }
   function enterRoom(n) {
@@ -685,6 +707,9 @@
   function statusChips(s) {
     var f = s.fight, h = '';
     if (!f) return '';
+    // v1.75.0: the Mage's mana and the Guardian's Grudge as chips (were bars under your health).
+    if (f.aura != null && f.mana != null) h += '<span class="st-chip mana" title="Mana: your well fills it; spells cost it" aria-label="Mana ' + f.mana + ' of ' + D.manaMax(f) + ': your well fills it; spells cost it">' + ic('mana') + 'Mana ' + f.mana + '/' + D.manaMax(f) + '</span>';
+    if (f.grudge != null) { var gx = D.grudgeMax(s); h += '<span class="st-chip grudge" title="Grudge: each foe hit adds 1, 2 past your block" aria-label="Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it">' + ic('grudge') + 'Grudge ' + f.grudge + '/' + gx + '</span>'; }
     if (f.weak > 0) h += '<span class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak, ' + f.weak + ' turns: ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + '</span>';
     if (f.hole > 0) { var hl = D.holeLeft(f); if (hl > 0) h += '<span class="st-chip weak" aria-label="Block \u2212' + hl + ': your first block fills it; the rest lands on the foe\u2019s first hit">' + ic('shield') + 'Block \u2212' + hl + '</span>'; }   // v1.47.0 Bone Dice Game
     if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
@@ -773,7 +798,18 @@
     cut.style.left = (100 * f.hp / f.max) + '%';
     cut.style.width = (100 * Math.max(0, dealt) / f.max) + '%';
     $('foe-hp').innerHTML = '<b>' + f.hp + '</b> / ' + f.max + (dealt > 0 ? ' <span class="minus">\u2212' + dealt + '</span>' : '');
-    $('foe-fx').innerHTML = (f.block ? '<span class="fx-chip guard">Guard ' + f.block + '</span>' : '') + (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
+    // v1.75.0: the foe's block now (its Guard) is drawn on its bar with a shield + number by its health (the Guard
+    // chip is gone; the shield mark by its name is the Guard trait: block back each turn).
+    var fb = $('foe-blk'), fk = $('foe-bk');
+    fb.hidden = fk.hidden = !(f.block > 0);
+    if (f.block > 0) {
+      fb.style.width = (100 * Math.min(f.block, f.hp) / f.max) + '%';
+      fk.innerHTML = ic('shield') + f.block;
+      fk.setAttribute('aria-label', 'Guard ' + f.block + ': your hits break it first');
+      fk.title = 'Guard ' + f.block + ': your hits break it first';
+    }
+    trackFoe(s, f);
+    $('foe-fx').innerHTML = (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
       (f.fweak ? '<span class="fx-chip fweak" title="Weak: its hits deal 1 less" aria-label="Foe Weak ' + f.fweak + ': its hits deal 1 less">' + ic('weak') + 'Weak ' + f.fweak + '</span>' : '') +
       (f.pin ? '<span class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
@@ -839,6 +875,8 @@
       if (bo) cls += ' boosted';
       if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : cd.spell && !noCast && sel < 0 ? D.castPreview(s, c) : '';
+      // v1.75.0 Shift Step: say which of its two it does now.
+      if (g.id === 'shiftstep' && sel >= 0 && !T && f.grove != null && !D.why(s, sel, c)) pv = D.restLeft(f) ? 'Ends the rest: the Grove opens now' : 'Grove +' + (4 + cd.add);
       if (cd.spell && pv === cd.text) pv = '';   // only when it says more than the card (Weak, Blood Price, a kill...)
       if (step && step.card === g.id && tutRolled) cls += ' tut-on';
       var slot;
@@ -858,10 +896,10 @@
         slot = '<div class="slot mana"><span class="mana-n">' + ic('mana') + '<b>' + f.mana + '</b><small>/' + D.manaMax(f) + '</small></span></div>';
       } else if (grv) {
         // v1.58.0 the Grove: the dice in it this turn, then its pips (out of the need) or its rest / the Owl.
-        var gn = D.groveNeed(s), gp = Math.min(gn, f.grove);
+        var gn = D.groveNeed(s), gp = Math.min(gn, f.grove), gfl = groveFull && groveFull.c === c ? groveFull : null;
         slot = '<div class="slot grove-s"><span class="gdice">' + [0, 1].concat(cd.per > 2 ? [2] : []).map(function (k) { return ons[k] ? '<span class="v">' + ons[k].v + '</span>' : '<span>?</span>'; }).join('') + '</span>' +
-          '<span class="gbar" role="img" aria-label="' + esc(f.owl ? 'You are the Owl' : rl ? 'Resting' : gp + ' of ' + gn + ' pips') + '"><i style="width:' + Math.round(100 * (f.owl ? 1 : gp / gn)) + '%"></i></span>' +
-          '<span class="gnum">' + (f.owl ? 'Owl' : rl ? 'Rests ' + rl : '<b>' + f.grove + '</b>/' + gn) + '</span></div>';
+          '<span class="gbar" role="img" aria-label="' + esc(gfl ? 'Full: ' + gfl.n + ' of ' + gfl.need + ' pips' : f.owl ? 'You are the Owl' : rl ? 'Resting' : gp + ' of ' + gn + ' pips') + '"><i style="width:' + Math.round(100 * (gfl || f.owl ? 1 : gp / gn)) + '%"></i></span>' +
+          '<span class="gnum">' + (gfl ? '<b>' + gfl.n + '</b>/' + gfl.need : f.owl ? 'Owl' : rl ? 'Rests ' + rl : '<b>' + f.grove + '</b>/' + gn) + '</span></div>';
         if (ons.length) on = ons[0];
       } else if (cd.spell) slot = '';
       else if (cd.duo) {
@@ -883,7 +921,11 @@
         body = '<ul class="mq split' + (one >= 0 ? ' one' : '') + '" aria-hidden="true">' + cd.lines.map(function (t, i) { if (one >= 0 && i !== one) return ''; return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X') + '</span></li>'; }).join('') + '</ul>';
       }
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
+      if (g.id === 'shiftstep' && f.grove != null && !spent) body = shiftRows(f, cd);
       body += qLine(s, g);   // v1.39.0 quest line, weapon mod
+      // v1.75.0 Ripe Grove / Early Owl: a small tag on the Grove card, the die x2 ready or used this fight.
+      var x2 = grv && D.groveX2(s);
+      if (x2) { var x2u = !!f.ripeUsed || (x2 === 'first' && f.gdAll > 0); body += '<span class="qline x2' + (x2u ? ' used' : '') + '" aria-label="' + (x2 === 'ripe' ? 'Ripe Grove' : 'First Grove die') + ' counts double: ' + (x2u ? 'used this fight' : 'ready') + '">\u00d72 ' + (x2u ? 'used' : 'ready') + '</span>'; }
       if (bo) body += '<span class="bline">' + ic(D.CARDS[s.weapon].icon, 'druid') + esc(D.weapon(s.weapon).name + ' boost' + (f.boost[c] > 1 ? ' \u00d7' + f.boost[c] : '')) + '</span>';
       var noFire = g.id === 'fan' && !(f.burn > 0);   // v1.39.0 Ember Fan: only while the foe burns
       if (noFire) cls += ' nofire';
@@ -923,6 +965,13 @@
   function notchChip(g) {
     var n = g.n && D.NOTCHES[g.n];
     return n ? '<span class="qline notch' + (n.tw ? ' tw' : '') + '">' + ic(n.tw ? 'notch2' : 'notch') + esc(n.name) + '</span>' : '';
+  }
+  // v1.75.0 Shift Step does one of two things: its two lines, the one the Grove picks now lit (resting: end the rest;
+  // open: add pips). Short text: the short lines.
+  function shiftRows(f, cd) {
+    var n = 4 + cd.add, pick = f.owl ? -1 : D.restLeft(f) ? 0 : 1;
+    var ls = shortOn() ? ['Rest: end it', 'Open: +' + n] : ['Grove resting: end the rest now', 'Grove open: add ' + n + ' to it'];
+    return '<ul class="mq split" aria-hidden="true">' + ls.map(function (t, i) { return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
   }
   // Magic Quiver (v1.23.0): one short row per arrow; the row the lifted (or placed) die picks is lit.
   function magicRows(cd, v) {
@@ -966,8 +1015,8 @@
       if (it === 'gap') { if (extra > 0) { extra--; return; } out.push('<span class="die-gap" aria-hidden="true"></span>'); }
       else out.push(it);
     });
-    tray.innerHTML = aimSlot(s) + slySlot(s) + out.join('');
-    if (!T && D.hasGift(s, 'flip')) $('me-gifts').innerHTML = giftsRow(s, true);   // v1.69.0: the Flip Coin tag lights up for a lifted die
+    tray.innerHTML = aimSlot(s) + out.join('');
+    useRefresh(s);   // v1.69.0 / v1.75.0: the Sly Die and Flip Coin light up for a lifted die
     // Prism Quiver: keep the 3 numbers on screen (a die at the row's edge shifts them in).
     var pk = tray.querySelector('.prism-pick');
     if (pk) { var pr = pk.getBoundingClientRect(), vw = document.documentElement.clientWidth, sh = pr.left < 6 ? 6 - pr.left : pr.right > vw - 6 ? vw - 6 - pr.right : 0; if (sh) pk.style.setProperty('--px', Math.round(sh) + 'px'); }
@@ -983,20 +1032,21 @@
       esc(held ? 'Aim: a ' + f.aimV + ' kept for next turn. Tap to take it back.' : 'Aim: keep one die for next turn. ' + (f.aimed ? 'Used this turn.' : 'Lift a die, then tap here.')) + '">' +
       (held ? '<span class="die sm" aria-hidden="true">' + pips(f.aimV) + '</span>' : ic('aim')) + '<small>' + (held ? 'next turn' : 'Aim') + '</small></button>';
   }
-  // v1.41.0 Sly Die (artifact): once a fight, lift a die and tap here: it turns to its top face.
-  function slySlot(s) {
-    if (T || !D.has(s, 'sly')) return '';
-    var f = s.fight, used = !!f.slyUsed, can = sel >= 0 && !D.cantSly(s, sel);
-    return '<button type="button" class="aimslot slyslot' + (used ? ' used' : '') + (can ? ' target' : sel >= 0 && !used ? ' nofit' : '') + '" data-sly="1" aria-label="' +
-      esc(used ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap here to turn it to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.') + '">' + ic('art-sly') + '<small>' + (used ? 'used' : 'Sly') + '</small></button>';
+  // v1.75.0: redraw the kit row's middle (Sly Die, Flip Coin; v1.41.0 the Sly Die was a slot in the tray). Focus
+  // on one of its buttons stays on it.
+  function useRefresh(s) {
+    var u = $('me-use'); if (!u || T) return;
+    var ae = document.activeElement, k = ae && u.contains(ae) ? (ae.dataset.sly ? '[data-sly]' : '[data-flip]') : '';
+    u.innerHTML = useRow(s);
+    if (k) { var nb = u.querySelector(k); if (nb) nb.focus(); }
   }
-  // v1.63.0 Flip Coin (Trail Gift): lift a die and tap the coin's tag by your artifacts (v1.69.0; was a slot in the tray).
+  // v1.63.0 Flip Coin (Trail Gift): lift a die and tap the coin's tag by your bag (v1.69.0; was a slot in the tray).
   function tapFlip() {
     var s = cur();
     if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
     if (sel < 0) { say(D.cantFlip(s, 0) && /rests|used/.test(D.cantFlip(s, 0)) ? D.cantFlip(s, 0) : 'Flip Coin: lift a die, then tap the coin. It turns over: a 2 becomes a 5. Then the coin rests 1 turn.'); return; }
     var was = s.fight.dice[sel].v, why = D.cantFlip(s, sel);
-    if (why) { say(why, 'spot'); shake(document.querySelector('#me-gifts .flipslot')); return; }
+    if (why) { say(why, 'spot'); shake(document.querySelector('#me-use .flipslot')); return; }
     D.flip(s, sel);
     save();
     renderGear(); renderTray();
@@ -1261,6 +1311,11 @@
     var pg = s.gear[c], pname = pg && D.card(pg).name;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
+    // v1.75.0: a die that fills the Grove: its count reads full (12/12, Ripe Grove's double too) for a moment, then the rest.
+    r.ev.forEach(function (e) { if (e.k === 'grove' && e.n > 0 && !e.rest && e.total >= e.need) {
+      var gf = groveFull = { c: c, n: e.total, need: e.need };
+      setTimeout(function () { if (groveFull === gf) { groveFull = null; if (S && S.fight && S.phase === 'fight') renderGear(); } }, 900 * Math.max(PF.k(), 0.5));
+    } });
     if (r.wait) {
       // v1.33.0 two-dice card: the 1st die waits.
       sel = -1;
@@ -1497,8 +1552,8 @@
 
   // Grudge rose (v1.28.0): the meter pops once.
   function grudgePop() {
-    var el = $('me-grudge');
-    if (el && !el.hidden) move(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.5 }, { transform: 'none' }], 300);
+    var el = document.querySelector('#me-fx .grudge');
+    if (el) move(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.5 }, { transform: 'none' }], 300);
   }
   // Fury rose: the chip by your health pops once (none with reduced motion).
   function furyPop() {
@@ -1518,11 +1573,52 @@
     }
     pickSel = -1; dropSel = -1;
     save();
-    if (s.phase === 'over') { finish(); return; }
-    render();
-    window.scrollTo(0, 0);
-    if (window.FX) FX.pop($('pk-banner'), 0.06);
+    var go = function (slide) {
+      if (s.phase === 'over') finish();
+      else { render(); window.scrollTo(0, 0); if (window.FX) FX.pop($('pk-banner'), 0.06); }
+      var on = slide && PF.k() && document.querySelector('.screen.on');
+      if (on && on.animate) on.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 280 * PF.k(), easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    };
+    if (!winMoment(s, go)) go(false);
     void prefix;
+  }
+  // v1.75.0 the win moment (design you-row/mock2.html): the last hit's stamp and the foe's bar to 0; a pencil X and
+  // the card goes grey; 'Beaten!' (a boss: 'Boss down!'); one tally line (turns, damage dealt, health left); then
+  // the rewards slide up. 1.2 s at Normal, half at Fast; none at Speed Off or with reduced motion. A tap, Space,
+  // Enter or Esc skips to the rewards (PF.seq in dice-fx.js). UI only: the win is already in the state and saved.
+  var groveFull = null, lastMe = null, wTrack = { key: '', hp: 0, dealt: 0, f: null };
+  // The damage you dealt this fight, from the foe's health drops between draws.
+  // shortcut: a heal and a hit inside one move net out (counted short by the heal); a counter in the fight state would be exact.
+  function trackFoe(s, f) {
+    var key = s.code + ':' + s.foes;
+    if (wTrack.key !== key) wTrack = { key: key, hp: f.hp, dealt: Math.max(0, f.max - f.hp), f: f };
+    else { if (f.hp < wTrack.hp) wTrack.dealt += wTrack.hp - f.hp; wTrack.hp = f.hp; wTrack.f = f; }
+  }
+  var XMARK = '<svg class="xmark" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 16 C 38 40, 60 62, 88 86"/><path d="M86 12 C 64 38, 40 60, 12 88"/></svg>';
+  function winMoment(s, go) {
+    var w = s.won, f = wTrack.f, scr = $('fight');
+    if (T || !window.PF || !PF.k() || !w || !f || f.foe !== w.foe || !scr.classList.contains('on')) return false;
+    var foe = D.FOES[w.foe], boss = !!foe.boss, from = Math.max(0, wTrack.hp), card = scr.querySelector('.foe'), me = lastMe || [s.hp, s.maxHp];
+    var dealt = wTrack.dealt + from, word = boss ? 'Boss down!' : 'Beaten!';
+    winClear();
+    sel = -1;
+    scr.querySelectorAll('.lift, .target').forEach(function (e) { e.classList.remove('lift', 'target'); });
+    var s1 = function () { if (from > 0) hitFoe(from, 0); };
+    var s2 = function () { card.querySelector('.foe-pic').insertAdjacentHTML('beforeend', XMARK); card.classList.add('fallen'); };
+    var s3 = function () { card.insertAdjacentHTML('beforeend', '<span class="wstamp' + (boss ? ' boss' : '') + '" aria-hidden="true">' + word + '</span>'); };
+    var s4 = function () {
+      card.insertAdjacentHTML('afterend', '<p class="tally" id="win-tally"><b>' + w.turns + '</b> ' + (w.turns === 1 ? 'turn' : 'turns') + ' \u00b7 <b>' + dealt + '</b> dealt \u00b7 <b>' + me[0] + ' / ' + me[1] + '</b> health left</p>');
+      say(foe.name + ': ' + word + ' ' + w.turns + (w.turns === 1 ? ' turn, ' : ' turns, ') + dealt + ' damage dealt, ' + me[0] + ' of ' + me[1] + ' health left.');
+    };
+    s1.ms = 300; s2.ms = 400; s3.ms = 300; s4.ms = 200;
+    scr.classList.add('pf-win');
+    PF.seq([s1, s2, s3, s4], { foe: [from, f.max] }, function () { winClear(); go(true); });
+    return true;
+  }
+  function winClear() {
+    var scr = $('fight'), card = scr.querySelector('.foe');
+    scr.classList.remove('pf-win'); card.classList.remove('fallen');
+    scr.querySelectorAll('.xmark, .wstamp, #win-tally').forEach(function (e) { e.remove(); });
   }
 
   // ---- pick (reward, chest, rest) ----
@@ -2309,7 +2405,7 @@
       drag.on = true;
       sel = drag.d;
       renderGear();
-      if (!T && D.hasGift(cur(), 'flip')) $('me-gifts').innerHTML = giftsRow(cur(), true);   // v1.69.0: lit as a drop spot
+      useRefresh(cur());   // v1.69.0: lit as drop spots
       var dx = cur().fight.dice[drag.d];
       g.innerHTML = '<span class="die' + triCls(cur(), dx) + '">' + face(dx.v, cur(), dx) + '</span>';
       g.hidden = false;
@@ -2382,7 +2478,6 @@
   });
   $('reroll').addEventListener('click', rerollTap);
   // v1.35.0 the Herbs potion (fight and map)
-  $('me-row').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });
   $('map-bag').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });
   $('allwell').addEventListener('click', allToWell);
   $('ov-retry').addEventListener('click', retryFight);
@@ -2546,14 +2641,21 @@
     if (nb && !nb.disabled) nb.focus();
   });
   $('map-arts').addEventListener('click', artTap);
-  $('me-arts').addEventListener('click', artTap);
   $('map-gifts').addEventListener('click', artTap);
-  $('me-gifts').addEventListener('click', function (e) {
-    // v1.69.0: a lifted die + the Flip Coin tag: flip it (focus stays on the tag); else the gift sheet.
+  // v1.75.0 the kit row: the bag opens the sheet (every artifact and gift); the Sly Die and Flip Coin work a lifted die.
+  $('me-bag').addEventListener('click', function (e) {
+    var s = cur(); if (!s || T) return;
+    if (bagCount(s)) openArts(null, e.currentTarget); else say('Your bag is empty. Artifacts and gifts you find go here.');
+  });
+  $('me-use').addEventListener('click', function (e) {
+    if (swallow) { swallow = false; return; }
+    if (e.target.closest('[data-sly]')) { tapSly(); return; }
+    // v1.69.0: a lifted die + the Flip Coin: flip it; else the sheet, at the coin.
     var fb = e.target.closest('[data-flip]');
-    if (fb && sel >= 0 && S && S.phase === 'fight' && !T) { if (swallow) { swallow = false; return; } tapFlip(); var nb = document.querySelector('#me-gifts [data-flip]'); if (nb) nb.focus(); return; }
+    if (fb && sel >= 0 && S && S.phase === 'fight' && !T) { tapFlip(); return; }
     artTap(e);
   });
+  $('me-kbelt').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });
   $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
   $('codeform').addEventListener('submit', function (e) {
     e.preventDefault();

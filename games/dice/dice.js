@@ -473,7 +473,7 @@
     nettle:   { name: 'Nettle Lash', icon: 'nettle', kind: 'atk', need: 'even', text: 'Deal {v}+1, burn 1. Grove resting: burn 2', up: { add: 1, text: 'Deal {v}+2, burn 1. Grove resting: burn 2' } },
     greenmend: { name: 'Green Mend', icon: 'greenmend', kind: 'def', need: [1, 4], groveOpen: true, text: 'Take 3 pips from the Grove: heal 2', up: { add: 1, text: 'Take 3 pips from the Grove: heal 3' } },
     thistle:  { name: 'Thistle Dust', icon: 'thistle', kind: 'def', need: [1, 2], text: 'Foe Weak 2', up: { add: 1, text: 'Foe Weak 3' } },
-    shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, text: 'Grove resting: it opens now. Open: add 4 to it', up: { add: 2, text: 'Grove resting: it opens now. Open: add 6 to it' } },
+    shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, text: 'Grove resting: end the rest now. Grove open: add 4 to it', up: { add: 2, text: 'Grove resting: end the rest now. Grove open: add 6 to it' } },
     suddengrove: { name: 'Sudden Grove', icon: 'suddengrove', kind: 'util', need: [1, 6], once: true, groveOpen: true, text: 'The Grove fills now: transform', up: { add: 4, text: 'The Grove fills now: transform, block 4' } },
     hoofstorm: { name: 'Hoof Storm', icon: 'hoofstorm', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: deal the total +2', up: { add: 2, text: 'Two in a row: deal the total +4' } },
     shapestrike: { name: 'Shape Strike', icon: 'shapestrike', kind: 'atk', need: [1, 6], text: 'Grove open: add {v} to it. Resting: deal {v}+2', up: { add: 1, text: 'Grove open: add {v}+1 to it. Resting: deal {v}+3' } },
@@ -2239,6 +2239,8 @@
     if (f.grove >= D.groveNeed(s)) transform(s, f, ev);
   }
   D.addGrove = addGrove;
+  // v1.75.0 (UI): what makes a Grove die count double once a fight: 'ripe' (Ripe Grove), 'first' (Early Owl, Lunge), or ''.
+  D.groveX2 = function (s) { return D.wmod(s, 'ripe') ? 'ripe' : W(s, 'firstX2') ? 'first' : ''; };
   function transform(s, f, ev) {
     var over = f.grove - D.groveNeed(s), gd = f.gdice || 0, owl = s.weapon === 'owl', u = 1 + T(s, 'boost2'), nb = 0;
     f.grove = 0; f.gdice = 0; f.forms = (f.forms || 0) + 1;
@@ -3311,6 +3313,12 @@
       else if (e.k === 'tkeep') out.push('Thorns stop fading');
     });
     if (fy && out.length) out[0] += ' (Fury +' + fy + ')';
+    // v1.75.0 a Grove die: what it adds (Ripe Grove, Early Owl: the die x2) and, when it fills, the beast.
+    if (pc.grove) {
+      var gx = null, gr = null, tf = null;
+      r.ev.forEach(function (e) { if (e.k === 'ripe') gx = e; else if (e.k === 'grove' && !gr) gr = e; else if (e.k === 'transform') tf = e; });
+      if (gr) out.unshift('Grove: add ' + v + (gx ? ' \u00d72 = ' + gr.n : '') + (tf ? '. At ' + gr.need + ': the ' + D.weapon(t.weapon).name : gr.rest ? ' (it opens soon)' : ', ' + gr.total + ' of ' + gr.need));
+    }
     notchWords(r.ev, out);   // v1.62.0
     if (pc.cool && pc.duo && !r.wait && out.length) out.push('then rests ' + pc.rest + (pc.rest === 1 ? ' turn' : ' turns'));   // v1.73.0 (#15) Dead Eight
     return out.join(', ');

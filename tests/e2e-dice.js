@@ -59,6 +59,7 @@ const SECTIONS = [
   { id: 'gifts', t: 14, w: 1, tags: ['gifts', 'tree', 'map', 'fight', 'artifacts', '320'] },
   { id: 'events', t: 8, w: 1, tags: ['map', 'events', 'save', '320'] },
   { id: 'fightfx', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', '320'] },
+  { id: 'fightui', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', 'artifacts', 'gifts', 'herbs', 'druid', 'mage', '320'] },
   { id: 'uifix', t: 22, w: 1, tags: ['fight', 'gifts', 'boss', 'notch', 'paths', 'quests', 'shorttext', 'artifacts', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
@@ -155,9 +156,19 @@ async function checkMapArt(page, check, floor, stage) {
 
 // Play the current fight through the page: lift each die, drop it on the first card that
 // lights up; End turn when nothing fits. Stops when the screen is no longer the fight.
+// v1.75.0: a won fight's state leaves 'fight' at once while the win moment still shows the fight screen (Speed
+// Normal / Fast), so "still fighting" reads the state too; and the win moment is waited out.
+async function fighting(page) {
+  if (await page.getAttribute('#dd', 'data-screen') !== 'fight') return false;
+  if (await page.evaluate(() => { const s = window.__dice.get(); return !window.__dice.tut() && !!s && s.phase !== 'fight'; })) {
+    await page.waitForFunction(() => document.getElementById('dd').dataset.screen !== 'fight', null, { timeout: 5000 });
+    return false;
+  }
+  return true;
+}
 async function playFight(page, maxTurns) {
   for (let t = 0; t < (maxTurns || 30); t++) {
-    if (await page.getAttribute('#dd', 'data-screen') !== 'fight') return;
+    if (!await fighting(page)) return;
     for (let k = 0; k < 12; k++) {
       const dice = await page.$$eval('#tray .die[data-d]', (ds) => ds.map((d) => d.dataset.d));
       let placed = false;
@@ -166,9 +177,9 @@ async function playFight(page, maxTurns) {
         if (await page.locator('#gear .eq.target').count()) { await page.click('#gear .eq.target >> nth=0'); placed = true; break; }
         await page.click(`#tray .die[data-d="${d}"]`);
       }
-      if (!placed || await page.getAttribute('#dd', 'data-screen') !== 'fight') break;
+      if (!placed || !await fighting(page)) break;
     }
-    if (await page.getAttribute('#dd', 'data-screen') !== 'fight') return;
+    if (!await fighting(page)) return;
     await page.click('#end');
   }
 }
@@ -296,7 +307,7 @@ async function worker() {
   await page.click('#tray .die[data-d="1"]');
   check(await page.locator('#tray .die.lift').count() === 1 && await page.locator('#gear .eq.target').count() >= 1, 'tap lifts a die; fitting cards light up');
   await page.click('#gear .eq[data-c="1"]');
-  check((await page.textContent('#me-block-n')) === 'Block 3', 'tap-tap the 3 onto Shield: Block 3');
+  check((await page.textContent('#me-block-n')) === '3' && (await page.getAttribute('#me-block', 'aria-label')) === 'Block 3', 'tap-tap the 3 onto Shield: Block 3 (v1.75.0: on the bar, shield + 3)');
   await page.click('#tray .die[data-d="2"]');
   await page.click('#gear .eq[data-c="3"]');
   check((await page.textContent('#foe-fx')).includes('Burn 3'), 'the 6 on Torch: Burn 3 (v1.39.0)');
@@ -704,9 +715,9 @@ async function worker() {
     await setRun(`s.arts = ['rabbit', 'spyglass', 'bone', 'lantern'];`);
     check(await page.locator('#map-arts button').count() === 4, 'map: the artifact row');
     await page.click('#go'); await page.waitForSelector('#fight.on');
-    check(await page.locator('#me-arts button').count() === 4 && await page.isVisible('#intent-then') && (await page.textContent('#intent-then')).startsWith('Spyglass, then:'), 'fight: the artifact row under your health; Spyglass shows the next move too');
-    await page.click('#me-arts button[data-art="lantern"]');
-    check(await page.isVisible('#asheet') && /^Lantern/.test(await page.textContent('#ash-list li.on')), 'tap an artifact: the artifact sheet says what it does (v1.34.0)');
+    check((await page.textContent('#me-bag-n')) === '4' && await page.isVisible('#intent-then') && (await page.textContent('#intent-then')).startsWith('Spyglass, then:'), 'fight: the bag shows 4 (v1.75.0); Spyglass shows the next move too');
+    await page.click('#me-bag');
+    check(await page.isVisible('#asheet') && await page.locator('#ash-list li').count() === 4 && /Lantern/.test(await page.textContent('#ash-list li[data-art="lantern"]')), 'tap the bag: the artifact sheet says what each does (v1.34.0, v1.75.0)');
     await page.click('#ash-close');
     check(await page.evaluate(() => { const s = window.__dice.get(); return Dice.needText(Dice.needOf(s, s.gear.findIndex((g) => g.id === 'torch'))); }) === '4+' && (await page.textContent('#gear')).includes('4+'), 'Lantern: the Torch card shows 4+ (v1.39.0: 5-6, one lower)');
     await shot('dice-3-arts-light-390');
@@ -1063,10 +1074,12 @@ async function worker() {
     check(sa.fight.dice.length === sa.dice + 1, 'next turn: one more die (' + sa.fight.dice.length + ')');
     // v1.39.0 (#10): a Dual Swords run has no Heavy Hilt curse.
     await play('RD-00042');
-    check(await page.locator('#me-arts button').count() === 0, 'Dual Swords: no Heavy Hilt curse (v1.39.0)');
+    check((await page.textContent('#me-bag-n')) === '0', 'Dual Swords: no Heavy Hilt curse (v1.39.0): the bag is empty');
     // Slow Crank (v1.23.1): a Crossbow run shows the curse; the first turn of a fight has 1 fewer die.
     await play('RAX-00042');
-    check(await page.locator('#me-arts button.curse[data-art="crank"] .curse-mark').count() === 1 && await page.locator('#me-arts button[data-art="crank"] svg').count() === 1, 'Crossbow: Slow Crank with a curse mark and its icon');
+    await page.click('#me-bag');
+    check(await page.locator('#ash-list li.curse[data-art="crank"]').count() === 1 && await page.locator('#ash-list li[data-art="crank"] svg').count() === 1, 'Crossbow: Slow Crank in the bag, a curse, with its icon');
+    await page.click('#ash-close');
     sa = await S();
     if (sa.fight && sa.fight.turn === 1) check(sa.fight.dice.length === sa.dice - 1, 'Slow Crank: turn 1 rolls ' + sa.fight.dice.length + ' of ' + sa.dice + ' dice');
     await shot('dice-3-cross-crank-light-390');
@@ -1301,7 +1314,7 @@ async function worker() {
     await vset(`s.fight.foe = 'bat'; s.fight.step = 0; s.fight.stun = false; s.fight.add = 0; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.dice.forEach((x) => { x.on = -1; x.v = 6; }); s.hp = s.maxHp;`);
     await tapc('#end'); await p.waitForTimeout(400);
     const fu = await p.evaluate(() => { const c = document.querySelector('#me-fx .fury'), hp = document.getElementById('me-hp'); if (!c) return null; const r = c.getBoundingClientRect(), h = hp.getBoundingClientRect();
-      return { t: c.textContent, near: Math.abs(r.top - h.bottom) < 40, sw: document.documentElement.scrollWidth, f: window.__dice.get().fight.fury, msg: document.getElementById('msg').textContent }; });
+      return { t: c.textContent, near: !!c.closest('#me-row') && Math.abs(r.bottom - h.top) < 40, sw: document.documentElement.scrollWidth, f: window.__dice.get().fight.fury, msg: document.getElementById('msg').textContent }; });
     check(fu && fu.t === 'Fury +2' && fu.f === 2 && fu.near && fu.sw <= W && /Fury \+2/.test(fu.msg), W + ' px Fury: 2 hits give a Fury +2 chip by your health ' + JSON.stringify(fu));
     await vshot('v125-fury', '#fight');
     await vset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 3, on: -1 }]; s.fight.uses = {};`);
@@ -1435,7 +1448,7 @@ async function worker() {
     await tapc(`#gear .eq[data-c="${wl}"]`);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${wl}"]`);
     st = await MS();
-    check(st.fight.mana === 10 && (await p.textContent(`#gear .eq[data-c="${wl}"] .mana-n b`)) === '10' && (await p.textContent('#me-mana-n')).replace(/\s/g, '') === '10/15' && await p.isVisible('#me-mana'), W + ' px mana 10: in the well and under your health');
+    check(st.fight.mana === 10 && (await p.textContent(`#gear .eq[data-c="${wl}"] .mana-n b`)) === '10' && (await p.textContent('#me-fx .mana')) === 'Mana 10/15', W + ' px mana 10: in the well and a chip on the You row');
     const slotTri = await p.locator('#gear .eq[data-c="0"] .die.tri').count();
     check(slotTri === 0, W + ' px the well shows mana, not a die');
     await mshot('v130-mage-dice');
@@ -1450,8 +1463,8 @@ async function worker() {
     check(shc && shc.t === 'Shock 1' && shc.h <= 24, W + ' px a small Shock chip: ' + JSON.stringify(shc));
     const wd = await p.$eval('#gear .eq.spell[aria-label^="Ward"]', (e) => e.dataset.c);
     await tapc(`#gear .eq[data-c="${wd}"]`);
-    const au = await p.$eval('#me-block', (e) => ({ t: e.textContent, cls: e.className, bs: getComputedStyle(e).borderTopStyle }));
-    check(au.t === 'Aura 4' && /aura/.test(au.cls) && au.bs === 'dashed', W + ' px Ward: Aura 4 where Block shows, dashed ' + JSON.stringify(au));
+    const au = await p.$eval('#me-block', (e) => ({ t: e.textContent, cls: e.className, a: e.getAttribute('aria-label'), bs: getComputedStyle(document.getElementById('me-blk')).borderRightStyle }));
+    check(au.t === '4' && /aura/.test(au.cls) && /^Aura 4 /.test(au.a) && au.bs === 'dashed', W + ' px Ward: Aura 4 where Block shows (v1.75.0: on the bar, dashed) ' + JSON.stringify(au));
     check(await sw() <= W, W + ' px Mage fight fits');
     await tapc('#end'); await p.waitForTimeout(350);
     st = await MS();
@@ -1707,7 +1720,7 @@ async function worker() {
     // A fight: the tip, Spiked Shield (block + Thorns), Taunt, the Grudge meter, Thorns hitting back.
     await gplay('RGS-48213');
     check((await p.textContent('#msg')).startsWith('Guardian tip:'), W + ' px the first Guardian fight gives the tip');
-    check(await p.isVisible('#me-grudge') && (await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '0/10', W + ' px the Grudge meter shows 0/10');
+    check((await p.textContent('#me-fx .grudge')) === 'Grudge 0/10', W + ' px the Grudge chip shows 0/10');
     await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false;`);
     await tapc('#tray .die[data-d="0"]');
     check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'block 1, Thorns +4', W + ' px Spiked Shield preview (v1.30.1: block 1, Thorns the die +1): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
@@ -1720,7 +1733,7 @@ async function worker() {
     await tapc('#end'); await p.waitForTimeout(400);
     st = await GS();
     check(st.fight.hp === 20 && st.fight.grudge === 4 && st.fight.thorns === 4 && /Thorns! Cave Bat loses 10/.test(await p.textContent('#msg')) && /Grudge 4/.test(await p.textContent('#msg')), W + ' px end turn: Thorns hit back 5 x 2, two hits past block give Grudge 2 each: ' + await p.textContent('#msg'));
-    check((await p.textContent('#me-grudge-n')).replace(/\s/g, '') === '4/10' && (await p.getAttribute('#me-grudge', 'aria-label')).startsWith('Grudge 4 of 10'), W + ' px the meter reads 4/10');
+    check((await p.textContent('#me-fx .grudge')) === 'Grudge 4/10' && (await p.getAttribute('#me-fx .grudge', 'aria-label')).startsWith('Grudge 4 of 10'), W + ' px the chip reads 4/10');
     check(await sw() <= W, W + ' px Guardian fight fits');
     await gshot('v128-guardian-fight');
     // Taunt on a Guard move: the foe box says (Taunt) and shows the attack.
@@ -1803,8 +1816,10 @@ async function worker() {
     check((await p.textContent('#gear .eq[data-c="0"] .gnum')) === '8/12' && /used twice|2 of 2/.test(await p.textContent('#gear .eq[data-c="0"]')), W + ' px 2 dice a turn: 8/12, the Grove is full for this turn');
     await dset(`s.fight.grove = 10; s.fight.uses = {}; s.fight.dice.forEach((x) => { x.on = -1; });`);
     await tapc('#tray .die[data-d="3"]'); await tapc('#gear .eq[data-c="0"]');
+    await p.waitForTimeout(500);   // v1.75.0: the count reads 12/12 a moment first
     let st = await GS();
-    check(st.fight.forms === 1 && /You are the Bear!/.test(await p.textContent('#msg')) && (await p.textContent('#gear .eq[data-c="0"] .gnum')) === 'Rests 3' && await p.locator('#gear .eq.boosted').count() === 2, W + ' px 12 pips: the Bear, 2 cards boosted, the Grove rests 3: ' + await p.textContent('#msg'));
+    check(st.fight.forms === 1 && /You are the Bear!/
+.test(await p.textContent('#msg')) && (await p.textContent('#gear .eq[data-c="0"] .gnum')) === 'Rests 3' && await p.locator('#gear .eq.boosted').count() === 2, W + ' px 12 pips: the Bear, 2 cards boosted, the Grove rests 3: ' + await p.textContent('#msg'));
     await dshot('v158-fight-bear', '#fight');
     const claw = await p.$eval('#gear .eq[aria-label^="Claw"]', (e) => e.dataset.c);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${claw}"]`);
@@ -1948,7 +1963,7 @@ async function worker() {
     check(await sums() === 'Max health +6, Re-rolls a fight +3, Block on turn 1 +3, Camp sleep heals +3', W + ' px perks totals: ' + await sums());
     check(/Warrior \u00b7 Fire Sword/.test(await p.textContent('#psh-for')) && /Burn goes up to 6/.test(await p.textContent('#psh-list')), W + ' px perks: each box with its line');
     check(await sw() <= W && await p.$eval('#psheet', (e) => e.scrollWidth <= e.clientWidth + 1), W + ' px perks sheet fits');
-    await pshot('v174-perks-cover');
+    await pshot('v175-perks-cover');
     await p.keyboard.press('Escape');
     check(await p.isHidden('#psheet') && await p.evaluate(() => document.activeElement.id) === 'perks-btn', W + ' px Escape closes, focus back on Your perks');
     // Short text: the box lines are short too, the sheet still fits.
@@ -1972,7 +1987,7 @@ async function worker() {
     await tapc('#pz-perks');
     check(await groups() === 'common warrior fire pact' && !(await boxes()).includes('fire-a2') && /this run/.test(await p.textContent('#psh-for')), W + ' px Pause perks: the run\u2019s boxes: ' + await boxes());
     check(await sw() <= W, W + ' px Pause perks fits');
-    await pshot('v174-perks-pause');
+    await pshot('v175-perks-pause');
     await tapc('#psh-close');
     check(await p.isHidden('#psheet') && await p.evaluate(() => document.activeElement.id) === 'pz-perks', W + ' px Close: focus back on Your perks');
     await cx.close();
@@ -2635,10 +2650,11 @@ async function worker() {
     const shortP = await p.textContent(herb + ' p'), oneLine = await p.$eval(herb + ' p', (e) => getComputedStyle(e).whiteSpace);
     check(/A 2nd die/.test(fullP) && shortP === 'Heal half of X, round up' && oneLine === 'nowrap', '#2 Short text: the card shows one line: \u2018' + shortP + '\u2019 (was \u2018' + fullP + '\u2019)');
     await shot2('fight-short-390');
-    // The artifact sheet: tap the row in the fight.
-    await p.click('#me-arts button[data-art="spyglass"]');
+    // The artifact sheet: tap the bag in the fight (v1.75.0).
+    await p.click('#me-bag');
     await p.waitForSelector('#asheet:not([hidden])');
-    check(await p.locator('#ash-list li').count() === 3 && await p.locator('#ash-list li.on[data-art="spyglass"]').count() === 1 && /move after next/.test(await p.textContent('#ash-list')), '#2 artifacts: tap the row, a sheet lists each artifact with its text');
+    check(await p.locator('#ash-list li').count() === 3 && /move after next/.test(await p.textContent('#ash-list')), '#2 artifacts: tap the bag, a sheet lists each artifact with its text');
+
     await shot2('artifacts-390');
     await p.keyboard.press('Escape'); await p.waitForSelector('#asheet', { state: 'hidden' });
     // The replace step: your gear as fight cards (2 a row, same order) with their effect; Short text applies.
@@ -2682,8 +2698,8 @@ async function worker() {
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     // In a fight: the chip sits on your health row.
     await vset(`s.hp = 10; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40; s.fight.add = 0;`);
-    const fb = await p.$eval('#me-herb', (e) => { const r = e.getBoundingClientRect(), row = document.getElementById('me-row').getBoundingClientRect(), bar = document.getElementById('me-hpbox').getBoundingClientRect(); return { t: e.textContent, vis: !e.hidden && r.width > 0, w: r.width, h: r.height, inRow: r.top >= row.top - 1 && r.bottom <= row.bottom + 1, bar: bar.width }; });
-    check(fb.vis && fb.t === '2' && fb.w >= 44 && fb.h >= 44 && fb.inRow && fb.bar >= 80, W + ' px fight: the Herbs chip on your health row, the bar keeps room: ' + JSON.stringify(fb));
+    const fb = await p.$eval('#me-herb', (e) => { const r = e.getBoundingClientRect(), row = document.getElementById('me-row').getBoundingClientRect(), bar = document.getElementById('me-hpbox').getBoundingClientRect(); return { t: e.textContent, vis: !e.hidden && r.width > 0, w: r.width, h: r.height, inRow: !!e.closest('#me-kbelt'), bar: bar.width }; });
+    check(fb.vis && fb.t === '2' && fb.w >= 44 && fb.h >= 44 && fb.inRow && fb.bar >= 80, W + ' px fight: the Herbs chip in the belt (v1.75.0), the bar keeps room: ' + JSON.stringify(fb));
     check(await sw() <= W, W + ' px fight: the row with the chip fits');
     const dice0 = JSON.stringify((await VS()).fight.dice);
     await tapc('#me-herb'); await p.waitForTimeout(200);
@@ -2912,8 +2928,8 @@ async function worker() {
       const chip = await p.$eval('#gear .eq[data-c="0"] .qline.wmod', (e) => e.textContent).catch(() => '');
       check(chip === q.name, W + ' px v1.43.0 the weapon card shows ' + q.name + ': ' + chip);
       check(await sw() <= W, W + ' px v1.43.0 ' + q.id + ': the weapon chip fits');
-      if (q.id === 'kept') check(/Aura 4/.test(await p.textContent('#me-block-n')), W + ' px v1.43.0 Kept Ward: the fight starts with Aura 4');
-      if (q.id === 'pride') check(/^3 \//.test(await p.textContent('#me-grudge-n')), W + ' px v1.43.0 Sore Pride: the fight starts with Grudge 3');
+      if (q.id === 'kept') check(/^Aura 4 /.test(await p.getAttribute('#me-block', 'aria-label')) && (await p.textContent('#me-block-n')) === '4', W + ' px v1.43.0 Kept Ward: the fight starts with Aura 4');
+      if (q.id === 'pride') check(/^Grudge 3\//.test(await p.textContent('#me-fx .grudge')), W + ' px v1.43.0 Sore Pride: the fight starts with Grudge 3');
       if (q.id === 'knotted') {
         await vset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }];`);
         await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
@@ -3076,11 +3092,11 @@ async function worker() {
     await vset(`s.gifts = ['flip']; s.fogFloor = 0;`);
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     await vset(`s.fight.dice = [{ v: 2, on: -1 }, { v: 3, on: -1 }]; s.fight.traits = [];`);
-    check((await p.$$('#tray .flipslot')).length === 0 && (await p.$$('#me-gifts .gtag.flipslot')).length === 1, W + ' px v1.63.0 (v1.69.0) no Flip slot in the tray; the gift tag in a fight');
-    await p.click('#tray .die[data-d="0"]'); await p.click('#me-gifts .flipslot'); await p.waitForTimeout(250);
+    check((await p.$$('#tray .flipslot')).length === 0 && (await p.$$('#me-use .gtag.flipslot')).length === 1, W + ' px v1.63.0 (v1.69.0) no Flip slot in the tray; the gift tag in a fight');
+    await p.click('#tray .die[data-d="0"]'); await p.click('#me-use .flipslot'); await p.waitForTimeout(250);
     const fv = await p.evaluate(() => window.__dice.get().fight.dice[0].v);
     check(fv === 5 && /Flip Coin: the 2 is now a 5/.test(await p.textContent('#msg')), W + ' px v1.63.0 Flip Coin: a 2 turns to a 5');
-    check(await p.locator('#me-gifts .flipslot.used').count() === 1, W + ' px v1.63.0 Flip Coin: used this turn (greyed)');
+    check(await p.locator('#me-use .flipslot.used').count() === 1, W + ' px v1.63.0 Flip Coin: used this turn (greyed)');
     check(await sw() <= W, W + ' px v1.63.0 the fight with the Flip Coin tag fits');
     await shot('v163-flip', '#fight');
     await cx.close();
@@ -3125,16 +3141,16 @@ async function worker() {
     check(/Broken by your Trait Breaker/.test(await p.textContent('#foe-tip')), W + ' px broken trait tip');
     await tapc('#foe-marks [data-tip="hextouch"]');
     // Sly Die: the slot by the dice; a tap with no die explains; lift the 2, tap Sly: a 6.
-    check(await p.isVisible('#tray .slyslot') && /Sly Die: lift a die/.test(await p.getAttribute('#tray .slyslot', 'aria-label')), W + ' px Sly slot in the tray');
-    await tapc('#tray .slyslot');
+    check(await p.isVisible('#me-use .slyslot') && /Sly Die: lift a die/.test(await p.getAttribute('#me-use .slyslot', 'aria-label')), W + ' px Sly Die in the kit row by the bag');
+    await tapc('#me-use .slyslot');
     check(/lift a die, then tap Sly/.test(await p.textContent('#msg')), W + ' px Sly with no die lifted explains');
-    await tapc('#tray .die[data-d="0"]'); await tapc('#tray .slyslot');
+    await tapc('#tray .die[data-d="0"]'); await tapc('#me-use .slyslot');
     let st = await VS();
     check(st.fight.dice[0].v === 6 && st.fight.slyUsed && /Sly Die: now a 6/.test(await p.textContent('#msg')), W + ' px Sly Die: the 2 is a 6');
-    check(await p.locator('#tray .die.sly').count() === 1 && await p.locator('#tray .slyslot.used').count() === 1, W + ' px the die shows sly, the slot shows used');
-    check(await sw() <= W, W + ' px the tray with the Sly slot fits');
+    check(await p.locator('#tray .die.sly').count() === 1 && await p.locator('#me-use .slyslot.used').count() === 1, W + ' px the die shows sly, the slot shows used');
+    check(await sw() <= W, W + ' px the kit row with the Sly Die fits');
     await shot('v141-sly', '#fight');
-    await tapc('#tray .die[data-d="1"]'); await tapc('#tray .slyslot');
+    await tapc('#tray .die[data-d="1"]'); await tapc('#me-use .slyslot');
     check(/used this fight/.test(await p.textContent('#msg')) && (await VS()).fight.dice[1].v === 3, W + ' px Sly a 2nd time: used this fight');
     // End turn: Bite 5 into 9 block; Weak stopped (chip + words); 3 of the 4 left stay (Snail Shell).
     await tapc('#end'); await p.waitForTimeout(500);
@@ -3142,13 +3158,13 @@ async function worker() {
     const chips = await p.$$eval('#me-fx .st-chip', (c) => c.map((e) => e.textContent));
     check(st.fight.weak === 0 && chips.some((t) => t === 'Weak blocked'), W + ' px Steady Charm: no Weak, a "Weak blocked" chip: ' + JSON.stringify(chips));
     check(/Steady Charm: no Weak/.test(await p.textContent('#msg')), W + ' px Steady Charm in the words: ' + await p.textContent('#msg'));
-    check(st.fight.pBlock === 3 && chips.some((t) => t === 'Shell +3') && /Block 3/.test(await p.textContent('#me-block-n')), W + ' px Snail Shell: block 3 carried: ' + st.fight.pBlock);
+    check(st.fight.pBlock === 3 && chips.some((t) => t === 'Shell +3') && (await p.textContent('#me-block-n')) === '3', W + ' px Snail Shell: block 3 carried: ' + st.fight.pBlock);
     check(await sw() <= W, W + ' px the chips fit');
     await shot('v141-blocked', '#fight');
     // The artifact sheet and the Pause list: the new texts.
-    await tapc('#me-arts [data-art="steady"]');
+    await tapc('#me-bag');
     const sheet = await p.textContent('#ash-list');
-    check(/Steady Charm/.test(sheet) && /Snail Shell/.test(sheet) && /Trait Breaker/.test(sheet) && await p.locator('#ash-list li.on[data-art="steady"]').count() === 1, W + ' px artifact sheet lists the new ones');
+    check(/Steady Charm/.test(sheet) && /Snail Shell/.test(sheet) && /Trait Breaker/.test(sheet) && /Sly Die.*Tap it in the row by your bag/.test(sheet), W + ' px artifact sheet lists the new ones; the Sly Die says where it is');
     await shot('v141-sheet', '#asheet');
     await tapc('#ash-close');
     await tapc('#pause');
@@ -3197,13 +3213,13 @@ async function worker() {
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     // The quest done: no Torch, the Sword- Lit. A rat with guard 5, its block 5 up; a 2 on the Sword- (deals 1).
     await vset(`s.gear = s.gear.filter((g) => g.id !== 'torch'); s.order = null; s.quests = { kindle: 'done' }; s.wmod = ['lit']; const f = s.fight; f.foe = 'rat'; f.step = 0; f.traits = []; f.guard = 5; f.block = 5; f.burn = 0; f.hp = f.max = 40; f.dice = [{ v: 2, on: -1 }, { v: 1, on: -1 }];`);
-    check(/Guard 5/.test(await p.textContent('#foe-fx')), W + ' px v1.42.0 the foe shows Guard 5');
+    check(!/Guard/.test(await p.textContent('#foe-fx')) && (await p.textContent('#foe-bk')) === '5' && /^Guard 5/.test(await p.getAttribute('#foe-bk', 'aria-label')) && await p.isVisible('#foe-blk'), W + ' px v1.42.0 (v1.75.0) the foe shows Guard 5 on its bar');
     await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(300);
     let st = await VS();
     const msg = await p.textContent('#msg');
     check(/Lit: 2 guard broken, 3 left\./.test(msg), W + ' px v1.42.0 the words: Lit breaks 2 (then the hit takes 1): ' + msg);
     check(st.fight.block === 2 && st.fight.hp === 40 && st.fight.burn === 0 && st.fight.guard === 5, W + ' px v1.42.0 block 5 - 2 - 1 = 2, no burn, the guard stays 5: ' + JSON.stringify([st.fight.block, st.fight.hp, st.fight.burn, st.fight.guard]));
-    check(/Guard 2/.test(await p.textContent('#foe-fx')) && !/Burn/.test(await p.textContent('#foe-fx')), W + ' px v1.42.0 the foe chip: Guard 2, no Burn');
+    check((await p.textContent('#foe-bk')) === '2' && !/Burn/.test(await p.textContent('#foe-fx')), W + ' px v1.42.0 the foe bar: Guard 2, no Burn');
     check((await p.$eval('#gear .eq[data-c="0"] .qline.wmod', (e) => e.textContent).catch(() => '')) === 'Lit', W + ' px v1.42.0 the weapon card shows Lit');
     check(await sw() <= W, W + ' px v1.42.0 the fight fits');
     await shot('v142-lit', '#fight');
@@ -3390,6 +3406,121 @@ async function worker() {
     await cx.close();
   }
   });
+  sec('fightui', async (SEC_W) => {
+  // ---- v1.75.0 at 390 and 320: the fight screen rework (design you-row/mock2.html). The You row is You + statuses;
+  // block (Aura) and the foe's Guard are drawn on the bars with a shield + number; no 'Health' word. The kit row:
+  // the bag (every artifact and gift, its sheet), the tap-to-use items (Sly Die 1x / used, Flip Coin; lit for a
+  // lifted die), the belt (Herbs + empty slots). The win moment (Normal, Fast, Off, a tap skips; 'Boss down!').
+  // Ripe Grove: the preview says x2, the count reads 12/12, a x2 tag. Shift Step: the line it does now is lit. ----
+  const SH175 = process.env.SHOTS175 || '';
+  if (SH175) fs.mkdirSync(SH175, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, now) => { if (!SH175 || W !== 390) return; if (!now) await p.waitForTimeout(450); await p.screenshot({ path: path.join(SH175, name + '-' + W + '.png'), fullPage: true }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); await p.waitForSelector('#resume', { state: 'visible', timeout: 3000 }).catch(() => {}); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(250); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    const box = (sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; });
+    const speed = (v) => p.evaluate((x) => localStorage.setItem('og.dice.speed.v1', x), v);
+    const start = async (code) => { await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(250); };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.short.v1', '0'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 6, pick: 0, wonM: 2, wonG: 2, wonD: 2 })); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await start('RSN-48213');
+    // A busy Warrior fight (mock state b): 6 artifacts (Bone Charm used), 3 gifts, Block 12, the Orc-like foe with Guard 7.
+    await vset(`s.arts = ['drum', 'boots', 'iron', 'bone', 'lantern', 'sly']; s.boneUsed = true; s.gifts = ['cloak', 'pouch', 'flip']; const f = s.fight; f.foe = 'rat'; f.step = 0; f.traits = []; f.guard = 2; f.block = 7; f.burn = 3; f.hp = 23; f.max = 40; f.turnHp = 23; f.pBlock = 12; f.weak = 2; f.mute = 1; f.clumsy = 1; f.slyUsed = false; s.hp = 30; s.maxHp = 45; f.dice = [{ v: 2, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }, { v: 5, on: -1 }];`);
+    const row = await p.evaluate(() => { const r = document.getElementById('me-row'); return { t: r.querySelector('.nw-top').textContent, chips: [...r.querySelectorAll('#me-fx .st-chip')].map((e) => e.textContent), health: /Health/.test(document.getElementById('fight').querySelector('.foe').textContent + r.textContent) }; });
+    check(row.t === 'YouWeak 2Clumsy 1Mute 1' && row.chips.length === 3 && !row.health, W + ' px v1.75.0 the You row: You + statuses, no Health word: ' + JSON.stringify(row));
+    const mb = await p.evaluate(() => ({ n: document.getElementById('me-block-n').textContent, a: document.getElementById('me-block').getAttribute('aria-label'), w: parseFloat(document.getElementById('me-blk').style.width), vis: !document.getElementById('me-blk').hidden, z: document.getElementById('me-block').classList.contains('zero') }));
+    check(mb.n === '12' && mb.a === 'Block 12' && mb.vis && Math.abs(mb.w - 100 * 12 / 45) < 0.1 && !mb.z, W + ' px v1.75.0 Block 12 drawn on your bar (12/45 of it), shield + 12: ' + JSON.stringify(mb));
+    const fb = await p.evaluate(() => ({ n: document.getElementById('foe-bk').textContent, a: document.getElementById('foe-bk').getAttribute('aria-label'), w: parseFloat(document.getElementById('foe-blk').style.width), fx: document.getElementById('foe-fx').textContent, mark: (document.querySelector('#foe-marks .fmark.guard') || {}).textContent }));
+    check(fb.n === '7' && /^Guard 7/.test(fb.a) && Math.abs(fb.w - 100 * 7 / 40) < 0.1 && !/Guard/.test(fb.fx) && /Burn 3/.test(fb.fx) && fb.mark === '2', W + ' px v1.75.0 the foe: Guard 7 on its bar, no Guard chip, its Guard 2 mark stays: ' + JSON.stringify(fb));
+    // The kit row: bag 9, Sly Die 1x, Flip Coin, the belt (Herbs + ghost slots); 44 px each, one line, nothing cut.
+    const kit = await p.evaluate(() => {
+      const r = (e) => e.getBoundingClientRect(), k = document.getElementById('me-belt');
+      const items = [document.getElementById('me-bag'), ...k.querySelectorAll('#me-use button'), document.getElementById('me-herb'), ...[...k.querySelectorAll('.bslot')].filter((e) => getComputedStyle(e).display !== 'none')];
+      return { n: document.getElementById('me-bag-n').textContent, a: document.getElementById('me-bag').getAttribute('aria-label'), use: [...k.querySelectorAll('#me-use button')].map((e) => e.className + ':' + e.textContent), slots: [...k.querySelectorAll('.bslot')].filter((e) => getComputedStyle(e).display !== 'none').length,
+        sizes: items.map((e) => Math.round(r(e).width) + 'x' + Math.round(r(e).height)), tops: new Set(items.map((e) => Math.round(r(e).top + r(e).height / 2))).size, right: Math.max(...items.map((e) => r(e).right)) };
+    });
+    check(kit.n === '9' && /^Your bag: 9 artifacts and gifts/.test(kit.a), W + ' px v1.75.0 the bag counts every artifact and gift: ' + kit.n);
+    check(kit.use.length === 2 && /slyslot/.test(kit.use[0]) && /1\u00d7/.test(kit.use[0]) && /flipslot/.test(kit.use[1]), W + ' px v1.75.0 the middle: Sly Die 1x and the Flip Coin: ' + JSON.stringify(kit.use));
+    check(kit.slots === (W === 320 ? 1 : 2) && kit.sizes.every((x) => x === '44x44') && kit.tops <= 2 && kit.right <= W && await sw() <= W, W + ' px v1.75.0 the belt: Herbs + ' + kit.slots + ' empty slots; every tap target 44x44, one line, fits: ' + JSON.stringify(kit));
+    await shot('v175-busy');
+    // The bag sheet: artifacts then gifts; the tap-to-use ones say where they are; Bone Charm used.
+    await tapc('#me-bag'); await p.waitForSelector('#asheet:not([hidden])');
+    const sh = await p.evaluate(() => ({ a: document.querySelectorAll('#ash-list li').length, g: document.querySelectorAll('#ash-glist li').length, where: [...document.querySelectorAll('#asheet .where')].map((e) => e.closest('li').dataset.art || e.closest('li').dataset.gift), bone: /used/.test(document.querySelector('#ash-list li[data-art="bone"]').textContent), focus: document.activeElement.id }));
+    check(sh.a === 6 && sh.g === 3 && sh.where.join() === 'sly,flip' && sh.bone && sh.focus === 'ash-close', W + ' px v1.75.0 the bag sheet: 6 artifacts + 3 gifts, Sly and Flip say where they are: ' + JSON.stringify(sh));
+    await shot('v175-bag');
+    await p.keyboard.press('Escape'); await p.waitForSelector('#asheet', { state: 'hidden' });
+    check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'me-bag'), W + ' px v1.75.0 Esc closes the sheet, focus back on the bag');
+    // Lift a die: Sly and Flip light up; Sly turns it to 6, then shows used.
+    await tapc('#tray .die[data-d="0"]');
+    check(await p.locator('#me-use .slyslot.target').count() === 1 && await p.locator('#me-use .flipslot.target').count() === 1, W + ' px v1.75.0 a lifted die lights the Sly Die and the Flip Coin');
+    await tapc('#me-use .slyslot'); await p.waitForTimeout(150);
+    check((await VS()).fight.dice[0].v === 6 && await p.locator('#me-use .slyslot.used').count() === 1 && (await p.textContent('#me-use .slyslot .usetag')) === 'used' && /used this fight/.test(await p.getAttribute('#me-use .slyslot', 'aria-label')), W + ' px v1.75.0 Sly Die: the 2 is a 6, then greyed "used"');
+    // The Flip Coin by keyboard: lift, focus, Enter.
+    await tapc('#tray .die[data-d="1"]'); await p.focus('#me-use .flipslot'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+    check((await VS()).fight.dice[1].v === 3 && await p.locator('#me-use .flipslot.used').count() === 1 && await p.evaluate(() => document.activeElement && document.activeElement.matches('#me-use .flipslot')), W + ' px v1.75.0 Flip Coin by Enter: the 4 is a 3, it rests, focus stays');
+    // Block 0: a faint shield 0; no hatched part.
+    await vset(`s.fight.pBlock = 0; s.fight.block = 0;`);
+    check((await p.textContent('#me-block-n')) === '0' && await p.$eval('#me-block', (e) => e.classList.contains('zero')) && await p.isHidden('#me-blk') && await p.isHidden('#foe-bk'), W + ' px v1.75.0 block 0: faint shield 0, nothing on the bars');
+    // The win moment at Normal: Beaten!, the tally, then the rewards; about 1.2 s.
+    await vset(`const f = s.fight; f.hp = 3; f.block = 0; f.guard = 0; f.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }]; f.flipT = null;`);
+    await speed('normal');
+    const sword = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'));
+    const t0 = Date.now();
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${sword}"]`);
+    await p.waitForSelector('#fight .wstamp', { timeout: 2000 });
+    await p.waitForSelector('#win-tally', { timeout: 2000 });
+    const wm = await p.evaluate(() => ({ st: document.querySelector('#fight .wstamp').textContent, x: !!document.querySelector('#fight .xmark'), grey: document.querySelector('#fight .foe').classList.contains('fallen'), tally: document.getElementById('win-tally').textContent, hp: document.querySelector('#foe-hp b').textContent, phase: window.__dice.get().phase, scr: document.getElementById('dd').dataset.screen }));
+    check(wm.st === 'Beaten!' && wm.x && wm.grey && /^1 turn \u00b7 \d+ dealt \u00b7 30 \/ 45 health left$/.test(wm.tally) && wm.hp === '0' && wm.phase === 'reward' && wm.scr === 'fight', W + ' px v1.75.0 win moment: X, grey, Beaten!, the tally, bar at 0: ' + JSON.stringify(wm));
+    await shot('v175-win', true);
+    await p.waitForSelector('#pick.on', { timeout: 3000 });
+    const wt = Date.now() - t0;
+    check(wt >= 1000 && wt < 2600 && await p.locator('#fight .wstamp, #win-tally').count() === 0, W + ' px v1.75.0 then the rewards, about 1.2 s at Normal: ' + wt + ' ms');
+    // A tap skips to the rewards (a boss: Boss down!).
+    await vset(`s.phase = 'fight'; Dice.startFight(s, 'golem', 0, false, false); const f = s.fight; f.hp = 3; f.block = 0; f.guard = 0; f.traits = []; f.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }];`);
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${sword}"]`);
+    await p.waitForSelector('#fight .wstamp', { timeout: 2000 });
+    const boss = await p.textContent('#fight .wstamp');
+    const fo = await box('#fight .foe'), t1 = Date.now(); if (W === 320) await p.touchscreen.tap(fo.l + 20, fo.t + 20); else await p.mouse.click(fo.l + 20, fo.t + 20); await p.waitForSelector('#dd[data-screen="pick"], #dd[data-screen="path"], #dd[data-screen="over"]', { timeout: 1500 });
+    check(boss === 'Boss down!' && Date.now() - t1 < 900, W + ' px v1.75.0 a boss: "Boss down!"; a tap skips to the rewards (' + (Date.now() - t1) + ' ms)');
+    // Speed Off: straight to the rewards, no stamp.
+    await speed('off');
+    await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false); const f = s.fight; f.hp = 3; f.block = 0; f.guard = 0; f.traits = []; f.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }];`);
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${sword}"]`);
+    check(await p.getAttribute('#dd', 'data-screen') === 'pick' && await p.locator('#fight .wstamp').count() === 0, W + ' px v1.75.0 Speed Off: no win moment, the rewards at once');
+    // The Mage: Aura on the bar, Mana a chip.
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await start('RMO-48213');
+    await vset(`const f = s.fight; f.aura = 5; f.mana = 3; f.shock = 2; s.hp = 17; s.maxHp = 20;`);
+    const mg = await p.evaluate(() => ({ a: document.getElementById('me-block').getAttribute('aria-label'), aura: document.getElementById('me-block').classList.contains('aura') && document.getElementById('me-blk').classList.contains('aura'), chips: [...document.querySelectorAll('#me-fx .st-chip')].map((e) => e.textContent) }));
+    check(/^Aura 5 of/.test(mg.a) && mg.aura && mg.chips[0] === 'Mana 3/15' && mg.chips.includes('Shock 2') && await sw() <= W, W + ' px v1.75.0 the Mage: Aura 5 on the bar, Mana and Shock chips: ' + JSON.stringify(mg));
+    // The Druid: Ripe Grove (x2 ready, the preview, 12/12), Shift Step (the line it does now).
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await start('RHB-48213');
+    await vset(`s.wmod = ['ripe']; s.gear.push({ id: 'shiftstep' }); s.order = null; const f = s.fight; f.hp = f.max = 40; f.block = f.guard = 0; f.traits = []; f.dice = [{ v: 6, on: -1 }, { v: 2, on: -1 }, { v: 3, on: -1 }, { v: 1, on: -1 }];`);
+    const ss = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'shiftstep'));
+    check((await p.textContent('#gear .eq[data-c="0"] .x2')) === '\u00d72 ready' && (await p.textContent(`#gear .eq[data-c="${ss}"] .mq li.on`)) === 'Grove open: add 4 to it', W + ' px v1.75.0 the Grove card: x2 ready; Shift Step lights "Grove open: add 4"');
+    await tapc('#tray .die[data-d="0"]');
+    const gpv = await p.textContent('#gear .eq[data-c="0"] .pv'), spv = await p.textContent(`#gear .eq[data-c="${ss}"] .pv`);
+    check(gpv === 'Grove: add 6 \u00d72 = 12. At 12: the Bear' && spv === 'Grove +4', W + ' px v1.75.0 previews: "' + gpv + '", Shift Step "' + spv + '"');
+    await tapc('#gear .eq[data-c="0"]');
+    const g12 = await p.textContent('#gear .eq[data-c="0"] .gnum'), x2u = await p.textContent('#gear .eq[data-c="0"] .x2');
+    await p.waitForTimeout(700);
+    const gr = await p.textContent('#gear .eq[data-c="0"] .gnum');
+    check(g12 === '12/12' && x2u === '\u00d72 used' && /^Rests \d/.test(gr), W + ' px v1.75.0 Ripe Grove: the count reads 12/12, then ' + gr + '; x2 used');
+    check((await p.textContent(`#gear .eq[data-c="${ss}"] .mq li.on`)) === 'Grove resting: end the rest now', W + ' px v1.75.0 Shift Step lights "Grove resting: end the rest now"');
+    await tapc('#tray .die[data-d="1"]');
+    check((await p.textContent(`#gear .eq[data-c="${ss}"] .pv`)) === 'Ends the rest: the Grove opens now', W + ' px v1.75.0 Shift Step preview while resting');
+    await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '1')); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume');
+    check((await p.textContent(`#gear .eq[data-c="${ss}"] .mq`)) === 'Rest: end itOpen: +4' && await sw() <= W, W + ' px v1.75.0 Short text: Shift Step "Rest: end it" / "Open: +4"');
+    await cx.close();
+  }
+  });
   sec('fightfx', async (SEC_W) => {
   // ---- v1.68.0 fight effects at 390 and 320: ink stamps, the foe turn step by step, skip, Speed Fast / Off, reduced motion ----
   const SHFX = process.env.FXSHOTS || '';
@@ -3510,7 +3641,8 @@ async function worker() {
     // A full fight at Normal still finishes (each foe turn ends by itself).
     await speed('normal');
     await set(`const f = s.fight; f.hp = f.turnHp = 14; s.hp = s.maxHp;`);
-    for (let t = 0; t < 30 && await p.getAttribute('#dd', 'data-screen') === 'fight'; t++) {
+    for (let t = 0; t < 30 && await fighting(p); t++) {
+
       await playFight(p, 1);
       await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy'), null, { timeout: 5000 });
     }
@@ -3547,34 +3679,35 @@ async function worker() {
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     // 1-2. A floor 2 boss with 5 marks, an artifact and the Flip Coin.
     await vset(`s.floor = 2; s.cleared = [[], [], []]; s.path = [[], [], []]; s.at = Dice.mapOf(s).boss; s.path[1] = [s.at]; Dice.startFight(s, 'golem', 0, false, false); s.fight.traits = ['oddeven', 'grows', 'thick']; s.fight.guard = 1; s.fight.crown = true; s.arts = ['brace']; s.gifts = ['flip']; s.hp = s.maxHp = 300; s.fight.dice = [{ v: 2, on: -1 }, { v: 3, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }];`);
-    const ar = await box('#me-arts'), gf = await box('#me-gifts'), fi = await box('#fight');
-    check(Math.abs(ar.t - gf.t) < 2 && ar.r < gf.l && fi.r - gf.r < 4, W + ' px v1.69.0 artifacts left and Trail Gifts right share one row: ' + JSON.stringify([ar, gf]));
+    const ar = await box('#me-bag'), gf = await box('#me-kbelt'), us = await box('#me-use'), fi = await box('#fight');
+    check(Math.abs((ar.t + ar.b) / 2 - (gf.t + gf.b) / 2) < 4 && ar.r < us.l && us.r < gf.l && fi.r - gf.r < 4, W + ' px v1.75.0 bag left, use-now middle, belt right on one row: ' + JSON.stringify([ar, us, gf]));
+
     const art = await box('#foe-art'), wh = await box('#foe-where'), mk = await p.$$eval('#foe-marks .fmark', (a) => a.map((e) => Math.round(e.getBoundingClientRect().top)));
     check((await p.textContent('#foe-where')) === 'Boss' && wh.t >= art.b && wh.l >= art.l - 2 && wh.r <= art.r + 2, W + ' px v1.69.0 Boss sits under the portrait');
     check(mk.length === 5 && new Set(mk).size <= 2, W + ' px v1.69.0 a boss with 5 marks: ' + new Set(mk).size + ' rows of marks');
     check(await sw() <= W, W + ' px v1.69.0 the boss fight fits');
     await shot('uifix-fight');
     // 3. Flip Coin: no tray slot; a lifted die lights the tag; a tap flips; then it rests 1 turn.
-    check(await p.locator('#tray .flipslot').count() === 0 && await p.locator('#me-gifts .flipslot.target').count() === 0, W + ' px v1.69.0 no Flip slot in the tray; the tag is not lit with no die lifted');
+    check(await p.locator('#tray .flipslot').count() === 0 && await p.locator('#me-use .flipslot.target').count() === 0, W + ' px v1.69.0 no Flip slot in the tray; the tag is not lit with no die lifted');
     await p.click('#tray .die[data-d="0"]');
-    check(await p.locator('#me-gifts .flipslot.target').count() === 1 && /turn the 2 over \(it becomes a 5\)/.test(await p.getAttribute('#me-gifts .flipslot', 'aria-label')), W + ' px v1.69.0 a lifted die lights the Flip Coin tag (its label says what it does)');
+    check(await p.locator('#me-use .flipslot.target').count() === 1 && /turn the 2 over \(it becomes a 5\)/.test(await p.getAttribute('#me-use .flipslot', 'aria-label')), W + ' px v1.69.0 a lifted die lights the Flip Coin tag (its label says what it does)');
     await shot('uifix-flip-lit');
-    await p.click('#me-gifts .flipslot'); await p.waitForTimeout(200);
-    check((await VS()).fight.dice[0].v === 5 && /the 2 is now a 5/.test(await p.textContent('#msg')) && await p.locator('#me-gifts .flipslot.used').count() === 1, W + ' px v1.69.0 a tap on the tag flips the die; the tag greys');
-    await p.click('#tray .die[data-d="1"]'); await p.click('#me-gifts .flipslot'); await p.waitForTimeout(150);
+    await p.click('#me-use .flipslot'); await p.waitForTimeout(200);
+    check((await VS()).fight.dice[0].v === 5 && /the 2 is now a 5/.test(await p.textContent('#msg')) && await p.locator('#me-use .flipslot.used').count() === 1, W + ' px v1.69.0 a tap on the tag flips the die; the tag greys');
+    await p.click('#tray .die[data-d="1"]'); await p.click('#me-use .flipslot'); await p.waitForTimeout(150);
     check((await VS()).fight.dice[1].v === 3 && /used this turn/.test(await p.textContent('#msg')), W + ' px v1.69.0 a second flip this turn: no');
     await p.click('#tray .die[data-d="1"]');   // put it down
     // With no die lifted the tag still opens the gift sheet.
-    await p.click('#me-gifts .flipslot'); await p.waitForTimeout(150);
+    await p.click('#me-use .flipslot'); await p.waitForTimeout(150);
     check(await p.isVisible('#asheet') && /Flip Coin/.test(await p.textContent('#asheet')) && /rests 1 turn/.test(await p.textContent('#asheet')), W + ' px v1.69.0 no die lifted: the tag opens the gift sheet (new text)');
     await p.click('#ash-close'); await p.waitForTimeout(100);
     await tapc('#end'); await p.waitForTimeout(500);
     let st = await VS();
     const d1 = flipOk(st);
     await p.click(`#tray .die[data-d="${d1}"]`);
-    check(await p.locator('#me-gifts .flipslot.used').count() === 1 && await p.locator('#me-gifts .flipslot.target').count() === 0, W + ' px v1.69.0 the next turn the coin rests (greyed, not lit)');
+    check(await p.locator('#me-use .flipslot.used').count() === 1 && await p.locator('#me-use .flipslot.target').count() === 0, W + ' px v1.69.0 the next turn the coin rests (greyed, not lit)');
     const v1 = (await VS()).fight.dice[d1].v;
-    await p.click('#me-gifts .flipslot'); await p.waitForTimeout(150);
+    await p.click('#me-use .flipslot'); await p.waitForTimeout(150);
     check((await VS()).fight.dice[d1].v === v1 && /rests this turn/.test(await p.textContent('#msg')), W + ' px v1.69.0 a flip on the rest turn: no, it says why');
     await p.click(`#tray .die[data-d="${d1}"]`);
     await tapc('#end'); await p.waitForTimeout(500);
@@ -3582,14 +3715,14 @@ async function worker() {
     st = await VS();
     const d2 = flipOk(st), v2 = st.fight.dice[d2].v;
     await p.focus(`#tray .die[data-d="${d2}"]`); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
-    await p.focus('#me-gifts .flipslot'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
-    check((await VS()).fight.dice[d2].v === 7 - v2 && await p.evaluate(() => !!document.activeElement && document.activeElement.matches('#me-gifts .flipslot')), W + ' px v1.69.0 two turns on it is back: keyboard Enter on a die, then on the tag, flips it (focus stays on the tag)');
+    await p.focus('#me-use .flipslot'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    check((await VS()).fight.dice[d2].v === 7 - v2 && await p.evaluate(() => !!document.activeElement && document.activeElement.matches('#me-use .flipslot')), W + ' px v1.69.0 two turns on it is back: keyboard Enter on a die, then on the tag, flips it (focus stays on the tag)');
     // Drop a die on the tag (mouse; 390 only, the 320 page is touch).
     if (W === 390) {
       await tapc('#end'); await p.waitForTimeout(500); await tapc('#end'); await p.waitForTimeout(500);
       st = await VS();
       const d3 = flipOk(st), v3 = st.fight.dice[d3].v;
-      await drag(p, `#tray .die[data-d="${d3}"]`, '#me-gifts .flipslot'); await p.waitForTimeout(250);
+      await drag(p, `#tray .die[data-d="${d3}"]`, '#me-use .flipslot'); await p.waitForTimeout(250);
       check((await VS()).fight.dice[d3].v === 7 - v3, W + ' px v1.69.0 a die dropped on the Flip Coin tag flips');
     }
     // 6. The Short text switch by Pause: same setting as the Pause row; fits at 320.

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.74.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.75.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.75.0', date: '2026-12-09', items: [
+      'Pip Climb: a cleaner fight screen. Your block sits on your health bar, and so does the foe\u2019s.',
+      'One bag button holds all your artifacts and gifts. The Sly Die and the Flip Coin sit by it; Herbs go on your belt.',
+      'Winning a fight: the foe gets crossed out, "Beaten!", a short tally, then your rewards. A tap skips it; Speed Off has none.',
+      'Druid: Shift Step says which of its two it does now. Ripe Grove shows the doubled die (6 \u00d72 = 12) and if it is used.'
+    ] },
     { version: 'v1.74.0', date: '2026-12-09', items: [
       'Pip Climb: Honed is now one Common box for every class (40 Pips, after Guard Up). It starts your weapon plain, not -.',
       'If you owned a class box that did this (Honed Edge, Strung Bow, Tuned Well, Braced Shield, Rooted Grove, Practised Hands), you get its 10 Pips back.',

@@ -726,6 +726,18 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the class, that weapon's (beast's, Hands') tree, the pacts that fit, each box with its line, and the totals that add
   (`M.PERK_SUMS`: max health with pact cuts, start gold, re-rolls, turn 1 block, camp heal, heal a win). From the start
   screen (the class and weapon picked) and Pause (the boxes the run started with, `s.perkOwn`). e2e `perks`.
+- **v1.75.0** Fight screen rework (design `offline-apps-design/you-row/mock2.html`, light only). The You row is You +
+  status chips (Mana and Grudge are chips now; their bars are gone); block (Aura) is a hatched part of your health bar
+  (`#me-blk`) with a shield + number (`#me-block`, faint at 0); the foe's block now (Guard) the same on its bar
+  (`#foe-blk`, `#foe-bk`; the Guard chip is gone, the Guard trait mark stays); no "Health" word. The kit row
+  (`#me-belt`): the bag (`#me-bag`, count = artifacts + gifts, opens the sheet; tap-to-use items say where they are),
+  the use-now items (`#me-use`: Sly Die 1x / used, moved out of the tray; Flip Coin; lit for a lifted die, tap, drop or
+  Enter), the belt (`#me-kbelt`: Herbs + 2 empty slots, 1 at 360 px and under). The win moment (`winMoment`, PF.seq):
+  stamp + bar to 0, pencil X + grey, "Beaten!" / "Boss down!", one tally line, rewards slide up; 1.2 s Normal, half
+  Fast, none at Off / reduced motion, a tap skips. Shift Step text: "Grove resting: end the rest now. Grove open: add 4
+  to it" (Short text "Rest: end it. Open: +4"), the line it does now is lit, the preview says which. Ripe Grove / Early
+  Owl: the Grove preview says "Grove: add 6 x2 = 12. At 12: the Bear" (`D.preview`), the count reads 12/12 a moment
+  after it fills, a "x2 ready / used" tag (`D.groveX2`). Rules, sim and bot untouched. e2e `fightui` (390, 320).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
