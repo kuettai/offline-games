@@ -1654,6 +1654,42 @@
     $('pass').classList.remove('primary');
     $('pass').classList.add('ghost');
   }
+  // v1.76.0 hints on a card offer (reward, chest, camp, event): its type in words, a die strip (green: faces only this
+  // card takes, grey: your gear takes them too, blank: not taken; D.faceCover) and the class hook it gets (the Druid
+  // beast's boost, D.boostable; the Warrior's Fury on an attack card). h.html for the card, h.say for its label.
+  function faceList(a) {
+    var out = [], i = 0;
+    while (i < a.length) { var j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j > i ? a[i] + '\u2013' + a[j] : String(a[i])); i = j + 1; }
+    return out.join(', ');
+  }
+  function hookOf(s, cd) {
+    var atk = cd.types.indexOf('atk') >= 0, def = cd.types.indexOf('def') >= 0;
+    if (s.cls === 'druid' && D.BOOST[s.weapon] && D.boostable(cd)) {
+      var b = D.boostOf(s) || {};   // the Owl boosts the dice, not cards: no tag
+      if (s.weapon !== 'owl' && ((atk && (b.atk || b.x2 || b.burn)) || (def && (b.blk || b.miss)))) {
+        var nm = D.weapon(s.weapon).name;
+        return { html: '<span class="hk">' + ic(D.CARDS[s.weapon].icon, 'druid') + esc(nm) + ' boost</span>', say: 'Your ' + nm + ' boosts it when you transform.' };
+      }
+    }
+    if (atk && D.hasFury(s)) return { html: '<span class="hk">' + ic('up') + 'Fury</span>', say: 'Your Fury powers it.' };
+    return null;
+  }
+  function heldAt(s, id) { for (var i = 0; i < s.gear.length; i++) if (s.gear[i].id === id) return i; return -1; }
+  function hints(s, g, skip) {
+    var cd = D.card(g, s), cov = D.faceCover(s, g, skip), hk = hookOf(s, cd), h = '', say = [];
+    h += '<span class="hty">' + cd.types.map(function (t) { return '<i class="ty-' + t + '">' + D.TYPES[t].name + '</i>'; }).join('') + '</span>';
+    if (cov) {
+      var me = cov.faces.filter(function (x) { return x.me; }).map(function (x) { return x.v; });
+      h += '<span class="hdice">' + (cov.duo ? '<em>2 dice</em>' : '') + cov.faces.map(function (x) {
+        return '<i class="' + (!x.me ? 'no' : x.gear ? 'have' : 'new') + '">' + x.v + '</i>';
+      }).join('') + (cov.fills.length ? '<em class="fills">fills ' + faceList(cov.fills) + '</em>' : '') + '</span>';
+      var tw = cd.types.map(function (t) { return D.TYPES[t].name; }).join(' or ');
+      say.push((cov.duo ? 'Two dice. ' : '') + (!me.length ? 'Your dice never fit it.' : me.length === cov.n ? 'Takes any die.' : 'Takes ' + faceList(me) + '.') +
+        (cov.fills.length ? ' None of your other ' + tw + ' cards take ' + faceList(cov.fills) + '.' : me.length ? ' Your other ' + tw + ' cards take these too.' : ''));
+    }
+    if (hk) { h += hk.html; say.push(hk.say); }
+    return { html: '<span class="hints">' + h + '</span>', say: say.join(' ') };
+  }
   function renderPick() {
     if (S.phase === 'notch') { renderNotch(); return; }
     $('drop-h').innerHTML = 'Drop one card <small>you carry up to ' + D.maxGear(s) + '</small>';
@@ -1680,10 +1716,11 @@
     $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
       var t = D.offerText(o, s), no = D.cantTake(s, i), card = o.t === 'gear' || o.t === 'up' ? { id: o.id, up: o.t === 'up' || !!o.up } : null;
+      var hn = card ? hints(s, card, o.t === 'up' ? heldAt(s, o.id) : -1) : null;   // v1.76.0
       return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
-        (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text)) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
+        (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text) + (hn.say ? ' ' + hn.say : '')) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up') && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
-        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || (i === pickSel ? t.text : brief(t.text))) + '</span></span></button>';
+        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || (i === pickSel ? t.text : brief(t.text))) + '</span>' + (hn ? hn.html : '') + '</span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
     $('drop').hidden = !needDrop;
@@ -1797,11 +1834,11 @@
     $('ev-h').textContent = e.name;
     $('ev-scene').textContent = D.eventAsk(s);
     $('ev-lines').innerHTML = D.eventLines(s).map(function (l, i) {
-      var g = l.card != null ? s.gear[l.card] : null, c = g ? D.card(g, s) : null;
+      var g = l.card != null ? s.gear[l.card] : null, c = g ? D.card(g, s) : null, hn = g ? hints(s, g, l.card) : null;   // v1.76.0 hints
       return '<button type="button" class="pick' + (l.why ? ' poor' : '') + (g ? ' typed' : '') + '" data-ev="' + i + '"' + (l.why ? ' aria-disabled="true"' : '') +
-        ' aria-label="' + esc(l.say + (l.why ? '. ' + l.why : l.sub ? ': ' + l.sub : '')) + '">' + (g ? tyStrip(c.types) : '') +
+        ' aria-label="' + esc(l.say + (l.why ? '. ' + l.why : l.sub ? ': ' + l.sub : '') + (hn && hn.say ? '. ' + hn.say : '')) + '">' + (g ? tyStrip(c.types) : '') +
         (g ? '<svg viewBox="0 0 24 24" aria-hidden="true"' + (D.cardCls(g.id) ? ' data-tint="' + D.cardCls(g.id) + '"' : '') + '><use href="#i-' + c.icon + '"/></svg>' : '') +
-        '<span><b>' + esc(l.say) + '</b><span>' + esc(l.why || (g ? brief(D.cardText(g, null, s)) : l.sub)) + '</span></span></button>';
+        '<span><b>' + esc(l.say) + '</b><span>' + esc(l.why || (g ? brief(D.cardText(g, null, s)) : l.sub)) + '</span>' + (hn ? hn.html : '') + '</span></button>';
     }).join('');
     $('ev-bag').innerHTML = bag(s);
   }

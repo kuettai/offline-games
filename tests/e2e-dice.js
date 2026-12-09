@@ -61,6 +61,7 @@ const SECTIONS = [
   { id: 'fightfx', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', '320'] },
   { id: 'fightui', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', 'artifacts', 'gifts', 'herbs', 'druid', 'mage', '320'] },
   { id: 'uifix', t: 22, w: 1, tags: ['fight', 'gifts', 'boss', 'notch', 'paths', 'quests', 'shorttext', 'artifacts', '320'] },
+  { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -3816,6 +3817,76 @@ async function worker() {
     check(mm.own.length === 0 && mm.pips === 100 + allBack && await p.isDisabled('#tr-reset') && await p.isDisabled('#tr-respec'), W + ' px v1.69.0 Reset all trees: every box back, both buttons then off');
     check(await sw() <= W, W + ' px v1.69.0 the tree with both respec buttons fits');
     await shot('uifix-tree-respec');
+    await cx.close().catch(() => {});
+  }
+  });
+  sec('hints', async (SEC_W) => {
+  // ---- v1.76.0 at 390 and 320, Short text off and on: the hints on a card offer (type in words, the die strip, the
+  // class hook) for a Druid Bear, a Warrior and a Mage reward ----
+  const SHH = process.env.SHOTSHINT || SHOTS;
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const start = async (code, short) => {
+      await p.goto(GAME);
+      await p.evaluate((sh) => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.short.v1', sh ? '1' : '0'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); ['A', 'M', 'G', 'H', 'K'].forEach((k) => localStorage.setItem('og.dice.tip' + k + '.v1', '1')); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0, wonA: 5, wonM: 5, wonG: 5, wonD: 5 })); localStorage.removeItem('og.dice.meta.v1'); }, short);
+      await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+      await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    };
+    const reward = async (offer) => {
+      await p.evaluate((o) => { const s = window.__dice.get(); s.fight = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'fight', turns: 2, points: 120, gold: 10, key: false, hp: 2 }; s.offer = o; localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, offer);
+      await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#pick.on'); await p.waitForTimeout(250);
+    };
+    // Per pick: the type words, the strip (n: not taken, h: your gear has it, g: only this card), fills text, hook, label, fit.
+    const read = () => p.$$eval('#picks .pick', (a) => a.map((b) => {
+      const h = b.querySelector('.hints'), r = b.getBoundingClientRect(), hr = h ? h.getBoundingClientRect() : null;
+      const st = h ? [...h.querySelectorAll('.hdice i')].map((i) => (i.className === 'new' ? 'g' : i.className === 'have' ? 'h' : 'n')).join('') : null;
+      return { ty: h ? [...h.querySelectorAll('.hty i')].map((i) => i.textContent).join('/') : null, st, fills: h && h.querySelector('.fills') ? h.querySelector('.fills').textContent : '',
+        two: !!(h && h.querySelector('.hdice em:not(.fills)')), hk: h && h.querySelector('.hk') ? h.querySelector('.hk').textContent : '', hkIc: !!(h && h.querySelector('.hk svg')),
+        lab: b.getAttribute('aria-label') || '', inside: !hr || (hr.left >= r.left - 1 && hr.right <= r.right + 1 && hr.bottom <= r.bottom + 1), cut: !!h && h.scrollWidth > h.clientWidth + 1,
+        rows: h ? new Set([...h.children].map((c) => Math.round(c.getBoundingClientRect().top))).size : 0,
+        atkC: h && h.querySelector('.hty .ty-atk') ? getComputedStyle(h.querySelector('.hty .ty-atk')).color : '', defC: h && h.querySelector('.hty .ty-def') ? getComputedStyle(h.querySelector('.hty .ty-def')).color : '',
+        newC: h && h.querySelector('.hdice .new') ? getComputedStyle(h.querySelector('.hdice .new')).backgroundColor : '', edge: !!b.querySelector(':scope > .ty'), edgeDef: b.querySelector(':scope > .ty .ty-def') ? getComputedStyle(b.querySelector(':scope > .ty .ty-def')).backgroundColor : '' };
+    }));
+    for (const short of [false, true]) {
+      const tag = W + ' px Short text ' + (short ? 'on' : 'off') + ' v1.76.0';
+      // Druid Bear: Claw 4-6 (attack), Twig Fence 1-3 (block), Seed. The user's offer: Buckler, Field Kit, Hot meal, Stag Ram.
+      await start('RHB-48213', short);
+      await reward([{ t: 'gear', id: 'buckler' }, { t: 'gear', id: 'fieldkit' }, { t: 'meal' }, { t: 'gear', id: 'stagram' }]);
+      let pk = await read();
+      check(pk[0].ty === 'Defense' && pk[0].st === 'nnnggg' && pk[0].fills === 'fills 4\u20136' && pk[0].hk === 'Bear boost' && pk[0].hkIc && pk[0].edge, tag + ' Druid Buckler: Defense, strip 1-3 blank 4-6 green (Twig Fence has 1-3), fills 4-6, Bear boost: ' + JSON.stringify(pk[0]));
+      check(pk[1].st === 'hhhgnn' && pk[1].fills === 'fills 4' && pk[1].hk === 'Bear boost', tag + ' Druid Field Kit (1-4): 1-3 grey, 4 green, 5-6 blank: ' + JSON.stringify(pk[1]));
+      check(pk[2].ty === null && pk[2].st === null && pk[2].hk === '', tag + ' Druid Hot meal: no hints (not a card)');
+      check(pk[3].ty === 'Attack' && pk[3].st === 'nnnnhh' && pk[3].fills === '' && pk[3].hk === 'Bear boost', tag + ' Druid Stag Ram (5-6): Claw has them, grey, no fills: ' + JSON.stringify(pk[3]));
+      check(/Takes 4\u20136\. None of your other Defense cards take 4\u20136\. Your Bear boosts it when you transform\./.test(pk[0].lab) && /Takes 5\u20136\. Your other Attack cards take these too\. Your Bear boosts it/.test(pk[3].lab), tag + ' Druid labels say it in words: ' + pk[0].lab + ' | ' + pk[3].lab);
+      check(pk[0].defC !== '' && pk[0].defC === pk[0].edgeDef && pk[0].newC !== '' && pk[0].newC !== 'rgba(0, 0, 0, 0)', tag + ' the type word has the edge colour (' + pk[0].defC + '); green faces: ' + pk[0].newC);
+      check(pk.every((x) => x.inside && !x.cut) && await sw() <= W, tag + ' Druid hints fit inside each card, nothing cut: ' + JSON.stringify(pk.map((x) => [x.inside, x.cut, x.rows])));
+      if (W === 390 && !short && SHH) { fs.mkdirSync(SHH, { recursive: true }); await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHH, 'hints-druid-390.png') }); }
+      // Picked: the full text shows, the hints stay.
+      await tapc('#picks .pick[data-i="0"]'); await p.waitForTimeout(120);
+      pk = await read();
+      check(pk[0].st === 'nnnggg' && pk[0].inside && !pk[0].cut, tag + ' Druid Buckler picked: the hints stay and fit');
+      // Warrior: Sword (attack, any), Shield 1-3, Cleaver, Torch 5-6. Fury on attack cards; two-dice Dead Eight; Bow odd.
+      await start('RSN-48213', short);
+      await reward([{ t: 'gear', id: 'hammer' }, { t: 'gear', id: 'buckler' }, { t: 'gear', id: 'eight' }, { t: 'up', id: 'shield' }]);
+      pk = await read();
+      check(pk[0].ty === 'Attack' && pk[0].hk === 'Fury' && pk[0].fills === '' && /Your Fury powers it\./.test(pk[0].lab), tag + ' Warrior hammer: Attack, Fury, the Sword has every face: ' + JSON.stringify(pk[0]));
+      check(pk[1].ty === 'Defense' && pk[1].st === 'nnnggg' && pk[1].hk === '' && pk[1].fills === 'fills 4\u20136', tag + ' Warrior Buckler: no Fury tag (block), fills 4-6 past the Shield: ' + JSON.stringify(pk[1]));
+      check(pk[2].two && pk[2].st === 'nhhhhh' && /Two dice\. Takes 2\u20136\./.test(pk[2].lab) && pk[2].hk === 'Fury', tag + ' Warrior Dead Eight: "2 dice", faces 2-6: ' + JSON.stringify(pk[2]));
+      check(pk[3].st === 'ggggnn' && pk[3].fills === 'fills 1\u20134', tag + ' Warrior Shield+ upgrade: the held Shield is left out, so 1-4 are its own: ' + pk[3].st);
+      check(pk.every((x) => x.inside && !x.cut) && await sw() <= W, tag + ' Warrior hints fit');
+      // Mage: d4. Oak Well (a sink), spells. Buckler takes only a 4; a spell offer has no strip; no hook tag.
+      await start('RMO-48213', short);
+      await reward([{ t: 'gear', id: 'buckler' }, { t: 'gear', id: 'bow' }, { t: 'gear', id: 'arc', up: true }]);
+      pk = await read();
+      check(pk[0].st === 'nnng' && pk[0].fills === 'fills 4' && pk[0].hk === '', tag + ' Mage Buckler: a 1-4 strip, only the 4: ' + JSON.stringify(pk[0]));
+      check(pk[1].ty === 'Attack/Defense' && pk[1].st === 'gngn' && pk[1].fills === 'fills 1, 3', tag + ' Mage Bow: odd faces of a d4: ' + JSON.stringify(pk[1]));
+      check(pk[2].st === '' && pk[2].ty === 'Attack' && pk[2].hk === '', tag + ' Mage spell: type, no strip: ' + JSON.stringify(pk[2]));
+      check(pk.every((x) => x.inside && !x.cut) && await sw() <= W, tag + ' Mage hints fit');
+    }
     await cx.close().catch(() => {});
   }
   });

@@ -910,6 +910,35 @@
     if (g.id === 'torch' && has(s, 'lantern')) return [n[0] - 1, 6];
     return n;
   };
+  // v1.76.0 reward hints (UI only, no rule reads it): the die faces card g takes in run s, and which of them the rest of
+  // your gear of the same type takes too (a block card is held against your block cards: Buckler 4-6 on Twig Fence 1-3
+  // fills 4-6). skip: a gear index left out (an event's own card, or the held card an upgrade replaces).
+  // The Grove and the wells take any die (a sink), so they never cover a face. A two-dice card takes a face that can
+  // make its pair with some other face. null: no strip (a spell takes no die, nor the Grove or a well itself; the
+  // Magician has no gear).
+  function takesOf(s, g, cd, n) {
+    var need = cd.need, duo = cd.duo;
+    if (g.id === 'torch' && has(s, 'lantern')) need = [need[0] - 1, 6];
+    return function (v) {
+      if (!D.fits(need, v)) return false;
+      if (!duo) return true;
+      for (var w = 1; w <= n; w++) if (D.duoFits(duo, v, w)) return true;
+      return false;
+    };
+  }
+  D.faceCover = function (s, g, skip) {
+    if (s.cls === 'magician') return null;
+    var cd = cardOf(g, s);
+    if (!cd.need || cd.grove || cd.well) return null;
+    var n = Math.max.apply(null, D.diceSides(s).concat([D.sides(s)])), me = takesOf(s, g, cd, n), rest = [], faces = [];
+    s.gear.forEach(function (h, i) {
+      var hc = cardOf(h, s);
+      var same = hc.types.some(function (x) { return cd.types.indexOf(x) >= 0; });
+      if (i !== skip && same && hc.need && !hc.grove && !hc.well) rest.push(takesOf(s, h, hc, n));
+    });
+    for (var v = 1; v <= n; v++) faces.push({ v: v, me: me(v), gear: rest.some(function (f) { return f(v); }) });
+    return { n: n, duo: cd.duo ? cd.duo.k : '', faces: faces, fills: faces.filter(function (x) { return x.me && !x.gear; }).map(function (x) { return x.v; }) };
+  };
 
   // ---- foes ----
   // Moves: hit n (x times), guard n (block until its next move), rage n (+n to every hit),

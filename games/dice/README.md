@@ -738,6 +738,13 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   to it" (Short text "Rest: end it. Open: +4"), the line it does now is lit, the preview says which. Ripe Grove / Early
   Owl: the Grove preview says "Grove: add 6 x2 = 12. At 12: the Bear" (`D.preview`), the count reads 12/12 a moment
   after it fills, a "x2 ready / used" tag (`D.groveX2`). Rules, sim and bot untouched. e2e `fightui` (390, 320).
+- **v1.76.0** Hints on each card offer (rewards, chests, camps, event card lines; `hints` in dice-ui.js): the type in
+  words in the fight's type colours, a die strip (1-6, or 1-4 for the Mage's d4; `D.faceCover`: green = only this card
+  takes the face among your gear of the same type, grey = one of them takes it too, dashed = not taken; "2 dice" on a
+  two-dice card; the Grove, wells and spells never count) with "fills 4–6", and the class hook: the Druid beast's
+  boost ("Bear boost", the `D.boostable` rule, only where that beast's boost does something; not the Owl) or the
+  Warrior's Fury on attack cards. All of it in the aria-label too. UI only: no rule, sim or bot reads it. Logic
+  `logic-hints`, e2e `hints` (Druid Bear, Warrior, Mage at 390 and 320, Short text off and on).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

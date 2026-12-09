@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.75.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.76.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.76.0', date: '2026-12-09', items: [
+      'Pip Climb: each card you can pick shows its type, which dice numbers it takes, and the numbers only it would take (green).',
+      'Druid runs show which cards your beast boosts. Warrior runs show which cards use Fury.'
+    ] },
     { version: 'v1.75.0', date: '2026-12-09', items: [
       'Pip Climb: a cleaner fight screen. Your block sits on your health bar, and so does the foe\u2019s.',
       'One bag button holds all your artifacts and gifts. The Sly Die and the Flip Coin sit by it; Herbs go on your belt.',

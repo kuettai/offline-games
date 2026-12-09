@@ -989,3 +989,24 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 @media (max-width: 360px) { .wstamp { font-size: 1.8rem; } .wstamp.boss { font-size: 2.2rem; } }
 .qline.x2 { color: var(--pencil); font-weight: 700; }
 .qline.x2.used { color: var(--muted); font-weight: 400; }
+/* v1.76.0 hints on a card offer (reward, chest, camp, event; dice-ui.js hints): the type in words (the fight's type
+   colours), a die strip (green: only this card takes it; grey: your gear takes it too; dashed: not taken) and the
+   class hook (the Druid beast's boost, the Warrior's Fury). One row; it wraps, never cut, Short text on or off. */
+.pick > span > span.hints, .dd.short .pick:not([aria-pressed="true"]) > span > span.hints { display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 8px; margin-top: 5px; white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; }
+.pick .hints > span { display: inline-flex; align-items: center; gap: 2px; font-size: .75rem; line-height: 1; white-space: nowrap; }
+.pick .hty i { font-style: normal; font-weight: 700; }
+.pick .hty i + i::before { content: "/"; color: var(--muted); font-weight: 400; margin: 0 2px; }
+.pick .hty .ty-atk { color: var(--ty-atk); }
+.pick .hty .ty-def { color: var(--ty-def); }
+.pick .hty .ty-util { color: var(--ty-util); }
+.pick .hdice i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; width: 15px; height: 15px; display: grid; place-items: center;
+  border-radius: 3px; font-size: .68rem; box-sizing: border-box; }
+.pick .hdice i.new { background: var(--ok); color: var(--card); }
+.pick .hdice i.have { background: color-mix(in srgb, var(--muted) 28%, var(--card)); color: var(--fg); }
+.pick .hdice i.no { border: 1px dashed color-mix(in srgb, var(--muted) 60%, var(--card)); color: var(--muted); font-weight: 400; }
+.pick .hdice em { font-style: normal; color: var(--muted); margin-right: 2px; }
+.pick .hdice em.fills { color: var(--ok); font-weight: 700; margin: 0 0 0 3px; }
+.pick .hk { font-weight: 700; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px 1px 3px; }
+.pick .hints svg { width: 13px; height: 13px; flex: none; border: 0; padding: 0; }
+@media (forced-colors: active) { .pick .hdice i.new { border: 2px solid CanvasText; } .pick .hdice i.have { border: 1px solid GrayText; } }
