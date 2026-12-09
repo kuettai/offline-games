@@ -3733,6 +3733,18 @@ test('v1.33.0 Mirror: one at a time (a 2nd cast is refused, with a reason)', () 
   assert.equal(D.cantCast(s, m), 'Mirror is up already (1 at a time).');
   assert.ok(!D.cast(s, m).ok); assert.equal(s.fight.mana, 15 - D.CARDS.mirror.cost);
 });
+test('v1.67.0 Mirror rests 1 turn after it sends a hit back', () => {
+  const s = D.newRun('RMO-48213'); D.enter(s, 0); s.gear.push({ id: 'mirror', up: false });
+  const m = gi(s, 'mirror'), f = s.fight;
+  f.foe = 'rat'; f.step = 0; f.mana = 15; s.hp = s.maxHp = 99; f.hp = f.max = 99;
+  assert.ok(D.cast(s, m).ok);
+  D.endTurn(s);
+  assert.ok(s.fight.hp < 99, 'the hit went back at the foe');
+  s.fight.mana = 15;
+  assert.match(D.cantCast(s, m), /Mirror rests 1 more turn/);
+  s.fight.foe = 'rat'; s.fight.step = 1; D.endTurn(s); s.fight.mana = 15;
+  assert.equal(D.cantCast(s, m), '', 'ready again 2 turns later');
+});
 test('v1.33.0 All to Well: every unused die that fits goes in the well (mana cap, Mute half, stuck dice stay)', () => {
   const s = v133('RMO-48213', [1, 2, 3, 4]);
   assert.ok(D.canAllWell(s));

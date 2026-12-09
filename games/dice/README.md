@@ -641,6 +641,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   cleared, Weak, Clumsy, Frozen, Mute and Hex off; Rage Guard `furyBlk` 1; Wide Grip: a 5 or 6, the 2nd hit -1; Hit and
   Run `blk1` 1; Thick Coat `coatAura` 2, Ember Coat `coatCost` 2; Chain Arc from Shock `D.CHAIN_AT` 5; Spiked Shield
   Wide Shield and Barbed Rim no block; `D.GTUNE.towerThorns` 1; Opening Shot `first` 2.
+- **v1.67.0** follow-up tune (REPORT-v1.67.0.md): Mirror rests `D.MIRROR_REST` 1 turn after it sends a hit back
+  (`f.mirT`; the Bone King's Raise grew the hit Mirror sent back each cycle: every no-tree Mage win at L5 held Mirror+);
+  Hit and Run (Short Bow tree) blocks only on a 1st shot of 1 or 2 (`blk1Lo` 2).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

@@ -194,7 +194,7 @@
       ['Volley', ['Pin Shot', { pin: 1 }, 'The 1st shot each turn, if a 4 or more, leaves the foe Weak 1.'],
         ['Light Draw', { hi: 1, five: 2 }, 'The Short Bow takes a 5 too; it deals 3.'], ['Extra Arrow', { per: 1, blk1: 1 }, 'One more shot a turn, and the 1st shot each turn blocks 1.'],
         ['Rising Shots', { at: 4, atAdd: 1 }, 'A shot of 4 or more deals 1 more.']],
-      ['Skirmish', ['Hit and Run', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
+      ['Skirmish', ['Hit and Run', { blk1: 1, blk1Lo: 2 }, 'The 1st shot each turn, if a 1 or 2, also blocks 1.'],
         ['Barbs', { cor12: 1, corTo: 1 }, 'A 1 shot gives the foe Corrode 1 if it has none.'], ['Sidestep', { evade4: 3 }, 'Three times a fight, a 4 shot also Ducks one hit of the next move.'],
         ['Calm Shot', { aim: 1 }, 'An aimed die on the Short Bow deals 1 more.']]
     ],

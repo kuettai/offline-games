@@ -290,6 +290,7 @@ test('v1.32.0 Short Bow: Pin Shot, Light Draw, Extra Arrow, Rising Shots; Hit an
   assert.equal(dealt(s), 3 * 3 - (fx('short-ay', 'less') || 0));   // a 3rd shot (Short Bow+: a 4th), 1 less
   s = at('short', path('short', 'a', 'x'), [2, 5]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + 5 - fx('short-ax', 'five') + fx('short-a3', 'atAdd'));
   s = at('short', [n('short', 'b1')], [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, fx('short-b1', 'blk1'));
+  s = at('short', [n('short', 'b1')], [3, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 0, 'v1.67.0 Hit and Run: a 1st shot of 3 blocks nothing');
   s = at('short', [n('short', 'b1'), n('short', 'bx')], [2, 1]); put(s, 0); assert.ok(!s.fight.corrode); put(s, 1); assert.equal(s.fight.corrode, 1);
   s = at('short', [n('short', 'b1'), n('short', 'by')], [4, 4]); put(s, 0); assert.equal(s.fight.evade, true);
   s = at('short', path('short', 'b', 'x'), []); s.fight.dice = [{ v: 3, on: -1, aim: true }]; put(s, 0); assert.equal(dealt(s), 3 + fx('short-b3', 'aim'));

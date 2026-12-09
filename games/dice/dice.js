@@ -51,6 +51,7 @@
   D.L4_ELITE_HIT = 2;     // level 4+: elites hit this much more
   D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 5: a boss gets up once more
   D.CHAIN_AT = 5;                      // v1.65.0 Chain Arc (Storm Well tree): Arc hits three times from this Shock (was 4)
+  D.MIRROR_REST = 1;                   // v1.67.0 Mirror: after it sends a hit back, it rests this many turns (L5 bosses' Raise made it a free kill)
   D.GBIG_AT = 12;                      // v1.48.0 Old Wounds (Guardian tree): a foe hit this big (before block) gives more Grudge
   D.FIRE_MAX = 5;           // the Fire Sword lifts burn to 5 at most (Torch burn can go on top)
   // v1.26.0 tuning: burn the Fire Sword would add past the cap hits at once (D.place); rules 2+: after
@@ -402,7 +403,7 @@
     lance:    { name: 'Frost Lance', icon: 'lance', kind: 'atk', spell: true, cost: 6, text: 'Deal {a}, Chill +1' },   // v1.30.0 tuning: 6 (design 5)
     shatter:  { name: 'Cold Crack', icon: 'shatter', kind: 'atk', spell: true, cost: 6, per: 1, text: 'Deal {a} per Chill, then clear Chill' },
     siphon:   { name: 'Siphon', icon: 'siphon', kind: 'atk', types: ['atk', 'def'], spell: true, cost: 4, text: 'Deal {a}, heal {b}' },
-    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 4, text: 'The foe\u2019s next hit is sent back at it', up: { cost: 3 } },
+    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 4, text: 'The foe\u2019s next hit is sent back at it. Then it rests a turn', up: { cost: 3 } },
     overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, per: 1, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
     echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----
@@ -2612,7 +2613,7 @@
   function wtAfter(s, f, c, id, v, ev) {
     var first = (f.uses[c] || 0) === 1, more = id === 'longbow' && f.lb[c] && f.lb[c].k > 1, b = 0;
     if (id !== 'long' && id !== 'tower' && id !== 'spiked' && id !== 'bash') b += W(s, 'blk');
-    if (first) b += W(s, 'blk1');
+    if (first && !(W(s, 'blk1Lo') && v > W(s, 'blk1Lo'))) b += W(s, 'blk1');   // v1.67.0 Hit and Run: a 1 or 2 only (blk1Lo)
     if (b) ev.push({ k: 'block', n: addBlock(s, f, b), total: f.pBlock });
     var wk = W(s, 'weak') + (first && v >= 4 ? W(s, 'pin') : 0) + (f.corrode >= 3 ? W(s, 'weakC') : 0);   // Pin Shot: a 4 or more
     if (wk) weakFoe(f, wk, ev);
@@ -2695,7 +2696,9 @@
     if (cd.all && f.mana < 1) return cd.name + ' needs mana. You have none.';
     if (f.mana < n) return cd.name + ' needs ' + n + ' mana. You have ' + f.mana + '.';
     if (as.id === 'shatter' && !(f.chill > 0)) return cd.name + ' needs Chill on the foe.';
-    if (as.id === 'mirror' && f.mirror) return 'Mirror is up already (1 at a time).';   // v1.33.0: a 2nd cast wasted mana
+    if (as.id === 'mirror' && f.mirror) return 'Mirror is up already (1 at a time).';
+    if (as.id === 'mirror' && D.MIRROR_REST && f.mirT != null && f.turn - f.mirT <= D.MIRROR_REST) return 'Mirror rests ' + (D.MIRROR_REST - (f.turn - f.mirT) + 1) + ' more turn' + (D.MIRROR_REST - (f.turn - f.mirT) ? 's' : '') + ' after sending a hit back.';   // v1.67.0
+   // v1.33.0: a 2nd cast wasted mana
     if (D.bloodCost(s) && s.hp <= 1) return 'Blood Price: a cast would take your last health.';
     return notchStop(s, f, c, cd, null);   // v1.62.0
   };
@@ -3387,7 +3390,7 @@
         var mn = mv.n;   // v1.58.0 Wyvern boost: the next hit deals half (round up)
         if (f.halfE) { f.halfE = false; mn = Math.ceil(mv.n / 2); }
         // v1.26.0 Mirror: the next hit goes back at the foe instead (a kill stops the move).
-        if (f.mirror) { f.mirror = false; back += Math.min(f.hp, mn); f.hp = Math.max(0, f.hp - mn); if (f.hp <= 0) break; continue; }
+        if (f.mirror) { f.mirror = false; f.mirT = f.turn; back += Math.min(f.hp, mn); f.hp = Math.max(0, f.hp - mn); if (f.hp <= 0) break; continue; }
         // v1.32.1 Quick Return leap: a quarter of the hit (round up) gets you, past block and Aura.
         var lp = f.leap ? D.leapHit(mn) : 0;
         var bl = f.leap ? 0 : Math.min(f.pBlock, mn);

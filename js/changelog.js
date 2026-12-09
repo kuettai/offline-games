@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.66.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.67.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.67.0', date: '2026-12-09', items: [
+      'Pip Climb Mage: after Mirror sends a hit back, it rests a turn.',
+      'Pip Climb Short Bow tree: Hit and Run blocks only when the first shot is a 1 or 2.'
+    ] },
     { version: 'v1.66.0', date: '2026-12-09', items: [
       'Pip Climb: the Torch quest takes 9 wins (was 12). A thrown Long Sword is back in 4 turns (Quick Return: 3).',
       'Pip Climb (issue #14): Long Toss throws for 9 (++: 10), no Weak.',
