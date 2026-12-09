@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.72.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.73.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.73.0', date: '2026-12-09', items: [
+      'Pip Climb (issue #15): Heave takes any two dice now. It deals their total +1.',
+      'Dead Eight rests 1 turn after it hits, so you can use it every other turn.'
+    ] },
     { version: 'v1.72.0', date: '2026-12-09', items: [
       'Pip Climb: the path pick after a boss now shows each path\u2019s ++ too, under its +.'
     ] },

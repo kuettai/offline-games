@@ -3568,7 +3568,7 @@ test('v1.33.0 two-dice cards: the 1st die waits, take it back, the 2nd must make
   let r = D.place(s, 0, b);
   assert.ok(r.ok && r.wait); assert.equal(D.waiting(s.fight, b), 0); assert.equal(s.fight.hp, 99);
   assert.equal(D.unwait(s, b), 0); assert.equal(s.fight.dice[0].on, -1); assert.equal(D.waiting(s.fight, b), -1);
-  D.place(s, 0, b); assert.ok(/total of 7 or more/.test(D.why(s, 3, b)));
+  D.place(s, 0, b); assert.equal(D.why(s, 3, b), '', 'v1.73.0 (#15) Heave: any 2nd die');
   r = D.place(s, 1, b); assert.ok(r.ok && !r.wait); assert.equal(s.fight.hp, 99 - (3 + 5 + 1));
   assert.ok(D.why(s, 2, b));
   D.place(s, 2, l); assert.ok(D.why(s, 3, l));
@@ -3587,10 +3587,32 @@ test('v1.33.0 two-dice cards: the 1st die waits, take it back, the 2nd must make
   x = one('lowwall', 3, 3); assert.ok(!x.rr.ok);
   const m = v133('RMO-48213', [2, 2]); m.gear.push({ id: 'sigil', up: false }); const sg = gi(m, 'sigil');
   D.place(m, 0, sg); D.place(m, 1, sg); assert.equal(m.fight.mana, 8); assert.equal(m.fight.aura, 2);
-  assert.equal(D.duoText(D.CARDS.blow2.duo), '7+ total'); assert.equal(D.duoText(D.CARDS.eight.duo), '8 total');
+  assert.equal(D.duoText(D.CARDS.blow2.duo), 'any 2'); assert.equal(D.duoText(D.CARDS.eight.duo), '8 total');
   assert.equal(D.duoText(D.CARDS.lowwall.duo), '5\u2212 total'); assert.equal(D.costText({ id: 'luck2' }), 'pair');
   const w = v133('RSN-48213', [6, 1]); w.gear.push({ id: 'blow2', up: false }); D.place(w, 0, gi(w, 'blow2')); D.endTurn(w);
   if (w.fight) assert.equal(D.waiting(w.fight, gi(w, 'blow2')), -1);
+});
+test('v1.73.0 (#15) Heave takes any 2 dice; Dead Eight rests 1 turn after it hits (save/load keeps it)', () => {
+  const h = (a, b2, up) => { const t = v133('RSN-48213', [a, b2]); t.gear.push({ id: 'blow2', up: !!up }); const k = gi(t, 'blow2'); D.place(t, 0, k); const r = D.place(t, 1, k); return { t, r }; };
+  let x = h(2, 1); assert.ok(x.r.ok); assert.equal(x.t.fight.hp, 99 - 4, '2 + 1 = 3: deal 4');
+  x = h(1, 1); assert.equal(x.t.fight.hp, 99 - 3);
+  x = h(6, 6); assert.equal(x.t.fight.hp, 99 - 13);
+  x = h(2, 1, true); assert.equal(x.t.fight.hp, 99 - 6, 'Heave+: the total +3');
+  assert.equal(D.cardText({ id: 'blow2' }), 'Any 2 dice: deal the total +1');
+  assert.equal(D.duoWords(D.CARDS.blow2.duo), 'any two dice');
+  const s = v133('RSN-48213', [3, 5, 4, 4, 1]); s.gear.push({ id: 'eight', up: false }); const k = gi(s, 'eight'), f = s.fight;
+  assert.equal(D.card(s.gear[k], s).rest, 1);
+  D.place(s, 0, k); assert.match(D.preview(s, 1, k), /Deal 15.*then rests 1 turn/);
+  D.place(s, 1, k); assert.equal(f.hp, 99 - D.DUO.eight);
+  assert.ok(D.why(s, 2, k), 'used this turn');
+  const t0 = f.turn; f.turn = t0 + 1; f.uses = {}; f.dice.forEach((d) => { d.on = -1; });
+  assert.match(D.why(s, 2, k), /ready again in 1 turn/, 'rests the turn after a hit');
+  const back = D.restore(JSON.parse(JSON.stringify(s)));
+  assert.ok(back && back.fight); assert.match(D.why(back, 2, k), /ready again in 1 turn/, 'save/load keeps the rest');
+  f.turn = t0 + 2;
+  assert.equal(D.why(s, 2, k), '', 'back the turn after that'); D.place(s, 2, k); assert.ok(D.place(s, 3, k).ok); assert.equal(f.hp, 99 - 2 * D.DUO.eight);
+  const u = v133('RSN-48213', [3, 4]); u.gear.push({ id: 'eight', up: true }); const ku = gi(u, 'eight');
+  D.place(u, 0, ku); assert.ok(D.place(u, 1, ku).ok, 'Dead Eight+: 7 too'); assert.ok(D.coolLeft(u.fight, ku) > 0, 'Dead Eight+ rests too');
 });
 test('v1.36.0 Twin Daggers: the die +2 and Fury +1, twice a turn; the 2nd hit takes the Fury', () => {
   const t = v133('RSN-48213', [2, 3, 1]); t.gear.push({ id: 'daggers', up: false }); const k = gi(t, 'daggers');
@@ -3605,6 +3627,11 @@ test('v1.33.0 two-dice cards: the bot plays them', () => {
   const f = s.fight;
   require('../tools/dice-sim.js').playTurn(s);
   assert.ok(f.hp <= 99 - 8, 'the bot made 7 with 3 + 4: ' + f.hp);
+  const sim = require('../tools/dice-sim.js');
+  const lo = v133('RSN-48213', [2, 1]); lo.gear = [{ id: 'blow2', up: false }];
+  sim.playTurn(lo); assert.ok(lo.fight == null || lo.fight.hp <= 99 - 4, 'v1.73.0: the bot plays Heave with 2 + 1');
+  const e = v133('RSN-48213', [3, 5]); e.gear = [{ id: 'eight', up: false }]; const fe = e.fight;
+  fe.cd = { 0: fe.turn + 1 }; sim.playTurn(e); assert.ok(e.fight == null || e.fight.hp === 99, 'v1.73.0: the bot leaves a resting Dead Eight');
 });
 test('v1.33.0 split cards: the die picks the line', () => {
   const one = (code, id, v) => { const t = v133(code, [v]); t.gear.push({ id, up: false }); D.place(t, 0, gi(t, id)); return t; };

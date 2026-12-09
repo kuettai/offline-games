@@ -2256,7 +2256,7 @@ async function worker() {
     check(await sw() <= W, W + ' px the fight with a d4 fits');
     // Two dice on one card: the 1st waits, tap the card to take it back, then 3 + 4 = 7.
     const bc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'blow2'));
-    check((await p.textContent(`#gear .eq[data-c="${bc}"] .need`)) === '7+ total', W + ' px Heave shows 7+ total');
+    check((await p.textContent(`#gear .eq[data-c="${bc}"] .need`)) === 'any 2', W + ' px Heave shows any 2 (v1.73.0 #15)');
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
     let st = await VS();
     check(st.fight.wait[bc] === 1 && st.fight.hp === 40 && /waits on Heave/.test(await p.textContent('#msg')), W + ' px the 1st die waits on the card');
@@ -2266,8 +2266,6 @@ async function worker() {
     st = await VS();
     check(st.fight.wait[bc] == null && st.fight.dice[1].on === -1 && /Took back the 3/.test(await p.textContent('#msg')), W + ' px tap the card: the die comes back');
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
-    await tapc('#tray .die[data-d="3"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
-    check((await VS()).fight.wait[bc] === 1 && /total of 7 or more/.test(await p.textContent('#msg')), W + ' px a 2 does not make 7 with the 3: refused');
     await tapc('#tray .die[data-d="2"]'); await tapc(`#gear .eq[data-c="${bc}"]`);
     st = await VS();
     check(st.fight.hp === 40 - 8 && st.fight.wait[bc] == null, W + ' px 3 + 4 on Heave: deal 8 (hp ' + st.fight.hp + ')');
@@ -2282,6 +2280,21 @@ async function worker() {
     check((await VS()).fight.pBlock === 3 + 4, W + ' px a 2 on Fork Axe blocks 4');
     check(await sw() <= W, W + ' px the fight with two-dice and split cards fits');
     await shot('v133-fight');
+    // v1.73.0 (#15) Dead Eight: says it rests, the preview too; after a hit it rests 1 turn (kept over a reload), then is back.
+    await vset(`s.gear.push({ id: 'eight', up: false }); s.order = null; Object.assign(s.fight, { uses: {}, wait: {}, cd: {}, hp: 40, max: 40, block: 0, dice: [3, 5, 4, 4, 1].map((v) => ({ v, on: -1 })) });`);
+    const ec = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'eight'));
+    check(/2 dice, then rests 1 turn/.test(await p.textContent(`#gear .eq[data-c="${ec}"] .uses`)), W + ' px Dead Eight says it rests 1 turn');
+    await tapc('#tray .die[data-d="0"]'); await tapc(`#gear .eq[data-c="${ec}"]`);
+    await tapc('#tray .die[data-d="1"]');
+    check(/then rests 1 turn/.test(await p.textContent(`#gear .eq[data-c="${ec}"] .pv`)), W + ' px the Dead Eight preview says it rests');
+    await tapc(`#gear .eq[data-c="${ec}"]`);
+    check((await VS()).fight.hp === 40 - 15, W + ' px 3 + 5 on Dead Eight: deal 15');
+    await vset(`s.fight.turn += 1; s.fight.uses = {}; s.fight.dice.forEach((d) => { d.on = -1; });`);
+    check(await p.locator(`#gear .eq.spent[data-c="${ec}"] .tagline.rest`).count() === 1, W + ' px the turn after: Dead Eight is greyed, Ready in 1');
+    await tapc('#tray .die[data-d="2"]'); await tapc(`#gear .eq[data-c="${ec}"]`);
+    check((await VS()).fight.wait[ec] == null && /ready again in 1 turn/.test(await p.textContent('#msg')), W + ' px a resting Dead Eight refuses a die');
+    await vset(`s.fight.turn += 1; s.fight.uses = {}; s.fight.dice.forEach((d) => { d.on = -1; });`);
+    check(await p.locator(`#gear .eq.spent[data-c="${ec}"]`).count() === 0, W + ' px the turn after that: Dead Eight is back');
     // Weapon- to base: the floor 1 boss lifts Sword- to Sword.
     await vset(`s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice[0] = { v: 4, on: -1 };`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');

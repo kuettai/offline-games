@@ -712,6 +712,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **v1.72.0** The path pick (phase `path`) shows each path's ++ under its + on the same card: a small line
   '++ after floor N:' (the next boss; none after the last floor) with only the sentences the ++ changes
   (`plusPlus` in dice-ui.js), also in the card's aria-label. Short text on or off, it wraps in full. e2e `paths`, `uifix`.
+- **v1.73.0** Issue #15: Heave takes any 2 dice (`duo: { k: 'any' }`, cost box "any 2"; was a 7+ total) and deals the
+  total +1 (+: +3). Dead Eight is a cool card (`D.COOL.eight = 2`): after it hits it rests 1 turn, so every other turn;
+  the card says "2 dice, then rests 1 turn", greys with "Ready in 1", and its preview says it rests. The bot reads both
+  through `D.why`. 200 codes (S, AS, GT, HB) empty L3 / L5 and full L5 + all threats moved 0.5 at most. No new names.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

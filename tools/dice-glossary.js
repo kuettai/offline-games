@@ -131,7 +131,7 @@ if (D.MAGIC) {
   gb += '<h3>' + ic(C.magic ? C.magic.icon : '') + 'Magic Quiver arrows</h3>' + table(['Die', 'Arrow', 'Does'],
     D.MAGIC.map((m) => [m.lo + '\u2013' + m.hi, esc(m.name), esc(m.text)]));
 }
-gb += '<h3>Two-dice cards (v1.33.0)</h3><p class="note">Put a die on the card: it waits there (tap the card to take it back). The 2nd die must make the pair with it: a total, a pair (same number) or two in a row. Then the card works with both. A die still waiting at the end of the turn is used up. Shared ones are in every class\u2019s pool (not Heave for the Mage).</p>';
+gb += '<h3>Two-dice cards (v1.33.0)</h3><p class="note">Put a die on the card: it waits there (tap the card to take it back). The 2nd die must make the pair with it: a total, a pair (same number) or two in a row. Then the card works with both. A die still waiting at the end of the turn is used up. Shared ones are in every class\u2019s pool (not Heave for the Mage). v1.73.0 (#15): Heave takes any two dice; Dead Eight rests 1 turn after it hits.</p>';
 gb += '<h3>Dice (v1.33.0)</h3>' + table(['Pick', 'Where', 'Does'], [
   [ic('die4') + 'Small Die', 'Some fight and chest rewards (3rd pick)', 'One more d4 (1\u20134) each turn. Drawn as a triangle.'],
   [ic('dice') + 'Big Die', 'Boss rewards', 'One more d6 each turn (the Mage too).'],

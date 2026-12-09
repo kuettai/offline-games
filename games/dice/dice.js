@@ -66,7 +66,7 @@
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
   D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
-  D.COOL = { dodge: 3, trap: 3, split: 2, smoke: 3, taunt: 3 };   // used on turn t: ready again on turn t + n (per fight)
+  D.COOL = { dodge: 3, trap: 3, split: 2, smoke: 3, taunt: 3, eight: 2 };   // v1.73.0 (#15) Dead Eight: every other turn   // used on turn t: ready again on turn t + n (per fight)
   D.AIM = 100;              // die.on for a die the Archer set aside (Aim); >= 0 reads as "not free"
   // v1.26.0 Mage: mana (a pool, kept between turns, 0 each fight) and Aura (the Mage's block:
   // kept between turns, 0 each fight). Shown names: 'Aura' is the design's Energy Shield.
@@ -444,9 +444,9 @@
     // ---- v1.33.0 two-dice cards (duo): the 1st die waits on the card, the 2nd must make the pair with it; then the card
     // works with both (a: the 1st, b: the 2nd; {t}: their total). duo k: 'sum' (lo..hi total), 'pair' (same number),
     // 'run' (two in a row). One pair a turn. Shared ones (D.SHARED) are in every class's pool.
-    blow2:    { name: 'Heave', icon: 'blow2', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 7, hi: 12 }, text: 'Total 7+: deal the total +1', up: { add: 2, text: 'Total 7+: deal the total +3' } },
+    blow2:    { name: 'Heave', icon: 'blow2', kind: 'atk', need: [1, 6], duo: { k: 'any' }, text: 'Any 2 dice: deal the total +1', up: { add: 2, text: 'Any 2 dice: deal the total +3' } },   // v1.73.0 (#15): any total (was 7+)
     luck2:    { name: 'Twin Luck', icon: 'luck2', kind: 'def', need: [1, 6], duo: { k: 'pair' }, text: 'A pair: block the total', up: { add: 1, text: 'A pair: block the total +1, heal 1' } },
-    eight:    { name: 'Dead Eight', icon: 'eight', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 8, hi: 8 }, text: 'Total 8 exactly: deal 15', up: { duo: { k: 'sum', lo: 7, hi: 8 }, text: 'Total 7 or 8: deal 15' } },
+    eight:    { name: 'Dead Eight', icon: 'eight', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 8, hi: 8 }, cool: true, text: 'Total 8 exactly: deal 15', up: { duo: { k: 'sum', lo: 7, hi: 8 }, text: 'Total 7 or 8: deal 15' } },   // v1.73.0 (#15): then rests 1 turn (D.COOL)
     stair:    { name: 'Stair Cut', icon: 'stair', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: hit the higher +1, twice', up: { add: 1, text: 'Two in a row: hit the higher +2, twice' } },
     ladder:   { name: 'Ladder Shot', icon: 'ladder', kind: 'atk', need: [1, 6], duo: { k: 'run' }, text: 'Two in a row: deal the total +2, through Guard', up: { add: 2, text: 'Two in a row: deal the total +4, through Guard' } },
     higharrow: { name: 'High Arrow', icon: 'higharrow', kind: 'atk', need: [1, 6], duo: { k: 'sum', lo: 9, hi: 12 }, text: 'Total 9+: hit 4, three times', up: { duo: { k: 'sum', lo: 8, hi: 12 }, text: 'Total 8+: hit 4, three times' } },   // v1.36.0 (#4): was Heave's twin (deal the total)
@@ -761,11 +761,12 @@
     if (!n4 || !n6) return ds.length + (ds.length === 1 ? ' die' : ' dice') + (n4 && D.sides(s) !== 4 ? ' (d4)' : '');
     return n6 + ' d6 + ' + n4 + ' d4';
   };
-  // v1.33.0 two-dice cards: the cost box ('7+ total', 'pair', 'in a row', '8 total', '5\u2212 total').
+  // v1.33.0 two-dice cards: the cost box ('9+ total', 'pair', 'in a row', '8 total', '5\u2212 total', 'any 2').
   D.duoText = function (duo) {
     if (!duo) return '';
     if (duo.k === 'pair') return 'pair';
     if (duo.k === 'run') return 'in a row';
+    if (duo.k === 'any') return 'any 2';
     if (duo.lo === duo.hi) return duo.lo + ' total';
     if (duo.hi >= 12) return duo.lo + '+ total';
     if (duo.lo <= 2) return duo.hi + '\u2212 total';
@@ -775,6 +776,7 @@
   D.duoWords = function (duo) {
     if (duo.k === 'pair') return 'a pair (two of the same)';
     if (duo.k === 'run') return 'two in a row (like 3 and 4)';
+    if (duo.k === 'any') return 'any two dice';
     if (duo.lo === duo.hi) return 'a total of ' + duo.lo;
     if (duo.hi >= 12) return 'a total of ' + duo.lo + ' or more';
     if (duo.lo <= 2) return 'a total of ' + duo.hi + ' or less';
@@ -791,6 +793,7 @@
   D.duoFits = function (duo, a, b) {
     if (duo.k === 'pair') return a === b;
     if (duo.k === 'run') return Math.abs(a - b) === 1;
+    if (duo.k === 'any') return true;   // v1.73.0 Heave
     return a + b >= duo.lo && a + b <= duo.hi;
   };
 
@@ -3239,7 +3242,7 @@
     if (D.why(s, d, c)) return '';
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
-    var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null;
+    var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null, pc = D.card(t.gear[c], t);   // pc: read before the place (a quest done splices gear)
     var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = null, shot = null, cor = 0, nk = 0, fy = 0, out0 = [], spill = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') { dmg += e.n; if (e.lb) shot = e; if (e.spill) spill = e.spill; }
@@ -3309,6 +3312,7 @@
     });
     if (fy && out.length) out[0] += ' (Fury +' + fy + ')';
     notchWords(r.ev, out);   // v1.62.0
+    if (pc.cool && pc.duo && !r.wait && out.length) out.push('then rests ' + pc.rest + (pc.rest === 1 ? ' turn' : ' turns'));   // v1.73.0 (#15) Dead Eight
     return out.join(', ');
   };
 
