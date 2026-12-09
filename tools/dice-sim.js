@@ -18,6 +18,20 @@ const clone = deep;
 // burn x min(3, health / 5) fell faster than the health, so the bot stopped hitting a burning foe. Same number up to burn 4.
 // Corrode (archer below) has the same cap, for Corrode 6+.
 function burnV(f) { return Math.min(f.burn * Math.min(3, f.hp / 5), f.hp * 0.9); }
+// Foe dice (curse and summon dice): what the ones on you will cost over the turns the fight has left (about one turn
+// for each 10 foe health, 1 to 4), each a little less when chipped down. The bot clears one when that beats a card.
+const FDC = { ves: 0.9, frost: 1, rust: 1.4, web: 2.6, ooze: 0.9, weight: 1.6, splint: 2, hatch: 0.8, imp: 1.6, bugler: 2.5 };
+function fdCost(s) {
+  const f = s.fight;
+  if (!f || !f.fd || !f.fd.length) return 0;
+  const t = Math.max(1, Math.min(4, f.hp / 10));
+  let c = 0;
+  f.fd.forEach((o) => {
+    const per = o.id === 'leech' ? o.v : o.id === 'pup' ? 3 / Math.max(1, D.pupAt(s) - o.v) : FDC[o.id];
+    c += per * t * (0.75 + 0.25 * o.v / o.c) * (o.id === 'weight' && o.hit ? 0.8 : 1);
+  });
+  return c;
+}
 // How good a fight state looks for you right now.
 function value(s) {
   if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
@@ -30,6 +44,7 @@ function value(s) {
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
     (f.grove != null ? druid(s, f, it) : 0) +
+    -fdCost(s) +
     (f.phase2 ? 60 : 0);   // v1.48.0: every class (was Mage and Druid only), level 5: knocking the boss down once is progress (the bot left it at 1 health)
 }
 // v1.58.0 Druid states (only in Druid runs): pips in an open Grove (worth part of the transform they lead to), the boosts
@@ -125,6 +140,23 @@ function best(s, depth, skip) {
       if (!top || v > top.gain) top = { d, c, gain: v };
     }
   }
+  // Foe dice: a die on a foe die (one try for each number).
+  const f = s.fight;
+  if (f.fd && f.fd.length && depth > 0) {
+    const seen = {};
+    for (let d = 0; d < f.dice.length; d++) {
+      const x = f.dice[d];
+      if (seen[x.v] || D.cantFd(s, d, 0)) continue;
+      seen[x.v] = 1;
+      for (let j = 0; j < f.fd.length; j++) {
+        if (D.cantFd(s, d, j)) continue;
+        const t = clone(s);
+        D.fdHit(t, d, j);
+        const v = value(t) - base;
+        if (!top || v > top.gain) top = { d, j, gain: v };
+      }
+    }
+  }
   return top;
 }
 
@@ -138,6 +170,7 @@ function placeAll(s) {
     let m = best(s, 1, true);
     if (!m || m.gain <= 0) m = best(s, 1);   // v1.28.0: Shove Shield last (no other card helps)
     if (!m || m.gain <= 0) break;
+    if (m.j != null) { D.fdHit(s, m.d, m.j); continue; }   // foe dice
     tally(s.gear[m.c]).gain += m.gain;
     D.place(s, m.d, m.c);
     if (m.d2 != null && s.phase === 'fight') D.place(s, m.d2, m.c);
@@ -191,6 +224,7 @@ function mageDice(s) {
       const lo = free.slice().reverse().find((d) => !D.why(s, d, mo));
       if (lo != null) { D.place(s, lo, mo); continue; }
     }
+    if (f.fd && f.fd.length) { const fm = fdPick(s, free, 0.9); if (fm) { D.fdHit(s, fm.d, fm.j); continue; } }   // foe dice
     if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
     if (hb >= 0) for (const d of free.slice().reverse()) {
       if (!D.why(s, d, hb) && s.maxHp - s.hp >= D.herbsHeal(D.card(s.gear[hb]), f.dice[d].v, (f.uses[hb] || 0) + 1) + 2) { D.place(s, d, hb); done = true; break; }
@@ -199,6 +233,18 @@ function mageDice(s) {
     if (wl >= 0 && !D.why(s, free[0], wl) && f.mana < D.manaMax(f)) { D.place(s, free[0], wl); continue; }
     break;
   }
+}
+// Foe dice, for the Mage: the die and foe die whose clear saves more than the die is worth elsewhere (worth: per pip).
+function fdPick(s, free, worth) {
+  const f = s.fight, c0 = fdCost(s);
+  let top = null;
+  free.forEach((d) => f.fd.forEach((o, j) => {
+    if (D.cantFd(s, d, j)) return;
+    const t = clone(s); D.fdHit(t, d, j);
+    const g = c0 - fdCost(t) - f.dice[d].v * worth;
+    if (g > 0 && (!top || g > top.g)) top = { d, j, g };
+  }));
+  return top;
 }
 // How good a Mage fight state looks: foe health, your health, the hit you would take past your Aura,
 // Aura and mana left over (mana is worth more while you save up for a Fireball and the next hit is small),
@@ -214,6 +260,7 @@ function mageValue(s, mv) {
     (hit && f.flame ? f.flame * D.flameBurn(s) * Math.min(3, f.hp / 5) : 0) +
     (it.chill && hit ? D.wperk(s, 'frost') : 0) +   // v1.56.0 Rime Bite: the Chill this attack uses
     (D.wperk(s, 'store') ? Math.floor(f.mana / D.wperk(s, 'store')) * 0.8 : 0) +   // v1.56.0 Rune Hoard: Aura from mana kept
+    -fdCost(s) +
     (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
 }
 // The best cast now and its gain, looking `depth` casts further (Shock and Chill pay off over a few casts).
@@ -388,6 +435,24 @@ function kTweak(s) {
     if (top.k === 'sly') D.sly(s, top.d); else if (top.k === 'flip') D.flip(s, top.d); else D.magic(s, top.d, top.v);
   }
 }
+// Foe dice, for the Magician: send a hand die onto a foe die when the clear saves more than the hand loses.
+function kFd(s) {
+  const f = s.fight;
+  for (let g = 0; g < 3 && f.fd && f.fd.length && s.phase === 'fight'; g++) {
+    const idx = kLive(f), vals = idx.map((i) => f.dice[i].v), mg = idx.some((i) => f.dice[i].magic);
+    const base = kValue(s, D.handEval(s, vals, mg, f.hn)), c0 = fdCost(s);
+    let top = null;
+    idx.forEach((d, k) => f.fd.forEach((o, j) => {
+      if (D.cantFd(s, d, j)) return;
+      const t = clone(s); D.fdHit(t, d, j);
+      const nv = vals.filter((_, q) => q !== k);
+      const gg = c0 - fdCost(t) - (base - kValue(s, D.handEval(s, nv, mg, f.hn)));
+      if (!top || gg > top.g) top = { d, j, g: gg };
+    }));
+    if (!top || top.g <= 0.5) return;
+    D.fdHit(s, top.d, top.j);
+  }
+}
 function magicianTurn(s) {
   for (let h = 0; h < 2 && s.phase === 'fight' && s.fight.hn < 2; h++) {
     const f = s.fight;
@@ -400,6 +465,7 @@ function magicianTurn(s) {
       kSetKeep(s, b);
       if (!D.handReroll(s)) break;
     }
+    if (s.phase === 'fight') kFd(s);   // foe dice
     if (s.phase === 'fight') kTweak(s);
     if (s.phase === 'fight') { const r = D.playHand(s); if (r.hand) { s.botKinds = s.botKinds || {}; s.botKinds[r.hand.id] = (s.botKinds[r.hand.id] || 0) + 1; } }
   }

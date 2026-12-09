@@ -825,7 +825,127 @@
   }
 
   // ---- fight ----
-  var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex' };
+  var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex', call: 'up', fester: 'hex' };
+  // ---- foe dice (curse and summon dice): the "On you" strip, its tip, clearing (tap or drop a die on one) ----
+  var fdTipJ = -1, kFdJ = -1;
+  var FD_IC = {
+    ves: '<path d="M6 1.5 C3 5 2.5 7 2.5 8 a3.5 3.5 0 0 0 7 0 C9.5 7 9 5 6 1.5 Z"/>',
+    frost: '<path d="M6 1 V11 M1.7 3.5 L10.3 8.5 M1.7 8.5 L10.3 3.5"/>',
+    rust: '<path d="M2 4 L5 2 L7 5 L10 3 M2 9 L5 7 L7 10 L10 8"/>',
+    web: '<path d="M6 1 V11 M1 6 H11 M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5"/><circle cx="6" cy="6" r="2.6"/>',
+    ooze: '<path d="M2 9 C2 5 4 3 6 3 C8 3 10 5 10 9 Z"/>',
+    weight: '<path d="M3.5 4 H8.5 L10.5 10.5 H1.5 Z M5 4 a1 1 0 0 1 2 0"/>',
+    splint: '<path d="M2.5 9.5 L9.5 2.5 M1.5 8.5 a1.2 1.2 0 1 0 2 2 M8.5 1.5 a1.2 1.2 0 1 1 2 2"/>',
+    face: '<circle cx="4" cy="5" r=".9" fill="currentColor"/><circle cx="8" cy="5" r=".9" fill="currentColor"/><path d="M3.8 8.3 q2.2 1.4 4.4 0"/>'
+  };
+  function fdList(s) { return (s && s.fight && s.fight.fd) || []; }
+  function fdName(id) { return D.FDICE[id].name; }
+  function fdEl(j) { return document.querySelector('#fdice [data-fd="' + j + '"]'); }
+  function overFd(x, y) { var el = document.elementFromPoint(x, y), b = el && el.closest && el.closest('[data-fd]'); return b ? +b.dataset.fd : -1; }
+  // Where a foe die came from (the move of this fight's foe that brings it), for the tip.
+  function fdFrom(f, id) {
+    var mv = D.FD_MOVES[f.foe], foe = D.FOES[f.foe];
+    for (var i in mv) if (mv[i].id === id) return 'From the ' + foe.name + '\u2019s ' + foe.moves[i].name + '.';
+    return D.FDICE[id].k === 'summon' ? 'Called by the Goblin Bugler.' : 'From the Foe Dice threat.';
+  }
+  function fdTipHtml(s, o) {
+    var x = D.FDICE[o.id], f = s.fight, mg = !!f.hands;
+    var how = o.id === 'weight' ? (o.hit ? 'One more die: die \u2265 its number clears it. Lower: it drops by your die.' : 'The first die only chips it (by your die, 1 at least). A 2nd die can clear it.')
+      : o.id === 'splint' ? 'Any one die clears it, but you roll 1 die fewer next turn.'
+      : (x.k === 'summon' ? 'Kill it: drop a die \u2265 its number. Lower dice chip it down.' : 'Drop a die on it. Die \u2265 its number: gone. Lower: it drops by your die.');
+    return '<h3>' + esc(x.name) + ' ' + o.v + ' <small class="' + (x.k === 'summon' ? 's' : '') + '">' + (x.k === 'curse' ? 'Curse die' : 'Summon die') + ' \u00b7 d' + x.sz + '</small></h3>' +
+      '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + esc(x.text) + '</p><p>' + esc(how) + (mg ? ' Tap it, then a hand die: that die leaves this hand.' : '') + '</p>' +
+      '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
+  }
+  function renderFd() {
+    var s = cur(), f = s && s.fight, list = fdList(s), w = $('fdwrap'), tip = $('fd-tip');
+    if (!w) return;
+    w.hidden = !list.length || !f;
+    // v1.78.0: in the sticky dice row (above your dice, always in view); the Magician: above the hand.
+    var home = f && f.hands ? $('hand') : $('trayrow');
+    if (f && f.hands) { if (w.nextElementSibling !== home) home.parentNode.insertBefore(w, home); } else if (home.firstElementChild !== w) home.insertBefore(w, home.firstChild);
+    $('trayrow').classList.toggle('has-fd', !w.hidden && !(f && f.hands));
+    if (w.hidden) { tip.hidden = true; fdTipJ = -1; kFdJ = -1; return; }
+    if (fdTipJ >= list.length) fdTipJ = -1;
+    var lift = !f.hands && sel >= 0 ? sel : -1;
+    $('fdice').innerHTML = '<small>On you</small>' + list.map(function (o, j) {
+      var x = D.FDICE[o.id], can = lift >= 0 && !D.cantFd(s, lift, j);
+      return '<button type="button" class="fdie ' + x.k + (fdTipJ === j || kFdJ === j ? ' target' : '') + (can ? ' can' : '') + '" data-fd="' + j + '" aria-pressed="' + (fdTipJ === j || kFdJ === j) + '" aria-label="' +
+        esc(x.name + ' ' + o.v + ', ' + (x.k === 'curse' ? 'a curse die' : 'a summon die') + '. ' + x.text + (can ? ' Tap to drop your ' + s.fight.dice[lift].v + ' on it.' : '')) + '">' +
+        '<span class="ic" aria-hidden="true"><svg viewBox="0 0 12 12">' + FD_IC[x.k === 'summon' ? 'face' : o.id] + '</svg></span><b>' + o.v + '</b><span class="sz" aria-hidden="true">d' + x.sz + '</span></button>';
+    }).join('');
+    tip.hidden = fdTipJ < 0;
+    if (fdTipJ >= 0) tip.innerHTML = fdTipHtml(s, list[fdTipJ]);
+  }
+  // A tap on foe die j: with a die lifted, drop it there; the Magician picks it, then a hand die; else its tip.
+  function fdTap(j) {
+    var s = cur(), f = s && s.fight;
+    if (!f || T || PF.busy()) return;
+    var o = f.fd && f.fd[j];
+    if (!o) return;
+    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (f.hands) {
+      if (f.hn >= 2) { fdTipJ = fdTipJ === j ? -1 : j; renderFd(); return; }
+      if (kMode === 'fd' && kFdJ === j) { kMode = null; kFdJ = -1; fdTipJ = -1; }
+      else { kMode = 'fd'; kFdJ = j; kSel = -1; fdTipJ = j; }
+      renderHand(); renderFd();
+      if (kMode === 'fd') say(fdName(o.id) + ' ' + o.v + ': tap a hand die to send it on. That die leaves this hand.');
+      return;
+    }
+    if (sel >= 0) { fdPlace(sel, j); return; }
+    fdTipJ = fdTipJ === j ? -1 : j;
+    renderFd();
+    if (fdTipJ >= 0) say(fdName(o.id) + ' ' + o.v + ': lift a die, then tap the foe die to clear it.');
+  }
+  // Die d onto foe die j.
+  function fdPlace(d, j) {
+    var s = cur(), f = s.fight, o = f.fd && f.fd[j], tile = fdEl(j);
+    if (!o) return;
+    var rect = tile && tile.getBoundingClientRect(), html = tile && tile.outerHTML, dv = f.dice[d] && f.dice[d].v;
+    var r = D.fdHit(s, d, j);
+    if (!r.ok) { say(r.msg, 'spot'); shake(tile); return; }
+    sel = -1; kMode = null; kFdJ = -1; fdTipJ = -1;
+    var words = [], last = r.ev[r.ev.length - 1];
+    r.ev.forEach(function (e) {
+      if (e.k === 'lancet') words.push('Lancet: your ' + dv + ' counts ' + (dv + e.n) + '.');
+      else if (e.k === 'fdclear') words.push(fdName(e.id) + ' is gone.' + (e.id === 'frost' ? ' Your die is back up.' : e.id === 'splint' ? ' You roll 1 die fewer next turn.' : ''));
+      else if (e.k === 'fdblock') words.push('Clean Hands: ' + (s.fight.aura != null ? 'Aura +' : 'block +') + e.n + '.');
+      else if (e.k === 'fdchip') words.push(fdName(e.id) + ' ' + e.from + ', your ' + e.n + ': it drops to ' + e.to + '.' + (e.id === 'weight' && e.from <= e.n ? ' One more die clears it.' : ''));
+    });
+    save();
+    renderFight();
+    if (last.k === 'fdclear') PF.fdGone(rect, html);
+    else PF.fdTick(fdEl(j), e2t(last), 'fdtag', 0);
+    if (s.fight && s.fight.hands) renderHand();
+    var left = !s.fight.hands && s.fight.dice.some(function (x, i) { return x.on < 0 && (s.gear.some(function (g, k) { return !D.why(s, i, k); }) || (fdList(s).length && !D.cantFd(s, i, 0))); });
+    say(words.join(' ') + (s.fight.hands || left ? '' : ' Nothing else fits: End turn.'));
+  }
+  function e2t(e) { return e.from + ' \u2192 ' + e.to; }
+  // The foe turn's foe dice events: words, and a step each for the fight effects (dice-fx.js).
+  function fdWords(e, foe, words, fx) {
+    var nm = D.FDICE[e.id] ? fdName(e.id) : '';
+    var at = function (fn) { fx.push(fn); };
+    if (e.k === 'fdnew') { words.push((D.FDICE[e.id].k === 'summon' ? 'A ' + nm + ' ' + e.n + ' joins the fight.' : 'A ' + nm + ' ' + e.n + ' is on you.')); at(function () { PF.fdTick(fdEl(e.j), 'New', 'fdtag', 0); }); }
+    else if (e.k === 'fdup') words.push('No room for the ' + fdName(e.from) + ': your ' + nm + ' goes up to ' + e.n + '.');
+    else if (e.k === 'fdfull') words.push('No room for the ' + nm + '.');
+    else if (e.k === 'fdstop') words.push((e.by === 'clean' ? 'Clean Hands' : 'Catch Knot') + ': no ' + nm + '.');
+    else if (e.k === 'fdtick' && e.id === 'ves') { words.push('Vesicle: \u2212' + e.n + ' health.'); at(function () { PF.fdTick(fdEl(e.j), '\u22121', 'hurt small', 0); hitMe(e.n, 120); }); }
+    else if (e.k === 'fdtick' && e.id === 'leech') { words.push('Leech: ' + foe + ' heals ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), '+' + e.n, 'heal small', 0); if (e.n) floatText($('foe-art'), '+' + e.n, 'heal', 120); }); }
+    else if (e.k === 'fdtick' && e.id === 'imp') { words.push('Gravel Imp: ' + foe + ' Guard +' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), '+' + e.n + ' guard', 'fdtag', 0); }); }
+    else if (e.k === 'fdsplit') { words.push('The Ooze splits: two ' + e.n + 's.'); at(function () { PF.fdTick(fdEl(e.j), 'Split', 'fdtag', 0); }); }
+    else if (e.k === 'fdgrow') { words.push('Skull Pup grows to ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), '+1', 'fdtag', 0); }); }
+    else if (e.k === 'fdbite') {
+      words.push(e.dodged ? nm + ' misses.' : nm + ' bites ' + (e.n + e.blocked) + ': ' + (e.blocked ? 'you block ' + e.blocked + (e.n ? ', you lose ' + e.n + '.' : '.') : 'you lose ' + e.n + '.'));
+      var hs = function () { if (e.blocked) blockMe(e.blocked, 0); if (e.n) hitMe(e.n, e.blocked ? 300 : 0); };
+      if (!e.dodged) at(hs);
+    }
+    else if (e.k === 'fdcall') words.push('The Goblin Bugler calls a ' + fdName(e.call) + '.');
+    else if (e.k === 'fdfester') words.push(e.dice ? 'Fester: your curse dice +' + e.n + '.' : 'Fester: no curse die to grow.');
+    else if (e.k === 'fdnorev') words.push('Nothing to bring back.');
+    else if (e.k === 'fdrevive') { words.push(foe + ' brings back the ' + nm + ' ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), 'Back', 'fdtag', 0); }); }
+  }
+
+
   function renderFight() {
     var s = cur(), f = s.fight, foe = D.FOES[f.foe];
     var art = $('foe-art');
@@ -870,6 +990,7 @@
     var kh = !!f.hands;   // v1.70.0 the Magician: the hand, not gear and a tray
     $('gear').hidden = kh; $('trayrow').hidden = kh; $('hand').hidden = !kh;
     if (kh) renderHand(); else { renderGear(); renderTray(); }
+    renderFd();
     renderStatus(s);
   }
   // The re-roll button and, in re-roll mode, End turn as "Roll N".
@@ -1046,7 +1167,7 @@
       var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
       var marked = rr && rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + (x.flip ? ' flip' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.flip ? ', turned over by the Flip Coin' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + '">' + face(x.v, s, x) + '</button>';
+      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + (x.flip ? ' flip' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.flip ? ', turned over by the Flip Coin' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + (x.frost ? ', Hoarfrost: ' + x.frost + ' less' : '') + '">' + face(x.v, s, x) + (x.frost ? '<span class="fminus" aria-hidden="true">\u2212' + x.frost + '</span>' : '') + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
       if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
@@ -1138,7 +1259,7 @@
     var spare = Math.max(0, f.rrLeft || 0) + Math.max(0, f.trr || 0);
     $('hand-rr').textContent = live ? 'Re-rolls ' + (f.hrr || 0) + (spare ? ' + ' + spare + ' spare' : '') : '';
     $('hand-dice').innerHTML = f.dice.map(function (x, d) {
-      var tgt = live && kMode && !x.stuck && (kMode === 'magic' ? !D.cantMagic(s, d) : kMode === 'sly' ? !D.cantSly(s, d) : !D.cantFlip(s, d));
+      var tgt = live && kMode && !x.stuck && (kMode === 'fd' ? !D.cantFd(s, d, kFdJ) : kMode === 'magic' ? !D.cantMagic(s, d) : kMode === 'sly' ? !D.cantSly(s, d) : !D.cantFlip(s, d));
       var lbl = x.stuck ? 'out' : x.magic ? 'Magic' : x.keep ? 'Keep' : '';
       var al = 'A ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] : x.magic ? ', a Magic die' : x.keep ? ', kept' : '') + (live && !x.stuck ? (kMode ? '. Tap to use ' + kMode : '. Tap to ' + (x.keep ? 'roll it again' : 'keep it')) : '');
       return '<button type="button" class="kdie' + (x.keep ? ' keep' : '') + (x.magic ? ' magic' : '') + (x.stuck ? ' stuck' : '') + (tgt ? ' target' : '') + (d === kSel ? ' lift' : '') + (live ? '' : ' done') +
@@ -1170,7 +1291,8 @@
   function handDie(d) {
     var s = cur(), f = s.fight, x = f && f.dice[d];
     if (!x || f.hn >= 2) return;
-    if (x.stuck) { say('That ' + x.v + ' is ' + D.STUCK[x.stuck] + ' this turn: it sits out your hands.', 'spot'); return; }
+    if (x.stuck) { say('That ' + x.v + ' is ' + D.STUCK[x.stuck] + (x.stuck === 'foe' ? ': it sits out this hand.' : ' this turn: it sits out your hands.'), 'spot'); return; }
+    if (kMode === 'fd') { fdPlace(d, kFdJ); return; }   // foe dice: the hand die goes onto the foe die picked
     if (kMode === 'magic') {
       var mw = D.cantMagic(s, d);
       if (mw) { say(mw, 'spot'); return; }
@@ -1198,7 +1320,7 @@
   function handMode(m) {
     var s = cur();
     if (!s.fight || s.fight.hn >= 2) return;
-    kMode = kMode === m ? null : m; kSel = -1;
+    kMode = kMode === m ? null : m; kSel = -1; kFdJ = -1; fdTipJ = -1; renderFd();
     renderHand();
     if (kMode) say(m === 'magic' ? 'Magic die: tap a die, then pick its number. It stays kept.' : m === 'sly' ? 'Sly Die: tap a die to turn it to 10. Once a fight.' : 'Flip Coin: tap a die to turn it over (11 minus it). Then it rests a turn.');
   }
@@ -1275,6 +1397,7 @@
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
     } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + (f.traits && f.traits.length ? ' (tap its marks to see what they do)' : '') + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.') + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
+    if (first && f.fdStart && f.fdStart.length && !T) { var fw = []; f.fdStart.forEach(function (e) { fdWords(e, foeName(f.foe), fw, []); }); say($('msg').textContent + ' Foe Dice: ' + fw.join(' ')); }
     renderTray(true);
   }
 
@@ -1302,12 +1425,14 @@
       return;
     }
     sel = sel === d ? -1 : d;
+    fdTipJ = -1;
     if (sel >= 0 && !T) {
-      var v = cur().fight.dice[d].v, fit = cur().gear.filter(function (g, c) { return !D.why(cur(), d, c); }).length;
-      say(fit ? 'A ' + v + ': tap a card with a blue box.' : 'No card takes this ' + v + ' now.');
+      var v = cur().fight.dice[d].v, fit = cur().gear.filter(function (g, c) { return !D.why(cur(), d, c); }).length, fdl = fdList(cur()).length;
+      say((fit ? 'A ' + v + ': tap a card with a blue box.' : 'No card takes this ' + v + ' now.') + (fdl ? ' Or tap a foe die to clear it.' : ''));
     }
     renderGear();
     renderTray();
+    renderFd();
   }
   function tapCard(c) {
     var s = cur();
@@ -1592,6 +1717,7 @@
       else if (e.k === 'blocked') { words.push(wardBy(cur(), e.by) + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); }); }
+      else if (/^fd/.test(e.k)) fdWords(e, foe, words, fx);   // foe dice
     });
   }
 
@@ -2035,7 +2161,7 @@
     return { pos: pos, rows: 3, narrow: three, lane: three ? 0.3 : 0.44, pick: [picks[0].id, picks[1].id], cap: cap.id };
   }
   // The Common tree (no branches): hand-placed, 3 lanes, 4 rows. shortcut: a new Common node needs a spot here.
-  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.17, 3], honed: [0.5, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0], trail: [0.5, 4] };   // v1.63.0 Trail Luck: a 5th row; v1.74.0 Honed under Guard Up (Up Again moved left)
+  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.17, 3], honed: [0.5, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0], trail: [0.5, 4], clean: [0.83, 4] };   // v1.63.0 Trail Luck: a 5th row; v1.74.0 Honed under Guard Up (Up Again moved left)
   function treeField(st, lv, nodes, L) {
     var h = (L.rows - 1) * TR_RH + TR_ND + 34, lines = '', html = '';
     var stOf = {};
@@ -2498,8 +2624,9 @@
       drag.el.classList.remove('lift');
     }
     g.style.transform = 'translate(' + (e.clientX - 26) + 'px,' + (e.clientY - 60) + 'px)';
-    var c = overCard(e.clientX, e.clientY - 34);
+    var c = overCard(e.clientX, e.clientY - 34), fj = overFd(e.clientX, e.clientY - 34);
     Array.prototype.forEach.call(document.querySelectorAll('.eq'), function (q) { q.classList.toggle('hover', +q.dataset.c === c); });
+    Array.prototype.forEach.call(document.querySelectorAll('#fdice .fdie'), function (q) { q.classList.toggle('hover', +q.dataset.fd === fj); });
     e.preventDefault();
   });
   function endDrag(e, cancel) {
@@ -2512,6 +2639,8 @@
     $('ghost').hidden = true;
     var c = cancel ? -1 : overCard(e.clientX, e.clientY - 34);
     var ae = !cancel && document.elementFromPoint(e.clientX, e.clientY - 34);
+    var fj = cancel ? -1 : overFd(e.clientX, e.clientY - 34);
+    if (c < 0 && fj >= 0) { fdPlace(d.d, fj); return; }   // foe dice
     if (c < 0 && ae && ae.closest && ae.closest('[data-aim]')) { sel = d.d; tapAim(); return; }
     if (c < 0 && ae && ae.closest && ae.closest('[data-sly]')) { sel = d.d; tapSly(); return; }   // v1.41.0
     if (c < 0 && ae && ae.closest && ae.closest('[data-flip]')) { sel = d.d; tapFlip(); return; }   // v1.63.0
@@ -2549,6 +2678,7 @@
   $('gear').addEventListener('contextmenu', function (e) { if (e.target.closest('.eq')) e.preventDefault(); });
   $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
+  $('fdice').addEventListener('click', function (e) { var b = e.target.closest('[data-fd]'); if (b) fdTap(+b.dataset.fd); });
   $('hand').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b || b.disabled) return;

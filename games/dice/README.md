@@ -753,6 +753,23 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   boost ("Bear boost", the `D.boostable` rule, only where that beast's boost does something; not the Owl) or the
   Warrior's Fury on attack cards. All of it in the aria-label too. UI only: no rule, sim or bot reads it. Logic
   `logic-hints`, e2e `hints` (Druid Bear, Warrior, Mage at 390 and 320, Short text off and on).
+- **v1.78.0** Foe dice (design offline-apps-design/curse-dice): `D.FDICE` (7 curse dice, 5 summon dice), `f.fd` ([{ id, v, c }]: the
+  "On you" row, never among `f.dice`, so indexes and rolls stay), `D.FD_MOVES` (new foes only: move index -> foe die; the 15 old
+  foes and 3 bosses are as before), new foes `D.NEW_FOES` (7 fights, 4 elites with `elite: true`, 3 bosses; `D.NEW_LV`, `D.NEW_ODDS`:
+  `floorMap` swaps battle rooms (not the start) on stream 20 after all its draws, level 2+, bosses 3+), move kinds `call`
+  (only the foe die) and `fester` (curse dice +1), `rev` moves (Revive: a small guard or hit, then `D.fdRevive` brings back the last
+  cleared summon, `f.fdGone`, once each; shown in the intent), `D.fdHit(s, d, j)`
+  (die >= number: gone; lower: it drops by the die; Stone Weight: the first die only chips it; Bone Splinter: any die, 1 die fewer
+  next turn; `die.on = D.FDON`, the Magician's die `stuck: 'foe'` for that hand), `D.cantFd`, `D.addFd` (3 at most, `D.FD_MAX`; a 4th:
+  +1 on the lowest; Catch Knot stops the first curse die, not with Bitter Crown on a boss), curse ticks at the end of your turn
+  before the foe moves (Vesicle -1 health, Ooze splits), summon ticks at the start of the foe's move (Leech heals, Pup grows and
+  bites at your top face, Hatchling hits 1, Gravel Imp guard +2, Bugler calls `D.FD_CALL`). Effects: Hoarfrost (highest die -1 at
+  the roll, `die.frost`), Rust Flake (block -2 a turn, `f.rustU`), Cobweb (1 die fewer), Ooze (cards block 1 less), Stone Weight
+  (hits -1, `hitSize`), Bone Splinter (a frozen card; Warm Coal stops it). Rolled on stream 20 (19 is Bold Detour's), scaled
+  `D.fdCap` (size x sides / 6, round up). Levels 0-1: none (bot results pinned in tests/logic-foedice.test.js); 2+: the new foes (by `D.NEW_LV`). Counters: Lancet (artifact, level 2+ draws only, last: `D.FDT.lancet`), Clean Hands (Common tree: `fdLow` 1 lower, `fdStop` the first curse die of a fight, `fdBlk` a clear blocks 3), threat Foe
+  Dice (2 points: a curse die of the floor from the start, `D.FD_FLOOR`; summons +1). Page: `#fdwrap` (strip + `#fd-tip`), tap or drop
+  a die on a tile, the Magician taps a tile then a hand die; foe-turn words (`fdWords`) and dice-fx.js `PF.fdTick` / `PF.fdGone`.
+  Bot: `fdCost` in `value` / `mageValue`, `best` tries each die on each foe die, the Mage `fdPick`, the Magician `kFd`.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

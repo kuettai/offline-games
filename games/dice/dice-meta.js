@@ -71,6 +71,8 @@
     { id: 'trail', tree: 'common', name: 'Trail Luck', cost: 25, req: [], fx: { gifts: 1 }, text: 'At the start of floors 2 and 3, pick 1 of 3 Trail Gifts. Each lasts the run.' },
     // v1.74.0: one Common box for every class (was a 10-Pip box in each class tree: M.OLD_WUP), behind Guard Up.
     { id: 'honed', tree: 'common', name: 'Honed', cost: 40, req: ['guard'], fx: { wup: 1 }, text: 'Your starting weapon begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    // Foe dice: Clean Hands (a 6th lane box, row 5).
+    { id: 'clean', tree: 'common', name: 'Clean Hands', cost: 20, req: [], fx: { fdLow: 1, fdBlk: 3, fdStop: 1 }, text: 'Foe dice come in 1 lower (1 at least). The first curse die of each fight does not come. Each foe die you clear blocks 3 (the Mage: 3 Aura).' },
     { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.4 }, text: 'Once a run, at 0 health you get up with 40% health.' },
     // ---- class trees (v1.32.0: 12 nodes each). br A: the class skill, br B: survival + kit. tier 1 = the v1.29.0 nodes
     // (re-costed) and a new tier 1 in B; tier 2: an exclusive pick (same pick: own one, the other is shut; respec frees it);
@@ -485,7 +487,9 @@
     { id: 'guard', name: 'Foe Guard', ranks: 2, pts: 1, text: 'Every foe has 1 more guard a rank.' },
     { id: 'trait', name: 'More Traits', ranks: 1, pts: 2, text: 'Every foe has 1 more trait.' },
     // v1.41.0 (design name Boss Curse: a Megabonk shrine and a Yu-Gi-Oh! Rogue Duelist curse): dice.js D.WARDS.
-    { id: 'crown', name: 'Bitter Crown', ranks: 1, pts: 1, text: 'A boss\u2019s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot).' }
+    { id: 'crown', name: 'Bitter Crown', ranks: 1, pts: 1, text: 'A boss\u2019s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot).' },
+    // Foe dice (dice.js D.FDICE): each fight starts with a curse die of its floor; summon dice come in 1 higher.
+    { id: 'fdice', name: 'Foe Dice', ranks: 1, pts: 2, text: 'Each fight starts with one curse die of its floor on you. Summon dice come in 1 higher.' }
   ];
   M.threat = function (id) { for (var i = 0; i < M.THREATS.length; i++) if (M.THREATS[i].id === id) return M.THREATS[i]; return null; };
   // A clean pick: { id: rank } with ranks in range only.
@@ -500,7 +504,7 @@
   M.threats = function (t) {
     t = M.cleanThreats(t);
     if (!M.threatPts(t)) return null;
-    return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0, guard: t.guard || 0, trait: t.trait ? 1 : 0, crown: t.crown ? 1 : 0 };
+    return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0, guard: t.guard || 0, trait: t.trait ? 1 : 0, crown: t.crown ? 1 : 0, fdice: t.fdice ? 1 : 0 };
   };
   // 'L5+4' for a level 5 run with 4 threat points, else ''.
   M.threatLabel = function (s) { var p = s && s.level === 5 ? M.threatPts(s.thrPick) : 0; return p ? 'L5+' + p : ''; };

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.77.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.78.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.78.0', date: '2026-12-09', items: [
+      'Pip Climb: foe dice and new foes. From level 2, new foes put curse dice and summon dice in the new On you row above your dice.',
+      'New foes, 4 new elites and 3 new bosses (level 3+): Pox Moth, Web Weaver, Pox Matron, Grave Caller and more. Some Revive a summon you cleared.',
+      'Drag or tap one of your dice onto a foe die: as high as its number clears it, lower takes it down. Tap one to see what it does.',
+      'Counters: the Lancet artifact and the Clean Hands tree box. Level 5 has a new threat, Foe Dice.'
+    ] },
     { version: 'v1.77.0', date: '2026-12-09', items: [
       'Pip Climb Druid: Shift Step and Sudden Grove are belt items now, not cards. They take no card slot and no die.',
       'Tap one on your belt, once a fight. A second pick of the same one makes it +.',

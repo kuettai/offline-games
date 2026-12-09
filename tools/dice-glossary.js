@@ -205,14 +205,15 @@ let fb = '<p class="note">Health at Normal; level 1+ has 20% more. Elite: health
   ' (+' + D.L4_ELITE_HIT + ' more at level 4+). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in its column. ' +
   'Rules 3 (an N after the weapon, or a Mage or Guardian code) adds Mute on top, and every elite\u2019s first hit move Mutes too.</p>';
 for (let f = 1; f <= D.FLOORS; f++) {
-  const ids = D.FLOOR_FOES[f - 1].concat([D.BOSSES[f - 1]]);
+  const ids = D.FLOOR_FOES[f - 1].concat([D.BOSSES[f - 1]], D.NEW_FOES.fight[f], D.NEW_FOES.elite[f], D.NEW_FOES.boss[f]);   // v1.78.0 the new foes (foe dice, level 2+)
   fb += '<h3>Floor ' + f + ' <span class="sub">foe health \u00d7' + D.HP_MUL[f - 1] + ', hits +' + D.HIT_ADD[f - 1] + '</span></h3>' +
     table(['Foe', 'Health', 'Elite', 'Level 1+', 'Moves (rules 1)', 'Rules 2 adds', 'Rules 3 adds'], ids.map((id) => {
       const fo = D.FOES[id], fx = D.FX[id] || [], fx3 = D.FX3[id] || [];
       const extra3 = fo.moves.map((m, i) => fx3[i] ? esc(m.name) + ': Mute' : '').filter(Boolean);
-      const mv = fo.moves.map((m, i) => esc(D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false })));
+      const mv = fo.moves.map((m, i) => esc(D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false, fdLv: D.NEW_LV[id] ? 5 : 0, elite: !!fo.elite })));
       const extra = fo.moves.map((m, i) => fx[i] ? esc(m.name) + ': ' + Object.keys(fx[i]).map((k) => D.STATUS[k].name + (k === 'freeze' ? '' : ' ' + fx[i][k])).join(', ') : '').filter(Boolean);
-      return [(fo.boss ? ic('crown') + '<b>' + esc(fo.name) + '</b> <span class="tag rare">Boss</span>' : esc(fo.name)),
+      const nw = D.NEW_LV[id] ? ' <span class="tag">level ' + D.NEW_LV[id] + '+' + (fo.elite ? ', elite' : '') + '</span>' : '';
+      return [(fo.boss ? ic('crown') + '<b>' + esc(fo.name) + '</b> <span class="tag rare">Boss</span>' : esc(fo.name)) + nw,
         String(D.foeHp(f, id, false, 0)), fo.boss ? '\u2013' : String(D.foeHp(f, id, true, 0)), String(D.foeHp(f, id, false, 1)),
         mv.join('<br>'), extra.join('<br>') || '\u2013', extra3.join('<br>') || '\u2013'];
     }));
@@ -227,6 +228,13 @@ section('traits', 'Foe guard and traits', '<p class="note">Guard: the block a fo
   '<p class="note">Traits: the floor sets which can show, the level how many. A boss always has 1 boss trait too. Every code.</p>' +
   table(['Level', 'Fight', 'Elite', 'Boss (+ its boss trait)'], [0, 1, 2, 3, 4, 5].map((lv) => [String(lv), nTr(D.TRAIT_N.fight[lv]), nTr(D.TRAIT_N.elite[lv]), nTr(D.TRAIT_N.boss[lv])])) +
   table(['Trait', 'Floor', 'On', 'Does'], D.TRAIT_IDS.map((id) => { const x = D.TRAITS[id]; return [esc(x.name), String(x.stage), x.boss ? 'Bosses' : 'Any foe', esc(x.text)]; })));
+
+// ---- Foe dice (v1.78.0): curse dice and summon dice ----
+{
+  const from = (id) => { const o = []; for (const foe in D.FD_MOVES) for (const i in D.FD_MOVES[foe]) { const m = D.FD_MOVES[foe][i]; if (m.id === id) o.push(D.FOES[foe].name + ' ' + D.FOES[foe].moves[i].name + ' (level ' + m.lv + '+' + (m.elite ? ', elites' : '') + ')'); } return o.join(', '); };
+  section('fdice', 'Foe dice', '<p class="note">A foe move can put a foe die in your On you row (' + D.FD_MAX + ' at most; one more puts +1 on the lowest). Drop a die on it: your die \u2265 its number clears it, a lower die takes it down by the die. Never re-rolled; all gone when the fight ends. Scaled to your dice (the Mage smaller, the Magician bigger). Lancet: +' + D.FDT.lancet + ' once a turn. Clean Hands: 1 lower. Threat Foe Dice: a curse die from the start, summons +' + D.FDT.thrUp + '.</p>' +
+    table(['Foe die', 'Kind', 'Size', 'From', 'Does'], D.FD_IDS.map((id) => { const x = D.FDICE[id]; return [esc(x.name), x.k === 'curse' ? 'Curse die' : 'Summon die', 'd' + x.sz, esc(from(id) || 'Call Help, the Goblin Bugler'), esc(x.text)]; })));
+}
 
 // ---- Event rooms (v1.47.0) ----
 {

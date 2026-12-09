@@ -861,6 +861,8 @@
     shell:    { name: 'Snail Shell', text: 'Up to ' + D.SHELL + ' block you did not use carries on to your next turn.' },
     // v1.59.0 (rules 3, every class): see D.restFace. Design names Fresh Toss (Fresh Pull, Long Toss are ours) and New Face
     // (adding faces is the main idea of dice-builder games) dropped.
+    // Foe dice (level 2+ draws only, so levels 0-1 draw as before): a die dropped on a foe die counts 2 more, once a turn.
+    lancet:   { name: 'Lancet', text: 'Once a turn, a die you drop on a foe die counts 2 more.' },
     restless: { name: 'Restless Die', text: 'A re-rolled die never lands on the number it had (a d4 has 3 left, a d6 5).' }
   };
   D.ARTS = ARTS;
@@ -946,6 +948,8 @@
   // heal n, hex (you roll one die less next turn). Bosses: last foe of each floor.
   function hit(n, x, name) { return { k: 'hit', n: n, x: x || 1, name: name || 'Hit' }; }
   function guard(n) { return { k: 'guard', n: n, name: 'Guard' }; }
+  // Foe dice: Revive (a small guard or hit) also brings back the last summon die you cleared (D.fdRevive).
+  function rev(m) { m.rev = true; if (m.k === 'guard') m.name = 'Revive'; return m; }
   var FOES = {
     rat:      { name: 'Bog Rat', hp: 14, moves: [hit(4, 1, 'Bite'), hit(3, 1, 'Bite'), hit(5, 1, 'Bite')] },
     slime:    { name: 'Mud Slime', hp: 18, moves: [hit(3, 1, 'Slap'), guard(4), hit(5, 1, 'Slap')] },
@@ -962,6 +966,22 @@
     wolf:     { name: 'Grey Wolf', hp: 30, moves: [hit(5, 2, 'Bite'), { k: 'rage', n: 1, name: 'Howl' }, hit(5, 2, 'Bite')] },
     wyrm:     { name: 'Small Wyrm', hp: 40, moves: [hit(11, 1, 'Fire'), guard(6), hit(7, 1, 'Bite')] },
     king:     { name: 'Bone King', hp: 84, boss: true, moves: [hit(7, 2, 'Strike'), guard(10), { k: 'rage', n: 2, name: 'Raise' }, hit(14, 1, 'Crush')] },
+    // Foe dice (design offline-apps-design/curse-dice, 'New foes'): new foes that bring foe dice (D.FD_MOVES), from level 2
+    // (D.NEW_FOES: floorMap swaps some rooms on stream 20). elite: elite rooms only. The 15 foes above keep their moves.
+    blob:     { name: 'Mire Blob', hp: 19, moves: [hit(3, 1, 'Splash'), hit(5, 1, 'Slap'), guard(3)] },
+    wisp:     { name: 'Frost Wisp', hp: 23, moves: [hit(6, 1, 'Chill'), guard(5), hit(7, 1, 'Chill')] },
+    beetle:   { name: 'Rust Beetle', hp: 26, moves: [hit(6, 1, 'Gnaw'), guard(5), hit(7, 1, 'Gnaw')] },
+    weaver:   { name: 'Web Weaver', hp: 23, moves: [hit(3, 2, 'Spin'), hit(8, 1, 'Bite'), guard(3)] },
+    moth:     { name: 'Pox Moth', hp: 35, moves: [hit(8, 1, 'Dust'), guard(6), hit(10, 1, 'Dust')] },
+    picker:   { name: 'Bone Picker', hp: 37, moves: [hit(6, 2, 'Peck'), hit(10, 1, 'Jab'), guard(7)] },
+    hag:      { name: 'Marsh Hag', hp: 35, moves: [hit(8, 1, 'Curse'), { k: 'call', n: 0, name: 'Bog Call' }, hit(7, 1, 'Curse')] },
+    herald:   { name: 'Burrow Herald', hp: 24, elite: true, moves: [{ k: 'call', n: 0, name: 'Horn' }, hit(6, 1, 'Stab'), guard(3), rev(guard(3))] },
+    fweaver:  { name: 'Frost Weaver', hp: 29, elite: true, moves: [hit(4, 2, 'Web Lash'), hit(7, 1, 'Rime'), guard(5)] },
+    warden:   { name: 'Rust Warden', hp: 33, elite: true, moves: [hit(7, 1, 'Grind'), hit(10, 1, 'Slam'), guard(6)] },
+    matron:   { name: 'Pox Matron', hp: 44, elite: true, moves: [hit(8, 1, 'Pox'), { k: 'call', n: 0, name: 'Brew' }, { k: 'fester', n: 1, name: 'Fester' }, rev(hit(4, 1, 'Revive'))] },
+    queen:    { name: 'Wasp Queen', hp: 50, boss: true, moves: [{ k: 'call', n: 0, name: 'Call' }, hit(9, 1, 'Sting'), rev(guard(4)), hit(4, 2, 'Swarm')] },
+    cairn:    { name: 'Cairn Mother', hp: 62, boss: true, moves: [guard(9), hit(11, 1, 'Slam'), hit(7, 1, 'Stomp'), hit(5, 2, 'Punch')] },
+    caller:   { name: 'Grave Caller', hp: 92, boss: true, moves: [{ k: 'rage', n: 2, name: 'Raise' }, hit(8, 2, 'Strike'), rev(guard(4)), hit(15, 1, 'Crush')] },
     // The practice fight only (never in a run).
     dummy:    { name: 'Straw Dummy', hp: 12, tut: true, moves: [hit(3, 1, 'Swing'), hit(2, 1, 'Swing')] }
   };
@@ -1006,6 +1026,7 @@
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
   D.fxOf = function (f, i) {
+    if (fdOf(f, i)) return null;   // foe dice: the foe die instead of the status
     var a = f.fx && D.FX[f.foe] && D.FX[f.foe][i];
     if (!f.r3) return a || null;
     var o = {}, k, b = D.FX3[f.foe] && D.FX3[f.foe][i], any = false;
@@ -1116,6 +1137,188 @@
       }
     }
   }
+
+  // ---- foe dice (design offline-apps-design/curse-dice): curse dice and summon dice ----
+  // Some foe moves put a foe die on you. A curse die hurts you while it stays; a summon die is a small foe that acts
+  // for the foe. They sit in their own row (f.fd: [{ id, v, c }], c: its top number; the page's "On you" strip),
+  // never among your dice, so dice indexes and rolls stay the same. Drop one of your dice on one (D.fdHit): your die
+  // >= its number clears it; a lower die takes its number down by the die. The die is used up. They never re-roll.
+  // FD_MAX at once: one more puts +1 on the lowest (never past its top). All go when the fight ends; summons also go
+  // when the foe falls (the level 5 boss gets up without them). Levels (D.FD_MOVES lv): none at 0-1.
+  // Rolled on their own stream (20: 19 is Bold Detour's), scaled to your dice like D.roll: a d4 foe die is 1-3 for the
+  // Mage (d4) and 1-7 for the Magician (d10). Health is precious: Vesicle is the only curse that costs health.
+  D.FDICE = {
+    ves:    { k: 'curse', sz: 4, name: 'Vesicle', text: 'End of turn: \u22121 health while it stays.' },
+    frost:  { k: 'curse', sz: 6, name: 'Hoarfrost', text: 'While it stays: your highest die is \u22121.' },
+    rust:   { k: 'curse', sz: 6, name: 'Rust Flake', text: 'While it stays: your block is \u22122 a turn, from all cards together.' },
+    web:    { k: 'curse', sz: 6, name: 'Cobweb', text: 'While it stays: you roll 1 die fewer.' },
+    // Ooze, Stone Weight and Bone Splinter carry the status of the move they replace (Clumsy, Weak, Frozen).
+    ooze:   { k: 'curse', sz: 4, name: 'Ooze', text: 'While it stays: your cards block 1 less. End of turn: it splits in two halves (round up) if there is room.' },
+    weight: { k: 'curse', sz: 8, name: 'Stone Weight', text: 'While it stays: your hits deal 1 less. It clears only with 2 dice or more: the first die only chips it.' },
+    splint: { k: 'curse', sz: 6, name: 'Bone Splinter', text: 'While it stays: one card is frozen each turn. Any one die clears it, but you roll 1 die fewer next turn.' },
+    leech:  { k: 'summon', sz: 4, name: 'Leech', text: 'End of turn: it heals the foe its number.' },
+    pup:    { k: 'summon', sz: 4, name: 'Skull Pup', text: 'End of turn: it grows +1. At your top face it bites for 3 (block soaks it) and goes back to 1.' },
+    hatch:  { k: 'summon', sz: 4, name: 'Hatchling', text: 'End of turn: it hits you 1 (block soaks it).' },
+    imp:    { k: 'summon', sz: 6, name: 'Gravel Imp', text: 'At the foe\u2019s move: the foe gets Guard +2.' },
+    bugler: { k: 'summon', sz: 4, name: 'Goblin Bugler', text: 'End of turn: it calls one more summon (3 foe dice at most).' }
+  };
+  D.FD_IDS = Object.keys(D.FDICE);
+  D.FD_MAX = 3;
+  // Numbers (tuned with tools/dice-sim.js): Vesicle's health, Rust Flake's block, Ooze's block a card, Stone Weight's
+  // hit, the Pup's bite, the Hatchling's hit, the Gravel Imp's guard, the Lancet's +, the threat's summon +.
+  D.FDT = { ves: 1, rust: 2, ooze: 1, weight: 1, pup: 3, hatch: 1, imp: 2, lancet: 2, thrUp: 1 };   // Clean Hands' numbers are its tree fx (fdLow, fdStop, fdBlk)
+  // Which move brings which foe die (move index: { id, lv: from this level, elite: elites only }). A move that also
+  // leaves a status gives its foe die instead (D.fxOf); the Witch's Brew calls the Leech in place of its heal.
+  D.FD_MOVES = {
+    blob: { 0: { id: 'ooze', lv: 2 } }, wisp: { 0: { id: 'frost', lv: 2 } }, beetle: { 0: { id: 'rust', lv: 2 } }, weaver: { 0: { id: 'web', lv: 2 } },
+    moth: { 0: { id: 'ves', lv: 2 } }, picker: { 1: { id: 'splint', lv: 2 } }, hag: { 1: { id: 'leech', lv: 2 } },
+    herald: { 0: { id: 'bugler', lv: 2 }, 2: { id: 'hatch', lv: 2 } }, fweaver: { 0: { id: 'web', lv: 2 }, 1: { id: 'frost', lv: 2 } },
+    warden: { 0: { id: 'rust', lv: 2 }, 1: { id: 'weight', lv: 2 } }, matron: { 0: { id: 'ves', lv: 2 }, 1: { id: 'leech', lv: 2 } },
+    queen: { 0: { id: 'hatch', lv: 2 }, 3: { id: 'hatch', lv: 2 } }, cairn: { 0: { id: 'imp', lv: 2 }, 2: { id: 'weight', lv: 2 } },
+    caller: { 0: { id: 'pup', lv: 2 }, 3: { id: 'splint', lv: 2 } }
+  };
+  // Where the new foes come in (D.floorMap, level 2+, after all of the map's own draws): fights by floor and the level they
+  // start (curse dice 2, summons 3, the floor 1 Ooze 4), elites the same, the floor's other boss from level 3.
+  D.NEW_FOES = { fight: { 1: ['blob'], 2: ['wisp', 'beetle', 'weaver'], 3: ['moth', 'picker', 'hag'] }, elite: { 1: ['herald'], 2: ['fweaver', 'warden'], 3: ['matron'] }, boss: { 1: ['queen'], 2: ['cairn'], 3: ['caller'] } };
+  D.NEW_LV = { blob: 4, wisp: 2, beetle: 2, weaver: 2, moth: 2, picker: 3, hag: 3, herald: 3, fweaver: 2, warden: 3, matron: 3, queen: 3, cairn: 3, caller: 3 };
+  D.NEW_ODDS = { fight: 0.35, elite: 0.5, boss: 0.5 };
+  // The Foe Dice threat (level 5): each fight starts with one curse die of its floor (seeded); summons come in 1 higher.
+  D.FD_FLOOR = { 1: ['ooze'], 2: ['frost', 'rust', 'web'], 3: ['ves', 'rust', 'splint'] };
+  // The Goblin Bugler's call: a summon of its floor.
+  D.FD_CALL = { 1: 'hatch', 2: 'hatch', 3: 'pup' };
+  D.FDON = 101;   // die.on for a die dropped on a foe die (>= 0 reads as "not free", like D.AIM)
+  D.STUCK.foe = 'on a foe die';
+  // The foe die move i of this fight's foe brings (or null).
+  function fdOf(f, i) { var m = f.fdLv && D.FD_MOVES[f.foe] && D.FD_MOVES[f.foe][i]; return m && f.fdLv >= m.lv && (!m.elite || f.elite) ? m.id : null; }
+  D.fdOf = fdOf;
+  function fdN(f, id) { var n = 0; if (f && f.fd) for (var i = 0; i < f.fd.length; i++) if (f.fd[i].id === id) n++; return n; }
+  D.fdN = fdN;
+  // A foe die's top number for this run's dice (its size scaled to your sides; d8 -> 8 on a d6).
+  function fdCap(s, id) { return Math.ceil(D.FDICE[id].sz * D.sides(s) / 6 - 1e-9); }
+  D.fdCap = fdCap;
+  // The Skull Pup bites at your top face (6; the Mage 4, the Magician 10).
+  D.pupAt = function (s) { return D.sides(s); };
+  // A foe die comes in. Catch Knot stops the first curse die of a fight (not a boss's with Bitter Crown, not summons).
+  function addFd(s, f, id, ev) {
+    var x = D.FDICE[id], c = fdCap(s, id);
+    if (x.k === 'curse' && has(s, 'knot') && !f.knotUsed && !f.crown) { f.knotUsed = true; ev.push({ k: 'fdstop', id: id, by: 'knot' }); return; }
+    if (x.k === 'curse' && (f.cleanN || 0) < T(s, 'fdStop')) { f.cleanN = (f.cleanN || 0) + 1; ev.push({ k: 'fdstop', id: id, by: 'clean' }); return; }   // Clean Hands: the first curse die of a fight
+    f.fdN = (f.fdN || 0) + 1;
+    var v = 1 + Math.floor(mix(s.seed, 20, s.floor, s.at, f.turn, f.fdN) / 4294967296 * c);
+    if (T(s, 'fdLow')) v = Math.max(1, v - T(s, 'fdLow'));   // Clean Hands (Common tree)
+    if (x.k === 'summon' && X(s, 'fdice')) v = Math.min(c, v + D.FDT.thrUp);   // the Foe Dice threat
+    f.fd = f.fd || [];
+    if (f.fd.length >= D.FD_MAX) {
+      var lo = -1;
+      f.fd.forEach(function (o, j) { if (o.v < o.c && (lo < 0 || o.v < f.fd[lo].v)) lo = j; });
+      if (lo >= 0) { f.fd[lo].v++; ev.push({ k: 'fdup', id: f.fd[lo].id, j: lo, n: f.fd[lo].v, from: id }); }
+      else ev.push({ k: 'fdfull', id: id });
+      return;
+    }
+    f.fd.push({ id: id, v: v, c: c, v0: v });
+    ev.push({ k: 'fdnew', id: id, j: f.fd.length - 1, n: v });
+  }
+  D.addFd = addFd;
+  // Hoarfrost: each one takes 1 off your highest free die (1 at least), at the roll (each hand's roll for the Magician).
+  function fdFrost(s, f) {
+    for (var k = fdN(f, 'frost'); k > 0; k--) {
+      var top = -1;
+      f.dice.forEach(function (x, i) { if (x.on < 0 && !x.stuck && x.v > 1 && (top < 0 || x.v > f.dice[top].v)) top = i; });
+      if (top < 0) return;
+      f.dice[top].v--; f.dice[top].frost = (f.dice[top].frost || 0) + 1;
+    }
+  }
+  // A hit from a summon (the Pup, the Hatchling): your block soaks it, then the Mage's Aura. Never Thorns.
+  function fdBite(s, f, id, n, ev) {
+    if (f.dodge) { ev.push({ k: 'fdbite', id: id, n: 0, blocked: 0, dodged: true }); return; }
+    var bl = Math.min(Math.max(0, f.pBlock), n); f.pBlock -= bl;
+    var au = f.aura > 0 ? Math.min(f.aura, n - bl) : 0; if (au) f.aura -= au;
+    var past = Math.min(s.hp, n - bl - au);
+    s.hp -= past; ouch(s, past);
+    ev.push({ k: 'fdbite', id: id, n: past, blocked: bl + au });
+  }
+  // End of your turn, before the foe moves: Vesicle costs health; Ooze splits.
+  function fdCurseTick(s, f, ev) {
+    var n0 = f.fd.length;
+    for (var j = 0; j < n0; j++) {
+      var o = f.fd[j];
+      if (o.id === 'ves') { var h = Math.min(D.FDT.ves, s.hp); s.hp -= h; ouch(s, h); ev.push({ k: 'fdtick', id: 'ves', j: j, n: h }); }
+      else if (o.id === 'ooze' && f.fd.length < D.FD_MAX) {
+        var half = Math.ceil(o.v / 2);
+        o.v = half; f.fd.push({ id: 'ooze', v: half, c: o.c });
+        ev.push({ k: 'fdsplit', id: 'ooze', j: j, n: half });
+      }
+    }
+  }
+  // At the foe's move (they act even when the foe is stuck): the summons.
+  function fdSummonTick(s, f, ev) {
+    var n0 = f.fd.length;
+    for (var j = 0; j < n0 && j < f.fd.length; j++) {
+      var o = f.fd[j];
+      if (o.id === 'leech') { var h = Math.min(o.v, f.max - f.hp); f.hp += h; ev.push({ k: 'fdtick', id: 'leech', j: j, n: h }); }
+      else if (o.id === 'pup') {
+        o.v++;
+        if (o.v >= D.pupAt(s)) { o.v = 1; fdBite(s, f, 'pup', D.FDT.pup, ev); }
+        else ev.push({ k: 'fdgrow', id: 'pup', j: j, n: o.v });
+      }
+      else if (o.id === 'hatch') fdBite(s, f, 'hatch', D.FDT.hatch, ev);
+      else if (o.id === 'imp') { f.block += D.FDT.imp; ev.push({ k: 'fdtick', id: 'imp', j: j, n: D.FDT.imp }); }
+      else if (o.id === 'bugler' && f.fd.length < D.FD_MAX) { var cid = D.FD_CALL[s.floor] || 'hatch'; ev.push({ k: 'fdcall', id: 'bugler', j: j, call: cid }); addFd(s, f, cid, ev); }
+      if (s.hp <= 0) return;
+    }
+  }
+  // Fester (the Pox Matron): each curse die on you +n (never past its top).
+  function fdFester(s, f, n, ev) {
+    var k = 0;
+    (f.fd || []).forEach(function (o) { if (D.FDICE[o.id].k === 'curse' && o.v < o.c) { o.v = Math.min(o.c, o.v + n); k++; } });
+    ev.push({ k: 'fdfester', n: n, dice: k });
+  }
+  // Revive: the last summon die you cleared comes back at its starting number, once (a revived one stays gone). Room: 3 at most.
+  function fdRevive(s, f, ev) {
+    var g = f.fdGone && f.fdGone.length ? f.fdGone[f.fdGone.length - 1] : null;
+    if (!g) { ev.push({ k: 'fdnorev' }); return; }
+    f.fd = f.fd || [];
+    if (f.fd.length >= D.FD_MAX) { ev.push({ k: 'fdfull', id: g.id }); return; }
+    f.fdGone.pop();
+    f.fd.push({ id: g.id, v: g.v, c: fdCap(s, g.id), v0: g.v, rev: 1 });
+    ev.push({ k: 'fdrevive', id: g.id, j: f.fd.length - 1, n: g.v });
+  }
+  D.fdRevive = fdRevive;
+  // '' or why die d cannot go on foe die j now. The Magician: a die of the hand you are making (it leaves the hand).
+  D.cantFd = function (s, d, j) {
+    var f = s.fight, die = f && f.dice && f.dice[d], x = f && f.fd && f.fd[j];
+    if (!f || s.phase !== 'fight' || !x) return 'No foe die there.';
+    if (!die) return 'No such die.';
+    if (f.hands && f.hn >= 2) return 'Both hands are played.';
+    if (!f.hands && die.on >= 0) return 'That die is used.';
+    if (die.stuck) return 'That die is ' + D.STUCK[die.stuck] + ' this turn.';
+    if (die.magic) return 'A Magic die stays in the hand.';
+    if (f.hands && f.dice.filter(function (x) { return !x.stuck; }).length <= 1) return 'Keep one die in the hand.';
+    return '';
+  };
+  // What die d counts on a foe die now: Lancet +2 once a turn.
+  D.fdVal = function (s, d) { var f = s.fight, v = f.dice[d].v; return v + (has(s, 'lancet') && f.lanT !== f.turn ? D.FDT.lancet : 0); };
+  // Drop die d on foe die j: { ok, ev: [lancet?, fdclear | fdchip], v: what it counted }.
+  D.fdHit = function (s, d, j) {
+    var why = D.cantFd(s, d, j);
+    if (why) return { ok: false, msg: why };
+    var f = s.fight, die = f.dice[d], x = f.fd[j], dv = D.fdVal(s, d), from = x.v, gone = false, ev = [];
+    if (dv > die.v) { f.lanT = f.turn; ev.push({ k: 'lancet', n: dv - die.v }); }
+    if (f.hands) die.stuck = 'foe'; else die.on = D.FDON;
+    if (x.id === 'splint') { gone = true; f.splint = (f.splint || 0) + 1; }
+    else if (x.id === 'weight' && !x.hit) { x.v = Math.max(1, x.v - dv); x.hit = 1; }
+    else if (dv >= x.v) gone = true;
+    else x.v -= dv;
+    if (gone) {
+      f.fd.splice(j, 1);
+      // Hoarfrost gone: a die it took 1 off (not used yet) gets it back.
+      if (x.id === 'frost') for (var i = 0; i < f.dice.length; i++) { var y = f.dice[i]; if (y.frost > 0 && y.on < 0 && !y.stuck) { y.v++; y.frost--; break; } }
+      ev.push({ k: 'fdclear', id: x.id, j: j, n: dv, from: from });
+      if (D.FDICE[x.id].k === 'summon' && !x.rev) (f.fdGone = f.fdGone || []).push({ id: x.id, v: x.v0 || from });   // Revive can bring it back once
+      if (T(s, 'fdBlk')) { passiveBlock(s, f, T(s, 'fdBlk')); ev.push({ k: 'fdblock', n: T(s, 'fdBlk') }); }   // Clean Hands: a clear blocks
+    } else ev.push({ k: 'fdchip', id: x.id, j: j, n: dv, from: from, to: x.v });
+    return { ok: true, ev: ev, v: dv };
+  };
 
   // ---- floor map ----
   // v1.40.0: a branching map on every floor, from the seed (Slay the Spire style). v1.47.0: always 6 rows:
@@ -1254,6 +1457,19 @@
     }
     // Keys: an elite always carries one, a fight 2 times in 5, a boss never.
     for (n = 0; n < N; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < 0.4);
+    // Foe dice: level 2+, the new foes (D.NEW_FOES) take some battle rooms, on their own stream (20) after all of the
+    // map's draws, so levels 0-1 and every room they do not take stay the same. The start room keeps its foe.
+    var lv = level === D.ZEN ? 0 : (level || 0);
+    if (lv >= 2) {
+      var nr = stream(mix(seed, 20, floor, 99));
+      for (n = 1; n < N; n++) {
+        var nk = types[n] === 'fight' || types[n] === 'elite' || types[n] === 'boss' ? types[n] : null;
+        if (!nk) continue;
+        var nx = nr(), ny = nr(), nl = D.NEW_FOES[nk][floor].filter(function (id) { return lv >= D.NEW_LV[id]; });
+        if (!nl.length || nx >= D.NEW_ODDS[nk]) continue;
+        foes[n] = nl[Math.floor(ny * nl.length)]; starts[n] = Math.floor(nr() * FOES[foes[n]].moves.length);
+      }
+    }
     // v1.63.0 Bold Detour (gift): one fight in row 2 or 3 turns elite, on its own stream (19), after all the map's draws,
     // so the rest of the floor is the same. It keeps its foe and carries a key, as elites do.
     if (road) {
@@ -1705,6 +1921,11 @@
     s.acorn = 0;
     if (s.cls === 'magician' && !FOES[foeId].tut) { f.hands = true; f.kinds = 0; f.hn = 0; }   // v1.70.0
     nextFx(s, f);   // v1.47.0: what an event left for this battle
+    // Foe dice from level 2 (never the practice fight); the Foe Dice threat: a curse die of the floor from the start.
+    if (L(s) >= 2 && !FOES[foeId].tut && !s.tut) {
+      f.fdLv = L(s); f.fd = [];
+      if (X(s, 'fdice')) { var fl = D.FD_FLOOR[s.floor]; f.fdStart = []; addFd(s, f, fl[mix(s.seed, 20, s.floor, s.at, 0, 0) % fl.length], f.fdStart); }
+    }
     // v1.31.0 Swift: the foe moves once before your first turn (f.opening: what it did, for the page).
     if (tr(f, 'swift')) {
       var ev = [];
@@ -1749,6 +1970,7 @@
     if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
     if (f.hands) n = Math.max(1, s.dice - f.hex);   // v1.70.0 the Magician: 5 dice a hand (Hex: 4)
+    if (f.fd) { n = Math.max(1, n - fdN(f, 'web') - (f.splint || 0)); f.splint = 0; f.rustU = 0; }   // foe dice: Cobweb, Bone Splinter
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
@@ -1766,6 +1988,7 @@
       s.hp -= oh; f.chainHurt = oh; ouch(s, oh);
     }
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
+    if (f.fd && f.fd.length) fdFrost(s, f);   // foe dice: Hoarfrost (after the Rabbit Foot)
     if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     // v1.58.0 Druid: the Owl's free re-rolls a turn; Moult Charm (Grove resting); the Grove opens again (Rain Bowl).
@@ -1795,6 +2018,7 @@
     f.dodge = false;
     f.leap = false;   // v1.32.1 Quick Return: a leap lasts the turn too
     f.frozen = -1; f.frz = false;
+    if (fdN(f, 'splint') && !has(s, 'coal')) f.freeze = Math.max(f.freeze || 0, 1);   // foe dice: Bone Splinter (Warm Coal stops it)
     if (f.freeze > 0) {
       f.freeze--;
       if (f.hands) f.frz = true;   // v1.70.0 the Magician: the first hand gets 1 re-roll fewer
@@ -1885,16 +2109,23 @@
     if (mv.k === 'hit' && f.numb > 0) { o.n = Math.max(0, o.n - f.numb); o.numb = true; }   // v1.56.0 Dull Sting
     var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
+    var fdm = taunted ? null : fdOf(f, f.step % FOES[f.foe].moves.length);   // foe dice: the die this move brings
+    if (fdm) o.fd = fdm;
+    if (mv.rev) o.rev = f.fdGone && f.fdGone.length ? f.fdGone[f.fdGone.length - 1].id : '';   // foe dice: Revive brings back the last summon you cleared
     return o;
   };
   D.intentText = function (f) {
     var i = D.intent(f), t;
     if (i.k === 'hit') t = i.name + ' ' + i.n + (i.x > 1 ? ' \u00d7 ' + i.x : '');
-    else if (i.k === 'guard') t = 'Guard ' + i.n;
+    else if (i.k === 'guard') t = (i.rev != null ? 'Revive: ' : '') + 'Guard ' + i.n;
     else if (i.k === 'rage') t = i.name + ': hits +' + i.n;
     else if (i.k === 'heal') t = i.name + ': heal ' + i.n;
+    else if (i.k === 'call') t = i.name + ': ' + D.FDICE[i.fd].name;
+    else if (i.k === 'fester') t = i.name + ': your curse dice +' + i.n;
     else t = i.name + ': you roll 1 die less';
     if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' || k === 'mute' ? '' : ' ' + i.fx[k]);
+    if (i.fd && i.k !== 'call') t += ' + ' + D.FDICE[i.fd].name;
+    if (i.rev != null) t += i.rev ? ' + back: ' + D.FDICE[i.rev].name : ' (nothing to bring back)';
     if (i.chill) t += ' (Chill)';
     if (i.taunt) t += ' (Taunt)';
     if (i.pin) t += ' (Burr)';   // v1.37.0 Burr Arrow: one hit fewer
@@ -2059,6 +2290,7 @@
       if (f.dice[d].on >= 0) continue;
       for (var c = 0; c < s.gear.length; c++) if (!D.why(s, d, c)) return true;
       if (D.cls(s.cls).aim && !D.cantAim(s, d)) return true;
+      if (f.fd && f.fd.length && !D.cantFd(s, d, 0)) return true;   // foe dice
     }
     for (c = 0; c < s.gear.length; c++) if (cardOf(s.gear[c]).spell && !D.cantCast(s, c)) return true;
     return D.canReroll(s);
@@ -2195,7 +2427,7 @@
   // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
   // an even die on an even turn deals 1 less; cutB: an odd die on an odd turn blocks 1 less). Set by D.place, used once.
   // v1.33.0 pacts: Glass Heart (f.glass: every hit +1), Twin Bond (f.bcut: a one-die attack card 1 less, set by D.place).
-  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0) + (f.immAtk && f.immTo >= f.turn ? f.immAtk : 0); }   // v1.37.0 + Scout's Lens; v1.58.0 Run Down++
+  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.fd && fdN(f, 'weight') ? D.FDT.weight : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0) + (f.immAtk && f.immTo >= f.turn ? f.immAtk : 0); }   // v1.37.0 + Scout's Lens; v1.58.0 Run Down++
   function cutAny(f) { var c = f.cutA || 0; f.cutA = 0; return c; }
   // Rage (a boss trait): a hit of D.RAGE_AT or more makes its hits 1 harder (f.raged: for the event).
   function dealt(f, n) { f.cutA = 0; f.cutD = 0; if (n >= D.RAGE_AT && tr(f, 'rage')) { f.rage++; f.raged = (f.raged || 0) + 1; } return n; }
@@ -2242,8 +2474,9 @@
   // v1.31.0: Thick (a trait) 1 less; Dull and Odd or Even (see hitSize).
   function addBlock(s, f, n) {
     if (f.bst && f.bst.blk) { n += f.bst.blk; f.bst.blk = 0; }   // v1.58.0 Druid boost: the card's first block
-    n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0) - (tr(f, 'thick') ? 1 : 0) - cutAny(f) - (f.cutB || 0)));
+    n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0) - (tr(f, 'thick') ? 1 : 0) - cutAny(f) - (f.cutB || 0) - (f.fd && fdN(f, 'ooze') ? D.FDT.ooze : 0)));
     f.cutB = 0;
+    if (f.fd) { var rc = Math.min(n, fdN(f, 'rust') * D.FDT.rust - (f.rustU || 0)); if (rc > 0) { n -= rc; f.rustU = (f.rustU || 0) + rc; } }   // foe dice: Rust Flake, from all cards a turn
     if (f.aura != null) return addAura(s, f, Math.floor(n / 2));
     f.pBlock += n; return n;
   }
@@ -2488,9 +2721,10 @@
     f.dice = [];
     for (var i = 0; i < n; i++) {
       var x = mkDie(kRoll(s, f, hn, i, 0).v, 10, s);
-      if (hn && old[i] && old[i].stuck) x.stuck = old[i].stuck;
+      if (hn && old[i] && old[i].stuck && old[i].stuck !== 'foe') x.stuck = old[i].stuck;
       f.dice.push(x);
     }
+    if (hn && f.fd && f.fd.length) fdFrost(s, f);   // foe dice: Hoarfrost on each hand's roll
   }
   // Free re-rolls a hand starts with: 3, Worn Chip +1, Warm-Up (the fight's first hand), Second Act (each 2nd hand);
   // Frozen (the first hand), Heavy Dice and Heavy Wager take 1 each.
@@ -3411,6 +3645,7 @@
       f.turnHp = f.hp;
       f.burn = 0;
       f.rage += D.PHASE2.rage;
+      if (f.fd) f.fd = f.fd.filter(function (o) { return D.FDICE[o.id].k !== 'summon'; });   // foe dice: summons fall with it
       ev.push({ k: 'phase2', n: f.hp });
       return;
     }
@@ -3750,6 +3985,7 @@
     if (f.mute > 0) f.mute--;   // v1.26.0
     // v1.56.0 Rune Hoard: mana kept at the end of your turn gives Aura (1 for each `store`); the mana stays.
     if (W(s, 'store') && f.mana != null && f.mana >= W(s, 'store')) { var sa = addAura(s, f, Math.floor(f.mana / W(s, 'store'))); if (sa) ev.push({ k: 'aura', n: sa, total: f.aura, store: true }); }
+    if (f.fd && f.fd.length && s.hp > 0) fdCurseTick(s, f, ev);   // foe dice: Vesicle, Ooze
     if (s.hp > 0) {
       foeMove(s, f, ev);
       if (s.phase !== 'fight') return ev;
@@ -3783,6 +4019,7 @@
     f.warded = null;   // v1.41.0: what your charms stop on this move
     if (tr(f, 'tide') && f.turn > 0 && (f.tide || 0) < D.TIDE_MAX) { f.guard++; f.tide = (f.tide || 0) + 1; }
     f.block = f.guard || 0;
+    if (f.fd && f.fd.length) { fdSummonTick(s, f, ev); if (s.hp <= 0) return; }   // foe dice: the summons act first
     var held = f.held && !f.stun;   // v1.56.0 Stall Shot: this move waits a turn (the step does not move on)
     // v1.56.0 Nick Bolt: an attack (not stuck) first costs the foe its Bleed; a kill ends the move.
     if (mv.k === 'hit' && !mv.stun && f.bleed > 0) {
@@ -3865,6 +4102,9 @@
       if (wd) { ev.push({ k: 'blocked', s: sk, by: wd }); continue; }
       f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] });
     }
+    if (mv.fd && !mv.stun) addFd(s, f, mv.fd, ev);   // foe dice: the move's die
+    if (mv.k === 'fester' && !mv.stun) fdFester(s, f, mv.n, ev);
+    if (mv.rev != null && !mv.stun) fdRevive(s, f, ev);
     if (mv.k === 'hit' && !mv.stun) { f.pin = 0; f.numb = 0; }   // v1.37.0 Burr Arrow: used by the next attack (a net stun keeps it); v1.56.0 Dull Sting
     if (f.fweak > 0) f.fweak--;   // Trap: counts the foe's moves
     // v1.31.0 traits after the move: Hungry heals when you did not hurt it this turn; Grows every 2nd turn.
@@ -4029,6 +4269,7 @@
     var pool = (mgc ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.warPool(s)).slice();   // v1.71.0 D.warPool: the Fire Sword's burn cards
     var r3 = (s.rules || 1) >= 3, apool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
+    if (L(s) >= 2) apool.push('lancet');   // foe dice: the Lancet, last in level 2+ draws
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
     // v1.62.0: rules 3, the elite's 3rd pick is 'Notch a card' (was +1 re-roll; no draw, so the others stay). Level 3+ cuts
@@ -4070,7 +4311,7 @@
   D._offer = offer;
   D.TREE_ART_ODDS = 0.4;
   D.SMALL_ODDS = { fight: 0.2, chest: 0.2 };   // v1.33.0: the share of fight / chest 3rd picks that are a Small Die
-  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2, guard: 1, trait: 2, crown: 1 };   // v1.41.0 Bitter Crown   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
+  D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2, guard: 1, trait: 2, crown: 1, fdice: 2 };   // v1.41.0 Bitter Crown   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];

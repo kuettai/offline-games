@@ -81,6 +81,17 @@
       : anim(el, [{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 1200, 0);
     if (a) { a.onfinish = function () { el.remove(); }; a.oncancel = a.onfinish; } else el.remove();
   }
+  // Foe dice: a tick or chip stamps its number on the tile (and pops it); a cleared tile shrinks, turns and fades
+  // from where it was (rect, html: the tile before the page drew the strip again). Still: nothing moves.
+  function fdTick(el, text, cls, delay) { if (!el) return; num(el, text, cls || 'fdtag', delay); pop(el, delay); }
+  function fdGone(rect, html) {
+    if (!rect || !html || !k() || !fxOn()) return;
+    var g = document.createElement('div'); g.className = 'pf-ghost'; g.innerHTML = html; g.setAttribute('aria-hidden', 'true');
+    g.style.left = (rect.left + window.scrollX) + 'px'; g.style.top = (rect.top + window.scrollY) + 'px';
+    document.body.appendChild(g);
+    var a = anim(g, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.4) rotate(25deg)', opacity: 0 }], 420 * Math.max(k(), 0.6), 0);
+    if (a) { a.onfinish = function () { g.remove(); }; a.oncancel = a.onfinish; } else g.remove();
+  }
   function pop(el, delay) { if (el && k()) anim(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: 0.3 }, { transform: 'scale(1)' }], 300 * k(), (delay || 0) * k()); }
   // New status marks: remember the chips before a move (snap), then ring and pulse the new ones (rings).
   function chipKeys() {
@@ -154,6 +165,6 @@
   function paint() { document.querySelectorAll('#pz-speed [data-speed]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.speed === speed())); }); }
   var g = $('pz-speed');
   if (g) { paint(); g.addEventListener('click', function (e) { var b = e.target.closest('[data-speed]'); if (b) { setSpeed(b.dataset.speed); paint(); } }); }
-  window.PF = { speed: speed, setSpeed: setSpeed, k: k, apply: apply, at: at, num: num, bar: bar, edge: edge, banner: banner, pop: pop,
+  window.PF = { speed: speed, setSpeed: setSpeed, k: k, apply: apply, at: at, num: num, bar: bar, edge: edge, banner: banner, pop: pop, fdTick: fdTick, fdGone: fdGone,
     snap: snap, rings: rings, seq: seq, step: step, busy: function () { return !!busy; }, skip: function () { end(true); }, BIG: 20, BANNER: 30 };
 })();

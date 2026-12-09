@@ -181,6 +181,137 @@
       k.path('M28 52 L18 90 L82 90 L72 52 Z', k.hatch({ hachureAngle: 60 }));
       k.line(84, 20, 84, 90, { strokeWidth: 2.4 }); k.circle(84, 16, 10, k.paper());
       k.line(38, 60, 62, 60); k.line(40, 68, 60, 68);
+    },
+    // Foe dice: the new foes, elites and bosses (dice.js D.NEW_FOES).
+    blob: function (k) {
+      k.path('M10 90 Q14 60 30 56 Q36 36 54 40 Q74 34 78 58 Q92 66 90 90 Z', k.hatch({ hachureAngle: 20, hachureGap: 6 }));
+      k.ell(40, 62, 14, 16, k.paper()); k.ell(62, 60, 14, 16, k.paper());
+      eyes(k, 41, 62, 63, 5);
+      k.path('M44 78 Q52 74 60 78');
+      k.circle(24, 40, 8, k.paper()); k.circle(80, 44, 6, k.paper());
+      k.ground();
+    },
+    wisp: function (k) {
+      k.path('M50 14 Q76 30 70 58 Q66 80 50 90 Q46 76 36 80 Q40 66 30 64 Q24 34 50 14 Z', k.paper());
+      k.ell(43, 48, 8, 12, k.ink()); k.ell(58, 48, 8, 12, k.ink());
+      k.line(50, 64, 50, 70);
+      [[18, 26], [84, 30], [86, 70], [14, 72]].forEach(function (p) { k.line(p[0] - 5, p[1], p[0] + 5, p[1], { strokeWidth: 1 }); k.line(p[0], p[1] - 5, p[0], p[1] + 5, { strokeWidth: 1 }); });
+    },
+    beetle: function (k) {
+      k.ell(50, 62, 60, 46, k.hatch({ hachureAngle: 60, hachureGap: 5 }));
+      k.line(50, 40, 50, 84);
+      k.ell(50, 34, 30, 18, k.paper());
+      eyes(k, 42, 58, 33, 4);
+      k.path('M40 26 Q34 14 26 12'); k.path('M60 26 Q66 14 74 12');
+      [56, 66, 76].forEach(function (y) { k.line(22, y, 10, y + 6); k.line(78, y, 90, y + 6); });
+      k.circle(36, 58, 6, k.spot({ fillStyle: 'hachure', hachureGap: 2 })); k.circle(64, 70, 5, k.spot({ fillStyle: 'hachure', hachureGap: 2 }));
+      k.ground();
+    },
+    weaver: function (k) {
+      [[10, 10], [90, 10], [10, 50], [90, 50]].forEach(function (p) { k.line(50, 30, p[0], p[1], { strokeWidth: 1 }); });
+      k.path('M28 20 Q50 30 72 20 M20 38 Q50 46 80 38', { strokeWidth: 1 });
+      [-1, 1].forEach(function (s) { [0, 1, 2].forEach(function (i) { k.path('M50 ' + (62 + i * 6) + ' Q' + (50 + s * 28) + ' ' + (48 + i * 8) + ' ' + (50 + s * 38) + ' ' + (82 + i * 4)); }); });
+      k.ell(50, 70, 30, 26, k.hatch({ hachureAngle: -45 }));
+      k.circle(50, 52, 18, k.paper());
+      k.circle(45, 50, 3.5, k.ink()); k.circle(55, 50, 3.5, k.ink());
+      k.line(50, 30, 50, 43, { strokeWidth: 1 });
+    },
+    moth: function (k) {
+      k.path('M50 40 Q24 10 8 30 Q10 52 46 54', k.hatch({ hachureAngle: 30 }));
+      k.path('M50 40 Q76 10 92 30 Q90 52 54 54', k.hatch({ hachureAngle: -30 }));
+      k.path('M48 54 Q28 70 24 86 Q42 82 50 60 Q58 82 76 86 Q72 70 52 54', k.paper());
+      k.ell(50, 52, 12, 34, k.paper());
+      k.circle(46, 38, 3, k.ink()); k.circle(54, 38, 3, k.ink());
+      k.path('M46 34 Q40 20 32 16'); k.path('M54 34 Q60 20 68 16');
+      [[22, 28], [78, 28], [30, 44], [70, 44]].forEach(function (p) { k.circle(p[0], p[1], 5, k.spot()); });
+    },
+    picker: function (k) {
+      k.ell(48, 58, 40, 30, k.hatch({ hachureAngle: 40 }));
+      k.circle(66, 34, 22, k.paper());
+      k.poly([[74, 32], [96, 40], [74, 42]], k.paper());
+      k.circle(66, 30, 4, k.ink());
+      k.path('M30 52 Q10 40 14 64 Q24 60 30 66');
+      k.line(42, 72, 38, 90); k.line(56, 72, 60, 90); k.line(34, 90, 44, 90); k.line(56, 90, 66, 90);
+      k.line(18, 84, 30, 78, { strokeWidth: 2.2 }); k.circle(16, 85, 5, k.paper()); k.circle(32, 77, 5, k.paper());
+      k.ground();
+    },
+    hag: function (k) {
+      k.path('M28 34 Q50 4 72 34', k.hatch({ hachureAngle: 80, hachureGap: 4 }));
+      k.circle(50, 42, 24, k.paper());
+      k.circle(43, 40, 3.5, k.ink()); k.circle(57, 40, 3.5, k.ink());
+      k.path('M50 44 Q58 54 50 56');
+      k.path('M34 58 L22 90 L78 90 L66 58 Z', k.hatch({ hachureAngle: 50 }));
+      k.path('M78 40 Q86 50 80 60 Q86 72 82 90', { strokeWidth: 2.2 });
+      k.ell(20, 72, 14, 8, k.spot()); k.ell(14, 84, 10, 6, k.spot());
+    },
+    herald: function (k) {
+      k.rect(36, 56, 28, 30, k.hatch({ hachureAngle: -60 }));
+      k.circle(46, 40, 30, k.paper());
+      k.poly([[32, 36], [14, 30], [32, 46]], k.paper());
+      eyes(k, 40, 52, 38, 4);
+      k.path('M58 46 L68 42 L92 22 L94 40 L70 50 Z', k.paper());
+      k.ell(93, 31, 6, 18, k.ink());
+      k.path('M82 14 Q88 8 94 12 M84 6 Q92 0 98 6', { strokeWidth: 1 });
+      k.line(40, 86, 38, 92); k.line(58, 86, 60, 92);
+      k.ground();
+    },
+    fweaver: function (k) {
+      [[6, 8], [94, 8], [6, 46], [94, 46]].forEach(function (p) { k.line(50, 28, p[0], p[1], { strokeWidth: 1 }); });
+      k.path('M24 18 Q50 28 76 18 M14 34 Q50 44 86 34', { strokeWidth: 1 });
+      [-1, 1].forEach(function (s) { [0, 1, 2, 3].forEach(function (i) { k.path('M50 ' + (58 + i * 5) + ' Q' + (50 + s * 30) + ' ' + (42 + i * 8) + ' ' + (50 + s * 44) + ' ' + (78 + i * 4)); }); });
+      k.ell(50, 68, 34, 30, k.paper());
+      k.ell(50, 68, 24, 20, k.hatch({ hachureAngle: 90, hachureGap: 5 }));
+      k.circle(50, 48, 20, k.paper());
+      k.circle(44, 46, 4, k.ink()); k.circle(56, 46, 4, k.ink()); k.circle(50, 40, 3, k.ink());
+      [[16, 70], [84, 72]].forEach(function (p) { k.line(p[0] - 5, p[1], p[0] + 5, p[1], { strokeWidth: 1 }); k.line(p[0], p[1] - 5, p[0], p[1] + 5, { strokeWidth: 1 }); });
+    },
+    warden: function (k) {
+      k.rect(28, 46, 44, 40, k.hatch({ hachureAngle: 25, hachureGap: 5 }));
+      k.path('M32 46 L32 20 Q50 6 68 20 L68 46 Z', k.paper());
+      k.rect(38, 26, 24, 6, k.ink());
+      [[36, 56], [62, 70], [44, 78]].forEach(function (p) { k.circle(p[0], p[1], 6, k.spot({ fillStyle: 'hachure', hachureGap: 2 })); });
+      k.rect(8, 40, 18, 34, k.paper()); k.line(10, 56, 24, 56);
+      k.rect(76, 24, 18, 14, k.ink()); k.line(85, 38, 85, 90, { strokeWidth: 2.6 });
+      k.ground();
+    },
+    matron: function (k) {
+      k.poly([[50, 4], [66, 30], [34, 30]], k.hatch({ hachureAngle: 70, hachureGap: 3 }));
+      k.line(24, 30, 76, 30, { strokeWidth: 2.4 });
+      k.circle(50, 42, 24, k.paper());
+      k.circle(43, 40, 3.5, k.ink()); k.circle(57, 40, 3.5, k.ink());
+      [[40, 50], [60, 48], [52, 34]].forEach(function (p) { k.circle(p[0], p[1], 3, k.spot()); });
+      k.path('M44 52 Q50 56 56 52');
+      k.path('M32 56 L20 90 L80 90 L68 56 Z', k.hatch({ hachureAngle: -30 }));
+      k.ell(84, 76, 20, 22, k.paper()); k.line(76, 66, 92, 66); k.path('M80 64 Q84 52 90 58', { strokeWidth: 1 });
+      k.ell(84, 80, 12, 8, k.spot({ fillStyle: 'hachure', hachureGap: 2 }));
+    },
+    queen: function (k) {
+      k.path('M50 40 Q20 14 10 34 Q20 48 46 48', k.paper()); k.path('M50 40 Q80 14 90 34 Q80 48 54 48', k.paper());
+      k.ell(50, 70, 26, 38, k.hatch({ hachureAngle: 90, hachureGap: 5 }));
+      [62, 72, 82].forEach(function (y) { k.line(38, y, 62, y, { strokeWidth: 2 }); });
+      k.circle(50, 38, 22, k.paper());
+      eyes(k, 44, 56, 38, 6);
+      k.poly([[38, 26], [40, 14], [46, 22], [50, 10], [54, 22], [60, 14], [62, 26]], k.spot({ strokeWidth: 1.2 }));
+      k.poly([[46, 88], [54, 88], [50, 98]], k.ink());
+    },
+    cairn: function (k) {
+      k.ell(50, 80, 70, 22, k.hatch({ hachureAngle: 10, hachureGap: 6 }));
+      k.ell(50, 60, 52, 24, k.paper());
+      k.ell(50, 42, 36, 20, k.hatch({ hachureAngle: 60, hachureGap: 6 }));
+      k.ell(50, 24, 26, 20, k.paper());
+      k.rect(42, 20, 6, 5, k.spot()); k.rect(53, 20, 6, 5, k.spot());
+      k.ell(14, 82, 14, 10, k.paper()); k.ell(86, 84, 12, 9, k.paper()); k.ell(20, 70, 9, 7, k.paper());
+      k.line(44, 30, 56, 30);
+      k.ground();
+    },
+    caller: function (k) {
+      k.path('M30 30 Q50 0 70 30 L72 50 L28 50 Z', k.hatch({ hachureAngle: -60, hachureGap: 4 }));
+      k.circle(50, 38, 22, k.paper());
+      eyes(k, 44, 56, 37, 5);
+      k.path('M44 46 L56 46 M47 46 L47 50 M50 46 L50 50 M53 46 L53 50');
+      k.path('M30 54 L16 92 L84 92 L70 54 Z', k.hatch({ hachureAngle: 70 }));
+      k.line(14, 30, 14, 92, { strokeWidth: 2.4 }); k.circle(14, 24, 12, k.paper()); k.circle(10, 22, 2.5, k.ink()); k.circle(18, 22, 2.5, k.ink());
+      k.circle(86, 76, 14, k.paper()); k.circle(82, 74, 2.5, k.ink()); k.circle(90, 74, 2.5, k.ink());
     }
   };
 

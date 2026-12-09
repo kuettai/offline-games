@@ -62,6 +62,7 @@ const SECTIONS = [
   { id: 'fightui', t: 30, w: 1, tags: ['fight', 'motion', 'fightfx', 'artifacts', 'gifts', 'herbs', 'druid', 'mage', '320'] },
   { id: 'uifix', t: 22, w: 1, tags: ['fight', 'gifts', 'boss', 'notch', 'paths', 'quests', 'shorttext', 'artifacts', '320'] },
   { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
+  { id: 'foedice', t: 20, w: 1, tags: ['foedice', 'fight', 'magician', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -74,7 +75,7 @@ const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: 
   warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
   320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, druid: /druid|grove|beast|boost|transform|\bowl\b|wyvern/i, tree: /tree|tnode|meta/i,
   threats: /threat/i, perks: /perk|honed/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
-  notch: /notch/i, events: /event/i, shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
+  notch: /notch/i, foedice: /\bfd|foe ?dice|fdice|lancet/i, events: /event/i, shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
 
 const ROOT = path.join(__dirname, '..');
 // Flags: --shards N, --only a,b, --tags a,b, --changed[=base], --verbose, --list; the rest: outDir, shotsDir.
@@ -1945,7 +1946,7 @@ async function worker() {
     check((await meta()).pips === 25 && !/Honed/.test(await p.textContent('#toast')), W + ' px reload: no second refund');
     // The Common tree: Honed under Guard Up, 40 Pips.
     await tapc('#treebtn'); await p.waitForSelector('#tree.on');
-    check(await p.locator('.tnode').count() === 13 && await p.isVisible('.tnode[data-node="honed"]'), W + ' px Common: 13 boxes with Honed');
+    check(await p.locator('.tnode').count() === 14 && await p.isVisible('.tnode[data-node="honed"]') && await p.isVisible('.tnode[data-node="clean"]'), W + ' px Common: 14 boxes with Honed and Clean Hands (v1.78.0)');
     await tapc('.tnode[data-node="honed"]');
     check(/Needs 15 more Pips/.test(await p.textContent('#tsh-buy')) && /Guard Up \u2713/.test(await p.textContent('#tsh-rows')) && /40 Pips/.test(await p.textContent('#tsh-rows')), W + ' px Honed: 40 Pips, needs Guard Up: ' + await p.textContent('#tsh-buy'));
     await tapc('#tsh-close');
@@ -2087,7 +2088,7 @@ async function worker() {
     await tapc('#tr-tabs [data-tab="classes"]');
     const cls5 = await p.$$eval('#tr-cls button', (b) => b.map((x) => x.dataset.tab));
     const cn = cn0.concat([await tabN('#tr-cls [data-tab="warrior"]'), await tabN('#tr-cls [data-tab="archer"]')]);
-    check(cn.join() === '3/13*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid magician', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife, v1.63.0 Trail Luck, v1.74.0 Honed: Common 3/13 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
+    check(cn.join() === '3/14*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid magician', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife, v1.63.0 Trail Luck, v1.74.0 Honed, v1.77.0 Clean Hands: Common 3/14 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
     const clip5 = await p.$$eval('#tr-cls button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip5.length === 0, W + ' px tree: no class name is cut off' + (clip5.length ? ': ' + clip5 : ''));
     await tapc('#tr-tabs [data-tab="common"]');
@@ -3920,6 +3921,92 @@ async function worker() {
       check(pk.every((x) => x.inside && !x.cut) && await sw() <= W, tag + ' Mage hints fit');
     }
     await cx.close().catch(() => {});
+  }
+  });
+  sec('foedice', async (SEC_W) => {
+  // ---- foe dice (curse and summon dice) at 390 and 320: the On you strip, the tip, clear by tap-tap and by drag, a chip,
+  // end-of-turn ticks (Vesicle -1 health, Leech heals), the intent, a reload keeps them, the Magician sends a hand die ----
+  const FDSHOTS = process.env.FDSHOTS || '';
+  if (FDSHOTS) fs.mkdirSync(FDSHOTS, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (FDSHOTS && W === 390) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(FDSHOTS, name + '-' + W + '.png') }); } };
+    const set = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); };
+    const GS = () => p.evaluate(() => window.__dice.get());
+    const tiles = () => p.$$eval('#fdice .fdie', (b) => b.map((x) => x.querySelector('b').textContent + (x.classList.contains('summon') ? 's' : 'c')).join(' '));
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 3, wonA: 5, wonM: 5, wonG: 5, wonD: 5 })); });
+    await p.goto(GAME);
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    check(await p.isHidden('#fdwrap'), W + ' px no foe dice: no strip');
+    const witch = `const f = s.fight; f.foe = 'moth'; f.step = 0; f.stun = false; f.burn = 0; f.block = f.guard = 0; f.traits = []; f.hp = f.max = f.turnHp = 37; f.hp = 25; f.fdLv = 3; s.hp = 18; s.maxHp = 30; f.pBlock = 0; f.uses = {};
+      f.fd = [{ id: 'ves', v: 3, c: 4 }, { id: 'frost', v: 4, c: 6 }, { id: 'leech', v: 3, c: 4 }]; f.dice = [{ v: 5, on: -1, frost: 1 }, { v: 5, on: -1 }, { v: 1, on: -1 }, { v: 2, on: -1 }];`;
+    await set(witch);
+    check(await p.isVisible('#fdwrap') && await tiles() === '3c 4c 3s' && (await p.textContent('#fdice small')) === 'On you', W + ' px the On you strip: ' + await tiles());
+    check(/Dust \d+ \+ Vesicle/.test(await p.textContent('#intent-t')), W + ' px the intent names the foe die: ' + await p.textContent('#intent-t'));
+    check((await p.getAttribute('#fdice [data-fd="0"]', 'aria-label')).startsWith('Vesicle 3, a curse die.'), W + ' px a tile reads its name, number and kind');
+    check(await sw() <= W, W + ' px the strip fits (' + await sw() + ')');
+    await shot('fd-start');
+    await tapc('#fdice [data-fd="0"]');
+    check(await p.isVisible('#fd-tip') && /Vesicle 3/.test(await p.textContent('#fd-tip h3')) && /Curse die/.test(await p.textContent('#fd-tip')) && /Pox Moth.s Dust/.test(await p.textContent('#fd-tip')), W + ' px tap: the tip (' + (await p.textContent('#fd-tip h3')) + ')');
+    await shot('fd-tip');
+    await tapc('#fdice [data-fd="2"]');
+    check(/Summon die/.test(await p.textContent('#fd-tip')) && /heals the foe/.test(await p.textContent('#fd-tip')), W + ' px a summon tip');
+    await tapc('#fdice [data-fd="2"]');
+    check(await p.isHidden('#fd-tip'), W + ' px tap again: the tip closes');
+    // Tap a 5, then Hoarfrost 4: gone, and the frosted die is back up.
+    await tapc('#tray .die[data-d="1"]');
+    check((await p.getAttribute('#fdice [data-fd="1"]', 'class')).includes('can'), W + ' px a lifted die lights the foe dice');
+    await tapc('#fdice [data-fd="1"]');
+    let st = await GS();
+    check(st.fight.fd.length === 2 && st.fight.fd.every((o) => o.id !== 'frost') && st.fight.dice[0].v === 6 && /Hoarfrost is gone/.test(await p.textContent('#msg')), W + ' px tap-tap clears Hoarfrost, the 6 is back: ' + await tiles());
+    // The 1 on Vesicle 3: it drops to 2 (by drag at 390, tap-tap at 320).
+    if (W === 390) {
+      const a = await p.locator('#tray .die[data-d="2"]').boundingBox(), b = await p.locator('#fdice [data-fd="0"]').boundingBox();
+      await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
+      await p.mouse.move(a.x + 30, a.y - 20, { steps: 4 }); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 34, { steps: 6 }); await p.mouse.up();
+    } else { await tapc('#tray .die[data-d="2"]'); await tapc('#fdice [data-fd="0"]'); }
+    st = await GS();
+    check(st.fight.fd[0].v === 2 && st.fight.dice[2].on === 101 && /Vesicle 3, your 1: it drops to 2/.test(await p.textContent('#msg')), W + ' px a 1 on Vesicle 3 chips it to 2 (' + (W === 390 ? 'drag' : 'tap-tap') + ')');
+    // A reload keeps them (the save).
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on');
+    check(await tiles() === '2c 3s', W + ' px reload keeps the foe dice: ' + await tiles());
+    // End turn: Vesicle -1 health, the Leech heals the Witch 3.
+    const hp0 = (await GS()).hp;
+    await tapc('#end');
+    st = await GS();
+    const m = await p.textContent('#msg');
+    check(/Vesicle: \u22121 health/.test(m) && /Leech: Pox Moth heals/.test(m) && st.hp <= hp0 - 1, W + ' px end of turn: the ticks (' + m.slice(0, 90) + ')');
+    check(st.fight.fd.some((o) => o.id === 'ves') && st.fight.fd.some((o) => o.id === 'leech'), W + ' px they stay after the tick');
+    // New foes have their own portraits; an elite with Revive and Fester; a new boss with a Skull Pup.
+    await set(`const f = s.fight; f.foe = 'matron'; f.elite = true; f.step = 3; f.traits = []; f.fd = [{ id: 'ves', v: 2, c: 4 }]; f.fdGone = [{ id: 'leech', v: 3 }];`);
+    check(/^Next: Revive \d \+ back: Leech/.test(await p.textContent('#intent-t')) && await p.locator('#foe-art path').count() > 5 && (await p.textContent('#foe-name')) === 'Pox Matron', W + ' px Pox Matron (elite): Revive is shown: ' + await p.textContent('#intent-t'));
+    await shot('fd-elite');
+    await tapc('#end');
+    st = await GS();
+    check(st.fight.fd.some((o) => o.id === 'leech' && o.rev) && /brings back the Leech 3/.test(await p.textContent('#msg')), W + ' px Revive brings the Leech back');
+    await set(`const f = s.fight; f.foe = 'caller'; f.elite = false; f.step = 1; f.traits = []; f.fd = [{ id: 'pup', v: 3, c: 4 }, { id: 'splint', v: 4, c: 6 }]; f.hp = f.max = f.turnHp = 120;`);
+    check((await p.textContent('#foe-name')) === 'Grave Caller' && await tiles() === '3s 4c', W + ' px Grave Caller (boss) with a Skull Pup');
+    await shot('fd-boss');
+    // The Magician: tap a foe die, then a hand die; it leaves the hand (4 dice play).
+    await p.goto(GAME); await p.waitForSelector('#cover.on, #pz-cover');
+    await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R3K-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    await set(`const f = s.fight; f.foe = 'knight'; f.step = 1; f.traits = []; f.block = f.guard = 0; f.hp = f.max = f.turnHp = 60; f.fdLv = 3; f.fd = [{ id: 'rust', v: 6, c: 10 }]; f.dice = [8, 8, 3, 5, 1].map((v) => ({ v, on: -1 })); f.hn = 0; f.hrr = 3;`);
+    check(await tiles() === '6c' && await p.isVisible('#hand'), W + ' px Magician: the strip over the hand');
+    await tapc('#fdice [data-fd="0"]');
+    check(/tap a hand die/.test(await p.textContent('#msg')), W + ' px Magician: pick the foe die first');
+    await tapc('#hand-dice .kdie[data-kd="0"]');
+    st = await GS();
+    check(st.fight.fd.length === 0 && st.fight.dice[0].stuck === 'foe' && /^Pair|^High/.test(await p.textContent('#hand-pv')), W + ' px Magician: the 8 clears Rust Flake and leaves the hand (' + await p.textContent('#hand-pv') + ')');
+    check(await sw() <= W, W + ' px Magician fight fits');
+    await cx.close();
   }
   });
   sec('offline', async () => { await main('offline');

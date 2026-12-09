@@ -211,6 +211,7 @@
       <symbol id="i-art-steady" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 3v3M9 13l2 2 4-4"/></symbol>
       <symbol id="i-art-coal" viewBox="0 0 24 24"><path d="M5 17l3-6 5-2 5 3 1 5-5 3H8z"/><path d="M10 9c0-2 1-3 2-5 1 2 2 3 1 5"/></symbol>
       <symbol id="i-art-bell" viewBox="0 0 24 24"><path d="M6 17c1-2 1-4 1-7a5 5 0 0 1 10 0c0 3 0 5 1 7z"/><path d="M10 20h4M12 3v2M3 8l2 1M21 8l-2 1"/></symbol>
+      <symbol id="i-art-lancet" viewBox="0 0 24 24"><path d="M4 20l9-9M13 11l3-7 4 4-7 3zM7 14l3 3"/></symbol>
       <symbol id="i-art-knot" viewBox="0 0 24 24"><path d="M4 12c4-6 8 6 12 0s4 6 4 6M4 12c0 4 4 6 8 0s8-4 8-4"/></symbol>
       <symbol id="i-art-wedge" viewBox="0 0 24 24"><path d="M4 19 20 6v13z"/><path d="M9 19l5-5"/></symbol>
       <symbol id="i-art-breaker" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="10" rx="2"/><path d="M13 5l-3 7h4l-3 7"/></symbol>
@@ -327,6 +328,8 @@
       </div>
       <div class="gear" id="gear" aria-label="Your gear"></div>
       <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
+      <!-- Foe dice: curse and summon dice on you (drop or tap a die on one to clear it); tap one for its tip. -->
+      <div class="fdwrap" id="fdwrap" hidden><div class="fd-tip" id="fd-tip" role="note" hidden></div><div class="foedice" id="fdice" role="group" aria-label="Foe dice on you"></div></div>
       <!-- v1.70.0 the Magician: the hand you are making (5 d10: tap to keep), its preview, Re-roll / Magic / Play hand. -->
       <div class="khand" id="hand" hidden>
         <div class="khead"><b id="hand-n">Hand 1 of 2</b><span id="hand-rr"></span></div>
@@ -592,6 +595,24 @@
         </table>
         <p class="muted" id="howto-map"><b>The map</b>. Each floor has its own map, made by the code. The start fight is at the bottom, the boss at the top, and 4 rows of 2 or 3 rooms are in between. The lines show where you can go: up one row, to the room ahead or one to the side. Ways split and meet again, and every way up is 6 rooms. Pick a way, not just a room: a camp before the boss, a chest when you have a key, an elite when you are strong.</p>
         <p class="muted" id="howto-events"><b>Events</b> (v1.47.0). A <b>?</b> room is an event: a short scene and 2 or 3 choices, no fight. Floor 1 has 1, floors 2 and 3 have 1 or 2. Most choices trade something (gold, a card, a worse start to your next fight) for something else (a key, a die, a + card, max health). Some just let you walk on. An event counts as a room, not a fight, for the boss door. You meet each event at most once a run. The Cold Forge cuts a notch into a card for a fifth of your health.
+        <p class="muted" id="howto-fdice"><b>Foe dice</b> (level 2+). Some foe moves put a <b>foe die</b> in the <b>On you</b> row above your dice. A <b>curse die</b> (grey, hatched) hurts you while it stays. A <b>summon die</b> (red, a face) is a small foe that acts for the foe. Drag or tap one of your dice onto it: your die &ge; its number clears it; a lower die takes its number down by your die (Vesicle 3, put a 1: now 2). The die is used up. Foe dice never re-roll, 3 at most (one more puts +1 on the lowest), and all go when the fight ends. Tap one to see what it does. A die you put on one gives no Fury, Grudge or Grove pips. They are scaled to your dice: smaller for the Mage, bigger for the Magician. The Magician: tap a foe die, then a hand die; that die leaves the hand, so the hand plays 4 dice. Only <b>new foes</b> bring them (the old foes are as before): from level 2 some fights and elites are new foes (Frost Wisp, Rust Beetle, Web Weaver, Pox Moth, Frost Weaver; level 3+: Bone Picker, Marsh Hag, Burrow Herald, Rust Warden, Pox Matron; level 4+: Mire Blob), and from level 3 a floor&rsquo;s boss can be its new boss (Wasp Queen, Cairn Mother, Grave Caller). Some elites and bosses <b>Revive</b>: a small guard or hit that also brings back the last summon die you cleared (once each; the preview says so). The Pox Matron&rsquo;s <b>Fester</b> puts +1 on each curse die. Counters: the <b>Lancet</b> artifact (once a turn, a die on a foe die counts 2 more), the Common tree box <b>Clean Hands</b> (foe dice come in 1 lower, the first curse die of each fight does not come, and each clear blocks 3), and the Catch Knot (stops the first curse die of a fight; not a boss&rsquo;s with Bitter Crown). The level 5 threat <b>Foe Dice</b> starts each fight with a curse die and makes summons 1 higher.</p>
+        <table class="utable" aria-label="Foe dice">
+          <thead><tr><th>Foe die</th><th>Kind</th><th>From</th><th>While it stays</th></tr></thead>
+          <tbody>
+            <tr><th>Vesicle</th><td>Curse d4</td><td>Pox Moth, Pox Matron</td><td>End of turn: &minus;1 health.</td></tr>
+            <tr><th>Hoarfrost</th><td>Curse d6</td><td>Frost Wisp, Frost Weaver</td><td>Your highest die is &minus;1.</td></tr>
+            <tr><th>Rust Flake</th><td>Curse d6</td><td>Rust Beetle, Rust Warden</td><td>Your block is &minus;2 a turn, from all cards together.</td></tr>
+            <tr><th>Cobweb</th><td>Curse d6</td><td>Web Weaver, Frost Weaver</td><td>You roll 1 die fewer.</td></tr>
+            <tr><th>Ooze</th><td>Curse d4</td><td>Mire Blob (level 4+)</td><td>Your cards block 1 less. End of turn: it splits in two (round up) if there is room.</td></tr>
+            <tr><th>Stone Weight</th><td>Curse d8</td><td>Rust Warden, Cairn Mother</td><td>Your hits deal 1 less. Clears only with 2 dice or more: the first only chips it.</td></tr>
+            <tr><th>Bone Splinter</th><td>Curse d6</td><td>Bone Picker, Grave Caller</td><td>One card is frozen each turn. Any die clears it, but you roll 1 die fewer next turn.</td></tr>
+            <tr><th>Leech</th><td>Summon d4</td><td>Marsh Hag, Pox Matron</td><td>End of turn: heals the foe its number.</td></tr>
+            <tr><th>Skull Pup</th><td>Summon d4</td><td>Grave Caller</td><td>End of turn: grows +1. At 6 it bites for 3 (block soaks) and goes back to 1.</td></tr>
+            <tr><th>Hatchling</th><td>Summon d4</td><td>Wasp Queen, Burrow Herald</td><td>End of turn: hits you 1 (block soaks).</td></tr>
+            <tr><th>Gravel Imp</th><td>Summon d6</td><td>Cairn Mother</td><td>The foe gets Guard +2 at its move.</td></tr>
+            <tr><th>Goblin Bugler</th><td>Summon d4</td><td>Burrow Herald</td><td>End of turn: calls one more summon.</td></tr>
+          </tbody>
+        </table>
         <p class="muted tylegend" id="howto-types"><b>Card types.</b> A thin colour line down the left of each card, and a small mark after its name, say what it does:
           <span class="tyl"><span class="tym"><i class="ty-atk"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-atk"/></svg></i></span>Attack</span> (orange, a spike: damage, burn),
           <span class="tyl"><span class="tym"><i class="ty-def"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-ty-def"/></svg></i></span>Defense</span> (blue, a shield: block, dodge, heal, slow the foe),
