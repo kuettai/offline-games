@@ -206,7 +206,7 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .dd-float.heal { color: var(--ok); }
 
 /* Floor map */
-.fmap { width: 100%; max-height: 46vh; height: auto; display: block; margin: 6px 0; color: var(--fg); }
+.fmap { width: 100%; max-height: 60vh; height: auto; display: block; margin: 6px 0; color: var(--fg); }
 .fmap .edge { stroke: var(--line); stroke-width: 2; fill: none; stroke-dasharray: 2 5; stroke-linecap: round; }
 .fmap .edge.done { stroke: var(--fg); stroke-dasharray: none; stroke-width: 2.5; }
 .fmap .edge.next { stroke: var(--pencil); stroke-dasharray: none; stroke-width: 2.5; }
@@ -317,6 +317,8 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .pick span { font-size: .88rem; color: var(--muted); }
 .pick .kind { position: absolute; top: 6px; right: 10px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .pick.poor { opacity: .55; border-style: dashed; }
+.evlines .pick:not(.typed) { grid-template-columns: 1fr; min-height: 56px; }   /* v1.47.0 event choices: no icon */
+#ev-scene { font-family: var(--font); max-width: 34ch; margin: 4px auto 0; }
 .pick[aria-pressed="true"] { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 9px 11px; }
 .pick[aria-pressed="true"]::after { content: ""; position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--pencil);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 16px; background-position: center; background-repeat: no-repeat; }

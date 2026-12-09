@@ -311,10 +311,37 @@ function pickRoom(s) {
   const m = D.mapOf(s), ch = D.choices(s);
   const low = s.hp < s.maxHp * 0.5, strong = s.hp >= s.maxHp * 0.7;
   const rank = (n) => (s.botGlass && m.types[n] === 'chest' ? 50 : 0) +
-    ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2 })[m.types[n]];
+    ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2, event: low ? 1.2 : 1.8 })[m.types[n]];
+  // v1.47.0: 6 rows, so the look-ahead goes one row deeper (x0.5, x0.25, x0.125, x0.0625).
   const ahead = (n, w) => (n === m.boss ? 0 : Math.min(...D.next(m, n).map((x) => w * rank(x) + ahead(x, w / 2))));
   const score = (n) => rank(n) + ahead(n, 0.5);
   return ch.slice().sort((a, b) => score(a) - score(b) || a - b)[0];
+}
+// v1.47.0 event rooms: a safe line when health is low (under half), else the line that gains. Returns a line index.
+// Card steps: the card that did least a fight (the Mage: the last one shown), never the weapon (D.eventLines skips it).
+function pickEvent(s) {
+  const lines = D.eventLines(s), ok = (i) => lines[i] && !lines[i].why, id = s.ev.id, hp = s.hp / s.maxHp, low = hp < 0.5;
+  if (s.ev.step) {
+    const cards = lines.map((l, i) => [l, i]).filter((x) => x[0].card != null);
+    if (!cards.length) return lines.length - 1;
+    const v = (c) => { const t = tally(s.gear[c]); return t.fights ? t.gain / t.fights : 99; };
+    let best = cards[cards.length - 1];
+    if (s.cls !== 'mage') cards.forEach((x) => { if (v(x[0].card) < v(best[0].card)) best = x; });
+    if (s.ev.step === 'swap') { const plain = cards.filter((x) => !s.gear[x[0].card].up); if (plain.length) best = plain[0]; }
+    return best[1];
+  }
+  const first = (...is) => is.find(ok);
+  if (id === 'bones') return first(low ? 1 : 0, 1);
+  if (id === 'shrine') return first(low ? 1 : 0, 1);
+  if (id === 'goblin') return first(s.keys > 0 && !low ? 1 : 0, 0);
+  if (id === 'bridge') return first(hp >= 0.6 ? 0 : 1, 1);
+  if (id === 'mush') return first(0, 1);
+  if (id === 'climber') return first(low ? 1 : 0, 1);
+  if (id === 'mirror') return first(1);
+  if (id === 'toll') return first(0, hp >= 0.7 ? 2 : 1, 2);
+  if (id === 'forge') return first(hp >= 0.6 && s.botNoNotch !== s.floor + ':' + s.at ? 0 : 1, 1);   // Cold Forge: a notch when healthy (botNoNotch: none fitted)
+  if (id === 'echo') return first(s.gear.length >= 4 && !low ? 0 : 1, 1, 2);
+  return lines.findIndex((l) => !l.why);
 }
 
 // The card to drop for a new gear pick (full gear), or -1: the one that did least a fight, below D_SWAP; never the
@@ -411,6 +438,10 @@ function drive(s, out, upTo) {
     else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
     else if (s.phase === 'notch') botNotch(s);
     else if (s.phase === 'gift') D.takeGift(s, pickGift(s));   // v1.63.0 Trail Gifts
+    else if (s.phase === 'event') {   // v1.47.0 event rooms
+      if (D.eventPick(s, pickEvent(s)) === false) D.eventPick(s, D.eventLines(s).findIndex((l) => !l.why));
+      if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; });
+    }
     else {
       const i = pickOffer(s);
       if (s.phase === 'rest') { camps++; if (i >= 0 && s.offer[i].t === 'rest') rests++; }   // v1.35.0: how often camp sleep is picked
@@ -482,7 +513,7 @@ function simDone(out) {
 }
 function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w, meta)); }
 
-module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift };
+module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift, pickEvent };
 if (require.main === module) {
   // v1.38.1: level and weapon take lists (0,3,5 and S,AS,MO): one table row each, run on --jobs worker threads
   // (default 6; tools/dice-par.js, same numbers as one thread). One level and one weapon print the JSON as before.

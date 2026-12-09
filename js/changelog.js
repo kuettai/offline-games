@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.63.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.64.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.64.0', date: '2026-12-09', items: [
+      'Pip Climb maps have 6 rows now: every way up is 6 rooms. The boss wants 3, 4, 4 fights won.',
+      'Pip Climb event rooms (?): a short scene and a choice. 10 events, 1 or 2 a floor.',
+      'Pip Climb events: Bone Dice Game, Mossy Shrine, Netted Goblin, Rope Bridge, Blue Toadstools, Fallen Climber.',
+      'Pip Climb events: Still Pool, Toll Gate, Cold Forge (a notch for a fifth of your health), Shouting Cave.',
+      'Pip Climb (issue #12): map rooms sit a little off the grid. A win gives +1 max health (was +2).'
+    ] },
     { version: 'v1.63.0', date: '2026-12-09', items: [
       'Pip Climb Trail Gifts: buy Trail Luck (Common tree). Floors 2 and 3 start with a pick of 3 gifts.',
       'Pip Climb: one gift is safe, one strong with a downside, one safe or odd. Each lasts the run.',

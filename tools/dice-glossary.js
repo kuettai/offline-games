@@ -220,6 +220,14 @@ section('traits', 'Foe guard and traits', '<p class="note">Guard: the block a fo
   table(['Level', 'Fight', 'Elite', 'Boss (+ its boss trait)'], [0, 1, 2, 3, 4, 5].map((lv) => [String(lv), nTr(D.TRAIT_N.fight[lv]), nTr(D.TRAIT_N.elite[lv]), nTr(D.TRAIT_N.boss[lv])])) +
   table(['Trait', 'Floor', 'On', 'Does'], D.TRAIT_IDS.map((id) => { const x = D.TRAITS[id]; return [esc(x.name), String(x.stage), x.boss ? 'Bosses' : 'Any foe', esc(x.text)]; })));
 
+// ---- Event rooms (v1.47.0) ----
+{
+  const s = D.newRun('RSN-00000');
+  section('events', 'Event rooms', '<p class="note">A ? room on the map: a short scene and 2 or 3 choices, no fight. Floor 1 has 1, floors 2 and 3 have 1 or 2 (rows 2\u20134). ' +
+    'Each event at most once a run. It counts as a room (like a chest or camp), not a battle for the boss door. \u201cNext fight\u201d means your next battle of any kind.</p>' +
+    table(['Event', 'Choices'], D.eventIds().map((id) => { const e = D.EVENTS[id]; s.phase = 'event'; s.ev = { id, step: '' }; return [esc(e.name), esc(D.eventLines(s).map((l) => l.say + (l.sub ? ' (' + l.sub + ')' : '')).join(' \u00b7 '))]; })));
+}
+
 // ---- Danger levels ----
 section('levels', 'Danger levels', '<p class="note">Each level keeps the rules before it and adds its own: the levels add up (All in effect). ' +
   'Re-rolls: at most ' + D.MAX_REROLLS + ' a fight. ' + D.START_DICE + ' dice at every level.</p>' +
@@ -228,7 +236,7 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
   '<h3>Fixed numbers</h3>' + table(['What', 'Rule'], [
     ['Elite', 'Health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT + '; level 4+: hits +' + D.L4_ELITE_HIT + ' more (+' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ') and one more elite a floor'],
     ['Boss, level 5', 'Gets up once more with ' + D.PHASE2.hp * 4 + '/4 of its health; its hits +' + D.PHASE2.rage],
-    ['Boss door', 'Opens after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3 (the start fight and elites count)'],
+    ['Boss door', 'Opens after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3 (the start fight and elites count; events do not)'],
     ['Reward picks, level 3+', 'The first ' + D.REWARD_PICKS + ' of the 3 the code makes (fights, elites, chests, bosses; camps keep theirs)'],
     ['Camp heal', Math.round(D.CAMP_HEAL[0] * 100) + '% of max health; level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%'],
     // v1.35.0 (issue #3) healing
@@ -237,7 +245,7 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
     ['Elite won', 'Heals ' + D.ELITE_HEAL[0] + '; level 3+: ' + D.ELITE_HEAL[1]],
     ['Battle won', 'Max health +' + D.WIN_HP + ', not healed (v1.35.0; a fight heals nothing)'],
     ['Hot meal', 'Heals ' + D.MEAL],
-    ['Foe health', 'Floor \u00d7' + D.HP_MUL.join(' / ') + '; level 1+: \u00d71.2 more']
+    ['Foe health', 'Floor \u00d7' + D.HP_MUL.join(' / ') + '; a boss \u00d7' + D.BOSS_HP + ' more; level 1+: \u00d71.2 more']
   ]));
 
 // ---- Hero tree, Pips, threats (v1.29.0, games/dice/dice-meta.js) ----

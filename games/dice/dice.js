@@ -34,18 +34,19 @@
   D.DUAL_BLK = 1;         // v1.39.0 (#10): Dual Swords+ block on a 1-3 (was 2; the Heavy Hilt curse is gone)
   // v1.35.0 (issue #3): healing between battles. A boss won heals you to this share of max health, an elite won heals
   // this much ([level 0-2, level 3+]); the old new-floor heal (a third of what you lost) is gone. Normal fights heal
-  // nothing (only the +2 max health a battle won, D.WIN_HP). Herbs is a potion, not a card: HERB.uses a floor
+  // nothing (only the max health a battle won, D.WIN_HP). Herbs is a potion, not a card: HERB.uses a floor
   // (Herbs+: HERB.up), filled again at each new floor; a use heals HERB.heal (+1: the Mage's Herbal box).
   D.BOSS_HEAL = [1, 0.8];
   D.ELITE_HEAL = [10, 7];
   D.HERB = { uses: 2, up: 3, heal: 5 };
-  D.WIN_HP = 2;           // max health up per battle won
+  D.WIN_HP = 1;           // max health up per battle won. v1.47.0: 1 (was 2): 6 rows mean about 3 more battles a run
   D.WIN_HEAL = 0;         // v1.35.0 (issue #3: "normal fights heal nothing"): was 2 (the max health added was healed too)
   // Foe health x HP_MUL and every hit + HIT_ADD, per floor (tuned with tools/dice-sim.js:
   // floor 1 ~95% cleared, runs won ~35%).
-  D.HP_MUL = [1.15, 1.2, 1.2];
+  D.HP_MUL = [1.15, 1.2, 1.3];   // v1.47.0: floor 3 x1.3 (was 1.2)
   D.HIT_ADD = [1, 1, 2];
   D.ELITE_HP = 1.5;       // an elite: x1.5 health, hits +2
+  D.BOSS_HP = 1.1;        // v1.47.0: a boss has x1.1 health on top (6 rows: more battles, more rewards before it)
   D.ELITE_HIT = 2;
   D.L4_ELITE_HIT = 2;     // level 4+: elites hit this much more
   D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 5: a boss gets up once more
@@ -1036,18 +1037,21 @@
   }
 
   // ---- floor map ----
-  // v1.40.0: a branching map on every floor, from the seed (Slay the Spire style). Always 5 rows:
-  // row 0 the start (1 room, a fight), rows 1-3 have 2 or 3 rooms each, row 4 the boss (1 room).
-  // Every way up is 5 rooms. Room ids go row by row, left to right: 0 is the start, the boss the last.
-  // Links: the start to every row 1 room, every row 3 room to the boss. Between middle rows each room
+  // v1.40.0: a branching map on every floor, from the seed (Slay the Spire style). v1.47.0: always 6 rows:
+  // row 0 the start (1 room, a fight), rows 1-4 have 2 or 3 rooms each, row 5 the boss (1 room).
+  // Every way up is 6 rooms. Room ids go row by row, left to right: 0 is the start, the boss the last.
+  // Links: the start to every row 1 room, every row 4 room to the boss. Between middle rows each room
   // links to 1 or 2 rooms of the next row, straight ahead or one step to the side (by drawn place,
-  // rows centred), lines never cross, every room has a way in: 243 shapes. A shape whose middle rows
-  // fall into two lanes that never meet is drawn again (185 shapes are left).
-  D.MAP_V = 2;              // s.mapV: the map a save was made on (none: the v1.39 diamond)
-  D.MAP_W = 300;            // the map's drawing box (index.html viewBox 0 0 300 340)
-  D.ROW_Y = [300, 235, 165, 95, 30];
+  // rows centred), lines never cross, every room has a way in. A shape whose middle rows fall into
+  // two lanes that never meet is drawn again (D.oneLane).
+  D.MAP_V = 3;              // s.mapV: the map a save was made on (none: the v1.39 diamond; 2: the v1.40 5-row map)
+  D.MAP_W = 300;            // the map's drawing box (index.html viewBox 0 0 300 400)
+  D.MAP_H = 400;
+  D.ROW_Y = [360, 295, 230, 165, 97, 30];
+  D.MID = [1, 2, 3, 4];     // the middle rows (2 or 3 rooms each)
   D.ROW_GAP = { 1: 0, 2: 130, 3: 95 };   // room spacing in a row of 1, 2, 3 rooms
-  D.MAP_BATTLES = 3;        // some way up has this many battles (floorMap)
+  D.MAP_BATTLES = 4;        // some way up has this many battles (floorMap)
+  D.MAP_JITTER = 5;         // v1.47.0 (issue #12): a room's seeded offset from its grid place, -5..5 on x and y
   // Every legal link set from a row of x rooms to a row of y rooms: [[i, j], ...] (i in the row below).
   function linkSets(x, y) {
     var px = function (i, k) { return i - (k - 1) / 2; }, cand = [], out = [];
@@ -1063,37 +1067,45 @@
     return out;
   }
   D.LINKS = { 22: linkSets(2, 2), 23: linkSets(2, 3), 32: linkSets(3, 2), 33: linkSets(3, 3) };   // 3, 3, 5, 10
-  // True if rows 1-3 are one piece: no two lanes that never meet.
+  // True if the middle rows (1-4) are one piece: no two lanes that never meet.
   function oneLane(rows, edges) {
-    var mid = rows[1].concat(rows[2], rows[3]), up = {};
+    var mid = [].concat.apply([], D.MID.map(function (k) { return rows[k]; })), up = {};
     mid.forEach(function (n) { up[n] = n; });
     var f = function (n) { while (up[n] !== n) n = up[n]; return n; };
     edges.forEach(function (e) { if (up[e[0]] != null && up[e[1]] != null) up[f(e[0])] = f(e[1]); });
     return mid.every(function (n) { return f(n) === f(mid[0]); });
   }
   D.oneLane = oneLane;
-  // { rows: [[ids]] x5, edges: [[from, to]], boss: id, pos: [[x, y]] by id }. Same seed and floor, same shape.
+  // { rows: [[ids]] x6, edges: [[from, to]], boss: id, pos: [[x, y]] by id }. Same seed and floor, same shape.
   D.floorShape = function (seed, floor) {
-    var r = stream(mix(seed, 15, floor)), rows, edges;
+    var r = stream(mix(seed, 15, floor)), rows, edges, B = D.ROW_Y.length - 1;
     for (var tries = 0; tries < 60; tries++) {
-      var size = [1, r() < 0.5 ? 2 : 3, r() < 0.5 ? 2 : 3, r() < 0.5 ? 2 : 3, 1], id = 0, last = tries === 59;
-      if (last) size = [1, 2, 3, 2, 1];   // shortcut: never seen (a split 60 times running); the old diamond
+      var size = [1], id = 0, last = tries === 59;
+      D.MID.forEach(function () { size.push(r() < 0.5 ? 2 : 3); });
+      size.push(1);
+      if (last) size = [1, 2, 3, 3, 2, 1];   // shortcut: never seen (a split 60 times running); a plain diamond
       rows = size.map(function (k) { var row = []; for (var i = 0; i < k; i++) row.push(id++); return row; });
       edges = [];
       rows[1].forEach(function (n) { edges.push([0, n]); });
-      for (var row = 1; row <= 2; row++) {
+      for (var row = 1; row < B - 1; row++) {
         var sets = D.LINKS[size[row] * 10 + size[row + 1]], set = last ? sets[sets.length - 1] : sets[Math.floor(r() * sets.length)];
         set.forEach(function (l) { edges.push([rows[row][l[0]], rows[row + 1][l[1]]]); });
       }
-      rows[3].forEach(function (n) { edges.push([n, rows[4][0]]); });
+      rows[B - 1].forEach(function (n) { edges.push([n, rows[B][0]]); });
       if (oneLane(rows, edges)) break;
     }
     edges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
     var pos = [];
+    // v1.47.0 (issue #12): each room sits a seeded -5..5 off its grid place on x and y (its own stream 18, so the
+    // shape draw above is unchanged), so the map looks less like a grid. Rooms stay 55+ apart; tap boxes do not overlap.
+    var jr = stream(mix(seed, 18, floor)), J = D.MAP_JITTER;
     rows.forEach(function (ids, k) {
-      ids.forEach(function (n, i) { pos[n] = [D.MAP_W / 2 + (i - (ids.length - 1) / 2) * D.ROW_GAP[ids.length], D.ROW_Y[k]]; });
+      ids.forEach(function (n, i) {
+        var dx = Math.floor(jr() * (2 * J + 1)) - J, dy = Math.floor(jr() * (2 * J + 1)) - J;
+        pos[n] = [D.MAP_W / 2 + (i - (ids.length - 1) / 2) * D.ROW_GAP[ids.length] + dx, D.ROW_Y[k] + dy];
+      });
     });
-    return { rows: rows, edges: edges, boss: rows[4][0], pos: pos };
+    return { rows: rows, edges: edges, boss: rows[B][0], pos: pos };
   };
   // The rooms a link leads to from room `node` of map m (a floorMap or floorShape).
   D.next = function (m, node) {
@@ -1105,9 +1117,11 @@
   };
 
   // { rows, edges, boss, pos (floorShape), types, foes (foe id or null), starts (foe offsets), keys (a foe carries a key) }, by room id.
-  // Types: fight, elite (one a floor, in row 2 or 3), chest (needs a key), rest, boss.
+  // Types: fight, elite (one a floor, in rows 2-4), chest (needs a key), rest, event (v1.47.0), boss.
+  // v1.47.0 rows: row 1 fight or chest; rows 2-3 fight, chest or camp (1 camp at most); row 4 at least one camp;
+  // a fight in every middle row. Then the events (D.eventRooms, their own stream), then the elite.
   D.floorMap = function (seed, floor, level, road) {
-    var sh = D.floorShape(seed, floor), N = sh.boss + 1;
+    var sh = D.floorShape(seed, floor), N = sh.boss + 1, top = D.MID[D.MID.length - 1];
     var r = stream(mix(seed, 1, floor)), types = [], foes = [], starts = [], keys = [];
     function pickType(row) {
       var x = r();
@@ -1115,28 +1129,31 @@
       return x < 0.5 ? 'fight' : x < 0.75 ? 'chest' : 'rest';
     }
     // v1.40.0: drawn again until some way up has D.MAP_BATTLES battles (the start fight counts), so the
-    // boss door (D.GATE, 3 at most) always fits. A fixed number, not D.GATE: the map never moves with the door.
+    // boss door (D.GATE, 4 at most) always fits. A fixed number, not D.GATE: the map never moves with the door.
     for (var pass = 0; pass < 20; pass++) {
       types = ['fight'];
-      for (var row = 1; row <= 3; row++) {
-        var ids = sh.rows[row];
+      D.MID.forEach(function (row) {
+        var ids = sh.rows[row], t;
         for (var tries = 0; tries < 50; tries++) {
-          var t = ids.map(function () { return pickType(row); });
+          t = ids.map(function () { return pickType(row); });
           var fights = t.filter(function (x) { return x === 'fight'; }).length;
           var rests = t.filter(function (x) { return x === 'rest'; }).length;
           if (fights < 1) continue;
-          if (row === 2 && rests > 1) continue;
-          if (row === 3 && rests < 1) continue;
+          if (row < top && rests > 1) continue;
+          if (row === top && rests < 1) continue;
           break;
         }
-        if (tries === 50) t = ids.map(function (_, i) { return i === 0 ? 'fight' : row === 3 ? 'rest' : 'chest'; });
+        if (tries === 50) t = ids.map(function (_, i) { return i === 0 ? 'fight' : row === top ? 'rest' : 'chest'; });
         ids.forEach(function (id, i) { types[id] = t[i]; });
-      }
+      });
       types[sh.boss] = 'boss';
-      if (mostFrom({ edges: sh.edges, boss: sh.boss, types: types }, 0) >= D.MAP_BATTLES) break;
+      if (mostFrom({ edges: sh.edges, boss: sh.boss, types: types }, 0) < D.MAP_BATTLES) continue;
+      // v1.47.0: and until an event room fits (D.eventRooms turns fights or chests into events).
+      var evs = D.eventRooms(seed, floor, sh, types);
+      if (Object.keys(evs).length) break;
     }
-    // One elite a floor: a fight or chest in row 2 or 3 turns into it (never a rest; row 2 always has a fight).
-    var can = sh.rows[2].concat(sh.rows[3]).filter(function (n) { return types[n] !== 'rest'; });
+    // One elite a floor: a fight or chest in rows 2-4 turns into it (never a camp or an event; each row has a fight).
+    var can = [].concat(sh.rows[2], sh.rows[3], sh.rows[4]).filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
     types[can[Math.floor(r() * can.length)]] = 'elite';
     // Level 4+: one more elite (rules level, so Zen is as Normal).
     if ((level || 0) >= 4 && level !== D.ZEN) {
@@ -1162,14 +1179,42 @@
       var rf = sh.rows[2].concat(sh.rows[3]).filter(function (x) { return types[x] === 'fight'; });
       if (rf.length) { var rn = rf[Math.floor(stream(mix(seed, 19, floor))() * rf.length)]; types[rn] = 'elite'; keys[rn] = true; }
     }
-    return { rows: sh.rows, edges: sh.edges, boss: sh.boss, pos: sh.pos, types: types, foes: foes, starts: starts, keys: keys };
+    return { rows: sh.rows, edges: sh.edges, boss: sh.boss, pos: sh.pos, types: types, foes: foes, starts: starts, keys: keys, events: evs };
+  };
+  // v1.47.0 event rooms: floor 1 has 1, floors 2-3 have 1 or 2 (seeded), in rows 2-4. A fight or chest turns
+  // into one; each row keeps a fight, two events never link to each other, and some way up still has
+  // D.MAP_BATTLES battles. Their own stream (17), so events never move the room types, fights or rewards.
+  // Which event: one seeded order for the whole run (no event twice in a run). Changes types; returns
+  // { room id: event id }.
+  D.EVENTS_A_FLOOR = [1, 2, 2];   // most events a floor (floor 2-3: 1 or 2)
+  D.eventRooms = function (seed, floor, sh, types) {
+    var r = stream(mix(seed, 17, floor)), want = floor === 1 ? 1 : 1 + (r() < 0.5 ? 1 : 0), out = {}, put = [];
+    var ids = D.eventIds(), order = stream(mix(seed, 17, 0)), list = ids.slice();
+    for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(order() * (i + 1)), tmp = list[i]; list[i] = list[j]; list[j] = tmp; }
+    var at = [0, 1, 3][floor - 1] || 0;
+    var m = { edges: sh.edges, boss: sh.boss, types: types };
+    for (var tries = 0; tries < 30 && put.length < want; tries++) {
+      var can = [].concat(sh.rows[2], sh.rows[3], sh.rows[4]).filter(function (n) {
+        if (types[n] !== 'fight' && types[n] !== 'chest') return false;
+        if (put.some(function (p) { return D.next(m, p).indexOf(n) >= 0 || D.next(m, n).indexOf(p) >= 0; })) return false;
+        var row = sh.rows.filter(function (rw) { return rw.indexOf(n) >= 0; })[0];
+        return types[n] !== 'fight' || row.filter(function (x) { return types[x] === 'fight'; }).length > 1;
+      });
+      if (!can.length) break;
+      var n = can[Math.floor(r() * can.length)], was = types[n];
+      types[n] = 'event';
+      if (mostFrom(m, 0) < D.MAP_BATTLES) { types[n] = was; continue; }
+      put.push(n);
+    }
+    put.sort(function (a, b) { return a - b; }).forEach(function (n, k) { out[n] = list[(at + k) % list.length]; });
+    return out;
   };
 
   // ---- a run ----
   // A foe's health on this floor (an elite has more).
   D.foeHp = function (floor, id, elite, level) {
     var lv = level === D.ZEN ? 0 : (level || 0);
-    var h = Math.round(FOES[id].hp * (FOES[id].tut ? 1 : D.HP_MUL[floor - 1] * (lv >= 1 ? 1.2 : 1)));
+    var h = Math.round(FOES[id].hp * (FOES[id].tut ? 1 : D.HP_MUL[floor - 1] * (lv >= 1 ? 1.2 : 1) * (FOES[id].boss ? D.BOSS_HP : 1)));
     return elite ? Math.ceil(h * D.ELITE_HP) : h;
   };
   // v1.29.0: the health a run's foe has (threats: foes +10% a rank, bosses +20% a rank on top). Round up.
@@ -1262,7 +1307,7 @@
   D.locked = function (s, i) { return i === 0 && !!s.gear && !!s.gear[0] && s.gear[0].id === s.weapon; };
   // '' or why the gear cannot be moved now (not in a fight).
   D.cantMoveGear = function (s) {
-    if (!s || s.tut || ['map', 'reward', 'chest', 'rest'].indexOf(s.phase) < 0) return 'Not in a fight.';
+    if (!s || s.tut || ['map', 'reward', 'chest', 'rest', 'event'].indexOf(s.phase) < 0) return 'Not in a fight.';
     return '';
   };
   // Move the card shown at place `from` to place `to` (0 = first).
@@ -1281,7 +1326,7 @@
   // elites; the start fight counts). Rooms that would leave too few battles before the
   // boss are shut, and a locked chest is shut while another way is open. The map itself
   // is unchanged (codes make the same rooms); only which next room you may take.
-  D.GATE = [2, 3, 3];
+  D.GATE = [3, 4, 4];   // v1.47.0 (6 rows): was 2, 3, 3
   function isBattle(t) { return t === 'fight' || t === 'elite'; }
   // Most battles on a way up from room n (n counted, the boss not).
   function mostFrom(m, n) {
@@ -1331,6 +1376,7 @@
     if (t === 'chest' && s.ach) s.ach.chest = 1;   // v1.38.0: a chest room taken (Glass Heart's challenge)
     if (t === 'fight' || t === 'boss' || t === 'elite') startFight(s, m.foes[node], m.starts[node], t === 'elite', m.keys[node]);
     else if (t === 'rest') { s.phase = 'rest'; s.offer = restOffer(s); }
+    else if (t === 'event') { s.phase = 'event'; s.ev = { id: m.events[node], step: '' }; }
     else {
       // A chest needs a key: with one, the key is used and you pick; without, it stays shut.
       s.phase = 'chest';
@@ -1340,6 +1386,174 @@
     }
     return true;
   };
+
+  // ---- event rooms (v1.47.0) ----
+  // A short scene and 2-3 choices. Data: { name, scene, lines(s) -> [{ say, sub, why }], pick(s, i, r) }.
+  // pick returns the result line, or { step } to pick a card next (D.eventLines shows the cards, then Back).
+  // r: the room's own draws (stream 17). Costs lean on gold, keys, block and the next fight, not health.
+  // s.nx: what the next battle starts with (any battle, the boss too): hole (block below 0), hit (foe hits +),
+  // swift (the foe moves first), weak (you are Weak), fweak (the foe is Weak), pack (fights left with 1 die
+  // fewer on turn 1), pick (the next battle reward shows more picks).
+  D.BONE = { win: 15, hole: 3 };
+  D.GOBLIN = { gold: 12, hit: 1 };
+  D.BRIDGE_HP = 4;
+  D.MUSH_HP = 4;
+  D.BURY_HP = 2;
+  D.PRAY = 5;
+  D.TOLL = { gold: 15, hp: 5 };
+  D.SHOUT = 2;
+  function evCards(s, test) { var out = []; D.gearOrder(s).forEach(function (i) { if (!D.locked(s, i) && test(s.gear[i], i)) out.push(i); }); return out; }
+  function plain(g) { return !CARDS[g.id].quest; }
+  function classPool(s) { return (s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.POOL).filter(function (id) { return id !== 'herbs' && indexOfGear(s, id) < 0; }); }
+  function nx(s) { s.nx = s.nx || {}; return s.nx; }
+  D.EVENTS = {
+    bones: { name: 'Bone Dice Game', scene: 'Two skeletons rattle dice on a drum. \u201cOne roll, climber. High wins.\u201d',
+      lines: function () { return [{ say: 'Roll a die', sub: '4\u20136: ' + D.BONE.win + ' gold \u00b7 1\u20133: next fight, block \u2212' + D.BONE.hole }, { say: 'Walk on' }]; },
+      pick: function (s, i, r) {
+        if (i !== 0) return 'You walk on.';
+        var v = 1 + Math.floor(r() * 6);
+        if (v >= 4) { s.gold += D.BONE.win; return 'You rolled ' + v + '. You win ' + D.BONE.win + ' gold.'; }
+        nx(s).hole = D.BONE.hole; return 'You rolled ' + v + '. Your next fight starts with block \u2212' + D.BONE.hole + '.';
+      } },
+    shrine: { name: 'Mossy Shrine', scene: 'A small stone shrine, green with moss. A bowl waits for a gift.',
+      lines: function (s) { return [{ say: 'Swap a card', sub: 'a random card of its type, already +', why: evCards(s, plain).length ? '' : 'No card to swap.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }]; },
+      pick: function (s, i) { if (i === 0) return { step: 'swap' }; return 'You pray. Healed ' + heal(s, D.PRAY) + '.'; } },
+    goblin: { name: 'Netted Goblin', scene: 'A goblin hangs in a net, a key on its belt. \u201cLet me down!\u201d',
+      lines: function () { return [{ say: 'Free it', sub: '+1 key' }, { say: 'Rob it', sub: D.GOBLIN.gold + ' gold \u00b7 next foe hits +' + D.GOBLIN.hit }, { say: 'Walk on' }]; },
+      pick: function (s, i) {
+        if (i === 0) { s.keys++; return 'It thanks you with its key. +1 key.'; }
+        if (i === 1) { s.gold += D.GOBLIN.gold; nx(s).hit = (nx(s).hit || 0) + D.GOBLIN.hit; return 'You take ' + D.GOBLIN.gold + ' gold. Its friends will hit harder: next foe hits +' + D.GOBLIN.hit + '.'; }
+        return 'You walk on.';
+      } },
+    bridge: { name: 'Rope Bridge', scene: 'An old rope bridge sways over a deep gap.',
+      lines: function (s) { return [{ say: 'Cross fast', sub: 'lose ' + D.BRIDGE_HP + ' health \u00b7 next reward: 1 more pick', why: s.hp > D.BRIDGE_HP ? '' : 'Too little health.' }, { say: 'Climb down', sub: 'the next foe moves first (Swift)' }]; },
+      pick: function (s, i) {
+        if (i === 0) { s.hp -= D.BRIDGE_HP; ouch(s, D.BRIDGE_HP); nx(s).pick = (nx(s).pick || 0) + 1; return 'You cross, cut by the ropes: \u2212' + D.BRIDGE_HP + ' health. Your next reward shows 1 more pick.'; }
+        nx(s).swift = 1; return 'You climb down the long way. The next foe sees you first: it is Swift.';
+      } },
+    mush: { name: 'Blue Toadstools', scene: 'Fat blue toadstools glow by the path. They smell sweet.',
+      lines: function () { return [{ say: 'Eat them', sub: '+' + D.MUSH_HP + ' max health \u00b7 Weak 1 at the next fight' }, { say: 'Pick them', sub: 'Herbs +1 use this floor' }]; },
+      pick: function (s, i) {
+        if (i === 0) { s.maxHp += D.MUSH_HP; heal(s, D.MUSH_HP); nx(s).weak = 1; return 'You feel big, and a bit dizzy. +' + D.MUSH_HP + ' max health; Weak 1 at the next fight.'; }
+        s.herbs = D.herbLeft(s) + 1; return 'Into the bag they go. Herbs +1 this floor.';
+      } },
+    climber: { name: 'Fallen Climber', scene: 'A climber lies still under the cliff, a pack on their back.',
+      lines: function (s) { return [{ say: 'Take the pack', sub: 'a random card \u00b7 next 2 fights: 1 die fewer on turn 1', why: s.gear.length < D.MAX_GEAR ? (classPool(s).length ? '' : 'Nothing in it you need.') : 'Your gear is full (' + D.MAX_GEAR + ' cards).' }, { say: 'Bury them', sub: '+' + D.BURY_HP + ' max health' }]; },
+      pick: function (s, i, r) {
+        if (i === 0) {
+          var pool = classPool(s), id = pool[Math.floor(r() * pool.length)];
+          s.gear.push({ id: id, up: false }); s.order = D.gearOrder(s); D.questCheck(s);
+          nx(s).pack = 2; return 'In the pack: ' + CARDS[id].name + '. It is heavy: your next 2 fights roll 1 die fewer on turn 1.';
+        }
+        s.maxHp += D.BURY_HP; heal(s, D.BURY_HP); return 'You bury them and rest a moment. +' + D.BURY_HP + ' max health.';
+      } },
+    mirror: { name: 'Still Pool', scene: 'A still pool shows your gear, but not quite as it is.',
+      lines: function (s) { var a = evCards(s, function (g) { return g.up === true; }), b = evCards(s, function (g) { return !g.up && plain(g); }); return [{ say: 'Move a +', sub: 'from one card to another (not the weapon)', why: !a.length ? 'No card with a + to move.' : !b.length ? 'No card to take it.' : '' }, { say: 'Walk on' }]; },
+      pick: function (s, i) { return i === 0 ? { step: 'from' } : 'You walk on.'; } },
+    toll: { name: 'Toll Gate', scene: 'A guard in rusty mail blocks the gate. \u201cPay up, or try me.\u201d',
+      lines: function (s) { return [{ say: 'Pay ' + D.TOLL.gold + ' gold', why: s.gold >= D.TOLL.gold ? '' : 'You have ' + s.gold + ' gold.' }, { say: 'Pay ' + D.TOLL.hp + ' health', why: s.hp > D.TOLL.hp ? '' : 'Too little health.' }, { say: 'Fight the guard', sub: 'hits like an elite \u00b7 a fight\u2019s reward and a key' }]; },
+      pick: function (s, i, r) {
+        if (i === 0) { s.gold -= D.TOLL.gold; return 'You pay ' + D.TOLL.gold + ' gold. The guard waves you on.'; }
+        if (i === 1) { s.hp -= D.TOLL.hp; ouch(s, D.TOLL.hp); return 'The guard takes a pound of you: \u2212' + D.TOLL.hp + ' health.'; }
+        return { fight: true };
+      } },
+    // Cold Forge (needs notches, v1.62.0): pay 20% of your health now (round down; user 2026-12-08), on the cut.
+    forge: { name: 'Cold Forge', scene: 'A cold anvil and a sharp chisel. The iron wants a little of you.',
+      lines: function (s) { var hp = D.forgeHp(s); return [{ say: 'Cut a notch', sub: 'costs ' + hp + ' health (a fifth of yours)', why: D.forgeWhy(s) }, { say: 'Walk on' }]; },
+      pick: function (s, i) {
+        if (i !== 0) return 'You walk on.';
+        s.nOffer = { list: D.notchDraw(s, 'rest'), from: 'event', cost: 0, hp: D.forgeHp(s) };
+        s.phase = 'notch';
+        return { step: 'notch' };
+      } },
+    echo: { name: 'Shouting Cave', scene: 'A dark cave. Every sound comes back, louder.',
+      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
+      pick: function (s, i) {
+        if (i === 0) return { step: 'drop' };
+        if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Weak ' + D.SHOUT + '.'; }
+        return 'You walk on.';
+      } }
+  };
+  // The event ids a run draws from (D.eventRooms), in a fixed order.
+  D.eventIds = function () { return Object.keys(D.EVENTS); };
+  // Cold Forge: a fifth of your health now, round down (at least 1); '' or why it is shut.
+  D.forgeHp = function (s) { return Math.max(1, Math.floor(s.hp * 0.2)); };
+  D.forgeWhy = function (s) {
+    if (!D.notchOn(s)) return 'This code has no notches (codes with N).';
+    if (!D.notchLeft(s)) return 'You have cut ' + D.NOTCH_MAX + ' notches this run (the most).';
+    if (s.hp <= D.forgeHp(s)) return 'Too little health.';
+    var list = D.notchDraw(s, 'rest');
+    return list.some(function (id) { return !D.notchAny(s, id); }) ? '' : 'No card of yours takes these notches.';
+  };
+  D.eventOf = function (s) { return s && s.phase === 'event' && s.ev ? D.EVENTS[s.ev.id] : null; };
+  // The buttons the event shows now: [{ say, sub, why, card }] (why: '' or why it is shut; card: a gear index).
+  D.eventLines = function (s) {
+    var e = D.eventOf(s); if (!e) return [];
+    var st = s.ev.step, list;
+    if (!st) return e.lines(s).map(function (l) { return { say: l.say, sub: l.sub || '', why: l.why || '' }; });
+    if (st === 'swap') list = evCards(s, plain);
+    else if (st === 'from') list = evCards(s, function (g) { return g.up === true; });
+    else if (st === 'to') list = evCards(s, function (g, i) { return !g.up && plain(g) && i !== s.ev.from; });
+    else list = evCards(s, function () { return true; });
+    return list.map(function (c) { var g = s.gear[c]; return { say: cardOf(g).name, sub: D.typesText(g), why: '', card: c }; }).concat([{ say: 'Back', sub: '', why: '' }]);
+  };
+  // What the event asks now (the scene, or which card).
+  D.eventAsk = function (s) {
+    var e = D.eventOf(s); if (!e) return '';
+    return { '': e.scene, swap: 'Which card goes in the bowl?', from: 'Which card gives its +?', to: 'Which card takes the +?', drop: 'Which card do you leave in the cave for good?' }[s.ev.step];
+  };
+  // Pick button i. Returns the result line ('' when the event goes on: a card step, Back) or false.
+  D.eventPick = function (s, i) {
+    var e = D.eventOf(s), lines = D.eventLines(s), l = lines[i];
+    if (!e || !l || l.why) return false;
+    var st = s.ev.step, r = stream(mix(s.seed, 17, s.floor, s.at, 1)), out;
+    if (st) {
+      if (l.card == null) { s.ev.step = st === 'to' ? 'from' : ''; return ''; }   // Back
+      var g = s.gear[l.card];
+      if (st === 'swap') {
+        var ty = D.cardTypes(g)[0], pool = classPool(s).filter(function (id) { return D.cardTypes(id)[0] === ty && !CARDS[id].quest; });
+        if (!pool.length) pool = classPool(s);
+        var nid = pool[Math.floor(r() * pool.length)], was = cardOf(g).name;
+        s.gear[l.card] = { id: nid, up: true }; D.questCheck(s);
+        out = 'The moss takes your ' + was + ' and gives back ' + cardOf(s.gear[l.card]).name + '.';
+      } else if (st === 'from') { s.ev.from = l.card; s.ev.step = 'to'; return ''; }
+      else if (st === 'to') {
+        var a = s.gear[s.ev.from]; if (!a || a.up !== true) return false;
+        a.up = false; g.up = true;
+        out = 'The pool shifts the +: ' + cardOf(a).name + ' and ' + cardOf(g).name + '.';
+      } else {
+        var dn = cardOf(g).name;
+        s.order = D.gearOrder(s).filter(function (k) { return k !== l.card; }).map(function (k) { return k > l.card ? k - 1 : k; });
+        s.gear.splice(l.card, 1); D.questCheck(s);
+        D.addDie(s, D.sides(s)); if (s.ach) s.ach.die = 1;
+        out = 'You leave your ' + dn + ' in the dark. The cave gives you a die: ' + D.diceWords(s) + '.';
+      }
+    } else {
+      out = e.pick(s, i, r);
+      if (out && out.step === 'notch') return '';   // Cold Forge: the notch screen (Back comes back here)
+      if (out && out.step) { s.ev.step = out.step; return ''; }
+      if (out && out.fight) { var ps = D.FLOOR_FOES[s.floor - 1], foe = ps[Math.floor(r() * ps.length)]; s.ev = null; startFight(s, foe, 0, false, true); s.fight.toll = true; s.fight.add += D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0); return 'The guard draws a blade.'; }
+    }
+    // The room is done: like a chest or camp (20 points), back on the map.
+    s.rooms++; s.other++; s.evs = (s.evs || 0) + 1; s.cleared[s.floor - 1].push(s.at);
+    s.ev = null; s.phase = 'map';
+    s.said = out;
+    return out;
+  };
+  // Bone Dice Game: the block hole still open now (block and Aura gained so far fill it).
+  D.holeLeft = function (f) { return f && f.hole ? Math.max(0, f.hole - Math.max(0, f.pBlock || 0) - Math.max(0, f.aura || 0)) : 0; };
+  // The next battle's start (s.nx, set by events).
+  function nextFx(s, f, ev) {
+    var x = s.nx; if (!x) return;
+    if (x.hole) f.hole = x.hole;
+    if (x.hit) f.add += x.hit;
+    if (x.swift && f.traits.indexOf('swift') < 0) f.traits.push('swift');
+    if (x.weak) { if (!ward(s, f, 'weak')) f.weak = Math.max(f.weak, x.weak); }
+    if (x.fweak) addWeak(f, x.fweak);
+    if (x.pack > 0) { f.pack = true; x.pack--; }
+    if (x.pick) f.morePick = x.pick;
+    s.nx = x.pack > 0 ? { pack: x.pack } : null;
+  }
 
   function startFight(s, foeId, start, elite, key) {
     var hp = D.foeHpOf(s, foeId, elite);
@@ -1398,6 +1612,7 @@
     s.scar = 0;
     if (s.cls === 'druid' && !s.tut && !FOES[foeId].tut) druidFight(s, f);   // v1.58.0
     s.acorn = 0;
+    nextFx(s, f);   // v1.47.0: what an event left for this battle
     // v1.31.0 Swift: the foe moves once before your first turn (f.opening: what it did, for the page).
     if (tr(f, 'swift')) {
       var ev = [];
@@ -1440,6 +1655,7 @@
     if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
     if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
+    if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
@@ -2829,6 +3045,11 @@
     s.fight = null;
     D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
     s.offer = offer(s, kind);
+    // v1.47.0 Rope Bridge: more gear picks, drawn on the event stream after the code's own draws (a card you hold: skipped).
+    if (f.morePick) {
+      var mr = stream(mix(s.seed, 17, s.floor, s.at, 2)), mpool = classPool(s).filter(function (id) { return !s.offer.some(function (o) { return o.id === id; }); });
+      for (var mk = 0; mk < f.morePick && mpool.length; mk++) s.offer.push({ t: 'gear', id: mpool.splice(Math.floor(mr() * mpool.length), 1)[0], up: kind === 'elite', more: true });
+    }
   }
   // ---- quests (v1.39.0): gear + weapon combos that pay off once a run. Data only; a new quest is a row here. ----
   // needs: gear (the quest item: a card id you must hold), weapon / notWeapon (starting weapon ids), cls (class ids).
@@ -2993,6 +3214,8 @@
     s.gear[c].n = no.list[k];
     s.notchN = (s.notchN || 0) + 1;
     if (no.cost) { s.gold -= no.cost; if (s.ach) s.ach.buy = 1; }
+    if (no.hp) { var nh = Math.min(no.hp, s.hp - 1); s.hp -= nh; ouch(s, nh); }   // v1.47.0 Cold Forge: paid on the cut, never the last health
+    if (no.from === 'event') { s.ev = null; s.evs = (s.evs || 0) + 1; s.said = 'The forge bites: \u2212' + no.hp + ' health. ' + D.NOTCHES[s.gear[c].n].name + ' is cut into your ' + cardOf(s.gear[c]).name + '.'; }
     s.phase = no.from; s.nOffer = null;
     leaveRoom(s);
     return true;
@@ -3149,6 +3372,9 @@
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
       var total = 0, blocked = 0, missed = 0, got = 0, aur = 0, back = 0, thorn = 0, capped = 0, took = 0, full = 0, par = 0;
+      // v1.47.0 Bone Dice Game: block -3. The first block (or Aura) you gained fills the hole; what is left lands on the first hit.
+      var hole = f.hole || 0;
+      if (hole) { var fl = Math.min(hole, Math.max(0, f.pBlock)); f.pBlock -= fl; hole -= fl; if (f.aura > 0) { fl = Math.min(hole, f.aura); f.aura -= fl; hole -= fl; } }
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
@@ -3165,6 +3391,7 @@
         f.aura = f.aura != null ? f.aura - au : f.aura;
         aur += au;
         var past = f.leap ? lp : mn - bl - au;
+        if (hole) { past += hole; hole = 0; }
         if (f.unb && past > 1) { capped += past - 1; past = 1; }   // v1.28.0 Unbreakable: 1 at most a hit
         total += past;
         if (past > 0) got++;
@@ -3222,6 +3449,7 @@
     if (f.turn > 0 && f.turn % 2 === 0 && tr(f, 'grows')) { f.rage++; ev.push({ k: 'trait', id: 'grows', n: 1 }); }
     halfway(s, f, ev);
     if (!held) f.step++;
+    f.hole = 0;   // v1.47.0: the hole lasts one foe move
   }
   // Out of health after the foe's move: the Bone Charm, Up Again, Zen, or the run is lost (true).
   function lost(s, f, ev) {
@@ -3564,7 +3792,7 @@
       { k: 'fights', label: 'Fights won', n: s.fights, each: P.fight },
       { k: 'elites', label: 'Elites beaten', n: s.elites, each: P.elite },
       { k: 'bosses', label: 'Bosses beaten', n: s.bosses, each: P.boss },
-      { k: 'other', label: 'Chests and camps', n: s.other, each: P.room },
+      { k: 'other', label: 'Chests, camps and events', n: s.other, each: P.room },
       { k: 'fast', label: 'Fast fights (3 turns or less)', n: s.fast, each: P.fast },
       { k: 'hp', label: 'Health left', n: won ? s.hp : 0, each: P.hp }
     ];
@@ -3626,13 +3854,15 @@
   // ---- save / restore ----
   D.restore = function (o) {
     if (!o || (o.v !== D.SAVE_V && o.v !== 3 && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
-    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift'].indexOf(o.phase) < 0) return null;
+    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift', 'event'].indexOf(o.phase) < 0) return null;
     // v1.62.0 the notch screen: a broken one goes back to the room's picks.
-    if (o.phase === 'notch' && !(o.nOffer && Array.isArray(o.nOffer.list) && o.nOffer.list.length && o.nOffer.list.every(function (x) { return !!D.NOTCHES[x]; }) && ['reward', 'rest'].indexOf(o.nOffer.from) >= 0)) {
-      if (!(o.nOffer && ['reward', 'rest'].indexOf(o.nOffer.from) >= 0) || !Array.isArray(o.offer)) return null;
+    if (o.phase === 'notch' && !(o.nOffer && Array.isArray(o.nOffer.list) && o.nOffer.list.length && o.nOffer.list.every(function (x) { return !!D.NOTCHES[x]; }) && ['reward', 'rest', 'event'].indexOf(o.nOffer.from) >= 0)) {
+      if (!(o.nOffer && ['reward', 'rest', 'event'].indexOf(o.nOffer.from) >= 0) || (o.nOffer.from === 'event' ? !o.ev : !Array.isArray(o.offer))) return null;
       o.phase = o.nOffer.from; o.nOffer = null;
     }
     if (o.phase === 'fight' && (!o.fight || !FOES[o.fight.foe])) return null;
+    if (o.phase === 'event' && (!o.ev || !D.EVENTS[o.ev.id])) return null;   // v1.47.0
+    if (o.nx != null && (typeof o.nx !== 'object' || Array.isArray(o.nx))) o.nx = null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
     if (!D.LEVELS[o.level] || D.levelOf(o.code) !== o.level) return null;
     o.arts = o.arts.filter(function (x) { return x !== 'hilt'; });   // v1.39.0: the Heavy Hilt curse is gone
@@ -3656,11 +3886,13 @@
     if (o.mapV !== D.MAP_V) {
       var fl = o.floor - 1;
       if (!(o.floor >= 1 && o.floor <= D.FLOORS) || !Array.isArray(o.path) || !Array.isArray(o.cleared)) return null;
-      o.mapV = D.MAP_V;
+      var oldV = o.mapV; o.mapV = D.MAP_V;
       delete o.lostSnap;   // Retry fight after a lost run would go back to the old map
       if (o.phase !== 'over') {
-        if (o.at === 8 && o.phase !== 'fight' && o.phase !== 'map') { o.at = D.mapOf(o).boss; o.path[fl] = [o.at]; }
-        else { o.at = -1; o.path[fl] = []; o.cleared[fl] = []; o.phase = 'map'; o.fight = null; o.offer = null; o.won = null; o.locked = false; }
+        // v1.47.0: a v2 (5-row map) save the same way; its boss reward is known by what was won.
+        var atBoss = o.phase === 'reward' && ((oldV == null && o.at === 8) || (o.won && o.won.kind === 'boss'));
+        if (atBoss) { o.at = D.mapOf(o).boss; o.path[fl] = [o.at]; }
+        else { o.at = -1; o.path[fl] = []; o.cleared[fl] = []; o.phase = 'map'; o.fight = null; o.offer = null; o.won = null; o.locked = false; o.ev = null; }
         o.snapFight = o.snapTurn = null;
         o.mapReset = true;   // dice-ui shows a note once
       }

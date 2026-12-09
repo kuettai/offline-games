@@ -9,39 +9,53 @@ Folder `games/dice/`, menu group **Adventure**. Back to the [main README](../../
 A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0). Our own rules, names and drawings.
 
 - **Run**: 3 floors. **Floor maps** (v1.40.0, Slay the Spire style; was one fixed shape: start, 2, 3, 2, boss):
-  each floor's shape comes from the seed (`D.floorShape(seed, floor)`, stream 15; never the level). 5 rows: the start
-  (1 room, a fight), rows 1-3 of 2 or 3 rooms each, the boss (1 room), so every way is 5 rooms and a run is 15 rooms.
-  Room ids go row by row, left to right (0 = start, the boss = `m.boss`, 7 to 10). Links: the start to every row 1
-  room, every row 3 room to the boss; between middle rows each room links to 1 or 2 rooms, straight ahead or one
-  step to the side (rows drawn centred: `|place difference| <= 1.5`), never crossing, every room with a way in
-  (`D.LINKS`: 243 shapes). A shape whose rows 1-3 fall into two lanes that never meet is drawn again (`D.oneLane`;
-  185 shapes left, all of them turn up). `D.floorMap` returns `rows, edges, boss, pos` (drawing places in the 300 x 340
-  box) with `types, foes, starts, keys`; `D.next(m, n)`, `D.prev(m, n)`, `D.atBoss(s)`. Room types are drawn again
-  until some way up has 3 battles (`D.MAP_BATTLES`), so the boss door always fits. Saves carry `s.mapV` (`D.MAP_V` 2);
-  a save from before v1.40.0 starts its floor again from the start room on the new map, with all it has (a boss
-  already beaten keeps its reward; Retry fight after a lost run is dropped), and the start screen says so once.
+  each floor's shape comes from the seed (`D.floorShape(seed, floor)`, stream 15; never the level). v1.47.0: 6 rows
+  (was 5): the start (1 room, a fight), rows 1-4 of 2 or 3 rooms each (`D.MID`), the boss (1 room), so every way is
+  6 rooms and a run is 18 rooms. Room ids go row by row, left to right (0 = start, the boss = `m.boss`, 9 to 13).
+  Links: the start to every row 1 room, every row 4 room to the boss; between middle rows each room links to 1 or 2
+  rooms, straight ahead or one step to the side (rows drawn centred: `|place difference| <= 1.5`), never crossing,
+  every room with a way in (`D.LINKS`: 2844 shapes). A shape whose rows 1-4 fall into two lanes that never meet is
+  drawn again (`D.oneLane`; 2576 shapes left). `D.floorMap` returns `rows, edges, boss, pos` (drawing places in the
+  300 x 400 box, `D.ROW_Y`; v1.47.0, issue #12: each room a seeded -5..5 off its grid place on x and y, `D.MAP_JITTER`,
+  stream 18; tap boxes 60 x 54 so they never overlap) with `types, foes, starts, keys, events`; `D.next(m, n)`, `D.prev(m, n)`, `D.atBoss(s)`.
+  Room types are drawn again until some way up has 4 battles (`D.MAP_BATTLES`) and an event fits, so the boss door
+  always fits. Saves carry `s.mapV` (`D.MAP_V` 3); a save from an older map (none: v1.39; 2: the v1.40 5-row map)
+  starts its floor again from the start room on the new map, with all it has (a boss already beaten keeps its
+  reward; Retry fight after a lost run is dropped), and the start screen says so once.
   The bot (tools/dice-sim.js `pickRoom`) scores each next room by its own rank plus the best way on from it.
   Rooms: fight (the start room is always one), elite (a red skull, one a floor
-  in row 2 or 3), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max (v1.35.0; v1.31.0 35%; level 2+ 20%; `D.CAMP_HEAL`)
+  in rows 2-4), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max (v1.35.0; v1.31.0 35%; level 2+ 20%; `D.CAMP_HEAL`)
   health, OR pay 20 gold to upgrade one of two cards; with under 20 gold or no card left to
-  upgrade, Train: +3 max health), boss. **Boss door** (v1.19.2): the boss lets you in after
-  2 battles won on floor 1, 3 on floors 2-3 (start fight and elites count; `D.GATE`); a next
-  room whose way up has too few battles is shut, and a locked chest is shut while another
-  way is open (map layout unchanged, so codes make the same rooms). Each row has a
-  battle, row 1 has no camp, row 3 has a camp. **Healing** (v1.35.0, issue #3; was: a new floor gives
+  upgrade, Train: +3 max health), event (v1.47.0, below), boss. **Boss door** (v1.19.2): the boss lets you in after
+  3 battles won on floor 1, 4 on floors 2-3 (v1.47.0; was 2 / 3 / 3; start fight and elites count, events do not;
+  `D.GATE`); a next room whose way up has too few battles is shut, and a locked chest is shut while another
+  way is open (map layout unchanged, so codes make the same rooms). Each middle row has a
+  battle, row 1 has no camp or event, rows 2-3 one camp at most, row 4 a camp.
+  **Event rooms** (v1.47.0, a "?" icon): floor 1 has 1, floors 2-3 have 1 or 2, in rows 2-4, never two linked, one
+  seeded order a run so no event comes twice (`D.eventRooms`, stream 17: the room types, fights and rewards stay).
+  An event (`D.EVENTS`, phase `event`, `s.ev`) shows a scene and 2-3 lines (`D.eventLines`, `D.eventPick`); some
+  pick a card next (then Back). It counts as a room like a chest (20 points), not a battle. Costs lean on gold,
+  keys and the next fight (`s.nx`: block hole, foe hits, Swift, Weak, foe Weak, a heavy pack, one more pick), not
+  health. Bone Dice Game (roll: 4-6 15 gold, 1-3 the next fight starts at block -3), Mossy Shrine (swap a card for
+  a + card of its type, or heal 5), Netted Goblin (a key, or 12 gold and the next foe hits +1), Rope Bridge (-4
+  health and 1 more pick next reward, or the next foe is Swift), Blue Toadstools (+4 max health and Weak 1 next fight,
+  or Herbs +1), Fallen Climber (a card, and the next 2 fights roll 1 die fewer on turn 1, or +2 max health), Still
+  Pool (move a + from one card to another), Toll Gate (15 gold, 5 health, or fight a guard with elite hits for a key), Cold Forge (pay a fifth of your health, round down, for a notch; codes with notches; the
+  health is paid on the cut), Shouting Cave (drop a card for +1 die, or the next foe starts Weak 2). The bot plays them (`pickEvent`).
+  **Healing** (v1.35.0, issue #3; was: a new floor gives
   back a third of what you lost): a boss won heals you to full (level 3+: 80%; `D.BOSS_HEAL`; not the floor 3 boss), an
-  elite won heals 10 (level 3+: 7; `D.ELITE_HEAL`), a fight heals nothing (+2 max health, no longer healed: `D.WIN_HEAL` 0, was 2). **Herbs** is a potion,
+  elite won heals 10 (level 3+: 7; `D.ELITE_HEAL`), a fight heals nothing (+1 max health since v1.47.0, was +2; not healed: `D.WIN_HEAL` 0, was 2). **Herbs** is a potion,
   not a card (`D.HERB`): 2 uses a floor (`s.herbs`; Herbs+ `s.herbUp`: 3), filled at each new floor; a use heals 5 (Mage
   Herbal box +1), no die, on the map or in your turn (`D.useHerb`, `D.cantHerb`; the green leaf chip `#me-herb` /
   `#map-bag .herb`). The pools keep 'herbs' (same draws): that draw is Herbs+ (`{ t: 'herbsup' }`), or +5 health once you
   have it. An old save's Herbs card becomes the potion (`D.herbFix`, on `D.restore`, only a save with no `s.herbs`; in a fight it waits for the win: `s.herbConv`).
-- **Battles pay**: gold (v1.31.0: fight 8, elite 20, boss 15; was 10 / 25 / 15), +2 max health, maybe a key
+- **Battles pay**: gold (v1.31.0: fight 8, elite 20, boss 15; was 10 / 25 / 15), +1 max health (v1.47.0, was +2: `D.WIN_HP`), maybe a key
   (a key mark on the map: 2 fights in 5, every elite). An elite has 1.5× health and
   hits +2, and drops rare gear (already +), an artifact or +1 re-roll.
 - **Re-roll**: tap Re-roll, pick dice, Roll; the rest stay. 2 a fight (by level),
   +1 from a reward, 3 at most. `Dice.roll(seed, floor, room, turn, die, 100 + n)` for
   the n-th re-roll of the fight.
-- **Harder floors**: foe health ×`HP_MUL` (1.15, 1.2, 1.2), hits +`HIT_ADD` (1, 1, 2).
+- **Harder floors**: foe health ×`HP_MUL` (1.15, 1.2, 1.3; v1.47.0 floor 3 was 1.2), hits +`HIT_ADD` (1, 1, 2); a boss ×`D.BOSS_HP` 1.1 more (v1.47.0).
 - **Danger levels** (cover, next to New run; `og.dice.level.v1` = { won, pick }):
   0 Normal (2 re-rolls); 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 (v1.25.0; was
   3 dice) every reward, elite, boss and keyed-chest pick shows `D.REWARD_PICKS` 2: the first 2

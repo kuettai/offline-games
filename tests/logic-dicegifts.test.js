@@ -103,7 +103,7 @@ test('v1.63.0 the strong gifts: Sharp Mood, Laden Pack, Grim Purse, Bold Detour'
   enterAt(a); enterAt(a0);
   {
     assert.equal(a.fight.add, a0.fight.add + 1, 'elites hit +1');
-    const n = a.arts.length; a.fight.hp = 0; D.endTurn(a);
+    const n = a.arts.length; a.fight.hp = 1; a.fight.burn = 1; a.fight.block = 0; D.endTurn(a);   // v1.64.0: a burn tick wins (hp 0 alone never ends a fight)
     assert.equal(a.arts.length, n + 1, 'an artifact'); assert.equal(a.won.art, a.arts[a.arts.length - 1]);
   }
 });

@@ -261,7 +261,7 @@
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
-    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift');
+    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift' || id === 'event');
     var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree');   // v1.35.0: the Hero tree from the cover with a paused run
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
@@ -290,6 +290,7 @@
     else if (s.phase === 'fight') { renderFight(); show('fight'); }
     else if (s.phase === 'over') { renderOver(); show('over'); }
     else if (s.phase === 'gift') { renderGift(); show('gift'); }   // v1.63.0 Trail Gifts
+    else if (s.phase === 'event') { renderEvent(); show('event'); }   // v1.47.0 event rooms
     else { renderPick(); show('pick'); }
   }
   function toCover() { T = null; sel = -1; renderCover(); show('cover'); window.scrollTo(0, 0); }
@@ -421,7 +422,7 @@
   }
 
   // ---- floor map ----
-  var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown' };
+  var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown', event: 'event' };
   // Map art (map-art.js): one stage per floor, drawn once per floor and put back after each
   // innerHTML write (renderMap runs on every tap). Static, light mode only, pointer-events none.
   // v1.40.0: each floor has its own shape, so the art is kept per run seed and floor.
@@ -460,12 +461,12 @@
       var label = fog ? 'A room in the fog (Fog Path)' : roomLabel(m, n);
       h += '<g class="' + cls + '" data-n="' + n + '"' + (ch.indexOf(n) >= 0 ? ' role="button" tabindex="0" aria-pressed="' + (n === mapSel) + '"' : shut ? ' role="button" tabindex="0" aria-disabled="true"' : ' role="img"') +
         ' aria-label="' + esc(label + (n === s.at ? ', you are here' : path.indexOf(n) >= 0 ? ', done' : shut ? ', shut: ' + shut : '')) + '">' +
-        '<rect class="hit" x="' + (p[0] - 30) + '" y="' + (p[1] - 30) + '" width="60" height="60"/>' +
+        '<rect class="hit" x="' + (p[0] - 30) + '" y="' + (p[1] - 27) + '" width="60" height="54"/>' +   // v1.47.0: 54 tall, so rows 55+ apart (issue #12 offsets) never overlap
         '<rect x="' + (p[0] - w / 2) + '" y="' + (p[1] - w / 2) + '" width="' + w + '" height="' + w + '" rx="4"/>' +
         (fog ? '<text class="fogq" x="' + p[0] + '" y="' + (p[1] + 7) + '" aria-hidden="true">?</text>' : '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>') +
         (m.keys[n] && path.indexOf(n) < 0 && !fog ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
     });
-    h += '<text x="150" y="331">' + (s.at === 0 ? '' : 'Start') + '</text>';
+    h += '<text x="' + m.pos[0][0] + '" y="' + (m.pos[0][1] + 31) + '">' + (s.at === 0 ? '' : 'Start') + '</text>';   // v1.47.0: under the start room (issue #12 offsets)
     // The boss door: battles still to win on this floor.
     var left = D.gateLeft(s, m);
     h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === m.boss ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
@@ -574,6 +575,7 @@
     if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]) + k;
     if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + k;
     if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]);
+    if (t === 'event') return 'Event (a choice, no fight)';
     return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep, train or upgrade)';
   }
   function goLabel(m, n) {
@@ -584,6 +586,7 @@
     }
     if (t === 'chest' && s.freeChest === s.floor) return 'Open the chest <span class="sub">free: Fog Path</span>';   // v1.63.0
     if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
+    if (t === 'event') return 'See what is there <span class="sub">an event, no fight</span>';
     return 'Rest at the camp <span class="sub">sleep, train or upgrade</span>';
   }
   function renderMe(where) {
@@ -640,6 +643,7 @@
     var f = s.fight, h = '';
     if (!f) return '';
     if (f.weak > 0) h += '<span class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak, ' + f.weak + ' turns: ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + '</span>';
+    if (f.hole > 0) { var hl = D.holeLeft(f); if (hl > 0) h += '<span class="st-chip weak" aria-label="Block \u2212' + hl + ': your first block fills it; the rest lands on the foe\u2019s first hit">' + ic('shield') + 'Block \u2212' + hl + '</span>'; }   // v1.47.0 Bone Dice Game
     if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
     if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
     else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
@@ -1342,7 +1346,7 @@
   // v1.62.0 the notch screen (phase 'notch'): the notches (pickSel), then the card (dropSel); Cut, or Back to the picks.
   function renderNotch() {
     var s = S, no = s.nOffer;
-    $('pk-banner').innerHTML = 'Cut a notch<small>One lasting change to one card. ' + D.notchLeft(s) + ' of ' + D.NOTCH_MAX + ' left this run' + (no.cost ? '. Costs ' + no.cost + ' gold; you have ' + s.gold : '') + '.</small>';
+    $('pk-banner').innerHTML = 'Cut a notch<small>One lasting change to one card. ' + D.notchLeft(s) + ' of ' + D.NOTCH_MAX + ' left this run' + (no.cost ? '. Costs ' + no.cost + ' gold; you have ' + s.gold : '') + (no.hp ? '. Costs ' + no.hp + ' health (Cold Forge)' : '') + '.</small>';
     $('pk-h').textContent = 'Pick a notch';
     $('pk-sub').textContent = 'then a card';
     $('picks').innerHTML = no.list.map(function (id, i) {
@@ -1496,6 +1500,34 @@
     render();
     window.scrollTo(0, 0);
     toast(D.GIFTS[id].name + ': yours for the run.');
+  }
+  // ---- event room (v1.47.0): the scene, then one button a choice (a card step: one a card, then Back) ----
+  function renderEvent() {
+    var s = S, e = D.eventOf(s);
+    $('ev-h').textContent = e.name;
+    $('ev-scene').textContent = D.eventAsk(s);
+    $('ev-lines').innerHTML = D.eventLines(s).map(function (l, i) {
+      var g = l.card != null ? s.gear[l.card] : null, c = g ? D.card(g, s) : null;
+      return '<button type="button" class="pick' + (l.why ? ' poor' : '') + (g ? ' typed' : '') + '" data-ev="' + i + '"' + (l.why ? ' aria-disabled="true"' : '') +
+        ' aria-label="' + esc(l.say + (l.why ? '. ' + l.why : l.sub ? ': ' + l.sub : '')) + '">' + (g ? tyStrip(c.types) : '') +
+        (g ? '<svg viewBox="0 0 24 24" aria-hidden="true"' + (D.cardCls(g.id) ? ' data-tint="' + D.cardCls(g.id) + '"' : '') + '><use href="#i-' + c.icon + '"/></svg>' : '') +
+        '<span><b>' + esc(l.say) + '</b><span>' + esc(l.why || (g ? brief(D.cardText(g, null, s)) : l.sub)) + '</span></span></button>';
+    }).join('');
+    $('ev-bag').innerHTML = bag(s);
+  }
+  function eventTap(i) {
+    if (!S || S.phase !== 'event') return;
+    var l = D.eventLines(S)[i], b = document.querySelector('#ev-lines [data-ev="' + i + '"]');
+    if (l && l.why) { toast(l.why); shake(b); return; }
+    var out = D.eventPick(S, i);
+    if (out === false) return;
+    mapSel = -1;
+    save();
+    if (S.phase === 'over') { finish(); return; }
+    render();
+    if (out) { if (S.phase === 'fight') say(out); else toast(out); }
+    if (S.phase === 'fight') turnHello(true);
+    window.scrollTo(0, 0);
   }
   function take(i) {
     if (S && S.phase === 'path') {
@@ -2171,6 +2203,7 @@
     else { mapSel = n; renderMap(); var ng = document.querySelector('.node[data-n="' + n + '"]'); if (ng) ng.focus(); }
   });
   $('go').addEventListener('click', function () { if (mapSel >= 0) enterRoom(mapSel); });
+  $('ev-lines').addEventListener('click', function (e) { var b = e.target.closest('[data-ev]'); if (b) eventTap(+b.dataset.ev); });
   $('picks').addEventListener('click', function (e) {
     var b = e.target.closest('.pick');
     if (!b) return;

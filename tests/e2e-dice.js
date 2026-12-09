@@ -55,6 +55,7 @@ const SECTIONS = [
   { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
   { id: 'notch', t: 16, w: 1, tags: ['notch', 'reward', 'camp', 'elite', 'tree', 'fight'] },
   { id: 'gifts', t: 14, w: 1, tags: ['gifts', 'tree', 'map', 'fight', 'artifacts', '320'] },
+  { id: 'events', t: 8, w: 1, tags: ['map', 'events', 'save', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -67,7 +68,7 @@ const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: 
   warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
   320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, druid: /druid|grove|beast|boost|transform|\bowl\b|wyvern/i, tree: /tree|tnode|meta/i,
   threats: /threat/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
-  notch: /notch/i, shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
+  notch: /notch/i, events: /event/i, shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
 
 const ROOT = path.join(__dirname, '..');
 // Flags: --shards N, --only a,b, --tags a,b, --changed[=base], --verbose, --list; the rest: outDir, shotsDir.
@@ -318,12 +319,12 @@ async function worker() {
   // ---- map ----
   // v1.40.0: the floor's own map (7-11 rooms, from the code).
   const rooms1 = await page.evaluate(() => Dice.mapOf(window.__dice.get()).boss + 1);
-  check(rooms1 >= 7 && rooms1 <= 11 && await page.locator('#fmap .node').count() === rooms1 && await page.locator('#fmap .node.can').count() === 1, 'map: ' + rooms1 + ' rooms, the start one open');
+  check(rooms1 >= 10 && rooms1 <= 14 && await page.locator('#fmap .node').count() === rooms1 && await page.locator('#fmap .node.can').count() === 1, 'map: ' + rooms1 + ' rooms, the start one open');
   // v1.40.0: links and room places as the map says: lines from the floor's edges, rooms centred in their rows.
   const geo = await page.evaluate(() => {
     const m = Dice.mapOf(window.__dice.get()), paths = [...document.querySelectorAll('#fmap path.edge')].map((p) => p.getAttribute('d'));
     const want = m.edges.map(([a, b]) => 'M' + m.pos[a][0] + ' ' + m.pos[a][1] + ' L' + m.pos[b][0] + ' ' + m.pos[b][1]);
-    const rects = m.pos.map((p, n) => { const r = document.querySelector('#fmap .node[data-n="' + n + '"] rect.hit'); return r ? [+r.getAttribute('x') + 30, +r.getAttribute('y') + 30] : null; });
+    const rects = m.pos.map((p, n) => { const r = document.querySelector('#fmap .node[data-n="' + n + '"] rect.hit'); return r ? [+r.getAttribute('x') + 30, +r.getAttribute('y') + 27] : null; });
     return { edges: JSON.stringify(paths) === JSON.stringify(want), places: JSON.stringify(rects) === JSON.stringify(m.pos), rows: m.rows.map((r) => r.length).join('') };
   });
   check(geo.edges && geo.places, 'map: lines and rooms drawn from this floor\'s map (rows ' + geo.rows + ')');
@@ -550,16 +551,16 @@ async function worker() {
   sec('bossdoor', async (SEC_W) => { await main('daily');
   // ---- v1.19.2 the boss door: a way with too few fights is shut, the map says how many are left ----
   {
-    // v1.40.0: a row 1 chest with two ways on, one of them with no battle left (found on the seeded maps).
-    const { code, r1, dead } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); for (const n of m.rows[1]) { const nx = Dice.next(m, n); if (m.types[n] === 'chest' && nx.length === 2 && nx.filter((x) => Dice.mostFrom(m, x) === 0).length === 1) return { code: 'R-' + String(i).padStart(5, '0'), r1: n, dead: nx.find((x) => Dice.mostFrom(m, x) === 0) }; } } return {}; });
+    // v1.40.0: a row 1 chest with two ways on, one of them with too few battles left (v1.47.0: door 3) (found on the seeded maps).
+    const { code, r1, dead } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); for (const n of m.rows[1]) { const nx = Dice.next(m, n); if (m.types[n] === 'chest' && nx.length === 2 && nx.filter((x) => 1 + Dice.mostFrom(m, x) < Dice.GATE[0]).length === 1) return { code: 'R-' + String(i).padStart(5, '0'), r1: n, dead: nx.find((x) => 1 + Dice.mostFrom(m, x) < Dice.GATE[0]) }; } } return {}; });
     await page.evaluate(() => { window.confirm = () => true; });
     await page.click('#pause'); await page.click('#pz-cover');
     await page.fill('#code-in', code); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
-    check((await page.textContent('#gate')) === 'Boss: win 2 more fights' && (await page.textContent('#map-msg')).includes('after 2 fights won'), 'map: the boss door wants 2 fights on floor 1: ' + await page.textContent('#gate'));
+    check((await page.textContent('#gate')) === 'Boss: win 3 more fights' && (await page.textContent('#map-msg')).includes('after 3 fights won'), 'map: the boss door wants 3 fights on floor 1 (v1.47.0): ' + await page.textContent('#gate'));
     // The start fight won, then a chest (room r1): one fight to go, and room `dead` has none on its way up.
     await setRun(`s.at = a; s.path[0] = [0, a]; s.cleared[0] = [0, a]; s.rooms = 2; s.foes = 1; s.fights = 1; s.gold = 10;`, r1);
-    check((await page.textContent('#gate')) === 'Boss: win 1 more fight', 'map: after the start fight, 1 more: ' + await page.textContent('#gate'));
+    check((await page.textContent('#gate')) === 'Boss: win 2 more fights', 'map: after the start fight, 2 more: ' + await page.textContent('#gate'));
     check(await page.locator(`#fmap .node.shut[data-n="${dead}"]`).count() === 1 && await page.locator('#fmap .node.can').count() === 1 && (await page.getAttribute(`#fmap .node[data-n="${dead}"]`, 'aria-label')).includes('Too few fights'), 'map: a way with no fight left is shut, the other way is open');
     await page.click(`#fmap .node[data-n="${dead}"]`, { force: true });
     check((await page.textContent('#toast')).includes('Too few fights') && (await S()).at === r1, 'tapping a shut room says why and does not move');
@@ -571,7 +572,7 @@ async function worker() {
   // ---- a map with an elite, a chest and keys; a locked chest; the camp choice ----
   {
     // v1.40.0: a row 1 chest that leads to a camp with a battle on past it, and a row 1 fight with a key.
-    const { code, ch } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (!m.rows[1].some((n) => m.types[n] === 'fight' && m.keys[n])) continue; for (const n of m.rows[1]) if (m.types[n] === 'chest' && Dice.mostFrom(m, n) >= 1 && Dice.next(m, n).some((x) => m.types[x] === 'rest' && Dice.mostFrom(m, x) >= 1)) return { code: 'R-' + String(i).padStart(5, '0'), ch: n }; } return {}; });
+    const { code, ch } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); if (!m.rows[1].some((n) => m.types[n] === 'fight' && m.keys[n])) continue; for (const n of m.rows[1]) if (m.types[n] === 'chest' && Dice.mostFrom(m, n) >= Dice.GATE[0] - 1 && Dice.next(m, n).some((x) => m.types[x] === 'rest' && Dice.mostFrom(m, x) >= Dice.GATE[0] - 1)) return { code: 'R-' + String(i).padStart(5, '0'), ch: n }; } return {}; });
     await page.click('#pause'); await page.click('#pz-cover');
     await page.fill('#code-in', code); await page.click('#codeform button');
     await page.waitForSelector('#map.on');
@@ -623,7 +624,7 @@ async function worker() {
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'sword'))}"]`);
     await page.waitForSelector('#pick.on');
     const ban = await page.textContent('#pk-banner');
-    check(ban.includes('Elite') && ban.includes('+20 gold') && ban.includes('+1 key') && ban.includes('+2 max health') && (await page.textContent('#picks')).includes('Rare gear'), 'elite won: +20 gold, +1 key, +2 max health, rare gear: ' + ban);
+    check(ban.includes('Elite') && ban.includes('+20 gold') && ban.includes('+1 key') && ban.includes('+1 max health') && (await page.textContent('#picks')).includes('Rare gear'), 'elite won: +20 gold, +1 key, +1 max health, rare gear: ' + ban);
     await shot('dice-4-elite-reward-light-390');
     await theme('dark'); await page.reload(); await page.click('#resume'); await shot('dice-4-elite-reward-dark-390'); await theme('light');
     await page.click('#pause'); await page.click('#pz-cover');
@@ -3104,6 +3105,85 @@ async function worker() {
     await tapc('#tsh-close');
     check(await sw() <= W, W + ' px v1.62.0 the tree with Notch Knife fits');
     await shot('v162-tree', '#tree');
+    await cx.close();
+  }
+  });
+  sec('events', async (SEC_W) => {
+  // ---- v1.47.0 at 390 and 320: the 6-row map fits, the ? room, an event screen, a card step, the result, save and load ----
+  const SH147 = process.env.SHOTS147 || '';
+  if (SH147) fs.mkdirSync(SH147, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SH147) return; await p.waitForTimeout(450); const f = path.join(SH147, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    // R-48213 floor 1: rows 3-2-3-3, an event in row 2 (room 5: Blue Toadstools since v1.64.0).
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    const geo = await p.evaluate(() => { const svg = document.getElementById('fmap'), r = svg.getBoundingClientRect(), nodes = [...svg.querySelectorAll('.node rect.hit')].map((x) => x.getBoundingClientRect()); return { vb: svg.getAttribute('viewBox'), h: r.height, w: r.width, n: nodes.length, inside: nodes.every((b) => b.top >= r.top - 1 && b.bottom <= r.bottom + 1), tap: Math.min(...nodes.map((b) => b.width)), ev: svg.querySelectorAll('.node use[href="#i-event"]').length }; });
+    check(geo.vb === '0 0 300 400' && geo.n === 13 && geo.inside && geo.ev === 1, W + ' px v1.47.0 the map: 300 x 400, 13 rooms (6 rows), all inside, one ? room: ' + JSON.stringify(geo));
+    check(geo.tap >= 50 && await sw() <= W, W + ' px v1.47.0 the map fits, tap boxes ' + Math.round(geo.tap) + ' px');
+    check(/Event/.test(await p.textContent('#map .legend')), W + ' px v1.47.0 the legend has Event');
+    // Issue #12: rooms sit -5..5 off the grid (seeded), their tap boxes never overlap, the Start label under the start room.
+    const jg = await p.evaluate(() => {
+      const m = Dice.mapOf(window.__dice.get()), off = [];
+      m.rows.forEach((r, k) => r.forEach((n, i) => off.push([m.pos[n][0] - (150 + (i - (r.length - 1) / 2) * Dice.ROW_GAP[r.length]), m.pos[n][1] - Dice.ROW_Y[k]])));
+      const b = [...document.querySelectorAll('#fmap .node rect.hit')].map((x) => x.getBoundingClientRect());
+      let over = 0; for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) if (b[i].left < b[j].right - 0.5 && b[j].left < b[i].right - 0.5 && b[i].top < b[j].bottom - 0.5 && b[j].top < b[i].bottom - 0.5) over++;
+      const st = [...document.querySelectorAll('#fmap text')].find((t) => t.textContent === 'Start');
+      return { range: off.every((o) => Math.abs(o[0]) <= 5 && Math.abs(o[1]) <= 5), moved: off.filter((o) => o[0] || o[1]).length, over, start: st ? +st.getAttribute('x') === m.pos[0][0] : false };
+    });
+    check(jg.range && jg.moved >= 6 && jg.over === 0 && jg.start, W + ' px v1.47.0 issue #12: rooms off the grid by -5..5, tap boxes apart, Start under its room: ' + JSON.stringify(jg));
+    check((await p.getAttribute('#fmap .node[data-n="5"]', 'aria-label')).startsWith('Event'), W + ' px v1.47.0 the ? room says Event');
+    await shot('v147-map', '#map');
+    // Stand next to the shrine (room 2 of row 1), then walk into it.
+    await vset(`s.fight = null; s.phase = 'map'; s.at = 2; s.path[0] = [0, 2]; s.cleared[0] = [0, 2]; s.fights = 2; s.snapTurn = s.snapFight = null;`);
+    await p.click('#fmap .node[data-n="5"]'); if (await p.isVisible('#map.on #go')) { check((await p.textContent('#go')).includes('an event'), W + ' px v1.47.0 Go says an event'); await tapc('#go'); }
+    await p.waitForSelector('#event.on');
+    check((await p.textContent('#ev-h')) === 'Blue Toadstools' && await p.locator('#ev-lines .pick').count() === 2, W + ' px v1.64.0 walking in: the map\u2019s event (Blue Toadstools)');
+    await vset(`s.ev = { id: 'shrine', step: '' };`); await p.waitForSelector('#event.on');
+    check((await p.textContent('#ev-h')) === 'Mossy Shrine' && /moss/.test(await p.textContent('#ev-scene')) && await p.locator('#ev-lines .pick').count() === 2, W + ' px v1.47.0 the event: name, scene, 2 choices');
+    check(await sw() <= W, W + ' px v1.47.0 the event fits');
+    await shot('v147-event', '#event');
+    // Swap: the cards (never the weapon), then Back, then a card.
+    await tapc('#ev-lines [data-ev="0"]'); await p.waitForTimeout(200);
+    const names = await p.$$eval('#ev-lines .pick b', (b) => b.map((x) => x.textContent));
+    check(names[names.length - 1] === 'Back' && !names.some((n) => /Sword/.test(n)) && /Which card/.test(await p.textContent('#ev-scene')), W + ' px v1.47.0 the card step: your cards, not the weapon, and Back: ' + names.join(', '));
+    await shot('v147-cards', '#event');
+    // Save and load on the card step.
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#event.on');
+    check((await VS()).ev.step === 'swap' && await p.locator('#ev-lines .pick').count() === names.length, W + ' px v1.47.0 reload keeps the card step');
+    await tapc('#ev-lines [data-ev="' + (names.length - 1) + '"]'); await p.waitForTimeout(200);
+    check(await p.locator('#ev-lines .pick').count() === 2, W + ' px v1.47.0 Back goes to the choices');
+    await tapc('#ev-lines [data-ev="0"]'); await tapc('#ev-lines [data-ev="0"]'); await p.waitForSelector('#map.on');
+    const st = await VS();
+    check(st.phase === 'map' && st.cleared[0].includes(5) && st.gear.filter((g) => g.up === true).length >= 1 && /moss takes/.test(await p.textContent('#toast')), W + ' px v1.47.0 the swap: back on the map, a + card, the words: ' + await p.textContent('#toast'));
+    // A shut choice: Toll Gate with no gold.
+    await vset(`s.phase = 'event'; s.at = 5; s.ev = { id: 'toll', step: '' }; s.gold = 0;`);
+    await p.waitForSelector('#event.on');
+    check(await p.locator('#ev-lines .pick.poor').count() === 1, W + ' px v1.47.0 Toll Gate: Pay 15 gold is shut with no gold');
+    await p.click('#ev-lines [data-ev="0"]', { force: true }); await p.waitForTimeout(200);
+    check((await VS()).phase === 'event' && /0 gold/.test(await p.textContent('#toast')), W + ' px v1.47.0 a shut choice says why');
+    // Fight the guard: a fight starts.
+    await tapc('#ev-lines [data-ev="2"]'); await p.waitForSelector('#fight.on');
+    check((await VS()).fight.toll === true, W + ' px v1.47.0 Fight the guard starts a fight');
+    // Bone Dice Game hole: the status chip.
+    await vset(`s.fight.hole = 3; s.fight.pBlock = 1;`);
+    check(/Block \u22122/.test(await p.textContent('#me-fx')), W + ' px v1.47.0 the block hole chip: ' + await p.textContent('#me-fx'));
+    // Cold Forge (v1.64.0): a fifth of your health for a notch; the notch screen says the cost; Back pays nothing.
+    await vset(`s.fight = null; s.snapTurn = s.snapFight = null; s.phase = 'event'; s.at = 5; s.ev = { id: 'forge', step: '' }; s.hp = 20;`);
+    await p.waitForSelector('#event.on');
+    check((await p.textContent('#ev-h')) === 'Cold Forge' && /costs 4 health/.test(await p.textContent('#ev-lines')), W + ' px v1.64.0 Cold Forge: costs 4 of 20 health');
+    await tapc('#ev-lines [data-ev="0"]'); await p.waitForSelector('#pick.on');
+    check(/Costs 4 health \(Cold Forge\)/.test(await p.textContent('#pk-banner')) && await p.locator('#picks .notchpick').count() === 2 && await sw() <= W, W + ' px v1.64.0 the forge notch screen: 2 notches, the cost');
+    await tapc('#pass'); await p.waitForSelector('#event.on');
+    check((await VS()).hp === 20, W + ' px v1.64.0 Back from the forge: nothing paid');
     await cx.close();
   }
   });

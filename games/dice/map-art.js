@@ -1,6 +1,6 @@
 // Pip Climb map background art, one stage per floor. Rough.js pencil style, like art.js.
 // MapArt.draw(svg, stage, nodes, edges, bossNode) puts one <g class="bg"> first in the map SVG
-// (viewBox 0 0 300 340). Bottom of the map is the stage's first place, top is the second,
+// (viewBox 0 0 300 400; v1.47.0: 6 rows, was 340). Bottom of the map is the stage's first place, top is the second,
 // they blend across the middle. One hue per stage, three shades. Fixed seeds: same art every time.
 // MapArt.gate(bossG, stage) adds the boss place's door inside the boss node, between its square
 // and its icon. Stage 1: fort gate. Stage 2: sand temple door. Stage '3b' (floor 3): black lava gate.
@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var W = 300, H = 340, INK = '#111111', PAPER = '#ebebe8';
+  var W = 300, H = 400, INK = '#111111', PAPER = '#ebebe8';
 
   function rng(seed) { // mulberry32
     return function () {
@@ -101,7 +101,7 @@
   }
   // The oasis pools: two fixed spots low on the sides, kept only where they are clear.
   function oasisPools(g, k) {
-    [[36, 296, 46], [266, 304, 40], [262, 128, 0]].forEach(function (pl) {
+    [[36, H - 44, 46], [266, H - 36, 40], [262, 188, 0]].forEach(function (pl) {   // v1.47.0: low = near the taller box's foot
       var x = pl[0], y = pl[1], w = pl[2];
       if (!w || !k.clear(x - w / 2, y, 3) || !k.clear(x + w / 2, y, 3) || !k.clear(x, y, 8)) return;
       var p = el('g', {});
@@ -347,14 +347,14 @@
       for (var j = 0; j < edges.length; j++) if (segDist(x, y, nodes[edges[j][0]], nodes[edges[j][1]]) < 11 + pad) return false;
       if (y < 66 + pad && Math.abs(x - boss[0]) < 95) return false;        // boss place and its wall
       if (y > 72 - pad && y < 86 + pad && Math.abs(x - 150) < 62) return false; // "Boss: win N more" label
-      if (y > 318 - pad && Math.abs(x - 150) < 26) return false;            // "Start" label
+      if (y > H - 22 - pad && Math.abs(x - 150) < 26) return false;         // "Start" label
       return true;
     }
     var k = { rc: rc, o: o, c: c, r: r, clear: clear };
     var items = [];
     for (var gy = 14; gy < H - 6; gy += 19) for (var gx = 10; gx < W - 4; gx += 19) {
       var x = gx + (r() - .5) * 14, y = gy + (r() - .5) * 14;
-      var t = Math.max(0, Math.min(1, (300 - y) / 250));         // 0 first place .. 1 second place
+      var t = Math.max(0, Math.min(1, (H - 40 - y) / (H - 90)));  // 0 first place .. 1 second place
       var side = Math.min(1, Math.abs(x - 150) / 135);           // 0 middle .. 1 edge
       var high = r() < Math.max(0, Math.min(1, (t - .32) / .38));
       var size = (high ? 13 : 7) * (.8 + .5 * side + r() * .35);
