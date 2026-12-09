@@ -2905,9 +2905,9 @@ test('v1.29.0 Lucky Roll: 2 more re-rolls a fight (v1.31.0; was 1) on its own di
 });
 
 test('v1.29.0 Warrior nodes: Fury 1 at the start, Fury max 4, Torch burn 3, weapon starts +, Battle Drum more often', () => {
-  const own = ['w-start', 'w-max', 'w-torch', 'w-wup', 'w-art'];
+  const own = ['w-start', 'w-max', 'w-torch', 'honed', 'w-art'];
   const s = mk('RFN-48213', own);
-  assert.equal(D.upLv(s.gear[0]), 0);   // v1.33.0: Honed Edge starts it plain (not '-'); + and ++ after the bosses
+  assert.equal(D.upLv(s.gear[0]), 0);   // v1.33.0: Honed starts it plain (not '-'); + and ++ after the bosses
   assert.equal(D.card(s.gear[0], s).name, 'Fire Sword');
   D.enter(s, 0);
   assert.equal(s.fight.fury, 1);
@@ -2927,7 +2927,7 @@ test('v1.29.0 Warrior nodes: Fury 1 at the start, Fury max 4, Torch burn 3, weap
   // An old code (rules 1) has no Fury, tree or not.
   const o = mk('R-48213', own); D.enter(o, 0);
   assert.equal(o.fight.fury, 0);
-  // v1.33.0: Honed Edge starts the weapon plain (no '-'); + after the floor 1 boss, ++ after floor 2.
+  // v1.33.0: Honed starts the weapon plain (no '-'); + after the floor 1 boss, ++ after floor 2.
   const w = mk('RSN-48213', own);
   assert.equal(D.upLv(w.gear[0]), 0); assert.ok(!w.gear[0].dn);
 });
@@ -2955,8 +2955,8 @@ test('v1.29.0 class artifact call: an extra pick on its own stream; the code\u20
 });
 
 test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +1, Long Trap Weak 3, bow starts +', () => {
-  const s = mk('RASN-48213', ['a-aim', 'a-duck', 'a-trap', 'a-wup']);
-  assert.equal(D.card(s.gear[0], s).name, 'Short Bow');   // v1.33.0: Strung Bow starts it plain
+  const s = mk('RASN-48213', ['a-aim', 'a-duck', 'a-trap', 'honed']);
+  assert.equal(D.card(s.gear[0], s).name, 'Short Bow');   // v1.33.0: Honed starts it plain
   D.enter(s, 0);
   const f = s.fight;
   f.dice = [{ v: 6, on: -1 }, { v: 5, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }];
@@ -2995,8 +2995,8 @@ test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +
 });
 
 test('v1.29.0 Mage nodes: 1 mana at the start, mana cap 16, Aura cap 13 (Still Mind 19; v1.31.0, were 2, 17, 14, 20), well starts +', () => {
-  const s = mk('RMO-48213', ['m-start', 'm-max', 'm-aura', 'm-wup']);
-  assert.equal(D.card(s.gear[0], s).name, 'Oak Well');   // v1.33.0: Tuned Well starts it plain
+  const s = mk('RMO-48213', ['m-start', 'm-max', 'm-aura', 'honed']);
+  assert.equal(D.card(s.gear[0], s).name, 'Oak Well');   // v1.33.0: Honed starts it plain
   D.enter(s, 0);
   assert.equal(s.fight.mana, 1);   // v1.31.0 tuning: Spark Start 1, Deep Well +1, Thick Aura +1 (were 2, 2, 2)
   assert.equal(D.manaMax(s.fight), 16);
@@ -3083,10 +3083,10 @@ test('v1.29.0 stats: a recorded run keeps its Pips and the threats used; export 
 
 test('v1.29.0 Guardian nodes: Grudge 1 at the start (v1.31.0; was 2), Grudge max 12 (Old Scar 17), Thorns drop every 2nd turn, shield starts +, Old Scar more often', () => {
   const k = D.cls('guardian');
-  const own = ['g-start', 'g-max', 'g-thorns', 'g-wup', 'g-art'];
+  const own = ['g-start', 'g-max', 'g-thorns', 'honed', 'g-art'];
   assert.deepEqual(M.perks(own, 'guardian'), { grudgeStart: 1, grudgeMax: 2, thornsSlow: 1, wup: 1, art: 1 });
   const s = mk('RGT-48213', own);
-  assert.equal(D.card(s.gear[0], s).name, 'Tower Shield');   // v1.33.0: Braced Shield starts it plain
+  assert.equal(D.card(s.gear[0], s).name, 'Tower Shield');   // v1.33.0: Honed starts it plain
   D.enter(s, 0);
   assert.equal(s.fight.grudge, k.grudgeStart + 1);
   assert.equal(D.grudgeMax(s), k.grudgeMax + 2);
@@ -3108,7 +3108,7 @@ test('v1.29.0 Guardian nodes: Grudge 1 at the start (v1.31.0; was 2), Grudge max
   D.endTurn(p);
   assert.equal(p.fight.thorns, 3 - k.thornsFade);
   // Guardian nodes do nothing for other classes; the Guardian tab opens once a Guardian run is played.
-  assert.equal(M.perks(own, 'warrior'), null);
+  assert.deepEqual(M.perks(own, 'warrior'), { wup: 1 });   // v1.74.0: Honed is a Common box (every class)
   const st = M.blank(); st.pips = 500;
   assert.equal(M.cantBuy(st, { won: 0 }, 'g-start'), 'Play a run as the Guardian to open this tree.');
   st.played.guardian = true;
@@ -3529,7 +3529,7 @@ test('v1.33.0 weapon-: the floor boss lifts it; a "starts +" box starts at base;
   s.floor = 1; s.at = bossOf(s); D.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.guard = 0; s.fight.block = 0;
   s.fight.dice = [{ v: 6, on: -1 }]; D.place(s, 0, 0);
   assert.equal(D.card(s.gear[0]).name, 'Sword'); assert.equal(s.won.wup.to, 'Sword');
-  const t = M.apply(D.newRun('RSN-48213'), ['w-start', 'w-max', 'w-art', 'w-torch', 'w-wup']);
+  const t = M.apply(D.newRun('RSN-48213'), ['w-start', 'w-max', 'w-art', 'w-torch', 'honed']);
   assert.equal(D.card(t.gear[0]).name, 'Sword');
   assert.ok(!D.tutorial().gear[0].dn);
   const old = clone(D.newRun('RSN-48213')); old.v = 3; delete old.gear[0].dn; delete old.ds; old.bosses = 1; old.gear[0].up = true;
@@ -4823,7 +4823,7 @@ test('v1.56.0 paths: every starting weapon has two named paths; + and ++ read th
   assert.equal(D.pathOf({ id: 'dual', up: true }), 'B'); assert.equal(D.pathOf({ id: 'sword', up: 2 }), 'A'); assert.equal(D.pathOf({ id: 'sword', up: false }), null);
 });
 test('v1.56.0 paths: the boss that makes the weapon + asks for a path (phase path); ++ keeps it; save and load', () => {
-  const s = M.apply(D.newRun('RSN-48213'), ['w-start', 'w-max', 'w-art', 'w-torch', 'w-wup']);   // starts at base
+  const s = M.apply(D.newRun('RSN-48213'), ['w-start', 'w-max', 'w-art', 'w-torch', 'honed']);   // starts at base
   s.floor = 1; s.at = bossOf(s); D.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.guard = 0; s.fight.block = 0;
   s.fight.dice = [{ v: 6, on: -1 }]; D.place(s, 0, 0);
   assert.equal(s.phase, 'path'); assert.equal(s.won.wup.to, 'Sword+');
@@ -5552,4 +5552,52 @@ test('v1.71.0 Fire Sword cards: notches, the Fire Sword paths untouched, icons, 
     const b = fightAt('RFN-48213', [v]); b.gear = [b.gear[0], { id, up: false }];
     const m = best(b, 1); assert.ok(m && b.gear[m.c].id === id, 'the bot plays ' + id);
   });
+});
+
+// v1.74.0 Honed: one Common box (was a 10-Pip box in each class tree), 40 Pips, behind Guard Up.
+test('v1.74.0 Honed: a Common box, 40 Pips, wup, needs Guard Up (never the first buy)', () => {
+  const n = M.node('honed');
+  assert.deepStrictEqual([n.tree, n.cost, n.fx, n.req], ['common', 40, { wup: 1 }, ['guard']]);
+  const lv = { won: 0 }, st = Object.assign(M.blank(), { pips: 999 });
+  assert.equal(M.cantBuy(st, lv, 'honed'), 'Get Guard Up first.');
+  assert.ok(M.NODES.filter((x) => x.fx && x.fx.wup).map((x) => x.id).join() === 'honed', 'only Honed starts the weapon plain');
+  ['tough1', 'fire', 'guard'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
+  assert.equal(M.cantBuy(st, lv, 'honed'), '');
+  // Every class tree keeps 12 boxes and its cost; the new boxes sit where the old ones were.
+  D.CLASSES.forEach((k) => assert.equal(M.treeNodes(k.id).length, 12, k.id));
+  [['w-stew', 'w-torch', { camp: 2 }], ['a-string', 'a-aim', { rr: 1 }], ['m-glow', 'm-aura', { auraStart: 1 }], ['g-foot', 'g-thorns', { block: 1 }], ['d-moss', 'd-twig', { camp: 2 }], ['k-tip', 'k-high', { gold: 10 }]].forEach(([id, req, fx]) => {
+    const x = M.node(id); assert.deepStrictEqual([x.cost, x.req, x.fx, x.tier], [10, [req], fx, 1], id);
+  });
+  // A run with Honed: every class's weapon starts plain; without it, at -.
+  ['RSN-48213', 'RASN-48213', 'RMO-48213', 'RGT-48213', 'RHB-48213', 'RK-48213'].forEach((c) => {
+    assert.ok(D.newRun(c).gear[0].dn, c + ' starts at -');
+    assert.ok(!M.apply(D.newRun(c), ['honed']).gear[0].dn, c + ' Honed: plain');
+  });
+  const t = M.apply(D.newRun('RK-48213'), ['k-tip']); assert.equal(t.gold, D.newRun('RK-48213').gold + 10);
+});
+test('v1.74.0 Honed: a save that owned old class boxes gets their Pips back, once', () => {
+  const raw = { pips: 3, earned: 50, own: ['w-torch', 'w-wup', 'a-aim', 'a-wup', 'k-wup', 'k-wup', 'tough1'] };
+  const st = M.clean(JSON.parse(JSON.stringify(raw)));
+  assert.equal(st.pips, 33);
+  assert.equal(st.wupBack, 30);
+  assert.deepStrictEqual(st.own, ['w-torch', 'a-aim', 'tough1']);
+  assert.ok(st.earned >= st.pips);
+  // Saved and read again: no second refund.
+  const again = M.clean(JSON.parse(JSON.stringify(st)));
+  assert.equal(again.pips, 33); assert.ok(!again.wupBack);
+  assert.ok(!M.clean({ pips: 5, own: ['tough1'] }).wupBack);
+});
+test('v1.74.0 Your perks: Common + the class + that weapon + pacts that fit, with the totals', () => {
+  const own = ['tough1', 'tough2', 'guard', 'honed', 'w-hp', 'w-torch', 'a-aim', 'fire-a1', 'long-a1', 'dual-a1', 'p-glass', 'p-oath', 'oak-a1'];
+  const L = M.perkList(own, 'warrior', 'fire');
+  assert.deepStrictEqual(L.groups.map((g) => g.tree + ':' + g.boxes.map((n) => n.id).join(',')), ['common:tough1,tough2,guard,honed', 'warrior:w-torch,w-hp', 'fire:fire-a1', 'pact:p-glass']);
+  assert.deepStrictEqual(L.sums, [['Max health', -6], ['Block on turn 1', 3]]);
+  const A = M.perkList(own, 'archer', 'short');
+  assert.deepStrictEqual(A.groups.map((g) => g.tree), ['common', 'archer', 'pact']);
+  const G = M.perkList(own, 'guardian', 'tower');
+  assert.deepStrictEqual(G.groups.map((g) => g.tree + ':' + g.boxes.length), ['common:4', 'pact:2']);   // Thorn Oath fits the Guardian
+  assert.deepStrictEqual(M.perkList([], 'mage', 'oak'), { groups: [], sums: [] });
+  // Every class and weapon: each listed box is in Common, that class, that weapon or a fitting pact.
+  const all = M.NODES.map((n) => n.id);
+  D.CLASSES.forEach((k) => k.weapons.forEach((w) => M.perkList(all, k.id, w.id).groups.forEach((g) => assert.ok(['common', k.id, w.id, 'pact'].includes(g.tree) && g.boxes.every((n) => n.tree === g.tree && (n.tree !== 'pact' || M.pactFits(n, k.id, w.id))), k.id + ' ' + w.id))));
 });

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.73.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.74.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.74.0', date: '2026-12-09', items: [
+      'Pip Climb: Honed is now one Common box for every class (40 Pips, after Guard Up). It starts your weapon plain, not -.',
+      'If you owned a class box that did this (Honed Edge, Strung Bow, Tuned Well, Braced Shield, Rooted Grove, Practised Hands), you get its 10 Pips back.',
+      'New class boxes in their place: Camp Stew, Spare String, Faint Glow, Firm Footing, Soft Moss, Tip Jar.',
+      'Your perks: see what your tree gives this class and weapon, from the start screen or Pause.'
+    ] },
     { version: 'v1.73.0', date: '2026-12-09', items: [
       'Pip Climb (issue #15): Heave takes any two dice now. It deals their total +1.',
       'Dead Eight rests 1 turn after it hits, so you can use it every other turn.'

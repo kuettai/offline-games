@@ -910,3 +910,10 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .kbtns .btn.on { outline: 3px solid var(--cls-magician); }
 @media (max-width: 360px) { .kdie { min-height: 50px; font-size: 1.3rem; } .kbtns .btn { font-size: .84rem; padding: 6px 4px; } }
 @media (prefers-contrast: more) { .kdie.keep { background: var(--card); border-width: 3px; } }
+/* v1.74.0 Your perks sheet */
+.psh-g { margin: 10px 0 0; font: 700 .95rem var(--serif); display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.psh-g small { font: 600 .75rem var(--mono); color: var(--muted); }
+#psheet .tsh-rows dd { font-variant-numeric: tabular-nums; font-weight: 700; }
+#psheet .tsh-rows[hidden] { display: none; }
+.plist { margin-bottom: 4px; }
+#perks-btn { margin-top: 6px; }

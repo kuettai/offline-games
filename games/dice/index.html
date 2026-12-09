@@ -261,6 +261,7 @@
           <p class="note" id="class-rule"></p>
           <div class="weapons" id="weapons" role="radiogroup" aria-label="Starting weapon"></div>
           <p class="note" id="weapon-rule"></p>
+          <button class="btn wide ghost" id="perks-btn" type="button" aria-haspopup="dialog" hidden><span>Your perks</span> <span class="sub" id="perks-sub"></span></button>
         </div>
         <button class="btn wide" id="treebtn" type="button"><span>Hero tree</span> <span class="sub" id="tree-sub"></span></button>
         <button class="btn wide" id="daily" type="button"><span><span class="tag">Daily</span> <span id="daily-day"></span></span> <span class="sub code" id="daily-code"></span></button>
@@ -438,6 +439,17 @@
       <div class="tsh-act one"><button class="btn primary" id="ash-close" type="button">Close</button></div>
     </section>
 
+    <!-- v1.74.0 Your perks: what the hero tree gives this class + weapon (from the start screen, or Pause in a run). -->
+    <div class="tsheet-back" id="psh-back" hidden></div>
+    <section class="tsheet" id="psheet" role="dialog" aria-modal="true" aria-labelledby="psh-h" hidden>
+      <div class="tsh-grip" aria-hidden="true"></div>
+      <h3 id="psh-h">Your perks</h3>
+      <p class="tsh-where" id="psh-for"></p>
+      <dl class="tsh-rows" id="psh-sums"></dl>
+      <div id="psh-list"></div>
+      <div class="tsh-act one"><button class="btn primary" id="psh-close" type="button">Close</button></div>
+    </section>
+
     <!-- 5. Run over -->
     <section class="screen" id="over" aria-label="Run over">
       <div class="banner" id="ov-banner"></div>
@@ -519,6 +531,7 @@
         <button id="pz-fight" class="btn" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-restart"/></svg> Restart battle</button>
       </div>
       <p class="note" id="pz-rnote" hidden></p>
+      <button id="pz-perks" class="btn" type="button" aria-haspopup="dialog" hidden>Your perks</button>
       <button id="pz-short" class="btn" type="button" aria-pressed="false">Short text</button>
       <!-- v1.68.0 fight effects speed (dice-fx.js) -->
       <div class="pz-speed" id="pz-speed" role="group" aria-label="Fight speed"><span>Fight speed</span><button class="btn" type="button" data-speed="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-speed="fast" aria-pressed="false">Fast</button><button class="btn" type="button" data-speed="off" aria-pressed="false">Off</button></div>
@@ -610,7 +623,7 @@
             <tr><th data-card="fire">Fire Sword</th><td>even</td><td>Burn half the die (a 4 burns 2). Paths: <b>Wide Flame</b>, takes any die and burns half (++: round up), or <b>Singe Cut</b>, also hits 1 (++: hits 2). It lifts burn to 5 at most; what would go past 5 hits the foe at once instead (burn 5 and a 6: hit 3).</td></tr>
           </tbody>
         </table>
-        <p class="muted"><b>Your starting weapon is yours for the run.</b> It is always your first card: you cannot move it, drop it or swap it. It starts a step weaker, at - (Sword-: deal the die −1). Beat the floor 1 boss and it becomes the plain Sword; beat the floor 2 boss and it becomes Sword+. Honed Edge (Warrior tree) starts it plain: + after the floor 1 boss, ++ after floor 2. Camps never offer to upgrade it. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
+        <p class="muted"><b>Your starting weapon is yours for the run.</b> It is always your first card: you cannot move it, drop it or swap it. It starts a step weaker, at - (Sword-: deal the die −1). Beat the floor 1 boss and it becomes the plain Sword; beat the floor 2 boss and it becomes Sword+. Honed (Common tree, after Guard Up) starts it plain: + after the floor 1 boss, ++ after floor 2. Camps never offer to upgrade it. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
         <p class="muted"><b>Pick a weapon</b> on the start screen, under the levels. Sword is always open. Dual Swords open when you win a run, Long Sword when you win level 1, Fire Sword when you win level 2. A code with the weapon in it plays that weapon: RD-48213.</p>
         <p class="muted" id="howto-quests"><b>Quests</b> (v1.39.0). A quest item in your kit has a quest: win its battles while you hold it (9 for the Torch, 8 for the Ember Fan; the Archer, Mage and Guardian quests are in their own sections; any battle: fights, elites, bosses, the first fight). The card shows how far you are (“Quest 3/12”), and so does Pause. At the last win the item is used up (its slot is free) and you get the reward. Drop the item before that and the quest fails (“Quest failed”): the item stays a plain card and the quest cannot start again that run. Quest items have no +.</p>
         <table class="utable" aria-label="Quests">
@@ -649,7 +662,7 @@
           </tbody>
         </table>
         <p class="muted" id="howto-q-knotted"><b>Quest: Knotted Arrow</b> (v1.43.0). Hold the Trap and win 10 battles: the Trap is used up (its slot is free), and your first bow shot each turn also leaves the foe <b>Weak 1</b> (Weak stacks to 6 at most; a Long Bow shot counts once). Drop the Trap before that and the quest fails. The card and Pause show “Quest 3/10”.</p>
-        <p class="muted"><b>Your bow is yours for the run.</b> It is always your first card and cannot be moved, dropped or swapped. It starts at - (Short Bow-: takes 1–3), becomes plain after the floor 1 boss and + after the floor 2 boss (Strung Bow: plain, +, ++); camps never offer it. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
+        <p class="muted"><b>Your bow is yours for the run.</b> It is always your first card and cannot be moved, dropped or swapped. It starts at - (Short Bow-: takes 1–3), becomes plain after the floor 1 boss and + after the floor 2 boss (Honed: plain, +, ++); camps never offer it. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
         <p class="muted" id="howto-weak"><b>Weak</b> (on a foe) adds up: each Weak card or effect adds its turns, 6 at most. While Weak, each of its hits deals 1 less. It drops by 1 after each foe move. The small chip shows the turns left. <b>Scout&rsquo;s Lens</b> (an artifact only the Archer finds): your bow and Archer attack cards deal 1 more on each hit to a Weak foe.</p>
         <p class="muted"><b>Corrode</b> sits on the foe for the whole fight: each stack adds 1 to every hit it takes (not burn). 5 stacks at most. The hit lands first, then the new stack. Oiled Edge and Wolf Tooth work on bows too.</p>
         <p class="muted"><b>Slow Crank</b> (a curse, marked ✕): a run with the Crossbow starts with it. On the first turn of each fight you roll 1 fewer die. It takes an artifact slot and stays all run.</p>
@@ -697,7 +710,7 @@
             <tr><th data-card="storm">Storm Well</th><td>a Mage win, level 2+</td><td>Jolt and Arc cost 1 less. Starts with Jolt, Arc, Ward. Comes with Blood Price (a curse): each cast costs 1 health, 3 a turn at most (never your last). Paths: <b>Echo Jolt</b>, the 1st Jolt each turn strikes again for half (++: round up), or <b>Blood Static</b>, the 1st Blood Price each turn also hits the foe for 1, through guard (++: 2).</td></tr>
           </tbody>
         </table>
-        <p class="muted"><b>Your well is yours for the run.</b> It is always your first card. It starts at - (Oak Well-: no +1 mana), becomes plain after the floor 1 boss and + after the floor 2 boss (Tuned Well: plain, +, ++); camps never offer it, and a new card never takes its place. Only Mage wins open wells. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
+        <p class="muted"><b>Your well is yours for the run.</b> It is always your first card. It starts at - (Oak Well-: no +1 mana), becomes plain after the floor 1 boss and + after the floor 2 boss (Honed: plain, +, ++); camps never offer it, and a new card never takes its place. Only Mage wins open wells. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
         <table class="utable" aria-label="Mage cards">
           <thead><tr><th>Card</th><th>Costs</th><th>Does (and its +)</th></tr></thead>
           <tbody>
@@ -750,7 +763,7 @@
             <tr><th data-card="bash">Shove Shield</th><td>a Guardian win, level 2+</td><td>Takes 1&ndash;3. Block the die, then deal your block. Half of your block (round up) is used up. Paths: <b>Spike Shove</b>, Thorns 1 for each 2 block used up (++: each 1), or <b>Shove Stack</b>, each shove makes later shoves this fight deal 1 more, 5 at most (++: 2 more, 6 at most).</td></tr>
           </tbody>
         </table>
-        <p class="muted"><b>Your weapon is yours for the run.</b> It is always your first card. It starts at - (Tower Shield-: takes 5–6), becomes plain after the floor 1 boss and + after the floor 2 boss (Braced Shield: plain, +, ++); camps never offer it. Only Guardian wins open the other weapons. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
+        <p class="muted"><b>Your weapon is yours for the run.</b> It is always your first card. It starts at - (Tower Shield-: takes 5–6), becomes plain after the floor 1 boss and + after the floor 2 boss (Honed: plain, +, ++); camps never offer it. Only Guardian wins open the other weapons. <b>Paths:</b> the boss that makes it + shows two cards: pick Path A (the theme of its weapon tree’s first branch) or Path B (the second) for the run; ++ is more of that path.</p>
         <p class="muted"><b>Guardian rewards.</b> In a Guardian run, fights give these:</p>
         <table class="utable" aria-label="Guardian reward cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
@@ -795,7 +808,7 @@
           </tbody>
         </table>
         <p class="muted" id="howto-q-ripe"><b>Quest: Ripe Grove.</b> Hold the Seed and win 10 battles: the Seed is used up (its slot is free), and once a fight a die you put in the Grove counts double.</p>
-        <p class="muted"><b>Your beast is yours for the run.</b> It starts at - (weaker boosts), becomes plain after the floor 1 boss, and at the floor 2 boss you pick its path (+), then ++ (Rooted Grove: plain, +, ++).</p>
+        <p class="muted"><b>Your beast is yours for the run.</b> It starts at - (weaker boosts), becomes plain after the floor 1 boss, and at the floor 2 boss you pick its path (+), then ++ (Honed: plain, +, ++).</p>
         <p class="muted"><b>Druid rewards.</b> Some cards do more while the Grove rests (the 3 turns after a transform), some need it open:</p>
         <table class="utable" aria-label="Druid reward cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
@@ -853,7 +866,7 @@
         </table>
         <p class="muted">An elite (skull room) has ×1.5 health and hits 2 harder (level 4+: 2 more, and 2 elites a floor). At level 5 each boss gets up once more with a quarter of its health, hitting 1 harder. The boss door opens after 3 fights won on floor 1, 4 on floors 2 and 3. You roll 4 dice at every level.</p>
         <p class="muted">A run code like R-48213 gives the same rooms, foes, rewards and dice. Send it to someone and race. The Daily code is the same for everyone today. A level shows in the code: R3-48213 is level 3. The weapon shows after it: R3D-48213 is level 3 with Dual Swords. Codes from before (no weapon letter, like R-48213) play the Sword and the old foes, as they always did. The Mage shows as M and its well: RMF-48213 is the Fire Well. The Guardian shows as G and its weapon: RGM-48213 is the Grudge Mace. <b>New runs from v1.26.0</b> add an N after a Warrior or Archer weapon (RSN-48213, R3AXN-48213): the N plays the new rules (Mute, Brace). A code without the N plays as it did before, but for the v1.26.0 changes to burn, Herbs, the Fire Sword and the Long Sword (a code with no weapon letter keeps all of its old rules). Mage and Guardian codes always play the new rules.</p>
-        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Then +1 Pip for each 20 gold won and still left at the end (v1.39.0; 47 gold won: 2 Pips; not times the level). Start gold (Coin Purse) does not count, and a run with no battle fought earns no Pips (v1.65.1). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. <b>Weapon trees</b> (v1.32.0): each class tab has a row of 5 small tabs, the class tree and one tree for each of its 4 weapons. A weapon tree opens once you have used that weapon in a run, and its boxes only help runs with that weapon. Class and weapon trees have 2 branches. In each branch, the two middle boxes are a pick: buy one and the other shuts (it shows “Taken”). The last box needs either. Respec takes back the tab you are on (Common, a class, one weapon tree or Pacts): its Pips back, free, and its picks free again. Reset all trees takes back every tab at once. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks.</p>
+        <p class="muted" id="howto-tree"><b>Pips and the Hero tree</b> (v1.29.0). Every run earns Pips, win or lose: 1 a fight won, 2 an elite, 5 a boss, 10 for the run. Then times the level: level 0 ×0.5, 1 ×0.7, 2 ×0.9, 3 ×1.1, 4 ×1.3, 5 ×1.5 (round down; Zen none). Then +1 Pip for each 20 gold won and still left at the end (v1.39.0; 47 gold won: 2 Pips; not times the level). Start gold (Coin Purse) does not count, and a run with no battle fought earns no Pips (v1.65.1). Win a run to open the Hero tree (from the start screen). Spend Pips on boxes in the Common tree (every class) or a class tree (open once you have played that class). What you own works in every new run. <b>Weapon trees</b> (v1.32.0): each class tab has a row of 5 small tabs, the class tree and one tree for each of its 4 weapons. A weapon tree opens once you have used that weapon in a run, and its boxes only help runs with that weapon. Class and weapon trees have 2 branches. In each branch, the two middle boxes are a pick: buy one and the other shuts (it shows “Taken”). The last box needs either. Respec takes back the tab you are on (Common, a class, one weapon tree or Pacts): its Pips back, free, and its picks free again. Reset all trees takes back every tab at once. The tree is yours, not the code’s: a code makes the same rooms, foes, rewards and dice. Some boxes add their own extra: Lucky Roll is a re-roll with its own dice, Second Look and the class artifact boxes add one more pick after the code’s own picks. <b>Your perks</b> (v1.74.0, under the weapons and in Pause) lists what your tree gives this class and weapon.</p>
         <p class="muted" id="howto-threats"><b>Threats</b> (after a level 5 win). On level 5, pick threats on the start screen. Each makes foes harder (more health, harder hits, block, guard, one more trait, less gold or healing), never the map, the foes or the dice. Your run shows as L5+N next to its code (N = threat points). Each point gives 10% more Pips. Your pick is kept. <b>Bitter Crown</b> (1 point, v1.41.0): a boss&rsquo;s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot); the boss shows a Bitter Crown mark. Elites and other foes are still stopped.</p>
         <h3 class="howto-h" id="howto-v133">Weapon-, more dice, two-dice cards, pacts (v1.33.0)</h3>
         <p class="muted" id="howto-minus"><b>Weapon-.</b> Every run starts with its weapon one step weaker, shown with a - (Sword-). Each boss you beat lifts it one step: - → plain → +. What the - takes away:</p>

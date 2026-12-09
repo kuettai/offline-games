@@ -199,7 +199,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `rainbowl`); Wolf Tooth is its +5-health pick, so it shows **Pocket Acorn** (`acorn`, `D.CLASS_ART.druid`: up to 4 Grove pips
   carried in `s.acorn`). Pact **Feral Oath** (`p-feral`: each transform heals 3; the Grove needs 16; challenge: 3 transforms in
   one fight at level 2+, `s.ach.forms`). Twin Bond fits the Druid. Hero tree: class tree (A Grove: First Bud, Long Shape, Moon
-  Call, Wide Grove / Brim Over, Root Memory; B Wild: Tough Twigs, Rooted Grove, Thick Fur, Spare Seed / Long Claw, Catch
+  Call, Wide Grove / Brim Over, Root Memory; B Wild: Tough Twigs, Soft Moss, Thick Fur, Spare Seed / Long Claw, Catch
   Breath) and 4 beast trees (`M.WT`). The tree screen groups the classes (option C): Common / Classes / Pacts, a class row
   (`#tr-cls`), then Class + weapon trees. Bot (`tools/dice-sim.js` `druid()`): pips 0.7 each (Owl 0.9), boosts held, the Owl,
   the half hit; `phase2` +60 (the L5 boss). Stats `win_druid`, `win_bear`, `win_wolf`, `win_wyvern`, `win_owl`. Names checked
@@ -232,7 +232,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Dice (each die 1 higher, each hand 1 re-roll fewer); new **Heavy Wager** (`p-wager`: Three of a Kind or better deals half
   again, each hand 1 re-roll fewer; challenge: a Straight, a Flush, a Full House and a Four of a Kind in one fight at level
   2+, `s.ach.hands`). Hero tree: class tree (A Hands: Warm-Up, Sharp Pairs, Chip Call, Long Runs / Full Tables, Second Act;
-  B Stage: Top Hat, Practised Hands, Silk Lining, Quick Shuffle / Smoke Puff, Catch Breath) and the Hands tree (`M.WT.hands`:
+  B Stage: Top Hat, Tip Jar, Silk Lining, Quick Shuffle / Smoke Puff, Catch Breath) and the Hands tree (`M.WT.hands`:
   Odds: Ember Odds, Ash Card / Two Fires, Bonfire; Evens: Iron Evens, Long Weak / Wall of Three, Grand Four). The class row
   of the tree screen is 2 rows of 3 (6 in a row from 480 px). Bot (`tools/dice-sim.js` `magicianTurn`): for each chase
   (kind, two pair, flush, straight) it plays the rest of the hand out 16 times on its own seeded draws and re-rolls with the
@@ -716,6 +716,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   total +1 (+: +3). Dead Eight is a cool card (`D.COOL.eight = 2`): after it hits it rests 1 turn, so every other turn;
   the card says "2 dice, then rests 1 turn", greys with "Ready in 1", and its preview says it rests. The bot reads both
   through `D.why`. 200 codes (S, AS, GT, HB) empty L3 / L5 and full L5 + all threats moved 0.5 at most. No new names.
+- **v1.74.0** Honed: one Common box (`honed`, 40 Pips, `req: ['guard']`, fx `wup`), placed under Guard Up (Up Again
+  moved left in `TR_COMMON`). The six class 'starts plain' boxes are gone (`M.OLD_WUP`: w-wup Honed Edge, a-wup Strung
+  Bow, m-wup Tuned Well, g-wup Braced Shield, d-wup Rooted Grove, k-wup Practised Hands); `M.clean` adds 10 Pips for
+  each one a save owns (once: the id is dropped, so the next save has none; `st.wupBack`, a toast at load). Their
+  slots: Camp Stew (`w-stew`, camp 2), Spare String (`a-string`, rr 1), Faint Glow (`m-glow`, auraStart 1), Firm
+  Footing (`g-foot`, block 1), Soft Moss (`d-moss`, camp 2), Tip Jar (`k-tip`, gold 10): 10 Pips, same req, so every
+  class tree keeps 12 boxes and its cost. Names: no game clash found. Your perks (`M.perkList`, `#psheet`): Common,
+  the class, that weapon's (beast's, Hands') tree, the pacts that fit, each box with its line, and the totals that add
+  (`M.PERK_SUMS`: max health with pact cuts, start gold, re-rolls, turn 1 block, camp heal, heal a win). From the start
+  screen (the class and weapon picked) and Pause (the boxes the run started with, `s.perkOwn`). e2e `perks`.
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

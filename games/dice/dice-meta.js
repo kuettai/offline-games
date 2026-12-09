@@ -69,6 +69,8 @@
     { id: 'knife', tree: 'common', name: 'Notch Knife', cost: 20, req: ['haggle'], fx: { notch: 1 }, text: 'Camps can cut a notch into one of your cards for 25 gold (codes with N, the Mage and the Guardian).' },
     // v1.63.0 Trail Gifts (dice.js D.GIFTS): floors 2 and 3 start with a pick of 3 gifts. Without it a run never sees one.
     { id: 'trail', tree: 'common', name: 'Trail Luck', cost: 25, req: [], fx: { gifts: 1 }, text: 'At the start of floors 2 and 3, pick 1 of 3 Trail Gifts. Each lasts the run.' },
+    // v1.74.0: one Common box for every class (was a 10-Pip box in each class tree: M.OLD_WUP), behind Guard Up.
+    { id: 'honed', tree: 'common', name: 'Honed', cost: 40, req: ['guard'], fx: { wup: 1 }, text: 'Your starting weapon begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
     { id: 'up', tree: 'common', name: 'Up Again', cost: 60, req: ['tough3', 'guard'], fx: { wind: 0.4 }, text: 'Once a run, at 0 health you get up with 40% health.' },
     // ---- class trees (v1.32.0: 12 nodes each). br A: the class skill, br B: survival + kit. tier 1 = the v1.29.0 nodes
     // (re-costed) and a new tier 1 in B; tier 2: an exclusive pick (same pick: own one, the other is shut; respec frees it);
@@ -81,14 +83,14 @@
     { id: 'w-sf', tree: 'warrior', br: 'A', tier: 2, pick: 'w-a', name: 'Short Fuse', cost: 10, req: ['w-start'], fx: { skillMax: 1, skillStart: 1 }, text: 'Fury goes up to 1 more, and each fight starts with Fury 1 more.' },
     { id: 'w-cap', tree: 'warrior', br: 'A', tier: 3, name: 'Simmer', cost: 10, req: [], any: ['w-rg', 'w-sf'], fx: { furyKeep: 1 }, text: 'Half your Fury (round down) stays after an attack.' },
     { id: 'w-torch', tree: 'warrior', br: 'B', tier: 1, name: 'Hot Torch', cost: 10, req: [], fx: { torch: 1 }, text: 'Torch burns 3, not 2.' },
-    { id: 'w-wup', tree: 'warrior', br: 'B', tier: 1, name: 'Honed Edge', cost: 10, req: ['w-torch'], fx: { wup: 1 }, text: 'Your starting weapon begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'w-stew', tree: 'warrior', br: 'B', tier: 1, name: 'Camp Stew', cost: 10, req: ['w-torch'], fx: { camp: 2 }, text: 'Sleeping at a camp heals 2 more.' },   // v1.74.0: was Honed Edge (now the Common box Honed)
     { id: 'w-hp', tree: 'warrior', br: 'B', tier: 1, name: 'Thick Skin', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'w-sh', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Big Shield', cost: 10, req: ['w-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
     { id: 'w-cl', tree: 'warrior', br: 'B', tier: 2, pick: 'w-b', name: 'Sharp Cleaver', cost: 10, req: ['w-hp'], fx: { cleave: 1 }, text: 'Each half of a cut die is 1 higher (6 at most).' },
     { id: 'w-wind', tree: 'warrior', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['w-sh', 'w-cl'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
     // Archer
     { id: 'a-aim', tree: 'archer', br: 'A', tier: 1, name: 'Quick Aim', cost: 10, req: [], fx: { freeAim: 1 }, text: 'Once a fight, you may Aim a 2nd die in the same turn.' },
-    { id: 'a-wup', tree: 'archer', br: 'A', tier: 1, name: 'Strung Bow', cost: 10, req: ['a-aim'], fx: { wup: 1 }, text: 'Your bow begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'a-string', tree: 'archer', br: 'A', tier: 1, name: 'Spare String', cost: 10, req: ['a-aim'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 5 too).' },   // v1.74.0: was Strung Bow
     { id: 'a-up', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Sure Aim', cost: 10, req: ['a-aim'], fx: { aimUp: 1 }, text: 'Your aimed die comes back 1 higher (6 at most).' },
     { id: 'a-two', tree: 'archer', br: 'A', tier: 2, pick: 'a-a', name: 'Twin Aim', cost: 10, req: ['a-aim'], fx: { aim2: 1 }, text: 'Aim a 2nd die every turn, not once a fight.' },
     { id: 'a-cap', tree: 'archer', br: 'A', tier: 3, name: 'Opening Shot', cost: 10, req: [], any: ['a-up', 'a-two'], fx: { first: 2 }, text: 'Your first bow shot in each fight deals 2 more.' },   // v1.66.0: 2 (was 4)
@@ -107,7 +109,7 @@
     { id: 'm-ovf', tree: 'mage', br: 'A', tier: 2, pick: 'm-a', name: 'Overflow', cost: 10, req: ['m-start'], fx: { overflow: 1 }, text: 'Half the mana from your well past the cap (round down) turns into Aura.' },
     { id: 'm-cap', tree: 'mage', br: 'A', tier: 3, name: 'First Word', cost: 10, req: [], any: ['m-ink', 'm-ovf'], fx: { turnInk: 1 }, text: 'Your 1st spell each turn costs 1 less.' },
     { id: 'm-aura', tree: 'mage', br: 'B', tier: 1, name: 'Thick Aura', cost: 15, req: [], fx: { auraMax: 1 }, text: 'Aura goes up to 13, not 12 (Still Mind: 19).' },
-    { id: 'm-wup', tree: 'mage', br: 'B', tier: 1, name: 'Tuned Well', cost: 10, req: ['m-aura'], fx: { wup: 1 }, text: 'Your well begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'm-glow', tree: 'mage', br: 'B', tier: 1, name: 'Faint Glow', cost: 10, req: ['m-aura'], fx: { auraStart: 1 }, text: 'Start each fight with 1 Aura.' },   // v1.74.0: was Tuned Well
     { id: 'm-hp', tree: 'mage', br: 'B', tier: 1, name: 'Warm Robe', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'm-as', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Aura Start', cost: 10, req: ['m-hp'], fx: { auraStart: 3 }, text: 'Start each fight with 3 Aura.' },
     { id: 'm-hb', tree: 'mage', br: 'B', tier: 2, pick: 'm-b', name: 'Herbal', cost: 10, req: ['m-hp'], fx: { herb: 1 }, text: 'Each Herbs use heals 1 more.' },
@@ -120,7 +122,7 @@
     { id: 'g-sw', tree: 'guardian', br: 'A', tier: 2, pick: 'g-a', name: 'Spite Wall', cost: 10, req: ['g-start'], fx: { block: 2 }, text: 'Start each fight with 2 more block.' },
     { id: 'g-cap', tree: 'guardian', br: 'A', tier: 3, name: 'Old Wounds', cost: 10, req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3, grudgeStart: 1, gbig: 3 }, text: 'Grudge goes up to 3 more, and each fight starts with 1 more. A foe hit of 12 or more gives 3 more Grudge.' },   // v1.48.0 gbig: L5 bosses hit few and big
     { id: 'g-thorns', tree: 'guardian', br: 'B', tier: 1, name: 'Slow Thorns', cost: 15, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
-    { id: 'g-wup', tree: 'guardian', br: 'B', tier: 1, name: 'Braced Shield', cost: 10, req: ['g-thorns'], fx: { wup: 1 }, text: 'Your shield begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'g-foot', tree: 'guardian', br: 'B', tier: 1, name: 'Firm Footing', cost: 10, req: ['g-thorns'], fx: { block: 1 }, text: 'Start each fight with 1 more block.' },   // v1.74.0: was Braced Shield
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'g-qt', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Quick Taunt', cost: 10, req: ['g-hp'], fx: { tauntCool: 1 }, text: 'Taunt rests 1 turn less.' },
     { id: 'g-sh', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Broad Shield', cost: 10, req: ['g-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
@@ -135,7 +137,7 @@
     { id: 'd-brim', tree: 'druid', br: 'A', tier: 2, pick: 'd-a', name: 'Brim Over', cost: 10, req: ['d-bud'], fx: { brim: 1 }, text: 'When you transform, block the pips past 12.' },
     { id: 'd-cap', tree: 'druid', br: 'A', tier: 3, name: 'Root Memory', cost: 10, req: [], any: ['d-wide', 'd-brim'], fx: { rest1: 1 }, text: 'The Grove rests 2 turns after a transform, not 3.' },
     { id: 'd-twig', tree: 'druid', br: 'B', tier: 1, name: 'Tough Twigs', cost: 10, req: [], fx: { twig: 1 }, text: 'Twig Fence blocks 1 more.' },
-    { id: 'd-wup', tree: 'druid', br: 'B', tier: 1, name: 'Rooted Grove', cost: 10, req: ['d-twig'], fx: { wup: 1 }, text: 'Your beast begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'd-moss', tree: 'druid', br: 'B', tier: 1, name: 'Soft Moss', cost: 10, req: ['d-twig'], fx: { camp: 2 }, text: 'Sleeping at a camp heals 2 more.' },   // v1.74.0: was Rooted Grove
     { id: 'd-hp', tree: 'druid', br: 'B', tier: 1, name: 'Thick Fur', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'd-seed', tree: 'druid', br: 'B', tier: 2, pick: 'd-b', name: 'Spare Seed', cost: 10, req: ['d-hp'], fx: { seed2: 1 }, text: 'The Seed works twice a fight.' },
     { id: 'd-claw', tree: 'druid', br: 'B', tier: 2, pick: 'd-b', name: 'Long Claw', cost: 10, req: ['d-hp'], fx: { claw3: 1 }, text: 'Claw takes 1 lower: 3\u20136 (Claw+: 2\u20136).' },
@@ -150,7 +152,7 @@
     { id: 'k-big', tree: 'magician', br: 'A', tier: 2, pick: 'k-a', name: 'Full Tables', cost: 10, req: ['k-warm'], fx: { kBig: 1 }, text: 'Full House and Four of a Kind deal 1 more.' },
     { id: 'k-cap', tree: 'magician', br: 'A', tier: 3, name: 'Second Act', cost: 10, req: [], any: ['k-run', 'k-big'], fx: { kSecond: 1 }, text: 'Your 2nd hand each turn gets 1 more re-roll.' },
     { id: 'k-high', tree: 'magician', br: 'B', tier: 1, name: 'Top Hat', cost: 10, req: [], fx: { kHigh: 1 }, text: 'High Card deals 1 more and blocks 1 more.' },
-    { id: 'k-wup', tree: 'magician', br: 'B', tier: 1, name: 'Practised Hands', cost: 10, req: ['k-high'], fx: { wup: 1 }, text: 'Your Hands begin plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'k-tip', tree: 'magician', br: 'B', tier: 1, name: 'Tip Jar', cost: 10, req: ['k-high'], fx: { gold: 10 }, text: 'Start each run with 10 more gold.' },   // v1.74.0: was Practised Hands
     { id: 'k-hp', tree: 'magician', br: 'B', tier: 1, name: 'Silk Lining', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'k-rr', tree: 'magician', br: 'B', tier: 2, pick: 'k-b', name: 'Quick Shuffle', cost: 10, req: ['k-hp'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 5 too).' },
     { id: 'k-guard', tree: 'magician', br: 'B', tier: 2, pick: 'k-b', name: 'Smoke Puff', cost: 10, req: ['k-hp'], fx: { kStage: 3 }, text: 'Pair and Two Pair also block 3.' },
@@ -506,10 +508,15 @@
   // ---- the player's saved state ----
   // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, used: { weapon id: true } (v1.32.0), threats: { id: rank } }
   M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {}, ach: {} }; };   // v1.38.0 ach: pact challenges
+  // v1.74.0: the old class 'starts plain' boxes (now the Common box Honed): a save that owns one gets its Pips back.
+  // Once: M.clean drops ids that are no longer nodes, so the next save no longer has them.
+  M.OLD_WUP = { 'w-wup': 10, 'a-wup': 10, 'm-wup': 10, 'g-wup': 10, 'd-wup': 10, 'k-wup': 10 };
   M.clean = function (o) {
     var st = M.blank();
     if (!o || typeof o !== 'object') return st;
     st.pips = Math.max(0, o.pips | 0); st.earned = Math.max(st.pips, o.earned | 0);
+    if (Array.isArray(o.own)) o.own.forEach(function (id, i, a) { if (M.OLD_WUP.hasOwnProperty(id) && a.indexOf(id) === i) { st.pips += M.OLD_WUP[id]; st.wupBack = (st.wupBack || 0) + M.OLD_WUP[id]; } });
+    st.earned = Math.max(st.earned, st.pips);
     st.own = (Array.isArray(o.own) ? o.own : []).filter(function (id, i, a) { return M.node(id) && a.indexOf(id) === i; });
     if (o.played && typeof o.played === 'object') D.CLASSES.forEach(function (k) { if (o.played[k.id]) st.played[k.id] = true; });
     if (o.used && typeof o.used === 'object') M.WEAPON_IDS.forEach(function (w) { if (o.used[w]) st.used[w] = true; });
@@ -583,6 +590,20 @@
       for (var k in n.fx) { p[k] = (p[k] || 0) + n.fx[k]; any = true; }
     });
     return any ? p : null;
+  };
+  // v1.74.0 'Your perks': the boxes a run of class cls with weapon w gets from own, grouped Common / the class / that
+  // weapon's tree / the pacts that fit (other weapons' trees and pacts that do not fit are left out), and the totals
+  // of the numbers that add up. { groups: [{ tree, boxes: [node] }] (empty groups left out), sums: [[label, n]] }.
+  M.PERK_SUMS = [['Max health', function (t, p) { return (t.hp || 0) - (p.hpCut || 0); }], ['Start gold', function (t) { return t.gold || 0; }],
+    ['Re-rolls a fight', function (t, p) { return (t.rr || 0) + (p.rr || 0); }], ['Block on turn 1', function (t) { return t.block || 0; }],
+    ['Camp sleep heals', function (t) { return t.camp || 0; }], ['Heal after a battle won', function (t) { return t.winHeal || 0; }]];
+  M.perkList = function (own, cls, w) {
+    own = own || [];
+    var groups = ['common', cls, w, 'pact'].map(function (tree) {
+      return { tree: tree, boxes: M.NODES.filter(function (n) { return n.tree === tree && own.indexOf(n.id) >= 0 && (tree !== 'pact' || M.pactFits(n, cls, w)); }) };
+    }).filter(function (g) { return g.boxes.length; });
+    var t = M.perks(own, cls) || {}, p = M.pperks(own, cls, w) || {};
+    return { groups: groups, sums: M.PERK_SUMS.map(function (x) { return [x[0], x[1](t, p)]; }).filter(function (x) { return x[1]; }) };
   };
   // Pips for a finished run go in the wallet; the class counts as played.
   M.earn = function (st, s) {

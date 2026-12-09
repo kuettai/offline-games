@@ -63,6 +63,7 @@
   function applyMeta(s) {
     var st = metaRead(), lv = lvRead();
     Mt.apply(s, Mt.treeOpen(lv) ? st.own : [], Mt.threatsOpen(lv) ? st.threats : null);
+    s.perkOwn = Mt.treeOpen(lv) ? st.own.slice() : [];   // v1.74.0 Your perks: the boxes this run started with
   }
   // 'R5S-48213 \u00b7 L5+4': the code and the threat points, so the run can be played the same way again.
   function codeLabel(s) { var t = Mt.threatLabel(s); return s.code + (t ? ' \u00b7 ' + t : ''); }
@@ -243,6 +244,7 @@
     if (id !== 'fight') rr = null;
     if (id !== 'tree') { $('tsheet').hidden = true; $('tsh-back').hidden = true; treeOpenId = null; }   // v1.34.0
     if (id !== 'map' && id !== 'fight') { $('asheet').hidden = true; $('ash-back').hidden = true; }
+    if (id !== 'cover' && !(S && S.paused)) { $('psheet').hidden = true; $('psh-back').hidden = true; }   // v1.74.0
     dd.classList.toggle('short', shortOn());
     renderHowto(id);
     Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (s) { s.classList.toggle('on', s.id === id); });
@@ -372,6 +374,7 @@
     renderLevels();
     renderClasses();
     renderWeapons();
+    renderPerksBtn();
     renderHowto('cover');
     var today = D.dailyCode(undefined, lvPick(), wpPick(), D.RULES_NOW), dt = D.codeDate(today);
     $('daily-day').textContent = D.dayLabel(dt);
@@ -539,6 +542,7 @@
   // Pause screen (v1.34.0, #2): the Short text switch and the artifact list.
   function renderPauseExtras() {
     var on = shortOn(), b = $('pz-short');
+    $('pz-perks').hidden = !(S && Mt.treeOpen(lvRead()));   // v1.74.0
     b.setAttribute('aria-pressed', String(on));
     b.textContent = 'Short text: ' + (on ? 'on' : 'off');
     $('pz-arts').hidden = !(S && (S.arts || []).length);
@@ -548,6 +552,44 @@
     var ql = S ? D.questList(S) : [];   // v1.39.0 quests: open, done, failed
     $('pz-quests').hidden = !ql.length;
     $('pz-qlist').innerHTML = ql.map(function (x) { return '<li class="q-' + x.state + '">' + ic('quest') + '<span><b>' + esc(x.q.name) + '</b> <small>' + (x.state === 'open' ? 'Quest ' + x.n + '/' + x.of : x.state === 'done' ? 'Quest done' : 'Quest failed') + '</small><br>' + esc(brief(x.q.goal)) + '</span></li>'; }).join('');
+  }
+  // ---- v1.74.0 Your perks: the boxes a class + weapon gets, grouped, with the totals that add up ----
+  // In a run: the boxes it started with (s.perkOwn; an older save: what you own now). On the start screen: the class and
+  // weapon picked, with what you own now.
+  var perkFrom = null;
+  function perkWho(cls, w) { return D.cls(cls).name + ' \u00b7 ' + D.weapon(w).name; }
+  function perksHtml(own, cls, w) {
+    var L = Mt.perkList(own, cls, w);
+    $('psh-sums').innerHTML = L.sums.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + (x[1] > 0 ? '+' : '\u2212') + Math.abs(x[1]) + '</dd>'; }).join('');
+    $('psh-sums').hidden = !L.sums.length;
+    $('psh-list').innerHTML = L.groups.length ? L.groups.map(function (g) {
+      var gi = g.tree === 'common' ? ic('heart') : g.tree === 'pact' ? ic('hex') : g.tree === cls ? ic('cls-' + cls, cls) : ic(D.CARDS[w].icon, cls);
+      return '<h4 class="psh-g" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <small>' + g.boxes.length + '</small></h4><ul class="alist plist">' + g.boxes.map(function (n) {
+        return '<li data-node="' + n.id + '">' + gi + '<span><b>' + esc(n.name) + '</b><br>' + esc(brief(n.text)) + '</span></li>';
+      }).join('') + '</ul>';
+    }).join('') : '<p class="note" id="psh-none">No boxes for this class and weapon yet. Buy them in the Hero tree.</p>';
+    return L;
+  }
+  function openPerks(from) {
+    var run = !!(from && from.id === 'pz-perks' && S), st = metaRead();
+    var cls = run ? S.cls : clsPick(), w = run ? S.weapon : wpPick(), own = run ? (S.perkOwn || st.own) : st.own;
+    $('psh-for').textContent = perkWho(cls, w) + (run ? ' \u00b7 this run' : '');
+    perksHtml(own, cls, w);
+    perkFrom = from || null;
+    $('psheet').hidden = false; $('psh-back').hidden = false;
+    $('psh-close').focus({ preventScroll: true });
+    $('psheet').scrollTop = 0;   // the totals and Common first
+  }
+  function closePerks() {
+    if ($('psheet').hidden) return;
+    $('psheet').hidden = true; $('psh-back').hidden = true;
+    if (perkFrom && perkFrom.isConnected && !perkFrom.hidden) perkFrom.focus();
+    perkFrom = null;
+  }
+  function renderPerksBtn() {
+    var st = metaRead(), on = Mt.treeOpen(lvRead()), n = on ? Mt.perkList(st.own, clsPick(), wpPick()).groups.reduce(function (a, g) { return a + g.boxes.length; }, 0) : 0;
+    $('perks-btn').hidden = !on;
+    $('perks-sub').textContent = n + (n === 1 ? ' box' : ' boxes') + ' for ' + perkWho(clsPick(), wpPick());
   }
   // A long press on a fight card (v1.34.0): its full text in the message line; the tap after it does nothing.
   function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
@@ -1812,7 +1854,7 @@
     return { pos: pos, rows: 3, narrow: three, lane: three ? 0.3 : 0.44, pick: [picks[0].id, picks[1].id], cap: cap.id };
   }
   // The Common tree (no branches): hand-placed, 3 lanes, 4 rows. shortcut: a new Common node needs a spot here.
-  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.33, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0], trail: [0.5, 4] };   // v1.63.0 Trail Luck: a 5th row
+  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.17, 3], honed: [0.5, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0], trail: [0.5, 4] };   // v1.63.0 Trail Luck: a 5th row; v1.74.0 Honed under Guard Up (Up Again moved left)
   function treeField(st, lv, nodes, L) {
     var h = (L.rows - 1) * TR_RH + TR_ND + 34, lines = '', html = '';
     var stOf = {};
@@ -2477,12 +2519,16 @@
   $('tsh-buy').addEventListener('click', function () { if (treeOpenId) buyNode(treeOpenId); });
   $('ash-close').addEventListener('click', closeArts);
   $('ash-back').addEventListener('click', closeArts);
+  $('psh-back').addEventListener('click', closePerks);
+  $('psh-close').addEventListener('click', closePerks);
+  $('perks-btn').addEventListener('click', function () { openPerks(this); });
+  $('pz-perks').addEventListener('click', function () { openPerks(this); });
   $('pz-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); renderPauseExtras(); $('pz-short').focus(); });   // v1.35.0 (#6): at once
   $('st-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); $('st-short').focus(); toast('Short text: ' + (shortOn() ? 'on' : 'off')); });   // v1.69.0
   document.addEventListener('keydown', function (e) {
-    var sh = !$('tsheet').hidden ? 'tsheet' : !$('asheet').hidden ? 'asheet' : '';
+    var sh = !$('tsheet').hidden ? 'tsheet' : !$('asheet').hidden ? 'asheet' : !$('psheet').hidden ? 'psheet' : '';
     if (!sh) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (sh === 'tsheet') closeTreeSheet(); else closeArts(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (sh === 'tsheet') closeTreeSheet(); else if (sh === 'psheet') closePerks(); else closeArts(); return; }
     if (e.key === 'Tab') {   // keep focus in the sheet
       var f = [].slice.call($(sh).querySelectorAll('button:not([disabled])')), i = f.indexOf(document.activeElement);
       if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
@@ -2595,6 +2641,8 @@
   howtoTraits();
   howtoV133();
   load();
+  // v1.74.0: a save that owned an old class 'starts plain' box: write the refund once (Mt.clean added the Pips).
+  (function () { var st = metaRead(), n = st.wupBack; if (!n) return; delete st.wupBack; metaWrite(st); setTimeout(function () { toast('Honed is a Common box now. ' + n + ' Pips back.'); }, 400); })();
   recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit
   startClock();
   if (live()) {

@@ -323,10 +323,10 @@ test('v1.70.0 the tree: a 12-box class tab and an 8-box Hands tab; perks reach t
   assert.deepStrictEqual(M.weaponTrees('magician'), ['hands']);
   assert.deepStrictEqual([M.branchName('magician', 'A'), M.branchName('hands', 'B')], ['Hands', 'Evens']);
   const s = D.newRun('R3K-48213');
-  M.apply(s, ['k-hp', 'k-wup', 'k-high', 'hands-a1'], null);
+  M.apply(s, ['k-hp', 'honed', 'k-high', 'hands-a1'], null);
   assert.deepStrictEqual([s.maxHp, s.gear[0].dn, s.tree.kHigh, s.wt.oddX], [D.cls('magician').hp + 2, undefined, 1, 1]);
   D.enter(s, D.choices(s)[0]);
-  assert.strictEqual(s.fight.hrr, D.HAND.rr, 'Practised Hands: no Hands-');
+  assert.strictEqual(s.fight.hrr, D.HAND.rr, 'Honed: no Hands-');
   // Ember Odds: an odd Pair that burns burns 1 more; a Flush does not.
   const op = D.handEval(s, [7, 7, 2, 4, 10], false, 0);
   assert.ok(op.burn ? op.burn === D.HAND.oddBurn + 1 : op.chill === D.HAND.oddChill);
@@ -337,7 +337,7 @@ test('v1.70.0 the tree: a 12-box class tab and an 8-box Hands tab; perks reach t
   assert.strictEqual(D.handEval(sp, [8, 8, 3, 5, 1], false, 1).blk - D.handEval(s, [8, 8, 3, 5, 1], false, 1).blk, 3);
   // Names: none used twice across Pip Climb's boxes, pacts, cards, artifacts and gifts.
   const names = M.NODES.filter((n) => n.name !== 'Catch Breath').map((n) => n.name).concat(Object.keys(D.ARTS).map((k) => D.ARTS[k].name), Object.keys(D.GIFTS).map((k) => D.GIFTS[k].name));
-  const mine = ['Warm-Up', 'Sharp Pairs', 'Chip Call', 'Long Runs', 'Full Tables', 'Second Act', 'Top Hat', 'Practised Hands', 'Silk Lining', 'Quick Shuffle', 'Smoke Puff', 'Ember Odds', 'Ash Card', 'Two Fires', 'Bonfire', 'Iron Evens', 'Long Weak', 'Wall of Three', 'Grand Four', 'Heavy Wager', 'Worn Chip', 'Felt Glove', 'Silk Scarf'];
+  const mine = ['Warm-Up', 'Sharp Pairs', 'Chip Call', 'Long Runs', 'Full Tables', 'Second Act', 'Top Hat', 'Tip Jar', 'Silk Lining', 'Quick Shuffle', 'Smoke Puff', 'Ember Odds', 'Ash Card', 'Two Fires', 'Bonfire', 'Iron Evens', 'Long Weak', 'Wall of Three', 'Grand Four', 'Heavy Wager', 'Worn Chip', 'Felt Glove', 'Silk Scarf'];
   mine.forEach((n) => assert.strictEqual(names.filter((x) => x === n).length, 1, n));
   mine.forEach((n) => assert.ok(!Object.keys(D.CARDS).some((k) => D.CARDS[k].name === n), n + ' is a card name'));
 });

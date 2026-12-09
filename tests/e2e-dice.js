@@ -43,6 +43,7 @@ const SECTIONS = [
   { id: 'guardian', t: 22, w: 1, tags: ['guardian'] },
   { id: 'druid', t: 22, w: 1, tags: ['druid', 'tree'] },
   { id: 'magician', t: 20, w: 1, tags: ['magician', 'tree', 'fight'] },
+  { id: 'perks', t: 14, w: 1, tags: ['tree', 'perks', 'shorttext', '320'] },
   { id: 'tree', t: 26, w: 1, tags: ['tree', 'threats', 'pips'] },
   { id: 'traits', t: 9, w: 1, tags: ['traits', 'herbs', 'fight'] },
   { id: 'pacts', t: 30, w: 1, tags: ['pacts', 'tree', 'weapons', 'duo'] },
@@ -70,7 +71,7 @@ const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: 
   levels: /level/i, artifacts: /\barts?\b|artifact/i, save: /localStorage|og\.dice\.v/i, boss: /boss/i, daily: /daily/i, weapons: /weapon/i,
   warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
   320: /@media|320/, mage: /mage|mana|\bwell|aura|spell|\bcast/i, guardian: /guardian|grudge|thorns|taunt/i, druid: /druid|grove|beast|boost|transform|\bowl\b|wyvern/i, tree: /tree|tnode|meta/i,
-  threats: /threat/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
+  threats: /threat/i, perks: /perk|honed/i, pips: /pips?\b/i, traits: /trait|\bguard\b/i, herbs: /herb/i, pacts: /pact|\bach\b/i, duo: /duo|two dice|split/i,
   notch: /notch/i, events: /event/i, shorttext: /short/i, stats: /stats|record/i, share: /share/i, fight: /intent|\bfoe\b|tray|endTurn/i, cover: /cover/i, offline: /CACHE_VERSION|precache/i };
 
 const ROOT = path.join(__dirname, '..');
@@ -1900,6 +1901,83 @@ async function worker() {
     await cx.close();
   }
   });
+  sec('perks', async (SEC_W) => {
+  // ---- v1.74.0 at 390 and 320: Honed (a Common box behind Guard Up, the old class boxes refunded once) and the
+  // Your perks sheet (start screen and Pause: Common + class + that weapon's tree + pacts that fit, the totals) ----
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const pshot = async (name) => { if (!SHOTS || W !== 390) return; await p.waitForTimeout(450); await p.screenshot({ path: path.join(SHOTS, name + '-light-' + W + '.png') }); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    const groups = () => p.$$eval('#psh-list .psh-g', (h) => h.map((x) => x.dataset.tree).join(' '));
+    const boxes = () => p.$$eval('#psh-list li', (l) => l.map((x) => x.dataset.node).join(' '));
+    const sums = () => p.$$eval('#psh-sums dt', (d) => d.map((x) => x.textContent + ' ' + x.nextElementSibling.textContent).join(', '));
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5, cls: 'warrior', wpn: 'fire' }));
+      // An old save: two class 'starts plain' boxes (10 Pips each) and the rest.
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 5, earned: 300, own: ['tough1', 'tough2', 'fire', 'guard', 'w-hp', 'w-torch', 'w-wup', 'a-aim', 'a-wup', 'fire-a1', 'long-a1', 'dual-a1', 'p-paid', 'p-oath'], played: { warrior: true, archer: true }, used: { fire: true, long: true, dual: true }, threats: {}, ach: {} })); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    await p.waitForTimeout(500);
+    let m = await meta();
+    check(m.pips === 25 && !m.own.includes('w-wup') && !m.own.includes('a-wup') && !('wupBack' in m) && /Honed is a Common box now\. 20 Pips back\./.test(await p.textContent('#toast')), W + ' px old class boxes: 20 Pips back, once: ' + m.pips + ' ' + await p.textContent('#toast'));
+    await p.reload(); await p.waitForSelector('#cover.on'); await p.waitForTimeout(500);
+    check((await meta()).pips === 25 && !/Honed/.test(await p.textContent('#toast')), W + ' px reload: no second refund');
+    // The Common tree: Honed under Guard Up, 40 Pips.
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    check(await p.locator('.tnode').count() === 13 && await p.isVisible('.tnode[data-node="honed"]'), W + ' px Common: 13 boxes with Honed');
+    await tapc('.tnode[data-node="honed"]');
+    check(/Needs 15 more Pips/.test(await p.textContent('#tsh-buy')) && /Guard Up \u2713/.test(await p.textContent('#tsh-rows')) && /40 Pips/.test(await p.textContent('#tsh-rows')), W + ' px Honed: 40 Pips, needs Guard Up: ' + await p.textContent('#tsh-buy'));
+    await tapc('#tsh-close');
+    await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('og.dice.meta.v1')); o.own = o.own.filter((x) => x !== 'guard'); o.pips = 99; localStorage.setItem('og.dice.meta.v1', JSON.stringify(o)); });
+    await p.reload(); await p.waitForSelector('#cover.on'); await tapc('#treebtn'); await p.waitForSelector('#tree.on'); await tapc('.tnode[data-node="honed"]');
+    check((await p.textContent('#tsh-buy')) === 'Needs Guard Up' && await p.isDisabled('#tsh-buy'), W + ' px Honed without Guard Up: locked');
+    await tapc('#tsh-close');
+    await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('og.dice.meta.v1')); o.own.push('guard'); o.pips = 25; localStorage.setItem('og.dice.meta.v1', JSON.stringify(o)); });
+    // Start screen: Warrior + Fire Sword.
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    check(await p.isVisible('#perks-btn') && /^8 boxes for Warrior \u00b7 Fire Sword$/.test(await p.textContent('#perks-sub')), W + ' px start screen: Your perks: ' + await p.textContent('#perks-sub'));
+    await tapc('#perks-btn');
+    check(await p.isVisible('#psheet') && await groups() === 'common warrior fire pact', W + ' px perks: Common, Warrior, Fire Sword, Pacts: ' + await groups());
+    const bx = await boxes();
+    check(bx === 'tough1 tough2 fire guard w-torch w-hp fire-a1 p-paid' && !/long-|dual-|p-oath/.test(bx), W + ' px perks: no Long Sword, Dual Swords or Thorn Oath: ' + bx);
+    check(await sums() === 'Max health +6, Re-rolls a fight +3, Block on turn 1 +3, Camp sleep heals +3', W + ' px perks totals: ' + await sums());
+    check(/Warrior \u00b7 Fire Sword/.test(await p.textContent('#psh-for')) && /Burn goes up to 6/.test(await p.textContent('#psh-list')), W + ' px perks: each box with its line');
+    check(await sw() <= W && await p.$eval('#psheet', (e) => e.scrollWidth <= e.clientWidth + 1), W + ' px perks sheet fits');
+    await pshot('v174-perks-cover');
+    await p.keyboard.press('Escape');
+    check(await p.isHidden('#psheet') && await p.evaluate(() => document.activeElement.id) === 'perks-btn', W + ' px Escape closes, focus back on Your perks');
+    // Short text: the box lines are short too, the sheet still fits.
+    await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '1')); await p.reload(); await p.waitForSelector('#cover.on');
+    await tapc('#perks-btn');
+    check(await sw() <= W && await p.$eval('#psheet', (e) => e.scrollWidth <= e.clientWidth + 1) && (await p.textContent('#psh-list')).length > 20, W + ' px Short text: the perks sheet fits');
+    await tapc('#psh-close');
+    await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
+    // Another class: the Archer's group only.
+    await tapc('#classes [data-cls="archer"]');
+    await tapc('#perks-btn');
+    check(await groups() === 'common archer pact' && (await boxes()).includes('a-aim') && !(await boxes()).includes('w-hp'), W + ' px Archer: Common, Archer, Pacts: ' + await groups());
+    await tapc('#psh-close');
+    await tapc('#classes [data-cls="warrior"]');
+    await tapc('#weapons [data-wp="fire"]');
+    // A run: Pause > Your perks shows what the run started with, even after a buy.
+    await p.fill('#code-in', 'RFN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('og.dice.meta.v1')); o.own.push('fire-a2'); localStorage.setItem('og.dice.meta.v1', JSON.stringify(o)); });
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    check(await p.isVisible('#pz-perks'), W + ' px Pause: Your perks');
+    await tapc('#pz-perks');
+    check(await groups() === 'common warrior fire pact' && !(await boxes()).includes('fire-a2') && /this run/.test(await p.textContent('#psh-for')), W + ' px Pause perks: the run\u2019s boxes: ' + await boxes());
+    check(await sw() <= W, W + ' px Pause perks fits');
+    await pshot('v174-perks-pause');
+    await tapc('#psh-close');
+    check(await p.isHidden('#psheet') && await p.evaluate(() => document.activeElement.id) === 'pz-perks', W + ' px Close: focus back on Your perks');
+    await cx.close();
+  }
+  });
   sec('tree', async (SEC_W) => {
   // ---- v1.29.0 Pips, the Hero tree, foe threats (390 and 320) ----
   // TREE_SHOTS (env): where the four v1.29.0 shots go (tree Common, a class tree, threat picker, run-end Pips) at 390.
@@ -1993,7 +2071,7 @@ async function worker() {
     await tapc('#tr-tabs [data-tab="classes"]');
     const cls5 = await p.$$eval('#tr-cls button', (b) => b.map((x) => x.dataset.tab));
     const cn = cn0.concat([await tabN('#tr-cls [data-tab="warrior"]'), await tabN('#tr-cls [data-tab="archer"]')]);
-    check(cn.join() === '3/12*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid magician', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife, v1.63.0 Trail Luck: Common 3/12 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
+    check(cn.join() === '3/13*,0/12*,0/12*,lock' && cls5.join(' ') === 'warrior archer mage guardian druid magician', W + ' px tree: tab counts and red dots (v1.62.0 Notch Knife, v1.63.0 Trail Luck, v1.74.0 Honed: Common 3/13 dot, Classes 0/12 dot, Warrior 0/12 dot, Archer locked), 5 classes in their row: ' + cn.join() + ' ' + cls5.join(' '));
     const clip5 = await p.$$eval('#tr-cls button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip5.length === 0, W + ' px tree: no class name is cut off' + (clip5.length ? ': ' + clip5 : ''));
     await tapc('#tr-tabs [data-tab="common"]');
