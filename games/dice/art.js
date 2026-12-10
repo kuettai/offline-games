@@ -343,7 +343,7 @@
   }
 
   // v1.79.0 the cover: one sketch per class + weapon (or beast) in a 300 x 170 box. The door, the ground and a die
-  // stay; the right side shows the pick. A d6 for most, the Mage's d4, the Magician's five d10.
+  // stay; the right side shows the pick. A d6 for most, the Mage's d4, the Magician's d10s (v1.82.0: drawn as real d10s).
   function sword(k, x, top, w, gw, hilt, flame) {
     k.poly([[x - w, top], [x + w, top], [x + w, 130], [x, 142], [x - w, 130]], k.paper());
     k.line(x, top + 6, x, 128, { strokeWidth: 1 });
@@ -391,11 +391,13 @@
   }
   function d10(k, x, y, a, num) {
     grp(k, 'rotate(' + a + ' ' + x + ' ' + y + ')', function () {
-      k.poly([[x, y - 22], [x + 17, y - 2], [x, y + 20], [x - 17, y - 2]], k.paper({ strokeWidth: 1.8 }));
-      k.path('M' + (x - 17) + ' ' + (y - 2) + ' L' + x + ' ' + (y + 7) + ' L' + (x + 17) + ' ' + (y - 2) + ' M' + x + ' ' + (y + 7) + ' L' + x + ' ' + (y + 20), k.o({ strokeWidth: 1 }));
-      if (num == null) { k.circle(x, y - 6, 4.5, k.ink()); return; }
+      // v1.82.0 a real d10 shape (a pentagonal trapezohedron face-on): the outline with its side facets, the kite face, the number in the kite.
+      k.poly([[x, y - 21], [x + 18.4, y - 2.6], [x + 16.8, y + 7], [x, y + 20.7], [x - 16.8, y + 7], [x - 18.4, y - 2.6]], k.paper({ strokeWidth: 1.8 }));
+      k.poly([[x, y - 21], [x + 12.8, y + 2.6], [x, y + 10.6], [x - 12.8, y + 2.6]], k.o({ strokeWidth: 1.2 }));
+      k.path('M' + (x + 12.8) + ' ' + (y + 2.6) + ' L' + (x + 16.8) + ' ' + (y + 7) + ' M' + x + ' ' + (y + 10.6) + ' L' + x + ' ' + (y + 20.7) + ' M' + (x - 12.8) + ' ' + (y + 2.6) + ' L' + (x - 16.8) + ' ' + (y + 7), k.o({ strokeWidth: 1 }));
+      if (num == null) { k.circle(x, y - 4, 4.5, k.ink()); return; }
       var t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', x); t.setAttribute('y', y - 2); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('x', x); t.setAttribute('y', y + 0.5); t.setAttribute('text-anchor', 'middle');
       t.setAttribute('font-size', num > 9 ? 11 : 13); t.setAttribute('font-weight', '700'); t.setAttribute('fill', 'currentColor');
       t.textContent = num;
       k.add(t).parentNode.setAttribute('data-face', num);

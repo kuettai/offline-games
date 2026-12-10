@@ -352,135 +352,185 @@ function mageTurn(s) {
 }
 // v1.35.0 the Herbs potion (uses a floor, back each floor): in a fight at 40% health or less; on the map before the
 // boss (they come back on the next floor anyway). Only when the whole heal lands.
-// ---- v1.70.0 the Magician: two poker hands a turn ----
-// Each re-roll: for each way to chase (of a kind, two pair, flush, straight) play the rest of the hand's free re-rolls
-// out KSAMPLES times (the bot's own seeded draws, never the code's), score the hands it ends on (kValue), and re-roll
-// with the best chase's keep when it beats playing the hand now. A spare re-roll (the fight's) only for a big gain.
-// At the end: Sly Die, Flip Coin and the Magic die (Wild) where they lift the hand most, then play it.
-const KSAMPLES = 16;
-const KTYPES = ['kind', 'two', 'flush', 'straight'];
+// ---- v1.82.0 the Magician 2: 10 d10 a turn, two zones of exactly 5 ----
+// Score every split of the 10 dice into two zones (126 ways, each both ways round: A / B) with the zone hands from a
+// cache (sorted 5 dice -> D.handEval) and kPair (both hands together: the foe's block soaks once). Re-roll: for a few
+// keeps (the best split's made dice, every number that shows 2+ times, the two most common numbers) roll the free dice
+// KSAMPLES times (the bot's own seeded draws, never the code's) and score the best split; re-roll with the best keep
+// when that beats playing now (a spare re-roll only for a big gain). Then the Magic die, Sly Die and Flip Coin where
+// they lift the split, a foe die clear when it saves more than the half zone costs, and Play.
+const KSAMPLES = 12;
+const KSPL = (() => {
+  const out = [];
+  (function f(st, a) {
+    if (a.length === 5) { if (a[0] === 0) out.push([a.slice(), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((i) => a.indexOf(i) < 0)]); return; }
+    for (let i = st; i < 10; i++) { a.push(i); f(i + 1, a); a.pop(); }
+  })(0, []);
+  return out;
+})();
 function kRng(seed) { let x = (seed >>> 0) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
-function kKeep(type, v) {
-  const n = v.length, c = {};
-  v.forEach((x) => { c[x] = (c[x] || 0) + 1; });
-  if (type === 'kind' || type === 'two') {
-    const ks = Object.keys(c).map(Number).sort((a, b) => c[b] - c[a] || b - a);
-    if (type === 'two' && c[ks[0]] === 2 && ks[1] != null && c[ks[1]] === 2) return v.map((x) => x === ks[0] || x === ks[1]);
-    if (c[ks[0]] === 1) { const hi = Math.max(...v); return v.map((x, i) => x === hi && v.indexOf(x) === i && hi >= 7); }
-    return v.map((x) => x === ks[0]);
-  }
-  if (type === 'flush') {
-    const odd = v.filter((x) => x % 2).length, p = odd * 2 > n || (odd * 2 === n && v.filter((x) => x % 2).reduce((a, b) => a + b, 0) >= v.filter((x) => !(x % 2)).reduce((a, b) => a + b, 0)) ? 1 : 0;
-    return v.map((x) => x % 2 === p);
-  }
-  let best = null, bn = -1;
-  for (let lo = 6; lo >= 1; lo--) {
-    const seen = new Set(), k = v.map((x) => { if (x >= lo && x < lo + 5 && !seen.has(x)) { seen.add(x); return true; } return false; });
-    if (seen.size > bn) { bn = seen.size; best = k; }
+// The zone hand cache for one decision (the fight state does not change inside it).
+// E(v, ix, hn, mg, half): the hand of dice ix of values v (the key counts each number in 3 bits: no sort).
+const P8 = [0, 1, 8, 64, 512, 4096, 32768, 262144, 2097152, 16777216, 134217728];
+function kCache(s) {
+  const m = new Map();
+  return (v, ix, hn, mg, half) => {
+    const key = (P8[v[ix[0]]] + P8[v[ix[1]]] + P8[v[ix[2]]] + P8[v[ix[3]]] + P8[v[ix[4]]]) * 8 + hn * 4 + (mg ? 2 : 0) + (half ? 1 : 0);
+    let o = m.get(key);
+    if (o === undefined) { o = D.handEval(s, ix.map((i) => v[i]), mg, hn, half); m.set(key, o); }
+    return o;
+  };
+}
+// What the fight needs now (read once a decision).
+// v1.82.0 Full Deck (a hand not scored yet this run: DECK_V more, it chases the quest) and Showman (the bonus each hand
+// would get in each zone now, valued like the hand's own numbers).
+const DECK_V = 3;
+function kExtra(s, f, c) {
+  const dq = typeof D.questState(s, 'deck') === 'number';
+  c.dk = {}; c.sv = [{}, {}];
+  D.HAND_IDS.forEach((id) => {
+    c.dk[id] = dq && !D.deckHas(s, id) ? DECK_V : 0;
+    for (let k = 0; k < 2; k++) {
+      const x = D.showRoll(s, id, k, null);
+      c.sv[k][id] = !x ? 0 : x.id === 'hit' ? D.SHOW_N.hit : x.id === 'blk' ? Math.min(D.SHOW_N.blk, c.need) * 1.1 + 0.15 : x.id === 'heal' ? Math.min(D.SHOW_N.heal, c.miss) * 0.8 : x.id === 'move' ? (c.sts ? 3 : 1.2) : 3.5;
+    }
+  });
+  return c;
+}
+function kCtx(s) {
+  const f = s.fight, it = D.intent(f);
+  return kExtra(s, f, { f, hp: f.hp, blk: f.block, need: Math.max(0, D.incoming(f) - f.pBlock), hitting: it.k === 'hit' && !it.stun, miss: s.maxHp - s.hp,
+    sts: (f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0), no5: D.noFive(s), one5: !!D.HAND.fiveOne });
+}
+function kPair(c, a, b) {
+  const f = c.f;
+  let blk = c.blk, dealt = 0;
+  for (const o of [a, b]) { let h = o.hit; if (!o.pierce) { const k = Math.min(blk, h); blk -= k; h -= k; } dealt += h; }
+  dealt = Math.min(dealt, c.hp);
+  const B = a.blk + b.blk, bu = a.burn + b.burn, ch = a.chill + b.chill, wk = a.weak + b.weak;
+  const dh = f.drk ? drinkV({ drk: { x: f.drk.x + dealt } }) - drinkV(f) - dealt : 0;   // a Drink turn: the hit splits
+  return dealt + dh + (dealt >= c.hp ? 20 : 0) + Math.min(B, c.need) * 1.1 + B * 0.05 + Math.min(a.heal + b.heal, c.miss) * 0.8 +
+    Math.min(bu, Math.max(0, 5 - f.burn)) * Math.min(2.5, f.hp / 6) + Math.min(ch, Math.max(0, 3 - (f.chill || 0))) * (c.hitting ? 2.2 : 1.2) +
+    (weakV(Math.min(6, (f.fweak || 0) + wk)) - weakV(f.fweak || 0)) * (c.hitting ? 1 : 0.6) + (a.clean || b.clean ? c.sts * 1.5 : 0) +
+    c.dk[a.id] + (b.id !== a.id ? c.dk[b.id] : 0) + c.sv[0][a.id] + (b.id !== a.id ? c.sv[1][b.id] : 0);
+}
+// The best split of values v (mg: Magic dice): { val, A, B } (die indexes).
+function kSplit(c, E, v, mg) {
+  let best = null;
+  const any = mg.some((x) => x);
+  for (const [ia, ib] of KSPL) {
+    const ma = c.no5 || (any && ia.some((i) => mg[i])), mb = c.no5 || (any && ib.some((i) => mg[i]));
+    let a1 = E(v, ia, 0, ma), b1 = E(v, ib, 1, mb), a2 = E(v, ib, 0, mb), b2 = E(v, ia, 1, ma);
+    if (c.one5 && a1.id === 'five' && b1.id === 'five') b1 = E(v, ib, 1, true);
+    if (c.one5 && a2.id === 'five' && b2.id === 'five') b2 = E(v, ia, 1, true);
+    const x1 = kPair(c, a1, b1), x2 = kPair(c, a2, b2);
+    if (!best || x1 > best.val) best = { val: x1, A: ia, B: ib };
+    if (x2 > best.val) best = { val: x2, A: ib, B: ia };
   }
   return best;
 }
-function kValue(s, o) {
-  const f = s.fight, room = f.hp + f.block;
-  if (o.win) return room + 25;
-  const hit = o.pierce ? Math.min(o.hit, f.hp) : Math.min(Math.max(0, o.hit - f.block), f.hp);
-  const it = D.intent(f), hitting = it.k === 'hit' && !it.stun;
-  const need = Math.max(0, D.incoming(f) - f.pBlock);
-  const dh = f.drk ? drinkV({ drk: { x: f.drk.x + hit } }) - drinkV(f) - hit : 0;   // a Drink turn: the hit splits
-  return hit + dh + (hit >= f.hp ? 20 : 0) + Math.min(o.blk, need) * 1.1 + o.blk * 0.05 + Math.min(o.heal, s.maxHp - s.hp) * 0.8 +
-    Math.min(o.burn, Math.max(0, 5 - f.burn)) * Math.min(2.5, f.hp / 6) + Math.min(o.chill, Math.max(0, 3 - (f.chill || 0))) * (hitting ? 2.2 : 1.2) +
-    (weakV(Math.min(6, (f.fweak || 0) + o.weak)) - weakV(f.fweak || 0)) * (hitting ? 1 : 0.6);
-}
-function kLive(f) { const idx = []; f.dice.forEach((x, i) => { if (!x.stuck) idx.push(i); }); return idx; }
-function kRollout(s, vals, fixed, type, rolls, rng, magic, hn, lo) {
-  let v = vals.slice();
-  let keep = kKeep(type, v).map((k, i) => k || fixed[i]);
-  for (let r = 0; r < rolls; r++) {
-    if (keep.every((k) => k)) break;
-    v = v.map((x, i) => (keep[i] ? x : Math.min(10, lo + Math.floor(rng() * (11 - lo)) + (D.pperk(s, 'heavy') ? 1 : 0))));
-    keep = kKeep(type, v).map((k, i) => k || fixed[i]);
-  }
-  return kValue(s, D.handEval(s, v, magic, hn));
-}
-function kBest(s, rolls) {
-  const f = s.fight, idx = kLive(f), vals = idx.map((i) => f.dice[i].v), fixed = idx.map((i) => !!f.dice[i].magic), magic = fixed.some((x) => x);
-  const lo = D.handLow(s) + (D.pperk(s, 'heavy') ? 0 : 0);
-  const now = kValue(s, D.handEval(s, vals, magic, f.hn));
-  let top = null;
-  KTYPES.forEach((type, t) => {
-    const rng = kRng(D.mix(s.seed, 99, s.floor, s.at, f.turn, f.hn * 10 + f.hrrN, t));
-    let sum = 0;
-    for (let k = 0; k < KSAMPLES; k++) sum += kRollout(s, vals, fixed, type, rolls, rng, magic, f.hn, lo);
-    const ev = sum / KSAMPLES;
-    if (!top || ev > top.ev) top = { type, ev };
+// Keeps to try (true: keep die i). fixed: locked or Magic dice (never rolled).
+function kKeeps(s, E, v, best) {
+  const out = [], seen = new Set(), add = (k) => { const id = k.map((x) => (x ? 1 : 0)).join(''); if (!seen.has(id)) { seen.add(id); out.push(k); } };
+  const made = new Array(10).fill(false);
+  [best.A, best.B].forEach((z, hn) => {
+    const o = D.handRank(z.map((i) => v[i]));
+    if (o.id === 'five' || o.id === 'full' || o.id === 'straight' || o.id === 'flush') z.forEach((i) => { made[i] = true; });
+    else if (o.id !== 'high') { const want = o.id === 'two' ? [o.v, o.v2] : [o.v]; z.forEach((i) => { if (want.indexOf(v[i]) >= 0) made[i] = true; }); }
   });
-  return { now, top, idx, vals, fixed };
+  add(made);
+  const cnt = {};
+  v.forEach((x) => { cnt[x] = (cnt[x] || 0) + 1; });
+  const used = {};
+  add(v.map((x) => cnt[x] >= 2 && (used[x] = (used[x] || 0) + 1) <= 5));
+  const top = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a] || b - a).slice(0, 2), u2 = {};
+  add(v.map((x) => top.indexOf(x) >= 0 && (u2[x] = (u2[x] || 0) + 1) <= 5));
+  return out;
 }
-function kSetKeep(s, b) {
-  const f = s.fight, keep = kKeep(b.top.type, b.vals);
-  b.idx.forEach((i, j) => D.handKeep(s, i, keep[j] || b.fixed[j]));
+function kState(s) {
+  const f = s.fight;
+  return { v: f.dice.map((x) => x.v), mg: f.dice.map((x) => !!x.magic), free: f.dice.map((x) => !x.lock && !x.magic) };
 }
+// The best re-roll now: { ev, keep } against { now }.
+function kRerollPick(s, c, E) {
+  const f = s.fight, st = kState(s), best = kSplit(c, E, st.v, st.mg);
+  const lo = Math.max(D.handLow(s), D.has(s, 'spare') ? D.SPARE_MIN : 1), hv = D.pperk(s, 'heavy') ? 1 : 0;
+  let top = null;
+  kKeeps(s, E, st.v, best).forEach((keep, t) => {
+    if (keep.every((k, i) => k || !st.free[i])) return;
+    const rng = kRng(D.mix(s.seed, 99, s.floor, s.at, f.turn, f.hrrN, t));
+    let sum = 0;
+    for (let k = 0; k < KSAMPLES; k++) {
+      const nv = st.v.map((x, i) => (keep[i] || !st.free[i] ? x : Math.min(10, lo + Math.floor(rng() * (11 - lo)) + hv)));
+      sum += kSplit(c, E, nv, st.mg).val;
+    }
+    const ev = sum / KSAMPLES;
+    if (!top || ev > top.ev) top = { ev, keep };
+  });
+  return { now: best.val, top };
+}
+// Sly Die / Flip Coin / Magic die: the change that lifts the best split most.
 function kTweak(s) {
-  // Sly Die / Flip Coin / Magic die: the change that lifts the hand most (scored on the hand's dice, no run copy).
   const f = s.fight;
   for (let guard = 0; guard < 4 && s.phase === 'fight'; guard++) {
-    const idx = kLive(f), vals = idx.map((i) => f.dice[i].v), mg = idx.some((i) => f.dice[i].magic);
-    const score = (v, m) => kValue(s, D.handEval(s, v, m, f.hn));
-    const base = score(vals, mg);
+    const c = kCtx(s), E = kCache(s), st = kState(s), base = kSplit(c, E, st.v, st.mg).val;
     let top = null;
-    idx.forEach((d, j) => {
-      const x = f.dice[d], tries = [];
+    f.dice.forEach((x, d) => {
+      const tries = [];
       if (D.has(s, 'sly') && !D.cantSly(s, d)) tries.push({ k: 'sly', v: D.dieSides(s, x) });
       if (D.hasGift(s, 'flip') && !D.cantFlip(s, d)) tries.push({ k: 'flip', v: D.dieSides(s, x) + 1 - x.v });
       if (D.magicLeft(s) > 0 && !D.cantMagic(s, d)) for (let v = 1; v <= 10; v++) if (v !== x.v) tries.push({ k: 'magic', v });
       tries.forEach((t) => {
-        const nv = vals.slice(); nv[j] = t.v;
-        const g = score(nv, mg || t.k === 'magic') - base;
+        const nv = st.v.slice(), nm = st.mg.slice(); nv[d] = t.v; if (t.k === 'magic') nm[d] = true;
+        const g = kSplit(c, E, nv, nm).val - base;
         if (!top || g > top.g) top = Object.assign({ d, g }, t);
       });
     });
-    // A Magic die on the 1st hand only for a real lift (Wild ++ has two a turn).
-    const min = top && top.k === 'magic' && f.hn === 0 && D.magicLeft(s) < 2 ? 6 : top && top.k === 'sly' ? 4 : 1;
+    const min = top && top.k === 'sly' ? 4 : 1;
     if (!top || top.g < min) return;
     if (top.k === 'sly') D.sly(s, top.d); else if (top.k === 'flip') D.flip(s, top.d); else D.magic(s, top.d, top.v);
   }
 }
-// Foe dice, for the Magician: send a hand die onto a foe die when the clear saves more than the hand loses.
-function kFd(s) {
+// Place the best split; mark a zone to clear a foe die when the clear saves more than the half zone costs.
+function kPlay(s) {
   const f = s.fight;
-  // The Sentry Die (Sentry Oath) costs the hand nothing: use it where it saves most.
+  // The Sentry Die (Sentry Oath) costs the zones nothing: use it where it saves most.
   if (f.sd && f.sd.on < 0 && f.fd && f.fd.length) { const c0 = fdCost(s); let tj = -1, tg = 0.3; f.fd.forEach((o, j) => { if (D.cantFd(s, D.SD, j)) return; const t = clone(s); D.fdHit(t, D.SD, j); const g = c0 - fdCost(t); if (g > tg) { tg = g; tj = j; } }); if (tj >= 0) D.fdHit(s, D.SD, tj); }
-  for (let g = 0; g < 3 && f.fd && f.fd.length && s.phase === 'fight'; g++) {
-    const idx = kLive(f), vals = idx.map((i) => f.dice[i].v), mg = idx.some((i) => f.dice[i].magic);
-    const base = kValue(s, D.handEval(s, vals, mg, f.hn)), c0 = fdCost(s);
+  const c = kCtx(s), E = kCache(s), st = kState(s), best = kSplit(c, E, st.v, st.mg);
+  f.dice.forEach((x, d) => D.kPlace(s, d, null));
+  best.A.forEach((d) => D.kPlace(s, d, 'A'));
+  best.B.forEach((d) => D.kPlace(s, d, 'B'));
+  if (f.fd && f.fd.length) {
+    const c0 = fdCost(s), ev = (z, half) => E(st.v, D.kIn(s, z), z === 'B' ? 1 : 0, c.no5 || D.kIn(s, z).some((d) => st.mg[d]) || (z === 'B' && c.one5 && D.handRank(D.kIn(s, 'A').map((d) => st.v[d])).id === 'five'), half);
     let top = null;
-    idx.forEach((d, k) => f.fd.forEach((o, j) => {
-      if (D.cantFd(s, d, j)) return;
-      const t = clone(s); D.fdHit(t, d, j);
-      const nv = vals.filter((_, q) => q !== k);
-      const gg = c0 - fdCost(t) - (base - kValue(s, D.handEval(s, nv, mg, f.hn)));
-      if (!top || gg > top.g) top = { d, j, g: gg };
-    }));
-    if (!top || top.g <= 0.5) return;
-    D.fdHit(s, top.d, top.j);
+    for (const z of ['A', 'B']) {
+      const loss = best.val - kPair(c, ev('A', z === 'A'), ev('B', z === 'B'));
+      f.fd.forEach((o, j) => {
+        const tv = D.tradeVal(s, z, j), nf = f.fd.map((x) => Object.assign({}, x));
+        if (tv.clear) nf.splice(j, 1); else nf[j].v = Math.max(1, nf[j].v - tv.n);
+        const g = c0 - fdCost(Object.assign({}, s, { fight: Object.assign({}, f, { fd: nf }) })) - loss - (o.id === 'splint' ? 1.5 : 0);
+        if (!top || g > top.g) top = { z, j, g };
+      });
+    }
+    if (top && top.g > 0.5) D.kTrade(s, top.z, top.j);
   }
+  const r = D.playHand(s);
+  if (r.ok) { s.botKinds = s.botKinds || {}; r.hands.forEach((h) => { s.botKinds[h.id] = (s.botKinds[h.id] || 0) + 1; }); }
 }
 function magicianTurn(s) {
-  for (let h = 0; h < 2 && s.phase === 'fight' && s.fight.hn < 2; h++) {
-    const f = s.fight;
-    for (let guard = 0; guard < 12 && s.phase === 'fight'; guard++) {
-      if (D.cantHandReroll(s)) break;
-      const free = f.hrr > 0;
-      const b = kBest(s, free ? f.hrr : 1);
-      const cost = free ? 0.3 : (D.pperk(s, 'rrHurt') ? 6 : 3);
-      if (b.top.ev <= b.now + cost) break;
-      kSetKeep(s, b);
-      if (!D.handReroll(s)) break;
-    }
-    if (s.phase === 'fight') kFd(s);   // foe dice
-    if (s.phase === 'fight') kTweak(s);
-    if (s.phase === 'fight') { const r = D.playHand(s); if (r.hand) { s.botKinds = s.botKinds || {}; s.botKinds[r.hand.id] = (s.botKinds[r.hand.id] || 0) + 1; } }
+  const f = s.fight;
+  if (f.turn === 1) s.botFights = (s.botFights || 0) + 1;
+  for (let guard = 0; guard < 8 && s.phase === 'fight'; guard++) {
+    f.dice.forEach((x, d) => D.kPlace(s, d, null));
+    if (D.cantHandReroll(s)) break;
+    const free = f.hrr > 0, c = kCtx(s), E = kCache(s), b = kRerollPick(s, c, E);
+    const cost = free ? 0.3 : (D.pperk(s, 'rrHurt') ? 6 : 3);
+    if (!b.top || b.top.ev <= b.now + cost) break;
+    b.top.keep.forEach((k, d) => { if (k && !f.dice[d].lock && !f.dice[d].magic) D.kPlace(s, d, D.kIn(s, 'A').length < 5 ? 'A' : 'B'); });
+    if (!D.handReroll(s)) break;
   }
+  if (s.phase === 'fight') kTweak(s);
+  if (s.phase === 'fight') kPlay(s);
   if (s.phase === 'fight') D.endTurn(s);
 }
 function useHerbs(s, boss) {
@@ -563,7 +613,7 @@ function dropPick(s) {
   return at;
 }
 // v1.41.0 artifact picks (lower: taken first; the rest 0.9). An artifact usually meets gear (1), a die (0.5) or health.
-const ART_RANK = { sly: 0.85, shell: 0.86, steady: 0.87, breaker: 0.88, knot: 0.9, coal: 0.92, bell: 0.92, wedge: 0.92 };
+const ART_RANK = { encore: 0.7, sly: 0.85, shell: 0.86, steady: 0.87, breaker: 0.88, knot: 0.9, coal: 0.92, bell: 0.92, wedge: 0.92 };
 function pickOffer(s) {
   const o = s.offer, low = s.hp < s.maxHp * 0.6;
   const rank = (x) => {

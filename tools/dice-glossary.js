@@ -72,7 +72,7 @@ section('classes', 'Classes', table(['Class', 'Health', 'Opens', 'Kit', 'Weapons
     ic('cls-' + k.id) + '<b>' + esc(k.name) + '</b>', String(k.hp), opens(k.open, k.openCls ? D.cls(k.openCls).name : ''),
     k.kit.length ? k.kit.map(name).join('<br>') : k.weapons.filter((w) => w.kit).map((w) => esc(w.name) + ': ' + w.kit.map(name).join(', ')).join('<br>'), k.weapons.map((w) => esc(w.name)).join(', '),
     esc(k.rule) + (k.aim ? ' <span class="tag">Aim</span>' : '') + (k.fury ? ' <span class="tag">Fury</span>' : '') + (k.mana ? ' <span class="tag">Mana</span> <span class="tag">Aura</span>' : '') +
-      (k.hands ? ' <span class="tag">Hands</span><div class="sub">' + D.HAND.rr + ' re-rolls a hand, 2 hands a turn, 5 d10</div>' : '') +
+      (k.hands ? ' <span class="tag">Hands</span><div class="sub">' + D.HAND.rr + ' re-rolls a turn, 10 d10, two zones of 5</div>' : '') +
       (k.grove ? ' <span class="tag">Grove</span> <span class="tag">Boosts</span><div class="sub">Grove: up to ' + D.GROVE_DICE + ' dice a turn, ' + D.GROVE_NEED + ' pips to transform, rests ' + D.GROVE_REST + ' turns</div>' : '') +
       (k.grudge ? ' <span class="tag">Grudge</span> <span class="tag">Thorns</span><div class="sub">Grudge max ' + k.grudgeMax + ' (start ' + k.grudgeStart + '); Thorns max ' + k.thornsMax + ', drop ' + k.thornsFade + ' a turn</div>' : '')
   ])));
@@ -151,8 +151,8 @@ gb += '<h3>Notches (v1.62.0)</h3><p class="note">One lasting change cut into one
 section('gear', 'Gear cards', gb);
 
 // v1.70.0 the Magician's hands (D.handRules, D.HONE): no gear, so these are its cards.
-section('hands', 'Magician hands', '<p class="note">The Magician (v1.70.0) has no gear. Each turn: 2 hands. A hand: roll 5 d10, keep any, re-roll the rest up to ' + D.HAND.rr +
-  ' times (spare re-rolls after that), then play it. The 2nd hand rolls fresh. A hand is the best one its dice make, in this order. Numbers round down, 1 at least. ' +
+section('hands', 'Magician hands', '<p class="note">The Magician (v1.70.0; v1.82.0 two zones) has no gear. Each turn: roll 10 d10, re-roll the ones not placed up to ' + D.HAND.rr +
+  ' times (shared; spare re-rolls after that), put 5 in Zone A and 5 in Zone B, then play both. A zone is the best one its dice make, in this order. Numbers round down, 1 at least. ' +
   'Hone (a gear pick, a camp for ' + D.UP_COST + ' gold): the hand deals 1 more a level, ' + D.HONE_MAX + ' levels.</p>' +
   table(['Hand', 'Does', 'Hone'], D.handRules().map((r) => { const hid = { 'High Card': 'high', 'Pair (odd)': 'pair', 'Pair (even)': 'pair', 'Two Pair': 'two', 'Three of a Kind': 'three', 'Flush (all odd)': 'flush', 'Flush (all even)': 'flush', Straight: 'straight', 'Full House': 'full', 'Four of a Kind': 'four' }[r[0]]; return [esc(r[0]), esc(r[1]), hid ? '+' + D.HONE[hid] + ' a level' : '\u2013']; })));
 

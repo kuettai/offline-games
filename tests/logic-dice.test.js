@@ -4313,7 +4313,7 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 14], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10]]);   // v1.58.0 + the Druid's Seed
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 14], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10], ['deck', undefined, 9]]);   // v1.58.0 + the Druid's Seed; v1.82.0 + the Magician's Full Deck (no item)
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });

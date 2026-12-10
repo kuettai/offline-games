@@ -28,7 +28,7 @@ test('Library: every entry renders text from the data, with Show all', () => {
 
 test('Library: counts match the tables', () => {
   const tabs = L.build({ seen: {}, all: true, ...OPEN });
-  assert.deepEqual(keys(tabs, 'classes', 'k:').filter((k) => k !== 'hands').sort(), D.CLASSES.map((k) => k.id).sort());
+  assert.deepEqual(keys(tabs, 'classes', 'k:').filter((k) => k !== 'hands' && k !== 'showman').sort(), D.CLASSES.map((k) => k.id).sort());
   assert.deepEqual(keys(tabs, 'classes', 'w:').sort(), WEAPONS.map((w) => w.id).sort());
   WEAPONS.forEach((w) => { const r = rows(tabs, 'classes').find((x) => x.key === 'w:' + w.id); ['A', 'B'].forEach((p) => assert.ok(r.lines.some((l) => l.startsWith('Path ' + p + ', ' + D.PATHS[w.id][p].name)), w.id + ' path ' + p)); assert.match(r.lines[0], /^\u2212: /); });
   const nonWeapon = Object.keys(D.CARDS).filter((id) => !WEAPONS.some((w) => w.id === id));

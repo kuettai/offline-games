@@ -33,14 +33,14 @@ test('foe dice: 7 curse dice, 6 summon dice (round 2: + Mote) and the Time Bomb;
   assert.ok(k('curse').every((id) => id === 'ves' || !/health/.test(D.FDICE[id].text)));
 });
 
-test('foe dice: none at levels 0-1; old codes play exactly as before (bot results pinned from v1.71.0)', () => {
+test('foe dice: none at levels 0-1; old codes play exactly as before (bot results pinned from v1.71.0; the Magician from v1.82.0)', () => {
   for (const code of ['RSN-48213', 'R1SN-48213', 'R1MO-00001', 'R-00001']) {
     const s = D.newRun(code); D.enter(s, D.choices(s)[0]);
     assert.strictEqual(s.fight.fd, undefined, code);
     s.fight.foe = 'witch'; s.fight.step = 1;
     assert.ok(!/Vesicle/.test(D.intentText(s.fight)), code + ': ' + D.intentText(s.fight));
   }
-  const pin = ['R-00001:true:3:2690:54', 'RSN-00002:true:3:2620:46', 'R1ASN-00003:false:1:240:21', 'RMO-00004:true:3:2750:51', 'R1GT-00005:false:3:2520:187', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1524:39', 'R1HO-00008:false:1:408:19'];
+  const pin = ['R-00001:true:3:2690:54', 'RSN-00002:true:3:2620:46', 'R1ASN-00003:false:1:240:21', 'RMO-00004:true:3:2750:51', 'R1GT-00005:false:3:2520:187', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1548:35', 'R1HO-00008:false:1:408:19'];
   pin.forEach((p) => { const c = p.split(':')[0], r = bot(c); assert.strictEqual([c, r.won, r.floor, r.score, r.turns].join(':'), p); });
   // The Lancet is in level 2+ draws only.
   for (let i = 0; i < 300; i++) {
@@ -198,20 +198,41 @@ test('foe dice: scaled to your dice (the Mage d4, the Magician d10), seeded on t
   assert.strictEqual(D.pupAt(D.newRun('R3MO-00001')), 4); assert.strictEqual(D.pupAt(D.newRun('R3K-00001')), 10);
 });
 
-test('foe dice: the Magician sends a hand die (that hand plays 4 dice, no Five of a Kind); hand 2 rolls 5 fresh', () => {
-  const s = fight('R3K-48213', 'rat', [['rust', 6]], [9, 9, 9, 9, 9]); s.fight.hands = true; s.fight.hn = 0; s.fight.hrr = 3;
-  assert.strictEqual(D.handNow(s).win, true);
-  const r = D.fdHit(s, 4, 0);
-  assert.ok(r.ok); assert.strictEqual(s.fight.dice[4].stuck, 'foe'); assert.strictEqual(s.fight.fd.length, 0);
-  const o = D.handNow(s); assert.ok(!o.win && o.id === 'four', o.id);
-  D.handReroll(s); assert.strictEqual(s.fight.dice[4].v, 9, 'it sits out the re-roll');
-  D.playHand(s);
-  assert.strictEqual(s.fight.hn, 1); assert.strictEqual(s.fight.dice.length, 5); assert.ok(s.fight.dice.every((x) => !x.stuck), 'hand 2: all 5 back');
-  // The hand keeps one die at least.
-  const k = fight('R3K-48213', 'rat', [['ves', 2], ['ves', 2]], [3, 4]); k.fight.hands = true; k.fight.hn = 0;
-  assert.ok(D.fdHit(k, 0, 0).ok); assert.match(D.cantFd(k, 1, 0), /Keep one die/);
-  s.fight.fd = [{ id: 'ves', v: 2, c: 7 }]; D.playHand(s);
-  assert.ok(D.cantFd(s, 0, 0), 'not after both hands');
+test('v1.82.0 foe dice: the Magician marks one zone to clear (top die; Stone Weight: top two; Bone Splinter: any, a lock next turn); it plays at half', () => {
+  const z = (s, vals) => { s.fight.dice = vals.map((v, i) => ({ v, on: -1, z: i < 5 ? 'A' : 'B' })); s.fight.hn = 0; s.fight.kt = null; s.fight.ktj = -1; };
+  const s = fight('R3K-48213', 'rat', [['rust', 6]]); z(s, [9, 2, 3, 5, 1, 4, 4, 6, 6, 8]);
+  assert.match(D.cantFd(s, 0, 0), /zone/, 'no die goes on a foe die');
+  const full = D.zoneNow(s, 'A');
+  assert.ok(D.kTrade(s, 'A', 0));
+  const half = D.zoneNow(s, 'A');
+  assert.ok(half.half && half.hit === Math.floor(full.hit * D.HAND.trade) && half.blk === Math.floor(full.blk * D.HAND.trade), 'half, round down');
+  assert.deepStrictEqual(D.tradeVal(s, 'A', 0), { n: 9, clear: true, lancet: 0 });
+  const r = D.playHand(s);
+  assert.ok(r.ok && r.hands[0].half && !r.hands[1].half); assert.strictEqual(s.fight.fd.length, 0); assert.strictEqual(s.fight.kt, null);
+  assert.ok(r.ev.findIndex((e) => e.k === 'fdclear') < r.ev.findIndex((e) => e.k === 'hand'), 'the clear comes first');
+  // Too low: it chips by the top die. Only one zone a turn: marking B moves the mark.
+  const c = fight('R3K-48213', 'rat', [['web', 9]]); z(c, [5, 2, 3, 4, 1, 4, 4, 6, 6, 8]);
+  D.kTrade(c, 'A', 0); D.kTrade(c, 'B', 0); assert.strictEqual(c.fight.kt, 'B');
+  D.kTrade(c, 'A', 0); D.playHand(c); assert.strictEqual(ids(c), 'web4');
+  // Stone Weight: the zone's top two dice added, one go. Bone Splinter: any die clears it; one die is locked next turn.
+  const w = fight('R3K-48213', 'rat', [['weight', 12]]); z(w, [7, 6, 1, 1, 1, 2, 2, 2, 2, 2]);
+  assert.deepStrictEqual(D.tradeVal(w, 'A', 0), { n: 13, clear: true, lancet: 0 });
+  const b = fight('R3K-48213', 'rat', [['splint', 6]]); z(b, [1, 2, 3, 4, 5, 4, 4, 6, 6, 8]);
+  D.kTrade(b, 'A', 0); D.playHand(b); assert.strictEqual(b.fight.fd.length, 0);
+  D.endTurn(b); assert.strictEqual(b.fight.dice.length, 10); assert.deepStrictEqual(b.fight.dice.filter((x) => x.lock).map((x) => x.lock), ['splint']);
+  // Lancet: +2 on the check, once a turn. No mark: nothing is cleared. No foe die: no mark.
+  const l = fight('R3K-48213', 'rat', [['web', 8]]); l.arts.push('lancet'); z(l, [6, 2, 3, 4, 1, 4, 4, 6, 6, 8]);
+  assert.deepStrictEqual(D.tradeVal(l, 'A', 0), { n: 8, clear: true, lancet: 2 });
+  const n = fight('R3K-48213', 'rat', [['web', 2]]); z(n, [6, 2, 3, 4, 1, 4, 4, 6, 6, 8]); D.playHand(n); assert.strictEqual(n.fight.fd.length, 1);
+  const e = fight('R3K-48213', 'rat', []); z(e, [6, 2, 3, 4, 1, 4, 4, 6, 6, 8]); assert.match(D.cantTrade(e, 'A', 0), /No foe die/);
+  // A Time Bomb: only a die of exactly its number in the zone clears it; else it stays as it is.
+  const tb = fight('R3K-48213', 'rat', []); tb.fight.fd = [{ id: 'bomb', v: 3, c: 4, t: 3 }]; z(tb, [9, 9, 9, 9, 9, 3, 4, 6, 6, 8]);
+  assert.deepStrictEqual([D.tradeVal(tb, 'A', 0).clear, D.tradeVal(tb, 'B', 0).clear], [false, true]);
+  D.kTrade(tb, 'A', 0); assert.ok(D.playHand(tb).ev.some((e) => e.k === 'fdmiss')); assert.strictEqual(ids(tb), 'bomb3');
+  D.endTurn(tb); z(tb, [1, 2, 3, 4, 5, 7, 7, 7, 7, 8]); D.kTrade(tb, 'A', 0); D.playHand(tb); assert.strictEqual(tb.fight.fd.length, 0);
+  // The Sentry Die (Sentry Oath) still drops on a foe die for the Magician.
+  const sd = fight('R3K-48213', 'rat', [['web', 3]]); sd.fight.sd = { v: 4, on: -1 };
+  assert.strictEqual(D.cantFd(sd, D.SD, 0), ''); assert.ok(D.fdHit(sd, D.SD, 0).ok); assert.strictEqual(sd.fight.fd.length, 0);
 });
 
 test('foe dice counters: Lancet (+2 once a turn), Clean Hands (1 lower), Catch Knot (the first curse die), Bitter Crown', () => {

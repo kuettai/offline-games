@@ -85,7 +85,7 @@
       ['Block', 'Block soaks up the foe\u2019s hits this turn. Then it is gone.'],
       ['End turn', 'Dice you did not use are lost. The foe moves. Then you roll again.'],
       ['Re-rolls', 'Tap Re-roll, pick the dice to roll again, then Roll. Normal: ' + lv0.rr + ' a fight, ' + D.MAX_REROLLS + ' at most.'],
-      ['Dice', 'A d6 shows 1\u20136. The Small Die is a d4 (1\u20134). The Mage rolls d4s, the Magician d10s.']
+      ['Dice', 'A d6 shows 1\u20136. The Small Die is a d4 (1\u20134). The Mage rolls d4s, the Magician ten d10s a turn.']
     ].forEach(function (r) { b.rows.push({ key: 'b:' + r[0], name: r[0], lines: [r[1]] }); });
     b = group('basics', 'After a battle');
     [['Rewards', 'A battle won: gold, +' + D.WIN_HP + ' max health, maybe a key, and one pick. Skip it: take gold.'],
@@ -131,7 +131,11 @@
         l.push(opens(w.open, w.cls !== 'warrior' ? k.name : '') + '.');
         g.rows.push({ key: 'w:' + w.id, name: w.name, icon: C[w.id] && C[w.id].icon, tags: [k.id === 'druid' ? 'Beast' : k.id === 'magician' ? 'Hands' : 'Weapon', 'Code ' + w.ch], lines: l });
       });
-      if (k.hands) g.rows.push({ key: 'k:hands', name: 'Poker hands', tags: ['Magician'], lines: D.handRules().map(function (r) { return r[0] + ': ' + r[1]; }) });
+      // v1.82.0: each hand line shows an example as d10 dice (r.ex, L.d10).
+      if (k.hands) g.rows.push({ key: 'k:hands', name: 'Poker hands', tags: ['Magician'], lines: ['Each turn: roll 10 d10, re-roll the ones not placed up to ' + D.HAND.rr + ' times (shared), then put exactly 5 in Zone A and 5 in Zone B. Each zone plays its hand. One zone may clear a foe die instead: it plays at half.'].concat(D.handRules().map(function (r) { return r[0] + ': ' + r[1]; })),
+        ex: [null].concat(D.handRules().map(function (r) { return r[2]; })) });
+      // v1.82.0 Full Deck's reward (the quest itself is a line of the class row).
+      if (k.hands) g.rows.push({ key: 'k:showman', name: 'Showman', tags: ['Magician', 'Full Deck reward'], lines: ['For the rest of the run, the first time each hand is played in a fight it gets one bonus (the same on a restart): deal +' + D.SHOW_N.hit + ', block +' + D.SHOW_N.blk + ', heal ' + D.SHOW_N.heal + ', move one of your statuses to the foe (none: immune to the next status this fight), or a Magic die next turn.'] });
     });
 
     // 3. Cards: each gear card once, under its class; the pools it is in as tags. Belt items on their own.
@@ -270,11 +274,16 @@
   // ---- the page (#lib): tabs, search, Show all ----
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function ic(id) { return id && document.getElementById('i-' + id) ? '<svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' + id + '"/></svg>' : ''; }
+  // v1.82.0 a d10 as the Magician's dice are drawn everywhere: a pentagonal trapezohedron face-on (the kite face with
+  // its side facets), the number in the kite. cls: more classes on the span.
+  L.D10 = '<svg class="d10" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="d10-o" d="M50 3L97 46L93 68L50 97L7 68L3 46Z"/><path class="d10-k" d="M50 3L86 58L50 78L14 58Z"/><path class="d10-l" d="M86 58L93 68M50 78V97M14 58L7 68"/></svg>';
+  L.d10 = function (v, cls) { return '<span class="kd10' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + L.D10 + '<b>' + v + '</b></span>'; };
+  L.exHtml = function (vals) { return '<span class="kex" role="img" aria-label="' + esc('For example ' + vals.join(' ')) + '">' + vals.map(function (v) { return L.d10(v); }).join('') + '</span>'; };
   function rowHtml(r, brief) {
     if (r.hid) return '<span class="lb-q" data-key="' + esc(r.key) + '" aria-hidden="true">?</span>';
     return '<li class="lb-row" data-key="' + esc(r.key) + '"><div class="lb-nm">' + ic(r.icon) + '<b>' + esc(r.name) + '</b>' +
       (r.tags || []).map(function (t) { return ' <span class="lb-tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
-      (r.lines || []).map(function (l) { return '<p>' + esc(brief(l)) + '</p>'; }).join('') + '</li>';
+      (r.lines || []).map(function (l, i) { return '<p>' + esc(brief(l)) + (r.ex && r.ex[i] ? ' ' + L.exHtml(r.ex[i]) : '') + '</p>'; }).join('') + '</li>';
   }
   // opt: { tab, q, brief(text) }. Draws into el (the #lib-body).
   L.render = function (el, tabs, opt) {

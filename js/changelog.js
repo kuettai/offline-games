@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.83.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.84.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.84.0', date: '2026-12-10', items: [
+      'Pip Climb: the Magician is new. Roll 10 dice, then put 5 in Zone A and 5 in Zone B. Each zone plays its own poker hand. 2 re-rolls a turn.',
+      'Tap Hands to see every hand, an example, and which ones you can make now. The dice now look like real d10s.',
+      'Foe dice: mark one zone to clear one; it does half. Hex and Cobweb lock a die instead of taking it.',
+      'Five of a Kind: statuses go, the foe loses a third, you heal 10. Once a fight; the new Encore artifact makes it twice.',
+      'New quest, Full Deck: score all 9 hands in one run. Reward, Showman: the first time each hand is played in a fight, it gets a bonus.'
+    ] },
     { version: 'v1.83.1', date: '2026-12-10', items: [
       'Pip Climb: Set Shield ++ on the Spiked Shield now makes a 1 or 2 block 5 (was 3).'
     ] },

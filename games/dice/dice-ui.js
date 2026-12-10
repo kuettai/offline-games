@@ -131,7 +131,7 @@
   function triCls(s, x, v) { return isTri(v == null ? (x ? x.v : 1) : v, s, x) ? ' tri' : ''; }
   // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
   // v1.58.0: what stopped a status: an artifact, or the Druid's beast (Run Down, Far Sight, Fire Skin).
-  function wardBy(s, by) { return by === 'beast' ? 'The ' + D.weapon(s.weapon).name : D.ARTS[by].name; }
+  function wardBy(s, by) { return by === 'showman' ? 'Showman' : by === 'beast' ? 'The ' + D.weapon(s.weapon).name : D.ARTS[by].name; }
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
   // (attack a spike, defense a shield, utility a ring), split in two for a card that is both.
@@ -228,7 +228,7 @@
     var s = cur(), k = screen === 'cover' || !s ? clsPick() : T ? 'warrior' : s.cls || 'warrior';
     if (k !== howtoCls) { howtoCls = k; howtoAll = false; }
     var kh = $('howto-hands');   // v1.70.0 the Magician's hands (D.handRules: the numbers stay the game's)
-    if (kh && !kh.firstChild) kh.innerHTML = D.handRules().map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');
+    if (kh && !kh.firstChild) kh.innerHTML = D.handRules().map(function (r) { return '<tr><th>' + esc(r[0]) + ' ' + DiceLib.exHtml(r[2]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');   // v1.82.0 an example in d10s
     var secs = document.querySelectorAll('#howto section[data-class]'), others = [];
     Array.prototype.forEach.call(secs, function (sec) {
       var mine = sec.dataset.class === k;
@@ -378,7 +378,7 @@
   }
   var COVER_LINE = { warrior: 'Roll your dice. Put them on your gear. Beat one foe a room.', archer: 'Aim true. Keep a die for next turn.',
     mage: 'Fill your wells. Cast your spells.', guardian: 'Raise your shield. Hit back.', druid: 'Fill the Grove. Become the beast.',
-    magician: 'Roll five d10. Make poker hands.' };
+    magician: 'Roll ten d10. Make two hands of five.' };
   function renderCover() {
     renderRec();
     // v1.79.0: the sketch and the line under it follow the picked class and weapon (a locked pick falls back already).
@@ -784,6 +784,7 @@
       var nm = w.s === 'hex' ? 'Hex' : D.STATUS[w.s].name, by = wardBy(cur(), w.by);
       h += '<span class="st-chip good ward" title="' + esc(by + ' stopped ' + nm) + '" aria-label="' + esc(nm + ' blocked by ' + by) + '">' + ic('art-' + w.by) + nm + ' blocked</span>';
     });
+    if (f.imm5) h += '<span class="st-chip good imm" aria-label="' + esc(f.imm5 === 'next' ? 'Showman: the next status that would land on you is blocked, and that status cannot land on you for the rest of this fight' : 'Showman: immune to ' + (f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + ' for the rest of this fight') + '">' + ic('shield') + 'Immune: ' + (f.imm5 === 'next' ? 'next' : f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + '</span>';   // v1.82.0
     if (f.shell > 0) h += '<span class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
     if (f.nock) h += '<span class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
     if (f.markX) h += '<span class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
@@ -878,7 +879,7 @@
       : o.id === 'bomb' ? (o.damp ? 'A Damp Bomb: it never blows. Leave it, or clear it with a 1 to free its slot.' : 'Needs a die of exactly ' + o.v + '. It blows in ' + o.t + (o.t === 1 ? ' turn' : ' turns') + ' (end of your turn): ' + D.FDT.bombX * o.v + ', past your block.')
       : (x.k === 'summon' ? 'Kill it: drop a die \u2265 its number. Lower dice chip it down.' : 'Drop a die on it. Die \u2265 its number: gone. Lower: it drops by your die.');
     return '<h3>' + esc(x.name) + ' ' + o.v + ' <small class="' + (x.k === 'summon' ? 's' : '') + '">' + (x.k === 'curse' ? 'Curse die' : x.k === 'bomb' ? 'Foe die' : 'Summon die') + ' \u00b7 d' + x.sz + '</small></h3>' +
-      '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + esc(x.text) + '</p><p>' + esc(how) + (mg ? ' Tap it, then a hand die: that die leaves this hand.' : '') + '</p>' +
+      '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + esc(x.text) + '</p><p>' + esc(how) + (mg ? ' The Magician: mark one zone to clear it before Play (its top die counts; that zone plays at half).' + (o.id === 'web' ? ' Cobweb locks one of your 10 dice instead.' : o.id === 'bomb' ? ' A Time Bomb: a die of exactly its number in that zone.' : o.id === 'splint' ? ' Bone Splinter locks a die next turn instead.' : '') : '') + '</p>' +
       '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : x.k === 'bomb' ? 'Gone at the end of the fight; it stays when a level 5 boss gets up.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
   }
   function renderFd() {
@@ -893,8 +894,8 @@
     if (fdTipJ >= list.length) fdTipJ = -1;
     var lift = !f.hands && sel >= 0 ? sel : -1;
     $('fdice').innerHTML = '<small>On you</small>' + list.map(function (o, j) {
-      var x = D.FDICE[o.id], lf = sdSel ? D.SD : lift, can = lf !== -2 && (sdSel || lift >= 0) && !D.cantFd(s, lf, j);
-      return '<button type="button" class="fdie ' + x.k + (o.damp ? ' damp' : '') + (fdTipJ === j || kFdJ === j ? ' target' : '') + (can ? ' can' : '') + '" data-fd="' + j + '" aria-pressed="' + (fdTipJ === j || kFdJ === j) + '" aria-label="' +
+      var x = D.FDICE[o.id], lf = sdSel ? D.SD : lift, can = lf !== -2 && (sdSel || lift >= 0) && !D.cantFd(s, lf, j), kt = f.hands && f.kt && f.ktj === j && f.hn < 2;
+      return '<button type="button" class="fdie ' + x.k + (o.damp ? ' damp' : '') + (fdTipJ === j || kFdJ === j || kt ? ' target' : '') + (can ? ' can' : '') + '" data-fd="' + j + '" aria-pressed="' + (fdTipJ === j || kFdJ === j || !!kt) + '" aria-label="' +
         esc(x.name + ' ' + o.v + ', ' + (x.k === 'curse' ? 'a curse die' : x.k === 'bomb' ? (o.damp ? 'a Damp Bomb, it never blows' : 'blows in ' + o.t) : 'a summon die') + '. ' + x.text + (can ? ' Tap to drop your ' + (sdSel ? s.fight.sd.v : s.fight.dice[lift].v) + ' on it.' : '')) + '">' +
         '<span class="ic" aria-hidden="true"><svg viewBox="0 0 12 12">' + FD_IC[x.k === 'summon' ? 'face' : o.id] + '</svg></span><b>' + o.v + '</b><span class="sz" aria-hidden="true">d' + x.sz + '</span>' +
         (o.id === 'bomb' ? '<span class="bt" aria-hidden="true">' + (o.damp ? '\u2013' : o.t) + '</span>' : '') + '</button>';
@@ -910,12 +911,10 @@
     if (!o) return;
     if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
     if (sdSel) { fdPlace(D.SD, j); return; }   // the Sentry Die
-    if (f.hands) {
-      if (f.hn >= 2) { fdTipJ = fdTipJ === j ? -1 : j; renderFd(); return; }
-      if (kMode === 'fd' && kFdJ === j) { kMode = null; kFdJ = -1; fdTipJ = -1; }
-      else { kMode = 'fd'; kFdJ = j; kSel = -1; fdTipJ = j; }
-      renderHand(); renderFd();
-      if (kMode === 'fd') say(fdName(o.id) + ' ' + o.v + ': tap a hand die to send it on. That die leaves this hand.');
+    if (f.hands) {   // v1.82.0: with a zone marked to clear, a tap aims it at this foe die; else its tip
+      if (f.kt && f.hn < 2 && f.ktj !== j) { D.kTrade(s, f.kt, j); save(); renderHand(); renderFd(); say('Zone ' + f.kt + ' clears the ' + fdName(o.id) + ' ' + o.v + ' now.'); return; }
+      fdTipJ = fdTipJ === j ? -1 : j; renderFd();
+      if (fdTipJ >= 0 && f.hn < 2 && !f.kt) say(fdName(o.id) + ' ' + o.v + ': tap Clear a foe die on a zone to go for it. That zone plays at half.');
       return;
     }
     if (sel >= 0) { fdPlace(sel, j); return; }
@@ -1298,56 +1297,89 @@
     if (s.fight.aimed && D.unaim(s)) { save(); renderGear(); renderTray(); say('Aim taken back. The die is in your tray.'); return; }
     say(s.fight.aimed ? 'You aimed a die this turn already.' : 'Aim: lift a die, then tap Aim. It comes back next turn with the same number. Once a turn.');
   }
-  // ---- v1.70.0 the Magician's hand (D.playHand): 5 d10, tap to keep, Re-roll the rest, Play hand. ----
-  // kMode: null, or 'magic' / 'sly' / 'flip' (the next die tapped gets it); kSel: the die picked for the Magic die.
-  var kMode = null, kSel = -1;
+  // ---- v1.82.0 the Magician 2: 10 d10 a turn, Zone A and Zone B of exactly 5 (D.kPlace, D.kSwap, D.kTrade, D.playHand). ----
+  // kAim: the zone a tapped die goes to; kSel: a placed die picked to swap (-1: none); kMode: null, or 'magic' / 'sly' /
+  // 'flip' (the next die tapped gets it); kPick: the die picked for the Magic die. The dice are drawn as d10s (DiceLib.D10).
+  var kMode = null, kSel = -1, kPick = -1, kAim = 'A', kDrag = null, kDragged = false;
+  function kDie(s, x, d, live) {
+    var lock = x.lock ? D.LOCK[x.lock] : '';
+    var tgt = live && kMode && (kMode === 'magic' ? !D.cantMagic(s, d) : kMode === 'sly' ? !D.cantSly(s, d) : !D.cantFlip(s, d));
+    var al = 'A ' + x.v + (lock ? ', locked by ' + lock + ': it never re-rolls' : '') + (x.magic ? ', a Magic die' : '') + (x.z ? ', in Zone ' + x.z : ', not placed') +
+      (!live ? '' : kMode ? '. Tap to use ' + kMode : d === kSel ? '. Picked: tap a die somewhere else to swap, or tap it again to take it out' : x.z ? '. Tap to pick it' : '. Tap to put it in Zone ' + kAim);
+    return '<button type="button" class="kdie' + (x.z ? ' in' : '') + (lock ? ' lock' : '') + (x.magic ? ' magic' : '') + (tgt ? ' target' : '') + (d === kSel || d === kPick ? ' sel' : '') + (live ? '' : ' done') +
+      '" data-kd="' + d + '" aria-pressed="' + (d === kSel) + '" aria-label="' + esc(al) + '"' + (live ? '' : ' disabled') + '>' + DiceLib.D10 + '<b>' + x.v + '</b><small>' + (lock ? 'Locked' : x.magic ? 'Magic' : '') + '</small></button>';
+  }
+  // The foe die a zone clears by default: the biggest one it clears, else the first.
+  function kDefTarget(s, z) {
+    var f = s.fight, best = 0;
+    (f.fd || []).forEach(function (o, j) { var t = D.tradeVal(s, z, j); if (t.clear && o.v > f.fd[best].v) best = j; else if (t.clear && !D.tradeVal(s, z, best).clear) best = j; });
+    return best;
+  }
   function renderHand(rolled) {
     var s = cur(), f = s.fight;
     if (!f || !f.hands) return;
-    var live = f.hn < 2, o = D.handNow(s);
-    if (!live) { kMode = null; kSel = -1; }
-    $('hand-n').textContent = live ? 'Hand ' + (f.hn + 1) + ' of 2' : 'Both hands played';
+    var live = f.hn < 2, fd = fdList(s);
+    if (!live) { kMode = null; kSel = -1; kPick = -1; }
     var spare = Math.max(0, f.rrLeft || 0) + Math.max(0, f.trr || 0);
-    $('hand-rr').textContent = live ? 'Re-rolls ' + (f.hrr || 0) + (spare ? ' + ' + spare + ' spare' : '') : '';
-    $('hand-dice').innerHTML = f.dice.map(function (x, d) {
-      var tgt = live && kMode && !x.stuck && (kMode === 'fd' ? !D.cantFd(s, d, kFdJ) : kMode === 'magic' ? !D.cantMagic(s, d) : kMode === 'sly' ? !D.cantSly(s, d) : !D.cantFlip(s, d));
-      var lbl = x.stuck ? 'out' : x.magic ? 'Magic' : x.keep ? 'Keep' : '';
-      var al = 'A ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] : x.magic ? ', a Magic die' : x.keep ? ', kept' : '') + (live && !x.stuck ? (kMode ? '. Tap to use ' + kMode : '. Tap to ' + (x.keep ? 'roll it again' : 'keep it')) : '');
-      return '<button type="button" class="kdie' + (x.keep ? ' keep' : '') + (x.magic ? ' magic' : '') + (x.stuck ? ' stuck' : '') + (tgt ? ' target' : '') + (d === kSel ? ' lift' : '') + (live ? '' : ' done') +
-        '" data-kd="' + d + '" aria-pressed="' + !!x.keep + '" aria-label="' + esc(al) + '"' + (live ? '' : ' disabled') + '>' + x.v + '<small>' + lbl + '</small></button>';
-    }).join('') + (live ? sdHtml(s) : '');   // Sentry Oath: the Sentry Die by the hand
-    var pk = $('hand-pick');
-    pk.hidden = !(live && kMode === 'magic' && kSel >= 0);
-    pk.innerHTML = pk.hidden ? '' : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (v) { return '<button type="button" data-kv="' + v + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('');
-    $('hand-pv').innerHTML = live ? '<b>' + esc(o.name) + '</b> \u00b7 ' + esc(D.handText(o).replace(/^[^:]*: /, '')) : 'Tap End turn: the foe moves.';
-    var rb = $('hand-reroll'), why = D.cantHandReroll(s);
-    rb.innerHTML = ic('reroll') + 'Re-roll';
-    rb.disabled = !live || !!why;
-    rb.setAttribute('aria-label', why || 'Re-roll the dice you do not keep');
+    $('hand-rr').textContent = live ? 'Re-rolls ' + (f.hrr || 0) + (spare ? ' + ' + spare + ' spare' : '') : 'Played this turn';
+    D.KZ.forEach(function (z) {
+      var ix = D.kIn(s, z), h = ix.map(function (d) { return kDie(s, f.dice[d], d, live); }).join(''), o = D.zoneNow(s, z);
+      for (var k = ix.length; k < D.KSIZE; k++) h += '<span class="kslot" aria-hidden="true"></span>';
+      $('kzd-' + z).innerHTML = h;
+      $('kzn-' + z).textContent = o ? o.name + (ix.length < D.KSIZE ? ' so far' : '') : '';
+      var fx = ix.length === D.KSIZE ? esc(D.handText(o).replace(/^[^:]*: /, '')) : ix.length ? ix.length + ' of 5' : 'Empty: 0 of 5';
+      if (live && f.kt === z && f.fd && f.fd[f.ktj] && ix.length) {
+        var tv = D.tradeVal(s, z, f.ktj), fo = f.fd[f.ktj];
+        fx += ' \u00b7 <span class="' + (tv.clear ? 'clr' : 'chip') + '">' + esc((tv.clear ? 'Clears the ' : 'Chips the ') + fdName(fo.id) + ' ' + fo.v + (tv.clear ? '' : ' by ' + tv.n)) + '</span>';
+      }
+      $('kzf-' + z).innerHTML = fx;
+      var zb = $('kz-' + z), pk = zb.querySelector('.kzpick'), cb = zb.querySelector('.kzclr');
+      zb.classList.toggle('aim', live && kAim === z);
+      zb.classList.toggle('clr', live && f.kt === z);
+      pk.setAttribute('aria-pressed', String(live && kAim === z)); pk.disabled = !live;
+      cb.hidden = !live || !fd.length;
+      cb.setAttribute('aria-pressed', String(f.kt === z));
+      cb.textContent = f.kt === z ? 'Clears a foe die' : 'Clear a foe die';
+    });
+    var tray = f.dice.map(function (x, d) { return x.z ? '' : kDie(s, x, d, live); }).join('');
+    var sdh = live ? sdHtml(s) : '';   // Sentry Oath: the Sentry Die by the dice not placed
+    $('hand-dice').innerHTML = tray + sdh;
+    $('hand-tray').hidden = !tray && !sdh;
+    $('hand-tl').textContent = live ? 'Not placed: tap one to put it in Zone ' + kAim + ' (or drag it). A placed die is kept.' : '';
+    var pk2 = $('hand-pick');
+    pk2.hidden = !(live && kMode === 'magic' && kPick >= 0);
+    pk2.innerHTML = pk2.hidden ? '' : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (v) { return '<button type="button" data-kv="' + v + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('');
+    var why = D.cantPlay(s);
+    $('hand-pv').textContent = !live ? 'Tap End turn: the foe moves.' : why ? why + (fd.length ? ' One zone may clear a foe die: it plays at half.' : '') : 'Both zones hold 5: swap dice, or Play both.';
+    var rb = $('hand-reroll'), rw = D.cantHandReroll(s), free = f.dice.filter(D.kFree).length;
+    rb.innerHTML = ic('reroll') + 'Re-roll ' + (live ? free : '');
+    rb.disabled = !live || !!rw;
+    rb.setAttribute('aria-label', rw || 'Re-roll the ' + free + ' dice not placed');
     var mg = $('hand-magic'), ml = D.magicLeft(s);
-    mg.hidden = !D.wperk(s, 'kWild');
+    mg.hidden = !D.wperk(s, 'kWild') && !f.smag;   // v1.82.0 a Showman roll gives one too
     mg.textContent = 'Magic ' + ml; mg.disabled = !live || !ml; mg.classList.toggle('on', kMode === 'magic');
     var sl = $('hand-sly');
     sl.hidden = !D.has(s, 'sly'); sl.disabled = !live || !!f.slyUsed; sl.classList.toggle('on', kMode === 'sly');
     var fl = $('hand-flip');
-    fl.hidden = !D.hasGift(s, 'flip'); fl.disabled = !live || (f.flipT != null && f.turn - f.flipT <= D.FLIP_REST);   // v1.69.0 Flip Coin rests a turn fl.classList.toggle('on', kMode === 'flip');
+    fl.hidden = !D.hasGift(s, 'flip'); fl.disabled = !live || (f.flipT != null && f.turn - f.flipT <= D.FLIP_REST); fl.classList.toggle('on', kMode === 'flip');
     var pb = $('hand-play');
-    pb.disabled = !live;
-    pb.textContent = live ? 'Play hand' : 'Played';
+    pb.disabled = !live || !!why;
+    pb.textContent = !live ? 'Played' : why ? 'Fill both zones' : 'Play both';
     pb.classList.toggle('primary', live);
-    var eb = $('hand-end');
-    eb.classList.toggle('primary', !live);
-    if (rolled && fxOn()) $('hand-dice').querySelectorAll('.kdie').forEach(function (el) { move(el, [{ transform: 'translateY(-14px) rotate(-90deg)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], 300); });
+    $('hand-end').classList.toggle('primary', !live);
+    if (!$('hand-sheet').hidden) renderLook();
+    if (rolled && fxOn()) $('hand').querySelectorAll('.kdie').forEach(function (el) { move(el, [{ transform: 'translateY(-14px) rotate(-90deg)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], 300); });
   }
+  function kSay(s) { var a = D.zoneNow(s, 'A'), b = D.zoneNow(s, 'B'); return [a ? 'Zone A: ' + D.handText(a) + '.' : '', b ? 'Zone B: ' + D.handText(b) + '.' : ''].join(' ').trim(); }
+  // Tap a die: a mode (Magic, Sly, Flip) uses it; a picked die swaps with it; a die not placed goes to the picked zone
+  // (or the other one when that is full); a placed die is picked (tap it again: it comes out).
   function handDie(d) {
     var s = cur(), f = s.fight, x = f && f.dice[d];
     if (!x || f.hn >= 2) return;
-    if (x.stuck) { say('That ' + x.v + ' is ' + D.STUCK[x.stuck] + (x.stuck === 'foe' ? ': it sits out this hand.' : ' this turn: it sits out your hands.'), 'spot'); return; }
-    if (kMode === 'fd') { fdPlace(d, kFdJ); return; }   // foe dice: the hand die goes onto the foe die picked
     if (kMode === 'magic') {
       var mw = D.cantMagic(s, d);
       if (mw) { say(mw, 'spot'); return; }
-      kSel = d; renderHand(); say('Magic die: pick its number.'); return;
+      kPick = d; renderHand(); say('Magic die: pick its number.'); return;
     }
     if (kMode === 'sly' || kMode === 'flip') {
       var was = x.v, w = kMode === 'sly' ? D.cantSly(s, d) : D.cantFlip(s, d);
@@ -1355,48 +1387,98 @@
       if (kMode === 'sly') D.sly(s, d); else D.flip(s, d);
       var nm = kMode === 'sly' ? 'Sly Die' : 'Flip Coin';
       kMode = null; save(); renderHand();
-      say(nm + ': the ' + was + ' is now a ' + f.dice[d].v + '. ' + D.handText(D.handNow(s)) + '.');
+      say(nm + ': the ' + was + ' is now a ' + f.dice[d].v + '. ' + kSay(s));
       return;
     }
-    D.handKeep(s, d);
+    if (kSel >= 0 && kSel !== d && (f.dice[kSel].z || '') !== (x.z || '')) { D.kSwap(s, kSel, d); kSel = -1; save(); renderHand(); say('Swapped. ' + kSay(s)); return; }
+    if (kSel === d) { D.kPlace(s, d, null); kSel = -1; save(); renderHand(); say('The ' + x.v + ' is back with the dice not placed.'); return; }
+    if (x.z) { kSel = d; renderHand(); say('The ' + x.v + ' in Zone ' + x.z + ': tap a die somewhere else to swap them, or tap it again to take it out.'); return; }
+    var z = D.kIn(s, kAim).length < D.KSIZE ? kAim : D.kIn(s, kAim === 'A' ? 'B' : 'A').length < D.KSIZE ? (kAim === 'A' ? 'B' : 'A') : null;
+    if (!z) { say('Both zones hold 5. Tap a placed die, then this one, to swap.', 'spot'); return; }
+    D.kPlace(s, d, z); kSel = -1;
+    if (D.kIn(s, kAim).length >= D.KSIZE && D.kIn(s, kAim === 'A' ? 'B' : 'A').length < D.KSIZE) kAim = kAim === 'A' ? 'B' : 'A';
     save(); renderHand();
+    if (!D.cantPlay(s)) say('Both zones hold 5. ' + kSay(s));
+  }
+  // Pick zone z for the next tap; a picked die moves there (when it has room).
+  function handZone(z) {
+    var s = cur(), f = s.fight;
+    if (!f || f.hn >= 2) return;
+    kAim = z;
+    if (kSel >= 0 && f.dice[kSel].z !== z) { if (D.kPlace(s, kSel, z)) save(); else say(D.cantKPlace(s, kSel, z), 'spot'); kSel = -1; }
+    renderHand();
+  }
+  // Mark zone z to clear a foe die (again: unmark).
+  function handClear(z) {
+    var s = cur(), f = s.fight;
+    if (!f || f.hn >= 2) return;
+    if (f.kt === z) { D.kTrade(s, null); save(); renderHand(); renderFd(); say('No zone clears a foe die this turn: both play in full.'); return; }
+    var j = f.fd && f.fd[f.ktj] ? f.ktj : kDefTarget(s, z);
+    if (!D.kTrade(s, z, j)) { say(D.cantTrade(s, z, j), 'spot'); return; }
+    save(); renderHand(); renderFd();
+    var o = f.fd[j];
+    say('Zone ' + z + ' clears the ' + fdName(o.id) + ' ' + o.v + ' and plays at half.' + (f.fd.length > 1 ? ' Tap another foe die to aim at it.' : '') + ' Its top die must be ' + o.v + ' or more' + (o.id === 'weight' ? ' (Stone Weight: its top two added)' : o.id === 'splint' ? ' (Bone Splinter: any die; a die is locked next turn)' : '') + '.');
   }
   function handPickV(v) {
     var s = cur();
-    if (kSel < 0 || !D.magic(s, kSel, v)) return;
-    kMode = null; kSel = -1;
+    if (kPick < 0 || !D.magic(s, kPick, v)) return;
+    kMode = null; kPick = -1;
     save(); renderHand();
-    say('Magic die: a ' + v + '. ' + D.handText(D.handNow(s)) + '.');
+    say('Magic die: a ' + v + '. ' + kSay(s));
   }
   function handMode(m) {
     var s = cur();
     if (!s.fight || s.fight.hn >= 2) return;
-    kMode = kMode === m ? null : m; kSel = -1; kFdJ = -1; fdTipJ = -1; renderFd();
+    kMode = kMode === m ? null : m; kPick = -1; kSel = -1; fdTipJ = -1; renderFd();
     renderHand();
-    if (kMode) say(m === 'magic' ? 'Magic die: tap a die, then pick its number. It stays kept.' : m === 'sly' ? 'Sly Die: tap a die to turn it to 10. Once a fight.' : 'Flip Coin: tap a die to turn it over (11 minus it). Then it rests a turn.');
+    if (kMode) say(m === 'magic' ? 'Magic die: tap a die, then pick its number. It never re-rolls.' : m === 'sly' ? 'Sly Die: tap a die to turn it to 10. Once a fight.' : 'Flip Coin: tap a die to turn it over (11 minus it). Then it rests a turn.');
   }
   function handReroll() {
     var s = cur(), out = D.handReroll(s);
-    kMode = null; kSel = -1;
+    kMode = null; kPick = -1; kSel = -1;
     if (!out) { say(D.cantHandReroll(s) || 'No re-roll.', 'spot'); return; }
     save(); renderFight();
     out.forEach(function (o) {
-      var el = document.querySelector('#hand-dice .kdie[data-kd="' + o.d + '"]');
+      var el = document.querySelector('#hand .kdie[data-kd="' + o.d + '"]');
       move(el, [{ transform: 'translateY(-18px) rotate(-120deg)', opacity: 0.3 }, { transform: 'translateY(2px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320);
     });
     var f = s.fight;
-    say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (out.spare ? ' A spare re-roll.' : '') + (out.hurt ? ' Paid Rolls: \u2212' + out.hurt + ' health.' : '') + ' ' + D.handText(D.handNow(s)) + '.' + (f.hrr ? '' : ' No free re-roll left for this hand.'));
+    say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (out.spare ? ' A spare re-roll.' : '') + (out.hurt ? ' Paid Rolls: \u2212' + out.hurt + ' health.' : '') + (f.hrr ? '' : ' No free re-roll left this turn.'));
   }
+  // The Hands lookup (a sheet): each hand, what it does, an example in d10s, and Can make / A / B / Not now.
+  var LOOK_ID = { 'High Card': 'high', 'Pair (odd)': 'pair', 'Pair (even)': 'pair', 'Two Pair': 'two', 'Three of a Kind': 'three', 'Flush (all odd)': 'flush', 'Flush (all even)': 'flush', Straight: 'straight', 'Full House': 'full', 'Four of a Kind': 'four', 'Five of a Kind': 'five' };
+  function renderLook() {
+    var s = cur(), lk = D.handLook(s), dq = D.questState(s, 'deck');
+    // v1.82.0 Full Deck: a tick on each hand scored this run; the quest line (or Showman once it is done).
+    $('hand-quest').innerHTML = dq == null ? '' : dq === 'done' ? '<b>Showman</b>: the first time each hand is played in a fight, it gets a bonus.' : '<b>Full Deck ' + D.deckN(s) + '/' + D.DECK_N + '</b>: score each hand once this run for Showman.';
+    $('hand-quest').hidden = dq == null;
+    $('hand-list').innerHTML = D.handRules().map(function (r) {
+      var id = LOOK_ID[r[0]], m = lk[id] || '', tick = dq != null && D.deckHas(s, id);
+      var tag = m === 'used' ? '<span class="ktag used">Used</span>' : m && m !== 'can' ? '<span class="ktag in">' + m.split(' ').join(' + ') + '</span>' : m === 'can' ? '<span class="ktag can">Can make</span>' : '<span class="ktag">Not now</span>';
+      return '<div class="khl' + (m && m !== 'used' ? '' : ' no') + '" data-hand="' + id + '" data-mark="' + (m || 'no') + '" data-tick="' + tick + '"><b>' + (tick ? '<span class="ktick" aria-label="scored this run">\u2713</span> ' : '') + esc(r[0]) + '</b>' + tag + DiceLib.exHtml(r[2]) + '<p>' + esc(r[1]) + '</p></div>';
+    }).join('');
+  }
+  function openLook() { renderLook(); $('hand-sheet').hidden = false; $('hand-shade').hidden = false; $('hand-close').focus(); }
+  function closeLook() { if ($('hand-sheet').hidden) return; $('hand-sheet').hidden = true; $('hand-shade').hidden = true; $('hand-look').focus(); }
   // v1.70.0: the hand's effects go through the fight fx (dice-fx.js: pre / post, ink stamps, guard soak); a big hand
-  // (D.KBIG minus Three of a Kind: Flush, Straight, Full House, Four of a Kind) shows the big-moment banner.
-  var KBANNER = { flush: 1, straight: 1, full: 1, four: 1 };
+  // (Flush, Straight, Full House, Four of a Kind, Five of a Kind) shows the big-moment banner.
+  var KBANNER = { flush: 1, straight: 1, full: 1, four: 1, five: 1 };
   function handPlay() {
-    var s = cur(), b0 = s.fight ? pre(s) : null, r = D.playHand(s), words = [], hits = [], heals = 0, blk = 0;
-    kMode = null; kSel = -1;
+    var s = cur(), b0 = s.fight ? pre(s) : null, r = D.playHand(s), words = [], hits = [], heals = 0, blk = 0, shows = [], quests = [];
+    kMode = null; kPick = -1; kSel = -1;
     if (!r.ok) { say(r.msg, 'spot'); return; }
     r.ev.forEach(function (e) {
-      if (e.k === 'hand') words.push(e.name + '.');
-      else if (e.k === 'five') words.push('Five of a Kind! The foe falls at once.');
+      if (e.k === 'hand') words.push('Zone ' + e.z + ': ' + e.name + '.');
+      else if (e.k === 'trade') words.push('Zone ' + e.z + ' goes for the ' + fdName(e.id) + '.');
+      else if (e.k === 'fdclear') words.push(fdName(e.id) + ' is gone.' + (e.id === 'splint' ? ' A die is locked next turn.' : ''));
+      else if (e.k === 'fdchip') words.push(fdName(e.id) + ' ' + e.from + ' drops to ' + e.to + '.');
+      else if (e.k === 'fdblock') words.push('Clean Hands: block +' + e.n + '.');
+      else if (e.k === 'lancet') words.push('Lancet: +' + e.n + '.');
+      else if (e.k === 'show') { words.push('Showman (' + D.HAND_NAME[e.hand] + '): ' + D.showText(D.SHOW.filter(function (x) { return x.id === e.id; })[0]) + '!'); shows.push(e); }
+      else if (e.k === 'showmove') words.push('Your ' + D.STATUS[e.s].name + ' goes to the foe.');
+      else if (e.k === 'showimm') words.push('No status to move: the next one that would land on you is blocked, and stays off this fight.');
+      else if (e.k === 'quest') { quests = quests.concat(e.list); words.push(e.list.map(function (q) { return q.msg; }).join(' ')); }
+      else if (e.k === 'five') words.push('Five of a Kind! ' + (e.n ? 'Your statuses are gone.' : 'No statuses on you.'));
       else if (e.k === 'dmg') { words.push('Hits for ' + e.n + (e.pierce ? ', through Guard.' : '.')); hits.push(e.n); }
       else if (e.k === 'block') { words.push('Block ' + e.total + '.'); blk += e.n; }
       else if (e.k === 'burn') words.push('Burn ' + e.total + '.');
@@ -1405,18 +1487,52 @@
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
-      else if (e.k === 'nexthand') words.push('Hand 2: a fresh roll.');
     });
-    if (r.hand.win && window.PF) PF.banner('Five of a Kind!', 0);
-    if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
+    var big = r.hands.filter(function (h) { return KBANNER[h.id]; }).pop();
+    if (r.ev.some(function (e) { return e.k === 'won'; })) { if (big && window.PF) PF.banner(big.name + '!', 0); won(); return; }
     if (s.phase === 'over') { finish(); return; }
     save();
     renderFight();
-    if (s.fight && s.fight.hn < 2) renderHand(true);
-    if (KBANNER[r.hand.id] && window.PF) PF.banner(r.hand.name + '!', 40);
+    if (big && window.PF) PF.banner(big.name + '!', 40);
+    else if (shows.length && window.PF) PF.banner('Showman: ' + D.showText(D.SHOW.filter(function (x) { return x.id === shows[0].id; })[0]), 40);   // v1.82.0 the stamp
+    if (quests.length) toast(quests.map(function (q) { return q.msg; }).join(' '));
     post(s, b0, hits, heals, 120);
     if (blk) blockMe(blk, 120);
-    say(words.join(' ') + (s.fight && s.fight.hn >= 2 ? ' Both hands played: End turn.' : ''));
+    say(words.join(' ') + ' End turn: the foe moves.');
+  }
+  // Drag a die (pointer): drop it on a zone to place it, on the dice not placed to take it out, on a die elsewhere to swap.
+  function kDragStart(e) {
+    var el = e.target.closest('.kdie');
+    if (!el || el.disabled || kMode || e.button > 0) return;
+    kDrag = { d: +el.dataset.kd, x: e.clientX, y: e.clientY, el: el, ghost: null };
+  }
+  function kDragMove(e) {
+    if (!kDrag) return;
+    if (!kDrag.ghost && Math.abs(e.clientX - kDrag.x) + Math.abs(e.clientY - kDrag.y) < 10) return;
+    if (!kDrag.ghost) {
+      var r = kDrag.el.getBoundingClientRect(), g = kDrag.el.cloneNode(true);
+      g.classList.add('kghost'); g.removeAttribute('data-kd'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+      document.body.appendChild(g); kDrag.ghost = g; kDrag.el.classList.add('kgone');
+    }
+    kDrag.ghost.style.left = (e.clientX - kDrag.ghost.offsetWidth / 2) + 'px'; kDrag.ghost.style.top = (e.clientY - kDrag.ghost.offsetHeight / 2) + 'px';
+    var t = document.elementFromPoint(e.clientX, e.clientY), zn = t && t.closest('.kzone');
+    ['A', 'B'].forEach(function (z) { $('kz-' + z).classList.toggle('over', !!zn && zn.dataset.z === z); });
+  }
+  function kDragEnd(e) {
+    var g = kDrag; kDrag = null;
+    if (!g || !g.ghost) return;
+    g.ghost.remove(); g.el.classList.remove('kgone');
+    ['A', 'B'].forEach(function (z) { $('kz-' + z).classList.remove('over'); });
+    kDragged = true; setTimeout(function () { kDragged = false; }, 0);
+    var s = cur(), f = s.fight, t = document.elementFromPoint(e.clientX, e.clientY);
+    if (!f || f.hn >= 2 || !t) return;
+    var on = t.closest('.kdie'), zn = t.closest('.kzone'), tr = t.closest('.ktray');
+    if (on && on.dataset.kd != null && +on.dataset.kd !== g.d && (f.dice[+on.dataset.kd].z || '') !== (f.dice[g.d].z || '')) D.kSwap(s, g.d, +on.dataset.kd);
+    else if (zn) { if (!D.kPlace(s, g.d, zn.dataset.z)) { say(D.cantKPlace(s, g.d, zn.dataset.z), 'spot'); return; } }
+    else if (tr) D.kPlace(s, g.d, null);
+    else return;
+    kSel = -1; save(); renderHand();
+    if (!D.cantPlay(s)) say('Both zones hold 5. ' + kSay(s));
   }
   function firstDie(f, v) {
     for (var i = 0; i < f.dice.length; i++) if (f.dice[i].on < 0 && f.dice[i].v === v) return i;
@@ -1440,9 +1556,9 @@
       setTipGSeen();
       say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack. Spite Strike spends your Grudge.');
     } else if (first && s.cls === 'magician') {
-      say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Tap dice to keep them, Re-roll the rest (' + f.hrr + ' for this hand), then Play hand. Two hands a turn.');
+      say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Tap dice to put 5 in Zone A and 5 in Zone B. Re-roll the ones not placed (' + f.hrr + ' this turn). Then Play both.');
     } else if (!first && s.cls === 'magician') {
-      say('Your turn: hand 1 of 2, ' + f.dice.length + ' dice.' + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
+      say('Your turn: 10 dice, ' + f.hrr + ' re-roll' + (f.hrr === 1 ? '' : 's') + '.' + (f.dice.some(function (x) { return x.lock; }) ? ' A locked die never re-rolls.' : '') + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
     } else if (first && s.cls === 'mage' && !tipMSeen()) {
       setTipMSeen();
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
@@ -2778,10 +2894,15 @@
   $('end').addEventListener('click', endTurn);
   $('fdice').addEventListener('click', function (e) { var b = e.target.closest('[data-fd]'); if (b) fdTap(+b.dataset.fd); });
   $('hand').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
+    if (kDragged) return;
+    var b = e.target.closest('button'), zn = e.target.closest('.kzone');
+    if (!b && zn) { handZone(zn.dataset.z); return; }   // v1.82.0 a tap on a zone (not a die) picks it
     if (!b || b.disabled) return;
     if (b.dataset.kd != null) handDie(+b.dataset.kd);
     else if (b.dataset.sd != null) tapSd();
+    else if (b.dataset.zpick) handZone(b.dataset.zpick);
+    else if (b.dataset.zclr) handClear(b.dataset.zclr);
+    else if (b.id === 'hand-look') openLook();
     else if (b.dataset.kv != null) handPickV(+b.dataset.kv);
     else if (b.id === 'hand-reroll') handReroll();
     else if (b.id === 'hand-magic') handMode('magic');
@@ -2790,6 +2911,13 @@
     else if (b.id === 'hand-play') handPlay();
     else if (b.id === 'hand-end') endTurn();
   });
+  $('hand').addEventListener('pointerdown', kDragStart);
+  document.addEventListener('pointermove', kDragMove);
+  document.addEventListener('pointerup', kDragEnd);
+  document.addEventListener('pointercancel', function () { if (kDrag && kDrag.ghost) { kDrag.ghost.remove(); kDrag.el.classList.remove('kgone'); } kDrag = null; });
+  $('hand-close').addEventListener('click', closeLook);
+  $('hand-shade').addEventListener('click', closeLook);
+  $('hand-sheet').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLook(); } });
   $('reroll').addEventListener('click', rerollTap);
   // v1.35.0 the Herbs potion (fight and map)
   $('map-bag').addEventListener('click', function (e) { if (e.target.closest('[data-herb]')) herbTap(); });

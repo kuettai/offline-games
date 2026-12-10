@@ -146,20 +146,20 @@
     { id: 'd-seed', tree: 'druid', br: 'B', tier: 2, pick: 'd-b', name: 'Spare Seed', cost: 10, req: ['d-hp'], fx: { seed2: 1 }, text: 'The Seed works twice a fight.' },
     { id: 'd-claw', tree: 'druid', br: 'B', tier: 2, pick: 'd-b', name: 'Long Claw', cost: 10, req: ['d-hp'], fx: { claw3: 1 }, text: 'Claw takes 1 lower: 3\u20136 (Claw+: 2\u20136).' },
     { id: 'd-wind', tree: 'druid', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['d-seed', 'd-claw'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
-    // Magician (v1.70.0): A the hands, B the stage (health, kit). Perks: kFirst (the fight's first hand: more re-rolls), kPair
-    // (Pair, Two Pair hit more), kRun (Straight, Flush), kBig (Full House, Four of a Kind), kSecond (each 2nd hand: more
-    // re-rolls), kHigh (High Card hits and blocks more), kStage (Pair, Two Pair block more); rr, wup, hp, winHeal.
-    { id: 'k-warm', tree: 'magician', br: 'A', tier: 1, name: 'Warm-Up', cost: 10, req: [], fx: { kFirst: 1 }, text: 'The first hand of each fight gets 1 more re-roll.' },
-    { id: 'k-pair', tree: 'magician', br: 'A', tier: 1, name: 'Sharp Pairs', cost: 15, req: ['k-warm'], fx: { kPair: 1 }, text: 'Pair and Two Pair deal 1 more.' },
+    // Magician (v1.70.0): A the hands, B the stage (health, kit). Perks: kFirst (the fight's first turn: more re-rolls), kPair
+    // (Pair, Two Pair hit more), kRun (Straight, Flush), kBig (Full House, Four of a Kind), kSecond (v1.82.0: Zone B hits
+    // more), kHigh (High Card hits and blocks more), kStage (Pair, Two Pair block more); rr, wup, hp, winHeal.
+    { id: 'k-warm', tree: 'magician', br: 'A', tier: 1, name: 'Warm-Up', cost: 10, req: [], fx: { kFirst: 1 }, text: 'The first turn of each fight gets 1 more re-roll.' },
+    { id: 'k-pair', tree: 'magician', br: 'A', tier: 1, name: 'Sharp Pairs', cost: 15, req: ['k-warm'], fx: { kPair: 2 }, text: 'Pair and Two Pair deal 2 more.' },
     { id: 'k-art', tree: 'magician', br: 'A', tier: 1, name: 'Chip Call', cost: 10, req: ['k-pair'], fx: { art: 1 }, text: 'Worn Chip shows up more often (an extra pick).' },
     { id: 'k-run', tree: 'magician', br: 'A', tier: 2, pick: 'k-a', name: 'Long Runs', cost: 10, req: ['k-warm'], fx: { kRun: 1 }, text: 'Straight and Flush deal 1 more.' },
     { id: 'k-big', tree: 'magician', br: 'A', tier: 2, pick: 'k-a', name: 'Full Tables', cost: 10, req: ['k-warm'], fx: { kBig: 1 }, text: 'Full House and Four of a Kind deal 1 more.' },
-    { id: 'k-cap', tree: 'magician', br: 'A', tier: 3, name: 'Second Act', cost: 10, req: [], any: ['k-run', 'k-big'], fx: { kSecond: 1 }, text: 'Your 2nd hand each turn gets 1 more re-roll.' },
+    { id: 'k-cap', tree: 'magician', br: 'A', tier: 3, name: 'Second Act', cost: 10, req: [], any: ['k-run', 'k-big'], fx: { kSecond: 1 }, text: 'Zone B hits 1 more.' },
     { id: 'k-high', tree: 'magician', br: 'B', tier: 1, name: 'Top Hat', cost: 10, req: [], fx: { kHigh: 1 }, text: 'High Card deals 1 more and blocks 1 more.' },
     { id: 'k-tip', tree: 'magician', br: 'B', tier: 1, name: 'Tip Jar', cost: 10, req: ['k-high'], fx: { gold: 10 }, text: 'Start each run with 10 more gold.' },   // v1.74.0: was Practised Hands
     { id: 'k-hp', tree: 'magician', br: 'B', tier: 1, name: 'Silk Lining', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'k-rr', tree: 'magician', br: 'B', tier: 2, pick: 'k-b', name: 'Quick Shuffle', cost: 10, req: ['k-hp'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 5 too).' },
-    { id: 'k-guard', tree: 'magician', br: 'B', tier: 2, pick: 'k-b', name: 'Smoke Puff', cost: 10, req: ['k-hp'], fx: { kStage: 3 }, text: 'Pair and Two Pair also block 3.' },
+    { id: 'k-guard', tree: 'magician', br: 'B', tier: 2, pick: 'k-b', name: 'Smoke Puff', cost: 10, req: ['k-hp'], fx: { kStage: 2 }, text: 'Pair and Two Pair also block 2.' },
     { id: 'k-wind', tree: 'magician', br: 'B', tier: 3, name: 'Catch Breath', cost: 10, req: [], any: ['k-rr', 'k-guard'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' }
   ];
   M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }), ['pact']);   // v1.33.0 + Pacts
@@ -365,8 +365,8 @@
   M.BIG_DICE = ['sword', 'fire', 'longbow', 'cross', 'tower', 'mace'];
   M.PACTS = [
     { id: 'p-glass', name: 'Glass Heart', fx: { hit: 1, hpCut: 12 }, up: 'Every hit you deal is 1 more.', down: 'Max health \u221212.' },
-    { id: 'p-chain', name: 'Chain Roll', fx: { chain: 2, chainOnes: 2 }, up: 'A die on its top face (6; a d4: 4) rolls 1 more die (2 a turn at most). The Magician: a 10 in a hand\u2019s first roll gives it 1 more re-roll.', down: 'A turn you roll two or more 1s costs 1 health (the Magician: a hand\u2019s first roll).' },
-    { id: 'p-heavy', name: 'Heavy Dice', fx: { heavy: 1, fewer: 1 }, up: 'Each die rolls 1 higher (the top face stays top).', down: 'You roll 1 die fewer each turn (the Magician: each hand gets 1 re-roll fewer).' },
+    { id: 'p-chain', name: 'Chain Roll', fx: { chain: 2, chainOnes: 2 }, up: 'A die on its top face (6; a d4: 4) rolls 1 more die (2 a turn at most). The Magician: a 10 in the turn\u2019s roll gives 1 more re-roll.', down: 'A turn you roll two or more 1s costs 1 health (the Magician: three or more 1s in the turn\u2019s roll).' },
+    { id: 'p-heavy', name: 'Heavy Dice', fx: { heavy: 1, fewer: 1 }, up: 'Each die rolls 1 higher (the top face stays top).', down: 'You roll 1 die fewer each turn (the Magician: 1 re-roll a turn, not 2).' },
     { id: 'p-paid', name: 'Paid Rolls', fx: { rr: 3, rrHurt: 1 }, up: '3 more re-rolls in every fight (level 5 too).', down: 'Each re-roll costs 1 health.' },
     { id: 'p-corner', name: 'Cornered', fx: { corner: 1, cornerDown: 2 }, up: 'At half health or less, every hit you deal is 1 more.', down: 'Above half health, every hit you deal is 2 less.' },
     { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian', 'druid'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards (not your weapon) deal 1 less.' },
@@ -376,7 +376,7 @@
     { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' },
     { id: 'p-feral', name: 'Feral Oath', cls: ['druid'], fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.' },
     // v1.70.0 the Magician's pact (dice.js D.HAND.wager, D.handRR).
-    { id: 'p-wager', name: 'Heavy Wager', cls: ['magician'], fx: { wager: 1 }, up: 'Three of a Kind or better deals half again.', down: 'Each hand gets 2 re-rolls, not 3.' },
+    { id: 'p-wager', name: 'Heavy Wager', cls: ['magician'], fx: { wager: 1 }, up: 'Three of a Kind or better deals half again.', down: '1 re-roll a turn, not 2.' },
     // Foe dice round 2: locked until you own the Guardian's Sentry Die box (needBox; no run challenge).
     { id: 'p-sentry', name: 'Sentry Oath', cls: ['warrior', 'archer', 'mage', 'druid', 'magician'], fx: { sentry: 1, noDie: 1 }, up: 'From level 2: the Sentry Die in every fight (1 more d4 each turn, foe dice only).', down: 'You never gain a die: no Big or Small Die, Pebble Pouch, Early Die, Laden Pack, Sling Stone or Spare Throw die, no Chain Roll or Owl dice (the Magician: no Worn Chip or Chain Roll re-roll).' }
   ];

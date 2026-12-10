@@ -214,7 +214,7 @@
   // v1.70.0 Magician: one subclass, Hands (no letter: RK-12345). Its card is never shown as gear: the fight is two poker
   // hands a turn (D.HAND). + is a path pick (Loaded: no 1s; Wild: a Magic die), then ++ (D.PATHS hands).
   D.HANDS_W = [
-    { ch: '', id: 'hands', cls: 'magician', name: 'Hands', open: -1, rule: 'Two poker hands a turn with 5 d10. Roll, keep any, re-roll the rest up to 3 times, then play the hand.' }
+    { ch: '', id: 'hands', cls: 'magician', name: 'Hands', open: -1, rule: 'Roll 10 d10, re-roll up to 2 times a turn, then place them in two zones of 5. Each zone plays its poker hand.' }
   ];
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
@@ -236,9 +236,9 @@
     // v1.58.0: opens with a run won as the Guardian. tag: the class's one-line tag (the cover).
     { id: 'druid', ch: 'H', name: 'Druid', tag: 'a shapeshifter', hp: 22, open: 0, openCls: 'guardian', kit: ['claw', 'twig', 'seed'], weapons: D.BEASTS, grove: true,
       rule: '22 health. The Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform: every attack and block card gets your beast\u2019s boost, once. Then the Grove rests 3 turns.' },
-    // v1.70.0: opens with a run won as the Druid. No gear: 5 d10, two poker hands a turn (offline-apps-design/magician-build.md).
-    { id: 'magician', ch: 'K', name: 'Magician', tag: 'poker hands', hp: 15, open: 0, openCls: 'druid', kit: [], weapons: D.HANDS_W, hands: true, dice: 5, sides: 10,
-      rule: '15 health. No gear: 5 dice of 1\u201310. Each turn, make 2 poker hands: roll, keep any, re-roll the rest up to 3 times, then play the hand. Five of a Kind wins the fight.' }
+    // v1.70.0: opens with a run won as the Druid. No gear. v1.82.0: 10 d10 a turn, two zones of 5 (offline-apps-design/magician-2).
+    { id: 'magician', ch: 'K', name: 'Magician', tag: 'poker hands', hp: 13, open: 0, openCls: 'druid', kit: [], weapons: D.HANDS_W, hands: true, dice: 10, sides: 10,
+      rule: '13 health. No gear: 10 dice of 1\u201310. Each turn: roll all 10, re-roll the ones not placed up to 2 times, place 5 in Zone A and 5 in Zone B. Each zone plays its poker hand.' }
   ];
   D.cls = function (id) { for (var i = 0; i < D.CLASSES.length; i++) if (D.CLASSES[i].id === id) return D.CLASSES[i]; return D.CLASSES[0]; };
   // A weapon by id (any class), or by letter within a class (default the Warrior).
@@ -458,8 +458,8 @@
     wolf:     { name: 'Wolf', icon: 'wolfb', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Wolf', dn: { text: 'Grove: add {v}. At 12: the Wolf-' } },
     wyvern:   { name: 'Wyvern', icon: 'wyvern', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Wyvern', dn: { text: 'Grove: add {v}. At 12: the Wyvern-' } },
     owl:      { name: 'Owl', icon: 'owl', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Owl', dn: { text: 'Grove: add {v}. At 12: the Owl-' } },
-    // v1.70.0 Magician: the run's weapon card (never placed: the fight is two hands a turn, D.playHand). dn: Hands- (the first hand a turn: 1 re-roll fewer).
-    hands:    { name: 'Hands', icon: 'hands', kind: 'atk', need: [1, 6], per: 0, text: 'Two poker hands a turn', dn: { text: 'Two poker hands a turn; the first gets 1 re-roll fewer' } },
+    // v1.70.0 Magician: the run's weapon card (never placed: the fight is two zones a turn, D.playHand). dn: Hands- (v1.82.0: Zone B hits 1 less).
+    hands:    { name: 'Hands', icon: 'hands', kind: 'atk', need: [1, 6], per: 0, text: 'Two zones of 5 a turn', dn: { text: 'Two zones of 5 a turn; Zone B hits 1 less' } },
     // Druid kit. Seed: a quest item (Ripe Grove), so no +.
     claw:     { name: 'Claw', icon: 'claw', kind: 'atk', need: [4, 6], text: 'Deal {v}', up: { need: [3, 6] } },
     twig:     { name: 'Twig Fence', icon: 'twig', kind: 'def', need: [1, 3], text: 'Block {v}', up: { need: [1, 4] } },
@@ -569,8 +569,8 @@
     owl: { A: { name: 'Far Sight', up: { fx: { otImm: 2 }, text: 'Grove: add {v}. At 12: the Owl; no Weak or Clumsy on you this fight' }, up2: { fx: { otCoal: 1 }, text: 'Grove: add {v}. At 12: the Owl; no Weak, Clumsy or Freeze on you this fight' } },
            B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 5' } } },
     // v1.70.0 Magician (user): Loaded, your dice never roll a 1 (++: 1 or 2); Wild, once a turn a Magic die of any face (++: twice).
-    hands: { A: { name: 'Loaded', up: { fx: { kLo: 1 }, text: 'Two poker hands a turn. Your dice never roll a 1' }, up2: { fx: { kLo: 1 }, text: 'Two poker hands a turn. Your dice never roll a 1 or 2' } },
-             B: { name: 'Wild', up: { fx: { kWild: 1 }, text: 'Two poker hands a turn. Once a turn, set one die to any number (a Magic die)' }, up2: { fx: { kWild: 1 }, text: 'Two poker hands a turn. Twice a turn, set one die to any number (a Magic die)' } } }
+    hands: { A: { name: 'Loaded', up: { fx: { kLo: 1 }, text: 'Two zones of 5 a turn. Your dice never roll a 1' }, up2: { fx: { kLo: 1 }, text: 'Two zones of 5 a turn. Your dice never roll a 1 or 2' } },
+             B: { name: 'Wild', up: { fx: { kWild: 1 }, text: 'Two zones of 5 a turn. Once a turn, set one die to any number (a Magic die)' }, up2: { fx: { kWild: 1 }, text: 'Two zones of 5 a turn. Twice a turn, set one die to any number (a Magic die)' } } }
   };
   D.STACK_MAX = [0, 5, 6];   // Shove Stack: the most a shove gets (+, ++)
   D.NUMB = 2;                // Dull Sting: each hit of the next attack deals this much less
@@ -755,7 +755,7 @@
   D.MINUS = { bear: 'Boosts +2, not +5 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20133, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
     short: 'Takes 1\u20133, not 1\u20134.', longbow: 'Up to 2 dice a shot, not 3.', cross: 'Takes 5+, not 4+.', acid: 'Deals half, round down.',
     oak: 'No +1 mana a die.', firestaff: 'Fire Coat burns no more.', rune: 'Chill up to 3, not 4.', storm: 'Only Jolt costs 1 less (not Arc).',
-    tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die (no +1).', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.', hands: 'The first hand each turn gets 2 re-rolls, not 3.' };
+    tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die (no +1).', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.', hands: 'Zone B hits 1 less.' };
   D.minusText = function (id) { return D.MINUS[id] || ''; };
   // Which line of split card id a die v uses (0: the 1st, 1: the 2nd).
   // sx: 'odd' (odd: line 1) or [lo, hi] (in it: line 1). g: a card or its id.
@@ -838,9 +838,11 @@
     moult:    { name: 'Moult Charm', druid: true, text: 'Grove resting: block 1 at the start of each of your turns.' },
     rainbowl: { name: 'Rain Bowl', druid: true, text: 'When the Grove opens again after its rest, heal 2.' },
     // v1.70.0 Magician: its class artifact and the two artifacts only Magician runs draw (D.KART_IDS3).
-    chip:     { name: 'Worn Chip', cls: 'magician', text: 'Each of your hands gets 1 more re-roll.' },
+    chip:     { name: 'Worn Chip', cls: 'magician', text: '1 more re-roll each turn.' },
     glove:    { name: 'Felt Glove', magician: true, text: 'Your High Card and Pair hands deal 2 more.' },
-    scarf:    { name: 'Silk Scarf', magician: true, text: 'Your first hand each turn also blocks 2.' },
+    scarf:    { name: 'Silk Scarf', magician: true, text: 'Zone A also blocks 2.' },
+    // v1.82.0 (the user): Five of a Kind works twice a fight. Rare: it shows in a dud artifact pick once Worn Chip is held (offer()).
+    encore:   { name: 'Encore', magician: true, text: 'Five of a Kind works twice a fight, not once.' },
     heart:    { name: 'Old Scar', cls: 'guardian', text: 'Your Grudge can go up to 15, not 10, and half of it (round down) carries on to the next fight.' },
     bark:     { name: 'Bark Plate', guardian: true, text: 'Thorns +1 at the start of each of your turns.' },
     plate:    { name: 'Heavy Plate', curse: true, text: 'Curse: your attack cards deal 1 less on each hit. Comes with the Tower Shield.' },
@@ -1032,8 +1034,8 @@
   D.STATUS = {
     weak:   { name: 'Weak', text: 'Your hits deal less each: Weak 1\u20132 \u22121, 3\u20134 \u22122, 5\u20136 \u22123. It adds up (6 at most) and drops 1 a turn.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
-    freeze: { name: 'Frozen', text: 'One card is frozen this turn (the Magician: your first hand gets 1 re-roll fewer).' },
-    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge, the Magician\u2019s hands put no Burn, Chill or Weak on the foe.' }
+    freeze: { name: 'Frozen', text: 'One card is frozen this turn (the Magician: 1 re-roll fewer this turn).' },
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge, the Magician\u2019s zones put no Burn, Chill or Weak on the foe.' }
   };
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
@@ -1055,6 +1057,7 @@
   // The artifact that stops status sk now ('' = none; a Catch Knot is used up).
   function ward(s, f, sk) {
     if (f.immTo >= f.turn && (sk === 'weak' || sk === 'clumsy' || (sk === 'freeze' && f.noFreeze))) { (f.warded = f.warded || []).push({ s: sk, by: 'beast' }); return 'beast'; }   // v1.58.0 Run Down, Far Sight, Flame Burst
+    if (f.imm5 && (f.imm5 === 'next' || f.imm5 === sk)) { f.imm5 = sk; (f.warded = f.warded || []).push({ s: sk, by: 'showman' }); return 'showman'; }   // v1.82.0 Showman: immune
     if (f.crown) return '';
     var a = D.WARDS[sk];
     var by = a && has(s, a) ? a : has(s, 'knot') && !f.knotUsed ? 'knot' : '';
@@ -1138,16 +1141,18 @@
   }
   // Dice you cannot use this turn (die.stuck): Dice Thief takes the highest, Sticky one at random, Doubles one of a pair.
   D.STUCK = { thief: 'taken by the Dice Thief', sticky: 'stuck (Sticky)', pair: 'lost (Doubles: a pair)' };
+  // v1.82.0 the Magician: the die is locked instead (rolled, never re-rolled, still placed).
   function stuckDice(s, f) {
-    var free = function () { return f.dice.map(function (x, i) { return x.stuck ? -1 : i; }).filter(function (i) { return i >= 0; }); };
-    if (tr(f, 'thief') && f.turn % D.THIEF_EVERY === 0 && free().length > 1) { var top = free().sort(function (a, b) { return f.dice[b].v - f.dice[a].v || a - b; })[0]; f.dice[top].stuck = 'thief'; }
+    var key = f.hands ? 'lock' : 'stuck';
+    var free = function () { return f.dice.map(function (x, i) { return x[key] ? -1 : i; }).filter(function (i) { return i >= 0; }); };
+    if (tr(f, 'thief') && f.turn % D.THIEF_EVERY === 0 && free().length > 1) { var top = free().sort(function (a, b) { return f.dice[b].v - f.dice[a].v || a - b; })[0]; f.dice[top][key] = 'thief'; }
     var fr = free();
-    if (tr(f, 'sticky') && fr.length > 1) f.dice[fr[mix(s.seed, 14, s.floor, s.at, f.turn) % fr.length]].stuck = 'sticky';
+    if (tr(f, 'sticky') && fr.length > 1) f.dice[fr[mix(s.seed, 14, s.floor, s.at, f.turn) % fr.length]][key] = 'sticky';
     if (tr(f, 'doubles')) {
       fr = free();
       for (var j = 1; j < fr.length; j++) {
         var hit = fr.slice(0, j).some(function (i) { return f.dice[i].v === f.dice[fr[j]].v; });
-        if (hit && fr.length > 1) { f.dice[fr[j]].stuck = 'pair'; break; }
+        if (hit && fr.length > 1) { f.dice[fr[j]][key] = 'pair'; break; }
       }
     }
   }
@@ -1244,7 +1249,7 @@
     ev.push({ k: 'fdnew', id: id, j: f.fd.length - 1, n: v, t: nd.t, damp: nd.damp });
   }
   D.addFd = addFd;
-  // Hoarfrost: each one takes 1 off your highest free die (1 at least), at the roll (each hand's roll for the Magician).
+  // Hoarfrost: each one takes 1 off your highest free die (1 at least), at the roll (the Magician: the turn's roll of 10).
   function fdFrost(s, f) {
     for (var k = fdN(f, 'frost'); k > 0; k--) {
       var top = -1;
@@ -1321,7 +1326,7 @@
     ev.push({ k: 'fdrevive', id: g.id, j: f.fd.length - 1, n: g.v });
   }
   D.fdRevive = fdRevive;
-  // '' or why die d cannot go on foe die j now. The Magician: a die of the hand you are making (it leaves the hand).
+  // '' or why die d cannot go on foe die j now (never for the Magician: a zone clears one, D.kTrade).
   // The Sentry Die (D.SD as die d): a d4 of its own (f.sd), foe dice only (the Guardian's tree box, the Sentry Oath pact).
   D.SD = -1;
   D.cantFd = function (s, d, j) {
@@ -1334,11 +1339,9 @@
       return '';
     }
     if (!die) return 'No such die.';
-    if (f.hands && f.hn >= 2) return 'Both hands are played.';
-    if (!f.hands && die.on >= 0) return 'That die is used.';
+    if (f.hands) return 'The Magician clears a foe die with a zone: mark one before Play.';   // v1.82.0 (D.kTrade)
+    if (die.on >= 0) return 'That die is used.';
     if (die.stuck) return 'That die is ' + D.STUCK[die.stuck] + ' this turn.';
-    if (die.magic) return 'A Magic die stays in the hand.';
-    if (f.hands && f.dice.filter(function (x) { return !x.stuck; }).length <= 1) return 'Keep one die in the hand.';
     if (x.id === 'bomb' && !bombOk(s, d, x)) return 'Needs a ' + x.v + '.';   // a Time Bomb: an exact match only
     return '';
   };
@@ -1351,25 +1354,29 @@
   D.fdHit = function (s, d, j) {
     var why = D.cantFd(s, d, j);
     if (why) return { ok: false, msg: why };
-    var f = s.fight, die = dieOf(s, d), x = f.fd[j], dv = D.fdVal(s, d), from = x.v, gone = false, ev = [];
+    var f = s.fight, die = dieOf(s, d), x = f.fd[j], dv = D.fdVal(s, d), ev = [];
     if (x.id === 'bomb' && die.v === x.v) dv = die.v;   // an exact die: the Lancet stays for later
     if (dv > die.v) { f.lanT = f.turn; ev.push({ k: 'lancet', n: dv - die.v }); }
-    if (d === D.SD) die.on = D.FDON; else if (f.hands) die.stuck = 'foe'; else die.on = D.FDON;
-    if (x.id === 'bomb') gone = true;   // cantFd checked the number
-    else if (x.id === 'splint') { gone = true; f.splint = (f.splint || 0) + 1; }
-    else if (x.id === 'weight' && !x.hit) { x.v = Math.max(1, x.v - dv); x.hit = 1; }
-    else if (dv >= x.v) gone = true;
-    else x.v -= dv;
+    die.on = D.FDON;
+    if (x.id === 'splint') f.splint = (f.splint || 0) + 1;
+    var gone = x.id === 'bomb' || x.id === 'splint' || (dv >= x.v && !(x.id === 'weight' && !x.hit));   // a bomb: cantFd checked the number
+    if (x.id === 'weight' && !x.hit && !gone) x.hit = 1;
+    fdApply(s, f, j, dv, gone, ev, d === D.SD);
+    return { ok: true, ev: ev, v: dv };
+  };
+  // Foe die j takes dv: gone (cleared), or it drops by dv (1 at least). The Magician's zone clear uses it too (D.playHand).
+  function fdApply(s, f, j, dv, gone, ev, sd) {
+    var x = f.fd[j], from = x.v;
+    if (!gone) x.v = Math.max(1, x.v - dv);
     if (gone) {
       f.fd.splice(j, 1);
       // Hoarfrost gone: a die it took 1 off (not used yet) gets it back.
       if (x.id === 'frost') for (var i = 0; i < f.dice.length; i++) { var y = f.dice[i]; if (y.frost > 0 && y.on < 0 && !y.stuck) { y.v++; y.frost--; break; } }
-      ev.push({ k: 'fdclear', id: x.id, j: j, n: dv, from: from, sd: d === D.SD });
+      ev.push({ k: 'fdclear', id: x.id, j: j, n: dv, from: from, sd: !!sd });
       if (D.FDICE[x.id].k === 'summon' && !x.rev) (f.fdGone = f.fdGone || []).push({ id: x.id, v: x.v0 || from });   // Revive can bring it back once
       if (T(s, 'fdBlk')) { passiveBlock(s, f, T(s, 'fdBlk')); ev.push({ k: 'fdblock', n: T(s, 'fdBlk') }); }   // Clean Hands: a clear blocks
     } else ev.push({ k: 'fdchip', id: x.id, j: j, n: dv, from: from, to: x.v });
-    return { ok: true, ev: ev, v: dv };
-  };
+  }
 
   // ---- floor map ----
   // v1.40.0: a branching map on every floor, from the seed (Slay the Spire style). v1.47.0: always 6 rows:
@@ -2053,12 +2060,14 @@
     if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
     if (P(s, 'noDie')) n = Math.min(n, s.dice);   // Sentry Oath: you never gain a die (Sling Stone, Early Die, the Owl, Spare Throw)
-    if (f.hands) n = Math.max(1, s.dice - f.hex);   // v1.70.0 the Magician: 5 dice a hand (Hex: 4)
+    // v1.82.0 the Magician: always 10 dice; Hex, Cobweb and Bone Splinter lock one each instead.
+    var klock = [];
+    if (f.hands) { for (var hx = 0; hx < f.hex; hx++) klock.push('hex'); for (hx = 0; hx < fdN(f, 'web'); hx++) klock.push('web'); for (hx = 0; hx < (f.splint || 0); hx++) klock.push('splint'); }
     if (f.fd) { n = Math.max(1, n - fdN(f, 'web') - (f.splint || 0)); f.splint = 0; f.rustU = 0; }   // foe dice: Cobweb, Bone Splinter
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
-    if (f.hands) { f.hn = 0; f.mag = 0; f.chainN = 0; f.chainHurt = 0; handDeal(s, f, 0, n); n = 0; }   // v1.70.0
+    if (f.hands) { f.smag = f.smagNext || 0; f.smagNext = 0; f.hn = 0; f.mag = 0; f.chainN = 0; f.chainHurt = 0; f.kt = null; f.ktj = -1; handDeal(s, f, klock); n = 0; }   // v1.82.0
     for (var i = 0; i < n; i++) {
       var sd = i < ds.length ? ds[i] : 6, rv = rollFor(s, f.turn, i, 0, sd);
       if (P(s, 'heavy')) rv = Math.min(sd, rv + 1);
@@ -2105,16 +2114,15 @@
     if (fdN(f, 'splint') && !has(s, 'coal')) f.freeze = Math.max(f.freeze || 0, 1);   // foe dice: Bone Splinter (Warm Coal stops it)
     if (f.freeze > 0) {
       f.freeze--;
-      if (f.hands) f.frz = true;   // v1.70.0 the Magician: the first hand gets 1 re-roll fewer
+      if (f.hands) f.frz = true;   // v1.82.0 the Magician: 1 re-roll fewer this turn
       var can = [];
       // v1.30.1: never the locked slot-1 card (the weapon, the Mage's well): a frozen well left the Mage nothing to do.
       s.gear.forEach(function (g, c) { if (!D.locked(s, c) && !D.thrownLeft(f, c) && !(cardOf(g).once && f.spent[c])) can.push(c); });
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
-    if (f.hands) handStart(s, f);   // v1.70.0
-    // Foe dice round 2: the Sentry Die (its own d4, stream 21), Waste Not's High Card count, a Drink turn (D.intent).
+    if (f.hands) handStart(s, f);   // v1.82.0 the turn's free re-rolls, Chain Roll
+    // Foe dice round 2: the Sentry Die (its own d4, stream 21), a Drink turn (D.intent).
     f.sd = f.fd && D.sentryOn(s) ? { v: sdRoll(s, f, 0), on: -1 } : null;
-    f.wasteK = 0;
     f.drk = f.fd && D.intent(f).drink && !f.stun ? { x: 0 } : null;
     if (!f.fixed) s.snapTurn = snap(s);
   }
@@ -2680,25 +2688,37 @@
     f.grove = has(s, 'acorn') ? Math.min(D.ACORN_KEEP, s.acorn || 0) : 0;
     f.gdice = 0; f.boost = {}; f.restTo = 0; f.forms = 0; f.owl = false; f.immTo = 0; f.seedN = 0;
   }
-  // ---- v1.70.0 the Magician: two poker hands a turn with 5 d10 (offline-apps-design/magician-build.md) ----
-  // f.hands: a Magician fight. f.dice: the dice of the hand you are making (x.keep: kept, x.magic: a Magic die, x.stuck:
-  // sits out the turn). f.hn: hands played this turn (2 a turn); f.hrr: free re-rolls left in this hand, f.hrrN: re-rolls
-  // made in it (they seed the faces); f.mag: Magic dice set this turn; f.kinds: the hands played this fight (bits, for the
-  // Heavy Wager challenge). Spare re-rolls (the level's, rewards, Lucky Roll, Paid Rolls) are f.rrLeft / f.trr, used after.
-  // Rolls: stream 7 like every die, die index + 10 a hand (hand 2: 10-14), k = 300 + the hand's re-roll number.
+  // ---- v1.82.0 the Magician 2: 10 d10 a turn, two zones of 5 (offline-apps-design/magician-2; v1.70.0 magician-build.md) ----
+  // f.hands: a Magician fight. f.dice: the turn's 10 dice ({ v, on: -1, z: 'A' / 'B' once placed (no z: not placed),
+  // lock: why it is locked (rolled, never re-rolled, still placed), magic: a Magic die }). Placing a die keeps it: a
+  // re-roll rolls only the dice not placed (and not locked or Magic). f.hrr: free re-rolls left this turn (2, shared by
+  // both zones), then the fight's spares (f.rrLeft, f.trr). f.hrrN: re-rolls made this turn (they seed the faces).
+  // f.hn: 0 until you play, 2 once both zones are played (Play is off until each zone holds exactly 5). f.kt: the zone
+  // marked to clear a foe die ('A' / 'B' / null) and f.ktj that foe die: the zone clears (or chips) it and plays at half.
+  // f.mag: Magic dice set this turn; f.kinds: the hands played this fight (bits, for the Heavy Wager challenge).
+  // Rolls: stream 7 like every die, die index 0-9, k = 0 the turn's roll, 300 + the turn's re-roll number.
   D.HAND_IDS = ['high', 'pair', 'two', 'three', 'flush', 'straight', 'full', 'four', 'five'];
   D.HAND_NAME = { high: 'High Card', pair: 'Pair', two: 'Two Pair', three: 'Three of a Kind', flush: 'Flush', straight: 'Straight', full: 'Full House', four: 'Four of a Kind', five: 'Five of a Kind' };
-  // tune: rr free re-rolls a hand; pairX the pair's number x; oddBurn / oddChill an odd pair's status (seeded pick);
-  // pairWeak an even pair's foe Weak; twoSt each pair's status in Two Pair; flushDiv the Flush deals (and an even one
-  // blocks) the sum / this; fullX, fourX, threeX the number x; fourWeak; wager: Heavy Wager's 'half again'.
-  // Each x is a share of a number (0.5: half, round up): highX the top die, highB the low die; pairX the pair, pairB the
-  // lowest other die; twoX both pairs added, twoB the 5th die; threeX; flushX / flushB the sum; straightX the sum; fullX /
-  // fullB the three's number, fullH the pair's number (heal); fourX.
-  D.HAND = { rr: 3, highX: 0.5, highB: 0.5, pairX: 0.5, pairB: 0.5, oddBurn: 2, oddChill: 1, pairWeak: 1, twoX: 0.34, twoB: 0.5, twoSt: 1, threeX: 0.75,
-    flushX: 0.15, flushB: 0.15, flushBurn: 2, flushChill: 1, flushWeak: 1, straightX: 0.25, fullX: 0.75, fullB: 0.75, fullH: 0.5, fourX: 1, fourWeak: 1, wager: 0.5, glove: 2, scarf: 2 };
-  function xOf(m, n) { return n > 0 ? Math.max(1, Math.floor(m * n + 1e-9)) : 0; }
+  D.KDICE = 10;   // dice a turn
+  D.KSIZE = 5;    // dice a zone, exactly
+  D.KZ = ['A', 'B'];
+  // tune: rr free re-rolls a turn (both zones); pairX the pair's number x; oddBurn / oddChill an odd pair's status (seeded
+  // pick); pairWeak an even pair's foe Weak; twoSt each pair's status in Two Pair; fourWeak; wager: Heavy Wager's 'half
+  // again'. Each x is a share of a number (0.5: half, round down, 1 at least): highX the top die, highB the low die; pairX
+  // the pair, pairB the lowest other die; twoX both pairs added, twoB the 5th die; threeX; flushX / flushB the sum;
+  // straightX the sum; fullX the three's number (fullB its block: 0, none), fullH the pair's number (heal); fourX.
+  // Five of a Kind (any number): clear your statuses, hit fiveX of the foe's max health (its block soaks first), heal
+  // fiveH; dn: Hands- (Zone B hits this much less); fiveOnce: how many a fight (the user: once; the Encore artifact: 1 more,
+  // that one heals encoreH), fiveOne: one zone a turn (off); past that it plays as Four of a Kind. trade: the share a zone marked to clear a foe die plays at (round down). chainOnes: 1s on the turn's roll
+  // that cost Chain Roll's 1 health.
+  // v1.82.0 tuned with tools/dice-sim.js (10 dice: hits x0.8, blocks about x0.7, statuses about half, no Full House heal;
+  // Encore's 2nd Five heals encoreH 0: forced on, full L5 + all threats 38% with heal 5, 27.5% with 0 (after Weak bands)).
+  D.HAND = { rr: 2, highX: 0.4, highB: 0.34, pairX: 0.4, pairB: 0.34, oddBurn: 1, oddChill: 1, pairWeak: 1, twoX: 0.27, twoB: 0.34, twoSt: 1, threeX: 0.6,
+    flushX: 0.12, flushB: 0.1, flushBurn: 1, flushChill: 0, flushWeak: 1, straightX: 0.24, fullX: 0.6, fullB: 0, fullH: 0, fourX: 0.8, fourWeak: 1,
+    fiveX: 1 / 3, fiveH: 10, fiveOnce: 1, encoreH: 0, fiveOne: 0, trade: 0.5, dn: 1, chainOnes: 3, wager: 0.5, glove: 2, scarf: 2 };
+  function xOf(m, n) { return n > 0 && m > 0 ? Math.max(1, Math.floor(m * n + 1e-9)) : 0; }
   // 'half', 'the', '1.5 \u00d7': a share in words.
-  function xWord(m) { return m === 1 ? '' : m === 0.5 ? 'half of ' : m === 0.2 ? 'a fifth of ' : m === 0.34 ? 'a third of ' : m === 0.25 ? 'a quarter of ' : m === 0.75 ? 'three quarters of ' : m === 0.15 ? '15% of ' : m + ' \u00d7 '; }
+  function xWord(m) { return m === 1 ? '' : m === 0.5 ? 'half of ' : m === 0.2 ? 'a fifth of ' : m === 0.34 || m === 1 / 3 ? 'a third of ' : m === 0.25 ? 'a quarter of ' : m === 0.75 ? 'three quarters of ' : m === 0.15 ? '15% of ' : m < 1 ? Math.round(m * 100) + '% of ' : m + ' \u00d7 '; }
   D.xWord = xWord;
   // Hone (a hand's +, the Magician's gear reward): this much more damage a level (2 levels at most).
   D.HONE = { high: 1, pair: 1, two: 1, three: 1, flush: 1, straight: 1, full: 1, four: 1 };
@@ -2708,7 +2728,7 @@
   D.KBIG = ['three', 'flush', 'straight', 'full', 'four'];   // Heavy Wager's 'Three of a Kind or better'
   D.KCHAL = ['straight', 'flush', 'full', 'four'];           // Heavy Wager's challenge: all four in one fight
   D.honeLv = function (s, id) { return Math.min(D.HONE_MAX, (s && s.hone && s.hone[id]) || 0); };
-  // A hand of dice values (4 or 5: stuck dice sit out). magic: a Magic die is in it (Five of a Kind plays as Four).
+  // A hand of dice values (1 to 5; a zone still filling has fewer). magic: a Magic die is in it (Five of a Kind plays as Four).
   // { id, v: the main number, v2: the 2nd (Two Pair's low pair, Full House's pair), rest: the other dice, odd, sum }.
   D.handRank = function (vals, magic) {
     var n = vals.length, c = {}, i, sum = 0;
@@ -2716,6 +2736,7 @@
     var g = Object.keys(c).map(Number).map(function (v) { return { v: v, c: c[v] }; }).sort(function (a, b) { return b.c - a.c || b.v - a.v; });
     var rest = function (skip) { return vals.filter(function (v) { return skip.indexOf(v) < 0; }).sort(function (a, b) { return a - b; }); };
     var o = { id: 'high', v: 0, v2: 0, rest: [], odd: false, sum: sum, n: n };
+    if (!n) return o;
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (g[0].c === 5) { o.id = magic ? 'four' : 'five'; o.v = g[0].v; return o; }
     if (g[0].c === 4) { o.id = 'four'; o.v = g[0].v; o.rest = rest([g[0].v]); return o; }
@@ -2728,15 +2749,16 @@
     if (g[0].c === 2) { o.id = 'pair'; o.v = g[0].v; o.odd = g[0].v % 2 === 1; o.rest = rest([g[0].v]); return o; }
     o.v = hi; o.v2 = lo; return o;
   };
-  // An odd pair's status (user: 'random Chill or Burn'): seeded by the room, turn and hand, so the preview shows it.
+  // An odd pair's status (user: 'random Chill or Burn'): seeded by the room, turn and zone, so the preview shows it.
   function oddPick(s, f, hn, j) { return mix(s.seed, 21, s.floor, s.at, f ? f.turn : 0, hn * 2 + (j || 0)) % 2 ? 'chill' : 'burn'; }
-  // What a hand does: { id, name, hit, blk, heal, burn, chill, weak, pierce, win, muted }. vals: the dice in it.
-  D.handEval = function (s, vals, magic, hn) {
+  // What a hand does: { id, name, hit, blk, heal, burn, chill, weak, pierce, clean, half, muted }. vals: its dice; hn: the
+  // zone (0: A, 1: B); half: the zone clears a foe die this turn (it plays at D.HAND.trade, round down).
+  D.handEval = function (s, vals, magic, hn, half) {
     var f = s.fight, H = D.HAND, r = D.handRank(vals, magic), id = r.id;
-    var o = { id: id, name: D.HAND_NAME[id], v: r.v, v2: r.v2, hit: 0, blk: 0, heal: 0, burn: 0, chill: 0, weak: 0, pierce: false, win: false, muted: false, n: vals.length };
+    var o = { id: id, name: D.HAND_NAME[id], v: r.v, v2: r.v2, hit: 0, blk: 0, heal: 0, burn: 0, chill: 0, weak: 0, pierce: false, clean: false, half: false, muted: false, n: vals.length };
     var st = function (kind, n) { if (kind === 'weak') o.weak += n; else if (kind === 'burn') o.burn += n; else o.chill += n; };
-    if (id === 'five') { o.win = true; return o; }
-    if (id === 'high') { o.hit = xOf(H.highX, r.v); o.blk = xOf(H.highB, r.v2); }
+    if (id === 'five') { o.clean = true; o.hit = xOf(H.fiveX, f ? f.max : 0); o.heal = f && f.fiveN ? H.encoreH : H.fiveH; }   // the 2nd (Encore): encoreH
+    else if (id === 'high') { o.hit = xOf(H.highX, r.v); o.blk = xOf(H.highB, r.v2); }
     else if (id === 'pair') {
       o.hit = xOf(H.pairX, r.v); o.blk = r.rest.length ? xOf(H.pairB, r.rest[0]) : 0;
       if (r.odd) { var pk = oddPick(s, f, hn, 0); st(pk, pk === 'burn' ? H.oddBurn : H.oddChill); } else st('weak', H.pairWeak);
@@ -2750,7 +2772,7 @@
     } else if (id === 'straight') { o.hit = xOf(H.straightX, r.sum); o.pierce = true; }
     else if (id === 'full') { o.hit = xOf(H.fullX, r.v); o.blk = xOf(H.fullB, r.v); o.heal = xOf(H.fullH, r.v2); }
     else if (id === 'four') { o.hit = xOf(H.fourX, r.v); o.weak = H.fourWeak; }
-    // Hone, the class tree, artifacts, the Hands tree (W), Heavy Wager, Hands-.
+    // Hone, the class tree, artifacts, the Hands tree (W), Heavy Wager, Second Act and Hands- (Zone B), Silk Scarf (Zone A).
     o.hit += D.honeLv(s, id) * (D.HONE[id] || 0);
     if (id === 'pair' || id === 'two') o.hit += T(s, 'kPair');
     if (id === 'straight' || id === 'flush') o.hit += T(s, 'kRun');
@@ -2766,93 +2788,136 @@
     if (id === 'pair' && !r.odd) o.weak += W(s, 'weakX');
     if (id === 'pair' && o.burn) o.burn += W(s, 'oddX');
     if (P(s, 'wager') && D.KBIG.indexOf(id) >= 0) o.hit = Math.floor(o.hit * (1 + H.wager));
+    var g0 = s.gear && s.gear[0];
+    if (hn === 1) { o.hit += T(s, 'kSecond'); if (g0 && g0.id === 'hands' && g0.dn) o.hit = Math.max(0, o.hit - H.dn); }
     if (hn === 0 && has(s, 'scarf')) o.blk += H.scarf;
+    if (half) {
+      o.half = true;
+      ['hit', 'blk', 'heal', 'burn', 'chill', 'weak'].forEach(function (k) { o[k] = Math.floor(o[k] * H.trade + 1e-9); });
+    }
     if (f && f.mute > 0 && (o.burn || o.chill || o.weak)) { o.burn = o.chill = o.weak = 0; o.muted = true; }
     return o;
   };
-  // The hand on the table now: its dice (not stuck) and whether a Magic die is in it.
-  function handVals(f) { var a = []; f.dice.forEach(function (x) { if (!x.stuck) a.push(x.v); }); return a; }
-  function handMagic(f) { return f.dice.some(function (x) { return x.magic && !x.stuck; }); }
-  D.handNow = function (s) { var f = s.fight; return f && f.hands && f.hn < 2 ? D.handEval(s, handVals(f), handMagic(f), f.hn) : null; };
+  // Dice in zone z (indexes), their numbers, a Magic die in it.
+  function kIn(f, z) { var a = []; f.dice.forEach(function (x, i) { if (x.z === z) a.push(i); }); return a; }
+  function zVals(f, z) { return kIn(f, z).map(function (i) { return f.dice[i].v; }); }
+  function zMagic(f, z) { return kIn(f, z).some(function (i) { return f.dice[i].magic; }); }
+  // No Five of a Kind now (D.HAND.fiveOnce a fight, the Encore artifact 1 more; one: Zone A plays one this turn): it plays as Four.
+  D.fiveMax = function (s) { return D.HAND.fiveOnce ? D.HAND.fiveOnce + (has(s, 'encore') ? 1 : 0) : Infinity; };
+  function noFive(s, f, one) { return !!(one || (f.fiveN || 0) >= D.fiveMax(s)); }
+  D.noFive = function (s) { return !!(s.fight && noFive(s, s.fight, false)); };
+  function kTradeOn(f) { return !!(f.kt && f.fd && f.fd[f.ktj]); }
+  D.kIn = function (s, z) { var f = s.fight; return f && f.hands ? kIn(f, z) : []; };
+  // What zone z does now (null while it is empty).
+  D.zoneNow = function (s, z) {
+    var f = s.fight;
+    if (!f || !f.hands) return null;
+    var v = zVals(f, z);
+    if (!v.length) return null;
+    var o = D.handEval(s, v, zMagic(f, z) || noFive(s, f, z === 'B' && D.HAND.fiveOne && D.handRank(zVals(f, 'A')).id === 'five'), z === 'B' ? 1 : 0, f.kt === z && kTradeOn(f));
+    if (s.showman && f.hn < 2 && v.length === D.KSIZE) { var oa = z === 'B' ? D.zoneNow(s, 'A') : null; o.show = D.showRoll(s, o.id, z === 'B' ? 1 : 0, oa && oa.n === D.KSIZE ? oa.id : null); }   // v1.82.0 Showman (the preview)
+    return o;
+  };
   // The preview line: 'Pair of 7s: hit 14, block 3, Chill 1'.
   D.handText = function (o) {
     if (!o) return '';
-    var nm = o.id === 'pair' || o.id === 'three' || o.id === 'four' ? o.name + ' of ' + o.v + 's' : o.id === 'two' ? 'Two Pair, ' + o.v + 's and ' + o.v2 + 's' : o.id === 'full' ? 'Full House, ' + o.v + 's over ' + o.v2 + 's' : o.name;
-    if (o.win) return nm + ': you win the fight';
+    var nm = o.id === 'pair' || o.id === 'three' || o.id === 'four' || o.id === 'five' ? o.name + ' of ' + o.v + 's' : o.id === 'two' ? 'Two Pair, ' + o.v + 's and ' + o.v2 + 's' : o.id === 'full' ? 'Full House, ' + o.v + 's over ' + o.v2 + 's' : o.name;
     var p = [];
+    if (o.clean) p.push('clear your statuses');
     if (o.hit) p.push('hit ' + o.hit + (o.pierce ? ' through Guard' : ''));
     if (o.blk) p.push('block ' + o.blk);
     if (o.heal) p.push('heal ' + o.heal);
     if (o.burn) p.push('Burn ' + o.burn);
     if (o.chill) p.push('Chill ' + o.chill);
     if (o.weak) p.push('foe Weak ' + o.weak);
-    return nm + ': ' + (p.length ? p.join(', ') : 'nothing') + (o.muted ? ' (Mute: no Burn, Chill or Weak)' : '');
+    if (o.show) p.push('Showman: ' + D.showText(o.show));
+    return nm + ': ' + (p.length ? p.join(', ') : 'nothing') + (o.half ? ' (half: it clears a foe die)' : '') + (o.muted ? ' (Mute: no Burn, Chill or Weak)' : '');
   };
-  // The hand rules in a line each (How to play, the glossary).
+  // The hand rules in a line each (How to play, the Hands lookup, the Library, the glossary). [name, does, example].
   D.handRules = function () {
     var H = D.HAND, w = xWord, sp = function (m) { return m === 1 ? 'the' : w(m) + 'the'; };
     return [
-      ['High Card', 'Hit ' + sp(H.highX) + ' highest die, block ' + sp(H.highB) + ' lowest (round down, 1 at least).'],
-      ['Pair (odd)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, Burn ' + H.oddBurn + ' or Chill ' + H.oddChill + ' (the preview shows which).'],
-      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, foe Weak ' + H.pairWeak + '.'],
-      ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; each pair\u2019s status at ' + H.twoSt + '.'],
-      ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number.'],
-      ['Flush (all odd)', 'Hit ' + sp(H.flushX) + ' sum, Burn ' + H.flushBurn + ', Chill ' + H.flushChill + '.'],
-      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum, foe Weak ' + H.flushWeak + '.'],
-      ['Straight', '5 in a row (1\u20135 up to 6\u201310): hit ' + sp(H.straightX) + ' sum, through Guard.'],
-      ['Full House', 'Hit ' + sp(H.fullX) + ' three\u2019s number and block as much, heal ' + sp(H.fullH) + ' pair\u2019s number.'],
-      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number, foe Weak ' + H.fourWeak + '.'],
-      ['Five of a Kind', 'You win the fight at once, bosses too (not with a Magic die).']
+      ['High Card', 'Hit ' + sp(H.highX) + ' highest die, block ' + sp(H.highB) + ' lowest (round down, 1 at least).', [9, 6, 4, 2, 1]],
+      ['Pair (odd)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, Burn ' + H.oddBurn + ' or Chill ' + H.oddChill + ' (the preview shows which).', [7, 7, 1, 4, 10]],
+      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, foe Weak ' + H.pairWeak + '.', [6, 6, 1, 4, 9]],
+      ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; each pair\u2019s status at ' + H.twoSt + '.', [8, 8, 3, 3, 6]],
+      ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number.', [9, 9, 9, 2, 5]],
+      ['Flush (all odd)', 'Hit ' + sp(H.flushX) + ' sum, Burn ' + H.flushBurn + (H.flushChill ? ', Chill ' + H.flushChill : '') + '.', [1, 3, 5, 7, 9]],
+      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum, foe Weak ' + H.flushWeak + '.', [2, 4, 4, 8, 10]],
+      ['Straight', '5 in a row (1\u20135 up to 6\u201310): hit ' + sp(H.straightX) + ' sum, through Guard.', [3, 4, 5, 6, 7]],
+      ['Full House', 'Hit ' + sp(H.fullX) + ' three\u2019s number' + (H.fullH ? ', heal ' + sp(H.fullH) + ' pair\u2019s number' : '') + '.', [7, 7, 7, 4, 4]],
+      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number, foe Weak ' + H.fourWeak + '.', [6, 6, 6, 6, 2]],
+      ['Five of a Kind', 'Any number: clear all your statuses, hit ' + w(H.fiveX) + 'the foe\u2019s max health (its block soaks first), heal ' + H.fiveH + '.' + (H.fiveOnce ? ' Once a fight (Encore: twice' + (H.encoreH !== H.fiveH ? (H.encoreH ? '; the 2nd heals ' + H.encoreH : '; the 2nd heals nothing') : '') + ').' : '') + (H.fiveOne ? ' One zone a turn.' : '') + ' After that, and with a Magic die, it plays as Four of a Kind.', [7, 7, 7, 7, 7]]
     ];
+  };
+  // The Hands lookup: for each hand id, 'A' / 'B' / 'A B' when a zone plays it now, 'can' when 5 of your 10 dice make
+  // it now, else '' (not now). A Magic die counts as its number.
+  D.handLook = function (s) {
+    var f = s.fight, out = {};
+    D.HAND_IDS.forEach(function (id) { out[id] = ''; });
+    if (!f || !f.hands) return out;
+    var v = f.dice.map(function (x) { return x.v; }), n = v.length, a = [], can = {};
+    (function pick(st) {
+      if (a.length === D.KSIZE) { can[D.handRank(a.map(function (i) { return v[i]; })).id] = 1; return; }
+      for (var i = st; i <= n - (D.KSIZE - a.length); i++) { a.push(i); pick(i + 1); a.pop(); }
+    })(0);
+    D.HAND_IDS.forEach(function (id) { if (can[id]) out[id] = 'can'; });
+    if (noFive(s, f, false)) out.five = 'used';   // once a fight (Encore: twice): it plays as Four of a Kind now
+    D.KZ.forEach(function (z) {
+      var zi = kIn(f, z);
+      if (zi.length !== D.KSIZE) return;
+      var id = D.handRank(zVals(f, z), zMagic(f, z) || noFive(s, f, z === 'B' && D.HAND.fiveOne && D.handRank(zVals(f, 'A')).id === 'five')).id;
+      out[id] = out[id] && out[id] !== 'can' ? out[id] + ' ' + z : z;
+    });
+    return out;
   };
   function kLo(s) { return 1 + W(s, 'kLo'); }
   D.handLow = kLo;
-  // One hand die: { u: the draw, v: the face } (Loaded: no 1s / 2s; Heavy Dice: 1 higher, 10 stays 10).
-  function kRoll(s, f, hn, i, k) {
-    var u = mix(s.seed, 7, s.floor, s.at, f.turn, i + 10 * hn, k), lo = kLo(s), v = lo + Math.floor(u / 4294967296 * (11 - lo));
+  // One die: { u: the draw, v: the face } (Loaded: no 1s / 2s; Heavy Dice: 1 higher, 10 stays 10).
+  function kRoll(s, f, i, k) {
+    var u = mix(s.seed, 7, s.floor, s.at, f.turn, i, k), lo = kLo(s), v = lo + Math.floor(u / 4294967296 * (11 - lo));
     if (P(s, 'heavy')) v = Math.min(10, v + 1);
     return { u: u, v: v };
   }
-  // Roll a hand's n dice (hand 2 keeps the stuck dice of the turn stuck: they sit out both hands).
-  function handDeal(s, f, hn, n) {
-    var old = f.dice || [];
+  // Why a die can be locked (Hex, Cobweb, Bone Splinter, the foe traits): its tag.
+  D.LOCK = { hex: 'Hex', web: 'Cobweb', splint: 'Bone Splinter', thief: 'Dice Thief', sticky: 'Sticky', pair: 'Doubles' };
+  // The turn's roll: 10 dice. Hex, Cobweb and Bone Splinter each lock one (from the last die back): the Magician never
+  // loses one of its 10.
+  function handDeal(s, f, locks) {
     f.dice = [];
-    for (var i = 0; i < n; i++) {
-      var x = mkDie(kRoll(s, f, hn, i, 0).v, 10, s);
-      if (hn && old[i] && old[i].stuck && old[i].stuck !== 'foe') x.stuck = old[i].stuck;
-      f.dice.push(x);
-    }
-    if (hn && f.fd && f.fd.length) fdFrost(s, f);   // foe dice: Hoarfrost on each hand's roll
+    for (var i = 0; i < D.KDICE; i++) f.dice.push(mkDie(kRoll(s, f, i, 0).v, 10, s));
+    var at = D.KDICE - 1;
+    locks.forEach(function (why) { if (at >= 0) f.dice[at--].lock = why; });
   }
-  // Free re-rolls a hand starts with: 3, Worn Chip +1, Warm-Up (the fight's first hand), Second Act (each 2nd hand);
-  // Frozen (the first hand), Heavy Dice and Heavy Wager take 1 each.
-  D.handRR = function (s, f, hn) {
-    var n = D.HAND.rr + (has(s, 'chip') && !P(s, 'noDie') ? 1 : 0) + (hn === 0 && f.turn === 1 ? T(s, 'kFirst') : 0) + (hn === 1 ? T(s, 'kSecond') : 0);   // v1.70.0 Second Act: each 2nd hand
-    var g0 = s.gear && s.gear[0];
-    n -= (hn === 0 && f.frz ? 1 : 0) + (P(s, 'heavy') ? 1 : 0) + (P(s, 'wager') ? 1 : 0) + (hn === 0 && g0 && g0.id === 'hands' && g0.dn ? 1 : 0);   // Hands-: the first hand 1 fewer
+  // Free re-rolls a turn: 2, Worn Chip +1, Warm-Up (the fight's first turn); Frozen, Heavy Dice and Heavy Wager take 1 each.
+  D.handRR = function (s, f) {
+    var n = D.HAND.rr + (has(s, 'chip') && !P(s, 'noDie') ? 1 : 0) + (f.turn === 1 ? T(s, 'kFirst') : 0);
+    n -= (f.frz ? 1 : 0) + (P(s, 'heavy') ? 1 : 0) + (P(s, 'wager') ? 1 : 0);
     return Math.max(0, n);
   };
-  // A hand begins (its first roll is down): its free re-rolls; Chain Roll (the Magician): a 10 gives the hand 1 more
-  // re-roll (P chain a turn at most); a first roll with P chainOnes 1s or more costs 1 health (never below 1).
+  // The turn begins (its roll is down): its free re-rolls; Chain Roll (the Magician): a 10 on the roll gives 1 more
+  // re-roll; D.HAND.chainOnes 1s on it cost 1 health (never below 1).
   function handStart(s, f) {
-    f.hrr = D.handRR(s, f, f.hn); f.hrrN = 0; f.chainUp = false;
+    f.hrr = D.handRR(s, f); f.hrrN = 0; f.chainUp = false;
     if (P(s, 'chain')) {
-      var live = f.dice.filter(function (x) { return !x.stuck; });
-      if (live.some(function (x) { return x.v === 10; }) && (f.chainN || 0) < P(s, 'chain') && !P(s, 'noDie')) { f.hrr++; f.chainN = (f.chainN || 0) + 1; f.chainUp = true; }
-      if (live.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1)) { var oh = Math.max(0, Math.min(1, s.hp - 1)); s.hp -= oh; f.chainHurt = (f.chainHurt || 0) + oh; ouch(s, oh); }
+      if (f.dice.some(function (x) { return x.v === 10; }) && !P(s, 'noDie')) { f.hrr++; f.chainN = 1; f.chainUp = true; }
+      if (f.dice.filter(function (x) { return x.v === 1; }).length >= D.HAND.chainOnes) { var oh = Math.max(0, Math.min(1, s.hp - 1)); s.hp -= oh; f.chainHurt = (f.chainHurt || 0) + oh; ouch(s, oh); }
     }
   }
-  // Re-rolls you can still make on this hand: free ones, then the fight's spare ones.
+  // Re-rolls you can still make this turn: free ones, then the fight's spare ones.
   D.handLeft = function (f) { return f && f.hands ? (f.hrr || 0) + Math.max(0, f.rrLeft || 0) + Math.max(0, f.trr || 0) : 0; };
+  // A die a re-roll rolls: not placed, not locked, not a Magic die.
+  function kFree(x) { return !x.z && !x.lock && !x.magic; }
+  D.kFree = kFree;
   D.cantHandReroll = function (s) {
     var f = s.fight;
-    if (!f || !f.hands || s.phase !== 'fight') return 'Not a hand.';
-    if (f.hn >= 2) return 'You played both hands this turn.';
-    if (!D.handLeft(f)) return 'No re-rolls left for this hand.';
-    if (!f.dice.some(function (x) { return !x.keep && !x.stuck; })) return 'You keep every die: tap one to roll it again.';
+    if (!f || !f.hands || s.phase !== 'fight') return 'Not your turn.';
+    if (f.hn >= 2) return 'You played both zones this turn.';
+    if (!D.handLeft(f)) return 'No re-rolls left this turn.';
+    if (!f.dice.some(kFree)) return 'Every die is placed or locked: take one out of a zone to roll it again.';
     return '';
   };
-  // Re-roll every die you do not keep. Returns [{ d, from, v }] (out.spare: a spare re-roll was used; out.hurt: Paid Rolls) or null.
+  // Re-roll every die not placed. Returns [{ d, from, v }] (out.spare: a spare re-roll was used; out.hurt: Paid Rolls) or null.
   D.handReroll = function (s) {
     if (D.cantHandReroll(s)) return null;
     var f = s.fight, spare = false;
@@ -2863,8 +2928,8 @@
     var lo = Math.max(kLo(s), P(s, 'heavy') ? 2 : 1, has(s, 'spare') ? D.SPARE_MIN : 1);
     var out = [];
     f.dice.forEach(function (x, d) {
-      if (x.keep || x.stuck) return;
-      var r = kRoll(s, f, f.hn, d, 300 + f.hrrN), v = r.v, was = x.v;
+      if (!kFree(x)) return;
+      var r = kRoll(s, f, d, 300 + f.hrrN), v = r.v, was = x.v;
       if (has(s, 'spare')) v = Math.max(v, D.SPARE_MIN);
       v = restless(s, r.u, 10, was, v, lo);
       x.v = v; delete x.sly; delete x.flip;
@@ -2877,22 +2942,84 @@
   };
   // The Sentry Die re-rolls with your re-rolls (when it is not used), on its own stream.
   function sdReroll(s, f, out) { if (f.sd && f.sd.on < 0) { f.sdN = (f.sdN || 0) + 1; var w = f.sd.v; f.sd.v = sdRoll(s, f, f.sdN); out.sd = { from: w, v: f.sd.v }; } }
-  // Keep (or stop keeping) die d for this hand's re-rolls.
-  D.handKeep = function (s, d, on) {
-    var f = s.fight, x = f && f.hands && f.hn < 2 ? f.dice[d] : null;
-    if (!x || x.stuck || x.magic) return false;
-    x.keep = on == null ? !x.keep : !!on;
+  // Place die d in zone z ('A' / 'B'), or take it out (z null: back with the dice not placed). A zone holds 5 at most.
+  D.cantKPlace = function (s, d, z) {
+    var f = s.fight, x = f && f.hands && f.dice[d];
+    if (!x || s.phase !== 'fight') return 'No such die.';
+    if (f.hn >= 2) return 'You played both zones this turn.';
+    if (z && D.KZ.indexOf(z) < 0) return 'No such zone.';
+    if (z && x.z !== z && kIn(f, z).length >= D.KSIZE) return 'Zone ' + z + ' holds 5 dice. Tap one of them, then this die, to swap.';
+    return '';
+  };
+  D.kPlace = function (s, d, z) {
+    if (D.cantKPlace(s, d, z)) return false;
+    var x = s.fight.dice[d];
+    if (z) x.z = z; else delete x.z;
     return true;
   };
-  // Wild (Path B): Magic dice left this turn; '' or why die d cannot be set; set it to v (it is kept).
-  D.magicLeft = function (s) { var f = s.fight; return f && f.hands ? Math.max(0, W(s, 'kWild') - (f.mag || 0)) : 0; };
+  // Swap the places of dice d and e (a zone and the other zone, or a zone and the dice not placed).
+  D.kSwap = function (s, d, e) {
+    var f = s.fight, a = f && f.hands && f.dice[d], b = f && f.dice[e];
+    if (!a || !b || d === e || f.hn >= 2 || s.phase !== 'fight' || (a.z || '') === (b.z || '')) return false;
+    var za = a.z, zb = b.z;
+    if (zb) a.z = zb; else delete a.z;
+    if (za) b.z = za; else delete b.z;
+    return true;
+  };
+  // ---- foe dice (option B, the user): before Play, mark ONE zone to clear foe die j. That zone counts its top die
+  // (Stone Weight: its top two added; Lancet +2): that much or more clears the foe die (Bone Splinter: any; it locks a
+  // die next turn), less chips it by that much; a Time Bomb: only a die of exactly its number clears it. The zone's hand plays at half (D.HAND.trade, round down). ----
+  D.cantTrade = function (s, z, j) {
+    var f = s.fight;
+    if (!f || !f.hands || s.phase !== 'fight') return 'Not your turn.';
+    if (f.hn >= 2) return 'You played both zones this turn.';
+    if (!f.fd || !f.fd.length) return 'No foe die on you.';
+    if (D.KZ.indexOf(z) < 0) return 'No such zone.';
+    if (!f.fd[j]) return 'No foe die there.';
+    return '';
+  };
+  // Mark zone z to clear foe die j (z null: no zone clears this turn).
+  D.kTrade = function (s, z, j) {
+    var f = s.fight;
+    if (!z) { if (f && f.hands && f.hn < 2) { f.kt = null; f.ktj = -1; return true; } return false; }
+    if (D.cantTrade(s, z, j)) return false;
+    f.kt = z; f.ktj = j;
+    return true;
+  };
+  // What zone z counts on foe die j now: { n, clear, lancet }.
+  D.tradeVal = function (s, z, j) {
+    var f = s.fight, x = f.fd && f.fd[j], v = zVals(f, z).sort(function (a, b) { return b - a; });
+    if (!x || !v.length) return { n: 0, clear: false, lancet: 0 };
+    var ln = has(s, 'lancet') && f.lanT !== f.turn ? D.FDT.lancet : 0, n = v[0] + (x.id === 'weight' && v.length > 1 ? v[1] : 0) + ln;
+    // A Time Bomb: a die in the zone of exactly its number (the Lancet's +2 counts too); else nothing happens to it.
+    if (x.id === 'bomb') { var ex = v.indexOf(x.v) >= 0, lx = !ex && !!ln && v.indexOf(x.v - ln) >= 0; return { n: ex || lx ? x.v : 0, clear: ex || lx, lancet: lx ? ln : 0, bomb: true }; }
+    return { n: n, clear: x.id === 'splint' || n >= x.v, lancet: ln };
+  };
+  function tradeHit(s, f, z, ev) {
+    var j = f.ktj, x = f.fd[j], tv = D.tradeVal(s, z, j);
+    if (tv.lancet) { f.lanT = f.turn; ev.push({ k: 'lancet', n: tv.lancet }); }
+    ev.push({ k: 'trade', z: z, id: x.id });
+    if (x.id === 'splint') f.splint = (f.splint || 0) + 1;
+    if (tv.bomb && !tv.clear) { ev.push({ k: 'fdmiss', id: x.id, j: j, n: x.v }); return; }   // no die of its number: it stays
+    fdApply(s, f, j, tv.n, tv.clear, ev);
+  }
+  // Can you play? Each zone needs exactly 5 dice.
+  D.cantPlay = function (s) {
+    var f = s.fight;
+    if (!f || !f.hands || s.phase !== 'fight') return 'Not your turn.';
+    if (f.hn >= 2) return 'You played both zones this turn.';
+    for (var k = 0; k < D.KZ.length; k++) { var n = kIn(f, D.KZ[k]).length; if (n !== D.KSIZE) return 'Zone ' + D.KZ[k] + ' needs 5 dice (' + n + ' now).'; }
+    return '';
+  };
+  // Wild (Path B): Magic dice left this turn; '' or why die d cannot be set; set it to v (it is never re-rolled).
+  D.magicLeft = function (s) { var f = s.fight; return f && f.hands ? Math.max(0, W(s, 'kWild') + (f.smag || 0) - (f.mag || 0)) : 0; };   // v1.82.0 + Showman's
   D.cantMagic = function (s, d, v) {
     var f = s.fight, x = f && f.dice[d];
-    if (!f || !f.hands || s.phase !== 'fight' || !W(s, 'kWild')) return 'Only Hands on the Wild path have a Magic die.';
-    if (f.hn >= 2) return 'You played both hands this turn.';
+    if (!f || !f.hands || s.phase !== 'fight' || !(W(s, 'kWild') || f.smag)) return 'Only Hands on the Wild path (or a Showman roll) have a Magic die.';
+    if (f.hn >= 2) return 'You played both zones this turn.';
     if (!D.magicLeft(s)) return 'Magic die: used this turn.';
     if (!x) return 'No such die.';
-    if (x.stuck) return 'That die is ' + D.STUCK[x.stuck] + ' this turn.';
+    if (x.lock) return 'That die is locked (' + D.LOCK[x.lock] + ').';
     if (x.magic) return 'That die is a Magic die already.';
     if (v != null && !(v >= 1 && v <= 10 && v === (v | 0))) return 'Pick a number from 1 to 10.';
     return '';
@@ -2900,26 +3027,93 @@
   D.magic = function (s, d, v) {
     if (v == null || D.cantMagic(s, d, v)) return false;
     var f = s.fight, x = f.dice[d];
-    x.v = v; x.magic = true; x.keep = true; f.mag = (f.mag || 0) + 1;
+    x.v = v; x.magic = true; f.mag = (f.mag || 0) + 1;
     return true;
   };
-  // Play the hand on the table. Returns { ok, ev, hand } and may end the fight (Five of a Kind wins it at once).
-  // Traits read the hand: Nettle Skin (the first a turn), Dull (a 1 in it: the hit 1 less), Odd or Even (odd turns: block 1
-  // less; even turns: the hit 1 less), Spiked (a 10 in a hand that hits: 1 health). Then hit, block, statuses, heal.
-  D.playHand = function (s) {
+  // ---- v1.82.0 the Magician's quest Full Deck and its reward Showman (the user) ----
+  // Full Deck: score each of the 9 hands once in a run (s.deck: bits of D.HAND_IDS; s.quests.deck: how many). A zone's
+  // dice count as what they make (a Five of a Kind past its once a fight still ticks Five; a Magic die's does not).
+  // Showman (s.showman, the rest of the run): the first time each hand is played in a fight (f.shown: bits) it also gets
+  // one bonus, seeded (stream 23: seed, floor, room, turn, zone, hand), so a restart rolls the same: D.SHOW[k].
+  D.SHOW = [
+    { id: 'hit' },
+    { id: 'blk' },
+    { id: 'heal' },
+    { id: 'move', text: 'move a status to the foe (none: immune to the next one)' },
+    { id: 'magic', text: 'a Magic die next turn' }
+  ];
+  D.SHOW_N = { hit: 1, blk: 1, heal: 1 };   // tune (numbers only; the user's start: 3, 3, 2; sims: 3/3/2 empty L3 16.5%, 1/1/1 4%)
+  D.DECK_N = D.HAND_IDS.length;
+  function bitsN(b) { var n = 0; for (; b; b >>= 1) n += b & 1; return n; }
+  D.deckN = function (s) { return bitsN(s.deck || 0); };
+  D.deckHas = function (s, id) { return !!((s.deck || 0) & (1 << D.HAND_IDS.indexOf(id))); };
+  // The Showman bonus hand id would get in zone k now (k 0: A, 1: B), or null (no Showman, or shown this fight).
+  // other: the hand Zone A plays this turn (Zone B gets none for the same hand: A plays it first).
+  D.showRoll = function (s, id, k, other) {
     var f = s.fight;
-    if (!f || !f.hands || s.phase !== 'fight' || f.hn >= 2) return { ok: false, msg: 'No hand to play.' };
-    var vals = handVals(f), o = D.handEval(s, vals, handMagic(f), f.hn), ev = [{ k: 'hand', id: o.id, name: D.handText(o) }];
+    if (!s.showman || !f || !f.hands) return null;
+    var b = 1 << D.HAND_IDS.indexOf(id);
+    if ((f.shown || 0) & b || (k === 1 && other === id)) return null;
+    return D.SHOW[mix(s.seed, 23, s.floor, s.at, f.turn, k, D.HAND_IDS.indexOf(id)) % D.SHOW.length];
+  };
+  D.showText = function (x) { return x.id === 'hit' ? 'deal +' + D.SHOW_N.hit : x.id === 'blk' ? 'block +' + D.SHOW_N.blk : x.id === 'heal' ? 'heal ' + D.SHOW_N.heal : x.text; };
+  // Your statuses the move bonus can take (the most turns first; Weak, Clumsy, Frozen, Mute).
+  var KST = ['weak', 'clumsy', 'freeze', 'mute'];
+  function showMove(s, f, ev) {
+    var top = null;
+    KST.forEach(function (k) { if ((f[k] || 0) > 0 && (!top || f[k] > f[top])) top = k; });
+    if (!top) { if (!f.imm5) { f.imm5 = 'next'; ev.push({ k: 'showimm' }); } else ev.push({ k: 'shownone' }); return; }
+    var n = f[top]; f[top] = 0;
+    // On the foe: Weak, Clumsy and Mute as foe Weak (its hits 1 less); Frozen as Chill.
+    if (top === 'freeze') ev.push({ k: 'chill', n: addChill(s, f, n), total: f.chill }); else weakFoe(f, n, ev);
+    ev.push({ k: 'showmove', s: top, n: n });
+  }
+  // Tick the hands zone vals made (Full Deck); at all 9: done, Showman. Returns the quest done list or null.
+  function deckTick(s, vals, magic) {
+    s.deck = (s.deck || 0) | (1 << D.HAND_IDS.indexOf(D.handRank(vals, magic).id));
+    if (typeof D.questState(s, 'deck') !== 'number') return null;
+    s.quests.deck = D.deckN(s);
+    if (s.quests.deck < D.DECK_N) return null;
+    var q = D.quest('deck');
+    s.quests.deck = 'done';
+    questReward(s, q);
+    return [{ id: q.id, name: q.name, msg: q.done }];
+  }
+  // Play both zones: the zone marked to clear a foe die does that first, then Zone A plays, then Zone B. Returns
+  // { ok, ev, hand: Zone A's, hands: [A, B] }; it may end the fight. Traits read each zone as a hand: Nettle Skin (the
+  // first a turn), Dull (a 1 in it: the hit 1 less), Odd or Even, Spiked (a 10 in a zone that hits: 1 health).
+  D.playHand = function (s) {
+    var why = D.cantPlay(s);
+    if (why) return { ok: false, msg: why };
+    var f = s.fight, ev = [], hands = [], tz = kTradeOn(f) ? f.kt : null;
     f.dice.forEach(function (x) { x.on = 0; });
-    f.hn++;
-    f.kinds = (f.kinds || 0) | (1 << D.HAND_IDS.indexOf(o.id));
-    if (s.ach) { var kc = D.KCHAL.filter(function (id) { return f.kinds & (1 << D.HAND_IDS.indexOf(id)); }).length; s.ach.hands = Math.max(s.ach.hands || 0, kc); }
-    if (o.id === 'high' && tr(f, 'waste')) f.wasteK = (f.wasteK || 0) + 1;   // Waste Not: a High Card makes a Mote
-    if (o.win) {
-      f.fiveWin = true; var w5 = f.hp; f.hp = 0;
-      ev.push({ k: 'five', n: w5 });
-      winFight(s, ev);
-      return { ok: true, ev: ev, hand: o };
+    f.hn = 2;
+    if (tz) tradeHit(s, f, tz, ev);
+    f.kt = null; f.ktj = -1;
+    for (var k = 0; k < D.KZ.length && s.phase === 'fight'; k++) {
+      var z = D.KZ[k], vals = zVals(f, z), o = D.handEval(s, vals, zMagic(f, z) || noFive(s, f, D.HAND.fiveOne && k === 1 && hands[0].id === 'five'), k, z === tz);
+      if (o.id === 'five') f.fiveN = (f.fiveN || 0) + 1;
+      var sh = D.showRoll(s, o.id, k, hands[0] && hands[0].id);   // v1.82.0 Showman
+      if (sh) { f.shown = (f.shown || 0) | (1 << D.HAND_IDS.indexOf(o.id)); o.show = sh; }
+      hands.push(o);
+      ev.push({ k: 'hand', z: z, id: o.id, name: D.handText(o) });
+      if (sh) { if (sh.id === 'hit') o.hit += D.SHOW_N.hit; if (sh.id === 'blk') o.blk += D.SHOW_N.blk; if (sh.id === 'heal') o.heal += D.SHOW_N.heal; }
+      var qd = deckTick(s, vals, zMagic(f, z));   // v1.82.0 Full Deck
+      if (qd) ev.push({ k: 'quest', list: qd });
+      if (sh) ev.push({ k: 'show', z: z, id: sh.id, hand: o.id });
+      f.kinds = (f.kinds || 0) | (1 << D.HAND_IDS.indexOf(o.id));
+      if (s.ach) { var kc = D.KCHAL.filter(function (id) { return f.kinds & (1 << D.HAND_IDS.indexOf(id)); }).length; s.ach.hands = Math.max(s.ach.hands || 0, kc); }
+      zonePlay(s, f, o, vals, ev);
+      if (sh && s.phase === 'fight' && sh.id === 'move') showMove(s, f, ev);
+      if (sh && s.phase === 'fight' && sh.id === 'magic') f.smagNext = (f.smagNext || 0) + 1;
+    }
+    return { ok: true, ev: ev, hand: hands[0], hands: hands };
+  };
+  function zonePlay(s, f, o, vals, ev) {
+    if (o.clean) {   // Five of a Kind: your statuses go
+      var had = (f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0);
+      f.weak = 0; f.clumsy = 0; f.freeze = 0; f.mute = 0;
+      ev.push({ k: 'five', n: had });
     }
     mirrorSkin(s, f, ev);
     cornered(s, f);
@@ -2932,7 +3126,7 @@
       ev.push({ k: 'dmg', n: dn, pierce: o.pierce });
       if (vals.indexOf(10) >= 0 && tr(f, 'spiked')) traitHurt(s, 1, 'spiked', ev);
       if (dn >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1), why: 'wolf' });
-      if (f.hp <= 0) { winFight(s, ev); return { ok: true, ev: ev, hand: o }; }
+      if (f.hp <= 0) { winFight(s, ev); return; }
     }
     f.cutA = 0; f.cutD = 0;
     if (o.blk > 0) ev.push({ k: 'block', n: addBlock(s, f, o.blk), total: f.pBlock });
@@ -2942,9 +3136,7 @@
     if (o.weak) weakFoe(f, o.weak, ev);
     if (o.heal) ev.push({ k: 'heal', n: heal(s, o.heal) });
     afterHits(s, f, ev);
-    if (s.phase === 'fight' && f.hn < 2) { handDeal(s, f, f.hn, f.dice.length); handStart(s, f); ev.push({ k: 'nexthand' }); }
-    return { ok: true, ev: ev, hand: o };
-  };
+  }
   D.place = function (s, d, c) {
     var why = D.why(s, d, c);
     if (why) return { ok: false, msg: why };
@@ -3845,7 +4037,11 @@
     // v1.58.0 Druid: the Seed.
     { id: 'ripe', name: 'Ripe Grove', item: 'Seed', text: 'Ripe Grove', goal: 'Win ' + D.CQ_WINS.ripe + ' battles holding the Seed: Ripe Grove (once a fight, a die you put in the Grove counts double). The Seed is used up.',
       needs: { gear: 'seed', cls: ['druid'] }, on: { ev: 'win', count: D.CQ_WINS.ripe },
-      reward: [{ k: 'consume', gear: 'seed' }, { k: 'mod', mod: 'ripe' }], done: 'Quest done: the Seed is used up; Ripe Grove. Once a fight, a die you put in the Grove counts double.' }
+      reward: [{ k: 'consume', gear: 'seed' }, { k: 'mod', mod: 'ripe' }], done: 'Quest done: the Seed is used up; Ripe Grove. Once a fight, a die you put in the Grove counts double.' },
+    // v1.82.0 the Magician (no gear, so always on from the run's start): Full Deck, all 9 hands once (dice.js deckTick).
+    { id: 'deck', name: 'Full Deck', item: '', text: 'Full Deck', goal: 'Score each of the 9 hands at least once in a run: Showman for the rest of the run (the first time each hand is played in a fight, it also gets one bonus: deal +' + D.SHOW_N.hit + ', block +' + D.SHOW_N.blk + ', heal ' + D.SHOW_N.heal + ', move one of your statuses to the foe or, with none, be immune to the next one this fight, or a Magic die next turn).',
+      needs: { cls: ['magician'] }, on: { ev: 'hand', count: 9 },
+      reward: [{ k: 'showman' }], done: 'Quest done: Full Deck. You are a Showman: the first time each hand is played in a fight, it gets a bonus.' }
   ];
   // Weapon mods: brk: each use of the starting weapon first breaks this much of the foe's block (v1.42.0; was burn 1).
   D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use first breaks ' + D.LIT_BREAK + ' of the foe\u2019s guard', brk: D.LIT_BREAK } };
@@ -4037,6 +4233,7 @@
       } else if (r.k === 'mod') { s.wmod = s.wmod || []; if (s.wmod.indexOf(r.mod) < 0) s.wmod.push(r.mod); }
       else if (r.k === 'art') { if (!has(s, r.id) && s.arts.length < D.MAX_ARTS) s.arts.push(r.id); }
       else if (r.k === 'gold') s.gold += r.n;
+      else if (r.k === 'showman') s.showman = true;   // v1.82.0
     });
   }
   // A run event (e: { ev, kind }): each open quest it counts for goes up 1; at its count it is done (the reward).
@@ -4090,7 +4287,7 @@
     // Waste Not: each die you could have used and left becomes a Mote after the foe's move.
     var wasteN = tr(f, 'waste') ? D.wasted(s) : 0;
     // Dice left unused (a stuck die does not count): Brace and Sting (v1.31.0).
-    var un = f.dice.filter(function (x) { return x.on < 0 && !x.stuck; }).length;
+    var un = f.hands ? 0 : f.dice.filter(function (x) { return x.on < 0 && !x.stuck; }).length;   // v1.82.0 the Magician places all 10
     // v1.26.0 Brace: each unused die is 1 block for this move (the Mage: 1 Aura for every 2, kept as Aura).
     if (has(s, 'brace')) {
       var bn = f.aura != null ? addAura(s, f, Math.floor(un / 2)) : gain(s, un);
@@ -4133,12 +4330,12 @@
     return ev;
   };
   // Waste Not: dice left now that something could still take (a card, Aim, a foe die; the Grove and wells are cards);
-  // not used, not stuck. The Sentry Die only while a foe die is on you. The Magician: each High Card played this turn.
+  // not used, not stuck. The Sentry Die only while a foe die is on you. v1.82.0 the Magician places all 10: none of its
+  // dice count (the design's 11th die does not exist yet); the Sentry Die does.
   D.wasted = function (s) {
     var f = s.fight, n = 0;
     if (!f || s.phase !== 'fight') return 0;
-    if (f.hands) return f.wasteK || 0;
-    for (var d = 0; d < f.dice.length; d++) {
+    for (var d = 0; d < (f.hands ? 0 : f.dice.length); d++) {
       var x = f.dice[d];
       if (x.on >= 0 || x.stuck) continue;
       var ok = false;
@@ -4433,12 +4630,13 @@
       // v1.77.0 a belt item's card draw (same draws): the item, then its + (a 2nd pick), then +5 health.
       if (o.t === 'gear' && CARDS[o.id] && CARDS[o.id].item) { var bi = D.beltOf(s, o.id); return !bi ? { t: 'item', id: o.id, up: !!o.up, more: o.more } : bi.up ? { t: 'heart' } : { t: 'itemup', id: o.id }; }
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
-      if ((o.t === 'die' || o.t === 'die4') && mgc) return !has(s, 'chip') && s.arts.length < D.MAX_ARTS ? { t: 'art', id: 'chip' } : { t: 'heart' };   // v1.70.0: always 5 dice
+      if ((o.t === 'die' || o.t === 'die4') && mgc) return s.arts.length >= D.MAX_ARTS ? { t: 'heart' } : !has(s, 'chip') ? { t: 'art', id: 'chip' } : !has(s, 'encore') ? { t: 'art', id: 'encore' } : { t: 'heart' };   // v1.70.0: always 10 dice; v1.82.0 then Encore
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
       if (o.t === 'art') {
         if (s.arts.length >= D.MAX_ARTS) return { t: 'heart' };
         var dud = D.artDud(s, o.id), ca = D.CLASS_ART[s.cls];   // v1.69.0: one rule (was a list here and in roadArt)
         if (dud && ca && (s.rules || 1) >= 2 && !has(s, ca)) return { t: 'art', id: ca };   // v1.25.0 class artifact
+        if (dud && mgc && !has(s, 'encore')) return { t: 'art', id: 'encore' };   // v1.82.0 the Magician's 2nd rare one: after Worn Chip
         return dud ? { t: 'heart' } : o;
       }
       if (o.t !== 'gear') return o;
@@ -4735,6 +4933,17 @@
     }
     if (typeof o.dice !== 'number' || o.dice < 1) return null;
     if (Array.isArray(o.ds) && !o.ds.every(function (x) { return x === 4 || x === 6; })) o.ds = null;
+    // v1.82.0 the Magician 2: 10 dice; a fight saved mid-turn with the old 5-dice hands rolls this turn again (seeded).
+    if (o.cls === 'magician') {
+      o.dice = D.KDICE;
+      var kf = o.phase === 'fight' && o.fight;
+      if (kf && kf.hands && (!Array.isArray(kf.dice) || kf.dice.length !== D.KDICE)) {
+        if (kf.hn > 0 && kf.hn < 2) kf.hn = 0;
+        if (kf.hn < 2) { handDeal(o, kf, []); kf.kt = null; kf.ktj = -1; kf.mag = 0; handStart(o, kf); }
+        else kf.dice = [];
+        o.snapTurn = snap(o);
+      }
+    }
     D.diceSides(o);
     o.order = D.gearOrder(o);
     D.herbFix(o);   // v1.35.0: a Herbs card becomes the potion

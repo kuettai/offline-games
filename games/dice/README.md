@@ -214,39 +214,58 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (web + every Pip Climb name): Wide Bowl -> Rain Bowl (a Crimson Desert item), Grove Sprout -> Ripe Grove (a Blockshock boss),
   Roar -> War Growl (the Orc's move), Blood Trail -> Red Trail, Flame Burst -> Fire Skin (a Pokemon move), Smolder -> Hot Ash
   (a League of Legends champion); round 2 dropped 16 more.
-- **Magician** (v1.70.0; `D.CLASSES[5]`, `cls: 'magician'`, tag "poker hands", opens with a run won as the Druid: `open: 0`,
-  `openCls: 'druid'`, read from `wonD`; design: offline-apps-design/magician.md + magician-build.md): 15 health, 5 d10
-  (`sides: 10`), always rules 3, **no gear**. Code letter `K`, no subclass letter (`RK-48213`, `R3K-48213`; `D.HANDS_W`: one
-  subclass, **Hands** `hands`, locked in slot 1 and never shown as a card). A fight (`f.hands`) is **two poker hands a
-  turn** (`D.playHand`): roll 5 (`f.dice`, stream 7, die index + 10 a hand, re-roll k = 300 + n), tap to keep
-  (`D.handKeep`, `x.keep`), re-roll the rest (`D.handReroll`: `D.HAND.rr` 3 free a hand in `f.hrr`, then the fight's spare
-  ones `f.rrLeft` / `f.trr`: the level's re-rolls, rewards, Lucky Roll, Paid Rolls), then play. The 2nd hand rolls fresh;
-  then End turn. A hand is the best its dice make in `D.HAND_IDS` order (`D.handRank`; straights 1-5 .. 6-10, no wrap; a
-  flush is all odd or all even); `D.handEval` gives its numbers (`D.HAND`, shares round down, 1 at least; `D.handRules`
-  writes How to play and the glossary). **Five of a Kind wins the fight at once** (`f.fiveWin`: a level 5 boss does not get
-  up; counts for Chain Roll's boss in one turn); with a Magic die it is Four of a Kind. Paths (`D.PATHS.hands`): **Loaded**
-  `kLo` (no 1s; ++ no 1-2) and **Wild** `kWild` (a Magic die once a turn, `D.magic`; ++ twice). Hands- (the start): the first
-  hand each turn gets 1 re-roll fewer. Rewards: a gear pick is **hone** (`{ t: 'hone', id, n }`, `s.hone[id]`, `D.HONE`
-  +1 a level, `D.HONE_MAX` 2; elite: 2 levels; a hand at ++ shows +5 health), pools `D.KPOOL` / `D.KRARE`; camps hone for
-  `D.upCost`; Big / Small Die show Worn Chip. Statuses: Weak, Clumsy as for all; Frozen: the first hand 1 re-roll fewer
-  (`f.frz`); Mute: no Burn, Chill or Weak from hands; Hex, Dice Thief, Sticky, Doubles: the die sits out both hands
-  (4-dice hands). Traits: Dull (a 1 in the hand), Odd or Even (by turn), Spiked (a 10 in a hand that hits), Nettle Skin (the
-  first hand), Sting (dice of an unplayed hand). Artifact draw `D.KART_IDS3` (Oiled Edge -> **Felt Glove** `glove`: High
-  Card and Pair +2; Lantern -> **Silk Scarf** `scarf`: the first hand blocks 2); Brace, Pebble Pouch and Early Die are duds
-  (`kDud`), so they show **Worn Chip** (`chip`, `D.CLASS_ART.magician`: each hand 1 more re-roll). No quests, no notches
-  (`D.notchOn` false; Cold Forge, Still Pool, Fallen Climber's pack and Shouting Cave's drop are shut; Mossy Shrine hones a
-  random hand). Trail Gifts: no Laden Pack or Thin Pack; Spare Throw is a spare re-roll at level 5 too. Pacts: Glass Heart,
-  Cornered, Paid Rolls as written; Chain Roll (a 10 in a hand's first roll: +1 re-roll, 2 a turn; two 1s: 1 health); Heavy
-  Dice (each die 1 higher, each hand 1 re-roll fewer); new **Heavy Wager** (`p-wager`: Three of a Kind or better deals half
-  again, each hand 1 re-roll fewer; challenge: a Straight, a Flush, a Full House and a Four of a Kind in one fight at level
-  2+, `s.ach.hands`). Hero tree: class tree (A Hands: Warm-Up, Sharp Pairs, Chip Call, Long Runs / Full Tables, Second Act;
-  B Stage: Top Hat, Tip Jar, Silk Lining, Quick Shuffle / Smoke Puff, Catch Breath) and the Hands tree (`M.WT.hands`:
-  Odds: Ember Odds, Ash Card / Two Fires, Bonfire; Evens: Iron Evens, Long Weak / Wall of Three, Grand Four). The class row
-  of the tree screen is 2 rows of 3 (6 in a row from 480 px). Bot (`tools/dice-sim.js` `magicianTurn`): for each chase
-  (kind, two pair, flush, straight) it plays the rest of the hand out 16 times on its own seeded draws and re-rolls with the
-  best keep when it beats playing now; a spare re-roll only for a gain of 3+ (6 with Paid Rolls); then Sly Die, Flip Coin and
-  the Magic die where they lift the hand most. Fight fx (dice-fx.js): a played hand goes through `pre` / `post` (ink stamps, guard soak); Flush, Straight, Full House and Four of a Kind show `PF.banner` with the hand's name, Five of a Kind 'Five of a Kind!'. Stats `win_magician`. Names checked (web + every Pip Climb name): none
-  dropped.
+- **Magician** (v1.70.0; v1.82.0 **Magician 2**, design offline-apps-design/magician-2; `D.CLASSES[5]`, `cls: 'magician'`, tag
+  "poker hands", opens with a run won as the Druid: `open: 0`, `openCls: 'druid'`, read from `wonD`): 13 health, **10 d10 a
+  turn** (`dice: 10`, `sides: 10`, `D.KDICE`), always rules 3, **no gear**. Code letter `K`, no subclass letter (`RK-48213`,
+  `R3K-48213`; `D.HANDS_W`: one subclass, **Hands** `hands`, locked in slot 1 and never shown as a card). A fight
+  (`f.hands`): roll 10 (`handDeal`, stream 7, die index 0-9, re-roll k = 300 + n). A die placed in **Zone A** or **Zone B**
+  (`x.z`, `D.kPlace`, `D.kSwap`; exactly `D.KSIZE` 5 each) is kept: `D.handReroll` rolls only the dice not placed, locked or
+  Magic (`D.kFree`). `D.HAND.rr` **2 free re-rolls a turn, shared by both zones** (`f.hrr`, `D.handRR`: Worn Chip +1,
+  Warm-Up +1 on the fight's first turn, Frozen / Heavy Dice / Heavy Wager -1 each), then the fight's spare ones (`f.rrLeft` /
+  `f.trr`). `D.playHand` plays both (only when `D.cantPlay` is ''): the zone marked to clear a foe die first, then Zone A,
+  then Zone B (`f.hn` 2); then End turn. A zone is the best its dice make in `D.HAND_IDS` order (`D.handRank`; straights 1-5
+  .. 6-10, no wrap; a flush is all odd or all even); `D.handEval(s, vals, magic, zone, half)` gives its numbers (`D.HAND`,
+  shares round down, 1 at least; v1.82.0 tuned: hits and blocks x0.8, statuses about half, Full House no block and no
+  heal); `D.zoneNow`, `D.handText`, `D.handRules` (name, text, a 5-die example: How to play, the Hands lookup, the Library,
+  the glossary), `D.handLook` (the lookup's marks: 'A' / 'B' / 'A B', 'can', '', 'used'). **Five of a Kind** (any number,
+  the user): clear your Weak, Clumsy, Frozen and Mute, hit `fiveX` a third of the foe's max health (its block soaks first),
+  heal `fiveH` 10; **once a fight** (`fiveOnce`, `f.fiveN`, `D.fiveMax`, `D.noFive`), after that (and with a Magic die) it
+  plays as Four of a Kind. **Encore** (`encore`, the Magician only): twice a fight (the 2nd heals `encoreH` 0: sims); rare: a dud
+  artifact pick or a Big / Small Die shows Worn Chip, then Encore once Worn Chip is held. Foe dice (option B, the user): no
+  die goes on one (`D.cantFd`); before Play mark ONE zone (`D.kTrade`, `f.kt` / `f.ktj`): its top die (Stone Weight: top
+  two added; Lancet +2) clears that foe die when as high, else chips it (`D.tradeVal`, `fdApply`; Bone Splinter: any, and a
+  die is locked next turn); that zone plays at half (`D.HAND.trade`, round down). Locks (`x.lock`, `D.LOCK`): Hex, Cobweb,
+  Bone Splinter and the traits Dice Thief, Sticky, Doubles lock a die (rolled, never re-rolled, still placed): always 10 dice.
+  Paths (`D.PATHS.hands`): **Loaded** `kLo` (no 1s; ++ no 1-2) and **Wild** `kWild` (a Magic die once a turn, `D.magic`;
+  ++ twice). Hands- (the start): Zone B hits `D.HAND.dn` 1 less. Rewards: a gear pick is **hone** (`{ t: 'hone', id, n }`,
+  `s.hone[id]`, `D.HONE` +1 a level, `D.HONE_MAX` 2; elite: 2 levels; a hand at ++ shows +5 health), pools `D.KPOOL` /
+  `D.KRARE`; camps hone for `D.upCost`. Statuses: Frozen 1 re-roll fewer (`f.frz`); Mute: no Burn, Chill or Weak from zones.
+  Traits: Dull (a 1 in the zone), Odd or Even (by turn), Spiked (a 10 in a zone that hits), Nettle Skin; Sting and Brace
+  never (all 10 placed). Artifact draw `D.KART_IDS3` (Oiled Edge -> **Felt Glove** `glove`: High Card and Pair +2; Lantern
+  -> **Silk Scarf** `scarf`: Zone A blocks 2); Brace, Pebble Pouch and Early Die are duds (`kDud`), so they show **Worn
+  Chip** (`chip`, `D.CLASS_ART.magician`: 1 more re-roll a turn), then Encore. Quest **Full Deck** (`D.QUESTS` deck, on from the
+  run start: no gear; `s.deck` bits, `deckTick`): all 9 hands once a run (a Five past its once a fight ticks; a Magic Five does
+  not) -> **Showman** (`s.showman`): the first play of each hand in a fight (`f.shown`) gets one of `D.SHOW` (`D.showRoll`,
+  stream 23: deal / block `D.SHOW_N`, heal, move your status to the foe or with none `f.imm5` immunity in `ward`, a Magic die
+  next turn `f.smag`); the bot values both (`kExtra`). No notches (`D.notchOn` false;
+  Cold Forge, Still Pool, Fallen Climber's pack and Shouting Cave's drop are shut; Mossy Shrine hones a random hand). Trail
+  Gifts: no Laden Pack or Thin Pack; Spare Throw is a spare re-roll at level 5 too. Pacts: Glass Heart, Cornered, Paid Rolls
+  as written; Chain Roll (a 10 in the turn's roll: +1 re-roll; three 1s: 1 health); Heavy Dice (each die 1 higher, 1 re-roll
+  a turn); **Heavy Wager** (`p-wager`: Three of a Kind or better deals half again, 1 re-roll a turn; challenge: a Straight,
+  a Flush, a Full House and a Four of a Kind in one fight at level 2+, `s.ach.hands`). Hero tree: class tree (A Hands:
+  Warm-Up, Sharp Pairs, Chip Call, Long Runs / Full Tables, Second Act: Zone B hits 1 more; B Stage: Top Hat, Tip Jar, Silk
+  Lining, Quick Shuffle / Smoke Puff: Pair and Two Pair block 2, Catch Breath; Sharp Pairs: Pair and Two Pair deal 2 more) and the Hands tree (`M.WT.hands`). Page
+  (dice-ui.js `renderHand`, `#hand`): `#kz-A` / `#kz-B` (Zone pick, Clear a foe die, live hand name "so far", effect line,
+  the clear / chip), the dice not placed (`#hand-dice`), tap (to the picked zone), tap-tap swap, tap twice out, drag
+  (pointer; a ghost), Re-roll N, Magic / Sly / Flip, Play both, End turn; the **Hands lookup** sheet (`#hand-sheet`,
+  Escape closes). Every Magician die is a **d10 shape** (`DiceLib.D10`: a pentagonal trapezohedron face-on, the kite face
+  with its side facets, the number in the kite; `.kdie`, the small `.kd10` in examples; art.js `d10()` on the cover). Bot
+  (`tools/dice-sim.js` `magicianTurn`): every split of the 10 (126, both ways round) from a cache of zone hands; re-roll with
+  the best of three keeps (the made dice, every number shown 2+ times, the two most common numbers) when 12 seeded rollouts
+  beat playing now (a spare one for a gain of 3+, 6 with Paid Rolls); Sly / Flip / Magic where they lift the split; a zone
+  clear when it saves more than the half zone costs. Fight fx (dice-fx.js): `pre` / `post`, `PF.banner` for Flush,
+  Straight, Full House, Four and Five of a Kind. Stats `win_magician`. Names checked: Encore is used by no other Pip Climb
+  name.
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
   turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the well; Guardian: no Grudge. **Brace**
@@ -760,7 +779,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (only the foe die) and `fester` (curse dice +1), `rev` moves (Revive: a small guard or hit, then `D.fdRevive` brings back the last
   cleared summon, `f.fdGone`, once each; shown in the intent), `D.fdHit(s, d, j)`
   (die >= number: gone; lower: it drops by the die; Stone Weight: the first die only chips it; Bone Splinter: any die, 1 die fewer
-  next turn; `die.on = D.FDON`, the Magician's die `stuck: 'foe'` for that hand), `D.cantFd`, `D.addFd` (3 at most, `D.FD_MAX`; a 4th:
+  next turn; `die.on = D.FDON`; v1.82.0 the Magician clears with a marked zone instead, `D.kTrade`), `D.cantFd`, `D.addFd` (3 at most, `D.FD_MAX`; a 4th:
   +1 on the lowest; Catch Knot stops the first curse die, not with Bitter Crown on a boss), curse ticks at the end of your turn
   before the foe moves (Vesicle -1 health, Ooze splits), summon ticks at the start of the foe's move (Leech heals, Pup grows and
   bites at your top face, Hatchling hits 1, Gravel Imp guard +2, Bugler calls `D.FD_CALL`). Effects: Hoarfrost (highest die -1 at
@@ -768,10 +787,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (hits -1, `hitSize`), Bone Splinter (a frozen card; Warm Coal stops it). Rolled on stream 20 (19 is Bold Detour's), scaled
   `D.fdCap` (size x sides / 6, round up). Levels 0-1: none (bot results pinned in tests/logic-foedice.test.js); 2+: the new foes (by `D.NEW_LV`). Counters: Lancet (artifact, level 2+ draws only, last: `D.FDT.lancet`), Clean Hands (Common tree: `fdLow` 1 lower, `fdStop` the first curse die of a fight, `fdBlk` a clear blocks 3), threat Foe
   Dice (2 points: a curse die of the floor from the start, `D.FD_FLOOR`; summons +1). Page: `#fdwrap` (strip + `#fd-tip`), tap or drop
-  a die on a tile, the Magician taps a tile then a hand die; foe-turn words (`fdWords`) and dice-fx.js `PF.fdTick` / `PF.fdGone`.
-  Bot: `fdCost` in `value` / `mageValue`, `best` tries each die on each foe die, the Mage `fdPick`, the Magician `kFd`.
+  a die on a tile, the Magician marks a zone (Clear a foe die) and taps a tile to aim it; foe-turn words (`fdWords`) and dice-fx.js `PF.fdTick` / `PF.fdGone`.
+  Bot: `fdCost` in `value` / `mageValue`, `best` tries each die on each foe die, the Mage `fdPick`, the Magician's zone clear in `kPlay`.
 - **v1.79.0** Cover art per pick: `DiceArt.cover(svg, weaponId, fade)` (art.js `PICK`, 21 sketches: the door, the ground
-  and a die stay, a d4 for the Mage and five d10 for the Magician; the pick on the right). `#art-cover` `data-art` = the
+  and a die stay, a d4 for the Mage and five d10 for the Magician (v1.82.0: drawn as real d10s); the pick on the right). `#art-cover` `data-art` = the
   weapon id and an aria-label to match. A new pick draws a new layer (`g.art-l`) that fades in over the old one in 200 ms
   (none with reduced motion), then the old layer goes. `COVER_LINE` (dice-ui.js): the line under it per class; `#cover-intro`
   keeps two lines of room so nothing moves. Locked picks already fall back (`clsPick`, `wpPick`). e2e `coverart` (390, 320).

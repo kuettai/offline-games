@@ -1867,7 +1867,6 @@ async function worker() {
     const lv = async (o) => { await p.evaluate((x) => localStorage.setItem('og.dice.level.v1', JSON.stringify(x)), o); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); };
     const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
     const GS = () => p.evaluate(() => window.__dice.get());
-    const dieT = () => p.$$eval('#hand-dice .kdie', (b) => b.map((x) => x.firstChild.textContent + (x.classList.contains('keep') ? 'k' : '')).join(' '));
     await p.goto(GAME);
     await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); });
     const clsS = () => p.$$eval('#classes button', (b) => b.map((x) => x.dataset.cls + (x.disabled ? '-' : '+')).join(' '));
@@ -1879,41 +1878,102 @@ async function worker() {
     const tint = await p.$eval('#classes [data-cls="magician"] svg', (e) => getComputedStyle(e).color);
     check(tint === 'rgb(122, 36, 87)' && await sw() <= W, W + ' px Magician icon plum ' + tint + ', 6 classes fit');
     check((await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '))).endsWith('druid- magician+') && await p.locator('#howto-hands tr').count() === 11, W + ' px How to play: the Magician section and its 11 hands');
-    // A fight: the hand shows (no gear, no tray); tap to keep, re-roll the rest, play 2 hands, End turn.
+    check((await p.locator('#howto-hands tr .kex').count()) === 11 && (await p.locator('#howto-hands tr .kd10 svg.d10 .d10-k').count()) === 55, W + ' px How to play: each hand shows an example as 5 d10s');
+    // v1.82.0 the cover die for the Magician: five real d10s (the outline with its side facets, the kite, the facet lines).
+    const cov = await p.evaluate(() => [...document.querySelectorAll('#art-cover .art-die > g')].map((g) => g.children.length));
+    check(cov.length === 5 && cov.every((n) => n >= 4), W + ' px v1.82.0 cover: 5 d10s, each outline + kite + facets (+ number or dot): ' + cov.join());
+    // ---- v1.82.0 the Magician 2: 10 d10 a turn, Zone A and Zone B of exactly 5, 2 shared re-rolls, Hands lookup, a zone
+    // clears a foe die (and plays at half), Five of a Kind, a locked die; every die a d10 shape ----
+    const zT = (z) => p.$$eval('#kzd-' + z + ' .kdie', (b) => b.map((x) => x.querySelector('b').textContent).join(' '));
+    const trT = () => p.$$eval('#hand-dice .kdie', (b) => b.map((x) => x.querySelector('b').textContent).join(' '));
     await p.fill('#code-in', 'RK-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
-    check(await p.isVisible('#hand') && await p.isHidden('#gear') && await p.isHidden('#trayrow') && await p.locator('#hand-dice .kdie').count() === 5, W + ' px Magician fight: the hand, 5 dice, no gear or tray');
-    await kset('s.fight.dice = [8, 8, 3, 5, 1].map((v) => ({ v, on: -1 })); s.fight.hp = s.fight.max = s.fight.turnHp = 60; s.fight.block = s.fight.guard = 0; s.fight.traits = []; s.fight.hrr = 3;');
-    check(/^Pair/.test(await p.textContent('#hand-pv')) && /hit \d+/.test(await p.textContent('#hand-pv')) && /Weak/.test(await p.textContent('#hand-pv')) && /Re-rolls 3/.test(await p.textContent('#hand-rr')), W + ' px the preview: ' + await p.textContent('#hand-pv'));
+    check(await p.isVisible('#hand') && await p.isHidden('#gear') && await p.isHidden('#trayrow') && await p.locator('#hand-dice .kdie').count() === 10 && await p.locator('#kzd-A .kslot').count() === 5, W + ' px Magician fight: 10 dice not placed, two empty zones of 5, no gear or tray');
+    // The d10 shape: every die draws the outline, the kite and the facet lines (SVG), the number sits in the kite.
+    const shape = await p.$$eval('#hand .kdie', (b) => b.map((x) => { const sv = x.querySelector('svg.d10'), k = sv && sv.querySelector('.d10-k'), n = x.querySelector('b');
+      const rg = document.createRange(); rg.selectNodeContents(n); const r = x.getBoundingClientRect(), kr = k.getBoundingClientRect(), nr = rg.getBoundingClientRect();
+      return { o: !!sv.querySelector('.d10-o'), k: !!k, l: !!sv.querySelector('.d10-l'), w: r.width, h: r.height, numIn: nr.left >= kr.left - 1 && nr.right <= kr.right + 1 && nr.top >= kr.top - 1 && nr.bottom <= kr.bottom + 1, nw: nr.width, kw: kr.width,
+        rad: getComputedStyle(x).borderTopWidth }; }));
+    const sOk = shape.every((x) => x.o && x.k && x.l && x.numIn && x.rad === '0px'), minW = Math.min(...shape.map((x) => x.w)), minH = Math.min(...shape.map((x) => x.h));
+    check(sOk && minH >= (W === 320 ? 50 : 56) && minW >= (W === 320 ? 48 : 58), W + ' px v1.82.0 each die is a d10 shape (no square border), the number inside the kite; targets ' + Math.round(minW) + ' x ' + Math.round(minH) + ' (v1.81: ' + (W === 320 ? '50 x 50' : '62 x 56') + ')');
+    await kset('s.fight.dice = [8, 8, 3, 5, 1, 9, 9, 9, 2, 4].map((v) => ({ v, on: -1 })); s.fight.hp = s.fight.max = s.fight.turnHp = 60; s.fight.block = s.fight.guard = 0; s.fight.traits = []; s.fight.hrr = 2; s.fight.rrLeft = 1; s.fight.fd = [];');
+    check(/Re-rolls 2 \+ 1 spare/.test(await p.textContent('#hand-rr')) && await p.isDisabled('#hand-play') && (await p.textContent('#hand-play')) === 'Fill both zones', W + ' px re-rolls 2 + 1 spare; Play is off until both zones hold 5');
     await tapc('#hand-dice .kdie[data-kd="0"]'); await tapc('#hand-dice .kdie[data-kd="1"]');
-    check(await dieT() === '8k 8k 3 5 1' && await p.getAttribute('#hand-dice .kdie[data-kd="0"]', 'aria-pressed') === 'true', W + ' px tap to keep: ' + await dieT());
-    await kshot('v170-hand');
+    check(await zT('A') === '8 8' && /Pair so far/.test(await p.textContent('#kzn-A')) && /2 of 5/.test(await p.textContent('#kzf-A')), W + ' px tap: into Zone A, live name: ' + await p.textContent('#kzn-A'));
     await tapc('#hand-reroll');
     let st = await GS();
-    check(st.fight.dice[0].v === 8 && st.fight.dice[1].v === 8 && st.fight.hrr === 2 && /Rolled again/.test(await p.textContent('#msg')) && /Re-rolls 2/.test(await p.textContent('#hand-rr')), W + ' px re-roll: kept dice stay, 2 left');
-    const hp0 = st.fight.hp;
+    check(st.fight.dice[0].v === 8 && st.fight.dice[1].v === 8 && st.fight.hrr === 1 && /Rolled again/.test(await p.textContent('#msg')) && /Re-rolls 1 \+ 1/.test(await p.textContent('#hand-rr')), W + ' px re-roll: placed dice stay, the 8 others roll, 1 free left (shared by both zones)');
+    // Fill both zones (set), then swap, take one out, put it back.
+    await kset('s.fight.dice = [8, 8, 3, 5, 1, 9, 9, 9, 2, 4].map((v, i) => ({ v, on: -1, z: i < 5 ? "A" : "B" })); s.fight.hrr = 1;');
+    check(!(await p.isDisabled('#hand-play')) && (await p.textContent('#hand-play')) === 'Play both' && /^Pair/.test(await p.textContent('#kzn-A')) && /^Three of a Kind/.test(await p.textContent('#kzn-B')) && /hit \d+/.test(await p.textContent('#kzf-B')), W + ' px both zones hold 5: Play both; Zone B ' + await p.textContent('#kzf-B'));
+    check(await p.isDisabled('#hand-reroll'), W + ' px every die placed: no re-roll');
+    await kshot('v182-zones', '#fight');
+    await tapc('#kzd-A .kdie[data-kd="2"]');
+    check(await p.getAttribute('#kzd-A .kdie[data-kd="2"]', 'aria-pressed') === 'true', W + ' px tap a placed die: picked');
+    await tapc('#kzd-B .kdie[data-kd="5"]');
+    st = await GS();
+    check(st.fight.dice[2].z === 'B' && st.fight.dice[5].z === 'A', W + ' px then a die in the other zone: they swap');
+    await tapc('#kzd-A .kdie[data-kd="5"]'); await tapc('#kzd-A .kdie[data-kd="5"]');
+    check(await trT() === '9' && await p.isDisabled('#hand-play') && await p.locator('#kzd-A .kslot').count() === 1, W + ' px tap a placed die twice: back with the dice not placed, Play off');
+    await tapc('#hand-dice .kdie[data-kd="5"]');
+    check(await trT() === '' && await p.isHidden('#hand-tray'), W + ' px tap it: it goes back into the zone with room');
+    // The Hands lookup: every hand, its effect, an example in d10s, and Can make / A / B / Not now.
+    await tapc('#hand-look');
+    const look = await p.$$eval('#hand-list .khl', (r) => r.map((x) => x.dataset.hand + ':' + x.dataset.mark + ':' + x.querySelectorAll('.kd10 svg.d10').length));
+    check(await p.isVisible('#hand-sheet') && look.length === 11 && look.every((x) => x.endsWith(':5')) && look.some((x) => /^pair:A B:/.test(x)) && look.some((x) => /:can:/.test(x)) && look.some((x) => /:no:/.test(x)), W + ' px Hands lookup: 11 hands with d10 examples, A / B / Can make / Not now: ' + look.join(' '));
+    check(await p.evaluate(() => { const r = document.getElementById('hand-sheet').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }) && await sw() <= W, W + ' px the lookup fits');
+    await kshot('v182-hands');
+    await p.keyboard.press('Escape');
+    check(await p.isHidden('#hand-sheet') && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'hand-look', W + ' px Escape closes it, focus back on Hands');
+    // v1.82.0 Full Deck in the lookup (a tick per hand scored) and the Showman immunity chip.
+    await kset('s.deck = 3; s.fight.imm5 = "next";');
+    await tapc('#hand-look');
+    check(/Full Deck 2\/9/.test(await p.textContent('#hand-quest')) && (await p.$$eval('#hand-list .khl[data-tick="true"]', (r) => r.map((x) => x.dataset.hand).join(' '))) === 'high pair pair', W + ' px Full Deck 2/9, ticks on High Card and Pair');
+    await p.keyboard.press('Escape');
+    check(/Immune: next/.test(await p.textContent('#me-fx')), W + ' px Showman immunity chip: Immune: next');
+    await kset('s.fight.imm5 = null;');
+    // Play both: Zone A then Zone B; then only End turn.
+    const hp0 = (await GS()).fight.hp;
     await tapc('#hand-play');
     st = await GS();
-    check(st.fight.hp < hp0 && st.fight.hn === 1 && /Hand 2 of 2/.test(await p.textContent('#hand-n')) && /Hand 2: a fresh roll/.test(await p.textContent('#msg')) && !/k/.test(await dieT()), W + ' px Play hand: the foe takes ' + (hp0 - st.fight.hp) + ', hand 2 rolls fresh');
-    await tapc('#hand-play');
-    check(/Both hands played/.test(await p.textContent('#hand-n')) && await p.isDisabled('#hand-play') && await p.isDisabled('#hand-reroll') && /End turn/.test(await p.textContent('#msg')), W + ' px after 2 hands only End turn');
+    check(st.fight.hp < hp0 && st.fight.hn === 2 && /Zone A: /.test(await p.textContent('#msg')) && /Zone B: /.test(await p.textContent('#msg')) && await p.isDisabled('#hand-play') && await p.isDisabled('#hand-reroll'), W + ' px Play both: the foe takes ' + (hp0 - st.fight.hp) + ', then only End turn');
     await tapc('#hand-end');
     st = await GS();
-    check(st.fight && st.fight.turn === 2 && st.fight.hn === 0 && /Hand 1 of 2/.test(await p.textContent('#hand-n')), W + ' px End turn: the foe moves, turn 2, hand 1');
-    check(await sw() <= W, W + ' px the Magician fight fits (' + await sw() + ')');
-    // Wild: the Magic die, picked from 1-10; a Magic Five of a Kind is Four. Then a real Five of a Kind wins at once.
-    await kset('s.gear[0] = { id: "hands", up: true, path: "B" }; s.fight.dice = [6, 6, 6, 6, 2].map((v) => ({ v, on: -1 })); s.fight.hn = 0; s.fight.mag = 0;');
-    check(await p.isVisible('#hand-magic') && (await p.textContent('#hand-magic')) === 'Magic 1', W + ' px Wild: Magic 1');
-    await tapc('#hand-magic'); await tapc('#hand-dice .kdie[data-kd="4"]');
-    check(await p.isVisible('#hand-pick') && await p.locator('#hand-pick button').count() === 10, W + ' px Magic: 10 numbers');
-    await kshot('v170-magic');
-    await tapc('#hand-pick [data-kv="6"]');
-    check(/^Four of a Kind/.test(await p.textContent('#hand-pv')) && (await p.textContent('#hand-dice .kdie[data-kd="4"] small')) === 'Magic' && (await p.textContent('#hand-magic')) === 'Magic 0', W + ' px a Magic 6: Four of a Kind, not Five');
-    await kset('s.fight.dice = [9, 9, 9, 9, 9].map((v) => ({ v, on: -1 })); s.fight.hn = 0;');
-    check(/you win the fight/.test(await p.textContent('#hand-pv')), W + ' px five 9s: the preview says you win');
+    check(st.fight && st.fight.turn === 2 && st.fight.hn === 0 && st.fight.dice.length === 10 && st.fight.dice.every((x) => !x.z) && st.fight.hrr === 2, W + ' px End turn: turn 2, 10 fresh dice, 2 re-rolls');
+    // A locked die (Cobweb): it shows Locked, never re-rolls, still goes in a zone.
+    await kset('s.fight.dice.forEach((x) => { delete x.z; }); s.fight.dice[9].lock = "web"; s.fight.dice[9].v = 7; s.fight.hrr = 2;');
+    check((await p.textContent('#hand-dice .kdie[data-kd="9"] small')) === 'Locked' && /locked by Cobweb/.test(await p.getAttribute('#hand-dice .kdie[data-kd="9"]', 'aria-label')), W + ' px a locked die: Locked tag and label');
+    await tapc('#hand-reroll');
+    st = await GS();
+    check(st.fight.dice[9].v === 7, W + ' px the locked die does not re-roll');
+    await tapc('#hand-dice .kdie[data-kd="9"]');
+    check((await GS()).fight.dice[9].z === 'A', W + ' px the locked die still goes in a zone');
+    // A zone clears a foe die: mark Zone A (its top die 9 >= the Cobweb 6), it plays at half; the Cobweb is gone.
+    await kset('s.fight.dice = [9, 2, 3, 5, 1, 4, 4, 6, 6, 8].map((v, i) => ({ v, on: -1, z: i < 5 ? "A" : "B" })); s.fight.fdLv = 3; s.fight.fd = [{ id: "web", v: 6, c: 10 }]; s.fight.kt = null; s.fight.ktj = -1; s.fight.hn = 0; s.fight.hp = s.fight.max = s.fight.turnHp = 60;');
+    check(await p.isVisible('#kz-A .kzclr') && (await p.getAttribute('#kz-A .kzclr', 'aria-pressed')) === 'false', W + ' px a foe die on you: each zone shows Clear a foe die');
+    const full = await p.textContent('#kzf-A');
+    await tapc('#kz-A .kzclr');
+    check((await p.getAttribute('#kz-A .kzclr', 'aria-pressed')) === 'true' && /Clears the Cobweb 6/.test(await p.textContent('#kzf-A')) && /half/.test(await p.textContent('#kzf-A')) && (await p.textContent('#kzf-A')) !== full, W + ' px marked: Zone A clears the Cobweb and plays at half: ' + await p.textContent('#kzf-A'));
+    await kshot('v182-clear', '#fight');
     await tapc('#hand-play');
-    check(await p.locator('.pf-banner').count() === 1 && (await p.textContent('.pf-banner')) === 'Five of a Kind!', W + ' px Five of a Kind: the big-moment banner (dice-fx.js)');
-    await p.waitForSelector('#pick.on');
-    check((await p.$$eval('#picks .pick', (x) => x.map((e) => e.textContent).join(' | '))).includes('Hone'), W + ' px Five of a Kind wins; the picks are hones: ' + await p.$$eval('#picks .pick', (x) => x.map((e) => e.textContent).join(' | ')));
+    st = await GS();
+    check(st.fight.fd.length === 0 && /Cobweb is gone/.test(await p.textContent('#msg')), W + ' px Play: the Cobweb is cleared');
+    // Five of a Kind (any number): clear your statuses, a third of the foe's max health, heal 10.
+    await kset('s.fight.dice = [2, 2, 2, 2, 2, 1, 3, 5, 7, 10].map((v, i) => ({ v, on: -1, z: i < 5 ? "A" : "B" })); s.fight.hn = 0; s.fight.hp = s.fight.max = s.fight.turnHp = 90; s.fight.weak = 2; s.hp = 5; s.fight.fd = [];');
+    check(/clear your statuses/.test(await p.textContent('#kzf-A')) && /hit 30/.test(await p.textContent('#kzf-A')) && /heal 10/.test(await p.textContent('#kzf-A')), W + ' px five 2s: ' + await p.textContent('#kzf-A'));
+    await tapc('#hand-play');
+    st = await GS();
+    check(await p.locator('.pf-banner').count() >= 1 && st.fight.weak === 0 && st.fight.hp <= 60 && st.hp >= 15 - 2, W + ' px Five of a Kind: banner, Weak gone, the foe ' + st.fight.hp + '/90, you ' + st.hp);
+    await tapc('#hand-look');
+    check((await p.getAttribute('#hand-list .khl[data-hand="five"]', 'data-mark')) === 'used' && (await p.textContent('#hand-list .khl[data-hand="five"] .ktag')) === 'Used' && /Once a fight/.test(await p.textContent('#hand-list .khl[data-hand="five"] p')), W + ' px Five of a Kind once a fight: the lookup shows Used');
+    await tapc('#hand-close');
+    check(await sw() <= W, W + ' px the Magician fight fits (' + await sw() + ')');
+    // Wild: the Magic die (1-10); a Magic Five of a Kind plays as Four.
+    await kset('s.gear[0] = { id: "hands", up: true, path: "B" }; s.fight.dice = [6, 6, 6, 6, 2, 1, 3, 5, 7, 9].map((v, i) => ({ v, on: -1, z: i < 5 ? "A" : "B" })); s.fight.hn = 0; s.fight.mag = 0;');
+    check(await p.isVisible('#hand-magic') && (await p.textContent('#hand-magic')) === 'Magic 1', W + ' px Wild: Magic 1');
+    await tapc('#hand-magic'); await tapc('#kzd-A .kdie[data-kd="4"]');
+    check(await p.isVisible('#hand-pick') && await p.locator('#hand-pick button').count() === 10, W + ' px Magic: 10 numbers');
+    await tapc('#hand-pick [data-kv="6"]');
+    check(/^Four of a Kind/.test(await p.textContent('#kzn-A')) && (await p.textContent('#kzd-A .kdie[data-kd="4"] small')) === 'Magic' && (await p.textContent('#hand-magic')) === 'Magic 0', W + ' px a Magic 6: Four of a Kind, not Five');
     // The tree: Classes > Magician > Hands (6 classes in the row, 2 rows of 3 at a phone width).
     await p.evaluate(() => localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 40, earned: 40, own: [], played: { magician: true }, used: { hands: true }, threats: {}, ach: {} })));
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
@@ -4005,17 +4065,17 @@ async function worker() {
     await set(`const f = s.fight; f.foe = 'caller'; f.elite = false; f.step = 1; f.traits = []; f.fd = [{ id: 'pup', v: 3, c: 4 }, { id: 'splint', v: 4, c: 6 }]; f.hp = f.max = f.turnHp = 120;`);
     check((await p.textContent('#foe-name')) === 'Grave Caller' && await tiles() === '3s 4c', W + ' px Grave Caller (boss) with a Skull Pup');
     await shot('fd-boss');
-    // The Magician: tap a foe die, then a hand die; it leaves the hand (4 dice play).
+    // v1.82.0 the Magician: no die goes on a foe die; one zone, marked before Play, clears it (and plays at half).
     await p.goto(GAME); await p.waitForSelector('#cover.on, #pz-cover');
     await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
     await p.fill('#code-in', 'R3K-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
-    await set(`const f = s.fight; f.foe = 'knight'; f.step = 1; f.traits = []; f.block = f.guard = 0; f.hp = f.max = f.turnHp = 60; f.fdLv = 3; f.fd = [{ id: 'rust', v: 6, c: 10 }]; f.dice = [8, 8, 3, 5, 1].map((v) => ({ v, on: -1 })); f.hn = 0; f.hrr = 3;`);
-    check(await tiles() === '6c' && await p.isVisible('#hand'), W + ' px Magician: the strip over the hand');
+    await set(`const f = s.fight; f.foe = 'knight'; f.step = 1; f.traits = []; f.block = f.guard = 0; f.hp = f.max = f.turnHp = 60; f.fdLv = 3; f.fd = [{ id: 'rust', v: 6, c: 10 }]; f.dice = [8, 8, 3, 5, 1, 2, 2, 4, 6, 9].map((v, i) => ({ v, on: -1, z: i < 5 ? 'A' : 'B' })); f.hn = 0; f.hrr = 2; f.kt = null; f.ktj = -1;`);
+    check(await tiles() === '6c' && await p.isVisible('#hand'), W + ' px Magician: the strip over the zones');
     await tapc('#fdice [data-fd="0"]');
-    check(/tap a hand die/.test(await p.textContent('#msg')), W + ' px Magician: pick the foe die first');
-    await tapc('#hand-dice .kdie[data-kd="0"]');
+    check(/Clear a foe die/.test(await p.textContent('#msg')), W + ' px Magician: a foe die tap points at the zone clear');
+    await tapc('#kz-B .kzclr'); await tapc('#hand-play');
     st = await GS();
-    check(st.fight.fd.length === 0 && st.fight.dice[0].stuck === 'foe' && /^Pair|^High/.test(await p.textContent('#hand-pv')), W + ' px Magician: the 8 clears Rust Flake and leaves the hand (' + await p.textContent('#hand-pv') + ')');
+    check(st.fight.fd.length === 0 && st.fight.dice.length === 10, W + ' px Magician: Zone B (top die 9) clears Rust Flake 6; all 10 dice played');
     check(await sw() <= W, W + ' px Magician fight fits');
     await cx.close();
   }
@@ -4115,7 +4175,7 @@ async function worker() {
   // ---- v1.79.0 at 390 and 320: each class + weapon pick draws its own cover sketch (#art-cover data-art), the line
   // under it follows the class, the art box and New run do not move, a locked pick keeps the default, the fade ----
   const LINE = { warrior: 'Roll your dice. Put them on your gear. Beat one foe a room.', archer: 'Aim true. Keep a die for next turn.',
-    mage: 'Fill your wells. Cast your spells.', guardian: 'Raise your shield. Hit back.', druid: 'Fill the Grove. Become the beast.', magician: 'Roll five d10. Make poker hands.' };
+    mage: 'Fill your wells. Cast your spells.', guardian: 'Raise your shield. Hit back.', druid: 'Fill the Grove. Become the beast.', magician: 'Roll ten d10. Make two hands of five.' };
   for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();

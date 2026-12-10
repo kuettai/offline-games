@@ -330,10 +330,24 @@
       <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
       <!-- Foe dice: curse and summon dice on you (drop or tap a die on one to clear it); tap one for its tip. -->
       <div class="fdwrap" id="fdwrap" hidden><div class="fd-tip" id="fd-tip" role="note" hidden></div><div class="foedice" id="fdice" role="group" aria-label="Foe dice on you"></div></div>
-      <!-- v1.70.0 the Magician: the hand you are making (5 d10: tap to keep), its preview, Re-roll / Magic / Play hand. -->
+      <!-- v1.82.0 the Magician 2: 10 d10 a turn, Zone A and Zone B of exactly 5 each (tap a die: it goes to the picked zone;
+           tap a placed die, then another: they swap; tap it again: it comes back), Re-roll the dice not placed, Hands lookup, Play both. -->
       <div class="khand" id="hand" hidden>
-        <div class="khead"><b id="hand-n">Hand 1 of 2</b><span id="hand-rr"></span></div>
-        <div class="kdice" id="hand-dice" role="group" aria-label="Your hand: tap a die to keep it"></div>
+        <div class="khead"><span id="hand-rr"></span><button class="hbtn" id="hand-look" type="button" aria-haspopup="dialog" aria-controls="hand-sheet">Hands</button></div>
+        <div class="kzone" id="kz-A" data-z="A">
+          <div class="kzh"><button class="kzpick" type="button" data-zpick="A" aria-pressed="true">Zone A</button><b id="kzn-A"></b><button class="kzclr" type="button" data-zclr="A" aria-pressed="false" hidden>Clear a foe die</button></div>
+          <div class="kdice" id="kzd-A" role="group" aria-label="Zone A"></div>
+          <p class="kzfx" id="kzf-A"></p>
+        </div>
+        <div class="kzone" id="kz-B" data-z="B">
+          <div class="kzh"><button class="kzpick" type="button" data-zpick="B" aria-pressed="false">Zone B</button><b id="kzn-B"></b><button class="kzclr" type="button" data-zclr="B" aria-pressed="false" hidden>Clear a foe die</button></div>
+          <div class="kdice" id="kzd-B" role="group" aria-label="Zone B"></div>
+          <p class="kzfx" id="kzf-B"></p>
+        </div>
+        <div class="ktray" id="hand-tray">
+          <p class="kzh" id="hand-tl"></p>
+          <div class="kdice" id="hand-dice" role="group" aria-label="Dice not placed"></div>
+        </div>
         <div class="kpick" id="hand-pick" role="group" aria-label="Magic die: pick its number" hidden></div>
         <p class="kpv" id="hand-pv" aria-live="polite"></p>
         <div class="kbtns">
@@ -341,9 +355,17 @@
           <button class="btn" id="hand-magic" type="button" hidden>Magic</button>
           <button class="btn" id="hand-sly" type="button" hidden>Sly</button>
           <button class="btn" id="hand-flip" type="button" hidden>Flip</button>
-          <button class="btn primary" id="hand-play" type="button">Play hand</button>
+          <button class="btn primary" id="hand-play" type="button">Play both</button>
           <button class="btn" id="hand-end" type="button">End turn</button>
         </div>
+      </div>
+      <!-- v1.82.0 the Hands lookup: every hand, what it does, an example, and Can make / A / B / Not now. -->
+      <div class="kshade" id="hand-shade" hidden></div>
+      <div class="ksheet" id="hand-sheet" role="dialog" aria-modal="true" aria-labelledby="hand-sheet-h" hidden>
+        <h3 id="hand-sheet-h">Hands <button class="btn" id="hand-close" type="button">Close</button></h3>
+        <p class="kkey">Each zone plays the best hand its 5 dice make. <span class="ktag can">Can make</span> 5 of your 10 dice make it now. <span class="ktag in">A</span> a zone holds it.</p>
+        <p class="kquest" id="hand-quest" hidden></p>
+        <div id="hand-list"></div>
       </div>
       <div class="trayrow" id="trayrow">
         <div class="tray" id="tray" aria-label="Your dice"></div>
@@ -875,17 +897,19 @@
         </section>
         <section class="howto-cls" data-class="magician" aria-labelledby="howto-magician" hidden>
         <h3 class="howto-h" id="howto-magician">The Magician</h3>
-        <p class="muted">15 health, 5 dice of 1&ndash;10, and no gear: no cards at all. Opens after a run won as the Druid. A code with the Magician in it plays the Magician: RK-48213 (K, no other letter).</p>
-        <p class="muted" id="howto-hand"><b>Two hands a turn.</b> Each hand: roll 5 dice, tap the ones to keep, and roll the rest again, up to 3 times. Then Play hand: it does what the table says. The 2nd hand rolls fresh. Then End turn. Past those 3, a roll again uses a spare one: the level&rsquo;s re-rolls a fight, +1 re-roll rewards, Lucky Roll, Paid Rolls.</p>
-        <p class="muted">A hand counts as the best one its dice make, in the table&rsquo;s order (a Flush that is also a Pair plays the Flush). A Straight is 5 in a row (1&ndash;5 up to 6&ndash;10, no wrap). A Flush is all odd or all even.</p>
+        <p class="muted">13 health, 10 dice of 1&ndash;10 (drawn as d10s), and no gear: no cards at all. Opens after a run won as the Druid. A code with the Magician in it plays the Magician: RK-48213 (K, no other letter).</p>
+        <p class="muted" id="howto-hand"><b>Two zones a turn.</b> Roll all 10 dice. Tap a die to put it in the picked zone (tap Zone A or Zone B to pick), or drag it. A placed die is kept: a re-roll rolls only the dice not placed, up to 2 times a turn, shared by both zones. Past those 2, a re-roll uses a spare one: the level&rsquo;s re-rolls a fight, +1 re-roll rewards, Lucky Roll, Paid Rolls. Tap a placed die, then a die somewhere else, to swap them; tap it twice to take it out. When each zone holds exactly 5, tap <b>Play both</b>: Zone A plays its hand, then Zone B. Then End turn. Tap <b>Hands</b> to see every hand, an example, and which ones your dice can make now.</p>
+        <p class="muted">A zone plays the best hand its 5 dice make, in the table&rsquo;s order (a Flush that is also a Pair plays the Flush). A Straight is 5 in a row (1&ndash;5 up to 6&ndash;10, no wrap). A Flush is all odd or all even.</p>
         <table class="utable" aria-label="Magician hands">
           <thead><tr><th>Hand</th><th>Does</th></tr></thead>
           <tbody id="howto-hands"></tbody>
         </table>
-        <p class="muted"><b>Your Hands.</b> They start at - (the first hand each turn gets 2 re-rolls), become plain after the floor 1 boss, and at the floor 2 boss you pick a path (+): <b>Loaded</b>, your dice never roll a 1 (++: 1 or 2), or <b>Wild</b>, once a turn tap Magic and set one die to any number (++: twice a turn). A Five of a Kind with a Magic die plays as Four of a Kind.</p>
+        <p class="muted"><b>Your Hands.</b> They start at - (Zone B hits 1 less), become plain after the floor 1 boss, and at the floor 2 boss you pick a path (+): <b>Loaded</b>, your dice never roll a 1 (++: 1 or 2), or <b>Wild</b>, once a turn tap Magic and set one die to any number (++: twice a turn). A Magic die never re-rolls. A Five of a Kind with a Magic die plays as Four of a Kind.</p>
         <p class="muted"><b>Rewards.</b> A gear pick is <b>Hone a hand</b>: that hand deals 1 more (+), then 2 more (++). An elite&rsquo;s rare pick hones twice. Camps hone a hand for gold. A hand at ++ shows as +5 health; a Big or Small Die shows Worn Chip (or +5 health).</p>
-        <p class="muted"><b>What hits your hands.</b> Weak: hits less (Weak 1–2 −1, 3–4 −2, 5–6 −3). Clumsy: block 1 less. Frozen: your first hand gets 1 re-roll fewer. Mute: your hands put no Burn, Chill or Weak on the foe. Hex, Dice Thief, Sticky, Doubles: a die sits out both hands (4 dice: no Straight, Flush, Full House or Five of a Kind). A Straight goes through Guard; every other hand hits the foe&rsquo;s block first.</p>
-        <p class="muted"><b>Magician artifacts.</b> Worn Chip (the Magician&rsquo;s own): each hand gets 1 more re-roll. Felt Glove: High Card and Pair deal 2 more. Silk Scarf: your first hand each turn also blocks 2. Brace, Pebble Pouch and Early Die do nothing for it. No quests, no notches. Its pact is <b>Heavy Wager</b>.</p>
+        <p class="muted"><b>Foe dice.</b> No die goes on a foe die. Before Play, tap <b>Clear a foe die</b> on one zone (and tap the foe die it goes for). That zone&rsquo;s top die as high as the foe die clears it; lower takes it down by the top die (Stone Weight: the top two dice added; Bone Splinter: any die clears it, and a die is locked next turn). That zone&rsquo;s hand does half (round down); the other zone plays in full. One zone a turn.</p>
+        <p class="muted"><b>What hits your dice.</b> Weak: hits less (Weak 1–2 −1, 3–4 −2, 5–6 −3; it adds up and drops 1 a turn). Clumsy: block 1 less. Frozen: 1 re-roll fewer this turn. Mute: your zones put no Burn, Chill or Weak on the foe. Hex, Cobweb, Dice Thief, Sticky, Doubles: a die is <b>locked</b> (rolled, never re-rolled, still placed). You always have 10 dice. A Straight goes through Guard; every other hand hits the foe&rsquo;s block first.</p>
+        <p class="muted"><b>Magician artifacts.</b> Worn Chip (the Magician&rsquo;s own): 1 more re-roll each turn. Felt Glove: High Card and Pair deal 2 more. Silk Scarf: Zone A also blocks 2. <b>Encore</b> (rare: it shows where Worn Chip did, once you hold it): Five of a Kind works twice a fight (the 2nd heals nothing). Brace, Pebble Pouch and Early Die do nothing for it. No notches. Its pact is <b>Heavy Wager</b>.</p>
+        <p class="muted"><b>Quest: Full Deck</b> (on from the start of every Magician run): score each of the 9 hands at least once. The Hands lookup ticks each one. Reward, <b>Showman</b>, for the rest of the run: the first time each hand is played in a fight, it also gets one bonus (the same on a restart): deal +1, block +1, heal 1, move one of your statuses to the foe (with none: immune to the next status this fight), or a Magic die next turn.</p>
         </section>
         <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
         <p class="muted"><b>Foes can hurt you in other ways.</b> The red box says so (“Bite 3 × 2 + Weak 2”). <b>Weak</b>: each hit you deal is less (Weak 1–2 −1, 3–4 −2, 5–6 −3); it adds up, 6 at most, and drops 1 after each of your turns. <b>Clumsy</b>: each card blocks 1 less. <b>Frozen</b>: next turn one card is frozen and takes no die. The number is how many of your turns it lasts; it shows next to your health. <b>Mute</b> (new runs from v1.26.0, a dashed chip): for one turn the Warrior gets and uses no Fury, the Archer cannot Aim (a die aimed last turn is kept), the Mage’s well gives half mana (round up: a 1 still gives 1), and the Guardian gets and spends no Grudge. Some foes on floors 2 and 3 can Mute you, and so can every elite’s first hit.</p>
