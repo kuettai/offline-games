@@ -23,6 +23,7 @@
     if (!S) return;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ }
     recSync();
+    seenSync(S);   // v1.80.0 the Library's '?' rows
   }
   // ---- Record stats (v1.27.0, games/dice/dice-stats.js): off by default; only reads the run ----
   var DS = window.DiceStats, REC = DS ? DS.load(localStorage) : null;
@@ -105,7 +106,7 @@
   // ---- clock: play time, not paused, page visible ----
   function tick() {
     var now = Date.now();
-    if (S && live() && !T && !S.paused && !document.hidden && dd.dataset.screen !== 'cover' && dd.dataset.screen !== 'stats') S.elapsed += Math.min(now - lastTick, 5000);
+    if (S && live() && !T && !S.paused && !document.hidden && dd.dataset.screen !== 'cover' && dd.dataset.screen !== 'stats' && dd.dataset.screen !== 'lib') S.elapsed += Math.min(now - lastTick, 5000);
     lastTick = now;
   }
   function startClock() { lastTick = Date.now(); if (!clock) clock = setInterval(function () { tick(); }, 1000); }
@@ -254,7 +255,7 @@
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
     $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift' || id === 'event');
-    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree');   // v1.35.0: the Hero tree from the cover with a paused run
+    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree' && id !== 'lib');   // v1.35.0: the Hero tree from the cover with a paused run
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
     if (paused) {
@@ -273,6 +274,8 @@
     // v1.77.0: a save's Shift Step / Sudden Grove card moved to the belt (D.beltFix): say so once.
     if (s && s.beltConv && !T) { delete s.beltConv; save(); toast((s.belt || []).map(function (b) { return D.card(b, s).name; }).join(' and ') + ': a belt item now. Tap it in a fight, once a fight. Its card slot is free.'); }
     renderRec();
+    if (libOpen && !T) { renderLib(); show('lib'); return; }   // v1.80.0
+    libOpen = false;
     if (statsOpen && !T && !(S && S.phase === 'fight')) { renderStats(); show('stats'); return; }
     statsOpen = false;
     if (!s) { renderCover(); show('cover'); return; }
@@ -2492,6 +2495,34 @@
   }
   function openStats() { if (!REC) return; statsFrom = dd.dataset.screen; statsOpen = true; sxMsg(''); render(); window.scrollTo(0, 0); }
   function closeStats() { statsOpen = false; if (statsFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } $('stats-open').focus(); }
+  // ---- v1.80.0 Library (dice-lib.js): every entry built from the game's tables; '?' for what you have not met ----
+  // seen (cards and artifacts offered or held, gifts, foes fought, foe dice) and Show all live in the meta save.
+  var DL = window.DiceLib, libOpen = false, libFrom = '', libBtn = null, libTab = 'basics', libSeen = null;
+  function seenGet() { if (!libSeen) libSeen = DL.cleanSeen(metaRead().seen); return libSeen; }
+  function seenPut() { var st = metaRead(); st.seen = libSeen; metaWrite(st); }
+  function seenSync(s) { if (DL && s && s !== T && DL.mark(seenGet(), s)) seenPut(); }
+  function openLib(btn) { if (!DL) return; libFrom = dd.dataset.screen; libBtn = btn; libOpen = true; render(); window.scrollTo(0, 0); $('lib-q').focus(); }
+  function closeLib() { libOpen = false; if (libFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } if (libBtn && libBtn.offsetParent) libBtn.focus(); }
+  function renderLib() {
+    var all = !!metaRead().libAll, q = $('lib-q').value;
+    var tabs = DL.build({ seen: seenGet(), all: all, clsOpen: clsOpen, wpOpen: wpOpen });
+    $('lib-tabs').innerHTML = DL.TABS.map(function (t) { var on = t[0] === libTab && !q.trim(); return '<button type="button" role="tab" class="btn" data-tab="' + t[0] + '" aria-selected="' + on + '" tabindex="' + (t[0] === libTab ? 0 : -1) + '">' + esc(t[1]) + '</button>'; }).join('');
+    var n = DL.render($('lib-body'), tabs, { tab: libTab, q: q, brief: brief });
+    $('lib-n').textContent = q.trim() ? n + (n === 1 ? ' match' : ' matches') : '';
+    $('lib-all').setAttribute('aria-pressed', String(all));
+  }
+  $('lib-open').addEventListener('click', function () { openLib(this); });
+  $('pz-lib').addEventListener('click', function () { openLib(this); });
+  $('lib-back').addEventListener('click', closeLib);
+  $('lib-q').addEventListener('input', renderLib);
+  $('lib-all').addEventListener('click', function () { var st = metaRead(); st.libAll = !st.libAll; if (!st.libAll) delete st.libAll; metaWrite(st); renderLib(); $('lib-all').focus(); });
+  $('lib-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; libTab = b.dataset.tab; $('lib-q').value = ''; renderLib(); $('lib-tabs').querySelector('[data-tab="' + libTab + '"]').focus(); });
+  $('lib-tabs').addEventListener('keydown', function (e) {   // arrow keys move along the tabs
+    var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    e.preventDefault(); var ids = DL.TABS.map(function (t) { return t[0]; }); libTab = ids[(ids.indexOf(libTab) + d + ids.length) % ids.length];
+    $('lib-q').value = ''; renderLib(); $('lib-tabs').querySelector('[data-tab="' + libTab + '"]').focus();
+  });
+  $('lib').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); if ($('lib-q').value) { $('lib-q').value = ''; renderLib(); } else closeLib(); } });
   // v1.29.0: the export also carries your Pips, hero tree and threat pick (a backup to read; Import adds runs only).
   function statsText() { var o = DS.exportObj(REC); o.meta = metaRead(); return JSON.stringify(o); }
   function statsName() { return 'pip-climb-stats' + (REC.player ? '-' + REC.player.replace(/[^\w-]+/g, '_').slice(0, 20) : '') + '-' + new Date().toISOString().slice(0, 10) + '.json'; }
@@ -2965,6 +2996,8 @@
   load();
   // v1.74.0: a save that owned an old class 'starts plain' box: write the refund once (Mt.clean added the Pips).
   (function () { var st = metaRead(), n = st.wupBack; if (!n) return; delete st.wupBack; metaWrite(st); setTimeout(function () { toast('Honed is a Common box now. ' + n + ' Pips back.'); }, 400); })();
+  // v1.80.0 Library: back-fill what was met from the saved run and the recorded runs (Record stats).
+  if (DL) { var nSeen = DL.mark(seenGet(), S) + DL.backfill(seenGet(), REC); if (nSeen) seenPut(); }
   recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit
   startClock();
   if (live()) {

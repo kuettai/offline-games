@@ -778,10 +778,29 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
+## Library (v1.80.0)
+
+The user: 'the How to play section is not helpful as we grow'. **Library** (`#lib`, `games/dice/dice-lib.js`): from the
+start screen (`#lib-open`, under How to play, which stays) and Pause (`#pz-lib`). Eight tabs: Basics, Classes (each
+class, its weapons / beasts / hands with -, base, Path A / Path B + and ++, kit, class artifact, quests; the Magician's
+hands), Cards (each gear card once, under its class or Shared, with type, + text, uses and pools; belt items; Herbs),
+Artifacts & Gifts (Tap to use: Sly Die, Flip Coin), Statuses (one line each and where they come from), Foes (per floor:
+health, elite health, moves; the foe dice), Pacts & Threats (up, down, fits, challenge; ranks and points), Tree (every
+box of the Common, class and weapon trees: cost, branch, needs, effect). `L.build` reads only the game's tables
+(`D.CLASSES`, `D.PATHS`, `D.CARDS` + pools, `D.ARTS`, `D.GIFTS`, `D.QUESTS`, `D.FOES`, `D.FDICE`, `M.PACTS`,
+`M.THREATS`, `M.treeNodes`), so nothing is a hand copy. Search (`#lib-q`) filters across tabs, a heading per tab.
+**Spoilers**: a class or weapon not open (the start screen's `clsOpen` / `wpOpen`; its trees too), or a card, artifact,
+gift, foe or foe die never met, is a grey '?' tile with no text and no search text. Met = offered or held (gear, belt,
+offers, artifacts, gifts held or offered) or fought (the foe and its foe dice), `L.mark` after each save; kept in the
+meta save as `seen` `{ c, a, g, f, d: { id: 1 } }` (`M.clean` keeps known ids). Back-filled at load from the saved run
+and the Record stats runs (deck, artifacts, offers, foes). **Show all** (`libAll` in the meta save) shows everything.
+Short text shortens each line. The clock stops while the Library is open. Tests: `tests/logic-library.test.js`, e2e
+section `lib` (390 and 320).
+
 ## Files
 
 ```
-games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), dice-meta.js (Pips, hero trees, threats), art.js (Rough.js sketches), dice-stats.js (Record stats: record, tables, export / import), dice-ui.js
+games/dice/             index.html, dice.css, dice.js (rules, maps, foes, gear, rewards, score), dice-meta.js (Pips, hero trees, threats), dice-lib.js (the Library), art.js (Rough.js sketches), dice-stats.js (Record stats: record, tables, export / import), dice-ui.js
 tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 js/run.js               shared run codes (letter + 5 digits, Daily yymmdd), seeded hash, share text, pasted results, the On this code table
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)

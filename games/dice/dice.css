@@ -1048,3 +1048,24 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .die .fminus { position: absolute; top: -9px; right: -7px; padding: 0 3px; font: 700 .65rem/1.3 var(--font); color: var(--card); background: var(--fg); border-radius: 3px; }   /* Hoarfrost took 1 off */
 .trayrow.has-fd { flex-wrap: wrap; }
 .trayrow > .fdwrap { flex: 1 0 100%; margin: 0 0 2px; }   /* v1.78.0: the On you strip rides in the sticky dice row */
+/* v1.80.0 Library (dice-lib.js): a light reference page; tabs wrap 4 a row, rows are cards, unmet rows are a grey '?'. */
+.lib-open { margin-top: 8px; }
+.dd.fighting .lib-open, .dd.over .lib-open, .dd[data-screen="lib"] .lib-open, .dd[data-screen="lib"] .howto, .dd[data-screen="lib"] .settings, .dd[data-screen="stats"] .lib-open { display: none; }
+#lib-q { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; padding: 0 10px; margin: 6px 0; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); }
+.lib-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.lib-tabs .btn { min-height: 44px; padding: 4px 2px; font-size: .78rem; line-height: 1.15; white-space: normal; justify-content: center; text-align: center; }
+.lib-tabs .btn[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.lib-bar { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
+.lib-bar .btn { min-height: 44px; }
+.lib-bar .btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.lb-t { font-family: var(--serif); font-size: 1.15rem; margin: 16px 0 0; border-bottom: 1px solid var(--fg); }
+.lb-h { font-family: var(--serif); font-size: 1rem; margin: 12px 0 4px; }
+.lb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lb-row { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.lb-row p { margin: 2px 0 0; }
+.lb-nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lb-nm .ic { width: 18px; height: 18px; flex: none; }
+.lb-tag { font-size: .72rem; padding: 0 5px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); white-space: nowrap; }
+.lb-qs { display: flex; flex-wrap: wrap; gap: 4px; }
+.lb-q { display: inline-grid; place-items: center; width: 34px; height: 34px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); font: 700 1rem/1 var(--serif); }
+#lib-back { margin-top: 14px; }

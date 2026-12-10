@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.79.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.80.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.80.0', date: '2026-12-10', items: [
+      'Pip Climb: a new Library. Open it from the start screen, under How to play, or from Pause.',
+      'Eight tabs: Basics, Classes, Cards, Artifacts & Gifts, Statuses, Foes, Pacts & Threats, Tree. Search looks in all of them.',
+      'What you have not met yet shows as a ?. Tap Show all to see everything.'
+    ] },
     { version: 'v1.79.0', date: '2026-12-10', items: [
       'Pip Climb: the start screen picture changes with your class and weapon. A bear for the Bear, a crossbow for the Crossbow, five d10 for the Magician.',
       'The line under it changes with the class too. Druid: Fill the Grove. Become the beast.'

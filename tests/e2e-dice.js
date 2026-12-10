@@ -65,10 +65,11 @@ const SECTIONS = [
   { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
   { id: 'foedice', t: 20, w: 1, tags: ['foedice', 'fight', 'magician', '320'] },
   { id: 'coverart', t: 8, w: 1, tags: ['cover', 'art', 'motion', '320'] },
+  { id: 'lib', t: 14, w: 1, tags: ['lib', 'howto', 'shorttext', 'stats', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
-const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'],
+const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'],
   'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
   'js/app.js': ['home', 'zoom'], 'css/common.css': ['home'] };
 const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
@@ -4064,6 +4065,102 @@ async function worker() {
   }
   });
 
+  sec('lib', async (SEC_W) => {
+  // ---- v1.80.0 the Library at 390 and 320: from the start screen and Pause, 8 tabs, search across tabs, '?' rows for what
+  // was not met (seen in the meta save, back-filled from the run), Show all (kept), Escape, Short text, fits ----
+  const LSHOTS = process.env.LIBSHOTS || SHOTS;
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (LSHOTS && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(LSHOTS, name + '-' + W + '.png') }); } };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')) || {});
+    const row = (key) => p.locator('#lib-body [data-key="' + key + '"]');
+    const qn = () => p.locator('#lib-body .lb-q').count();
+    const tab = async (id) => { await tapc('#lib-tabs [data-tab="' + id + '"]'); };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 0, pick: 0, cls: 'warrior', wpn: 'sword' }));
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 3, earned: 3, own: [], played: { warrior: true }, seen: { c: { hammer: 1, nope: 1 }, f: { rat: 1 } } })); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    // From the start screen: the button sits right under How to play.
+    check(await p.isVisible('#lib-open') && await p.evaluate(() => document.getElementById('howto').nextElementSibling.id) === 'lib-open', W + ' px start screen: Library under How to play');
+    await tapc('#lib-open'); await p.waitForSelector('#lib.on');
+    check(await p.locator('#lib-tabs [role="tab"]').count() === 8 && await p.getAttribute('#lib-tabs [data-tab="basics"]', 'aria-selected') === 'true', W + ' px 8 tabs, Basics first');
+    check(await p.locator('#lib-body .lb-row:not(.lb-q)').count() >= 20 && /Re-rolls/.test(await p.textContent('#lib-body')) && await p.evaluate(() => document.activeElement.id) === 'lib-q', W + ' px Basics rows; focus in the search box');
+    check(await sw() <= W, W + ' px Basics fits (' + await sw() + ')');
+    await shot('lib-basics');
+    // Classes: the Warrior and its open weapons; the Archer (a run won opens it) shows, the Mage is a '?'.
+    await tab('classes');
+    check(/Path A/.test(await row('w:sword').textContent()) && /\+\+:/.test(await row('w:sword').textContent()) && await row('k:archer').count() === 1, W + ' px Classes: Sword with paths, the Archer open');
+    check(await row('k:mage').evaluate((e) => e.classList.contains('lb-q') && e.textContent === '?' && /not met yet/.test(e.parentElement.textContent)) && await row('w:long').evaluate((e) => e.classList.contains('lb-q')), W + ' px Classes: Mage and Long Sword are ? rows');
+    // Cards: seen (Hammer) and kit cards have text; an unseen pool card is a '?'.
+    await tab('cards');
+    check(/Takes/.test(await row('c:hammer').textContent()) && /Takes/.test(await row('c:shield').textContent()) && await row('c:bomb').evaluate((e) => e.classList.contains('lb-q')), W + ' px Cards: Hammer and Shield shown, Bomb a ?');
+    check(await sw() <= W, W + ' px Cards fits');
+    await shot('lib-cards');
+    // Foes: the Bog Rat (fought) with health and moves; the slime a '?'.
+    await tab('foes');
+    check(/Health \d+/.test(await row('f:rat').textContent()) && /Moves, in order/.test(await row('f:rat').textContent()) && await row('f:slime').evaluate((e) => e.classList.contains('lb-q')), W + ' px Foes: Bog Rat shown, Slime a ?');
+    // Arrow keys move along the tabs.
+    await p.focus('#lib-tabs [data-tab="foes"]'); await p.keyboard.press('ArrowRight');
+    check(await p.getAttribute('#lib-tabs [data-tab="pacts"]', 'aria-selected') === 'true' && await p.evaluate(() => document.activeElement.dataset.tab) === 'pacts' && await row('p:p-glass').count() === 1, W + ' px ArrowRight: Pacts & Threats');
+    await tab('tree');
+    check(await row('n:tough1').count() === 1 && await row('n:a-aim').count() === 1 && await qn() > 0, W + ' px Tree: Common and Archer boxes, closed trees are ? rows');
+    // Search: across tabs, a heading per tab; '?' rows never match.
+    await p.fill('#lib-q', 'bite');
+    check(await row('f:rat').count() === 1 && await p.locator('#lib-body .lb-t').count() >= 1 && /match/.test(await p.textContent('#lib-n')) && !(await p.locator('#lib-body .lb-q').count()), W + ' px search "bite": the Bog Rat, ' + await p.textContent('#lib-n'));
+    await p.fill('#lib-q', 'fury');
+    const tabsHit = await p.$$eval('#lib-body .lb-sec', (s) => s.map((x) => x.dataset.tab).join(' '));
+    check(/classes/.test(tabsHit) && /status/.test(tabsHit), W + ' px search "fury" spans tabs: ' + tabsHit);
+    await p.fill('#lib-q', 'zzzz');
+    check(/Nothing matches/.test(await p.textContent('#lib-body')), W + ' px search: nothing matches');
+    await p.keyboard.press('Escape');
+    check(await p.inputValue('#lib-q') === '' && await p.isVisible('#lib.on'), W + ' px Escape clears the search first');
+    // Show all: no '?' rows, kept in the meta save and after a reload.
+    await tab('cards');
+    const q0 = await qn();
+    await tapc('#lib-all');
+    check(q0 > 0 && await qn() === 0 && await p.getAttribute('#lib-all', 'aria-pressed') === 'true' && (await meta()).libAll === true && /Takes/.test(await row('c:bomb').textContent()), W + ' px Show all: ' + q0 + ' ? rows gone, saved');
+    await p.reload(); await p.waitForSelector('#cover.on'); await tapc('#lib-open'); await tab('classes');
+    check(await qn() === 0 && /mana/i.test(await row('k:mage').textContent()), W + ' px Show all kept after a reload');
+    await tapc('#lib-all');
+    check(!(await meta()).libAll && await qn() > 0, W + ' px Show all off again');
+    // Short text: still every row, still fits.
+    await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '1')); await p.reload(); await p.waitForSelector('#cover.on'); await tapc('#lib-open'); await tab('classes');
+    check(await sw() <= W && (await row('w:sword').textContent()).length < 400 && await row('w:sword').locator('p').count() >= 4, W + ' px Short text: shorter lines, fits');
+    await p.evaluate(() => localStorage.removeItem('og.dice.short.v1'));
+    await p.keyboard.press('Escape');
+    check(await p.isVisible('#cover.on') && await p.evaluate(() => document.activeElement.id) === 'lib-open', W + ' px Escape: back to the start screen, focus on Library');
+    // A run: the start fight marks its foe and the gear as seen; Pause has Library, Back goes back to Pause.
+    await p.fill('#code-in', 'RS-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    const foe = await p.evaluate(() => window.__dice.get().fight.foe), m = await meta();
+    check(m.seen && m.seen.f[foe] === 1 && m.seen.f.rat === 1 && m.seen.c.sword === 1 && m.seen.c.cleaver === 1 && !('nope' in m.seen.c), W + ' px seen: the foe (' + foe + ') and the gear held');
+    await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    check(await p.isVisible('#pz-lib'), W + ' px Pause: Library');
+    await tapc('#pz-lib'); await p.waitForSelector('#lib.on');
+    await tab('foes');
+    check(await p.isHidden('#pause-ov') && /Health/.test(await row('f:' + foe).textContent()), W + ' px Library from Pause: the foe just met has its row');
+    const t0 = await p.evaluate(() => window.__dice.get().elapsed); await p.waitForTimeout(400);
+    check(await p.evaluate(() => window.__dice.get().elapsed) === t0, W + ' px the clock stays paused');
+    await tapc('#lib-back');
+    check(await p.isVisible('#pause-ov') && await p.evaluate(() => document.activeElement.id) === 'pz-lib', W + ' px Back: Pause again, focus on Library');
+    await tapc('#resume'); await p.waitForSelector('#fight.on');
+    check(await p.isHidden('#lib-open'), W + ' px no Library button in a fight');
+    // Back-fill: a recorded run (Record stats) marks its deck, artifacts and foes at load.
+    await p.evaluate(() => { localStorage.setItem('og.dice.rec.v1', JSON.stringify({ v: 1, on: false, player: '', cur: null, runs: [{ code: 'RS-1', deck: ['bomb+'], arts: ['sly'], picks: [{ f: 1, at: '1', o: ['net'] }], fx: [{ foe: 'golem', kind: 'boss' }] }] })); });
+    await p.reload(); await p.waitForTimeout(400);
+    const m2 = await meta();
+    check(m2.seen.c.bomb === 1 && m2.seen.c.net === 1 && m2.seen.a.sly === 1 && m2.seen.f.golem === 1, W + ' px back-fill from recorded runs: Bomb, Net, Sly Die, Stone Golem');
+    if (await p.isVisible('#resume')) { await tapc('#resume'); }
+    await tapc('#pause'); await tapc('#pz-lib'); await tab('arts');
+    check(/Tap to use/.test(await row('a:sly').textContent()) && await sw() <= W, W + ' px Sly Die: Tap to use');
+    await shot('lib-arts');
+    await cx.close();
+  }
+  });
   sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();

@@ -528,6 +528,13 @@
     st.own = st.own.filter(function (id, i, a) { var n = M.node(id); return !n.pick || !a.slice(0, i).some(function (x) { return M.node(x).pick === n.pick; }); });
     st.threats = M.cleanThreats(o.threats);
     if (o.ach && typeof o.ach === 'object') M.ACH.forEach(function (a) { var n = o.ach[a.id] | 0; if (n > 0) st.ach[a.id] = Math.min(a.need, n); });
+    // v1.80.0 the Library (dice-lib.js): what the player has met ({ c, a, g, f, d: { id: 1 } }) and Show all. Kept as is,
+    // only known ids (the Library checks them again).
+    if (o.seen && typeof o.seen === 'object') {
+      var T = { c: D.CARDS, a: D.ARTS, g: D.GIFTS, f: D.FOES, d: D.FDICE }; st.seen = {};
+      Object.keys(T).forEach(function (k) { var x = o.seen[k], y = st.seen[k] = {}; if (x && typeof x === 'object') for (var id in x) if (x[id] && T[k] && T[k].hasOwnProperty(id)) y[id] = 1; });
+    }
+    if (o.libAll) st.libAll = true;
     return st;
   };
   // The hero tree opens with a run won (any level, not Zen): lv is the page's level record ({ won }).

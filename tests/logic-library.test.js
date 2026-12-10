@@ -1,0 +1,83 @@
+// Pip Climb v1.80.0 Library (games/dice/dice-lib.js): every entry comes from the game's tables and has text, the counts
+// match the tables, unmet entries are '?' rows, and 'seen' is tracked and kept. Run: node --test tests/logic-library.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const D = require('../games/dice/dice.js');
+const M = require('../games/dice/dice-meta.js');
+const L = require('../games/dice/dice-lib.js');
+
+const OPEN = { clsOpen: () => true, wpOpen: () => true };
+const rows = (tabs, id) => tabs.find((t) => t.id === id).groups.flatMap((g) => g.rows);
+const keys = (tabs, id, pre) => rows(tabs, id).map((r) => r.key).filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length));
+const WEAPONS = D.CLASSES.flatMap((k) => k.weapons);
+
+test('Library: every entry renders text from the data, with Show all', () => {
+  const tabs = L.build({ seen: {}, all: true, ...OPEN });
+  assert.deepEqual(tabs.map((t) => t.id), L.TABS.map((t) => t[0]));
+  for (const t of tabs) {
+    assert.ok(t.groups.length, t.id + ' has groups');
+    for (const r of t.groups.flatMap((g) => g.rows)) {
+      assert.ok(!r.hid, r.key + ' shown with Show all');
+      assert.ok(r.name && r.lines.length && r.lines.every((l) => typeof l === 'string' && l.trim().length > 1), r.key + ' has a name and text');
+      assert.doesNotMatch(L.text(r), /undefined|nan\b|\[object|null/, r.key + ': ' + L.text(r).slice(0, 80));
+    }
+  }
+  const keyList = tabs.flatMap((t) => t.groups.flatMap((g) => g.rows.map((r) => r.key)));
+  assert.equal(new Set(keyList).size, keyList.length, 'keys are unique');
+});
+
+test('Library: counts match the tables', () => {
+  const tabs = L.build({ seen: {}, all: true, ...OPEN });
+  assert.deepEqual(keys(tabs, 'classes', 'k:').filter((k) => k !== 'hands').sort(), D.CLASSES.map((k) => k.id).sort());
+  assert.deepEqual(keys(tabs, 'classes', 'w:').sort(), WEAPONS.map((w) => w.id).sort());
+  WEAPONS.forEach((w) => { const r = rows(tabs, 'classes').find((x) => x.key === 'w:' + w.id); ['A', 'B'].forEach((p) => assert.ok(r.lines.some((l) => l.startsWith('Path ' + p + ', ' + D.PATHS[w.id][p].name)), w.id + ' path ' + p)); assert.match(r.lines[0], /^\u2212: /); });
+  const nonWeapon = Object.keys(D.CARDS).filter((id) => !WEAPONS.some((w) => w.id === id));
+  assert.deepEqual(keys(tabs, 'cards', 'c:').sort(), nonWeapon.sort(), 'every gear card, belt item and Herbs once');
+  assert.deepEqual(keys(tabs, 'arts', 'a:').sort(), Object.keys(D.ARTS).sort());
+  assert.deepEqual(keys(tabs, 'arts', 'g:'), D.GIFT_IDS);
+  assert.ok(rows(tabs, 'arts').find((r) => r.key === 'a:sly').tags.includes('Tap to use') && rows(tabs, 'arts').find((r) => r.key === 'g:flip').tags.includes('Tap to use'));
+  assert.deepEqual(keys(tabs, 'foes', 'f:').sort(), Object.keys(D.FOES).filter((id) => id !== 'dummy').sort());
+  assert.deepEqual(keys(tabs, 'foes', 'd:'), D.FD_IDS);
+  assert.deepEqual(keys(tabs, 'pacts', 'p:'), M.PACTS.map((x) => x.id));
+  assert.deepEqual(keys(tabs, 'pacts', 't:'), M.THREATS.map((x) => x.id));
+  const nodes = M.TREES.filter((t) => t !== 'pact').concat(M.WEAPON_IDS).flatMap((t) => M.treeNodes(t).map((n) => n.id));
+  assert.deepEqual(keys(tabs, 'tree', 'n:'), nodes);
+  const st = rows(tabs, 'status').map((r) => r.name).join(' ');
+  for (const n of ['Burn', 'Chill', 'Weak', 'Clumsy', 'Mute', 'Hex', 'Fury', 'Grudge', 'Aura', 'Mana', 'Shock', 'Grove', 'Boost']) assert.match(st, new RegExp(n), n);
+  assert.ok(rows(tabs, 'status').every((r) => r.lines.some((l) => l.startsWith('From: '))), 'each status says where it comes from');
+  const quests = rows(tabs, 'classes').filter((r) => r.key.startsWith('k:')).flatMap((r) => r.lines).filter((l) => l.startsWith('Quest: '));
+  assert.equal(quests.length, D.QUESTS.length, 'every quest under its class');
+});
+
+test('Library: unmet entries are ? rows; seen and open entries show', () => {
+  const ctx = { seen: { c: { hammer: 1 }, a: { drum: 1 }, f: { rat: 1 }, d: { ves: 1 } }, all: false, clsOpen: (k) => k.id === 'warrior', wpOpen: (w) => w.id === 'sword' };
+  const tabs = L.build(ctx), get = (tab, key) => rows(tabs, tab).find((r) => r.key === key);
+  assert.ok(!get('classes', 'w:sword').hid && get('classes', 'w:long').hid && get('classes', 'k:mage').hid);
+  assert.match(get('classes', 'k:warrior').lines.join(' '), /Battle Drum/, 'a seen class artifact has its name');
+  assert.ok(!get('cards', 'c:hammer').hid && !get('cards', 'c:shield').hid && get('cards', 'c:bomb').hid && get('cards', 'c:fan').hid, 'kit shown, Fire Sword kit hidden');
+  assert.ok(!get('arts', 'a:drum').hid && get('arts', 'a:sly').hid && get('arts', 'g:flip').hid);
+  assert.ok(!get('foes', 'f:rat').hid && get('foes', 'f:slime').hid && !get('foes', 'd:ves').hid && get('foes', 'd:frost').hid);
+  assert.ok(!get('tree', 'n:tough1').hid && get('tree', 'n:' + M.treeNodes('mage')[0].id).hid && get('tree', 'n:' + M.treeNodes('long')[0].id).hid);
+  assert.equal(L.text(get('cards', 'c:bomb')), '', 'a ? row has no text to search');
+});
+
+test('Library: seen tracking (mark, back-fill, the meta save)', () => {
+  const seen = L.cleanSeen({ c: { hammer: 1, nope: 1 }, x: { a: 1 } });
+  assert.deepEqual(seen, { c: { hammer: 1 }, a: {}, g: {}, f: {}, d: {} });
+  const s = D.newRun('RSN-48213');
+  s.offer = [{ t: 'gear', id: 'bomb' }, { t: 'art', id: 'sly' }, { t: 'hone', id: 'pair' }]; s.arts = ['drum']; s.giftOffer = ['flip']; s.gifts = ['cloak'];
+  s.fight = { foe: 'moth', fd: [{ id: 'ves', v: 2, c: 4 }] };
+  const n = L.mark(seen, s);
+  assert.ok(n >= 9 && seen.c.sword && seen.c.torch && seen.c.bomb && seen.a.sly && seen.a.drum && seen.g.flip && seen.g.cloak && seen.f.moth && seen.d.ves);
+  assert.ok(!seen.c.pair, 'a Magician hone is not a card');
+  assert.equal(L.mark(seen, s), 0, 'nothing new the second time');
+  s.fight = { foe: 'dummy' }; assert.equal(L.mark(seen, s), 0, 'the practice dummy is not a foe');
+  const b = L.backfill(seen, { runs: [{ deck: ['net+', 'hammer'], arts: ['prism'], picks: [{ o: ['spear', 'gear:whet+', 'nope'] }], fx: [{ foe: 'golem' }, { foe: 'dummy' }] }] });
+  assert.ok(b >= 4 && seen.c.net && seen.a.prism && seen.c.spear && seen.f.golem && !seen.f.dummy);
+  assert.equal(L.backfill(seen, null), 0);
+  const st = M.clean({ pips: 1, own: [], seen: { c: { hammer: 1, nope: 1 }, f: { rat: 1 }, z: 1 }, libAll: 1 });
+  assert.deepEqual(st.seen, { c: { hammer: 1 }, a: {}, g: {}, f: { rat: 1 }, d: {} });
+  assert.equal(st.libAll, true);
+  assert.deepEqual(M.clean(JSON.parse(JSON.stringify(st))).seen, st.seen, 'kept through a save');
+  assert.ok(!('seen' in M.clean({ pips: 1 })) && !('libAll' in M.clean({ pips: 1 })), 'an old save has neither');
+});

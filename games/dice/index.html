@@ -520,6 +520,17 @@
       <button class="btn wide primary" id="sx-back" type="button">Back</button>
     </section>
 
+    <!-- v1.80.0 Library (dice-lib.js): every entry from the game's tables; what you have not met is a '?'. -->
+    <section class="screen" id="lib" aria-labelledby="lib-h">
+      <h2 class="rule-h"><span id="lib-h">Library</span> <small>everything in the game</small></h2>
+      <label class="sr-only" for="lib-q">Search the Library</label>
+      <input type="search" id="lib-q" placeholder="Search all tabs" autocomplete="off" spellcheck="false">
+      <div class="lib-tabs" id="lib-tabs" role="tablist" aria-label="Library tabs"></div>
+      <div class="lib-bar"><button class="btn" type="button" id="lib-all" aria-pressed="false">Show all</button><span class="note" id="lib-n" role="status" aria-live="polite"></span></div>
+      <div id="lib-body" role="tabpanel" aria-labelledby="lib-h" tabindex="-1"></div>
+      <button class="btn wide primary" id="lib-back" type="button">Back</button>
+    </section>
+
     <!-- Pause: hides the screen under it. -->
     <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
       <h2 id="pause-title">Paused</h2>
@@ -535,6 +546,7 @@
       </div>
       <p class="note" id="pz-rnote" hidden></p>
       <button id="pz-perks" class="btn" type="button" aria-haspopup="dialog" hidden>Your perks</button>
+      <button id="pz-lib" class="btn" type="button">Library</button>
       <button id="pz-short" class="btn" type="button" aria-pressed="false">Short text</button>
       <!-- v1.68.0 fight effects speed (dice-fx.js) -->
       <div class="pz-speed" id="pz-speed" role="group" aria-label="Fight speed"><span>Fight speed</span><button class="btn" type="button" data-speed="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-speed="fast" aria-pressed="false">Fast</button><button class="btn" type="button" data-speed="off" aria-pressed="false">Off</button></div>
@@ -912,6 +924,7 @@
         <button class="btn" id="practice" type="button">Practice fight</button>
       </div>
     </details>
+    <button class="btn wide ghost lib-open" id="lib-open" type="button"><span>Library</span> <span class="sub">every class, card, foe and box</span></button>
     <div class="settings">
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a hit, a win and a new best (all games)">Effects</button>
       <button class="btn" type="button" id="rec-toggle" aria-pressed="false" title="Keep what you are offered and pick, on this phone only">Record stats</button>
@@ -930,6 +943,7 @@
   <script src="../../js/changelog.js"></script>
   <script src="dice-stats.js"></script>
   <script src="dice-meta.js"></script>
+  <script src="dice-lib.js"></script>
   <script src="dice-fx.js"></script>
   <script src="dice-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

@@ -1,0 +1,294 @@
+// Pip Climb Library (v1.80.0): every class, weapon, card, artifact, gift, status, foe, foe die, pact, threat and
+// hero tree box, built from the game's own tables (dice.js, dice-meta.js) so it never goes stale. UI only: it reads
+// the rules, never changes them. Spoilers: what the player has not met yet (a class or weapon not opened, a card,
+// artifact, gift or foe die never offered or held, a foe never fought) is a '?' row with no text, until Show all.
+// 'seen' lives in the meta save (og.dice.meta.v1: seen, libAll; dice-meta.js M.clean keeps them).
+// L.build(ctx) is pure (tests/logic-library.test.js); L.render draws it into #lib (dice-ui.js wires it).
+(function (root) {
+  'use strict';
+  var D = root.Dice || (typeof require === 'function' ? require('./dice.js') : null);
+  var M = root.DiceMeta || (typeof require === 'function' ? require('./dice-meta.js') : null);
+  var L = {};
+  L.TABS = [['basics', 'Basics'], ['classes', 'Classes'], ['cards', 'Cards'], ['arts', 'Artifacts & Gifts'], ['status', 'Statuses'],
+    ['foes', 'Foes'], ['pacts', 'Pacts & Threats'], ['tree', 'Tree']];
+  // seen kinds: c cards (gear, belt items), a artifacts, g gifts, f foes, d foe dice.
+  var KIND = { c: function () { return D.CARDS; }, a: function () { return D.ARTS; }, g: function () { return D.GIFTS; }, f: function () { return D.FOES; }, d: function () { return D.FDICE; } };
+  L.cleanSeen = function (o) {
+    var out = {};
+    Object.keys(KIND).forEach(function (k) {
+      out[k] = {}; var t = KIND[k](), src = o && typeof o === 'object' && o[k];
+      if (src && typeof src === 'object') for (var id in src) if (src[id] && Object.prototype.hasOwnProperty.call(t, id)) out[k][id] = 1;
+    });
+    return out;
+  };
+  function add(seen, k, id) { if (!id || seen[k][id] || !Object.prototype.hasOwnProperty.call(KIND[k](), id)) return 0; seen[k][id] = 1; return 1; }
+  // What run s shows the player now: gear and belt held, the offer on screen, artifacts, gifts (held and offered), the foe and its dice.
+  L.mark = function (seen, s) {
+    if (!s) return 0;
+    var n = 0, f = s.fight;
+    (s.gear || []).forEach(function (g) { n += add(seen, 'c', g && g.id); });
+    (s.belt || []).forEach(function (b) { n += add(seen, 'c', b && b.id); });
+    (s.offer || []).forEach(function (o) { if (!o) return; n += o.t === 'art' ? add(seen, 'a', o.id) : o.t === 'hone' ? 0 : add(seen, 'c', o.id); });
+    (s.arts || []).forEach(function (id) { n += add(seen, 'a', id); });
+    (s.gifts || []).concat(s.giftOffer || []).forEach(function (id) { n += add(seen, 'g', id); });
+    if (f && f.foe !== 'dummy') { n += add(seen, 'f', f.foe); (f.fd || []).forEach(function (x) { n += add(seen, 'd', x && x.id); }); }
+    return n;
+  };
+  // Back-fill from Record stats runs (deck 'id+', arts, picks offered 'gear:id+' style strings, foes fought).
+  L.backfill = function (seen, rec) {
+    var n = 0, bare = function (x) { return String(x || '').replace(/^\w+:/, '').replace(/\+*$/, ''); };
+    ((rec && rec.runs) || []).forEach(function (r) {
+      (r.deck || []).forEach(function (x) { n += add(seen, 'c', bare(x)); });
+      (r.arts || []).forEach(function (x) { n += add(seen, 'a', x); });
+      (r.picks || []).forEach(function (p) { (p.o || []).forEach(function (x) { var id = bare(x); n += add(seen, 'c', id) || add(seen, 'a', id); }); });
+      (r.fx || []).forEach(function (x) { if (x.foe !== 'dummy') n += add(seen, 'f', x.foe); });
+    });
+    return n;
+  };
+
+  // ---- text helpers (the glossary's, tools/dice-glossary.js) ----
+  var C = D.CARDS;
+  function opens(n, by) { return n < 0 ? 'Open from the start' : (n === 0 ? 'Opens: win a run' : 'Opens: win level ' + n) + (by ? ' as the ' + by : ''); }
+  function uses(c) {
+    var t = [];
+    if (c.once) t.push('once a fight');
+    if (c.spell) { t.push(c.per === 1 ? 'tap to cast, once a turn' : c.per < 99 ? 'tap to cast, ' + c.per + '\u00d7 a turn' : 'tap to cast'); return t.join(', '); }
+    if (c.well) return 'any number of dice a turn';
+    if (c.many) t.push('1 to ' + c.per + ' dice');
+    else if (c.per > 1) t.push(c.per + '\u00d7 a turn');
+    if (c.two) t.push('1 or 2 dice');
+    if (c.duo) t.push('2 dice: ' + D.duoWords(c.duo));
+    if (c.cool) t.push('rests ' + c.rest + (c.rest === 1 ? ' turn' : ' turns'));
+    return t.join(', ');
+  }
+  function cardLine(g) { var k = D.costText(g); return (k ? 'Takes ' + k + ': ' : '') + D.cardText(g); }
+  function types(id) { return D.cardTypes({ id: id }).map(function (x) { return D.TYPES[x].name; }); }
+  var WEAPON = {};
+  D.CLASSES.forEach(function (k) { k.weapons.forEach(function (w) { WEAPON[w.id] = w; }); });
+  var hid = function (key) { return { key: key, hid: true }; };
+
+  // ctx: { seen, all, clsOpen(k), wpOpen(w) }. Returns [{ id, name, groups: [{ h, note, rows: [{ key, name, icon, tags, lines } | { key, hid }] }] }].
+  L.build = function (ctx) {
+    var seen = L.cleanSeen(ctx.seen), all = !!ctx.all;
+    var kOpen = function (k) { return all || ctx.clsOpen(k); }, wOpen = function (w) { return all || ctx.wpOpen(w); };
+    var met = function (k, id) { return all || !!seen[k][id]; };
+    var tabs = {};
+    L.TABS.forEach(function (t) { tabs[t[0]] = { id: t[0], name: t[1], groups: [] }; });
+    function group(tab, h, note) { var g = { h: h, note: note || '', rows: [] }; tabs[tab].groups.push(g); return g; }
+
+    // 1. Basics
+    var b = group('basics', 'A turn');
+    var lv0 = D.LEVELS[0];
+    [['Roll', 'Each turn you roll your dice: ' + D.START_DICE + ' at the start, ' + D.MAX_DICE + ' at most.'],
+      ['Put dice on cards', 'Drag a die onto a card, or tap the die, then the card. The box on a card says which dice fit: any, 1\u20133, 2+, odd, even.'],
+      ['The red box', 'It shows the foe\u2019s next move. Block the hit, or win first.'],
+      ['Block', 'Block soaks up the foe\u2019s hits this turn. Then it is gone.'],
+      ['End turn', 'Dice you did not use are lost. The foe moves. Then you roll again.'],
+      ['Re-rolls', 'Tap Re-roll, pick the dice to roll again, then Roll. Normal: ' + lv0.rr + ' a fight, ' + D.MAX_REROLLS + ' at most.'],
+      ['Dice', 'A d6 shows 1\u20136. The Small Die is a d4 (1\u20134). The Mage rolls d4s, the Magician d10s.']
+    ].forEach(function (r) { b.rows.push({ key: 'b:' + r[0], name: r[0], lines: [r[1]] }); });
+    b = group('basics', 'After a battle');
+    [['Rewards', 'A battle won: gold, +' + D.WIN_HP + ' max health, maybe a key, and one pick. Skip it: take gold.'],
+      ['Healing', 'A fight heals nothing. An elite heals ' + D.ELITE_HEAL[0] + ' (level 3+: ' + D.ELITE_HEAL[1] + '). A boss heals you to ' + Math.round(D.BOSS_HEAL[0] * 100) + '% (level 3+: ' + Math.round(D.BOSS_HEAL[1] * 100) + '%).'],
+      ['Herbs', 'A potion, not a card: heals ' + D.HERB.heal + ', ' + D.HERB.uses + ' uses a floor. Herbs+: ' + D.HERB.up + ' uses.'],
+      ['Gold', 'Spend it at camps. Gold left at the end gives Pips.']
+    ].forEach(function (r) { b.rows.push({ key: 'b:' + r[0], name: r[0], lines: [r[1]] }); });
+    b = group('basics', 'The map');
+    [['Floors', D.FLOORS + ' floors. Each has its own map, made by the code. Every way up is 6 rooms.'],
+      ['Fight', 'A foe. Win for a reward.'],
+      ['Elite', 'A skull: a tougher foe, more gold, rare gear.'],
+      ['Chest', 'Needs a key. Gives a pick.'],
+      ['Camp', 'Sleep to heal ' + Math.round(D.CAMP_HEAL[0] * 100) + '% (level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%), or pay ' + D.UP_COST + ' gold to upgrade a card. No gold: train for +' + D.TRAIN_HP + ' max health.'],
+      ['Event', 'A ? room: a short scene and 2 or 3 choices, no fight.'],
+      ['Boss', 'The top room. It lets you in after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3.']
+    ].forEach(function (r) { b.rows.push({ key: 'b:' + r[0], name: r[0], lines: [r[1]] }); });
+    b = group('basics', 'Pips and levels');
+    b.rows.push({ key: 'b:Pips', name: 'Pips', lines: ['Every run, win or lose: ' + M.EARN.fight + ' a fight, ' + M.EARN.elite + ' an elite, ' + M.EARN.boss + ' a boss, ' + M.EARN.win + ' a run won. Higher levels give more. Spend them in the hero tree.'] });
+    D.LEVELS.forEach(function (l) { b.rows.push({ key: 'b:lv' + l.n, name: l.name, lines: [l.rule, 'Re-rolls: ' + l.rr + ' a fight.'] }); });
+
+    // 2. Classes (and 8. Tree's class tabs share the gate)
+    D.CLASSES.forEach(function (k) {
+      var g = group('classes', k.name);
+      if (!kOpen(k)) { g.h = '?'; g.rows.push(hid('k:' + k.id)); return; }
+      var art = Object.keys(D.ARTS).filter(function (a) { return D.ARTS[a].cls === k.id; })[0];
+      var kit = k.kit.length ? k.kit : [];
+      var ql = D.QUESTS.filter(function (q) { var n = q.needs; return n.cls ? n.cls.indexOf(k.id) >= 0 : kit.indexOf(n.gear) >= 0 || k.weapons.some(function (w) { return (w.kit || []).indexOf(n.gear) >= 0; }); });
+      var lines = [k.rule];
+      if (kit.length) lines.push('Kit: ' + kit.map(function (id) { return C[id].name; }).join(', ') + '.');
+      if (art) lines.push('Class artifact: ' + (met('a', art) ? D.ARTS[art].name + '. ' + D.ARTS[art].text : '?'));
+      ql.forEach(function (q) { lines.push('Quest: ' + q.name + '. ' + q.goal); });
+      if (k.id !== 'warrior') lines.push(k.open < 0 ? 'Open from the start.' : opens(k.open, k.openCls ? D.cls(k.openCls).name : '') + '.');
+      g.rows.push({ key: 'k:' + k.id, name: k.name, icon: 'cls-' + k.id, tags: ['Class'], lines: lines });
+      k.weapons.forEach(function (w) {
+        if (!wOpen(w)) { g.rows.push(hid('w:' + w.id)); return; }
+        var l = ['\u2212: ' + cardLine({ id: w.id, up: false, dn: true }) + ' (' + D.minusText(w.id) + ')', 'Base: ' + cardLine({ id: w.id })];
+        ['A', 'B'].forEach(function (p) {
+          var P = D.PATHS[w.id] && D.PATHS[w.id][p]; if (!P) return;
+          var tx = function (up) { return D.cardText({ id: w.id, up: up, path: p }).slice(P.name.length + 2); };
+          l.push('Path ' + p + ', ' + P.name + ' (' + M.branchName(w.id, p) + '). +: ' + tx(true) + '. ++: ' + tx(2) + '.');
+        });
+        if (w.kit) l.push('Kit: ' + w.kit.map(function (id) { return C[id].name; }).join(', ') + '.');
+        l.push(opens(w.open, w.cls !== 'warrior' ? k.name : '') + '.');
+        g.rows.push({ key: 'w:' + w.id, name: w.name, icon: C[w.id] && C[w.id].icon, tags: [k.id === 'druid' ? 'Beast' : k.id === 'magician' ? 'Hands' : 'Weapon', 'Code ' + w.ch], lines: l });
+      });
+      if (k.hands) g.rows.push({ key: 'k:hands', name: 'Poker hands', tags: ['Magician'], lines: D.handRules().map(function (r) { return r[0] + ': ' + r[1]; }) });
+    });
+
+    // 3. Cards: each gear card once, under its class; the pools it is in as tags. Belt items on their own.
+    var POOLS = [['Warrior', 'POOL', 'RARE', 'warrior'], ['Fire Sword', 'FPOOL', null, 'warrior'], ['Archer', 'APOOL', 'ARARE', 'archer'], ['Mage', 'MPOOL', 'MRARE', 'mage'],
+      ['Guardian', 'GPOOL', 'GRARE', 'guardian'], ['Druid', 'DPOOL', 'DRARE', 'druid']];
+    var kitOf = {}, kitW = {}, pools = {};
+    D.CLASSES.forEach(function (k) {
+      k.kit.forEach(function (id) { kitOf[id] = kitOf[id] || k; });
+      k.weapons.forEach(function (w) { (w.kit || []).forEach(function (id) { if (!kitOf[id]) { kitOf[id] = k; kitW[id] = w; } }); });
+    });
+    POOLS.forEach(function (p) {
+      (D[p[1]] || []).forEach(function (id) { (pools[id] = pools[id] || []).push(p[0]); });
+      if (p[2]) (D[p[2]] || []).forEach(function (id) { (pools[id] = pools[id] || []).push(p[0] + ' rare'); });
+    });
+    var isItem = function (id) { return D.BELT.indexOf(id) >= 0; };
+    var cardIds = Object.keys(C).filter(function (id) { return !WEAPON[id] && id !== 'herbs' && !isItem(id) && (kitOf[id] || pools[id]); });
+    var cg = {};
+    function cardRow(id) {
+      var c = C[id], t = types(id), l = [cardLine({ id: id })];
+      if (!c.quest && !c.item) { var u = cardLine({ id: id, up: true }); if (u !== l[0]) l.push('+: ' + u); }
+      var us = uses(D.card({ id: id })); if (us) l.push('Use: ' + us + '.');
+      var tags = t.concat(kitOf[id] ? [kitOf[id].name + ' kit'] : []).concat(pools[id] || []);
+      return { key: 'c:' + id, name: c.name, icon: c.icon, tags: tags, lines: l };
+    }
+    // A kit card shows once its class (or its weapon: the Fire Sword's Ember Fan) is open; the rest once seen.
+    function cardMet(id) { return met('c', id) || (kitW[id] ? wOpen(kitW[id]) : kitOf[id] ? kOpen(kitOf[id]) : false); }
+    cardIds.forEach(function (id) {
+      var who = {};
+      (pools[id] || []).forEach(function (p) { who[p.replace(/ rare$/, '').replace('Fire Sword', 'Warrior')] = 1; });
+      var ks = Object.keys(who), home = kitOf[id] ? kitOf[id].name : ks.length >= 3 ? 'Shared' : ks[0];
+      var g = cg[home] || (cg[home] = group('cards', home === 'Shared' ? 'Shared (in most pools)' : home));
+      g.rows.push(cardMet(id) ? cardRow(id) : hid('c:' + id));
+    });
+    var bg = group('cards', 'Belt items', 'No gear slot, no die: tap once a fight.');
+    D.BELT.forEach(function (id) { bg.rows.push(met('c', id) ? cardRow(id) : hid('c:' + id)); });
+    var kg = group('cards', 'Herbs');
+    kg.rows.push({ key: 'c:herbs', name: C.herbs.name, icon: C.herbs.icon, tags: ['Potion'], lines: ['Heals ' + D.HERB.heal + ', ' + D.HERB.uses + ' uses a floor. Herbs+: ' + D.HERB.up + ' uses. Tap the leaf on the map or in a fight.'] });
+
+    // 4. Artifacts and gifts. Tap to use: the kit row's use-now buttons (dice-ui.js useRow: Sly Die, Flip Coin).
+    var TAP = { sly: 1, flip: 1 };
+    var ag = group('arts', 'Artifacts', 'No gear slot. Hold ' + D.MAX_ARTS + ' at most. From elites, bosses and keyed chests.');
+    D.ART_IDS.concat(Object.keys(D.ARTS).filter(function (id) { return D.ART_IDS.indexOf(id) < 0; })).forEach(function (id) {
+      var a = D.ARTS[id], who = a.cls || (a.archer ? 'archer' : a.mage ? 'mage' : a.guardian ? 'guardian' : a.druid ? 'druid' : a.magician ? 'magician' : '');
+      if (!met('a', id)) { ag.rows.push(hid('a:' + id)); return; }
+      var tags = (TAP[id] ? ['Tap to use'] : []).concat(a.quest ? ['Quest'] : a.curse ? ['Curse'] : []).concat(who ? [D.cls(who).name + ' only'] : []).concat(a.cls ? ['Rare'] : []);
+      ag.rows.push({ key: 'a:' + id, name: a.name, icon: 'art-' + id, tags: tags, lines: [a.text] });
+    });
+    var gg = group('arts', 'Trail Gifts', 'From the Trail Map box: floors 2 and 3 start with a pick of 3. Each lasts the run.');
+    D.GIFT_IDS.forEach(function (id) {
+      var x = D.GIFTS[id];
+      if (!met('g', id)) { gg.rows.push(hid('g:' + id)); return; }
+      gg.rows.push({ key: 'g:' + id, name: x.name, icon: x.icon, tags: (TAP[id] ? ['Tap to use'] : []).concat([x.kind.charAt(0).toUpperCase() + x.kind.slice(1)]),
+        lines: [x.up + (x.up5 ? ' Level 5: ' + x.up5 : '')].concat(x.down ? ['But: ' + x.down] : []) });
+    });
+
+    // 5. Statuses: the names and caps from the tables; one line each and where they come from.
+    var sg = group('status', 'On you');
+    var G = D.cls('guardian');
+    Object.keys(D.STATUS).forEach(function (k) { sg.rows.push({ key: 's:' + k, name: D.STATUS[k].name, icon: k, lines: [D.STATUS[k].text, 'From: foe moves (level 2+' + (k === 'mute' ? '; rules 3 and every elite\u2019s first hit' : '') + ').'] }); });
+    [['hex', 'Hex', 'You roll one die less next turn.', 'Foe Hex moves.'],
+      ['up', 'Fury', 'Each foe hit gives +1, up to ' + D.FURY_MAX + '. Your next attack deals that much more.', 'The Warrior.'],
+      ['grudge', 'Grudge', '+1 for each foe hit, +2 past your block, ' + G.grudgeMax + ' at most. Some cards spend it.', 'The Guardian.'],
+      ['thorn', 'Thorns', 'Each foe hit costs the foe your Thorns. ' + G.thornsMax + ' at most; drop ' + G.thornsFade + ' a turn.', 'The Guardian.'],
+      ['mana', 'Mana', 'Dice in your well add their number. Stays between turns, ' + D.MANA_MAX + ' at most. Spells cost it.', 'The Mage.'],
+      ['aura', 'Aura', 'The Mage\u2019s block: stays between turns, ' + D.AURA_MAX + ' at most.', 'The Mage.'],
+      ['spark', 'Shock', 'Jolt and Arc add 1; Arc hits twice for it. Back to 0 at the end of your turn.', 'Mage spells.'],
+      ['grove', 'Grove', 'Up to ' + D.GROVE_DICE + ' dice a turn add their pips. At ' + D.GROVE_NEED + ' you transform. Then it rests ' + D.GROVE_REST + ' turns.', 'The Druid.'],
+      ['up', 'Boost', 'After a transform, each attack and block card gets your beast\u2019s boost, used the first time you use it.', 'The Druid\u2019s transform.']
+    ].forEach(function (r) { sg.rows.push({ key: 's:' + r[1], name: r[1], icon: r[0], lines: [r[2], 'From: ' + r[3]] }); });
+    sg = group('status', 'On the foe');
+    [['fire', 'Burn', 'Loses its burn at the end of your turn, then burn drops ' + D.BURN_FADE + '. ' + D.FIRE_MAX + ' at most.', 'Torch, fire cards and arrows.'],
+      ['chill', 'Chill', 'Each foe attack uses 1: it hits once fewer. ' + D.CHILL_MAX + ' at most.', 'Mage cold spells.'],
+      ['weak', 'Weak', 'Each of its hits deals 1 less. ' + D.WEAK_MAX + ' at most; drops 1 after each foe move.', 'Trap and Archer cards.'],
+      ['corrode', 'Corrode', 'Every hit it takes deals 1 more a stack, up to ' + D.CORRODE_MAX + '.', 'The Acid Bow and acid arrows.'],
+      ['taunt', 'Taunted', 'Its next move is an attack.', 'The Guardian\u2019s Taunt.'],
+      ['shield', 'Guard', 'It gets this much block back each turn.', 'Foes on later floors, elites, bosses.']
+    ].forEach(function (r) { sg.rows.push({ key: 's:' + r[1], name: r[1], icon: r[0], lines: [r[2], 'From: ' + r[3]] }); });
+
+    // 6. Foes per floor (health at Normal, elite health, moves), then the foe dice.
+    for (var f = 1; f <= D.FLOORS; f++) {
+      var fg = group('foes', 'Floor ' + f);
+      D.FLOOR_FOES[f - 1].concat(D.NEW_FOES.fight[f], D.NEW_FOES.elite[f], [D.BOSSES[f - 1]], D.NEW_FOES.boss[f]).forEach(function (id) {
+        if (!met('f', id)) { fg.rows.push(hid('f:' + id)); return; }
+        var fo = D.FOES[id], tags = [fo.boss ? 'Boss' : fo.elite ? 'Elite' : 'Fight'];
+        if (D.NEW_LV[id]) tags.push('Level ' + D.NEW_LV[id] + '+');
+        var hp = 'Health ' + D.foeHp(f, id, false, 0) + (fo.boss || fo.elite ? '' : ' (as an elite ' + D.foeHp(f, id, true, 0) + ')') + '.';
+        var mv = fo.moves.map(function (m, i) { return D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false, fdLv: D.NEW_LV[id] ? 5 : 0, elite: !!fo.elite }); });
+        fg.rows.push({ key: 'f:' + id, name: fo.name, icon: fo.boss ? 'crown' : '', tags: tags, lines: [hp, 'Moves, in order: ' + mv.join('; ') + '.'] });
+      });
+    }
+    var dg = group('foes', 'Foe dice', 'Put one of your dice on it: a die \u2265 its number clears it; a lower die takes it down by the die. ' + D.FD_MAX + ' at most; all go when the fight ends.');
+    D.FD_IDS.forEach(function (id) {
+      if (!met('d', id)) { dg.rows.push(hid('d:' + id)); return; }
+      var x = D.FDICE[id], from = [];
+      for (var foe in D.FD_MOVES) for (var i in D.FD_MOVES[foe]) if (D.FD_MOVES[foe][i].id === id && met('f', foe)) from.push(D.FOES[foe].name);
+      dg.rows.push({ key: 'd:' + id, name: x.name, tags: [x.k === 'curse' ? 'Curse die' : 'Summon die', 'd' + x.sz], lines: [x.text].concat(from.length ? ['From: ' + from.join(', ') + '.'] : []) });
+    });
+
+    // 7. Pacts and threats.
+    var pg = group('pacts', 'Pacts', M.PACT_COST + ' Pips each, ' + M.PACT_MAX + ' at most. Each opens with its challenge.');
+    M.PACTS.forEach(function (x) {
+      var fit = M.pactFor(x).replace(/\.$/, '');
+      pg.rows.push({ key: 'p:' + x.id, name: x.name, tags: fit ? [fit] : ['Every class'], lines: ['Up: ' + x.up, 'But: ' + x.down, 'Challenge: ' + M.ach(x.id).text] });
+    });
+    var tg = group('pacts', 'Threats', 'Level 5 only, after a level 5 win. Foe numbers only.');
+    M.THREATS.forEach(function (x) { tg.rows.push({ key: 't:' + x.id, name: x.name, tags: [x.ranks + (x.ranks === 1 ? ' rank' : ' ranks'), x.pts + ' pt a rank'], lines: [x.text] }); });
+
+    // 8. Hero tree: Common, each class, each weapon (the pacts are on tab 7).
+    M.TREES.filter(function (t) { return t !== 'pact'; }).concat(M.WEAPON_IDS).forEach(function (t) {
+      var w = WEAPON[t], k = w ? D.cls(w.cls) : t === 'common' ? null : D.cls(t);
+      var open = t === 'common' || (w ? wOpen(w) : kOpen(k));
+      var g = group('tree', t === 'common' ? 'Common' : w ? w.name + ' (' + k.name + ')' : k.name);
+      M.treeNodes(t).forEach(function (n) {
+        if (!open) { g.rows.push(hid('n:' + n.id)); return; }
+        var after = n.req.map(function (r) { return M.node(r).name; }).concat(n.any ? [n.any.map(function (r) { return M.node(r).name; }).join(' or ')] : []).join(' + ');
+        var tags = [n.cost + ' Pips'].concat(n.br ? [M.branchName(t, n.br) + (n.pick ? ', pick 1 of 2' : '')] : []);
+        g.rows.push({ key: 'n:' + n.id, name: n.name, tags: tags, lines: [n.text].concat(after ? ['Needs: ' + after + '.'] : []) });
+      });
+      if (!open) g.h = '?';
+    });
+    return L.TABS.map(function (t) { return tabs[t[0]]; });
+  };
+  // Every row's search text (name, tags, lines), lower case; '' for a '?' row.
+  L.text = function (r) { return r.hid ? '' : [r.name].concat(r.tags || [], r.lines || []).join(' ').toLowerCase(); };
+
+  // ---- the page (#lib): tabs, search, Show all ----
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function ic(id) { return id && document.getElementById('i-' + id) ? '<svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' + id + '"/></svg>' : ''; }
+  function rowHtml(r, brief) {
+    if (r.hid) return '<span class="lb-q" data-key="' + esc(r.key) + '" aria-hidden="true">?</span>';
+    return '<li class="lb-row" data-key="' + esc(r.key) + '"><div class="lb-nm">' + ic(r.icon) + '<b>' + esc(r.name) + '</b>' +
+      (r.tags || []).map(function (t) { return ' <span class="lb-tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
+      (r.lines || []).map(function (l) { return '<p>' + esc(brief(l)) + '</p>'; }).join('') + '</li>';
+  }
+  // opt: { tab, q, brief(text) }. Draws into el (the #lib-body).
+  L.render = function (el, tabs, opt) {
+    var q = (opt.q || '').trim().toLowerCase(), brief = opt.brief || function (t) { return t; }, h = '', n = 0;
+    tabs.forEach(function (t) {
+      if (!q && t.id !== opt.tab) return;
+      var th = '';
+      t.groups.forEach(function (g) {
+        var rows = q ? g.rows.filter(function (r) { return L.text(r).indexOf(q) >= 0; }) : g.rows;
+        if (!rows.length) return;
+        n += rows.length;
+        // Unmet rows in a row share one line of small '?' tiles (read once: 'N not met yet').
+        var li = [], qs = [];
+        var flush = function () { if (qs.length) li.push('<li class="lb-qs"><span class="sr-only">' + qs.length + ' not met yet</span>' + qs.join('') + '</li>'); qs = []; };
+        rows.forEach(function (r) { if (r.hid) qs.push(rowHtml(r, brief)); else { flush(); li.push(rowHtml(r, brief)); } });
+        flush();
+        th += '<h3 class="lb-h">' + esc(g.h) + '</h3>' + (g.note && !q ? '<p class="note">' + esc(g.note) + '</p>' : '') + '<ul class="lb-list">' + li.join('') + '</ul>';
+      });
+      if (th) h += (q ? '<h2 class="lb-t">' + esc(t.name) + '</h2>' : '') + '<section class="lb-sec" data-tab="' + t.id + '">' + th + '</section>';
+    });
+    el.innerHTML = h || '<p class="note lb-none">Nothing matches.</p>';
+    return n;
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = L;
+  else root.DiceLib = L;
+})(typeof window !== 'undefined' ? window : globalThis);
