@@ -1,9 +1,12 @@
-// What's new (v1.13.0; latest v1.83.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.83.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.83.1', date: '2026-12-10', items: [
+      'Pip Climb: Set Shield ++ on the Spiked Shield now makes a 1 or 2 block 5 (was 3).'
+    ] },
     { version: 'v1.83.0', date: '2026-12-10', items: [
       'Pip Climb: Weak bands. Weak 1-2 takes 1 off each hit, 3-4 takes 2, 5-6 takes 3. It adds up to 6 and drops 1 a turn, for you and for foes.',
       'Time Bomb: a new foe die. Only a die of exactly its number clears it. After 3 of your turns it blows for 3 times its number, past your block. A 1 is a Damp Bomb: it never blows.',

@@ -4912,6 +4912,11 @@ test('v1.56.0 paths: Guardian paths (new effects)', () => {
   s = p144('tower', 'B', true, [6]); s.fight.pBlock = 0; s.fight.grudge = 0; D.endTurn(s); assert.equal(s.fight.thorns, 1, 'Root Thorns: after the fade');
   s = p144('spiked', 'A', true, [3]); s.fight.thorns = 4; D.place(s, 0, 0); assert.equal(s.fight.thorns, 5); assert.equal(s.fight.pBlock, 1 + 2, 'Thorn Store: half of 3, round up');
   s = p144('spiked', 'B', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 3); assert.ok(!s.fight.thorns, 'Set Shield');
+  // v1.83.1 Set Shield ++ (user pick): a 1 or 2 blocks 5, no Thorns; a 3 plays as before (block 1, Thorns 3+1).
+  s = p144('spiked', 'B', 2, [2]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 5, 'Set Shield++: a 2 blocks 5'); assert.ok(!s.fight.thorns, 'no Thorns');
+  s = p144('spiked', 'B', 2, [1]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 5, 'Set Shield++: a 1 blocks 5'); assert.ok(!s.fight.thorns, 'no Thorns');
+  s = p144('spiked', 'B', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, D.GTUNE.spikedBlock, 'Set Shield++: a 3 blocks as normal'); assert.equal(s.fight.thorns, 4, 'a 3: Thorns 3+1');
+  s = p144('spiked', 'B', true, [2]); D.place(s, 0, 0); assert.ok(s.fight.thorns > 0, 'Set Shield+: a 2 is not set');
   s = p144('mace', 'A', true, [4]); s.fight.grudge = 8; s.hp = 10; D.place(s, 0, 0); assert.equal(s.hp, 12, 'Spite Mend');
   s = p144('mace', 'B', true, [4]); s.fight.grudge = 8; D.place(s, 0, 0); assert.equal(s.fight.pBlock, 2, 'Grudge Guard: 1 a 3');
   s = p144('bash', 'A', true, [3]); D.place(s, 0, 0); assert.equal(s.fight.thorns, 1, 'Spike Shove: 2 used, Thorns 1');

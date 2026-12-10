@@ -635,7 +635,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     Fireball at 13 / 11, the Rune Well's Sap +1 and Cold Crack's 1 Chill, the Storm Well's 4 / 3+ rule are gone.
   - Guardian: Tower **Wall Back** (`wallBack`: block left after the foe's move hits it, 1 per 4, ++ 3) / **Root Thorns**
     (`gthorn`: a move that gives Grudge gives Thorns +1 after the fade); Spiked **Thorn Store** (`tstore`: half the Thorns past
-    the cap become block, ++ and Grudge) / **Set Shield** (`brace`: a 1, ++ 1-2, blocks 3, no Thorns); Mace **Spite
+    the cap become block, ++ and Grudge) / **Set Shield** (`brace`: a 1 blocks 3, ++ a 1-2 blocks 5, no Thorns); Mace **Spite
     Mend** (`gheal`) / **Grudge Guard** (`gblk`); Shove **Spike Shove** (`shoveT`) / **Shove Stack** (`stack`,
     `D.STACK_MAX`).
   - Kept Ward (v1.43.0 quest) adds the weapon tree's Ward perks: Aura `wardAdd` and Frost Skin's Chill `wardChill`, so
@@ -807,6 +807,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Pack and Spare Throw L5 gifts, the Magician's Worn Chip and Chain Roll re-roll). Bot: bombs and Motes in `fdCost`, `roundTwo`
   (Drink, Waste Not), the Sentry Die in `best` / `fdPick` / `kFd`, always goes down the stair. Library: floor 4, Time Bomb, Mote,
   Cairn and Caller lines; How to play: foe dice table, Drink, floor 4, Sentry Die. e2e `foedice2` (390, 320).
+- **v1.83.1** Spiked Shield path B **Set Shield** ++ (the user's pick): a 1 or 2 blocks 5 instead of 3, no Thorns
+  (`up2` fx `braceBlk` +2 on top of the + 3; + stays a 1 blocks 3). The card text, Library and path preview read
+  `D.PATHS`. Logic test in the Guardian paths test (++: a 1 or 2 blocks 5, no Thorns; a 3 as normal).
 - **v1.81.0** The cover die shows the picked level: `DiceArt.cover(svg, id, fade, level)`, `DiceArt.faces(id, level)`.
   d6: Zen and L0 6, L1-L5 1-5. Mage d4: Zen and L0 4, L1-L4, L5 two d4 (4 and 1). Magician: the front-left d10 shows 10 or
   the level as a number, the other four keep their dot. The die is `g.art-die` (its own seeds, so the pick looks the same),
