@@ -539,27 +539,34 @@
         <dt>Floor</dt><dd id="pz-floor"></dd>
         <dt>Time</dt><dd id="pz-time"></dd>
       </dl>
-      <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg> Resume</button>
-      <div class="row2" id="pz-restart" hidden>
-        <button id="pz-turn" class="btn" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-restart"/></svg> Restart turn</button>
-        <button id="pz-fight" class="btn" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-restart"/></svg> Restart battle</button>
+      <!-- v1.82.1 one column in groups (user: 'buttons are all over the place'): Resume; restarts; tools; leave (Resign last, red); then what the run holds. -->
+      <div class="pz-col">
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg> Resume</button>
+        <div class="pz-g" id="pz-restart" hidden>
+          <button id="pz-turn" class="btn" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-restart"/></svg> Restart turn</button>
+          <button id="pz-fight" class="btn" type="button"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-restart"/></svg> Restart battle</button>
+          <p class="note" id="pz-rnote" hidden></p>
+        </div>
+        <div class="pz-g">
+          <button id="pz-perks" class="btn" type="button" aria-haspopup="dialog" hidden>Your perks</button>
+          <button id="pz-lib" class="btn" type="button">Library</button>
+          <button id="pz-short" class="btn" type="button" aria-pressed="false">Short text</button>
+          <!-- v1.68.0 fight effects speed (dice-fx.js) -->
+          <div class="pz-speed" id="pz-speed" role="group" aria-label="Fight speed"><span>Fight speed</span><button class="btn" type="button" data-speed="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-speed="fast" aria-pressed="false">Fast</button><button class="btn" type="button" data-speed="off" aria-pressed="false">Off</button></div>
+        </div>
+        <div class="pz-g pz-leave">
+          <button id="pz-cover" class="btn" type="button">Start screen (the run is kept)</button>
+          <!-- v1.33.0 (issue #1): give up the run. -->
+          <button id="pz-resign" class="btn resign" type="button">Resign run</button>
+          <div class="resign-ask" id="pz-rask" role="group" aria-labelledby="pz-rq" hidden>
+            <p id="pz-rq"><b>Give up this run?</b> It ends now as a loss. You keep the Pips for what you won.</p>
+            <div class="row2"><button id="pz-ryes" class="btn primary danger" type="button">Yes</button><button id="pz-rno" class="btn" type="button">No</button></div>
+          </div>
+        </div>
       </div>
-      <p class="note" id="pz-rnote" hidden></p>
-      <button id="pz-perks" class="btn" type="button" aria-haspopup="dialog" hidden>Your perks</button>
-      <button id="pz-lib" class="btn" type="button">Library</button>
-      <button id="pz-short" class="btn" type="button" aria-pressed="false">Short text</button>
-      <!-- v1.68.0 fight effects speed (dice-fx.js) -->
-      <div class="pz-speed" id="pz-speed" role="group" aria-label="Fight speed"><span>Fight speed</span><button class="btn" type="button" data-speed="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-speed="fast" aria-pressed="false">Fast</button><button class="btn" type="button" data-speed="off" aria-pressed="false">Off</button></div>
       <div class="pz-arts" id="pz-arts" hidden><h3>Artifacts</h3><ul class="alist" id="pz-alist"></ul></div>
       <div class="pz-arts" id="pz-gifts" hidden><h3>Gifts</h3><ul class="alist glist" id="pz-glist"></ul></div>
       <div class="pz-arts" id="pz-quests" hidden><h3>Quests</h3><ul class="alist qlist" id="pz-qlist"></ul></div>
-      <button id="pz-cover" class="btn ghost" type="button">Start screen (the run is kept)</button>
-      <!-- v1.33.0 (issue #1): give up the run. -->
-      <button id="pz-resign" class="btn ghost resign" type="button">Resign run</button>
-      <div class="resign-ask" id="pz-rask" role="group" aria-labelledby="pz-rq" hidden>
-        <p id="pz-rq"><b>Give up this run?</b> It ends now as a loss. You keep the Pips for what you won.</p>
-        <div class="row2"><button id="pz-ryes" class="btn primary" type="button">Yes</button><button id="pz-rno" class="btn" type="button">No</button></div>
-      </div>
     </div>
 
     <details class="howto" id="howto">

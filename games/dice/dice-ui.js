@@ -2971,6 +2971,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.key === 'p' || e.key === 'P') { if (S && S.paused) resume(); else pause(); return; }
+    // v1.82.1 Escape on Pause: closes the Resign ask if it is open, else resumes (a sheet on top takes it first).
+    if (e.key === 'Escape' && !e.defaultPrevented && !$('pause-ov').hidden) { e.preventDefault(); if (!$('pz-rask').hidden) $('pz-rno').click(); else resume(); return; }
     if (gearOpen && e.key === 'Escape') { closeGear(); return; }
     var s = cur();
     if (!s || s.phase !== 'fight' || (S && S.paused && !T)) return;

@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.82.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.82.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.82.1', date: '2026-12-10', items: [
+      'Pip Climb: the Pause buttons sit in one tidy column, all the same size, in groups.',
+      'Resume is on top. Resign run is last, in red. Escape resumes the run.',
+      'Pip Climb: reward cards fit the screen again with Short text on.'
+    ] },
     { version: 'v1.82.0', date: '2026-12-10', items: [
       'Pip Climb: the door on the start screen has a colour for each class, with a soft shade.',
       'Warrior red, Archer green, Guardian silver, Mage ice-blue, Druid brown, and the Magician a rainbow.'

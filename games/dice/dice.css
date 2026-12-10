@@ -279,8 +279,6 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .eq .tagline { font-size: .72rem; font-weight: 700; color: var(--pencil); display: inline-flex; align-items: center; gap: 2px; }
 .eq .tagline svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
 .eq .pv { font-size: .74rem; font-weight: 700; color: var(--spot); }
-#pz-restart { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-#pz-restart[hidden] { display: none; }
 /* Artifacts: a row of small icons under your health */
 .arts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .arts:empty { display: none; }
@@ -315,7 +313,9 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .banner .loot span { border: 1px solid var(--fg); border-radius: 2px; padding: 1px 6px; }
 
 /* Pick cards */
-.picks { display: grid; gap: 10px; margin: 10px 0 14px; }
+/* v1.82.1 minmax(0, 1fr): a Short text line (one line, ...) can no longer push a card past the screen (user: the reward
+   cards ran off the right edge). */
+.picks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 10px 0 14px; }
 /* v1.56.0 the path pick: two cards side by side (390 and 320) */
 .picks.paths { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
 .pick.path { grid-template-columns: 1fr; justify-items: start; align-content: start; gap: 6px; padding-top: 28px; }
@@ -330,12 +330,13 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .pick.path > span > .pp { margin-top: 4px; font-size: .85rem; color: var(--muted); }
 .pick.path > span > .pp i { font-style: normal; font-weight: 700; color: var(--fg); }
 .pick.path[aria-pressed="true"] { padding-top: 27px; }
-.pick { position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left;
+.pick { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left;
   min-height: 76px; padding: 10px 12px; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; }
 .pick.art svg { border: 1.5px solid var(--fg); border-radius: 50%; padding: 6px; box-sizing: border-box; }
 .pick svg { width: 52px; height: 52px; color: var(--fg); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pick b { font-family: var(--serif); font-size: 1.15rem; display: block; color: var(--fg); }
 .pick span { font-size: .88rem; color: var(--muted); }
+.pick > span { min-width: 0; overflow-wrap: anywhere; }
 .pick .kind { position: absolute; top: 6px; right: 10px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .pick.poor { opacity: .55; border-style: dashed; }
 .evlines .pick:not(.typed) { grid-template-columns: 1fr; min-height: 56px; }   /* v1.47.0 event choices: no icon */
@@ -370,6 +371,16 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .pause-ov dt { color: var(--muted); }
 .pause-ov dd { margin: 0; font-variant-numeric: tabular-nums; }
 .resume { min-height: 52px; min-width: 170px; font-size: 1.15rem; font-weight: 700; }
+/* v1.82.1 the buttons: one column, each the same width and 44 px high, in groups with a line between; Resume on top,
+   Resign last in red (its Yes/No ask stays). The lists of what the run holds come after. */
+.pause-ov .pz-col { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 300px; }
+.pz-col .btn { width: 100%; min-height: 44px; margin: 0; white-space: normal; line-height: 1.2; }
+.pz-col .resume { min-width: 0; }
+.pz-g { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.pz-g[hidden] { display: none; }
+.pz-g .note { margin: 0; font-size: .78rem; line-height: 1.3; }
+.pz-col .btn.resign { color: var(--danger); border-color: var(--danger); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .dd.paused .screen { display: none !important; }
 
 @media (max-width: 360px) {
@@ -584,7 +595,7 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .tsh-act.one { grid-template-columns: 1fr; }
 .pz-arts { width: 100%; max-width: 380px; }
 .pz-arts h3 { margin: 4px 0 0; font: 700 1rem var(--serif); text-align: left; }
-#pz-short[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); }
+#pz-short[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); background: var(--card); }
 /* v1.39.0 quests: the quest line on a card (failed: greyed), a weapon mod chip (Lit), the Ember Fan with no burn */
 .eq .qline, .gcard .qline { display: flex; align-items: center; gap: 3px; font-size: .7rem; font-weight: 700; color: var(--pencil); line-height: 1.2; }
 .eq .qline svg, .gcard .qline svg { width: 12px; height: 12px; flex: none; }
@@ -792,8 +803,7 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .retrybox .btn { width: 100%; }
 .retrybox p { margin: 4px 0 0; font-size: .8rem; }
 .btn.allwell { font-size: .85rem; }
-.pause-ov .resign { margin-top: 6px; }
-.resign-ask { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.resign-ask { padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
 .resign-ask p { margin: 0 0 8px; }
 
 /* v1.58.0 Druid. The tree screen with 5 classes (option C, offline-apps-design/shapeshifter/tree-mock-cd.html): row 1 has
@@ -877,9 +887,10 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .pf-banner { position: fixed; left: 50%; top: 38%; z-index: 61; pointer-events: none; opacity: 0; white-space: nowrap; font: 800 1.9rem/1 var(--serif);
   color: var(--spot); border: 4px double var(--spot); padding: 6px 14px; background: color-mix(in srgb, var(--card) 88%, transparent); }
 .pz-speed { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pz-speed span { flex: 1 0 100%; font-size: .85rem; color: var(--muted); }
-.pz-speed .btn { flex: 1 1 0; min-height: 44px; }
-.pz-speed .btn[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); }
+.pz-speed span { flex: 1 0 100%; font-size: .85rem; color: var(--muted); text-align: left; }
+.pz-col .pz-speed .btn { flex: 1 1 0; width: auto; min-width: 0; padding: 9px 4px; }
+/* v1.82.1: on paper, not black (the blue on black was hard to read) */
+.pz-speed .btn[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); background: var(--card); font-weight: 700; }
 #pf-edge { position: fixed; inset: 0; z-index: 59; pointer-events: none; opacity: 0;
   box-shadow: inset 0 0 0 6px var(--spot), inset 0 0 28px color-mix(in srgb, var(--spot) 50%, transparent); }
 .pf-new { position: relative; }
@@ -1071,3 +1082,8 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .lb-qs { display: flex; flex-wrap: wrap; gap: 4px; }
 .lb-q { display: inline-grid; place-items: center; width: 34px; height: 34px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); font: 700 1rem/1 var(--serif); }
 #lib-back { margin-top: 14px; }
+/* v1.82.1 at 320 a long name ran under the kind label (RARE GEAR): the label gets its own line on top. */
+@media (max-width: 360px) {
+  .pick:not(.path) { padding-top: 22px; }
+  .pick:not(.path)[aria-pressed="true"] { padding-top: 21px; }
+}

@@ -20,6 +20,8 @@
 // v1.79.0: the cover sketch per class + weapon (data-art), the class line, no fade with reduced motion, no shift; 390 and 320.
 // v1.81.0: the cover die shows the picked level (d6, the Mage's d4 with two at L5, the Magician's d10); the tumble; 390 and 320.
 // v1.82.0: the cover door frame takes the class colour (coverart), with a darker shade; 390 and 320.
+// v1.82.1: the Pause buttons in one column (pausecol): same width, 44 px, in order, no overlap; Escape resumes; 390 and 320.
+// v1.82.1: reward cards fit the screen with Short text on and off (rewardfit): gear, artifact, hone, belt item, gift, elite; 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -69,13 +71,15 @@ const SECTIONS = [
   { id: 'coverart', t: 8, w: 1, tags: ['cover', 'art', 'motion', '320'] },
   { id: 'coverdie', t: 6, w: 1, tags: ['cover', 'art', 'motion', 'mage', 'magician', '320'] },
   { id: 'lib', t: 14, w: 1, tags: ['lib', 'howto', 'shorttext', 'stats', '320'] },
+  { id: 'pausecol', t: 6, w: 1, tags: ['pause', 'resign', 'shorttext', 'magician', '320'] },
+  { id: 'rewardfit', t: 8, w: 1, tags: ['reward', 'shorttext', 'guardian', 'magician', 'druid', 'gifts', 'elite', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
 const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'],
   'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
   'js/app.js': ['home', 'zoom'], 'css/common.css': ['home'] };
-const WORD_TAGS = { quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
+const WORD_TAGS = { pause: /pause|\bpz-|resign/i, quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
   reward: /reward|offer/i, camp: /camp|\brest\b|upgrade/i, chest: /chest|\bkeys?\b/i, elite: /elite/i, howto: /howto|how to play/i,
   levels: /level/i, artifacts: /\barts?\b|artifact/i, save: /localStorage|og\.dice\.v/i, boss: /boss/i, daily: /daily/i, weapons: /weapon/i,
   warrior: /warrior|fury/i, status: /weak|clumsy|frozen|freeze/i, archer: /archer|\bbow|\baim|dodge|trap|corrode|quiver/i, gear: /gear|order/i,
@@ -4241,6 +4245,96 @@ async function worker() {
     check(/Tap to use/.test(await row('a:sly').textContent()) && await sw() <= W, W + ' px Sly Die: Tap to use');
     await shot('lib-arts');
     await cx.close();
+  }
+  });
+  sec('pausecol', async (SEC_W) => {
+  // ---- v1.82.1 at 390 and 320: the Pause buttons in one column (user: 'buttons are all over the place'). Every button
+  // the same width and at least 44 px high, top to bottom in the markup order (= Tab order), no overlap, Resume first,
+  // Resign last; Fight speed as wide as the column; fits; Escape closes the Resign ask, else resumes ----
+  const WANT = 'resume pz-turn pz-fight pz-perks pz-lib pz-short pz-speed pz-cover pz-resign';
+  for (const W of SEC_W) for (const [cls, wpn, sh] of [['warrior', 'sword', 0], ['magician', 'hands', 1]]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const lay = () => p.evaluate(() => {
+      const col = document.querySelector('#pause-ov .pz-col'), cr = col.getBoundingClientRect();
+      const its = [...col.querySelectorAll('.btn:not(.pz-speed .btn), .pz-speed')].filter((b) => b.offsetParent && !b.closest('.resign-ask')).map((b) => { const r = b.getBoundingClientRect(); return { id: b.id || '?', l: r.left, w: r.width, t: r.top, b: r.bottom, h: r.height }; });
+      const sp = [...col.querySelectorAll('.pz-speed .btn')].map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right, r.height]);
+      return { its, sp, cw: cr.width, sw: document.documentElement.scrollWidth, pz: !!window.__dice.get().paused };
+    });
+    const bad = (L) => {
+      const out = [];
+      L.its.forEach((x, i) => { if (Math.abs(x.w - L.cw) > 1 || Math.abs(x.l - L.its[0].l) > 1) out.push(x.id + ' width ' + x.w); if (x.h < 44) out.push(x.id + ' h ' + x.h); if (i && x.t < L.its[i - 1].b - 0.5) out.push(x.id + ' overlaps'); });
+      L.sp.forEach((r, i) => { if (r[2] < 44 || (i && r[0] < L.sp[i - 1][1] - 0.5)) out.push('speed ' + i); });
+      if (L.sw > W) out.push('sw ' + L.sw);
+      return out;
+    };
+    await p.goto(GAME);
+    await p.evaluate(([cls, wpn, sh]) => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 3, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5, cls, wpn })); if (sh) localStorage.setItem('og.dice.short.v1', '1');
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 5, earned: 300, own: ['tough1'], played: { warrior: true, magician: true } })); }, [cls, wpn, sh]);
+    {
+      const tag = W + ' px v1.82.1 Pause ' + cls + (sh ? ' + Short text' : '');
+      await p.goto(GAME); await p.waitForSelector('#cover.on');
+      await p.fill('#code-in', 'RFN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+      await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+      let L = await lay();
+      check(L.its.map((x) => x.id === '?' ? 'pz-speed' : x.id).join(' ') === WANT, tag + ': the buttons top to bottom: ' + L.its.map((x) => x.id).join(' '));
+      check(!bad(L).length, tag + ': one column, same width (' + Math.round(L.cw) + '), 44 px, no overlap, fits: ' + bad(L).join(', '));
+      // Tab order = what you see: from Resume, Tab walks the same buttons down.
+      const want = await p.evaluate(() => [...document.querySelectorAll('#pause-ov .pz-col button')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.id || b.dataset.speed));
+      await p.focus('#resume'); const tabs = ['resume'];
+      for (let i = 1; i < want.length; i++) { await p.keyboard.press('Tab'); tabs.push(await p.evaluate(() => document.activeElement.id || document.activeElement.dataset.speed || '?')); }
+      check(want.length >= 9 && tabs.join(' ') === want.join(' '), tag + ': Tab order matches: ' + tabs.join(' '));
+      check(await p.$eval('#pz-resign', (b) => getComputedStyle(b).color) !== await p.$eval('#pz-lib', (b) => getComputedStyle(b).color), tag + ': Resign is red');
+      // Resign ask: Escape closes it (still paused), a second Escape resumes.
+      await tapc('#pz-resign');
+      L = await lay();
+      check(await p.isVisible('#pz-rask') && !bad(L).length && await p.$eval('#pz-ryes', (b) => b.getBoundingClientRect().height) >= 44, tag + ': the Resign ask fits under the column: ' + bad(L).join(', '));
+      await p.keyboard.press('Escape');
+      check(await p.isHidden('#pz-rask') && await p.isVisible('#pz-resign') && (await lay()).pz && await p.evaluate(() => document.activeElement.id) === 'pz-resign', tag + ': Escape closes the Resign ask, still paused');
+      await p.keyboard.press('Escape');
+      check(await p.isHidden('#pause-ov') && !(await p.evaluate(() => window.__dice.get().paused)) && await p.isVisible('#fight.on'), tag + ': Escape resumes');
+      if (W === 390 && SHOTS) { await tapc('#pause'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, 'v1821-pause-' + cls + '-' + W + '.png') }); await p.keyboard.press('Escape'); }
+    }
+    await cx.close();
+  }
+  });
+  sec('rewardfit', async (SEC_W) => {
+  // ---- v1.82.1 at 390 and 320 (user screenshot: the reward cards ran off the right edge with Short text on): every reward
+  // card ends inside the screen padding and the page does not scroll sideways, Short text on and off. Guardian elite
+  // (gear + and artifacts, Old Scar), Magician hone, Druid belt item, Trail Gifts ----
+  const SC = {
+    guardian: ['guardian', 'shield', `s.fight = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'elite', turns: 9, points: 250, gold: 20, key: true, hp: 7 }; s.offer = [{ t: 'gear', id: 'retaliate', up: true }, { t: 'art', id: 'early' }, { t: 'gear', id: 'unbreak', up: true }, { t: 'art', id: 'heart' }];`],
+    magician: ['magician', 'hands', `s.fight = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'elite', turns: 4, points: 250, gold: 20, key: true, hp: 7 }; s.offer = [{ t: 'hone', id: s.gear[0].id, n: 1, more: true }, { t: 'art', id: 'early' }, { t: 'reroll' }];`],
+    druid: ['druid', 'oak', `s.fight = null; s.phase = 'reward'; s.won = { foe: 'rat', kind: 'fight', turns: 4, points: 120, gold: 10, key: false, hp: 2 }; s.offer = [{ t: 'item', id: 'shiftstep', up: false }, { t: 'heart' }, { t: 'art', id: 'early' }];`],
+    gift: ['warrior', 'sword', `s.floor = 2; s.path.push([]); s.cleared.push([]); s.at = -1; s.phase = 'gift'; s.giftOffer = ['cloak', 'edge', 'flip'];`],
+  };
+  for (const W of SEC_W) {
+    const bad = [];
+    for (const sh of [0, 1]) for (const [k, [cls, wpn, js]] of Object.entries(SC)) {
+      // Its own context each time: the page saves the run on pagehide, so one page would come back paused.
+      const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+      const p = await cx.newPage();
+      p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+      await p.goto(GAME);
+      await p.evaluate(([c, w, x]) => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+        if (x) localStorage.setItem('og.dice.short.v1', '1');
+        localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 3, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5, cls: c, wpn: w })); }, [cls, wpn, sh]);
+      await p.goto(GAME); await p.waitForSelector('#cover.on');
+      await p.fill('#code-in', 'R4GS-58559'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+      await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, js);
+      await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume');
+      await p.waitForSelector(k === 'gift' ? '#gift.on' : '#pick.on');
+      const m = await p.evaluate(() => { const els = [...document.querySelectorAll('#picks .pick, #gifts-pick .gcard')].filter((e) => e.offsetParent);
+        return { n: els.length, right: Math.max(...els.map((e) => e.getBoundingClientRect().right)), sw: document.documentElement.scrollWidth, iw: innerWidth,
+          kinds: els.every((e) => { const q = e.querySelector('.kind'); return !q || q.getBoundingClientRect().right <= e.getBoundingClientRect().right; }) }; });
+      if (m.n < 3 || m.right > m.iw - 8 || m.sw > m.iw || !m.kinds) bad.push(k + (sh ? ' short' : '') + ' ' + JSON.stringify(m));
+      if (W === 390 && SHOTS && k === 'guardian' && sh) await p.screenshot({ path: path.join(SHOTS, 'v1821-reward-guardian-short-' + W + '.png') });
+      await cx.close();
+    }
+    check(!bad.length, W + ' px v1.82.1 reward cards fit (right edge <= width - 8, no sideways scroll), Short text on and off, gear/artifact/hone/item/gift/elite: ' + bad.join(' ; '));
   }
   });
   sec('offline', async () => { await main('offline');

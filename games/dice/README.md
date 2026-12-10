@@ -789,6 +789,17 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (`.art-shade`, a gradient, as if light falls from the top left). The hatched inside, the lines, the die and the pick
   stay. Gradient ids are `artf<n>`, new per drawing, so two fading layers never share one. `#art-cover` `data-frame` =
   the class. It changes with the pick and its fade. The Library does not draw the cover. e2e `coverart` (390, 320).
+- **v1.82.1** The Pause buttons in one column (the user: 'the PipClimb Pause screen, buttons are all over the place'):
+  every button is the same width (up to 300 px) and 44 px high, in groups with a thin line between (`.pz-col`,
+  `.pz-g`): Resume (filled); Restart turn and Restart battle with their note; Your perks, Library, Short text and
+  Fight speed; then Start screen and Resign run last, in red, with its Yes (red) / No ask. The Artifacts, Gifts and
+  Quests lists come after the buttons. Same ids, same behaviour; Tab order = the order you see. The pressed Fight
+  speed and Short text are pencil on paper now (the pressed Off was blue on black). Escape on Pause closes the Resign
+  ask if it is open, else resumes (P still works). e2e `pausecol` (390, 320).
+  Reward cards fit the screen (user screenshot, Guardian after an elite, Short text on): the one-line Short text
+  (with ...) pushed the `.picks` grid wider than the screen, so every card lost its right edge. `.picks` and `.pick` use
+  `minmax(0, 1fr)` now; at 320 the kind label (RARE GEAR) sits on its own line above a long name. e2e `rewardfit`
+  (gear, artifact, hone, belt item, gift, elite; Short text on and off; 390, 320).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 
