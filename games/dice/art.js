@@ -322,6 +322,16 @@
       k.path('M30 54 L16 92 L84 92 L70 54 Z', k.hatch({ hachureAngle: 70 }));
       k.line(14, 30, 14, 92, { strokeWidth: 2.4 }); k.circle(14, 24, 12, k.paper()); k.circle(10, 22, 2.5, k.ink()); k.circle(18, 22, 2.5, k.ink());
       k.circle(86, 76, 14, k.paper()); k.circle(82, 74, 2.5, k.ink()); k.circle(90, 74, 2.5, k.ink());
+    },
+    // Foe dice round 2: the Drain Maw, a big mouth on a stalk, a cup for a tongue (the secret floor 4 boss).
+    maw: function (k) {
+      k.path('M46 96 Q44 74 50 60 Q56 74 54 96 Z', k.hatch({ hachureAngle: 80, hachureGap: 4 }));
+      k.path('M14 40 Q50 4 86 40 Q50 30 14 40 Z', k.hatch({ hachureAngle: -30, hachureGap: 5 }));
+      k.path('M14 40 Q50 76 86 40 Q50 52 14 40 Z', k.hatch({ hachureAngle: 30, hachureGap: 5 }));
+      k.path('M22 38 L28 44 L34 38 L40 45 L46 38 L52 45 L58 38 L64 45 L70 38 L76 44 L80 39', k.paper());
+      k.path('M42 50 Q50 64 58 50 L56 58 Q50 66 44 58 Z', k.spot());
+      eyes(k, 36, 64, 24, 4);
+      k.ground();
     }
   };
 

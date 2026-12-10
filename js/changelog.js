@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.82.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.83.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.83.0', date: '2026-12-10', items: [
+      'Pip Climb: Weak bands. Weak 1-2 takes 1 off each hit, 3-4 takes 2, 5-6 takes 3. It adds up to 6 and drops 1 a turn, for you and for foes.',
+      'Time Bomb: a new foe die. Only a die of exactly its number clears it. After 3 of your turns it blows for 3 times its number, past your block. A 1 is a Damp Bomb: it never blows.',
+      'Waste Not: each die you could have used and left becomes a Mote, which gives the boss Guard 1 and heals it 1. From level 4 the Grave Caller has it, and the Cairn Mother plants Time Bombs.',
+      'Secret floor 4: win level 5 with any threat and a dark stair opens. Gold Camp, camp, then the Drain Maw, whose Drink turns your hits back. Win: +15 Pips and a Deep mark. Lose: still a win.',
+      'Guardian tree: the Sentry Die, one more d4 each turn that only goes on foe dice. Own it and the Sentry Oath pact opens for the other classes.'
+    ] },
     { version: 'v1.82.1', date: '2026-12-10', items: [
       'Pip Climb: the Pause buttons sit in one tidy column, all the same size, in groups.',
       'Resume is on top. Resign run is last, in red. Escape resumes the run.',

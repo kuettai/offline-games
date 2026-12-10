@@ -20,14 +20,15 @@ function fight(code, foe, fd, dice, more) {
 }
 const ids = (s) => s.fight.fd.map((o) => o.id + o.v).join(' ');
 
-test('foe dice: 7 curse dice and 5 summon dice; every one has a way in', () => {
+test('foe dice: 7 curse dice, 6 summon dice (round 2: + Mote) and the Time Bomb; every one has a way in', () => {
   const k = (t) => D.FD_IDS.filter((id) => D.FDICE[id].k === t);
   assert.deepStrictEqual(k('curse'), ['ves', 'frost', 'rust', 'web', 'ooze', 'weight', 'splint']);
-  assert.deepStrictEqual(k('summon'), ['leech', 'pup', 'hatch', 'imp', 'bugler']);
-  assert.deepStrictEqual(D.FD_IDS.map((id) => D.FDICE[id].name), ['Vesicle', 'Hoarfrost', 'Rust Flake', 'Cobweb', 'Ooze', 'Stone Weight', 'Bone Splinter', 'Leech', 'Skull Pup', 'Hatchling', 'Gravel Imp', 'Goblin Bugler']);
+  assert.deepStrictEqual(k('summon'), ['leech', 'pup', 'hatch', 'imp', 'bugler', 'mote']);
+  assert.deepStrictEqual(k('bomb'), ['bomb']);
+  assert.deepStrictEqual(D.FD_IDS.map((id) => D.FDICE[id].name), ['Vesicle', 'Hoarfrost', 'Rust Flake', 'Cobweb', 'Ooze', 'Stone Weight', 'Bone Splinter', 'Leech', 'Skull Pup', 'Hatchling', 'Gravel Imp', 'Goblin Bugler', 'Time Bomb', 'Mote']);
   const from = new Set();
   for (const foe in D.FD_MOVES) for (const i in D.FD_MOVES[foe]) { const m = D.FD_MOVES[foe][i]; from.add(m.id); assert.ok(m.lv >= 2 && D.FOES[foe].moves[i], foe + ' ' + i); }
-  D.FD_IDS.forEach((id) => assert.ok(from.has(id), id + ' comes from a move'));
+  D.FD_IDS.filter((id) => id !== 'mote').forEach((id) => assert.ok(from.has(id), id + ' comes from a move'));   // the Mote: Waste Not
   // Health is precious: only Vesicle costs health among the curses.
   assert.ok(k('curse').every((id) => id === 'ves' || !/health/.test(D.FDICE[id].text)));
 });
@@ -102,7 +103,7 @@ test('foe dice: Revive brings back the last summon you cleared, once, at its sta
 });
 
 test('foe dice: clear and chip for every foe die (die >= its number: gone; lower: it drops; Stone Weight needs 2 dice; Bone Splinter any die)', () => {
-  D.FD_IDS.forEach((id) => {
+  D.FD_IDS.filter((id) => id !== 'bomb').forEach((id) => {   // the Time Bomb: an exact die only (logic-foedice2)
     const s = fight('R3SN-48213', 'rat', [[id, 3]], [2, 3, 6]);
     let r = D.fdHit(s, 0, 0);
     assert.ok(r.ok, id);

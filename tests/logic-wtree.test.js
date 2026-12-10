@@ -51,7 +51,7 @@ test('v1.32.0 shape: 16 weapon trees of 8 nodes (2 branches: tier 1, an exclusiv
   }
   for (const k of D.CLASSES) {
     const t = M.treeNodes(k.id);
-    assert.equal(t.length, 12, k.id);
+    assert.equal(t.length, k.id === 'guardian' ? 13 : 12, k.id);   // foe dice round 2: + Sentry Die (a side box)
     for (const br of ['A', 'B']) {
       const two = t.filter((x) => x.br === br && x.tier === 2), cap = t.filter((x) => x.br === br && x.tier === 3);
       assert.equal(two.length, 2); assert.equal(two[0].pick, two[1].pick);

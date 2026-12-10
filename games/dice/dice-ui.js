@@ -260,7 +260,7 @@
     $('pause-ov').hidden = !paused;
     if (paused) {
       $('pz-code').textContent = S.code;
-      $('pz-floor').textContent = S.floor + ' of ' + D.FLOORS;
+      $('pz-floor').textContent = S.floor === D.DEEP ? '4 (secret)' : S.floor + ' of ' + D.FLOORS;
       $('pz-time').textContent = D.mmss(S.elapsed);
       renderRestart();
       $('pz-resign').hidden = !!D.cantResign(S);
@@ -288,6 +288,7 @@
     else if (s.phase === 'over') { renderOver(); show('over'); }
     else if (s.phase === 'gift') { renderGift(); show('gift'); }   // v1.63.0 Trail Gifts
     else if (s.phase === 'event') { renderEvent(); show('event'); }   // v1.47.0 event rooms
+    else if (s.phase === 'stair') { renderStair(); show('event'); }   // foe dice round 2: the secret floor's stair
     else { renderPick(); show('pick'); }
   }
   function toCover() { T = null; sel = -1; renderCover(); show('cover'); window.scrollTo(0, 0); }
@@ -314,11 +315,11 @@
     if (s.phase === 'map') {
       lbl.textContent = 'Run';
       $('st-k').textContent = 'Floor';
-      $('st-v').textContent = s.floor + '/' + D.FLOORS;
+      $('st-v').textContent = s.floor === D.DEEP ? '4' : s.floor + '/' + D.FLOORS;
     } else {
-      lbl.textContent = 'Floor ' + s.floor + ' \u00b7 Room ' + room;
+      lbl.textContent = 'Floor ' + s.floor + (s.floor === D.DEEP ? ' \u00b7 Secret' : '') + ' \u00b7 Room ' + room;
       $('st-k').textContent = s.phase === 'fight' ? 'Turn' : 'Floor';
-      $('st-v').textContent = s.phase === 'fight' ? s.fight.turn : s.floor + '/' + D.FLOORS;
+      $('st-v').textContent = s.phase === 'fight' ? s.fight.turn : s.floor === D.DEEP ? '4' : s.floor + '/' + D.FLOORS;
     }
   }
 
@@ -429,7 +430,7 @@
   }
 
   // ---- floor map ----
-  var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown', event: 'event' };
+  var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown', event: 'event', gold: 'gold' };   // gold: floor 4's Gold Camp
   // Map art (map-art.js): one stage per floor, drawn once per floor and put back after each
   // innerHTML write (renderMap runs on every tap). Static, light mode only, pointer-events none.
   // v1.40.0: each floor has its own shape, so the art is kept per run seed and floor.
@@ -451,8 +452,12 @@
       var ia = path.indexOf(e[0]);
       if (ia >= 0 && path[ia + 1] === e[1]) cls += ' done';
       else if (e[0] === s.at && ch.indexOf(e[1]) >= 0) cls += ' next';
-      h += '<path class="' + cls + '" d="M' + a[0] + ' ' + a[1] + ' L' + b[0] + ' ' + b[1] + '"/>';
+      // Floor 4 (secret): the line is drawn as stairs.
+      var dy = (b[1] - a[1]) / 3;
+      h += '<path class="' + cls + '" d="M' + a[0] + ' ' + a[1] + (m.deep ? ' V' + (a[1] + dy) + ' H' + (a[0] + 22) + ' V' + (a[1] + 2 * dy) + ' H' + b[0] + ' V' + b[1] : ' L' + b[0] + ' ' + b[1]) + '"/>';
     });
+    var dl = '';
+    if (m.deep) m.pos.forEach(function (p, n) { var t = m.types[n]; dl += '<text class="dlab" x="' + (p[0] + 32) + '" y="' + (p[1] - 2) + '">' + (t === 'gold' ? 'Gold Camp' : t === 'rest' ? 'Camp' : esc(foeName(m.foes[n]))) + '</text><text class="dsub" x="' + (p[0] + 32) + '" y="' + (p[1] + 14) + '">' + (t === 'gold' ? 'gold only' : t === 'rest' ? 'sleep or 1 upgrade' : 'the secret boss') + '</text>'; });   // drawn after the rooms (below)
     m.pos.forEach(function (p, n) {
       var t = m.types[n], boss = n === m.boss, w = boss ? 48 : 40, cls = 'node';
       if (n === s.at) cls += ' here'; else if (path.indexOf(n) >= 0) cls += ' done';
@@ -473,16 +478,20 @@
         (fog ? '<text class="fogq" x="' + p[0] + '" y="' + (p[1] + 7) + '" aria-hidden="true">?</text>' : '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>') +
         (m.keys[n] && path.indexOf(n) < 0 && !fog ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
     });
-    h += '<text x="' + m.pos[0][0] + '" y="' + (m.pos[0][1] + 31) + '">' + (s.at === 0 ? '' : 'Start') + '</text>';   // v1.47.0: under the start room (issue #12 offsets)
+    if (!m.deep) h += '<text x="' + m.pos[0][0] + '" y="' + (m.pos[0][1] + 31) + '">' + (s.at === 0 ? '' : 'Start') + '</text>';   // v1.47.0: under the start room (issue #12 offsets)
     // The boss door: battles still to win on this floor.
     var left = D.gateLeft(s, m);
-    h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === m.boss ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
+    if (m.deep) h = '<text class="dtitle" x="8" y="22">Floor 4 \u00b7 Secret</text><text class="dsub" x="8" y="40">A dark stair. One way down.</text>' + h;
+    else h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === m.boss ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
+    h += dl;
     if (s.at >= 0) { var y = m.pos[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
     $('fmap').innerHTML = h;
+    $('fmap').classList.toggle('deep', !!m.deep);   // floor 4: dark ink paper
     mapArt($('fmap'), s.floor, m, s.seed + ':' + s.floor);
-    $('fmap').setAttribute('aria-label', 'Floor ' + s.floor + ' map');
+    $('fmap').setAttribute('aria-label', m.deep ? 'Floor 4, secret: Gold Camp, Camp, Drain Maw' : 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Your Herbs grew back: ' + D.herbLeft(s) + ' uses.') : 'Pick the next room. Paths only go up.';
     $('map-msg').textContent += ' The boss lets you in after ' + D.gateNeed(s, m) + ' fights won on this floor' + (s.at < 0 ? ' (the first one counts).' : '.');
+    if (m.deep) $('map-msg').textContent = 'Floor 4 \u00b7 Secret. The run is won already. Win here for +' + D.DEEP_PIPS + ' Pips and a Deep mark; lose and it still counts as won.';
     renderMe('map');
     $('map-bag').innerHTML = bag(s, true);
     $('map-arts').innerHTML = artsRow(s);
@@ -695,6 +704,7 @@
     if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + k;
     if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]);
     if (t === 'event') return 'Event (a choice, no fight)';
+    if (t === 'gold') return 'Gold Camp (spend gold only: no sleep)';
     return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep, train or upgrade)';
   }
   function goLabel(m, n) {
@@ -706,6 +716,7 @@
     if (t === 'chest' && s.freeChest === s.floor) return 'Open the chest <span class="sub">free: Fog Path</span>';   // v1.63.0
     if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
     if (t === 'event') return 'See what is there <span class="sub">an event, no fight</span>';
+    if (t === 'gold') return 'Go to the Gold Camp <span class="sub">gold only</span>';
     return 'Rest at the camp <span class="sub">sleep, train or upgrade</span>';
   }
   function renderMe(where) {
@@ -763,7 +774,7 @@
     // v1.75.0: the Mage's mana and the Guardian's Grudge as chips (were bars under your health).
     if (f.aura != null && f.mana != null) h += '<span class="st-chip mana" title="Mana: your well fills it; spells cost it" aria-label="Mana ' + f.mana + ' of ' + D.manaMax(f) + ': your well fills it; spells cost it">' + ic('mana') + 'Mana ' + f.mana + '/' + D.manaMax(f) + '</span>';
     if (f.grudge != null) { var gx = D.grudgeMax(s); h += '<span class="st-chip grudge" title="Grudge: each foe hit adds 1, 2 past your block" aria-label="Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it">' + ic('grudge') + 'Grudge ' + f.grudge + '/' + gx + '</span>'; }
-    if (f.weak > 0) h += '<span class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak, ' + f.weak + ' turns: ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + '</span>';
+    if (f.weak > 0) h += '<span class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak ' + f.weak + ': your hits deal ' + D.weakCut(f.weak) + ' less. ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + ' <small>\u2212' + D.weakCut(f.weak) + '</small></span>';   // Weak bands: the cut shows
     if (f.hole > 0) { var hl = D.holeLeft(f); if (hl > 0) h += '<span class="st-chip weak" aria-label="Block \u2212' + hl + ': your first block fills it; the rest lands on the foe\u2019s first hit">' + ic('shield') + 'Block \u2212' + hl + '</span>'; }   // v1.47.0 Bone Dice Game
     if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
     if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
@@ -836,7 +847,7 @@
   // ---- fight ----
   var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex', call: 'up', fester: 'hex' };
   // ---- foe dice (curse and summon dice): the "On you" strip, its tip, clearing (tap or drop a die on one) ----
-  var fdTipJ = -1, kFdJ = -1;
+  var fdTipJ = -1, kFdJ = -1, sdSel = false;   // sdSel: the Sentry Die is lifted
   var FD_IC = {
     ves: '<path d="M6 1.5 C3 5 2.5 7 2.5 8 a3.5 3.5 0 0 0 7 0 C9.5 7 9 5 6 1.5 Z"/>',
     frost: '<path d="M6 1 V11 M1.7 3.5 L10.3 8.5 M1.7 8.5 L10.3 3.5"/>',
@@ -845,6 +856,7 @@
     ooze: '<path d="M2 9 C2 5 4 3 6 3 C8 3 10 5 10 9 Z"/>',
     weight: '<path d="M3.5 4 H8.5 L10.5 10.5 H1.5 Z M5 4 a1 1 0 0 1 2 0"/>',
     splint: '<path d="M2.5 9.5 L9.5 2.5 M1.5 8.5 a1.2 1.2 0 1 0 2 2 M8.5 1.5 a1.2 1.2 0 1 1 2 2"/>',
+    bomb: '<circle cx="5.5" cy="7.2" r="3.6"/><path d="M8 4.4 L9.6 2.6 M9.6 2.6 l1.2 .3 M9.6 2.6 l.2 -1.2"/>',
     face: '<circle cx="4" cy="5" r=".9" fill="currentColor"/><circle cx="8" cy="5" r=".9" fill="currentColor"/><path d="M3.8 8.3 q2.2 1.4 4.4 0"/>'
   };
   function fdList(s) { return (s && s.fight && s.fight.fd) || []; }
@@ -854,6 +866,8 @@
   // Where a foe die came from (the move of this fight's foe that brings it), for the tip.
   function fdFrom(f, id) {
     var mv = D.FD_MOVES[f.foe], foe = D.FOES[f.foe];
+    if (id === 'mote') return 'Waste Not: a die you left unused.';
+    if (id === 'bomb') return 'Planted by the ' + foe.name + '.';
     for (var i in mv) if (mv[i].id === id) return 'From the ' + foe.name + '\u2019s ' + foe.moves[i].name + '.';
     return D.FDICE[id].k === 'summon' ? 'Called by the Goblin Bugler.' : 'From the Foe Dice threat.';
   }
@@ -861,10 +875,11 @@
     var x = D.FDICE[o.id], f = s.fight, mg = !!f.hands;
     var how = o.id === 'weight' ? (o.hit ? 'One more die: die \u2265 its number clears it. Lower: it drops by your die.' : 'The first die only chips it (by your die, 1 at least). A 2nd die can clear it.')
       : o.id === 'splint' ? 'Any one die clears it, but you roll 1 die fewer next turn.'
+      : o.id === 'bomb' ? (o.damp ? 'A Damp Bomb: it never blows. Leave it, or clear it with a 1 to free its slot.' : 'Needs a die of exactly ' + o.v + '. It blows in ' + o.t + (o.t === 1 ? ' turn' : ' turns') + ' (end of your turn): ' + D.FDT.bombX * o.v + ', past your block.')
       : (x.k === 'summon' ? 'Kill it: drop a die \u2265 its number. Lower dice chip it down.' : 'Drop a die on it. Die \u2265 its number: gone. Lower: it drops by your die.');
-    return '<h3>' + esc(x.name) + ' ' + o.v + ' <small class="' + (x.k === 'summon' ? 's' : '') + '">' + (x.k === 'curse' ? 'Curse die' : 'Summon die') + ' \u00b7 d' + x.sz + '</small></h3>' +
+    return '<h3>' + esc(x.name) + ' ' + o.v + ' <small class="' + (x.k === 'summon' ? 's' : '') + '">' + (x.k === 'curse' ? 'Curse die' : x.k === 'bomb' ? 'Foe die' : 'Summon die') + ' \u00b7 d' + x.sz + '</small></h3>' +
       '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + esc(x.text) + '</p><p>' + esc(how) + (mg ? ' Tap it, then a hand die: that die leaves this hand.' : '') + '</p>' +
-      '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
+      '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : x.k === 'bomb' ? 'Gone at the end of the fight; it stays when a level 5 boss gets up.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
   }
   function renderFd() {
     var s = cur(), f = s && s.fight, list = fdList(s), w = $('fdwrap'), tip = $('fd-tip');
@@ -878,10 +893,11 @@
     if (fdTipJ >= list.length) fdTipJ = -1;
     var lift = !f.hands && sel >= 0 ? sel : -1;
     $('fdice').innerHTML = '<small>On you</small>' + list.map(function (o, j) {
-      var x = D.FDICE[o.id], can = lift >= 0 && !D.cantFd(s, lift, j);
-      return '<button type="button" class="fdie ' + x.k + (fdTipJ === j || kFdJ === j ? ' target' : '') + (can ? ' can' : '') + '" data-fd="' + j + '" aria-pressed="' + (fdTipJ === j || kFdJ === j) + '" aria-label="' +
-        esc(x.name + ' ' + o.v + ', ' + (x.k === 'curse' ? 'a curse die' : 'a summon die') + '. ' + x.text + (can ? ' Tap to drop your ' + s.fight.dice[lift].v + ' on it.' : '')) + '">' +
-        '<span class="ic" aria-hidden="true"><svg viewBox="0 0 12 12">' + FD_IC[x.k === 'summon' ? 'face' : o.id] + '</svg></span><b>' + o.v + '</b><span class="sz" aria-hidden="true">d' + x.sz + '</span></button>';
+      var x = D.FDICE[o.id], lf = sdSel ? D.SD : lift, can = lf !== -2 && (sdSel || lift >= 0) && !D.cantFd(s, lf, j);
+      return '<button type="button" class="fdie ' + x.k + (o.damp ? ' damp' : '') + (fdTipJ === j || kFdJ === j ? ' target' : '') + (can ? ' can' : '') + '" data-fd="' + j + '" aria-pressed="' + (fdTipJ === j || kFdJ === j) + '" aria-label="' +
+        esc(x.name + ' ' + o.v + ', ' + (x.k === 'curse' ? 'a curse die' : x.k === 'bomb' ? (o.damp ? 'a Damp Bomb, it never blows' : 'blows in ' + o.t) : 'a summon die') + '. ' + x.text + (can ? ' Tap to drop your ' + (sdSel ? s.fight.sd.v : s.fight.dice[lift].v) + ' on it.' : '')) + '">' +
+        '<span class="ic" aria-hidden="true"><svg viewBox="0 0 12 12">' + FD_IC[x.k === 'summon' ? 'face' : o.id] + '</svg></span><b>' + o.v + '</b><span class="sz" aria-hidden="true">d' + x.sz + '</span>' +
+        (o.id === 'bomb' ? '<span class="bt" aria-hidden="true">' + (o.damp ? '\u2013' : o.t) + '</span>' : '') + '</button>';
     }).join('');
     tip.hidden = fdTipJ < 0;
     if (fdTipJ >= 0) tip.innerHTML = fdTipHtml(s, list[fdTipJ]);
@@ -893,6 +909,7 @@
     var o = f.fd && f.fd[j];
     if (!o) return;
     if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (sdSel) { fdPlace(D.SD, j); return; }   // the Sentry Die
     if (f.hands) {
       if (f.hn >= 2) { fdTipJ = fdTipJ === j ? -1 : j; renderFd(); return; }
       if (kMode === 'fd' && kFdJ === j) { kMode = null; kFdJ = -1; fdTipJ = -1; }
@@ -910,14 +927,14 @@
   function fdPlace(d, j) {
     var s = cur(), f = s.fight, o = f.fd && f.fd[j], tile = fdEl(j);
     if (!o) return;
-    var rect = tile && tile.getBoundingClientRect(), html = tile && tile.outerHTML, dv = f.dice[d] && f.dice[d].v;
+    var rect = tile && tile.getBoundingClientRect(), html = tile && tile.outerHTML, dv = d === D.SD ? f.sd && f.sd.v : f.dice[d] && f.dice[d].v;
     var r = D.fdHit(s, d, j);
     if (!r.ok) { say(r.msg, 'spot'); shake(tile); return; }
-    sel = -1; kMode = null; kFdJ = -1; fdTipJ = -1;
+    sel = -1; sdSel = false; kMode = null; kFdJ = -1; fdTipJ = -1;
     var words = [], last = r.ev[r.ev.length - 1];
     r.ev.forEach(function (e) {
       if (e.k === 'lancet') words.push('Lancet: your ' + dv + ' counts ' + (dv + e.n) + '.');
-      else if (e.k === 'fdclear') words.push(fdName(e.id) + ' is gone.' + (e.id === 'frost' ? ' Your die is back up.' : e.id === 'splint' ? ' You roll 1 die fewer next turn.' : ''));
+      else if (e.k === 'fdclear') words.push((e.sd ? 'Sentry Die: ' : '') + fdName(e.id) + ' is gone.' + (e.id === 'bomb' ? ' Defused.' : '') + (e.id === 'frost' ? ' Your die is back up.' : e.id === 'splint' ? ' You roll 1 die fewer next turn.' : ''));
       else if (e.k === 'fdblock') words.push('Clean Hands: ' + (s.fight.aura != null ? 'Aura +' : 'block +') + e.n + '.');
       else if (e.k === 'fdchip') words.push(fdName(e.id) + ' ' + e.from + ', your ' + e.n + ': it drops to ' + e.to + '.' + (e.id === 'weight' && e.from <= e.n ? ' One more die clears it.' : ''));
     });
@@ -934,7 +951,8 @@
   function fdWords(e, foe, words, fx) {
     var nm = D.FDICE[e.id] ? fdName(e.id) : '';
     var at = function (fn) { fx.push(fn); };
-    if (e.k === 'fdnew') { words.push((D.FDICE[e.id].k === 'summon' ? 'A ' + nm + ' ' + e.n + ' joins the fight.' : 'A ' + nm + ' ' + e.n + ' is on you.')); at(function () { PF.fdTick(fdEl(e.j), 'New', 'fdtag', 0); }); }
+    if (e.k === 'fdnew' && e.id === 'bomb') { words.push(e.damp ? 'A Damp Bomb (1) is on you: it never blows.' : 'A Time Bomb ' + e.n + ' is on you: it blows in ' + e.t + ' turns. Clear it with an exact ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), 'New', 'fdtag', 0); }); }
+    else if (e.k === 'fdnew') { words.push((D.FDICE[e.id].k === 'summon' ? 'A ' + nm + ' ' + e.n + ' joins the fight.' : 'A ' + nm + ' ' + e.n + ' is on you.')); at(function () { PF.fdTick(fdEl(e.j), 'New', 'fdtag', 0); }); }
     else if (e.k === 'fdup') words.push('No room for the ' + fdName(e.from) + ': your ' + nm + ' goes up to ' + e.n + '.');
     else if (e.k === 'fdfull') words.push('No room for the ' + nm + '.');
     else if (e.k === 'fdstop') words.push((e.by === 'clean' ? 'Clean Hands' : 'Catch Knot') + ': no ' + nm + '.');
@@ -951,6 +969,10 @@
     else if (e.k === 'fdcall') words.push('The Goblin Bugler calls a ' + fdName(e.call) + '.');
     else if (e.k === 'fdfester') words.push(e.dice ? 'Fester: your curse dice +' + e.n + '.' : 'Fester: no curse die to grow.');
     else if (e.k === 'fdnorev') words.push('Nothing to bring back.');
+    else if (e.k === 'fdcount') at(function () { PF.fdTick(fdEl(e.j), e.t + ' left', 'fdtag', 0); });
+    else if (e.k === 'fdboom') { words.push('The Time Bomb ' + e.v + ' blows: \u2212' + e.n + ' health.'); at(function () { hitMe(e.n, 0); }); }
+    else if (e.k === 'fdbombfull') words.push('No room for a 3rd bomb: ' + foe + ' Guard +' + e.n + '.');
+    else if (e.k === 'fdtick' && e.id === 'mote') { words.push('Mote: ' + foe + ' Guard +' + e.n + (e.heal ? ', heals ' + e.heal : '') + '.'); at(function () { PF.fdTick(fdEl(e.j), '+1', 'fdtag', 0); }); }
     else if (e.k === 'fdrevive') { words.push(foe + ' brings back the ' + nm + ' ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), 'Back', 'fdtag', 0); }); }
   }
 
@@ -984,7 +1006,8 @@
     trackFoe(s, f);
     $('foe-fx').innerHTML = (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
-      (f.fweak ? '<span class="fx-chip fweak" title="Weak: its hits deal 1 less" aria-label="Foe Weak ' + f.fweak + ': its hits deal 1 less">' + ic('weak') + 'Weak ' + f.fweak + '</span>' : '') +
+      (f.fweak ? '<span class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.weakCut(f.fweak) + ' less" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.weakCut(f.fweak) + ' less">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.weakCut(f.fweak) + '</small></span>' : '') +   // Weak bands
+      (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
       (f.pin ? '<span class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
       (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
       (f.chill ? '<span class="fx-chip chill" title="Chill: each attack uses 1: a hit fewer, or 2 less" aria-label="Chill ' + f.chill + ' of ' + D.chillMax(s) + ': each of its attacks uses 1 and hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Chill ' + f.chill + '</span>' : '');
@@ -1189,7 +1212,7 @@
       if (it === 'gap') { if (extra > 0) { extra--; return; } out.push('<span class="die-gap" aria-hidden="true"></span>'); }
       else out.push(it);
     });
-    tray.innerHTML = aimSlot(s) + out.join('');
+    tray.innerHTML = aimSlot(s) + out.join('') + sdHtml(s);
     useRefresh(s);   // v1.69.0 / v1.75.0: the Sly Die and Flip Coin light up for a lifted die
     // Prism Quiver: keep the 3 numbers on screen (a die at the row's edge shifts them in).
     var pk = tray.querySelector('.prism-pick');
@@ -1197,6 +1220,25 @@
     tray.classList.toggle('rolled', !!rolled && fxOn());
     tray.classList.toggle('rr', !!rr);
     renderReroll();
+  }
+  // Foe dice round 2: the Sentry Die, last in the row (a d4, hatched, a shield badge); foe dice only. Tap it, then a foe die.
+  function sdHtml(s) {
+    var f = s.fight, x = f && f.sd;
+    if (T || !x) return '';
+    if (x.on >= 0) return '<span class="die-gap" aria-hidden="true"></span>';
+    var none = !fdList(s).length;
+    if (none && sdSel) sdSel = false;
+    return '<button type="button" class="die tri sentry' + (sdSel ? ' lift' : '') + (none ? ' dim' : '') + '" data-sd="1" aria-pressed="' + sdSel + '" aria-label="' +
+      esc('Sentry Die ' + x.v + ', a d4: it only goes on foe dice.' + (none ? ' No foe dice now.' : ' Tap it, then a foe die.')) + '">' + triFace(x.v) +
+      '<svg class="sbadge" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>' + (none ? '<span class="stag" aria-hidden="true">no foe dice</span>' : '') + '</button>';
+  }
+  function tapSd() {
+    var s = cur(), f = s && s.fight;
+    if (!f || !f.sd || rr) return;
+    if (!fdList(s).length) { say('The Sentry Die only goes on foe dice. None are on you now.'); return; }
+    sdSel = !sdSel; sel = -1; fdTipJ = -1;
+    if (sdSel) say('Sentry Die ' + f.sd.v + ': tap a foe die to clear it.');
+    renderGear(); renderTray(); renderFd();
   }
   // The Archer's Aim slot (v1.23.0): first in the tray. Holds the die kept for next turn.
   function aimSlot(s) {
@@ -1273,7 +1315,7 @@
       var al = 'A ' + x.v + (x.stuck ? ', ' + D.STUCK[x.stuck] : x.magic ? ', a Magic die' : x.keep ? ', kept' : '') + (live && !x.stuck ? (kMode ? '. Tap to use ' + kMode : '. Tap to ' + (x.keep ? 'roll it again' : 'keep it')) : '');
       return '<button type="button" class="kdie' + (x.keep ? ' keep' : '') + (x.magic ? ' magic' : '') + (x.stuck ? ' stuck' : '') + (tgt ? ' target' : '') + (d === kSel ? ' lift' : '') + (live ? '' : ' done') +
         '" data-kd="' + d + '" aria-pressed="' + !!x.keep + '" aria-label="' + esc(al) + '"' + (live ? '' : ' disabled') + '>' + x.v + '<small>' + lbl + '</small></button>';
-    }).join('');
+    }).join('') + (live ? sdHtml(s) : '');   // Sentry Oath: the Sentry Die by the hand
     var pk = $('hand-pick');
     pk.hidden = !(live && kMode === 'magic' && kSel >= 0);
     pk.innerHTML = pk.hidden ? '' : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (v) { return '<button type="button" data-kv="' + v + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('');
@@ -1434,6 +1476,7 @@
       return;
     }
     sel = sel === d ? -1 : d;
+    sdSel = false;
     fdTipJ = -1;
     if (sel >= 0 && !T) {
       var v = cur().fight.dice[d].v, fit = cur().gear.filter(function (g, c) { return !D.why(cur(), d, c); }).length, fdl = fdList(cur()).length;
@@ -1709,7 +1752,7 @@
       else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
       else if (e.k === 'upagain') { words.push('Up Again: you get back up with ' + e.n + ' health.'); fx.push(function () { healMe(e.n, 100); }); }
       else if (e.k === 'dodged') words.push(foe + ': ' + e.name + '. You dodge it all.');
-      else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : e.s === 'mute' ? 'Mute next turn: ' + muteText(cur()) + '.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase());
+      else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : e.s === 'mute' ? 'Mute next turn: ' + muteText(cur()) + '.' : (e.s === 'weak' ? 'Weak +' + e.n + (cur().fight ? ' (now ' + cur().fight.weak + ': your hits \u2212' + D.weakCut(cur().fight.weak) + ')' : '') + '.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase()));
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
       else if (e.k === 'brace') words.push('Brace: ' + e.dice + (e.dice === 1 ? ' die' : ' dice') + ' left, ' + (e.aura ? 'Aura +' : 'block ') + e.n + '.');
       else if (e.k === 'mirrored') { words.push('Mirror! Its ' + e.name + ' goes back at it: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 100); }); }
@@ -1726,6 +1769,8 @@
       else if (e.k === 'blocked') { words.push(wardBy(cur(), e.by) + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); }); }
+      else if (e.k === 'drink') { words.push('Drink: ' + e.x + ' damage splits. Back at you ' + e.back + ', ' + foe + ' heals ' + e.heal + ' and blocks ' + e.guard + (e.through ? '; ' + e.through + ' gets through.' : '.')); fx.push(function () { if (e.through) hitFoe(e.through, 0); if (e.back) hitMe(e.back, 200); if (e.heal) floatText($('foe-art'), '+' + e.heal, 'heal', 300); }); }   // foe dice round 2
+      else if (e.k === 'waste') words.push('Waste Not: ' + e.n + (e.n === 1 ? ' die' : ' dice') + ' left unused ' + (e.n === 1 ? 'becomes a Mote.' : 'become Motes.'));
       else if (/^fd/.test(e.k)) fdWords(e, foe, words, fx);   // foe dice
     });
   }
@@ -1888,12 +1933,13 @@
         (w.wup ? '<span class="wup" id="pk-wup">' + ic(D.CARDS[w.wup.id].icon, D.cardCls(w.wup.id)) + esc(w.wup.to) + (w.wup.pathName ? ' \u00b7 ' + esc(w.wup.pathName) : '') + ' !<span class="sr-only"> Your ' + esc(w.wup.from) + ' is now ' + esc(w.wup.to) + ': ' + esc(D.cardText(w.wup.g || { id: w.wup.id, up: w.wup.to.slice(-2) === '++' ? 2 : true })) + '.</span></span>' : '');
     } else if (locked) b.innerHTML = 'A locked chest<small>You need a key. Some foes carry one (the key mark on the map).</small>';
     else if (s.phase === 'chest') b.innerHTML = 'A chest<small>You used a key. Pick one thing from it.</small>';
+    else if (s.gc) { var gp = Math.floor(Mt.goldWon(s) / Mt.GOLD_PIP); b.innerHTML = 'Gold Camp<small>Buy as many as your gold pays for. No sleep here.</small><span class="loot"><span id="gc-left">Gold left: ' + s.gold + ' \u2192 ' + gp + (gp === 1 ? ' Pip' : ' Pips') + ' at the end</span></span>'; }   // floor 4
     else b.innerHTML = 'A quiet camp<small>Pick one only. An upgrade costs ' + D.upCost(s) + ' gold. You have ' + s.gold + ' gold.</small>';
     if (s.phase === 'path') { renderPaths(s); return; }
     $('picks').classList.remove('paths');
     $('pk-note').hidden = false; $('pk-bag').hidden = false; $('pass').hidden = false;
-    $('pk-h').textContent = locked ? 'Nothing to take' : 'Pick one';
-    $('pk-sub').textContent = locked ? 'walk on' : 'the rest are gone';
+    $('pk-h').textContent = locked ? 'Nothing to take' : s.gc ? 'Buy' : 'Pick one';
+    $('pk-sub').textContent = locked ? 'walk on' : s.gc ? (s.offer.length ? 'each buy stays open' : 'nothing left to buy') : 'the rest are gone';
     $('picks').innerHTML = s.offer.map(function (o, i) {
       var t = D.offerText(o, s), no = D.cantTake(s, i), card = o.t === 'gear' || o.t === 'up' ? { id: o.id, up: o.t === 'up' || !!o.up } : null;
       var hn = card ? hints(s, card, o.t === 'up' ? heldAt(s, o.id) : -1) : null;   // v1.76.0
@@ -1919,7 +1965,7 @@
     $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.maxGear(s) + ' cards.' + (s.gear.length >= D.maxGear(s) ? ' New gear means you drop one.' : '');
     $('pk-bag').innerHTML = bag(s);
     var take = $('take'), boss = D.atBoss(s);
-    var where = boss ? 'on to floor ' + (s.floor + 1) : 'back to the map';
+    var where = s.gc ? 'and stay' : boss ? 'on to floor ' + (s.floor + 1) : 'back to the map';
     take.hidden = locked;
     if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick one'; }
     else {
@@ -1927,9 +1973,9 @@
       take.innerHTML = (needDrop && dropSel < 0 ? 'Pick a card to drop' : 'Take ' + esc(D.offerText(s.offer[pickSel], s).name)) + ' <span class="sub">' + where + '</span>';
     }
     $('pk-gear').hidden = s.phase !== 'rest';   // at a camp
-    $('pass').textContent = locked ? 'Walk on' : D.passGold(s) ? 'Take ' + D.PASS_GOLD + ' gold instead' : 'Take nothing';   // v1.39.0 (#11)
-    $('pass').classList.toggle('primary', locked);
-    $('pass').classList.toggle('ghost', !locked);
+    $('pass').textContent = locked || s.gc ? 'Walk on' : D.passGold(s) ? 'Take ' + D.PASS_GOLD + ' gold instead' : 'Take nothing';   // v1.39.0 (#11)
+    $('pass').classList.toggle('primary', locked || (s.gc && !s.offer.length));
+    $('pass').classList.toggle('ghost', !(locked || (s.gc && !s.offer.length)));
   }
   // v1.56.0 the path pick: two cards side by side (Path A, Path B), then Take.
   function renderPaths(s) {
@@ -2025,7 +2071,16 @@
     }).join('');
     $('ev-bag').innerHTML = bag(s);
   }
+  // Foe dice round 2: 'A dark stair' after the floor 3 boss (level 5 with a threat), on the event screen.
+  function renderStair() {
+    $('ev-h').textContent = 'A dark stair';
+    $('ev-scene').textContent = 'The ' + foeName('king') + ' is beaten: the run is won. Behind its throne, steps go down into the dark. Go down?';
+    var lines = [{ say: 'Go down', sub: 'Floor 4 \u00b7 Secret: a Gold Camp, a camp, then the Drain Maw. Win: +' + D.DEEP_PIPS + ' Pips and a Deep mark. Lose: still won.' }, { say: 'End the run', sub: 'Keep the win as it is.' }];
+    $('ev-lines').innerHTML = lines.map(function (l, i) { return '<button type="button" class="pick" data-ev="' + i + '" aria-label="' + esc(l.say + ': ' + l.sub) + '"><span><b>' + esc(l.say) + '</b><span>' + esc(l.sub) + '</span></span></button>'; }).join('');
+    $('ev-bag').innerHTML = bag(S);
+  }
   function eventTap(i) {
+    if (S && S.phase === 'stair') { if (!D.stair(S, i === 0)) return; mapSel = -1; save(); if (S.phase === 'over') { finish(); return; } render(); window.scrollTo(0, 0); return; }
     if (!S || S.phase !== 'event') return;
     var l = D.eventLines(S)[i], b = document.querySelector('#ev-lines [data-ev="' + i + '"]');
     if (l && l.why) { toast(l.why); shake(b); return; }
@@ -2342,7 +2397,7 @@
             win_druid: o.won && s.cls === 'druid' ? 1 : 0, win_magician: o.won && s.cls === 'magician' ? 1 : 0, win_bear: o.won && s.weapon === 'bear' ? 1 : 0, win_wolf: o.won && s.weapon === 'wolf' ? 1 : 0, win_wyvern: o.won && s.weapon === 'wyvern' ? 1 : 0, win_owl: o.won && s.weapon === 'owl' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
-            pips: s.pipsGot || 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
+            pips: s.pipsGot || 0, deep: s.deepWon ? 1 : 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
       }
       if (o.won && !zen) {
         var lv = lvRead();
@@ -2364,7 +2419,9 @@
   function renderOver() {
     var s = S, o = s.over, sc = D.score(s);
     var lvl = D.LEVELS[s.level || 0];
-    $('ov-banner').innerHTML = o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < 5 && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
+    $('ov-banner').innerHTML = o.deep === 'won' ? 'Deep!<small>The ' + esc(foeName('maw')) + ' is beaten on the secret floor 4. +' + D.DEEP_PIPS + ' base Pips and a Deep mark.</small>'
+      : o.deep === 'lost' ? 'Run won<small>The ' + esc(foeName('maw')) + ' got you on the secret floor 4. The run still counts as won.</small>'
+      : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < 5 && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (o.cause === 'resigned' ? 'You gave up on floor ' + o.floor : s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
     var rt = !T && !D.cantRetry(s);
@@ -2463,6 +2520,7 @@
     $('stats-open').hidden = !REC;
     $('rec-toggle').hidden = !REC;
   }
+  var DEEP_MARK = '<svg class="deepmark" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 11 H4 V8 H7 V5 H10 V2"/></svg>';
   function sxMsg(t) { $('sx-msg').textContent = t; }
   function sxTable(label, head, rows) {
     if (!rows.length) return '';
@@ -2481,8 +2539,10 @@
     var T = DS.tables(runs, D), h = '';
     if (!runs.length) h = '<p class="note sx-none">No runs recorded yet.</p>';
     else {
-      h += '<ul class="rows"><li><span>Runs</span><span><b>' + T.runs + '</b></span></li><li><span>Won</span><span>' + T.won + ' \u00b7 ' + T.winPct + '%</span></li></ul>';
-      var grp = function (label, list) { return sxTable(label, [label.replace('By ', ''), 'Runs', 'Won', 'Win %'], list.map(function (g) { return sxRow([g.label, g.runs, g.won, g.winPct + '%'], g.few); })); };
+      h += '<ul class="rows"><li><span>Runs</span><span><b>' + T.runs + '</b></span></li><li><span>Won</span><span>' + T.won + ' \u00b7 ' + T.winPct + '%</span></li>' +
+        (T.deep ? '<li><span>' + DEEP_MARK + ' Deep (secret floor 4 won)</span><span>' + T.deep + '</span></li>' : '') + '</ul>';
+      // Foe dice round 2: a Deep column (a small stair) once any run won the secret floor 4.
+      var grp = function (label, list) { return sxTable(label, [label.replace('By ', ''), 'Runs', 'Won', 'Win %'].concat(T.deep ? ['Deep'] : []), list.map(function (g) { return sxRow([g.label, g.runs, g.won, g.winPct + '%'].concat(T.deep ? [g.deep ? DEEP_MARK + ' ' + g.deep : '\u2013'] : []), g.few); })); };
       h += grp('By class', T.byClass) + grp('By weapon', T.byWeapon) + grp('By level', T.byLevel);
       var items = function (label, list) {
         return sxTable(label, [label, 'Seen', 'Pick %', 'Win %'], list.map(function (x) { return sxRow([x.label, x.offered, x.pickPct + '%', x.runs ? x.winPct + '% <small>(' + x.runs + ')</small>' : '\u2013'], x.few); }));
@@ -2692,6 +2752,7 @@
     if (swallow) { swallow = false; return; }
     if (e.target.closest('[data-aim]')) { tapAim(); return; }
     if (e.target.closest('[data-sly]')) { tapSly(); return; }   // v1.41.0
+    if (e.target.closest('[data-sd]')) { tapSd(); return; }   // the Sentry Die
     var pb = e.target.closest('[data-pv]');
     if (pb) { prismPick(+pb.dataset.pv); return; }
     var b = e.target.closest('.die[data-d]');
@@ -2720,6 +2781,7 @@
     var b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.kd != null) handDie(+b.dataset.kd);
+    else if (b.dataset.sd != null) tapSd();
     else if (b.dataset.kv != null) handPickV(+b.dataset.kv);
     else if (b.id === 'hand-reroll') handReroll();
     else if (b.id === 'hand-magic') handMode('magic');

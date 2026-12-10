@@ -822,7 +822,7 @@ test('v1.19.2: codes make what they made in v1.19.1 (maps, offers, rewards)', ()
 });
 
 test('v1.19.2 boss door: battles won before the boss, shut rooms, always reachable', () => {
-  assert.deepEqual(D.GATE, [3, 4, 4]);   // v1.47.0 (6 rows; was 2, 3, 3)
+  assert.deepEqual(D.GATE, [3, 4, 4, 0]);   // foe dice round 2: floor 4 (secret) has no door   // v1.47.0 (6 rows; was 2, 3, 3)
   const s = D.newRun('R-48213'), m = D.mapOf(s);
   assert.deepEqual([D.gateNeed(s), D.wonHere(s), D.gateLeft(s)], [3, 0, 3]);
   D.enter(s, 0); s.fight.hp = 1; D.place(s, 0, gi(s, 'sword')); D.take(s, -1);
@@ -3223,7 +3223,7 @@ function trAt(code, traits, dice, foe, step) {
 function at(code, fl, kind) { const s = D.newRun(code); s.floor = fl; s.at = kind === 'boss' ? bossOf(s) : 4; return s; }
 
 test('v1.31.0 guard: amounts by floor and kind, from the code (stream 13), within D.GUARD', () => {
-  assert.deepEqual(D.GUARD, { fight: [[0, 0], [0, 1], [0, 2]], elite: [[0, 1], [0, 2], [1, 3]], boss: [[0, 1], [1, 2], [1, 2]] });   // v1.31.0 tuning: floor 3 boss 1-2 (design 2-3)
+  assert.deepEqual(D.GUARD, { fight: [[0, 0], [0, 1], [0, 2], [0, 2]], elite: [[0, 1], [0, 2], [1, 3], [1, 3]], boss: [[0, 1], [1, 2], [1, 2], [1, 2]] });   // floor 4 as floor 3   // v1.31.0 tuning: floor 3 boss 1-2 (design 2-3)
   for (const kind of ['fight', 'elite', 'boss']) for (let fl = 1; fl <= 3; fl++) {
     const seen = new Set();
     for (let i = 0; i < 200; i++) {
@@ -3663,7 +3663,7 @@ test('v1.33.0 split cards: the die picks the line', () => {
   assert.equal(D.splitLine('horn', 4), 0); assert.equal(D.splitLine('horn', 3), 1); assert.equal(D.splitLine('forkaxe', 3), 0); assert.equal(D.splitLine('forkaxe', 2), 1);
 });
 test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
-  assert.ok(M.PACTS.length >= 8 && M.PACTS.length <= 12);
+  assert.ok(M.PACTS.length >= 8 && M.PACTS.length <= 13);   // foe dice round 2: + Sentry Oath
   assert.ok(M.PACTS.filter((p) => !p.cls && !p.weapons).length >= 5, 'most fit every class');
   M.PACTS.forEach((p) => { assert.ok(p.up && p.down && p.cost === M.PACT_COST, p.id); });
   const sc = M.node('p-small');
@@ -3965,17 +3965,18 @@ test('v1.37.0 Spite Strike (#5): the Guardian kit spender (1-4: spend all Grudge
   s = guardAt('RGS-48213', [2]); s.fight.grudge = 5; D.place(s, 0, addCard(s, 'retaliate')); assert.equal(99 - s.fight.hp, 15, 'Hit Back 3 each');
 });
 
-test('v1.37.0 foe Weak (#7): stacks in turns, max 6; every source adds; 1 less a hit; drops 1 a foe move', () => {
+test('v1.37.0 foe Weak (#7): stacks in turns, max 6; every source adds; Weak bands (N/2 round up a hit); drops 1 a foe move', () => {
   assert.equal(D.WEAK_MAX, 6);
   let s = fightAt('RASN-48213', [1, 1, 1, 1], 'rat', 1); s.hp = s.maxHp = 99; s.fight.add = 0;
   D.place(s, 0, gi(s, 'trap')); assert.equal(s.fight.fweak, 2, 'Trap 1: Weak 2');
   s.fight.fweak = 5; s.fight.cd = {}; s.fight.uses = {}; D.place(s, 1, gi(s, 'trap')); assert.equal(s.fight.fweak, 6, 'adds, but 6 at most');
-  const hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 2, 'Bite 3 - 1: no extra'); assert.equal(s.fight.fweak, 5, 'drops 1 a foe move');
+  const hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 0, 'Bite 3 - 3 (Weak 6): nothing'); assert.equal(s.fight.fweak, 5, 'drops 1 a foe move');
   // Sap (Mage) adds too.
   const m = fightAt('RMO-48213', [4, 4, 4, 4]); m.fight.fweak = 3; m.fight.mana = 9; m.gear.push({ id: 'hex', up: false });
   D.cast(m, m.gear.length - 1); assert.equal(m.fight.fweak, 5, 'Sap 2 on top of 3');
   // Intent shows 1 less.
-  s = fightAt('RASN-48213', [3], 'rat', 1); s.fight.add = 0; s.fight.fweak = 4; assert.equal(D.intent(s.fight).n, 2);
+  s = fightAt('RASN-48213', [3], 'rat', 1); s.fight.add = 0; s.fight.fweak = 4; assert.equal(D.intent(s.fight).n, 1);   // Weak 4: 2 less
+  s.fight.fweak = 1; assert.equal(D.intent(s.fight).n, 2);
 });
 
 test('v1.37.0 Archer Weak cards (#7): Snag Shot, Prey Shot, Wear Down, Burr Arrow; names; in the Archer pool', () => {
@@ -4312,7 +4313,7 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 10], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10]]);   // v1.58.0 + the Druid's Seed
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 14], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10]]);   // v1.58.0 + the Druid's Seed
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
@@ -4674,9 +4675,9 @@ function winAny(s) {
   if (s.phase === 'reward') D.take(s, -1);
   s.phase = 'map'; s.at = -1; s.floor = 1; s.cleared = [[], [], []];
 }
-const CQ = [['RASN-48213', 'knotted', 'trap', 10], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
+const CQ = [['RASN-48213', 'knotted', 'trap', 14], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
 test('v1.43.0 class quests: the kit item starts it; count, reward at N, item used up; fail on a swap; save and load', () => {
-  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [10, 8, 12]);
+  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [14, 8, 12]);   // round 2: Knotted Arrow 10 -> 14 battles (Weak bands made it strong)
   for (const [code, id, item, n] of CQ) {
     const s = D.newRun(code);
     assert.deepEqual(s.quests, { [id]: 0 }, code);
@@ -5569,7 +5570,7 @@ test('v1.74.0 Honed: a Common box, 40 Pips, wup, needs Guard Up (never the first
   ['tough1', 'fire', 'guard'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
   assert.equal(M.cantBuy(st, lv, 'honed'), '');
   // Every class tree keeps 12 boxes and its cost; the new boxes sit where the old ones were.
-  D.CLASSES.forEach((k) => assert.equal(M.treeNodes(k.id).length, 12, k.id));
+  D.CLASSES.forEach((k) => assert.equal(M.treeNodes(k.id).length, k.id === 'guardian' ? 13 : 12, k.id));   // foe dice round 2: + the Guardian's Sentry Die
   [['w-stew', 'w-torch', { camp: 2 }], ['a-string', 'a-aim', { rr: 1 }], ['m-glow', 'm-aura', { auraStart: 1 }], ['g-foot', 'g-thorns', { block: 1 }], ['d-moss', 'd-twig', { camp: 2 }], ['k-tip', 'k-high', { gold: 10 }]].forEach(([id, req, fx]) => {
     const x = M.node(id); assert.deepStrictEqual([x.cost, x.req, x.fx, x.tier], [10, [req], fx, 1], id);
   });

@@ -43,8 +43,8 @@
   D.WIN_HEAL = 0;         // v1.35.0 (issue #3: "normal fights heal nothing"): was 2 (the max health added was healed too)
   // Foe health x HP_MUL and every hit + HIT_ADD, per floor (tuned with tools/dice-sim.js:
   // floor 1 ~95% cleared, runs won ~35%).
-  D.HP_MUL = [1.15, 1.2, 1.3];   // v1.47.0: floor 3 x1.3 (was 1.2)
-  D.HIT_ADD = [1, 1, 2];
+  D.HP_MUL = [1.15, 1.2, 1.3, 0.91];   // floor 4 (secret, foe dice round 2): the Drain Maw has 120 at level 0   // v1.47.0: floor 3 x1.3 (was 1.2)
+  D.HIT_ADD = [1, 1, 2, 2];
   D.ELITE_HP = 1.5;       // an elite: x1.5 health, hits +2
   D.BOSS_HP = 1.1;        // v1.47.0: a boss has x1.1 health on top (6 rows: more battles, more rewards before it)
   D.ELITE_HIT = 2;
@@ -74,7 +74,7 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   // v1.43.0 class quests (D.QUESTS): the battles each needs, and their rewards (D.WMODS knotted, kept, pride).
-  D.CQ_WINS = { knotted: 10, kept: 8, pride: 12, ripe: 10 };
+  D.CQ_WINS = { knotted: 14, kept: 8, pride: 12, ripe: 10 };
   // v1.58.0 Druid (round 3 design, offline-apps-design/shapeshifter/round3.md). The Grove: up to GROVE_DICE dice a turn,
   // pips add up; at GROVE_NEED (Feral Oath: + P grove) you transform. Then it rests GROVE_REST turns (tree: less) and
   // opens empty. SEED_ADD: the Seed's pips (not on turn 1). ACORN_KEEP: Pocket Acorn's pips carried to the next fight.
@@ -167,7 +167,7 @@
   // open: the best level won on this phone that opens it (-1 = always).
   D.WEAPONS = [
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
-    { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs 1 on each hit.' },
+    { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs on each hit.' },
     { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 4 turns later.' },
     { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, kit: ['shield', 'cleaver', 'fan'], rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
   ];
@@ -405,7 +405,7 @@
     // all: spends all your mana (Overload, Fireball; one of the two a turn).
     spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, bolt: true, cost: 3, per: 2, text: 'Shock +1, deal {a}' },
     arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, bolt: true, cost: 4, per: 4, text: 'Shock +1, then hit twice for your Shock', up: { text: 'Shock +1, then hit twice for your Shock +1' } },
-    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak {a} turns: its hits deal 1 less' },
+    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak +{a}: its hits deal less' },
     ward:     { name: 'Ward', icon: 'ward', kind: 'def', quest: true, spell: true, cost: 4, text: '+{a} Aura' },
     fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 0, all: true, full: true, per: 1, text: 'At full mana: spend it all. Deal {a}, burn 5' },
     flame:    { name: 'Fire Coat', icon: 'flameshield', kind: 'def', types: ['def', 'atk'], spell: true, cost: 3, per: 2, text: '+{a} Aura. The foe burns now. If it attacks: burn +1' },
@@ -616,6 +616,10 @@
   // the die + wear a Weak turn, then Weak -wearCut; Burr Arrow the die +burrAdd. Bot tuning (200 codes): with Weak alone (the design) the
   // four were duds for the bot and the Archer fell 7-17 points (L0 empty), so each one hits too.
   D.WEAK_MAX = 6;           // v1.37.0: foe Weak stacks in turns up to this
+  // Weak bands (both sides): Weak N takes N/2 (round up) off each hit: 1-2 -1, 3-4 -2, 5-6 -3. It adds up, D.WEAK_MAX at most.
+  D.weakCut = function (n) { return n > 0 ? Math.ceil(Math.min(n, D.WEAK_MAX) / 2) : 0; };
+  // Your Weak: adds up to D.WEAK_MAX (was: the longer of the two).
+  function youWeak(f, n) { f.weak = Math.min(D.WEAK_MAX, (f.weak || 0) + n); }
   D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked', 'snag', 'prey', 'wear', 'burr'];   // v1.37.0: + the Weak cards
   D.ARARE = ['volley', 'smoke', 'quiver', 'magic', 'higharrow'];
   // Mage runs (v1.26.0, APPEND ONLY): their own pools, like the Archer's (a keyed chest: rare, not upgraded).
@@ -950,6 +954,9 @@
   function guard(n) { return { k: 'guard', n: n, name: 'Guard' }; }
   // Foe dice: Revive (a small guard or hit) also brings back the last summon die you cleared (D.fdRevive).
   function rev(m) { m.rev = true; if (m.k === 'guard') m.name = 'Revive'; return m; }
+  // Foe dice round 2: Plant (a Time Bomb with the move), Drink (your damage this turn splits, D.drinkSplit).
+  function plant(m) { m.fd = 'bomb'; m.name = 'Plant'; return m; }
+  function drink(m) { m.drink = true; return m; }
   var FOES = {
     rat:      { name: 'Bog Rat', hp: 14, moves: [hit(4, 1, 'Bite'), hit(3, 1, 'Bite'), hit(5, 1, 'Bite')] },
     slime:    { name: 'Mud Slime', hp: 18, moves: [hit(3, 1, 'Slap'), guard(4), hit(5, 1, 'Slap')] },
@@ -982,6 +989,11 @@
     queen:    { name: 'Wasp Queen', hp: 50, boss: true, moves: [{ k: 'call', n: 0, name: 'Call' }, hit(9, 1, 'Sting'), rev(guard(4)), hit(4, 2, 'Swarm')] },
     cairn:    { name: 'Cairn Mother', hp: 62, boss: true, moves: [guard(9), hit(11, 1, 'Slam'), hit(7, 1, 'Stomp'), hit(5, 2, 'Punch')] },
     caller:   { name: 'Grave Caller', hp: 92, boss: true, moves: [{ k: 'rage', n: 2, name: 'Raise' }, hit(8, 2, 'Strike'), rev(guard(4)), hit(15, 1, 'Crush')] },
+    // Foe dice round 2 (design offline-apps-design/foe-dice-2): the secret floor 4 boss (level 5 with a threat). Waste Not
+    // (startFight), Time Bombs (fd on a move), Drink (drink: your damage that turn splits, D.drinkSplit). moves2: after the get-up.
+    // Tuned (tools/dice-sim.js, 124 full-tree L5 + all threats runs that reached it): 37-39% win it (design aim 20-40%).
+    maw:      { name: 'Drain Maw', hp: 120, boss: true, deep: true, moves: [plant(guard(10)), drink(hit(12, 1, 'Lap')), hit(28, 1, 'Bite'), drink(hit(14, 2, 'Crush'))],
+                moves2: [drink(hit(12, 1, 'Lap')), plant(guard(10)), drink(hit(14, 2, 'Crush')), hit(32, 1, 'Bite')] },
     // The practice fight only (never in a run).
     dummy:    { name: 'Straw Dummy', hp: 12, tut: true, moves: [hit(3, 1, 'Swing'), hit(2, 1, 'Swing')] }
   };
@@ -1018,7 +1030,7 @@
     wyrm:     [{ mute: 1 }, null, null]
   };
   D.STATUS = {
-    weak:   { name: 'Weak', text: 'Your hits deal 1 less each.' },
+    weak:   { name: 'Weak', text: 'Your hits deal less each: Weak 1\u20132 \u22121, 3\u20134 \u22122, 5\u20136 \u22123. It adds up (6 at most) and drops 1 a turn.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
     freeze: { name: 'Frozen', text: 'One card is frozen this turn (the Magician: your first hand gets 1 re-roll fewer).' },
     mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge, the Magician\u2019s hands put no Burn, Chill or Weak on the foe.' }
@@ -1057,7 +1069,7 @@
   // ---- foe guard and traits (v1.31.0, every code; drawn at the start of each fight on stream 13) ----
   // Guard: block a foe gets back at the start of each of its turns (your hits break it first; the Crossbow goes
   // through it). [min, max] by floor, for a fight, an elite and a boss.
-  D.GUARD = { fight: [[0, 0], [0, 1], [0, 2]], elite: [[0, 1], [0, 2], [1, 3]], boss: [[0, 1], [1, 2], [1, 2]] };
+  D.GUARD = { fight: [[0, 0], [0, 1], [0, 2], [0, 2]], elite: [[0, 1], [0, 2], [1, 3], [1, 3]], boss: [[0, 1], [1, 2], [1, 2], [1, 2]] };
   // Traits: the floor (stage) picks WHICH can show, the level HOW MANY. boss: a boss trait (bosses get one, always).
   // Shown names after the name check: Bitter End (design: Last Gasp, a Magic card), Nettle Skin (design: Mirror Skin,
   // a Diablo III rune). ids stay.
@@ -1080,7 +1092,9 @@
     help:    { stage: 2, boss: true, name: 'Call Help', text: 'At half health: 6 block once, and its hits deal 1 more.' },
     rage:    { stage: 2, boss: true, name: 'Rage', text: 'Each time one of your hits deals 8 or more, its hits deal 1 more.' },
     phase:   { stage: 3, boss: true, name: 'Two Phase', text: 'At half health: guard +2, and its hits deal 1 more.' },
-    thief:   { stage: 3, boss: true, name: 'Dice Thief', text: 'Every 2nd turn it takes your highest die.' }
+    thief:   { stage: 3, boss: true, name: 'Dice Thief', text: 'Every 2nd turn it takes your highest die.' },
+    // Foe dice round 2: only the Grave Caller (level 4+) and the Drain Maw have it (startFight); stage 9: never drawn.
+    waste:   { stage: 9, boss: true, name: 'Waste Not', text: 'Each die you could have used and left at End turn becomes a Mote (a foe die at 2) next turn. Each Mote: Guard +1 and heal 1 at the foe\u2019s move.' }
   };
   D.TRAIT_IDS = Object.keys(D.TRAITS);
   // Traits a fight, elite and boss get at levels 0-5 (0.5: half the fights get 1). A boss also gets 1 boss trait.
@@ -1160,13 +1174,18 @@
     pup:    { k: 'summon', sz: 4, name: 'Skull Pup', text: 'End of turn: it grows +1. At your top face it bites for 3 (block soaks it) and goes back to 1.' },
     hatch:  { k: 'summon', sz: 4, name: 'Hatchling', text: 'End of turn: it hits you 1 (block soaks it).' },
     imp:    { k: 'summon', sz: 6, name: 'Gravel Imp', text: 'At the foe\u2019s move: the foe gets Guard +2.' },
-    bugler: { k: 'summon', sz: 4, name: 'Goblin Bugler', text: 'End of turn: it calls one more summon (3 foe dice at most).' }
+    bugler: { k: 'summon', sz: 4, name: 'Goblin Bugler', text: 'End of turn: it calls one more summon (3 foe dice at most).' },
+    // Foe dice round 2 (design offline-apps-design/foe-dice-2). Time Bomb: a d4 for every class (no scaling), clears only
+    // with a die of exactly its number; counts down 3 of your turns, then blows for 3 x its number (unblockable). A 1 is a
+    // Damp Bomb: it never counts down. Mote (Waste Not): a summon die at 2.
+    bomb:   { k: 'bomb', sz: 4, name: 'Time Bomb', text: 'Clears only with a die of exactly its number. Counts down at the end of each of your turns; at 0 it blows: 3 \u00d7 its number, past your block. A 1 is a Damp Bomb: it never blows.' },
+    mote:   { k: 'summon', sz: 4, name: 'Mote', text: 'At the foe\u2019s move: the foe gets Guard +1 and heals 1. Waste Not makes one for each die you could have used and left.' }
   };
   D.FD_IDS = Object.keys(D.FDICE);
   D.FD_MAX = 3;
   // Numbers (tuned with tools/dice-sim.js): Vesicle's health, Rust Flake's block, Ooze's block a card, Stone Weight's
   // hit, the Pup's bite, the Hatchling's hit, the Gravel Imp's guard, the Lancet's +, the threat's summon +.
-  D.FDT = { ves: 1, rust: 2, ooze: 1, weight: 1, pup: 3, hatch: 1, imp: 2, lancet: 2, thrUp: 1 };   // Clean Hands' numbers are its tree fx (fdLow, fdStop, fdBlk)
+  D.FDT = { ves: 1, rust: 2, ooze: 1, weight: 1, pup: 3, hatch: 1, imp: 2, lancet: 2, thrUp: 1, bombT: 3, bombX: 3, bombMax: 2, bombGuard: 3, mote: 2, moteG: 1, moteH: 1, drinkCap: 6 };   // Clean Hands' numbers are its tree fx (fdLow, fdStop, fdBlk)
   // Which move brings which foe die (move index: { id, lv: from this level, elite: elites only }). A move that also
   // leaves a status gives its foe die instead (D.fxOf); the Witch's Brew calls the Leech in place of its heal.
   D.FD_MOVES = {
@@ -1177,15 +1196,17 @@
     queen: { 0: { id: 'hatch', lv: 2 }, 3: { id: 'hatch', lv: 2 } }, cairn: { 0: { id: 'imp', lv: 2 }, 2: { id: 'weight', lv: 2 } },
     caller: { 0: { id: 'pup', lv: 2 }, 3: { id: 'splint', lv: 2 } }
   };
+  // Foe dice round 2: Cairn Mother at level 4+: Punch 5 x 2 becomes Plant: a Time Bomb + Punch 5 (as: the move's new shape).
+  D.FD_MOVES.cairn[3] = { id: 'bomb', lv: 4, as: { x: 1, name: 'Plant' } };
   // Where the new foes come in (D.floorMap, level 2+, after all of the map's own draws): fights by floor and the level they
   // start (curse dice 2, summons 3, the floor 1 Ooze 4), elites the same, the floor's other boss from level 3.
   D.NEW_FOES = { fight: { 1: ['blob'], 2: ['wisp', 'beetle', 'weaver'], 3: ['moth', 'picker', 'hag'] }, elite: { 1: ['herald'], 2: ['fweaver', 'warden'], 3: ['matron'] }, boss: { 1: ['queen'], 2: ['cairn'], 3: ['caller'] } };
   D.NEW_LV = { blob: 4, wisp: 2, beetle: 2, weaver: 2, moth: 2, picker: 3, hag: 3, herald: 3, fweaver: 2, warden: 3, matron: 3, queen: 3, cairn: 3, caller: 3 };
   D.NEW_ODDS = { fight: 0.35, elite: 0.5, boss: 0.5 };
   // The Foe Dice threat (level 5): each fight starts with one curse die of its floor (seeded); summons come in 1 higher.
-  D.FD_FLOOR = { 1: ['ooze'], 2: ['frost', 'rust', 'web'], 3: ['ves', 'rust', 'splint'] };
+  D.FD_FLOOR = { 1: ['ooze'], 2: ['frost', 'rust', 'web'], 3: ['ves', 'rust', 'splint'], 4: ['ves', 'rust', 'splint'] };
   // The Goblin Bugler's call: a summon of its floor.
-  D.FD_CALL = { 1: 'hatch', 2: 'hatch', 3: 'pup' };
+  D.FD_CALL = { 1: 'hatch', 2: 'hatch', 3: 'pup', 4: 'pup' };
   D.FDON = 101;   // die.on for a die dropped on a foe die (>= 0 reads as "not free", like D.AIM)
   D.STUCK.foe = 'on a foe die';
   // The foe die move i of this fight's foe brings (or null).
@@ -1194,7 +1215,7 @@
   function fdN(f, id) { var n = 0; if (f && f.fd) for (var i = 0; i < f.fd.length; i++) if (f.fd[i].id === id) n++; return n; }
   D.fdN = fdN;
   // A foe die's top number for this run's dice (its size scaled to your sides; d8 -> 8 on a d6).
-  function fdCap(s, id) { return Math.ceil(D.FDICE[id].sz * D.sides(s) / 6 - 1e-9); }
+  function fdCap(s, id) { return id === 'bomb' ? 4 : Math.ceil(D.FDICE[id].sz * D.sides(s) / 6 - 1e-9); }   // a Time Bomb is a d4 for every class (exact match)
   D.fdCap = fdCap;
   // The Skull Pup bites at your top face (6; the Mage 4, the Magician 10).
   D.pupAt = function (s) { return D.sides(s); };
@@ -1203,20 +1224,24 @@
     var x = D.FDICE[id], c = fdCap(s, id);
     if (x.k === 'curse' && has(s, 'knot') && !f.knotUsed && !f.crown) { f.knotUsed = true; ev.push({ k: 'fdstop', id: id, by: 'knot' }); return; }
     if (x.k === 'curse' && (f.cleanN || 0) < T(s, 'fdStop')) { f.cleanN = (f.cleanN || 0) + 1; ev.push({ k: 'fdstop', id: id, by: 'clean' }); return; }   // Clean Hands: the first curse die of a fight
+    if (id === 'bomb' && fdN(f, 'bomb') >= D.FDT.bombMax) { f.block += D.FDT.bombGuard; ev.push({ k: 'fdbombfull', n: D.FDT.bombGuard }); return; }   // 2 bombs at most: Guard 3
     f.fdN = (f.fdN || 0) + 1;
-    var v = 1 + Math.floor(mix(s.seed, 20, s.floor, s.at, f.turn, f.fdN) / 4294967296 * c);
+    var v = id === 'mote' ? D.FDT.mote : 1 + Math.floor(mix(s.seed, id === 'bomb' ? 19 : 20, s.floor, s.at, f.turn, f.fdN) / 4294967296 * c);   // the Time Bomb: stream 19
     if (T(s, 'fdLow')) v = Math.max(1, v - T(s, 'fdLow'));   // Clean Hands (Common tree)
     if (x.k === 'summon' && X(s, 'fdice')) v = Math.min(c, v + D.FDT.thrUp);   // the Foe Dice threat
     f.fd = f.fd || [];
     if (f.fd.length >= D.FD_MAX) {
       var lo = -1;
-      f.fd.forEach(function (o, j) { if (o.v < o.c && (lo < 0 || o.v < f.fd[lo].v)) lo = j; });
+      if (id === 'mote') { ev.push({ k: 'fdfull', id: id }); return; }   // Motes past the cap are lost
+      f.fd.forEach(function (o, j) { if (o.v < o.c && o.id !== 'bomb' && (lo < 0 || o.v < f.fd[lo].v)) lo = j; });   // never +1 on a bomb
       if (lo >= 0) { f.fd[lo].v++; ev.push({ k: 'fdup', id: f.fd[lo].id, j: lo, n: f.fd[lo].v, from: id }); }
       else ev.push({ k: 'fdfull', id: id });
       return;
     }
-    f.fd.push({ id: id, v: v, c: c, v0: v });
-    ev.push({ k: 'fdnew', id: id, j: f.fd.length - 1, n: v });
+    var nd = { id: id, v: v, c: c, v0: v };
+    if (id === 'bomb') { if (v <= 1) nd.damp = 1; else nd.t = D.FDT.bombT; }   // a Damp Bomb never counts down
+    f.fd.push(nd);
+    ev.push({ k: 'fdnew', id: id, j: f.fd.length - 1, n: v, t: nd.t, damp: nd.damp });
   }
   D.addFd = addFd;
   // Hoarfrost: each one takes 1 off your highest free die (1 at least), at the roll (each hand's roll for the Magician).
@@ -1249,6 +1274,17 @@
         ev.push({ k: 'fdsplit', id: 'ooze', j: j, n: half });
       }
     }
+    // Time Bombs count down; at 0 one blows (3 x its number, past block and Aura) and is gone.
+    for (var b = 0; b < f.fd.length && s.hp > 0; b++) {
+      var x = f.fd[b];
+      if (x.id !== 'bomb' || x.damp) continue;
+      x.t--;
+      if (x.t > 0) { ev.push({ k: 'fdcount', id: 'bomb', j: b, t: x.t }); continue; }
+      var bn = Math.min(s.hp, D.FDT.bombX * x.v);
+      s.hp -= bn; ouch(s, bn);
+      f.fd.splice(b, 1); b--;
+      ev.push({ k: 'fdboom', id: 'bomb', j: b + 1, n: bn, v: x.v });
+    }
   }
   // At the foe's move (they act even when the foe is stuck): the summons.
   function fdSummonTick(s, f, ev) {
@@ -1263,6 +1299,7 @@
       }
       else if (o.id === 'hatch') fdBite(s, f, 'hatch', D.FDT.hatch, ev);
       else if (o.id === 'imp') { f.block += D.FDT.imp; ev.push({ k: 'fdtick', id: 'imp', j: j, n: D.FDT.imp }); }
+      else if (o.id === 'mote') { var mh = Math.min(D.FDT.moteH, f.max - f.hp); f.block += D.FDT.moteG; f.hp += mh; ev.push({ k: 'fdtick', id: 'mote', j: j, n: D.FDT.moteG, heal: mh }); }   // Waste Not
       else if (o.id === 'bugler' && f.fd.length < D.FD_MAX) { var cid = D.FD_CALL[s.floor] || 'hatch'; ev.push({ k: 'fdcall', id: 'bugler', j: j, call: cid }); addFd(s, f, cid, ev); }
       if (s.hp <= 0) return;
     }
@@ -1285,27 +1322,41 @@
   }
   D.fdRevive = fdRevive;
   // '' or why die d cannot go on foe die j now. The Magician: a die of the hand you are making (it leaves the hand).
+  // The Sentry Die (D.SD as die d): a d4 of its own (f.sd), foe dice only (the Guardian's tree box, the Sentry Oath pact).
+  D.SD = -1;
   D.cantFd = function (s, d, j) {
-    var f = s.fight, die = f && f.dice && f.dice[d], x = f && f.fd && f.fd[j];
+    var f = s.fight, die = f && f.dice && (d === D.SD ? f.sd : f.dice[d]), x = f && f.fd && f.fd[j];
     if (!f || s.phase !== 'fight' || !x) return 'No foe die there.';
+    if (d === D.SD) {
+      if (!die) return 'No Sentry Die.';
+      if (die.on >= 0) return 'That die is used.';
+      if (x.id === 'bomb' && !bombOk(s, d, x)) return 'Needs a ' + x.v + '.';
+      return '';
+    }
     if (!die) return 'No such die.';
     if (f.hands && f.hn >= 2) return 'Both hands are played.';
     if (!f.hands && die.on >= 0) return 'That die is used.';
     if (die.stuck) return 'That die is ' + D.STUCK[die.stuck] + ' this turn.';
     if (die.magic) return 'A Magic die stays in the hand.';
     if (f.hands && f.dice.filter(function (x) { return !x.stuck; }).length <= 1) return 'Keep one die in the hand.';
+    if (x.id === 'bomb' && !bombOk(s, d, x)) return 'Needs a ' + x.v + '.';   // a Time Bomb: an exact match only
     return '';
   };
+  // A die that clears Time Bomb x: its number, or with the Lancet's +2 (when that is still free this turn).
+  function bombOk(s, d, x) { var v = dieOf(s, d).v; return v === x.v || D.fdVal(s, d) === x.v; }
+  function dieOf(s, d) { var f = s.fight; return d === D.SD ? f.sd : f.dice[d]; }
   // What die d counts on a foe die now: Lancet +2 once a turn.
-  D.fdVal = function (s, d) { var f = s.fight, v = f.dice[d].v; return v + (has(s, 'lancet') && f.lanT !== f.turn ? D.FDT.lancet : 0); };
+  D.fdVal = function (s, d) { var f = s.fight, v = dieOf(s, d).v; return v + (has(s, 'lancet') && f.lanT !== f.turn ? D.FDT.lancet : 0); };
   // Drop die d on foe die j: { ok, ev: [lancet?, fdclear | fdchip], v: what it counted }.
   D.fdHit = function (s, d, j) {
     var why = D.cantFd(s, d, j);
     if (why) return { ok: false, msg: why };
-    var f = s.fight, die = f.dice[d], x = f.fd[j], dv = D.fdVal(s, d), from = x.v, gone = false, ev = [];
+    var f = s.fight, die = dieOf(s, d), x = f.fd[j], dv = D.fdVal(s, d), from = x.v, gone = false, ev = [];
+    if (x.id === 'bomb' && die.v === x.v) dv = die.v;   // an exact die: the Lancet stays for later
     if (dv > die.v) { f.lanT = f.turn; ev.push({ k: 'lancet', n: dv - die.v }); }
-    if (f.hands) die.stuck = 'foe'; else die.on = D.FDON;
-    if (x.id === 'splint') { gone = true; f.splint = (f.splint || 0) + 1; }
+    if (d === D.SD) die.on = D.FDON; else if (f.hands) die.stuck = 'foe'; else die.on = D.FDON;
+    if (x.id === 'bomb') gone = true;   // cantFd checked the number
+    else if (x.id === 'splint') { gone = true; f.splint = (f.splint || 0) + 1; }
     else if (x.id === 'weight' && !x.hit) { x.v = Math.max(1, x.v - dv); x.hit = 1; }
     else if (dv >= x.v) gone = true;
     else x.v -= dv;
@@ -1313,7 +1364,7 @@
       f.fd.splice(j, 1);
       // Hoarfrost gone: a die it took 1 off (not used yet) gets it back.
       if (x.id === 'frost') for (var i = 0; i < f.dice.length; i++) { var y = f.dice[i]; if (y.frost > 0 && y.on < 0 && !y.stuck) { y.v++; y.frost--; break; } }
-      ev.push({ k: 'fdclear', id: x.id, j: j, n: dv, from: from });
+      ev.push({ k: 'fdclear', id: x.id, j: j, n: dv, from: from, sd: d === D.SD });
       if (D.FDICE[x.id].k === 'summon' && !x.rev) (f.fdGone = f.fdGone || []).push({ id: x.id, v: x.v0 || from });   // Revive can bring it back once
       if (T(s, 'fdBlk')) { passiveBlock(s, f, T(s, 'fdBlk')); ev.push({ k: 'fdblock', n: T(s, 'fdBlk') }); }   // Clean Hands: a clear blocks
     } else ev.push({ k: 'fdchip', id: x.id, j: j, n: dv, from: from, to: x.v });
@@ -1547,7 +1598,37 @@
     D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
     return run;
   };
-  D.mapOf = function (s) { return D.floorMap(s.seed, s.floor, s.level, s.roadFloor === s.floor); };   // v1.63.0 Bold Detour: one more elite
+  D.mapOf = function (s) { return s.floor === D.DEEP ? D.deepMap(s.seed) : D.floorMap(s.seed, s.floor, s.level, s.roadFloor === s.floor); };
+  // ---- secret floor 4 (foe dice round 2) ----
+  // Opens after the floor 3 boss at level 5 with any threat (1+ threat point): 'A dark stair' (phase 'stair'). The run is
+  // won already. A straight line: Gold Camp (camp gold spends, as many as you can pay) -> Camp -> the Drain Maw.
+  // Win: +D.DEEP_PIPS base Pips and a Deep mark. Lose: the run still counts as won.
+  D.DEEP = 4;
+  D.DEEP_PIPS = 15;
+  D.deepOk = function (s) { return !s.tut && s.level === 5 && !!s.thrPick && Object.keys(s.thrPick).some(function (k) { return (D.THREAT_PTS[k] || 0) * s.thrPick[k] > 0; }); };
+  D.deepMap = function (seed) {
+    var Y = D.ROW_Y, x = D.MAP_W / 2;
+    return { rows: [[0], [1], [2]], edges: [[0, 1], [1, 2]], boss: 2, pos: [[x, Y[0]], [x, Math.round((Y[2] + Y[3]) / 2)], [x, Y[4]]], deep: true,
+      types: ['gold', 'rest', 'boss'], foes: [null, null, 'maw'], starts: [0, 0, Math.floor(stream(mix(seed, 20, D.DEEP, 99))() * FOES.maw.moves.length)], keys: [false, false, false], events: {} };
+  };
+  // Go down the stair (down true) or end the run.
+  D.stair = function (s, down) {
+    if (!s || s.phase !== 'stair') return false;
+    if (!down) { endRun(s, true); return true; }
+    s.deep = 1;
+    nextFloor(s);
+    return true;
+  };
+  // The Gold Camp's buys: every upgrade, notch or hone your gold could pay for (no sleep, no Train).
+  function goldOffer(s) {
+    var out = [], cost = D.upCost(s);
+    if (s.cls === 'magician') { honeCan(s).forEach(function (id) { out.push({ t: 'hone', id: id, n: 1, cost: cost }); }); return out; }
+    var lock = D.locked(s, 0) ? s.gear[0].id : null;
+    D.gearOrder(s).forEach(function (i) { var g = s.gear[i]; if (!g.up && g.id !== lock && !CARDS[g.id].quest) out.push({ t: 'up', id: g.id, cost: cost }); });
+    if (T(s, 'notch') && D.notchOn(s) && D.notchLeft(s)) out.push({ t: 'notch', cost: D.notchCost(s) });
+    return out;
+  };
+  D._goldOffer = goldOffer;   // v1.63.0 Bold Detour: one more elite
   // v1.40.0: true in the floor's boss room (its id differs per floor).
   // A chest opens: a key, or Fog Path's free chest on this floor (v1.63.0).
   D.chestOpen = function (s) { return s.keys > 0 || (s.freeChest > 0 && s.freeChest === s.floor); };
@@ -1561,7 +1642,7 @@
   // Add a die of this many sides (a reward, an artifact); false at the cap.
   D.addDie = function (s, sides) {
     var ds = D.diceSides(s);
-    if (ds.length >= D.MAX_DICE) return false;
+    if (ds.length >= D.MAX_DICE || P(s, 'noDie')) return false;   // Sentry Oath: never a new die
     ds.push(sides); s.dice = ds.length;
     return true;
   };
@@ -1624,7 +1705,7 @@
   // elites; the start fight counts). Rooms that would leave too few battles before the
   // boss are shut, and a locked chest is shut while another way is open. The map itself
   // is unchanged (codes make the same rooms); only which next room you may take.
-  D.GATE = [3, 4, 4];   // v1.47.0 (6 rows): was 2, 3, 3
+  D.GATE = [3, 4, 4, 0];   // v1.47.0 (6 rows): was 2, 3, 3
   function isBattle(t) { return t === 'fight' || t === 'elite'; }
   // Most battles on a way up from room n (n counted, the boss not).
   function mostFrom(m, n) {
@@ -1674,6 +1755,7 @@
     if (t === 'chest' && s.ach) s.ach.chest = 1;   // v1.38.0: a chest room taken (Glass Heart's challenge)
     if (t === 'fight' || t === 'boss' || t === 'elite') startFight(s, m.foes[node], m.starts[node], t === 'elite', m.keys[node]);
     else if (t === 'rest') { s.phase = 'rest'; s.offer = restOffer(s); }
+    else if (t === 'gold') { s.phase = 'rest'; s.gc = true; s.offer = goldOffer(s); }   // floor 4: the Gold Camp
     else if (t === 'event') { s.phase = 'event'; s.ev = { id: m.events[node], step: '' }; }
     else {
       // A chest needs a key: with one, the key is used and you pick; without, it stays shut.
@@ -1773,7 +1855,7 @@
         return { step: 'notch' };
       } },
     echo: { name: 'Shouting Cave', scene: 'A dark cave. Every sound comes back, louder.',
-      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
+      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : P(s, 'noDie') ? 'Sentry Oath: you never gain a die.' : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
       pick: function (s, i) {
         if (i === 0) return { step: 'drop' };
         if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Weak ' + D.SHOUT + '.'; }
@@ -1855,7 +1937,7 @@
     if (x.hole) f.hole = x.hole;
     if (x.hit) f.add += x.hit;
     if (x.swift && f.traits.indexOf('swift') < 0) f.traits.push('swift');
-    if (x.weak) { if (!ward(s, f, 'weak')) f.weak = Math.max(f.weak, x.weak); }
+    if (x.weak) { if (!ward(s, f, 'weak')) youWeak(f, x.weak); }
     if (x.fweak) addWeak(f, x.fweak);
     if (x.pack > 0) { f.pack = true; x.pack--; }
     if (x.pick) f.morePick = x.pick;
@@ -1884,12 +1966,13 @@
     // v1.31.0: guard (its block back each turn, from the start) and traits.
     var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
     f.guard = Math.max(0, ft.guard - (has(s, 'wedge') ? D.WEDGE : 0)); f.traits = ft.traits; f.block = f.guard; f.half = false;   // v1.41.0 Oak Wedge
+    if (L(s) >= 2 && ((foeId === 'caller' && L(s) >= 4) || FOES[foeId].deep)) f.traits.push('waste');   // foe dice round 2: Waste Not (new bosses only)
     if (has(s, 'breaker') && f.traits.length) f.off = f.traits[0];   // v1.41.0 Trait Breaker
     if (X(s, 'crown') && FOES[foeId].boss) f.crown = true;           // v1.41.0 Bitter Crown (threat): a boss's statuses get past your charms
     if (s.thr) {
       f.add += X(s, 'hit');
       if (f.elite && X(s, 'eblock')) f.block += X(s, 'eblock');
-      if (X(s, 'weak')) f.weak = Math.max(f.weak, X(s, 'weak'));
+      if (X(s, 'weak')) youWeak(f, X(s, 'weak'));
     }
     // v1.32.0 weapon tree caps for this fight (burn: Dry Wood, Blaze Up, Hot Coals; Corrode: Strong Acid); Embers.
     if (wOn(s)) {
@@ -1969,6 +2052,7 @@
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
     if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
+    if (P(s, 'noDie')) n = Math.min(n, s.dice);   // Sentry Oath: you never gain a die (Sling Stone, Early Die, the Owl, Spare Throw)
     if (f.hands) n = Math.max(1, s.dice - f.hex);   // v1.70.0 the Magician: 5 dice a hand (Hex: 4)
     if (f.fd) { n = Math.max(1, n - fdN(f, 'web') - (f.splint || 0)); f.splint = 0; f.rustU = 0; }   // foe dice: Cobweb, Bone Splinter
     f.hex = 0; f.sling = false;
@@ -1981,7 +2065,7 @@
       f.dice.push(mkDie(rv, sd, s));
     }
     // v1.33.0 Chain Roll (pact): a die on its top face rolls 1 more die (P chain a turn at most); a turn with a 1 costs 1 health.
-    if (P(s, 'chain') && !f.fixed && !f.hands) {
+    if (P(s, 'chain') && !f.fixed && !f.hands && !P(s, 'noDie')) {
       var tops = f.dice.filter(function (x) { return x.v === dieSides(s, x); }).length, xn = Math.min(tops, P(s, 'chain'));
       for (var j = 0; j < xn; j++) { var xs = dieSides(s, f.dice[j]); f.dice.push(mkDie(rollFor(s, f.turn, 40 + j, 0, xs), xs, s, { chain: true })); }
       var ones = f.dice.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1) ? 1 : 0, oh = Math.max(0, Math.min(ones, s.hp - 1));
@@ -2028,8 +2112,18 @@
       if (can.length) f.frozen = can[mix(s.seed, 9, s.floor, s.at, f.turn) % can.length];
     }
     if (f.hands) handStart(s, f);   // v1.70.0
+    // Foe dice round 2: the Sentry Die (its own d4, stream 21), Waste Not's High Card count, a Drink turn (D.intent).
+    f.sd = f.fd && D.sentryOn(s) ? { v: sdRoll(s, f, 0), on: -1 } : null;
+    f.wasteK = 0;
+    f.drk = f.fd && D.intent(f).drink && !f.stun ? { x: 0 } : null;
     if (!f.fixed) s.snapTurn = snap(s);
   }
+  D.sentryOn = function (s) { return !s.tut && ((s.cls === 'guardian' && T(s, 'sentry') > 0) || P(s, 'sentry') > 0); };
+  function sdRoll(s, f, k) { return 1 + Math.floor(mix(s.seed, 21, s.floor, s.at, f.turn, k) / 4294967296 * 4); }
+  // Damage the foe takes in your turn: on a Drink turn it goes into f.drk.x (the boss takes none now; endTurn splits it).
+  function foeTake(f, n) { if (n <= 0) return; if (f.drk) f.drk.x += n; else f.hp -= n; }
+  // Drink: X splits in thirds (each D.FDT.drinkCap at most): back at you, the boss's heal, its block next turn; the rest gets through.
+  D.drinkSplit = function (x) { var t = Math.min(D.FDT.drinkCap, Math.floor(x / 3)); return { back: t, heal: t, guard: t, through: x - 3 * t }; };
 
   // ---- restart turn / restart battle (v1.21.0) ----
   // A snapshot of the whole run (as JSON) when your turn began and when the fight began.
@@ -2094,14 +2188,14 @@
   };
 
   D.intent = function (f) {
-    var mv = FOES[f.foe].moves[f.step % FOES[f.foe].moves.length], taunted = false;
+    var mvs = f.phase2 && FOES[f.foe].moves2 ? FOES[f.foe].moves2 : FOES[f.foe].moves, mv = mvs[f.step % mvs.length], taunted = false;   // foe dice round 2: the Drain Maw's get-up moves
     // v1.28.0 Taunt: a move that is not an attack turns into the foe's first attack (no status). The step still moves on by 1.
     if (f.taunt && mv.k !== 'hit') { mv = FOES[f.foe].moves[firstHit(f.foe)]; taunted = true; }
     var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun || !!f.held };   // v1.56.0 Stall Shot: a held move counts as stuck
     if (taunted) o.taunt = true;
     if (f.held && !f.stun) o.held = true;
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
-    if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - 1); o.weak = true; }
+    if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - D.weakCut(f.fweak)); o.weak = D.weakCut(f.fweak); }   // Weak bands
     // v1.26.0 Cold Hand; v1.30.0 Chill: each attack uses 1 Chill: it hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
     // v1.37.0 Burr Arrow (f.pin): the next attack hits once fewer, 1 hit at least (so it is no Duck twin).
@@ -2109,15 +2203,18 @@
     if (mv.k === 'hit' && f.numb > 0) { o.n = Math.max(0, o.n - f.numb); o.numb = true; }   // v1.56.0 Dull Sting
     var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
-    var fdm = taunted ? null : fdOf(f, f.step % FOES[f.foe].moves.length);   // foe dice: the die this move brings
+    var fdm = taunted ? null : mv.fd && f.fdLv ? mv.fd : mvs === FOES[f.foe].moves ? fdOf(f, f.step % mvs.length) : null;   // foe dice: the die this move brings
     if (fdm) o.fd = fdm;
+    var fdx = fdm && !mv.fd && D.FD_MOVES[f.foe][f.step % mvs.length].as;   // Cairn Mother's Plant (level 4+): Punch 5, once
+    if (fdx) { o.x = fdx.x; o.name = fdx.name; }
+    if (mv.drink && !taunted && f.fdLv) o.drink = true;   // Drink: your damage this turn splits
     if (mv.rev) o.rev = f.fdGone && f.fdGone.length ? f.fdGone[f.fdGone.length - 1].id : '';   // foe dice: Revive brings back the last summon you cleared
     return o;
   };
   D.intentText = function (f) {
     var i = D.intent(f), t;
-    if (i.k === 'hit') t = i.name + ' ' + i.n + (i.x > 1 ? ' \u00d7 ' + i.x : '');
-    else if (i.k === 'guard') t = (i.rev != null ? 'Revive: ' : '') + 'Guard ' + i.n;
+    if (i.k === 'hit') t = (i.drink ? 'Drink: your hits split + ' : i.fd === 'bomb' && i.name === 'Plant' ? 'Plant: Punch ' : '') + (i.fd === 'bomb' && i.name === 'Plant' ? '' : i.name + ' ') + i.n + (i.x > 1 ? ' \u00d7 ' + i.x : '');
+    else if (i.k === 'guard') t = (i.rev != null ? 'Revive: ' : i.name === 'Plant' ? 'Plant: ' : '') + 'Guard ' + i.n;
     else if (i.k === 'rage') t = i.name + ': hits +' + i.n;
     else if (i.k === 'heal') t = i.name + ': heal ' + i.n;
     else if (i.k === 'call') t = i.name + ': ' + D.FDICE[i.fd].name;
@@ -2331,13 +2428,14 @@
       return { d: d, from: was, v: v };
     });
     if (P(s, 'rrHurt') && !f.fixed) { var ph = Math.max(0, Math.min(P(s, 'rrHurt'), s.hp - 1)); s.hp -= ph; ouch(s, ph); out.hurt = ph; }   // v1.33.0 Paid Rolls
+    sdReroll(s, f, out);
     return out;
   };
 
   function dmgFoe(f, n) {
     var b = Math.min(f.block, n);
     f.block -= b;
-    f.hp = Math.max(0, f.hp - (n - b));
+    foeTake(f, Math.min(f.hp, n - b));
     return n - b;
   }
   function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
@@ -2427,7 +2525,7 @@
   // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
   // an even die on an even turn deals 1 less; cutB: an odd die on an odd turn blocks 1 less). Set by D.place, used once.
   // v1.33.0 pacts: Glass Heart (f.glass: every hit +1), Twin Bond (f.bcut: a one-die attack card 1 less, set by D.place).
-  function hitSize(f, n) { return Math.max(0, n - (f.weak > 0 ? 1 : 0) - (f.fd && fdN(f, 'weight') ? D.FDT.weight : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0) + (f.immAtk && f.immTo >= f.turn ? f.immAtk : 0); }   // v1.37.0 + Scout's Lens; v1.58.0 Run Down++
+  function hitSize(f, n) { return Math.max(0, n - D.weakCut(f.weak) - (f.fd && fdN(f, 'weight') ? D.FDT.weight : 0) - (f.plate || 0) - (f.cutA || 0) - (f.cutD || 0) - (f.bcut || 0) + (f.glass || 0)) + (f.corrode || 0) + (f.lens && f.fweak > 0 ? f.lens : 0) + (f.immAtk && f.immTo >= f.turn ? f.immAtk : 0); }   // v1.37.0 + Scout's Lens; v1.58.0 Run Down++
   function cutAny(f) { var c = f.cutA || 0; f.cutA = 0; return c; }
   // Rage (a boss trait): a hit of D.RAGE_AT or more makes its hits 1 harder (f.raged: for the event).
   function dealt(f, n) { f.cutA = 0; f.cutD = 0; if (n >= D.RAGE_AT && tr(f, 'rage')) { f.rage++; f.raged = (f.raged || 0) + 1; } return n; }
@@ -2448,8 +2546,8 @@
   }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
   function pierceFoe(f, n) {
-    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1))); f.hp -= m; m = dealt(f, m);
-    if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0)); f.hp -= m2; m += dealt(f, m2); }
+    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1))); foeTake(f, m); m = dealt(f, m);
+    if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0)); foeTake(f, m2); m += dealt(f, m2); }
     return m;
   }
   // v1.36.0 Mark: the next hit deals double (f.markX), then it is gone.
@@ -2596,8 +2694,8 @@
   // Each x is a share of a number (0.5: half, round up): highX the top die, highB the low die; pairX the pair, pairB the
   // lowest other die; twoX both pairs added, twoB the 5th die; threeX; flushX / flushB the sum; straightX the sum; fullX /
   // fullB the three's number, fullH the pair's number (heal); fourX.
-  D.HAND = { rr: 3, highX: 0.5, highB: 0.5, pairX: 0.5, pairB: 0.5, oddBurn: 2, oddChill: 1, pairWeak: 2, twoX: 0.34, twoB: 0.5, twoSt: 1, threeX: 0.75,
-    flushX: 0.15, flushB: 0.15, flushBurn: 2, flushChill: 1, flushWeak: 2, straightX: 0.25, fullX: 0.75, fullB: 0.75, fullH: 0.5, fourX: 1, fourWeak: 3, wager: 0.5, glove: 2, scarf: 2 };
+  D.HAND = { rr: 3, highX: 0.5, highB: 0.5, pairX: 0.5, pairB: 0.5, oddBurn: 2, oddChill: 1, pairWeak: 1, twoX: 0.34, twoB: 0.5, twoSt: 1, threeX: 0.75,
+    flushX: 0.15, flushB: 0.15, flushBurn: 2, flushChill: 1, flushWeak: 1, straightX: 0.25, fullX: 0.75, fullB: 0.75, fullH: 0.5, fourX: 1, fourWeak: 1, wager: 0.5, glove: 2, scarf: 2 };
   function xOf(m, n) { return n > 0 ? Math.max(1, Math.floor(m * n + 1e-9)) : 0; }
   // 'half', 'the', '1.5 \u00d7': a share in words.
   function xWord(m) { return m === 1 ? '' : m === 0.5 ? 'half of ' : m === 0.2 ? 'a fifth of ' : m === 0.34 ? 'a third of ' : m === 0.25 ? 'a quarter of ' : m === 0.75 ? 'three quarters of ' : m === 0.15 ? '15% of ' : m + ' \u00d7 '; }
@@ -2729,7 +2827,7 @@
   // Free re-rolls a hand starts with: 3, Worn Chip +1, Warm-Up (the fight's first hand), Second Act (each 2nd hand);
   // Frozen (the first hand), Heavy Dice and Heavy Wager take 1 each.
   D.handRR = function (s, f, hn) {
-    var n = D.HAND.rr + (has(s, 'chip') ? 1 : 0) + (hn === 0 && f.turn === 1 ? T(s, 'kFirst') : 0) + (hn === 1 ? T(s, 'kSecond') : 0);   // v1.70.0 Second Act: each 2nd hand
+    var n = D.HAND.rr + (has(s, 'chip') && !P(s, 'noDie') ? 1 : 0) + (hn === 0 && f.turn === 1 ? T(s, 'kFirst') : 0) + (hn === 1 ? T(s, 'kSecond') : 0);   // v1.70.0 Second Act: each 2nd hand
     var g0 = s.gear && s.gear[0];
     n -= (hn === 0 && f.frz ? 1 : 0) + (P(s, 'heavy') ? 1 : 0) + (P(s, 'wager') ? 1 : 0) + (hn === 0 && g0 && g0.id === 'hands' && g0.dn ? 1 : 0);   // Hands-: the first hand 1 fewer
     return Math.max(0, n);
@@ -2740,7 +2838,7 @@
     f.hrr = D.handRR(s, f, f.hn); f.hrrN = 0; f.chainUp = false;
     if (P(s, 'chain')) {
       var live = f.dice.filter(function (x) { return !x.stuck; });
-      if (live.some(function (x) { return x.v === 10; }) && (f.chainN || 0) < P(s, 'chain')) { f.hrr++; f.chainN = (f.chainN || 0) + 1; f.chainUp = true; }
+      if (live.some(function (x) { return x.v === 10; }) && (f.chainN || 0) < P(s, 'chain') && !P(s, 'noDie')) { f.hrr++; f.chainN = (f.chainN || 0) + 1; f.chainUp = true; }
       if (live.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1)) { var oh = Math.max(0, Math.min(1, s.hp - 1)); s.hp -= oh; f.chainHurt = (f.chainHurt || 0) + oh; ouch(s, oh); }
     }
   }
@@ -2774,8 +2872,11 @@
     });
     if (spare && P(s, 'rrHurt')) { var ph = Math.max(0, Math.min(P(s, 'rrHurt'), s.hp - 1)); s.hp -= ph; ouch(s, ph); out.hurt = ph; }   // Paid Rolls: the spare ones
     out.spare = spare;
+    sdReroll(s, f, out);
     return out;
   };
+  // The Sentry Die re-rolls with your re-rolls (when it is not used), on its own stream.
+  function sdReroll(s, f, out) { if (f.sd && f.sd.on < 0) { f.sdN = (f.sdN || 0) + 1; var w = f.sd.v; f.sd.v = sdRoll(s, f, f.sdN); out.sd = { from: w, v: f.sd.v }; } }
   // Keep (or stop keeping) die d for this hand's re-rolls.
   D.handKeep = function (s, d, on) {
     var f = s.fight, x = f && f.hands && f.hn < 2 ? f.dice[d] : null;
@@ -2813,6 +2914,7 @@
     f.hn++;
     f.kinds = (f.kinds || 0) | (1 << D.HAND_IDS.indexOf(o.id));
     if (s.ach) { var kc = D.KCHAL.filter(function (id) { return f.kinds & (1 << D.HAND_IDS.indexOf(id)); }).length; s.ach.hands = Math.max(s.ach.hands || 0, kc); }
+    if (o.id === 'high' && tr(f, 'waste')) f.wasteK = (f.wasteK || 0) + 1;   // Waste Not: a High Card makes a Mote
     if (o.win) {
       f.fiveWin = true; var w5 = f.hp; f.hp = 0;
       ev.push({ k: 'five', n: w5 });
@@ -3416,7 +3518,7 @@
       ev.push({ k: 'aura', n: addAura(s, f, Math.max(0, sp + W(s, 'coatAura') - (f.clumsy > 0 ? 1 : 0))), total: f.aura });   // v1.32.0 Thick Coat
       if (f.burn > 0) {
         var bt = Math.min(f.burn, f.hp);
-        f.hp -= bt; if (!W(s, 'noFade')) f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn);   // v1.32.0 Undying Flame
+        foeTake(f, bt); if (!W(s, 'noFade')) f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn);   // v1.32.0 Undying Flame
         ev.push({ k: 'burned', n: bt, left: f.burn, now: true });
       }
       f.flame = (f.flame || 0) + 1;
@@ -3436,7 +3538,7 @@
   // What spell c would do now, in short words ('Deal 10, burn +5'), or ''.
   D.castPreview = function (s, c) {
     if (D.cantCast(s, c)) return '';
-    var t = JSON.parse(JSON.stringify(s)), weak = t.fight.weak > 0;
+    var t = JSON.parse(JSON.stringify(s)), weak = D.weakCut(t.fight.weak);
     t.fight.block = 0;
     var r = D.cast(t, c), dmg = 0, out = [];
     r.ev.forEach(function (e) {
@@ -3453,7 +3555,7 @@
       else if (e.k === 'blood') out.push('\u22121 health');
     });
     notchWords(r.ev, out);   // v1.62.0
-    if (dmg || r.ev.some(function (e) { return e.k === 'dmg'; })) out.unshift('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
+    if (dmg || r.ev.some(function (e) { return e.k === 'dmg'; })) out.unshift('Deal ' + dmg + (weak ? ' (Weak \u2212' + weak + ')' : ''));
     return out.join(', ');
   };
 
@@ -3552,7 +3654,7 @@
   // What die d on card c would do now, in short words ('4 \u00d72, Weak \u22121 each = 6'), or ''.
   D.preview = function (s, d, c) {
     if (D.why(s, d, c)) return '';
-    var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = f.weak > 0, clumsy = f.clumsy > 0;
+    var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = D.weakCut(f.weak), clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
     var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null, pc = D.card(t.gear[c], t);   // pc: read before the place (a quest done splices gear)
     var r = D.place(t, d, c), dmg = 0, blk = 0, burn = 0, thrown = null, shot = null, cor = 0, nk = 0, fy = 0, out0 = [], spill = 0;
@@ -3571,33 +3673,33 @@
     r.ev.forEach(function (e) { if (!multi && e.k === 'dmg' && e.parts) multi = e; });
     if (multi && (id === 'dual' || id === 'quick')) {
       var base = v + (id === 'quick' ? D.TUNE.quick : 0), hs = multi.parts.map(function (n) {
-        var k = n - base + (weak ? 1 : 0);
+        var k = n - base + weak;
         return k ? base + (k > 0 ? ' +' : ' \u2212') + Math.abs(k) : String(base);
       }), sx = hs.every(function (h) { return h === hs[0]; }) ? (hs[0].indexOf(' ') > 0 ? '(' + hs[0] + ')' : hs[0]) + ' \u00d7' + hs.length : hs.join(', ');
       r.ev.forEach(function (e) { if (e.k === 'dmg' && e !== multi && e.n) sx += ' +' + e.n; });
-      out.push(sx + (weak ? ', Weak \u22121 each' : '') + ' = ' + dmg);
+      out.push(sx + (weak ? ', Weak \u2212' + weak + ' each' : '') + ' = ' + dmg);
     }
     else if (shot && shot.lb > 1) {
       // '6 +1 +1 = 8': the first die's hit, then +1 (+: +2) for each more die.
       var head = shot.shot - (shot.lb - 1) * shot.plus, parts = [String(head)];
       for (var x = 1; x < shot.lb; x++) parts.push('+' + shot.plus);
-      out.push(parts.join(' ') + ' = ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr);
+      out.push(parts.join(' ') + ' = ' + shot.shot + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     }
-    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u22121)' : '') + cr + '; each more die +' + D.lbMoreText(s, c));
-    else if (id === 'cross') out.push('Deal ' + dmg + ' through Guard' + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (shot) out.push('Deal ' + shot.shot + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr + '; each more die +' + D.lbMoreText(s, c));
+    else if (id === 'cross') out.push('Deal ' + dmg + ' through Guard' + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (id === 'dodge') out.push('Dodge the next hit');
     else if (id === 'smoke') out.push('Dodge every hit of the next move');
     else if (id === 'split') out.push('Get ' + v + ' and ' + Math.min(6, v + D.card(t.gear[c]).add));
     else if (id === 'quiver') out.push('Keep ' + Math.min(6, v + D.card(t.gear[c]).add) + ' for next turn');
     else if (id === 'mark') out.push('Next hit deals double');
-    else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u22121)' : '') + cr);
-    else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
+    else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
     else if (id === 'trap') out.push('Foe Weak ' + f.fweak);
-    else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
-    else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : '') + cr);
+    else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
+    else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (thrown) out.push('Throw: ' + dmg + (thrown.leap ? ', leap: take \u00bc of each hit, no block' : ', dodge all') + ', back in ' + (thrown.back || D.THROW_BACK));
-    else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u22121)' : ''));
+    else if (dmg) out.push('Deal ' + dmg + (weak ? ' (Weak \u2212' + weak + ')' : ''));
     if (blk || (clumsy && r.ev.some(function (e) { return e.k === 'block'; }))) out.push('block ' + blk + (clumsy ? ' (Clumsy \u22121)' : ''));
     r.ev.forEach(function (e) { if (e.k === 'aura') out.push('Aura +' + e.n); });
     // v1.28.0 Guardian
@@ -3645,6 +3747,8 @@
       f.turnHp = f.hp;
       f.burn = 0;
       f.rage += D.PHASE2.rage;
+      if (FOES[f.foe].moves2) f.step = 0;   // the Drain Maw: its get-up moves from the first
+      f.drk = null;
       if (f.fd) f.fd = f.fd.filter(function (o) { return D.FDICE[o.id].k !== 'summon'; });   // foe dice: summons fall with it
       ev.push({ k: 'phase2', n: f.hp });
       return;
@@ -3695,7 +3799,8 @@
       if (moved && wg.path) { s.won.wup.path = wg.path; s.won.wup.pathName = CARDS[wg.id].paths[wg.path].name; s.won.wup.g.path = wg.path; }
     }
     s.snapTurn = s.snapFight = null;
-    if (boss && s.floor === D.FLOORS) { s.fight = null; endRun(s, true); return; }
+    if (boss && s.floor === D.DEEP) { s.fight = null; s.deepWon = 1; endRun(s, true); return; }   // the secret floor won
+    if (boss && s.floor === D.FLOORS) { s.fight = null; if (D.deepOk(s)) { s.phase = 'stair'; return; } endRun(s, true); return; }
     s.phase = pick ? 'path' : 'reward';
     s.fight = null;
     D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
@@ -3874,6 +3979,7 @@
     if (no.hp) { var nh = Math.min(no.hp, s.hp - 1); s.hp -= nh; ouch(s, nh); }   // v1.47.0 Cold Forge: paid on the cut, never the last health
     if (no.from === 'event') { s.ev = null; s.evs = (s.evs || 0) + 1; s.said = 'The forge bites: \u2212' + no.hp + ' health. ' + D.NOTCHES[s.gear[c].n].name + ' is cut into your ' + cardOf(s.gear[c]).name + '.'; }
     s.phase = no.from; s.nOffer = null;
+    if (s.gc) { s.offer = goldOffer(s); return true; }   // the Gold Camp stays open
     leaveRoom(s);
     return true;
   };
@@ -3950,7 +4056,7 @@
     });
     return out;
   };
-  D.POINTS = { fight: 100, elite: 250, boss: 300, room: 20, fast: 20, hp: 10 };
+  D.POINTS = { fight: 100, elite: 250, boss: 300, room: 20, fast: 20, hp: 10, deep: 500 };
 
   // End your turn: burn, then the foe's move, then your next roll. Returns events.
   D.endTurn = function (s) {
@@ -3958,7 +4064,7 @@
     if (!f || s.phase !== 'fight') return ev;
     if (f.burn) {
       var b = Math.min(Math.floor(f.burn * (1 + W(s, 'burnX'))), f.hp);   // v1.32.0 Deep Burn: burn deals more (burnX 0.5: half again, round down)
-      f.hp -= b;
+      foeTake(f, b);
       if (f.hp <= 0) { ev.push({ k: 'burned', n: b }); winFight(s, ev); if (s.phase !== 'fight') return ev; }
       // v1.26.0 tuning (rules 2+): burn drops by 1 after it ticks. The Torch's share never tops the burn left.
       else if ((s.rules || 1) >= 2) { if (!W(s, 'noFade')) f.burn = Math.max(0, f.burn - D.BURN_FADE); f.torchB = Math.min(f.torchB || 0, f.burn); ev.push({ k: 'burned', n: b, left: f.burn }); }   // v1.32.0 Undying Flame
@@ -3967,9 +4073,22 @@
     // v1.32.0 weapon trees, at the end of your turn: Cold Bite (1 a Chill), Acid Pool (half the Corrode). Past guard.
     var zap = (W(s, 'bite') ? Math.floor((f.chill || 0) * W(s, 'bite') / 2) : 0) + (W(s, 'pool') ? Math.floor((f.corrode || 0) / 2) : 0);   // bite 1: 1 for each 2 Chill
     if (zap > 0) {
-      zap = Math.min(zap, f.hp); f.hp -= zap; ev.push({ k: 'zap', n: zap, name: W(s, 'bite') ? 'Cold Bite' : 'Acid Pool' });
+      zap = Math.min(zap, f.hp); foeTake(f, zap); ev.push({ k: 'zap', n: zap, name: W(s, 'bite') ? 'Cold Bite' : 'Acid Pool' });
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
     }
+    // Foe dice round 2, Drink: the damage this turn splits (back at you past block, the boss heals, its block next move).
+    if (f.drk) {
+      var dk = D.drinkSplit(f.drk.x); f.drk = null;
+      if (dk.through) f.hp = Math.max(0, f.hp - dk.through);
+      ev.push({ k: 'drink', x: dk.through + 3 * dk.back, back: dk.back, heal: dk.heal, guard: dk.guard, through: dk.through });
+      if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
+      else {
+        var dh = Math.min(dk.heal, f.max - f.hp); f.hp += dh; f.drinkG = (f.drinkG || 0) + dk.guard;
+        var db = Math.min(s.hp, dk.back); s.hp -= db; ouch(s, db);
+      }
+    }
+    // Waste Not: each die you could have used and left becomes a Mote after the foe's move.
+    var wasteN = tr(f, 'waste') ? D.wasted(s) : 0;
     // Dice left unused (a stuck die does not count): Brace and Sting (v1.31.0).
     var un = f.dice.filter(function (x) { return x.on < 0 && !x.stuck; }).length;
     // v1.26.0 Brace: each unused die is 1 block for this move (the Mage: 1 Aura for every 2, kept as Aura).
@@ -3989,6 +4108,7 @@
     if (s.hp > 0) {
       foeMove(s, f, ev);
       if (s.phase !== 'fight') return ev;
+      if (wasteN && s.hp > 0) { ev.push({ k: 'waste', n: wasteN }); for (var wq = 0; wq < wasteN; wq++) addFd(s, f, 'mote', ev); }
     }
     // v1.56.0 Wall Back: block left after the foe's move hits it (1 for each `wallBack`, through guard); that block is used up.
     if (W(s, 'wallBack') && f.thorns != null && f.pBlock > 0) {
@@ -4012,6 +4132,24 @@
     startTurn(s);
     return ev;
   };
+  // Waste Not: dice left now that something could still take (a card, Aim, a foe die; the Grove and wells are cards);
+  // not used, not stuck. The Sentry Die only while a foe die is on you. The Magician: each High Card played this turn.
+  D.wasted = function (s) {
+    var f = s.fight, n = 0;
+    if (!f || s.phase !== 'fight') return 0;
+    if (f.hands) return f.wasteK || 0;
+    for (var d = 0; d < f.dice.length; d++) {
+      var x = f.dice[d];
+      if (x.on >= 0 || x.stuck) continue;
+      var ok = false;
+      for (var c = 0; c < s.gear.length && !ok; c++) if (!D.why(s, d, c)) ok = true;
+      if (!ok && D.cls(s.cls).aim && !D.cantAim(s, d)) ok = true;
+      if (!ok && f.fd) for (var j = 0; j < f.fd.length && !ok; j++) if (!D.cantFd(s, d, j)) ok = true;
+      if (ok) n++;
+    }
+    if (f.sd && f.sd.on < 0 && f.fd && f.fd.some(function (o, j) { return !D.cantFd(s, D.SD, j); })) n++;
+    return n;
+  };
   // The foe's move (the end of your turn, or before your first turn: Swift). It may end the fight (a kill from
   // Thorns or Mirror). v1.31.0: its block is its guard again first (Rising Tide: guard +1), then the move.
   function foeMove(s, f, ev) {
@@ -4019,6 +4157,7 @@
     f.warded = null;   // v1.41.0: what your charms stop on this move
     if (tr(f, 'tide') && f.turn > 0 && (f.tide || 0) < D.TIDE_MAX) { f.guard++; f.tide = (f.tide || 0) + 1; }
     f.block = f.guard || 0;
+    if (f.drinkG) { f.block += f.drinkG; f.drinkG = 0; }   // Drink: a third of your damage is its block now
     if (f.fd && f.fd.length) { fdSummonTick(s, f, ev); if (s.hp <= 0) return; }   // foe dice: the summons act first
     var held = f.held && !f.stun;   // v1.56.0 Stall Shot: this move waits a turn (the step does not move on)
     // v1.56.0 Nick Bolt: an attack (not stuck) first costs the foe its Bleed; a kill ends the move.
@@ -4088,7 +4227,7 @@
         f.hexed = true;
         var hw = ward(s, f, 'weak');   // v1.41.0: Hex Touch's Weak is Weak (Steady Charm, Catch Knot)
         if (hw) ev.push({ k: 'blocked', s: 'weak', by: hw, trait: 'hextouch' });
-        else { f.weak = Math.max(f.weak, 1); ev.push({ k: 'trait', id: 'hextouch', n: 1 }); }
+        else { youWeak(f, 1); ev.push({ k: 'trait', id: 'hextouch', n: 1 }); }
       }
     } else if (mv.k === 'guard') { f.block += mv.n; ev.push({ k: 'guard', n: mv.n }); }
     else if (mv.k === 'rage') { f.rage += mv.n; ev.push({ k: 'rage', n: mv.n }); }
@@ -4100,7 +4239,8 @@
     if (mv.fx && !mv.stun) for (var sk in mv.fx) {
       var wd = ward(s, f, sk);   // v1.41.0 status charms
       if (wd) { ev.push({ k: 'blocked', s: sk, by: wd }); continue; }
-      f[sk] = Math.max(f[sk] || 0, mv.fx[sk]); ev.push({ k: 'status', s: sk, n: mv.fx[sk] });
+      if (sk === 'weak') youWeak(f, mv.fx[sk]); else f[sk] = Math.max(f[sk] || 0, mv.fx[sk]);   // Weak bands: your Weak adds up
+      ev.push({ k: 'status', s: sk, n: mv.fx[sk] });
     }
     if (mv.fd && !mv.stun) addFd(s, f, mv.fd, ev);   // foe dice: the move's die
     if (mv.k === 'fester' && !mv.stun) fdFester(s, f, mv.n, ev);
@@ -4123,7 +4263,7 @@
     if (s.hp <= 0) {
       ev.push({ k: 'dead' });
       // v1.33.0: the fight's start is kept (s.lostSnap) for Retry fight on the run-over screen.
-      if (f.fixed) { s.hp = 1; } else { s.cleared[s.floor - 1].push(-1 - s.at); s.lostSnap = s.snapFight || null; s.snapTurn = s.snapFight = null; endRun(s, false); return true; }
+      if (f.fixed) { s.hp = 1; } else { s.cleared[s.floor - 1].push(-1 - s.at); s.lostSnap = s.snapFight || null; s.snapTurn = s.snapFight = null; endRun(s, s.floor === D.DEEP); return true; }   // floor 4: the run is won already
     }
     return false;
   }
@@ -4131,6 +4271,7 @@
   function endRun(s, won) {
     s.phase = 'over';
     s.over = { won: won, floor: s.floor, score: D.score(s).total };
+    if (s.floor === D.DEEP) s.over.deep = s.deepWon ? 'won' : 'lost';
   }
 
   // ---- Trail Gifts (v1.63.0; design id omen, offline-apps-design/mechanics-v2/omens.md) ----
@@ -4169,7 +4310,7 @@
   D.giftDraw = function (s) {
     if (!D.giftsOn(s) || D.GIFT_FLOORS.indexOf(s.floor) < 0) return [];
     var r = stream(mix(s.seed, 18, s.floor)), out = [];
-    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load'); };   // v1.70.0: Laden Pack's die is no use to the Magician
+    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load') && !(P(s, 'noDie') && (id === 'load' || (id === 'steady' && L(s) >= 5))); };   // Sentry Oath: no gift that is a die   // v1.70.0: Laden Pack's die is no use to the Magician
     var pick = function (kinds) {
       var a = D.GIFT_IDS.filter(function (id) { return kinds.indexOf(D.GIFTS[id].kind) >= 0 && ok(id); });
       var x = r();
@@ -4357,6 +4498,7 @@
   D.cantTake = function (s, i) {
     var o = s.offer && s.offer[i];
     if (o && o.cost && s.gold < o.cost) return 'Needs ' + o.cost + ' gold. You have ' + s.gold + '. Win battles for gold.';
+    if (o && P(s, 'noDie') && (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early')))) return 'Sentry Oath: you never gain a die.';
     return '';
   };
   function indexOfGear(s, id) {
@@ -4441,8 +4583,9 @@
       else if (o.t === 'die4') D.addDie(s, 4);
       else if (o.t === 'rest') heal(s, o.n);
       else if (o.t === 'train') { s.maxHp += o.n; heal(s, o.n); }
+      if (s.gc) { s.offer = goldOffer(s); return true; }   // the Gold Camp: buy again, or Walk on
     }
-    else if (D.passGold(s)) s.gold += D.PASS_GOLD;   // v1.39.0 (#11): 'Take 5 gold instead'
+    else if (D.passGold(s) && !s.gc) s.gold += D.PASS_GOLD;   // v1.39.0 (#11): 'Take 5 gold instead'
     leaveRoom(s);
     return true;
   };
@@ -4458,6 +4601,7 @@
     s.offer = null;
     s.won = null;
     s.locked = false;
+    s.gc = false;
     if (s.at === D.mapOf(s).boss) nextFloor(s);
     else s.phase = 'map';
   }
@@ -4486,6 +4630,7 @@
       { k: 'fast', label: 'Fast fights (3 turns or less)', n: s.fast, each: P.fast },
       { k: 'hp', label: 'Health left', n: won ? s.hp : 0, each: P.hp }
     ];
+    if (s.deepWon) rows.push({ k: 'deep', label: 'Secret floor 4', n: 1, each: P.deep });
     var sub = 0, lv = D.LEVELS[s.level || 0];
     rows.forEach(function (r) { r.pts = r.n * r.each; sub += r.pts; });
     // The danger level multiplies the points (Zen: no score).
@@ -4544,7 +4689,7 @@
   // ---- save / restore ----
   D.restore = function (o) {
     if (!o || (o.v !== D.SAVE_V && o.v !== 3 && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
-    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift', 'event'].indexOf(o.phase) < 0) return null;
+    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift', 'event', 'stair'].indexOf(o.phase) < 0) return null;
     // v1.62.0 the notch screen: a broken one goes back to the room's picks.
     if (o.phase === 'notch' && !(o.nOffer && Array.isArray(o.nOffer.list) && o.nOffer.list.length && o.nOffer.list.every(function (x) { return !!D.NOTCHES[x]; }) && ['reward', 'rest', 'event'].indexOf(o.nOffer.from) >= 0)) {
       if (!(o.nOffer && ['reward', 'rest', 'event'].indexOf(o.nOffer.from) >= 0) || (o.nOffer.from === 'event' ? !o.ev : !Array.isArray(o.offer))) return null;

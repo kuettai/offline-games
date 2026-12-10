@@ -1087,3 +1087,23 @@ button[aria-selected="true"] .tab-n { color: inherit; }
   .pick:not(.path) { padding-top: 22px; }
   .pick:not(.path)[aria-pressed="true"] { padding-top: 21px; }
 }
+
+/* Foe dice round 2: secret floor 4, dark ink paper (light mode: a dark panel; its own palette) */
+.fmap.deep { --fg: #efeae0; --bg: #23231f; --card: #2b2b27; --line: #8d8a82; --muted: #d8d3c7; --pencil: #7aa6e0; --spot: #e05a4f; background: #23231f; border-radius: 6px; }
+.fmap.deep text { fill: #efeae0; font-size: 13px; }
+.fmap.deep text.dtitle { font-weight: 700; font-size: 18px; }
+.fmap.deep text.dtitle, .fmap.deep text.dlab, .fmap.deep text.dsub { text-anchor: start; }
+.fmap.deep text.dlab { font-weight: 700; }
+.fmap.deep text.dsub { font-size: 11px; fill: #d8d3c7; font-style: italic; }
+.fmap.deep text.you { fill: #7aa6e0; }
+/* Time Bomb, Mote, Sentry Die, Drink */
+.fdie.bomb { border-color: var(--spot); }
+.fdie.bomb.damp { border-style: dashed; opacity: .8; }
+.fdie .bt { position: absolute; top: -7px; right: -7px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--spot); color: #fff; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700; }
+.fdie.bomb.damp .bt { background: var(--muted); }
+.die.sentry { background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--pencil) 22%, transparent) 4px 6px); position: relative; }
+.die.sentry .sbadge { position: absolute; bottom: -6px; right: -6px; width: 14px; height: 14px; }
+.die.sentry.dim { opacity: .45; }
+.die.sentry .stag { position: absolute; left: 0; right: 0; bottom: -15px; font-size: 9px; white-space: nowrap; text-align: center; color: var(--muted); }
+.fx-chip.drink { border-color: var(--spot); color: var(--spot); }
+svg.deepmark { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -1px; }

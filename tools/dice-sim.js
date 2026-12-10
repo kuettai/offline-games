@@ -17,16 +17,20 @@ const clone = deep;
 // Burn still to come, worth at most 0.9 of the foe's health (v1.32.0): with burn 5+ (a weapon tree's cap 15) the old
 // burn x min(3, health / 5) fell faster than the health, so the bot stopped hitting a burning foe. Same number up to burn 4.
 // Corrode (archer below) has the same cap, for Corrode 6+.
+// Weak bands: what foe Weak N still takes off its hits (N/2 round up a hit, then 1 less Weak each foe move).
+function weakV(n) { let v = 0; for (let j = 1; j <= n; j++) v += Math.ceil(j / 2); return v; }
 function burnV(f) { return Math.min(f.burn * Math.min(3, f.hp / 5), f.hp * 0.9); }
 // Foe dice (curse and summon dice): what the ones on you will cost over the turns the fight has left (about one turn
 // for each 10 foe health, 1 to 4), each a little less when chipped down. The bot clears one when that beats a card.
-const FDC = { ves: 0.9, frost: 1, rust: 1.4, web: 2.6, ooze: 0.9, weight: 1.6, splint: 2, hatch: 0.8, imp: 1.6, bugler: 2.5 };
+const FDC = { ves: 0.9, frost: 1, rust: 1.4, web: 2.6, ooze: 0.9, weight: 1.6, splint: 2, hatch: 0.8, imp: 1.6, bugler: 2.5, mote: 1.6 };
 function fdCost(s) {
   const f = s.fight;
   if (!f || !f.fd || !f.fd.length) return 0;
   const t = Math.max(1, Math.min(4, f.hp / 10));
   let c = 0;
   f.fd.forEach((o) => {
+    // Foe dice round 2: a Time Bomb costs its blast (health is worth 0.8), more as it nears 0; a Damp Bomb only its slot.
+    if (o.id === 'bomb') { c += o.damp ? 0.3 : D.FDT.bombX * o.v * 0.8 * (o.t <= 1 ? 1.2 : 1); return; }
     const per = o.id === 'leech' ? o.v : o.id === 'pup' ? 3 / Math.max(1, D.pupAt(s) - o.v) : FDC[o.id];
     c += per * t * (0.75 + 0.25 * o.v / o.c) * (o.id === 'weight' && o.hit ? 0.8 : 1);
   });
@@ -44,9 +48,13 @@ function value(s) {
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
     (f.grove != null ? druid(s, f, it) : 0) +
-    -fdCost(s) +
+    -fdCost(s) + roundTwo(s, f) +
     (f.phase2 ? 60 : 0);   // v1.48.0: every class (was Mage and Druid only), level 5: knocking the boss down once is progress (the bot left it at 1 health)
 }
+// Foe dice round 2: a Drink turn (the damage so far splits: what gets through counts, the three thirds cost) and
+// Waste Not (each die left that could be used now becomes a Mote).
+function drinkV(f) { if (!f.drk || !f.drk.x) return 0; const k = D.drinkSplit(f.drk.x); return k.through - k.back * 0.8 - k.heal - k.guard * 0.6; }
+function roundTwo(s, f) { return drinkV(f) - (D.hasTrait(f, 'waste') ? D.wasted(s) * FDC.mote * 1.5 : 0); }
 // v1.58.0 Druid states (only in Druid runs): pips in an open Grove (worth part of the transform they lead to), the boosts
 // still on cards (each worth about what it adds), the Owl (its dice and re-rolls for the rest of the fight), the immunity.
 const DRUID = { pip: 0.7, owlPip: 0.9, boost: { bear: 2.6, wolf: 3, wyvern: 2.6 }, owl: 10 };
@@ -88,7 +96,7 @@ const LAST = { bash: 1 };
 // a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
 function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
-  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? f.fweak * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
+  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? weakV(f.fweak) * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
     (f.pin && hit && it.x >= 2 ? it.n * 0.9 : 0) +   // v1.37.0 Burr Arrow: a hit it stops
     (f.bleed ? Math.min(f.bleed * Math.min(3, f.hp / 6), f.hp * 0.9) : 0) +   // v1.56.0 Nick Bolt: the attacks still to come
@@ -144,10 +152,11 @@ function best(s, depth, skip) {
   const f = s.fight;
   if (f.fd && f.fd.length && depth > 0) {
     const seen = {};
-    for (let d = 0; d < f.dice.length; d++) {
-      const x = f.dice[d];
-      if (seen[x.v] || D.cantFd(s, d, 0)) continue;
-      seen[x.v] = 1;
+    const ids = f.dice.map((_, d) => d).concat(f.sd ? [D.SD] : []);   // the Sentry Die too
+    for (const d of ids) {
+      const x = d === D.SD ? f.sd : f.dice[d];
+      if (x.on >= 0 || seen[(d === D.SD ? 's' : '') + x.v]) continue;
+      seen[(d === D.SD ? 's' : '') + x.v] = 1;
       for (let j = 0; j < f.fd.length; j++) {
         if (D.cantFd(s, d, j)) continue;
         const t = clone(s);
@@ -238,10 +247,10 @@ function mageDice(s) {
 function fdPick(s, free, worth) {
   const f = s.fight, c0 = fdCost(s);
   let top = null;
-  free.forEach((d) => f.fd.forEach((o, j) => {
+  free.concat(f.sd ? [D.SD] : []).forEach((d) => f.fd.forEach((o, j) => {
     if (D.cantFd(s, d, j)) return;
     const t = clone(s); D.fdHit(t, d, j);
-    const g = c0 - fdCost(t) - f.dice[d].v * worth;
+    const g = c0 - fdCost(t) - (d === D.SD ? 0 : f.dice[d].v * worth);
     if (g > 0 && (!top || g > top.g)) top = { d, j, g };
   }));
   return top;
@@ -256,11 +265,11 @@ function mageValue(s, mv) {
   const sh = s.gear.findIndex((g) => g.id === 'shatter'), shv = sh >= 0 ? D.card(s.gear[sh]).sp * 0.6 : 0;
   const chillLeft = Math.max(0, (f.chill || 0) - (it.chill ? 1 : 0));
   return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + burnV(f) +
-    (f.fweak > 0 ? (f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
+    (f.fweak > 0 ? weakV(f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
     (hit && f.flame ? f.flame * D.flameBurn(s) * Math.min(3, f.hp / 5) : 0) +
     (it.chill && hit ? D.wperk(s, 'frost') : 0) +   // v1.56.0 Rime Bite: the Chill this attack uses
     (D.wperk(s, 'store') ? Math.floor(f.mana / D.wperk(s, 'store')) * 0.8 : 0) +   // v1.56.0 Rune Hoard: Aura from mana kept
-    -fdCost(s) +
+    -fdCost(s) + roundTwo(s, f) +
     (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
 }
 // The best cast now and its gain, looking `depth` casts further (Shock and Chill pay off over a few casts).
@@ -377,9 +386,10 @@ function kValue(s, o) {
   const hit = o.pierce ? Math.min(o.hit, f.hp) : Math.min(Math.max(0, o.hit - f.block), f.hp);
   const it = D.intent(f), hitting = it.k === 'hit' && !it.stun;
   const need = Math.max(0, D.incoming(f) - f.pBlock);
-  return hit + (hit >= f.hp ? 20 : 0) + Math.min(o.blk, need) * 1.1 + o.blk * 0.05 + Math.min(o.heal, s.maxHp - s.hp) * 0.8 +
+  const dh = f.drk ? drinkV({ drk: { x: f.drk.x + hit } }) - drinkV(f) - hit : 0;   // a Drink turn: the hit splits
+  return hit + dh + (hit >= f.hp ? 20 : 0) + Math.min(o.blk, need) * 1.1 + o.blk * 0.05 + Math.min(o.heal, s.maxHp - s.hp) * 0.8 +
     Math.min(o.burn, Math.max(0, 5 - f.burn)) * Math.min(2.5, f.hp / 6) + Math.min(o.chill, Math.max(0, 3 - (f.chill || 0))) * (hitting ? 2.2 : 1.2) +
-    Math.min(o.weak, Math.max(0, 6 - (f.fweak || 0))) * (hitting ? 1 : 0.6);
+    (weakV(Math.min(6, (f.fweak || 0) + o.weak)) - weakV(f.fweak || 0)) * (hitting ? 1 : 0.6);
 }
 function kLive(f) { const idx = []; f.dice.forEach((x, i) => { if (!x.stuck) idx.push(i); }); return idx; }
 function kRollout(s, vals, fixed, type, rolls, rng, magic, hn, lo) {
@@ -438,6 +448,8 @@ function kTweak(s) {
 // Foe dice, for the Magician: send a hand die onto a foe die when the clear saves more than the hand loses.
 function kFd(s) {
   const f = s.fight;
+  // The Sentry Die (Sentry Oath) costs the hand nothing: use it where it saves most.
+  if (f.sd && f.sd.on < 0 && f.fd && f.fd.length) { const c0 = fdCost(s); let tj = -1, tg = 0.3; f.fd.forEach((o, j) => { if (D.cantFd(s, D.SD, j)) return; const t = clone(s); D.fdHit(t, D.SD, j); const g = c0 - fdCost(t); if (g > tg) { tg = g; tj = j; } }); if (tj >= 0) D.fdHit(s, D.SD, tj); }
   for (let g = 0; g < 3 && f.fd && f.fd.length && s.phase === 'fight'; g++) {
     const idx = kLive(f), vals = idx.map((i) => f.dice[i].v), mg = idx.some((i) => f.dice[i].magic);
     const base = kValue(s, D.handEval(s, vals, mg, f.hn)), c0 = fdCost(s);
@@ -574,9 +586,10 @@ function pickOffer(s) {
     return 9;
   };
   if (!o.length) return -1;
+  const rk = (k) => (D.cantTake(s, k) ? 9 : rank(o[k]));   // Sentry Oath: no die offers
   let i = 0;
-  o.forEach((x, k) => { if (rank(x) < rank(o[i])) i = k; });
-  return rank(o[i]) >= 9 ? -1 : i;
+  o.forEach((x, k) => { if (rk(k) < rk(i)) i = k; });
+  return rk(i) >= 9 ? -1 : i;
 }
 
 // v1.62.0 the bot's notch pick: each notch on each card it fits, worth the notch's value (NOTCH_V) times how much the
@@ -631,6 +644,7 @@ function drive(s, out, upTo) {
     else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
     else if (s.phase === 'notch') botNotch(s);
     else if (s.phase === 'gift') D.takeGift(s, pickGift(s));   // v1.63.0 Trail Gifts
+    else if (s.phase === 'stair') D.stair(s, true);   // foe dice round 2: the bot always goes down (the run is won)
     else if (s.phase === 'event') {   // v1.47.0 event rooms
       if (D.eventPick(s, pickEvent(s)) === false) D.eventPick(s, D.eventLines(s).findIndex((l) => !l.why));
       if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; });
@@ -675,13 +689,14 @@ function bot(code, meta) {
 // simSum: the raw counts for codes from .. from + n - 1 (whole numbers, so parts add up to the same totals in any
 // split: tools/dice-par.js runs parts on worker threads and adds them with simAdd); simDone: the averages.
 function simSum(n, from, level, w, meta) {
-  const out = { runs: n, won: 0, reach: [0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0, pathA: 0, pathN: 0 };
+  const out = { runs: n, won: 0, reach: [0, 0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0, pathA: 0, pathN: 0, deepIn: 0, deepWon: 0 };
   for (let i = 0; i < n; i++) {
     const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
     out.pips += r.pips;
     out.camps += r.camps; out.rests += r.rests;
     if (r.path) { out.pathN++; if (r.path === 'A') out.pathA++; }   // v1.56.0: how often the bot took Path A
     if (r.won) out.won++;
+    if (r.floor === 4) { out.deepIn++; if (r.s.deepWon) out.deepWon++; }   // the secret floor 4
     out.reach[r.floor]++;
     for (let f = 1; f <= 3; f++) if (r.floor > f || r.won) out.clear[f - 1]++;
     out.score += r.score;
@@ -701,12 +716,13 @@ function simDone(out) {
   out.avgScore = Math.round(out.score / n);
   out.avgTurns = Math.round(out.turns / n);
   out.avgPips = Math.round(out.pips / n * 10) / 10;
+  out.deepPct = out.deepIn ? Math.round(out.deepWon / out.deepIn * 1000) / 10 : 0;   // floor 4 won, of the runs that went down
   out.restPct = out.camps ? Math.round(out.rests / out.camps * 1000) / 10 : 0;   // camps where the bot slept
   return out;
 }
 function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w, meta)); }
 
-module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift, pickEvent };
+module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift, pickEvent, drive };
 if (require.main === module) {
   // v1.38.1: level and weapon take lists (0,3,5 and S,AS,MO): one table row each, run on --jobs worker threads
   // (default 6; tools/dice-par.js, same numbers as one thread). One level and one weapon print the JSON as before.

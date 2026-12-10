@@ -775,6 +775,38 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   weapon id and an aria-label to match. A new pick draws a new layer (`g.art-l`) that fades in over the old one in 200 ms
   (none with reduced motion), then the old layer goes. `COVER_LINE` (dice-ui.js): the line under it per class; `#cover-intro`
   keeps two lines of room so nothing moves. Locked picks already fall back (`clsPick`, `wpPick`). e2e `coverart` (390, 320).
+- **v1.83.0** Foe dice round 2 (design `offline-apps-design/foe-dice-2`) and Weak bands.
+  **Weak bands** (both sides): Weak N takes N/2 round up off each hit (`D.weakCut`: 1-2 -1, 3-4 -2, 5-6 -3), adds up to
+  `D.WEAK_MAX` 6 (your Weak too: `youWeak`, was the longer of the two), drops 1 a turn (foe: each foe move; you: each of your
+  turns). Previews say `Weak -N`; the status chips show the cut. Tuned for it: the Magician's Four of a Kind Weak 3 -> 1, even
+  Pair and Flush Weak 2 -> 1. Hunt the Weak (the Wolf fix) not built: with Weak bands the Wolf's path A at full L5 + all threats
+  is 12.5% (200 codes, was 6), past the 10% bar.
+  **Time Bomb** (`D.FDICE.bomb`, kind `bomb`): a d4 for every class (`D.fdCap` 4, stream 19), only an exact die clears it
+  (`bombOk`: the die, or with the Lancet's +2; an exact die keeps the Lancet), counts down `D.FDT.bombT` 3 at the end of your
+  turns (`fdCurseTick`), then blows 3 x its number past block (`fdboom`). A 1 is a Damp Bomb (`damp`): it never counts down.
+  2 at most (a 3rd: Guard 3); the 4th-foe-die +1 never lands on a bomb; Clean Hands makes them 1 lower (more Damp); Catch Knot and
+  Clean Hands' first-die stop do not stop it; it stays at the L5 get-up. From Cairn Mother at level 4+ (`D.FD_MOVES.cairn[3]`
+  with `as`: Punch 5 x 2 becomes Plant: Punch 5 + a Time Bomb) and the Drain Maw's Plant (`plant()`, `mv.fd`).
+  **Waste Not** (trait `waste`, stage 9: never drawn; the Grave Caller at level 4+ and the Drain Maw, `startFight`): at End turn
+  `D.wasted(s)` counts the dice you could still use (a card, Aim, a foe die; not used, not stuck; the Sentry Die only with a foe
+  die; the Magician: each High Card, `f.wasteK`), and each becomes a **Mote** (summon die at 2, `D.FDT.mote`; Clean Hands 1)
+  after the foe's move. Each Mote: Guard +1 and heal 1 at the foe's move; past the 3 cap they are lost.
+  **Drink** (`drink()` moves, the Drain Maw only; `o.drink` in the intent: 'Drink: your hits split'): on that turn the foe
+  takes no damage (`foeTake` puts it in `f.drk.x`), and at End turn (after burn and zaps) `D.drinkSplit(x)` gives thirds of 6
+  at most: back at you (past block), it heals, its block at its move (`f.drinkG`); the rest gets through. A chip shows it live.
+  **Secret floor 4** (`D.DEEP`): after the floor 3 boss at level 5 with any threat (`D.deepOk`), phase `stair` ('A dark stair',
+  on the event screen; `D.stair(s, down)`). `D.deepMap`: Gold Camp (`gold`: phase `rest` with `s.gc`, `goldOffer`: every
+  upgrade, notch or hone you can pay for, each buy stays open, Walk on) -> Camp -> the **Drain Maw** (120 at level 0,
+  `D.HP_MUL[3]`; `moves2` after the get-up; tuned to 37-39% of the full-tree L5 + all threats runs that reach it). Win:
+  `s.deepWon`, `over.deep` 'won', +15 base Pips (`M.EARN.deep`), a score row, a Deep mark (dice-stats `deep`, a stair in
+  Stats). Lose: the run still counts as won (`over.deep` 'lost', no retry). The map is dark ink paper with the line as stairs.
+  **Sentry Die**: the Guardian tree box `g-sentry` (branch B after Firm Footing, 15 Pips). From level 2: its own d4 each turn
+  (`f.sd`, stream 21, `D.SD` as the die index), foe dice only (cards refuse it), re-rolls with your re-rolls; tap it, then a
+  foe die. **Sentry Oath** (pact `p-sentry`, every class but the Guardian; opens when you own the `g-sentry` box, `M.ACH` box):
+  the Sentry Die, and you never gain a die (`noDie`: `D.addDie`, die offers greyed, the turn's extra dice, Chain Roll, Laden
+  Pack and Spare Throw L5 gifts, the Magician's Worn Chip and Chain Roll re-roll). Bot: bombs and Motes in `fdCost`, `roundTwo`
+  (Drink, Waste Not), the Sentry Die in `best` / `fdPick` / `kFd`, always goes down the stair. Library: floor 4, Time Bomb, Mote,
+  Cairn and Caller lines; How to play: foe dice table, Drink, floor 4, Sentry Die. e2e `foedice2` (390, 320).
 - **v1.81.0** The cover die shows the picked level: `DiceArt.cover(svg, id, fade, level)`, `DiceArt.faces(id, level)`.
   d6: Zen and L0 6, L1-L5 1-5. Mage d4: Zen and L0 4, L1-L4, L5 two d4 (4 and 1). Magician: the front-left d10 shows 10 or
   the level as a number, the other four keep their dot. The die is `g.art-die` (its own seeds, so the pick looks the same),

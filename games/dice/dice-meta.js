@@ -17,10 +17,10 @@
   // ---- Pips ----
   // Each battle won, and a run won; times the level (x10, so the math stays whole: L0 x0.5 .. L5 x1.5);
   // on level 5, +10% a threat point. Round down. Zen earns none (you cannot lose there). v1.39.0: + gold left / 20 (v1.65.1: gold won, not the start gold; no battle fought: 0).
-  M.EARN = { fight: 1, elite: 2, boss: 5, win: 10 };
+  M.EARN = { fight: 1, elite: 2, boss: 5, win: 10, deep: 15 };   // deep: the secret floor 4 won (foe dice round 2)
   M.MULT10 = [5, 7, 9, 11, 13, 15];
   M.THREAT_PCT = 10;
-  M.pipsBase = function (s) { return (s.fights || 0) * M.EARN.fight + (s.elites || 0) * M.EARN.elite + (s.bosses || 0) * M.EARN.boss + (s.over && s.over.won ? M.EARN.win : 0); };
+  M.pipsBase = function (s) { return (s.fights || 0) * M.EARN.fight + (s.elites || 0) * M.EARN.elite + (s.bosses || 0) * M.EARN.boss + (s.over && s.over.won ? M.EARN.win : 0) + (s.deepWon ? M.EARN.deep : 0); };
   M.pips = function (s) {
     if (!s || s.tut || s.level === D.ZEN || !M.fought(s)) return 0;   // v1.65.1: no battle, no Pips (start + resign paid 1)
     var lv = s.level || 0, pts = lv >= 5 ? M.threatPts(s.thrPick) : 0;
@@ -125,6 +125,8 @@
     { id: 'g-cap', tree: 'guardian', br: 'A', tier: 3, name: 'Old Wounds', cost: 10, req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3, grudgeStart: 1, gbig: 3 }, text: 'Grudge goes up to 3 more, and each fight starts with 1 more. A foe hit of 12 or more gives 3 more Grudge.' },   // v1.48.0 gbig: L5 bosses hit few and big
     { id: 'g-thorns', tree: 'guardian', br: 'B', tier: 1, name: 'Slow Thorns', cost: 15, req: [], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
     { id: 'g-foot', tree: 'guardian', br: 'B', tier: 1, name: 'Firm Footing', cost: 10, req: ['g-thorns'], fx: { block: 1 }, text: 'Start each fight with 1 more block.' },   // v1.74.0: was Braced Shield
+    // Foe dice round 2: the Sentry Die (dice.js D.sentryOn): a d4 of its own each turn (level 2+), foe dice only.
+    { id: 'g-sentry', tree: 'guardian', br: 'B', tier: 1, name: 'Sentry Die', cost: 15, req: ['g-foot'], fx: { sentry: 1 }, text: 'From level 2: roll 1 more d4 each turn, the Sentry Die. It only goes on foe dice; cards refuse it.' },
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, name: 'Thick Hide', cost: 5, req: [], fx: { hp: 2 }, text: '+2 max health.' },
     { id: 'g-qt', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Quick Taunt', cost: 10, req: ['g-hp'], fx: { tauntCool: 1 }, text: 'Taunt rests 1 turn less.' },
     { id: 'g-sh', tree: 'guardian', br: 'B', tier: 2, pick: 'g-b', name: 'Broad Shield', cost: 10, req: ['g-hp'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
@@ -196,7 +198,7 @@
       ['Javelin', ['Heavy Tip', { throw: 4 }, 'A throw deals 4 more (10, not 6).'],
         ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 3 turns later, not 4. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
         ['Long Throw', { throw: 4 }, 'A throw deals 4 more again.'],
-        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 1 less.']],
+        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 2 less.']],
       ['Stance', ['Wide Stance', { tot: 2 }, 'Deal + block add up to 2 more.'],
         ['High Guard', { blk: 2, add: 2 }, 'The Long Sword blocks 2 more and deals 2 more.'], ['Low Cut', { add: 4 }, 'The Long Sword deals 4 more.'],
         ['Two Stances', { per: 1, add: 3 }, 'The Long Sword takes 2 dice a turn and deals 3 more.']]
@@ -374,7 +376,9 @@
     { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' },
     { id: 'p-feral', name: 'Feral Oath', cls: ['druid'], fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.' },
     // v1.70.0 the Magician's pact (dice.js D.HAND.wager, D.handRR).
-    { id: 'p-wager', name: 'Heavy Wager', cls: ['magician'], fx: { wager: 1 }, up: 'Three of a Kind or better deals half again.', down: 'Each hand gets 2 re-rolls, not 3.' }
+    { id: 'p-wager', name: 'Heavy Wager', cls: ['magician'], fx: { wager: 1 }, up: 'Three of a Kind or better deals half again.', down: 'Each hand gets 2 re-rolls, not 3.' },
+    // Foe dice round 2: locked until you own the Guardian's Sentry Die box (needBox; no run challenge).
+    { id: 'p-sentry', name: 'Sentry Oath', cls: ['warrior', 'archer', 'mage', 'druid', 'magician'], fx: { sentry: 1, noDie: 1 }, up: 'From level 2: the Sentry Die in every fight (1 more d4 each turn, foe dice only).', down: 'You never gain a die: no Big or Small Die, Pebble Pouch, Early Die, Laden Pack, Sling Stone or Spare Throw die, no Chain Roll or Owl dice (the Magician: no Worn Chip or Chain Roll re-roll).' }
   ];
   // ---- pact challenges (v1.38.0): each pact is locked until its challenge is done; then it still costs Pips to hold ----
   // st.ach: { pact id: count }; done at count >= need. A run counts once, when it ends (M.achRun), and only a run from
@@ -397,10 +401,12 @@
     { id: 'p-paid', need: 1, lbl: 'Done', text: 'Win a run without paying gold for a camp upgrade.', test: function (s, a) { return won(s) && !a.buy; } },
     { id: 'p-wager', need: 1, lbl: 'Done', text: 'As the Magician, play a Straight, a Flush, a Full House and a Four of a Kind in one fight (level 2 or up).', test: function (s, a) { return s.cls === 'magician' && s.level >= 2 && (a.hands || 0) >= 4; } },
     { id: 'p-feral', need: 1, lbl: 'Done', text: 'As the Druid, transform 3 times in one fight (level 2 or up).', test: function (s, a) { return s.cls === 'druid' && s.level >= 2 && (a.forms || 0) >= 3; } },
+    // Foe dice round 2: Sentry Oath opens with a tree box, not a run (box: owned in st.own).
+    { id: 'p-sentry', need: 1, lbl: 'Sentry Die box', box: 'g-sentry', text: 'Own the Guardian\u2019s Sentry Die box (Guardian tree, Firm Footing side).', test: function () { return false; } },
     { id: 'p-small', need: 3, lbl: 'Runs ended with 100+ gold', text: 'End 3 runs (won or lost) with 100 gold or more.', test: function (s, a) { return (s.gold || 0) >= 100; } }
   ];
   M.ach = function (id) { for (var i = 0; i < M.ACH.length; i++) if (M.ACH[i].id === id) return M.ACH[i]; return null; };
-  M.achN = function (st, id) { return Math.min(M.ach(id).need, (st.ach && st.ach[id]) || 0); };
+  M.achN = function (st, id) { var a = M.ach(id); if (a.box) return st.own && st.own.indexOf(a.box) >= 0 ? 1 : 0; return Math.min(a.need, (st.ach && st.ach[id]) || 0); };
   M.achDone = function (st, id) { var a = M.ach(id); return !a || M.achN(st, id) >= a.need; };
   // 'Archer L3+ wins: 5/8'
   M.achProgress = function (st, id) { var a = M.ach(id); return a.lbl + ': ' + M.achN(st, id) + '/' + a.need; };
@@ -410,7 +416,7 @@
     if (!s || !s.ach || typeof s.ach !== 'object' || s.tut || s.level === D.ZEN || !s.over) return out;
     st.ach = st.ach || {};
     M.ACH.forEach(function (a) {
-      if (M.achDone(st, a.id) || !a.test(s, s.ach)) return;
+      if (a.box || M.achDone(st, a.id) || !a.test(s, s.ach)) return;
       st.ach[a.id] = M.achN(st, a.id) + 1;
       out.got.push(a.id);
       if (M.achDone(st, a.id)) out.done.push(a.id);

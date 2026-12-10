@@ -68,6 +68,7 @@ const SECTIONS = [
   { id: 'uifix', t: 22, w: 1, tags: ['fight', 'gifts', 'boss', 'notch', 'paths', 'quests', 'shorttext', 'artifacts', '320'] },
   { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
   { id: 'foedice', t: 20, w: 1, tags: ['foedice', 'fight', 'magician', '320'] },
+  { id: 'foedice2', t: 16, w: 1, tags: ['foedice', 'fight', 'map', 'camp', 'boss', 'guardian', 'magician', 'status', '320'] },
   { id: 'coverart', t: 8, w: 1, tags: ['cover', 'art', 'motion', '320'] },
   { id: 'coverdie', t: 6, w: 1, tags: ['cover', 'art', 'motion', 'mage', 'magician', '320'] },
   { id: 'lib', t: 14, w: 1, tags: ['lib', 'howto', 'shorttext', 'stats', '320'] },
@@ -2422,7 +2423,7 @@ async function worker() {
     check(clip.length === 0 && await sw() <= W, W + ' px tree tabs with Pacts fit' + (clip.length ? ': ' + clip : ''));
     // v1.34.0: a pact is a node; its sheet shows the upside, the downside and who it fits; only the sheet's Buy buys.
     const pbuy = async (id) => { await tapc('.tnode[data-node="' + id + '"]'); await p.waitForSelector('#tsheet:not([hidden])'); if (await p.isEnabled('#tsh-buy')) await tapc('#tsh-buy'); else await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' }); };
-    check(await p.locator('#tr-grid .tnode').count() === pn.length && await p.isHidden('#tr-sub') && /0\/12\*/.test(await p.$eval('#tr-tabs [data-tab="pact"] .tab-n', (e) => e.textContent + (e.querySelector('.tab-dot') ? '*' : ''))), W + ' px Pacts: nodes, no subtabs, tab count 0/10 + red dot');
+    check(await p.locator('#tr-grid .tnode').count() === pn.length && await p.isHidden('#tr-sub') && /0\/13\*/.test(await p.$eval('#tr-tabs [data-tab="pact"] .tab-n', (e) => e.textContent + (e.querySelector('.tab-dot') ? '*' : ''))), W + ' px Pacts: nodes, no subtabs, tab count 0/10 + red dot');
     await tapc('.tnode[data-node="p-small"]'); await p.waitForSelector('#tsheet:not([hidden])');
     const psh = await p.textContent('#tsh-rows');
     check(/Up\+1 die/.test(psh) && /ButTwo of your d6/.test(psh) && /Only: Sword/.test(psh) && (await p.textContent('#tsh-buy')) === 'Locked', W + ' px a pact\u2019s sheet shows its upside, downside and who it fits (v1.38.0: locked, 2/3): ' + psh);
@@ -2893,7 +2894,7 @@ async function worker() {
   const SH143 = process.env.SHOTS143 || '';
   if (SH143) fs.mkdirSync(SH143, { recursive: true });
   const QS = [
-    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 10, goal: /Win 10 battles holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
+    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 14, goal: /Win 14 battles holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
     { code: 'RMO-48213', id: 'kept', item: 'ward', name: 'Kept Ward', n: 8, goal: /Win 8 battles holding the Ward/, done: /Quest done: the Ward is used up; Kept Ward/ },
     { code: 'RGT-48213', id: 'pride', item: 'taunt', name: 'Sore Pride', n: 12, goal: /Win 12 battles holding the Taunt/, done: /Quest done: the Taunt is used up; Sore Pride/ }];
   for (const W of SEC_W) {
@@ -3445,7 +3446,7 @@ async function worker() {
     // A busy Warrior fight (mock state b): 6 artifacts (Bone Charm used), 3 gifts, Block 12, the Orc-like foe with Guard 7.
     await vset(`s.arts = ['drum', 'boots', 'iron', 'bone', 'lantern', 'sly']; s.boneUsed = true; s.gifts = ['cloak', 'pouch', 'flip']; const f = s.fight; f.foe = 'rat'; f.step = 0; f.traits = []; f.guard = 2; f.block = 7; f.burn = 3; f.hp = 23; f.max = 40; f.turnHp = 23; f.pBlock = 12; f.weak = 2; f.mute = 1; f.clumsy = 1; f.slyUsed = false; s.hp = 30; s.maxHp = 45; f.dice = [{ v: 2, on: -1 }, { v: 4, on: -1 }, { v: 1, on: -1 }, { v: 5, on: -1 }];`);
     const row = await p.evaluate(() => { const r = document.getElementById('me-row'); return { t: r.querySelector('.nw-top').textContent, chips: [...r.querySelectorAll('#me-fx .st-chip')].map((e) => e.textContent), health: /Health/.test(document.getElementById('fight').querySelector('.foe').textContent + r.textContent) }; });
-    check(row.t === 'YouWeak 2Clumsy 1Mute 1' && row.chips.length === 3 && !row.health, W + ' px v1.75.0 the You row: You + statuses, no Health word: ' + JSON.stringify(row));
+    check(row.t === 'YouWeak 2 \u22121Clumsy 1Mute 1' && row.chips.length === 3 && !row.health, W + ' px v1.75.0 the You row: You + statuses, no Health word: ' + JSON.stringify(row));
     const mb = await p.evaluate(() => ({ n: document.getElementById('me-block-n').textContent, a: document.getElementById('me-block').getAttribute('aria-label'), w: parseFloat(document.getElementById('me-blk').style.width), vis: !document.getElementById('me-blk').hidden, z: document.getElementById('me-block').classList.contains('zero') }));
     check(mb.n === '12' && mb.a === 'Block 12' && mb.vis && Math.abs(mb.w - 100 * 12 / 45) < 0.1 && !mb.z, W + ' px v1.75.0 Block 12 drawn on your bar (12/45 of it), shield + 12: ' + JSON.stringify(mb));
     const fb = await p.evaluate(() => ({ n: document.getElementById('foe-bk').textContent, a: document.getElementById('foe-bk').getAttribute('aria-label'), w: parseFloat(document.getElementById('foe-blk').style.width), fx: document.getElementById('foe-fx').textContent, mark: (document.querySelector('#foe-marks .fmark.guard') || {}).textContent }));
@@ -4016,6 +4017,97 @@ async function worker() {
     st = await GS();
     check(st.fight.fd.length === 0 && st.fight.dice[0].stuck === 'foe' && /^Pair|^High/.test(await p.textContent('#hand-pv')), W + ' px Magician: the 8 clears Rust Flake and leaves the hand (' + await p.textContent('#hand-pv') + ')');
     check(await sw() <= W, W + ' px Magician fight fits');
+    await cx.close();
+  }
+  });
+  sec('foedice2', async (SEC_W) => {
+  // ---- foe dice round 2 at 390 and 320: Time Bomb tiles (countdown badge, Damp), an exact-match refusal, a clear;
+  // the Drink intent and chip; a Mote; the Sentry Die (tap it, then a foe die); Weak bands chip; the dark stair; the
+  // secret floor 4 map (dark, a straight line); the Gold Camp (buys stay open, Walk on); the Deep run-over banner ----
+  const SH = process.env.FD2SHOTS || '';
+  if (SH) fs.mkdirSync(SH, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (SH) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(SH, name + '-' + W + '.png') }); } };
+    const load = async (fn, wait) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector(wait || '#fight.on'); };
+    const GS = () => p.evaluate(() => window.__dice.get());
+    const tiles = () => p.$$eval('#fdice .fdie', (b) => b.map((x) => x.querySelector('b').textContent + (x.querySelector('.bt') ? 't' + x.querySelector('.bt').textContent : '')).join(' '));
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const tag = W + ' px foe dice 2';
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 5, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5 })); });
+    await p.goto(GAME);
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R5SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    // A bomb fight: the Drain Maw, two Time Bombs (3 with 2 turns left, a Damp 1) and a Mote.
+    await load(`s.floor = 4; s.path = [[0], [0], [0], [2]]; s.cleared = [[0], [0], [0], []]; s.at = 2; s.thrPick = { hp: 1 }; s.thr = { hp: 0.1 };
+      const f = s.fight; f.foe = 'maw'; f.step = 2; f.stun = false; f.burn = 0; f.block = f.guard = 0; f.traits = ['waste']; f.hp = 150; f.max = f.turnHp = 160; f.fdLv = 5; s.hp = 30; s.maxHp = 40; f.pBlock = 0; f.uses = {}; f.weak = 3;
+      f.fd = [{ id: 'bomb', v: 3, c: 4, t: 2 }, { id: 'bomb', v: 1, c: 4, damp: 1 }, { id: 'mote', v: 2, c: 4 }]; f.dice = [{ v: 4, on: -1 }, { v: 3, on: -1 }, { v: 6, on: -1 }, { v: 2, on: -1 }]; f.drk = null; f.sd = { v: 1, on: -1 };`);
+    check(await tiles() === '3t2 1t\u2013 2', tag + ': bomb tiles with the countdown and Damp: ' + await tiles());
+    check((await p.getAttribute('#fdice [data-fd="0"]', 'aria-label')).startsWith('Time Bomb 3, blows in 2.'), tag + ': a bomb reads its turns left');
+    check((await p.textContent('#foe-name')) === 'Drain Maw' && await p.locator('#foe-art path').count() > 3, tag + ': the Drain Maw portrait');
+    check(/Weak 3/.test(await p.textContent('#me-fx')) && /\u22122/.test(await p.textContent('#me-fx')), tag + ': Weak bands chip shows the cut (' + (await p.textContent('#me-fx')).trim().slice(0, 40) + ')');
+    check(await p.isVisible('#tray .die.sentry'), tag + ': the Sentry Die at the end of the row');
+    check(await sw() <= W, tag + ': the fight fits (' + await sw() + ')');
+    await shot('fd2-bomb');
+    await tapc('#fdice [data-fd="0"]');
+    check(/Needs a die of exactly 3/.test(await p.textContent('#fd-tip')), tag + ': the bomb tip');
+    await tapc('#fdice [data-fd="0"]');
+    await tapc('#tray .die[data-d="0"]'); await tapc('#fdice [data-fd="0"]');
+    let st = await GS();
+    check(st.fight.fd.length === 3 && /Needs a 3/.test(await p.textContent('#msg')), tag + ': a 4 is refused (exact only)');
+    await tapc('#tray .die[data-d="0"]');
+    await tapc('#tray .die[data-d="1"]'); await tapc('#fdice [data-fd="0"]');
+    st = await GS();
+    check(st.fight.fd.length === 2 && /Time Bomb is gone/.test(await p.textContent('#msg')), tag + ': a 3 clears the bomb');
+    // The Sentry Die: tap it, then the Damp Bomb (a 1).
+    await tapc('#tray .die.sentry'); await tapc('#fdice [data-fd="0"]');
+    st = await GS();
+    check(st.fight.fd.length === 1 && st.fight.sd.on >= 0 && /Sentry Die: Time Bomb is gone/.test(await p.textContent('#msg')), tag + ': the Sentry Die clears the Damp Bomb');
+    // Drink: the intent, then a hit goes into the chip.
+    await load(`const f = s.fight; f.step = 1; f.fd = []; f.weak = 0; f.drk = { x: 9 }; f.dice = [{ v: 5, on: -1 }, { v: 3, on: -1 }, { v: 6, on: -1 }, { v: 2, on: -1 }];`);
+    check(/^Next: Drink: your hits split \+ Lap/.test(await p.textContent('#intent-t')), tag + ': the Drink intent: ' + await p.textContent('#intent-t'));
+    check(/Drink 9 \u2192 3\/3\/3/.test(await p.textContent('#foe-fx')), tag + ': the Drink chip');
+    await shot('fd2-drink');
+    const hp0 = (await GS()).hp;
+    await tapc('#end');
+    st = await GS();
+    check(/Drink: 9 damage splits/.test(await p.textContent('#msg')) && st.hp <= hp0 - 3, tag + ': End turn: the split (' + (await p.textContent('#msg')).slice(0, 80) + ')');
+    // The dark stair (after the floor 3 boss at level 5 with a threat).
+    await load(`s.floor = 3; s.path = [[0], [0], [0]]; s.cleared = [[0], [0], [0]]; s.fight = null; s.phase = 'stair'; s.thrPick = { hp: 1 }; s.thr = { hp: 0.1 };`, '#event.on');
+    check((await p.textContent('#ev-h')) === 'A dark stair' && (await p.$$('#ev-lines .pick')).length === 2, tag + ': the dark stair card');
+    await shot('fd2-stair');
+    await tapc('#ev-lines [data-ev="0"]');
+    await p.waitForSelector('#map.on');
+    check(await p.evaluate(() => document.getElementById('fmap').classList.contains('deep')) && /Floor 4 \u00b7 Secret/.test(await p.textContent('#fmap')) && (await p.$$('#fmap .node')).length === 3, tag + ': floor 4 map: dark, 3 rooms in a line');
+    check(/Gold Camp/.test(await p.textContent('#go')) && await sw() <= W, tag + ': the Go button names the Gold Camp, fits');
+    await shot('fd2-map');
+    // The Gold Camp: buys stay open; Walk on.
+    await p.evaluate(() => { const s = window.__dice.get(); s.gold = 80; s.gear.push({ id: 'cleaver', up: false }); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#pick.on');
+    check(/Gold Camp/.test(await p.textContent('#pk-banner')) && /Gold left: 80/.test(await p.textContent('#pk-banner')) && (await p.textContent('#pass')) === 'Walk on', tag + ': the Gold Camp banner and Walk on');
+    await shot('fd2-goldcamp');
+    const n0 = (await p.$$('#picks .pick')).length;
+    await tapc('#picks [data-i="0"]'); await tapc('#take');
+    st = await GS();
+    check(st.phase === 'rest' && st.gc && st.gold === 80 - 20 && (await p.$$('#picks .pick')).length === n0 - 1, tag + ': a buy stays in the Gold Camp');
+    await tapc('#pass'); await p.waitForSelector('#map.on');
+    // Deep: the run-over banner after a floor 4 win.
+    // Walk into the Camp and on to the Drain Maw, then win it (burn on its last health).
+    st = await GS();
+    check(st.phase === 'map' && st.at === 0, tag + ': Walk on: back on the map');
+    await tapc('#go'); await p.waitForSelector('#pick.on'); await tapc('#pass'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on');
+    check((await p.textContent('#foe-name')) === 'Drain Maw', tag + ': the Drain Maw fight');
+    await load(`const f = s.fight; f.phase2 = true; f.hp = 1; f.block = f.guard = 0; f.burn = 5; f.drk = null; f.fd = []; f.dice.forEach((x) => { x.on = 0; }); f.sd = null;`);
+    await tapc('#end');
+    await p.waitForSelector('#over.on');
+    check(/^Deep!/.test(await p.textContent('#ov-banner')) && /Drain Maw/.test(await p.textContent('#ov-banner')), tag + ': the Deep banner');
+    check(/Secret floor 4/.test(await p.textContent('#ov-rows')), tag + ': the score row');
     await cx.close();
   }
   });

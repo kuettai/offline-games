@@ -87,6 +87,7 @@
     if (rec._.fight) closeFight(rec, s, end === 'won' ? true : end === 'lost' ? false : null);
     rec.end = end;
     if (s && s.over) rec.score = s.over.score || 0;
+    if (s && s.deepWon) rec.deep = 1;   // foe dice round 2: the secret floor 4 won (the Deep mark)
     if (s && s.over) rec.pips = s.pipsGot != null ? s.pipsGot : meta() ? meta().pips(s) : 0;   // v1.29.0 (a quit run earns none)
     delete rec._;
     store.runs.push(rec);
@@ -155,7 +156,7 @@
     if (!end) return null;
     var arr = function (a, f) { return Array.isArray(a) ? a.slice(0, 200).map(f) : []; };
     var plays = function (p) { var o = {}; if (p && typeof p === 'object') for (var k in p) if (/^\w{1,20}$/.test(k)) o[k] = num(p[k]); return o; };
-    return {
+    return Object.assign({
       id: r.id, player: str(r.player, 40) || player || '', date: str(r.date, 30), ver: str(r.ver, 20), code: str(r.code, 20),
       rules: num(r.rules) || 1, cls: str(r.cls, 20) || 'warrior', weapon: str(r.weapon, 20), level: num(r.level), daily: !!r.daily,
       end: end, floor: num(r.floor), room: num(r.room), fights: num(r.fights), killer: r.killer ? str(r.killer, 20) : null,
@@ -164,7 +165,7 @@
       pips: num(r.pips), threat: num(r.threat), thr: (function (t) { var o = {}; if (t && typeof t === 'object') for (var k in t) if (/^\w{1,12}$/.test(k)) o[k] = num(t[k]); return o; })(r.thr),
       picks: arr(r.picks, function (p) { p = p || {}; return { f: num(p.f), at: str(p.at, 10), o: arr(p.o, function (x) { return str(x, 30); }), k: p.k ? str(p.k, 30) : null }; }),
       fx: arr(r.fx, function (x) { x = x || {}; return { foe: str(x.foe, 20), kind: str(x.kind, 10), f: num(x.f), turns: num(x.turns), lost: num(x.lost), won: x.won === true ? true : x.won === false ? false : null, plays: plays(x.plays) }; })
-    };
+    }, r.deep ? { deep: 1 } : {});
   }
   // Text (an export, or a bare list of runs) -> { runs, player } or null.
   function parse(text) {
@@ -207,7 +208,7 @@
   function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
   function group(runs, by, label) {
     var m = {}, out = [];
-    runs.forEach(function (r) { var k = by(r); var g = m[k] || (m[k] = { key: k, label: label(k), runs: 0, won: 0, quit: 0 }); g.runs++; if (r.end === 'won') g.won++; if (r.end === 'quit') g.quit++; });
+    runs.forEach(function (r) { var k = by(r); var g = m[k] || (m[k] = { key: k, label: label(k), runs: 0, won: 0, quit: 0, deep: 0 }); g.runs++; if (r.end === 'won') g.won++; if (r.deep) g.deep++; if (r.end === 'quit') g.quit++; });
     for (var k in m) { m[k].winPct = pct(m[k].won, m[k].runs); m[k].few = m[k].runs < FEW; out.push(m[k]); }
     return out.sort(function (a, b) { return b.runs - a.runs || (a.label < b.label ? -1 : 1); });
   }
@@ -240,7 +241,7 @@
     fl.sort(function (a, b) { return b.fights - a.fights; });
     var won = runs.filter(function (r) { return r.end === 'won'; }).length;
     return {
-      runs: runs.length, won: won, winPct: pct(won, runs.length),
+      runs: runs.length, won: won, winPct: pct(won, runs.length), deep: runs.filter(function (r) { return r.deep; }).length,
       byClass: group(runs, function (r) { return r.cls; }, nm.cls),
       byWeapon: group(runs, function (r) { return r.weapon; }, nm.weapon),
       byLevel: group(runs, function (r) { return String(r.level); }, nm.level),

@@ -204,7 +204,7 @@
     sg = group('status', 'On the foe');
     [['fire', 'Burn', 'Loses its burn at the end of your turn, then burn drops ' + D.BURN_FADE + '. ' + D.FIRE_MAX + ' at most.', 'Torch, fire cards and arrows.'],
       ['chill', 'Chill', 'Each foe attack uses 1: it hits once fewer. ' + D.CHILL_MAX + ' at most.', 'Mage cold spells.'],
-      ['weak', 'Weak', 'Each of its hits deals 1 less. ' + D.WEAK_MAX + ' at most; drops 1 after each foe move.', 'Trap and Archer cards.'],
+      ['weak', 'Weak', 'Each hit deals less: Weak 1\u20132 \u22121, 3\u20134 \u22122, 5\u20136 \u22123. It adds up, ' + D.WEAK_MAX + ' at most. On a foe it drops 1 after each foe move; on you, 1 after each of your turns.', 'Trap and Archer cards; on you, some foe moves.'],
       ['corrode', 'Corrode', 'Every hit it takes deals 1 more a stack, up to ' + D.CORRODE_MAX + '.', 'The Acid Bow and acid arrows.'],
       ['taunt', 'Taunted', 'Its next move is an attack.', 'The Guardian\u2019s Taunt.'],
       ['shield', 'Guard', 'It gets this much block back each turn.', 'Foes on later floors, elites, bosses.']
@@ -219,15 +219,25 @@
         if (D.NEW_LV[id]) tags.push('Level ' + D.NEW_LV[id] + '+');
         var hp = 'Health ' + D.foeHp(f, id, false, 0) + (fo.boss || fo.elite ? '' : ' (as an elite ' + D.foeHp(f, id, true, 0) + ')') + '.';
         var mv = fo.moves.map(function (m, i) { return D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false, fdLv: D.NEW_LV[id] ? 5 : 0, elite: !!fo.elite }); });
-        fg.rows.push({ key: 'f:' + id, name: fo.name, icon: fo.boss ? 'crown' : '', tags: tags, lines: [hp, 'Moves, in order: ' + mv.join('; ') + '.'] });
+        var more = id === 'cairn' ? ['Level 4+: Punch 5 \u00d7 2 becomes Plant: Punch 5 + a Time Bomb.'] : id === 'caller' ? ['Level 4+: Waste Not (dice you leave become Motes).'] : [];   // foe dice round 2
+        fg.rows.push({ key: 'f:' + id, name: fo.name, icon: fo.boss ? 'crown' : '', tags: tags, lines: [hp, 'Moves, in order: ' + mv.join('; ') + '.'].concat(more) });
       });
+    }
+    // Foe dice round 2: the secret floor 4 (level 5 with a threat).
+    var f4 = group('foes', 'Floor 4 \u00b7 Secret', 'After the floor 3 boss at level 5 with any threat: Gold Camp, Camp, then the Drain Maw. The run is won already.');
+    if (!met('f', 'maw')) f4.rows.push(hid('f:maw'));
+    else {
+      var mw = D.FOES.maw, mt = function (list, p2) { return list.map(function (m, i) { return D.intentText({ foe: 'maw', step: i, rage: 0, add: D.HIT_ADD[3], fx: false, stun: false, fdLv: 5, phase2: p2 }); }).join('; '); };
+      f4.rows.push({ key: 'f:maw', name: mw.name, icon: 'crown', tags: ['Boss', 'Waste Not'], lines: ['Health ' + D.foeHp(4, 'maw', false, 0) + ' (level 5 and threats add, as every boss).', 'Moves, in order: ' + mt(mw.moves, false) + '.', 'After it gets up (level 5): ' + mt(mw.moves2, true) + '.', 'Drink: the damage you deal that turn splits in thirds (' + D.FDT.drinkCap + ' each at most): back at you, it heals, it blocks next turn. The rest gets through.', 'Win: +' + D.DEEP_PIPS + ' base Pips and a Deep mark. Lose: the run still counts as won.'] });
     }
     var dg = group('foes', 'Foe dice', 'Put one of your dice on it: a die \u2265 its number clears it; a lower die takes it down by the die. ' + D.FD_MAX + ' at most; all go when the fight ends.');
     D.FD_IDS.forEach(function (id) {
       if (!met('d', id)) { dg.rows.push(hid('d:' + id)); return; }
       var x = D.FDICE[id], from = [];
-      for (var foe in D.FD_MOVES) for (var i in D.FD_MOVES[foe]) if (D.FD_MOVES[foe][i].id === id && met('f', foe)) from.push(D.FOES[foe].name);
-      dg.rows.push({ key: 'd:' + id, name: x.name, tags: [x.k === 'curse' ? 'Curse die' : 'Summon die', 'd' + x.sz], lines: [x.text].concat(from.length ? ['From: ' + from.join(', ') + '.'] : []) });
+      for (var foe in D.FD_MOVES) for (var i in D.FD_MOVES[foe]) if (D.FD_MOVES[foe][i].id === id && met('f', foe)) from.push(D.FOES[foe].name + (D.FD_MOVES[foe][i].lv > 2 ? ' (level ' + D.FD_MOVES[foe][i].lv + '+)' : ''));
+      if (id === 'bomb' && met('f', 'maw')) from.push(D.FOES.maw.name);
+      if (id === 'mote') ['caller', 'maw'].forEach(function (k) { if (met('f', k)) from.push(D.FOES[k].name + ' (Waste Not)'); });
+      dg.rows.push({ key: 'd:' + id, name: x.name, tags: [x.k === 'curse' ? 'Curse die' : x.k === 'bomb' ? 'Time Bomb' : 'Summon die', 'd' + x.sz], lines: [x.text].concat(from.length ? ['From: ' + from.join(', ') + '.'] : []) });
     });
 
     // 7. Pacts and threats.
