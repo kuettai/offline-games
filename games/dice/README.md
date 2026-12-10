@@ -775,6 +775,13 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   weapon id and an aria-label to match. A new pick draws a new layer (`g.art-l`) that fades in over the old one in 200 ms
   (none with reduced motion), then the old layer goes. `COVER_LINE` (dice-ui.js): the line under it per class; `#cover-intro`
   keeps two lines of room so nothing moves. Locked picks already fall back (`clsPick`, `wpPick`). e2e `coverart` (390, 320).
+- **v1.81.0** The cover die shows the picked level: `DiceArt.cover(svg, id, fade, level)`, `DiceArt.faces(id, level)`.
+  d6: Zen and L0 6, L1-L5 1-5. Mage d4: Zen and L0 4, L1-L4, L5 two d4 (4 and 1). Magician: the front-left d10 shows 10 or
+  the level as a number, the other four keep their dot. The die is `g.art-die` (its own seeds, so the pick looks the same),
+  each die a `g.art-d` with `data-face` and its pips in `g.art-pips`; `#art-cover` `data-face` (`4+1`). A new level redraws
+  only the die, with a 250 ms tumble (`.tumble`, none with reduced motion); the aria-label does not change. The Sword is a
+  short blade (60% of the Long Sword) and the Short Bow points right, so they read apart from the Long Sword and Long Bow.
+  e2e `coverdie` (390, 320).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

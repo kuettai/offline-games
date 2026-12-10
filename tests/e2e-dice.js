@@ -18,6 +18,7 @@
 // v1.39.0: quests (card line, Pause list, done toast, Lit, failed), Take 5 gold, gold Pips, Short text rows; 390 and 320.
 // v1.43.0: class quests (Trap: Knotted Arrow, Ward: Kept Ward, Taunt: Sore Pride): card line, Pause, done, chip, reward, failed.
 // v1.79.0: the cover sketch per class + weapon (data-art), the class line, no fade with reduced motion, no shift; 390 and 320.
+// v1.81.0: the cover die shows the picked level (d6, the Mage's d4 with two at L5, the Magician's d10); the tumble; 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -65,6 +66,7 @@ const SECTIONS = [
   { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
   { id: 'foedice', t: 20, w: 1, tags: ['foedice', 'fight', 'magician', '320'] },
   { id: 'coverart', t: 8, w: 1, tags: ['cover', 'art', 'motion', '320'] },
+  { id: 'coverdie', t: 6, w: 1, tags: ['cover', 'art', 'motion', 'mage', 'magician', '320'] },
   { id: 'lib', t: 14, w: 1, tags: ['lib', 'howto', 'shorttext', 'stats', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
@@ -4061,6 +4063,69 @@ async function worker() {
     await open({ won: 5, pick: 0, cls: 'archer', bow: 'acid' });
     l = await look();
     check(l.art === 'short' && l.line === LINE.archer, tag + ': a locked Acid Bow pick keeps the first bow sketch: ' + l.art);
+    await cx.close();
+  }
+  });
+
+  sec('coverdie', async (SEC_W) => {
+  // ---- v1.81.0 at 390 and 320: the cover die shows the picked level. d6: Zen/L0 6, L1-L5 1-5. Mage d4: Zen/L0 4, L1-L4,
+  // L5 two d4 (4 and 1). Magician: one d10 shows 10 or the level, the other four keep their dot. Tumble 250 ms, none
+  // with reduced motion; the label does not change; a locked level does nothing ----
+  const WANT = { sword: { 6: '6', 0: '6', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }, oak: { 6: '4', 0: '4', 1: '1', 2: '2', 3: '3', 4: '4', 5: '4+1' },
+    hands: { 6: '10', 0: '10', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' } };
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const open = async (lv) => {
+      await p.goto(GAME);
+      await p.evaluate((x) => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify(x)); }, lv);
+      await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    };
+    // What the die draws: each g.art-d with its face and the pips (or the number) it shows.
+    const die = () => p.evaluate(() => { const a = document.getElementById('art-cover'), b = a.querySelectorAll(':scope > g.art-l'), box = b[b.length - 1].querySelector('.art-die');
+      return { face: a.getAttribute('data-face'), label: a.getAttribute('aria-label'), boxes: a.querySelectorAll('.art-die').length, tumble: box.classList.contains('tumble'),
+        dice: [...box.querySelectorAll(':scope > .art-d')].map((d) => { const pp = d.querySelector('.art-pips'), t = d.querySelector('text');
+          return d.dataset.face + ':' + (pp ? pp.children.length : t ? 't' + t.textContent : '?'); }),
+        all: box.children.length, sw: document.documentElement.scrollWidth }; });
+    const tag = W + ' px v1.81.0 cover die';
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ won: 5, pick: 0, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5 });
+    for (const [c, w] of [['warrior', 'sword'], ['mage', 'oak'], ['magician', 'hands']]) {
+      await tapc(`#classes [data-cls="${c}"]`); await tapc(`#weapons [data-wp="${w}"]`);
+      const bad = []; let label = null;
+      for (const lv of [6, 0, 1, 2, 3, 4, 5]) {
+        await tapc(`#levels [data-lv="${lv}"]`);
+        const d = await die(), want = WANT[w][lv];
+        const pipsOk = w === 'hands' ? d.all === 5 && d.dice.join() === want + ':t' + want
+          : d.dice.join() === want.split('+').map((n) => n + ':' + n).join();
+        label = label || d.label;
+        if (d.face !== want || !pipsOk || d.boxes !== 1 || d.tumble || d.label !== label || d.sw > W) bad.push(lv + ' ' + JSON.stringify(d));
+      }
+      check(!bad.length, tag + ': ' + c + ' Zen, L0-L5 draw ' + Object.values(WANT[w]).join(' ') + ' (reduced motion: no tumble, label kept): ' + bad.join(' ; '));
+    }
+    // The Mage at L5: two d4, drawn side by side, both on the cover.
+    await tapc('#classes [data-cls="mage"]'); await tapc('#levels [data-lv="5"]');
+    const two = await p.evaluate(() => [...document.querySelectorAll('#art-cover .art-die > .art-d')].map((d) => { const r = d.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.width)]; }));
+    const box = await p.evaluate(() => { const r = document.getElementById('art-cover').getBoundingClientRect(); return [r.left, r.right]; });
+    check(two.length === 2 && two[0][1] <= two[1][0] + 4 && two[0][0] >= box[0] && two[1][1] <= box[1] && two[0][2] > 20, tag + ': Mage L5 two d4 side by side in the box: ' + JSON.stringify(two));
+    // The tumble: a new level re-draws only the die (one layer) and spins it 0.25 s; a new class does it too.
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    await tapc('#levels [data-lv="2"]');
+    const t1 = await p.evaluate(() => { const a = document.getElementById('art-cover'), b = a.querySelector('.art-die'); return { layers: a.querySelectorAll(':scope > g.art-l').length, on: b.classList.contains('tumble'), dur: getComputedStyle(b).animationDuration }; });
+    await p.waitForTimeout(350);
+    const t2 = await die();
+    await tapc('#classes [data-cls="warrior"]');
+    const t3 = await p.evaluate(() => { const b = document.querySelectorAll('#art-cover .art-die'); return b[b.length - 1].classList.contains('tumble'); });
+    await p.waitForTimeout(350);
+    check(t1.layers === 1 && t1.on && t1.dur === '0.25s' && !t2.tumble && t2.face === '2' && t3 && (await die()).face === '2', tag + ': the tumble (0.25s, one layer, gone after): ' + JSON.stringify(t1) + ' ' + t3);
+    // Locked: with L1 won, L3 is locked; a tap does nothing and the die keeps the picked level.
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ won: 1, pick: 2 });
+    await p.evaluate(() => document.querySelector('#levels [data-lv="3"]').click());
+    const lk = await die();
+    check(await p.isDisabled('#levels [data-lv="3"]') && lk.face === '2' && lk.dice.join() === '2:2', tag + ': a locked L3 keeps the L2 die: ' + JSON.stringify(lk));
     await cx.close();
   }
   });

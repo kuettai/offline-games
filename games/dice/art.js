@@ -379,23 +379,28 @@
       k.poly([p(r - 2, a - b), p(r + len, a), p(r - 2, a + b)], k.ink({ strokeWidth: 1.1 }));
     }
   }
-  function d10(k, x, y, a) {
+  function d10(k, x, y, a, num) {
     grp(k, 'rotate(' + a + ' ' + x + ' ' + y + ')', function () {
       k.poly([[x, y - 22], [x + 17, y - 2], [x, y + 20], [x - 17, y - 2]], k.paper({ strokeWidth: 1.8 }));
       k.path('M' + (x - 17) + ' ' + (y - 2) + ' L' + x + ' ' + (y + 7) + ' L' + (x + 17) + ' ' + (y - 2) + ' M' + x + ' ' + (y + 7) + ' L' + x + ' ' + (y + 20), k.o({ strokeWidth: 1 }));
-      k.circle(x, y - 6, 4.5, k.ink());
+      if (num == null) { k.circle(x, y - 6, 4.5, k.ink()); return; }
+      var t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', x); t.setAttribute('y', y - 2); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', num > 9 ? 11 : 13); t.setAttribute('font-weight', '700'); t.setAttribute('fill', 'currentColor');
+      t.textContent = num;
+      k.add(t).parentNode.setAttribute('data-face', num);
     });
   }
   // The pick on the right of each sketch. sword is the first cover (v1.0), drawn as it always was.
   var PICK = {
-    sword: function (k) { grp(k, 'rotate(28 220 100)', function () { sword(k, 220, 20, 6, 44, 26); }); },
+    sword: function (k) { grp(k, 'rotate(28 220 100)', function () { sword(k, 220, 56, 6, 40, 24); }); },   // v1.81.0: a short blade (60% of the Long Sword)
     dual: function (k) {
       grp(k, 'rotate(24 205 100)', function () { sword(k, 205, 38, 5, 36, 22); });
       grp(k, 'rotate(-22 245 100)', function () { sword(k, 245, 38, 5, 36, 22); });
     },
     long: function (k) { grp(k, 'rotate(18 228 98) translate(0 2)', function () { sword(k, 228, 6, 8, 58, 34); }); },
     fire: function (k) { grp(k, 'rotate(28 220 100)', function () { sword(k, 220, 22, 6, 44, 26, true); }); },
-    short: function (k) { grp(k, 'rotate(-10 228 110)', function () { bow(k, 238, 64, 156, 40, true); }); },
+    short: function (k) { grp(k, 'translate(456 0) scale(-1 1) rotate(-10 228 110)', function () { bow(k, 238, 64, 156, 40, true); }); },   // v1.81.0: points right, unlike the Long Bow
     longbow: function (k) { grp(k, 'rotate(8 228 92)', function () { bow(k, 246, 10, 164, 52, true); }); },
     cross: function (k) {
       grp(k, 'rotate(-8 225 115)', function () {
@@ -514,34 +519,74 @@
     k.path('M95 165 V70 Q150 10 205 70 V165');
     k.path('M110 165 V78 Q150 32 190 78 V165', k.hatch({ hachureAngle: 60, hachureGap: 6, fillWeight: .8, strokeWidth: 1.2 }));
     k.line(20, 165, 280, 165);
-    if (id === 'hands') {
-      d10(k, 44, 143, -8); d10(k, 82, 145, 6); d10(k, 120, 142, -4); d10(k, 63, 106, 10); d10(k, 101, 104, -12);
-    } else if (D4[id]) grp(k, 'rotate(-12 80 120)', function () {
-      k.poly([[34, 160], [124, 160], [79, 82]], k.paper({ strokeWidth: 2.2 }));
-      [[79, 112], [64, 142], [94, 142]].forEach(function (p) { k.circle(p[0], p[1], 11, k.ink()); });
-    });
-    else grp(k, 'rotate(-12 80 120)', function () {
-      k.rect(40, 82, 78, 78, k.paper({ strokeWidth: 2.2 }));
-      [[58, 100], [79, 121], [100, 142]].forEach(function (p) { k.circle(p[0], p[1], 12, k.ink()); });
-    });
     PICK[id](k);
   }
-  // cover(svg, weapon id, fade): draws the pick's sketch once (data-art). A new pick fades in over the old one (200 ms)
-  // unless fade is off or the phone asks for less motion; the old layer goes when the fade ends.
-  function cover(svg, id, fade) {
+  // v1.81.0 the die shows the picked level: Zen and L0 the top face (6, the Mage's 4, the Magician's 10), L1-L5 that
+  // number. The Mage's d4 has no 5: L5 is two d4, 4 and 1. faces(id, level) -> one number per die.
+  function faces(id, lv) {
+    var top = id === 'hands' ? 10 : D4[id] ? 4 : 6, n = +lv || 0;
+    if (!n || n >= 6) return [top];
+    return n > top ? [top, n - top] : [n];
+  }
+  var PIP6 = { 1: [[79, 121]], 2: [[58, 100], [100, 142]], 3: [[58, 100], [79, 121], [100, 142]], 4: [[58, 100], [100, 100], [58, 142], [100, 142]],
+    5: [[58, 100], [100, 100], [79, 121], [58, 142], [100, 142]], 6: [[58, 100], [100, 100], [58, 121], [100, 121], [58, 142], [100, 142]] };
+  var PIP4 = { 1: [[79, 134]], 2: [[79, 110], [79, 146]], 3: [[79, 112], [64, 142], [94, 142]], 4: [[79, 106], [58, 148], [100, 148], [79, 132]] };
+  // Each die is a g.art-d (data-face) with its pips in g.art-pips, one child per pip (the tests count them).
+  function pips(k, list, d) { grp(k, '', function () { list.forEach(function (p) { k.circle(p[0], p[1], d, k.ink()); }); }).setAttribute('class', 'art-pips'); }
+  function die(k, id, f) {
+    var box = grp(k, '', function () {
+      if (id === 'hands') {
+        d10(k, 44, 143, -8, f[0]); d10(k, 82, 145, 6); d10(k, 120, 142, -4); d10(k, 63, 106, 10); d10(k, 101, 104, -12);
+      } else if (D4[id]) f.forEach(function (n, i) {
+        var tf = f.length > 1 ? (i ? 'translate(108 165) rotate(10) scale(.62) translate(-79 -162)' : 'translate(48 165) rotate(-10) scale(.62) translate(-79 -162)') : 'rotate(-12 80 120)';
+        grp(k, tf, function () {
+          k.poly([[34, 160], [124, 160], [79, 82]], k.paper({ strokeWidth: f.length > 1 ? 3 : 2.2 }));
+          pips(k, PIP4[n], n === 4 ? 10 : 11);
+        }).setAttribute('data-face', n);
+      });
+      else grp(k, 'rotate(-12 80 120)', function () {
+        k.rect(40, 82, 78, 78, k.paper({ strokeWidth: 2.2 }));
+        pips(k, PIP6[f[0]], 12);
+      }).setAttribute('data-face', f[0]);
+    });
+    box.setAttribute('class', 'art-die');
+    Array.prototype.forEach.call(box.childNodes, function (g) { if (g.hasAttribute('data-face')) g.classList.add('art-d'); });
+    return box;
+  }
+  // cover(svg, weapon id, fade, level): draws the pick's sketch once (data-art). A new pick fades in over the old one (200 ms)
+  // unless fade is off or the phone asks for less motion; the old layer goes when the fade ends. v1.81.0: the die
+  // (g.art-die, its own seeds so the pick looks the same) shows the level (data-face) and tumbles (250 ms) when it changes.
+  function cover(svg, id, fade, lv) {
     if (!root.rough) return;
     if (!PICK[id]) id = 'sword';
-    if (svg.getAttribute('data-art') === id) return;
+    var f = faces(id, lv), fk = f.join('+'), still = !fade || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (svg.getAttribute('data-art') === id && svg.getAttribute('data-face') === fk) return;
+    var tumble = function (box) {
+      if (still) return;
+      box.classList.add('tumble');
+      setTimeout(function () { box.classList.remove('tumble'); }, 260);
+    };
+    svg.setAttribute('data-face', fk);
+    var top = svg.querySelector(':scope > g.art-l:last-of-type');
+    if (svg.getAttribute('data-art') === id && top) {
+      var was = top.querySelector('.art-die');
+      if (was) top.removeChild(was);
+      var nb = die(kit(svg, top), id, f);
+      fixFills(nb);
+      tumble(nb);
+      return;
+    }
     var old = Array.prototype.slice.call(svg.childNodes), g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'art-l');
     svg.appendChild(g);
     scene(kit(svg, g), id);
+    var box = die(kit(svg, g), id, f);
     fixFills(g);
     svg.setAttribute('data-art', id);
     svg.setAttribute('aria-label', 'A die and ' + SAYS[id] + ' in front of a dungeon door');
-    var still = !fade || !old.length || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var drop = function () { old.forEach(function (n) { if (n.parentNode === svg) svg.removeChild(n); }); };
-    if (still) { drop(); return; }
+    if (still || !old.length) { drop(); if (old.length) tumble(box); return; }
+    tumble(box);
     g.style.opacity = '0';
     g.getBoundingClientRect();
     g.style.opacity = '1';
@@ -549,5 +594,5 @@
     setTimeout(drop, 220);
   }
 
-  root.DiceArt = { foe: foe, cover: cover, ids: Object.keys(FOES), covers: Object.keys(PICK) };
+  root.DiceArt = { foe: foe, cover: cover, ids: Object.keys(FOES), covers: Object.keys(PICK), faces: faces };
 })(window);

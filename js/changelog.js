@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.80.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.81.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.81.0', date: '2026-12-10', items: [
+      'Pip Climb: the die on the start screen shows your level. Level 1 shows 1. Zen and level 0 show the top face.',
+      'The Mage has a d4, so level 5 shows two of them: 4 and 1. The Magician shows the number on a d10.',
+      'The Sword is shorter now, and the Short Bow points the other way. They no longer look like the Long Sword and Long Bow.'
+    ] },
     { version: 'v1.80.0', date: '2026-12-10', items: [
       'Pip Climb: a new Library. Open it from the start screen, under How to play, or from Pause.',
       'Eight tabs: Basics, Classes, Cards, Artifacts & Gifts, Statuses, Foes, Pacts & Threats, Tree. Search looks in all of them.',

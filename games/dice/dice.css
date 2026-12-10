@@ -32,7 +32,9 @@
 /* Cover */
 .cover-art { display: block; margin: 14px auto 6px; width: 100%; max-width: 300px; height: auto; aspect-ratio: 300 / 170; color: var(--fg); }
 .cover-art .art-l { transition: opacity .2s ease; }   /* v1.79.0: a new pick fades in (art.js cover) */
-@media (prefers-reduced-motion: reduce) { .cover-art .art-l { transition: none; } }
+.cover-art .art-die.tumble { transform-box: fill-box; transform-origin: center; animation: art-tumble .25s ease-out; }   /* v1.81.0: the die shows the level */
+@keyframes art-tumble { 0% { transform: rotate(-90deg) scale(.8); } 60% { transform: rotate(12deg) scale(1.04); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cover-art .art-l { transition: none; } .cover-art .art-die.tumble { animation: none; } }
 .intro { font-family: var(--serif); font-style: italic; color: var(--muted); text-align: center; font-size: 1.05rem; margin: 0 0 16px; }
 #cover-intro { min-height: 2.75em; display: flex; align-items: center; justify-content: center; }   /* v1.79.0: two lines kept, so a short class line does not move the page */
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

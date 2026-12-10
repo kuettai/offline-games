@@ -381,7 +381,8 @@
   function renderCover() {
     renderRec();
     // v1.79.0: the sketch and the line under it follow the picked class and weapon (a locked pick falls back already).
-    if (window.DiceArt) DiceArt.cover($('art-cover'), wpPick(), true);
+    // v1.81.0: the die shows the picked level.
+    if (window.DiceArt) DiceArt.cover($('art-cover'), wpPick(), true, lvPick());
     $('cover-intro').textContent = COVER_LINE[clsPick()] || COVER_LINE.warrior;
     renderLevels();
     renderClasses();
