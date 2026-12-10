@@ -782,6 +782,13 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   only the die, with a 250 ms tumble (`.tumble`, none with reduced motion); the aria-label does not change. The Sword is a
   short blade (60% of the Long Sword) and the Short Bow points right, so they read apart from the Long Sword and Long Bow.
   e2e `coverdie` (390, 320).
+- **v1.82.0** The cover door frame takes the class colour (the user: 'the white door frame (not the shade area), to have a
+  theme color'): Warrior red, Archer green, Guardian silver, Mage ice-blue, Druid brown, Magician a soft rainbow gradient
+  (art.js `FRAME`, `CLS`; `DiceArt.frames`, `DiceArt.classOf`). The band between the two arches is a plain svg path
+  (`.art-frame`, evenodd) under the pencil lines, with a darker shade of the same colour on its lower right
+  (`.art-shade`, a gradient, as if light falls from the top left). The hatched inside, the lines, the die and the pick
+  stay. Gradient ids are `artf<n>`, new per drawing, so two fading layers never share one. `#art-cover` `data-frame` =
+  the class. It changes with the pick and its fade. The Library does not draw the cover. e2e `coverart` (390, 320).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

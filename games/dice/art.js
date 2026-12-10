@@ -515,7 +515,40 @@
     tower: 'a tower shield', spiked: 'a spiked shield', mace: 'a mace', bash: 'a round shield', bear: 'a bear', wolf: 'a wolf',
     wyvern: 'a wyvern', owl: 'an owl', hands: 'a playing card' };
   var D4 = { oak: 1, firestaff: 1, rune: 1, storm: 1 };
+  // v1.82.0 the door frame (the band between the outer and the inner arch) takes the class colour, with a darker
+  // shade on its lower right, as if light falls from the top left. Plain svg under the pencil lines; light mode only.
+  var CLS = { sword: 'warrior', dual: 'warrior', long: 'warrior', fire: 'warrior', short: 'archer', longbow: 'archer', cross: 'archer', acid: 'archer',
+    oak: 'mage', firestaff: 'mage', rune: 'mage', storm: 'mage', tower: 'guardian', spiked: 'guardian', mace: 'guardian', bash: 'guardian',
+    bear: 'druid', wolf: 'druid', wyvern: 'druid', owl: 'druid', hands: 'magician' };
+  var FRAME = { warrior: ['#f2b9b1', '#b24a3e'], archer: ['#c3e3b6', '#4f8a43'], guardian: ['#e4e7eb', '#7d848d'], mage: ['#cde7f6', '#3f7fb5'],
+    druid: ['#dcc3a4', '#7a5131'], magician: [['#f5b4b4', '#f7d3a4', '#f3eaa6', '#bfe4b5', '#b5d8f1', '#d4c1ee'], '#4b4360'] };
+  var gid = 0;
+  function frame(k, cls) {
+    var c = FRAME[cls] || FRAME.warrior, n = 'artf' + (++gid), defs = document.createElementNS(NS, 'defs');
+    var grad = function (id, x2, y2, stops) {
+      var g = document.createElementNS(NS, 'linearGradient');
+      g.setAttribute('id', id); g.setAttribute('x1', 0); g.setAttribute('y1', 0); g.setAttribute('x2', x2); g.setAttribute('y2', y2);
+      stops.forEach(function (st) {
+        var e = document.createElementNS(NS, 'stop');
+        e.setAttribute('offset', st[0]); e.setAttribute('stop-color', st[1]); e.setAttribute('stop-opacity', st[2]);
+        g.appendChild(e);
+      });
+      defs.appendChild(g);
+    };
+    var base = typeof c[0] === 'string' ? c[0] : 'url(#' + n + 'r)';
+    if (base !== c[0]) grad(n + 'r', 1, 0, c[0].map(function (h, i, a) { return [i / (a.length - 1), h, 1]; }));
+    grad(n + 's', 1, 1, [[0, c[1], 0], [.45, c[1], 0], [1, c[1], cls === 'magician' ? .3 : .6]]);
+    k.add(defs);
+    var band = 'M95 165 V70 Q150 10 205 70 V165 Z M110 165 V78 Q150 32 190 78 V165 Z';
+    [base, 'url(#' + n + 's)'].forEach(function (f, i) {
+      var e = document.createElementNS(NS, 'path');
+      e.setAttribute('d', band); e.setAttribute('fill', f); e.setAttribute('fill-rule', 'evenodd'); e.setAttribute('stroke', 'none');
+      e.setAttribute('class', i ? 'art-shade' : 'art-frame');
+      k.add(e);
+    });
+  }
   function scene(k, id) {
+    frame(k, CLS[id]);
     k.path('M95 165 V70 Q150 10 205 70 V165');
     k.path('M110 165 V78 Q150 32 190 78 V165', k.hatch({ hachureAngle: 60, hachureGap: 6, fillWeight: .8, strokeWidth: 1.2 }));
     k.line(20, 165, 280, 165);
@@ -583,6 +616,7 @@
     var box = die(kit(svg, g), id, f);
     fixFills(g);
     svg.setAttribute('data-art', id);
+    svg.setAttribute('data-frame', CLS[id]);
     svg.setAttribute('aria-label', 'A die and ' + SAYS[id] + ' in front of a dungeon door');
     var drop = function () { old.forEach(function (n) { if (n.parentNode === svg) svg.removeChild(n); }); };
     if (still || !old.length) { drop(); if (old.length) tumble(box); return; }
@@ -594,5 +628,5 @@
     setTimeout(drop, 220);
   }
 
-  root.DiceArt = { foe: foe, cover: cover, ids: Object.keys(FOES), covers: Object.keys(PICK), faces: faces };
+  root.DiceArt = { foe: foe, cover: cover, ids: Object.keys(FOES), covers: Object.keys(PICK), faces: faces, frames: FRAME, classOf: CLS };
 })(window);

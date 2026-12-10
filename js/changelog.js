@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.81.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.82.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.82.0', date: '2026-12-10', items: [
+      'Pip Climb: the door on the start screen has a colour for each class, with a soft shade.',
+      'Warrior red, Archer green, Guardian silver, Mage ice-blue, Druid brown, and the Magician a rainbow.'
+    ] },
     { version: 'v1.81.0', date: '2026-12-10', items: [
       'Pip Climb: the die on the start screen shows your level. Level 1 shows 1. Zen and level 0 show the top face.',
       'The Mage has a d4, so level 5 shows two of them: 4 and 1. The Magician shows the number on a d10.',

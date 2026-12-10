@@ -19,6 +19,7 @@
 // v1.43.0: class quests (Trap: Knotted Arrow, Ward: Kept Ward, Taunt: Sore Pride): card line, Pause, done, chip, reward, failed.
 // v1.79.0: the cover sketch per class + weapon (data-art), the class line, no fade with reduced motion, no shift; 390 and 320.
 // v1.81.0: the cover die shows the picked level (d6, the Mage's d4 with two at L5, the Magician's d10); the tumble; 390 and 320.
+// v1.82.0: the cover door frame takes the class colour (coverart), with a darker shade; 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -4046,6 +4047,22 @@ async function worker() {
       }
     }
     check(arts.size === 21 && !bad.length, tag + ': 21 picks, each its own sketch, the class line, one layer (reduced motion: no fade), box ' + first.h + ' px and New run at ' + first.top + ' fixed, fits: ' + bad.join(' ; '));
+    // v1.82.0: the door frame takes the class colour (Magician a rainbow gradient), with a darker shade on top of it;
+    // the inside of the door stays hatched. Gradient ids are unique in the svg.
+    const FR = { warrior: '#f2b9b1', archer: '#c3e3b6', guardian: '#e4e7eb', mage: '#cde7f6', druid: '#dcc3a4' }, fbad = [];
+    for (const c of Object.keys(LINE)) {
+      await tapc(`#classes [data-cls="${c}"]`);
+      const f = await p.evaluate(() => { const a = document.getElementById('art-cover'), fr = a.querySelector('.art-frame'), sh = a.querySelector('.art-shade');
+        const ref = (v) => { const m = /url\(#([^)]+)\)/.exec(v || ''); return m && a.querySelector('linearGradient[id="' + m[1] + '"]'); };
+        const ids = [...a.querySelectorAll('[id]')].map((e) => e.id), all = [...document.querySelectorAll('[id]')].map((e) => e.id);
+        return { cls: a.getAttribute('data-frame'), fill: fr && fr.getAttribute('fill'), stops: fr && ref(fr.getAttribute('fill')) ? ref(fr.getAttribute('fill')).querySelectorAll('stop').length : 0,
+          shade: sh && !!ref(sh.getAttribute('fill')), n: a.querySelectorAll('.art-frame').length, dup: ids.filter((i) => all.filter((x) => x === i).length > 1).length + (ids.length ? 0 : 1),
+          under: fr && [...fr.parentNode.children].indexOf(fr) < [...fr.parentNode.children].findIndex((e) => e.tagName === 'g' && !e.classList.contains('art-die')) }; });
+      const ok = f.cls === c && f.n === 1 && f.shade && f.dup === 0 && f.under && (c === 'magician' ? f.stops === 6 : f.fill === FR[c]);
+      if (!ok) fbad.push(c + ' ' + JSON.stringify(f));
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'dice-cover-frame-' + c + '-' + W + '.png'), clip: await p.evaluate(() => { const r = document.getElementById('art-cover').getBoundingClientRect(); return { x: 0, y: Math.max(0, r.top + scrollY - 70), width: innerWidth, height: r.height + 230 }; }) });
+    }
+    check(!fbad.length, W + ' px v1.82.0 door frame: each class gets its frame colour (Magician rainbow), shaded, under the lines, unique ids: ' + fbad.join(' ; '));
     await p.reload(); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
     check((await look()).art === 'hands', tag + ': a reload keeps the picked sketch (Magician)');
     // The fade: a new pick puts its layer over the old one for 200 ms, then only the new one is left.
