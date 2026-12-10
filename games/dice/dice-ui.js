@@ -372,9 +372,14 @@
     $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + esc(w.rule) +
       D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + wpWhy(x) + ' to open.'; }).join('');
   }
+  var COVER_LINE = { warrior: 'Roll your dice. Put them on your gear. Beat one foe a room.', archer: 'Aim true. Keep a die for next turn.',
+    mage: 'Fill your wells. Cast your spells.', guardian: 'Raise your shield. Hit back.', druid: 'Fill the Grove. Become the beast.',
+    magician: 'Roll five d10. Make poker hands.' };
   function renderCover() {
     renderRec();
-    if (window.DiceArt) DiceArt.cover($('art-cover'));
+    // v1.79.0: the sketch and the line under it follow the picked class and weapon (a locked pick falls back already).
+    if (window.DiceArt) DiceArt.cover($('art-cover'), wpPick(), true);
+    $('cover-intro').textContent = COVER_LINE[clsPick()] || COVER_LINE.warrior;
     renderLevels();
     renderClasses();
     renderWeapons();

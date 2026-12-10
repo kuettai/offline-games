@@ -17,6 +17,7 @@
 // v1.35.0: the Herbs potion chip (fight, map, pick), an elite's heal, How to play (issue #3); 390 and 320.
 // v1.39.0: quests (card line, Pause list, done toast, Lit, failed), Take 5 gold, gold Pips, Short text rows; 390 and 320.
 // v1.43.0: class quests (Trap: Knotted Arrow, Ward: Kept Ward, Taunt: Sore Pride): card line, Pause, done, chip, reward, failed.
+// v1.79.0: the cover sketch per class + weapon (data-art), the class line, no fade with reduced motion, no shift; 390 and 320.
 // v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
@@ -63,6 +64,7 @@ const SECTIONS = [
   { id: 'uifix', t: 22, w: 1, tags: ['fight', 'gifts', 'boss', 'notch', 'paths', 'quests', 'shorttext', 'artifacts', '320'] },
   { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
   { id: 'foedice', t: 20, w: 1, tags: ['foedice', 'fight', 'magician', '320'] },
+  { id: 'coverart', t: 8, w: 1, tags: ['cover', 'art', 'motion', '320'] },
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -4009,6 +4011,59 @@ async function worker() {
     await cx.close();
   }
   });
+  sec('coverart', async (SEC_W) => {
+  // ---- v1.79.0 at 390 and 320: each class + weapon pick draws its own cover sketch (#art-cover data-art), the line
+  // under it follows the class, the art box and New run do not move, a locked pick keeps the default, the fade ----
+  const LINE = { warrior: 'Roll your dice. Put them on your gear. Beat one foe a room.', archer: 'Aim true. Keep a die for next turn.',
+    mage: 'Fill your wells. Cast your spells.', guardian: 'Raise your shield. Hit back.', druid: 'Fill the Grove. Become the beast.', magician: 'Roll five d10. Make poker hands.' };
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const open = async (lv) => {
+      await p.goto(GAME);
+      await p.evaluate((x) => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify(x)); }, lv);
+      await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    };
+    const look = () => p.evaluate(() => { const a = document.getElementById('art-cover'), n = document.getElementById('new');
+      return { art: a.getAttribute('data-art'), layers: a.querySelectorAll(':scope > g.art-l').length, h: Math.round(a.getBoundingClientRect().height),
+        top: Math.round(n.getBoundingClientRect().top + scrollY), line: document.getElementById('cover-intro').textContent, sw: document.documentElement.scrollWidth,
+        label: a.getAttribute('aria-label') }; });
+    const tag = W + ' px v1.79.0 cover art';
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ won: 5, pick: 0, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5 });
+    const first = await look(), arts = new Set(), bad = [];
+    for (const c of await p.$$eval('#classes [data-cls]', (a) => a.map((x) => x.dataset.cls))) {
+      await tapc(`#classes [data-cls="${c}"]`);
+      for (const w of await p.$$eval('#weapons [data-wp]', (a) => a.map((x) => x.dataset.wp))) {
+        await tapc(`#weapons [data-wp="${w}"]`);
+        const l = await look(); arts.add(l.art);
+        if (l.art !== w || l.layers !== 1 || l.line !== LINE[c] || l.h !== first.h || l.top !== first.top || l.sw > W || !/^A die and .+ dungeon door$/.test(l.label)) bad.push(c + '/' + w + ' ' + JSON.stringify(l));
+      }
+    }
+    check(arts.size === 21 && !bad.length, tag + ': 21 picks, each its own sketch, the class line, one layer (reduced motion: no fade), box ' + first.h + ' px and New run at ' + first.top + ' fixed, fits: ' + bad.join(' ; '));
+    await p.reload(); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    check((await look()).art === 'hands', tag + ': a reload keeps the picked sketch (Magician)');
+    // The fade: a new pick puts its layer over the old one for 200 ms, then only the new one is left.
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    await tapc('#classes [data-cls="druid"]');
+    const mid = await p.evaluate(() => { const g = document.querySelectorAll('#art-cover > g.art-l'); return { n: g.length, dur: getComputedStyle(g[g.length - 1]).transitionDuration, old: g[0].style.opacity }; });
+    await p.waitForTimeout(350);
+    const end = await look();
+    check(mid.n === 2 && mid.dur === '0.2s' && mid.old === '0' && end.layers === 1 && end.h === first.h, tag + ': the fade (2 layers, 0.2s, then 1): ' + JSON.stringify(mid) + ' ' + end.layers);
+    // Locked: a new phone shows the Warrior's sword; a stored bow the Archer has not opened falls back to the first bow.
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ won: -1, pick: 0 });
+    let l = await look();
+    check(l.art === 'sword' && l.line === LINE.warrior && l.h === first.h, tag + ': a new phone: the sword, the Warrior line: ' + JSON.stringify(l));
+    await open({ won: 5, pick: 0, cls: 'archer', bow: 'acid' });
+    l = await look();
+    check(l.art === 'short' && l.line === LINE.archer, tag + ': a locked Acid Bow pick keeps the first bow sketch: ' + l.art);
+    await cx.close();
+  }
+  });
+
   sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();

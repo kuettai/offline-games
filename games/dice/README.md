@@ -770,6 +770,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Dice (2 points: a curse die of the floor from the start, `D.FD_FLOOR`; summons +1). Page: `#fdwrap` (strip + `#fd-tip`), tap or drop
   a die on a tile, the Magician taps a tile then a hand die; foe-turn words (`fdWords`) and dice-fx.js `PF.fdTick` / `PF.fdGone`.
   Bot: `fdCost` in `value` / `mageValue`, `best` tries each die on each foe die, the Mage `fdPick`, the Magician `kFd`.
+- **v1.79.0** Cover art per pick: `DiceArt.cover(svg, weaponId, fade)` (art.js `PICK`, 21 sketches: the door, the ground
+  and a die stay, a d4 for the Mage and five d10 for the Magician; the pick on the right). `#art-cover` `data-art` = the
+  weapon id and an aria-label to match. A new pick draws a new layer (`g.art-l`) that fades in over the old one in 200 ms
+  (none with reduced motion), then the old layer goes. `COVER_LINE` (dice-ui.js): the line under it per class; `#cover-intro`
+  keeps two lines of room so nothing moves. Locked picks already fall back (`clsPick`, `wpPick`). e2e `coverart` (390, 320).
 - **v1.38.0** Pact challenges: each of the 10 pacts is locked until its challenge is done (`M.ACH`, see Pacts above);
   the buy sheet's Open row shows the challenge and progress, How to play and the glossary list them. No new names.
 

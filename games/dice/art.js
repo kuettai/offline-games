@@ -1,12 +1,13 @@
-// Pip Climb pencil sketches with Rough.js (js/vendor/rough.min.js): the cover and one
+// Pip Climb pencil sketches with Rough.js (js/vendor/rough.min.js): the cover (one per class + weapon) and one
 // drawing per foe in a 100 x 100 box. Fixed seeds, so a foe looks the same every time.
 // Ink is currentColor; paper fills use var(--card), so light and dark both work.
 (function (root) {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
 
-  function kit(svg) {
-    var rc = root.rough.svg(svg), seed = 1;
+  // to: where the shapes go (the svg, or a layer in it; grp() points it at a group for a while).
+  function kit(svg, to) {
+    var rc = root.rough.svg(svg), seed = 1, K;
     var o = function (x) {
       var b = { stroke: 'currentColor', strokeWidth: 1.6, roughness: 1.3, bowing: 1, seed: seed++ };
       for (var k in x) b[k] = x[k];
@@ -16,8 +17,9 @@
     var ink = function (x) { var b = o({ fill: 'currentColor', fillStyle: 'solid' }); for (var k in x) b[k] = x[k]; return b; };
     var hatch = function (x) { var b = o({ fill: 'currentColor', fillStyle: 'hachure', hachureGap: 5, fillWeight: .7, strokeWidth: 1.3 }); for (var k in x) b[k] = x[k]; return b; };
     var spot = function (x) { var b = o({ stroke: 'var(--spot)', fill: 'var(--spot)', fillStyle: 'solid' }); for (var k in x) b[k] = x[k]; return b; };
-    function add(n) { svg.appendChild(n); return n; }
-    return {
+    function add(n) { K.to.appendChild(n); return n; }
+    K = {
+      to: to || svg,
       rc: rc, o: o, paper: paper, ink: ink, hatch: hatch, spot: spot, add: add,
       line: function (a, b, c, d, x) { return add(rc.line(a, b, c, d, o(x))); },
       circle: function (x, y, d, opt) { return add(rc.circle(x, y, d, opt || o())); },
@@ -27,6 +29,14 @@
       poly: function (p, opt) { return add(rc.polygon(p, opt || o())); },
       ground: function () { return add(rc.line(8, 92, 92, 92, o({ strokeWidth: 1 }))); }
     };
+    return K;
+  }
+  // Draw fn() into a new group with a transform.
+  function grp(k, tf, fn) {
+    var g = document.createElementNS(NS, 'g'), was = k.to;
+    if (tf) g.setAttribute('transform', tf);
+    k.add(g); k.to = g; fn(); k.to = was;
+    return g;
   }
   // Rough.js writes fill="var(--card)" as an attribute, which SVG does not resolve: move it to style.
   function fixFills(svg) {
@@ -322,26 +332,222 @@
     fixFills(svg);
   }
 
-  function cover(svg) {
-    if (!root.rough || svg.childNodes.length) return;
-    var k = kit(svg), o = k.o;
+  // v1.79.0 the cover: one sketch per class + weapon (or beast) in a 300 x 170 box. The door, the ground and a die
+  // stay; the right side shows the pick. A d6 for most, the Mage's d4, the Magician's five d10.
+  function sword(k, x, top, w, gw, hilt, flame) {
+    k.poly([[x - w, top], [x + w, top], [x + w, 130], [x, 142], [x - w, 130]], k.paper());
+    k.line(x, top + 6, x, 128, { strokeWidth: 1 });
+    k.rect(x - gw / 2, 128, gw, 9, k.ink());
+    k.rect(x - 5, 137, 10, hilt, k.hatch({ hachureGap: 6 }));
+    if (flame) [[top + 10, 9], [top + 36, 7], [top + 62, 8], [top + 86, 6]].forEach(function (f, i) {
+      var s = i % 2 ? 1 : -1, fx = x + s * (w + 3), fy = f[0];
+      k.path('M' + fx + ' ' + (fy + 12) + ' Q' + (fx + s * f[1]) + ' ' + (fy + 4) + ' ' + (fx + s * 2) + ' ' + (fy - f[1]) + ' Q' + (fx - s * 3) + ' ' + (fy + 4) + ' ' + fx + ' ' + (fy + 12) + ' Z', k.spot({ strokeWidth: 1.2, fillStyle: 'hachure', hachureGap: 2.5 }));
+    });
+  }
+  function bow(k, x, top, bot, deep, arrow, acid) {
+    var mid = (top + bot) / 2;
+    k.path('M' + x + ' ' + top + ' Q' + (x - deep) + ' ' + mid + ' ' + x + ' ' + bot, { stroke: 'currentColor', strokeWidth: 3.4, roughness: 1, seed: 7 });
+    k.path('M' + (x + 1) + ' ' + top + ' Q' + (x - deep + 5) + ' ' + mid + ' ' + (x + 1) + ' ' + bot, k.o({ strokeWidth: 1 }));
+    k.rect(x - deep / 2 - 5, mid - 9, 8, 18, k.hatch({ hachureGap: 3 }));
+    k.line(x, top, x, bot, { strokeWidth: 1 });
+    if (!arrow) return;
+    var a = x - deep - 14;
+    k.line(a, mid, x + 18, mid, { strokeWidth: 1.6 });
+    k.poly([[a - 12, mid], [a, mid - 6], [a, mid + 6]], acid ? k.hatch({ hachureGap: 2.5 }) : k.ink());
+    k.path('M' + (x + 8) + ' ' + mid + ' l8 -8 M' + (x + 14) + ' ' + mid + ' l8 -8 M' + (x + 8) + ' ' + mid + ' l8 8 M' + (x + 14) + ' ' + mid + ' l8 8', k.o({ strokeWidth: 1.2 }));
+    if (acid) [[a - 4, mid + 14, 5], [a - 8, mid + 30, 4], [a - 2, mid + 44, 3]].forEach(function (d) {
+      k.path('M' + d[0] + ' ' + (d[1] - d[2] * 2) + ' Q' + (d[0] + d[2]) + ' ' + d[1] + ' ' + d[0] + ' ' + (d[1] + d[2]) + ' Q' + (d[0] - d[2]) + ' ' + d[1] + ' ' + d[0] + ' ' + (d[1] - d[2] * 2) + ' Z', k.ink());
+    });
+  }
+  function staff(k, top) {
+    k.path('M214 164 Q222 110 236 ' + top, { stroke: 'currentColor', strokeWidth: 3.4, roughness: 1.1, seed: 11 });
+    k.path('M219 150 l10 3 M221 140 l10 3', k.o({ strokeWidth: 1.2 }));
+  }
+  function leaf(k, x, y, a, hatch) {
+    return grp(k, 'rotate(' + a + ' ' + x + ' ' + y + ')', function () {
+      k.path('M' + x + ' ' + y + ' q9 -9 18 0 q-9 9 -18 0 Z', hatch ? k.hatch({ hachureGap: 2.5, strokeWidth: 1.1 }) : k.paper({ strokeWidth: 1.2 }));
+    });
+  }
+  function roundShield(k, cx, cy, d) {
+    k.circle(cx, cy, d, k.paper({ strokeWidth: 2.2 }));
+    k.circle(cx, cy, d - 18, k.o({ strokeWidth: 1 }));
+    k.circle(cx, cy, 22, k.hatch({ hachureGap: 3.5 }));
+  }
+  function spikes(k, cx, cy, r, n, len) {
+    for (var i = 0; i < n; i++) {
+      var a = i * Math.PI * 2 / n, b = .22, p = function (rr, aa) { return [cx + rr * Math.cos(aa), cy + rr * Math.sin(aa)]; };
+      k.poly([p(r - 2, a - b), p(r + len, a), p(r - 2, a + b)], k.ink({ strokeWidth: 1.1 }));
+    }
+  }
+  function d10(k, x, y, a) {
+    grp(k, 'rotate(' + a + ' ' + x + ' ' + y + ')', function () {
+      k.poly([[x, y - 22], [x + 17, y - 2], [x, y + 20], [x - 17, y - 2]], k.paper({ strokeWidth: 1.8 }));
+      k.path('M' + (x - 17) + ' ' + (y - 2) + ' L' + x + ' ' + (y + 7) + ' L' + (x + 17) + ' ' + (y - 2) + ' M' + x + ' ' + (y + 7) + ' L' + x + ' ' + (y + 20), k.o({ strokeWidth: 1 }));
+      k.circle(x, y - 6, 4.5, k.ink());
+    });
+  }
+  // The pick on the right of each sketch. sword is the first cover (v1.0), drawn as it always was.
+  var PICK = {
+    sword: function (k) { grp(k, 'rotate(28 220 100)', function () { sword(k, 220, 20, 6, 44, 26); }); },
+    dual: function (k) {
+      grp(k, 'rotate(24 205 100)', function () { sword(k, 205, 38, 5, 36, 22); });
+      grp(k, 'rotate(-22 245 100)', function () { sword(k, 245, 38, 5, 36, 22); });
+    },
+    long: function (k) { grp(k, 'rotate(18 228 98) translate(0 2)', function () { sword(k, 228, 6, 8, 58, 34); }); },
+    fire: function (k) { grp(k, 'rotate(28 220 100)', function () { sword(k, 220, 22, 6, 44, 26, true); }); },
+    short: function (k) { grp(k, 'rotate(-10 228 110)', function () { bow(k, 238, 64, 156, 40, true); }); },
+    longbow: function (k) { grp(k, 'rotate(8 228 92)', function () { bow(k, 246, 10, 164, 52, true); }); },
+    cross: function (k) {
+      grp(k, 'rotate(-8 225 115)', function () {
+        k.rect(186, 110, 88, 11, k.hatch({ hachureGap: 4 }));
+        k.path('M200 72 Q222 115 200 158', { stroke: 'currentColor', strokeWidth: 3.6, roughness: 1, seed: 9 });
+        k.path('M200 72 L246 115 L200 158', k.o({ strokeWidth: 1 }));
+        k.line(176, 104, 246, 104, { strokeWidth: 1.6 });
+        k.poly([[166, 104], [177, 99], [177, 109]], k.ink());
+        k.path('M246 121 Q252 136 244 142', k.o({ strokeWidth: 1.6 }));
+      });
+    },
+    acid: function (k) {
+      grp(k, 'rotate(-10 228 110)', function () { bow(k, 238, 64, 156, 40, true, true); });
+      k.ell(188, 163, 34, 7, k.hatch({ hachureGap: 2.5, strokeWidth: 1 }));
+    },
+    oak: function (k) {
+      staff(k, 72); grp(k, 'translate(0 26)', function () {
+        k.path('M236 46 Q226 30 238 22 Q252 18 250 34 Q248 44 240 40', k.o({ strokeWidth: 2.4 }));
+        leaf(k, 246, 46, -20); leaf(k, 222, 36, 200, true); leaf(k, 250, 26, -60);
+      });
+    },
+    firestaff: function (k) {
+      staff(k, 78); grp(k, 'translate(0 26)', function () {
+        k.circle(237, 44, 20, k.paper({ strokeWidth: 2 }));
+        k.path('M237 34 Q228 20 236 4 Q240 16 248 12 Q250 26 237 34 Z', k.spot({ fillStyle: 'hachure', hachureGap: 2.5, strokeWidth: 1.3 }));
+        k.path('M228 54 Q222 46 226 38 M246 54 Q252 46 248 38', k.spot({ fill: 'none', strokeWidth: 1.2 }));
+      });
+    },
+    rune: function (k) {
+      staff(k, 84); grp(k, 'translate(0 26)', function () {
+        k.poly([[237, 14], [252, 36], [237, 58], [222, 36]], k.paper({ strokeWidth: 2 }));
+        k.path('M237 24 V48 M230 30 L244 42 M244 30 L230 42', k.o({ strokeWidth: 1.4 }));
+        [[212, 22], [262, 30], [258, 58]].forEach(function (p) { k.line(p[0] - 4, p[1], p[0] + 4, p[1], { strokeWidth: 1 }); k.line(p[0], p[1] - 4, p[0], p[1] + 4, { strokeWidth: 1 }); });
+      });
+    },
+    storm: function (k) {
+      staff(k, 80); grp(k, 'translate(0 26)', function () {
+        k.circle(237, 46, 18, k.paper({ strokeWidth: 2 }));
+        k.path('M222 24 Q214 12 228 10 Q232 0 246 6 Q260 4 258 16 Q266 24 252 26 Z', k.hatch({ hachureGap: 3.5 }));
+        k.poly([[246, 28], [236, 44], [244, 44], [234, 62], [254, 38], [246, 38], [252, 28]], k.ink({ strokeWidth: 1 }));
+      });
+    },
+    tower: function (k) {
+      grp(k, 'rotate(7 222 108)', function () {
+        k.path('M186 58 Q222 40 258 58 V146 Q222 168 186 146 Z', k.paper({ strokeWidth: 2.4 }));
+        k.path('M196 64 Q222 52 248 64 V140 Q222 156 196 140 Z', k.o({ strokeWidth: 1 }));
+        k.rect(216, 58, 12, 94, k.hatch({ hachureGap: 3.5 }));
+        k.rect(192, 96, 60, 12, k.hatch({ hachureGap: 3.5, hachureAngle: 30 }));
+      });
+    },
+    spiked: function (k) { spikes(k, 226, 112, 44, 10, 12); roundShield(k, 226, 112, 90); spikes(k, 226, 112, 6, 1, 16); },
+    mace: function (k) {
+      k.path('M204 164 L240 70', { stroke: 'currentColor', strokeWidth: 4, roughness: 1, seed: 13 });
+      k.path('M205 150 l9 4 M209 140 l9 4 M213 130 l9 4', k.o({ strokeWidth: 1.2 }));
+      spikes(k, 244, 56, 18, 8, 11);
+      k.circle(244, 56, 40, k.hatch({ hachureGap: 3.5, strokeWidth: 2 }));
+    },
+    bash: function (k) {
+      roundShield(k, 222, 112, 88);
+      [[256, 82, 278], [264, 104, 290], [264, 124, 290], [256, 144, 278]].forEach(function (l) { k.line(l[0] + 6, l[1], l[2], l[1], { strokeWidth: 1.2 }); });
+    },
+    bear: function (k) {
+      k.path('M180 165 Q182 110 225 104 Q268 110 270 165', k.hatch({ hachureAngle: 60, hachureGap: 5 }));
+      k.circle(197, 76, 24, k.paper()); k.circle(253, 76, 24, k.paper());
+      k.circle(197, 76, 10, k.hatch({ hachureGap: 2.5, strokeWidth: 1 })); k.circle(253, 76, 10, k.hatch({ hachureGap: 2.5, strokeWidth: 1 }));
+      k.ell(225, 104, 76, 70, k.paper({ strokeWidth: 2 }));
+      k.ell(225, 120, 36, 26, k.paper());
+      k.ell(225, 112, 13, 9, k.ink());
+      k.path('M225 117 V124 M218 128 Q225 133 232 128', k.o({ strokeWidth: 1.3 }));
+      eyes(k, 210, 240, 96, 6);
+    },
+    wolf: function (k) {
+      k.path('M186 165 Q190 128 225 122 Q260 128 264 165', k.hatch({ hachureAngle: -60, hachureGap: 5 }));
+      k.poly([[194, 76], [198, 38], [218, 70]], k.hatch({ hachureGap: 3 })); k.poly([[256, 76], [252, 38], [232, 70]], k.hatch({ hachureGap: 3 }));
+      k.poly([[190, 78], [225, 64], [260, 78], [262, 104], [236, 146], [214, 146], [188, 104]], k.paper({ strokeWidth: 2 }));
+      k.path('M212 116 L225 124 L238 116 M225 124 V138', k.o({ strokeWidth: 1.2 }));
+      k.poly([[218, 136], [232, 136], [225, 146]], k.ink());
+      k.path('M203 94 L216 98 M247 94 L234 98', k.o({ strokeWidth: 2.4 }));
+      k.path('M190 104 l-8 6 M190 112 l-6 8 M260 104 l8 6 M260 112 l6 8', k.o({ strokeWidth: 1.2 }));
+    },
+    wyvern: function (k) {
+      k.path('M226 108 L262 30 L284 70 L270 70 L280 98 L262 94 L266 124 Z', k.hatch({ hachureGap: 4.5, hachureAngle: 70 }));
+      k.path('M226 108 L270 70 M226 108 L262 94', k.o({ strokeWidth: 1.1 }));
+      k.path('M190 165 Q186 120 214 90 L224 98 Q204 124 210 165 Z', k.paper({ strokeWidth: 2 }));
+      k.poly([[206, 82], [222, 62], [254, 66], [258, 76], [232, 82], [222, 100]], k.paper({ strokeWidth: 2 }));
+      k.path('M220 64 L212 42 L226 60 M232 64 L232 44 L240 62', k.o({ strokeWidth: 1.6 }));
+      k.path('M234 79 L252 75', k.o({ strokeWidth: 1.1 }));
+      k.circle(230, 70, 5, k.ink());
+      k.path('M196 120 l10 2 M194 134 l10 2 M194 148 l10 2', k.o({ strokeWidth: 1 }));
+    },
+    owl: function (k) {
+      k.line(178, 158, 276, 152, { strokeWidth: 3 });
+      leaf(k, 258, 152, 20, true);
+      k.poly([[200, 66], [196, 44], [214, 60]], k.hatch({ hachureGap: 3 })); k.poly([[250, 66], [254, 44], [236, 60]], k.hatch({ hachureGap: 3 }));
+      k.ell(225, 108, 70, 96, k.paper({ strokeWidth: 2 }));
+      k.ell(225, 126, 40, 52, k.hatch({ hachureGap: 4, hachureAngle: 70, strokeWidth: 1 }));
+      k.circle(211, 88, 26, k.paper()); k.circle(239, 88, 26, k.paper());
+      k.circle(211, 88, 10, k.ink()); k.circle(239, 88, 10, k.ink());
+      k.poly([[220, 98], [230, 98], [225, 110]], k.ink());
+      k.path('M214 156 l-4 6 M218 156 V163 M232 156 V163 M236 156 l4 6', k.o({ strokeWidth: 1.4 }));
+    },
+    hands: function (k) {
+      grp(k, 'rotate(14 236 112)', function () {
+        k.rect(208, 74, 56, 78, k.paper({ strokeWidth: 2 }));
+        k.poly([[236, 98], [248, 114], [236, 130], [224, 114]], k.spot({ fillStyle: 'hachure', hachureGap: 2.5, strokeWidth: 1.4 }));
+        k.path('M214 92 L218 80 L222 92 M215.5 88 H220.5 M250 136 L254 148 L258 136 M251.5 140 H256.5', k.o({ strokeWidth: 1.2 }));
+      });
+    }
+  };
+  var SAYS = { sword: 'a sword', dual: 'two swords', long: 'a long sword', fire: 'a fire sword', short: 'a short bow', longbow: 'a long bow',
+    cross: 'a crossbow', acid: 'an acid bow', oak: 'an oak staff', firestaff: 'a fire staff', rune: 'a rune staff', storm: 'a storm staff',
+    tower: 'a tower shield', spiked: 'a spiked shield', mace: 'a mace', bash: 'a round shield', bear: 'a bear', wolf: 'a wolf',
+    wyvern: 'a wyvern', owl: 'an owl', hands: 'a playing card' };
+  var D4 = { oak: 1, firestaff: 1, rune: 1, storm: 1 };
+  function scene(k, id) {
     k.path('M95 165 V70 Q150 10 205 70 V165');
     k.path('M110 165 V78 Q150 32 190 78 V165', k.hatch({ hachureAngle: 60, hachureGap: 6, fillWeight: .8, strokeWidth: 1.2 }));
     k.line(20, 165, 280, 165);
-    var g = document.createElementNS(NS, 'g');
-    g.setAttribute('transform', 'rotate(-12 80 120)');
-    g.appendChild(k.rc.rectangle(40, 82, 78, 78, k.paper({ strokeWidth: 2.2 })));
-    [[58, 100], [79, 121], [100, 142]].forEach(function (p) { g.appendChild(k.rc.circle(p[0], p[1], 12, k.ink())); });
+    if (id === 'hands') {
+      d10(k, 44, 143, -8); d10(k, 82, 145, 6); d10(k, 120, 142, -4); d10(k, 63, 106, 10); d10(k, 101, 104, -12);
+    } else if (D4[id]) grp(k, 'rotate(-12 80 120)', function () {
+      k.poly([[34, 160], [124, 160], [79, 82]], k.paper({ strokeWidth: 2.2 }));
+      [[79, 112], [64, 142], [94, 142]].forEach(function (p) { k.circle(p[0], p[1], 11, k.ink()); });
+    });
+    else grp(k, 'rotate(-12 80 120)', function () {
+      k.rect(40, 82, 78, 78, k.paper({ strokeWidth: 2.2 }));
+      [[58, 100], [79, 121], [100, 142]].forEach(function (p) { k.circle(p[0], p[1], 12, k.ink()); });
+    });
+    PICK[id](k);
+  }
+  // cover(svg, weapon id, fade): draws the pick's sketch once (data-art). A new pick fades in over the old one (200 ms)
+  // unless fade is off or the phone asks for less motion; the old layer goes when the fade ends.
+  function cover(svg, id, fade) {
+    if (!root.rough) return;
+    if (!PICK[id]) id = 'sword';
+    if (svg.getAttribute('data-art') === id) return;
+    var old = Array.prototype.slice.call(svg.childNodes), g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'art-l');
     svg.appendChild(g);
-    var s = document.createElementNS(NS, 'g');
-    s.setAttribute('transform', 'rotate(28 220 100)');
-    s.appendChild(k.rc.polygon([[214, 20], [226, 20], [226, 130], [220, 142], [214, 130]], k.paper()));
-    s.appendChild(k.rc.line(220, 26, 220, 128, o({ strokeWidth: 1 })));
-    s.appendChild(k.rc.rectangle(198, 128, 44, 9, k.ink()));
-    s.appendChild(k.rc.rectangle(215, 137, 10, 26, k.hatch({ hachureGap: 6 })));
-    svg.appendChild(s);
-    fixFills(svg);
+    scene(kit(svg, g), id);
+    fixFills(g);
+    svg.setAttribute('data-art', id);
+    svg.setAttribute('aria-label', 'A die and ' + SAYS[id] + ' in front of a dungeon door');
+    var still = !fade || !old.length || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var drop = function () { old.forEach(function (n) { if (n.parentNode === svg) svg.removeChild(n); }); };
+    if (still) { drop(); return; }
+    g.style.opacity = '0';
+    g.getBoundingClientRect();
+    g.style.opacity = '1';
+    old.forEach(function (n) { if (n.style) n.style.opacity = '0'; });
+    setTimeout(drop, 220);
   }
 
-  root.DiceArt = { foe: foe, cover: cover, ids: Object.keys(FOES) };
+  root.DiceArt = { foe: foe, cover: cover, ids: Object.keys(FOES), covers: Object.keys(PICK) };
 })(window);

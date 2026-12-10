@@ -30,8 +30,11 @@
   border-left: 4px solid var(--pencil); border-radius: var(--radius); padding: 6px 8px; }
 
 /* Cover */
-.cover-art { display: block; margin: 14px auto 6px; width: 100%; max-width: 300px; height: auto; color: var(--fg); }
+.cover-art { display: block; margin: 14px auto 6px; width: 100%; max-width: 300px; height: auto; aspect-ratio: 300 / 170; color: var(--fg); }
+.cover-art .art-l { transition: opacity .2s ease; }   /* v1.79.0: a new pick fades in (art.js cover) */
+@media (prefers-reduced-motion: reduce) { .cover-art .art-l { transition: none; } }
 .intro { font-family: var(--serif); font-style: italic; color: var(--muted); text-align: center; font-size: 1.05rem; margin: 0 0 16px; }
+#cover-intro { min-height: 2.75em; display: flex; align-items: center; justify-content: center; }   /* v1.79.0: two lines kept, so a short class line does not move the page */
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .btn.wide { width: 100%; min-height: 52px; font-size: 1.05rem; justify-content: space-between; gap: 8px; white-space: normal; text-align: left; }
 .btn.wide .sub { color: inherit; opacity: .75; font-size: .85rem; text-align: right; }
