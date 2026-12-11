@@ -77,6 +77,7 @@ const SECTIONS = [
   { id: 'r4', t: 14, w: 1, tags: ['tree', 'shop', 'pips', 'pacts', 'herbs', 'cover', 'fight', 'stats', '320'] },
   { id: 'sig', t: 10, w: 1, tags: ['tree', 'pacts', 'lib', 'stats', 'fight', 'guardian', '320'] },
   { id: 'won', t: 6, w: 1, tags: ['cover', 'levels', 'weapons', 'threats', '320'] },   // v1.88.0 won before
+  { id: 'pactsw', t: 6, w: 1, tags: ['tree', 'pacts', 'cover', 'run', '320'] },   // v1.88.2 the pact switch
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -2542,7 +2543,7 @@ async function worker() {
     await tapc('#tr-tabs [data-tab="pact"]');
     const pn = await p.$$eval('#tr-grid .tnode', (b) => b.map((x) => x.dataset.node));
     check(pn.length >= 8 && pn.every((x) => /^p-/.test(x)), W + ' px the Pacts tab lists the pacts: ' + pn.length);
-    check(/hold 2 at most/i.test(await p.textContent('#tr-note')), W + ' px the Pacts note');
+    check(/2 on at a time/i.test(await p.textContent('#tr-note')), W + ' px the Pacts note (v1.88.2: 2 on at a time)');
     const clip = await p.$$eval('#tr-tabs button', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.dataset.tab));
     check(clip.length === 0 && await sw() <= W, W + ' px tree tabs with Pacts fit' + (clip.length ? ': ' + clip : ''));
     // v1.34.0: a pact is a node; its sheet shows the upside, the downside and who it fits; only the sheet's Buy buys.
@@ -2572,7 +2573,7 @@ async function worker() {
     let mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     check(mt.own.includes('p-glass') && mt.own.includes('p-chain') && mt.pips === 40, W + ' px bought Glass Heart and Chain Roll: ' + JSON.stringify(mt.own));
     await tapc('.tnode[data-node="p-heavy"]'); await p.waitForSelector('#tsheet:not([hidden])');
-    check(!(await p.isEnabled('#tsh-buy')) && /Holding 2 already/.test(await p.textContent('#tsh-buy')) && /held 2\/2/.test(await p.textContent('#tr-grid .trbr-h')), W + ' px a 3rd pact: the sheet says Holding 2 already: ' + await p.textContent('#tsh-buy'));
+    check(!(await p.isEnabled('#tsh-buy')) && /2 pacts on already/.test(await p.textContent('#tsh-buy')) && /on 2\/2/.test(await p.textContent('#tr-grid .trbr-h')), W + ' px a 3rd pact: the sheet says 2 pacts on already (v1.88.2): ' + await p.textContent('#tsh-buy'));
     await tapc('#tsh-close'); await p.waitForSelector('#tsheet', { state: 'hidden' });
     mt = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     check(!mt.own.includes('p-heavy'), W + ' px a 3rd pact is refused');
@@ -4770,6 +4771,84 @@ async function worker() {
     const mst = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
     check(l.cls.archer.mk === 'L2' && l.cls.warrior.mk === null && mst.wonV === 1 && mst.won.c.archer['2'] === 0, W + ' px an old save: the Archer best level read in (L2), kept: ' + JSON.stringify(mst.won));
     check(!ext.length, W + ' px won: no outside requests');
+    await cx.close();
+  }
+  });
+  sec('pactsw', async (SEC_W) => {
+  // ---- v1.88.2 at 390 and 320: a held pact switches on or off for free (the tree sheet, Your perks on the start screen);
+  // off = no effect, no slot; 2 on at most (a 3rd is greyed with a hint); a run keeps its pacts. PSW_SHOTS (env): the shots ----
+  const PSH = process.env.PSW_SHOTS || SHOTS;
+  if (PSH) fs.mkdirSync(PSH, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage(), ext = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 3, cls: 'warrior', wpn: 'sword' }));
+      // a v1.87.0 save: 2 pacts held, no off (both on, as before)
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 100, earned: 300, tv: 2, own: ['p-glass', 'p-paid'], paid: { 'p-glass': 30, 'p-paid': 30 }, played: { warrior: true }, used: { sword: true }, ach: Object.fromEntries(DiceMeta.ACH.map((a) => [a.id, a.need])) })); });
+    const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    const tree = async () => { await p.goto(GAME); await p.waitForSelector('#cover.on, #map.on', { state: 'attached' }); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover'); await p.waitForSelector('#cover.on'); await p.click('#treebtn'); await p.waitForSelector('#tree.on'); await p.click('#tr-tabs [data-tab="pact"]'); };
+    const node = (id) => p.evaluate((id) => { const b = document.querySelector('#tr-grid .tnode[data-node="' + id + '"]'); return { cls: b.className, say: b.getAttribute('aria-label'), dot: b.querySelector('.tnd').textContent, h: document.getElementById('tr-pon').textContent }; }, id);
+    const sheet = () => p.evaluate(() => { const b = document.getElementById('tsh-sw'), r = document.getElementById('tsheet').getBoundingClientRect(), br = b.getBoundingClientRect();
+      return { hid: b.hidden, buyHid: document.getElementById('tsh-buy').hidden, pr: b.getAttribute('aria-pressed'), dis: b.disabled, t: b.textContent, st: document.getElementById('tsh-state').textContent, why: document.getElementById('tsh-why').textContent,
+        fit: r.left >= 0 && r.right <= innerWidth + 1 && br.right <= r.right + 1 && br.height >= 44 && document.documentElement.scrollWidth <= innerWidth }; });
+    await tree();
+    let n = await node('p-glass');
+    check(/pon/.test(n.cls) && /Held, on/.test(n.say) && /on 2\/2/.test(n.h), W + ' px v1.88.2 an old save: both held pacts on: ' + JSON.stringify(n));
+    await p.click('#tr-grid .tnode[data-node="p-glass"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    let sh = await sheet();
+    check(!sh.hid && sh.buyHid && sh.pr === 'true' && !sh.dis && /Use in runs/.test(sh.t) && /On$/.test(sh.t) && sh.st === 'Held \u00b7 on' && sh.fit, W + ' px a held pact\u2019s sheet: the switch (on) in place of Buy: ' + JSON.stringify(sh));
+    await p.click('#tsh-sw');
+    sh = await sheet(); let mt = await meta();
+    check(sh.pr === 'false' && /Off$/.test(sh.t) && sh.st === 'Held \u00b7 off' && /no run gets it/.test(sh.why) && mt.off && mt.off['p-glass'] === 1 && mt.pips === 100 && mt.own.includes('p-glass'),
+      W + ' px switched off: free, still held, saved: ' + JSON.stringify(sh) + ' ' + JSON.stringify(mt.off) + ' ' + mt.pips);
+    if (PSH && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(PSH, 'pact-switch-off-390.png') }); }
+    await p.click('#tsh-close');
+    n = await node('p-glass');
+    check(/poff/.test(n.cls) && /Held, off/.test(n.say) && n.dot === 'Off' && /on 1\/2/.test(n.h), W + ' px the tree: Glass Heart shows Off, 1 of 2 on: ' + JSON.stringify(n));
+    // The free slot: a 3rd pact can be bought; then the off one cannot come on (greyed, with a hint).
+    await p.click('#tr-grid .tnode[data-node="p-heavy"]'); await p.waitForSelector('#tsheet:not([hidden])'); await p.click('#tsh-buy');
+    mt = await meta();
+    check(mt.own.includes('p-heavy') && mt.pips === 70, W + ' px a 3rd pact bought into the free slot: ' + JSON.stringify(mt.own));
+    await p.click('#tr-grid .tnode[data-node="p-glass"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    sh = await sheet();
+    check(sh.dis && sh.pr === 'false' && /2 pacts are on\. Switch one off first\./.test(sh.why), W + ' px 2 on: the off pact\u2019s switch is greyed with a hint: ' + JSON.stringify(sh));
+    if (PSH && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(PSH, 'pact-switch-full-390.png') }); }
+    await p.click('#tsh-close');
+    check(/on 2\/2 \u00b7 held 3/.test((await node('p-glass')).h), W + ' px the header: on 2/2 \u00b7 held 3');
+    // A run starts with Glass Heart off: no pact hit, full health.
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R1SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    let rs = await p.evaluate(() => { const s = window.__dice.get(); return { pact: s.pact, hp: s.maxHp, own: s.perkOwn }; });
+    check(rs.pact && !rs.pact.hit && rs.pact.rr === 3 && rs.pact.heavy === 1 && !rs.own.includes('p-glass'), W + ' px a run: Glass Heart (off) gives nothing, the 2 on do: ' + JSON.stringify(rs));
+    // Mid-run: switch Paid Rolls off and Glass Heart on in the tree; the run keeps what it started with.
+    await tree();
+    await p.click('#tr-grid .tnode[data-node="p-paid"]'); await p.waitForSelector('#tsheet:not([hidden])'); await p.click('#tsh-sw'); await p.click('#tsh-close');
+    await p.click('#tr-grid .tnode[data-node="p-glass"]'); await p.waitForSelector('#tsheet:not([hidden])'); await p.click('#tsh-sw');
+    const tt = await p.textContent('#toast');
+    await p.click('#tsh-close');
+    mt = await meta();
+    check(mt.off['p-paid'] === 1 && !mt.off['p-glass'] && /This run keeps its pacts/.test(tt), W + ' px mid-run switches saved, the toast says the run keeps its pacts: ' + JSON.stringify(mt.off) + ' ' + tt);
+    await p.goto(GAME); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#map.on, #fight.on, #pick.on');
+    rs = await p.evaluate(() => { const s = window.__dice.get(); return { pact: s.pact, own: s.perkOwn }; });
+    check(rs.pact && !rs.pact.hit && rs.pact.rr === 3 && rs.own.includes('p-paid'), W + ' px the run in progress keeps its pacts: ' + JSON.stringify(rs));
+    // Your perks on the start screen: the held pacts that fit, each with a switch.
+    await p.goto(GAME); await p.waitForSelector('#cover.on, #map.on', { state: 'attached' }); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover'); await p.waitForSelector('#cover.on');
+    await p.click('#perks-btn'); await p.waitForSelector('#psheet:not([hidden])');
+    const ps = () => p.evaluate(() => ({ b: [...document.querySelectorAll('#psh-list [data-psw]')].map((b) => b.dataset.psw + ':' + b.getAttribute('aria-pressed') + (b.disabled ? ':dis' : '')), h: (document.querySelector('#psh-list .psh-g[data-tree="pact"] small') || {}).textContent,
+      sum: document.getElementById('psh-sums').textContent, fit: document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#psh-list .psw')].every((b) => { const r = b.getBoundingClientRect(), li = b.closest('li').getBoundingClientRect(); return r.right <= li.right + 1 && r.height >= 44; }) }));
+    let pv = await ps();
+    check(pv.b.join() === 'p-glass:true,p-heavy:true,p-paid:false:dis' && pv.h === '2 of 2 on' && pv.fit, W + ' px Your perks: 3 held pacts, 2 on, the 3rd greyed; fits: ' + JSON.stringify(pv));
+    await p.click('#psh-list [data-psw="p-glass"]');
+    pv = await ps(); mt = await meta();
+    check(pv.b.join() === 'p-glass:false,p-heavy:true,p-paid:false' && pv.h === '1 of 2 on' && mt.off['p-glass'] === 1 && !/Max health/.test(pv.sum) && await p.evaluate(() => document.activeElement && document.activeElement.dataset.psw === 'p-glass'),
+      W + ' px Your perks: Glass Heart switched off there (saved, its \u221212 gone from the sums, focus kept): ' + JSON.stringify(pv));
+    if (PSH && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(PSH, 'pact-switch-perks-390.png') }); }
+    await p.click('#psh-close');
+    check(!ext.length, W + ' px pactsw: no outside requests');
     await cx.close();
   }
   });

@@ -246,7 +246,7 @@
     });
 
     // 7. Pacts and threats.
-    var pg = group('pacts', 'Pacts', M.PACT_COST + ' Pips each, ' + M.PACT_MAX + ' at most. Each opens with its challenge.');
+    var pg = group('pacts', 'Pacts', M.PACT_COST + ' Pips each, ' + M.PACT_MAX + ' on at a time (switch them on or off for free). Each opens with its challenge.');
     M.PACTS.forEach(function (x) {
       var fit = M.pactFor(x).replace(/\.$/, '');
       pg.rows.push({ key: 'p:' + x.id, name: x.name, tags: fit ? [fit] : ['Every class'], lines: ['Up: ' + x.up, 'But: ' + x.down, 'Challenge: ' + M.ach(x.id).text] });

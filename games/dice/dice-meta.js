@@ -531,6 +531,28 @@
     return '';
   };
   M.pactsHeld = function (st) { return st.own.filter(function (id) { var n = M.node(id); return n && n.tree === 'pact'; }); };
+  // v1.88.2 the pact switch (user: 'no way to disable Pacts'): st.off = { pact id: 1 } for a held pact switched off.
+  // Off: held, no effect, no slot. Free, any time; a run keeps the pacts it started with (dice-ui s.perkOwn). The slots
+  // (M.PACT_MAX) count the pacts on. Signature boxes are class tree boxes (n.sig, no slot): they have no switch.
+  M.pactOn = function (st, id) { return M.owns(st, id) && M.node(id).tree === 'pact' && !(st.off && st.off[id]); };
+  M.pactsOn = function (st) { return M.pactsHeld(st).filter(function (id) { return !(st.off && st.off[id]); }); };
+  // What a new run gets: st.own without the pacts switched off.
+  M.activeOwn = function (st) { return st.own.filter(function (id) { return !(st.off && st.off[id]); }); };
+  // '' or why held pact id cannot be switched on (on: true) or off now.
+  M.cantSwitch = function (st, id, on) {
+    var n = M.node(id);
+    if (!n || n.tree !== 'pact' || !M.owns(st, id)) return 'You do not hold that pact.';
+    if (on === M.pactOn(st, id)) return '';
+    if (on && M.pactsOn(st).length >= M.PACT_MAX) return M.PACT_MAX + ' pacts are on. Switch one off first.';
+    if (!on && id === 'p-pack' && M.kitN(st) > M.KIT_TYPES) return 'You carry ' + M.kitN(st) + ' shop item kinds. Take one back first.';
+    return '';
+  };
+  M.pactSwitch = function (st, id, on) {
+    if (M.cantSwitch(st, id, on)) return false;
+    st.off = st.off || {};
+    if (on) delete st.off[id]; else st.off[id] = 1;
+    return true;
+  };
   // The pact perks a run gets (the held pacts that fit it), or null.
   M.pperks = function (own, cls, w) {
     var p = {}, any = false;
@@ -607,7 +629,7 @@
   // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, used: { weapon id: true } (v1.32.0), threats: { id: rank } }
   // v1.85.0: tv (tree version M.TV), paid: { node id: Pips paid } (a respec gives back M.REFUND of it), fw: { weapon id: 1 }
   // (the first win with it paid its bonus, M.FIRST_WIN), kit: { shop item id: units } (carried into the next run, M.kitAdd).
-  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {}, ach: {}, tv: M.TV, paid: {}, fw: {}, kit: {} }; };   // v1.38.0 ach: pact challenges
+  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {}, ach: {}, tv: M.TV, paid: {}, fw: {}, kit: {}, off: {} }; };   // v1.38.0 ach: pact challenges
   // v1.74.0: the old class 'starts plain' boxes (now the Common box Honed): a save that owns one gets its Pips back.
   // Once: M.clean drops ids that are no longer nodes, so the next save no longer has them.
   M.OLD_WUP = { 'w-wup': 10, 'a-wup': 10, 'm-wup': 10, 'g-wup': 10, 'd-wup': 10, 'k-wup': 10 };
@@ -630,6 +652,11 @@
       if (old) (M.SPLIT[id] || []).forEach(function (x) { if (st.own.indexOf(x) < 0 && !M.takenBy(st, x)) { st.own.push(x); st.paid[x] = 0; } });
     });
     if (old && o.own && o.own.length) st.split = true;   // dice-ui says so once
+    // v1.88.2 the pacts switched off: held pacts only; an old save has none (every held pact on, as before). At most
+    // M.PACT_MAX on (an edited save): the later ones go off.
+    var off = o.off && typeof o.off === 'object' ? o.off : {};
+    M.pactsHeld(st).forEach(function (id) { if (off[id]) st.off[id] = 1; });
+    M.pactsOn(st).slice(M.PACT_MAX).forEach(function (id) { st.off[id] = 1; });
     if (o.fw && typeof o.fw === 'object') M.WEAPON_IDS.forEach(function (w) { if (o.fw[w]) st.fw[w] = 1; });
     st.kit = M.cleanKit(o.kit, st);
     if (o.won) st.won = M.cleanWon(o.won);   // v1.88.0 won before (M.winAdd)
@@ -668,7 +695,7 @@
     if (!M.tabOpen(st, lv, n.tree)) return M.WT[n.tree] ? 'Use the ' + D.weapon(n.tree).name + ' in a run to open this tree.' : 'Play a run as the ' + D.cls(n.tree).name + ' to open this tree.';
     if (n.tree === 'pact' && !M.achDone(st, id)) return 'Locked: ' + M.ach(id).text + ' ' + M.achProgress(st, id) + '.';
     if (n.sig && !M.achDone(st, id)) return 'Locked: ' + M.ach(id).text;
-    if (n.tree === 'pact' && M.pactsHeld(st).length >= M.PACT_MAX) return 'You hold ' + M.PACT_MAX + ' pacts. Respec Pacts to swap.';
+    if (n.tree === 'pact' && M.pactsOn(st).length >= M.PACT_MAX) return M.PACT_MAX + ' pacts are on. Switch one off first.';   // v1.88.2 (was: hold 2)
     var tk = M.takenBy(st, id);
     if (tk) return 'Taken: ' + tk.name + '. Respec to switch.';
     var need = n.req.filter(function (r) { return !M.owns(st, r); });
@@ -691,7 +718,7 @@
   M.refund = function (st, tree) { return Math.floor(M.spentOn(st, tree) * M.REFUND); };
   M.respec = function (st, tree) {
     var back = M.refund(st, tree);
-    st.own = st.own.filter(function (id) { var keep = tree && M.node(id).tree !== tree; if (!keep && st.paid) delete st.paid[id]; return keep; });
+    st.own = st.own.filter(function (id) { var keep = tree && M.node(id).tree !== tree; if (!keep && st.paid) delete st.paid[id]; if (!keep && st.off) delete st.off[id]; return keep; });
     st.pips += back;
     return back;
   };
@@ -812,7 +839,7 @@
   // At most M.KIT_TYPES kinds (Packrat: one more) and D.SHOP_MAX_N of each. A run takes them all (M.carry); what is
   // left at its end is gone. Before a run you can take one back for its Pips.
   M.KIT_TYPES = 2;
-  M.kitTypes = function (st) { return M.KIT_TYPES + (st && st.own && st.own.indexOf('p-pack') >= 0 ? 1 : 0); };
+  M.kitTypes = function (st) { return M.KIT_TYPES + (st && st.own && st.own.indexOf('p-pack') >= 0 && !(st.off && st.off['p-pack']) ? 1 : 0); };   // v1.88.2 Packrat switched off: 2
   M.cleanKit = function (k, st) {
     var o = {}, n = 0, max = M.kitTypes(st);
     if (k && typeof k === 'object') D.SHOP_IDS.forEach(function (id) { var u = Math.min(D.SHOP_MAX_N, k[id] | 0); if (u > 0 && n < max) { o[id] = u; n++; } });

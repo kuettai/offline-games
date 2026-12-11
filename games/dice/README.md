@@ -529,6 +529,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   level for '?'); the level picks tick each level won with the picked weapon (`.won-tk`), level 5 a flame + the points
   (`.won-thr`); aria-labels 'won at level 3' / 'won' / 'won with 7 threat points'. Stats: the 'Won before' table. Tests:
   logic-dicewon, e2e-dice `won` (390/320).
+- **v1.88.2 pact switch** (user: 'There is currently no way to disable Pacts. We are forced to refund.'). `st.off`
+  (`{ pact id: 1 }`, in the meta save): a held pact switched off does nothing and takes no slot (`M.pactOn`, `M.pactsOn`,
+  `M.activeOwn`, `M.cantSwitch`, `M.pactSwitch`). Free, any time; `M.PACT_MAX` (2) counts the pacts on, so you can hold more
+  than 2 (`M.cantBuy`: '2 pacts are on. Switch one off first.'). An old save has no `off`: every held pact on, as before;
+  `M.clean` keeps held pact ids only and switches off any past the 2nd. Packrat off: 2 shop kinds (`M.kitTypes`); refused
+  while 3 are packed. Respec drops the switch with the pacts. A new run gets `M.activeOwn` (dice-ui `applyMeta`), and
+  `s.pact` / `s.perkOwn` stay what it started with. UI: the tree sheet of a held pact shows the switch `#tsh-sw`
+  (aria-pressed, 'Use in runs', On / Off) in place of Buy, greyed with the hint when 2 are on; the node shows a dashed
+  'Off'; the Pacts header 'on N/2 · held M'; Your perks (start screen) lists every held pact that fits with a switch
+  (`.psw`, `data-psw`). Signature boxes are class tree boxes (`n.sig`, no slot): no switch. e2e `pactsw` (390, 320).
 - **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
   by side (`layBranch`: root, the pick of two with an `or` mark, a rounded-square capstone, extra tier-1 boxes in a side lane;
   Common hand-placed in `TR_COMMON`), 4 states (owned / can / locked / taken, from `M.owns`, `M.takenBy`, `M.cantBuy`), a key,

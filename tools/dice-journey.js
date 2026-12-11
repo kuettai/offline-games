@@ -28,7 +28,7 @@ function journey(sd, maxRuns) {
       for (const id of thrOrder) { if (pts >= 2 * l5w[k.id]) break; thr[id] = (thr[id] || 0) + 1; pts = M.threatPts(thr); }
     }
     const code = 'R' + D.LEVELS[level].ch + k.ch + w.ch + (k.id === 'warrior' || k.id === 'archer' ? 'N' : '') + '-' + String(sd * 10000 + run).padStart(5, '0');
-    const r = bot(code, { own: M.treeOpen(lv) ? st.own : [], thr });
+    const r = bot(code, { own: M.treeOpen(lv) ? M.activeOwn(st) : [], thr });   // v1.88.2 pacts switched off stay out
     const got = M.earn(st, r.s);
     fw += r.s.fwGot || 0;
     if (r.won) { won[k.id] = Math.max(best(k.id), level); lv.won = Math.max(lv.won, level); if (level === 5) l5w[k.id] = (l5w[k.id] || 0) + 1; }

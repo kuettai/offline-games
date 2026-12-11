@@ -733,6 +733,24 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .sigpop b { color: var(--pencil); }
 .tnode.sig .tnd { outline: 2px solid currentColor; outline-offset: 2px; }
 .tnode.sig .tnd svg { width: 16px; height: 16px; }
+/* v1.88.2 the pact switch: a held pact that is off (dashed ring, 'Off', faded name) */
+.tnode.poff .tnd { background: var(--card); border: 2px dashed var(--muted); color: var(--muted); font-size: .7rem; font-weight: 700; }
+.tnode.poff .tnd::before { content: none; }
+.tnode.poff .tnm { color: var(--muted); }
+.psw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; flex: none; }
+.psw .psw-tk { position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--card-2); border: 2px solid var(--muted); flex: none; }
+.psw .psw-tk i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: left .15s; }
+.psw.on { color: var(--fg); border-color: var(--pencil); }
+.psw.on .psw-tk { background: var(--pencil); border-color: var(--pencil); }
+.psw.on .psw-tk i { left: 18px; background: var(--accent-fg); }
+.psw .psw-t { min-width: 2em; text-align: left; }
+.psw:disabled { opacity: .5; cursor: not-allowed; }
+.psw.big { min-height: 48px; border-radius: 10px; justify-content: space-between; }
+@media (prefers-reduced-motion: reduce) { .psw .psw-tk i { transition: none; } }
+.plist li.sw { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.plist li .psw { align-self: center; }
+.plist li.poff > span { color: var(--muted); }
+.psh-swn { margin: 4px 0 10px; font-size: .85rem; }
 .trsig-task { margin: 2px 6px 4px; font-size: .78rem; line-height: 1.3; color: var(--muted); text-align: center; }
 .trsig-task.ok { color: var(--pencil); }
 .trsig-task svg { width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }

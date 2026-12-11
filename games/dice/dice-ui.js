@@ -76,8 +76,9 @@
   // A new run gets the tree (once it is open, always on) and, on level 5, the threats (once open).
   function applyMeta(s) {
     var st = metaRead(), lv = lvRead();
-    Mt.apply(s, Mt.treeOpen(lv) ? st.own : [], Mt.threatsOpen(lv) ? st.threats : null);
-    s.perkOwn = Mt.treeOpen(lv) ? st.own.slice() : [];   // v1.74.0 Your perks: the boxes this run started with
+    var own = Mt.treeOpen(lv) ? Mt.activeOwn(st) : [];   // v1.88.2 pacts switched off stay out
+    Mt.apply(s, own, Mt.threatsOpen(lv) ? st.threats : null);
+    s.perkOwn = own.slice();   // v1.74.0 Your perks: the boxes this run started with (v1.88.2: its pacts stay, whatever you switch)
     if (Mt.carry(st, s)) metaWrite(st);   // v1.85.0 the Pip shop's items go on the belt (not the tutorial or Zen)
   }
   // 'R5S-48213 \u00b7 L5+4': the code and the threat points, so the run can be played the same way again.
@@ -642,26 +643,48 @@
   // ---- v1.74.0 Your perks: the boxes a class + weapon gets, grouped, with the totals that add up ----
   // In a run: the boxes it started with (s.perkOwn; an older save: what you own now). On the start screen: the class and
   // weapon picked, with what you own now.
-  var perkFrom = null;
+  var perkFrom = null, perkRun = false;
+  // v1.88.2 a pact switch in Your perks (start screen): flip it, draw the sheet again, keep focus on the switch.
+  function perkSwitch(id) {
+    var st = metaRead(), on = !Mt.pactOn(st, id), why = Mt.cantSwitch(st, id, on);
+    if (perkRun) return;
+    if (why) { toast(why); return; }
+    Mt.pactSwitch(st, id, on); metaWrite(st);
+    perksHtml(Mt.activeOwn(st), clsPick(), wpPick(), st);
+    renderPerksBtn();
+    var b = document.querySelector('#psh-list [data-psw="' + id + '"]'); if (b) b.focus();
+    $('psh-live').textContent = Mt.node(id).name + (on ? ' on.' : ' off.');
+  }
   function perkWho(cls, w) { return D.cls(cls).name + ' \u00b7 ' + D.weapon(w).name; }
-  function perksHtml(own, cls, w) {
+  // v1.88.2 st (the start screen, not a run): the Pacts group lists every held pact that fits, each with its switch.
+  function pswBtn(st, n) {
+    var on = Mt.pactOn(st, n.id), no = !on && Mt.cantSwitch(st, n.id, true);
+    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-psw="' + n.id + '" aria-pressed="' + on + '"' + (no ? ' disabled title="' + esc(no) + '"' : '') + ' aria-label="' + esc(n.name) + ': use in runs"><span class="psw-tk" aria-hidden="true"><i></i></span><span class="psw-t" aria-hidden="true">' + (on ? 'On' : 'Off') + '</span></button>';
+  }
+  function perksHtml(own, cls, w, st) {
     var L = Mt.perkList(own, cls, w);
+    if (st) {
+      var held = Mt.NODES.filter(function (n) { return n.tree === 'pact' && Mt.owns(st, n.id) && Mt.pactFits(n, cls, w); });
+      L.groups = L.groups.filter(function (g) { return g.tree !== 'pact'; }).concat(held.length ? [{ tree: 'pact', boxes: held, sw: true }] : []);
+    }
     $('psh-sums').innerHTML = L.sums.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + (x[1] > 0 ? '+' : '\u2212') + Math.abs(x[1]) + '</dd>'; }).join('');
     $('psh-sums').hidden = !L.sums.length;
     $('psh-list').innerHTML = L.groups.length ? L.groups.map(function (g) {
       var gi = g.tree === 'common' ? ic('heart') : g.tree === 'pact' ? ic('hex') : g.tree === cls ? ic('cls-' + cls, cls) : ic(D.CARDS[w].icon, cls);
-      return '<h4 class="psh-g" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <small>' + g.boxes.length + '</small></h4><ul class="alist plist">' + g.boxes.map(function (n) {
-        return '<li data-node="' + n.id + '">' + gi + '<span><b>' + esc(n.name) + '</b><br>' + esc(brief(n.text)) + '</span></li>';
-      }).join('') + '</ul>';
+      var on = g.sw ? g.boxes.filter(function (n) { return Mt.pactOn(st, n.id); }).length : g.boxes.length;
+      return '<h4 class="psh-g" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <small>' + (g.sw ? on + ' of ' + Mt.PACT_MAX + ' on' : g.boxes.length) + '</small></h4><ul class="alist plist">' + g.boxes.map(function (n) {
+        var off = g.sw && !Mt.pactOn(st, n.id);
+        return '<li data-node="' + n.id + '"' + (g.sw ? ' class="sw' + (off ? ' poff' : '') + '"' : '') + '>' + gi + '<span><b>' + esc(n.name) + '</b><br>' + esc(brief(n.text)) + '</span>' + (g.sw ? pswBtn(st, n) : '') + '</li>';
+      }).join('') + '</ul>' + (g.sw ? '<p class="note psh-swn">Switch a pact on or off for free. ' + Mt.PACT_MAX + ' on at most. Your next run gets the ones on.</p>' : '');
     }).join('') : '<p class="note" id="psh-none">No boxes for this class and weapon yet. Buy them in the Hero tree.</p>';
     return L;
   }
   function openPerks(from) {
     var run = !!(from && from.id === 'pz-perks' && S), st = metaRead();
-    var cls = run ? S.cls : clsPick(), w = run ? S.weapon : wpPick(), own = run ? (S.perkOwn || st.own) : st.own;
+    var cls = run ? S.cls : clsPick(), w = run ? S.weapon : wpPick(), own = run ? (S.perkOwn || st.own) : Mt.activeOwn(st);
     $('psh-for').textContent = perkWho(cls, w) + (run ? ' \u00b7 this run' : '');
-    perksHtml(own, cls, w);
-    perkFrom = from || null;
+    perksHtml(own, cls, w, run ? null : st);
+    perkFrom = from || null; perkRun = run;
     $('psheet').hidden = false; $('psh-back').hidden = false;
     $('psh-close').focus({ preventScroll: true });
     $('psheet').scrollTop = 0;   // the totals and Common first
@@ -673,7 +696,7 @@
     perkFrom = null;
   }
   function renderPerksBtn() {
-    var st = metaRead(), on = Mt.treeOpen(lvRead()), n = on ? Mt.perkList(st.own, clsPick(), wpPick()).groups.reduce(function (a, g) { return a + g.boxes.length; }, 0) : 0;
+    var st = metaRead(), on = Mt.treeOpen(lvRead()), n = on ? Mt.perkList(Mt.activeOwn(st), clsPick(), wpPick()).groups.reduce(function (a, g) { return a + g.boxes.length; }, 0) : 0;
     $('perks-btn').hidden = !on;
     $('perks-sub').textContent = n + (n === 1 ? ' box' : ' boxes') + ' for ' + perkWho(clsPick(), wpPick());
   }
@@ -2458,9 +2481,10 @@
     nodes.forEach(function (n) {
       var p = L.pos[n.id], s = stOf[n.id], tk = s === 'taken' ? Mt.takenBy(st, n.id) : null;
       var shut = n.sig && s !== 'owned' && !Mt.achDone(st, n.id);   // v1.87.0 a signature box still behind its task
-      var say = n.name + '. ' + (s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : shut ? 'Locked: ' + Mt.ach(n.id).text : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
-      html += '<button type="button" class="tnode ' + s + (n.id === L.cap ? ' cap' : '') + (n.sig ? ' sig' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
-        '<span class="tnd ' + s + '" aria-hidden="true">' + (shut ? ic('lock') : s === 'can' || s === 'locked' ? n.cost : '') + '</span><span class="tnm" aria-hidden="true">' + esc(n.name) + '</span></button>';
+      var pon = n.tree === 'pact' && s === 'owned' ? (Mt.pactOn(st, n.id) ? ' pon' : ' poff') : '';   // v1.88.2 the pact switch
+      var say = n.name + '. ' + (pon ? (pon === ' pon' ? 'Held, on' : 'Held, off') : s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : shut ? 'Locked: ' + Mt.ach(n.id).text : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
+      html += '<button type="button" class="tnode ' + s + pon + (n.id === L.cap ? ' cap' : '') + (n.sig ? ' sig' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
+        '<span class="tnd ' + s + '" aria-hidden="true">' + (shut ? ic('lock') : s === 'can' || s === 'locked' ? n.cost : pon === ' poff' ? 'Off' : '') + '</span><span class="tnm" aria-hidden="true">' + esc(n.name) + '</span></button>';
     });
     return '<div class="tfield' + (L.narrow ? ' narrow' : '') + '" style="height:' + h + 'px;--lane:' + L.lane * 100 + '%"><svg class="tedges" aria-hidden="true">' + lines + '</svg>' + html + '</div>';
   }
@@ -2487,7 +2511,7 @@
       : !Mt.tabOpen(st, lv, treeTab) ? 'Play a run as the ' + D.cls(treeTab).name + ' to open this tree.'
       : wtree && !Mt.tabOpen(st, lv, tree) ? 'Use the ' + D.weapon(tree).name + ' in a run to open its tree.'
       : wtree ? D.weapon(tree).name + ' runs only. Tap a box to see it.'
-      : tree === 'pact' ? 'Pacts: strong, each with a downside. Do its challenge to open it, then buy it. Hold ' + Mt.PACT_MAX + ' at most.'
+      : tree === 'pact' ? 'Pacts: strong, each with a downside. Do its challenge to open it, then buy it. ' + Mt.PACT_MAX + ' on at a time: tap one you hold to switch it on or off, free.'
       : 'Tap a box to see it. Every new run gets what you own. A respec gives back ' + Math.round(Mt.REFUND * 100) + '% of the Pips.';
     // v1.58.0 (option C, 5 classes): 3 tabs (Common, Classes, Pacts); under Classes a row of the classes (class colour
     // bar), then Class + its weapon trees. The class tabs keep their ids (data-tab), only their row is new.
@@ -2512,8 +2536,8 @@
     var nodes = Mt.treeNodes(tree), html;
     if (!open || !Mt.tabOpen(st, lv, treeTab) || !Mt.tabOpen(st, lv, tree)) html = '<div class="tlocknote">' + ic('lock') + '<br>' + esc($('tr-note').textContent) + '</div>';
     else if (tree === 'pact') {
-      var held = Mt.pactsHeld(st).length;
-      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">Pacts <small>held ' + held + '/' + Mt.PACT_MAX + '</small></h3>' + treeField(st, lv, nodes, pactLay(nodes)) + '</div></div>';
+      var held = Mt.pactsHeld(st).length, pon = Mt.pactsOn(st).length;
+      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">Pacts <small id="tr-pon">on ' + pon + '/' + Mt.PACT_MAX + (held > pon ? ' \u00b7 held ' + held : '') + '</small></h3>' + treeField(st, lv, nodes, pactLay(nodes)) + '</div></div>';
     } else if (!nodes.some(function (n) { return n.br; })) {
       var c = treeCount(st, lv, [tree]);
       html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">' + esc(treeName(tree)) + ' <small>' + c.o + '/' + c.all + '</small></h3>' + treeField(st, lv, nodes, { pos: TR_COMMON, rows: 8, lane: 0.3 }) + '</div></div>';
@@ -2541,7 +2565,7 @@
     var where = treeName(n.tree) + (n.br ? ' \u00b7 ' + Mt.branchName(n.tree, n.br) : '') + (n.tier === 2 ? ' \u00b7 pick one' : n.tier === 3 ? ' \u00b7 last box' : '');
     $('tsh-where').textContent = where;
     $('tsh-state').className = 'tsh-state ' + s;
-    var pact = n.tree === 'pact', pk = pact || n.sig, full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost && Mt.achDone(st, id);   // full: 2 pacts held
+    var pact = n.tree === 'pact', pk = pact || n.sig, full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost && Mt.achDone(st, id);   // full: 2 pacts on (v1.88.2)
     $('tsh-state').textContent = { owned: pact ? 'Held' : 'Owned', can: 'Can buy', locked: 'Locked', taken: 'Taken' }[s];
     $('tsh-name').textContent = n.name;
     $('tsh-name').className = s === 'taken' ? 'struck' : '';
@@ -2561,14 +2585,29 @@
     $('tsh-rows').innerHTML = rows;
     var need = n.req.filter(function (r) { return !Mt.owns(st, r); }).map(function (r) { return Mt.node(r).name; });
     if (n.any && !n.any.some(function (r) { return Mt.owns(st, r); })) need.push(n.any.map(function (r) { return Mt.node(r).name; }).join(' or '));
-    var b = $('tsh-buy');
+    var b = $('tsh-buy'), sw = $('tsh-sw'), hasSw = pact && s === 'owned', pOn = hasSw && Mt.pactOn(st, id), swNo = hasSw && !pOn && Mt.cantSwitch(st, id, true);
+    // v1.88.2 a held pact: the switch in place of Buy (free, any time; the next run gets it).
+    b.hidden = hasSw; sw.hidden = !hasSw;
+    sw.setAttribute('aria-pressed', String(!!pOn)); sw.classList.toggle('on', !!pOn); sw.disabled = !!swNo;
+    $('tsh-sw-t').textContent = pOn ? 'On' : 'Off';
+    if (hasSw) $('tsh-state').textContent = pOn ? 'Held \u00b7 on' : 'Held \u00b7 off';
     b.disabled = s !== 'can';
     b.textContent = s === 'owned' ? (pact ? 'Held' : 'Owned') : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? 'Buy: ' + n.cost + ' Pips'
-      : !Mt.tabOpen(st, lv, n.tree) || shut ? 'Locked' : full ? 'Holding ' + Mt.PACT_MAX + ' already' : need.length ? 'Needs ' + need.join(' + ') : 'Needs ' + (n.cost - st.pips) + ' more Pips';
-    $('tsh-why').textContent = s === 'taken' ? 'You own ' + tk.name + '. Respec to switch.' : s === 'owned' ? (pact ? 'Every run it fits gets it. Drop pacts to swap.' : 'Every new run gets it.') : s === 'locked' && (full || !Mt.tabOpen(st, lv, n.tree)) ? why : '';
+      : !Mt.tabOpen(st, lv, n.tree) || shut ? 'Locked' : full ? Mt.PACT_MAX + ' pacts on already' : need.length ? 'Needs ' + need.join(' + ') : 'Needs ' + (n.cost - st.pips) + ' more Pips';
+    $('tsh-why').textContent = s === 'taken' ? 'You own ' + tk.name + '. Respec to switch.' : s === 'owned' ? (pact ? (swNo || (pOn ? 'On: every run it fits gets it. Switch it off for free.' : 'Off: no run gets it. Switch it on for free.')) : 'Every new run gets it.') : s === 'locked' && (full || !Mt.tabOpen(st, lv, n.tree)) ? why : '';
     $('tsheet').hidden = false; $('tsh-back').hidden = false;
     renderTree();
-    (b.disabled ? $('tsh-close') : b).focus();
+    var fb = hasSw ? sw : b;
+    (fb.disabled ? $('tsh-close') : fb).focus();
+  }
+  function switchPact(id) {
+    var st = metaRead(), on = !Mt.pactOn(st, id), why = Mt.cantSwitch(st, id, on), n = Mt.node(id);
+    if (why) { toast(why); shake($('tsh-sw')); return; }
+    Mt.pactSwitch(st, id, on);
+    metaWrite(st);
+    openTreeSheet(id, treeFrom);
+    $('tr-live').textContent = n.name + (on ? ' on.' : ' off.') + ' ' + Mt.pactsOn(st).length + ' of ' + Mt.PACT_MAX + ' pacts on.';
+    if (live()) toast(n.name + (on ? ' on' : ' off') + ' from your next run. This run keeps its pacts.');
   }
   function closeTreeSheet() {
     if ($('tsheet').hidden) return;
@@ -3189,6 +3228,8 @@
   $('tsh-close').addEventListener('click', closeTreeSheet);
   $('tsh-back').addEventListener('click', closeTreeSheet);
   $('tsh-buy').addEventListener('click', function () { if (treeOpenId) buyNode(treeOpenId); });
+  $('tsh-sw').addEventListener('click', function () { if (treeOpenId) switchPact(treeOpenId); });   // v1.88.2
+  $('psh-list').addEventListener('click', function (e) { var b = e.target.closest('[data-psw]'); if (b && !b.disabled) perkSwitch(b.dataset.psw); });
   $('ash-close').addEventListener('click', closeArts);
   $('ash-back').addEventListener('click', closeArts);
   $('psh-back').addEventListener('click', closePerks);

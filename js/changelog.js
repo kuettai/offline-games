@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.88.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.88.2): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.88.2', date: '2026-12-11', items: [
+      'Pip Climb: switch a pact you hold on or off, for free. No more respec to turn one off.',
+      'An off pact does nothing and takes no slot. 2 pacts can be on at a time.',
+      'Tap a pact in the Hero tree, or use the switches in Your perks on the start screen. A run keeps the pacts it started with.'
+    ] },
     { version: 'v1.88.1', date: '2026-12-11', items: [
       'Pip Climb Long Sword: the card now shows your hero tree. With a full Stance branch it says block 9\u2212X, not 5\u2212X, and the real deal and throw.',
       'Nothing about the sword changed: each die always blocked by its own number. Only the words were behind.'

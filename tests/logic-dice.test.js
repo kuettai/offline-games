@@ -2790,7 +2790,7 @@ test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that 
   for (const t of M.TREES) assert.ok(M.treeNodes(t).some((n) => !n.req.length), t);
   // A saved state is cleaned: unknown nodes, bad ranks, bad numbers dropped.
   const c = M.clean({ pips: -3, own: ['tough1', 'nope', 'tough1'], played: { mage: 1, x: 1 }, threats: { hp: 9, hit: -1, x: 1 } });
-  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1', 'tough2'], played: { mage: true }, used: {}, threats: { hp: 3 }, ach: {}, tv: M.TV, paid: { tough1: 5, tough2: 0 }, fw: {}, kit: {}, split: true });   // v1.38.0 ach; v1.85.0 an old save: Tough II free
+  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1', 'tough2'], played: { mage: true }, used: {}, threats: { hp: 3 }, ach: {}, tv: M.TV, paid: { tough1: 5, tough2: 0 }, fw: {}, kit: {}, off: {}, split: true });   // v1.38.0 ach; v1.85.0 an old save: Tough II free; v1.88.2 off
 });
 
 test('v1.29.0 respec: every box back (all trees, or one); v1.85.0: 70% of the Pips', () => {
