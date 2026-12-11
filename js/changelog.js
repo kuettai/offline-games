@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.85.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.86.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.86.0', date: '2026-12-11', items: [
+      'Pip Climb: your weapon now grows with XP, not with bosses. A fight gives 1 XP, an elite or a boss 3. At 8 XP your weapon goes up a step, at 17 XP once more.',
+      'No boss door: every way up the map is open. Fight a lot for an early step, or take more camps, chests and events.',
+      'A small bar under your gear shows your XP and the next step. Quests now count XP too, with the same numbers.',
+      'New event choices: Bone Dice Game, Watch them play (+2 XP). Mossy Shrine, Kneel and train (+2 XP). Fallen Climber, Read their notes (your quest +2).',
+      'Long Sword: a thrown sword is back in 6 turns (was 4). Dual Swords- takes 1 or 2 (was 1 to 3).'
+    ] },
     { version: 'v1.85.0', date: '2026-12-11', items: [
       'Pip Climb: the hero trees have smaller steps. Each box does one small thing, and boxes cost more the further down they sit. Each class has one new pick.',
       'You keep all your power: if you owned a box that is now split, its new steps are yours for free.',

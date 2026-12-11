@@ -83,7 +83,7 @@
     // v1.63.0 Trail Gifts (dice.js D.GIFTS): floors 2 and 3 start with a pick of 3 gifts. Without it a run never sees one.
     { id: 'trail', tree: 'common', name: 'Trail Luck', cost: 25, req: [], fx: { gifts: 1 }, text: 'At the start of floors 2 and 3, pick 1 of 3 Trail Gifts. Each lasts the run.' },
     // v1.74.0: one Common box for every class (was a 10-Pip box in each class tree: M.OLD_WUP), behind Guard Up.
-    { id: 'honed', tree: 'common', name: 'Honed', cost: 50, req: ['guard'], fx: { wup: 1 }, text: 'Your starting weapon begins plain, not -: + after the floor 1 boss, ++ after floor 2.' },
+    { id: 'honed', tree: 'common', name: 'Honed', cost: 50, req: ['guard'], fx: { wup: 1 }, text: 'Your starting weapon begins plain, not -: + at 8 XP, ++ at 17 XP.' },
     // Foe dice: Clean Hands (v1.85.0: was one box of three effects).
     { id: 'clean', tree: 'common', name: 'Clean Hands', cost: 15, req: [], fx: { fdLow: 1 }, text: 'Foe dice come in 1 lower (1 at least).' },
     { id: 'clean2', tree: 'common', name: 'Curse Ward', cost: 20, req: ['clean'], fx: { fdStop: 1 }, text: 'The first curse die of each fight does not come.' },
@@ -256,7 +256,7 @@
     long: [
       // v1.32.1: Quick Return was tier 1 (every other turn a full dodge); now a pick, and its throw turn is a leap.
       ['Javelin', ['Heavy Tip I', { throw: 2 }, 'A throw deals 2 more (8, not 6).'],
-        ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 3 turns later, not 4. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
+        ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 5 turns later, not 6. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
         ['Long Throw', { throw: 4 }, 'A throw deals 4 more again.'],
         ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 2 less.'], ['Heavy Tip II', { throw: 2 }, 'A throw deals 2 more again (10).', '1']],
       ['Stance', ['Wide Stance I', { tot: 1 }, 'Deal + block add up to 1 more.'],

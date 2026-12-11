@@ -303,6 +303,15 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .legend span { display: inline-flex; gap: 4px; align-items: center; }
 .legend svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gearline { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+/* v1.86.0 XP bar by the weapon (map: over the gear chips; fight: over the gear) */
+.xpbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xpbar[hidden] { display: none; }
+.xpbar .xpw { display: inline-flex; align-items: center; gap: 4px; color: var(--fg); font-weight: 600; }
+.xpbar .xpw svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.xpbar .xpt { position: relative; flex: 1 1 60px; min-width: 60px; height: 6px; border: 1.5px solid var(--fg); border-radius: 2px; background: var(--card); overflow: hidden; }
+.xpbar .xpt b { position: absolute; inset: 0 auto 0 0; background: var(--pencil); }
+.xpbar .xpv b { color: var(--fg); }
+.xpbar.sm { margin: 4px 0 6px; font-size: .8rem; }
 .gearline svg, .chip svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Banner between double rules (as js/fx.js) */

@@ -186,7 +186,7 @@ test('v1.32.1 Long Sword: Heavy Tip, Quick Return (a pick: back in 3, a leap; v1
   s = at('long', [], [2]); put(s, 0); assert.equal(dealt(s), 2);
   s = at('long', path('long', 'a', 'y'), [1]); put(s, 0); assert.equal(s.fight.fweak, fx('long-a3', 'tweak'));
   s = at('long', [n('long', 'a1'), n('long', 'ax')], [1]); put(s, 0); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK + fx('long-ax', 'back'));
-  assert.equal(D.thrownLeft(s.fight, 0), 3);   // v1.65.0: back 4 without it, 3 with it
+  assert.equal(D.thrownLeft(s.fight, 0), 5);   // v1.86.0: back 6 without it, 5 with it (v1.65.0: 4 / 3)
 });
 
 test('v1.32.1 Quick Return is an exclusive pick: Long Throw shuts it ("Taken"), and a save cannot keep both', () => {

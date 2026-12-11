@@ -100,7 +100,8 @@
       ['Chest', 'Needs a key. Gives a pick.'],
       ['Camp', 'Sleep to heal ' + Math.round(D.CAMP_HEAL[0] * 100) + '% (level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%), or pay ' + D.UP_COST + ' gold to upgrade a card. No gold: train for +' + D.TRAIN_HP + ' max health.'],
       ['Event', 'A ? room: a short scene and 2 or 3 choices, no fight.'],
-      ['Boss', 'The top room. It lets you in after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3.']
+      ['Boss', 'The top room. Open any time (no door).'],
+      ['XP', 'Each battle won: a fight ' + D.XP.fight + ' XP, an elite ' + D.XP.elite + ', a boss ' + D.XP.boss + '. At ' + D.XP_AT.join(' and ') + ' XP your weapon goes up a step.']
     ].forEach(function (r) { b.rows.push({ key: 'b:' + r[0], name: r[0], lines: [r[1]] }); });
     b = group('basics', 'Pips and levels');
     b.rows.push({ key: 'b:Pips', name: 'Pips', lines: ['Every run, win or lose: ' + M.EARN.fight + ' a fight, ' + M.EARN.elite + ' an elite, ' + M.EARN.boss + ' a boss, ' + M.EARN.win + ' a run won. Higher levels give more. Spend them in the hero tree.'] });

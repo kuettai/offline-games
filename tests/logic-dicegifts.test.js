@@ -127,7 +127,7 @@ test('v1.63.0 the odd gifts: Flip Coin, Slow Bloom, Fog Path', () => {
   assert.equal(D.card(b.gear[0]).name, 'Sword');
   b.giftOffer = ['bloom']; D.takeGift(b, 0);
   assert.equal(D.card(b.gear[0]).name, 'Sword-', 'one step down');
-  b.at = D.mapOf(b).boss; b.cleared[1] = [0, 1, 2]; b.phase = 'map';
+  b.at = D.mapOf(b).boss; b.cleared[1] = [0, 1, 2]; b.phase = 'map'; b.xp = D.XP_AT[b.xpN] - D.XP.boss;   // v1.86.0: the boss's XP makes a step too
   b.phase = 'fight'; D.enter(Object.assign(b, { phase: 'map', at: D.prev(D.mapOf(b), D.mapOf(b).boss)[0] }), D.mapOf(b).boss);
   assert.equal(b.phase, 'fight');
   { b.fight.hp = 0; D.endTurn(b); assert.equal(D.card(b.gear[0]).name, 'Sword++', '- -> plain -> + -> ++'); assert.equal(b.bloom, 0); }

@@ -34,7 +34,7 @@ const { spawn, execFileSync } = require('child_process');
 // t: about how many seconds it takes (to balance the shards).
 const SECTIONS = [
   { id: 'start', t: 27, tags: ['menu', 'cover', 'practice', 'map', 'fight', 'motion', 'reward', 'run', 'share', 'daily', 'stats'] },
-  { id: 'bossdoor', t: 2, tags: ['map'] },
+  { id: 'xp', t: 8, w: 1, tags: ['map', 'xp', 'events', 'fight', 'reward', '320'] },   // v1.86.0 (was bossdoor)
   { id: 'mapextras', t: 9, tags: ['map', 'camp', 'chest', 'elite', 'reward'] },
   { id: 'howto', t: 2, tags: ['howto', 'practice'] },
   { id: 'levels', t: 5, tags: ['cover', 'levels', 'artifacts', 'stats', 'save'] },
@@ -587,24 +587,78 @@ async function worker() {
   check(s.code === today && s.daily && await page.isVisible('#daily-tag'), 'Daily starts ' + today + ' with the Daily tag');
 
   });
-  sec('bossdoor', async (SEC_W) => { await main('daily');
-  // ---- v1.19.2 the boss door: a way with too few fights is shut, the map says how many are left ----
-  {
-    // v1.40.0: a row 1 chest with two ways on, one of them with too few battles left (v1.47.0: door 3) (found on the seeded maps).
-    const { code, r1, dead } = await page.evaluate(() => { for (let i = 0; i < 9999; i++) { const m = Dice.floorMap(i, 1); for (const n of m.rows[1]) { const nx = Dice.next(m, n); if (m.types[n] === 'chest' && nx.length === 2 && nx.filter((x) => 1 + Dice.mostFrom(m, x) < Dice.GATE[0]).length === 1) return { code: 'R-' + String(i).padStart(5, '0'), r1: n, dead: nx.find((x) => 1 + Dice.mostFrom(m, x) < Dice.GATE[0]) }; } } return {}; });
-    await page.evaluate(() => { window.confirm = () => true; });
-    await page.click('#pause'); await page.click('#pz-cover');
-    await page.fill('#code-in', code); await page.click('#codeform button');
-    await page.waitForSelector('#map.on');
-    check((await page.textContent('#gate')) === 'Boss: win 3 more fights' && (await page.textContent('#map-msg')).includes('after 3 fights won'), 'map: the boss door wants 3 fights on floor 1 (v1.47.0): ' + await page.textContent('#gate'));
-    // The start fight won, then a chest (room r1): one fight to go, and room `dead` has none on its way up.
-    await setRun(`s.at = a; s.path[0] = [0, a]; s.cleared[0] = [0, a]; s.rooms = 2; s.foes = 1; s.fights = 1; s.gold = 10;`, r1);
-    check((await page.textContent('#gate')) === 'Boss: win 2 more fights', 'map: after the start fight, 2 more: ' + await page.textContent('#gate'));
-    check(await page.locator(`#fmap .node.shut[data-n="${dead}"]`).count() === 1 && await page.locator('#fmap .node.can').count() === 1 && (await page.getAttribute(`#fmap .node[data-n="${dead}"]`, 'aria-label')).includes('Too few fights'), 'map: a way with no fight left is shut, the other way is open');
-    await page.click(`#fmap .node[data-n="${dead}"]`, { force: true });
-    check((await page.textContent('#toast')).includes('Too few fights') && (await S()).at === r1, 'tapping a shut room says why and does not move');
-    await shot('dice-2-map-gate-light-390');
-    check(await page.evaluate((n) => { const s = window.__dice.get(); return Dice.enter(s, n); }, dead) === false, 'rules: entering a shut room is refused');
+  sec('xp', async (SEC_W) => {
+  // ---- v1.86.0 XP (no boss door): the bar by the weapon (map and fight), the line over the boss, every way open, '1 XP'
+  // on the rooms, +1 XP after a win, a ? XP line that makes the weapon + and asks for its path; 390 and 320 ----
+  const SHX = process.env.SHOTSXP || '';
+  if (SHX) fs.mkdirSync(SHX, { recursive: true });
+  for (const W of SEC_W) {
+    const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
+    const cx = await browser.newContext(opts), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name, el) => { if (!SHX) return; await p.waitForTimeout(450); const f = path.join(SHX, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f, fullPage: true }); };
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', 'D', f))(s, window.Dice); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(150); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const VS = () => p.evaluate(() => window.__dice.get());
+    const bar = (id) => p.evaluate((id) => {
+      const el = document.getElementById(id); if (!el || el.hidden) return null;
+      const r = el.getBoundingClientRect(), t = el.querySelector('.xpt').getBoundingClientRect(), f = el.querySelector('.xpt b').getBoundingClientRect();
+      const cut = [...el.children].some((k) => { const q = k.getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5 || k.scrollWidth > k.clientWidth + 1; });
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      return { txt: el.textContent, al: el.getAttribute('aria-label'), right: r.right, track: t.width, fill: f.width, cut, h: r.height, fs };
+    }, id);
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    let b = await bar('map-xp');
+    check(b && /^Sword-0 \/ 8 XP \u2192 Sword$/.test(b.txt) && b.al === 'Sword-: 0 of 8 XP. At 8 XP it becomes Sword.' && b.fill < 1, W + ' px v1.86.0 map: the XP bar by the weapon, 0 / 8 XP \u2192 Sword: ' + JSON.stringify(b));
+    check((await p.textContent('#gate')) === 'Sword at 8 more XP' && /Battles give XP: a fight 1, an elite or boss 3/.test(await p.textContent('#map-msg')), W + ' px v1.86.0 map: the line over the boss and the note: ' + await p.textContent('#gate'));
+    check(/, 1 XP/.test(await p.getAttribute('#fmap .node[data-n="0"]', 'aria-label')), W + ' px v1.86.0 the start fight says 1 XP');
+    // After the start fight: 5 XP, every next room open (no door; a key for the chests).
+    await vset(`s.at = 0; s.path[0] = [0]; s.cleared[0] = [0]; s.rooms = 1; s.foes = 1; s.fights = 1; s.xp = 5; s.keys = 1;`);
+    b = await bar('map-xp');
+    check(b && /5 \/ 8 XP/.test(b.txt) && Math.abs(b.fill / b.track - 5 / 8) < 0.08 && !b.cut && b.right <= W - 8 && b.h <= 48 && b.fs >= 12 && await sw() <= W, W + ' px v1.86.0 map: 5 / 8 fills 5/8 of the bar, fits, readable: ' + JSON.stringify(b));
+    check(await p.locator('#fmap .node.shut').count() === 0 && await p.locator('#fmap .node.can').count() >= 2, W + ' px v1.86.0 no boss door: no shut room');
+    check((await p.textContent('#gate')) === 'Sword at 3 more XP', W + ' px v1.86.0 the line over the boss counts down');
+    await shot('map-xp');
+    // Next to the boss with one battle won: the boss is open.
+    await vset(`const m = D.mapOf(s); s.at = m.rows[4][0]; s.path[0] = [0, s.at];`);
+    check(await p.locator('#fmap .node.boss.can').count() === 1, W + ' px v1.86.0 the boss is open with 1 battle won');
+    // A fight: the bar over the gear.
+    await vset(`const m = D.mapOf(s); s.at = 0; s.path[0] = [0]; D.enter(s, D.next(m, 0).find((n) => m.types[n] === 'fight'));`);
+    await p.waitForSelector('#fight.on');
+    b = await bar('me-xp');
+    check(b && /^Sword-5 \/ 8 XP \u2192 Sword$/.test(b.txt) && !b.cut && b.right <= W - 8 && b.fs >= 12 && await sw() <= W, W + ' px v1.86.0 fight: the XP bar over the gear, fits: ' + JSON.stringify(b));
+    await shot('fight-xp');
+    // Win it: +1 XP in the win line.
+    await vset(`Object.assign(s.fight, { hp: 1, block: 0, guard: 0, burn: 1 }); D.endTurn(s);`);
+    await p.waitForSelector('#pick.on');
+    check(/\+1 XP/.test(await p.textContent('#pk-banner')) && (await VS()).xp === 6, W + ' px v1.86.0 a fight won: +1 XP: ' + await p.textContent('#pk-banner'));
+    // A ? event: Watch them play gives 2 XP; at 8 the plain Sword goes + and asks for its path, then the map.
+    await vset(`s.phase = 'event'; s.offer = null; s.at = 5; s.ev = { id: 'bones', step: '' }; s.gear[0] = { id: 'sword', up: false }; s.xpN = 0; s.xp = 7;`);
+    await p.waitForSelector('#event.on');
+    const lines = await p.$$eval('#ev-lines .pick b', (x) => x.map((y) => y.textContent));
+    check(lines.join('|') === 'Roll a die|Watch them play|Walk on' && /\+2 XP/.test(await p.textContent('#ev-lines')), W + ' px v1.86.0 Bone Dice Game: Watch them play, +2 XP: ' + lines.join(', '));
+    await tapc('#ev-lines [data-ev="1"]'); await p.waitForSelector('#pick.on');
+    check(/Your weapon grows/.test(await p.textContent('#pk-banner')) && /Sword\+/.test(await p.textContent('#pk-banner')) && await p.locator('#picks .pick.path').count() === 2 && /\+\+ at 17 XP/.test(await p.textContent('#picks')), W + ' px v1.86.0 the ? step to + asks for the path (++ at 17 XP): ' + await p.textContent('#pk-banner'));
+    check(await sw() <= W, W + ' px v1.86.0 the path pick fits');
+    await shot('event-path');
+    await tapc('#picks .pick[data-i="0"]'); await tapc('#take'); await p.waitForSelector('#map.on');
+    const st = await VS();
+    check(st.phase === 'map' && st.gear[0].path === 'A' && st.xp === 9 && st.cleared[0].includes(5), W + ' px v1.86.0 the path taken: back on the map, the room done');
+    b = await bar('map-xp');
+    check(b && /9 \/ 17 XP \u2192 Sword\+\+$/.test(b.txt), W + ' px v1.86.0 map: 9 / 17 XP \u2192 Sword++: ' + (b && b.txt));
+    await shot('map-xp-plus');
+    // Mossy Shrine: 3 lines, Kneel and train last.
+    await vset(`s.phase = 'event'; s.ev = { id: 'shrine', step: '' };`);
+    await p.waitForSelector('#event.on');
+    check(await p.locator('#ev-lines .pick').count() === 3 && /Kneel and train/.test(await p.textContent('#ev-lines')), W + ' px v1.86.0 Mossy Shrine: Kneel and train');
+    // No step left: no bar, the line over the boss says Boss.
+    await vset(`s.phase = 'map'; s.ev = null; s.xpN = 2; s.gear[0].up = 2;`);
+    check(await bar('map-xp') === null && (await p.textContent('#gate')) === 'Boss', W + ' px v1.86.0 at ++: no bar');
+    await cx.close();
   }
   });
   sec('mapextras', async (SEC_W) => { await main('daily');
@@ -848,30 +902,35 @@ async function worker() {
     await shot('v125-longsword-preview-4-light-390');
     await page.click('#tray .die[data-d="1"]');
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 4', 'Long Sword (base) preview on a 1: the throw');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 6', 'Long Sword (base) preview on a 1: the throw');
     await shot('v125-longsword-preview-1-light-390');
     await page.click('#tray .die[data-d="0"]');
     await setRun(`s.gear[0].up = true;`);
     const hp0 = (await S()).hp;
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 4', 'Long Sword+ preview on a 1');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 6', 'Long Sword+ preview on a 1');
     await page.click('#gear .eq[data-c="0"]');
-    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('back in 4 turns') && (await S()).fight.hp === 34 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 4', 'Long Sword+ thrown: 6 damage, the card shows Thrown, Back in 4');
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#msg')).includes('back in 6 turns') && (await S()).fight.hp === 34 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 6', 'Long Sword+ thrown: 6 damage, the card shows Thrown, Back in 6 (v1.86.0)');
     await shot('dice-3-longsword-thrown-light-390');
     await page.click('#end');
     s = await S();
-    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 3', 'the dodge: no health lost; next turn the sword is Back in 3 (v1.66.0: back 4)');
-    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 3 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 5\u2212X'), 'the thrown card says back in 3 turns and its own text again');
+    check(s.hp === hp0 && (await page.textContent('#msg')).includes('dodge it all') && await page.locator('#gear .eq.thrown[data-c="0"]').count() === 1 && (await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 5', 'the dodge: no health lost; next turn the sword is Back in 5 (v1.86.0: back 6; v1.66.0: back 4)');
+    check((await page.getAttribute('#gear .eq[data-c="0"]', 'aria-label')).includes('thrown, back in 5 turns') && (await page.textContent('#gear .eq[data-c="0"] p')).includes('block 5\u2212X'), 'the thrown card says back in 5 turns and its own text again');
     await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#end');
-    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 2', 'the turn after: Back in 2');
+    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 4', 'the turn after: Back in 4');
+    await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
+    await page.click('#end');
+    await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
+    await page.click('#end');
+    check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 2', 'then: Back in 2');
     await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#end');
     check((await page.textContent('#gear .eq[data-c="0"] .tagline')) === 'Back in 1', 'then: Back in 1');
     await setRun(`s.hp = s.maxHp = 99; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#end');
     s = await S();
-    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 0 && !(s.fight.thrown[0] > s.fight.turn), 'four turns on: the Long Sword is back in hand');
+    check(await page.locator('#gear .eq.thrown[data-c="0"]').count() === 0 && !(s.fight.thrown[0] > s.fight.turn), 'six turns on: the Long Sword is back in hand');
     // Restart battle, then win on the Bone King: the restarts show on the result and in Stats per weapon.
     await page.click('#pause'); await page.click('#pz-fight');
     s = await S();
@@ -1321,7 +1380,7 @@ async function worker() {
     check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4, block 1', W + ' px Long Sword 4: Deal 4, block 1');
     await vshot('v125-longsword-preview-4');
     await tapc('#tray .die[data-d="0"]'); await tapc('#tray .die[data-d="1"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 4', W + ' px Long Sword 1: the throw');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Throw: 6, dodge all, back in 6', W + ' px Long Sword 1: the throw');
     await vshot('v125-longsword-preview-1');
     // v1.25.0 Fury: two Cave Bat hits past your block give Fury +2 by your health; the next attack uses it.
     await vplay('RS-12345');
@@ -1372,7 +1431,7 @@ async function worker() {
     }
     // The weapon goes + after the floor 1 boss: a short "Sword+ !" in the banner.
     await vplay('RS-48213');
-    await vset(`s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await vset(`s.xp = 5; s.xpN = 0; s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.dice[0] = { v: 4, on: -1 };`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
     const wu = await p.evaluate(() => ({ t: (document.getElementById('pk-wup') || {}).textContent || '', up: window.__dice.get().gear[0].up }));
@@ -1569,7 +1628,7 @@ async function worker() {
     await mshot('v126-mage-reward');
     // The floor 1 boss: the well goes + ("Oak Well+ !").
     await mplay('RMO-48213');
-    await mset(`s.fight.foe = 'toad'; s.at = Dice.mapOf(s).boss; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4; s.fight.elite = false;`);
+    await mset(`s.xp = 5; s.xpN = 0; s.fight.foe = 'toad'; s.at = Dice.mapOf(s).boss; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.mana = 4; s.fight.elite = false;`);
     await tapc('#gear .eq.spell[aria-label^="Arc"]');
     await p.waitForSelector('#pick.on');
     check((await p.textContent('#pk-wup')).startsWith('Oak Well+ !') && (await MS()).gear[0].up === true, W + ' px the floor 1 boss: Oak Well+ !');
@@ -1767,7 +1826,7 @@ async function worker() {
     await gshot('v128-guardian-reward');
     // The floor 1 boss: the weapon goes + ("Grudge Mace+ !").
     await gplay('RGM-48213');
-    await gset(`s.fight.foe = 'toad'; s.at = Dice.mapOf(s).boss; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.elite = false; s.fight.dice = [{ v: 5, on: -1 }];`);
+    await gset(`s.xp = 5; s.xpN = 0; s.fight.foe = 'toad'; s.at = Dice.mapOf(s).boss; s.path[0] = [8]; s.fight.hp = 1; s.fight.block = 0; s.fight.elite = false; s.fight.dice = [{ v: 5, on: -1 }];`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on');
     check((await p.textContent('#pk-wup')).startsWith('Grudge Mace+ !') && (await GS()).gear[0].up === true, W + ' px the floor 1 boss: Grudge Mace+ !');
@@ -2465,7 +2524,7 @@ async function worker() {
     await vset(`s.fight.turn += 1; s.fight.uses = {}; s.fight.dice.forEach((d) => { d.on = -1; });`);
     check(await p.locator(`#gear .eq.spent[data-c="${ec}"]`).count() === 0, W + ' px the turn after that: Dead Eight is back');
     // Weapon- to base: the floor 1 boss lifts Sword- to Sword.
-    await vset(`s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice[0] = { v: 4, on: -1 };`);
+    await vset(`s.xp = 5; s.xpN = 0; s.at = Dice.mapOf(s).boss; s.path = [[0, 2, 5, 7, 8]]; s.cleared = [[0, 2, 5]]; Dice.startFight(s, 'toad', 0, false, false); s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.traits = []; s.fight.dice[0] = { v: 4, on: -1 };`);
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="0"]');
     await p.waitForSelector('#pick.on', { timeout: 3000 }).catch(() => {});
     const wu = await p.evaluate(() => ({ t: (document.getElementById('pk-wup') || {}).textContent || '', dn: !!window.__dice.get().gear[0].dn, up: window.__dice.get().gear[0].up }));
@@ -2883,7 +2942,7 @@ async function worker() {
     // Pause: the quest list.
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     const pq = await p.$eval('#pz-quests', (e) => ({ vis: !e.hidden, t: e.textContent }));
-    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/9/.test(pq.t) && /Win 9 battles holding the Torch/.test(pq.t) && /breaks 2 of the foe\u2019s guard/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
+    check(pq.vis && /Kindle Steel/.test(pq.t) && /Quest 3\/9/.test(pq.t) && /Earn 9 XP holding the Torch/.test(pq.t) && /breaks 2 of the foe\u2019s guard/.test(pq.t), W + ' px v1.39.0 Pause lists the quest and its goal: ' + pq.t);
     await shot('v139-pause-quests', '#pz-quests');
     await tapc('#resume'); await p.waitForTimeout(200);
     // The last (12th) win: a toast, the Torch is gone, the weapon is Lit.
@@ -2957,9 +3016,9 @@ async function worker() {
   const SH143 = process.env.SHOTS143 || '';
   if (SH143) fs.mkdirSync(SH143, { recursive: true });
   const QS = [
-    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 14, goal: /Win 14 battles holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
-    { code: 'RMO-48213', id: 'kept', item: 'ward', name: 'Kept Ward', n: 8, goal: /Win 8 battles holding the Ward/, done: /Quest done: the Ward is used up; Kept Ward/ },
-    { code: 'RGT-48213', id: 'pride', item: 'taunt', name: 'Sore Pride', n: 12, goal: /Win 12 battles holding the Taunt/, done: /Quest done: the Taunt is used up; Sore Pride/ }];
+    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 14, goal: /Earn 14 XP holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
+    { code: 'RMO-48213', id: 'kept', item: 'ward', name: 'Kept Ward', n: 8, goal: /Earn 8 XP holding the Ward/, done: /Quest done: the Ward is used up; Kept Ward/ },
+    { code: 'RGT-48213', id: 'pride', item: 'taunt', name: 'Sore Pride', n: 12, goal: /Earn 12 XP holding the Taunt/, done: /Quest done: the Taunt is used up; Sore Pride/ }];
   for (const W of SEC_W) {
     const opts = { viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 };
     const cx = await browser.newContext(opts), p = await cx.newPage();
@@ -3056,7 +3115,7 @@ async function worker() {
       await p.fill('#code-in', q.code); await p.click('#codeform button'); await p.waitForSelector('#map.on');
       await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
       // The floor 2 boss with the weapon at base: the win makes it + and asks for a path.
-      await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.floor = 2; s.cleared = [[], [], []]; s.path = [[], [], []]; s.at = Dice.mapOf(s).boss; s.path[1] = [s.at]; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+      await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.xp = 5; s.xpN = 0; s.floor = 2; s.cleared = [[], [], []]; s.path = [[], [], []]; s.at = Dice.mapOf(s).boss; s.path[1] = [s.at]; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
       await tapc('#end'); await p.waitForSelector('#pick.on');
       const pk = await p.evaluate(() => ({ h: document.getElementById('pk-h').textContent, cards: [...document.querySelectorAll('#picks .pick.path')].map((b) => ({ n: b.querySelector('b').textContent, k: b.querySelector('.kind').textContent, top: b.getBoundingClientRect().top, w: b.getBoundingClientRect().width, r: b.getBoundingClientRect().right })), pass: document.getElementById('pass').hidden, take: document.getElementById('take').textContent }));
       check(pk.h === 'Pick a path' && pk.cards.length === 2 && pk.cards[0].n === q.a && pk.cards[1].n === q.b, W + ' px v1.56.0 ' + q.w + ': a pick of two paths: ' + JSON.stringify(pk.cards.map((c) => c.n)));
@@ -3065,13 +3124,13 @@ async function worker() {
       check(pk.pass && /Pick a path/.test(pk.take), W + ' px v1.56.0 no Take nothing on the path pick; Take waits: ' + pk.take);
       check(await sw() <= W, W + ' px v1.56.0 the path pick fits');
       const pp = await ppOf(p);
-      check(pp.length === 2 && pp.every((c, i) => c.lab === '++ after floor 3:' && c.txt === c.lab + ' ' + q.pp[i] && c.al.endsWith(c.txt) && c.r <= W && !c.cut && c.below), W + ' px v1.72.0 ' + q.w + ': each path card shows its ++ under the +, nothing cut: ' + JSON.stringify(pp.map((c) => c.txt)));
+      check(pp.length === 2 && pp.every((c, i) => c.lab === '++ at 17 XP:' && c.txt === c.lab + ' ' + q.pp[i] && c.al.endsWith(c.txt) && c.r <= W && !c.cut && c.below), W + ' px v1.72.0 ' + q.w + ': each path card shows its ++ under the +, nothing cut: ' + JSON.stringify(pp.map((c) => c.txt)));
       await shot('v156-' + q.code.slice(1, 3) + '-pick');
       if (q === PS[0]) {
         for (const x of PP) {
           await vset(`s.gear[0].id = '${x.id}'; s.weapon = '${x.id}';`);
           const xp = await ppOf(p);
-          check(xp.length === 2 && xp.every((c, i) => c.lab === '++ after floor 3:' && c.txt.includes(x.pp[i]) && c.r <= W && !c.cut && c.below) && await sw() <= W, W + ' px v1.72.0 ' + x.id + ': both path cards show their ++, nothing cut: ' + JSON.stringify(xp.map((c) => c.txt)));
+          check(xp.length === 2 && xp.every((c, i) => c.lab === '++ at 17 XP:' && c.txt.includes(x.pp[i]) && c.r <= W && !c.cut && c.below) && await sw() <= W, W + ' px v1.72.0 ' + x.id + ': both path cards show their ++, nothing cut: ' + JSON.stringify(xp.map((c) => c.txt)));
         }
         await vset(`s.gear[0].id = 'sword'; s.weapon = 'sword';`);
       }
@@ -3306,7 +3365,7 @@ async function worker() {
     // Pause: the quest done; How to play: the Kindle Steel row.
     await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     const pq = await p.textContent('#pz-quests');
-    check(/Kindle Steel/.test(pq) && /Quest done/.test(pq) && /Win 9 battles/.test(pq) && /breaks 2 of the foe\u2019s guard/.test(pq), W + ' px v1.42.0 Pause: Kindle Steel done, 9 wins (v1.66.0), breaks 2 guard: ' + pq);
+    check(/Kindle Steel/.test(pq) && /Quest done/.test(pq) && /Earn 9 XP/.test(pq) && /breaks 2 of the foe\u2019s guard/.test(pq), W + ' px v1.42.0 Pause: Kindle Steel done, 9 wins (v1.66.0), breaks 2 guard: ' + pq);
     await tapc('#resume'); await p.waitForTimeout(200);
     const row = await p.$$eval('table[aria-label="Quests"] tr', (r) => r.map((e) => e.textContent).find((t) => /Kindle Steel/.test(t)) || '');
     check(/9 wins/.test(row) && /breaks 2 of the foe\u2019s guard/.test(row) && !/Burn 1/.test(row), W + ' px v1.42.0 How to play: the Kindle Steel row: ' + row);
@@ -3443,7 +3502,7 @@ async function worker() {
     await p.waitForSelector('#event.on');
     check((await p.textContent('#ev-h')) === 'Blue Toadstools' && await p.locator('#ev-lines .pick').count() === 2, W + ' px v1.64.0 walking in: the map\u2019s event (Blue Toadstools)');
     await vset(`s.ev = { id: 'shrine', step: '' };`); await p.waitForSelector('#event.on');
-    check((await p.textContent('#ev-h')) === 'Mossy Shrine' && /moss/.test(await p.textContent('#ev-scene')) && await p.locator('#ev-lines .pick').count() === 2, W + ' px v1.47.0 the event: name, scene, 2 choices');
+    check((await p.textContent('#ev-h')) === 'Mossy Shrine' && /moss/.test(await p.textContent('#ev-scene')) && await p.locator('#ev-lines .pick').count() === 3, W + ' px v1.47.0 the event: name, scene, 3 choices (v1.86.0 Kneel and train)');
     check(await sw() <= W, W + ' px v1.47.0 the event fits');
     await shot('v147-event', '#event');
     // Swap: the cards (never the weapon), then Back, then a card.
@@ -3455,7 +3514,7 @@ async function worker() {
     await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#event.on');
     check((await VS()).ev.step === 'swap' && await p.locator('#ev-lines .pick').count() === names.length, W + ' px v1.47.0 reload keeps the card step');
     await tapc('#ev-lines [data-ev="' + (names.length - 1) + '"]'); await p.waitForTimeout(200);
-    check(await p.locator('#ev-lines .pick').count() === 2, W + ' px v1.47.0 Back goes to the choices');
+    check(await p.locator('#ev-lines .pick').count() === 3, W + ' px v1.47.0 Back goes to the choices');
     await tapc('#ev-lines [data-ev="0"]'); await tapc('#ev-lines [data-ev="0"]'); await p.waitForSelector('#map.on');
     const st = await VS();
     check(st.phase === 'map' && st.cleared[0].includes(5) && st.gear.filter((g) => g.up === true).length >= 1 && /moss takes/.test(await p.textContent('#toast')), W + ' px v1.47.0 the swap: back on the map, a + card, the words: ' + await p.textContent('#toast'));
@@ -3867,11 +3926,11 @@ async function worker() {
     await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
     await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
     // 7. The floor 1 boss beaten with Short text on: the path pick's texts wrap, nothing cut.
-    await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.at = Dice.mapOf(s).boss; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+    await vset(`delete s.gear[0].dn; s.gear[0].up = false; s.xp = 5; s.xpN = 0; s.at = Dice.mapOf(s).boss; Dice.startFight(s, 'toad', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
     await tapc('#end'); await p.waitForSelector('#pick.on'); await p.waitForTimeout(200);
     const pc = await p.$$eval('#picks .pick.path', (a) => a.map((b) => { const r = b.getBoundingClientRect(), ts = [...b.querySelectorAll(':scope > span > span')]; return { r: Math.round(r.right), n: ts.length, cut: ts.some((t) => t.scrollWidth > t.clientWidth + 1), ws: ts.every((t) => getComputedStyle(t).whiteSpace === 'normal'), full: ts.every((t) => /\.$/.test(t.textContent)), pp: (b.querySelector('.pp') || {}).textContent }; }));
     check(pc.length === 2 && pc.every((c) => c.r <= W && c.n === 2 && !c.cut && c.ws && c.full), W + ' px v1.69.0 Short text on: both path cards fit and their text (+ and ++) wraps in full: ' + JSON.stringify(pc));
-    check(pc.length === 2 && pc[0].pp === '++ after floor 2: A 2nd die a turn: deal it too.' && pc[1].pp === '++ after floor 2: A 6 deals 4 more.', W + ' px v1.72.0 Short text on: the floor 1 boss path pick shows each ++ in full: ' + JSON.stringify(pc.map((c) => c.pp)));
+    check(pc.length === 2 && pc[0].pp === '++ at 17 XP: A 2nd die a turn: deal it too.' && pc[1].pp === '++ at 17 XP: A 6 deals 4 more.', W + ' px v1.72.0 Short text on: the floor 1 boss path pick shows each ++ in full: ' + JSON.stringify(pc.map((c) => c.pp)));
     check(await sw() <= W, W + ' px v1.69.0 the path pick with Short text fits');
     await shot('uifix-path-short');
     // 4. The notch screen: an elite won, Notch a card, a notch picked: each card's name across the card, text under it.

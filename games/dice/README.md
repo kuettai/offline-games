@@ -26,10 +26,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Rooms: fight (the start room is always one), elite (a red skull, one a floor
   in rows 2-4), chest (needs a key; pick 1 of 3), camp (sleep: heal 40% of max (v1.35.0; v1.31.0 35%; level 2+ 20%; `D.CAMP_HEAL`)
   health, OR pay 20 gold to upgrade one of two cards; with under 20 gold or no card left to
-  upgrade, Train: +3 max health), event (v1.47.0, below), boss. **Boss door** (v1.19.2): the boss lets you in after
-  3 battles won on floor 1, 4 on floors 2-3 (v1.47.0; was 2 / 3 / 3; start fight and elites count, events do not;
-  `D.GATE`); a next room whose way up has too few battles is shut, and a locked chest is shut while another
-  way is open (map layout unchanged, so codes make the same rooms). Each middle row has a
+  upgrade, Train: +3 max health), event (v1.47.0, below), boss. **Boss door** (v1.19.2 to v1.84): gone since v1.86.0
+  (`D.GATE` all 0; was 3 / 4 / 4): every way up is open, only a locked chest is shut while another way is open (map
+  layout unchanged, so codes make the same rooms). **XP** (v1.86.0) is the reason to fight now: see Weapon steps by XP. Each middle row has a
   battle, row 1 has no camp or event, rows 2-3 one camp at most, row 4 a camp.
   **Event rooms** (v1.47.0, a "?" icon): floor 1 has 1, floors 2-3 have 1 or 2, in rows 2-4, never two linked, one
   seeded order a run so no event comes twice (`D.eventRooms`, stream 17: the room types, fights and rewards stay).
@@ -84,7 +83,22 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   a pre-v1.26 save's `true` stays gone for the fight); Fire Sword (even: burn half the die; +: any die, burn half +1; ++ half +2;
   the sword lifts burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top; v1.26.0: what would go past the cap is a hit at once
   through `hitFoe`, event `dmg` with `spill`).
-- **Locked weapon + boss upgrades** (v1.25.0, both classes): `D.locked(s, 0)` = `s.gear[0]` is `s.weapon`. It stays first in
+- **Weapon steps by XP** (v1.86.0, design `offline-apps-design/research-xp`, option A; the user's pick): each battle
+  won gives XP (`D.XP`: fight 1, elite 3, boss 3; the start fight and the Toll guard too; not the practice fight).
+  At `D.XP_AT` 8 and 17 XP the locked weapon goes one step (`D.xpAdd`, `D.wupStep`: '-' -> base -> +; Honed: base -> +
+  -> ++). `s.xp`, `s.xpN` (marks passed). A boss gives no step by itself (Slow Bloom still lifts 2 at the floor 2
+  boss). A step to + on a path weapon asks for the path (phase `path`) right after that battle, or after a ? room
+  (`s.pathTo` 'map'; after the last boss 'stair'). Quests count XP, not battles, with the same numbers (Torch 9,
+  Ember Fan 8, Knotted Arrow 14, Kept Ward 8, Sore Pride 12, Ripe Grove 10; `questEvent` e.n); Full Deck still counts
+  hands. Three ? lines trade for it: Bone Dice Game **Watch them play** (+2 XP, `D.XP_EV`, instead of the roll),
+  Mossy Shrine **Kneel and train** (+2 XP instead of the swap or heal; the Magician too), Fallen Climber **Read their
+  notes** (your open XP quests +2, `D.XP_QUEST`, not XP). UI: `#map-xp` (map, over the gear chips) and `#me-xp` (fight,
+  over the gear): weapon, a thin bar, `5 / 8 XP -> Sword+`; gone once no step is left. The line over the boss says
+  `Sword+ at 3 more XP`; room labels and Go say `1 XP` / `3 XP`; the win line `+1 XP`. Old saves (`D.xpFix` on
+  `D.restore`): XP = battles won, marks passed = bosses beaten (those steps were paid), so a step owed comes with the
+  next XP. Bot (`pickRoom`): with a step still to come a fight ranks 0.4 better and an elite (when strong) 0.3
+  (`XP_BOT`); `pickEvent` takes the XP lines when a step is near.
+- **Locked weapon + boss upgrades** (v1.25.0, both classes; v1.86.0: by XP, above): `D.locked(s, 0)` = `s.gear[0]` is `s.weapon`. It stays first in
   `D.gearOrder`, `D.moveGear` refuses to move it or put a card above it, `D.take` refuses to drop it. `winFight` on the floor 1
   boss sets it + (`up: true`), on the floor 2 boss ++ (`up: 2`, `D.upLv`, the card's `up2` on top of `up`; `s.won.wup` drives the
   "Sword+ !" line). Camps never offer it: `restOffer` keeps it in the seeded draw (as v1.24 had it before you upgraded it) and
@@ -449,6 +463,15 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   trait +1 on every foe (2 pts), v1.41.0 crown (Bitter Crown: a boss's statuses get past your charms, 1 pt); 21 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec gives back `M.REFUND` (70%, v1.85.0; was free) of `st.paid` (`M.respec`, `M.refund`).
+- **v1.86.0 weapon steps by XP** (design offline-apps-design/research-xp, option A; the user's pick): see Weapon steps by
+  XP above. No boss door; quests count XP; 3 new ? lines; the XP bar (map, fight). Tune (weapon-only numbers): Long Sword
+  throw back in 6 turns (`D.THROW_BACK`, was 4; Quick Return 5), Dual Swords- takes 1-2 (was 1-3). Bot: XP route weights
+  (`XP_BOT`), the XP event lines, a fight past 150 turns is resigned (`STALL`; an all-block deck against a Hungry foe).
+  Sims (200 codes, jobs 2, legal tree; v1.85.0 -> v1.86.0): empty L3 mean 1.8 -> 1.8, empty L5 0.2 -> 0.2 (Mage 1 -> 1,
+  a known miss), full L5 + all threats mean 2.7 -> 3.3 (Mage 8.5 -> 8, Druid 7 -> 10.5; Warrior, Archer, Guardian,
+  Magician 0-0.5 both: a known miss), one-path full L3 path A 93.5-100 -> 90.5-100, path B 70.5-100 -> 82.5-100.
+  500 codes empty L3: Long Sword 8.4 -> 4.0, Dual Swords 4.6 -> 3.6, Grudge Mace 5.0 -> 7.4 (left: its - barely
+  matters; tried need 4-6 and -1 a hit: no change). Long Sword full L3 one path 94 / 89 -> 82 / 78.5.
 - **v1.85.0 split trees, shop, first win** (design offline-apps-design/research-tree, user answers 2026-12-11): every box is one
   small step (`row` in its branch, costs rise by `M.ROW_COST` [5, 10, 15, 20, 25, 30]; Common 22 boxes, 575 Pips; a class 16-20
   boxes; weapon branches with a number that splits get a 2nd tier 1 box: `M.WT_COST` [15, 25, 40, 65], else `M.WT_COST4`
@@ -720,7 +743,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
     Path, Green Pocket (Slice & Dice) dropped. Shipped names: no game clash found.
 - **v1.66.0** balance tune (REPORT-v1.66.0.md). Bot: `value()` counts a level 5 boss knocked down once (`f.phase2`,
   +60) for every class (was the Mage and the Druid only; the others left L5 bosses at 1 health and stalled). Game:
-  Torch quest `D.KINDLE_WINS` 9; `D.THROW_BACK` 4 (Quick Return `back` -1: 3); Long Toss `pthrow` 3 / ++ 1 (9 / 10,
+  Torch quest `D.KINDLE_WINS` 9; `D.THROW_BACK` 4 (v1.86.0: 6; Quick Return `back` -1: 3, now 5); Long Toss `pthrow` 3 / ++ 1 (9 / 10,
   no Weak; issue #14); Old Wounds `gbig` 3 (a foe hit of `D.GBIG_AT` 12+ gives 3 more Grudge); Owl transform: `f.uses`
   cleared, Weak, Clumsy, Frozen, Mute and Hex off; Rage Guard `furyBlk` 1; Wide Grip: a 5 or 6, the 2nd hit -1; Hit and
   Run `blk1` 1; Thick Coat `coatAura` 2, Ember Coat `coatCost` 2; Chain Arc from Shock `D.CHAIN_AT` 5; Spiked Shield

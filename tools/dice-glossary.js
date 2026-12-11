@@ -252,7 +252,7 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
   '<h3>Fixed numbers</h3>' + table(['What', 'Rule'], [
     ['Elite', 'Health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT + '; level 4+: hits +' + D.L4_ELITE_HIT + ' more (+' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ') and one more elite a floor'],
     ['Boss, level 5', 'Gets up once more with ' + D.PHASE2.hp * 4 + '/4 of its health; its hits +' + D.PHASE2.rage],
-    ['Boss door', 'Opens after ' + D.GATE.join(' / ') + ' battles won on floors 1 / 2 / 3 (the start fight and elites count; events do not)'],
+    ['XP', 'Battles won give XP (fight ' + D.XP.fight + ', elite ' + D.XP.elite + ', boss ' + D.XP.boss + '); at ' + D.XP_AT.join(' and ') + ' XP the weapon goes up a step. No boss door (v1.86.0)'],
     ['Reward picks, level 3+', 'The first ' + D.REWARD_PICKS + ' of the 3 the code makes (fights, elites, chests, bosses; camps keep theirs)'],
     ['Camp heal', Math.round(D.CAMP_HEAL[0] * 100) + '% of max health; level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%'],
     // v1.35.0 (issue #3) healing

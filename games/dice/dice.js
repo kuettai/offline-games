@@ -28,7 +28,14 @@
   D.FAN_HIT = 1;          // v1.39.0 Ember Fan (Fire Sword kit): each die deals this through block (+: a 5-6 deals 2)
   D.MASTERY = 1;          // v1.39.0 Bellows Mastery (quest artifact): a burn-adding attack deals this more on each hit
   D.LIT_BREAK = 2;        // v1.42.0 quest Kindle Steel: each use of a Lit weapon first breaks this much of the foe's block (was Burn 1)
-  D.KINDLE_WINS = 9;      // v1.42.0 the Torch quest's battles (D.QUESTS[0].on.count); v1.48.0: 9 (was 12), the user's number
+  D.KINDLE_WINS = 9;      // v1.42.0 the Torch quest's battles (D.QUESTS[0].on.count); v1.48.0: 9 (was 12), the user's number; v1.86.0: XP
+  // v1.86.0 XP (design offline-apps-design/research-xp, option A): each battle won gives XP; the weapon goes one step up
+  // ('-' -> base -> + -> ++) at each mark in XP_AT. No boss door (D.GATE all 0). Quests count XP (the same numbers).
+  // XP_EV: a ? event line that gives XP; XP_QUEST: one that moves your open quests on (D.questEvent).
+  D.XP = { fight: 1, elite: 3, boss: 3 };
+  D.XP_AT = [8, 17];
+  D.XP_EV = 2;
+  D.XP_QUEST = 2;
   D.WEDGE = 1;            // v1.41.0 Oak Wedge: foe guard this much less
   D.SHELL = 3;            // v1.41.0 Snail Shell: block kept for your next turn, at most
   D.DUAL_BLK = 1;         // v1.39.0 (#10): Dual Swords+ block on a 1-3 (was 2; the Heavy Hilt curse is gone)
@@ -58,7 +65,7 @@
   // burn ticks at the end of a turn it drops by D.BURN_FADE (D.endTurn); a thrown Long Sword is back
   // D.THROW_BACK turns later (thrown on turn t: usable again on turn t + 3).
   D.BURN_FADE = 1;
-  D.THROW_BACK = 4;   // v1.48.0: 4 (was 3; empty-tree L3 with the Torch quest at 9); Quick Return -2 keeps the full tree at 2
+  D.THROW_BACK = 6;   // v1.86.0: 6 (XP made empty-tree L3 11%; 200 codes 3.5%, full L3 one path 94/89 -> 82/78.5). v1.48.0: 4 (was 3; empty-tree L3 with the Torch quest at 9); Quick Return -2 keeps the full tree at 2
   // v1.32.1 Quick Return (Long Sword tree): a throw turn is a leap, not a dodge: each foe hit still deals this share
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
@@ -74,7 +81,7 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   // v1.43.0 class quests (D.QUESTS): the battles each needs, and their rewards (D.WMODS knotted, kept, pride).
-  D.CQ_WINS = { knotted: 14, kept: 8, pride: 12, ripe: 10 };
+  D.CQ_WINS = { knotted: 14, kept: 8, pride: 12, ripe: 10 };   // v1.86.0: XP, not battles
   // v1.58.0 Druid (round 3 design, offline-apps-design/shapeshifter/round3.md). The Grove: up to GROVE_DICE dice a turn,
   // pips add up; at GROVE_NEED (Feral Oath: + P grove) you transform. Then it rests GROVE_REST turns (tree: less) and
   // opens empty. SEED_ADD: the Seed's pips (not on turn 1). ACORN_KEEP: Pocket Acorn's pips carried to the next fight.
@@ -168,7 +175,7 @@
   D.WEAPONS = [
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
     { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs on each hit.' },
-    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 4 turns later.' },
+    { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 6 turns later.' },
     { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, kit: ['shield', 'cleaver', 'fan'], rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
   ];
   D.WEAPONS.forEach(function (w) { w.cls = 'warrior'; });
@@ -359,11 +366,11 @@
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
     // v1.25.0: the starting weapon is locked in slot 1 and goes + after the floor 1 boss, ++ after the
     // floor 2 boss (up2: the ++'s changes, on top of up). Camps never offer it.
-    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', dn: { need: [1, 3] },  up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 1' }, up2: { need: [1, 5] } },
+    dual:     { name: 'Dual Swords', icon: 'dual', kind: 'atk', need: [1, 4], text: 'Hit {v} twice', dn: { need: [1, 2] },  up: { types: ['atk', 'def'], text: 'Hit {v} twice. A 1\u20133 also blocks 1' }, up2: { need: [1, 5] } },
     // v1.25.0 Long Sword: the die and the block add up to tot (5; +: 6; ++: 7). A 1 is thrown instead (no block).
-    // v1.26.0 tuning: the thrown sword is back 3 turns later (D.THROW_BACK; v1.65.0: 4).
-    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns', dn: { need: [1, 4], tot: 4, text: 'Deal {v}, block 4\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, 
-      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' } },
+    // v1.26.0 tuning: the thrown sword is back 3 turns later (D.THROW_BACK; v1.65.0: 4; v1.86.0: 6, empty L3 with XP 11 -> 3.5).
+    long:     { name: 'Long Sword', icon: 'long', kind: 'atk', types: ['atk', 'def'], need: [1, 5], tot: 5, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns', dn: { need: [1, 4], tot: 4, text: 'Deal {v}, block 4\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' }, 
+      up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' } },
     fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v}; past 5, hits instead', dn: { need: 'even4' },  up: { need: [1, 6], text: 'Burn half of {v} +1; past 5, hits instead' }, up2: { text: 'Burn half of {v} +2; past 5, hits instead' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
     short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}, three times a turn' }, up2: { add: 1, text: 'Deal {v}+1, three times a turn' } },
@@ -527,8 +534,8 @@
     dual: { A: { name: 'Keen Pair', up: { fx: { keen: 2 }, text: 'Hit {v} twice. A 1 or 2: the 2nd hit +1' }, up2: { fx: { add: 1 }, text: 'Hit {v}+1, then {v}. A 1 or 2: the 2nd hit +1' } },
             B: { name: 'Low Guard', up: { types: ['atk', 'def'], fx: { dlowAt: 3, dlowBlk: 2 }, text: 'Hit {v} twice. A 1\u20133 also blocks 2' }, up2: { fx: { dlowBlk: 1 }, text: 'Hit {v} twice. A 1\u20133 also blocks 3' } } },
     // v1.61.0 (issue #14): Long Toss throws harder (was: foe Weak 1, which the throw's dodge made useless).
-    long: { A: { name: 'Long Toss', up: { fx: { pthrow: 3 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 9, dodge all hits, back in 4 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 10, dodge all hits, back in 4 turns' } },
-            B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 4 turns' } } },
+    long: { A: { name: 'Long Toss', up: { fx: { pthrow: 3 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 9, dodge all hits, back in 6 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 10, dodge all hits, back in 6 turns' } },
+            B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' } } },
     // v1.69.0: Wide Flame's + is the need (any die, not even only), so its text says so (it read like the base card).
     fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Any die, burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Any die, burn half of {v}, round up; past 5, hits instead' } },
             B: { name: 'Singe Cut', up: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 1; past 5, hits instead' }, up2: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 2; past 5, hits instead' } } },
@@ -752,7 +759,7 @@
     return c.lines ? c.lines.map(function (t) { return t.replace(/\{v\}/g, 'X'); }) : null;
   };
   // v1.33.0: what a weapon's '-' takes away, in words (How to play, the glossary).
-  D.MINUS = { bear: 'Boosts +2, not +5 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20133, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
+  D.MINUS = { bear: 'Boosts +2, not +5 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20132, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
     short: 'Takes 1\u20133, not 1\u20134.', longbow: 'Up to 2 dice a shot, not 3.', cross: 'Takes 5+, not 4+.', acid: 'Deals half, round down.',
     oak: 'No +1 mana a die.', firestaff: 'Fire Coat burns no more.', rune: 'Chill up to 3, not 4.', storm: 'Only Jolt costs 1 less (not Arc).',
     tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die (no +1).', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.', hands: 'Zone B hits 1 less.' };
@@ -1596,7 +1603,7 @@
       pearl: 0,   // v1.26.0 Mana Pearl: mana carried to the next fight
       scar: 0,    // v1.28.0 Old Scar: Grudge carried to the next fight
       gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
-      rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]],
+      rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]], xp: 0, xpN: 0,   // v1.86.0 XP, the XP_AT marks passed
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0,
       quests: {}, wmod: [],   // v1.39.0 quests (D.QUESTS) and weapon mods (D.WMODS)
       gifts: [],   // v1.63.0 Trail Gifts (D.GIFTS), in the order taken
@@ -1660,13 +1667,45 @@
     if (g.up === true && (CARDS[g.id].up2 || CARDS[g.id].paths)) { g.up = 2; return true; }   // v1.56.0: a path weapon has ++
     return false;
   };
+  // v1.86.0 XP: add n; each XP_AT mark passed is one step for the locked weapon. Returns null, or what moved
+  // { from, to, id, g, pick } (pick: base -> + on a path weapon, so a path pick comes next). An old save (no s.xp)
+  // starts with XP = its battles won and the marks its bosses already paid (D.xpFix).
+  D.xpFix = function (s) {
+    if (typeof s.xp !== 'number' || !(s.xp >= 0)) s.xp = (s.fights || 0) + (s.elites || 0) + (s.bosses || 0);
+    if (!(s.xpN === (s.xpN | 0) && s.xpN >= 0 && s.xpN <= D.XP_AT.length)) s.xpN = Math.min(D.XP_AT.length, s.bosses || 0);
+  };
+  D.xpAdd = function (s, n) {
+    D.xpFix(s);
+    s.xp += n || 0;
+    var g = D.locked(s, 0) ? s.gear[0] : null, from = g ? cardOf(g).name : '', moved = false;
+    while (s.xpN < D.XP_AT.length && s.xp >= D.XP_AT[s.xpN]) { s.xpN++; if (g && D.wupStep(g)) moved = true; }
+    return moved ? D.xpMoved(s, from) : null;
+  };
+  D.xpMoved = function (s, from) {
+    var g = s.gear[0], o = { from: from, to: cardOf(g).name, id: g.id, g: { id: g.id, up: g.up, dn: !!g.dn }, pick: g.up === true && !!CARDS[g.id].paths && !g.path };
+    if (g.path) { o.path = g.path; o.pathName = CARDS[g.id].paths[g.path].name; o.g.path = g.path; }
+    return o;
+  };
+  // The next XP step: null (no locked weapon, or no step left), else { at, xp, left, to: the weapon's name then }.
+  D.xpNext = function (s) {
+    if (!s || s.tut || !D.locked(s, 0)) return null;
+    D.xpFix(s);
+    var g = s.gear[0], c = { id: g.id, up: g.up, dn: g.dn, path: g.path };
+    if (s.xpN >= D.XP_AT.length || !D.wupStep(c)) return null;
+    var at = D.XP_AT[s.xpN];
+    return { at: at, xp: s.xp, left: Math.max(0, at - s.xp), to: cardOf(c).name, prev: s.xpN ? D.XP_AT[s.xpN - 1] : 0 };
+  };
   // v1.56.0 the path pick (phase 'path', after the boss that made the weapon +): k 'A' or 'B'. Then the reward.
+  // v1.86.0: the step can come from any battle's XP, or a ? event's (s.pathTo 'map': back to the map, not a reward).
   D.pickPath = function (s, k) {
     if (!s || s.phase !== 'path' || (k !== 'A' && k !== 'B')) return false;
     var g = s.gear[0];
     g.path = k;
-    if (s.won && s.won.wup) { s.won.wup.to = cardOf(g).name; s.won.wup.path = k; s.won.wup.pathName = CARDS[g.id].paths[k].name; s.won.wup.g.path = k; }
-    s.phase = 'reward';
+    var w = s.pathTo ? s.xpUp : s.won && s.won.wup;
+    if (w) { w.to = cardOf(g).name; w.path = k; w.pathName = CARDS[g.id].paths[k].name; w.g.path = k; }
+    s.phase = s.pathTo || 'reward';
+    if (s.pathTo === 'stair') s.phase = 'stair';
+    delete s.pathTo;
     return true;
   };
   // The two path cards to pick from (phase 'path'): [{ k, name, text, card }].
@@ -1712,7 +1751,7 @@
   // elites; the start fight counts). Rooms that would leave too few battles before the
   // boss are shut, and a locked chest is shut while another way is open. The map itself
   // is unchanged (codes make the same rooms); only which next room you may take.
-  D.GATE = [3, 4, 4, 0];   // v1.47.0 (6 rows): was 2, 3, 3
+  D.GATE = [0, 0, 0, 0];   // v1.47.0 (6 rows): was 2, 3, 3; v1.86.0 XP: no boss door (was 3, 4, 4)
   function isBattle(t) { return t === 'fight' || t === 'elite'; }
   // Most battles on a way up from room n (n counted, the boss not).
   function mostFrom(m, n) {
@@ -1793,12 +1832,23 @@
   function plain(g) { return !CARDS[g.id].quest; }
   function classPool(s) { return (s.cls === 'magician' ? [] : s.cls === 'archer' ? D.APOOL : s.cls === 'mage' ? D.MPOOL : s.cls === 'guardian' ? D.GPOOL : s.cls === 'druid' ? D.DPOOL : D.warPool(s)).filter(function (id) { return id !== 'herbs' && !(CARDS[id] && CARDS[id].item) && indexOfGear(s, id) < 0; }); }
   function nx(s) { s.nx = s.nx || {}; return s.nx; }
+  // v1.86.0 ? lines that trade for XP (D.XP_EV) or quest steps (D.XP_QUEST; quests that count XP, held now).
+  function evXp(s) { var m = D.xpAdd(s, D.XP_EV); s.xpUp = m; return ' +' + D.XP_EV + ' XP.' + (m ? ' Your ' + m.from + ' is now ' + m.to + '!' : ''); }
+  function xpQuests(s) { return D.questsActive(s).filter(function (q) { return q.on.ev === 'win'; }); }
+  D.xpQuests = xpQuests;
+  function evQuest(s) {
+    var names = xpQuests(s).map(function (q) { return q.name; }), done = D.questEvent(s, { ev: 'win', n: D.XP_QUEST });
+    if (done.length) { s.evQuests = done; return ' ' + done.map(function (q) { return q.msg; }).join(' '); }
+    return ' ' + names.map(function (nm) { var q = D.QUESTS.filter(function (x) { return x.name === nm; })[0]; return nm + ' ' + D.questState(s, q.id) + '/' + q.on.count; }).join(', ') + '.';
+  }
+  function xpWhy(s) { return D.xpNext(s) ? '' : 'Your weapon is as high as it goes.'; }
   // v1.70.0 the Magician's hands that can still be honed (KPOOL order).
   function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
   D.EVENTS = {
     bones: { name: 'Bone Dice Game', scene: 'Two skeletons rattle dice on a drum. \u201cOne roll, climber. High wins.\u201d',
-      lines: function () { return [{ say: 'Roll a die', sub: '4\u20136: ' + D.BONE.win + ' gold \u00b7 1\u20133: next fight, block \u2212' + D.BONE.hole }, { say: 'Walk on' }]; },
+      lines: function (s) { return [{ say: 'Roll a die', sub: '4\u20136: ' + D.BONE.win + ' gold \u00b7 1\u20133: next fight, block \u2212' + D.BONE.hole }, { say: 'Watch them play', sub: '+' + D.XP_EV + ' XP', why: xpWhy(s) }, { say: 'Walk on' }]; },
       pick: function (s, i, r) {
+        if (i === 1) return 'You watch the old bones play. You learn a trick or two.' + evXp(s);   // v1.86.0
         if (i !== 0) return 'You walk on.';
         var v = 1 + Math.floor(r() * 6);
         if (v >= 4) { s.gold += D.BONE.win; return 'You rolled ' + v + '. You win ' + D.BONE.win + ' gold.'; }
@@ -1806,10 +1856,12 @@
       } },
     shrine: { name: 'Mossy Shrine', scene: 'A small stone shrine, green with moss. A bowl waits for a gift.',
       lines: function (s) {
-        if (s.cls === 'magician') return [{ say: 'Hone a hand', sub: 'a random hand, +1', why: honeCan(s).length ? '' : 'Every hand is ++.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }];   // v1.70.0
-        return [{ say: 'Swap a card', sub: 'a random card of its type, already +', why: evCards(s, plain).length ? '' : 'No card to swap.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }];
+        var kn = { say: 'Kneel and train', sub: '+' + D.XP_EV + ' XP', why: xpWhy(s) };   // v1.86.0
+        if (s.cls === 'magician') return [{ say: 'Hone a hand', sub: 'a random hand, +1', why: honeCan(s).length ? '' : 'Every hand is ++.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }, kn];   // v1.70.0
+        return [{ say: 'Swap a card', sub: 'a random card of its type, already +', why: evCards(s, plain).length ? '' : 'No card to swap.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }, kn];
       },
       pick: function (s, i, r) {
+        if (i === 2) return 'You kneel by the moss and practise until dark.' + evXp(s);   // v1.86.0
         if (i === 0 && s.cls === 'magician') { var hc = honeCan(s), hid = hc[Math.floor(r() * hc.length)]; s.hone = s.hone || {}; s.hone[hid] = D.honeLv(s, hid) + 1; return 'The moss glows. Your ' + D.HAND_NAME[hid] + ' is honed: ' + D.HAND_NAME[hid] + (s.hone[hid] === 2 ? '++' : '+') + '.'; }
         if (i === 0) return { step: 'swap' }; return 'You pray. Healed ' + heal(s, D.PRAY) + '.';
       } },
@@ -1833,8 +1885,10 @@
         s.herbs = D.herbLeft(s) + 1; return 'Into the bag they go. Herbs +1 this floor.';
       } },
     climber: { name: 'Fallen Climber', scene: 'A climber lies still under the cliff, a pack on their back.',
-      lines: function (s) { return [{ say: 'Take the pack', sub: 'a random card \u00b7 next 2 fights: 1 die fewer on turn 1', why: s.cls === 'magician' ? 'The Magician has no cards.' : s.gear.length < D.MAX_GEAR ? (classPool(s).length ? '' : 'Nothing in it you need.') : 'Your gear is full (' + D.MAX_GEAR + ' cards).' }, { say: 'Bury them', sub: '+' + D.BURY_HP + ' max health' }]; },
+      lines: function (s) { return [{ say: 'Take the pack', sub: 'a random card \u00b7 next 2 fights: 1 die fewer on turn 1', why: s.cls === 'magician' ? 'The Magician has no cards.' : s.gear.length < D.MAX_GEAR ? (classPool(s).length ? '' : 'Nothing in it you need.') : 'Your gear is full (' + D.MAX_GEAR + ' cards).' }, { say: 'Bury them', sub: '+' + D.BURY_HP + ' max health' },
+        { say: 'Read their notes', sub: 'your quest +' + D.XP_QUEST, why: xpQuests(s).length ? '' : 'No quest under way.' }]; },   // v1.86.0
       pick: function (s, i, r) {
+        if (i === 2) return 'Their notes tell you where to look.' + evQuest(s);
         if (i === 0) {
           var pool = classPool(s), id = pool[Math.floor(r() * pool.length)];
           s.gear.push({ id: id, up: false }); s.order = D.gearOrder(s); D.questCheck(s);
@@ -1925,6 +1979,7 @@
         out = 'You leave your ' + dn + ' in the dark. The cave gives you a die: ' + D.diceWords(s) + '.';
       }
     } else {
+      s.xpUp = null; s.evQuests = null;
       out = e.pick(s, i, r);
       if (out && out.step === 'notch') return '';   // Cold Forge: the notch screen (Back comes back here)
       if (out && out.step) { s.ev.step = out.step; return ''; }
@@ -1933,6 +1988,7 @@
     // The room is done: like a chest or camp (20 points), back on the map.
     s.rooms++; s.other++; s.evs = (s.evs || 0) + 1; s.cleared[s.floor - 1].push(s.at);
     s.ev = null; s.phase = 'map';
+    if (s.xpUp && s.xpUp.pick) { s.phase = 'path'; s.pathTo = 'map'; }   // v1.86.0: a ? XP step to + on a path weapon: pick the path now
     s.said = out;
     return out;
   };
@@ -4024,24 +4080,22 @@
     if (f.fixed) { s.phase = 'tutdone'; return; }
     // v1.63.0 Bold Detour: an elite beaten also gives an artifact (own stream 19; one you can use, a slot free).
     if (kind === 'elite' && G(s, 'road')) { var ra = roadArt(s); if (ra) { s.arts.push(ra); s.won.art = ra; if (ra === 'keyring') s.keys += 2; if (ra === 'pebble') D.addDie(s, 4); } }
-    var qd = D.questEvent(s, { ev: 'win', kind: kind, floor: s.floor });   // v1.39.0 quests
+    var qd = D.questEvent(s, { ev: 'win', kind: kind, floor: s.floor, n: D.XP[kind] });   // v1.39.0 quests; v1.86.0: XP
     if (qd.length) { s.won.quests = qd; ev.push({ k: 'quest', list: qd }); }
-    // v1.25.0: a boss beaten (floor 1, 2) makes the starting weapon + then ++.
-    // v1.33.0: one step a boss ('-' -> base -> +; a 'starts +' box: base -> + -> ++). A save from before v1.33.0 (s.v < 4)
-    // goes up the old way (floor 1 +, floor 2 ++).
-    if (boss && s.floor < D.FLOORS && D.locked(s, 0)) {
-      var wg = s.gear[0], wfrom = cardOf(wg).name, moved;
-      if (s.old) { var wl = Math.min(2, s.floor); moved = upLv(wg) < wl; if (moved) wg.up = wl === 2 ? 2 : true; }
-      else moved = D.wupStep(wg);
-      if (s.bloom) { s.bloom = 0; if (D.wupStep(wg)) moved = true; if (D.wupStep(wg)) moved = true; }   // v1.63.0 Slow Bloom: 2 more steps
-      if (moved) { s.won.wup = { from: wfrom, to: cardOf(wg).name, id: wg.id, g: { id: wg.id, up: wg.up, dn: !!wg.dn } }; ev.push({ k: 'wup', to: s.won.wup.to }); }
-      // v1.56.0: base -> + is a path pick (phase 'path' before the reward); ++ keeps the path.
-      var pick = moved && wg.up === true && CARDS[wg.id].paths && !wg.path;
-      if (moved && wg.path) { s.won.wup.path = wg.path; s.won.wup.pathName = CARDS[wg.id].paths[wg.path].name; s.won.wup.g.path = wg.path; }
-    }
+    // v1.25.0: a boss beaten (floor 1, 2) made the starting weapon + then ++ (v1.33.0: one step a boss).
+    // v1.86.0 XP: any battle gives XP (D.XP); each mark in D.XP_AT is one step. Slow Bloom still lifts 2 at the boss.
+    var pick = false;
+    if (D.locked(s, 0)) {
+      var wg = s.gear[0], wfrom = cardOf(wg).name, xm = D.xpAdd(s, D.XP[kind]), bl = false;
+      if (boss && s.bloom) { s.bloom = 0; if (D.wupStep(wg)) bl = true; if (D.wupStep(wg)) bl = true; }   // v1.63.0 Slow Bloom: 2 more steps
+      if (bl) xm = D.xpMoved(s, wfrom);
+      if (xm) { s.won.wup = xm; ev.push({ k: 'wup', to: xm.to }); }
+      pick = !!(xm && xm.pick);
+    } else D.xpAdd(s, D.XP[kind]);
+    s.won.xp = D.XP[kind];
     s.snapTurn = s.snapFight = null;
     if (boss && s.floor === D.DEEP) { s.fight = null; s.deepWon = 1; endRun(s, true); return; }   // the secret floor won
-    if (boss && s.floor === D.FLOORS) { s.fight = null; if (D.deepOk(s)) { s.phase = 'stair'; return; } endRun(s, true); return; }
+    if (boss && s.floor === D.FLOORS) { s.fight = null; if (D.deepOk(s)) { s.phase = pick ? 'path' : 'stair'; if (pick) s.pathTo = 'stair'; return; } endRun(s, true); return; }
     s.phase = pick ? 'path' : 'reward';
     s.fight = null;
     D.herbFix(s);   // v1.35.0: a Herbs card from an old save, kept through its fight, becomes the potion now
@@ -4057,8 +4111,8 @@
   // ---- quests (v1.39.0): gear + weapon combos that pay off once a run. Data only; a new quest is a row here. ----
   // needs: gear (the quest item: a card id you must hold), weapon / notWeapon (starting weapon ids), cls (class ids).
   //   weapon / notWeapon / cls say whose quest it is (a run they do not fit never has it). Rules 2+ codes only.
-  // on: the trigger, a count of run events while you hold the item: { ev: 'win', count: n } = n battles won (any kind:
-  //   fights, elites, bosses, the start fight; kind: 'elite' would count only those). Done right after the n-th: the
+  // on: the trigger, a count of run events while you hold the item: { ev: 'win', count: n } = n XP from battles won (v1.86.0;
+  //   was n battles; fight 1, elite 3, boss 3, D.XP; any kind: fights, elites, bosses, the start fight; kind: 'elite' would count only those). Done right after the n-th: the
   //   reward then. Rules (all quests): it fails if the item leaves your gear before that (dropped for a new card); it
   //   cannot start again in that run, and there is no other way to finish it. A quest item (CARDS[id].quest) has no +:
   //   never upgraded (camp, rewards, upLv).
@@ -4067,24 +4121,24 @@
   // Run state s.quests: { id: count so far (a number) | 'done' | 'failed' }; no entry: not started (item never held).
   // s.wmod: weapon mods held. A save from before v1.39.0 has neither: they start empty (D.questCheck starts them).
   D.QUESTS = [
-    { id: 'kindle', name: 'Kindle Steel', item: 'Torch', text: 'lights your weapon', goal: 'Win ' + D.KINDLE_WINS + ' battles holding the Torch: your weapon is Lit (each use first breaks 2 of the foe\u2019s guard). The Torch is used up.',
+    { id: 'kindle', name: 'Kindle Steel', item: 'Torch', text: 'lights your weapon', goal: 'Earn ' + D.KINDLE_WINS + ' XP holding the Torch: your weapon is Lit (each use first breaks 2 of the foe\u2019s guard). The Torch is used up.',
       needs: { gear: 'torch', notWeapon: ['fire'] }, on: { ev: 'win', count: D.KINDLE_WINS },
       reward: [{ k: 'consume', gear: 'torch' }, { k: 'mod', mod: 'lit' }], done: 'Quest done: the Torch lights your {w}. Each use first breaks 2 of the foe\u2019s guard.' },
-    { id: 'mastery', name: 'Bellows Mastery', item: 'Ember Fan', text: 'Bellows Mastery', goal: 'Win 8 battles holding the Ember Fan: Bellows Mastery (attacks that add burn deal 1 more a hit). The fan is used up.',
+    { id: 'mastery', name: 'Bellows Mastery', item: 'Ember Fan', text: 'Bellows Mastery', goal: 'Earn 8 XP holding the Ember Fan: Bellows Mastery (attacks that add burn deal 1 more a hit). The fan is used up.',
       needs: { gear: 'fan', weapon: ['fire'] }, on: { ev: 'win', count: 8 },
       reward: [{ k: 'consume', gear: 'fan' }, { k: 'art', id: 'mastery' }], done: 'Quest done: the Ember Fan is used up; you have Bellows Mastery. Attacks that add burn deal 1 more a hit.' },
     // v1.43.0 class quests: the kit's Trap, Ward and Taunt (D.CQ_WINS battles). The reward is a mod on your weapon.
-    { id: 'knotted', name: 'Knotted Arrow', item: 'Trap', text: 'Knotted Arrow', goal: 'Win ' + D.CQ_WINS.knotted + ' battles holding the Trap: Knotted Arrow (your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK + '). The Trap is used up.',
+    { id: 'knotted', name: 'Knotted Arrow', item: 'Trap', text: 'Knotted Arrow', goal: 'Earn ' + D.CQ_WINS.knotted + ' XP holding the Trap: Knotted Arrow (your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK + '). The Trap is used up.',
       needs: { gear: 'trap', cls: ['archer'] }, on: { ev: 'win', count: D.CQ_WINS.knotted },
       reward: [{ k: 'consume', gear: 'trap' }, { k: 'mod', mod: 'knotted' }], done: 'Quest done: the Trap is used up; Knotted Arrow. Your first bow shot each turn leaves the foe Weak ' + D.KNOT_WEAK + '.' },
-    { id: 'kept', name: 'Kept Ward', item: 'Ward', text: 'Kept Ward', goal: 'Win ' + D.CQ_WINS.kept + ' battles holding the Ward: Kept Ward (start each fight with Aura ' + D.KEPT_AURA + '). The Ward is used up.',
+    { id: 'kept', name: 'Kept Ward', item: 'Ward', text: 'Kept Ward', goal: 'Earn ' + D.CQ_WINS.kept + ' XP holding the Ward: Kept Ward (start each fight with Aura ' + D.KEPT_AURA + '). The Ward is used up.',
       needs: { gear: 'ward', cls: ['mage'] }, on: { ev: 'win', count: D.CQ_WINS.kept },
       reward: [{ k: 'consume', gear: 'ward' }, { k: 'mod', mod: 'kept' }], done: 'Quest done: the Ward is used up; Kept Ward. Each fight starts with Aura ' + D.KEPT_AURA + '.' },
-    { id: 'pride', name: 'Sore Pride', item: 'Taunt', text: 'Sore Pride', goal: 'Win ' + D.CQ_WINS.pride + ' battles holding the Taunt: Sore Pride (start each fight with Grudge ' + D.PRIDE_GRUDGE + '). The Taunt is used up.',
+    { id: 'pride', name: 'Sore Pride', item: 'Taunt', text: 'Sore Pride', goal: 'Earn ' + D.CQ_WINS.pride + ' XP holding the Taunt: Sore Pride (start each fight with Grudge ' + D.PRIDE_GRUDGE + '). The Taunt is used up.',
       needs: { gear: 'taunt', cls: ['guardian'] }, on: { ev: 'win', count: D.CQ_WINS.pride },
       reward: [{ k: 'consume', gear: 'taunt' }, { k: 'mod', mod: 'pride' }], done: 'Quest done: the Taunt is used up; Sore Pride. Each fight starts with Grudge ' + D.PRIDE_GRUDGE + '.' },
     // v1.58.0 Druid: the Seed.
-    { id: 'ripe', name: 'Ripe Grove', item: 'Seed', text: 'Ripe Grove', goal: 'Win ' + D.CQ_WINS.ripe + ' battles holding the Seed: Ripe Grove (once a fight, a die you put in the Grove counts double). The Seed is used up.',
+    { id: 'ripe', name: 'Ripe Grove', item: 'Seed', text: 'Ripe Grove', goal: 'Earn ' + D.CQ_WINS.ripe + ' XP holding the Seed: Ripe Grove (once a fight, a die you put in the Grove counts double). The Seed is used up.',
       needs: { gear: 'seed', cls: ['druid'] }, on: { ev: 'win', count: D.CQ_WINS.ripe },
       reward: [{ k: 'consume', gear: 'seed' }, { k: 'mod', mod: 'ripe' }], done: 'Quest done: the Seed is used up; Ripe Grove. Once a fight, a die you put in the Grove counts double.' },
     // v1.82.0 the Magician (no gear, so always on from the run's start): Full Deck, all 9 hands once (dice.js deckTick).
@@ -4293,8 +4347,8 @@
     D.QUESTS.forEach(function (q) {
       var o = q.on, v = D.questState(s, q.id);
       if (!qOpen(v) || o.ev !== e.ev || (o.kind && o.kind !== e.kind) || !D.questNeeds(s, q)) return;
-      s.quests[q.id] = v + 1;
-      if (v + 1 < o.count) return;
+      var add = e.n || 1;   // v1.86.0: a 'win' counts its XP (an event's quest steps too)
+      if (v + add < o.count) { s.quests[q.id] = v + add; return; }
       s.quests[q.id] = 'done';
       var w = cardOf(s.gear[0]).name;
       questReward(s, q);
@@ -4952,7 +5006,8 @@
     for (var a = 0; a < o.arts.length; a++) if (!ARTS[o.arts[a]]) return null;
     for (var i = 0; i < o.gear.length; i++) if (!CARDS[o.gear[i].id]) return null;
     o.gear.forEach(function (g) { if (CARDS[g.id].quest && g.up) g.up = false; if (g.path != null && g.path !== 'A' && g.path !== 'B') delete g.path; });   // v1.39.0: a quest item has no + (an old Torch+); v1.56.0 a bad path
-    if (o.phase === 'path' && !(o.gear[0] && CARDS[o.gear[0].id].paths && o.gear[0].up)) o.phase = 'reward';   // v1.56.0: nothing to pick
+    if (o.pathTo !== 'map' && o.pathTo !== 'stair') delete o.pathTo;   // v1.86.0: a path pick after a ? event (map) or the last boss (stair)
+    if (o.phase === 'path' && !(o.gear[0] && CARDS[o.gear[0].id].paths && o.gear[0].up)) { o.phase = o.pathTo || 'reward'; delete o.pathTo; }   // v1.56.0: nothing to pick
     var c = D.parseCode(o.code);
     if (!o.weapon) o.weapon = c.weapon;
     if (!o.cls) o.cls = c.cls;
@@ -4994,6 +5049,7 @@
       }
     }
     D.diceSides(o);
+    D.xpFix(o);   // v1.86.0: a run from before XP gets XP = its battles won (its bosses' steps already paid)
     o.order = D.gearOrder(o);
     D.herbFix(o);   // v1.35.0: a Herbs card becomes the potion
     D.beltFix(o);   // v1.77.0: a Shift Step / Sudden Grove card becomes a belt item (its slot is free)

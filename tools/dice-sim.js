@@ -563,11 +563,15 @@ function playTurn(s) {
 
 // v1.40.0: the maps branch, so the bot looks at whole routes: each next room is scored by its own rank plus the
 // best way on from it (later rooms count less: x0.5, then x0.25). Lower is better. meta.glass: no chest rooms.
+const XP_BOT = { fight: 0.4, elite: 0.3 };
+const STALL = 150;
 function pickRoom(s) {
   const m = D.mapOf(s), ch = D.choices(s);
   const low = s.hp < s.maxHp * 0.5, strong = s.hp >= s.maxHp * 0.7;
+  // v1.86.0 XP: with a weapon step still to come, battles rank a little better (XP_BOT: fight, elite when strong).
+  const xb = D.xpNext && D.xpNext(s) ? XP_BOT : null;
   const rank = (n) => (s.botGlass && m.types[n] === 'chest' ? 50 : 0) +
-    ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 : 5, fight: 2, boss: 2, event: low ? 1.2 : 1.8 })[m.types[n]];
+    ({ rest: low ? 0 : s.gold >= D.upCost(s) ? 1.6 : 4, chest: s.keys > 0 ? 1.5 : 6, elite: strong ? 1 - (xb ? xb.elite : 0) : 5, fight: 2 - (xb ? xb.fight : 0), boss: 2, event: low ? 1.2 : 1.8 })[m.types[n]];
   // v1.47.0: 6 rows, so the look-ahead goes one row deeper (x0.5, x0.25, x0.125, x0.0625).
   const ahead = (n, w) => (n === m.boss ? 0 : Math.min(...D.next(m, n).map((x) => w * rank(x) + ahead(x, w / 2))));
   const score = (n) => rank(n) + ahead(n, 0.5);
@@ -587,12 +591,14 @@ function pickEvent(s) {
     return best[1];
   }
   const first = (...is) => is.find(ok);
-  if (id === 'bones') return first(low ? 1 : 0, 1);
-  if (id === 'shrine') return first(low ? 1 : 0, 1);
+  // v1.86.0 the XP lines (bones 1, shrine 2) when a weapon step is still to come; Read their notes (climber 2) near a quest's end.
+  const xn = D.xpNext(s), qn = D.xpQuests(s).some((q) => q.on.count - D.questState(s, q.id) <= 2 * D.XP_QUEST);
+  if (id === 'bones') return first(xn && !low ? 1 : low ? 2 : 0, 2);
+  if (id === 'shrine') return first(low ? 1 : xn && xn.left <= D.XP_EV + 1 ? 2 : 0, 1);
   if (id === 'goblin') return first(s.keys > 0 && !low ? 1 : 0, 0);
   if (id === 'bridge') return first(hp >= 0.6 ? 0 : 1, 1);
   if (id === 'mush') return first(0, 1);
-  if (id === 'climber') return first(low ? 1 : 0, 1);
+  if (id === 'climber') return first(qn ? 2 : low ? 1 : 0, 1);
   if (id === 'mirror') return first(1);
   if (id === 'toll') return first(0, hp >= 0.7 ? 2 : 1, 2);
   if (id === 'forge') return first(hp >= 0.6 && s.botNoNotch !== s.floor + ':' + s.at ? 0 : 1, 1);   // Cold Forge: a notch when healthy (botNoNotch: none fitted)
@@ -694,6 +700,9 @@ function drive(s, out, upTo) {
   let camps = 0, rests = 0;
   for (let step = 0; step < 2000 && s.phase !== 'over' && !(upTo && s.floor > upTo); step++) {
     if (s.phase === 'map') { const n = pickRoom(s); if (n === D.mapOf(s).boss) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
+    // v1.86.0: a fight past STALL turns is a deck that cannot hurt this foe (all block vs a Hungry foe): resign, as a
+    // player would (before, the run sat at the step cap; it was lost either way, now its turns stay counted right).
+    else if (s.phase === 'fight' && s.fight.turn > STALL) D.resign(s);
     else if (s.phase === 'fight') playTurn(s);
     else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
     else if (s.phase === 'notch') botNotch(s);

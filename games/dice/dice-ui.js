@@ -481,10 +481,10 @@
         (m.keys[n] && path.indexOf(n) < 0 && !fog ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
     });
     if (!m.deep) h += '<text x="' + m.pos[0][0] + '" y="' + (m.pos[0][1] + 31) + '">' + (s.at === 0 ? '' : 'Start') + '</text>';   // v1.47.0: under the start room (issue #12 offsets)
-    // The boss door: battles still to win on this floor.
-    var left = D.gateLeft(s, m);
+    // v1.86.0 XP (no boss door): the line over the boss says how far the next weapon step is.
+    var xn = D.xpNext(s);
     if (m.deep) h = '<text class="dtitle" x="8" y="22">Floor 4 \u00b7 Secret</text><text class="dsub" x="8" y="40">A dark stair. One way down.</text>' + h;
-    else h += '<text class="gate' + (left ? '' : ' open') + '" id="gate" x="150" y="68">' + (s.at === m.boss ? 'Boss' : left ? 'Boss: win ' + left + ' more ' + (left === 1 ? 'fight' : 'fights') : 'Boss: door open') + '</text>';
+    else h += '<text class="gate open" id="gate" x="150" y="68">' + (s.at === m.boss || !xn ? 'Boss' : esc(xn.to) + ' at ' + xn.left + ' more XP') + '</text>';
     h += dl;
     if (s.at >= 0) { var y = m.pos[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
     $('fmap').innerHTML = h;
@@ -492,16 +492,28 @@
     mapArt($('fmap'), s.floor, m, s.seed + ':' + s.floor);
     $('fmap').setAttribute('aria-label', m.deep ? 'Floor 4, secret: Gold Camp, Camp, Drain Maw' : 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Your Herbs grew back: ' + D.herbLeft(s) + ' uses.') : 'Pick the next room. Paths only go up.';
-    $('map-msg').textContent += ' The boss lets you in after ' + D.gateNeed(s, m) + ' fights won on this floor' + (s.at < 0 ? ' (the first one counts).' : '.');
+    $('map-msg').textContent += ' Battles give XP: a fight ' + D.XP.fight + ', an elite or boss ' + D.XP.elite + '.';   // v1.86.0
     if (m.deep) $('map-msg').textContent = 'Floor 4 \u00b7 Secret. The run is won already. Win here for +' + D.DEEP_PIPS + ' Pips and a Deep mark; lose and it still counts as won.';
     renderMe('map');
     $('map-bag').innerHTML = bag(s, true);
     $('map-arts').innerHTML = artsRow(s);
     $('map-gifts').innerHTML = giftsRow(s);
+    xpBar(s, 'map-xp');
     $('gearline').innerHTML = D.gearOrder(s).map(function (i) { var g = s.gear[i], c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
     var go = $('go');
     go.disabled = mapSel < 0;
     go.innerHTML = mapSel < 0 ? 'Pick a room' : goLabel(m, mapSel);
+  }
+  // v1.86.0 the XP bar by the weapon (map and fight): 'Sword 5 / 8 XP -> Sword+'. Gone once no step is left.
+  function xpBar(s, id) {
+    var el = $(id); if (!el) return;
+    var x = D.xpNext(s);
+    el.hidden = !x;
+    if (!x) { el.innerHTML = ''; return; }
+    var g = s.gear[0], c = D.card(g), pc = Math.max(0, Math.min(100, Math.round(100 * (x.xp - x.prev) / (x.at - x.prev))));
+    el.setAttribute('aria-label', c.name + ': ' + x.xp + ' of ' + x.at + ' XP. At ' + x.at + ' XP it becomes ' + x.to + '.');
+    el.innerHTML = '<span class="xpw">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span><span class="xpt" aria-hidden="true"><b style="width:' + pc + '%"></b></span>' +
+      '<span class="xpv" aria-hidden="true"><b>' + x.xp + '</b> / ' + x.at + ' XP \u2192 ' + esc(x.to) + '</span>';
   }
   function artsRow(s) {
     return (s.arts || []).map(function (id) {
@@ -714,9 +726,9 @@
   }
   function roomLabel(m, n) {
     var t = m.types[n], k = m.keys[n] ? ', carries a key' : '';
-    if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]) + k;
-    if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + k;
-    if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]);
+    if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]) + ', ' + D.XP.fight + ' XP' + k;   // v1.86.0 XP
+    if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + ', ' + D.XP.elite + ' XP' + k;
+    if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]) + ', ' + D.XP.boss + ' XP';
     if (t === 'event') return 'Event (a choice, no fight)';
     if (t === 'gold') return 'Gold Camp (spend gold only: no sleep)';
     return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep, train or upgrade)';
@@ -725,7 +737,7 @@
     var t = m.types[n], s = S;
     if (t === 'fight' || t === 'boss' || t === 'elite') {
       var hp = D.foeHp(s.floor, m.foes[n], t === 'elite', s.level);
-      return (t === 'boss' ? 'Boss: ' : t === 'elite' ? 'Elite: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + hp + ' health' + (m.keys[n] ? ' \u00b7 key' : '') + '</span>';
+      return (t === 'boss' ? 'Boss: ' : t === 'elite' ? 'Elite: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + hp + ' health \u00b7 ' + D.XP[t] + ' XP' + (m.keys[n] ? ' \u00b7 key' : '') + '</span>';
     }
     if (t === 'chest' && s.freeChest === s.floor) return 'Open the chest <span class="sub">free: Fog Path</span>';   // v1.63.0
     if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
@@ -758,6 +770,7 @@
       mb.style.width = (100 * Math.min(bn, s.hp) / s.maxHp) + '%';
       lastMe = [s.hp, s.maxHp];
       $('me-fx').innerHTML = statusChips(s);
+      xpBar(s, 'me-xp');   // v1.86.0
       // v1.75.0 the kit row: the bag (every artifact and gift) | the items you tap in a fight | the belt (Herbs).
       $('me-belt').hidden = !!T;
       if (!T) {
@@ -2049,8 +2062,12 @@
     if (S.phase === 'notch') { renderNotch(); return; }
     $('drop-h').innerHTML = 'Drop one card <small>you carry up to ' + D.maxGear(s) + '</small>';
     var s = S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
-    if ((s.phase === 'reward' || s.phase === 'path') && s.won) {
+    if (s.phase === 'path' && s.pathTo && s.xpUp) {   // v1.86.0 a ? event's XP made the weapon +: pick its path, then the map
+      var xu = s.xpUp;
+      b.innerHTML = 'Your weapon grows<small>+' + D.XP_EV + ' XP from the event</small><span class="wup" id="pk-wup">' + ic(D.CARDS[xu.id].icon, D.cardCls(xu.id)) + esc(xu.to) + ' !<span class="sr-only"> Your ' + esc(xu.from) + ' is now ' + esc(xu.to) + '.</span></span>';
+    } else if ((s.phase === 'reward' || s.phase === 'path') && s.won) {
       var w = s.won, got = ['+' + w.points + ' points', '+' + w.gold + ' gold'];
+      if (w.xp) got.push('+' + w.xp + ' XP');   // v1.86.0
       if (w.key) got.push('+1 key');
       got.push('+' + w.hp + ' max health');
       if (w.heal) got.push('heal ' + w.heal);   // v1.35.0: an elite or a boss won heals
@@ -2111,7 +2128,7 @@
   function renderPaths(s) {
     var g = s.gear[0], cn = D.card(g).name, ch = D.pathChoices(s);
     // v1.72.0: each card shows its ++ too; it comes with the next boss, none after the last floor's.
-    var nf = s.floor < D.FLOORS ? '++ after floor ' + (s.floor + 1) + ':' : '';
+    var nf = s.xpN < D.XP_AT.length ? '++ at ' + D.XP_AT[s.xpN] + ' XP:' : '';   // v1.86.0 XP (was: after the next floor's boss)
     $('pk-h').textContent = 'Pick a path';
     $('pk-sub').textContent = 'for the run';
     $('picks').classList.add('paths');
