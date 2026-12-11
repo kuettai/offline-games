@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.86.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.86.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.86.1', date: '2026-12-11', items: [
+      'Pip Climb Magician: bigger hands now always do more. Two Pair gives one status, not two.',
+      'Three of a Kind also blocks. Full House hits with both its numbers and heals. Four of a Kind hits harder.'
+    ] },
     { version: 'v1.86.0', date: '2026-12-11', items: [
       'Pip Climb: your weapon now grows with XP, not with bosses. A fight gives 1 XP, an elite or a boss 3. At 8 XP your weapon goes up a step, at 17 XP once more.',
       'No boss door: every way up the map is open. Fight a lot for an early step, or take more camps, chests and events.',

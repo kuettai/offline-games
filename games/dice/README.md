@@ -239,8 +239,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `f.trr`). `D.playHand` plays both (only when `D.cantPlay` is ''): the zone marked to clear a foe die first, then Zone A,
   then Zone B (`f.hn` 2); then End turn. A zone is the best its dice make in `D.HAND_IDS` order (`D.handRank`; straights 1-5
   .. 6-10, no wrap; a flush is all odd or all even); `D.handEval(s, vals, magic, zone, half)` gives its numbers (`D.HAND`,
-  shares round down, 1 at least; v1.82.0 tuned: hits and blocks x0.8, statuses about half, Full House no block and no
-  heal); `D.zoneNow`, `D.handText`, `D.handRules` (name, text, a 5-die example: How to play, the Hands lookup, the Library,
+  shares round down, 1 at least; v1.82.0 tuned: hits and blocks x0.8, statuses about half; v1.86.1 the hand ladder: each
+  hand is worth more than the one below it, Two Pair one status, Three blocks, Full House hits on both numbers and heals,
+  `tests/logic-magician.test.js` pins the order); `D.zoneNow`, `D.handText`, `D.handRules` (name, text, a 5-die example: How to play, the Hands lookup, the Library,
   the glossary), `D.handLook` (the lookup's marks: 'A' / 'B' / 'A B', 'can', '', 'used'). **Five of a Kind** (any number,
   the user): clear your Weak, Clumsy, Frozen and Mute, hit `fiveX` a third of the foe's max health (its block soaks first),
   heal `fiveH` 10; **once a fight** (`fiveOnce`, `f.fiveN`, `D.fiveMax`, `D.noFive`), after that (and with a Magic die) it
@@ -463,6 +464,17 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   trait +1 on every foe (2 pts), v1.41.0 crown (Bitter Crown: a boss's statuses get past your charms, 1 pt); 21 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec gives back `M.REFUND` (70%, v1.85.0; was free) of `st.paid` (`M.respec`, `M.refund`).
+- **v1.86.1 the Magician hand ladder** (the user: 'run both zones as 2 pairs then win; even Full House is weaker than Two
+  Pair'): `D.HAND` so a bigger hand is worth more. Two Pair: only the higher pair's status (was each pair's), `twoX` 0.24
+  (0.27), `twoB` 0.25 (0.34); High Card `highB` 0.25 (0.34); Three of a Kind `threeX` 0.8 (0.6) + block `threeB` 0.25 of the
+  lowest other die (new); Flush `flushX` 0.14 (0.12); Straight `straightX` 0.22 (0.24); Full House `fullX` 0.5 of the three's
+  AND the pair's numbers (was 0.6 of the three's) + heal `fullH` 0.34 of the pair's (0); Four of a Kind `fourX` 1.1 (0.8).
+  Five of a Kind, Showman and Encore as they were. Value a zone (hit 1, block / heal 0.8, Burn 2, Chill / Weak 1.5), bot,
+  empty L3, before -> after: High 5.1 -> 3.9, Pair 5.5 -> 5.3, Two Pair 8.9 -> 5.8, Three 4.7 -> 7.2, Flush 8.0 -> 8.5,
+  Straight 10.2 -> 8.0, Full House 4.5 -> 9.5, Four 7.9 -> 10.2, Five 29 -> 28; Two Pair played by 39% of zones -> 10%
+  (Full House 3 -> 19%, Four 8 -> 13%). With the full tree Pair stays strong (Sharp Pairs, Smoke Puff, the Hands tree's
+  Pair boxes). Sims (200 codes, jobs 2, legal tree, v1.86.0 -> this): empty L3 3 -> 0, empty L5 0 -> 0, full L3 99 -> 97,
+  full L5 + all threats 0 -> 0 (a known miss; the full L3 gap is the tree: no class tree 83, no Hands tree 89).
 - **v1.86.0 weapon steps by XP** (design offline-apps-design/research-xp, option A; the user's pick): see Weapon steps by
   XP above. No boss door; quests count XP; 3 new ? lines; the XP bar (map, fight). Tune (weapon-only numbers): Long Sword
   throw back in 6 turns (`D.THROW_BACK`, was 4; Quick Return 5), Dual Swords- takes 1-2 (was 1-3). Bot: XP route weights

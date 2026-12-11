@@ -33,15 +33,15 @@ test('foe dice: 7 curse dice, 6 summon dice (round 2: + Mote) and the Time Bomb;
   assert.ok(k('curse').every((id) => id === 'ves' || !/health/.test(D.FDICE[id].text)));
 });
 
-test('foe dice: none at levels 0-1; old codes play exactly as before (bot results pinned from v1.71.0; the Magician from v1.82.0)', () => {
+test('foe dice: none at levels 0-1; old codes play exactly as before (bot results pinned from v1.71.0; the Magician from v1.86.1, its hand ladder)', () => {
   for (const code of ['RSN-48213', 'R1SN-48213', 'R1MO-00001', 'R-00001']) {
     const s = D.newRun(code); D.enter(s, D.choices(s)[0]);
     assert.strictEqual(s.fight.fd, undefined, code);
     s.fight.foe = 'witch'; s.fight.step = 1;
     assert.ok(!/Vesicle/.test(D.intentText(s.fight)), code + ': ' + D.intentText(s.fight));
   }
-  // v1.86.0 XP (no boss door, steps by XP, the bot's XP routes) moved these on purpose (was 'R-00001:true:3:2690:54', 'RSN-00002:true:3:2620:46', 'R1GT-00005:false:3:2520:187', 'R1K-00007:false:2:1548:35').
-  const pin = ['R-00001:true:3:2570:44', 'RSN-00002:false:3:1950:35', 'R1ASN-00003:false:1:240:21', 'RMO-00004:true:3:2810:51', 'R1GT-00005:false:2:816:83', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1368:39', 'R1HO-00008:false:1:408:19'];
+  // v1.86.0 XP (no boss door, steps by XP, the bot's XP routes) moved these on purpose (was 'R-00001:true:3:2690:54', 'RSN-00002:true:3:2620:46', 'R1GT-00005:false:3:2520:187', 'R1K-00007:false:2:1548:35'; v1.86.1 the Magician hand ladder: R1K-00007 was 'R1K-00007:false:2:1368:39').
+  const pin = ['R-00001:true:3:2570:44', 'RSN-00002:false:3:1950:35', 'R1ASN-00003:false:1:240:21', 'RMO-00004:true:3:2810:51', 'R1GT-00005:false:2:816:83', 'RHB-00006:false:1:420:34', 'R1K-00007:false:3:1632:39', 'R1HO-00008:false:1:408:19'];
   pin.forEach((p) => { const c = p.split(':')[0], r = bot(c); assert.strictEqual([c, r.won, r.floor, r.score, r.turns].join(':'), p); });
   // The Lancet is in level 2+ draws only.
   for (let i = 0; i < 300; i++) {

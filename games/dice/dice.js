@@ -2806,18 +2806,21 @@
   D.KSIZE = 5;    // dice a zone, exactly
   D.KZ = ['A', 'B'];
   // tune: rr free re-rolls a turn (both zones); pairX the pair's number x; oddBurn / oddChill an odd pair's status (seeded
-  // pick); pairWeak an even pair's foe Weak; twoSt each pair's status in Two Pair; fourWeak; wager: Heavy Wager's 'half
+  // pick); pairWeak an even pair's foe Weak; twoSt the high pair's status in Two Pair; fourWeak; wager: Heavy Wager's 'half
   // again'. Each x is a share of a number (0.5: half, round down, 1 at least): highX the top die, highB the low die; pairX
-  // the pair, pairB the lowest other die; twoX both pairs added, twoB the 5th die; threeX; flushX / flushB the sum;
-  // straightX the sum; fullX the three's number (fullB its block: 0, none), fullH the pair's number (heal); fourX.
+  // the pair, pairB the lowest other die; twoX both pairs added, twoB the 5th die; threeX, threeB the lowest other die; flushX / flushB the sum;
+  // straightX the sum; fullX the three's and the pair's numbers added (fullB the three's: block, 0 none), fullH the pair's number (heal); fourX.
   // Five of a Kind (any number): clear your statuses, hit fiveX of the foe's max health (its block soaks first), heal
   // fiveH; dn: Hands- (Zone B hits this much less); fiveOnce: how many a fight (the user: once; the Encore artifact: 1 more,
   // that one heals encoreH), fiveOne: one zone a turn (off); past that it plays as Four of a Kind. trade: the share a zone marked to clear a foe die plays at (round down). chainOnes: 1s on the turn's roll
   // that cost Chain Roll's 1 health.
   // v1.82.0 tuned with tools/dice-sim.js (10 dice: hits x0.8, blocks about x0.7, statuses about half, no Full House heal;
   // Encore's 2nd Five heals encoreH 0: forced on, full L5 + all threats 38% with heal 5, 27.5% with 0 (after Weak bands)).
-  D.HAND = { rr: 2, highX: 0.4, highB: 0.34, pairX: 0.4, pairB: 0.34, oddBurn: 1, oddChill: 1, pairWeak: 1, twoX: 0.27, twoB: 0.34, twoSt: 1, threeX: 0.6,
-    flushX: 0.12, flushB: 0.1, flushBurn: 1, flushChill: 0, flushWeak: 1, straightX: 0.24, fullX: 0.6, fullB: 0, fullH: 0, fourX: 0.8, fourWeak: 1,
+  // v1.86.1 hand ladder (the user: Two Pair x2 beat everything): each hand worth more than the one below it (High < Pair <
+  // Two Pair < Three < Straight / Flush < Full House < Four < Five). Two Pair: one status; Three blocks; Full House hits on
+  // both numbers and heals; High, Two Pair a little less (bot, empty L3, value a zone: 3.9 / 5.3 / 5.8 / 7.2 / 8.0-8.5 / 9.5 / 10.2).
+  D.HAND = { rr: 2, highX: 0.34, highB: 0.25, pairX: 0.4, pairB: 0.34, oddBurn: 1, oddChill: 1, pairWeak: 1, twoX: 0.24, twoB: 0.25, twoSt: 1, threeX: 0.8, threeB: 0.25,
+    flushX: 0.14, flushB: 0.1, flushBurn: 1, flushChill: 0, flushWeak: 1, straightX: 0.22, fullX: 0.5, fullB: 0, fullH: 0.34, fourX: 1.1, fourWeak: 1,
     fiveX: 1 / 3, fiveH: 10, fiveOnce: 1, encoreH: 0, fiveOne: 0, trade: 0.5, dn: 1, chainOnes: 3, wager: 0.5, glove: 2, scarf: 2 };
   function xOf(m, n) { return n > 0 && m > 0 ? Math.max(1, Math.floor(m * n + 1e-9)) : 0; }
   // 'half', 'the', '1.5 \u00d7': a share in words.
@@ -2867,13 +2870,13 @@
       if (r.odd) { var pk = oddPick(s, f, hn, 0); st(pk, pk === 'burn' ? H.oddBurn : H.oddChill); } else st('weak', H.pairWeak);
     } else if (id === 'two') {
       o.hit = xOf(H.twoX, r.v + r.v2); o.blk = r.rest.length ? xOf(H.twoB, r.rest[0]) : 0;
-      [r.v, r.v2].forEach(function (v, j) { st(v % 2 ? oddPick(s, f, hn, j) : 'weak', H.twoSt); });
-    } else if (id === 'three') o.hit = xOf(H.threeX, r.v);
+      st(r.v % 2 ? oddPick(s, f, hn, 0) : 'weak', H.twoSt);   // v1.86.1: the high pair's status only (was each pair's)
+    } else if (id === 'three') { o.hit = xOf(H.threeX, r.v); o.blk = xOf(H.threeB, r.rest[0]); }
     else if (id === 'flush') {
       o.hit = xOf(H.flushX, r.sum);
       if (r.odd) { o.burn = H.flushBurn; o.chill = H.flushChill; } else { o.blk = xOf(H.flushB, r.sum); o.weak = H.flushWeak; }
     } else if (id === 'straight') { o.hit = xOf(H.straightX, r.sum); o.pierce = true; }
-    else if (id === 'full') { o.hit = xOf(H.fullX, r.v); o.blk = xOf(H.fullB, r.v); o.heal = xOf(H.fullH, r.v2); }
+    else if (id === 'full') { o.hit = xOf(H.fullX, r.v + r.v2); o.blk = xOf(H.fullB, r.v); o.heal = xOf(H.fullH, r.v2); }
     else if (id === 'four') { o.hit = xOf(H.fourX, r.v); o.weak = H.fourWeak; }
     // Hone, the class tree, artifacts, the Hands tree (W), Heavy Wager, Second Act and Hands- (Zone B), Silk Scarf (Zone A).
     o.hit += D.honeLv(s, id) * (D.HONE[id] || 0);
@@ -2943,12 +2946,12 @@
       ['High Card', 'Hit ' + sp(H.highX) + ' highest die, block ' + sp(H.highB) + ' lowest (round down, 1 at least).', [9, 6, 4, 2, 1]],
       ['Pair (odd)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, Burn ' + H.oddBurn + ' or Chill ' + H.oddChill + ' (the preview shows which).', [7, 7, 1, 4, 10]],
       ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, foe Weak ' + H.pairWeak + '.', [6, 6, 1, 4, 9]],
-      ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; each pair\u2019s status at ' + H.twoSt + '.', [8, 8, 3, 3, 6]],
-      ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number.', [9, 9, 9, 2, 5]],
+      ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; the higher pair\u2019s status at ' + H.twoSt + '.', [8, 8, 3, 3, 6]],
+      ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number' + (H.threeB ? ', block ' + sp(H.threeB) + ' lowest other die' : '') + '.', [9, 9, 9, 2, 5]],
       ['Flush (all odd)', 'Hit ' + sp(H.flushX) + ' sum, Burn ' + H.flushBurn + (H.flushChill ? ', Chill ' + H.flushChill : '') + '.', [1, 3, 5, 7, 9]],
       ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum, foe Weak ' + H.flushWeak + '.', [2, 4, 4, 8, 10]],
       ['Straight', '5 in a row (1\u20135 up to 6\u201310): hit ' + sp(H.straightX) + ' sum, through Guard.', [3, 4, 5, 6, 7]],
-      ['Full House', 'Hit ' + sp(H.fullX) + ' three\u2019s number' + (H.fullH ? ', heal ' + sp(H.fullH) + ' pair\u2019s number' : '') + '.', [7, 7, 7, 4, 4]],
+      ['Full House', 'Hit ' + w(H.fullX) + 'the three\u2019s and the pair\u2019s numbers added' + (H.fullH ? ', heal ' + sp(H.fullH) + ' pair\u2019s number' : '') + '.', [7, 7, 7, 4, 4]],
       ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number, foe Weak ' + H.fourWeak + '.', [6, 6, 6, 6, 2]],
       ['Five of a Kind', 'Any number: clear all your statuses, hit ' + w(H.fiveX) + 'the foe\u2019s max health (its block soaks first), heal ' + H.fiveH + '.' + (H.fiveOnce ? ' Once a fight (Encore: twice' + (H.encoreH !== H.fiveH ? (H.encoreH ? '; the 2nd heals ' + H.encoreH : '; the 2nd heals nothing') : '') + ').' : '') + (H.fiveOne ? ' One zone a turn.' : '') + ' After that, and with a Magic die, it plays as Four of a Kind.', [7, 7, 7, 7, 7]]
     ];

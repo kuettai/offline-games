@@ -67,7 +67,7 @@ test('v1.70.0 hand ranks: every hand and the edge cases (d10 straights, two pair
   assert.deepStrictEqual([D.handRank([2, 2, 2, 9, 9]).v, D.handRank([2, 2, 2, 9, 9]).v2], [2, 9]);
 });
 
-test('v1.82.0 hand effects: the tuned table, Full House heals nothing, Zone A / B perks, half, Heavy Wager, Mute', () => {
+test('v1.82.0 hand effects: the tuned table (v1.86.1 ladder: Two Pair one status, Three blocks, Full House hits on both and heals), Zone A / B perks, half, Heavy Wager, Mute', () => {
   const s = fight('R3K-48213'), H = D.HAND;
   const ev = (v, hn, half) => D.handEval(s, v, false, hn || 0, half);
   const hc = ev([10, 2, 3, 5, 7]);
@@ -75,16 +75,18 @@ test('v1.82.0 hand effects: the tuned table, Full House heals nothing, Zone A / 
   const ep = ev([8, 8, 3, 5, 1]);
   assert.deepStrictEqual([ep.id, ep.hit, ep.blk, ep.weak], ['pair', x(H.pairX, 8), x(H.pairB, 1), H.pairWeak]);
   const tp = ev([8, 8, 3, 3, 6]);
-  assert.deepStrictEqual([tp.id, tp.hit, tp.blk], ['two', x(H.twoX, 11), x(H.twoB, 6)]);
-  assert.strictEqual(ev([6, 6, 6, 1, 2]).hit, x(H.threeX, 6));
+  assert.deepStrictEqual([tp.id, tp.hit, tp.blk, tp.weak + tp.burn + tp.chill], ['two', x(H.twoX, 11), x(H.twoB, 6), H.twoSt]);
+  assert.strictEqual(tp.weak, H.twoSt, 'Two Pair: the high pair (8s) only: Weak');
+  const t3 = ev([6, 6, 6, 1, 2]);
+  assert.deepStrictEqual([t3.hit, t3.blk], [x(H.threeX, 6), x(H.threeB, 1)]);
   const fo = ev([1, 3, 5, 7, 9]), fe = ev([2, 4, 6, 8, 10]);
   assert.deepStrictEqual([fo.hit, fo.blk, fo.burn, fo.chill], [x(H.flushX, 25), 0, H.flushBurn, H.flushChill]);
   assert.deepStrictEqual([fe.hit, fe.blk, fe.weak], [x(H.flushX, 30), x(H.flushB, 30), H.flushWeak]);
   const st = ev([6, 7, 8, 9, 10]);
   assert.deepStrictEqual([st.hit, st.pierce], [x(H.straightX, 40), true]);
   const fh = ev([5, 5, 5, 8, 8]);
-  assert.deepStrictEqual([fh.hit, fh.blk, fh.heal], [x(H.fullX, 5), 0, x(H.fullH, 8)]);
-  assert.strictEqual(H.fullB, 0, 'Full House: no block');
+  assert.deepStrictEqual([fh.hit, fh.blk, fh.heal], [x(H.fullX, 13), 0, x(H.fullH, 8)]);
+  assert.ok(H.fullH > 0, 'Full House heals');
   const k4 = ev([9, 9, 9, 9, 2]);
   assert.deepStrictEqual([k4.hit, k4.weak], [x(H.fourX, 9), H.fourWeak]);
   // Half (the zone clears a foe die): every number at D.HAND.trade, round down.
@@ -459,4 +461,18 @@ test('v1.82.0 the bot plays the Magician: seeded (same code, same run), fills bo
   assert.deepStrictEqual([a.won, a.floor, a.turns, a.score], [b.won, b.floor, b.turns, b.score]);
   const k = a.s.botKinds || {};
   assert.ok(Object.values(k).reduce((x, y) => x + y, 0) >= a.turns * 1.5, 'two hands a turn');
+});
+
+// v1.86.1 the hand ladder (the user: 'run both zones as 2 pairs then win; even Full House is weaker than Two Pair'):
+// over every 5 d10, each hand is worth more on average than the one below it (hit 1, block and heal 0.8, Burn 2,
+// Chill and foe Weak 1.5; Straight hits through Guard x1.15; Five of a Kind's hit taken as 6, a third of 18 health).
+test('v1.86.1 hand ladder: High < Pair < Two Pair < Three < Flush, Straight < Full House < Four < Five', () => {
+  const s = D.newRun('RK-00001'), sum = {}, n = {};
+  const val = (o) => (o.id === 'five' ? 6 : o.hit * (o.pierce ? 1.15 : 1)) + (o.blk + o.heal) * 0.8 + o.burn * 2 + (o.chill + o.weak) * 1.5;
+  for (let a = 0; a < 100000; a++) {
+    const v = [0, 1, 2, 3, 4].map((i) => 1 + Math.floor(a / Math.pow(10, i)) % 10), o = D.handEval(s, v, false, 0, false);
+    sum[o.id] = (sum[o.id] || 0) + val(o); n[o.id] = (n[o.id] || 0) + 1;
+  }
+  const m = (id) => sum[id] / n[id], steps = [['high'], ['pair'], ['two'], ['three'], ['flush', 'straight'], ['full'], ['four'], ['five']];
+  for (let i = 1; i < steps.length; i++) steps[i - 1].forEach((lo) => steps[i].forEach((hi) => assert.ok(m(hi) > m(lo), hi + ' ' + m(hi).toFixed(2) + ' > ' + lo + ' ' + m(lo).toFixed(2))));
 });
