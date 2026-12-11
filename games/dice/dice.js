@@ -273,7 +273,11 @@
   // v1.29.0: + the hero tree (Long Memory, perk grudgeMax).
   D.grudgeMax = function (s) { return (has(s, 'heart') ? D.SCAR_MAX : D.cls('guardian').grudgeMax) + T(s, 'grudgeMax') + W(s, 'grudgeMax'); };   // v1.32.0 + Long Grudge (Mace tree)
   D.hasGrudge = function (s) { return s.cls === 'guardian' && !s.tut; };
-  function addGrudge(s, f, n) { var a = Math.max(0, Math.min(n, D.grudgeMax(s) - f.grudge)); f.grudge += a; return a; }
+  function addGrudge(s, f, n) {
+    var a = Math.max(0, Math.min(n, D.grudgeMax(s) - f.grudge)), was = f.grudge; f.grudge += a;
+    if (a && s.ach && was < D.SIG_TASK.grudge && f.grudge >= D.SIG_TASK.grudge && s.cls === 'guardian' && (s.ach.g10 = (s.ach.g10 || 0) + 1) >= D.SIG_TASK.grudgeN) sigDone(s, 'p-wild');   // v1.87.0 the Wild Fury task
+    return a;
+  }
   // v1.32.0: the fight's cap (f.thornsCap: Long Spikes), else the class number.
   function addThorns(f, n) { var a = Math.max(0, Math.min(n, (f.thornsCap || D.cls('guardian').thornsMax) - (f.thorns || 0))); f.thorns = (f.thorns || 0) + a; return a; }
   // Grudge a card can spend now: none while Mute (it stays).
@@ -292,6 +296,11 @@
   function wOn(s) { return !!(s && (s.wt || pfx(s))); }
   // v1.33.0 pacts: s.pact, the perks of the pacts that fit this run (dice-meta.js M.PACTS); null = none.
   function P(s, k) { return (s && s.pact && s.pact[k]) || 0; }
+  // v1.87.0 Sentry Oath (pacts round 2, user's rule): the Mage and the Magician never gain a die (noGain); every other
+  // class gains dice as d4s (d4Gain): run dice, one-turn dice (Sling Stone, Early Die, the Owl, Spare Throw) and Chain Roll dice.
+  function noGain(s) { return !!P(s, 'noDie') && (s.cls === 'mage' || s.cls === 'magician'); }
+  function d4Gain(s) { return !!P(s, 'noDie') && !noGain(s); }
+  D.noGain = noGain; D.d4Gain = d4Gain;
   D.perk = T; D.thrOf = X; D.wperk = W; D.pperk = P;
   // The class skill's start and cap now (class defs + the tree).
   D.skillStart = function (s) { return (D.cls(s.cls).skillStart || 0) + T(s, 'skillStart'); };
@@ -1140,6 +1149,18 @@
   function traitHurt(s, n, id, ev) { var h = Math.max(0, Math.min(n, s.hp - 1)); s.hp -= h; ouch(s, h); ev.push({ k: 'trait', id: id, n: h }); }
   // v1.38.0: health lost on floor 1 or 2 (Thorn Oath's challenge).
   function ouch(s, n) { if (n > 0 && s.ach && s.floor <= 2) s.ach.hurt = 1; }
+  // v1.87.0 signature box tasks (dice-meta.js M.SIGS): s.ach.sig[box id] once done in this run; s.sigNew: done since the
+  // page last said so (dice-ui pops it). DiceMeta.achRun opens the box when the run ends. None in the tutorial or Zen.
+  D.SIG_TASK = { grudge: 10, grudgeN: 3, hits: 8, spellHits: 5, forms: 2, heal: 10 };
+  function sigDone(s, id) {
+    if (!s.ach || s.tut || s.level === D.ZEN || (s.fight && s.fight.fixed)) return;
+    s.ach.sig = s.ach.sig || {};
+    if (s.ach.sig[id]) return;
+    s.ach.sig[id] = 1; s.sigNew = (s.sigNew || []).concat(id);
+  }
+  D.sigDone = sigDone;
+  D.grudgeAdd = function (s, n) { return addGrudge(s, s.fight, n); };   // for tests
+  D.healBy = function (s, n) { return heal(s, n); };   // for tests
   // Call Help, Two Phase: once, when the foe drops to half health or less.
   function halfway(s, f, ev) {
     if (f.half || f.hp <= 0 || f.hp > f.max / 2) return;
@@ -1656,7 +1677,8 @@
   // Add a die of this many sides (a reward, an artifact); false at the cap.
   D.addDie = function (s, sides) {
     var ds = D.diceSides(s);
-    if (ds.length >= D.MAX_DICE || P(s, 'noDie')) return false;   // Sentry Oath: never a new die
+    if (ds.length >= D.MAX_DICE || noGain(s)) return false;   // Sentry Oath: the Mage and the Magician never gain a die
+    if (d4Gain(s)) sides = 4;   // the others: as a d4
     ds.push(sides); s.dice = ds.length;
     return true;
   };
@@ -1916,7 +1938,7 @@
         return { step: 'notch' };
       } },
     echo: { name: 'Shouting Cave', scene: 'A dark cave. Every sound comes back, louder.',
-      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : P(s, 'noDie') ? 'Sentry Oath: you never gain a die.' : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
+      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : noGain(s) ? 'Sentry Oath: you never gain a die.' : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
       pick: function (s, i) {
         if (i === 0) return { step: 'drop' };
         if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Weak ' + D.SHOUT + '.'; }
@@ -2021,6 +2043,7 @@
     // v1.26.0: rules 3 (Mute moves); the Mage's mana, Aura, Cold Hand (chill: attacks left), Mirror, last spell.
     var f = s.fight;
     f.r3 = (s.rules || 1) >= 3; f.mute = 0;
+    f.pv = P(s, 'volley');   // v1.87.0 Volley (signature box)
     if (P(s, 'hit') || G(s, 'edge')) f.glass = P(s, 'hit') + (G(s, 'edge') ? 1 : 0);   // v1.33.0 Glass Heart; v1.63.0 Sharp Mood
     // v1.29.0 tree: Fury at the start (Hot Blood), a tree re-roll (Lucky Roll); threats: hits +1, elites 3 block, Weak 1.
     if (f.furyOk && D.skillStart(s)) f.fury = Math.min(D.furyMax(s), D.skillStart(s));
@@ -2115,7 +2138,8 @@
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
     if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
-    if (P(s, 'noDie')) n = Math.min(n, s.dice);   // Sentry Oath: you never gain a die (Sling Stone, Early Die, the Owl, Spare Throw)
+    if (noGain(s)) n = Math.min(n, s.dice);   // Sentry Oath (the Mage): you never gain a die (Sling Stone, Early Die, the Owl, Spare Throw); the others: as d4s
+    var xsd = d4Gain(s) ? 4 : 6;
     // v1.82.0 the Magician: always 10 dice; Hex, Cobweb and Bone Splinter lock one each instead.
     var klock = [];
     if (f.hands) { for (var hx = 0; hx < f.hex; hx++) klock.push('hex'); for (hx = 0; hx < fdN(f, 'web'); hx++) klock.push('web'); for (hx = 0; hx < (f.splint || 0); hx++) klock.push('splint'); }
@@ -2125,14 +2149,14 @@
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
     if (f.hands) { f.smag = f.smagNext || 0; f.smagNext = 0; f.hn = 0; f.mag = 0; f.chainN = 0; f.chainHurt = 0; f.kt = null; f.ktj = -1; handDeal(s, f, klock); n = 0; }   // v1.82.0
     for (var i = 0; i < n; i++) {
-      var sd = i < ds.length ? ds[i] : 6, rv = rollFor(s, f.turn, i, 0, sd);
+      var sd = i < ds.length ? ds[i] : xsd, rv = rollFor(s, f.turn, i, 0, sd);
       if (P(s, 'heavy')) rv = Math.min(sd, rv + 1);
       f.dice.push(mkDie(rv, sd, s));
     }
     // v1.33.0 Chain Roll (pact): a die on its top face rolls 1 more die (P chain a turn at most); a turn with a 1 costs 1 health.
-    if (P(s, 'chain') && !f.fixed && !f.hands && !P(s, 'noDie')) {
+    if (P(s, 'chain') && !f.fixed && !f.hands && !noGain(s)) {
       var tops = f.dice.filter(function (x) { return x.v === dieSides(s, x); }).length, xn = Math.min(tops, P(s, 'chain'));
-      for (var j = 0; j < xn; j++) { var xs = dieSides(s, f.dice[j]); f.dice.push(mkDie(rollFor(s, f.turn, 40 + j, 0, xs), xs, s, { chain: true })); }
+      for (var j = 0; j < xn; j++) { var xs = d4Gain(s) ? 4 : dieSides(s, f.dice[j]); f.dice.push(mkDie(rollFor(s, f.turn, 40 + j, 0, xs), xs, s, { chain: true })); }
       var ones = f.dice.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1) ? 1 : 0, oh = Math.max(0, Math.min(ones, s.hp - 1));
       s.hp -= oh; f.chainHurt = oh; ouch(s, oh);
     }
@@ -2324,6 +2348,7 @@
     f.dice[d].on = D.AIM;
     if (f.aimed) { f.aimF = f.dice[d].v; f.aimFD = d; f.freeAimUsed = true; f.aimFS = f.dice[d].s; return true; }   // v1.29.0 Quick Aim
     f.aimV = f.dice[d].v; f.aimed = true; f.aimD = d; f.aimS = f.dice[d].s;   // v1.33.0: a d4 stays a d4
+    if (f.aimT !== f.turn) { f.aimT = f.turn; f.aimN = (f.aimN || 0) + 1; }   // v1.87.0 turns you aimed (the Magician box task)
     return true;
   };
   // Take back the die aimed this turn.
@@ -2333,6 +2358,7 @@
     if (!f || !f.aimed || f.aimD < 0 || !f.dice[f.aimD]) return false;
     f.dice[f.aimD].on = -1;
     f.aimV = null; f.aimed = false; f.aimD = -1;
+    if (f.aimT === f.turn) { f.aimT = null; f.aimN = Math.max(0, (f.aimN || 0) - 1); }
     return true;
   };
 
@@ -2502,7 +2528,11 @@
     foeTake(f, Math.min(f.hp, n - b));
     return n - b;
   }
-  function heal(s, n) { var h = Math.min(n, s.maxHp - s.hp); s.hp += h; return h; }
+  function heal(s, n) {
+    var h = Math.min(n, s.maxHp - s.hp), f = s.fight; s.hp += h;
+    if (h > 0 && f && s.cls === 'magician' && L(s) >= 2 && (f.healed = (f.healed || 0) + h) >= D.SIG_TASK.heal) sigDone(s, 'p-feral');   // v1.87.0 the Feral Oath task
+    return h;
+  }
   // Wolf Tooth (v1.35.0): heals once a turn at most (f.wolfT: the turn it last did).
   function wolfOk(s) { var f = s.fight; if (!has(s, 'wolf') || !f || f.wolfT === f.turn) return false; f.wolfT = f.turn; return true; }
   // ---- the Herbs potion (v1.35.0, issue #3) ----
@@ -2642,17 +2672,19 @@
   // v1.58.0 Druid boost on the card being used (f.bst, set by D.place): atk on its first hit; x2: each of its hits twice.
   // v1.62.0 Glass Bite (f.gx, a notch): each hit of this use deals double, through the foe's guard (as a Crossbow bolt).
   function boostHit(f, n) { var b = f.bst; if (b && b.atk) { n += b.atk; b.atk = 0; } return n; }
+  // v1.87.0 Volley (the Archer's signature box, f.pv): each hit after your first in a turn deals f.pv more.
+  function volleyOf(f) { if (!f.pv) return 0; if (f.vt !== f.turn) { f.vt = f.turn; f.vn = 0; } return f.vn++ ? f.pv : 0; }
   function hitFoe(f, n) {
     if (f.gx) return pierceFoe(f, n);
     n = boostHit(f, n);
-    var d = dealt(f, dmgFoe(f, markX(f, hitSize(f, n) + markOf(f) + furyOf(f))));
-    if (f.bst && f.bst.x2 && f.hp > 0) d += dealt(f, dmgFoe(f, hitSize(f, n)));
+    var d = dealt(f, dmgFoe(f, markX(f, hitSize(f, n + volleyOf(f)) + markOf(f) + furyOf(f))));
+    if (f.bst && f.bst.x2 && f.hp > 0) d += dealt(f, dmgFoe(f, hitSize(f, n + volleyOf(f))));
     return d;
   }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
   function pierceFoe(f, n) {
-    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1))); foeTake(f, m); m = dealt(f, m);
-    if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0)); foeTake(f, m2); m += dealt(f, m2); }
+    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0 + volleyOf(f)) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1))); foeTake(f, m); m = dealt(f, m);
+    if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0 + volleyOf(f))); foeTake(f, m2); m += dealt(f, m2); }
     return m;
   }
   // v1.36.0 Mark: the next hit deals double (f.markX), then it is gone.
@@ -2762,7 +2794,8 @@
   function transform(s, f, ev) {
     var over = f.grove - D.groveNeed(s), gd = f.gdice || 0, owl = s.weapon === 'owl', u = 1 + T(s, 'boost2'), nb = 0;
     f.grove = 0; f.gdice = 0; f.forms = (f.forms || 0) + 1;
-    if (s.ach) s.ach.forms = Math.max(s.ach.forms || 0, f.forms);   // Feral Oath's challenge: transforms in one fight
+    if (s.ach) s.ach.forms = Math.max(s.ach.forms || 0, f.forms);   // transforms in one fight
+    if (f.forms >= D.SIG_TASK.forms && s.cls === 'druid') sigDone(s, 'p-lean');   // v1.87.0 the Lean Spells task
     if (owl) {
       f.owl = true;
       // v1.65.0 (user): the cards used this turn are fresh again, and every harmful status on you is gone
@@ -2894,6 +2927,7 @@
     if (id === 'pair' && !r.odd) o.weak += W(s, 'weakX');
     if (id === 'pair' && o.burn) o.burn += W(s, 'oddX');
     if (P(s, 'wager') && D.KBIG.indexOf(id) >= 0) o.hit = Math.floor(o.hit * (1 + H.wager));
+    if (P(s, 'kRank') && id !== 'five') o.hit += Math.floor(D.HAND_IDS.indexOf(id) * P(s, 'kRank') + 1e-9);   // v1.87.0 Top Billing (the Magician's signature box)
     var g0 = s.gear && s.gear[0];
     if (hn === 1) { o.hit += T(s, 'kSecond'); if (g0 && g0.id === 'hands' && g0.dn) o.hit = Math.max(0, o.hit - H.dn); }
     if (hn === 0 && has(s, 'scarf')) o.blk += H.scarf;
@@ -3786,6 +3820,10 @@
       if (f.furyOn) ev.push({ k: 'dmg', n: hitFoe(f, 0) });   // a spell with no hit of its own (Fire Coat): the notch's damage lands as a hit
       f.cutA = 0; f.gx = false;
     }
+    // v1.87.0 the Volley task: spell hits this turn (each 'dmg': an Arc that hits twice is 2).
+    if (f.shT !== f.turn) { f.shT = f.turn; f.shN = 0; }
+    ev.forEach(function (e) { if (e.k === 'dmg') f.shN += e.hits || 1; });
+    if (s.cls === 'mage' && L(s) >= 3 && f.shN >= D.SIG_TASK.spellHits) sigDone(s, 'p-volley');
     afterHits(s, f, ev);
     if (f.hp <= 0) winFight(s, ev);
     return { ok: true, ev: ev };
@@ -4056,6 +4094,9 @@
     if (tr(f, 'gasp')) traitHurt(s, D.GASP, 'gasp', ev);   // v1.31.0 Bitter End (design: Last Gasp)
     // v1.38.0 challenges: a boss beaten at 3 health or less (Cornered), the fewest turns a boss took (Chain Roll).
     if (boss && s.ach && !f.fixed) { if (s.hp <= 3) s.ach.low = 1; s.ach.bossT = Math.min(s.ach.bossT || 99, f.turn); }
+    // v1.87.0 signature tasks: the Warrior wins after 8+ hits (Thorn Oath); the Archer aimed on every turn of a boss fight but the last (the Magician's box).
+    if (s.cls === 'warrior' && L(s) >= 3 && (f.tookN || 0) >= D.SIG_TASK.hits) sigDone(s, 'p-oath');
+    if (boss && s.cls === 'archer' && L(s) >= 3 && f.turn >= 2 && (f.aimN || 0) >= f.turn - 1) sigDone(s, 'p-billing');
     if (f.mana != null && has(s, 'gem')) s.pearl = Math.min(D.PEARL_KEEP, f.mana);   // v1.26.0 Mana Pearl
     if (f.grudge != null && has(s, 'heart')) s.scar = Math.floor(f.grudge / 2);      // v1.28.0 Old Scar
     if (f.grove != null && has(s, 'acorn')) s.acorn = Math.min(D.ACORN_KEEP, f.grove);   // v1.58.0 Pocket Acorn
@@ -4496,7 +4537,7 @@
         if (f.unb && past > 1) { capped += past - 1; past = 1; }   // v1.28.0 Unbreakable: 1 at most a hit
         total += past;
         if (past > 0) got++;
-        took++;   // v1.30.1: a hit that reached you (blocked or not)
+        took++; f.tookN = (f.tookN || 0) + 1;   // v1.30.1: a hit that reached you (blocked or not); v1.87.0 the fight's count (Thorn Oath task)
         if (mv.n >= D.GBIG_AT) big++;   // v1.48.0 Old Wounds: a big hit (blocked or not)
         // v1.32.0 trees: Parry (Dual Swords) on a hit you block; a hit blocked in full counts for Cold Spite.
         if (bl > 0 && W(s, 'parry')) { var pr = Math.min(f.hp, W(s, 'parry')); f.hp -= pr; par += pr; if (f.hp <= 0) break; }   // Parry: a hit you block, even in part
@@ -4613,7 +4654,7 @@
   D.giftDraw = function (s) {
     if (!D.giftsOn(s) || D.GIFT_FLOORS.indexOf(s.floor) < 0) return [];
     var r = stream(mix(s.seed, 18, s.floor)), out = [];
-    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load') && !(P(s, 'noDie') && (id === 'load' || (id === 'steady' && L(s) >= 5))) && !(P(s, 'noHerb') && id === 'pouch'); };   // v1.85.0 Packrat: no Spare Pouch   // Sentry Oath: no gift that is a die   // v1.70.0: Laden Pack's die is no use to the Magician
+    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load') && !(noGain(s) && (id === 'load' || (id === 'steady' && L(s) >= 5))) && !(P(s, 'noHerb') && id === 'pouch'); };   // v1.85.0 Packrat: no Spare Pouch   // Sentry Oath: no gift that is a die   // v1.70.0: Laden Pack's die is no use to the Magician
     var pick = function (kinds) {
       var a = D.GIFT_IDS.filter(function (id) { return kinds.indexOf(D.GIFTS[id].kind) >= 0 && ok(id); });
       var x = r();
@@ -4802,7 +4843,7 @@
   D.cantTake = function (s, i) {
     var o = s.offer && s.offer[i];
     if (o && o.cost && s.gold < o.cost) return 'Needs ' + o.cost + ' gold. You have ' + s.gold + '. Win battles for gold.';
-    if (o && P(s, 'noDie') && (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early')))) return 'Sentry Oath: you never gain a die.';
+    if (o && noGain(s) && (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early')))) return 'Sentry Oath: you never gain a die.';
     return '';
   };
   function indexOfGear(s, id) {

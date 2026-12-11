@@ -52,7 +52,7 @@ test('v1.32.0 shape: 21 weapon trees of 8-10 nodes (2 branches: tier 1 (v1.85.0:
   }
   for (const k of D.CLASSES) {
     const t = M.treeNodes(k.id);
-    assert.ok(t.length >= 16 && t.length <= 20, k.id);   // v1.85.0 split boxes (tests/logic-dicetree2.test.js)
+    assert.ok(t.length >= 17 && t.length <= 21, k.id);   // v1.87.0 + the signature box   // v1.85.0 split boxes (tests/logic-dicetree2.test.js)
     for (const br of ['A', 'B']) {
       const two = t.filter((x) => x.br === br && x.tier === 2), cap = t.filter((x) => x.br === br && x.tier === 3);
       assert.ok(two.length === 2 || two.length === 4, k.id + br);

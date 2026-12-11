@@ -266,6 +266,8 @@
         if (!open) { g.rows.push(hid('n:' + n.id)); return; }
         var after = n.req.map(function (r) { return M.node(r).name; }).concat(n.any ? [n.any.map(function (r) { return M.node(r).name; }).join(' or ')] : []).join(' + ');
         var tags = [n.cost + ' Pips'].concat(n.br ? [M.branchName(t, n.br) + (n.pick ? ', pick 1 of 2' : '')] : []);
+        // v1.87.0 a signature box: locked or open, and its task (done as another class).
+        if (n.sig) { var sd = !!(ctx.sigDone && ctx.sigDone(n.id)); tags.push(sd ? 'Open' : 'Locked'); g.rows.push({ key: 'n:' + n.id, name: n.name, icon: sd ? '' : 'lock', tags: tags, lines: [n.text, 'To open: ' + M.ach(n.id).text + (sd ? ' Done \u2713' : '')] }); return; }
         g.rows.push({ key: 'n:' + n.id, name: n.name, tags: tags, lines: [n.text].concat(after ? ['Needs: ' + after + '.'] : []) });
       });
       if (!open) g.h = '?';

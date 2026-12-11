@@ -152,7 +152,9 @@
   }
   // v1.38.0: a pact challenge done.
   function achToast(ids) {
-    toast(ids.map(function (id) { return Mt.node(id).name; }).join(', ') + ': challenge done. ' + (ids.length > 1 ? 'Pacts' : 'Pact') + ' open in the hero tree.');
+    var sig = ids.filter(function (id) { return Mt.node(id).sig; }), pk = ids.filter(function (id) { return !Mt.node(id).sig; });
+    toast((pk.length ? pk.map(function (id) { return Mt.node(id).name; }).join(', ') + ': challenge done. ' + (pk.length > 1 ? 'Pacts' : 'Pact') + ' open in the hero tree.' : '') +
+      (sig.length ? (pk.length ? ' ' : '') + sig.map(function (id) { var n = Mt.node(id); return n.name + ': box open in the ' + D.cls(n.tree).name + ' tree.'; }).join(' ') : ''));   // v1.87.0 signature boxes
   }
   function say(text, cls) {
     var m = $('msg');
@@ -270,8 +272,17 @@
     }
   }
 
+  // v1.87.0 a signature box task done in this run (dice.js s.sigNew): one pop at the top, then gone. The box opens when the run ends.
+  function sigPop(s) {
+    if (!s || T || !s.sigNew || !s.sigNew.length) return;
+    var ids = s.sigNew, el = $('sigpop'); s.sigNew = null; save();
+    el.innerHTML = ids.map(function (id) { var n = Mt.node(id); return '<b>Task done!</b> ' + esc(n.name) + ' (' + esc(D.cls(n.tree).name) + ' tree) opens when this run ends.'; }).join('<br>');
+    clearTimeout(sigPop.t);
+    sigPop.t = setTimeout(function () { el.textContent = ''; }, 4200);
+  }
   function render() {
     var s = cur();
+    sigPop(s);
     // v1.77.0: a save's Shift Step / Sudden Grove card moved to the belt (D.beltFix): say so once.
     if (s && s.beltConv && !T) { delete s.beltConv; save(); toast((s.belt || []).map(function (b) { return D.card(b, s).name; }).join(' and ') + ': a belt item now. Tap it in a fight, once a fight. Its card slot is free.'); }
     renderRec();
@@ -2326,7 +2337,8 @@
   }
   // v1.33.0: weapon − and pacts on How to play, from the card and pact data.
   function howtoV133() {
-    var mt = $('howto-minus-t'), pt = $('howto-pacts-t');
+    var mt = $('howto-minus-t'), pt = $('howto-pacts-t'), sg = $('howto-sig-t');
+    if (sg) sg.innerHTML = Mt.SIGS.map(function (x) { return '<tr><th>' + esc(x.name) + ' <small>' + esc(D.cls(x.cls).name) + '</small></th><td>' + esc(x.up) + '</td><td>' + esc(x.down) + '</td><td>' + esc(x.task) + '</td></tr>'; }).join('');   // v1.87.0
     if (mt) mt.innerHTML = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS).map(function (w) { return '<tr><th>' + esc(w.name + '-') + '</th><td>' + esc(D.minusText(w.id)) + '</td></tr>'; }).join('');
     if (pt) pt.innerHTML = Mt.PACTS.map(function (p) { var f = Mt.pactFor(p); return '<tr><th>' + esc(p.name) + '</th><td>' + esc(p.up) + (f ? ' <small>' + esc(f) + '</small>' : '') + '</td><td>' + esc(p.down) + '</td><td>' + esc(Mt.ach(p.id).text) + '</td></tr>'; }).join('');   // v1.38.0 challenge
   }
@@ -2427,11 +2439,22 @@
     });
     nodes.forEach(function (n) {
       var p = L.pos[n.id], s = stOf[n.id], tk = s === 'taken' ? Mt.takenBy(st, n.id) : null;
-      var say = n.name + '. ' + (s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
-      html += '<button type="button" class="tnode ' + s + (n.id === L.cap ? ' cap' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
-        '<span class="tnd ' + s + '" aria-hidden="true">' + (s === 'can' || s === 'locked' ? n.cost : '') + '</span><span class="tnm" aria-hidden="true">' + esc(n.name) + '</span></button>';
+      var shut = n.sig && s !== 'owned' && !Mt.achDone(st, n.id);   // v1.87.0 a signature box still behind its task
+      var say = n.name + '. ' + (s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : shut ? 'Locked: ' + Mt.ach(n.id).text : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
+      html += '<button type="button" class="tnode ' + s + (n.id === L.cap ? ' cap' : '') + (n.sig ? ' sig' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
+        '<span class="tnd ' + s + '" aria-hidden="true">' + (shut ? ic('lock') : s === 'can' || s === 'locked' ? n.cost : '') + '</span><span class="tnm" aria-hidden="true">' + esc(n.name) + '</span></button>';
     });
     return '<div class="tfield' + (L.narrow ? ' narrow' : '') + '" style="height:' + h + 'px;--lane:' + L.lane * 100 + '%"><svg class="tedges" aria-hidden="true">' + lines + '</svg>' + html + '</div>';
+  }
+  // v1.87.0 the class's signature box (dice-meta.js M.SIGS): a full-width panel under the two branches, its task in words.
+  function sigPanel(st, lv, nodes) {
+    var n = nodes.filter(function (x) { return x.sig; })[0];
+    if (!n) return '';
+    var own = Mt.owns(st, n.id), done = Mt.achDone(st, n.id);
+    var line = own ? 'Yours. Every ' + D.cls(n.tree).name + ' run gets it.' : done ? 'Task done \u2713 Buy it for ' + n.cost + ' Pips.' : 'Locked. To open: ' + Mt.ach(n.id).text;
+    return '<div class="trbr trsig"><h3 class="trbr-h">' + esc(Mt.branchName(n.tree, 'S')) + ' <small>' + (own ? 1 : 0) + '/1</small></h3>' +
+      treeField(st, lv, [n], { pos: (function () { var o = {}; o[n.id] = [0.5, 0]; return o; })(), rows: 1, lane: 0.44 }) +
+      '<p class="trsig-task' + (done ? ' ok' : '') + '">' + (done ? '' : ic('lock')) + esc(line) + '</p></div>';
   }
   function tabBtn(attr, id, name, ok, c, on) {
     return '<button type="button" role="tab" ' + attr + '="' + id + '" aria-selected="' + on + '" aria-label="' + esc(name + (ok ? ', ' + c.o + ' of ' + c.all + ' owned' + (c.can ? ', can buy' : '') : ', locked')) + '">' +
@@ -2480,7 +2503,7 @@
       html = '<div class="tmap">' + ['A', 'B'].map(function (br) {
         var bn = nodes.filter(function (n) { return n.br === br; }), o = bn.filter(function (n) { return Mt.owns(st, n.id); }).length;
         return '<div class="trbr"><h3 class="trbr-h">' + esc(Mt.branchName(tree, br)) + ' <small>' + o + '/' + bn.length + '</small></h3>' + treeField(st, lv, bn, layBranch(bn)) + '</div>';
-      }).join('') + '</div>';
+      }).join('') + sigPanel(st, lv, nodes) + '</div>';
     }
     $('tr-grid').innerHTML = html;
     // v1.33.0: on the Pacts tab the button drops the pacts only. v1.69.0: Respec takes back the tab you are on only
@@ -2500,20 +2523,21 @@
     var where = treeName(n.tree) + (n.br ? ' \u00b7 ' + Mt.branchName(n.tree, n.br) : '') + (n.tier === 2 ? ' \u00b7 pick one' : n.tier === 3 ? ' \u00b7 last box' : '');
     $('tsh-where').textContent = where;
     $('tsh-state').className = 'tsh-state ' + s;
-    var pact = n.tree === 'pact', full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost && Mt.achDone(st, id);   // full: 2 pacts held
+    var pact = n.tree === 'pact', pk = pact || n.sig, full = pact && s === 'locked' && Mt.tabOpen(st, lv, 'pact') && st.pips >= n.cost && Mt.achDone(st, id);   // full: 2 pacts held
     $('tsh-state').textContent = { owned: pact ? 'Held' : 'Owned', can: 'Can buy', locked: 'Locked', taken: 'Taken' }[s];
     $('tsh-name').textContent = n.name;
     $('tsh-name').className = s === 'taken' ? 'struck' : '';
-    $('tsh-text').textContent = pact ? '' : brief(n.text);   // v1.35.0 (#6): Short text
-    $('tsh-text').hidden = pact;
+    $('tsh-text').textContent = pk ? '' : brief(n.text);   // v1.35.0 (#6): Short text
+    $('tsh-text').hidden = pk;
     var rows = '<dt>Cost</dt><dd>' + n.cost + ' Pips' + (s === 'owned' ? '' : ' <span class="' + (st.pips >= n.cost ? 'ok' : 'no') + '">(you have ' + st.pips + ')</span>') + '</dd>';
     var pre = n.req.map(function (r) { var ok = Mt.owns(st, r); return '<span class="' + (ok ? 'ok' : 'no') + '">' + esc(Mt.node(r).name) + (ok ? ' \u2713' : '') + '</span>'; });
     if (n.any) { var anyOk = n.any.some(function (r) { return Mt.owns(st, r); }); pre.push('<span class="' + (anyOk ? 'ok' : 'no') + '">' + n.any.map(function (r) { return esc(Mt.node(r).name); }).join(' or ') + (anyOk ? ' \u2713' : '') + '</span>'); }
     // v1.33.0 pacts: the upside, the downside and who it fits, in place of Needs.
-    if (pact) rows += '<dt>Up</dt><dd class="ok">' + esc(n.up) + '</dd><dt>But</dt><dd class="no">' + esc(n.down) + '</dd>' + (Mt.pactFor(n) ? '<dt>For</dt><dd>' + esc(Mt.pactFor(n)) + '</dd>' : '');
+    if (pk) rows += '<dt>Up</dt><dd class="ok">' + esc(n.up) + '</dd>' + (n.down === 'None.' ? '' : '<dt>But</dt><dd class="no">' + esc(n.down) + '</dd>') + (pact && Mt.pactFor(n) ? '<dt>For</dt><dd>' + esc(Mt.pactFor(n)) + '</dd>' : '');
     // v1.38.0: a pact opens with its challenge (then it still costs Pips).
-    var shut = pact && !Mt.owns(st, id) && !Mt.achDone(st, id);
-    if (pact) rows += '<dt>Open</dt><dd class="tsh-ach' + (shut ? '' : ' ok') + '">' + (shut ? esc(Mt.ach(id).text) + '<br><b class="tsh-prog">' + esc(Mt.achProgress(st, id)) + '</b>' : Mt.achDone(st, id) ? 'Challenge done \u2713' : 'Held from before. Drop it and it locks.') + '</dd>';
+    var shut = pk && !Mt.owns(st, id) && !Mt.achDone(st, id);
+    if (n.sig) rows += '<dt>Open</dt><dd class="tsh-ach' + (shut ? '' : ' ok') + '">' + (shut ? esc(Mt.ach(id).text) + '<br><b class="tsh-prog">Task: not done yet</b>' : 'Task done \u2713') + '</dd>';
+    else if (pact) rows += '<dt>Open</dt><dd class="tsh-ach' + (shut ? '' : ' ok') + '">' + (shut ? esc(Mt.ach(id).text) + '<br><b class="tsh-prog">' + esc(Mt.achProgress(st, id)) + '</b>' : Mt.achDone(st, id) ? 'Challenge done \u2713' : 'Held from before. Drop it and it locks.') + '</dd>';
     else rows += '<dt>Needs</dt><dd>' + (pre.length ? pre.join(' + ') : 'Nothing') + '</dd>';
     if (n.pick) { var other = Mt.NODES.filter(function (x) { return x.pick === n.pick && x.id !== id; })[0]; rows += '<dt>Or</dt><dd>' + esc(other.name) + ' (own one, the other shuts)</dd>'; }
     $('tsh-rows').innerHTML = rows;
@@ -2739,6 +2763,12 @@
       h += sxTable('Foes', ['Foe', 'Fights', 'Turns', 'Lost', 'Died'], T.foes.map(function (g) { return sxRow([g.label, g.fights, g.avgTurns, g.avgLost, g.deaths], g.few); }));
       h += '<p class="note">Seen: times it was offered. Pick %: how often it was taken. Win %: runs that took it and won (how many runs). Turns and Lost (health) are a fight\u2019s average.</p>';
     }
+    // v1.87.0 the signature boxes (hero tree): which tasks are done, from the Pip save (not the recorded runs).
+    var mst = metaRead();
+    h = sxTable('Signature boxes: ' + Mt.sigOpen(mst) + ' of ' + Mt.SIGS.length + ' open', ['Box', 'Tree', 'Task as', 'Open'], Mt.SIGS.map(function (x) {
+      var done = Mt.achDone(mst, x.id);
+      return sxRow([x.name, esc(D.cls(x.cls).name), esc(D.cls(x.by).name), done ? (Mt.owns(mst, x.id) ? 'Owned' : 'Open \u2713') : 'Locked'], false);
+    })) + h;
     $('sx-tables').innerHTML = h;
     $('sx-save').disabled = $('sx-copy').disabled = $('sx-clear').disabled = !all.length;
   }
@@ -2754,7 +2784,7 @@
   function closeLib() { libOpen = false; if (libFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } if (libBtn && libBtn.offsetParent) libBtn.focus(); }
   function renderLib() {
     var all = !!metaRead().libAll, q = $('lib-q').value;
-    var tabs = DL.build({ seen: seenGet(), all: all, clsOpen: clsOpen, wpOpen: wpOpen });
+    var tabs = DL.build({ seen: seenGet(), all: all, clsOpen: clsOpen, wpOpen: wpOpen, sigDone: function (id) { return Mt.achDone(metaRead(), id); } });
     $('lib-tabs').innerHTML = DL.TABS.map(function (t) { var on = t[0] === libTab && !q.trim(); return '<button type="button" role="tab" class="btn" data-tab="' + t[0] + '" aria-selected="' + on + '" tabindex="' + (t[0] === libTab ? 0 : -1) + '">' + esc(t[1]) + '</button>'; }).join('');
     var n = DL.render($('lib-body'), tabs, { tab: libTab, q: q, brief: brief });
     $('lib-n').textContent = q.trim() ? n + (n === 1 ? ' match' : ' matches') : '';

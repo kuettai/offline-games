@@ -273,11 +273,11 @@ function mageValue(s, mv) {
     (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
 }
 // The best cast now and its gain, looking `depth` casts further (Shock and Chill pay off over a few casts).
-function mageBest(s, mv, depth) {
+function mageBest(s, mv, depth, atk) {
   const base = mageValue(s, mv);
   let top = -1, tg = -1e9;
   s.gear.forEach((g, c) => {
-    if (D.cantCast(s, c)) return;
+    if (D.cantCast(s, c) || (atk && D.card(g).kind !== 'atk')) return;
     const t = clone(s); D.cast(t, c);
     let v = mageValue(t, mv) - base;
     if (depth > 0 && t.phase === 'fight') { const nx = mageBest(t, mv, depth - 1); if (nx.c >= 0 && nx.gain > 0) v += nx.gain; }
@@ -293,6 +293,12 @@ function mageCast(s) {
     const safe = !(it.k === 'hit' && !it.stun) || it.n * it.x <= (f.aura || 0) + 2;
     const mv = fb >= 0 && f.mana < D.fireNeed(s) && f.allT !== f.turn && safe ? 1.2 : 0.45;
     const m = mageBest(s, mv, 2);
+    // v1.87.0 Cornered above half health: every hit is 2 less, so the first Arcs deal 0, Ward looks best every turn, its
+    // Aura soaks every foe hit and the fight never ends (ROUND2.md). When safe, attack instead: Shock climbs, later Arcs land.
+    if (D.pperk(s, 'corner') && s.hp * 2 > s.maxHp && safe && (m.c < 0 || m.gain <= 0.05 || D.card(s.gear[m.c]).kind !== 'atk')) {
+      const a = mageBest(s, mv, 0, true);
+      if (a.c >= 0) { D.cast(s, a.c); continue; }
+    }
     if (m.c < 0 || m.gain <= 0.05) return;
     D.cast(s, m.c);
   }

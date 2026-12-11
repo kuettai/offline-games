@@ -214,14 +214,14 @@ test('Sentry Die: the Guardian tree box; its own d4; foe dice only; re-rolls wit
   if (D.canReroll(r)) { const out = D.reroll(r, [0]); assert.ok(out.sd && out.sd.v >= 1 && out.sd.v <= 4); }
 });
 
-test('Sentry Oath: locked until the Sentry Die box; not for the Guardian; the Sentry Die; you never gain a die', () => {
+test('Sentry Oath: locked until the Sentry Die box; not for the Guardian; the Sentry Die; the Mage never gains a die', () => {
   const p = M.node('p-sentry');
   assert.ok(p && p.tree === 'pact' && p.cls.indexOf('guardian') < 0 && p.cls.length === 5);
   const st = M.blank(); st.pips = 999; st.played = { guardian: true }; const lv = { won: 5 };
   assert.match(M.cantBuy(st, lv, 'p-sentry'), /Sentry Die box/);
   st.own = ['g-thorns', 'g-foot', 'g-sentry'];
   assert.strictEqual(M.cantBuy(st, lv, 'p-sentry'), '');
-  const s = D.newRun('R3SN-00001'); M.apply(s, ['p-sentry'], null);
+  const s = D.newRun('R3MO-00001'); M.apply(s, ['p-sentry'], null);   // v1.87.0: the Mage (and the Magician) never gain a die; the others gain d4s
   assert.ok(D.pperk(s, 'noDie') && D.pperk(s, 'sentry'));
   const d0 = s.dice;
   assert.strictEqual(D.addDie(s, 6), false); assert.strictEqual(s.dice, d0);

@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.86.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.87.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.87.0', date: '2026-12-11', items: [
+      'Pip Climb: each class tree has a locked Signature box, its big power. Wild Fury, Thorn Oath, Lean Spells and Feral Oath moved there from the pacts.',
+      'New boxes: Volley for the Archer (hits after your first in a turn +4), Top Billing for the Magician (bigger hands hit more, Four of a Kind +10).',
+      'To open a box, play a different class: the box says which, and what to do. A note pops up when you do it. It takes no pact slot.',
+      'Pacts you held or opened before are now your boxes, held or open. Nothing is lost.',
+      'Sentry Oath: dice you gain are d4s now. The Mage and the Magician still never gain a die.'
+    ] },
     { version: 'v1.86.1', date: '2026-12-11', items: [
       'Pip Climb Magician: bigger hands now always do more. Two Pair gives one status, not two.',
       'Three of a Kind also blocks. Full House hits with both its numbers and heals. Four of a Kind hits harder.'

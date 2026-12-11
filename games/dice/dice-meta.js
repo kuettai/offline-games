@@ -222,7 +222,7 @@
   M.TREES = ['common'].concat(D.CLASSES.map(function (k) { return k.id; }), ['pact']);   // v1.33.0 + Pacts
   // Branch names (the UI's headings): class trees and weapon trees.
   M.BRANCHES = {
-    warrior: { A: 'Fury', B: 'Kit' }, archer: { A: 'Aim', B: 'Kit' }, mage: { A: 'Mana', B: 'Aura' }, guardian: { A: 'Grudge', B: 'Kit' }, druid: { A: 'Grove', B: 'Wild' }, magician: { A: 'Hands', B: 'Stage' }
+    warrior: { A: 'Fury', B: 'Kit', S: 'Signature' }, archer: { A: 'Aim', B: 'Kit', S: 'Signature' }, mage: { A: 'Mana', B: 'Aura', S: 'Signature' }, guardian: { A: 'Grudge', B: 'Kit', S: 'Signature' }, druid: { A: 'Grove', B: 'Wild', S: 'Signature' }, magician: { A: 'Hands', B: 'Stage', S: 'Signature' }
   };
 
   // ---- weapon trees (v1.32.0): one per starting weapon (16), a subtab of its class tab ----
@@ -431,17 +431,35 @@
     { id: 'p-corner', name: 'Cornered', fx: { corner: 1, cornerDown: 2 }, up: 'At half health or less, every hit you deal is 1 more.', down: 'Above half health, every hit you deal is 2 less.' },
     { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian', 'druid'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards (not your weapon) deal 1 less.' },
     { id: 'p-small', name: 'Small Change', weapons: M.BIG_DICE, fx: { small: 1 }, up: '+1 die.', down: 'Two of your d6 become d4 (1\u20134).' },
-    { id: 'p-lean', name: 'Lean Spells', cls: ['mage'], fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.' },
-    { id: 'p-oath', name: 'Thorn Oath', cls: ['guardian'], fx: { thornsX: 1, blockCut: 1 }, up: 'Thorns hit twice as hard.', down: 'Every block you gain is 1 less.' },
-    { id: 'p-wild', name: 'Wild Fury', cls: ['warrior'], fx: { fury: 1, hpCut: 6 }, up: 'Each Fury stack deals 1 more.', down: 'Max health \u22126.' },
-    { id: 'p-feral', name: 'Feral Oath', cls: ['druid'], fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.' },
     // v1.70.0 the Magician's pact (dice.js D.HAND.wager, D.handRR).
     { id: 'p-wager', name: 'Heavy Wager', cls: ['magician'], fx: { wager: 1 }, up: 'Three of a Kind or better deals half again.', down: '1 re-roll a turn, not 2.' },
     // Foe dice round 2: locked until you own the Guardian's Sentry Die box (needBox; no run challenge).
     // v1.85.0 the shop's pact (user pick): 3 item types into a run, at full strength; no Herbs (dice.js D.herbMax).
     { id: 'p-pack', name: 'Packrat', fx: { pack: 1, noHerb: 1 }, up: 'Carry 3 shop item types into a run, not 2 (still 2 of each).', down: 'No Herbs in a run: none to start, none to find. A Herbs reward is +5 max health instead.' },
-    { id: 'p-sentry', name: 'Sentry Oath', cls: ['warrior', 'archer', 'mage', 'druid', 'magician'], fx: { sentry: 1, noDie: 1 }, up: 'From level 2: the Sentry Die in every fight (1 more d4 each turn, foe dice only).', down: 'You never gain a die: no Big or Small Die, Pebble Pouch, Early Die, Laden Pack, Sling Stone or Spare Throw die, no Chain Roll or Owl dice (the Magician: no Worn Chip or Chain Roll re-roll).' }
+    { id: 'p-sentry', name: 'Sentry Oath', cls: ['warrior', 'archer', 'mage', 'druid', 'magician'], fx: { sentry: 1, noDie: 1 }, up: 'From level 2: the Sentry Die in every fight (1 more d4 each turn, foe dice only).', down: 'Dice you gain are d4s (the Mage and the Magician: you never gain a die).' }
   ];
+  // ---- v1.87.0 signature boxes (pacts round 2, design offline-apps-design/research-pacts/ROUND2.md c2): each class tree has
+  // one locked box, its Great power (Wild Fury, Thorn Oath, Lean Spells and Feral Oath moved out of the pact list; Volley
+  // and the Magician's box are new). It opens with a task done as a DIFFERENT class (by), then costs Pips like a box and
+  // takes no pact slot. Ids kept from the pacts, so a save that held or opened one owns or opens the box (no loss).
+  // fx: read by dice.js as pact perks (P(s, key), M.pperks). Tasks: s.ach.sig[id], set in the run by dice.js (D.sigDone).
+  M.SIG_COST = 30;
+  M.SIGS = [
+    { id: 'p-wild', cls: 'warrior', by: 'guardian', name: 'Wild Fury', fx: { fury: 4, hpCut: 6 }, up: 'Each Fury stack deals 4 more.', down: 'Max health \u22126.',
+      task: 'As the Guardian, fill your Grudge to 10 or more 3 times in one run.' },
+    { id: 'p-volley', cls: 'archer', by: 'mage', name: 'Volley', fx: { volley: 4, hpCut: 4 }, up: 'Each hit after your first in a turn deals 4 more.', down: 'Max health \u22124.',
+      task: 'As the Mage, land 5 spell hits in one turn (level 3 or up; an Arc that hits twice counts 2).' },
+    { id: 'p-lean', cls: 'mage', by: 'druid', name: 'Lean Spells', fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.',
+      task: 'As the Druid, fill the Grove twice in one fight (transform twice).' },
+    { id: 'p-oath', cls: 'guardian', by: 'warrior', name: 'Thorn Oath', fx: { thornsX: 3, blockCut: 1 }, up: 'Thorns hit 4 times as hard.', down: 'Every block you gain is 1 less.',
+      task: 'As the Warrior, win a fight after taking 8 or more hits in it (level 3 or up).' },
+    { id: 'p-feral', cls: 'druid', by: 'magician', name: 'Feral Oath', fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.',
+      task: 'As the Magician, heal 10 or more in one fight (level 2 or up).' },
+    { id: 'p-billing', cls: 'magician', by: 'archer', name: 'Top Billing', fx: { kRank: 1.5 }, up: 'Bigger hands hit more: Pair +1, Two Pair +3, Three of a Kind +4, Flush +6, Straight +7, Full House +9, Four of a Kind +10.', down: 'None.',
+      task: 'As the Archer, Aim on every turn of a boss fight but the last (level 3 or up).' }
+  ];
+  M.SIG_BOX = {};
+  M.SIGS.forEach(function (x) { M.SIG_BOX[x.cls] = x.id; });
   // ---- pact challenges (v1.38.0): each pact is locked until its challenge is done; then it still costs Pips to hold ----
   // st.ach: { pact id: count }; done at count >= need. A run counts once, when it ends (M.achRun), and only a run from
   // v1.38.0 on (s.ach: what it did, kept by dice.js); Zen and the tutorial count for none. A pact held from before stays held.
@@ -452,23 +470,19 @@
   function won(s) { return !!(s.over && s.over.won); }
   function l5t(s) { return s.level === 5 && M.threatPts(s.thrPick) >= 2; }
   M.ACH = [
-    { id: 'p-wild', need: 1, lbl: 'Done', text: 'Win level 5 as the Warrior with 2+ threat points.', test: function (s, a) { return won(s) && s.cls === 'warrior' && l5t(s); } },
     { id: 'p-heavy', need: 1, lbl: 'Done', text: 'Win level 5 as the Warrior with 2+ threat points, and never take an extra die (no Big or Small Die, Pebble Pouch or Early Die).', test: function (s, a) { return won(s) && s.cls === 'warrior' && l5t(s) && !a.die; } },
     { id: 'p-bond', need: 8, lbl: 'Archer L3+ wins', text: 'Win level 3 or up as the Archer, 8 times.', test: function (s, a) { return won(s) && s.cls === 'archer' && s.level >= 3; } },
     { id: 'p-chain', need: 1, lbl: 'Done', text: 'Beat a floor boss in ' + (M.CHAIN_TURNS === 1 ? 'one turn' : M.CHAIN_TURNS + ' turns') + ' (level 3 or up).', test: function (s, a) { return s.level >= 3 && (a.bossT || 99) <= M.CHAIN_TURNS; } },
-    { id: 'p-oath', need: 1, lbl: 'Done', text: 'As the Guardian, lose no health on floors 1 and 2 of one run (any level).', test: function (s, a) { return s.cls === 'guardian' && s.floor >= 3 && !a.hurt; } },
     { id: 'p-corner', need: 1, lbl: 'Done', text: 'Beat a boss with 3 health or less left.', test: function (s, a) { return !!a.low; } },
-    { id: 'p-lean', need: 1, lbl: 'Done', text: 'Win level 3 or up as the Mage, and cast 6+ spells in one turn in that run.', test: function (s, a) { return won(s) && s.cls === 'mage' && s.level >= 3 && (a.spells || 0) >= 6; } },
     { id: 'p-glass', need: 1, lbl: 'Done', text: 'Win level 4 or up with no camp sleep and no chest room.', test: function (s, a) { return won(s) && s.level >= 4 && !a.sleep && !a.chest; } },
     { id: 'p-paid', need: 1, lbl: 'Done', text: 'Win a run without paying gold for a camp upgrade.', test: function (s, a) { return won(s) && !a.buy; } },
     { id: 'p-wager', need: 1, lbl: 'Done', text: 'As the Magician, play a Straight, a Flush, a Full House and a Four of a Kind in one fight (level 2 or up).', test: function (s, a) { return s.cls === 'magician' && s.level >= 2 && (a.hands || 0) >= 4; } },
-    { id: 'p-feral', need: 1, lbl: 'Done', text: 'As the Druid, transform 3 times in one fight (level 2 or up).', test: function (s, a) { return s.cls === 'druid' && s.level >= 2 && (a.forms || 0) >= 3; } },
     // Foe dice round 2: Sentry Oath opens with a tree box, not a run (box: owned in st.own).
     { id: 'p-sentry', need: 1, lbl: 'Sentry Die box', box: 'g-sentry', text: 'Own the Guardian\u2019s Sentry Die box (Guardian tree, Firm Footing side).', test: function () { return false; } },
     // v1.85.0 Packrat suits the Guardian best (block and Thorns, few heals); its challenge is the Mage's.
     { id: 'p-pack', need: 1, lbl: 'Done', text: 'As the Mage, win level 2 or up and use 3 shop items in that run.', test: function (s, a) { return won(s) && s.cls === 'mage' && s.level >= 2 && (a.items || 0) >= 3; } },
     { id: 'p-small', need: 3, lbl: 'Runs ended with 100+ gold', text: 'End 3 runs (won or lost) with 100 gold or more.', test: function (s, a) { return (s.gold || 0) >= 100; } }
-  ];
+  ].concat(M.SIGS.map(function (x) { return { id: x.id, need: 1, lbl: 'Task', sig: true, text: x.task, test: function (s, a) { return !!(a.sig && a.sig[x.id]); } }; }));
   M.ach = function (id) { for (var i = 0; i < M.ACH.length; i++) if (M.ACH[i].id === id) return M.ACH[i]; return null; };
   M.achN = function (st, id) { var a = M.ach(id); if (a.box) return st.own && st.own.indexOf(a.box) >= 0 ? 1 : 0; return Math.min(a.need, (st.ach && st.ach[id]) || 0); };
   M.achDone = function (st, id) { var a = M.ach(id); return !a || M.achN(st, id) >= a.need; };
@@ -496,6 +510,14 @@
     p.text = p.up + ' But: ' + p.down.charAt(0).toLowerCase() + p.down.slice(1);
     M.NODES.push(p);
   });
+  // The signature boxes: one per class tree, its own branch 'S' (the tree screen: under A and B).
+  M.SIGS.forEach(function (x) {
+    M.NODES.push({ id: x.id, tree: x.cls, br: 'S', sig: true, by: x.by, row: 0, name: x.name, cost: M.SIG_COST, req: [], fx: x.fx, up: x.up, down: x.down,
+      text: x.up + (x.down === 'None.' ? '' : ' But: ' + x.down.charAt(0).toLowerCase() + x.down.slice(1)) });
+  });
+  M.isSig = function (n) { return !!(n && n.sig); };
+  // 'Signature boxes open: 2/6' (Stats, the tree).
+  M.sigOpen = function (st) { return M.SIGS.filter(function (x) { return M.achDone(st, x.id); }).length; };
   // Does pact p fit a run of class cls with weapon w?
   M.pactFits = function (p, cls, w) {
     if (p.cls && p.cls.indexOf(cls) < 0) return false;
@@ -514,7 +536,7 @@
     var p = {}, any = false;
     (own || []).forEach(function (id) {
       var n = M.node(id);
-      if (!n || n.tree !== 'pact' || !M.pactFits(n, cls, w)) return;
+      if (!n || !(n.sig ? n.tree === cls : n.tree === 'pact' && M.pactFits(n, cls, w))) return;   // v1.87.0 + the class's signature box
       for (var k in n.fx) { p[k] = (p[k] || 0) + n.fx[k]; any = true; }
     });
     return any ? p : null;
@@ -604,7 +626,7 @@
     var old = o.tv !== M.TV, paid = o.paid && typeof o.paid === 'object' ? o.paid : {};
     st.own.slice().forEach(function (id) {
       var n = M.node(id);
-      st.paid[id] = n.tree === 'pact' ? M.PACT_COST : !old ? Math.max(0, Math.min(n.cost, paid.hasOwnProperty(id) ? paid[id] | 0 : n.cost)) : M.V1_COST.hasOwnProperty(id) ? M.V1_COST[id] : M.WT[n.tree] ? M.V1_WT[n.tier - 1] : n.cost;
+      st.paid[id] = n.tree === 'pact' || n.sig ? M.PACT_COST : !old ? Math.max(0, Math.min(n.cost, paid.hasOwnProperty(id) ? paid[id] | 0 : n.cost)) : M.V1_COST.hasOwnProperty(id) ? M.V1_COST[id] : M.WT[n.tree] ? M.V1_WT[n.tier - 1] : n.cost;
       if (old) (M.SPLIT[id] || []).forEach(function (x) { if (st.own.indexOf(x) < 0 && !M.takenBy(st, x)) { st.own.push(x); st.paid[x] = 0; } });
     });
     if (old && o.own && o.own.length) st.split = true;   // dice-ui says so once
@@ -643,6 +665,7 @@
     if (!M.treeOpen(lv)) return 'Win a run to open the hero tree.';
     if (!M.tabOpen(st, lv, n.tree)) return M.WT[n.tree] ? 'Use the ' + D.weapon(n.tree).name + ' in a run to open this tree.' : 'Play a run as the ' + D.cls(n.tree).name + ' to open this tree.';
     if (n.tree === 'pact' && !M.achDone(st, id)) return 'Locked: ' + M.ach(id).text + ' ' + M.achProgress(st, id) + '.';
+    if (n.sig && !M.achDone(st, id)) return 'Locked: ' + M.ach(id).text;
     if (n.tree === 'pact' && M.pactsHeld(st).length >= M.PACT_MAX) return 'You hold ' + M.PACT_MAX + ' pacts. Respec Pacts to swap.';
     var tk = M.takenBy(st, id);
     if (tk) return 'Taken: ' + tk.name + '. Respec to switch.';
@@ -685,7 +708,7 @@
     var p = {}, any = false;
     (own || []).forEach(function (id) {
       var n = M.node(id);
-      if (!n || (n.tree !== 'common' && n.tree !== cls)) return;
+      if (!n || n.sig || (n.tree !== 'common' && n.tree !== cls)) return;   // v1.87.0 a signature box: pact perks (M.pperks)
       for (var k in n.fx) { p[k] = (p[k] || 0) + n.fx[k]; any = true; }
     });
     return any ? p : null;

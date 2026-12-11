@@ -3689,7 +3689,7 @@ test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
   s = pf('RGT-48213', ['p-oath']); s.fight.dice = [{ v: 3, on: -1 }]; D.place(s, 0, gi(s, 'shield'));
   assert.equal(s.fight.pBlock, 2);   // Shield 3, -1
   s.fight.thorns = 3; s.fight.step = 0; const fh = s.fight.hp; D.endTurn(s); if (s.fight) assert.ok(fh - s.fight.hp >= 6, 'Thorns 3 x2');
-  s = M.apply(D.newRun('RSN-48213'), ['p-wild']); assert.equal(s.maxHp, 18); D.enter(s, 0); s.fight.fury = 2; assert.equal(D.furyDmg(s), 4);
+  s = M.apply(D.newRun('RSN-48213'), ['p-wild']); assert.equal(s.maxHp, 18); D.enter(s, 0); s.fight.fury = 2; assert.equal(D.furyDmg(s), 10);   // v1.87.0 a signature box: +4 a stack
 });
 test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => {
   const one = (code, id, v, set) => { const t = v133(code, [v]); delete t.gear[0].dn; t.gear.push({ id, up: false }); if (set) set(t); const k = t.gear.findIndex((g) => g.id === id); const r = D.place(t, 0, k); return Object.assign(t, { r }); };
@@ -4047,7 +4047,7 @@ test('v1.38.0 run trackers (s.ach): dice, camp, chest, health, spells, boss', ()
 });
 
 test('v1.38.0 pact challenges: one a pact, lock, progress, unlock, then Pips', () => {
-  assert.deepEqual(M.ACH.map((a) => a.id).sort(), M.PACTS.map((p) => p.id).sort(), 'one challenge a pact');
+  assert.deepEqual(M.ACH.filter((a) => !a.sig).map((a) => a.id).sort(), M.PACTS.map((p) => p.id).sort(), 'one challenge a pact');   // v1.87.0 + one task a signature box
   M.ACH.forEach((a) => assert.ok(a.need >= 1 && a.text && a.lbl && typeof a.test === 'function', a.id));
   assert.equal(M.ach('p-bond').need, 8); assert.equal(M.ach('p-small').need, 3);
   const st = M.blank(); st.pips = 100; const lv = { won: 0 };
@@ -4070,10 +4070,11 @@ test('v1.38.0 pact challenges: every trigger', () => {
   const run = (code, o) => { const s = D.newRun(code); s.over = { won: !!o.won }; s.phase = 'over'; Object.assign(s, o.s || {}); s.ach = Object.assign({}, o.ach || {}); if (o.thr) s.thrPick = o.thr; return s; };
   const gets = (s, st) => M.achRun(st || M.blank(), s).got.sort();
   const t2 = { hit: 1 }, t1 = { hp: 1 };   // 2 threat points; 1 point
-  // Wild Fury + Heavy Dice: Warrior L5 with 2+ threat points (Heavy: no extra die). Paid Rolls rides on any win with no gold paid.
-  // (sleep: 1 keeps Glass Heart, an L4+ win, out of these.)
-  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2 })), ['p-glass', 'p-heavy', 'p-paid', 'p-wild']);
-  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2, ach: { die: 1, buy: 1, sleep: 1 } })), ['p-wild']);
+  // Heavy Dice: Warrior L5 with 2+ threat points, no extra die. Paid Rolls rides on any win with no gold paid.
+  // (sleep: 1 keeps Glass Heart, an L4+ win, out of these.) v1.87.0: Wild Fury, Thorn Oath, Lean Spells and Feral Oath are
+  // signature boxes now (tests/logic-dicesig.test.js has their tasks).
+  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2 })), ['p-glass', 'p-heavy', 'p-paid']);
+  assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2, ach: { die: 1, buy: 1, sleep: 1 } })), []);
   assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t1, ach: { buy: 1, sleep: 1 } })), [], '1 threat point is too few');
   assert.deepEqual(gets(run('R5ASN-00001', { won: true, thr: t2, ach: { buy: 1, sleep: 1 } })), ['p-bond'], 'not the Warrior');
   assert.deepEqual(gets(run('R5SN-00001', { won: false, thr: t2 })), [], 'a loss');
@@ -4090,17 +4091,12 @@ test('v1.38.0 pact challenges: every trigger', () => {
   assert.deepEqual(gets(run('R3MS-00001', { won: false, ach: { bossT: 1 } })), ['p-chain']);
   assert.deepEqual(gets(run('R3MS-00001', { won: false, ach: { bossT: 2 } })), []);
   assert.deepEqual(gets(run('R2MS-00001', { won: false, ach: { bossT: 1 } })), [], 'level 2');
-  // Thorn Oath: Guardian, no health lost on floors 1 and 2 (so floor 3 reached), any level.
-  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 3 } })), ['p-oath']);
-  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 2 } })), [], 'floor 2 not done');
-  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 3 }, ach: { hurt: 1 } })), []);
-  assert.deepEqual(gets(run('RSN-00001', { won: false, s: { floor: 3 } })), [], 'not the Guardian');
+  // v1.87.0: no health lost on floors 1 and 2 opens nothing now (Thorn Oath is a signature box).
+  assert.deepEqual(gets(run('RGT-00001', { won: false, s: { floor: 3 } })), []);
   // Cornered: a boss beaten at 3 health or less (won or lost later).
   assert.deepEqual(gets(run('RSN-00001', { won: false, ach: { low: 1 } })), ['p-corner']);
-  // Lean Spells: Mage L3+ win with 6+ spells in one turn.
-  assert.deepEqual(gets(run('R3MO-00001', { won: true, ach: { spells: 6, buy: 1 } })), ['p-lean']);
-  assert.deepEqual(gets(run('R3MO-00001', { won: true, ach: { spells: 5, buy: 1 } })), []);
-  assert.deepEqual(gets(run('R2MO-00001', { won: true, ach: { spells: 9, buy: 1 } })), []);
+  // A signature task (s.ach.sig) opens its box when the run ends, won or lost.
+  assert.deepEqual(gets(run('R3MO-00001', { won: false, ach: { sig: { 'p-volley': 1 } } })), ['p-volley']);
   // Glass Heart: L4+ win, no camp sleep, no chest room.
   assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1 } })), ['p-glass']);
   assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1, sleep: 1 } })), []);
@@ -5565,7 +5561,7 @@ test('v1.74.0 Honed: a Common box, 50 Pips (v1.85.0), wup, needs Guard Up (never
   ['tough1', 'fire', 'fire2', 'guard'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
   assert.equal(M.cantBuy(st, lv, 'honed'), '');
   // v1.85.0: class trees of 16-18 boxes (tests/logic-dicetree2.test.js); the v1.74.0 boxes keep their effect.
-  D.CLASSES.forEach((k) => assert.ok(M.treeNodes(k.id).length >= 16 && M.treeNodes(k.id).length <= 20, k.id));
+  D.CLASSES.forEach((k) => assert.ok(M.treeNodes(k.id).length >= 17 && M.treeNodes(k.id).length <= 21, k.id));   // v1.87.0 + the signature box
   [['w-stew', { camp: 1 }], ['a-string', { rr: 1 }], ['m-glow', { auraStart: 1 }], ['g-foot', { block: 1 }], ['d-moss', { camp: 1 }], ['k-tip', { gold: 5 }]].forEach(([id, fx]) => {
     const x = M.node(id); assert.deepStrictEqual([x.fx, x.tier], [fx, 1], id);
   });
@@ -5596,7 +5592,7 @@ test('v1.74.0 Your perks: Common + the class + that weapon + pacts that fit, wit
   const A = M.perkList(own, 'archer', 'short');
   assert.deepStrictEqual(A.groups.map((g) => g.tree), ['common', 'archer', 'pact']);
   const G = M.perkList(own, 'guardian', 'tower');
-  assert.deepStrictEqual(G.groups.map((g) => g.tree + ':' + g.boxes.length), ['common:4', 'pact:2']);   // Thorn Oath fits the Guardian
+  assert.deepStrictEqual(G.groups.map((g) => g.tree + ':' + g.boxes.length), ['common:4', 'guardian:1', 'pact:1']);   // v1.87.0 Thorn Oath: the Guardian's signature box
   assert.deepStrictEqual(M.perkList([], 'mage', 'oak'), { groups: [], sums: [] });
   // Every class and weapon: each listed box is in Common, that class, that weapon or a fitting pact.
   const all = M.NODES.map((n) => n.id);

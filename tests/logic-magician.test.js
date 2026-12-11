@@ -425,7 +425,7 @@ test('v1.82.0 pacts: Heavy Wager (and its challenge over both zones), Chain Roll
 });
 
 test('v1.70.0 the tree: a 12-box class tab and an 8-box Hands tab; v1.82.0 texts and Smoke Puff', () => {
-  assert.strictEqual(M.treeNodes('magician').length, 18);   // v1.85.0 split boxes
+  assert.strictEqual(M.treeNodes('magician').length, 19);   // v1.85.0 split boxes; v1.87.0 + Top Billing
   assert.strictEqual(M.treeNodes('hands').length, 9);
   const s = D.newRun('R3K-48213');
   M.apply(s, ['k-hp', 'k-hp2', 'honed', 'k-high', 'hands-a1'], null);

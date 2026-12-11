@@ -966,6 +966,11 @@
           <thead><tr><th>Pact</th><th>Up</th><th>But</th><th>To open</th></tr></thead>
           <tbody id="howto-pacts-t"></tbody>
         </table>
+        <p class="muted" id="howto-sig"><b>Signature boxes</b> (v1.87.0). Each class tree has one locked box at the bottom, its big power. You open it by playing a <b>different</b> class: the box says which, and what to do. When you do it in a run, a note pops up; the box opens when that run ends. Then buy it for 30 Pips. It takes no pact slot and works only for its own class.</p>
+        <table class="utable wrap2" aria-label="Signature boxes">
+          <thead><tr><th>Box</th><th>Up</th><th>But</th><th>To open</th></tr></thead>
+          <tbody id="howto-sig-t"></tbody>
+        </table>
         <p class="muted" id="howto-retry"><b>Retry fight.</b> Lost a fight? The result screen has Retry fight: back to the start of that fight, with the same dice. No limit; each one counts as a restart (shown on your result). The Pips of the loss go back, and you earn them when the run ends.</p>
         <p class="muted" id="howto-allwell"><b>All to Well</b> (the Mage): a button by your dice puts every unused die in your well at once, up to the mana cap. Mirror: one at a time; you cannot cast it while one is up.</p>
         <button class="btn" id="practice" type="button">Practice fight</button>
@@ -980,6 +985,7 @@
   </main>
   <div class="ghost-die" id="ghost" aria-hidden="true" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sigpop" id="sigpop" role="status" aria-live="polite"></div>
   <script src="../../js/stats.js"></script>
   <script src="../../js/fx.js"></script>
   <script src="../../js/run.js"></script>

@@ -57,7 +57,7 @@ test('v1.85.0 trees: costs rise down each branch; 2 boxes a row at most; every b
   const rows = {};
   M.NODES.filter((n) => n.br).forEach((n) => { const k = n.tree + n.br + n.row; rows[k] = (rows[k] || 0) + 1; });
   Object.keys(rows).forEach((k) => assert.ok(rows[k] <= 2, k));
-  assert.equal(M.treeNodes('warrior').length, 17);
+  assert.equal(M.treeNodes('warrior').filter((n) => !n.sig).length, 17);   // v1.87.0 + the signature box (tests/logic-dicesig.test.js)
   assert.equal(M.treeNodes('common').length, 22);
   M.WEAPON_IDS.forEach((w) => assert.ok([8, 9, 10].includes(M.treeNodes(w).length), w));
 });

@@ -723,6 +723,19 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .tnode.taken .tnm { text-decoration: line-through; color: var(--muted); }
 .tnode.cap .tnd { border-radius: 9px; }   /* the capstone: a rounded square */
 .tnode[aria-expanded="true"] .tnd { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }
+/* v1.87.0 the signature box: a full-width panel under the branches; its box a double ring, a lock while its task is open */
+.trsig { grid-column: 1 / -1; }
+/* the pop when a signature task is done in a run (dice-ui sigPop) */
+.sigpop { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(92vw, 420px); margin: 0;
+  padding: 10px 14px; border-radius: var(--radius); background: var(--card); color: var(--fg); border: 2px solid var(--pencil); box-shadow: var(--shadow);
+  font-size: .88rem; line-height: 1.3; text-align: center; z-index: 21; pointer-events: none; }
+.sigpop:empty { display: none; }
+.sigpop b { color: var(--pencil); }
+.tnode.sig .tnd { outline: 2px solid currentColor; outline-offset: 2px; }
+.tnode.sig .tnd svg { width: 16px; height: 16px; }
+.trsig-task { margin: 2px 6px 4px; font-size: .78rem; line-height: 1.3; color: var(--muted); text-align: center; }
+.trsig-task.ok { color: var(--pencil); }
+.trsig-task svg { width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
 .tor { position: absolute; transform: translate(-50%, -50%); font: 700 .62rem/1 var(--mono); color: var(--muted); background: var(--bg); border: 1px solid var(--line);
   border-radius: 8px; padding: 2px 4px; pointer-events: none; }
 .tlocknote { padding: 24px 8px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: .9rem; }

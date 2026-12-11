@@ -219,8 +219,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   it is lost; a toast says so once). The bot (`itemPick`) uses one when the turn's look-ahead gains 0.5 or more. Artifact
   draw `D.DART_IDS3` (Oiled Edge -> **Moult Charm** `moult`: Grove resting, block 1 a turn; Lantern -> **Rain Bowl**
   `rainbowl`); Wolf Tooth is its +5-health pick, so it shows **Pocket Acorn** (`acorn`, `D.CLASS_ART.druid`: up to 4 Grove pips
-  carried in `s.acorn`). Pact **Feral Oath** (`p-feral`: each transform heals 3; the Grove needs 16; challenge: 3 transforms in
-  one fight at level 2+, `s.ach.forms`). Twin Bond fits the Druid. Hero tree: class tree (A Grove: First Bud, Long Shape, Moon
+  carried in `s.acorn`). **Feral Oath** (`p-feral`: each transform heals 3; the Grove needs 16; v1.87.0 a Druid signature box,
+  opened by a Magician task; was a pact). Twin Bond fits the Druid. Hero tree: class tree (A Grove: First Bud, Long Shape, Moon
   Call, Wide Grove / Brim Over, Root Memory; B Wild: Tough Twigs, Soft Moss, Thick Fur, Spare Seed / Long Claw, Catch
   Breath) and 4 beast trees (`M.WT`). The tree screen groups the classes (option C): Common / Classes / Pacts, a class row
   (`#tr-cls`), then Class + weapon trees. Bot (`tools/dice-sim.js` `druid()`): pips 0.7 each (Owl 0.9), boosts held, the Owl,
@@ -498,6 +498,24 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   tutorial or Zen); `D.useItem` spends a unit. Ember Oil: `f.oil`, `oilBurn` (attack cards, spells and hands that hit).
   Packrat (`p-pack`, fx pack, noHerb): `D.herbMax` 0, a Herbs reward is +5 max health, no Spare Pouch gift, Blue Toadstools
   'Pick them' greyed; its challenge: win L2+ as the Mage using 3 shop items (`s.ach.items`). Pacing: tools/dice-journey.js.
+- **v1.87.0 pacts round 2: signature boxes, Sentry Oath d4** (design offline-apps-design/research-pacts/ROUND2.md c2, user:
+  'pact all good'). `M.SIGS`: one locked box a class tree (branch `S`, 'Signature', `M.SIG_COST` 30 Pips, `sig: true`, `by`: the
+  class whose task opens it). Wild Fury (Warrior, `p-wild`: Fury +4 a stack, max health -6) <- Guardian: fill Grudge to 10
+  three times in a run (`addGrudge`, `s.ach.g10`); Thorn Oath (Guardian, `p-oath`: Thorns x4, blocks -1) <- Warrior: win a
+  fight after 8+ foe hits, L3+ (`f.tookN`); Volley (Archer, `p-volley`: each hit after your first in a turn +4 (max health -4), `volleyOf` in
+  `hitFoe` / `pierceFoe`) <- Mage: 5 spell hits in one turn, L3+ (`f.shN`, a 'dmg' event's `hits`); Lean Spells (Mage,
+  `p-lean`, as before) <- Druid: transform twice in a fight; Feral Oath (Druid, `p-feral`, as before) <- Magician: heal 10+ in a
+  fight, L2+ (`heal`, `f.healed`); Top Billing (Magician, `p-billing`, `kRank` 1.5: each hand hits +1.5 a step up `D.HAND_IDS`
+  from High Card, round down; Five of a Kind as is) <- Archer: Aim on every turn of a boss fight but the last, L3+ (`D.aim`, `f.aimN`).
+  `D.SIG_TASK` holds the numbers; `sigDone` sets `s.ach.sig[id]` and `s.sigNew` (dice-ui `sigPop`: the pop at the top, once);
+  `M.ACH` has one entry a box (`sig: true`), so `M.achRun` opens it when the run ends and the ids are the old pact ids: a save that
+  held one owns the box (paid 30), one that opened one has it open. The fx are pact keys (`M.pperks` adds the run class's box).
+  The four moved out of `M.PACTS` lost their old challenges. Tree: a full-width panel under the branches (`sigPanel`: the box,
+  a lock while shut, the task line); the sheet shows Up / But / Open; Library (Tree tab) Locked / Open + the task; Stats: the
+  'Signature boxes: N of 6 open' table (`M.sigOpen`); How to play table `howto-sig-t`. Sims count the box in `full`.
+  Sentry Oath: dice you gain are d4s (`D.d4Gain`: `D.addDie`, the turn's extra dice, Chain Roll dice); the Mage and the
+  Magician never gain a die (`D.noGain`, the old rule). Bot: with Cornered above half health and safe, the Mage attacks
+  (`mageCast`: `mageBest(..., atk)`) instead of casting Ward for ever (ROUND2 stall).
 - **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
   by side (`layBranch`: root, the pick of two with an `or` mark, a rounded-square capstone, extra tier-1 boxes in a side lane;
   Common hand-placed in `TR_COMMON`), 4 states (owned / can / locked / taken, from `M.owns`, `M.takenBy`, `M.cantBuy`), a key,
@@ -872,8 +890,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   **Sentry Die**: the Guardian tree box `g-sentry` (branch B after Firm Footing, 15 Pips). From level 2: its own d4 each turn
   (`f.sd`, stream 21, `D.SD` as the die index), foe dice only (cards refuse it), re-rolls with your re-rolls; tap it, then a
   foe die. **Sentry Oath** (pact `p-sentry`, every class but the Guardian; opens when you own the `g-sentry` box, `M.ACH` box):
-  the Sentry Die, and you never gain a die (`noDie`: `D.addDie`, die offers greyed, the turn's extra dice, Chain Roll, Laden
-  Pack and Spare Throw L5 gifts, the Magician's Worn Chip and Chain Roll re-roll). Bot: bombs and Motes in `fdCost`, `roundTwo`
+  the Sentry Die; v1.87.0: dice you gain are d4s, and the Mage and the Magician never gain a die (`noDie` with `D.noGain`:
+  `D.addDie`, die offers greyed, the turn's extra dice, Chain Roll, Laden Pack and Spare Throw L5 gifts, the Magician's Worn
+  Chip and Chain Roll re-roll; `D.d4Gain` for the others). Bot: bombs and Motes in `fdCost`, `roundTwo`
   (Drink, Waste Not), the Sentry Die in `best` / `fdPick` / `kFd`, always goes down the stair. Library: floor 4, Time Bomb, Mote,
   Cairn and Caller lines; How to play: foe dice table, Drink, floor 4, Sentry Die. e2e `foedice2` (390, 320).
 - **v1.84.1** Tools only: `tools/dice-sim.js` tree `full` is now a tree a player can own: of each pick pair
