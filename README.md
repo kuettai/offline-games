@@ -42,6 +42,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Pip Farm | Quick play | [games/pipfarm/README.md](games/pipfarm/README.md) | A calm idle dice game: tap to roll, buy dice and upgrades, an auto-roller that also earns while away (8 h at most), goals, replant for seeds. |
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
+| Bug Path | Adventure | [games/bugpath/README.md](games/bugpath/README.md) | Tower defense on squared paper: 5 towers with 2 upgrades each, 9 bugs and 4 bosses, 3 maps of 20 waves that open in order. |
 | Chess | Two players | [games/chess/README.md](games/chess/README.md) | Play a friend on one phone or the computer (Easy, Medium, Hard); full rules, Shuffled start, undo, move list, face-to-face view. |
 | Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Play a friend on one phone or the computer (Easy, Medium, Hard); full move rules, undo, rotate or face-to-face view. |
 | Cup Cover | Two players | [games/stacktac/README.md](games/stacktac/README.md) | Tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4. |

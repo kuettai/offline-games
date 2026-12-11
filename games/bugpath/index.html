@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bug Path · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="bugpath.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Bug Path</h1>
+    <button id="pause" class="btn pause-btn end" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div class="hud" role="group" aria-label="Lives, gold and wave">
+      <div class="score" id="lives-box"><small>Lives</small><b id="lives">20</b></div>
+      <div class="score" id="gold-box"><small>Gold</small><b id="gold">180</b></div>
+      <div class="score"><small>Wave</small><b id="wave">0/20</b></div>
+    </div>
+  </header>
+  <main class="bp" id="bp">
+    <div class="board-wrap no-zoom" id="wrap">
+      <canvas id="board" tabindex="0" role="img" aria-label="The map. Bugs walk the grey path to your store. Tap an empty square to build."></canvas>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
+        <h2 id="pn-title">Bug Path</h2>
+        <p id="pn-text">Bugs walk the grey path to your store. Build towers beside it. Hold every wave.</p>
+        <div class="maps" id="maps" role="group" aria-label="Maps"></div>
+        <div class="pn-row">
+          <button id="go" class="btn primary" type="button" hidden>Resume</button>
+          <button id="again" class="btn" type="button" hidden>Maps</button>
+        </div>
+      </div>
+    </div>
+    <div class="ctl" id="ctl">
+      <button id="start" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="start-l">Start wave 1</span></button>
+      <button id="speed" class="btn speed" type="button" aria-pressed="false" aria-label="Double speed" title="Double speed (2)">2x</button>
+    </div>
+    <section class="sheet" id="sheet" aria-label="Build and upgrade" aria-live="polite"></section>
+    <p class="next" id="next"></p>
+    <details class="howto" id="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Bugs walk the grey path to your store. Each one that gets in bites off lives. You have 20. Hold all 20 waves to win the map.</p>
+        <p>Tap an empty square, then a tower card, to build. Tap a tower to upgrade it twice or sell it. A tower built between waves sells for all its gold until the next wave starts; after that, for 70%.</p>
+        <table class="towers">
+          <tr><th>Pin</th><td>Cheap and fast. Hits flyers. Shells block it.</td></tr>
+          <tr><th>Ink Pot</th><td>Splashes a group and cracks shells.</td></tr>
+          <tr><th>Glue</th><td>Slows bugs. Bosses feel half.</td></tr>
+          <tr><th>Lamp</th><td>A spark that jumps. Sees hidden bugs, and lets towers in its light see them too.</td></tr>
+          <tr><th>Stamp</th><td>One big hit. Good on bosses.</td></tr>
+        </table>
+        <p><b>Beetles</b> have shells. <b>Moths</b> fly: only Pins and Lamps hit them. <b>Shades</b> hide: you need a Lamp or a Pin with Sharp Eye. Some bugs split into smaller ones, and Nurse Ants heal. A boss comes every 5 waves.</p>
+        <p class="muted">Kills and each wave held pay gold. Win a map to open the next. The game saves between waves: leave in a wave and it starts again from before it.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: Space starts a wave, 2 doubles speed, P or Esc pauses. Arrows and Enter pick a square.</p>
+  </main>
+  <p id="toast" class="toast bp-toast" role="status"></p>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="bugpath.js"></script>
+  <script src="bugpath-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

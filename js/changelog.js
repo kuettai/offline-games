@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.89.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.90.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.90.0', date: '2026-12-11', items: [
+      'New game: Bug Path (Adventure). Bugs walk a path to your store. Build towers beside it to stop them.',
+      'Five towers, each with 2 upgrades: Pin, Ink Pot, Glue, Lamp and Stamp.',
+      'Shells, flyers, hidden bugs, bugs that split, a boss every 5 waves. Hold 20 waves.',
+      'Three maps. Win one to open the next. 2x speed, and it saves between waves.'
+    ] },
     { version: 'v1.89.0', date: '2026-12-11', items: [
       'Pip Climb: levels are now 0-3 and Zen. L3 now has what L5 had. Threats are at L3.',
       'Level 3: no re-rolls, 2 picks, smaller heals, elites hit harder and come twice a floor, and each boss gets up once more.',

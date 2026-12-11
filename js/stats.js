@@ -319,6 +319,14 @@
     sums: [{ key: 'floors', label: 'Floors cleared' }, { key: 'kills', label: 'Foes beaten' }, { key: 'daily', label: 'Daily runs' }]
   });
 
+  // Bug Path: one record per run (a map held = a win); best = most lives kept on each map.
+  register({
+    id: 'bugpath', name: 'Bug Path', href: 'games/bugpath/',
+    fields: ['played', { id: 'won', label: 'Maps held' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'map1', label: 'Switchback: most lives kept' }, { id: 'map2', label: 'Spiral: most lives kept' }, { id: 'map3', label: 'Two Gates: most lives kept' }],
+    sums: [{ key: 'waves', label: 'Waves held' }, { key: 'kills', label: 'Bugs stopped' }]
+  });
+
   // Hem In: a win = the runner fenced in; best time per level; fewest fences is on the game's end box.
   register({
     id: 'fence', name: 'Hem In', href: 'games/fence/',
