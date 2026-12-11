@@ -50,7 +50,18 @@
   }
   function lvWrite(o) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // v1.29.0 meta: Pips, hero tree nodes, classes played, the threat pick (dice-meta.js). Kept across updates.
-  function metaRead() { try { return Mt.clean(JSON.parse(localStorage.getItem(Mt.KEY))); } catch (e) { return Mt.blank(); } }
+  function metaRead() {
+    var st;
+    try { st = Mt.clean(JSON.parse(localStorage.getItem(Mt.KEY))); } catch (e) { st = Mt.blank(); }
+    // v1.88.0 won before: read the old saves into st.won once (class best levels, Stats wins, Record runs, first wins).
+    if (!st.wonV) {
+      var sums = {};
+      try { sums = (window.Stats && Stats.summary('dice').sums) || {}; } catch (e) { /* none */ }
+      Mt.winFill(st, { lv: lvRead(), sums: sums, runs: REC ? REC.runs : [] });
+      metaWrite(st);
+    }
+    return st;
+  }
   // v1.34.0 (#2): Short text (the pause screen): cards, rewards and the replace step show one line. Full text: tap / long-press.
   var SHORT_KEY = 'og.dice.short.v1';
   function shortOn() { try { return localStorage.getItem(SHORT_KEY) === '1'; } catch (e) { return false; } }
@@ -337,11 +348,12 @@
 
   // ---- cover ----
   function renderLevels() {
-    var pick = lvPick();
+    var pick = lvPick(), wv = Mt.wonOf(metaRead(), 'w', wpPick()).lv;   // v1.88.0: levels won with the picked class + weapon
     $('levels').innerHTML = D.LEVELS.map(function (l) {
-      var open = lvOpen(l.n);
-      return '<button type="button" role="radio" data-lv="' + l.n + '" aria-checked="' + (l.n === pick) + '"' + (open ? '' : ' disabled') +
-        ' aria-label="' + esc(l.name + (open ? '' : ', locked: win level ' + (l.n - 1) + ' first')) + '">' + (open ? (l.zen ? 'Zen' : l.n) : ic('lock')) + '</button>';
+      var open = lvOpen(l.n), k = l.zen ? 'z' : String(l.n), won = open && wv.hasOwnProperty(k), pts = won && l.n === 5 ? wv[k] : 0;
+      return '<button type="button" role="radio" data-lv="' + l.n + '" aria-checked="' + (l.n === pick) + '"' + (open ? '' : ' disabled') + (won ? ' data-won="' + k + '"' : '') +
+        ' aria-label="' + esc(l.name + (open ? '' : ', locked: win level ' + (l.n - 1) + ' first') + (won ? ', won' + (pts ? ' with ' + pts + ' threat points' : '') : '')) + '">' + (open ? (l.zen ? 'Zen' : l.n) : ic('lock')) +
+        (won ? '<span class="won-tk" aria-hidden="true">' + ic('tick') + '</span>' : '') + (pts ? '<span class="won-thr" aria-hidden="true">' + ic('fire') + pts + '</span>' : '') + '</button>';
     }).join('');
     var l = D.LEVELS[pick];
     $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '') +
@@ -365,12 +377,17 @@
           '<button type="button" class="btn" data-thr="' + x.id + '" data-d="1"' + (r < x.ranks ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' up">+</button></span></div>';
       }).join('') + '<p class="note">Threats make foes harder. Same code, same map, foes and dice. Your pick is kept.</p>';
   }
+  // v1.88.0 won before (Mt.wonOf): a tick and the best level won ('L3'; 'Zen' when only Zen; no level when not known).
+  function wonLbl(wo) { return wo.best >= 0 ? 'L' + wo.best : wo.zen ? 'Zen' : ''; }
+  function wonAttr(wo) { return wo && wo.any ? ' data-won="' + (wonLbl(wo) || '?') + '"' : ''; }
+  function wonWords(wo) { return !wo || !wo.any ? '' : wo.best >= 0 ? ', won at level ' + wo.best : wo.zen ? ', won at Zen' : ', won before'; }
+  function wonMark(wo) { return wo && wo.any ? '<span class="won-mk" aria-hidden="true">' + ic('tick') + esc(wonLbl(wo)) + '</span>' : ''; }
   function renderClasses() {
-    var pick = clsPick();
+    var pick = clsPick(), mst = metaRead();
     $('classes').innerHTML = D.CLASSES.map(function (k) {
-      var open = clsOpen(k);
-      return '<button type="button" role="radio" data-cls="' + k.id + '" aria-checked="' + (k.id === pick) + '"' + (open ? '' : ' disabled') +
-        ' aria-label="' + esc(k.name + (open ? '' : ', locked: ' + clsWhy(k) + ' first')) + '">' + ic(open ? 'cls-' + k.id : 'lock', open ? k.id : '') + '<span>' + esc(k.name) + '</span></button>';
+      var open = clsOpen(k), wo = open ? Mt.wonOf(mst, 'c', k.id) : null;
+      return '<button type="button" role="radio" data-cls="' + k.id + '" aria-checked="' + (k.id === pick) + '"' + (open ? '' : ' disabled') + wonAttr(wo) +
+        ' aria-label="' + esc(k.name + (open ? '' : ', locked: ' + clsWhy(k) + ' first') + wonWords(wo)) + '">' + ic(open ? 'cls-' + k.id : 'lock', open ? k.id : '') + '<span>' + esc(k.name) + '</span>' + wonMark(wo) + '</button>';
     }).join('');
     var k = D.cls(pick);
     $('class-rule').innerHTML = '<b>' + esc(k.name) + (k.tag ? ', ' + esc(k.tag) : '') + '.</b> ' + esc(k.rule) +
@@ -379,10 +396,11 @@
   function renderWeapons() {
     var pick = wpPick();
     $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace', druid: 'Beast', magician: 'Hands' }[clsPick()] || 'Starting weapon');
+    var mst = metaRead();
     $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
-      var open = wpOpen(w), why = wpWhy(w) + ' first';
-      return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') +
-        ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock', open ? w.cls : '') + '<span>' + esc(w.name) + '</span></button>';
+      var open = wpOpen(w), why = wpWhy(w) + ' first', wo = open ? Mt.wonOf(mst, 'w', w.id) : null;
+      return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') + wonAttr(wo) +
+        ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why) + wonWords(wo)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock', open ? w.cls : '') + '<span>' + esc(w.name) + '</span>' + wonMark(wo) + '</button>';
     }).join('');
     var w = D.weapon(pick);
     $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + esc(w.rule) +
@@ -2595,6 +2613,7 @@
       s.pipsGot = Mt.earn(mst, s);
       var ach = Mt.achRun(mst, s);   // v1.38.0 pact challenges
       s.achGot = ach.got;
+      Mt.winAdd(mst, s);   // v1.88.0 won before: the start screen marks
       metaWrite(mst);
       if (ach.done.length) setTimeout(function () { achToast(ach.done); }, 400);
       // Zen counts for nothing in Stats; a won level opens the next one.
@@ -2769,6 +2788,17 @@
       var done = Mt.achDone(mst, x.id);
       return sxRow([x.name, esc(D.cls(x.cls).name), esc(D.cls(x.by).name), done ? (Mt.owns(mst, x.id) ? 'Owned' : 'Open \u2713') : 'Locked'], false);
     })) + h;
+    // v1.88.0 won before: each weapon (beast, hands) with a win, its levels won (L5: + the most threat points).
+    var wrows = [];
+    D.CLASSES.forEach(function (k) {
+      k.weapons.forEach(function (w) {
+        var wo = Mt.wonOf(mst, 'w', w.id);
+        if (!wo.any) return;
+        var lvs = ['0', '1', '2', '3', '4', '5', 'z'].filter(function (x) { return wo.lv.hasOwnProperty(x); }).map(function (x) { return x === 'z' ? 'Zen' : x === '5' && wo.lv[x] ? '5+' + wo.lv[x] : x; });
+        wrows.push(sxRow([w.name, esc(k.name), wo.best >= 0 ? 'L' + wo.best : wo.zen ? 'Zen' : '\u2713', lvs.length ? lvs.join(' ') : 'level not known'], false));
+      });
+    });
+    h = sxTable('Won before', ['Weapon', 'Class', 'Best', 'Levels won'], wrows) + h;
     $('sx-tables').innerHTML = h;
     $('sx-save').disabled = $('sx-copy').disabled = $('sx-clear').disabled = !all.length;
   }

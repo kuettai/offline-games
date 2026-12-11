@@ -632,6 +632,8 @@
     if (old && o.own && o.own.length) st.split = true;   // dice-ui says so once
     if (o.fw && typeof o.fw === 'object') M.WEAPON_IDS.forEach(function (w) { if (o.fw[w]) st.fw[w] = 1; });
     st.kit = M.cleanKit(o.kit, st);
+    if (o.won) st.won = M.cleanWon(o.won);   // v1.88.0 won before (M.winAdd)
+    if (o.wonV) st.wonV = 1;
     st.threats = M.cleanThreats(o.threats);
     if (o.ach && typeof o.ach === 'object') M.ACH.forEach(function (a) { var n = o.ach[a.id] | 0; if (n > 0) st.ach[a.id] = Math.min(a.need, n); });
     // v1.80.0 the Library (dice-lib.js): what the player has met ({ c, a, g, f, d: { id: 1 } }) and Show all. Kept as is,
@@ -735,6 +737,77 @@
     st.fw = st.fw || {}; st.fw[s.weapon] = 1;
     return M.FIRST_WIN;
   };
+  // ---- v1.88.0 won before (user): the start screen marks each class, subclass and level you have won ----
+  // st.won = { c: { class id: { level key: pts } }, w: { weapon id: { level key: pts } } }. Level keys '0'-'5', 'z' (Zen),
+  // '?' (won, level not known: a back-filled win). pts: the most threat points of a win at that level (L5 only, else 0).
+  // st.wonV = 1 once old saves were read into it (M.winFill).
+  M.WIN_KEYS = ['0', '1', '2', '3', '4', '5', 'z', '?'];
+  M.CLASS_IDS = D.CLASSES.map(function (k) { return k.id; });
+  M.cleanWon = function (o) {
+    var out = { c: {}, w: {} };
+    if (!o || typeof o !== 'object') return out;
+    [['c', M.CLASS_IDS], ['w', M.WEAPON_IDS]].forEach(function (p) {
+      var src = o[p[0]] && typeof o[p[0]] === 'object' ? o[p[0]] : {};
+      p[1].forEach(function (id) {
+        var m = src[id];
+        if (!m || typeof m !== 'object') return;
+        M.WIN_KEYS.forEach(function (k) { if (m.hasOwnProperty(k)) { (out[p[0]][id] = out[p[0]][id] || {})[k] = Math.max(0, Math.min(M.MAX_PTS, m[k] | 0)); } });
+      });
+    });
+    return out;
+  };
+  function winLv(l) { return l === D.ZEN ? 'z' : l >= 0 && l <= 5 ? String(l) : null; }
+  function winSet(map, id, k, pts) { var m = map[id] = map[id] || {}; m[k] = Math.max(m[k] || 0, pts | 0); if (k !== '?') delete m['?']; else if (Object.keys(m).length > 1) delete m['?']; }
+  M.winPut = function (st, cls, w, level, pts) {
+    var k = winLv(level);
+    if (!k || M.CLASS_IDS.indexOf(cls) < 0) return false;
+    st.won = st.won || { c: {}, w: {} };
+    pts = level === 5 ? Math.max(0, pts | 0) : 0;
+    winSet(st.won.c, cls, k, pts);
+    if (M.WEAPON_IDS.indexOf(w) >= 0) winSet(st.won.w, w, k, pts);
+    return true;
+  };
+  // A won run (not the tutorial): its class, weapon and level, with its threat points on level 5. Zen counts here.
+  M.winAdd = function (st, s) {
+    if (!s || s.tut || !(s.over && s.over.won)) return false;
+    return M.winPut(st, s.cls || 'warrior', s.weapon, s.level || 0, M.threatPts(s.thrPick));
+  };
+  // Old saves (once, st.wonV): lv = og.dice.level.v1 ({ won, wonA, wonM, wonG, wonD, wonK }), sums = Stats sums
+  // (win_<class>, win_<weapon>), runs = Record stats runs ({ cls, weapon, level, end, threat }), st.fw (first wins).
+  // Exact: Record runs; each class's best level (the Warrior's only when lv.won beats every other class);
+  // a class with one known won subclass gives it the class's best level. Else a win with level '?'.
+  M.WON_LV = { archer: 'wonA', mage: 'wonM', guardian: 'wonG', druid: 'wonD', magician: 'wonK' };
+  M.winFill = function (st, src) {
+    src = src || {};
+    var lv = src.lv || {}, sums = src.sums || {}, runs = Array.isArray(src.runs) ? src.runs : [];
+    st.won = M.cleanWon(st.won);
+    runs.forEach(function (r) { if (r && r.end === 'won') M.winPut(st, r.cls || 'warrior', r.weapon, r.level | 0, r.threat); });
+    var best = {}, other = -1;
+    Object.keys(M.WON_LV).forEach(function (c) { var v = lv[M.WON_LV[c]]; if (typeof v === 'number' && v >= 0) { best[c] = Math.min(5, v); other = Math.max(other, v); } });
+    if (typeof lv.won === 'number' && lv.won > other) best.warrior = Math.min(5, lv.won);
+    D.CLASSES.forEach(function (k) {
+      var ws = k.weapons.map(function (w) { return w.id; });
+      ws.forEach(function (w) { if ((sums['win_' + w] | 0) > 0 || (st.fw && st.fw[w])) { if (!st.won.w[w]) winSet(st.won.w, w, '?', 0); } });
+      var known = ws.filter(function (w) { return st.won.w[w]; });
+      known.forEach(function (w) { Object.keys(st.won.w[w]).forEach(function (x) { winSet(st.won.c, k.id, x, st.won.w[w][x]); }); });
+      if (best.hasOwnProperty(k.id)) {
+        winSet(st.won.c, k.id, String(best[k.id]), 0);
+        if (ws.length === 1 && !known.length) known = ws;
+        if (known.length === 1) winSet(st.won.w, known[0], String(best[k.id]), 0);
+      }
+      if (known.length || (sums['win_' + k.id] | 0) > 0) { if (!st.won.c[k.id]) winSet(st.won.c, k.id, '?', 0); }
+      if (ws.length === 1 && st.won.c[k.id]) Object.keys(st.won.c[k.id]).forEach(function (x) { winSet(st.won.w, ws[0], x, st.won.c[k.id][x]); });
+    });
+    st.wonV = 1;
+    return st;
+  };
+  // What a class or weapon has won: { any, best: highest level 0-5 (-1 none), zen, lv: { key: pts } }.
+  M.wonOf = function (st, kind, id) {
+    var m = (st && st.won && st.won[kind] && st.won[kind][id]) || {}, best = -1;
+    for (var i = 5; i >= 0 && best < 0; i--) if (m.hasOwnProperty(String(i))) best = i;
+    return { any: Object.keys(m).length > 0, best: best, zen: m.hasOwnProperty('z'), lv: m };
+  };
+
   // ---- v1.85.0 the Pip shop (user): one-run items (dice.js D.SHOP), bought before a run, carried into the next one ----
   // At most M.KIT_TYPES kinds (Packrat: one more) and D.SHOP_MAX_N of each. A run takes them all (M.carry); what is
   // left at its end is gone. Before a run you can take one back for its Pips.

@@ -1196,3 +1196,12 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .die.sentry .stag { position: absolute; left: 0; right: 0; bottom: -15px; font-size: 9px; white-space: nowrap; text-align: center; color: var(--muted); }
 .fx-chip.drink { border-color: var(--spot); color: var(--spot); }
 svg.deepmark { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -1px; }
+/* v1.88.0 won before: a pencil tick and the best level won in the corner of a class / weapon pick; a tick (and a flame with
+   the most threat points on level 5) on each level won with the picked class + weapon. Marks never take taps. */
+.levels button, .weapons button { position: relative; }
+.won-mk, .won-tk, .won-thr { position: absolute; pointer-events: none; display: inline-flex; align-items: center; color: var(--pencil); font: 700 .62rem/1 var(--mono); }
+.won-mk { top: 3px; right: 3px; gap: 1px; }
+.won-tk { top: 2px; right: 2px; }
+.won-thr { bottom: 2px; left: 0; right: 0; justify-content: center; gap: 1px; color: var(--ty-atk); font-size: .58rem; }
+.weapons button .won-mk svg, .levels button .won-tk svg, .levels button .won-thr svg { width: 10px; height: 10px; stroke-width: 3; }
+.levels button .won-thr svg { stroke-width: 2.4; }

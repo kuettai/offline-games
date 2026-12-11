@@ -516,6 +516,18 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Sentry Oath: dice you gain are d4s (`D.d4Gain`: `D.addDie`, the turn's extra dice, Chain Roll dice); the Mage and the
   Magician never gain a die (`D.noGain`, the old rule). Bot: with Cornered above half health and safe, the Mage attacks
   (`mageCast`: `mageBest(..., atk)`) instead of casting Ward for ever (ROUND2 stall).
+- **v1.88.0 won before** (user: 'an indicator showing that we completed it before'). The Pip save keeps `st.won` =
+  { c: { class: { level key: pts } }, w: { weapon / beast / hands: { level key: pts } } }; keys '0'-'5', 'z' (Zen), '?' (won,
+  level not known); pts = the most threat points of a level 5 win (`M.threatPts`). `M.winAdd` in `finish` (any won run but the
+  tutorial; Zen counts here, nowhere else). Old saves (once, `st.wonV`): `M.winFill` reads Record stats runs (exact, with
+  threats), each class's best level (`wonA`/`wonM`/`wonG`/`wonD`/`wonK`; the Warrior's only when `won` beats every other class),
+  Stats `win_<class>` / `win_<weapon>` sums and `st.fw` (first wins). A class whose only known won subclass is one weapon
+  (the Magician: always) gives it the class's best level; else the weapon gets '?'. Not back-filled: levels of a class won
+  with 2+ weapons (no Record stats), threat points (Record stats only), Zen wins, the Warrior's level when another class
+  won as high. Cover (`wonMark`, `.won-mk`): class and weapon picks show a pencil tick + 'L3' (the best level; 'Zen'; no
+  level for '?'); the level picks tick each level won with the picked weapon (`.won-tk`), level 5 a flame + the points
+  (`.won-thr`); aria-labels 'won at level 3' / 'won' / 'won with 7 threat points'. Stats: the 'Won before' table. Tests:
+  logic-dicewon, e2e-dice `won` (390/320).
 - **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
   by side (`layBranch`: root, the pick of two with an `or` mark, a rounded-square capstone, extra tier-1 boxes in a side lane;
   Common hand-placed in `TR_COMMON`), 4 states (owned / can / locked / taken, from `M.owns`, `M.takenBy`, `M.cantBuy`), a key,

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.87.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.88.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.88.0', date: '2026-12-11', items: [
+      'Pip Climb start screen: a tick shows each class and weapon you have won with, and its best level (like L3).',
+      'The level buttons tick each level you have won with the picked class and weapon. Level 5 shows a flame with your most threat points.',
+      'Older wins are read in from your saves. Where the level was never saved, you get a tick without a level.',
+      'Stats has a Won before table: each weapon, its best level and every level won.'
+    ] },
     { version: 'v1.87.0', date: '2026-12-11', items: [
       'Pip Climb: each class tree has a locked Signature box, its big power. Wild Fury, Thorn Oath, Lean Spells and Feral Oath moved there from the pacts.',
       'New boxes: Volley for the Archer (hits after your first in a turn +4), Top Billing for the Magician (bigger hands hit more, Four of a Kind +10).',

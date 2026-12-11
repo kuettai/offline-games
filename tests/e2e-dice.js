@@ -76,6 +76,7 @@ const SECTIONS = [
   { id: 'rewardfit', t: 8, w: 1, tags: ['reward', 'shorttext', 'guardian', 'magician', 'druid', 'gifts', 'elite', '320'] },
   { id: 'r4', t: 14, w: 1, tags: ['tree', 'shop', 'pips', 'pacts', 'herbs', 'cover', 'fight', 'stats', '320'] },
   { id: 'sig', t: 10, w: 1, tags: ['tree', 'pacts', 'lib', 'stats', 'fight', 'guardian', '320'] },
+  { id: 'won', t: 6, w: 1, tags: ['cover', 'levels', 'weapons', 'threats', '320'] },   // v1.88.0 won before
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -4708,6 +4709,67 @@ async function worker() {
     await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#fight.on');
     check(!(await p.textContent('#sigpop')), W + ' px the pop shows once');
     check(!ext.length, W + ' px sig: no outside requests');
+    await cx.close();
+  }
+  });
+  sec('won', async (SEC_W) => {
+  // ---- v1.88.0 at 390 and 320: won before. The class and weapon picks show a tick and the best level won; the level
+  // picks show a tick for each level won with the picked class + weapon, a flame with the threat points on level 5;
+  // aria-labels say so; an old save is read in once. WON_SHOTS (env): the start screen shots ----
+  const WSH = process.env.WON_SHOTS || SHOTS;
+  if (WSH) fs.mkdirSync(WSH, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage(), ext = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 5, wonA: 3, wonM: 3, wonG: 3, wonD: 3, wonK: 3, cls: 'warrior', wpn: 'sword' }));
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 40, earned: 300, tv: 2, own: [], played: { warrior: true }, used: { sword: true }, wonV: 1,
+        won: { c: { warrior: { 0: 0, 3: 0, 5: 7, z: 0 }, archer: { 2: 0 }, druid: { '?': 0 } }, w: { sword: { 0: 0, 3: 0, 5: 7, z: 0 }, dual: { 1: 0 }, short: { 2: 0 }, wolf: { '?': 0 } } } })); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    const look = () => p.evaluate(() => {
+      const one = (b) => { const m = b.querySelector('.won-mk, .won-tk'), f = b.querySelector('.won-thr'), r = b.getBoundingClientRect(), mr = m && m.getBoundingClientRect(), n = b.querySelector('span:not(.won-mk):not(.won-tk):not(.won-thr)'), nr = n && n.getBoundingClientRect();
+        return { won: b.dataset.won || '', mk: m ? m.textContent : null, thr: f ? f.textContent : null, say: b.getAttribute('aria-label'),
+          inside: !mr || (mr.left >= r.left && mr.right <= r.right + 0.5 && mr.top >= r.top && mr.bottom <= r.bottom + 0.5),
+          clear: !mr || !nr || mr.right <= nr.left || mr.left >= nr.right || mr.bottom <= nr.top || mr.top >= nr.bottom }; };
+      const all = (sel, k) => Object.fromEntries([...document.querySelectorAll(sel + ' button')].map((b) => [b.dataset[k], one(b)]));
+      return { cls: all('#classes', 'cls'), wp: all('#weapons', 'wp'), lv: all('#levels', 'lv'), sw: document.documentElement.scrollWidth, iw: innerWidth };
+    });
+    let l = await look();
+    const fits = (o) => Object.values(o).every((x) => x.inside && x.clear);
+    check(l.cls.warrior.mk === 'L5' && /Warrior, won at level 5/.test(l.cls.warrior.say) && l.cls.archer.mk === 'L2' && l.cls.druid.mk === '' && /won before/.test(l.cls.druid.say) &&
+      l.cls.mage.mk === null && !/won/.test(l.cls.mage.say) && fits(l.cls) && l.sw <= l.iw,
+      W + ' px v1.88.0 class picks: Warrior tick L5, Archer L2, Druid a tick (level not known), Mage none, inside, clear of the name: ' + JSON.stringify(l.cls));
+    check(l.wp.sword.mk === 'L5' && /Sword, won at level 5/.test(l.wp.sword.say) && l.wp.dual.mk === 'L1' && l.wp.long.mk === null && fits(l.wp),
+      W + ' px weapon picks: Sword L5, Dual Swords L1, Long Sword none: ' + JSON.stringify(l.wp));
+    check(l.lv[0].won === '0' && l.lv[3].won === '3' && l.lv[5].won === '5' && l.lv[6].won === 'z' && !l.lv[1].won && !l.lv[4].won && l.lv[5].thr === '7' && l.lv[3].thr === null &&
+      /won with 7 threat points/.test(l.lv[5].say) && /Level 3, won$/.test(l.lv[3].say) && !/won/.test(l.lv[1].say) && fits(l.lv),
+      W + ' px level picks (Sword): ticks on 0, 3, 5, Zen; a flame 7 on 5; aria: ' + JSON.stringify(l.lv));
+    if (WSH) await p.screenshot({ path: path.join(WSH, 'won-marks-sword-' + W + '.png'), fullPage: true });
+    // Dual Swords: its own levels (1 only).
+    await p.click('#weapons [data-wp="dual"]');
+    l = await look();
+    check(l.lv[1].won === '1' && !l.lv[0].won && !l.lv[5].won && !l.lv[5].thr, W + ' px Dual Swords picked: the level ticks follow it (1 only): ' + JSON.stringify(l.lv));
+    // The Archer: Short Bow L2.
+    await p.click('#classes [data-cls="archer"]');
+    l = await look();
+    check(l.wp.short.mk === 'L2' && l.wp.longbow.mk === null && l.lv[2].won === '2' && Object.values(l.lv).filter((x) => x.won).length === 1, W + ' px Archer: Short Bow L2, level 2 ticked: ' + JSON.stringify(l.wp));
+    if (WSH) await p.screenshot({ path: path.join(WSH, 'won-marks-archer-' + W + '.png'), fullPage: true });
+    // Stats: the Won before table.
+    await p.click('#stats-open'); await p.waitForSelector('#stats.on');
+    const wt = await p.evaluate(() => { const t = [...document.querySelectorAll('#sx-tables caption')].find((c) => c.textContent === 'Won before'); return t ? [...t.parentElement.querySelectorAll('tbody tr')].map((r) => r.textContent) : null; });
+    check(wt && wt.length === 4 && /^SwordWarriorL50 3 5\+7 Zen$/.test(wt[0]) && /^WolfDruid\u2713level not known$/.test(wt[3]) && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)),
+      W + ' px Stats: the Won before table (Sword, Dual Swords, Short Bow, Wolf): ' + JSON.stringify(wt));
+    await p.click('#sx-back').catch(() => {});
+    // An old save (no won): read in once from the level save.
+    await p.evaluate(() => { localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0, wonA: 2, cls: 'archer', bow: 'short' })); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 5, earned: 5, tv: 2, own: [] })); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    l = await look();
+    const mst = await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    check(l.cls.archer.mk === 'L2' && l.cls.warrior.mk === null && mst.wonV === 1 && mst.won.c.archer['2'] === 0, W + ' px an old save: the Archer best level read in (L2), kept: ' + JSON.stringify(mst.won));
+    check(!ext.length, W + ' px won: no outside requests');
     await cx.close();
   }
   });
