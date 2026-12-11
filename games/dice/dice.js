@@ -697,6 +697,7 @@
     if (nt && nt.wide && Array.isArray(need) && need.length === 2) need = need[0] > 1 ? [need[0] - 1, need[1]] : [need[0], Math.min(6, need[1] + 1)];
     if (nt && nt.per && per < 99) per = D.weapon(g.id) ? Math.max(per, Math.min(per + nt.per, D.NOTCH_PER)) : per + nt.per;
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
+    if (g.id === 'long' && wOn(s) && g.id === s.weapon) text = longText(s, text, u.add || 0);
     if (pth) text = pth.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1);   // v1.56.0: the path's name leads the text
     return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, path: pk, pathName: pth ? pth.name : '', name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
       need: need, per: per, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] - coolCut(s, g.id) : 0,
@@ -705,6 +706,15 @@
       grove: !!c.grove, groveOpen: !!c.groveOpen, spell: !!c.spell, cost: u.cost != null ? u.cost : c.cost || 0, all: !!c.all, well: !!c.well, bolt: !!c.bolt, full: !!c.full, half: !!c.half, sp: spellNums(g.id, lv),
       notch: nt ? g.n : null,   // v1.62.0
       text: treeText(g.id, lv, s, spellText(g.id, lv, text)) };
+  }
+  // v1.88.1: the run's Long Sword text with its tree in it (the card said 'block 5-X' with a full tree that blocks 9-X):
+  // deal +add (High Guard, Low Cut, Two Stances; Square Stance's own +1), block + tot + blk (Wide Stance, High Guard),
+  // throw + throw (Heavy Tip, Long Throw, Daze) + the tree's add. The same sums as the Long Sword in D.place.
+  function longText(s, t, add) {
+    var a = add + W(s, 'add'), b = W(s, 'tot') + W(s, 'blk'), th = W(s, 'throw') + W(s, 'add');   // the tree's add is on the throw too (edge)
+    return t.replace(/eal \{v\}(\+\d+)?/, 'eal {v}' + (a ? '+' + a : ''))
+      .replace(/block (\d+)\u2212\{v\}/, function (m, n) { return 'block ' + (+n + b) + '\u2212{v}'; })
+      .replace(/throw it for (\d+)/, function (m, n) { return 'throw it for ' + (+n + th); });
   }
   // v1.32.0 class trees: Quick Duck, Quick Trap, Quick Taunt rest 1 turn less.
   function coolCut(s, id) { return id === 'dodge' ? T(s, 'duckCool') : id === 'trap' ? T(s, 'trapCool') : id === 'taunt' ? T(s, 'tauntCool') : 0; }

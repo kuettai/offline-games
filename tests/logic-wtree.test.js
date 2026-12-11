@@ -240,6 +240,30 @@ test('v1.32.0 Long Sword Stance: Wide Stance, High Guard, Low Cut, Two Stances',
   assert.equal(s.fight.pBlock, (tot - 2) + (tot - 3 - less));
 });
 
+// v1.88.1 (user: 'I think I am getting 5 block each'): with Two Stances, two dice on the Long Sword in one turn each
+// block by their own die (9 - die with Wide Stance I+II and High Guard), and the card text says the same numbers.
+test('v1.88.1 Long Sword full Stance: 2 dice a turn, block per die, card text with the tree', () => {
+  const st = ['long-b1', 'long-b2', 'long-bx', 'long-b3'];
+  const tot = 5 + fx('long-b1', 'tot') + fx('long-b2', 'tot') + fx('long-bx', 'blk'), add = fx('long-bx', 'add') + fx('long-b3', 'add');
+  let s = at('long', st, [2, 4]);
+  assert.match(D.card(s.gear[0], s).text, new RegExp('^Deal \\{v\\}\\+' + add + ', block ' + tot + '\u2212\\{v\\}'));
+  assert.equal(D.preview(s, 0, 0), 'Deal ' + (2 + add) + ', block ' + (tot - 2));
+  put(s, 0); assert.equal(s.fight.pBlock, tot - 2); assert.equal(dealt(s), 2 + add);
+  assert.equal(D.preview(s, 1, 0), 'Deal ' + (4 + add) + ', block ' + (tot - 4));
+  put(s, 1); assert.equal(s.fight.pBlock, (tot - 2) + (tot - 4)); assert.equal(dealt(s), 2 + add + 4 + add);
+  // Low Cut instead of High Guard; Square Stance++ (tot 6, +1); the throw text with Heavy Tip I+II, Long Throw, Daze.
+  s = at('long', ['long-b1', 'long-b2', 'long-by', 'long-b3'], [2, 5]); put(s, 0); put(s, 1);
+  assert.equal(s.fight.pBlock, (7 - 2) + (7 - 5)); assert.match(D.card(s.gear[0], s).text, /block 7\u2212\{v\}/);
+  s = at('long', st, [3]); s.gear[0].up = 2; s.gear[0].path = 'B';
+  assert.match(D.card(s.gear[0], s).text, new RegExp('deal \\{v\\}\\+' + (add + 1) + ', block ' + (tot + 1) + '\u2212\\{v\\}'));
+  put(s, 0); assert.equal(s.fight.pBlock, tot + 1 - 3);
+  const jav = ['long-a1', 'long-a2', 'long-ay', 'long-a3'], th = 6 + ['long-a1', 'long-a2', 'long-ay', 'long-a3'].reduce((a, id) => a + fx(id, 'throw'), 0);
+  s = at('long', jav.concat(st), [1]);
+  assert.match(D.card(s.gear[0], s).text, new RegExp('throw it for ' + (th + add) + ','));
+  put(s, 0); assert.equal(dealt(s), th + add);
+  assert.match(D.card(at('long', [], []).gear[0], at('long', [], [])).text, /^Deal \{v\}, block 5\u2212\{v\}\. A 1: throw it for 6,/);
+});
+
 test('v1.32.0 Fire Sword: Dry Wood, Blaze Up, Deep Burn, Embers; Flame Lick, Flash Point, Heat Ward, Ember Guard', () => {
   const cap1 = D.FIRE_MAX + fx('fire-a1', 'fireMax');
   let s = at('fire', [n('fire', 'a1')], [6]); s.fight.burn = 5;

@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.88.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.88.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.88.1', date: '2026-12-11', items: [
+      'Pip Climb Long Sword: the card now shows your hero tree. With a full Stance branch it says block 9\u2212X, not 5\u2212X, and the real deal and throw.',
+      'Nothing about the sword changed: each die always blocked by its own number. Only the words were behind.'
+    ] },
     { version: 'v1.88.0', date: '2026-12-11', items: [
       'Pip Climb start screen: a tick shows each class and weapon you have won with, and its best level (like L3).',
       'The level buttons tick each level you have won with the picked class and weapon. Level 5 shows a flame with your most threat points.',

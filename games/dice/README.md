@@ -80,7 +80,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   deal it; +1; ++ +2); Dual Swords (1-4: hit twice for the die; +: a 1-3 also blocks 2; ++ takes 1-5); Long Sword (v1.25.0:
   1-5, deal the die, block `tot` minus it, tot 5 / + 6 / ++ 7; a 1 is thrown instead: 6 damage, dodge every hit this turn,
   no block; v1.26.0: back `D.THROW_BACK` 3 turns later, `f.thrown[c]` = throw turn + 3, `D.thrownLeft`, "Back in N" on the card;
-  a pre-v1.26 save's `true` stays gone for the fight); Fire Sword (even: burn half the die; +: any die, burn half +1; ++ half +2;
+  a pre-v1.26 save's `true` stays gone for the fight; v1.88.1: the run's Long Sword card text carries its tree, `longText`: deal
+  +add, block tot + Wide Stance + High Guard minus the die, throw + Heavy Tip / Long Throw / Daze + add); Fire Sword (even: burn half the die; +: any die, burn half +1; ++ half +2;
   the sword lifts burn to `D.FIRE_MAX` 5 at most, Torch burn goes on top; v1.26.0: what would go past the cap is a hit at once
   through `hitFoe`, event `dmg` with `spill`).
 - **Weapon steps by XP** (v1.86.0, design `offline-apps-design/research-xp`, option A; the user's pick): each battle
