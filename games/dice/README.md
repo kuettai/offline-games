@@ -382,7 +382,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the end and that tap is swallowed. Fight speed `og.dice.speed.v1` (Pause): normal (default), fast (x0.5), off (no
   motion, stamps sit still then fade, no wait); reduced motion and Effects off act as off. UI only: D.place / D.endTurn
   events, rules, sim and bot are untouched; the message line (screen readers) is said once, as before.
-- **Balance**: `node tools/dice-sim.js 500 [level] [weapon letter]` (a greedy bot, one move of lookahead).
+- **Balance**: `node tools/dice-sim.js 500 [level] [weapon letter] [full | fullx] [all]` (a greedy bot, one move of lookahead;
+  `full` = one box of each pick pair, `fullx` = both, `all` = every threat at its top rank).
   v1.21.0, 500 codes, runs won L0 / L3: old codes 32.4 / 8.4%; Sword 24.8 / 4.6; Dual Swords 36.4 / 10.8;
   Long Sword 22.6 / 4.6; Fire Sword 22.8 / 7.2.
   v1.23.0 (Dodge 6, rests 3, Step Back 1-3), 500 codes, L0 / L3: Short Bow 20.4 / 4.2%; Long Bow 24.6 / 4.8; Crossbow 30.8 / 6.6;
@@ -826,6 +827,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   Pack and Spare Throw L5 gifts, the Magician's Worn Chip and Chain Roll re-roll). Bot: bombs and Motes in `fdCost`, `roundTwo`
   (Drink, Waste Not), the Sentry Die in `best` / `fdPick` / `kFd`, always goes down the stair. Library: floor 4, Time Bomb, Mote,
   Cairn and Caller lines; How to play: foe dice table, Drink, floor 4, Sentry Die. e2e `foedice2` (390, 320).
+- **v1.84.1** Tools only: `tools/dice-sim.js` tree `full` is now a tree a player can own: of each pick pair
+  (`M.takenBy`) only the first box (as `tools/dice-journey.js` buys). The old `full` (both boxes of each pair) is `fullx`.
+  `TREES` is exported; logic test in `tests/logic-dicepar.test.js` (never both boxes of a pair). No game rule change.
 - **v1.83.1** Spiked Shield path B **Set Shield** ++ (the user's pick): a 1 or 2 blocks 5 instead of 3, no Thorns
   (`up2` fx `braceBlk` +2 on top of the + 3; + stays a 1 blocks 3). The card text, Library and path preview read
   `D.PATHS`. Logic test in the Guardian paths test (++: a 1 or 2 blocks 5, no Thorns; a 3 as normal).

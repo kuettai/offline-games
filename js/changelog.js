@@ -1,9 +1,12 @@
-// What's new (v1.13.0; latest v1.84.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.84.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.84.1', date: '2026-12-11', items: [
+      'Pip Climb: no change to play. Our test bot now checks balance with a hero tree a player can really own.'
+    ] },
     { version: 'v1.84.0', date: '2026-12-10', items: [
       'Pip Climb: the Magician is new. Roll 10 dice, then put 5 in Zone A and 5 in Zone B. Each zone plays its own poker hand. 2 re-rolls a turn.',
       'Tap Hands to see every hand, an example, and which ones you can make now. The dice now look like real d10s.',

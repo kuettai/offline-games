@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level(s) 0,3,5] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level(s) 0,3,5] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full | fullx] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
@@ -772,15 +772,23 @@ function simDone(out) {
 }
 function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w, meta)); }
 
-module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift, pickEvent, drive };
+// v1.84.1 sim trees (hero tree box ids, no pacts). 'full': every box a player can own: of each pick pair (M.takenBy)
+// only the first in M.NODES, as tools/dice-journey.js buys. 'fullx': the old 'full', both boxes of each pair (no player has it).
+// shortcut: the first of a pair, not the better one; sim each pair if a pick ever looks far weaker.
+const TREES = {
+  full: M.NODES.filter((x) => x.tree !== 'pact' && !(x.pick && M.NODES.find((m) => m.pick === x.pick) !== x)).map((x) => x.id),
+  fullx: M.NODES.filter((x) => x.tree !== 'pact').map((x) => x.id)
+};
+
+module.exports = { bot, sim, simSum, simAdd, simDone, best, value, playTurn, pickRoom, pickOffer, pickNotch, pickGift, pickEvent, drive, TREES };
 if (require.main === module) {
   // v1.38.1: level and weapon take lists (0,3,5 and S,AS,MO): one table row each, run on --jobs worker threads
   // (default 6; tools/dice-par.js, same numbers as one thread). One level and one weapon print the JSON as before.
   const P = require('./dice-par.js');
   const f = P.flags(process.argv.slice(2)), args = f.args, jobs = f.jobs || 6;
   const n = +args[0] || 500, lvs = (args[1] != null ? args[1] : '0').split(',').map(Number), ws = (args[2] || '').toUpperCase().split(',');
-  const full = args[3] === 'full', all = args[4] === 'all';
-  const meta = full || all ? { own: full ? M.NODES.filter((x) => x.tree !== 'pact').map((x) => x.id) : [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
+  const own = Object.hasOwn(TREES, args[3]) ? TREES[args[3]] : null, all = args[4] === 'all';
+  const meta = own || all ? { own: own || [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
   const rows = [];
   ws.forEach((w) => lvs.forEach((lv) => rows.push({ n, lv, w, meta })));
   const t = Date.now();

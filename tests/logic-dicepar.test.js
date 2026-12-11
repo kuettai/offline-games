@@ -15,3 +15,22 @@ test('dice-par: --jobs flag parsing', () => {
   assert.deepStrictEqual(P.flags(['--jobs=2', 'S']), { args: ['S'], jobs: 2 });
   assert.deepStrictEqual(P.flags(['100']), { args: ['100'], jobs: 0 });
 });
+
+test('dice-sim trees: full owns one box of each pick pair (a tree a player can buy), fullx owns both', () => {
+  const { TREES } = require('../tools/dice-sim.js');
+  const M = require('../games/dice/dice-meta.js');
+  const pairs = new Set(M.NODES.filter((n) => n.pick).map((n) => n.pick));
+  assert.ok(pairs.size >= 50);
+  const st = { own: [] };
+  TREES.full.forEach((id) => {
+    assert.notStrictEqual(M.node(id).tree, 'pact', id);
+    assert.strictEqual(M.takenBy(st, id), null, id + ': its pair box is owned too');
+    st.own.push(id);
+  });
+  pairs.forEach((p) => assert.strictEqual(TREES.full.filter((id) => M.node(id).pick === p).length, 1, p));
+  const legal = M.NODES.filter((n) => n.tree !== 'pact' && !n.pick).length + pairs.size;
+  assert.strictEqual(TREES.full.length, legal);
+  assert.strictEqual(TREES.fullx.length, M.NODES.filter((n) => n.tree !== 'pact').length);
+  // every box's requirement is met inside the tree (req all, any one)
+  TREES.full.forEach((id) => { const n = M.node(id); assert.ok(n.req.every((r) => st.own.includes(r)) && (!n.any || n.any.some((r) => st.own.includes(r))), id); });
+});
