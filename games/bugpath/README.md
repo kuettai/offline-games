@@ -6,7 +6,7 @@ Tower defense on squared paper (Adventure). Bugs walk a fixed path to your store
 |---|---|
 | `bugpath.js` | All rules and numbers (towers, bugs, maps, waves, save). No DOM. |
 | `bugpath-ui.js` | Canvas drawing, the step loop (1x / 2x), taps, pause, maps, save. |
-| `bugpath.css`, `index.html` | The page. Light and dark from `css/common.css`. |
+| `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
 | `tools/bugpath-sim.js` | Bot sim (not shipped): `node tools/bugpath-sim.js 200 1,2,3`. |
 
 ## Rules

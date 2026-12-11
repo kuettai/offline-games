@@ -2,8 +2,8 @@
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8675-8699] node tests/e2e-bugpath.js [outDir]
 // Categories card, the map list (locked maps), tap-build-upgrade-sell (full gold for a fresh tower), Start wave,
 // pause (button, P, Esc, page hidden) stops time, 2x speed, the save between waves (reload in a wave),
-// a map won opens the next, Exit + Continue row, 390 and 320 px light and dark (fits, 44 px taps, the sheet
-// docks away from the square), themechange redraw, reduced motion, offline, and no outside requests.
+// a map won opens the next, Exit + Continue row, 390 and 320 px (fits, 44 px taps, the sheet
+// docks away from the square), light only when the app theme is dark (like Pip Climb), reduced motion, offline, and no outside requests.
 const path = require('path');
 const fs = require('fs');
 const net = require('net');
@@ -177,9 +177,10 @@ async function pickPort() {
     check(await mode(page) === 'over' && (await page.textContent('#pn-title')) === 'The bugs got in', 'a loss: The bugs got in');
     await context.close();
 
-    // ---- 390 and 320, light and dark: fits, tap sizes, sheet, redraw on themechange ----
-    for (const W of [390, 320]) for (const th of ['light', 'dark']) {
-      const { context: c3, page: p3 } = await newPage(W, { colorScheme: th });
+    // ---- 390 and 320 (light only, like Pip Climb): fits, tap sizes, sheet ----
+    for (const W of [390, 320]) {
+      const th = 'light';
+      const { context: c3, page: p3 } = await newPage(W);
       await p3.goto(GAME);
       await p3.waitForSelector('#board', { state: 'attached' });
       await p3.click('.mapb[data-map="1"]');
@@ -204,12 +205,20 @@ async function pickPort() {
         check(sh2 >= sq.y + 2 + 3 * box.tile, `320 ${th}: a high square: the sheet sits below it`);
       }
       await p3.screenshot({ path: path.join(OUT, `build-${W}-${th}.png`) });
-      // themechange: the paper colour on the canvas follows the theme
-      const px = () => p3.evaluate(() => Array.from(document.getElementById('board').getContext('2d').getImageData(4, 4, 1, 1).data).slice(0, 3).join(','));
-      const before = await px();
-      await p3.evaluate((t) => { document.documentElement.setAttribute('data-theme', t); window.dispatchEvent(new Event('themechange')); }, th === 'light' ? 'dark' : 'light');
-      check(await px() !== before, `${W} ${th}: the board redraws on themechange`);
       await c3.close();
+    }
+
+    // ---- light only: the app theme Dark (and a dark phone) still shows the light page ----
+    {
+      const { context: c5, page: p5 } = await newPage(390, { colorScheme: 'dark' });
+      await p5.addInitScript(() => { try { localStorage.setItem('og.theme.v1', 'dark'); } catch (e) { /* blocked */ } });
+      await p5.goto(GAME);
+      await p5.waitForSelector('#board', { state: 'attached' });
+      const lt = await p5.evaluate(() => ({ th: document.documentElement.getAttribute('data-theme'), bg: getComputedStyle(document.body).backgroundColor,
+        metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content), px: Array.from(document.getElementById('board').getContext('2d').getImageData(4, 4, 1, 1).data).slice(0, 3) }));
+      check(lt.th === 'light' && lt.bg === 'rgb(235, 235, 232)' && lt.metas.every((m) => m === '#ebebe8') && lt.px.every((v) => v > 180),
+        `app theme Dark: Bug Path stays light (theme ${lt.th}, bg ${lt.bg}, metas ${lt.metas.join(' ')}, board ${lt.px.join(',')})`);
+      await c5.close();
     }
 
     // ---- reduced motion ----

@@ -488,7 +488,6 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pause(); });
   window.addEventListener('pagehide', pause);
   document.addEventListener('og:exit', pause);
-  window.addEventListener('themechange', function () { readColors(); refresh(); });   // js/theme.js
   window.addEventListener('resize', fit);
 
   // ---- start

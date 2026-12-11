@@ -375,6 +375,8 @@ blocking script, so there is no flash). It sets `data-theme="light"` or
 dark colour in the CSS sits under `:root[data-theme="dark"]`; no stylesheet
 uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
 `themechange` event (Snake redraws); effects read the colours when they run.
+Pip Climb and Bug Path are light only: `<html data-theme-only="light">` pins
+the light theme whatever the switch says, and both metas are `#ebebe8`.
 
 ## Tests
 

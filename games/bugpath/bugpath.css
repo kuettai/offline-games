@@ -1,4 +1,4 @@
-/* Bug Path: ink bugs on squared paper, stationery towers. Light and dark from css/common.css. */
+/* Bug Path: ink bugs on squared paper, stationery towers. Light only (data-theme-only="light", like Pip Climb). */
 header.bar { grid-template-columns: 1fr auto 1fr; row-gap: 6px; }
 header.bar .hud { grid-column: 1 / -1; }
 .hud { display: flex; gap: 6px; min-width: 0; }
