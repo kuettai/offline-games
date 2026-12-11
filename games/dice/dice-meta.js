@@ -3,7 +3,7 @@
 //
 // Pips (dots on a die) are earned every run, win or lose. They buy nodes in the hero trees: one
 // Common tree for every class, and one tree per class. Bought nodes give a run "perks" (s.tree);
-// foe threats (level 5 only) give it "threats" (s.thr). Both are the player's, never in the code:
+// foe threats (level 3 only; v1.89.0, was level 5) give it "threats" (s.thr). Both are the player's, never in the code:
 // a code makes the same maps, foes, offers and dice with or without them. Perks and threats only
 // change numbers (health, block, gold, caps), or add their own draws on their own seeded streams
 // (the tree re-roll, the extra reward card, the class artifact). No nodes and no threats: s.tree
@@ -15,16 +15,16 @@
   M.KEY = 'og.dice.meta.v1';
 
   // ---- Pips ----
-  // Each battle won, and a run won; times the level (x10, so the math stays whole: L0 x0.5 .. L5 x1.5);
-  // on level 5, +10% a threat point. Round down. Zen earns none (you cannot lose there). v1.39.0: + gold left / 20 (v1.65.1: gold won, not the start gold; no battle fought: 0).
+  // Each battle won, and a run won; times the level (x10, so the math stays whole: L0 x0.5 .. L3 x1.5);
+  // on level 3, + M.THREAT_PCT % a threat point. Round down. Zen earns none (you cannot lose there). v1.39.0: + gold left / 20 (v1.65.1: gold won, not the start gold; no battle fought: 0).
   M.EARN = { fight: 1, elite: 2, boss: 5, win: 10, deep: 15 };   // deep: the secret floor 4 won (foe dice round 2)
-  M.MULT10 = [5, 7, 9, 11, 13, 15];
-  M.THREAT_PCT = 6;   // v1.85.0 (user: fewer Pips; L5 with threats still pays more): was 10
+  M.MULT10 = [5, 7, 9, 15];   // v1.89.0: level 3 pays what level 5 did (was 5, 7, 9, 11, 13, 15)
+  M.THREAT_PCT = 6;   // v1.85.0 (user: fewer Pips; L3 (was L5) with threats still pays more): was 10
   M.pipsBase = function (s) { return (s.fights || 0) * M.EARN.fight + (s.elites || 0) * M.EARN.elite + (s.bosses || 0) * M.EARN.boss + (s.over && s.over.won ? M.EARN.win : 0) + (s.deepWon ? M.EARN.deep : 0); };
   M.pips = function (s) {
     if (!s || s.tut || s.level === D.ZEN || !M.fought(s)) return 0;   // v1.65.1: no battle, no Pips (start + resign paid 1)
-    var lv = s.level || 0, pts = lv >= 5 ? M.threatPts(s.thrPick) : 0;
-    return Math.floor(M.pipsBase(s) * M.MULT10[lv] * (100 + M.THREAT_PCT * pts) / 1000) + M.goldPips(s);
+    var lv = D.lvFix(s.level || 0), pts = lv >= D.TOP ? M.threatPts(s.thrPick) : 0;
+    return Math.floor(M.pipsBase(s) * (M.MULT10[lv] || 0) * (100 + M.THREAT_PCT * pts) / 1000) + M.goldPips(s);
   };
   // v1.39.0: gold left at the run's end, 1 Pip each M.GOLD_PIP gold (round down), added after the multiplier, win or lose.
   // v1.65.1: only gold won in the run counts, not the start gold (the Coin Purse box, perk gold in s.tree).
@@ -75,7 +75,7 @@
     { id: 'fire2', tree: 'common', name: 'Warm Fire II', cost: 25, req: ['fire'], fx: { camp: 2 }, text: 'Sleeping at a camp heals 2 more again.' },
     { id: 'guard', tree: 'common', name: 'Guard Up I', cost: 20, req: ['fire2'], fx: { block: 1 }, text: 'Start each fight with 1 block (the Mage: 1 Aura).' },
     { id: 'guard2', tree: 'common', name: 'Guard Up II', cost: 40, req: ['guard'], fx: { block: 2 }, text: 'Start each fight with 2 more block (the Mage: Aura).' },
-    { id: 'roll', tree: 'common', name: 'Lucky Roll I', cost: 20, req: ['haggle'], fx: { rr: 1 }, text: '1 more re-roll in every fight (level 5 too). It rolls its own dice.' },
+    { id: 'roll', tree: 'common', name: 'Lucky Roll I', cost: 20, req: ['haggle'], fx: { rr: 1 }, text: '1 more re-roll in every fight (level 3 too). It rolls its own dice.' },
     { id: 'roll2', tree: 'common', name: 'Lucky Roll II', cost: 40, req: ['roll'], fx: { rr: 1 }, text: '1 more re-roll again in every fight.' },
     { id: 'look', tree: 'common', name: 'Second Look', cost: 50, req: ['roll2'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
     // v1.62.0: camps sell a notch (dice.js D.NOTCHES) for gold, the first thing gold buys in a run besides upgrades.
@@ -112,7 +112,7 @@
     { id: 'w-wind', tree: 'warrior', br: 'B', tier: 3, row: 5, name: 'Catch Breath', cost: R[5], req: [], any: ['w-stew2', 'w-coin'], fx: { winHeal: 1 }, text: 'Heal 1 after each battle won.' },
     // Archer
     { id: 'a-aim', tree: 'archer', br: 'A', tier: 1, row: 0, name: 'Quick Aim', cost: R[0], req: [], fx: { freeAim: 1 }, text: 'Once a fight, you may Aim a 2nd die in the same turn.' },
-    { id: 'a-string', tree: 'archer', br: 'A', tier: 1, row: 1, name: 'Spare String', cost: R[1], req: ['a-aim'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 5 too).' },   // v1.74.0: was Strung Bow
+    { id: 'a-string', tree: 'archer', br: 'A', tier: 1, row: 1, name: 'Spare String', cost: R[1], req: ['a-aim'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 3 too).' },   // v1.74.0: was Strung Bow
     { id: 'a-up', tree: 'archer', br: 'A', tier: 2, row: 2, pick: 'a-a', name: 'Sure Aim', cost: R[2], req: ['a-string'], fx: { aimUp: 1 }, text: 'Your aimed die comes back 1 higher (6 at most).' },
     { id: 'a-two', tree: 'archer', br: 'A', tier: 2, row: 2, pick: 'a-a', name: 'Twin Aim', cost: R[2], req: ['a-string'], fx: { aim2: 1 }, text: 'Aim a 2nd die every turn, not once a fight.' },
     { id: 'a-cap', tree: 'archer', br: 'A', tier: 1, row: 3, name: 'Opening Shot I', cost: R[3], req: [], any: ['a-up', 'a-two'], fx: { first: 1 }, text: 'Your first bow shot in each fight deals 1 more.' },   // v1.66.0: 2 in all (was 4)
@@ -156,7 +156,7 @@
     { id: 'g-sw2', tree: 'guardian', br: 'A', tier: 1, row: 3, col: 1, name: 'Spite Wall II', cost: R[3], req: ['g-sw'], fx: { block: 1 }, text: 'Start each fight with 1 more block again.' },
     { id: 'g-cap', tree: 'guardian', br: 'A', tier: 1, row: 4, name: 'Old Wounds', cost: R[4], req: [], any: ['g-cs', 'g-sw'], fx: { grudgeMax: 3 }, text: 'Grudge goes up to 3 more.' },
     { id: 'g-cap2', tree: 'guardian', br: 'A', tier: 1, row: 5, name: 'Deep Wounds', cost: R[5], req: ['g-cap'], fx: { grudgeStart: 1 }, text: 'Each fight starts with Grudge 1 more.' },
-    { id: 'g-cap3', tree: 'guardian', br: 'A', tier: 3, row: 5, name: 'Raw Wounds', cost: R[5], req: ['g-cap'], fx: { gbig: 3 }, text: 'A foe hit of 12 or more gives 3 more Grudge.' },   // v1.48.0 gbig: L5 bosses hit few and big
+    { id: 'g-cap3', tree: 'guardian', br: 'A', tier: 3, row: 5, name: 'Raw Wounds', cost: R[5], req: ['g-cap'], fx: { gbig: 3 }, text: 'A foe hit of 12 or more gives 3 more Grudge.' },   // v1.48.0 gbig: L3 (was L5) bosses hit few and big
     { id: 'g-hp', tree: 'guardian', br: 'B', tier: 1, row: 0, name: 'Thick Hide I', cost: R[0], req: [], fx: { hp: 1 }, text: '+1 max health.' },
     { id: 'g-hp2', tree: 'guardian', br: 'B', tier: 1, row: 1, name: 'Thick Hide II', cost: R[1], req: ['g-hp'], fx: { hp: 1 }, text: '+1 max health more.' },
     { id: 'g-thorns', tree: 'guardian', br: 'B', tier: 1, row: 1, name: 'Slow Thorns', cost: R[1], req: ['g-hp'], fx: { thornsSlow: 1 }, text: 'Thorns drop by 1 only every 2nd turn, not every turn.' },
@@ -200,7 +200,7 @@
     { id: 'k-hp', tree: 'magician', br: 'B', tier: 1, row: 0, name: 'Silk Lining I', cost: R[0], req: [], fx: { hp: 1 }, text: '+1 max health.' },
     { id: 'k-hp2', tree: 'magician', br: 'B', tier: 1, row: 1, name: 'Silk Lining II', cost: R[1], req: ['k-hp'], fx: { hp: 1 }, text: '+1 max health more.' },
     { id: 'k-high', tree: 'magician', br: 'B', tier: 1, row: 1, name: 'Top Hat', cost: R[1], req: ['k-hp'], fx: { kHigh: 1 }, text: 'High Card deals 1 more and blocks 1 more.' },
-    { id: 'k-rr', tree: 'magician', br: 'B', tier: 2, row: 2, pick: 'k-b', name: 'Quick Shuffle', cost: R[2], req: ['k-hp2'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 5 too).' },
+    { id: 'k-rr', tree: 'magician', br: 'B', tier: 2, row: 2, pick: 'k-b', name: 'Quick Shuffle', cost: R[2], req: ['k-hp2'], fx: { rr: 1 }, text: '1 more spare re-roll in every fight (level 3 too).' },
     { id: 'k-guard', tree: 'magician', br: 'B', tier: 2, row: 2, pick: 'k-b', name: 'Smoke Puff I', cost: R[2], req: ['k-hp2'], fx: { kStage: 1 }, text: 'Pair and Two Pair also block 1.' },
     { id: 'k-guard2', tree: 'magician', br: 'B', tier: 1, row: 3, col: 0, name: 'Smoke Puff II', cost: R[3], req: ['k-guard'], fx: { kStage: 1 }, text: 'Pair and Two Pair also block 1 more.' },
     { id: 'k-tip', tree: 'magician', br: 'B', tier: 1, row: 3, col: 1, name: 'Tip Jar I', cost: R[3], req: ['k-high'], fx: { gold: 5 }, text: 'Start each run with 5 more gold.' },   // v1.74.0: was Practised Hands
@@ -427,7 +427,7 @@
     { id: 'p-glass', name: 'Glass Heart', fx: { hit: 1, hpCut: 12 }, up: 'Every hit you deal is 1 more.', down: 'Max health \u221212.' },
     { id: 'p-chain', name: 'Chain Roll', fx: { chain: 2, chainOnes: 2 }, up: 'A die on its top face (6; a d4: 4) rolls 1 more die (2 a turn at most). The Magician: a 10 in the turn\u2019s roll gives 1 more re-roll.', down: 'A turn you roll two or more 1s costs 1 health (the Magician: three or more 1s in the turn\u2019s roll).' },
     { id: 'p-heavy', name: 'Heavy Dice', fx: { heavy: 1, fewer: 1 }, up: 'Each die rolls 1 higher (the top face stays top).', down: 'You roll 1 die fewer each turn (the Magician: 1 re-roll a turn, not 2).' },
-    { id: 'p-paid', name: 'Paid Rolls', fx: { rr: 3, rrHurt: 1 }, up: '3 more re-rolls in every fight (level 5 too).', down: 'Each re-roll costs 1 health.' },
+    { id: 'p-paid', name: 'Paid Rolls', fx: { rr: 3, rrHurt: 1 }, up: '3 more re-rolls in every fight (level 3 too).', down: 'Each re-roll costs 1 health.' },
     { id: 'p-corner', name: 'Cornered', fx: { corner: 1, cornerDown: 2 }, up: 'At half health or less, every hit you deal is 1 more.', down: 'Above half health, every hit you deal is 2 less.' },
     { id: 'p-bond', name: 'Twin Bond', cls: ['warrior', 'archer', 'guardian', 'druid'], fx: { bond: 2, bondCut: 1 }, up: 'Two-dice cards count 2 more.', down: 'One-die attack cards (not your weapon) deal 1 less.' },
     { id: 'p-small', name: 'Small Change', weapons: M.BIG_DICE, fx: { small: 1 }, up: '+1 die.', down: 'Two of your d6 become d4 (1\u20134).' },
@@ -468,13 +468,13 @@
   // bossT (fewest turns a boss took), low (a boss beaten at 3 health or less).
   M.CHAIN_TURNS = 1;   // Chain Roll: a boss in this many turns. 1 is in reach: the bot (Storm Well, full legal tree, L3) does it on floor 1
   function won(s) { return !!(s.over && s.over.won); }
-  function l5t(s) { return s.level === 5 && M.threatPts(s.thrPick) >= 2; }
+  function l5t(s) { return s.level === D.TOP && M.threatPts(s.thrPick) >= 2; }   // v1.89.0: level 3 (was 5)
   M.ACH = [
-    { id: 'p-heavy', need: 1, lbl: 'Done', text: 'Win level 5 as the Warrior with 2+ threat points, and never take an extra die (no Big or Small Die, Pebble Pouch or Early Die).', test: function (s, a) { return won(s) && s.cls === 'warrior' && l5t(s) && !a.die; } },
+    { id: 'p-heavy', need: 1, lbl: 'Done', text: 'Win level 3 as the Warrior with 2+ threat points, and never take an extra die (no Big or Small Die, Pebble Pouch or Early Die).', test: function (s, a) { return won(s) && s.cls === 'warrior' && l5t(s) && !a.die; } },
     { id: 'p-bond', need: 8, lbl: 'Archer L3+ wins', text: 'Win level 3 or up as the Archer, 8 times.', test: function (s, a) { return won(s) && s.cls === 'archer' && s.level >= 3; } },
     { id: 'p-chain', need: 1, lbl: 'Done', text: 'Beat a floor boss in ' + (M.CHAIN_TURNS === 1 ? 'one turn' : M.CHAIN_TURNS + ' turns') + ' (level 3 or up).', test: function (s, a) { return s.level >= 3 && (a.bossT || 99) <= M.CHAIN_TURNS; } },
     { id: 'p-corner', need: 1, lbl: 'Done', text: 'Beat a boss with 3 health or less left.', test: function (s, a) { return !!a.low; } },
-    { id: 'p-glass', need: 1, lbl: 'Done', text: 'Win level 4 or up with no camp sleep and no chest room.', test: function (s, a) { return won(s) && s.level >= 4 && !a.sleep && !a.chest; } },
+    { id: 'p-glass', need: 1, lbl: 'Done', text: 'Win level 3 with no camp sleep and no chest room.', test: function (s, a) { return won(s) && s.level >= 3 && s.level !== D.ZEN && !a.sleep && !a.chest; } },
     { id: 'p-paid', need: 1, lbl: 'Done', text: 'Win a run without paying gold for a camp upgrade.', test: function (s, a) { return won(s) && !a.buy; } },
     { id: 'p-wager', need: 1, lbl: 'Done', text: 'As the Magician, play a Straight, a Flush, a Full House and a Four of a Kind in one fight (level 2 or up).', test: function (s, a) { return s.cls === 'magician' && s.level >= 2 && (a.hands || 0) >= 4; } },
     // Foe dice round 2: Sentry Oath opens with a tree box, not a run (box: owned in st.own).
@@ -590,7 +590,7 @@
   M.treeNodes = function (tree) { return M.NODES.filter(function (n) { return n.tree === tree; }); };
   M.treeCost = function (tree) { return M.treeNodes(tree).reduce(function (a, n) { return a + n.cost; }, 0); };
 
-  // ---- foe threats (level 5 only, shown as L5+N): foe numbers only ----
+  // ---- foe threats (level 3 only, shown as L3+N; v1.89.0, was level 5): foe numbers only ----
   M.THREATS = [
     { id: 'hp', name: 'Hardy Foes', ranks: 3, pts: 1, text: 'Foes have 10% more health a rank.' },
     { id: 'hit', name: 'Sharp Teeth', ranks: 2, pts: 2, text: 'Foe hits deal 1 more a rank.' },
@@ -622,8 +622,8 @@
     if (!M.threatPts(t)) return null;
     return { hp: 0.1 * (t.hp || 0), hit: t.hit || 0, eblock: t.eblock ? 3 : 0, boss: 0.2 * (t.boss || 0), camp: t.camp ? 0.25 : 0, gold: t.gold ? 0.25 : 0, weak: t.weak ? 1 : 0, guard: t.guard || 0, trait: t.trait ? 1 : 0, crown: t.crown ? 1 : 0, fdice: t.fdice ? 1 : 0 };
   };
-  // 'L5+4' for a level 5 run with 4 threat points, else ''.
-  M.threatLabel = function (s) { var p = s && s.level === 5 ? M.threatPts(s.thrPick) : 0; return p ? 'L5+' + p : ''; };
+  // 'L3+4' for a level 3 run with 4 threat points, else ''.
+  M.threatLabel = function (s) { var p = s && s.level === D.TOP ? M.threatPts(s.thrPick) : 0; return p ? 'L' + D.TOP + '+' + p : ''; };
 
   // ---- the player's saved state ----
   // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, used: { weapon id: true } (v1.32.0), threats: { id: rank } }
@@ -683,8 +683,8 @@
     for (var i = 0; i < st.own.length; i++) { var o = M.node(st.own[i]); if (o && o.id !== id && o.pick === n.pick) return o; }
     return null;
   };
-  // Threats open with a level 5 win.
-  M.threatsOpen = function (lv) { return !!lv && lv.won >= 5; };
+  // Threats open with a level 3 win (v1.89.0; was level 5; an old best of 4 or 5 is 3).
+  M.threatsOpen = function (lv) { return !!lv && lv.won >= D.TOP; };
   M.owns = function (st, id) { return st.own.indexOf(id) >= 0; };
   // '' or why node id cannot be bought now.
   M.cantBuy = function (st, lv, id) {
@@ -765,10 +765,12 @@
     return M.FIRST_WIN;
   };
   // ---- v1.88.0 won before (user): the start screen marks each class, subclass and level you have won ----
-  // st.won = { c: { class id: { level key: pts } }, w: { weapon id: { level key: pts } } }. Level keys '0'-'5', 'z' (Zen),
-  // '?' (won, level not known: a back-filled win). pts: the most threat points of a win at that level (L5 only, else 0).
+  // st.won = { c: { class id: { level key: pts } }, w: { weapon id: { level key: pts } } }. Level keys '0'-'3', 'z' (Zen),
+  // '?' (won, level not known: a back-filled win). pts: the most threat points of a win at that level (L3 only, else 0).
+  // v1.89.0: an old '4' or '5' key is read as '3' (the most points of the three).
   // st.wonV = 1 once old saves were read into it (M.winFill).
-  M.WIN_KEYS = ['0', '1', '2', '3', '4', '5', 'z', '?'];
+  M.WIN_KEYS = ['0', '1', '2', '3', 'z', '?'];
+  var OLD_WIN = { '4': '3', '5': '3' };
   M.CLASS_IDS = D.CLASSES.map(function (k) { return k.id; });
   M.cleanWon = function (o) {
     var out = { c: {}, w: {} };
@@ -778,23 +780,28 @@
       p[1].forEach(function (id) {
         var m = src[id];
         if (!m || typeof m !== 'object') return;
-        M.WIN_KEYS.forEach(function (k) { if (m.hasOwnProperty(k)) { (out[p[0]][id] = out[p[0]][id] || {})[k] = Math.max(0, Math.min(M.MAX_PTS, m[k] | 0)); } });
+        M.WIN_KEYS.concat(Object.keys(OLD_WIN)).forEach(function (k) {
+          if (!m.hasOwnProperty(k)) return;
+          var to = OLD_WIN[k] || k, o2 = out[p[0]][id] = out[p[0]][id] || {}, v = Math.max(0, Math.min(M.MAX_PTS, m[k] | 0));
+          o2[to] = Math.max(o2[to] || 0, v);
+        });
+        if (out[p[0]][id] && Object.keys(out[p[0]][id]).length > 1) delete out[p[0]][id]['?'];
       });
     });
     return out;
   };
-  function winLv(l) { return l === D.ZEN ? 'z' : l >= 0 && l <= 5 ? String(l) : null; }
+  function winLv(l) { l = D.lvFix(l); return l === D.ZEN ? 'z' : l >= 0 && l <= D.TOP ? String(l) : null; }
   function winSet(map, id, k, pts) { var m = map[id] = map[id] || {}; m[k] = Math.max(m[k] || 0, pts | 0); if (k !== '?') delete m['?']; else if (Object.keys(m).length > 1) delete m['?']; }
   M.winPut = function (st, cls, w, level, pts) {
     var k = winLv(level);
     if (!k || M.CLASS_IDS.indexOf(cls) < 0) return false;
     st.won = st.won || { c: {}, w: {} };
-    pts = level === 5 ? Math.max(0, pts | 0) : 0;
+    pts = D.lvFix(level) === D.TOP ? Math.max(0, pts | 0) : 0;
     winSet(st.won.c, cls, k, pts);
     if (M.WEAPON_IDS.indexOf(w) >= 0) winSet(st.won.w, w, k, pts);
     return true;
   };
-  // A won run (not the tutorial): its class, weapon and level, with its threat points on level 5. Zen counts here.
+  // A won run (not the tutorial): its class, weapon and level, with its threat points on level 3. Zen counts here.
   M.winAdd = function (st, s) {
     if (!s || s.tut || !(s.over && s.over.won)) return false;
     return M.winPut(st, s.cls || 'warrior', s.weapon, s.level || 0, M.threatPts(s.thrPick));
@@ -810,8 +817,8 @@
     st.won = M.cleanWon(st.won);
     runs.forEach(function (r) { if (r && r.end === 'won') M.winPut(st, r.cls || 'warrior', r.weapon, r.level | 0, r.threat); });
     var best = {}, other = -1;
-    Object.keys(M.WON_LV).forEach(function (c) { var v = lv[M.WON_LV[c]]; if (typeof v === 'number' && v >= 0) { best[c] = Math.min(5, v); other = Math.max(other, v); } });
-    if (typeof lv.won === 'number' && lv.won > other) best.warrior = Math.min(5, lv.won);
+    Object.keys(M.WON_LV).forEach(function (c) { var v = lv[M.WON_LV[c]]; if (typeof v === 'number' && v >= 0) { best[c] = Math.min(D.TOP, v); other = Math.max(other, v); } });
+    if (typeof lv.won === 'number' && lv.won > other) best.warrior = Math.min(D.TOP, lv.won);
     D.CLASSES.forEach(function (k) {
       var ws = k.weapons.map(function (w) { return w.id; });
       ws.forEach(function (w) { if ((sums['win_' + w] | 0) > 0 || (st.fw && st.fw[w])) { if (!st.won.w[w]) winSet(st.won.w, w, '?', 0); } });
@@ -828,10 +835,10 @@
     st.wonV = 1;
     return st;
   };
-  // What a class or weapon has won: { any, best: highest level 0-5 (-1 none), zen, lv: { key: pts } }.
+  // What a class or weapon has won: { any, best: highest level 0-3 (-1 none), zen, lv: { key: pts } }.
   M.wonOf = function (st, kind, id) {
     var m = (st && st.won && st.won[kind] && st.won[kind][id]) || {}, best = -1;
-    for (var i = 5; i >= 0 && best < 0; i--) if (m.hasOwnProperty(String(i))) best = i;
+    for (var i = D.TOP; i >= 0 && best < 0; i--) if (m.hasOwnProperty(String(i))) best = i;
     return { any: Object.keys(m).length > 0, best: best, zen: m.hasOwnProperty('z'), lv: m };
   };
 
@@ -887,10 +894,10 @@
 
   // ---- a run ----
   // Give a new run (D.newRun) its perks and threats. Called once, before the first room.
-  // own: node ids; thr: the threat pick (used on level 5 runs only). Nothing owned and no threats: no change.
+  // own: node ids; thr: the threat pick (used on level 3 runs only). Nothing owned and no threats: no change.
   M.apply = function (s, own, thr) {
     if (!s) return s;
-    var p = M.perks(own, s.cls), t = s.level === 5 ? M.cleanThreats(thr) : {};
+    var p = M.perks(own, s.cls), t = s.level === D.TOP ? M.cleanThreats(thr) : {};
     s.tree = p;
     // v1.32.0 weapon tree: perks for this run's weapon (s.wt). A curse node takes the weapon's curse away.
     var w = M.wperks(own, s.weapon);

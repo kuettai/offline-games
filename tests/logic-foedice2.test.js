@@ -89,10 +89,10 @@ test('Time Bomb: an exact die only; counts down 3 of your turns, then 3x its num
   // A bomb rolls 1-4 for every class (no scaling).
   assert.strictEqual(D.fdCap(D.newRun('R5MO-00001'), 'bomb'), 4);
   assert.strictEqual(D.fdCap(D.newRun('R5K-00001'), 'bomb'), 4);
-  // Cairn Mother at level 4+: Plant (Punch 5 + a Time Bomb); level 3: Punch 5 x 2 as before.
-  const c4 = { foe: 'cairn', step: 3, rage: 0, add: 0, fx: false, stun: false, fdLv: 4 };
+  // Cairn Mother at level 3 (v1.89.0; was 4+): Plant (Punch 5 + a Time Bomb); level 2: Punch 5 x 2 as before.
+  const c4 = { foe: 'cairn', step: 3, rage: 0, add: 0, fx: false, stun: false, fdLv: 3 };
   assert.deepStrictEqual([D.intent(c4).x, D.intent(c4).fd, D.intentText(c4)], [1, 'bomb', 'Plant: Punch 5 + Time Bomb']);
-  const c3 = Object.assign({}, c4, { fdLv: 3 });
+  const c3 = Object.assign({}, c4, { fdLv: 2 });
   assert.deepStrictEqual([D.intent(c3).x, D.intent(c3).fd || null, D.intentText(c3)], [2, null, 'Punch 5 \u00d7 2']);
 });
 
@@ -112,9 +112,9 @@ test('Waste Not: each usable die left becomes a Mote after the foe move; Mote: G
   const hp = s.fight.hp, motes = s.fight.fd.length, ev2 = D.endTurn(s);
   assert.strictEqual(ev2.filter((e) => e.k === 'fdtick' && e.id === 'mote').length, motes);
   assert.strictEqual(s.fight.hp, hp + motes);
-  // Only the new bosses: the Grave Caller at level 4+ and the Drain Maw.
+  // Only the new bosses: the Grave Caller at level 3 (v1.89.0; was 4+) and the Drain Maw.
   const tr = (code, foe) => { const t = D.newRun(code); D.enter(t, D.choices(t)[0]); t.fight = null; t.phase = 'map'; D.startFight(t, foe, 0, false, false); return t.fight.traits.includes('waste'); };
-  assert.deepStrictEqual([tr('R4SN-00001', 'caller'), tr('R3SN-00001', 'caller'), tr('R5SN-00001', 'king'), tr('R5SN-00001', 'cairn')], [true, false, false, false]);
+  assert.deepStrictEqual([tr('R3SN-00001', 'caller'), tr('R2SN-00001', 'caller'), tr('R3SN-00001', 'king'), tr('R3SN-00001', 'cairn')], [true, false, false, false]);
   assert.ok(!D.TRAIT_IDS.some((id) => id !== 'waste' && D.TRAITS[id].stage === 9));
 });
 
@@ -142,11 +142,12 @@ test('Drink: your damage that turn splits in thirds (6 each at most); the boss h
   assert.ok(!Object.keys(D.FOES).some((id) => id !== 'maw' && D.FOES[id].moves.some((m) => m.drink)));
 });
 
-test('secret floor 4: L5 with any threat; Gold Camp -> Camp -> Drain Maw; +15 Pips and Deep; a loss still counts as won', () => {
-  // deepOk: level 5 with 1+ threat point.
-  const a = D.newRun('R5SN-00001'); M.apply(a, [], { hp: 1 }); assert.ok(D.deepOk(a));
-  const b = D.newRun('R5SN-00001'); M.apply(b, [], {}); assert.ok(!D.deepOk(b));
-  const c = D.newRun('R4SN-00001'); M.apply(c, [], { hp: 1 }); assert.ok(!D.deepOk(c));
+test('secret floor 4: L3 (v1.89.0; was L5) with any threat; Gold Camp -> Camp -> Drain Maw; +15 Pips and Deep; a loss still counts as won', () => {
+  // deepOk: level 3 with 1+ threat point.
+  const a = D.newRun('R3SN-00001'); M.apply(a, [], { hp: 1 }); assert.ok(D.deepOk(a));
+  const b = D.newRun('R3SN-00001'); M.apply(b, [], {}); assert.ok(!D.deepOk(b));
+  const c = D.newRun('R2SN-00001'); M.apply(c, [], { hp: 1 }); assert.ok(!D.deepOk(c));
+  const z = D.newRun('RZSN-00001'); M.apply(z, [], { hp: 1 }); assert.ok(!D.deepOk(z), 'Zen');
   // The map: a straight line.
   const m = D.deepMap(123);
   assert.deepStrictEqual([m.types, m.foes[2], m.edges, m.boss], [['gold', 'rest', 'boss'], 'maw', [[0, 1], [1, 2]], 2]);

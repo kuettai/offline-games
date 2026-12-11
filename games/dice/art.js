@@ -566,8 +566,8 @@
     k.line(20, 165, 280, 165);
     PICK[id](k);
   }
-  // v1.81.0 the die shows the picked level: Zen and L0 the top face (6, the Mage's 4, the Magician's 10), L1-L5 that
-  // number. The Mage's d4 has no 5: L5 is two d4, 4 and 1. faces(id, level) -> one number per die.
+  // v1.81.0 the die shows the picked level: Zen and L0 the top face (6, the Mage's 4, the Magician's 10), L1-L3 that
+  // number (v1.89.0: levels 0-3; a number past the die's top would show two dice). faces(id, level) -> one number per die.
   function faces(id, lv) {
     var top = id === 'hands' ? 10 : D4[id] ? 4 : 6, n = +lv || 0;
     if (!n || n >= 6) return [top];

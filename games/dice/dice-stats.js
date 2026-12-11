@@ -42,12 +42,12 @@
   function offerKey(o) { return o.t === 'gear' ? 'card:' + o.id : o.t === 'up' ? 'up:' + o.id : o.t === 'art' ? 'art:' + o.id : o.t; }
   function roomKind(s) { return s.phase === 'rest' ? 'camp' : s.phase === 'chest' ? 'chest' : (s.won && s.won.kind) || 'fight'; }
 
-  // v1.29.0: Pips earned (DiceMeta, loaded after this file on the page) and the threats used (level 5).
+  // v1.29.0: Pips earned (DiceMeta, loaded after this file on the page) and the threats used (level 3; v1.89.0, was level 5).
   function meta() {
     if (root.DiceMeta) return root.DiceMeta;
     try { return typeof require === 'function' ? require('./dice-meta.js') : null; } catch (e) { return null; }
   }
-  function thrOf(s) { var t = s && s.level === 5 && s.thrPick, o = {}; if (t) for (var k in t) o[k] = t[k]; return o; }
+  function thrOf(s) { var t = s && s.level === 3 && s.thrPick, o = {}; if (t) for (var k in t) o[k] = t[k]; return o; }
   function begin(store, s, ver, now) {
     store.cur = {
       id: rid(), player: store.player || '', date: new Date(now || Date.now()).toISOString(), ver: ver || '',
@@ -149,6 +149,8 @@
   }
   function str(x, n) { return typeof x === 'string' ? x.slice(0, n) : ''; }
   function num(x) { return typeof x === 'number' && isFinite(x) ? x : 0; }
+  // v1.89.0 levels 0-3: an old level 4 or 5 run is a level 3 run (with its threat points).
+  function lvFix(n) { return n === 4 || n === 5 ? 3 : n; }
   // A run from a file: only known fields, of the right kind (the file is someone else's text).
   function clean(r, player) {
     if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !/^[\w-]{6,40}$/.test(r.id) || typeof r.code !== 'string') return null;
@@ -158,7 +160,7 @@
     var plays = function (p) { var o = {}; if (p && typeof p === 'object') for (var k in p) if (/^\w{1,20}$/.test(k)) o[k] = num(p[k]); return o; };
     return Object.assign({
       id: r.id, player: str(r.player, 40) || player || '', date: str(r.date, 30), ver: str(r.ver, 20), code: str(r.code, 20),
-      rules: num(r.rules) || 1, cls: str(r.cls, 20) || 'warrior', weapon: str(r.weapon, 20), level: num(r.level), daily: !!r.daily,
+      rules: num(r.rules) || 1, cls: str(r.cls, 20) || 'warrior', weapon: str(r.weapon, 20), level: lvFix(num(r.level)), daily: !!r.daily,
       end: end, floor: num(r.floor), room: num(r.room), fights: num(r.fights), killer: r.killer ? str(r.killer, 20) : null,
       hp: num(r.hp), maxHp: num(r.maxHp), gold: num(r.gold), deck: arr(r.deck, function (x) { return str(x, 24); }), arts: arr(r.arts, function (x) { return str(x, 20); }),
       restarts: num(r.restarts), score: num(r.score),
@@ -244,7 +246,7 @@
       runs: runs.length, won: won, winPct: pct(won, runs.length), deep: runs.filter(function (r) { return r.deep; }).length,
       byClass: group(runs, function (r) { return r.cls; }, nm.cls),
       byWeapon: group(runs, function (r) { return r.weapon; }, nm.weapon),
-      byLevel: group(runs, function (r) { return String(r.level); }, nm.level),
+      byLevel: group(runs, function (r) { return String(lvFix(r.level)); }, nm.level),   // v1.89.0: an old level 4 or 5 run counts as level 3
       cards: list.filter(function (x) { return x.kind === 'card' || x.kind === 'up'; }),
       arts: list.filter(function (x) { return x.kind === 'art'; }),
       other: list.filter(function (x) { return x.kind !== 'card' && x.kind !== 'up' && x.kind !== 'art'; }),

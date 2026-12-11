@@ -23,13 +23,13 @@ const upperOf = (m) => m.rows[2].concat(m.rows[3], m.rows[4]);
 // v1.33.0: weapon-, Small Die rewards, the dice artifacts and the new cards changed these runs (pre-alpha).
 // v1.36.0: the near-twin card changes (issue #4) changed R-48213 (was [true, 3, 2370, 35]) and RZ-48213 (was 35 turns).
 // v1.64.0: the 6-row maps, event rooms and the +1 max health a win move every pin below on purpose (pre-alpha).
-const PINNED = [['R-12345', true, 3, 1980, 59], ['R-48213', false, 3, 2200, 37], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 3, 3200, 67], ['R5-12345', false, 1, 1640, 45], ['RZ-48213', true, 3, 0, 38]];   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
+const PINNED = [['R-12345', true, 3, 1980, 59], ['R-48213', false, 3, 2200, 37], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 16], ['R5-12345', false, 1, 1640, 45], ['RZ-48213', true, 3, 0, 38]];   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
 // v1.25.0 camp test); without camps it is still the v1.24.0 number, FINGERPRINT_NO_CAMP.
 // v1.25.0: R3D- offers (level 3: 2 picks); camps changed by the locked weapon: [camps, changed, of them to Train].
-const R3D_V125 = 3017416206,   // v1.78.0: new foes at level 3 (was 2051286965)
+const R3D_V125 = 2391474329,   // v1.89.0: level 3 has the old 4 and 5 (2 elites, no re-roll pick; was 3017416206)   // v1.78.0: new foes at level 3 (was 2051286965)
   CAMP_CHANGES = [3384, 2098, 0];   // v1.43.0: Trap has no + (a quest item; was 1527). v1.40.0: branching floor maps (pre-alpha: codes make other maps) (v1.39.0: 3577654349, [2661, 1511, 0]).   // v1.39.0: + the Torch draws (no + now; was 1205). v1.35.0 R3D (Herbs+); v1.25.0-v1.34.0 2876474766
 // v1.31.0: guard, traits and gold changed what codes make (v1.19.1-v1.30: 2353513931, no camps 4259850370).
 // v1.33.0: offers changed (Small Die, new cards in the pools); v1.31.0-v1.32.1 were 4100265413 / 3089233482.
@@ -691,30 +691,35 @@ test('danger levels: codes carry the level; each adds one rule', () => {
   for (const bad of ['R6-48213', 'R9-48213', 'R348213', 'P3-48213']) assert.equal(D.parseCode(bad), null, bad);
   assert.equal(D.dailyCode(new Date(2026, 11, 4), 3), 'R3-261204');
   assert.equal(D.dailyCode(new Date(2026, 11, 4)), 'R-261204');
-  assert.equal(D.randomCode(() => 0.48213, 5), 'R5-48213');
+  assert.equal(D.randomCode(() => 0.48213, 3), 'R3-48213');
+  // v1.89.0 levels 0-3: an old level 4 or 5 code plays level 3 (same seed).
+  assert.deepEqual([D.parseCode('R5-48213'), D.parseCode('r4S-48213').code], [D.parseCode('R3-48213'), 'R3S-48213']);
+  assert.equal(D.randomCode(() => 0.48213, 5), 'R3-48213');
+  assert.deepEqual(D.LEVELS.map((l) => l.n), [0, 1, 2, 3, 6]);
   assert.equal(D.codeDate('R3-261204').getDate(), 4);
-  const lv = (n) => D.newRun('R' + D.LEVELS[n].ch + '-48213');
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).rerolls), [2, 2, 1, 1, 1, 0, 2], 're-rolls a fight per level');
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((n) => lv(n).dice), [4, 4, 4, 4, 4, 4, 4], 'v1.25.0: 4 dice at every level');
+  const lv = (n) => D.newRun('R' + D.lvl(n).ch + '-48213');
+  assert.deepEqual([0, 1, 2, 3, 6].map((n) => lv(n).rerolls), [2, 2, 1, 0, 2], 're-rolls a fight per level (v1.89.0: level 3 none, was 1)');
+  assert.deepEqual([0, 1, 2, 3, 6].map((n) => lv(n).dice), [4, 4, 4, 4, 4], 'v1.25.0: 4 dice at every level');
   assert.equal(D.foeHp(1, 'rat', false, 1), Math.round(14 * D.HP_MUL[0] * 1.2), 'level 1: foes +20% health');
   assert.equal(D.foeHp(1, 'rat', false, 6), D.foeHp(1, 'rat', false, 0), 'Zen plays as Normal');
   // Level 2: camps heal less (20% of max, not 35%; v1.31.0: level 0-1 35%, was 40%).
   const camp = (n) => { const s = lv(n), m = D.mapOf(s), r = m.rows[4].find((x) => m.types[x] === 'rest'); s.maxHp = 50; s.at = parentOf(s, r); s.phase = 'map'; doorOpen(() => D.enter(s, r)); return s.offer[0].n; };
   assert.deepEqual([camp(0), camp(1), camp(2)], [20, 20, 10]);   // v1.35.0: 40% (was 35%)
-  // Level 4: two elites a floor, and they hit 2 harder. Levels 0-3 share one map.
+  // Level 3 (v1.89.0; was level 4): two elites a floor, and they hit 2 harder. Levels 0-2 share one map.
   for (let seed = 0; seed < 50; seed++) {
     // v1.78.0 foe dice: level 2+ new foes take some rooms (stream 20); the rest of the map is the same.
-    const m3 = D.floorMap(seed, 2, 3), m0 = D.floorMap(seed, 2, 0);
-    assert.deepEqual([m3.types, m3.edges, m3.keys, m3.events], [m0.types, m0.edges, m0.keys, m0.events]);
-    m3.foes.forEach((id, n) => { if (!D.NEW_LV[id]) assert.equal(id, m0.foes[n]); });
-    assert.equal(D.floorMap(seed, 2, 4).types.filter((t) => t === 'elite').length, 2, 'seed ' + seed);
+    const m2 = D.floorMap(seed, 2, 2), m0 = D.floorMap(seed, 2, 0);
+    assert.deepEqual([m2.types, m2.edges, m2.keys, m2.events], [m0.types, m0.edges, m0.keys, m0.events]);
+    m2.foes.forEach((id, n) => { if (!D.NEW_LV[id]) assert.equal(id, m0.foes[n]); });
+    assert.equal(D.floorMap(seed, 2, 3).types.filter((t) => t === 'elite').length, 2, 'seed ' + seed);
+    assert.equal(D.floorMap(seed, 2, 2).types.filter((t) => t === 'elite').length, 1, 'seed ' + seed);
   }
-  const e4 = lv(4), m4 = D.mapOf(e4), en = m4.types.indexOf('elite');
+  const e4 = lv(3), m4 = D.mapOf(e4), en = m4.types.indexOf('elite');
   e4.at = parentOf(e4, en); e4.phase = 'map';
   doorOpen(() => D.enter(e4, en));
-  assert.equal(e4.fight.add, D.HIT_ADD[0] + D.ELITE_HIT + D.L4_ELITE_HIT);
-  // Level 5: no re-roll reward; the boss gets up once at a quarter health.
-  const b5 = lv(5);
+  assert.equal(e4.fight.add, D.HIT_ADD[0] + D.ELITE_HIT + D.L3_ELITE_HIT);
+  // Level 3 (was 5): no re-roll reward; the boss gets up once at a quarter health.
+  const b5 = lv(3);
   b5.at = D.mapOf(b5).rows[4][0]; b5.phase = 'map';
   doorOpen(() => D.enter(b5, bossOf(b5)));
   b5.fight.hp = 1;
@@ -732,13 +737,13 @@ test('danger levels: codes carry the level; each adds one rule', () => {
   assert.ok(z.phase === 'fight' && z.hp >= 1, 'Zen: still standing');
   // Score: x the level; Zen 0.
   const sc = lv(3); sc.fights = 2;
-  assert.deepEqual([D.score(sc).sub, D.score(sc).total], [200, 320]);
+  assert.deepEqual([D.score(sc).sub, D.score(sc).total], [200, 400], 'v1.89.0: level 3 x2 (was 1.6)');
   const zs = D.newRun('RZ-48213'); zs.fights = 5;
   assert.equal(D.score(zs).total, 0);
   // Share text names the level; a pasted result keeps it.
-  sc.over = { won: false, floor: 2, score: 320 };
+  sc.over = { won: false, floor: 2, score: 400 };
   const t = D.shareText(sc);
-  assert.match(t, /^Pip Climb \u00b7 Level 3\nCode R3-48213\nLost on floor 2 \u00b7 320 points/);
+  assert.match(t, /^Pip Climb \u00b7 Level 3\nCode R3-48213\nLost on floor 2 \u00b7 400 points/);
   assert.equal(D.parseResult(t).code, 'R3-48213');
   assert.equal(D.parseResult(t.replace('R3-', 'R-')).code, 'R-48213', 'another level is another code');
   // A save of another level than its code is refused.
@@ -843,7 +848,7 @@ test('v1.86.0 no boss door (was v1.19.2): every way up is open; only a locked ch
   const rnd = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
   for (let lv = 0; lv <= 6; lv++) {
     for (let i = 0; i < 500; i++) {
-      const code2 = 'R' + D.LEVELS[lv].ch + '-' + String(i).padStart(5, '0');
+      const code2 = 'R' + D.lvl(lv).ch + '-' + String(i).padStart(5, '0');
       for (let f = 1; f <= 3; f++) {
         const r = D.newRun(code2); r.floor = f; r.path = [[], [], []]; r.cleared = [[], [], []]; r.keys = i % 2;
         const mm = D.mapOf(r);
@@ -952,7 +957,7 @@ test('v1.21.0 codes: a weapon letter after the level; no letter = Sword, old rul
   assert.equal(D.dailyCode(new Date(2026, 11, 5), 0, 'dual'), 'RD-261205');
   assert.equal(D.dailyCode(new Date(2026, 11, 5), 2, 'S'), 'R2S-261205');
   assert.equal(D.dailyCode(new Date(2026, 11, 5)), 'R-261205', 'no weapon: the old form');
-  assert.match(D.randomCode(() => 0.5, 4, 'long'), /^R4L-\d{5}$/);
+  assert.match(D.randomCode(() => 0.5, 3, 'long'), /^R3L-\d{5}$/);
   assert.equal(D.levelOf('R3D-48213'), 3);
   for (const w of D.WEAPONS) {
     const s = D.newRun('R' + w.ch + '-48213');
@@ -1123,7 +1128,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 3, 2450, 36], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 3, 2496, 43]];   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+const PINNED_V122 = [['RS-48213', false, 3, 2450, 36], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 1, 1260, 15]];   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1652,20 +1657,22 @@ test('v1.25.0 level 3+: rewards, chests and bosses show the first 2 of the 3 the
           if (r.phase === 'fight') { r.fight.hp = 1; r.fight.block = 0; delete r.fight.dice[0].stuck; r.fight.dice[0].v = D.fits(D.needOf(r, 0), 6) ? 6 : 5; D.place(r, 0, 0); }
           return r;
         };
-        const a = go('2'), b = go('3'), c = go('4');
-        if (!a || !a.offer || !a.offer.length) continue;
+        const a = go('2'), b = go('3');
+        if (!a || !a.offer || !a.offer.length || !b) continue;
+        // v1.89.0: level 3 has one more elite a floor (a room can differ) and no re-roll pick (a heart, as level 5 had).
+        const ma = D.mapOf(a), mb = D.mapOf(b);
+        if (ma.types[n] !== mb.types[n] || ma.foes[n] !== mb.foes[n]) continue;
         if (a.phase === 'rest') { assert.deepEqual(b.offer, a.offer, 'camps: the same'); continue; }
-        assert.deepEqual(b.offer, a.offer.slice(0, 2), p + num + ' f' + f + ' n' + n);
+        assert.deepEqual(b.offer, a.offer.slice(0, 2).map((o) => o.t === 'reroll' ? { t: 'heart' } : o), p + num + ' f' + f + ' n' + n);
         assert.ok(b.offer.length === 2);
-        if (D.mapOf(c).types[n] === D.mapOf(a).types[n]) assert.deepEqual(c.offer.slice(0, 2), b.offer.slice(0, 2), 'level 4 too');
         seen++;
       }
     }
   } finally { D.GATE = G; }
   assert.ok(seen > 300, 'rooms ' + seen);
-  assert.equal(D.LEVELS[3].rule, 'Rewards and chests show 2 picks, not 3. A boss heals you to 80%, not full; an elite heals 7, not 10.');   // v1.35.0
-  assert.deepEqual(D.levelSum(3), ['foes +20% health', 'camps heal half', '1 re-roll a fight', '2 reward picks, not 3', 'a boss heals to 80%, an elite 7', 'traits: fights 1, elites 2, bosses 1 boss trait + 1']);   // v1.31.0: + traits; v1.35.0 + heals
-  assert.equal(D.levelSum(5).length, 8);   // v1.35.0: + the level 3 heals
+  assert.equal(D.lvl(3).rule, 'No re-rolls. Rewards and chests show 2 picks, not 3. A boss heals you to 80%, an elite 7. Elites hit 2 harder, and each floor has one more elite. Each boss gets up once more with a quarter of its health.');   // v1.89.0: + the old levels 4 and 5
+  assert.deepEqual(D.levelSum(3), ['foes +20% health', 'camps heal half', 'no re-rolls', '2 reward picks, not 3', 'a boss heals to 80%, an elite 7', 'elites hit +4, 2 elites a floor', 'bosses get up once (1/4 health, hits +1)', 'traits: fights 2, elites 2, bosses 1 boss trait + 2']);   // v1.89.0 (was 6 lines; the old level 5's 8)
+  assert.deepEqual(D.levelSum(5), D.levelSum(3), 'an old 5 reads as 3');
 });
 
 test('v1.25.0 Long Sword: deal the die, block the rest of 5 (+ 6, ++ 7); a 1 throws it (no block)', () => {
@@ -1842,7 +1849,7 @@ test('v1.26.0 codes: M + staff, N = rules 3 for Warrior and Archer; old codes ke
   const p = (c) => { const x = D.parseCode(c); return x && [x.code, x.cls, x.weapon, x.rules, x.level]; };
   assert.deepEqual(p('RMO-48213'), ['RMO-48213', 'mage', 'oak', 3, 0]);
   assert.deepEqual(p('r2mf-261206'), ['R2MF-261206', 'mage', 'firestaff', 3, 2]);
-  assert.deepEqual(p('R5MR-12345'), ['R5MR-12345', 'mage', 'rune', 3, 5]);
+  assert.deepEqual(p('R5MR-12345'), ['R3MR-12345', 'mage', 'rune', 3, 3], 'v1.89.0: an old level 5 code plays level 3');
   assert.deepEqual(p('RZMS-12345'), ['RZMS-12345', 'mage', 'storm', 3, D.ZEN]);
   assert.deepEqual(p('RSN-48213'), ['RSN-48213', 'warrior', 'sword', 3, 0]);
   assert.deepEqual(p('R3AXN-48213'), ['R3AXN-48213', 'archer', 'cross', 3, 3]);
@@ -1863,7 +1870,7 @@ test('v1.26.0 codes: M + staff, N = rules 3 for Warrior and Archer; old codes ke
   assert.equal(D.dailyCode(d, 1, 'storm'), 'R1MS-261206', 'a Mage code needs no N');
   assert.equal(D.dailyCode(d, 0, 'sword'), 'RS-261206');
   assert.equal(D.dailyCode(d), 'R-261206');
-  assert.match(D.randomCode(() => 0.5, 4, 'longbow', 3), /^R4ALN-\d{5}$/);
+  assert.match(D.randomCode(() => 0.5, 3, 'longbow', 3), /^R3ALN-\d{5}$/);
   // Share text and a pasted result read the new forms.
   const s = D.newRun('R2MF-48213'); s.phase = 'over'; s.over = { won: false, floor: 2, score: 900 }; s.elapsed = 61000;
   const t = D.shareText(s);
@@ -2484,7 +2491,7 @@ test('v1.28.0 codes: G + weapon letter, always rules 3; old codes and other clas
   assert.deepEqual(p('RAS-48213'), ['RAS-48213', 'archer', 'short', 2, 0]);
   const d = new Date(2026, 11, 6);
   assert.equal(D.dailyCode(d, 0, 'tower', 3), 'RGT-261206', 'a Guardian code needs no N');
-  assert.equal(D.dailyCode(d, 4, 'mace'), 'R4GM-261206');
+  assert.equal(D.dailyCode(d, 3, 'mace'), 'R3GM-261206');
   const s = D.newRun('R2GB-48213'); s.phase = 'over'; s.over = { won: true, floor: 3, score: 900 };
   const t = D.shareText(s);
   assert.ok(t.startsWith('Pip Climb \u00b7 Level 2 \u00b7 Guardian \u00b7 Shove Shield'), t);
@@ -2739,33 +2746,36 @@ function codeWith(type, cls) {
   throw new Error('no code with ' + type);
 }
 
-test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L5 1.5), +10% a threat point on L5 (v1.85.0: 6%), round down; Zen 0', () => {
+test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L3 1.5; v1.89.0, was L5), +6% a threat point on L3, round down; Zen 0', () => {
   const s = { fights: 6, elites: 2, bosses: 3, level: 0, over: { won: true } };
   assert.equal(M.pipsBase(s), 35);
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), [17, 24, 31, 38, 45, 52]);
-  assert.equal(M.pips(Object.assign({}, s, { level: 5, thrPick: { hit: 1, hp: 2 } })), 65);   // 35 x 1.5 x 1.24 = 65.1 (v1.85.0: +6% a point, was 10%)
-  assert.equal(M.pips(Object.assign({}, s, { level: 3, thrPick: { hit: 2 } })), 38);           // threats count on L5 only
+  // v1.89.0 levels 0-3: level 3 pays what level 5 did (x1.5; was x1.1); an old level 4 or 5 run pays as level 3.
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), [17, 24, 31, 52, 52, 52]);
+  assert.equal(M.pips(Object.assign({}, s, { level: 3, thrPick: { hit: 1, hp: 2 } })), 65);   // 35 x 1.5 x 1.24 = 65.1 (v1.85.0: +6% a point, was 10%)
+  assert.equal(M.pips(Object.assign({}, s, { level: 2, thrPick: { hit: 2 } })), 31);           // threats count on L3 only
   assert.equal(M.pips(Object.assign({}, s, { level: D.ZEN })), 0);
   assert.equal(M.pips({ fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } }), 1);  // a loss earns too
   assert.equal(M.threatPts(ALL_THR()), M.MAX_PTS);
   assert.equal(M.MAX_PTS, 23);   // v1.78.0: + Foe Dice (2)   // v1.31.0: + Foe Guard (2 ranks x 1) and More Traits (2); v1.41.0: + Bitter Crown (1)
   for (const x of M.THREATS) assert.equal(D.THREAT_PTS[x.id], x.pts, x.id);   // dice.js share text reads its own copy
   assert.equal(D.TREE_ART_ODDS, M.ART_ODDS);
-  const sh = mk('R5SN-48213', [], { hit: 2 }); sh.over = { won: false, floor: 1, score: 0 };
-  assert.ok(D.shareText(sh).startsWith('Pip Climb \u00b7 Level 5+4'));
-  assert.ok(D.shareText(mk('R5SN-48213', [], null)).startsWith('Pip Climb \u00b7 Level 5\n'));
-  assert.equal(D.parseResult(D.shareText(sh)).code, 'R5SN-48213');
+  const sh = mk('R3SN-48213', [], { hit: 2 }); sh.over = { won: false, floor: 1, score: 0 };
+  assert.ok(D.shareText(sh).startsWith('Pip Climb \u00b7 Level 3+4'));
+  assert.ok(D.shareText(mk('R3SN-48213', [], null)).startsWith('Pip Climb \u00b7 Level 3\n'));
+  assert.equal(D.parseResult(D.shareText(sh)).code, 'R3SN-48213');
+  assert.equal(mk('R5SN-48213', [], { hit: 2 }).thr.hit, 2, 'an old R5 code is level 3: threats on');
   // A real bot run: Pips from its own counts.
   const r = bot('R1SN-00007');
   assert.equal(r.pips, Math.floor(M.pipsBase(r.s) * 7 / 10) + Math.floor(r.s.gold / 20));   // v1.39.0: + gold left / 20
   const st = M.blank();
   assert.equal(M.earn(st, r.s), r.pips);
   assert.equal(st.pips, r.pips); assert.equal(st.earned, r.pips); assert.equal(st.played.warrior, true);
-  assert.equal(M.threatLabel({ level: 5, thrPick: { hit: 2 } }), 'L5+4');
-  assert.equal(M.threatLabel({ level: 5, thrPick: {} }), '');
+  assert.equal(M.threatLabel({ level: 3, thrPick: { hit: 2 } }), 'L3+4');
+  assert.equal(M.threatLabel({ level: 3, thrPick: {} }), '');
+  assert.equal(M.threatLabel({ level: 2, thrPick: { hit: 2 } }), '');
 });
 
-test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that class; prerequisites; threats after a level 5 win', () => {
+test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that class; prerequisites; threats after a level 3 win (v1.89.0; was 5)', () => {
   const st = M.blank(), none = { won: -1 }, won = { won: 0 };
   assert.equal(M.treeOpen(none), false);
   assert.equal(M.cantBuy(st, none, 'tough1'), 'Win a run to open the hero tree.');
@@ -2783,8 +2793,8 @@ test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that 
   assert.equal(M.cantBuy(st, won, 'tough1'), 'You have it.');
   assert.equal(M.buy(st, won, 'tough1'), false);
   assert.equal(M.cantBuy(st, won, 'tough2'), '');
-  assert.equal(M.threatsOpen({ won: 4 }), false);
-  assert.equal(M.threatsOpen({ won: 5 }), true);
+  assert.equal(M.threatsOpen({ won: 2 }), false);
+  assert.equal(M.threatsOpen({ won: 3 }), true);
   // Every prerequisite is in the same tree, and every tree has a first node.
   for (const n of M.NODES) for (const r of n.req) assert.equal(M.node(r).tree, n.tree, n.id);
   for (const t of M.TREES) assert.ok(M.treeNodes(t).some((n) => !n.req.length), t);
@@ -2818,8 +2828,9 @@ test('v1.29.0 tree off: no nodes and no threats change nothing (same run, same b
     const a = bot(code), b = bot(code, { own: [], thr: {} });
     assert.deepEqual([b.won, b.floor, b.score, b.turns], [a.won, a.floor, a.score, a.turns], code);
   }
-  // Threats on a run that is not level 5 do nothing.
-  assert.equal(mk('R3SN-48213', [], ALL_THR()).thr, null);
+  // Threats on a run that is not level 3 (v1.89.0; was 5) do nothing.
+  assert.equal(mk('R2SN-48213', [], ALL_THR()).thr, null);
+  assert.equal(mk('RZSN-48213', [], ALL_THR()).thr, null);
   // Class nodes work only for their class.
   assert.equal(M.perks(['a-aim'], 'warrior'), null);
   assert.deepEqual(M.perks(['a-aim', 'tough1'], 'archer'), { freeAim: 1, hp: 1 });
@@ -3007,9 +3018,9 @@ test('v1.29.0 Mage nodes: 1 mana at the start, mana cap 16, Aura cap 13 (Still M
 });
 
 test('v1.29.0 threats: foe numbers only (health, hits, elite block, boss health, camps, gold, Weak); same map, foes and dice', () => {
-  const code = 'R5SN-48213', a = mk(code, []), b = mk(code, [], ALL_THR());
+  const code = 'R3SN-48213', a = mk(code, []), b = mk(code, [], ALL_THR());
   assert.deepEqual(b.thrPick, ALL_THR());
-  assert.equal(M.threatLabel(b), 'L5+23');   // v1.78.0 Foe Dice
+  assert.equal(M.threatLabel(b), 'L3+23');   // v1.78.0 Foe Dice
   assert.deepEqual(D.mapOf(b), D.mapOf(a));
   D.enter(a, 0); D.enter(b, 0);
   assert.deepEqual(b.fight.dice, a.fight.dice);
@@ -3286,10 +3297,10 @@ test('v1.31.0 Herbs: any die; the 1st a turn heals half (round up), Herbs+ +1; t
 
 test('v1.31.0 traits: stage picks which, level how many (fight / elite / boss), boss trait always; same code, same traits', () => {
   const N = 300;
-  for (let lv = 0; lv <= 5; lv++) for (const kind of ['fight', 'elite', 'boss']) for (let fl = 1; fl <= 3; fl++) {
+  for (let lv = 0; lv <= 3; lv++) for (const kind of ['fight', 'elite', 'boss']) for (let fl = 1; fl <= 3; fl++) {
     let ones = 0;
     for (let i = 0; i < N; i++) {
-      const code = 'R' + D.LEVELS[lv].ch + 'SN-' + String(50000 + i), t = D.foeTraits(at(code, fl, kind), kind);
+      const code = 'R' + D.lvl(lv).ch + 'SN-' + String(50000 + i), t = D.foeTraits(at(code, fl, kind), kind);
       assert.deepEqual(t, D.foeTraits(at(code, fl, kind), kind));
       for (const id of t.traits) assert.equal(D.TRAITS[id].stage, fl, id + ' on floor ' + fl);
       assert.equal(new Set(t.traits).size, t.traits.length, 'no trait twice');
@@ -3300,9 +3311,9 @@ test('v1.31.0 traits: stage picks which, level how many (fight / elite / boss), 
     }
     if (D.TRAIT_N[kind][lv] === 0.5) assert.ok(ones > N * 0.4 && ones < N * 0.6, 'about half: ' + ones);
   }
-  assert.deepEqual(D.TRAIT_N, { fight: [0, 0.5, 1, 1, 1, 2], elite: [1, 1, 1, 2, 2, 2], boss: [0, 0, 0, 1, 1, 2] });
+  assert.deepEqual(D.TRAIT_N, { fight: [0, 0.5, 1, 2], elite: [1, 1, 1, 2], boss: [0, 0, 0, 2] });   // v1.89.0: level 3 = the old level 5
   // More Traits (threat, 2 points): +1 on every foe, after the code's own.
-  const code = 'R5SN-61234', a = D.foeTraits(at(code, 3, 'boss'), 'boss');
+  const code = 'R3SN-61234', a = D.foeTraits(at(code, 3, 'boss'), 'boss');
   const s = M.apply(D.newRun(code), [], { trait: 1 }); s.floor = 3; s.at = bossOf(s);
   const b = D.foeTraits(s, 'boss');
   assert.deepEqual(b.traits.slice(0, a.traits.length), a.traits);
@@ -3806,13 +3817,14 @@ test('v1.33.0 Resign run (issue #1): ends the run as a loss now, cause resigned,
 
 // ---- v1.35.0 healing (GitHub issue #3) ----
 // A fight won now with a 6 on the plain weapon (the foe at 1 health, no block or guard). kind: 'fight', 'elite' or a boss id.
-function winAs(code, kind, hp) {
+function winAs(code, kind, hp, rose) {
   const s = plain(D.newRun(code));
   D.enter(s, 0);
   const f = s.fight;
   if (kind === 'elite') f.elite = true;
   else if (kind !== 'fight') { f.foe = kind; s.at = bossOf(s); }
   Object.assign(f, { hp: 1, block: 0, guard: 0, traits: [], dice: [{ v: 6, on: -1 }], uses: {} });
+  if (rose) f.phase2 = true;   // v1.89.0: a level 3 boss that got up already (it gets up once)
   s.hp = hp;
   D.place(s, 0, 0);
   return s;
@@ -3867,10 +3879,10 @@ test('v1.35.0 boss won: heal to full at levels 0-2 and Zen, to 80% at level 3+; 
     const s = winAs('R' + ch + '-48213', 'toad', 3);
     assert.equal(s.hp, s.maxHp, 'level ' + lv); assert.equal(s.won.heal, s.maxHp - 3);
   }
-  for (const ch of ['3', '4']) {
-    const s = winAs('R' + ch + '-48213', 'toad', 3);
+  for (const ch of ['3', '5']) {   // v1.89.0: an old R5 code is level 3
+    const s = winAs('R' + ch + '-48213', 'toad', 3, true);
     assert.equal(s.hp, Math.ceil(s.maxHp * 0.8), 'level ' + ch);
-    const hi = winAs('R' + ch + '-48213', 'toad', 21); assert.equal(hi.hp, 21, 'above 80% already: no heal'); assert.equal(hi.won.heal, 0);
+    const hi = winAs('R' + ch + '-48213', 'toad', 21, true); assert.equal(hi.hp, 21, 'above 80% already: no heal'); assert.equal(hi.won.heal, 0);
   }
   const l2 = plain(D.newRun('R-48213')); l2.floor = 3; l2.path = [[], [], []]; l2.cleared = [[], [], []]; D.enter(l2, 0); Object.assign(l2.fight, { foe: 'king', hp: 1, block: 0, guard: 0, traits: [], dice: [{ v: 6, on: -1 }], uses: {} }); l2.at = bossOf(l2); l2.hp = 3;
   D.place(l2, 0, 0);
@@ -4070,8 +4082,8 @@ test('v1.38.0 pact challenges: every trigger', () => {
   const run = (code, o) => { const s = D.newRun(code); s.over = { won: !!o.won }; s.phase = 'over'; Object.assign(s, o.s || {}); s.ach = Object.assign({}, o.ach || {}); if (o.thr) s.thrPick = o.thr; return s; };
   const gets = (s, st) => M.achRun(st || M.blank(), s).got.sort();
   const t2 = { hit: 1 }, t1 = { hp: 1 };   // 2 threat points; 1 point
-  // Heavy Dice: Warrior L5 with 2+ threat points, no extra die. Paid Rolls rides on any win with no gold paid.
-  // (sleep: 1 keeps Glass Heart, an L4+ win, out of these.) v1.87.0: Wild Fury, Thorn Oath, Lean Spells and Feral Oath are
+  // Heavy Dice: Warrior L3 (v1.89.0; was L5) with 2+ threat points, no extra die. Paid Rolls rides on any win with no gold paid.
+  // (sleep: 1 keeps Glass Heart, an L3 win, out of these.) v1.87.0: Wild Fury, Thorn Oath, Lean Spells and Feral Oath are
   // signature boxes now (tests/logic-dicesig.test.js has their tasks).
   assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2 })), ['p-glass', 'p-heavy', 'p-paid']);
   assert.deepEqual(gets(run('R5SN-00001', { won: true, thr: t2, ach: { die: 1, buy: 1, sleep: 1 } })), []);
@@ -4080,7 +4092,7 @@ test('v1.38.0 pact challenges: every trigger', () => {
   assert.deepEqual(gets(run('R5SN-00001', { won: false, thr: t2 })), [], 'a loss');
   // Twin Bond: Archer L3+ wins, counted to 8.
   const st = M.blank();
-  for (let i = 0; i < 7; i++) assert.deepEqual(M.achRun(st, run('R3ASN-00001', { won: true, ach: { buy: 1 } })).done, []);
+  for (let i = 0; i < 7; i++) assert.deepEqual(M.achRun(st, run('R3ASN-00001', { won: true, ach: { buy: 1, sleep: 1 } })).done, []);
   assert.equal(M.achProgress(st, 'p-bond'), 'Archer L3+ wins: 7/8');
   assert.deepEqual(M.achRun(st, run('R4AAN-00001', { won: true, ach: { buy: 1, sleep: 1 } })).done, ['p-bond']);
   assert.deepEqual(M.achRun(st, run('R4AAN-00001', { won: true, ach: { buy: 1, sleep: 1 } })).got, [], 'done: counts no more');
@@ -4097,11 +4109,12 @@ test('v1.38.0 pact challenges: every trigger', () => {
   assert.deepEqual(gets(run('RSN-00001', { won: false, ach: { low: 1 } })), ['p-corner']);
   // A signature task (s.ach.sig) opens its box when the run ends, won or lost.
   assert.deepEqual(gets(run('R3MO-00001', { won: false, ach: { sig: { 'p-volley': 1 } } })), ['p-volley']);
-  // Glass Heart: L4+ win, no camp sleep, no chest room.
-  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1 } })), ['p-glass']);
-  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1, sleep: 1 } })), []);
-  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1, chest: 1 } })), []);
-  assert.deepEqual(gets(run('R3SN-00001', { won: true, ach: { buy: 1 } })), [], 'level 3');
+  // Glass Heart: L3 win (v1.89.0; was L4+), no camp sleep, no chest room.
+  assert.deepEqual(gets(run('R3SN-00001', { won: true, ach: { buy: 1 } })), ['p-glass']);
+  assert.deepEqual(gets(run('R3SN-00001', { won: true, ach: { buy: 1, sleep: 1 } })), []);
+  assert.deepEqual(gets(run('R3SN-00001', { won: true, ach: { buy: 1, chest: 1 } })), []);
+  assert.deepEqual(gets(run('R2SN-00001', { won: true, ach: { buy: 1 } })), [], 'level 2');
+  assert.deepEqual(gets(run('R4SN-00001', { won: true, ach: { buy: 1 } })), ['p-glass'], 'an old R4 code is level 3');
   // Paid Rolls: any win (any level but Zen) with no gold paid at a camp.
   assert.deepEqual(gets(run('RSN-00001', { won: true })), ['p-paid']);
   // Small Change: 3 runs ended with 100+ gold, won or lost.
@@ -4561,7 +4574,7 @@ test('v1.41.0 Bitter Crown: a boss gets past every charm and the knot; an elite 
   assert.equal(D.THREAT_PTS.crown, 1);
   assert.equal(M.threats({ crown: 1 }).crown, 1); assert.equal(M.threatPts({ crown: 1 }), 1);
   const r = M.apply(D.newRun('R5SN-00001'), [], { crown: 1 }); assert.equal(r.thr.crown, 1);
-  const r3 = M.apply(D.newRun('R3SN-00001'), [], { crown: 1 }); assert.equal(r3.thr, null, 'level 3: no threats');
+  const r3 = M.apply(D.newRun('R2SN-00001'), [], { crown: 1 }); assert.equal(r3.thr, null, 'level 2: no threats (v1.89.0: threats are level 3)');
   // Tired Legs (a rule of the run) is not a foe status: Steady Charm does not stop it.
   s = plain(D.newRun('R5SN-00001')); M.apply(s, [], { weak: 1 }); s.arts = ['steady']; D.enter(s, 0); assert.equal(s.fight.weak, 1);
 });
@@ -4978,7 +4991,7 @@ test('v1.56.1 #13 Dual Swords preview: each real hit (Triple Cut, Edge, Keen, We
 
 // ---- v1.58.0 the Druid (round3.md): codes, the Grove, transforms, boosts, the rest, the Owl, save and load ----
 test('v1.58.0 Druid: codes RHB/RHW/RHY/RHO (rules 3, no N), the class, beasts open like weapons, kit and pools', () => {
-  for (const [c, w] of [['RHB-48213', 'bear'], ['R3HW-48213', 'wolf'], ['R5HY-261204', 'wyvern'], ['RHO-00001', 'owl']]) {
+  for (const [c, w] of [['RHB-48213', 'bear'], ['R3HW-48213', 'wolf'], ['R3HY-261204', 'wyvern'], ['RHO-00001', 'owl']]) {
     const p = D.parseCode(c);
     assert.equal(p.cls, 'druid', c); assert.equal(p.weapon, w, c); assert.equal(p.rules, 3, c); assert.equal(p.code, c.toUpperCase());
   }

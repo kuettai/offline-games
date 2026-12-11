@@ -198,11 +198,11 @@ section('statuses', 'Statuses', table(['Status', 'On', 'Does'], stRows) +
   table(['Artifact', 'Stops', 'Does'], Object.keys(wardOf).map((id) => [ic('art-' + id) + esc(D.ARTS[id].name), esc(wardOf[id].join(', ')), esc(D.ARTS[id].text)])
     .concat([[ic('art-knot') + esc(D.ARTS.knot.name), 'any', esc(D.ARTS.knot.text) + ' A charm that stops a status keeps the knot for later.']])) +
   '<p class="note">Hex Touch (a trait) makes you Weak 1: that is Weak. Tired Legs (a threat) is a rule of the run, not a foe\u2019s status: no charm stops it. ' +
-  esc(crown.name) + ' (a level 5 threat, ' + crown.pts + ' pt): ' + esc(crown.text) + ' Elites and other foes are still stopped.</p>');
+  esc(crown.name) + ' (a level 3 threat, ' + crown.pts + ' pt): ' + esc(crown.text) + ' Elites and other foes are still stopped.</p>');
 
 // ---- Foes and bosses ----
 let fb = '<p class="note">Health at Normal; level 1+ has 20% more. Elite: health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT +
-  ' (+' + D.L4_ELITE_HIT + ' more at level 4+). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in its column. ' +
+  ' (+' + D.L3_ELITE_HIT + ' more at level 3). Moves repeat in order. Rules 2 (a code with a weapon letter) adds the statuses in its column. ' +
   'Rules 3 (an N after the weapon, or a Mage or Guardian code) adds Mute on top, and every elite\u2019s first hit move Mutes too.</p>';
 for (let f = 1; f <= D.FLOORS; f++) {
   const ids = D.FLOOR_FOES[f - 1].concat([D.BOSSES[f - 1]], D.NEW_FOES.fight[f], D.NEW_FOES.elite[f], D.NEW_FOES.boss[f]);   // v1.78.0 the new foes (foe dice, level 2+)
@@ -250,8 +250,8 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
   table(['Level', 'Code mark', 'Its rule', 'All in effect', 'Re-rolls', 'Score \u00d7'], D.LEVELS.map((l) => [esc(l.name), l.ch ? '<code>' + esc(l.ch) + '</code>' : '\u2013',
     esc(l.rule), esc(D.levelSum(l.n).join(', ')), String(l.rr), l.zen ? 'no score' : String(l.mult)])) +
   '<h3>Fixed numbers</h3>' + table(['What', 'Rule'], [
-    ['Elite', 'Health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT + '; level 4+: hits +' + D.L4_ELITE_HIT + ' more (+' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ') and one more elite a floor'],
-    ['Boss, level 5', 'Gets up once more with ' + D.PHASE2.hp * 4 + '/4 of its health; its hits +' + D.PHASE2.rage],
+    ['Elite', 'Health \u00d7' + D.ELITE_HP + ', hits +' + D.ELITE_HIT + '; level 3: hits +' + D.L3_ELITE_HIT + ' more (+' + (D.ELITE_HIT + D.L3_ELITE_HIT) + ') and one more elite a floor'],
+    ['Boss, level 3', 'Gets up once more with ' + D.PHASE2.hp * 4 + '/4 of its health; its hits +' + D.PHASE2.rage],
     ['XP', 'Battles won give XP (fight ' + D.XP.fight + ', elite ' + D.XP.elite + ', boss ' + D.XP.boss + '); at ' + D.XP_AT.join(' and ') + ' XP the weapon goes up a step. No boss door (v1.86.0)'],
     ['Reward picks, level 3+', 'The first ' + D.REWARD_PICKS + ' of the 3 the code makes (fights, elites, chests, bosses; camps keep theirs)'],
     ['Camp heal', Math.round(D.CAMP_HEAL[0] * 100) + '% of max health; level 2+: ' + Math.round(D.CAMP_HEAL[1] * 100) + '%'],
@@ -267,7 +267,7 @@ section('levels', 'Danger levels', '<p class="note">Each level keeps the rules b
 // ---- Hero tree, Pips, threats (v1.29.0, games/dice/dice-meta.js) ----
 const M = require(path.join(ROOT, 'games/dice/dice-meta.js'));
 section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + ' a fight won, ' + M.EARN.elite + ' an elite, ' + M.EARN.boss + ' a boss, ' + M.EARN.win + ' a run won; times ' +
-  M.MULT10.map((m, i) => 'L' + i + ' \u00d7' + m / 10).join(', ') + '; level 5: +' + M.THREAT_PCT + '% a threat point; round down; Zen none. ' +
+  M.MULT10.map((m, i) => 'L' + i + ' \u00d7' + m / 10).join(', ') + '; level 3: +' + M.THREAT_PCT + '% a threat point; round down; Zen none. ' +
   'The tree opens with a run won; a class tree with a run of that class; a weapon tree (v1.32.0, a subtab of its class) with a run using that weapon. ' +
   'In each branch of a class or weapon tree the two middle boxes are a pick: owning one shuts the other (respec frees it); the last box needs either. Respec is free. Tree and threats are the player\u2019s, never in the code.</p>' +
   M.TREES.filter((t) => t !== 'pact').concat(M.WEAPON_IDS).map((t) => {
@@ -282,19 +282,19 @@ section('tree', 'Hero tree and Pips', '<p class="note">Pips: ' + M.EARN.fight + 
   '<h3>Pacts (v1.33.0: ' + M.PACT_COST + ' Pips each, ' + M.PACT_MAX + ' on at a time; v1.88.2 switch on or off for free)</h3>' +
   '<p class="note">Strong, each with a downside. A pact you hold works in every run it fits; one whose downside only costs some builds fits only them. Drop them on the Pacts tab (Pips back) to swap. v1.38.0: each is locked until its challenge is done (runs from v1.38.0 on count); then it still costs Pips.</p>' +
   table(['Pact', 'Up', 'Down', 'Fits', 'To open'], M.PACTS.map((x) => [esc(x.name), esc(x.up), esc(x.down), esc(M.pactFor(x).replace(/^Only:? (the )?/, '').replace(/\.$/, '') || 'Every class'), esc(M.ach(x.id).text)])) +
-  '<h3>Foe threats (level 5, after a level 5 win; shown as L5+N)</h3>' +
+  '<h3>Foe threats (level 3, after a level 3 win; shown as L3+N)</h3>' +
   table(['Threat', 'Ranks', 'Points a rank', 'Does'], M.THREATS.map((x) => [esc(x.name), String(x.ranks), String(x.pts), esc(x.text)])) +
-  '<p class="note">All threats: L5+' + M.MAX_PTS + '. Threats change foe numbers only: never the map, the foes or the dice.</p>');
+  '<p class="note">All threats: L3+' + M.MAX_PTS + '. Threats change foe numbers only: never the map, the foes or the dice.</p>');
 
 // ---- Code formats ----
 const ex = [];
 const seed = '48213';
-function exRow(code, what) { const p = D.parseCode(code); if (p) ex.push(['<code>' + esc(p.code) + '</code>', esc(what), esc(D.cls(p.cls).name), esc(D.weapon(p.weapon).name), esc(D.LEVELS[p.level].name), 'rules ' + p.rules]); }
+function exRow(code, what) { const p = D.parseCode(code); if (p) ex.push(['<code>' + esc(p.code) + '</code>', esc(what), esc(D.cls(p.cls).name), esc(D.weapon(p.weapon).name), esc(D.lvl(p.level).name), 'rules ' + p.rules]); }
 exRow('R-' + seed, 'Random code, no letter (old form)');
 exRow('R-261204', 'Daily code (yymmdd)');
 D.LEVELS.forEach((l) => { if (l.ch) exRow('R' + l.ch + '-' + seed, 'Level mark'); });
 D.CLASSES.forEach((k) => k.weapons.forEach((w) => exRow('R' + k.ch + w.ch + '-' + seed, k.name + ' + weapon letter')));
-const lv3 = D.LEVELS[3];
+const lv3 = D.lvl(3);
 if (lv3) D.CLASSES.forEach((k) => exRow('R' + lv3.ch + k.ch + k.weapons[k.weapons.length - 1].ch + '-' + seed, 'Level, class, weapon'));
 exRow('RSN-' + seed, 'Warrior, rules 3 (N after the weapon, v1.26.0)');
 exRow('R3AXN-' + seed, 'Archer, level 3, rules 3');

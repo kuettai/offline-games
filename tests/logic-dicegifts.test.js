@@ -5,7 +5,7 @@ const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 const { bot, pickGift } = require('../tools/dice-sim.js');
 
-const code = (w, i) => 'R3' + w + '-' + String(i).padStart(5, '0');
+const code = (w, i) => 'R2' + w + '-' + String(i).padStart(5, '0');   // v1.89.0: level 2 (was 3; level 3 now has no re-rolls, 2 elites and bosses that get up)
 // A run with the Trail Luck box (or none), walked to the next floor's start: past its boss (an empty reward).
 function run(c, own) { return M.apply(D.newRun(c), own == null ? ['trail'] : own); }
 function nextFloor(s) {
@@ -57,15 +57,15 @@ test('v1.63.0 gift draw: 1 safe, 1 strong, 1 safe or odd; no repeats, none held,
   }
 });
 
-test('v1.63.0 the safe gifts: Thick Shawl, Spare Pouch, Key Pair, Spare Throw (level 5: turn 1 +1 die)', () => {
+test('v1.63.0 the safe gifts: Thick Shawl, Spare Pouch, Key Pair, Spare Throw (level 3, was 5: turn 1 +1 die)', () => {
   const base = nextFloor(run(code('SN', 3)));
   const c = withGift(code('SN', 3), 'cloak'); assert.equal(c.maxHp, base.maxHp + 5); assert.equal(c.gifts[0], 'cloak');
   const p = withGift(code('SN', 3), 'pouch'); assert.equal(D.herbLeft(p), D.HERB.uses + 1); assert.equal(D.herbMax(p), D.HERB.uses + 1, 'each floor');
   const k = withGift(code('SN', 3), 'keys'); assert.equal(k.keys, base.keys + 2);
   const r = withGift(code('SN', 3), 'steady'); D.enter(r, 0); assert.equal(r.fight.rrLeft, base.rerolls + 1);
-  const n5 = nextFloor(run('R5SN-00003')); n5.phase = 'map'; D.enter(n5, 0);
-  const s5 = withGift('R5SN-00003', 'steady'); D.enter(s5, 0);
-  assert.equal(s5.fight.rrLeft, 0, 'level 5: no re-roll'); assert.equal(s5.fight.dice.length, n5.fight.dice.length + 1, 'level 5: turn 1 one more die');
+  const n5 = nextFloor(run('R3SN-00003')); n5.phase = 'map'; D.enter(n5, 0);
+  const s5 = withGift('R3SN-00003', 'steady'); D.enter(s5, 0);
+  assert.equal(s5.fight.rrLeft, 0, 'level 3: no re-roll'); assert.equal(s5.fight.dice.length, n5.fight.dice.length + 1, 'level 3: turn 1 one more die');
   assert.ok(/Turn 1/.test(D.giftUp(s5, 'steady')));
 });
 
@@ -158,10 +158,10 @@ test('v1.63.0 gifts: save and load; a bad offer is drawn again; unknown gifts dr
   assert.deepEqual(D.restore(old).gifts, []);
   // Bitter Crown still on a boss with every gift held
   const thr = Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks]));
-  const t = M.apply(D.newRun('R5GT-00002'), ['trail'], thr); t.gifts = D.GIFT_IDS.slice();
+  const t = M.apply(D.newRun('R3GT-00002'), ['trail'], thr); t.gifts = D.GIFT_IDS.slice();
   t.at = D.prev(D.mapOf(t), D.mapOf(t).boss)[0]; t.cleared[0] = [0, 1, 2, 3, 4, 5]; t.phase = 'map';
   assert.ok(D.enter(t, D.mapOf(t).boss)); assert.ok(t.fight.crown, 'Bitter Crown');
-  assert.equal(M.threatLabel(t), 'L5+' + M.MAX_PTS, 'no extra threat points');
+  assert.equal(M.threatLabel(t), 'L3+' + M.MAX_PTS, 'no extra threat points');
 });
 
 test('v1.63.0 bot: takes a gift at floors 2 and 3 with the full tree; meta.gift prefers one', () => {

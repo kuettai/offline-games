@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.88.2): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.89.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.89.0', date: '2026-12-11', items: [
+      'Pip Climb: levels are now 0-3 and Zen. L3 now has what L5 had. Threats are at L3.',
+      'Level 3: no re-rolls, 2 picks, smaller heals, elites hit harder and come twice a floor, and each boss gets up once more.',
+      'If you won level 4 or 5, that counts as level 3, with your threat points. A run you saved at level 4 or 5 goes on as level 3.',
+      'Pick threats on level 3 after a level 3 win. The secret floor 4 opens at level 3 with any threat.'
+    ] },
     { version: 'v1.88.2', date: '2026-12-11', items: [
       'Pip Climb: switch a pact you hold on or off, for free. No more respec to turn one off.',
       'An off pact does nothing and takes no slot. 2 pacts can be on at a time.',

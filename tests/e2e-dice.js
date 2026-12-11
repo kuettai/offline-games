@@ -18,11 +18,11 @@
 // v1.39.0: quests (card line, Pause list, done toast, Lit, failed), Take 5 gold, gold Pips, Short text rows; 390 and 320.
 // v1.43.0: class quests (Trap: Knotted Arrow, Ward: Kept Ward, Taunt: Sore Pride): card line, Pause, done, chip, reward, failed.
 // v1.79.0: the cover sketch per class + weapon (data-art), the class line, no fade with reduced motion, no shift; 390 and 320.
-// v1.81.0: the cover die shows the picked level (d6, the Mage's d4 with two at L5, the Magician's d10); the tumble; 390 and 320.
+// v1.81.0: the cover die shows the picked level (d6, the Mage's d4, the Magician's d10); the tumble; 390 and 320.
 // v1.82.0: the cover door frame takes the class colour (coverart), with a darker shade; 390 and 320.
 // v1.82.1: the Pause buttons in one column (pausecol): same width, 44 px, in order, no overlap; Escape resumes; 390 and 320.
 // v1.82.1: reward cards fit the screen with Short text on and off (rewardfit): gear, artifact, hone, belt item, gift, elite; 390 and 320.
-// v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L5+N, foe hits), run-end Pips; 390 and 320.
+// v1.29.0: the Hero tree (locked, tabs, buy, prerequisites, Respec, a run gets it), threats (picker, kept, L3+N, foe hits), run-end Pips; 390 and 320.
 // shotsDir: light + dark at 390 of every screen, and the fight at 320.
 // Serves 127.0.0.1 on a random port 8700-8799 (never 8765, never 8000).
 const path = require('path');
@@ -768,20 +768,32 @@ async function worker() {
   {
     await page.goto(GAME);
     if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
-    check(await page.locator('#levels button').count() === 7 && await page.locator('#levels button:disabled').count() === 5, 'cover: 7 danger levels; only Normal and Zen open on a new phone');
+    check(await page.locator('#levels button').count() === 5 && await page.locator('#levels button:disabled').count() === 3, 'cover: 5 danger levels (v1.89.0: 0-3 and Zen); only Normal and Zen open on a new phone');
     await page.evaluate(() => localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0 })));
     await page.reload();
     if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
-    check(await page.locator('#levels button:disabled').count() === 2, 'level 2 won: levels 0-3 and Zen open');
+    check(await page.locator('#levels button:disabled').count() === 0, 'level 2 won: levels 0-3 and Zen open (v1.89.0: all of them)');
     await page.click('#levels button[data-lv="3"]');
-    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('2 picks, not 3') && (await page.textContent('#level-rule')).includes('In all: foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks') && (await page.textContent('#daily-code')).startsWith('R3SN-'), 'level 3 picked: its rule and all in effect show; the Daily code reads R3SN-: ' + await page.textContent('#daily-code'));
+    check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && (await page.textContent('#level-rule')).includes('2 picks, not 3') && (await page.textContent('#level-rule')).includes('In all: foes +20% health, camps heal half, no re-rolls, 2 reward picks') && (await page.textContent('#level-rule')).includes('gets up once more') && (await page.textContent('#daily-code')).startsWith('R3SN-'), 'level 3 picked: its rule and all in effect show; the Daily code reads R3SN-: ' + await page.textContent('#daily-code'));
     await shot('dice-1-levels-light-390');
     await theme('dark'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover'); await shot('dice-1-levels-dark-390'); await theme('light'); await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
     await page.click('#new');
     await page.waitForSelector('#map.on');
     s = await S();
-    check(/^R3SN-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 4 && s.rerolls === 1, 'New run on level 3: ' + s.code + ', 4 dice (v1.25.0), 1 re-roll');
+    check(/^R3SN-\d{5}$/.test(s.code) && s.level === 3 && s.dice === 4 && s.rerolls === 0, 'New run on level 3: ' + s.code + ', 4 dice (v1.25.0), no re-rolls (v1.89.0)');
     check((await page.textContent('#st-code')) === s.code, 'the status row shows the level code');
+    // v1.89.0 levels 0-3: an old save (best level 5, level 5 picked) reads as level 3; the threats show there.
+    {
+      const keep = await page.evaluate(() => [localStorage.getItem('og.dice.level.v1'), localStorage.getItem('og.dice.v2')]);
+      await page.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 5, wonA: 4 })); });
+      await page.reload(); if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+      await page.waitForSelector('#cover.on');
+      check((await page.getAttribute('#levels button[data-lv="3"]', 'aria-checked')) === 'true' && await page.locator('#levels button').count() === 5 && await page.isVisible('#threats') && /^L3\+/.test(await page.textContent('#thr-lbl')),
+        'v1.89.0 an old level 5 save: level 3 picked, 5 levels, threats on level 3');
+      await page.evaluate((k) => { localStorage.setItem('og.dice.level.v1', k[0]); if (k[1]) localStorage.setItem('og.dice.v2', k[1]); }, keep);
+      await page.reload(); if (await page.isVisible('#resume')) await page.click('#resume');
+      if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
+    }
     // Artifacts under your health; tap one to read it; the Spyglass shows the move after next.
     await setRun(`s.arts = ['rabbit', 'spyglass', 'bone', 'lantern'];`);
     check(await page.locator('#map-arts button').count() === 4, 'map: the artifact row');
@@ -997,7 +1009,7 @@ async function worker() {
     check(await wps() === 'short+ longbow- cross- acid-' && (await page.textContent('#class-rule')).startsWith('Archer. 20 health'), 'Archer picked: only the Short Bow open (no Archer win yet): ' + await wps());
     check((await page.textContent('#weapon-rule')).includes('Long Bow: win a run as the Archer to open') && (await page.textContent('#weapon-rule')).includes('Acid Bow: win level 2 as the Archer to open'), 'cover: bow lock reasons: ' + await page.textContent('#weapon-rule'));
     await lvSet(5, { cls: 'archer' });
-    check(await wps() === 'short+ longbow- cross- acid-', 'Warrior wins (level 5) open no bows');
+    check(await wps() === 'short+ longbow- cross- acid-', 'Warrior wins (level 3) open no bows');
     await lvSet(0, { cls: 'archer', wonA: 0 });
     check(await wps() === 'short+ longbow+ cross- acid-', 'an Archer win opens the Long Bow');
     await lvSet(1, { cls: 'archer', wonA: 1 });
@@ -1240,8 +1252,9 @@ async function worker() {
     check(await page.locator('#howto-types .tyl .tym i').count() === 3, 'How to play: the card type legend');
     // v1.25.0: the Danger levels table, from D.LEVELS, each level's rule and all in effect.
     const lvRows = await page.$$eval('#howto-levels tr', (x) => x.map((r) => [...r.children].map((c) => c.textContent)));
-    check(lvRows.length === 7 && lvRows[3][1] === 'Rewards and chests show 2 picks, not 3. A boss heals you to 80%, not full; an elite heals 7, not 10.' && lvRows[3][2] === 'foes +20% health, camps heal half, 1 re-roll a fight, 2 reward picks, not 3, a boss heals to 80%, an elite 7, traits: fights 1, elites 2, bosses 1 boss trait + 1' && lvRows[3][3] === '\u00d71.6' && lvRows[6][3] === 'no score',
-      'How to play: Danger levels table (7 rows; level 3 adds up): ' + JSON.stringify(lvRows[3]));
+    // v1.89.0 levels 0-3 and Zen: level 3 has the old levels 4 and 5.
+    check(lvRows.length === 5 && lvRows[3][1] === 'No re-rolls. Rewards and chests show 2 picks, not 3. A boss heals you to 80%, an elite 7. Elites hit 2 harder, and each floor has one more elite. Each boss gets up once more with a quarter of its health.' && lvRows[3][2] === 'foes +20% health, camps heal half, no re-rolls, 2 reward picks, not 3, a boss heals to 80%, an elite 7, elites hit +4, 2 elites a floor, bosses get up once (1/4 health, hits +1), traits: fights 2, elites 2, bosses 1 boss trait + 2' && lvRows[3][3] === '\u00d72' && lvRows[4][3] === 'no score',
+      'How to play: Danger levels table (5 rows; level 3 adds up): ' + JSON.stringify(lvRows[3]));
     await toCover();
   }
 
@@ -2327,28 +2340,28 @@ async function worker() {
     const wr = await p.evaluate(() => { const r = DiceMeta.apply(Dice.newRun('RFN-48213'), DiceMeta.clean(JSON.parse(localStorage.getItem('og.dice.meta.v1'))).own); const q = DiceMeta.apply(Dice.newRun('RSN-48213'), DiceMeta.clean(JSON.parse(localStorage.getItem('og.dice.meta.v1'))).own); return [r.wt, q.wt === undefined]; });
     const wfx = await p.evaluate(() => [DiceMeta.node('fire-a1').fx.fireMax, DiceMeta.node('fire-ay').fx.burnX]);
     check(wr[0] && wr[0].fireMax === wfx[0] && wr[0].burnX === wfx[1] && wr[1], W + ' px weapon trees: a Fire Sword run gets them, a Sword run not: ' + JSON.stringify(wr));
-    // Threats: on the level picker for level 5 (a level 5 win opens them); kept.
+    // Threats: on the level picker for level 3 (v1.89.0; was 5; a level 3 win opens them); kept.
     await p.goto(GAME);
     if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     await p.waitForSelector('#cover.on');
     check(await p.isHidden('#threats'), W + ' px threats: hidden on level 0');
-    await tapc('#levels [data-lv="5"]');
-    check(await p.isVisible('#threats') && (await p.textContent('#thr-lbl')) === 'L5+0', W + ' px threats: shown on level 5, L5+0');
+    await tapc('#levels [data-lv="3"]');
+    check(await p.isVisible('#threats') && (await p.textContent('#thr-lbl')) === 'L3+0', W + ' px threats: shown on level 3, L3+0');
     await tapc('#threats [data-thr="hit"][data-d="1"]');
     await tapc('#threats [data-thr="hit"][data-d="1"]');
-    check((await p.textContent('#thr-lbl')) === 'L5+4' && (await meta()).threats.hit === 2, W + ' px threats: Sharp Teeth 2 ranks = L5+4');
+    check((await p.textContent('#thr-lbl')) === 'L3+4' && (await meta()).threats.hit === 2, W + ' px threats: Sharp Teeth 2 ranks = L3+4');
     check(await p.isDisabled('#threats [data-thr="hit"][data-d="1"]'), W + ' px threats: + stops at the last rank');
     await p.reload();
     if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     await p.waitForSelector('#cover.on');
-    check((await p.textContent('#thr-lbl')) === 'L5+4' && /Level 5\+4/.test(await p.textContent('#new-sub')), W + ' px threats: the pick is kept after a reload');
+    check((await p.textContent('#thr-lbl')) === 'L3+4' && /Level 3\+4/.test(await p.textContent('#new-sub')), W + ' px threats: the pick is kept after a reload');
     check(await sw() <= W, W + ' px threats: fits');
     if (TSHOTS && W === 390) { await p.waitForTimeout(400); await p.locator('.levelbox').screenshot({ path: path.join(TSHOTS, 'threat-picker-390.png') }); }
-    // A level 5 run with threats: L5+4 next to the code; foes hit 2 harder; same map as without.
+    // A level 3 run with threats: L3+4 next to the code; foes hit 2 harder; same map as without.
     await tapc('#new');
     await p.waitForSelector('#map.on');
     s = await MS();
-    check(s.level === 5 && s.thrPick && s.thrPick.hit === 2 && /L5\+4/.test(await p.textContent('#st-code')), W + ' px threats: the run shows ' + await p.textContent('#st-code'));
+    check(s.level === 3 && s.thrPick && s.thrPick.hit === 2 && /L3\+4/.test(await p.textContent('#st-code')), W + ' px threats: the run shows ' + await p.textContent('#st-code'));
     const same = await p.evaluate((c) => JSON.stringify(Dice.mapOf(Dice.newRun(c))) === JSON.stringify(Dice.mapOf(window.__dice.get())), s.code);
     check(same, W + ' px threats: same code, same map');
     await tapc('#go');
@@ -2365,7 +2378,7 @@ async function worker() {
     s = await MS();
     const want = await p.evaluate(() => DiceMeta.pips(window.__dice.get()));
     check(await p.isVisible('#ov-pips') && (await p.textContent('#ov-pips')).includes('+' + want + ' Pips') && s.pipsGot === want, W + ' px run end: ' + await p.textContent('#ov-pips'));
-    check((await meta()).pips === before + want && /L5\+4/.test(await p.textContent('#ov-code')) && /Level 5\+4/.test(await p.textContent('#sharebox')), W + ' px run end: Pips in the wallet, L5+4 by the code and in the share text');
+    check((await meta()).pips === before + want && /L3\+4/.test(await p.textContent('#ov-code')) && /Level 3\+4/.test(await p.textContent('#sharebox')), W + ' px run end: Pips in the wallet, L3+4 by the code and in the share text');
     check(await sw() <= W, W + ' px run end fits');
     await tshot('run-end-pips-390');
     await cx.close();
@@ -2391,7 +2404,7 @@ async function worker() {
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(350);
     let st = await VS();
-    check(Array.isArray(st.fight.traits) && st.fight.traits.length === 1 && typeof st.fight.guard === 'number', W + ' px a level 3 fight has 1 trait and a guard: ' + JSON.stringify([st.fight.traits, st.fight.guard]));
+    check(Array.isArray(st.fight.traits) && st.fight.traits.length === 2 && typeof st.fight.guard === 'number', W + ' px a level 3 fight has 2 traits (v1.89.0; was 1) and a guard: ' + JSON.stringify([st.fight.traits, st.fight.guard]));
     // A foe with guard 2 and two traits.
     await vset(`s.fight.foe = 'skeleton'; s.fight.step = 1; s.fight.guard = 2; s.fight.block = 2; s.fight.traits = ['thick', 'hextouch']; s.fight.hp = s.fight.max = 30; s.fight.add = 0; s.fight.dice = [{ v: 6, on: -1 }, { v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }]; s.hp = 10; s.maxHp = 30;`);
     const marks = await p.$$eval('#foe-marks .fmark', (m) => m.map((e) => ({ t: e.textContent, cls: e.className, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width })));
@@ -3260,11 +3273,11 @@ async function worker() {
     await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 0 })); localStorage.removeItem('og.dice.meta.v1'); });
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     // The threat picker lists Bitter Crown (1 pt).
-    await tapc('#levels [data-lv="5"]');
+    await tapc('#levels [data-lv="3"]');
     const crownRow = await p.textContent('#threats');
     check(/Bitter Crown/.test(crownRow) && /get past your charms/.test(crownRow), W + ' px threats: Bitter Crown in the picker');
     await tapc('#threats [data-thr="crown"][data-d="1"]');
-    check((await p.textContent('#thr-lbl')) === 'L5+1' && await p.isDisabled('#threats [data-thr="crown"][data-d="1"]'), W + ' px threats: Bitter Crown 1 rank = L5+1');
+    check((await p.textContent('#thr-lbl')) === 'L3+1' && await p.isDisabled('#threats [data-thr="crown"][data-d="1"]'), W + ' px threats: Bitter Crown 1 rank = L3+1');
     check(await sw() <= W, W + ' px threats with Bitter Crown fit');
     await shot('v141-threat-crown', '.levelbox');
     await tapc('#threats [data-thr="crown"][data-d="-1"]');
@@ -4168,7 +4181,7 @@ async function worker() {
     await p.goto(GAME);
     if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     await p.waitForSelector('#cover.on');
-    await p.fill('#code-in', 'R5SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
     // A bomb fight: the Drain Maw, two Time Bombs (3 with 2 turns left, a Damp 1) and a Mote.
     await load(`s.floor = 4; s.path = [[0], [0], [0], [2]]; s.cleared = [[0], [0], [0], []]; s.at = 2; s.thrPick = { hp: 1 }; s.thr = { hp: 0.1 };
       const f = s.fight; f.foe = 'maw'; f.step = 2; f.stun = false; f.burn = 0; f.block = f.guard = 0; f.traits = ['waste']; f.hp = 150; f.max = f.turnHp = 160; f.fdLv = 5; s.hp = 30; s.maxHp = 40; f.pBlock = 0; f.uses = {}; f.weak = 3;
@@ -4203,7 +4216,7 @@ async function worker() {
     await tapc('#end');
     st = await GS();
     check(/Drink: 9 damage splits/.test(await p.textContent('#msg')) && st.hp <= hp0 - 3, tag + ': End turn: the split (' + (await p.textContent('#msg')).slice(0, 80) + ')');
-    // The dark stair (after the floor 3 boss at level 5 with a threat).
+    // The dark stair (after the floor 3 boss at level 3 with a threat).
     await load(`s.floor = 3; s.path = [[0], [0], [0]]; s.cleared = [[0], [0], [0]]; s.fight = null; s.phase = 'stair'; s.thrPick = { hp: 1 }; s.thr = { hp: 0.1 };`, '#event.on');
     check((await p.textContent('#ev-h')) === 'A dark stair' && (await p.$$('#ev-lines .pick')).length === 2, tag + ': the dark stair card');
     await shot('fd2-stair');
@@ -4307,11 +4320,11 @@ async function worker() {
   });
 
   sec('coverdie', async (SEC_W) => {
-  // ---- v1.81.0 at 390 and 320: the cover die shows the picked level. d6: Zen/L0 6, L1-L5 1-5. Mage d4: Zen/L0 4, L1-L4,
-  // L5 two d4 (4 and 1). Magician: one d10 shows 10 or the level, the other four keep their dot. Tumble 250 ms, none
+  // ---- v1.81.0 at 390 and 320: the cover die shows the picked level. d6: Zen/L0 6, L1-L3 1-3. Mage d4: Zen/L0 4, L1-L3
+  // (v1.89.0 levels 0-3: no more two d4 at L5). Magician: one d10 shows 10 or the level, the other four keep their dot. Tumble 250 ms, none
   // with reduced motion; the label does not change; a locked level does nothing ----
-  const WANT = { sword: { 6: '6', 0: '6', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }, oak: { 6: '4', 0: '4', 1: '1', 2: '2', 3: '3', 4: '4', 5: '4+1' },
-    hands: { 6: '10', 0: '10', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' } };
+  const WANT = { sword: { 6: '6', 0: '6', 1: '1', 2: '2', 3: '3' }, oak: { 6: '4', 0: '4', 1: '1', 2: '2', 3: '3' },
+    hands: { 6: '10', 0: '10', 1: '1', 2: '2', 3: '3' } };
   for (const W of SEC_W) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
@@ -4334,7 +4347,7 @@ async function worker() {
     for (const [c, w] of [['warrior', 'sword'], ['mage', 'oak'], ['magician', 'hands']]) {
       await tapc(`#classes [data-cls="${c}"]`); await tapc(`#weapons [data-wp="${w}"]`);
       const bad = []; let label = null;
-      for (const lv of [6, 0, 1, 2, 3, 4, 5]) {
+      for (const lv of [6, 0, 1, 2, 3]) {
         await tapc(`#levels [data-lv="${lv}"]`);
         const d = await die(), want = WANT[w][lv];
         const pipsOk = w === 'hands' ? d.all === 5 && d.dice.join() === want + ':t' + want
@@ -4342,13 +4355,13 @@ async function worker() {
         label = label || d.label;
         if (d.face !== want || !pipsOk || d.boxes !== 1 || d.tumble || d.label !== label || d.sw > W) bad.push(lv + ' ' + JSON.stringify(d));
       }
-      check(!bad.length, tag + ': ' + c + ' Zen, L0-L5 draw ' + Object.values(WANT[w]).join(' ') + ' (reduced motion: no tumble, label kept): ' + bad.join(' ; '));
+      check(!bad.length, tag + ': ' + c + ' Zen, L0-L3 draw ' + Object.values(WANT[w]).join(' ') + ' (reduced motion: no tumble, label kept): ' + bad.join(' ; '));
     }
-    // The Mage at L5: two d4, drawn side by side, both on the cover.
-    await tapc('#classes [data-cls="mage"]'); await tapc('#levels [data-lv="5"]');
+    // The Mage at L3 (v1.89.0: the top level): one d4, in the box.
+    await tapc('#classes [data-cls="mage"]'); await tapc('#levels [data-lv="3"]');
     const two = await p.evaluate(() => [...document.querySelectorAll('#art-cover .art-die > .art-d')].map((d) => { const r = d.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.width)]; }));
     const box = await p.evaluate(() => { const r = document.getElementById('art-cover').getBoundingClientRect(); return [r.left, r.right]; });
-    check(two.length === 2 && two[0][1] <= two[1][0] + 4 && two[0][0] >= box[0] && two[1][1] <= box[1] && two[0][2] > 20, tag + ': Mage L5 two d4 side by side in the box: ' + JSON.stringify(two));
+    check(two.length === 1 && two[0][0] >= box[0] && two[0][1] <= box[1] && two[0][2] > 20, tag + ': Mage L3 one d4 in the box: ' + JSON.stringify(two));
     // The tumble: a new level re-draws only the die (one layer) and spins it 0.25 s; a new class does it too.
     await p.emulateMedia({ reducedMotion: 'no-preference' });
     await tapc('#levels [data-lv="2"]');
@@ -4541,7 +4554,7 @@ async function worker() {
         if (x) localStorage.setItem('og.dice.short.v1', '1');
         localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 3, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5, cls: c, wpn: w })); }, [cls, wpn, sh]);
       await p.goto(GAME); await p.waitForSelector('#cover.on');
-      await p.fill('#code-in', 'R4GS-58559'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+      await p.fill('#code-in', 'R3GS-58559'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
       await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, js);
       await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume');
       await p.waitForSelector(k === 'gift' ? '#gift.on' : '#pick.on');
@@ -4620,7 +4633,7 @@ async function worker() {
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'v185-belt-' + W + '.png') });
     // First win with a weapon: the floor 3 boss falls (a Thorn Shield kill): the run-over line and Stats.
     await p.evaluate(() => { const s = window.__dice.get(); s.floor = 3; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]];
-      Object.assign(s.fight, { foe: 'king', hp: 2, block: 0, guard: 0, stun: false, traits: [] }); s.gear.push({ id: 'thorns', up: false }); s.order = null; s.fight.dice[0].v = 2; s.fight.dice[0].on = -1; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+      Object.assign(s.fight, { foe: 'king', hp: 2, block: 0, guard: 0, stun: false, traits: [], phase2: true }); s.gear.push({ id: 'thorns', up: false }); s.order = null; s.fight.dice[0].v = 2; s.fight.dice[0].on = -1; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
     await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume');
     await p.waitForSelector('#fight.on');
     const gl = await p.evaluate(() => window.__dice.get().gear.length);
@@ -4715,8 +4728,8 @@ async function worker() {
   });
   sec('won', async (SEC_W) => {
   // ---- v1.88.0 at 390 and 320: won before. The class and weapon picks show a tick and the best level won; the level
-  // picks show a tick for each level won with the picked class + weapon, a flame with the threat points on level 5;
-  // aria-labels say so; an old save is read in once. WON_SHOTS (env): the start screen shots ----
+  // picks show a tick for each level won with the picked class + weapon, a flame with the threat points on level 3;
+  // aria-labels say so; an old save is read in once. v1.89.0: the save's old level 5 key (7 points) is level 3 now. WON_SHOTS (env): the start screen shots ----
   const WSH = process.env.WON_SHOTS || SHOTS;
   if (WSH) fs.mkdirSync(WSH, { recursive: true });
   for (const W of SEC_W) {
@@ -4740,19 +4753,19 @@ async function worker() {
     });
     let l = await look();
     const fits = (o) => Object.values(o).every((x) => x.inside && x.clear);
-    check(l.cls.warrior.mk === 'L5' && /Warrior, won at level 5/.test(l.cls.warrior.say) && l.cls.archer.mk === 'L2' && l.cls.druid.mk === '' && /won before/.test(l.cls.druid.say) &&
+    check(l.cls.warrior.mk === 'L3' && /Warrior, won at level 3/.test(l.cls.warrior.say) && l.cls.archer.mk === 'L2' && l.cls.druid.mk === '' && /won before/.test(l.cls.druid.say) &&
       l.cls.mage.mk === null && !/won/.test(l.cls.mage.say) && fits(l.cls) && l.sw <= l.iw,
-      W + ' px v1.88.0 class picks: Warrior tick L5, Archer L2, Druid a tick (level not known), Mage none, inside, clear of the name: ' + JSON.stringify(l.cls));
-    check(l.wp.sword.mk === 'L5' && /Sword, won at level 5/.test(l.wp.sword.say) && l.wp.dual.mk === 'L1' && l.wp.long.mk === null && fits(l.wp),
-      W + ' px weapon picks: Sword L5, Dual Swords L1, Long Sword none: ' + JSON.stringify(l.wp));
-    check(l.lv[0].won === '0' && l.lv[3].won === '3' && l.lv[5].won === '5' && l.lv[6].won === 'z' && !l.lv[1].won && !l.lv[4].won && l.lv[5].thr === '7' && l.lv[3].thr === null &&
-      /won with 7 threat points/.test(l.lv[5].say) && /Level 3, won$/.test(l.lv[3].say) && !/won/.test(l.lv[1].say) && fits(l.lv),
-      W + ' px level picks (Sword): ticks on 0, 3, 5, Zen; a flame 7 on 5; aria: ' + JSON.stringify(l.lv));
+      W + ' px v1.88.0 class picks: Warrior tick L3 (an old L5 win), Archer L2, Druid a tick (level not known), Mage none, inside, clear of the name: ' + JSON.stringify(l.cls));
+    check(l.wp.sword.mk === 'L3' && /Sword, won at level 3/.test(l.wp.sword.say) && l.wp.dual.mk === 'L1' && l.wp.long.mk === null && fits(l.wp),
+      W + ' px weapon picks: Sword L3, Dual Swords L1, Long Sword none: ' + JSON.stringify(l.wp));
+    check(Object.keys(l.lv).join() === '0,1,2,3,6' && l.lv[0].won === '0' && l.lv[3].won === '3' && l.lv[6].won === 'z' && !l.lv[1].won && !l.lv[2].won && l.lv[3].thr === '7' &&
+      /Level 3, won with 7 threat points/.test(l.lv[3].say) && !/won/.test(l.lv[1].say) && fits(l.lv),
+      W + ' px level picks (Sword): ticks on 0, 3, Zen; a flame 7 on 3; aria: ' + JSON.stringify(l.lv));
     if (WSH) await p.screenshot({ path: path.join(WSH, 'won-marks-sword-' + W + '.png'), fullPage: true });
     // Dual Swords: its own levels (1 only).
     await p.click('#weapons [data-wp="dual"]');
     l = await look();
-    check(l.lv[1].won === '1' && !l.lv[0].won && !l.lv[5].won && !l.lv[5].thr, W + ' px Dual Swords picked: the level ticks follow it (1 only): ' + JSON.stringify(l.lv));
+    check(l.lv[1].won === '1' && !l.lv[0].won && !l.lv[3].won && !l.lv[3].thr, W + ' px Dual Swords picked: the level ticks follow it (1 only): ' + JSON.stringify(l.lv));
     // The Archer: Short Bow L2.
     await p.click('#classes [data-cls="archer"]');
     l = await look();
@@ -4761,7 +4774,7 @@ async function worker() {
     // Stats: the Won before table.
     await p.click('#stats-open'); await p.waitForSelector('#stats.on');
     const wt = await p.evaluate(() => { const t = [...document.querySelectorAll('#sx-tables caption')].find((c) => c.textContent === 'Won before'); return t ? [...t.parentElement.querySelectorAll('tbody tr')].map((r) => r.textContent) : null; });
-    check(wt && wt.length === 4 && /^SwordWarriorL50 3 5\+7 Zen$/.test(wt[0]) && /^WolfDruid\u2713level not known$/.test(wt[3]) && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)),
+    check(wt && wt.length === 4 && /^SwordWarriorL30 3\+7 Zen$/.test(wt[0]) && /^WolfDruid\u2713level not known$/.test(wt[3]) && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)),
       W + ' px Stats: the Won before table (Sword, Dual Swords, Short Bow, Wolf): ' + JSON.stringify(wt));
     await p.click('#sx-back').catch(() => {});
     // An old save (no won): read in once from the level save.

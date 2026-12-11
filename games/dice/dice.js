@@ -18,7 +18,7 @@
   D.MAX_DICE = 6;          // v1.33.0: dice a turn from the run (s.ds), the old cap kept (7 lifted full-tree wins); turn-only extras (Sling Stone, Early Die, Chain Roll) go on top
   D.MAX_GEAR = 6;
   D.SAVE_V = 4;           // v1.24.0: + s.order (gear order); a v2 save loads with the order it had. v1.33.0: 4 (s.ds, weapon-, s.pact); a v3 save keeps the old weapon levels
-  D.MAX_REROLLS = 3;      // re-rolls a fight at most (a reward adds one; not at level 5)
+  D.MAX_REROLLS = 3;      // re-rolls a fight at most (a reward adds one; not at level 3)
   D.MAX_ARTS = 5;         // artifacts held (they take no gear slot)
   D.GOLD = { fight: 8, elite: 20, boss: 15 };   // v1.31.0: fight 10 -> 8, elite 25 -> 20
   D.UP_COST = 20;
@@ -55,8 +55,8 @@
   D.ELITE_HP = 1.5;       // an elite: x1.5 health, hits +2
   D.BOSS_HP = 1.1;        // v1.47.0: a boss has x1.1 health on top (6 rows: more battles, more rewards before it)
   D.ELITE_HIT = 2;
-  D.L4_ELITE_HIT = 2;     // level 4+: elites hit this much more
-  D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 5: a boss gets up once more
+  D.L3_ELITE_HIT = 2;     // level 3 (v1.89.0; was level 4+): elites hit this much more
+  D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 3 (v1.89.0; was level 5): a boss gets up once more
   D.CHAIN_AT = 5;                      // v1.65.0 Chain Arc (Storm Well tree): Arc hits three times from this Shock (was 4)
   D.MIRROR_REST = 1;                   // v1.67.0 Mirror: after it sends a hit back, it rests this many turns (L5 bosses' Raise made it a free kill)
   D.GBIG_AT = 12;                      // v1.48.0 Old Wounds (Guardian tree): a foe hit this big (before block) gives more Grudge
@@ -133,28 +133,33 @@
   D.sides = function (s) { return (s && D.cls(s.cls).sides) || 6; };
 
   // ---- danger levels: each keeps the rules before it and adds one ----
-  // rr: re-rolls a fight at the start. mult: score multiplier. Level 6 is Zen (level 0 rules, cannot lose, no score).
+  // rr: re-rolls a fight at the start. mult: score multiplier. n 6 is Zen (level 0 rules, cannot lose, no score).
+  // v1.89.0 (user: levels 0-3 and Zen): level 3 takes the old levels 3, 4 and 5 (2 picks and smaller heals; elites
+  // hit 2 more and one more a floor; no re-rolls, bosses get up once; the old level 5 traits). Levels 4 and 5 are gone;
+  // an old 4 or 5 (a code, a saved run, a best level) reads as 3 (D.lvFix). Zen keeps n 6, so no save changes for it.
   D.LEVELS = [
     { n: 0, ch: '', name: 'Normal', rule: 'The base game. 2 re-rolls a fight.', rr: 2, mult: 1 },
     { n: 1, ch: '1', name: 'Level 1', rule: 'Foes have 20% more health.', rr: 2, mult: 1.2 },
     { n: 2, ch: '2', name: 'Level 2', rule: 'Camps heal half as much. 1 re-roll a fight.', rr: 1, mult: 1.4 },
-    { n: 3, ch: '3', name: 'Level 3', rule: 'Rewards and chests show 2 picks, not 3. A boss heals you to 80%, not full; an elite heals 7, not 10.', rr: 1, mult: 1.6 },   // v1.35.0: + the heal   // v1.25.0 (was: start with 3 dice)
-    { n: 4, ch: '4', name: 'Level 4', rule: 'Elites hit 2 harder, and each floor has one more elite.', rr: 1, mult: 1.8 },
-    { n: 5, ch: '5', name: 'Level 5', rule: 'No re-rolls. Each boss gets up once more with a quarter of its health.', rr: 0, mult: 2 },
+    { n: 3, ch: '3', name: 'Level 3', rule: 'No re-rolls. Rewards and chests show 2 picks, not 3. A boss heals you to 80%, an elite 7. Elites hit 2 harder, and each floor has one more elite. Each boss gets up once more with a quarter of its health.', rr: 0, mult: 2 },   // v1.89.0: + the old levels 4 and 5 (score x2, was 1.6)
     { n: 6, ch: 'Z', name: 'Zen', rule: 'You cannot lose. Normal rules, no score, no Stats win.', rr: 2, mult: 0, zen: true }
   ];
   D.ZEN = 6;
+  D.TOP = 3;   // v1.89.0 the top level (was 5): threats, the secret floor 4
+  // A level by its n (D.LEVELS is no longer indexed by n). An old 4 or 5 is 3; anything else unknown: null.
+  D.lvFix = function (n) { return n === 4 || n === 5 ? D.TOP : n; };
+  D.lvl = function (n) { n = D.lvFix(n); for (var i = 0; i < D.LEVELS.length; i++) if (D.LEVELS[i].n === n) return D.LEVELS[i]; return null; };
   // v1.25.0 level 3+: a reward, chest or boss pick shows the first REWARD_PICKS of the offers the seed makes (camps keep theirs).
   D.REWARD_PICKS = 2;
   // What is in effect at level n, all levels so far added up (How to play and the glossary).
   D.levelSum = function (n) {
-    var lv = n === D.ZEN ? 0 : (n || 0), rr = D.LEVELS[n].rr, out = [];
+    var lv = n === D.ZEN ? 0 : D.lvFix(n || 0), rr = D.lvl(n).rr, out = [];
     if (lv >= 1) out.push('foes +20% health');
     if (lv >= 2) out.push('camps heal half');
     out.push(rr === 0 ? 'no re-rolls' : rr + (rr === 1 ? ' re-roll' : ' re-rolls') + ' a fight');
     if (lv >= 3) out.push(D.REWARD_PICKS + ' reward picks, not 3', 'a boss heals to ' + Math.round(D.BOSS_HEAL[1] * 100) + '%, an elite ' + D.ELITE_HEAL[1]);   // v1.35.0
-    if (lv >= 4) out.push('elites hit +' + (D.ELITE_HIT + D.L4_ELITE_HIT) + ', 2 elites a floor');
-    if (lv >= 5) out.push('bosses get up once (' + Math.round(D.PHASE2.hp * 4) + '/4 health, hits +' + D.PHASE2.rage + ')');
+    if (lv >= 3) out.push('elites hit +' + (D.ELITE_HIT + D.L3_ELITE_HIT) + ', 2 elites a floor');   // v1.89.0: was level 4
+    if (lv >= 3) out.push('bosses get up once (' + Math.round(D.PHASE2.hp * 4) + '/4 health, hits +' + D.PHASE2.rage + ')');   // v1.89.0: was level 5
     // v1.31.0 traits (D.TRAIT_N; read when the page asks, after the table is made)
     var tn = function (k) { var x = D.TRAIT_N[k][lv]; return x === 0.5 ? 'half 1' : String(x); };
     out.push('traits: fights ' + tn('fight') + ', elites ' + tn('elite') + ', bosses 1 boss trait' + (D.TRAIT_N.boss[lv] ? ' + ' + tn('boss') : ''));
@@ -162,7 +167,7 @@
     return out;
   };
   // The rules level: Zen plays as Normal.
-  function L(s) { return s.level === D.ZEN ? 0 : (s.level || 0); }
+  function L(s) { return s.level === D.ZEN ? 0 : D.lvFix(s.level || 0); }
   D.rulesLevel = L;
 
   // ---- starting weapons (v1.21.0) ----
@@ -318,13 +323,13 @@
     if (!m) return null;
     var b = Run.parseCode('R', m[13]);
     if (!b) return null;
-    var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : +(ch || 0);
+    var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : D.lvFix(+(ch || 0));   // v1.89.0: an old R4 / R5 code plays level 3
     var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : m[8] ? 'druid' : m[11] ? 'magician' : 'warrior', w = (m[3] || m[5] || m[7] || m[9] || m[10] || '').toUpperCase(), n3 = !!m[12];
     // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage or Guardian code is always rules 3.
     var always3 = cl === 'mage' || cl === 'guardian' || cl === 'druid' || cl === 'magician';
     if (n3 && (!w || always3)) return null;
     var wp = w ? D.weapon(w, cl) : cl === 'magician' ? D.HANDS_W[0] : D.WEAPONS[0];
-    return { code: 'R' + D.LEVELS[lv].ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[13], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
+    return { code: 'R' + D.lvl(lv).ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[13], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
       rules: always3 || n3 ? 3 : w ? 2 : 1 };
   };
   // R, level, then the Archer's A + bow letter, the Mage's M + staff letter, the Guardian's G + shield letter
@@ -335,7 +340,7 @@
   // rules: 3 adds the N to a Warrior or Archer code (the page passes D.RULES_NOW); a Mage code needs none.
   function withLevel(code, lv, wp, rules) {
     var w = wp ? D.weapon(wp) : null, n = w && rules >= 3 && w.cls !== 'mage' && w.cls !== 'guardian' && w.cls !== 'druid' && w.cls !== 'magician' ? 'N' : '';
-    return code.replace(/^R-/, 'R' + D.LEVELS[lv || 0].ch + (w ? D.cls(w.cls).ch + w.ch + n : '') + '-');
+    return code.replace(/^R-/, 'R' + D.lvl(lv || 0).ch + (w ? D.cls(w.cls).ch + w.ch + n : '') + '-');
   }
   D.dailyCode = function (date, lv, wp, rules) { return withLevel(Run.dailyCode('R', date), lv, wp, rules); };
   D.randomCode = function (rand, lv, wp, rules) { return withLevel(Run.randomCode('R', rand), lv, wp, rules); };
@@ -832,7 +837,7 @@
   var ARTS = {
     rabbit:   { name: 'Rabbit Foot', text: 'Your first die in each fight is 1 higher.' },
     boots:    { name: 'Thick Boots', text: 'Block 1 at the start of each turn.' },
-    spare:    { name: 'Spare Die', text: 'A re-rolled die is never below ' + D.SPARE_MIN + ' (works at level 5 too).' },   // v1.39.0 (#8): was one more re-roll
+    spare:    { name: 'Spare Die', text: 'A re-rolled die is never below ' + D.SPARE_MIN + ' (works at level 3 too).' },   // v1.39.0 (#8): was one more re-roll
     // v1.32.0: 'your weapon' (was: sword or bow): the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count too.
     wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your weapon deals 6 or more, once a turn.' },
     goldtooth: { name: 'Gold Tooth', text: '25% more gold from battles.' },
@@ -1017,7 +1022,7 @@
     queen:    { name: 'Wasp Queen', hp: 50, boss: true, moves: [{ k: 'call', n: 0, name: 'Call' }, hit(9, 1, 'Sting'), rev(guard(4)), hit(4, 2, 'Swarm')] },
     cairn:    { name: 'Cairn Mother', hp: 62, boss: true, moves: [guard(9), hit(11, 1, 'Slam'), hit(7, 1, 'Stomp'), hit(5, 2, 'Punch')] },
     caller:   { name: 'Grave Caller', hp: 92, boss: true, moves: [{ k: 'rage', n: 2, name: 'Raise' }, hit(8, 2, 'Strike'), rev(guard(4)), hit(15, 1, 'Crush')] },
-    // Foe dice round 2 (design offline-apps-design/foe-dice-2): the secret floor 4 boss (level 5 with a threat). Waste Not
+    // Foe dice round 2 (design offline-apps-design/foe-dice-2): the secret floor 4 boss (level 3 with a threat; v1.89.0, was level 5). Waste Not
     // (startFight), Time Bombs (fd on a move), Drink (drink: your damage that turn splits, D.drinkSplit). moves2: after the get-up.
     // Tuned (tools/dice-sim.js, 124 full-tree L5 + all threats runs that reached it): 37-39% win it (design aim 20-40%).
     maw:      { name: 'Drain Maw', hp: 120, boss: true, deep: true, moves: [plant(guard(10)), drink(hit(12, 1, 'Lap')), hit(28, 1, 'Bite'), drink(hit(14, 2, 'Crush'))],
@@ -1122,12 +1127,12 @@
     rage:    { stage: 2, boss: true, name: 'Rage', text: 'Each time one of your hits deals 8 or more, its hits deal 1 more.' },
     phase:   { stage: 3, boss: true, name: 'Two Phase', text: 'At half health: guard +2, and its hits deal 1 more.' },
     thief:   { stage: 3, boss: true, name: 'Dice Thief', text: 'Every 2nd turn it takes your highest die.' },
-    // Foe dice round 2: only the Grave Caller (level 4+) and the Drain Maw have it (startFight); stage 9: never drawn.
+    // Foe dice round 2: only the Grave Caller (level 3; was 4+) and the Drain Maw have it (startFight); stage 9: never drawn.
     waste:   { stage: 9, boss: true, name: 'Waste Not', text: 'Each die you could have used and left at End turn becomes a Mote (a foe die at 2) next turn. Each Mote: Guard +1 and heal 1 at the foe\u2019s move.' }
   };
   D.TRAIT_IDS = Object.keys(D.TRAITS);
   // Traits a fight, elite and boss get at levels 0-5 (0.5: half the fights get 1). A boss also gets 1 boss trait.
-  D.TRAIT_N = { fight: [0, 0.5, 1, 1, 1, 2], elite: [1, 1, 1, 2, 2, 2], boss: [0, 0, 0, 1, 1, 2] };
+  D.TRAIT_N = { fight: [0, 0.5, 1, 2], elite: [1, 1, 1, 2], boss: [0, 0, 0, 2] };   // v1.89.0: level 3 has the old level 5's (was [.., 1, 1, 2], [.., 2, 2, 2], [.., 1, 1, 2])
   D.HELP = { block: 6, rage: 1 };      // Call Help (one foe at a time in this game: a one-time block and +1 hits)
   D.PHASE_T = { guard: 2, rage: 1 };   // Two Phase (design: guard +5, hits +2: the bot lost 70-100% of those fights)
   D.RAGE_AT = 8;                       // Rage: a hit this big
@@ -1201,7 +1206,7 @@
   // never among your dice, so dice indexes and rolls stay the same. Drop one of your dice on one (D.fdHit): your die
   // >= its number clears it; a lower die takes its number down by the die. The die is used up. They never re-roll.
   // FD_MAX at once: one more puts +1 on the lowest (never past its top). All go when the fight ends; summons also go
-  // when the foe falls (the level 5 boss gets up without them). Levels (D.FD_MOVES lv): none at 0-1.
+  // when the foe falls (the level 3 boss gets up without them). Levels (D.FD_MOVES lv): none at 0-1.
   // Rolled on their own stream (20: 19 is Bold Detour's), scaled to your dice like D.roll: a d4 foe die is 1-3 for the
   // Mage (d4) and 1-7 for the Magician (d10). Health is precious: Vesicle is the only curse that costs health.
   D.FDICE = {
@@ -1239,14 +1244,14 @@
     queen: { 0: { id: 'hatch', lv: 2 }, 3: { id: 'hatch', lv: 2 } }, cairn: { 0: { id: 'imp', lv: 2 }, 2: { id: 'weight', lv: 2 } },
     caller: { 0: { id: 'pup', lv: 2 }, 3: { id: 'splint', lv: 2 } }
   };
-  // Foe dice round 2: Cairn Mother at level 4+: Punch 5 x 2 becomes Plant: a Time Bomb + Punch 5 (as: the move's new shape).
-  D.FD_MOVES.cairn[3] = { id: 'bomb', lv: 4, as: { x: 1, name: 'Plant' } };
+  // Foe dice round 2: Cairn Mother at level 3 (was 4+): Punch 5 x 2 becomes Plant: a Time Bomb + Punch 5 (as: the move's new shape).
+  D.FD_MOVES.cairn[3] = { id: 'bomb', lv: 3, as: { x: 1, name: 'Plant' } };
   // Where the new foes come in (D.floorMap, level 2+, after all of the map's own draws): fights by floor and the level they
   // start (curse dice 2, summons 3, the floor 1 Ooze 4), elites the same, the floor's other boss from level 3.
   D.NEW_FOES = { fight: { 1: ['blob'], 2: ['wisp', 'beetle', 'weaver'], 3: ['moth', 'picker', 'hag'] }, elite: { 1: ['herald'], 2: ['fweaver', 'warden'], 3: ['matron'] }, boss: { 1: ['queen'], 2: ['cairn'], 3: ['caller'] } };
-  D.NEW_LV = { blob: 4, wisp: 2, beetle: 2, weaver: 2, moth: 2, picker: 3, hag: 3, herald: 3, fweaver: 2, warden: 3, matron: 3, queen: 3, cairn: 3, caller: 3 };
+  D.NEW_LV = { blob: 3, wisp: 2, beetle: 2, weaver: 2, moth: 2, picker: 3, hag: 3, herald: 3, fweaver: 2, warden: 3, matron: 3, queen: 3, cairn: 3, caller: 3 };
   D.NEW_ODDS = { fight: 0.35, elite: 0.5, boss: 0.5 };
-  // The Foe Dice threat (level 5): each fight starts with one curse die of its floor (seeded); summons come in 1 higher.
+  // The Foe Dice threat (level 3): each fight starts with one curse die of its floor (seeded); summons come in 1 higher.
   D.FD_FLOOR = { 1: ['ooze'], 2: ['frost', 'rust', 'web'], 3: ['ves', 'rust', 'splint'], 4: ['ves', 'rust', 'splint'] };
   // The Goblin Bugler's call: a summon of its floor.
   D.FD_CALL = { 1: 'hatch', 2: 'hatch', 3: 'pup', 4: 'pup' };
@@ -1535,8 +1540,8 @@
     // One elite a floor: a fight or chest in rows 2-4 turns into it (never a camp or an event; each row has a fight).
     var can = [].concat(sh.rows[2], sh.rows[3], sh.rows[4]).filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
     types[can[Math.floor(r() * can.length)]] = 'elite';
-    // Level 4+: one more elite (rules level, so Zen is as Normal).
-    if ((level || 0) >= 4 && level !== D.ZEN) {
+    // Level 3 (v1.89.0; was 4+): one more elite (rules level, so Zen is as Normal).
+    if (D.lvFix(level || 0) >= 3 && level !== D.ZEN) {
       can = sh.rows[1].concat(sh.rows[2], sh.rows[3]).filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
       if (can.length) types[can[Math.floor(r() * can.length)]] = 'elite';
     }
@@ -1555,7 +1560,7 @@
     for (n = 0; n < N; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < 0.4);
     // Foe dice: level 2+, the new foes (D.NEW_FOES) take some battle rooms, on their own stream (20) after all of the
     // map's draws, so levels 0-1 and every room they do not take stay the same. The start room keeps its foe.
-    var lv = level === D.ZEN ? 0 : (level || 0);
+    var lv = level === D.ZEN ? 0 : D.lvFix(level || 0);
     if (lv >= 2) {
       var nr = stream(mix(seed, 20, floor, 99));
       for (n = 1; n < N; n++) {
@@ -1633,7 +1638,7 @@
       herbs: D.HERB.uses, herbUp: false,   // v1.35.0 the Herbs potion: uses left this floor; Herbs+ (3 a floor)
       pearl: 0,   // v1.26.0 Mana Pearl: mana carried to the next fight
       scar: 0,    // v1.28.0 Old Scar: Grudge carried to the next fight
-      gold: 0, keys: 0, rerolls: D.LEVELS[c.level].rr, restarts: 0,
+      gold: 0, keys: 0, rerolls: D.lvl(c.level).rr, restarts: 0,
       rooms: 0, foes: 0, fights: 0, elites: 0, bosses: 0, other: 0, fast: 0, turns: 0, cleared: [[]], xp: 0, xpN: 0,   // v1.86.0 XP, the XP_AT marks passed
       fight: null, offer: null, over: null, elapsed: 0, started: now || 0,
       quests: {}, wmod: [],   // v1.39.0 quests (D.QUESTS) and weapon mods (D.WMODS)
@@ -1645,12 +1650,12 @@
   };
   D.mapOf = function (s) { return s.floor === D.DEEP ? D.deepMap(s.seed) : D.floorMap(s.seed, s.floor, s.level, s.roadFloor === s.floor); };
   // ---- secret floor 4 (foe dice round 2) ----
-  // Opens after the floor 3 boss at level 5 with any threat (1+ threat point): 'A dark stair' (phase 'stair'). The run is
+  // Opens after the floor 3 boss at level 3 (v1.89.0; was 5) with any threat (1+ threat point): 'A dark stair' (phase 'stair'). The run is
   // won already. A straight line: Gold Camp (camp gold spends, as many as you can pay) -> Camp -> the Drain Maw.
   // Win: +D.DEEP_PIPS base Pips and a Deep mark. Lose: the run still counts as won.
   D.DEEP = 4;
   D.DEEP_PIPS = 15;
-  D.deepOk = function (s) { return !s.tut && s.level === 5 && !!s.thrPick && Object.keys(s.thrPick).some(function (k) { return (D.THREAT_PTS[k] || 0) * s.thrPick[k] > 0; }); };
+  D.deepOk = function (s) { return !s.tut && s.level === D.TOP && !!s.thrPick && Object.keys(s.thrPick).some(function (k) { return (D.THREAT_PTS[k] || 0) * s.thrPick[k] > 0; }); };
   D.deepMap = function (seed) {
     var Y = D.ROW_Y, x = D.MAP_W / 2;
     return { rows: [[0], [1], [2]], edges: [[0, 1], [1, 2]], boss: 2, pos: [[x, Y[0]], [x, Math.round((Y[2] + Y[3]) / 2)], [x, Y[4]]], deep: true,
@@ -2015,7 +2020,7 @@
       out = e.pick(s, i, r);
       if (out && out.step === 'notch') return '';   // Cold Forge: the notch screen (Back comes back here)
       if (out && out.step) { s.ev.step = out.step; return ''; }
-      if (out && out.fight) { var ps = D.FLOOR_FOES[s.floor - 1], foe = ps[Math.floor(r() * ps.length)]; s.ev = null; startFight(s, foe, 0, false, true); s.fight.toll = true; s.fight.add += D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0); return 'The guard draws a blade.'; }
+      if (out && out.fight) { var ps = D.FLOOR_FOES[s.floor - 1], foe = ps[Math.floor(r() * ps.length)]; s.ev = null; startFight(s, foe, 0, false, true); s.fight.toll = true; s.fight.add += D.ELITE_HIT + (L(s) >= 3 ? D.L3_ELITE_HIT : 0); return 'The guard draws a blade.'; }
     }
     // The room is done: like a chest or camp (20 points), back on the map.
     s.rooms++; s.other++; s.evs = (s.evs || 0) + 1; s.cleared[s.floor - 1].push(s.at);
@@ -2043,9 +2048,9 @@
     var hp = D.foeHpOf(s, foeId, elite);
     s.phase = 'fight';
     s.fight = { foe: foeId, hp: hp, max: hp, block: 0, burn: 0, rage: 0, stun: false, hex: 0, elite: !!elite, key: !!key,
-      add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 4 ? D.L4_ELITE_HIT : 0) + (G(s, 'road') ? D.GIFT_ROAD_HIT : 0) : 0),   // v1.63.0 Bold Detour
+      add: (FOES[foeId].tut ? 0 : D.HIT_ADD[s.floor - 1]) + (elite ? D.ELITE_HIT + (L(s) >= 3 ? D.L3_ELITE_HIT : 0) + (G(s, 'road') ? D.GIFT_ROAD_HIT : 0) : 0),   // v1.63.0 Bold Detour
       step: start || 0, turn: 0, dice: [], uses: {}, spent: {}, pBlock: 0, turnHp: hp, rr: 0, fixed: null,
-      rrLeft: s.rerolls + P(s, 'rr') + (G(s, 'steady') && (L(s) < 5 || s.cls === 'magician') ? 1 : 0), rrN: 0,   // v1.63.0 Spare Throw   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
+      rrLeft: s.rerolls + P(s, 'rr') + (G(s, 'steady') && (L(s) < 3 || s.cls === 'magician') ? 1 : 0), rrN: 0,   // v1.63.0 Spare Throw   // v1.33.0 Paid Rolls; v1.39.0 the Spare Die gives none (it lifts re-rolls)
       fx: (s.rules || 1) >= 2, furyOk: D.hasFury(s), fury: 0, weak: 0, clumsy: 0, freeze: 0, frozen: -1, dodge: false, thrown: {},
       // v1.23.0 Archer: Aim (aimV: the die kept for next turn), Dodge (evade: the next hit misses),
       // Trap (fweak: foe hits -1, foe turns), Corrode (stacks: +1 on every hit the foe takes), Long Bow first die (lb).
@@ -2062,7 +2067,7 @@
     // v1.31.0: guard (its block back each turn, from the start) and traits.
     var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
     f.guard = Math.max(0, ft.guard - (has(s, 'wedge') ? D.WEDGE : 0)); f.traits = ft.traits; f.block = f.guard; f.half = false;   // v1.41.0 Oak Wedge
-    if (L(s) >= 2 && ((foeId === 'caller' && L(s) >= 4) || FOES[foeId].deep)) f.traits.push('waste');   // foe dice round 2: Waste Not (new bosses only)
+    if (L(s) >= 2 && ((foeId === 'caller' && L(s) >= 3) || FOES[foeId].deep)) f.traits.push('waste');   // foe dice round 2: Waste Not (new bosses only)
     if (has(s, 'breaker') && f.traits.length) f.off = f.traits[0];   // v1.41.0 Trait Breaker
     if (X(s, 'crown') && FOES[foeId].boss) f.crown = true;           // v1.41.0 Bitter Crown (threat): a boss's statuses get past your charms
     if (s.thr) {
@@ -2146,7 +2151,7 @@
     if (f.turn === 1 && has(s, 'early')) n++;
     if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
-    if (f.turn === 1 && G(s, 'steady') && L(s) >= 5 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 5
+    if (f.turn === 1 && G(s, 'steady') && L(s) >= 3 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 3 (v1.89.0; was 5)
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
     if (noGain(s)) n = Math.min(n, s.dice);   // Sentry Oath (the Mage): you never gain a die (Sling Stone, Early Die, the Owl, Spare Throw); the others: as d4s
     var xsd = d4Gain(s) ? 4 : 6;
@@ -2303,7 +2308,7 @@
     if (fx) o.fx = fx;
     var fdm = taunted ? null : mv.fd && f.fdLv ? mv.fd : mvs === FOES[f.foe].moves ? fdOf(f, f.step % mvs.length) : null;   // foe dice: the die this move brings
     if (fdm) o.fd = fdm;
-    var fdx = fdm && !mv.fd && D.FD_MOVES[f.foe][f.step % mvs.length].as;   // Cairn Mother's Plant (level 4+): Punch 5, once
+    var fdx = fdm && !mv.fd && D.FD_MOVES[f.foe][f.step % mvs.length].as;   // Cairn Mother's Plant (level 3): Punch 5, once
     if (fdx) { o.x = fdx.x; o.name = fdx.name; }
     if (mv.drink && !taunted && f.fdLv) o.drink = true;   // Drink: your damage this turn splits
     if (mv.rev) o.rev = f.fdGone && f.fdGone.length ? f.fdGone[f.fdGone.length - 1].id : '';   // foe dice: Revive brings back the last summon you cleared
@@ -4088,8 +4093,8 @@
   // maybe a key, and max health +2.
   function winFight(s, ev) {
     var f = s.fight, boss = !!FOES[f.foe].boss, kind = boss ? 'boss' : f.elite ? 'elite' : 'fight';
-    // Level 5: a boss gets up once more at half health and angrier.
-    if (boss && !f.fixed && L(s) >= 5 && !f.phase2 && !f.fiveWin) {
+    // Level 3 (was 5): a boss gets up once more at half health and angrier.
+    if (boss && !f.fixed && L(s) >= 3 && !f.phase2 && !f.fiveWin) {   // v1.89.0: level 3 (was 5)
       f.phase2 = true;
       f.hp = Math.ceil(f.max * D.PHASE2.hp);
       f.turnHp = f.hp;
@@ -4644,7 +4649,7 @@
     cloak:  { kind: 'safe', name: 'Thick Shawl', icon: 'cloak', up: '+' + D.GIFT_HP + ' max health, and heal ' + D.GIFT_HP + '.', down: '' },
     pouch:  { kind: 'safe', name: 'Spare Pouch', icon: 'leaf', up: 'Herbs: 1 more use each floor (this floor too).', down: '' },
     keys:   { kind: 'safe', name: 'Key Pair', icon: 'key', up: '+2 keys now.', down: '' },
-    steady: { kind: 'safe', name: 'Spare Throw', icon: 'reroll', key: 'rr', up: '1 more re-roll in every fight.', up5: 'Turn 1 of every fight: roll 1 more die (level 5 has no re-rolls).', down: '' },
+    steady: { kind: 'safe', name: 'Spare Throw', icon: 'reroll', key: 'rr', up: '1 more re-roll in every fight.', up5: 'Turn 1 of every fight: roll 1 more die (level 3 has no re-rolls).', down: '' },
     edge:   { kind: 'strong', name: 'Sharp Mood', icon: 'sword', key: 'hit', up: 'Every hit you deal is 1 more.', down: 'Max health \u2212' + D.GIFT_EDGE_HP + '.' },
     load:   { kind: 'strong', name: 'Laden Pack', icon: 'dice', key: 'small', up: '+1 die (6 at most).', down: 'Foes have 10% more health.' },
     blood:  { kind: 'strong', name: 'Grim Purse', icon: 'gold', up: 'Battles give double gold.', down: 'Camp sleep heals half.' },
@@ -4657,8 +4662,8 @@
   D.GIFT_IDS = Object.keys(D.GIFTS);
   function G(s, id) { return !!(s && s.gifts && s.gifts.indexOf(id) >= 0); }
   D.hasGift = G;
-  // The gift's upside text for this run (Spare Throw at level 5: re-rolls are off there, so it gives a die).
-  D.giftUp = function (s, id) { var g = D.GIFTS[id]; return g.up5 && L(s) >= 5 && s.cls !== 'magician' ? g.up5 : g.up; };
+  // The gift's upside text for this run (Spare Throw at level 3: re-rolls are off there, so it gives a die).
+  D.giftUp = function (s, id) { var g = D.GIFTS[id]; return g.up5 && L(s) >= 3 && s.cls !== 'magician' ? g.up5 : g.up; };
   D.giftsOn = function (s) { return !!s && !s.tut && !!T(s, 'gifts'); };
   // The 3 gifts offered at the start of this floor (ids), or [] for none.
   D.giftDraw = function (s) {
@@ -4786,7 +4791,7 @@
       if (o.t === 'gear' && o.id === 'herbs') return s.herbUp || P(s, 'noHerb') ? { t: 'heart' } : { t: 'herbsup' };   // v1.85.0 Packrat: +5 max health
       // v1.77.0 a belt item's card draw (same draws): the item, then its + (a 2nd pick), then +5 health.
       if (o.t === 'gear' && CARDS[o.id] && CARDS[o.id].item) { var bi = D.beltOf(s, o.id); return !bi ? { t: 'item', id: o.id, up: !!o.up, more: o.more } : bi.up ? { t: 'heart' } : { t: 'itemup', id: o.id }; }
-      if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;
+      if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 3 ? { t: 'heart' } : o;
       if ((o.t === 'die' || o.t === 'die4') && mgc) return s.arts.length >= D.MAX_ARTS ? { t: 'heart' } : !has(s, 'chip') ? { t: 'art', id: 'chip' } : !has(s, 'encore') ? { t: 'art', id: 'encore' } : { t: 'heart' };   // v1.70.0: always 10 dice; v1.82.0 then Encore
       if (o.t === 'die' || o.t === 'die4') return s.dice >= D.MAX_DICE ? { t: 'heart' } : o;   // v1.33.0: at the dice cap
       if (o.t === 'art') {
@@ -4986,7 +4991,7 @@
       { k: 'hp', label: 'Health left', n: won ? s.hp : 0, each: P.hp }
     ];
     if (s.deepWon) rows.push({ k: 'deep', label: 'Secret floor 4', n: 1, each: P.deep });
-    var sub = 0, lv = D.LEVELS[s.level || 0];
+    var sub = 0, lv = D.lvl(s.level || 0);
     rows.forEach(function (r) { r.pts = r.n * r.each; sub += r.pts; });
     // The danger level multiplies the points (Zen: no score).
     return { rows: rows, sub: sub, mult: lv.mult, level: lv, total: Math.round(sub * lv.mult) };
@@ -5001,9 +5006,9 @@
     var rooms = s.cleared.map(function (fl) {
       return fl.map(function (n) { return n < 0 ? '\u2715' : '\u25a0'; }).join('');
     }).filter(Boolean).join(' ');
-    var lv = D.LEVELS[s.level || 0], other = s.cls && s.cls !== 'warrior', wp = s.weapon && (s.weapon !== 'sword' || other) ? D.weapon(s.weapon) : null;
-    // v1.29.0: a level 5 run with threats shows its threat points (Level 5+4), so it can be played the same way.
-    var tp = s.level === 5 && s.thrPick ? Object.keys(s.thrPick).reduce(function (n, k) { return n + (D.THREAT_PTS[k] || 0) * s.thrPick[k]; }, 0) : 0;
+    var lv = D.lvl(s.level || 0), other = s.cls && s.cls !== 'warrior', wp = s.weapon && (s.weapon !== 'sword' || other) ? D.weapon(s.weapon) : null;
+    // v1.29.0: a level 3 (v1.89.0; was 5) run with threats shows its threat points (Level 3+4), so it can be played the same way.
+    var tp = s.level === D.TOP && s.thrPick ? Object.keys(s.thrPick).reduce(function (n, k) { return n + (D.THREAT_PTS[k] || 0) * s.thrPick[k]; }, 0) : 0;
     return Run.shareText({ title: 'Pip Climb' + (s.level ? ' \u00b7 ' + lv.name + (tp ? '+' + tp : '') : '') + (other ? ' \u00b7 ' + D.cls(s.cls).name : '') + (wp ? ' \u00b7 ' + wp.name : ''), code: s.code, daily: s.daily, won: o.won, reached: o.floor, unit: 'floor',
       score: o.score, timeMs: s.elapsed, lines: ['Rooms ' + rooms].concat(s.restarts ? ['Restarts ' + s.restarts] : []) });
   };
@@ -5054,7 +5059,9 @@
     if (o.phase === 'event' && (!o.ev || !D.EVENTS[o.ev.id])) return null;   // v1.47.0
     if (o.nx != null && (typeof o.nx !== 'object' || Array.isArray(o.nx))) o.nx = null;
     if (typeof o.gold !== 'number' || typeof o.keys !== 'number' || typeof o.rerolls !== 'number' || !Array.isArray(o.arts)) return null;
-    if (!D.LEVELS[o.level] || D.levelOf(o.code) !== o.level) return null;
+    // v1.89.0 levels 0-3: a run saved at level 4 or 5 plays on as level 3 (its code gets the 3 mark).
+    if (o.level === 4 || o.level === 5) { o.level = D.TOP; o.code = D.parseCode(o.code).code; }
+    if (!D.lvl(o.level) || D.levelOf(o.code) !== o.level) return null;
     if (o.hone != null && (typeof o.hone !== 'object' || Array.isArray(o.hone))) o.hone = {};   // v1.70.0 the Magician's honed hands
     o.arts = o.arts.filter(function (x) { return x !== 'hilt'; });   // v1.39.0: the Heavy Hilt curse is gone
     for (var a = 0; a < o.arts.length; a++) if (!ARTS[o.arts[a]]) return null;

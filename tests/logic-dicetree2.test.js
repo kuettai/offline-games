@@ -187,7 +187,8 @@ test('v1.85.0 first win with a subclass: +M.FIRST_WIN once per weapon, any level
 test('v1.85.0 Pip income: the level and threat numbers', () => {
   const s = { fights: 10, elites: 2, bosses: 3, over: { won: true }, gold: 0 };   // base 10 + 4 + 15 + 10 = 39
   assert.equal(M.pipsBase(s), 39);
-  assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), M.MULT10.map((m) => Math.floor(39 * m / 10)));
+  assert.deepStrictEqual([0, 1, 2, 3].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), M.MULT10.map((m) => Math.floor(39 * m / 10)));
+  assert.deepStrictEqual(M.MULT10, [5, 7, 9, 15], 'v1.89.0: levels 0-3, level 3 pays as level 5 did');
   const all = Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks]));
-  assert.equal(M.pips(Object.assign({}, s, { level: 5, thrPick: all })), Math.floor(39 * M.MULT10[5] * (100 + M.THREAT_PCT * M.MAX_PTS) / 1000));
+  assert.equal(M.pips(Object.assign({}, s, { level: 3, thrPick: all })), Math.floor(39 * M.MULT10[3] * (100 + M.THREAT_PCT * M.MAX_PTS) / 1000));
 });

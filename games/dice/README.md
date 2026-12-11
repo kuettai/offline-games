@@ -56,14 +56,18 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the n-th re-roll of the fight.
 - **Harder floors**: foe health ×`HP_MUL` (1.15, 1.2, 1.3; v1.47.0 floor 3 was 1.2), hits +`HIT_ADD` (1, 1, 2); a boss ×`D.BOSS_HP` 1.1 more (v1.47.0).
 - **Danger levels** (cover, next to New run; `og.dice.level.v1` = { won, pick }):
-  0 Normal (2 re-rolls); 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 (v1.25.0; was
-  3 dice) every reward, elite, boss and keyed-chest pick shows `D.REWARD_PICKS` 2: the first 2
-  of the 3 `offer()` makes, same draws (camps keep theirs; 4 dice at every level); 4 elites
-  hit +2 more, one more elite a floor; 5 no re-rolls, each boss gets up once at a quarter
-  health. Each keeps the ones before; `D.levelSum(n)` lists all in effect (How to play
-  `#howto-levels`, the glossary). Level N opens when N−1 is won;
-  Zen (`RZ-`) is always open: normal rules, you cannot lose, no score, not in Stats.
-  Points ×1, 1.2, 1.4, 1.6, 1.8, 2. The code carries the level: `R3-48213`.
+  0 Normal (2 re-rolls); 1 foes +20% health; 2 camps heal half, 1 re-roll; 3 (v1.89.0: the old
+  levels 3, 4 and 5 in one; 4 and 5 are gone) no re-rolls, every reward, elite, boss and keyed-chest
+  pick shows `D.REWARD_PICKS` 2 (the first 2 of the 3 `offer()` makes, same draws; camps keep theirs),
+  a boss heals to 80% and an elite 7, elites hit +2 more (`D.L3_ELITE_HIT`) and one more elite a
+  floor, each boss gets up once at a quarter health (`D.PHASE2`), traits fights 2 / elites 2 /
+  bosses 1 boss trait + 2 (`D.TRAIT_N`), the Mire Blob, the Cairn Mother's Time Bomb and the Grave
+  Caller's Waste Not. 4 dice at every level. Each keeps the ones before; `D.levelSum(n)` lists all
+  in effect (How to play `#howto-levels`, the glossary). Level N opens when N−1 is won;
+  Zen (`RZ-`, n 6, `D.ZEN`) is always open: normal rules, you cannot lose, no score, not in Stats.
+  Points ×1, 1.2, 1.4, 2. The code carries the level: `R3-48213`. `D.LEVELS` lists 0, 1, 2, 3, Zen
+  (look one up by n with `D.lvl(n)`); `D.TOP` 3 is the top level. An old 4 or 5 (an `R5-` code, a
+  saved run, a best level, a won mark, a Record stats run) reads as 3 (`D.lvFix`).
 - **Artifacts** (12, passive, no gear slot, hold 5; from elites, bosses, keyed chests):
   Rabbit Foot (first die +1), Thick Boots (block 1 a turn), Spare Die (v1.39.0: a re-rolled die is never below 3,
   `D.SPARE_MIN`, also at level 5; was +1 re-roll), Wolf Tooth (Sword 6+: heal 1, v1.35.0 once a turn), Gold Tooth (+25% gold), Spyglass (the move
@@ -452,7 +456,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 
 - **Pips, Hero tree, threats** (v1.29.0, `games/dice/dice-meta.js` = `window.DiceMeta`, saved in `og.dice.meta.v1`
   = { pips, earned, own, played, threats }). Pips a run (win or lose): `M.EARN` fight 1, elite 2, boss 5, run won 10, times
-  `M.MULT10` / 10 (L0 0.5 .. L5 1.5), on L5 x(1 + 10% a threat point), round down; Zen 0. The tree opens with a run won
+  `M.MULT10` / 10 (L0 0.5, 0.7, 0.9, L3 1.5; v1.89.0), on L3 x(1 + `M.THREAT_PCT` 6% a threat point), round down; Zen 0. The tree opens with a run won
   (`lv.won >= 0`); a class tab once that class has played a run (`played`). Nodes (`M.NODES`, with `req` prerequisites,
   costs: Common 210; v1.32.0 class trees of 12 boxes, 100-105 Pips to fill each) add perks to the run (`M.apply` sets `s.tree`), read in dice.js by
   `T(s, key)`: hp, gold, shop (`D.upCost`), camp, block (turn 1), rr (`f.trr`, rolled by `D.rollT` on stream 11 after the
@@ -460,10 +464,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   skillMax (class defs `D.CLASSES[].skillStart`, `.skillMax`: Fury, mana; `D.furyMax`, `f.manaCap`), auraMax, wup (weapon
   starts +), art (the class artifact as an extra pick, stream 12, odds `D.TREE_ART_ODDS` 0.4), torch, freeAim (`f.aimF`),
   duck, trap; Guardian: grudgeStart, grudgeMax (added to the class def numbers), thornsSlow (Thorns drop every 2nd turn).
-  Threats (`M.THREATS`, L5 only, after a level 5 win; `s.thr`, `X(s, key)`): hp +10% a rank (3), hit +1 a rank
+  Threats (`M.THREATS`, L3 only (v1.89.0; was L5), after a level 3 win; `s.thr`, `X(s, key)`): hp +10% a rank (3), hit +1 a rank
   (2, 2 pts), eblock 3, boss +20% a rank (2, 2 pts), camp -25%, gold -25%, weak 1 (2 pts), v1.31.0 guard +1 a rank (2),
   trait +1 on every foe (2 pts), v1.41.0 crown (Bitter Crown: a boss's statuses get past your charms, 1 pt); 21 points in all; shown as
-  L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
+  L3+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
   run plays as before (tests pin it). Respec gives back `M.REFUND` (70%, v1.85.0; was free) of `st.paid` (`M.respec`, `M.refund`).
 - **v1.86.1 the Magician hand ladder** (the user: 'run both zones as 2 pairs then win; even Full House is weaker than Two
   Pair'): `D.HAND` so a bigger hand is worth more. Two Pair: only the higher pair's status (was each pair's), `twoX` 0.24
@@ -539,6 +543,27 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (aria-pressed, 'Use in runs', On / Off) in place of Buy, greyed with the hint when 2 are on; the node shows a dashed
   'Off'; the Pacts header 'on N/2 · held M'; Your perks (start screen) lists every held pact that fits with a switch
   (`.psw`, `data-psw`). Signature boxes are class tree boxes (`n.sig`, no slot): no switch. e2e `pactsw` (390, 320).
+- **v1.89.0 levels 0-3 and Zen** (user approved: 'levels 0, 1, 2, 3 and Zen only'). Level 3 = the old levels 3, 4 and 5:
+  2 picks and the 80% / 7 heals (old 3); elites +2 more (`D.L3_ELITE_HIT`, was `D.L4_ELITE_HIT`), one more elite a floor,
+  the Mire Blob (`D.NEW_LV.blob` 3), the Cairn Mother's Time Bomb (`D.FD_MOVES.cairn[3].lv` 3) and the Grave Caller's Waste
+  Not (old 4); no re-rolls (`rr` 0), bosses get up once (`D.PHASE2`), traits fights 2 / elites 2 / bosses +2 (`D.TRAIT_N`
+  [0, 0.5, 1, 2] / [1, 1, 1, 2] / [0, 0, 0, 2]), no re-roll pick (a heart), Spare Throw's turn-1 die (old 5). Score x2,
+  Pips x1.5 (`M.MULT10` [5, 7, 9, 15]): level 3 pays what level 5 did. Levels 0-2 play as before (same runs, checked code by
+  code), and level 3 plays exactly as the old level 5 (an `R5-` code is the same run as `R3-`). Moved to level 3: threats
+  (pick them on level 3 after a level 3 win, `M.threatsOpen` won >= `D.TOP`, the threat Pip bonus, `L3+N`), the secret
+  floor 4 (`D.deepOk`: level 3 + a threat point), Glass Heart (win level 3, was 4+), Heavy Dice (level 3 + 2 points), the
+  won-before flame (level 3), Stats' Won before table, Library, How to play, the glossary. The burn cap does not change
+  with threats (`f.fireCap`: the tree only; a test pins it). Old saves (`D.lvFix`: 4 or 5 -> 3): an `R4-` / `R5-` code; a
+  saved run at 4 or 5 plays on as level 3 (`D.restore`, its code gets the 3 mark); `og.dice.level.v1` best levels
+  (`won`, `wonA` ...) and the pick (dice-ui `lvRead`); won marks '4' / '5' -> '3' with the most threat points
+  (`M.cleanWon`); Record stats runs (dice-stats `clean`, `byLevel`); Pips of an old run. `D.LEVELS` = 0, 1, 2, 3, Zen (Zen
+  keeps n 6), `D.lvl(n)` looks one up, `D.TOP` 3. The cover die shows 0-3 (the Mage's two-d4 L5 is gone). Golden rule
+  (500 codes, jobs 2, legal tree, first weapon a class; before = old L3 / L5 at 41132d0, after = new L3), W A M G D K:
+  empty L3 (no threats) before 1.6 0.6 1.2 2.2 2.4 1.0, after 0 0 1 0 0 0 (<= 5); empty L3 + all threats 0 all (= 0);
+  full L3 + all threats 8.4 11.6 16.2 12.8 16.8 12.2 (5-30; the old full L5 + all, the same runs); one path, full L3 no
+  threats, path A before 99.4 99.8 97 100 99.4 100, after 95.6 98.6 86.2 95.4 94.2 97.8; path B before 99.6 99.4 87.6 100
+  77.4 99.8, after 96.8 96.8 72.2 99.4 72.4 96.6 (70-90: no class left it; the Mage's path A came in). No numbers tuned.
+  Tests: logic-dicelevels (new), level tests across the logic files, e2e-dice levels / threats / won / coverdie / r4.
 - **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
   by side (`layBranch`: root, the pick of two with an `or` mark, a rounded-square capstone, extra tier-1 boxes in a side lane;
   Common hand-placed in `TR_COMMON`), 4 states (owned / can / locked / taken, from `M.owns`, `M.takenBy`, `M.cantBuy`), a key,

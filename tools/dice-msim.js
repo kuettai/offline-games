@@ -1,6 +1,6 @@
 // Pip Climb v1.33.0 balance matrix (not shipped): every weapon, empty tree and full tree (Common + class + the
 // weapon's best v1.32.0 path), at the given levels, on worker threads. Also pacts (with / without).
-// Run: node tools/dice-msim.js [codes=500] [levels=0,3,5] [jobs=6] [trees=empty,full] [only=sword,fire] [pacts=id,id] [--jobs N] > out.jsonl
+// Run: node tools/dice-msim.js [codes=500] [levels=0,2,3] [jobs=6] [trees=empty,full] [only=sword,fire] [pacts=id,id] [--jobs N] > out.jsonl
 // Prints one JSON line a set-up: { id, lv, tree, pact, winPct, clearPct, avgTurns }.
 const M = require('../games/dice/dice-meta.js');
 const { branch, LETTER } = require('./dice-wsim.js');
@@ -18,7 +18,7 @@ if (require.main === module) {
   // v1.38.1: the codes of every set-up are split over --jobs worker threads (tools/dice-par.js); lines print in set-up order.
   const P = require('./dice-par.js');
   const f = P.flags(process.argv.slice(2)), args = f.args, jobs = f.jobs || +args[2] || 6;
-  const n = +args[0] || 500, lvs = (args[1] || '0,3,5').split(',').map(Number);
+  const n = +args[0] || 500, lvs = (args[1] || '0,2,3').split(',').map(Number);
   const trees = (args[3] || 'empty,full').split(','), only = args[4] && args[4] !== '-' ? args[4].split(',') : M.WEAPON_IDS;
   const pacts = args[5] ? args[5].split(',') : [null];
   const list = [];

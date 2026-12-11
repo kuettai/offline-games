@@ -1,7 +1,7 @@
 // Pip Climb pacing (v1.85.0; was the v1.32.0 climb): a "regular player" bot (not shipped). Classes and weapons open as
 // in the game (D.CLASSES open / openCls, a weapon by that class's best win). Each run: the next open class in turn, its
-// next open weapon in turn, at one level above that class's best win (L5 at most). On L5 after an L5 win of that class:
-// threats, +2 points a L5 win (all at most). After each run it buys the cheapest box it wants: Common, class trees, the
+// next open weapon in turn, at one level above that class's best win (L3 at most; v1.89.0, was L5). On L3 after an L3 win of that class:
+// threats, +2 points a L3 win (all at most). After each run it buys the cheapest box it wants: Common, class trees, the
 // weapon trees of weapons it has used (picks: the first of the two). Pacts and the shop left out. M.earn pays the
 // first-win bonus too. Prints a line a seed: the run that bought the last box, and the wallet / Pips a run on the way.
 // Run: node tools/dice-journey.js [seeds=2] [runs=200] [--jobs 2]
@@ -21,17 +21,17 @@ function journey(sd, maxRuns) {
     const open = D.CLASSES.filter(clsOpen), k = open[ci++ % open.length];
     const ws = k.weapons.filter((w) => w.open < 0 || best(k.id) >= w.open);
     const w = ws[(turnW[k.id] = (turnW[k.id] || 0) + 1) % ws.length];
-    const level = Math.min(5, best(k.id) + 1);
+    const level = Math.min(D.TOP, best(k.id) + 1);
     let thr = null;
-    if (level === 5 && l5w[k.id]) {
+    if (level === D.TOP && l5w[k.id]) {
       thr = {}; let pts = 0;
       for (const id of thrOrder) { if (pts >= 2 * l5w[k.id]) break; thr[id] = (thr[id] || 0) + 1; pts = M.threatPts(thr); }
     }
-    const code = 'R' + D.LEVELS[level].ch + k.ch + w.ch + (k.id === 'warrior' || k.id === 'archer' ? 'N' : '') + '-' + String(sd * 10000 + run).padStart(5, '0');
+    const code = 'R' + D.lvl(level).ch + k.ch + w.ch + (k.id === 'warrior' || k.id === 'archer' ? 'N' : '') + '-' + String(sd * 10000 + run).padStart(5, '0');
     const r = bot(code, { own: M.treeOpen(lv) ? M.activeOwn(st) : [], thr });   // v1.88.2 pacts switched off stay out
     const got = M.earn(st, r.s);
     fw += r.s.fwGot || 0;
-    if (r.won) { won[k.id] = Math.max(best(k.id), level); lv.won = Math.max(lv.won, level); if (level === 5) l5w[k.id] = (l5w[k.id] || 0) + 1; }
+    if (r.won) { won[k.id] = Math.max(best(k.id), level); lv.won = Math.max(lv.won, level); if (level === D.TOP) l5w[k.id] = (l5w[k.id] || 0) + 1; }
     for (;;) {
       const can = want.filter((n) => !M.cantBuy(st, lv, n.id)).sort((a, b) => a.cost - b.cost);
       if (!can.length) break;

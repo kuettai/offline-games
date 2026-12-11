@@ -1,5 +1,5 @@
 // Pip Climb balance: a simple greedy bot plays many seeds (not shipped).
-// Run: node tools/dice-sim.js [runs] [level(s) 0,3,5] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full | fullx] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
+// Run: node tools/dice-sim.js [runs] [level(s) 0,1,3] [weapon letter S/D/L/F, AS/AL/AX/AA for the Archer's bows, MO/MF/MR/MS for the Mage's wells; add N for rules 3: SN] [tree: full | fullx] [threats: all]   (tests/logic-dice.test.js uses bot() and sim())
 const D = require('../games/dice/dice.js');
 const M = require('../games/dice/dice-meta.js');
 
@@ -49,7 +49,7 @@ function value(s) {
     (f.grudge != null ? guardian(s, f, it) : 0) +
     (f.grove != null ? druid(s, f, it) : 0) +
     -fdCost(s) + roundTwo(s, f) +
-    (f.phase2 ? 60 : 0);   // v1.48.0: every class (was Mage and Druid only), level 5: knocking the boss down once is progress (the bot left it at 1 health)
+    (f.phase2 ? 60 : 0);   // v1.48.0: every class (was Mage and Druid only), level 3 (was 5): knocking the boss down once is progress (the bot left it at 1 health)
 }
 // Foe dice round 2: a Drink turn (the damage so far splits: what gets through counts, the three thirds cost) and
 // Waste Not (each die left that could be used now becomes a Mote).
@@ -270,7 +270,7 @@ function mageValue(s, mv) {
     (it.chill && hit ? D.wperk(s, 'frost') : 0) +   // v1.56.0 Rime Bite: the Chill this attack uses
     (D.wperk(s, 'store') ? Math.floor(f.mana / D.wperk(s, 'store')) * 0.8 : 0) +   // v1.56.0 Rune Hoard: Aura from mana kept
     -fdCost(s) + roundTwo(s, f) +
-    (f.phase2 ? 60 : 0);   // level 5: knocking the boss down once is progress, though it gets up with more health
+    (f.phase2 ? 60 : 0);   // level 3: knocking the boss down once is progress, though it gets up with more health
 }
 // The best cast now and its gain, looking `depth` casts further (Shock and Chill pay off over a few casts).
 function mageBest(s, mv, depth, atk) {
@@ -755,13 +755,13 @@ function bot(code, meta) {
   return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps: out.camps, rests: out.rests, drops: out.drops, path: out.path || null, s };
 }
 
-// level: 0-5 (6 = Zen); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
+// level: 0-3 (6 = Zen; 4 and 5 read as 3); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
 // simSum: the raw counts for codes from .. from + n - 1 (whole numbers, so parts add up to the same totals in any
 // split: tools/dice-par.js runs parts on worker threads and adds them with simAdd); simDone: the averages.
 function simSum(n, from, level, w, meta) {
   const out = { runs: n, won: 0, reach: [0, 0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0, pathA: 0, pathN: 0, deepIn: 0, deepWon: 0 };
   for (let i = 0; i < n; i++) {
-    const r = bot('R' + D.LEVELS[level || 0].ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
+    const r = bot('R' + D.lvl(level || 0).ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
     out.pips += r.pips;
     out.camps += r.camps; out.rests += r.rests;
     if (r.path) { out.pathN++; if (r.path === 'A') out.pathA++; }   // v1.56.0: how often the bot took Path A

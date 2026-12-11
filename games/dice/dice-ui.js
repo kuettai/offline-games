@@ -44,9 +44,15 @@
     } catch (e) { /* none */ }
   }
   // Danger levels on this phone: { won: best level won (-1 none), pick: the level picked }.
+  // v1.89.0 levels 0-3: an old best of 4 or 5 (won, wonA ...) is 3; a picked 4 or 5 is 3 (D.lvFix).
   function lvRead() {
-    try { var o = JSON.parse(localStorage.getItem(LEVEL_KEY)); if (o && typeof o.won === 'number') return o; } catch (e) { /* none */ }
+    try { var o = JSON.parse(localStorage.getItem(LEVEL_KEY)); if (o && typeof o.won === 'number') return lvFix(o); } catch (e) { /* none */ }
     return { won: -1, pick: 0 };
+  }
+  function lvFix(o) {
+    ['won', 'wonA', 'wonM', 'wonG', 'wonD', 'wonK'].forEach(function (k) { if (typeof o[k] === 'number' && o[k] > D.TOP) o[k] = D.TOP; });
+    if (o.pick != null) o.pick = D.lvFix(o.pick);
+    return o;
   }
   function lvWrite(o) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // v1.29.0 meta: Pips, hero tree nodes, classes played, the threat pick (dice-meta.js). Kept across updates.
@@ -73,7 +79,7 @@
   function shortOf(t) { if (SHORT_OF[t]) return SHORT_OF[t]; t = String(t || '').replace(/ \([^)]*\)/g, ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
   function brief(t) { return shortOn() ? shortOf(t) : t; }
   function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
-  // A new run gets the tree (once it is open, always on) and, on level 5, the threats (once open).
+  // A new run gets the tree (once it is open, always on) and, on level 3, the threats (once open).
   function applyMeta(s) {
     var st = metaRead(), lv = lvRead();
     var own = Mt.treeOpen(lv) ? Mt.activeOwn(st) : [];   // v1.88.2 pacts switched off stay out
@@ -81,7 +87,7 @@
     s.perkOwn = own.slice();   // v1.74.0 Your perks: the boxes this run started with (v1.88.2: its pacts stay, whatever you switch)
     if (Mt.carry(st, s)) metaWrite(st);   // v1.85.0 the Pip shop's items go on the belt (not the tutorial or Zen)
   }
-  // 'R5S-48213 \u00b7 L5+4': the code and the threat points, so the run can be played the same way again.
+  // 'R3S-48213 \u00b7 L3+4': the code and the threat points, so the run can be played the same way again.
   function codeLabel(s) { var t = Mt.threatLabel(s); return s.code + (t ? ' \u00b7 ' + t : ''); }
   // Level n opens when level n-1 is won; Zen is always open.
   function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
@@ -351,25 +357,25 @@
   function renderLevels() {
     var pick = lvPick(), wv = Mt.wonOf(metaRead(), 'w', wpPick()).lv;   // v1.88.0: levels won with the picked class + weapon
     $('levels').innerHTML = D.LEVELS.map(function (l) {
-      var open = lvOpen(l.n), k = l.zen ? 'z' : String(l.n), won = open && wv.hasOwnProperty(k), pts = won && l.n === 5 ? wv[k] : 0;
+      var open = lvOpen(l.n), k = l.zen ? 'z' : String(l.n), won = open && wv.hasOwnProperty(k), pts = won && l.n === D.TOP ? wv[k] : 0;
       return '<button type="button" role="radio" data-lv="' + l.n + '" aria-checked="' + (l.n === pick) + '"' + (open ? '' : ' disabled') + (won ? ' data-won="' + k + '"' : '') +
         ' aria-label="' + esc(l.name + (open ? '' : ', locked: win level ' + (l.n - 1) + ' first') + (won ? ', won' + (pts ? ' with ' + pts + ' threat points' : '') : '')) + '">' + (open ? (l.zen ? 'Zen' : l.n) : ic('lock')) +
         (won ? '<span class="won-tk" aria-hidden="true">' + ic('tick') + '</span>' : '') + (pts ? '<span class="won-thr" aria-hidden="true">' + ic('fire') + pts + '</span>' : '') + '</button>';
     }).join('');
-    var l = D.LEVELS[pick];
+    var l = D.lvl(pick);
     $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '') +
       (l.n >= 2 && !l.zen ? ' <span class="muted">In all: ' + esc(D.levelSum(l.n).join(', ')) + '.</span>' : '');   // v1.25.0: the levels add up
-    var tp = pick === 5 && Mt.threatsOpen(lvRead()) ? Mt.threatPts(metaRead().threats) : 0;
+    var tp = pick === D.TOP && Mt.threatsOpen(lvRead()) ? Mt.threatPts(metaRead().threats) : 0;
     $('new-sub').textContent = l.n ? l.name + (tp ? '+' + tp : '') + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
     renderThreats(pick);
   }
-  // v1.29.0 foe threats: level 5 only, after a level 5 win. Each row: name, what it does, rank, minus and plus.
+  // v1.29.0 foe threats: level 3 only (v1.89.0; was 5), after a level 3 win. Each row: name, what it does, rank, minus and plus.
   function renderThreats(pick) {
-    var box = $('threats'), on = pick === 5 && Mt.threatsOpen(lvRead());
+    var box = $('threats'), on = pick === D.TOP && Mt.threatsOpen(lvRead());
     box.hidden = !on;
     if (!on) return;
     var t = metaRead().threats, pts = Mt.threatPts(t);
-    box.innerHTML = '<p class="thr-h"><b>Threats</b> <span class="code" id="thr-lbl">L5+' + pts + '</span> <span class="muted">Pips +' + (pts * Mt.THREAT_PCT) + '%</span></p>' +
+    box.innerHTML = '<p class="thr-h"><b>Threats</b> <span class="code" id="thr-lbl">L' + D.TOP + '+' + pts + '</span> <span class="muted">Pips +' + (pts * Mt.THREAT_PCT) + '%</span></p>' +
       Mt.THREATS.map(function (x) {
         var r = t[x.id] || 0;
         return '<div class="thr-row' + (r ? ' on' : '') + '"><span class="thr-t"><b>' + esc(x.name) + '</b> <small>' + x.pts + (x.pts === 1 ? ' pt' : ' pts') + (x.ranks > 1 ? ' a rank' : '') + '</small><span>' + esc(x.text) + '</span></span>' +
@@ -959,7 +965,7 @@
       : (x.k === 'summon' ? 'Kill it: drop a die \u2265 its number. Lower dice chip it down.' : 'Drop a die on it. Die \u2265 its number: gone. Lower: it drops by your die.');
     return '<h3>' + esc(x.name) + ' ' + o.v + ' <small class="' + (x.k === 'summon' ? 's' : '') + '">' + (x.k === 'curse' ? 'Curse die' : x.k === 'bomb' ? 'Foe die' : 'Summon die') + ' \u00b7 d' + x.sz + '</small></h3>' +
       '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + esc(x.text) + '</p><p>' + esc(how) + (mg ? ' The Magician: mark one zone to clear it before Play (its top die counts; that zone plays at half).' + (o.id === 'web' ? ' Cobweb locks one of your 10 dice instead.' : o.id === 'bomb' ? ' A Time Bomb: a die of exactly its number in that zone.' : o.id === 'splint' ? ' Bone Splinter locks a die next turn instead.' : '') : '') + '</p>' +
-      '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : x.k === 'bomb' ? 'Gone at the end of the fight; it stays when a level 5 boss gets up.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
+      '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : x.k === 'bomb' ? 'Gone at the end of the fight; it stays when a level 3 boss gets up.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
   }
   function renderFd() {
     var s = cur(), f = s && s.fight, list = fdList(s), w = $('fdwrap'), tip = $('fd-tip');
@@ -2270,7 +2276,7 @@
     }).join('');
     $('ev-bag').innerHTML = bag(s);
   }
-  // Foe dice round 2: 'A dark stair' after the floor 3 boss (level 5 with a threat), on the event screen.
+  // Foe dice round 2: 'A dark stair' after the floor 3 boss (level 3 with a threat), on the event screen.
   function renderStair() {
     $('ev-h').textContent = 'A dark stair';
     $('ev-scene').textContent = 'The ' + foeName('king') + ' is beaten: the run is won. Behind its throne, steps go down into the dark. Go down?';
@@ -2687,10 +2693,10 @@
   }
   function renderOver() {
     var s = S, o = s.over, sc = D.score(s);
-    var lvl = D.LEVELS[s.level || 0];
+    var lvl = D.lvl(s.level || 0);
     $('ov-banner').innerHTML = o.deep === 'won' ? 'Deep!<small>The ' + esc(foeName('maw')) + ' is beaten on the secret floor 4. +' + D.DEEP_PIPS + ' base Pips and a Deep mark.</small>'
       : o.deep === 'lost' ? 'Run won<small>The ' + esc(foeName('maw')) + ' got you on the secret floor 4. The run still counts as won.</small>'
-      : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < 5 && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
+      : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < D.TOP && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (o.cause === 'resigned' ? 'You gave up on floor ' + o.floor : s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
     var rt = !T && !D.cantRetry(s);
@@ -2827,13 +2833,13 @@
       var done = Mt.achDone(mst, x.id);
       return sxRow([x.name, esc(D.cls(x.cls).name), esc(D.cls(x.by).name), done ? (Mt.owns(mst, x.id) ? 'Owned' : 'Open \u2713') : 'Locked'], false);
     })) + h;
-    // v1.88.0 won before: each weapon (beast, hands) with a win, its levels won (L5: + the most threat points).
+    // v1.88.0 won before: each weapon (beast, hands) with a win, its levels won (L3: + the most threat points).
     var wrows = [];
     D.CLASSES.forEach(function (k) {
       k.weapons.forEach(function (w) {
         var wo = Mt.wonOf(mst, 'w', w.id);
         if (!wo.any) return;
-        var lvs = ['0', '1', '2', '3', '4', '5', 'z'].filter(function (x) { return wo.lv.hasOwnProperty(x); }).map(function (x) { return x === 'z' ? 'Zen' : x === '5' && wo.lv[x] ? '5+' + wo.lv[x] : x; });
+        var lvs = ['0', '1', '2', '3', 'z'].filter(function (x) { return wo.lv.hasOwnProperty(x); }).map(function (x) { return x === 'z' ? 'Zen' : x === String(D.TOP) && wo.lv[x] ? x + '+' + wo.lv[x] : x; });   // v1.89.0 levels 0-3
         wrows.push(sxRow([w.name, esc(k.name), wo.best >= 0 ? 'L' + wo.best : wo.zen ? 'Zen' : '\u2713', lvs.length ? lvs.join(' ') : 'level not known'], false));
       });
     });
