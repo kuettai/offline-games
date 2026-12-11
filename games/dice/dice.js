@@ -1827,7 +1827,7 @@
         nx(s).swift = 1; return 'You climb down the long way. The next foe sees you first: it is Swift.';
       } },
     mush: { name: 'Blue Toadstools', scene: 'Fat blue toadstools glow by the path. They smell sweet.',
-      lines: function () { return [{ say: 'Eat them', sub: '+' + D.MUSH_HP + ' max health \u00b7 Weak 1 at the next fight' }, { say: 'Pick them', sub: 'Herbs +1 use this floor' }]; },
+      lines: function (s) { return [{ say: 'Eat them', sub: '+' + D.MUSH_HP + ' max health \u00b7 Weak 1 at the next fight' }, { say: 'Pick them', sub: 'Herbs +1 use this floor', why: P(s, 'noHerb') ? 'Packrat: no Herbs this run.' : '' }]; },
       pick: function (s, i) {
         if (i === 0) { s.maxHp += D.MUSH_HP; heal(s, D.MUSH_HP); nx(s).weak = 1; return 'You feel big, and a bit dizzy. +' + D.MUSH_HP + ' max health; Weak 1 at the next fight.'; }
         s.herbs = D.herbLeft(s) + 1; return 'Into the bag they go. Herbs +1 this floor.';
@@ -2450,13 +2450,15 @@
   // Wolf Tooth (v1.35.0): heals once a turn at most (f.wolfT: the turn it last did).
   function wolfOk(s) { var f = s.fight; if (!has(s, 'wolf') || !f || f.wolfT === f.turn) return false; f.wolfT = f.turn; return true; }
   // ---- the Herbs potion (v1.35.0, issue #3) ----
-  D.herbMax = function (s) { return (s.herbUp ? D.HERB.up : D.HERB.uses) + (G(s, 'pouch') ? 1 : 0); };   // v1.63.0 Spare Pouch
-  D.herbLeft = function (s) { return typeof s.herbs === 'number' ? s.herbs : D.herbMax(s); };
+  // v1.85.0 Packrat (pact, noHerb): no Herbs in the run at all (0 uses; a Herbs reward is +5 max health instead).
+  D.herbMax = function (s) { return P(s, 'noHerb') ? 0 : (s.herbUp ? D.HERB.up : D.HERB.uses) + (G(s, 'pouch') ? 1 : 0); };   // v1.63.0 Spare Pouch
+  D.herbLeft = function (s) { return P(s, 'noHerb') ? 0 : typeof s.herbs === 'number' ? s.herbs : D.herbMax(s); };
   D.herbHeal = function (s) { return D.HERB.heal + T(s, 'herb'); };   // v1.32.0 Herbal (Mage tree): +1
   // '' or why the potion cannot be used now (on the map or in your turn of a fight).
   D.cantHerb = function (s) {
     if (!s || s.tut || (s.fight && s.fight.fixed)) return 'No Herbs in the practice fight.';
     if (s.phase !== 'map' && s.phase !== 'fight') return 'Use Herbs on the map or in a fight.';
+    if (P(s, 'noHerb')) return 'Packrat: no Herbs this run.';
     if (D.herbLeft(s) <= 0) return 'No Herbs left until the next floor.';
     if (s.hp >= s.maxHp) return 'You are at full health.';
     return '';
@@ -2488,11 +2490,48 @@
   // A reward's draw of the card offers the item (D.offer), a 2nd draw its + (Shift Step+: add 6), then +5 health.
   D.BELT = ['shiftstep', 'suddengrove'];
   D.beltOf = function (s, id) { var b = (s && s.belt) || []; for (var i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; };
+  // ---- v1.85.0 the Pip shop (user): one-run items bought with Pips before a run (dice-meta.js M.kitAdd) ----
+  // They ride on the belt ({ id, n: units, shop: true }) and work like the belt items, but each use spends a unit (no
+  // once-a-fight rule); a used-up item leaves the belt. In a fight, on your turn. No item rolls a die (codes stay the same).
+  // cost: Pips a unit. The numbers: D.SHOP_N.
+  D.SHOP_N = { guard: 6, tonic: 6, flask: 5, smoke: 2, rr: 2, oil: 1 };
+  D.SHOP = {
+    sguard: { name: 'Guard Charm', icon: 'shield', cost: 10, text: 'Block ' + D.SHOP_N.guard + ' now (the Mage: ' + D.SHOP_N.guard + ' Aura).' },
+    stonic: { name: 'Tonic', icon: 'heart', cost: 12, text: 'Heal ' + D.SHOP_N.tonic + '.' },
+    soil: { name: 'Ember Oil', icon: 'fire', cost: 10, text: 'This turn, each attack you make also burns the foe ' + D.SHOP_N.oil + '.' },
+    sslate: { name: 'Clean Slate', icon: 'up', cost: 8, text: 'Clear all your statuses now: Weak, Clumsy, Frozen and Mute.' },
+    sflask: { name: 'Spark Flask', icon: 'spark', cost: 10, text: 'Deal ' + D.SHOP_N.flask + ' to the foe (its block soaks first).' },
+    ssmoke: { name: 'Smoke Bomb', icon: 'smoke', cost: 8, text: 'The foe is Weak ' + D.SHOP_N.smoke + '.' },
+    scharm: { name: 'Lucky Charm', icon: 'reroll', cost: 10, text: D.SHOP_N.rr + ' more re-rolls this fight.' }
+  };
+  D.SHOP_IDS = Object.keys(D.SHOP);
+  D.SHOP_MAX_N = 2;   // units of one item a run (the user: 2 types, 2 of each; Packrat: 3 types)
+  D.isShop = function (id) { return D.SHOP.hasOwnProperty(id); };
+  D.itemName = function (id) { return D.SHOP[id] ? D.SHOP[id].name : CARDS[id] ? CARDS[id].name : 'That'; };
+  function shopWhy(s, f, id) {
+    if (id === 'sslate' && !((f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0))) return 'You have no statuses.';
+    if (id === 'stonic' && s.hp >= s.maxHp) return 'You are at full health.';
+    if (id === 'soil' && f.oil === f.turn) return 'Ember Oil is on this turn already.';
+    return '';
+  }
+  function shopUse(s, f, b, ev) {
+    var id = b.id;
+    b.n--; if (b.n <= 0) s.belt.splice(s.belt.indexOf(b), 1);
+    if (s.ach) s.ach.items = (s.ach.items || 0) + 1;   // the Packrat challenge
+    if (id === 'sguard') { var b0 = f.aura != null ? f.aura : f.pBlock; passiveBlock(s, f, D.SHOP_N.guard); ev.push(f.aura != null ? { k: 'aura', n: f.aura - b0, total: f.aura } : { k: 'block', n: f.pBlock - b0, total: f.pBlock }); }
+    else if (id === 'stonic') ev.push({ k: 'heal', n: heal(s, D.SHOP_N.tonic) });
+    else if (id === 'soil') f.oil = f.turn;
+    else if (id === 'sslate') { var had = (f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0); f.weak = 0; f.clumsy = 0; f.freeze = 0; f.mute = 0; ev.push({ k: 'slate', n: had }); }
+    else if (id === 'sflask') ev.push({ k: 'dmg', n: dmgFoe(f, D.SHOP_N.flask) });
+    else if (id === 'ssmoke') weakFoe(f, D.SHOP_N.smoke, ev);
+    else if (id === 'scharm') f.rrLeft = (f.rrLeft || 0) + D.SHOP_N.rr;
+  }
   // '' or why item id cannot be used now.
   D.cantItem = function (s, id) {
-    var b = D.beltOf(s, id), f = s && s.fight, nm = CARDS[id] ? CARDS[id].name : 'That';
+    var b = D.beltOf(s, id), f = s && s.fight, nm = D.itemName(id);
     if (!b) return 'You have no ' + nm + '.';
     if (!f || s.phase !== 'fight') return nm + ' works in a fight.';
+    if (b.shop) return f.fixed ? 'No shop items in the practice fight.' : shopWhy(s, f, id);
     if (f.bu && f.bu[id]) return nm + ': used this fight.';
     if (f.grove == null) return nm + ' needs the Grove.';
     if (f.owl) return 'The Grove is shut: you are the Owl for this fight.';
@@ -2504,7 +2543,9 @@
   D.useItem = function (s, id) {
     var why = D.cantItem(s, id);
     if (why) return { ok: false, msg: why };
-    var f = s.fight, cd = cardOf(D.beltOf(s, id), s), ev = [];
+    var f = s.fight, b = D.beltOf(s, id), ev = [];
+    if (b.shop) { shopUse(s, f, b, ev); afterHits(s, f, ev); if (f.hp <= 0) winFight(s, ev); return { ok: true, ev: ev }; }
+    var cd = cardOf(b, s);
     f.bu = f.bu || {}; f.bu[id] = true;
     if (id === 'shiftstep') { if (D.resting(f)) { f.restTo = f.turn - 1; groveOpened(s, f, ev); } else addGrove(s, f, 4 + cd.add, ev); }
     else if (id === 'suddengrove') { addGrove(s, f, Math.max(1, D.groveNeed(s) - f.grove), ev); if (cd.add) ev.push({ k: 'block', n: addBlock(s, f, cd.add), total: f.pBlock }); }
@@ -2515,7 +2556,7 @@
   // A save from before v1.77.0: a Shift Step / Sudden Grove card leaves the gear for the belt (its + kept; a notch
   // on it is lost). In a fight it waits for the fight's end, as herbFix. Also drops broken belt entries.
   D.beltFix = function (s) {
-    s.belt = Array.isArray(s.belt) ? s.belt.filter(function (b, i, a) { return b && D.BELT.indexOf(b.id) >= 0 && a.findIndex(function (x) { return x && x.id === b.id; }) === i; }).map(function (b) { return { id: b.id, up: !!b.up }; }) : [];
+    s.belt = Array.isArray(s.belt) ? s.belt.filter(function (b, i, a) { return b && (D.BELT.indexOf(b.id) >= 0 || (D.isShop(b.id) && b.n > 0)) && a.findIndex(function (x) { return x && x.id === b.id; }) === i; }).map(function (b) { return D.isShop(b.id) ? { id: b.id, n: Math.min(D.SHOP_MAX_N, b.n | 0), shop: true } : { id: b.id, up: !!b.up }; }).filter(function (b) { return !b.shop || b.n > 0; }) : [];
     if (s.phase === 'fight' || !Array.isArray(s.gear)) return s;
     for (var i = s.gear.length - 1; i >= 0; i--) {
       var g = s.gear[i];
@@ -2568,11 +2609,17 @@
   // v1.33.0 Thorn Oath (pact): every block you gain is 2 less.
   // v1.39.0 Bellows Mastery (artifact, the Ember Fan's quest): a card that adds burn (a 'burn' event since ev0: the Fire
   // Sword, even at its cap; Torch, Fire Arrow, Fireball...) deals D.MASTERY more on each of its hits; with no hit, one hit.
-  function mastery(s, f, ev, ev0) {
+  function mastery(s, f, ev, ev0, atk) {
+    oilBurn(f, ev, ev0, atk);
     if (!has(s, 'mastery') || f.hp <= 0) return;
     var burnt = false, h = 0;
     for (var i = ev0; i < ev.length; i++) { if (ev[i].k === 'burn') burnt = true; else if (ev[i].k === 'dmg' && !ev[i].mastery) h += ev[i].hits || 1; }
     if (burnt) ev.push({ k: 'dmg', n: dmgFoe(f, Math.max(1, h) * D.MASTERY), mastery: true });
+  }
+  // v1.85.0 Ember Oil (a shop item): this turn (f.oil), an attack card, or a spell or hand that hits, also burns 1.
+  function oilBurn(f, ev, ev0, atk) {
+    if (f.oil !== f.turn || f.hp <= 0) return;
+    if (atk || ev.slice(ev0).some(function (e) { return e.k === 'dmg' && e.n > 0; })) arrowBurn(f, D.SHOP_N.oil, ev);
   }
   function gain(s, n) { return Math.max(0, n - P(s, 'blockCut')); }
   // Block from a card: Clumsy takes 1 off each use. Returns the block added.
@@ -3103,7 +3150,9 @@
       if (sh) ev.push({ k: 'show', z: z, id: sh.id, hand: o.id });
       f.kinds = (f.kinds || 0) | (1 << D.HAND_IDS.indexOf(o.id));
       if (s.ach) { var kc = D.KCHAL.filter(function (id) { return f.kinds & (1 << D.HAND_IDS.indexOf(id)); }).length; s.ach.hands = Math.max(s.ach.hands || 0, kc); }
+      var ez = ev.length;
       zonePlay(s, f, o, vals, ev);
+      if (s.phase === 'fight') oilBurn(f, ev, ez, false);
       if (sh && s.phase === 'fight' && sh.id === 'move') showMove(s, f, ev);
       if (sh && s.phase === 'fight' && sh.id === 'magic') f.smagNext = (f.smagNext || 0) + 1;
     }
@@ -3178,7 +3227,7 @@
     if (fu) {
       var stk = f.fury;
       if (wo && id === 'sword' && W(s, 'furyX')) fu *= 2;   // v1.32.0 Great Blow
-      f.fury = T(s, 'furyKeep') ? Math.floor(stk / 2) : 0; f.furyOn = fu; ev.push({ k: 'fury', n: fu });   // v1.32.0 Simmer: half stays
+      f.fury = Math.floor(stk * Math.min(2, T(s, 'furyKeep')) / 4); f.furyOn = fu; ev.push({ k: 'fury', n: fu });   // v1.32.0 Simmer: half stays (v1.85.0: Simmer I a quarter, II half)
       if (T(s, 'furyBlk')) ev.push({ k: 'block', n: addBlock(s, f, stk * T(s, 'furyBlk')), total: f.pBlock });   // v1.32.0 Rage Guard
     }
     // v1.37.0 Scout's Lens (Archer): the bow and Archer attack cards deal 1 more on each hit to a Weak foe (hitSize).
@@ -3445,7 +3494,7 @@
       if (f.bst.miss && cd.types.indexOf('def') >= 0) { if (f.bst.miss >= 1) f.evade = true; else f.halfE = true; ev.push({ k: 'evade', beast: true, half: f.bst.miss < 1 }); }
       f.bst = null;
     }
-    if (cd.types.indexOf('atk') >= 0) mastery(s, f, ev, ev0);
+    if (cd.types.indexOf('atk') >= 0) mastery(s, f, ev, ev0, true);
     // v1.32.0 Wolf Tooth: the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count as a deal too.
     if (wolfDeal >= 6 && wolfOk(s)) ev.push({ k: 'heal', n: heal(s, 1) });
     // An attack card with no hit of its own (the Fire Sword): the Fury lands as a hit.
@@ -4507,7 +4556,7 @@
   D.giftDraw = function (s) {
     if (!D.giftsOn(s) || D.GIFT_FLOORS.indexOf(s.floor) < 0) return [];
     var r = stream(mix(s.seed, 18, s.floor)), out = [];
-    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load') && !(P(s, 'noDie') && (id === 'load' || (id === 'steady' && L(s) >= 5))); };   // Sentry Oath: no gift that is a die   // v1.70.0: Laden Pack's die is no use to the Magician
+    var ok = function (id) { var g = D.GIFTS[id]; return out.indexOf(id) < 0 && !G(s, id) && !(g.key && P(s, g.key)) && !(g.floors && g.floors.indexOf(s.floor) < 0) && !(id === 'thin' && !thinNotch(s)) && !(s.cls === 'magician' && id === 'load') && !(P(s, 'noDie') && (id === 'load' || (id === 'steady' && L(s) >= 5))) && !(P(s, 'noHerb') && id === 'pouch'); };   // v1.85.0 Packrat: no Spare Pouch   // Sentry Oath: no gift that is a die   // v1.70.0: Laden Pack's die is no use to the Magician
     var pick = function (kinds) {
       var a = D.GIFT_IDS.filter(function (id) { return kinds.indexOf(D.GIFTS[id].kind) >= 0 && ok(id); });
       var x = r();
@@ -4626,7 +4675,7 @@
       !out.some(function (o) { return o.t === 'art' && o.id === cart; }) && stream(mix(s.seed, 12, s.floor, s.at))() < D.TREE_ART_ODDS) out.push({ t: 'art', id: cart, more: true });
     return out.map(function (o) {
       // v1.35.0: Herbs is a potion now. Its old card draw (same draws, same order) is Herbs+ (3 uses a floor), or +5 health once you have it.
-      if (o.t === 'gear' && o.id === 'herbs') return s.herbUp ? { t: 'heart' } : { t: 'herbsup' };
+      if (o.t === 'gear' && o.id === 'herbs') return s.herbUp || P(s, 'noHerb') ? { t: 'heart' } : { t: 'herbsup' };   // v1.85.0 Packrat: +5 max health
       // v1.77.0 a belt item's card draw (same draws): the item, then its + (a 2nd pick), then +5 health.
       if (o.t === 'gear' && CARDS[o.id] && CARDS[o.id].item) { var bi = D.beltOf(s, o.id); return !bi ? { t: 'item', id: o.id, up: !!o.up, more: o.more } : bi.up ? { t: 'heart' } : { t: 'itemup', id: o.id }; }
       if (o.t === 'reroll') return s.rerolls >= D.MAX_REROLLS || L(s) >= 5 ? { t: 'heart' } : o;

@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.84.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.85.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.85.0', date: '2026-12-11', items: [
+      'Pip Climb: the hero trees have smaller steps. Each box does one small thing, and boxes cost more the further down they sit. Each class has one new pick.',
+      'You keep all your power: if you owned a box that is now split, its new steps are yours for free.',
+      'Pip shop, on the start screen: buy items for your next run, like Guard Charm, Tonic or Ember Oil. Carry 2 kinds, up to 2 of each. Tap one on your belt in a fight.',
+      'New pact, Packrat: carry 3 kinds of items, but no Herbs at all. First win each weapon: +50 Pips once. Respec gives back 70%.'
+    ] },
     { version: 'v1.84.1', date: '2026-12-11', items: [
       'Pip Climb: no change to play. Our test bot now checks balance with a hero tree a player can really own.'
     ] },

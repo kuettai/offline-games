@@ -253,6 +253,9 @@
     var tg = group('pacts', 'Threats', 'Level 5 only, after a level 5 win. Foe numbers only.');
     M.THREATS.forEach(function (x) { tg.rows.push({ key: 't:' + x.id, name: x.name, tags: [x.ranks + (x.ranks === 1 ? ' rank' : ' ranks'), x.pts + ' pt a rank'], lines: [x.text] }); });
 
+    // v1.85.0 the Pip shop (no spoilers: it is on the start screen).
+    var sg = group('tree', 'Pip shop', 'Buy before a run with Pips. Carry ' + M.KIT_TYPES + ' kinds into the next run (Packrat: ' + (M.KIT_TYPES + 1) + '), up to ' + D.SHOP_MAX_N + ' of each. In a fight, tap one on the belt: it is used up. What a run does not use is gone at its end.');
+    D.SHOP_IDS.forEach(function (id) { var x = D.SHOP[id]; sg.rows.push({ key: 's:' + id, name: x.name, icon: x.icon, tags: [x.cost + ' Pips', 'Every class'], lines: [x.text] }); });
     // 8. Hero tree: Common, each class, each weapon (the pacts are on tab 7).
     M.TREES.filter(function (t) { return t !== 'pact'; }).concat(M.WEAPON_IDS).forEach(function (t) {
       var w = WEAPON[t], k = w ? D.cls(w.cls) : t === 'common' ? null : D.cls(t);

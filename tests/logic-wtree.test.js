@@ -30,37 +30,39 @@ const path = (w, br, p) => [n(w, br + '1'), n(w, br + p), n(w, br + '3')];
 // End the turn against a foe whose move is a single hit of `hit` (the rat's Bite: 4, +the floor's 1).
 const bite = (s) => { s.fight.foe = 'rat'; s.fight.step = 0; return D.endTurn(s); };
 
-test('v1.32.0 shape: 16 weapon trees of 8 nodes (2 branches: tier 1, an exclusive pick, a capstone); class trees of 12', () => {
+test('v1.32.0 shape: 21 weapon trees of 8-10 nodes (2 branches: tier 1 (v1.85.0: + a 2nd), an exclusive pick, a capstone); class trees', () => {
   assert.equal(M.WEAPON_IDS.length, 21);   // v1.58.0 + the Druid's 4 beasts; v1.70.0 + the Magician's Hands
   const all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS, D.HANDS_W).map((w) => w.id).sort();
   assert.deepEqual(M.WEAPON_IDS.slice().sort(), all);
   for (const w of M.WEAPON_IDS) {
     const t = M.treeNodes(w);
-    assert.equal(t.length, 8, w);
+    assert.ok(t.length >= 8 && t.length <= 10, w);
     for (const br of ['A', 'B']) {
-      const b = t.filter((x) => x.br === br);
-      assert.deepEqual(b.map((x) => x.tier), [1, 2, 2, 3], w + br);
-      assert.deepEqual(b.map((x) => x.cost), [M.WT_COST[0], M.WT_COST[1], M.WT_COST[1], M.WT_COST[2]], w + br);
-      assert.equal(b[1].pick, b[2].pick); assert.ok(b[1].pick);
-      assert.deepEqual(b[1].req, [b[0].id]); assert.deepEqual(b[2].req, [b[0].id]);
-      assert.deepEqual(b[3].any, [b[1].id, b[2].id]);
+      const b = t.filter((x) => x.br === br), two = b.length === 5, o = two ? 1 : 0;
+      assert.deepEqual(b.map((x) => x.tier), two ? [1, 1, 2, 2, 3] : [1, 2, 2, 3], w + br);
+      assert.deepEqual(b.map((x) => x.cost), two ? [M.WT_COST[0], M.WT_COST[1], M.WT_COST[2], M.WT_COST[2], M.WT_COST[3]] : [M.WT_COST4[0], M.WT_COST4[1], M.WT_COST4[1], M.WT_COST4[2]], w + br);
+      assert.equal(b[1 + o].pick, b[2 + o].pick); assert.ok(b[1 + o].pick);
+      if (two) assert.deepEqual(b[1].req, [b[0].id]);
+      assert.deepEqual(b[1 + o].req, [b[o].id]); assert.deepEqual(b[2 + o].req, [b[o].id]);
+      assert.deepEqual(b[3 + o].any, [b[1 + o].id, b[2 + o].id]);
       assert.ok(M.branchName(w, br), w + br);
     }
-    assert.equal(new Set(t.map((x) => x.name)).size, 8, w + ': names differ');
+    assert.equal(new Set(t.map((x) => x.name)).size, t.length, w + ': names differ');
     assert.ok(M.weaponTrees(D.weapon(w).cls).indexOf(w) >= 0);
   }
   for (const k of D.CLASSES) {
     const t = M.treeNodes(k.id);
-    assert.equal(t.length, k.id === 'guardian' ? 13 : 12, k.id);   // foe dice round 2: + Sentry Die (a side box)
+    assert.ok(t.length >= 16 && t.length <= 20, k.id);   // v1.85.0 split boxes (tests/logic-dicetree2.test.js)
     for (const br of ['A', 'B']) {
       const two = t.filter((x) => x.br === br && x.tier === 2), cap = t.filter((x) => x.br === br && x.tier === 3);
-      assert.equal(two.length, 2); assert.equal(two[0].pick, two[1].pick);
-      assert.equal(cap.length, 1); assert.deepEqual(cap[0].any, two.map((x) => x.id));
+      assert.ok(two.length === 2 || two.length === 4, k.id + br);
+      for (let i = 0; i < two.length; i += 2) assert.equal(two[i].pick, two[i + 1].pick);
+      assert.equal(cap.length, 1, k.id + br);
     }
   }
-  assert.equal(M.treeNodes('common').length, 14);   // the Common tree: + Notch Knife (v1.62.0), + Trail Luck (v1.63.0 gifts), + Honed (v1.74.0), + Clean Hands (v1.78.0)
+  assert.equal(M.treeNodes('common').length, 22);   // the Common tree: + Notch Knife (v1.62.0), + Trail Luck (v1.63.0 gifts), + Honed (v1.74.0), + Clean Hands (v1.78.0)
   // Every name is used once across all trees, but the class capstone Catch Breath (the same box in each class).
-  const names = M.NODES.map((x) => x.name).filter((x) => x !== 'Catch Breath');
+  const names = M.NODES.map((x) => x.name).filter((x) => x !== 'Catch Breath' && x !== 'Camp Rest' && x !== 'Spare Coin');   // v1.85.0: the new class picks too
   assert.equal(new Set(names).size, names.length, 'names: ' + names.filter((x, i) => names.indexOf(x) !== i));
   // No new name is an artifact or card name already in the game.
   const old = Object.values(D.ARTS).map((a) => a.name).concat(Object.values(D.CARDS).map((c) => c.name));
@@ -81,15 +83,15 @@ test('v1.32.0 exclusive picks: X shuts Y ("Taken: X"), the capstone needs X or Y
   assert.ok(M.buy(st, lv, 'fire-a3'));
   // The other branch is free to fill.
   assert.ok(M.buy(st, lv, 'fire-b1')); assert.ok(M.buy(st, lv, 'fire-by')); assert.ok(M.buy(st, lv, 'fire-b3'));
-  const full = 2 * (M.WT_COST[0] + M.WT_COST[1] + M.WT_COST[2]);
+  const full = 2 * (M.WT_COST4[0] + M.WT_COST4[1] + M.WT_COST4[2]);
   assert.equal(M.spentOn(st, 'fire'), full);
-  // Respec this tree: every Pip back, and Y can be bought now.
-  assert.equal(M.respec(st, 'fire'), full);
-  assert.equal(st.pips, 1000);
+  // Respec this tree: v1.85.0 70% of the Pips back, and Y can be bought now.
+  assert.equal(M.respec(st, 'fire'), Math.floor(full * 0.7));
+  assert.equal(st.pips, 1000 - full + Math.floor(full * 0.7));
   assert.ok(M.buy(st, lv, 'fire-a1')); assert.ok(M.buy(st, lv, 'fire-ay'));
   assert.equal(M.cantBuy(st, lv, 'fire-ax'), 'Taken: Deep Burn. Respec to switch.');
   // Class trees too.
-  assert.ok(M.buy(st, lv, 'w-hp')); assert.ok(M.buy(st, lv, 'w-cl'));
+  assert.ok(M.buy(st, lv, 'w-hp')); assert.ok(M.buy(st, lv, 'w-hp2')); assert.ok(M.buy(st, lv, 'w-cl'));
   assert.equal(M.cantBuy(st, lv, 'w-sh'), 'Taken: Sharp Cleaver. Respec to switch.');
   // A save with both sides keeps the first one only.
   assert.deepEqual(M.clean({ own: ['fire-a1', 'fire-ay', 'fire-ax', 'w-sh', 'w-cl'] }).own, ['fire-a1', 'fire-ay', 'w-sh']);
@@ -178,7 +180,7 @@ test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Blade Fe
 });
 
 test('v1.32.1 Long Sword: Heavy Tip, Quick Return (a pick: back in 3, a leap; v1.65.0), Long Throw, Daze; Wide Stance, High Guard, Low Cut, Two Stances', () => {
-  assert.equal(M.node('long-a1').name, 'Heavy Tip'); assert.equal(M.node('long-ax').name, 'Quick Return'); assert.equal(M.node('long-ay').name, 'Long Throw');
+  assert.equal(M.node('long-a1').name, 'Heavy Tip I'); assert.equal(M.node('long-ax').name, 'Quick Return'); assert.equal(M.node('long-ay').name, 'Long Throw');
   let s = at('long', [n('long', 'a1')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-a1', 'throw')); assert.equal(D.thrownLeft(s.fight, 0), D.THROW_BACK);
   s = at('long', [n('long', 'a1'), n('long', 'ay')], [1]); put(s, 0); assert.equal(dealt(s), 6 + fx('long-a1', 'throw') + fx('long-ay', 'throw')); assert.equal(s.fight.dodge, true);
   s = at('long', [], [2]); put(s, 0); assert.equal(dealt(s), 2);
@@ -191,7 +193,7 @@ test('v1.32.1 Quick Return is an exclusive pick: Long Throw shuts it ("Taken"), 
   assert.equal(M.node('long-ax').tier, 2); assert.equal(M.node('long-ax').pick, M.node('long-ay').pick);
   const st = M.clean({ pips: 999, earned: 999, own: ['long-a1', 'long-ay'], played: { warrior: true }, used: { long: true } });
   assert.match(M.cantBuy(st, { won: 0 }, 'long-ax'), /Taken: Long Throw/);
-  assert.deepEqual(M.clean({ own: ['long-a1', 'long-ax', 'long-ay'] }).own, ['long-a1', 'long-ax']);
+  assert.deepEqual(M.clean({ own: ['long-a1', 'long-ax', 'long-ay'] }).own, ['long-a1', 'long-ax', 'long-a2']);   // v1.85.0: an old save gets Heavy Tip II free
   assert.deepEqual(M.node('long-a3').any, ['long-ax', 'long-ay']);
 });
 
@@ -443,9 +445,10 @@ test('v1.32.0 Shove Shield: Hard Shove, Firm Grip, Spiked Edge, Shield Rush; Wid
 
 test('v1.32.0 class trees: Warrior (Rage Guard, Short Fuse, Simmer, Thick Skin, Big Shield, Sharp Cleaver, Catch Breath)', () => {
   let s = at('sword', ['w-start', 'w-rg'], [3]); s.fight.fury = 2; put(s, 0); assert.equal(s.fight.pBlock, 2 * M.node('w-rg').fx.furyBlk);
-  s = at('sword', ['w-start', 'w-sf'], []); assert.equal(D.furyMax(s), D.FURY_MAX + 1); assert.equal(s.fight.fury, 2);   // Short Fuse: cap +1, start +1
-  s = at('sword', ['w-start', 'w-rg', 'w-cap'], [3]); s.fight.fury = 3; put(s, 0); assert.equal(s.fight.fury, 1);
-  assert.equal(M.apply(D.newRun('RSN-00001'), ['w-hp']).maxHp, 24 + M.node('w-hp').fx.hp);
+  s = at('sword', ['w-start', 'w-sf', 'w-lf'], []); assert.equal(D.furyMax(s), D.FURY_MAX + 1); assert.equal(s.fight.fury, 2);   // Short Fuse start +1; v1.85.0 Long Fuse cap +1
+  s = at('sword', ['w-start', 'w-rg', 'w-sim', 'w-cap'], [3]); s.fight.fury = 3; put(s, 0); assert.equal(s.fight.fury, 1);   // Simmer II: half
+  s = at('sword', ['w-start', 'w-rg', 'w-sim'], [3]); s.fight.fury = 4; put(s, 0); assert.equal(s.fight.fury, 1);   // v1.85.0 Simmer I: a quarter
+  assert.equal(M.apply(D.newRun('RSN-00001'), ['w-hp', 'w-hp2']).maxHp, 24 + 2);
   s = at('sword', ['w-hp', 'w-sh'], [4]); put(s, 0, 'shield'); assert.equal(s.fight.pBlock, 4);
   s = at('sword', ['w-hp', 'w-cl'], [5]); put(s, 0, 'cleaver'); assert.deepEqual(s.fight.dice.slice(1).map((x) => x.v), [3, 4]);
   s = at('sword', ['w-hp', 'w-cl', 'w-wind'], [6], { hp: 1 }); s.hp = 50; s.fight.hp = 1; put(s, 0); assert.equal(s.hp, 50 + D.WIN_HEAL + M.node('w-wind').fx.winHeal);   // v1.35.0: a win heals nothing, Catch Breath 1
@@ -457,18 +460,18 @@ test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots
   s = at('short', ['a-aim', 'a-two'], [4, 3, 2, 1]); D.aim(s, 0); D.aim(s, 1); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 6, on: -1 }); const k = s.fight.dice.length;
   assert.ok(D.aim(s, k - 1)); assert.ok(D.aim(s, k - 2));   // a 2nd Aim again this turn
-  s = at('short', ['a-aim', 'a-up', 'a-cap'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + M.node('a-cap').fx.first + 2);   // v1.66.0: first 2
+  s = at('short', ['a-aim', 'a-up', 'a-cap', 'a-cap2'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + 2 + 2);   // v1.66.0: first 2 (v1.85.0: I + II)
   s = at('short', ['a-duck', 'a-hp', 'a-qd'], [6]); assert.equal(s.fight.fweak, 1, 'v1.37.0 First Snare (was Deep Duck): the foe starts Weak 1'); put(s, 0, 'dodge'); assert.equal(s.fight.pBlock, 1);   // Low Duck 1
-  s = at('short', ['a-hp', 'a-qt'], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 2);
+  s = at('short', ['a-hp', 'a-qt', 'a-snare'], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 2);
   s = at('short', [], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 3);
 });
 
 test('v1.32.0 class trees: Mage (Clear Mind, Overflow, First Word, Warm Robe, Aura Start, Herbal, Catch Breath)', () => {
-  let s = at('oak', ['m-start', 'm-ink'], [], { mana: 10 }); assert.equal(D.spellCost(s, gi(s, 'lance')), 6 - M.node('m-ink').fx.ink);
+  let s = at('oak', ['m-start', 'm-ink', 'm-ink2'], [], { mana: 10 }); assert.equal(D.spellCost(s, gi(s, 'lance')), 6 - 3);
   cast(s, 'lance'); assert.equal(D.spellCost(s, gi(s, 'lance')), 6);
   s = at('oak', ['m-start', 'm-ovf'], [4], { mana: 14 }); put(s, 0); assert.equal(s.fight.mana, 15); assert.equal(s.fight.aura, 2);   // 5 mana, 1 fits: half of 4 as Aura
   s = at('oak', ['m-start', 'm-ovf', 'm-cap'], [], { mana: 12 }); s.fight.inked = true; assert.equal(D.spellCost(s, gi(s, 'lance')), 5); cast(s, 'lance'); assert.equal(D.spellCost(s, gi(s, 'lance')), 6);
-  const g = M.apply(D.newRun('RMO-48213'), ['m-hp', 'm-as']); D.enter(g, 0); assert.equal(g.fight.aura, 3);
+  const g = M.apply(D.newRun('RMO-48213'), ['m-hp', 'm-as', 'm-as2']); D.enter(g, 0); assert.equal(g.fight.aura, 3);
   s = at('oak', ['m-hp', 'm-hb'], [3]); s.gear.push({ id: 'herbs', up: false }); s.hp = 50; put(s, 0, 'herbs'); assert.equal(s.hp, 50 + D.herbsHeal(D.card({ id: 'herbs' }), 3, 1) + 1);
 });
 
@@ -476,18 +479,19 @@ test('v1.32.0 class trees: Guardian (Cold Spite, Spite Wall, Old Wounds, Thick H
   let s = at('tower', ['g-start', 'g-cs'], []); const g0 = s.fight.grudge; s.fight.pBlock = 9; bite(s); assert.equal(s.fight.grudge, Math.min(D.grudgeMax(s), g0 + D.GTUNE.grudgeHit + 1));
   s = at('tower', ['g-start', 'g-sw'], []); assert.equal(s.fight.pBlock, M.node('g-sw').fx.block);   // Spite Wall: block on turn 1
   s = at('tower', ['g-start', 'g-cs', 'g-cap'], []); assert.equal(D.grudgeMax(s), D.cls('guardian').grudgeMax + 3);
+  s = at('tower', ['g-start', 'g-cs', 'g-cap', 'g-cap2'], []); assert.equal(s.fight.grudge, 2);   // v1.85.0 Deep Wounds: start +1
   s = at('tower', ['g-hp', 'g-qt'], [1]); put(s, 0, 'taunt'); assert.equal(D.coolLeft(s.fight, gi(s, 'taunt')), 2);
   s = at('tower', ['g-hp', 'g-sh'], [4]); put(s, 0, 'shield'); assert.equal(s.fight.pBlock, 4);
 });
 
 test('v1.66.0 Old Wounds: a foe hit of D.GBIG_AT (12) or more (blocked or not) gives 3 more Grudge; a smaller hit none', () => {
   const gain = (own, add, blk) => { const s = at('tower', own, []); s.fight.add = add; s.fight.pBlock = blk; const n = D.intent(s.fight).n, g0 = s.fight.grudge; bite(s); return [n, s.fight.grudge - g0]; };
-  const big = gain(['g-start', 'g-sw', 'g-cap'], 10, 0), bigNo = gain(['g-start', 'g-sw'], 10, 0);
+  const big = gain(['g-start', 'g-sw', 'g-cap', 'g-cap3'], 10, 0), bigNo = gain(['g-start', 'g-sw'], 10, 0);
   assert.ok(big[0] >= D.GBIG_AT && big[0] === bigNo[0]);
-  assert.equal(big[1], bigNo[1] + M.node('g-cap').fx.gbig);
-  const blocked = gain(['g-start', 'g-sw', 'g-cap'], 10, 99), blockedNo = gain(['g-start', 'g-sw'], 10, 99);
-  assert.equal(blocked[1], blockedNo[1] + M.node('g-cap').fx.gbig);
-  const small = gain(['g-start', 'g-sw', 'g-cap'], 0, 0), smallNo = gain(['g-start', 'g-sw'], 0, 0);
+  assert.equal(big[1], bigNo[1] + M.node('g-cap3').fx.gbig);
+  const blocked = gain(['g-start', 'g-sw', 'g-cap', 'g-cap3'], 10, 99), blockedNo = gain(['g-start', 'g-sw'], 10, 99);
+  assert.equal(blocked[1], blockedNo[1] + M.node('g-cap3').fx.gbig);
+  const small = gain(['g-start', 'g-sw', 'g-cap', 'g-cap3'], 0, 0), smallNo = gain(['g-start', 'g-sw'], 0, 0);
   assert.ok(small[0] < D.GBIG_AT); assert.equal(small[1], smallNo[1]);
 });
 
@@ -498,26 +502,27 @@ test('v1.69.0 respec per tab: one tree back only (Common, a class, a weapon), Re
   assert.deepEqual(cross, []);
   const st = M.blank(), lv = { won: 1 };
   st.pips = 2000; st.played.warrior = true; st.used.fire = true; st.used.dual = true;
-  ['tough1', 'purse', 'w-start', 'w-rg', 'fire-a1', 'fire-ax', 'dual-a1'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
+  ['tough1', 'purse', 'w-start', 'w-max', 'w-rg', 'fire-a1', 'fire-ax', 'dual-a1'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
   const cost = (ids) => ids.reduce((a, id) => a + M.node(id).cost, 0);
   // A weapon tab: that weapon only; its exclusive pick is free again.
   assert.equal(M.cantBuy(st, lv, 'fire-ay'), 'Taken: Blaze Up. Respec to switch.');
+  const back = (ids) => Math.floor(cost(ids) * 0.7);   // v1.85.0: 70% back
   let p0 = st.pips;
-  assert.equal(M.respec(st, 'fire'), cost(['fire-a1', 'fire-ax']));
-  assert.equal(st.pips, p0 + cost(['fire-a1', 'fire-ax']));
-  assert.deepEqual(st.own.slice().sort(), ['dual-a1', 'purse', 'tough1', 'w-rg', 'w-start'].sort());
+  assert.equal(M.respec(st, 'fire'), back(['fire-a1', 'fire-ax']));
+  assert.equal(st.pips, p0 + back(['fire-a1', 'fire-ax']));
+  assert.deepEqual(st.own.slice().sort(), ['dual-a1', 'purse', 'tough1', 'w-max', 'w-rg', 'w-start'].sort());
   assert.ok(M.buy(st, lv, 'fire-a1')); assert.ok(M.buy(st, lv, 'fire-ay'));
   // The class tab: the Warrior's class boxes only; weapon trees and Common stay.
   p0 = st.pips;
-  assert.equal(M.respec(st, 'warrior'), cost(['w-start', 'w-rg']));
-  assert.equal(st.pips, p0 + cost(['w-start', 'w-rg']));
+  assert.equal(M.respec(st, 'warrior'), back(['w-start', 'w-max', 'w-rg']));
+  assert.equal(st.pips, p0 + back(['w-start', 'w-max', 'w-rg']));
   assert.ok(st.own.includes('fire-ay') && st.own.includes('dual-a1') && st.own.includes('tough1') && !st.own.includes('w-start'));
   // Common: Common only.
-  assert.equal(M.respec(st, 'common'), cost(['tough1', 'purse']));
+  assert.equal(M.respec(st, 'common'), back(['tough1', 'purse']));
   assert.deepEqual(st.own.slice().sort(), ['dual-a1', 'fire-a1', 'fire-ay'].sort());
   // Reset all: every tree, every Pip back.
-  assert.equal(M.respec(st, null), cost(['dual-a1', 'fire-a1', 'fire-ay']));
-  assert.equal(st.own.length, 0); assert.equal(st.pips, 2000);
+  assert.equal(M.respec(st, null), back(['dual-a1', 'fire-a1', 'fire-ay']));
+  assert.equal(st.own.length, 0);
 });
 
 test('v1.69.0 weapon paths: every path step says what it changes (no text equal to the base card or another step)', () => {

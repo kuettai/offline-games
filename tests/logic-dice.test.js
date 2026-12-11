@@ -2749,11 +2749,11 @@ function codeWith(type, cls) {
   throw new Error('no code with ' + type);
 }
 
-test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L5 1.5), +10% a threat point on L5, round down; Zen 0', () => {
+test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L5 1.5), +10% a threat point on L5 (v1.85.0: 6%), round down; Zen 0', () => {
   const s = { fights: 6, elites: 2, bosses: 3, level: 0, over: { won: true } };
   assert.equal(M.pipsBase(s), 35);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), [17, 24, 31, 38, 45, 52]);
-  assert.equal(M.pips(Object.assign({}, s, { level: 5, thrPick: { hit: 1, hp: 2 } })), 73);   // 35 x 1.5 x 1.4 = 73.5
+  assert.equal(M.pips(Object.assign({}, s, { level: 5, thrPick: { hit: 1, hp: 2 } })), 65);   // 35 x 1.5 x 1.24 = 65.1 (v1.85.0: +6% a point, was 10%)
   assert.equal(M.pips(Object.assign({}, s, { level: 3, thrPick: { hit: 2 } })), 38);           // threats count on L5 only
   assert.equal(M.pips(Object.assign({}, s, { level: D.ZEN })), 0);
   assert.equal(M.pips({ fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } }), 1);  // a loss earns too
@@ -2782,7 +2782,7 @@ test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that 
   assert.equal(M.cantBuy(st, won, 'tough1'), 'Needs 5 Pips. You have 0.');
   st.pips = 500;
   assert.equal(M.cantBuy(st, won, 'tough2'), 'Get Tough I first.');
-  assert.equal(M.cantBuy(st, won, 'up'), 'Get Tough III and Guard Up first.');
+  assert.equal(M.cantBuy(st, won, 'up'), 'Get Tough III and Guard Up I first.');
   assert.equal(M.cantBuy(st, won, 'w-start'), 'Play a run as the Warrior to open this tree.');
   assert.equal(M.tabOpen(st, won, 'common'), true);
   st.played.warrior = true;
@@ -2800,21 +2800,21 @@ test('v1.29.0 unlocks: tree after a run won; a class tree after a run with that 
   for (const t of M.TREES) assert.ok(M.treeNodes(t).some((n) => !n.req.length), t);
   // A saved state is cleaned: unknown nodes, bad ranks, bad numbers dropped.
   const c = M.clean({ pips: -3, own: ['tough1', 'nope', 'tough1'], played: { mage: 1, x: 1 }, threats: { hp: 9, hit: -1, x: 1 } });
-  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1'], played: { mage: true }, used: {}, threats: { hp: 3 }, ach: {} });   // v1.38.0 ach
+  assert.deepEqual(c, { pips: 0, earned: 0, own: ['tough1', 'tough2'], played: { mage: true }, used: {}, threats: { hp: 3 }, ach: {}, tv: M.TV, paid: { tough1: 5, tough2: 0 }, fw: {}, kit: {}, split: true });   // v1.38.0 ach; v1.85.0 an old save: Tough II free
 });
 
-test('v1.29.0 respec: free, every Pip back (all trees, or one)', () => {
+test('v1.29.0 respec: every box back (all trees, or one); v1.85.0: 70% of the Pips', () => {
   const st = M.blank(), lv = { won: 0 };
   st.pips = 1000; st.played.archer = true;
-  ['tough1', 'tough2', 'purse', 'a-aim', 'a-duck'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
-  const ac = M.node('a-aim').cost + M.node('a-duck').cost;   // v1.32.0: class boxes re-costed
+  ['tough1', 'tough2', 'purse', 'a-hp', 'a-duck'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
+  const ac = M.node('a-hp').cost + M.node('a-duck').cost;   // v1.32.0: class boxes re-costed
   assert.equal(st.pips, 1000 - 5 - 10 - 5 - ac);
   assert.equal(M.spentOn(st, 'archer'), ac);
-  assert.equal(M.respec(st, 'archer'), ac);
+  assert.equal(M.respec(st, 'archer'), Math.floor(ac * 0.7));
   assert.deepEqual(st.own, ['tough1', 'tough2', 'purse']);
-  assert.equal(M.respec(st), 20);
+  assert.equal(M.respec(st), 14);
   assert.deepEqual(st.own, []);
-  assert.equal(st.pips, 1000);
+  assert.equal(st.pips, 1000 - 20 - ac + Math.floor(ac * 0.7) + 14);
 });
 
 test('v1.29.0 tree off: no nodes and no threats change nothing (same run, same bot result)', () => {
@@ -2832,32 +2832,32 @@ test('v1.29.0 tree off: no nodes and no threats change nothing (same run, same b
   assert.equal(mk('R3SN-48213', [], ALL_THR()).thr, null);
   // Class nodes work only for their class.
   assert.equal(M.perks(['a-aim'], 'warrior'), null);
-  assert.deepEqual(M.perks(['a-aim', 'tough1'], 'archer'), { freeAim: 1, hp: 2 });
+  assert.deepEqual(M.perks(['a-aim', 'tough1'], 'archer'), { freeAim: 1, hp: 1 });
 });
 
 test('v1.29.0 Common nodes: Tough, Coin Purse, Haggle, Warm Fire, Guard Up, Second Look, Up Again', () => {
-  const s = mk('RSN-48213', ['tough1', 'tough2', 'tough3', 'purse']);
-  assert.deepEqual([s.hp, s.maxHp, s.gold], [30, 30, 20]);   // v1.31.0: Coin Purse 20 (was 15)
+  const s = mk('RSN-48213', ['tough1', 'tough2', 'tough3', 'tough4', 'purse', 'purse2']);
+  assert.deepEqual([s.hp, s.maxHp, s.gold], [30, 30, 20]);   // v1.31.0: Coin Purse 20 (was 15); v1.85.0: in steps
   // Haggle: 18 gold; Warm Fire: +5 sleep (v1.31.0; was +3).
   const camp = codeWith('rest');
-  const a = mk(camp, []), b = mk(camp, ['purse', 'haggle', 'tough1', 'fire']);
+  const a = mk(camp, []), b = mk(camp, ['purse', 'purse2', 'haggle', 'tough1', 'fire', 'fire2']);
   a.gold = b.gold = 40;
   enterKind(a, 'rest'); enterKind(b, 'rest');
   assert.equal(D.upCost(b), 18);
   assert.deepEqual(b.offer.filter((o) => o.t === 'up').map((o) => [o.id, o.cost]), a.offer.filter((o) => o.t === 'up').map((o) => [o.id, 18]));
   assert.equal(b.offer[0].n, Math.ceil(b.maxHp * D.CAMP_HEAL[0]) + 3);   // v1.35.0 Warm Fire +3 (was +5)
   // Guard Up: 3 block on turn 1 only (the Mage: 3 Aura; v1.31.0, was 2).
-  const g = mk('RSN-48213', ['tough1', 'fire', 'guard']);
+  const g = mk('RSN-48213', ['tough1', 'fire', 'fire2', 'guard', 'guard2']);
   D.enter(g, 0);
   assert.equal(g.fight.pBlock, 3);
   D.endTurn(g);
   if (g.fight) assert.equal(g.fight.pBlock, 0);
-  const gm = mk('RMO-48213', ['tough1', 'fire', 'guard']);
+  const gm = mk('RMO-48213', ['tough1', 'fire', 'fire2', 'guard', 'guard2']);
   D.enter(gm, 0);
   assert.equal(gm.fight.aura, 3);
   // Second Look: a fight reward shows 1 more gear card, the code's own picks first and unchanged.
   for (let i = 0; i < 40; i++) {
-    const code = 'RSN-' + String(20000 + i * 7), x = mk(code, []), y = mk(code, ['purse', 'haggle', 'roll', 'look']);
+    const code = 'RSN-' + String(20000 + i * 7), x = mk(code, []), y = mk(code, ['purse', 'purse2', 'haggle', 'roll', 'roll2', 'look']);
     x.at = y.at = 3;
     const ox = D._offer(x, 'fight'), oy = D._offer(y, 'fight');
     assert.deepEqual(oy.slice(0, 3), ox, code);
@@ -2869,7 +2869,7 @@ test('v1.29.0 Common nodes: Tough, Coin Purse, Haggle, Warm Fire, Guard Up, Seco
   }
   // Up Again: once a run, at 0 health back up with 50% (v1.31.0, was 30%; after the Bone Charm).
   const u = fightAt('RSN-48213', [1], 'rat', 0);
-  M.apply(u, ['tough1', 'tough2', 'tough3', 'fire', 'guard', 'up']);
+  M.apply(u, ['tough1', 'tough2', 'tough3', 'fire', 'guard', 'up', 'up2']);
   u.hp = 1; u.fight.pBlock = 0;
   const ev = D.endTurn(u);
   assert.ok(ev.some((e) => e.k === 'upagain'));
@@ -2882,7 +2882,7 @@ test('v1.29.0 Common nodes: Tough, Coin Purse, Haggle, Warm Fire, Guard Up, Seco
 
 test('v1.29.0 Lucky Roll: 2 more re-rolls a fight (v1.31.0; was 1) on its own dice stream; the code\u2019s re-rolls stay the same', () => {
   // Level 0 (2 re-rolls): the first two match the run with no tree, the 3rd and 4th are the tree's (D.rollT).
-  const code = 'RSN-48213', a = mk(code, []), b = mk(code, ['purse', 'haggle', 'roll']);
+  const code = 'RSN-48213', a = mk(code, []), b = mk(code, ['purse', 'purse2', 'haggle', 'roll', 'roll2']);
   D.enter(a, 0); D.enter(b, 0);
   assert.deepEqual(b.fight.dice, a.fight.dice);
   for (let k = 0; k < 2; k++) assert.deepEqual(D.reroll(b, [0, 1]), D.reroll(a, [0, 1]));
@@ -2896,7 +2896,7 @@ test('v1.29.0 Lucky Roll: 2 more re-rolls a fight (v1.31.0; was 1) on its own di
   D.endTurn(a); D.endTurn(b);
   if (a.fight && b.fight) assert.deepEqual(b.fight.dice.map((x) => x.v), a.fight.dice.map((x) => x.v));
   // Level 5 (no re-rolls): the tree's two work.
-  const c = mk('R5SN-48213', ['purse', 'haggle', 'roll']);
+  const c = mk('R5SN-48213', ['purse', 'purse2', 'haggle', 'roll', 'roll2']);
   D.enter(c, 0);
   assert.equal(c.fight.rrLeft, 0);
   assert.equal(D.canReroll(c), true);
@@ -3088,7 +3088,7 @@ test('v1.29.0 stats: a recorded run keeps its Pips and the threats used; export 
 
 test('v1.29.0 Guardian nodes: Grudge 1 at the start (v1.31.0; was 2), Grudge max 12 (Old Scar 17), Thorns drop every 2nd turn, shield starts +, Old Scar more often', () => {
   const k = D.cls('guardian');
-  const own = ['g-start', 'g-max', 'g-thorns', 'honed', 'g-art'];
+  const own = ['g-start', 'g-max', 'g-max2', 'g-thorns', 'honed', 'g-art'];
   assert.deepEqual(M.perks(own, 'guardian'), { grudgeStart: 1, grudgeMax: 2, thornsSlow: 1, wup: 1, art: 1 });
   const s = mk('RGT-48213', own);
   assert.equal(D.card(s.gear[0], s).name, 'Tower Shield');   // v1.33.0: Honed starts it plain
@@ -3663,7 +3663,7 @@ test('v1.33.0 split cards: the die picks the line', () => {
   assert.equal(D.splitLine('horn', 4), 0); assert.equal(D.splitLine('horn', 3), 1); assert.equal(D.splitLine('forkaxe', 3), 0); assert.equal(D.splitLine('forkaxe', 2), 1);
 });
 test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
-  assert.ok(M.PACTS.length >= 8 && M.PACTS.length <= 13);   // foe dice round 2: + Sentry Oath
+  assert.ok(M.PACTS.length >= 8 && M.PACTS.length <= 14);   // foe dice round 2: + Sentry Oath; v1.85.0 + Packrat
   assert.ok(M.PACTS.filter((p) => !p.cls && !p.weapons).length >= 5, 'most fit every class');
   M.PACTS.forEach((p) => { assert.ok(p.up && p.down && p.cost === M.PACT_COST, p.id); });
   const sc = M.node('p-small');
@@ -3673,7 +3673,7 @@ test('v1.33.0 pacts: shape, fit, 2 at most, respec, and each rule', () => {
   M.ACH.forEach((a) => { st.ach[a.id] = a.need; });   // v1.38.0: each pact opens with its challenge
   assert.ok(M.buy(st, lv, 'p-glass')); assert.ok(M.buy(st, lv, 'p-chain'));
   assert.ok(/2 pacts/.test(M.cantBuy(st, lv, 'p-heavy')));
-  assert.equal(M.respec(st, 'pact'), 60); assert.equal(M.pactsHeld(st).length, 0);
+  assert.equal(M.respec(st, 'pact'), 42); assert.equal(M.pactsHeld(st).length, 0);   // v1.85.0: 70% of 60
   const g = M.apply(D.newRun('RGS-48213'), ['p-small']); assert.ok(!g.pact); assert.deepEqual(g.ds, [6, 6, 6, 6]);
   const sm = M.apply(D.newRun('RSN-48213'), ['p-small']); assert.deepEqual(sm.ds, [4, 4, 6, 6, 6]);
   const pf = (code, own) => { const s = M.apply(D.newRun(code), own); D.enter(s, 0); Object.assign(s.fight, { hp: 99, max: 99, block: 0, guard: 0, traits: [] }); return s; };
@@ -3903,8 +3903,8 @@ test('v1.35.0 camp sleep: 40% of max health (level 2+: 20%), Warm Fire +3, Camp 
   assert.equal(sleep(code.replace('R', 'R1')), 12);
   assert.equal(sleep(code.replace('R', 'R2')), 6);
   assert.equal(sleep(code, (s) => s.arts.push('campkit')), 12 + 6);
-  assert.equal(sleep(code, (s) => M.apply(s, ['tough1', 'fire'])), Math.ceil((30) * 0.4) + 3);
-  assert.equal(M.node('fire').fx.camp, 3); assert.equal(D.ARTS.campkit.text, 'Sleeping at a camp heals 6 more.');
+  assert.equal(sleep(code, (s) => M.apply(s, ['tough1', 'fire', 'fire2'])), Math.ceil((30) * 0.4) + 3);
+  assert.equal(M.node('fire').fx.camp + M.node('fire2').fx.camp, 3); assert.equal(D.ARTS.campkit.text, 'Sleeping at a camp heals 6 more.');
 });
 test('v1.35.0 old save: a Herbs card becomes the potion (Herbs+ if +); in a fight it waits for the win', () => {
   const s = D.newRun('R-48213'); delete s.herbs; delete s.herbUp;
@@ -3935,7 +3935,7 @@ test('v1.35.0 other heals cut: Siphon 1 (+2), Fang 1 (+2), Field Kit half, Wolf 
   const ml = D.newRun('R-48213'); ml.phase = 'reward'; ml.offer = [{ t: 'meal' }]; ml.hp = 5; D.take(ml, 0); assert.equal(ml.hp, 13);
   assert.equal(D.offerText({ t: 'meal' }).text, 'Heal 8.');
   ['w-wind', 'a-wind', 'm-wind', 'g-wind'].forEach((id) => assert.equal(M.node(id).fx.winHeal, 1));
-  assert.equal(M.node('up').fx.wind, 0.4);
+  assert.equal(M.node('up').fx.wind + M.node('up2').fx.wind, 0.4);
 });
 
 // ---- v1.37.0 (issues #5 and #7) ----
@@ -4260,7 +4260,7 @@ test('v1.39.0 Dual Swords (#10): no Heavy Hilt; Dual Swords+ blocks 1 on a 1-3; 
   D.place(s, 0, 0); assert.equal(s.fight.pBlock, 2, 'v1.56.0 Dual Swords+ (an old +: Low Guard) 1-3: block 2');
   s = fightAt('RDN-48213', [4]); s.gear[0] = { id: 'dual', up: true }; D.place(s, 0, 0); assert.equal(s.fight.pBlock, 0, 'a 4: none');
   const n = (x) => M.NODES.find((k) => k.id === 'dual-' + x);
-  assert.equal(n('b1').name, 'Blade Fence'); assert.equal(n('b1').tier, 1); assert.equal(n('b1').cost, M.WT_COST[0]);
+  assert.equal(n('b1').name, 'Blade Fence'); assert.equal(n('b1').tier, 1); assert.equal(n('b1').cost, M.WT_COST4[0]);   // v1.85.0: a branch of 4 boxes
   assert.equal(n('bx').name, 'Cross Guard');
   const t = (own, v, up) => {
     const r = plain(M.apply(D.newRun('RDN-48213'), own)); D.enter(r, 0);
@@ -4754,7 +4754,7 @@ test('v1.43.0 Knotted Arrow: the first bow shot each turn also gives the foe Wea
 test('v1.43.0 Kept Ward: each fight starts with Aura 4, with Aura Start, under the cap (Still Mind 18)', () => {
   const s = plain(D.newRun('RMO-48213')); s.wmod = ['kept']; D.enter(s, 0);
   assert.equal(s.fight.aura, D.KEPT_AURA);
-  const t = M.apply(plain(D.newRun('RMO-48213')), ['m-as']); t.wmod = ['kept']; D.enter(t, 0);
+  const t = M.apply(plain(D.newRun('RMO-48213')), ['m-as', 'm-as2']); t.wmod = ['kept']; D.enter(t, 0);
   assert.equal(t.fight.aura, 7, 'Aura Start 3 + 4');
   const was = D.WMODS.kept.aura;
   try {
@@ -5453,7 +5453,7 @@ test('v1.47.0 events: the next battle starts with what the event left (block hol
 // ---- v1.65.1: start + resign paid 1 Pip (the Coin Purse's 20 start gold counted as gold left) ----
 test('v1.65.1 start + resign pays 0 Pips: every class, with and without the Coin Purse', () => {
   for (const code of ['R3SN-48213', 'R3ASN-48213', 'R3MO-48213', 'R3GT-48213', 'R3HB-48213', 'R5SN-48213']) {
-    for (const own of [[], ['purse'], ['purse', 'tough1']]) {
+    for (const own of [[], ['purse', 'purse2'], ['purse', 'purse2', 'tough1']]) {
       const s = mk(code, own, null);
       assert.equal(s.gold, own.includes('purse') ? 20 : 0, code + ' start gold');
       assert.ok(D.resign(s), code);
@@ -5566,32 +5566,32 @@ test('v1.71.0 Fire Sword cards: notches, the Fire Sword paths untouched, icons, 
 });
 
 // v1.74.0 Honed: one Common box (was a 10-Pip box in each class tree), 40 Pips, behind Guard Up.
-test('v1.74.0 Honed: a Common box, 40 Pips, wup, needs Guard Up (never the first buy)', () => {
+test('v1.74.0 Honed: a Common box, 50 Pips (v1.85.0), wup, needs Guard Up (never the first buy)', () => {
   const n = M.node('honed');
-  assert.deepStrictEqual([n.tree, n.cost, n.fx, n.req], ['common', 40, { wup: 1 }, ['guard']]);
+  assert.deepStrictEqual([n.tree, n.cost, n.fx, n.req], ['common', 50, { wup: 1 }, ['guard']]);
   const lv = { won: 0 }, st = Object.assign(M.blank(), { pips: 999 });
-  assert.equal(M.cantBuy(st, lv, 'honed'), 'Get Guard Up first.');
+  assert.equal(M.cantBuy(st, lv, 'honed'), 'Get Guard Up I first.');
   assert.ok(M.NODES.filter((x) => x.fx && x.fx.wup).map((x) => x.id).join() === 'honed', 'only Honed starts the weapon plain');
-  ['tough1', 'fire', 'guard'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
+  ['tough1', 'fire', 'fire2', 'guard'].forEach((id) => assert.ok(M.buy(st, lv, id), id));
   assert.equal(M.cantBuy(st, lv, 'honed'), '');
-  // Every class tree keeps 12 boxes and its cost; the new boxes sit where the old ones were.
-  D.CLASSES.forEach((k) => assert.equal(M.treeNodes(k.id).length, k.id === 'guardian' ? 13 : 12, k.id));   // foe dice round 2: + the Guardian's Sentry Die
-  [['w-stew', 'w-torch', { camp: 2 }], ['a-string', 'a-aim', { rr: 1 }], ['m-glow', 'm-aura', { auraStart: 1 }], ['g-foot', 'g-thorns', { block: 1 }], ['d-moss', 'd-twig', { camp: 2 }], ['k-tip', 'k-high', { gold: 10 }]].forEach(([id, req, fx]) => {
-    const x = M.node(id); assert.deepStrictEqual([x.cost, x.req, x.fx, x.tier], [10, [req], fx, 1], id);
+  // v1.85.0: class trees of 16-18 boxes (tests/logic-dicetree2.test.js); the v1.74.0 boxes keep their effect.
+  D.CLASSES.forEach((k) => assert.ok(M.treeNodes(k.id).length >= 16 && M.treeNodes(k.id).length <= 20, k.id));
+  [['w-stew', { camp: 1 }], ['a-string', { rr: 1 }], ['m-glow', { auraStart: 1 }], ['g-foot', { block: 1 }], ['d-moss', { camp: 1 }], ['k-tip', { gold: 5 }]].forEach(([id, fx]) => {
+    const x = M.node(id); assert.deepStrictEqual([x.fx, x.tier], [fx, 1], id);
   });
   // A run with Honed: every class's weapon starts plain; without it, at -.
   ['RSN-48213', 'RASN-48213', 'RMO-48213', 'RGT-48213', 'RHB-48213', 'RK-48213'].forEach((c) => {
     assert.ok(D.newRun(c).gear[0].dn, c + ' starts at -');
     assert.ok(!M.apply(D.newRun(c), ['honed']).gear[0].dn, c + ' Honed: plain');
   });
-  const t = M.apply(D.newRun('RK-48213'), ['k-tip']); assert.equal(t.gold, D.newRun('RK-48213').gold + 10);
+  const t = M.apply(D.newRun('RK-48213'), ['k-tip', 'k-tip2']); assert.equal(t.gold, D.newRun('RK-48213').gold + 10);
 });
 test('v1.74.0 Honed: a save that owned old class boxes gets their Pips back, once', () => {
   const raw = { pips: 3, earned: 50, own: ['w-torch', 'w-wup', 'a-aim', 'a-wup', 'k-wup', 'k-wup', 'tough1'] };
   const st = M.clean(JSON.parse(JSON.stringify(raw)));
   assert.equal(st.pips, 33);
   assert.equal(st.wupBack, 30);
-  assert.deepStrictEqual(st.own, ['w-torch', 'a-aim', 'tough1']);
+  assert.deepStrictEqual(st.own, ['w-torch', 'a-aim', 'tough1', 'tough2']);   // v1.85.0: Tough I was +2: Tough II free
   assert.ok(st.earned >= st.pips);
   // Saved and read again: no second refund.
   const again = M.clean(JSON.parse(JSON.stringify(st)));
@@ -5601,8 +5601,8 @@ test('v1.74.0 Honed: a save that owned old class boxes gets their Pips back, onc
 test('v1.74.0 Your perks: Common + the class + that weapon + pacts that fit, with the totals', () => {
   const own = ['tough1', 'tough2', 'guard', 'honed', 'w-hp', 'w-torch', 'a-aim', 'fire-a1', 'long-a1', 'dual-a1', 'p-glass', 'p-oath', 'oak-a1'];
   const L = M.perkList(own, 'warrior', 'fire');
-  assert.deepStrictEqual(L.groups.map((g) => g.tree + ':' + g.boxes.map((n) => n.id).join(',')), ['common:tough1,tough2,guard,honed', 'warrior:w-torch,w-hp', 'fire:fire-a1', 'pact:p-glass']);
-  assert.deepStrictEqual(L.sums, [['Max health', -6], ['Block on turn 1', 3]]);
+  assert.deepStrictEqual(L.groups.map((g) => g.tree + ':' + g.boxes.map((n) => n.id).join(',')), ['common:tough1,tough2,guard,honed', 'warrior:w-hp,w-torch', 'fire:fire-a1', 'pact:p-glass']);
+  assert.deepStrictEqual(L.sums, [['Max health', -9], ['Block on turn 1', 1]]);   // v1.85.0: Tough I + II +2, Thick Skin I +1, Guard Up I 1
   const A = M.perkList(own, 'archer', 'short');
   assert.deepStrictEqual(A.groups.map((g) => g.tree), ['common', 'archer', 'pact']);
   const G = M.perkList(own, 'guardian', 'tower');

@@ -67,6 +67,7 @@
     var st = metaRead(), lv = lvRead();
     Mt.apply(s, Mt.treeOpen(lv) ? st.own : [], Mt.threatsOpen(lv) ? st.threats : null);
     s.perkOwn = Mt.treeOpen(lv) ? st.own.slice() : [];   // v1.74.0 Your perks: the boxes this run started with
+    if (Mt.carry(st, s)) metaWrite(st);   // v1.85.0 the Pip shop's items go on the belt (not the tutorial or Zen)
   }
   // 'R5S-48213 \u00b7 L5+4': the code and the threat points, so the run can be played the same way again.
   function codeLabel(s) { var t = Mt.threatLabel(s); return s.code + (t ? ' \u00b7 ' + t : ''); }
@@ -255,7 +256,7 @@
     dd.classList.toggle('fighting', id === 'fight');
     dd.classList.toggle('over', id === 'over');
     $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift' || id === 'event');
-    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree' && id !== 'lib');   // v1.35.0: the Hero tree from the cover with a paused run
+    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree' && id !== 'shop' && id !== 'lib');   // v1.35.0: the Hero tree from the cover with a paused run
     dd.classList.toggle('paused', paused);
     $('pause-ov').hidden = !paused;
     if (paused) {
@@ -395,6 +396,7 @@
     $('daily-code').textContent = today;
     var mst = metaRead(), mopen = Mt.treeOpen(lvRead());
     $('tree-sub').textContent = mst.pips + ' Pips' + (mopen ? '' : ' \u00b7 win a run to open');
+    $('shop-sub').textContent = !mopen ? 'win a run to open' : Mt.kitN(mst) ? kitWords(mst) : 'one-run items \u00b7 ' + mst.pips + ' Pips';
     var c = $('continue');
     c.hidden = !live();
     if (live()) $('continue-sub').textContent = S.code + ' \u00b7 floor ' + S.floor;
@@ -638,6 +640,7 @@
   function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
   // v1.35.0 the Herbs potion: uses left this floor. tap: a button (map and fight), else a plain chip (pick screen).
   function herbChip(s, tap) {
+    if (D.pperk(s, 'noHerb')) return '';   // v1.85.0 Packrat: no Herbs this run
     var n = D.herbLeft(s), lbl = 'Herbs: ' + n + ' of ' + D.herbMax(s) + ' left this floor. A use heals ' + D.herbHeal(s) + '.';
     if (!tap) return '<span class="chip herb" aria-label="' + lbl + '">' + ic('leaf') + n + '/' + D.herbMax(s) + '</span>';
     return '<button type="button" class="chip herb' + (D.cantHerb(s) ? ' off' : '') + '" data-herb="1" aria-label="' + lbl + (D.cantHerb(s) ? ' ' + D.cantHerb(s) : ' Tap to use.') + '">' + ic('leaf') + '<b>' + n + '</b></button>';
@@ -654,15 +657,20 @@
   }
   // v1.77.0 belt items (D.BELT: Shift Step, Sudden Grove): a button each on the fight's belt, after Herbs, then the
   // empty slots (2 at 390, 1 at 360 and under, by CSS). Tap: use it now, once a fight (no die).
+  // v1.85.0 shop items (D.SHOP) ride on the belt too: a count tag (x2), each tap uses one up.
+  function itemIcon(id) { return D.isShop(id) ? D.SHOP[id].icon : D.CARDS[id].icon; }
+  function beltName(s, b) { return b.shop ? D.SHOP[b.id].name : D.card(b, s).name; }   // a belt card's name keeps its +
+  function itemText(s, b) { return b.shop ? D.SHOP[b.id].text.replace(/\.$/, '') : D.cardText(b, null, s); }
   function itemLabel(s, b) {
+    if (b.shop) { var w = D.cantItem(s, b.id); return D.SHOP[b.id].name + ', shop item, ' + b.n + ' left this run: ' + itemText(s, b) + '.' + (w ? ' ' + w : ' Tap to use one.'); }
     var cd = D.card(b, s), why = D.cantItem(s, b.id), f = s.fight, now = '';
     if (!why && b.id === 'shiftstep') now = D.restLeft(f) ? ' Now: ends the rest, the Grove opens.' : ' Now: Grove +' + (4 + cd.add) + '.';
     return cd.name + ', belt item, once a fight: ' + D.cardText(b, null, s) + '.' + (why ? ' ' + why : now + ' Tap to use.');
   }
   function itemChip(s, b) {
-    var f = s.fight, used = !!(f && f.bu && f.bu[b.id]), off = !!D.cantItem(s, b.id);
-    return '<button type="button" class="chip bitem' + (used ? ' used' : off ? ' off' : '') + '" data-item="' + b.id + '" title="' + esc(D.card(b, s).name) + '" aria-label="' + esc(itemLabel(s, b)) + '">' +
-      ic(D.CARDS[b.id].icon, 'druid') + '<i class="usetag" aria-hidden="true">' + (used ? 'used' : b.up ? '+' : '1\u00d7') + '</i></button>';
+    var f = s.fight, used = !b.shop && !!(f && f.bu && f.bu[b.id]), off = !!D.cantItem(s, b.id);
+    return '<button type="button" class="chip bitem' + (b.shop ? ' shop' : '') + (used ? ' used' : off ? ' off' : '') + '" data-item="' + b.id + '" title="' + esc(beltName(s, b)) + '" aria-label="' + esc(itemLabel(s, b)) + '">' +
+      ic(itemIcon(b.id), b.shop ? '' : 'druid') + '<i class="usetag" aria-hidden="true">' + (b.shop ? '\u00d7' + b.n : used ? 'used' : b.up ? '+' : '1\u00d7') + '</i></button>';
   }
   function beltRefresh(s) {
     var kb = $('me-kbelt'), ae = document.activeElement, k = ae && kb.contains(ae) ? (ae.dataset.item ? '[data-item="' + ae.dataset.item + '"]' : '[data-herb]') : '';
@@ -675,7 +683,7 @@
     var s = cur(); if (!s || T || s.phase !== 'fight') return;
     var el = document.querySelector('#me-kbelt [data-item="' + id + '"]');
     if (rr) { say('Finish the re-roll first.'); shake(el); return; }
-    var b0 = pre(s), name = D.card(D.beltOf(s, id), s).name, r = D.useItem(s, id);
+    var b0 = pre(s), name = beltName(s, D.beltOf(s, id)), r = D.useItem(s, id);
     if (!r.ok) { say(r.msg, 'spot'); shake(el); return; }
     var words = [name + '!'], heals = 0;
     r.ev.forEach(function (e) {
@@ -686,8 +694,14 @@
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + '.');
       else if (e.k === 'burn') words.push('Burn +' + e.n + '.');
+      else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
+      else if (e.k === 'dmg') words.push('The foe takes ' + e.n + '.');
+      else if (e.k === 'trap') words.push('The foe is Weak ' + e.n + '.');
+      else if (e.k === 'slate') words.push(e.n ? 'Your statuses are gone.' : 'No statuses to clear.');
       else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
     });
+    if (id === 'soil') words.push('This turn, each attack also burns ' + D.SHOP_N.oil + '.');
+    if (id === 'scharm') words.push(D.SHOP_N.rr + ' more re-rolls this fight.');
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     save();
     renderFight();
@@ -695,7 +709,7 @@
     say(words.join(' '));
   }
   function bag(s, tap) {
-    return herbChip(s, tap) + (s.belt || []).map(function (b) { var cd = D.card(b, s); return '<span class="chip bitem-m" aria-label="' + esc(cd.name + ', belt item: ' + D.cardText(b, null, s) + '. Once a fight.') + '">' + ic(D.CARDS[b.id].icon, 'druid') + esc(cd.name) + '</span>'; }).join('') + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
+    return herbChip(s, tap) + (s.belt || []).map(function (b) { var nm = beltName(s, b); return '<span class="chip bitem-m" aria-label="' + esc(nm + (b.shop ? ', shop item, ' + b.n + ' left: ' : ', belt item: ') + itemText(s, b) + (b.shop ? '.' : '. Once a fight.')) + '">' + ic(itemIcon(b.id), b.shop ? '' : 'druid') + esc(nm) + (b.shop ? ' \u00d7' + b.n : '') + '</span>'; }).join('') + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
       '<span class="chip pencil">' + ic('reroll') + s.rerolls + (s.rerolls === 1 ? ' re-roll' : ' re-rolls') + ' a fight</span>';
   }
   function roomLabel(m, n) {
@@ -2307,6 +2321,36 @@
     });
   }
 
+  // ---- v1.85.0 the Pip shop (user): buy one-run items with Pips; the next run carries them on its belt ----
+  function kitWords(st) { return Object.keys(st.kit || {}).map(function (id) { return D.SHOP[id].name + ' \u00d7' + st.kit[id]; }).join(', '); }
+  function openShop() { T = null; sel = -1; renderShop(); show('shop'); window.scrollTo(0, 0); }
+  function renderShop() {
+    var st = metaRead(), open = Mt.treeOpen(lvRead()), kt = Mt.kitTypes(st), k = st.kit || {};
+    $('sh-pips').textContent = st.pips + ' Pips';
+    $('sh-note').textContent = !open ? 'Win a run (any level) to open the shop. Every run earns Pips, win or lose.'
+      : 'Items for your next run: ' + kt + ' kinds at most' + (kt > Mt.KIT_TYPES ? ' (Packrat)' : '') + ', up to ' + D.SHOP_MAX_N + ' of each. In a fight, tap one on your belt to use it up. What the run does not use is gone at its end.';
+    $('sh-bag').textContent = open ? 'Your bag: ' + (Mt.kitN(st) ? kitWords(st) : 'empty') + ' (' + Mt.kitN(st) + ' of ' + kt + ' kinds)' : '';
+    $('sh-list').innerHTML = open ? D.SHOP_IDS.map(function (id) {
+      var x = D.SHOP[id], n = k[id] || 0, why = Mt.cantShop(st, id);
+      return '<li class="shitem' + (n ? ' have' : '') + '"><span class="shic" aria-hidden="true">' + ic(x.icon) + '</span><div class="shtx"><b>' + esc(x.name) + '</b> <span class="shcost">' + x.cost + ' Pips</span><small>' + esc(brief(x.text)) + '</small></div>' +
+        '<div class="shqty"><button type="button" class="btn shminus" data-back="' + id + '"' + (n ? '' : ' disabled') + ' aria-label="' + esc('Take back one ' + x.name + ' (' + x.cost + ' Pips back)') + '">\u2212</button>' +
+        '<span class="shn" aria-label="' + esc(n + ' in your bag') + '">\u00d7' + n + '</span>' +
+        '<button type="button" class="btn shplus" data-buy="' + id + '"' + (why ? ' aria-disabled="true"' : '') + ' aria-label="' + esc('Buy one ' + x.name + ' for ' + x.cost + ' Pips' + (why ? '. ' + why : '')) + '">+</button></div></li>';
+    }).join('') : '';
+  }
+  function shopTap(e) {
+    var b = e.target.closest('[data-buy],[data-back]'); if (!b) return;
+    var st = metaRead(), id = b.dataset.buy || b.dataset.back, x = D.SHOP[id], ok;
+    if (b.dataset.buy) { var why = Mt.cantShop(st, id); if (why) { toast(why); shake(b); return; } ok = Mt.shopBuy(st, id); }
+    else ok = Mt.shopBack(st, id);
+    if (!ok) return;
+    metaWrite(st);
+    renderShop();
+    $('sh-live').textContent = (b.dataset.buy ? x.name + ' bought. ' : x.name + ' back. ') + st.pips + ' Pips left. ' + x.name + ' \u00d7' + ((st.kit && st.kit[id]) || 0) + '.';
+    var nb = document.querySelector('#sh-list [data-' + (b.dataset.buy ? 'buy' : 'back') + '="' + id + '"]');
+    if (nb && !nb.disabled) nb.focus(); else { nb = document.querySelector('#sh-list [data-buy="' + id + '"]'); if (nb) nb.focus(); }
+  }
+
   // ---- hero tree (v1.29.0) ----
   // v1.32.0: a class tab has a subtab row: its class tree and its 4 weapon trees (treeSub[class]: 'class' or a weapon id).
   // v1.34.0: the tree is a node map (the approved mock): tap a node for the buy sheet; buy only from the sheet.
@@ -2328,20 +2372,25 @@
   function pactLay(nodes) { var pos = {}; nodes.forEach(function (n, i) { pos[n.id] = [[0.17, 0.5, 0.83][i % 3], Math.floor(i / 3)]; }); return { pos: pos, rows: Math.ceil(nodes.length / 3), lane: 0.3 }; }
   // Layout: x = a share of the field, y = a row (84 px apart); 34 px nodes.
   var TR_RH = 84, TR_ND = 34;
-  // A branch: the root the pick needs, the pick of two, the capstone; other tier 1 boxes go in a side lane at their chain depth.
-  // shortcut: one root for the pick and a side chain of at most 3; a new tree shape needs a layout case.
+  // v1.85.0 a branch: boxes by row (dice-meta.js n.row), 2 a row at most in 2 lanes; a lone box sits in the middle, or in
+  // its lane (n.col 0 / 1) to keep its line straight. Each pick pair gets its 'or' bar.
+  var TR_X = [0.23, 0.77];
   function layBranch(nodes) {
-    var picks = nodes.filter(function (n) { return n.tier === 2; }), cap = nodes.filter(function (n) { return n.tier === 3; })[0];
-    var root = Mt.node(picks[0].req[0]), side = nodes.filter(function (n) { return n.tier === 1 && n !== root; });
-    var three = side.length > 0, pos = {};
-    var X = three ? { a: 0.13, b: 0.52, mid: 0.325, side: 0.87 } : { a: 0.23, b: 0.77, mid: 0.5 };
-    pos[root.id] = [X.mid, 0]; pos[picks[0].id] = [X.a, 1]; pos[picks[1].id] = [X.b, 1]; pos[cap.id] = [X.mid, 2];
-    var depth = function (n) { return n === root || !n.req.length ? 0 : 1 + depth(Mt.node(n.req[0])); };
-    side.forEach(function (n) { pos[n.id] = [X.side, depth(n)]; });
-    return { pos: pos, rows: 3, narrow: three, lane: three ? 0.3 : 0.44, pick: [picks[0].id, picks[1].id], cap: cap.id };
+    var pos = {}, rows = 0, picks = {}, cap = null;
+    nodes.forEach(function (n) {
+      var same = nodes.filter(function (x) { return x.row === n.row; }), k = same.indexOf(n);
+      pos[n.id] = [same.length > 1 ? TR_X[k] : n.col != null ? TR_X[n.col] : 0.5, n.row];
+      rows = Math.max(rows, n.row + 1);
+      if (n.pick) (picks[n.pick] = picks[n.pick] || []).push(n.id);
+      if (n.tier === 3) cap = n.id;
+    });
+    return { pos: pos, rows: rows, lane: 0.44, picks: Object.keys(picks).map(function (k) { return picks[k]; }), cap: cap };
   }
-  // The Common tree (no branches): hand-placed, 3 lanes, 4 rows. shortcut: a new Common node needs a spot here.
-  var TR_COMMON = { tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], fire: [0.5, 1], guard: [0.5, 2], up: [0.17, 3], honed: [0.5, 3], purse: [0.83, 0], haggle: [0.83, 1], roll: [0.83, 2], look: [0.83, 3], knife: [0.5, 0], trail: [0.5, 4], clean: [0.83, 4] };   // v1.63.0 Trail Luck: a 5th row; v1.74.0 Honed under Guard Up (Up Again moved left)
+  // The Common tree (no branches): hand-placed, 3 lanes, 8 rows. shortcut: a new Common node needs a spot here.
+  var TR_COMMON = { trail: [0.5, 0], tough1: [0.17, 0], tough2: [0.17, 1], tough3: [0.17, 2], tough4: [0.17, 3], up: [0.17, 4], up2: [0.17, 5],
+    fire: [0.5, 1], fire2: [0.5, 2], guard: [0.5, 3], guard2: [0.5, 4], honed: [0.5, 5],
+    purse: [0.83, 0], purse2: [0.83, 1], haggle: [0.83, 2], roll: [0.83, 3], roll2: [0.83, 4], look: [0.83, 5],
+    clean: [0.17, 6], clean2: [0.17, 7], knife: [0.5, 6], clean3: [0.5, 7] };
   function treeField(st, lv, nodes, L) {
     var h = (L.rows - 1) * TR_RH + TR_ND + 34, lines = '', html = '';
     var stOf = {};
@@ -2354,11 +2403,11 @@
         lines += '<line class="' + (on ? 'on' : off ? 'off' : '') + '" x1="' + q[0] * 100 + '%" y1="' + (q[1] * TR_RH + TR_ND / 2) + '" x2="' + p[0] * 100 + '%" y2="' + (p[1] * TR_RH + TR_ND / 2) + '"/>';
       });
     });
-    if (L.pick) {
-      var a = L.pos[L.pick[0]], b = L.pos[L.pick[1]], y = a[1] * TR_RH + TR_ND / 2;
+    (L.picks || []).forEach(function (pk) {
+      var a = L.pos[pk[0]], b = L.pos[pk[1]], y = a[1] * TR_RH + TR_ND / 2;
       lines += '<line class="orbar" x1="' + a[0] * 100 + '%" y1="' + y + '" x2="' + b[0] * 100 + '%" y2="' + y + '"/>';
       html += '<span class="tor" style="left:' + (a[0] + b[0]) * 50 + '%;top:' + y + 'px" aria-hidden="true">or</span>';
-    }
+    });
     nodes.forEach(function (n) {
       var p = L.pos[n.id], s = stOf[n.id], tk = s === 'taken' ? Mt.takenBy(st, n.id) : null;
       var say = n.name + '. ' + (s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
@@ -2381,7 +2430,7 @@
       : wtree && !Mt.tabOpen(st, lv, tree) ? 'Use the ' + D.weapon(tree).name + ' in a run to open its tree.'
       : wtree ? D.weapon(tree).name + ' runs only. Tap a box to see it.'
       : tree === 'pact' ? 'Pacts: strong, each with a downside. Do its challenge to open it, then buy it. Hold ' + Mt.PACT_MAX + ' at most.'
-      : 'Tap a box to see it. Every new run gets what you own. Respec is free.';
+      : 'Tap a box to see it. Every new run gets what you own. A respec gives back ' + Math.round(Mt.REFUND * 100) + '% of the Pips.';
     // v1.58.0 (option C, 5 classes): 3 tabs (Common, Classes, Pacts); under Classes a row of the classes (class colour
     // bar), then Class + its weapon trees. The class tabs keep their ids (data-tab), only their row is new.
     var clsIds = D.CLASSES.map(function (k) { return k.id; }), inCls = clsIds.indexOf(treeTab) >= 0;
@@ -2409,7 +2458,7 @@
       html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">Pacts <small>held ' + held + '/' + Mt.PACT_MAX + '</small></h3>' + treeField(st, lv, nodes, pactLay(nodes)) + '</div></div>';
     } else if (!nodes.some(function (n) { return n.br; })) {
       var c = treeCount(st, lv, [tree]);
-      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">' + esc(treeName(tree)) + ' <small>' + c.o + '/' + c.all + '</small></h3>' + treeField(st, lv, nodes, { pos: TR_COMMON, rows: 5, lane: 0.3 }) + '</div></div>';
+      html = '<div class="tmap one"><div class="trbr"><h3 class="trbr-h">' + esc(treeName(tree)) + ' <small>' + c.o + '/' + c.all + '</small></h3>' + treeField(st, lv, nodes, { pos: TR_COMMON, rows: 8, lane: 0.3 }) + '</div></div>';
     } else {
       html = '<div class="tmap">' + ['A', 'B'].map(function (br) {
         var bn = nodes.filter(function (n) { return n.br === br; }), o = bn.filter(function (n) { return Mt.owns(st, n.id); }).length;
@@ -2420,11 +2469,12 @@
     // v1.33.0: on the Pacts tab the button drops the pacts only. v1.69.0: Respec takes back the tab you are on only
     // (Common, a class, one weapon tree); Reset all trees takes back everything. No node needs one in another tree
     // (tests/logic-dice.test.js checks it), so one tab's respec never leaves another tab's box without its root.
-    var pt = tree === 'pact', spent = Mt.spentOn(st, tree), all = Mt.spentOn(st, null);
-    $('tr-respec').disabled = !spent;
-    $('tr-respec').textContent = pt ? (spent ? 'Drop pacts: ' + spent + ' Pips back' : 'No pacts held') : 'Respec ' + respecName(tree) + ': ' + (spent ? spent + ' Pips back' : 'nothing to give back');
+    // v1.85.0: a respec gives back 70% of the Pips paid (Mt.refund, round down); the label says how many.
+    var pt = tree === 'pact', has = tabOwned(st, tree), all = st.own.length > 0, back = Mt.refund(st, tree), backAll = Mt.refund(st, null);
+    $('tr-respec').disabled = !has;
+    $('tr-respec').textContent = pt ? (has ? 'Drop pacts: ' + back + ' Pips back' : 'No pacts held') : 'Respec ' + respecName(tree) + ': ' + (has ? back + ' Pips back' : 'nothing to give back');
     $('tr-reset').disabled = !all;
-    $('tr-reset').textContent = all ? 'Reset all trees: ' + all + ' Pips back' : 'Reset all trees: nothing to give back';
+    $('tr-reset').textContent = all ? 'Reset all trees: ' + backAll + ' Pips back' : 'Reset all trees: nothing to give back';
   }
   // ---- the buy sheet (v1.34.0) ----
   function openTreeSheet(id, from) {
@@ -2481,9 +2531,12 @@
   // The tab a Respec takes back, in its label: 'Common', 'Warrior class', 'Dual Swords'.
   function respecName(t) { return Mt.isWeaponTree(t) || t === 'common' ? treeName(t) : treeName(t) + ' class'; }
   // v1.69.0: tree: the tab you are on (Common, a class, a weapon tree, Pacts); null: Reset all trees.
+  function tabOwned(st, tree) { return st.own.some(function (id) { return !tree || Mt.node(id).tree === tree; }); }
+  // v1.85.0: the ask says what comes back: 70% of what you paid (round down), not all of it.
   function respec(tree) {
-    var pt = tree === 'pact', st = metaRead(), n = Mt.spentOn(st, tree);
-    if (!n || !window.confirm(pt ? 'Drop your pacts? You get ' + n + ' Pips back.' : tree ? 'Take back your ' + respecName(tree) + ' boxes? You get ' + n + ' Pips back. It is free.' : 'Reset all trees, pacts too? You get all ' + n + ' Pips back. It is free.')) return;
+    var pt = tree === 'pact', st = metaRead(), paid = Mt.spentOn(st, tree), n = Mt.refund(st, tree), pc = Math.round(Mt.REFUND * 100);
+    var back = n + ' of the ' + paid + ' Pips you paid back (' + pc + '%).';
+    if (!tabOwned(st, tree) || !window.confirm(pt ? 'Drop your pacts? You get ' + back : tree ? 'Take back your ' + respecName(tree) + ' boxes? You get ' + back : 'Reset all trees, pacts too? You get ' + back)) return;
     Mt.respec(st, tree);
     metaWrite(st);
     renderTree();
@@ -2513,6 +2566,7 @@
             win_druid: o.won && s.cls === 'druid' ? 1 : 0, win_magician: o.won && s.cls === 'magician' ? 1 : 0, win_bear: o.won && s.weapon === 'bear' ? 1 : 0, win_wolf: o.won && s.weapon === 'wolf' ? 1 : 0, win_wyvern: o.won && s.weapon === 'wyvern' ? 1 : 0, win_owl: o.won && s.weapon === 'owl' ? 1 : 0,
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
+            firstwin: s.fwGot ? 1 : 0,   // v1.85.0 the first win with a subclass (Mt.FIRST_WIN Pips)
             pips: s.pipsGot || 0, deep: s.deepWon ? 1 : 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
       }
       if (o.won && !zen) {
@@ -2549,6 +2603,7 @@
     pg.hidden = s.pipsGot == null;
     if (s.pipsGot != null) pg.innerHTML = '<b>+' + s.pipsGot + ' Pips</b> <span class="muted">\u00b7 ' + (s.level === D.ZEN ? 'Zen earns none' : 'you have ' + mst.pips) +
       (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>' +
+      (s.fwGot ? '<span class="pg-gold" id="ov-fw">First win with the ' + esc(D.weapon(s.weapon).name) + ': +' + s.fwGot + ' Pips (once)</span>' : '') +   // v1.85.0
       (s.level !== D.ZEN && Mt.goldWon(s) > 0 ? '<span class="pg-gold" id="ov-gpips">Gold won ' + Mt.goldWon(s) + ' \u2192 ' + Mt.goldPips(s) + (Mt.goldPips(s) === 1 ? ' Pip' : ' Pips') + '</span>' : '');   // v1.39.0; v1.65.1 gold won (not the start gold)
     var dt = s.daily && D.codeDate(s.code);
     $('ov-day').textContent = dt ? D.dayLabel(dt) : '';
@@ -3044,6 +3099,9 @@
   });
   // v1.29.0 hero tree and threats.
   $('treebtn').addEventListener('click', openTree);
+  $('shopbtn').addEventListener('click', openShop);   // v1.85.0
+  $('sh-list').addEventListener('click', shopTap);
+  $('sh-done').addEventListener('click', toCover);
   $('tr-done').addEventListener('click', toCover);
   $('tr-respec').addEventListener('click', function () { respec(shownTree()); });
   $('tr-reset').addEventListener('click', function () { respec(null); });   // v1.69.0
@@ -3188,7 +3246,14 @@
   howtoV133();
   load();
   // v1.74.0: a save that owned an old class 'starts plain' box: write the refund once (Mt.clean added the Pips).
-  (function () { var st = metaRead(), n = st.wupBack; if (!n) return; delete st.wupBack; metaWrite(st); setTimeout(function () { toast('Honed is a Common box now. ' + n + ' Pips back.'); }, 400); })();
+  // v1.85.0: and a save from before the split trees: the new parts of its boxes came free (Mt.clean); say so once. One read
+  // and one write for both (a write makes the save current, so Mt.clean would not see either again).
+  (function () {
+    var st = metaRead(), n = st.wupBack, sp = st.split; if (!n && !sp) return;
+    delete st.wupBack; delete st.split; metaWrite(st);
+    if (n) setTimeout(function () { toast('Honed is a Common box now. ' + n + ' Pips back.'); }, 400);
+    if (sp) setTimeout(function () { toast('The hero trees have smaller steps now. You keep all your power: the new steps of your boxes are free.'); }, n ? 3200 : 300);
+  })();
   // v1.80.0 Library: back-fill what was met from the saved run and the recorded runs (Record stats).
   if (DL) { var nSeen = DL.mark(seenGet(), S) + DL.backfill(seenGet(), REC); if (nSeen) seenPut(); }
   recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit

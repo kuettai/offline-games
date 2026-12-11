@@ -244,7 +244,7 @@ test('foe dice counters: Lancet (+2 once a turn), Clean Hands (1 lower), Catch K
   const a = fight('R3SN-48213', 'rat'), b = fight('R3SN-48213', 'rat', null, null, (r) => M.apply(r, ['clean'], null));
   for (let i = 0; i < 20; i++) { a.at = b.at = i; a.fight.fd = []; b.fight.fd = []; D.addFd(a, a.fight, 'imp', []); D.addFd(b, b.fight, 'imp', []); assert.strictEqual(b.fight.fd[0].v, Math.max(1, a.fight.fd[0].v - 1)); }
   // ... the first curse die of a fight does not come; a clear blocks 3.
-  const c = fight('R3SN-48213', 'rat', null, [6], (r) => M.apply(r, ['clean'], null)); const cev = [];
+  const c = fight('R3SN-48213', 'rat', null, [6], (r) => M.apply(r, ['clean', 'clean2', 'clean3'], null)); const cev = [];   // v1.85.0: Clean Hands, Curse Ward, Clear Guard
   D.addFd(c, c.fight, 'ves', cev); D.addFd(c, c.fight, 'ves', cev);
   assert.deepStrictEqual([cev[0].k, cev[0].by, c.fight.fd.length], ['fdstop', 'clean', 1]);
   const pb = c.fight.pBlock; D.fdHit(c, 0, 0); assert.strictEqual(c.fight.pBlock, pb + 3);

@@ -423,12 +423,12 @@ test('v1.82.0 pacts: Heavy Wager (and its challenge over both zones), Chain Roll
 });
 
 test('v1.70.0 the tree: a 12-box class tab and an 8-box Hands tab; v1.82.0 texts and Smoke Puff', () => {
-  assert.strictEqual(M.treeNodes('magician').length, 12);
-  assert.strictEqual(M.treeNodes('hands').length, 8);
+  assert.strictEqual(M.treeNodes('magician').length, 18);   // v1.85.0 split boxes
+  assert.strictEqual(M.treeNodes('hands').length, 9);
   const s = D.newRun('R3K-48213');
-  M.apply(s, ['k-hp', 'honed', 'k-high', 'hands-a1'], null);
+  M.apply(s, ['k-hp', 'k-hp2', 'honed', 'k-high', 'hands-a1'], null);
   assert.deepStrictEqual([s.maxHp, s.gear[0].dn, s.tree.kHigh, s.wt.oddX], [D.cls('magician').hp + 2, undefined, 1, 1]);
-  const sp = D.newRun('R3K-48213'); M.apply(sp, ['k-hp', 'k-guard'], null); D.enter(sp, D.choices(sp)[0]); D.enter(s, D.choices(s)[0]);
+  const sp = D.newRun('R3K-48213'); M.apply(sp, ['k-hp', 'k-guard', 'k-guard2'], null); D.enter(sp, D.choices(sp)[0]); D.enter(s, D.choices(s)[0]);
   assert.strictEqual(D.handEval(sp, [8, 8, 3, 5, 1], false, 0).blk - D.handEval(s, [8, 8, 3, 5, 1], false, 0).blk, 2);
   assert.match(M.NODES.find((n) => n.id === 'k-warm').text, /first turn/);
   assert.match(M.NODES.find((n) => n.id === 'k-cap').text, /Zone B/);

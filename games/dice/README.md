@@ -448,7 +448,21 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (2, 2 pts), eblock 3, boss +20% a rank (2, 2 pts), camp -25%, gold -25%, weak 1 (2 pts), v1.31.0 guard +1 a rank (2),
   trait +1 on every foe (2 pts), v1.41.0 crown (Bitter Crown: a boss's statuses get past your charms, 1 pt); 21 points in all; shown as
   L5+N next to the code (`M.threatLabel`) and in the share title. No nodes and no threats: `s.tree` / `s.thr` null and the
-  run plays as before (tests pin it). Respec is free (`M.respec`).
+  run plays as before (tests pin it). Respec gives back `M.REFUND` (70%, v1.85.0; was free) of `st.paid` (`M.respec`, `M.refund`).
+- **v1.85.0 split trees, shop, first win** (design offline-apps-design/research-tree, user answers 2026-12-11): every box is one
+  small step (`row` in its branch, costs rise by `M.ROW_COST` [5, 10, 15, 20, 25, 30]; Common 22 boxes, 575 Pips; a class 16-20
+  boxes; weapon branches with a number that splits get a 2nd tier 1 box: `M.WT_COST` [15, 25, 40, 65], else `M.WT_COST4`
+  [25, 40, 65]). The full tree (first side of each pick, needs met: tools/dice-sim.js `TREES.full`) gives the v1.84.0 numbers;
+  only the new class picks (camp +1 or 10 gold; the Magician camp +1 or a re-roll) add a little (tests/logic-dicetree2.test.js).
+  Simmer I is a quarter of Fury, Simmer II half (`furyKeep` 1 / 2). Old saves (`st.tv` < `M.TV`): `M.SPLIT` gives the new
+  parts free, `st.paid` = the old cost (`M.V1_COST`, `M.V1_WT`), so a reset never pays more than was spent. The screen lays a
+  branch by row in 2 lanes (`layBranch`), Common by `TR_COMMON` (3 lanes, 8 rows). Pips: `M.THREAT_PCT` 6 (was 10).
+  `M.FIRST_WIN` 50: the first won run with each weapon id (`st.fw`, `M.firstWin` in `M.earn`, `s.fwGot`; run over line, Stats
+  'firstwin'). Pip shop: `D.SHOP` (7 items, `D.SHOP_N`), `st.kit` { id: units }, `M.KIT_TYPES` 2 (Packrat 3), `D.SHOP_MAX_N` 2;
+  `M.shopBuy` / `M.shopBack` / `M.cantShop`; `M.carry` puts the kit on the new run's belt ({ id, n, shop }; not the
+  tutorial or Zen); `D.useItem` spends a unit. Ember Oil: `f.oil`, `oilBurn` (attack cards, spells and hands that hit).
+  Packrat (`p-pack`, fx pack, noHerb): `D.herbMax` 0, a Herbs reward is +5 max health, no Spare Pouch gift, Blue Toadstools
+  'Pick them' greyed; its challenge: win L2+ as the Mage using 3 shop items (`s.ach.items`). Pacing: tools/dice-journey.js.
 - **Hero tree screen** (v1.34.0, dice-ui.js `renderTree` / `openTreeSheet`): a node map from the approved mock: branches side
   by side (`layBranch`: root, the pick of two with an `or` mark, a rounded-square capstone, extra tier-1 boxes in a side lane;
   Common hand-placed in `TR_COMMON`), 4 states (owned / can / locked / taken, from `M.owns`, `M.takenBy`, `M.cantBuy`), a key,

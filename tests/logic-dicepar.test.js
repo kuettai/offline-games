@@ -28,7 +28,10 @@ test('dice-sim trees: full owns one box of each pick pair (a tree a player can b
     st.own.push(id);
   });
   pairs.forEach((p) => assert.strictEqual(TREES.full.filter((id) => M.node(id).pick === p).length, 1, p));
-  const legal = M.NODES.filter((n) => n.tree !== 'pact' && !n.pick).length + pairs.size;
+  // v1.85.0: less the split parts that need the 2nd box of a pair (Long Fuse, Long Snare, Spite Wall II, Smoke Puff II).
+  const under2 = M.NODES.filter((n) => n.tree !== 'pact' && !n.pick && n.req.some((r) => M.node(r).pick && M.NODES.find((m) => m.pick === M.node(r).pick) !== M.node(r))).map((n) => n.id);
+  assert.deepStrictEqual(under2.sort(), ['a-snare', 'g-sw2', 'k-guard2', 'w-lf']);
+  const legal = M.NODES.filter((n) => n.tree !== 'pact' && !n.pick).length + pairs.size - under2.length;
   assert.strictEqual(TREES.full.length, legal);
   assert.strictEqual(TREES.fullx.length, M.NODES.filter((n) => n.tree !== 'pact').length);
   // every box's requirement is met inside the tree (req all, any one)

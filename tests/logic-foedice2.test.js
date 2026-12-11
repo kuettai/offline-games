@@ -190,7 +190,7 @@ test('secret floor 4: L5 with any threat; Gold Camp -> Camp -> Drain Maw; +15 Pi
 
 test('Sentry Die: the Guardian tree box; its own d4; foe dice only; re-rolls with your re-rolls; counts for Waste Not only with a foe die', () => {
   const n = M.node('g-sentry');
-  assert.deepStrictEqual([n.tree, n.br, n.tier, n.cost, n.req], ['guardian', 'B', 1, 15, ['g-foot']]);
+  assert.deepStrictEqual([n.tree, n.br, n.tier, n.cost, n.req], ['guardian', 'B', 1, M.ROW_COST[5], ['g-foot']]);
   const mk = (code, own) => { const s = D.newRun(code); M.apply(s, own, null); D.enter(s, D.choices(s)[0]); return s; };
   assert.strictEqual(mk('R3GT-00001', []).fight.sd, null, 'no box: no Sentry Die');
   const s = mk('R3GT-00001', ['g-thorns', 'g-foot', 'g-sentry']);

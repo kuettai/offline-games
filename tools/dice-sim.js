@@ -335,15 +335,18 @@ function flipPick(s, play, val) {
 const ITEM_MIN = 0.5;
 function itemPick(s, play, val) {
   if (!D.useItem || !(s.belt && s.belt.length)) return;
-  const run = (t) => { play(t); return val(t); };
-  for (const b of s.belt) {
+  const run = (t) => { if (t.phase === 'fight') play(t); return val(t); };   // v1.85.0: an item can end the fight (Spark Flask)
+  for (const b of s.belt.slice()) {
     if (s.phase !== 'fight' || D.cantItem(s, b.id)) continue;
+    // v1.85.0 shop items (a unit a use, a run's worth): kept for a boss or an elite, or a fight going badly.
+    if (b.shop && !(D.FOES[s.fight.foe].boss || s.fight.elite || s.hp * 10 < s.maxHp * 4)) continue;
     const base = run(clone(s)), t = clone(s);
     D.useItem(t, b.id);
     if (run(t) - base >= ITEM_MIN) D.useItem(s, b.id);
   }
 }
 function mageTurn(s) {
+  itemPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));   // v1.85.0 shop items
   slyPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
   flipPick(s, (t) => { mageDice(t); if (t.phase === 'fight') mageCast(t); }, (t) => mageValue(t, 0.45));
   mageDice(s);
@@ -530,6 +533,7 @@ function magicianTurn(s) {
     if (!D.handReroll(s)) break;
   }
   if (s.phase === 'fight') kTweak(s);
+  if (s.phase === 'fight') itemPick(s, (t) => kPlay(t), value);   // v1.85.0 shop items
   if (s.phase === 'fight') kPlay(s);
   if (s.phase === 'fight') D.endTurn(s);
 }
@@ -725,6 +729,7 @@ function pickGift(s) {
 function bot(code, meta) {
   const s = D.newRun(code);
   if (meta) M.apply(s, meta.own, meta.thr);
+  if (meta && meta.kit) M.carry({ kit: Object.fromEntries(meta.kit.map((id) => [id, 2])), own: meta.own || [] }, s);   // v1.85.0: shop items (2 of each)
   if (meta && meta.wt) s.wt = Object.assign({}, s.wt, meta.wt);
   if (meta && meta.swap) s.botSwap = true;   // v1.39.0: may swap a weak card out for new gear (dropPick)
   if (meta && meta.glass) s.botGlass = true;  // v1.40.0: skip chest rooms and camp sleep (the Glass Heart challenge)
@@ -775,8 +780,13 @@ function sim(n, from, level, w, meta) { return simDone(simSum(n, from, level, w,
 // v1.84.1 sim trees (hero tree box ids, no pacts). 'full': every box a player can own: of each pick pair (M.takenBy)
 // only the first in M.NODES, as tools/dice-journey.js buys. 'fullx': the old 'full', both boxes of each pair (no player has it).
 // shortcut: the first of a pair, not the better one; sim each pair if a pick ever looks far weaker.
+// v1.85.0: and only boxes whose needs are in it too (a split part under the 2nd box of a pair, as Long Fuse, is left out).
+function ownable(ids) {
+  for (let n0 = -1; n0 !== ids.length;) { n0 = ids.length; ids = ids.filter((id) => { const x = M.node(id); return x.req.every((r) => ids.includes(r)) && (!x.any || x.any.some((r) => ids.includes(r))); }); }
+  return ids;
+}
 const TREES = {
-  full: M.NODES.filter((x) => x.tree !== 'pact' && !(x.pick && M.NODES.find((m) => m.pick === x.pick) !== x)).map((x) => x.id),
+  full: ownable(M.NODES.filter((x) => x.tree !== 'pact' && !(x.pick && M.NODES.find((m) => m.pick === x.pick) !== x)).map((x) => x.id)),
   fullx: M.NODES.filter((x) => x.tree !== 'pact').map((x) => x.id)
 };
 

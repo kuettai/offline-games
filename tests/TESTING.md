@@ -42,7 +42,7 @@ node tools/dice-sim.js 500 0,3,5 S,AS,MO,GT        # one compact table, a row fo
 node tools/dice-sim.js 500 3 SN                    # one row: the JSON as before
 node tools/dice-wsim.js weapons 200 0,3 --jobs 6 > out.jsonl
 node tools/dice-msim.js 200 0,3,5 --jobs 6 > out.jsonl
-node tools/dice-journey.js 4 120 --jobs 4
+node tools/dice-journey.js 2 200 --jobs 2           # v1.85.0 pacing: a regular player, runs to buy the trees
 ```
 
 - The codes of each row are split over `--jobs N` worker threads (default 6; `--jobs 1` runs in one thread). The

@@ -745,6 +745,21 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .tsh-act .btn { min-height: 48px; line-height: 1.2; }
 .tsh-act .btn.primary[disabled] { background: var(--card-2); color: var(--muted); border-color: var(--line); opacity: 1; }
 #tree .row2 { margin-top: 14px; }
+/* v1.85.0 the Pip shop: one row an item (icon, name + cost + text, - x2 +), 44 px buttons; fits 320 */
+.shbag { margin: 6px 0 8px; font: 700 .9rem var(--font); }
+.shlist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.shitem { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.shitem.have { border-color: var(--pencil); }
+.shic svg { width: 28px; height: 28px; color: var(--pencil); }
+.shtx { min-width: 0; }
+.shtx b { font-family: var(--serif); }
+.shcost { font: 400 .75rem var(--mono); color: var(--muted); white-space: nowrap; }
+.shtx small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; margin-top: 2px; }
+.shqty { display: flex; align-items: center; gap: 4px; }
+.shqty .btn { width: 44px; height: 44px; min-width: 0; padding: 0; font: 700 1.2rem var(--font); }
+.shqty .btn[aria-disabled="true"] { opacity: .45; }
+.shn { min-width: 26px; text-align: center; font: 700 .9rem var(--mono); }
+@media (max-width: 360px) { .shitem { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; padding: 6px; } .shic svg { width: 22px; height: 22px; } }
 
 /* v1.29.0 Foe threats (level 5): rows with a minus / plus stepper. */
 .threats { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; background: var(--card); }
@@ -1032,6 +1047,8 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .kit-belt .chip.bitem { position: relative; width: 44px; min-width: 0; padding: 0; height: 44px; margin: 0; border-radius: 10px; background: var(--card); border: 1.5px solid var(--cls-druid, var(--fg)); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 .kit-belt .chip.bitem svg { width: 24px; height: 24px; }
 .kit-belt .chip.bitem.off { opacity: .55; }
+.kit-belt .chip.bitem.shop { border-color: var(--pencil); color: var(--pencil); }   /* v1.85.0 shop items: x2 tag */
+.kit-belt { flex-wrap: wrap; justify-content: flex-end; }
 .kit-belt .chip.bitem.used { opacity: .4; border-style: dashed; color: var(--muted); border-color: var(--line); }
 .bslot { width: 44px; height: 44px; border: 1.5px dashed var(--line); border-radius: 10px; display: grid; place-items: center; color: var(--line); font: 700 1rem var(--font); }
 .alist li small.where { display: block; color: var(--pencil); }

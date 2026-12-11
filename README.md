@@ -95,6 +95,7 @@ tools/rollbrick-levels.js writes the 60 Roll Brick levels (games/rollbrick/rollb
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/dice-msim.js      Pip Climb v1.33.0 balance matrix: every weapon, empty and full tree, levels, pacts (not shipped)
 tools/dice-par.js       Pip Climb sims on worker threads (--jobs N), same numbers as one thread (not shipped)
+tools/dice-journey.js   Pip Climb pacing: a regular-player bot climbs and buys boxes; runs to buy the trees (not shipped)
 tools/dice-stats.js     Pip Climb: prints the Stats tables from exported stats files (not shipped)
 tools/word-shots.js     screenshots of the three word games (not shipped)
 BACKLOG.md              ideas for later
