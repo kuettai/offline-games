@@ -11,7 +11,7 @@
   var main = $('xq'), boardEl = $('board'), panel = $('panel'), pnText = $('pn-text');
   var turnEl = $('turn'), turnTop = $('turn-top'), trayTop = $('tray-top'), trayBot = $('tray-bot');
   var pauseBtn = $('pause'), undoBtn = $('undo'), drawBtn = $('draw'), resignBtn = $('resign'), newBtn = $('new');
-  var rotBtn = $('rotate'), ftfBtn = $('ftf'), viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info');
+  var rotBtn = $('rotate'), ftfBtn = $('ftf'), threatBtn = $('threat'), sayEl = $('say'), wrapEl = boardEl.parentNode, viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info');
   var SIDE = { r: 'Red', b: 'Black' }, LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   var FILES = 'abcdefghi';
   var PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
@@ -20,7 +20,8 @@
   // meta: how this game is played (mode 'two' or 'cpu', level, you = 'r' or 'b').
   var st, meta, sel = -1, paused = false, rec = false, focusView = 85;
   var think = { id: 0, on: false }, worker = null, workerBad = false;
-  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r' };
+  // threat: the soft red glow on pieces that can be taken next move (on until switched off).
+  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r', threat: true };
   var s0 = null;
   try {
     s0 = JSON.parse(localStorage.getItem(SET_KEY));
@@ -29,6 +30,7 @@
       if (s0.mode === 'cpu') set.mode = 'cpu';
       if (LEVEL[s0.level]) set.level = s0.level;
       if (s0.you === 'b') set.you = 'b';
+      if (s0.threat === false) set.threat = false;
     }
   } catch (e) { s0 = null; }
   // Face-to-face is ON until the player saves another choice.
@@ -101,6 +103,7 @@
   function disc(p) {
     var el = document.createElement('span');
     el.className = 'pc ' + X.side(p);
+    el.dataset.p = p;
     el.innerHTML = '<i></i>';
     el.firstChild.textContent = X.GLYPH[p];
     el.setAttribute('aria-hidden', 'true');
@@ -108,12 +111,25 @@
   }
   function pieceName(p) { return SIDE[X.side(p)] + ' ' + X.NAME[p.toLowerCase()]; }
   function where(i) { return FILES[i % 9] + (10 - Math.floor(i / 9)); }
+  // Pieces of the side to move that the other side could take with a legal move now
+  // (the general is left out: that is check). Only what the legal-move check shows, so it
+  // says nothing of the computer's plans. Two players: the side to move; vs computer: you.
+  function threats() {
+    var out = {}, s = st.turn, o = s === 'r' ? 'b' : 'r';
+    if (!set.threat || st.result || paused || (cpu() && s !== meta.you)) return out;
+    for (var j = 0; j < 90; j++) {
+      if (X.side(st.board[j]) !== o) continue;
+      X.legal(st.board, j).forEach(function (t) { if (X.side(st.board[t]) === s && st.board[t].toLowerCase() !== 'k') out[t] = 1; });
+    }
+    return out;
+  }
 
   function render() {
     var fl = flipped(), over = !!st.result, two = !cpu(), ftf = two && set.ftf;
     var tg = sel >= 0 ? X.targets(st, sel) : [];
     var last = st.moves[st.moves.length - 1];
     var chk = !over && X.inCheck(st.board, st.turn) ? st.board.indexOf(st.turn === 'r' ? 'K' : 'k') : -1;
+    var thr = threats();
     main.classList.toggle('ftf', ftf);
     FaceToFace.apply(ftf);
     main.classList.toggle('flipped', fl);
@@ -122,13 +138,18 @@
       var v = view(idx), p = st.board[idx], t = tg.indexOf(idx) >= 0;
       el.style.left = (v % 9) * 100 / 9 + '%';
       el.style.top = Math.floor(v / 9) * 10 + '%';
-      el.textContent = '';
-      if (p) el.appendChild(disc(p));
+      // Keep a disc that is still the same piece, so an effect running on it is not cut off.
+      var had = el.firstChild;
+      if (!had || had.dataset.p !== p) {
+        el.textContent = '';
+        if (p) el.appendChild(disc(p));
+      }
       el.className = 'pt' + (idx === sel ? ' sel' : '') + (t ? ' tgt' + (p ? ' cap' : '') : '') +
-        (last && (idx === last.f || idx === last.t) ? ' last' : '') + (idx === chk ? ' check' : '');
+        (last && (idx === last.f || idx === last.t) ? ' last' : '') + (idx === chk ? ' check' : '') + (thr[idx] ? ' threat' : '') +
+        (el.classList.contains('landing') ? ' landing' : '');
       el.tabIndex = v === focusView ? 0 : -1;
       el.setAttribute('aria-label', (p ? pieceName(p) : 'empty') + ', ' + where(idx) +
-        (idx === sel ? ', selected' : '') + (t ? (p ? ', capture' : ', move here') : ''));
+        (idx === sel ? ', selected' : '') + (t ? (p ? ', capture' : ', move here') : '') + (thr[idx] ? ', under threat' : ''));
     });
     // Each tray holds what the player on that edge has taken.
     var top = fl ? 'r' : 'b';
@@ -155,6 +176,7 @@
     viewRow.hidden = !two;
     rotBtn.setAttribute('aria-pressed', set.rotate ? 'true' : 'false');
     ftfBtn.setAttribute('aria-pressed', set.ftf ? 'true' : 'false');
+    threatBtn.setAttribute('aria-pressed', set.threat ? 'true' : 'false');
     infoEl.textContent = cpu() ? 'Against the computer, ' + LEVEL[meta.level] + '. You are ' + SIDE[meta.you] + '.' : 'Two players.';
     boardEl.dataset.moves = String(st.moves.length);
   }
@@ -204,30 +226,87 @@
     render();
   }
   function play(f, t) {
+    var x = st.board[t];
     var r = X.move(st, f, t);
     sel = -1;
     if (!r) { toast('Not a legal move.'); render(); return; }
     focusView = view(t);
     save();
     render();
-    var banner = effects(t);
+    tell(st.moves[st.moves.length - 1]);
+    var banner = effects(f, t, x);
     if (st.result) finish(banner ? 1300 : 0);
     else if (cpuTurn()) startThink();
   }
-  // Effects only, after the move is made and drawn: a puff on a capture, a pulse on a
-  // checked general, a banner on checkmate.
-  function effects(t) {
+  // Screen-reader words for a capture or a check (the turn line says whose move it is).
+  function tell(m) {
+    var chk = !st.result && X.inCheck(st.board, st.turn), w = '';
+    if (m && m.x) w = pieceName(m.p) + ' takes ' + pieceName(m.x) + ' on ' + where(m.t) + '.';
+    if (st.result && st.result.reason === 'checkmate') w += (w ? ' ' : '') + 'Checkmate.';
+    else if (chk) w += (w ? ' ' : '') + 'Check! ' + SIDE[st.turn] + ' general is in check.';
+    sayEl.textContent = w;
+  }
+  // Effects only, after the move is made and drawn; they never change the game or the
+  // computer's timing. A capture: the taken piece shakes, cracks and fades (a copy drawn over
+  // the point), then the mover slides in and lands. A check: the board shakes and "Check!"
+  // pops up; the general glows (CSS) until the check ends. Checkmate: a banner.
+  // Reduced motion: no shake or slide; the crack shows still and the copy fades.
+  var CAP_MS = 520, LAND_AT = 300, LAND_MS = 220;
+  function effects(f, t, x) {
     var FX = window.FX, m = st.moves[st.moves.length - 1];
-    if (!FX || !m) return;
-    if (m.x) { FX.burst(pts[t], 9, 0.55); FX.pop(pts[t].querySelector('.pc'), 0.08); }
+    if (!FX || !m || !FX.on()) return;
+    var wait = 0;
+    if (m.x && x) { capture(f, t, x); wait = LAND_AT + LAND_MS; FX.burst(pts[t], 9, 0.55); }
     if (st.result && st.result.reason === 'checkmate') {
       FX.vibrate(30);
       return !!FaceToFace.badge(boardEl, 'Checkmate', { place: 'over', ms: 1100 });
     } else if (!st.result && X.inCheck(st.board, st.turn)) {
-      var g = pts[st.board.indexOf(st.turn === 'r' ? 'K' : 'k')];
-      FX.pulse(g && g.querySelector('.pc'), 3);
-      FX.vibrate(15);
+      var n = st.moves.length;
+      later(function () {
+        if (st.moves.length !== n) return;
+        if (!FX.reduced()) { wrapEl.classList.remove('shake'); void wrapEl.offsetWidth; wrapEl.classList.add('shake'); }
+        FaceToFace.badge(boardEl, 'Check! \u5c06\u519b', { place: 'over', ms: 900, cls: 'xq-check' });
+        FX.vibrate(15);
+      }, wait);
     }
+  }
+  function later(fn, ms) { if (ms) setTimeout(fn, ms); else fn(); }
+  function capture(f, t, x) {
+    var FX = window.FX, still = FX.reduced(), pt = pts[t];
+    var g = document.createElement('span');
+    g.className = 'xq-ghost';
+    g.style.left = pt.style.left; g.style.top = pt.style.top;
+    var d = disc(x);
+    d.insertAdjacentHTML('beforeend', '<svg class="crack" viewBox="0 0 20 20" aria-hidden="true">' +
+      '<path pathLength="1" d="M10 1.5 8.6 6.2 11.4 8.4 7.8 11.6 10.6 14.2 9.2 18.5M8.6 6.2 4.4 5.8M11.4 8.4 16.2 7.2M7.8 11.6 3.2 13.4M10.6 14.2 15 15.6"/></svg>');
+    g.appendChild(d);
+    boardEl.appendChild(g);
+    var gone = function () { g.remove(); };
+    var a;
+    if (still) {
+      a = g.animate ? g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }) : null;
+    } else {
+      d.animate([{ transform: 'none' }, { transform: 'translateX(-7%) rotate(-6deg)', offset: 0.1 }, { transform: 'translateX(6%) rotate(5deg)', offset: 0.22 },
+        { transform: 'translateX(-4%) rotate(-3deg)', offset: 0.34 }, { transform: 'translateX(2%)', offset: 0.44 },
+        { transform: 'none', offset: 0.55 }, { transform: 'scale(.92)' }], { duration: CAP_MS, easing: 'ease-out' });
+      d.querySelector('.crack path').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 1, offset: 0.2 }, { strokeDashoffset: 0, offset: 0.5 }, { strokeDashoffset: 0 }],
+        { duration: CAP_MS, fill: 'forwards' });
+      a = g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: CAP_MS, easing: 'ease-in', fill: 'forwards' });
+    }
+    if (a) a.onfinish = gone; else setTimeout(gone, CAP_MS);
+    // The mover waits on its old point, then slides over and lands (reduced motion: fades in).
+    var pc = pt.querySelector('.pc');
+    if (!pc || !pc.animate) return;
+    if (still) { pc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 220, fill: 'backwards' }); return; }
+    var r0 = pts[f].getBoundingClientRect(), r1 = pt.getBoundingClientRect();
+    var dx = r0.left - r1.left, dy = r0.top - r1.top;
+    // Upside-down pieces (face-to-face) only turn their glyph, so the disc moves as drawn.
+    pt.classList.add('landing');
+    var mv = pc.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
+      { transform: 'translate(0, 0) scale(1.08)', offset: 0.75 }, { transform: 'none' }],
+    { duration: LAND_MS, delay: LAND_AT, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' });
+    var down = function () { pt.classList.remove('landing'); };
+    if (mv) { mv.onfinish = down; mv.oncancel = down; } else down();
   }
   // wait: ms before the dialog opens, so the Checkmate banner is seen first (effects only).
   function finish(wait) {
@@ -389,6 +468,7 @@
   $('ov-new').addEventListener('click', function () { ov.classList.remove('show'); openSetup(); });
   $('ov-close').addEventListener('click', function () { ov.classList.remove('show'); newBtn.focus(); });
   rotBtn.addEventListener('click', function () { set.rotate = !set.rotate; if (set.rotate) set.ftf = false; saveSet(); render(); });
+  threatBtn.addEventListener('click', function () { set.threat = !set.threat; saveSet(); render(); });
   ftfBtn.addEventListener('click', function () { set.ftf = !set.ftf; if (set.ftf) set.rotate = false; saveSet(); render(); });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

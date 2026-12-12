@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.90.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.91.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.91.0', date: '2026-12-12', items: [
+      'Chinese Chess: a taken piece shakes, cracks and fades. Then the mover lands.',
+      'Check! The board shakes a little, "Check! 将军" pops up, and the general glows until the check ends.',
+      'Show threats: a soft red glow on your pieces the other side can take next move. On by default; tap Show threats to turn it off.'
+    ] },
     { version: 'v1.90.1', date: '2026-12-11', items: [
       'Bug Path is light only, like Pip Climb.'
     ] },

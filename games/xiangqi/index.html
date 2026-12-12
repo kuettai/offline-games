@@ -47,11 +47,15 @@
       <button id="rotate" class="btn" type="button" aria-pressed="false" title="Turn the board so the player to move sees it from their side">Rotate each turn</button>
       <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: the top side is drawn upside down">Face-to-face</button>
     </div>
+    <div class="view" id="opts" role="group" aria-label="Help">
+      <button id="threat" class="btn" type="button" aria-pressed="true" title="A soft red glow on your pieces the other side can take next move">Show threats</button>
+    </div>
+    <p class="sr-only" id="say" aria-live="polite"></p>
     <p class="game-info" id="info"></p>
     <details class="howto">
       <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
       <div class="howto-body">
-        <p>Red moves first. Tap a piece, then a marked point. A dot is a free point. A dashed ring is a piece you can take.</p>
+        <p>Red moves first. Tap a piece, then a marked point. A dot is a free point. A dashed ring is a piece you can take. With <b>Show threats</b> on, a soft red glow marks your pieces the other side can take next move.</p>
         <p>Trap the other general so it has no way out: that is <b>checkmate</b>, and you win. A side with no legal move also loses.</p>
         <p><b>General</b> and <b>advisors</b> stay in the palace (the box with the cross). The general steps one point straight, the advisors one point on the slant. The two generals may never face each other on an open line.</p>
         <p><b>Elephant:</b> two points on the slant; it cannot cross the river, and a piece on the point between blocks it. <b>Horse:</b> one point straight, then one on the slant; a piece next to it on that straight point blocks it.</p>

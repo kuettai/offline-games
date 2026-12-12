@@ -18,6 +18,15 @@ a dot is an empty point, a dashed ring is a capture. The last move has
 corner marks on both points. A general in check gets a red ring and the turn
 line says **Check**.
 
+Effects (v1.91.0, `xiangqi-ui.js` + `xiangqi.css`, off with the app's Effects switch; no rule or computer-timing
+change): a capture draws a copy of the taken piece over its point that shakes, cracks and fades (520 ms), then the
+mover slides in from its old point and lands. A check shakes the board a little, pops up **Check! 将军** and the
+general glows until the check ends. **Show threats** (on by default, kept in `og.xiangqi.settings` as `threat`) puts
+a soft red glow on the pieces of the side to move that the other side can take with a legal move now (not the
+general: that is check). Against the computer it shows on your turn only, and it is only the legal-move check, so it
+says nothing of the computer's plans. A hidden live region says captures and checks ("Red cannon takes Black soldier
+on e7. Check! ..."). Reduced motion: no shake or slide; the crack shows still and fades, the general's glow is still.
+
 Rules (`xiangqi.js`, no DOM, tested in `tests/logic.test.js`): general and
 advisors stay in the palace; the elephant moves two diagonally, cannot cross
 the river and is blocked by a piece on its "eye"; the horse is blocked by a

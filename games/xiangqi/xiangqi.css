@@ -132,6 +132,41 @@
 :root[data-theme="dark"] .xq { --disc: #2a2a28; }
 :root[data-theme="dark"] .pc { box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor; }
 :root[data-theme="dark"] .tray .pc { box-shadow: none; }
+/* Effects (v1.91.0). After the dark rules, so the glows win there too.
+   Under threat: a soft red glow on a piece the other side can take next move (Show threats). */
+.xq .pt.threat .pc {
+  box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor,
+    0 0 0 2px color-mix(in srgb, var(--spot) 65%, transparent), 0 0 12px 3px color-mix(in srgb, var(--spot) 45%, transparent);
+}
+/* A general in check glows until the check ends (reduced motion: a still glow). */
+.xq .pt.check .pc { animation: xq-glow 1.2s ease-in-out infinite alternate; }
+@keyframes xq-glow {
+  from { box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor, 0 0 4px 1px color-mix(in srgb, var(--spot) 45%, transparent); }
+  to { box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor, 0 0 16px 6px color-mix(in srgb, var(--spot) 70%, transparent); }
+}
+/* A capture: a copy of the taken piece over its point shakes, cracks and fades (xiangqi-ui.js). */
+.xq-ghost {
+  position: absolute; width: calc(100% / 9); height: 10%; z-index: 1; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.pt.landing { z-index: 2; }
+.pc .crack { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; }
+.crack path { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+/* Check: a small board shake and a red "Check!" banner. */
+.board-wrap.shake { animation: xq-shake .32s ease-out; }
+@keyframes xq-shake {
+  20% { transform: translateX(-4px); } 40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); } 80% { transform: translateX(1px); }
+}
+.fx-badge.fx-over.xq-check { color: var(--spot); border-color: var(--spot); }
+@media (prefers-reduced-motion: reduce) {
+  .board-wrap.shake { animation: none; }
+  .xq .pt.check .pc {
+    animation: none;
+    box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor, 0 0 12px 4px color-mix(in srgb, var(--spot) 60%, transparent);
+  }
+}
+
 /* Four labels on one row: icons go first on narrow phones. */
 @media (max-width: 430px) { .tools .btn .ic { display: none; } }
 @media (max-width: 360px) {

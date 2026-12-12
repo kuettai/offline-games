@@ -110,7 +110,67 @@ function check(ok, msg) {
   for (const [f, t] of GAMELINE.slice(3, 4)) { await tap(f); await tap(t); }
   check(await page.getAttribute('#board', 'data-flipped') === '0', 'Rotate: turns back for Red');
   await page.click('#rotate');
-  for (const [f, t] of GAMELINE.slice(4)) { await tap(f); await tap(t); }
+  for (const [f, t] of GAMELINE.slice(4, 8)) { await tap(f); await tap(t); }
+
+  // ---- v1.91.0 Show threats: a soft red glow on the side to move's pieces the other side can take ----
+  const threatsOf = (n) => {
+    const s8 = X.replay(GAMELINE.slice(0, n)), o = s8.turn === 'r' ? 'b' : 'r', out = new Set();
+    for (let j = 0; j < 90; j++) if (X.side(s8.board[j]) === o) X.legal(s8.board, j).forEach((t) => {
+      if (X.side(s8.board[t]) === s8.turn && s8.board[t].toLowerCase() !== 'k') out.add(t);
+    });
+    return [...out].sort((a, b) => a - b);
+  };
+  const shown = () => page.$$eval('.pt.threat', (es) => es.map((e) => +e.dataset.i).sort((a, b) => a - b));
+  const want8 = threatsOf(8);
+  check(want8.length === 2 && JSON.stringify(await shown()) === JSON.stringify(want8) &&
+    await page.getAttribute('#threat', 'aria-pressed') === 'true' &&
+    (await page.getAttribute(`.pt[data-i="${want8[0]}"]`, 'aria-label')).includes('under threat'),
+    'Show threats is on by default: the 2 red pieces Black can take glow, and say "under threat"');
+  const glowOf = () => page.$eval('.pt.threat .pc', (e) => getComputedStyle(e).boxShadow);
+  check(/12px 3px/.test(await glowOf()), 'the threat glow is drawn (light)');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-threat-390-light.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(100);
+  check(/12px 3px/.test(await glowOf()) && await page.evaluate(() => document.documentElement.dataset.theme) === 'dark',
+    'the threat glow is drawn (dark)');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-threat-390-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.click('#threat');
+  let xs = await page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.settings')));
+  check(await page.locator('.pt.threat').count() === 0 && await page.getAttribute('#threat', 'aria-pressed') === 'false' && xs.threat === false,
+    'Show threats off: no glow, saved');
+  await page.reload(); await page.waitForSelector('.pt .pc');
+  await page.click('#resume');
+  check(await page.locator('.pt.threat').count() === 0 && await page.getAttribute('#threat', 'aria-pressed') === 'false',
+    'Show threats stays off after a reload');
+  await page.click('#threat');
+  xs = await page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.settings')));
+  check(JSON.stringify(await shown()) === JSON.stringify(want8) && xs.threat === true, 'Show threats on again: the glow is back, saved');
+
+  // ---- v1.91.0 capture and check effects: the cannon takes the soldier with check ----
+  { const [f, t] = GAMELINE[8]; await tap(f); await tap(t); }
+  const ghost = await page.evaluate(() => {
+    const g = document.querySelector('.xq-ghost .pc');
+    return g && { p: g.dataset.p, crack: !!g.querySelector('.crack'), moving: g.getAnimations().length > 0 };
+  });
+  check(ghost && ghost.p === 'p' && ghost.crack && ghost.moving, 'capture: the taken soldier shakes and cracks over its point');
+  const said = await page.textContent('#say');
+  check(said.includes('Red cannon takes Black soldier on e7.') && said.includes('Check!') &&
+    await page.getAttribute('#say', 'aria-live') === 'polite', 'capture and check are said in the live region: ' + said);
+  await page.waitForSelector('.fx-badge.xq-check', { timeout: 1500 });
+  check((await page.textContent('.fx-badge.xq-check')) === 'Check! 将军' && await page.evaluate(() => document.querySelector('.board-wrap').classList.contains('shake')),
+    'check: the board shakes and "Check! 将军" pops up after the capture');
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-check-390-light.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(80);
+  await page.screenshot({ path: path.join(OUT, 'xiangqi-check-390-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForTimeout(700);
+  check(await page.locator('.xq-ghost').count() === 0 && await page.locator('.pt.landing').count() === 0, 'the taken piece is gone once the effect ends');
+  check(await page.$eval(`.pt.check[data-i="${at(0, 4)}"] .pc`, (e) => getComputedStyle(e).animationName) === 'xq-glow',
+    'the checked general glows');
+  const want9 = threatsOf(9);
+  check(JSON.stringify(await shown()) === JSON.stringify(want9), 'Black to move: Black\'s pieces Red can take glow (' + want9.length + ')');
   check(await moves() === 9 && (await turn()).includes('Black to move') && (await turn()).includes('Check') &&
     await page.locator(`.pt.check[data-i="${at(0, 4)}"]`).count() === 1, 'nine moves; Black is in check, shown in words and on the general');
   check(await page.locator('#tray-bot .pc').count() === 1 && (await page.getAttribute('#tray-bot', 'aria-label')).includes('Black soldier'),
@@ -195,6 +255,7 @@ function check(ok, msg) {
     (await turn()).includes('You (Red) to move'), 'vs computer: info line, no view buttons, your turn');
   await tap(at(7, 1)); await tap(at(7, 4));
   check((await turn()).includes('Thinking') || await moves() === 2, 'the computer thinks after your move');
+  if (await ui(() => window.XiangqiUI.thinking)) check(await page.locator('.pt.threat').count() === 0, 'no threat glow while the computer is to move');
   await tap(at(9, 1));
   check(await page.locator('.pt.sel').count() === 0, 'no picking while the computer thinks');
   await waitMoves(2);
@@ -261,6 +322,37 @@ function check(ok, msg) {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.screenshot({ path: path.join(OUT, 'xiangqi-cpu-dark.png') });
   await page.emulateMedia({ colorScheme: 'light' });
+
+  // ---- v1.91.0 reduced motion at 320 px: no shake or slide, a still crack that fades, a still glow ----
+  {
+    const rc = await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
+    const rp = await rc.newPage();
+    rp.on('pageerror', (e) => errors.push(String(e)));
+    rc.on('request', (r) => requested.add(r.url()));
+    await rp.goto(GAME); await rp.waitForSelector('.pt .pc');
+    await rp.evaluate((mv) => localStorage.setItem('og.xiangqi.v1', JSON.stringify({ mode: 'two', moves: mv, result: null, paused: false, rec: false })),
+      GAMELINE.slice(0, 8));
+    await rp.reload(); await rp.waitForSelector('.pt .pc');
+    await rp.click('#resume');
+    check(await rp.locator('.pt.threat').count() === 2 && await rp.evaluate(() => document.documentElement.scrollWidth <= 320) &&
+      await rp.evaluate(() => { const r = document.getElementById('threat').getBoundingClientRect(); return r.left >= 0 && r.right <= 320; }),
+      '320 px: the threat glow shows, Show threats fits, no sideways scroll');
+    const [f, t] = GAMELINE[8];
+    await rp.click(`.pt[data-i="${f}"]`); await rp.click(`.pt[data-i="${t}"]`);
+    const g = await rp.evaluate(() => {
+      const d = document.querySelector('.xq-ghost .pc'), path = d && d.querySelector('.crack path');
+      return d && { disc: d.getAnimations().length, off: getComputedStyle(path).strokeDashoffset, fade: d.parentNode.getAnimations().length };
+    });
+    check(g && g.disc === 0 && g.off === '0px' && g.fade === 1, 'reduced motion: the taken piece does not shake; a still crack, then it fades');
+    await rp.waitForSelector('.fx-badge.xq-check', { timeout: 1500 });
+    await rp.waitForTimeout(400);
+    check(!(await rp.evaluate(() => document.querySelector('.board-wrap').classList.contains('shake'))), 'reduced motion: the board does not shake; the banner still shows');
+    const gen = await rp.$eval('.pt.check .pc', (e) => ({ a: getComputedStyle(e).animationName, s: getComputedStyle(e).boxShadow }));
+    check(gen.a === 'none' && /12px 4px/.test(gen.s), 'reduced motion: the checked general has a still glow');
+    check((await rp.textContent('#say')).includes('Check!'), 'reduced motion: the check is still said');
+    await rp.screenshot({ path: path.join(OUT, 'xiangqi-check-320-reduced.png') });
+    await rc.close();
+  }
 
   // ---- every file precached, no external requests ----
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');

@@ -323,7 +323,7 @@ badge or banner.
 | 2048 | merged tile: glow (the pop was already there). First 512, 1024, 2048 tile in a game: "512!" banner + flecks (2048 also confetti). Passing the best you started with: Best flashes once |
 | Word | tiles flip one by one; a win makes the row hop; the result shows the win streak with a flame |
 | Snake | flecks where the apple was; Best flashes once when this game passes it |
-| Chinese chess | capture: a small puff; the checked general pulses; checkmate: a banner |
+| Chinese chess | capture: the taken piece shakes, cracks and fades, then the mover lands; check: the board shakes, "Check! 将军" pops up, the general glows; Show threats: a soft red glow on pieces that can be taken next move (switch, on by default); checkmate: a banner |
 
 The Sudoku combo rule and Sudoku Assist are in [games/sudoku/README.md](games/sudoku/README.md).
 
