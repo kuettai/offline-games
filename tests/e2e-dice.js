@@ -738,8 +738,9 @@ async function worker() {
   await shot('dice-3-play-lift-light-390');
   await page.click('#tray .die[data-d="1"]');
   // Reward screen in dark.
+  // v1.91.2: the Daily keeps Sword- (deals the die -1), so a rolled 1 dealt 0 and the foe lived on some days: every die is a 6.
   await page.evaluate(() => { window.__dice.get().fight.hp = 1; });
-  await page.evaluate(() => { const s = window.__dice.get(); s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.uses = {}; });
+  await page.evaluate(() => { const s = window.__dice.get(); s.fight.block = 0; s.fight.dice.forEach((x) => { x.on = -1; x.v = 6; }); s.fight.uses = {}; });
   await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="0"]');
   await page.waitForSelector('#pick.on');
   await page.click('#picks .pick >> nth=1');
