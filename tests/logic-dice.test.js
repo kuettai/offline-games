@@ -23,7 +23,8 @@ const upperOf = (m) => m.rows[2].concat(m.rows[3], m.rows[4]);
 // v1.33.0: weapon-, Small Die rewards, the dice artifacts and the new cards changed these runs (pre-alpha).
 // v1.36.0: the near-twin card changes (issue #4) changed R-48213 (was [true, 3, 2370, 35]) and RZ-48213 (was 35 turns).
 // v1.64.0: the 6-row maps, event rooms and the +1 max health a win move every pin below on purpose (pre-alpha).
-const PINNED = [['R-12345', true, 3, 1980, 59], ['R-48213', false, 3, 2200, 37], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 16], ['R5-12345', false, 1, 1640, 45], ['RZ-48213', true, 3, 0, 38]];   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
+// v1.91.1 Swift (issue #16: half dice on turn 1, no opening move) moved R3-48213 (was 16 turns) and R5-12345 (was 45 turns).
+const PINNED = [['R-12345', true, 3, 1980, 59], ['R-48213', false, 3, 2200, 37], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 15], ['R5-12345', false, 1, 1640, 47], ['RZ-48213', true, 3, 0, 38]];   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
@@ -1128,7 +1129,8 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.26.0 tuning re-pinned RL- and RF- (thrown Long Sword back, Fire Sword spill-over, burn fades; were
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
-const PINNED_V122 = [['RS-48213', false, 3, 2450, 36], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 1, 1260, 15]];   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+// v1.91.1 Swift (half dice on turn 1) moved R3S-48213 (was [false, 1, 1260, 15]).
+const PINNED_V122 = [['RS-48213', false, 3, 2450, 36], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 2, 2600, 24]];   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1412,7 +1414,7 @@ test('v1.23.0 Archer reward pool: Warrior codes give the same rewards as before;
   // v1.33.0: new cards in the pools and the Small Die moved every print.
   // v1.69.0: RF moved (was 940376607; V124_PRINT F was [1091323926, 4146951002]): the Fire Sword has no Torch, so a Lantern
   // pick is the class artifact or +5 health now (D.artDud).
-  const want = { RS: 2799363311, RD: 1380227677, RL: 1919601054, RF: 867798605, R3D: R3D_V125, RAS: 1351742920, RAX: 2564490447 };   // v1.40.0 maps (v1.39.0: RS 4255482998, RD 2180437533, RL 420851674, RF 3921859832, RAS 3035567857, RAX 1325756551);   // v1.35.0: Herbs+ in place of the Herbs card
+  const want = { RS: 2799363311, RD: 1380227677, RL: 1919601054, RF: 3057041889 /* v1.91.1 Swift (was 867798605) */, R3D: R3D_V125, RAS: 1351742920, RAX: 2564490447 };   // v1.40.0 maps (v1.39.0: RS 4255482998, RD 2180437533, RL 420851674, RF 3921859832, RAS 3035567857, RAX 1325756551);   // v1.35.0: Herbs+ in place of the Herbs card
   // v1.25.0: an Archer Lantern pick (shown as +5 health) is the Prism Quiver now; undone, the numbers are as before.
   for (const k in want) assert.equal(offerPrint(k, true), want[k], k);
   assert.deepEqual([offerPrint('RAS'), offerPrint('RAX')], [RAS_V125, RAX_V125], 'with the Prism Quiver');
@@ -1601,7 +1603,9 @@ function codePrint(D, prefix, lvls, camps, undo) {
 // v1.31.0: guard and traits (and less gold) changed what every code makes. The v1.24.0 numbers were S/D/L [442325263, 4127031095],
 // F [1653824927, 1849982595], bows [2444076932, 3253537474]. The Crossbow differs from the other bows now: it goes through guard.
 // v1.86.0: Dual Swords- takes 1-2 (was 1-3), so RD- codes print other first fights (was D: [3931339071, 216547661]).
-const V124_PRINT = { '': [3931339071, 216547661], S: [3931339071, 216547661], D: [2080107306, 2580689814], L: [3931339071, 216547661], F: [2813869798, 4082849854], AS: [3704992838, 753862333], AL: [3704992838, 753862333], AX: [3725436400, 3346463831], AA: [3704992838, 753862333] };   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
+// v1.91.1 Swift (no opening move: the foe's step and your health on entering stay) moved every print (was '' / S / L
+// [3931339071, 216547661], D [2080107306, 2580689814], F [2813869798, 4082849854], AS / AL / AA [3704992838, 753862333], AX [3725436400, 3346463831]).
+const V124_PRINT = { '': [4074430365, 2368583356], S: [4074430365, 2368583356], D: [3543709314, 1176861995], L: [4074430365, 2368583356], F: [2880377082, 1175255897], AS: [3350342878, 1654648720], AL: [3350342878, 1654648720], AX: [4082040186, 2402027038], AA: [3350342878, 1654648720] };   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Archer pool + 4 Weak cards (v1.35.0: AS 2363820338 / 276432906, AX 2030500252 / 1573251519)
 test('v1.25.0 pinned: every class and weapon makes the same maps, foes, dice and offers as v1.24.0 (camps aside)', () => {
   for (const p in V124_PRINT) assert.deepEqual([codePrint(D, p, [''], false, true), codePrint(D, p, ['2'], false, true)], V124_PRINT[p], 'R' + p + '-');
 });
@@ -1837,7 +1841,8 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // Mage codes pinned: maps, foes, dice and offers (camps too) at levels 0 and 2, per staff (codePrint above).
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
-const MAGE_PRINT = { MO: [1260827292, 1944682574], MF: [3006897033, 642081119], MR: [1991543270, 4262009840], MS: [245733086, 3231345640] };   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card', not +1 re-roll (v1.59.0: MO [1353989348, 2016000415], MF [2574401699, 2047586804], MR [3946227262, 2814159233], MS [651161398, 738062397]). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
+// v1.91.1 Swift moved these (was MO [1260827292, 1944682574], MF [3006897033, 642081119], MR [1991543270, 4262009840], MS [245733086, 3231345640]).
+const MAGE_PRINT = { MO: [1162288770, 2975457351], MF: [301267437, 1061995234], MR: [4149057556, 3165642489], MS: [1986112816, 1155565793] };   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card', not +1 re-roll (v1.59.0: MO [1353989348, 2016000415], MF [2574401699, 2047586804], MR [3946227262, 2814159233], MS [651161398, 738062397]). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
 // v1.43.0: Ward is a quest item, no + at camps (v1.41.0: MO [1429153517, 218673716], MF [1189624364, 2116336487], MR [90920555, 4140168898], MS [1131018400, 469479733]). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
@@ -2474,7 +2479,8 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // ---- v1.28.0: the Guardian (Grudge, Thorns, Taunt, shields, Old Scar, Bark Plate, Heavy Plate) ----
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
-const GUARD_PRINT = { GT: [2088775281, 98381128], GS: [2088775281, 98381128], GM: [2222019021, 953316480], GB: [2222019021, 953316480] };   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card' (v1.59.0: GM / GB 910128337 / 3206525541). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
+// v1.91.1 Swift moved these (was GT / GS [2088775281, 98381128], GM / GB [2222019021, 953316480]).
+const GUARD_PRINT = { GT: [1181257589, 1367614351], GS: [1181257589, 1367614351], GM: [3491233591, 818759339], GB: [3491233591, 818759339] };   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card' (v1.59.0: GM / GB 910128337 / 3206525541). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
 // v1.43.0: Taunt is a quest item, no + at camps (v1.41.0: 771194665 / 4283523187, 3718668747 / 3170675973). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
@@ -3023,7 +3029,8 @@ test('v1.29.0 threats: foe numbers only (health, hits, elite block, boss health,
   assert.equal(M.threatLabel(b), 'L3+23');   // v1.78.0 Foe Dice
   assert.deepEqual(D.mapOf(b), D.mapOf(a));
   D.enter(a, 0); D.enter(b, 0);
-  assert.deepEqual(b.fight.dice, a.fight.dice);
+  // v1.91.1: More Traits can add Swift, which rolls half the dice on turn 1 (the first ones, same faces).
+  assert.deepEqual(b.fight.dice, D.hasTrait(b.fight, 'swift') && !D.hasTrait(a.fight, 'swift') ? a.fight.dice.slice(0, Math.max(1, Math.floor(a.fight.dice.length / 2))) : a.fight.dice);
   assert.equal(b.fight.foe, a.fight.foe);
   assert.equal(b.fight.max, Math.ceil(a.fight.max * 1.3 - 1e-9));
   assert.equal(b.fight.add, a.fight.add + 2);
@@ -3335,19 +3342,19 @@ test('v1.31.0 stage 1 traits: Dull, Swift, Greedy, Spiked', () => {
   // Dull on the Mage's well: a 1 gives 1 less mana (Oak: 1 + 1 - 1).
   s = trAt('RMO-48213', ['dull'], [1, 4]);
   D.place(s, 0, 0); assert.equal(s.fight.mana, 1);
-  // Swift: the foe moves before your first turn.
+  // Swift (v1.91.1, issue #16): no move before your first turn; turn 1 rolls half your dice (round down).
   let found = 0;
   for (let i = 0; i < 300 && found < 3; i++) {
     const code = 'R2SN-' + String(70000 + i), r = D.newRun(code);
-    r.dice = 4;
+    r.dice = 4; r.ds = null;
     D.enter(r, 0);
     if (!D.hasTrait(r.fight, 'swift')) continue;
     found++;
-    assert.ok(r.fight.opening && r.fight.opening.length, 'it moved');
+    assert.equal(r.fight.opening, undefined, 'no opening move');
     assert.equal(r.fight.turn, 1);
-    assert.equal(r.fight.step, D.mapOf(r).starts[0] + 1, 'its list moved on by one');
-    const hurt = r.fight.opening.find((e) => e.k === 'hurt');
-    if (hurt) assert.equal(r.hp, r.maxHp - hurt.n);
+    assert.equal(r.fight.step, D.mapOf(r).starts[0], 'its list has not moved');
+    assert.equal(r.hp, r.maxHp, 'no free hit');
+    assert.equal(r.fight.dice.length, 2, '4 dice: 2 on turn 1');
   }
   assert.ok(found >= 1, 'a Swift start room');
   // Greedy: each hit past your block steals 2 gold.
@@ -5670,4 +5677,42 @@ test('v1.77.0 belt items: use once a fight, Grove rules, offers, the bot pool, o
   y.fight.hp = 1; y.fight.dice.push({ v: 6, on: -1 }); D.place(y, y.fight.dice.length - 1, 1);
   assert.notEqual(y.phase, 'fight');
   assert.ok(!y.gear.some((g) => g.id === 'shiftstep')); assert.deepEqual(y.belt, [{ id: 'shiftstep', up: false }]);
+});
+
+test('v1.91.1 Swift (issue #16): half your dice on turn 1 for every class, no opening hit; turn 2 is normal', () => {
+  const room = (code, nx, more) => { const r = D.newRun(code); if (more) more(r); r.nx = Object.assign({}, nx); assert.ok(D.enter(r, 0)); return r; };
+  assert.match(D.TRAITS.swift.text, /half your dice/);
+  for (const c of D.CLASSES) {
+    const code = 'R3' + (c.ch || '') + c.weapons[0].ch + '-48213';
+    const a = room(code, {}), b = room(code, { swift: 1 });
+    assert.ok(D.hasTrait(b.fight, 'swift'), c.id);
+    assert.deepEqual([b.hp, b.fight.step, b.fight.opening], [a.hp, a.fight.step, undefined], c.id + ': no free move');
+    if (c.id === 'magician') {
+      // 10 dice always: 5 of them lock (no re-roll), like Hex; they still play.
+      assert.deepEqual([b.fight.dice.length, b.fight.dice.filter((x) => x.lock === 'swift').length], [10, 5], c.id);
+      assert.deepEqual(b.fight.dice.slice(5).map((x) => x.lock), ['swift', 'swift', 'swift', 'swift', 'swift'], 'the last 5');
+    } else {
+      assert.equal(b.fight.dice.length, Math.max(1, Math.floor(a.fight.dice.length / 2)), c.id);
+      // The kept dice are the first ones rolled, same faces.
+      assert.deepEqual(b.fight.dice.map((x) => x.v), a.fight.dice.slice(0, b.fight.dice.length).map((x) => x.v), c.id + ': same faces');
+    }
+  }
+  // 5 dice (the Mage's 5 d4s): 2. Odd counts round down; 1 die stays 1.
+  const m = room('R3MO-48213', { swift: 1 });
+  assert.deepEqual([m.dice, m.fight.dice.length, m.fight.dice.every((x) => D.dieSides(m, x) === 4)], [5, 2, true]);
+  assert.equal(room('R3S-48213', { swift: 1 }, (r) => { r.dice = 1; r.ds = null; }).fight.dice.length, 1, '1 die: 1');
+  // Extra dice (Early Die: one more on turn 1) count first, then halve: 4 + 1 = 5 -> 2; the d6 extra goes first.
+  const e = room('R3S-48213', { swift: 1 }, (r) => { r.arts = (r.arts || []).concat(['early']); });
+  assert.deepEqual([e.arts.includes('early'), e.fight.dice.length, room('R3S-48213', {}, (r) => { r.arts = (r.arts || []).concat(['early']); }).fight.dice.length], [true, 2, 5]);
+  // Turn 2: all dice again.
+  for (const code of ['R3S-48213', 'R3K-48213']) {
+    const r = room(code, { swift: 1 });
+    r.fight.hp = 999; r.fight.block = 0;
+    if (r.fight.hands) { r.fight.dice.forEach((x, i) => { x.z = i < 5 ? 'A' : 'B'; }); }
+    D.endTurn(r);
+    if (r.phase !== 'fight') continue;
+    assert.equal(r.fight.turn, 2);
+    if (r.fight.hands) assert.equal(r.fight.dice.filter((x) => x.lock === 'swift').length, 0, 'no Swift locks on turn 2');
+    else assert.equal(r.fight.dice.filter((x) => !x.aim).length, r.dice, 'every die on turn 2');
+  }
 });

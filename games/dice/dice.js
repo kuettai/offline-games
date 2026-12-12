@@ -1109,7 +1109,7 @@
   // a Diablo III rune). ids stay.
   D.TRAITS = {
     dull:    { stage: 1, name: 'Dull', text: 'Your dice that show 1 do 1 less.' },
-    swift:   { stage: 1, name: 'Swift', text: 'It moves first, before your first turn.' },
+    swift:   { stage: 1, name: 'Swift', text: 'Your first turn: you roll half your dice (round down, 1 at least). The Magician: 5 of the 10 are locked.' },   // v1.91.1 issue #16 (was: it moved once before your first turn)
     greedy:  { stage: 1, name: 'Greedy', text: 'Each hit that gets past your block steals 2 gold.' },
     spiked:  { stage: 1, name: 'Spiked', text: 'Hit it with a 6 and you lose 1 health.' },
     thick:   { stage: 2, name: 'Thick', text: 'Your block from dice is 1 less.' },
@@ -1855,7 +1855,7 @@
   // pick returns the result line, or { step } to pick a card next (D.eventLines shows the cards, then Back).
   // r: the room's own draws (stream 17). Costs lean on gold, keys, block and the next fight, not health.
   // s.nx: what the next battle starts with (any battle, the boss too): hole (block below 0), hit (foe hits +),
-  // swift (the foe moves first), weak (you are Weak), fweak (the foe is Weak), pack (fights left with 1 die
+  // swift (the foe is Swift: half dice on turn 1), weak (you are Weak), fweak (the foe is Weak), pack (fights left with 1 die
   // fewer on turn 1), pick (the next battle reward shows more picks).
   D.BONE = { win: 15, hole: 3 };
   D.GOBLIN = { gold: 12, hit: 1 };
@@ -1910,10 +1910,10 @@
         return 'You walk on.';
       } },
     bridge: { name: 'Rope Bridge', scene: 'An old rope bridge sways over a deep gap.',
-      lines: function (s) { return [{ say: 'Cross fast', sub: 'lose ' + D.BRIDGE_HP + ' health \u00b7 next reward: 1 more pick', why: s.hp > D.BRIDGE_HP ? '' : 'Too little health.' }, { say: 'Climb down', sub: 'the next foe moves first (Swift)' }]; },
+      lines: function (s) { return [{ say: 'Cross fast', sub: 'lose ' + D.BRIDGE_HP + ' health \u00b7 next reward: 1 more pick', why: s.hp > D.BRIDGE_HP ? '' : 'Too little health.' }, { say: 'Climb down', sub: 'the next foe is Swift: half your dice on turn 1' }]; },
       pick: function (s, i) {
         if (i === 0) { s.hp -= D.BRIDGE_HP; ouch(s, D.BRIDGE_HP); nx(s).pick = (nx(s).pick || 0) + 1; return 'You cross, cut by the ropes: \u2212' + D.BRIDGE_HP + ' health. Your next reward shows 1 more pick.'; }
-        nx(s).swift = 1; return 'You climb down the long way. The next foe sees you first: it is Swift.';
+        nx(s).swift = 1; return 'You climb down the long way. The next foe sees you first: it is Swift (half your dice on your first turn).';
       } },
     mush: { name: 'Blue Toadstools', scene: 'Fat blue toadstools glow by the path. They smell sweet.',
       lines: function (s) { return [{ say: 'Eat them', sub: '+' + D.MUSH_HP + ' max health \u00b7 Weak 1 at the next fight' }, { say: 'Pick them', sub: 'Herbs +1 use this floor', why: P(s, 'noHerb') ? 'Packrat: no Herbs this run.' : '' }]; },
@@ -2110,13 +2110,6 @@
       f.fdLv = L(s); f.fd = [];
       if (X(s, 'fdice')) { var fl = D.FD_FLOOR[s.floor]; f.fdStart = []; addFd(s, f, fl[mix(s.seed, 20, s.floor, s.at, 0, 0) % fl.length], f.fdStart); }
     }
-    // v1.31.0 Swift: the foe moves once before your first turn (f.opening: what it did, for the page).
-    if (tr(f, 'swift')) {
-      var ev = [];
-      foeMove(s, f, ev);
-      f.opening = ev;
-      if (s.phase !== 'fight' || lost(s, f, ev)) return;
-    }
     startTurn(s);
     if (!s.fight.fixed) s.snapFight = s.snapTurn;
   }
@@ -2159,6 +2152,12 @@
     var klock = [];
     if (f.hands) { for (var hx = 0; hx < f.hex; hx++) klock.push('hex'); for (hx = 0; hx < fdN(f, 'web'); hx++) klock.push('web'); for (hx = 0; hx < (f.splint || 0); hx++) klock.push('splint'); }
     if (f.fd) { n = Math.max(1, n - fdN(f, 'web') - (f.splint || 0)); f.splint = 0; f.rustU = 0; }   // foe dice: Cobweb, Bone Splinter
+    // v1.91.1 Swift (issue #16; was a free foe move before turn 1): turn 1 rolls half the dice it would (round down, 1 at
+    // least), counted after every other change. The last ones go: extra dice (gear, Early Die, Spare Throw) before your
+    // own. The Magician keeps 10 dice: half of the ones not locked yet lock (round up), like Hex.
+    var swiftT = f.turn === 1 && !f.fixed && tr(f, 'swift');
+    if (swiftT && !f.hands) n = Math.max(1, Math.floor(n / 2));
+    if (swiftT && f.hands) { var kfree = Math.max(0, D.KDICE - klock.length); for (hx = 0; hx < kfree - Math.floor(kfree / 2); hx++) klock.push('swift'); }
     f.hex = 0; f.sling = false;
     f.dice = [];
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
@@ -3035,7 +3034,7 @@
     return { u: u, v: v };
   }
   // Why a die can be locked (Hex, Cobweb, Bone Splinter, the foe traits): its tag.
-  D.LOCK = { hex: 'Hex', web: 'Cobweb', splint: 'Bone Splinter', thief: 'Dice Thief', sticky: 'Sticky', pair: 'Doubles' };
+  D.LOCK = { swift: 'Swift', hex: 'Hex', web: 'Cobweb', splint: 'Bone Splinter', thief: 'Dice Thief', sticky: 'Sticky', pair: 'Doubles' };
   // The turn's roll: 10 dice. Hex, Cobweb and Bone Splinter each lock one (from the last die back): the Magician never
   // loses one of its 10.
   function handDeal(s, f, locks) {
@@ -4509,7 +4508,7 @@
     if (f.sd && f.sd.on < 0 && f.fd && f.fd.some(function (o, j) { return !D.cantFd(s, D.SD, j); })) n++;
     return n;
   };
-  // The foe's move (the end of your turn, or before your first turn: Swift). It may end the fight (a kill from
+  // The foe's move (the end of your turn). It may end the fight (a kill from
   // Thorns or Mirror). v1.31.0: its block is its guard again first (Rising Tide: guard +1), then the move.
   function foeMove(s, f, ev) {
     var mv = D.intent(f), wasHit = f.hp < f.turnHp;

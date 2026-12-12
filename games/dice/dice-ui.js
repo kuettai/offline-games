@@ -846,7 +846,7 @@
     mapSel = -1;
     sel = -1;
     save();
-    if (S.phase === 'over') { finish(); return; }   // a Swift foe's first move can end a run (v1.31.0)
+    if (S.phase === 'over') { finish(); return; }   // a run that ended on entering (guard)
     render();
     if (S.phase === 'fight') turnHello(true);
     window.scrollTo(0, 0);
@@ -1628,12 +1628,10 @@
     var s = cur(), f = s.fight;
     if (T) return;
     var n = f.dice.length;
-    if (first && f.opening) {
-      // v1.31.0 Swift: the foe moved before your first turn.
-      var w = [], fx = [];
-      foeWords(f.opening, foeName(f.foe), w, fx);
-      PF.seq(fx);
-      say('Swift! ' + w.join(' ') + ' Your turn.');
+    if (first && D.hasTrait(f, 'swift')) {
+      // v1.91.1 Swift (issue #16): half your dice this turn (was: the foe moved first).
+      if (window.PF) PF.banner('Swift: half dice this turn', 40);
+      say('Swift: half dice this turn. ' + foeName(f.foe) + ' is fast: ' + (f.hands ? 'half of your 10 dice are locked (no re-roll).' : 'you roll ' + n + ' di' + (n === 1 ? 'e' : 'ce') + ' now, all of them next turn.'));
     } else if (first && s.cls === 'archer' && !tipSeen()) {
       setTipSeen();
       say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
@@ -1924,7 +1922,7 @@
     if (heals > 0) { healMe(heals, delay); PF.bar('me', b0.hp, s.hp, s.maxHp, delay); }
     PF.rings();
   }
-  // The words and effects for the end of a turn (the foe's move). Also a Swift foe's first move (v1.31.0).
+  // The words and effects for the end of a turn (the foe's move).
   function foeWords(ev, foe, words, fx) {
     ev.forEach(function (e) {
       if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { hitFoe(e.n, 0, true); PF.pop(document.querySelector('#foe-fx .burn')); }); }

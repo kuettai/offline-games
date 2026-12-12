@@ -34,10 +34,10 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   seeded order a run so no event comes twice (`D.eventRooms`, stream 17: the room types, fights and rewards stay).
   An event (`D.EVENTS`, phase `event`, `s.ev`) shows a scene and 2-3 lines (`D.eventLines`, `D.eventPick`); some
   pick a card next (then Back). It counts as a room like a chest (20 points), not a battle. Costs lean on gold,
-  keys and the next fight (`s.nx`: block hole, foe hits, Swift, Weak, foe Weak, a heavy pack, one more pick), not
+  keys and the next fight (`s.nx`: block hole, foe hits, Swift (half dice on turn 1), Weak, foe Weak, a heavy pack, one more pick), not
   health. Bone Dice Game (roll: 4-6 15 gold, 1-3 the next fight starts at block -3), Mossy Shrine (swap a card for
   a + card of its type, or heal 5), Netted Goblin (a key, or 12 gold and the next foe hits +1), Rope Bridge (-4
-  health and 1 more pick next reward, or the next foe is Swift), Blue Toadstools (+4 max health and Weak 1 next fight,
+  health and 1 more pick next reward, or the next foe is Swift: half your dice on turn 1), Blue Toadstools (+4 max health and Weak 1 next fight,
   or Herbs +1), Fallen Climber (a card, and the next 2 fights roll 1 die fewer on turn 1, or +2 max health), Still
   Pool (move a + from one card to another), Toll Gate (15 gold, 5 health, or fight a guard with elite hits for a key), Cold Forge (pay a fifth of your health, round down, for a notch; codes with notches; the
   health is paid on the cut), Shouting Cave (drop a card for +1 die, or the next foe starts Weak 2). The bot plays them (`pickEvent`).
@@ -345,8 +345,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   fight 0 / 0-1 / 0-2, elite 0-1 / 0-2 / 1-3, boss 0-1 / 1-2 / 2-3. The Crossbow and the Steel Arrow go through block.
   **Traits** (`f.traits`, `D.TRAITS`; the floor sets which (`stage`), `D.TRAIT_N` by level how many: fight 0 / half 1 / 1 /
   1 / 1 / 2, elite 1 / 1 / 1 / 2 / 2 / 2, boss foe traits 0 / 0 / 0 / 1 / 1 / 2 plus 1 boss trait always). Floor 1: Dull
-  (a die showing 1 does 1 less: its first hit, block, mana or heal; `f.cutA`), Swift (moves once before turn 1; `f.opening`
-  for the page), Greedy (2 gold a hit past block), Spiked (a 6 on an attack card costs 1). Floor 2: Thick (block from
+  (a die showing 1 does 1 less: its first hit, block, mana or heal; `f.cutA`), Swift (v1.91.1, issue #16: turn 1 rolls half your dice, round down, 1 at
+  least; was a free move before turn 1, `f.opening`), Greedy (2 gold a hit past block), Spiked (a 6 on an attack card costs 1). Floor 2: Thick (block from
   dice -1), Hungry (heals 2 after a turn it lost no health), Grows (hits +1 every 2nd turn), Hex Touch (the first hit past
   block: Weak 1). Floor 3: Sticky / Doubles (a die marked `stuck` at the turn start: no card, Aim or re-roll; Brace and
   Sting skip it), Sting (each unused die costs 1 at the end of your turn; it can kill), Bitter End (3 when it dies). Boss
@@ -396,8 +396,8 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   v1.68.0 (`dice-fx.js`, `window.PF`): ink stamp numbers (`.pf-stamp`; block / guard soak grey with the number struck
   through, then the rest hits 300 ms later), a ghost bar that waits 380 ms then drains (green and leading for a heal),
   a pencil ring and pulse on a new status chip (`PF.snap` / `PF.rings` diff the chips), a red edge on a foe hit, a big
-  stamp from 20 (`PF.BIG`) and a "Big hit!" banner from 30 (`PF.BANNER`). The foe's turn (`foeWords` fx list, and a
-  Swift opening) is `PF.seq`: one step each 350-400 ms at Normal (a block then hit 650 ms), bars step down from the
+  stamp from 20 (`PF.BIG`) and a "Big hit!" banner from 30 (`PF.BANNER`). The foe's turn (`foeWords` fx list; a
+  Swift fight opens with a 'Swift: half dice this turn' banner, v1.91.1) is `PF.seq`: one step each 350-400 ms at Normal (a block then hit 650 ms), bars step down from the
   start health, the tray dims, the dice roll in at the end. Input waits only then; a tap / Space / Enter / Esc skips to
   the end and that tap is swallowed. Fight speed `og.dice.speed.v1` (Pause): normal (default), fast (x0.5), off (no
   motion, stamps sit still then fade, no wait); reduced motion and Effects off act as off. UI only: D.place / D.endTurn
@@ -543,6 +543,16 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (aria-pressed, 'Use in runs', On / Off) in place of Buy, greyed with the hint when 2 are on; the node shows a dashed
   'Off'; the Pacts header 'on N/2 · held M'; Your perks (start screen) lists every held pact that fits with a switch
   (`.psw`, `data-psw`). Signature boxes are class tree boxes (`n.sig`, no slot): no switch. e2e `pactsw` (390, 320).
+- **v1.91.1 Swift, issue #16** (was: the foe moved once before your first turn, a free hit that could end a run).
+  Now Swift takes half your dice on turn 1 (`startTurn`: `n = max(1, floor(n / 2))`, counted after every other change:
+  Early Die, Spare Throw, gear dice, the heavy pack, Hex, Cobweb). The last dice go: extra dice past your own (`s.ds`)
+  first, then your own from the end; the kept ones roll the same faces. The Mage: half its d4s (5 -> 2); wells, mana and
+  spells as usual. The Druid: half its dice; the Grove, its pips and the beasts as usual. The Magician keeps 10 dice: half
+  of the ones not locked yet lock, round up (`D.LOCK.swift`, 5 of 10; like Hex they still play, never re-roll). Turn 2 on
+  is normal. Rope Bridge's 'Climb down' says it. The page: a 'Swift: half dice this turn' banner and line on turn 1.
+  The bot plays the dice it has. Burn cap unchanged. Golden rule (200 codes, jobs 2, legal tree, first weapon a class, before = v1.90.1
+  a2f35e4), W A M G D K: empty L3 before 0 0 1 0 0 0, after 0 0 1.5 0.5 0 0 (<= 5); empty L3 + all threats 0 all, after 0 all
+  (= 0); full L3 + all threats before 7 9.5 12.5 14 16.5 12.5, after 8 20 15.5 15 16.5 24 (5-30). No numbers tuned.
 - **v1.89.0 levels 0-3 and Zen** (user approved: 'levels 0, 1, 2, 3 and Zen only'). Level 3 = the old levels 3, 4 and 5:
   2 picks and the 80% / 7 heals (old 3); elites +2 more (`D.L3_ELITE_HIT`, was `D.L4_ELITE_HIT`), one more elite a floor,
   the Mire Blob (`D.NEW_LV.blob` 3), the Cairn Mother's Time Bomb (`D.FD_MOVES.cairn[3].lv` 3) and the Grave Caller's Waste

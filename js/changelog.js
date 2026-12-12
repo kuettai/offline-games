@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.91.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.91.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.91.1', date: '2026-12-12', items: [
+      'Pip Climb: a Swift foe no longer hits you before your first turn.',
+      'Instead, on your first turn against it you roll half your dice (round down). The Magician: 5 of the 10 dice are locked.',
+      'From your second turn on, you roll all your dice.'
+    ] },
     { version: 'v1.91.0', date: '2026-12-12', items: [
       'Chinese Chess: a taken piece shakes, cracks and fades. Then the mover lands.',
       'Check! The board shakes a little, "Check! 将军" pops up, and the general glows until the check ends.',
