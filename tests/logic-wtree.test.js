@@ -30,8 +30,8 @@ const path = (w, br, p) => [n(w, br + '1'), n(w, br + p), n(w, br + '3')];
 // End the turn against a foe whose move is a single hit of `hit` (the rat's Bite: 4, +the floor's 1).
 const bite = (s) => { s.fight.foe = 'rat'; s.fight.step = 0; return D.endTurn(s); };
 
-test('v1.32.0 shape: 21 weapon trees of 8-10 nodes (2 branches: tier 1 (v1.85.0: + a 2nd), an exclusive pick, a capstone); class trees', () => {
-  assert.equal(M.WEAPON_IDS.length, 21);   // v1.58.0 + the Druid's 4 beasts; v1.70.0 + the Magician's Hands
+test('v1.32.0 shape: 22 weapon trees of 8-10 nodes (2 branches: tier 1 (v1.85.0: + a 2nd), an exclusive pick, a capstone); class trees', () => {
+  assert.equal(M.WEAPON_IDS.length, 22);   // v1.58.0 + the Druid's 4 beasts; v1.70.0 + the Magician's Hands; v1.94.0 + the Armsmaster
   const all = D.WEAPONS.concat(D.BOWS, D.STAFFS, D.SHIELDS, D.BEASTS, D.HANDS_W).map((w) => w.id).sort();
   assert.deepEqual(M.WEAPON_IDS.slice().sort(), all);
   for (const w of M.WEAPON_IDS) {

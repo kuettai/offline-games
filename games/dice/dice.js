@@ -226,8 +226,18 @@
   // v1.70.0 Magician: one subclass, Hands (no letter: RK-12345). Its card is never shown as gear: the fight is two poker
   // hands a turn (D.HAND). + is a path pick (Loaded: no 1s; Wild: a Magic die), then ++ (D.PATHS hands).
   D.HANDS_W = [
-    { ch: '', id: 'hands', cls: 'magician', name: 'Hands', open: -1, rule: 'Roll 10 d10, re-roll up to 2 times a turn, then place them in two zones of 5. Each zone plays its poker hand.' }
+    { ch: '', id: 'hands', cls: 'magician', name: 'Cardician', open: -1, rule: 'Roll 10 d10, re-roll up to 2 times a turn, then place them in two zones of 5. Each zone plays its poker hand.' }
   ];
+  // v1.94.0 the Armsmaster (offline-apps-design/magician-umbrella/README-v2.1.md): a secret Magician subclass (RKA-12345). No
+  // rolled dice: each turn the values 1, 2, 3, 4, one to each of 4 boxes (Sword, Bow, Shield, Spell), each box 4 forms
+  // (D.ARMS_BOX) used once a cycle; a box resets when its 4 forms are used. Opened by 16 weapon wins (DiceMeta.armsOpen).
+  D.HANDS_W.push({ ch: 'A', id: 'arms', cls: 'magician', name: 'Armsmaster', open: -1, secret: true,
+    rule: 'No dice to roll: each turn you get 1, 2, 3 and 4, one for each of your 4 boxes (Sword, Bow, Shield, Spell). Each box has 4 forms; a form is used once, and the box resets when all 4 are used. The Tower Guard blocks 2 every turn.' });
+  D.ARMS_BOX = [['sword', 'dual', 'long', 'fire'], ['short', 'longbow', 'cross', 'acid'], ['tower', 'spiked', 'mace', 'bash'], ['ujolt', 'usap', 'uward', 'ucold']];
+  D.ARMS_BOXN = ['Sword', 'Bow', 'Shield', 'Spell'];
+  // The Armsmaster's own text for forms whose card text speaks of more dice a turn or a timed throw.
+  D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
+  D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5 };   // README-v2.1 picks
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
@@ -273,6 +283,8 @@
   D.isBeast = isBeast;
   function isHands(id) { return id === 'hands'; }
   D.isHands = isHands;
+  function arms(s) { return !!s && s.weapon === 'arms'; }   // v1.94.0 the Armsmaster
+  D.isArms = arms;
   // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
   // Grudge max now: the class number, 15 with Old Scar.
   // v1.29.0: + the hero tree (Long Memory, perk grudgeMax).
@@ -321,21 +333,21 @@
   D.parseCode = function (str) {
     var m = CODE_RE.exec(String(str || ''));
     if (!m) return null;
-    var b = Run.parseCode('R', m[13]);
+    var b = Run.parseCode('R', m[14]);
     if (!b) return null;
     var ch = (m[1] || '').toUpperCase(), lv = ch === 'Z' ? D.ZEN : D.lvFix(+(ch || 0));   // v1.89.0: an old R4 / R5 code plays level 3
-    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : m[8] ? 'druid' : m[11] ? 'magician' : 'warrior', w = (m[3] || m[5] || m[7] || m[9] || m[10] || '').toUpperCase(), n3 = !!m[12];
+    var cl = m[2] ? 'archer' : m[4] ? 'mage' : m[6] ? 'guardian' : m[8] ? 'druid' : m[11] ? 'magician' : 'warrior', w = (m[3] || m[5] || m[7] || m[9] || m[10] || m[12] || '').toUpperCase(), n3 = !!m[13];
     // v1.26.0: N (rules 3) goes after a Warrior or Archer weapon letter only; a Mage or Guardian code is always rules 3.
     var always3 = cl === 'mage' || cl === 'guardian' || cl === 'druid' || cl === 'magician';
     if (n3 && (!w || always3)) return null;
     var wp = w ? D.weapon(w, cl) : cl === 'magician' ? D.HANDS_W[0] : D.WEAPONS[0];
-    return { code: 'R' + D.lvl(lv).ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[13], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
+    return { code: 'R' + D.lvl(lv).ch + D.cls(cl).ch + w + (n3 ? 'N' : '') + '-' + m[14], seed: b.seed, daily: b.daily, level: lv, cls: cl, weapon: wp.id,
       rules: always3 || n3 ? 3 : w ? 2 : 1 };
   };
   // R, level, then the Archer's A + bow letter, the Mage's M + staff letter, the Guardian's G + shield letter
   // (v1.28.0) or a Warrior letter, then N for rules 3 (v1.26.0: RSN-48213, R3AXN-48213), a dash, 5 or 6 digits.
   // v1.58.0: + the Druid's H + beast letter (RHB-, R3HO-48213).
-  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|(H)([BWYO])|([SDLF])|(K))?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
+  var CODE_RE = /^\s*(?:R(?:([0-5Z])?(?:(A)([SLXA])|(M)([OFRS])|(G)([TSMB])|(H)([BWYO])|([SDLF])|(K)(A)?)?(N)?\s*-|\s*-?))?\s*(\d{5}|\d{6})\s*$/i;
   // wp: a weapon id (Warrior letters work too); none = the old code form (no letter, rules 1).
   // rules: 3 adds the N to a Warrior or Archer code (the page passes D.RULES_NOW); a Mage code needs none.
   function withLevel(code, lv, wp, rules) {
@@ -481,6 +493,12 @@
     owl:      { name: 'Owl', icon: 'owl', kind: 'util', need: [1, 6], per: 2, grove: true, text: 'Grove: add {v}. At 12: the Owl', dn: { text: 'Grove: add {v}. At 12: the Owl-' } },
     // v1.70.0 Magician: the run's weapon card (never placed: the fight is two zones a turn, D.playHand). dn: Hands- (v1.82.0: Zone B hits 1 less).
     hands:    { name: 'Hands', icon: 'hands', kind: 'atk', need: [1, 6], per: 0, text: 'Two zones of 5 a turn', dn: { text: 'Two zones of 5 a turn; Zone B hits 1 less' } },
+    // v1.94.0 the Armsmaster: its card (never placed) and the Spell box (no well, no mana).
+    arms:  { name: 'Armsmaster', icon: 'long', kind: 'atk', need: [1, 6], per: 0, text: 'Four boxes of four forms' },
+    ujolt: { name: 'Jolt', icon: 'spark', kind: 'atk', need: [1, 6], text: 'Deal {v}+1' },
+    usap:  { name: 'Sap', icon: 'sap', kind: 'def', types: ['def', 'atk'], need: [1, 6], text: '1\u20132: foe Weak 1; 3\u20134: foe Weak 2' },
+    uward: { name: 'Ward', icon: 'ward', kind: 'def', need: [1, 6], text: 'Block {v}+2' },
+    ucold: { name: 'Cold Hand', icon: 'chill', kind: 'def', need: [1, 6], text: 'Chill +1 (a 4: +2)' },
     // Druid kit. Seed: a quest item (Ripe Grove), so no +.
     claw:     { name: 'Claw', icon: 'claw', kind: 'atk', need: [4, 6], text: 'Deal {v}', up: { need: [3, 6] } },
     twig:     { name: 'Twig Fence', icon: 'twig', kind: 'def', need: [1, 3], text: 'Block {v}', up: { need: [1, 4] } },
@@ -937,6 +955,8 @@
   // Brace, Pebble Pouch and Early Die do nothing for it (no unused dice, always 5): duds (kDud), like Wolf Tooth for the Druid.
   D.KART_IDS3 = D.ART_IDS3.map(function (id) { return id === 'lantern' ? 'scarf' : id === 'edge' ? 'glove' : id; });
   function kDud(id) { return id === 'brace' || id === 'pebble' || id === 'early'; }
+  // v1.94.0 the Armsmaster: no die to gain or re-roll, no hands.
+  function aDud(id) { return id === 'pebble' || id === 'early' || id === 'spare' || id === 'chip' || id === 'encore' || id === 'glove' || id === 'scarf'; }
   // Guardian duds: picks no use to it. v1.32.0: Wolf Tooth works with the Grudge Mace and the Shove Shield (they deal damage).
   function gDud(id, s) { return (id === 'wolf' && !(s && (s.weapon === 'mace' || s.weapon === 'bash'))) || id === 'edge'; }
   function has(s, id) { return !!(s.arts && s.arts.indexOf(id) >= 0); }
@@ -947,7 +967,7 @@
   // without the Grudge Mace or Shove Shield), the Oiled Edge for a Guardian.
   D.artDud = function (s, id) {
     return has(s, id) || (id === 'pebble' && s.dice >= D.MAX_DICE) || (id === 'lantern' && !s.gear.some(function (g) { return g.id === 'torch'; })) ||
-      (id === 'wolf' && (s.cls === 'mage' || s.cls === 'druid')) || (s.cls === 'guardian' && gDud(id, s)) || (s.cls === 'magician' && kDud(id));   // v1.70.0 the Magician: Brace, Pebble Pouch, Early Die
+      (id === 'wolf' && (s.cls === 'mage' || s.cls === 'druid')) || (s.cls === 'guardian' && gDud(id, s)) || (s.cls === 'magician' && !arms(s) && kDud(id)) || (arms(s) && aDud(id));   // v1.70.0 the Magician: Brace, Pebble Pouch, Early Die
   };
   // What a card takes now (the Lantern lowers the Torch by one).
   D.needOf = function (s, c) {
@@ -1688,6 +1708,11 @@
       gifts: [],   // v1.63.0 Trail Gifts (D.GIFTS), in the order taken
       ach: {}   // v1.38.0: what this run did, for the pact challenges (DiceMeta.ACH); a run from before has none and counts for none
     };
+    if (c.weapon === 'arms') {   // v1.94.0 the Armsmaster: the 16 forms are its gear (g.box), 4 values a turn
+      run.gear = []; D.ARMS_BOX.forEach(function (b, bx) { b.forEach(function (id) { run.gear.push({ id: id, up: false, box: bx }); }); });
+      run.order = run.gear.map(function (g, i) { return i; });
+      run.dice = 4; run.ds = dsOf(4, 4); run.rerolls = 0;
+    }
     D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
     return run;
   };
@@ -1717,6 +1742,7 @@
   // The Gold Camp's buys: every upgrade, notch or hone your gold could pay for (no sleep, no Train).
   function goldOffer(s) {
     var out = [], cost = D.upCost(s);
+    if (arms(s)) { if (temperCan(s).length) out.push({ t: 'temper', n: 1, cost: cost }); return out; }   // v1.94.0
     if (s.cls === 'magician') { honeCan(s).forEach(function (id) { out.push({ t: 'hone', id: id, n: 1, cost: cost }); }); return out; }
     var lock = D.locked(s, 0) ? s.gear[0].id : null;
     D.gearOrder(s).forEach(function (i) { var g = s.gear[i]; if (!g.up && g.id !== lock && !CARDS[g.id].quest) out.push({ t: 'up', id: g.id, cost: cost }); });
@@ -1925,6 +1951,30 @@
   }
   function xpWhy(s) { return D.xpNext(s) ? '' : 'Your weapon is as high as it goes.'; }
   // v1.70.0 the Magician's hands that can still be honed (KPOOL order).
+  // v1.94.0 Temper (the Armsmaster): the forms that can still step (base -> + -> ++), in gear order; one step on g.
+  function temperCan(s) { return D.gearOrder(s).filter(function (i) { var g = s.gear[i]; return g.box != null && (g.t || 0) < 2; }); }
+  D.temperCan = temperCan;
+  function temperStep(g) { g.t = Math.min(2, (g.t || 0) + 1); }   // g.t: the form's Temper (0, + 1, ++ 2)
+  // The Temper screen (phase 'temper', s.tOffer { n, cost, from }): pick a form (gear index c). n 2: two steps.
+  D.temperForm = function (s, c) {
+    var t = s.tOffer;
+    if (s.phase !== 'temper' || !t || temperCan(s).indexOf(c) < 0) return false;
+    for (var k = 0; k < (t.n || 1); k++) temperStep(s.gear[c]);
+    if (t.cost) { s.gold -= t.cost; if (s.ach) s.ach.buy = 1; }
+    s.phase = t.from; s.tOffer = null; s.tempered = c;
+    if (s.gc) { s.offer = goldOffer(s); return true; }
+    leaveRoom(s);
+    return true;
+  };
+  D.temperBack = function (s) { if (s.phase !== 'temper' || !s.tOffer) return false; s.phase = s.tOffer.from; s.tOffer = null; return true; };
+  // What one Temper step does to form c: { name, now, next } (the card text, then +3 to its hits and blocks a step).
+  D.temperText = function (s, c, n) {
+    var g = s.gear[c], t = Math.min(2, (g.t || 0) + (n || 1));
+    return { name: cardOf(g).name + (t === 2 ? '++' : '+'), now: D.armsName(g) + ': ' + D.cardText(g, null, s) + (g.t ? '. ' + D.temperLine(g.id, g.t) : ''), next: D.temperLine(g.id, t) };
+  };
+  // What Temper t gives form id: Sap and Cold Hand +t Weak / Chill, the Fire Sword +t burn, the rest +3t to each hit and block.
+  D.temperLine = function (id, t) { return id === 'usap' ? 'Weak +' + t : id === 'ucold' ? 'Chill +' + t : id === 'fire' ? 'Burn +' + t : 'Hits and blocks +' + D.ARMS.temper * t; };
+  D.armsName = function (g) { return cardOf(g).name + (g.t === 2 ? '++' : g.t ? '+' : ''); };
   function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
   D.EVENTS = {
     bones: { name: 'Bone Dice Game', scene: 'Two skeletons rattle dice on a drum. \u201cOne roll, climber. High wins.\u201d',
@@ -1939,11 +1989,13 @@
     shrine: { name: 'Mossy Shrine', scene: 'A small stone shrine, green with moss. A bowl waits for a gift.',
       lines: function (s) {
         var kn = { say: 'Kneel and train', sub: '+' + D.XP_EV + ' XP', why: xpWhy(s) };   // v1.86.0
+        if (arms(s)) return [{ say: 'Temper a form', sub: 'a random form, one step', why: temperCan(s).length ? '' : 'Every form is ++.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }, kn];   // v1.94.0
         if (s.cls === 'magician') return [{ say: 'Hone a hand', sub: 'a random hand, +1', why: honeCan(s).length ? '' : 'Every hand is ++.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }, kn];   // v1.70.0
         return [{ say: 'Swap a card', sub: 'a random card of its type, already +', why: evCards(s, plain).length ? '' : 'No card to swap.' }, { say: 'Pray', sub: 'heal ' + D.PRAY }, kn];
       },
       pick: function (s, i, r) {
         if (i === 2) return 'You kneel by the moss and practise until dark.' + evXp(s);   // v1.86.0
+        if (i === 0 && arms(s)) { var tc = temperCan(s), tg = s.gear[tc[Math.floor(r() * tc.length)]]; temperStep(tg); return 'The moss glows. Your ' + cardOf(tg).name + ' is tempered: ' + D.armsName(tg) + '.'; }
         if (i === 0 && s.cls === 'magician') { var hc = honeCan(s), hid = hc[Math.floor(r() * hc.length)]; s.hone = s.hone || {}; s.hone[hid] = D.honeLv(s, hid) + 1; return 'The moss glows. Your ' + D.HAND_NAME[hid] + ' is honed: ' + D.HAND_NAME[hid] + (s.hone[hid] === 2 ? '++' : '+') + '.'; }
         if (i === 0) return { step: 'swap' }; return 'You pray. Healed ' + heal(s, D.PRAY) + '.';
       } },
@@ -2108,7 +2160,7 @@
     // v1.29.0 tree: Fury at the start (Hot Blood), a tree re-roll (Lucky Roll); threats: hits +1, elites 3 block, Weak 1.
     if (f.furyOk && D.skillStart(s)) f.fury = Math.min(D.furyMax(s), D.skillStart(s));
     if (T(s, 'rr')) { f.trr = T(s, 'rr'); f.trrN = 0; }
-    if (T(s, 'startWeak')) addWeak(f, T(s, 'startWeak'));   // v1.37.0 First Snare (Archer tree): the foe starts Weak
+    if (T(s, 'startWeak') || W(s, 'uWeak')) addWeak(f, T(s, 'startWeak') + W(s, 'uWeak'));   // v1.37.0 First Snare (Archer tree): the foe starts Weak
     // v1.31.0: guard (its block back each turn, from the start) and traits.
     var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
     f.guard = Math.max(0, ft.guard - (has(s, 'wedge') ? D.WEDGE : 0)); f.traits = ft.traits; f.block = f.guard; f.half = false;   // v1.41.0 Oak Wedge
@@ -2150,7 +2202,8 @@
     s.scar = 0;
     if (s.cls === 'druid' && !s.tut && !FOES[foeId].tut) druidFight(s, f);   // v1.58.0
     s.acorn = 0;
-    if (s.cls === 'magician' && !FOES[foeId].tut) { f.hands = true; f.kinds = 0; f.hn = 0; }   // v1.70.0
+    if (s.cls === 'magician' && !arms(s) && !FOES[foeId].tut) { f.hands = true; f.kinds = 0; f.hn = 0; }
+    if (arms(s)) { f.ucyc = {}; f.thorns = 0; f.utrap = W(s, 'uTrap') ? 1 : 0; }   // v1.94.0 the Armsmaster: each box's cycle, Thorns, Trapdoor   // v1.70.0
     nextFx(s, f);   // v1.47.0: what an event left for this battle
     // Foe dice from level 2 (never the practice fight); the Foe Dice threat: a curse die of the floor from the start.
     if (L(s) >= 2 && !FOES[foeId].tut && !s.tut) {
@@ -2172,6 +2225,20 @@
   function dieSides(s, x) { return (x && x.s) || D.sides(s); }
   D.dieSides = dieSides;
   function mkDie(v, sides, s, more) { var o = { v: v, on: -1 }; if (sides !== D.sides(s)) o.s = sides; for (var k in more) o[k] = more[k]; return o; }
+  // v1.94.0 the Armsmaster's turn start: a box whose 4 forms are used resets (a thrown Long Sword is back); the turn's
+  // hit perks (weapon tree, W); the Tower Guard: block 2, Thorns +1 (Mute: no Thorns).
+  function armsTurn(s, f) {
+    f.ubox = {}; f.uhn = 0; f.utmp = 0; f.umis = 0;
+    for (var bx in f.ucyc) if (Object.keys(f.ucyc[bx]).length >= 4) { f.ucyc[bx] = {}; s.gear.forEach(function (g, gc) { if (g.box === +bx && f.thrown) delete f.thrown[gc]; }); }
+    f.uFirst = f.turn === 1 ? W(s, 'uOpen') : 0; f.uSec = W(s, 'uSec'); f.uHit = W(s, 'uHit'); f.uBlk = W(s, 'uBlk'); f.ublk1 = 0;
+    passiveBlock(s, f, D.ARMS.guard);
+    if (!(f.mute > 0)) addThorns(f, D.ARMS.guardThorns);
+  }
+  D.armsUsed = function (s, c) { var f = s.fight, g = s.gear[c]; return !!(f && f.ucyc && g && g.box != null && f.ucyc[g.box] && f.ucyc[g.box][g.id]); };
+  D.armsBoxUsed = function (s, bx) { var f = s.fight; return !!(f && f.ubox && f.ubox[bx]); };
+  // The forms of box bx (gear indexes) and how many of them are used this cycle.
+  D.armsForms = function (s, bx) { var out = []; s.gear.forEach(function (g, i) { if (g.box === bx) out.push(i); }); return out; };
+  D.armsLeft = function (s, bx) { var f = s.fight, n = 0; D.armsForms(s, bx).forEach(function (c) { if (!D.armsUsed(s, c)) n++; }); return f ? n : 4; };
   function startTurn(s) {
     var f = s.fight;
     f.turn++;
@@ -2182,6 +2249,7 @@
     f.rr = 0;
     f.turnHp = f.hp;
     f.scorn = 0; f.shrN = 0;   // v1.93.0 Scorn and Shrug count this turn
+    if (arms(s) && f.ucyc) armsTurn(s, f);
     if (f.thorns != null && has(s, 'bark')) addThorns(f, 1);   // v1.28.0 Bark Plate
     if (f.thorns != null && W(s, 'bark')) addThorns(f, W(s, 'bark'));   // v1.32.0 Bark Grip (Spiked Shield tree)
     // Sling Stone: one more die this turn (never more than one, however many were used).
@@ -2211,7 +2279,7 @@
     f.wait = {};   // v1.33.0 two-dice cards: the die waiting on each card
     if (f.hands) { f.smag = f.smagNext || 0; f.smagNext = 0; f.hn = 0; f.mag = 0; f.chainN = 0; f.chainHurt = 0; f.kt = null; f.ktj = -1; handDeal(s, f, klock); n = 0; }   // v1.82.0
     for (var i = 0; i < n; i++) {
-      var sd = i < ds.length ? ds[i] : xsd, rv = rollFor(s, f.turn, i, 0, sd);
+      var sd = i < ds.length ? ds[i] : xsd, rv = arms(s) ? Math.min(4, i + 1) : rollFor(s, f.turn, i, 0, sd);   // v1.94.0 the Armsmaster: 1, 2, 3, 4 (a 5th: 4)
       if (P(s, 'heavy')) rv = Math.min(sd, rv + 1);
       f.dice.push(mkDie(rv, sd, s));
     }
@@ -2233,7 +2301,7 @@
       if (f.restTo && f.restTo + 1 === f.turn && !f.owl) { f.openEv = []; groveOpened(s, f, f.openEv); }
     }
     if (f.turn === 1 && has(s, 'iron')) passiveBlock(s, f, 3);
-    if (f.turn === 1 && T(s, 'block')) passiveBlock(s, f, T(s, 'block'));   // v1.29.0 Guard Up
+    if (f.turn === 1 && (T(s, 'block') || W(s, 'uGuard'))) passiveBlock(s, f, T(s, 'block') + W(s, 'uGuard'));   // v1.29.0 Guard Up
     if (f.mana != null && f.root) { f.rooted = addMana(f, f.root); f.root = 0; }   // v1.56.0 Slow Root: last turn's first die again
     if (f.mana != null) { f.wellTop = 0; f.shock = W(s, 'keepShock') ? Math.floor((f.shock || 0) / 3) : 0; f.flame = 0; f.blood = 0; }   // v1.32.0 Held Charge   // v1.26.0 Storm Well +: the highest die in the well this turn; v1.30.0 Shock
     // v1.23.0 Aim: the die kept last turn comes back after the rolled ones (rolls keep their index).
@@ -2451,6 +2519,7 @@
     var back = D.thrownLeft(f, c);
     if (back) return cd.name + ' is thrown. ' + (back > D.THROW_BACK ? 'It is gone for this fight.' : 'It is back in ' + back + (back === 1 ? ' turn.' : ' turns.'));
     if (f.frozen === c) return cd.name + ' is frozen this turn.';
+    if (arms(s) && g.box != null) { if (f.ubox && f.ubox[g.box]) return 'The ' + D.ARMS_BOXN[g.box] + ' box has a value this turn.'; if (D.armsUsed(s, c)) return cd.name + ' is used this cycle.'; }
     var rest = D.coolLeft(f, c);
     if (rest) return cd.name + ' is ready again in ' + rest + (rest === 1 ? ' turn.' : ' turns.');
     if ((f.uses[c] || 0) >= cd.per) return cd.name + (cd.many ? ' has ' + cd.per + ' dice' : cd.per > 2 ? ' is used ' + cd.per + ' times' : cd.per > 1 ? ' is used twice' : ' is used') + ' this turn.';
@@ -2475,7 +2544,7 @@
     if (nw) return nw;
     var need = D.needOf(s, c);
     if (g.id === 'volley' && f.vol && f.vol[c] != null && die.v !== f.vol[c]) return cd.name + ' takes a 2nd ' + f.vol[c] + ' now.';
-    if (!D.fits(need, die.v)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
+    if (!D.fits(need, die.v) && !arms(s)) return cd.name + ' takes ' + (need === 'odd' || need === 'even' ? 'an ' + need + ' die' : D.needText(need) === 'any' ? 'any die' : 'a ' + D.needText(need)) + '.';
     return '';
   };
 
@@ -2562,6 +2631,7 @@
   // Re-roll: roll the picked unused dice again, keep the rest. Uses one re-roll of the fight.
   // The new face is tied to (seed, floor, room, turn, die index, re-roll number).
   D.canReroll = function (s) {
+    if (arms(s)) return false;   // v1.94.0 the Armsmaster: no re-roll
     var f = s.fight;
     return !!f && s.phase === 'fight' && (f.rrLeft > 0 || f.trr > 0 || f.orr > 0) && f.dice.some(function (x) { return x.on < 0 && !x.stuck; });
   };
@@ -2766,6 +2836,10 @@
     var p = Math.min(1, n - b, f.hp); foeTake(f, p); f.slid = true; return p;
   }
   function hitFoe(f, n) {
+    // v1.94.0 the Armsmaster (f.uhn: hits this turn): the fight's first hit (Opening Act), the 2nd hit a turn (Encore Hit),
+    // every hit (Sharp Hands), the form's Temper and Finale (f.utmp). A misfire (f.umis) stays 1.
+    if (f.umis) f.umis = 0;
+    else if (f.uhn != null) { if (f.uFirst) { n += f.uFirst; f.uFirst = 0; } if (f.uhn === 1) n += f.uSec || 0; n += (f.uHit || 0) + (f.utmp || 0); f.uhn++; }
     if (f.gx) return pierceFoe(f, n);
     if (shrugged(f)) { furyOf(f); return 0; }
     n = boostHit(f, n);
@@ -2838,6 +2912,7 @@
   // v1.31.0: Thick (a trait) 1 less; Dull and Odd or Even (see hitSize).
   function addBlock(s, f, n) {
     if (f.bst && f.bst.blk) { n += f.bst.blk; f.bst.blk = 0; }   // v1.58.0 Druid boost: the card's first block
+    if (f.uhn != null) n += (f.utmp || 0) + (f.uBlk && !f.ublk1 ? f.uBlk : 0), f.ublk1 = 1;   // v1.94.0 the Armsmaster: Temper / Finale, Smoke Puff (first block a turn)
     n = gain(s, Math.max(0, n - (f.clumsy > 0 ? 1 : 0) - (tr(f, 'thick') ? 1 : 0) - cutAny(f) - (f.cutB || 0) - (f.fd && fdN(f, 'ooze') ? D.FDT.ooze : 0)));
     f.cutB = 0;
     if (f.fd) { var rc = Math.min(n, fdN(f, 'rust') * D.FDT.rust - (f.rustU || 0)); if (rc > 0) { n -= rc; f.rustU = (f.rustU || 0) + rc; } }   // foe dice: Rust Flake, from all cards a turn
@@ -3416,6 +3491,15 @@
     if (!cd.duo && P(s, 'bondCut') && cd.types.indexOf('atk') >= 0 && id !== s.weapon) f.bcut = P(s, 'bondCut');   // v1.33.0 Twin Bond: one-die attacks 1 less (not your weapon)
     die.on = c;
     f.uses[c] = (f.uses[c] || 0) + 1;
+    // v1.94.0 the Armsmaster: the box takes no other value this turn; the form is used this cycle. Temper: +3 a step to
+    // the form's hits and blocks (f.utmp); the Finale (the 4th form of a cycle) +3. A value out of range misfires: 1.
+    if (arms(s) && s.gear[c].box != null) {
+      var ub = s.gear[c].box; f.ubox[ub] = 1; f.ucyc[ub] = f.ucyc[ub] || {}; f.ucyc[ub][id] = 1;
+      var fin = Object.keys(f.ucyc[ub]).length >= 4;
+      f.utmp = D.ARMS.temper * (s.gear[c].t || 0) + (fin ? D.ARMS.finale + W(s, 'uFin') : 0);
+      if (fin) ev.push({ k: 'finale', box: ub });
+      if (!D.fits(D.needOf(s, c), v)) { f.umis = 1; ev.push({ k: 'dmg', n: hitFoe(f, D.ARMS.misfire), misfire: true }); afterHits(s, f, ev); return { ok: true, ev: ev, misfire: true }; }
+    }
     if (cd.once) f.spent[c] = true;
     if (id === 'seed' && T(s, 'seed2') && !(f.seedN > 0)) { f.seedN = 1; f.spent[c] = false; }   // v1.58.0 Spare Seed: twice a fight
     // v1.58.0 Druid boost: this card's first use since the transform (attack / block cards). Spent now.
@@ -3482,6 +3566,10 @@
       if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: f.turn + 1 };
       ev.push({ k: 'nock', n: f.nock.n });
     }
+    else if (id === 'ujolt') ev.push({ k: 'dmg', n: hitFoe(f, v + 1 + edge) });
+    else if (id === 'usap') weakFoe(f, (v <= 2 ? 1 : 2) + (s.gear[c].t || 0), ev);
+    else if (id === 'uward') ev.push({ k: 'block', n: addBlock(s, f, v + 2), total: f.pBlock });
+    else if (id === 'ucold') ev.push({ k: 'chill', n: addChill(s, f, (v === 4 ? 2 : 1) + (s.gear[c].t || 0)), total: f.chill });
     else if (id === 'sword') {
       var sw = v + cd.add + edge;
       ev.push({ k: 'dmg', n: (wo && W(s, 'pierce') && v >= W(s, 'pierce') ? pierceFoe : hitFoe)(f, sw) });   // v1.32.0 Guard Break
@@ -3522,7 +3610,7 @@
       // Burn stacks, but the Fire Sword never lifts it past D.FIRE_MAX (balance; the Torch's 2 can go on top).
       // v1.26.0 tuning: the burn past the cap is a hit at once (block, Weak, Corrode, Mark and Fury as any hit).
       // v1.32.0 tree: the cap is the fight's (Dry Wood, Blaze Up); Flash Point doubles the hit past it.
-      var fw = (W(s, 'fireUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) + cd.add + edge,   // v1.56.0 Wide Flame (round up, ++ +1); was + cd.lv
+      var fw = (W(s, 'fireUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) + cd.add + edge + (arms(s) ? s.gear[c].t || 0 : 0),   // v1.94.0 Temper: burn +1 a step   // v1.56.0 Wide Flame (round up, ++ +1); was + cd.lv
           bn = Math.max(0, Math.min(fw, fireCap(f) + (f.torchB || 0) - f.burn)), sp = Math.floor((fw - bn) * (1 + W(s, 'spillX')));
       f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn });
       if (fw > bn) ev.push({ k: 'dmg', n: hitFoe(f, sp), spill: sp });
@@ -4119,6 +4207,7 @@
   // What die d on card c would do now, in short words ('4 \u00d72, Weak \u22121 each = 6'), or ''.
   D.preview = function (s, d, c) {
     if (D.why(s, d, c)) return '';
+    if (arms(s) && s.gear[c].box != null && !D.fits(D.needOf(s, c), s.fight.dice[d].v)) return 'Misfire: deal ' + D.ARMS.misfire;   // v1.94.0
     var t = JSON.parse(JSON.stringify(s)), f = t.fight, v = f.dice[d].v, id = t.gear[c].id, weak = D.weakCut(f.weak), clumsy = f.clumsy > 0;
     f.block = 0;   // the raw numbers, before the foe's guard
     var c0 = f.corrode || 0, vol0 = f.vol ? f.vol[c] : null, pc = D.card(t.gear[c], t);   // pc: read before the place (a quest done splices gear)
@@ -4284,7 +4373,7 @@
     if (f.morePick) {
       var mr = stream(mix(s.seed, 17, s.floor, s.at, 2)), mpool = s.cls === 'magician' ? honeCan(s) : classPool(s).filter(function (id) { return !s.offer.some(function (o) { return o.id === id; }); });
       for (var mk = 0; mk < f.morePick && mpool.length; mk++) s.offer.push({ t: 'gear', id: mpool.splice(Math.floor(mr() * mpool.length), 1)[0], up: kind === 'elite', more: true });
-      if (s.cls === 'magician') s.offer = s.offer.map(function (o) { return o.t === 'gear' ? { t: 'hone', id: o.id, n: 1, more: true } : o; });
+      if (s.cls === 'magician') s.offer = s.offer.map(function (o) { return o.t !== 'gear' ? o : arms(s) ? (temperCan(s).length ? { t: 'temper', n: 1, more: true } : { t: 'heart' }) : { t: 'hone', id: o.id, n: 1, more: true }; });
     }
   }
   // ---- quests (v1.39.0): gear + weapon combos that pay off once a run. Data only; a new quest is a row here. ----
@@ -4670,6 +4759,7 @@
       for (var i = 0; i < mv.x; i++) {
         // v1.23.0 Dodge: the next single hit misses (the others of the move still land).
         if (f.evade) { f.evade = false; missed++; continue; }
+        if (f.utrap && mv.n - Math.min(f.pBlock, mv.n) >= D.ARMS.trapAt) { f.utrap = 0; missed++; continue; }   // v1.94.0 Trapdoor (Armsmaster tree): once a fight
         var mn = mv.n;   // v1.58.0 Wyvern boost: the next hit deals half (round up)
         if (f.halfE) { f.halfE = false; mn = Math.ceil(mv.n / 2); }
         // v1.26.0 Mirror: the next hit goes back at the foe instead (a kill stops the move).
@@ -4885,7 +4975,7 @@
   function roadArt(s) {
     if (s.arts.length >= D.MAX_ARTS) return null;
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', r3 = (s.rules || 1) >= 3;
-    var mgc = s.cls === 'magician';
+    var mgc = s.cls === 'magician' && !arms(s);
     var pool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).filter(function (id) {
       return !D.artDud(s, id);
     });
@@ -4902,8 +4992,8 @@
   function offer(s, kind) {
     var r = stream(mix(s.seed, 3, s.floor, s.at)), out = [];
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', rare = kind === 'elite' || kind === 'chest';
-    var mgc = s.cls === 'magician';
-    var pool = (mgc ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.warPool(s)).slice();   // v1.71.0 D.warPool: the Fire Sword's burn cards
+    var mgc = s.cls === 'magician' && !arms(s), am = arms(s);
+    var pool = (mgc || am ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.warPool(s)).slice();   // v1.71.0 D.warPool: the Fire Sword's burn cards
     var r3 = (s.rules || 1) >= 3, apool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
     function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
     if (L(s) >= 2) apool.push('lancet');   // foe dice: the Lancet, last in level 2+ draws
@@ -4919,11 +5009,16 @@
     if (L(s) >= 3) out = out.slice(0, D.REWARD_PICKS);
     // v1.29.0 tree. Second Look: a battle reward shows more gear, drawn after all the code's own draws (so those
     // stay the same). A class artifact call (Drum Call...): its own stream (12) may add the class artifact as a pick.
-    if (T(s, 'cards') && (kind === 'fight' || kind === 'elite')) for (var xc = 0; xc < T(s, 'cards') && pool.length; xc++) out.push({ t: 'gear', id: gear(), up: kind === 'elite', more: true });
-    var cart = D.CLASS_ART[s.cls];
+    if ((T(s, 'cards') || W(s, 'uCards')) && (kind === 'fight' || kind === 'elite')) for (var xc = 0; xc < T(s, 'cards') + W(s, 'uCards') && pool.length; xc++) out.push({ t: 'gear', id: gear(), up: kind === 'elite', more: true });
+    var cart = am ? null : D.CLASS_ART[s.cls];
     if (T(s, 'art') && cart && kind !== 'fight' && (s.rules || 1) >= 2 && !has(s, cart) && s.arts.length < D.MAX_ARTS &&
       !out.some(function (o) { return o.t === 'art' && o.id === cart; }) && stream(mix(s.seed, 12, s.floor, s.at))() < D.TREE_ART_ODDS) out.push({ t: 'art', id: cart, more: true });
     return out.map(function (o) {
+      // v1.94.0 the Armsmaster: a gear pick or a die is a Temper (a rare gear pick: 2 steps); a re-roll, a dud or a
+      // form-less Temper (all at ++) is +5 health.
+      if (am && (o.t === 'gear' || o.t === 'die' || o.t === 'die4')) return temperCan(s).length ? { t: 'temper', n: o.up ? 2 : 1, more: o.more } : { t: 'heart' };
+      if (am && o.t === 'reroll') return { t: 'heart' };
+      if (am && o.t === 'art') return s.arts.length >= D.MAX_ARTS || D.artDud(s, o.id) ? { t: 'heart' } : o;
       // v1.35.0: Herbs is a potion now. Its old card draw (same draws, same order) is Herbs+ (3 uses a floor), or +5 health once you have it.
       if (o.t === 'gear' && o.id === 'herbs') return s.herbUp || P(s, 'noHerb') ? { t: 'heart' } : { t: 'herbsup' };   // v1.85.0 Packrat: +5 max health
       // v1.77.0 a belt item's card draw (same draws): the item, then its + (a 2nd pick), then +5 health.
@@ -4953,6 +5048,11 @@
   // Camp: sleep (heal) OR upgrade one card for gold. Not both.
   function restOffer(s) {
     var out = [{ t: 'rest', n: restHeal(s) }];
+    if (arms(s)) {   // v1.94.0 the Armsmaster: Temper a form for gold (you pick the form)
+      if (temperCan(s).length) out.push({ t: 'temper', n: 1, cost: D.upCost(s) });
+      if (s.gold < D.upCost(s) || out.length < 2) out.push({ t: 'train', n: D.TRAIN_HP });
+      return out;
+    }
     if (s.cls === 'magician') {   // v1.70.0: hone a hand for gold (two hands, seeded), not a card upgrade
       var kr = stream(mix(s.seed, 4, s.floor, s.at)), kc = honeCan(s), kcost = D.upCost(s);
       while (kc.length && out.length < 3) out.push({ t: 'hone', id: kc.splice(Math.floor(kr() * kc.length), 1)[0], n: 1, cost: kcost });
@@ -5019,6 +5119,7 @@
       else t = D.cardText({ id: o.id, up: true }) + '.';
       return { kind: o.cost ? 'Upgrade \u00b7 ' + o.cost + ' gold' : 'Upgrade', name: c.name + '+', text: t, icon: c.icon };
     }
+    if (o.t === 'temper') return { kind: o.cost ? 'Temper \u00b7 ' + o.cost + ' gold' : o.n === 2 ? 'Rare temper' : 'Temper', name: 'Temper a form' + (o.n === 2 ? ' twice' : ''), text: 'Pick a form: its + (then ++), and its hits and blocks +' + D.ARMS.temper + ' a step.', icon: 'up' };   // v1.94.0
     if (o.t === 'hone') {
       var hl0 = s ? D.honeLv(s, o.id) : 0, hl1 = Math.min(D.HONE_MAX, hl0 + (o.n || 1));
       return { kind: o.cost ? 'Hone \u00b7 ' + o.cost + ' gold' : o.n === 2 ? 'Rare hone' : 'Hone a hand', name: D.HAND_NAME[o.id] + (hl1 === 2 ? '++' : '+'), text: D.HAND_NAME[o.id] + ' deals ' + (hl1 * D.HONE[o.id]) + ' more' + (hl0 ? ' (now ' + (hl0 * D.HONE[o.id]) + ')' : '') + '.', icon: 'hands' };
@@ -5052,6 +5153,7 @@
     if (o) {
       if (D.cantTake(s, i)) return false;
       if (o.t === 'notch') return startNotch(s, o);   // v1.62.0
+      if (o.t === 'temper') { if (!temperCan(s).length) return false; s.tOffer = { n: o.n || 1, cost: o.cost || 0, from: s.phase }; s.phase = 'temper'; return true; }   // v1.94.0
       // v1.38.0 challenges: an extra die (Heavy Dice), gold paid at a camp (Paid Rolls), a camp sleep (Glass Heart).
       if (s.ach) {
         if (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early'))) s.ach.die = 1;
@@ -5186,7 +5288,8 @@
   // ---- save / restore ----
   D.restore = function (o) {
     if (!o || (o.v !== D.SAVE_V && o.v !== 3 && o.v !== 2) || !D.parseCode(o.code) || !Array.isArray(o.gear)) return null;
-    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift', 'event', 'stair'].indexOf(o.phase) < 0) return null;
+    if (['map', 'fight', 'reward', 'path', 'chest', 'rest', 'over', 'notch', 'gift', 'event', 'stair', 'temper'].indexOf(o.phase) < 0) return null;
+    if (o.phase === 'temper' && !(o.tOffer && ['reward', 'rest', 'chest'].indexOf(o.tOffer.from) >= 0 && o.weapon === 'arms')) return null;   // v1.94.0
     // v1.62.0 the notch screen: a broken one goes back to the room's picks.
     if (o.phase === 'notch' && !(o.nOffer && Array.isArray(o.nOffer.list) && o.nOffer.list.length && o.nOffer.list.every(function (x) { return !!D.NOTCHES[x]; }) && ['reward', 'rest', 'event'].indexOf(o.nOffer.from) >= 0)) {
       if (!(o.nOffer && ['reward', 'rest', 'event'].indexOf(o.nOffer.from) >= 0) || (o.nOffer.from === 'event' ? !o.ev : !Array.isArray(o.offer))) return null;

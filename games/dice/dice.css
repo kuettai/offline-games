@@ -1231,3 +1231,22 @@ svg.deepmark { width: 12px; height: 12px; fill: none; stroke: currentColor; stro
 .won-thr { bottom: 2px; left: 0; right: 0; justify-content: center; gap: 1px; color: var(--ty-atk); font-size: .58rem; }
 .weapons button .won-mk svg, .levels button .won-tk svg, .levels button .won-thr svg { width: 10px; height: 10px; stroke-width: 3; }
 .levels button .won-thr svg { stroke-width: 2.4; }
+
+/* v1.94.0 the Armsmaster: the secret subclass card (locked: ? art, won n/16), the 4 boxes (one form shown, small arrows
+   inside the box, 4 cycle pips), used forms greyed with a tick, the Tower Guard card. Light mode only. */
+.weapons button.secret { color: var(--muted); border-style: dashed; cursor: help; }
+.weapons button.secret .qmark { font: 700 1.2rem/1 var(--font); }
+.weapons button.secret .won-n { font-weight: 600; font-size: .62rem; }
+.abox { position: relative; display: grid; min-width: 0; }
+.abox > .eq { padding-bottom: 26px; }
+.aarrow { position: absolute; bottom: 3px; z-index: 2; width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: 700 1rem/1 var(--font); cursor: pointer; }
+.aarrow.l { left: calc(var(--ty-w) + 4px); }
+.aarrow.r { right: 4px; }
+.aarrow:focus-visible { outline: 3px solid var(--spot); outline-offset: 1px; }
+.apips { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; }
+.apips i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.apips i.used { background: var(--muted); }
+.apips i.on { border-color: var(--fg); }
+.eq.aused { opacity: .55; }
+.eq.aguard { grid-column: 1 / -1; cursor: default; }
+.pick.temperpick > span > b { display: block; padding-right: 52px; }   /* clear of the box name (top right) */

@@ -410,6 +410,18 @@
       ['Evens', ['Iron Evens', { evenBlk: 1 }, 'Even Pairs and even Flushes block 1 more.'],
         ['Long Weak', { weakX: 1 }, 'An even Pair also makes the foe Weak 1.'], ['Wall of Three', { threeBlk: 2 }, 'Three of a Kind also blocks 2.'],
         ['Grand Four', { fourHeal: 1 }, 'Four of a Kind also heals 1 more (2 in all).'], ['Small Four', { fourHeal: 1 }, 'Four of a Kind also heals 1.', '3']]
+    ],
+    // v1.94.0 the Armsmaster (secret Magician subclass; dice.js reads these as W(s, key)). README-v2.1 §6, as its own tree:
+    // the Magician tree stays the Cardician's. uHit: every hit +1; uOpen: the fight's first hit; uSec: the 2nd hit a turn;
+    // uWeak: the foe starts Weak; uGuard: block on turn 1; uTrap: the first foe hit of 5+ past block misses; uBlk: the first
+    // block a turn; uFin: the Finale more; uCards: 1 more Temper pick in battle rewards.
+    arms: [
+      ['Strikes', ['Sharp Hands I', { uHit: 1 }, 'Every hit you deal is 1 more.'],
+        ['Sharp Hands II', { uHit: 1 }, 'Every hit is 1 more again (2 in all).'], ['Grand Finale', { uFin: 2 }, 'The form that ends a box\u2019s cycle hits and blocks 2 more (Finale +5).'],
+        ['Encore Hit', { uSec: 2 }, 'Your 2nd hit each turn deals 2 more.'], ['Opening Act', { uOpen: 3 }, 'Your first hit of each fight deals 3 more.', '1']],
+      ['Cover', ['Guard Up', { uGuard: 3 }, 'Block 3 on turn 1 of each fight.'],
+        ['Trapdoor', { uTrap: 1 }, 'Once a fight, the first foe hit of 5 or more past your block misses.'], ['Smoke Puff', { uBlk: 1 }, 'Your first block each turn is 1 more.'],
+        ['Keen Eye', { uCards: 1 }, 'Battle rewards show 1 more Temper pick.'], ['Snare Net', { uWeak: 1 }, 'Each foe starts Weak 1.', '1']]
     ]
   };
   // ---- pacts (v1.33.0): strong, each with a downside. The Pacts tab of the hero tree; hold M.PACT_MAX at most ----
@@ -670,6 +682,8 @@
       Object.keys(T).forEach(function (k) { var x = o.seen[k], y = st.seen[k] = {}; if (x && typeof x === 'object') for (var id in x) if (x[id] && T[k] && T[k].hasOwnProperty(id)) y[id] = 1; });
     }
     if (o.libAll) st.libAll = true;
+    if (o.armsOpen) st.armsOpen = 1;   // v1.94.0 the Armsmaster opened (stays)
+    M.armsCheck(st);   // an old save with the 16 wins opens it at once
     return st;
   };
   // The hero tree opens with a run won (any level, not Zen): lv is the page's level record ({ won }).
@@ -804,7 +818,9 @@
   // A won run (not the tutorial): its class, weapon and level, with its threat points on level 3. Zen counts here.
   M.winAdd = function (st, s) {
     if (!s || s.tut || !(s.over && s.over.won)) return false;
-    return M.winPut(st, s.cls || 'warrior', s.weapon, s.level || 0, M.threatPts(s.thrPick));
+    var ok = M.winPut(st, s.cls || 'warrior', s.weapon, s.level || 0, M.threatPts(s.thrPick));
+    M.armsCheck(st);   // v1.94.0
+    return ok;
   };
   // Old saves (once, st.wonV): lv = og.dice.level.v1 ({ won, wonA, wonM, wonG, wonD, wonK }), sums = Stats sums
   // (win_<class>, win_<weapon>), runs = Record stats runs ({ cls, weapon, level, end, threat }), st.fw (first wins).
@@ -820,7 +836,7 @@
     Object.keys(M.WON_LV).forEach(function (c) { var v = lv[M.WON_LV[c]]; if (typeof v === 'number' && v >= 0) { best[c] = Math.min(D.TOP, v); other = Math.max(other, v); } });
     if (typeof lv.won === 'number' && lv.won > other) best.warrior = Math.min(D.TOP, lv.won);
     D.CLASSES.forEach(function (k) {
-      var ws = k.weapons.map(function (w) { return w.id; });
+      var ws = k.weapons.filter(function (w) { return !w.secret; }).map(function (w) { return w.id; });   // v1.94.0: the secret Armsmaster never takes an old win
       ws.forEach(function (w) { if ((sums['win_' + w] | 0) > 0 || (st.fw && st.fw[w])) { if (!st.won.w[w]) winSet(st.won.w, w, '?', 0); } });
       var known = ws.filter(function (w) { return st.won.w[w]; });
       known.forEach(function (w) { Object.keys(st.won.w[w]).forEach(function (x) { winSet(st.won.c, k.id, x, st.won.w[w][x]); }); });
@@ -834,6 +850,18 @@
     });
     st.wonV = 1;
     return st;
+  };
+  // v1.94.0 the Armsmaster's secret unlock: a won run (any level, Zen too; never the tutorial) with each of these 16
+  // weapons (st.won.w: v1.88.0 marks, old saves back-filled by M.winFill). Once met, st.armsOpen = 1 stays.
+  M.ARMS_NEED = ['sword', 'dual', 'long', 'fire', 'short', 'longbow', 'cross', 'acid', 'tower', 'spiked', 'mace', 'bash', 'oak', 'firestaff', 'rune', 'storm'];
+  M.armsMissing = function (st) { return M.ARMS_NEED.filter(function (w) { return !M.wonOf(st, 'w', w).any; }); };
+  // true when open (writes st.armsOpen the first time the 16 are met; returns whether it changed in .now).
+  M.armsCheck = function (st) {
+    if (!st) return false;
+    if (st.armsOpen) return true;
+    if (M.armsMissing(st).length) return false;
+    st.armsOpen = 1;
+    return true;
   };
   // What a class or weapon has won: { any, best: highest level 0-3 (-1 none), zen, lv: { key: pts } }.
   M.wonOf = function (st, kind, id) {

@@ -53,6 +53,7 @@ function value(s) {
     (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
+    (f.ucyc ? armsThorns(f, it) : 0) +   // v1.94.0 the Armsmaster: Thorns count (it has no Grudge)
     (f.grove != null ? druid(s, f, it) : 0) +
     -fdCost(s) + roundTwo(s, f) + bosses3(f, it) +
     (f.phase2 ? (Math.ceil(f.max * D.PHASE2.hp) >= 60 ? Math.ceil(f.max * D.PHASE2.hp) + 30 : 60) : 0);   // v1.93.0: a boss that gets 60+ health back (The Pale Hour): that + 30, else the bot left it at 1 (other bosses as before)   // v1.48.0: every class (was Mage and Druid only), level 3 (was 5): knocking the boss down once is progress (the bot left it at 1 health)
@@ -106,6 +107,41 @@ function guardian(s, f, it) {
   const wall = D.wperk(s, 'wallBack') ? Math.floor(Math.max(0, f.pBlock - (hit ? D.incoming(f) : 0)) / D.wperk(s, 'wallBack')) * 0.9 : 0;
   return f.grudge * spend + thornsNow + later + taunt + keep + unb + wall;
 }
+function armsThorns(f, it) { const t = f.thorns || 0; if (!t) return 0; const hits = it.k === 'hit' && !it.stun && !f.dodge ? it.x : 0; return Math.min(f.hp, t * hits) + Math.max(0, t - 1) * 0.6; }
+// v1.94.0 the Armsmaster's turn (one value per box): G[d][c] = the gain of value d on form c now; q[c] = the best gain form
+// c could make now. A plan gives each value a different box (or none), scored by the sum of G - ARMS_LAM * q (a form spent
+// on a poor value costs what it could have done). The top plans are played on copies (Shove last); the best final value
+// less ARMS_LAM * q of the forms spent is played. Then what is left (foe dice) as usual.
+const ARMS_LAM = 0.5;
+function armsPlay(t, plan) { plan.slice().sort((a, b) => (t.gear[a[1]].id === 'bash') - (t.gear[b[1]].id === 'bash')).forEach(([d, c]) => { if (t.phase === 'fight' && !D.why(t, d, c)) D.place(t, d, c); }); }
+function armsTurn(s) {
+  const f = s.fight, base = value(s), dice = [], G = {}, q = {};
+  f.dice.forEach((x, d) => { if (x.on < 0 && !x.stuck) dice.push(d); });
+  for (const d of dice) for (let c = 0; c < s.gear.length; c++) {
+    if (D.why(s, d, c)) continue;
+    const t = clone(s); D.place(t, d, c); const g = value(t) - base;
+    (G[d] = G[d] || {})[c] = g; q[c] = Math.max(q[c] == null ? -1e9 : q[c], g);
+  }
+  const plans = [];
+  (function rec(i, used, plan, sc) {
+    if (i === dice.length) { plans.push({ plan: plan.slice(), sc }); return; }
+    const d = dice[i];
+    rec(i + 1, used, plan, sc);
+    for (const c in (G[d] || {})) { const b = s.gear[c].box; if (used[b]) continue; used[b] = 1; plan.push([d, +c]); rec(i + 1, used, plan, sc + G[d][c] - ARMS_LAM * Math.max(0, q[c])); plan.pop(); used[b] = 0; }
+  })(0, {}, [], 0);
+  plans.sort((a, b) => b.sc - a.sc);
+  let top = null;
+  for (const p of plans.slice(0, 4)) {
+    const t = clone(s); armsPlay(t, p.plan);
+    const v = value(t) - ARMS_LAM * p.plan.reduce((a, [, c]) => a + Math.max(0, q[c]), 0);
+    if (!top || v > top.v) top = { v, plan: p.plan };
+  }
+  if (top) armsPlay(s, top.plan);
+  if (s.phase === 'fight') placeAll(s);
+}
+// The bot's Temper pick: the first form in this order that can still step (forms that hit or block twice first).
+const TEMPER_RANK = ['dual', 'long', 'sword', 'short', 'longbow', 'bash', 'mace', 'cross', 'ujolt', 'uward', 'tower', 'spiked', 'acid', 'fire', 'usap', 'ucold'];
+function temperPick(s) { const can = D.temperCan(s); let best = can[0]; can.forEach((c) => { if (TEMPER_RANK.indexOf(s.gear[c].id) < TEMPER_RANK.indexOf(s.gear[best].id)) best = c; }); return best; }
 // Shove Shield deals your block: the bot places it after the other cards.
 const LAST = { bash: 1 };
 // v1.23.0 Archer states (all 0 for the Warrior, so Warrior runs are unchanged):
@@ -566,6 +602,7 @@ function useHerbs(s, boss) {
 function playTurn(s) {
   if (s.phase === 'fight') useHerbs(s, false);
   if (s.phase === 'fight' && s.cls === 'mage') { mageTurn(s); return; }
+  if (s.phase === 'fight' && D.isArms(s)) { armsTurn(s); if (s.phase === 'fight') D.endTurn(s); return; }   // v1.94.0
   if (s.phase === 'fight' && s.cls === 'magician') { magicianTurn(s); return; }
   if (s.phase === 'fight') prism(s);
   if (s.phase === 'fight') itemPick(s, placeAll, value);
@@ -661,6 +698,7 @@ function pickOffer(s) {
     if (x.t === 'reroll') return 1.2;
     if (x.t === 'art') return ART_RANK[x.id] || 0.9;
     if (x.t === 'up') return x.cost && s.gold < x.cost ? 9 : 2;
+    if (x.t === 'temper') return x.cost ? (s.gold < x.cost ? 9 : 2) : x.n === 2 ? 0.7 : 0.9;   // v1.94.0 the Armsmaster
     if (x.t === 'hone') return x.cost ? (s.gold < x.cost ? 9 : 2) : 1 - Math.min(0.3, ((s.botKinds && s.botKinds[x.id]) || 0) / Math.max(1, s.turns * 2)) - (x.n === 2 ? 0.2 : 0);   // v1.70.0 the Magician: the hands it plays most
     if (x.t === 'heart') return 3;
     // v1.62.0 a notch: an elite's (free) after rare gear, before an artifact; a camp's when the gold is there (before an upgrade).
@@ -728,6 +766,7 @@ function drive(s, out, upTo) {
     else if (s.phase === 'fight') playTurn(s);
     else if (s.phase === 'path') { const p = pickPath(s); out.path = p; D.pickPath(s, p); }
     else if (s.phase === 'notch') botNotch(s);
+    else if (s.phase === 'temper') D.temperForm(s, temperPick(s));   // v1.94.0
     else if (s.phase === 'gift') D.takeGift(s, pickGift(s));   // v1.63.0 Trail Gifts
     else if (s.phase === 'stair') D.stair(s, true);   // foe dice round 2: the bot always goes down (the run is won)
     else if (s.phase === 'event') {   // v1.47.0 event rooms

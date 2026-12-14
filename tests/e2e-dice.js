@@ -79,6 +79,7 @@ const SECTIONS = [
   { id: 'sig', t: 10, w: 1, tags: ['tree', 'pacts', 'lib', 'stats', 'fight', 'guardian', '320'] },
   { id: 'won', t: 6, w: 1, tags: ['cover', 'levels', 'weapons', 'threats', '320'] },   // v1.88.0 won before
   { id: 'pactsw', t: 6, w: 1, tags: ['tree', 'pacts', 'cover', 'run', '320'] },   // v1.88.2 the pact switch
+  { id: 'arms', t: 12, w: 1, tags: ['magician', 'cover', 'weapons', 'fight', 'reward', '320'] },   // v1.94.0 the Armsmaster
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -1952,8 +1953,8 @@ async function worker() {
     await lv({ won: 5, pick: 0, wonM: 2, wonG: 0 });
     check((await clsS()).endsWith('druid+ magician-') && (await p.textContent('#class-rule')).includes('Magician: win a run as the Druid to open'), W + ' px no Druid win: the Magician is locked: ' + await clsS());
     await lv({ won: 2, pick: 0, wonM: 2, wonG: 0, wonD: 0, cls: 'magician' });
-    check((await clsS()).endsWith('magician+') && (await p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp).join(' '))) === 'hands' && /^Magician, poker hands\. \d+ health/.test(await p.textContent('#class-rule')), W + ' px a Druid win opens the Magician, one subclass: Hands');
-    check(/^RK-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Hands', W + ' px Magician Daily RK-, no N: ' + await p.textContent('#daily-code'));
+    check((await clsS()).endsWith('magician+') && (await p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp).join(' '))) === 'hands arms' && /^Magician, poker hands\. \d+ health/.test(await p.textContent('#class-rule')), W + ' px a Druid win opens the Magician: the Cardician and (v1.94.0) the secret Armsmaster, locked');
+    check(/^RK-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Subclass', W + ' px Magician Daily RK-, no N: ' + await p.textContent('#daily-code'));
     const tint = await p.$eval('#classes [data-cls="magician"] svg', (e) => getComputedStyle(e).color);
     check(tint === 'rgb(122, 36, 87)' && await sw() <= W, W + ' px Magician icon plum ' + tint + ', 6 classes fit');
     check((await p.$$eval('#howto section[data-class]', (x) => x.map((e) => e.dataset.class + (e.hidden ? '-' : '+')).join(' '))).endsWith('druid- magician+') && await p.locator('#howto-hands tr').count() === 11, W + ' px How to play: the Magician section and its 11 hands');
@@ -2064,7 +2065,7 @@ async function worker() {
     const cut = await p.$$eval('#tr-cls button span:first-child', (b) => b.filter((x) => x.scrollWidth > x.clientWidth + 1).length);
     check(rows === 2 && cut === 0 && await sw() <= W, W + ' px tree: the 6 classes in 2 rows, no name cut, fits');
     await tapc('#tr-sub [data-sub="hands"]');
-    check(await p.locator('.tnode').count() === 9 && (await p.textContent('#tr-crumb')).replace(/\s+/g, ' ') === 'Classes \u203a Magician \u203a Hands' && await sw() <= W, W + ' px tree: the Hands tree, 9 boxes, the crumb line');
+    check(await p.locator('.tnode').count() === 9 && (await p.textContent('#tr-crumb')).replace(/\s+/g, ' ') === 'Classes \u203a Magician \u203a Cardician' && await sw() <= W, W + ' px tree: the Hands tree (v1.94.0: named Cardician), 9 boxes, the crumb line');
     await cx.close();
   }
   });
@@ -4347,7 +4348,7 @@ async function worker() {
     const first = await look(), arts = new Set(), bad = [];
     for (const c of await p.$$eval('#classes [data-cls]', (a) => a.map((x) => x.dataset.cls))) {
       await tapc(`#classes [data-cls="${c}"]`);
-      for (const w of await p.$$eval('#weapons [data-wp]', (a) => a.map((x) => x.dataset.wp))) {
+      for (const w of await p.$$eval('#weapons [data-wp]:not([data-secret])', (a) => a.map((x) => x.dataset.wp))) {   // v1.94.0: the locked secret card has no sketch
         await tapc(`#weapons [data-wp="${w}"]`);
         const l = await look(); arts.add(l.art);
         if (l.art !== w || l.layers !== 1 || l.line !== LINE[c] || l.h !== first.h || l.top !== first.top || l.sw > W || !/^A die and .+ dungeon door$/.test(l.label)) bad.push(c + '/' + w + ' ' + JSON.stringify(l));
@@ -4514,7 +4515,7 @@ async function worker() {
     await tapc('#lib-all');
     check(q0 > 0 && await qn() === 0 && await p.getAttribute('#lib-all', 'aria-pressed') === 'true' && (await meta()).libAll === true && /Takes/.test(await row('c:bomb').textContent()), W + ' px Show all: ' + q0 + ' ? rows gone, saved');
     await p.reload(); await p.waitForSelector('#cover.on'); await tapc('#lib-open'); await tab('classes');
-    check(await qn() === 0 && /mana/i.test(await row('k:mage').textContent()), W + ' px Show all kept after a reload');
+    check(await qn() === 1 && /mana/i.test(await row('k:mage').textContent()), W + ' px Show all kept after a reload (v1.94.0: one ? row, the secret subclass)');
     await tapc('#lib-all');
     check(!(await meta()).libAll && await qn() > 0, W + ' px Show all off again');
     // Short text: still every row, still fits.
@@ -4934,6 +4935,85 @@ async function worker() {
     if (PSH && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(PSH, 'pact-switch-perks-390.png') }); }
     await p.click('#psh-close');
     check(!ext.length, W + ' px pactsw: no outside requests');
+    await cx.close();
+  }
+  });
+  sec('arms', async (SEC_W) => {
+  // ---- v1.94.0 at 390 and 320: the Armsmaster, a secret Magician subclass. Locked: a ? card, 'won n/16', a tap lists the
+  // weapons still to win; 16 weapon wins open it (st.armsOpen stays). The fight: 4 boxes (Sword, Bow, Shield, Spell),
+  // one form shown, small arrows switch it, values 1-4 one a box a turn, a used form stays used, the box resets after
+  // its 4 forms; the Tower Guard blocks 2 every turn. Temper: pick a form (+3 its hits and blocks). ----
+  const ALL16 = ['sword', 'dual', 'long', 'fire', 'short', 'longbow', 'cross', 'acid', 'tower', 'spiked', 'mace', 'bash', 'oak', 'firestaff', 'rune', 'storm'];
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage(), ext = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const ashot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, name + '-light-' + W + '.png'); if (el) await p.locator(el).screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    const setup = async (won) => {
+      await p.goto(GAME);
+      await p.evaluate((w) => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off');
+        localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 3, pick: 0, wonA: 3, wonM: 3, wonG: 3, wonD: 3, wonK: 3, cls: 'magician', hands: 'arms' }));
+        localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 0, earned: 0, tv: 2, own: [], played: {}, used: {}, wonV: 1, won: { c: {}, w: Object.fromEntries(w.map((id) => [id, { 0: 0 }])) } })); }, won);
+      await p.goto(GAME); await p.waitForSelector('#cover.on');
+    };
+    const wps = () => p.$$eval('#weapons button', (b) => b.map((x) => x.dataset.wp + (x.dataset.secret ? '?' : x.getAttribute('aria-checked') === 'true' ? '*' : '')).join(' '));
+    await setup(ALL16.slice(0, 7));
+    const sec0 = await p.$eval('#weapons [data-wp="arms"]', (b) => ({ t: b.textContent, say: b.getAttribute('aria-label') }));
+    check(await wps() === 'hands* arms?' && sec0.t.includes('?') && sec0.t.includes('won 7/16') && /secret subclass, locked\. Win with all 16 weapons of the Warrior, Archer, Guardian and Mage\. Won 7 of 16/.test(sec0.say) &&
+      await p.getAttribute('#weapons', 'aria-label') === 'Subclass' && (await p.textContent('#weapon-rule')).startsWith('Cardician.'),
+      W + ' px v1.94.0 Magician subclasses: Cardician (the Hands, renamed) + a locked ? card, won 7/16: ' + await wps() + ' / ' + sec0.t);
+    await (W === 320 ? p.tap('#weapons [data-wp="arms"]', { force: true }) : p.click('#weapons [data-wp="arms"]', { force: true }));   // aria-disabled: still tappable
+    const tt = await p.textContent('#toast');
+    check(/Still to win with \(9\): Acid Bow, Tower Shield, Spiked Shield, Grudge Mace, Shove Shield, Oak Well, Fire Well, Rune Well, Storm Well/.test(tt) && await wps() === 'hands* arms?', W + ' px a tap on the ? card lists the 9 weapons still to win: ' + tt);
+    await ashot('arms-locked', '#cover');
+    await p.fill('#code-in', 'RKA-48213'); await p.click('#codeform button'); await p.waitForTimeout(300);
+    check(await p.isVisible('#cover.on') && /secret subclass you have not opened/.test(await p.textContent('#toast')), W + ' px an RKA- code does not start while it is locked');
+    await setup(ALL16);
+    const st0 = await p.evaluate(() => window.__dice.meta());
+    check(await wps() === 'hands arms*' && st0.armsOpen === 1 && /^RKA-\d{6}$/.test(await p.textContent('#daily-code')) && (await p.textContent('#weapon-rule')).startsWith('Armsmaster.'),
+      W + ' px 16 weapon wins (an old save) open the Armsmaster at once, st.armsOpen 1, Daily RKA-: ' + await wps() + ' ' + await p.textContent('#daily-code'));
+    await ashot('arms-open', '#cover');
+    // The fight.
+    await p.fill('#code-in', 'RKA-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    const look = () => p.evaluate(() => ({ boxes: [...document.querySelectorAll('#gear .abox')].map((b) => b.querySelector('.eq b').textContent + ':' + b.querySelectorAll('.apips i.used').length), tray: [...document.querySelectorAll('#tray .die')].map((d) => d.dataset.v || d.getAttribute('aria-label')),
+      guard: !!document.querySelector('#gear .aguard'), sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    let l = await look(), g = await p.evaluate(() => window.__dice.get());
+    check(l.boxes.join(' ') === 'Sword:0 Short Bow:0 Tower Shield:0 Jolt:0' && g.fight.dice.map((x) => x.v).join('') === '1234' && l.guard && g.fight.pBlock >= 2 && g.fight.thorns === 1 && l.sw <= l.iw,
+      W + ' px Armsmaster fight: 4 boxes, values 1 2 3 4, the Tower Guard (block 2, Thorns 1), fits: ' + JSON.stringify(l));
+    await tapc('#gear .abox[data-box="0"] .aarrow.r');
+    l = await look();
+    check(l.boxes[0] === 'Dual Swords:0' && /Dual Swords/.test(await p.textContent('#msg')), W + ' px the › arrow shows the next form: ' + l.boxes[0]);
+    await tapc('#gear .abox[data-box="0"] .aarrow.l');
+    await p.click('#tray .die[data-d="3"]'); await p.click('#gear .abox[data-box="0"] .eq');
+    g = await p.evaluate(() => window.__dice.get());
+    check(g.fight.ubox[0] === 1 && g.fight.ucyc[0].sword === 1 && g.fight.dice[3].on >= 0, W + ' px the 4 on the Sword box: placed, the Sword used this cycle');
+    await p.click('#tray .die[data-d="2"]'); await tapc('#gear .abox[data-box="0"] .aarrow.r'); await p.click('#gear .abox[data-box="0"] .eq');
+    g = await p.evaluate(() => window.__dice.get());
+    check(g.fight.dice[2].on < 0 && /Sword box has a value this turn/.test(await p.textContent('#toast') + await p.textContent('#msg')), W + ' px one value a box a turn: a 2nd value on the Sword box is refused');
+    await ashot('arms-fight', '#fight');
+    // Reset: 3 Sword forms used, the 4th (Fire Sword) takes the 2 (the Finale), next turn the box is fresh.
+    await p.evaluate(() => { const s = window.__dice.get(); s.fight.ucyc = { 0: { sword: 1, dual: 1, long: 1 } }; s.fight.ubox = {}; s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.hp = s.fight.max = 80; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on');
+    l = await look();
+    check(l.boxes[0] === 'Fire Sword:3', W + ' px a box with 3 forms used shows its last form: ' + l.boxes[0]);
+    await p.click('#tray .die[data-d="1"]'); await p.click('#gear .abox[data-box="0"] .eq');
+    await tapc('#end'); await p.waitForTimeout(600);
+    g = await p.evaluate(() => window.__dice.get());
+    l = await look();
+    check(g.fight && Object.keys(g.fight.ucyc[0]).length === 0 && l.boxes[0] === 'Sword:0', W + ' px the 4th form used: next turn the Sword box resets (all 4 forms back): ' + l.boxes[0]);
+    // Temper: a reward pick opens the form list; pick the Dual Swords.
+    await p.evaluate(() => { const s = window.__dice.get(); s.fight = null; s.phase = 'reward'; s.won = null; s.offer = [{ t: 'temper', n: 1 }, { t: 'heart' }]; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#pick.on');
+    await tapc('#picks .pick[data-i="0"]'); await tapc('#take'); await p.waitForTimeout(200);
+    check(await p.locator('#picks .temperpick').count() === 16 && (await p.textContent('#pk-banner')).startsWith('Temper a form'), W + ' px Temper: the 16 forms to pick from');
+    await ashot('arms-temper', '#pick');
+    await tapc('#picks .temperpick[data-i="1"]'); await tapc('#take'); await p.waitForTimeout(200);
+    g = await p.evaluate(() => window.__dice.get());
+    check(g.gear[1].id === 'dual' && g.gear[1].t === 1 && g.phase === 'map', W + ' px Temper the Dual Swords: Dual Swords+ (hits +3), back to the map');
+    check(ext.length === 0, W + ' px Armsmaster: no outside requests: ' + ext.join(' '));
     await cx.close();
   }
   });

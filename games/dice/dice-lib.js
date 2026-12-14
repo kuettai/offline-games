@@ -70,7 +70,7 @@
   // ctx: { seen, all, clsOpen(k), wpOpen(w) }. Returns [{ id, name, groups: [{ h, note, rows: [{ key, name, icon, tags, lines } | { key, hid }] }] }].
   L.build = function (ctx) {
     var seen = L.cleanSeen(ctx.seen), all = !!ctx.all;
-    var kOpen = function (k) { return all || ctx.clsOpen(k); }, wOpen = function (w) { return all || ctx.wpOpen(w); };
+    var kOpen = function (k) { return all || ctx.clsOpen(k); }, wOpen = function (w) { return (all && !w.secret) || ctx.wpOpen(w); };   // v1.94.0: Show all keeps the secret subclass hidden
     var met = function (k, id) { return all || !!seen[k][id]; };
     var tabs = {};
     L.TABS.forEach(function (t) { tabs[t[0]] = { id: t[0], name: t[1], groups: [] }; });
@@ -122,6 +122,15 @@
       g.rows.push({ key: 'k:' + k.id, name: k.name, icon: 'cls-' + k.id, tags: ['Class'], lines: lines });
       k.weapons.forEach(function (w) {
         if (!wOpen(w)) { g.rows.push(hid('w:' + w.id)); return; }
+        if (w.id === 'arms') {   // v1.94.0 the Armsmaster (secret): no -, no paths
+          g.rows.push({ key: 'w:arms', name: w.name, icon: C.arms.icon, tags: ['Subclass', 'Code A', 'Secret'], lines: [w.rule,
+            D.ARMS_BOX.map(function (b, bx) { return D.ARMS_BOXN[bx] + ' box: ' + b.map(function (id) { return C[id].name; }).join(', '); }).join('. ') + '.',
+            'A value a form does not take misfires: deal ' + D.ARMS.misfire + '. The form that ends a cycle (Finale): hits and blocks +' + D.ARMS.finale + '.',
+            'Temper (a gear pick, a die, a camp): you pick a form; + then ++, its hits and blocks +' + D.ARMS.temper + ' a step.',
+            'Tower Guard, always on: block ' + D.ARMS.guard + ' and Thorns +' + D.ARMS.guardThorns + ' every turn.',
+            'Opens with a won run with each of the 16 weapons of the Warrior, Archer, Guardian and Mage.'] });
+          return;
+        }
         var l = ['\u2212: ' + cardLine({ id: w.id, up: false, dn: true }) + ' (' + D.minusText(w.id) + ')', 'Base: ' + cardLine({ id: w.id })];
         ['A', 'B'].forEach(function (p) {
           var P = D.PATHS[w.id] && D.PATHS[w.id][p]; if (!P) return;
@@ -130,7 +139,7 @@
         });
         if (w.kit) l.push('Kit: ' + w.kit.map(function (id) { return C[id].name; }).join(', ') + '.');
         l.push(opens(w.open, w.cls !== 'warrior' ? k.name : '') + '.');
-        g.rows.push({ key: 'w:' + w.id, name: w.name, icon: C[w.id] && C[w.id].icon, tags: [k.id === 'druid' ? 'Beast' : k.id === 'magician' ? 'Hands' : 'Weapon', 'Code ' + w.ch], lines: l });
+        g.rows.push({ key: 'w:' + w.id, name: w.name, icon: C[w.id] && C[w.id].icon, tags: [k.id === 'druid' ? 'Beast' : k.id === 'magician' ? 'Subclass' : 'Weapon', 'Code ' + w.ch], lines: l });
       });
       // v1.82.0: each hand line shows an example as d10 dice (r.ex, L.d10).
       if (k.hands) g.rows.push({ key: 'k:hands', name: 'Poker hands', tags: ['Magician'], lines: ['Each turn: roll 10 d10, re-roll the ones not placed up to ' + D.HAND.rr + ' times (shared), then put exactly 5 in Zone A and 5 in Zone B. Each zone plays its hand. One zone may clear a foe die instead: it plays at half.'].concat(D.handRules().map(function (r) { return r[0] + ': ' + r[1]; })),

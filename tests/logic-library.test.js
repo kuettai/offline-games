@@ -30,8 +30,8 @@ test('Library: counts match the tables', () => {
   const tabs = L.build({ seen: {}, all: true, ...OPEN });
   assert.deepEqual(keys(tabs, 'classes', 'k:').filter((k) => k !== 'hands' && k !== 'showman').sort(), D.CLASSES.map((k) => k.id).sort());
   assert.deepEqual(keys(tabs, 'classes', 'w:').sort(), WEAPONS.map((w) => w.id).sort());
-  WEAPONS.forEach((w) => { const r = rows(tabs, 'classes').find((x) => x.key === 'w:' + w.id); ['A', 'B'].forEach((p) => assert.ok(r.lines.some((l) => l.startsWith('Path ' + p + ', ' + D.PATHS[w.id][p].name)), w.id + ' path ' + p)); assert.match(r.lines[0], /^\u2212: /); });
-  const nonWeapon = Object.keys(D.CARDS).filter((id) => !WEAPONS.some((w) => w.id === id));
+  WEAPONS.filter((w) => !w.secret).forEach((w) => { const r = rows(tabs, 'classes').find((x) => x.key === 'w:' + w.id); ['A', 'B'].forEach((p) => assert.ok(r.lines.some((l) => l.startsWith('Path ' + p + ', ' + D.PATHS[w.id][p].name)), w.id + ' path ' + p)); assert.match(r.lines[0], /^\u2212: /); });
+  const nonWeapon = Object.keys(D.CARDS).filter((id) => !WEAPONS.some((w) => w.id === id) && D.ARMS_BOX[3].indexOf(id) < 0);   // v1.94.0: the Spell box forms are in the Armsmaster's row
   assert.deepEqual(keys(tabs, 'cards', 'c:').sort(), nonWeapon.sort(), 'every gear card, belt item and Herbs once');
   assert.deepEqual(keys(tabs, 'arts', 'a:').sort(), Object.keys(D.ARTS).sort());
   assert.deepEqual(keys(tabs, 'arts', 'g:'), D.GIFT_IDS);
@@ -47,6 +47,13 @@ test('Library: counts match the tables', () => {
   assert.ok(rows(tabs, 'status').every((r) => r.lines.some((l) => l.startsWith('From: '))), 'each status says where it comes from');
   const quests = rows(tabs, 'classes').filter((r) => r.key.startsWith('k:')).flatMap((r) => r.lines).filter((l) => l.startsWith('Quest: '));
   assert.equal(quests.length, D.QUESTS.length, 'every quest under its class');
+});
+
+test('v1.94.0 Library: the secret Armsmaster stays a ? row with Show all until it is open', () => {
+  const hidden = rows(L.build({ seen: {}, all: true, clsOpen: () => true, wpOpen: (w) => !w.secret }), 'classes').find((r) => r.key === 'w:arms');
+  assert.ok(hidden && hidden.hid);
+  const shown = rows(L.build({ seen: {}, all: false, ...OPEN }), 'classes').find((r) => r.key === 'w:arms');
+  assert.ok(!shown.hid && shown.tags.includes('Secret') && shown.lines.some((l) => /16 weapons/.test(l)));
 });
 
 test('Library: unmet entries are ? rows; seen and open entries show', () => {

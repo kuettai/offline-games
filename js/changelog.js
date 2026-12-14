@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.93.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.94.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.94.0', date: '2026-12-14', items: [
+      'Pip Climb: the Magician has a secret 2nd subclass. Win a run with all 16 weapons of the Warrior, Archer, Guardian and Mage to open it. The cover shows how many you have won.',
+      'The Magician\u2019s poker hands subclass is now called the Cardician. Your codes, saves and tree stay the same.'
+    ] },
     { version: 'v1.93.0', date: '2026-12-14', items: [
       'Pip Climb: 4 new bosses. Floor 1: the Bramble Boar (level 1+). Each block card you play makes its next hits harder.',
       'Floor 2: the Moss Tortoise (level 2+). Only your first 3 hits each turn hurt it.',

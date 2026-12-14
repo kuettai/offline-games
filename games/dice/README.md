@@ -286,6 +286,28 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   clear when it saves more than the half zone costs. Fight fx (dice-fx.js): `pre` / `post`, `PF.banner` for Flush,
   Straight, Full House, Four and Five of a Kind. Stats `win_magician`. Names checked: Encore is used by no other Pip Climb
   name.
+- **Armsmaster** (v1.94.0, design offline-apps-design/magician-umbrella/README-v2.1.md): a secret Magician subclass
+  (`D.HANDS_W` id `arms`, letter A, code `RKA-48213`; `D.isArms`). The Hands subclass is called **Cardician** in UI text (id
+  `hands`, `RK-` codes and saves unchanged). No rolled dice: every turn the values 1, 2, 3, 4 (a 5th from Spare Throw: 4).
+  The 16 forms are its gear (`g.box` 0-3, `D.ARMS_BOX`: Sword, Bow, Shield, Spell; the Spell box is `ujolt`, `usap`,
+  `uward`, `ucold`, no well). One value a box a turn (`f.ubox`); each form once a cycle (`f.ucyc[box][id]`); a box whose 4
+  forms are used resets at the next turn start (a thrown Long Sword comes back). A value out of a form's range misfires:
+  deal `D.ARMS.misfire` 1, no bonus, the form used. **Temper** (`g.t` 0-2, never `g.up`: the weapon cards' + are paths):
+  each step +`D.ARMS.temper` 3 to the form's hits and blocks (`f.utmp`; Sap / Cold Hand +1 Weak / Chill, the Fire Sword +1
+  burn). **Finale**: the use that completes a cycle +`D.ARMS.finale` 3. **Tower Guard** (always on, no value): block 2,
+  Thorns +1 each turn (Mute: no Thorns; Thorns cap 5, fade 1). Gear picks and dice rewards are `{ t: 'temper', n }` (rare: 2
+  steps; all ++: +5 health); camps and the Gold Camp sell one for `D.upCost`; re-roll picks and dud artifacts (`aDud`:
+  Pebble, Early Die, Spare Die, Worn Chip, Encore, Felt Glove, Silk Scarf) are +5 health. Taking one opens phase `temper`
+  (`s.tOffer`; `D.temperForm`, `D.temperBack`). Its own weapon tree `M.WT.arms` (W keys `uHit` every hit, `uOpen` first hit
+  of a fight, `uFin`, `uSec` 2nd hit a turn, `uGuard`, `uWeak`, `uTrap` Trapdoor, `uBlk`, `uCards`); the Magician class tree
+  stays the Cardician's (its health, gold, camp and Catch Breath boxes count for both). **Unlock**: `M.ARMS_NEED`, a won run
+  (any level, Zen, never the tutorial) with each of the 16 Warrior, Archer, Guardian and Mage weapons (`st.won.w`, old saves
+  via `M.winFill`); `M.armsCheck` writes `st.armsOpen = 1` (kept). `M.winFill` never gives an old Magician win to it. The
+  cover shows a locked `?` card (won n/16; a tap lists the weapons still to win); an `RKA-` code does not start while
+  locked; the Library's Show all keeps it hidden. UI: each box shows one form (`armsSel`), small ‹ › arrows inside it, 4
+  cycle dots, used forms greyed with a tick, the Tower Guard card; no Re-roll button. Bot (`tools/dice-sim.js`
+  `armsTurn`): every way to give the values to boxes, each scored by its gain less 0.5 of the best its form could do now;
+  the top 4 played out; Temper by `TEMPER_RANK`. Golden rule (500 codes, jobs 2, level 3, on v1.93.0's bosses; W A M G D K + Armsmaster): empty 0 0 1 0.2 0 0 + 9.2; empty + all threats 0 0 0 0 0 0 + 0; full + all threats 22.6 13.8 11.4 16.4 29.8 21.6 + 24.6 (the others unchanged by this build: no shared numbers moved).
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
   turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the well; Guardian: no Grudge. **Brace**

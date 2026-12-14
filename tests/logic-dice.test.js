@@ -1508,7 +1508,9 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     'forkaxe': 'atk+def', 'forkaxe+': 'atk+def', 'horn': 'util+def', 'horn+': 'util+def', 'lowwall': 'def+atk', 'lowwall+': 'def+atk',
     'spikebash': 'atk+def', 'spikebash+': 'atk+def', 'focus': 'util+def', 'focus+': 'util+def',
     // v1.71.0 Fire Sword cards
-    'hotguard': 'atk+def', 'hotguard+': 'atk+def' });
+    'hotguard': 'atk+def', 'hotguard+': 'atk+def',
+    // v1.94.0 the Armsmaster's Sap
+    'usap': 'def+atk', 'usap+': 'def+atk' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });

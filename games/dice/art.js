@@ -555,6 +555,11 @@
       k.poly([[220, 98], [230, 98], [225, 110]], k.ink());
       k.path('M214 156 l-4 6 M218 156 V163 M232 156 V163 M236 156 l4 6', k.o({ strokeWidth: 1.4 }));
     },
+    // v1.94.0 the Armsmaster: a sword crossed over a bow.
+    arms: function (k) {
+      grp(k, 'rotate(8 236 92)', function () { bow(k, 252, 20, 160, 44, true); });
+      grp(k, 'rotate(-24 222 100)', function () { sword(k, 222, 30, 6, 44, 26); });
+    },
     hands: function (k) {
       grp(k, 'rotate(14 236 112)', function () {
         k.rect(208, 74, 56, 78, k.paper({ strokeWidth: 2 }));
@@ -566,13 +571,13 @@
   var SAYS = { sword: 'a sword', dual: 'two swords', long: 'a long sword', fire: 'a fire sword', short: 'a short bow', longbow: 'a long bow',
     cross: 'a crossbow', acid: 'an acid bow', oak: 'an oak staff', firestaff: 'a fire staff', rune: 'a rune staff', storm: 'a storm staff',
     tower: 'a tower shield', spiked: 'a spiked shield', mace: 'a mace', bash: 'a round shield', bear: 'a bear', wolf: 'a wolf',
-    wyvern: 'a wyvern', owl: 'an owl', hands: 'a playing card' };
-  var D4 = { oak: 1, firestaff: 1, rune: 1, storm: 1 };
+    wyvern: 'a wyvern', owl: 'an owl', hands: 'a playing card', arms: 'a sword and a bow' };
+  var D4 = { oak: 1, firestaff: 1, rune: 1, storm: 1, arms: 1 };
   // v1.82.0 the door frame (the band between the outer and the inner arch) takes the class colour, with a darker
   // shade on its lower right, as if light falls from the top left. Plain svg under the pencil lines; light mode only.
   var CLS = { sword: 'warrior', dual: 'warrior', long: 'warrior', fire: 'warrior', short: 'archer', longbow: 'archer', cross: 'archer', acid: 'archer',
     oak: 'mage', firestaff: 'mage', rune: 'mage', storm: 'mage', tower: 'guardian', spiked: 'guardian', mace: 'guardian', bash: 'guardian',
-    bear: 'druid', wolf: 'druid', wyvern: 'druid', owl: 'druid', hands: 'magician' };
+    bear: 'druid', wolf: 'druid', wyvern: 'druid', owl: 'druid', hands: 'magician', arms: 'magician' };
   var FRAME = { warrior: ['#f2b9b1', '#b24a3e'], archer: ['#c3e3b6', '#4f8a43'], guardian: ['#e4e7eb', '#7d848d'], mage: ['#cde7f6', '#3f7fb5'],
     druid: ['#dcc3a4', '#7a5131'], magician: [['#f5b4b4', '#f7d3a4', '#f3eaa6', '#bfe4b5', '#b5d8f1', '#d4c1ee'], '#4b4360'] };
   var gid = 0;

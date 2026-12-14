@@ -1,0 +1,163 @@
+// Pip Climb v1.94.0 the Armsmaster (secret Magician subclass, offline-apps-design/magician-umbrella/README-v2.1.md):
+// codes, the 4 boxes and their cycle, misfire, Temper, the Finale, the Tower Guard, the Armsmaster tree, rewards and
+// camps (Temper), the 16-weapon unlock, old saves, the bot.
+// Run: node --test tests/logic-dicearms.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const D = require('../games/dice/dice.js');
+const M = require('../games/dice/dice-meta.js');
+const S = require('../tools/dice-sim.js');
+
+// A fight in a fresh Armsmaster run (the first room), the foe at 99 health so nothing ends.
+function fight(code, own) {
+  const s = D.newRun(code || 'RKA-48213');
+  if (own) M.apply(s, own, null);
+  D.enter(s, D.choices(s)[0]);
+  assert.equal(s.phase, 'fight');
+  s.fight.hp = s.fight.max = 99; s.fight.guard = 0; s.fight.traits = []; s.fight.fd = [];
+  return s;
+}
+const at = (s, id) => s.gear.findIndex((g) => g.id === id);
+const die = (s, v) => s.fight.dice.findIndex((x) => x.v === v && x.on < 0);
+
+test('codes: RKA- is the Armsmaster, RK- stays the Cardician (the Hands)', () => {
+  assert.equal(D.parseCode('RKA-48213').weapon, 'arms');
+  assert.equal(D.parseCode('R3KA-48213').cls, 'magician');
+  assert.equal(D.parseCode('RK-48213').weapon, 'hands');
+  assert.equal(D.parseCode('RKAN-48213'), null, 'no N on a Magician code');
+  assert.equal(D.randomCode(() => 0.5, 3, 'arms'), 'R3KA-50000');
+  assert.equal(D.weapon('hands').name, 'Cardician');
+  assert.equal(D.weapon('arms').secret, true);
+});
+
+test('a new run: 16 forms in 4 boxes, 4 values, 13 health, no re-roll', () => {
+  const s = D.newRun('RKA-48213');
+  assert.equal(s.gear.length, 16);
+  assert.deepEqual(D.ARMS_BOX.map((b, bx) => D.armsForms(s, bx).map((c) => s.gear[c].id)), D.ARMS_BOX);
+  assert.equal(s.hp, 13);
+  const f = fight().fight;
+  assert.deepEqual(f.dice.map((x) => x.v), [1, 2, 3, 4]);
+  assert.equal(D.canReroll(fight()), false);
+});
+
+test('one value a box a turn; a form once a cycle; the box resets after its 4 forms', () => {
+  const s = fight(), f = s.fight;
+  assert.ok(D.place(s, die(s, 4), at(s, 'sword')).ok);
+  assert.match(D.why(s, die(s, 3), at(s, 'dual')), /Sword box has a value this turn/);
+  assert.equal(D.why(s, die(s, 3), at(s, 'short')), '', 'another box takes it');
+  D.endTurn(s);
+  assert.equal(f.ucyc[0].sword, 1);
+  assert.match(D.why(s, die(s, 4), at(s, 'sword')), /used this cycle/);
+  ['dual', 'long'].forEach((id) => { D.place(s, die(s, 2), at(s, id)); D.endTurn(s); });
+  assert.equal(D.armsLeft(s, 0), 1);
+  D.place(s, die(s, 4), at(s, 'fire'));
+  D.endTurn(s);
+  assert.equal(D.armsLeft(s, 0), 4, 'all 4 used: the box is fresh again');
+  assert.equal(D.why(s, die(s, 4), at(s, 'sword')), '');
+});
+
+test('a value out of range misfires: deal 1, the form is used, no Temper or tree bonus', () => {
+  const s = fight(null, M.TREES ? [] : []), f = s.fight;
+  f.uHit = 2; s.gear[at(s, 'cross')].t = 2;
+  const hp = f.hp, r = D.place(s, die(s, 1), at(s, 'cross'));
+  assert.ok(r.ok && r.misfire);
+  assert.equal(hp - f.hp, D.ARMS.misfire);
+  assert.ok(D.armsUsed(s, at(s, 'cross')));
+});
+
+test('Temper: +3 a step to the form\'s hits and blocks; Sap +1 Weak; the Finale +3', () => {
+  let s = fight(), f = s.fight, hp = f.hp;
+  s.gear[at(s, 'sword')].t = 2;
+  D.place(s, die(s, 4), at(s, 'sword'));
+  assert.equal(hp - f.hp, 4 + 6, 'Sword++ with a 4: 4 + 6');
+  s = fight(); f = s.fight; hp = f.hp;
+  s.gear[at(s, 'dual')].t = 1;
+  D.place(s, die(s, 2), at(s, 'dual'));
+  assert.equal(hp - f.hp, (2 + 3) * 2, 'Dual Swords+: each hit +3');
+  s = fight(); f = s.fight; const b0 = f.pBlock;
+  s.gear[at(s, 'uward')].t = 1;
+  D.place(s, die(s, 3), at(s, 'uward'));
+  assert.equal(f.pBlock - b0, 3 + 2 + 3, 'Ward+: block 3 + 2 + 3');
+  s = fight(); s.gear[at(s, 'usap')].t = 1;
+  D.place(s, die(s, 4), at(s, 'usap'));
+  assert.equal(s.fight.fweak, 3, 'Sap+ with a 4: Weak 2 + 1');
+  s = fight(); f = s.fight; f.ucyc[1] = { short: 1, longbow: 1, cross: 1 }; hp = f.hp;
+  D.place(s, die(s, 3), at(s, 'acid'));
+  assert.equal(hp - f.hp, Math.ceil(3 / 2) + D.ARMS.finale, 'the 4th form of a cycle (Acid Bow, a 3): half (round up) + the Finale 3');
+});
+
+test('the Tower Guard: block 2 and Thorns +1 every turn (Mute: no Thorns)', () => {
+  const s = fight(), f = s.fight;
+  assert.ok(f.pBlock >= D.ARMS.guard);
+  assert.equal(f.thorns, 1);
+  f.mute = 2; D.endTurn(s);
+  if (s.phase === 'fight') assert.ok(f.thorns <= 1, 'no new Thorns while Mute');
+});
+
+test('the Armsmaster tree (weapon tree "arms"): every hit, the first hit, Guard Up, Trapdoor', () => {
+  const own = M.treeNodes('arms').map((n) => n.id).filter((id) => id !== 'arms-ay' && id !== 'arms-by');
+  assert.deepEqual(own, S.TREES.full.filter((id) => id.startsWith('arms-')), 'the full tree buys these 8');
+  const s = fight(null, own), f = s.fight, hp = f.hp;
+  assert.equal(f.uHit, 2);
+  assert.ok(f.pBlock >= D.ARMS.guard + 3, 'Guard Up: block 3 on turn 1');
+  assert.equal(f.fweak, 1, 'Snare Net: the foe starts Weak 1');
+  D.place(s, die(s, 4), at(s, 'sword'));
+  assert.equal(hp - f.hp, 4 + 2 + 3, 'Sharp Hands I + II and Opening Act on the first hit');
+  const h2 = f.hp; D.place(s, die(s, 3), at(s, 'short'));
+  assert.equal(h2 - f.hp, 3 + 2 + 2, 'the 2nd hit a turn: Encore Hit +2');
+  assert.equal(f.utrap, 1);
+  assert.equal(M.perks(own, 'magician'), null, 'no Magician class perks from the Armsmaster tree');
+});
+
+test('rewards and camps: a gear pick or a die is a Temper; the Temper screen picks the form', () => {
+  const s = fight(), o = D._offer(s, 'fight');
+  assert.ok(o.every((x) => ['temper', 'heart', 'meal', 'art'].indexOf(x.t) >= 0), JSON.stringify(o));
+  assert.ok(o.some((x) => x.t === 'temper'));
+  assert.equal(D._offer(s, 'elite')[0].n, 2, 'an elite\'s rare gear: two steps');
+  s.fight = null; s.phase = 'reward'; s.offer = [{ t: 'temper', n: 1 }, { t: 'heart' }];
+  assert.ok(D.take(s, 0));
+  assert.equal(s.phase, 'temper');
+  assert.ok(D.temperBack(s) && s.phase === 'reward');
+  D.take(s, 0);
+  assert.equal(D.temperForm(s, at(s, 'dual')), true);
+  assert.equal(s.gear[at(s, 'dual')].t, 1);
+  assert.equal(s.phase, 'map');
+  s.gear.forEach((g) => { g.t = 2; });
+  assert.deepEqual(D._offer(s, 'fight').filter((x) => x.t === 'temper'), [], 'every form ++: +5 health instead');
+  const r = D.newRun('RKA-48213'); r.gold = 50;
+  const ro = D._restOffer(r);
+  assert.deepEqual(ro.map((x) => x.t), ['rest', 'temper']);
+  assert.equal(ro[1].cost, D.upCost(r));
+  assert.equal(D.offerText(ro[1], r).name, 'Temper a form');
+});
+
+test('unlock: a win with each of the 16 weapons opens it; st.armsOpen stays; old wins count', () => {
+  const st = M.blank();
+  assert.equal(M.armsCheck(st), false);
+  assert.equal(M.armsMissing(st).length, 16);
+  M.ARMS_NEED.slice(0, 15).forEach((w) => M.winAdd(st, { cls: D.weapon(w).cls, weapon: w, level: 0, over: { won: true } }));
+  assert.deepEqual(M.armsMissing(st), ['storm']);
+  assert.equal(st.armsOpen, undefined);
+  M.winAdd(st, { cls: 'mage', weapon: 'storm', level: D.ZEN, over: { won: true } });
+  assert.equal(st.armsOpen, 1, 'Zen counts');
+  const kept = M.clean(JSON.parse(JSON.stringify(Object.assign({}, st, { won: { c: {}, w: {} } }))));
+  assert.equal(kept.armsOpen, 1, 'once open, it stays');
+  // An old save: Stats sums for every weapon open it when read in (M.winFill, then M.clean).
+  const old = M.blank(), sums = Object.fromEntries(M.ARMS_NEED.map((w) => ['win_' + w, 1]));
+  M.winFill(old, { lv: {}, sums: sums, runs: [] });
+  assert.equal(M.armsCheck(old), true);
+  // An old Magician win (only the class best known) goes to the Cardician, never the secret subclass.
+  const k = M.blank();
+  M.winFill(k, { lv: { won: 0, wonK: 2 }, sums: {}, runs: [] });
+  assert.ok(M.wonOf(k, 'w', 'hands').any);
+  assert.equal(M.wonOf(k, 'w', 'arms').any, false);
+  assert.equal(M.armsCheck(M.blank()), false);
+});
+
+test('the bot plays Armsmaster runs to the end (one value a box, Temper picks)', () => {
+  for (let i = 0; i < 3; i++) {
+    const r = S.bot('R3KA-' + String(i).padStart(5, '0'));
+    assert.ok(r.s.phase === 'over', 'run ' + i + ' ends');
+    assert.ok(r.s.gear.length === 16 && r.s.gear.every((g) => g.box != null));
+  }
+});
