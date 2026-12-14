@@ -94,6 +94,7 @@ tools/dotlanes-levels.js writes the 50 Dot Lanes levels (games/dotlanes/dotlanes
 tools/carpark/build.js  Car Park: writes games/carpark/levels.js, our own 200 levels (not shipped)
 tools/rollbrick-levels.js writes the 60 Roll Brick levels (games/rollbrick/rollbrick-levels.js) (not shipped)
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
+tools/b3-sim.js         Pip Climb v1.93.0 boss check: every run meets the forced boss; beat % per floor boss (not shipped)
 tools/dice-msim.js      Pip Climb v1.33.0 balance matrix: every weapon, empty and full tree, levels, pacts (not shipped)
 tools/dice-par.js       Pip Climb sims on worker threads (--jobs N), same numbers as one thread (not shipped)
 tools/dice-journey.js   Pip Climb pacing: a regular-player bot climbs and buys boxes; runs to buy the trees (not shipped)

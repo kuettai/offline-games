@@ -54,8 +54,18 @@ function value(s) {
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
     (f.grove != null ? druid(s, f, it) : 0) +
-    -fdCost(s) + roundTwo(s, f) +
-    (f.phase2 ? 60 : 0);   // v1.48.0: every class (was Mage and Druid only), level 3 (was 5): knocking the boss down once is progress (the bot left it at 1 health)
+    -fdCost(s) + roundTwo(s, f) + bosses3(f, it) +
+    (f.phase2 ? (Math.ceil(f.max * D.PHASE2.hp) >= 60 ? Math.ceil(f.max * D.PHASE2.hp) + 30 : 60) : 0);   // v1.93.0: a boss that gets 60+ health back (The Pale Hour): that + 30, else the bot left it at 1 (other bosses as before)   // v1.48.0: every class (was Mage and Druid only), level 3 (was 5): knocking the boss down once is progress (the bot left it at 1 health)
+}
+// v1.93.0 bosses-3: a Blow it will not land (Wind-Up: 20 damage this turn) is worth the hit; Scorn's +1s are hits to come.
+const SLICK_V = 5;
+function bosses3(f, it) {
+  let v = 0;
+  if (it.broke) v += it.n * 1.1;
+  else if (it.blow) v += Math.min(1, it.got / it.need) * it.n * 0.3;
+  if (f.scorn && it.k === 'hit' && !it.stun) v -= f.scorn * it.x;
+  if (f.slick > 0 && D.hasTrait(f, 'slick')) v -= f.slick * SLICK_V;   // Slick Hide: each hit still to strip costs about a hit (else the bot never hits it)
+  return v;
 }
 // Foe dice round 2: a Drink turn (the damage so far splits: what gets through counts, the three thirds cost) and
 // Waste Not (each die left that could be used now becomes a Mote).

@@ -1032,6 +1032,14 @@
     // Tuned (tools/dice-sim.js, 124 full-tree L5 + all threats runs that reached it): 37-39% win it (design aim 20-40%).
     maw:      { name: 'Drain Maw', hp: 120, boss: true, deep: true, moves: [plant(guard(10)), drink(hit(12, 1, 'Lap')), hit(28, 1, 'Bite'), drink(hit(14, 2, 'Crush'))],
                 moves2: [drink(hit(12, 1, 'Lap')), plant(guard(10)), drink(hit(14, 2, 'Crush')), hit(32, 1, 'Bite')] },
+    // v1.93.0 bosses-3 (design offline-apps-design/bosses-3): one more boss a floor, each with its own trait (tr, startFight adds
+    // it after the drawn ones, so Trait Breaker never breaks it). In the floor's pool from level B3_LV (D.floorMap, stream 24).
+    // The Pale Hour (id doom): floor 4, half the runs (D.deepMap). It never attacks: Wane drains your max health; its moves
+    // block (g: block on a move that is not a guard) and put statuses and foe dice on you.
+    boar:     { name: 'Bramble Boar', hp: 40, boss: true, tr: ['scorn'], moves: [hit(7, 1, 'Gore'), hit(4, 2, 'Charge'), { k: 'guard', n: 6, name: 'Root' }, hit(9, 1, 'Stomp')] },
+    tortoise: { name: 'Moss Tortoise', hp: 60, boss: true, tr: ['shrug'], moves: [{ k: 'guard', n: 8, name: 'Shell up' }, hit(10, 1, 'Snap'), hit(6, 1, 'Bite'), hit(4, 2, 'Claw')] },
+    kiln:     { name: 'Kiln Giant', hp: 70, boss: true, tr: ['fuse'], moves: [hit(8, 1, 'Slam'), { k: 'guard', n: 10, name: 'Bank' }, hit(5, 2, 'Swipe'), hit(12, 1, 'Crush')] },
+    doom:     { name: 'The Pale Hour', hp: 110, boss: true, deep: true, tr: ['wane'], moves: [{ k: 'guard', n: 14, name: 'Veil' }, { k: 'hex', name: 'Hush', g: 8 }, { k: 'guard', n: 10, name: 'Gloom' }, { k: 'heal', n: 10, name: 'Mend', g: 6 }] },
     // The practice fight only (never in a run).
     dummy:    { name: 'Straw Dummy', hp: 12, tut: true, moves: [hit(3, 1, 'Swing'), hit(2, 1, 'Swing')] }
   };
@@ -1055,7 +1063,11 @@
     witch:    [null, null, null, { freeze: 1 }],
     wolf:     [null, { weak: 2 }, null],
     wyrm:     [null, null, { clumsy: 2 }],
-    king:     [{ weak: 2 }, null, null, { freeze: 1 }]
+    king:     [{ weak: 2 }, null, null, { freeze: 1 }],
+    boar:     [null, { clumsy: 2 }, null, null],
+    tortoise: [null, { weak: 2 }, null, null],
+    kiln:     [null, null, { clumsy: 2 }, { weak: 2 }],
+    doom:     [null, { weak: 2 }, null, { freeze: 1 }]
   };
   // v1.26.0 rules 3 (Mage codes, and Warrior and Archer codes with N): some floor 2 and 3 foes also Mute you
   // (one turn), and so does an elite's first hit move. Added on top of D.FX; the move lists are unchanged.
@@ -1135,6 +1147,21 @@
     // Foe dice round 2: only the Grave Caller (level 3; was 4+) and the Drain Maw have it (startFight); stage 9: never drawn.
     waste:   { stage: 9, boss: true, name: 'Waste Not', text: 'Each die you could have used and left at End turn becomes a Mote (a foe die at 2) next turn. Each Mote: Guard +1 and heal 1 at the foe\u2019s move.' }
   };
+  // v1.93.0 bosses-3 (design offline-apps-design/bosses-3). Signature traits (stage 9: never drawn) of the new bosses (FOES[id].tr),
+  // also drawn for elites from level 2 (D.ELITE_TR, stream 13 after the old draws). Slick Hide: a floor 2 boss trait from level 2
+  // (lv; on floor 3 too it walled the Magician: 4-8% beat that boss). Wind-Up: a floor 2 boss trait from level 2 (on floor 3 it took
+  // turns off the Dice Thief and Two Phase draws: the Druid beat floor 3 far more). Numbers: D.B3 (boss / elite).
+  D.TRAITS.scorn = { stage: 9, boss: true, name: 'Scorn', text: 'Each block card you play this turn: its hits deal 1 more on its next move (5 at most; an elite 3). Back to 0 each turn. A card that blocks and also deals damage does not count.' };
+  D.TRAITS.shrug = { stage: 9, boss: true, name: 'Shrug', text: 'Only your first 3 hits each turn hurt it (an elite: 2). Each hit of a card that hits twice counts. Later hits do nothing. Burn, Thorns and bombs are not hits.' };
+  D.TRAITS.fuse = { stage: 9, boss: true, name: 'Fuse', text: 'Its fuse grows 2 at each of its moves (an elite: 1). When it falls, you take the fuse, past your block: it can kill you. A boss that gets up blows it then too, and the fuse keeps burning: when it falls again you take it all.' };
+  D.TRAITS.wane = { stage: 9, boss: true, name: 'Wane', text: 'It never attacks. At each of its moves your max health drops 1 (health over it goes too); Fury and Grudge get 1. Once you are at 1 health, its every move is End: a hit of 99. Heals help only up to your max health now.' };
+  D.TRAITS.slick = { stage: 2, lv: 2, boss: true, name: 'Slick Hide', text: 'Its first 3 hits each fight hurt it 1 at most (after its block). It gets 2 more when it gets up.' };
+  D.TRAITS.windup = { stage: 2, lv: 2, boss: true, name: 'Wind-Up', text: 'Every 4th move it also winds up: its next move is a Blow (double its biggest hit). Deal 20 damage in your turn while it winds up (burn too) and it is stunned: no Blow.' };
+  D.B3 = { scorn: [5, 3], shrug: [3, 2], fuse: [2, 1], fuseKeep: true, wane: 1, end: 99, touch: 4, slick: 3, slickUp: 2, windEvery: 4, windNeed: 20, windX: 2 };
+  // Elite traits (one each, level 2+): floor 1 none, floor 2 Scorn, floor 3 Fuse or Shrug.
+  D.ELITE_TR = { 1: [], 2: ['scorn'], 3: ['fuse', 'shrug'] };
+  D.B3_LV = { boar: 1, tortoise: 2, kiln: 3 };   // the level each new boss joins its floor's pool
+  D.B3_BOSS = { 1: 'boar', 2: 'tortoise', 3: 'kiln' };
   D.TRAIT_IDS = Object.keys(D.TRAITS);
   // Traits a fight, elite and boss get at levels 0-5 (0.5: half the fights get 1). A boss also gets 1 boss trait.
   D.TRAIT_N = { fight: [0, 0.5, 1, 2], elite: [1, 1, 1, 2], boss: [0, 0, 0, 2] };   // v1.89.0: level 3 has the old level 5's (was [.., 1, 1, 2], [.., 2, 2, 2], [.., 1, 1, 2])
@@ -1155,11 +1182,14 @@
     if (n === 0.5) n = r() < 0.5 ? 1 : 0;
     n += X(s, 'trait');
     function pick(boss) {
-      var can = D.TRAIT_IDS.filter(function (id) { var x = D.TRAITS[id]; return x.stage === s.floor && !!x.boss === boss && out.traits.indexOf(id) < 0; });
+      var can = D.TRAIT_IDS.filter(function (id) { var x = D.TRAITS[id]; return (x.stages ? x.stages.indexOf(s.floor) >= 0 : x.stage === s.floor) && !(x.lv > L(s)) && !!x.boss === boss && out.traits.indexOf(id) < 0; });
       if (can.length) out.traits.push(can[Math.floor(r() * can.length)]);
     }
     if (kind === 'boss') pick(true);
     for (var i = 0; i < n; i++) pick(false);
+    // v1.93.0 bosses-3: an elite's own trait (level 2+), drawn after the old draws.
+    var et = kind === 'elite' && L(s) >= 2 ? D.ELITE_TR[s.floor] || [] : [];
+    if (et.length) out.traits.push(et[Math.floor(r() * et.length)]);
     return out;
   };
   // v1.41.0 Trait Breaker: f.off is the trait it breaks (the foe's first): it shows, struck through, and does nothing.
@@ -1250,6 +1280,7 @@
     caller: { 0: { id: 'pup', lv: 2 }, 3: { id: 'splint', lv: 2 } }
   };
   // Foe dice round 2: Cairn Mother at level 3 (was 4+): Punch 5 x 2 becomes Plant: a Time Bomb + Punch 5 (as: the move's new shape).
+  D.FD_MOVES.doom = { 0: { id: 'ves', lv: 2 }, 2: { id: 'ves', lv: 2 } };   // v1.93.0 The Pale Hour's Veil and Gloom: a Vesicle each (1 health a turn while it stays)
   D.FD_MOVES.cairn[3] = { id: 'bomb', lv: 3, as: { x: 1, name: 'Plant' } };
   // Where the new foes come in (D.floorMap, level 2+, after all of the map's own draws): fights by floor and the level they
   // start (curse dice 2, summons 3, the floor 1 Ooze 4), elites the same, the floor's other boss from level 3.
@@ -1576,6 +1607,13 @@
         foes[n] = nl[Math.floor(ny * nl.length)]; starts[n] = Math.floor(nr() * FOES[foes[n]].moves.length);
       }
     }
+    // v1.93.0 bosses-3: the floor's new boss (D.B3_BOSS) from level D.B3_LV, 1 in as many bosses as the pool has at this
+    // level; its own stream (24), after every other draw, so the rest of the map stays the same.
+    var b3 = D.B3_BOSS[floor];
+    if (b3 && lv >= D.B3_LV[b3]) {
+      var br = stream(mix(seed, 24, floor, 99)), bn = 2 + D.NEW_FOES.boss[floor].filter(function (id) { return lv >= 2 && lv >= D.NEW_LV[id]; }).length;
+      if (br() < 1 / bn) { foes[sh.boss] = b3; starts[sh.boss] = Math.floor(br() * FOES[b3].moves.length); }
+    }
     // v1.63.0 Bold Detour (gift): one fight in row 2 or 3 turns elite, on its own stream (19), after all the map's draws,
     // so the rest of the floor is the same. It keeps its foe and carries a key, as elites do.
     if (road) {
@@ -1664,8 +1702,10 @@
   D.deepMap = function (seed) {
     var Y = D.ROW_Y, x = D.MAP_W / 2;
     return { rows: [[0], [1], [2]], edges: [[0, 1], [1, 2]], boss: 2, pos: [[x, Y[0]], [x, Math.round((Y[2] + Y[3]) / 2)], [x, Y[4]]], deep: true,
-      types: ['gold', 'rest', 'boss'], foes: [null, null, 'maw'], starts: [0, 0, Math.floor(stream(mix(seed, 20, D.DEEP, 99))() * FOES.maw.moves.length)], keys: [false, false, false], events: {} };
+      types: ['gold', 'rest', 'boss'], foes: [null, null, D.deepBoss(seed)], starts: [0, 0, Math.floor(stream(mix(seed, 20, D.DEEP, 99))() * FOES.maw.moves.length)], keys: [false, false, false], events: {} };
   };
+  // v1.93.0: the floor 4 boss: the Drain Maw or The Pale Hour, half and half (stream 24). Both have 4 moves.
+  D.deepBoss = function (seed) { return stream(mix(seed, 24, D.DEEP, 98))() < 0.5 ? 'maw' : 'doom'; };
   // Go down the stair (down true) or end the run.
   D.stair = function (s, down) {
     if (!s || s.phase !== 'stair') return false;
@@ -2072,8 +2112,10 @@
     // v1.31.0: guard (its block back each turn, from the start) and traits.
     var ft = D.foeTraits(s, FOES[foeId].boss ? 'boss' : elite ? 'elite' : 'fight');
     f.guard = Math.max(0, ft.guard - (has(s, 'wedge') ? D.WEDGE : 0)); f.traits = ft.traits; f.block = f.guard; f.half = false;   // v1.41.0 Oak Wedge
-    if (L(s) >= 2 && ((foeId === 'caller' && L(s) >= 3) || FOES[foeId].deep)) f.traits.push('waste');   // foe dice round 2: Waste Not (new bosses only)
-    if (has(s, 'breaker') && f.traits.length) f.off = f.traits[0];   // v1.41.0 Trait Breaker
+    if (L(s) >= 2 && ((foeId === 'caller' && L(s) >= 3) || foeId === 'maw')) f.traits.push('waste');   // foe dice round 2: Waste Not (new bosses only)
+    if (FOES[foeId].tr) FOES[foeId].tr.forEach(function (t) { if (f.traits.indexOf(t) < 0) f.traits.push(t); });   // v1.93.0 bosses-3: its own trait
+    b3Start(s, f);
+    if (has(s, 'breaker') && f.traits.length && !(FOES[foeId].tr && FOES[foeId].tr.indexOf(f.traits[0]) >= 0)) f.off = f.traits[0];   // v1.93.0: never a new boss's own trait   // v1.41.0 Trait Breaker
     if (X(s, 'crown') && FOES[foeId].boss) f.crown = true;           // v1.41.0 Bitter Crown (threat): a boss's statuses get past your charms
     if (s.thr) {
       f.add += X(s, 'hit');
@@ -2139,6 +2181,7 @@
     f.uses = {};
     f.rr = 0;
     f.turnHp = f.hp;
+    f.scorn = 0; f.shrN = 0;   // v1.93.0 Scorn and Shrug count this turn
     if (f.thorns != null && has(s, 'bark')) addThorns(f, 1);   // v1.28.0 Bark Plate
     if (f.thorns != null && W(s, 'bark')) addThorns(f, W(s, 'bark'));   // v1.32.0 Bark Grip (Spiked Shield tree)
     // Sling Stone: one more die this turn (never more than one, however many were used).
@@ -2297,17 +2340,28 @@
   D.intent = function (f) {
     var mvs = f.phase2 && FOES[f.foe].moves2 ? FOES[f.foe].moves2 : FOES[f.foe].moves, mv = mvs[f.step % mvs.length], taunted = false;   // foe dice round 2: the Drain Maw's get-up moves
     // v1.28.0 Taunt: a move that is not an attack turns into the foe's first attack (no status). The step still moves on by 1.
-    if (f.taunt && mv.k !== 'hit') { mv = FOES[f.foe].moves[firstHit(f.foe)]; taunted = true; }
+    // v1.93.0 Wind-Up: the wind-up move, then the Blow (double its biggest hit; a 20-damage turn stuns it). Taunt does not change them.
+    var wu = tr(f, 'windup') ? (f.wind ? 'blow' : (f.wuN || 0) % D.B3.windEvery === D.B3.windEvery - 1 ? 'wind' : '') : '';
+    if (wu === 'blow') mv = hit(D.B3.windX * bigHit(f.foe), 1, 'Blow');
+    // v1.28.0 Taunt: a move that is not an attack turns into the foe's first attack (no status). The step still moves on by 1.
+    // v1.93.0 The Pale Hour has no attack: Taunt makes it Touch (D.B3.touch).
+    if (wu !== 'blow' && f.taunt && mv.k !== 'hit') { mv = firstHit(f.foe) < 0 ? hit(D.B3.touch, 1, 'Touch') : FOES[f.foe].moves[firstHit(f.foe)]; taunted = true; }
+    if (f.doomEnd) { mv = hit(D.B3.end, 1, 'End'); wu = 'end'; }   // v1.93.0 Wane: you are at 1 health
     var o = { k: mv.k, name: mv.name, n: mv.n || 0, x: mv.x || 1, stun: f.stun || !!f.held };   // v1.56.0 Stall Shot: a held move counts as stuck
+    if (wu === 'blow') { o.blow = true; o.need = D.B3.windNeed; o.got = Math.max(0, f.turnHp - f.hp); if (o.got >= o.need) o.stun = o.broke = true; }
+    if (wu === 'end') o.end = true;
+    if (wu === 'wind') o.wind = true;   // v1.93.0 Wind-Up: its normal move, and it winds up
+    if (mv.g) o.g = mv.g;   // v1.93.0: block on a move that is not a guard (The Pale Hour)
     if (taunted) o.taunt = true;
     if (f.held && !f.stun) o.held = true;
-    if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
+    if (mv.k === 'hit' && !o.end) o.n += f.rage + (f.add || 0) + (tr(f, 'scorn') ? f.scorn || 0 : 0);   // v1.93.0 Scorn: + the block cards you played this turn
     if (mv.k === 'hit' && f.fweak > 0) { o.weak = D.foeWeakCut(o.n); o.n -= o.weak; }   // v1.92.0: foe Weak, each hit 30% less
     // v1.26.0 Cold Hand; v1.30.0 Chill: each attack uses 1 Chill: it hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
     // v1.37.0 Burr Arrow (f.pin): the next attack hits once fewer, 1 hit at least (so it is no Duck twin).
     if (mv.k === 'hit' && f.pin && o.x >= 2) { o.x--; o.pin = true; }
     if (mv.k === 'hit' && f.numb > 0) { o.n = Math.max(0, o.n - f.numb); o.numb = true; }   // v1.56.0 Dull Sting
+    if (wu && wu !== 'wind') return o;   // Blow, End: no status, no foe die
     var fx = taunted ? null : D.fxOf(f, f.step % FOES[f.foe].moves.length);
     if (fx) o.fx = fx;
     var fdm = taunted ? null : mv.fd && f.fdLv ? mv.fd : mvs === FOES[f.foe].moves ? fdOf(f, f.step % mvs.length) : null;   // foe dice: the die this move brings
@@ -2320,20 +2374,24 @@
   };
   D.intentText = function (f) {
     var i = D.intent(f), t;
-    if (i.k === 'hit') t = (i.drink ? 'Drink: your hits split + ' : i.fd === 'bomb' && i.name === 'Plant' ? 'Plant: Punch ' : '') + (i.fd === 'bomb' && i.name === 'Plant' ? '' : i.name + ' ') + i.n + (i.x > 1 ? ' \u00d7 ' + i.x : '');
-    else if (i.k === 'guard') t = (i.rev != null ? 'Revive: ' : i.name === 'Plant' ? 'Plant: ' : '') + 'Guard ' + i.n;
+    if (i.k === 'hit' && !i.end && !i.blow) t = (i.drink ? 'Drink: your hits split + ' : i.fd === 'bomb' && i.name === 'Plant' ? 'Plant: Punch ' : '') + (i.fd === 'bomb' && i.name === 'Plant' ? '' : i.name + ' ') + i.n + (i.x > 1 ? ' \u00d7 ' + i.x : '');
+    else if (i.end) t = 'End ' + i.n + ' (you are at 1 health)';
+    else if (i.blow) t = 'Blow ' + i.n + ' (deal ' + i.need + ' this turn to stun it: ' + Math.min(i.got, i.need) + '/' + i.need + ')';
+    else if (i.k === 'guard') t = (i.rev != null ? 'Revive: ' : i.name === 'Plant' ? 'Plant: ' : i.name !== 'Guard' ? i.name + ': ' : '') + 'Guard ' + i.n;
     else if (i.k === 'rage') t = i.name + ': hits +' + i.n;
     else if (i.k === 'heal') t = i.name + ': heal ' + i.n;
     else if (i.k === 'call') t = i.name + ': ' + D.FDICE[i.fd].name;
     else if (i.k === 'fester') t = i.name + ': your curse dice +' + i.n;
     else t = i.name + ': you roll 1 die less';
+    if (i.g) t += ' + Guard ' + i.g;
+    if (i.wind) t += ' + Wind-Up (next: a Blow)';
     if (i.fx) for (var k in i.fx) t += ' + ' + D.STATUS[k].name + (k === 'freeze' || k === 'mute' ? '' : ' ' + i.fx[k]);
     if (i.fd && i.k !== 'call') t += ' + ' + D.FDICE[i.fd].name;
     if (i.rev != null) t += i.rev ? ' + back: ' + D.FDICE[i.rev].name : ' (nothing to bring back)';
     if (i.chill) t += ' (Chill)';
     if (i.taunt) t += ' (Taunt)';
     if (i.pin) t += ' (Burr)';   // v1.37.0 Burr Arrow: one hit fewer
-    return i.held ? 'Held (no ' + t + ' this turn)' : i.stun ? 'Stuck in the net (no ' + t + ')' : t;
+    return i.held ? 'Held (no ' + t + ' this turn)' : i.broke ? 'Stunned (no Blow ' + i.n + ')' : i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
   // The move after next (Spyglass), as it reads now.
   D.intentAfterText = function (f) {
@@ -2693,18 +2751,64 @@
   function boostHit(f, n) { var b = f.bst; if (b && b.atk) { n += b.atk; b.atk = 0; } return n; }
   // v1.87.0 Volley (the Archer's signature box, f.pv): each hit after your first in a turn deals f.pv more.
   function volleyOf(f) { if (!f.pv) return 0; if (f.vt !== f.turn) { f.vt = f.turn; f.vn = 0; } return f.vn++ ? f.pv : 0; }
+  // v1.93.0 bosses-3. Shrug: only the first f.shrugN hits a turn land (each hit of a multi-hit counts); a later hit does
+  // nothing, its block stays (f.shrOff: hits shrugged this fight, for the page). Slick Hide: its first f.slick hits a fight
+  // hurt it 1 at most, after its block.
+  function shrugged(f) {
+    if (!tr(f, 'shrug')) return false;
+    if ((f.shrN || 0) >= f.shrugN) { f.shrOff = (f.shrOff || 0) + 1; f.shrT = f.turn; return true; }
+    f.shrN = (f.shrN || 0) + 1; return false;
+  }
+  function slickOn(f) { if (!(f.slick > 0) || !tr(f, 'slick')) return false; f.slick--; return true; }
+  function hitDmg(f, n) {
+    if (!slickOn(f)) return dmgFoe(f, n);
+    var b = Math.min(f.block, n); f.block -= b;
+    var p = Math.min(1, n - b, f.hp); foeTake(f, p); f.slid = true; return p;
+  }
   function hitFoe(f, n) {
     if (f.gx) return pierceFoe(f, n);
+    if (shrugged(f)) { furyOf(f); return 0; }
     n = boostHit(f, n);
-    var d = dealt(f, dmgFoe(f, markX(f, hitSize(f, n + volleyOf(f)) + markOf(f) + furyOf(f))));
-    if (f.bst && f.bst.x2 && f.hp > 0) d += dealt(f, dmgFoe(f, hitSize(f, n + volleyOf(f))));
+    var d = dealt(f, hitDmg(f, markX(f, hitSize(f, n + volleyOf(f)) + markOf(f) + furyOf(f))));
+    if (f.bst && f.bst.x2 && f.hp > 0 && !shrugged(f)) d += dealt(f, hitDmg(f, hitSize(f, n + volleyOf(f))));
     return d;
   }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
   function pierceFoe(f, n) {
-    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0 + volleyOf(f)) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1))); foeTake(f, m); m = dealt(f, m);
-    if (f.bst && f.bst.x2 && f.hp > 0) { var m2 = Math.min(f.hp, hitSize(f, b0 + volleyOf(f))); foeTake(f, m2); m += dealt(f, m2); }
+    if (shrugged(f)) { furyOf(f); return 0; }
+    var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0 + volleyOf(f)) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1)));
+    if (slickOn(f)) { m = Math.min(m, 1); f.slid = true; }
+    foeTake(f, m); m = dealt(f, m);
+    if (f.bst && f.bst.x2 && f.hp > 0 && !shrugged(f)) { var m2 = Math.min(f.hp, hitSize(f, b0 + volleyOf(f))); if (slickOn(f)) m2 = Math.min(m2, 1); foeTake(f, m2); m += dealt(f, m2); }
     return m;
+  }
+  // v1.93.0: a fight's bosses-3 numbers (boss or elite) and counters.
+  function b3Start(s, f) {
+    var e = FOES[f.foe].boss && !f.elite ? 0 : 1;
+    f.scorn = 0; f.shrN = 0;
+    if (tr(f, 'scorn')) f.scornCap = D.B3.scorn[e];
+    if (tr(f, 'shrug')) f.shrugN = D.B3.shrug[e];
+    if (tr(f, 'fuse')) { f.fuse = 0; f.fuseN = D.B3.fuse[e]; }
+    if (tr(f, 'slick')) f.slick = D.B3.slick;
+    if (tr(f, 'windup')) f.wuN = 0;
+  }
+  // Wind-Up's Blow: its biggest hit (before rage), doubled.
+  function bigHit(id) { var b = 0; FOES[id].moves.forEach(function (m) { if (m.k === 'hit') b = Math.max(b, m.n); }); return b; }
+  // Scorn: a play that blocked (or gave Aura) and dealt nothing (events from ev0 on): +1 to its hits this turn, up to the cap.
+  function scornOf(s, f, ev, ev0) {
+    if (!tr(f, 'scorn') || f.hp <= 0) return;
+    var blk = false, dmg = false;
+    for (var i = ev0 || 0; i < ev.length; i++) { var k = ev[i].k; if (k === 'block' || k === 'aura') blk = true; if (k === 'dmg' || k === 'burn' || k === 'zap') dmg = true; }
+    if (blk && !dmg && (f.scorn || 0) < f.scornCap) { f.scorn = (f.scorn || 0) + 1; ev.push({ k: 'trait', id: 'scorn', n: f.scorn }); }
+  }
+  D.scornOf = scornOf;
+  D._b3Start = b3Start;   // for tests
+  // Fuse: you take it (past block; it can kill), then it is 0. true: the run is lost.
+  function fuseBlow(s, f, ev, keep) {
+    var n = f.fuse || 0; if (!keep) f.fuse = 0;   // keep: the get-up blow leaves the fuse burning (D.B3.fuseKeep)
+    if (!n || f.fixed) return false;
+    var h = Math.min(n, s.hp); s.hp -= h; ouch(s, h); ev.push({ k: 'trait', id: 'fuse', n: n });
+    return s.hp <= 0 && lost(s, f, ev);
   }
   // v1.36.0 Mark: the next hit deals double (f.markX), then it is gone.
   function markX(f, n) { if (!f.markX) return n; f.markX = false; return n * 2; }
@@ -3265,14 +3369,14 @@
       f.kinds = (f.kinds || 0) | (1 << D.HAND_IDS.indexOf(o.id));
       if (s.ach) { var kc = D.KCHAL.filter(function (id) { return f.kinds & (1 << D.HAND_IDS.indexOf(id)); }).length; s.ach.hands = Math.max(s.ach.hands || 0, kc); }
       var ez = ev.length;
-      zonePlay(s, f, o, vals, ev);
+      zonePlay(s, f, o, vals, ev, ez);
       if (s.phase === 'fight') oilBurn(f, ev, ez, false);
       if (sh && s.phase === 'fight' && sh.id === 'move') showMove(s, f, ev);
       if (sh && s.phase === 'fight' && sh.id === 'magic') f.smagNext = (f.smagNext || 0) + 1;
     }
     return { ok: true, ev: ev, hand: hands[0], hands: hands };
   };
-  function zonePlay(s, f, o, vals, ev) {
+  function zonePlay(s, f, o, vals, ev, ev0) {
     if (o.clean) {   // Five of a Kind: your statuses go
       var had = (f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0);
       f.weak = 0; f.clumsy = 0; f.freeze = 0; f.mute = 0;
@@ -3298,7 +3402,7 @@
     if (o.chill) ev.push({ k: 'chill', n: addChill(s, f, o.chill), total: f.chill });
     if (o.weak) weakFoe(f, o.weak, ev);
     if (o.heal) ev.push({ k: 'heal', n: heal(s, o.heal) });
-    afterHits(s, f, ev);
+    afterHits(s, f, ev, ev0);
   }
   D.place = function (s, d, c) {
     var why = D.why(s, d, c);
@@ -3686,7 +3790,8 @@
   function weakFoe(f, n, ev) { var a = addWeak(f, n); ev.push({ k: 'trap', n: f.fweak, add: a }); }
   // v1.31.0 traits after your card or spell: Nettle Skin (the first a turn costs 1), Rage, Call Help, Two Phase.
   function mirrorSkin(s, f, ev) { if (tr(f, 'mskin') && f.mskin !== f.turn) { f.mskin = f.turn; traitHurt(s, 1, 'mskin', ev); } }
-  function afterHits(s, f, ev) {
+  function afterHits(s, f, ev, ev0) {
+    scornOf(s, f, ev, ev0);   // v1.93.0 Scorn
     if (f.raged) { ev.push({ k: 'trait', id: 'rage', n: f.raged }); f.raged = 0; }
     halfway(s, f, ev);
   }
@@ -3981,13 +4086,14 @@
         n = v + edge + (wo ? W(s, 'single') : 0);
         var size = (hitSize(f, n) + (f.mark || 0)) * (f.markX ? 2 : 1);   // v1.36.0 Mark: double
         f.lb[c] = { k: 1, shot: size, raw: n };
+        var sho = f.shrOff || 0; f.slid = false;
         ev.push({ k: 'dmg', n: (pin ? pierceFoe : hitFoe)(f, n), shot: size, lb: 1, plus: 0 });
-        sh = f.lb[c];
+        sh = f.lb[c]; if ((f.shrOff || 0) > sho || f.slid) sh.dead = true;   // v1.93.0 Shrug, Slick Hide: the shot is one hit
       } else {
         var more = (wo && W(s, 'moreHalf') ? Math.max(1, W(s, 'moreUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) : D.LB_MORE[0]) + (wo ? W(s, 'more') + (sh.k === 2 ? W(s, 'full') : 0) : 0), was = sh.raw;   // v1.56.0 Weighted Draw: half the die (was + : LB_MORE[1])
         sh.k++; sh.shot += more; sh.raw += more;
         f.lb[c] = sh;
-        ev.push({ k: 'dmg', n: dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });   // v1.32.0 Through Shot: the 1st die only
+        ev.push({ k: 'dmg', n: sh.dead ? 0 : dmgFoe(f, more), shot: sh.shot, lb: sh.k, plus: more });   // v1.32.0 Through Shot: the 1st die only
         n = was < 6 ? sh.raw : 0;   // Wolf Tooth: once a shot, when it reaches 6
       }
       if (wo && W(s, 'weak10') && sh.shot >= 8 && !sh.pinned) { sh.pinned = true; weakFoe(f, W(s, 'weak10'), ev); }
@@ -4073,6 +4179,10 @@
     if (burn && !spill) out.push('burn +' + burn);
     if (cor) out.push('Corrode +' + cor);
     if (nk) out.push('Nock +' + nk);
+    // v1.93.0 bosses-3: Scorn (a block card), Shrug (hits past the turn's count do nothing), Slick Hide (hits deal 1).
+    if (r.ev.some(function (e) { return e.k === 'trait' && e.id === 'scorn'; })) out.push('Scorn +1: its hits +1');
+    if ((f.shrOff || 0) > (s.fight.shrOff || 0)) out.push('Shrugged: ' + ((f.shrOff || 0) - (s.fight.shrOff || 0) > 1 ? 'those hits do 0' : 'that hit does 0'));
+    if ((s.fight.slick || 0) > (f.slick || 0)) out.push('Slick Hide: 1 a hit');
     if (id === 'nock') out.push('next shot +' + (f.nock ? f.nock.n : 1) + (f.nock && f.nock.drop ? ' now, +' + (f.nock.n - f.nock.drop) + ' next turn' : ''));
     if (id === 'sling') out.push('+1 die next turn');
     // v1.36.0: Hide Coat's Grudge, Cloak's Weak, Twin Daggers' Fury, Bramble Wall's no fading.
@@ -4101,6 +4211,9 @@
     var f = s.fight, boss = !!FOES[f.foe].boss, kind = boss ? 'boss' : f.elite ? 'elite' : 'fight';
     // Level 3 (was 5): a boss gets up once more at half health and angrier.
     if (boss && !f.fixed && L(s) >= 3 && !f.phase2 && !f.fiveWin) {   // v1.89.0: level 3 (was 5)
+      if (tr(f, 'fuse') && fuseBlow(s, f, ev, D.B3.fuseKeep)) return;   // v1.93.0 Fuse: it blows at the get-up too (the boss heal would wipe it)
+      if (tr(f, 'slick')) f.slick = (f.slick || 0) + D.B3.slickUp;   // v1.93.0 Slick Hide: some back
+      f.wind = false;
       f.phase2 = true;
       f.hp = Math.ceil(f.max * D.PHASE2.hp);
       f.turnHp = f.hp;
@@ -4112,6 +4225,7 @@
       ev.push({ k: 'phase2', n: f.hp });
       return;
     }
+    if (tr(f, 'fuse') && fuseBlow(s, f, ev)) return;   // v1.93.0 Fuse
     if (tr(f, 'gasp')) traitHurt(s, D.GASP, 'gasp', ev);   // v1.31.0 Bitter End (design: Last Gasp)
     // v1.38.0 challenges: a boss beaten at 3 health or less (Cornered), the fewest turns a boss took (Chain Roll).
     if (boss && s.ach && !f.fixed) { if (s.hp <= 3) s.ach.low = 1; s.ach.bossT = Math.min(s.ach.bossT || 99, f.turn); }
@@ -4518,7 +4632,21 @@
   // The foe's move (the end of your turn). It may end the fight (a kill from
   // Thorns or Mirror). v1.31.0: its block is its guard again first (Rising Tide: guard +1), then the move.
   function foeMove(s, f, ev) {
+    // v1.93.0 bosses-3, before the move: the Fuse grows; Wane drains your max health 1 (health over it goes too), and
+    // Fury and Grudge get 1 as from a hit (The Pale Hour never hits).
+    if (tr(f, 'fuse')) { f.fuse = (f.fuse || 0) + f.fuseN; ev.push({ k: 'trait', id: 'fuse', up: f.fuseN, n: f.fuse }); }
+    if (tr(f, 'wane') && !f.fixed) {
+      var wn = Math.min(D.B3.wane, s.maxHp - 1);
+      s.maxHp -= wn; if (s.hp > s.maxHp) s.hp = s.maxHp;
+      ev.push({ k: 'trait', id: 'wane', n: wn, max: s.maxHp });
+      if (f.furyOk && !(f.mute > 0)) f.fury = Math.min(D.furyMax(s), (f.fury || 0) + 1);
+      if (f.grudge != null && !(f.mute > 0)) addGrudge(s, f, 1);
+    }
     var mv = D.intent(f), wasHit = f.hp < f.turnHp;
+    var wu = mv.blow;   // v1.93.0 the Blow: the step does not move on
+    if (mv.blow) { f.wind = false; if (mv.broke && !f.stun) ev.push({ k: 'trait', id: 'windup', broke: true, n: mv.n }); }
+    if (mv.wind && !mv.stun) { f.wind = true; ev.push({ k: 'trait', id: 'windup', n: D.B3.windNeed }); }
+    if (tr(f, 'windup') && !mv.blow) f.wuN = (f.wuN || 0) + 1;
     f.warded = null;   // v1.41.0: what your charms stop on this move
     if (tr(f, 'tide') && f.turn > 0 && (f.tide || 0) < D.TIDE_MAX) { f.guard++; f.tide = (f.tide || 0) + 1; }
     f.block = f.guard || 0;
@@ -4531,6 +4659,7 @@
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return; }
     }
     if (f.stun) { f.stun = false; ev.push({ k: 'stunned' }); }
+    else if (mv.broke) { /* v1.93.0 Wind-Up broken: no Blow */ }
     else if (held) { f.held = false; ev.push({ k: 'heldup', name: mv.name }); }
     else if (mv.k === 'hit' && f.dodge) ev.push({ k: 'dodged', name: mv.name });
     else if (mv.k === 'hit') {
@@ -4599,6 +4728,7 @@
     else if (mv.k === 'heal') { var h = Math.min(mv.n, f.max - f.hp); f.hp += h; ev.push({ k: 'fheal', n: h }); }
     else if (mv.k === 'hex') { var xw = ward(s, f, 'hex'); if (xw) ev.push({ k: 'blocked', s: 'hex', by: xw }); else { f.hex = 1; ev.push({ k: 'hex' }); } }   // v1.41.0 Clang Bell, Catch Knot
     // v1.30.0 Fire Coat: the foe attacked (not stuck in the net): burn +1 for each cast this turn (Fire Well: +2).
+    if (mv.g && !mv.stun) { f.block += mv.g; ev.push({ k: 'guard', n: mv.g }); }   // v1.93.0 The Pale Hour: block with the move
     if (mv.k === 'hit' && !mv.stun && f.flame > 0) { arrowBurn(f, f.flame * D.flameBurn(s), ev); if (has(s, 'mastery') && f.hp > 0) ev.push({ k: 'dmg', n: dmgFoe(f, f.flame * D.MASTERY), mastery: true }); }   // v1.39.0 Bellows Mastery: 1 a Fire Coat cast
     // v1.21.0 rules 2: the move's status (not when the foe was stuck in the net).
     if (mv.fx && !mv.stun) for (var sk in mv.fx) {
@@ -4616,7 +4746,8 @@
     if (f.turn > 0 && tr(f, 'hungry') && !wasHit && f.hp < f.max) { var hh = Math.min(D.HUNGRY, f.max - f.hp); f.hp += hh; ev.push({ k: 'trait', id: 'hungry', n: hh }); }
     if (f.turn > 0 && f.turn % 2 === 0 && tr(f, 'grows')) { f.rage++; ev.push({ k: 'trait', id: 'grows', n: 1 }); }
     halfway(s, f, ev);
-    if (!held) f.step++;
+    if (!held && !wu && !mv.end) f.step++;
+    if (tr(f, 'wane') && s.hp > 0 && s.hp <= 1 && !f.doomEnd) { f.doomEnd = true; ev.push({ k: 'trait', id: 'wane', end: true }); }   // v1.93.0: from now on, End 99
     f.hole = 0;   // v1.47.0: the hole lasts one foe move
   }
   // Out of health after the foe's move: the Bone Charm, Up Again, Zen, or the run is lost (true).

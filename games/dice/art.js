@@ -332,6 +332,47 @@
       k.path('M42 50 Q50 64 58 50 L56 58 Q50 66 44 58 Z', k.spot());
       eyes(k, 36, 64, 24, 4);
       k.ground();
+    },
+    // v1.93.0 bosses-3: the Bramble Boar (thorns on its back), the Moss Tortoise (a mossy shell), the Kiln Giant (a lit
+    // fuse on its head), The Pale Hour (an hourglass in a hood; floor 4).
+    boar: function (k) {
+      k.ell(52, 62, 70, 40, k.hatch({ hachureAngle: 40, hachureGap: 5 }));
+      [[26, 44], [36, 38], [48, 35], [60, 36], [72, 41]].forEach(function (t) { k.poly([[t[0] - 5, t[1] + 4], [t[0], t[1] - 10], [t[0] + 5, t[1] + 4]], k.ink({ strokeWidth: 1 })); });
+      k.ell(20, 64, 26, 22, k.paper());
+      k.circle(20, 60, 4, k.ink());
+      k.ell(9, 70, 9, 7, k.paper()); k.circle(8, 70, 1.5, k.ink());
+      k.path('M14 74 Q10 82 16 84', k.spot({ fill: 'none', strokeWidth: 2.2 }));
+      k.rect(28, 78, 8, 13, k.paper()); k.rect(66, 78, 8, 13, k.paper());
+      k.ground();
+    },
+    tortoise: function (k) {
+      k.path('M18 70 Q22 26 52 26 Q82 26 86 70 Z', k.hatch({ hachureAngle: -40, hachureGap: 5 }));
+      k.path('M30 70 L36 46 L52 38 L68 46 L74 70 M36 46 L52 54 L68 46 M52 54 L52 70', k.o({ strokeWidth: 1.4 }));
+      [[30, 30], [46, 24], [62, 25], [76, 34]].forEach(function (m) { k.ell(m[0], m[1], 12, 6, k.spot({ fillStyle: 'hachure', hachureGap: 2.5, strokeWidth: 1 })); });
+      k.ell(12, 64, 20, 16, k.paper()); k.circle(9, 61, 3.5, k.ink());
+      k.line(14, 70, 86, 70, { strokeWidth: 2 });
+      k.rect(24, 72, 10, 16, k.paper()); k.rect(70, 72, 10, 16, k.paper());
+      k.ground();
+    },
+    kiln: function (k) {
+      k.path('M28 30 L72 30 L80 88 L20 88 Z', k.hatch({ hachureAngle: 80, hachureGap: 6 }));
+      k.path('M40 62 Q50 50 60 62 L60 82 L40 82 Z', k.paper());
+      k.path('M44 80 Q47 68 50 74 Q53 66 56 80 Z', k.spot());
+      k.rect(34, 12, 32, 20, k.paper());
+      k.rect(39, 18, 8, 5, k.spot()); k.rect(53, 18, 8, 5, k.spot());
+      k.path('M50 12 Q54 6 50 2', k.o({ strokeWidth: 1.6 }));
+      k.circle(50, 2, 5, k.spot({ fillStyle: 'hachure', hachureGap: 2 }));
+      k.rect(8, 36, 16, 34, k.paper()); k.rect(76, 36, 16, 34, k.paper());
+      k.ground();
+    },
+    doom: function (k) {
+      k.path('M50 6 Q22 10 18 50 L12 94 L88 94 L82 50 Q78 10 50 6 Z', k.hatch({ hachureAngle: -70, hachureGap: 5 }));
+      k.ell(50, 44, 40, 48, k.paper());
+      k.path('M38 24 L62 24 L52 44 L62 64 L38 64 L48 44 Z', k.o({ strokeWidth: 1.6 }));
+      k.path('M42 28 L58 28 L50 40 Z', k.ink());
+      k.path('M50 50 L57 61 L43 61 Z', k.spot());
+      k.line(36, 23, 64, 23, { strokeWidth: 2.4 }); k.line(36, 65, 64, 65, { strokeWidth: 2.4 });
+      k.circle(30, 34, 3, k.ink()); k.circle(70, 34, 3, k.ink());
     }
   };
 

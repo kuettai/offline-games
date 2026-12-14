@@ -218,23 +218,42 @@
     // 6. Foes per floor (health at Normal, elite health, moves), then the foe dice.
     for (var f = 1; f <= D.FLOORS; f++) {
       var fg = group('foes', 'Floor ' + f);
-      D.FLOOR_FOES[f - 1].concat(D.NEW_FOES.fight[f], D.NEW_FOES.elite[f], [D.BOSSES[f - 1]], D.NEW_FOES.boss[f]).forEach(function (id) {
+      D.FLOOR_FOES[f - 1].concat(D.NEW_FOES.fight[f], D.NEW_FOES.elite[f], [D.BOSSES[f - 1]], D.NEW_FOES.boss[f], [D.B3_BOSS[f]]).forEach(function (id) {
         if (!met('f', id)) { fg.rows.push(hid('f:' + id)); return; }
         var fo = D.FOES[id], tags = [fo.boss ? 'Boss' : fo.elite ? 'Elite' : 'Fight'];
         if (D.NEW_LV[id]) tags.push('Level ' + D.NEW_LV[id] + '+');
+        if (D.B3_LV[id]) tags.push('Level ' + D.B3_LV[id] + '+');   // v1.93.0 bosses-3
+        if (fo.tr) fo.tr.forEach(function (t) { tags.push(D.TRAITS[t].name); });
         var hp = 'Health ' + D.foeHp(f, id, false, 0) + (fo.boss || fo.elite ? '' : ' (as an elite ' + D.foeHp(f, id, true, 0) + ')') + '.';
         var mv = fo.moves.map(function (m, i) { return D.intentText({ foe: id, step: i, rage: 0, add: D.HIT_ADD[f - 1], fx: false, stun: false, fdLv: D.NEW_LV[id] ? 5 : 0, elite: !!fo.elite }); });
         var more = id === 'cairn' ? ['Level 4+: Punch 5 \u00d7 2 becomes Plant: Punch 5 + a Time Bomb.'] : id === 'caller' ? ['Level 4+: Waste Not (dice you leave become Motes).'] : [];   // foe dice round 2
+        if (fo.tr) fo.tr.forEach(function (t) { more.push(D.TRAITS[t].name + ': ' + D.TRAITS[t].text); });
         fg.rows.push({ key: 'f:' + id, name: fo.name, icon: fo.boss ? 'crown' : '', tags: tags, lines: [hp, 'Moves, in order: ' + mv.join('; ') + '.'].concat(more) });
       });
     }
     // Foe dice round 2: the secret floor 4 (level 3 with a threat; v1.89.0, was level 5).
-    var f4 = group('foes', 'Floor 4 \u00b7 Secret', 'After the floor 3 boss at level 3 with any threat: Gold Camp, Camp, then the Drain Maw. The run is won already.');
+    var f4 = group('foes', 'Floor 4 \u00b7 Secret', 'After the floor 3 boss at level 3 with any threat: Gold Camp, Camp, then the Drain Maw or The Pale Hour (half and half). The run is won already.');
     if (!met('f', 'maw')) f4.rows.push(hid('f:maw'));
     else {
       var mw = D.FOES.maw, mt = function (list, p2) { return list.map(function (m, i) { return D.intentText({ foe: 'maw', step: i, rage: 0, add: D.HIT_ADD[3], fx: false, stun: false, fdLv: 5, phase2: p2 }); }).join('; '); };
       f4.rows.push({ key: 'f:maw', name: mw.name, icon: 'crown', tags: ['Boss', 'Waste Not'], lines: ['Health ' + D.foeHp(4, 'maw', false, 0) + ' (level 3 and threats add, as every boss).', 'Moves, in order: ' + mt(mw.moves, false) + '.', 'After it gets up (level 5): ' + mt(mw.moves2, true) + '.', 'Drink: the damage you deal that turn splits in thirds (' + D.FDT.drinkCap + ' each at most): back at you, it heals, it blocks next turn. The rest gets through.', 'Win: +' + D.DEEP_PIPS + ' base Pips and a Deep mark. Lose: the run still counts as won.'] });
     }
+    // v1.93.0 The Pale Hour (floor 4, half the runs).
+    if (!met('f', 'doom')) f4.rows.push(hid('f:doom'));
+    else {
+      var dm = D.FOES.doom, dt = dm.moves.map(function (m, i) { return D.intentText({ foe: 'doom', step: i, rage: 0, add: D.HIT_ADD[3], fx: true, stun: false, fdLv: 5 }); }).join('; ');
+      f4.rows.push({ key: 'f:doom', name: dm.name, icon: 'crown', tags: ['Boss', 'Wane'], lines: ['Health ' + D.foeHp(4, 'doom', false, 0) + ' (level 3 and threats add, as every boss).', 'Moves, in order: ' + dt + '.', 'Wane: ' + D.TRAITS.wane.text, 'Taunt makes it Touch ' + D.B3.touch + '. Duck, Mirror or a thrown Long Sword stop one End.', 'Win: +' + D.DEEP_PIPS + ' base Pips and a Deep mark. Lose: the run still counts as won.'] });
+    }
+    // v1.93.0 Foe traits: every trait, where it shows (no spoilers: How to play lists them too).
+    var trg = group('foes', 'Foe traits', 'Marks after a foe\u2019s name. Tap one in a fight for its tip.');
+    D.TRAIT_IDS.forEach(function (id) {
+      var x = D.TRAITS[id], el = [];
+      for (var fl in D.ELITE_TR) if (D.ELITE_TR[fl].indexOf(id) >= 0) el.push(fl);
+      var own = Object.keys(D.FOES).filter(function (k) { return D.FOES[k].tr && D.FOES[k].tr.indexOf(id) >= 0; }).map(function (k) { return D.FOES[k].name; });
+      var where = x.stage === 9 ? (own.length ? own.join(', ') : id === 'waste' ? 'Grave Caller, Drain Maw' : '') : (x.boss ? 'Bosses' : 'Foes') + ', floor ' + (x.stages || [x.stage]).join(' and ') + (x.lv ? ', level ' + x.lv + '+' : '');
+      if (el.length) where += (where ? '; ' : '') + 'elites, floor ' + el.join(' and ') + ', level 2+';
+      trg.rows.push({ key: 'r:' + id, name: x.name, tags: [x.boss ? 'Boss trait' : 'Trait'], lines: [x.text].concat(where ? ['On: ' + where + '.'] : []) });
+    });
     var dg = group('foes', 'Foe dice', 'Put one of your dice on it: a die \u2265 its number clears it; a lower die takes it down by the die. ' + D.FD_MAX + ' at most; all go when the fight ends.');
     D.FD_IDS.forEach(function (id) {
       if (!met('d', id)) { dg.rows.push(hid('d:' + id)); return; }

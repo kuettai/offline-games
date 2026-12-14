@@ -69,6 +69,7 @@ const SECTIONS = [
   { id: 'hints', t: 12, w: 1, tags: ['reward', 'druid', 'warrior', 'mage', 'shorttext', '320'] },
   { id: 'foedice', t: 20, w: 1, tags: ['foedice', 'fight', 'magician', '320'] },
   { id: 'foedice2', t: 16, w: 1, tags: ['foedice', 'fight', 'map', 'camp', 'boss', 'guardian', 'magician', 'status', '320'] },
+  { id: 'bosses3', t: 10, w: 1, tags: ['boss', 'traits', 'fight', 'status', '320'] },   // v1.93.0 the new bosses and traits
   { id: 'coverart', t: 8, w: 1, tags: ['cover', 'art', 'motion', '320'] },
   { id: 'coverdie', t: 6, w: 1, tags: ['cover', 'art', 'motion', 'mage', 'magician', '320'] },
   { id: 'lib', t: 14, w: 1, tags: ['lib', 'howto', 'shorttext', 'stats', '320'] },
@@ -4249,6 +4250,75 @@ async function worker() {
     await p.waitForSelector('#over.on');
     check(/^Deep!/.test(await p.textContent('#ov-banner')) && /Drain Maw/.test(await p.textContent('#ov-banner')), tag + ': the Deep banner');
     check(/Secret floor 4/.test(await p.textContent('#ov-rows')), tag + ': the score row');
+    await cx.close();
+  }
+  });
+  sec('bosses3', async (SEC_W) => {
+  // ---- v1.93.0 bosses-3 at 390 and 320 (light only): the Bramble Boar (Scorn +N chip, its hits up), the Moss Tortoise
+  // (Shrug hits left, Slick Hide), the Kiln Giant (Fuse, the Wind-Up bar and Blow), The Pale Hour (Wane chip, the drain at
+  // End turn, the End 99 intent and warning). Portraits drawn, the fight fits. B3_SHOTS (env): the shots ----
+  const SH = process.env.B3_SHOTS || '';
+  if (SH) fs.mkdirSync(SH, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (SH) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(SH, name + '-' + W + '.png') }); } };
+    const load = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); };
+    const GS = () => p.evaluate(() => window.__dice.get());
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const txt = (sel) => p.textContent(sel);
+    const tag = W + ' px bosses-3';
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 5, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5 })); });
+    await p.goto(GAME);
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    const base = `const f = s.fight; f.scorn = 0; f.shrN = 0; f.stun = false; f.burn = 0; f.block = f.guard = 0; f.fd = []; f.drk = null; f.sd = null; f.weak = 0; f.uses = {}; f.pBlock = 0; f.add = 2; f.rage = 0; f.phase2 = false; f.elite = false; f.off = null; f.fx = true;
+      f.dice = [{ v: 3, on: -1 }, { v: 5, on: -1 }, { v: 2, on: -1 }, { v: 6, on: -1 }]; s.hp = 40; s.maxHp = 50;`;
+    // The Bramble Boar: Scorn +2 (2 block cards this turn).
+    await load(base + `f.foe = 'boar'; f.step = 0; f.hp = f.max = f.turnHp = 51; f.traits = ['tide', 'scorn']; f.scornCap = 5; f.scorn = 2;`);
+    check((await txt('#foe-name')) === 'Bramble Boar' && await p.locator('#foe-art path').count() > 3, tag + ': the Bramble Boar portrait');
+    check(/Scorn \+2/.test(await txt('#foe-fx')), tag + ': the Scorn +2 chip');
+    check(/^Next: Gore 11/.test(await txt('#intent-t')), tag + ': Scorn adds to its hit: ' + await txt('#intent-t'));
+    check(/Scorn/.test(await txt('#foe-marks')), tag + ': the Scorn mark');
+    check(await sw() <= W, tag + ': the Boar fight fits');
+    await shot('b3-boar');
+    // A block card: Scorn +3.
+    const sh = (await GS()).gear.findIndex((g) => g.id === 'shield');
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="' + sh + '"]');
+    check((await GS()).fight.scorn === 3 && /Scorn \+3/.test(await txt('#foe-fx')), tag + ': a block card: Scorn +3');
+    // The Moss Tortoise: Shrug, 1 hit used.
+    await load(base + `s.floor = 2; s.path = [[0], [0]]; s.cleared = [[0], []]; s.at = 0; f.foe = 'tortoise'; f.step = 1; f.hp = f.max = f.turnHp = 79; f.traits = ['slick', 'shrug']; f.shrugN = 3; f.shrN = 1; f.slick = 2;`);
+    check((await txt('#foe-name')) === 'Moss Tortoise' && await p.locator('#foe-art path').count() > 3, tag + ': the Moss Tortoise portrait');
+    check(/Shrug 2\/3/.test(await txt('#foe-fx')) && /Slick 2/.test(await txt('#foe-fx')), tag + ': Shrug 2/3 hits left, Slick 2');
+    check(await sw() <= W, tag + ': the Tortoise fight fits');
+    await shot('b3-tortoise');
+    // The Kiln Giant: Fuse 6, Slick 4, Wind-Up (its Blow next, 7 of 20 dealt).
+    await load(base + `s.floor = 3; s.path = [[0], [0], [0]]; s.cleared = [[0], [0], []]; s.at = 0; f.foe = 'kiln'; f.step = 0; f.hp = f.max = 137; f.turnHp = 144; f.traits = ['windup', 'fuse']; f.fuse = 6; f.fuseN = 2; f.wind = true; f.wuN = 3;`);
+    check((await txt('#foe-name')) === 'Kiln Giant' && await p.locator('#foe-art path').count() > 3, tag + ': the Kiln Giant portrait');
+    const fx = await txt('#foe-fx');
+    check(/Fuse 6/.test(fx) && /Wind-Up 7\/20/.test(fx), tag + ': Fuse and Wind-Up chips: ' + fx.trim());
+    check(/^Next: Blow 26 \(deal 20 this turn to stun it: 7\/20\)/.test(await txt('#intent-t')), tag + ': the Blow intent: ' + await txt('#intent-t'));
+    check(await sw() <= W, tag + ': the Kiln fight fits');
+    await shot('b3-kiln');
+    await load(`const f = s.fight; f.turnHp = f.hp + 20;`);
+    check(/Stunned/.test(await txt('#foe-fx')) && /^Next: Stunned \(no Blow/.test(await txt('#intent-t')), tag + ': 20 dealt: Stunned');
+    // The Pale Hour (floor 4): Wane.
+    await load(base + `s.floor = 4; s.path = [[0], [0], [0], [2]]; s.cleared = [[0], [0], [0], []]; s.at = 2; s.thrPick = { hp: 1 }; s.thr = { hp: 0.1 }; f.foe = 'doom'; f.step = 0; f.hp = f.max = f.turnHp = 324; f.traits = ['wane']; f.fdLv = 3;`);
+    check((await txt('#foe-name')) === 'The Pale Hour' && await p.locator('#foe-art path').count() > 3, tag + ': The Pale Hour portrait');
+    check(/Wane \u22121 max/.test(await txt('#me-fx')), tag + ': the Wane chip');
+    check(/^Next: Veil: Guard 14 \+ Vesicle/.test(await txt('#intent-t')), tag + ': its intent: ' + await txt('#intent-t'));
+    check(await sw() <= W, tag + ': the Pale Hour fight fits');
+    await shot('b3-palehour');
+    await tapc('#end');
+    let st = await GS();
+    check(st.maxHp === 49 && /Wane: your max health drops 1 \(now 49\)/.test(await txt('#msg')), tag + ': End turn: max health 49 (' + (await txt('#msg')).slice(0, 80) + ')');
+    await load(`const f = s.fight; s.hp = 1; f.doomEnd = true;`);
+    check(/^Next: End 99/.test(await txt('#intent-t')) && /End 99 next/.test(await txt('#me-fx')), tag + ': at 1 health: End 99');
+    await shot('b3-palehour-end');
     await cx.close();
   }
   });

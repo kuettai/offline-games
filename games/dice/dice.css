@@ -667,6 +667,14 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .hp.grudge b { background: var(--cls-guardian); transition: width .25s; }
 .st-chip.thorns { color: var(--cls-guardian); }
 .fx-chip.taunt { color: var(--cls-guardian); }
+/* v1.93.0 bosses-3 chips */
+.fx-chip.scorn, .fx-chip.fuse { color: var(--spot); }
+.fx-chip.shrug, .fx-chip.slick, .fx-chip.wind { color: var(--fg); }
+.fx-chip.shrug.out { color: var(--muted); text-decoration: line-through; }
+.fx-chip.wind.done { color: var(--ok); }
+.st-chip.wane { color: var(--fg); border-color: var(--fg); }
+.st-chip.wane small { color: var(--spot); font-weight: 700; }
+.st-chip.wane.end { color: var(--spot); border-color: var(--spot); border-width: 2px; font-weight: 800; }
 @media (prefers-contrast: more) { .hp.grudge b { background: var(--fg); } }
 @media (forced-colors: active) { .hp.grudge b { background: CanvasText; } }
 

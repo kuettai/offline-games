@@ -543,6 +543,38 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (aria-pressed, 'Use in runs', On / Off) in place of Buy, greyed with the hint when 2 are on; the node shows a dashed
   'Off'; the Pacts header 'on N/2 · held M'; Your perks (start screen) lists every held pact that fits with a switch
   (`.psw`, `data-psw`). Signature boxes are class tree boxes (`n.sig`, no slot): no switch. e2e `pactsw` (390, 320).
+- **v1.93.0 bosses-3** (design offline-apps-design/bosses-3; the user's answers: The Pale Hour, drain 1, Shrug, Fuse; Scorn
+  resets each turn; Deep Sleep dropped; Slick Hide as a stage boss trait). One more boss a floor, each with its own trait
+  (`FOES[id].tr`, pushed after the drawn traits; Trait Breaker never breaks it): the **Bramble Boar** (`boar`, floor 1, level
+  1+, 40 health, **Scorn**: each block card you play this turn, a play with block or Aura and no `dmg`/`burn`/`zap` event
+  (`scornOf` in `afterHits`), makes its hits +1 on its next move, 5 at most (an elite 3), 0 again at your turn), the **Moss
+  Tortoise** (`tortoise`, floor 2, level 2+, 60 health, **Shrug**: only the first 3 hits a turn land (an elite 2; each hit of a
+  multi-hit counts; a Long Bow shot is 1 hit; a shrugged hit leaves its block), the **Kiln Giant** (`kiln`, floor 3, level 3,
+  70 health, **Fuse**: +2 at each of its moves (an elite +1); when it falls you take the fuse past block (`fuseBlow`, it can
+  kill: `lost`); at level 3 it also blows at the get-up and keeps burning (`D.B3.fuseKeep`), so the last blow is all of it).
+  Pools (`D.floorMap`, its own stream 24 after every draw): from `D.B3_LV`, 1 in as many bosses as the floor has at that
+  level (level 1: 1 in 2 on floor 1; level 3: 1 in 3). Floor 4 (`D.deepBoss`, stream 24): the Drain Maw or **The Pale Hour**
+  (`doom`, 110 health, **Wane**): it never attacks; at each of its moves your max health -1 (`D.B3.wane`, the user's number;
+  health over max goes too) and Fury / Grudge +1; its moves block (Veil 14 + a Vesicle, Hush: Hex + block 8 + Weak 2, Gloom 10
+  + a Vesicle, Mend: heal 10 + block 6 + Frozen); once you are at 1 health (`f.doomEnd`) every move is End: a hit of 99
+  (Duck, Mirror, a thrown Long Sword stop one). Taunt makes it Touch 4. Heals only refill up to the max you have now. New
+  boss traits from level 2 (`lv`), floor 2 only: **Slick Hide** (its first 3 hits a fight hurt it 1 at most, after its block;
+  2 more at the get-up) and **Wind-Up** (every 4th move is its move and a wind-up; the next is a Blow, double its biggest hit;
+  20 damage in your turn, burn too, stuns it). On floor 3 Wind-Up took draws off Dice Thief and Two Phase (the Druid beat
+  floor 3 far more); Slick Hide there walled the Magician (Five of a Kind hits 1). Elite traits (`D.ELITE_TR`, level 2+, one,
+  stream 13 after the old draws): floor 2 Scorn, floor 3 Fuse or Shrug. Not built: Deep Sleep (no pre-fight set-up here).
+  Page: foe chips (Scorn +N, Shrug N/3, Fuse N, Slick N, Wind-Up N/20 or Stunned!), your Wane chip and End 99 warning, card
+  previews (Scorn +1, Shrugged, Slick Hide), BOOM and Max -1 stamps, 4 portraits, Library (foes, Floor 4, a Foe traits
+  group), How to play. Bot (tools/dice-sim.js): Scorn's +1s and Slick Hide's hits left cost value, a stunned Blow is worth
+  the hit; a get-up worth 60+ health back counts that + 30 (the bot left The Pale Hour at 1). tools/b3-sim.js forces bosses
+  and traits. Tuning (Druid first went 43.2% at 500 codes, main 26.4): Wind-Up's wind-up move is its move too (it was an
+  empty move) and Wind-Up moved to floor 2; the fuse keeps burning after the get-up blow (the Druid's long tank fights beat
+  the Kiln Giant 70%); Kiln Giant 96 -> 70 health, Moss Tortoise 60. Golden rule (legal tree, first weapon a class, W A M G
+  D K): empty L3 (200) 0 0 1 0.5 0 0; empty L3 + all threats 0 all; full L3 + all threats (500) 22.6 13.8 11.4 16.4 29.8
+  21.6 (main v1.92.0 at 500: D 26.4, G 16.2). Beat % with every run meeting the new boss (200 codes, full L3 + all threats):
+  Bramble Boar 91 73 83 96 94 100, Moss Tortoise 72 52 42 84 88 61, Kiln Giant 37 4.3 15.5 24.5 37.5 25.6 (Archer and Mage
+  flagged, n 70 / 58), The Pale Hour 100 100 100 34 91 100 (drain 1: the strong classes always win the race). Slick Hide
+  on every floor 2 boss: 67 68 61 89 86 34; Wind-Up on every floor 2 boss: 78 75 57 83 88 74 (both with the Tortoise at 56).
 - **v1.92.0 foe Weak 30%** (the user: 'make it deal 30% less damage on foe. On player, keep it as -1'). Each hit of a
   Weak foe deals `D.FOE_WEAK` 30% less (`D.foeWeakCut`: the cut rounded to the nearest, a half up, 1 at least on a hit of
   2+, a 1 stays 1: 2-4 -1, 5-8 -2, 9-11 -3, 10 -> 7). It replaces the bands for foes (`D.intent`); the foe's Weak number is

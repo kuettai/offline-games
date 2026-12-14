@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.92.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.93.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.93.0', date: '2026-12-14', items: [
+      'Pip Climb: 4 new bosses. Floor 1: the Bramble Boar (level 1+). Each block card you play makes its next hits harder.',
+      'Floor 2: the Moss Tortoise (level 2+). Only your first 3 hits each turn hurt it.',
+      'Floor 3: the Kiln Giant (level 3). Its fuse grows each move. When it falls, you take the fuse. It can kill you.',
+      'Secret floor 4: The Pale Hour, half the time. It never attacks, but your max health drops each turn. At 1 health it hits 99.',
+      'New floor 2 boss traits: Slick Hide and Wind-Up. Elites on floors 2-3 can get Scorn, Fuse or Shrug (level 2+).'
+    ] },
     { version: 'v1.92.0', date: '2026-12-14', items: [
       'Pip Climb: Weak on a foe is stronger. Each of its hits deals 30% less (a hit of 10 deals 7).',
       'Its Weak number is now how many moves it lasts. It still drops 1 after each foe move, 6 at most.',

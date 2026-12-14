@@ -186,6 +186,7 @@
     el.classList.add('shake');
   }
   function foeName(id) { return D.FOES[id].name; }
+  function theName(id) { var n = foeName(id); return /^The /.test(n) ? n : 'The ' + n; }   // v1.93.0 (The Pale Hour)
 
   // ---- fight motion: short (< 400 ms), off with the Effects switch, no movement with reduced motion ----
   // v1.68.0: and none with Speed Off; delays follow the Speed (dice-fx.js: PF.k() 1 Normal, .5 Fast, 0 Off).
@@ -526,7 +527,7 @@
     $('fmap').innerHTML = h;
     $('fmap').classList.toggle('deep', !!m.deep);   // floor 4: dark ink paper
     mapArt($('fmap'), s.floor, m, s.seed + ':' + s.floor);
-    $('fmap').setAttribute('aria-label', m.deep ? 'Floor 4, secret: Gold Camp, Camp, Drain Maw' : 'Floor ' + s.floor + ' map');
+    $('fmap').setAttribute('aria-label', m.deep ? 'Floor 4, secret: Gold Camp, Camp, ' + foeName(m.foes[2]) : 'Floor ' + s.floor + ' map');
     $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Your Herbs grew back: ' + D.herbLeft(s) + ' uses.') : 'Pick the next room. Paths only go up.';
     $('map-msg').textContent += ' Battles give XP: a fight ' + D.XP.fight + ', an elite or boss ' + D.XP.elite + '.';   // v1.86.0
     if (m.deep) $('map-msg').textContent = 'Floor 4 \u00b7 Secret. The run is won already. Win here for +' + D.DEEP_PIPS + ' Pips and a Deep mark; lose and it still counts as won.';
@@ -885,11 +886,28 @@
     if (f.shock > 0) h += '<span class="st-chip shock" title="Shock: your Arc hits for it. Gone at the end of the turn." aria-label="Shock ' + f.shock + ': Arc hits twice for it, this turn only">' + ic('spark') + 'Shock ' + f.shock + '</span>';
     if (f.flame > 0) h += '<span class="st-chip good" aria-label="Fire Coat: if the foe attacks, burn +' + f.flame * D.flameBurn(s) + '">' + ic('fire') + 'Flame +' + f.flame * D.flameBurn(s) + '</span>';
     // Fury (v1.25.0, Warrior): your next attack card deals this much more.
+    h += waneChip(s, f);
     var fd = D.furyDmg(s);
     if (fd > 0) h += '<span class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
     return h;
   }
 
+  // v1.93.0 bosses-3 chips on the foe: Scorn +N, Shrug hits left, the Fuse, Slick Hide hits left, the Wind-Up bar.
+  function b3Chips(s, f) {
+    var h = '', on = function (id) { return D.hasTrait(f, id); }, chip = function (cls, label, text) { return '<span class="fx-chip ' + cls + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + text + '</span>'; };
+    if (on('scorn') && f.scorn > 0) h += chip('scorn', 'Scorn +' + f.scorn + ': its next hits deal ' + f.scorn + ' more (block cards you played this turn; ' + f.scornCap + ' at most)', 'Scorn +' + f.scorn);
+    if (on('shrug')) { var sl = Math.max(0, f.shrugN - (f.shrN || 0)); h += chip('shrug' + (sl ? '' : ' out'), 'Shrug: ' + sl + ' of your ' + f.shrugN + ' hits this turn still hurt it', 'Shrug ' + sl + '/' + f.shrugN); }
+    if (on('fuse')) h += chip('fuse', 'Fuse ' + (f.fuse || 0) + ': you take it when it falls, past your block', ic('fire') + 'Fuse ' + (f.fuse || 0));
+    if (on('slick') && f.slick > 0) h += chip('slick', 'Slick Hide: its next ' + f.slick + ' hits hurt it 1 at most', 'Slick ' + f.slick);
+    if (on('windup') && f.wind) { var wg = Math.min(D.B3.windNeed, Math.max(0, f.turnHp - f.hp)); h += chip('wind' + (wg >= D.B3.windNeed ? ' done' : ''), 'Wind-Up: deal ' + D.B3.windNeed + ' this turn to stun it (' + wg + ' so far)', wg >= D.B3.windNeed ? 'Stunned!' : 'Wind-Up ' + wg + '/' + D.B3.windNeed); }
+    return h;
+  }
+  // v1.93.0 Wane (The Pale Hour) on you: the drain, and the End 99 warning.
+  function waneChip(s, f) {
+    if (!D.hasTrait(f, 'wane')) return '';
+    if (f.doomEnd) return '<span class="st-chip wane end" aria-label="End: its every move is a hit of 99 now (you are at 1 health). Duck, Mirror or a thrown Long Sword stop one.">' + ic('skull') + 'End 99 next</span>';
+    return '<span class="st-chip wane" aria-label="Wane: your max health drops ' + D.B3.wane + ' at each of its moves. At 1 health its every move is End: a hit of 99.">' + ic('heart') + 'Wane \u2212' + D.B3.wane + ' max' + (s.hp <= 3 ? ' <small>1 health: End 99</small>' : '') + '</span>';
+  }
   function muteText(s) {
     return s.cls === 'mage' ? 'your well gives half mana (round up)' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
   }
@@ -927,6 +945,11 @@
     if (e.id === 'rage') return 'Rage: its hits deal ' + e.n + ' more.';
     if (e.id === 'help') return 'Call Help: block ' + e.n + ', and its hits deal ' + D.HELP.rage + ' more.';
     if (e.id === 'phase') return 'Two Phase: guard +' + e.n + ', and its hits deal ' + D.PHASE_T.rage + ' more.';
+    // v1.93.0 bosses-3
+    if (e.id === 'scorn') return 'Scorn: its hits deal ' + e.n + ' more on its next move.';
+    if (e.id === 'fuse') return e.up ? 'Fuse +' + e.up + ': ' + e.n + ' when it falls.' : 'BOOM! The fuse blows: you lose ' + e.n + '.';
+    if (e.id === 'wane') return e.end ? 'Wane: you are at 1 health. From now on its every move is End 99.' : 'Wane: your max health drops ' + e.n + ' (now ' + e.max + ').';
+    if (e.id === 'windup') return e.broke ? 'Stunned! ' + foe + ' loses its Blow.' : 'Wind-Up: deal ' + e.n + ' this turn, or it Blows.';
     return x.name + ': you lose ' + e.n + '.';   // Spiked, Nettle Skin, Bitter End
   }
 
@@ -1094,6 +1117,7 @@
       (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
       (f.pin ? '<span class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
       (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
+      b3Chips(s, f) +
       (f.chill ? '<span class="fx-chip chill" title="Chill: each attack uses 1: a hit fewer, or 2 less" aria-label="Chill ' + f.chill + ' of ' + D.chillMax(s) + ': each of its attacks uses 1 and hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Chill ' + f.chill + '</span>' : '');
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
@@ -1967,7 +1991,10 @@
       else if (e.k === 'shell') words.push('Snail Shell: block ' + e.n + ' stays.');   // v1.41.0
       else if (e.k === 'blocked') { words.push(wardBy(cur(), e.by) + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
-      else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); }); }
+      else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); });
+        if (e.id === 'fuse' && !e.up) { var bm = function () { floatText($('foe-art'), 'BOOM ' + e.n, 'hurt big', 0); hitMe(e.n, 200); if (window.FX) FX.vibrate(30); }; bm.ms = 650; fx.push(bm); }
+        if (e.id === 'windup' && e.broke) fx.push(function () { floatText($('foe-art'), 'Stunned!', 'ward', 0); });
+        if (e.id === 'wane' && !e.end) fx.push(function () { floatText($('me-fx'), 'Max \u2212' + e.n, 'hurt small', 0); }); }
       else if (e.k === 'drink') { words.push('Drink: ' + e.x + ' damage splits. Back at you ' + e.back + ', ' + foe + ' heals ' + e.heal + ' and blocks ' + e.guard + (e.through ? '; ' + e.through + ' gets through.' : '.')); fx.push(function () { if (e.through) hitFoe(e.through, 0); if (e.back) hitMe(e.back, 200); if (e.heal) floatText($('foe-art'), '+' + e.heal, 'heal', 300); }); }   // foe dice round 2
       else if (e.k === 'waste') words.push('Waste Not: ' + e.n + (e.n === 1 ? ' die' : ' dice') + ' left unused ' + (e.n === 1 ? 'becomes a Mote.' : 'become Motes.'));
       else if (/^fd/.test(e.k)) fdWords(e, foe, words, fx);   // foe dice
@@ -2278,7 +2305,7 @@
   function renderStair() {
     $('ev-h').textContent = 'A dark stair';
     $('ev-scene').textContent = 'The ' + foeName('king') + ' is beaten: the run is won. Behind its throne, steps go down into the dark. Go down?';
-    var lines = [{ say: 'Go down', sub: 'Floor 4 \u00b7 Secret: a Gold Camp, a camp, then the Drain Maw. Win: +' + D.DEEP_PIPS + ' Pips and a Deep mark. Lose: still won.' }, { say: 'End the run', sub: 'Keep the win as it is.' }];
+    var lines = [{ say: 'Go down', sub: 'Floor 4 \u00b7 Secret: a Gold Camp, a camp, then the ' + foeName(D.deepBoss(cur().seed)) + '. Win: +' + D.DEEP_PIPS + ' Pips and a Deep mark. Lose: still won.' }, { say: 'End the run', sub: 'Keep the win as it is.' }];
     $('ev-lines').innerHTML = lines.map(function (l, i) { return '<button type="button" class="pick" data-ev="' + i + '" aria-label="' + esc(l.say + ': ' + l.sub) + '"><span><b>' + esc(l.say) + '</b><span>' + esc(l.sub) + '</span></span></button>'; }).join('');
     $('ev-bag').innerHTML = bag(S);
   }
@@ -2377,7 +2404,11 @@
     if (!tb) return;
     tb.innerHTML = D.TRAIT_IDS.map(function (id) {
       var x = D.TRAITS[id];
-      return '<tr><th>' + esc(x.name) + '</th><td>' + x.stage + (x.boss ? ' (boss)' : '') + '</td><td>' + esc(x.text) + '</td></tr>';
+      var own = Object.keys(D.FOES).filter(function (k) { return D.FOES[k].tr && D.FOES[k].tr.indexOf(id) >= 0; }).map(function (k) { return D.FOES[k].name; });   // v1.93.0 bosses-3
+      var fl = x.stage === 9 ? (own.length ? own.join(', ') : 'new bosses') : (x.stages || [x.stage]).join(', ') + (x.boss ? ' (boss' + (x.lv ? ', level ' + x.lv + '+' : '') + ')' : '');
+      var el = Object.keys(D.ELITE_TR).filter(function (k) { return D.ELITE_TR[k].indexOf(id) >= 0; });
+      if (el.length) fl += '; elites floor ' + el.join(', ') + ' (level 2+)';
+      return '<tr><th>' + esc(x.name) + '</th><td>' + esc(fl) + '</td><td>' + esc(x.text) + '</td></tr>';
     }).join('');
   }
   // v1.33.0: weapon − and pacts on How to play, from the card and pact data.
@@ -2692,8 +2723,8 @@
   function renderOver() {
     var s = S, o = s.over, sc = D.score(s);
     var lvl = D.lvl(s.level || 0);
-    $('ov-banner').innerHTML = o.deep === 'won' ? 'Deep!<small>The ' + esc(foeName('maw')) + ' is beaten on the secret floor 4. +' + D.DEEP_PIPS + ' base Pips and a Deep mark.</small>'
-      : o.deep === 'lost' ? 'Run won<small>The ' + esc(foeName('maw')) + ' got you on the secret floor 4. The run still counts as won.</small>'
+    $('ov-banner').innerHTML = o.deep === 'won' ? 'Deep!<small>' + esc(theName(D.deepBoss(s.seed))) + ' is beaten on the secret floor 4. +' + D.DEEP_PIPS + ' base Pips and a Deep mark.</small>'
+      : o.deep === 'lost' ? 'Run won<small>' + esc(theName(D.deepBoss(s.seed))) + ' got you on the secret floor 4. The run still counts as won.</small>'
       : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < D.TOP && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (o.cause === 'resigned' ? 'You gave up on floor ' + o.floor : s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;

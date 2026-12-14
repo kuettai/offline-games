@@ -153,7 +153,7 @@ test('Waste Not: each usable die left becomes a Mote after the foe move; Mote: G
   // Only the new bosses: the Grave Caller at level 3 (v1.89.0; was 4+) and the Drain Maw.
   const tr = (code, foe) => { const t = D.newRun(code); D.enter(t, D.choices(t)[0]); t.fight = null; t.phase = 'map'; D.startFight(t, foe, 0, false, false); return t.fight.traits.includes('waste'); };
   assert.deepStrictEqual([tr('R3SN-00001', 'caller'), tr('R2SN-00001', 'caller'), tr('R3SN-00001', 'king'), tr('R3SN-00001', 'cairn')], [true, false, false, false]);
-  assert.ok(!D.TRAIT_IDS.some((id) => id !== 'waste' && D.TRAITS[id].stage === 9));
+  assert.ok(!D.TRAIT_IDS.some((id) => id !== 'waste' && D.TRAITS[id].stage === 9 && !Object.values(D.FOES).some((x) => x.tr && x.tr.includes(id))));   // v1.93.0: and the new bosses' own traits
 });
 
 test('Drink: your damage that turn splits in thirds (6 each at most); the boss heals, blocks next move, you take a third', () => {
@@ -188,10 +188,10 @@ test('secret floor 4: L3 (v1.89.0; was L5) with any threat; Gold Camp -> Camp ->
   const z = D.newRun('RZSN-00001'); M.apply(z, [], { hp: 1 }); assert.ok(!D.deepOk(z), 'Zen');
   // The map: a straight line.
   const m = D.deepMap(123);
-  assert.deepStrictEqual([m.types, m.foes[2], m.edges, m.boss], [['gold', 'rest', 'boss'], 'maw', [[0, 1], [1, 2]], 2]);
+  assert.deepStrictEqual([m.types, m.foes[2], m.edges, m.boss], [['gold', 'rest', 'boss'], D.deepBoss(123), [[0, 1], [1, 2]], 2]);   // v1.93.0: the Drain Maw or The Pale Hour
   assert.strictEqual(D.foeHp(4, 'maw', false, 0), 120);
   // The stair: down goes to floor 4; End the run ends it won.
-  const s = D.newRun('R5SN-00001'); M.apply(s, [], { hp: 1 }); s.phase = 'stair'; s.floor = 3; s.path = [[], [], []]; s.cleared = [[], [], []];
+  const s = D.newRun('R5SN-00002'); M.apply(s, [], { hp: 1 }); s.phase = 'stair'; s.floor = 3; s.path = [[], [], []]; s.cleared = [[], [], []];   // v1.93.0: a code whose floor 4 is the Drain Maw
   const e = JSON.parse(JSON.stringify(s));
   assert.ok(D.stair(e, false)); assert.ok(e.phase === 'over' && e.over.won && !e.over.deep);
   assert.ok(D.stair(s, true)); assert.deepStrictEqual([s.floor, s.phase, D.choices(s)], [4, 'map', [0]]);

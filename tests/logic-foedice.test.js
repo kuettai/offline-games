@@ -43,7 +43,8 @@ test('foe dice: none at levels 0-1; old codes play exactly as before (bot result
   // v1.86.0 XP (no boss door, steps by XP, the bot's XP routes) moved these on purpose (was 'R-00001:true:3:2690:54', 'RSN-00002:true:3:2620:46', 'R1GT-00005:false:3:2520:187', 'R1K-00007:false:2:1548:35'; v1.86.1 the Magician hand ladder: R1K-00007 was 'R1K-00007:false:2:1368:39').
   // v1.91.1 Swift (half dice on turn 1) moved R1ASN-00003 (was 240:21), R1GT-00005 (83 turns), R1K-00007 (1632:39), R1HO-00008 (19 turns).
   // v1.92.0 foe Weak 30% a hit (and its tuning) moved R-00001 (was 2570:44), RSN-00002 (false:3:1950:35), R1ASN-00003 (35 turns), R1K-00007 (2052:42).
-  const pin = ['R-00001:true:3:2630:47', 'RSN-00002:true:3:2410:38', 'R1ASN-00003:false:1:504:37', 'RMO-00004:true:3:2810:51', 'R1GT-00005:false:2:816:84', 'RHB-00006:false:1:420:34', 'R1K-00007:false:3:2496:40', 'R1HO-00008:false:1:408:20'];
+  // v1.93.0 the Bramble Boar (floor 1, level 1+) moved R1GT-00005 (was false:2:816:84).
+  const pin = ['R-00001:true:3:2630:47', 'RSN-00002:true:3:2410:38', 'R1ASN-00003:false:1:504:37', 'RMO-00004:true:3:2810:51', 'R1GT-00005:false:1:336:31', 'RHB-00006:false:1:420:34', 'R1K-00007:false:3:2496:40', 'R1HO-00008:false:1:408:20'];
   pin.forEach((p) => { const c = p.split(':')[0], r = bot(c); assert.strictEqual([c, r.won, r.floor, r.score, r.turns].join(':'), p); });
   // The Lancet is in level 2+ draws only.
   for (let i = 0; i < 300; i++) {
@@ -80,7 +81,7 @@ test('foe dice: only the new foes bring them; the old 15 foes and 3 bosses are a
   assert.strictEqual(Object.keys(seen).length, 14, 'every new foe shows: ' + Object.keys(seen));
   // Rooms the new foes do not take keep their foe (level 2 vs the same map's foes drawn before).
   const a = D.floorMap(7, 2, 2), b = D.floorMap(7, 2, 1);
-  a.foes.forEach((id, n) => { if (!D.NEW_LV[id]) assert.strictEqual(id, b.foes[n]); });
+  a.foes.forEach((id, n) => { if (!D.NEW_LV[id] && !D.B3_LV[id] && !D.B3_LV[b.foes[n]]) assert.strictEqual(id, b.foes[n]); });   // v1.93.0: and the new bosses
   // The intent names the foe die; Revive and Fester read in the preview.
   const s = fight('R3SN-48213', 'moth');
   assert.strictEqual(D.intentText(s.fight), 'Dust 8 + Vesicle');
