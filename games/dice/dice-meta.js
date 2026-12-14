@@ -258,7 +258,7 @@
       ['Javelin', ['Heavy Tip I', { throw: 2 }, 'A throw deals 2 more (8, not 6).'],
         ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 5 turns later, not 6. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
         ['Long Throw', { throw: 4 }, 'A throw deals 4 more again.'],
-        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 2 less.'], ['Heavy Tip II', { throw: 2 }, 'A throw deals 2 more again (10).', '1']],
+        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 30% less.'], ['Heavy Tip II', { throw: 2 }, 'A throw deals 2 more again (10).', '1']],
       ['Stance', ['Wide Stance I', { tot: 1 }, 'Deal + block add up to 1 more.'],
         ['High Guard', { blk: 2, add: 2 }, 'The Long Sword blocks 2 more and deals 2 more.'], ['Low Cut', { add: 4 }, 'The Long Sword deals 4 more.'],
         ['Two Stances', { per: 1, add: 3 }, 'The Long Sword takes 2 dice a turn and deals 3 more.'], ['Wide Stance II', { tot: 1 }, 'Deal + block add up to 1 more again (2 in all).', '1']]
@@ -376,7 +376,7 @@
         ['Waking Bear', { rest1: 1 }, 'The Grove rests 1 turn less.'], ['Thick Pelt II', { bBlk: 1 }, 'Bear boosts block 1 more again (2 in all).', '1']],
       ['Maul', ['Heavy Paw I', { bAtk: 1 }, 'Bear boosts deal 1 more.'],
         ['Big Paws', { bAtk: 1 }, 'Bear boosts deal 1 more again.'], ['Crush', { otWeak: 1 }, 'When you transform, the foe is Weak 1.'],
-        ['War Growl', { otWeak: 2 }, 'When you transform, the foe is Weak 2.'], ['Heavy Paw II', { bAtk: 1 }, 'Bear boosts deal 1 more (2 in all).', '1']]
+        ['War Growl', { otWeak: 1 }, 'When you transform, the foe is Weak 1 (it adds to Crush).'], ['Heavy Paw II', { bAtk: 1 }, 'Bear boosts deal 1 more (2 in all).', '1']]
     ],
     wolf: [
       ['Pack', ['Snap', { bAtk: 1 }, 'Wolf boosts deal 1 more a hit.'],
@@ -408,7 +408,7 @@
         ['Ash Card', { highBurn: 1 }, 'High Card also burns 1.'], ['Two Fires', { twoX: 1 }, 'Two Pair deals 1 more.'],
         ['Bonfire', { fireMax: 1 }, 'Burn goes up to 6.']],
       ['Evens', ['Iron Evens', { evenBlk: 1 }, 'Even Pairs and even Flushes block 1 more.'],
-        ['Long Weak', { weakX: 1 }, 'An even Pair makes the foe Weak 1 longer.'], ['Wall of Three', { threeBlk: 2 }, 'Three of a Kind also blocks 2.'],
+        ['Long Weak', { weakX: 1 }, 'An even Pair also makes the foe Weak 1.'], ['Wall of Three', { threeBlk: 2 }, 'Three of a Kind also blocks 2.'],
         ['Grand Four', { fourHeal: 1 }, 'Four of a Kind also heals 1 more (2 in all).'], ['Small Four', { fourHeal: 1 }, 'Four of a Kind also heals 1.', '3']]
     ]
   };

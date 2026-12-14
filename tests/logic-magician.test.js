@@ -106,7 +106,7 @@ test('v1.82.0 hand effects: the tuned table (v1.86.1 ladder: Two Pair one status
   assert.strictEqual(ev([6, 6, 6, 1, 2]).hit, Math.floor(x(H.threeX, 6) * 1.5));
   delete s.pact;
   s.fight.mute = 1;
-  const mu = ev([8, 8, 3, 5, 1]);
+  const mu = ev([8, 8, 3, 3, 1]);   // v1.92.0: an even Pair gives no Weak now; Two Pair's high 8s do
   assert.deepStrictEqual([mu.weak, mu.muted], [0, true]);
   s.fight.mute = 0;
   // Every rule line has an example of 5 numbers that makes that hand.

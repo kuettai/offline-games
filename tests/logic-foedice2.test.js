@@ -20,7 +20,7 @@ function fight(code, foe, fd, dice, more) {
 }
 const ids = (s) => s.fight.fd.map((o) => o.id + o.v).join(' ');
 
-test('Weak bands: Weak N takes N/2 (round up) off each hit; cap 6; it adds up; drops 1 a turn', () => {
+test('Weak bands (your Weak): Weak N takes N/2 (round up) off each hit; cap 6; it adds up; drops 1 a turn', () => {
   assert.deepStrictEqual([0, 1, 2, 3, 4, 5, 6, 9].map(D.weakCut), [0, 1, 1, 2, 2, 3, 3, 3]);
   // Your Weak: your hits.
   const s = fight('R3SN-48213', 'rat', [], [5, 5, 5, 5]);
@@ -35,8 +35,8 @@ test('Weak bands: Weak N takes N/2 (round up) off each hit; cap 6; it adds up; d
   // Foe Weak: its hits (the intent).
   f.foe = 'rat'; f.step = 0; f.fweak = 0;
   const n0 = D.intent(f).n;
-  f.fweak = 5; assert.strictEqual(D.intent(f).n, Math.max(0, n0 - 3));
-  f.fweak = 2; assert.strictEqual(D.intent(f).n, Math.max(0, n0 - 1));
+  f.fweak = 5; assert.strictEqual(D.intent(f).n, n0 - D.foeWeakCut(n0), 'v1.92.0: foe Weak is 30% a hit, not the bands');
+  f.fweak = 2; assert.strictEqual(D.intent(f).n, n0 - D.foeWeakCut(n0));
   // Your Weak adds up from foe moves, 6 at most; it drops 1 at the end of each of your turns.
   const t = fight('R3SN-48213', 'rat', [], [1, 1, 1, 1]);
   const g = t.fight;
@@ -51,6 +51,44 @@ test('Weak bands: Weak N takes N/2 (round up) off each hit; cap 6; it adds up; d
   u.fight.fweak = 4; D.endTurn(u);
   assert.strictEqual(u.fight.fweak, 3);
   assert.match(D.STATUS.weak.text, /3\u20134 \u22122/);
+});
+
+test('v1.92.0 foe Weak: each foe hit deals 30% less (nearest, 1 at least on 2+); its number is moves left; your Weak keeps the bands', () => {
+  assert.strictEqual(D.FOE_WEAK, 30);
+  // hit size -> the cut: 1 -> 0, 2-4 -> 1, 5-8 -> 2, 9-11 -> 3, 15 -> 5 (a half rounds up).
+  assert.deepStrictEqual([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 15].map(D.foeWeakCut), [0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 5]);
+  const s = fight('R3SN-48213', 'rat', [], [5, 5, 5, 5]), f = s.fight;
+  f.step = 0;
+  const base = D.intent(f).n;
+  for (const add of [0, 3, 7]) {
+    f.add = add; f.fweak = 0;
+    const n0 = D.intent(f).n;
+    assert.strictEqual(n0, base + add);
+    for (const w of [1, 3, 6]) {
+      f.fweak = w;
+      assert.strictEqual(D.intent(f).n, n0 - D.foeWeakCut(n0), 'Weak ' + w + ' cuts the same 30%: the number is only its moves');
+      assert.strictEqual(D.intent(f).weak, D.foeWeakCut(n0));
+    }
+  }
+  f.add = 10 - base; f.fweak = 1;
+  assert.strictEqual(D.intent(f).n, 7, 'a hit of 10 deals 7');
+  // A real foe move: the hit you take is 30% less; Weak drops 1 a foe move.
+  const t = fight('R3SN-48213', 'rat', [], [1, 1, 1, 1]), g = t.fight;
+  g.step = 0; g.add = 10 - base; g.fweak = 2; g.pBlock = 0;
+  const hp0 = t.hp, x = D.intent(g).x;
+  D.endTurn(t);
+  assert.strictEqual(hp0 - t.hp, 7 * x, 'Weak foe: each hit of 10 deals 7');
+  assert.strictEqual(t.fight.fweak, 1);
+  // Your Weak: still the bands, 1 off a hit at Weak 1-2 (the user: keep it as -1), 2 at 3-4.
+  const c = s.gear.findIndex((q) => q.id === 'sword');
+  const hit = (wk) => { const u = fight('R3SN-48213', 'rat', [], [5, 5, 5, 5]); u.fight.weak = wk; D.place(u, 0, c); return 200 - u.fight.hp; };
+  assert.strictEqual(hit(1), hit(0) - 1);
+  assert.strictEqual(hit(2), hit(0) - 1);
+  assert.strictEqual(hit(3), hit(0) - 2);
+  // Texts: the foe chip words and Library row say 30%; the player status keeps its bands.
+  assert.match(D.STATUS.weak.text, /1\u20132 \u22121/);
+  assert.match(D.card({ id: 'hex', up: 0 }).text || D.CARDS.hex.text, /30% less/);
+  assert.doesNotMatch(JSON.stringify(D.CARDS.trap), /1 less/);
 });
 
 test('Time Bomb: an exact die only; counts down 3 of your turns, then 3x its number past block; a 1 is a Damp Bomb', () => {

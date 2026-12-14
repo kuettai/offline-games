@@ -81,7 +81,7 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   // v1.43.0 class quests (D.QUESTS): the battles each needs, and their rewards (D.WMODS knotted, kept, pride).
-  D.CQ_WINS = { knotted: 14, kept: 8, pride: 12, ripe: 10 };   // v1.86.0: XP, not battles
+  D.CQ_WINS = { knotted: 24, kept: 8, pride: 12, ripe: 10 };   // v1.86.0: XP, not battles; v1.92.0 Knotted Arrow 14 -> 24 (foe Weak 30%: a Weak 1 each turn)
   // v1.58.0 Druid (round 3 design, offline-apps-design/shapeshifter/round3.md). The Grove: up to GROVE_DICE dice a turn,
   // pips add up; at GROVE_NEED (Feral Oath: + P grove) you transform. Then it rests GROVE_REST turns (tree: less) and
   // opens empty. SEED_ADD: the Seed's pips (not on turn 1). ACORN_KEEP: Pocket Acorn's pips carried to the next fight.
@@ -395,7 +395,7 @@
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, Corrode +1', dn: { low: true, text: 'Deal half of {v}, round down. Corrode +1' },  up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' }, up2: { add: 1, text: 'Deal half of {v} +1. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     // v1.43.0: Trap, Ward and Taunt are quest items (D.QUESTS Knotted Arrow, Kept Ward, Sore Pride): no + any more.
-    trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Weak 2 (its hits deal 1 less)', 'A 2: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'] },
+    trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Weak 2 (its hits deal 30% less)', 'A 2: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'] },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2 now, or +1 next turn'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3 now, or +2 next turn'] } },
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
@@ -426,7 +426,7 @@
     // all: spends all your mana (Overload, Fireball; one of the two a turn).
     spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, bolt: true, cost: 3, per: 2, text: 'Shock +1, deal {a}' },
     arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, bolt: true, cost: 4, per: 4, text: 'Shock +1, then hit twice for your Shock', up: { text: 'Shock +1, then hit twice for your Shock +1' } },
-    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak +{a}: its hits deal less' },
+    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak +{a}: its hits deal 30% less' },
     ward:     { name: 'Ward', icon: 'ward', kind: 'def', quest: true, spell: true, cost: 4, text: '+{a} Aura' },
     fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 0, all: true, full: true, per: 1, text: 'At full mana: spend it all. Deal {a}, burn 5' },
     flame:    { name: 'Fire Coat', icon: 'flameshield', kind: 'def', types: ['def', 'atk'], spell: true, cost: 3, per: 2, text: '+{a} Aura. The foe burns now. If it attacks: burn +1' },
@@ -637,8 +637,13 @@
   // the die + wear a Weak turn, then Weak -wearCut; Burr Arrow the die +burrAdd. Bot tuning (200 codes): with Weak alone (the design) the
   // four were duds for the bot and the Archer fell 7-17 points (L0 empty), so each one hits too.
   D.WEAK_MAX = 6;           // v1.37.0: foe Weak stacks in turns up to this
-  // Weak bands (both sides): Weak N takes N/2 (round up) off each hit: 1-2 -1, 3-4 -2, 5-6 -3. It adds up, D.WEAK_MAX at most.
+  // Weak bands (your Weak): Weak N takes N/2 (round up) off each of your hits: 1-2 -1, 3-4 -2, 5-6 -3. It adds up, D.WEAK_MAX at most.
   D.weakCut = function (n) { return n > 0 ? Math.ceil(Math.min(n, D.WEAK_MAX) / 2) : 0; };
+  // v1.92.0 foe Weak (the user's rule): each hit of a Weak foe deals D.FOE_WEAK % less, the cut rounded to the nearest
+  // (a half rounds up), 1 at least on a hit of 2 or more (a 1 stays 1). Its Weak number is only the moves it lasts (D.WEAK_MAX at most).
+  D.FOE_WEAK = 30;
+  D.foeWeakCut = function (n) { return n >= 2 ? Math.max(1, Math.round(n * D.FOE_WEAK / 100)) : 0; };
+  D.foeWeakSay = ' (hits \u2212' + D.FOE_WEAK + '%)';   // the previews' words for it
   // Your Weak: adds up to D.WEAK_MAX (was: the longer of the two).
   function youWeak(f, n) { f.weak = Math.min(D.WEAK_MAX, (f.weak || 0) + n); }
   D.APOOL = ['quick', 'cloak', 'firearrow', 'mark', 'herbs', 'split', 'sling', 'blow2', 'luck2', 'fieldkit', 'ladder', 'forked', 'snag', 'prey', 'wear', 'burr'];   // v1.37.0: + the Weak cards
@@ -2297,7 +2302,7 @@
     if (taunted) o.taunt = true;
     if (f.held && !f.stun) o.held = true;
     if (mv.k === 'hit') o.n += f.rage + (f.add || 0);
-    if (mv.k === 'hit' && f.fweak > 0) { o.n = Math.max(0, o.n - D.weakCut(f.fweak)); o.weak = D.weakCut(f.fweak); }   // Weak bands
+    if (mv.k === 'hit' && f.fweak > 0) { o.weak = D.foeWeakCut(o.n); o.n -= o.weak; }   // v1.92.0: foe Weak, each hit 30% less
     // v1.26.0 Cold Hand; v1.30.0 Chill: each attack uses 1 Chill: it hits once fewer, or a single hit deals 2 less. A guard waits.
     if (mv.k === 'hit' && f.chill > 0) { if (o.x >= 2) o.x--; else o.n = Math.max(0, o.n - 2); o.chill = true; }
     // v1.37.0 Burr Arrow (f.pin): the next attack hits once fewer, 1 hit at least (so it is no Duck twin).
@@ -2863,11 +2868,13 @@
   // that cost Chain Roll's 1 health.
   // v1.82.0 tuned with tools/dice-sim.js (10 dice: hits x0.8, blocks about x0.7, statuses about half, no Full House heal;
   // Encore's 2nd Five heals encoreH 0: forced on, full L5 + all threats 38% with heal 5, 27.5% with 0 (after Weak bands)).
+  // v1.92.0 foe Weak 30% a hit (Weak 1 each turn kept it up all fight: full L3 + all threats 79.5%): pairWeak, flushWeak and
+  // fourWeak 1 -> 0 with fourX 1.1 -> 1.35 (the v1.86.1 ladder: Four > Full House; Four Weak 1 kept it 71%) -> 22%; Two Pair's even high pair keeps Weak twoSt, and Long Weak (weakX) still gives an even Pair Weak.
   // v1.86.1 hand ladder (the user: Two Pair x2 beat everything): each hand worth more than the one below it (High < Pair <
   // Two Pair < Three < Straight / Flush < Full House < Four < Five). Two Pair: one status; Three blocks; Full House hits on
   // both numbers and heals; High, Two Pair a little less (bot, empty L3, value a zone: 3.9 / 5.3 / 5.8 / 7.2 / 8.0-8.5 / 9.5 / 10.2).
-  D.HAND = { rr: 2, highX: 0.34, highB: 0.25, pairX: 0.4, pairB: 0.34, oddBurn: 1, oddChill: 1, pairWeak: 1, twoX: 0.24, twoB: 0.25, twoSt: 1, threeX: 0.8, threeB: 0.25,
-    flushX: 0.14, flushB: 0.1, flushBurn: 1, flushChill: 0, flushWeak: 1, straightX: 0.22, fullX: 0.5, fullB: 0, fullH: 0.34, fourX: 1.1, fourWeak: 1,
+  D.HAND = { rr: 2, highX: 0.34, highB: 0.25, pairX: 0.4, pairB: 0.34, oddBurn: 1, oddChill: 1, pairWeak: 0, twoX: 0.24, twoB: 0.25, twoSt: 1, threeX: 0.8, threeB: 0.25,
+    flushX: 0.14, flushB: 0.1, flushBurn: 1, flushChill: 0, flushWeak: 0, straightX: 0.22, fullX: 0.5, fullB: 0, fullH: 0.34, fourX: 1.35, fourWeak: 0,
     fiveX: 1 / 3, fiveH: 10, fiveOnce: 1, encoreH: 0, fiveOne: 0, trade: 0.5, dn: 1, chainOnes: 3, wager: 0.5, glove: 2, scarf: 2 };
   function xOf(m, n) { return n > 0 && m > 0 ? Math.max(1, Math.floor(m * n + 1e-9)) : 0; }
   // 'half', 'the', '1.5 \u00d7': a share in words.
@@ -2993,14 +3000,14 @@
     return [
       ['High Card', 'Hit ' + sp(H.highX) + ' highest die, block ' + sp(H.highB) + ' lowest (round down, 1 at least).', [9, 6, 4, 2, 1]],
       ['Pair (odd)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, Burn ' + H.oddBurn + ' or Chill ' + H.oddChill + ' (the preview shows which).', [7, 7, 1, 4, 10]],
-      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, foe Weak ' + H.pairWeak + '.', [6, 6, 1, 4, 9]],
+      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die' + (H.pairWeak ? ', foe Weak ' + H.pairWeak : '') + '.', [6, 6, 1, 4, 9]],
       ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; the higher pair\u2019s status at ' + H.twoSt + '.', [8, 8, 3, 3, 6]],
       ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number' + (H.threeB ? ', block ' + sp(H.threeB) + ' lowest other die' : '') + '.', [9, 9, 9, 2, 5]],
       ['Flush (all odd)', 'Hit ' + sp(H.flushX) + ' sum, Burn ' + H.flushBurn + (H.flushChill ? ', Chill ' + H.flushChill : '') + '.', [1, 3, 5, 7, 9]],
-      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum, foe Weak ' + H.flushWeak + '.', [2, 4, 4, 8, 10]],
+      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum' + (H.flushWeak ? ', foe Weak ' + H.flushWeak : '') + '.', [2, 4, 4, 8, 10]],
       ['Straight', '5 in a row (1\u20135 up to 6\u201310): hit ' + sp(H.straightX) + ' sum, through Guard.', [3, 4, 5, 6, 7]],
       ['Full House', 'Hit ' + w(H.fullX) + 'the three\u2019s and the pair\u2019s numbers added' + (H.fullH ? ', heal ' + sp(H.fullH) + ' pair\u2019s number' : '') + '.', [7, 7, 7, 4, 4]],
-      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number, foe Weak ' + H.fourWeak + '.', [6, 6, 6, 6, 2]],
+      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number' + (H.fourWeak ? ', foe Weak ' + H.fourWeak : '') + '.', [6, 6, 6, 6, 2]],
       ['Five of a Kind', 'Any number: clear all your statuses, hit ' + w(H.fiveX) + 'the foe\u2019s max health (its block soaks first), heal ' + H.fiveH + '.' + (H.fiveOnce ? ' Once a fight (Encore: twice' + (H.encoreH !== H.fiveH ? (H.encoreH ? '; the 2nd heals ' + H.encoreH : '; the 2nd heals nothing') : '') + ').' : '') + (H.fiveOne ? ' One zone a turn.' : '') + ' After that, and with a Magic die, it plays as Four of a Kind.', [7, 7, 7, 7, 7]]
     ];
   };
@@ -3218,7 +3225,7 @@
     KST.forEach(function (k) { if ((f[k] || 0) > 0 && (!top || f[k] > f[top])) top = k; });
     if (!top) { if (!f.imm5) { f.imm5 = 'next'; ev.push({ k: 'showimm' }); } else ev.push({ k: 'shownone' }); return; }
     var n = f[top]; f[top] = 0;
-    // On the foe: Weak, Clumsy and Mute as foe Weak (its hits 1 less); Frozen as Chill.
+    // On the foe: Weak, Clumsy and Mute as foe Weak (its hits 30% less); Frozen as Chill.
     if (top === 'freeze') ev.push({ k: 'chill', n: addChill(s, f, n), total: f.chill }); else weakFoe(f, n, ev);
     ev.push({ k: 'showmove', s: top, n: n });
   }
@@ -3899,7 +3906,7 @@
       else if (e.k === 'aura') out.push('+' + e.n + ' Aura');
       else if (e.k === 'burn') out.push('burn +' + e.n);
       else if (e.k === 'heal') out.push('heal ' + e.n);
-      else if (e.k === 'sap') out.push('foe Weak ' + e.n);
+      else if (e.k === 'sap') out.push('foe Weak ' + e.n + D.foeWeakSay);
       else if (e.k === 'chill') out.push('Chill ' + e.total);
       else if (e.k === 'shock') out.push('Shock ' + e.n);
       else if (e.k === 'flame') out.push('if it attacks: burn +' + e.n);
@@ -4047,7 +4054,7 @@
     else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
-    else if (id === 'trap') out.push('Foe Weak ' + f.fweak);
+    else if (id === 'trap') out.push('Foe Weak ' + f.fweak + D.foeWeakSay);
     else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (thrown) out.push('Throw: ' + dmg + (thrown.leap ? ', leap: take \u00bc of each hit, no block' : ', dodge all') + ', back in ' + (thrown.back || D.THROW_BACK));
@@ -4071,7 +4078,7 @@
     // v1.36.0: Hide Coat's Grudge, Cloak's Weak, Twin Daggers' Fury, Bramble Wall's no fading.
     r.ev.forEach(function (e) {
       if (e.k === 'grudge' && e.n > 0 && id === 'hide') out.push('Grudge +' + e.n);
-      else if (e.k === 'trap' && id === 'cloak') out.push('foe Weak ' + e.n);
+      else if (e.k === 'trap' && id === 'cloak') out.push('foe Weak ' + e.n + D.foeWeakSay);
       else if (e.k === 'trap' && e.knotted) out.push('foe Weak +' + e.add);   // v1.43.0 Knotted Arrow
       else if (e.k === 'furyup' && id === 'daggers') out.push('Fury +' + e.n);
       else if (e.k === 'tkeep') out.push('Thorns stop fading');

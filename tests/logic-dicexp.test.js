@@ -67,7 +67,7 @@ test('v1.86.0 no boss door: the boss is open with no battle won; every way up is
 });
 
 test('v1.86.0 quests count XP: the Torch at 9 XP (an elite 3); the class quests the same numbers', () => {
-  assert.deepEqual([D.KINDLE_WINS, D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride, D.CQ_WINS.ripe], [9, 14, 8, 12, 10]);
+  assert.deepEqual([D.KINDLE_WINS, D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride, D.CQ_WINS.ripe], [9, 24, 8, 12, 10]);
   assert.match(D.quest('kindle').goal, /^Earn 9 XP holding the Torch/);
   const s = torch(D.newRun('RSN-48213'));
   assert.equal(D.questState(s, 'kindle'), 0);

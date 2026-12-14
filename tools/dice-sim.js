@@ -17,8 +17,14 @@ const clone = deep;
 // Burn still to come, worth at most 0.9 of the foe's health (v1.32.0): with burn 5+ (a weapon tree's cap 15) the old
 // burn x min(3, health / 5) fell faster than the health, so the bot stopped hitting a burning foe. Same number up to burn 4.
 // Corrode (archer below) has the same cap, for Corrode 6+.
-// Weak bands: what foe Weak N still takes off its hits (N/2 round up a hit, then 1 less Weak each foe move).
-function weakV(n) { let v = 0; for (let j = 1; j <= n; j++) v += Math.ceil(j / 2); return v; }
+// v1.92.0 foe Weak: what foe Weak N still takes off its hits: N moves, each hit D.FOE_WEAK % less (D.foeWeakCut of the
+// foe's mean hit, its hits +rage now). Was the bands (N/2 round up a hit).
+function weakV(n, f) {
+  if (n <= 0) return 0;
+  const mv = D.FOES[f.foe].moves.filter((m) => m.k === 'hit');
+  const per = mv.length ? mv.reduce((a, m) => a + D.foeWeakCut((m.n || 0) + (f.rage || 0) + (f.add || 0)), 0) / mv.length : 1;
+  return Math.min(n, D.WEAK_MAX) * per;
+}
 function burnV(f) { return Math.min(f.burn * Math.min(3, f.hp / 5), f.hp * 0.9); }
 // Foe dice (curse and summon dice): what the ones on you will cost over the turns the fight has left (about one turn
 // for each 10 foe health, 1 to 4), each a little less when chipped down. The bot clears one when that beats a card.
@@ -96,7 +102,7 @@ const LAST = { bash: 1 };
 // a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
 function archer(f, it) {
   const hit = it.k === 'hit' && !it.stun;
-  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? weakV(f.fweak) * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
+  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? weakV(f.fweak, f) * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
     (f.pin && hit && it.x >= 2 ? it.n * 0.9 : 0) +   // v1.37.0 Burr Arrow: a hit it stops
     (f.bleed ? Math.min(f.bleed * Math.min(3, f.hp / 6), f.hp * 0.9) : 0) +   // v1.56.0 Nick Bolt: the attacks still to come
@@ -265,7 +271,7 @@ function mageValue(s, mv) {
   const sh = s.gear.findIndex((g) => g.id === 'shatter'), shv = sh >= 0 ? D.card(s.gear[sh]).sp * 0.6 : 0;
   const chillLeft = Math.max(0, (f.chill || 0) - (it.chill ? 1 : 0));
   return -f.hp + s.hp - loss + Math.max(0, (f.aura || 0) - inc) * 0.5 + f.mana * mv + burnV(f) +
-    (f.fweak > 0 ? weakV(f.fweak - (hit ? 1 : 0)) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
+    (f.fweak > 0 ? weakV(f.fweak - (hit ? 1 : 0), f) * 0.9 : 0) + chillLeft * (2 + shv) + back * 1.2 + (f.mirror && !hit ? 3 : 0) +
     (hit && f.flame ? f.flame * D.flameBurn(s) * Math.min(3, f.hp / 5) : 0) +
     (it.chill && hit ? D.wperk(s, 'frost') : 0) +   // v1.56.0 Rime Bite: the Chill this attack uses
     (D.wperk(s, 'store') ? Math.floor(f.mana / D.wperk(s, 'store')) * 0.8 : 0) +   // v1.56.0 Rune Hoard: Aura from mana kept
@@ -420,7 +426,7 @@ function kPair(c, a, b) {
   const dh = f.drk ? drinkV({ drk: { x: f.drk.x + dealt } }) - drinkV(f) - dealt : 0;   // a Drink turn: the hit splits
   return dealt + dh + (dealt >= c.hp ? 20 : 0) + Math.min(B, c.need) * 1.1 + B * 0.05 + Math.min(a.heal + b.heal, c.miss) * 0.8 +
     Math.min(bu, Math.max(0, 5 - f.burn)) * Math.min(2.5, f.hp / 6) + Math.min(ch, Math.max(0, 3 - (f.chill || 0))) * (c.hitting ? 2.2 : 1.2) +
-    (weakV(Math.min(6, (f.fweak || 0) + wk)) - weakV(f.fweak || 0)) * (c.hitting ? 1 : 0.6) + (a.clean || b.clean ? c.sts * 1.5 : 0) +
+    (weakV(Math.min(6, (f.fweak || 0) + wk), f) - weakV(f.fweak || 0, f)) * (c.hitting ? 1 : 0.6) + (a.clean || b.clean ? c.sts * 1.5 : 0) +
     c.dk[a.id] + (b.id !== a.id ? c.dk[b.id] : 0) + c.sv[0][a.id] + (b.id !== a.id ? c.sv[1][b.id] : 0);
 }
 // The best split of values v (mg: Magic dice): { val, A, B } (die indexes).

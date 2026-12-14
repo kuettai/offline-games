@@ -1089,6 +1089,7 @@ async function worker() {
     check((await page.textContent('#me-fx')).includes('Duck ready'), 'Duck ready chip');
     await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq[data-c="2"]');
     check((await page.textContent('#foe-fx')).includes('Weak 2') && (await page.textContent('#intent-t')).length > 0, 'Trap: the foe shows Weak 2');
+    check((await page.textContent('#foe-fx')).includes('\u221230%'), 'v1.92.0: the foe Weak chip shows \u221230%');
     await page.click('#end');
     await sleep(140);
     await shotNow('dice-3-archer-dodge-light-390');
@@ -3033,7 +3034,7 @@ async function worker() {
   const SH143 = process.env.SHOTS143 || '';
   if (SH143) fs.mkdirSync(SH143, { recursive: true });
   const QS = [
-    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 14, goal: /Earn 14 XP holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
+    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 24, goal: /Earn 24 XP holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
     { code: 'RMO-48213', id: 'kept', item: 'ward', name: 'Kept Ward', n: 8, goal: /Earn 8 XP holding the Ward/, done: /Quest done: the Ward is used up; Kept Ward/ },
     { code: 'RGT-48213', id: 'pride', item: 'taunt', name: 'Sore Pride', n: 12, goal: /Earn 12 XP holding the Taunt/, done: /Quest done: the Taunt is used up; Sore Pride/ }];
   for (const W of SEC_W) {
@@ -3772,19 +3773,19 @@ async function worker() {
     await shot('fx-5-heal');
     // The foe turn at Normal: input waits, the bar steps down from 30, block first, then the rest; it ends by itself.
     await p.waitForTimeout(1200);
-    await set(rat);
+    await set(rat + ' f.fweak = 2; f.pBlock = 2;');   // v1.92.0: a Weak foe hits 30% less: Bite 5 -> 3, 2 blocked, -1
     await p.click('#end');
     const b0 = { busy: await busy(), hp: await myHp() };
     check(b0.busy && b0.hp === 30, W + ' px fx: the foe turn plays (input waits), your health still shows 30: ' + JSON.stringify(b0));
     await p.waitForTimeout(560);
     const mid = await p.evaluate(() => ({ b: [...document.querySelectorAll('.dd-float.block')].map((e) => e.textContent), h: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent) }));
-    check(mid.b.includes('3 blocked') && mid.h.includes('\u22121'), W + ' px fx: "3 blocked" first, then only \u22121 (Bite 4): ' + JSON.stringify(mid));
+    check(mid.b.includes('2 blocked') && mid.h.includes('\u22121'), W + ' px fx: "2 blocked" first, then only \u22121 (Weak Bite 3): ' + JSON.stringify(mid));
     await shot('fx-3-block');
     await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy'), null, { timeout: 5000 });
     check(await myHp() === 29, W + ' px fx: the foe turn ends by itself at 29 health');
     // Skip: a tap jumps to the end and does not lift a die; the next tap does.
     await p.waitForTimeout(600);
-    await set(rat);
+    await set(rat + ' f.fweak = 2; f.pBlock = 2;');
     const d0 = await p.locator('#tray .die[data-d="0"]').boundingBox();
     await p.click('#end'); await p.waitForTimeout(80);
     check(await busy(), W + ' px fx: the foe turn is playing');

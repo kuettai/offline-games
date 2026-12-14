@@ -1090,7 +1090,7 @@
     trackFoe(s, f);
     $('foe-fx').innerHTML = (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
-      (f.fweak ? '<span class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.weakCut(f.fweak) + ' less" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.weakCut(f.fweak) + ' less">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.weakCut(f.fweak) + '</small></span>' : '') +   // Weak bands
+      (f.fweak ? '<span class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
       (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
       (f.pin ? '<span class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
       (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
@@ -1568,7 +1568,7 @@
       else if (e.k === 'block') { words.push('Block ' + e.total + '.'); blk += e.n; }
       else if (e.k === 'burn') words.push('Burn ' + e.total + '.');
       else if (e.k === 'chill') words.push('Chill ' + e.total + '.');
-      else if (e.k === 'trap') words.push('Foe Weak ' + e.n + ': its hits deal 1 less.');
+      else if (e.k === 'trap') words.push('Foe Weak ' + e.n + ': its hits deal ' + D.FOE_WEAK + '% less.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
@@ -1765,7 +1765,7 @@
       else if (e.k === 'groverest') words.push(e.left ? 'The Grove opens 1 turn sooner: ' + e.left + ' to go.' : 'The Grove opens.');
       else if (e.k === 'ripe') words.push('Ripe: that die counts double (+' + e.n + ').');
       else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
-      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (pg.id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal 1 less.');   // v1.37.0: e.n is the stack (6 at most)
+      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (pg.id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal ' + D.FOE_WEAK + '% less.');   // v1.37.0: e.n is the stack (6 at most)
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
@@ -1837,7 +1837,7 @@
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
-      else if (e.k === 'sap') words.push('Sapped! The foe is Weak for ' + e.n + ' moves: its hits deal 1 less.');
+      else if (e.k === 'sap') words.push('Sapped! The foe is Weak for ' + e.n + ' moves: its hits deal ' + D.FOE_WEAK + '% less.');
       else if (e.k === 'chill') words.push('Chill ' + e.total + (e.n ? '' : ' (the most)') + ': each attack uses 1 and hits once fewer, or 2 less.');
       else if (e.k === 'shock') words.push('Shock ' + e.n + '.');
       else if (e.k === 'shatter') words.push('Cold Crack: ' + e.n + ' Chill broke' + (e.total ? ', 1 stays.' : '.'));

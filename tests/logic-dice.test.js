@@ -24,7 +24,8 @@ const upperOf = (m) => m.rows[2].concat(m.rows[3], m.rows[4]);
 // v1.36.0: the near-twin card changes (issue #4) changed R-48213 (was [true, 3, 2370, 35]) and RZ-48213 (was 35 turns).
 // v1.64.0: the 6-row maps, event rooms and the +1 max health a win move every pin below on purpose (pre-alpha).
 // v1.91.1 Swift (issue #16: half dice on turn 1, no opening move) moved R3-48213 (was 16 turns) and R5-12345 (was 45 turns).
-const PINNED = [['R-12345', true, 3, 1980, 59], ['R-48213', false, 3, 2200, 37], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 15], ['R5-12345', false, 1, 1640, 47], ['RZ-48213', true, 3, 0, 38]];   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
+// v1.92.0 foe Weak 30% a hit moved R-48213 (was [false, 3, 2200, 37]), R3-48213 (15 turns), RZ-48213 (38 turns).
+const PINNED = [['R-12345', true, 3, 1980, 59], ['R-48213', true, 3, 2590, 41], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 17], ['R5-12345', false, 1, 1640, 47], ['RZ-48213', true, 3, 0, 41]];   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
@@ -1130,7 +1131,8 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // [RL-12345, false, 3, 1790, 38], [RF-261204, true, 3, 2680, 57]). RS- and R3S- did not move.
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
 // v1.91.1 Swift (half dice on turn 1) moved R3S-48213 (was [false, 1, 1260, 15]).
-const PINNED_V122 = [['RS-48213', false, 3, 2450, 36], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 2, 2600, 24]];   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+// v1.92.0 foe Weak 30% a hit moved RS-48213 (was [false, 3, 2450, 36]) and R3S-48213 (24 turns).
+const PINNED_V122 = [['RS-48213', true, 3, 2890, 37], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 2, 2600, 26]];   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -1252,13 +1254,13 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [5]); s.gear[gi(s, 'dodge')].up = true;
   assert.deepEqual(D.place(s, 0, gi(s, 'dodge')).ev.map((e) => e.k), ['evade', 'block']);
   assert.equal(s.fight.pBlock, 1);
-  // Trap: 1-2; the foe's hits deal 1 less for its next 2 moves; rests 2 turns.
+  // Trap: 1-2; the foe's hits deal 30% less (1 at least) for its next 2 moves; rests 2 turns.
   s = archerAt('RAS-48213', [1], 'rat', 0);   // v1.33.0: a 1 is the Weak 2 line (a 2: Weak 1, Corrode)
   const before = D.intent(s.fight).n;
   D.place(s, 0, gi(s, 'trap'));
-  assert.equal(D.intent(s.fight).n, before - 1);
+  assert.equal(D.intent(s.fight).n, before - D.foeWeakCut(before));
   s.hp = 50; s.fight.pBlock = 0; D.endTurn(s);
-  assert.equal(s.hp, 50 - (before - 1));
+  assert.equal(s.hp, 50 - (before - D.foeWeakCut(before)));
   assert.equal(s.fight.fweak, 1);
   s.hp = 50; D.endTurn(s); assert.equal(s.fight.fweak, 0);
   assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 1);
@@ -3974,18 +3976,19 @@ test('v1.37.0 Spite Strike (#5): the Guardian kit spender (1-4: spend all Grudge
   s = guardAt('RGS-48213', [2]); s.fight.grudge = 5; D.place(s, 0, addCard(s, 'retaliate')); assert.equal(99 - s.fight.hp, 15, 'Hit Back 3 each');
 });
 
-test('v1.37.0 foe Weak (#7): stacks in turns, max 6; every source adds; Weak bands (N/2 round up a hit); drops 1 a foe move', () => {
+test('v1.37.0 foe Weak (#7): stacks in turns, max 6; every source adds; v1.92.0 30% a hit; drops 1 a foe move', () => {
   assert.equal(D.WEAK_MAX, 6);
   let s = fightAt('RASN-48213', [1, 1, 1, 1], 'rat', 1); s.hp = s.maxHp = 99; s.fight.add = 0;
   D.place(s, 0, gi(s, 'trap')); assert.equal(s.fight.fweak, 2, 'Trap 1: Weak 2');
   s.fight.fweak = 5; s.fight.cd = {}; s.fight.uses = {}; D.place(s, 1, gi(s, 'trap')); assert.equal(s.fight.fweak, 6, 'adds, but 6 at most');
-  const hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 0, 'Bite 3 - 3 (Weak 6): nothing'); assert.equal(s.fight.fweak, 5, 'drops 1 a foe move');
+  const hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 2, 'v1.92.0: Bite 3, 30% less (1): 2'); assert.equal(s.fight.fweak, 5, 'drops 1 a foe move');
   // Sap (Mage) adds too.
   const m = fightAt('RMO-48213', [4, 4, 4, 4]); m.fight.fweak = 3; m.fight.mana = 9; m.gear.push({ id: 'hex', up: false });
   D.cast(m, m.gear.length - 1); assert.equal(m.fight.fweak, 5, 'Sap 2 on top of 3');
-  // Intent shows 1 less.
-  s = fightAt('RASN-48213', [3], 'rat', 1); s.fight.add = 0; s.fight.fweak = 4; assert.equal(D.intent(s.fight).n, 1);   // Weak 4: 2 less
+  // Intent shows the cut: 30% of a hit of 3 is 1, whatever the Weak.
+  s = fightAt('RASN-48213', [3], 'rat', 1); s.fight.add = 0; s.fight.fweak = 4; assert.equal(D.intent(s.fight).n, 2);
   s.fight.fweak = 1; assert.equal(D.intent(s.fight).n, 2);
+  s.fight.add = 7; assert.equal(D.intent(s.fight).n, 7, 'a hit of 10: 3 less');
 });
 
 test('v1.37.0 Archer Weak cards (#7): Snag Shot, Prey Shot, Wear Down, Burr Arrow; names; in the Archer pool', () => {
@@ -4319,7 +4322,7 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 14], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10], ['deck', undefined, 9]]);   // v1.58.0 + the Druid's Seed; v1.82.0 + the Magician's Full Deck (no item)
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 24], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10], ['deck', undefined, 9]]);   // v1.58.0 + the Druid's Seed; v1.82.0 + the Magician's Full Deck (no item)
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
@@ -4681,9 +4684,10 @@ function winAny(s) {
   if (s.phase === 'reward') D.take(s, -1);
   s.phase = 'map'; s.at = -1; s.floor = 1; s.cleared = [[], [], []];
 }
-const CQ = [['RASN-48213', 'knotted', 'trap', 14], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
+const CQ = [['RASN-48213', 'knotted', 'trap', 24], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
 test('v1.43.0 class quests: the kit item starts it; count, reward at N, item used up; fail on a swap; save and load', () => {
-  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [14, 8, 12]);   // round 2: Knotted Arrow 10 -> 14 battles (Weak bands made it strong)
+  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [24, 8, 12]);   // v1.92.0 Knotted Arrow 14 -> 24 (foe Weak 30%)
+    // round 2: Knotted Arrow 10 -> 14 battles (Weak bands made it strong)
   for (const [code, id, item, n] of CQ) {
     const s = D.newRun(code);
     assert.deepEqual(s.quests, { [id]: 0 }, code);
@@ -4786,7 +4790,9 @@ test('v1.43.0 bot: keeps the quest items (meta.swap) and finishes the class ques
   const done = { knotted: 0, kept: 0, pride: 0 };
   for (const [w, id, item] of [['ASN', 'knotted', 'trap'], ['MO', 'kept', 'ward'], ['GT', 'pride', 'taunt']]) {
     for (let i = 0; i < 10; i++) {
-      const r = bot('R' + w + '-' + String(i).padStart(5, '0'), { own: [], thr: null, swap: true });
+      // v1.92.0: Knotted Arrow takes 24 XP (was 14): the empty tree finishes it about 1 run in 20, so the full tree here.
+      const own = id === 'knotted' ? require('../tools/dice-sim.js').TREES.full : [];
+      const r = bot('R' + w + '-' + String(i).padStart(5, '0'), { own, thr: null, swap: true });
       if (r.s.quests[id] === 'done') done[id]++;
       assert.ok(!r.drops[item], item + ' kept while its quest is open');
     }

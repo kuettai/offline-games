@@ -543,6 +543,18 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (aria-pressed, 'Use in runs', On / Off) in place of Buy, greyed with the hint when 2 are on; the node shows a dashed
   'Off'; the Pacts header 'on N/2 · held M'; Your perks (start screen) lists every held pact that fits with a switch
   (`.psw`, `data-psw`). Signature boxes are class tree boxes (`n.sig`, no slot): no switch. e2e `pactsw` (390, 320).
+- **v1.92.0 foe Weak 30%** (the user: 'make it deal 30% less damage on foe. On player, keep it as -1'). Each hit of a
+  Weak foe deals `D.FOE_WEAK` 30% less (`D.foeWeakCut`: the cut rounded to the nearest, a half up, 1 at least on a hit of
+  2+, a 1 stays 1: 2-4 -1, 5-8 -2, 9-11 -3, 10 -> 7). It replaces the bands for foes (`D.intent`); the foe's Weak number is
+  only the moves it lasts (still -1 after each foe move, `D.WEAK_MAX` 6, every source adds). Your Weak keeps the bands
+  (`D.weakCut`, 1-2 -1). Texts: `D.preview` / card lines '(hits −30%)' (`D.foeWeakSay`), the foe chip, Library
+  Statuses, How to play, Archer Weak cards, Sap, Trap, Cloak, Magician hands. Bot: `weakV` values foe Weak as its moves
+  x the cut of the foe's mean hit. Tuned (full L3 + all threats was Magician 79.5, Archer 36, Druid 33.5): Magician
+  `D.HAND` pairWeak / flushWeak / fourWeak 1 -> 0 and fourX 1.1 -> 1.35 (Four stays above Full House; with Four Weak 1 it was 71%; Two Pair's even high pair and Long Weak still give Weak), Archer
+  Knotted Arrow quest `D.CQ_WINS.knotted` 14 -> 24 XP, Druid Bear War Growl `otWeak` 2 -> 1. Golden rule (200 codes,
+  jobs 2, legal tree, first weapon a class, before = v1.91.1 numbers, same code at 05dd9ae), W A M G D K: empty L3 before
+  0 0 1.5 0.5 0 0, after 0 0 1.5 0.5 0 0 (<= 5); empty L3 + all threats 0 all, after 0 all (= 0); full L3 + all threats before
+  8 20 15.5 15 16.5 24, after 14 23.5 15.5 15.5 24 22 (5-30). Archer bows full L3 (S L X A) before 99 87.5 98 100, after 100 90 98.5 99.5 (above 90 before too).
 - **v1.91.1 Swift, issue #16** (was: the foe moved once before your first turn, a free hit that could end a run).
   Now Swift takes half your dice on turn 1 (`startTurn`: `n = max(1, floor(n / 2))`, counted after every other change:
   Early Die, Spare Throw, gear dice, the heavy pack, Hex, Cobweb). The last dice go: extra dice past your own (`s.ds`)
