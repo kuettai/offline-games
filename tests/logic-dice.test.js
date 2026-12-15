@@ -1510,7 +1510,9 @@ test('v1.24.0 card types: every card and its + has 1 or 2 known types; the mixed
     // v1.71.0 Fire Sword cards
     'hotguard': 'atk+def', 'hotguard+': 'atk+def',
     // v1.94.0 the Armsmaster's Sap
-    'usap': 'def+atk', 'usap+': 'def+atk' });
+    'usap': 'def+atk', 'usap+': 'def+atk',
+    // v1.95.0 Shake Off, Slip Free
+    'shake': 'def+util', 'shake+': 'def+util', 'slip': 'def+util', 'slip+': 'def+util' });
   assert.deepEqual(['sword', 'shield', 'cleaver', 'dodge', 'magic', 'mark'].map((id) => D.cardTypes(id).join()), ['atk', 'def', 'util', 'def', 'atk', 'util']);
   assert.equal(D.typesText({ id: 'thorns' }), 'Defense and Attack');
 });
@@ -1846,7 +1848,7 @@ test('v1.25.0 class artifacts: Battle Drum (Fury x2), Prism Quiver (aimed die 1 
 // v1.30.0 Mage rework (pre-alpha: Mage codes play the new Mage): d4 dice, each well its own kit, so new numbers.
 // v1.31.0: guard and traits changed what Mage codes make (v1.30.0: MO [2420962937, 2862503461], MF [1529673955, 2399240133], MR [3353417701, 245833873], MS [4254387207, 16389587]).
 // v1.91.1 Swift moved these (was MO [1260827292, 1944682574], MF [3006897033, 642081119], MR [1991543270, 4262009840], MS [245733086, 3231345640]).
-const MAGE_PRINT = { MO: [1162288770, 1262114645], MF: [301267437, 2030265242], MR: [4149057556, 968803079], MS: [1986112816, 1125465679] };   // v1.93.0 new bosses: level 2 codes print other floor 2 bosses (was { MO: [1162288770, 2975457351], MF: [301267437, 1061995234], MR: [4149057556, 3165642489], MS: [1986112816, 1155565793] })   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card', not +1 re-roll (v1.59.0: MO [1353989348, 2016000415], MF [2574401699, 2047586804], MR [3946227262, 2814159233], MS [651161398, 738062397]). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
+const MAGE_PRINT = { MO: [520237177, 1706200490], MF: [3344851710, 2993184459], MR: [3234318185, 4070377018], MS: [613682065, 697783418] };   // v1.95.0 Shake Off, Slip Free and the Loose Knot in rules 3 offers (was { MO: [1162288770, 1262114645], MF: [301267437, 2030265242], MR: [4149057556, 968803079], MS: [1986112816, 1125465679] })   // v1.93.0 new bosses: level 2 codes print other floor 2 bosses (was { MO: [1162288770, 2975457351], MF: [301267437, 1061995234], MR: [4149057556, 3165642489], MS: [1986112816, 1155565793] })   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card', not +1 re-roll (v1.59.0: MO [1353989348, 2016000415], MF [2574401699, 2047586804], MR [3946227262, 2814159233], MS [651161398, 738062397]). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: MO [1732413928, 2551527269], MF [3519808009, 443835836], MR [2475817926, 1542394267], MS [3966926702, 3424010543]).
 // v1.43.0: Ward is a quest item, no + at camps (v1.41.0: MO [1429153517, 218673716], MF [1189624364, 2116336487], MR [90920555, 4140168898], MS [1131018400, 469479733]). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: MO [3817514094, 229827235], MF [527193809, 895760150], MR [956262108, 2923216889], MS [1195921709, 2877966152]). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.35.0 numbers
 const mageAt = (code, dice, foe, step) => { const s = fightAt(code || 'RMO-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 // v1.30.0: a well's kit differs; a card a test casts that the kit lacks is added at the end.
@@ -1906,7 +1908,7 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
   }
   // The artifact draw: rules 3 picks from D.ART_IDS3, which is D.ART_IDS + Brace; where rules 2 shows an artifact, rules 3
   // shows the same one or Brace. Counted over elites, chests and bosses: nothing else differs.
-  let same = 0, brace = 0, other = 0;
+  let same = 0, brace = 0, other = 0, fresh = 0;
   for (let i = 0; i < 60; i++) for (const w of ['S', 'AX']) {
     const code = String(i * 41).padStart(5, '0');
     for (let f = 1; f <= 3; f++) for (const kind of ['elite', 'chest', 'boss', 'fight']) {
@@ -1914,11 +1916,11 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
       const A = mk('R' + w + '-' + code), B = mk('R' + w + 'N-' + code);
       const oa = D._offer(A, kind), ob = D._offer(B, kind);
       // v1.62.0: rules 3 elites show 'Notch a card' where rules 2 shows +1 re-roll (or +5 health at the re-roll cap).
-      oa.forEach((o, k) => { const x = ob[k]; if (JSON.stringify(o) === JSON.stringify(x)) same++; else if (x.t === 'art' && x.id === 'brace' || o.t === 'art' && x.t === 'art') brace++; else if (kind === 'elite' && x.t === 'notch' && (o.t === 'reroll' || o.t === 'heart')) same++; else other++; });
+      oa.forEach((o, k) => { const x = ob[k]; if (JSON.stringify(o) === JSON.stringify(x)) same++; else if (x.t === 'art' && x.id === 'brace' || o.t === 'art' && x.t === 'art') brace++; else if (kind === 'elite' && x.t === 'notch' && (o.t === 'reroll' || o.t === 'heart')) same++; else if (x.t === 'gear' && (x.id === 'shake' || x.id === 'slip')) fresh++; else other++; });   // v1.95.0: a gear pick's place can be Shake Off / Slip Free
     }
   }
   assert.equal(other, 0, 'only artifact picks can differ');
-  assert.ok(same > 1000 && brace > 0, same + ' / ' + brace);
+  assert.ok(same > 1000 && brace > 0 && fresh > 0, same + ' / ' + brace + ' / ' + fresh);
   // v1.33.0: rules 3 draws also add Pebble Pouch and Early Die after Brace.
   assert.ok(!D.ART_IDS.includes('brace') && D.ART_IDS3.slice(D.ART_IDS.length).join() === 'brace,pebble,early,' + D.ARTS41.join() + ',restless', 'rules 1 and 2 draws unchanged');   // v1.41.0 + 8, v1.59.0 + 1
   void strip;
@@ -2247,7 +2249,7 @@ test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell 
       if (o.t === 'art') { arts.add(o.id); if (o.id === 'gem') seenPearl++; }
     }
   }
-  for (const id of gear) assert.ok(D.MPOOL.includes(id) || D.MRARE.includes(id), id);
+  for (const id of gear) assert.ok(D.MPOOL.includes(id) || D.MRARE.includes(id) || id === 'shake' || id === 'slip', id);   // v1.95.0 + Shake Off, Slip Free (rules 3)
   assert.ok(!arts.has('wolf') && !arts.has('lantern') && !arts.has('edge') && arts.has('ink') && arts.has('calm') && seenPearl > 0, [...arts].join());
   // Mana Pearl: up to 5 mana left over carries to the next fight.
   const p = mageAt('RMO-48213'); p.arts.push('gem'); p.fight.mana = 13; p.fight.hp = 1;
@@ -2484,7 +2486,7 @@ test('v1.27.0 stats: export, import (merge without duplicates), cap, a full stor
 // What Guardian codes make (maps, foes, dice, offers; levels 0 and 2), pinned at v1.28.0.
 // v1.31.0: guard and traits changed what Guardian codes make (v1.30.1 GT/GS [2526502271, 1349295932], GM/GB [1088230432, 3361460511]).
 // v1.91.1 Swift moved these (was GT / GS [2088775281, 98381128], GM / GB [2222019021, 953316480]).
-const GUARD_PRINT = { GT: [1181257589, 4203810013], GS: [1181257589, 4203810013], GM: [3491233591, 1140300777], GB: [3491233591, 1140300777] };   // v1.93.0 new bosses: level 2 codes print other floor 2 bosses (was { GT: [1181257589, 1367614351], GS: [1181257589, 1367614351], GM: [3491233591, 818759339], GB: [3491233591, 818759339] })   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card' (v1.59.0: GM / GB 910128337 / 3206525541). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
+const GUARD_PRINT = { GT: [4254807595, 3535555285], GS: [4254807595, 3535555285], GM: [2568405761, 3471108834], GB: [2568405761, 3471108834] };   // v1.95.0 Shake Off, Slip Free and the Loose Knot in rules 3 offers (was { GT: [1181257589, 4203810013], GS: [1181257589, 4203810013], GM: [3491233591, 1140300777], GB: [3491233591, 1140300777] })   // v1.93.0 new bosses: level 2 codes print other floor 2 bosses (was { GT: [1181257589, 1367614351], GS: [1181257589, 1367614351], GM: [3491233591, 818759339], GB: [3491233591, 818759339] })   // v1.78.0: level 2 codes meet the new foes (the level 0 halves unchanged)   // v1.62.0: an elite's 3rd pick is 'Notch a card' (v1.59.0: GM / GB 910128337 / 3206525541). v1.59.0: the Restless Die in the rules 3 draws (v1.43.0: 4008255861 / 3782486599, 1815050661 / 3734927909).
 // v1.43.0: Taunt is a quest item, no + at camps (v1.41.0: 771194665 / 4283523187, 3718668747 / 3170675973). v1.41.0: 8 more artifacts in the rules 3 draws (v1.40.0: 523291538 / 4050308272, 3277205357 / 2687207287). v1.40.0: branching floor maps (pre-alpha: codes make other maps). v1.37.0: Spite Strike in the kit (v1.35.0: 1301077621 / 3740884796, 649955396 / 3929087806)
 const guardAt = (code, dice, foe, step) => { const s = fightAt(code || 'RGS-48213', dice || [3, 3, 3, 3], foe, step); s.hp = s.maxHp = 50; s.fight.add = 0; return s; };
 
@@ -2674,8 +2676,8 @@ test('v1.28.0 Guardian rewards: own pools; Old Scar (Grudge 15, half carries); B
     const s = D.newRun('RGS-' + String(i * 31).padStart(5, '0')); s.at = 4;
     for (const k of ['fight', 'elite', 'chest', 'boss']) D._offer(s, k).forEach((o) => { if (o.t === 'gear') (k === 'fight' ? ids : rares).add(o.id); if (o.t === 'art') arts.add(o.id); });
   }
-  assert.deepEqual([...ids].sort(), D.GPOOL.filter((id) => id !== 'herbs').sort());   // v1.35.0: the Herbs draw is Herbs+ (a potion)
-  assert.deepEqual([...rares].sort(), D.GRARE.slice().sort());
+  assert.deepEqual([...ids].sort(), D.GPOOL.filter((id) => id !== 'herbs').concat(['shake']).sort());   // v1.35.0: the Herbs draw is Herbs+ (a potion); v1.95.0 + Shake Off
+  assert.deepEqual([...rares].sort(), D.GRARE.concat(['slip']).sort());   // v1.95.0 + Slip Free
   assert.ok(arts.has('bark') && arts.has('heart') && arts.has('brace') && !arts.has('lantern') && !arts.has('wolf') && !arts.has('edge') && !arts.has('gem') && !arts.has('drum'), [...arts].join());
   // Old Scar: Grudge max 15; half (round down) carries to the next fight.
   const g = guardAt('RGM-48213', [6], 'rat', 0); g.arts.push('heart');

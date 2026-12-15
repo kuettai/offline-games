@@ -80,6 +80,7 @@ const SECTIONS = [
   { id: 'won', t: 6, w: 1, tags: ['cover', 'levels', 'weapons', 'threats', '320'] },   // v1.88.0 won before
   { id: 'pactsw', t: 6, w: 1, tags: ['tree', 'pacts', 'cover', 'run', '320'] },   // v1.88.2 the pact switch
   { id: 'arms', t: 12, w: 1, tags: ['magician', 'cover', 'weapons', 'fight', 'reward', '320'] },   // v1.94.0 the Armsmaster
+  { id: 'freedice', t: 6, w: 1, tags: ['fight', 'status', 'reward', 'lib', '320'] },   // v1.95.0 Shake Off, Slip Free, Loose Knot
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -4320,6 +4321,69 @@ async function worker() {
     await load(`const f = s.fight; s.hp = 1; f.doomEnd = true;`);
     check(/^Next: End 99/.test(await txt('#intent-t')) && /End 99 next/.test(await txt('#me-fx')), tag + ': at 1 health: End 99');
     await shot('b3-palehour-end');
+    await cx.close();
+  }
+  });
+  sec('freedice', async (SEC_W) => {
+  // ---- v1.95.0 at 390 and 320 (light only): Shake Off clears your statuses and heals, Slip Free blocks and frees a die
+  // the Dice Thief took (the die plays), then rolls its die again when nothing is held; the Loose Knot frees a Sticky die at
+  // the turn start (its line, the bag's 'used'). FREE_SHOTS (env): the shots ----
+  const SH = process.env.FREE_SHOTS || '';
+  if (SH) fs.mkdirSync(SH, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shot = async (name) => { if (SH) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(SH, name + '-' + W + '.png') }); } };
+    const load = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); };
+    const GS = () => p.evaluate(() => window.__dice.get());
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const txt = (sel) => p.textContent(sel);
+    const tag = W + ' px free dice';
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); });
+    await p.goto(GAME);
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    await load(`const f = s.fight; f.traits = []; f.fd = []; f.stun = false; f.hp = f.max = f.turnHp = 60; f.block = f.guard = 0; f.uses = {}; f.pBlock = 0;
+      s.gear = s.gear.slice(0, 2).concat([{ id: 'shake', up: false }, { id: 'slip', up: false }]); s.order = null; s.hp = 30; s.maxHp = 40;
+      f.weak = 2; f.mute = 1; f.dice = [{ v: 1, on: -1 }, { v: 6, on: -1, stuck: 'thief' }, { v: 2, on: -1 }, { v: 4, on: -1 }];`);
+    let st = await GS();
+    const so = st.gear.findIndex((g) => g.id === 'shake'), sp = st.gear.findIndex((g) => g.id === 'slip');
+    check(/Shake Off/.test(await txt('#gear .eq[data-c="' + so + '"]')) && /Clear your statuses, heal 1/.test(await txt('#gear .eq[data-c="' + so + '"]')), tag + ': the Shake Off card');
+    check(/Slip Free/.test(await txt('#gear .eq[data-c="' + sp + '"]')) && /Block 3/.test(await txt('#gear .eq[data-c="' + sp + '"]')), tag + ': the Slip Free card');
+    check(await p.isVisible('#gear .eq[data-c="' + so + '"] svg use[href="#i-shake"]') && await p.isVisible('#gear .eq[data-c="' + sp + '"] svg use[href="#i-slip"]'), tag + ': both icons');
+    check(await sw() <= W, tag + ': the fight fits');
+    await shot('free-cards');
+    await tapc('#tray .die[data-d="2"]'); await tapc('#gear .eq[data-c="' + so + '"]');
+    st = await GS();
+    check(st.fight.weak === 0 && st.fight.mute === 0 && st.hp === 31, tag + ': Shake Off: no Weak, no Mute, heal 1');
+    check(/Your statuses are gone/.test(await txt('#msg')) && /You heal 1/.test(await txt('#msg')), tag + ': its line: ' + (await txt('#msg')).slice(0, 80));
+    await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="' + sp + '"]');
+    st = await GS();
+    check(st.fight.pBlock === 3 && !st.fight.dice[1].stuck, tag + ': Slip Free: block 3, the 6 is free');
+    check(/Your 6 is free again \(Dice Thief\)/.test(await txt('#msg')), tag + ': its line: ' + (await txt('#msg')).slice(0, 90));
+    check(!(await p.isVisible('#tray .die.stuck')), tag + ': no held die in the tray');
+    await shot('free-slip');
+    // Nothing held: the die rolls again.
+    await load(`const f = s.fight; f.uses = {}; f.dice.forEach((x) => { x.stuck = undefined; });`);
+    const n0 = (await GS()).fight.dice.length;
+    await tapc('#tray .die[data-d="3"]'); await tapc('#gear .eq[data-c="' + sp + '"]');
+    st = await GS();
+    check(st.fight.dice.length === n0 + 1 && /Rolled again: a \d/.test(await txt('#msg')), tag + ': nothing held: the die rolls again');
+    // Loose Knot: a Sticky die at the turn start is free; the bag says used.
+    await load(`const f = s.fight; s.arts = ['loose']; f.traits = ['sticky']; f.stun = true; f.dice.forEach((x) => { x.on = 0; });`);
+    await tapc('#end');
+    await p.waitForFunction(() => window.__dice.get().fight && window.__dice.get().fight.looseUsed);
+    st = await GS();
+    check(st.fight.looseT === st.fight.turn && st.fight.dice.every((x) => !x.stuck), tag + ': the Loose Knot frees the Sticky die');
+    await p.waitForFunction(() => /Loose Knot: Your \d is free again/.test(document.querySelector('#msg').textContent), null, { timeout: 4000 }).catch(() => {});
+    check(/Loose Knot: Your \d is free again \(Sticky\)/.test(await txt('#msg')), tag + ': its line: ' + (await txt('#msg')).slice(-80));
+    await tapc('#me-bag'); await p.waitForSelector('#asheet [data-art="loose"]');
+    check(/Loose Knot/.test(await txt('#asheet [data-art="loose"]')) && /used/.test(await txt('#asheet [data-art="loose"]')), tag + ': the bag: Loose Knot, used');
+    await shot('free-knot');
     await cx.close();
   }
   });

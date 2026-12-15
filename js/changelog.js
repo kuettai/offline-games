@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.94.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.95.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.95.0', date: '2026-12-15', items: [
+      'Pip Climb: new card Shake Off. Put any die on it: your statuses are gone (Weak, Clumsy, Frozen, Mute), and you heal 1.',
+      'New rare card Slip Free. Any die: block 3, and get back a die a foe took or held (Dice Thief, Sticky, Hex, Cobweb and more). Nothing held? Your die rolls again.',
+      'New artifact Loose Knot. Once a fight, the first die a foe takes or holds is yours again.'
+    ] },
     { version: 'v1.94.0', date: '2026-12-14', items: [
       'Pip Climb: the Magician has a secret 2nd subclass. Win a run with all 16 weapons of the Warrior, Archer, Guardian and Mage to open it. The cover shows how many you have won.',
       'The Magician\u2019s poker hands subclass is now called the Cardician. Your codes, saves and tree stay the same.'

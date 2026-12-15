@@ -42,6 +42,11 @@ function fdCost(s) {
   });
   return c;
 }
+// v1.95.0 Shake Off: what your statuses still cost (Weak: its cut on each hit for the turns left, Clumsy and Frozen
+// turns, Mute, a card Frozen now). Only Shake Off (and the Clean Slate) change them in your turn, so other moves rank as before.
+function statusV(f) {
+  return (f.weak > 0 ? D.weakCut(f.weak) * 1.5 * Math.min(f.weak, 3) : 0) + (f.clumsy || 0) * 0.8 + (f.mute || 0) * 2 + (f.freeze || 0) * 1.5 + (f.frozen >= 0 ? 1.5 : 0);
+}
 // How good a fight state looks for you right now.
 function value(s) {
   if (s.phase !== 'fight') return s.phase === 'over' && !(s.over && s.over.won) ? -1e6 : 1e6;
@@ -55,7 +60,7 @@ function value(s) {
     (f.grudge != null ? guardian(s, f, it) : 0) +
     (f.ucyc ? armsThorns(f, it) : 0) +   // v1.94.0 the Armsmaster: Thorns count (it has no Grudge)
     (f.grove != null ? druid(s, f, it) : 0) +
-    -fdCost(s) + roundTwo(s, f) + bosses3(f, it) +
+    -fdCost(s) + roundTwo(s, f) + bosses3(f, it) - statusV(f) +
     (f.phase2 ? (Math.ceil(f.max * D.PHASE2.hp) >= 60 ? Math.ceil(f.max * D.PHASE2.hp) + 30 : 60) : 0);   // v1.93.0: a boss that gets 60+ health back (The Pale Hour): that + 30, else the bot left it at 1 (other bosses as before)   // v1.48.0: every class (was Mage and Druid only), level 3 (was 5): knocking the boss down once is progress (the bot left it at 1 health)
 }
 // v1.93.0 bosses-3: a Blow it will not land (Wind-Up: 20 damage this turn) is worth the hit; Scorn's +1s are hits to come.
@@ -168,6 +173,7 @@ function aimLeft(s) {
   if (top >= 0) D.aim(s, top);
 }
 const UTIL = { cleaver: 1, coin: 1, stone: 1, split: 1 };
+const UTIL2 = { slip: 1 };   // v1.95.0 Slip Free: its block, plus the best move with the die it frees or rolls again (none: 0)
 
 // Best single move (die, card) and its gain; utility moves look one move further.
 function best(s, depth, skip) {
@@ -196,6 +202,9 @@ function best(s, depth, skip) {
       if (UTIL[s.gear[c].id] && t.phase === 'fight') {
         const nx = depth > 0 ? best(t, depth - 1) : null;
         v = nx ? v + nx.gain - 0.01 : -1;
+      } else if (UTIL2[s.gear[c].id] && t.phase === 'fight' && depth > 0) {
+        const nx = best(t, depth - 1);
+        v += nx && nx.gain > 0 ? nx.gain - 0.01 : 0;
       }
       if (!top || v > top.gain) top = { d, c, gain: v };
     }
@@ -287,6 +296,11 @@ function mageDice(s) {
     }
     if (f.fd && f.fd.length) { const fm = fdPick(s, free, 0.9); if (fm) { D.fdHit(s, fm.d, fm.j); continue; } }   // foe dice
     if (fo >= 0 && !D.why(s, free[0], fo)) { D.place(s, free[0], fo); continue; }
+    // v1.95.0 Shake Off: the lowest die, with a status on you or 2+ health down; Slip Free: the lowest die when a die is
+    // held or taken, or the lowest is a 1 (it rolls again; Aura 1).
+    const so = ci('shake'), sp = ci('slip'), lo0 = free[free.length - 1];
+    if (so >= 0 && !D.why(s, lo0, so) && ((f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0) > 0 || s.maxHp - s.hp >= 2)) { D.place(s, lo0, so); continue; }
+    if (sp >= 0 && !D.why(s, lo0, sp) && (f.took > 0 || f.dice.some((x) => x.stuck && x.stuck !== 'foe') || f.dice[lo0].v <= 1)) { D.place(s, lo0, sp); continue; }
     if (hb >= 0) for (const d of free.slice().reverse()) {
       if (!D.why(s, d, hb) && s.maxHp - s.hp >= D.herbsHeal(D.card(s.gear[hb]), f.dice[d].v, (f.uses[hb] || 0) + 1) + 2) { D.place(s, d, hb); done = true; break; }
     }
@@ -682,7 +696,7 @@ function dropPick(s) {
   return at;
 }
 // v1.41.0 artifact picks (lower: taken first; the rest 0.9). An artifact usually meets gear (1), a die (0.5) or health.
-const ART_RANK = { encore: 0.7, sly: 0.85, shell: 0.86, steady: 0.87, breaker: 0.88, knot: 0.9, coal: 0.92, bell: 0.92, wedge: 0.92 };
+const ART_RANK = { loose: 0.89, encore: 0.7, sly: 0.85, shell: 0.86, steady: 0.87, breaker: 0.88, knot: 0.9, coal: 0.92, bell: 0.92, wedge: 0.92 };
 function pickOffer(s) {
   const o = s.offer, low = s.hp < s.maxHp * 0.6;
   const rank = (x) => {

@@ -308,6 +308,23 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   cycle dots, used forms greyed with a tick, the Tower Guard card; no Re-roll button. Bot (`tools/dice-sim.js`
   `armsTurn`): every way to give the values to boxes, each scored by its gain less 0.5 of the best its form could do now;
   the top 4 played out; Temper by `TEMPER_RANK`. Golden rule (500 codes, jobs 2, level 3, on v1.93.0's bosses; W A M G D K + Armsmaster): empty 0 0 1 0.2 0 0 + 9.2; empty + all threats 0 0 0 0 0 0 + 0; full + all threats 22.6 13.8 11.4 16.4 29.8 21.6 + 24.6 (the others unchanged by this build: no shared numbers moved).
+- **Freeing dice** (v1.95.0, the user's ideas): two shared cards that take any die and an artifact. **Shake Off**
+  (`shake`, every class's common pool, `D.SHARED`): clear your statuses (`f.weak`, `f.clumsy`, `f.freeze`, `f.mute`; a card
+  Frozen this turn, `f.frozen`, thaws), then heal `D.FREE.heal` (+: 1 more). **Slip Free** (`slip`, every rare pool: `D.RARE`,
+  `D.ARARE`, `D.MRARE`, `D.GRARE`, `D.DRARE`): block `D.FREE.blk` (+: 1 more; the Mage: half as Aura, the shared-card rule),
+  then `freeDie`: the highest die a trait holds (`die.stuck` thief / sticky / pair), else a die Hex, Cobweb, Bone Splinter or
+  Swift took this turn (`f.took`, counted in `startTurn`; the die not rolled is rolled now, index `f.rolled + f.freed`, same
+  seed), else the die put on it comes back rolled again (like the Lucky Coin, Restless Die too). **Loose Knot** (`loose`,
+  last in every rules 3 artifact draw): once a fight (`f.looseUsed`), at a turn start, `freeDie` runs on the first die a foe
+  takes or holds (`f.looseT`, `f.looseHow`: the turn's line, the bag's 'used'). The Magician (no cards): the Loose Knot
+  unlocks its lowest die a foe locked (`D.LOCK`), so it can re-roll. The Armsmaster (no cards): a Hex or Cobweb takes the
+  last value; the Loose Knot gives it back (a Hex's 4). Names: Clean Slate is the Pip shop item, Free Hand is Macromedia
+  FreeHand (and near Hands, Cold Hand): Shake Off, Slip Free. Bot (`tools/dice-sim.js`): `statusV` in `value` (what your
+  statuses still cost), Slip Free looks one move further (`UTIL2`: its block plus the best move with the freed die),
+  `mageDice` rules for both, `ART_RANK.loose`. Golden rule (500 codes, jobs 2, level 3, legal tree;
+  W A from rules 2 codes, unchanged, then the rules 3 SN ASN, M G D K + Armsmaster): empty 0 0 0.2 0 1.2 0.2 0 0 + 9.6;
+  empty + all threats all 0; full + all threats 22.6 13.8 21 12.8 11.8 20.8 26 18.6 + 24.6. `tools/free-sim.js`: offers,
+  picks and win % of runs that hold each new item.
 - **Rules 3** (v1.26.0): **Mute** (`f.mute`, one turn, `D.STATUS.mute`): from `D.FX3` (one move each of Spider, Ghost, Orc,
   Dark Knight, Witch, Small Wyrm) and every elite's first hit move (`D.fxOf`). Warrior: the Mute hit gives no Fury and a muted
   turn uses none; Archer: `D.cantAim` refuses (a die aimed before is kept); Mage: half mana from the well; Guardian: no Grudge. **Brace**

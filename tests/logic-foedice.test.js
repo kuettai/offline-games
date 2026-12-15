@@ -44,7 +44,8 @@ test('foe dice: none at levels 0-1; old codes play exactly as before (bot result
   // v1.91.1 Swift (half dice on turn 1) moved R1ASN-00003 (was 240:21), R1GT-00005 (83 turns), R1K-00007 (1632:39), R1HO-00008 (19 turns).
   // v1.92.0 foe Weak 30% a hit (and its tuning) moved R-00001 (was 2570:44), RSN-00002 (false:3:1950:35), R1ASN-00003 (35 turns), R1K-00007 (2052:42).
   // v1.93.0 the Bramble Boar (floor 1, level 1+) moved R1GT-00005 (was false:2:816:84).
-  const pin = ['R-00001:true:3:2630:47', 'RSN-00002:true:3:2410:38', 'R1ASN-00003:false:1:504:37', 'RMO-00004:true:3:2810:51', 'R1GT-00005:false:1:336:31', 'RHB-00006:false:1:420:34', 'R1K-00007:false:3:2496:40', 'R1HO-00008:false:1:408:20'];
+  // v1.95.0 Shake Off, Slip Free and the Loose Knot in rules 3 offers moved RSN-00002 (was 2410:38), RMO-00004 (2810:51), R1K-00007 (false:3:2496:40).
+  const pin = ['R-00001:true:3:2630:47', 'RSN-00002:true:3:2260:39', 'R1ASN-00003:false:1:504:37', 'RMO-00004:true:3:2650:52', 'R1GT-00005:false:1:336:31', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1572:33', 'R1HO-00008:false:1:408:20'];
   pin.forEach((p) => { const c = p.split(':')[0], r = bot(c); assert.strictEqual([c, r.won, r.floor, r.score, r.turns].join(':'), p); });
   // The Lancet is in level 2+ draws only.
   for (let i = 0; i < 300; i++) {

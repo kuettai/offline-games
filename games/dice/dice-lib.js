@@ -160,6 +160,8 @@
       (D[p[1]] || []).forEach(function (id) { (pools[id] = pools[id] || []).push(p[0]); });
       if (p[2]) (D[p[2]] || []).forEach(function (id) { (pools[id] = pools[id] || []).push(p[0] + ' rare'); });
     });
+    // v1.95.0 Shake Off and Slip Free join every class's rules 3 offers (D.FRESH): each common pool, each rare one.
+    if (D.FRESH) POOLS.forEach(function (p) { (pools[D.FRESH.common] = pools[D.FRESH.common] || []).push(p[0]); if (p[2]) (pools[D.FRESH.rare] = pools[D.FRESH.rare] || []).push(p[0] + ' rare'); });
     var isItem = function (id) { return D.BELT.indexOf(id) >= 0; };
     var cardIds = Object.keys(C).filter(function (id) { return !WEAPON[id] && id !== 'herbs' && !isItem(id) && (kitOf[id] || pools[id]); });
     var cg = {};

@@ -366,6 +366,7 @@
   // need: [min, max] or 'odd' / 'even'; up: the upgraded card's changes.
   // per: uses a turn; once: once a fight. kind: atk, def or util (the card's main type);
   // types (v1.24.0): every type a card is, when it is more than one (Thorn Shield: def + atk). up.types: the +'s.
+  D.FREE = { heal: 1, blk: 3 };   // v1.95.0 Shake Off's heal, Slip Free's block (+: 1 more each; tools/dice-sim.js tunes them)
   var CARDS = {
     sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', dn: { add: -1, text: 'Deal {v}\u22121 damage' },  up: { add: 1, text: 'Deal {v}+1 damage' }, up2: { add: 2, text: 'Deal {v}+2 damage' } },
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
@@ -531,6 +532,12 @@
     // v1.36.0 (#4): was Focus's twin (odd: mana +2) and Ward's (even: Aura +2). Now one line: deal the die, Shock +1 (bot check: 'make it a 4' was only mana, ~0; Aura or Chill each turn, +20 or more).
     moon:     { name: 'Moon Charm', icon: 'moon', kind: 'atk', need: [1, 4], text: 'Deal {v}, Shock +1', up: { add: 1, text: 'Deal {v}+1, Shock +1' } },
     spikebash: { name: 'Spike Bash', icon: 'spikebash', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: deal 4 + your Thorns', '1\u20133: Thorns {v}+1'], up: { add: 1, lines: ['A 4: deal 5 + your Thorns', '1\u20133: Thorns {v}+2'] } },
+    // v1.95.0 (the user's ideas): two shared cards that take any die. Shake Off clears your statuses (Weak, Clumsy, Frozen,
+    // Mute: the Clean Slate's four, and a card Frozen this turn thaws) and heals D.FREE.heal. Slip Free blocks D.FREE.blk
+    // and frees 1 die a foe took or locked (freeDie); none: the die you put on it comes back, rolled again.
+    // Design names Clean Slate (the Pip shop item) and Free Hand (Macromedia FreeHand; near Hands, Cold Hand) renamed.
+    shake:    { name: 'Shake Off', icon: 'shake', kind: 'def', types: ['def', 'util'], need: [1, 6], text: 'Clear your statuses, heal ' + D.FREE.heal, up: { add: 1, text: 'Clear your statuses, heal ' + (D.FREE.heal + 1) } },
+    slip:     { name: 'Slip Free', icon: 'slip', kind: 'def', types: ['def', 'util'], need: [1, 6], text: 'Block ' + D.FREE.blk + '. Free a held die, or roll this one again', up: { add: 1, text: 'Block ' + (D.FREE.blk + 1) + '. Free a held die, or roll this one again' } },
     fieldkit: { name: 'Field Kit', icon: 'fieldkit', kind: 'def', need: [1, 4], sx: 'odd', lines: ['Odd: heal half of {v}, round up', 'Even: block {v}+1'], up: { add: 1, lines: ['Odd: heal half of {v}, round up, +1', 'Even: block {v}+2'] } }   // v1.35.0: heal {v} -> half
   };
   // Mage spell numbers [base, +] (tools/dice-sim.js tunes them). siphon: [deal, heal] each.
@@ -678,7 +685,7 @@
   D.DRARE = ['suddengrove', 'hoofstorm', 'shapestrike', 'burlguard'];
   // Which class a card belongs to (v1.23.0, for the icon tint): '' = shared (Herbs).
   // v1.33.0: shared cards (every class's pool), shown untinted like Herbs.
-  D.SHARED = ['herbs', 'blow2', 'luck2', 'fieldkit'];
+  D.SHARED = ['herbs', 'blow2', 'luck2', 'fieldkit', 'shake', 'slip'];
   D.cardCls = function (id) {
     if (D.SHARED.indexOf(id) >= 0 || !CARDS[id]) return '';
     if (id === 'eight' || id === 'stair' || id === 'forkaxe' || id === 'horn') return 'warrior';
@@ -923,6 +930,8 @@
     // (adding faces is the main idea of dice-builder games) dropped.
     // Foe dice (level 2+ draws only, so levels 0-1 draw as before): a die dropped on a foe die counts 2 more, once a turn.
     lancet:   { name: 'Lancet', text: 'Once a turn, a die you drop on a foe die counts 2 more.' },
+    // v1.95.0 (the user's idea; every rules 3 draw, last): once a fight, a die a foe takes or locks is yours again (freeDie).
+    loose:    { name: 'Loose Knot', text: 'Once a fight, the first die a foe takes or locks (Dice Thief, Sticky, Doubles, Hex, Cobweb, Bone Splinter, Swift) is yours again.' },
     restless: { name: 'Restless Die', text: 'A re-rolled die never lands on the number it had (a d4 has 3 left, a d6 5).' }
   };
   D.ARTS = ARTS;
@@ -2239,6 +2248,27 @@
   // The forms of box bx (gear indexes) and how many of them are used this cycle.
   D.armsForms = function (s, bx) { var out = []; s.gear.forEach(function (g, i) { if (g.box === bx) out.push(i); }); return out; };
   D.armsLeft = function (s, bx) { var f = s.fight, n = 0; D.armsForms(s, bx).forEach(function (c) { if (!D.armsUsed(s, c)) n++; }); return f ? n : 4; };
+  // v1.95.0 Slip Free and the Loose Knot: free 1 die a foe took or locked this turn. First a die a trait holds (Dice Thief,
+  // Sticky, Doubles: the highest), else one Hex, Cobweb, Bone Splinter or Swift took: the die that was not rolled is rolled
+  // now (its own roll, the next die of the turn; the Armsmaster: its value, so a Hex's 4 is back). The Magician: its lowest
+  // die a foe locked is unlocked (it re-rolls again). Returns what it did ({ k: 'stuck' | 'took' | 'lock', v, why }) or null.
+  var FREE_STUCK = { thief: 1, sticky: 1, pair: 1 };
+  function freeDie(s, f) {
+    var at = -1, key = f.hands ? 'lock' : 'stuck';
+    f.dice.forEach(function (x, i) {
+      if (!x[key] || !(f.hands ? D.LOCK[x[key]] : FREE_STUCK[x[key]])) return;
+      if (at < 0 || (f.hands ? x.v < f.dice[at].v : x.v > f.dice[at].v)) at = i;
+    });
+    if (at >= 0) { var why = f.dice[at][key]; delete f.dice[at][key]; return { k: f.hands ? 'lock' : 'stuck', v: f.dice[at].v, why: why, d: at }; }
+    if (!(f.took > 0)) return null;
+    var i = f.rolled + f.freed, ds = D.diceSides(s), sd = i < ds.length ? ds[i] : d4Gain(s) ? 4 : 6;
+    var v = arms(s) ? Math.min(4, i + 1) : rollFor(s, f.turn, i, 0, sd);
+    if (P(s, 'heavy')) v = Math.min(sd, v + 1);
+    f.took--; f.freed++;
+    f.dice.push(mkDie(v, sd, s, { freed: true }));
+    return { k: 'took', v: v, d: f.dice.length - 1 };
+  }
+  D._freeDie = freeDie;   // tests
   function startTurn(s) {
     var f = s.fight;
     f.turn++;
@@ -2256,6 +2286,7 @@
     // v1.33.0: each die rolls its own sides (s.ds); Heavy Dice (pact): 1 die fewer, each 1 higher; Early Die: a d6 on turn 1.
     var ds = f.fixed ? dsOf(s.dice, D.sides(s)) : D.diceSides(s);
     var n = Math.max(1, s.dice - f.hex - P(s, 'fewer')) + (f.sling ? 1 : 0);
+    var took = Math.max(1, s.dice - P(s, 'fewer')) + (f.sling ? 1 : 0) - n, n1;   // v1.95.0 dice a foe took (Hex, Cobweb, Bone Splinter, Swift): freeDie
     if (f.turn === 1 && has(s, 'crank')) n = Math.max(1, n - 1);   // Slow Crank (curse, v1.23.1)
     if (f.turn === 1 && has(s, 'early')) n++;
     if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
@@ -2267,12 +2298,13 @@
     // v1.82.0 the Magician: always 10 dice; Hex, Cobweb and Bone Splinter lock one each instead.
     var klock = [];
     if (f.hands) { for (var hx = 0; hx < f.hex; hx++) klock.push('hex'); for (hx = 0; hx < fdN(f, 'web'); hx++) klock.push('web'); for (hx = 0; hx < (f.splint || 0); hx++) klock.push('splint'); }
-    if (f.fd) { n = Math.max(1, n - fdN(f, 'web') - (f.splint || 0)); f.splint = 0; f.rustU = 0; }   // foe dice: Cobweb, Bone Splinter
+    if (f.fd) { n1 = n; n = Math.max(1, n - fdN(f, 'web') - (f.splint || 0)); took += n1 - n; f.splint = 0; f.rustU = 0; }   // foe dice: Cobweb, Bone Splinter
     // v1.91.1 Swift (issue #16; was a free foe move before turn 1): turn 1 rolls half the dice it would (round down, 1 at
     // least), counted after every other change. The last ones go: extra dice (gear, Early Die, Spare Throw) before your
     // own. The Magician keeps 10 dice: half of the ones not locked yet lock (round up), like Hex.
     var swiftT = f.turn === 1 && !f.fixed && tr(f, 'swift');
-    if (swiftT && !f.hands) n = Math.max(1, Math.floor(n / 2));
+    if (swiftT && !f.hands) { n1 = n; n = Math.max(1, Math.floor(n / 2)); took += n1 - n; }
+    f.took = f.hands || f.fixed ? 0 : took; f.rolled = n; f.freed = 0;
     if (swiftT && f.hands) { var kfree = Math.max(0, D.KDICE - klock.length); for (hx = 0; hx < kfree - Math.floor(kfree / 2); hx++) klock.push('swift'); }
     f.hex = 0; f.sling = false;
     f.dice = [];
@@ -2293,6 +2325,8 @@
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
     if (f.fd && f.fd.length) fdFrost(s, f);   // foe dice: Hoarfrost (after the Rabbit Foot)
     if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
+    // v1.95.0 Loose Knot: once a fight, the first turn a foe takes or locks a die, it is yours again.
+    if (has(s, 'loose') && !f.looseUsed && !f.fixed) { var lk = freeDie(s, f); if (lk) { f.looseUsed = true; f.looseT = f.turn; f.looseHow = lk; } }
     if (has(s, 'boots')) passiveBlock(s, f, 1);
     // v1.58.0 Druid: the Owl's free re-rolls a turn; Moult Charm (Grove resting); the Grove opens again (Rain Bowl).
     if (f.grove != null) {
@@ -3631,6 +3665,23 @@
     else if (id === 'hammer') ev.push({ k: 'dmg', n: hitFoe(f, v + 3) });
     else if (id === 'spear' || id === 'bow') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) });
     else if (id === 'herbs') ev.push({ k: 'heal', n: heal(s, Math.max(0, D.herbsHeal(cd, v, f.uses[c]) + T(s, 'herb') - cutAny(f))) });   // v1.32.0 Herbal (Mage tree)
+    else if (id === 'shake') {   // v1.95.0 Shake Off
+      var sh = (f.weak || 0) + (f.clumsy || 0) + (f.freeze || 0) + (f.mute || 0) + (f.frozen >= 0 ? 1 : 0);
+      f.weak = 0; f.clumsy = 0; f.freeze = 0; f.mute = 0; f.frozen = -1;
+      ev.push({ k: 'slate', n: sh });
+      ev.push({ k: 'heal', n: heal(s, Math.max(0, D.FREE.heal + cd.add - cutAny(f))) });
+    } else if (id === 'slip') {   // v1.95.0 Slip Free
+      var sb = addBlock(s, f, D.FREE.blk + cd.add);
+      ev.push(f.aura != null ? { k: 'aura', n: sb, total: f.aura } : { k: 'block', n: sb, total: f.pBlock });
+      var fr = freeDie(s, f);
+      if (fr) ev.push({ k: 'freed', how: fr });
+      else {
+        f.rr++;
+        var ss = dieSides(s, die), su = mix(s.seed, 7, s.floor, s.at, f.turn, 80 + f.rr, f.rr);
+        f.dice.push(mkDie(f.fixed ? ((v % 6) + 1) : restless(s, su, ss, v, 1 + Math.floor(su / 4294967296 * ss), 1), ss, s, { from: d }));
+        ev.push({ k: 'reroll', n: f.dice[f.dice.length - 1].v });
+      }
+    }
     else if (id === 'coin') {
       f.rr++;
       var cs = dieSides(s, die), cu = mix(s.seed, 7, s.floor, s.at, f.turn, 50 + f.rr, f.rr);   // = D.roll; v1.59.0 Restless Die
@@ -4244,6 +4295,7 @@
     else if (id === 'dodge') out.push('Dodge the next hit');
     else if (id === 'smoke') out.push('Dodge every hit of the next move');
     else if (id === 'split') out.push('Get ' + v + ' and ' + Math.min(6, v + D.card(t.gear[c]).add));
+    else if (id === 'shake') r.ev.forEach(function (e) { if (e.k === 'slate') out.push(e.n ? 'Clear your statuses' : 'No statuses'); else if (e.k === 'heal') out.push('heal ' + e.n); });
     else if (id === 'quiver') out.push('Keep ' + Math.min(6, v + D.card(t.gear[c]).add) + ' for next turn');
     else if (id === 'mark') out.push('Next hit deals double');
     else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
@@ -4274,6 +4326,7 @@
     if ((s.fight.slick || 0) > (f.slick || 0)) out.push('Slick Hide: 1 a hit');
     if (id === 'nock') out.push('next shot +' + (f.nock ? f.nock.n : 1) + (f.nock && f.nock.drop ? ' now, +' + (f.nock.n - f.nock.drop) + ' next turn' : ''));
     if (id === 'sling') out.push('+1 die next turn');
+    if (id === 'slip') r.ev.forEach(function (e) { if (e.k === 'freed') out.push(e.how.k === 'lock' ? 'unlock a ' + e.how.v : e.how.k === 'stuck' ? 'free your ' + e.how.v : 'get a die back'); else if (e.k === 'reroll') out.push('this die rolls again'); });
     // v1.36.0: Hide Coat's Grudge, Cloak's Weak, Twin Daggers' Fury, Bramble Wall's no fading.
     r.ev.forEach(function (e) {
       if (e.k === 'grudge' && e.n > 0 && id === 'hide') out.push('Grudge +' + e.n);
@@ -4994,9 +5047,15 @@
     var arch = s.cls === 'archer', mage = s.cls === 'mage', grd = s.cls === 'guardian', dru = s.cls === 'druid', rare = kind === 'elite' || kind === 'chest';
     var mgc = s.cls === 'magician' && !arms(s), am = arms(s);
     var pool = (mgc || am ? (rare ? D.KRARE : D.KPOOL) : arch ? (rare ? D.ARARE : D.APOOL) : mage ? (rare ? D.MRARE : D.MPOOL) : grd ? (rare ? D.GRARE : D.GPOOL) : dru ? (rare ? D.DRARE : D.DPOOL) : kind === 'elite' ? D.RARE : D.warPool(s)).slice();   // v1.71.0 D.warPool: the Fire Sword's burn cards
-    var r3 = (s.rules || 1) >= 3, apool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
-    function gear() { var i = Math.floor(r() * pool.length); return pool.splice(i, 1)[0]; }
+    var r3 = (s.rules || 1) >= 3;
+    // v1.95.0 rules 3 only (rules 1-2 codes draw as before): Shake Off joins each common pool, Slip Free each rare one (the
+    // Warrior: its elites' D.RARE). Not in the pool's draw: each gear pick, on its own stream (25), is the new card one time
+    // in (the pool + 1), as if it were in the pool, so every other pick stays the code's own. The Magician (hands, Temper): none.
+    var fresh = r3 && !mgc && !am ? ((arch || mage || grd || dru) ? (rare ? D.FRESH.rare : D.FRESH.common) : kind === 'elite' ? D.FRESH.rare : D.FRESH.common) : null, fr = fresh ? stream(mix(s.seed, 25, s.floor, s.at)) : null, fresh0 = pool.length;
+    var apool = (mgc ? D.KART_IDS3 : dru ? D.DART_IDS3 : grd ? D.GART_IDS3 : mage ? (r3 ? D.MART_IDS3 : D.MART_IDS) : r3 ? (arch ? D.AART_IDS3 : D.ART_IDS3) : D.ART_IDS).slice();
+    function gear() { var i = Math.floor(r() * pool.length), id = pool.splice(i, 1)[0]; if (fresh && fr() * (fresh0 + 1) < 1) { id = fresh; fresh = null; } return id; }
     if (L(s) >= 2) apool.push('lancet');   // foe dice: the Lancet, last in level 2+ draws
+    if (r3) apool.push('loose');   // v1.95.0 the Loose Knot
     function art() { var i = Math.floor(r() * apool.length); return { t: 'art', id: apool.splice(i, 1)[0] }; }
     if (kind === 'boss') out = [art(), { t: 'die' }, { t: 'heart' }];
     // v1.62.0: rules 3, the elite's 3rd pick is 'Notch a card' (was +1 re-roll; no draw, so the others stay). Level 3+ cuts
@@ -5042,6 +5101,7 @@
     });
   }
   D._offer = offer;
+  D.FRESH = { common: 'shake', rare: 'slip' };   // v1.95.0 the rules 3 offers' own cards (offer(); the Library's pools)
   D.TREE_ART_ODDS = 0.4;
   D.SMALL_ODDS = { fight: 0.2, chest: 0.2 };   // v1.33.0: the share of fight / chest 3rd picks that are a Small Die
   D.THREAT_PTS = { hp: 1, hit: 2, eblock: 1, boss: 2, camp: 1, gold: 1, weak: 2, guard: 1, trait: 2, crown: 1, fdice: 2 };   // v1.41.0 Bitter Crown   // points a rank (= DiceMeta.THREATS)   // v1.29.0: a boss, elite or chest offer with the class artifact call (= DiceMeta.ART_ODDS)   // tests: the offers a room kind makes now

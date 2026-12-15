@@ -613,7 +613,7 @@
   // v1.34.0 (#2): tap the artifact row: a sheet with every artifact you carry and its text (the tapped one marked).
   function artItems(s) {
     return (s.arts || []).map(function (id) {
-      var a = D.ARTS[id], used = (id === 'bone' && s.boneUsed) || (id === 'sly' && s.fight && s.fight.slyUsed);
+      var a = D.ARTS[id], used = (id === 'bone' && s.boneUsed) || ((id === 'sly' || id === 'loose') && s.fight && s.fight[id + 'Used']);   // v1.95.0 Loose Knot
       return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(brief(a.text)) + whereLine(s, 'art', id) + '</span></li>';   // v1.35.0 (#6): Short text
     }).join('');
   }
@@ -1693,6 +1693,10 @@
     return -1;
   }
 
+  // v1.95.0 Slip Free and the Loose Knot: the die they freed, in words.
+  function freeWords(h) {
+    return h.k === 'lock' ? 'Your ' + h.v + ' is unlocked (' + D.LOCK[h.why] + '): it can re-roll.' : h.k === 'stuck' ? 'Your ' + h.v + ' is free again (' + D.LOCK[h.why] + ').' : 'A die is back: a ' + h.v + '.';
+  }
   function turnHello(first) {
     var s = cur(), f = s.fight;
     if (T) return;
@@ -1716,6 +1720,7 @@
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
     } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + (f.traits && f.traits.length ? ' (tap its marks to see what they do)' : '') + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.') + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
+    if (f.looseT === f.turn && f.looseHow && !T) say($('msg').textContent + ' Loose Knot: ' + freeWords(f.looseHow));
     if (first && f.fdStart && f.fdStart.length && !T) { var fw = []; f.fdStart.forEach(function (e) { fdWords(e, foeName(f.foe), fw, []); }); say($('msg').textContent + ' Foe Dice: ' + fw.join(' ')); }
     renderTray(true);
   }
@@ -1865,6 +1870,8 @@
       else if (e.k === 'throw') words.push('Thrown! ' + (e.leap ? 'Leap: each hit this turn deals a quarter (round up), and block does not help.' : 'You dodge every hit this turn.') + ' The Long Sword is back in ' + (e.back || D.THROW_BACK) + ' turns.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'reroll') words.push('Rolled again: a ' + e.n + '.');
+      else if (e.k === 'freed') words.push(freeWords(e.how));   // v1.95.0 Slip Free
+      else if (e.k === 'slate') words.push(e.n ? 'Your statuses are gone.' : 'No statuses to clear.');   // v1.95.0 Shake Off
       else if (e.k === 'grow') words.push('Now it is a ' + e.n + '.');
       else if (e.k === 'stun') words.push('Caught in the net: the foe skips its next move.');
       // v1.56.0 weapon paths
@@ -1979,7 +1986,7 @@
     // v1.68.0: the foe's move one step at a time (dice-fx.js); the dice roll in at the end.
     if (fx.length && PF.k()) PF.seq(fx, hp, function () { renderFight(); renderTray(true); });
     else { renderTray(true); PF.seq(fx); }
-    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
+    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (s.fight && s.fight.looseT === s.fight.turn && s.fight.looseHow ? ' Loose Knot: ' + freeWords(s.fight.looseHow) : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
   }
   // v1.68.0 your own move: what the effects need from before it (health, the foe's guard, the status marks).
   function pre(s) { PF.snap(); return { hp: s.hp, fhp: s.fight.hp, g: s.fight.block || 0 }; }
