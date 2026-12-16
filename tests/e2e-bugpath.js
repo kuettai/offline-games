@@ -215,10 +215,43 @@ async function pickPort() {
       await p5.goto(GAME);
       await p5.waitForSelector('#board', { state: 'attached' });
       const lt = await p5.evaluate(() => ({ th: document.documentElement.getAttribute('data-theme'), bg: getComputedStyle(document.body).backgroundColor,
-        metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content), px: Array.from(document.getElementById('board').getContext('2d').getImageData(4, 4, 1, 1).data).slice(0, 3) }));
+        metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content), px: (() => { const t = BugPath.ui.tile * 2; return Array.from(document.getElementById('board').getContext('2d').getImageData(Math.round(3.5 * t), Math.round(1.2 * t), 1, 1).data).slice(0, 3); })() }));
       check(lt.th === 'light' && lt.bg === 'rgb(235, 235, 232)' && lt.metas.every((m) => m === '#ebebe8') && lt.px.every((v) => v > 180),
         `app theme Dark: Bug Path stays light (theme ${lt.th}, bg ${lt.bg}, metas ${lt.metas.join(' ')}, board ${lt.px.join(',')})`);
       await c5.close();
+    }
+
+    // ---- the Desk background (v1.96.0): cached once per map and size, wood at the corner, paper on a
+    // free square, the road edge >= 3:1 against the paper; and effects: a Stamp hit shakes the board ----
+    {
+      const { context: c6, page: p6 } = await newPage(390);
+      await p6.goto(GAME);
+      await p6.waitForSelector('#board', { state: 'attached' });
+      await p6.click('.mapb[data-map="1"]');
+      const bg = await p6.evaluate(() => {
+        const U = BugPath.ui, n0 = U.fx.bgDraws; for (let i = 0; i < 30; i++) U.draw();
+        const g = document.getElementById('board').getContext('2d'), t = U.tile * 2;
+        const px = (x, y) => Array.from(g.getImageData(Math.round(x * t), Math.round(y * t), 1, 1).data).slice(0, 3);
+        const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        const paper = px(3.5, 1.2), edge = [0x4e, 0x4a, 0x40], a = lum(paper), b = lum(edge);
+        return { same: U.fx.bgDraws === n0, wood: px(0.03, 0.03), paper, edgeRatio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), road: px(1.5, 1.2) };
+      });
+      check(bg.same, 'background: 30 draws paint the cached image (no new background)');
+      check(bg.wood[0] > bg.wood[1] && bg.wood[1] > bg.wood[2] && bg.wood[0] > 170 && bg.wood[2] < 150, 'background: wood at the corner (' + bg.wood.join(',') + ')');
+      check(bg.paper.every((v) => v > 235), 'background: paper on a free square (' + bg.paper.join(',') + ')');
+      check(bg.road[0] < bg.paper[0] - 15, 'background: the road is darker than the paper (' + bg.road.join(',') + ')');
+      check(bg.edgeRatio >= 3, 'background: road edge vs paper ' + bg.edgeRatio.toFixed(2) + ':1 (>= 3)');
+      const nb = await p6.evaluate(() => BugPath.ui.fx.bgDraws);
+      await p6.setViewportSize({ width: 320, height: 568 });
+      await p6.waitForTimeout(200);
+      check(await p6.evaluate(() => BugPath.ui.fx.bgDraws) === nb + 1, 'background: painted again once on resize');
+      const sh = await p6.evaluate(() => {
+        const U = BugPath.ui, s = U.s; s.gold = 999; BugPath.build(s, 'stamp', 2, 2); U.start();
+        let maxS = 0; for (let i = 0; i < 200 && s.running; i++) { U.step(1); U.tick(1 / 60); maxS = Math.max(maxS, Math.abs(U.fx.shake[0]) + Math.abs(U.fx.shake[1])); }
+        return { shakes: U.fx.shakes, maxS };
+      });
+      check(sh.shakes > 0 && sh.maxS > 0 && sh.maxS <= 6, `motion on: Stamp hits shake the board (${sh.shakes} shakes, max ${sh.maxS.toFixed(2)} px)`);
+      await c6.close();
     }
 
     // ---- reduced motion ----
@@ -229,6 +262,13 @@ async function pickPort() {
       await q.click('.mapb[data-map="1"]');
       await q.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.build(s, 'ink', 2, 2); BugPath.build(s, 'glue', 2, 4); BugPath.ui.start(); BugPath.ui.step(60); });
       check(await q.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches && BugPath.ui.s.running), 'reduced motion: the game plays');
+      const rq = await q.evaluate(() => {
+        const U = BugPath.ui, s = U.s; BugPath.build(s, 'stamp', 2, 7); BugPath.build(s, 'stamp', 0, 2);
+        let maxS = 0, kills = s.kills; for (let i = 0; i < 300 && s.running; i++) { U.step(1); U.tick(1 / 60); maxS = Math.max(maxS, Math.abs(U.fx.shake[0]) + Math.abs(U.fx.shake[1])); }
+        return { shakes: U.fx.shakes, maxS, coins: document.querySelectorAll('.bp-coin').length, kills: s.kills - kills };
+      });
+      check(rq.shakes === 0 && rq.maxS === 0, `reduced motion: no shake (${rq.shakes} shakes, ${rq.maxS} px)`);
+      check(rq.coins === 0 && rq.kills > 0, `reduced motion: no flying coins (${rq.kills} kills)`);
       await q.screenshot({ path: path.join(OUT, 'reduced-390.png') });
       await c2.close();
     }

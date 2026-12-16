@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.95.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.96.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.96.0', date: '2026-12-16', items: [
+      'Bug Path: the maps now sit on a wood desk, drawn on a sheet of paper with a pencil road.',
+      'Bugs walk with moving legs. Moths fly over a shadow. Shades fade in near a Lamp.',
+      'Every tower hit has its own look: Pin needles, Ink splashes, Lamp sparks that jump, a Stamp thump. Heavy Ink and Quake go boom.',
+      'Glued bugs wobble in an ice-blue shell. Acid Glue makes them burn. Shells crack before they break.',
+      'Coins fly to your Gold, a red flash shows a lost life, a banner shows each boss, and a held wave gets confetti. With reduced motion: still pictures, no shake.'
+    ] },
     { version: 'v1.95.0', date: '2026-12-15', items: [
       'Pip Climb: new card Shake Off. Put any die on it: your statuses are gone (Weak, Clumsy, Frozen, Mute), and you heal 1.',
       'New rare card Slip Free. Any die: block 3, and get back a die a foe took or held (Dice Thief, Sticky, Hex, Cobweb and more). Nothing held? Your die rolls again.',

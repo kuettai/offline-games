@@ -1,6 +1,6 @@
 # Bug Path
 
-Tower defense on squared paper (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold 20 waves to win a map. Design: `offline-apps-design/tower-defense/README.md`.
+Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold 20 waves to win a map. Design: `offline-apps-design/tower-defense/README.md`.
 
 | File | What |
 |---|---|
@@ -46,6 +46,28 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | Pins only | 0 | 0 | 0 |
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
+
+## Look (v1.96.0)
+
+UI only (`bugpath-ui.js`); `bugpath.js`, the rules, the waves, the save and the bot sims are unchanged.
+
+- **Desk background** (World 1, from `offline-apps-design/bug-path-2/maps`): wood, a paper sheet turned a little, pencil
+  scribbles on free squares, an eraser and a pencil; the road is a pencil hatch on `#d6cfbd` with a 2 px `#4e4a40` edge
+  (6.4:1 against the paper; the e2e checks >= 3:1), a 10% grid, IN and the store. `deskArt` paints it once per map, tile
+  size and pixel ratio into an offscreen canvas; each frame draws that one image.
+- **Effects** (smooth style, from `offline-apps-design/bug-path-2/anim` and the canvas-game-fx recipes): `harvest()`
+  reads each engine `s.fx` event once (a WeakSet) and starts a UI effect with its own life; towers built or upgraded,
+  bugs that come, die or leave the glue are found by comparing ids. Pin needle + star + damage, Ink lob + blot + stain,
+  Glue blob, Lamp chain sparks, Stamp thump + 2 px shake, smooth boom on Heavy Ink and Quake, kill pop + a coin to Gold,
+  shell cracks and a shell break, build pop + upgrade ring, boss banner + heavy steps, life lost red edge + the Lives box
+  shakes, wave held confetti (`js/fx.js`). From the bug's state: walk cycle (legs from distance walked), glue wobble +
+  strings + an ice shell (shards when it ends), Acid Glue burns, Moth shadow and bob, Shade fade (clear inside a Lamp's
+  light, a dashed ring when seen) with the Lamp's light drawn while a Shade is out.
+- **Reduced motion**: each effect is one still frame; no shake, no flying coins, no walk or wobble.
+- **Budget**: 48 effects, 6 coins, 4 booms, 8 burning bugs drawn with flames; pixel ratio capped at 2; gradients are
+  cached sprites (the Lamp's light is two flat discs: a big cached image gave 150 ms spikes). Headless Chromium,
+  wave 19 with 11 bugs: about 0.2 ms a frame, 0.6-0.9 ms with the CPU slowed 4x.
+- For later worlds: Hopper jump, Weevil dig, Spider web (their bugs are not in the game yet), poison bubbles.
 
 ## Save
 

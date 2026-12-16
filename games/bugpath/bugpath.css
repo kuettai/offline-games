@@ -110,3 +110,5 @@ header.bar .hud { grid-column: 1 / -1; }
   .pick .nm { font-size: .78rem; }
   header.bar { gap: 5px; }
 }
+/* A coin that flies from a kill to the Gold box (bugpath-ui.js coinFly). */
+.bp-coin { position: fixed; left: 0; top: 0; width: 9px; height: 9px; border-radius: 50%; pointer-events: none; z-index: 50; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
