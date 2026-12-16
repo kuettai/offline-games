@@ -61,6 +61,11 @@ async function pickPort() {
     await page.mouse.click(b.x + 2 + (c + 0.5) * t, b.y + 2 + (r + 0.5) * t);
   }
   const time = (page) => page.evaluate(() => BugPath.ui.s.time);
+  // v1.103.0: a stage tap on Home; with a run saved Home asks 'Leave X?' first: Leave.
+  async function stage(page, m) {
+    await page.click('.mapb[data-map="' + m + '"]');
+    if (await page.isVisible('#leave')) await page.click('#leave-go');
+  }
 
   try {
     const { context, page } = await newPage(390);
@@ -78,12 +83,12 @@ async function pickPort() {
     await page.waitForSelector('#board', { state: 'attached' });
 
     // ---- the map list ----
-    check(await mode(page) === 'pick' && await page.isVisible('#panel'), 'first visit: the map list');
+    check(await mode(page) === 'pick' && await page.isVisible('#home') && await page.isHidden('#panel') && await page.isHidden('#board'), 'first visit: Home (its own page; no board)');
     check(await page.locator('.mapb').count() === 5 && await page.isEnabled('.mapb[data-map="1"]') &&
       await page.isDisabled('.mapb[data-map="2"]') && await page.isDisabled('.mapb[data-map="3"]'), 'map 1 open, maps 2 and 3 locked');
-    check((await page.getAttribute('.mapb[data-map="2"]', 'aria-label')).includes('Win Switchback to open'), 'a locked map says how to open it');
-    check(await page.isDisabled('#pause') && await page.isDisabled('#start'), 'no pause or start before a map');
-    await page.click('.mapb[data-map="1"]');
+    check((await page.getAttribute('.mapb[data-map="2"]', 'aria-label')).includes('Spiral, locked'), 'a locked stage says so');
+    check(await page.isHidden('#pause') && await page.isHidden('#start') && await page.isHidden('#lives') && await page.isHidden('#speed') && await page.isHidden('#howto'), 'Home: no HUD, Pause, Start, 2x or How to play (the ? holds it)');
+    await stage(page, 1);
     check(await mode(page) === 'play' && await page.isHidden('#panel'), 'map 1 starts');
     check((await page.textContent('#lives')) === '20' && (await page.textContent('#gold')) === '180' && (await page.textContent('#wave')) === '0/20', 'HUD: 20 lives, 180 gold, wave 0/20');
     check((await page.textContent('#next')).includes('Wave 1:'), 'the next wave is shown');
@@ -136,9 +141,9 @@ async function pickPort() {
     // ---- reload in a wave: back to before it ----
     await page.reload();
     await page.waitForSelector('#board', { state: 'attached' });
-    check(await mode(page) === 'paused' && await ui(page, () => BugPath.ui.s.wave === 0 && !BugPath.ui.s.running && BugPath.ui.s.towers.length === 2), 'reload in a wave: paused, before wave 1, towers kept');
+    check(await mode(page) === 'pick' && await page.isVisible('#cont-go') && await ui(page, () => BugPath.ui.s.wave === 0 && !BugPath.ui.s.running && BugPath.ui.s.towers.length === 2), 'reload in a wave: Home with the Continue card, before wave 1, towers kept');
     check(await ui(page, () => BugPath.ui.s.towers.every((t) => t.fresh)), 'the towers are still fresh (wave 1 did not count)');
-    await page.click('#go');
+    await page.click('#cont-go');
     await page.keyboard.press('Space');
     check(await ui(page, () => BugPath.ui.s.running && BugPath.ui.s.wave === 1), 'Space starts the wave');
     await ui(page, () => BugPath.ui.step(4000));
@@ -153,7 +158,7 @@ async function pickPort() {
     check(await mode(page) === 'paused', 'page hidden: paused');
     await page.evaluate(() => { delete document.visibilityState; });
     await page.click('#go');
-    await page.click('a[data-exit]');
+    await page.click('a[data-exit]:visible');
     await page.waitForURL((u) => !u.pathname.includes('/games/'));
     await page.goto(BASE);
     await page.waitForSelector('#continue-wrap', { state: 'attached' });
@@ -163,7 +168,7 @@ async function pickPort() {
     // ---- a map won opens the next; best per map ----
     await page.goto(GAME);
     await page.waitForSelector('#board', { state: 'attached' });
-    await page.click('#go');
+    await page.click('#cont-go');
     await ui(page, () => { const s = BugPath.ui.s; s.wave = 19; s.lives = 12; BugPath.ui.start(); s.queue = []; s.bugs = []; BugPath.ui.step(2); });
     check(await mode(page) === 'over' && (await page.textContent('#pn-title')) === 'Stage held' && (await page.textContent('#pn-text')).includes('Spiral is open'), 'win: Stage held, Spiral is open');
     sv = await saved(page);
@@ -171,8 +176,8 @@ async function pickPort() {
     check(await ui(page, () => (JSON.parse(localStorage.getItem('og.stats.v1')).games.bugpath || {}).won) === 1, 'Stats: one map held');
     await page.screenshot({ path: path.join(OUT, 'win-390.png') });
     await page.click('#again');
-    check(await page.isEnabled('.mapb[data-map="2"]') && await page.isDisabled('.mapb[data-map="3"]') && (await page.textContent('.mapb[data-map="1"]')).includes('Won'), 'maps: Spiral open, Two Gates locked, Switchback marked won');
-    await page.click('.mapb[data-map="2"]');
+    check(await page.isEnabled('.mapb[data-map="2"]') && await page.isDisabled('.mapb[data-map="3"]') && (await page.getAttribute('.mapb[data-map="1"]', 'aria-label')).includes('won'), 'maps: Spiral open, Two Gates locked, Switchback marked won');
+    await stage(page, 2);
     check(await ui(page, () => BugPath.ui.s.map) === 2, 'Spiral starts');
     await ui(page, () => { const s = BugPath.ui.s; BugPath.ui.start(); s.lives = 0; BugPath.ui.step(1); });
     check(await mode(page) === 'over' && (await page.textContent('#pn-title')) === 'The bugs got in', 'a loss: The bugs got in');
@@ -184,7 +189,7 @@ async function pickPort() {
       const { context: c3, page: p3 } = await newPage(W);
       await p3.goto(GAME);
       await p3.waitForSelector('#board', { state: 'attached' });
-      await p3.click('.mapb[data-map="1"]');
+      await stage(p3, 1);
       const box = await p3.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
         return { board: r('board').bottom, ctl: r('ctl').bottom, ih: innerHeight, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, tile: BugPath.ui.tile };
@@ -228,7 +233,7 @@ async function pickPort() {
       const { context: c6, page: p6 } = await newPage(390);
       await p6.goto(GAME);
       await p6.waitForSelector('#board', { state: 'attached' });
-      await p6.click('.mapb[data-map="1"]');
+      await stage(p6, 1);
       const bg = await p6.evaluate(() => {
         const U = BugPath.ui, n0 = U.fx.bgDraws; for (let i = 0; i < 30; i++) U.draw();
         const g = document.getElementById('board').getContext('2d'), t = U.tile * 2;
@@ -271,17 +276,17 @@ async function pickPort() {
         'migration: v1 read and written on as og.bugpath.v2 (best kept, 0 crumbs), v1 left as it was');
       const stars = await p7.evaluate(() => [1, 2, 3, 4, 5].map((m) => document.querySelectorAll('.mapb[data-map="' + m + '"] .stars i.on').length));
       check(stars.join(',') === '3,2,1,0,0', 'stars from the old best: 3 (20 lives), 2 (12), 1 (4) (' + stars.join(',') + ')');
-      check((await p7.textContent('.world')).includes('6/15'), 'The Desk shows 6/15 stars');
+      check((await p7.getAttribute('.world', 'aria-label')).includes('6 of 15 stars') && await p7.evaluate(() => document.querySelector('.world .hv').dataset.to === '6'), 'The Desk shows 6/15 stars');
       check(await p7.isEnabled('.mapb[data-map="4"]') && await p7.isDisabled('.mapb[data-map="5"]'), 'stage 4 Margin open (map 3 won), stage 5 locked');
-      const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked')].map((w) => w.textContent));
-      check(lock.length === 3 && lock.every((x) => x.includes('Locked')) && lock[0].includes('10 Desk stars to open · 6/10') && lock[1].includes('10 Garden stars to open · 0/10') && lock[2].includes('10 Kitchen stars to open · 0/10') && (await p7.locator('.world.locked .mapb').count()) === 0,
+      const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked:not(.soon)')].map((w) => w.textContent + '|' + w.getAttribute('aria-label')));
+      check(lock.length === 3 && lock.every((x) => x.includes('locked')) && /10 Desk stars to open.*6\/10/.test(lock[0]) && /10 Garden stars to open.*0\/10/.test(lock[1]) && /10 Kitchen stars to open.*0\/10/.test(lock[2]) && (await p7.locator('.world.locked .mapb').count()) === 0,
         'world lock (6 stars): Garden, Kitchen and Attic Locked, each names the world before it + progress (10 Desk stars to open · 6/10), no stages');
       await p7.click('#libb');
       const lt = await p7.evaluate(() => [...document.querySelectorAll('#lib .ti.lock')].map((e) => e.textContent + '|' + e.getAttribute('aria-label')));
       check(lt.length > 0 && lt.some((t) => t.includes('The Garden') && t.includes('10 Desk stars to open · 6/10')) && lt.some((t) => t.includes('10 Kitchen stars to open · 0/10')), 'Library locked tiles: the same unlock text (' + (lt[0] || '') + ')');
       await p7.click('#lib-back');
       // a lost run pays Crumbs
-      await p7.click('.mapb[data-map="1"]');
+      await stage(p7, 1);
       await p7.evaluate(() => { const U = BugPath.ui, s = U.s; s.wave = 6; s.lives = 1; U.start(); for (let i = 0; i < 4000 && !s.over; i++) U.step(1); });
       const lost = await p7.evaluate(() => ({ mode: BugPath.ui.mode, crumbs: BugPath.ui.save.crumbs, text: document.getElementById('pn-text').textContent, saved: JSON.parse(localStorage.getItem('og.bugpath.v2')).crumbs }));
       check(lost.mode === 'over' && lost.crumbs === 6 && lost.saved === 6 && lost.text.includes('+6 crumbs'), `crumbs after a lost run: lost in wave 7, 6 held = 6 crumbs (${lost.crumbs}, '${lost.text}')`);
@@ -309,7 +314,7 @@ async function pickPort() {
       await p7.screenshot({ path: path.join(OUT, 'tree-390.png') });
       // a run starts with the tree: Start gold +10
       await p7.evaluate(() => { BugPath.buyRow(BugPath.ui.save, 'common', 0, 'a'); BugPath.ui.setMode('pick'); });
-      await p7.click('.mapb[data-map="2"]');
+      await stage(p7, 2);
       check(await p7.evaluate(() => BugPath.ui.s.gold === 190 && BugPath.ui.s.tree['common:0'] === 'a'), 'a run starts with the tree (190 gold)');
       // next-wave chips match each wave's bugs (from the wave list), on every stage; a boss wave shows the boss chip
       const chipOk = await p7.evaluate(() => {
@@ -355,7 +360,7 @@ async function pickPort() {
         BP.TOWER_WORLD.tack = 1; BP.TOWER_WORLD.mirror = 1;   // 7 towers owned on the Desk (page only)
         BugPath.ui.setMode('pick');
       });
-      await p7.click('.mapb[data-map="1"]');
+      await stage(p7, 1);
       check(await mode(p7) === 'kit' && (await p7.locator('.kitb').count()) === 7, 'loadout: 7 towers owned: the pick screen shows before the stage');
       await p7.evaluate(() => { const b = [...document.querySelectorAll('.kitb')]; b.forEach((x) => { if (x.getAttribute('aria-pressed') === 'true') x.click(); }); });
       for (const k of ['ink', 'glue', 'lamp', 'stamp', 'tack', 'mirror', 'pin']) await p7.click(`.kitb[data-k="${k}"]`);
@@ -377,13 +382,13 @@ async function pickPort() {
       });
       await p9.goto(GAME);
       await p9.waitForSelector('.world', { state: 'attached' });
-      const g9 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), text: w.textContent, chips: w.querySelectorAll('.mapb').length }; });
-      check(g9.locked && g9.text.includes('Locked') && g9.text.includes('10 Desk stars to open · 9/10') && g9.chips === 0, `${W}: 9 stars: the Garden is locked (10 Desk stars to open · 9/10)`);
+      const g9 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), text: w.textContent, label: w.getAttribute('aria-label'), chips: w.querySelectorAll('.mapb').length }; });
+      check(g9.locked && /locked/.test(g9.label) && /10 Desk stars to open.*9\/10/.test(g9.text) && g9.chips === 0, `${W}: 9 stars: the Garden is locked (10 Desk stars to open · 9/10)`);
       await p9.evaluate(() => { BugPath.ui.save.best[5].lives = 10; BugPath.ui.setMode('pick', { noFocus: true }); });
       const g10 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), open6: !!w.querySelector('.mapb[data-map="6"]:not([disabled])'), shut7: !!w.querySelector('.mapb[data-map="7"][disabled]') }; });
       check(!g10.locked && g10.open6 && g10.shut7, `${W}: 10 stars: the Garden opens, stage 1 (Lawn) open, stage 2 locked`);
       if (W === 390) await p9.screenshot({ path: path.join(OUT, 'worlds-garden-390.png') });
-      await p9.click('.mapb[data-map="6"]');
+      await stage(p9, 6);
       const grid = await p9.evaluate(() => ({ cols: BugPath.ui.s.cols, rows: BugPath.ui.s.rows, tile: BugPath.ui.tile, bw: document.getElementById('board').getBoundingClientRect().width, vw: innerWidth }));
       check(grid.cols === 9 && grid.rows === 13 && grid.tile >= 33 && grid.bw <= grid.vw, `${W}: the Garden board is 9 x 13, ${grid.tile} px squares (33 at least), fits ${grid.vw} wide`);
       // every corner square takes its own tap
@@ -452,7 +457,7 @@ async function pickPort() {
       await pk.goto(GAME);
       await pk.waitForSelector('.world', { state: 'attached' });
       check(await pk.isEnabled('.mapb[data-map="11"]') && await pk.isDisabled('.mapb[data-map="12"]'), `${W}: 15 Garden stars: the Kitchen opens (Counter open)`);
-      await pk.click('.mapb[data-map="11"]');
+      await stage(pk, 11);
       const kit0 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, n: document.querySelectorAll('.kitb').length, on: document.querySelectorAll('.kitb[aria-pressed="true"]').length }));
       check(kit0.mode === 'kit' && kit0.n === 8 && kit0.on === 6, `${W}: 8 towers owned: the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
       await pk.click('.kitb[data-k="stamp"]');
@@ -540,7 +545,7 @@ async function pickPort() {
       check(await pa.evaluate(() => document.querySelectorAll('.world')[3].classList.contains('locked')), `${W}: 5 Kitchen stars: the Attic is locked`);
       await pa.evaluate(() => { [11, 12, 13, 14, 15].forEach((m) => { BugPath.ui.save.best[m].lives = 10; }); BugPath.ui.setMode('pick', { noFocus: true }); });
       check(await pa.isEnabled('.mapb[data-map="16"]') && await pa.isDisabled('.mapb[data-map="17"]'), `${W}: 10 Kitchen stars: the Attic opens (Trunk Room)`);
-      await pa.click('.mapb[data-map="16"]');
+      await stage(pa, 16);
       await pa.click('.kitb[data-k="sprinkler"]'); await pa.click('.kitb[data-k="glue"]');
       await pa.click('.kitb[data-k="mirror"]', { force: true }); await pa.click('.kitb[data-k="trap"]');
       await pa.click('#go');
@@ -606,7 +611,7 @@ async function pickPort() {
       const { context: cf, page: pf } = await newPage(W);
       await pf.goto(GAME);
       await pf.waitForSelector('.mapb', { state: 'attached' });
-      await pf.click('.mapb[data-map="1"]');
+      await stage(pf, 1);
       await tap(pf, 2, 2); await pf.click('.pick[data-k="lamp"]');
       await pf.evaluate(() => { BugPath.ui.s.gold = 999; BugPath.ui.step(0); });
       check(await pf.isVisible('#up') && await pf.locator('.fcard').count() === 0, `${W}: level 1: one upgrade, no fork yet`);
@@ -629,8 +634,8 @@ async function pickPort() {
       check(JSON.stringify(sv8.run.towers[0].slice(6)) === '[-1,"a"]', `${W}: save slot 8 = 'a' (${JSON.stringify(sv8.run.towers[0])})`);
       await pf.reload(); await pf.waitForSelector('#board', { state: 'attached' });
       const back = await pf.evaluate(() => BugPath.ui.mode + ',' + BugPath.ui.s.towers[0].fork + ',' + BugPath.ui.s.towers[0].lvl);
-      check(back === 'paused,a,2', `${W}: slot 8 round trip after a reload: the run goes on with Moth Light (${back})`);
-      await pf.click('#go');
+      check(back === 'pick,a,2', `${W}: slot 8 round trip after a reload: Home, the run goes on with Moth Light (${back})`);
+      await pf.click('#cont-go');
       // sell undo: sell the level 3 Lamp, build again, pick B this time
       await pf.evaluate(() => { const s = BugPath.ui.s; s.towers.length = 0; s.gold = 999; BugPath.ui.step(0); });
       await tap(pf, 2, 2); await pf.click('.pick[data-k="pin"]'); await pf.click('#up');
@@ -670,7 +675,7 @@ async function pickPort() {
       });
       await pr.goto(GAME);
       await pr.waitForSelector('.world', { state: 'attached' });
-      await pr.click('.mapb[data-map="16"]');
+      await stage(pr, 16);
       const rq = await pr.evaluate(() => ({ first: [...document.querySelectorAll('.kitb')].slice(0, 2).map((b) => b.dataset.k + (b.classList.contains('req') ? '*' : '')).join(), on: [...document.querySelectorAll('.kitb[aria-pressed="true"]')].map((b) => b.dataset.k).join() }));
       check(rq.first === 'lamp*,mirror*' && rq.on === 'lamp,mirror,pin,ink,glue,stamp', `${W}: the Attic: Lamp + Mirror pinned first; the last pick fills the rest, extras drop (${rq.on})`);
       await pr.screenshot({ path: path.join(OUT, `loadout-attic-${W}.png`) });
@@ -686,7 +691,7 @@ async function pickPort() {
       const { context: c8, page: p8 } = await newPage(W);
       await p8.goto(GAME);
       await p8.waitForSelector('.mapb', { state: 'attached' });
-      await p8.click('.mapb[data-map="1"]');
+      await stage(p8, 1);
       await p8.waitForTimeout(100);
       const ov = await p8.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r('toast'), b = r('board');
@@ -717,11 +722,11 @@ async function pickPort() {
         const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
         return [...document.querySelectorAll('.world')].map((w) => {
           const bg = getComputedStyle(w).backgroundColor, cs = (q) => getComputedStyle(w.querySelector(q)).color;
-          return { cls: w.className, bg, strip: w.querySelector('.wstrip').getBoundingClientRect().height, min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
+          return { cls: w.className, bg, strip: Math.round(w.querySelector('canvas.art').offsetHeight), min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
         });
       });
-      check(con.length === 4 && new Set(con.map((c) => c.bg)).size === 4, `${W}: each world card has its own tint (${con.map((c) => c.bg).join(', ')})`);
-      check(con.every((c) => c.min >= 4.5 && c.strip === 16), `${W}: world tints keep text >= 4.5:1 and a 16 px strip (min ${con.map((c) => c.min.toFixed(1)).join(' ')})`);
+      check(con.length === 6 && new Set(con.map((c) => c.bg)).size === 6, `${W}: each of the 6 world cards has its own tint (${con.map((c) => c.bg).join(', ')})`);
+      check(con.every((c) => c.min >= 4.5 && (c.cls.includes('locked') ? c.strip === 40 : c.strip === 56)), `${W}: world tints keep text >= 4.5:1; art strips 56 px open, 40 px locked (min ${con.map((c) => c.min.toFixed(1)).join(' ')}; strips ${con.map((c) => c.strip).join(' ')})`);
       const fitLock = await pl.evaluate(() => [...document.querySelectorAll('.world.locked')].every((w) => { const r = w.getBoundingClientRect(), t = w.querySelector('.wst').getBoundingClientRect(); return t.right <= r.right - 2 && t.left >= r.left; }));
       check(fitLock, `${W}: the locked world's unlock text fits inside its card`);
       await pl.screenshot({ path: path.join(OUT, `worlds-${W}.png`) });
@@ -772,7 +777,7 @@ async function pickPort() {
       await pl.keyboard.press('Escape');
       check(await pl.evaluate(() => !BugPathLib.isOpen && BugPath.ui.mode === 'pick' && document.activeElement.id === 'libb'), `${W}: Esc again closes it, focus back on Library`);
       // 2: the pause menu
-      await pl.click('.mapb[data-map="1"]');
+      await stage(pl, 1);
       await pl.click('#pause');
       check(await pl.isVisible('#libp'), `${W}: the pause menu has a Library button`);
       await pl.click('#libp');
@@ -821,7 +826,7 @@ async function pickPort() {
       await pn.click('#treeb'); await grab('tree');
       for (const br of ['pin', 'lamp', 'glue']) { await pn.click(`.ttab[data-br="${br}"]`); await grab('tree ' + br); }
       await pn.click('#again');
-      await pn.click('.mapb[data-map="1"]');
+      await stage(pn, 1);
       await grab('chips');
       for (const [k, c, r] of [['pin', 2, 2], ['lamp', 2, 4], ['glue', 2, 7]]) {
         await tap(pn, c, r); await pn.click(`.pick[data-k="${k}"]`); await grab('sheet ' + k);
@@ -839,7 +844,7 @@ async function pickPort() {
       const { context: cg, page: pg } = await newPage(390, { reducedMotion: RM });
       await pg.goto(GAME);
       await pg.waitForSelector('.mapb', { state: 'attached' });
-      await pg.click('.mapb[data-map="1"]');
+      await stage(pg, 1);
       await pg.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; const L = BugPath.build(s, 'lamp', 2, 4); BugPath.upgrade(s, L); BugPath.upgrade(s, L, 'b'); BugPath.build(s, 'pin', 2, 5); BugPath.build(s, 'ink', 6, 10); BugPath.ui.tick(0.016); });
       const g = await pg.evaluate(() => ({ glow: BugPath.ui.fx.glow, rate: BugPath.runStats(BugPath.ui.s, BugPath.ui.s.towers[1]).rate }));
       check(g.glow === 1 && Math.abs(g.rate - 0.4) < 1e-9, `${RM}: Warm Glow: a ring on the 1 tower in its light, Pin every 0.4 s (${g.glow} rings)`);
@@ -864,12 +869,100 @@ async function pickPort() {
       check(/half on big bugs/.test(lc) && /Warm Glow/.test(lc) && /25% faster/.test(lc), `${RM}: the Lamp's Library card: bad vs big bugs (half), Warm Glow 25% faster`);
       await cg.close();
     }
+    // ---- v1.103.0 Home (design bug-path-2/home): its own page, Continue card, ask before leaving, newest world in view ----
+    for (const W of [390, 320]) {
+      for (const RM of ['no-preference', 'reduce']) {
+        if (W === 320 && RM === 'reduce') continue;
+        const { context: ch, page: ph } = await newPage(W, { reducedMotion: RM });
+        const best = { 1: { won: true, wave: 20, lives: 20 }, 2: { won: true, wave: 20, lives: 20 }, 3: { won: true, wave: 20, lives: 12 }, 4: { won: true, wave: 12, lives: 20 }, 5: { won: true, wave: 20, lives: 12 },
+          6: { won: true, wave: 12, lives: 20 }, 7: { won: true, wave: 12, lives: 12 }, 8: { won: true, wave: 12, lives: 12 } };
+        await ph.addInitScript((b) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 146, tree: {}, run: null })); } }, best);
+        await ph.goto(GAME);
+        await ph.waitForSelector('#home .world', { state: 'attached' });
+        const tag = `${W}${RM === 'reduce' ? ' reduced' : ''}`;
+        const h = await ph.evaluate(() => {
+          const vis = (id) => { const e = document.getElementById(id); return !!(e && e.offsetParent !== null); };
+          const g = document.querySelector('.world[data-w="2"]').getBoundingClientRect(), bar = document.querySelector('.htop').getBoundingClientRect();
+          const small = [...document.querySelectorAll('#home button, #home a')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 44).map((b) => b.id || b.className);
+          return { mode: BugPath.ui.mode, home: vis('home'), hud: vis('lives') || vis('pause') || vis('start') || vis('speed') || vis('wchips') || vis('board'), n: document.querySelectorAll('#home .world').length,
+            soon: [...document.querySelectorAll('#home .world.soon')].map((w) => w.textContent.includes('Coming soon')), garden: Math.round(g.top - bar.bottom), y: Math.round(scrollY), wide: document.documentElement.scrollWidth <= innerWidth, small,
+            next: document.querySelector('.world[data-w="2"] .nextl').textContent, desk: document.querySelector('.world[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
+        });
+        check(h.mode === 'pick' && h.home && !h.hud && h.n === 6, `${tag}: Home is its own page: 6 world cards, no HUD, Pause, Start, 2x, chips or board`);
+        check(h.soon.length === 2 && h.soon.every(Boolean), `${tag}: the Garage and the Roof say Coming soon`);
+        check(h.y > 0 && Math.abs(h.garden) <= 14, `${tag}: Home opens with the newest open world (the Garden) in view under the bar (${h.garden} px, scrolled ${h.y})`);
+        check(h.wide && h.small.length === 0, `${tag}: no sideways scroll, every button 44 px or more` + (h.small.length ? ' (' + h.small.join(', ') + ')' : ''));
+        check(/Next: 4 Hose Line/.test(h.next) && /All 5 won\. Replay for stars: 3 Two Gates, 5 Staple Run/.test(h.desk) && h.nx && h.nx.map === '9', `${tag}: 'Next: 4 Hose Line' on the Garden; the Desk: replay for stars (${h.desk})`);
+        // motion: cards rise in and the stars fill; reduced motion: the end state at once, still
+        const mo = await ph.evaluate(() => ({ enter: document.getElementById('home').classList.contains('enter'), anim: document.getAnimations().length, hv: document.querySelector('.world[data-w="1"] .hv').textContent, bar: document.querySelector('.world[data-w="1"] .wbar i').style.width }));
+        if (RM === 'reduce') check(!mo.enter && mo.anim === 0 && mo.hv === '13' && mo.bar.startsWith('86.6'), `${tag}: reduced motion: no card motion, stars and bars at their end at once (13/15, ${mo.bar})`);
+        else {
+          check(mo.enter && mo.anim > 0, `${tag}: the cards rise in (${mo.anim} animations)`);
+          await ph.waitForTimeout(2100);
+          const end = await ph.evaluate(() => ({ hv: document.querySelector('.world[data-w="1"] .hv').textContent, lock: document.querySelector('.world[data-w="3"] .pbar i').style.width }));
+          check(end.hv === '13' && end.lock === '70%', `${tag}: the star count fills to 13/15 and the Kitchen bar to 7/10, never past (${end.hv}, ${end.lock})`);
+        }
+        // a locked tap: shake (not under reduced motion), ink lock, a toast saying what opens it
+        await ph.click('.world[data-w="3"]');
+        const lk = await ph.evaluate(() => ({ tapped: document.querySelector('.world[data-w="3"]').classList.contains('tapped'), shake: document.querySelector('.world[data-w="3"]').getAnimations().filter((a) => a.constructor === Animation).length, toast: document.getElementById('home-toast').textContent,
+          text: document.querySelector('.world[data-w="3"] .lockl').textContent }));
+        check(lk.tapped && lk.toast === '3 more Garden stars open the Kitchen. Try 4 Hose Line.' && /10 Garden stars to open\s*7\/10/.test(lk.text), `${tag}: a locked tap: ring + '${lk.toast}'`);
+        check(RM === 'reduce' ? lk.shake === 0 : lk.shake === 1, `${tag}: the locked card ${RM === 'reduce' ? 'does not shake (reduced motion)' : 'shakes'}`);
+        if (RM !== 'reduce') await ph.screenshot({ path: path.join(OUT, `home-lock-${W}.png`) });
+        // the ? sheet: How to play and the keys
+        await ph.click('#helpb');
+        check(await ph.isVisible('#help') && (await ph.textContent('#help')).includes('Bugs walk the pencil path') && (await ph.textContent('#help')).includes('Keys:'), `${tag}: ? opens How to play and the keys`);
+        await ph.keyboard.press('Escape');
+        check(await ph.isHidden('#help') && await ph.evaluate(() => document.activeElement.id) === 'helpb', `${tag}: Esc closes it, focus back on ?`);
+        // the tree is a page of the home shell: '‹ Home' in place of Exit
+        await ph.click('#treeb');
+        check(await ph.isVisible('#home-back') && await ph.isHidden('.hexit') && (await ph.textContent('#home-h')) === 'Tower tree' && await ph.isHidden('#board') && (await ph.textContent('#again')) === 'Home', `${tag}: the Tower tree is a page: ‹ Home, no Exit, no board; its button says Home`);
+        await ph.click('#home-back');
+        check(await mode(ph) === 'pick' && await ph.isVisible('.hexit'), `${tag}: ‹ Home goes back`);
+        // a run: pause says Home and has How to play; reload opens Home with the Continue card on top (Q1)
+        await stage(ph, 4);
+        check(await ph.isVisible('#lives') && await ph.isVisible('#start') && await ph.isHidden('#home'), `${tag}: the stage page has the HUD and Start; Home is hidden`);
+        await ph.evaluate(() => { const s = BugPath.ui.s; s.wave = 5; s.gold = 230; s.lives = 14; });
+        await ph.click('#pause');
+        check((await ph.textContent('#again')) === 'Home' && await ph.isVisible('#helpp'), `${tag}: the pause menu says Home and has How to play`);
+        await ph.click('#helpp');
+        check(await ph.isVisible('#help'), `${tag}: How to play from the pause menu`);
+        await ph.click('#help-close');
+        await ph.reload();
+        await ph.waitForSelector('#home .world', { state: 'attached' });
+        const c = await ph.evaluate(() => { const cc = document.getElementById('cont'), first = document.querySelector('#home-body > section'); return { mode: BugPath.ui.mode, first: first === cc, text: cc && cc.textContent, y: scrollY, top: cc && cc.getBoundingClientRect().top >= document.querySelector('.htop').getBoundingClientRect().bottom - 1 }; });
+        check(c.mode === 'pick' && c.first && c.y === 0 && c.top && /Continue your run/i.test(c.text) && c.text.includes('Desk 4 · Margin') && c.text.includes('Wave 6 of 12 · 14 lives · 230 gold'), `${tag}: a saved run opens Home with the Continue card first, in view (${(c.text || '').replace(/\s+/g, ' ')})`);
+        if (RM !== 'reduce') { await ph.waitForTimeout(2000); await ph.screenshot({ path: path.join(OUT, `home-cont-${W}.png`) }); }
+        // another stage while the run is saved: ask first (Q2); Keep keeps it, Leave counts it as a loss
+        await ph.click('.mapb[data-map="9"]');
+        const ask = await ph.evaluate(() => ({ shown: !document.getElementById('leave').hidden, h: document.getElementById('leave-h').textContent, t: document.getElementById('leave-t').textContent, focus: document.activeElement.id }));
+        check(ask.shown && ask.h === 'Leave Margin?' && ask.t === 'Wave 6 counts as a loss.' && ask.focus === 'leave-keep', `${tag}: another stage with a run saved asks '${ask.h} ${ask.t}' (Keep focused)`);
+        if (RM !== 'reduce') await ph.screenshot({ path: path.join(OUT, `home-leave-${W}.png`) });
+        await ph.click('#leave-keep');
+        const kept = await ph.evaluate(() => ({ mode: BugPath.ui.mode, map: BugPath.ui.s.map, run: !!JSON.parse(localStorage.getItem('og.bugpath.v2')).run, hidden: document.getElementById('leave').hidden }));
+        check(kept.hidden && kept.mode === 'pick' && kept.map === 4 && kept.run, `${tag}: Keep: the Margin run stays`);
+        await ph.click('.mapb[data-map="9"]'); await ph.keyboard.press('Escape');
+        check(await ph.isHidden('#leave') && await ph.evaluate(() => BugPath.ui.s.map === 4), `${tag}: Esc is Keep`);
+        const loss0 = await ph.evaluate(() => (JSON.parse(localStorage.getItem('og.stats.v1') || '{"games":{}}').games.bugpath || {}).played || 0);
+        await ph.click('.mapb[data-map="9"]'); await ph.click('#leave-go');
+        const left = await ph.evaluate(() => ({ mode: BugPath.ui.mode, map: BugPath.ui.s.map, run: JSON.parse(localStorage.getItem('og.bugpath.v2')).run, played: (JSON.parse(localStorage.getItem('og.stats.v1')).games.bugpath || {}).played }));
+        check(left.mode === 'play' && left.map === 9 && left.run && left.run.map === 9 && left.played === loss0 + 1, `${tag}: Leave: Hose Line starts, Margin counts as a loss (played ${loss0} -> ${left.played})`);
+        // after a win: 'Next: <stage>' and Home
+        await ph.evaluate(() => { const s = BugPath.ui.s; s.wave = s.waves - 1; BugPath.ui.start(); s.queue = []; s.bugs = []; BugPath.ui.step(2); });
+        check(await mode(ph) === 'over' && (await ph.textContent('#go')) === 'Next: Mole Hill' && (await ph.textContent('#again')) === 'Home', `${tag}: a win: 'Next: Mole Hill' and Home`);
+        await ph.click('#again');
+        check(await ph.evaluate(() => !document.getElementById('cont') && document.getElementById('home').classList.contains('fill') === !matchMedia('(prefers-reduced-motion: reduce)').matches), `${tag}: back Home after a win: no Continue card, the stars fill again`);
+        if (RM !== 'reduce') { await ph.evaluate(() => scrollTo(0, 0)); await ph.waitForTimeout(2000); await ph.screenshot({ path: path.join(OUT, `home-${W}.png`), fullPage: true }); }
+        await ch.close();
+      }
+    }
+
     // ---- reduced motion ----
     {
       const { context: c2, page: q } = await newPage(390, { reducedMotion: 'reduce' });
       await q.goto(GAME);
       await q.waitForSelector('#board', { state: 'attached' });
-      await q.click('.mapb[data-map="1"]');
+      await stage(q, 1);
       await q.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.build(s, 'ink', 2, 2); BugPath.build(s, 'glue', 2, 4); BugPath.ui.start(); BugPath.ui.step(60); });
       check(await q.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches && BugPath.ui.s.running), 'reduced motion: the game plays');
       const rq = await q.evaluate(() => {
@@ -895,7 +988,7 @@ async function pickPort() {
       await p4.reload();
       await p4.waitForSelector('#board', { state: 'attached', timeout: 5000 }).catch(() => {});
       check(await p4.evaluate(() => typeof BugPath === 'object' && !!BugPath.ui), 'offline: the game loads from the cache');
-      await p4.click('.mapb[data-map="1"]');
+      await stage(p4, 1);
       await tap(p4, 2, 2); await p4.click('.pick[data-k="pin"]');
       await p4.click('#start');
       await p4.waitForTimeout(400);

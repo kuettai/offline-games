@@ -195,7 +195,7 @@ test('bugpath: menu entry, Continue row, stats, precache', () => {
   assert.equal(g.open(() => ({ v: 1, best: {}, run: { map: 1, wave: 0, towers: [] } })), null, 'nothing done yet');
   assert.deepEqual(g.open(() => ({ v: 1, best: {}, run: { map: 2, wave: 6, towers: [['pin', 2, 2, 0, 50, 0]] } })), { code: 'Spiral', time: 'Wave 7' });
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const FILES = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/main.js', 'ui/library.js'];
+  const FILES = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
   for (const f of ['', 'index.html', 'bugpath.css'].concat(FILES)) assert.ok(sw.includes(`'./games/bugpath/${f}'`), 'precache ' + f);
   const html = fs.readFileSync(path.join(ROOT, 'games/bugpath/index.html'), 'utf8');
   assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'no outside links in the page');

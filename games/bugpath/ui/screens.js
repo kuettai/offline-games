@@ -209,27 +209,7 @@
     return BP.STARS_TO_OPEN + ' ' + p.name.replace(/^The /, '') + ' stars to open · ' + Math.min(BP.STARS_TO_OPEN, BP.worldStars(UI.save, p)) + '/' + BP.STARS_TO_OPEN;
   }
   UI.openNote = openNote;
-  function worldList() {
-    mapsEl.className = 'maps worlds';
-    mapsEl.innerHTML = '<div class="wtop2"><button class="btn primary treeb" id="treeb" type="button">Tower tree<small>' + UI.save.crumbs + ' crumbs</small></button>' +
-      '<button class="btn libb" id="libb" type="button">Library<small>towers, bugs</small></button></div>' + BP.WORLDS.map(function (w) {
-      var open = BP.worldOpen(UI.save, w.id), have = BP.worldStars(UI.save, w);
-      var right = open ? '<span class="wst">' + STAR + ' ' + have + '/' + w.stages.length * 3 + '</span>'
-        : '<span class="wst off">' + (w.stages.length ? 'Locked' : 'Coming soon') + '<small>' + openNote(w) + '</small></span>';
-      var chips = open ? '<div class="stages">' + w.stages.map(function (m, i) {
-        var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), M = BP.MAPS[m];
-        return '<button class="btn mapb stg' + (b && b.won ? ' won' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
-          ' title="' + M.name + '" aria-label="Stage ' + (i + 1) + ', ' + M.name + '. ' + stageNote(m) + '"><span class="n">' + (ok ? i + 1 : LOCK_ICON) + '</span>' +
-          starRow(BP.starsOf(b)) + '<small class="sr-only">' + (b && b.won ? 'Won' : '') + '</small></button>';
-      }).join('') + '</div><p class="snames">' + w.stages.map(function (m, i) { return (i + 1) + ' ' + BP.MAPS[m].name; }).join(' · ') + '</p>' : '';
-      return '<section class="world wc-' + w.id + (open ? '' : ' locked') + '" aria-label="World ' + w.id + ', ' + w.name + (open ? ', ' + have + ' stars' : ', locked: ' + openNote(w)) + '">' +
-        '<div class="wstrip" aria-hidden="true"></div><div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + w.name + '</b><small>' + w.about + '</small></div>' + right + '</div>' +
-        chips + '<div class="tags">' + w.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></section>';
-    }).join('');
-    mapsEl.querySelectorAll('.mapb').forEach(function (b) { b.onclick = function () { UI.begin(+b.dataset.map); }; });
-    $('treeb').onclick = function () { setMode('tree'); };
-    $('libb').onclick = function () { if (window.BugPathLib) BugPathLib.open({}); };
-  }
+  // v1.103.0: the world list is Home (ui/home.js, UI.renderHome).
 
   // ---- the tower tree: a tab a branch, rows of pick-pairs. Tap a side of an open row to buy it with that
   // side; tap the other side of a bought row to swap (free). Respec: 70% back, after a second tap.
@@ -307,41 +287,42 @@
     pauseBtn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
     pauseBtn.innerHTML = paused ? PLAY_ICON : PAUSE_ICON;
     pauseBtn.disabled = menu || m === 'over';
-    panel.hidden = m === 'play';
+    panel.hidden = m === 'play' || m === 'pick';
+    if (UI.showHome) UI.showHome(m);   // v1.103.0: Home, the tree and the loadout are pages of their own
     panel.classList.toggle('long', menu);
     goBtn.hidden = !(paused || m === 'kit'); againBtn.hidden = !(paused || m === 'over' || m === 'tree' || m === 'kit');
     $('libp').hidden = !paused;   // v1.102.0: the Library from the pause menu
+    $('helpp').hidden = !paused;  // v1.103.0: How to play from the pause menu
     goBtn.disabled = false;
     mapsEl.innerHTML = ''; mapsEl.className = 'maps';
     if (m === 'pick') {
       pnTitle.textContent = 'Bug Path';
       pnText.textContent = 'Pick a stage.';
-      worldList();
-      if (UI.hasRun()) { goBtn.hidden = false; goBtn.textContent = 'Back to ' + BP.MAPS[UI.s.map].name; }
+      UI.renderHome(opts);
     } else if (m === 'tree') {
       pnTitle.textContent = 'Tower tree';
-      againBtn.textContent = 'Worlds';
+      againBtn.textContent = 'Home';
       treeView();
     } else if (m === 'kit') {
       pnTitle.textContent = 'Pick your towers';
-      goBtn.textContent = 'Start'; againBtn.textContent = 'Worlds';
+      goBtn.textContent = 'Start'; againBtn.textContent = 'Home';
       kitView();
     } else if (paused) {
       pnTitle.textContent = 'Paused';
       pnText.textContent = BP.MAPS[UI.s.map].name + ' · wave ' + UI.s.wave + ' of ' + UI.s.waves + ' · ' + UI.s.lives + ' lives · ' + UI.s.gold + ' gold';
-      goBtn.textContent = 'Resume'; againBtn.textContent = 'Worlds';
+      goBtn.textContent = 'Resume'; againBtn.textContent = 'Home';
     } else if (m === 'over') {
       pnTitle.textContent = UI.s.won ? 'Stage held' : 'The bugs got in';
       var nx = UI.nextStage(UI.s.map), n = BP.starsOf({ won: UI.s.won, lives: UI.s.lives }), cr = opts.crumbs ? ' +' + opts.crumbs + ' crumbs.' : '';
       pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + cr + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '')
         : 'You held ' + Math.max(0, UI.s.wave - 1) + ' of ' + UI.s.waves + ' waves on ' + BP.MAPS[UI.s.map].name + '.' + cr;
-      againBtn.textContent = 'Worlds';
+      againBtn.textContent = 'Home';
       goBtn.hidden = false;
-      goBtn.textContent = UI.s.won ? (nx ? 'Play ' + BP.MAPS[nx].name : 'Play again') : 'Try again';
+      goBtn.textContent = UI.s.won ? (nx ? 'Next: ' + BP.MAPS[nx].name : 'Play again') : 'Try again';
     }
     if (m !== 'play') { UI.sel = null; live.textContent = pnTitle.textContent + '. ' + pnText.textContent; }
     refresh();
-    if (m === 'pick') { var f = mapsEl.querySelector('.mapb:not([disabled])'); if (f && !opts.noFocus) f.focus({ preventScroll: true }); }
+    if (m === 'pick') { /* Home sets its own focus */ }
     else if (m === 'tree' || m === 'kit') { var t = mapsEl.querySelector('button:not([disabled])'); if (t && !opts.noFocus) t.focus({ preventScroll: true }); }
     else if (m !== 'play' && !opts.noFocus) goBtn.focus({ preventScroll: true });
   }

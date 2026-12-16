@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.102.3): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.103.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.103.0', date: '2026-12-16', items: [
+      'Bug Path has a new Home: a page of its own with a card for each world, its own picture, your stars and what to play next. Lives, Start and 2x only show in a stage.',
+      'A saved run waits for you on a Continue card at the top. Pick another stage while a run is saved and Bug Path asks first: Leave, or Keep it.',
+      'Home opens at your newest world. A locked world shows how many stars you have, and a tap says which stage to try. The Garage and the Roof are coming soon.',
+      'How to play moved behind the ? button (also in the pause menu). The buttons that said Worlds now say Home.'
+    ] },
     { version: 'v1.102.3', date: '2026-12-16', items: [
       'Bug Path: the Lamp is a support tower now. Its sparks do half to big bugs: Beetles, Snails, Grubs and every boss. It still hits flyers and shows hidden bugs.',
       'The Lamp\u2019s last pick: Moth Light slows flyers in its light by half. The new Warm Glow (it was Bright Arc) makes the towers in its light fire 25% faster; a ring shows which ones.',

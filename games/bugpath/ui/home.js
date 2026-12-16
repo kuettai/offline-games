@@ -1,0 +1,254 @@
+// Bug Path UI: Home (v1.103.0, design offline-apps-design/bug-path-2/home). Its own page (#home); on Home the
+// stage page (header.bar, main.bp: HUD, board, Start, 2x, chips, sheet) is hidden. A Continue card on top when a
+// run is saved; a card a world (6: the Garage and the Roof show 'Coming soon' until they ship); a locked tap
+// shakes the card and says what opens it. Motion from anim-home.html: cards rise in, stars fill, an ant walks each
+// open strip; every frame is a pure function of the clock; reduced motion = the end state, still.
+// Loaded after ui/screens.js (it reads UI.setMode, UI.openNote) and before ui/main.js (UI.begin is read at tap time).
+(function () {
+  'use strict';
+  var UI = window.BugPathUI = window.BugPathUI || {};
+  var BP = window.BugPath;
+  var $ = function (id) { return document.getElementById(id); };
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduced() { return !!(mq && mq.matches); }
+  var STAR = '\u2605';
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var PLAY = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
+  // Worlds still to come: shown locked, 'Coming soon' (no stages yet). Not in BP.WORLDS, so no rule sees them.
+  var SOON = [
+    { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2.', tags: ['oil', 'Torch', 'Fan'], stages: [] },
+    { id: 6, name: 'The Roof', about: 'Rain makes bugs wet. Sparks hit wet bugs x2.', tags: ['rain', 'crossroads', 'Elites'], stages: [] }
+  ];
+  function worlds() { return BP.WORLDS.concat(SOON.filter(function (w) { return !BP.WORLDS.some(function (x) { return x.id === w.id; }); })); }
+  function short(n) { return n.replace(/^The /, ''); }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function stars(m) { return BP.starsOf(UI.save.best[m]); }
+  function have(w) { return w.stages.length ? BP.worldStars(UI.save, w) : 0; }
+  function isOpen(w) { return w.stages.length > 0 && BP.worldOpen(UI.save, w.id); }
+  function prevOf(w) { var all = worlds(); for (var i = 0; i < all.length; i++) if (all[i].id === w.id) return all[i - 1] || null; return null; }
+  function lockNote(w) {   // '10 Desk stars to open' and n of 10 (the same words as UI.openNote)
+    var p = prevOf(w), n = p ? Math.min(BP.STARS_TO_OPEN, have(p)) : 0;
+    return { text: BP.STARS_TO_OPEN + ' ' + (p ? short(p.name) : '') + ' stars to open', n: n };
+  }
+  // The next stage to play in a world (open, not won), or null.
+  function nextOf(w) { for (var i = 0; i < w.stages.length; i++) { var m = w.stages[i]; if (BP.unlocked(UI.save, m) && !(UI.save.best[m] && UI.save.best[m].won)) return m; } return null; }
+  function nextLine(w) {
+    var nx = nextOf(w);
+    if (nx) return 'Next: <b>' + (w.stages.indexOf(nx) + 1) + ' ' + esc(BP.MAPS[nx].name) + '</b> \u00b7 ' + esc(BP.MAPS[nx].about);
+    var low = w.stages.filter(function (m) { return stars(m) < 3; }).map(function (m) { return (w.stages.indexOf(m) + 1) + ' ' + esc(BP.MAPS[m].name); });
+    return low.length ? 'All ' + w.stages.length + ' won. Replay for stars: <b>' + low.join(', ') + '</b>' : 'All ' + w.stages.length * 3 + ' stars.';
+  }
+  function starRow(n) { return '<span class="s stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + STAR + '</i>'; }).join('') + '</span>'; }
+  function tags(w) { return '<div class="tags">' + w.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>'; }
+
+  function card(w, k) {
+    var head = '<div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + esc(w.name) + '</b><small>' + esc(w.about) + '</small></div>';
+    if (!isOpen(w)) {
+      var L = lockNote(w), soon = !w.stages.length;
+      return '<section class="world wc-' + w.id + ' locked' + (soon ? ' soon' : '') + '" data-w="' + w.id + '" style="--i:' + k + '" tabindex="0" role="button" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + (soon ? 'coming soon. ' : 'locked. ') + L.text + ', ' + L.n + ' of ' + BP.STARS_TO_OPEN + '.">' +
+        '<canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><span class="lockb" aria-hidden="true">' + LOCK + '</span>' +
+        '<div class="wb">' + head + '</div>' + (soon ? '<p class="soonl">Coming soon</p>' : '') +
+        '<div class="lockl wst off"><b>' + L.text + '</b><span class="nn">' + L.n + '/' + BP.STARS_TO_OPEN + '</span><span class="pbar"><i data-to="' + (L.n / BP.STARS_TO_OPEN) + '"></i></span></div>' + tags(w) + '</div></section>';
+    }
+    var hv = have(w), max = w.stages.length * 3, nx = nextOf(w);
+    var btns = w.stages.map(function (m, i) {
+      var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m);
+      return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
+        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + '">' +
+        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + '</button>';
+    }).join('');
+    return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
+      '<canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><div class="wb">' + head +
+      '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span></div></div>' +
+      '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + tags(w) + '</div></section>';
+  }
+  function contCard() {
+    if (!UI.hasRun || !UI.hasRun()) return '';
+    var s = UI.s, w = BP.worldOf(s.map), i = w.stages.indexOf(s.map);
+    return '<section class="cont world-cont" id="cont" aria-label="Saved run"><canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><div class="cb">' +
+      '<span class="lbl">Continue your run</span><b>' + esc(short(w.name)) + ' ' + (i + 1) + ' \u00b7 ' + esc(BP.MAPS[s.map].name) + '</b>' +
+      '<span class="meta">Wave ' + Math.min(s.waves, s.wave + 1) + ' of ' + s.waves + ' \u00b7 ' + s.lives + ' lives \u00b7 ' + s.gold + ' gold</span>' +
+      '<button class="btn primary go" id="cont-go" type="button">' + PLAY + 'Continue</button></div></section>';
+  }
+
+  // ---- art strips: one painter a world, painted once a card (an ant walks the open ones for 6 s)
+  function rnd(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  var PAINT = {
+    1: function (g, W, H, r) {   // desk planks, a paper corner, a pencil
+      for (var x = 0, i = 0; x < W; x += 46, i++) { g.fillStyle = i % 2 ? '#c39a6d' : '#b88a5c'; g.fillRect(x, 0, 46, H); g.fillStyle = 'rgba(80,50,20,.18)'; g.fillRect(x, 0, 2, H); for (var k = 0; k < 3; k++) g.fillRect(x + 6 + r() * 30, r() * H, 10 + r() * 14, 1); }
+      g.save(); g.translate(W - 120, H * 0.2); g.rotate(-0.06); g.fillStyle = '#faf8f2'; g.fillRect(0, 0, 140, H); g.strokeStyle = 'rgba(70,110,170,.25)'; g.lineWidth = 1;
+      for (var y = 8; y < H; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(140, y); g.stroke(); } g.restore();
+      g.save(); g.translate(26, H * 0.62); g.rotate(-0.12); g.fillStyle = '#e3b23c'; g.fillRect(0, -4, 70, 8); g.fillStyle = '#e9cfa3'; g.beginPath(); g.moveTo(70, -4); g.lineTo(84, 0); g.lineTo(70, 4); g.fill();
+      g.fillStyle = '#333'; g.beginPath(); g.moveTo(80, -1.2); g.lineTo(84, 0); g.lineTo(80, 1.2); g.fill(); g.fillStyle = '#d9867a'; g.fillRect(-8, -4, 8, 8); g.restore();
+    },
+    2: function (g, W, H, r) {   // grass, clover, a puddle, flowers
+      g.fillStyle = '#7fa85a'; g.fillRect(0, 0, W, H); g.fillStyle = '#6f9a4c';
+      for (var i = 0; i < W / 3; i++) g.fillRect(r() * W, r() * H, 1.5, 4 + r() * 4);
+      g.fillStyle = '#9cc07a'; for (i = 0; i < 26; i++) { var x = r() * W, y = r() * H; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.arc(x + 3, y, 2.4, 0, 7); g.arc(x + 1.5, y - 2.6, 2.4, 0, 7); g.fill(); }
+      g.fillStyle = '#9fc3dc'; g.beginPath(); g.ellipse(W * 0.68, H * 0.55, 38, Math.min(12, H * 0.3), 0, 0, 7); g.fill();
+      [[0.2, 0.3, '#f2c94c'], [0.44, 0.7, '#ffffff'], [0.9, 0.35, '#e98fa3']].forEach(function (f) { g.fillStyle = f[2]; for (var k = 0; k < 5; k++) { g.beginPath(); g.arc(W * f[0] + Math.cos(k * 1.26) * 3.5, H * f[1] + Math.sin(k * 1.26) * 3.5, 2.6, 0, 7); g.fill(); } g.fillStyle = '#c07a1a'; g.beginPath(); g.arc(W * f[0], H * f[1], 2, 0, 7); g.fill(); });
+    },
+    3: function (g, W, H) {      // blue tiles, white grout, one split tile
+      g.fillStyle = '#f4f8fb'; g.fillRect(0, 0, W, H); var s = 22;
+      for (var y = 1; y < H; y += s) for (var x = 1; x < W; x += s) { g.fillStyle = ((x / s + y / s) | 0) % 2 ? '#a8c4da' : '#b7cfe2'; g.fillRect(x, y, s - 2, s - 2); }
+      g.fillStyle = '#f4f8fb'; g.fillRect(1 + s * 5 + 9, 1, 2, H); g.fillRect(1 + s * 5, 1 + 9, s - 2, 2);
+    },
+    4: function (g, W, H, r) {   // dusky planks, a warm lamp pool
+      for (var y = 0, i = 0; y < H; y += 14, i++) { g.fillStyle = i % 2 ? '#7b6790' : '#6e5a80'; g.fillRect(0, y, W, 14); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, y, W, 1); for (var k = 0; k < 4; k++) g.fillRect(r() * W, y, 1, 14); }
+      var gx = W * 0.3, gr = g.createRadialGradient(gx, H * 0.5, 2, gx, H * 0.5, 70); gr.addColorStop(0, 'rgba(255,214,130,.75)'); gr.addColorStop(1, 'rgba(255,214,130,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#f6d27a'; g.beginPath(); g.arc(gx, H * 0.5, 5, 0, 7); g.fill();
+    },
+    5: function (g, W, H, r) {   // concrete, pegboard, an oil blot
+      g.fillStyle = '#a7a69f'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(0,0,0,.06)'; for (var i = 0; i < W / 2; i++) g.fillRect(r() * W, r() * H, 2, 2);
+      g.fillStyle = '#c9c7bf'; g.fillRect(W * 0.55, 0, W * 0.45, H * 0.55); g.fillStyle = '#5d5a54';
+      for (var y = 6; y < H * 0.55; y += 9) for (var x = W * 0.55 + 6; x < W; x += 9) { g.beginPath(); g.arc(x, y, 1.3, 0, 7); g.fill(); }
+      g.fillStyle = '#26262a'; g.beginPath(); g.ellipse(W * 0.28, H * 0.6, 30, Math.min(11, H * 0.28), 0.2, 0, 7); g.fill();
+    },
+    6: function (g, W, H) {      // slate rows, rain
+      for (var y = 0, i = 0; y < H; y += 12, i++) for (var x = (i % 2) * -14; x < W; x += 28) { g.fillStyle = (x / 28 + i) % 3 < 1 ? '#5d6b73' : '#56646c'; g.fillRect(x + 1, y + 1, 26, 10); }
+      g.strokeStyle = '#8b99a1'; g.lineWidth = 1; for (x = -20; x < W; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 8, H); g.stroke(); }
+    }
+  };
+  function ant(g, x, y, t) {
+    g.save(); g.translate(x, y); g.fillStyle = '#1b1b1b'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 1;
+    [-5, 0, 5].forEach(function (dx, i) { g.beginPath(); g.ellipse(dx, 0, i === 1 ? 2.6 : 3.2, 2.4, 0, 0, 7); g.fill(); });
+    var k = Math.sin(t * 22) * 1.6;
+    [-3, 0, 3].forEach(function (dx, i) { var d = i % 2 ? k : -k; g.beginPath(); g.moveTo(dx, 0); g.lineTo(dx - 2 + d, -5); g.moveTo(dx, 0); g.lineTo(dx - 2 - d, 5); g.stroke(); });
+    g.restore();
+  }
+  var arts = [];   // { cv, base (offscreen), id, open }
+  function paintArts() {
+    arts = [];
+    document.querySelectorAll('#home canvas.art').forEach(function (cv) {
+      var W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1), id = +cv.dataset.art;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      PAINT[id](g, W, H, rnd(id * 977));
+      var base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; base.getContext('2d').drawImage(cv, 0, 0);
+      arts.push({ cv: cv, g: g, base: base, W: W, H: H, dpr: dpr, open: !cv.closest('.locked') && !cv.closest('.cont') });
+    });
+  }
+
+  // ---- motion: one loop, the clock decides everything; stops when still
+  var raf = 0, t0 = 0, fill = false, ANT_T = 6, FILL_A = 0.55, FILL_B = 1.75, frames = 0;
+  function damp(p) { var k = 6; return p >= 1 ? 1 : 1 - (1 + k * p) * Math.exp(-k * p); }   // critical damping: never passes 1
+  function frameAt(t) {
+    frames++;
+    var p = fill ? damp(Math.max(0, (t - FILL_A) / (FILL_B - FILL_A))) : 1;
+    document.querySelectorAll('#home .hv').forEach(function (e) { e.textContent = Math.round(+e.dataset.to * p); });
+    document.querySelectorAll('#home .wbar i, #home .pbar i').forEach(function (e) { e.style.width = (+e.dataset.to * p * 100) + '%'; });
+    arts.forEach(function (a) {
+      if (!a.open) return;
+      a.g.setTransform(1, 0, 0, 1, 0, 0); a.g.drawImage(a.base, 0, 0); a.g.setTransform(a.dpr, 0, 0, a.dpr, 0, 0);
+      if (t < ANT_T && !reduced()) { var x = (t * 34) % (a.W + 40) - 20; ant(a.g, x, a.H * 0.5 + Math.sin(x / 30) * 3, t); }
+    });
+  }
+  function loop(now) {
+    if (!t0) t0 = now;
+    var t = Math.min((now - t0) / 1000, ANT_T + 0.1);
+    frameAt(t);
+    raf = t < ANT_T && !$('home').hidden ? requestAnimationFrame(loop) : 0;
+  }
+  function startMotion(withFill) {
+    if (raf) cancelAnimationFrame(raf); raf = 0; t0 = 0; fill = withFill;
+    var home = $('home'); home.classList.toggle('enter', !reduced()); home.classList.toggle('fill', withFill && !reduced());
+    if (reduced()) { frameAt(ANT_T + 1); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  // ---- render
+  var shown = null;   // stars per world at the last render: a gain (a win) fills the stars again
+  function total() { return worlds().map(have).join(','); }
+  function renderHome(opts) {
+    opts = opts || {};
+    var body = $('home-body'), all = worlds();
+    $('crumbs-n').textContent = UI.save.crumbs;
+    body.innerHTML = contCard() + all.map(card).join('') + '<p class="foot">More worlds come as you climb.</p>';
+    body.querySelectorAll('.mapb').forEach(function (b) { b.onclick = function () { tapStage(+b.dataset.map); }; });
+    body.querySelectorAll('.world.locked').forEach(function (c) {
+      c.onclick = function () { tapLocked(c); };
+      c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapLocked(c); } };
+    });
+    if ($('cont-go')) $('cont-go').onclick = function () { UI.last = 0; UI.setMode('play'); };
+    var now = total(), gain = shown === null || now.split(',').some(function (v, i) { return +v > +(shown.split(',')[i] || 0); });
+    shown = now;
+    paintArts();
+    startMotion(gain);
+    // Where Home opens: the Continue card when a run is saved, else the newest open world (Q3).
+    if (!opts.keepScroll) {
+      var open = all.filter(isOpen), last = open.length ? body.querySelector('.world[data-w="' + open[open.length - 1].id + '"]') : null;
+      if ($('cont') || !last || open.length < 2) window.scrollTo(0, 0); else last.scrollIntoView({ block: 'start' });
+    }
+    if (!opts.noFocus) {
+      var f = $('cont-go') || body.querySelector('.mapb.next') || body.querySelector('.mapb:not([disabled])');
+      if (f) f.focus({ preventScroll: true });
+    }
+  }
+  // A stage tap: with a run saved, ask first (Q2).
+  var leaveTo = 0;
+  function tapStage(m) {
+    if (UI.hasRun && UI.hasRun()) {
+      var s = UI.s, w = BP.worldOf(s.map);
+      leaveTo = m;
+      $('leave-h').textContent = 'Leave ' + BP.MAPS[s.map].name + '?';
+      $('leave-t').textContent = s.wave > 0 ? 'Wave ' + Math.min(s.waves, s.wave + 1) + ' counts as a loss.' : 'It has not started yet: nothing is lost.';
+      $('leave').hidden = false; $('leave-keep').focus({ preventScroll: true });
+      return w;
+    }
+    UI.begin(m);
+  }
+  function closeLeave() { $('leave').hidden = true; leaveTo = 0; }
+  $('leave-keep').onclick = function () { var m = leaveTo; closeLeave(); var b = document.querySelector('#home .mapb[data-map="' + m + '"]'); if (b) b.focus({ preventScroll: true }); };
+  $('leave-go').onclick = function () { var m = leaveTo; closeLeave(); UI.begin(m); };
+  // A locked tap: the card shakes 4 times (6 px, decaying), the lock turns ink, a toast says what opens it.
+  var toastT = 0, taps = 0;
+  function homeToast(t) { var e = $('home-toast'); e.textContent = t; clearTimeout(toastT); toastT = setTimeout(function () { e.textContent = ''; }, 2400); }
+  function lockText(w) {
+    if (!w.stages.length) return w.name + ' is coming soon.';
+    var p = prevOf(w); if (!p) return '';
+    if (!isOpen(p)) return 'Open ' + p.name + ' first.';
+    var need = BP.STARS_TO_OPEN - have(p), best = null, room = -1;
+    p.stages.forEach(function (m, i) { if (!BP.unlocked(UI.save, m)) return; var r = 3 - stars(m); if (r > room) { room = r; best = (i + 1) + ' ' + BP.MAPS[m].name; } });
+    return need + ' more ' + short(p.name) + (need === 1 ? ' star opens ' : ' stars open ') + w.name.replace(/^The /, 'the ') + '.' + (best ? ' Try ' + best + '.' : '');
+  }
+  function tapLocked(c) {
+    taps++;
+    var w = worlds().filter(function (x) { return x.id === +c.dataset.w; })[0];
+    document.querySelectorAll('#home .world.tapped').forEach(function (x) { if (x !== c) x.classList.remove('tapped'); });
+    c.classList.add('tapped');
+    homeToast(lockText(w));
+    if (!reduced() && c.animate) c.animate([0, -6, 5, -4, 3, -2, 1, 0].map(function (x) { return { transform: 'translateX(' + x + 'px)' }; }), { duration: 420, easing: 'linear' });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('leave').hidden) { e.preventDefault(); e.stopPropagation(); $('leave-keep').click(); }
+  }, true);
+
+  // ---- the ? sheet (How to play, keys): on Home and in the pause menu
+  var helpBack = null;
+  function openHelp() { helpBack = document.activeElement; $('help').hidden = false; $('help-close').focus({ preventScroll: true }); }
+  function closeHelp() { $('help').hidden = true; if (helpBack && document.contains(helpBack) && helpBack.offsetParent !== null) helpBack.focus({ preventScroll: true }); }
+  $('helpb').onclick = openHelp; $('helpp').onclick = openHelp; $('help-close').onclick = closeHelp;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('help').hidden) { e.preventDefault(); e.stopPropagation(); closeHelp(); } }, true);
+  $('treeb').onclick = function () { UI.setMode('tree'); };
+  $('libb').onclick = function () { if (window.BugPathLib) BugPathLib.open({}); };
+  $('home-back').onclick = function () { UI.setMode('pick'); };
+  window.addEventListener('resize', function () { if (!$('home').hidden && UI.mode === 'pick') { paintArts(); frameAt(reduced() || !raf ? ANT_T + 1 : 0); } });
+
+  // Home, the tree and the loadout share the home shell; the tree and the loadout use the board's panel, moved in.
+  function showHome(m) {
+    var on = m === 'pick' || m === 'tree' || m === 'kit', panel = $('panel'), wrap = $('wrap');
+    var was = !$('home').hidden;
+    document.body.classList.toggle('on-home', on); $('home').hidden = !on;
+    var sub = m === 'tree' || m === 'kit';
+    if (m !== 'pick') { clearTimeout(toastT); $('home-toast').textContent = ''; }
+    $('home').classList.toggle('sub', sub);
+    document.querySelector('#home .hexit').hidden = sub; $('home-back').hidden = !sub; $('hr2').hidden = sub;
+    $('home-h').textContent = m === 'tree' ? 'Tower tree' : m === 'kit' ? 'Pick your towers' : 'Bug Path';
+    if (sub) { if (panel.parentNode !== $('home-body')) { $('home-body').innerHTML = ''; $('home-body').appendChild(panel); } panel.classList.add('page'); window.scrollTo(0, 0); }
+    else if (panel.parentNode !== wrap) { wrap.insertBefore(panel, $('toast')); panel.classList.remove('page'); }
+    if (!on) { closeLeave(); if (raf) cancelAnimationFrame(raf); raf = 0; if (was && UI.fit) { window.scrollTo(0, 0); UI.fit(); if (m === 'play') $('board').focus({ preventScroll: true }); } }
+  }
+  UI.renderHome = renderHome; UI.showHome = showHome;
+  UI.homeTest = { get frames() { return frames; }, get animating() { return !!raf; }, get taps() { return taps; }, lockText: lockText, frameAt: frameAt };
+})();

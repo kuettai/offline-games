@@ -15,39 +15,28 @@
   <link rel="stylesheet" href="bugpath.css">
 </head>
 <body>
-  <header class="bar">
-    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
-    <h1>Bug Path</h1>
-    <button id="pause" class="btn pause-btn end" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
-    <div class="hud" role="group" aria-label="Lives, gold and wave">
-      <div class="score" id="lives-box"><small>Lives</small><b id="lives">20</b></div>
-      <div class="score" id="gold-box"><small>Gold</small><b id="gold">180</b></div>
-      <div class="score"><small>Wave</small><b id="wave">0/20</b></div>
-    </div>
-  </header>
-  <main class="bp" id="bp">
-    <div class="board-wrap no-zoom" id="wrap">
-      <canvas id="board" tabindex="0" role="img" aria-label="The map. Bugs walk the pencil path to your store. Tap an empty square to build."></canvas>
-      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
-        <h2 id="pn-title">Bug Path</h2>
-        <p id="pn-text">Bugs walk the pencil path to your store. Build towers beside it. Hold every wave.</p>
-        <div class="maps" id="maps" role="group" aria-label="Worlds and stages"></div>
-        <div class="pn-row">
-          <button id="go" class="btn primary" type="button" hidden>Resume</button>
-          <button id="again" class="btn" type="button" hidden>Maps</button>
-          <button id="libp" class="btn" type="button" hidden>Library</button>
-        </div>
+  <!-- v1.103.0 Home (design bug-path-2/home): its own page. The stage page (header.bar, main.bp) is hidden here. -->
+  <section id="home" class="home" aria-labelledby="home-h" hidden>
+    <div class="htop">
+      <div class="hr1">
+        <a class="btn exit hexit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg><span>Exit</span></a>
+        <button id="home-back" class="btn hback" type="button" hidden aria-label="Back to Home">&lsaquo; Home</button>
+        <h1 id="home-h">Bug Path</h1>
+        <button id="helpb" class="btn helpb" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
       </div>
-      <p id="toast" class="toast bp-toast" role="status"></p>
+      <div class="hr2" id="hr2">
+        <button class="btn primary treeb" id="treeb" type="button">Tower tree<small><b id="crumbs-n">0</b> crumbs</small></button>
+        <button class="btn libb" id="libb" type="button">Library<small>towers, bugs</small></button>
+      </div>
     </div>
-    <div class="ctl" id="ctl">
-      <button id="start" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="start-l">Start wave 1</span></button>
-      <div class="wchips" id="wchips" role="group" aria-label="Next wave" hidden></div>
-      <button id="speed" class="btn speed" type="button" aria-pressed="false" aria-label="Double speed" title="Double speed (2)">2x</button>
-    </div>
-    <section class="sheet" id="sheet" aria-label="Build and upgrade" aria-live="polite"></section>
-    <p class="next" id="next"></p>
-    <details class="howto" id="howto">
+    <div class="hbody" id="home-body"></div>
+    <p id="home-toast" class="htoast" role="status"></p>
+  </section>
+  <!-- How to play + keys: the ? on Home and in the pause menu (v1.103.0). -->
+  <div id="help" class="hsheet" role="dialog" aria-modal="true" aria-labelledby="help-h" hidden>
+    <div class="hsheet-in">
+      <div class="hsheet-bar"><h2 id="help-h">How to play</h2><button id="help-close" class="btn" type="button">Close</button></div>
+    <details class="howto" id="howto" open>
       <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
       <div class="howto-body">
         <p>Bugs walk the pencil path to your store. Each one that gets in bites off lives. You have 20. Hold every wave to win the stage.</p>
@@ -76,6 +65,47 @@
       </div>
     </details>
     <p class="hint">Keys: Space starts a wave, 2 doubles speed, P or Esc pauses. Arrows and Enter pick a square.</p>
+    </div>
+  </div>
+  <!-- Leave the saved run? (v1.103.0) -->
+  <div id="leave" class="hsheet ask" role="alertdialog" aria-modal="true" aria-labelledby="leave-h" aria-describedby="leave-t" hidden>
+    <div class="hsheet-in"><h2 id="leave-h">Leave?</h2><p id="leave-t"></p>
+      <div class="pn-row"><button id="leave-go" class="btn primary" type="button">Leave</button><button id="leave-keep" class="btn" type="button">Keep</button></div></div>
+  </div>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Bug Path</h1>
+    <button id="pause" class="btn pause-btn end" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div class="hud" role="group" aria-label="Lives, gold and wave">
+      <div class="score" id="lives-box"><small>Lives</small><b id="lives">20</b></div>
+      <div class="score" id="gold-box"><small>Gold</small><b id="gold">180</b></div>
+      <div class="score"><small>Wave</small><b id="wave">0/20</b></div>
+    </div>
+  </header>
+  <main class="bp" id="bp">
+    <div class="board-wrap no-zoom" id="wrap">
+      <canvas id="board" tabindex="0" role="img" aria-label="The map. Bugs walk the pencil path to your store. Tap an empty square to build."></canvas>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
+        <h2 id="pn-title">Bug Path</h2>
+        <p id="pn-text">Bugs walk the pencil path to your store. Build towers beside it. Hold every wave.</p>
+        <div class="maps" id="maps" role="group" aria-label="Worlds and stages"></div>
+        <div class="pn-row">
+          <button id="go" class="btn primary" type="button" hidden>Resume</button>
+          <button id="again" class="btn" type="button" hidden>Maps</button>
+          <button id="libp" class="btn" type="button" hidden>Library</button>
+          <button id="helpp" class="btn" type="button" hidden>How to play</button>
+        </div>
+      </div>
+      <p id="toast" class="toast bp-toast" role="status"></p>
+    </div>
+    <div class="ctl" id="ctl">
+      <button id="start" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="start-l">Start wave 1</span></button>
+      <div class="wchips" id="wchips" role="group" aria-label="Next wave" hidden></div>
+      <button id="speed" class="btn speed" type="button" aria-pressed="false" aria-label="Double speed" title="Double speed (2)">2x</button>
+    </div>
+    <section class="sheet" id="sheet" aria-label="Build and upgrade" aria-live="polite"></section>
+    <p class="next" id="next"></p>
+
   </main>
   <p id="live" class="sr-only" aria-live="polite"></p>
   <script src="../../js/stats.js"></script>
@@ -90,6 +120,7 @@
   <script src="ui/fx.js"></script>
   <script src="ui/board.js"></script>
   <script src="ui/screens.js"></script>
+  <script src="ui/home.js"></script>
   <script src="ui/main.js"></script>
   <script src="ui/library.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

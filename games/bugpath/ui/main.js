@@ -177,7 +177,7 @@
     if (UI.mode === 'paused' || (UI.mode === 'pick' && hasRun())) { UI.last = 0; setMode('play'); }
     else if (UI.mode === 'over') begin(UI.s.won && nextStage(UI.s.map) ? nextStage(UI.s.map) : UI.s.map);
   });
-  // Worlds shows the list; the run you were in stays until you pick a stage.
+  // Home shows the worlds; the run you were in stays (the Continue card) until you pick a stage.
   againBtn.addEventListener('click', function () { setMode('pick'); });
   $('libp').addEventListener('click', function () { if (window.BugPathLib) BugPathLib.open({}); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pause(); });
@@ -189,8 +189,9 @@
   readColors();
   UI.save = readSaved();
   if (UI.migrated) write();
-  if (UI.save.run) { UI.s = BP.restore(UI.save.run); setMode('paused', { noFocus: true }); }
-  else { UI.s = BP.newGame(1); setMode('pick', { noFocus: true }); }
+  // v1.103.0: a saved run opens on Home with its Continue card on top (Q1), not in the paused stage.
+  UI.s = UI.save.run ? BP.restore(UI.save.run) : BP.newGame(1);
+  setMode('pick', { noFocus: true });
   fit();
   requestAnimationFrame(frame);
   // For tests: the state, the save and a few actions.

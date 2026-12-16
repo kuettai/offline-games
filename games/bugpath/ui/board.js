@@ -27,7 +27,7 @@
     cv.style.width = (w + 4) + 'px'; cv.style.height = (h + 4) + 'px';   // border-box: 2 px frame each side
     wrap.style.width = (w + 4) + 'px'; wrap.style.height = (h + 4) + 'px';
     UI.ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0);
-    ['ctl', 'sheet', 'next', 'howto'].forEach(function (id) { if (!UI.compact) $(id).style.width = (w + 4) + 'px'; else $(id).style.width = ''; });
+    ['ctl', 'sheet', 'next'].forEach(function (id) { if (!UI.compact) $(id).style.width = (w + 4) + 'px'; else $(id).style.width = ''; });
     draw();
   }
   function readColors() {

@@ -70,7 +70,7 @@ function startServer() {
     check(loads === 1 && JSON.stringify(names) === JSON.stringify(['offline-games-' + newVer]), `one reload, only the new cache left (${names})`);
     const cached = await page.evaluate(async (v) => {
       const c = await caches.open('offline-games-' + v);
-      const want = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/main.js', 'ui/library.js'];
+      const want = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
       const got = await Promise.all(want.map((f) => c.match(new URL('games/bugpath/' + f, location.href).href)));
       return want.filter((f, i) => !got[i]);
     }, newVer);
@@ -83,8 +83,8 @@ function startServer() {
     await page.waitForSelector('#board', { state: 'attached', timeout: 8000 }).catch(() => {});
     const off = await page.evaluate(() => ({ ui: !!(window.BugPath && BugPath.ui && window.BugPathUI && window.BugPathLib), mode: BugPath.ui && BugPath.ui.mode, towers: BugPath.ui && BugPath.ui.s && BugPath.ui.s.towers.length, scripts: [...document.scripts].map((s) => s.getAttribute('src')).filter(Boolean).join(' ') }));
     check(off.ui && /ui\/main\.js/.test(off.scripts) && !/bugpath-ui\.js/.test(off.scripts), 'offline after the update: the split game loads from the cache');
-    check(off.mode === 'paused' && off.towers === 2, `offline: the saved run comes back (${off.mode}, ${off.towers} towers)`);
-    await page.click('#go');
+    check((off.mode === 'pick' || off.mode === 'paused') && off.towers === 2, `offline: the saved run comes back (${off.mode}, ${off.towers} towers)`);
+    await page.click((await page.isVisible('#cont-go')) ? '#cont-go' : '#go');   // v1.103.0: Home's Continue card
     await page.click('#start');
     await page.waitForTimeout(500);
     check(await page.evaluate(() => BugPath.ui.s.running && BugPath.ui.s.time > 0), 'offline: the wave runs');

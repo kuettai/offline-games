@@ -18,6 +18,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
 | `ui/fx.js` | Effects and animations. |
 | `ui/board.js` | Layout, tower icons, world backgrounds, the dark layer, bugs, `draw()`. |
+| `ui/home.js` | Home (v1.103.0): its own page, the Continue card, the world cards and art strips, the lock tap, the ? sheet, 'Leave?'. |
 | `ui/screens.js` | The sheet (build, quarters, upgrade, fork pick), HUD, toast, world select, tree, loadout, `setMode`, next-wave chips. |
 | `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
 | `ui/library.js` | The Library. |
@@ -69,6 +70,18 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | Pins only | 0 | 0 | 0 |
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
+
+## Home (v1.103.0)
+
+Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.html`). UI only: the rules, waves, save and bot sims are unchanged.
+
+- **Its own page** (`section#home`, `ui/home.js`): `body.on-home` hides the stage page (`header.bar`, `main.bp`: HUD, Pause, board, Start, 2x, chips, sheet). Top bar (sticky): Exit · Bug Path · **?**, then **Tower tree · N crumbs** and **Library**. The Tower tree and the loadout are pages of the same shell (the board's panel moved in) with **‹ Home** in place of Exit.
+- **Continue card** first when a run is saved: '<World> <n> · <stage>', 'Wave N of W · lives · gold', **Continue**. The app opens here with a saved run (user Q1), not in the paused stage.
+- **Ask before leaving** (Q2): a stage tap with a run saved asks 'Leave Margin? Wave 6 counts as a loss.' with **Leave** / **Keep** (Keep focused; Esc = Keep). Leave ends the run as before (best, Stats loss, Crumbs).
+- **Where it opens** (Q3): the newest open world under the bar; with a saved run, the top (the Continue card).
+- **World cards**: 6 (the Garage and the Roof are 'Coming soon', UI only, not in `BP.WORLDS`). Open: a 56 px art strip (painted once a card), number, name, about, ★ n/15 + bar, 5 stage buttons (won / next / locked), a 'Next:' line ('All 5 won. Replay for stars: ...', 'All 15 stars.'), tags. Locked: dashed, 40 px grey strip, lock badge, '10 Desk stars to open' + n/10 bar.
+- **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
+- **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
 
 ## The Lamp is support (v1.102.3)
 

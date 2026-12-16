@@ -400,7 +400,7 @@
     e.stopPropagation();                  // the game's keys (P, Esc, Space, 2) stay off while the Library is open
     if (e.key === 'Escape') { e.preventDefault(); goBack(); }
   }
-  function setInert(on) { ['header.bar', '#bp'].forEach(function (q) { var n = document.querySelector(q); if (n) n.inert = on; }); }
+  function setInert(on) { ['header.bar', '#bp', '#home'].forEach(function (q) { var n = document.querySelector(q); if (n) n.inert = on; }); }
   function openLib(o) {
     o = o || {};
     if (!el) build();
