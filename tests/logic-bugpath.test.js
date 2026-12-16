@@ -22,7 +22,7 @@ function withBug(kind, d) {
 function stepN(s, n) { for (let i = 0; i < n; i++) BP.step(s, 0.05); }
 
 test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, paths inside the board', () => {
-  assert.deepEqual(BP.MAP_IDS, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.deepEqual(BP.MAP_IDS, Array.from({ length: 20 }, (_, i) => i + 1));
   for (const m of [1, 2, 3]) {
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(M.waves.length, 20, m + ': 20 waves');
@@ -35,10 +35,10 @@ test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, pat
   assert.equal(BP.newGame(3).paths.length, 2, 'Two Gates has two paths');
   assert.notDeepEqual(BP.MAPS[2].waves, BP.MAPS[1].waves, 'map 2 has its own waves');
   assert.notDeepEqual(BP.MAPS[3].waves, BP.MAPS[1].waves, 'map 3 has its own waves');
-  assert.equal(Object.keys(BP.TOWERS).length, 8, '5 + the Sprinkler (v1.98.0) + Tack and Pepper Shaker (v1.99.0)');
+  assert.equal(Object.keys(BP.TOWERS).length, 10, '5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0)');
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups.length, 2, k + ': 2 upgrades');
-  assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 6, '4 + the Mole Cricket + the Roach King');
-  assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 13, '9 + Hopper, Leafcutter + Silverfish, Weevil');
+  assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 7, '4 + Mole Cricket, Roach King, Spider Mother');
+  assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 15, '9 + Hopper, Leafcutter, Silverfish, Weevil, Spider, Wasp');
   assert.deepEqual(BP.newKinds(1, 4), ['beetle']);
 });
 
@@ -163,7 +163,7 @@ test('bugpath: save and load (between waves), readSave mends, maps open in order
   assert.equal(BP.readSave({ best: {}, run: { map: 2, wave: 3, lives: 20, gold: 50, towers: [] } }).run, null, 'a run on a locked map is dropped');
   // unlocks and best
   const sv = BP.blankSave();
-  assert.deepEqual(BP.MAP_IDS.map((m) => BP.unlocked(sv, m)), [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false]);
+  assert.deepEqual(BP.MAP_IDS.map((m) => BP.unlocked(sv, m)), [true].concat(Array(19).fill(false)));
   const g = BP.newGame(1); g.wave = 12; g.over = true;
   BP.noteBest(sv, g);
   assert.deepEqual(sv.best[1], { won: false, wave: 11, lives: 0 });
@@ -230,7 +230,7 @@ test('bugpath v1.97.0: stars from best; worlds lock (Garden, Kitchen, Attic have
   for (const m of [4, 5]) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
   assert.equal(BP.worldStars(sv, BP.WORLDS[0]), 12);
   assert.equal(BP.worldOpen(sv, 2), true, 'the Garden opens with 10+ stars from the Desk (12 here)');
-  assert.equal(BP.worldOpen(sv, 3), false, 'the Kitchen waits for 10 Garden stars'); assert.equal(BP.worldOpen(sv, 4), false, 'the Attic: no stages yet');
+  assert.equal(BP.worldOpen(sv, 3), false, 'the Kitchen waits for 10 Garden stars'); assert.equal(BP.worldOpen(sv, 4), false, 'the Attic waits for 10 Kitchen stars');
   sv.best[5].lives = 1; sv.best[4].lives = 1; sv.best[3] = { won: false, wave: 3, lives: 0 };
   assert.equal(BP.worldStars(sv, BP.WORLDS[0]), 3 + 2 + 0 + 1 + 1);
   assert.equal(BP.worldOpen(sv, 2), false, '7 stars: the Garden stays locked');
@@ -307,7 +307,9 @@ test('bugpath v1.97.0: loadout: a stage takes 6 towers; build refuses one left a
   const g = BP.blankSave(); [1, 2, 3, 4, 5].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
   assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 'the Garden open: + the Sprinkler (6: still no pick screen)');
   [6, 7, 8, 9, 10].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER, 'the Kitchen open: 8 towers, so a stage takes 6 (the pick screen shows)');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 8), 'the Kitchen open: 8 towers, so a stage takes 6 (the pick screen shows)');
+  [11, 12, 13, 14, 15].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
+  assert.deepEqual(BP.owned(g), BP.ORDER, 'the Attic open: 10 towers');
   assert.equal(BP.kitOf(BP.owned(g), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']).join(), 'pin,ink,glue,lamp,tack,pepper');
   const s = BP.newGame(1, { kit: ['ink', 'glue', 'lamp', 'stamp'] });
   assert.equal(BP.build(s, 'pin', 2, 2), null, 'the Pin stayed home');
@@ -477,4 +479,88 @@ test('bugpath v1.99.0: the Kitchen bot: empty tree low, full tree high (the full
   assert.ok(e <= 1, 'Stove, empty tree: ' + e + ' of 10');
   const f = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 13, 'full').won).filter(Boolean).length;
   assert.ok(f >= 7, 'Stove, full tree: ' + f + ' of 10');
+});
+
+// ---- v1.100.0 World 4 The Attic
+function atticGame(map) { const s = BP.newGame(map || 16, { kit: ['pin', 'ink', 'lamp', 'stamp', 'mirror', 'trap'] }); s.gold = 99999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s; }
+function put(s, t, d, path) { const B = BP.BUGS[t], b = { id: s.nextId++, t, hp: B.hp, max: B.hp, d, path: path || 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; b.pos = BP.posAt(s.paths[b.path], d); s.bugs.push(b); return b; }
+test('bugpath v1.100.0: the Attic: 5 dark stages, 12 waves (20 on the boss map), x1.75 Crumbs, opens with 10 Kitchen stars', () => {
+  const W = BP.WORLDS[3];
+  assert.deepEqual(W.stages, [16, 17, 18, 19, 20]); assert.equal(W.mult, 1.75);
+  for (const m of W.stages) { const s = BP.newGame(m); assert.ok(s.dark, BP.MAPS[m].name + ' is dark'); assert.equal(s.cols, 9); assert.equal(BP.MAPS[m].waves.length, m === 20 ? 20 : 12); }
+  assert.ok(BP.MAPS[20].waves[19].some((g) => g[0] === 'smother'));
+  assert.equal(BP.crumbsOf(Object.assign(BP.newGame(16), { wave: 12, over: true, won: true, lives: 20 })), Math.round(22 * 1.75));
+  const sv = BP.blankSave();
+  for (let m = 1; m <= 15; m++) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: m >= 11 ? 1 : 20 };
+  assert.equal(BP.worldStars(sv, BP.WORLDS[2]), 5); assert.equal(BP.worldOpen(sv, 4), false, '5 Kitchen stars: locked');
+  [11, 12, 13, 14, 15].forEach((m) => { sv.best[m].lives = 10; });
+  assert.equal(BP.worldOpen(sv, 4), true, '10 Kitchen stars: open'); assert.equal(BP.unlocked(sv, 16), true);
+  assert.equal(BP.newGame(1).dark, false, 'the Desk is lit');
+});
+test('bugpath v1.100.0: the dark: outside Lamp light -30% range and no sight of hidden bugs; inside, full', () => {
+  const s = atticGame(16);
+  const p = BP.build(s, 'pin', 0, 2);
+  assert.equal(BP.runStats(s, p).range, Math.round(BP.TOWERS.pin.range * 0.7 * 100) / 100, 'dark: -30%');
+  const lamp = BP.build(s, 'lamp', 0, 3);
+  assert.equal(BP.runStats(s, p).range, BP.TOWERS.pin.range, 'in the light: full');
+  assert.equal(BP.runStats(s, lamp).range, BP.TOWERS.lamp.range, 'a Lamp is never in the dark');
+  const sp = BP.build(s, 'pin', 8, 12); BP.upgrade(s, sp); BP.upgrade(s, sp);
+  assert.equal(BP.runStats(s, sp).see, 0, 'Sharp Eye in the dark: no sight of hidden bugs');
+  const d = BP.newGame(1); const dp = BP.build(d, 'pin', 2, 2); assert.equal(BP.runStats(d, dp).range, BP.TOWERS.pin.range, 'the Desk: no dark');
+});
+test('bugpath v1.100.0: the Mirror bounces a Lamp spark on at full power; the Snap Trap snaps for 30 on the road, then resets 4 s', () => {
+  const s = atticGame(16);
+  const lamp = BP.build(s, 'lamp', 2, 3);
+  const a = put(s, 'ant', 7); a.hp = a.max = 50; a.stunT = 9;      // on the road at (3.5, 4.5), in the Lamp's range
+  const m = BP.build(s, 'mirror', 3, 5);
+  assert.ok(m, 'a Mirror beside the road');
+  const far = put(s, 'beetle', 8.5); far.hp = far.max = 50; far.stunT = 9;   // (5, 4.5): out of the Lamp's reach and chain
+  const mp = BP.towerPos(m);
+  s.towers.forEach((t) => { t.cd = t === lamp ? 0 : 99; });
+  BP.step(s, 0.05);
+  const fx = s.fx.find((f) => f.k === 'spark');
+  assert.ok(s.fx.some((f) => f.k === 'mirror'), 'the spark reached the Mirror');
+  assert.ok(far.hp < 50, 'the bounced spark hit a bug the Lamp could not reach');
+  assert.equal(50 - far.hp, BP.TOWERS.lamp.dmg, 'at full power');
+  assert.ok(fx.pts.some((q) => q[0] === mp[0] && q[1] === mp[1]), 'the spark line goes through the Mirror');
+  // Snap Trap
+  const t = atticGame(16);
+  assert.equal(BP.build(t, 'trap', 0, 0), null, 'not off the road');
+  assert.equal(BP.build(t, 'pin', 1, 2), null, 'other towers: not on the road');
+  const trap = BP.build(t, 'trap', 1, 2);
+  assert.ok(trap, 'on a road square'); assert.equal(BP.build(t, 'trap', 1, 2), null, 'one a square');
+  const b = put(t, 'beetle', 3.0); b.hp = b.max = 100; b.pos = BP.towerPos(trap);
+  BP.step(t, 0.05);
+  assert.ok(Math.abs(b.hp - 70) < 1e-9, 'snaps for 30'); assert.equal(trap.cd, 4, 'then 4 s to reset');
+  b.pos = BP.towerPos(trap); BP.step(t, 0.05); assert.ok(Math.abs(b.hp - 70) < 1e-9, 'resetting: no snap');
+  const k = BP.newGame(11, { kit: ['pin', 'ink', 'lamp', 'stamp', 'mirror', 'trap'] }); k.gold = 999;
+  const [lq] = Object.keys(k.laneQ), [lc, lr] = lq.split(',').map(Number);
+  assert.equal(BP.build(k, 'trap', lc, lr), null, 'no Snap Trap on a short cut (split) square');
+  const snap = BP.snap(t), back = BP.restore(JSON.parse(JSON.stringify(snap)));
+  assert.ok(back.towers.some((x) => x.k === 'trap' && x.c === 1 && x.r === 2), 'a trap on the road saves and loads');
+});
+test('bugpath v1.100.0: a Spider webs the nearest tower: it stops for 3 s; the Spider Mother webs 2; Wasps fly and bite 2', () => {
+  const s = atticGame(16);
+  const p = BP.build(s, 'pin', 0, 2), q = BP.build(s, 'stamp', 2, 2), l = BP.build(s, 'lamp', 2, 3);
+  const sp = put(s, 'spider', 2.5); sp.webT = 0.01; sp.hp = 999;
+  BP.step(s, 0.05);
+  const webbed = s.towers.filter((t) => t.webT > 0);
+  assert.equal(webbed.length, 1, 'one tower webbed');
+  const w = webbed[0], d = BP.towerPos(w), others = s.towers.filter((t) => t !== w);
+  assert.ok(others.every((t) => BP.dist(sp.pos, BP.towerPos(t)) >= BP.dist(sp.pos, d) - 1e-9), 'the nearest');
+  const cd0 = w.cd; for (let i = 0; i < 20; i++) BP.step(s, 0.05);
+  assert.equal(w.cd, cd0, 'a webbed tower does nothing');
+  for (let i = 0; i < 45; i++) BP.step(s, 0.05);
+  assert.ok(!(w.webT > 0), 'free after 3 s');
+  const m = atticGame(16); [[0, 2], [2, 2], [2, 3], [0, 5]].forEach((c) => BP.build(m, 'pin', c[0], c[1]) || BP.build(m, 'lamp', c[0], c[1]));
+  const mo = put(m, 'smother', 3); mo.webT = 0.01; BP.step(m, 0.05);
+  assert.equal(m.towers.filter((t) => t.webT > 0).length, 2, 'the Spider Mother webs 2');
+  assert.ok(BP.BUGS.wasp.fly && BP.BUGS.wasp.bite === 2 && BP.BUGS.wasp.sp > 1.5);
+  assert.equal(BP.TREE.mirror.rows.length, 3); assert.equal(BP.TREE.trap.rows.length, 3); assert.equal(BP.TOWER_WORLD.mirror, 4);
+});
+test('bugpath v1.100.0: the Attic bot: empty tree 0-3%, full tree high (the full table is tools/bugpath-sim.js)', () => {
+  const e = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 16).won).filter(Boolean).length;
+  assert.ok(e <= 1, 'Trunk Room, empty tree: ' + e + ' of 10');
+  const f = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 16, 'full').won).filter(Boolean).length;
+  assert.ok(f >= 5, 'Trunk Room, full tree: ' + f + ' of 10');
 });

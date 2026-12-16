@@ -182,7 +182,9 @@ header.bar .hud { grid-column: 1 / -1; }
   .ctl .speed { flex: 0 0 46px; min-width: 46px; padding: 0; }
   .ctl #start { padding-left: 10px; padding-right: 10px; }
   .wchips { gap: 2px; }
-  .wc { min-width: 28px; padding: 0 3px; }
+  .wc { min-width: 26px; padding: 0 2px; }
+  .wc svg { width: 14px; height: 14px; }
   .wc-count svg { display: none; }
+  .ctl #start { padding-left: 8px; padding-right: 8px; gap: 4px; }
   .wc svg { width: 15px; height: 15px; }
 }

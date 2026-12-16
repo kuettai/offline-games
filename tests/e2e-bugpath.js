@@ -274,8 +274,8 @@ async function pickPort() {
       check((await p7.textContent('.world')).includes('6/15'), 'The Desk shows 6/15 stars');
       check(await p7.isEnabled('.mapb[data-map="4"]') && await p7.isDisabled('.mapb[data-map="5"]'), 'stage 4 Margin open (map 3 won), stage 5 locked');
       const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked')].map((w) => w.textContent));
-      check(lock.length === 3 && lock[0].includes('Locked') && lock[1].includes('Locked') && lock[2].includes('Coming soon') && lock.every((t) => t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
-        'world lock (6 stars): Garden and Kitchen Locked, Attic Coming soon, 10 stars to open, no stages');
+      check(lock.length === 3 && lock.every((x) => x.includes('Locked')) && lock.every((t) => t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
+        'world lock (6 stars): Garden, Kitchen and Attic Locked, 10 stars to open, no stages');
       // a lost run pays Crumbs
       await p7.click('.mapb[data-map="1"]');
       await p7.evaluate(() => { const U = BugPath.ui, s = U.s; s.wave = 6; s.lives = 1; U.start(); for (let i = 0; i < 4000 && !s.over; i++) U.step(1); });
@@ -318,6 +318,8 @@ async function pickPort() {
           if (plain.some((k) => BP.BUGS[k].heal)) ids.push('heal');
           if (plain.some((k) => BP.BUGS[k].hop)) ids.push('hop');
           if (plain.some((k) => BP.BUGS[k].leaf)) ids.push('leaf');
+          if (plain.some((k) => BP.BUGS[k].web)) ids.push('web');
+          if (BP.MAPS[m].dark) ids.push('dark');
           if (BP.MAPS[m].lanes && ks.some((k) => BP.BUGS[k].small)) ids.push('lane');
           if (plain.some((k) => BP.BUGS[k].dig)) ids.push('dig');
           if (plain.some((k) => BP.BUGS[k].sp >= 1.5)) ids.push('fast');
@@ -334,7 +336,7 @@ async function pickPort() {
         }
         return bad;
       });
-      check(chipOk.length === 0, 'next-wave chips match the wave list on all 15 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
+      check(chipOk.length === 0, 'next-wave chips match the wave list on all 20 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
       const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const b = document.querySelector('#wchips .wc-boss'); return b && b.getAttribute('aria-label'); });
       check(!!boss && boss.includes('Queen Ant') && boss.includes('6 Ants') && boss.includes('half the glue'), 'wave 5: a boss chip with the Queen Ant and its trick (' + boss + ')');
       await p7.click('#wchips .wc-boss');
@@ -346,8 +348,7 @@ async function pickPort() {
       // loadout: with 7 towers you pick 6 before a stage (2 test towers added on the page only)
       await p7.evaluate(() => {
         const BP = BugPath;
-        BP.TOWERS.mirror = Object.assign({}, BP.TOWERS.pin, { name: 'Mirror' });   // a page-only 7th tower
-        BP.ORDER.push('mirror'); BP.TOWER_WORLD.tack = 1; BP.TOWER_WORLD.mirror = 1;
+        BP.TOWER_WORLD.tack = 1; BP.TOWER_WORLD.mirror = 1;   // 7 towers owned on the Desk (page only)
         BugPath.ui.setMode('pick');
       });
       await p7.click('.mapb[data-map="1"]');
@@ -512,6 +513,82 @@ async function pickPort() {
       }
       await pk.screenshot({ path: path.join(OUT, `kitchen-${W}.png`) });
       await ck.close();
+    }
+
+    // ---- v1.100.0 World 4 The Attic: unlock, dark range, Mirror bounce, Snap Trap, webs, road contrast ----
+    for (const W of [390, 320]) {
+      const { context: ca, page: pa } = await newPage(W);
+      await pa.addInitScript(() => {
+        if (sessionStorage.getItem('seededA')) return;
+        sessionStorage.setItem('seededA', '1');
+        const best = {};
+        for (let m = 1; m <= 15; m++) best[m] = { won: true, wave: [4, 6, 7, 8, 9, 11, 12, 13, 14].includes(m) ? 12 : 20, lives: m >= 11 ? 9 : 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null }));
+      });
+      await pa.goto(GAME);
+      await pa.waitForSelector('.world', { state: 'attached' });
+      check(await pa.evaluate(() => document.querySelectorAll('.world')[3].classList.contains('locked')), `${W}: 5 Kitchen stars: the Attic is locked`);
+      await pa.evaluate(() => { [11, 12, 13, 14, 15].forEach((m) => { BugPath.ui.save.best[m].lives = 10; }); BugPath.ui.setMode('pick', { noFocus: true }); });
+      check(await pa.isEnabled('.mapb[data-map="16"]') && await pa.isDisabled('.mapb[data-map="17"]'), `${W}: 10 Kitchen stars: the Attic opens (Trunk Room)`);
+      await pa.click('.mapb[data-map="16"]');
+      await pa.click('.kitb[data-k="sprinkler"]'); await pa.click('.kitb[data-k="glue"]');
+      await pa.click('.kitb[data-k="mirror"]'); await pa.click('.kitb[data-k="trap"]');
+      await pa.click('#go');
+      check(await pa.evaluate(() => BugPath.ui.mode === 'play' && BugPath.ui.s.kit.includes('mirror') && BugPath.ui.s.kit.includes('trap')), `${W}: the loadout takes the Mirror and the Snap Trap`);
+      // road contrast in the dark: the road edge against the planks next to it, the worst sampled square
+      const con = await pa.evaluate(() => {
+        BugPath.ui.draw();
+        const s = BugPath.ui.s, t = BugPath.ui.tile, g = document.getElementById('board').getContext('2d'), d = 2;
+        const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        // as the maps mock measures it: each ground square next to the road, the stronger of edge or road fill against it
+        const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        const at = (x, y) => lum(Array.from(g.getImageData(Math.round(x * t * d), Math.round(y * t * d), 1, 1).data));
+        const edge = lum([0x2e, 0x22, 0x16]), roads = [];
+        Object.keys(s.pathTiles).forEach((k) => { const [c, r] = k.split(',').map(Number); roads.push(at(c + 0.3, r + 0.3)); });
+        const road = roads.sort((a, b) => a - b)[Math.floor(roads.length / 2)]; let worst = 99;
+        for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) {
+          const k = c + ',' + r; if (s.pathTiles[k] || s.split[k]) continue;
+          if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some((q) => s.pathTiles[(c + q[0]) + ',' + (r + q[1])])) continue;
+          const L = at(c + 0.5, r + 0.85), rt = Math.max(ratio(edge, L), ratio(road, L)); if (rt < worst) worst = rt;
+        }
+        return { worst: +worst.toFixed(2), roadVsEdge: +ratio(road, edge).toFixed(2) };
+      });
+      check(con.worst >= 3 && con.roadVsEdge >= 3, `${W}: Attic road reads in the dark: border vs ground worst ${con.worst}:1, road vs edge ${con.roadVsEdge}:1 (>= 3)`);
+      if (W === 390) {
+        const dark = await pa.evaluate(() => {
+          const BP = BugPath, s = BugPath.ui.s; s.gold = 9999;
+          const p = BP.build(s, 'pin', 0, 2), r0 = BP.runStats(s, p).range, n0 = BugPath.ui.fx.darkDraws;
+          BugPath.ui.draw(); const n1 = BugPath.ui.fx.darkDraws;
+          const l = BP.build(s, 'lamp', 0, 3); BugPath.ui.draw(); BugPath.ui.draw();
+          return { r0, r1: BP.runStats(s, p).range, n: [n0, n1, BugPath.ui.fx.darkDraws] };
+        });
+        check(dark.r0 === 1.54 && dark.r1 === 2.2, `dark: a Pin outside Lamp light ${dark.r0} range, inside ${dark.r1}`);
+        check(dark.n[2] === dark.n[1] + 1, `the dark layer is painted again only when a Lamp changes (${dark.n.join(' -> ')})`);
+        const mech = await pa.evaluate(() => {
+          const BP = BugPath, s = BugPath.ui.s; s.towers.length = 0; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+          const put = (t, d) => { const B = BP.BUGS[t], b = { id: s.nextId++, t, hp: 50, max: 50, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 9, brT: 0 }; b.pos = BP.posAt(s.paths[0], d); s.bugs.push(b); return b; };
+          const lamp = BP.build(s, 'lamp', 2, 3), m = BP.build(s, 'mirror', 3, 5), a = put('ant', 7), far = put('beetle', 8.5);
+          s.towers.forEach((t) => { t.cd = t === lamp ? 0 : 99; }); BP.step(s, 0.05);
+          const bounce = { far: 50 - far.hp, near: 50 - a.hp };
+          s.bugs.length = 0;
+          const trap = BP.build(s, 'trap', 1, 2), v = put('beetle', 3); v.pos = BP.towerPos(trap); BP.step(s, 0.05);
+          const snap1 = 50 - v.hp, cd = trap.cd; v.pos = BP.towerPos(trap); BP.step(s, 0.05);
+          s.bugs.length = 0; let resetT = 1; while (trap.cd > 0 && resetT < 200) { BP.step(s, 0.05); resetT++; }
+          s.bugs.length = 0; trap.cd = 0;
+          const sp = put('spider', 2.5); sp.webT = 0.01; sp.hp = 999; BP.step(s, 0.05);
+          const webbed = s.towers.filter((t) => t.webT > 0).map((t) => t.k);
+          let frames = 0; while (s.towers.some((t) => t.webT > 0) && frames < 200) { sp.webT = 99; BP.step(s, 0.05); frames++; }
+          return { bounce, snap1, cd, snapAfter: 50 - v.hp, reset: +(resetT * 0.05).toFixed(2), webbed, webS: +(frames * 0.05 + 0.05).toFixed(2), road: !!BP.build(s, 'trap', 0, 0) };
+        });
+        check(mech.bounce.near === 1 && mech.bounce.far === 1, `Mirror: the Lamp spark bounces on at full power (near ${mech.bounce.near}, far ${mech.bounce.far})`);
+        check(mech.snap1 === 30 && mech.cd === 4 && mech.reset >= 3.9 && mech.reset <= 4.05 && !mech.road, `Snap Trap: on the road, snaps for 30, resets in ${mech.reset} s, not off the road`);
+        check(mech.webbed.length === 1 && mech.webS >= 2.95 && mech.webS <= 3.1, `web: the nearest tower (${mech.webbed.join()}) stops for ${mech.webS} s`);
+        await pa.evaluate(() => { BugPath.ui.draw(); });
+        const ac = await pa.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.wave = 0; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
+        check(ac.some((t) => t.startsWith('web:') && t.includes('stops for 3 s')) && ac.some((t) => t.startsWith('dark:') && t.includes('30% less range')), 'Trunk Room wave 1: web and dark chips with tips');
+      }
+      await pa.screenshot({ path: path.join(OUT, `attic-${W}.png`) });
+      await ca.close();
     }
 
     // ---- the toast sits on the board: it never covers the tip line, the sheet or Start (390 and 320) ----

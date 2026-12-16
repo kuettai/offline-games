@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.99.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.100.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.100.0', date: '2026-12-16', items: [
+      'Bug Path: World 4, The Attic, opens with 10 stars from the Kitchen. It is dark: a tower outside a Lamp\u2019s warm light has 30% less range and can\u2019t see hidden bugs.',
+      'New tower: the Mirror. It is small and fits a quarter. A Lamp spark that reaches it jumps on at full power.',
+      'New tower: the Snap Trap. Build it on the road: it snaps the first bug for 30, then takes 4 s to reset.',
+      'New bugs: Spiders web the nearest tower (it stops for 3 s), and Wasps fly fast and bite 2 lives. The boss, the Spider Mother, webs 2 towers at once.',
+      'The Mirror and the Snap Trap have their own tower tree rows.'
+    ] },
     { version: 'v1.99.0', date: '2026-12-16', items: [
       'Bug Path: World 3, The Kitchen, opens with 10 stars from the Garden. 5 stages on the kitchen floor.',
       'Split tiles: tap one to see its 4 quarters. Small towers (Pin, Tack) sit on a free quarter. A short cut runs through some quarters: small bugs take it, big bugs keep to the road.',

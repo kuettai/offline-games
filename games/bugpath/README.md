@@ -47,6 +47,28 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## World 4 The Attic (v1.100.0)
+
+Design: `offline-apps-design/bug-path-2/README.md` section 2, the Attic look in `maps/`.
+
+- Opens with 10 stars from the Kitchen. Stages 16-20: Trunk Room, Rafters (a short cut), Old Rug, Chimney, Spider Loft (boss map, a short cut, the Spider Mother last). 9 x 13, quarters on Rafters, Chimney and Spider Loft. Stages 1-4 12 waves, Spider Loft 20. Health x1.75 times `AH` [0.6, 0.57, 0.6, 0.6, 0.46] (at x1.75 alone even the full tree won 0%: the dark, webs and Wasps add a lot); Crumbs x1.75.
+- **The dark** (`MAPS[m].dark`, `runStats`): a tower outside every Lamp's range (`litAt`; with Lit Glass also 1.0 round a Mirror) has 30% less range (`DARK_CUT`) and no sight of hidden bugs. Lamps are always lit. The lights are worked out once a step (`s.lampsNow`). Look: planks + cobwebs, one dark layer at 36% with holes cut round each Lamp and a warm pool on top, cached and painted again only when a Lamp changes; the road is drawn over the dark (edge `#2e2216`: 3.3:1 against the darkest planks, e2e at 390 and 320; the mock's `#4a3824` gave 2.7).
+- **Mirror** (60, small: fits a quarter or a whole square): no shot; a Lamp spark whose chain ends within `reach` 1.5 jumps to it and on as a fresh chain at full power from the Mirror (first jump within `range` 2.0); 2 Mirrors a spark at most (`MIRROR_MAX`). Wide Mirror (reach 2, range 2.5), Twin Mirror (+2 jumps).
+- **Snap Trap** (80): built ON a road square (one a square; not on a split square, so never on a short cut: a lane runs through quarters and a trap there would catch only small bugs and block nothing): the first ground bug on it takes 30, then 4 s to reset. Steel Snap (50), Quick Spring (2.5 s). Tap a road square: the sheet offers the Snap Trap.
+- **Spider** (6, 0.8): every 6 s webs the nearest tower within 2.5: it stops for `WEB_T` 3 s (the first web at 3 s). **Wasp** (4, 1.6, flies, bites 2). **Spider Mother** (boss, 260): webs 2 towers within 3; drops 3 Spiders. Look: threads on a webbed tower with a ring that empties as the 3 s run out, the web thread flying in, Wasp wings, the snap thump + 'SNAP', a gold flash on a Mirror bounce, towers in the dark shaded.
+- Tree rows: Mirror (Wide Glass / Cheap Glass, Long Bounce / Lit Glass, Bright Bounce / Long Bounce Arc), Snap Trap (Hard Snap / Cheap Trap, Quick Reset / Bear Trap, Stuck Foot / Clean Spring).
+- Chips: web (with the real 6 s / 3 s numbers) and the dark.
+
+Bot sim, 200 runs a stage, smart bot (in the Attic it adds 2 Lamps early and takes the Kitchen's 6; it builds no Mirror or Snap Trap) win %:
+
+| Tree | Trunk Room | Rafters | Old Rug | Chimney | Spider Loft |
+|---|---|---|---|---|---|
+| Empty | 2 | 0 | 0 | 0 | 0.5 |
+| Half | 9.5 | 5 | 11 | 4 | 18 |
+| Full | 77 | 69.5 | 74 | 68.5 | 71.5 |
+
+Worlds 1-3 empty tree unchanged: 74 / 74.5 / 72.5 / 77 / 75.5, 1 / 1.5 / 2.5 / 6 / 0, 4 / 0 / 0 / 0 / 0.
+
 ## World 3 The Kitchen (v1.99.0)
 
 Design: `offline-apps-design/bug-path-2/README.md` sections 2 and 5, the Kitchen look in `maps/` and `bp2-kitchen-v2`.

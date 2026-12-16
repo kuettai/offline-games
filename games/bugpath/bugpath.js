@@ -29,8 +29,16 @@
     pepper: { name: 'Pepper Shaker', cost: 100, range: 1.8, rate: 3.0, dmg: 0, kind: 'cloud', dps: 1, last: 3, cloud: 0.8,
              ups: [{ name: 'Hot Pepper', cost: 90, dps: 2 }, { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }] }
   };
+  // World 4. Mirror: small, no shot of its own; a Lamp spark that ends within `reach` of it jumps to it and on,
+  // a fresh chain at full power from the Mirror (range: its first jump). Snap Trap: built ON a road square;
+  // a ground bug on it gets `dmg`, then the trap resets for `rate` s.
+  TOWERS.mirror = { name: 'Mirror', cost: 60, range: 2.0, reach: 1.5, rate: 0, dmg: 0, kind: 'mirror', small: 1,
+                    ups: [{ name: 'Wide Mirror', cost: 50, range: 2.5, reach: 2.0 }, { name: 'Twin Mirror', cost: 80, bonus: 2 }] };
+  TOWERS.trap = { name: 'Snap Trap', cost: 80, range: 0.45, rate: 4, dmg: 30, kind: 'trap', road: 1,
+                  ups: [{ name: 'Steel Snap', cost: 70, dmg: 50 }, { name: 'Quick Spring', cost: 90, rate: 2.5 }] };
   TOWERS.pin.small = 1;
-  var ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper'];
+  var ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
+  var DARK_CUT = 0.3, WEB_T = 3, MIRROR_MAX = 2;   // the Attic's dark: -30% range outside Lamp light; a web stops a tower 3 s
   var SELL = 0.7;
 
   // Bugs. sp = tiles a second. bite = lives lost if it gets out. split = what it breaks into.
@@ -57,7 +65,11 @@
     // Weevil: digs under for digFor s every `dig` s and comes up where it is (digJump 0).
     silver: { name: 'Silverfish', hp: 3, sp: 1.7, gold: 3, bite: 1, small: 1, halfGlue: 1 },
     weevil: { name: 'Weevil', hp: 7, sp: 0.7, gold: 5, bite: 2, dig: 6, digFor: 2, digJump: 0 },
-    king:   { name: 'Roach King', hp: 220, sp: 0.4, gold: 60, bite: 15, boss: 1, split: ['silver', 'silver', 'silver', 'silver'] }
+    king:   { name: 'Roach King', hp: 220, sp: 0.4, gold: 60, bite: 15, boss: 1, split: ['silver', 'silver', 'silver', 'silver'] },
+    // World 4. web: every `web` s it webs the `webs` nearest towers within `webR` (they stop for WEB_T s).
+    spider: { name: 'Spider', hp: 6, sp: 0.8, gold: 5, bite: 1, web: 6, webs: 1, webR: 2.5 },
+    wasp:   { name: 'Wasp', hp: 4, sp: 1.6, gold: 4, bite: 2, fly: 1 },
+    smother: { name: 'Spider Mother', hp: 260, sp: 0.38, gold: 70, bite: 20, boss: 1, web: 6, webs: 2, webR: 3, split: ['spider', 'spider', 'spider'] }
   };
   // Small bugs take a short cut (the Garden and Desk maps have none, so nothing changes there).
   ['ant', 'mite', 'moth'].forEach(function (k) { BUGS[k].small = 1; });
@@ -216,7 +228,33 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.76, 0.62, 0.85, 0.66, 0.7];   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+  var KH = [0.76, 0.62, 0.85, 0.66, 0.7];
+  // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
+  var A12 = [
+    [['ant', 10, 0.9], ['spider', 2, 2.0]],
+    [['wasp', 6, 0.9], ['ant', 10, 0.7]],
+    [['shade', 6, 1.0], ['spider', 3, 1.6]],
+    [['beetle', 5, 1.3], ['wasp', 8, 0.7]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['moth', 8, 0.8], ['spider', 4, 1.3]],
+    [['shade', 10, 0.8], ['wasp', 8, 0.7]],
+    [['nurse', 3, 1.3], ['spider', 5, 1.1], ['roach', 6, 1.2]],
+    [['grub', 4, 1.6], ['wasp', 10, 0.6], ['shade', 6, 0.8]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['spider', 6, 1.0], ['wasp', 10, 0.6]],
+    [['shade', 10, 0.6], ['mother', 1, 1]]
+  ];
+  var A20 = A12.concat([
+    [['snail', 6, 1.6], ['wasp', 12, 0.5]],
+    [['spider', 8, 0.9], ['shade', 10, 0.6]],
+    [['moth', 10, 0.7], ['queen', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['spider', 6, 0.9]],
+    [['beetle', 14, 0.8], ['wasp', 12, 0.5]],
+    [['roach', 12, 0.8], ['moth', 10, 0.6], ['shade', 12, 0.5]],
+    [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
+    [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
+  ]);
+  var AH = [0.6, 0.57, 0.6, 0.6, 0.46];   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth.
@@ -263,9 +301,26 @@
     15: { name: 'Big Kitchen', hp: 1.5 * KH[4], waves: waves(K20, 1), cols: 9, rows: 13, about: 'The boss map: two short cuts, then the Roach King.',
           paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
           split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
+          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] },
+    // World 4 The Attic: 9 x 13, dark (`dark`: towers outside Lamp light lose 30% range and see no hidden bugs),
+    // split squares and short cuts on 3 maps.
+    16: { name: 'Trunk Room', hp: 1.75 * AH[0], waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'Dark between the trunks: build Lamps first.',
+          paths: [[[1, -1], [1, 4], [7, 4], [7, 8], [2, 8], [2, 11], [9, 11]]] },
+    17: { name: 'Rafters', hp: 1.75 * AH[1], waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Along the beams; a short cut for small bugs.',
+          paths: [[[-1, 2], [6, 2], [6, 6], [2, 6], [2, 10], [6, 10], [6, 13]]],
+          split: [[3, 3], [3, 4], [3, 5], [4, 7], [4, 8], [4, 9], [5, 8]],
+          lanes: [[[-0.5, 2.5], [3.25, 2.5], [3.25, 6.5], [4.25, 6.5], [4.25, 10.5], [6.5, 10.5], [6.5, 13.5]]] },
+    18: { name: 'Old Rug', hp: 1.75 * AH[2], waves: waves(A12, 1.1), cols: 9, rows: 13, dark: 1, about: 'An old rug road, round and round.',
+          paths: [[[4, -1], [4, 2], [1, 2], [1, 6], [7, 6], [7, 10], [4, 10], [4, 13]]] },
+    19: { name: 'Chimney', hp: 1.75 * AH[3], waves: waves(A12, 0.9), cols: 9, rows: 13, dark: 1, about: 'Back and forth by the chimney, in the dark.',
+          paths: [[[1, -1], [1, 3], [7, 3], [7, 6], [1, 6], [1, 9], [7, 9], [7, 13]]],
+          split: [[3, 4], [4, 4], [3, 7], [4, 7]] },
+    20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, about: 'The boss map: webs everywhere, then the Spider Mother.',
+          paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
+          split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
           lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] }
   };
-  var MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+  var MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
   // Worlds. Only The Desk has its stages today; the others show locked ('Coming soon').
   // A world opens with STARS_TO_OPEN stars from the world before it. mult: Crumbs and (later) bug health.
   var STARS_TO_OPEN = 10;
@@ -273,11 +328,11 @@
     { id: 1, name: 'The Desk', about: 'A paper sheet on a desk. The 3 maps you know, plus 2.', stages: [1, 2, 3, 4, 5], mult: 1, tags: ['7 x 11', 'classic'] },
     { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs.', stages: [6, 7, 8, 9, 10], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
     { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
-    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] }
+    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] }
   ];
   function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3 };
+  var TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3, mirror: 4, trap: 4 };
   var KIT = 6;
   var HP_STEP = 0.05; // bug health grows 5% a wave (bosses too)
 
@@ -326,7 +381,15 @@
       [{ id: 'pepLong', name: 'Long Cloud', text: 'The cloud lasts 1 s more', v: 1 }, { id: 'pepCost', name: 'Cheap Pepper', text: 'Costs 15 less', v: 15 }],
       [{ id: 'pepWide', name: 'Wide Cloud', text: 'Cloud +0.2', v: 0.2 }, { id: 'pepHot', name: 'Hot Cloud', text: '+0.5 a second', v: 0.5 }],
       [{ id: 'pepSlow', name: 'Sneeze', text: 'Bugs in the cloud walk 15% slower', v: 0.15 }, { id: 'pepFast', name: 'Quick Shake', text: '0.4 s faster', v: 0.4 }]] };
-  var BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper'];
+  TREE.mirror = { name: 'Mirror', rows: [
+      [{ id: 'mirReach', name: 'Wide Glass', text: 'Catches sparks 0.3 further', v: 0.3 }, { id: 'mirCost', name: 'Cheap Glass', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'mirRange', name: 'Long Bounce', text: 'Bounce range +0.3', v: 0.3 }, { id: 'mirLit', name: 'Lit Glass', text: 'A Mirror lights its square like a small Lamp (1.0)', v: 1.0 }],
+      [{ id: 'mirHit', name: 'Bright Bounce', text: 'Bounced sparks +0.5 hit', v: 0.5 }, { id: 'mirChain', name: 'Long Bounce Arc', text: 'Bounced sparks +1 jump', v: 1 }]] };
+  TREE.trap = { name: 'Snap Trap', rows: [
+      [{ id: 'trapHit', name: 'Hard Snap', text: '+5 hit', v: 5 }, { id: 'trapCost', name: 'Cheap Trap', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'trapFast', name: 'Quick Reset', text: 'Resets 0.5 s faster', v: 0.5 }, { id: 'trapBoss', name: 'Bear Trap', text: '+50% on bosses', v: 0.5 }],
+      [{ id: 'trapStun', name: 'Stuck Foot', text: 'A snapped bug stops 0.5 s', v: 0.5 }, { id: 'trapWeb', name: 'Clean Spring', text: 'Webs do not stop a trap' }]] };
+  var BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
   function treeKey(br, row) { return br + ':' + row; }
   // The run's boxes: { id: v } for every bought row's picked side.
   function treeMods(tree) {
@@ -432,7 +495,7 @@
     paths.forEach(function (p) { for (var k in p.tiles) tiles[k] = 1; });
     var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
     var mods = treeMods(tree);
-    return { map: mapId, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
+    return { map: mapId, dark: !!m.dark, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
              towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0,
@@ -456,6 +519,10 @@
     } else if (t.k === 'pepper') {
       if (m.pepLong) s.last += m.pepLong; if (m.pepWide) s.cloud += m.pepWide; if (m.pepHot) s.dps += m.pepHot;
       if (m.pepFast) s.rate = Math.round((s.rate - m.pepFast) * 100) / 100;
+    } else if (t.k === 'mirror') {
+      if (m.mirReach) s.reach += m.mirReach; if (m.mirRange) s.range += m.mirRange;
+    } else if (t.k === 'trap') {
+      if (m.trapHit) s.dmg += m.trapHit; if (m.trapFast) s.rate = Math.round((s.rate - m.trapFast) * 100) / 100;
     } else if (t.k === 'sprinkler') {
       if (m.sprRange) s.range += m.sprRange; if (m.sprPush) s.push += m.sprPush; if (m.sprMulti) s.multi += m.sprMulti;
       if (m.sprFast) s.rate = Math.round((s.rate - m.sprFast) * 100) / 100;
@@ -469,7 +536,7 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || 0;
     return c;
   }
   // The tower on a square (any quarter of it when q is left out), or on one quarter.
@@ -481,6 +548,7 @@
   // whole tower; its free quarters (not short cut lane) take small towers, one each (q 0-3).
   function canBuild(s, c, r, q, k) {
     var key = c + ',' + r, cols = s.cols || COLS, rows = s.rows || ROWS;
+    if (k && TOWERS[k].road) return q == null && c >= 0 && c < cols && r >= 0 && r < rows && !!s.pathTiles[key] && !(s.water && s.water[key]) && !(s.split && s.split[key]) && !towerAt(s, c, r);
     if (!(c >= 0 && c < cols && r >= 0 && r < rows) || s.pathTiles[key] || (s.water && s.water[key])) return false;
     if (q == null) return !(s.split && s.split[key]) && !towerAt(s, c, r);
     return !!(s.split && s.split[key]) && q >= 0 && q <= 3 && !s.laneQ[key + ',' + q] && !towerAt(s, c, r, q) && (!k || !!TOWERS[k].small);
@@ -536,6 +604,23 @@
     s.bugs.push(bug); return bug;
   }
 
+  // The Attic's dark: a square is lit inside any Lamp's range (and, with Lit Glass, 1.0 round a Mirror).
+  function litAt(s, p) {
+    if (s.lampsNow) { for (var j = 0; j < s.lampsNow.length; j++) if (dist(p, s.lampsNow[j][0]) <= s.lampsNow[j][1]) return true; return false; }
+    for (var i = 0; i < s.towers.length; i++) {
+      var t = s.towers[i];
+      if (t.k === 'lamp' && dist(p, towerPos(t)) <= stats(t).range) return true;
+      if (t.k === 'mirror' && s.mods && s.mods.mirLit && dist(p, towerPos(t)) <= s.mods.mirLit) return true;
+    }
+    return false;
+  }
+  function lit(s, t) { return !s.dark || t.k === 'lamp' || litAt(s, towerPos(t)); }
+  // A tower's stats in this run: in the dark, outside Lamp light, 30% less range and no sight of hidden bugs.
+  function runStats(s, t) {
+    var st = stats(t);
+    if (s.dark && !lit(s, t)) { st.range = Math.round(st.range * (1 - DARK_CUT) * 100) / 100; st.see = 0; st.dark = 1; }
+    return st;
+  }
   // A hidden bug is seen by a tower that sees (Lamp, Sharp Eye), or inside any Lamp's light.
   function seen(s, bug, see) {
     if (!BUGS[bug.t].hide || see) return true;
@@ -604,6 +689,16 @@
       if (b.d >= p.len) { s.lives -= B.bite; s.leaked += B.bite; s.bugs.splice(i, 1); s.fx.push({ k: 'bite', t: 0.5 }); continue; }
       b.pos = posAt(p, Math.max(0, b.d));
     }
+    // webs: a Spider (and the Spider Mother) webs its nearest towers every `web` s; they stop for WEB_T s
+    s.bugs.forEach(function (b) {
+      var B = BUGS[b.t]; if (!B.web || b.hp <= 0 || b.under > 0) return;
+      b.webT = (b.webT == null ? B.web * 0.5 : b.webT) - dt;
+      if (b.webT > 0) return;
+      b.webT = B.web;
+      var near = s.towers.filter(function (t) { return !(t.webT > 0) && dist(b.pos, towerPos(t)) <= B.webR; })
+        .sort(function (a, c) { return dist(b.pos, towerPos(a)) - dist(b.pos, towerPos(c)); }).slice(0, B.webs);
+      near.forEach(function (t) { t.webT = WEB_T; var tq = towerPos(t); s.fx.push({ k: 'web', x: tq[0], y: tq[1], fx: b.pos[0], fy: b.pos[1], t: 0.5 }); });
+    });
     // pepper clouds: dps to ground bugs inside (not under ground), and no healing there
     if (s.clouds && s.clouds.length) {
       for (var ci = s.clouds.length - 1; ci >= 0; ci--) { var cl = s.clouds[ci]; cl.t -= dt; if (cl.t <= 0) s.clouds.splice(ci, 1); }
@@ -618,11 +713,23 @@
       var H = BUGS[h.t]; if (!H.heal || h.hp <= 0 || h.peppered) return;
       s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && dist(o.pos, h.pos) <= 1.2) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
     });
-    // towers
+    // towers (in the dark: this step's lights, worked out once)
+    s.lampsNow = null;
+    if (s.dark) {
+      var L0 = [];
+      s.towers.forEach(function (t) {
+        if (t.k === 'lamp') L0.push([towerPos(t), stats(t).range]);
+        else if (t.k === 'mirror' && s.mods && s.mods.mirLit) L0.push([towerPos(t), s.mods.mirLit]);
+      });
+      s.lampsNow = L0;
+    }
     s.towers.forEach(function (t) {
       if (t.fire > 0) t.fire -= dt;
+      if (t.webT > 0 && !(t.k === 'trap' && s.mods && s.mods.trapWeb)) { t.webT -= dt; return; }   // webbed: it stops
+      if (t.webT > 0) t.webT -= dt;
+      if (t.k === 'mirror') return;                                  // a Mirror only bounces Lamp sparks
       t.cd -= dt; if (t.cd > 0) return;
-      var st = stats(t), tp = towerPos(t), M = s.mods || {};
+      var st = runStats(s, t), tp = towerPos(t), M = s.mods || {};
       var air = st.air || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);
       var cands = s.bugs.filter(function (b) {
         var B = BUGS[b.t];
@@ -631,6 +738,14 @@
       if (!cands.length) return;
       cands.sort(function (a, b) { return b.d - a.d; }); // first along the path
       var tg = cands[0];
+      if (st.kind === 'trap') {                                       // Snap Trap: the first ground bug on its square
+        var on = s.bugs.filter(function (b) { return b.hp > 0 && !BUGS[b.t].fly && !(b.under > 0) && dist(b.pos, tp) <= st.range; });
+        if (!on.length) { t.cd = 0; return; }
+        var v = on[0]; hit(s, v, BUGS[v.t].boss && M.trapBoss ? Math.round(st.dmg * (1 + M.trapBoss)) : st.dmg, 'trap');
+        if (M.trapStun) v.stunT = Math.max(v.stunT, M.trapStun);
+        s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; t.cd = st.rate; t.n = (t.n || 0) + 1;
+        return;
+      }
       if (st.kind === 'cloud') {                                      // Pepper Shaker: a cloud on the first bug
         var gr = cands.filter(function (b) { return !BUGS[b.t].fly; });
         if (!gr.length) return;
@@ -674,7 +789,28 @@
           if (!nx) break; hit(s, nx, st.dmg, 'spark'); hitList.push(nx); last = nx;
         }
         if (M.lampStun && (t.n + 1) % 4 === 0) hitList.forEach(function (b) { b.stunT = M.lampStun; });
-        s.fx.push({ k: 'spark', pts: [tp].concat(hitList.map(function (b) { return b.pos.slice(); })), t: 0.2 });
+        var pts = [tp].concat(hitList.map(function (b) { return b.pos.slice(); })), used = [];
+        // Mirrors: a spark that ends within a Mirror's reach jumps to it, then on as a fresh chain at full power.
+        for (var mb = 0; mb < MIRROR_MAX; mb++) {
+          var end = last.pos, mi = null, md = 1e9;
+          s.towers.forEach(function (m2) {
+            if (m2.k !== 'mirror' || used.indexOf(m2) >= 0 || m2.webT > 0) return;
+            var ms = stats(m2), dd = dist(end, towerPos(m2)); if (dd <= ms.reach && dd < md) { md = dd; mi = m2; }
+          });
+          if (!mi) break;
+          used.push(mi); var mp = towerPos(mi), mst = stats(mi); pts.push(mp); s.fx.push({ k: 'mirror', x: mp[0], y: mp[1], t: 0.3 });
+          var first = null, fd = mst.range;
+          s.bugs.forEach(function (b) { if (b.hp > 0 && !(b.under > 0) && hitList.indexOf(b) < 0 && seen(s, b, 1)) { var dd = dist(b.pos, mp); if (dd <= fd) { fd = dd; first = b; } } });
+          if (!first) break;
+          var bdmg = st.dmg + (M.mirHit || 0), blen = st.chain + (mst.bonus || 0) + (M.mirChain || 0);
+          hit(s, first, bdmg, 'spark'); hitList.push(first); pts.push(first.pos.slice()); last = first;
+          for (var bn = 1; bn < blen; bn++) {
+            var nx2 = null, nd2 = 1.1;
+            s.bugs.forEach(function (b) { if (b.hp > 0 && !(b.under > 0) && hitList.indexOf(b) < 0) { var dd = dist(b.pos, last.pos); if (dd <= nd2) { nd2 = dd; nx2 = b; } } });
+            if (!nx2) break; hit(s, nx2, bdmg, 'spark'); hitList.push(nx2); pts.push(nx2.pos.slice()); last = nx2;
+          }
+        }
+        s.fx.push({ k: 'spark', pts: pts, t: 0.2 });
       } else {
         hit(s, tg, st.dmg, st.kind, t.lvl, t.k === 'tack');
         if (st.kind === 'point' && t.k === 'pin' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl);
@@ -753,7 +889,7 @@
       var c = int(a[1], 0, s.cols - 1), r = int(a[2], 0, s.rows - 1), lvl = int(a[3], 0, 2);
       var q = a.length > 6 ? int(a[6], 0, 3) : null;                 // a 7th slot: a quarter (v1.99.0); none: the whole square
       if (a.length > 6 && q == null) continue;
-      if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;
+      if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;   // (a Snap Trap: a road square)
       var min = 0;   // tree discounts and the free Pin can make spent less than the list price
       var full = TOWERS[a[0]].cost;
       for (var u = 0; u < lvl; u++) full += TOWERS[a[0]].ups[u].cost;
@@ -805,7 +941,7 @@
   }
 
   var BugPath = {
-    quarterXY: quarterXY, towerPos: towerPos, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT,

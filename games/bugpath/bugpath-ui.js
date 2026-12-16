@@ -28,11 +28,14 @@
     hopper: 'Hoppers jump 2 squares on every 5 s, out of any glue.', leaf: 'Leafcutters carry a leaf: their first 2 hits do nothing.',
     mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 3 squares on.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
-    king: 'Boss: the Roach King. He splits into 4 Silverfish.'
+    king: 'Boss: the Roach King. He splits into 4 Silverfish.',
+    spider: 'Spiders web the nearest tower: it stops for 3 s.', wasp: 'Wasps fly fast and bite 2 lives.',
+    smother: 'Boss: the Spider Mother. She webs 2 towers at a time.'
   };
   var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'hit 6'], glue: ['3 bugs, 65%', 'acid hurts'],
     lamp: ['more range', 'hit 2, jumps to 5'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
-    tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'] };
+    tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
+    mirror: ['catches further, range 2.5', '+2 jumps a bounce'], trap: ['snaps for 50', 'resets in 2.5 s'] };
 
   // ---- save and settings
   // og.bugpath.v2; the first time, og.bugpath.v1 (v1.90.0-v1.96.0) is read and written on as v2. The v1 key is
@@ -110,6 +113,17 @@
       g.beginPath(); g.moveTo(-z * 0.08, z * 0.3); g.lineTo(-z * 0.16, -z * 0.02); g.lineTo(z * 0.1, -z * 0.26); g.stroke();
       g.beginPath(); g.moveTo(z * 0.02, -z * 0.36); g.lineTo(z * 0.34, -z * 0.1); g.lineTo(z * 0.16, z * 0.06); g.closePath(); g.fill();
       g.fillStyle = C.pencil; g.beginPath(); g.arc(z * 0.28, z * 0.06, z * 0.09, 0, 7); g.fill();
+    } else if (k === 'mirror') {      // a hand mirror: a silver oval in a dark rim, a short handle, a glint
+      g.fillStyle = C.fg; g.beginPath(); g.ellipse(0, -z * 0.08, z * 0.26, z * 0.3, 0, 0, 7); g.fill();
+      g.fillStyle = '#dfe6ee'; g.beginPath(); g.ellipse(0, -z * 0.08, z * 0.19, z * 0.23, 0, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(-z * 0.08, -z * 0.2); g.lineTo(z * 0.02, -z * 0.28); g.stroke();
+      g.strokeStyle = C.fg; g.lineWidth = Math.max(2, z * 0.1); g.beginPath(); g.moveTo(0, z * 0.22); g.lineTo(0, z * 0.4); g.stroke();
+    } else if (k === 'trap') {        // a snap trap: a board, a spring bar (lifted when set, flat when it has snapped)
+      g.fillStyle = '#b0874f'; g.fillRect(-z * 0.36, -z * 0.18, z * 0.72, z * 0.4); g.strokeRect(-z * 0.36, -z * 0.18, z * 0.72, z * 0.4);
+      g.lineWidth = Math.max(1.5, z * 0.06);
+      if (lvl === -1) { g.beginPath(); g.moveTo(-z * 0.3, -z * 0.12); g.lineTo(z * 0.3, -z * 0.12); g.stroke(); }
+      else { g.beginPath(); g.moveTo(-z * 0.3, z * 0.16); g.lineTo(-z * 0.3, -z * 0.36); g.lineTo(z * 0.3, -z * 0.36); g.lineTo(z * 0.3, z * 0.16); g.stroke(); }
+      g.fillStyle = C.spot; g.beginPath(); g.arc(0, z * 0.05, z * 0.06, 0, 7); g.fill();
     } else if (k === 'tack') {        // a drawing tack: a flat round head, a short point
       g.fillStyle = C.pencil; g.beginPath(); g.ellipse(0, -z * 0.05, z * 0.3, z * 0.14, 0, 0, 7); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(0, z * 0.08); g.lineTo(0, z * 0.38); g.stroke();
@@ -131,7 +145,7 @@
       g.fillStyle = C.spot; g.fillRect(-z * 0.34, z * 0.18, z * 0.68, z * 0.12);
     }
     g.restore();
-    if (lvl) { g.fillStyle = C.pencil; for (var i = 0; i < lvl; i++) { g.beginPath(); g.arc(x - z * 0.3 + i * z * 0.16, y + z * 0.46, z * 0.055, 0, 7); g.fill(); } }
+    if (lvl > 0) { g.fillStyle = C.pencil; for (var i = 0; i < lvl; i++) { g.beginPath(); g.arc(x - z * 0.3 + i * z * 0.16, y + z * 0.46, z * 0.055, 0, 7); g.fill(); } }
   }
   // ---- effects: smooth style, adapted from the canvas-game-fx skill (recipes.js). The engine's s.fx
   // events are read once each (harvest) and start a UI effect with its own life, so the engine and the
@@ -142,6 +156,7 @@
   var FIRE = ['#ffffff', '#fff3a6', '#ffe26b', '#ffc23d', '#ff8a2a', '#f2561d', '#c9281f', '#8a1f17'];
   var ICE = ['#ffffff', '#dcfbff', '#a6ecff', '#62c8f4', '#3a8bd8', '#2c58aa'];
   var SMOKE = '#8a8a84', SCORCH = '#3a3a36', CHAR = '#4a2c1c', COIN = '#a8742c';
+  var darkDraws = 0;
   var ufx = [], seenFx = typeof WeakSet === 'function' ? new WeakSet() : null, T = 0, coins = 0, shakes = 0, bgDraws = 0;
   var fxFor = null, towersSeen = {}, bugsSeen = {}, slowSeen = {}, stomp = { left: 0, beat: -1 };
   var shk = { amp: 0, left: 0, dur: 1, x: 0, y: 0 };
@@ -317,6 +332,13 @@
   def('build', 0.5, function (f, p) {
     puffs(f.x, f.y + tile * 0.3, seg(p, 0.2, 0.9), 6, tile * 0.42, C.line);
     if (f.cost) floatText('-' + f.cost, f.x + tile * 0.45, f.y - tile * 0.3, p, C.spot);
+  });
+  // A Spider webs a tower: a thread flies from the spider to the tower and a net spreads.
+  def('webShot', 0.6, function (f, p) {
+    var q = seg(p, 0, 0.4), x = lerp(f.fx, f.x, eo(q)), y = lerp(f.fy, f.y, eo(q));
+    ctx.strokeStyle = 'rgba(250,250,245,.95)'; ctx.lineWidth = 1.2; ctx.globalAlpha = 1 - seg(p, 0.6, 1);
+    ctx.beginPath(); ctx.moveTo(f.fx, f.fy); ctx.lineTo(x, y); ctx.stroke();
+    if (q >= 1) { var rr = tile * 0.45 * eo(seg(p, 0.4, 0.8)); for (var i = 0; i < 6; i++) { var an = i * TAU / 6; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr); ctx.stroke(); } }
   });
   def('kingSplit', 0.3, function (f, p) {
     ctx.strokeStyle = '#6d7784'; ctx.lineWidth = 2.5; ctx.globalAlpha = 1 - p;
@@ -501,6 +523,9 @@
     } else if (f.k === 'leaf') addFx('leafHit', 0.5, { x: x, y: y, left: f.left, seed: seedN++ % 9 });
     else if (f.k === 'spray') addFx('spray', 0.5, { x: x, y: y, pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) });
     else if (f.k === 'dig' || f.k === 'popup') { addFx('clods', 0.5, { x: x, y: y, up: f.k === 'popup', small: !f.boss }); if (f.k === 'popup' && f.boss) shake(1.5, 0.1); }
+    else if (f.k === 'web') addFx('webShot', 0.5, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
+    else if (f.k === 'snap') { addFx('thump', 0.4, { x: x, y: y, r: tile * 0.5 }); addFx('hit', 0.3, { x: x, y: y - tile * 0.2, col: C.spot, n: 6, text: 'SNAP' }); }
+    else if (f.k === 'mirror') addFx('hit', 0.3, { x: x, y: y, col: '#e0a92a', n: 8 });
     else if (f.k === 'cloud') addFx('splash', 0.6, { x: x, y: y, r: P(f.r) * 0.4, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13, col: '#8a6a4a' });
   }
   function nearestId(px, py) {               // the bug that just landed there (a hop event carries no id)
@@ -590,6 +615,28 @@
   function ends(p) { var st = p.seg[0].a, en = p.seg[p.seg.length - 1].b; return [P(clampIn(st[0], NC())), P(clampIn(st[1], NR())), P(clampIn(en[0], NC())), P(clampIn(en[1], NR()))]; }
   var GARDEN = { fill: '#b8976f', edge: '#5b4128', dash: '#f1e6d2' };
   var KITCHEN = { fill: '#c6cdd7', edge: '#3e4c60', dash: '#6c7a8e' };
+  var ATTIC = { fill: '#efe6cf', edge: '#2e2216', dash: '#7a6448' };   // edge darker than the mock's #4a3824: 3:1 against the darkest planks
+  function cobweb(g, x, y, sx, sy, sz) {
+    g.save(); g.translate(x, y); g.scale(sx, sy); g.strokeStyle = 'rgba(250,250,245,.75)'; g.lineWidth = 1;
+    var n = 5, i, an;
+    for (i = 0; i <= n; i++) { an = Math.PI / 2 * i / n; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * sz, Math.sin(an) * sz); g.stroke(); }
+    for (var rr = sz * 0.25; rr < sz; rr += sz * 0.22) { g.beginPath(); for (i = 0; i <= n; i++) { an = Math.PI / 2 * i / n; var r2 = rr * (i % 2 ? 0.92 : 1); g.lineTo(Math.cos(an) * r2, Math.sin(an) * r2); } g.stroke(); }
+    g.restore();
+  }
+  function atticBase(g, W, H, R, z) {                                     // dusty planks, joints off the grid, cobwebs in 3 corners
+    var pw = z * 0.62, x = 0, k = 0;
+    while (x < W) {
+      g.fillStyle = ['#c9b292', '#c3ab89', '#ccb796'][k++ % 3]; g.fillRect(x, 0, pw, H);
+      g.fillStyle = 'rgba(90,66,40,.35)'; g.fillRect(x, 0, 1, H);
+      var j = R() * H; g.fillRect(x, j, pw, 1);
+      g.fillStyle = 'rgba(80,60,40,.4)'; g.beginPath(); g.arc(x + pw / 2, j + 4, 1.2, 0, 7); g.arc(x + pw / 2, j - 4, 1.2, 0, 7); g.fill(); x += pw;
+    }
+    g.strokeStyle = '#7a5c3a'; g.lineWidth = 1;
+    for (var y = 3; y < H; y += 9 + R() * 10) { g.globalAlpha = 0.08; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y + R() * 4); g.stroke(); }
+    g.globalAlpha = 1;
+    for (var d = 0; d < NC() * NR() * 1.2; d++) { g.fillStyle = 'rgba(255,255,255,' + (0.15 + R() * 0.2) + ')'; g.fillRect(R() * W, R() * H, 1.3, 1.3); }
+    cobweb(g, 0, 0, 1, 1, z * 1.1); cobweb(g, W, 0, -1, 1, z * 0.9); cobweb(g, W, H, -1, -1, z * 1.2);
+  }
   function kitchenBase(g, W, H, R, z) {
     for (var c = 0; c < NC(); c++) for (var r = 0; r < NR(); r++) { g.fillStyle = (c + r) % 2 ? '#f3efe6' : '#f8f6f0'; g.fillRect(c * z, r * z, z, z); }
     for (var i = 0; i < 26; i++) { var x = R() * W, y = R() * H; g.fillStyle = R() < 0.5 ? 'rgba(176,132,70,.5)' : 'rgba(150,110,60,.4)'; g.beginPath(); g.ellipse(x, y, 1 + R() * 1.6, 0.8 + R() * 1.1, R() * 3, 0, 7); g.fill(); }
@@ -646,9 +693,12 @@
       g.beginPath(); g.arc(cx + z * 0.12, cy + z * 0.12, z * 0.1, 0.2, 1.2); g.stroke();
     });
   }
-  function deskArt(g, W, H) {
-    var R = rng(131 * s.map + 977), z = tile, t = s.pathTiles, k, a, x, y, wid = BP.worldOf(s.map).id, gard = wid === 2, kit = wid === 3;
-    var RD = gard ? GARDEN : kit ? KITCHEN : DESK;
+  // part: undefined = the whole board; 'base' / 'top' = the Attic's planks / its road and grid (the dark goes between).
+  function deskArt(g, W, H, part) {
+    var R = rng(131 * s.map + 977), z = tile, t = s.pathTiles, k, a, x, y, wid = BP.worldOf(s.map).id, gard = wid === 2, kit = wid === 3, att = wid === 4;
+    var RD = gard ? GARDEN : kit ? KITCHEN : att ? ATTIC : DESK;
+    if (part === 'base') { atticBase(g, W, H, R, z); return; }
+    if (part === 'top') { /* the road and grid only */ } else
     if (gard) gardenBase(g, W, H, R); else if (kit) kitchenBase(g, W, H, R, z); else {
     g.fillStyle = DESK.wood; g.fillRect(0, 0, W, H);
     g.strokeStyle = DESK.grain; g.lineWidth = 1;
@@ -706,11 +756,11 @@
     }
     g.stroke(); g.lineCap = 'round';
     if (gard) puddles(g, z);
-    if (kit) kitchenSplits(g, z);
+    if (kit || att) kitchenSplits(g, z);
     g.strokeStyle = RD.dash; g.lineWidth = 1.5; g.setLineDash([4, 6]);
     s.paths.forEach(function (p) { g.beginPath(); p.seg.forEach(function (sg, i) { if (!i) g.moveTo(P(sg.a[0]), P(sg.a[1])); g.lineTo(P(sg.b[0]), P(sg.b[1])); }); g.stroke(); });
     g.setLineDash([]);
-    g.strokeStyle = kit ? 'rgba(150,140,120,.55)' : 'rgba(0,0,0,.10)'; g.lineWidth = kit ? 1.5 : 1; g.beginPath();   // the Kitchen: grout lines are the grid
+    g.strokeStyle = kit ? 'rgba(150,140,120,.55)' : att ? 'rgba(40,28,14,.16)' : 'rgba(0,0,0,.10)'; g.lineWidth = kit ? 1.5 : 1; g.beginPath();   // the Kitchen: grout lines are the grid
     for (c = 1; c < NC(); c++) { g.moveTo(c * z + 0.5, 0); g.lineTo(c * z + 0.5, H); }
     for (r = 1; r < NR(); r++) { g.moveTo(0, r * z + 0.5); g.lineTo(W, r * z + 0.5); }
     g.stroke();
@@ -724,15 +774,42 @@
       g.stroke(); g.fill();
     });
   }
+  var topc = null, darkc = null, darkKey = '';
+  function layer(c, W, H) { c = c || document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, g]; }
   function background(W, H) {
     var key = s.map + ':' + tile + ':' + dpr + ':' + NC();
     if (key !== bgKey) {
-      bgc = bgc || document.createElement('canvas');
-      bgc.width = Math.round(W * dpr); bgc.height = Math.round(H * dpr);
-      var g = bgc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      deskArt(g, W, H); bgKey = key; bgDraws++;
+      var L = layer(bgc, W, H); bgc = L[0];
+      if (s.dark) { deskArt(L[1], W, H, 'base'); var T2 = layer(topc, W, H); topc = T2[0]; deskArt(T2[1], W, H, 'top'); }
+      else deskArt(L[1], W, H);
+      bgKey = key; bgDraws++; darkKey = '';
     }
     return bgc;
+  }
+  // The Attic's dark: one layer at 36%, holes cut round each Lamp's light, a warm pool on top. Painted again
+  // only when the Lamps change (built, sold, upgraded) or the board size does; each frame draws the image.
+  function darkLayer(W, H) {
+    var ls = s.towers.filter(function (t) { return t.k === 'lamp' || (t.k === 'mirror' && s.mods.mirLit); });
+    var key = bgKey + '|' + ls.map(function (t) { var p = BP.towerPos(t); return p[0] + ',' + p[1] + ',' + (t.k === 'lamp' ? BP.stats(t).range : s.mods.mirLit); }).join(';');
+    if (key === darkKey) return darkc;
+    var L = layer(darkc, W, H), g = L[1]; darkc = L[0];
+    g.fillStyle = 'rgba(38,26,14,.36)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'destination-out';
+    ls.forEach(function (t) {
+      var p = BP.towerPos(t), r0 = P(t.k === 'lamp' ? BP.stats(t).range : s.mods.mirLit), cx = P(p[0]), cy = P(p[1]);
+      var rg = g.createRadialGradient(cx, cy, r0 * 0.15, cx, cy, r0);
+      rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.85, 'rgba(0,0,0,.9)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.fillRect(cx - r0, cy - r0, r0 * 2, r0 * 2);
+    });
+    g.globalCompositeOperation = 'source-over';
+    ls.forEach(function (t) {
+      var p = BP.towerPos(t), r0 = P(t.k === 'lamp' ? BP.stats(t).range : s.mods.mirLit), cx = P(p[0]), cy = P(p[1]);
+      var rg = g.createRadialGradient(cx, cy, r0 * 0.1, cx, cy, r0);
+      rg.addColorStop(0, 'rgba(255,204,120,.34)'); rg.addColorStop(1, 'rgba(255,204,120,0)');
+      g.fillStyle = rg; g.fillRect(cx - r0, cy - r0, r0 * 2, r0 * 2);
+    });
+    darkKey = key; darkDraws++;
+    return darkc;
   }
   // Legs step as the bug walks: the phase comes from the distance walked (b.d), so a glued bug steps slowly.
   function legs(z, n, ph) {
@@ -761,7 +838,7 @@
     ctx.closePath();
   }
   var SIZE = { mite: 0.24, beetle: 0.36, moth: 0.34, shade: 0.32, roach: 0.36, grub: 0.36, nurse: 0.34, snail: 0.4,
-    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66 };
+    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64 };
   var LEAF = '#4f8a2e', SOIL = '#7a5636';
   function hopArc(b) {                       // a Hopper in the air: its place on the jump arc, or null
     for (var i = 0; i < ufx.length; i++) {
@@ -818,6 +895,24 @@
       var kn = ha ? -0.2 : (ph == null ? 0 : Math.sin(ph * 0.5) * 0.05);
       [-1, 1].forEach(function (sd) { ctx.beginPath(); ctx.moveTo(-z * 0.05, sd * z * 0.12); ctx.lineTo(z * 0.2, sd * z * (0.55 + kn)); ctx.lineTo(-z * 0.75, sd * z * 0.3); ctx.stroke(); });
       ctx.beginPath(); ctx.moveTo(z * 0.7, -z * 0.05); ctx.lineTo(z * 1.05, -z * 0.35); ctx.moveTo(z * 0.7, z * 0.05); ctx.lineTo(z * 1.05, z * 0.35); ctx.stroke();
+    } else if (k === 'spider' || k === 'smother') {   // a spider: 8 legs stepping, a round body, (the Mother) a red mark
+      var lg = ph == null ? 0 : Math.sin(ph) * 0.12;
+      ctx.lineWidth = Math.max(1, z * 0.07);
+      for (var si = 0; si < 4; si++) [-1, 1].forEach(function (sd) {
+        var off = (si - 1.5) * 0.28, sw2 = (si % 2 ? lg : -lg);
+        ctx.beginPath(); ctx.moveTo(off * z * 0.6, 0); ctx.lineTo((off + sw2) * z, sd * z * 0.55); ctx.lineTo((off * 1.4 + sw2) * z, sd * z * 0.85); ctx.stroke();
+      });
+      ctx.beginPath(); ctx.ellipse(-z * 0.12, 0, z * 0.38, z * 0.32, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(z * 0.3, 0, z * 0.18, 0, 7); ctx.fill();
+      if (k === 'smother') { ctx.fillStyle = C.spot; ctx.beginPath(); ctx.moveTo(-z * 0.12, -z * 0.14); ctx.lineTo(-z * 0.02, 0); ctx.lineTo(-z * 0.12, z * 0.14); ctx.lineTo(-z * 0.22, 0); ctx.closePath(); ctx.fill(); }
+    } else if (k === 'wasp') {                    // a wasp: striped yellow body, fast wings
+      var fw = 0.5 + 0.5 * flap();
+      ctx.save(); ctx.fillStyle = 'rgba(214,221,230,.85)'; ctx.strokeStyle = C.fg; ctx.lineWidth = 1;
+      [-1, 1].forEach(function (sd) { ctx.beginPath(); ctx.ellipse(-z * 0.05, sd * z * 0.32 * fw, z * 0.34, z * 0.18 * fw + 0.5, sd * 0.5, 0, 7); ctx.fill(); ctx.stroke(); });
+      ctx.restore();
+      ctx.fillStyle = acid ? CHAR : '#e0a92a'; ctx.beginPath(); ctx.ellipse(0, 0, z * 0.55, z * 0.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = C.fg; [-0.3, -0.05, 0.2].forEach(function (x0) { ctx.fillRect(x0 * z, -z * 0.2, z * 0.1, z * 0.4); });
+      ctx.beginPath(); ctx.arc(z * 0.55, 0, z * 0.14, 0, 7); ctx.fill();
     } else if (k === 'silver') {                  // a silverfish: a grey teardrop, 3 tail bristles, a quick wiggle
       var wg = ph == null ? 0 : Math.sin(ph * 1.6) * 0.12;
       ctx.rotate(wg); ctx.fillStyle = acid ? CHAR : '#6d7784';
@@ -901,8 +996,9 @@
     // The shake is an offset in this frame's transform only; the wood is painted past the edges so it leaves no smear.
     ctx.setTransform(dpr, 0, 0, dpr, shk.x * dpr, shk.y * dpr);
     ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.fillStyle = BP.worldOf(s.map).id === 2 ? '#cde0ac' : BP.worldOf(s.map).id === 3 ? '#f3efe6' : DESK.wood; ctx.fillRect(-4, -4, W + 8, H + 8);
+    ctx.fillStyle = ['', DESK.wood, '#cde0ac', '#f3efe6', '#b9a382'][BP.worldOf(s.map).id] || DESK.wood; ctx.fillRect(-4, -4, W + 8, H + 8);
     ctx.drawImage(background(W, H), 0, 0, W, H);
+    if (s.dark) { ctx.drawImage(darkLayer(W, H), 0, 0, W, H); ctx.drawImage(topc, 0, 0, W, H); }   // planks, dark, then the road over it
     if (s.fx.some(function (f) { return f.k === 'bite'; })) s.paths.forEach(function (p) {
       var e = ends(p); ctx.strokeStyle = C.spot; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e[2], e[3], tile * 0.55, 0, 7); ctx.stroke();
     });
@@ -935,10 +1031,18 @@
       var bx = cx - bz / 2, by = cy - bz / 2, pad = half ? 1.5 : 3;
       ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); ctx.strokeRect(bx + pad + 0.5, by + pad + 0.5, bz - pad * 2 - 1, bz - pad * 2 - 1);
       var dy = t.fire > 0 && t.k === 'stamp' && !rm ? tile * 0.05 : 0;
-      drawTower(ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.lvl);
+      drawTower(ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : t.lvl);
+      if (t.k === 'trap' && t.lvl) { ctx.fillStyle = C.pencil; for (var lv = 0; lv < t.lvl; lv++) { ctx.beginPath(); ctx.arc(cx - bz * 0.24 + lv * bz * 0.13, cy + bz * 0.37, bz * 0.045, 0, 7); ctx.fill(); } }
+      if (s.dark && !BP.lit(s, t)) { ctx.fillStyle = 'rgba(38,26,14,.28)'; ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); }   // in the dark
+      if (t.webT > 0) {                          // webbed: threads over the box, a ring that empties as the web lets go
+        ctx.strokeStyle = 'rgba(250,250,245,.95)'; ctx.lineWidth = 1;
+        for (var wi = 0; wi < 4; wi++) { var wa = wi * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx - Math.cos(wa) * bz * 0.45, cy - Math.sin(wa) * bz * 0.45); ctx.lineTo(cx + Math.cos(wa) * bz * 0.45, cy + Math.sin(wa) * bz * 0.45); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(cx, cy, bz * 0.22, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = C.fg; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, bz * 0.47, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, t.webT / BP.WEB_T)); ctx.stroke();
+      }
       ctx.restore();
     });
-    if (sel && sel.tower) { var rp = BP.towerPos(sel.tower); ring(rp[0] - 0.5, rp[1] - 0.5, BP.stats(sel.tower).range); }
+    if (sel && sel.tower) { var rp = BP.towerPos(sel.tower); ring(rp[0] - 0.5, rp[1] - 0.5, BP.runStats(s, sel.tower).range); }
     if (s.clouds) s.clouds.forEach(function (c2) {     // Pepper clouds: soft brown puffs and red flecks
       var a = Math.min(1, c2.t / 0.6) * 0.32, R0 = P(c2.r), cx2 = P(c2.x), cy2 = P(c2.y), dr = rm ? 0 : (c2.life - c2.t) * 0.2;
       ctx.fillStyle = '#a0866a';
@@ -966,10 +1070,13 @@
   function statLine(st) {
     var a = ['Range ' + st.range];
     if (st.kind === 'push') a.push('pushes ' + st.multi + ' bugs back ' + st.push, 'every ' + st.rate + ' s', 'no damage', 'ground only', BP.PUSH_MAX + ' pushes a bug');
+    else if (st.kind === 'mirror') a.push('bounces Lamp sparks that end within ' + st.reach, 'a fresh chain at full power', 'no shot of its own');
+    else if (st.kind === 'trap') a.push('snaps the first ground bug on its square for ' + st.dmg, 'resets in ' + st.rate + ' s', 'on the road');
     else if (st.kind === 'cloud') a.push('a cloud ' + st.cloud + ' wide for ' + st.last + ' s', st.dps + ' a second', 'every ' + st.rate + ' s', 'stops healing', 'ground only');
     else if (st.kind === 'glue') a.push('slows ' + Math.round(st.slow * 100) + '%', st.multi + ' bugs', st.acid ? 'acid ' + st.acid + '/s' : 'no damage');
     else a.push('hit ' + st.dmg + (st.splash ? ' to all near' : st.chain ? ', jumps to ' + st.chain : ''), 'every ' + st.rate + ' s');
-    if (st.kind === 'push' || st.kind === 'cloud') return a.join(' · ');
+    if (st.dark) a.push('in the dark: -30% range, no sight of hidden bugs');
+    if (st.kind === 'push' || st.kind === 'cloud' || st.kind === 'mirror' || st.kind === 'trap') return a.join(' · ');
     if (st.small) a.push('small: fits a quarter');
     if (st.air) a.push('hits flyers'); else a.push('not flyers');
     if (st.see) a.push('sees hidden');
@@ -981,6 +1088,16 @@
     sheetEl.classList.toggle('top', !!(compact && sel && sel.r != null && sel.r >= 5));
     if (mode !== 'play') { say(''); return; }
     if (!sel) { say(chipTip || (compact ? '' : 'Tap an empty square to build. Tap a tower to upgrade or sell it.')); return; }
+    if (sel.path && sel.road) {
+      var rk = s.kit.filter(function (k) { return BP.TOWERS[k].road; });
+      sheetEl.innerHTML = '<p class="say">A road square: only a Snap Trap goes here.</p><div class="picks" style="--n:' + rk.length + '">' + rk.map(function (k) {
+        var T = BP.TOWERS[k], c = BP.costOf(s, k);
+        return '<button class="btn pick" type="button" data-k="' + k + '"' + (s.gold < c ? ' disabled' : '') + ' aria-label="Build ' + T.name + ', ' + c + ' gold"><canvas width="60" height="60" data-icon="' + k + '"></canvas><span class="nm">' + T.name + '</span><span class="cost">' + c + '</span></button>';
+      }).join('') + '</div>';
+      sheetEl.querySelectorAll('canvas[data-icon]').forEach(function (c) { var g = c.getContext('2d'); g.scale(2, 2); drawTower(g, c.dataset.icon, 15, 15, 28, 0); });
+      sheetEl.querySelectorAll('.pick').forEach(function (b) { b.onclick = function () { buyRoad(b.dataset.k); }; });
+      return;
+    }
     if (sel.path) { say(sel.wet ? 'A puddle on the path: bugs walk 30% slower here.' : 'Bugs walk here. Build on the ' + (BP.worldOf(s.map).id === 2 ? 'grass.' : BP.worldOf(s.map).id === 3 ? 'floor tiles.' : 'white squares.')); return; }
     if (sel.pond) { say('A puddle: no building on water.'); return; }
     if (sel.split) {
@@ -1008,7 +1125,7 @@
     }
     var t = sel.tower, T = BP.TOWERS[t.k], up = T.ups[t.lvl], uc = BP.upCost(t, s), sv = BP.sellValue(t);
     sheetEl.innerHTML = '<div class="tinfo"><h3>' + T.name + (t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + ' <small>level ' + (t.lvl + 1) + ' of 3</small></h3>' +
-      '<p class="stat">' + statLine(BP.stats(t)) + '</p>' +
+      '<p class="stat">' + statLine(BP.runStats(s, t)) + '</p>' +
       (up ? '<button class="btn primary" id="up" type="button"' + (s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
           : '<button class="btn" type="button" disabled>Fully upgraded<small>&nbsp;</small></button>') +
       '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button></div>';
@@ -1019,6 +1136,12 @@
     if (!sel || !sel.tile || mode !== 'play') return;
     var t = BP.build(s, k, sel.c, sel.r, sel.q);
     if (t) { sel = { tower: t, r: t.r }; tell(BP.TOWERS[k].name + ' built.'); saveRun(); }
+    refresh();
+  }
+  function buyRoad(k) {
+    if (!sel || !sel.path || mode !== 'play') return;
+    var t = BP.build(s, k, sel.c, sel.r);
+    if (t) { sel = { tower: t, r: t.r }; tell(BP.TOWERS[k].name + ' built on the road.'); saveRun(); }
     refresh();
   }
   function nextNote() {
@@ -1264,6 +1387,8 @@
     hop: '<path d="M3 19c4-12 14-12 18 0" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><ellipse cx="12" cy="9" rx="4" ry="2" fill="currentColor"/>',
     leaf: '<path d="M4 20C4 9 11 4 20 4c0 9-5 16-16 16z" fill="currentColor"/><path d="M5 19L15 9" stroke="#fff" stroke-width="1.5"/>',
     lane: '<path d="M8 3v18M16 3v18" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><path d="M9 10l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2"/>',
+    web: '<path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+    dark: '<path d="M20 15A8 8 0 1 1 9 4a7 7 0 0 0 11 11z" fill="currentColor"/>',
     dig: '<path d="M3 18c3-6 15-6 18 0z" fill="currentColor"/><path d="M12 4v7M9 8l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2"/>'
   };
   function plural(k, n) { var nm = BP.BUGS[k].name; return n === 1 ? nm : nm.slice(-1) === 's' ? nm : nm + 's'; }
@@ -1273,6 +1398,7 @@
     if (B.shell) t.push('a shell, so Pins do nothing to it');
     if (B.fly) t.push('it flies, so only Pins and Lamps hit it');
     if (B.heal) t.push('it heals bugs near it, ' + B.heal + ' a second');
+    if (B.web) t.push('it webs the ' + B.webs + ' nearest towers within ' + B.webR + ' squares every ' + B.web + ' s (they stop for ' + BP.WEB_T + ' s)');
     if (B.dig) t.push('every ' + B.dig + ' s it digs under for ' + BP.DIG_T + ' s (nothing can hit it), then pops up ' + BP.DIG_D + ' squares on');
     (B.split || []).forEach(function (x) { d[x] = (d[x] || 0) + 1; });
     var drops = Object.keys(d).map(function (x) { return d[x] + ' ' + plural(x, d[x]); });
@@ -1294,10 +1420,12 @@
     var he = of(function (B) { return B.heal; }); if (he.length) out.push({ id: 'heal', tip: listOf(he) + ' heal bugs within 1.2 squares, ' + BP.BUGS[he[0]].heal + ' health a second. Hit them first.' });
     var hp = of(function (B) { return B.hop; }); if (hp.length) out.push({ id: 'hop', tip: listOf(hp) + ' jump ' + BP.HOP_D + ' squares on every ' + BP.BUGS[hp[0]].hop + ' s, and a jump takes them out of the glue.' });
     var lf = of(function (B) { return B.leaf; }); if (lf.length) out.push({ id: 'leaf', tip: listOf(lf) + ' carry a leaf: their first ' + BP.BUGS[lf[0]].leaf + ' hits do nothing (Acid Glue still burns).' });
+    var wb = of(function (B) { return B.web; }); if (wb.length) out.push({ id: 'web', tip: listOf(wb) + ' web the nearest tower within ' + BP.BUGS[wb[0]].webR + ' squares every ' + BP.BUGS[wb[0]].web + ' s: it stops for ' + BP.WEB_T + ' s.' });
+    if (BP.MAPS[map].dark) out.push({ id: 'dark', tip: 'The Attic is dark: a tower outside a Lamp\u2019s light has 30% less range and can\u2019t see hidden bugs.' });
     var lanes = BP.MAPS[map].lanes, sm = lanes ? kinds.filter(function (k) { return BP.BUGS[k].small; }) : [];
     if (sm.length) out.push({ id: 'lane', tip: listOf(sm) + ' are small: they take the short cut (the half lane); big bugs keep to the road.' });
     var dg = of(function (B) { return B.dig; }); if (dg.length) out.push({ id: 'dig', tip: listOf(dg) + ' dig under for ' + BP.BUGS[dg[0]].digFor + ' s every ' + BP.BUGS[dg[0]].dig + ' s: nothing can hit them then. They come up where they are.' });
-    var fa = of(function (B) { return B.sp >= 1.5; }); if (fa.length) out.push({ id: 'fast', tip: listOf(fa) + ' are fast: ' + BP.BUGS[fa[0]].sp + 'x an Ant\u2019s speed.' + (fa.some(function (k) { return BP.BUGS[k].halfGlue; }) ? ' Silverfish feel half the glue.' : '') });
+    var fa = of(function (B) { return B.sp >= 1.5; }); if (fa.length) out.push({ id: 'fast', tip: listOf(fa) + ' are fast: ' + BP.BUGS[fa[0]].sp + 'x an Ant\u2019s speed.' + (fa.some(function (k) { return BP.BUGS[k].halfGlue; }) ? ' Silverfish feel half the glue.' : '') + (fa.indexOf('wasp') >= 0 ? ' Wasps fly and bite ' + BP.BUGS.wasp.bite + ' lives.' : '') });
     kinds.filter(function (k) { return BP.BUGS[k].boss; }).forEach(function (k) { out.push({ id: 'boss', k: k, tip: 'Boss: ' + bossTrick(k) }); });
     return out;
   }
@@ -1343,7 +1471,10 @@
     if (s.split && s.split[key]) { sel = sel && sel.split && sel.c === c && sel.r === r ? null : { split: 1, c: c, r: r }; refresh(); return; }
     var t = BP.towerAt(s, c, r);
     if (t) sel = sel && sel.tower === t ? null : { tower: t, r: r };
-    else if (s.pathTiles[c + ',' + r]) sel = sel && sel.path ? null : { path: 1, r: r, wet: !!s.water[c + ',' + r] };
+    else if (s.pathTiles[c + ',' + r]) {
+      var road = s.kit.some(function (k) { return BP.TOWERS[k].road && BP.canBuild(s, c, r, null, k); });
+      sel = sel && sel.path && sel.c === c && sel.r === r ? null : { path: 1, c: c, r: r, wet: !!s.water[c + ',' + r], road: road };
+    }
     else if (s.water[c + ',' + r]) sel = sel && sel.pond ? null : { pond: 1, r: r };
     else sel = sel && sel.tile && sel.c === c && sel.r === r ? null : { tile: 1, c: c, r: r };
     refresh();
@@ -1423,7 +1554,7 @@
   window.BugPath.ui = {
     get s() { return s; }, get mode() { return mode; }, get sel() { return sel; }, get speed() { return speed; }, get tile() { return tile; },
     get save() { return save; }, begin: begin, pick: pick, start: start, draw: draw, setMode: setMode, waveChips: waveChips,
-    get fx() { return { live: ufx.length, coins: coins, shakes: shakes, bgDraws: bgDraws, shake: [shk.x, shk.y] }; },
+    get fx() { return { live: ufx.length, coins: coins, shakes: shakes, bgDraws: bgDraws, darkDraws: darkDraws, shake: [shk.x, shk.y] }; },
     tick: function (dt) { fxTick(dt); draw(); },
     step: function (n) { for (var i = 0; i < n && s && mode === 'play'; i++) { var was = s.running, w = s.wave; BP.step(s, DT); harvest(); fxTick(DT); if (was && !s.running) { waveDone(w); break; } } refresh(); }
   };
