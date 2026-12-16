@@ -12,9 +12,16 @@ function cover(s, k, c, r) {
   for (const p of s.paths) for (let d = 0; d < p.len; d += 0.25) if (BP.dist(BP.posAt(p, d), tp) <= range) n++;
   return n;
 }
+// Snap Trap (scratch): a road square, scored by how many Pin-range towers cover it (bugs slow there less often: keep simple).
+function roadCover(s, c, r) { return s.towers.filter((t) => BP.dist(BP.towerPos(t), [c + 0.5, r + 0.5]) <= 2).length + 0.01 * (c + r); }
 function bestTile(s, k, rnd) {
   const list = [];
-  for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BP.canBuild(s, c, r)) list.push([cover(s, k, c, r), c, r]);
+  // Mirror (scratch): only squares within 2.5 of a Lamp, scored by road cover times Lamps near.
+  const lamps = s.towers.filter((t) => t.k === 'lamp').map((t) => BP.towerPos(t));
+  for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BP.canBuild(s, c, r, null, k)) {
+    if (k === 'mirror') { const near = lamps.filter((p) => BP.dist(p, [c + 0.5, r + 0.5]) <= 2.5).length; if (near) list.push([cover(s, k, c, r) * (1 + near), c, r]); continue; }
+    list.push([k === 'trap' ? roadCover(s, c, r) : cover(s, k, c, r), c, r]);
+  }
   list.sort((a, b) => b[0] - a[0]);
   return list[Math.floor(rnd() * Math.min(3, list.length))];
 }
@@ -31,13 +38,26 @@ const BOTS = {
   noLamp: () => SMART.concat(LOOP, LOOP, LOOP).filter((x) => !x.includes('lamp'))
 };
 
+// Forks (v1.101.0): the side the bot takes at the last upgrade. BOT_FORKS per world (unlisted: the 'today' side).
+// FORK env (or setFork) overrides: today | a | b | pin:a,ink:b (unlisted towers: today).
+const BOT_FORKS = { 1: { pin: 'b' }, 2: { pin: 'b' }, 3: { pin: 'b' }, 4: { pin: 'b' } };
+let FORK = process.env.FORK || 'bot', W_NOW = 1;
+function sideOf(k) {
+  if (FORK === 'bot') return BOT_FORKS[W_NOW][k] || BP.FORK_TODAY[k];
+  if (FORK === 'today') return BP.FORK_TODAY[k]; if (FORK === 'a' || FORK === 'b') return FORK;
+  const m = FORK.split(',').map((x) => x.split(':')).find((x) => x[0] === k); return m ? m[1] : BP.FORK_TODAY[k];
+}
+function setFork(f) { FORK = f || 'bot'; }
+// Each world's kit: its required towers first (BP.REQUIRED), then the bot's picks; extra builds of the required towers.
+const KITS = { 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'] };   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
+const EXTRA = { 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']] };
 function act(s, plan, rnd) {
   for (let guard = 0; guard < 5 && plan.length; guard++) {
     const it = plan[0];
     if (it.startsWith('up ')) {
       const k = it.slice(3), t = s.towers.filter((x) => x.k === k && x.lvl < 2).sort((a, b) => a.lvl - b.lvl)[0];
       if (!t) { plan.shift(); continue; }
-      if (!BP.upgrade(s, t)) return; plan.shift();
+      if (!BP.upgrade(s, t, sideOf(k))) return; plan.shift();
     } else {
       if (s.gold < BP.costOf(s, it)) return;
       const tile = bestTile(s, it, rnd); if (!tile) { plan.shift(); continue; }
@@ -57,14 +77,25 @@ function treeOf(kind) {
   return t;
 }
 function run(bot, seed, map, tree) {
-  const W = BP.worldOf(map || 1).id;
+  const W = BP.worldOf(map || 1).id; W_NOW = W;
   // World 3 (v1.99.0): the bot takes Pin, Ink, Glue, Lamp, Stamp and the Pepper Shaker (6 of the 8 towers).
-  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree), kit: W >= 3 ? ['pin', 'ink', 'glue', 'lamp', 'stamp', 'pepper'] : undefined }), plan = BOTS[bot](rnd);
+  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree), kit: process.env.KIT ? process.env.KIT.split(',') : KITS[W] ? BP.REQUIRED[W].concat(KITS[W]) : undefined }), plan = BOTS[bot](rnd);
   // World 4 (v1.100.0): the dark: the bot builds 2 more Lamps early (and the Pepper Shaker as in the Kitchen).
   if (bot === 'smart' && W === 4) plan.splice(2, 0, 'lamp'), plan.splice(8, 0, 'lamp', 'up lamp');
   if (bot === 'smart' && W >= 3) plan.splice(6, 0, 'pepper', 'up pepper'), plan.splice(16, 0, 'pepper', 'up pepper', 'up pepper');
   // World 2 (v1.98.0): the smart bot also builds 2 Sprinklers (World 1 plans are unchanged).
   if (bot === 'smart' && BP.worldOf(s.map).id === 2) plan.splice(6, 0, 'sprinkler', 'up sprinkler'), plan.splice(16, 0, 'sprinkler', 'up sprinkler', 'up sprinkler');
+  if (bot === 'smart' && process.env.EXTRA) plan.splice(+(process.env.EXTRA_AT || 10), 0, ...process.env.EXTRA.split(','));
+  else if (bot === 'smart' && EXTRA[W]) plan.splice(EXTRA[W][0], 0, ...EXTRA[W][1]);
+  // Towers not in the kit (Glue in the Kitchen and the Attic) drop out of the plan.
+  if (bot === 'smart') for (let i = plan.length - 1; i >= 0; i--) if (!BP.inKit(s, plan[i].replace('up ', ''))) plan.splice(i, 1);
+  if (bot === 'smart' && process.env.DROP) { const d = process.env.DROP.split(','); for (let i = plan.length - 1; i >= 0; i--) if (d.includes(plan[i].replace('up ', ''))) plan.splice(i, 1); }
+  // FOCUS=k1,k2 (or all): each such tower is taken to max right after it is built (its later 'up' items go)
+  if (bot === 'smart' && process.env.FOCUS) {
+    const fo = process.env.FOCUS === 'all' ? BP.ORDER : process.env.FOCUS.split(','); const out = [];
+    plan.forEach((x) => { const k = x.replace('up ', ''); if (!fo.includes(k)) return out.push(x); if (x.startsWith('up ')) return; out.push(x, 'up ' + k, 'up ' + k); });
+    plan.length = 0; plan.push(...out);
+  }
   const dt = 0.05; let tick = 0;
   while (!s.over) {
     act(s, plan, rnd);
@@ -72,10 +103,10 @@ function run(bot, seed, map, tree) {
     while (s.running && !s.over && s.time <= 5000) { BP.step(s, dt); if (++tick % 20 === 0) act(s, plan, rnd); }
     if (s.time > 5000) break;
   }
-  return { won: s.won, wave: s.wave, lives: s.lives, time: s.time };
+  return { won: s.won, wave: s.wave, lives: s.lives, time: s.time, towers: s.towers };
 }
 
-module.exports = { run, BOTS, treeOf, BOT_SIDES };
+module.exports = { setFork, run, BOTS, treeOf, BOT_SIDES, BOT_FORKS, KITS };
 
 if (require.main === module) {
   const RUNS = +(process.argv[2] || 200);

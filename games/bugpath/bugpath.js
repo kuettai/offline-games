@@ -10,13 +10,13 @@
   // kind: point (Pin: shells block it), blast (splash), glue (slow), spark (chains), crush.
   var TOWERS = {
     pin:   { name: 'Pin', cost: 50, range: 2.2, rate: 0.5, dmg: 1, kind: 'point', air: 1,
-             ups: [{ name: 'Quick Pins', cost: 45, rate: 0.3 }, { name: 'Sharp Eye', cost: 70, dmg: 2, range: 2.7, see: 1 }] },
+             ups: [{ name: 'Quick Pins', cost: 45, rate: 0.3 }, null] },   // ups[1] = the fork side (FORKS)
     ink:   { name: 'Ink Pot', cost: 90, range: 2.0, rate: 1.5, dmg: 2, kind: 'blast', splash: 0.9,
              ups: [{ name: 'Big Blot', cost: 70, splash: 1.3, dmg: 3 }, { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }] },
     glue:  { name: 'Glue', cost: 60, range: 1.8, rate: 1.0, dmg: 0, kind: 'glue', slow: 0.5, slowT: 2, multi: 2,
              ups: [{ name: 'Thick Glue', cost: 50, slow: 0.65, multi: 3 }, { name: 'Acid Glue', cost: 90, acid: 2 }] },
     lamp:  { name: 'Lamp', cost: 80, range: 2.0, rate: 0.8, dmg: 1, kind: 'spark', chain: 3, air: 1, see: 1,
-             ups: [{ name: 'Bright Lamp', cost: 60, range: 2.8 }, { name: 'Arc Lamp', cost: 120, dmg: 2, chain: 5 }] },
+             ups: [{ name: 'Bright Lamp', cost: 60, range: 2.8 }, null] },
     stamp: { name: 'Stamp', cost: 120, range: 1.5, rate: 2.0, dmg: 8, kind: 'crush',
              ups: [{ name: 'Heavy Stamp', cost: 90, dmg: 14 }, { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }] },
     // World 2. No damage: pushes up to `multi` ground bugs `push` tiles back along the path (bosses half).
@@ -37,6 +37,31 @@
   TOWERS.trap = { name: 'Snap Trap', cost: 80, range: 0.45, rate: 4, dmg: 30, kind: 'trap', road: 1,
                   ups: [{ name: 'Steel Snap', cost: 70, dmg: 50 }, { name: 'Quick Spring', cost: 90, rate: 2.5 }] };
   TOWERS.pin.small = 1;
+  // FORKS (v1.101.0, design bug-path-2/forks section 1): the last upgrade (level 2 -> 3) is a pick, side a or b.
+  // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
+  // before v1.101.0 (old saves take it; the old Sharp Eye Pin becomes Big Needle). vs = what the side is for.
+  // Big Needle (the user's numbers): the anti big flyer. Hit 10 every 1.5 s, x1.5 on flyers; no shell pierce.
+  var NEEDLE_HIT = 10, NEEDLE_RATE = 1.5, NEEDLE_AIR = 1.5;
+  var FORKS = {
+    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, range: 2.7, see: 1 } },
+    ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Pool', cost: 110, dmg: 4, pool: 0.4, poolT: 3 } },
+    glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
+    lamp:  { a: { name: 'Moth Light', cost: 100, lure: 0.5, dmg: 1.5 }, b: { name: 'Bright Arc', cost: 120, dmg: 2, chain: 5 } },
+    stamp: { a: { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }, b: { name: 'Big Boot', cost: 150, dmg: 18, rate: 2.2, bossX: 0.5 } },
+    sprinkler: { a: { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 90, flood: 0.4, multi: 6 } },
+    tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
+    pepper: { a: { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }, b: { name: 'Ghost Pepper', cost: 120, dps: 4, cloud: 0.6 } },
+    mirror: { a: { name: 'Twin Mirror', cost: 80, bonus: 2 }, b: { name: 'Focus Glass', cost: 80, focus: 3 } },
+    trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } }
+  };
+  var FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a' };
+  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'crowds'],
+    stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
+    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'] };
+  Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
+  function sideOk(v) { return v === 'a' || v === 'b'; }
+  // The upgrade a tower takes at step i; step 1 (the last) is its fork side (side: the one to price before a pick).
+  function upAt(t, i, side) { if (i === 1 && FORKS[t.k]) return FORKS[t.k][sideOk(side) ? side : t.fork || FORK_TODAY[t.k]]; return TOWERS[t.k].ups[i]; }
   var ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
   var DARK_CUT = 0.3, WEB_T = 3, MIRROR_MAX = 2;   // the Attic's dark: -30% range outside Lamp light; a web stops a tower 3 s
   var SELL = 0.7;
@@ -350,44 +375,44 @@
       [{ id: 'killGold', name: 'Kill gold', text: '+5% gold from kills', v: 0.05 }, { id: 'freeUp', name: 'First upgrade', text: 'Your first upgrade costs 25 less', v: 25 }]] },
     pin: { name: 'Pin', rows: [
       [{ id: 'pinRange', name: 'Long Pin', text: 'Range +0.1', v: 0.1 }, { id: 'pinCost', name: 'Cheap Pin', text: 'Costs 5 less', v: 5 }],
-      [{ id: 'pinDouble', name: 'Double', text: 'Every 8th shot hits twice', v: 8 }, { id: 'pinShell', name: 'Shell Pin', text: 'Sharp Eye Pins hit shells for 1', v: 1 }],
-      [{ id: 'pinSee', name: 'Quick Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: '+0.5 hit on flyers', v: 0.5 }]] },
+      [{ id: 'pinDouble', name: 'Double', text: 'Every 8th shot hits twice', v: 8 }, { id: 'pinShell', name: 'Shell Pin', text: 'Triple Shot needles hit shells for 1', v: 1, fork: 'b' }],
+      [{ id: 'pinSee', name: 'Quick Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: '+0.5 hit on flyers', v: 0.5, fork: 'a' }]] },
     ink: { name: 'Ink Pot', rows: [
       [{ id: 'inkSplash', name: 'Wide Blot', text: 'Splash +0.1', v: 0.1 }, { id: 'inkCost', name: 'Cheap Ink', text: 'Costs 5 less', v: 5 }],
-      [{ id: 'inkSlow', name: 'Sticky Ink', text: 'Ink slows 10% for 0.5 s', v: 0.1 }, { id: 'inkHit', name: 'Dark Ink', text: '+0.5 hit', v: 0.5 }],
+      [{ id: 'inkSlow', name: 'Sticky Ink', text: 'Ink slows 10% for 0.5 s', v: 0.1, fork: 'b' }, { id: 'inkHit', name: 'Dark Ink', text: '+0.5 hit', v: 0.5, fork: 'a' }],
       [{ id: 'inkAir', name: 'High Blot', text: 'Every 8th blot hits flyers', v: 8 }, { id: 'inkBrittle', name: 'Soft Shell', text: 'Inked shells take +25% for 2 s', v: 0.25 }]] },
     glue: { name: 'Glue', rows: [
       [{ id: 'glueLong', name: 'Long Glue', text: 'Sticks 0.25 s longer', v: 0.25 }, { id: 'glueMulti', name: 'Wide Glue', text: '+1 bug', v: 1 }],
-      [{ id: 'glueBoss', name: 'Boss Glue', text: 'Bosses feel full glue' }, { id: 'glueAcid', name: 'Early Acid', text: 'Acid at level 2 (0.5 a second)', v: 0.5 }],
+      [{ id: 'glueBoss', name: 'Boss Glue', text: 'Bosses feel full glue and stop the full 0.6 s', fork: 'b' }, { id: 'glueAcid', name: 'Early Acid', text: 'Acid at level 2 (0.5 a second)', v: 0.5, fork: 'a' }],
       [{ id: 'gluePin', name: 'Pinned', text: 'Stuck bugs take +0.5 from Pins', v: 0.5 }, { id: 'glueRange', name: 'Long Squirt', text: 'Range +0.2', v: 0.2 }]] },
     lamp: { name: 'Lamp', rows: [
       [{ id: 'lampRange', name: 'Wide Light', text: 'Range +0.15', v: 0.15 }, { id: 'lampChain', name: 'Long Arc', text: '+1 jump', v: 1 }],
-      [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampAir', name: 'Moth Zap', text: '+0.5 hit on flyers', v: 0.5 }],
-      [{ id: 'lampStun', name: 'Stun', text: 'Every 4th spark stuns 0.15 s', v: 0.15 }, { id: 'lampArc', name: 'Cheap Arc', text: 'Arc Lamp costs 15 less', v: 15 }]] },
+      [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampAir', name: 'Moth Zap', text: '+0.5 hit on flyers', v: 0.5, fork: 'a' }],
+      [{ id: 'lampStun', name: 'Stun', text: 'Every 4th spark stuns 0.15 s', v: 0.15 }, { id: 'lampArc', name: 'Cheap Arc', text: 'Bright Arc costs 15 less', v: 15, fork: 'b' }]] },
     stamp: { name: 'Stamp', rows: [
       [{ id: 'stampHit', name: 'Hard Stamp', text: '+1 hit', v: 1 }, { id: 'stampCost', name: 'Cheap Stamp', text: 'Costs 10 less', v: 10 }],
-      [{ id: 'stampBoss', name: 'Boss Stamp', text: '+20% on bosses', v: 0.2 }, { id: 'stampFast', name: 'Quick Stamp', text: '0.1 s faster', v: 0.1 }],
-      [{ id: 'stampSlow', name: 'Dent', text: 'Stamped bugs slow 15% for 0.5 s', v: 0.15 }, { id: 'stampQuake', name: 'Small Quake', text: 'A small Quake (0.4) at level 2', v: 0.4 }]] }
+      [{ id: 'stampBoss', name: 'Boss Stamp', text: '+20% on bosses', v: 0.2, fork: 'b' }, { id: 'stampFast', name: 'Quick Stamp', text: '0.1 s faster', v: 0.1 }],
+      [{ id: 'stampSlow', name: 'Dent', text: 'Stamped bugs slow 15% for 0.5 s', v: 0.15 }, { id: 'stampQuake', name: 'Small Quake', text: 'A small Quake (0.4) at level 2', v: 0.4, fork: 'a' }]] }
   };
   TREE.sprinkler = { name: 'Sprinkler', rows: [
       [{ id: 'sprRange', name: 'Wide Hose', text: 'Range +0.2', v: 0.2 }, { id: 'sprCost', name: 'Cheap Hose', text: 'Costs 10 less', v: 10 }],
-      [{ id: 'sprPush', name: 'Hard Jet', text: 'Pushes 0.2 further', v: 0.2 }, { id: 'sprMulti', name: 'Fan Spray', text: '+1 bug', v: 1 }],
-      [{ id: 'sprSoak', name: 'Soak', text: 'Pushed bugs slow 20% for 1 s', v: 0.2 }, { id: 'sprFast', name: 'Quick Spray', text: '0.3 s faster', v: 0.3 }]] };
+      [{ id: 'sprPush', name: 'Hard Jet', text: 'Pushes 0.2 further', v: 0.2, fork: 'a' }, { id: 'sprMulti', name: 'Fan Spray', text: '+1 bug', v: 1 }],
+      [{ id: 'sprSoak', name: 'Soak', text: 'Pushed bugs slow 20% for 1 s', v: 0.2, fork: 'b' }, { id: 'sprFast', name: 'Quick Spray', text: '0.3 s faster', v: 0.3 }]] };
   TREE.tack = { name: 'Tack', rows: [
       [{ id: 'tackRange', name: 'Long Tack', text: 'Range +0.2', v: 0.2 }, { id: 'tackCost', name: 'Cheap Tack', text: 'Costs 5 less', v: 5 }],
-      [{ id: 'tackFast', name: 'Quick Tack', text: '0.05 s faster', v: 0.05 }, { id: 'tackAir', name: 'Sky Tack', text: 'Tacks hit flyers' }],
-      [{ id: 'tackHit', name: 'Steel Tack', text: '+0.5 hit', v: 0.5 }, { id: 'tackShell', name: 'Shell Tack', text: 'Tacks hit shells for 1', v: 1 }]] };
+      [{ id: 'tackFast', name: 'Quick Tack', text: '0.05 s faster', v: 0.05, fork: 'a' }, { id: 'tackAir', name: 'Sky Tack', text: 'Tacks hit flyers' }],
+      [{ id: 'tackHit', name: 'Steel Tack', text: '+0.5 hit', v: 0.5, fork: 'b' }, { id: 'tackShell', name: 'Shell Tack', text: 'Tacks hit shells for 1', v: 1 }]] };
   TREE.pepper = { name: 'Pepper Shaker', rows: [
       [{ id: 'pepLong', name: 'Long Cloud', text: 'The cloud lasts 1 s more', v: 1 }, { id: 'pepCost', name: 'Cheap Pepper', text: 'Costs 15 less', v: 15 }],
-      [{ id: 'pepWide', name: 'Wide Cloud', text: 'Cloud +0.2', v: 0.2 }, { id: 'pepHot', name: 'Hot Cloud', text: '+0.5 a second', v: 0.5 }],
+      [{ id: 'pepWide', name: 'Wide Cloud', text: 'Cloud +0.2', v: 0.2, fork: 'a' }, { id: 'pepHot', name: 'Hot Cloud', text: '+0.5 a second', v: 0.5, fork: 'b' }],
       [{ id: 'pepSlow', name: 'Sneeze', text: 'Bugs in the cloud walk 15% slower', v: 0.15 }, { id: 'pepFast', name: 'Quick Shake', text: '0.4 s faster', v: 0.4 }]] };
   TREE.mirror = { name: 'Mirror', rows: [
       [{ id: 'mirReach', name: 'Wide Glass', text: 'Catches sparks 0.3 further', v: 0.3 }, { id: 'mirCost', name: 'Cheap Glass', text: 'Costs 10 less', v: 10 }],
       [{ id: 'mirRange', name: 'Long Bounce', text: 'Bounce range +0.3', v: 0.3 }, { id: 'mirLit', name: 'Lit Glass', text: 'A Mirror lights its square like a small Lamp (1.0)', v: 1.0 }],
-      [{ id: 'mirHit', name: 'Bright Bounce', text: 'Bounced sparks +0.5 hit', v: 0.5 }, { id: 'mirChain', name: 'Long Bounce Arc', text: 'Bounced sparks +1 jump', v: 1 }]] };
+      [{ id: 'mirHit', name: 'Bright Bounce', text: 'Bounced sparks +0.5 hit (x3 with Focus Glass)', v: 0.5, fork: 'b' }, { id: 'mirChain', name: 'Long Bounce Arc', text: 'Bounced sparks +1 jump', v: 1, fork: 'a' }]] };
   TREE.trap = { name: 'Snap Trap', rows: [
       [{ id: 'trapHit', name: 'Hard Snap', text: '+5 hit', v: 5 }, { id: 'trapCost', name: 'Cheap Trap', text: 'Costs 10 less', v: 10 }],
-      [{ id: 'trapFast', name: 'Quick Reset', text: 'Resets 0.5 s faster', v: 0.5 }, { id: 'trapBoss', name: 'Bear Trap', text: '+50% on bosses', v: 0.5 }],
+      [{ id: 'trapFast', name: 'Quick Reset', text: 'Resets 0.5 s faster', v: 0.5, fork: 'a' }, { id: 'trapBoss', name: 'Bear Trap', text: '+50% on bosses', v: 0.5, fork: 'b' }],
       [{ id: 'trapStun', name: 'Stuck Foot', text: 'A snapped bug stops 0.5 s', v: 0.5 }, { id: 'trapWeb', name: 'Clean Spring', text: 'Webs do not stop a trap' }]] };
   var BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
   function treeKey(br, row) { return br + ':' + row; }
@@ -434,10 +459,17 @@
   function crumbsOf(s) { return Math.round((heldWaves(s) + (s.won ? 10 : 0)) * worldOf(s.map).mult); }
   // The towers you own (their world is open), and a stage's kit: KIT of them (all when you own KIT or fewer).
   function owned(save) { return ORDER.filter(function (k) { return worldOpen(save, TOWER_WORLD[k] || 1); }); }
-  function kitOf(own, pick) {
-    if (own.length <= KIT || !Array.isArray(pick)) return own.slice(0, KIT);
-    var k = own.filter(function (x) { return pick.indexOf(x) >= 0; });
-    return k.length >= 1 && k.length <= KIT ? k : own.slice(0, KIT);
+  // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
+  var REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'] };
+  function required(wid, own) { return (REQUIRED[wid] || []).filter(function (k) { return !own || own.indexOf(k) >= 0; }); }
+  // wid: the stage's world (its required towers go first; extra picks drop off the end).
+  function kitOf(own, pick, wid) {
+    var req = required(wid, own);
+    if (own.length <= KIT) return own.slice();   // no pick: all come, in their order
+    var rest = own.filter(function (x) { return req.indexOf(x) < 0; });
+    var k = Array.isArray(pick) ? rest.filter(function (x) { return pick.indexOf(x) >= 0; }) : [];
+    if (!Array.isArray(pick) || (!req.length && !k.length)) k = rest;
+    return req.concat(k).slice(0, KIT);
   }
 
   // ---- geometry
@@ -506,7 +538,7 @@
   function stats(t) {
     var base = TOWERS[t.k], s = {}, m = t.mods || {};
     for (var k in base) if (k !== 'ups') s[k] = base[k];
-    for (var i = 0; i < t.lvl; i++) for (var j in base.ups[i]) if (j !== 'name' && j !== 'cost') s[j] = base.ups[i][j];
+    for (var i = 0; i < t.lvl; i++) { var uu = upAt(t, i); for (var j in uu) if (j !== 'name' && j !== 'cost') s[j] = uu[j]; }
     if (t.k === 'pin') { if (m.pinRange) s.range += m.pinRange; if (m.pinSee && t.lvl >= 1) s.see = 1; }
     else if (t.k === 'ink') { if (m.inkSplash) s.splash += m.inkSplash; if (m.inkHit) s.dmg += m.inkHit; }
     else if (t.k === 'glue') {
@@ -567,14 +599,19 @@
     s.towers.push(t); return t;
   }
   // The next upgrade's price; with s, the run's free upgrade counts (0).
-  function upCost(t, s) {
-    var u = TOWERS[t.k].ups[t.lvl]; if (!u) return null;
-    return u.cost - (t.k === 'lamp' && t.lvl === 1 && t.mods && t.mods.lampArc || 0) - (s && s.upFree ? s.mods.freeUp : 0);
+  // side: at level 2, the fork side to price (none: the tower's side, or its 'today' side).
+  function upCost(t, s, side) {
+    var u = upAt(t, t.lvl, side); if (!u) return null;
+    var sd = side || t.fork || FORK_TODAY[t.k];
+    return u.cost - (t.k === 'lamp' && t.lvl === 1 && sd === 'b' && t.mods && t.mods.lampArc || 0) - (s && s.upFree ? s.mods.freeUp : 0);
   }
-  function upgrade(s, t) {
-    var c = upCost(t, s);
+  // The last upgrade takes a side ('a' | 'b'; none: the 'today' side). It is kept: sell to choose again.
+  function upgrade(s, t, side) {
+    var sd = t.lvl === 1 ? (sideOk(side) ? side : FORK_TODAY[t.k]) : null;
+    var c = upCost(t, s, sd);
     if (s.over || c == null || s.gold < c) return false;
     s.upFree = 0;
+    if (sd) t.fork = sd;
     s.gold -= c; t.spent += c; t.lvl++; return true;
   }
   function sellValue(t) { return t.fresh ? t.spent : Math.floor(t.spent * ((t.mods && t.mods.sell85) || SELL)); }
@@ -621,7 +658,7 @@
     if (s.dark && !lit(s, t)) { st.range = Math.round(st.range * (1 - DARK_CUT) * 100) / 100; st.see = 0; st.dark = 1; }
     return st;
   }
-  // A hidden bug is seen by a tower that sees (Lamp, Sharp Eye), or inside any Lamp's light.
+  // A hidden bug is seen by a tower that sees (Lamp, a level 3 Pin), or inside any Lamp's light.
   function seen(s, bug, see) {
     if (!BUGS[bug.t].hide || see) return true;
     for (var i = 0; i < s.towers.length; i++) {
@@ -632,7 +669,7 @@
   }
   // A tree box's slow (Sticky Ink, Dent): it never weakens a stronger slow already on the bug.
   function slowBy(b, f, t) { if (b.slowT > 0 && b.slowF > f) return; b.slowF = f; b.slowT = Math.max(b.slowT, t); }
-  function hit(s, bug, dmg, kind, lvl, small) {
+  function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
     var B = BUGS[bug.t], m = s.mods || {};
     if (bug.under > 0) return 0;                                    // a digging Mole Cricket
@@ -640,8 +677,9 @@
     if (kind === 'point') {
       if (m.pinAir && B.fly && !small) dmg += m.pinAir;
       if (m.gluePin && bug.slowT > 0 && !small) dmg += m.gluePin;
-      if (B.shell) {
-        if (!(m.pinShell && lvl >= 2 && !small) && !(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
+      if (B.shell && pierce) dmg *= pierce;
+      if (B.shell && !pierce) {
+        if (!(m.pinShell && lvl >= 2 && fork === 'b' && !small) && !(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
         dmg = small ? m.tackShell : m.pinShell;
       }
     }
@@ -660,12 +698,14 @@
     s.waveTime += dt;
     // spawn
     while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(); addBug(s, q.t, 0, q.scale, q.path); }
+    s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && t.lvl >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); s.lures.push([towerPos(t), ls.range, ls.lure]); } });
     // move, acid, leak
     for (var i = s.bugs.length - 1; i >= 0; i--) {
       var b = s.bugs[i], B = BUGS[b.t];
       var sf = b.slowT > 0 ? ((B.boss && !(s.mods && s.mods.glueBoss)) || B.halfGlue ? b.slowF / 2 : b.slowF) : 0; // bosses (and Silverfish) feel half the glue
       var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf);
       if (!B.fly && s.water && onWater(s, b)) sp *= 1 - WATER_SLOW;  // a puddle
+      if (B.fly && s.lures) for (var li = 0; li < s.lures.length; li++) if (dist(b.pos, s.lures[li][0]) <= s.lures[li][1]) { sp *= 1 - s.lures[li][2] * (B.boss ? 0.5 : 1); break; }
       if (b.slowT > 0) b.slowT -= dt;
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
@@ -705,7 +745,7 @@
       s.bugs.forEach(function (b) {
         b.peppered = false;
         if (BUGS[b.t].fly || b.under > 0 || b.hp <= 0) return;
-        for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { b.hp -= c2.dps * dt; b.peppered = true; if (c2.slow) slowBy(b, c2.slow, 0.2); break; } }
+        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; b.hp -= c2.dps * dt; b.peppered = true; } } }
       });
     } else s.bugs.forEach(function (b) { b.peppered = false; });
     // healers (not inside a pepper cloud, and they mend no bug inside one)
@@ -737,12 +777,14 @@
       });
       if (!cands.length) return;
       cands.sort(function (a, b) { return b.d - a.d; }); // first along the path
+      if (st.lure) cands.sort(function (a, b) { return (BUGS[b.t].fly ? 1 : 0) - (BUGS[a.t].fly ? 1 : 0); });
       var tg = cands[0];
       if (st.kind === 'trap') {                                       // Snap Trap: the first ground bug on its square
         var on = s.bugs.filter(function (b) { return b.hp > 0 && !BUGS[b.t].fly && !(b.under > 0) && dist(b.pos, tp) <= st.range; });
         if (!on.length) { t.cd = 0; return; }
         var v = on[0]; hit(s, v, BUGS[v.t].boss && M.trapBoss ? Math.round(st.dmg * (1 + M.trapBoss)) : st.dmg, 'trap');
         if (M.trapStun) v.stunT = Math.max(v.stunT, M.trapStun);
+        if (st.hold) v.stunT = Math.max(v.stunT, st.hold);
         s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; t.cd = st.rate; t.n = (t.n || 0) + 1;
         return;
       }
@@ -752,6 +794,11 @@
         s.clouds = s.clouds || [];
         s.clouds.push({ x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: st.last, life: st.last, slow: M.pepSlow || 0 });
         s.fx.push({ k: 'cloud', x: gr[0].pos[0], y: gr[0].pos[1], fx: tp[0], fy: tp[1], r: st.cloud, t: 0.4 });
+      } else if (st.kind === 'push' && st.flood) {
+        var soak = cands.filter(function (b) { return !BUGS[b.t].fly; }).slice(0, st.multi);
+        if (!soak.length) return;
+        soak.forEach(function (b) { slowBy(b, st.flood, 2); });
+        s.fx.push({ k: 'spray', x: tp[0], y: tp[1], pts: soak.map(function (b) { return b.pos.slice(); }), t: 0.5 });
       } else if (st.kind === 'push') {                                       // Sprinkler: ground bugs back along the path
         // A bug is pushed PUSH_MAX times at most (all Sprinklers together), so a wave always ends.
         var wet = cands.filter(function (b) { return !BUGS[b.t].fly && (b.pushed || 0) < PUSH_MAX; }).slice(0, st.multi);
@@ -768,6 +815,7 @@
         pick.forEach(function (b) {
           b.slowT = st.slowT; b.slowF = st.slow;
           if (st.acid) { b.acid = st.acid; b.acidT = st.slowT; }
+          if (st.freeze) b.stunT = Math.max(b.stunT, st.freeze * (BUGS[b.t].boss && !M.glueBoss ? 0.5 : 1));
           s.fx.push({ k: 'glue', x: b.pos[0], y: b.pos[1], t: 0.4 });
         });
       } else if (st.kind === 'blast' || (st.kind === 'crush' && st.splash)) {
@@ -779,6 +827,7 @@
             if (st.kind === 'crush' && M.stampSlow) slowBy(b, M.stampSlow, 0.5);
           }
         });
+        if (st.pool) { s.clouds = s.clouds || []; s.clouds.push({ x: tg.pos[0], y: tg.pos[1], r: st.splash, dps: 0, t: st.poolT, life: st.poolT, slow: st.pool, ink: 1 }); }
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], r: st.splash, t: 0.35, fx: tp[0], fy: tp[1] });
       } else if (st.kind === 'spark') {
         var hitList = [tg], last = tg;
@@ -802,7 +851,7 @@
           var first = null, fd = mst.range;
           s.bugs.forEach(function (b) { if (b.hp > 0 && !(b.under > 0) && hitList.indexOf(b) < 0 && seen(s, b, 1)) { var dd = dist(b.pos, mp); if (dd <= fd) { fd = dd; first = b; } } });
           if (!first) break;
-          var bdmg = st.dmg + (M.mirHit || 0), blen = st.chain + (mst.bonus || 0) + (M.mirChain || 0);
+          var bdmg = (st.dmg + (M.mirHit || 0)) * (mst.focus || 1), blen = mst.focus ? 1 : st.chain + (mst.bonus || 0) + (M.mirChain || 0);
           hit(s, first, bdmg, 'spark'); hitList.push(first); pts.push(first.pos.slice()); last = first;
           for (var bn = 1; bn < blen; bn++) {
             var nx2 = null, nd2 = 1.1;
@@ -812,8 +861,9 @@
         }
         s.fx.push({ k: 'spark', pts: pts, t: 0.2 });
       } else {
-        hit(s, tg, st.dmg, st.kind, t.lvl, t.k === 'tack');
-        if (st.kind === 'point' && t.k === 'pin' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl);
+        if (st.shots) for (var si = 1; si < st.shots && si < cands.length; si++) { hit(s, cands[si], st.dmg, st.kind, t.lvl, t.k === 'tack', 0, t.fork); s.fx.push({ k: st.kind, x: cands[si].pos[0], y: cands[si].pos[1], fx: tp[0], fy: tp[1], t: 0.15 }); }
+        hit(s, tg, st.kind === 'crush' && st.bossX && BUGS[tg.t].boss ? Math.round(st.dmg * (1 + st.bossX)) : st.airX && BUGS[tg.t].fly ? st.dmg * st.airX : st.dmg, st.kind, t.lvl, t.k === 'tack', st.pierce, t.fork);
+        if (st.kind === 'point' && t.k === 'pin' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl, false, 0, t.fork);
         if (st.kind === 'crush' && M.stampSlow) slowBy(tg, M.stampSlow, 0.5);
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], t: 0.15 });
       }
@@ -860,7 +910,7 @@
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
-             towers: s.towers.map(function (t) { var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; if (t.q != null) a.push(t.q); return a; }) };
+             towers: s.towers.map(function (t) { var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; if (t.q != null || (t.lvl >= 2 && t.fork)) a.push(t.q != null ? t.q : -1); if (t.lvl >= 2 && t.fork) a.push(t.fork); return a; }) };
   }
   function int(v, lo, hi) { v = Math.floor(+v); return v >= lo && v <= hi ? v : null; }
   function cleanTree(o) {
@@ -887,15 +937,18 @@
       var a = run.towers[i];
       if (!Array.isArray(a) || !TOWERS[a[0]]) continue;
       var c = int(a[1], 0, s.cols - 1), r = int(a[2], 0, s.rows - 1), lvl = int(a[3], 0, 2);
-      var q = a.length > 6 ? int(a[6], 0, 3) : null;                 // a 7th slot: a quarter (v1.99.0); none: the whole square
-      if (a.length > 6 && q == null) continue;
+      var q = a.length > 6 && a[6] !== -1 ? int(a[6], 0, 3) : null;   // a 7th slot: a quarter (v1.99.0); none or -1: the whole square
+      if (a.length > 6 && a[6] !== -1 && q == null) continue;
+      var fork = lvl === 2 ? (a.length > 7 ? a[7] : FORK_TODAY[a[0]]) : null;   // an 8th slot: the fork side (v1.101.0); old level 3: 'today'
+      if (lvl === 2 && !sideOk(fork)) continue;
       if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;   // (a Snap Trap: a road square)
       var min = 0;   // tree discounts and the free Pin can make spent less than the list price
       var full = TOWERS[a[0]].cost;
-      for (var u = 0; u < lvl; u++) full += TOWERS[a[0]].ups[u].cost;
+      for (var u = 0; u < lvl; u++) full += upAt({ k: a[0], fork: fork }, u).cost;
       var spent = int(a[4], min, 1e6);
       var nt = { k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 };
       if (q != null) nt.q = q;
+      if (fork) nt.fork = fork;
       s.towers.push(nt);
     }
     return s;
@@ -941,10 +994,10 @@
   }
 
   var BugPath = {
-    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
-    TOWER_WORLD: TOWER_WORLD, KIT: KIT,
+    TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,
     worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
     payCrumbs: payCrumbs, treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,

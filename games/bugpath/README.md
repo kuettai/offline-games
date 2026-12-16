@@ -14,15 +14,15 @@ Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed pat
 - Board 7 x 11. Start with 180 gold and 20 lives. A bug that gets in bites off its Bite in lives.
 - Gold: each kill pays the bug's gold; each wave held pays 25 + 5 x wave.
 - A tower built between waves sells for all its gold until the next wave starts; after that (or built in a wave), 70%.
-- Towers shoot the bug furthest along the path. Shells block Pins. Only Pin and Lamp hit flyers. Hidden bugs need a Lamp or Sharp Eye, and a Lamp lets every tower in its light see them. Bosses feel half the Glue.
+- Towers shoot the bug furthest along the path. Shells block Pins. Only Pin and Lamp hit flyers. Hidden bugs need a Lamp or a level 3 Pin, and a Lamp lets every tower in its light see them. Bosses feel half the Glue.
 - Health grows 5% a wave, times the map's factor.
 
-| Tower | Cost | Range | Hit | Every | Upgrade 1 | Upgrade 2 |
+| Tower | Cost | Range | Hit | Every | Upgrade 1 | Upgrade 2 (v1.101.0: a fork, A / B; see below) |
 |---|---|---|---|---|---|---|
-| Pin | 50 | 2.2 | 1 (point) | 0.5 s | Quick Pins 45: 0.3 s | Sharp Eye 70: hit 2, range 2.7, sees hidden |
+| Pin | 50 | 2.2 | 1 (point) | 0.5 s | Quick Pins 45: 0.3 s | A Big Needle 70: hit 10, 1.5 s, x1.5 on flyers / B Triple Shot 70: 3 bugs, hit 2 |
 | Ink Pot | 90 | 2.0 | 2, splash 0.9 | 1.5 s | Big Blot 70: hit 3, splash 1.3 | Heavy Ink 130: hit 6, 1.3 s |
 | Glue | 60 | 1.8 | 50% slow 2 s, 2 bugs | 1.0 s | Thick Glue 50: 65%, 3 bugs | Acid Glue 90: 2 a second |
-| Lamp | 80 | 2.0 | 1, jumps to 3 | 0.8 s | Bright Lamp 60: range 2.8 | Arc Lamp 120: hit 2, jumps to 5 |
+| Lamp | 80 | 2.0 | 1, jumps to 3 | 0.8 s | Bright Lamp 60: range 2.8 | A Moth Light 100 / B Bright Arc 120: hit 2, jumps to 5 |
 | Stamp | 120 | 1.5 | 8 | 2.0 s | Heavy Stamp 90: hit 14 | Quake 150: all within 0.8, 1.7 s |
 
 Bugs: Ant, Mite (fast), Beetle (shell), Moth (flies), Shade (hidden), Roach (2 Ants), Grub (a Roach), Nurse Ant (heals), Snail (tough, a Beetle). Bosses at waves 5, 10, 15, 20: Queen Ant, Stag Beetle (shell), Moth Mother (flies), Hive Queen (heals).
@@ -156,6 +156,40 @@ UI only (`bugpath-ui.js`); `bugpath.js`, the rules, the waves, the save and the 
   cached sprites (the Lamp's light is two flat discs: a big cached image gave 150 ms spikes). Headless Chromium,
   wave 19 with 11 bugs: about 0.2 ms a frame, 0.6-0.9 ms with the CPU slowed 4x.
 - For later worlds: Hopper jump, Weevil dig, Spider web (their bugs are not in the game yet), poison bubbles.
+
+## Forks and required towers (v1.101.0)
+
+Design: `offline-apps-design/bug-path-2/forks/README.md` sections 1, 2, 3, 5.
+
+- **Forks** (`FORKS`, a plain table the Library reads; `FORK_TODAY`): a tower's last upgrade (level 2 -> 3) is side A or B. `upgrade(s, t, side)` (no side: the today side), `upCost(t, s, side)`, `t.fork`. The pick is kept; selling is the undo. `TOWERS[k].ups[1]` is the today side.
+
+| Tower | A | B |
+|---|---|---|
+| Pin | Big Needle 70: hit 10 (`NEEDLE_HIT`) every 1.5 s (`NEEDLE_RATE`), x1.5 on flyers (`NEEDLE_AIR`), range 2.7, sees hidden, shells block it | Triple Shot 70: 3 needles at 3 bugs, hit 2, 0.3 s, range 2.7, sees hidden |
+| Ink Pot | Heavy Ink 130 (today) | Ink Pool 110: hit 4, the blot stays 3 s, ground bugs 40% slower |
+| Glue | Acid Glue 90 (today) | Super Glue 90: each blob stops the bug 0.6 s (bosses half), sticks 2.5 s |
+| Lamp | Moth Light 100: flyers in its light 50% slower (bosses 25%), sparks hit flyers first, hit 1.5 | Bright Arc 120 (today) |
+| Stamp | Quake 150 (today) | Big Boot 150: hit 18, 2.2 s, +50% on bosses |
+| Sprinkler | Jet 90 (today) | Flood 90: no push, soaks 6 ground bugs, 40% slower 2 s |
+| Tack | Tack Strip 45 (today) | Steel Point 45: hit 2, 0.6 s, range 1.4, goes through shells |
+| Pepper | Big Shake 120 (today) | Ghost Pepper 120: cloud 0.6, 4 a second |
+| Mirror | Twin Mirror 80 (today) | Focus Glass 80: a bounced spark hits 1 bug for 3x |
+| Snap Trap | Quick Spring 90 (today) | Bear Jaw 90: hit 90, holds 1 s, resets 4.5 s |
+
+- **Tree**: boxes that help one side carry `fork: 'a' | 'b'` (an A / B tag on the box). Shell Pin: "Triple Shot needles hit shells for 1" (B only: Big Needle is the big-flyer side). Boss Glue: also the full 0.6 s Super Glue stop. Cheap Arc: Bright Arc 15 less.
+- **Required towers** (`REQUIRED`, `required(wid, own)`, `kitOf(own, pick, wid)`): Garden Sprinkler, Kitchen Tack + Pepper Shaker, Attic Lamp + Mirror. They sit first in the loadout with a pin and cannot be taken off; the last pick fills the rest, extras drop off the end.
+- **Sheet**: at level 2 the tower sheet shows the 2 fork cards (text read from the numbers), Sell, and "You keep your pick. Sell the tower to choose again."
+- **Save**: run towers `[k, c, r, lvl, spent, fresh, q, side]`: slot 8 only on level 3 towers, then slot 7 is -1 for a whole square. Old level 3 towers take the today side (the old Sharp Eye Pin is a Big Needle); a bad side drops the tower.
+- **Bot** (`tools/bugpath-sim.js`): `BOT_FORKS` (Pin: Triple Shot), `FORK=a|b|pin:a,...`, `FOCUS=<tower>` (that tower to level 3 at once), required towers first, Kitchen kit Tack Pepper + Pin Ink Lamp Stamp (extra Tacks), Attic kit Lamp Mirror + Pin Ink Stamp Glue (2 Mirrors, each within 2.5 of a Lamp).
+
+Bot, 200 runs a stage, win % (stages 1-5 of each world):
+
+| World | Empty tree | Full tree |
+|---|---|---|
+| The Desk | 85 74.5 73.5 80.5 80.5 | 100 x5 |
+| The Garden | 1 1.5 2.5 6 0 | 98.5 94.5 98.5 96 93.5 |
+| The Kitchen | 0 0 0 0 0 | 100 100 100 100 99 |
+| The Attic | 0 0 6.5 0 0 | 78.5 87 90 81 78.5 |
 
 ## Save
 

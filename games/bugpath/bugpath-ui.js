@@ -21,7 +21,7 @@
 
   var TIPS = {
     mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: only Pins and Lamps hit them.',
-    shade: 'Shades hide: only a Lamp, or a Pin with Sharp Eye, sees them.', roach: 'Roaches split into 2 Ants.',
+    shade: 'Shades hide: only a Lamp, or a level 3 Pin, sees them.', roach: 'Roaches split into 2 Ants.',
     grub: 'Grubs split into a Roach.', nurse: 'Nurse Ants heal bugs near them.', snail: 'Snails are tough, and a Beetle crawls out.',
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
     mother: 'Boss: the Moth Mother. She flies: Pins and Lamps.', hive: 'Final boss: the Hive Queen. She heals.',
@@ -509,7 +509,7 @@
     else if (f.k === 'clink') addFx('hit', 0.3, { x: x, y: y - tile * 0.2, col: C.muted, n: 5 });
     else if (f.k === 'blast') {
       addFx('splash', 1.2, { x: x, y: y, r: P(f.r) * 0.45, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13 });
-      if (tw && tw.lvl >= 2) addFx('boom', 0.6, { x: x, y: y, r: P(f.r) * 0.3, wait: 0.36 });   // Heavy Ink
+      if (tw && tw.lvl >= 2 && tw.fork !== 'b') addFx('boom', 0.6, { x: x, y: y, r: P(f.r) * 0.3, wait: 0.36 });   // Heavy Ink
     } else if (f.k === 'crush') {
       addFx('thump', 0.5, { x: x, y: y, r: f.r ? P(f.r) : tile * 0.8 });
       if (f.r) { addFx('boom', 0.6, { x: x, y: y, r: P(f.r) * 0.45 }); shake(2.5, 0.16); } else shake(2, 0.12);   // Quake / Stamp
@@ -1044,6 +1044,10 @@
     });
     if (sel && sel.tower) { var rp = BP.towerPos(sel.tower); ring(rp[0] - 0.5, rp[1] - 0.5, BP.runStats(s, sel.tower).range); }
     if (s.clouds) s.clouds.forEach(function (c2) {     // Pepper clouds: soft brown puffs and red flecks
+      if (c2.ink) {                                     // an Ink Pool: a flat navy puddle that fades
+        ctx.globalAlpha = Math.min(1, c2.t / 0.6) * 0.28; ctx.fillStyle = '#1f2d5a';
+        ctx.beginPath(); ctx.ellipse(P(c2.x), P(c2.y), P(c2.r) * 0.8, P(c2.r) * 0.6, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; return;
+      }
       var a = Math.min(1, c2.t / 0.6) * 0.32, R0 = P(c2.r), cx2 = P(c2.x), cy2 = P(c2.y), dr = rm ? 0 : (c2.life - c2.t) * 0.2;
       ctx.fillStyle = '#a0866a';
       for (var pi = 0; pi < 5; pi++) { var an = pi * 1.26 + dr; ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(cx2 + Math.cos(an) * R0 * 0.45, cy2 + Math.sin(an) * R0 * 0.35, R0 * 0.55, 0, TAU); ctx.fill(); }
@@ -1069,19 +1073,40 @@
   // ---- the sheet under the board: what you tapped
   function statLine(st) {
     var a = ['Range ' + st.range];
-    if (st.kind === 'push') a.push('pushes ' + st.multi + ' bugs back ' + st.push, 'every ' + st.rate + ' s', 'no damage', 'ground only', BP.PUSH_MAX + ' pushes a bug');
-    else if (st.kind === 'mirror') a.push('bounces Lamp sparks that end within ' + st.reach, 'a fresh chain at full power', 'no shot of its own');
-    else if (st.kind === 'trap') a.push('snaps the first ground bug on its square for ' + st.dmg, 'resets in ' + st.rate + ' s', 'on the road');
+    if (st.kind === 'push' && st.flood) a.push('soaks ' + st.multi + ' ground bugs: ' + pc(st.flood) + ' slower for 2 s', 'every ' + st.rate + ' s', 'no damage', 'no push');
+    else if (st.kind === 'push') a.push('pushes ' + st.multi + ' bugs back ' + st.push, 'every ' + st.rate + ' s', 'no damage', 'ground only', BP.PUSH_MAX + ' pushes a bug');
+    else if (st.kind === 'mirror') a.push('bounces Lamp sparks that end within ' + st.reach, st.focus ? 'a bounced spark hits 1 bug for ' + st.focus + 'x' : 'a fresh chain at full power', 'no shot of its own');
+    else if (st.kind === 'trap') a.push('snaps the first ground bug on its square for ' + st.dmg, st.hold ? 'holds it ' + st.hold + ' s' : '', 'resets in ' + st.rate + ' s', 'on the road');
     else if (st.kind === 'cloud') a.push('a cloud ' + st.cloud + ' wide for ' + st.last + ' s', st.dps + ' a second', 'every ' + st.rate + ' s', 'stops healing', 'ground only');
-    else if (st.kind === 'glue') a.push('slows ' + Math.round(st.slow * 100) + '%', st.multi + ' bugs', st.acid ? 'acid ' + st.acid + '/s' : 'no damage');
-    else a.push('hit ' + st.dmg + (st.splash ? ' to all near' : st.chain ? ', jumps to ' + st.chain : ''), 'every ' + st.rate + ' s');
+    else if (st.kind === 'glue') a.push('slows ' + pc(st.slow), st.multi + ' bugs', st.freeze ? 'stops a bug ' + st.freeze + ' s' : '', st.acid ? 'acid ' + st.acid + '/s' : 'no damage');
+    else a.push('hit ' + st.dmg + (st.shots ? ' to ' + st.shots + ' bugs' : st.splash ? ' to all near' : st.chain ? ', jumps to ' + st.chain : ''), 'every ' + st.rate + ' s');
+    if (st.pool) a.push('the blot stays ' + st.poolT + ' s: ' + pc(st.pool) + ' slower');
+    if (st.airX) a.push('x' + st.airX + ' on flyers');
+    if (st.lure) a.push('flyers in its light ' + pc(st.lure) + ' slower');
+    if (st.bossX) a.push('+' + pc(st.bossX) + ' on bosses');
     if (st.dark) a.push('in the dark: -30% range, no sight of hidden bugs');
-    if (st.kind === 'push' || st.kind === 'cloud' || st.kind === 'mirror' || st.kind === 'trap') return a.join(' · ');
+    if (st.kind === 'push' || st.kind === 'cloud' || st.kind === 'mirror' || st.kind === 'trap') return a.filter(Boolean).join(' · ');
     if (st.small) a.push('small: fits a quarter');
     if (st.air) a.push('hits flyers'); else a.push('not flyers');
     if (st.see) a.push('sees hidden');
-    if (st.kind === 'point') a.push('shells block it');
-    return a.join(' · ');
+    if (st.kind === 'point') a.push(st.pierce ? 'goes through shells' : 'shells block it');
+    return a.filter(Boolean).join(' · ');
+  }
+  function pc(f) { return Math.round(f * 100) + '%'; }
+  // A fork side in a few words, read from its numbers in this run (a tower as it would be with that side).
+  function forkSay(t, side) {
+    var st = BP.stats({ k: t.k, lvl: 2, fork: side, mods: t.mods }), k = t.k, a = side === 'a';
+    if (k === 'pin') return a ? 'Hit ' + st.dmg + ' every ' + st.rate + ' s, x' + st.airX + ' on flyers. Range ' + st.range + ', sees hidden. Shells block it.'
+      : st.shots + ' needles at ' + st.shots + ' bugs, hit ' + st.dmg + ' each, every ' + st.rate + ' s. Range ' + st.range + ', sees hidden.';
+    if (k === 'ink') return a ? 'Hit ' + st.dmg + ' to all near, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The blot stays ' + st.poolT + ' s as a pool: ground bugs in it ' + pc(st.pool) + ' slower.';
+    if (k === 'glue') return a ? 'Stuck bugs take ' + st.acid + ' a second.' : 'Each blob stops the bug ' + st.freeze + ' s' + (t.mods && t.mods.glueBoss ? '' : ', bosses half') + '. Sticks ' + st.slowT + ' s.';
+    if (k === 'lamp') return a ? 'Flyers in its light fly ' + pc(st.lure) + ' slower. Sparks hit flyers first. Hit ' + st.dmg + '.' : 'Hit ' + st.dmg + '. Each spark jumps to ' + st.chain + ' bugs.';
+    if (k === 'stamp') return a ? 'Hits all within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, +' + pc(st.bossX) + ' on bosses.';
+    if (k === 'sprinkler') return a ? 'Pushes ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Soaks up to ' + st.multi + ' ground bugs: ' + pc(st.flood) + ' slower for 2 s.';
+    if (k === 'tack') return a ? 'Every ' + st.rate + ' s, range ' + st.range + '.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, range ' + st.range + '. Goes through shells.';
+    if (k === 'pepper') return a ? 'A cloud ' + st.cloud + ' wide, every ' + st.rate + ' s.' : 'A small cloud ' + st.cloud + ' wide, ' + st.dps + ' a second.';
+    if (k === 'mirror') return a ? 'A bounced spark jumps ' + st.bonus + ' more.' : 'A bounced spark hits 1 bug for ' + st.focus + 'x.';
+    return a ? 'Resets in ' + st.rate + ' s.' : 'Hit ' + st.dmg + ', holds the bug ' + st.hold + ' s, resets in ' + st.rate + ' s.';
   }
   function say(t) { sheetEl.innerHTML = t ? '<p class="say">' + t + '</p>' : ''; }
   function sheet() {
@@ -1123,13 +1148,31 @@
       sheetEl.querySelectorAll('.pick').forEach(function (b) { b.onclick = function () { buy(b.dataset.k); }; });
       return;
     }
-    var t = sel.tower, T = BP.TOWERS[t.k], up = T.ups[t.lvl], uc = BP.upCost(t, s), sv = BP.sellValue(t);
-    sheetEl.innerHTML = '<div class="tinfo"><h3>' + T.name + (t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + ' <small>level ' + (t.lvl + 1) + ' of 3</small></h3>' +
+    var t = sel.tower, T = BP.TOWERS[t.k], sv = BP.sellValue(t);
+    if (t.lvl === 1) {   // the last upgrade: pick a side, A or B (kept: selling is the undo)
+      sheetEl.innerHTML = '<div class="tinfo fork"><h3>' + T.name + ' · ' + T.ups[0].name + ' <small>level 2 of 3</small></h3>' +
+        '<p class="fh">Final upgrade: pick one</p>' + ['a', 'b'].map(function (sd) {
+          var F = BP.FORKS[t.k][sd], c = BP.upCost(t, s, sd), txt = forkSay(t, sd);
+          return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-side="' + sd + '"' + (s.gold < c ? ' disabled' : '') +
+            ' aria-label="' + sd.toUpperCase() + ': ' + F.name + ', ' + c + ' gold. ' + txt + ' Good vs ' + F.vs + '."><b><i>' + sd.toUpperCase() + '</i>' + F.name + '</b>' +
+            '<small>' + txt + '</small><span class="vs">vs ' + F.vs + '</span><span class="fc">' + c + ' gold</span></button>';
+        }).join('') +
+        '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button>' +
+        '<p class="fnote">You keep your pick. Sell the tower to choose again.</p></div>';
+      sheetEl.querySelectorAll('.fcard').forEach(function (b) {
+        b.onclick = function () { var sd = b.dataset.side; if (BP.upgrade(s, t, sd)) { tell(BP.FORKS[t.k][sd].name + '. You keep it; sell the tower to choose again.'); saveRun(); refresh(); } };
+      });
+      $('sell').onclick = function () { var v = BP.sell(s, t); sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
+      if (!compact && sheetEl.scrollIntoView) sheetEl.scrollIntoView({ block: 'nearest' });   // the 2 cards: keep them on screen
+      return;
+    }
+    var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, s), F = t.lvl === 2 && BP.FORKS[t.k] ? BP.FORKS[t.k][t.fork] : null;
+    sheetEl.innerHTML = '<div class="tinfo"><h3><span>' + T.name + (F ? ' · <i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + '</span> <small>level ' + (t.lvl + 1) + ' of 3</small></h3>' +
       '<p class="stat">' + statLine(BP.runStats(s, t)) + '</p>' +
       (up ? '<button class="btn primary" id="up" type="button"' + (s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
-          : '<button class="btn" type="button" disabled>Fully upgraded<small>&nbsp;</small></button>') +
+          : '<button class="btn" type="button" disabled>Fully upgraded<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') +
       '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button></div>';
-    if ($('up')) $('up').onclick = function () { if (BP.upgrade(s, t)) { tell(T.ups[t.lvl - 1].name + '.'); saveRun(); refresh(); } };
+    if ($('up')) $('up').onclick = function () { if (BP.upgrade(s, t)) { tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
     $('sell').onclick = function () { var v = BP.sell(s, t); sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
   }
   function buy(k) {
@@ -1228,7 +1271,7 @@
         row.map(function (box, j) {
           var side = j ? 'b' : 'a', on = got === side, dis = got ? false : !can;
           return '<button class="btn side" type="button" data-row="' + i + '" data-side="' + side + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') +
-            ' aria-label="' + box.name + ': ' + box.text + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + '</b><small>' + box.text + '</small></button>';
+            ' aria-label="' + box.name + ': ' + box.text + (box.fork ? ', helps ' + box.fork.toUpperCase() + ' ' + BP.FORKS[treeBr][box.fork].name : '') + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + (box.fork ? ' <i class="fk" title="Helps the ' + BP.FORKS[treeBr][box.fork].name + ' side">' + box.fork.toUpperCase() + '</i>' : '') + '</b><small>' + box.text + '</small></button>';
         }).join('') + '</div></div>';
     }).join('');
     mapsEl.innerHTML = tabs + rows + '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
@@ -1250,19 +1293,27 @@
     };
   }
 
-  // ---- the loadout: with more than 6 towers you take 6 into a stage (today you own 5, so it never shows).
+  // ---- the loadout: with more than 6 towers you take 6 into a stage. The world's required towers
+  // (BP.REQUIRED) sit first with a pin and cannot be taken off; you pick the rest.
   var kitFor = 0, kitPick = [];
   function kitView() {
     mapsEl.className = 'maps kit';
-    var own = BP.owned(save);
-    mapsEl.innerHTML = '<div class="kitg" role="group" aria-label="Towers to take">' + own.map(function (k) {
-      return '<button class="btn kitb" type="button" data-k="' + k + '" aria-pressed="' + (kitPick.indexOf(k) >= 0) + '">' + BP.TOWERS[k].name + '</button>';
-    }).join('') + '</div>';
-    pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[kitFor].name + ': ' + kitPick.length + ' of ' + BP.KIT + ' picked.';
+    var own = BP.owned(save), req = BP.required(BP.worldOf(kitFor).id, own), free = BP.KIT - req.length;
+    var btn = function (k) {
+      var r = req.indexOf(k) >= 0;
+      return '<button class="btn kitb' + (r ? ' req' : '') + '" type="button" data-k="' + k + '" aria-pressed="' + (r || kitPick.indexOf(k) >= 0) + '"' +
+        (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + BP.TOWERS[k].name + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
+    };
+    var picked = kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
+    mapsEl.innerHTML = (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
+      '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
+      '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
+    pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + kitPick.length + ' of ' + BP.KIT) + ' picked.';
     goBtn.disabled = !kitPick.length || kitPick.length > BP.KIT;
     mapsEl.querySelectorAll('.kitb').forEach(function (b) {
       b.onclick = function () {
         var k = b.dataset.k, i = kitPick.indexOf(k);
+        if (req.indexOf(k) >= 0) { tell(BP.TOWERS[k].name + ' must come to ' + BP.worldOf(kitFor).name + '.'); return; }
         if (i >= 0) kitPick.splice(i, 1); else if (kitPick.length < BP.KIT) kitPick.push(k);
         kitView();
       };
@@ -1326,10 +1377,10 @@
     if (!BP.unlocked(save, m)) return;
     var own = BP.owned(save);
     if (!kit && own.length > BP.KIT) {
-      kitFor = m; kitPick = BP.kitOf(own, save.kit); setMode('kit'); return;
+      kitFor = m; kitPick = BP.kitOf(own, save.kit, BP.worldOf(m).id); setMode('kit'); return;
     }
     abandon();
-    var k = BP.kitOf(own, kit || save.kit);
+    var k = BP.kitOf(own, kit || save.kit, BP.worldOf(m).id);
     if (kit) save.kit = k.slice();
     var grid = s ? s.cols : 0;
     s = BP.newGame(m, { tree: save.tree, kit: k }); sel = null; cursor = null; acc = 0; chipTip = '';
@@ -1373,7 +1424,7 @@
   // ---- the next wave, as chips beside Start (before each wave): bug count, flyers, hidden, shells,
   // healers, fast, the boss. A tap shows a one-line tip in the sheet. Every tip is read from the rules in
   // bugpath.js: only towers with air (Pin, Lamp) hit flyers and Glue's pick skips them; a hidden bug is hit
-  // only by a tower that sees (Lamp, Sharp Eye Pin) or inside a Lamp's range; a Pin hit on a shell does 0;
+  // only by a tower that sees (Lamp, level 3 Pin) or inside a Lamp's range; a Pin hit on a shell does 0;
   // healers mend bugs within 1.2 squares; bosses feel half the glue.
   var chipTip = '', chipKey = '';
   var ICONS = {
@@ -1415,8 +1466,8 @@
     var split = of(function (B) { return B.split; }), out = [], M = (s && s.mods) || {};
     out.push({ id: 'count', n: n, tip: n + ' bugs come.' + (split.length ? ' ' + listOf(split) + ' split into more when they die.' : '') });
     var fl = of(function (B) { return B.fly; }); if (fl.length) out.push({ id: 'fly', tip: listOf(fl) + ' fly: only Pins and Lamps hit them, and Glue can\u2019t hold them.' + (M.inkAir ? ' Your tree: every ' + M.inkAir + 'th blot hits them too.' : '') });
-    var hd = of(function (B) { return B.hide; }); if (hd.length) out.push({ id: 'hide', tip: listOf(hd) + ' hide: a tower hits them only inside a Lamp\u2019s light. Lamps and Sharp Eye Pins see them anywhere in range.' + (M.pinSee ? ' Your tree: Quick Pins see them too.' : '') });
-    var sh = of(function (B) { return B.shell; }); if (sh.length) out.push({ id: 'shell', tip: listOf(sh) + ' have shells: Pins do nothing to them. Ink, Lamps and Stamps hurt them.' + (M.pinShell ? ' Your tree: Sharp Eye Pins hit them for 1.' : '') });
+    var hd = of(function (B) { return B.hide; }); if (hd.length) out.push({ id: 'hide', tip: listOf(hd) + ' hide: a tower hits them only inside a Lamp\u2019s light. Lamps and level 3 Pins (Big Needle, Triple Shot) see them anywhere in range.' + (M.pinSee ? ' Your tree: Quick Pins see them too.' : '') });
+    var sh = of(function (B) { return B.shell; }); if (sh.length) out.push({ id: 'shell', tip: listOf(sh) + ' have shells: Pins do nothing to them. Ink, Lamps, Stamps and Steel Point Tacks hurt them.' + (M.pinShell ? ' Your tree: Triple Shot needles hit them for 1.' : '') });
     var he = of(function (B) { return B.heal; }); if (he.length) out.push({ id: 'heal', tip: listOf(he) + ' heal bugs within 1.2 squares, ' + BP.BUGS[he[0]].heal + ' health a second. Hit them first.' });
     var hp = of(function (B) { return B.hop; }); if (hp.length) out.push({ id: 'hop', tip: listOf(hp) + ' jump ' + BP.HOP_D + ' squares on every ' + BP.BUGS[hp[0]].hop + ' s, and a jump takes them out of the glue.' });
     var lf = of(function (B) { return B.leaf; }); if (lf.length) out.push({ id: 'leaf', tip: listOf(lf) + ' carry a leaf: their first ' + BP.BUGS[lf[0]].leaf + ' hits do nothing (Acid Glue still burns).' });
@@ -1459,6 +1510,7 @@
       shownGold = s.gold; hud();
       sheetEl.querySelectorAll('.pick').forEach(function (b) { b.disabled = s.gold < BP.costOf(s, b.dataset.k); });
       var up = $('up'); if (up && sel && sel.tower) { var uc = BP.upCost(sel.tower, s); up.disabled = uc == null || s.gold < uc; }
+      if (sel && sel.tower) sheetEl.querySelectorAll('.fcard').forEach(function (b) { var fc = BP.upCost(sel.tower, s, b.dataset.side); b.disabled = fc == null || s.gold < fc; });
     } else if (s.running) hud();
     draw();
   }

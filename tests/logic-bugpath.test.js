@@ -564,3 +564,85 @@ test('bugpath v1.100.0: the Attic bot: empty tree 0-3%, full tree high (the full
   const f = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 16, 'full').won).filter(Boolean).length;
   assert.ok(f >= 5, 'Trunk Room, full tree: ' + f + ' of 10');
 });
+
+// ---- v1.101.0: final-upgrade forks, required towers, save slot 8 (design bug-path-2/forks sections 1, 3, 5)
+function forkGame(tree) { const s = BP.newGame(1, { tree: tree || {}, kit: BP.ORDER }); s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s; }
+function maxed(s, k, c, r, side) { const t = BP.build(s, k, c, r); BP.upgrade(s, t); assert.ok(BP.upgrade(s, t, side), k + ' takes side ' + side); return t; }
+test('bugpath v1.101.0: FORKS is a plain table: 10 towers, each side a name, a cost, what it is for; one side is today', () => {
+  assert.equal(Object.keys(BP.FORKS).length, 10);
+  for (const k of BP.ORDER) for (const sd of ['a', 'b']) {
+    const F = BP.FORKS[k][sd]; assert.ok(F.name && F.cost > 0 && F.vs, k + ' ' + sd);
+  }
+  for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups[1], BP.FORKS[k][BP.FORK_TODAY[k]], k + ': ups[1] is the today side');
+  assert.equal(BP.FORKS.pin.a.name, 'Big Needle'); assert.equal(BP.FORKS.pin.b.name, 'Triple Shot'); assert.equal(BP.FORKS.lamp.b.name, 'Bright Arc');
+  assert.equal(BP.FORK_TODAY.lamp, 'b'); assert.equal(BP.FORK_TODAY.pin, 'a');
+});
+test('bugpath v1.101.0: the last upgrade takes a side and keeps it; selling is the undo', () => {
+  const s = forkGame(), t = BP.build(s, 'lamp', 2, 2);
+  assert.ok(BP.upgrade(s, t)); assert.equal(t.fork, undefined, 'no side at level 2');
+  assert.equal(BP.upCost(t, s, 'a'), 100); assert.equal(BP.upCost(t, s, 'b'), 120);
+  const g = s.gold; assert.ok(BP.upgrade(s, t, 'a')); assert.equal(s.gold, g - 100); assert.equal(t.fork, 'a'); assert.equal(t.lvl, 2);
+  assert.equal(BP.upgrade(s, t, 'b'), false, 'locked: no switch'); assert.equal(t.fork, 'a');
+  assert.equal(BP.stats(t).lure, 0.5); assert.equal(BP.stats(t).chain, 3, 'Moth Light keeps 3 jumps');
+  const back = BP.sell(s, t); assert.ok(back > 0); assert.equal(s.towers.length, 0);
+  const t2 = maxed(s, 'lamp', 2, 2, 'b'); assert.equal(BP.stats(t2).chain, 5); assert.equal(BP.stats(t2).dmg, 2);
+  const u = BP.build(s, 'ink', 0, 1); BP.upgrade(s, u); assert.ok(BP.upgrade(s, u)); assert.equal(u.fork, 'a', 'no side given: the today side');
+  const c = forkGame({ 'lamp:0': 'a', 'lamp:1': 'a', 'lamp:2': 'b' }), l = BP.build(c, 'lamp', 2, 2); BP.upgrade(c, l);
+  assert.equal(BP.upCost(l, c, 'b'), 105, 'Cheap Arc: Bright Arc 15 less'); assert.equal(BP.upCost(l, c, 'a'), 100, 'Moth Light full price');
+});
+test('bugpath v1.101.0: Big Needle 10 every 1.5 s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 2', () => {
+  assert.equal(BP.NEEDLE_HIT, 10); assert.equal(BP.NEEDLE_RATE, 1.5); assert.equal(BP.NEEDLE_AIR, 1.5);
+  let s = forkGame(); const n = maxed(s, 'pin', 2, 2, 'a'), st = BP.stats(n);
+  assert.equal(st.dmg, 10); assert.equal(st.rate, 1.5); assert.equal(st.range, 2.7); assert.equal(st.see, 1); assert.ok(!st.pierce, 'no shell pierce');
+  let mo = put(s, 'mother', 2); BP.step(s, 0.05); assert.equal(mo.max - mo.hp, 15, 'x1.5 on a flyer');
+  s = forkGame(); maxed(s, 'pin', 2, 2, 'a'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'a shell blocks Big Needle');
+  s = forkGame(); maxed(s, 'pin', 2, 2, 'b'); const ants = [1.6, 2, 2.4].map((d) => put(s, 'stag', d)); BP.step(s, 0.05);
+  s.bugs = []; s = forkGame(); maxed(s, 'pin', 2, 2, 'b'); const hs = [1.6, 2, 2.4].map((d) => put(s, 'queen', d)); BP.step(s, 0.05);
+  assert.deepEqual(hs.map((b) => b.max - b.hp), [2, 2, 2], '3 needles at 3 bugs, hit 2 each');
+  assert.ok(ants.length === 3);
+});
+test('bugpath v1.101.0: Shell Pin helps Triple Shot only; Super Glue stops, Ink Pool slows, Big Boot, Steel Point', () => {
+  const tree = { 'pin:0': 'a', 'pin:1': 'b' };
+  let s = forkGame(tree); maxed(s, 'pin', 2, 2, 'b'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.max - be.hp, 1, 'Triple Shot + Shell Pin: 1');
+  s = forkGame(tree); maxed(s, 'pin', 2, 2, 'a'); be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'Big Needle + Shell Pin: still 0');
+  s = forkGame(); maxed(s, 'glue', 2, 2, 'b'); let a = put(s, 'ant', 2); BP.step(s, 0.05); assert.ok(a.stunT > 0.5, 'Super Glue stops 0.6 s');
+  s = forkGame(); maxed(s, 'ink', 2, 2, 'b'); a = put(s, 'beetle', 2); BP.step(s, 0.05); assert.ok(s.clouds.some((c) => c.ink && c.slow === 0.4 && c.dps === 0), 'an Ink Pool');
+  s = forkGame(); maxed(s, 'stamp', 2, 2, 'b'); assert.equal(BP.stats(s.towers[0]).dmg, 18);
+  s = forkGame(); const tk = maxed(s, 'tack', 2, 2, 'b'); assert.equal(BP.stats(tk).pierce, 1);
+  assert.equal(BP.TREE.pin.rows[1][1].fork, 'b'); assert.match(BP.TREE.pin.rows[1][1].text, /Triple Shot/);
+  assert.match(BP.TREE.lamp.rows[2][1].text, /Bright Arc/);
+  const forks = BP.BRANCHES.slice(1).map((br) => BP.TREE[br].rows.flat().filter((b) => b.fork).map((b) => b.fork).sort().join(''));
+  forks.forEach((f, i) => assert.equal(f, 'ab', BP.BRANCHES[i + 1] + ': one box helps A, one helps B'));
+});
+test('bugpath v1.101.0: save slot 8 = the side; old level 3 towers take the today side (old Sharp Eye Pin: Big Needle)', () => {
+  const s = forkGame(); s.running = false; maxed(s, 'lamp', 2, 2, 'a'); maxed(s, 'pin', 0, 1, 'b'); const k = BP.build(s, 'ink', 2, 1); BP.upgrade(s, k);
+  const snap = BP.snap(s);
+  assert.deepEqual(snap.towers[0].slice(6), [-1, 'a']); assert.deepEqual(snap.towers[1].slice(6), [-1, 'b']); assert.equal(snap.towers[2].length, 6, 'level 2: no slot 8');
+  const r = BP.restore(JSON.parse(JSON.stringify(snap)));
+  assert.deepEqual(r.towers.map((t) => [t.k, t.lvl, t.fork || null, t.q == null]), [['lamp', 2, 'a', true], ['pin', 2, 'b', true], ['ink', 1, null, true]]);
+  const old = { map: 1, wave: 2, lives: 20, gold: 50, towers: [['pin', 2, 2, 2, 165, 0], ['lamp', 0, 1, 2, 260, 0], ['glue', 2, 1, 2, 200, 0, 'c', 'z']] };
+  const o = BP.restore(old);
+  assert.deepEqual(o.towers.map((t) => [t.k, t.fork]), [['pin', 'a'], ['lamp', 'b']], 'old: today side; a bad slot drops the tower');
+  assert.equal(BP.stats(o.towers[0]).dmg, 10, 'the old Sharp Eye Pin is a Big Needle');
+  const sv = BP.readSave({ v: 2, best: { 1: { won: false, wave: 2, lives: 0 } }, run: snap });
+  assert.equal(sv.run.towers[1][7], 'b', 'readSave keeps slot 8');
+});
+test('bugpath v1.101.0: required towers come first and always come; extra picks drop off the end', () => {
+  assert.deepEqual(BP.REQUIRED, { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'] });
+  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 8), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 3), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']);
+  assert.deepEqual(BP.kitOf(BP.ORDER, ['pin'], 4), ['lamp', 'mirror', 'pin']);
+  assert.deepEqual(BP.kitOf(BP.ORDER, null, 4), ['lamp', 'mirror', 'pin', 'ink', 'glue', 'stamp']);
+  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 6), ['pin'], 2), BP.ORDER.slice(0, 6), 'the Garden: 6 towers, all come');
+  assert.equal(BP.kitOf(BP.ORDER, BP.ORDER, 4).length, 6);
+});
+test('bugpath v1.101.0: the bot takes fork sides, required towers and Mirrors near Lamps', () => {
+  const sim = require('../tools/bugpath-sim.js');
+  sim.setFork('a'); const ra = run('smart', 1, 3, 'full'); sim.setFork('bot');
+  assert.ok(ra.towers.some((t) => t.lvl === 2 && t.fork === 'a'), 'FORK=a: level 3 towers on side a');
+  const rb = run('smart', 1, 3, 'full');
+  assert.ok(rb.towers.filter((t) => t.k === 'pin' && t.lvl === 2).every((t) => t.fork === sim.BOT_FORKS[1].pin), 'the bot\u2019s Pin side');
+  const at = run('smart', 1, 18, 'full'), lamps = at.towers.filter((t) => t.k === 'lamp'), mirrors = at.towers.filter((t) => t.k === 'mirror');
+  assert.ok(mirrors.length >= 1, 'the Attic bot builds Mirrors (required)');
+  assert.ok(mirrors.every((m) => lamps.some((l) => BP.dist(BP.towerPos(m), BP.towerPos(l)) <= 2.5)), 'each Mirror within 2.5 of a Lamp');
+  assert.ok(!at.towers.some((t) => t.k === 'pepper'), 'the Attic bot kit: lamp, mirror + pin, ink, stamp, glue');
+});

@@ -451,14 +451,20 @@ async function pickPort() {
       await pk.click('.mapb[data-map="11"]');
       const kit0 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, n: document.querySelectorAll('.kitb').length, on: document.querySelectorAll('.kitb[aria-pressed="true"]').length }));
       check(kit0.mode === 'kit' && kit0.n === 8 && kit0.on === 6, `${W}: 8 towers owned: the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
-      await pk.click('.kitb[data-k="tack"]');
+      await pk.click('.kitb[data-k="stamp"]');
       check(await pk.evaluate(() => document.querySelectorAll('.kitb[aria-pressed="true"]').length) === 6, `${W}: a 7th pick is refused (still 6)`);
-      await pk.click('.kitb[data-k="sprinkler"]'); await pk.click('.kitb[data-k="tack"]');
+      // v1.101.0: the Tack and the Pepper Shaker must come: first, pinned, and a tap does not take them off
+      const req = await pk.evaluate(() => [...document.querySelectorAll('.kitb')].slice(0, 2).map((b) => [b.dataset.k, b.classList.contains('req'), b.getAttribute('aria-pressed'), !!b.querySelector('.pinr')].join()));
+      check(req.join('|') === 'tack,true,true,true|pepper,true,true,true', `${W}: required towers first with a pin (${req.join('|')})`);
+      await pk.click('.kitb[data-k="tack"]', { force: true }); await pk.click('.kitb[data-k="pepper"]', { force: true });
+      check(await pk.evaluate(() => ['tack', 'pepper'].every((k) => document.querySelector('.kitb[data-k="' + k + '"]').getAttribute('aria-pressed') === 'true')), `${W}: a tap does not take a required tower off`);
+      check((await pk.textContent('#panel')).includes('2 must come'), `${W}: the loadout says 2 must come`);
+      await pk.click('.kitb[data-k="glue"]'); await pk.click('.kitb[data-k="stamp"]');
       const small = await pk.evaluate(() => [...document.querySelectorAll('.kitb')].map((b) => b.getBoundingClientRect()).every((r) => r.height >= 44));
       check(small, `${W}: loadout buttons 44 px tall`);
       await pk.click('#go');
       const k1 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, kit: BugPath.ui.s.kit.join() }));
-      check(k1.mode === 'play' && k1.kit === 'pin,ink,glue,lamp,stamp,tack', `${W}: the stage takes the 6 picked (${k1.kit})`);
+      check(k1.mode === 'play' && k1.kit === 'tack,pepper,pin,ink,lamp,stamp', `${W}: the stage takes the 2 required + the 4 picked (${k1.kit})`);
       // a split square opens the quarter picker; the short cut quarters say no build
       const sq = await pk.evaluate(() => { const s = BugPath.ui.s, k = Object.keys(s.laneQ)[0].split(',').map(Number); return k; });
       await tap(pk, sq[0], sq[1]);
@@ -469,7 +475,7 @@ async function pickPort() {
       const fq = await pk.evaluate(() => [...document.querySelectorAll('.quarter:not([disabled])')][0].dataset.q);
       await pk.click(`.quarter[data-q="${fq}"]`);
       const cards = await pk.evaluate(() => [...document.querySelectorAll('.pick')].map((b) => b.dataset.k).join());
-      check(cards === 'pin,tack', `${W}: a free quarter offers the small towers only (${cards})`);
+      check(cards === 'tack,pin', `${W}: a free quarter offers the small towers only (${cards})`);
       await pk.click('.pick[data-k="tack"]');
       const built = await pk.evaluate(([c, r]) => { const t = BugPath.ui.s.towers.find((x) => x.c === c && x.r === r); return t && [t.k, t.q]; }, sq);
       check(built && built[0] === 'tack' && built[1] === +fq, `${W}: a Tack on the free quarter (q ${built && built[1]})`);
@@ -532,7 +538,7 @@ async function pickPort() {
       check(await pa.isEnabled('.mapb[data-map="16"]') && await pa.isDisabled('.mapb[data-map="17"]'), `${W}: 10 Kitchen stars: the Attic opens (Trunk Room)`);
       await pa.click('.mapb[data-map="16"]');
       await pa.click('.kitb[data-k="sprinkler"]'); await pa.click('.kitb[data-k="glue"]');
-      await pa.click('.kitb[data-k="mirror"]'); await pa.click('.kitb[data-k="trap"]');
+      await pa.click('.kitb[data-k="mirror"]', { force: true }); await pa.click('.kitb[data-k="trap"]');
       await pa.click('#go');
       check(await pa.evaluate(() => BugPath.ui.mode === 'play' && BugPath.ui.s.kit.includes('mirror') && BugPath.ui.s.kit.includes('trap')), `${W}: the loadout takes the Mirror and the Snap Trap`);
       // road contrast in the dark: the road edge against the planks next to it, the worst sampled square
@@ -589,6 +595,86 @@ async function pickPort() {
       }
       await pa.screenshot({ path: path.join(OUT, `attic-${W}.png`) });
       await ca.close();
+    }
+
+    // ---- v1.101.0 forks: the pick at level 2, locked, sell undo, save slot 8, old save migration, tree A/B tags ----
+    for (const W of [390, 320]) {
+      const { context: cf, page: pf } = await newPage(W);
+      await pf.goto(GAME);
+      await pf.waitForSelector('.mapb', { state: 'attached' });
+      await pf.click('.mapb[data-map="1"]');
+      await tap(pf, 2, 2); await pf.click('.pick[data-k="lamp"]');
+      await pf.evaluate(() => { BugPath.ui.s.gold = 999; BugPath.ui.step(0); });
+      check(await pf.isVisible('#up') && await pf.locator('.fcard').count() === 0, `${W}: level 1: one upgrade, no fork yet`);
+      await pf.click('#up');
+      const fk = await pf.evaluate(() => [...document.querySelectorAll('.fcard')].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, w: r.width, h: r.height, right: r.right, on: !b.disabled }; }));
+      check(fk.length === 2 && fk[0].t.includes('Moth Light') && fk[0].t.includes('100 gold') && fk[1].t.includes('Bright Arc') && fk[1].t.includes('120 gold'),
+        `${W}: level 2: the final upgrade is a pick, A Moth Light 100 / B Bright Arc 120`);
+      check(fk.every((f) => f.h >= 44 && f.w >= 120 && f.right <= W && f.on), `${W}: fork cards fit and are 44 px+ (${fk.map((f) => Math.round(f.w) + 'x' + Math.round(f.h)).join(', ')})`);
+      check((await pf.textContent('#sheet')).includes('You keep your pick. Sell the tower to choose again.'), `${W}: the sheet says the pick is kept`);
+      await pf.evaluate(() => { BugPath.ui.s.gold = 110; BugPath.ui.step(0); });
+      check(await pf.isEnabled('#fork-a') && await pf.isDisabled('#fork-b'), `${W}: 110 gold: Moth Light on, Bright Arc off`);
+      await pf.evaluate(() => { BugPath.ui.s.gold = 999; BugPath.ui.step(0); });
+      await pf.screenshot({ path: path.join(OUT, `fork-${W}.png`) });
+      await pf.click('#fork-a');
+      const lk = await pf.evaluate(() => ({ t: BugPath.ui.s.towers[0], h: document.querySelector('#sheet h3').textContent, cards: document.querySelectorAll('.fcard').length, up: !!document.getElementById('up') }));
+      check(lk.t.lvl === 2 && lk.t.fork === 'a' && lk.cards === 0 && !lk.up && lk.h.includes('Moth Light'), `${W}: Moth Light taken: level 3, no more picks (${lk.h})`);
+      check((await pf.textContent('#sheet')).includes('sell to choose again') && await pf.evaluate(() => BugPath.upgrade(BugPath.ui.s, BugPath.ui.s.towers[0], 'b') === false), `${W}: locked: no switch to B`);
+      await pf.screenshot({ path: path.join(OUT, `fork-locked-${W}.png`) });
+      let sv8 = await saved(pf);
+      check(JSON.stringify(sv8.run.towers[0].slice(6)) === '[-1,"a"]', `${W}: save slot 8 = 'a' (${JSON.stringify(sv8.run.towers[0])})`);
+      await pf.reload(); await pf.waitForSelector('#board', { state: 'attached' });
+      const back = await pf.evaluate(() => BugPath.ui.mode + ',' + BugPath.ui.s.towers[0].fork + ',' + BugPath.ui.s.towers[0].lvl);
+      check(back === 'paused,a,2', `${W}: slot 8 round trip after a reload: the run goes on with Moth Light (${back})`);
+      await pf.click('#go');
+      // sell undo: sell the level 3 Lamp, build again, pick B this time
+      await pf.evaluate(() => { const s = BugPath.ui.s; s.towers.length = 0; s.gold = 999; BugPath.ui.step(0); });
+      await tap(pf, 2, 2); await pf.click('.pick[data-k="pin"]'); await pf.click('#up');
+      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.textContent('#fork-a')).includes('Hit 10 every 1.5 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot'),
+        `${W}: Pin: A Big Needle hit 10 every 1.5 s x1.5 on flyers, B Triple Shot`);
+      await pf.click('#fork-a'); const gold0 = await pf.evaluate(() => BugPath.ui.s.gold);
+      await pf.click('#sell');
+      await tap(pf, 2, 2); await pf.click('.pick[data-k="pin"]'); await pf.click('#up'); await pf.click('#fork-b');
+      const und = await pf.evaluate(() => ({ f: BugPath.ui.s.towers[0].fork, n: BugPath.ui.s.towers.length }));
+      check(und.f === 'b' && und.n === 1 && gold0 > 0, `${W}: sell is the undo: rebuilt as Triple Shot`);
+      // an old save: a level 3 Pin and Lamp with no slot 8 take the today side (the old Sharp Eye Pin: Big Needle)
+      await pf.evaluate(() => {
+        BugPath.ui.s.over = true;   // so the pause on reload does not save this run over the old one
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: {}, crumbs: 0, tree: { 'pin:0': 'a', 'pin:1': 'b' },
+          run: { map: 1, wave: 1, lives: 20, gold: 50, towers: [['pin', 2, 2, 2, 165, 0], ['lamp', 2, 4, 2, 260, 0]] } }));
+      });
+      await pf.reload(); await pf.waitForSelector('#board', { state: 'attached' });
+      const old = await pf.evaluate(() => BugPath.ui.save.run.towers.map((t) => t[0] + ':' + t[7]).join());
+      check(old === 'pin:a,lamp:b', `${W}: old save: Sharp Eye Pin -> Big Needle (a), Arc Lamp -> Bright Arc (b) (${old})`);
+      // tree tags: boxes that help one side show A or B
+      await pf.evaluate(() => { BugPath.ui.save.crumbs = 0; BugPath.ui.setMode('tree'); });
+      await pf.click('.ttab[data-br="pin"]');
+      const tags = await pf.evaluate(() => [...document.querySelectorAll('.side')].map((b) => (b.querySelector('.fk') || { textContent: '-' }).textContent + ':' + b.querySelector('b').textContent).join('|'));
+      check(tags.includes('B:Shell Pin') && tags.includes('A:Sky Pin') && (await pf.textContent('#maps')).includes('Triple Shot needles hit shells for 1'), `${W}: tree: Shell Pin tagged B (Triple Shot), Sky Pin A`);
+      await pf.screenshot({ path: path.join(OUT, `fork-tree-${W}.png`) });
+      await cf.close();
+    }
+    // the Attic loadout: the Lamp and the Mirror are pinned first; the bot sim uses forks (no browser needed: a page check)
+    for (const W of [390, 320]) {
+      const { context: cr, page: pr } = await newPage(W);
+      await pr.addInitScript(() => {
+        if (sessionStorage.getItem('seededR')) return;
+        sessionStorage.setItem('seededR', '1');
+        const best = {};
+        for (let m = 1; m <= 15; m++) best[m] = { won: true, wave: [4, 6, 7, 8, 9, 11, 12, 13, 14].includes(m) ? 12 : 20, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, kit: ['pin', 'ink', 'glue', 'stamp', 'sprinkler', 'tack'] }));
+      });
+      await pr.goto(GAME);
+      await pr.waitForSelector('.world', { state: 'attached' });
+      await pr.click('.mapb[data-map="16"]');
+      const rq = await pr.evaluate(() => ({ first: [...document.querySelectorAll('.kitb')].slice(0, 2).map((b) => b.dataset.k + (b.classList.contains('req') ? '*' : '')).join(), on: [...document.querySelectorAll('.kitb[aria-pressed="true"]')].map((b) => b.dataset.k).join() }));
+      check(rq.first === 'lamp*,mirror*' && rq.on === 'lamp,mirror,pin,ink,glue,stamp', `${W}: the Attic: Lamp + Mirror pinned first; the last pick fills the rest, extras drop (${rq.on})`);
+      await pr.screenshot({ path: path.join(OUT, `loadout-attic-${W}.png`) });
+      await pr.click('.kitb[data-k="lamp"]', { force: true }); await pr.click('.kitb[data-k="mirror"]', { force: true }); await pr.click('.kitb[data-k="ink"]');
+      await pr.click('#go');
+      const kk = await pr.evaluate(() => BugPath.ui.s.kit.join());
+      check(kk === 'lamp,mirror,pin,glue,stamp', `${W}: required towers cannot be removed (${kk})`);
+      await cr.close();
     }
 
     // ---- the toast sits on the board: it never covers the tip line, the sheet or Start (390 and 320) ----

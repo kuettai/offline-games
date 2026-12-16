@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.100.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.101.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.101.0', date: '2026-12-16', items: [
+      'Bug Path: every tower\u2019s last upgrade is now a pick, A or B, like Moth Light or Bright Arc for a Lamp. You keep it: sell the tower to choose again.',
+      'New Pin picks: Big Needle hits 10 every 1.5 s, and 1.5 times that on flyers. Triple Shot shoots 3 bugs at once for 2 each. Your old Sharp Eye Pins are Big Needles now.',
+      'Each world after the Desk has towers that must come: the Sprinkler in the Garden, the Tack and Pepper Shaker in the Kitchen, the Lamp and Mirror in the Attic.',
+      'They sit first in the loadout with a pin, and you pick the rest. Tree boxes that help one pick show an A or B tag.'
+    ] },
     { version: 'v1.100.0', date: '2026-12-16', items: [
       'Bug Path: World 4, The Attic, opens with 10 stars from the Kitchen. It is dark: a tower outside a Lamp\u2019s warm light has 30% less range and can\u2019t see hidden bugs.',
       'New tower: the Mirror. It is small and fits a quarter. A Lamp spark that reaches it jumps on at full power.',

@@ -188,3 +188,20 @@ header.bar .hud { grid-column: 1 / -1; }
   .ctl #start { padding-left: 8px; padding-right: 8px; gap: 4px; }
   .wc svg { width: 15px; height: 15px; }
 }
+
+/* v1.101.0 forks: the last upgrade is a pick, A or B (kept: sell to undo); the fork letter chip; required towers */
+.tinfo.fork .fh { grid-column: 1 / -1; margin: 0; font-weight: 700; font-size: .9rem; }
+.tinfo.fork .btn#sell { min-height: 44px; }
+.tinfo .fcard { align-items: flex-start; justify-content: flex-start; text-align: left; gap: 2px; padding: 6px 8px; border: 2px solid var(--fg); }
+.fcard b { font-family: var(--serif); font-size: .95rem; display: flex; align-items: center; gap: 5px; }
+.tinfo .fcard small { color: var(--muted); font-size: .76rem; line-height: 1.2; }
+.fcard .vs { font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; color: var(--fg); margin-top: 2px; }
+.fcard .fc { font-weight: 700; font-size: .85rem; margin-top: auto; padding-top: 2px; }
+.fk, .fcard b i { font-style: normal; font-family: var(--font); font-weight: 700; font-size: .7rem; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 15px; height: 15px; padding: 0 2px; border: 1.5px solid currentColor; border-radius: 3px; line-height: 1; }
+.tinfo h3 .fk { margin: 0 3px; }
+.fnote { margin: 0; font-size: .78rem; color: var(--muted); align-self: center; line-height: 1.25; }
+.kith { margin: 4px 0 3px; display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: .88rem; text-align: left; }
+.kith small { font-weight: 400; color: var(--muted); }
+.kitb.req { position: relative; border: 2px solid var(--fg); }
+.kitb .pinr { position: absolute; top: 4px; right: 5px; width: 8px; height: 8px; border-radius: 50% 50% 50% 0; background: var(--fg); transform: rotate(-45deg); }
