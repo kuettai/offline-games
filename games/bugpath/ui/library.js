@@ -64,6 +64,7 @@
     if (u.dps != null) a.push(u.dps + ' a second');
     if (u.pool) a.push('a pool ' + (u.poolT || 3) + ' s, ' + Math.round(u.pool * 100) + '% slower');
     if (u.lure) a.push('flyers in its light ' + Math.round(u.lure * 100) + '% slower');
+    if (u.glow) a.push('towers in its light fire ' + Math.round(u.glow * 100) + '% faster');
     if (u.reach != null) a.push('catches sparks within ' + u.reach);
     if (u.bonus) a.push('a bounce jumps ' + u.bonus + ' more');
     if (u.focus) a.push('a bounce hits 1 bug for ' + u.focus + 'x');
@@ -100,7 +101,7 @@
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
     if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
-    if (T.kind === 'spark') bad.push(reason(function (B) { return nb(B) && B.hp >= 20; }, 'small hits'));
+    if (T.kind === 'spark') bad.push(reason(function (B) { return B.big; }, 'half on big bugs'));
     if (T.kind === 'crush') bad.push(reason(function (B) { return nb(B) && B.sp >= 1.5; }, 'slow to hit again'));
     return [good.filter(Boolean).slice(0, 2), bad.filter(Boolean).slice(0, 2)];
   }
@@ -127,7 +128,7 @@
     else if (B.sp >= 1.5) { add('glue'); add('pin'); }
     if (B.split && !B.boss) { add('ink'); add('lamp'); side(function (u) { return u.shots; }); }
     add('pin'); add('ink');
-    return out.filter(function (x) { return open(towerWorld(x.split(':')[0])); }).slice(0, 4);
+    return out.filter(function (x) { return open(towerWorld(x.split(':')[0])) && !(B.big && x === 'lamp'); }).slice(0, 4);   // Lamps do half to big bugs
   }
 
   // ---- the page
@@ -161,7 +162,10 @@
     var sub = kind === 'tower' ? BP.TOWERS[k].cost + ' · ' + role(k) : BP.BUGS[k].hp + ' · ' + bTag(BP.BUGS[k]);
     return '<button class="btn ti" type="button" data-kind="' + kind + '" data-k="' + k + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="' + kind + ':' + k + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
   }
-  function lockTile(W) { return '<div class="ti lock" role="img" aria-label="Locked: opens with ' + esc(W.name) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>?</b><small>' + esc(W.name) + '</small></span></div>'; }
+  function lockTile(W) {
+    var note = window.BugPathUI && BugPathUI.openNote ? BugPathUI.openNote(W) : W.name;   // '10 Desk stars to open · 6/10'
+    return '<div class="ti lock" role="img" aria-label="Locked: ' + esc(W.name) + ', ' + esc(note) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>? ' + esc(W.name) + '</b><small>' + esc(note) + '</small></span></div>';
+  }
   function list() {
     stop(); view = { list: tab }; tabs();
     var keys = tab === 'towers' ? towerKeys() : bugKeys(), wOf = tab === 'towers' ? towerWorld : function (k) { return BUG_WORLD[k]; };

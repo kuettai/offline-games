@@ -46,7 +46,8 @@
     pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, range: 2.7, see: 1 } },
     ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Pool', cost: 110, dmg: 4, pool: 0.4, poolT: 3 } },
     glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
-    lamp:  { a: { name: 'Moth Light', cost: 100, lure: 0.5, dmg: 1.5 }, b: { name: 'Bright Arc', cost: 120, dmg: 2, chain: 5 } },
+    // v1.102.3 the Lamp is a support tower: A slows flyers in its light, B (Warm Glow, was Bright Arc) speeds up the towers in it.
+    lamp:  { a: { name: 'Moth Light', cost: 100, lure: 0.5 }, b: { name: 'Warm Glow', cost: 100, glow: 0.25 } },
     stamp: { a: { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }, b: { name: 'Big Boot', cost: 150, dmg: 18, rate: 2.2, bossX: 0.5 } },
     sprinkler: { a: { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 90, flood: 0.4, multi: 6 } },
     tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
@@ -55,9 +56,10 @@
     trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } }
   };
   var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a' };
-  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'crowds'],
+  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'towers near'],
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
     mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'] };
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
+  DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
   var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
 })(typeof window !== 'undefined' ? window : globalThis);

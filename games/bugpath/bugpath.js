@@ -7,7 +7,7 @@
   // Node (tests, tools/bugpath-sim.js): the data files first; in the page index.html loads them before this file.
   if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/tree.js'); }
   var DATA = root.BugPathData = root.BugPathData || {};
-  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
+  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
   DATA.sideOk = sideOk; DATA.upAt = upAt; DATA.worldOf = worldOf; DATA.treeKey = treeKey; DATA.worldOpen = worldOpen; DATA.crumbsOf = crumbsOf; DATA.newGame = newGame; DATA.canBuild = canBuild;
 
   'use strict';
@@ -144,12 +144,15 @@
     var base = TOWERS[t.k], s = {}, m = t.mods || {};
     for (var k in base) if (k !== 'ups') s[k] = base[k];
     for (var i = 0; i < t.lvl; i++) { var uu = upAt(t, i); for (var j in uu) if (j !== 'name' && j !== 'cost') s[j] = uu[j]; }
-    if (t.k === 'pin') { if (m.pinRange) s.range += m.pinRange; if (m.pinSee && t.lvl >= 1) s.see = 1; }
+    if (t.k === 'pin') { if (m.pinRange) s.range += m.pinRange; if (m.pinSee && t.lvl >= 1) s.see = 1; if (m.pinTriR && s.shots) s.range += m.pinTriR; }
     else if (t.k === 'ink') { if (m.inkSplash) s.splash += m.inkSplash; if (m.inkHit) s.dmg += m.inkHit; }
     else if (t.k === 'glue') {
       if (m.glueLong) s.slowT += m.glueLong; if (m.glueMulti) s.multi += m.glueMulti; if (m.glueRange) s.range += m.glueRange;
       if (m.glueAcid && t.lvl >= 1) s.acid = Math.max(s.acid || 0, m.glueAcid);
-    } else if (t.k === 'lamp') { if (m.lampRange) s.range += m.lampRange; if (m.lampChain) s.chain += m.lampChain; }
+    } else if (t.k === 'lamp') {
+      if (m.lampRange) s.range += m.lampRange; if (m.lampChain) s.chain += m.lampChain;
+      if (m.lampLure && s.lure) s.lure = m.lampLure; if (m.lampGlow && s.glow) s.glow = Math.round(s.glow * (1 + m.lampGlow) * 1000) / 1000;   // Strong Lure (sets the slow), Warmer Glow (+20% glow)
+    }
     else if (t.k === 'tack') {
       if (m.tackRange) s.range += m.tackRange; if (m.tackHit) s.dmg += m.tackHit; if (m.tackAir) s.air = 1;
       if (m.tackFast) s.rate = Math.round((s.rate - m.tackFast) * 100) / 100;
@@ -208,7 +211,7 @@
   function upCost(t, s, side) {
     var u = upAt(t, t.lvl, side); if (!u) return null;
     var sd = side || t.fork || FORK_TODAY[t.k];
-    return u.cost - (t.k === 'lamp' && t.lvl === 1 && sd === 'b' && t.mods && t.mods.lampArc || 0) - (s && s.upFree ? s.mods.freeUp : 0);
+    return u.cost - (s && s.upFree ? s.mods.freeUp : 0);
   }
   // The last upgrade takes a side ('a' | 'b'; none: the 'today' side). It is kept: sell to choose again.
   function upgrade(s, t, side) {
@@ -256,11 +259,24 @@
     }
     return false;
   }
+  // Warm Glow (v1.102.3): a level 3 Lamp on side b, not webbed, makes every other tower whose square is in its light
+  // fire faster (the highest glow, never added up). The lights are worked out once a step (s.glowsNow) or here.
+  function glows(s) {
+    var out = [];
+    s.towers.forEach(function (L) { if (L.k === 'lamp' && L.lvl >= 2 && L.fork === 'b' && !(L.webT > 0)) { var ls = stats(L); out.push([towerPos(L), ls.range, ls.glow, L]); } });
+    return out;
+  }
+  function glowAt(s, t) {
+    var G = s.running && s.glowsNow ? s.glowsNow : glows(s), best = 0, p = towerPos(t);
+    for (var i = 0; i < G.length; i++) if (G[i][3] !== t && G[i][2] > best && dist(p, G[i][0]) <= G[i][1]) best = G[i][2];
+    return best;
+  }
   function lit(s, t) { return !s.dark || t.k === 'lamp' || litAt(s, towerPos(t)); }
   // A tower's stats in this run: in the dark, outside Lamp light, 30% less range and no sight of hidden bugs.
   function runStats(s, t) {
     var st = stats(t);
     if (s.dark && !lit(s, t)) { st.range = Math.round(st.range * (1 - DARK_CUT) * 100) / 100; st.see = 0; st.dark = 1; }
+    var g = glowAt(s, t); if (g && st.rate) { st.rate = st.rate / (1 + g); st.warm = g; }   // in a Warm Glow: fires faster
     return st;
   }
   // A hidden bug is seen by a tower that sees (Lamp, a level 3 Pin), or inside any Lamp's light.
@@ -284,11 +300,11 @@
       if (m.gluePin && bug.slowT > 0 && !small) dmg += m.gluePin;
       if (B.shell && pierce) dmg *= pierce;
       if (B.shell && !pierce) {
-        if (!(m.pinShell && lvl >= 2 && fork === 'b' && !small) && !(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
-        dmg = small ? m.tackShell : m.pinShell;
+        if (!(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }   // v1.102.3: no Pin hurts a shell
+        dmg = m.tackShell;
       }
     }
-    if (kind === 'spark' && m.lampAir && B.fly) dmg += m.lampAir;
+    if (kind === 'spark' && B.big) dmg *= LAMP_BIG;               // the Lamp is support: half on big bugs (Mirror bounces too)
     if (kind === 'crush' && m.stampBoss && B.boss) dmg = Math.round(dmg * (1 + m.stampBoss));
     if (bug.brT > 0 && B.shell) dmg *= 1 + m.inkBrittle;
     bug.hp -= dmg; return dmg;
@@ -359,7 +375,7 @@
       s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && dist(o.pos, h.pos) <= 1.2) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
     });
     // towers (in the dark: this step's lights, worked out once)
-    s.lampsNow = null;
+    s.lampsNow = null; s.glowsNow = glows(s);
     if (s.dark) {
       var L0 = [];
       s.towers.forEach(function (t) {
@@ -506,7 +522,7 @@
   }
 
   var BugPath = {
-    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

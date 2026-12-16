@@ -37,4 +37,7 @@
   };
   // Small bugs take a short cut (the Garden and Desk maps have none, so nothing changes there).
   ['ant', 'mite', 'moth'].forEach(function (k) { BUGS[k].small = 1; });
+  // Big bugs (v1.102.3): Lamp sparks do half to them (LAMP_BIG in bugpath.js). Beetle, Snail, Grub and every boss.
+  ['beetle', 'snail', 'grub'].forEach(function (k) { BUGS[k].big = 1; });
+  Object.keys(BUGS).forEach(function (k) { if (BUGS[k].boss) BUGS[k].big = 1; });
 })(typeof window !== 'undefined' ? window : globalThis);

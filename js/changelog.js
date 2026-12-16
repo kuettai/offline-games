@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.102.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.102.3): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.102.3', date: '2026-12-16', items: [
+      'Bug Path: the Lamp is a support tower now. Its sparks do half to big bugs: Beetles, Snails, Grubs and every boss. It still hits flyers and shows hidden bugs.',
+      'The Lamp\u2019s last pick: Moth Light slows flyers in its light by half. The new Warm Glow (it was Bright Arc) makes the towers in its light fire 25% faster; a ring shows which ones.',
+      'Tree: Strong Lure (Moth Light slows 60%) and Warmer Glow (Warm Glow 20% stronger) take the place of Moth Zap and Cheap Arc. Your Bright Arc Lamps are Warm Glows now.',
+      'Pins can no longer hurt shells: Shell Pin is now Wide Triple (Triple Shot range +0.2). Use Stamps, Ink, Steel Point Tacks or Big Boot on shells.',
+      'Some stages got easier to make up for it. A locked world now says how many stars you have, like \u201c10 Desk stars to open \u00b7 6/10\u201d.'
+    ] },
     { version: 'v1.102.1', date: '2026-12-16', items: [
       'Bug Path: fixed long numbers like Range 2.300000000000003. Numbers now show at most 2 decimals, like 2.3, 0.75 or 1.5 s.',
       'Bug Path code tidied into smaller files; no game change.'

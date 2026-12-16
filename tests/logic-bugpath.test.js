@@ -61,7 +61,7 @@ test('bugpath: build, upgrade, sell; a tower built between waves sells for all i
   s.gold = 1000;
   const k = BP.build(s, 'lamp', 4, 4);
   assert.ok(BP.upgrade(s, k) && BP.upgrade(s, k)); assert.equal(BP.upgrade(s, k), false, 'only 2 upgrades');
-  assert.deepEqual([BP.stats(k).range, BP.stats(k).dmg, BP.stats(k).chain], [2.8, 2, 5]);
+  assert.deepEqual([BP.stats(k).range, BP.stats(k).dmg, BP.stats(k).chain, BP.stats(k).glow], [2.8, 1, 3, 0.25], 'v1.102.3: the today side is Warm Glow');
   s.gold = 10; assert.equal(BP.build(s, 'stamp', 4, 5), null, 'not enough gold');
 });
 
@@ -335,7 +335,7 @@ test('bugpath v1.98.0: the Garden: 5 stages on 9 x 13, 12 waves (20 on the boss 
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(s.cols, 9); assert.equal(s.rows, 13);
     assert.equal(M.waves.length, m === 10 ? 20 : 12, M.name + ' waves');
-    assert.ok(M.hp >= 1.25 * 0.9 && M.hp <= 1.25 * 1.1, M.name + ': health about x1.25');
+    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.1, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87)');
     for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 9 && r >= 0 && r < 13); }
     assert.ok(Object.keys(s.water).length >= 4, M.name + ': puddles');
     const ks = new Set(M.waves.flat().map((g) => g[0]));
@@ -522,7 +522,7 @@ test('bugpath v1.100.0: the Mirror bounces a Lamp spark on at full power; the Sn
   const fx = s.fx.find((f) => f.k === 'spark');
   assert.ok(s.fx.some((f) => f.k === 'mirror'), 'the spark reached the Mirror');
   assert.ok(far.hp < 50, 'the bounced spark hit a bug the Lamp could not reach');
-  assert.equal(50 - far.hp, BP.TOWERS.lamp.dmg, 'at full power');
+  assert.equal(50 - far.hp, BP.TOWERS.lamp.dmg * BP.LAMP_BIG, 'at full power (half: a Beetle is big, v1.102.3)');
   assert.ok(fx.pts.some((q) => q[0] === mp[0] && q[1] === mp[1]), 'the spark line goes through the Mirror');
   // Snap Trap
   const t = atticGame(16);
@@ -575,21 +575,22 @@ test('bugpath v1.101.0: FORKS is a plain table: 10 towers, each side a name, a c
     const F = BP.FORKS[k][sd]; assert.ok(F.name && F.cost > 0 && F.vs, k + ' ' + sd);
   }
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups[1], BP.FORKS[k][BP.FORK_TODAY[k]], k + ': ups[1] is the today side');
-  assert.equal(BP.FORKS.pin.a.name, 'Big Needle'); assert.equal(BP.FORKS.pin.b.name, 'Triple Shot'); assert.equal(BP.FORKS.lamp.b.name, 'Bright Arc');
+  assert.equal(BP.FORKS.pin.a.name, 'Big Needle'); assert.equal(BP.FORKS.pin.b.name, 'Triple Shot'); assert.equal(BP.FORKS.lamp.b.name, 'Warm Glow');
   assert.equal(BP.FORK_TODAY.lamp, 'b'); assert.equal(BP.FORK_TODAY.pin, 'a');
 });
 test('bugpath v1.101.0: the last upgrade takes a side and keeps it; selling is the undo', () => {
   const s = forkGame(), t = BP.build(s, 'lamp', 2, 2);
   assert.ok(BP.upgrade(s, t)); assert.equal(t.fork, undefined, 'no side at level 2');
-  assert.equal(BP.upCost(t, s, 'a'), 100); assert.equal(BP.upCost(t, s, 'b'), 120);
+  assert.equal(BP.upCost(t, s, 'a'), 100); assert.equal(BP.upCost(t, s, 'b'), 100);
   const g = s.gold; assert.ok(BP.upgrade(s, t, 'a')); assert.equal(s.gold, g - 100); assert.equal(t.fork, 'a'); assert.equal(t.lvl, 2);
   assert.equal(BP.upgrade(s, t, 'b'), false, 'locked: no switch'); assert.equal(t.fork, 'a');
   assert.equal(BP.stats(t).lure, 0.5); assert.equal(BP.stats(t).chain, 3, 'Moth Light keeps 3 jumps');
   const back = BP.sell(s, t); assert.ok(back > 0); assert.equal(s.towers.length, 0);
-  const t2 = maxed(s, 'lamp', 2, 2, 'b'); assert.equal(BP.stats(t2).chain, 5); assert.equal(BP.stats(t2).dmg, 2);
+  const t2 = maxed(s, 'lamp', 2, 2, 'b'); assert.equal(BP.stats(t2).chain, 3); assert.equal(BP.stats(t2).dmg, 1); assert.equal(BP.stats(t2).glow, 0.25);
   const u = BP.build(s, 'ink', 0, 1); BP.upgrade(s, u); assert.ok(BP.upgrade(s, u)); assert.equal(u.fork, 'a', 'no side given: the today side');
   const c = forkGame({ 'lamp:0': 'a', 'lamp:1': 'a', 'lamp:2': 'b' }), l = BP.build(c, 'lamp', 2, 2); BP.upgrade(c, l);
-  assert.equal(BP.upCost(l, c, 'b'), 105, 'Cheap Arc: Bright Arc 15 less'); assert.equal(BP.upCost(l, c, 'a'), 100, 'Moth Light full price');
+  assert.equal(BP.upCost(l, c, 'b'), 100, 'v1.102.3: no Cheap Arc'); assert.equal(BP.upCost(l, c, 'a'), 100, 'Moth Light full price');
+  BP.upgrade(c, l, 'b'); assert.equal(BP.stats(l).glow, 0.3, 'Warmer Glow: +20% glow (25% -> 30%)');
 });
 test('bugpath v1.101.0: Big Needle 10 every 1.5 s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 2', () => {
   assert.equal(BP.NEEDLE_HIT, 10); assert.equal(BP.NEEDLE_RATE, 1.5); assert.equal(BP.NEEDLE_AIR, 1.5);
@@ -602,16 +603,16 @@ test('bugpath v1.101.0: Big Needle 10 every 1.5 s, x1.5 on flyers, shells block 
   assert.deepEqual(hs.map((b) => b.max - b.hp), [2, 2, 2], '3 needles at 3 bugs, hit 2 each');
   assert.ok(ants.length === 3);
 });
-test('bugpath v1.101.0: Shell Pin helps Triple Shot only; Super Glue stops, Ink Pool slows, Big Boot, Steel Point', () => {
+test('bugpath v1.102.3: Wide Triple (was Shell Pin): no Pin hurts shells; Super Glue stops, Ink Pool slows, Big Boot, Steel Point', () => {
   const tree = { 'pin:0': 'a', 'pin:1': 'b' };
-  let s = forkGame(tree); maxed(s, 'pin', 2, 2, 'b'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.max - be.hp, 1, 'Triple Shot + Shell Pin: 1');
-  s = forkGame(tree); maxed(s, 'pin', 2, 2, 'a'); be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'Big Needle + Shell Pin: still 0');
+  let s = forkGame(tree); maxed(s, 'pin', 2, 2, 'b'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'Triple Shot + Wide Triple: shells block it'); assert.ok(Math.abs(BP.stats(s.towers[0]).range - 3.0) < 1e-9, 'Wide Triple: range 2.7 + 0.1 (Long Pin) + 0.2');
+  s = forkGame(tree); maxed(s, 'pin', 2, 2, 'a'); be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'Big Needle + Wide Triple: still 0');
   s = forkGame(); maxed(s, 'glue', 2, 2, 'b'); let a = put(s, 'ant', 2); BP.step(s, 0.05); assert.ok(a.stunT > 0.5, 'Super Glue stops 0.6 s');
   s = forkGame(); maxed(s, 'ink', 2, 2, 'b'); a = put(s, 'beetle', 2); BP.step(s, 0.05); assert.ok(s.clouds.some((c) => c.ink && c.slow === 0.4 && c.dps === 0), 'an Ink Pool');
   s = forkGame(); maxed(s, 'stamp', 2, 2, 'b'); assert.equal(BP.stats(s.towers[0]).dmg, 18);
   s = forkGame(); const tk = maxed(s, 'tack', 2, 2, 'b'); assert.equal(BP.stats(tk).pierce, 1);
   assert.equal(BP.TREE.pin.rows[1][1].fork, 'b'); assert.match(BP.TREE.pin.rows[1][1].text, /Triple Shot/);
-  assert.match(BP.TREE.lamp.rows[2][1].text, /Bright Arc/);
+  assert.match(BP.TREE.lamp.rows[2][1].text, /Warm Glow/); assert.match(BP.TREE.lamp.rows[1][1].text, /Moth Light/);
   const forks = BP.BRANCHES.slice(1).map((br) => BP.TREE[br].rows.flat().filter((b) => b.fork).map((b) => b.fork).sort().join(''));
   forks.forEach((f, i) => assert.equal(f, 'ab', BP.BRANCHES[i + 1] + ': one box helps A, one helps B'));
 });
@@ -646,4 +647,40 @@ test('bugpath v1.101.0: the bot takes fork sides, required towers and Mirrors ne
   assert.ok(mirrors.length >= 1, 'the Attic bot builds Mirrors (required)');
   assert.ok(mirrors.every((m) => lamps.some((l) => BP.dist(BP.towerPos(m), BP.towerPos(l)) <= 2.5)), 'each Mirror within 2.5 of a Lamp');
   assert.ok(!at.towers.some((t) => t.k === 'pepper'), 'the Attic bot kit: lamp, mirror + pin, ink, stamp, glue');
+});
+
+// ---- v1.102.3 the Lamp is support
+test('bugpath v1.102.3: big bugs take half from Lamp sparks; small bugs and flyers as before', () => {
+  for (const k of ['beetle', 'snail', 'grub']) assert.equal(BP.BUGS[k].big, 1, k + ' is big');
+  for (const k of Object.keys(BP.BUGS)) if (BP.BUGS[k].boss) assert.equal(BP.BUGS[k].big, 1, k + ' (boss) is big');
+  assert.ok(!BP.BUGS.ant.big && !BP.BUGS.moth.big && !BP.BUGS.shade.big, 'ants, moths, shades are not');
+  assert.equal(BP.LAMP_BIG, 0.5);
+  for (const [k, want] of [['ant', 1], ['beetle', 0.5], ['moth', 1]]) {
+    const s = forkGame(); const L = BP.build(s, 'lamp', 2, 2); const b = put(s, k, 2); b.hp = b.max = 50; b.stunT = 9;
+    L.cd = 0; BP.step(s, 0.05); assert.equal(50 - b.hp, want, k + ': spark ' + want);
+  }
+});
+test('bugpath v1.102.3: Warm Glow: towers in its light fire 25% faster, the best glow only; Moth Light: hit 1, Strong Lure 60%', () => {
+  const s = forkGame(); const L = maxed(s, 'lamp', 2, 4, 'b'); const p = BP.build(s, 'pin', 2, 5), far = BP.build(s, 'pin', 6, 10);
+  assert.equal(BP.glowAt(s, p), 0.25); assert.equal(BP.glowAt(s, far), 0, 'outside its light');
+  assert.equal(BP.glowAt(s, L), 0, 'not itself');
+  assert.ok(Math.abs(BP.runStats(s, p).rate - 0.5 / 1.25) < 1e-9, 'Pin every 0.4 s');
+  const L2 = maxed(s, 'lamp', 1, 5, 'b'); assert.equal(BP.glowAt(s, p), 0.25, 'two glows: the best, not added');
+  L.webT = 2; s.glowsNow = null; assert.equal(BP.glowAt(s, p), 0.25, 'one webbed: the other still glows'); L2.webT = 2; assert.equal(BP.glowAt(s, p), 0, 'both webbed: none');
+  const m = forkGame(); const ml = maxed(m, 'lamp', 2, 2, 'a'); assert.equal(BP.stats(ml).dmg, 1); assert.equal(BP.stats(ml).lure, 0.5);
+  const t = forkGame({ 'lamp:0': 'a', 'lamp:1': 'b' }); const tl = maxed(t, 'lamp', 2, 2, 'a'); assert.equal(BP.stats(tl).lure, 0.6, 'Strong Lure');
+  assert.equal(BP.TREE.lamp.rows[1][1].id, 'lampLure'); assert.equal(BP.TREE.lamp.rows[2][1].id, 'lampGlow');
+});
+test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a Warm Glow; Moth Zap / Cheap Arc rows keep their side', () => {
+  const run = { map: 1, wave: 2, lives: 20, gold: 100, towers: [['lamp', 2, 2, 2, 260, 0, -1, 'b'], ['lamp', 4, 4, 2, 260, 0]], tree: { 'lamp:0': 'a', 'lamp:1': 'b', 'lamp:2': 'b' } };
+  const s = BP.restore(run); assert.equal(s.towers.length, 2);
+  s.towers.forEach((t) => { assert.equal(t.fork, 'b'); assert.equal(BP.FORKS.lamp[t.fork].name, 'Warm Glow'); });
+  assert.equal(BP.stats(s.towers[0]).glow, 0.3, 'Cheap Arc row (b) is Warmer Glow now');
+  const sv = BP.readSave(JSON.stringify({ v: 2, best: {}, crumbs: 0, tree: { 'pin:0': 'a', 'pin:1': 'b', 'lamp:0': 'a', 'lamp:1': 'b' } }));
+  assert.deepEqual(BP.treeMods(sv.tree).pinTriR, 0.2, 'Shell Pin row (b) is Wide Triple'); assert.equal(BP.treeMods(sv.tree).lampLure, 0.6, 'Moth Zap row (b) is Strong Lure');
+  assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
+});
+test('bugpath v1.102.3: stage health (the Lamp change): Desk 1.03 / 1.16 / 0.7 / 0.92 / 0.86', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.03, 1.16, 0.7, 0.92, 0.86]);
+  assert.ok(Math.abs(BP.MAPS[7].hp - 1.15) < 1e-9 && Math.abs(BP.MAPS[9].hp - 1.18) < 1e-9 && Math.abs(BP.MAPS[10].hp - 1.09) < 1e-9, 'Garden 7, 9, 10');
 });

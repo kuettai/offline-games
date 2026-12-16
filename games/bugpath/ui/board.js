@@ -525,6 +525,7 @@
       UI.ctx.beginPath(); UI.ctx.arc(lx, ly, rr, 0, TAU); UI.ctx.fill(); UI.ctx.beginPath(); UI.ctx.arc(lx, ly, rr * 0.7, 0, TAU); UI.ctx.fill();
       UI.ctx.globalAlpha = 1;
     });
+    var warmOn = UI.s.towers.some(function (t) { return t.k === 'lamp' && t.lvl >= 2 && t.fork === 'b'; }); UI.glowDrawn = 0;
     UI.s.towers.forEach(function (t) {
       var on = UI.sel && UI.sel.tower === t, o = UI.towersSeen[t.id], age = o ? UI.T - o.born : 9;
       var tp = BP.towerPos(t), half = t.q != null, cx = P(tp[0]), cy = P(tp[1]), bz = half ? UI.tile / 2 : UI.tile;
@@ -537,6 +538,11 @@
       var dy = t.fire > 0 && t.k === 'stamp' && !rm ? UI.tile * 0.05 : 0;
       drawTower(UI.ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : t.lvl);
       if (t.k === 'trap' && t.lvl) { UI.ctx.fillStyle = C.pencil; for (var lv = 0; lv < t.lvl; lv++) { UI.ctx.beginPath(); UI.ctx.arc(cx - bz * 0.24 + lv * bz * 0.13, cy + bz * 0.37, bz * 0.045, 0, 7); UI.ctx.fill(); } }
+      if (warmOn && BP.glowAt(UI.s, t) > 0) {   // v1.102.3 Warm Glow: a warm ring on each tower it speeds up (reduced motion: still)
+        var gp = rm ? 0.5 : 0.5 + 0.5 * Math.sin(UI.T * 4 + t.id); UI.glowDrawn++;
+        UI.ctx.strokeStyle = 'rgba(224,150,30,' + (0.45 + 0.4 * gp) + ')'; UI.ctx.lineWidth = 2;
+        UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * (0.5 + 0.04 * gp), 0, TAU); UI.ctx.stroke();
+      }
       if (UI.s.dark && !BP.lit(UI.s, t)) { UI.ctx.fillStyle = 'rgba(38,26,14,.28)'; UI.ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); }   // in the dark
       if (t.webT > 0) {                          // webbed: threads over the box, a ring that empties as the web lets go
         UI.ctx.strokeStyle = 'rgba(250,250,245,.95)'; UI.ctx.lineWidth = 1;

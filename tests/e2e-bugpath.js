@@ -274,8 +274,12 @@ async function pickPort() {
       check((await p7.textContent('.world')).includes('6/15'), 'The Desk shows 6/15 stars');
       check(await p7.isEnabled('.mapb[data-map="4"]') && await p7.isDisabled('.mapb[data-map="5"]'), 'stage 4 Margin open (map 3 won), stage 5 locked');
       const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked')].map((w) => w.textContent));
-      check(lock.length === 3 && lock.every((x) => x.includes('Locked')) && lock.every((t) => t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
-        'world lock (6 stars): Garden, Kitchen and Attic Locked, 10 stars to open, no stages');
+      check(lock.length === 3 && lock.every((x) => x.includes('Locked')) && lock[0].includes('10 Desk stars to open · 6/10') && lock[1].includes('10 Garden stars to open · 0/10') && lock[2].includes('10 Kitchen stars to open · 0/10') && (await p7.locator('.world.locked .mapb').count()) === 0,
+        'world lock (6 stars): Garden, Kitchen and Attic Locked, each names the world before it + progress (10 Desk stars to open · 6/10), no stages');
+      await p7.click('#libb');
+      const lt = await p7.evaluate(() => [...document.querySelectorAll('#lib .ti.lock')].map((e) => e.textContent + '|' + e.getAttribute('aria-label')));
+      check(lt.length > 0 && lt.some((t) => t.includes('The Garden') && t.includes('10 Desk stars to open · 6/10')) && lt.some((t) => t.includes('10 Kitchen stars to open · 0/10')), 'Library locked tiles: the same unlock text (' + (lt[0] || '') + ')');
+      await p7.click('#lib-back');
       // a lost run pays Crumbs
       await p7.click('.mapb[data-map="1"]');
       await p7.evaluate(() => { const U = BugPath.ui, s = U.s; s.wave = 6; s.lives = 1; U.start(); for (let i = 0; i < 4000 && !s.over; i++) U.step(1); });
@@ -374,7 +378,7 @@ async function pickPort() {
       await p9.goto(GAME);
       await p9.waitForSelector('.world', { state: 'attached' });
       const g9 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), text: w.textContent, chips: w.querySelectorAll('.mapb').length }; });
-      check(g9.locked && g9.text.includes('Locked') && g9.text.includes('10 stars to open') && g9.chips === 0, `${W}: 9 stars: the Garden is locked (10 stars to open)`);
+      check(g9.locked && g9.text.includes('Locked') && g9.text.includes('10 Desk stars to open · 9/10') && g9.chips === 0, `${W}: 9 stars: the Garden is locked (10 Desk stars to open · 9/10)`);
       await p9.evaluate(() => { BugPath.ui.save.best[5].lives = 10; BugPath.ui.setMode('pick', { noFocus: true }); });
       const g10 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), open6: !!w.querySelector('.mapb[data-map="6"]:not([disabled])'), shut7: !!w.querySelector('.mapb[data-map="7"][disabled]') }; });
       check(!g10.locked && g10.open6 && g10.shut7, `${W}: 10 stars: the Garden opens, stage 1 (Lawn) open, stage 2 locked`);
@@ -586,7 +590,7 @@ async function pickPort() {
           let frames = 0; while (s.towers.some((t) => t.webT > 0) && frames < 200) { sp.webT = 99; BP.step(s, 0.05); frames++; }
           return { bounce, snap1, cd, snapAfter: 50 - v.hp, reset: +(resetT * 0.05).toFixed(2), webbed, webS: +(frames * 0.05 + 0.05).toFixed(2), road: !!BP.build(s, 'trap', 0, 0) };
         });
-        check(mech.bounce.near === 1 && mech.bounce.far === 1, `Mirror: the Lamp spark bounces on at full power (near ${mech.bounce.near}, far ${mech.bounce.far})`);
+        check(mech.bounce.near === 1 && mech.bounce.far === 0.5, `Mirror: the Lamp spark bounces on at full power: a Beetle is big, so half (near ${mech.bounce.near}, far ${mech.bounce.far})`);
         check(mech.snap1 === 30 && mech.cd === 4 && mech.reset >= 3.9 && mech.reset <= 4.05 && !mech.road, `Snap Trap: on the road, snaps for 30, resets in ${mech.reset} s, not off the road`);
         check(mech.webbed.length === 1 && mech.webS >= 2.95 && mech.webS <= 3.1, `web: the nearest tower (${mech.webbed.join()}) stops for ${mech.webS} s`);
         await pa.evaluate(() => { BugPath.ui.draw(); });
@@ -608,12 +612,12 @@ async function pickPort() {
       check(await pf.isVisible('#up') && await pf.locator('.fcard').count() === 0, `${W}: level 1: one upgrade, no fork yet`);
       await pf.click('#up');
       const fk = await pf.evaluate(() => [...document.querySelectorAll('.fcard')].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, w: r.width, h: r.height, right: r.right, on: !b.disabled }; }));
-      check(fk.length === 2 && fk[0].t.includes('Moth Light') && fk[0].t.includes('100 gold') && fk[1].t.includes('Bright Arc') && fk[1].t.includes('120 gold'),
-        `${W}: level 2: the final upgrade is a pick, A Moth Light 100 / B Bright Arc 120`);
+      check(fk.length === 2 && fk[0].t.includes('Moth Light') && fk[0].t.includes('100 gold') && fk[1].t.includes('Warm Glow') && fk[1].t.includes('100 gold') && fk[1].t.includes('25% faster'),
+        `${W}: level 2: the final upgrade is a pick, A Moth Light 100 / B Warm Glow 100 (towers in its light 25% faster)`);
       check(fk.every((f) => f.h >= 44 && f.w >= 120 && f.right <= W && f.on), `${W}: fork cards fit and are 44 px+ (${fk.map((f) => Math.round(f.w) + 'x' + Math.round(f.h)).join(', ')})`);
       check((await pf.textContent('#sheet')).includes('You keep your pick. Sell the tower to choose again.'), `${W}: the sheet says the pick is kept`);
-      await pf.evaluate(() => { BugPath.ui.s.gold = 110; BugPath.ui.step(0); });
-      check(await pf.isEnabled('#fork-a') && await pf.isDisabled('#fork-b'), `${W}: 110 gold: Moth Light on, Bright Arc off`);
+      await pf.evaluate(() => { BugPath.ui.s.gold = 99; BugPath.ui.step(0); });
+      check(await pf.isDisabled('#fork-a') && await pf.isDisabled('#fork-b'), `${W}: 99 gold: both picks off (100 each)`);
       await pf.evaluate(() => { BugPath.ui.s.gold = 999; BugPath.ui.step(0); });
       await pf.screenshot({ path: path.join(OUT, `fork-${W}.png`) });
       await pf.click('#fork-a');
@@ -645,12 +649,12 @@ async function pickPort() {
       });
       await pf.reload(); await pf.waitForSelector('#board', { state: 'attached' });
       const old = await pf.evaluate(() => BugPath.ui.save.run.towers.map((t) => t[0] + ':' + t[7]).join());
-      check(old === 'pin:a,lamp:b', `${W}: old save: Sharp Eye Pin -> Big Needle (a), Arc Lamp -> Bright Arc (b) (${old})`);
+      check(old === 'pin:a,lamp:b', `${W}: old save: Sharp Eye Pin -> Big Needle (a), Arc Lamp -> Warm Glow (b) (${old})`);
       // tree tags: boxes that help one side show A or B
       await pf.evaluate(() => { BugPath.ui.save.crumbs = 0; BugPath.ui.setMode('tree'); });
       await pf.click('.ttab[data-br="pin"]');
       const tags = await pf.evaluate(() => [...document.querySelectorAll('.side')].map((b) => (b.querySelector('.fk') || { textContent: '-' }).textContent + ':' + b.querySelector('b').textContent).join('|'));
-      check(tags.includes('B:Shell Pin') && tags.includes('A:Sky Pin') && (await pf.textContent('#maps')).includes('Triple Shot needles hit shells for 1'), `${W}: tree: Shell Pin tagged B (Triple Shot), Sky Pin A`);
+      check(tags.includes('B:Wide Triple') && tags.includes('A:Sky Pin') && (await pf.textContent('#maps')).includes('Triple Shot range +0.2') && !(await pf.textContent('#maps')).includes('shells'), `${W}: tree: Wide Triple tagged B (was Shell Pin: no Pin box hurts shells), Sky Pin A`);
       await pf.screenshot({ path: path.join(OUT, `fork-tree-${W}.png`) });
       await cf.close();
     }
@@ -718,6 +722,8 @@ async function pickPort() {
       });
       check(con.length === 4 && new Set(con.map((c) => c.bg)).size === 4, `${W}: each world card has its own tint (${con.map((c) => c.bg).join(', ')})`);
       check(con.every((c) => c.min >= 4.5 && c.strip === 16), `${W}: world tints keep text >= 4.5:1 and a 16 px strip (min ${con.map((c) => c.min.toFixed(1)).join(' ')})`);
+      const fitLock = await pl.evaluate(() => [...document.querySelectorAll('.world.locked')].every((w) => { const r = w.getBoundingClientRect(), t = w.querySelector('.wst').getBoundingClientRect(); return t.right <= r.right - 2 && t.left >= r.left; }));
+      check(fitLock, `${W}: the locked world's unlock text fits inside its card`);
       await pl.screenshot({ path: path.join(OUT, `worlds-${W}.png`) });
       // 1: from world select
       await pl.click('#libb');
@@ -827,6 +833,36 @@ async function pickPort() {
       const range = seen.find((x) => x[0] === 'sheet pin');
       check(bad.length === 0 && /Range 2\.3\b/.test(range ? range[1] : ''), `no number with more than 2 decimals on the sheet, fork sheet, tree, chips, toast or Library (Pin: Range 2.3)` + (bad.length ? ': ' + bad.join('; ') : ''));
       await cn.close();
+    }
+    // ---- v1.102.3 the Lamp is support: Warm Glow speeds up the towers in its light (a ring), half on big bugs ----
+    for (const RM of ['no-preference', 'reduce']) {
+      const { context: cg, page: pg } = await newPage(390, { reducedMotion: RM });
+      await pg.goto(GAME);
+      await pg.waitForSelector('.mapb', { state: 'attached' });
+      await pg.click('.mapb[data-map="1"]');
+      await pg.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; const L = BugPath.build(s, 'lamp', 2, 4); BugPath.upgrade(s, L); BugPath.upgrade(s, L, 'b'); BugPath.build(s, 'pin', 2, 5); BugPath.build(s, 'ink', 6, 10); BugPath.ui.tick(0.016); });
+      const g = await pg.evaluate(() => ({ glow: BugPath.ui.fx.glow, rate: BugPath.runStats(BugPath.ui.s, BugPath.ui.s.towers[1]).rate }));
+      check(g.glow === 1 && Math.abs(g.rate - 0.4) < 1e-9, `${RM}: Warm Glow: a ring on the 1 tower in its light, Pin every 0.4 s (${g.glow} rings)`);
+      await tap(pg, 2, 5);
+      const sh = await pg.textContent('#sheet');
+      check(/in a Warm Glow: 25% faster/.test(sh) && /every 0\.4 s/.test(sh), `${RM}: the Pin's sheet: in a Warm Glow: 25% faster, every 0.4 s`);
+      if (RM === 'reduce') {
+        const ringPx = () => pg.evaluate(() => {   // the ring's band round the boosted Pin (2, 5)
+          const U = BugPath.ui, c = document.getElementById('board'), g = c.getContext('2d'), k = c.width / (c.clientWidth - 4), t = U.tile;
+          const x = Math.round((2.5 * t + t * 0.5) * k), y = Math.round(5.5 * t * k);
+          return Array.from(g.getImageData(x - 3, y - 3, 6, 6).data).join(',');
+        });
+        await pg.evaluate(() => BugPath.ui.tick(0.016)); const r1 = await ringPx();
+        await pg.evaluate(() => BugPath.ui.tick(0.37)); const r2 = await ringPx();
+        check(r1 === r2, 'reduced motion: the glow ring is still (same pixels a moment later)');
+      }
+      await tap(pg, 2, 4);
+      check((await pg.textContent('#sheet')).includes('half on big bugs'), `${RM}: the Lamp's sheet says half on big bugs`);
+      await pg.screenshot({ path: path.join(OUT, `glow-${RM === 'reduce' ? 'still' : 'move'}-390.png`) });
+      await pg.click('#libt');
+      const lc = await pg.evaluate(() => document.querySelector('#lib .lcard').textContent);
+      check(/half on big bugs/.test(lc) && /Warm Glow/.test(lc) && /25% faster/.test(lc), `${RM}: the Lamp's Library card: bad vs big bugs (half), Warm Glow 25% faster`);
+      await cg.close();
     }
     // ---- reduced motion ----
     {

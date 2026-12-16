@@ -225,6 +225,8 @@ header.bar .hud { grid-column: 1 / -1; }
 .wc-4 .wstrip { background: repeating-linear-gradient(90deg, #6e5a80 0 60px, #5a4869 60px 62px, #7b6790 62px 120px, #5a4869 120px 122px); }
 .world.locked { box-shadow: none; }
 .world .wt small, .world .snames, .world.locked { color: var(--muted); }
+/* v1.102.3: a locked world names the world before it and the stars so far ('10 Desk stars to open · 6/10'): it wraps. */
+.wst.off { white-space: normal; max-width: 9.5em; }
 .tinfo h3 .libt { min-height: 44px; padding: 2px 10px; font-family: var(--font); font-size: .8rem; margin-left: auto; }
 
 /* ==== v1.102.0 Library (bugpath-lib.js): a page over the game; list tiles, a card with a mini animation. ==== */

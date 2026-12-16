@@ -70,6 +70,24 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## The Lamp is support (v1.102.3)
+
+- **Big bugs** (`BUGS[k].big`: Beetle, Snail, Grub, every boss) take `LAMP_BIG` x0.5 from Lamp sparks, Mirror bounces of them too. Lamps still hit flyers, see hidden bugs, and let every tower hit hidden bugs in their light.
+- **Lamp fork A Moth Light** (100): flyers in its light 50% slower, sparks hit flyers first, hit 1 (no damage bump). **Fork B Warm Glow** (100, was Bright Arc): every other tower whose square is in its light fires `glow` 25% faster (`glowAt`: the best glow counts, never added up; a webbed Lamp gives none). The user's 15% was tuned to 25%: at 15% Warm Glow hardly moved a band. Old saves: a Bright Arc Lamp (side b, or a level 3 Lamp with no side) is a Warm Glow.
+- **Tree:** row 2 b Moth Zap -> **Strong Lure** (`lampLure`: Moth Light slows 60%, A); row 3 b Cheap Arc -> **Warmer Glow** (`lampGlow`: Warm Glow x1.2, 25% -> 30%, B). Saves keep `'lamp:1': 'b'` etc., so a bought row is the new box.
+- **Pins never hurt shells:** Shell Pin -> **Wide Triple** (`pinTriR`: Triple Shot range +0.2, B). Shells: Stamp, Ink, Steel Point, Big Boot (and Shell Tack for Tacks).
+- **Look:** a warm ring on each tower in a Warm Glow (still under reduced motion). Sheet: 'in a Warm Glow: 25% faster', 'half on big bugs'. Library: Lamp bad vs big bugs; no Lamp in 'Beat it with' for big bugs. Chips: shells and bosses say Lamps do half.
+- **Unlock text:** a locked world says '10 Desk stars to open · 6/10' (the world before it, stars so far), in world select and the Library's '?' tiles.
+- **Bot:** places a Lamp near its towers (cover x (1 + 0.25 x towers within 2.8), `LAMP_NEAR`); in the Garden and Kitchen takes its first Lamp to Warm Glow at once (`FOCUS_W`); Lamp tree sides `bab` (Long Arc, Bright Eye, Warmer Glow).
+- **Stage health** (ours, to bring every stage back to its band): Desk 1.03 / 1.16 (was 1.2) / 0.7 (0.76) / 0.92 (1) / 0.86 (0.9); Garden `GH` [1, 0.92, 1, 0.944, 0.872] (was [1, 0.97, 1, 1, 0.94]); Big Kitchen `KH[4]` 0.667 (0.7); Chimney `AH[3]` 0.554 (0.6).
+
+Bot sim, 200 runs a stage, smart bot, win %:
+
+| Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Empty | 73.5 | 76 | 72.5 | 75.5 | 74.5 | 0 | 3 | 4.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Full | 100 | 100 | 100 | 100 | 100 | 88 | 90.5 | 97.5 | 89 | 88.5 | 99.5 | 100 | 84 | 100 | 88 | 63.5 | 76 | 76 | 75.5 | 62.5 |
+
 ## Library and coloured worlds (v1.102.0)
 
 Design: `offline-apps-design/bug-path-2/forks/README.md` sections 4 and 5 (the world select part), mockups `lib-list`, `lib-pin`, `lib-bug`, `worlds`.

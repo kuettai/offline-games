@@ -24,7 +24,7 @@
     smother: 'Boss: the Spider Mother. She webs 2 towers at a time.'
   };
   var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'hit 6'], glue: ['3 bugs, 65%', 'acid hurts'],
-    lamp: ['more range', 'hit 2, jumps to 5'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
+    lamp: ['more range', 'slow flyers or speed up towers'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', '+2 jumps a bounce'], trap: ['snaps for 50', 'resets in 2.5 s'] };
 
@@ -46,6 +46,9 @@
     if (st.pool) a.push('the blot stays ' + st.poolT + ' s: ' + pc(st.pool) + ' slower');
     if (st.airX) a.push('x' + st.airX + ' on flyers');
     if (st.lure) a.push('flyers in its light ' + pc(st.lure) + ' slower');
+    if (st.glow) a.push('towers in its light fire ' + pc(st.glow) + ' faster');
+    if (st.kind === 'spark') a.push('half on big bugs');
+    if (st.warm) a.push('in a Warm Glow: ' + pc(st.warm) + ' faster');
     if (st.bossX) a.push('+' + pc(st.bossX) + ' on bosses');
     if (st.dark) a.push('in the dark: -30% range, no sight of hidden bugs');
     if (st.kind === 'push' || st.kind === 'cloud' || st.kind === 'mirror' || st.kind === 'trap') return a.filter(Boolean).join(' · ');
@@ -63,7 +66,7 @@
       : st.shots + ' needles at ' + st.shots + ' bugs, hit ' + st.dmg + ' each, every ' + st.rate + ' s. Range ' + st.range + ', sees hidden.';
     if (k === 'ink') return a ? 'Hit ' + st.dmg + ' to all near, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The blot stays ' + st.poolT + ' s as a pool: ground bugs in it ' + pc(st.pool) + ' slower.';
     if (k === 'glue') return a ? 'Stuck bugs take ' + st.acid + ' a second.' : 'Each blob stops the bug ' + st.freeze + ' s' + (t.mods && t.mods.glueBoss ? '' : ', bosses half') + '. Sticks ' + st.slowT + ' s.';
-    if (k === 'lamp') return a ? 'Flyers in its light fly ' + pc(st.lure) + ' slower. Sparks hit flyers first. Hit ' + st.dmg + '.' : 'Hit ' + st.dmg + '. Each spark jumps to ' + st.chain + ' bugs.';
+    if (k === 'lamp') return a ? 'Flyers in its light fly ' + pc(st.lure) + ' slower. Sparks hit flyers first. Hit ' + st.dmg + '.' : 'Towers in its light fire ' + pc(st.glow) + ' faster (the best glow counts, they do not add up). Any tower hits hidden bugs in its light.';
     if (k === 'stamp') return a ? 'Hits all within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, +' + pc(st.bossX) + ' on bosses.';
     if (k === 'sprinkler') return a ? 'Pushes ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Soaks up to ' + st.multi + ' ground bugs: ' + pc(st.flood) + ' slower for 2 s.';
     if (k === 'tack') return a ? 'Every ' + st.rate + ' s, range ' + st.range + '.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, range ' + st.range + '. Goes through shells.';
@@ -200,20 +203,26 @@
     if (!BP.unlocked(UI.save, m)) return 'Win ' + BP.MAPS[w.stages[i - 1]].name + ' to open';
     return b && b.won ? 'Won · ' + n + (n === 1 ? ' star' : ' stars') + ' · best ' + b.lives + ' lives' : b ? 'Best: ' + b.wave + ' of ' + W + ' waves' : BP.MAPS[m].about;
   }
+  // v1.102.3: a locked world names the world before it and the stars so far: '10 Desk stars to open · 6/10'.
+  function openNote(w) {
+    var p = BP.WORLDS[w.id - 2]; if (!p) return '';
+    return BP.STARS_TO_OPEN + ' ' + p.name.replace(/^The /, '') + ' stars to open · ' + Math.min(BP.STARS_TO_OPEN, BP.worldStars(UI.save, p)) + '/' + BP.STARS_TO_OPEN;
+  }
+  UI.openNote = openNote;
   function worldList() {
     mapsEl.className = 'maps worlds';
     mapsEl.innerHTML = '<div class="wtop2"><button class="btn primary treeb" id="treeb" type="button">Tower tree<small>' + UI.save.crumbs + ' crumbs</small></button>' +
       '<button class="btn libb" id="libb" type="button">Library<small>towers, bugs</small></button></div>' + BP.WORLDS.map(function (w) {
       var open = BP.worldOpen(UI.save, w.id), have = BP.worldStars(UI.save, w);
       var right = open ? '<span class="wst">' + STAR + ' ' + have + '/' + w.stages.length * 3 + '</span>'
-        : '<span class="wst off">' + (w.stages.length ? 'Locked' : 'Coming soon') + '<small>' + BP.STARS_TO_OPEN + ' stars to open</small></span>';
+        : '<span class="wst off">' + (w.stages.length ? 'Locked' : 'Coming soon') + '<small>' + openNote(w) + '</small></span>';
       var chips = open ? '<div class="stages">' + w.stages.map(function (m, i) {
         var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), M = BP.MAPS[m];
         return '<button class="btn mapb stg' + (b && b.won ? ' won' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
           ' title="' + M.name + '" aria-label="Stage ' + (i + 1) + ', ' + M.name + '. ' + stageNote(m) + '"><span class="n">' + (ok ? i + 1 : LOCK_ICON) + '</span>' +
           starRow(BP.starsOf(b)) + '<small class="sr-only">' + (b && b.won ? 'Won' : '') + '</small></button>';
       }).join('') + '</div><p class="snames">' + w.stages.map(function (m, i) { return (i + 1) + ' ' + BP.MAPS[m].name; }).join(' · ') + '</p>' : '';
-      return '<section class="world wc-' + w.id + (open ? '' : ' locked') + '" aria-label="World ' + w.id + ', ' + w.name + (open ? ', ' + have + ' stars' : ', locked: ' + BP.STARS_TO_OPEN + ' stars to open') + '">' +
+      return '<section class="world wc-' + w.id + (open ? '' : ' locked') + '" aria-label="World ' + w.id + ', ' + w.name + (open ? ', ' + have + ' stars' : ', locked: ' + openNote(w)) + '">' +
         '<div class="wstrip" aria-hidden="true"></div><div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + w.name + '</b><small>' + w.about + '</small></div>' + right + '</div>' +
         chips + '<div class="tags">' + w.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></section>';
     }).join('');
@@ -364,6 +373,7 @@
     var B = BP.BUGS[k], t = [], d = {};
     if (B.shell) t.push('a shell, so Pins do nothing to it');
     if (B.fly) t.push('it flies, so only Pins and Lamps hit it');
+    if (B.big) t.push('it is big: Lamp sparks do half');
     if (B.heal) t.push('it heals bugs near it, ' + B.heal + ' a second');
     if (B.web) t.push('it webs the ' + B.webs + ' nearest towers within ' + B.webR + ' squares every ' + B.web + ' s (they stop for ' + BP.WEB_T + ' s)');
     if (B.dig) t.push('every ' + B.dig + ' s it digs under for ' + BP.DIG_T + ' s (nothing can hit it), then pops up ' + BP.DIG_D + ' squares on');
@@ -383,7 +393,7 @@
     out.push({ id: 'count', n: n, tip: n + ' bugs come.' + (split.length ? ' ' + listOf(split) + ' split into more when they die.' : '') });
     var fl = of(function (B) { return B.fly; }); if (fl.length) out.push({ id: 'fly', tip: listOf(fl) + ' fly: only Pins and Lamps hit them, and Glue can\u2019t hold them.' + (M.inkAir ? ' Your tree: every ' + M.inkAir + 'th blot hits them too.' : '') });
     var hd = of(function (B) { return B.hide; }); if (hd.length) out.push({ id: 'hide', tip: listOf(hd) + ' hide: a tower hits them only inside a Lamp\u2019s light. Lamps and level 3 Pins (Big Needle, Triple Shot) see them anywhere in range.' + (M.pinSee ? ' Your tree: Quick Pins see them too.' : '') });
-    var sh = of(function (B) { return B.shell; }); if (sh.length) out.push({ id: 'shell', tip: listOf(sh) + ' have shells: Pins do nothing to them. Ink, Lamps, Stamps and Steel Point Tacks hurt them.' + (M.pinShell ? ' Your tree: Triple Shot needles hit them for 1.' : '') });
+    var sh = of(function (B) { return B.shell; }); if (sh.length) out.push({ id: 'shell', tip: listOf(sh) + ' have shells: Pins do nothing to them. Ink, Stamps and Steel Point Tacks hurt them; Lamps do half to shells and other big bugs.' });
     var he = of(function (B) { return B.heal; }); if (he.length) out.push({ id: 'heal', tip: listOf(he) + ' heal bugs within 1.2 squares, ' + BP.BUGS[he[0]].heal + ' health a second. Hit them first.' });
     var hp = of(function (B) { return B.hop; }); if (hp.length) out.push({ id: 'hop', tip: listOf(hp) + ' jump ' + BP.HOP_D + ' squares on every ' + BP.BUGS[hp[0]].hop + ' s, and a jump takes them out of the glue.' });
     var lf = of(function (B) { return B.leaf; }); if (lf.length) out.push({ id: 'leaf', tip: listOf(lf) + ' carry a leaf: their first ' + BP.BUGS[lf[0]].leaf + ' hits do nothing (Acid Glue still burns).' });
