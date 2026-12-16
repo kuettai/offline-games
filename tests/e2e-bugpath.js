@@ -274,8 +274,8 @@ async function pickPort() {
       check((await p7.textContent('.world')).includes('6/15'), 'The Desk shows 6/15 stars');
       check(await p7.isEnabled('.mapb[data-map="4"]') && await p7.isDisabled('.mapb[data-map="5"]'), 'stage 4 Margin open (map 3 won), stage 5 locked');
       const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked')].map((w) => w.textContent));
-      check(lock.length === 3 && lock[0].includes('Locked') && lock.slice(1).every((t) => t.includes('Coming soon')) && lock.every((t) => t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
-        'world lock (6 stars): Garden Locked, Kitchen and Attic Coming soon, 10 stars to open, no stages');
+      check(lock.length === 3 && lock[0].includes('Locked') && lock[1].includes('Locked') && lock[2].includes('Coming soon') && lock.every((t) => t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
+        'world lock (6 stars): Garden and Kitchen Locked, Attic Coming soon, 10 stars to open, no stages');
       // a lost run pays Crumbs
       await p7.click('.mapb[data-map="1"]');
       await p7.evaluate(() => { const U = BugPath.ui, s = U.s; s.wave = 6; s.lives = 1; U.start(); for (let i = 0; i < 4000 && !s.over; i++) U.step(1); });
@@ -318,6 +318,8 @@ async function pickPort() {
           if (plain.some((k) => BP.BUGS[k].heal)) ids.push('heal');
           if (plain.some((k) => BP.BUGS[k].hop)) ids.push('hop');
           if (plain.some((k) => BP.BUGS[k].leaf)) ids.push('leaf');
+          if (BP.MAPS[m].lanes && ks.some((k) => BP.BUGS[k].small)) ids.push('lane');
+          if (plain.some((k) => BP.BUGS[k].dig)) ids.push('dig');
           if (plain.some((k) => BP.BUGS[k].sp >= 1.5)) ids.push('fast');
           ks.filter((k) => BP.BUGS[k].boss).forEach(() => ids.push('boss'));
           return { ids, n: gs.reduce((a, g) => a + g[1], 0) };
@@ -332,7 +334,7 @@ async function pickPort() {
         }
         return bad;
       });
-      check(chipOk.length === 0, 'next-wave chips match the wave list on all 10 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
+      check(chipOk.length === 0, 'next-wave chips match the wave list on all 15 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
       const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const b = document.querySelector('#wchips .wc-boss'); return b && b.getAttribute('aria-label'); });
       check(!!boss && boss.includes('Queen Ant') && boss.includes('6 Ants') && boss.includes('half the glue'), 'wave 5: a boss chip with the Queen Ant and its trick (' + boss + ')');
       await p7.click('#wchips .wc-boss');
@@ -344,8 +346,8 @@ async function pickPort() {
       // loadout: with 7 towers you pick 6 before a stage (2 test towers added on the page only)
       await p7.evaluate(() => {
         const BP = BugPath;
-        BP.TOWERS.tack = Object.assign({}, BP.TOWERS.pin, { name: 'Tack' }); BP.TOWERS.mirror = Object.assign({}, BP.TOWERS.pin, { name: 'Mirror' });
-        BP.ORDER.push('tack', 'mirror'); BP.TOWER_WORLD.tack = 1; BP.TOWER_WORLD.mirror = 1;
+        BP.TOWERS.mirror = Object.assign({}, BP.TOWERS.pin, { name: 'Mirror' });   // a page-only 7th tower
+        BP.ORDER.push('mirror'); BP.TOWER_WORLD.tack = 1; BP.TOWER_WORLD.mirror = 1;
         BugPath.ui.setMode('pick');
       });
       await p7.click('.mapb[data-map="1"]');
@@ -430,6 +432,86 @@ async function pickPort() {
       }
       await p9.screenshot({ path: path.join(OUT, `garden-${W}.png`) });
       await c9.close();
+    }
+
+    // ---- v1.99.0 World 3 The Kitchen: the loadout pick of 6, quarter squares, the short cut, a quarter save ----
+    for (const W of [390, 320]) {
+      const { context: ck, page: pk } = await newPage(W);
+      await pk.addInitScript(() => {
+        if (sessionStorage.getItem('seededK')) return;
+        sessionStorage.setItem('seededK', '1');
+        const best = {};
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((m) => { best[m] = { won: true, wave: m === 4 || (m >= 6 && m <= 9) ? 12 : 20, lives: 20 }; });
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null }));
+      });
+      await pk.goto(GAME);
+      await pk.waitForSelector('.world', { state: 'attached' });
+      check(await pk.isEnabled('.mapb[data-map="11"]') && await pk.isDisabled('.mapb[data-map="12"]'), `${W}: 15 Garden stars: the Kitchen opens (Counter open)`);
+      await pk.click('.mapb[data-map="11"]');
+      const kit0 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, n: document.querySelectorAll('.kitb').length, on: document.querySelectorAll('.kitb[aria-pressed="true"]').length }));
+      check(kit0.mode === 'kit' && kit0.n === 8 && kit0.on === 6, `${W}: 8 towers owned: the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
+      await pk.click('.kitb[data-k="tack"]');
+      check(await pk.evaluate(() => document.querySelectorAll('.kitb[aria-pressed="true"]').length) === 6, `${W}: a 7th pick is refused (still 6)`);
+      await pk.click('.kitb[data-k="sprinkler"]'); await pk.click('.kitb[data-k="tack"]');
+      const small = await pk.evaluate(() => [...document.querySelectorAll('.kitb')].map((b) => b.getBoundingClientRect()).every((r) => r.height >= 44));
+      check(small, `${W}: loadout buttons 44 px tall`);
+      await pk.click('#go');
+      const k1 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, kit: BugPath.ui.s.kit.join() }));
+      check(k1.mode === 'play' && k1.kit === 'pin,ink,glue,lamp,stamp,tack', `${W}: the stage takes the 6 picked (${k1.kit})`);
+      // a split square opens the quarter picker; the short cut quarters say no build
+      const sq = await pk.evaluate(() => { const s = BugPath.ui.s, k = Object.keys(s.laneQ)[0].split(',').map(Number); return k; });
+      await tap(pk, sq[0], sq[1]);
+      const qs = await pk.evaluate(() => [...document.querySelectorAll('.quarter')].map((b) => { const r = b.getBoundingClientRect(); return [b.disabled, b.textContent, Math.round(r.width), Math.round(r.height)]; }));
+      check(qs.length === 4 && qs.filter((q) => q[0]).length === 2 && qs.filter((q) => q[0]).every((q) => q[1].includes('no build')) && qs.every((q) => q[2] >= 44 && q[3] >= 44),
+        `${W}: a split square: 4 quarters (${qs.map((q) => q[2]).join(',')} px), the 2 short cut quarters 'no build' and off`);
+      check(await pk.evaluate(([c, r, q]) => BugPath.build(BugPath.ui.s, 'tack', c, r, q) === null, sq), `${W}: no building on a short cut quarter`);
+      const fq = await pk.evaluate(() => [...document.querySelectorAll('.quarter:not([disabled])')][0].dataset.q);
+      await pk.click(`.quarter[data-q="${fq}"]`);
+      const cards = await pk.evaluate(() => [...document.querySelectorAll('.pick')].map((b) => b.dataset.k).join());
+      check(cards === 'pin,tack', `${W}: a free quarter offers the small towers only (${cards})`);
+      await pk.click('.pick[data-k="tack"]');
+      const built = await pk.evaluate(([c, r]) => { const t = BugPath.ui.s.towers.find((x) => x.c === c && x.r === r); return t && [t.k, t.q]; }, sq);
+      check(built && built[0] === 'tack' && built[1] === +fq, `${W}: a Tack on the free quarter (q ${built && built[1]})`);
+      check(await pk.evaluate(([c, r]) => BugPath.build(BugPath.ui.s, 'ink', c, r) === null && BugPath.build(BugPath.ui.s, 'stamp', c, r, 0) === null, sq), `${W}: a big tower is refused on a split square`);
+      if (W === 390) {
+        // keyboard: Q steps the quarters of a split square
+        await pk.focus('#board');
+        const qk = sq;
+        // walk the cursor to the split square
+        for (let i = 0; i < 12; i++) await pk.keyboard.press('ArrowUp');
+        for (let i = 0; i < 12; i++) await pk.keyboard.press('ArrowLeft');
+        for (let i = 0; i < qk[0]; i++) await pk.keyboard.press('ArrowRight');
+        for (let i = 0; i < qk[1]; i++) await pk.keyboard.press('ArrowDown');
+        await pk.keyboard.press('q'); await pk.keyboard.press('q');
+        const said = await pk.textContent('#live');
+        check(said.includes('Quarter 2 of 4'), 'keyboard: Q steps the quarters (' + said + ')');
+        // Silverfish take the lane, Beetles the road
+        const lanes = await pk.evaluate(() => {
+          const U = BugPath.ui, s = U.s; s.wave = 1; U.start();   // wave 2: Silverfish + Beetles
+          let onLane = 0, beetleOff = 0;
+          for (let i = 0; i < 400; i++) {
+            U.step(1);
+            s.bugs.forEach((b) => {
+              const c = Math.floor(b.pos[0]), r = Math.floor(b.pos[1]), k = c + ',' + r;
+              if (b.t === 'silver' && s.split[k]) onLane++;
+              if (b.t === 'beetle' && s.split[k]) beetleOff++;
+            });
+          }
+          return { onLane, beetleOff, sfPath: s.bugs.filter((b) => b.t === 'silver').every((b) => b.path === s.lanes[0]) };
+        });
+        check(lanes.onLane > 0 && lanes.beetleOff === 0, `Silverfish take the short cut over split squares (${lanes.onLane} steps), Beetles keep to the road`);
+        // quarter save round trip: a reload keeps the Tack on its quarter
+        await pk.evaluate(() => { const U = BugPath.ui; for (let i = 0; i < 4000 && U.s.running; i++) U.step(1); });
+        await pk.reload();
+        await pk.waitForSelector('#board', { state: 'attached' });
+        const rq = await pk.evaluate(([c, r]) => { const s = BugPath.ui.s, t = s && s.towers.find((x) => x.c === c && x.r === r); return { q: t && t.q, k: t && t.k, saved: JSON.parse(localStorage.getItem('og.bugpath.v2')).run.towers.find((x) => x[1] === c && x[2] === r) }; }, sq);
+        check(rq.k === 'tack' && rq.q === +fq && rq.saved.length === 7 && rq.saved[6] === +fq, 'quarter save: the 7th slot keeps the Tack on its quarter after a reload');
+        // chips for the Kitchen bugs
+        const kc = await pk.evaluate(() => { const U = BugPath.ui; U.setMode('play'); U.s.wave = 2; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
+        check(kc.some((t) => t.startsWith('dig:') && t.includes('Weevils dig under for 2 s every 6 s')) && kc.some((t) => t.startsWith('lane:') && t.includes('short cut')), 'Counter wave 3: a Weevil dig chip and a short cut chip with tips');
+      }
+      await pk.screenshot({ path: path.join(OUT, `kitchen-${W}.png`) });
+      await ck.close();
     }
 
     // ---- the toast sits on the board: it never covers the tip line, the sheet or Start (390 and 320) ----

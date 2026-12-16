@@ -21,9 +21,16 @@
              ups: [{ name: 'Heavy Stamp', cost: 90, dmg: 14 }, { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }] },
     // World 2. No damage: pushes up to `multi` ground bugs `push` tiles back along the path (bosses half).
     sprinkler: { name: 'Sprinkler', cost: 70, range: 1.6, rate: 2.0, dmg: 0, kind: 'push', push: 0.5, multi: 3,
-             ups: [{ name: 'Wide Spray', cost: 55, range: 2.1, multi: 4 }, { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }] }
+             ups: [{ name: 'Wide Spray', cost: 55, range: 2.1, multi: 4 }, { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }] },
+    // World 3. small: fits a quarter of a split square (the Pin is small too). Tack: a cheap point (shells block it).
+    tack:   { name: 'Tack', cost: 30, range: 1.2, rate: 0.4, dmg: 1, kind: 'point', small: 1,
+             ups: [{ name: 'Sharp Tack', cost: 30, dmg: 2 }, { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }] },
+    // Pepper Shaker: a cloud on the bug for `last` s, `dps` a second to ground bugs inside; no healing in it.
+    pepper: { name: 'Pepper Shaker', cost: 100, range: 1.8, rate: 3.0, dmg: 0, kind: 'cloud', dps: 1, last: 3, cloud: 0.8,
+             ups: [{ name: 'Hot Pepper', cost: 90, dps: 2 }, { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }] }
   };
-  var ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'];
+  TOWERS.pin.small = 1;
+  var ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper'];
   var SELL = 0.7;
 
   // Bugs. sp = tiles a second. bite = lives lost if it gets out. split = what it breaks into.
@@ -45,8 +52,15 @@
     // dig: every `dig` s it goes under for DIG_T s (nothing can hit it), then pops up DIG_D tiles on.
     hopper: { name: 'Hopper', hp: 4, sp: 0.9, gold: 4, bite: 1, hop: 5 },
     leaf:   { name: 'Leafcutter', hp: 5, sp: 0.85, gold: 4, bite: 1, leaf: 2 },
-    mole:   { name: 'Mole Cricket', hp: 170, sp: 0.4, gold: 50, bite: 15, boss: 1, dig: 6, split: ['hopper', 'hopper'] }
+    mole:   { name: 'Mole Cricket', hp: 170, sp: 0.4, gold: 50, bite: 15, boss: 1, dig: 6, split: ['hopper', 'hopper'] },
+    // World 3. small: takes a short cut lane where the map has one. halfGlue: feels half the glue.
+    // Weevil: digs under for digFor s every `dig` s and comes up where it is (digJump 0).
+    silver: { name: 'Silverfish', hp: 3, sp: 1.7, gold: 3, bite: 1, small: 1, halfGlue: 1 },
+    weevil: { name: 'Weevil', hp: 7, sp: 0.7, gold: 5, bite: 2, dig: 6, digFor: 2, digJump: 0 },
+    king:   { name: 'Roach King', hp: 220, sp: 0.4, gold: 60, bite: 15, boss: 1, split: ['silver', 'silver', 'silver', 'silver'] }
   };
+  // Small bugs take a short cut (the Garden and Desk maps have none, so nothing changes there).
+  ['ant', 'mite', 'moth'].forEach(function (k) { BUGS[k].small = 1; });
   var HOP_D = 2, DIG_T = 1.5, DIG_D = 3, WATER_SLOW = 0.3, PUSH_MAX = 3;
 
   // Map 1 waves: [bug, count, gap seconds]; groups run one after another, 1.5 s apart.
@@ -177,6 +191,33 @@
     });
   }
 
+  // World 3 The Kitchen: stages 1-4 have 12 waves, stage 5 has 20 (the Roach King last; stage 4 ends with him too).
+  var K12 = [
+    [['ant', 10, 0.9], ['silver', 6, 0.8]],
+    [['silver', 10, 0.6], ['beetle', 4, 1.3]],
+    [['weevil', 4, 1.5], ['ant', 10, 0.7]],
+    [['mite', 10, 0.5], ['silver', 8, 0.6]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['weevil', 6, 1.2], ['moth', 8, 0.8]],
+    [['roach', 6, 1.2], ['silver', 10, 0.5]],
+    [['nurse', 3, 1.3], ['weevil', 6, 1.0], ['shade', 6, 0.9]],
+    [['grub', 4, 1.6], ['silver', 12, 0.5]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['weevil', 8, 0.8], ['silver', 10, 0.5]],
+    [['silver', 10, 0.6], ['mother', 1, 1]]
+  ];
+  var K20 = K12.concat([
+    [['snail', 6, 1.6], ['silver', 14, 0.4]],
+    [['weevil', 10, 0.8], ['shade', 8, 0.7]],
+    [['moth', 10, 0.7], ['queen', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['silver', 12, 0.4]],
+    [['beetle', 14, 0.8], ['weevil', 8, 0.7]],
+    [['roach', 12, 0.8], ['moth', 10, 0.6], ['silver', 12, 0.4]],
+    [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
+    [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
+  ]);
+  var KH = [0.76, 0.62, 0.85, 0.66, 0.7];   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth.
   var MAPS = {
@@ -200,21 +241,43 @@
     9: { name: 'Hose Line', hp: 1.25 * GH[3], waves: waves(G12, 0.85, 'mole'), cols: 9, rows: 13, about: 'Two gates; the hose road joins them.',
          paths: [[[1, -1], [1, 6], [4, 6], [4, 13]], [[7, -1], [7, 6], [4, 6], [4, 13]]], water: [[4, 9], [2, 3], [6, 3], [4, 2], [1, 4]] },
     10: { name: 'Mole Hill', hp: 1.25 * GH[4], waves: waves(G20, 1), cols: 9, rows: 13, about: 'The boss map: the Mole Cricket digs up the lawn.',
-         paths: [[[-1, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 10], [4, 10], [4, 13]]], water: [[3, 1], [4, 7], [2, 10], [6, 5], [0, 9]] }
+         paths: [[[-1, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 10], [4, 10], [4, 13]]], water: [[3, 1], [4, 7], [2, 10], [6, 5], [0, 9]] },
+    // World 3 The Kitchen: 9 x 13, split squares (`split`: 2 x 2 quarters) and a short cut: `lanes[i]` is the route
+    // small bugs take instead of road i, in board units (a lane point on x.25 / x.75 sits on quarter centres).
+    11: { name: 'Counter', hp: 1.5 * KH[0], waves: waves(K12, 1), cols: 9, rows: 13, about: 'A short cut through the split tiles.',
+          paths: [[[6, -1], [6, 3], [1, 3], [1, 7], [6, 7], [6, 13]]],
+          split: [[3, 4], [4, 4], [3, 5], [4, 5], [3, 6], [4, 6]],
+          lanes: [[[6.5, -0.5], [6.5, 3.5], [3.75, 3.5], [3.75, 7.5], [6.5, 7.5], [6.5, 13.5]]] },
+    12: { name: 'Sink', hp: 1.5 * KH[1], waves: waves(K12, 1.05), cols: 9, rows: 13, about: 'Round the sink; small bugs cut down the middle.',
+          paths: [[[-1, 2], [7, 2], [7, 10], [1, 10], [1, 13]]],
+          split: [[4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [4, 9], [5, 5], [5, 6]],
+          lanes: [[[-0.5, 2.5], [4.25, 2.5], [4.25, 10.5], [1.5, 10.5], [1.5, 13.5]]] },
+    13: { name: 'Stove', hp: 1.5 * KH[2], waves: waves(K12, 1.1), cols: 9, rows: 13, about: 'Out and back round the stove.',
+          paths: [[[2, -1], [2, 4], [6, 4], [6, 8], [2, 8], [2, 13]]],
+          split: [[2, 5], [2, 6], [2, 7], [3, 5], [3, 6], [3, 7]],
+          lanes: [[[2.5, -0.5], [2.5, 4.5], [2.75, 4.5], [2.75, 8.5], [2.5, 8.5], [2.5, 13.5]]] },
+    14: { name: 'Pantry', hp: 1.5 * KH[3], waves: waves(K12, 0.9, 'king'), cols: 9, rows: 13, about: 'Shelves to the left; the King comes last.',
+          paths: [[[4, -1], [4, 2], [0, 2], [0, 9], [4, 9], [4, 13]]],
+          split: [[4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [5, 4], [5, 7]],
+          lanes: [[[4.5, -0.5], [4.5, 2.5], [4.25, 2.5], [4.25, 9.5], [4.5, 9.5], [4.5, 13.5]]] },
+    15: { name: 'Big Kitchen', hp: 1.5 * KH[4], waves: waves(K20, 1), cols: 9, rows: 13, about: 'The boss map: two short cuts, then the Roach King.',
+          paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
+          split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
+          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] }
   };
-  var MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  var MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
   // Worlds. Only The Desk has its stages today; the others show locked ('Coming soon').
   // A world opens with STARS_TO_OPEN stars from the world before it. mult: Crumbs and (later) bug health.
   var STARS_TO_OPEN = 10;
   var WORLDS = [
     { id: 1, name: 'The Desk', about: 'A paper sheet on a desk. The 3 maps you know, plus 2.', stages: [1, 2, 3, 4, 5], mult: 1, tags: ['7 x 11', 'classic'] },
     { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs.', stages: [6, 7, 8, 9, 10], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
-    { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
+    { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
     { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] }
   ];
   function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2 };
+  var TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3 };
   var KIT = 6;
   var HP_STEP = 0.05; // bug health grows 5% a wave (bosses too)
 
@@ -255,7 +318,15 @@
       [{ id: 'sprRange', name: 'Wide Hose', text: 'Range +0.2', v: 0.2 }, { id: 'sprCost', name: 'Cheap Hose', text: 'Costs 10 less', v: 10 }],
       [{ id: 'sprPush', name: 'Hard Jet', text: 'Pushes 0.2 further', v: 0.2 }, { id: 'sprMulti', name: 'Fan Spray', text: '+1 bug', v: 1 }],
       [{ id: 'sprSoak', name: 'Soak', text: 'Pushed bugs slow 20% for 1 s', v: 0.2 }, { id: 'sprFast', name: 'Quick Spray', text: '0.3 s faster', v: 0.3 }]] };
-  var BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'];
+  TREE.tack = { name: 'Tack', rows: [
+      [{ id: 'tackRange', name: 'Long Tack', text: 'Range +0.2', v: 0.2 }, { id: 'tackCost', name: 'Cheap Tack', text: 'Costs 5 less', v: 5 }],
+      [{ id: 'tackFast', name: 'Quick Tack', text: '0.05 s faster', v: 0.05 }, { id: 'tackAir', name: 'Sky Tack', text: 'Tacks hit flyers' }],
+      [{ id: 'tackHit', name: 'Steel Tack', text: '+0.5 hit', v: 0.5 }, { id: 'tackShell', name: 'Shell Tack', text: 'Tacks hit shells for 1', v: 1 }]] };
+  TREE.pepper = { name: 'Pepper Shaker', rows: [
+      [{ id: 'pepLong', name: 'Long Cloud', text: 'The cloud lasts 1 s more', v: 1 }, { id: 'pepCost', name: 'Cheap Pepper', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'pepWide', name: 'Wide Cloud', text: 'Cloud +0.2', v: 0.2 }, { id: 'pepHot', name: 'Hot Cloud', text: '+0.5 a second', v: 0.5 }],
+      [{ id: 'pepSlow', name: 'Sneeze', text: 'Bugs in the cloud walk 15% slower', v: 0.15 }, { id: 'pepFast', name: 'Quick Shake', text: '0.4 s faster', v: 0.4 }]] };
+  var BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper'];
   function treeKey(br, row) { return br + ':' + row; }
   // The run's boxes: { id: v } for every bought row's picked side.
   function treeMods(tree) {
@@ -322,6 +393,22 @@
     }
     return { seg: seg, len: len, tiles: tiles };
   }
+  // A short cut lane, in board units: its quarters on split squares ('c,r,q', q = 0 top left, 1 top right,
+  // 2 bottom left, 3 bottom right) are path, the rest of a split square is free for small towers.
+  function buildLane(pts, split) {
+    var seg = [], len = 0, quarters = {};
+    for (var i = 0; i + 1 < pts.length; i++) {
+      var a = pts[i], b = pts[i + 1], l = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+      seg.push({ a: a, b: b, at: len, l: l }); len += l;
+      for (var k = 0; k <= l * 8; k++) {
+        var x = a[0] + (b[0] - a[0]) * k / (l * 8 || 1), y = a[1] + (b[1] - a[1]) * k / (l * 8 || 1), c = Math.floor(x), r = Math.floor(y);
+        if (split[c + ',' + r]) quarters[c + ',' + r + ',' + ((x - c >= 0.5 ? 1 : 0) + (y - r >= 0.5 ? 2 : 0))] = 1;
+      }
+    }
+    return { seg: seg, len: len, tiles: {}, quarters: quarters, lane: 1 };
+  }
+  function quarterXY(c, r, q) { return [c + (q & 1 ? 0.75 : 0.25), r + (q & 2 ? 0.75 : 0.25)]; }
+  function towerPos(t) { return t.q == null ? [t.c + 0.5, t.r + 0.5] : quarterXY(t.c, t.r, t.q); }
   function posAt(path, d) {
     for (var i = 0; i < path.seg.length; i++) {
       var s = path.seg[i];
@@ -339,10 +426,13 @@
     var m = MAPS[mapId], cols = m.cols || COLS, rows = m.rows || ROWS, tiles = {}, water = {};
     var paths = m.paths.map(function (p) { return buildPath(p, cols, rows); });
     (m.water || []).forEach(function (q) { water[q[0] + ',' + q[1]] = 1; });
+    var split = {}, laneQ = {}, lanes = [];
+    (m.split || []).forEach(function (q) { split[q[0] + ',' + q[1]] = 1; });
+    (m.lanes || []).forEach(function (L, i) { if (!L) return; var lp = buildLane(L, split); lp.road = i; lanes[i] = paths.length; paths.push(lp); for (var k in lp.quarters) laneQ[k] = 1; });
     paths.forEach(function (p) { for (var k in p.tiles) tiles[k] = 1; });
     var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
     var mods = treeMods(tree);
-    return { map: mapId, paths: paths, pathTiles: tiles, water: water, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
+    return { map: mapId, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
              towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0,
@@ -360,7 +450,13 @@
       if (m.glueLong) s.slowT += m.glueLong; if (m.glueMulti) s.multi += m.glueMulti; if (m.glueRange) s.range += m.glueRange;
       if (m.glueAcid && t.lvl >= 1) s.acid = Math.max(s.acid || 0, m.glueAcid);
     } else if (t.k === 'lamp') { if (m.lampRange) s.range += m.lampRange; if (m.lampChain) s.chain += m.lampChain; }
-    else if (t.k === 'sprinkler') {
+    else if (t.k === 'tack') {
+      if (m.tackRange) s.range += m.tackRange; if (m.tackHit) s.dmg += m.tackHit; if (m.tackAir) s.air = 1;
+      if (m.tackFast) s.rate = Math.round((s.rate - m.tackFast) * 100) / 100;
+    } else if (t.k === 'pepper') {
+      if (m.pepLong) s.last += m.pepLong; if (m.pepWide) s.cloud += m.pepWide; if (m.pepHot) s.dps += m.pepHot;
+      if (m.pepFast) s.rate = Math.round((s.rate - m.pepFast) * 100) / 100;
+    } else if (t.k === 'sprinkler') {
       if (m.sprRange) s.range += m.sprRange; if (m.sprPush) s.push += m.sprPush; if (m.sprMulti) s.multi += m.sprMulti;
       if (m.sprFast) s.rate = Math.round((s.rate - m.sprFast) * 100) / 100;
     } else if (t.k === 'stamp') {
@@ -373,25 +469,33 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || 0;
     return c;
   }
-  function towerAt(s, c, r) { for (var i = 0; i < s.towers.length; i++) if (s.towers[i].c === c && s.towers[i].r === r) return s.towers[i]; return null; }
-  // Not on the path, not on water (a puddle), not on a tower, inside the map's grid.
-  function canBuild(s, c, r) {
-    var k = c + ',' + r, cols = s.cols || COLS, rows = s.rows || ROWS;
-    return c >= 0 && c < cols && r >= 0 && r < rows && !s.pathTiles[k] && !(s.water && s.water[k]) && !towerAt(s, c, r);
+  // The tower on a square (any quarter of it when q is left out), or on one quarter.
+  function towerAt(s, c, r, q) {
+    for (var i = 0; i < s.towers.length; i++) { var t = s.towers[i]; if (t.c === c && t.r === r && (q == null || t.q == null || t.q === q)) return t; }
+    return null;
+  }
+  // Not on the path, not on water (a puddle), not on a tower, inside the map's grid. A split square takes no
+  // whole tower; its free quarters (not short cut lane) take small towers, one each (q 0-3).
+  function canBuild(s, c, r, q, k) {
+    var key = c + ',' + r, cols = s.cols || COLS, rows = s.rows || ROWS;
+    if (!(c >= 0 && c < cols && r >= 0 && r < rows) || s.pathTiles[key] || (s.water && s.water[key])) return false;
+    if (q == null) return !(s.split && s.split[key]) && !towerAt(s, c, r);
+    return !!(s.split && s.split[key]) && q >= 0 && q <= 3 && !s.laneQ[key + ',' + q] && !towerAt(s, c, r, q) && (!k || !!TOWERS[k].small);
   }
   function onWater(s, b) { return !!(s.water && s.water[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]); }
   function inKit(s, k) { return !s.kit || s.kit.indexOf(k) >= 0; }
   // A tower built between waves is fresh: it sells for all its gold until the next wave starts.
-  function build(s, k, c, r) {
+  function build(s, k, c, r, q) {
     if (!TOWERS[k] || !inKit(s, k)) return null;
     var cost = costOf(s, k);
-    if (s.over || !canBuild(s, c, r) || s.gold < cost) return null;
+    if (s.over || !canBuild(s, c, r, q, k) || s.gold < cost) return null;
     s.gold -= cost;
     if (k === 'pin' && s.pinFree) s.pinFree = 0;
     var t = { k: k, c: c, r: r, lvl: 0, cd: 0, spent: cost, id: s.nextId++, fresh: !s.running, mods: s.mods, n: 0 };
+    if (q != null) t.q = q;
     s.towers.push(t); return t;
   }
   // The next upgrade's price; with s, the run's free upgrade counts (0).
@@ -412,9 +516,12 @@
     if (s.running || s.over || s.wave >= s.waves) return false;
     s.wave++; s.running = true; s.waveTime = 0;
     s.towers.forEach(function (t) { t.fresh = false; });
-    var m = MAPS[s.map], at = 0, groups = m.waves[s.wave - 1], scale = m.hp * (1 + HP_STEP * (s.wave - 1)), np = s.paths.length, n = 0;
+    var m = MAPS[s.map], at = 0, groups = m.waves[s.wave - 1], scale = m.hp * (1 + HP_STEP * (s.wave - 1)), np = s.roads || s.paths.length, n = 0;
     groups.forEach(function (g) {
-      for (var i = 0; i < g[1]; i++) { s.queue.push({ t: g[0], at: at, scale: scale, path: n++ % np }); at += g[2]; }
+      for (var i = 0; i < g[1]; i++) {
+        var road = n++ % np, lane = BUGS[g[0]].small && s.lanes ? s.lanes[road] : null;
+        s.queue.push({ t: g[0], at: at, scale: scale, path: lane != null ? lane : road }); at += g[2];
+      }
       at += 1.5;
     });
     return true;
@@ -434,23 +541,23 @@
     if (!BUGS[bug.t].hide || see) return true;
     for (var i = 0; i < s.towers.length; i++) {
       var t = s.towers[i]; if (t.k !== 'lamp') continue;
-      if (dist(bug.pos, [t.c + 0.5, t.r + 0.5]) <= stats(t).range + ((s.mods && s.mods.lampSee) || 0)) return true;
+      if (dist(bug.pos, towerPos(t)) <= stats(t).range + ((s.mods && s.mods.lampSee) || 0)) return true;
     }
     return false;
   }
   // A tree box's slow (Sticky Ink, Dent): it never weakens a stronger slow already on the bug.
   function slowBy(b, f, t) { if (b.slowT > 0 && b.slowF > f) return; b.slowF = f; b.slowT = Math.max(b.slowT, t); }
-  function hit(s, bug, dmg, kind, lvl) {
+  function hit(s, bug, dmg, kind, lvl, small) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
     var B = BUGS[bug.t], m = s.mods || {};
     if (bug.under > 0) return 0;                                    // a digging Mole Cricket
     if (bug.leaf > 0) { bug.leaf--; s.fx.push({ k: 'leaf', x: bug.pos[0], y: bug.pos[1], t: 0.35, left: bug.leaf }); return 0; }
     if (kind === 'point') {
-      if (m.pinAir && B.fly) dmg += m.pinAir;
-      if (m.gluePin && bug.slowT > 0) dmg += m.gluePin;
+      if (m.pinAir && B.fly && !small) dmg += m.pinAir;
+      if (m.gluePin && bug.slowT > 0 && !small) dmg += m.gluePin;
       if (B.shell) {
-        if (!m.pinShell || !(lvl >= 2)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
-        dmg = m.pinShell;
+        if (!(m.pinShell && lvl >= 2 && !small) && !(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
+        dmg = small ? m.tackShell : m.pinShell;
       }
     }
     if (kind === 'spark' && m.lampAir && B.fly) dmg += m.lampAir;
@@ -471,7 +578,7 @@
     // move, acid, leak
     for (var i = s.bugs.length - 1; i >= 0; i--) {
       var b = s.bugs[i], B = BUGS[b.t];
-      var sf = b.slowT > 0 ? (B.boss && !(s.mods && s.mods.glueBoss) ? b.slowF / 2 : b.slowF) : 0; // bosses feel half the glue
+      var sf = b.slowT > 0 ? ((B.boss && !(s.mods && s.mods.glueBoss)) || B.halfGlue ? b.slowF / 2 : b.slowF) : 0; // bosses (and Silverfish) feel half the glue
       var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf);
       if (!B.fly && s.water && onWater(s, b)) sp *= 1 - WATER_SLOW;  // a puddle
       if (b.slowT > 0) b.slowT -= dt;
@@ -487,26 +594,35 @@
           s.fx.push({ k: 'hop', x: hp0[0], y: hp0[1], tx: hp1[0], ty: hp1[1], t: 0.4 });
         }
       }
-      if (B.dig) {                                                    // Mole Cricket: under, then up 3 on
+      if (B.dig) {                                                    // Mole Cricket (up 3 on), Weevil (up where it is)
         if (b.under > 0) {
           b.under -= dt;
-          if (b.under <= 0) { b.d += DIG_D; var up = posAt(s.paths[b.path], Math.min(s.paths[b.path].len, b.d)); s.fx.push({ k: 'popup', x: up[0], y: up[1], t: 0.5 }); }
-        } else if ((b.digT -= dt) <= 0) { b.digT = B.dig; b.under = DIG_T; s.fx.push({ k: 'dig', x: b.pos[0], y: b.pos[1], t: 0.5 }); }
+          if (b.under <= 0) { b.d += B.digJump != null ? B.digJump : DIG_D; var up = posAt(s.paths[b.path], Math.min(s.paths[b.path].len, b.d)); s.fx.push({ k: 'popup', x: up[0], y: up[1], t: 0.5, boss: B.boss }); }
+        } else if ((b.digT -= dt) <= 0) { b.digT = B.dig; b.under = B.digFor || DIG_T; s.fx.push({ k: 'dig', x: b.pos[0], y: b.pos[1], t: 0.5, boss: B.boss }); }
       }
       var p = s.paths[b.path];
       if (b.d >= p.len) { s.lives -= B.bite; s.leaked += B.bite; s.bugs.splice(i, 1); s.fx.push({ k: 'bite', t: 0.5 }); continue; }
       b.pos = posAt(p, Math.max(0, b.d));
     }
-    // healers
+    // pepper clouds: dps to ground bugs inside (not under ground), and no healing there
+    if (s.clouds && s.clouds.length) {
+      for (var ci = s.clouds.length - 1; ci >= 0; ci--) { var cl = s.clouds[ci]; cl.t -= dt; if (cl.t <= 0) s.clouds.splice(ci, 1); }
+      s.bugs.forEach(function (b) {
+        b.peppered = false;
+        if (BUGS[b.t].fly || b.under > 0 || b.hp <= 0) return;
+        for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { b.hp -= c2.dps * dt; b.peppered = true; if (c2.slow) slowBy(b, c2.slow, 0.2); break; } }
+      });
+    } else s.bugs.forEach(function (b) { b.peppered = false; });
+    // healers (not inside a pepper cloud, and they mend no bug inside one)
     s.bugs.forEach(function (h) {
-      var H = BUGS[h.t]; if (!H.heal || h.hp <= 0) return;
-      s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && dist(o.pos, h.pos) <= 1.2) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
+      var H = BUGS[h.t]; if (!H.heal || h.hp <= 0 || h.peppered) return;
+      s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && dist(o.pos, h.pos) <= 1.2) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
     });
     // towers
     s.towers.forEach(function (t) {
       if (t.fire > 0) t.fire -= dt;
       t.cd -= dt; if (t.cd > 0) return;
-      var st = stats(t), tp = [t.c + 0.5, t.r + 0.5], M = s.mods || {};
+      var st = stats(t), tp = towerPos(t), M = s.mods || {};
       var air = st.air || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);
       var cands = s.bugs.filter(function (b) {
         var B = BUGS[b.t];
@@ -515,7 +631,13 @@
       if (!cands.length) return;
       cands.sort(function (a, b) { return b.d - a.d; }); // first along the path
       var tg = cands[0];
-      if (st.kind === 'push') {                                       // Sprinkler: ground bugs back along the path
+      if (st.kind === 'cloud') {                                      // Pepper Shaker: a cloud on the first bug
+        var gr = cands.filter(function (b) { return !BUGS[b.t].fly; });
+        if (!gr.length) return;
+        s.clouds = s.clouds || [];
+        s.clouds.push({ x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: st.last, life: st.last, slow: M.pepSlow || 0 });
+        s.fx.push({ k: 'cloud', x: gr[0].pos[0], y: gr[0].pos[1], fx: tp[0], fy: tp[1], r: st.cloud, t: 0.4 });
+      } else if (st.kind === 'push') {                                       // Sprinkler: ground bugs back along the path
         // A bug is pushed PUSH_MAX times at most (all Sprinklers together), so a wave always ends.
         var wet = cands.filter(function (b) { return !BUGS[b.t].fly && (b.pushed || 0) < PUSH_MAX; }).slice(0, st.multi);
         if (!wet.length) return;
@@ -554,8 +676,8 @@
         if (M.lampStun && (t.n + 1) % 4 === 0) hitList.forEach(function (b) { b.stunT = M.lampStun; });
         s.fx.push({ k: 'spark', pts: [tp].concat(hitList.map(function (b) { return b.pos.slice(); })), t: 0.2 });
       } else {
-        hit(s, tg, st.dmg, st.kind, t.lvl);
-        if (st.kind === 'point' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl);
+        hit(s, tg, st.dmg, st.kind, t.lvl, t.k === 'tack');
+        if (st.kind === 'point' && t.k === 'pin' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl);
         if (st.kind === 'crush' && M.stampSlow) slowBy(tg, M.stampSlow, 0.5);
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], t: 0.15 });
       }
@@ -602,7 +724,7 @@
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
-             towers: s.towers.map(function (t) { return [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; }) };
+             towers: s.towers.map(function (t) { var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; if (t.q != null) a.push(t.q); return a; }) };
   }
   function int(v, lo, hi) { v = Math.floor(+v); return v >= lo && v <= hi ? v : null; }
   function cleanTree(o) {
@@ -629,12 +751,16 @@
       var a = run.towers[i];
       if (!Array.isArray(a) || !TOWERS[a[0]]) continue;
       var c = int(a[1], 0, s.cols - 1), r = int(a[2], 0, s.rows - 1), lvl = int(a[3], 0, 2);
-      if (c == null || r == null || lvl == null || !canBuild(s, c, r)) continue;
+      var q = a.length > 6 ? int(a[6], 0, 3) : null;                 // a 7th slot: a quarter (v1.99.0); none: the whole square
+      if (a.length > 6 && q == null) continue;
+      if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;
       var min = 0;   // tree discounts and the free Pin can make spent less than the list price
       var full = TOWERS[a[0]].cost;
       for (var u = 0; u < lvl; u++) full += TOWERS[a[0]].ups[u].cost;
       var spent = int(a[4], min, 1e6);
-      s.towers.push({ k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 });
+      var nt = { k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 };
+      if (q != null) nt.q = q;
+      s.towers.push(nt);
     }
     return s;
   }
@@ -679,7 +805,7 @@
   }
 
   var BugPath = {
-    COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    quarterXY: quarterXY, towerPos: towerPos, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT,

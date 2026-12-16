@@ -47,6 +47,30 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## World 3 The Kitchen (v1.99.0)
+
+Design: `offline-apps-design/bug-path-2/README.md` sections 2 and 5, the Kitchen look in `maps/` and `bp2-kitchen-v2`.
+
+- Opens with 10 stars from the Garden. Stages 11-15: Counter, Sink, Stove, Pantry, Big Kitchen (boss map, 2 short cuts). 9 x 13. Stages 1-4 12 waves (Pantry ends with the Roach King), Big Kitchen 20 (the Roach King last). Health x1.5 times `KH` [0.76, 0.62, 0.85, 0.66, 0.7] (the short cuts, Weevils and Silverfish make these stages harder than the health alone: at x1.5 even the full tree won 0-19%); Crumbs x1.5.
+- **Split squares** (`MAPS[m].split`, `s.split`): 2 x 2 quarters (q 0 top left, 1 top right, 2 bottom left, 3 bottom right). No whole tower on one. A free quarter takes one small tower (`TOWERS[k].small`: Pin, Tack); range from the quarter's centre (`towerPos`).
+- **Short cut** (`MAPS[m].lanes[i]`, board units on quarter centres; `buildLane`): its quarters (`s.laneQ`) are path, no building. Small bugs (`BUGS[k].small`: Ant, Mite, Moth, Silverfish) spawn on the lane; big bugs on the road. Lanes run on road or split squares only (logic test). Desk and Garden maps have no lanes, so nothing changed there.
+- **Tack** (30, small): 1 every 0.4 s, range 1.2, shells block it; Sharp Tack (hit 2), Tack Strip (0.3 s, range 1.4). **Pepper Shaker** (100): a cloud 0.8 wide on the first ground bug for 3 s, 1 a second, no healing inside (healers in it heal nothing, bugs in it are not healed); Hot Pepper (2 a second), Big Shake (cloud 1.2, every 2.5 s). Tree rows for both (3 each).
+- **Silverfish** (small, 1.7 speed, half the glue). **Weevil**: under for 2 s every 6 s (nothing can hit it), comes up where it is (`digFor`, `digJump: 0`). **Roach King** (boss, 220): splits into 4 Silverfish.
+- **Placement**: tap a split square: the sheet shows its 4 quarters (52 px; short cut quarters greyed 'path, no build'); tap a free quarter, then a small tower. Keyboard: arrows move by square, Q steps the quarters, Enter picks. The full rule played fine in the e2e at 320 (quarter buttons 52 px), so fall-back 1 (path-only quarters) was not needed.
+- **Save**: a tower entry gets a 7th slot, its quarter 0-3; no 7th slot = a whole square, so old saves read as before.
+- **Loadout**: the Kitchen makes 8 towers, so you pick 6 before each stage (`KIT`).
+- Look: Kitchen floor tiles, crumbs, grout lines as the grid, split squares glazed green with a thin cross, the short cut as a light half lane with dashed edges and chevrons, a blue-grey rug road. Tack and Pepper Shaker icons, Silverfish wiggle, Weevil mound and clods, pepper clouds (brown puffs, red flecks), the Roach King's split burst. Chips: the short cut, diggers, Silverfish half glue.
+
+Bot sim, 200 runs a stage, smart bot (in the Kitchen it takes Pin, Ink, Glue, Lamp, Stamp, Pepper Shaker on whole squares) win %:
+
+| Tree | Counter | Sink | Stove | Pantry | Big Kitchen |
+|---|---|---|---|---|---|
+| Empty | 4 | 0 | 0 | 0 | 0 |
+| Half | 30.5 | 41 | 2.5 | 9 | 7.5 |
+| Full | 86 | 89 | 93.5 | 93 | 95 |
+
+World 1 and 2 unchanged: empty 74 / 74.5 / 72.5 / 77 / 75.5 and 1 / 1.5 / 2.5 / 6 / 0.
+
 ## World 2 The Garden (v1.98.0)
 
 Design: `offline-apps-design/bug-path-2/README.md` section 2 and `maps/` (the Garden look).

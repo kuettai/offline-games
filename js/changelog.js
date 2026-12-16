@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.98.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.99.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.99.0', date: '2026-12-16', items: [
+      'Bug Path: World 3, The Kitchen, opens with 10 stars from the Garden. 5 stages on the kitchen floor.',
+      'Split tiles: tap one to see its 4 quarters. Small towers (Pin, Tack) sit on a free quarter. A short cut runs through some quarters: small bugs take it, big bugs keep to the road.',
+      'New towers: the Tack (cheap, small, quick) and the Pepper Shaker (a cloud that hurts and stops healing). Both have tree rows.',
+      'New bugs: Silverfish (small, fast, half the glue) and Weevils that dig under. The boss, the Roach King, splits into 4 Silverfish.',
+      'With more than 6 towers, you pick 6 before each stage.'
+    ] },
     { version: 'v1.98.0', date: '2026-12-16', items: [
       'Bug Path: World 2, The Garden, opens with 10 stars from the Desk. 5 stages on bigger 9 x 13 lawns, and tougher bugs (they pay more Crumbs).',
       'Puddles: bugs on water walk 30% slower, and you can\u2019t build on water.',

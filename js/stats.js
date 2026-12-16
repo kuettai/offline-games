@@ -326,7 +326,9 @@
     best: 'score', levels: [{ id: 'map1', label: 'Switchback: most lives kept' }, { id: 'map2', label: 'Spiral: most lives kept' }, { id: 'map3', label: 'Two Gates: most lives kept' },
       { id: 'map4', label: 'Margin: most lives kept' }, { id: 'map5', label: 'Staple Run: most lives kept' },
       { id: 'map6', label: 'Lawn: most lives kept' }, { id: 'map7', label: 'Flower Bed: most lives kept' }, { id: 'map8', label: 'Pond Edge: most lives kept' },
-      { id: 'map9', label: 'Hose Line: most lives kept' }, { id: 'map10', label: 'Mole Hill: most lives kept' }],
+      { id: 'map9', label: 'Hose Line: most lives kept' }, { id: 'map10', label: 'Mole Hill: most lives kept' },
+      { id: 'map11', label: 'Counter: most lives kept' }, { id: 'map12', label: 'Sink: most lives kept' }, { id: 'map13', label: 'Stove: most lives kept' },
+      { id: 'map14', label: 'Pantry: most lives kept' }, { id: 'map15', label: 'Big Kitchen: most lives kept' }],
     sums: [{ key: 'waves', label: 'Waves held' }, { key: 'kills', label: 'Bugs stopped' }]
   });
 

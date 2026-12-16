@@ -48,7 +48,7 @@ function act(s, plan, rnd) {
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bba', stamp: 'abb', sprinkler: 'abb' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bba', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;
@@ -57,7 +57,10 @@ function treeOf(kind) {
   return t;
 }
 function run(bot, seed, map, tree) {
-  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree) }), plan = BOTS[bot](rnd);
+  const W = BP.worldOf(map || 1).id;
+  // World 3 (v1.99.0): the bot takes Pin, Ink, Glue, Lamp, Stamp and the Pepper Shaker (6 of the 8 towers).
+  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree), kit: W === 3 ? ['pin', 'ink', 'glue', 'lamp', 'stamp', 'pepper'] : undefined }), plan = BOTS[bot](rnd);
+  if (bot === 'smart' && W === 3) plan.splice(6, 0, 'pepper', 'up pepper'), plan.splice(16, 0, 'pepper', 'up pepper', 'up pepper');
   // World 2 (v1.98.0): the smart bot also builds 2 Sprinklers (World 1 plans are unchanged).
   if (bot === 'smart' && BP.worldOf(s.map).id === 2) plan.splice(6, 0, 'sprinkler', 'up sprinkler'), plan.splice(16, 0, 'sprinkler', 'up sprinkler', 'up sprinkler');
   const dt = 0.05; let tick = 0;

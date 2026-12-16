@@ -22,7 +22,7 @@ function withBug(kind, d) {
 function stepN(s, n) { for (let i = 0; i < n; i++) BP.step(s, 0.05); }
 
 test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, paths inside the board', () => {
-  assert.deepEqual(BP.MAP_IDS, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(BP.MAP_IDS, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   for (const m of [1, 2, 3]) {
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(M.waves.length, 20, m + ': 20 waves');
@@ -35,10 +35,10 @@ test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, pat
   assert.equal(BP.newGame(3).paths.length, 2, 'Two Gates has two paths');
   assert.notDeepEqual(BP.MAPS[2].waves, BP.MAPS[1].waves, 'map 2 has its own waves');
   assert.notDeepEqual(BP.MAPS[3].waves, BP.MAPS[1].waves, 'map 3 has its own waves');
-  assert.equal(Object.keys(BP.TOWERS).length, 6, '5 + the Sprinkler (v1.98.0)');
+  assert.equal(Object.keys(BP.TOWERS).length, 8, '5 + the Sprinkler (v1.98.0) + Tack and Pepper Shaker (v1.99.0)');
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups.length, 2, k + ': 2 upgrades');
-  assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 5, '4 + the Mole Cricket');
-  assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 11, '9 + Hopper, Leafcutter');
+  assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 6, '4 + the Mole Cricket + the Roach King');
+  assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 13, '9 + Hopper, Leafcutter + Silverfish, Weevil');
   assert.deepEqual(BP.newKinds(1, 4), ['beetle']);
 });
 
@@ -163,7 +163,7 @@ test('bugpath: save and load (between waves), readSave mends, maps open in order
   assert.equal(BP.readSave({ best: {}, run: { map: 2, wave: 3, lives: 20, gold: 50, towers: [] } }).run, null, 'a run on a locked map is dropped');
   // unlocks and best
   const sv = BP.blankSave();
-  assert.deepEqual(BP.MAP_IDS.map((m) => BP.unlocked(sv, m)), [true, false, false, false, false, false, false, false, false, false]);
+  assert.deepEqual(BP.MAP_IDS.map((m) => BP.unlocked(sv, m)), [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false]);
   const g = BP.newGame(1); g.wave = 12; g.over = true;
   BP.noteBest(sv, g);
   assert.deepEqual(sv.best[1], { won: false, wave: 11, lives: 0 });
@@ -230,7 +230,7 @@ test('bugpath v1.97.0: stars from best; worlds lock (Garden, Kitchen, Attic have
   for (const m of [4, 5]) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
   assert.equal(BP.worldStars(sv, BP.WORLDS[0]), 12);
   assert.equal(BP.worldOpen(sv, 2), true, 'the Garden opens with 10+ stars from the Desk (12 here)');
-  for (const w of [3, 4]) assert.equal(BP.worldOpen(sv, w), false, 'world ' + w + ': no stages yet, stays locked');
+  assert.equal(BP.worldOpen(sv, 3), false, 'the Kitchen waits for 10 Garden stars'); assert.equal(BP.worldOpen(sv, 4), false, 'the Attic: no stages yet');
   sv.best[5].lives = 1; sv.best[4].lives = 1; sv.best[3] = { won: false, wave: 3, lives: 0 };
   assert.equal(BP.worldStars(sv, BP.WORLDS[0]), 3 + 2 + 0 + 1 + 1);
   assert.equal(BP.worldOpen(sv, 2), false, '7 stars: the Garden stays locked');
@@ -305,7 +305,10 @@ test('bugpath v1.97.0: loadout: a stage takes 6 towers; build refuses one left a
   assert.equal(BP.kitOf(own, own).length, 6, 'never more than 6');
   assert.deepEqual(BP.owned(BP.blankSave()), ['pin', 'ink', 'glue', 'lamp', 'stamp'], 'the Desk: the 5');
   const g = BP.blankSave(); [1, 2, 3, 4, 5].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER, 'the Garden open: + the Sprinkler (6: still no pick screen)');
+  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 'the Garden open: + the Sprinkler (6: still no pick screen)');
+  [6, 7, 8, 9, 10].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
+  assert.deepEqual(BP.owned(g), BP.ORDER, 'the Kitchen open: 8 towers, so a stage takes 6 (the pick screen shows)');
+  assert.equal(BP.kitOf(BP.owned(g), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']).join(), 'pin,ink,glue,lamp,tack,pepper');
   const s = BP.newGame(1, { kit: ['ink', 'glue', 'lamp', 'stamp'] });
   assert.equal(BP.build(s, 'pin', 2, 2), null, 'the Pin stayed home');
   assert.ok(BP.build(s, 'ink', 2, 2));
@@ -393,4 +396,85 @@ test('bugpath v1.98.0: the Garden bot: empty tree low, full tree high (the full 
   assert.ok(e <= 2, 'Lawn, empty tree: ' + e + ' of 10');
   const f = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 6, 'full').won).filter(Boolean).length;
   assert.ok(f >= 8, 'Lawn, full tree: ' + f + ' of 10');
+});
+
+// ---- v1.99.0 World 3 The Kitchen
+test('bugpath v1.99.0: the Kitchen: 5 stages, split squares, short cut lanes through split squares or road only, x1.5', () => {
+  const W = BP.WORLDS[2];
+  assert.deepEqual(W.stages, [11, 12, 13, 14, 15]); assert.equal(W.mult, 1.5);
+  for (const m of W.stages) {
+    const s = BP.newGame(m), M = BP.MAPS[m];
+    assert.equal(s.cols, 9); assert.equal(M.waves.length, m === 15 ? 20 : 12);
+    assert.ok(Object.keys(s.split).length >= 6, M.name + ': split squares');
+    for (const k in s.split) assert.ok(!s.pathTiles[k], M.name + ': a split square is not road');
+    const L = s.paths[s.lanes[0]]; assert.ok(L && L.lane && L.len < s.paths[0].len, M.name + ': a shorter lane');
+    for (let d = 0; d < L.len; d += 0.05) {
+      const p = BP.posAt(L, d), c = Math.floor(p[0]), r = Math.floor(p[1]);
+      if (r < 0 || r >= 13 || c < 0 || c >= 9) continue;
+      assert.ok(s.pathTiles[c + ',' + r] || s.split[c + ',' + r], M.name + ': the lane runs on road or split squares only');
+    }
+    assert.ok(Object.keys(s.laneQ).length >= 4, M.name + ': lane quarters');
+  }
+  assert.ok(BP.MAPS[15].waves[19].some((g) => g[0] === 'king')); assert.ok(BP.MAPS[14].waves[11].some((g) => g[0] === 'king'));
+  assert.equal(BP.crumbsOf(Object.assign(BP.newGame(11), { wave: 12, over: true, won: true, lives: 20 })), 33, '(12 + 10) x 1.5');
+});
+test('bugpath v1.99.0: quarters: no build on the short cut; small towers on free quarters; big towers refused on a split square; save round trip', () => {
+  const s = BP.newGame(11, { kit: ['pin', 'ink', 'glue', 'lamp', 'tack', 'pepper'] }); s.gold = 9999;
+  const [k] = Object.keys(s.laneQ), [c, r, q] = k.split(',').map(Number);
+  assert.equal(BP.build(s, 'tack', c, r, q), null, 'not on a short cut quarter');
+  const free = [0, 1, 2, 3].find((x) => !s.laneQ[c + ',' + r + ',' + x]);
+  const t = BP.build(s, 'tack', c, r, free);
+  assert.ok(t && t.q === free, 'a Tack on a free quarter');
+  assert.equal(BP.build(s, 'pin', c, r, free), null, 'one tower a quarter');
+  const other = [0, 1, 2, 3].find((x) => x !== free && !s.laneQ[c + ',' + r + ',' + x]);
+  if (other != null) assert.ok(BP.build(s, 'pin', c, r, other), 'the Pin is small too');
+  assert.equal(BP.build(s, 'ink', c, r, free === 0 ? 2 : 0), null, 'a big tower does not fit a quarter');
+  assert.equal(BP.build(s, 'ink', c, r), null, 'a big tower is refused on a split square');
+  assert.equal(BP.build(s, 'tack', c, r), null, 'no whole tower on a split square');
+  assert.ok(BP.build(s, 'tack', 0, 0), 'a small tower on a whole square is fine');
+  assert.deepEqual(BP.towerPos(t), BP.quarterXY(c, r, free), 'range from the quarter centre');
+  const snap = BP.snap(s), back = BP.restore(JSON.parse(JSON.stringify(snap)));
+  assert.deepEqual(BP.snap(back), snap, 'round trip with the 7th slot');
+  assert.equal(back.towers.find((x) => x.k === 'tack' && x.c === c).q, free);
+  assert.equal(snap.towers.find((x) => x[1] === 0 && x[2] === 0).length, 6, 'a whole-square tower keeps 6 slots');
+  // an old 6-slot save on a split square is dropped (no whole tower there); a bad quarter is dropped
+  const old = BP.restore({ map: 11, wave: 0, lives: 20, gold: 100, towers: [['pin', c, r, 0, 50, 0], ['pin', c, r, 0, 50, 0, 7], ['pin', 1, 1, 0, 50, 0]] });
+  assert.equal(old.towers.length, 1); assert.equal(old.towers[0].q, undefined);
+});
+test('bugpath v1.99.0: small bugs take the lane, big bugs the road; Silverfish half glue; Weevil digs; Roach King splits; pepper', () => {
+  const s = BP.newGame(11); BP.startWave(s);   // wave 1: Ants and Silverfish
+  const lane = s.lanes[0];
+  assert.ok(s.queue.filter((q) => q.t === 'silver').every((q) => q.path === lane), 'Silverfish on the lane');
+  assert.ok(s.queue.filter((q) => q.t === 'ant').every((q) => q.path === lane), 'Ants on the lane');
+  const s2 = BP.newGame(11); s2.wave = 1; BP.startWave(s2);
+  assert.ok(s2.queue.filter((q) => q.t === 'beetle').every((q) => q.path === 0), 'Beetles keep to the road');
+  const d1 = BP.newGame(1); BP.startWave(d1); assert.ok(d1.queue.every((q) => q.path === 0), 'the Desk: no lanes, all on the road');
+  // half glue
+  const g = BP.newGame(11); g.running = true; g.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+  const mk = (t, d, path) => { const B = BP.BUGS[t], b = { id: g.nextId++, t, hp: B.hp, max: B.hp, d, path: path || 0, slowT: 2, slowF: 0.5, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; if (B.dig) { b.digT = B.dig; b.under = 0; } b.pos = BP.posAt(g.paths[b.path], d); g.bugs.push(b); return b; };
+  const sf = mk('silver', 1), an = mk('ant', 1);
+  BP.step(g, 0.05);
+  assert.ok(Math.abs((sf.d - 1) - BP.BUGS.silver.sp * 0.75 * 0.05) < 1e-9, 'Silverfish: half of 50%');
+  assert.ok(Math.abs((an.d - 1) - BP.BUGS.ant.sp * 0.5 * 0.05) < 1e-9, 'Ant: all of it');
+  const w = mk('weevil', 3); w.slowT = 0; w.digT = 0.04; BP.step(g, 0.05);
+  assert.ok(w.under > 0 && w.under <= 2, 'the Weevil digs under for 2 s');
+  const wd = w.d; for (let i = 0; i < 45 && w.under > 0; i++) BP.step(g, 0.05);
+  assert.ok(w.under <= 0 && w.d - wd < 1.5, 'it comes up where it is (no jump)');
+  // Roach King splits into 4 Silverfish
+  const kq = mk('king', 5); kq.slowT = 0; kq.hp = 0; const n0 = g.bugs.filter((b) => b.t === 'silver').length; BP.step(g, 0.05);
+  assert.equal(g.bugs.filter((b) => b.t === 'silver').length - n0, 4);
+  // pepper: a cloud hurts and stops healing
+  const p = BP.newGame(11); p.running = true; p.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; p.gold = 999;
+  const ph = (t, d) => { const B = BP.BUGS[t], b = { id: p.nextId++, t, hp: B.hp, max: B.hp, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; b.pos = BP.posAt(p.paths[0], d); p.bugs.push(b); return b; };
+  const nurse = ph('nurse', 1), hurt = ph('beetle', 1.05); hurt.hp = 2;
+  p.clouds = [{ x: nurse.pos[0], y: nurse.pos[1], r: 1, dps: 1, t: 3, life: 3, slow: 0 }];
+  BP.step(p, 0.05);
+  assert.ok(hurt.hp < 2, 'no healing in the cloud, and it hurts'); assert.ok(nurse.hp < BP.BUGS.nurse.hp);
+  assert.equal(BP.TOWER_WORLD.tack, 3); assert.equal(BP.TREE.tack.rows.length, 3); assert.equal(BP.TREE.pepper.rows.length, 3);
+});
+test('bugpath v1.99.0: the Kitchen bot: empty tree low, full tree high (the full table is tools/bugpath-sim.js)', () => {
+  const e = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 13).won).filter(Boolean).length;
+  assert.ok(e <= 1, 'Stove, empty tree: ' + e + ' of 10');
+  const f = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 13, 'full').won).filter(Boolean).length;
+  assert.ok(f >= 7, 'Stove, full tree: ' + f + ' of 10');
 });

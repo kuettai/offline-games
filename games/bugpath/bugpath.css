@@ -165,6 +165,16 @@ header.bar .hud { grid-column: 1 / -1; }
 .wc-hide svg, .wc-fly svg { color: var(--pencil); }
 .wc-hop svg { color: #3d6b24; }
 .wc-leaf svg { color: #4f8a2e; }
+/* v1.99.0 Kitchen: the quarter picker (a split square's 4 quarters, 52 px each; short cut quarters greyed). */
+.qsheet { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.qsheet .say { margin: 0; font-size: .92rem; }
+.quarters { display: grid; grid-template-columns: 52px 52px; grid-template-rows: 52px 52px; gap: 3px; padding: 3px; border: 2px solid var(--fg); background: var(--card-2); }
+.quarter { min-height: 0; min-width: 0; padding: 0; flex-direction: column; gap: 0; font-weight: 700; font-size: .82rem; line-height: 1.1; background: #e4ead8; }
+.quarter.lane { background: #d6dbe2; color: var(--muted); font-weight: 400; }
+.quarter.lane small { font-size: .68rem; }
+.quarter.has { background: var(--accent-soft); }
+.wc-lane svg { color: #3e4c60; }
+.wc-dig svg { color: #5b3f26; }
 /* v1.98.0: Start never wraps; at 320 the chips and 2x get narrower so 4-5 chips fit beside it. */
 .ctl #start { white-space: nowrap; min-width: max-content; }
 @media (max-width: 360px) {
