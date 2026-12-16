@@ -47,6 +47,27 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## World 2 The Garden (v1.98.0)
+
+Design: `offline-apps-design/bug-path-2/README.md` section 2 and `maps/` (the Garden look).
+
+- Opens with 10 stars from the Desk. Stages 6-10: Lawn, Flower Bed, Pond Edge, Hose Line (2 gates), Mole Hill (the boss map). 9 x 13 (`MAPS[m].cols/rows`, `s.cols/s.rows`); the board fits the screen with 33 px squares at least (40 on 7 x 11). Stages 1-4 have 12 waves (bosses at 5, 10, 12; Hose Line ends with the Mole Cricket), Mole Hill 20 (the Mole Cricket last). Health x1.25 times `GH` [1, 0.97, 1, 1, 0.94]; Crumbs x1.25.
+- **Puddles** (`MAPS[m].water`, `s.water`): no building on water (`canBuild`); a ground bug on a water square walks `WATER_SLOW` 30% slower.
+- **Sprinkler** (70, World 2, `kind: 'push'`): no damage; every 2 s pushes up to 3 ground bugs 0.5 back along the path (bosses half). A bug is pushed `PUSH_MAX` 3 times at most, all Sprinklers together (without it, a slow Snail could be held forever and the wave never ended). Upgrades Wide Spray (55: range 2.1, 4 bugs), Jet (90: push 0.8, every 1.6 s). Tree branch: Wide Hose / Cheap Hose, Hard Jet / Fan Spray, Soak / Quick Spray.
+- **Hopper** (4 health, 0.9 speed): every 5 s jumps `HOP_D` 2 on; a jump ends any glue. **Leafcutter** (5, 0.85): its first 2 hits do nothing (acid still burns). **Mole Cricket** (boss, 170, 0.4): every 6 s digs under for `DIG_T` 1.5 s (nothing can hit it), then pops up `DIG_D` 3 on; drops 2 Hoppers.
+- Look: the Garden background (grass, pebbles, soil road, puddles) cached like the Desk; Hopper jump arc + landing dust, Sprinkler jets, Leafcutter leaf (torn after 1 hit, a leaf bit flies off a blocked hit), Mole Cricket soil mound and clods. Next-wave chips: Hopper, Leafcutter (and the boss's dig) with tips read from the rules.
+- Loadout: the Garden gives you 6 towers, so the pick screen still stays hidden (it shows from 7). With 6 towers the build cards sit 3 x 2.
+
+Bot sim, 200 runs a stage, smart bot (it also builds 2 Sprinklers in the Garden) win %:
+
+| Tree | Lawn | Flower Bed | Pond Edge | Hose Line | Mole Hill |
+|---|---|---|---|---|---|
+| Empty | 1 | 1.5 | 2.5 | 6 | 0 |
+| Half | 65.5 | 23 | 29 | 31.5 | 53 |
+| Full | 98.5 | 94 | 97.5 | 96 | 94 |
+
+World 1 unchanged: empty 74 / 74.5 / 72.5 / 77 / 75.5.
+
 ## Worlds, stars, Crumbs, the tower tree (v1.97.0)
 
 Design: `offline-apps-design/bug-path-2/README.md` sections 2, 3, 6, 7.

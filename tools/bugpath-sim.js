@@ -14,7 +14,7 @@ function cover(s, k, c, r) {
 }
 function bestTile(s, k, rnd) {
   const list = [];
-  for (let c = 0; c < BP.COLS; c++) for (let r = 0; r < BP.ROWS; r++) if (BP.canBuild(s, c, r)) list.push([cover(s, k, c, r), c, r]);
+  for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BP.canBuild(s, c, r)) list.push([cover(s, k, c, r), c, r]);
   list.sort((a, b) => b[0] - a[0]);
   return list[Math.floor(rnd() * Math.min(3, list.length))];
 }
@@ -48,7 +48,7 @@ function act(s, plan, rnd) {
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bba', stamp: 'abb' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bba', stamp: 'abb', sprinkler: 'abb' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;
@@ -58,11 +58,13 @@ function treeOf(kind) {
 }
 function run(bot, seed, map, tree) {
   const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree) }), plan = BOTS[bot](rnd);
+  // World 2 (v1.98.0): the smart bot also builds 2 Sprinklers (World 1 plans are unchanged).
+  if (bot === 'smart' && BP.worldOf(s.map).id === 2) plan.splice(6, 0, 'sprinkler', 'up sprinkler'), plan.splice(16, 0, 'sprinkler', 'up sprinkler', 'up sprinkler');
   const dt = 0.05; let tick = 0;
   while (!s.over) {
     act(s, plan, rnd);
     if (!s.running) BP.startWave(s);
-    while (s.running && !s.over) { BP.step(s, dt); if (++tick % 20 === 0) act(s, plan, rnd); }
+    while (s.running && !s.over && s.time <= 5000) { BP.step(s, dt); if (++tick % 20 === 0) act(s, plan, rnd); }
     if (s.time > 5000) break;
   }
   return { won: s.won, wave: s.wave, lives: s.lives, time: s.time };

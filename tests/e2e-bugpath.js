@@ -274,8 +274,8 @@ async function pickPort() {
       check((await p7.textContent('.world')).includes('6/15'), 'The Desk shows 6/15 stars');
       check(await p7.isEnabled('.mapb[data-map="4"]') && await p7.isDisabled('.mapb[data-map="5"]'), 'stage 4 Margin open (map 3 won), stage 5 locked');
       const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked')].map((w) => w.textContent));
-      check(lock.length === 3 && lock.every((t) => t.includes('Coming soon') && t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
-        'world lock: Garden, Kitchen, Attic locked, Coming soon, 10 stars to open, no stages');
+      check(lock.length === 3 && lock[0].includes('Locked') && lock.slice(1).every((t) => t.includes('Coming soon')) && lock.every((t) => t.includes('10 stars to open')) && (await p7.locator('.world.locked .mapb').count()) === 0,
+        'world lock (6 stars): Garden Locked, Kitchen and Attic Coming soon, 10 stars to open, no stages');
       // a lost run pays Crumbs
       await p7.click('.mapb[data-map="1"]');
       await p7.evaluate(() => { const U = BugPath.ui, s = U.s; s.wave = 6; s.lives = 1; U.start(); for (let i = 0; i < 4000 && !s.over; i++) U.step(1); });
@@ -316,11 +316,13 @@ async function pickPort() {
           if (plain.some((k) => BP.BUGS[k].hide)) ids.push('hide');
           if (plain.some((k) => BP.BUGS[k].shell)) ids.push('shell');
           if (plain.some((k) => BP.BUGS[k].heal)) ids.push('heal');
+          if (plain.some((k) => BP.BUGS[k].hop)) ids.push('hop');
+          if (plain.some((k) => BP.BUGS[k].leaf)) ids.push('leaf');
           if (plain.some((k) => BP.BUGS[k].sp >= 1.5)) ids.push('fast');
           ks.filter((k) => BP.BUGS[k].boss).forEach(() => ids.push('boss'));
           return { ids, n: gs.reduce((a, g) => a + g[1], 0) };
         };
-        for (const m of [1, 2, 3, 4, 5]) {
+        for (const m of BP.MAP_IDS) {
           for (const w of [1, 3, 7, 8, 9, BP.MAPS[m].waves.length]) {
             U.s.map = m; U.s.wave = w - 1; U.s.waves = BP.MAPS[m].waves.length; U.pick(5, 5); U.pick(5, 5);
             const el = [...document.querySelectorAll('#wchips .wc')], got = el.map((b) => b.dataset.id), x = want(m, w);
@@ -330,7 +332,7 @@ async function pickPort() {
         }
         return bad;
       });
-      check(chipOk.length === 0, 'next-wave chips match the wave list on stages 1-5 (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
+      check(chipOk.length === 0, 'next-wave chips match the wave list on all 10 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
       const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const b = document.querySelector('#wchips .wc-boss'); return b && b.getAttribute('aria-label'); });
       check(!!boss && boss.includes('Queen Ant') && boss.includes('6 Ants') && boss.includes('half the glue'), 'wave 5: a boss chip with the Queen Ant and its trick (' + boss + ')');
       await p7.click('#wchips .wc-boss');
@@ -356,6 +358,80 @@ async function pickPort() {
       check(kit.mode === 'play' && kit.kit.join() === 'ink,glue,lamp,stamp,tack,mirror' && !kit.pin, 'loadout: the stage takes the 6 picked; the Pin stays home (' + kit.kit.join() + ')');
       await c7.close();
     }
+    // ---- v1.98.0 World 2 The Garden: unlock at 10 stars, 9 x 13 at 320, puddles, Hopper, Leafcutter, Sprinkler ----
+    for (const W of [390, 320]) {
+      const { context: c9, page: p9 } = await newPage(W);
+      await p9.addInitScript(() => {
+        if (sessionStorage.getItem('seeded9')) return;
+        sessionStorage.setItem('seeded9', '1');
+        // 9 stars on the Desk: 3 + 3 + 1 + 1 + 1
+        const best = { 1: { won: true, wave: 20, lives: 20 }, 2: { won: true, wave: 20, lives: 20 }, 3: { won: true, wave: 20, lives: 5 }, 4: { won: true, wave: 12, lives: 5 }, 5: { won: true, wave: 20, lives: 5 } };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null }));
+      });
+      await p9.goto(GAME);
+      await p9.waitForSelector('.world', { state: 'attached' });
+      const g9 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), text: w.textContent, chips: w.querySelectorAll('.mapb').length }; });
+      check(g9.locked && g9.text.includes('Locked') && g9.text.includes('10 stars to open') && g9.chips === 0, `${W}: 9 stars: the Garden is locked (10 stars to open)`);
+      await p9.evaluate(() => { BugPath.ui.save.best[5].lives = 10; BugPath.ui.setMode('pick', { noFocus: true }); });
+      const g10 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), open6: !!w.querySelector('.mapb[data-map="6"]:not([disabled])'), shut7: !!w.querySelector('.mapb[data-map="7"][disabled]') }; });
+      check(!g10.locked && g10.open6 && g10.shut7, `${W}: 10 stars: the Garden opens, stage 1 (Lawn) open, stage 2 locked`);
+      if (W === 390) await p9.screenshot({ path: path.join(OUT, 'worlds-garden-390.png') });
+      await p9.click('.mapb[data-map="6"]');
+      const grid = await p9.evaluate(() => ({ cols: BugPath.ui.s.cols, rows: BugPath.ui.s.rows, tile: BugPath.ui.tile, bw: document.getElementById('board').getBoundingClientRect().width, vw: innerWidth }));
+      check(grid.cols === 9 && grid.rows === 13 && grid.tile >= 33 && grid.bw <= grid.vw, `${W}: the Garden board is 9 x 13, ${grid.tile} px squares (33 at least), fits ${grid.vw} wide`);
+      // every corner square takes its own tap
+      const corners = [];
+      for (const [c, r] of [[0, 0], [8, 0], [0, 12], [8, 12], [4, 7]]) {
+        await tap(p9, c, r);
+        corners.push(await p9.evaluate(([c, r]) => { const s = BugPath.ui.sel; return !!s && s.r === r && (s.c === undefined || s.c === c); }, [c, r]));
+        await tap(p9, c, r);
+      }
+      check(corners.every(Boolean), `${W}: taps land on the right 9 x 13 square (corners and middle)`);
+      // a puddle: no building
+      const pond = await p9.evaluate(() => { const s = BugPath.ui.s; return BugPath.MAPS[6].water.find((q) => !s.pathTiles[q[0] + ',' + q[1]]); });
+      await tap(p9, pond[0], pond[1]);
+      check((await p9.textContent('#sheet')).includes('no building on water') && (await p9.locator('.pick').count()) === 0, `${W}: a puddle square: 'no building on water', no tower cards`);
+      await tap(p9, pond[0], pond[1]);
+      // build cards: 6 towers fit, 44 px taps
+      await tap(p9, 0, 0);
+      const picks = await p9.evaluate(() => [...document.querySelectorAll('.pick')].map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.k, Math.round(r.width), Math.round(r.height), r.right <= innerWidth]; }));
+      check(picks.length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 44 && p[2] >= 44 && p[3]), `${W}: 6 tower cards with the Sprinkler, 44 px each (${picks.map((p) => p[1]).join(',')})`);
+      await tap(p9, 0, 0);
+      // the busiest chip row (Mole Hill wave 20: count, healers, hop, boss) fits beside Start, nothing cut off
+      const row = await p9.evaluate(() => {
+        const U = BugPath.ui, s = U.s, m0 = s.map, w0 = s.wave; s.map = 10; s.wave = 19; s.waves = 20; U.pick(0, 0); U.pick(0, 0);
+        const el = document.getElementById('wchips'), st = document.getElementById('start'), r = { n: el.querySelectorAll('.wc').length, clip: el.scrollWidth - el.clientWidth, wrap: st.getBoundingClientRect().height > 60 };
+        s.map = m0; s.wave = w0; s.waves = 12; U.pick(0, 0); U.pick(0, 0); return r;
+      });
+      check(row.n >= 4 && row.clip <= 1 && !row.wrap, `${W}: ${row.n} next-wave chips fit beside Start, none cut off (${row.clip} px over), Start on one line`);
+      if (W === 390) {
+        // Hopper skips glue, Leafcutter blocks 2 hits, Sprinkler pushes back (in the page, on the real engine)
+        const mech = await p9.evaluate(() => {
+          const BP = BugPath, s = BugPath.ui.s; s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+          const mk = (t, d) => { const B = BP.BUGS[t], b = { id: 900 + d * 10, t, hp: B.hp, max: B.hp, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; if (B.hop) b.hopT = B.hop; if (B.leaf) b.leaf = B.leaf; b.pos = BP.posAt(s.paths[0], d); s.bugs.push(b); return b; };
+          const g = BP.build(s, 'glue', 3, 0); const h = mk('hopper', 1); g.cd = 0; BP.step(s, 0.05);
+          const glued = h.slowT > 0; h.hopT = 0.04; const d0 = h.d; BP.step(s, 0.05);
+          const hop = { glued, jumped: h.d - d0 > 1.9, free: h.slowT === 0 };
+          BP.sell(s, g); s.bugs.length = 0;
+          const st = BP.build(s, 'stamp', 3, 0), L = mk('leaf', 1); const out = [];
+          for (let i = 0; i < 3; i++) { st.cd = 0; L.d = 1; L.pos = BP.posAt(s.paths[0], 1); BP.step(s, 0.05); out.push([L.leaf, +L.hp.toFixed(1)]); }
+          BP.sell(s, st); s.bugs.length = 0;
+          const sp = BP.build(s, 'sprinkler', 3, 2), A = mk('ant', 4); sp.cd = 0; const a0 = A.d; BP.step(s, 0.05);
+          return { hop, leaf: out, push: +(a0 + BP.BUGS.ant.sp * 0.05 - A.d).toFixed(3), hpA: A.hp };
+        });
+        check(mech.hop.glued && mech.hop.jumped && mech.hop.free, 'Hopper: glued, then a jump of 2 takes it out of the glue');
+        check(mech.leaf[0][0] === 1 && mech.leaf[1][0] === 0 && mech.leaf[1][1] === 5 && mech.leaf.length === 3, 'Leafcutter: its first 2 hits do nothing (' + JSON.stringify(mech.leaf) + ')');
+        check(mech.push === 0.5 && mech.hpA === 2, 'Sprinkler: pushes an Ant 0.5 back, no damage (' + mech.push + ')');
+        // the chips and tips for the Garden bugs
+        const gch = await p9.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.wave = 0; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
+        check(gch.some((t) => t.startsWith('hop:') && t.includes('jump 2 squares') && t.includes('out of the glue')), 'Lawn wave 1: a Hopper chip with its tip');
+        const lch = await p9.evaluate(() => { const U = BugPath.ui; U.s.wave = 1; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
+        check(lch.some((t) => t.startsWith('leaf:') && t.includes('first 2 hits do nothing')), 'Lawn wave 2: a Leafcutter chip with its tip');
+      }
+      await p9.screenshot({ path: path.join(OUT, `garden-${W}.png`) });
+      await c9.close();
+    }
+
     // ---- the toast sits on the board: it never covers the tip line, the sheet or Start (390 and 320) ----
     for (const W of [390, 320]) {
       const { context: c8, page: p8 } = await newPage(W);

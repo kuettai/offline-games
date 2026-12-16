@@ -48,7 +48,7 @@ header.bar .hud { grid-column: 1 / -1; }
 
 .sheet { width: 100%; min-height: 118px; border-top: 1px solid var(--line); padding: 6px 0 0; }
 .sheet .say { margin: 6px 0; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: 1rem; }
-.picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.picks { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 5px; }   /* 6 towers: 3 x 2 */
 .pick { flex-direction: column; min-height: 72px; padding: 4px 2px; gap: 1px; line-height: 1.1; }
 .pick canvas { width: 30px; height: 30px; }
 .pick .nm { font-family: var(--serif); font-weight: 700; font-size: .88rem; white-space: nowrap; }
@@ -163,3 +163,16 @@ header.bar .hud { grid-column: 1 / -1; }
 .wc svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .wc-boss { color: var(--spot); border-color: var(--spot); }
 .wc-hide svg, .wc-fly svg { color: var(--pencil); }
+.wc-hop svg { color: #3d6b24; }
+.wc-leaf svg { color: #4f8a2e; }
+/* v1.98.0: Start never wraps; at 320 the chips and 2x get narrower so 4-5 chips fit beside it. */
+.ctl #start { white-space: nowrap; min-width: max-content; }
+@media (max-width: 360px) {
+  .ctl { gap: 4px; }
+  .ctl .speed { flex: 0 0 46px; min-width: 46px; padding: 0; }
+  .ctl #start { padding-left: 10px; padding-right: 10px; }
+  .wchips { gap: 2px; }
+  .wc { min-width: 28px; padding: 0 3px; }
+  .wc-count svg { display: none; }
+  .wc svg { width: 15px; height: 15px; }
+}

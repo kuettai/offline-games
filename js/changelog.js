@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.97.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.98.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.98.0', date: '2026-12-16', items: [
+      'Bug Path: World 2, The Garden, opens with 10 stars from the Desk. 5 stages on bigger 9 x 13 lawns, and tougher bugs (they pay more Crumbs).',
+      'Puddles: bugs on water walk 30% slower, and you can\u2019t build on water.',
+      'New tower: the Sprinkler. No damage, but it pushes up to 3 bugs back along the path. It has its own row in the tower tree.',
+      'New bugs: Hoppers jump 2 squares out of the glue, and Leafcutters hide behind a leaf for 2 hits. The boss, the Mole Cricket, digs under and pops up further on.',
+      'With 6 towers, the build cards sit in 2 rows.'
+    ] },
     { version: 'v1.97.0', date: '2026-12-16', items: [
       'Bug Path has worlds. The Desk holds your 3 maps plus 2 new stages: Margin (12 waves) and Staple Run, a boss map with 2 bosses at once. More worlds are coming.',
       'Stars: a win gives 1, 2 with 10 or more lives left, 3 with all 20. Your old wins already count.',
