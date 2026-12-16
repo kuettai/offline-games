@@ -1,6 +1,6 @@
 // Bug Path Library (v1.102.0; design offline-apps-design/bug-path-2/forks section 4): Towers / Bugs tabs
 // grouped by world, a card a tower or bug with a looping 2 s mini animation drawn by the game's own
-// drawing (window.BugPathArt from bugpath-ui.js), numbers read from TOWERS, FORKS and BUGS so a tune
+// drawing (window.BugPathArt from ui/main.js), numbers read from TOWERS, FORKS and BUGS so a tune
 // never leaves old text. A world not open yet shows '?' tiles (BugPath.worldOpen, no new save field).
 // One animation at a time (the open card); reduced motion draws one still frame. Ways in: world select,
 // the pause menu, the tower sheet (that tower's card).
@@ -12,6 +12,8 @@
   var el = null, body = null, tabsEl = null, tab = 'towers', view = null, direct = false, back0 = null;
   var raf = 0, frames = 0, cv = null, g = null, cw = 0, dpr = 1, anim = null, t0 = 0;
 
+  // Numbers on screen: the game's helper (ui/state.js: up to 2 decimals, no trailing zeros); stored values stay.
+  var num = (window.BugPathUI && BugPathUI.num) || function (v) { return v; }, shown = (window.BugPathUI && BugPathUI.shown) || function (o) { return o; };
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function save() { return (BP.ui && BP.ui.save) || BP.blankSave(); }
   function forks() { return BP.FORKS || null; }   // v1.101.0 adds FORKS; without it the fork cards stay hidden
@@ -43,6 +45,7 @@
   // One upgrade's changes in words (an upgrade or a fork side; a side's own `text` wins).
   function changes(u) {
     if (u.text) return u.text;
+    u = shown(u);
     var a = [];
     if (u.shots) a.push(u.shots + ' bugs at once');
     if (u.dmg != null) a.push('hit ' + u.dmg + (u.shots ? ' each' : ''));
@@ -73,7 +76,7 @@
     return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
   }
   function stats4(k) {
-    var T = BP.TOWERS[k], ev = ['Every', T.rate + ' s'];
+    var T = shown(BP.TOWERS[k]), ev = ['Every', T.rate + ' s'];
     var mid = T.kind === 'glue' ? ['Slow', Math.round(T.slow * 100) + '%'] : T.kind === 'push' ? ['Push', T.push] :
       T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
     if (T.kind === 'mirror') ev = ['Own shot', 'none'];
@@ -93,7 +96,7 @@
     if (T.kind === 'glue') good.push(reason(function (B) { return nb(B) && B.sp >= 1.2; }, 'slows them'));
     if (T.kind === 'push') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp <= 0.8; }, 'pushes slow walkers back'));
     if (T.kind === 'cloud') good.push(reason(function (B) { return B.heal; }, 'no healing in the cloud'));
-    if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + T.dmg));
+    if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
     if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
@@ -196,7 +199,7 @@
     } else {
       var B = BP.BUGS[k];
       h = '<h3 class="lh">' + esc(B.name) + ' <small>· ' + esc(BP.WORLDS[BUG_WORLD[k] - 1].name) + ' · ' + bTag(B) + '</small></h3>' + animBox() +
-        statBoxes([['Health', B.hp], ['Speed', B.sp], ['Bite', B.bite], ['Gold', B.gold]]) +
+        statBoxes([['Health', num(B.hp)], ['Speed', num(B.sp)], ['Bite', num(B.bite)], ['Gold', num(B.gold)]]) +
         '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + '</div></div><p class="forkh">Beat it with</p><div class="tl">' +
         beat(k).map(function (x) {
           var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];

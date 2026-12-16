@@ -410,7 +410,7 @@ test('stats: every game in the menu is registered and calls Stats.record', () =>
     const dir = path.join(ROOT, 'games', id);
     const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
     assert.ok(html.includes('src="../../js/stats.js"'), `${id}/index.html loads js/stats.js`);
-    const js = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+    const js = fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');   // v1.102.1: Bug Path has ui/ and data/
     for (const def of defs) {
       assert.ok(def.name && Array.isArray(def.fields) && def.fields.length, `${def.id}: name, href, fields`);
       // The Latin-square games share js/latin-ui.js, which records for the id they start it with.

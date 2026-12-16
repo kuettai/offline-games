@@ -2,12 +2,35 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Files (v1.102.1)
+
+Plain scripts, no modules and no build step; `index.html` loads them in this order and `sw.js` precaches each one.
+In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` loads `data/` and `save.js` too and returns the same `BugPath` object.
+
 | File | What |
 |---|---|
-| `bugpath.js` | All rules and numbers (towers, bugs, maps, waves, save). No DOM. |
-| `bugpath-ui.js` | Canvas drawing, the step loop (1x / 2x), taps, pause, maps, save. |
+| `data/towers.js` | `TOWERS`, `FORKS` (+ `FORK_TODAY`, `FORK_VS`, the Big Needle numbers), `ORDER`. |
+| `data/bugs.js` | `BUGS`. |
+| `data/worlds.js` | Waves, `MAPS` (the stages), `MAP_IDS`, `WORLDS`, `TOWER_WORLD`, `KIT`, `REQUIRED`. |
+| `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
+| `bugpath.js` | The rules only (build, upgrade, step, stars, tree mods, loadout). No DOM. |
+| `save.js` | `og.bugpath.v2` in and out: `blankSave`, `snap` / `restore`, `readSave` (v1 too), Crumbs, open stages, best. |
+| `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
+| `ui/fx.js` | Effects and animations. |
+| `ui/board.js` | Layout, tower icons, world backgrounds, the dark layer, bugs, `draw()`. |
+| `ui/screens.js` | The sheet (build, quarters, upgrade, fork pick), HUD, toast, world select, tree, loadout, `setMode`, next-wave chips. |
+| `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
+| `ui/library.js` | The Library. |
 | `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
 | `tools/bugpath-sim.js` | Bot sim (not shipped): `node tools/bugpath-sim.js 200 1,2,3`. |
+
+The ui/ files share one object, `window.BugPathUI` (`UI`): a value that changes is always read as `UI.name` (`UI.s`, `UI.tile`, `UI.mode`); a fixed one is copied at the top of each file.
+
+Where to add things:
+- **A tower:** `data/towers.js` (an entry, its 2 `FORKS` sides, `ORDER`), `data/worlds.js` (`TOWER_WORLD`, maybe `REQUIRED`), `data/tree.js` (a branch), its rule in `bugpath.js` if it is a new `kind`, its icon in `ui/board.js` `drawTower`, its sheet words in `ui/screens.js` (`statLine`, `forkSay`, `UP_HINT`), a How to play line in `index.html`. The Library reads it by itself.
+- **A bug:** `data/bugs.js`, its rule in `bugpath.js` `step()` if it does something new, its look in `ui/board.js` `drawBug` (and `SIZE`), a chip tip in `ui/screens.js` (`TIPS`, `waveChips`), then put it in waves in `data/worlds.js`.
+- **A stage:** waves and a `MAPS` entry in `data/worlds.js`, its id in `MAP_IDS` and in its world's `stages`; names in `js/menu.js` (Continue) and `js/stats.js`.
+- **A world:** a `WORLDS` entry, its `REQUIRED` towers, its look in `ui/board.js` (a `*Base` painter), its tint in `bugpath.css` (`.wc-N`).
 
 ## Rules
 
@@ -51,11 +74,11 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 
 Design: `offline-apps-design/bug-path-2/forks/README.md` sections 4 and 5 (the world select part), mockups `lib-list`, `lib-pin`, `lib-bug`, `worlds`.
 
-- `bugpath-lib.js`: the Library, a page over the game (`#lib`, a dialog; the game behind is `inert`). Ways in: **Library** at the top of world select, in the pause menu (`#libp`), and on the tower sheet (`#libt`: the run pauses, the card for that tower opens, Back goes straight back to the game). Esc or Back: a card goes back to the list, the list closes.
+- `bugpath-lib.js` (now `ui/library.js`): the Library, a page over the game (`#lib`, a dialog; the game behind is `inert`). Ways in: **Library** at the top of world select, in the pause menu (`#libp`), and on the tower sheet (`#libt`: the run pauses, the card for that tower opens, Back goes straight back to the game). Esc or Back: a card goes back to the list, the list closes.
 - Tabs **Towers N/10** and **Bugs N/22**, grouped by world. A world not open yet (`worldOpen`) shows its towers and bugs as striped `?` tiles ("The Attic · open it to see"); no new save field. A bug's world is the first world whose waves have it, or a bug that drops it.
 - Tower card: world, small / big / road, a looping 2 s mini animation, Cost / Hit / Range / Every (kind-aware: Slow, Push, A second, Catch, Reset), Good vs / Bad vs (from the rules: flyers, shells, hidden, bosses, healers; names only from open worlds), the level 2 line, and the 2 fork cards from `BugPath.FORKS` (v1.101.0; without FORKS the level 3 line shows instead). Bug card: Health / Speed / Bite / Gold, what it does (the next-wave tip text), and "Beat it with" tower chips (fork sides included when FORKS has them), which open that tower.
 - Every number and name is read from `TOWERS`, `FORKS`, `BUGS`, so a tune never leaves old text.
-- Mini animations: the game's own drawing through `window.BugPathArt` (a small hook in `bugpath-ui.js`: `icon`, and `scene`, which swaps the canvas, tile size, state and clock for one call), so bugs walk, wobble in glue, fly, hide, dig and hop as on the board, and the shot, splash, glue, spark, thump, spray, web and pop effects are the game's. One animation at a time (the open card's canvas); none in the list. Reduced motion: one still frame ("still · reduced motion").
+- Mini animations: the game's own drawing through `window.BugPathArt` (a small hook in `bugpath-ui.js`, now `ui/main.js`: `icon`, and `scene`, which swaps the canvas, tile size, state and clock for one call), so bugs walk, wobble in glue, fly, hide, dig and hop as on the board, and the shot, splash, glue, spark, thump, spray, web and pop effects are the game's. One animation at a time (the open card's canvas); none in the list. Reduced motion: one still frame ("still · reduced motion").
 - World select: **Tower tree · N crumbs** (dark) and **Library** side by side above the world cards; each card tinted with its world colour and a 16 px strip (Desk planks, Garden grass, Kitchen tiles, Attic planks). Name / text / muted on each tint 7.0-15.8 : 1 (e2e checks >= 4.5 at 390 and 320).
 
 ## World 4 The Attic (v1.100.0)

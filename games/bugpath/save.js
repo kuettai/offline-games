@@ -1,0 +1,105 @@
+// Bug Path save: og.bugpath.v2 (and the old v1) in and out: blankSave, snap / restore a run, readSave (cleans any
+// stored value), Crumbs, open stages, best results. No DOM; adds itself to BugPath (loaded after bugpath.js).
+(function (root) {
+  'use strict';
+  var DATA = root.BugPathData = root.BugPathData || {};
+  var TOWERS = DATA.TOWERS, FORK_TODAY = DATA.FORK_TODAY, MAPS = DATA.MAPS, KIT = DATA.KIT, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, treeKey = DATA.treeKey, newGame = DATA.newGame, sideOk = DATA.sideOk, canBuild = DATA.canBuild, upAt = DATA.upAt, crumbsOf = DATA.crumbsOf, worldOf = DATA.worldOf, worldOpen = DATA.worldOpen;
+
+  // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' },
+  //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka } }.
+  // og.bugpath.v1 (v1.90.0-v1.96.0: { v: 1, best, run }) is read by the same readSave: its best and run are kept,
+  // crumbs 0, no tree. Stars come from best (starsOf), so old wins are stars at once.
+  // A run is saved between waves only: reopening mid-wave starts that wave again. It keeps the tree it began
+  // with, so changing the tree changes the next run only.
+  function blankSave() { return { v: 2, best: {}, run: null, crumbs: 0, tree: {} }; }
+  function snap(s) {
+    return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
+             tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
+             towers: s.towers.map(function (t) { var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; if (t.q != null || (t.lvl >= 2 && t.fork)) a.push(t.q != null ? t.q : -1); if (t.lvl >= 2 && t.fork) a.push(t.fork); return a; }) };
+  }
+  function int(v, lo, hi) { v = Math.floor(+v); return v >= lo && v <= hi ? v : null; }
+  function cleanTree(o) {
+    var out = {};
+    if (!o || typeof o !== 'object') return out;
+    BRANCHES.forEach(function (br) {
+      for (var i = 0; i < TREE[br].rows.length; i++) {
+        var v = o[treeKey(br, i)]; if (v !== 'a' && v !== 'b') break;   // rows open in order: a gap ends the branch
+        out[treeKey(br, i)] = v;
+      }
+    });
+    return out;
+  }
+  function restore(run) {
+    if (!run || !MAPS[run.map]) return null;
+    var kit = Array.isArray(run.kit) ? run.kit.filter(function (k) { return !!TOWERS[k]; }).slice(0, KIT) : null;
+    var s = newGame(run.map, { tree: cleanTree(run.tree), kit: kit && kit.length ? kit : null }), w = int(run.wave, 0, s.waves - 1), lives = int(run.lives, 1, 999), gold = int(run.gold, 0, 1e7);
+    if (w == null || lives == null || gold == null || !Array.isArray(run.towers)) return null;
+    s.wave = w; s.lives = lives; s.gold = gold; s.leaked = int(run.leaked, 0, 1e6) || 0; s.kills = int(run.kills, 0, 1e7) || 0;
+    if (run.pf != null) s.pinFree = s.pinFree && run.pf ? 1 : 0;
+    if (run.uf != null) s.upFree = s.upFree && run.uf ? 1 : 0;
+    s.killAcc = +run.ka >= 0 && +run.ka < 1 ? +run.ka : 0;
+    for (var i = 0; i < run.towers.length; i++) {
+      var a = run.towers[i];
+      if (!Array.isArray(a) || !TOWERS[a[0]]) continue;
+      var c = int(a[1], 0, s.cols - 1), r = int(a[2], 0, s.rows - 1), lvl = int(a[3], 0, 2);
+      var q = a.length > 6 && a[6] !== -1 ? int(a[6], 0, 3) : null;   // a 7th slot: a quarter (v1.99.0); none or -1: the whole square
+      if (a.length > 6 && a[6] !== -1 && q == null) continue;
+      var fork = lvl === 2 ? (a.length > 7 ? a[7] : FORK_TODAY[a[0]]) : null;   // an 8th slot: the fork side (v1.101.0); old level 3: 'today'
+      if (lvl === 2 && !sideOk(fork)) continue;
+      if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;   // (a Snap Trap: a road square)
+      var min = 0;   // tree discounts and the free Pin can make spent less than the list price
+      var full = TOWERS[a[0]].cost;
+      for (var u = 0; u < lvl; u++) full += upAt({ k: a[0], fork: fork }, u).cost;
+      var spent = int(a[4], min, 1e6);
+      var nt = { k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 };
+      if (q != null) nt.q = q;
+      if (fork) nt.fork = fork;
+      s.towers.push(nt);
+    }
+    return s;
+  }
+  // Any stored value (a v1 or a v2 save) -> a clean v2 save (bad parts dropped, never thrown).
+  function readSave(raw) {
+    var o = raw;
+    if (typeof raw === 'string') { try { o = JSON.parse(raw); } catch (e) { o = null; } }
+    var out = blankSave();
+    if (!o || typeof o !== 'object') return out;
+    if (o.best && typeof o.best === 'object') {
+      MAP_IDS.forEach(function (m) {
+        var b = o.best[m];
+        if (!b || typeof b !== 'object') return;
+        var wave = int(b.wave, 0, MAPS[m].waves.length), lives = int(b.lives, 0, 999);
+        if (wave == null) return;
+        out.best[m] = { won: !!b.won && wave === MAPS[m].waves.length, wave: wave, lives: b.won ? (lives || 0) : 0 };
+      });
+    }
+    if (o.v === 2) {
+      out.crumbs = int(o.crumbs, 0, 1e7) || 0; out.tree = cleanTree(o.tree);
+      if (Array.isArray(o.kit)) out.kit = o.kit.filter(function (k) { return typeof k === 'string'; }).slice(0, KIT);   // towers of later worlds stay
+    }
+    if (o.run && restore(o.run) && unlocked(out, o.run.map)) out.run = snap(restore(o.run));
+    return out;
+  }
+  // Pay a finished or left run's Crumbs into the save (once: s.paid).
+  function payCrumbs(save, s) { if (s.paid) return 0; var n = crumbsOf(s); s.paid = 1; save.crumbs += n; return n; }
+  // Map 1 is open; each map after it opens when the one before is won.
+  function unlocked(save, m) {
+    var w = worldOf(m);
+    if (!MAPS[m] || !worldOpen(save, w.id)) return false;
+    var i = w.stages.indexOf(m);
+    return i === 0 || !!(save.best[w.stages[i - 1]] && save.best[w.stages[i - 1]].won);
+  }
+  // Keep the best result of a finished (or abandoned) run: a win beats a loss, then more lives, then more waves.
+  function noteBest(save, s) {
+    var held = s.won ? s.waves : Math.max(0, s.wave - (s.over ? 1 : 0));
+    var b = save.best[s.map], now = { won: !!s.won, wave: held, lives: s.won ? s.lives : 0 };
+    var better = !b || (now.won && !b.won) || (now.won && b.won && now.lives > b.lives) || (!now.won && !b.won && now.wave > b.wave);
+    if (better) save.best[s.map] = now;
+    return better;
+  }
+
+  var BugPath = root.BugPath;
+  BugPath.payCrumbs = payCrumbs; BugPath.blankSave = blankSave; BugPath.snap = snap; BugPath.restore = restore;
+  BugPath.readSave = readSave; BugPath.unlocked = unlocked; BugPath.noteBest = noteBest;
+
+})(typeof window !== 'undefined' ? window : globalThis);

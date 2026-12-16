@@ -1,0 +1,269 @@
+// Bug Path data: the waves, the maps (stages), the worlds, which world brings each tower, the loadout size and the
+// towers a world requires. To add a stage: its waves and a MAPS entry (paths, waves, hp, look), its id in MAP_IDS and
+// in its world's stages; a world: a WORLDS entry (with 5 stage ids), its look in ui/board.js, its REQUIRED towers.
+(function (root) {
+  'use strict';
+  var DATA = root.BugPathData = root.BugPathData || {};
+  var BUGS = DATA.BUGS;
+
+  // Map 1 waves: [bug, count, gap seconds]; groups run one after another, 1.5 s apart.
+  var W1 = [
+    [['ant', 8, 1.2]],
+    [['ant', 12, 0.9]],
+    [['ant', 10, 0.8], ['mite', 6, 0.6]],
+    [['ant', 8, 0.8], ['beetle', 4, 1.4]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['roach', 6, 1.4], ['mite', 10, 0.5]],
+    [['ant', 10, 0.7], ['moth', 8, 1.0]],
+    [['beetle', 6, 1.2], ['shade', 6, 1.0]],
+    [['grub', 4, 2.0], ['nurse', 3, 1.5], ['ant', 12, 0.6]],
+    [['beetle', 6, 1.0], ['stag', 1, 1]],
+    [['roach', 10, 1.0], ['moth', 6, 0.9]],
+    [['nurse', 3, 1.2], ['snail', 4, 2.5], ['mite', 12, 0.4]],
+    [['shade', 10, 0.8], ['mite', 10, 0.4], ['beetle', 6, 1.0]],
+    [['grub', 6, 1.6], ['moth', 10, 0.8]],
+    [['moth', 8, 0.8], ['mother', 1, 1]],
+    [['snail', 8, 2.0], ['nurse', 4, 1.0], ['shade', 8, 0.7]],
+    [['beetle', 15, 0.8], ['shade', 8, 0.6], ['moth', 8, 0.6]],
+    [['grub', 10, 1.2], ['nurse', 6, 0.9], ['moth', 10, 0.6]],
+    [['snail', 6, 1.8], ['roach', 10, 0.8], ['shade', 10, 0.6], ['moth', 8, 0.6]],
+    [['nurse', 4, 1.0], ['snail', 4, 2.0], ['hive', 1, 1]]
+  ];
+  // Map 2 (Spiral, easy to cover): more bugs, tighter gaps. Map 3 (Two Gates): bugs alternate
+  // between the gates, so fewer and slower groups. Tuned with tools/bugpath-sim.js.
+  var W2 = [
+    [['ant', 10, 1.0]],
+    [['ant', 14, 0.8]],
+    [['ant', 12, 0.7], ['mite', 8, 0.5]],
+    [['ant', 10, 0.7], ['beetle', 6, 1.2]],
+    [['ant', 10, 0.7], ['queen', 1, 1]],
+    [['roach', 8, 1.2], ['mite', 12, 0.45]],
+    [['ant', 12, 0.6], ['moth', 10, 0.9]],
+    [['beetle', 8, 1.0], ['shade', 8, 0.9]],
+    [['grub', 5, 1.8], ['nurse', 4, 1.3], ['ant', 14, 0.5]],
+    [['beetle', 8, 0.9], ['stag', 1, 1]],
+    [['roach', 12, 0.9], ['moth', 8, 0.8]],
+    [['nurse', 4, 1.1], ['snail', 5, 2.2], ['mite', 14, 0.35]],
+    [['shade', 12, 0.7], ['mite', 12, 0.35], ['beetle', 8, 0.9]],
+    [['grub', 8, 1.4], ['moth', 12, 0.7]],
+    [['moth', 10, 0.7], ['mother', 1, 1]],
+    [['snail', 10, 1.8], ['nurse', 5, 0.9], ['shade', 10, 0.6]],
+    [['beetle', 18, 0.7], ['shade', 10, 0.5], ['moth', 10, 0.5]],
+    [['grub', 12, 1.1], ['nurse', 7, 0.8], ['moth', 12, 0.5]],
+    [['snail', 8, 1.6], ['roach', 12, 0.7], ['shade', 12, 0.5], ['moth', 10, 0.5]],
+    [['nurse', 5, 0.9], ['snail', 5, 1.8], ['hive', 1, 1]]
+  ];
+  var W3 = [
+    [['ant', 8, 1.2]],
+    [['ant', 10, 1.0]],
+    [['ant', 10, 0.9], ['mite', 6, 0.7]],
+    [['ant', 8, 0.9], ['beetle', 4, 1.5]],
+    [['ant', 6, 0.9], ['queen', 1, 1]],
+    [['roach', 6, 1.5], ['mite', 8, 0.6]],
+    [['ant', 10, 0.8], ['moth', 6, 1.1]],
+    [['beetle', 5, 1.3], ['shade', 6, 1.1]],
+    [['grub', 3, 2.2], ['nurse', 3, 1.6], ['ant', 10, 0.7]],
+    [['beetle', 5, 1.1], ['stag', 1, 1]],
+    [['roach', 8, 1.1], ['moth', 6, 1.0]],
+    [['nurse', 3, 1.3], ['snail', 3, 2.6], ['mite', 10, 0.5]],
+    [['shade', 8, 0.9], ['mite', 8, 0.5], ['beetle', 5, 1.1]],
+    [['grub', 5, 1.7], ['moth', 8, 0.9]],
+    [['moth', 6, 0.9], ['mother', 1, 1]],
+    [['snail', 6, 2.1], ['nurse', 3, 1.1], ['shade', 6, 0.8]],
+    [['beetle', 12, 0.9], ['shade', 6, 0.7], ['moth', 6, 0.7]],
+    [['grub', 8, 1.3], ['nurse', 5, 1.0], ['moth', 8, 0.7]],
+    [['snail', 5, 1.9], ['roach', 8, 0.9], ['shade', 8, 0.7], ['moth', 6, 0.7]],
+    [['nurse', 3, 1.1], ['snail', 3, 2.1], ['hive', 1, 1]]
+  ];
+
+  // Stage 4 Margin: 12 waves, bosses at 5, 10 and 12 (the last wave). Stage 5 Staple Run, the World 1
+  // boss map: 20 waves, two bosses at 10, 15 and 20.
+  var W4 = [
+    [['ant', 10, 1.0]],
+    [['ant', 10, 0.8], ['mite', 8, 0.6]],
+    [['beetle', 5, 1.3], ['ant', 8, 0.8]],
+    [['roach', 6, 1.3], ['moth', 6, 1.0]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['shade', 8, 0.9], ['mite', 10, 0.5]],
+    [['grub', 4, 1.8], ['nurse', 3, 1.4], ['moth', 8, 0.9]],
+    [['snail', 4, 2.2], ['beetle', 8, 1.0]],
+    [['roach', 10, 0.9], ['shade', 8, 0.8]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 6, 1.8], ['nurse', 4, 1.0], ['moth', 10, 0.7]],
+    [['moth', 8, 0.8], ['mother', 1, 1]]
+  ];
+  // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
+  var GH = [1, 0.97, 1, 1, 0.94];
+  var W5 = W1.map(function (w, i) {
+    var x = w.map(function (g) { return g.slice(); });
+    if (i === 9) x.push(['queen', 1, 1]);
+    if (i === 14) x.push(['stag', 1, 1]);
+    if (i === 19) x.push(['mother', 1, 1]);
+    return x;
+  });
+
+  // World 2 The Garden: stages 1-4 have 12 waves (bosses at 5, 10 and 12), stage 5 has 20 (the Mole Cricket last).
+  // Each stage's counts are the template's times its own factor (rounded, 1 at least).
+  var G12 = [
+    [['ant', 10, 1.0], ['hopper', 3, 1.6]],
+    [['ant', 10, 0.8], ['leaf', 4, 1.2]],
+    [['mite', 10, 0.5], ['hopper', 5, 1.2]],
+    [['beetle', 5, 1.3], ['leaf', 6, 1.0]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['moth', 8, 0.9], ['hopper', 6, 1.0]],
+    [['shade', 8, 0.9], ['leaf', 6, 0.9]],
+    [['roach', 6, 1.2], ['hopper', 8, 0.8]],
+    [['grub', 4, 1.6], ['nurse', 3, 1.3], ['leaf', 8, 0.8]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['hopper', 10, 0.7], ['moth', 8, 0.7]],
+    [['leaf', 8, 0.8], ['mother', 1, 1]]
+  ];
+  var G20 = G12.concat([
+    [['snail', 6, 1.6], ['leaf', 10, 0.7]],
+    [['shade', 10, 0.7], ['hopper', 10, 0.6]],
+    [['moth', 10, 0.7], ['mother', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['leaf', 10, 0.6]],
+    [['beetle', 14, 0.8], ['hopper', 12, 0.5]],
+    [['roach', 12, 0.8], ['moth', 10, 0.6], ['shade', 8, 0.6]],
+    [['snail', 8, 1.5], ['leaf', 12, 0.6], ['nurse', 5, 0.9]],
+    [['hopper', 10, 0.7], ['mole', 1, 1], ['nurse', 3, 1]]
+  ]);
+  function waves(base, k, last) {
+    return base.map(function (w, i) {
+      return w.map(function (g) { return BUGS[g[0]].boss ? (i === base.length - 1 && last ? [last, 1, 1] : g.slice()) : [g[0], Math.max(1, Math.round(g[1] * k)), g[2]]; });
+    });
+  }
+
+  // World 3 The Kitchen: stages 1-4 have 12 waves, stage 5 has 20 (the Roach King last; stage 4 ends with him too).
+  var K12 = [
+    [['ant', 10, 0.9], ['silver', 6, 0.8]],
+    [['silver', 10, 0.6], ['beetle', 4, 1.3]],
+    [['weevil', 4, 1.5], ['ant', 10, 0.7]],
+    [['mite', 10, 0.5], ['silver', 8, 0.6]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['weevil', 6, 1.2], ['moth', 8, 0.8]],
+    [['roach', 6, 1.2], ['silver', 10, 0.5]],
+    [['nurse', 3, 1.3], ['weevil', 6, 1.0], ['shade', 6, 0.9]],
+    [['grub', 4, 1.6], ['silver', 12, 0.5]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['weevil', 8, 0.8], ['silver', 10, 0.5]],
+    [['silver', 10, 0.6], ['mother', 1, 1]]
+  ];
+  var K20 = K12.concat([
+    [['snail', 6, 1.6], ['silver', 14, 0.4]],
+    [['weevil', 10, 0.8], ['shade', 8, 0.7]],
+    [['moth', 10, 0.7], ['queen', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['silver', 12, 0.4]],
+    [['beetle', 14, 0.8], ['weevil', 8, 0.7]],
+    [['roach', 12, 0.8], ['moth', 10, 0.6], ['silver', 12, 0.4]],
+    [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
+    [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
+  ]);
+  var KH = [0.76, 0.62, 0.85, 0.66, 0.7];
+  // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
+  var A12 = [
+    [['ant', 10, 0.9], ['spider', 2, 2.0]],
+    [['wasp', 6, 0.9], ['ant', 10, 0.7]],
+    [['shade', 6, 1.0], ['spider', 3, 1.6]],
+    [['beetle', 5, 1.3], ['wasp', 8, 0.7]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['moth', 8, 0.8], ['spider', 4, 1.3]],
+    [['shade', 10, 0.8], ['wasp', 8, 0.7]],
+    [['nurse', 3, 1.3], ['spider', 5, 1.1], ['roach', 6, 1.2]],
+    [['grub', 4, 1.6], ['wasp', 10, 0.6], ['shade', 6, 0.8]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['spider', 6, 1.0], ['wasp', 10, 0.6]],
+    [['shade', 10, 0.6], ['mother', 1, 1]]
+  ];
+  var A20 = A12.concat([
+    [['snail', 6, 1.6], ['wasp', 12, 0.5]],
+    [['spider', 8, 0.9], ['shade', 10, 0.6]],
+    [['moth', 10, 0.7], ['queen', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['spider', 6, 0.9]],
+    [['beetle', 14, 0.8], ['wasp', 12, 0.5]],
+    [['roach', 12, 0.8], ['moth', 10, 0.6], ['shade', 12, 0.5]],
+    [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
+    [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
+  ]);
+  var AH = [0.6, 0.57, 0.6, 0.6, 0.46];   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+
+  // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
+  // hp: the map's bug health factor on top of the wave growth.
+  var MAPS = DATA.MAPS = {
+    1: { name: 'Switchback', hp: 1, waves: W1, about: 'Three bends from the top gate down to your store.',
+         paths: [[[1, -1], [1, 3], [5, 3], [5, 6], [1, 6], [1, 9], [5, 9], [5, 11]]] },
+    2: { name: 'Spiral', hp: 1.2, waves: W2, about: 'The path winds in to a store in the middle.',
+         paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
+    3: { name: 'Two Gates', hp: 0.76, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
+         paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
+    4: { name: 'Margin', hp: 1, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
+         paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
+    5: { name: 'Staple Run', hp: 0.9, waves: W5, about: 'The boss map: two bosses come together.',
+         paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] },
+    // World 2 The Garden: 9 x 13, puddles (water: bugs on it walk 30% slower; no building on it), health x1.25.
+    6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Grass, soil and a few puddles.',
+         paths: [[[2, -1], [2, 3], [6, 3], [6, 6], [2, 6], [2, 9], [6, 9], [6, 13]]], water: [[6, 4], [2, 8], [4, 1], [0, 7], [8, 11], [7, 7]] },
+    7: { name: 'Flower Bed', hp: 1.25 * GH[1], waves: waves(G12, 1.1), cols: 9, rows: 13, about: 'Round the beds and out the side.',
+         paths: [[[-1, 2], [7, 2], [7, 6], [1, 6], [1, 10], [9, 10]]], water: [[4, 2], [1, 8], [3, 4], [5, 8], [8, 4], [4, 12]] },
+    8: { name: 'Pond Edge', hp: 1.25 * GH[2], waves: waves(G12, 1.15), cols: 9, rows: 13, about: 'A pond in the middle: build round it.',
+         paths: [[[4, -1], [4, 4], [1, 4], [1, 9], [7, 9], [7, 13]]], water: [[3, 6], [4, 6], [5, 6], [3, 7], [4, 7], [5, 7], [1, 6], [7, 11], [6, 2]] },
+    9: { name: 'Hose Line', hp: 1.25 * GH[3], waves: waves(G12, 0.85, 'mole'), cols: 9, rows: 13, about: 'Two gates; the hose road joins them.',
+         paths: [[[1, -1], [1, 6], [4, 6], [4, 13]], [[7, -1], [7, 6], [4, 6], [4, 13]]], water: [[4, 9], [2, 3], [6, 3], [4, 2], [1, 4]] },
+    10: { name: 'Mole Hill', hp: 1.25 * GH[4], waves: waves(G20, 1), cols: 9, rows: 13, about: 'The boss map: the Mole Cricket digs up the lawn.',
+         paths: [[[-1, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 10], [4, 10], [4, 13]]], water: [[3, 1], [4, 7], [2, 10], [6, 5], [0, 9]] },
+    // World 3 The Kitchen: 9 x 13, split squares (`split`: 2 x 2 quarters) and a short cut: `lanes[i]` is the route
+    // small bugs take instead of road i, in board units (a lane point on x.25 / x.75 sits on quarter centres).
+    11: { name: 'Counter', hp: 1.5 * KH[0], waves: waves(K12, 1), cols: 9, rows: 13, about: 'A short cut through the split tiles.',
+          paths: [[[6, -1], [6, 3], [1, 3], [1, 7], [6, 7], [6, 13]]],
+          split: [[3, 4], [4, 4], [3, 5], [4, 5], [3, 6], [4, 6]],
+          lanes: [[[6.5, -0.5], [6.5, 3.5], [3.75, 3.5], [3.75, 7.5], [6.5, 7.5], [6.5, 13.5]]] },
+    12: { name: 'Sink', hp: 1.5 * KH[1], waves: waves(K12, 1.05), cols: 9, rows: 13, about: 'Round the sink; small bugs cut down the middle.',
+          paths: [[[-1, 2], [7, 2], [7, 10], [1, 10], [1, 13]]],
+          split: [[4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [4, 9], [5, 5], [5, 6]],
+          lanes: [[[-0.5, 2.5], [4.25, 2.5], [4.25, 10.5], [1.5, 10.5], [1.5, 13.5]]] },
+    13: { name: 'Stove', hp: 1.5 * KH[2], waves: waves(K12, 1.1), cols: 9, rows: 13, about: 'Out and back round the stove.',
+          paths: [[[2, -1], [2, 4], [6, 4], [6, 8], [2, 8], [2, 13]]],
+          split: [[2, 5], [2, 6], [2, 7], [3, 5], [3, 6], [3, 7]],
+          lanes: [[[2.5, -0.5], [2.5, 4.5], [2.75, 4.5], [2.75, 8.5], [2.5, 8.5], [2.5, 13.5]]] },
+    14: { name: 'Pantry', hp: 1.5 * KH[3], waves: waves(K12, 0.9, 'king'), cols: 9, rows: 13, about: 'Shelves to the left; the King comes last.',
+          paths: [[[4, -1], [4, 2], [0, 2], [0, 9], [4, 9], [4, 13]]],
+          split: [[4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [5, 4], [5, 7]],
+          lanes: [[[4.5, -0.5], [4.5, 2.5], [4.25, 2.5], [4.25, 9.5], [4.5, 9.5], [4.5, 13.5]]] },
+    15: { name: 'Big Kitchen', hp: 1.5 * KH[4], waves: waves(K20, 1), cols: 9, rows: 13, about: 'The boss map: two short cuts, then the Roach King.',
+          paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
+          split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
+          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] },
+    // World 4 The Attic: 9 x 13, dark (`dark`: towers outside Lamp light lose 30% range and see no hidden bugs),
+    // split squares and short cuts on 3 maps.
+    16: { name: 'Trunk Room', hp: 1.75 * AH[0], waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'Dark between the trunks: build Lamps first.',
+          paths: [[[1, -1], [1, 4], [7, 4], [7, 8], [2, 8], [2, 11], [9, 11]]] },
+    17: { name: 'Rafters', hp: 1.75 * AH[1], waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Along the beams; a short cut for small bugs.',
+          paths: [[[-1, 2], [6, 2], [6, 6], [2, 6], [2, 10], [6, 10], [6, 13]]],
+          split: [[3, 3], [3, 4], [3, 5], [4, 7], [4, 8], [4, 9], [5, 8]],
+          lanes: [[[-0.5, 2.5], [3.25, 2.5], [3.25, 6.5], [4.25, 6.5], [4.25, 10.5], [6.5, 10.5], [6.5, 13.5]]] },
+    18: { name: 'Old Rug', hp: 1.75 * AH[2], waves: waves(A12, 1.1), cols: 9, rows: 13, dark: 1, about: 'An old rug road, round and round.',
+          paths: [[[4, -1], [4, 2], [1, 2], [1, 6], [7, 6], [7, 10], [4, 10], [4, 13]]] },
+    19: { name: 'Chimney', hp: 1.75 * AH[3], waves: waves(A12, 0.9), cols: 9, rows: 13, dark: 1, about: 'Back and forth by the chimney, in the dark.',
+          paths: [[[1, -1], [1, 3], [7, 3], [7, 6], [1, 6], [1, 9], [7, 9], [7, 13]]],
+          split: [[3, 4], [4, 4], [3, 7], [4, 7]] },
+    20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, about: 'The boss map: webs everywhere, then the Spider Mother.',
+          paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
+          split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
+          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] }
+  };
+  var MAP_IDS = DATA.MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  // Worlds. Only The Desk has its stages today; the others show locked ('Coming soon').
+  // A world opens with STARS_TO_OPEN stars from the world before it. mult: Crumbs and (later) bug health.
+  var STARS_TO_OPEN = DATA.STARS_TO_OPEN = 10;
+  var WORLDS = DATA.WORLDS = [
+    { id: 1, name: 'The Desk', about: 'A paper sheet on a desk. The 3 maps you know, plus 2.', stages: [1, 2, 3, 4, 5], mult: 1, tags: ['7 x 11', 'classic'] },
+    { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs.', stages: [6, 7, 8, 9, 10], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
+    { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
+    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] }
+  ];
+  // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
+  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3, mirror: 4, trap: 4 };
+  var KIT = DATA.KIT = 6;
+  // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
+  var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'] };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -800,6 +800,34 @@ async function pickPort() {
       await cr.close();
     }
 
+    // ---- v1.102.1: numbers on screen keep 2 decimals at most (a tree +0.1 range made 'Range 2.300000000000003') ----
+    {
+      const { context: cn, page: pn } = await newPage(390);
+      await pn.addInitScript(() => { localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: {}, crumbs: 500, tree: { 'pin:0': 'a', 'lamp:0': 'a', 'glue:0': 'a', 'glue:1': 'a', 'glue:2': 'b' }, kit: null, run: null })); });
+      await pn.goto(GAME);
+      await pn.waitForSelector('#board', { state: 'attached' });
+      const LONG = /\d\.\d{3,}/;
+      const raw = await pn.evaluate(() => { const s = BugPath.newGame(1, { tree: BugPath.ui.save.tree }); s.gold = 999; const t = BugPath.build(s, 'pin', 2, 2); return BugPath.runStats(s, t).range; });
+      check(String(raw).length > 6, `the tree's +0.1 range is a long float inside the rules (${raw}): stored values are not rounded`);
+      const seen = [];
+      const grab = async (where) => { const t = await pn.evaluate(() => [document.getElementById('sheet').textContent, document.getElementById('maps').textContent, (document.getElementById('lib') || {}).textContent || '',
+        [...document.querySelectorAll('#wchips .wc')].map((b) => b.getAttribute('aria-label')).join(' '), document.getElementById('toast').textContent, document.getElementById('live').textContent].join(' | ')); seen.push([where, t]); };
+      await pn.click('#treeb'); await grab('tree');
+      for (const br of ['pin', 'lamp', 'glue']) { await pn.click(`.ttab[data-br="${br}"]`); await grab('tree ' + br); }
+      await pn.click('#again');
+      await pn.click('.mapb[data-map="1"]');
+      await grab('chips');
+      for (const [k, c, r] of [['pin', 2, 2], ['lamp', 2, 4], ['glue', 2, 7]]) {
+        await tap(pn, c, r); await pn.click(`.pick[data-k="${k}"]`); await grab('sheet ' + k);
+        await pn.evaluate(() => { BugPath.ui.s.gold = 999; }); await tap(pn, c, r); await tap(pn, c, r);
+        if (await pn.isVisible('#up')) { await pn.click('#up'); await grab('fork sheet ' + k); }
+        await pn.click('#libt'); await pn.waitForTimeout(100); await grab('library ' + k); await pn.click('#lib-back'); await pn.click('#go');
+      }
+      const bad = seen.filter((x) => LONG.test(x[1])).map((x) => x[0] + ': ' + x[1].match(LONG)[0]);
+      const range = seen.find((x) => x[0] === 'sheet pin');
+      check(bad.length === 0 && /Range 2\.3\b/.test(range ? range[1] : ''), `no number with more than 2 decimals on the sheet, fork sheet, tree, chips, toast or Library (Pin: Range 2.3)` + (bad.length ? ': ' + bad.join('; ') : ''));
+      await cn.close();
+    }
     // ---- reduced motion ----
     {
       const { context: c2, page: q } = await newPage(390, { reducedMotion: 'reduce' });

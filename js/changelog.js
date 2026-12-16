@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.102.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.102.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.102.1', date: '2026-12-16', items: [
+      'Bug Path: fixed long numbers like Range 2.300000000000003. Numbers now show at most 2 decimals, like 2.3, 0.75 or 1.5 s.',
+      'Bug Path code tidied into smaller files; no game change.'
+    ] },
     { version: 'v1.102.0', date: '2026-12-16', items: [
       'Bug Path: a Library. Tap it on the world screen, in the pause menu, or on a tower. It has a card for every tower and bug, with a short moving picture.',
       'A tower card shows its cost, hit, range and speed, what it is good and bad against, and its upgrades. A bug card shows its health, speed, bite and gold, what it does, and which towers beat it.',

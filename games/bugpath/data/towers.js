@@ -1,0 +1,63 @@
+// Bug Path data: the towers (TOWERS), their last-upgrade picks (FORKS, FORK_TODAY, FORK_VS, the Big Needle numbers)
+// and the tower order. Plain data, no DOM; loaded before bugpath.js (index.html, or bugpath.js itself in Node).
+// To add a tower: an entry here (kind, cost, range, rate, dmg, ups), its FORKS sides, ORDER; then TOWER_WORLD and
+// maybe REQUIRED in data/worlds.js, a TREE branch in data/tree.js, drawTower in ui/board.js, a line in How to play.
+(function (root) {
+  'use strict';
+  var DATA = root.BugPathData = root.BugPathData || {};
+
+  // Towers. Upgrades go in order (level 0 -> 1 -> 2); each adds or replaces stats.
+  // kind: point (Pin: shells block it), blast (splash), glue (slow), spark (chains), crush.
+  var TOWERS = DATA.TOWERS = {
+    pin:   { name: 'Pin', cost: 50, range: 2.2, rate: 0.5, dmg: 1, kind: 'point', air: 1,
+             ups: [{ name: 'Quick Pins', cost: 45, rate: 0.3 }, null] },   // ups[1] = the fork side (FORKS)
+    ink:   { name: 'Ink Pot', cost: 90, range: 2.0, rate: 1.5, dmg: 2, kind: 'blast', splash: 0.9,
+             ups: [{ name: 'Big Blot', cost: 70, splash: 1.3, dmg: 3 }, { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }] },
+    glue:  { name: 'Glue', cost: 60, range: 1.8, rate: 1.0, dmg: 0, kind: 'glue', slow: 0.5, slowT: 2, multi: 2,
+             ups: [{ name: 'Thick Glue', cost: 50, slow: 0.65, multi: 3 }, { name: 'Acid Glue', cost: 90, acid: 2 }] },
+    lamp:  { name: 'Lamp', cost: 80, range: 2.0, rate: 0.8, dmg: 1, kind: 'spark', chain: 3, air: 1, see: 1,
+             ups: [{ name: 'Bright Lamp', cost: 60, range: 2.8 }, null] },
+    stamp: { name: 'Stamp', cost: 120, range: 1.5, rate: 2.0, dmg: 8, kind: 'crush',
+             ups: [{ name: 'Heavy Stamp', cost: 90, dmg: 14 }, { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }] },
+    // World 2. No damage: pushes up to `multi` ground bugs `push` tiles back along the path (bosses half).
+    sprinkler: { name: 'Sprinkler', cost: 70, range: 1.6, rate: 2.0, dmg: 0, kind: 'push', push: 0.5, multi: 3,
+             ups: [{ name: 'Wide Spray', cost: 55, range: 2.1, multi: 4 }, { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }] },
+    // World 3. small: fits a quarter of a split square (the Pin is small too). Tack: a cheap point (shells block it).
+    tack:   { name: 'Tack', cost: 30, range: 1.2, rate: 0.4, dmg: 1, kind: 'point', small: 1,
+             ups: [{ name: 'Sharp Tack', cost: 30, dmg: 2 }, { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }] },
+    // Pepper Shaker: a cloud on the bug for `last` s, `dps` a second to ground bugs inside; no healing in it.
+    pepper: { name: 'Pepper Shaker', cost: 100, range: 1.8, rate: 3.0, dmg: 0, kind: 'cloud', dps: 1, last: 3, cloud: 0.8,
+             ups: [{ name: 'Hot Pepper', cost: 90, dps: 2 }, { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }] }
+  };
+  // World 4. Mirror: small, no shot of its own; a Lamp spark that ends within `reach` of it jumps to it and on,
+  // a fresh chain at full power from the Mirror (range: its first jump). Snap Trap: built ON a road square;
+  // a ground bug on it gets `dmg`, then the trap resets for `rate` s.
+  TOWERS.mirror = { name: 'Mirror', cost: 60, range: 2.0, reach: 1.5, rate: 0, dmg: 0, kind: 'mirror', small: 1,
+                    ups: [{ name: 'Wide Mirror', cost: 50, range: 2.5, reach: 2.0 }, { name: 'Twin Mirror', cost: 80, bonus: 2 }] };
+  TOWERS.trap = { name: 'Snap Trap', cost: 80, range: 0.45, rate: 4, dmg: 30, kind: 'trap', road: 1,
+                  ups: [{ name: 'Steel Snap', cost: 70, dmg: 50 }, { name: 'Quick Spring', cost: 90, rate: 2.5 }] };
+  TOWERS.pin.small = 1;
+  // FORKS (v1.101.0, design bug-path-2/forks section 1): the last upgrade (level 2 -> 3) is a pick, side a or b.
+  // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
+  // before v1.101.0 (old saves take it; the old Sharp Eye Pin becomes Big Needle). vs = what the side is for.
+  // Big Needle (the user's numbers): the anti big flyer. Hit 10 every 1.5 s, x1.5 on flyers; no shell pierce.
+  var NEEDLE_HIT = DATA.NEEDLE_HIT = 10; var NEEDLE_RATE = DATA.NEEDLE_RATE = 1.5; var NEEDLE_AIR = DATA.NEEDLE_AIR = 1.5;
+  var FORKS = DATA.FORKS = {
+    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, range: 2.7, see: 1 } },
+    ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Pool', cost: 110, dmg: 4, pool: 0.4, poolT: 3 } },
+    glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
+    lamp:  { a: { name: 'Moth Light', cost: 100, lure: 0.5, dmg: 1.5 }, b: { name: 'Bright Arc', cost: 120, dmg: 2, chain: 5 } },
+    stamp: { a: { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }, b: { name: 'Big Boot', cost: 150, dmg: 18, rate: 2.2, bossX: 0.5 } },
+    sprinkler: { a: { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 90, flood: 0.4, multi: 6 } },
+    tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
+    pepper: { a: { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }, b: { name: 'Ghost Pepper', cost: 120, dps: 4, cloud: 0.6 } },
+    mirror: { a: { name: 'Twin Mirror', cost: 80, bonus: 2 }, b: { name: 'Focus Glass', cost: 80, focus: 3 } },
+    trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } }
+  };
+  var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a' };
+  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'crowds'],
+    stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
+    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'] };
+  Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
+  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
+})(typeof window !== 'undefined' ? window : globalThis);
