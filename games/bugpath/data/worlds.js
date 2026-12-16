@@ -93,7 +93,7 @@
     [['moth', 8, 0.8], ['mother', 1, 1]]
   ];
   // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
-  var GH = [1, 0.92, 1, 0.944, 0.872];   // v1.102.3 (the Lamp is support): 7, 9, 10 eased
+  var GH = [1, 1.058, 1.16, 1.18, 0.889];   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
   var W5 = W1.map(function (w, i) {
     var x = w.map(function (g) { return g.slice(); });
     if (i === 9) x.push(['queen', 1, 1]);
@@ -159,7 +159,7 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.76, 0.62, 0.85, 0.66, 0.667];   // v1.102.3: Big Kitchen eased (0.7)
+  var KH = [0.76, 0.62, 0.85, 0.7, 0.667];   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
   // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
   var A12 = [
     [['ant', 10, 0.9], ['spider', 2, 2.0]],
@@ -185,20 +185,20 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.6, 0.57, 0.6, 0.554, 0.46];   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+  var AH = [0.6, 0.587, 0.636, 0.56, 0.478];   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth.
   var MAPS = DATA.MAPS = {
-    1: { name: 'Switchback', hp: 1.03, waves: W1, about: 'Three bends from the top gate down to your store.',
+    1: { name: 'Switchback', hp: 1.0525, waves: W1, about: 'Three bends from the top gate down to your store.',
          paths: [[[1, -1], [1, 3], [5, 3], [5, 6], [1, 6], [1, 9], [5, 9], [5, 11]]] },
-    2: { name: 'Spiral', hp: 1.16, waves: W2, about: 'The path winds in to a store in the middle.',
+    2: { name: 'Spiral', hp: 1.33, waves: W2, about: 'The path winds in to a store in the middle.',
          paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
-    3: { name: 'Two Gates', hp: 0.7, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
+    3: { name: 'Two Gates', hp: 0.735, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
          paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
-    4: { name: 'Margin', hp: 0.92, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
+    4: { name: 'Margin', hp: 0.975, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
          paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
-    5: { name: 'Staple Run', hp: 0.86, waves: W5, about: 'The boss map: two bosses come together.',
+    5: { name: 'Staple Run', hp: 0.94, waves: W5, about: 'The boss map: two bosses come together.',
          paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] },
     // World 2 The Garden: 9 x 13, puddles (water: bugs on it walk 30% slower; no building on it), health x1.25.
     6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Grass, soil and a few puddles.',

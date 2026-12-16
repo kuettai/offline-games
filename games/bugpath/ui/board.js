@@ -482,12 +482,29 @@
     }
     if (B.boss) { UI.ctx.fillStyle = C.spot; for (var c = -1; c <= 1; c++) { UI.ctx.beginPath(); UI.ctx.arc(x + c * z * 0.25, y - z * 0.78, z * 0.08, 0, 7); UI.ctx.fill(); } }
     if (B.heal) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
+    statusDots(b, x, y + Math.max(z * 0.8, UI.tile * 0.36));
     if (b.hp < b.max && !B.boss) {
       var bw = Math.max(UI.tile * 0.5, z * 1.2), f = Math.max(0, b.hp / b.max);
       UI.ctx.fillStyle = C.line; UI.ctx.fillRect(x - bw / 2, y - z * 0.85 - 4, bw, 3);
       UI.ctx.fillStyle = C.spot; UI.ctx.fillRect(x - bw / 2, y - z * 0.85 - 4, bw * f, 3);
     }
   }
+  // v1.104.0 status dots under a bug: Oiled (black drop), Wet (blue drop), Inked (navy blot); 2 at most.
+  var DOTS = [['oilT', '#16161a'], ['wetT', '#2463b0'], ['inkT', '#1b2a6b']];
+  function statusDots(b, x, y) {
+    var on = DOTS.filter(function (d) { return b[d[0]] > 0; }).slice(0, 2); if (!on.length) return;
+    UI.dotsDrawn = (UI.dotsDrawn || 0) + on.length;
+    var r = Math.max(3, UI.tile * 0.09);
+    on.forEach(function (d, i) {
+      var cx = x + (i - (on.length - 1) / 2) * r * 2.4;
+      UI.ctx.fillStyle = '#fff'; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(cx, y, r, 0, TAU); UI.ctx.fill(); UI.ctx.stroke();
+      UI.ctx.fillStyle = d[1]; UI.ctx.beginPath();
+      if (d[0] === 'inkT') UI.ctx.arc(cx, y, r * 0.55, 0, TAU);
+      else { UI.ctx.moveTo(cx, y - r * 0.75); UI.ctx.quadraticCurveTo(cx + r * 0.65, y + r * 0.1, cx, y + r * 0.65); UI.ctx.quadraticCurveTo(cx - r * 0.65, y + r * 0.1, cx, y - r * 0.75); }
+      UI.ctx.fill();
+    });
+  }
+  UI.statusDots = statusDots;
   function ring(c, r, range) {
     UI.ctx.strokeStyle = C.pencil; UI.ctx.lineWidth = 1.5; UI.ctx.fillStyle = C.pencil; UI.ctx.globalAlpha = 0.08;
     UI.ctx.beginPath(); UI.ctx.arc(P(c + 0.5), P(r + 0.5), P(range), 0, 7); UI.ctx.fill(); UI.ctx.globalAlpha = 1; UI.ctx.stroke();

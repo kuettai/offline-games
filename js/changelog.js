@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.103.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.104.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.104.0', date: '2026-12-16', items: [
+      'Bug Path: combos. A Sprinkler makes bugs Wet for 2 s, and Lamp sparks hit Wet bugs x2. An Ink Pot inks bugs for 2 s: a Stamp hits an inked shell x1.5.',
+      'A glued bug in a pepper cloud takes +1 a second. Stamps hit big bugs x1.5: Beetles, Snails, Grubs and every boss. Lamps still do half to them.',
+      'A small x2, x1.5, x\u00bd or +1 over a bug shows a stronger or weaker hit. Dots under a bug show Wet and Ink.',
+      'The Library has a Combos tab, and each tower card has a hit table: what it cannot hit, and what it hits harder. The tip before a wave names your best towers for its shells, flyers, hidden or big bugs.',
+      'Some stages are tougher to make up for the stronger Stamp.'
+    ] },
     { version: 'v1.103.0', date: '2026-12-16', items: [
       'Bug Path has a new Home: a page of its own with a card for each world, its own picture, your stars and what to play next. Lives, Start and 2x only show in a stage.',
       'A saved run waits for you on a Continue card at the top. Pick another stage while a run is saved and Bug Path asks first: Leave, or Keep it.',

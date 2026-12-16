@@ -5,9 +5,9 @@
 (function (root) {
   'use strict';
   // Node (tests, tools/bugpath-sim.js): the data files first; in the page index.html loads them before this file.
-  if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/tree.js'); }
+  if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/effects.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/tree.js'); }
   var DATA = root.BugPathData = root.BugPathData || {};
-  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
+  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, STATUS = DATA.STATUS, COMBO = DATA.COMBO, BIG_X = DATA.BIG_X, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
   DATA.sideOk = sideOk; DATA.upAt = upAt; DATA.worldOf = worldOf; DATA.treeKey = treeKey; DATA.worldOpen = worldOpen; DATA.crumbsOf = crumbsOf; DATA.newGame = newGame; DATA.canBuild = canBuild;
 
   'use strict';
@@ -290,6 +290,15 @@
   }
   // A tree box's slow (Sticky Ink, Dent): it never weakens a stronger slow already on the bug.
   function slowBy(b, f, t) { if (b.slowT > 0 && b.slowF > f) return; b.slowF = f; b.slowT = Math.max(b.slowT, t); }
+  // A hit mark ('x2', 'x1.5', 'x\u00bd', '+1') over a bug: once a bug every 0.5 s, 8 on the board at most.
+  var MARK_GAP = 0.5, MARK_MAX = 8;
+  function mark(s, bug, v) {
+    if (bug.markT > 0) return;
+    var n = 0; for (var i = 0; i < s.fx.length; i++) if (s.fx[i].k === 'mult') n++;
+    if (n >= MARK_MAX) return;
+    bug.markT = MARK_GAP; s.fx.push({ k: 'mult', x: bug.pos[0], y: bug.pos[1], v: v, t: 0.6 });
+  }
+  function wetBug(b, t) { if (BUGS[b.t].noWet) return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off
   function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
     var B = BUGS[bug.t], m = s.mods || {};
@@ -304,9 +313,15 @@
         dmg = m.tackShell;
       }
     }
-    if (kind === 'spark' && B.big) dmg *= LAMP_BIG;               // the Lamp is support: half on big bugs (Mirror bounces too)
     if (kind === 'crush' && m.stampBoss && B.boss) dmg = Math.round(dmg * (1 + m.stampBoss));
     if (bug.brT > 0 && B.shell) dmg *= 1 + m.inkBrittle;
+    // v1.104.0 the hit table + combos (data/effects.js): one factor, one mark
+    var x = 1;
+    if (B.big) x *= kind === 'spark' ? LAMP_BIG : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too)
+    if (kind === 'spark' && bug.wetT > 0) x *= COMBO.wetSpark;
+    if (kind === 'fire') x *= bug.wetT > 0 ? COMBO.wetFire : bug.oilT > 0 ? COMBO.oilFire : 1;
+    if (kind === 'crush' && B.shell && bug.inkT > 0) x *= COMBO.inkStamp;
+    if (x !== 1) { dmg *= x; mark(s, bug, x); }
     bug.hp -= dmg; return dmg;
   }
 
@@ -330,6 +345,7 @@
       if (b.slowT > 0) b.slowT -= dt;
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
+      if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
       if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
       b.d += sp * dt;
       if (B.hop && b.stunT <= 0) {                                    // Hopper: a jump, out of any glue
@@ -366,7 +382,7 @@
       s.bugs.forEach(function (b) {
         b.peppered = false;
         if (BUGS[b.t].fly || b.under > 0 || b.hp <= 0) return;
-        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; b.hp -= c2.dps * dt; b.peppered = true; } } }
+        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; var stuck = b.glueT > 0; b.hp -= (c2.dps + (stuck ? COMBO.gluePep : 0)) * dt; b.peppered = true; if (stuck) mark(s, b, '+' + COMBO.gluePep); } } }
       });
     } else s.bugs.forEach(function (b) { b.peppered = false; });
     // healers (not inside a pepper cloud, and they mend no bug inside one)
@@ -418,7 +434,7 @@
       } else if (st.kind === 'push' && st.flood) {
         var soak = cands.filter(function (b) { return !BUGS[b.t].fly; }).slice(0, st.multi);
         if (!soak.length) return;
-        soak.forEach(function (b) { slowBy(b, st.flood, 2); });
+        soak.forEach(function (b) { slowBy(b, st.flood, 2); wetBug(b, STATUS.sprWet); });
         s.fx.push({ k: 'spray', x: tp[0], y: tp[1], pts: soak.map(function (b) { return b.pos.slice(); }), t: 0.5 });
       } else if (st.kind === 'push') {                                       // Sprinkler: ground bugs back along the path
         // A bug is pushed PUSH_MAX times at most (all Sprinklers together), so a wave always ends.
@@ -428,13 +444,14 @@
           b.pushed = (b.pushed || 0) + 1;
           b.d = Math.max(0, b.d - st.push * (BUGS[b.t].boss ? 0.5 : 1)); b.pos = posAt(s.paths[b.path], b.d);
           if (M.sprSoak) slowBy(b, M.sprSoak, 1);
+          wetBug(b, STATUS.sprWet);
         });
         s.fx.push({ k: 'spray', x: tp[0], y: tp[1], pts: wet.map(function (b) { return b.pos.slice(); }), t: 0.5 });
       } else if (st.kind === 'glue') {
         var fresh = cands.filter(function (b) { return b.slowT <= 0.3; });
         var pick = (fresh.length ? fresh : cands).slice(0, st.multi);
         pick.forEach(function (b) {
-          b.slowT = st.slowT; b.slowF = st.slow;
+          b.slowT = st.slowT; b.slowF = st.slow; b.glueT = st.slowT;
           if (st.acid) { b.acid = st.acid; b.acidT = st.slowT; }
           if (st.freeze) b.stunT = Math.max(b.stunT, st.freeze * (BUGS[b.t].boss && !M.glueBoss ? 0.5 : 1));
           s.fx.push({ k: 'glue', x: b.pos[0], y: b.pos[1], t: 0.4 });
@@ -443,6 +460,7 @@
         s.bugs.forEach(function (b) {
           if (b.hp > 0 && !(b.under > 0) && (!BUGS[b.t].fly || air) && dist(b.pos, tg.pos) <= st.splash) {
             hit(s, b, st.dmg, st.kind);
+            if (st.kind === 'blast') b.inkT = STATUS.ink;
             if (st.kind === 'blast' && M.inkSlow) slowBy(b, M.inkSlow, 0.5);
             if (st.kind === 'blast' && M.inkBrittle && BUGS[b.t].shell) b.brT = 2;
             if (st.kind === 'crush' && M.stampSlow) slowBy(b, M.stampSlow, 0.5);
@@ -522,7 +540,7 @@
   }
 
   var BugPath = {
-    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

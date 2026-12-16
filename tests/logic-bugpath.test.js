@@ -335,7 +335,7 @@ test('bugpath v1.98.0: the Garden: 5 stages on 9 x 13, 12 waves (20 on the boss 
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(s.cols, 9); assert.equal(s.rows, 13);
     assert.equal(M.waves.length, m === 10 ? 20 : 12, M.name + ' waves');
-    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.1, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87)');
+    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.2, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87; v1.104.0 up to 1.18)');
     for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 9 && r >= 0 && r < 13); }
     assert.ok(Object.keys(s.water).length >= 4, M.name + ': puddles');
     const ks = new Set(M.waves.flat().map((g) => g[0]));
@@ -680,7 +680,70 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   assert.deepEqual(BP.treeMods(sv.tree).pinTriR, 0.2, 'Shell Pin row (b) is Wide Triple'); assert.equal(BP.treeMods(sv.tree).lampLure, 0.6, 'Moth Zap row (b) is Strong Lure');
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
-test('bugpath v1.102.3: stage health (the Lamp change): Desk 1.03 / 1.16 / 0.7 / 0.92 / 0.86', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.03, 1.16, 0.7, 0.92, 0.86]);
-  assert.ok(Math.abs(BP.MAPS[7].hp - 1.15) < 1e-9 && Math.abs(BP.MAPS[9].hp - 1.18) < 1e-9 && Math.abs(BP.MAPS[10].hp - 1.09) < 1e-9, 'Garden 7, 9, 10');
+test('bugpath v1.104.0: stage health (combos: Stamp x1.5 on big): Desk 1.0525 / 1.33 / 0.735 / 0.975 / 0.94', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.0525, 1.33, 0.735, 0.975, 0.94]);
+  const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
+  assert.ok(near(7, 1.25 * 1.058) && near(8, 1.25 * 1.16) && near(9, 1.25 * 1.18) && near(10, 1.25 * 0.889), 'Garden 7-10');
+  assert.ok(near(14, 1.5 * 0.7) && near(17, 1.75 * 0.587) && near(18, 1.75 * 0.636) && near(19, 1.75 * 0.56) && near(20, 1.75 * 0.478), 'Pantry, Attic 17-20');
+});
+
+// ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
+function oneBug(t, o) {
+  const s = BP.newGame(1); s.running = true;
+  const b = { id: 99, t: t, hp: 100, max: 100, d: 3, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0, pos: BP.posAt(s.paths[0], 3) };
+  Object.assign(b, o || {}); s.bugs.push(b); return { s, b };
+}
+test('bugpath v1.104.0: data: 5 combos, statuses, a hit table row for every tower', () => {
+  assert.deepEqual(BP.COMBOS.map((c) => c.id), ['oilFire', 'wetSpark', 'wetFire', 'inkStamp', 'gluePep']);
+  assert.deepEqual(BP.COMBO, { oilFire: 2, wetSpark: 2, wetFire: 0.5, inkStamp: 1.5, gluePep: 1 });
+  assert.equal(BP.STATUS.ink, 2); assert.equal(BP.STATUS.sprWet, 2); assert.equal(BP.BIG_X.crush, 1.5);
+  BP.ORDER.forEach((k) => { assert.ok(BP.HITS[k], k + ' has a row'); BP.TRAITS.forEach((t) => assert.equal(typeof BP.HITS[k][t], 'number', k + ' ' + t)); });
+  // the table agrees with the engine's rules
+  assert.equal(BP.HITS.lamp.big, BP.LAMP_BIG); assert.equal(BP.HITS.mirror.big, BP.LAMP_BIG); assert.equal(BP.HITS.stamp.big, BP.BIG_X.crush);
+  BP.ORDER.forEach((k) => { const T = BP.TOWERS[k]; if (T.kind === 'point') assert.equal(BP.HITS[k].shell, 0, k + ': shells block it'); assert.equal(BP.HITS[k].fly > 0, !!T.air || k === 'mirror', k + ' flyers'); });
+  ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'].forEach((k) => assert.equal(BP.HITS[k].dig, 0, k + ': nothing hits a bug under ground'));
+});
+test('bugpath v1.104.0: big bugs: Stamp x1.5, Lamp x0.5, a mark each', () => {
+  let { s, b } = oneBug('beetle');
+  assert.equal(BP.hit(s, b, 8, 'crush'), 12); assert.equal(s.fx.filter((f) => f.k === 'mult')[0].v, 1.5);
+  ({ s, b } = oneBug('ant')); assert.equal(BP.hit(s, b, 8, 'crush'), 8); assert.equal(s.fx.filter((f) => f.k === 'mult').length, 0, 'no mark on a plain hit');
+  ({ s, b } = oneBug('snail')); assert.equal(BP.hit(s, b, 2, 'spark'), 1);
+});
+test('bugpath v1.104.0: Wet + spark x2, Wet + fire x0.5, Oil + fire x2, Wet washes oil', () => {
+  let { s, b } = oneBug('ant', { wetT: 1 });
+  assert.equal(BP.hit(s, b, 1, 'spark'), 2);
+  ({ s, b } = oneBug('beetle', { wetT: 1 })); assert.equal(BP.hit(s, b, 2, 'spark'), 2, 'big x0.5 and wet x2');
+  assert.equal(s.fx.filter((f) => f.k === 'mult').length, 0, 'x1 in all: no mark');
+  ({ s, b } = oneBug('ant', { oilT: 1 })); assert.equal(BP.hit(s, b, 2, 'fire'), 4);
+  ({ s, b } = oneBug('ant', { oilT: 1, wetT: 1 })); assert.equal(BP.hit(s, b, 2, 'fire'), 1, 'wet beats oil');
+  ({ s, b } = oneBug('ant', { wetT: 0 })); assert.equal(BP.hit(s, b, 1, 'spark'), 1);
+});
+test('bugpath v1.104.0: Ink inks for 2 s; Stamp x1.5 on an inked shell (x1.5 big too)', () => {
+  const s = BP.newGame(1); s.gold = 999;
+  const ink = BP.build(s, 'ink', 2, 2); assert.ok(ink);
+  BP.startWave(s); for (let i = 0; i < 400 && !s.bugs.some((b) => b.inkT > 0); i++) BP.step(s, 0.05);
+  const b = s.bugs.find((x) => x.inkT > 0); assert.ok(b, 'a blot inks'); assert.ok(b.inkT <= BP.STATUS.ink + 1e-9);
+  let o = oneBug('beetle', { inkT: 1 }); assert.equal(BP.hit(o.s, o.b, 8, 'crush'), 18, 'x1.5 big x1.5 inked');
+  o = oneBug('beetle', { inkT: 0 }); assert.equal(BP.hit(o.s, o.b, 8, 'crush'), 12);
+  o = oneBug('ant', { inkT: 1 }); assert.equal(BP.hit(o.s, o.b, 8, 'crush'), 8, 'no shell, no crack');
+  o = oneBug('beetle', { inkT: 1 }); assert.equal(BP.hit(o.s, o.b, 2, 'blast'), 2, 'Ink itself is not boosted');
+});
+test('bugpath v1.104.0: Sprinkler and Flood make bugs Wet for 2 s', () => {
+  const s = BP.newGame(6); s.gold = 999;
+  BP.build(s, 'sprinkler', 3, 4);
+  BP.startWave(s); for (let i = 0; i < 600 && !s.bugs.some((b) => b.wetT > 0); i++) BP.step(s, 0.05);
+  const b = s.bugs.find((x) => x.wetT > 0); assert.ok(b, 'a spray wets'); assert.ok(b.wetT <= BP.STATUS.sprWet + 1e-9);
+  assert.equal(b.oilT || 0, 0);
+});
+test('bugpath v1.104.0: a glued bug in a pepper cloud takes +1 a second; marks are capped', () => {
+  const s = BP.newGame(1); s.running = true; s.clouds = [{ x: 1.5, y: 2.5, r: 1, dps: 1, t: 3, life: 3, slow: 0 }];
+  const mk = (id, glueT) => ({ id, t: 'snail', hp: 50, max: 50, d: 3, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0, glueT, pos: [1.5, 2.5] });
+  const a = mk(1, 5), c = mk(2, 0); s.bugs.push(a, c);
+  const d0 = a.d; for (let i = 0; i < 20; i++) { a.d = d0; c.d = d0; BP.step(s, 0.05); a.pos = [1.5, 2.5]; c.pos = [1.5, 2.5]; }
+  assert.ok(Math.abs((50 - a.hp) - 2) < 0.06, 'glued: 2 a second, got ' + (50 - a.hp));
+  assert.ok(Math.abs((50 - c.hp) - 1) < 0.06, 'not glued: 1 a second');
+  const o = oneBug('beetle'); for (let i = 0; i < 20; i++) { o.b.markT = 0; BP.hit(o.s, o.b, 8, 'crush'); }
+  assert.equal(o.s.fx.filter((f) => f.k === 'mult').length, 8, 'at most 8 marks');
+  const q = oneBug('beetle'); BP.hit(q.s, q.b, 8, 'crush'); BP.hit(q.s, q.b, 8, 'crush');
+  assert.equal(q.s.fx.filter((f) => f.k === 'mult').length, 1, 'once a bug every 0.5 s');
 });

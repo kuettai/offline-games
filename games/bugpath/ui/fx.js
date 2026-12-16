@@ -45,8 +45,11 @@
     var q = Math.min(1, age / rise), lv = q * q * (3 - 2 * q) * Math.exp(Math.min(0, rise - age) / fall);
     return age > rise && lv < 1e-3 ? 0 : lv;
   }
+  var MARK_UP = '#8a3a00', MARK_DOWN = '#3a3a3a';   // 7.9 / 11.4 : 1 on white
   var STILL = UI.STILL = {}; var DRAW = UI.DRAW = {};
   function def(type, still, fn) { STILL[type] = still; DRAW[type] = fn; }
+  UI.markText = markText;
+  function markText(v) { return typeof v === 'string' ? v : v === 0.5 ? 'x\u00bd' : v === 0.25 ? 'x\u00bc' : 'x' + (Math.round(v * 100) / 100); }
   function addFx(type, life, o) {
     o = o || {}; o.type = type; o.t = o.life = life; o.wait = o.wait || 0;
     if (type === 'boom' && UI.ufx.filter(function (f) { return f.type === 'boom'; }).length >= MAX_BOOM) return null;
@@ -139,6 +142,14 @@
   }
 
   // Pin: a needle flies, then a 4-ray star and the damage floats up.
+  // a hit mark (v1.104.0): dark orange when it helps, grey when it halves; a white edge so it reads on any ground.
+  // Reduced motion: no rise (the still), shown for its life.
+  def('mult', 0, function (f, p) {
+    var t = markText(f.v), up = typeof f.v === 'string' || f.v > 1, y = f.y - (reduced() ? 0 : p * 12);
+    UI.ctx.globalAlpha = reduced() ? 1 : Math.min(1, 2.2 * (1 - p)); UI.ctx.font = '800 ' + Math.max(11, Math.round(UI.tile * 0.32)) + 'px ' + C.font;
+    UI.ctx.textAlign = 'center'; UI.ctx.textBaseline = 'middle'; UI.ctx.lineWidth = 3; UI.ctx.strokeStyle = '#fff'; UI.ctx.lineJoin = 'round';
+    UI.ctx.strokeText(t, f.x, y); UI.ctx.fillStyle = up ? MARK_UP : MARK_DOWN; UI.ctx.fillText(t, f.x, y); UI.ctx.globalAlpha = 1;
+  });
   def('hit', 0.3, function (f, p) { star(f.x, f.y, 4 + 6 * eo(p), f.col || C.pencil, 1 - p, f.n); if (f.text) floatText(f.text, f.x, f.y - 12, p, f.col || C.pencil); });
   def('shot', 0.7, function (f, p) {
     var q = seg(p, 0, 0.45);
@@ -379,6 +390,7 @@
     var tw = f.fx != null ? BP.towerAt(UI.s, fc, fr, UI.s.split[fc + ',' + fr] ? (f.fx - fc >= 0.5 ? 1 : 0) + (f.fy - fr >= 0.5 ? 2 : 0) : null) : null;
     if (f.k === 'point') addFx('shot', 0.28, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), text: tw ? '-' + BP.stats(tw).dmg : '' });
     else if (f.k === 'clink') addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.muted, n: 5 });
+    else if (f.k === 'mult') addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v });   // v1.104.0 a hit mark: x2 / x1.5 / x\u00bd / +1
     else if (f.k === 'blast') {
       addFx('splash', 1.2, { x: x, y: y, r: P(f.r) * 0.45, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13 });
       if (tw && tw.lvl >= 2 && tw.fork !== 'b') addFx('boom', 0.6, { x: x, y: y, r: P(f.r) * 0.3, wait: 0.36 });   // Heavy Ink

@@ -83,6 +83,26 @@ Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.htm
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
 
+## Combos and the hit table (v1.104.0)
+
+Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 1. Data: `data/effects.js` (`STATUS`, `COMBO`, `COMBOS`, `BIG_X`, `HITS`, `TRAITS`).
+
+- **Statuses** on a bug, counted down in `step`: `inkT` (an Ink Pot blot, 2 s), `wetT` (a Sprinkler spray or a Flood soak, 2 s; `wetBug` also clears `oilT`), `oilT` (no source until World 5), `glueT` (a Glue blob: Stuck; other slows do not count).
+- **Combos** in `hit()`: spark on Wet x2; fire on Wet x0.5, on Oiled x2 (no fire tower until World 5); crush on an inked shell x1.5. In a pepper cloud a Stuck bug takes +1 a second. Big bugs: spark x`LAMP_BIG` (0.5), crush x`BIG_X.crush` (1.5). Tree boxes multiply with them (Brittle Shells + Ink + Stamp = x2.25 on a Beetle).
+- **Marks:** a hit with a factor pushes fx `{k: 'mult', v}` (`x2`, `x1.5`, `x\u00bd`, `+1`): once a bug every 0.5 s, 8 on the board at most. Drawn dark orange `#8a3a00` (up) or grey `#3a3a3a` (down) with a white edge; reduced motion: no rise. Status dots under a bug (Wet blue drop, Ink navy blot, Oil black drop; 2 at most).
+- **Hit table** `HITS[tower][trait]` (1 normal, 0 cannot, else the factor, plus notes): the Library tower card shows the cells that are not a plain hit, and the next-wave tip names your 2 best towers and 1 worst for the first 2 traits of the wave (shells, flyers, hidden, big). Tests check the table against the engine's rules.
+- **Library:** a Combos tab (3/5 now; Oil + fire and Wet + fire are '?' tiles until The Garage), a card a combo with a 2 s loop, the rule and its towers; tower and bug cards link their combos.
+- **Stage health** (ours, for the stronger Stamp): Desk 1.0525 / 1.33 / 0.735 / 0.975 / 0.94 (was 1.03 / 1.16 / 0.7 / 0.92 / 0.86); Garden `GH` [1, 1.058, 1.16, 1.18, 0.889]; Pantry `KH[3]` 0.7 (0.66); Attic `AH` [0.6, 0.587, 0.636, 0.56, 0.478]. Switchback sits on a step: 1.0516 gives 86.5%, 1.0525 gives 71%.
+
+Bot sim, 200 runs a stage, smart bot, win % (no bot change):
+
+| Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Empty | 71 | 75.5 | 77.5 | 75 | 74 | 0.5 | 7.5 | 6.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.5 | 0 | 0 | 1 | 0 |
+| Full | 100 | 100 | 100 | 100 | 100 | 96.5 | 89.5 | 92.5 | 92.5 | 94.5 | 100 | 100 | 100 | 100 | 98.5 | 66 | 75.5 | 70.5 | 73 | 71.5 |
+
+Before tuning (combos on, old stage health): empty 91 94.5 93 94.5 93 | 0.5 15 29 16 0; full Garden 96.5 100 99 100 97.5, Attic 66 79 84.5 76.5 80.5. Stamp x1.5 on big moved the most (without it: Desk 76-86); Wet + spark and Glue + Pepper moved less than 1 point.
+
 ## The Lamp is support (v1.102.3)
 
 - **Big bugs** (`BUGS[k].big`: Beetle, Snail, Grub, every boss) take `LAMP_BIG` x0.5 from Lamp sparks, Mirror bounces of them too. Lamps still hit flyers, see hidden bugs, and let every tower hit hidden bugs in their light.

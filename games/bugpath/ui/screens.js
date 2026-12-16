@@ -36,18 +36,21 @@
   function statLine(st) {
     st = UI.shown(st);
     var a = ['Range ' + st.range];
+    if (st.kind === 'push') a.push('wets bugs ' + BP.STATUS.sprWet + ' s: sparks hit them x' + BP.COMBO.wetSpark);
     if (st.kind === 'push' && st.flood) a.push('soaks ' + st.multi + ' ground bugs: ' + pc(st.flood) + ' slower for 2 s', 'every ' + st.rate + ' s', 'no damage', 'no push');
     else if (st.kind === 'push') a.push('pushes ' + st.multi + ' bugs back ' + st.push, 'every ' + st.rate + ' s', 'no damage', 'ground only', BP.PUSH_MAX + ' pushes a bug');
     else if (st.kind === 'mirror') a.push('bounces Lamp sparks that end within ' + st.reach, st.focus ? 'a bounced spark hits 1 bug for ' + st.focus + 'x' : 'a fresh chain at full power', 'no shot of its own');
     else if (st.kind === 'trap') a.push('snaps the first ground bug on its square for ' + st.dmg, st.hold ? 'holds it ' + st.hold + ' s' : '', 'resets in ' + st.rate + ' s', 'on the road');
-    else if (st.kind === 'cloud') a.push('a cloud ' + st.cloud + ' wide for ' + st.last + ' s', st.dps + ' a second', 'every ' + st.rate + ' s', 'stops healing', 'ground only');
-    else if (st.kind === 'glue') a.push('slows ' + pc(st.slow), st.multi + ' bugs', st.freeze ? 'stops a bug ' + st.freeze + ' s' : '', st.acid ? 'acid ' + st.acid + '/s' : 'no damage');
+    else if (st.kind === 'cloud') a.push('a cloud ' + st.cloud + ' wide for ' + st.last + ' s', st.dps + ' a second', '+' + BP.COMBO.gluePep + ' on glued bugs', 'every ' + st.rate + ' s', 'stops healing', 'ground only');
+    else if (st.kind === 'glue') a.push('slows ' + pc(st.slow), st.multi + ' bugs', st.freeze ? 'stops a bug ' + st.freeze + ' s' : '', st.acid ? 'acid ' + st.acid + '/s' : 'no damage', 'glued bugs take +' + BP.COMBO.gluePep + '/s in pepper');
     else a.push('hit ' + st.dmg + (st.shots ? ' to ' + st.shots + ' bugs' : st.splash ? ' to all near' : st.chain ? ', jumps to ' + st.chain : ''), 'every ' + st.rate + ' s');
     if (st.pool) a.push('the blot stays ' + st.poolT + ' s: ' + pc(st.pool) + ' slower');
     if (st.airX) a.push('x' + st.airX + ' on flyers');
     if (st.lure) a.push('flyers in its light ' + pc(st.lure) + ' slower');
     if (st.glow) a.push('towers in its light fire ' + pc(st.glow) + ' faster');
-    if (st.kind === 'spark') a.push('half on big bugs');
+    if (st.kind === 'spark') a.push('half on big bugs', 'x' + BP.COMBO.wetSpark + ' on wet bugs');
+    if (st.kind === 'blast') a.push('inks bugs ' + BP.STATUS.ink + ' s: Stamps hit inked shells x' + BP.COMBO.inkStamp);
+    if (st.kind === 'crush') a.push('x' + BP.BIG_X.crush + ' on big bugs', 'x' + BP.COMBO.inkStamp + ' on inked shells');
     if (st.warm) a.push('in a Warm Glow: ' + pc(st.warm) + ' faster');
     if (st.bossX) a.push('+' + pc(st.bossX) + ' on bosses');
     if (st.dark) a.push('in the dark: -30% range, no sight of hidden bugs');
@@ -164,8 +167,25 @@
     var parts = BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[1] + ' ' + BP.BUGS[g[0]].name + (g[1] > 1 && !BP.BUGS[g[0]].boss ? 's' : ''); });
     var tips = ks.map(function (k) { return TIPS[k]; }).filter(Boolean);
     if (boss && ks.indexOf(boss) < 0) tips.push(TIPS[boss]);
-    return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (tips.length ? ' ' + tips.join(' ') : '');
+    var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
+    return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (tips.length ? ' ' + tips.join(' ') : '') + (ht ? ' ' + ht : '');
   }
+
+  // v1.104.0 the hit table in the next-wave tip: for the first 2 traits the wave has (shells, flyers, hidden, big),
+  // your towers, best first: 'Shells: Stamp x1, Ink Pot x1, Pin \u2013.' Read from BP.HITS.
+  var TIP_TRAITS = [['shell', function (B) { return B.shell; }], ['fly', function (B) { return B.fly; }], ['hide', function (B) { return B.hide; }], ['big', function (B) { return B.big && !B.boss; }]];
+  function hitMark(v) { return v === 0 ? '\u2013' : v === 0.5 ? 'x\u00bd' : 'x' + v; }
+  function hitTip(kinds) {
+    if (!BP.HITS) return '';
+    var kit = (UI.s.kit || BP.ORDER).filter(function (k) { return BP.HITS[k] && BP.TOWERS[k].kind !== 'mirror'; });
+    var out = TIP_TRAITS.filter(function (tt) { return kinds.some(function (k) { return tt[1](BP.BUGS[k]); }); }).slice(0, 2).map(function (tt) {
+      var t = tt[0], ks = kit.slice().sort(function (a, b) { return BP.HITS[b][t] - BP.HITS[a][t]; });
+      var good = ks.filter(function (k) { return BP.HITS[k][t] >= 1; }).slice(0, 2), bad = ks.filter(function (k) { return BP.HITS[k][t] < 1; }).slice(-1);
+      return BP.TRAIT_NAME[t] + ': ' + good.concat(bad).map(function (k) { return BP.TOWERS[k].name + ' ' + hitMark(BP.HITS[k][t]); }).join(', ') + '.';
+    });
+    return out.join(' ');
+  }
+  UI.hitTip = hitTip;
 
   // ---- HUD and flow
   UI.shownGold = -1;

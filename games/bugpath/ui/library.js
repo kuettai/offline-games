@@ -145,7 +145,8 @@
   function tabs() {
     var tk = towerKeys(), bk = bugKeys();
     var nt = tk.filter(function (k) { return open(towerWorld(k)); }).length, nb = bk.filter(function (k) { return open(BUG_WORLD[k]); }).length;
-    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length]].map(function (x) {
+    var ck = comboKeys(), nc = ck.filter(comboOpen).length;
+    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length], ['combos', 'Combos', nc, ck.length]].map(function (x) {
       return '<button class="btn ltab" type="button" data-tab="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '" aria-label="' + x[1] + ', ' + x[2] + ' of ' + x[3] + ' seen">' + x[1] + ' ' + x[2] + '/' + x[3] + '</button>';
     }).join('');
     tabsEl.querySelectorAll('.ltab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; direct = false; list(); }; });
@@ -166,8 +167,67 @@
     var note = window.BugPathUI && BugPathUI.openNote ? BugPathUI.openNote(W) : W.name;   // '10 Desk stars to open · 6/10'
     return '<div class="ti lock" role="img" aria-label="Locked: ' + esc(W.name) + ', ' + esc(note) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>? ' + esc(W.name) + '</b><small>' + esc(note) + '</small></span></div>';
   }
+  // ---- combos (v1.104.0, design worlds-5-6 section 1): a card a combo; one that needs a world not open
+  // (or not built yet) is a '?' tile
+  function comboKeys() { return (BP.COMBOS || []).map(function (c) { return c.id; }); }
+  function comboOf(id) { return (BP.COMBOS || []).filter(function (c) { return c.id === id; })[0]; }
+  function comboOpen(id) { var c = comboOf(id); return c.world <= BP.WORLDS.length && open(c.world); }
+  var COMBO_W = ['', 'The Desk', 'The Garden', 'The Kitchen', 'The Attic', 'The Garage', 'The Roof'];
+  function markOf(c) { return c.pep ? '+' + c.pep : c.x === 0.5 ? 'x\u00bd' : 'x' + c.x; }
+  function comboTile(c) {
+    return '<button class="btn ti cti" type="button" data-kind="combo" data-k="' + c.id + '" aria-label="' + esc(c.name + '. ' + c.text) + '"><span class="cmark" aria-hidden="true">' + esc(markOf(c)) + '</span><span><b>' + esc(c.name) + '</b><small>' + esc(c.text.split('. ')[0].replace(/\.$/, '')) + '</small></span></button>';
+  }
+  function comboLock(c) {
+    var W = BP.WORLDS[c.world - 1], note = W ? (window.BugPathUI && BugPathUI.openNote ? BugPathUI.openNote(W) : W.name) : 'Coming soon';
+    var nm = W ? W.name : COMBO_W[c.world];
+    return '<div class="ti lock" role="img" aria-label="Locked: ' + esc(c.name) + ', ' + esc(nm) + ', ' + esc(note) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>? ' + esc(c.name) + '</b><small>' + esc(nm + ' · ' + note) + '</small></span></div>';
+  }
+  function comboList() {
+    body.innerHTML = '<p class="forkh">A status on a bug makes some hits stronger. One rule each.</p><div class="tl">' +
+      (BP.COMBOS || []).filter(function (c) { return comboOpen(c.id); }).map(comboTile).concat((BP.COMBOS || []).filter(function (c) { return !comboOpen(c.id); }).map(comboLock)).join('') + '</div>';
+    wire();
+  }
+  // The hit table row of a tower as chips: only what is not a plain hit (and any note).
+  function vsChips(k) {
+    var row = BP.HITS && BP.HITS[k]; if (!row) return '';
+    var ch = (BP.TRAITS || []).filter(function (t) { return row[t] !== 1 || row.notes[t]; }).map(function (t) {
+      var v = row[t], m = v === 0 ? '\u2013' : v === 0.5 ? 'x\u00bd' : 'x' + v, cls = v === 0 ? 'no' : v > 1 ? 'up' : v < 1 ? 'dn' : '';
+      return '<span class="vsc ' + cls + '"><b>' + esc(BP.TRAIT_NAME[t]) + '</b> ' + m + (row.notes[t] ? ' <small>' + esc(row.notes[t]) + '</small>' : '') + '</span>';
+    });
+    return ch.length ? '<p class="forkh">Hit table</p><div class="vsrow">' + ch.join('') + '</div>' : '';
+  }
+  function combosFor(pred) { return (BP.COMBOS || []).filter(function (c) { return comboOpen(c.id) && pred(c); }); }
+  function comboLine(cs) { return cs.length ? '<p class="forkh">Combos</p><div class="vsrow">' + cs.map(function (c) { return '<button class="btn vsc combo" type="button" data-k="' + c.id + '"><b>' + esc(c.name) + '</b> ' + esc(markOf(c)) + '</button>'; }).join('') + '</div>' : ''; }
+  function bugCombos(B) { return combosFor(function (c) { return c.id === 'inkStamp' ? !!B.shell : c.id === 'gluePep' ? !B.fly : c.status === 'wet' ? !B.noWet : !B.fly; }); }
+  function comboAnim(id) {
+    var R = ROAD;
+    if (id === 'wetSpark') return { still: 1.05, f: function (A, t) {
+      var x = 3.2 + t * 0.7;
+      A.tower('sprinkler', 1.1, 0.9); A.tower('lamp', 6.2, 0.9);
+      A.fx('spray', 0.3, 0.5, { x: 1.1, y: 0.9, pts: [[3.2 + 0.3 * 0.7, R]] });
+      A.fx('chain', 1.0, 0.4, { pts: [[6.2, 0.9], [3.2 + 0.7, R]] }); A.fx('mult', 1.0, 0.6, { x: 3.2 + 0.7, y: R - 0.55, v: 2 });
+      A.bug('ant', x, { wetT: t > 0.35 ? 2 : 0 });
+    } };
+    if (id === 'inkStamp') return { still: 1.05, f: function (A, t) {
+      var x = 2.6 + t * 0.5;
+      A.tower('ink', 1.1, 0.9); A.tower('stamp', 3.1, 0.9);
+      A.fx('splash', 0.3, 0.8, { x: 2.75, y: R, r: Z * 0.4, from: [1.1, 0.9], seed: 4 });
+      A.fx('thump', 1.0, 0.5, { x: 3.1, y: R, r: Z * 0.8 }); A.fx('mult', 1.0, 0.6, { x: 3.1, y: R - 0.6, v: 1.5 });
+      if (t < 1.0) A.bug('beetle', x, { inkT: t > 0.35 ? 2 : 0 }); else A.fx('shellBreak', 1.0, 0.4, { x: 3.1, y: R, z: Z * 0.36 });
+    } };
+    if (id === 'gluePep') return { still: 1.2, f: function (A, t) {
+      var x = 3.4 + Math.min(t, 0.35) * 0.9 + Math.max(0, t - 0.35) * 0.25;
+      A.tower('glue', 1.1, 0.9); A.tower('pepper', 5.6, 0.9);
+      A.fx('glueHit', 0.3, 0.4, { x: 3.7, y: R, seed: 5 });
+      if (t > 0.6) A.cloud(3.9, R, 0.8, seg(t, 0.6, 0.9) * (1 - seg(t, 1.8, 2)));
+      A.fx('mult', 1.1, 0.6, { x: 3.9, y: R - 0.6, v: '+1' });
+      A.bug('ant', x, { slowT: t >= 0.35 ? 2 - (t - 0.35) : 0, hp: 2 - 0.8 * seg(t, 0.7, 2), max: 2 });
+    } };
+    return { still: 0.5, f: function () {} };
+  }
   function list() {
     stop(); view = { list: tab }; tabs();
+    if (tab === 'combos') { comboList(); return; }
     var keys = tab === 'towers' ? towerKeys() : bugKeys(), wOf = tab === 'towers' ? towerWorld : function (k) { return BUG_WORLD[k]; };
     body.innerHTML = BP.WORLDS.map(function (W) {
       var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
@@ -180,18 +240,27 @@
   function wire() {
     body.querySelectorAll('canvas[data-icon]').forEach(function (c) { var p = c.dataset.icon.split(':'); iconCanvas(c, p[0], p[1]); });
     body.querySelectorAll('button.ti').forEach(function (b) {
-      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card('bug', k); };
+      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : 'bug', k); };
     });
+    body.querySelectorAll('button.combo').forEach(function (b) { b.onclick = function () { card('combo', b.dataset.k); }; });
   }
   function statBoxes(a) { return '<div class="lstats">' + a.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'; }
   function card(kind, k) {
-    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : 'bugs'; tabs();
+    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : 'bugs'; tabs();
     var h;
-    if (kind === 'tower') {
+    if (kind === 'combo') {
+      var cb = comboOf(k);
+      h = '<h3 class="lh">' + esc(cb.name) + ' <small>· ' + esc(markOf(cb)) + '</small></h3>' + animBox() +
+        '<div class="gb"><div class="g wide"><b>The rule</b>' + esc(cb.text) + '</div></div>' +
+        (cb.towers.length ? '<p class="forkh">Towers</p><div class="tl">' + cb.towers.filter(function (t) { return open(towerWorld(t)); }).map(function (t) {
+          return '<button class="btn ti" type="button" data-kind="tower" data-k="' + t + '" aria-label="' + esc(BP.TOWERS[t].name) + '"><canvas width="60" height="60" data-icon="tower:' + t + '"></canvas><span><b>' + esc(BP.TOWERS[t].name) + '</b><small>' + esc(role(t)) + '</small></span></button>';
+        }).join('') + '</div>' : '');
+    } else if (kind === 'tower') {
       var T = BP.TOWERS[k], gb = goodBad(k), u1 = T.ups[0], u2 = T.ups[1], F = forks(), fk = F && F[k];
       h = '<h3 class="lh">' + esc(T.name) + ' <small>· ' + esc(BP.WORLDS[towerWorld(k) - 1].name) + ' · ' + tTag(k) + '</small></h3>' + animBox() + statBoxes(stats4(k)) +
         '<div class="gb"><div class="g"><b>Good vs</b>' + esc(gb[0].join('; ') || '-') + '</div><div class="b"><b>Bad vs</b>' + esc(gb[1].join('; ') || '-') + '</div></div>' +
-        '<p class="forkh">Level 2: ' + esc(u1.name) + ' (' + u1.cost + ') · ' + esc(changes(u1).replace(/\.$/, '').toLowerCase()) + '</p>';
+        '<p class="forkh">Level 2: ' + esc(u1.name) + ' (' + u1.cost + ') · ' + esc(changes(u1).replace(/\.$/, '').toLowerCase()) + '</p>' +
+        vsChips(k) + comboLine(combosFor(function (c) { return c.towers.indexOf(k) >= 0; }));
       if (fk && fk.a && fk.b) {
         h += '<p class="forkh">Final upgrade, pick one</p><div class="forks">' + ['a', 'b'].map(function (sd) {
           var u = fk[sd];
@@ -209,9 +278,9 @@
           var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];
           var nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : role(p[0]);
           return '<button class="btn ti" type="button" data-kind="tower" data-k="' + x + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="tower:' + p[0] + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' + comboLine(bugCombos(B));
     }
-    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : BP.BUGS[k].name) + '">' + h + '</article>';
+    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : BP.BUGS[k].name) + '">' + h + '</article>';
     wire();
     start(kind, k);
     var hh = body.querySelector('.lh'); if (hh) { hh.tabIndex = -1; hh.focus({ preventScroll: true }); }
@@ -342,7 +411,7 @@
     g = cv.getContext('2d'); dpr = Math.min(2, window.devicePixelRatio || 1);
     size();
     Z = kind === 'bug' && BP.BUGS[k].boss ? 50 : 64;   // the game's tile size here: bugs read at about 2x the board
-    anim = kind === 'tower' ? towerAnim(k) : bugAnim(k, UW);
+    anim = kind === 'tower' ? towerAnim(k) : kind === 'combo' ? comboAnim(k) : bugAnim(k, UW);
     t0 = 0; frames = 0;
     if (ART.reduced()) { paint(anim.still); return; }
     raf = requestAnimationFrame(tick);
@@ -406,8 +475,8 @@
     if (!el) build();
     back0 = document.activeElement;
     el.hidden = false; setInert(true); document.documentElement.classList.add('lib-open');
-    direct = !!(o.tower || o.bug);
-    if (o.tower) card('tower', o.tower); else if (o.bug) card('bug', o.bug); else { tab = o.tab || tab; list(); el.querySelector('#lib-back').focus({ preventScroll: true }); }
+    direct = !!(o.tower || o.bug || o.combo);
+    if (o.tower) card('tower', o.tower); else if (o.bug) card('bug', o.bug); else if (o.combo) card('combo', o.combo); else { tab = o.tab || tab; list(); el.querySelector('#lib-back').focus({ preventScroll: true }); }
   }
   function goBack() { if (view && view.card && !direct) list(); else close(); }
   function close() {

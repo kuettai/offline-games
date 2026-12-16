@@ -811,6 +811,68 @@ async function pickPort() {
       await cr.close();
     }
 
+    // ---- v1.104.0 combos + the hit table: Library Combos tab, hit table chips, marks and dots on the board, the tip ----
+    for (const W of [390, 320]) {
+      const { context: cc, page: pc } = await newPage(W);
+      await pc.addInitScript(() => { const b = {}; for (let m = 1; m <= 20; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
+      await pc.goto(GAME);
+      await pc.waitForSelector('#board', { state: 'attached' });
+      await pc.click('#libb');
+      await pc.click('.ltab[data-tab="combos"]');
+      const C = await pc.evaluate(() => ({ tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent), tiles: [...document.querySelectorAll('#lib button.cti')].map((b) => b.dataset.k),
+        locks: [...document.querySelectorAll('#lib .ti.lock')].map((t) => t.textContent), marks: [...document.querySelectorAll('#lib .cmark')].map((m) => m.textContent),
+        wide: document.getElementById('lib').scrollWidth <= innerWidth, small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length,
+        tabFit: [...document.querySelectorAll('.ltab')].every((b) => b.scrollWidth <= b.clientWidth + 1) }));
+      check(C.tabs[2] === 'Combos 3/5' && C.tiles.join() === 'wetSpark,inkStamp,gluePep' && C.marks.join() === 'x2,x1.5,+1', `${W}: Combos tab 3/5: Wet + spark x2, Ink + Stamp x1.5, Glue + Pepper +1 (${C.tabs[2]}; ${C.tiles})`);
+      check(C.locks.length === 2 && C.locks.every((t) => /The Garage/.test(t) && /Coming soon/.test(t)), `${W}: Oil + fire and Wet + fire are '?' tiles until The Garage (${C.locks.join(' | ')})`);
+      check(C.wide && C.small === 0 && C.tabFit, `${W}: the 3 tabs and the combo tiles fit, 44 px taps`);
+      await pc.screenshot({ path: path.join(OUT, `lib-combos-${W}.png`) });
+      await pc.click('#lib button.cti[data-k="wetSpark"]');
+      await pc.waitForTimeout(300);
+      const K = await pc.evaluate(() => ({ view: BugPathLib.view, anim: BugPathLib.animating, f: BugPathLib.frames, rule: document.querySelector('#lib .lcard .g').textContent, tw: [...document.querySelectorAll('#lib .lcard button.ti')].map((b) => b.dataset.k) }));
+      check(K.view.card === 'combo' && K.view.k === 'wetSpark' && K.anim && K.f > 1 && /x2/.test(K.rule) && K.tw.join() === 'sprinkler,lamp,mirror', `${W}: a combo card: the rule, its towers, a running 2 s loop (${K.tw})`);
+      await pc.evaluate(() => BugPathLib.paintAt(1.05));
+      await pc.screenshot({ path: path.join(OUT, `lib-combo-${W}.png`) });
+      await pc.click('#lib .lcard button.ti[data-k="lamp"]');
+      const T = await pc.evaluate(() => ({ chips: [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), view: BugPathLib.view }));
+      check(T.view.card === 'tower' && T.view.k === 'lamp' && T.chips.includes('Big x½') && T.chips.includes('Diggers (under) –') && T.chips.some((c) => /^Wet \+ spark x2/.test(c)), `${W}: Lamp card: hit table chips + its combo (${T.chips.join(' | ')})`);
+      await pc.click('#lib .vsc.combo[data-k="wetSpark"]');
+      check(await pc.evaluate(() => BugPathLib.view.card === 'combo'), `${W}: a combo chip on a tower card opens the combo`);
+      await pc.evaluate(() => BugPathLib.open({ tower: 'stamp' }));
+      const st = await pc.evaluate(() => [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
+      check(st.includes('Big x1.5') && st.some((c) => /^Shells x1 inked x1.5/.test(c)), `${W}: Stamp card: Big x1.5, inked shells x1.5 (${st.join(' | ')})`);
+      await pc.screenshot({ path: path.join(OUT, `lib-stamp-${W}.png`) });
+      await pc.evaluate(() => BugPathLib.close());
+      // the board: a Sprinkler wets, a Lamp sparks a wet bug x2: a mark and a dot
+      await stage(pc, 6);
+      if (await mode(pc) === 'kit') await pc.click('#go');
+      await pc.waitForFunction(() => BugPath.ui.mode === 'play');
+      const tip = await pc.evaluate(() => { const s = BugPath.ui.s, ws = BugPath.MAPS[s.map].waves; s.wave = ws.findIndex((w) => w.some((g) => BugPath.BUGS[g[0]].shell && !BugPath.BUGS[g[0]].boss)); BugPath.ui.step(0); return document.getElementById('next').textContent; });
+      check(/Shells: .*x1.*–\./.test(tip), `${W}: the next-wave tip names the best towers for shells (${tip.slice(tip.indexOf('Shells'))})`);
+      const M = await pc.evaluate(() => {
+        const s = BugPath.ui.s; s.gold = 9999; s.wave = 0; s.kit = ['sprinkler', 'lamp', 'pin', 'ink', 'glue', 'stamp'];
+        const sp = BugPath.build(s, 'sprinkler', 3, 4), la = BugPath.build(s, 'lamp', 5, 4);
+        BugPath.ui.start(); let marks = [], wetSeen = 0;
+        for (let i = 0; i < 300 && !marks.includes('x2'); i++) { BugPath.ui.step(1); marks = BugPath.ui.fx.marks; if (s.bugs.some((b) => b.wetT > 0)) wetSeen++; }
+        return { marks, wetSeen, dots: BugPath.ui.fx.dots, sp: !!sp, la: !!la };
+      });
+      check(M.sp && M.la && M.wetSeen > 0 && M.marks.includes('x2') && M.dots > 0, `${W}: a Sprinkler wets bugs (dots ${M.dots}) and a Lamp hits them x2 (marks ${M.marks.join(' ')})`);
+      await pc.screenshot({ path: path.join(OUT, `combo-board-${W}.png`) });
+      await cc.close();
+    }
+    {
+      const { context: cm, page: pm } = await newPage(390, { reducedMotion: 'reduce' });
+      await pm.addInitScript(() => { const b = {}; for (let m = 1; m <= 20; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
+      await pm.goto(GAME);
+      await pm.waitForSelector('#board', { state: 'attached' });
+      await pm.click('#libb'); await pm.click('.ltab[data-tab="combos"]'); await pm.click('#lib button.cti[data-k="inkStamp"]');
+      await pm.waitForTimeout(300);
+      const rm = await pm.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames }));
+      check(!rm.anim && rm.f === 1, `reduced motion: a combo card is one still frame (${rm.f})`);
+      await pm.screenshot({ path: path.join(OUT, 'lib-combo-reduced-390.png') });
+      await cm.close();
+    }
+
     // ---- v1.102.1: numbers on screen keep 2 decimals at most (a tree +0.1 range made 'Range 2.300000000000003') ----
     {
       const { context: cn, page: pn } = await newPage(390);
