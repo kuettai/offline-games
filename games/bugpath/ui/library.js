@@ -35,7 +35,7 @@
 
   // ---- words read from the tables
   var ROLE = { point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
-    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back' };
+    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back', bolt: 'a bolt, jumps to wet bugs', soak: 'wets bugs' };
   function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
   function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
   function bTag(B) {
@@ -79,7 +79,7 @@
   function stats4(k) {
     var T = shown(BP.TOWERS[k]), ev = ['Every', T.rate + ' s'];
     var mid = T.kind === 'glue' ? ['Slow', Math.round(T.slow * 100) + '%'] : T.kind === 'push' ? ['Push', T.push] :
-      T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'blow' ? ['Push', T.push] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
+      T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'blow' ? ['Push', T.push] : T.kind === 'soak' ? ['Wet', T.wet + ' s'] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
     if (T.kind === 'mirror') ev = ['Own shot', 'none'];
     if (T.kind === 'trap') ev = ['Reset', T.rate + ' s'];
     return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : ['Range', T.range], ev];
@@ -98,10 +98,13 @@
     if (T.kind === 'push') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp <= 0.8; }, 'pushes slow walkers back'));
     if (T.kind === 'cloud') good.push(reason(function (B) { return B.heal; }, 'no healing in the cloud'));
     if (T.kind === 'flame') { good.push(reason(function (B) { return B.shell || B.curl; }, 'fire gets past shells')); good.push(reason(function (B) { return nb(B) && !B.fly; }, 'x2 on oil')); }
+    if (T.kind === 'bolt') { good.push(reason(function (B) { return B.boss; }, 'one big bolt')); good.push(reason(function (B) { return nb(B) && !B.noWet; }, 'x2 and jumps when wet')); }
+    if (T.kind === 'soak') good.push(reason(function (B) { return B.landWet; }, 'a wet one lands'));
     if (T.kind === 'blow') good.push(reason(function (B) { return nb(B) && B.fly; }, 'blows them back'));
     if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
+    if (T.kind === 'bolt' || T.kind === 'soak') bad.push(reason(function (B) { return B.noWet; }, 'never wet'));
     if (T.kind === 'blow') bad.push(reason(function (B) { return nb(B) && !B.fly; }, 'ground bugs: no push'));
     if (T.kind === 'flame') bad.push(reason(function (B) { return nb(B) && B.hide; }, 'cannot see hidden'));
     if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
@@ -121,7 +124,9 @@
     function add(x) { if (out.indexOf(x) < 0) out.push(x); }
     function side(test) { if (F) Object.keys(F).forEach(function (t) { ['a', 'b'].forEach(function (sd) { if (F[t][sd] && test(F[t][sd])) add(t + ':' + sd); }); }); }
     if (B.shell || B.curl) { add('torch'); add('stamp'); add('ink'); side(function (u) { return u.pierce; }); }
-    if (B.fly) { add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
+    if (B.landWet) add('barrel');
+    if (B.noWet) add('torch');
+    if (B.fly) { add('rod'); add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
     if (B.hide) { add('lamp'); }
     if (B.heal) { add('pepper'); add('stamp'); }
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
@@ -236,23 +241,28 @@
     body.innerHTML = BP.WORLDS.map(function (W) {
       var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
       var on = open(W.id);
+      var extra = tab === 'bugs' && W.id === 6 && on ? '<button class="btn ti" type="button" data-kind="tiers" data-k="tiers" aria-label="Elite and Leader"><span class="cmark" aria-hidden="true">\u2605</span><span><b>Elite and Leader</b><small>2x / 3x health</small></span></button>' : '';
       return '<h3 class="wl">' + esc(W.name) + (on ? '' : ' · open it to see') + '</h3><div class="tl">' +
-        ks.map(function (k) { return on ? tile(tab === 'towers' ? 'tower' : 'bug', k) : lockTile(W); }).join('') + '</div>';
+        ks.map(function (k) { return on ? tile(tab === 'towers' ? 'tower' : 'bug', k) : lockTile(W); }).join('') + extra + '</div>';
     }).join('');
     wire();
   }
   function wire() {
     body.querySelectorAll('canvas[data-icon]').forEach(function (c) { var p = c.dataset.icon.split(':'); iconCanvas(c, p[0], p[1]); });
     body.querySelectorAll('button.ti').forEach(function (b) {
-      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : 'bug', k); };
+      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : b.dataset.kind === 'tiers' ? 'tiers' : 'bug', k); };
     });
     body.querySelectorAll('button.combo').forEach(function (b) { b.onclick = function () { card('combo', b.dataset.k); }; });
   }
   function statBoxes(a) { return '<div class="lstats">' + a.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'; }
   function card(kind, k) {
-    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : 'bugs'; tabs();
+    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : 'bugs'; tabs();   // (kind 'tiers' sits in Bugs)
     var h;
-    if (kind === 'combo') {
+    if (kind === 'tiers') {
+      h = '<h3 class="lh">Elite and Leader <small>· The Roof · stages 3-5</small></h3>' + animBox() +
+        statBoxes([['Elite health', 'x' + BP.TIER_HP[2]], ['Elite gold', 'x' + BP.TIER_GOLD[2]], ['Leader health', 'x' + BP.TIER_HP[3]], ['Leader gold', 'x' + BP.TIER_GOLD[3]]]) +
+        '<div class="gb"><div class="g wide"><b>What they do</b>Any bug but a boss can come as an Elite (a gold ring and a star) or a Leader (a thick red ring and a crown). Bugs within ' + BP.AURA_R + ' squares of a Leader walk ' + Math.round(BP.AURA * 100) + '% faster until it dies (no stacking, not bosses). They pay +' + BP.TIER_CR[2] + ' / +' + BP.TIER_CR[3] + ' Crumbs a kill. Set a tower to Leader to shoot them first.</div></div>';
+    } else if (kind === 'combo') {
       var cb = comboOf(k);
       h = '<h3 class="lh">' + esc(cb.name) + ' <small>· ' + esc(markOf(cb)) + '</small></h3>' + animBox() +
         '<div class="gb"><div class="g wide"><b>The rule</b>' + esc(cb.text) + '</div></div>' +
@@ -277,14 +287,14 @@
       var B = BP.BUGS[k];
       h = '<h3 class="lh">' + esc(B.name) + ' <small>· ' + esc(BP.WORLDS[BUG_WORLD[k] - 1].name) + ' · ' + bTag(B) + '</small></h3>' + animBox() +
         statBoxes([['Health', num(B.hp)], ['Speed', num(B.sp)], ['Bite', num(B.bite)], ['Gold', num(B.gold)]]) +
-        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + '</div></div><p class="forkh">Beat it with</p><div class="tl">' +
+        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(6) ? ' Can come as an Elite or a Leader.' : '') + '</div></div><p class="forkh">Beat it with</p><div class="tl">' +
         beat(k).map(function (x) {
           var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];
           var nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : role(p[0]);
           return '<button class="btn ti" type="button" data-kind="tower" data-k="' + x + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="tower:' + p[0] + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
         }).join('') + '</div>' + comboLine(bugCombos(B));
     }
-    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : BP.BUGS[k].name) + '">' + h + '</article>';
+    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : kind === 'tiers' ? 'Elite and Leader' : BP.BUGS[k].name) + '">' + h + '</article>';
     wire();
     start(kind, k);
     var hh = body.querySelector('.lh'); if (hh) { hh.tabIndex = -1; hh.focus({ preventScroll: true }); }
@@ -359,6 +369,19 @@
       A.fx('chain', 0.45, 0.4, { pts: [M, [xs[1], R], [xs[2], R]] });
       xs.forEach(function (x) { A.bug('ant', x); });
     } };
+    if (kind === 'bolt') return { still: 0.6, f: function (A, t) {
+      var xs = [3.2, 4.3, 5.4].map(function (x) { return x + t * 0.6; }), hp = t < 0.6 ? 2 : 1;
+      A.tower(k, 1.1, 0.9);
+      A.fx('bolt', 0.5, 0.25, { x: 0, y: 0, pts: [[1.1, 0.9]].concat(xs.map(function (x) { return [x, R]; })) });
+      A.fx('mult', 0.5, 0.6, { x: xs[0], y: R - 0.6, v: 2 });
+      xs.forEach(function (x) { A.bug('ant', x, { hp: hp, max: 2, wetT: 2 }); });
+    } };
+    if (kind === 'soak') return { still: 0.7, f: function (A, t) {
+      var xs = [3.4, 4.2].map(function (x) { return x + t * 0.6; });
+      A.tower(k, 1.1, 0.9);
+      A.fx('soak', 0.5, 0.4, { x: xs[0] + 0.4, y: R, r: T.splash });
+      xs.forEach(function (x) { A.bug('ant', x, { wetT: t > 0.55 ? 2 : 0 }); });
+    } };
     if (kind === 'flame') return { still: 0.5, f: function (A, t) {
       var x = 3 + t * 0.8, hp = t < 0.45 ? 2 : t < 1.1 ? 1 : 0;
       A.tower(k, 2.6, 0.9);
@@ -427,8 +450,8 @@
     cv = el.querySelector('#lib-cv'); if (!cv) return;
     g = cv.getContext('2d'); dpr = Math.min(2, window.devicePixelRatio || 1);
     size();
-    Z = kind === 'bug' && BP.BUGS[k].boss ? 50 : 64;   // the game's tile size here: bugs read at about 2x the board
-    anim = kind === 'tower' ? towerAnim(k) : kind === 'combo' ? comboAnim(k) : bugAnim(k, UW);
+    Z = kind === 'bug' && BP.BUGS[k].boss ? 50 : kind === 'tiers' ? 46 : 64;   // the game's tile size here: bugs read at about 2x the board
+    anim = kind === 'tower' ? towerAnim(k) : kind === 'combo' ? comboAnim(k) : kind === 'tiers' ? { still: 1, f: function (A, t) { A.bug('ant', 2.4 + t * 0.6, { tier: 2, id: 4 }); A.bug('roach', 4.8 + t * 0.6, { tier: 3, id: 5 }); A.bug('ant', 6.1 + t * 0.66, { id: 6 }); } } : bugAnim(k, UW);
     t0 = 0; frames = 0;
     if (ART.reduced()) { paint(anim.still); return; }
     raf = requestAnimationFrame(tick);

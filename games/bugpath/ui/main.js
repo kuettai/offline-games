@@ -198,7 +198,7 @@
   window.BugPath.ui = {
     get s() { return UI.s; }, get mode() { return UI.mode; }, get sel() { return UI.sel; }, get speed() { return UI.speed; }, get tile() { return UI.tile; },
     get save() { return UI.save; }, begin: begin, pick: pick, start: start, draw: draw, setMode: setMode, waveChips: waveChips,
-    get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0 }; },
+    get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
     tick: function (dt) { fxTick(dt); draw(); },
     step: function (n) { for (var i = 0; i < n && UI.s && UI.mode === 'play'; i++) { var was = UI.s.running, w = UI.s.wave; BP.step(UI.s, DT); harvest(); fxTick(DT); if (was && !UI.s.running) { waveDone(w); break; } } refresh(); }
   };

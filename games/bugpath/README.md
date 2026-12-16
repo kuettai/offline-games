@@ -83,6 +83,22 @@ Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.htm
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
 
+## World 6 The Roof (v1.106.0)
+
+Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 3; tiers and target modes from `elites-routes/README.md` sections 1 and 3 with the user's rulings (tier gold x1.5 / x2, Crumbs +0.2 / +0.4, tiers on Roof stages 3-5 only).
+
+- **Rain** (`MAPS[m].rain`: rects) and the **gutter** (`MAPS[m].gutter`: row 12, no tower there): a bug on a rain square or a road square by the gutter is Wet `STATUS.wet` 3 s (flyers too). Sparks and Storm Rod bolts x2 on Wet; fire x0.5.
+- **Storm Rod** (120, `bolt`, hits flyers; Wet x2, never the Lamp's big half): hit 6 on one bug every 2.5 s, range 2.4, the same hit jumps to up to 3 Wet bugs within 1.5. Tall Rod (90) hit 8 range 2.9. A Thunder Rod (140) hit 14 every 3 s, stun 0.3 (bosses half). B Chain Rod (130) hit 8, jumps to 4 bugs wet or not.
+- **Rain Barrel** (70, `soak`, no damage): every 2 s every bug within 0.9 of the first one is Wet 4 s (flyers too). Big Barrel (55) 1.2, 5 s. A Downpour (90) every 1.4 s, 1.4. B Cold Water (90) Wet bugs in it 35% slower 2 s (bosses half). Required: Storm Rod + Rain Barrel.
+- **Bugs:** Strider (6, 0.95): never Wet, x1.5 on wet squares. Crane Fly (14, 0.6, flies, big): while Wet it walks (`flies(b)`: every fly check reads it). Hornet Queen (boss, flies, 340): every 8 s 2 Wasps where she is (8 at most); splits into 3 Wasps.
+- **Tiers** (`MAPS[m].tiers = { from: 6, per20: [e, l] }`: Slate Cross 4 + 2, Weather Vane 4 + 3, Storm Roof 4 + 4): `tierUp` spreads them through each wave's non-boss queue (seeded jitter); Elite x2 health, x1.5 gold, +0.2 Crumbs a kill; Leader x3, x2 gold, +0.4; bosses never, split children never. **Aura:** bugs within 1.5 of a live Leader (not under ground; Rinse: not while Wet) walk 10% faster, no stacking, not bosses. `tierPlan(map, wave)` gives the chip counts.
+- **Target modes** (`AIMED`: Pin, Tack, Stamp, Lamp, Torch, Storm Rod; `setAim`): First (least road left on route maps, `d` elsewhere), Strongest (health now), Leader (Leaders, then Elites); ties keep First; Moth Light still puts flyers first. **Save:** run tower slot 9 `'s'` / `'l'` (First left out); slots 7 / 8 padded `-1` / `null` when it is written; the reader takes a `null` slot 8 as 'today' (no tower dropped) and a missing slot 9 as First.
+- **Look:** slate tiles, a gutter channel, rain washes with streaks (12 moving streaks a zone, none under reduced motion); road edge `#232c33` (6.7:1 on the slate); Elite gold ring + star (soft pulse), Leader thick red ring + crown + a dashed aura ring; Storm Rod, Rain Barrel, Strider, Crane Fly (wings folded when landed), Hornet Queen; bolt, splash, call effects. Fork rings now carry a live arrow to the branch the next bug from that gate takes there (all route maps). Chips: Elite / Leader counts. Sheet: 'Shoot first' row. Library: Elite and Leader card, 'Can come as an Elite or a Leader' on bug cards.
+- **Stage health:** 2.25 x `RH` [0.975, 0.36, 0.714, 0.447, 0.437] (Skylight's two apart roads split the bot's early towers, so it sits low).
+- **Bot:** Roof kit Storm Rod, Rain Barrel + Pin Ink Lamp Stamp; extra Rods, Barrels and Pins; Rods scored by road cover x (1 + wet squares in range), Barrels near Rods; tree sides rod `abb`, barrel `abb`; the bot keeps First.
+
+Bot sim, 200 runs, smart: the Roof empty 0 / 0.5 / 0 / 0 / 0.5; full 67.5 / 63.5 / 73.5 / 66 / 71 (stages 26-30). Worlds 1-5 the same as v1.105.0.
+
 ## World 5 The Garage (v1.105.0)
 
 Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 2, routes from `elites-routes/README.md` section 4.

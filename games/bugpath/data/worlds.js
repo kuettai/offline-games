@@ -214,6 +214,34 @@
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
   var XH = [0.99, 0.572, 0.704, 0.369, 0.397];   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
+
+  // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
+  // (the Hornet Queen last; stage 4 ends with her too). Tiers (Elites, Leaders) on stages 3-5 from wave 6.
+  var R12 = [
+    [['ant', 10, 0.9], ['strider', 4, 1.2]],
+    [['crane', 4, 1.6], ['ant', 10, 0.7]],
+    [['strider', 8, 0.8], ['mite', 10, 0.5]],
+    [['beetle', 6, 1.2], ['wasp', 8, 0.7]],
+    [['ant', 10, 0.8], ['queen', 1, 1]],
+    [['crane', 6, 1.2], ['strider', 6, 0.9]],
+    [['shade', 10, 0.8], ['hfly', 8, 0.7]],
+    [['nurse', 3, 1.3], ['roach', 8, 1.0], ['crane', 4, 1.2]],
+    [['grub', 4, 1.6], ['crane', 6, 1.1], ['strider', 8, 0.7]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['crane', 8, 1.0], ['wasp', 10, 0.6]],
+    [['strider', 10, 0.6], ['mother', 1, 1]]
+  ];
+  var R20 = R12.concat([
+    [['snail', 6, 1.6], ['strider', 12, 0.5]],
+    [['crane', 10, 0.9], ['shade', 10, 0.6]],
+    [['wasp', 10, 0.6], ['queen', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['pill', 6, 0.9]],
+    [['beetle', 14, 0.8], ['crane', 8, 0.8]],
+    [['roach', 12, 0.8], ['hfly', 12, 0.5], ['strider', 10, 0.6]],
+    [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
+    [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
+  ]);
+  var RH = [0.975, 0.36, 0.714, 0.447, 0.437];   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
   // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every
   // gate-to-store walk into a polyline (MAPS[m].paths) plus its names (MAPS[m].routes: { gate, exit }).
@@ -311,9 +339,26 @@
     25: graphMap({ name: 'Big Garage', hp: 2 * XH[4], waves: waves(X20, 0.92), cols: 9, rows: 13, about: 'The boss map: a fork, a side gate, then the Rhino Beetle.',
           roads: { nodes: { A: [4, -1], J: [4, 3], B: [9, 6], K: [7, 6], X: [3, 13], Y: [5, 13] },
                    edges: [['A', 'J'], ['J', 'X', [[1, 3], [1, 9], [3, 9]]], ['J', 'K', [[7, 3]]], ['B', 'K'], ['K', 'Y', [[7, 9], [5, 9]]]] },
-          oil: [[4, 1], [2, 3], [1, 7], [7, 7], [8, 6], [5, 11], [3, 11]] })
+          oil: [[4, 1], [2, 3], [1, 7], [7, 7], [8, 6], [5, 11], [3, 11]] }),
+    // World 6 The Roof: 9 x 13, rain (`rain`: rects [c, r, w, h]) and a gutter along row 12 (`gutter`: no building
+    // there; a road square next to it is wet). A bug on a wet square is Wet 3 s. Crossroads (2 gates, a shared middle,
+    // 2 stores) from stage 3; Elites and Leaders (`tiers`) on stages 3-5.
+    26: { name: 'Gutter Run', hp: 2.25 * RH[0], waves: waves(R12, 1), cols: 9, rows: 13, gutter: 12, about: 'Rain on the slates: sparks hit wet bugs x2.',
+          paths: [[[2, -1], [2, 3], [6, 3], [6, 7], [2, 7], [2, 10], [6, 10], [6, 13]]], rain: [[5, 2, 2, 3], [1, 8, 3, 2]] },
+    27: graphMap({ name: 'Skylight', hp: 2.25 * RH[1], waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'Two roads that never meet: build in the middle.',
+          roads: { nodes: { A: [1, -1], B: [7, -1], X: [1, 13], Y: [7, 13] }, edges: [['A', 'X', [[1, 4], [3, 4], [3, 8], [1, 8]]], ['B', 'Y', [[7, 3], [5, 3], [5, 9], [7, 9]]]] },
+          rain: [[0, 9, 2, 2], [5, 5, 2, 2]] }),
+    28: graphMap({ name: 'Slate Cross', hp: 2.25 * RH[2], waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'A crossroads: every bug walks the middle road. Elites and Leaders.',
+          roads: { nodes: { A: [1, -1], B: [7, -1], J: [4, 3], K: [4, 8], X: [1, 13], Y: [7, 13] }, edges: [['A', 'J', [[1, 3]]], ['B', 'J', [[7, 3]]], ['J', 'K'], ['K', 'X', [[1, 8]]], ['K', 'Y', [[7, 8]]]] },
+          rain: [[3, 5, 3, 2], [6, 10, 2, 2]], tiers: { from: 6, per20: [4, 2] } }),
+    29: graphMap({ name: 'Weather Vane', hp: 2.25 * RH[3], waves: waves(R12, 0.9, 'hornet'), cols: 9, rows: 13, gutter: 12, about: 'Gates on both sides; the Hornet Queen comes last.',
+          roads: { nodes: { A: [-1, 2], B: [9, 2], J: [4, 2], K: [4, 6], X: [3, 13], Y: [5, 13] }, edges: [['A', 'J'], ['B', 'J'], ['J', 'K'], ['K', 'X', [[1, 6], [1, 10], [3, 10]]], ['K', 'Y', [[7, 6], [7, 10], [5, 10]]]] },
+          rain: [[3, 3, 3, 3], [0, 11, 2, 1], [7, 11, 2, 1]], tiers: { from: 6, per20: [4, 3] } }),
+    30: graphMap({ name: 'Storm Roof', hp: 2.25 * RH[4], waves: waves(R20, 1), cols: 9, rows: 13, gutter: 12, about: 'The boss map: a long crossroads in the storm, then the Hornet Queen.',
+          roads: { nodes: { A: [-1, 1], B: [9, 1], J: [4, 4], K: [4, 7], X: [3, 13], Y: [5, 13] }, edges: [['A', 'J', [[3, 1], [3, 4]]], ['B', 'J', [[5, 1], [5, 4]]], ['J', 'K'], ['K', 'X', [[1, 7], [1, 10], [3, 10]]], ['K', 'Y', [[7, 7], [7, 10], [5, 10]]]] },
+          rain: [[3, 5, 3, 2], [0, 8, 2, 2], [7, 8, 2, 2]], tiers: { from: 6, per20: [4, 4] } })
   };
-  var MAP_IDS = DATA.MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
+  var MAP_IDS = DATA.MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
   // Worlds. Only The Desk has its stages today; the others show locked ('Coming soon').
   // A world opens with STARS_TO_OPEN stars from the world before it. mult: Crumbs and (later) bug health.
   var STARS_TO_OPEN = DATA.STARS_TO_OPEN = 10;
@@ -322,11 +367,12 @@
     { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs.', stages: [6, 7, 8, 9, 10], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
     { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
     { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] },
-    { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2. Two roads.', stages: [21, 22, 23, 24, 25], mult: 2, tags: ['9 x 13', 'oil', 'Torch', 'Fan', 'routes'] }
+    { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2. Two roads.', stages: [21, 22, 23, 24, 25], mult: 2, tags: ['9 x 13', 'oil', 'Torch', 'Fan', 'routes'] },
+    { id: 6, name: 'The Roof', about: 'Rain makes bugs wet. Sparks hit wet bugs x2. Elites and Leaders.', stages: [26, 27, 28, 29, 30], mult: 2.25, tags: ['rain', 'crossroads', 'Elites', 'Leaders'] }
   ];
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5 };
+  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, rod: 6, barrel: 6 };
   var KIT = DATA.KIT = 6;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
-  var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'] };
+  var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] };
 })(typeof window !== 'undefined' ? window : globalThis);

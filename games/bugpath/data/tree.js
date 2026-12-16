@@ -64,5 +64,14 @@
       [{ id: 'fanPush', name: 'Strong Wind', text: 'Pushes 0.2 further', v: 0.2 }, { id: 'fanCost', name: 'Cheap Fan', text: 'Costs 10 less', v: 10 }],
       [{ id: 'fanGust', name: 'Gust', text: 'Every 3rd blow pushes twice as far', v: 3, fork: 'a' }, { id: 'fanBel', name: 'Hot Bellows', text: 'Bellows x1.75 instead of x1.5', v: 1.75, fork: 'b' }],
       [{ id: 'fanGround', name: 'Ground Breeze', text: 'Also pushes ground bugs 0.3', v: 0.3 }, { id: 'fanDizzy', name: 'Dizzy', text: 'Pushed flyers 20% slower for 1 s', v: 0.2 }]] };
-  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan'];
+  // World 6 (v1.106.0)
+  TREE.rod = { name: 'Storm Rod', rows: [
+      [{ id: 'rodRange', name: 'High Rod', text: 'Range +0.3', v: 0.3 }, { id: 'rodCost', name: 'Cheap Rod', text: 'Costs 20 less', v: 20 }],
+      [{ id: 'rodStun', name: 'Long Stun', text: 'Thunder Rod stuns 0.5 s', v: 0.5, fork: 'a' }, { id: 'rodChain', name: 'Long Chain', text: '+1 jump', v: 1, fork: 'b' }],
+      [{ id: 'rodSee', name: 'Rod Sight', text: 'Storm Rods see hidden bugs' }, { id: 'rodReach', name: 'Storm Jump', text: 'Jumps to Wet bugs reach 2.0', v: 2.0 }]] };
+  TREE.barrel = { name: 'Rain Barrel', rows: [
+      [{ id: 'barSplash', name: 'Wide Splash', text: 'Splash +0.2', v: 0.2 }, { id: 'barCost', name: 'Cheap Barrel', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'barFast', name: 'Quick Pour', text: '0.2 s faster', v: 0.2, fork: 'a' }, { id: 'barIce', name: 'Ice Water', text: 'Cold Water slows 45%', v: 0.45, fork: 'b' }],
+      [{ id: 'barSoak', name: 'Soaked', text: 'Wet lasts 2 s longer', v: 2 }, { id: 'barRinse', name: 'Rinse', text: 'A Wet Leader gives no speed aura' }]] };
+  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'rod', 'barrel'];
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -39,11 +39,16 @@
     pill:   { name: 'Pill Bug', hp: 7, sp: 0.75, gold: 5, bite: 2, curl: 3, curlSp: 1.6 },
     hfly:   { name: 'Horsefly', hp: 5, sp: 1.2, gold: 4, bite: 1, fly: 1, dash: 1, dashCd: 3 },
     rhino:  { name: 'Rhino Beetle', hp: 220, sp: 0.38, gold: 80, bite: 20, boss: 1, shell: 1, charge: 8, chargeT: 1.5, chargeSp: 2.5, split: ['pill', 'pill'] },
+    // World 6 The Roof. noWet: never Wet; rainSp: x that speed on a wet square. landWet: while Wet it walks on the
+    // ground (ground towers hit it). call: every `call` s `calls` Wasps come out where it is (`callMax` in all).
+    strider: { name: 'Strider', hp: 6, sp: 0.95, gold: 4, bite: 1, noWet: 1, rainSp: 1.5 },
+    crane:  { name: 'Crane Fly', hp: 14, sp: 0.6, gold: 6, bite: 3, fly: 1, landWet: 1 },
+    hornet: { name: 'Hornet Queen', hp: 340, sp: 0.42, gold: 90, bite: 20, boss: 1, fly: 1, call: 8, calls: 2, callMax: 8, split: ['wasp', 'wasp', 'wasp'] },
     smother: { name: 'Spider Mother', hp: 260, sp: 0.38, gold: 70, bite: 20, boss: 1, web: 6, webs: 2, webR: 3, split: ['spider', 'spider', 'spider'] }
   };
   // Small bugs take a short cut (the Garden and Desk maps have none, so nothing changes there).
   ['ant', 'mite', 'moth'].forEach(function (k) { BUGS[k].small = 1; });
   // Big bugs (v1.102.3): Lamp sparks do half to them (LAMP_BIG in bugpath.js). Beetle, Snail, Grub and every boss.
-  ['beetle', 'snail', 'grub', 'pill'].forEach(function (k) { BUGS[k].big = 1; });   // v1.105.0: + Pill Bug
+  ['beetle', 'snail', 'grub', 'pill', 'crane'].forEach(function (k) { BUGS[k].big = 1; });   // v1.105.0: + Pill Bug; v1.106.0: + Crane Fly
   Object.keys(BUGS).forEach(function (k) { if (BUGS[k].boss) BUGS[k].big = 1; });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,6 +24,9 @@ function bestTile(s, k, rnd) {
     if (k === 'lamp') { const near = s.towers.filter((t) => t.k !== 'lamp' && BP.dist(BP.towerPos(t), [c + 0.5, r + 0.5]) <= 2.8).length; list.push([cover(s, k, c, r) * (1 + LAMP_NEAR * near), c, r]); continue; }
     if (k === 'mirror') { const near = lamps.filter((p) => BP.dist(p, [c + 0.5, r + 0.5]) <= 2.5).length; if (near) list.push([cover(s, k, c, r) * (1 + near), c, r]); continue; }
     // Torch (v1.105.0): road cover times (1 + 2 x the oil squares in its range).
+    // Storm Rod (v1.106.0): road cover times (1 + the wet squares in its range). Rain Barrel: within 1.5 of a Rod.
+    if (k === 'rod') { const wet = Object.keys(s.wetSq || {}).filter((q) => { const [wc, wr] = q.split(',').map(Number); return BP.dist([wc + 0.5, wr + 0.5], [c + 0.5, r + 0.5]) <= BP.TOWERS.rod.range; }).length; list.push([cover(s, k, c, r) * (1 + wet), c, r]); continue; }
+    if (k === 'barrel') { const rods = s.towers.filter((t) => t.k === 'rod').map((t) => BP.towerPos(t)), near = rods.filter((q) => BP.dist(q, [c + 0.5, r + 0.5]) <= 1.8).length; list.push([cover(s, k, c, r) * (1 + 2 * near), c, r]); continue; }
     if (k === 'torch') { const oil = Object.keys(s.oil || {}).filter((q) => { const [oc, orr] = q.split(',').map(Number); return BP.dist([oc + 0.5, orr + 0.5], [c + 0.5, r + 0.5]) <= BP.TOWERS.torch.range; }).length; list.push([cover(s, k, c, r) * (1 + 2 * oil), c, r]); continue; }
     list.push([k === 'trap' ? roadCover(s, c, r) : cover(s, k, c, r), c, r]);
   }
@@ -45,7 +48,7 @@ const BOTS = {
 
 // Forks (v1.101.0): the side the bot takes at the last upgrade. BOT_FORKS per world (unlisted: the 'today' side).
 // FORK env (or setFork) overrides: today | a | b | pin:a,ink:b (unlisted towers: today).
-const BOT_FORKS = { 1: { pin: 'b' }, 2: { pin: 'b' }, 3: { pin: 'b' }, 4: { pin: 'b' }, 5: { pin: 'b' } };
+const BOT_FORKS = { 1: { pin: 'b' }, 2: { pin: 'b' }, 3: { pin: 'b' }, 4: { pin: 'b' }, 5: { pin: 'b' }, 6: { pin: 'b' } };
 let FORK = process.env.FORK || 'bot', W_NOW = 1;
 function sideOf(k) {
   if (FORK === 'bot') return BOT_FORKS[W_NOW][k] || BP.FORK_TODAY[k];
@@ -55,8 +58,8 @@ function sideOf(k) {
 function setFork(f) { FORK = f || 'bot'; }
 const FOCUS_W = { 2: 'lamp', 3: 'lamp' };
 // Each world's kit: its required towers first (BP.REQUIRED), then the bot's picks; extra builds of the required towers.
-const KITS = { 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'], 5: ['pin', 'ink', 'lamp', 'stamp'] };   // the Garage: Torch + Fan required   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
-const EXTRA = { 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']], 5: [3, ['torch', 'fan', 'up torch', 'pin', 'up pin', 'up torch', 'pin', 'up pin', 'up pin']] };
+const KITS = { 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'], 5: ['pin', 'ink', 'lamp', 'stamp'], 6: ['pin', 'ink', 'lamp', 'stamp'] };   // the Garage: Torch + Fan required   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
+const EXTRA = { 6: [3, ['rod', 'barrel', 'up rod', 'pin', 'up pin', 'up rod', 'pin', 'up pin', 'up barrel']], 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']], 5: [3, ['torch', 'fan', 'up torch', 'pin', 'up pin', 'up torch', 'pin', 'up pin', 'up pin']] };
 function act(s, plan, rnd) {
   for (let guard = 0; guard < 5 && plan.length; guard++) {
     const it = plan[0];
@@ -74,7 +77,7 @@ function act(s, plan, rnd) {
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;

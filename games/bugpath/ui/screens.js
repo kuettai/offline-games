@@ -24,13 +24,17 @@
     smother: 'Boss: the Spider Mother. She webs 2 towers at a time.',
     pill: 'Pill Bugs curl up at half health: for 3 s they have a shell and roll fast. Torches burn them anyway.',
     hfly: 'Horseflies fly, and dash 1 square on when hit. A Fan blows them back.',
-    rhino: 'Boss: the Rhino Beetle. A shell; every 8 s it charges and no glue holds it. 2 Pill Bugs crawl out.'
+    rhino: 'Boss: the Rhino Beetle. A shell; every 8 s it charges and no glue holds it. 2 Pill Bugs crawl out.',
+    strider: 'Striders never get wet, and they run fast through the rain.',
+    crane: 'Crane Flies fly, but a wet Crane Fly lands: then ground towers hit it. A Rain Barrel wets it.',
+    hornet: 'Boss: the Hornet Queen. She flies, calls 2 Wasps every 8 s, and 3 more come out when she dies.'
   };
   var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'hit 6'], glue: ['3 bugs, 65%', 'acid hurts'],
     lamp: ['more range', 'slow flyers or speed up towers'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', '+2 jumps a bounce'], trap: ['snaps for 50', 'resets in 2.5 s'],
-    torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'] };
+    torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
+    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
 
   // ---- layout: the tile size fits the board in the screen (at least 40 px a square on 7 x 11, 33 on the
   // Garden's 9 x 13, the design's option A)
@@ -40,6 +44,16 @@
   function statLine(st) {
     st = UI.shown(st);
     var a = ['Range ' + st.range];
+    if (st.kind === 'bolt') {
+      a.push('a bolt: hit ' + st.dmg + ' to one bug, then ' + (st.jumps + ((UI.s.mods && UI.s.mods.rodChain) || 0)) + ' more ' + (st.any ? 'bugs' : 'wet bugs') + ' near it', 'every ' + st.rate + ' s', 'x' + BP.COMBO.wetSpark + ' on wet bugs', 'hits flyers');
+      if (st.stun) a.push('stuns ' + st.stun + ' s');
+      return a.filter(Boolean).join(' \u00b7 ');
+    }
+    if (st.kind === 'soak') {
+      a.push('wets every bug within ' + st.splash + ' for ' + st.wet + ' s', 'every ' + st.rate + ' s', 'no damage', 'flyers too');
+      if (st.cold) a.push('wet bugs ' + pc(st.cold) + ' slower for 2 s');
+      return a.filter(Boolean).join(' \u00b7 ');
+    }
     if (st.kind === 'flame') {
       a.push('fire: hit ' + st.dmg + (st.splash ? ' to the first bug and all within ' + st.splash : ' to one bug'), 'every ' + st.rate + ' s', 'x' + BP.COMBO.oilFire + ' on oiled bugs', 'x\u00bd on wet bugs', 'ground only', 'gets past shells');
       if (st.drip) a.push('oils each bug it hits ' + BP.STATUS.oil + ' s');
@@ -89,6 +103,8 @@
     if (k === 'tack') return a ? 'Every ' + st.rate + ' s, range ' + st.range + '.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, range ' + st.range + '. Goes through shells.';
     if (k === 'pepper') return a ? 'A cloud ' + st.cloud + ' wide, every ' + st.rate + ' s.' : 'A small cloud ' + st.cloud + ' wide, ' + st.dps + ' a second.';
     if (k === 'mirror') return a ? 'A bounced spark jumps ' + st.bonus + ' more.' : 'A bounced spark hits 1 bug for ' + st.focus + 'x.';
+    if (k === 'rod') return a ? 'Hit ' + st.dmg + ' every ' + st.rate + ' s, stuns ' + st.stun + ' s.' : 'Hit ' + st.dmg + ', jumps to ' + st.jumps + ' bugs near, wet or not.';
+    if (k === 'barrel') return a ? 'Every ' + st.rate + ' s, splash ' + st.splash + '.' : 'Wet bugs in the splash ' + pc(st.cold) + ' slower for 2 s.';
     if (k === 'torch') return a ? 'Hit ' + st.dmg + ' to one bug every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' to all within ' + st.splash + '. Each hit oils the bug ' + BP.STATUS.oil + ' s: the next fire does x' + BP.COMBO.oilFire + '.';
     if (k === 'fan') return a ? 'Blows flyers ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Torches within ' + st.bellows + ' hit x' + st.bellowsX + ' with +' + st.bellowsR + ' range.';
     return a ? 'Resets in ' + st.rate + ' s.' : 'Hit ' + st.dmg + ', holds the bug ' + st.hold + ' s, resets in ' + st.rate + ' s.';
@@ -154,13 +170,26 @@
     }
     var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s), F = t.lvl === 2 && BP.FORKS[t.k] ? BP.FORKS[t.k][t.fork] : null;
     sheetEl.innerHTML = '<div class="tinfo"><h3><span>' + T.name + (F ? ' · <i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + '</span> <small>level ' + (t.lvl + 1) + ' of 3</small>' + LIB_BTN(t.k) + '</h3>' +
-      '<p class="stat">' + statLine(BP.runStats(UI.s, t)) + '</p>' +
+      '<p class="stat">' + statLine(BP.runStats(UI.s, t)) + '</p>' + aimRow(t) +
       (up ? '<button class="btn primary" id="up" type="button"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
           : '<button class="btn" type="button" disabled>Fully upgraded<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') +
       '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button></div>';
+    sheetEl.querySelectorAll('.aimb').forEach(function (b) { b.onclick = function () { BP.setAim(t, b.dataset.aim); tell(T.name + ' shoots ' + AIM_WORD[b.dataset.aim] + ' first.'); saveRun(); refresh(); }; });
     if ($('up')) $('up').onclick = function () { if (BP.upgrade(UI.s, t)) { tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
     $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
     libHook(t.k);
+  }
+  // v1.106.0 target modes (elites-routes section 3): 'Shoot first: First | Strongest | Leader' on towers that pick one bug.
+  var AIM_WORD = { f: 'the bug nearest its store', s: 'the strongest bug', l: 'Leaders, then Elites,' };
+  var AIM_ICON = { f: '<path d="M4 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    s: '<rect x="3" y="14" width="4" height="7" fill="currentColor"/><rect x="10" y="9" width="4" height="12" fill="currentColor"/><rect x="17" y="3" width="4" height="18" fill="currentColor"/>',
+    l: '<path d="M3 19V7l5 5 4-7 4 7 5-5v12z" fill="#c0261f" stroke="#4a0a0a" stroke-width="1.8" stroke-linejoin="round"/>' };
+  function aimRow(t) {
+    if (!BP.AIMED[t.k]) return '';
+    var on = t.aim || 'f';
+    return '<p class="aimh">Shoot first</p><div class="aimrow" role="group" aria-label="Shoot first">' + [['f', 'First'], ['s', 'Strongest'], ['l', 'Leader']].map(function (x) {
+      return '<button class="btn aimb" type="button" data-aim="' + x[0] + '" aria-pressed="' + (on === x[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + AIM_ICON[x[0]] + '</svg>' + x[1] + '</button>';
+    }).join('') + '</div>';
   }
   // v1.102.0: the Library button on the tower sheet opens that tower's card (the run pauses first).
   function LIB_BTN(k) { return window.BugPathLib ? '<button class="btn libt" id="libt" type="button" aria-label="' + BP.TOWERS[k].name + ' in the Library">Library</button>' : ''; }
@@ -370,6 +399,8 @@
   // healers mend bugs within 1.2 squares; bosses feel half the glue.
   UI.chipTip = ''; var chipKey = '';
   var ICONS = {
+    elite: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5L5.5 21l2-7.5L2 9h7z" fill="#e0a800" stroke="#5a3d00" stroke-width="1.6"/>',
+    leader: '<path d="M3 19V7l5 5 4-7 4 7 5-5v12z" fill="#c0261f" stroke="#4a0a0a" stroke-width="1.8" stroke-linejoin="round"/>',
     count: '<path d="M5 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" fill="currentColor"/>',
     fly: '<path d="M12 12c-3-5-8-6-9-3s4 5 9 3zm0 0c3-5 8-6 9-3s-4 5-9 3zM12 9v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     hide: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
@@ -423,6 +454,9 @@
     if (sm.length) out.push({ id: 'lane', tip: listOf(sm) + ' are small: they take the short cut (the half lane); big bugs keep to the road.' });
     var dg = of(function (B) { return B.dig; }); if (dg.length) out.push({ id: 'dig', tip: listOf(dg) + ' dig under for ' + BP.BUGS[dg[0]].digFor + ' s every ' + BP.BUGS[dg[0]].dig + ' s: nothing can hit them then. They come up where they are.' });
     var fa = of(function (B) { return B.sp >= 1.5; }); if (fa.length) out.push({ id: 'fast', tip: listOf(fa) + ' are fast: ' + BP.BUGS[fa[0]].sp + 'x an Ant\u2019s speed.' + (fa.some(function (k) { return BP.BUGS[k].halfGlue; }) ? ' Silverfish feel half the glue.' : '') + (fa.indexOf('wasp') >= 0 ? ' Wasps fly and bite ' + BP.BUGS.wasp.bite + ' lives.' : '') });
+    var tp = BP.tierPlan ? BP.tierPlan(map, w) : [0, 0];
+    if (tp[0]) out.push({ id: 'elite', n: tp[0], tip: tp[0] + (tp[0] === 1 ? ' Elite' : ' Elites') + ': 2x health and ' + BP.TIER_GOLD[2] + 'x gold. Gold ring and a star.' });
+    if (tp[1]) out.push({ id: 'leader', n: tp[1], tip: tp[1] + (tp[1] === 1 ? ' Leader' : ' Leaders') + ': 3x health and ' + BP.TIER_GOLD[3] + 'x gold. Bugs within ' + BP.AURA_R + ' squares walk ' + Math.round(BP.AURA * 100) + '% faster until it dies. Set a tower to Leader to shoot them first.' });
     kinds.filter(function (k) { return BP.BUGS[k].boss; }).forEach(function (k) { out.push({ id: 'boss', k: k, tip: 'Boss: ' + bossTrick(k) }); });
     out.forEach(function (c) { c.tip = UI.tidy(c.tip); });
     return out;

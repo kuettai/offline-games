@@ -238,6 +238,23 @@
   // Sprinkler: a blue jet arcs to each pushed bug, drops fall, a mist ring.
   // v1.105.0 the Garage: a Torch flame (a cone, yellow to red), Fan wind (3 curls on each pushed flyer), a Horsefly
   // dash (a streak), a Pill Bug curling (a grey ring), a Rhino charge (dust puffs). Reduced motion: their stills.
+  // v1.106.0 the Roof: a Storm Rod bolt (a jagged gold line in 2 frames), a Rain Barrel splash (a ring + drops),
+  // the Hornet Queen calling (a small ring).
+  def('bolt', 0.3, function (f, p) {
+    var fr = reduced() ? 0 : Math.floor(p * 4) % 2;
+    [['rgba(224,168,0,.45)', 6], ['#fff6c4', 2.4], ['#c99700', 1.3]].forEach(function (st) {
+      UI.ctx.strokeStyle = st[0]; UI.ctx.lineWidth = st[1]; UI.ctx.globalAlpha = 1 - p * 0.7; UI.ctx.beginPath();
+      f.pts.forEach(function (q, i) { if (!i) { UI.ctx.moveTo(q[0], q[1]); return; } var o = f.pts[i - 1], j = (fr ? -1 : 1) * UI.tile * 0.12; UI.ctx.lineTo((o[0] + q[0]) / 2 + j, (o[1] + q[1]) / 2 - j); UI.ctx.lineTo(q[0], q[1]); });
+      UI.ctx.stroke();
+    });
+  });
+  def('soak', 0.4, function (f, p) {
+    var r = UI.tile * (f.r || 0.9) * (0.4 + 0.6 * eo(p));
+    UI.ctx.globalAlpha = 1 - p; UI.ctx.fillStyle = 'rgba(59,110,165,.2)'; UI.ctx.strokeStyle = 'rgba(59,110,165,.85)'; UI.ctx.lineWidth = 2;
+    UI.ctx.beginPath(); UI.ctx.arc(f.x, f.y, r, 0, TAU); UI.ctx.fill(); UI.ctx.stroke();
+    UI.ctx.fillStyle = '#3b6ea5'; for (var i = 0; i < 7; i++) { var a = i / 7 * TAU; UI.ctx.beginPath(); UI.ctx.arc(f.x + Math.cos(a) * r * 0.8, f.y + Math.sin(a) * r * 0.8, 2, 0, TAU); UI.ctx.fill(); }
+  });
+  def('call', 0.4, function (f, p) { UI.ctx.strokeStyle = '#c77a1a'; UI.ctx.lineWidth = 2; UI.ctx.globalAlpha = 1 - p; UI.ctx.beginPath(); UI.ctx.arc(f.x, f.y, UI.tile * (0.3 + 0.4 * eo(p)), 0, TAU); UI.ctx.stroke(); });
   def('flame', 0.5, function (f, p) {
     var a = Math.atan2(f.y - f.fy, f.x - f.fx), d = Math.hypot(f.x - f.fx, f.y - f.fy), w = UI.tile * (0.3 + (f.r || 0) * 0.5);
     UI.ctx.save(); UI.ctx.translate(f.fx, f.fy); UI.ctx.rotate(a); UI.ctx.globalAlpha = 1 - p * 0.8;
@@ -412,6 +429,9 @@
     var tw = f.fx != null ? BP.towerAt(UI.s, fc, fr, UI.s.split[fc + ',' + fr] ? (f.fx - fc >= 0.5 ? 1 : 0) + (f.fy - fr >= 0.5 ? 2 : 0) : null) : null;
     if (f.k === 'point') addFx('shot', 0.28, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), text: tw ? '-' + BP.stats(tw).dmg : '' });
     else if (f.k === 'clink') addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.muted, n: 5 });
+    else if (f.k === 'bolt') addFx('bolt', 0.22, { x: x, y: y, pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) });
+    else if (f.k === 'soak') addFx('soak', 0.4, { x: x, y: y, r: f.r });
+    else if (f.k === 'call') addFx('call', 0.4, { x: x, y: y });
     else if (f.k === 'flame') addFx('flame', 0.25, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), r: f.r });
     else if (f.k === 'wind') addFx('wind', 0.4, { x: x, y: y, pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) });
     else if (f.k === 'dash') addFx('dash', 0.25, { x: x, y: y });

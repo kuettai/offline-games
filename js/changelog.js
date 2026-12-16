@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.105.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.106.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.106.0', date: '2026-12-16', items: [
+      'Bug Path: World 6, The Roof, opens with 10 stars from the Garage. Rain makes bugs wet: sparks and bolts hit them x2. 5 new stages and a new boss, the Hornet Queen.',
+      'Crossroads: two gates share a middle road, then split to two stores. The ring at a fork has an arrow to where the next bug goes.',
+      'Elites and Leaders on Roof stages 3-5: 2x or 3x health and more gold. Bugs near a Leader walk 10% faster.',
+      'Shoot first: tap a Pin, Tack, Stamp, Lamp, Torch or Storm Rod to pick First, Strongest or Leader.',
+      'New towers: the Storm Rod and the Rain Barrel. New bugs: Striders, which never get wet, and Crane Flies, which land when wet.'
+    ] },
     { version: 'v1.105.0', date: '2026-12-16', items: [
       'Bug Path: World 5, The Garage, opens with 10 stars from the Attic. 5 new stages, from Oil Stain to Big Garage, with a new boss: the Rhino Beetle.',
       'Oil on the road: a bug on an oil square is oiled for 3 s, and fire hits it x2. The new Torch is fire; the new Fan blows flyers back. Both must come.',

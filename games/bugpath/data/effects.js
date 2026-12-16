@@ -15,8 +15,8 @@
   DATA.COMBO = { oilFire: 2, wetSpark: 2, wetFire: 0.5, inkStamp: 1.5, gluePep: 1 };
   var COMBOS = DATA.COMBOS = [
     { id: 'oilFire', name: 'Oil + fire', status: 'oil', x: 2, text: 'Fire hits on an Oiled bug x2. Garage oil squares and Drip Torches oil bugs for 3 s.', world: 5, towers: ['torch'] },
-    { id: 'wetSpark', name: 'Wet + spark', status: 'wet', x: 2, text: 'Lamp sparks and Mirror bounces on a Wet bug x2. A Sprinkler spray makes bugs Wet for 2 s.', world: 2, towers: ['sprinkler', 'lamp', 'mirror'] },
-    { id: 'wetFire', name: 'Wet + fire', status: 'wet', x: 0.5, text: 'Fire hits on a Wet bug x\u00bd. Wet washes oil off.', world: 5, towers: ['torch', 'sprinkler'] },
+    { id: 'wetSpark', name: 'Wet + spark', status: 'wet', x: 2, text: 'Lamp sparks and Mirror bounces on a Wet bug x2. A Sprinkler spray makes bugs Wet for 2 s; Roof rain, the gutter and Rain Barrels do too. Storm Rods hit Wet bugs x2.', world: 2, towers: ['sprinkler', 'lamp', 'mirror', 'rod', 'barrel'] },
+    { id: 'wetFire', name: 'Wet + fire', status: 'wet', x: 0.5, text: 'Fire hits on a Wet bug x\u00bd. Wet washes oil off.', world: 5, towers: ['torch', 'sprinkler', 'barrel'] },
     { id: 'inkStamp', name: 'Ink + Stamp', status: 'ink', x: 1.5, text: 'Stamp hits on an Inked shell x1.5: the shell cracks. Ink lasts 2 s.', world: 1, towers: ['ink', 'stamp'] },
     { id: 'gluePep', name: 'Glue + Pepper', status: 'stuck', pep: 1, text: 'A glued bug in a pepper cloud takes +1 a second.', world: 3, towers: ['glue', 'pepper'] }
   ];
@@ -42,6 +42,8 @@
     mirror: row([1, 1, 1, 0.5, 1, 1, 0, 0.5]),
     trap:   row([1, 0, 1, 1, 1, 1, 0, 1], { boss: 'Bear Trap x1.5' }),
     torch:  row([1, 0, 0, 1, 1, 1, 0, 1], { shell: 'fire gets past shells' }),
-    fan:    row([0, 1, 0, 1, 1, 0, 0, 0.5])
+    fan:    row([0, 1, 0, 1, 1, 0, 0, 0.5]),
+    rod:    row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'Wet x2' }),
+    barrel: row([1, 1, 0, 1, 1, 1, 0, 1], { shell: 'wets, no damage' })
   };
 })(typeof window !== 'undefined' ? window : globalThis);

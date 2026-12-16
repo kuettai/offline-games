@@ -97,6 +97,14 @@
       g.fillStyle = C.fg; g.fillRect(-z * 0.04, z * 0.18, z * 0.08, z * 0.16); g.fillRect(-z * 0.2, z * 0.32, z * 0.4, z * 0.07);
       g.fillStyle = C.pencil; for (var bl = 0; bl < 3; bl++) { g.save(); g.translate(0, -z * 0.08); g.rotate(bl * 2.094 + 0.3); g.beginPath(); g.ellipse(0, -z * 0.13, z * 0.08, z * 0.14, 0, 0, 7); g.fill(); g.restore(); }
       g.beginPath(); g.arc(0, -z * 0.08, z * 0.28, 0, 7); g.stroke(); g.fillStyle = C.fg; g.beginPath(); g.arc(0, -z * 0.08, z * 0.05, 0, 7); g.fill();
+    } else if (k === 'rod') {    // a lightning rod: a tall rod on a foot, a gold zigzag
+      g.beginPath(); g.moveTo(-z * 0.06, z * 0.36); g.lineTo(-z * 0.06, -z * 0.4); g.stroke();
+      g.fillStyle = C.fg; g.fillRect(-z * 0.24, z * 0.32, z * 0.36, z * 0.08);
+      g.strokeStyle = '#c99700'; g.lineWidth = Math.max(1.6, z * 0.08); g.beginPath(); g.moveTo(z * 0.3, -z * 0.38); g.lineTo(z * 0.08, -z * 0.04); g.lineTo(z * 0.26, -z * 0.04); g.lineTo(z * 0.06, z * 0.3); g.stroke();
+    } else if (k === 'barrel') { // a rain barrel: blue staves, 2 hoops, water on top
+      g.fillStyle = '#3b6ea5'; g.beginPath(); g.rect(-z * 0.26, -z * 0.26, z * 0.52, z * 0.62); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-z * 0.26, -z * 0.04); g.lineTo(z * 0.26, -z * 0.04); g.moveTo(-z * 0.26, z * 0.18); g.lineTo(z * 0.26, z * 0.18); g.stroke();
+      g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(0, -z * 0.26, z * 0.22, z * 0.07, 0, 0, 7); g.fill();
     } else if (k === 'stamp') {  // a rubber stamp: knob, neck, red pad
       g.fillStyle = C.fg; g.beginPath(); g.arc(0, -z * 0.28, z * 0.13, 0, 7); g.fill();
       g.fillRect(-z * 0.06, -z * 0.18, z * 0.12, z * 0.2);
@@ -132,6 +140,31 @@
   // World 5 (v1.105.0, design worlds-5-6 section 7): concrete, slab seams, faint oil stains, a pegboard band on top;
   // a painted lane road with a dark edge (9.2:1 on the concrete); black oil blots with a sheen on the oil squares.
   var GARAGE = { ground: '#dcdbd6', seam: '#bdbcb5', fill: '#cdc7b6', edge: '#34322d', dash: '#6e685a' };
+  // World 6 (v1.106.0, design worlds-5-6 section 7): slate tiles, half-staggered, low detail; a gutter channel along
+  // row 12; rain squares a blue wash with a dashed edge and short slanted streaks (moving streaks are drawn per frame).
+  var ROOF = { ground: '#a9b4ba', seam: '#8d999f', fill: '#dcd7ca', edge: '#232c33', dash: '#6c7178' };
+  function roofBase(g, W, H, R, z) {
+    g.fillStyle = ROOF.ground; g.fillRect(0, 0, W, H);
+    var hz = z * 0.5;
+    for (var rr = 0; rr * hz < H; rr++) for (var cc = -1; cc * hz < W; cc++) { g.fillStyle = R() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; g.fillRect((cc + (rr % 2) * 0.5) * hz, rr * hz, hz - 1, hz - 1); }
+    g.strokeStyle = ROOF.seam; g.lineWidth = 1; g.beginPath(); for (var ry = 0; ry * hz < H; ry++) { g.moveTo(0, ry * hz); g.lineTo(W, ry * hz); } g.stroke();
+    var gr = MAPS_ROW(); if (gr != null) { var y = gr * z; g.fillStyle = '#8d969c'; g.fillRect(0, y + z * 0.15, W, z * 0.7); g.strokeStyle = '#3c454b'; g.lineWidth = 2; g.strokeRect(0, y + z * 0.15, W, z * 0.7); g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(0, y + z * 0.32); g.lineTo(W, y + z * 0.32); g.stroke(); }
+  }
+  function MAPS_ROW() { return BP.MAPS[UI.s.map].gutter; }
+  function rainRects(g, z) {
+    (BP.MAPS[UI.s.map].rain || []).forEach(function (q, n) {
+      g.fillStyle = 'rgba(52,104,168,.22)'; g.fillRect(q[0] * z, q[1] * z, q[2] * z, q[3] * z);
+      g.strokeStyle = 'rgba(30,70,130,.6)'; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(q[0] * z + 1, q[1] * z + 1, q[2] * z - 2, q[3] * z - 2); g.setLineDash([]);
+      g.strokeStyle = 'rgba(30,80,150,.35)'; g.lineWidth = 1.2; for (var i = 0; i < q[2] * q[3] * 3; i++) { var x = (q[0] + rnd(i + n * 31) * q[2]) * z, y = (q[1] + rnd(i + n * 17 + 5) * q[3]) * z; g.beginPath(); g.moveTo(x, y); g.lineTo(x - z * 0.07, y + z * 0.2); g.stroke(); }
+    });
+  }
+  // moving rain: about 12 streaks a zone (60 at most), none under reduced motion
+  function rainNow() {
+    var Rr = BP.MAPS[UI.s.map].rain; UI.rainDrawn = 0; if (!Rr || reduced()) return;
+    var z = UI.tile, n = 0; UI.ctx.strokeStyle = 'rgba(30,80,150,.5)'; UI.ctx.lineWidth = 1.2; UI.ctx.beginPath();
+    Rr.forEach(function (q, zi) { for (var i = 0; i < 12 && n < 60; i++, n++) { var ph = (UI.T * 1.6 + rnd(i + zi * 13)) % 1, x = (q[0] + rnd(i * 7 + zi) * q[2]) * z, y = (q[1] + ph * q[3]) * z; UI.ctx.moveTo(x, y); UI.ctx.lineTo(x - z * 0.07, y + z * 0.22); } });
+    UI.ctx.stroke(); UI.rainDrawn = n;
+  }
   function garageBase(g, W, H, R, z) {
     g.fillStyle = GARAGE.ground; g.fillRect(0, 0, W, H);
     g.strokeStyle = GARAGE.seam; g.lineWidth = 1.5; g.beginPath();
@@ -232,11 +265,11 @@
   }
   // part: undefined = the whole board; 'base' / 'top' = the Attic's planks / its road and grid (the dark goes between).
   function deskArt(g, W, H, part) {
-    var R = rng(131 * UI.s.map + 977), z = UI.tile, t = UI.s.pathTiles, k, a, x, y, wid = BP.worldOf(UI.s.map).id, gard = wid === 2, kit = wid === 3, att = wid === 4, gar = wid === 5;
-    var RD = gard ? GARDEN : kit ? KITCHEN : att ? ATTIC : gar ? GARAGE : DESK;
+    var R = rng(131 * UI.s.map + 977), z = UI.tile, t = UI.s.pathTiles, k, a, x, y, wid = BP.worldOf(UI.s.map).id, gard = wid === 2, kit = wid === 3, att = wid === 4, gar = wid === 5, roof = wid === 6;
+    var RD = gard ? GARDEN : kit ? KITCHEN : att ? ATTIC : gar ? GARAGE : roof ? ROOF : DESK;
     if (part === 'base') { atticBase(g, W, H, R, z); return; }
     if (part === 'top') { /* the road and grid only */ } else
-    if (gard) gardenBase(g, W, H, R); else if (kit) kitchenBase(g, W, H, R, z); else if (gar) garageBase(g, W, H, R, z); else {
+    if (gard) gardenBase(g, W, H, R); else if (kit) kitchenBase(g, W, H, R, z); else if (gar) garageBase(g, W, H, R, z); else if (roof) roofBase(g, W, H, R, z); else {
     g.fillStyle = DESK.wood; g.fillRect(0, 0, W, H);
     g.strokeStyle = DESK.grain; g.lineWidth = 1;
     var free = [];
@@ -273,6 +306,7 @@
     g.fillStyle = RD.fill;
     for (k in t) { a = k.split(','); g.fillRect(+a[0] * z, +a[1] * z, z, z); }
     if (gard) for (k in t) { a = k.split(','); for (var sp2 = 0; sp2 < 5; sp2++) { g.fillStyle = 'rgba(80,56,30,.25)'; g.fillRect(+a[0] * z + R() * z, +a[1] * z + R() * z, 2, 2); } }
+    else if (roof) { g.strokeStyle = 'rgba(35,44,51,.12)'; g.lineWidth = 1; for (k in t) { a = k.split(','); g.beginPath(); g.moveTo(+a[0] * z, +a[1] * z + z * 0.5); g.lineTo(+a[0] * z + z, +a[1] * z + z * 0.5); g.stroke(); } }
     else if (gar) { g.strokeStyle = 'rgba(52,50,45,.12)'; g.lineWidth = 1; for (k in t) { a = k.split(','); g.strokeRect(+a[0] * z + z * 0.06, +a[1] * z + z * 0.06, z * 0.88, z * 0.88); } }
     else if (kit) { g.strokeStyle = 'rgba(62,76,96,.25)'; g.lineWidth = 1; for (k in t) { a = k.split(','); g.strokeRect(+a[0] * z + z * 0.12, +a[1] * z + z * 0.12, z * 0.76, z * 0.76); } }
     else {
@@ -295,6 +329,7 @@
     g.stroke(); g.lineCap = 'round';
     if (gard) puddles(g, z);
     if (gar) oilSquares(g, z);
+    if (roof) rainRects(g, z);
     if (kit || att) kitchenSplits(g, z);
     g.strokeStyle = RD.dash; g.lineWidth = 1.5; g.setLineDash([4, 6]);
     UI.s.paths.forEach(function (p) { g.beginPath(); p.seg.forEach(function (sg, i) { if (!i) g.moveTo(P(sg.a[0]), P(sg.a[1])); g.lineTo(P(sg.b[0]), P(sg.b[1])); }); g.stroke(); });
@@ -346,6 +381,32 @@
     return out;
   }
   UI.forks = forks;
+  // v1.106.0 the live arrow in each fork ring: it points down the branch the NEXT bug from that gate takes there
+  // (the nearest bug of that gate before the ring, else the next one in the queue).
+  var forkCache = null, forkKey = '';
+  function forkArrows() {
+    if (forkKey !== bgKey) { forkCache = forksD(); forkKey = bgKey; }
+    UI.arrows = [];
+    forkCache.forEach(function (f) {
+      var best = null, bd = -1;
+      UI.s.bugs.forEach(function (b) { var r = UI.s.routes[b.path]; if (r && r.gate === f.gate && b.d < f.d && b.d > bd) { bd = b.d; best = b.path; } });
+      if (best == null) for (var i = 0; i < UI.s.queue.length; i++) { var r2 = UI.s.routes[UI.s.queue[i].path]; if (r2 && r2.gate === f.gate) { best = UI.s.queue[i].path; break; } }
+      if (best == null) return;
+      var p0 = BP.posAt(UI.s.paths[best], f.d), p1 = BP.posAt(UI.s.paths[best], f.d + 0.7), a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), x = P(p0[0]), y = P(p0[1]), z = UI.tile;
+      UI.ctx.save(); UI.ctx.translate(x, y); UI.ctx.rotate(a); UI.ctx.fillStyle = C.fg; UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.28, 0); UI.ctx.lineTo(z * 0.02, -z * 0.17); UI.ctx.lineTo(z * 0.02, z * 0.17); UI.ctx.closePath(); UI.ctx.fill(); UI.ctx.restore();
+      UI.arrows.push(UI.s.routes[best].exit);
+    });
+  }
+  function forksD() {
+    var R = UI.s.routes, out = [], seen = {};
+    for (var i = 0; i < R.length; i++) for (var j = i + 1; j < R.length; j++) {
+      if (R[i].gate !== R[j].gate || R[i].exit === R[j].exit) continue;
+      var a = UI.s.paths[i], b = UI.s.paths[j], d = 0, last = -1;
+      while (d <= Math.min(a.len, b.len)) { if (BP.dist(BP.posAt(a, d), BP.posAt(b, d)) > 0.01) break; last = d; d += 0.25; }
+      var key = R[i].gate + ':' + last; if (last >= 0 && !seen[key]) { seen[key] = 1; out.push({ gate: R[i].gate, d: last }); }
+    }
+    return out;
+  }
   var topc = null, darkc = null, darkKey = '';
   function layer(c, W, H) { c = c || document.createElement('canvas'); c.width = Math.round(W * UI.dpr); c.height = Math.round(H * UI.dpr); var g = c.getContext('2d'); g.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0); return [c, g]; }
   function background(W, H) {
@@ -410,7 +471,7 @@
     UI.ctx.closePath();
   }
   var SIZE = UI.SIZE = { mite: 0.24, beetle: 0.36, moth: 0.34, shade: 0.32, roach: 0.36, grub: 0.36, nurse: 0.34, snail: 0.4,
-    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64, pill: 0.34, hfly: 0.32, rhino: 0.66 };
+    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64, pill: 0.34, hfly: 0.32, rhino: 0.66, strider: 0.34, crane: 0.4, hornet: 0.64 };
   var LEAF = UI.LEAF = '#4f8a2e'; var SOIL = UI.SOIL = '#7a5636';
   function hopArc(b) {                       // a Hopper in the air: its place on the jump arc, or null
     for (var i = 0; i < UI.ufx.length; i++) {
@@ -423,7 +484,7 @@
   function drawBug(b, budget) {
     var B = BP.BUGS[b.t], x = P(b.pos[0]), y = P(b.pos[1]), p = UI.s.paths[b.path], rm = reduced();
     var ahead = BP.posAt(p, Math.min(p.len, b.d + 0.05)), ang = Math.atan2(ahead[1] - b.pos[1], ahead[0] - b.pos[0]);
-    var z = UI.tile * (SIZE[b.t] || 0.32), k = b.t, ph = rm ? null : b.d * 14, hid = B.hide ? hiddenAlpha(b) : null;
+    var z = UI.tile * (SIZE[b.t] || 0.32) * (b.tier === 3 ? 1.15 : b.tier === 2 ? 1.08 : 1), k = b.t, ph = rm ? null : b.d * 14, hid = B.hide ? hiddenAlpha(b) : null;
     if (b.under > 0) {                            // a digger under the floor or lawn: a mound moves along
       var mp = rm ? 0 : Math.sin(UI.T * 9) * 0.06;
       UI.ctx.fillStyle = SOIL; UI.ctx.beginPath(); UI.ctx.ellipse(x, y + z * 0.1, z * (0.7 + mp), z * 0.38, 0, Math.PI, 0); UI.ctx.fill();
@@ -434,7 +495,7 @@
     if (ha) { x = ha[0]; y = ha[1]; }
     var slowed = b.slowT > 0, acid = b.acidT > 0, flames = acid && budget.burn > 0, pose = null;
     if (flames) budget.burn--;
-    if (B.fly) {                                  // flyers: a shadow on the ground, the bug bobs above it
+    if (BP.flies(b)) {                            // flyers: a shadow on the ground, the bug bobs above it (a Wet Crane Fly walks)
       var lift = rm ? 0.5 : 0.5 + 0.5 * Math.sin(UI.T * 3 + b.id);
       UI.ctx.fillStyle = C.fg; UI.ctx.globalAlpha = 0.1 + 0.12 * (1 - lift);
       UI.ctx.beginPath(); UI.ctx.ellipse(x - 2, y + z * 0.5, z * (0.85 - 0.3 * lift), z * (0.3 - 0.07 * lift) + 0.5, 0, 0, TAU); UI.ctx.fill();
@@ -458,6 +519,22 @@
         UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = Math.max(1.5, z * 0.1);
         [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.55, sd * z * 0.12); UI.ctx.quadraticCurveTo(z * 0.95, sd * z * 0.4, z * 0.98, -sd * z * 0.02); UI.ctx.stroke(); });
       }
+    } else if (k === 'strider') {               // a strider: a thin dark body, 4 long legs
+      UI.ctx.lineWidth = Math.max(1, z * 0.06); var sl = ph == null ? 0 : Math.sin(ph) * 0.15;
+      [[-0.1, -1], [-0.1, 1], [0.25, -1], [0.25, 1]].forEach(function (q, i) { UI.ctx.beginPath(); UI.ctx.moveTo(q[0] * z, 0); UI.ctx.lineTo((q[0] + (i % 2 ? sl : -sl)) * z * 2.2, q[1] * z * 0.9); UI.ctx.stroke(); });
+      UI.ctx.fillStyle = acid ? CHAR : '#2d3a40'; UI.ctx.beginPath(); UI.ctx.ellipse(0, 0, z * 0.55, z * 0.16, 0, 0, 7); UI.ctx.fill();
+    } else if (k === 'crane') {                 // a crane fly: very long legs, a thin brown body, narrow wings (folded when landed)
+      UI.ctx.lineWidth = 1; for (var cl2 = -1; cl2 <= 1; cl2++) { UI.ctx.beginPath(); UI.ctx.moveTo(0, 0); UI.ctx.lineTo(cl2 * z * 0.6, -z * 0.8); UI.ctx.moveTo(0, 0); UI.ctx.lineTo(cl2 * z * 0.6, z * 0.8); UI.ctx.stroke(); }
+      var cw = BP.flies(b) ? 0.5 + 0.5 * flap() : 0.25;
+      UI.ctx.save(); UI.ctx.fillStyle = 'rgba(214,221,230,.85)'; [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.15, sd * z * 0.28 * cw, z * 0.5, z * 0.1 + 0.5, sd * 0.3, 0, 7); UI.ctx.fill(); UI.ctx.stroke(); }); UI.ctx.restore();
+      UI.ctx.fillStyle = acid ? CHAR : '#7a5a3a'; UI.ctx.beginPath(); UI.ctx.ellipse(0, 0, z * 0.6, z * 0.13, 0, 0, 7); UI.ctx.fill();
+    } else if (k === 'hornet') {                // the Hornet Queen: a big orange-brown hornet, fast wings, a red crown band
+      var qw = 0.5 + 0.5 * flap();
+      UI.ctx.save(); UI.ctx.fillStyle = 'rgba(214,221,230,.85)'; UI.ctx.lineWidth = 1;
+      [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.05, sd * z * 0.34 * qw, z * 0.4, z * 0.18 * qw + 0.5, sd * 0.5, 0, 7); UI.ctx.fill(); UI.ctx.stroke(); }); UI.ctx.restore();
+      UI.ctx.fillStyle = acid ? CHAR : '#c77a1a'; UI.ctx.beginPath(); UI.ctx.ellipse(0, 0, z * 0.62, z * 0.24, 0, 0, 7); UI.ctx.fill();
+      UI.ctx.fillStyle = '#3a2510'; [-0.35, -0.1, 0.15].forEach(function (x0) { UI.ctx.fillRect(x0 * z, -z * 0.24, z * 0.1, z * 0.48); });
+      UI.ctx.beginPath(); UI.ctx.arc(z * 0.6, 0, z * 0.16, 0, 7); UI.ctx.fill();
     } else if (k === 'pill') {                  // a pill bug: a grey banded dome; curled up, a grey ball
       if (b.curlT > 0) { UI.ctx.fillStyle = acid ? CHAR : '#5f6872'; UI.ctx.beginPath(); UI.ctx.arc(0, 0, z * 0.48, 0, 7); UI.ctx.fill(); UI.ctx.strokeStyle = '#d7dde3'; UI.ctx.lineWidth = 1.2; for (var pb = -1; pb <= 1; pb++) { UI.ctx.beginPath(); UI.ctx.arc(0, 0, z * 0.48, -1.2 + pb * 0.7, -0.6 + pb * 0.7); UI.ctx.lineTo(0, 0); UI.ctx.stroke(); } }
       else {
@@ -571,6 +648,7 @@
     }
     if (B.boss) { UI.ctx.fillStyle = C.spot; for (var c = -1; c <= 1; c++) { UI.ctx.beginPath(); UI.ctx.arc(x + c * z * 0.25, y - z * 0.78, z * 0.08, 0, 7); UI.ctx.fill(); } }
     if (B.heal) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
+    if (b.tier) tierMark(b, x, y, z);
     statusDots(b, x, y + Math.max(z * 0.8, UI.tile * 0.36));
     if (b.hp < b.max && !B.boss) {
       var bw = Math.max(UI.tile * 0.5, z * 1.2), f = Math.max(0, b.hp / b.max);
@@ -578,6 +656,25 @@
       UI.ctx.fillStyle = C.spot; UI.ctx.fillRect(x - bw / 2, y - z * 0.85 - 4, bw * f, 3);
     }
   }
+  // v1.106.0 Elite: a thin gold ring (gold inside a dark-gold edge), a star top right, a soft glow; Leader: a thick red
+  // ring (red inside a dark-red edge), a crown on top, a faint red aura ring (r 1.5). Never colour only: star / crown.
+  function tierMark(b, x, y, z) {
+    var R = Math.max(UI.tile * 0.42, z * 0.95), rm = reduced();
+    if (b.tier === 2) {
+      UI.ctx.globalAlpha = rm ? 0.22 : 0.16 + 0.08 * Math.sin(UI.T * 2.5 + b.id); UI.ctx.fillStyle = '#e0a800'; UI.ctx.beginPath(); UI.ctx.arc(x, y, R, 0, TAU); UI.ctx.fill(); UI.ctx.globalAlpha = 1;
+      UI.ctx.strokeStyle = '#5a3d00'; UI.ctx.lineWidth = 4; UI.ctx.beginPath(); UI.ctx.arc(x, y, R, 0, TAU); UI.ctx.stroke();
+      UI.ctx.strokeStyle = '#e0a800'; UI.ctx.lineWidth = 2; UI.ctx.stroke();
+      star5(x + R * 0.75, y - R * 0.75, Math.max(4, UI.tile * 0.13));
+    } else {
+      UI.ctx.strokeStyle = 'rgba(192,38,31,.45)'; UI.ctx.setLineDash([5, 4]); UI.ctx.lineWidth = 1.5; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(BP.AURA_R), 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]);
+      UI.ctx.strokeStyle = '#4a0a0a'; UI.ctx.lineWidth = 5; UI.ctx.beginPath(); UI.ctx.arc(x, y, R, 0, TAU); UI.ctx.stroke();
+      UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = 3; UI.ctx.stroke();
+      crown(x, y - R - UI.tile * 0.08, Math.max(9, UI.tile * 0.3));
+    }
+    UI.tierDrawn = (UI.tierDrawn || 0) + 1;
+  }
+  function star5(x, y, r) { UI.ctx.fillStyle = '#e0a800'; UI.ctx.strokeStyle = '#5a3d00'; UI.ctx.lineWidth = 1.3; UI.ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; UI.ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } UI.ctx.closePath(); UI.ctx.fill(); UI.ctx.stroke(); }
+  function crown(x, y, w) { UI.ctx.fillStyle = '#c0261f'; UI.ctx.strokeStyle = '#4a0a0a'; UI.ctx.lineWidth = 1.4; UI.ctx.beginPath(); UI.ctx.moveTo(x - w / 2, y + w * 0.35); UI.ctx.lineTo(x - w / 2, y - w * 0.2); UI.ctx.lineTo(x - w / 4, y + w * 0.05); UI.ctx.lineTo(x, y - w * 0.35); UI.ctx.lineTo(x + w / 4, y + w * 0.05); UI.ctx.lineTo(x + w / 2, y - w * 0.2); UI.ctx.lineTo(x + w / 2, y + w * 0.35); UI.ctx.closePath(); UI.ctx.fill(); UI.ctx.stroke(); }
   // v1.104.0 status dots under a bug: Oiled (black drop), Wet (blue drop), Inked (navy blot); 2 at most.
   var DOTS = [['oilT', '#16161a'], ['wetT', '#2463b0'], ['inkT', '#1b2a6b']];
   function statusDots(b, x, y) {
@@ -609,6 +706,8 @@
     UI.ctx.fillStyle = ['', DESK.wood, '#cde0ac', '#f3efe6', '#b9a382'][BP.worldOf(UI.s.map).id] || DESK.wood; UI.ctx.fillRect(-4, -4, W + 8, H + 8);
     UI.ctx.drawImage(background(W, H), 0, 0, W, H);
     if (UI.s.dark) { UI.ctx.drawImage(darkLayer(W, H), 0, 0, W, H); UI.ctx.drawImage(topc, 0, 0, W, H); }   // planks, dark, then the road over it
+    rainNow();
+    if (UI.s.routes) forkArrows();
     if (UI.s.fx.some(function (f) { return f.k === 'bite'; })) UI.s.paths.forEach(function (p) {
       var e = ends(p); UI.ctx.strokeStyle = C.spot; UI.ctx.lineWidth = 2; UI.ctx.beginPath(); UI.ctx.arc(e[2], e[3], UI.tile * 0.55, 0, 7); UI.ctx.stroke();
     });

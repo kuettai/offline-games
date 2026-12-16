@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var DATA = root.BugPathData = root.BugPathData || {};
-  var TOWERS = DATA.TOWERS, FORK_TODAY = DATA.FORK_TODAY, MAPS = DATA.MAPS, KIT = DATA.KIT, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, treeKey = DATA.treeKey, newGame = DATA.newGame, sideOk = DATA.sideOk, canBuild = DATA.canBuild, upAt = DATA.upAt, crumbsOf = DATA.crumbsOf, worldOf = DATA.worldOf, worldOpen = DATA.worldOpen;
+  var TOWERS = DATA.TOWERS, AIMED = DATA.AIMED, FORK_TODAY = DATA.FORK_TODAY, MAPS = DATA.MAPS, KIT = DATA.KIT, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, treeKey = DATA.treeKey, newGame = DATA.newGame, sideOk = DATA.sideOk, canBuild = DATA.canBuild, upAt = DATA.upAt, crumbsOf = DATA.crumbsOf, worldOf = DATA.worldOf, worldOpen = DATA.worldOpen;
 
   // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' },
   //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka } }.
@@ -15,7 +15,13 @@
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
-             towers: s.towers.map(function (t) { var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; if (t.q != null || (t.lvl >= 2 && t.fork)) a.push(t.q != null ? t.q : -1); if (t.lvl >= 2 && t.fork) a.push(t.fork); return a; }) };
+             towers: s.towers.map(function (t) {
+               var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0], fk = t.lvl >= 2 && t.fork, aim = t.aim === 's' || t.aim === 'l';
+               if (t.q != null || fk || aim) a.push(t.q != null ? t.q : -1);
+               if (fk || aim) a.push(fk ? t.fork : null);        // slot 8: null = no fork (v1.106.0, when slot 9 is written)
+               if (aim) a.push(t.aim);                            // slot 9: the target mode 's' | 'l' (First: left out)
+               return a;
+             }) };
   }
   function int(v, lo, hi) { v = Math.floor(+v); return v >= lo && v <= hi ? v : null; }
   function cleanTree(o) {
@@ -44,7 +50,7 @@
       var c = int(a[1], 0, s.cols - 1), r = int(a[2], 0, s.rows - 1), lvl = int(a[3], 0, 2);
       var q = a.length > 6 && a[6] !== -1 ? int(a[6], 0, 3) : null;   // a 7th slot: a quarter (v1.99.0); none or -1: the whole square
       if (a.length > 6 && a[6] !== -1 && q == null) continue;
-      var fork = lvl === 2 ? (a.length > 7 ? a[7] : FORK_TODAY[a[0]]) : null;   // an 8th slot: the fork side (v1.101.0); old level 3: 'today'
+      var fork = lvl === 2 ? (a.length > 7 && a[7] != null ? a[7] : FORK_TODAY[a[0]]) : null;   // an 8th slot: the fork side (v1.101.0); old level 3 or null: 'today'
       if (lvl === 2 && !sideOk(fork)) continue;
       if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;   // (a Snap Trap: a road square)
       var min = 0;   // tree discounts and the free Pin can make spent less than the list price
@@ -54,6 +60,7 @@
       var nt = { k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 };
       if (q != null) nt.q = q;
       if (fork) nt.fork = fork;
+      if ((a[8] === 's' || a[8] === 'l') && AIMED[a[0]]) nt.aim = a[8];   // a 9th slot: the target mode (v1.106.0); none: First
       s.towers.push(nt);
     }
     return s;
