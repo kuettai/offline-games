@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.96.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.97.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.97.0', date: '2026-12-16', items: [
+      'Bug Path has worlds. The Desk holds your 3 maps plus 2 new stages: Margin (12 waves) and Staple Run, a boss map with 2 bosses at once. More worlds are coming.',
+      'Stars: a win gives 1, 2 with 10 or more lives left, 3 with all 20. Your old wins already count.',
+      'Every run pays Crumbs, win or lose. Spend them in the new Tower tree: each row has 2 boxes, pick one. Swap free, or respec for 70% back.',
+      'Before each wave, chips beside Start show what comes: flyers, hidden bugs, shells, healers, fast bugs and the boss. Tap one for a tip.',
+      'The short messages now sit on top of the board, so they never cover the tip or the buttons.'
+    ] },
     { version: 'v1.96.0', date: '2026-12-16', items: [
       'Bug Path: the maps now sit on a wood desk, drawn on a sheet of paper with a pencil road.',
       'Bugs walk with moving legs. Moths fly over a shadow. Shades fade in near a Lamp.',

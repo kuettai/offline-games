@@ -110,6 +110,30 @@
     [['nurse', 3, 1.1], ['snail', 3, 2.1], ['hive', 1, 1]]
   ];
 
+  // Stage 4 Margin: 12 waves, bosses at 5, 10 and 12 (the last wave). Stage 5 Staple Run, the World 1
+  // boss map: 20 waves, two bosses at 10, 15 and 20.
+  var W4 = [
+    [['ant', 10, 1.0]],
+    [['ant', 10, 0.8], ['mite', 8, 0.6]],
+    [['beetle', 5, 1.3], ['ant', 8, 0.8]],
+    [['roach', 6, 1.3], ['moth', 6, 1.0]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['shade', 8, 0.9], ['mite', 10, 0.5]],
+    [['grub', 4, 1.8], ['nurse', 3, 1.4], ['moth', 8, 0.9]],
+    [['snail', 4, 2.2], ['beetle', 8, 1.0]],
+    [['roach', 10, 0.9], ['shade', 8, 0.8]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 6, 1.8], ['nurse', 4, 1.0], ['moth', 10, 0.7]],
+    [['moth', 8, 0.8], ['mother', 1, 1]]
+  ];
+  var W5 = W1.map(function (w, i) {
+    var x = w.map(function (g) { return g.slice(); });
+    if (i === 9) x.push(['queen', 1, 1]);
+    if (i === 14) x.push(['stag', 1, 1]);
+    if (i === 19) x.push(['mother', 1, 1]);
+    return x;
+  });
+
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth.
   var MAPS = {
@@ -118,12 +142,111 @@
     2: { name: 'Spiral', hp: 1.2, waves: W2, about: 'The path winds in to a store in the middle.',
          paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
     3: { name: 'Two Gates', hp: 0.76, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
-         paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] }
+         paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
+    4: { name: 'Margin', hp: 1, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
+         paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
+    5: { name: 'Staple Run', hp: 0.9, waves: W5, about: 'The boss map: two bosses come together.',
+         paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] }
   };
-  var MAP_IDS = [1, 2, 3];
+  var MAP_IDS = [1, 2, 3, 4, 5];
+  // Worlds. Only The Desk has its stages today; the others show locked ('Coming soon').
+  // A world opens with STARS_TO_OPEN stars from the world before it. mult: Crumbs and (later) bug health.
+  var STARS_TO_OPEN = 10;
+  var WORLDS = [
+    { id: 1, name: 'The Desk', about: 'A paper sheet on a desk. The 3 maps you know, plus 2.', stages: [1, 2, 3, 4, 5], mult: 1, tags: ['7 x 11', 'classic'] },
+    { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs.', stages: [], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
+    { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
+    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] }
+  ];
+  function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
+  // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
+  var TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1 };
+  var KIT = 6;
   var HP_STEP = 0.05; // bug health grows 5% a wave (bosses too)
 
   function waveBonus(w) { return 25 + 5 * w; } // w = 1-based wave just cleared
+
+  // ---- the tower tree (bug-path-2 README section 3). Pick-pairs: buy a row (rows open top to bottom), then
+  // pick side a or b; swapping is free between runs. Each box helps one tower (Common: the run). Crumbs pay.
+  // v = the box's number. save.tree = { 'branch:row': 'a' | 'b' }; a row is bought when its key is there.
+  var ROW_COST = [10, 20, 30, 40], RESPEC = 0.7;
+  var TREE = {
+    common: { name: 'Common', rows: [
+      [{ id: 'startGold', name: 'Start gold', text: '+10 start gold', v: 10 }, { id: 'startLives', name: 'Lives', text: '+1 life', v: 1 }],
+      [{ id: 'waveGold', name: 'Wave gold', text: 'Each wave held pays 2 more', v: 2 }, { id: 'sell85', name: 'Sell back', text: 'Towers sell for 75%', v: 0.75 }],
+      [{ id: 'freePin', name: 'First Pin', text: 'Your first Pin costs 25 less', v: 25 }, { id: 'bossLife', name: 'Boss life', text: 'A boss kill gives 1 life', v: 1 }],
+      [{ id: 'killGold', name: 'Kill gold', text: '+5% gold from kills', v: 0.05 }, { id: 'freeUp', name: 'First upgrade', text: 'Your first upgrade costs 25 less', v: 25 }]] },
+    pin: { name: 'Pin', rows: [
+      [{ id: 'pinRange', name: 'Long Pin', text: 'Range +0.1', v: 0.1 }, { id: 'pinCost', name: 'Cheap Pin', text: 'Costs 5 less', v: 5 }],
+      [{ id: 'pinDouble', name: 'Double', text: 'Every 8th shot hits twice', v: 8 }, { id: 'pinShell', name: 'Shell Pin', text: 'Sharp Eye Pins hit shells for 1', v: 1 }],
+      [{ id: 'pinSee', name: 'Quick Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: '+0.5 hit on flyers', v: 0.5 }]] },
+    ink: { name: 'Ink Pot', rows: [
+      [{ id: 'inkSplash', name: 'Wide Blot', text: 'Splash +0.1', v: 0.1 }, { id: 'inkCost', name: 'Cheap Ink', text: 'Costs 5 less', v: 5 }],
+      [{ id: 'inkSlow', name: 'Sticky Ink', text: 'Ink slows 10% for 0.5 s', v: 0.1 }, { id: 'inkHit', name: 'Dark Ink', text: '+0.5 hit', v: 0.5 }],
+      [{ id: 'inkAir', name: 'High Blot', text: 'Every 8th blot hits flyers', v: 8 }, { id: 'inkBrittle', name: 'Soft Shell', text: 'Inked shells take +25% for 2 s', v: 0.25 }]] },
+    glue: { name: 'Glue', rows: [
+      [{ id: 'glueLong', name: 'Long Glue', text: 'Sticks 0.25 s longer', v: 0.25 }, { id: 'glueMulti', name: 'Wide Glue', text: '+1 bug', v: 1 }],
+      [{ id: 'glueBoss', name: 'Boss Glue', text: 'Bosses feel full glue' }, { id: 'glueAcid', name: 'Early Acid', text: 'Acid at level 2 (0.5 a second)', v: 0.5 }],
+      [{ id: 'gluePin', name: 'Pinned', text: 'Stuck bugs take +0.5 from Pins', v: 0.5 }, { id: 'glueRange', name: 'Long Squirt', text: 'Range +0.2', v: 0.2 }]] },
+    lamp: { name: 'Lamp', rows: [
+      [{ id: 'lampRange', name: 'Wide Light', text: 'Range +0.15', v: 0.15 }, { id: 'lampChain', name: 'Long Arc', text: '+1 jump', v: 1 }],
+      [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampAir', name: 'Moth Zap', text: '+0.5 hit on flyers', v: 0.5 }],
+      [{ id: 'lampStun', name: 'Stun', text: 'Every 4th spark stuns 0.15 s', v: 0.15 }, { id: 'lampArc', name: 'Cheap Arc', text: 'Arc Lamp costs 15 less', v: 15 }]] },
+    stamp: { name: 'Stamp', rows: [
+      [{ id: 'stampHit', name: 'Hard Stamp', text: '+1 hit', v: 1 }, { id: 'stampCost', name: 'Cheap Stamp', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'stampBoss', name: 'Boss Stamp', text: '+20% on bosses', v: 0.2 }, { id: 'stampFast', name: 'Quick Stamp', text: '0.1 s faster', v: 0.1 }],
+      [{ id: 'stampSlow', name: 'Dent', text: 'Stamped bugs slow 15% for 0.5 s', v: 0.15 }, { id: 'stampQuake', name: 'Small Quake', text: 'A small Quake (0.4) at level 2', v: 0.4 }]] }
+  };
+  var BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp'];
+  function treeKey(br, row) { return br + ':' + row; }
+  // The run's boxes: { id: v } for every bought row's picked side.
+  function treeMods(tree) {
+    var m = {};
+    if (!tree) return m;
+    BRANCHES.forEach(function (br) { TREE[br].rows.forEach(function (row, i) {
+      var side = tree[treeKey(br, i)]; if (side !== 'a' && side !== 'b') return;
+      var box = row[side === 'a' ? 0 : 1]; m[box.id] = box.v == null ? 1 : box.v;
+    }); });
+    return m;
+  }
+  function treeSpent(tree) {
+    var n = 0;
+    BRANCHES.forEach(function (br) { TREE[br].rows.forEach(function (row, i) { if (tree && tree[treeKey(br, i)]) n += ROW_COST[i]; }); });
+    return n;
+  }
+  function canBuyRow(save, br, row) {
+    return !!(TREE[br] && TREE[br].rows[row]) && !save.tree[treeKey(br, row)] && (row === 0 || !!save.tree[treeKey(br, row - 1)]) && save.crumbs >= ROW_COST[row];
+  }
+  function buyRow(save, br, row, side) {
+    if (!canBuyRow(save, br, row)) return false;
+    save.crumbs -= ROW_COST[row]; save.tree[treeKey(br, row)] = side === 'b' ? 'b' : 'a'; return true;
+  }
+  function pickSide(save, br, row, side) {
+    var k = treeKey(br, row); if (!save.tree[k] || (side !== 'a' && side !== 'b')) return false;
+    save.tree[k] = side; return true;
+  }
+  // Respec: every row back, 70% of the Crumbs spent (rounded down).
+  function respec(save) { var back = Math.floor(treeSpent(save.tree) * RESPEC); save.crumbs += back; save.tree = {}; return back; }
+
+  // Stars of a stage best: won 1, won with 10+ lives 2, with all 20 lives (or more) 3.
+  function starsOf(b) { return !b || !b.won ? 0 : b.lives >= LIVES ? 3 : b.lives >= 10 ? 2 : 1; }
+  function worldStars(save, w) { return w.stages.reduce(function (n, m) { return n + starsOf(save.best[m]); }, 0); }
+  // A world opens when it has stages and the world before it has 10 stars.
+  function worldOpen(save, wid) {
+    var i = wid - 1, w = WORLDS[i];
+    if (!w || !w.stages.length) return false;
+    return i === 0 || worldStars(save, WORLDS[i - 1]) >= STARS_TO_OPEN;
+  }
+  // Crumbs for a run, win or lose: 1 a wave held, +10 for a win, times the world.
+  function heldWaves(s) { return s.won ? s.waves : Math.max(0, s.wave - (s.over || s.running ? 1 : 0)); }
+  function crumbsOf(s) { return Math.round((heldWaves(s) + (s.won ? 10 : 0)) * worldOf(s.map).mult); }
+  // The towers you own (their world is open), and a stage's kit: KIT of them (all when you own KIT or fewer).
+  function owned(save) { return ORDER.filter(function (k) { return worldOpen(save, TOWER_WORLD[k] || 1); }); }
+  function kitOf(own, pick) {
+    if (own.length <= KIT || !Array.isArray(pick)) return own.slice(0, KIT);
+    var k = own.filter(function (x) { return pick.indexOf(x) >= 0; });
+    return k.length >= 1 && k.length <= KIT ? k : own.slice(0, KIT);
+  }
 
   // ---- geometry
   function buildPath(wps) {
@@ -156,35 +279,64 @@
     opts = opts || {};
     var m = MAPS[mapId], paths = m.paths.map(buildPath), tiles = {};
     paths.forEach(function (p) { for (var k in p.tiles) tiles[k] = 1; });
+    var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
+    var mods = treeMods(tree);
     return { map: mapId, paths: paths, pathTiles: tiles, waves: opts.waves || m.waves.length,
-             gold: opts.gold != null ? opts.gold : GOLD, lives: opts.lives != null ? opts.lives : LIVES,
+             gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
-             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0 };
+             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0,
+             tree: tree, mods: mods, kit: Array.isArray(opts.kit) ? opts.kit.slice() : ORDER.slice(0, KIT),
+             pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0 };
   }
+  // A tower's stats: its base, its upgrades, then the run's tree boxes for its kind (t.mods).
   function stats(t) {
-    var base = TOWERS[t.k], s = {};
+    var base = TOWERS[t.k], s = {}, m = t.mods || {};
     for (var k in base) if (k !== 'ups') s[k] = base[k];
     for (var i = 0; i < t.lvl; i++) for (var j in base.ups[i]) if (j !== 'name' && j !== 'cost') s[j] = base.ups[i][j];
+    if (t.k === 'pin') { if (m.pinRange) s.range += m.pinRange; if (m.pinSee && t.lvl >= 1) s.see = 1; }
+    else if (t.k === 'ink') { if (m.inkSplash) s.splash += m.inkSplash; if (m.inkHit) s.dmg += m.inkHit; }
+    else if (t.k === 'glue') {
+      if (m.glueLong) s.slowT += m.glueLong; if (m.glueMulti) s.multi += m.glueMulti; if (m.glueRange) s.range += m.glueRange;
+      if (m.glueAcid && t.lvl >= 1) s.acid = Math.max(s.acid || 0, m.glueAcid);
+    } else if (t.k === 'lamp') { if (m.lampRange) s.range += m.lampRange; if (m.lampChain) s.chain += m.lampChain; }
+    else if (t.k === 'stamp') {
+      if (m.stampHit) s.dmg += m.stampHit; if (m.stampFast) s.rate = Math.round((s.rate - m.stampFast) * 100) / 100;
+      if (m.stampQuake && t.lvl >= 1 && !s.splash) s.splash = m.stampQuake;
+    }
     return s;
+  }
+  // What a tower costs in this run (tree discounts; the first Pin free with that box).
+  function costOf(s, k) {
+    var m = s.mods || {}, c = TOWERS[k].cost;
+    if (k === 'pin' && s.pinFree) c -= m.freePin;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || 0;
+    return c;
   }
   function towerAt(s, c, r) { for (var i = 0; i < s.towers.length; i++) if (s.towers[i].c === c && s.towers[i].r === r) return s.towers[i]; return null; }
   function canBuild(s, c, r) { return c >= 0 && c < COLS && r >= 0 && r < ROWS && !s.pathTiles[c + ',' + r] && !towerAt(s, c, r); }
+  function inKit(s, k) { return !s.kit || s.kit.indexOf(k) >= 0; }
   // A tower built between waves is fresh: it sells for all its gold until the next wave starts.
   function build(s, k, c, r) {
-    if (!TOWERS[k]) return null;
-    var cost = TOWERS[k].cost;
+    if (!TOWERS[k] || !inKit(s, k)) return null;
+    var cost = costOf(s, k);
     if (s.over || !canBuild(s, c, r) || s.gold < cost) return null;
     s.gold -= cost;
-    var t = { k: k, c: c, r: r, lvl: 0, cd: 0, spent: cost, id: s.nextId++, fresh: !s.running };
+    if (k === 'pin' && s.pinFree) s.pinFree = 0;
+    var t = { k: k, c: c, r: r, lvl: 0, cd: 0, spent: cost, id: s.nextId++, fresh: !s.running, mods: s.mods, n: 0 };
     s.towers.push(t); return t;
   }
-  function upCost(t) { var u = TOWERS[t.k].ups[t.lvl]; return u ? u.cost : null; }
+  // The next upgrade's price; with s, the run's free upgrade counts (0).
+  function upCost(t, s) {
+    var u = TOWERS[t.k].ups[t.lvl]; if (!u) return null;
+    return u.cost - (t.k === 'lamp' && t.lvl === 1 && t.mods && t.mods.lampArc || 0) - (s && s.upFree ? s.mods.freeUp : 0);
+  }
   function upgrade(s, t) {
-    var c = upCost(t);
+    var c = upCost(t, s);
     if (s.over || c == null || s.gold < c) return false;
+    s.upFree = 0;
     s.gold -= c; t.spent += c; t.lvl++; return true;
   }
-  function sellValue(t) { return t.fresh ? t.spent : Math.floor(t.spent * SELL); }
+  function sellValue(t) { return t.fresh ? t.spent : Math.floor(t.spent * ((t.mods && t.mods.sell85) || SELL)); }
   function sell(s, t) { var i = s.towers.indexOf(t); if (i < 0 || s.over) return 0; s.towers.splice(i, 1); var v = sellValue(t); s.gold += v; return v; }
 
   function startWave(s) {
@@ -200,7 +352,7 @@
   }
   function addBug(s, type, d, scale, path) {
     var b = BUGS[type], hp = Math.round(b.hp * scale * 10) / 10;
-    var bug = { id: s.nextId++, t: type, hp: hp, max: hp, d: d, path: path, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: scale };
+    var bug = { id: s.nextId++, t: type, hp: hp, max: hp, d: d, path: path, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: scale, stunT: 0, brT: 0 };
     bug.pos = posAt(s.paths[path], Math.max(0, d));
     s.bugs.push(bug); return bug;
   }
@@ -210,13 +362,26 @@
     if (!BUGS[bug.t].hide || see) return true;
     for (var i = 0; i < s.towers.length; i++) {
       var t = s.towers[i]; if (t.k !== 'lamp') continue;
-      if (dist(bug.pos, [t.c + 0.5, t.r + 0.5]) <= stats(t).range) return true;
+      if (dist(bug.pos, [t.c + 0.5, t.r + 0.5]) <= stats(t).range + ((s.mods && s.mods.lampSee) || 0)) return true;
     }
     return false;
   }
-  function hit(s, bug, dmg, kind) {
+  // A tree box's slow (Sticky Ink, Dent): it never weakens a stronger slow already on the bug.
+  function slowBy(b, f, t) { if (b.slowT > 0 && b.slowF > f) return; b.slowF = f; b.slowT = Math.max(b.slowT, t); }
+  function hit(s, bug, dmg, kind, lvl) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
-    if (kind === 'point' && BUGS[bug.t].shell) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
+    var B = BUGS[bug.t], m = s.mods || {};
+    if (kind === 'point') {
+      if (m.pinAir && B.fly) dmg += m.pinAir;
+      if (m.gluePin && bug.slowT > 0) dmg += m.gluePin;
+      if (B.shell) {
+        if (!m.pinShell || !(lvl >= 2)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }
+        dmg = m.pinShell;
+      }
+    }
+    if (kind === 'spark' && m.lampAir && B.fly) dmg += m.lampAir;
+    if (kind === 'crush' && m.stampBoss && B.boss) dmg = Math.round(dmg * (1 + m.stampBoss));
+    if (bug.brT > 0 && B.shell) dmg *= 1 + m.inkBrittle;
     bug.hp -= dmg; return dmg;
   }
 
@@ -232,9 +397,11 @@
     // move, acid, leak
     for (var i = s.bugs.length - 1; i >= 0; i--) {
       var b = s.bugs[i], B = BUGS[b.t];
-      var sf = b.slowT > 0 ? (B.boss ? b.slowF / 2 : b.slowF) : 0; // bosses feel half the glue
-      var sp = B.sp * (1 - sf);
+      var sf = b.slowT > 0 ? (B.boss && !(s.mods && s.mods.glueBoss) ? b.slowF / 2 : b.slowF) : 0; // bosses feel half the glue
+      var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf);
       if (b.slowT > 0) b.slowT -= dt;
+      if (b.stunT > 0) b.stunT -= dt;
+      if (b.brT > 0) b.brT -= dt;
       if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
       b.d += sp * dt;
       var p = s.paths[b.path];
@@ -250,10 +417,11 @@
     s.towers.forEach(function (t) {
       if (t.fire > 0) t.fire -= dt;
       t.cd -= dt; if (t.cd > 0) return;
-      var st = stats(t), tp = [t.c + 0.5, t.r + 0.5];
+      var st = stats(t), tp = [t.c + 0.5, t.r + 0.5], M = s.mods || {};
+      var air = st.air || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);
       var cands = s.bugs.filter(function (b) {
         var B = BUGS[b.t];
-        return b.hp > 0 && b.d >= 0 && (!B.fly || st.air) && dist(b.pos, tp) <= st.range && seen(s, b, st.see);
+        return b.hp > 0 && b.d >= 0 && (!B.fly || air) && dist(b.pos, tp) <= st.range && seen(s, b, st.see);
       });
       if (!cands.length) return;
       cands.sort(function (a, b) { return b.d - a.d; }); // first along the path
@@ -267,7 +435,14 @@
           s.fx.push({ k: 'glue', x: b.pos[0], y: b.pos[1], t: 0.4 });
         });
       } else if (st.kind === 'blast' || (st.kind === 'crush' && st.splash)) {
-        s.bugs.forEach(function (b) { if (b.hp > 0 && !BUGS[b.t].fly && dist(b.pos, tg.pos) <= st.splash) hit(s, b, st.dmg, st.kind); });
+        s.bugs.forEach(function (b) {
+          if (b.hp > 0 && (!BUGS[b.t].fly || air) && dist(b.pos, tg.pos) <= st.splash) {
+            hit(s, b, st.dmg, st.kind);
+            if (st.kind === 'blast' && M.inkSlow) slowBy(b, M.inkSlow, 0.5);
+            if (st.kind === 'blast' && M.inkBrittle && BUGS[b.t].shell) b.brT = 2;
+            if (st.kind === 'crush' && M.stampSlow) slowBy(b, M.stampSlow, 0.5);
+          }
+        });
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], r: st.splash, t: 0.35, fx: tp[0], fy: tp[1] });
       } else if (st.kind === 'spark') {
         var hitList = [tg], last = tg;
@@ -277,11 +452,15 @@
           s.bugs.forEach(function (b) { if (b.hp > 0 && hitList.indexOf(b) < 0) { var dd = dist(b.pos, last.pos); if (dd <= nd) { nd = dd; nx = b; } } });
           if (!nx) break; hit(s, nx, st.dmg, 'spark'); hitList.push(nx); last = nx;
         }
+        if (M.lampStun && (t.n + 1) % 4 === 0) hitList.forEach(function (b) { b.stunT = M.lampStun; });
         s.fx.push({ k: 'spark', pts: [tp].concat(hitList.map(function (b) { return b.pos.slice(); })), t: 0.2 });
       } else {
-        hit(s, tg, st.dmg, st.kind);
+        hit(s, tg, st.dmg, st.kind, t.lvl);
+        if (st.kind === 'point' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl);
+        if (st.kind === 'crush' && M.stampSlow) slowBy(tg, M.stampSlow, 0.5);
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], t: 0.15 });
       }
+      t.n = (t.n || 0) + 1;
       t.fire = 0.12;
       t.cd = st.rate;
     });
@@ -289,16 +468,19 @@
     for (var j = s.bugs.length - 1; j >= 0; j--) {
       var d = s.bugs[j]; if (d.hp > 0) continue;
       var D = BUGS[d.t]; s.bugs.splice(j, 1); s.gold += D.gold; s.kills++;
+      if (s.mods && s.mods.killGold) { s.killAcc += D.gold * s.mods.killGold; var kg = Math.floor(s.killAcc); s.gold += kg; s.killAcc -= kg; }
+      if (D.boss && s.mods && s.mods.bossLife) s.lives += s.mods.bossLife;
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
       (D.split || []).forEach(function (c, ci) { addBug(s, c, d.d - 0.18 * ci, d.scale, d.path); });
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
-      s.running = false; s.gold += waveBonus(s.wave);
+      s.running = false; s.gold += waveGold(s, s.wave);
       if (s.wave >= s.waves) { s.over = true; s.won = true; }
     }
   }
 
+  function waveGold(s, w) { return waveBonus(w) + ((s.mods && s.mods.waveGold) || 0); }
   // The boss of a wave (1-based), or null.
   function bossOf(mapId, w) {
     var g = (MAPS[mapId].waves[w - 1] || []).filter(function (x) { return BUGS[x[0]].boss; })[0];
@@ -311,33 +493,53 @@
     return (ws[w - 1] || []).map(function (g) { return g[0]; }).filter(function (k) { return !seenK[k]; });
   }
 
-  // ---- save: og.bugpath.v1 = { v: 1, best: { map: { won, lives, wave } }, run: null | {
-  //   map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills } }.
-  // A run is saved between waves only: reopening mid-wave starts that wave again.
-  function blankSave() { return { v: 1, best: {}, run: null }; }
+  // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' },
+  //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka } }.
+  // og.bugpath.v1 (v1.90.0-v1.96.0: { v: 1, best, run }) is read by the same readSave: its best and run are kept,
+  // crumbs 0, no tree. Stars come from best (starsOf), so old wins are stars at once.
+  // A run is saved between waves only: reopening mid-wave starts that wave again. It keeps the tree it began
+  // with, so changing the tree changes the next run only.
+  function blankSave() { return { v: 2, best: {}, run: null, crumbs: 0, tree: {} }; }
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
+             tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
              towers: s.towers.map(function (t) { return [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0]; }) };
   }
   function int(v, lo, hi) { v = Math.floor(+v); return v >= lo && v <= hi ? v : null; }
+  function cleanTree(o) {
+    var out = {};
+    if (!o || typeof o !== 'object') return out;
+    BRANCHES.forEach(function (br) {
+      for (var i = 0; i < TREE[br].rows.length; i++) {
+        var v = o[treeKey(br, i)]; if (v !== 'a' && v !== 'b') break;   // rows open in order: a gap ends the branch
+        out[treeKey(br, i)] = v;
+      }
+    });
+    return out;
+  }
   function restore(run) {
     if (!run || !MAPS[run.map]) return null;
-    var s = newGame(run.map), w = int(run.wave, 0, s.waves - 1), lives = int(run.lives, 1, 999), gold = int(run.gold, 0, 1e7);
+    var kit = Array.isArray(run.kit) ? run.kit.filter(function (k) { return !!TOWERS[k]; }).slice(0, KIT) : null;
+    var s = newGame(run.map, { tree: cleanTree(run.tree), kit: kit && kit.length ? kit : null }), w = int(run.wave, 0, s.waves - 1), lives = int(run.lives, 1, 999), gold = int(run.gold, 0, 1e7);
     if (w == null || lives == null || gold == null || !Array.isArray(run.towers)) return null;
     s.wave = w; s.lives = lives; s.gold = gold; s.leaked = int(run.leaked, 0, 1e6) || 0; s.kills = int(run.kills, 0, 1e7) || 0;
+    if (run.pf != null) s.pinFree = s.pinFree && run.pf ? 1 : 0;
+    if (run.uf != null) s.upFree = s.upFree && run.uf ? 1 : 0;
+    s.killAcc = +run.ka >= 0 && +run.ka < 1 ? +run.ka : 0;
     for (var i = 0; i < run.towers.length; i++) {
       var a = run.towers[i];
       if (!Array.isArray(a) || !TOWERS[a[0]]) continue;
       var c = int(a[1], 0, COLS - 1), r = int(a[2], 0, ROWS - 1), lvl = int(a[3], 0, 2);
       if (c == null || r == null || lvl == null || !canBuild(s, c, r)) continue;
-      var min = TOWERS[a[0]].cost;
-      for (var u = 0; u < lvl; u++) min += TOWERS[a[0]].ups[u].cost;
+      var min = 0;   // tree discounts and the free Pin can make spent less than the list price
+      var full = TOWERS[a[0]].cost;
+      for (var u = 0; u < lvl; u++) full += TOWERS[a[0]].ups[u].cost;
       var spent = int(a[4], min, 1e6);
-      s.towers.push({ k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? min : spent, id: s.nextId++, fresh: !!a[5] });
+      s.towers.push({ k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 });
     }
     return s;
   }
-  // Any stored value -> a clean save (bad parts dropped, never thrown).
+  // Any stored value (a v1 or a v2 save) -> a clean v2 save (bad parts dropped, never thrown).
   function readSave(raw) {
     var o = raw;
     if (typeof raw === 'string') { try { o = JSON.parse(raw); } catch (e) { o = null; } }
@@ -347,16 +549,27 @@
       MAP_IDS.forEach(function (m) {
         var b = o.best[m];
         if (!b || typeof b !== 'object') return;
-        var wave = int(b.wave, 0, MAPS[m].waves.length), lives = int(b.lives, 0, LIVES);
+        var wave = int(b.wave, 0, MAPS[m].waves.length), lives = int(b.lives, 0, 999);
         if (wave == null) return;
         out.best[m] = { won: !!b.won && wave === MAPS[m].waves.length, wave: wave, lives: b.won ? (lives || 0) : 0 };
       });
     }
+    if (o.v === 2) {
+      out.crumbs = int(o.crumbs, 0, 1e7) || 0; out.tree = cleanTree(o.tree);
+      if (Array.isArray(o.kit)) out.kit = o.kit.filter(function (k) { return typeof k === 'string'; }).slice(0, KIT);   // towers of later worlds stay
+    }
     if (o.run && restore(o.run) && unlocked(out, o.run.map)) out.run = snap(restore(o.run));
     return out;
   }
+  // Pay a finished or left run's Crumbs into the save (once: s.paid).
+  function payCrumbs(save, s) { if (s.paid) return 0; var n = crumbsOf(s); s.paid = 1; save.crumbs += n; return n; }
   // Map 1 is open; each map after it opens when the one before is won.
-  function unlocked(save, m) { return m === 1 || !!(MAPS[m] && save.best[m - 1] && save.best[m - 1].won); }
+  function unlocked(save, m) {
+    var w = worldOf(m);
+    if (!MAPS[m] || !worldOpen(save, w.id)) return false;
+    var i = w.stages.indexOf(m);
+    return i === 0 || !!(save.best[w.stages[i - 1]] && save.best[w.stages[i - 1]].won);
+  }
   // Keep the best result of a finished (or abandoned) run: a win beats a loss, then more lives, then more waves.
   function noteBest(save, s) {
     var held = s.won ? s.waves : Math.max(0, s.wave - (s.over ? 1 : 0));
@@ -369,6 +582,11 @@
   var BugPath = {
     COLS: COLS, ROWS: ROWS, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
+    WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
+    TOWER_WORLD: TOWER_WORLD, KIT: KIT,
+    worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
+    payCrumbs: payCrumbs, treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
+    pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,

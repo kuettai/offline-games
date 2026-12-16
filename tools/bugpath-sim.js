@@ -1,5 +1,5 @@
 // Bug Path bot sim. Not shipped. Run from the repo root:
-//   node tools/bugpath-sim.js [runs=200] [maps=1,2,3] [bots=smart,random,pinOnly,noUpgrades,noLamp]
+//   node tools/bugpath-sim.js [runs=200] [maps=1,2,3] [bots=smart,random,pinOnly,noUpgrades,noLamp] [tree=empty|half|full]
 // Each bot follows a build list; tiles are picked from the 3 best by path cover (seeded random).
 // tests/logic-bugpath.test.js requires run() for its bot checks.
 const BP = require('../games/bugpath/bugpath.js');
@@ -39,15 +39,25 @@ function act(s, plan, rnd) {
       if (!t) { plan.shift(); continue; }
       if (!BP.upgrade(s, t)) return; plan.shift();
     } else {
-      if (s.gold < BP.TOWERS[it].cost) return;
+      if (s.gold < BP.costOf(s, it)) return;
       const tile = bestTile(s, it, rnd); if (!tile) { plan.shift(); continue; }
       BP.build(s, it, tile[1], tile[2]); plan.shift();
     }
   }
 }
 
-function run(bot, seed, map) {
-  const rnd = rngOf(seed), s = BP.newGame(map || 1), plan = BOTS[bot](rnd);
+// Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
+// half = rows 1-2 of every branch, full = every row.
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bba', stamp: 'abb' };
+function treeOf(kind) {
+  const t = {};
+  if (!kind || kind === 'empty') return t;
+  if (kind.startsWith('box:')) { kind.slice(4).split('+').forEach((x) => { const [br, row, side] = x.split(':'); t[BP.treeKey(br, +row)] = side; }); return t; }
+  for (const br of BP.BRANCHES) BOT_SIDES[br].split('').forEach((side, i) => { if (kind === 'full' || i < 2) t[BP.treeKey(br, i)] = side; });
+  return t;
+}
+function run(bot, seed, map, tree) {
+  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree) }), plan = BOTS[bot](rnd);
   const dt = 0.05; let tick = 0;
   while (!s.over) {
     act(s, plan, rnd);
@@ -58,17 +68,18 @@ function run(bot, seed, map) {
   return { won: s.won, wave: s.wave, lives: s.lives, time: s.time };
 }
 
-module.exports = { run, BOTS };
+module.exports = { run, BOTS, treeOf, BOT_SIDES };
 
 if (require.main === module) {
   const RUNS = +(process.argv[2] || 200);
   const maps = (process.argv[3] || '1,2,3').split(',').map(Number);
   const bots = (process.argv[4] || Object.keys(BOTS).join(',')).split(',');
+  const tree = process.argv[5] || 'empty';   // empty | half | full
   for (const map of maps) {
-    console.log(`map ${map} (${BP.MAPS[map].name}), ${RUNS} runs per bot`);
+    console.log(`map ${map} (${BP.MAPS[map].name}), ${RUNS} runs per bot, tree ${tree}`);
     console.log('bot          win%  avg wave  lives(won)  play min');
     for (const bot of bots) {
-      const rs = Array.from({ length: RUNS }, (_, i) => run(bot, i + 1, map));
+      const rs = Array.from({ length: RUNS }, (_, i) => run(bot, i + 1, map, tree));
       const won = rs.filter((r) => r.won), lost = rs.filter((r) => !r.won);
       const avg = (a, f) => (a.length ? a.reduce((x, r) => x + f(r), 0) / a.length : 0);
       const at = {}; lost.forEach((r) => (at[r.wave] = (at[r.wave] || 0) + 1));

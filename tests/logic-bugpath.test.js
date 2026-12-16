@@ -21,9 +21,9 @@ function withBug(kind, d) {
 }
 function stepN(s, n) { for (let i = 0; i < n; i++) BP.step(s, 0.05); }
 
-test('bugpath: 3 maps, 20 waves each, a boss every 5, paths inside the board', () => {
-  assert.deepEqual(BP.MAP_IDS, [1, 2, 3]);
-  for (const m of BP.MAP_IDS) {
+test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, paths inside the board', () => {
+  assert.deepEqual(BP.MAP_IDS, [1, 2, 3, 4, 5]);
+  for (const m of [1, 2, 3]) {
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(M.waves.length, 20, m + ': 20 waves');
     for (let w = 1; w <= 20; w++) assert.equal(!!BP.bossOf(m, w), w % 5 === 0, `map ${m} wave ${w}: boss only every 5`);
@@ -163,7 +163,7 @@ test('bugpath: save and load (between waves), readSave mends, maps open in order
   assert.equal(BP.readSave({ best: {}, run: { map: 2, wave: 3, lives: 20, gold: 50, towers: [] } }).run, null, 'a run on a locked map is dropped');
   // unlocks and best
   const sv = BP.blankSave();
-  assert.deepEqual(BP.MAP_IDS.map((m) => BP.unlocked(sv, m)), [true, false, false]);
+  assert.deepEqual(BP.MAP_IDS.map((m) => BP.unlocked(sv, m)), [true, false, false, false, false]);
   const g = BP.newGame(1); g.wave = 12; g.over = true;
   BP.noteBest(sv, g);
   assert.deepEqual(sv.best[1], { won: false, wave: 11, lives: 0 });
@@ -198,4 +198,107 @@ test('bugpath: menu entry, Continue row, stats, precache', () => {
   const html = fs.readFileSync(path.join(ROOT, 'games/bugpath/index.html'), 'utf8');
   assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'no outside links in the page');
   for (const f of ['bugpath.js', 'bugpath-ui.js', 'bugpath.css']) assert.ok(!/https?:\/\//.test(fs.readFileSync(path.join(ROOT, 'games/bugpath', f), 'utf8')), f + ': no URLs');
+});
+
+test('bugpath v1.97.0: World 1 stages 4 Margin (12 waves, bosses 5/10/12) and 5 Staple Run (20 waves, 2 bosses at 10/15/20)', () => {
+  assert.equal(BP.MAPS[4].name, 'Margin'); assert.equal(BP.MAPS[4].waves.length, 12);
+  assert.deepEqual([5, 10, 12].map((w) => BP.bossOf(4, w)), ['queen', 'stag', 'mother']);
+  for (let w = 1; w <= 12; w++) assert.equal(!!BP.bossOf(4, w), [5, 10, 12].includes(w), 'Margin wave ' + w);
+  assert.equal(BP.MAPS[5].name, 'Staple Run'); assert.equal(BP.MAPS[5].waves.length, 20);
+  for (const w of [10, 15, 20]) assert.equal(BP.MAPS[5].waves[w - 1].filter((g) => BP.BUGS[g[0]].boss).length, 2, 'Staple Run wave ' + w + ': 2 bosses');
+  for (const m of [4, 5]) {
+    const s = BP.newGame(m);
+    for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 7 && r >= 0 && r < 11); }
+    assert.ok(Object.keys(s.pathTiles).length > 15, m + ': a long path');
+  }
+  assert.deepEqual(BP.WORLDS[0].stages, [1, 2, 3, 4, 5]);
+  assert.equal(BP.worldOf(4).id, 1);
+});
+
+test('bugpath v1.97.0: stars from best; worlds lock (Garden, Kitchen, Attic have no stages yet)', () => {
+  assert.equal(BP.starsOf(undefined), 0);
+  assert.equal(BP.starsOf({ won: false, wave: 19, lives: 0 }), 0);
+  assert.equal(BP.starsOf({ won: true, wave: 20, lives: 1 }), 1);
+  assert.equal(BP.starsOf({ won: true, wave: 20, lives: 9 }), 1);
+  assert.equal(BP.starsOf({ won: true, wave: 20, lives: 10 }), 2);
+  assert.equal(BP.starsOf({ won: true, wave: 20, lives: 20 }), 3);
+  const sv = BP.readSave({ v: 1, best: { 1: { won: true, wave: 20, lives: 20 }, 2: { won: true, wave: 20, lives: 12 }, 3: { won: true, wave: 20, lives: 4 } } });
+  assert.equal(BP.worldStars(sv, BP.WORLDS[0]), 6, '3 + 2 + 1 from old bests');
+  assert.equal(BP.unlocked(sv, 4), true, 'won map 3 opens stage 4'); assert.equal(BP.unlocked(sv, 5), false);
+  assert.equal(BP.worldOpen(sv, 1), true);
+  for (const m of [4, 5]) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
+  assert.equal(BP.worldStars(sv, BP.WORLDS[0]), 12);
+  for (const w of [2, 3, 4]) assert.equal(BP.worldOpen(sv, w), false, 'world ' + w + ': no stages yet, stays locked');
+});
+
+test('bugpath v1.97.0: save v2 and the v1 migration (best and run kept, crumbs 0, tree empty)', () => {
+  const v1 = { v: 1, best: { 1: { won: true, wave: 20, lives: 14 }, 2: { won: false, wave: 9, lives: 0 } },
+    run: { map: 2, wave: 3, lives: 18, gold: 120, leaked: 2, kills: 40, towers: [['pin', 2, 2, 1, 95, 0], ['ink', 0, 0, 0, 90, 1]] } };
+  const m = BP.readSave(JSON.stringify(v1));
+  assert.equal(m.v, 2); assert.equal(m.crumbs, 0); assert.deepEqual(m.tree, {});
+  assert.deepEqual(m.best[1], { won: true, wave: 20, lives: 14 });
+  assert.deepEqual(m.best[2], { won: false, wave: 9, lives: 0 });
+  assert.equal(m.run.map, 2); assert.equal(m.run.wave, 3); assert.equal(m.run.towers.length, 2);
+  assert.equal(BP.starsOf(m.best[1]), 2);
+  // a v2 save keeps its crumbs and tree; junk tree keys and gaps are dropped
+  const v2 = BP.readSave({ v: 2, best: {}, crumbs: 55, tree: { 'common:0': 'b', 'common:1': 'x', 'common:2': 'a', 'pin:0': 'a', 'nope:0': 'a' }, run: null });
+  assert.deepEqual(BP.readSave({ v: 2, kit: ['ink', 'glue', 3, 'lamp'] }).kit, ['ink', 'glue', 'lamp'], 'the last loadout is kept');
+  assert.equal(v2.crumbs, 55); assert.deepEqual(v2.tree, { 'common:0': 'b', 'pin:0': 'a' });
+  assert.deepEqual(BP.readSave(JSON.stringify(BP.readSave(JSON.stringify(v2)))), v2, 'round trip');
+  // a run keeps the tree it began with
+  const s = BP.newGame(1, { tree: { 'common:0': 'a' } });
+  assert.equal(s.gold, 190, '+10 start gold');
+  const r = BP.restore(JSON.parse(JSON.stringify(BP.snap(s))));
+  assert.deepEqual(r.tree, { 'common:0': 'a' }); assert.equal(r.mods.startGold, 10);
+});
+
+test('bugpath v1.97.0: Crumbs: 1 a wave held + 10 a win, World 1 x1, paid once, also after a lost run', () => {
+  const sv = BP.blankSave();
+  const l = Object.assign(BP.newGame(1), { wave: 14, over: true });
+  assert.equal(BP.crumbsOf(l), 13, 'lost at wave 14: 13 held');
+  assert.equal(BP.payCrumbs(sv, l), 13); assert.equal(BP.payCrumbs(sv, l), 0, 'paid once'); assert.equal(sv.crumbs, 13);
+  const w = Object.assign(BP.newGame(4), { wave: 12, over: true, won: true, lives: 20 });
+  assert.equal(BP.crumbsOf(w), 22, '12 waves + 10 for the win');
+  const left = Object.assign(BP.newGame(1), { wave: 5, running: true });
+  assert.equal(BP.crumbsOf(left), 4, 'left in wave 5: 4 held');
+  const between = Object.assign(BP.newGame(1), { wave: 5 });
+  assert.equal(BP.crumbsOf(between), 5, 'left after wave 5: 5 held');
+});
+
+test('bugpath v1.97.0: tree: rows open in order, buy, swap free, respec 70%, boxes change one tower', () => {
+  const sv = BP.blankSave(); sv.crumbs = 100;
+  assert.equal(BP.buyRow(sv, 'pin', 1, 'a'), false, 'row 2 waits for row 1');
+  assert.equal(BP.buyRow(sv, 'pin', 0, 'a'), true); assert.equal(sv.crumbs, 90);
+  assert.equal(BP.buyRow(sv, 'pin', 0, 'b'), false, 'bought once');
+  assert.equal(BP.buyRow(sv, 'pin', 1, 'b'), true); assert.equal(sv.crumbs, 70);
+  assert.equal(BP.pickSide(sv, 'pin', 0, 'b'), true); assert.equal(sv.crumbs, 70, 'swapping is free');
+  assert.deepEqual(sv.tree, { 'pin:0': 'b', 'pin:1': 'b' });
+  assert.equal(BP.treeSpent(sv.tree), 30);
+  assert.equal(BP.respec(sv), 21); assert.equal(sv.crumbs, 91); assert.deepEqual(sv.tree, {});
+  sv.crumbs = 5; assert.equal(BP.buyRow(sv, 'ink', 0, 'a'), false, 'not enough crumbs');
+  // a box helps one tower: Long Pin changes the Pin's range only
+  const s = BP.newGame(1, { tree: { 'pin:0': 'a' } });
+  const p = BP.build(s, 'pin', 2, 2), i = BP.build(s, 'ink', 2, 4);
+  assert.equal(BP.stats(p).range, BP.TOWERS.pin.range + 0.1);
+  assert.equal(BP.stats(i).range, BP.TOWERS.ink.range);
+  // Cheap Pin, First Pin, First upgrade
+  const c = BP.newGame(1, { tree: { 'pin:0': 'b', 'common:0': 'a', 'common:1': 'a', 'common:2': 'a', 'common:3': 'b' } });
+  assert.equal(BP.costOf(c, 'pin'), 50 - 5 - 25); BP.build(c, 'pin', 2, 2); assert.equal(BP.costOf(c, 'pin'), 45, 'the first Pin only');
+  const t = c.towers[0]; assert.equal(BP.upCost(t, c), 45 - 25); assert.ok(BP.upgrade(c, t)); assert.equal(c.upFree, 0);
+  // the empty tree is the old game
+  assert.deepEqual(BP.treeMods({}), {});
+  assert.equal(BP.newGame(1).gold, 180); assert.equal(BP.newGame(1).lives, 20);
+});
+
+test('bugpath v1.97.0: loadout: a stage takes 6 towers; build refuses one left at home', () => {
+  const own = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'tack', 'mirror'];
+  assert.deepEqual(BP.kitOf(own.slice(0, 5)), ['pin', 'ink', 'glue', 'lamp', 'stamp'], '5 owned: all go');
+  assert.deepEqual(BP.kitOf(own, ['ink', 'glue', 'lamp', 'stamp', 'tack', 'mirror']), ['ink', 'glue', 'lamp', 'stamp', 'tack', 'mirror']);
+  assert.equal(BP.kitOf(own, own).length, 6, 'never more than 6');
+  assert.deepEqual(BP.owned(BP.blankSave()), BP.ORDER, 'today you own the 5');
+  const s = BP.newGame(1, { kit: ['ink', 'glue', 'lamp', 'stamp'] });
+  assert.equal(BP.build(s, 'pin', 2, 2), null, 'the Pin stayed home');
+  assert.ok(BP.build(s, 'ink', 2, 2));
+  const r = BP.restore(JSON.parse(JSON.stringify(BP.snap(s))));
+  assert.deepEqual(r.kit, ['ink', 'glue', 'lamp', 'stamp']);
 });

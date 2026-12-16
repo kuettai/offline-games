@@ -322,8 +322,9 @@
   // Bug Path: one record per run (a map held = a win); best = most lives kept on each map.
   register({
     id: 'bugpath', name: 'Bug Path', href: 'games/bugpath/',
-    fields: ['played', { id: 'won', label: 'Maps held' }, 'winPct', 'streak', 'bestStreak'],
-    best: 'score', levels: [{ id: 'map1', label: 'Switchback: most lives kept' }, { id: 'map2', label: 'Spiral: most lives kept' }, { id: 'map3', label: 'Two Gates: most lives kept' }],
+    fields: ['played', { id: 'won', label: 'Stages held' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'map1', label: 'Switchback: most lives kept' }, { id: 'map2', label: 'Spiral: most lives kept' }, { id: 'map3', label: 'Two Gates: most lives kept' },
+      { id: 'map4', label: 'Margin: most lives kept' }, { id: 'map5', label: 'Staple Run: most lives kept' }],
     sums: [{ key: 'waves', label: 'Waves held' }, { key: 'kills', label: 'Bugs stopped' }]
   });
 

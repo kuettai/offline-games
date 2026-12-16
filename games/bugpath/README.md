@@ -1,6 +1,6 @@
 # Bug Path
 
-Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold 20 waves to win a map. Design: `offline-apps-design/tower-defense/README.md`.
+Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
 | File | What |
 |---|---|
@@ -47,6 +47,27 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## Worlds, stars, Crumbs, the tower tree (v1.97.0)
+
+Design: `offline-apps-design/bug-path-2/README.md` sections 2, 3, 6, 7.
+
+- **Worlds** (`BP.WORLDS`): 1 The Desk (stages 1-5, playable), 2 The Garden, 3 The Kitchen, 4 The Attic (no stages yet: locked, 'Coming soon'). A world opens with 10 stars from the world before it (`worldOpen`). In a world, a stage opens when the one before it is won (`unlocked`).
+- **World 1 stages**: 1-3 are the old maps (same ids, waves and best). 4 **Margin** (12 waves, bosses at 5, 10 and 12: Queen Ant, Stag Beetle, Moth Mother; health x1). 5 **Staple Run** (the boss map, 20 waves: map 1's waves with a 2nd boss at 10, 15 and 20; health x0.9). Stage length: the old maps keep 20 waves; stage 4 is 12; the boss stage is 20.
+- **Stars** (`starsOf`): won 1, won with 10+ lives 2, with 20 or more 3. From the saved best, so old wins count at once.
+- **Crumbs** (`crumbsOf`, `payCrumbs`): every run, win or lose: 1 a wave held + 10 for a win, x the world (1 for the Desk). Paid once, when a run ends or you leave it for another stage.
+- **Tower tree** (`BP.TREE`, README section 3, Common + the 5 towers): rows of 2 boxes; buy a row (10 / 20 / 30 / 40 crumbs; rows open in order), pick a side, swap free between runs; respec 70% back. A run keeps the tree it began with (`s.tree` in the run save). Each box helps one tower; the values are about half the design's (the sim: the design's values took World 1 to 100% with one row each). The user accepted a full tree over 95% in World 1; the later worlds' bug health (and later Swarm marks) are the full tree's challenge.
+- **Loadout** (`KIT` 6, `owned`, `kitOf`, `s.kit`): a stage takes 6 of the towers you own; the pick screen shows only when you own more than 6 (not yet: 5 towers).
+- **Next-wave chips**: beside Start before each wave: bug count, flyers, hidden, shells, healers, fast (speed 1.5+), each boss; a tap shows a tip read from the rules (only Pins and Lamps hit flyers and Glue skips them; hidden bugs are hit only in a Lamp's range unless the tower sees; Pins do 0 to shells; healers mend within 1.2 squares; bosses feel half the glue).
+- Not built: Swarm marks (later), worlds 2-4.
+
+Bot sim, 200 runs a stage, smart bot win % (`node tools/bugpath-sim.js 200 1,2,3,4,5 smart <tree>`; half = rows 1-2 of every branch, full = every row, sides from `BOT_SIDES`):
+
+| Tree | 1 Switchback | 2 Spiral | 3 Two Gates | 4 Margin | 5 Staple Run |
+|---|---|---|---|---|---|
+| Empty | 74 | 74.5 | 72.5 | 77 | 75.5 |
+| Half | 99.5 | 100 | 100 | 98.5 | 100 |
+| Full | 100 | 100 | 100 | 100 | 100 |
+
 ## Look (v1.96.0)
 
 UI only (`bugpath-ui.js`); `bugpath.js`, the rules, the waves, the save and the bot sims are unchanged.
@@ -71,7 +92,7 @@ UI only (`bugpath-ui.js`); `bugpath.js`, the rules, the waves, the save and the 
 
 ## Save
 
-`og.bugpath.v1` = `{ v: 1, best: { map: { won, wave, lives } }, run }`. The run (map, wave, lives, gold, towers with fresh marks) is saved between waves only: leaving in a wave starts it again from before it. `BugPath.readSave` mends any stored value. Speed: `og.bugpath.settings`. Stats `bugpath`: runs, maps held, most lives kept per map, waves held, bugs stopped.
+`og.bugpath.v2` = `{ v: 2, best: { map: { won, wave, lives } }, crumbs, tree, kit, run }` (v1.97.0; `og.bugpath.v1`, `{ v: 1, best, run }`, is read once and written on as v2, and left as it was). The run (map, wave, lives, gold, towers with fresh marks) is saved between waves only: leaving in a wave starts it again from before it. `BugPath.readSave` mends any stored value. Speed: `og.bugpath.settings`. Stats `bugpath`: runs, maps held, most lives kept per map, waves held, bugs stopped.
 
 ## Tests
 

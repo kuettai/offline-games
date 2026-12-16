@@ -3,7 +3,7 @@
 // maps that open in order, the best result per map, and the save between waves (og.bugpath.v1).
 (function () {
   'use strict';
-  var BP = window.BugPath, KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
+  var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('board'), ctx = cv.getContext('2d'), wrap = $('wrap');
   var panel = $('panel'), pnTitle = $('pn-title'), pnText = $('pn-text'), mapsEl = $('maps'), goBtn = $('go'), againBtn = $('again');
@@ -30,7 +30,17 @@
     lamp: ['more range', 'hit 2, jumps to 5'], stamp: ['hit 14', 'hits all near'] };
 
   // ---- save and settings
-  function readSaved() { try { return BP.readSave(localStorage.getItem(KEY)); } catch (e) { return BP.blankSave(); } }
+  // og.bugpath.v2; the first time, og.bugpath.v1 (v1.90.0-v1.96.0) is read and written on as v2. The v1 key is
+  // left as it was, so going back a version still finds it.
+  var migrated = false;
+  function readSaved() {
+    try {
+      var v2 = localStorage.getItem(KEY);
+      if (v2 != null) return BP.readSave(v2);
+      var v1 = localStorage.getItem(OLD_KEY); migrated = v1 != null;
+      return BP.readSave(v1);
+    } catch (e) { return BP.blankSave(); }
+  }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* storage full or blocked */ } }
   // Between waves only: a run in a wave keeps the save from before it.
   function saveRun() { if (s && !s.running && !s.over) { save.run = BP.snap(s); write(); } }
@@ -764,22 +774,22 @@
   function sheet() {
     sheetEl.classList.toggle('top', !!(compact && sel && sel.r != null && sel.r >= 5));
     if (mode !== 'play') { say(''); return; }
-    if (!sel) { say(compact ? '' : 'Tap an empty square to build. Tap a tower to upgrade or sell it.'); return; }
+    if (!sel) { say(chipTip || (compact ? '' : 'Tap an empty square to build. Tap a tower to upgrade or sell it.')); return; }
     if (sel.path) { say('Bugs walk here. Build on the white squares.'); return; }
     if (sel.tile) {
-      sheetEl.innerHTML = '<div class="picks">' + BP.ORDER.map(function (k) {
-        var T = BP.TOWERS[k];
-        return '<button class="btn pick" type="button" data-k="' + k + '"' + (s.gold < T.cost ? ' disabled' : '') +
-          ' aria-label="Build ' + T.name + ', ' + T.cost + ' gold"><canvas width="60" height="60" data-icon="' + k + '"></canvas><span class="nm">' + T.name + '</span><span class="cost">' + T.cost + '</span></button>';
+      sheetEl.innerHTML = '<div class="picks">' + s.kit.map(function (k) {
+        var T = BP.TOWERS[k], c = BP.costOf(s, k);
+        return '<button class="btn pick" type="button" data-k="' + k + '"' + (s.gold < c ? ' disabled' : '') +
+          ' aria-label="Build ' + T.name + ', ' + c + ' gold"><canvas width="60" height="60" data-icon="' + k + '"></canvas><span class="nm">' + T.name + '</span><span class="cost">' + c + '</span></button>';
       }).join('') + '</div>';
       sheetEl.querySelectorAll('canvas[data-icon]').forEach(function (c) { var g = c.getContext('2d'); g.scale(2, 2); drawTower(g, c.dataset.icon, 15, 15, 28, 0); });
       sheetEl.querySelectorAll('.pick').forEach(function (b) { b.onclick = function () { buy(b.dataset.k); }; });
       return;
     }
-    var t = sel.tower, T = BP.TOWERS[t.k], up = T.ups[t.lvl], sv = BP.sellValue(t);
+    var t = sel.tower, T = BP.TOWERS[t.k], up = T.ups[t.lvl], uc = BP.upCost(t, s), sv = BP.sellValue(t);
     sheetEl.innerHTML = '<div class="tinfo"><h3>' + T.name + (t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + ' <small>level ' + (t.lvl + 1) + ' of 3</small></h3>' +
       '<p class="stat">' + statLine(BP.stats(t)) + '</p>' +
-      (up ? '<button class="btn primary" id="up" type="button"' + (s.gold < up.cost ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + up.cost + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + up.cost + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
+      (up ? '<button class="btn primary" id="up" type="button"' + (s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
           : '<button class="btn" type="button" disabled>Fully upgraded<small>&nbsp;</small></button>') +
       '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button></div>';
     if ($('up')) $('up').onclick = function () { if (BP.upgrade(s, t)) { tell(T.ups[t.lvl - 1].name + '.'); saveRun(); refresh(); } };
@@ -812,9 +822,10 @@
     hud();
     var can = mode === 'play' && s && !s.running && !s.over;
     startBtn.disabled = !can;
-    startL.textContent = s && s.over ? (s.won ? 'Map held' : 'Map lost') : s && s.running ? 'Wave ' + s.wave + ' coming' : 'Start wave ' + (s ? Math.min(s.wave + 1, s.waves) : 1);
+    startL.textContent = s && s.over ? (s.won ? 'Stage held' : 'Stage lost') : s && s.running ? 'Wave ' + s.wave + ' coming' : (compact ? 'Wave ' : 'Start wave ') + (s ? Math.min(s.wave + 1, s.waves) : 1);
     speedBtn.setAttribute('aria-pressed', speed === 2 ? 'true' : 'false');
     nextEl.innerHTML = nextNote();
+    chips();
     nextEl.hidden = compact;
     shownGold = s ? s.gold : -1;
     sheet();
@@ -826,66 +837,164 @@
     toast.h = setTimeout(function () { toastEl.textContent = ''; }, 2200);
   }
 
-  function mapList() {
-    mapsEl.innerHTML = BP.MAP_IDS.map(function (m) {
-      var M = BP.MAPS[m], b = save.best[m], open = BP.unlocked(save, m);
-      var note = !open ? 'Win ' + BP.MAPS[m - 1].name + ' to open' : b && b.won ? 'Won · best ' + b.lives + ' lives' : b ? 'Best: ' + b.wave + ' of 20 waves' : M.about;
-      return '<button class="btn mapb' + (b && b.won ? ' won' : '') + '" type="button" data-map="' + m + '"' + (open ? '' : ' disabled') +
-        ' aria-label="Map ' + m + ', ' + M.name + '. ' + note + '"><span class="n">' + (open ? m : LOCK_ICON) + '</span><b>' + M.name + '</b><small>' + note + '</small></button>';
-    }).join('');
-    mapsEl.querySelectorAll('.mapb').forEach(function (b) { b.onclick = function () { begin(+b.dataset.map); }; });
+  // ---- the world select (bug-path-2/bp2-world mock): a card a world, its stages as chips with stars,
+  // locked worlds 'Coming soon', and the Tower tree button with your Crumbs.
+  var STAR = '\u2605';
+  function starRow(n) { return '<span class="stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + STAR + '</i>'; }).join('') + '</span>'; }
+  function stageNote(m) {
+    var b = save.best[m], w = BP.worldOf(m), i = w.stages.indexOf(m), n = BP.starsOf(b), W = BP.MAPS[m].waves.length;
+    if (!BP.unlocked(save, m)) return 'Win ' + BP.MAPS[w.stages[i - 1]].name + ' to open';
+    return b && b.won ? 'Won · ' + n + (n === 1 ? ' star' : ' stars') + ' · best ' + b.lives + ' lives' : b ? 'Best: ' + b.wave + ' of ' + W + ' waves' : BP.MAPS[m].about;
   }
+  function worldList() {
+    mapsEl.className = 'maps worlds';
+    mapsEl.innerHTML = BP.WORLDS.map(function (w) {
+      var open = BP.worldOpen(save, w.id), have = BP.worldStars(save, w);
+      var right = open ? '<span class="wst">' + STAR + ' ' + have + '/' + w.stages.length * 3 + '</span>'
+        : '<span class="wst off">' + (w.stages.length ? 'Locked' : 'Coming soon') + '<small>' + BP.STARS_TO_OPEN + ' stars to open</small></span>';
+      var chips = open ? '<div class="stages">' + w.stages.map(function (m, i) {
+        var b = save.best[m], ok = BP.unlocked(save, m), M = BP.MAPS[m];
+        return '<button class="btn mapb stg' + (b && b.won ? ' won' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
+          ' title="' + M.name + '" aria-label="Stage ' + (i + 1) + ', ' + M.name + '. ' + stageNote(m) + '"><span class="n">' + (ok ? i + 1 : LOCK_ICON) + '</span>' +
+          starRow(BP.starsOf(b)) + '<small class="sr-only">' + (b && b.won ? 'Won' : '') + '</small></button>';
+      }).join('') + '</div><p class="snames">' + w.stages.map(function (m, i) { return (i + 1) + ' ' + BP.MAPS[m].name; }).join(' · ') + '</p>' : '';
+      return '<section class="world' + (open ? '' : ' locked') + '" aria-label="World ' + w.id + ', ' + w.name + (open ? ', ' + have + ' stars' : ', locked: ' + BP.STARS_TO_OPEN + ' stars to open') + '">' +
+        '<div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + w.name + '</b><small>' + w.about + '</small></div>' + right + '</div>' +
+        chips + '<div class="tags">' + w.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></section>';
+    }).join('') + '<button class="btn primary treeb" id="treeb" type="button">Tower tree · ' + save.crumbs + ' crumbs</button>';
+    mapsEl.querySelectorAll('.mapb').forEach(function (b) { b.onclick = function () { begin(+b.dataset.map); }; });
+    $('treeb').onclick = function () { setMode('tree'); };
+  }
+
+  // ---- the tower tree: a tab a branch, rows of pick-pairs. Tap a side of an open row to buy it with that
+  // side; tap the other side of a bought row to swap (free). Respec: 70% back, after a second tap.
+  var treeBr = 'common', respecArm = false;
+  function treeView() {
+    mapsEl.className = 'maps tree';
+    var B = BP.TREE[treeBr], spent = BP.treeSpent(save.tree);
+    var tabs = '<div class="ttabs" role="group" aria-label="Branches">' + BP.BRANCHES.map(function (br) {
+      var n = BP.TREE[br].rows.filter(function (r, i) { return save.tree[BP.treeKey(br, i)]; }).length;
+      return '<button class="btn ttab" type="button" data-br="' + br + '" aria-pressed="' + (br === treeBr) + '">' + BP.TREE[br].name + '<small>' + n + '/' + BP.TREE[br].rows.length + '</small></button>';
+    }).join('') + '</div>';
+    var rows = B.rows.map(function (row, i) {
+      var key = BP.treeKey(treeBr, i), got = save.tree[key], prev = i === 0 || !!save.tree[BP.treeKey(treeBr, i - 1)];
+      var can = BP.canBuyRow(save, treeBr, i), cost = BP.ROW_COST[i];
+      var state = got ? 'bought' : !prev ? 'opens after row ' + i : can ? cost + ' crumbs: tap a side' : cost + ' crumbs';
+      return '<div class="trow' + (got ? ' got' : '') + '"><p class="th">Row ' + (i + 1) + ' <small>' + state + '</small></p><div class="pair">' +
+        row.map(function (box, j) {
+          var side = j ? 'b' : 'a', on = got === side, dis = got ? false : !can;
+          return '<button class="btn side" type="button" data-row="' + i + '" data-side="' + side + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') +
+            ' aria-label="' + box.name + ': ' + box.text + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + '</b><small>' + box.text + '</small></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+    mapsEl.innerHTML = tabs + rows + '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
+      (respecArm ? 'Tap again: ' + Math.floor(spent * BP.RESPEC) + ' crumbs back' : 'Respec · 70% back') + '</button>';
+    pnText.textContent = save.crumbs + ' crumbs. Each box helps one tower. Swap sides free between runs; a run keeps the tree it began with.';
+    mapsEl.querySelectorAll('.ttab').forEach(function (b) { b.onclick = function () { treeBr = b.dataset.br; respecArm = false; treeView(); }; });
+    mapsEl.querySelectorAll('.side').forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.row, sd = b.dataset.side, box = BP.TREE[treeBr].rows[i][sd === 'a' ? 0 : 1];
+        if (save.tree[BP.treeKey(treeBr, i)]) { BP.pickSide(save, treeBr, i, sd); tell(box.name + ' picked.'); }
+        else if (BP.buyRow(save, treeBr, i, sd)) tell(box.name + ' bought. ' + save.crumbs + ' crumbs left.');
+        respecArm = false; write(); treeView();
+        var f = mapsEl.querySelector('.side[data-row="' + i + '"][data-side="' + sd + '"]'); if (f) f.focus({ preventScroll: true });
+      };
+    });
+    $('respec').onclick = function () {
+      if (!respecArm) { respecArm = true; treeView(); $('respec').focus({ preventScroll: true }); return; }
+      var back = BP.respec(save); respecArm = false; write(); tell('Tree cleared: ' + back + ' crumbs back.'); treeView();
+    };
+  }
+
+  // ---- the loadout: with more than 6 towers you take 6 into a stage (today you own 5, so it never shows).
+  var kitFor = 0, kitPick = [];
+  function kitView() {
+    mapsEl.className = 'maps kit';
+    var own = BP.owned(save);
+    mapsEl.innerHTML = '<div class="kitg" role="group" aria-label="Towers to take">' + own.map(function (k) {
+      return '<button class="btn kitb" type="button" data-k="' + k + '" aria-pressed="' + (kitPick.indexOf(k) >= 0) + '">' + BP.TOWERS[k].name + '</button>';
+    }).join('') + '</div>';
+    pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[kitFor].name + ': ' + kitPick.length + ' of ' + BP.KIT + ' picked.';
+    goBtn.disabled = !kitPick.length || kitPick.length > BP.KIT;
+    mapsEl.querySelectorAll('.kitb').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.k, i = kitPick.indexOf(k);
+        if (i >= 0) kitPick.splice(i, 1); else if (kitPick.length < BP.KIT) kitPick.push(k);
+        kitView();
+      };
+    });
+  }
+
   function setMode(m, opts) {
     opts = opts || {};
     mode = m;
-    var paused = m === 'paused';
+    var paused = m === 'paused', menu = m === 'pick' || m === 'tree' || m === 'kit';
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     pauseBtn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
     pauseBtn.innerHTML = paused ? PLAY_ICON : PAUSE_ICON;
-    pauseBtn.disabled = m === 'pick' || m === 'over';
+    pauseBtn.disabled = menu || m === 'over';
     panel.hidden = m === 'play';
-    goBtn.hidden = !paused; againBtn.hidden = !(paused || m === 'over');
-    mapsEl.innerHTML = '';
+    panel.classList.toggle('long', menu);
+    goBtn.hidden = !(paused || m === 'kit'); againBtn.hidden = !(paused || m === 'over' || m === 'tree' || m === 'kit');
+    goBtn.disabled = false;
+    mapsEl.innerHTML = ''; mapsEl.className = 'maps';
     if (m === 'pick') {
       pnTitle.textContent = 'Bug Path';
-      pnText.textContent = 'Bugs walk the pencil path to your store. Build towers beside it. Pick a map.';
-      mapList();
+      pnText.textContent = 'Pick a stage.';
+      worldList();
       if (hasRun()) { goBtn.hidden = false; goBtn.textContent = 'Back to ' + BP.MAPS[s.map].name; }
+    } else if (m === 'tree') {
+      pnTitle.textContent = 'Tower tree';
+      againBtn.textContent = 'Worlds';
+      treeView();
+    } else if (m === 'kit') {
+      pnTitle.textContent = 'Pick your towers';
+      goBtn.textContent = 'Start'; againBtn.textContent = 'Worlds';
+      kitView();
     } else if (paused) {
       pnTitle.textContent = 'Paused';
       pnText.textContent = BP.MAPS[s.map].name + ' · wave ' + s.wave + ' of ' + s.waves + ' · ' + s.lives + ' lives · ' + s.gold + ' gold';
-      goBtn.textContent = 'Resume'; againBtn.textContent = 'Maps';
+      goBtn.textContent = 'Resume'; againBtn.textContent = 'Worlds';
     } else if (m === 'over') {
-      pnTitle.textContent = s.won ? 'Map held' : 'The bugs got in';
-      var nx = BP.MAPS[s.map + 1];
-      pnText.textContent = s.won ? 'All ' + s.waves + ' waves held with ' + s.lives + ' lives left.' + (opts.opened && nx ? ' ' + nx.name + ' is open.' : '')
-        : 'You held ' + Math.max(0, s.wave - 1) + ' of ' + s.waves + ' waves on ' + BP.MAPS[s.map].name + '.';
-      againBtn.textContent = 'Maps';
+      pnTitle.textContent = s.won ? 'Stage held' : 'The bugs got in';
+      var nx = nextStage(s.map), n = BP.starsOf({ won: s.won, lives: s.lives }), cr = opts.crumbs ? ' +' + opts.crumbs + ' crumbs.' : '';
+      pnText.textContent = s.won ? 'All ' + s.waves + ' waves held with ' + s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + cr + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '')
+        : 'You held ' + Math.max(0, s.wave - 1) + ' of ' + s.waves + ' waves on ' + BP.MAPS[s.map].name + '.' + cr;
+      againBtn.textContent = 'Worlds';
       goBtn.hidden = false;
-      goBtn.textContent = s.won ? (nx ? 'Play ' + nx.name : 'Play again') : 'Try again';
+      goBtn.textContent = s.won ? (nx ? 'Play ' + BP.MAPS[nx].name : 'Play again') : 'Try again';
     }
     if (m !== 'play') { sel = null; live.textContent = pnTitle.textContent + '. ' + pnText.textContent; }
     refresh();
     if (m === 'pick') { var f = mapsEl.querySelector('.mapb:not([disabled])'); if (f && !opts.noFocus) f.focus({ preventScroll: true }); }
+    else if (m === 'tree' || m === 'kit') { var t = mapsEl.querySelector('button:not([disabled])'); if (t && !opts.noFocus) t.focus({ preventScroll: true }); }
     else if (m !== 'play' && !opts.noFocus) goBtn.focus({ preventScroll: true });
   }
+  // The next stage of the same world, or 0.
+  function nextStage(m) { var w = BP.worldOf(m), i = w.stages.indexOf(m); return w.stages[i + 1] || 0; }
   function hasRun() { return !!(s && !s.over && save.run); }
-  // Leaving a run that was under way: its best still counts, and Stats gets a loss.
+  // Leaving a run that was under way: its best still counts, Stats gets a loss, and its Crumbs are paid.
   function abandon() {
-    if (s && !s.over && s.wave > 0) { BP.noteBest(save, s); record(false); }
+    if (s && !s.over && s.wave > 0) { BP.noteBest(save, s); record(false); BP.payCrumbs(save, s); }
     save.run = null; write();
   }
-  function begin(m) {
+  function begin(m, kit) {
     if (!BP.unlocked(save, m)) return;
+    var own = BP.owned(save);
+    if (!kit && own.length > BP.KIT) {
+      kitFor = m; kitPick = BP.kitOf(own, save.kit); setMode('kit'); return;
+    }
     abandon();
-    s = BP.newGame(m); sel = null; cursor = null; acc = 0;
+    var k = BP.kitOf(own, kit || save.kit);
+    if (kit) save.kit = k.slice();
+    s = BP.newGame(m, { tree: save.tree, kit: k }); sel = null; cursor = null; acc = 0; chipTip = '';
     saveRun();
     setMode('play');
     toast(BP.MAPS[m].name + '. Tap a square by the path to build.');
   }
   function start() {
     if (mode !== 'play' || !BP.startWave(s)) return;
-    sel = sel && sel.tower ? sel : null;
+    sel = sel && sel.tower ? sel : null; chipTip = '';
     var boss = BP.bossOf(s.map, s.wave);
     tell('Wave ' + s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
     if (boss) toast(BP.BUGS[boss].name + ' is coming!');
@@ -895,22 +1004,82 @@
   function resume() { if (mode === 'paused') { last = 0; setMode('play'); } }
   function waveDone(w) {
     if (s.won) {
-      var had = BP.unlocked(save, s.map + 1);
+      var nx = nextStage(s.map), had = nx && BP.unlocked(save, nx);
       BP.noteBest(save, s); record(true);
+      var cr = BP.payCrumbs(save, s);
       save.run = null; write();
-      setMode('over', { opened: !had && BP.unlocked(save, s.map + 1) });
+      setMode('over', { opened: nx && !had && BP.unlocked(save, nx), crumbs: cr });
       if (window.FX) FX.confetti(70);
     } else if (s.over) {
       BP.noteBest(save, s); record(false);
+      var cl = BP.payCrumbs(save, s);
       save.run = null; write();
-      setMode('over');
+      setMode('over', { crumbs: cl });
     } else {
       saveRun();
-      toast('Wave ' + w + ' held: +' + BP.waveBonus(w) + ' gold');
+      toast('Wave ' + w + ' held: +' + BP.waveGold(s, w) + ' gold');
       if (window.FX) FX.confetti(24);   // a short shower; js/fx.js has its own off switch and reduced motion
       tell('Wave ' + w + ' held. ' + s.lives + ' lives, ' + s.gold + ' gold.');
       refresh();
     }
+  }
+
+  // ---- the next wave, as chips beside Start (before each wave): bug count, flyers, hidden, shells,
+  // healers, fast, the boss. A tap shows a one-line tip in the sheet. Every tip is read from the rules in
+  // bugpath.js: only towers with air (Pin, Lamp) hit flyers and Glue's pick skips them; a hidden bug is hit
+  // only by a tower that sees (Lamp, Sharp Eye Pin) or inside a Lamp's range; a Pin hit on a shell does 0;
+  // healers mend bugs within 1.2 squares; bosses feel half the glue.
+  var chipTip = '', chipKey = '';
+  var ICONS = {
+    count: '<path d="M5 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" fill="currentColor"/>',
+    fly: '<path d="M12 12c-3-5-8-6-9-3s4 5 9 3zm0 0c3-5 8-6 9-3s-4 5-9 3zM12 9v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    hide: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
+    shell: '<ellipse cx="12" cy="12" rx="8" ry="6" fill="currentColor"/><path d="M5 12h14" stroke="#fff" stroke-width="1.5"/>',
+    heal: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+    fast: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    boss: '<path d="M3 18h18l-2-10-5 4-2-7-2 7-5-4z" fill="currentColor"/>'
+  };
+  function plural(k, n) { var nm = BP.BUGS[k].name; return n === 1 ? nm : nm.slice(-1) === 's' ? nm : nm + 's'; }
+  function listOf(ks) { var a = ks.map(function (k) { return plural(k, 2); }); return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function bossTrick(k) {
+    var B = BP.BUGS[k], t = [], d = {};
+    if (B.shell) t.push('a shell, so Pins do nothing to it');
+    if (B.fly) t.push('it flies, so only Pins and Lamps hit it');
+    if (B.heal) t.push('it heals bugs near it, ' + B.heal + ' a second');
+    (B.split || []).forEach(function (x) { d[x] = (d[x] || 0) + 1; });
+    var drops = Object.keys(d).map(function (x) { return d[x] + ' ' + plural(x, d[x]); });
+    if (drops.length) t.push('it drops ' + drops.join(' and ') + ' when it dies');
+    if (!(s && s.mods && s.mods.glueBoss)) t.push('it feels half the glue');
+    return B.name + ': ' + t.join('; ') + '. It bites ' + B.bite + ' lives if it gets in.';
+  }
+  // The chips for wave w of a map, from its wave list (the bugs that come, not what they split into).
+  function waveChips(map, w) {
+    var gs = BP.MAPS[map].waves[w - 1] || [], n = 0, kinds = [];
+    gs.forEach(function (g) { n += g[1]; if (kinds.indexOf(g[0]) < 0) kinds.push(g[0]); });
+    var plain = kinds.filter(function (k) { return !BP.BUGS[k].boss; });
+    var of = function (f) { return plain.filter(function (k) { return f(BP.BUGS[k]); }); };
+    var split = of(function (B) { return B.split; }), out = [], M = (s && s.mods) || {};
+    out.push({ id: 'count', n: n, tip: n + ' bugs come.' + (split.length ? ' ' + listOf(split) + ' split into more when they die.' : '') });
+    var fl = of(function (B) { return B.fly; }); if (fl.length) out.push({ id: 'fly', tip: listOf(fl) + ' fly: only Pins and Lamps hit them, and Glue can\u2019t hold them.' + (M.inkAir ? ' Your tree: every ' + M.inkAir + 'th blot hits them too.' : '') });
+    var hd = of(function (B) { return B.hide; }); if (hd.length) out.push({ id: 'hide', tip: listOf(hd) + ' hide: a tower hits them only inside a Lamp\u2019s light. Lamps and Sharp Eye Pins see them anywhere in range.' + (M.pinSee ? ' Your tree: Quick Pins see them too.' : '') });
+    var sh = of(function (B) { return B.shell; }); if (sh.length) out.push({ id: 'shell', tip: listOf(sh) + ' have shells: Pins do nothing to them. Ink, Lamps and Stamps hurt them.' + (M.pinShell ? ' Your tree: Sharp Eye Pins hit them for 1.' : '') });
+    var he = of(function (B) { return B.heal; }); if (he.length) out.push({ id: 'heal', tip: listOf(he) + ' heal bugs within 1.2 squares, ' + BP.BUGS[he[0]].heal + ' health a second. Hit them first.' });
+    var fa = of(function (B) { return B.sp >= 1.5; }); if (fa.length) out.push({ id: 'fast', tip: listOf(fa) + ' are fast: ' + BP.BUGS[fa[0]].sp + 'x an Ant\u2019s speed.' });
+    kinds.filter(function (k) { return BP.BUGS[k].boss; }).forEach(function (k) { out.push({ id: 'boss', k: k, tip: 'Boss: ' + bossTrick(k) }); });
+    return out;
+  }
+  function chips() {
+    var el = $('wchips'), on = mode === 'play' && s && !s.running && !s.over && s.wave < s.waves;
+    var key = on ? s.map + ':' + (s.wave + 1) : '';
+    if (key === chipKey) return;
+    chipKey = key;
+    if (!on) { el.innerHTML = ''; el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = waveChips(s.map, s.wave + 1).map(function (c) {
+      return '<button class="btn wc wc-' + c.id + '" type="button" data-id="' + c.id + '"' + (c.k ? ' data-k="' + c.k + '"' : '') + ' aria-label="' + c.tip + '" title="' + c.tip + '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[c.id] + '</svg>' + (c.n ? '<span>' + c.n + '</span>' : '') + '</button>';
+    }).join('');
+    el.querySelectorAll('.wc').forEach(function (b) { b.onclick = function () { sel = null; chipTip = b.getAttribute('aria-label'); tell(chipTip); refresh(); }; });
   }
 
   function frame(now) {
@@ -927,8 +1096,8 @@
     if (wasRun && !s.running) { waveDone(w); return; }
     if (s.gold !== shownGold) {         // gold came in: only the numbers and the buy buttons change
       shownGold = s.gold; hud();
-      sheetEl.querySelectorAll('.pick').forEach(function (b) { b.disabled = s.gold < BP.TOWERS[b.dataset.k].cost; });
-      var up = $('up'); if (up && sel && sel.tower) up.disabled = s.gold < (BP.upCost(sel.tower) || Infinity);
+      sheetEl.querySelectorAll('.pick').forEach(function (b) { b.disabled = s.gold < BP.costOf(s, b.dataset.k); });
+      var up = $('up'); if (up && sel && sel.tower) { var uc = BP.upCost(sel.tower, s); up.disabled = uc == null || s.gold < uc; }
     } else if (s.running) hud();
     draw();
   }
@@ -936,6 +1105,7 @@
   // ---- input
   function pick(c, r) {
     if (mode !== 'play' || c < 0 || r < 0 || c >= BP.COLS || r >= BP.ROWS) return;
+    chipTip = '';
     var t = BP.towerAt(s, c, r);
     if (t) sel = sel && sel.tower === t ? null : { tower: t, r: r };
     else if (s.pathTiles[c + ',' + r]) sel = sel && sel.path ? null : { path: 1, r: r };
@@ -973,10 +1143,11 @@
   speedBtn.addEventListener('click', toggleSpeed);
   pauseBtn.addEventListener('click', function () { if (mode === 'play') pause(); else resume(); });
   goBtn.addEventListener('click', function () {
+    if (mode === 'kit') { if (kitPick.length) begin(kitFor, kitPick.slice()); return; }
     if (mode === 'paused' || (mode === 'pick' && hasRun())) { last = 0; setMode('play'); }
-    else if (mode === 'over') begin(s.won && BP.MAPS[s.map + 1] ? s.map + 1 : s.map);
+    else if (mode === 'over') begin(s.won && nextStage(s.map) ? nextStage(s.map) : s.map);
   });
-  // Maps shows the list; the run you were in stays until you pick a map.
+  // Worlds shows the list; the run you were in stays until you pick a stage.
   againBtn.addEventListener('click', function () { setMode('pick'); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pause(); });
   window.addEventListener('pagehide', pause);
@@ -986,6 +1157,7 @@
   // ---- start
   readColors();
   save = readSaved();
+  if (migrated) write();
   if (save.run) { s = BP.restore(save.run); setMode('paused', { noFocus: true }); }
   else { s = BP.newGame(1); setMode('pick', { noFocus: true }); }
   fit();
@@ -993,7 +1165,7 @@
   // For tests: the state, the save and a few actions.
   window.BugPath.ui = {
     get s() { return s; }, get mode() { return mode; }, get sel() { return sel; }, get speed() { return speed; }, get tile() { return tile; },
-    get save() { return save; }, begin: begin, pick: pick, start: start, draw: draw,
+    get save() { return save; }, begin: begin, pick: pick, start: start, draw: draw, setMode: setMode, waveChips: waveChips,
     get fx() { return { live: ufx.length, coins: coins, shakes: shakes, bgDraws: bgDraws, shake: [shk.x, shk.y] }; },
     tick: function (dt) { fxTick(dt); draw(); },
     step: function (n) { for (var i = 0; i < n && s && mode === 'play'; i++) { var was = s.running, w = s.wave; BP.step(s, DT); harvest(); fxTick(DT); if (was && !s.running) { waveDone(w); break; } } refresh(); }

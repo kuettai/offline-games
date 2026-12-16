@@ -228,7 +228,7 @@
       } },
     { id: 'bugpath', name: 'Bug Path', sub: 'Build towers, stop the bugs.', group: 'adventure',
       open: function (get) {
-        var s = get('og.bugpath.v1'), r = s && s.run, names = { 1: 'Switchback', 2: 'Spiral', 3: 'Two Gates' };
+        var s = get('og.bugpath.v2') || get('og.bugpath.v1'), r = s && s.run, names = { 1: 'Switchback', 2: 'Spiral', 3: 'Two Gates', 4: 'Margin', 5: 'Staple Run' };
         return r && names[r.map] && (r.wave > 0 || (r.towers && r.towers.length)) ? { code: names[r.map], time: 'Wave ' + (r.wave + 1) } : null;
       } }
   ];
