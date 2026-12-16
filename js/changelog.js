@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.101.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.102.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.102.0', date: '2026-12-16', items: [
+      'Bug Path: a Library. Tap it on the world screen, in the pause menu, or on a tower. It has a card for every tower and bug, with a short moving picture.',
+      'A tower card shows its cost, hit, range and speed, what it is good and bad against, and its upgrades. A bug card shows its health, speed, bite and gold, what it does, and which towers beat it.',
+      'Towers and bugs from a world you have not opened show as \u201c?\u201d until you open it.',
+      'The world screen: Tower tree and Library sit at the top, and each world card has its own colour.'
+    ] },
     { version: 'v1.101.0', date: '2026-12-16', items: [
       'Bug Path: every tower\u2019s last upgrade is now a pick, A or B, like Moth Light or Bright Arc for a Lamp. You keep it: sell the tower to choose again.',
       'New Pin picks: Big Needle hits 10 every 1.5 s, and 1.5 times that on flyers. Triple Shot shoots 3 bugs at once for 2 each. Your old Sharp Eye Pins are Big Needles now.',

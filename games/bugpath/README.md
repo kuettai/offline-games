@@ -47,6 +47,17 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## Library and coloured worlds (v1.102.0)
+
+Design: `offline-apps-design/bug-path-2/forks/README.md` sections 4 and 5 (the world select part), mockups `lib-list`, `lib-pin`, `lib-bug`, `worlds`.
+
+- `bugpath-lib.js`: the Library, a page over the game (`#lib`, a dialog; the game behind is `inert`). Ways in: **Library** at the top of world select, in the pause menu (`#libp`), and on the tower sheet (`#libt`: the run pauses, the card for that tower opens, Back goes straight back to the game). Esc or Back: a card goes back to the list, the list closes.
+- Tabs **Towers N/10** and **Bugs N/22**, grouped by world. A world not open yet (`worldOpen`) shows its towers and bugs as striped `?` tiles ("The Attic · open it to see"); no new save field. A bug's world is the first world whose waves have it, or a bug that drops it.
+- Tower card: world, small / big / road, a looping 2 s mini animation, Cost / Hit / Range / Every (kind-aware: Slow, Push, A second, Catch, Reset), Good vs / Bad vs (from the rules: flyers, shells, hidden, bosses, healers; names only from open worlds), the level 2 line, and the 2 fork cards from `BugPath.FORKS` (v1.101.0; without FORKS the level 3 line shows instead). Bug card: Health / Speed / Bite / Gold, what it does (the next-wave tip text), and "Beat it with" tower chips (fork sides included when FORKS has them), which open that tower.
+- Every number and name is read from `TOWERS`, `FORKS`, `BUGS`, so a tune never leaves old text.
+- Mini animations: the game's own drawing through `window.BugPathArt` (a small hook in `bugpath-ui.js`: `icon`, and `scene`, which swaps the canvas, tile size, state and clock for one call), so bugs walk, wobble in glue, fly, hide, dig and hop as on the board, and the shot, splash, glue, spark, thump, spray, web and pop effects are the game's. One animation at a time (the open card's canvas); none in the list. Reduced motion: one still frame ("still · reduced motion").
+- World select: **Tower tree · N crumbs** (dark) and **Library** side by side above the world cards; each card tinted with its world colour and a 16 px strip (Desk planks, Garden grass, Kitchen tiles, Attic planks). Name / text / muted on each tint 7.0-15.8 : 1 (e2e checks >= 4.5 at 390 and 320).
+
 ## World 4 The Attic (v1.100.0)
 
 Design: `offline-apps-design/bug-path-2/README.md` section 2, the Attic look in `maps/`.

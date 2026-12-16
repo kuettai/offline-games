@@ -697,6 +697,109 @@ async function pickPort() {
       await c8.close();
     }
 
+    // ---- v1.102.0 Library (towers, bugs) + coloured world select with Tower tree and Library on top ----
+    for (const W of [390, 320]) {
+      const { context: cl, page: pl } = await newPage(W);
+      await pl.goto(GAME);
+      await pl.waitForSelector('#board', { state: 'attached' });
+      const top = await pl.evaluate(() => {
+        const r = (q) => document.querySelector(q).getBoundingClientRect(), w = r('.world');
+        return { tree: r('#treeb').bottom <= w.top, lib: r('#libb').bottom <= w.top, row: Math.abs(r('#treeb').top - r('#libb').top) < 2, h: Math.min(r('#treeb').height, r('#libb').height) };
+      });
+      check(top.tree && top.lib && top.row && top.h >= 44, `${W}: Tower tree and Library sit side by side above the world cards`);
+      const con = await pl.evaluate(() => {
+        const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const lum = (c) => { const v = rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+        const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        return [...document.querySelectorAll('.world')].map((w) => {
+          const bg = getComputedStyle(w).backgroundColor, cs = (q) => getComputedStyle(w.querySelector(q)).color;
+          return { cls: w.className, bg, strip: w.querySelector('.wstrip').getBoundingClientRect().height, min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
+        });
+      });
+      check(con.length === 4 && new Set(con.map((c) => c.bg)).size === 4, `${W}: each world card has its own tint (${con.map((c) => c.bg).join(', ')})`);
+      check(con.every((c) => c.min >= 4.5 && c.strip === 16), `${W}: world tints keep text >= 4.5:1 and a 16 px strip (min ${con.map((c) => c.min.toFixed(1)).join(' ')})`);
+      await pl.screenshot({ path: path.join(OUT, `worlds-${W}.png`) });
+      // 1: from world select
+      await pl.click('#libb');
+      const L = await pl.evaluate(() => {
+        const S = BugPath.ui.save, tw = BugPath.ORDER.filter((k) => BugPath.worldOpen(S, BugPath.TOWER_WORLD[k] || 1)).length;
+        const bk = Object.keys(BugPath.BUGS), bo = bk.filter((k) => BugPath.worldOpen(S, BugPathLib.bugWorld[k])).length;
+        const tabs = [...document.querySelectorAll('.ltab')].map((b) => b.textContent);
+        return { open: BugPathLib.isOpen, tabs, want: ['Towers ' + tw + '/' + BugPath.ORDER.length, 'Bugs ' + bo + '/' + bk.length], locks: document.querySelectorAll('#lib .ti.lock').length, closed: BugPath.ORDER.length - tw,
+          tiles: document.querySelectorAll('#lib button.ti').length, groups: [...document.querySelectorAll('#lib .wl')].map((h) => h.textContent), wide: document.getElementById('lib').scrollWidth <= innerWidth,
+          small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length, focus: document.activeElement.id };
+      });
+      check(L.open && L.tabs[0] === L.want[0] && L.tabs[1] === L.want[1], `${W}: Library opens from world select with tab counts (${L.tabs.join(' / ')})`);
+      check(L.locks === L.closed && L.closed > 0 && L.groups.some((g) => /The Attic · open it to see/.test(g)) && L.tiles === 10 - L.closed, `${W}: worlds not open show '?' tiles (${L.locks}), grouped by world`);
+      check(L.wide && L.small === 0 && L.focus === 'lib-back', `${W}: the Library fits the width, every button is 44 px or more, Back has focus`);
+      await pl.screenshot({ path: path.join(OUT, `lib-list-${W}.png`) });
+      await pl.click('#lib button.ti[data-k="pin"]');
+      await pl.waitForTimeout(400);
+      const P = await pl.evaluate(() => {
+        const T = BugPath.TOWERS.pin, st = [...document.querySelectorAll('#lib .lstats div')].map((d) => d.querySelector('b').textContent);
+        return { st, want: [String(T.cost), String(T.dmg), String(T.range), T.rate + ' s'], cvs: document.querySelectorAll('#lib canvas#lib-cv').length, anim: BugPathLib.animating, f: BugPathLib.frames,
+          l2: document.querySelector('#lib .forkh').textContent, w2: 'Level 2: ' + T.ups[0].name + ' (' + T.ups[0].cost + ') · every ' + T.ups[0].rate + ' s', forks: document.querySelectorAll('#lib .lfk').length, hasF: !!BugPath.FORKS,
+          fk: [...document.querySelectorAll('#lib .lfk .t')].map((e) => e.textContent), ft: [...document.querySelectorAll('#lib .lfk')].map((e) => e.textContent),
+          fn: BugPath.FORKS ? [BugPath.FORKS.pin.a.dmg, BugPath.FORKS.pin.a.rate, BugPath.FORKS.pin.a.airX, BugPath.FORKS.pin.b.dmg, BugPath.FORKS.pin.a.cost] : [], fw: BugPath.FORKS ? [BugPath.FORKS.pin.a.name, BugPath.FORKS.pin.b.name] : [],
+          gb: document.querySelector('#lib .gb').textContent };
+      });
+      check(P.st.join('|') === P.want.join('|'), `${W}: the Pin card shows cost/hit/range/every from TOWERS (${P.st.join(', ')})`);
+      check(P.cvs === 1 && P.anim && P.f > 5, `${W}: one mini animation runs on the open card (${P.f} frames)`);
+      check(P.l2 === P.w2 && /Bad vs.*Beetles.*shells block it/.test(P.gb), `${W}: the Pin card has its level 2 line and good / bad vs`);
+      check(P.hasF && P.ft[0].includes('Hit ' + P.fn[0] + ' every ' + P.fn[1] + ' s, x' + P.fn[2] + ' on flyers') && P.ft[0].includes('Shells block it') && P.ft[1].includes('hit ' + P.fn[3] + ' each') && P.ft[0].includes(String(P.fn[4])),
+        `${W}: the Pin fork cards show FORKS numbers (${P.ft.join(' / ')})`);
+      check(P.hasF ? P.forks === 2 && P.fk[0].includes(P.fw[0]) && P.fk[1].includes(P.fw[1]) : P.forks === 0, `${W}: the fork cards read FORKS (${P.hasF ? P.fk.join(' / ') : 'no FORKS yet: hidden'})`);
+      await pl.evaluate(() => BugPathLib.paintAt(0.42));
+      await pl.screenshot({ path: path.join(OUT, `lib-pin-${W}.png`) });
+      await pl.click('.ltab[data-tab="bugs"]');
+      check(await pl.evaluate(() => !BugPathLib.animating && !document.getElementById('lib-cv')), `${W}: the animation stops when the card closes`);
+      await pl.click('#lib button.ti[data-k="beetle"]');
+      const B = await pl.evaluate(() => ({ st: [...document.querySelectorAll('#lib .lstats b')].map((b) => b.textContent).join('|'), want: [5, 0.8, 2, 5].join('|'),
+        beat: [...document.querySelectorAll('#lib .lcard button.ti b')].map((b) => b.textContent), what: document.querySelector('#lib .gb').textContent }));
+      check(B.st === B.want && B.beat[0] === 'Stamp' && B.beat.includes('Ink Pot') && /shell/i.test(B.what), `${W}: the Beetle card: health/speed/bite/gold, what it does, beat it with ${B.beat.join(', ')}`);
+      await pl.evaluate(() => BugPathLib.paintAt(0.72));
+      await pl.screenshot({ path: path.join(OUT, `lib-bug-${W}.png`) });
+      await pl.click('#lib .lcard button.ti[data-k="stamp"]');
+      check(await pl.evaluate(() => BugPathLib.view && BugPathLib.view.card === 'tower' && BugPathLib.view.k === 'stamp'), `${W}: a 'Beat it with' chip opens that tower`);
+      await pl.keyboard.press('Escape');
+      check(await pl.evaluate(() => BugPathLib.isOpen && BugPathLib.view.list === 'towers'), `${W}: Esc on a card goes back to the list`);
+      await pl.keyboard.press('Escape');
+      check(await pl.evaluate(() => !BugPathLib.isOpen && BugPath.ui.mode === 'pick' && document.activeElement.id === 'libb'), `${W}: Esc again closes it, focus back on Library`);
+      // 2: the pause menu
+      await pl.click('.mapb[data-map="1"]');
+      await pl.click('#pause');
+      check(await pl.isVisible('#libp'), `${W}: the pause menu has a Library button`);
+      await pl.click('#libp');
+      check(await pl.evaluate(() => BugPathLib.isOpen && BugPath.ui.mode === 'paused'), `${W}: Library opens from the pause menu, the run stays paused`);
+      await pl.click('#lib-back');
+      check(await pl.evaluate(() => !BugPathLib.isOpen && BugPath.ui.mode === 'paused'), `${W}: Back closes it to the pause menu`);
+      await pl.click('#go');
+      // 3: the tower sheet
+      await tap(pl, 2, 2); await pl.click('.pick[data-k="pin"]');   // the new tower stays picked: its sheet shows
+      check(await pl.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.upgrade(s, s.towers[0]); BugPath.ui.pick(s.towers[0].c, s.towers[0].r); BugPath.ui.pick(s.towers[0].c, s.towers[0].r);
+        return !!document.querySelector('#sheet .tinfo.fork #libt') && !!document.getElementById('fork-a'); }), `${W}: the fork pick sheet has the Library button too`);
+      await pl.click('#libt');
+      check(await pl.evaluate(() => BugPathLib.isOpen && BugPath.ui.mode === 'paused' && BugPathLib.view.card === 'tower' && BugPathLib.view.k === 'pin'), `${W}: the tower sheet's Library button pauses and opens that tower's card`);
+      await pl.click('#lib-back');
+      check(await pl.evaluate(() => !BugPathLib.isOpen && document.activeElement.id === 'go'), `${W}: Back from the sheet's card goes straight back to the game (Resume focused)`);
+      await cl.close();
+    }
+    {
+      const { context: cr, page: pr } = await newPage(390, { reducedMotion: 'reduce' });
+      await pr.addInitScript(() => { const b = {}; for (let m = 1; m <= 20; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
+      await pr.goto(GAME);
+      await pr.waitForSelector('#board', { state: 'attached' });
+      await pr.click('#libb');
+      const all = await pr.evaluate(() => ({ locks: document.querySelectorAll('#lib .ti.lock').length, tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent) }));
+      check(all.locks === 0 && all.tabs[0] === 'Towers 10/10' && all.tabs[1] === 'Bugs 22/22', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
+      await pr.click('#lib button.ti[data-k="mirror"]');
+      await pr.waitForTimeout(400);
+      const rm = await pr.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames, loop: document.querySelector('#lib .loop').textContent }));
+      check(!rm.anim && rm.f === 1 && /still/.test(rm.loop), `reduced motion: the card shows one still frame (${rm.f} frame, '${rm.loop}')`);
+      await pr.screenshot({ path: path.join(OUT, 'lib-reduced-390.png') });
+      await cr.close();
+    }
+
     // ---- reduced motion ----
     {
       const { context: c2, page: q } = await newPage(390, { reducedMotion: 'reduce' });

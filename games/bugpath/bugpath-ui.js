@@ -1070,6 +1070,19 @@
     drawUfx();
   }
 
+  // ---- v1.102.0 Library hook (bugpath-lib.js): the game's own drawing on another canvas. scene() swaps
+  // ctx, tile, the state (st: { paths, towers }) and the clock for the call only, then puts them back.
+  window.BugPathArt = {
+    tips: TIPS, still: STILL, reduced: reduced, colors: function () { return C; },
+    forkSay: function (k, side) { return forkSay({ k: k, mods: {} }, side); },   // the tower sheet's own fork words (no tree)
+    icon: function (g, k, x, y, z, lvl) { drawTower(g, k, x, y, z, lvl); },
+    scene: function (g, z, clock, st, fn) {
+      var c0 = ctx, t0 = tile, s0 = s, T0 = T; ctx = g; tile = z; s = st; T = clock;
+      try { fn({ bug: function (b) { drawBug(b, { burn: 1 }); }, fx: function (type, f, p) { ctx.save(); DRAW[type](f, p); ctx.restore(); } }); }
+      finally { ctx = c0; tile = t0; s = s0; T = T0; }
+    }
+  };
+
   // ---- the sheet under the board: what you tapped
   function statLine(st) {
     var a = ['Range ' + st.range];
@@ -1150,7 +1163,7 @@
     }
     var t = sel.tower, T = BP.TOWERS[t.k], sv = BP.sellValue(t);
     if (t.lvl === 1) {   // the last upgrade: pick a side, A or B (kept: selling is the undo)
-      sheetEl.innerHTML = '<div class="tinfo fork"><h3>' + T.name + ' · ' + T.ups[0].name + ' <small>level 2 of 3</small></h3>' +
+      sheetEl.innerHTML = '<div class="tinfo fork"><h3>' + T.name + ' · ' + T.ups[0].name + ' <small>level 2 of 3</small>' + LIB_BTN(t.k) + '</h3>' +
         '<p class="fh">Final upgrade: pick one</p>' + ['a', 'b'].map(function (sd) {
           var F = BP.FORKS[t.k][sd], c = BP.upCost(t, s, sd), txt = forkSay(t, sd);
           return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-side="' + sd + '"' + (s.gold < c ? ' disabled' : '') +
@@ -1163,18 +1176,23 @@
         b.onclick = function () { var sd = b.dataset.side; if (BP.upgrade(s, t, sd)) { tell(BP.FORKS[t.k][sd].name + '. You keep it; sell the tower to choose again.'); saveRun(); refresh(); } };
       });
       $('sell').onclick = function () { var v = BP.sell(s, t); sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
+      libHook(t.k);
       if (!compact && sheetEl.scrollIntoView) sheetEl.scrollIntoView({ block: 'nearest' });   // the 2 cards: keep them on screen
       return;
     }
     var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, s), F = t.lvl === 2 && BP.FORKS[t.k] ? BP.FORKS[t.k][t.fork] : null;
-    sheetEl.innerHTML = '<div class="tinfo"><h3><span>' + T.name + (F ? ' · <i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + '</span> <small>level ' + (t.lvl + 1) + ' of 3</small></h3>' +
+    sheetEl.innerHTML = '<div class="tinfo"><h3><span>' + T.name + (F ? ' · <i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + '</span> <small>level ' + (t.lvl + 1) + ' of 3</small>' + LIB_BTN(t.k) + '</h3>' +
       '<p class="stat">' + statLine(BP.runStats(s, t)) + '</p>' +
       (up ? '<button class="btn primary" id="up" type="button"' + (s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
           : '<button class="btn" type="button" disabled>Fully upgraded<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') +
       '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button></div>';
     if ($('up')) $('up').onclick = function () { if (BP.upgrade(s, t)) { tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
     $('sell').onclick = function () { var v = BP.sell(s, t); sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
+    libHook(t.k);
   }
+  // v1.102.0: the Library button on the tower sheet opens that tower's card (the run pauses first).
+  function LIB_BTN(k) { return window.BugPathLib ? '<button class="btn libt" id="libt" type="button" aria-label="' + BP.TOWERS[k].name + ' in the Library">Library</button>' : ''; }
+  function libHook(k) { if ($('libt')) $('libt').onclick = function () { pause(); BugPathLib.open({ tower: k }); }; }
   function buy(k) {
     if (!sel || !sel.tile || mode !== 'play') return;
     var t = BP.build(s, k, sel.c, sel.r, sel.q);
@@ -1234,7 +1252,8 @@
   }
   function worldList() {
     mapsEl.className = 'maps worlds';
-    mapsEl.innerHTML = BP.WORLDS.map(function (w) {
+    mapsEl.innerHTML = '<div class="wtop2"><button class="btn primary treeb" id="treeb" type="button">Tower tree<small>' + save.crumbs + ' crumbs</small></button>' +
+      '<button class="btn libb" id="libb" type="button">Library<small>towers, bugs</small></button></div>' + BP.WORLDS.map(function (w) {
       var open = BP.worldOpen(save, w.id), have = BP.worldStars(save, w);
       var right = open ? '<span class="wst">' + STAR + ' ' + have + '/' + w.stages.length * 3 + '</span>'
         : '<span class="wst off">' + (w.stages.length ? 'Locked' : 'Coming soon') + '<small>' + BP.STARS_TO_OPEN + ' stars to open</small></span>';
@@ -1244,12 +1263,13 @@
           ' title="' + M.name + '" aria-label="Stage ' + (i + 1) + ', ' + M.name + '. ' + stageNote(m) + '"><span class="n">' + (ok ? i + 1 : LOCK_ICON) + '</span>' +
           starRow(BP.starsOf(b)) + '<small class="sr-only">' + (b && b.won ? 'Won' : '') + '</small></button>';
       }).join('') + '</div><p class="snames">' + w.stages.map(function (m, i) { return (i + 1) + ' ' + BP.MAPS[m].name; }).join(' · ') + '</p>' : '';
-      return '<section class="world' + (open ? '' : ' locked') + '" aria-label="World ' + w.id + ', ' + w.name + (open ? ', ' + have + ' stars' : ', locked: ' + BP.STARS_TO_OPEN + ' stars to open') + '">' +
-        '<div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + w.name + '</b><small>' + w.about + '</small></div>' + right + '</div>' +
+      return '<section class="world wc-' + w.id + (open ? '' : ' locked') + '" aria-label="World ' + w.id + ', ' + w.name + (open ? ', ' + have + ' stars' : ', locked: ' + BP.STARS_TO_OPEN + ' stars to open') + '">' +
+        '<div class="wstrip" aria-hidden="true"></div><div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + w.name + '</b><small>' + w.about + '</small></div>' + right + '</div>' +
         chips + '<div class="tags">' + w.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></section>';
-    }).join('') + '<button class="btn primary treeb" id="treeb" type="button">Tower tree · ' + save.crumbs + ' crumbs</button>';
+    }).join('');
     mapsEl.querySelectorAll('.mapb').forEach(function (b) { b.onclick = function () { begin(+b.dataset.map); }; });
     $('treeb').onclick = function () { setMode('tree'); };
+    $('libb').onclick = function () { if (window.BugPathLib) BugPathLib.open({}); };
   }
 
   // ---- the tower tree: a tab a branch, rows of pick-pairs. Tap a side of an open row to buy it with that
@@ -1331,6 +1351,7 @@
     panel.hidden = m === 'play';
     panel.classList.toggle('long', menu);
     goBtn.hidden = !(paused || m === 'kit'); againBtn.hidden = !(paused || m === 'over' || m === 'tree' || m === 'kit');
+    $('libp').hidden = !paused;   // v1.102.0: the Library from the pause menu
     goBtn.disabled = false;
     mapsEl.innerHTML = ''; mapsEl.className = 'maps';
     if (m === 'pick') {
@@ -1589,6 +1610,7 @@
   });
   // Worlds shows the list; the run you were in stays until you pick a stage.
   againBtn.addEventListener('click', function () { setMode('pick'); });
+  $('libp').addEventListener('click', function () { if (window.BugPathLib) BugPathLib.open({}); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pause(); });
   window.addEventListener('pagehide', pause);
   document.addEventListener('og:exit', pause);

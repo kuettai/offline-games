@@ -1,0 +1,420 @@
+// Bug Path Library (v1.102.0; design offline-apps-design/bug-path-2/forks section 4): Towers / Bugs tabs
+// grouped by world, a card a tower or bug with a looping 2 s mini animation drawn by the game's own
+// drawing (window.BugPathArt from bugpath-ui.js), numbers read from TOWERS, FORKS and BUGS so a tune
+// never leaves old text. A world not open yet shows '?' tiles (BugPath.worldOpen, no new save field).
+// One animation at a time (the open card); reduced motion draws one still frame. Ways in: world select,
+// the pause menu, the tower sheet (that tower's card).
+(function () {
+  'use strict';
+  var BP = window.BugPath, ART = window.BugPathArt;
+  if (!BP || !ART) return;
+  var LOOP = 2, H = 120;
+  var el = null, body = null, tabsEl = null, tab = 'towers', view = null, direct = false, back0 = null;
+  var raf = 0, frames = 0, cv = null, g = null, cw = 0, dpr = 1, anim = null, t0 = 0;
+
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function save() { return (BP.ui && BP.ui.save) || BP.blankSave(); }
+  function forks() { return BP.FORKS || null; }   // v1.101.0 adds FORKS; without it the fork cards stay hidden
+  function plural(n) { return /s$|fish$/.test(n) ? n : n + 's'; }
+
+  // ---- which world each bug comes from: the first world whose waves have it (or a bug that drops it)
+  var BUG_WORLD = (function () {
+    var w = {};
+    function mark(k, id) { if (!BP.BUGS[k] || w[k]) return; w[k] = id; (BP.BUGS[k].split || []).forEach(function (x) { mark(x, id); }); }
+    BP.WORLDS.forEach(function (W) { W.stages.forEach(function (m) { (BP.MAPS[m].waves || []).forEach(function (wave) { wave.forEach(function (gr) { mark(gr[0], W.id); }); }); }); });
+    Object.keys(BP.BUGS).forEach(function (k) { if (!w[k]) w[k] = 1; });
+    return w;
+  })();
+  function towerWorld(k) { return BP.TOWER_WORLD[k] || 1; }
+  function open(wid) { return BP.worldOpen(save(), wid); }
+  function towerKeys() { return BP.ORDER.slice(); }
+  function bugKeys() { return Object.keys(BP.BUGS); }
+  function openBugs(pred) { return bugKeys().filter(function (k) { return open(BUG_WORLD[k]) && pred(BP.BUGS[k], k); }); }
+
+  // ---- words read from the tables
+  var ROLE = { point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
+    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road' };
+  function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
+  function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
+  function bTag(B) {
+    return B.boss ? 'boss' : B.shell ? 'shell' : B.fly ? 'flies' : B.hide ? 'hides' : B.heal ? 'heals' : B.web ? 'webs' : B.dig ? 'digs' :
+      B.hop ? 'jumps' : B.leaf ? 'leaf' : B.halfGlue ? 'fast, slippery' : B.sp >= 1.5 ? 'fast' : B.split ? 'splits' : 'walks';
+  }
+  // One upgrade's changes in words (an upgrade or a fork side; a side's own `text` wins).
+  function changes(u) {
+    if (u.text) return u.text;
+    var a = [];
+    if (u.shots) a.push(u.shots + ' bugs at once');
+    if (u.dmg != null) a.push('hit ' + u.dmg + (u.shots ? ' each' : ''));
+    if (u.rate != null) a.push((u.kind === 'trap' ? 'resets in ' : 'every ') + u.rate + ' s');
+    if (u.range != null) a.push('range ' + u.range);
+    if (u.splash != null) a.push('splash ' + u.splash);
+    if (u.chain != null) a.push('jumps to ' + u.chain);
+    if (u.slow != null) a.push('slows ' + Math.round(u.slow * 100) + '%');
+    if (u.multi != null) a.push(u.multi + ' bugs');
+    if (u.acid) a.push('stuck bugs take ' + u.acid + ' a second');
+    if (u.freeze) a.push('stops the bug ' + u.freeze + ' s');
+    if (u.slowT != null) a.push('sticks ' + u.slowT + ' s');
+    if (u.push != null) a.push('push ' + u.push);
+    if (u.flood) a.push('soaks: ' + Math.round(u.flood * 100) + '% slower');
+    if (u.cloud != null) a.push('cloud ' + u.cloud + ' wide');
+    if (u.dps != null) a.push(u.dps + ' a second');
+    if (u.pool) a.push('a pool ' + (u.poolT || 3) + ' s, ' + Math.round(u.pool * 100) + '% slower');
+    if (u.lure) a.push('flyers in its light ' + Math.round(u.lure * 100) + '% slower');
+    if (u.reach != null) a.push('catches sparks within ' + u.reach);
+    if (u.bonus) a.push('a bounce jumps ' + u.bonus + ' more');
+    if (u.focus) a.push('a bounce hits 1 bug for ' + u.focus + 'x');
+    if (u.airX) a.push('x' + u.airX + ' on flyers');
+    if (u.bossX) a.push('+' + Math.round(u.bossX * 100) + '% on bosses');
+    if (u.hold) a.push('holds the bug ' + u.hold + ' s');
+    if (u.see) a.push('sees hidden');
+    if (u.pierce) a.push('through shells');
+    var s = a.join(', ');
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
+  }
+  function stats4(k) {
+    var T = BP.TOWERS[k], ev = ['Every', T.rate + ' s'];
+    var mid = T.kind === 'glue' ? ['Slow', Math.round(T.slow * 100) + '%'] : T.kind === 'push' ? ['Push', T.push] :
+      T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
+    if (T.kind === 'mirror') ev = ['Own shot', 'none'];
+    if (T.kind === 'trap') ev = ['Reset', T.rate + ' s'];
+    return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : ['Range', T.range], ev];
+  }
+  function names(ks) { return ks.slice(0, 3).map(function (k) { return plural(BP.BUGS[k].name); }).join(', '); }
+  function reason(pred, why) { var ks = openBugs(pred); return ks.length ? names(ks) + ' (' + why + ')' : ''; }
+  function goodBad(k) {
+    var T = BP.TOWERS[k], good = [], bad = [], nb = function (B) { return !B.boss; };
+    if (T.kind === 'mirror') return [['Lamp sparks: each bounce is a fresh chain'], ['Nothing on its own: it needs a Lamp near']];
+    if (T.kind === 'point') good.push(reason(function (B) { return nb(B) && B.hp <= 3 && !B.shell && !B.hide; }, T.air ? 'hits flyers' : 'quick shots'));
+    if (T.splash || T.chain) good.push(reason(function (B, x) { return nb(B) && (B.split || x === 'ant' || x === 'mite'); }, T.chain ? 'jumps bug to bug' : 'hits a group'));
+    if (T.kind === 'spark') good.push(reason(function (B) { return nb(B) && (B.hide || B.fly); }, 'sees hidden, hits flyers'));
+    if (T.kind === 'blast' || T.kind === 'crush') good.push(reason(function (B) { return B.shell; }, 'cracks shells'));
+    if (T.kind === 'crush') good.push(reason(function (B) { return B.boss; }, 'one big hit'));
+    if (T.kind === 'glue') good.push(reason(function (B) { return nb(B) && B.sp >= 1.2; }, 'slows them'));
+    if (T.kind === 'push') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp <= 0.8; }, 'pushes slow walkers back'));
+    if (T.kind === 'cloud') good.push(reason(function (B) { return B.heal; }, 'no healing in the cloud'));
+    if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + T.dmg));
+    if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
+    if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
+    if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
+    if (T.kind === 'spark') bad.push(reason(function (B) { return nb(B) && B.hp >= 20; }, 'small hits'));
+    if (T.kind === 'crush') bad.push(reason(function (B) { return nb(B) && B.sp >= 1.5; }, 'slow to hit again'));
+    return [good.filter(Boolean).slice(0, 2), bad.filter(Boolean).slice(0, 2)];
+  }
+  function ability(k) {
+    var B = BP.BUGS[k];
+    if (ART.tips[k]) return ART.tips[k];
+    if (B.split) return 'Splits into ' + B.split.length + ' ' + plural(BP.BUGS[B.split[0]].name) + '.';
+    return 'No tricks: they come in long lines.';
+  }
+  // 'Beat it with': towers (and fork sides) from the rules, only those you own, 4 at most.
+  function beat(k) {
+    var B = BP.BUGS[k], out = [], F = forks();
+    function add(x) { if (out.indexOf(x) < 0) out.push(x); }
+    function side(test) { if (F) Object.keys(F).forEach(function (t) { ['a', 'b'].forEach(function (sd) { if (F[t][sd] && test(F[t][sd])) add(t + ':' + sd); }); }); }
+    if (B.shell) { add('stamp'); add('ink'); side(function (u) { return u.pierce; }); }
+    if (B.fly) { add('lamp'); add('pin'); side(function (u) { return u.lure || u.airX; }); }
+    if (B.hide) { add('lamp'); }
+    if (B.heal) { add('pepper'); add('stamp'); }
+    if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
+    if (B.dig) { add('ink'); add('lamp'); }
+    if (B.web) { add('lamp'); add('ink'); }
+    if (B.leaf || B.hop) { add('pin'); add('tack'); add('lamp'); }
+    if (B.halfGlue) { add('pin'); add('tack'); add('lamp'); }
+    else if (B.sp >= 1.5) { add('glue'); add('pin'); }
+    if (B.split && !B.boss) { add('ink'); add('lamp'); side(function (u) { return u.shots; }); }
+    add('pin'); add('ink');
+    return out.filter(function (x) { return open(towerWorld(x.split(':')[0])); }).slice(0, 4);
+  }
+
+  // ---- the page
+  function build() {
+    el = document.createElement('div');
+    el.id = 'lib'; el.className = 'bp-lib'; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'lib-h');
+    el.innerHTML = '<div class="lib-in"><div class="lib-bar"><button class="btn" id="lib-back" type="button">Back</button><h2 id="lib-h">Library</h2><span></span></div>' +
+      '<div class="lib-tabs" role="group" aria-label="Library tabs"></div><div class="lib-body" id="lib-body"></div></div>';
+    document.body.appendChild(el);
+    body = el.querySelector('.lib-body'); tabsEl = el.querySelector('.lib-tabs');
+    el.querySelector('#lib-back').onclick = goBack;
+  }
+  function tabs() {
+    var tk = towerKeys(), bk = bugKeys();
+    var nt = tk.filter(function (k) { return open(towerWorld(k)); }).length, nb = bk.filter(function (k) { return open(BUG_WORLD[k]); }).length;
+    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length]].map(function (x) {
+      return '<button class="btn ltab" type="button" data-tab="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '" aria-label="' + x[1] + ', ' + x[2] + ' of ' + x[3] + ' seen">' + x[1] + ' ' + x[2] + '/' + x[3] + '</button>';
+    }).join('');
+    tabsEl.querySelectorAll('.ltab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; direct = false; list(); }; });
+  }
+  function iconCanvas(c, kind, k) {
+    var gg = c.getContext('2d'); gg.setTransform(2, 0, 0, 2, 0, 0); gg.clearRect(0, 0, 30, 30);
+    if (kind === 'tower') { ART.icon(gg, k, 15, 15, 28, 0); return; }
+    var B = BP.BUGS[k], z = B.boss ? 20 : 34, st = scene(2, 15 / z);
+    if (B.hide) st.towers = [{ k: 'lamp', c: 15 / z - 0.5, r: 15 / z - 0.5, lvl: 0 }];
+    ART.scene(gg, z, 0, st, function (A) { A.bug(bugObj(k, 15 / z, 15 / z)); });
+  }
+  function tile(kind, k) {
+    var nm = kind === 'tower' ? BP.TOWERS[k].name : BP.BUGS[k].name;
+    var sub = kind === 'tower' ? BP.TOWERS[k].cost + ' · ' + role(k) : BP.BUGS[k].hp + ' · ' + bTag(BP.BUGS[k]);
+    return '<button class="btn ti" type="button" data-kind="' + kind + '" data-k="' + k + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="' + kind + ':' + k + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
+  }
+  function lockTile(W) { return '<div class="ti lock" role="img" aria-label="Locked: opens with ' + esc(W.name) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>?</b><small>' + esc(W.name) + '</small></span></div>'; }
+  function list() {
+    stop(); view = { list: tab }; tabs();
+    var keys = tab === 'towers' ? towerKeys() : bugKeys(), wOf = tab === 'towers' ? towerWorld : function (k) { return BUG_WORLD[k]; };
+    body.innerHTML = BP.WORLDS.map(function (W) {
+      var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
+      var on = open(W.id);
+      return '<h3 class="wl">' + esc(W.name) + (on ? '' : ' · open it to see') + '</h3><div class="tl">' +
+        ks.map(function (k) { return on ? tile(tab === 'towers' ? 'tower' : 'bug', k) : lockTile(W); }).join('') + '</div>';
+    }).join('');
+    wire();
+  }
+  function wire() {
+    body.querySelectorAll('canvas[data-icon]').forEach(function (c) { var p = c.dataset.icon.split(':'); iconCanvas(c, p[0], p[1]); });
+    body.querySelectorAll('button.ti').forEach(function (b) {
+      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card('bug', k); };
+    });
+  }
+  function statBoxes(a) { return '<div class="lstats">' + a.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'; }
+  function card(kind, k) {
+    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : 'bugs'; tabs();
+    var h;
+    if (kind === 'tower') {
+      var T = BP.TOWERS[k], gb = goodBad(k), u1 = T.ups[0], u2 = T.ups[1], F = forks(), fk = F && F[k];
+      h = '<h3 class="lh">' + esc(T.name) + ' <small>· ' + esc(BP.WORLDS[towerWorld(k) - 1].name) + ' · ' + tTag(k) + '</small></h3>' + animBox() + statBoxes(stats4(k)) +
+        '<div class="gb"><div class="g"><b>Good vs</b>' + esc(gb[0].join('; ') || '-') + '</div><div class="b"><b>Bad vs</b>' + esc(gb[1].join('; ') || '-') + '</div></div>' +
+        '<p class="forkh">Level 2: ' + esc(u1.name) + ' (' + u1.cost + ') · ' + esc(changes(u1).replace(/\.$/, '').toLowerCase()) + '</p>';
+      if (fk && fk.a && fk.b) {
+        h += '<p class="forkh">Final upgrade, pick one</p><div class="forks">' + ['a', 'b'].map(function (sd) {
+          var u = fk[sd];
+          var say = ART.forkSay ? ART.forkSay(k, sd) : changes(u);
+          return '<div class="lfk" data-side="' + sd + '"><p class="t"><b class="s" aria-label="Side ' + sd.toUpperCase() + '">' + sd.toUpperCase() + '</b> ' + esc(u.name) + '</p><p>' + esc(say) + '</p>' +
+            (u.vs ? '<p class="vs">vs ' + esc(u.vs) + '</p>' : '') + '<p class="c">' + u.cost + '</p></div>';
+        }).join('') + '</div>';
+      } else if (u2) h += '<p class="forkh">Level 3: ' + esc(u2.name) + ' (' + u2.cost + ') · ' + esc(changes(u2).replace(/\.$/, '').toLowerCase()) + '</p>';
+    } else {
+      var B = BP.BUGS[k];
+      h = '<h3 class="lh">' + esc(B.name) + ' <small>· ' + esc(BP.WORLDS[BUG_WORLD[k] - 1].name) + ' · ' + bTag(B) + '</small></h3>' + animBox() +
+        statBoxes([['Health', B.hp], ['Speed', B.sp], ['Bite', B.bite], ['Gold', B.gold]]) +
+        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + '</div></div><p class="forkh">Beat it with</p><div class="tl">' +
+        beat(k).map(function (x) {
+          var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];
+          var nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : role(p[0]);
+          return '<button class="btn ti" type="button" data-kind="tower" data-k="' + x + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="tower:' + p[0] + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
+        }).join('') + '</div>';
+    }
+    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : BP.BUGS[k].name) + '">' + h + '</article>';
+    wire();
+    start(kind, k);
+    var hh = body.querySelector('.lh'); if (hh) { hh.tabIndex = -1; hh.focus({ preventScroll: true }); }
+    el.scrollTop = 0;
+  }
+  function animBox() { return '<div class="lanim"><canvas id="lib-cv" aria-hidden="true"></canvas><span class="loop">' + (ART.reduced() ? 'still · reduced motion' : 'loops · 2 s') + '</span></div>'; }
+
+  // ---- the mini animations: the game's own bug and effect drawing on a strip of road
+  // A straight road at height y (tiles): a bug at x has d = x + 1, so it faces along the road.
+  function line(W, y) { return { seg: [{ a: [-1, y], b: [W + 1, y], at: 0, l: W + 2 }], len: W + 2, tiles: {} }; }
+  function scene(W, y) { return { paths: [line(W || 20, y || 0)], towers: [], bugs: [], split: {}, laneQ: {}, water: {}, mods: {} }; }
+  // Scene units: x in ninths of the width (U px), y in V px; Z = the game's tile size for bug and effect sizes.
+  var Z = 50, ROAD = 2.2, UW = 9, U = 36, V = H / 3.3;
+  function bugObj(k, x, y, o) {
+    var B = BP.BUGS[k], b = { t: k, pos: [x, y], d: x + 1, path: 0, hp: B.hp, max: B.hp, id: 3, slowT: 0, acidT: 0, leaf: B.leaf || 0, under: 0 };
+    for (var j in o || {}) b[j] = o[j];
+    return b;
+  }
+  function seg(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+  // f(A, t, W): A = { bug(k, x, o), tower(k, x, y, lvl), fx(type, start, life, o) }; x, y in tiles; W = width in tiles.
+  // still: the time drawn under reduced motion.
+  function towerAnim(k) {
+    var T = BP.TOWERS[k], kind = T.kind, R = ROAD;
+    if (kind === 'point') return { still: 0.42, f: function (A, t) {
+      var x = 3 + t * 1.0, hp = t < 0.48 ? 2 : t < 1.18 ? 1 : 0;
+      A.tower(k, 1.1, 0.9);
+      [0.2, 0.9].forEach(function (s0) { A.fx('shot', s0, 0.28, { x: x, y: R, from: [1.1, 0.9], text: '-' + T.dmg }); });
+      if (hp > 0) A.bug('ant', x, { hp: hp, max: 2 }); else A.fx('pop', 1.18, 0.4, { x: x, y: R });
+    } };
+    if (kind === 'blast') return { still: 0.55, f: function (A, t) {
+      var xs = [3.2, 4.0, 4.8].map(function (x) { return x + t * 0.8; });
+      A.tower(k, 1.1, 0.9);
+      A.fx('splash', 0.2, 1.2, { x: xs[1], y: R, r: Z * T.splash * 0.45, from: [1.1, 0.9], seed: 4 });
+      xs.forEach(function (x) { if (t < 0.58) A.bug('ant', x); else A.fx('pop', 0.58, 0.4, { x: x, y: R }); });
+    } };
+    if (kind === 'glue') return { still: 1.0, f: function (A, t) {
+      var x = 3 + Math.min(t, 0.5) * 1.0 + Math.max(0, t - 0.5) * 0.5;
+      A.tower(k, 1.1, 0.9);
+      A.fx('glueHit', 0.35, 0.4, { x: x, y: R, seed: 5 });
+      A.bug('ant', x, { slowT: t >= 0.5 ? 2 - (t - 0.5) : 0 });
+    } };
+    if (kind === 'spark') return { still: 0.42, f: function (A, t) {
+      var xs = [3.0, 4.2, 5.4].map(function (x) { return x + t * 0.9; }), hp = t < 1.2 ? (t < 0.4 ? 2 : 1) : 0;
+      A.tower(k, 1.1, 0.9);
+      [0.3, 1.1].forEach(function (s0) { A.fx('chain', s0, 0.4, { pts: [[1.1, 0.9]].concat(xs.map(function (x) { return [x, R]; })) }); });
+      xs.forEach(function (x) { if (hp) A.bug('ant', x, { hp: hp, max: 2 }); else A.fx('pop', 1.2, 0.4, { x: x, y: R }); });
+    } };
+    if (kind === 'crush') return { still: 0.72, f: function (A, t) {
+      var x = 3 + t * 0.8;
+      A.tower(k, 3.6, 0.9);
+      A.fx('thump', 0.6, 0.5, { x: 3.48, y: R, r: Z * 0.8 }); A.fx('hit', 0.6, 0.4, { x: 3.48, y: R - 0.3, text: '-' + T.dmg, col: 'spot' });
+      if (t < 0.6) A.bug('beetle', x); else A.fx('shellBreak', 0.6, 0.35, { x: 3.48, y: R, z: Z * 0.36 });
+    } };
+    if (kind === 'push') return { still: 0.95, f: function (A, t) {
+      var x = 2.6 + t * 0.9 - T.push * seg(t, 0.8, 1.0);
+      A.tower(k, 3.6, 0.9);
+      A.fx('spray', 0.8, 0.5, { x: 3.6, y: 0.9, pts: [[x, R]] });
+      A.bug('ant', x);
+    } };
+    if (kind === 'cloud') return { still: 1.0, f: function (A, t) {
+      var xs = [3.3, 4.3].map(function (x) { return x + t * 0.6; }), hp = 2 - 1.2 * seg(t, 0.5, 2);
+      A.tower(k, 1.1, 0.9);
+      A.fx('splash', 0.2, 0.6, { x: 4.0, y: R, r: Z * T.cloud * 0.4, from: [1.1, 0.9], seed: 2, col: '#8a6a4a' });
+      if (t > 0.45) A.cloud(4.3, R, T.cloud, seg(t, 0.45, 0.8) * (1 - seg(t, 1.8, 2)));
+      xs.forEach(function (x) { A.bug('ant', x, { hp: hp, max: 2 }); });
+    } };
+    if (kind === 'mirror') return { still: 0.5, f: function (A, t) {
+      var xs = [2.4, 5.4, 6.6].map(function (x) { return x + t * 0.5; }), M = [4.3, 0.7];
+      A.tower('lamp', 1.0, 0.9); A.tower(k, M[0], M[1]);
+      A.fx('chain', 0.3, 0.4, { pts: [[1.0, 0.9], [xs[0], R]] });
+      A.fx('hit', 0.42, 0.3, { x: M[0], y: M[1], col: '#e0a92a', n: 8 });
+      A.fx('chain', 0.45, 0.4, { pts: [M, [xs[1], R], [xs[2], R]] });
+      xs.forEach(function (x) { A.bug('ant', x); });
+    } };
+    if (kind === 'trap') return { still: 1.25, f: function (A, t) {
+      var x = 3.2 + t * 1.0, snapAt = 1.2;
+      A.tower(k, 4.5, R, t >= snapAt && t < 1.9 ? -1 : 0);
+      A.fx('thump', snapAt, 0.4, { x: 4.5, y: R, r: Z * 0.5 }); A.fx('hit', snapAt, 0.3, { x: 4.5, y: R - 0.2, col: 'spot', n: 6, text: 'SNAP' });
+      if (t < snapAt) A.bug('ant', x); else A.fx('pop', snapAt + 0.05, 0.4, { x: 4.5, y: R });
+    } };
+    return { still: 0.5, f: function (A) { A.tower(k, 1.1, 0.9); } };
+  }
+  function bugAnim(k, W) {
+    var B = BP.BUGS[k], R = ROAD, mid = W / 2, x0 = mid - B.sp * 1.1;
+    function walk(t) { return x0 + B.sp * 1.1 * t; }
+    if (B.dig) return { still: 1.0, f: function (A, t) {
+      var jump = B.digJump === 0 ? 0 : 1.2, x = walk(t) + jump * seg(t, 0.7, 1.3);
+      A.fx('clods', 0.7, 0.4, { x: walk(0.7), y: R, small: !B.boss }); A.fx('clods', 1.3, 0.4, { x: x, y: R, up: true, small: !B.boss });
+      A.bug(k, x, { under: t >= 0.7 && t < 1.3 ? 1 : 0 });
+    } };
+    if (B.hop) return { still: 1.2, f: function (A, t) {
+      var q = seg(t, 1.0, 1.4), x = x0 + B.sp * t + 2 * q, y = R - 0.9 * Math.sin(q * Math.PI);
+      A.fx('build', 1.4, 0.5, { x: x, y: R - 0.3, cost: 0 });
+      A.bug(k, x, { y: y });
+    } };
+    if (B.web) return { still: 1.0, f: function (A, t) {
+      var x = walk(t), tw = [x0 + 2.2, 0.8];
+      A.tower('pin', tw[0], tw[1]);
+      A.fx('webShot', 0.6, 0.6, { x: tw[0], y: tw[1], from: [walk(0.6), R] });
+      if (t > 0.84) A.web(tw[0], tw[1], 1 - seg(t, 1.8, 2));
+      A.bug(k, x);
+    } };
+    if (B.leaf) return { still: 0.8, f: function (A, t) {
+      var x = walk(t);
+      A.tower('pin', 1.1, 0.9);
+      A.fx('shot', 0.5, 0.28, { x: walk(0.62), y: R, from: [1.1, 0.9], text: '' });
+      A.fx('leafHit', 0.66, 0.4, { x: walk(0.66), y: R, seed: 3 });
+      A.bug(k, x, { leaf: t < 0.66 ? 2 : 1 });
+    } };
+    if (B.hide) return { still: 1.0, lamp: [mid, 0.9], f: function (A, t) { A.tower('lamp', mid, 0.9); A.bug(k, walk(t)); } };
+    if (B.shell && !B.boss) return { still: 0.72, f: function (A, t) {
+      A.tower('pin', 1.1, 0.9);
+      A.fx('shot', 0.5, 0.28, { x: walk(0.62), y: R, from: [1.1, 0.9], col: 'muted', n: 5, text: 'clink' });
+      A.bug(k, walk(t));
+    } };
+    if (B.split) return { still: 1.5, f: function (A, t) {
+      var at = 1.4, x = walk(Math.min(t, at));
+      if (t < at) A.bug(k, x);
+      else {
+        A.fx('pop', at, 0.4, { x: x, y: R, boss: B.boss });
+        B.split.slice(0, 4).forEach(function (c, i) { A.bug(c, x - 0.35 * Math.min(4, B.split.length) + i * 0.7 + (t - at) * BP.BUGS[c].sp, { id: 10 + i }); });
+      }
+    } };
+    return { still: 0.6, f: function (A, t) { A.bug(k, walk(t)); } };
+  }
+  function start(kind, k) {
+    cv = el.querySelector('#lib-cv'); if (!cv) return;
+    g = cv.getContext('2d'); dpr = Math.min(2, window.devicePixelRatio || 1);
+    size();
+    Z = kind === 'bug' && BP.BUGS[k].boss ? 50 : 64;   // the game's tile size here: bugs read at about 2x the board
+    anim = kind === 'tower' ? towerAnim(k) : bugAnim(k, UW);
+    t0 = 0; frames = 0;
+    if (ART.reduced()) { paint(anim.still); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function size() { cw = Math.max(200, cv.parentNode.clientWidth - 2); U = cw / UW; cv.width = Math.round(cw * dpr); cv.height = Math.round(H * dpr); cv.style.width = cw + 'px'; cv.style.height = H + 'px'; }
+  function tick(now) {
+    if (!t0) t0 = now;
+    paint(((now - t0) / 1000) % LOOP);
+    raf = requestAnimationFrame(tick);
+  }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; anim = null; }
+  function paint(t) {
+    var C = ART.colors(), W = UW, st = scene(cw / Z, ROAD * V / Z), list = [], R = ROAD;
+    frames++;
+    if (anim.lamp) st.towers = [{ k: 'lamp', c: anim.lamp[0] * U / Z - 0.5, r: anim.lamp[1] * V / Z - 0.5, lvl: 0 }];
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, cw, H);
+    g.fillStyle = '#e2d6bd'; g.fillRect(0, (R - 0.5) * V, cw, V);
+    g.fillStyle = C.line; g.fillRect(0, (R - 0.5) * V, cw, 1); g.fillRect(0, (R + 0.5) * V - 1, cw, 1);
+    if (anim.lamp) { g.fillStyle = 'rgba(255,214,102,.22)'; g.beginPath(); g.arc(anim.lamp[0] * U, anim.lamp[1] * V, BP.TOWERS.lamp.range * Z, 0, 7); g.fill(); }
+    var A = {
+      tower: function (k, x, y, lvl) { list.push(function () { ART.icon(g, k, x * U, y * V, 40, lvl || 0); }); },
+      bug: function (k, x, o) { o = o || {}; var y = o.y != null ? o.y : R; delete o.y; list.push(function (D) { D.bug(bugObj(k, x * U / Z, y * V / Z, o)); }); },
+      fx: function (type, s0, life, o) {
+        if (t < s0 || t >= s0 + life) return;
+        var f = Object.assign({}, o), p = (t - s0) / life;
+        f.x = o.x * U; f.y = o.y * V;
+        if (o.from) { f.fx = o.from[0] * U; f.fy = o.from[1] * V; }
+        if (o.pts) f.pts = o.pts.map(function (q) { return [q[0] * U, q[1] * V]; });
+        if (o.col === 'spot' || o.col === 'muted') f.col = C[o.col];
+        list.push(function (D) { D.fx(type, f, p); });
+      },
+      cloud: function (x, y, w, a) {
+        list.push(function () {
+          g.fillStyle = '#a0866a'; g.globalAlpha = 0.32 * a;
+          for (var i = 0; i < 5; i++) { var an = i * 1.26 + t * 0.4; g.beginPath(); g.arc(x * U + Math.cos(an) * w * Z * 0.45, y * V + Math.sin(an) * w * Z * 0.35, w * Z * 0.55, 0, 7); g.fill(); }
+          g.globalAlpha = 1;
+        });
+      },
+      web: function (x, y, a) {
+        list.push(function () {
+          g.strokeStyle = 'rgba(120,120,112,' + (0.8 * a) + ')'; g.lineWidth = 1;
+          for (var i = 0; i < 6; i++) { var an = i * Math.PI / 3; g.beginPath(); g.moveTo(x * U, y * V); g.lineTo(x * U + Math.cos(an) * Z * 0.45, y * V + Math.sin(an) * Z * 0.45); g.stroke(); }
+          g.beginPath(); g.arc(x * U, y * V, Z * 0.28, 0, 7); g.stroke();
+        });
+      }
+    };
+    anim.f(A, t, W);
+    ART.scene(g, Z, t, st, function (D) { list.forEach(function (fn) { g.save(); fn(D); g.restore(); }); });
+  }
+
+  // ---- open, back, close
+  function onKey(e) {
+    if (!el || el.hidden) return;
+    e.stopPropagation();                  // the game's keys (P, Esc, Space, 2) stay off while the Library is open
+    if (e.key === 'Escape') { e.preventDefault(); goBack(); }
+  }
+  function setInert(on) { ['header.bar', '#bp'].forEach(function (q) { var n = document.querySelector(q); if (n) n.inert = on; }); }
+  function openLib(o) {
+    o = o || {};
+    if (!el) build();
+    back0 = document.activeElement;
+    el.hidden = false; setInert(true); document.documentElement.classList.add('lib-open');
+    direct = !!(o.tower || o.bug);
+    if (o.tower) card('tower', o.tower); else if (o.bug) card('bug', o.bug); else { tab = o.tab || tab; list(); el.querySelector('#lib-back').focus({ preventScroll: true }); }
+  }
+  function goBack() { if (view && view.card && !direct) list(); else close(); }
+  function close() {
+    stop(); if (!el) return;
+    el.hidden = true; setInert(false); document.documentElement.classList.remove('lib-open'); view = null;
+    var f = back0 && document.contains(back0) && !back0.disabled && back0.offsetParent !== null ? back0 : document.getElementById('go');
+    if (f && f.focus) f.focus({ preventScroll: true });
+  }
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('resize', function () { if (anim && cv) { size(); if (ART.reduced()) paint(anim.still); } });
+  window.BugPathLib = {
+    open: openLib, close: close, back: goBack,
+    get isOpen() { return !!(el && !el.hidden); }, get view() { return view; }, get animating() { return !!raf; }, get frames() { return frames; },
+    bugWorld: BUG_WORLD, changes: changes, beat: beat,
+    paintAt: function (t) { if (!anim) return false; var a = anim; stop(); anim = a; paint(t); return true; }   // tests and shots: one frame at t
+  };
+})();

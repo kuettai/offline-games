@@ -35,6 +35,7 @@
         <div class="pn-row">
           <button id="go" class="btn primary" type="button" hidden>Resume</button>
           <button id="again" class="btn" type="button" hidden>Maps</button>
+          <button id="libp" class="btn" type="button" hidden>Library</button>
         </div>
       </div>
       <p id="toast" class="toast bp-toast" role="status"></p>
@@ -67,6 +68,7 @@
         <p><b>The Garden</b> (world 2) has bigger 9 x 13 lawns. Puddles: bugs on water walk 30% slower, and you can't build on water. <b>Hoppers</b> jump 2 squares on every 5 s, out of any glue. <b>Leafcutters</b> carry a leaf: their first 2 hits do nothing. The <b>Mole Cricket</b> digs under where nothing can hit it, then pops up 3 squares on. Garden bugs are tougher (x1.25), and Garden runs pay x1.25 Crumbs.</p>
         <p><b>The Kitchen</b> (world 3) has split tiles: tap one to see its 4 quarters. A free quarter takes a small tower (Pin or Tack); big towers need a whole tile. A short cut runs through some quarters: Ants, Mites, Silverfish and Moths take it, big bugs keep to the road, and nothing is built on it. <b>Silverfish</b> are fast and feel half the glue. <b>Weevils</b> dig under for 2 s every 6 s. The <b>Roach King</b> splits into 4 Silverfish. With more than 6 towers you pick 6 before a stage. Keys: Q steps the quarters of a split tile.</p>
         <p><b>The Attic</b> (world 4) is dark. A tower outside a Lamp’s light (the warm pools) has 30% less range and can’t see hidden bugs; Lamps are always lit. <b>Spiders</b> web the nearest tower: it stops for 3 s (the ring shows the time left). <b>Wasps</b> fly fast and bite 2 lives. The <b>Spider Mother</b> webs 2 towers at a time.</p>
+        <p><b>Library.</b> Every tower and bug has a card: its numbers, a short moving picture, what it is good and bad against, and which towers beat a bug. Open it from the world screen, the pause menu, or a tower’s sheet.</p>
         <p>Before each wave, the chips beside Start show what comes: how many bugs, flyers, hidden bugs, shells, healers, fast bugs and the boss. Tap a chip for a tip.</p>
         <p><b>Worlds and stars.</b> The Desk has 5 stages; win one to open the next. A win gives 1 star, 2 with 10 or more lives left, 3 with all 20. The next world opens with 10 stars (more worlds are coming).</p>
         <p><b>Crumbs and the tower tree.</b> Every run pays Crumbs, win or lose: 1 a wave held, 10 more for a win. Spend them in the Tower tree: buy a row, then pick one of its 2 boxes. Each box helps one tower. Swap sides free between runs; Respec gives 70% back. A run keeps the tree it began with.</p>
@@ -80,6 +82,7 @@
   <script src="../../js/fx.js"></script>
   <script src="bugpath.js"></script>
   <script src="bugpath-ui.js"></script>
+  <script src="bugpath-lib.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>
 </html>
