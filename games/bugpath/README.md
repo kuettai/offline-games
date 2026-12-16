@@ -83,6 +83,21 @@ Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.htm
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
 
+## World 5 The Garage (v1.105.0)
+
+Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 2, routes from `elites-routes/README.md` section 4.
+
+- **Route graphs:** `MAPS[m].roads = { nodes, edges: [from, to, bends] }`. `roadsOf` (data/worlds.js) turns every gate-to-store walk into a polyline (`paths`) and its names (`routes: { gate, exit }`); `posAt`, leaks, pushes and drawing are unchanged. **Turn rule** (`turns` in `startWave`): bug n takes gate n mod G, and each gate sends its bugs to its stores in turn, counted again each wave. **First** = least road left (`len - d`) on route maps only (W1-W4 keep `d`, so their bands do not move; the Kitchen lanes differ in length, a later item could switch them too).
+- **Oil** (`MAPS[m].oil`, road squares only): a ground bug on one is Oiled for `STATUS.oil` 3 s (Thick Oil +2). Fire x2 on Oiled (Hot Oil x2.5), x0.5 on Wet (Rain Guard: no halving).
+- **Torch** (100, `flame`, tag fire, ground only): hit 2 to the first bug and every ground bug within 0.5, every 0.7 s, range 1.5. Hot Torch (80): hit 3, range 1.7. A Blowtorch (120): hit 6, every 0.6 s, one bug (Slow Burn: burns 1 a second 2 s). B Drip Torch (110): hit 3, splash 0.7, oils each bug it hits.
+- **Fan** (70, `blow`, flyers only): pushes up to 3 flyers 0.5 back every 2 s, range 1.8, bosses half, the shared `PUSH_MAX` cap. Wide Fan (55): range 2.3, 4 flyers. A Big Fan (90): push 0.9, every 1.6 s. B Bellows (90): no push; Torches within 1.5 hit x1.5 (Hot Bellows x1.75) with +0.3 range (`runStats`, one Bellows counts).
+- **Bugs:** Pill Bug (7, 0.75, big): curls once at half health for 3 s, a shell (`curlT`: Pins clink) and x1.6 speed. Horsefly (5, 1.2, flies): when hit it dashes 1 on, once every 3 s. Rhino Beetle (boss, shell, 220; the design's 300 lost every full-tree run at the last wave): every 8 s a 1.5 s charge at x2.5 that no slow holds; splits into 2 Pill Bugs. The `big` tag adds the Pill Bug.
+- **Stages 21-25** (2 x `XH` [0.99, 0.572, 0.704, 0.369, 0.397]): Oil Stain (1 road), Tool Wall (A long 27 / B short 18 -> X), Car Bay (fork: X 19, Y 16), Paint Shelf (A 29 / B 15 -> X, the Rhino last; the design's B was 11 tiles and the full tree could not hold it; waves x0.75), Big Garage (A forks to X / Y, B joins the Y arm; 20 waves x0.92). Required: Torch + Fan. Crumbs x2.
+- **Look:** concrete, slab seams, faint oil stains, a pegboard band; the road edge `#34322d` (9.2:1 on the concrete); oil blots with a sheen; blue gate tags A / B, green store tags X / Y when there are 2, a white ring where a gate's road forks (shortcut: a still ring, no live arrow yet). Chips: one per gate ('A 6', 'B 6') in place of the count. Effects: flame cone, Fan wind, dash streak, curl ring, charge dust (stills under reduced motion).
+- **Bot:** Garage kit Torch Fan + Pin Ink Lamp Stamp; extra builds Torch, Fan, more Pins (flyer waves and the Moth Mother are its wall); Torch squares scored by road cover x (1 + 2 x oil squares in range); tree sides Torch `abb`, Fan `aab`.
+
+Bot sim, 200 runs, smart, the Garage: empty 0 / 0 / 0 / 0 / 3; full 76.5 / 79.5 / 75.5 / 80 / 62 (stages 21-25). Worlds 1-4 the same as v1.104.0.
+
 ## Combos and the hit table (v1.104.0)
 
 Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 1. Data: `data/effects.js` (`STATUS`, `COMBO`, `COMBOS`, `BIG_X`, `HITS`, `TRAITS`).

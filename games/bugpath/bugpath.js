@@ -130,9 +130,10 @@
     (m.split || []).forEach(function (q) { split[q[0] + ',' + q[1]] = 1; });
     (m.lanes || []).forEach(function (L, i) { if (!L) return; var lp = buildLane(L, split); lp.road = i; lanes[i] = paths.length; paths.push(lp); for (var k in lp.quarters) laneQ[k] = 1; });
     paths.forEach(function (p) { for (var k in p.tiles) tiles[k] = 1; });
+    var oil = {}; (m.oil || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (tiles[k]) oil[k] = 1; });   // oil only on the road
     var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
     var mods = treeMods(tree);
-    return { map: mapId, dark: !!m.dark, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
+    return { map: mapId, dark: !!m.dark, oil: oil, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
              towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0,
@@ -166,6 +167,10 @@
     } else if (t.k === 'sprinkler') {
       if (m.sprRange) s.range += m.sprRange; if (m.sprPush) s.push += m.sprPush; if (m.sprMulti) s.multi += m.sprMulti;
       if (m.sprFast) s.rate = Math.round((s.rate - m.sprFast) * 100) / 100;
+    } else if (t.k === 'torch') {
+      if (m.torRange) s.range = Math.round((s.range + m.torRange) * 100) / 100;
+    } else if (t.k === 'fan') {
+      if (s.bellows && m.fanBel) s.bellowsX = m.fanBel;
     } else if (t.k === 'stamp') {
       if (m.stampHit) s.dmg += m.stampHit; if (m.stampFast) s.rate = Math.round((s.rate - m.stampFast) * 100) / 100;
       if (m.stampQuake && t.lvl >= 1 && !s.splash) s.splash = m.stampQuake;
@@ -176,7 +181,7 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || 0;
     return c;
   }
   // The tower on a square (any quarter of it when q is left out), or on one quarter.
@@ -230,14 +235,22 @@
     s.wave++; s.running = true; s.waveTime = 0;
     s.towers.forEach(function (t) { t.fresh = false; });
     var m = MAPS[s.map], at = 0, groups = m.waves[s.wave - 1], scale = m.hp * (1 + HP_STEP * (s.wave - 1)), np = s.roads || s.paths.length, n = 0;
+    var pick = s.routes ? turns(s.routes) : null;
     groups.forEach(function (g) {
       for (var i = 0; i < g[1]; i++) {
-        var road = n++ % np, lane = BUGS[g[0]].small && s.lanes ? s.lanes[road] : null;
+        var road = pick ? pick() : n++ % np, lane = BUGS[g[0]].small && s.lanes ? s.lanes[road] : null;
         s.queue.push({ t: g[0], at: at, scale: scale, path: lane != null ? lane : road }); at += g[2];
       }
       at += 1.5;
     });
     return true;
+  }
+  // Route-graph maps (v1.105.0, elites-routes section 4): bug n takes gate n mod G, and each gate sends its bugs to
+  // its stores in turn (a crossroads: A->X, B->X, A->Y, B->Y). Counted again each wave.
+  function turns(routes) {
+    var gates = [], by = {}, cnt = {}, n = 0;
+    routes.forEach(function (r, i) { if (!by[r.gate]) { by[r.gate] = []; cnt[r.gate] = 0; gates.push(r.gate); } by[r.gate].push(i); });
+    return function () { var g = gates[n++ % gates.length], L = by[g]; return L[cnt[g]++ % L.length]; };
   }
   function addBug(s, type, d, scale, path) {
     var b = BUGS[type], hp = Math.round(b.hp * scale * 10) / 10;
@@ -245,6 +258,7 @@
     if (b.hop) bug.hopT = b.hop;
     if (b.leaf) bug.leaf = b.leaf;
     if (b.dig) { bug.digT = b.dig; bug.under = 0; }
+    if (b.charge) bug.chargeCd = b.charge;
     bug.pos = posAt(s.paths[path], Math.max(0, d));
     s.bugs.push(bug); return bug;
   }
@@ -277,6 +291,13 @@
     var st = stats(t);
     if (s.dark && !lit(s, t)) { st.range = Math.round(st.range * (1 - DARK_CUT) * 100) / 100; st.see = 0; st.dark = 1; }
     var g = glowAt(s, t); if (g && st.rate) { st.rate = st.rate / (1 + g); st.warm = g; }   // in a Warm Glow: fires faster
+    if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
+      for (var i = 0; i < s.towers.length; i++) {
+        var F = s.towers[i]; if (F.k !== 'fan' || F.lvl < 2 || F.fork !== 'b' || F.webT > 0) continue;
+        var fs = stats(F); if (dist(towerPos(F), towerPos(t)) > fs.bellows) continue;
+        st.dmg = Math.round(st.dmg * ((s.mods && s.mods.fanBel) || fs.bellowsX) * 100) / 100; st.range = Math.round((st.range + fs.bellowsR) * 100) / 100; st.bel = 1; break;
+      }
+    }
     return st;
   }
   // A hidden bug is seen by a tower that sees (Lamp, a level 3 Pin), or inside any Lamp's light.
@@ -301,28 +322,31 @@
   function wetBug(b, t) { if (BUGS[b.t].noWet) return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off
   function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
-    var B = BUGS[bug.t], m = s.mods || {};
+    var B = BUGS[bug.t], m = s.mods || {}, shell = B.shell || bug.curlT > 0;   // a curled Pill Bug has a shell
     if (bug.under > 0) return 0;                                    // a digging Mole Cricket
     if (bug.leaf > 0) { bug.leaf--; s.fx.push({ k: 'leaf', x: bug.pos[0], y: bug.pos[1], t: 0.35, left: bug.leaf }); return 0; }
     if (kind === 'point') {
       if (m.pinAir && B.fly && !small) dmg += m.pinAir;
       if (m.gluePin && bug.slowT > 0 && !small) dmg += m.gluePin;
-      if (B.shell && pierce) dmg *= pierce;
-      if (B.shell && !pierce) {
+      if (shell && pierce) dmg *= pierce;
+      if (shell && !pierce) {
         if (!(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }   // v1.102.3: no Pin hurts a shell
         dmg = m.tackShell;
       }
     }
     if (kind === 'crush' && m.stampBoss && B.boss) dmg = Math.round(dmg * (1 + m.stampBoss));
-    if (bug.brT > 0 && B.shell) dmg *= 1 + m.inkBrittle;
+    if (bug.brT > 0 && shell) dmg *= 1 + m.inkBrittle;
     // v1.104.0 the hit table + combos (data/effects.js): one factor, one mark
     var x = 1;
     if (B.big) x *= kind === 'spark' ? LAMP_BIG : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too)
     if (kind === 'spark' && bug.wetT > 0) x *= COMBO.wetSpark;
-    if (kind === 'fire') x *= bug.wetT > 0 ? COMBO.wetFire : bug.oilT > 0 ? COMBO.oilFire : 1;
-    if (kind === 'crush' && B.shell && bug.inkT > 0) x *= COMBO.inkStamp;
+    if (kind === 'fire') x *= bug.wetT > 0 && !m.torRain ? COMBO.wetFire : bug.oilT > 0 ? m.torHot || COMBO.oilFire : 1;
+    if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
-    bug.hp -= dmg; return dmg;
+    bug.hp -= dmg;
+    if (B.curl && !bug.curled && bug.hp > 0 && bug.hp <= bug.max / 2) { bug.curled = 1; bug.curlT = B.curl; s.fx.push({ k: 'curl', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); }   // Pill Bug
+    if (B.dash && dmg > 0 && bug.hp > 0 && !(bug.dashT > 0)) { var d0 = bug.pos; bug.d += B.dash; bug.dashT = B.dashCd; s.fx.push({ k: 'dash', x: d0[0], y: d0[1], t: 0.25 }); }   // Horsefly
+    return dmg;
   }
 
   // One step of dt seconds. Returns nothing; the UI reads s (wave end: running goes false).
@@ -340,6 +364,13 @@
       var b = s.bugs[i], B = BUGS[b.t];
       var sf = b.slowT > 0 ? ((B.boss && !(s.mods && s.mods.glueBoss)) || B.halfGlue ? b.slowF / 2 : b.slowF) : 0; // bosses (and Silverfish) feel half the glue
       var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf);
+      if (b.curlT > 0) { sp *= B.curlSp; b.curlT -= dt; }
+      if (B.charge) {                                                 // Rhino Beetle: a charge no slow holds
+        if (b.chargeT > 0) { b.chargeT -= dt; sp = b.stunT > 0 ? 0 : B.sp * B.chargeSp; }
+        else if ((b.chargeCd -= dt) <= 0) { b.chargeCd = B.charge; b.chargeT = B.chargeT; s.fx.push({ k: 'charge', x: b.pos[0], y: b.pos[1], t: 0.4 }); }
+      }
+      if (b.dashT > 0) b.dashT -= dt;
+      if (!B.fly && s.oil && s.oil[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]) b.oilT = Math.max(b.oilT || 0, STATUS.oil + ((s.mods && s.mods.torOil) || 0));   // a Garage oil square
       if (!B.fly && s.water && onWater(s, b)) sp *= 1 - WATER_SLOW;  // a puddle
       if (B.fly && s.lures) for (var li = 0; li < s.lures.length; li++) if (dist(b.pos, s.lures[li][0]) <= s.lures[li][1]) { sp *= 1 - s.lures[li][2] * (B.boss ? 0.5 : 1); break; }
       if (b.slowT > 0) b.slowT -= dt;
@@ -413,7 +444,8 @@
         return b.hp > 0 && b.d >= 0 && !(b.under > 0) && (!B.fly || air) && dist(b.pos, tp) <= st.range && seen(s, b, st.see);
       });
       if (!cands.length) return;
-      cands.sort(function (a, b) { return b.d - a.d; }); // first along the path
+      if (s.routes) cands.sort(function (a, b) { return (s.paths[a.path].len - a.d) - (s.paths[b.path].len - b.d); });   // First = least road left (routes differ in length)
+      else cands.sort(function (a, b) { return b.d - a.d; }); // first along the path
       if (st.lure) cands.sort(function (a, b) { return (BUGS[b.t].fly ? 1 : 0) - (BUGS[a.t].fly ? 1 : 0); });
       var tg = cands[0];
       if (st.kind === 'trap') {                                       // Snap Trap: the first ground bug on its square
@@ -425,7 +457,26 @@
         s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; t.cd = st.rate; t.n = (t.n || 0) + 1;
         return;
       }
-      if (st.kind === 'cloud') {                                      // Pepper Shaker: a cloud on the first bug
+      if (st.kind === 'flame') {                                      // Torch: fire on the first bug and the ground bugs near it
+        var ft = cands[0], hitF = st.splash ? cands.filter(function (b) { return b === ft || dist(b.pos, ft.pos) <= st.splash; }) : [ft];
+        hitF.forEach(function (b) {
+          hit(s, b, st.dmg, 'fire');
+          if (st.drip) b.oilT = Math.max(b.oilT || 0, STATUS.oil + (M.torOil || 0));                                          // Drip Torch
+          if (M.torBurn && !st.splash && t.lvl >= 2) { b.acid = Math.max(b.acid || 0, M.torBurn); b.acidT = Math.max(b.acidT || 0, 2); }   // Slow Burn (Blowtorch)
+        });
+        s.fx.push({ k: 'flame', x: ft.pos[0], y: ft.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.25 });
+      } else if (st.kind === 'blow') {                                // Fan: pushes flyers back (Bellows: no push)
+        if (!st.push) { t.cd = st.rate; return; }
+        var gust = M.fanGust && (t.n + 1) % M.fanGust === 0 ? 2 : 1;
+        var blown = cands.filter(function (b) { return (BUGS[b.t].fly || M.fanGround) && (b.pushed || 0) < PUSH_MAX; }).slice(0, st.multi);
+        if (!blown.length) return;
+        blown.forEach(function (b) {
+          var B2 = BUGS[b.t], pu = (B2.fly ? st.push + (M.fanPush || 0) : M.fanGround) * gust * (B2.boss ? 0.5 : 1);
+          b.pushed = (b.pushed || 0) + 1; b.d = Math.max(0, b.d - pu); b.pos = posAt(s.paths[b.path], b.d);
+          if (M.fanDizzy && B2.fly) slowBy(b, M.fanDizzy, 1);
+        });
+        s.fx.push({ k: 'wind', x: tp[0], y: tp[1], pts: blown.map(function (b) { return b.pos.slice(); }), t: 0.4 });
+      } else if (st.kind === 'cloud') {                                      // Pepper Shaker: a cloud on the first bug
         var gr = cands.filter(function (b) { return !BUGS[b.t].fly; });
         if (!gr.length) return;
         s.clouds = s.clouds || [];
@@ -540,7 +591,7 @@
   }
 
   var BugPath = {
-    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, roadsOf: DATA.roadsOf, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

@@ -187,6 +187,51 @@
   ]);
   var AH = [0.6, 0.587, 0.636, 0.56, 0.478];   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
+  // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
+  // (the Rhino Beetle last; stage 4 ends with it too).
+  var X12 = [
+    [['ant', 10, 0.9], ['pill', 3, 1.6]],
+    [['hfly', 6, 0.9], ['ant', 10, 0.7]],
+    [['pill', 5, 1.3], ['mite', 10, 0.5]],
+    [['beetle', 5, 1.3], ['hfly', 8, 0.7]],
+    [['ant', 8, 0.8], ['queen', 1, 1]],
+    [['moth', 8, 0.8], ['pill', 6, 1.1]],
+    [['shade', 8, 0.8], ['hfly', 10, 0.6]],
+    [['nurse', 3, 1.3], ['pill', 6, 1.0], ['roach', 6, 1.2]],
+    [['grub', 4, 1.6], ['hfly', 10, 0.6], ['wasp', 6, 0.7]],
+    [['beetle', 8, 1.0], ['stag', 1, 1]],
+    [['snail', 5, 1.8], ['pill', 8, 0.9], ['hfly', 10, 0.6]],
+    [['hfly', 8, 0.6], ['mother', 1, 1]]
+  ];
+  var X20 = X12.concat([
+    [['snail', 6, 1.6], ['hfly', 12, 0.5]],
+    [['pill', 10, 0.8], ['shade', 10, 0.6]],
+    [['wasp', 10, 0.6], ['queen', 1, 1]],
+    [['grub', 8, 1.2], ['nurse', 5, 0.9], ['pill', 6, 0.9]],
+    [['beetle', 14, 0.8], ['hfly', 12, 0.5]],
+    [['roach', 12, 0.8], ['moth', 10, 0.6], ['spider', 6, 0.9]],
+    [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
+    [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
+  ]);
+  var XH = [0.99, 0.572, 0.704, 0.369, 0.397];   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
+  // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
+  // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every
+  // gate-to-store walk into a polyline (MAPS[m].paths) plus its names (MAPS[m].routes: { gate, exit }).
+  function roadsOf(g) {
+    var ins = {}, out = [];
+    g.edges.forEach(function (e) { ins[e[1]] = 1; });
+    function walk(n, pts, gate) {
+      var es = g.edges.filter(function (e) { return e[0] === n; });
+      if (!es.length) { out.push({ gate: gate, exit: n, pts: pts }); return; }
+      es.forEach(function (e) { walk(e[1], pts.concat(e[2] || [], [g.nodes[e[1]]]), gate); });
+    }
+    Object.keys(g.nodes).forEach(function (n) { if (!ins[n]) walk(n, [g.nodes[n]], n); });
+    out.forEach(function (r) { r.pts = r.pts.filter(function (p, i) { var q = r.pts[i - 1]; return !q || q[0] !== p[0] || q[1] !== p[1]; }); });
+    return { paths: out.map(function (r) { return r.pts; }), routes: out.map(function (r) { return { gate: r.gate, exit: r.exit }; }) };
+  }
+  function graphMap(o) { var r = roadsOf(o.roads); o.paths = r.paths; o.routes = r.routes; return o; }
+  DATA.roadsOf = roadsOf;
+
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth.
   var MAPS = DATA.MAPS = {
@@ -249,9 +294,26 @@
     20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, about: 'The boss map: webs everywhere, then the Spider Mother.',
           paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
           split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
-          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] }
+          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] },
+    // World 5 The Garage: 9 x 13, oil squares on the road (`oil`: a ground bug on one is Oiled 3 s; fire x2 on it),
+    // route graphs (`roads`): 2 gates to 1 store (long + short), 1 gate to 2 stores (a fork).
+    21: { name: 'Oil Stain', hp: 2 * XH[0], waves: waves(X12, 1), cols: 9, rows: 13, about: 'Oil on the floor: put a Torch by it.',
+          paths: [[[1, -1], [1, 3], [7, 3], [7, 7], [1, 7], [1, 10], [5, 10], [5, 13]]], oil: [[3, 3], [7, 5], [4, 7], [1, 9], [5, 11]] },
+    22: graphMap({ name: 'Tool Wall', hp: 2 * XH[1], waves: waves(X12, 1.05), cols: 9, rows: 13, about: 'Two gates: a long way and a short way to one store.',
+          roads: { nodes: { A: [-1, 1], B: [8, -1], M: [4, 9], X: [4, 13] }, edges: [['A', 'M', [[6, 1], [6, 4], [1, 4], [1, 9]]], ['B', 'M', [[8, 9]]], ['M', 'X']] },
+          oil: [[3, 1], [1, 6], [8, 5], [4, 11], [6, 9]] }),
+    23: graphMap({ name: 'Car Bay', hp: 2 * XH[2], waves: waves(X12, 1.1), cols: 9, rows: 13, about: 'One gate; the road splits to two stores.',
+          roads: { nodes: { A: [4, -1], J: [4, 4], X: [3, 13], Y: [9, 10] }, edges: [['A', 'J'], ['J', 'X', [[1, 4], [1, 8], [3, 8]]], ['J', 'Y', [[7, 4], [7, 10]]]] },
+          oil: [[4, 2], [2, 4], [7, 7], [3, 10], [6, 4]] }),
+    24: graphMap({ name: 'Paint Shelf', hp: 2 * XH[3], waves: waves(X12, 0.75, 'rhino'), cols: 9, rows: 13, about: 'A short way up from the side. The Rhino comes last.',
+          roads: { nodes: { A: [1, -1], B: [9, 11], M: [4, 8], X: [4, 13] }, edges: [['A', 'M', [[1, 2], [7, 2], [7, 5], [1, 5], [1, 8]]], ['B', 'M', [[7, 11], [7, 7], [4, 7]]], ['M', 'X']] },
+          oil: [[4, 2], [7, 4], [2, 5], [7, 9], [4, 12]] }),
+    25: graphMap({ name: 'Big Garage', hp: 2 * XH[4], waves: waves(X20, 0.92), cols: 9, rows: 13, about: 'The boss map: a fork, a side gate, then the Rhino Beetle.',
+          roads: { nodes: { A: [4, -1], J: [4, 3], B: [9, 6], K: [7, 6], X: [3, 13], Y: [5, 13] },
+                   edges: [['A', 'J'], ['J', 'X', [[1, 3], [1, 9], [3, 9]]], ['J', 'K', [[7, 3]]], ['B', 'K'], ['K', 'Y', [[7, 9], [5, 9]]]] },
+          oil: [[4, 1], [2, 3], [1, 7], [7, 7], [8, 6], [5, 11], [3, 11]] })
   };
-  var MAP_IDS = DATA.MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  var MAP_IDS = DATA.MAP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
   // Worlds. Only The Desk has its stages today; the others show locked ('Coming soon').
   // A world opens with STARS_TO_OPEN stars from the world before it. mult: Crumbs and (later) bug health.
   var STARS_TO_OPEN = DATA.STARS_TO_OPEN = 10;
@@ -259,11 +321,12 @@
     { id: 1, name: 'The Desk', about: 'A paper sheet on a desk. The 3 maps you know, plus 2.', stages: [1, 2, 3, 4, 5], mult: 1, tags: ['7 x 11', 'classic'] },
     { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs.', stages: [6, 7, 8, 9, 10], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
     { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
-    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] }
+    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] },
+    { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2. Two roads.', stages: [21, 22, 23, 24, 25], mult: 2, tags: ['9 x 13', 'oil', 'Torch', 'Fan', 'routes'] }
   ];
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3, mirror: 4, trap: 4 };
+  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5 };
   var KIT = DATA.KIT = 6;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
-  var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'] };
+  var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'] };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -330,7 +330,9 @@
       { id: 'map11', label: 'Counter: most lives kept' }, { id: 'map12', label: 'Sink: most lives kept' }, { id: 'map13', label: 'Stove: most lives kept' },
       { id: 'map14', label: 'Pantry: most lives kept' }, { id: 'map15', label: 'Big Kitchen: most lives kept' },
       { id: 'map16', label: 'Trunk Room: most lives kept' }, { id: 'map17', label: 'Rafters: most lives kept' }, { id: 'map18', label: 'Old Rug: most lives kept' },
-      { id: 'map19', label: 'Chimney: most lives kept' }, { id: 'map20', label: 'Spider Loft: most lives kept' }],
+      { id: 'map19', label: 'Chimney: most lives kept' }, { id: 'map20', label: 'Spider Loft: most lives kept' },
+      { id: 'map21', label: 'Oil Stain: most lives kept' }, { id: 'map22', label: 'Tool Wall: most lives kept' }, { id: 'map23', label: 'Car Bay: most lives kept' },
+      { id: 'map24', label: 'Paint Shelf: most lives kept' }, { id: 'map25', label: 'Big Garage: most lives kept' }],
     sums: [{ key: 'waves', label: 'Waves held' }, { key: 'kills', label: 'Bugs stopped' }]
   });
 

@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.104.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.105.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.105.0', date: '2026-12-16', items: [
+      'Bug Path: World 5, The Garage, opens with 10 stars from the Attic. 5 new stages, from Oil Stain to Big Garage, with a new boss: the Rhino Beetle.',
+      'Oil on the road: a bug on an oil square is oiled for 3 s, and fire hits it x2. The new Torch is fire; the new Fan blows flyers back. Both must come.',
+      'Roads split now: two gates to one store, or one road to two stores. Bugs take turns, and the chips show how many come at each gate.',
+      'New bugs: Pill Bugs curl into a ball with a shell at half health, and Horseflies dash ahead when hit.',
+      'Tower tree: Torch and Fan branches. The Library has their cards, and Oil + fire and Wet + fire are open in Combos.'
+    ] },
     { version: 'v1.104.0', date: '2026-12-16', items: [
       'Bug Path: combos. A Sprinkler makes bugs Wet for 2 s, and Lamp sparks hit Wet bugs x2. An Ink Pot inks bugs for 2 s: a Stamp hits an inked shell x1.5.',
       'A glued bug in a pepper cloud takes +1 a second. Stamps hit big bugs x1.5: Beetles, Snails, Grubs and every boss. Lamps still do half to them.',

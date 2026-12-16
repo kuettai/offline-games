@@ -36,6 +36,14 @@
                     ups: [{ name: 'Wide Mirror', cost: 50, range: 2.5, reach: 2.0 }, { name: 'Twin Mirror', cost: 80, bonus: 2 }] };
   TOWERS.trap = { name: 'Snap Trap', cost: 80, range: 0.45, rate: 4, dmg: 30, kind: 'trap', road: 1,
                   ups: [{ name: 'Steel Snap', cost: 70, dmg: 50 }, { name: 'Quick Spring', cost: 90, rate: 2.5 }] };
+  // World 5 The Garage (v1.105.0, design worlds-5-6 section 2). Torch: fire (tag 'fire': x2 on Oiled bugs, x0.5 on
+  // Wet ones); hits the first ground bug and every ground bug within `splash` of it. Fan: flyers only; pushes up to
+  // `multi` flyers `push` back (bosses half; the same 3-push cap as the Sprinkler). Fork B Bellows: no push, it
+  // makes Torches within `bellows` hit x`bellowsX` with +`bellowsR` range (one Bellows counts).
+  TOWERS.torch = { name: 'Torch', cost: 100, range: 1.5, rate: 0.7, dmg: 2, kind: 'flame', splash: 0.5,
+                   ups: [{ name: 'Hot Torch', cost: 80, dmg: 3, range: 1.7 }, null] };
+  TOWERS.fan = { name: 'Fan', cost: 70, range: 1.8, rate: 2.0, dmg: 0, kind: 'blow', push: 0.5, multi: 3, air: 1,
+                 ups: [{ name: 'Wide Fan', cost: 55, range: 2.3, multi: 4 }, null] };
   TOWERS.pin.small = 1;
   // FORKS (v1.101.0, design bug-path-2/forks section 1): the last upgrade (level 2 -> 3) is a pick, side a or b.
   // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
@@ -53,13 +61,15 @@
     tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
     pepper: { a: { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }, b: { name: 'Ghost Pepper', cost: 120, dps: 4, cloud: 0.6 } },
     mirror: { a: { name: 'Twin Mirror', cost: 80, bonus: 2 }, b: { name: 'Focus Glass', cost: 80, focus: 3 } },
-    trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } }
+    trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } },
+    torch: { a: { name: 'Blowtorch', cost: 120, dmg: 6, rate: 0.6, splash: 0 }, b: { name: 'Drip Torch', cost: 110, dmg: 3, splash: 0.7, drip: 1 } },
+    fan:   { a: { name: 'Big Fan', cost: 90, push: 0.9, rate: 1.6 }, b: { name: 'Bellows', cost: 90, push: 0, bellows: 1.5, bellowsX: 1.5, bellowsR: 0.3 } }
   };
-  var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a' };
+  var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a', torch: 'a', fan: 'a' };
   var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'towers near'],
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
-    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'] };
+    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'] };
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
-  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
+  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan'];
 })(typeof window !== 'undefined' ? window : globalThis);

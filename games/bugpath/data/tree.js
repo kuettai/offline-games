@@ -55,5 +55,14 @@
       [{ id: 'trapHit', name: 'Hard Snap', text: '+5 hit', v: 5 }, { id: 'trapCost', name: 'Cheap Trap', text: 'Costs 10 less', v: 10 }],
       [{ id: 'trapFast', name: 'Quick Reset', text: 'Resets 0.5 s faster', v: 0.5, fork: 'a' }, { id: 'trapBoss', name: 'Bear Trap', text: '+50% on bosses', v: 0.5, fork: 'b' }],
       [{ id: 'trapStun', name: 'Stuck Foot', text: 'A snapped bug stops 0.5 s', v: 0.5 }, { id: 'trapWeb', name: 'Clean Spring', text: 'Webs do not stop a trap' }]] };
-  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap'];
+  // World 5 (v1.105.0)
+  TREE.torch = { name: 'Torch', rows: [
+      [{ id: 'torRange', name: 'Long Flame', text: 'Range +0.3', v: 0.3 }, { id: 'torCost', name: 'Cheap Torch', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'torBurn', name: 'Slow Burn', text: 'A Blowtorch hit burns 1 a second for 2 s', v: 1, fork: 'a' }, { id: 'torOil', name: 'Thick Oil', text: 'Oiled lasts 2 s longer', v: 2, fork: 'b' }],
+      [{ id: 'torRain', name: 'Rain Guard', text: 'Wet does not halve fire' }, { id: 'torHot', name: 'Hot Oil', text: 'Fire on oiled bugs x2.5', v: 2.5 }]] };
+  TREE.fan = { name: 'Fan', rows: [
+      [{ id: 'fanPush', name: 'Strong Wind', text: 'Pushes 0.2 further', v: 0.2 }, { id: 'fanCost', name: 'Cheap Fan', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'fanGust', name: 'Gust', text: 'Every 3rd blow pushes twice as far', v: 3, fork: 'a' }, { id: 'fanBel', name: 'Hot Bellows', text: 'Bellows x1.75 instead of x1.5', v: 1.75, fork: 'b' }],
+      [{ id: 'fanGround', name: 'Ground Breeze', text: 'Also pushes ground bugs 0.3', v: 0.3 }, { id: 'fanDizzy', name: 'Dizzy', text: 'Pushed flyers 20% slower for 1 s', v: 0.2 }]] };
+  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan'];
 })(typeof window !== 'undefined' ? window : globalThis);

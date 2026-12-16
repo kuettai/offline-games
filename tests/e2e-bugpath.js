@@ -279,8 +279,8 @@ async function pickPort() {
       check((await p7.getAttribute('.world', 'aria-label')).includes('6 of 15 stars') && await p7.evaluate(() => document.querySelector('.world .hv').dataset.to === '6'), 'The Desk shows 6/15 stars');
       check(await p7.isEnabled('.mapb[data-map="4"]') && await p7.isDisabled('.mapb[data-map="5"]'), 'stage 4 Margin open (map 3 won), stage 5 locked');
       const lock = await p7.evaluate(() => [...document.querySelectorAll('.world.locked:not(.soon)')].map((w) => w.textContent + '|' + w.getAttribute('aria-label')));
-      check(lock.length === 3 && lock.every((x) => x.includes('locked')) && /10 Desk stars to open.*6\/10/.test(lock[0]) && /10 Garden stars to open.*0\/10/.test(lock[1]) && /10 Kitchen stars to open.*0\/10/.test(lock[2]) && (await p7.locator('.world.locked .mapb').count()) === 0,
-        'world lock (6 stars): Garden, Kitchen and Attic Locked, each names the world before it + progress (10 Desk stars to open · 6/10), no stages');
+      check(lock.length === 4 && lock.every((x) => x.includes('locked')) && /10 Desk stars to open.*6\/10/.test(lock[0]) && /10 Garden stars to open.*0\/10/.test(lock[1]) && /10 Kitchen stars to open.*0\/10/.test(lock[2]) && /10 Attic stars to open.*0\/10/.test(lock[3]) && (await p7.locator('.world.locked .mapb').count()) === 0,
+        'world lock (6 stars): Garden, Kitchen, Attic and Garage Locked, each names the world before it + progress (10 Desk stars to open · 6/10), no stages');
       await p7.click('#libb');
       const lt = await p7.evaluate(() => [...document.querySelectorAll('#lib .ti.lock')].map((e) => e.textContent + '|' + e.getAttribute('aria-label')));
       check(lt.length > 0 && lt.some((t) => t.includes('The Garden') && t.includes('10 Desk stars to open · 6/10')) && lt.some((t) => t.includes('10 Kitchen stars to open · 0/10')), 'Library locked tiles: the same unlock text (' + (lt[0] || '') + ')');
@@ -320,7 +320,8 @@ async function pickPort() {
       const chipOk = await p7.evaluate(() => {
         const U = BugPath.ui, BP = BugPath, bad = [];
         const want = (m, w) => {
-          const gs = BP.MAPS[m].waves[w - 1], ks = gs.map((g) => g[0]), plain = ks.filter((k) => !BP.BUGS[k].boss), ids = ['count'];
+          const gs = BP.MAPS[m].waves[w - 1], ks = gs.map((g) => g[0]), plain = ks.filter((k) => !BP.BUGS[k].boss);
+          const gates = [...new Set((BP.MAPS[m].routes || []).map((r) => r.gate))], ids = gates.length > 1 ? gates.map((g) => 'gate-' + g) : ['count'];   // v1.105.0: a chip a gate
           if (plain.some((k) => BP.BUGS[k].fly)) ids.push('fly');
           if (plain.some((k) => BP.BUGS[k].hide)) ids.push('hide');
           if (plain.some((k) => BP.BUGS[k].shell)) ids.push('shell');
@@ -339,13 +340,13 @@ async function pickPort() {
           for (const w of [1, 3, 7, 8, 9, BP.MAPS[m].waves.length]) {
             U.s.map = m; U.s.wave = w - 1; U.s.waves = BP.MAPS[m].waves.length; U.pick(5, 5); U.pick(5, 5);
             const el = [...document.querySelectorAll('#wchips .wc')], got = el.map((b) => b.dataset.id), x = want(m, w);
-            const n = +(document.querySelector('#wchips .wc-count span') || { textContent: 0 }).textContent;
+            const n = [...document.querySelectorAll('#wchips .wc-count span, #wchips .wc-gate span')].reduce((a, e) => a + +e.textContent, 0);
             if (got.join() !== x.ids.join() || n !== x.n) bad.push(m + ':' + w + ' ' + got.join() + ' vs ' + x.ids.join() + ' n ' + n + '/' + x.n);
           }
         }
         return bad;
       });
-      check(chipOk.length === 0, 'next-wave chips match the wave list on all 20 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
+      check(chipOk.length === 0, 'next-wave chips match the wave list on all 25 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
       const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const b = document.querySelector('#wchips .wc-boss'); return b && b.getAttribute('aria-label'); });
       check(!!boss && boss.includes('Queen Ant') && boss.includes('6 Ants') && boss.includes('half the glue'), 'wave 5: a boss chip with the Queen Ant and its trick (' + boss + ')');
       await p7.click('#wchips .wc-boss');
@@ -741,7 +742,7 @@ async function pickPort() {
           small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length, focus: document.activeElement.id };
       });
       check(L.open && L.tabs[0] === L.want[0] && L.tabs[1] === L.want[1], `${W}: Library opens from world select with tab counts (${L.tabs.join(' / ')})`);
-      check(L.locks === L.closed && L.closed > 0 && L.groups.some((g) => /The Attic · open it to see/.test(g)) && L.tiles === 10 - L.closed, `${W}: worlds not open show '?' tiles (${L.locks}), grouped by world`);
+      check(L.locks === L.closed && L.closed > 0 && L.groups.some((g) => /The Attic · open it to see/.test(g)) && L.tiles === +L.want[0].split('/')[1] - L.closed, `${W}: worlds not open show '?' tiles (${L.locks}), grouped by world`);
       check(L.wide && L.small === 0 && L.focus === 'lib-back', `${W}: the Library fits the width, every button is 44 px or more, Back has focus`);
       await pl.screenshot({ path: path.join(OUT, `lib-list-${W}.png`) });
       await pl.click('#lib button.ti[data-k="pin"]');
@@ -802,7 +803,7 @@ async function pickPort() {
       await pr.waitForSelector('#board', { state: 'attached' });
       await pr.click('#libb');
       const all = await pr.evaluate(() => ({ locks: document.querySelectorAll('#lib .ti.lock').length, tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent) }));
-      check(all.locks === 0 && all.tabs[0] === 'Towers 10/10' && all.tabs[1] === 'Bugs 22/22', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
+      check(all.locks === 0 && all.tabs[0] === 'Towers 12/12' && all.tabs[1] === 'Bugs 25/25', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
       await pr.click('#lib button.ti[data-k="mirror"]');
       await pr.waitForTimeout(400);
       const rm = await pr.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames, loop: document.querySelector('#lib .loop').textContent }));
@@ -823,8 +824,8 @@ async function pickPort() {
         locks: [...document.querySelectorAll('#lib .ti.lock')].map((t) => t.textContent), marks: [...document.querySelectorAll('#lib .cmark')].map((m) => m.textContent),
         wide: document.getElementById('lib').scrollWidth <= innerWidth, small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length,
         tabFit: [...document.querySelectorAll('.ltab')].every((b) => b.scrollWidth <= b.clientWidth + 1) }));
-      check(C.tabs[2] === 'Combos 3/5' && C.tiles.join() === 'wetSpark,inkStamp,gluePep' && C.marks.join() === 'x2,x1.5,+1', `${W}: Combos tab 3/5: Wet + spark x2, Ink + Stamp x1.5, Glue + Pepper +1 (${C.tabs[2]}; ${C.tiles})`);
-      check(C.locks.length === 2 && C.locks.every((t) => /The Garage/.test(t) && /Coming soon/.test(t)), `${W}: Oil + fire and Wet + fire are '?' tiles until The Garage (${C.locks.join(' | ')})`);
+      check(C.tabs[2] === 'Combos 5/5' && C.tiles.join() === 'oilFire,wetSpark,wetFire,inkStamp,gluePep' && C.marks.join() === 'x2,x2,x½,x1.5,+1', `${W}: Combos tab 5/5 with the Garage open (${C.tabs[2]}; ${C.tiles}; ${C.marks})`);
+      check(C.locks.length === 0, `${W}: no '?' combo tiles once the Garage is open`);
       check(C.wide && C.small === 0 && C.tabFit, `${W}: the 3 tabs and the combo tiles fit, 44 px taps`);
       await pc.screenshot({ path: path.join(OUT, `lib-combos-${W}.png`) });
       await pc.click('#lib button.cti[data-k="wetSpark"]');
@@ -859,6 +860,67 @@ async function pickPort() {
       check(M.sp && M.la && M.wetSeen > 0 && M.marks.includes('x2') && M.dots > 0, `${W}: a Sprinkler wets bugs (dots ${M.dots}) and a Lamp hits them x2 (marks ${M.marks.join(' ')})`);
       await pc.screenshot({ path: path.join(OUT, `combo-board-${W}.png`) });
       await cc.close();
+    }
+    // ---- v1.105.0 World 5 The Garage: Home card live, the loadout, gates and chips, oil, Torch, Fan, the Library ----
+    for (const W of [390, 320]) {
+      const { context: cg, page: pgg } = await newPage(W);
+      await pgg.addInitScript(() => { const b = {}; for (let m = 1; m <= 19; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
+      await pgg.goto(GAME);
+      await pgg.waitForSelector('.world', { state: 'attached' });
+      const H = await pgg.evaluate(() => { const w = document.querySelector('.world[data-w="5"]'); return { cls: w.className, n: w.querySelectorAll('.mapb').length, open: !!document.querySelector('.mapb[data-map="21"]:not([disabled])'), roof: document.querySelector('.world[data-w="6"]').textContent.includes('Coming soon') }; });
+      check(!/locked|soon/.test(H.cls) && H.n === 5 && H.open && H.roof, `${W}: 12 Attic stars: the Garage card is live with 5 stages, Oil Stain open; the Roof still Coming soon`);
+      await pgg.evaluate(() => document.querySelector('.world[data-w="5"]').scrollIntoView());
+      await pgg.waitForTimeout(1500);
+      await pgg.screenshot({ path: path.join(OUT, `home-garage-${W}.png`) });
+      // Tool Wall needs Oil Stain won; open it straight from a save tweak
+      await pgg.evaluate(() => { BugPath.ui.save.best[21] = { won: true, wave: 12, lives: 20 }; BugPath.ui.setMode('pick'); });
+      await stage(pgg, 22);
+      const kit = await pgg.evaluate(() => ({ mode: BugPath.ui.mode, req: [...document.querySelectorAll('.kitb.req')].map((b) => b.dataset.k) }));
+      check(kit.mode === 'kit' && kit.req.join() === 'torch,fan', `${W}: the Garage loadout pins the Torch and the Fan (${kit.req})`);
+      await pgg.click('#go');
+      const G = await pgg.evaluate(() => { const s = BugPath.ui.s; return { kit: s.kit.join(), routes: s.routes.map((r) => r.gate + r.exit).join(), oil: Object.keys(s.oil).length, chips: [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.textContent.trim()) }; });
+      check(G.kit.startsWith('torch,fan') && G.routes === 'AX,BX' && G.oil === 5, `${W}: Tool Wall: routes A->X, B->X, 5 oil squares (${G.kit})`);
+      check(G.chips[0] === 'gate-A:A7' && G.chips[1] === 'gate-B:B7', `${W}: a chip a gate: A 7, B 7 (${G.chips.join(' ')})`);
+      const fit = await pgg.evaluate(() => { const r = document.getElementById('wchips').getBoundingClientRect(); return [...document.querySelectorAll('#wchips .wc')].every((b) => { const q = b.getBoundingClientRect(); return q.right <= innerWidth && q.height >= 44; }); });
+      check(fit, `${W}: the gate chips fit and are 44 px`);
+      // oil square: no building on it (road); a Torch by it; a wave: flames, an oiled bug, x2 marks
+      const B = await pgg.evaluate(() => {
+        const s = BugPath.ui.s; s.gold = 9999;
+        const onOil = BugPath.canBuild(s, 3, 1, null, 'torch');
+        const t1 = BugPath.build(s, 'torch', 3, 2), t2 = BugPath.build(s, 'torch', 5, 8), f = BugPath.build(s, 'fan', 7, 2), p1 = BugPath.build(s, 'pin', 2, 5), l = BugPath.build(s, 'lamp', 5, 3);
+        BugPath.ui.start(); let oiled = 0, marks = [], fl = 0;
+        for (let i = 0; i < 260; i++) { BugPath.ui.step(1); if (s.bugs.some((b) => b.oilT > 0)) oiled++; const fx = BugPath.ui.fx; marks = marks.concat(fx.marks); }
+        return { onOil, built: !!(t1 && t2 && f && p1 && l), oiled, x2: marks.includes('x2'), dots: BugPath.ui.fx.dots };
+      });
+      check(!B.onOil && B.built && B.oiled > 0 && B.x2 && B.dots > 0, `${W}: oil is road (no build); bugs get oiled (dots ${B.dots}); Torches hit them x2`);
+      await pgg.screenshot({ path: path.join(OUT, `garage-busy-${W}.png`) });
+      await tap(pgg, 3, 2);
+      const sh = await pgg.textContent('#sheet');
+      check(/fire: hit 2/.test(sh) && /x2 on oiled bugs/.test(sh) && /gets past shells/.test(sh), `${W}: the Torch sheet says fire, x2 on oil, past shells`);
+      await pgg.screenshot({ path: path.join(OUT, `garage-sheet-${W}.png`) });
+      await pgg.evaluate(() => BugPathLib.open({ tower: 'torch' }));
+      const T = await pgg.evaluate(() => ({ h: document.querySelector('#lib .lh').textContent, chips: [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), forks: [...document.querySelectorAll('#lib .lfk .t')].map((e) => e.textContent) }));
+      check(/Torch/.test(T.h) && /The Garage/.test(T.h) && T.forks.join().includes('Blowtorch') && T.forks.join().includes('Drip Torch') && T.chips.some((c) => /^Oil \+ fire x2/.test(c)), `${W}: Library Torch card: forks Blowtorch / Drip Torch, the Oil + fire combo (${T.chips.join(' | ')})`);
+      await pgg.evaluate(() => BugPathLib.paintAt(0.5));
+      await pgg.screenshot({ path: path.join(OUT, `lib-torch-${W}.png`) });
+      await pgg.evaluate(() => BugPathLib.open({ bug: 'pill' }));
+      const P = await pgg.evaluate(() => ({ beat: [...document.querySelectorAll('#lib .lcard button.ti')].map((b) => b.dataset.k) }));
+      check(P.beat[0] === 'torch', `${W}: Pill Bug card: beat it with the Torch first (${P.beat})`);
+      await pgg.evaluate(() => BugPathLib.close());
+      await cg.close();
+    }
+    {
+      // a fork map: the ring, X / Y stores, X, Y, X, Y
+      const { context: cf, page: pf } = await newPage(390);
+      await pf.addInitScript(() => { const b = {}; for (let m = 1; m <= 22; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: ['torch', 'fan', 'pin', 'ink', 'lamp', 'stamp'], run: null })); });
+      await pf.goto(GAME);
+      await pf.waitForSelector('.world', { state: 'attached' });
+      await stage(pf, 23); if (await mode(pf) === 'kit') await pf.click('#go');
+      const F = await pf.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.ui.start(); return { q: s.queue.slice(0, 6).map((q) => s.routes[q.path].exit).join(''), forks: BugPath.ui.forks ? 0 : 0, chips: [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id) }; });
+      check(F.q === 'XYXYXY', `fork map: bugs take turns X, Y (${F.q})`);
+      await pf.evaluate(() => BugPath.ui.step(80));
+      await pf.screenshot({ path: path.join(OUT, 'garage-fork-390.png') });
+      await cf.close();
     }
     {
       const { context: cm, page: pm } = await newPage(390, { reducedMotion: 'reduce' });
@@ -951,7 +1013,7 @@ async function pickPort() {
             next: document.querySelector('.world[data-w="2"] .nextl').textContent, desk: document.querySelector('.world[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
         });
         check(h.mode === 'pick' && h.home && !h.hud && h.n === 6, `${tag}: Home is its own page: 6 world cards, no HUD, Pause, Start, 2x, chips or board`);
-        check(h.soon.length === 2 && h.soon.every(Boolean), `${tag}: the Garage and the Roof say Coming soon`);
+        check(h.soon.length === 1 && h.soon.every(Boolean), `${tag}: the Roof says Coming soon (v1.105.0: the Garage is open)`);
         check(h.y > 0 && Math.abs(h.garden) <= 14, `${tag}: Home opens with the newest open world (the Garden) in view under the bar (${h.garden} px, scrolled ${h.y})`);
         check(h.wide && h.small.length === 0, `${tag}: no sideways scroll, every button 44 px or more` + (h.small.length ? ' (' + h.small.join(', ') + ')' : ''));
         check(/Next: 4 Hose Line/.test(h.next) && /All 5 won\. Replay for stars: 3 Two Gates, 5 Staple Run/.test(h.desk) && h.nx && h.nx.map === '9', `${tag}: 'Next: 4 Hose Line' on the Garden; the Desk: replay for stars (${h.desk})`);

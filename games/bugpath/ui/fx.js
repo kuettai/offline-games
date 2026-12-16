@@ -236,6 +236,28 @@
     star(f.x, f.y - UI.tile * 0.2, 4 + 4 * eo(p), UI.LEAF, 1 - p, 5);
   });
   // Sprinkler: a blue jet arcs to each pushed bug, drops fall, a mist ring.
+  // v1.105.0 the Garage: a Torch flame (a cone, yellow to red), Fan wind (3 curls on each pushed flyer), a Horsefly
+  // dash (a streak), a Pill Bug curling (a grey ring), a Rhino charge (dust puffs). Reduced motion: their stills.
+  def('flame', 0.5, function (f, p) {
+    var a = Math.atan2(f.y - f.fy, f.x - f.fx), d = Math.hypot(f.x - f.fx, f.y - f.fy), w = UI.tile * (0.3 + (f.r || 0) * 0.5);
+    UI.ctx.save(); UI.ctx.translate(f.fx, f.fy); UI.ctx.rotate(a); UI.ctx.globalAlpha = 1 - p * 0.8;
+    var gr = UI.ctx.createLinearGradient(0, 0, d, 0); gr.addColorStop(0, 'rgba(255,212,59,.95)'); gr.addColorStop(0.6, 'rgba(232,89,12,.8)'); gr.addColorStop(1, 'rgba(192,38,31,.2)');
+    UI.ctx.fillStyle = gr; UI.ctx.beginPath(); UI.ctx.moveTo(UI.tile * 0.25, -UI.tile * 0.05); UI.ctx.quadraticCurveTo(d * 0.7, -w, d + UI.tile * 0.2, 0); UI.ctx.quadraticCurveTo(d * 0.7, w, UI.tile * 0.25, UI.tile * 0.05); UI.ctx.fill();
+    UI.ctx.restore();
+  });
+  def('wind', 0.5, function (f, p) {
+    UI.ctx.strokeStyle = '#2b5f8a'; UI.ctx.lineWidth = 2; UI.ctx.lineCap = 'round'; UI.ctx.globalAlpha = 1 - p;
+    f.pts.forEach(function (q) { for (var k = 0; k < 3; k++) { var o = (k - 1) * UI.tile * 0.14, x0 = q[0] + UI.tile * (0.3 - p * 0.2); UI.ctx.beginPath(); UI.ctx.moveTo(x0, q[1] + o); UI.ctx.quadraticCurveTo(x0 + UI.tile * 0.18, q[1] + o - UI.tile * 0.1, x0 + UI.tile * 0.36, q[1] + o); UI.ctx.stroke(); } });
+  });
+  def('dash', 0.4, function (f, p) {
+    UI.ctx.strokeStyle = C.fg; UI.ctx.globalAlpha = 0.5 * (1 - p); UI.ctx.lineWidth = 1.5;
+    [-1, 0, 1].forEach(function (o) { UI.ctx.beginPath(); UI.ctx.moveTo(f.x - UI.tile * 0.3, f.y + o * 4); UI.ctx.lineTo(f.x + UI.tile * 0.3, f.y + o * 4); UI.ctx.stroke(); });
+  });
+  def('curl', 0.5, function (f, p) {
+    UI.ctx.strokeStyle = '#5f6872'; UI.ctx.lineWidth = 2; UI.ctx.globalAlpha = 1 - p;
+    UI.ctx.beginPath(); UI.ctx.arc(f.x, f.y, UI.tile * (0.2 + 0.25 * eo(p)), 0, TAU); UI.ctx.stroke();
+  });
+  def('charge', 0.4, function (f, p) { puffs(f.x, f.y + UI.tile * 0.2, p, 5, UI.tile * 0.7, C.line); });
   def('spray', 0.35, function (f, p) {
     UI.ctx.strokeStyle = '#3f7aa3'; UI.ctx.fillStyle = '#9fcae6'; UI.ctx.lineWidth = 2; UI.ctx.globalAlpha = 1 - p;
     f.pts.forEach(function (q, i) {
@@ -390,6 +412,11 @@
     var tw = f.fx != null ? BP.towerAt(UI.s, fc, fr, UI.s.split[fc + ',' + fr] ? (f.fx - fc >= 0.5 ? 1 : 0) + (f.fy - fr >= 0.5 ? 2 : 0) : null) : null;
     if (f.k === 'point') addFx('shot', 0.28, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), text: tw ? '-' + BP.stats(tw).dmg : '' });
     else if (f.k === 'clink') addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.muted, n: 5 });
+    else if (f.k === 'flame') addFx('flame', 0.25, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), r: f.r });
+    else if (f.k === 'wind') addFx('wind', 0.4, { x: x, y: y, pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) });
+    else if (f.k === 'dash') addFx('dash', 0.25, { x: x, y: y });
+    else if (f.k === 'curl') addFx('curl', 0.3, { x: x, y: y });
+    else if (f.k === 'charge') { addFx('charge', 0.4, { x: x, y: y }); shake(1.2, 0.1); }
     else if (f.k === 'mult') addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v });   // v1.104.0 a hit mark: x2 / x1.5 / x\u00bd / +1
     else if (f.k === 'blast') {
       addFx('splash', 1.2, { x: x, y: y, r: P(f.r) * 0.45, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13 });

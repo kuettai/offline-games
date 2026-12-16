@@ -33,11 +33,17 @@
     // World 4. web: every `web` s it webs the `webs` nearest towers within `webR` (they stop for WEB_T s).
     spider: { name: 'Spider', hp: 6, sp: 0.8, gold: 5, bite: 1, web: 6, webs: 1, webR: 2.5 },
     wasp:   { name: 'Wasp', hp: 4, sp: 1.6, gold: 4, bite: 2, fly: 1 },
+    // World 5 The Garage. curl: at half health it curls up once for `curl` s: a shell, and it walks x`curlSp`.
+    // dash: when hit it jumps `dash` on (once every `dashCd` s). charge: every `charge` s it runs x`chargeSp` for
+    // `chargeT` s, and no slow holds it then.
+    pill:   { name: 'Pill Bug', hp: 7, sp: 0.75, gold: 5, bite: 2, curl: 3, curlSp: 1.6 },
+    hfly:   { name: 'Horsefly', hp: 5, sp: 1.2, gold: 4, bite: 1, fly: 1, dash: 1, dashCd: 3 },
+    rhino:  { name: 'Rhino Beetle', hp: 220, sp: 0.38, gold: 80, bite: 20, boss: 1, shell: 1, charge: 8, chargeT: 1.5, chargeSp: 2.5, split: ['pill', 'pill'] },
     smother: { name: 'Spider Mother', hp: 260, sp: 0.38, gold: 70, bite: 20, boss: 1, web: 6, webs: 2, webR: 3, split: ['spider', 'spider', 'spider'] }
   };
   // Small bugs take a short cut (the Garden and Desk maps have none, so nothing changes there).
   ['ant', 'mite', 'moth'].forEach(function (k) { BUGS[k].small = 1; });
   // Big bugs (v1.102.3): Lamp sparks do half to them (LAMP_BIG in bugpath.js). Beetle, Snail, Grub and every boss.
-  ['beetle', 'snail', 'grub'].forEach(function (k) { BUGS[k].big = 1; });
+  ['beetle', 'snail', 'grub', 'pill'].forEach(function (k) { BUGS[k].big = 1; });   // v1.105.0: + Pill Bug
   Object.keys(BUGS).forEach(function (k) { if (BUGS[k].boss) BUGS[k].big = 1; });
 })(typeof window !== 'undefined' ? window : globalThis);

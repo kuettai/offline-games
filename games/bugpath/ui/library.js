@@ -35,7 +35,7 @@
 
   // ---- words read from the tables
   var ROLE = { point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
-    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road' };
+    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back' };
   function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
   function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
   function bTag(B) {
@@ -79,7 +79,7 @@
   function stats4(k) {
     var T = shown(BP.TOWERS[k]), ev = ['Every', T.rate + ' s'];
     var mid = T.kind === 'glue' ? ['Slow', Math.round(T.slow * 100) + '%'] : T.kind === 'push' ? ['Push', T.push] :
-      T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
+      T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'blow' ? ['Push', T.push] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
     if (T.kind === 'mirror') ev = ['Own shot', 'none'];
     if (T.kind === 'trap') ev = ['Reset', T.rate + ' s'];
     return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : ['Range', T.range], ev];
@@ -97,9 +97,13 @@
     if (T.kind === 'glue') good.push(reason(function (B) { return nb(B) && B.sp >= 1.2; }, 'slows them'));
     if (T.kind === 'push') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp <= 0.8; }, 'pushes slow walkers back'));
     if (T.kind === 'cloud') good.push(reason(function (B) { return B.heal; }, 'no healing in the cloud'));
+    if (T.kind === 'flame') { good.push(reason(function (B) { return B.shell || B.curl; }, 'fire gets past shells')); good.push(reason(function (B) { return nb(B) && !B.fly; }, 'x2 on oil')); }
+    if (T.kind === 'blow') good.push(reason(function (B) { return nb(B) && B.fly; }, 'blows them back'));
     if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
+    if (T.kind === 'blow') bad.push(reason(function (B) { return nb(B) && !B.fly; }, 'ground bugs: no push'));
+    if (T.kind === 'flame') bad.push(reason(function (B) { return nb(B) && B.hide; }, 'cannot see hidden'));
     if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
     if (T.kind === 'spark') bad.push(reason(function (B) { return B.big; }, 'half on big bugs'));
     if (T.kind === 'crush') bad.push(reason(function (B) { return nb(B) && B.sp >= 1.5; }, 'slow to hit again'));
@@ -116,8 +120,8 @@
     var B = BP.BUGS[k], out = [], F = forks();
     function add(x) { if (out.indexOf(x) < 0) out.push(x); }
     function side(test) { if (F) Object.keys(F).forEach(function (t) { ['a', 'b'].forEach(function (sd) { if (F[t][sd] && test(F[t][sd])) add(t + ':' + sd); }); }); }
-    if (B.shell) { add('stamp'); add('ink'); side(function (u) { return u.pierce; }); }
-    if (B.fly) { add('lamp'); add('pin'); side(function (u) { return u.lure || u.airX; }); }
+    if (B.shell || B.curl) { add('torch'); add('stamp'); add('ink'); side(function (u) { return u.pierce; }); }
+    if (B.fly) { add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
     if (B.hide) { add('lamp'); }
     if (B.heal) { add('pepper'); add('stamp'); }
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
@@ -354,6 +358,19 @@
       A.fx('hit', 0.42, 0.3, { x: M[0], y: M[1], col: '#e0a92a', n: 8 });
       A.fx('chain', 0.45, 0.4, { pts: [M, [xs[1], R], [xs[2], R]] });
       xs.forEach(function (x) { A.bug('ant', x); });
+    } };
+    if (kind === 'flame') return { still: 0.5, f: function (A, t) {
+      var x = 3 + t * 0.8, hp = t < 0.45 ? 2 : t < 1.1 ? 1 : 0;
+      A.tower(k, 2.6, 0.9);
+      [0.3, 0.95].forEach(function (s0) { A.fx('flame', s0, 0.25, { x: x, y: R, from: [2.6, 0.9], r: T.splash }); });
+      A.fx('mult', 0.95, 0.6, { x: x, y: R - 0.6, v: 2 });
+      if (hp) A.bug('ant', x, { hp: hp, max: 2, oilT: t > 0.2 ? 2 : 0 }); else A.fx('pop', 1.1, 0.4, { x: x, y: R });
+    } };
+    if (kind === 'blow') return { still: 0.95, f: function (A, t) {
+      var x = 2.6 + t * 1.1 - T.push * 1.6 * seg(t, 0.8, 1.0);
+      A.tower(k, 3.8, 0.9);
+      A.fx('wind', 0.8, 0.4, { x: 3.8, y: 0.9, pts: [[x, R - 0.4]] });
+      A.bug('hfly', x, { y: R - 0.4 });
     } };
     if (kind === 'trap') return { still: 1.25, f: function (A, t) {
       var x = 3.2 + t * 1.0, snapAt = 1.2;

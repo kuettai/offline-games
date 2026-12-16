@@ -88,6 +88,15 @@
       g.strokeStyle = C.pencil; g.lineWidth = Math.max(1.2, z * 0.05);
       [-1, 0, 1].forEach(function (sd) { g.beginPath(); g.moveTo(sd * z * 0.06, -z * 0.12); g.quadraticCurveTo(sd * z * 0.22, -z * 0.42, sd * z * 0.36, -z * 0.2); g.stroke(); });
       g.fillStyle = C.fg; g.fillRect(-z * 0.2, z * 0.34, z * 0.4, z * 0.06);
+    } else if (k === 'torch') {  // a blowtorch: a red can, a brass nozzle, a small flame
+      g.fillStyle = '#b8322a'; g.beginPath(); g.rect(-z * 0.2, -z * 0.02, z * 0.34, z * 0.4); g.fill(); g.stroke();
+      g.fillStyle = '#c9a23a'; g.fillRect(-z * 0.08, -z * 0.14, z * 0.1, z * 0.12); g.fillRect(-z * 0.06, -z * 0.18, z * 0.36, z * 0.08);
+      g.fillStyle = '#e8590c'; g.beginPath(); g.moveTo(z * 0.3, -z * 0.14); g.quadraticCurveTo(z * 0.5, -z * 0.3, z * 0.46, -z * 0.04); g.quadraticCurveTo(z * 0.42, -z * 0.12, z * 0.3, -z * 0.14); g.fill();
+      g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(z * 0.36, -z * 0.14, z * 0.05, 0, 7); g.fill();
+    } else if (k === 'fan') {    // a desk fan: a round guard, 3 blades, a stand
+      g.fillStyle = C.fg; g.fillRect(-z * 0.04, z * 0.18, z * 0.08, z * 0.16); g.fillRect(-z * 0.2, z * 0.32, z * 0.4, z * 0.07);
+      g.fillStyle = C.pencil; for (var bl = 0; bl < 3; bl++) { g.save(); g.translate(0, -z * 0.08); g.rotate(bl * 2.094 + 0.3); g.beginPath(); g.ellipse(0, -z * 0.13, z * 0.08, z * 0.14, 0, 0, 7); g.fill(); g.restore(); }
+      g.beginPath(); g.arc(0, -z * 0.08, z * 0.28, 0, 7); g.stroke(); g.fillStyle = C.fg; g.beginPath(); g.arc(0, -z * 0.08, z * 0.05, 0, 7); g.fill();
     } else if (k === 'stamp') {  // a rubber stamp: knob, neck, red pad
       g.fillStyle = C.fg; g.beginPath(); g.arc(0, -z * 0.28, z * 0.13, 0, 7); g.fill();
       g.fillRect(-z * 0.06, -z * 0.18, z * 0.12, z * 0.2);
@@ -119,7 +128,31 @@
   function ends(p) { var st = p.seg[0].a, en = p.seg[p.seg.length - 1].b; return [P(clampIn(st[0], NC())), P(clampIn(st[1], NR())), P(clampIn(en[0], NC())), P(clampIn(en[1], NR()))]; }
   var GARDEN = { fill: '#b8976f', edge: '#5b4128', dash: '#f1e6d2' };
   var KITCHEN = { fill: '#c6cdd7', edge: '#3e4c60', dash: '#6c7a8e' };
-  var ATTIC = { fill: '#efe6cf', edge: '#2e2216', dash: '#7a6448' };   // edge darker than the mock's #4a3824: 3:1 against the darkest planks
+  var ATTIC = { fill: '#efe6cf', edge: '#2e2216', dash: '#7a6448' };
+  // World 5 (v1.105.0, design worlds-5-6 section 7): concrete, slab seams, faint oil stains, a pegboard band on top;
+  // a painted lane road with a dark edge (9.2:1 on the concrete); black oil blots with a sheen on the oil squares.
+  var GARAGE = { ground: '#dcdbd6', seam: '#bdbcb5', fill: '#cdc7b6', edge: '#34322d', dash: '#6e685a' };
+  function garageBase(g, W, H, R, z) {
+    g.fillStyle = GARAGE.ground; g.fillRect(0, 0, W, H);
+    g.strokeStyle = GARAGE.seam; g.lineWidth = 1.5; g.beginPath();
+    for (var sy = 3; sy < NR(); sy += 4) { g.moveTo(0, sy * z); g.lineTo(W, sy * z); }
+    g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke();
+    for (var i = 0; i < 6; i++) { g.fillStyle = 'rgba(40,38,34,.10)'; g.beginPath(); g.ellipse(R() * W, R() * H, z * (0.4 + R() * 0.5), z * (0.25 + R() * 0.3), R() * 3, 0, 7); g.fill(); }
+    g.fillStyle = '#cbb991'; g.fillRect(0, 0, W, z * 0.42); g.fillStyle = 'rgba(60,45,20,.35)';
+    for (var px = z * 0.25; px < W; px += z * 0.36) for (var py = z * 0.12; py < z * 0.4; py += z * 0.18) { g.beginPath(); g.arc(px, py, Math.max(1, z * 0.03), 0, 7); g.fill(); }
+  }
+  function oilSquares(g, z) {
+    Object.keys(UI.s.oil || {}).forEach(function (k, n) {
+      var a = k.split(','), x = (+a[0] + 0.5) * z, y = (+a[1] + 0.5) * z;
+      // a flat puddle, wider than tall, see-through so it never reads as a bug; a thin rainbow sheen inside
+      g.fillStyle = 'rgba(22,22,26,.5)'; g.beginPath();
+      for (var j = 0; j <= 16; j++) { var t = j / 16 * TAU, rr = z * (0.4 + 0.05 * Math.sin(t * 3 + n)); g[j ? 'lineTo' : 'moveTo'](x + Math.cos(t) * rr, y + Math.sin(t) * rr * 0.55); }
+      g.fill();
+      g.globalAlpha = 0.6; g.lineWidth = 1.2;
+      ['#7a4fd6', '#2e9bd6', '#d6b42e'].forEach(function (col, i) { g.strokeStyle = col; g.beginPath(); g.ellipse(x + z * 0.05, y + z * 0.02, z * (0.12 + i * 0.05), z * (0.05 + i * 0.025), 0, 3.4, 5.4); g.stroke(); });
+      g.globalAlpha = 1;
+    });
+  }   // edge darker than the mock's #4a3824: 3:1 against the darkest planks
   function cobweb(g, x, y, sx, sy, sz) {
     g.save(); g.translate(x, y); g.scale(sx, sy); g.strokeStyle = 'rgba(250,250,245,.75)'; g.lineWidth = 1;
     var n = 5, i, an;
@@ -199,11 +232,11 @@
   }
   // part: undefined = the whole board; 'base' / 'top' = the Attic's planks / its road and grid (the dark goes between).
   function deskArt(g, W, H, part) {
-    var R = rng(131 * UI.s.map + 977), z = UI.tile, t = UI.s.pathTiles, k, a, x, y, wid = BP.worldOf(UI.s.map).id, gard = wid === 2, kit = wid === 3, att = wid === 4;
-    var RD = gard ? GARDEN : kit ? KITCHEN : att ? ATTIC : DESK;
+    var R = rng(131 * UI.s.map + 977), z = UI.tile, t = UI.s.pathTiles, k, a, x, y, wid = BP.worldOf(UI.s.map).id, gard = wid === 2, kit = wid === 3, att = wid === 4, gar = wid === 5;
+    var RD = gard ? GARDEN : kit ? KITCHEN : att ? ATTIC : gar ? GARAGE : DESK;
     if (part === 'base') { atticBase(g, W, H, R, z); return; }
     if (part === 'top') { /* the road and grid only */ } else
-    if (gard) gardenBase(g, W, H, R); else if (kit) kitchenBase(g, W, H, R, z); else {
+    if (gard) gardenBase(g, W, H, R); else if (kit) kitchenBase(g, W, H, R, z); else if (gar) garageBase(g, W, H, R, z); else {
     g.fillStyle = DESK.wood; g.fillRect(0, 0, W, H);
     g.strokeStyle = DESK.grain; g.lineWidth = 1;
     var free = [];
@@ -240,6 +273,7 @@
     g.fillStyle = RD.fill;
     for (k in t) { a = k.split(','); g.fillRect(+a[0] * z, +a[1] * z, z, z); }
     if (gard) for (k in t) { a = k.split(','); for (var sp2 = 0; sp2 < 5; sp2++) { g.fillStyle = 'rgba(80,56,30,.25)'; g.fillRect(+a[0] * z + R() * z, +a[1] * z + R() * z, 2, 2); } }
+    else if (gar) { g.strokeStyle = 'rgba(52,50,45,.12)'; g.lineWidth = 1; for (k in t) { a = k.split(','); g.strokeRect(+a[0] * z + z * 0.06, +a[1] * z + z * 0.06, z * 0.88, z * 0.88); } }
     else if (kit) { g.strokeStyle = 'rgba(62,76,96,.25)'; g.lineWidth = 1; for (k in t) { a = k.split(','); g.strokeRect(+a[0] * z + z * 0.12, +a[1] * z + z * 0.12, z * 0.76, z * 0.76); } }
     else {
       g.strokeStyle = 'rgba(70,70,70,.14)'; g.lineWidth = 1;
@@ -260,6 +294,7 @@
     }
     g.stroke(); g.lineCap = 'round';
     if (gard) puddles(g, z);
+    if (gar) oilSquares(g, z);
     if (kit || att) kitchenSplits(g, z);
     g.strokeStyle = RD.dash; g.lineWidth = 1.5; g.setLineDash([4, 6]);
     UI.s.paths.forEach(function (p) { g.beginPath(); p.seg.forEach(function (sg, i) { if (!i) g.moveTo(P(sg.a[0]), P(sg.a[1])); g.lineTo(P(sg.b[0]), P(sg.b[1])); }); g.stroke(); });
@@ -268,7 +303,9 @@
     for (c = 1; c < NC(); c++) { g.moveTo(c * z + 0.5, 0); g.lineTo(c * z + 0.5, H); }
     for (r = 1; r < NR(); r++) { g.moveTo(0, r * z + 0.5); g.lineTo(W, r * z + 0.5); }
     g.stroke();
-    // IN in a little box; the store, a red house
+    // IN in a little box; the store, a red house. Route-graph maps: gate letters (A, B) in blue tags, and with 2 stores
+    // green tags with the store letter (X, Y); a ring where one gate's road splits.
+    if (UI.s.routes) { routeTags(g, z); return; }
     UI.s.paths.forEach(function (p) {
       var e = ends(p), qq = z * 0.3;
       g.fillStyle = C.card; g.fillRect(e[0] - z * 0.28, e[1] - z * 0.2, z * 0.56, z * 0.4); g.strokeStyle = C.fg; g.lineWidth = 1.5; g.strokeRect(e[0] - z * 0.28, e[1] - z * 0.2, z * 0.56, z * 0.4);
@@ -278,6 +315,37 @@
       g.stroke(); g.fill();
     });
   }
+  function tagBox(g, x, y, z, txt, col) {
+    var w = z * 0.62; g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fillRect(x - w / 2, y - w / 2, w, w); g.strokeRect(x - w / 2, y - w / 2, w, w);
+    g.fillStyle = '#fff'; g.font = '700 ' + Math.round(z * 0.4) + 'px ' + C.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + 1);
+  }
+  function routeTags(g, z) {
+    var R = UI.s.routes, exits = {}, done = {};
+    R.forEach(function (r) { exits[r.exit] = 1; });
+    var many = Object.keys(exits).length > 1, qq = z * 0.3;
+    UI.s.paths.forEach(function (p, i) {
+      var r = R[i]; if (!r) return; var e = ends(p);
+      if (!done['g' + r.gate]) { done['g' + r.gate] = 1; tagBox(g, e[0], e[1], z, r.gate, '#24548a'); }
+      if (done['x' + r.exit]) return; done['x' + r.exit] = 1;
+      if (many) { tagBox(g, e[2], e[3], z, r.exit, '#1d6b3c'); return; }
+      g.fillStyle = C.spot; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath();
+      g.moveTo(e[2] - qq, e[3] + qq * 0.85); g.lineTo(e[2] - qq, e[3] - qq * 0.15); g.lineTo(e[2], e[3] - qq); g.lineTo(e[2] + qq, e[3] - qq * 0.15); g.lineTo(e[2] + qq, e[3] + qq * 0.85); g.closePath();
+      g.stroke(); g.fill();
+    });
+    forks().forEach(function (q) { g.strokeStyle = C.fg; g.lineWidth = 2; g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(P(q[0]), P(q[1]), z * 0.36, 0, TAU); g.fill(); g.stroke(); });
+  }
+  // Where 2 routes from one gate part: the last point they share (shortcut: worked out by walking both, 0.25 a step).
+  function forks() {
+    var R = UI.s.routes, out = [], seen = {};
+    for (var i = 0; i < R.length; i++) for (var j = i + 1; j < R.length; j++) {
+      if (R[i].gate !== R[j].gate || R[i].exit === R[j].exit) continue;
+      var a = UI.s.paths[i], b = UI.s.paths[j], d = 0, last = null;
+      while (d <= Math.min(a.len, b.len)) { var pa = BP.posAt(a, d), pb = BP.posAt(b, d); if (BP.dist(pa, pb) > 0.01) break; last = pa; d += 0.25; }
+      if (last) { var key = last[0].toFixed(2) + ',' + last[1].toFixed(2); if (!seen[key]) { seen[key] = 1; out.push(last); } }
+    }
+    return out;
+  }
+  UI.forks = forks;
   var topc = null, darkc = null, darkKey = '';
   function layer(c, W, H) { c = c || document.createElement('canvas'); c.width = Math.round(W * UI.dpr); c.height = Math.round(H * UI.dpr); var g = c.getContext('2d'); g.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0); return [c, g]; }
   function background(W, H) {
@@ -342,7 +410,7 @@
     UI.ctx.closePath();
   }
   var SIZE = UI.SIZE = { mite: 0.24, beetle: 0.36, moth: 0.34, shade: 0.32, roach: 0.36, grub: 0.36, nurse: 0.34, snail: 0.4,
-    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64 };
+    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64, pill: 0.34, hfly: 0.32, rhino: 0.66 };
   var LEAF = UI.LEAF = '#4f8a2e'; var SOIL = UI.SOIL = '#7a5636';
   function hopArc(b) {                       // a Hopper in the air: its place on the jump arc, or null
     for (var i = 0; i < UI.ufx.length; i++) {
@@ -390,6 +458,27 @@
         UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = Math.max(1.5, z * 0.1);
         [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.55, sd * z * 0.12); UI.ctx.quadraticCurveTo(z * 0.95, sd * z * 0.4, z * 0.98, -sd * z * 0.02); UI.ctx.stroke(); });
       }
+    } else if (k === 'pill') {                  // a pill bug: a grey banded dome; curled up, a grey ball
+      if (b.curlT > 0) { UI.ctx.fillStyle = acid ? CHAR : '#5f6872'; UI.ctx.beginPath(); UI.ctx.arc(0, 0, z * 0.48, 0, 7); UI.ctx.fill(); UI.ctx.strokeStyle = '#d7dde3'; UI.ctx.lineWidth = 1.2; for (var pb = -1; pb <= 1; pb++) { UI.ctx.beginPath(); UI.ctx.arc(0, 0, z * 0.48, -1.2 + pb * 0.7, -0.6 + pb * 0.7); UI.ctx.lineTo(0, 0); UI.ctx.stroke(); } }
+      else {
+        legs(z, 0.46, ph); UI.ctx.fillStyle = acid ? CHAR : '#5f6872';
+        UI.ctx.beginPath(); UI.ctx.ellipse(0, 0, z * 0.6, z * 0.42, 0, 0, 7); UI.ctx.fill();
+        UI.ctx.strokeStyle = '#d7dde3'; UI.ctx.lineWidth = 1; for (var pk = -2; pk <= 2; pk++) { UI.ctx.beginPath(); UI.ctx.moveTo(pk * z * 0.18, -z * 0.38); UI.ctx.lineTo(pk * z * 0.18, z * 0.38); UI.ctx.stroke(); }
+      }
+    } else if (k === 'hfly') {                  // a horsefly: a dark grey body, big eyes, fast clear wings
+      var hw = 0.5 + 0.5 * flap();
+      UI.ctx.save(); UI.ctx.fillStyle = 'rgba(214,221,230,.85)'; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1;
+      [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.1, sd * z * 0.34 * hw, z * 0.4, z * 0.17 * hw + 0.5, sd * 0.4, 0, 7); UI.ctx.fill(); UI.ctx.stroke(); });
+      UI.ctx.restore();
+      UI.ctx.fillStyle = acid ? CHAR : '#3b4148'; UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.05, 0, z * 0.55, z * 0.24, 0, 0, 7); UI.ctx.fill();
+      UI.ctx.fillStyle = '#7a3a2a'; [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.arc(z * 0.5, sd * z * 0.13, z * 0.13, 0, 7); UI.ctx.fill(); });
+    } else if (k === 'rhino') {                 // the Rhino Beetle: a big dark shell, a horn; streaks when it charges
+      legs(z, 0.5, ph);
+      UI.ctx.fillStyle = acid ? CHAR : '#3a2a1e'; UI.ctx.beginPath(); UI.ctx.ellipse(0, 0, z * 0.66, z * 0.46, 0, 0, 7); UI.ctx.fill();
+      UI.ctx.strokeStyle = C.card; UI.ctx.beginPath(); UI.ctx.moveTo(-z * 0.5, 0); UI.ctx.lineTo(z * 0.35, 0); UI.ctx.stroke();
+      UI.ctx.fillStyle = '#3a2a1e'; UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.55, -z * 0.12); UI.ctx.quadraticCurveTo(z * 1.0, -z * 0.15, z * 1.05, -z * 0.5); UI.ctx.quadraticCurveTo(z * 0.85, -z * 0.05, z * 0.6, z * 0.12); UI.ctx.fill();
+      shellCracks(z, b.hp < b.max / 3 ? 2 : b.hp < b.max * 2 / 3 ? 1 : 0);
+      if (b.chargeT > 0 && !rm) { UI.ctx.strokeStyle = C.fg; UI.ctx.globalAlpha = 0.5; UI.ctx.lineWidth = 1.5; [-0.3, 0, 0.3].forEach(function (o) { UI.ctx.beginPath(); UI.ctx.moveTo(-z * 0.8, o * z); UI.ctx.lineTo(-z * 1.3, o * z); UI.ctx.stroke(); }); UI.ctx.globalAlpha = 1; }
     } else if (k === 'moth' || k === 'mother') {
       wings(z);
     } else if (k === 'hopper') {                  // a grasshopper: a long green body, big folded back legs
