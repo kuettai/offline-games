@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var boardEl = $('board'), colsEl = $('cols'), wasteEl = $('waste'), stockEl = $('stock'), statusEl = $('status'), hintEl = $('hint-text');
   var overlay = $('overlay'), codeOv = $('code-ov'), codeInput = $('code-input'), codeErr = $('code-err');
-  var undoBtn = $('undo'), hintBtn = $('hint'), streakEl = $('streak'), wrapBtn = $('opt-wrap'), nineBtn = $('opt-nine');
+  var undoBtn = $('undo'), newBtn = $('new'), hintBtn = $('hint'), streakEl = $('streak'), wrapBtn = $('opt-wrap'), nineBtn = $('opt-nine');
   var INTRO = 'Tap a lit card: one up or one down from the waste.';
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -156,6 +156,8 @@
     if (S.nine) $('hole').textContent = S.nine.hole + ' / ' + G.HOLES;
     undoBtn.disabled = lock || !G.canUndo(S.moves);
     hintBtn.disabled = lock;
+    // After a round the box can be closed to see the board: this button then goes on (the next hole of a 9).
+    newBtn.textContent = !S.over ? 'New deal' : S.nine && S.nine.scores.length < G.HOLES ? 'Next hole' : S.nine ? 'New 9 holes' : 'New deal';
     wrapBtn.setAttribute('aria-pressed', String(!!S.opts.wrap));
     nineBtn.setAttribute('aria-pressed', String(!!S.opts.nine));
     if (before) flip(before, anim, stockBox);
@@ -416,7 +418,7 @@
   hintBtn.addEventListener('click', hint);
   wrapBtn.addEventListener('click', function () { setOpt('wrap'); });
   nineBtn.addEventListener('click', function () { setOpt('nine'); });
-  $('new').addEventListener('click', confirmNew);
+  newBtn.addEventListener('click', function () { if (S && S.over) next(); else confirmNew(); });
   $('ov-new').addEventListener('click', next);
   $('ov-close').addEventListener('click', hideOverlay);
   $('ov-share').addEventListener('click', function () {

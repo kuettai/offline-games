@@ -174,9 +174,44 @@ function made(hands, topCard, opts, extra) {
   check(s.g.phase === 'game' && (await page.textContent('#ov-next')) === 'New game', 'someone at 100: the game ends, lowest score wins');
   const stats = await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('og.stats.v1') || 'null'); return a && a.games.eights; });
   check(stats && stats.played === 1 && stats.won === 1 && stats.sums.medium === 1, 'stats: 1 played, 1 won, Medium');
+  // Game over -> See table: the bar leads back to the box (Scores) and to New game.
+  await page.click('#ov-close');
+  check(!(await page.isVisible('#overlay.show')) && await page.isVisible('#scoresbtn') && await page.isVisible('#new') && !(await page.isVisible('#nextbtn')) && !(await page.isVisible('#drawbtn')),
+    'game over, See table: Scores and New game on the bar, no Next round or Draw');
+  check((await page.textContent('#turn-sub')).includes('New game'), 'game over, See table: the line says tap New game');
+  await page.reload();
+  await page.waitForSelector('#overlay.show');
+  await page.click('#ov-close');
+  check(await page.isVisible('#scoresbtn'), 'reload at game over: the box comes back, See table keeps Scores on the bar');
+  await page.click('#scoresbtn');
+  check(await page.isVisible('#overlay.show') && (await page.textContent('#ov-next')) === 'New game', 'Scores opens the game-over box again');
   await page.click('#ov-next');
   check(await page.isVisible('#setup.show'), 'New game opens the New game box');
   await page.click('#su-x');
+
+  // ---- round end -> See table -> Next round (issue: no way on after See table) ----
+  await put({ v: 1, mode: 'cpu', level: 'medium', g: made([[C(5, 3)], [C(13, 0), C(3, 1)]], C(7, 3), { to: 100 }, { scores: [10, 20] }), cover: false, rec: false });
+  await tap(C(5, 3));
+  await page.waitForSelector('#overlay.show');
+  check((await save()).g.phase === 'round' && (await page.textContent('#ov-next')) === 'Next round', 'round end, no one at 100: the Next round box');
+  await page.click('#ov-close');
+  check(!(await page.isVisible('#overlay.show')) && await page.isVisible('#nextbtn') && await page.isVisible('#scoresbtn') && !(await page.isVisible('#drawbtn')),
+    'See table: Next round and Scores on the bar');
+  check((await page.textContent('#turn-sub')).includes('Next round'), 'See table: the line says tap Next round');
+  await page.screenshot({ path: path.join(OUT, 'eights-seetable-390.png') });
+  await page.click('#scoresbtn');
+  check(await page.isVisible('#overlay.show'), 'Scores opens the round box again');
+  await page.keyboard.press('Escape');
+  check(!(await page.isVisible('#overlay.show')) && await page.evaluate(() => document.activeElement && document.activeElement.id) === 'nextbtn', 'Esc closes it, focus on Next round');
+  await page.reload();
+  await page.waitForSelector('#overlay.show');
+  await page.click('#ov-close');
+  check(await page.isVisible('#nextbtn'), 'reload between rounds: the box comes back, See table keeps Next round');
+  await page.click('#nextbtn');
+  s = await save();
+  check((s.g.phase === 'play' || s.g.phase === 'suit') && s.g.round === 2 && s.g.hands[0].length + s.g.hands[1].length >= 13 && s.g.scores[0] === 10 && s.g.scores[1] === 33,
+    'Next round from the bar: round 2 deals, scores kept ' + s.g.scores);
+  check(!(await page.isVisible('#nextbtn')) && await page.isVisible('#drawbtn') && !(await page.isVisible('#scoresbtn')), 'round 2: Draw is back, the end buttons are gone');
 
   // ---- 2 players: the pass screen hides the hand ----
   await put({ v: 1, mode: 'two', level: 'medium', g: made([[C(5, 3), C(12, 1)], [C(1, 3), C(4, 0), C(6, 0)]], C(7, 3)), cover: true, rec: false });
@@ -193,6 +228,18 @@ function made(hands, topCard, opts, extra) {
   await page.click('#cv-go');
   check(JSON.stringify((await handIds()).sort()) === JSON.stringify([C(1, 3), C(4, 0), C(6, 0)].sort()), 'Player 2 sees their own hand');
   await page.screenshot({ path: path.join(OUT, 'eights-2p-390.png') });
+  // 2 players: round end -> See table -> Next round -> the cover.
+  await put({ v: 1, mode: 'two', level: 'medium', g: made([[C(5, 3)], [C(1, 3), C(4, 0)]], C(7, 3), { to: 100 }), cover: false, rec: false });
+  await tap(C(5, 3));
+  await page.waitForSelector('#overlay.show');
+  await page.click('#ov-close');
+  check(await page.isVisible('#nextbtn') && !(await page.isVisible('#cover')), '2 players, See table: Next round on the bar');
+  await page.reload();
+  await page.waitForSelector('#overlay.show');
+  await page.click('#ov-close');
+  await page.click('#nextbtn');
+  s = await save();
+  check(s.g.phase === 'play' && s.g.round === 2 && await page.isVisible('#cover') && (await page.$$('#hand .pc')).length === 0, '2 players, Next round from the bar: round 2 under the cover');
 
   // ---- widths: 390 and 320 fit, 44 px targets, a big hand wraps ----
   const big = [C(1, 0), C(2, 0), C(3, 0), C(4, 0), C(5, 0), C(6, 0), C(9, 0), C(10, 0), C(11, 0), C(12, 0), C(13, 0), C(2, 1), C(3, 1), C(4, 1)];

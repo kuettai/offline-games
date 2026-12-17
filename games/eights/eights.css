@@ -74,6 +74,9 @@ button.pile:focus-visible { outline: 3px solid var(--pencil); outline-offset: 3p
 .scores { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); }
 .scores b { color: var(--fg); font-variant-numeric: tabular-nums; }
 .tools { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
+.tools .btn[hidden] { display: none; }
+.tools.three { grid-template-columns: 1fr 1fr 1fr; }
+.tools.three .btn .ic { display: none; }
 .tools .btn { padding: 8px 4px; font-size: .95rem; }
 .tools .btn.go { border-color: var(--fg); font-weight: 700; }
 .settings { display: flex; justify-content: center; }

@@ -155,6 +155,7 @@ async function pickPort() {
   await page.screenshot({ path: path.join(OUT, 'golf-win.png') });
   await page.click('#ov-close');
   check(await page.isDisabled('#undo') && await page.isDisabled('#stock'), 'after the round: Undo and the stock are off');
+  check((await page.textContent('#new')) === 'New deal', 'one deal over: the bar button reads New deal');
 
   // ---- save and reload mid-round ----
   const q = G.fromCode('G-00042');
@@ -186,7 +187,13 @@ async function pickPort() {
   const holeScore = G.replay(G.fromCode(s9.code, s9.tries), s9.moves, false).board;
   check(s9.over && s9.nine.scores.length === 1 && s9.nine.scores[0] === G.score(holeScore) && (await page.textContent('#ov-new')) === 'Next hole' &&
     (await page.locator('#ov-holes li').count()) === 9, 'hole 1 over: its score is in the hole table, Next hole');
-  await page.click('#ov-new');
+  // Close the box to see the board: the bar's button goes on to the next hole (it used to start a new 9 from hole 1).
+  await page.click('#ov-close');
+  check((await page.textContent('#new')) === 'Next hole', 'Close between holes: the bar button reads Next hole');
+  await page.reload();
+  await page.waitForSelector('#cols .pc', { state: 'attached' });
+  check((await page.textContent('#new')) === 'Next hole', 'reload between holes: still Next hole');
+  await page.click('#new');
   s9 = await save();
   check(s9.nine.hole === 2 && s9.code === G.holeCode(s9.nine.start, 2) && s9.moves.length === 0 && (await page.textContent('#hole')) === '2 / 9', 'Next hole: hole 2 is the next code');
   await page.screenshot({ path: path.join(OUT, 'golf-nine.png'), fullPage: true });
