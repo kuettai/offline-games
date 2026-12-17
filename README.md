@@ -37,6 +37,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Golf | Card games | [games/golf/README.md](games/golf/README.md) | Clear 7 columns of 5 by playing cards one rank up or down onto the waste; draw from 16; lowest score wins; hint, daily, 9 holes, every deal can be cleared. |
 | Spider | Card games | [games/spider/README.md](games/spider/README.md) | 104 cards, 10 columns: build K to A runs of one suit; 1, 2 or 4 suits, tap or drag, deal, hint, undo, score, deal codes, a daily per level. |
 | Klondike | Card games | [games/klondike/README.md](games/klondike/README.md) | Classic patience: 7 columns with face-down cards, stock and waste, Draw 1 or Draw 3, unlimited redeals; tap or drag, undo, hint, auto-finish, score and time, deal codes, daily, every deal winnable in Draw 1. |
+| Gin Rummy | Card games | [games/gin/README.md](games/gin/README.md) | Two-player rummy: sets and runs, knock at 10 or less, gin, undercut, lay offs, game to 100 with bonuses; vs computer Easy / Medium / Hard (in a worker) or 2 players on one phone with a pass cover; no undo. |
 | 2048 | Quick play | [games/2048/README.md](games/2048/README.md) | Swipe or arrow keys, best score, undo once. |
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
 | Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |
