@@ -1,0 +1,136 @@
+.e8 {
+  --wide: min(100%, 440px);
+  max-width: 560px; margin: 0 auto; padding: 10px 10px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.e8 > * { width: var(--wide); }
+
+/* The table: other players on top, the stock and the pile below. Dotted felt in the paper colours. */
+.table {
+  position: relative; padding: 10px 8px 26px; background-color: var(--card-2); border: 1px solid var(--fg); border-radius: var(--radius);
+  background-image: radial-gradient(circle at 9px 9px, rgba(0, 0, 0, .06) 1.4px, transparent 2px); background-size: 18px 18px;
+  user-select: none; -webkit-user-select: none;
+}
+:root[data-theme="dark"] .table { background-image: radial-gradient(circle at 9px 9px, rgba(255, 255, 255, .06) 1.4px, transparent 2px); }
+.opps { display: flex; justify-content: space-around; gap: 4px; min-height: 84px; }
+.opp { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: .78rem; color: var(--muted); min-width: 0; flex: 1 1 0; text-align: center; }
+.opp b { color: var(--fg); font-family: var(--serif); font-size: .95rem; padding-bottom: 1px; border-bottom: 2px solid transparent; }
+.opp.on b { border-bottom-color: var(--pencil); }
+.opp .sub { white-space: nowrap; }
+.fan { position: relative; height: 42px; width: 72px; }
+.fan i {
+  position: absolute; top: 0; width: 28px; height: 40px; border-radius: 3px; border: 1px solid var(--muted); background-color: var(--card);
+  background-image: repeating-linear-gradient(45deg, var(--pencil) 0 1.5px, transparent 1.5px 5px); box-shadow: inset 0 0 0 2.5px var(--card);
+}
+.mid { display: flex; justify-content: center; align-items: flex-start; gap: 22px; margin: 12px 0 0; }
+.pile { position: relative; width: 64px; height: 90px; --cw: 64px; }
+button.pile { appearance: none; border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
+button.pile:disabled { cursor: default; }
+button.pile:focus-visible { outline: 3px solid var(--pencil); outline-offset: 3px; }
+.stock .pc:nth-child(1) { top: 4px; left: 4px; } .stock .pc:nth-child(2) { top: 2px; left: 2px; }
+.stock.empty .pc { visibility: hidden; }
+.stock.empty::before { content: ""; position: absolute; inset: 0; border: 1.5px dashed var(--line); border-radius: 5px; }
+.stock.can .pc:nth-child(3) { box-shadow: 0 0 0 3px var(--pencil); }
+.cnt { position: absolute; top: calc(100% + 2px); left: -10px; right: -10px; text-align: center; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.pile .under { transform: rotate(-6deg); }
+.chip {
+  position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1.5px solid var(--pencil); border-radius: 12px;
+  color: var(--pencil); font-size: .78rem; font-weight: 700; background: var(--card); white-space: nowrap;
+}
+.chip[hidden] { display: none; }
+.chip svg { width: 13px; height: 13px; fill: currentColor; }
+.chip.new { animation: e8-chip .7s ease-out; }
+@keyframes e8-chip { 0% { box-shadow: 0 0 0 0 var(--pencil); } 100% { box-shadow: 0 0 0 14px transparent; } }
+
+/* A card: rank and suit in the corner, a big suit below (as FreeCell). */
+.pc {
+  position: absolute; left: 0; top: 0; width: var(--cw, 60px); height: calc(var(--cw, 60px) * 1.4); box-sizing: border-box; padding: 0;
+  background: var(--card); color: var(--fg); border: 1px solid var(--muted); border-radius: 5px; font: inherit;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .18); display: block; text-align: left;
+}
+.pc.red { color: var(--spot); }
+.pc .rk { position: absolute; left: 3px; top: 0; font-family: var(--serif); font-weight: 700; line-height: 1.1; font-size: calc(var(--cw, 60px) * .36); letter-spacing: -.04em; font-variant-numeric: lining-nums; }
+.pc .su { position: absolute; right: 3px; top: 3px; width: calc(var(--cw, 60px) * .28); height: calc(var(--cw, 60px) * .28); fill: currentColor; }
+.pc .big { position: absolute; left: 50%; bottom: 12%; width: 56%; height: 45%; transform: translateX(-50%); fill: currentColor; }
+.pc.face .rk { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 1px; }
+.pc.back { background-image: repeating-linear-gradient(45deg, var(--pencil) 0 2px, transparent 2px 7px); box-shadow: inset 0 0 0 4px var(--card), 0 1px 1px rgba(0, 0, 0, .18); }
+
+/* Your hand: cards that fit sit up, the others lower and greyed (still solid, so overlaps stay clear). */
+.hand { position: relative; min-height: 100px; touch-action: none; }
+.hand .pc { cursor: pointer; transition: top .12s ease-out; touch-action: none; }
+.hand .pc.no { background: var(--card-2); color: var(--muted); cursor: default; }
+.hand .pc.red.no { color: color-mix(in srgb, var(--spot) 55%, var(--card-2)); }
+.hand .pc.ok { border-color: var(--fg); box-shadow: 0 3px 6px rgba(0, 0, 0, .22); }
+.hand .pc:focus-visible { outline: 3px solid var(--pencil); outline-offset: 1px; z-index: 60 !important; }
+.hand .pc.drag { z-index: 80 !important; box-shadow: 0 6px 12px rgba(0, 0, 0, .3); pointer-events: none; transition: none; }
+.hand .pc.nudge { animation: e8-nudge .22s ease-out; }
+@keyframes e8-nudge { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+.pile.drop-ok { outline: 3px solid var(--pencil); outline-offset: 4px; border-radius: 6px; }
+.hand.hidden-hand { visibility: hidden; }
+
+.turn { margin: 0; font-family: var(--serif); font-size: 1.15rem; text-align: center; min-height: 2.6em; line-height: 1.25; }
+.turn small { display: block; font-family: var(--font); font-size: .82rem; color: var(--muted); }
+.scores { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); }
+.scores b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.tools { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
+.tools .btn { padding: 8px 4px; font-size: .95rem; }
+.tools .btn.go { border-color: var(--fg); font-weight: 700; }
+.settings { display: flex; justify-content: center; }
+.settings .btn { flex: 1; max-width: 190px; padding: 6px 10px; font-size: .9rem; }
+
+.howto { padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 4px; }
+.howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .ic { transition: transform .12s ease-out; }
+.howto[open] summary .ic { transform: rotate(90deg); }
+.howto-body { padding: 0 0 12px; }
+.howto-body p { margin: 0 0 6px; font-size: .9rem; line-height: 1.4; color: var(--fg); max-width: 60ch; }
+.howto-body p.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; }
+@media (hover: none) { .hint { display: none; } }
+
+/* New game box (as Chess). */
+.overlay .panel.setup { text-align: left; max-width: 340px; padding: 18px; }
+.setup h2 { text-align: center; }
+.su-label { margin: 10px 0 4px !important; font-weight: 600; color: var(--fg) !important; font-size: .9rem; }
+.seg { display: flex; gap: 4px; }
+.seg .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; font-size: .9rem; }
+.setup .row { margin-top: 16px; }
+.setup .row .btn { min-width: 110px; }
+#su-cpu[hidden] { display: none; }
+
+.suits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.suits .btn { min-height: 64px; flex-direction: column; gap: 2px; font-size: 1rem; }
+.suits svg { width: 28px; height: 28px; fill: currentColor; }
+.suits .red { color: var(--spot); }
+
+.sc-table { margin: 0 auto 16px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sc-table th, .sc-table td { padding: 3px 10px; text-align: right; }
+.sc-table th:first-child, .sc-table td:first-child { text-align: left; }
+.sc-table thead th { color: var(--muted); font-weight: 600; font-size: .85rem; border-bottom: 1px solid var(--line); }
+.sc-table tr.win td { font-weight: 700; }
+
+/* Pass the phone: an opaque cover; the hand is not in the page under it. */
+.cover {
+  position: fixed; inset: 0; z-index: 12; background-color: var(--bg); padding: 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+  background-image: radial-gradient(circle at 9px 9px, rgba(0, 0, 0, .05) 1.4px, transparent 2px); background-size: 18px 18px;
+}
+:root[data-theme="dark"] .cover { background-image: radial-gradient(circle at 9px 9px, rgba(255, 255, 255, .05) 1.4px, transparent 2px); }
+.cover[hidden] { display: none; }
+.cover h2 { margin: 0; font-family: var(--serif); font-size: 2rem; line-height: 1.1; padding-bottom: 6px; border-bottom: 3px double var(--fg); }
+.cover p { margin: 0; color: var(--muted); max-width: 28ch; }
+.cover .btn { min-height: 56px; min-width: 200px; font-size: 1.1rem; font-weight: 700; }
+.cover .cv-small { font-size: .85rem; }
+
+.bar { position: relative; z-index: 13; background: var(--bg); }
+@media (max-width: 360px) {
+  .bar h1 { font-size: 1.25rem; white-space: nowrap; }
+  .seg .btn { font-size: .82rem; }
+  .tools .btn .ic { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand .pc { transition: none; }
+  .hand .pc.nudge, .chip.new { animation: none; }
+}

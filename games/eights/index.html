@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crazy Eights · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="eights.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="su0" viewBox="0 0 24 24"><path d="M12 1.5C9.6 5 3.5 8.6 3.5 13.4a4.3 4.3 0 0 0 7.4 3L9.6 22h4.8l-1.3-5.6a4.3 4.3 0 0 0 7.4-3c0-4.8-6.1-8.4-8.5-11.9z"/></symbol>
+    <symbol id="su1" viewBox="0 0 24 24"><path d="M12 21.5c-2.7-2.3-9.8-7.1-9.8-12.3A5 5 0 0 1 12 6.3a5 5 0 0 1 9.8 2.9c0 5.2-7.1 10-9.8 12.3z"/></symbol>
+    <symbol id="su2" viewBox="0 0 24 24"><path d="M12 1.5 19.6 12 12 22.5 4.4 12z"/></symbol>
+    <symbol id="su3" viewBox="0 0 24 24"><circle cx="12" cy="6.6" r="4.4"/><circle cx="6.6" cy="13.6" r="4.4"/><circle cx="17.4" cy="13.6" r="4.4"/><path d="M10.6 12h2.8l1.2 10H9.4z"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Crazy Eights</h1>
+    <span></span>
+  </header>
+  <main class="e8" id="main">
+    <div id="table" class="table no-zoom" aria-label="Table">
+      <div id="opps" class="opps"></div>
+      <div class="mid">
+        <button id="stock" class="pile stock" type="button" aria-label="Stock">
+          <span class="pc back"></span><span class="pc back"></span><span class="pc back"></span>
+          <span id="stock-n" class="cnt"></span>
+        </button>
+        <div id="pile" class="pile disc" role="img" aria-label="Pile">
+          <span id="pile-under" aria-hidden="true"></span>
+          <span id="pile-top"></span>
+          <span id="chip" class="chip" hidden></span>
+        </div>
+      </div>
+    </div>
+    <p class="turn" id="turn" role="status" aria-live="polite"><span id="turn-main"></span><small id="turn-sub"></small></p>
+    <div id="hand" class="hand no-zoom" role="group" aria-label="Your hand"></div>
+    <div id="scores" class="scores" aria-label="Scores"></div>
+    <div class="tools">
+      <button id="drawbtn" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg> <span>Draw</span></button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New game</button>
+    </div>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Be the first to play every card in your hand.</p>
+        <p>On your turn, play one card that matches the top card of the pile: the same suit or the same rank. A 7 of hearts goes on any heart or any 7.</p>
+        <p><b>8s are wild.</b> Play an 8 on anything, then name a suit. The next player must play that suit, or an 8.</p>
+        <p>No card fits? Draw from the stock until one fits (or draw 1 and pass, if you picked Draw 1). When the stock runs out, the pile is shuffled into a new one.</p>
+        <p>Tap a card that is lifted to play it, or drag it to the pile. Cards that do not fit sit lower.</p>
+        <p><b>Points:</b> when someone runs out of cards, everyone else adds up the cards left in their hand: 8 = 50, J Q K = 10, A = 1, the rest their number. Low is good. To 100: when someone reaches 100, the lowest score wins.</p>
+        <p class="muted"><b>Two players on one phone:</b> after each turn a cover hides the hand. Pass the phone, then tap the button.</p>
+        <p class="muted"><b>Computer levels:</b> Easy plays any card that fits. Medium keeps its 8s and follows its longest suit. Hard also dumps high cards and watches who had to draw.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: Tab to a card, Enter to play it. D draws.</p>
+  </main>
+  <div id="setup" class="overlay" role="dialog" aria-modal="true" aria-labelledby="su-title">
+    <div class="panel setup">
+      <h2 id="su-title">New game</h2>
+      <p class="su-label" id="su-l1">Play against</p>
+      <div class="seg" role="group" aria-labelledby="su-l1">
+        <button class="btn" type="button" data-k="mode" data-v="cpu">The computer</button>
+        <button class="btn" type="button" data-k="mode" data-v="two">A friend</button>
+      </div>
+      <div id="su-cpu">
+        <p class="su-label" id="su-l2">Computers</p>
+        <div class="seg" role="group" aria-labelledby="su-l2">
+          <button class="btn" type="button" data-k="bots" data-v="1">1</button>
+          <button class="btn" type="button" data-k="bots" data-v="2">2</button>
+          <button class="btn" type="button" data-k="bots" data-v="3">3</button>
+        </div>
+        <p class="su-label" id="su-l3">Level</p>
+        <div class="seg" role="group" aria-labelledby="su-l3">
+          <button class="btn" type="button" data-k="level" data-v="easy">Easy</button>
+          <button class="btn" type="button" data-k="level" data-v="medium">Medium</button>
+          <button class="btn" type="button" data-k="level" data-v="hard">Hard</button>
+        </div>
+      </div>
+      <p class="su-label" id="su-l4">No card fits</p>
+      <div class="seg" role="group" aria-labelledby="su-l4">
+        <button class="btn" type="button" data-k="draw" data-v="until">Draw till one fits</button>
+        <button class="btn" type="button" data-k="draw" data-v="one">Draw 1</button>
+      </div>
+      <p class="su-label" id="su-l5">Game</p>
+      <div class="seg" role="group" aria-labelledby="su-l5">
+        <button class="btn" type="button" data-k="to" data-v="100">To 100</button>
+        <button class="btn" type="button" data-k="to" data-v="0">One round</button>
+      </div>
+      <div class="row">
+        <button id="su-go" class="btn primary" type="button">Start</button>
+        <button id="su-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="suit-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="suit-title">
+    <div class="panel">
+      <h2 id="suit-title">Name a suit</h2>
+      <p>The next player must play this suit, or an 8.</p>
+      <div class="suits">
+        <button class="btn" type="button" data-s="0"><svg aria-hidden="true"><use href="#su0"/></svg>Spades</button>
+        <button class="btn red" type="button" data-s="1"><svg aria-hidden="true"><use href="#su1"/></svg>Hearts</button>
+        <button class="btn red" type="button" data-s="2"><svg aria-hidden="true"><use href="#su2"/></svg>Diamonds</button>
+        <button class="btn" type="button" data-s="3"><svg aria-hidden="true"><use href="#su3"/></svg>Clubs</button>
+      </div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <table class="sc-table"><thead><tr><th scope="col">Player</th><th scope="col">Round</th><th scope="col">Total</th></tr></thead><tbody id="ov-rows"></tbody></table>
+      <div class="row">
+        <button id="ov-next" class="btn primary" type="button">Next round</button>
+        <button id="ov-close" class="btn" type="button">See table</button>
+      </div>
+    </div>
+  </div>
+  <div id="cover" class="cover" role="dialog" aria-modal="true" aria-labelledby="cv-title" hidden>
+    <h2 id="cv-title">Pass to Player 2</h2>
+    <p id="cv-text"></p>
+    <div class="pile" id="cv-top" aria-hidden="true"></div>
+    <button id="cv-go" class="btn primary" type="button">I&rsquo;m Player 2</button>
+    <p class="cv-small" id="cv-small">Player 1, look away now.</p>
+  </div>
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="eights.js"></script>
+  <script src="eights-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
