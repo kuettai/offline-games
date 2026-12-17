@@ -24,6 +24,7 @@
   <main class="xq" id="xq">
     <p class="turn top-turn" id="turn-top" aria-hidden="true"></p>
     <div class="tray" id="tray-top" aria-label="Captured"></div>
+    <p class="xq-strip" id="strip" hidden></p>
     <div class="board-wrap">
       <div class="board no-zoom" id="board" role="group" aria-label="Board. Tap a piece, then a marked point."></div>
       <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
@@ -35,6 +36,7 @@
     <div class="tray" id="tray-bot" aria-label="Captured"></div>
     <div class="status">
       <p class="turn" id="turn" role="status" aria-live="polite"></p>
+      <button id="thr-btn" class="btn thr-btn" type="button" aria-haspopup="dialog" aria-label="Threat marks" title="Threat marks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.5"/></svg></button>
       <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
     <div class="tools">
@@ -47,15 +49,13 @@
       <button id="rotate" class="btn" type="button" aria-pressed="false" title="Turn the board so the player to move sees it from their side">Rotate each turn</button>
       <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: the top side is drawn upside down">Face-to-face</button>
     </div>
-    <div class="view" id="opts" role="group" aria-label="Help">
-      <button id="threat" class="btn" type="button" aria-pressed="true" title="A soft red glow on your pieces the other side can take next move">Show threats</button>
-    </div>
     <p class="sr-only" id="say" aria-live="polite"></p>
     <p class="game-info" id="info"></p>
     <details class="howto">
       <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
       <div class="howto-body">
-        <p>Red moves first. Tap a piece, then a marked point. A dot is a free point. A dashed ring is a piece you can take. With <b>Show threats</b> on, a soft red glow marks your pieces the other side can take next move.</p>
+        <p>Red moves first. Tap a piece, then a marked point. A dot is a free point. A dashed ring is a piece you can take.</p>
+        <p><b>Threat marks</b> (the <b>!</b> button by the turn line): a thick ring and a round <b>!</b> mark your piece the other side can take for free. A thin dashed ring: they can take it, but you can take back. The line says how many are free. Tap a marked piece: an arrow comes from each attacker, and a dotted ring shows the piece a cannon jumps. <b>Both</b> also puts a blue ring and a square <b>+</b> on pieces you can take. <b>Soft</b> shows a soft glow instead. In check, a red strip names the piece that checks.</p>
         <p>Trap the other general so it has no way out: that is <b>checkmate</b>, and you win. A side with no legal move also loses.</p>
         <p><b>General</b> and <b>advisors</b> stay in the palace (the box with the cross). The general steps one point straight, the advisors one point on the slant. The two generals may never face each other on an open line.</p>
         <p><b>Elephant:</b> two points on the slant; it cannot cross the river, and a piece on the point between blocks it. <b>Horse:</b> one point straight, then one on the slant; a piece next to it on that straight point blocks it.</p>
@@ -90,6 +90,31 @@
       <div class="row">
         <button id="su-go" class="btn primary" type="button">Start</button>
         <button id="su-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="thr-sheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="th-title">
+    <div class="panel setup">
+      <h2 id="th-title">Threat marks</h2>
+      <p class="su-label" id="th-l1">Threats</p>
+      <div class="seg" role="group" aria-labelledby="th-l1">
+        <button class="btn" type="button" data-k="threat" data-v="off">Off</button>
+        <button class="btn" type="button" data-k="threat" data-v="mine">Mine</button>
+        <button class="btn" type="button" data-k="threat" data-v="both">Both</button>
+      </div>
+      <p class="su-label" id="th-l2">Marks</p>
+      <div class="seg" role="group" aria-labelledby="th-l2">
+        <button class="btn" type="button" data-k="marks" data-v="soft">Soft</button>
+        <button class="btn" type="button" data-k="marks" data-v="strong">Strong</button>
+      </div>
+      <ul class="th-key">
+        <li><span class="sw free"></span>free: no take-back</li>
+        <li><span class="sw guard"></span>guarded: you take back</li>
+        <li><span class="sw can"></span>you can take (Both)</li>
+      </ul>
+      <p class="th-note">Tap a marked piece to see who attacks it. Against the computer, marks show on your turn.</p>
+      <div class="row">
+        <button id="th-x" class="btn primary" type="button">Done</button>
       </div>
     </div>
   </div>

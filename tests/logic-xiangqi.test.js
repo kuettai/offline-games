@@ -122,3 +122,39 @@ test('xiangqi: draw offers (score), save and load by move list, the menu row', (
   assert.deepEqual(entry.open(get({ moves: [[64, 67]], result: null })), { code: '', time: 'Move 1' }, 'old saves: two players');
   assert.deepEqual(entry.open(get({ mode: 'cpu', moves: [[64, 67], [19, 22]] })), { code: 'vs computer', time: 'Move 2' });
 });
+
+// v1.111.0 threat marks (issue #25): free vs guarded, cannon screens, check by.
+test('xiangqi threats: free vs guarded, the cannon screen, check by', () => {
+  // The design position: Red to move, a black chariot came in.
+  const A = X.create('r1bakab2/9/1cn3n2/p1p1c1p1p/9/1r4N2/P1P1P3P/1C2C4/9/R1BAKAB1R w');
+  const t = X.threats(A.board, 'r');
+  assert.deepEqual(t.map((e) => [e.i, e.free]), [[51, true], [64, true], [67, false]], 'horse and left cannon free, centre cannon guarded');
+  const left = t.find((e) => e.i === 64);
+  assert.deepEqual(left.by, [{ f: 19, screen: 46, back: false }, { f: 46, screen: -1, back: false }], 'left cannon: the chariot, and the cannon jumping the chariot');
+  const mid = t.find((e) => e.i === 67);
+  assert.deepEqual(mid.by, [{ f: 31, screen: 58, back: true }], 'centre cannon: the cannon jumps your soldier; you take back');
+  assert.deepEqual(X.threats(A.board, 'b').map((e) => [e.i, e.free]), [[19, false], [31, false]], 'Both: the black cannons you can take, both guarded');
+  // Start: the two red horses can be taken by the cannons, both guarded; the general is never a threat.
+  const S = X.create();
+  assert.deepEqual(X.threats(S.board, 'r').map((e) => [e.i, e.free, e.by[0].screen]), [[82, false, 64], [88, false, 70]]);
+  const K = X.create('4k4/9/9/9/9/9/9/9/4r4/4K4 w');
+  assert.deepEqual(X.threats(K.board, 'r'), [], 'a checked general is not a threat mark');
+  // A piece the general guards is guarded; one only the general could take back, but into check, is free.
+  const G = X.create('3k5/9/9/9/9/9/9/4R4/9/4K4 w');
+  assert.deepEqual(X.threats(G.board, 'b'), [], 'nothing of Black is attacked');
+  const H = X.create('3k5/9/9/9/9/9/9/4r4/4A4/4K4 w');
+  assert.deepEqual(X.threats(H.board, 'r').map((e) => [e.i, e.free]), [[76, false]], 'the advisor: the general takes back');
+  const H2 = X.create('3kr4/9/9/9/9/9/9/4r4/4A4/4K4 w');
+  assert.deepEqual(X.threats(H2.board, 'r').map((e) => [e.i, e.free]), [[76, true]], 'the general cannot take back onto a file the other chariot holds');
+  // Check by: the cannon jumps a soldier; a horse; a double check names both.
+  const D = X.create('r1bakab2/9/1cn3n2/p1p1c1p1p/9/6N2/P1P1P3P/1C7/9/R1BAKAB1R w');
+  assert.ok(X.inCheck(D.board, 'r'));
+  assert.deepEqual(X.checkers(D.board, 'r'), [{ f: 31, screen: 58 }]);
+  const N = X.create('4k4/9/9/9/9/9/9/5n3/9/4K4 w');
+  assert.deepEqual(X.checkers(N.board, 'r'), [{ f: 68, screen: -1 }], 'a horse checks');
+  const DD = X.create('4k4/9/9/9/9/9/4r4/5n3/9/4K4 w');
+  assert.deepEqual(X.checkers(DD.board, 'r').map((c) => DD.board[c.f]), ['r', 'n'], 'double check: chariot and horse');
+  assert.deepEqual(X.checkers(S.board, 'r'), [], 'no check at the start');
+  assert.equal(X.screenOf(A.board, 19, 64), 46);
+  assert.equal(X.screenOf(A.board, 46, 64), -1, 'a chariot has no screen');
+});

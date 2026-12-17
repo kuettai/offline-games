@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Spider · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="spider.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="su0" viewBox="0 0 24 24"><path d="M12 1.5C9.6 5 3.5 8.6 3.5 13.4a4.3 4.3 0 0 0 7.4 3L9.6 22h4.8l-1.3-5.6a4.3 4.3 0 0 0 7.4-3c0-4.8-6.1-8.4-8.5-11.9z"/></symbol>
+    <symbol id="su1" viewBox="0 0 24 24"><path d="M12 21.5c-2.7-2.3-9.8-7.1-9.8-12.3A5 5 0 0 1 12 6.3a5 5 0 0 1 9.8 2.9c0 5.2-7.1 10-9.8 12.3z"/></symbol>
+    <symbol id="su2" viewBox="0 0 24 24"><path d="M12 1.5 19.6 12 12 22.5 4.4 12z"/></symbol>
+    <symbol id="su3" viewBox="0 0 24 24"><circle cx="12" cy="6.6" r="4.4"/><circle cx="6.6" cy="13.6" r="4.4"/><circle cx="17.4" cy="13.6" r="4.4"/><path d="M10.6 12h2.8l1.2 10H9.4z"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Spider</h1>
+  </header>
+  <main class="spider">
+    <div class="levels" role="group" aria-label="Suits">
+      <button class="btn" type="button" data-ns="1" aria-pressed="true">1 suit</button>
+      <button class="btn" type="button" data-ns="2" aria-pressed="false">2 suits</button>
+      <button class="btn" type="button" data-ns="4" aria-pressed="false">4 suits</button>
+    </div>
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Deal <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="counts" class="counts">Score 500 &middot; Moves 0</span>
+    </div>
+    <div class="play-wrap">
+      <div id="board" class="board no-zoom" aria-label="Cards">
+        <div class="top">
+          <div id="stock" class="slot stock" data-pile="10" role="button" tabindex="0" aria-label="Deal 10 cards"><span class="backs" aria-hidden="true"></span><b id="stock-n" class="stock-n" aria-hidden="true">5</b></div>
+          <div id="homes" class="homes"></div>
+        </div>
+        <div id="cols" class="cols"></div>
+      </div>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Deal</dt><dd id="pz-code" class="code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <p id="hint-text" class="hint-text" aria-live="polite">Tap a card to move it, or drag it. Tap the stock to deal.</p>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back the last move (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="hint" class="btn" type="button" title="Show a good move (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
+      <button id="restart" class="btn" type="button" title="Start this deal again"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Restart</button>
+    </div>
+    <div class="tools">
+      <button id="new" class="btn" type="button">New deal</button>
+      <button id="daily" class="btn" type="button" title="Today's deal, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="enter" class="btn" type="button" title="Play a deal code">Enter #</button>
+    </div>
+    <div class="settings">
+      <button id="share" class="btn" type="button" title="Share this deal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div>
+          <p>Make 8 full runs, K down to A, each of one suit. A full run goes home by itself, top left.</p>
+          <p>A card goes on one a rank higher, of any suit: a 6 of hearts on a 7 of spades. Any card can go in an empty column.</p>
+          <p>Only cards in order and of the same suit move together. A face-down card left on top turns over by itself.</p>
+          <p>Stuck? Tap the stock, top left, to deal one more card on each column. You get 5 deals. You cannot deal while a column is empty.</p>
+          <p>Score: you start with 500. Each move or deal takes 1, each Undo takes 1, each run home adds 100.</p>
+          <p>1 suit is the easy level. 2 and 4 suits are much harder.</p>
+          <p class="muted">Most 1-suit deals can be won; some 4-suit deals cannot. Same code, same deal: share it and compare scores.</p>
+        </div>
+      </div>
+    </details>
+    <p class="hint">Keys: U undo, H hint, D deal, P pause, Esc resume. Tab to a card, Enter to move it.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">All eight runs home!</h2>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Score</dt><dd id="ov-score"></dd>
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Moves</dt><dd id="ov-moves"></dd>
+        <dt>Deal</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New deal</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter deal #</h2>
+      <p>Type the code your friend sees, like <b class="code">SP2-01234</b>.</p>
+      <label class="sr-only" for="code-input">Deal code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="SP1-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="spider.js"></script>
+  <script src="spider-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

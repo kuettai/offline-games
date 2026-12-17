@@ -112,40 +112,47 @@ function check(ok, msg) {
   await page.click('#rotate');
   for (const [f, t] of GAMELINE.slice(4, 8)) { await tap(f); await tap(t); }
 
-  // ---- v1.91.0 Show threats: a soft red glow on the side to move's pieces the other side can take ----
-  const threatsOf = (n) => {
-    const s8 = X.replay(GAMELINE.slice(0, n)), o = s8.turn === 'r' ? 'b' : 'r', out = new Set();
-    for (let j = 0; j < 90; j++) if (X.side(s8.board[j]) === o) X.legal(s8.board, j).forEach((t) => {
-      if (X.side(s8.board[t]) === s8.turn && s8.board[t].toLowerCase() !== 'k') out.add(t);
-    });
-    return [...out].sort((a, b) => a - b);
-  };
-  const shown = () => page.$$eval('.pt.threat', (es) => es.map((e) => +e.dataset.i).sort((a, b) => a - b));
+  // ---- v1.111.0 threat marks (issue #25): Strong marks by default (Mine), the sheet Off / Mine / Both, Soft / Strong ----
+  const threatsOf = (n) => { const s8 = X.replay(GAMELINE.slice(0, n)); return X.threats(s8.board, s8.turn).map((e) => e.i); };
+  const shown = () => page.$$eval('.pt.th-free, .pt.th-guard', (es) => es.map((e) => +e.dataset.i).sort((a, b) => a - b));
   const want8 = threatsOf(8);
   check(want8.length === 2 && JSON.stringify(await shown()) === JSON.stringify(want8) &&
-    await page.getAttribute('#threat', 'aria-pressed') === 'true' &&
-    (await page.getAttribute(`.pt[data-i="${want8[0]}"]`, 'aria-label')).includes('under threat'),
-    'Show threats is on by default: the 2 red pieces Black can take glow, and say "under threat"');
+    (await page.getAttribute(`.pt[data-i="${want8[0]}"]`, 'aria-label')).includes('under threat, guarded'),
+    'threat marks on by default (Mine, Strong): the 2 red pieces Black can take have a dashed ring, and say "under threat, guarded"');
+  check(await page.locator('.pt.threat').count() === 0 && !(await turn()).includes('free'), 'Strong: no soft glow; nothing free, so no "! N free"');
+  const sheet = async (k, v) => { await page.click('#thr-btn'); await page.click(`#thr-sheet [data-k="${k}"][data-v="${v}"]`); await page.click('#th-x'); };
+  const xset = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.settings')));
+  await page.click('#thr-btn');
+  check(await page.isVisible('#thr-sheet.show') && await page.getAttribute('#thr-sheet [data-v="mine"]', 'aria-pressed') === 'true' &&
+    await page.getAttribute('#thr-sheet [data-v="strong"]', 'aria-pressed') === 'true', 'the ! button opens Threat marks: Mine and Strong picked');
+  await page.keyboard.press('Escape');
+  check(!(await page.isVisible('#thr-sheet.show')) && await page.evaluate(() => document.activeElement.id) === 'thr-btn', 'Esc closes the sheet, focus back on the button');
+  await sheet('marks', 'soft');
   const glowOf = () => page.$eval('.pt.threat .pc', (e) => getComputedStyle(e).boxShadow);
-  check(/12px 3px/.test(await glowOf()), 'the threat glow is drawn (light)');
-  await page.screenshot({ path: path.join(OUT, 'xiangqi-threat-390-light.png') });
+  check(JSON.stringify(await page.$$eval('.pt.threat', (es) => es.map((e) => +e.dataset.i))) === JSON.stringify(want8) && /12px 3px/.test(await glowOf()) &&
+    (await xset()).marks === 'soft', 'Soft: the old soft glow on the same pieces (light), saved');
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.waitForTimeout(100);
-  check(/12px 3px/.test(await glowOf()) && await page.evaluate(() => document.documentElement.dataset.theme) === 'dark',
-    'the threat glow is drawn (dark)');
-  await page.screenshot({ path: path.join(OUT, 'xiangqi-threat-390-dark.png') });
+  check(/12px 3px/.test(await glowOf()) && await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'Soft: the glow is drawn (dark)');
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.click('#threat');
-  let xs = await page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.settings')));
-  check(await page.locator('.pt.threat').count() === 0 && await page.getAttribute('#threat', 'aria-pressed') === 'false' && xs.threat === false,
-    'Show threats off: no glow, saved');
+  await sheet('marks', 'strong');
+  await sheet('threat', 'off');
+  let xs = await xset();
+  check(await page.locator('.pt.threat, .pt.th-free, .pt.th-guard, .pt.th-can').count() === 0 && xs.threat === 'off' &&
+    await page.evaluate(() => document.getElementById('thr-btn').classList.contains('off')), 'Off: no marks, saved');
   await page.reload(); await page.waitForSelector('.pt .pc');
   await page.click('#resume');
-  check(await page.locator('.pt.threat').count() === 0 && await page.getAttribute('#threat', 'aria-pressed') === 'false',
-    'Show threats stays off after a reload');
-  await page.click('#threat');
-  xs = await page.evaluate(() => JSON.parse(localStorage.getItem('og.xiangqi.settings')));
-  check(JSON.stringify(await shown()) === JSON.stringify(want8) && xs.threat === true, 'Show threats on again: the glow is back, saved');
+  check(await page.locator('.pt.th-free, .pt.th-guard').count() === 0, 'Off stays off after a reload');
+  await sheet('threat', 'both');
+  const s8 = X.replay(GAMELINE.slice(0, 8)), can8 = X.threats(s8.board, 'b').map((e) => e.i);
+  check(JSON.stringify(await shown()) === JSON.stringify(want8) && can8.length > 0 &&
+    JSON.stringify(await page.$$eval('.pt.th-can', (es) => es.map((e) => +e.dataset.i).sort((a, b) => a - b))) === JSON.stringify(can8) &&
+    await page.$eval('.pt.th-can .pc', (e) => getComputedStyle(e, '::after').content) === '"+"' &&
+    (await page.getAttribute(`.pt[data-i="${can8[0]}"]`, 'aria-label')).includes('you can take it') && (await xset()).threat === 'both',
+    'Both: also a blue ring and a square "+" on the ' + can8.length + ' black piece(s) Red can take, saved');
+  await sheet('threat', 'mine');
+  xs = await xset();
+  check(JSON.stringify(await shown()) === JSON.stringify(want8) && await page.locator('.pt.th-can').count() === 0 && xs.threat === 'mine', 'Mine again: saved');
 
   // ---- v1.91.0 capture and check effects: the cannon takes the soldier with check ----
   { const [f, t] = GAMELINE[8]; await tap(f); await tap(t); }
@@ -255,7 +262,7 @@ function check(ok, msg) {
     (await turn()).includes('You (Red) to move'), 'vs computer: info line, no view buttons, your turn');
   await tap(at(7, 1)); await tap(at(7, 4));
   check((await turn()).includes('Thinking') || await moves() === 2, 'the computer thinks after your move');
-  if (await ui(() => window.XiangqiUI.thinking)) check(await page.locator('.pt.threat').count() === 0, 'no threat glow while the computer is to move');
+  if (await ui(() => window.XiangqiUI.thinking)) check(await page.locator('.pt.threat, .pt.th-free, .pt.th-guard').count() === 0, 'no threat marks while the computer is to move');
   await tap(at(9, 1));
   check(await page.locator('.pt.sel').count() === 0, 'no picking while the computer thinks');
   await waitMoves(2);
@@ -334,9 +341,9 @@ function check(ok, msg) {
       GAMELINE.slice(0, 8));
     await rp.reload(); await rp.waitForSelector('.pt .pc');
     await rp.click('#resume');
-    check(await rp.locator('.pt.threat').count() === 2 && await rp.evaluate(() => document.documentElement.scrollWidth <= 320) &&
-      await rp.evaluate(() => { const r = document.getElementById('threat').getBoundingClientRect(); return r.left >= 0 && r.right <= 320; }),
-      '320 px: the threat glow shows, Show threats fits, no sideways scroll');
+    check(await rp.locator('.pt.th-guard').count() === 2 && await rp.evaluate(() => document.documentElement.scrollWidth <= 320) &&
+      await rp.evaluate(() => { const r = document.getElementById('thr-btn').getBoundingClientRect(); return r.left >= 0 && r.right <= 320 && r.bottom <= 568; }),
+      '320 px: the threat marks show, the ! button fits above the fold, no sideways scroll');
     const [f, t] = GAMELINE[8];
     await rp.click(`.pt[data-i="${f}"]`); await rp.click(`.pt[data-i="${t}"]`);
     const g = await rp.evaluate(() => {
@@ -350,8 +357,114 @@ function check(ok, msg) {
     const gen = await rp.$eval('.pt.check .pc', (e) => ({ a: getComputedStyle(e).animationName, s: getComputedStyle(e).boxShadow }));
     check(gen.a === 'none' && /12px 4px/.test(gen.s), 'reduced motion: the checked general has a still glow');
     check((await rp.textContent('#say')).includes('Check!'), 'reduced motion: the check is still said');
+    const rm = await rp.evaluate(() => ({ strip: document.getElementById('strip').hidden, arrows: [...document.querySelectorAll('.arrows .shaft, .arrows .jump')].map((e) => getComputedStyle(e).animationName),
+      ring: [...document.querySelectorAll('.pt.th-free .pc, .pt.th-guard .pc')].map((e) => getComputedStyle(e, '::before').animationName) }));
+    check(!rm.strip && rm.arrows.length >= 2 && rm.arrows.every((n) => n === 'none') && rm.ring.length > 0 && rm.ring.every((n) => n === 'none'),
+      'reduced motion: the check strip and line show; rings and arrows do not move');
     await rp.screenshot({ path: path.join(OUT, 'xiangqi-check-320-reduced.png') });
     await rc.close();
+  }
+
+  // ---- v1.111.0 threat marks at 390 and 320: a free piece, tap arrows, the cannon's jump, the check strip ----
+  const SHOTS = process.env.XQ_SHOTS || OUT;
+  // Red to move: Black's cannon on b4 jumps a soldier to hit the soldier on e4 (free);
+  // Red's soldier on a6, and the horses, are guarded.
+  const FREE = [[54, 45], [0, 9], [45, 36], [19, 55]];
+  for (const W of [390, 320]) {
+    const H = W === 320 ? 568 : 844;
+    const tc = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: true, colorScheme: 'light' });
+    const tp = await tc.newPage();
+    tp.on('pageerror', (e) => errors.push(String(e)));
+    tc.on('request', (r) => requested.add(r.url()));
+    const open = async (moves, extra, setx) => {
+      // Off the game page first: leaving it saves the game over what we write.
+      await tp.goto(BASE + 'credits.html');
+      await tp.evaluate(([mv, ex, sx]) => {
+        localStorage.setItem('og.xiangqi.settings', JSON.stringify(Object.assign({ ftf: false }, sx || {})));
+        localStorage.setItem('og.xiangqi.v1', JSON.stringify(Object.assign({ mode: 'two', moves: mv, result: null, paused: false, rec: false }, ex || {})));
+      }, [moves, extra, setx]);
+      await tp.goto(GAME); await tp.waitForSelector('.pt .pc');
+      if (await tp.isVisible('#resume')) await tp.click('#resume');
+    };
+    await open(FREE);
+    const st4 = X.replay(FREE), thr = X.threats(st4.board, 'r'), fr = thr.filter((e) => e.free);
+    check(fr.length === 1 && fr[0].i === 58 && fr[0].by[0].screen === 56, W + ' px: the test position has one free piece, hit by a cannon jumping a soldier');
+    const cls = await tp.$$eval('.pt.th-free, .pt.th-guard', (es) => es.map((e) => [+e.dataset.i, e.classList.contains('th-free')]).sort((a, b) => a[0] - b[0]));
+    check(JSON.stringify(cls) === JSON.stringify(thr.map((e) => [e.i, e.free])), W + ' px: free = thick ring, guarded = dashed ring, as X.threats says');
+    const ring = await tp.$eval('.pt[data-i="58"] .pc', (e) => ({ b: getComputedStyle(e, '::before').borderTopStyle, w: parseFloat(getComputedStyle(e, '::before').borderTopWidth),
+      tag: getComputedStyle(e, '::after').content, a: getComputedStyle(e, '::before').animationName }));
+    const g = await tp.$eval('.pt.th-guard .pc', (e) => getComputedStyle(e, '::before').borderTopStyle);
+    check(ring.b === 'solid' && ring.w >= 3 && ring.tag === '"!"' && g === 'dashed', W + ' px: free has a solid thick ring and a "!" tag; guarded a dashed ring');
+    check(ring.a === 'xq-ring', W + ' px: the free ring pops in with one pulse (xq-ring)');
+    check((await tp.textContent('#turn')).includes('! 1 free') && (await tp.getAttribute('.pt[data-i="58"]', 'aria-label')).includes('under threat, free'),
+      W + ' px: the turn line says "! 1 free"; the piece says "under threat, free"');
+    const btn = await tp.$eval('#thr-btn', (e) => e.getBoundingClientRect().toJSON());
+    check(btn.bottom <= H && btn.width >= 44 && btn.height >= 44 && await tp.evaluate(() => document.documentElement.scrollWidth) <= W,
+      W + ' px: the ! button is above the fold, 44 px or more; no sideways scroll');
+    await tp.waitForTimeout(1200);
+    await tp.screenshot({ path: path.join(SHOTS, `marks-${W}.png`) });
+    // Tap the free piece: an arrow from the cannon, a dotted ring on the soldier it jumps.
+    await tp.click('.pt[data-i="58"]');
+    const ar = await tp.$$eval('.arrows .arrow.atk', (es) => es.map((e) => [+e.dataset.f, +e.dataset.t, e.querySelector('.jump') ? +e.querySelector('.jump').dataset.i : -1]));
+    const anim = await tp.$eval('.arrows .shaft', (e) => getComputedStyle(e).animationName + ' ' + getComputedStyle(e).animationDuration);
+    check(JSON.stringify(ar) === JSON.stringify([[55, 58, 56]]) && anim === 'xq-draw 0.35s', W + ' px: tap: one arrow from the cannon, a dotted ring on the jumped soldier, drawn in 0.35 s');
+    check(await tp.locator('.pt.sel[data-i="58"]').count() === 1, W + ' px: the tapped piece is also picked to move');
+    await tp.waitForTimeout(500);
+    await tp.screenshot({ path: path.join(SHOTS, `arrows-${W}.png`) });
+    await tp.click('.pt[data-i="58"]');
+    check(await tp.locator('.arrows .arrow').count() === 0, W + ' px: tap again: the arrows go');
+    // Both, dark mode.
+    await tp.click('#thr-btn'); await tp.click('#thr-sheet [data-v="both"]');
+    const sh = await tp.$eval('#thr-sheet .panel', (e) => e.getBoundingClientRect().toJSON());
+    check(sh.left >= 0 && sh.right <= W && sh.bottom <= H, W + ' px: the Threat marks sheet fits');
+    await tp.screenshot({ path: path.join(SHOTS, `sheet-${W}.png`) });
+    await tp.click('#th-x');
+    const can = X.threats(st4.board, 'b').map((e) => e.i);
+    check(JSON.stringify(await tp.$$eval('.pt.th-can', (es) => es.map((e) => +e.dataset.i).sort((a, b) => a - b))) === JSON.stringify(can), W + ' px: Both marks ' + can.length + ' black piece(s) Red can take');
+    await tp.emulateMedia({ colorScheme: 'dark' });
+    await tp.waitForTimeout(600);
+    check(await tp.evaluate(() => document.documentElement.dataset.theme) === 'dark' &&
+      await tp.$eval('.pt[data-i="58"] .pc', (e) => getComputedStyle(e, '::after').content) === '"!"', W + ' px dark: the marks show');
+    await tp.screenshot({ path: path.join(SHOTS, `both-dark-${W}.png`) });
+    await tp.emulateMedia({ colorScheme: 'light' });
+    // Check: the strip names the piece, a line from the checker to the general; other marks stay.
+    await open(GAMELINE.slice(0, 9));
+    const s9 = X.replay(GAMELINE.slice(0, 9)), gen = s9.board.indexOf('k'), ck = X.checkers(s9.board, 'b');
+    check(await tp.isVisible('#strip') && (await tp.textContent('#strip')) === 'Check! by ' + X.NAME[s9.board[ck[0].f].toLowerCase()],
+      W + ' px check: the strip says "' + await tp.textContent('#strip') + '"');
+    const cl = await tp.$$eval('.arrows .arrow.chk', (es) => es.map((e) => [+e.dataset.f, +e.dataset.t]));
+    check(JSON.stringify(cl) === JSON.stringify(ck.map((c) => [c.f, gen])), W + ' px check: a line from the checker to the general');
+    check(await tp.locator('.pt.th-free, .pt.th-guard').count() === X.threats(s9.board, 'b').length, W + ' px check: the other marks stay');
+    check((await tp.textContent('#turn')).includes('Check') && await tp.$eval('#turn .chk', (e) => e.getBoundingClientRect().width) <= 1, W + ' px check: the turn line keeps "Check" for screen readers; the strip shows it');
+    const sb = await tp.$eval('#thr-btn', (e) => e.getBoundingClientRect().bottom);
+    check(sb <= H, W + ' px check: the ! button is still above the fold');
+    await tp.waitForTimeout(1000);
+    await tp.screenshot({ path: path.join(SHOTS, `check-${W}.png`) });
+    await tp.emulateMedia({ colorScheme: 'dark' });
+    await tp.waitForTimeout(200);
+    await tp.screenshot({ path: path.join(SHOTS, `check-dark-${W}.png`) });
+    await tp.emulateMedia({ colorScheme: 'light' });
+    // Face-to-face, Black in check: the strip turns to Black.
+    await open(GAMELINE.slice(0, 9), null, { ftf: true });
+    check(await tp.$eval('#strip', (e) => getComputedStyle(e).transform) !== 'none', W + ' px face-to-face: the strip faces Black');
+    if (W === 390) {
+      // Old settings: Show threats on reads as Mine, off as Off.
+      await open(FREE, null, { threat: true });
+      check(await tp.locator('.pt.th-free').count() === 1, 'old settings: Show threats on = Mine');
+      await open(FREE, null, { threat: false });
+      check(await tp.locator('.pt.th-free, .pt.th-guard').count() === 0 && await tp.evaluate(() => document.getElementById('thr-btn').classList.contains('off')), 'old settings: Show threats off = Off');
+      // Vs computer: marks on your turn only.
+      await open(FREE, { mode: 'cpu', level: 'easy', you: 'b' });
+      check(await tp.locator('.pt.th-free, .pt.th-guard').count() === 0, 'vs computer: no marks on the computer\'s turn');
+      await open(FREE, { mode: 'cpu', level: 'easy', you: 'r' });
+      check(await tp.locator('.pt.th-free').count() === 1, 'vs computer: marks on your turn');
+      // Effects off: the marks just show.
+      await tp.evaluate(() => localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })));
+      await open(FREE);
+      check(await tp.$eval('.pt[data-i="58"] .pc', (e) => getComputedStyle(e, '::before').animationName) === 'none', 'Effects off: the ring does not pop');
+      await tp.evaluate(() => localStorage.removeItem('og.fx.v1'));
+    }
+    await tc.close();
   }
 
   // ---- every file precached, no external requests ----

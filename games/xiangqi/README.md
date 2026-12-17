@@ -21,10 +21,22 @@ line says **Check**.
 Effects (v1.91.0, `xiangqi-ui.js` + `xiangqi.css`, off with the app's Effects switch; no rule or computer-timing
 change): a capture draws a copy of the taken piece over its point that shakes, cracks and fades (520 ms), then the
 mover slides in from its old point and lands. A check shakes the board a little, pops up **Check! 将军** and the
-general glows until the check ends. **Show threats** (on by default, kept in `og.xiangqi.settings` as `threat`) puts
-a soft red glow on the pieces of the side to move that the other side can take with a legal move now (not the
-general: that is check). Against the computer it shows on your turn only, and it is only the legal-move check, so it
-says nothing of the computer's plans. A hidden live region says captures and checks ("Red cannon takes Black soldier
+general glows until the check ends. Threat marks (v1.111.0, issue #25) mark the pieces of
+the side to move that the other side can take with a legal move now (not the general: that is check). Against the
+computer they show on your turn only, and they are only the legal-move check, so they say nothing of the computer's
+plans. `X.threats(board, side)` (`xiangqi.js`) lists each piece with its attackers, the piece a cannon jumps, and
+whether the side can take back on that point after each capture; **free** = some attacker takes it with no
+take-back, else **guarded**. `X.checkers(board, side)` lists the pieces that give check. The **!** button by the
+turn line opens the Threat marks sheet: **Threats** Off / Mine / Both and **Marks** Soft / Strong, kept in
+`og.xiangqi.settings` as `threat` ('off' / 'mine' / 'both', default 'mine') and `marks` ('soft' / 'strong', default
+'strong'); an old `threat: true` reads as Mine, `false` as Off. Strong: free = thick solid ring + round "!" tag,
+guarded = thin dashed ring, and the turn line says "! N free"; Both adds a blue ring + square "+" on the pieces the
+side to move can take. Soft is the old soft glow (red, blue for Both). Shapes, not colour alone. Tap a marked piece
+(it is also picked): an arrow from each attacker, under the discs, and a dotted ring on the piece a cannon jumps. In
+check a red strip above the board says "Check! by cannon" (the checking piece; "and" for a double check), with a
+line from the checker to the general; other marks stay; the turn line's Check tag is kept for screen readers only;
+face-to-face the strip turns to Black when Black is in check. Motion: a new ring pops in (one overshoot), the tag
+pops, a free ring pulses once, arrows draw on in 0.35 s; reduced motion or Effects off: they just show. A hidden live region says captures and checks ("Red cannon takes Black soldier
 on e7. Check! ..."). Reduced motion: no shake or slide; the crack shows still and fades, the general's glow is still.
 
 Rules (`xiangqi.js`, no DOM, tested in `tests/logic.test.js`): general and
