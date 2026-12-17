@@ -34,6 +34,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Word Hunt | Word games | [games/wordhunt/README.md](games/wordhunt/README.md) | Trace words on a 4 × 4 or 5 × 5 letter grid; 2 or 3 minutes, or relaxed. |
 | FreeCell | Card games | [games/suitsort/README.md](games/suitsort/README.md) | 52 cards, 8 columns, 4 spare cells: sort each suit home A to K; tap or drag, undo, deal codes, daily, every deal winnable. |
 | Crazy Eights | Card games | [games/eights/README.md](games/eights/README.md) | Match suit or rank, 8s are wild and name a suit; vs 1-3 computers (Easy, Medium, Hard) or 2 players on one phone with a pass screen; to 100 or one round. |
+| Golf | Card games | [games/golf/README.md](games/golf/README.md) | Clear 7 columns of 5 by playing cards one rank up or down onto the waste; draw from 16; lowest score wins; hint, daily, 9 holes, every deal can be cleared. |
 | 2048 | Quick play | [games/2048/README.md](games/2048/README.md) | Swipe or arrow keys, best score, undo once. |
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
 | Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |
