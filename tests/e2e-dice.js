@@ -81,6 +81,7 @@ const SECTIONS = [
   { id: 'pactsw', t: 6, w: 1, tags: ['tree', 'pacts', 'cover', 'run', '320'] },   // v1.88.2 the pact switch
   { id: 'arms', t: 12, w: 1, tags: ['magician', 'cover', 'weapons', 'fight', 'reward', '320'] },   // v1.94.0 the Armsmaster
   { id: 'freedice', t: 6, w: 1, tags: ['fight', 'status', 'reward', 'lib', '320'] },   // v1.95.0 Shake Off, Slip Free, Loose Knot
+  { id: 'lib107', t: 8, w: 1, tags: ['lib', 'fight', 'traits', 'status', '320'] },   // v1.107.1 Statuses & tags, chips open the Library
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -4321,6 +4322,75 @@ async function worker() {
     await load(`const f = s.fight; s.hp = 1; f.doomEnd = true;`);
     check(/^Next: End 99/.test(await txt('#intent-t')) && /End 99 next/.test(await txt('#me-fx')), tag + ': at 1 health: End 99');
     await shot('b3-palehour-end');
+    await cx.close();
+  }
+  });
+  sec('lib107', async (SEC_W) => {
+  // ---- v1.107.1 the Library's Statuses & tags tab at 390 and 320 (light only): Foe traits (moved from Foes), Notches,
+  // Quest tags, Card tags, the fight chips; a fight chip and the foe tip's Library button open their row, Back returns
+  // to the fight. LIB_SHOTS (env): the shots ----
+  const SH = process.env.LIB_SHOTS || '';
+  if (SH) fs.mkdirSync(SH, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const shotEl = async (name, sel) => { if (SH) { await p.waitForTimeout(200); await p.locator(sel).first().screenshot({ path: path.join(SH, name + '-' + W + '.png') }); } };
+    const shot = async (name) => { if (SH) { await p.waitForTimeout(200); await p.screenshot({ path: path.join(SH, name + '-' + W + '.png') }); } };
+    const load = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); };
+    const sw = () => p.evaluate(() => document.documentElement.scrollWidth);
+    const row = (key) => p.locator('#lib-body [data-key="' + key + '"]');
+    const tag = W + ' px v1.107.1 Library';
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 5, pick: 5, wonA: 5, wonM: 5, wonG: 5, wonD: 5, wonK: 5 })); });
+    await p.goto(GAME);
+    if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    // The tab from the start screen: its groups, rows with real numbers, it fits.
+    await tapc('#lib-open'); await p.waitForSelector('#lib.on');
+    await tapc('#lib-tabs [data-tab="status"]');
+    const tb = await p.locator('#lib-tabs [data-tab="status"]').boundingBox();
+    check((await p.textContent('#lib-tabs [data-tab="status"]')) === 'Statuses & tags' && tb.height >= 44 && await p.locator('#lib-tabs [role="tab"]').count() === 8, tag + ': the Statuses & tags tab (8 tabs, 44 px)');
+    const hs = await p.$$eval('#lib-body .lb-h', (h) => h.map((x) => x.textContent));
+    check(['On you', 'On the foe', 'Foe traits', 'Notches', 'Quest tags', 'Card tags', 'Armsmaster and Magician words'].every((h) => hs.includes(h)), tag + ': the groups ' + hs.join(' | '));
+    check(/5 at most; an elite 3/.test(await row('r:scorn').textContent()) && /Bramble Boar/.test(await row('r:scorn').textContent()), tag + ': Scorn row with its caps');
+    check(/Twisted notch/.test(await row('x:glass').textContent()) && /25 gold/.test(await row('x:deep').textContent()), tag + ': notch rows');
+    check(/Lit/.test(await row('m:lit').textContent()) && /Warrior/.test(await row('m:lit').textContent()) && /9 XP/.test(await row('m:lit').textContent()), tag + ': Lit, the Warrior quest tag');
+    check(await sw() <= W, tag + ': the tab fits');
+    if (SH) {
+      for (const [n, h] of [['lib-traits', 'Foe traits'], ['lib-notches', 'Notches'], ['lib-quest', 'Quest tags'], ['lib-chips', 'On you']]) {
+        await p.evaluate((t) => { const e = [...document.querySelectorAll('#lib-body .lb-h')].find((x) => x.textContent === t); e.scrollIntoView({ block: 'start' }); }, h);
+        await shot(n);
+      }
+    }
+    // Search finds Scorn in this tab.
+    await p.fill('#lib-q', 'scorn');
+    check(await row('r:scorn').count() === 1 && /Statuses & tags/.test(await p.textContent('#lib-body')), tag + ': search "scorn" finds the trait');
+    await p.fill('#lib-q', '');
+    await tapc('#lib-back'); await p.waitForSelector('#cover.on');
+    // A fight: the Bramble Boar with Scorn +2, Mark x2 on you.
+    await p.fill('#code-in', 'R3SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    await load(`const f = s.fight; f.fd = []; f.drk = null; f.foe = 'boar'; f.step = 0; f.hp = f.max = f.turnHp = 51; f.traits = ['tide', 'scorn']; f.scornCap = 5; f.scorn = 2; f.markX = true;`);
+    check(await p.locator('#foe-fx [data-lib="r:scorn"]').count() === 1 && await p.locator('#me-fx [data-lib="s:mark"]').count() === 1, tag + ': chips carry their row');
+    await tapc('#foe-fx [data-lib="r:scorn"]'); await p.waitForSelector('#lib.on');
+    check(await p.getAttribute('#lib-tabs [data-tab="status"]', 'aria-selected') === 'true' && await row('r:scorn').evaluate((e) => e.classList.contains('lb-hit') && document.activeElement === e), tag + ': the Scorn chip opens its row, marked and focused');
+    const rb = await row('r:scorn').boundingBox();
+    check(rb && rb.y >= 0 && rb.y < (W === 320 ? 640 : 844), tag + ': the row is in view');
+    await shot('lib-from-chip');
+    await tapc('#lib-back'); await p.waitForSelector('#fight.on');
+    check(await p.isVisible('#fight.on') && /Scorn \+2/.test(await p.textContent('#foe-fx')), tag + ': Back: the fight again');
+    await tapc('#me-fx [data-lib="s:mark"]'); await p.waitForSelector('#lib.on');
+    check(await row('s:mark').evaluate((e) => e.classList.contains('lb-hit')) && /double/.test(await row('s:mark').textContent()), tag + ': Mark x2 chip opens its row');
+    await p.keyboard.press('Escape'); await p.waitForSelector('#fight.on');
+    // The foe tip: a Library button (44 px) opens the trait.
+    await tapc('#foe-marks [data-tip="scorn"]');
+    const lg = await p.locator('#foe-tip .lb-go').boundingBox();
+    check(lg && lg.height >= 44 && await sw() <= W, tag + ': the foe tip has a Library button');
+    await shotEl('lib-tip', '#foe-tip');
+    await tapc('#foe-tip .lb-go'); await p.waitForSelector('#lib.on');
+    check(await row('r:scorn').evaluate((e) => e.classList.contains('lb-hit')), tag + ': the tip button opens Scorn');
+    await tapc('#lib-back'); await p.waitForSelector('#fight.on');
     await cx.close();
   }
   });
