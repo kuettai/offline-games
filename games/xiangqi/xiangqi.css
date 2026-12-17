@@ -133,10 +133,15 @@
 :root[data-theme="dark"] .pc { box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor; }
 :root[data-theme="dark"] .tray .pc { box-shadow: none; }
 /* Effects (v1.91.0). After the dark rules, so the glows win there too.
-   Under threat: a soft red glow on a piece the other side can take next move (Show threats). */
+   Under threat: a soft red glow on a piece the other side can take next move (Threats, Marks Soft). */
 .xq .pt.threat .pc {
   box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor,
     0 0 0 2px color-mix(in srgb, var(--spot) 65%, transparent), 0 0 12px 3px color-mix(in srgb, var(--spot) 45%, transparent);
+}
+/* Both + Soft: a soft blue glow on a piece you can take. */
+.xq .pt.threat-can .pc {
+  box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor,
+    0 0 0 2px color-mix(in srgb, var(--pencil) 65%, transparent), 0 0 12px 3px color-mix(in srgb, var(--pencil) 45%, transparent);
 }
 /* A general in check glows until the check ends (reduced motion: a still glow). */
 .xq .pt.check .pc { animation: xq-glow 1.2s ease-in-out infinite alternate; }
@@ -165,6 +170,76 @@
     animation: none;
     box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor, 0 0 12px 4px color-mix(in srgb, var(--spot) 60%, transparent);
   }
+}
+
+/* Threat marks, Strong (v1.111.0, issue #25). Shape, not colour alone:
+   free (no take-back): a thick solid ring and a round "!" tag; guarded: a thin dashed ring;
+   you can take (Both): a blue ring and a square "+" tag. A new mark pops in (one overshoot),
+   then one pulse. Reduced motion or Effects off (.fx-still): the marks just show. */
+.pt.th-free .pc::before, .pt.th-guard .pc::before, .pt.th-can .pc::before {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none; box-sizing: border-box;
+}
+.pt.th-free .pc::before { inset: -5.5px; border: 3.5px solid var(--spot); animation: xq-ring 1.1s ease-out both; }
+.pt.th-guard .pc::before { inset: -4px; border: 2px dashed var(--spot); animation: xq-pop .35s ease-out both; }
+.pt.th-can .pc::before { inset: -4.5px; border: 2.5px solid var(--pencil); animation: xq-pop .35s ease-out both; }
+.pt.th-free.th-can .pc::before { border-color: var(--spot); }
+.pt.th-free .pc::after, .pt.th-can .pc::after {
+  position: absolute; z-index: 2; width: 44%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  font: 800 calc(var(--cell) * .32) / 1 var(--font); box-shadow: 0 0 0 1.5px var(--card); pointer-events: none;
+  animation: xq-tag .35s .12s ease-out both;
+}
+.pt.th-free .pc::after { content: "!"; top: -14%; right: -14%; border-radius: 50%; background: var(--spot); color: var(--spot-fg); }
+.pt.th-can .pc::after { content: "+"; bottom: -14%; right: -14%; width: 40%; border-radius: 3px; background: var(--pencil); color: #fff; }
+.pt.th-free.th-can .pc::after { content: "!"; }
+@keyframes xq-ring {
+  0% { transform: scale(.6); opacity: 0; }
+  25% { transform: scale(1.12); opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 0%, transparent); }
+  38% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 55%, transparent); }
+  100% { transform: scale(1); box-shadow: 0 0 0 10px color-mix(in srgb, var(--spot) 0%, transparent); }
+}
+@keyframes xq-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes xq-tag { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.turn .cnt { font-family: var(--font); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap;
+  color: var(--spot); border: 1.5px solid var(--spot); background: var(--card); padding: 2px 7px; border-radius: var(--radius); }
+.turn { flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }
+
+/* Arrows: an ink-red line with a paper casing, under the discs; the cannon's jump is a dotted ring.
+   They draw on in 0.35 s. */
+.board svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.arrows .case { stroke: var(--card); stroke-width: 2.6; fill: none; stroke-linecap: round; }
+.arrows .shaft { stroke: var(--spot); stroke-width: 1.2; fill: none; stroke-linecap: round; stroke-dasharray: 1; animation: xq-draw .35s ease-out both; }
+.arrows .head { fill: var(--spot); animation: xq-head .35s ease-out both; }
+.arrows .jump { fill: none; stroke: var(--spot); stroke-width: 1.1; stroke-dasharray: 0 1.5; stroke-linecap: round; animation: xq-head .35s ease-out both; }
+@keyframes xq-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes xq-head { 0%, 70% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Check strip: above the board until the check ends; it names the piece. */
+.xq-strip { width: var(--board); margin: 0; padding: 6px 10px; display: flex; align-items: baseline; gap: 6px;
+  background: var(--spot); color: var(--spot-fg); border-radius: var(--radius); font-size: .95rem; line-height: 1.25; }
+.xq-strip[hidden] { display: none; }
+.xq-strip b { font-family: var(--serif); font-size: 1.1rem; }
+.ftf .xq-strip.flip { transform: rotate(180deg); }
+/* The strip says Check, so the turn line's tag is kept for screen readers only. */
+.in-check .turn .chk { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.thr-btn { min-width: 48px; min-height: 48px; padding: 0; }
+.thr-btn .ic { width: 22px; height: 22px; }
+.thr-btn.off .ic { opacity: .45; }
+.th-key { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: .9rem; }
+.th-key li { display: flex; align-items: center; gap: 10px; }
+.th-key .sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--spot); position: relative; flex: none; }
+.th-key .sw.free { border-width: 3.5px; }
+.th-key .sw.guard { border-style: dashed; }
+.th-key .sw.can { border-color: var(--pencil); border-width: 2.5px; }
+.th-key .sw.free::after { content: "!"; position: absolute; right: -8px; top: -8px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--spot); color: var(--spot-fg); font: 800 10px/12px var(--font); text-align: center; }
+.th-key .sw.can::after { content: "+"; position: absolute; right: -8px; bottom: -8px; width: 12px; height: 12px; border-radius: 2px;
+  background: var(--pencil); color: #fff; font: 800 11px/12px var(--font); text-align: center; }
+.th-note { margin: 12px 0 0 !important; font-size: .85rem; }
+
+.fx-still .pt .pc::before, .fx-still .pt .pc::after, .fx-still .arrows * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pt .pc::before, .pt .pc::after, .arrows * { animation: none !important; }
 }
 
 /* Four labels on one row: icons go first on narrow phones. */

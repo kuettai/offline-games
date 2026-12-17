@@ -11,7 +11,7 @@
   var main = $('xq'), boardEl = $('board'), panel = $('panel'), pnText = $('pn-text');
   var turnEl = $('turn'), turnTop = $('turn-top'), trayTop = $('tray-top'), trayBot = $('tray-bot');
   var pauseBtn = $('pause'), undoBtn = $('undo'), drawBtn = $('draw'), resignBtn = $('resign'), newBtn = $('new');
-  var rotBtn = $('rotate'), ftfBtn = $('ftf'), threatBtn = $('threat'), sayEl = $('say'), wrapEl = boardEl.parentNode, viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info');
+  var rotBtn = $('rotate'), ftfBtn = $('ftf'), thrBtn = $('thr-btn'), thrSheet = $('thr-sheet'), stripEl = $('strip'), sayEl = $('say'), wrapEl = boardEl.parentNode, viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info');
   var SIDE = { r: 'Red', b: 'Black' }, LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   var FILES = 'abcdefghi';
   var PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
@@ -20,8 +20,9 @@
   // meta: how this game is played (mode 'two' or 'cpu', level, you = 'r' or 'b').
   var st, meta, sel = -1, paused = false, rec = false, focusView = 85;
   var think = { id: 0, on: false }, worker = null, workerBad = false;
-  // threat: the soft red glow on pieces that can be taken next move (on until switched off).
-  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r', threat: true };
+  // threat: which threat marks show, 'off', 'mine' (your pieces that can be taken next move)
+  // or 'both' (also the pieces you can take). marks: 'strong' (rings and tags) or 'soft' (a glow).
+  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r', threat: 'mine', marks: 'strong' };
   var s0 = null;
   try {
     s0 = JSON.parse(localStorage.getItem(SET_KEY));
@@ -30,7 +31,10 @@
       if (s0.mode === 'cpu') set.mode = 'cpu';
       if (LEVEL[s0.level]) set.level = s0.level;
       if (s0.you === 'b') set.you = 'b';
-      if (s0.threat === false) set.threat = false;
+      // Before v1.111.0 threat was true / false (Show threats): on reads as Mine, off as Off.
+      if (s0.threat === false || s0.threat === 'off') set.threat = 'off';
+      else if (s0.threat === 'both') set.threat = 'both';
+      if (s0.marks === 'soft') set.marks = 'soft';
     }
   } catch (e) { s0 = null; }
   // Face-to-face is ON until the player saves another choice.
@@ -111,17 +115,54 @@
   }
   function pieceName(p) { return SIDE[X.side(p)] + ' ' + X.NAME[p.toLowerCase()]; }
   function where(i) { return FILES[i % 9] + (10 - Math.floor(i / 9)); }
-  // Pieces of the side to move that the other side could take with a legal move now
-  // (the general is left out: that is check). Only what the legal-move check shows, so it
-  // says nothing of the computer's plans. Two players: the side to move; vs computer: you.
+  // Threat marks (issue #25). mine: pieces of the side to move the other side could take with a
+  // legal move now (X.threats: free or guarded; the general is left out, that is check).
+  // theirs (Both): pieces the side to move could take. Only what the legal-move check shows,
+  // so it says nothing of the computer's plans. Two players: the side to move; vs computer: you.
   function threats() {
-    var out = {}, s = st.turn, o = s === 'r' ? 'b' : 'r';
-    if (!set.threat || st.result || paused || (cpu() && s !== meta.you)) return out;
-    for (var j = 0; j < 90; j++) {
-      if (X.side(st.board[j]) !== o) continue;
-      X.legal(st.board, j).forEach(function (t) { if (X.side(st.board[t]) === s && st.board[t].toLowerCase() !== 'k') out[t] = 1; });
-    }
+    var out = { mine: {}, theirs: {}, free: 0 }, s = st.turn;
+    if (set.threat === 'off' || st.result || paused || (cpu() && s !== meta.you)) return out;
+    X.threats(st.board, s).forEach(function (e) { out.mine[e.i] = e; if (e.free) out.free++; });
+    if (set.threat === 'both') X.threats(st.board, s === 'r' ? 'b' : 'r').forEach(function (e) { out.theirs[e.i] = e; });
     return out;
+  }
+  function markCls(idx, thr) {
+    var m = thr.mine[idx], c = thr.theirs[idx];
+    if (set.marks === 'soft') return (m ? ' threat' : '') + (c ? ' threat-can' : '');
+    return (m ? (m.free ? ' th-free' : ' th-guard') : '') + (c ? ' th-can' : '');
+  }
+  // Arrows in board units (viewBox 90 x 100), under the discs: [from, to, screen] (screen: the
+  // piece a cannon jumps, a dotted ring). Drawn again only when they change, so the draw-on
+  // (0.35 s, CSS) runs once.
+  var arrowsEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), arrowKey = '';
+  arrowsEl.setAttribute('class', 'arrows');
+  arrowsEl.setAttribute('viewBox', '0 0 90 100');
+  arrowsEl.setAttribute('aria-hidden', 'true');
+  boardEl.insertBefore(arrowsEl, pts[0]);
+  function drawArrows(list) {
+    var k = (flipped() ? 'f' : '') + list.map(function (a) { return a.join(','); }).join(';');
+    if (k === arrowKey) return;
+    arrowKey = k;
+    var h = '', xy = function (i) { var v = view(i); return [5 + 10 * (v % 9), 5 + 10 * Math.floor(v / 9)]; };
+    list.forEach(function (a) {
+      var p = xy(a[0]), q = xy(a[1]), len = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / len, uy = (q[1] - p[1]) / len;
+      // From the attacker's rim to just short of the target's rim, then a head.
+      var sx = p[0] + ux * 4.6, sy = p[1] + uy * 4.6, ex = q[0] - ux * 6.2, ey = q[1] - uy * 6.2;
+      var bx = ex - ux * 2.6, by = ey - uy * 2.6, n = function (v) { return v.toFixed(2); };
+      var d = 'M' + n(sx) + ' ' + n(sy) + 'L' + n(bx) + ' ' + n(by);
+      h += '<g class="arrow ' + a[3] + '" data-f="' + a[0] + '" data-t="' + a[1] + '"><path class="case" d="' + d + '"/>' +
+        '<path class="shaft" pathLength="1" d="' + d + '"/>' +
+        '<path class="head" d="M' + n(ex) + ' ' + n(ey) + 'L' + n(bx - uy * 1.5) + ' ' + n(by + ux * 1.5) + 'L' + n(bx + uy * 1.5) + ' ' + n(by - ux * 1.5) + 'Z"/>';
+      if (a[2] >= 0) { var c = xy(a[2]); h += '<circle class="jump" data-i="' + a[2] + '" cx="' + c[0] + '" cy="' + c[1] + '" r="5.4"/>'; }
+      h += '</g>';
+    });
+    arrowsEl.innerHTML = h;
+  }
+  // Check: which pieces give it, in words for the strip ("Check! by cannon").
+  function checkWords(list) {
+    var names = [];
+    list.forEach(function (c) { var nm = X.NAME[st.board[c.f].toLowerCase()]; if (names.indexOf(nm) < 0) names.push(nm); });
+    return names.join(' and ');
   }
 
   function render() {
@@ -130,6 +171,17 @@
     var last = st.moves[st.moves.length - 1];
     var chk = !over && X.inCheck(st.board, st.turn) ? st.board.indexOf(st.turn === 'r' ? 'K' : 'k') : -1;
     var thr = threats();
+    var FXo = window.FX;
+    main.classList.toggle('fx-still', !FXo || !FXo.on() || FXo.reduced());
+    // Arrows: the check line from each checker; a tapped marked piece: one from each attacker.
+    var chks = chk >= 0 ? X.checkers(st.board, st.turn) : [], arr = [];
+    chks.forEach(function (c) { arr.push([c.f, chk, c.screen, 'chk']); });
+    if (sel >= 0 && thr.mine[sel]) thr.mine[sel].by.forEach(function (b) { arr.push([b.f, sel, b.screen, 'atk']); });
+    drawArrows(arr);
+    stripEl.hidden = chk < 0 || paused;
+    main.classList.toggle('in-check', !stripEl.hidden);
+    stripEl.classList.toggle('flip', st.turn === 'b');
+    if (chk >= 0) stripEl.innerHTML = '<b>Check!</b> by ' + esc(checkWords(chks));
     main.classList.toggle('ftf', ftf);
     FaceToFace.apply(ftf);
     main.classList.toggle('flipped', fl);
@@ -145,11 +197,12 @@
         if (p) el.appendChild(disc(p));
       }
       el.className = 'pt' + (idx === sel ? ' sel' : '') + (t ? ' tgt' + (p ? ' cap' : '') : '') +
-        (last && (idx === last.f || idx === last.t) ? ' last' : '') + (idx === chk ? ' check' : '') + (thr[idx] ? ' threat' : '') +
+        (last && (idx === last.f || idx === last.t) ? ' last' : '') + (idx === chk ? ' check' : '') + markCls(idx, thr) +
         (el.classList.contains('landing') ? ' landing' : '');
       el.tabIndex = v === focusView ? 0 : -1;
       el.setAttribute('aria-label', (p ? pieceName(p) : 'empty') + ', ' + where(idx) +
-        (idx === sel ? ', selected' : '') + (t ? (p ? ', capture' : ', move here') : '') + (thr[idx] ? ', under threat' : ''));
+        (idx === sel ? ', selected' : '') + (t ? (p ? ', capture' : ', move here') : '') +
+        (thr.mine[idx] ? ', under threat, ' + (thr.mine[idx].free ? 'free' : 'guarded') : '') + (thr.theirs[idx] ? ', you can take it' : ''));
     });
     // Each tray holds what the player on that edge has taken.
     var top = fl ? 'r' : 'b';
@@ -157,7 +210,7 @@
     fillTray(trayBot, top === 'r' ? 'b' : 'r');
     trayTop.classList.add('flip');
 
-    var line = turnLine();
+    var line = turnLine(set.marks === 'strong' ? thr.free : 0);
     turnEl.className = 'turn ' + (over ? (st.result.winner || '') : st.turn);
     turnEl.innerHTML = line;
     turnTop.className = turnEl.className + ' top-turn';
@@ -176,7 +229,7 @@
     viewRow.hidden = !two;
     rotBtn.setAttribute('aria-pressed', set.rotate ? 'true' : 'false');
     ftfBtn.setAttribute('aria-pressed', set.ftf ? 'true' : 'false');
-    threatBtn.setAttribute('aria-pressed', set.threat ? 'true' : 'false');
+    thrBtn.classList.toggle('off', set.threat === 'off');
     infoEl.textContent = cpu() ? 'Against the computer, ' + LEVEL[meta.level] + '. You are ' + SIDE[meta.you] + '.' : 'Two players.';
     boardEl.dataset.moves = String(st.moves.length);
   }
@@ -190,7 +243,8 @@
   }
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
   function winLine(w) { return cpu() ? (w === meta.you ? 'You win' : 'Computer wins') : SIDE[w] + ' wins'; }
-  function turnLine() {
+  // free: how many of your pieces can be taken for free (Strong marks), "! 2 free".
+  function turnLine(free) {
     var r = st.result;
     if (r) {
       var head = r.winner ? winLine(r.winner) : 'Draw';
@@ -198,6 +252,7 @@
     }
     var chk = X.inCheck(st.board, st.turn);
     return '<span class="dot"></span>' + esc(who(st.turn)) + ' to move' + (chk ? ' <span class="chk">Check</span>' : '') +
+      (free ? ' <span class="cnt">! ' + free + ' free</span>' : '') +
       (think.on ? ' <span class="think">Thinking…</span>' : '');
   }
   function reason(r) {
@@ -243,7 +298,10 @@
     var chk = !st.result && X.inCheck(st.board, st.turn), w = '';
     if (m && m.x) w = pieceName(m.p) + ' takes ' + pieceName(m.x) + ' on ' + where(m.t) + '.';
     if (st.result && st.result.reason === 'checkmate') w += (w ? ' ' : '') + 'Checkmate.';
-    else if (chk) w += (w ? ' ' : '') + 'Check! ' + SIDE[st.turn] + ' general is in check.';
+    else if (chk) {
+      w += (w ? ' ' : '') + 'Check! ' + SIDE[st.turn] + ' general is in check by ' +
+        X.checkers(st.board, st.turn).map(function (c) { return pieceName(st.board[c.f]); }).join(' and ') + '.';
+    }
     sayEl.textContent = w;
   }
   // Effects only, after the move is made and drawn; they never change the game or the
@@ -468,10 +526,30 @@
   $('ov-new').addEventListener('click', function () { ov.classList.remove('show'); openSetup(); });
   $('ov-close').addEventListener('click', function () { ov.classList.remove('show'); newBtn.focus(); });
   rotBtn.addEventListener('click', function () { set.rotate = !set.rotate; if (set.rotate) set.ftf = false; saveSet(); render(); });
-  threatBtn.addEventListener('click', function () { set.threat = !set.threat; saveSet(); render(); });
+  // Threat marks sheet: Threats Off / Mine / Both, Marks Soft / Strong; each tap is kept at once.
+  function drawSheet() {
+    thrSheet.querySelectorAll('.seg .btn').forEach(function (bt) {
+      bt.setAttribute('aria-pressed', set[bt.dataset.k] === bt.dataset.v ? 'true' : 'false');
+    });
+  }
+  function closeSheet() { thrSheet.classList.remove('show'); thrBtn.focus({ preventScroll: true }); }
+  thrBtn.addEventListener('click', function () {
+    drawSheet();
+    thrSheet.classList.add('show');
+    thrSheet.querySelector('.btn[aria-pressed="true"]').focus();
+  });
+  thrSheet.addEventListener('click', function (e) {
+    var bt = e.target.closest('.seg .btn');
+    if (!bt) return;
+    set[bt.dataset.k] = bt.dataset.v;
+    saveSet(); drawSheet(); render();
+  });
+  $('th-x').addEventListener('click', closeSheet);
   ftfBtn.addEventListener('click', function () { set.ftf = !set.ftf; if (set.ftf) set.rotate = false; saveSet(); render(); });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && thrSheet.classList.contains('show')) { closeSheet(); return; }
+    if (thrSheet.classList.contains('show')) return;
     if (e.key === 'Escape' && setupEl.classList.contains('show')) { setupEl.classList.remove('show'); return; }
     if (e.key === 'Escape' && ov.classList.contains('show')) { ov.classList.remove('show'); return; }
     if (setupEl.classList.contains('show')) return;

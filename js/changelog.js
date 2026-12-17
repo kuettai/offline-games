@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.110.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.111.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.111.0', date: '2026-12-17', items: [
+      'Chinese Chess: clearer threat marks. A piece they can take for free gets a thick ring and a "!". A dashed ring means you can take back. The turn line says how many are free.',
+      'Tap a marked piece to see an arrow from each attacker. A dotted ring shows the piece a cannon jumps.',
+      'In check, a red strip names the piece that checks, with a line to your general.',
+      'The new ! button sets Threats (Off, Mine, Both) and Marks (Soft, Strong). Both also marks pieces you can take.'
+    ] },
     { version: 'v1.110.0', date: '2026-12-17', items: [
       'New card game: Golf. Clear seven columns: play a bottom card that is one rank up or down from the waste. Suit does not matter.',
       'Stuck? Draw from the stock. Your score is the cards left, so lower is better. Every deal can be cleared, and Hint shows how.',

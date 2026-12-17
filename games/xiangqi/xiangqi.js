@@ -126,6 +126,42 @@
   }
   function targets(st, i) { return st.result || side(st.board[i]) !== st.turn ? [] : legal(st.board, i); }
 
+  // Threat marks (v1.111.0, issue #25). The piece a cannon on f jumps to reach t, or -1.
+  function screenOf(board, f, t) {
+    if (!board[f] || board[f].toLowerCase() !== 'c') return -1;
+    var d = f % 9 === t % 9 ? (t > f ? 9 : -9) : (t > f ? 1 : -1);
+    for (var j = f + d; j !== t; j += d) if (board[j]) return j;
+    return -1;
+  }
+  // Pieces of side s (not the general: that is check) the other side can take with a legal
+  // move now, sorted by point: { i, by: [{ f, screen, back }], free }. back: after that
+  // capture, s can take back on the point. free: some attacker takes it with no take-back.
+  function threats(board, s) {
+    var o = other(s), out = {};
+    for (var j = 0; j < 90; j++) {
+      if (side(board[j]) !== o) continue;
+      legal(board, j).forEach(function (t) {
+        if (side(board[t]) !== s || board[t].toLowerCase() === 'k') return;
+        var e = out[t] || (out[t] = { i: t, by: [], free: false });
+        var b = board.slice(), back = false;
+        b[t] = b[j]; b[j] = '';
+        for (var k = 0; k < 90 && !back; k++) if (side(b[k]) === s && legal(b, k).indexOf(t) >= 0) back = true;
+        e.by.push({ f: j, screen: screenOf(board, j, t), back: back });
+        if (!back) e.free = true;
+      });
+    }
+    return Object.keys(out).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return out[k]; });
+  }
+  // The pieces that give check to side s's general: [{ f, screen }].
+  function checkers(board, s) {
+    var g = general(board, s), out = [];
+    if (g < 0) return out;
+    for (var j = 0; j < 90; j++) {
+      if (side(board[j]) === other(s) && pseudo(board, j).indexOf(g) >= 0) out.push({ f: j, screen: screenOf(board, j, g) });
+    }
+    return out;
+  }
+
   // Plays f -> t. Returns false if illegal, else { captured, check, result }.
   // Results: checkmate or stalemate (no legal move = loss, Asian rules), or a
   // draw when the same position (same side to move) occurs for the third time.
@@ -575,7 +611,7 @@
   var Xiangqi = {
     START: START, GLYPH: GLYPH, NAME: NAME, parse: parse, key: key, create: create, side: side,
     pseudo: pseudo, legal: legal, targets: targets, allMoves: allMoves, inCheck: inCheck,
-    generalsFace: generalsFace, move: move, undo: undo, resign: resign, agreeDraw: agreeDraw, replay: replay,
+    generalsFace: generalsFace, threats: threats, checkers: checkers, screenOf: screenOf, move: move, undo: undo, resign: resign, agreeDraw: agreeDraw, replay: replay,
     LEVELS: LEVELS, perft: perft, think: think, score: score
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Xiangqi;
