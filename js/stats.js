@@ -389,6 +389,13 @@
     best: null,
     sums: [{ key: 'cleared', label: 'Cards cleared' }, { key: 'hints', label: 'Hints used' }, { key: 'nine', label: '9-hole games' }]
   });
+  // Spider: best score per level (1, 2 or 4 suits); hints used.
+  register({
+    id: 'spider', name: 'Spider', href: 'games/spider/',
+    fields: ['played', { id: 'won', label: 'Won' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 's1', label: '1 suit' }, { id: 's2', label: '2 suits' }, { id: 's4', label: '4 suits' }],
+    sums: [{ key: 'hints', label: 'Hints used' }]
+  });
   // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
   register({
     id: 'target', name: 'Target Sums', href: 'games/target/',
