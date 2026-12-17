@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.113.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.114.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.114.0', date: '2026-12-17', items: [
+      'New card game: Gin Rummy. Take a card, throw a card, and make sets and runs. Knock when your loose cards add up to 10 or less.',
+      'Play the computer on Easy, Medium or Hard (Hard remembers every card thrown), or a friend on one phone: a cover hides your hand between turns.',
+      'Your hand sorts itself into its best sets and runs and shows your deadwood. Gin, undercuts, lay offs and the bonuses are all counted for you. First to 100 wins.'
+    ] },
     { version: 'v1.113.0', date: '2026-12-17', items: [
       'New card game: Klondike, the classic patience. Build down in other colours, turn the face-down cards over and send each suit home from A to K.',
       'Tap the stock to turn 1 card, or 3 with Draw 3. Turn the waste back over as often as you like. Every deal can be won in Draw 1.',

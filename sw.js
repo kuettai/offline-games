@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.113.0';
+const CACHE_VERSION = 'v1.114.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -194,6 +194,12 @@ const PRECACHE = [
   './games/klondike/klondike.css',
   './games/klondike/klondike.js',
   './games/klondike/klondike-ui.js',
+  './games/gin/',
+  './games/gin/index.html',
+  './games/gin/gin.css',
+  './games/gin/gin.js',
+  './games/gin/gin-ui.js',
+  './games/gin/gin-worker.js',
   './games/target/',
   './games/target/index.html',
   './games/target/target.css',

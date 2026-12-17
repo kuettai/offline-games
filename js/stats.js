@@ -402,6 +402,15 @@
     fields: ['played', 'won', 'winPct', 'streak', 'bestStreak'],
     best: 'time', levels: [{ id: 'd1', label: 'Draw 1' }, { id: 'd3', label: 'Draw 3' }]
   });
+  // Gin Rummy: one record per finished game. Against the computer a win or a loss at its level; best = winning margin.
+  register({
+    id: 'gin', name: 'Gin Rummy', href: 'games/gin/',
+    fields: ['played', { id: 'won', label: 'Won vs computer' }, 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'easy', label: 'Best win, Easy' }, { id: 'medium', label: 'Best win, Medium' }, { id: 'hard', label: 'Best win, Hard' }],
+    sums: [{ key: 'easyW', label: 'Won vs Easy' }, { key: 'easyL', label: 'Lost vs Easy' }, { key: 'mediumW', label: 'Won vs Medium' }, { key: 'mediumL', label: 'Lost vs Medium' },
+      { key: 'hardW', label: 'Won vs Hard' }, { key: 'hardL', label: 'Lost vs Hard' }, { key: 'two', label: 'Two-player games' },
+      { key: 'hands', label: 'Hands won' }, { key: 'gins', label: 'Gins' }, { key: 'undercuts', label: 'Undercuts' }]
+  });
   // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
   register({
     id: 'target', name: 'Target Sums', href: 'games/target/',
