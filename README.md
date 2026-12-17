@@ -50,6 +50,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Bug Path | Adventure | [games/bugpath/README.md](games/bugpath/README.md) | Tower defense on a paper sheet on a wood desk: 5 towers with 2 upgrades each, 9 bugs and 4 bosses. Worlds (1 The Desk 7 x 11, 2 The Garden 9 x 13 with puddles, v1.98.0; 3 The Kitchen with split squares and short cuts, v1.99.0; 4 The Attic, dark with Lamp light, v1.100.0; 5 stages each), a pick of A or B for each tower's last upgrade and required towers a world (v1.101.0), stars, Crumbs and a tower tree (v1.97.0), next-wave chips. A Library of every tower and bug with mini animations, and coloured world cards (v1.102.0); a Home page with a Continue card (v1.103.0). Smooth hit and status effects (v1.96.0). |
 | Chess | Two players | [games/chess/README.md](games/chess/README.md) | Play a friend on one phone or the computer (Easy, Medium, Hard); full rules, Shuffled start, undo, move list, face-to-face view. |
 | Chinese Chess | Two players | [games/xiangqi/README.md](games/xiangqi/README.md) | 象棋. Play a friend on one phone or the computer (Easy, Medium, Hard); full move rules, undo, rotate or face-to-face view. |
+| Animal Chess | Two players | [games/animalchess/README.md](games/animalchess/README.md) | Dou Shou Qi (Jungle): lead one animal into the other den; Rat beats Elephant, Lion and Tiger jump the pools, traps; a friend on one phone or the computer (Easy, Medium, Hard); Elephant can take Rat option; threat marks and arrows. |
 | Cup Cover | Two players | [games/stacktac/README.md](games/stacktac/README.md) | Tic-tac-toe with cups; a bigger cup covers a smaller one; 3 × 3 or 4 × 4. |
 | Five Moves | Two players | [games/fivemoves/README.md](games/fivemoves/README.md) | A 5 × 5 board where five move cards say how pieces may move. |
 | Sea Battle | Two players | [games/seabattle/README.md](games/seabattle/README.md) | Hide your ships, pass the phone, take turns firing. |
@@ -335,7 +336,7 @@ The Sudoku combo rule and Sudoku Assist are in [games/sudoku/README.md](games/su
 
 ## Two-player games: one look
 
-Chinese Chess, Cup Cover, Five Moves, Sea Battle, Map Rivals and Mancala are played by two
+Chinese Chess, Animal Chess, Cup Cover, Five Moves, Sea Battle, Map Rivals and Mancala are played by two
 people on one phone (Mancala can also be played vs the computer). The v1.11.0 games, Map Rivals and Mancala share one player look:
 **Player 1** is pencil blue with a **circle**, **Player 2** is the spot red
 with a **triangle** (never colour alone). A full-width **turn band** under the
