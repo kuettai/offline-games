@@ -211,7 +211,7 @@
   // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
   D.SHIELDS = [
     { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22123 (1 at least), and Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
-    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die.' },
+    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die: the first Spiked Shield die each turn only (later ones give just their block).' },
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and a quarter more (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
   ];
@@ -241,7 +241,8 @@
   D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5 };   // README-v2.1 picks
   // v1.108.0: the weapon pass cut the Short Bow shot, the Spiked Shield and the Grudge Mace; the Armsmaster's forms keep
   // their v1.107 numbers (no Magician change): Short Bow +0 a shot, Spiked Shield block 1 and Thorns the die +1, Mace Grudge x1.5.
-  D.ARMS_KEEP = { short: 0, spiked: 1, spikedBlock: 1, maceX: 0.5 };
+  D.ARMS_KEEP = { short: 0, spiked: 1, spikedBlock: 1, maceX: 0.5, spikedEvery: 1 };
+  D.SPIKED_ONCE = true;   // v1.108.0 (user: try): Thorns from the first Spiked Shield die a turn only
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
@@ -457,7 +458,7 @@
     // ---- Guardian (v1.28.0) ----
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
     tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22123, Thorns +1', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22122, Thorns +1' } },
-    spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Thorns {v}', dn: { add: -1, text: 'Thorns {v}\u22121' },  up: { add: 1, text: 'Thorns {v}+1' }, up2: { need: [1, 4] } },
+    spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Thorns {v} (the 1st a turn)', dn: { add: -1, text: 'Thorns {v}\u22121 (the 1st a turn)' },  up: { add: 1, text: 'Thorns {v}+1 (the 1st a turn)' }, up2: { need: [1, 4] } },
     mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + your Grudge \u00d71.25', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + your Grudge \u00d71.25' } },
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', dn: { add: -1, text: 'Block {v}, then deal your block \u22121. Half of it is used up' },  up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
     // Taunt (kit): the foe's next move is an attack. A Guard, Roar, Brew or Hex turns into its first attack (no status).
@@ -601,8 +602,8 @@
              B: { name: 'Blood Static', up: { fx: { bpHit: 2 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 2. Blood Price' }, up2: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 3. Blood Price' } } },
     tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 3' } },
              B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +2' } } },   // v1.69.0: ++ said +1 (gthorn 1 + 1)
-    spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Thorns {v}. Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Thorns {v}. Thorns past the cap: half of them (round up) become block and Grudge' } },
-              B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 2 }, text: 'Thorns {v}. A 1 blocks 2 instead (no Thorns)' }, up2: { fx: { brace: 1, braceBlk: 3 }, text: 'Thorns {v}. A 1 or 2 blocks 5 instead (no Thorns)' } } },   // v1.108.0: + blocks 2 (was 3); ++ stays 5 (the user's v1.83.1 pick): braceBlk 2 + 3
+    spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Thorns {v} (the 1st a turn). Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Thorns {v} (the 1st a turn). Thorns past the cap: half of them (round up) become block and Grudge' } },
+              B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 2 }, text: 'Thorns {v} (the 1st a turn). A 1 blocks 2 instead (no Thorns)' }, up2: { fx: { brace: 1, braceBlk: 3 }, text: 'Thorns {v} (the 1st a turn). A 1 or 2 blocks 5 instead (no Thorns)' } } },   // v1.108.0: + blocks 2 (was 3); ++ stays 5 (the user's v1.83.1 pick): braceBlk 2 + 3
     mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 5 }, text: 'Deal {v} + your Grudge \u00d71.25. Heal 1 for each 5 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.25. Heal 1 for each 4 Grudge it spends' } },
             B: { name: 'Grudge Guard', up: { fx: { gblk: 3 }, text: 'Deal {v} + your Grudge \u00d71.25. Block 1 for each 3 Grudge it spends' }, up2: { fx: { gblk: -1 }, text: 'Deal {v} + your Grudge \u00d71.25. Block 1 for each 2 Grudge it spends' } } },
     bash: { A: { name: 'Spike Shove', up: { fx: { shoveT: 3 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 3 used' }, up2: { fx: { shoveT: -1 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 2 used' } },
@@ -3775,8 +3776,13 @@
       // v1.30.1 Spiked Shield: block spikedBlock, Thorns the die + spiked (+ cd.add).
       // v1.56.0 Set Shield: a die of `brace` or less blocks braceBlk instead (no Thorns).
       var brc = id === 'spiked' && wo && W(s, 'brace') && v <= W(s, 'brace');
+      // v1.108.0 (user: try): only the first Spiked Shield die a turn that gives Thorns gives them (its tree's Thorns too);
+      // later ones give only their block. The Armsmaster's Spiked form keeps the old rule (D.ARMS_KEEP.spikedEvery).
+      var spkLate = id === 'spiked' && !brc && D.SPIKED_ONCE && !(arms(s) && D.ARMS_KEEP.spikedEvery) && f.spkT === f.turn;
+      f.spkLate = spkLate;
       ev.push({ k: 'block', n: addBlock(s, f, (brc ? W(s, 'braceBlk') : id === 'spiked' ? (arms(s) ? D.ARMS_KEEP.spikedBlock : D.GTUNE.spikedBlock) : v) + wb), total: f.pBlock });
-      if (!brc) {
+      if (!brc && !spkLate) {
+        if (id === 'spiked') f.spkT = f.turn;
         var tn = (id === 'spiked' ? v : 0) + (id === 'spiked' && arms(s) ? D.ARMS_KEEP.spiked : D.GTUNE[id]) + cd.add, t0 = f.thorns || 0;
         thornsEv(f, tn, ev);
         // v1.56.0 Thorn Store: Thorns past the cap become block (++: and Grudge).
@@ -3971,7 +3977,7 @@
     // corTo: the most Corrode this tree adds up to (Deep Cuts, Bleeding Arrow, Barbed Bolt: 3).
     if (cr) { var was = f.corrode || 0; f.corrode = Math.max(was, Math.min(corCap(f), W(s, 'corTo') || 99, was + cr)); ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode }); }
     if (W(s, 'fury') && f.furyOk) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + W(s, 'fury')); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
-    if (W(s, 'thorns') && f.thorns != null) thornsEv(f, W(s, 'thorns'), ev);
+    if (W(s, 'thorns') && f.thorns != null && !(id === 'spiked' && f.spkLate)) thornsEv(f, W(s, 'thorns'), ev);   // v1.108.0: not on a later Spiked die
     if (W(s, 'evade4') && v === 4 && (f.ev4 || 0) < W(s, 'evade4') && !f.evade) { f.ev4 = (f.ev4 || 0) + 1; f.evade = true; ev.push({ k: 'evade' }); }   // evade4 times a fight
     if (W(s, 'keep') && f.thorns != null) { f.hold = true; ev.push({ k: 'hold' }); }
     // ghalf: quarters of your Grudge (2: half, 1: a quarter), round down.
