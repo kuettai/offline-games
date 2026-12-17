@@ -1109,7 +1109,7 @@ async function worker() {
       await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
       await page.click('#tray .die[data-d="0"]');
       const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
-      const want = { short: 'Deal 2', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
+      const want = { short: 'Deal 2', cross: 'Deal 5 through Guard', acid: 'Deal 5 (Corrode +3), Corrode +1' }[id];   // v1.116.0: the Acid Bow half rounds down
       check(pv === want, id + ' preview: ' + pv);
       await shot('dice-3-bow-' + id + '-light-390');
       if (id === 'acid') {
@@ -1816,9 +1816,9 @@ async function worker() {
     await gplay('RGS-48213');
     check((await p.textContent('#msg')).startsWith('Guardian tip:'), W + ' px the first Guardian fight gives the tip');
     check((await p.textContent('#me-fx .grudge')) === 'Grudge 0/10', W + ' px the Grudge chip shows 0/10');
-    await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false; s.fight.thorns = 1;`);
+    await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false; s.fight.thorns = 2;`);
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Thorns +3', W + ' px Spiked Shield preview (v1.116.0: no block, Thorns the die): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Thorns +2', W + ' px Spiked Shield preview (v1.116.0: no block, Thorns the die -1): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
     await tapc('#gear .eq[data-c="0"]');
     const ta = await p.$eval('#gear .eq[aria-label^="Taunt"]', (e) => e.dataset.c);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${ta}"]`);
