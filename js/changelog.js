@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.114.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.115.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.115.0', date: '2026-12-17', items: [
+      'New game: Animal Chess (Two players). Lead one animal into the other den. Rat 1 up to Elephant 8; the Rat beats the Elephant, and the Lion and Tiger jump the pools.',
+      'Play a friend on one phone (face-to-face) or the computer: Easy, Medium or Hard. Blue moves first.',
+      'Threats: Off, Marks or Arrows. Marks rings your animals that can be taken next move; Arrows also shows who can take them.',
+      'A New game option: Elephant can take Rat (On, the main rule, or Off).'
+    ] },
     { version: 'v1.114.0', date: '2026-12-17', items: [
       'New card game: Gin Rummy. Take a card, throw a card, and make sets and runs. Knock when your loose cards add up to 10 or less.',
       'Play the computer on Easy, Medium or Hard (Hard remembers every card thrown), or a friend on one phone: a cover hides your hand between turns.',

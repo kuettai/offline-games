@@ -253,6 +253,13 @@
       { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
   });
   register({
+    id: 'animalchess', name: 'Animal Chess', href: 'games/animalchess/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'all', label: 'Longest game (moves)' }],
+    sums: [{ key: 'red', label: 'Red wins' }, { key: 'blue', label: 'Blue wins' }, { key: 'draws', label: 'Draws' },
+      { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
+  });
+  register({
     id: 'stacktac', name: 'Cup Cover', href: 'games/stacktac/',
     fields: ['played'],
     best: 'score', levels: [{ id: 'all', label: 'Longest game, 3 x 3 (moves)' }, { id: 'big', label: 'Longest game, 4 x 4 (moves)' }],
