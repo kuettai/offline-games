@@ -298,10 +298,10 @@
     acid: [
       ['Corrosion', ['Strong Acid I', { corMax: 1 }, 'Corrode goes up to 6, not 5.'],
         ['Eat Through', { pierce: 1, low: 0 }, 'Acid Bow shots go through the foe\u2019s guard.'], ['Acid Pool', { pool: 1 }, 'At the end of your turn the foe takes half its Corrode.'],
-        ['Dissolve', { cor: 1 }, 'Each shot gives Corrode +1 more.'], ['Strong Acid II', { corMax: 1 }, 'Corrode goes up to 7.', '1']],
+        ['Dissolve', { cor: 1, corFirst: 1 }, 'The 1st shot each turn gives Corrode +1 more.'], ['Strong Acid II', { corMax: 1 }, 'Corrode goes up to 7.', '1']],
       ['Venom', ['Sharp Tip', { at: 5, atAdd: 1 }, 'An Acid Bow shot of 5 or 6 deals 1 more.'],
-        ['Weakening Acid', { weakC: 1 }, 'A shot on a foe with Corrode 3+ leaves it Weak 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
-        ['Twin Vials', { per: 1, less: 8 }, 'The Acid Bow takes 2 dice a turn; the 2nd deals 8 less.']]
+        ['Weakening Acid', { weakC: 1, weakCAt: 5 }, 'A shot on a foe with Corrode 5+ leaves it Weak 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
+        ['Twin Vials', { per: 1, perOff: 1, less: 3 }, 'Every other turn (turns 1, 3, 5...) the Acid Bow takes 2 dice; the 2nd deals 3 less.']]
     ],
     oak: [
       ['Growth', ['Deep Roots I', { manaMax: 2 }, 'Mana goes up to 2 more.'],
