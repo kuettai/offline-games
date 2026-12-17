@@ -1335,19 +1335,19 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   // Acid Bow: odd, deal ceil(die/2), then Corrode +1 (5 at most); every later hit +Corrode.
   s = archerAt('RAA-48213', [5, 4, 3]);
   assert.ok(D.why(s, 1, 0));
-  assert.equal(D.preview(s, 0, 0), 'Deal 3, Corrode +1');
+  assert.equal(D.preview(s, 0, 0), 'Deal 2, Corrode +1');   // v1.109.0: half, round down
   D.place(s, 0, 0);
-  assert.deepEqual([s.fight.hp, s.fight.corrode], [96, 1], 'the hit lands before its stack');
+  assert.deepEqual([s.fight.hp, s.fight.corrode], [97, 1], 'the hit lands before its stack');
   D.place(s, 2, gi(s, 'step'));
   s.gear.push({ id: 'hammer', up: false }); s.fight.dice.push({ v: 5, on: -1 });
   D.place(s, 3, gi(s, 'hammer'));
-  assert.equal(s.fight.hp, 96 - 9, 'Hammer 5+3, Corrode +1');
+  assert.equal(s.fight.hp, 97 - 9, 'Hammer 5+3, Corrode +1');
   s.fight.corrode = 5; s.fight.uses = {}; s.fight.dice.push({ v: 1, on: -1 });
   D.place(s, 4, 0); assert.equal(s.fight.corrode, 5, 'capped at 5');
   // v1.56.0 Acid Bow+ plays Etch Drip: any die; odd: half, Corrode +1; even: no hit, Corrode +2.
   for (const [v, add] of [[1, 1], [2, 2], [5, 1], [6, 2]]) {
     const t = archerAt('RAA-48213', [v]); t.gear[0].up = true; D.place(t, 0, 0);
-    assert.deepEqual([99 - t.fight.hp, t.fight.corrode], [v % 2 ? Math.ceil(v / 2) : 0, add], 'Acid+ ' + v);
+    assert.deepEqual([99 - t.fight.hp, t.fight.corrode], [v % 2 ? Math.floor(v / 2) : 0, add], 'Acid+ ' + v + ' (v1.109.0: round down)');
   }
   // Burn is not a hit: no Corrode on it.
   s = archerAt('RAA-48213', []); s.fight.corrode = 3; s.fight.burn = 2; s.hp = 50; D.endTurn(s);
@@ -2571,13 +2571,13 @@ test('v1.28.0 Grudge (v1.30.1: +1 a hit, +2 past your block), at most 10, 0 each
 
 test('v1.28.0 Thorns: each foe hit (blocked too) costs it your Thorns, at most 5 (v1.30.1), drop by 1 a turn; a kill stops the move', () => {
   const s = guardAt('RGS-48213', [3, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
-  const r = D.place(s, 0, 0);                               // Spiked Shield (v1.109.0): no block, Thorns 3
-  assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [3]);
+  const r = D.place(s, 0, 0);                               // Spiked Shield (v1.109.0): no block, Thorns 3 -1
+  assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [2]);
   const hp = s.fight.hp, ev = D.endTurn(s);
-  assert.equal(hp - s.fight.hp, 6, 'two hits, 3 Thorns each');
-  assert.equal(ev.find((e) => e.k === 'thorned').n, 6);
-  assert.equal(s.fight.thorns, 2, 'Thorns drop by 1 at the end of the turn');
-  s.fight.thorns = 4; s.fight.dice = [{ v: 1, on: -1 }]; D.place(s, 0, 0);
+  assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each');
+  assert.equal(ev.find((e) => e.k === 'thorned').n, 4);
+  assert.equal(s.fight.thorns, 1, 'Thorns drop by 1 at the end of the turn');
+  s.fight.thorns = 4; s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }]; D.place(s, 0, 0);   // v1.109.0: a new turn (the 1st Spiked die), 2 -1
   assert.equal(s.fight.thorns, 5, 'at most 5');
   // A guard move: no hit, no Thorns damage; they still drop.
   const g = guardAt('RGS-48213', [3, 3, 3, 3], 'slime', 1);
@@ -2608,7 +2608,7 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [3], 'Tower++: the die -3');
   s = guardAt('RGS-48213', [4, 3]);
   assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
-  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[0], 3], 'Spiked+ (Thorn Store): v1.109.0 no block, Thorns 3');
+  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[0], 2], 'Spiked+ (Thorn Store): v1.109.0 no block, Thorns 3 -1');
   s.gear[0].up = 2; s.fight.uses = {}; assert.match(D.why(s, 0, 0), /takes a 1\u20133/, 'Spiked++: still 1-3');
   // Grudge Mace: the die + all your Grudge (v1.37.0: x1.5; v1.109.0: x1.25, round down), Grudge to 0.
   s = guardAt('RGM-48213', [4, 1, 6]); s.fight.grudge = 6;
@@ -3204,17 +3204,17 @@ test('v1.30.1 Guardian: Grudge +1 a hit you take, +2 past your block; Thorns max
   // Spiked Shield: block 1, Thorns the die +1; + the die +2; ++ takes 1-4.
   const blk = (r) => r.ev.filter((e) => e.k === 'block').map((e) => e.n);
   let g = guardAt('RGS-48213', [3, 2, 4, 1]);
-  let r = D.place(g, 0, 0);   // v1.109.0: no block, Thorns the die
-  assert.deepEqual([blk(r), g.fight.thorns], [[0], 3]);
-  g.gear[0].up = true; g.fight.uses = {}; g.fight.thorns = 0; r = D.place(g, 1, 0);
-  assert.deepEqual([blk(r), g.fight.thorns], [[0], 2], 'v1.56.0 Spiked+ (Thorn Store): Thorns 2');
+  let r = D.place(g, 0, 0);   // v1.109.0: no block, Thorns the die -1
+  assert.deepEqual([blk(r), g.fight.thorns], [[0], 2]);
+  g.gear[0].up = true; g.fight.uses = {}; g.fight.thorns = 0; g.fight.turn++; r = D.place(g, 1, 0);   // v1.109.0: a new turn (Thorns from the 1st Spiked die a turn)
+  assert.deepEqual([blk(r), g.fight.thorns], [[0], 1], 'v1.56.0 Spiked+ (Thorn Store): Thorns 2 -1');
   g.gear[0].up = 2; g.fight.uses = {}; assert.ok(D.why(g, 2, 0), 'Spiked++ still takes 1-3');
   g.fight.thorns = 5; D.place(g, 3, 0); assert.equal(g.fight.thorns, 5, 'Thorns at most 5');
   // Tower Shield: block the die -3 (1 at least), Thorns +2; ++ the die -2.
   let t = guardAt('RGT-48213', [5, 4]); r = D.place(t, 0, 0);
   assert.deepEqual([blk(r), t.fight.thorns], [[2], 1]);
   t.gear[0].up = 2; t.fight.uses = {}; r = D.place(t, 1, 0); assert.deepEqual(blk(r), [1], 'v1.56.0 Tower++: the die -3 (1 at least)');
-  assert.equal(D.card({ id: 'spiked' }).text, 'Thorns {v}', 'v1.109.0: no block, Thorns the die');
+  assert.equal(D.card({ id: 'spiked' }).text, 'Thorns {v}\u22121 (the 1st a turn)', 'v1.109.0: no block, Thorns the die -1, the 1st Spiked die a turn');
 });
 
 test('v1.30.1 balance: Guardian runs no longer stall (turns within 3x the Sword\u2019s)', () => {
@@ -3540,9 +3540,9 @@ test('v1.33.0 weapon-: every run starts at -, a boss lifts it one step (- -> bas
   assert.deepEqual(c('mace').need, [3, 6]);
   // Sword- deals the die -1; Acid Bow- rounds down; Oak Well- gives no +1; Spiked- Thorns the die.
   let s = v133('RSN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4);
-  s = v133('RAAN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2); assert.equal(s.fight.corrode, 1);
+  s = v133('RAAN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 1, 'v1.109.0: half round down, -1'); assert.equal(s.fight.corrode, 1);
   s = v133('RMO-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.mana, 3);
-  s = v133('RGS-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.thorns, 2, 'v1.109.0: Spiked- Thorns the die -1');
+  s = v133('RGS-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.thorns, 1, 'v1.109.0: Spiked- Thorns the die -2');
   // Rune Well-: Chill up to 3; Storm Well-: Arc costs full, Jolt 1 less.
   s = D.newRun('RMR-48213'); assert.equal(D.chillMax(s), 3); delete s.gear[0].dn; assert.equal(D.chillMax(s), 4);
   s = v133('RMS-48213', [1]);
@@ -3732,7 +3732,7 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   t = one('RASN-48213', 'trap', 1); assert.equal(t.fight.fweak, 2); assert.equal(t.fight.corrode, 0);
   const tc = gi(t, 'trap'); assert.equal(D.coolLeft(t.fight, tc), D.COOL.trap);
   t = one('RASN-48213', 'trap', 2); assert.equal(t.fight.fweak, 1); assert.equal(t.fight.corrode, 1); assert.equal(D.coolLeft(t.fight, gi(t, 'trap')), D.COOL.trap + 1);
-  t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 1, 'Corrode on the next turn'); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone after 2 turns');
+  t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'v1.109.0: Corrode fades 1 a turn, the Trap\u2019s share first'); assert.ok(!t.fight.tcor || t.fight.tcor.n === 0); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone');
   // Nock: odd +1 this turn or next; even +2 this turn only.
   t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn + 1 });
   t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn + 1, drop: 1 });
@@ -4936,7 +4936,7 @@ test('v1.56.0 paths: Guardian paths (new effects)', () => {
   // v1.83.1 Set Shield ++ (user pick): a 1 or 2 blocks 5, no Thorns; a 3 plays as before (v1.109.0: no block, Thorns 3).
   s = p144('spiked', 'B', 2, [2]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 5, 'Set Shield++: a 2 blocks 5'); assert.ok(!s.fight.thorns, 'no Thorns');
   s = p144('spiked', 'B', 2, [1]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 5, 'Set Shield++: a 1 blocks 5'); assert.ok(!s.fight.thorns, 'no Thorns');
-  s = p144('spiked', 'B', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, D.GTUNE.spikedBlock, 'Set Shield++: a 3 blocks as normal'); assert.equal(s.fight.thorns, 3, 'a 3: Thorns 3');
+  s = p144('spiked', 'B', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, D.GTUNE.spikedBlock, 'Set Shield++: a 3 blocks as normal'); assert.equal(s.fight.thorns, 2, 'a 3: Thorns 3 -1');
   s = p144('spiked', 'B', true, [2]); D.place(s, 0, 0); assert.ok(s.fight.thorns > 0, 'Set Shield+: a 2 is not set');
   s = p144('mace', 'A', true, [4]); s.fight.grudge = 8; s.hp = 10; D.place(s, 0, 0); assert.equal(s.hp, 11, 'Spite Mend: 1 a 5 Grudge (v1.109.0)');
   s = p144('mace', 'B', true, [4]); s.fight.grudge = 8; D.place(s, 0, 0); assert.equal(s.fight.pBlock, 2, 'Grudge Guard: 1 a 3');
