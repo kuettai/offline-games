@@ -1171,46 +1171,69 @@
     }
   }
 
-  // v1.94.0 the Armsmaster: each box shows one form (armsSel[box]: a gear index); the small arrows switch it. A new turn
-  // shows each box's first form not used yet.
-  var armsSel = {}, armsSelT = -1;
-  function armsShown(s) {
-    var out = [];
-    for (var bx = 0; bx < D.ARMS_BOX.length; bx++) {
-      var fs = D.armsForms(s, bx), c = armsSel[bx];
-      if (fs.indexOf(c) < 0 || armsSelT !== s.turns) { c = fs.filter(function (x) { return !D.armsUsed(s, x); })[0]; if (c == null) c = fs[0]; }
-      armsSel[bx] = c; out.push(c);
-    }
-    armsSelT = s.turns;
-    return out;
+  // v1.108.0 the Armsmaster's paged board: one page a box (Swords, Bows, Shields, Spells), its 4 forms 2 x 2. A big Left and
+  // Right (wrap) and a strip of 4 tabs (tap to jump) change the page; it only changes what you see. A new turn stays on the
+  // page; a placed value goes on to the next page that still has a move (armsNext). Reduced motion: the page changes at once.
+  var ARMS_PG = ['Swords', 'Bows', 'Shields', 'Spells'];
+  var armsPage = 0, armsPageF = null, armsSlide = 0;
+  function armsCur(s) { if (armsPageF !== s.fight) { armsPageF = s.fight; armsPage = 0; } return armsPage; }
+  // A page with a move this turn: its box has no value yet and a value left fits one of its forms.
+  function armsLive(s, bx) {
+    if (D.armsBoxUsed(s, bx)) return false;
+    return D.armsForms(s, bx).some(function (c) { return s.fight.dice.some(function (x, i) { return x.on < 0 && !D.why(s, i, c); }); });
   }
-  function armsStep(bx, dir) {
-    var s = cur(), fs = D.armsForms(s, bx), i = fs.indexOf(armsSel[bx]);
-    armsSel[bx] = fs[(i + dir + fs.length) % fs.length];
+  function armsNext(s) {
+    for (var k = 1; k < 4; k++) { var bx = (armsPage + k) % 4; if (armsLive(s, bx)) return bx; }
+    return armsPage;
+  }
+  function armsGo(bx, dir) {
+    var s = cur(); if (!s || !s.fight) return;
+    armsCur(s);
+    bx = (bx + 4) % 4;
+    if (bx === armsPage) return;
+    armsSlide = still() ? 0 : dir || (bx > armsPage ? 1 : -1);
+    armsPage = bx;
     renderGear();
-    var nb = document.querySelector('#gear .abox[data-box="' + bx + '"] .eq');
-    if (nb) say(nb.getAttribute('aria-label'));
+    armsSlide = 0;
+    var lv = $('apage-live'); if (lv) lv.textContent = armsTitle(s, bx);
   }
-  // The cycle pips of a box (one a form, filled when used) and its arrows.
-  function armsWrap(s, c, card) {
-    var g = s.gear[c], bx = g.box, fs = D.armsForms(s, bx), nm = D.ARMS_BOXN[bx];
-    var pips = fs.map(function (x) { return '<i class="' + (D.armsUsed(s, x) ? 'used' : '') + (x === c ? ' on' : '') + '"></i>'; }).join('');
-    return '<div class="abox" data-box="' + bx + '"><button type="button" class="aarrow l" data-ab="' + bx + '" data-ad="-1" aria-label="' + nm + ' box: previous form">\u2039</button>' + card +
-      '<button type="button" class="aarrow r" data-ab="' + bx + '" data-ad="1" aria-label="' + nm + ' box: next form">\u203a</button>' +
-      '<span class="apips" role="img" aria-label="' + esc(nm + ' box: ' + (4 - D.armsLeft(s, bx)) + ' of 4 forms used this cycle') + '">' + pips + '</span></div>';
+  function armsAuto(s) {
+    var nx = armsNext(s), f = s.fight, at = armsPage;
+    if (nx === at) return;
+    if (still()) { armsGo(nx, 1); return; }
+    setTimeout(function () { if (S === s && s.fight === f && s.phase === 'fight' && armsPage === at) armsGo(nx, 1); }, Math.round(420 * PF.k()));
+  }
+  function armsTitle(s, bx) { return ARMS_PG[bx] + ', page ' + (bx + 1) + ' of 4, ' + (4 - D.armsLeft(s, bx)) + ' of 4 used'; }
+  // The bar (big Left, the page name, big Right) and the strip (each page: the value placed there this turn, its cycle dots).
+  function armsHead(s) {
+    var f = s.fight, pg = armsPage, l = (pg + 3) % 4, r = (pg + 1) % 4, k = D.cardCls(s.gear[D.armsForms(s, pg)[0]].id);
+    var bic = function (bx) { var g = s.gear[D.armsForms(s, bx)[0]]; return ic(D.card(g).icon, D.cardCls(g.id)); };
+    var h = '<div class="apbar"><button type="button" class="abig l" data-ap="' + l + '" data-ad="-1" aria-label="' + esc('Left: the ' + ARMS_PG[l] + ' page') + '"><span class="ar" aria-hidden="true">\u2039</span>' + D.ARMS_BOXN[l] + '</button>' +
+      '<div class="aptitle k-' + k + '"><b>' + bic(pg) + ARMS_PG[pg] + '</b><small>Page ' + (pg + 1) + '/4 \u00b7 ' + (4 - D.armsLeft(s, pg)) + ' of 4 used</small></div>' +
+      '<button type="button" class="abig r" data-ap="' + r + '" data-ad="1" aria-label="' + esc('Right: the ' + ARMS_PG[r] + ' page') + '">' + D.ARMS_BOXN[r] + '<span class="ar" aria-hidden="true">\u203a</span></button></div><div class="astrip">';
+    for (var bx = 0; bx < 4; bx++) {
+      var fs = D.armsForms(s, bx), on = null;
+      f.dice.forEach(function (x) { if (x.on >= 0 && fs.indexOf(x.on) >= 0) on = x; });
+      var pips = fs.map(function (c) { return '<i' + (D.armsUsed(s, c) ? ' class="used"' : '') + '></i>'; }).join(''), nu = 4 - D.armsLeft(s, bx);
+      h += '<button type="button" class="atab' + (bx === pg ? ' on' : '') + (on ? ' full' : '') + '" data-ap="' + bx + '"' + (bx === pg ? ' aria-current="page"' : '') +
+        ' aria-label="' + esc(ARMS_PG[bx] + ' page: ' + (on ? 'a ' + on.v + ' placed this turn' : 'no value this turn') + ', ' + nu + ' of 4 used this cycle') + '">' +
+        '<span class="tn">' + bic(bx) + D.ARMS_BOXN[bx] + '</span><span class="tv">' + (on ? '<span class="die' + triCls(s, on) + '">' + face(on.v, s, on) + '</span>' : '<i class="empty"></i>') + '</span>' +
+        '<span class="apips" aria-hidden="true">' + pips + '</span></button>';
+    }
+    return h + '</div>';
   }
   function renderGear() {
     if (cur().fight && cur().fight.hands) return;   // v1.70.0 the Magician has no gear
     var s = cur(), f = s.fight, h = '', am = D.isArms(s);
     var step = T ? TUT[tutStep] : null;
-    (am ? armsShown(s) : D.gearOrder(s)).forEach(function (c) {
-      var h0 = h.length;
+    if (am) h = armsHead(s) + '<div class="apage' + (armsSlide ? ' sl' + (armsSlide > 0 ? 'r' : 'l') : '') + '">';
+    (am ? D.armsForms(s, armsCur(s)) : D.gearOrder(s)).forEach(function (c) {
       var g = s.gear[c], cd = D.card(g, s), uses = f.uses[c] || 0, rest = D.coolLeft(f, c), spent = (cd.once && f.spent[c]) || uses >= cd.per || rest > 0;
       var on = null, ons = [];
       f.dice.forEach(function (x) { if (x.on === c) { on = x; ons.push(x); } });
       // v1.26.0: a thrown Long Sword is back in a few turns (back); the turn it is thrown it says what it did.
       var frozen = f.frozen === c, back = D.thrownLeft(f, c), thrown = back > 0, justThrown = thrown && back >= D.throwBack(s, c);
-      var aUsed = am && D.armsUsed(s, c), aBox = am && !aUsed && D.armsBoxUsed(s, g.box);   // v1.94.0: used this cycle / the box has a value this turn
+      var aUsed = am && !on && D.armsUsed(s, c), aBox = am && !on && !aUsed && D.armsBoxUsed(s, g.box);   // v1.94.0: used this cycle / the box has a value this turn (v1.108.0: not the form holding it)
       if (am) { spent = aUsed || aBox; cd = Object.assign({}, cd, { name: D.armsName(g), text: (D.ARMS_TEXT[g.id] || cd.text) + (g.t ? ' \u00b7 ' + D.temperLine(g.id, g.t) : '') }); }
       var cls = 'eq k-' + cd.kind + ' ty-' + cd.types.join(' ty-') + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '') + (aUsed ? ' aused' : '');
       if (cd.name.length >= 11) cls += ' mk-r';   // v1.25.0: a long name puts its type mark under the need box
@@ -1272,6 +1295,7 @@
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
       if (g.id === 'shiftstep' && f.grove != null && !spent) body = shiftRows(f, cd);
       body += qLine(s, g);   // v1.39.0 quest line, weapon mod
+      if (am && !aUsed && !aBox && D.armsLeft(s, g.box) === 1) body += '<span class="afin">Finale +' + D.ARMS.finale + '</span>';   // v1.108.0 the last form of the cycle
       // v1.75.0 Ripe Grove / Early Owl: a small tag on the Grove card, the die x2 ready or used this fight.
       var x2 = grv && D.groveX2(s);
       if (x2) { var x2u = !!f.ripeUsed || (x2 === 'first' && f.gdAll > 0); body += '<span class="qline x2' + (x2u ? ' used' : '') + '" aria-label="' + (x2 === 'ripe' ? 'Ripe Grove' : 'First Grove die') + ' counts double: ' + (x2u ? 'used this fight' : 'ready') + '">\u00d72 ' + (x2u ? 'used' : 'ready') + '</span>'; }
@@ -1288,8 +1312,8 @@
         (shortOn() ? shortCard(cd, g, box, slot, body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT) :
         tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>' + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '')) + '</button>';
-      if (am) h = h.slice(0, h0) + armsWrap(s, c, h.slice(h0));
     });
+    if (am) h += '</div>';
     if (am) h += '<div class="eq k-def ty-def aguard" role="note" aria-label="' + esc('Tower Guard: every turn, block ' + D.ARMS.guard + ' and Thorns +' + D.ARMS.guardThorns + '. It takes no value.') + '">' +
       tyStrip(['def']) + '<span class="eq-h">' + ic('tower', 'guardian') + '<b>Tower Guard</b></span><p>Every turn: block ' + D.ARMS.guard + ', Thorns +' + D.ARMS.guardThorns + '</p><span class="uses">always on</span></div>';
     $('gear').innerHTML = h;
@@ -1714,6 +1738,8 @@
     } else if (first && s.cls === 'guardian' && !tipGSeen()) {
       setTipGSeen();
       say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack. Spite Strike spends your Grudge.');
+    } else if (D.isArms(s)) {   // v1.108.0: the Armsmaster had the Cardician's words ('5 in Zone A ... (undefined this turn)')
+      say((first ? (D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. ' : 'Your turn: ') + 'Your values: 1, 2, 3 and 4, one a box. Left, Right or a tab changes the page. Then End turn.');
     } else if (first && s.cls === 'magician') {
       say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + ' waits. Tap dice to put 5 in Zone A and 5 in Zone B. Re-roll the ones not placed (' + f.hrr + ' this turn). Then Play both.');
     } else if (!first && s.cls === 'magician') {
@@ -1895,6 +1921,7 @@
     renderFight();
     flyIn(c, from);
     post(s, b0, hits, heals, 120);
+    if (!T && D.isArms(s)) armsAuto(s);   // v1.108.0 on to the next page with a move
     if (T) tutHint(); else {
       var left = s.fight.dice.some(function (x, i) { return x.on < 0 && s.gear.some(function (g, k) { return !D.why(s, i, k); }); });
       var canCast = s.gear.some(function (g, k) { return D.card(g).spell && !D.cantCast(s, k); });
@@ -3193,8 +3220,8 @@
   var lp = null, lpFired = false;
   $('gear').addEventListener('click', function (e) {
     if (lpFired) { lpFired = false; return; }
-    var ab = e.target.closest('[data-ab]');
-    if (ab) { armsStep(+ab.dataset.ab, +ab.dataset.ad); return; }   // v1.94.0 the Armsmaster's form arrows
+    var ab = e.target.closest('[data-ap]');
+    if (ab) { armsGo(+ab.dataset.ap, +ab.dataset.ad || 0); return; }   // v1.108.0 the Armsmaster's pages: Left / Right, a strip tab
     var b = e.target.closest('.eq');
     if (b) tapCard(+b.dataset.c);
   });
@@ -3496,6 +3523,7 @@
     if (!s || s.phase !== 'fight' || (S && S.paused && !T)) return;
     if (e.key === 'Escape' && rr) { rerollTap(); return; }
     if (e.key === 'Escape' && sel >= 0) { sel = -1; renderGear(); renderTray(); return; }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && D.isArms(s) && !T && !e.altKey && !e.ctrlKey && !e.metaKey && !libOpen) { e.preventDefault(); armsCur(s); armsGo(armsPage + (e.key === 'ArrowRight' ? 1 : -1), e.key === 'ArrowRight' ? 1 : -1); return; }   // v1.108.0
     if (/^[1-9]$/.test(e.key)) {
       var free = [];
       s.fight.dice.forEach(function (x, i) { if (x.on < 0) free.push(i); });

@@ -304,8 +304,11 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   (any level, Zen, never the tutorial) with each of the 16 Warrior, Archer, Guardian and Mage weapons (`st.won.w`, old saves
   via `M.winFill`); `M.armsCheck` writes `st.armsOpen = 1` (kept). `M.winFill` never gives an old Magician win to it. The
   cover shows a locked `?` card (won n/16; a tap lists the weapons still to win); an `RKA-` code does not start while
-  locked; the Library's Show all keeps it hidden. UI: each box shows one form (`armsSel`), small ‹ › arrows inside it, 4
-  cycle dots, used forms greyed with a tick, the Tower Guard card; no Re-roll button. Bot (`tools/dice-sim.js`
+  locked; the Library's Show all keeps it hidden. UI (v1.108.0, the paged board): one page a box (`armsPage`, Swords, Bows, Shields,
+  Spells; its 4 forms 2 x 2), a big Left / Right that wrap, a strip of 4 tabs (tap to jump; the value placed there this turn, 4
+  cycle dots), ← → keys, the page name in a live region (`#apage-live`); a placed value goes on to the next page with a move
+  (`armsNext`: in order, wrapping; none left: it stays), a new turn stays on the page, a new fight opens Swords; the page
+  slides in 0.25 s (none with reduced motion or Speed Off); the last form of a cycle has a Finale +3 tag, used forms greyed with a tick, the Tower Guard card; no Re-roll button. Bot (`tools/dice-sim.js`
   `armsTurn`): every way to give the values to boxes, each scored by its gain less 0.5 of the best its form could do now;
   the top 4 played out; Temper by `TEMPER_RANK`. Golden rule (500 codes, jobs 2, level 3, on v1.93.0's bosses; W A M G D K + Armsmaster): empty 0 0 1 0.2 0 0 + 9.2; empty + all threats 0 0 0 0 0 0 + 0; full + all threats 22.6 13.8 11.4 16.4 29.8 21.6 + 24.6 (the others unchanged by this build: no shared numbers moved).
 - **Freeing dice** (v1.95.0, the user's ideas): two shared cards that take any die and an artifact. **Shake Off**
@@ -1106,6 +1109,16 @@ Crown) has a 44 px Library button. Coverage tests (`tests/logic-library.test.js`
 `D.NOTCHES`, `D.WMODS`, `D.TYPES`, `D.FDICE`, `D.ARTS`, `D.GIFTS`, `D.SHOP_IDS`, `M.PACTS`, `M.THREATS` and every quest
 reward has a row, and every chip line in dice-ui.js has an `lb('key')` naming an open row. No rule change. e2e section
 `lib107` (390, 320; `LIB_SHOTS` for the shots).
+
+**v1.108.0 the Armsmaster's paged board** (the user: 'one BIG LEFT and one BIG RIGHT, one screen still showing 4 cards,
+but all within same category'; design `offline-apps-design/arms-pages/`). One page a box, Swords, Bows, Shields, Spells
+(`armsPage`; the small arrows and `armsSel` are gone). A 52 px Left / Right (they say the page they go to, wrap), the page
+name in the class colour ('Page n/4 · k of 4 used', also said in `#apage-live`), a strip of 4 tabs (tap to jump; the value
+placed this turn, 4 cycle dots; `aria-current` on the open one), ← → keys. A placed value goes on to the next page with a
+move (`armsNext`: in order, wrapping; none left: it stays); a new turn stays on the page; a new fight opens Swords. The form
+holding this turn's value is not greyed; the last form of a cycle has a Finale +3 tag. The page slides in (0.25 s), at once
+with reduced motion or Speed Off. Buttons only, no swipe. The fight hello for the Armsmaster no longer uses the Cardician's
+zone words. No rule change: dice.js untouched. e2e section `arms` (390, 320).
 
 ## Files
 
