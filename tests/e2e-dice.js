@@ -2739,7 +2739,7 @@ async function worker() {
     const BOARDS = { '2048': '#board', calcudoku: '#board', codewords: '#pan', dice: '#fight', fivemoves: '#board', futoshiki: '#board', hidden: '#sheet-wrap', hive: '#comb', kingdoms: '#stage',
       letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board',
       // the games added since (their boards, all no-zoom)
-      bugpath: '#wrap', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board' };
+      animalchess: '#board', bugpath: '#wrap', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board' };
     const games = fs.readdirSync(path.join(ROOT, 'games')).filter((g) => fs.existsSync(path.join(ROOT, 'games', g, 'index.html')));
     check(games.every((g) => BOARDS[g]), '#2 boards: every game has a board on the list: ' + games.filter((g) => !BOARDS[g]));
     const bad = [];
@@ -3038,7 +3038,7 @@ async function worker() {
   const SH143 = process.env.SHOTS143 || '';
   if (SH143) fs.mkdirSync(SH143, { recursive: true });
   const QS = [
-    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 24, goal: /Earn 24 XP holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
+    { code: 'RASN-48213', id: 'knotted', item: 'trap', name: 'Knotted Arrow', n: 18, goal: /Earn 18 XP holding the Trap/, done: /Quest done: the Trap is used up; Knotted Arrow/ },
     { code: 'RMO-48213', id: 'kept', item: 'ward', name: 'Kept Ward', n: 8, goal: /Earn 8 XP holding the Ward/, done: /Quest done: the Ward is used up; Kept Ward/ },
     { code: 'RGT-48213', id: 'pride', item: 'taunt', name: 'Sore Pride', n: 12, goal: /Earn 12 XP holding the Taunt/, done: /Quest done: the Taunt is used up; Sore Pride/ }];
   for (const W of SEC_W) {
@@ -3072,6 +3072,26 @@ async function worker() {
       check(pq.vis && pq.t.includes(q.name) && pq.t.includes('Quest 3/' + q.n) && q.goal.test(pq.t), W + ' px v1.43.0 Pause lists ' + q.name + ': ' + pq.t);
       await shot('v143-' + q.id + '-pause', '#pz-quests');
       await tapc('#resume'); await p.waitForTimeout(200);
+      if (q.id === 'knotted') {
+        // v1.115.2: the win moment shows the count after this win at once (+1 XP: 'Quest 4/18' and 'Quest +1'),
+        // and the next fight's card and Pause agree with it.
+        await p.evaluate(() => localStorage.setItem('og.dice.speed.v1', 'normal'));
+        await vset(`s.quests = { knotted: 3 }; s.fight.hp = 1; s.fight.burn = 1; s.fight.block = 0;`);
+        const ti = (await VS()).gear.findIndex((g) => g.id === 'trap');
+        await tapc('#end'); await p.waitForSelector('#fight .wstamp', { timeout: 2000 });
+        const wq = await p.$eval('#gear .eq[data-c="' + ti + '"]', (e) => ({ q: e.querySelector('.qline').textContent, plus: (e.querySelector('.qplus') || {}).textContent, a: e.getAttribute('aria-label') }));
+        check(wq.q === 'Quest 4/18Quest +1' && wq.plus === 'Quest +1' && /Quest 4\/18/.test(wq.a), W + ' px v1.115.2 the win moment: the Trap card shows Quest 4/18 and Quest +1: ' + JSON.stringify(wq));
+        check(await sw() <= W, W + ' px v1.115.2 the Quest +1 tag fits');
+        if (SH143) await p.screenshot({ path: path.join(SH143, 'v11152-winq-' + W + '.png') });
+        await p.waitForSelector('#pick.on', { timeout: 4000 });
+        await vset(`s.phase = 'fight'; Dice.startFight(s, 'rat', 0, false, false); s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = s.fight.max = 40;`);
+        await p.waitForSelector('#fight.on');
+        const nq = await p.$eval('#gear .eq[data-c="' + ti + '"] .qline', (e) => e.textContent);
+        await tapc('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
+        const pz = await p.textContent('#pz-quests');
+        check(nq === 'Quest 4/18' && pz.includes('Quest 4/18'), W + ' px v1.115.2 the next fight chip and Pause agree: ' + nq + ' | ' + pz);
+        await tapc('#resume'); await p.waitForTimeout(200);
+      }
       // The last win: a toast, the item is used up, the weapon gets the mod.
       await vset(`s.quests = { ${q.id}: ${q.n - 1} }; s.fight.hp = 1; s.fight.burn = 1; s.fight.block = 0;`);
       await tapc('#end'); await p.waitForSelector('#pick.on');

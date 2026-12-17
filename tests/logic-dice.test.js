@@ -4330,7 +4330,7 @@ test('v1.39.0 Torch: 5-6 (no +), Burn 3, Hot Torch 4, Lantern 4-6; never a camp 
 });
 test('v1.39.0 quests: needs (item, weapon, rules), start, count, reward at the last win, fail on a swap, save and load', () => {
   // v1.42.0: Kindle Steel takes 12 wins (was 8; the golden rule, REPORT-v1.42.0.md).
-  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 24], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10], ['deck', undefined, 9]]);   // v1.58.0 + the Druid's Seed; v1.82.0 + the Magician's Full Deck (no item)
+  assert.deepEqual(D.QUESTS.map((q) => [q.id, q.needs.gear, q.on.count]), [['kindle', 'torch', 9], ['mastery', 'fan', 8], ['knotted', 'trap', 18], ['kept', 'ward', 8], ['pride', 'taunt', 12], ['ripe', 'seed', 10], ['deck', undefined, 9]]);   // v1.58.0 + the Druid's Seed; v1.82.0 + the Magician's Full Deck (no item)
   assert.deepEqual(D.newRun('RSN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RDN-00001').quests, { kindle: 0 });
   assert.deepEqual(D.newRun('RFN-00001').quests, { mastery: 0 });
@@ -4692,9 +4692,9 @@ function winAny(s) {
   if (s.phase === 'reward') D.take(s, -1);
   s.phase = 'map'; s.at = -1; s.floor = 1; s.cleared = [[], [], []];
 }
-const CQ = [['RASN-48213', 'knotted', 'trap', 24], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
+const CQ = [['RASN-48213', 'knotted', 'trap', 18], ['RMO-48213', 'kept', 'ward', 8], ['RMS-48213', 'kept', 'ward', 8], ['RGT-48213', 'pride', 'taunt', 12]];
 test('v1.43.0 class quests: the kit item starts it; count, reward at N, item used up; fail on a swap; save and load', () => {
-  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [24, 8, 12]);   // v1.92.0 Knotted Arrow 14 -> 24 (foe Weak 30%)
+  assert.deepEqual([D.CQ_WINS.knotted, D.CQ_WINS.kept, D.CQ_WINS.pride], [18, 8, 12]);   // v1.115.2 Knotted Arrow 24 -> 18   // v1.92.0 Knotted Arrow 14 -> 24 (foe Weak 30%)
     // round 2: Knotted Arrow 10 -> 14 battles (Weak bands made it strong)
   for (const [code, id, item, n] of CQ) {
     const s = D.newRun(code);

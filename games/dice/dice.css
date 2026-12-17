@@ -610,6 +610,7 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .eq .qline svg, .gcard .qline svg { width: 12px; height: 12px; flex: none; }
 .eq .qline.failed, .gcard .qline.failed { color: var(--muted); font-weight: 400; text-decoration: line-through; }
 .eq .qline.wmod { color: var(--spot); }
+.eq .qline .qplus { margin-left: 4px; padding: 0 4px; border-radius: 6px; background: var(--spot); color: var(--spot-fg); font-size: .65rem; }   /* v1.115.2 the win moment: Quest +N */
 .eq .qline.notch, .gcard .qline.notch { color: var(--spot); }   /* v1.62.0 a notch chip; twisted: dashed underline */
 .eq .qline.notch.tw, .gcard .qline.notch.tw { text-decoration: underline dashed; text-underline-offset: 2px; }
 .gcard.nofit { opacity: .55; }
