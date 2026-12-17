@@ -1,9 +1,47 @@
-// What's new (v1.13.0; latest v1.102.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.106.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.106.0', date: '2026-12-16', items: [
+      'Bug Path: World 6, The Roof, opens with 10 stars from the Garage. Rain makes bugs wet: sparks and bolts hit them x2. 5 new stages and a new boss, the Hornet Queen.',
+      'Crossroads: two gates share a middle road, then split to two stores. The ring at a fork has an arrow to where the next bug goes.',
+      'Elites and Leaders on Roof stages 3-5: 2x or 3x health and more gold. Bugs near a Leader walk 10% faster.',
+      'Shoot first: tap a Pin, Tack, Stamp, Lamp, Torch or Storm Rod to pick First, Strongest or Leader.',
+      'New towers: the Storm Rod and the Rain Barrel. New bugs: Striders, which never get wet, and Crane Flies, which land when wet.'
+    ] },
+    { version: 'v1.105.0', date: '2026-12-16', items: [
+      'Bug Path: World 5, The Garage, opens with 10 stars from the Attic. 5 new stages, from Oil Stain to Big Garage, with a new boss: the Rhino Beetle.',
+      'Oil on the road: a bug on an oil square is oiled for 3 s, and fire hits it x2. The new Torch is fire; the new Fan blows flyers back. Both must come.',
+      'Roads split now: two gates to one store, or one road to two stores. Bugs take turns, and the chips show how many come at each gate.',
+      'New bugs: Pill Bugs curl into a ball with a shell at half health, and Horseflies dash ahead when hit.',
+      'Tower tree: Torch and Fan branches. The Library has their cards, and Oil + fire and Wet + fire are open in Combos.'
+    ] },
+    { version: 'v1.104.0', date: '2026-12-16', items: [
+      'Bug Path: combos. A Sprinkler makes bugs Wet for 2 s, and Lamp sparks hit Wet bugs x2. An Ink Pot inks bugs for 2 s: a Stamp hits an inked shell x1.5.',
+      'A glued bug in a pepper cloud takes +1 a second. Stamps hit big bugs x1.5: Beetles, Snails, Grubs and every boss. Lamps still do half to them.',
+      'A small x2, x1.5, x\u00bd or +1 over a bug shows a stronger or weaker hit. Dots under a bug show Wet and Ink.',
+      'The Library has a Combos tab, and each tower card has a hit table: what it cannot hit, and what it hits harder. The tip before a wave names your best towers for its shells, flyers, hidden or big bugs.',
+      'Some stages are tougher to make up for the stronger Stamp.'
+    ] },
+    { version: 'v1.103.0', date: '2026-12-16', items: [
+      'Bug Path has a new Home: a page of its own with a card for each world, its own picture, your stars and what to play next. Lives, Start and 2x only show in a stage.',
+      'A saved run waits for you on a Continue card at the top. Pick another stage while a run is saved and Bug Path asks first: Leave, or Keep it.',
+      'Home opens at your newest world. A locked world shows how many stars you have, and a tap says which stage to try. The Garage and the Roof are coming soon.',
+      'How to play moved behind the ? button (also in the pause menu). The buttons that said Worlds now say Home.'
+    ] },
+    { version: 'v1.102.3', date: '2026-12-16', items: [
+      'Bug Path: the Lamp is a support tower now. Its sparks do half to big bugs: Beetles, Snails, Grubs and every boss. It still hits flyers and shows hidden bugs.',
+      'The Lamp\u2019s last pick: Moth Light slows flyers in its light by half. The new Warm Glow (it was Bright Arc) makes the towers in its light fire 25% faster; a ring shows which ones.',
+      'Tree: Strong Lure (Moth Light slows 60%) and Warmer Glow (Warm Glow 20% stronger) take the place of Moth Zap and Cheap Arc. Your Bright Arc Lamps are Warm Glows now.',
+      'Pins can no longer hurt shells: Shell Pin is now Wide Triple (Triple Shot range +0.2). Use Stamps, Ink, Steel Point Tacks or Big Boot on shells.',
+      'Some stages got easier to make up for it. A locked world now says how many stars you have, like \u201c10 Desk stars to open \u00b7 6/10\u201d.'
+    ] },
+    { version: 'v1.102.1', date: '2026-12-16', items: [
+      'Bug Path: fixed long numbers like Range 2.300000000000003. Numbers now show at most 2 decimals, like 2.3, 0.75 or 1.5 s.',
+      'Bug Path code tidied into smaller files; no game change.'
+    ] },
     { version: 'v1.102.0', date: '2026-12-16', items: [
       'Bug Path: a Library. Tap it on the world screen, in the pause menu, or on a tower. It has a card for every tower and bug, with a short moving picture.',
       'A tower card shows its cost, hit, range and speed, what it is good and bad against, and its upgrades. A bug card shows its health, speed, bite and gold, what it does, and which towers beat it.',

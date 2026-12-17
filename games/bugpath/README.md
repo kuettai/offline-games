@@ -2,12 +2,36 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Files (v1.102.1)
+
+Plain scripts, no modules and no build step; `index.html` loads them in this order and `sw.js` precaches each one.
+In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` loads `data/` and `save.js` too and returns the same `BugPath` object.
+
 | File | What |
 |---|---|
-| `bugpath.js` | All rules and numbers (towers, bugs, maps, waves, save). No DOM. |
-| `bugpath-ui.js` | Canvas drawing, the step loop (1x / 2x), taps, pause, maps, save. |
+| `data/towers.js` | `TOWERS`, `FORKS` (+ `FORK_TODAY`, `FORK_VS`, the Big Needle numbers), `ORDER`. |
+| `data/bugs.js` | `BUGS`. |
+| `data/worlds.js` | Waves, `MAPS` (the stages), `MAP_IDS`, `WORLDS`, `TOWER_WORLD`, `KIT`, `REQUIRED`. |
+| `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
+| `bugpath.js` | The rules only (build, upgrade, step, stars, tree mods, loadout). No DOM. |
+| `save.js` | `og.bugpath.v2` in and out: `blankSave`, `snap` / `restore`, `readSave` (v1 too), Crumbs, open stages, best. |
+| `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
+| `ui/fx.js` | Effects and animations. |
+| `ui/board.js` | Layout, tower icons, world backgrounds, the dark layer, bugs, `draw()`. |
+| `ui/home.js` | Home (v1.103.0): its own page, the Continue card, the world cards and art strips, the lock tap, the ? sheet, 'Leave?'. |
+| `ui/screens.js` | The sheet (build, quarters, upgrade, fork pick), HUD, toast, world select, tree, loadout, `setMode`, next-wave chips. |
+| `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
+| `ui/library.js` | The Library. |
 | `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
 | `tools/bugpath-sim.js` | Bot sim (not shipped): `node tools/bugpath-sim.js 200 1,2,3`. |
+
+The ui/ files share one object, `window.BugPathUI` (`UI`): a value that changes is always read as `UI.name` (`UI.s`, `UI.tile`, `UI.mode`); a fixed one is copied at the top of each file.
+
+Where to add things:
+- **A tower:** `data/towers.js` (an entry, its 2 `FORKS` sides, `ORDER`), `data/worlds.js` (`TOWER_WORLD`, maybe `REQUIRED`), `data/tree.js` (a branch), its rule in `bugpath.js` if it is a new `kind`, its icon in `ui/board.js` `drawTower`, its sheet words in `ui/screens.js` (`statLine`, `forkSay`, `UP_HINT`), a How to play line in `index.html`. The Library reads it by itself.
+- **A bug:** `data/bugs.js`, its rule in `bugpath.js` `step()` if it does something new, its look in `ui/board.js` `drawBug` (and `SIZE`), a chip tip in `ui/screens.js` (`TIPS`, `waveChips`), then put it in waves in `data/worlds.js`.
+- **A stage:** waves and a `MAPS` entry in `data/worlds.js`, its id in `MAP_IDS` and in its world's `stages`; names in `js/menu.js` (Continue) and `js/stats.js`.
+- **A world:** a `WORLDS` entry, its `REQUIRED` towers, its look in `ui/board.js` (a `*Base` painter), its tint in `bugpath.css` (`.wc-N`).
 
 ## Rules
 
@@ -47,15 +71,96 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 | No upgrades | 0 | 0 | 0 |
 | No Lamp | 0 | 8.5 | 0 |
 
+## Home (v1.103.0)
+
+Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.html`). UI only: the rules, waves, save and bot sims are unchanged.
+
+- **Its own page** (`section#home`, `ui/home.js`): `body.on-home` hides the stage page (`header.bar`, `main.bp`: HUD, Pause, board, Start, 2x, chips, sheet). Top bar (sticky): Exit · Bug Path · **?**, then **Tower tree · N crumbs** and **Library**. The Tower tree and the loadout are pages of the same shell (the board's panel moved in) with **‹ Home** in place of Exit.
+- **Continue card** first when a run is saved: '<World> <n> · <stage>', 'Wave N of W · lives · gold', **Continue**. The app opens here with a saved run (user Q1), not in the paused stage.
+- **Ask before leaving** (Q2): a stage tap with a run saved asks 'Leave Margin? Wave 6 counts as a loss.' with **Leave** / **Keep** (Keep focused; Esc = Keep). Leave ends the run as before (best, Stats loss, Crumbs).
+- **Where it opens** (Q3): the newest open world under the bar; with a saved run, the top (the Continue card).
+- **World cards**: 6 (the Garage and the Roof are 'Coming soon', UI only, not in `BP.WORLDS`). Open: a 56 px art strip (painted once a card), number, name, about, ★ n/15 + bar, 5 stage buttons (won / next / locked), a 'Next:' line ('All 5 won. Replay for stars: ...', 'All 15 stars.'), tags. Locked: dashed, 40 px grey strip, lock badge, '10 Desk stars to open' + n/10 bar.
+- **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
+- **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
+
+## World 6 The Roof (v1.106.0)
+
+Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 3; tiers and target modes from `elites-routes/README.md` sections 1 and 3 with the user's rulings (tier gold x1.5 / x2, Crumbs +0.2 / +0.4, tiers on Roof stages 3-5 only).
+
+- **Rain** (`MAPS[m].rain`: rects) and the **gutter** (`MAPS[m].gutter`: row 12, no tower there): a bug on a rain square or a road square by the gutter is Wet `STATUS.wet` 3 s (flyers too). Sparks and Storm Rod bolts x2 on Wet; fire x0.5.
+- **Storm Rod** (120, `bolt`, hits flyers; Wet x2, never the Lamp's big half): hit 6 on one bug every 2.5 s, range 2.4, the same hit jumps to up to 3 Wet bugs within 1.5. Tall Rod (90) hit 8 range 2.9. A Thunder Rod (140) hit 14 every 3 s, stun 0.3 (bosses half). B Chain Rod (130) hit 8, jumps to 4 bugs wet or not.
+- **Rain Barrel** (70, `soak`, no damage): every 2 s every bug within 0.9 of the first one is Wet 4 s (flyers too). Big Barrel (55) 1.2, 5 s. A Downpour (90) every 1.4 s, 1.4. B Cold Water (90) Wet bugs in it 35% slower 2 s (bosses half). Required: Storm Rod + Rain Barrel.
+- **Bugs:** Strider (6, 0.95): never Wet, x1.5 on wet squares. Crane Fly (14, 0.6, flies, big): while Wet it walks (`flies(b)`: every fly check reads it). Hornet Queen (boss, flies, 340): every 8 s 2 Wasps where she is (8 at most); splits into 3 Wasps.
+- **Tiers** (`MAPS[m].tiers = { from: 6, per20: [e, l] }`: Slate Cross 4 + 2, Weather Vane 4 + 3, Storm Roof 4 + 4): `tierUp` spreads them through each wave's non-boss queue (seeded jitter); Elite x2 health, x1.5 gold, +0.2 Crumbs a kill; Leader x3, x2 gold, +0.4; bosses never, split children never. **Aura:** bugs within 1.5 of a live Leader (not under ground; Rinse: not while Wet) walk 10% faster, no stacking, not bosses. `tierPlan(map, wave)` gives the chip counts.
+- **Target modes** (`AIMED`: Pin, Tack, Stamp, Lamp, Torch, Storm Rod; `setAim`): First (least road left on route maps, `d` elsewhere), Strongest (health now), Leader (Leaders, then Elites); ties keep First; Moth Light still puts flyers first. **Save:** run tower slot 9 `'s'` / `'l'` (First left out); slots 7 / 8 padded `-1` / `null` when it is written; the reader takes a `null` slot 8 as 'today' (no tower dropped) and a missing slot 9 as First.
+- **Look:** slate tiles, a gutter channel, rain washes with streaks (12 moving streaks a zone, none under reduced motion); road edge `#232c33` (6.7:1 on the slate); Elite gold ring + star (soft pulse), Leader thick red ring + crown + a dashed aura ring; Storm Rod, Rain Barrel, Strider, Crane Fly (wings folded when landed), Hornet Queen; bolt, splash, call effects. Fork rings now carry a live arrow to the branch the next bug from that gate takes there (all route maps). Chips: Elite / Leader counts. Sheet: 'Shoot first' row. Library: Elite and Leader card, 'Can come as an Elite or a Leader' on bug cards.
+- **Stage health:** 2.25 x `RH` [0.975, 0.36, 0.714, 0.447, 0.437] (Skylight's two apart roads split the bot's early towers, so it sits low).
+- **Bot:** Roof kit Storm Rod, Rain Barrel + Pin Ink Lamp Stamp; extra Rods, Barrels and Pins; Rods scored by road cover x (1 + wet squares in range), Barrels near Rods; tree sides rod `abb`, barrel `abb`; the bot keeps First.
+
+Bot sim, 200 runs, smart: the Roof empty 0 / 0.5 / 0 / 0 / 0.5; full 67.5 / 63.5 / 73.5 / 66 / 71 (stages 26-30). Worlds 1-5 the same as v1.105.0.
+
+## World 5 The Garage (v1.105.0)
+
+Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 2, routes from `elites-routes/README.md` section 4.
+
+- **Route graphs:** `MAPS[m].roads = { nodes, edges: [from, to, bends] }`. `roadsOf` (data/worlds.js) turns every gate-to-store walk into a polyline (`paths`) and its names (`routes: { gate, exit }`); `posAt`, leaks, pushes and drawing are unchanged. **Turn rule** (`turns` in `startWave`): bug n takes gate n mod G, and each gate sends its bugs to its stores in turn, counted again each wave. **First** = least road left (`len - d`) on route maps only (W1-W4 keep `d`, so their bands do not move; the Kitchen lanes differ in length, a later item could switch them too).
+- **Oil** (`MAPS[m].oil`, road squares only): a ground bug on one is Oiled for `STATUS.oil` 3 s (Thick Oil +2). Fire x2 on Oiled (Hot Oil x2.5), x0.5 on Wet (Rain Guard: no halving).
+- **Torch** (100, `flame`, tag fire, ground only): hit 2 to the first bug and every ground bug within 0.5, every 0.7 s, range 1.5. Hot Torch (80): hit 3, range 1.7. A Blowtorch (120): hit 6, every 0.6 s, one bug (Slow Burn: burns 1 a second 2 s). B Drip Torch (110): hit 3, splash 0.7, oils each bug it hits.
+- **Fan** (70, `blow`, flyers only): pushes up to 3 flyers 0.5 back every 2 s, range 1.8, bosses half, the shared `PUSH_MAX` cap. Wide Fan (55): range 2.3, 4 flyers. A Big Fan (90): push 0.9, every 1.6 s. B Bellows (90): no push; Torches within 1.5 hit x1.5 (Hot Bellows x1.75) with +0.3 range (`runStats`, one Bellows counts).
+- **Bugs:** Pill Bug (7, 0.75, big): curls once at half health for 3 s, a shell (`curlT`: Pins clink) and x1.6 speed. Horsefly (5, 1.2, flies): when hit it dashes 1 on, once every 3 s. Rhino Beetle (boss, shell, 220; the design's 300 lost every full-tree run at the last wave): every 8 s a 1.5 s charge at x2.5 that no slow holds; splits into 2 Pill Bugs. The `big` tag adds the Pill Bug.
+- **Stages 21-25** (2 x `XH` [0.99, 0.572, 0.704, 0.369, 0.397]): Oil Stain (1 road), Tool Wall (A long 27 / B short 18 -> X), Car Bay (fork: X 19, Y 16), Paint Shelf (A 29 / B 15 -> X, the Rhino last; the design's B was 11 tiles and the full tree could not hold it; waves x0.75), Big Garage (A forks to X / Y, B joins the Y arm; 20 waves x0.92). Required: Torch + Fan. Crumbs x2.
+- **Look:** concrete, slab seams, faint oil stains, a pegboard band; the road edge `#34322d` (9.2:1 on the concrete); oil blots with a sheen; blue gate tags A / B, green store tags X / Y when there are 2, a white ring where a gate's road forks (shortcut: a still ring, no live arrow yet). Chips: one per gate ('A 6', 'B 6') in place of the count. Effects: flame cone, Fan wind, dash streak, curl ring, charge dust (stills under reduced motion).
+- **Bot:** Garage kit Torch Fan + Pin Ink Lamp Stamp; extra builds Torch, Fan, more Pins (flyer waves and the Moth Mother are its wall); Torch squares scored by road cover x (1 + 2 x oil squares in range); tree sides Torch `abb`, Fan `aab`.
+
+Bot sim, 200 runs, smart, the Garage: empty 0 / 0 / 0 / 0 / 3; full 76.5 / 79.5 / 75.5 / 80 / 62 (stages 21-25). Worlds 1-4 the same as v1.104.0.
+
+## Combos and the hit table (v1.104.0)
+
+Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 1. Data: `data/effects.js` (`STATUS`, `COMBO`, `COMBOS`, `BIG_X`, `HITS`, `TRAITS`).
+
+- **Statuses** on a bug, counted down in `step`: `inkT` (an Ink Pot blot, 2 s), `wetT` (a Sprinkler spray or a Flood soak, 2 s; `wetBug` also clears `oilT`), `oilT` (no source until World 5), `glueT` (a Glue blob: Stuck; other slows do not count).
+- **Combos** in `hit()`: spark on Wet x2; fire on Wet x0.5, on Oiled x2 (no fire tower until World 5); crush on an inked shell x1.5. In a pepper cloud a Stuck bug takes +1 a second. Big bugs: spark x`LAMP_BIG` (0.5), crush x`BIG_X.crush` (1.5). Tree boxes multiply with them (Brittle Shells + Ink + Stamp = x2.25 on a Beetle).
+- **Marks:** a hit with a factor pushes fx `{k: 'mult', v}` (`x2`, `x1.5`, `x\u00bd`, `+1`): once a bug every 0.5 s, 8 on the board at most. Drawn dark orange `#8a3a00` (up) or grey `#3a3a3a` (down) with a white edge; reduced motion: no rise. Status dots under a bug (Wet blue drop, Ink navy blot, Oil black drop; 2 at most).
+- **Hit table** `HITS[tower][trait]` (1 normal, 0 cannot, else the factor, plus notes): the Library tower card shows the cells that are not a plain hit, and the next-wave tip names your 2 best towers and 1 worst for the first 2 traits of the wave (shells, flyers, hidden, big). Tests check the table against the engine's rules.
+- **Library:** a Combos tab (3/5 now; Oil + fire and Wet + fire are '?' tiles until The Garage), a card a combo with a 2 s loop, the rule and its towers; tower and bug cards link their combos.
+- **Stage health** (ours, for the stronger Stamp): Desk 1.0525 / 1.33 / 0.735 / 0.975 / 0.94 (was 1.03 / 1.16 / 0.7 / 0.92 / 0.86); Garden `GH` [1, 1.058, 1.16, 1.18, 0.889]; Pantry `KH[3]` 0.7 (0.66); Attic `AH` [0.6, 0.587, 0.636, 0.56, 0.478]. Switchback sits on a step: 1.0516 gives 86.5%, 1.0525 gives 71%.
+
+Bot sim, 200 runs a stage, smart bot, win % (no bot change):
+
+| Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Empty | 71 | 75.5 | 77.5 | 75 | 74 | 0.5 | 7.5 | 6.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.5 | 0 | 0 | 1 | 0 |
+| Full | 100 | 100 | 100 | 100 | 100 | 96.5 | 89.5 | 92.5 | 92.5 | 94.5 | 100 | 100 | 100 | 100 | 98.5 | 66 | 75.5 | 70.5 | 73 | 71.5 |
+
+Before tuning (combos on, old stage health): empty 91 94.5 93 94.5 93 | 0.5 15 29 16 0; full Garden 96.5 100 99 100 97.5, Attic 66 79 84.5 76.5 80.5. Stamp x1.5 on big moved the most (without it: Desk 76-86); Wet + spark and Glue + Pepper moved less than 1 point.
+
+## The Lamp is support (v1.102.3)
+
+- **Big bugs** (`BUGS[k].big`: Beetle, Snail, Grub, every boss) take `LAMP_BIG` x0.5 from Lamp sparks, Mirror bounces of them too. Lamps still hit flyers, see hidden bugs, and let every tower hit hidden bugs in their light.
+- **Lamp fork A Moth Light** (100): flyers in its light 50% slower, sparks hit flyers first, hit 1 (no damage bump). **Fork B Warm Glow** (100, was Bright Arc): every other tower whose square is in its light fires `glow` 25% faster (`glowAt`: the best glow counts, never added up; a webbed Lamp gives none). The user's 15% was tuned to 25%: at 15% Warm Glow hardly moved a band. Old saves: a Bright Arc Lamp (side b, or a level 3 Lamp with no side) is a Warm Glow.
+- **Tree:** row 2 b Moth Zap -> **Strong Lure** (`lampLure`: Moth Light slows 60%, A); row 3 b Cheap Arc -> **Warmer Glow** (`lampGlow`: Warm Glow x1.2, 25% -> 30%, B). Saves keep `'lamp:1': 'b'` etc., so a bought row is the new box.
+- **Pins never hurt shells:** Shell Pin -> **Wide Triple** (`pinTriR`: Triple Shot range +0.2, B). Shells: Stamp, Ink, Steel Point, Big Boot (and Shell Tack for Tacks).
+- **Look:** a warm ring on each tower in a Warm Glow (still under reduced motion). Sheet: 'in a Warm Glow: 25% faster', 'half on big bugs'. Library: Lamp bad vs big bugs; no Lamp in 'Beat it with' for big bugs. Chips: shells and bosses say Lamps do half.
+- **Unlock text:** a locked world says '10 Desk stars to open · 6/10' (the world before it, stars so far), in world select and the Library's '?' tiles.
+- **Bot:** places a Lamp near its towers (cover x (1 + 0.25 x towers within 2.8), `LAMP_NEAR`); in the Garden and Kitchen takes its first Lamp to Warm Glow at once (`FOCUS_W`); Lamp tree sides `bab` (Long Arc, Bright Eye, Warmer Glow).
+- **Stage health** (ours, to bring every stage back to its band): Desk 1.03 / 1.16 (was 1.2) / 0.7 (0.76) / 0.92 (1) / 0.86 (0.9); Garden `GH` [1, 0.92, 1, 0.944, 0.872] (was [1, 0.97, 1, 1, 0.94]); Big Kitchen `KH[4]` 0.667 (0.7); Chimney `AH[3]` 0.554 (0.6).
+
+Bot sim, 200 runs a stage, smart bot, win %:
+
+| Tree | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Empty | 73.5 | 76 | 72.5 | 75.5 | 74.5 | 0 | 3 | 4.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Full | 100 | 100 | 100 | 100 | 100 | 88 | 90.5 | 97.5 | 89 | 88.5 | 99.5 | 100 | 84 | 100 | 88 | 63.5 | 76 | 76 | 75.5 | 62.5 |
+
 ## Library and coloured worlds (v1.102.0)
 
 Design: `offline-apps-design/bug-path-2/forks/README.md` sections 4 and 5 (the world select part), mockups `lib-list`, `lib-pin`, `lib-bug`, `worlds`.
 
-- `bugpath-lib.js`: the Library, a page over the game (`#lib`, a dialog; the game behind is `inert`). Ways in: **Library** at the top of world select, in the pause menu (`#libp`), and on the tower sheet (`#libt`: the run pauses, the card for that tower opens, Back goes straight back to the game). Esc or Back: a card goes back to the list, the list closes.
+- `bugpath-lib.js` (now `ui/library.js`): the Library, a page over the game (`#lib`, a dialog; the game behind is `inert`). Ways in: **Library** at the top of world select, in the pause menu (`#libp`), and on the tower sheet (`#libt`: the run pauses, the card for that tower opens, Back goes straight back to the game). Esc or Back: a card goes back to the list, the list closes.
 - Tabs **Towers N/10** and **Bugs N/22**, grouped by world. A world not open yet (`worldOpen`) shows its towers and bugs as striped `?` tiles ("The Attic · open it to see"); no new save field. A bug's world is the first world whose waves have it, or a bug that drops it.
 - Tower card: world, small / big / road, a looping 2 s mini animation, Cost / Hit / Range / Every (kind-aware: Slow, Push, A second, Catch, Reset), Good vs / Bad vs (from the rules: flyers, shells, hidden, bosses, healers; names only from open worlds), the level 2 line, and the 2 fork cards from `BugPath.FORKS` (v1.101.0; without FORKS the level 3 line shows instead). Bug card: Health / Speed / Bite / Gold, what it does (the next-wave tip text), and "Beat it with" tower chips (fork sides included when FORKS has them), which open that tower.
 - Every number and name is read from `TOWERS`, `FORKS`, `BUGS`, so a tune never leaves old text.
-- Mini animations: the game's own drawing through `window.BugPathArt` (a small hook in `bugpath-ui.js`: `icon`, and `scene`, which swaps the canvas, tile size, state and clock for one call), so bugs walk, wobble in glue, fly, hide, dig and hop as on the board, and the shot, splash, glue, spark, thump, spray, web and pop effects are the game's. One animation at a time (the open card's canvas); none in the list. Reduced motion: one still frame ("still · reduced motion").
+- Mini animations: the game's own drawing through `window.BugPathArt` (a small hook in `bugpath-ui.js`, now `ui/main.js`: `icon`, and `scene`, which swaps the canvas, tile size, state and clock for one call), so bugs walk, wobble in glue, fly, hide, dig and hop as on the board, and the shot, splash, glue, spark, thump, spray, web and pop effects are the game's. One animation at a time (the open card's canvas); none in the list. Reduced motion: one still frame ("still · reduced motion").
 - World select: **Tower tree · N crumbs** (dark) and **Library** side by side above the world cards; each card tinted with its world colour and a 16 px strip (Desk planks, Garden grass, Kitchen tiles, Attic planks). Name / text / muted on each tint 7.0-15.8 : 1 (e2e checks >= 4.5 at 390 and 320).
 
 ## World 4 The Attic (v1.100.0)
