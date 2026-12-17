@@ -1120,6 +1120,13 @@ holding this turn's value is not greyed; the last form of a cycle has a Finale +
 with reduced motion or Speed Off. Buttons only, no swipe. The fight hello for the Armsmaster no longer uses the Cardician's
 zone words. No rule change: dice.js untouched. e2e section `arms` (390, 320).
 
+**v1.115.2 the Trap quest at 18 XP** (the user's pick; analysis `offline-apps-design/pip-quests/TRAP.md`). Knotted Arrow
+`D.CQ_WINS.knotted` 24 -> 18 XP: done by floor 2 in ~87% of full-tree runs, so floor 3 uses the Weak (at 24 it ended on
+the last fight). The win moment keeps the fight's cards, and their quest line was one win behind until the next fight: now
+`qBump` (dice-ui.js) sets each open quest line (`data-q`, `data-n`) to the count after the win, with a small 'Quest +N' tag
+(the last one: 'Quest done'); the card's label follows. Pause and the next fight read the same state. Bot sim (200 codes,
+2 jobs, L3 full tree): Short Bow 100, Long Bow 93 (was 86). How to play says 18.
+
 ## Files
 
 ```

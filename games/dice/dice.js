@@ -81,7 +81,7 @@
   D.AURA_MAX = 12;          // Still Mind: 18
   D.AURA_CALM = 18;
   // v1.43.0 class quests (D.QUESTS): the battles each needs, and their rewards (D.WMODS knotted, kept, pride).
-  D.CQ_WINS = { knotted: 24, kept: 8, pride: 12, ripe: 10 };   // v1.86.0: XP, not battles; v1.92.0 Knotted Arrow 14 -> 24 (foe Weak 30%: a Weak 1 each turn)
+  D.CQ_WINS = { knotted: 18, kept: 8, pride: 12, ripe: 10 };   // v1.115.2: knotted 24 -> 18 (user; done by floor 2 in ~87% of full-tree runs)   // v1.86.0: XP, not battles; v1.92.0 Knotted Arrow 14 -> 24 (foe Weak 30%: a Weak 1 each turn)
   // v1.58.0 Druid (round 3 design, offline-apps-design/shapeshifter/round3.md). The Grove: up to GROVE_DICE dice a turn,
   // pips add up; at GROVE_NEED (Feral Oath: + P grove) you transform. Then it rests GROVE_REST turns (tree: less) and
   // opens empty. SEED_ADD: the Seed's pips (not on turn 1). ACORN_KEEP: Pocket Acorn's pips carried to the next fight.

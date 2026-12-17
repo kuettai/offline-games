@@ -1333,7 +1333,7 @@
   // 'Quest failed') and the weapon's mods ('Lit').
   function qLine(s, g) {
     var q = D.questOfGear(s, g.id), out = '';
-    if (q) out += '<span class="qline' + (q.state === 'failed' ? ' failed' : '') + '">' + ic('quest') + esc(q.state === 'open' ? 'Quest ' + q.n + '/' + q.of : D.questLine(q)) + '</span>';
+    if (q) out += '<span class="qline' + (q.state === 'failed' ? ' failed' : '') + '"' + (q.state === 'open' ? ' data-q="' + q.q.id + '" data-n="' + q.n + '"' : '') + '>' + ic('quest') + esc(q.state === 'open' ? 'Quest ' + q.n + '/' + q.of : D.questLine(q)) + '</span>';
     if (g === s.gear[0] && D.locked(s, 0)) (s.wmod || []).forEach(function (m) { var w = D.WMODS[m]; if (w) out += '<span class="qline wmod">' + ic(w.icon) + esc(w.name) + '</span>'; });
     out += notchChip(g);
     return out;
@@ -2144,9 +2144,21 @@
       say(foe.name + ': ' + word + ' ' + w.turns + (w.turns === 1 ? ' turn, ' : ' turns, ') + dealt + ' damage dealt, ' + me[0] + ' of ' + me[1] + ' health left.');
     };
     s1.ms = 300; s2.ms = 400; s3.ms = 300; s4.ms = 200;
+    qBump(s, scr);
     scr.classList.add('pf-win');
     PF.seq([s1, s2, s3, s4], { foe: [from, f.max] }, function () { winClear(); go(true); });
     return true;
+  }
+  // v1.115.2: the win moment keeps the fight's cards, so an item's quest line shows its count after this win at
+  // once ('Quest 3/18' + 'Quest +3'; the last one: 'Quest done'), not at the next fight.
+  function qBump(s, scr) {
+    scr.querySelectorAll('#gear .qline[data-q]').forEach(function (e) {
+      var id = e.getAttribute('data-q'), was = +e.getAttribute('data-n'), v = D.questState(s, id), q = D.quest(id), n = v === 'done' ? q.on.count : v;
+      if (typeof n !== 'number' || n <= was) return;
+      var line = v === 'done' ? 'Quest done' : 'Quest ' + n + '/' + q.on.count, card = e.closest('.eq');
+      e.innerHTML = ic('quest') + esc(line) + '<span class="qplus">Quest +' + (n - was) + '</span>';
+      if (card && card.hasAttribute('aria-label')) card.setAttribute('aria-label', card.getAttribute('aria-label').replace(/Quest \d+\/\d+/, line));
+    });
   }
   function winClear() {
     var scr = $('fight'), card = scr.querySelector('.foe');
