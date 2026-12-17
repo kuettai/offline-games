@@ -44,8 +44,8 @@ test('v1.85.0 trees: the full tree (first side of each pick) gives the v1.84.0 n
   });
   // Weapon trees: the split boxes add up to the old numbers (a few).
   assert.equal(M.wperks(own, 'long').throw, 4 + 3);   // Heavy Tip I + II (2 + 2) and Daze 3
-  assert.equal(M.wperks(own, 'sword').less, 4 - 2);   // Quick Hands 5, Steady Hands -1, Even Pace -2
-  assert.equal(M.wperks(own, 'acid').corMax, 3);
+  assert.equal(M.wperks(own, 'sword').less, 8 - 1 - 2);   // v1.108.0: Quick Hands 8, Steady Hands -1, Even Pace -2 (was 5, -1, -2)
+  assert.equal(M.wperks(own, 'acid').corMax, 2);   // v1.108.0: Strong Acid I 1, II 1 (was 2 + 1)
   assert.equal(M.wperks(own, 'storm').bloodHit, 2);
 });
 
@@ -74,7 +74,7 @@ test('v1.85.0 old saves: a split box gives its new parts free, power kept, once;
   assert.equal(p.hp, 4 + 2); assert.equal(p.skillMax, 2); assert.equal(p.skillStart, 2); assert.equal(p.furyKeep, 2); assert.equal(p.camp, 2);
   assert.equal(p.fdLow, 1); assert.equal(p.fdStop, 1); assert.equal(p.fdBlk, 3);
   assert.equal(M.perks(st.own, 'guardian').grudgeMax, 3); assert.equal(M.perks(st.own, 'guardian').gbig, 3);
-  assert.equal(M.wperks(st.own, 'sword').six, 2); assert.equal(M.wperks(st.own, 'cross').low, 3);
+  assert.equal(M.wperks(st.own, 'sword').six, 2); assert.equal(M.wperks(st.own, 'cross').low, 2);   // v1.108.0: Last Bolt 1 (was 2), so 2 in all (was 3)
   // Paid: the old costs; the free parts 0. So a reset gives back 70% of what the player paid, not of the new costs.
   assert.equal(st.paid.tough1 + st.paid.tough2 + st.paid.tough3, 5 + 10 + 0);
   assert.equal(st.paid['cross-b3'], 40); assert.equal(st.paid['cross-b2'], 0); assert.equal(st.paid['p-glass'], 30);

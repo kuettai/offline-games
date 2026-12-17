@@ -1126,6 +1126,22 @@ the last fight). The win moment keeps the fight's cards, and their quest line wa
 `qBump` (dice-ui.js) sets each open quest line (`data-q`, `data-n`) to the count after the win, with a small 'Quest +N' tag
 (the last one: 'Quest done'); the card's label follows. Pause and the next fight read the same state. Bot sim (200 codes,
 2 jobs, L3 full tree): Short Bow 100, Long Bow 93 (was 86). How to play says 18.
+**v1.108.0 Weapon balance pass** (KR: 70-90% full-tree L3 per weapon; design `offline-apps-design/pip-weapons-v1071/`,
+build notes `BUILD.md` there). Numbers only, two small rule widenings (Great Blow `furyX` is now "half again" per 0.5,
+1 = x2 as before; Pin Shot reads `pinAt`, default 4). No tree box or path step at 0 power. Warrior: Quick Hands later
+swings 8 less (Steady Hands -1, Even Pace -2), Finisher +1, Great Blow Fury half again and no 6 bonus, Swing Again 2nd die
+-2 (++ -1), Six Smash +1 (++ +2); Deep Cuts on a 1, Twin Storm +1, Keen Pair on a 1, Low Guard 1-2 blocks 1 (++ 2).
+Archer: `D.BOW_PLUS.short` -1, Pin Shot on a 5+, Light Draw 5 deals 1, Rising Shots a 6 +1, Spill Shot spills on a 6
+(++ round down); Second Bolt 8 less, Last Bolt +1 (2 in all); Strong Acid I / II +1 / +1, Eat Through no low bonus,
+Twin Vials 8 less, `D.NUMB` 1. Mage: 18 -> 20 health, `D.SPELL` Jolt 3/4, Frost Lance 5/8, Fireball 12/17, Fire Coat
+Aura 2/4; Frost Bark Lance -2, Ice Sprout twice a turn (++ 3), Low Embers 1-2 (++ 1-3), Thick Coat I +2, Big Fireball +3,
+Rune Hoard 1 Aura a 2 mana (++ a 1), Blood Static 2 (++ 3). Guardian: Twin Walls 5 less; `D.GTUNE.spiked` 0 and
+`spikedBlock` 0 (Spiked Shield: Thorns the die, no block), Deep Spikes no Thorns, Set Shield 2 (++ stays 5, the user's
+v1.83.1 pick); `D.GTUNE.maceX` 0.25 (Grudge x1.25), Rage Start 2, Spite Mend a 5 (++ a 4); Spike Shove a 3 (++ a 2).
+Kept at v1.107 (a 0 would leave no power): Steady Hands, Keen Edge II, Triple Cut II, Heavy Bolt, Dissolve, Sharp Tip,
+Bulwark, Long Spikes I / II. Thorn Oath is `M.OATH_X` (Thorns x4 still; fx `thornsX` = `M.OATH_X - 1`, its text reads
+it: x3 or x2 is a one-line change). The Armsmaster's Short Bow, Spiked Shield and Mace forms keep their v1.107 numbers
+(`D.ARMS_KEEP`, `D.ARMS_TEXT`): no Magician change. Druid, Magician, burn caps untouched.
 
 **v1.115.3 Armsmaster fixes** (review: `offline-apps-design/arms-forms/README.md`). The Crossbow hits through Guard
 (`pierceFoe`), and the Armsmaster's hit bonuses lived in `hitFoe` only, so its Temper (+3 a step), the Finale, Sharp Hands
