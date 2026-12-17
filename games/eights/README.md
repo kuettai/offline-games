@@ -46,6 +46,8 @@ Hard and Medium win about 63% against Easy; Easy against Easy about 50%.
 - Computers play one step every 0.7 s (0.25 s with reduced motion); cards slide from the hand or a fan
   to the pile and from the stock (no slide with reduced motion).
 - Round end: a box with each player's round points and total; Next round, or New game when the game ends.
+  See table closes it: the bar then shows Next round and Scores (the box again) instead of Draw; at game end, Scores and
+  New game. A reload between rounds opens the box again.
 
 **2 players on one phone:** after each turn a full cover, "Pass to Player 2", with what was just played,
 the top card and both counts. The hand is not in the page under the cover. "I'm Player 2" shows that

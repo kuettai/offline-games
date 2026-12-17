@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.115.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.115.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.115.1', date: '2026-12-17', items: [
+      'Crazy Eights: after See table at a round end, tap Next round on the bar to go on, or Scores to see the box again. At game end, Scores and New game are there.',
+      'Golf: closing the box between holes no longer leaves you stuck. The bar button now reads Next hole.'
+    ] },
     { version: 'v1.115.0', date: '2026-12-17', items: [
       'New game: Animal Chess (Two players). Lead one animal into the other den. Rat 1 up to Elephant 8; the Rat beats the Elephant, and the Lion and Tiger jump the pools.',
       'Play a friend on one phone (face-to-face) or the computer: Easy, Medium or Hard. Blue moves first.',

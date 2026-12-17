@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var tableEl = $('table'), oppsEl = $('opps'), stockEl = $('stock'), pileEl = $('pile'), pileTop = $('pile-top'), pileUnder = $('pile-under');
   var chipEl = $('chip'), handEl = $('hand'), turnMain = $('turn-main'), turnSub = $('turn-sub'), scoresEl = $('scores');
-  var drawBtn = $('drawbtn'), newBtn = $('new'), setupEl = $('setup'), suitOv = $('suit-ov'), ov = $('overlay'), coverEl = $('cover'), toastEl = $('toast');
+  var drawBtn = $('drawbtn'), newBtn = $('new'), nextBtn = $('nextbtn'), scoresBtn = $('scoresbtn'), setupEl = $('setup'), suitOv = $('suit-ov'), ov = $('overlay'), coverEl = $('cover'), toastEl = $('toast');
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var BOTS = ['Owl', 'Fox', 'Bee'];
   var LEVELS = { easy: 1, medium: 1, hard: 1 };
@@ -131,6 +131,12 @@
     drawBtn.querySelector('span').textContent = pass ? 'Pass' : 'Draw';
     drawBtn.disabled = !(canD || pass);
     drawBtn.classList.toggle('go', canD || pass);
+    // Between rounds (and at game end) the box can be closed to see the table: these buttons are the way on.
+    var end = g.phase === 'round' || g.phase === 'game';
+    drawBtn.hidden = end;
+    nextBtn.hidden = g.phase !== 'round';
+    scoresBtn.hidden = !end;
+    drawBtn.parentNode.classList.toggle('three', g.phase === 'round');
     renderCover();
     if (before) flip(before, anim);
   }
@@ -139,7 +145,7 @@
     if (g.phase === 'game' || g.phase === 'round') {
       var r = g.result, w = nameOf(r.winner);
       return [g.phase === 'game' ? nameOf(r.game) + (r.game === 0 && !two() ? ' win the game!' : ' wins the game!') : (r.winner === 0 && !two() ? 'You win the round!' : w + ' wins the round.'),
-        r.blocked ? 'No one could play: fewest points won.' : ''];
+        (r.blocked ? 'No one could play: fewest points won. ' : '') + (g.phase === 'game' ? 'Tap New game to play again.' : 'Tap Next round to go on.')];
     }
     var tp = E.top(g), ask = E.rank(tp) === 8 ? E.SUITS[g.suit] : E.SUITS[g.suit] + ' or a ' + E.RANKS[E.rank(tp)];
     if (!human(p)) return [me + (g.phase === 'suit' ? ' is naming a suit\u2026' : ' is thinking\u2026'), ''];
@@ -293,15 +299,20 @@
     ov.classList.add('show');
     $('ov-next').focus();
   }
-  $('ov-next').addEventListener('click', function () {
+  function goOn() {
     ov.classList.remove('show');
     var g = G();
     if (g.phase === 'game') { openSetup(); return; }
+    if (g.phase !== 'round') return;
     E.nextRound(g);
     if (two()) S.cover = true;
     after(null);
-  });
-  $('ov-close').addEventListener('click', function () { ov.classList.remove('show'); });
+  }
+  function closeResult() { ov.classList.remove('show'); var b = nextBtn.hidden ? scoresBtn : nextBtn; if (!b.hidden) b.focus(); }
+  $('ov-next').addEventListener('click', goOn);
+  nextBtn.addEventListener('click', goOn);
+  scoresBtn.addEventListener('click', showResult);
+  $('ov-close').addEventListener('click', closeResult);
   $('cv-go').addEventListener('click', function () {
     S.cover = false; save(); render(null);
     var g = G();
@@ -398,7 +409,7 @@
     if (!S) return;
     if (e.key === 'Escape') {
       if (setupEl.classList.contains('show')) { setupEl.classList.remove('show'); if (!S) newGame(); return; }
-      if (ov.classList.contains('show')) { ov.classList.remove('show'); return; }
+      if (ov.classList.contains('show')) { closeResult(); return; }
     }
     if (setupEl.classList.contains('show') || ov.classList.contains('show') || suitOv.classList.contains('show') || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.key === 'd' || e.key === 'D') && myTurn()) { drawOrPass(); e.preventDefault(); }

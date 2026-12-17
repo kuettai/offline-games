@@ -20,6 +20,8 @@ copied from FreeCell). Design: `offline-apps-design/cards/golf/README.md`.
 - **Score**: cards left in the columns, lower is better. Clearing all 35 scores minus the stock left.
 - **9 holes** (option): nine deals in a row, scores add up. Hole n plays code `seed + (n - 1) x 7919`, so
   one code (`?p=G-01234&h=9`) shares the whole game.
+  Close the round box to look at the board: the New deal button then reads Next hole (New 9 holes after
+  the last), also after a reload.
 - **Undo** (button, U, Ctrl+Z) takes back plays as far back as the last draw. A draw stays: it showed the
   next stock card. There is no Restart for the same reason.
 - **Hint** (H) lights the first move of a line that clears the deal from here. When none is left it says
