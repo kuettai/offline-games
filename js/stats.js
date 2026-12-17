@@ -375,6 +375,13 @@
     fields: ['played', { id: 'won', label: 'Sorted' }, 'winPct', 'streak', 'bestStreak'],
     best: 'time', levels: [{ id: 'all', label: 'Best time' }]
   });
+  // Crazy Eights: one record per finished game. Against the computer a win is a win; 2 players just count.
+  register({
+    id: 'eights', name: 'Crazy Eights', href: 'games/eights/',
+    fields: ['played', { id: 'won', label: 'Won vs computer' }, 'winPct', 'streak', 'bestStreak'],
+    best: null,
+    sums: [{ key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }, { key: 'two', label: '2-player games' }]
+  });
   // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
   register({
     id: 'target', name: 'Target Sums', href: 'games/target/',

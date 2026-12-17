@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.108.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.109.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.109.0', date: '2026-12-17', items: [
+      'New card game: Crazy Eights. Match the top card by suit or rank. 8s are wild: play one and name the next suit.',
+      'Play 1 to 3 computers (Easy, Medium or Hard), or a friend on one phone: a cover hides your hand while you pass it.',
+      'No card fits? Draw until one does, or pick Draw 1. Play to 100 points or just one round.'
+    ] },
     { version: 'v1.108.0', date: '2026-12-17', items: [
       'Pip Climb Armsmaster: one page a box (Swords, Bows, Shields, Spells), each with its 4 forms on screen. Big Left and Right buttons change the page, and the tabs under them jump to one.',
       'After you place a value, the board goes to the next page that still has a move. The tabs show the value on each page this turn. The rules do not change.'
