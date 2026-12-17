@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Golf · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="golf.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="su0" viewBox="0 0 24 24"><path d="M12 1.5C9.6 5 3.5 8.6 3.5 13.4a4.3 4.3 0 0 0 7.4 3L9.6 22h4.8l-1.3-5.6a4.3 4.3 0 0 0 7.4-3c0-4.8-6.1-8.4-8.5-11.9z"/></symbol>
+    <symbol id="su1" viewBox="0 0 24 24"><path d="M12 21.5c-2.7-2.3-9.8-7.1-9.8-12.3A5 5 0 0 1 12 6.3a5 5 0 0 1 9.8 2.9c0 5.2-7.1 10-9.8 12.3z"/></symbol>
+    <symbol id="su2" viewBox="0 0 24 24"><path d="M12 1.5 19.6 12 12 22.5 4.4 12z"/></symbol>
+    <symbol id="su3" viewBox="0 0 24 24"><circle cx="12" cy="6.6" r="4.4"/><circle cx="6.6" cy="13.6" r="4.4"/><circle cx="17.4" cy="13.6" r="4.4"/><path d="M10.6 12h2.8l1.2 10H9.4z"/></symbol>
+    <symbol id="flag" viewBox="0 0 48 40"><ellipse cx="24" cy="35" rx="20" ry="4" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="24" cy="35" rx="4" ry="1.4" fill="currentColor"/><path d="M24 35V4" stroke="currentColor" stroke-width="1.6"/><path d="M24 4l14 5-14 5z" fill="var(--spot)"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Golf</h1>
+  </header>
+  <main class="golf">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Deal <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span id="hole-wrap" class="hole-wrap" hidden><span class="lbl">Hole</span><b id="hole" class="code">1 / 9</b></span>
+      <span class="left-wrap"><span class="lbl" id="left-lbl">Cards left</span><span id="left" class="left" aria-live="off">35</span></span>
+    </div>
+    <div id="board" class="board no-zoom" aria-label="Cards">
+      <div id="cols" class="cols"></div>
+      <div class="low">
+        <button id="stock" class="stock" type="button" data-pile="7" aria-label="Stock, 16 cards. Draw one"><span class="back"></span><span class="back b2"></span><span class="back b3"></span><span id="stock-n" class="cnt">16</span></button>
+        <div id="waste" class="waste" data-pile="8" aria-label="Waste"></div>
+        <div class="streak" aria-hidden="true"><b id="streak" class="n">0</b><span class="l">streak</span></div>
+        <svg class="flag" viewBox="0 0 48 40" aria-hidden="true"><use href="#flag"/></svg>
+      </div>
+    </div>
+    <p id="hint-text" class="hint-text" aria-live="polite">Tap a lit card: one up or one down from the waste.</p>
+    <div class="tools">
+      <button id="undo" class="btn" type="button" title="Take back the last play (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="hint" class="btn" type="button" title="Show a good move (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
+      <button id="new" class="btn" type="button">New deal</button>
+    </div>
+    <div class="tools">
+      <button id="daily" class="btn" type="button" title="Today's deal, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="enter" class="btn" type="button" title="Play a deal code">Enter #</button>
+      <button id="share" class="btn" type="button" title="Share this deal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/></svg> Share</button>
+    </div>
+    <div class="settings">
+      <button id="opt-wrap" class="btn" type="button" aria-pressed="false" title="K and A count as one apart">K and A connect</button>
+      <button id="opt-nine" class="btn" type="button" aria-pressed="false" title="Play 9 deals in a row; scores add up">9 holes</button>
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div>
+          <p>Clear the seven columns. The bottom card of each column can go on the waste, below, when it is one rank up or one down: a 5 or a 7 on a 6. Suit does not matter.</p>
+          <p>K and A do not touch, so only a Q goes on a K. Turn on <b>K and A connect</b> to let them.</p>
+          <p>Stuck, or want a new start card? Tap the stock: its next card goes on the waste. That ends your streak, the cards played in a row.</p>
+          <p>The round ends when the columns are clear, or the stock is empty and nothing fits. Your score is the cards left. Lower is better. Clear them all and you score minus the stock left.</p>
+          <p><b>9 holes</b> plays nine deals in a row and adds up the scores.</p>
+          <p>Undo takes back plays as far as the last draw. A draw shows the next card, so it stays.</p>
+          <p class="muted">Every deal can be cleared. Hint shows the first move of a way to clear it. Same code, same deal: share it and compare scores.</p>
+        </div>
+      </div>
+    </details>
+    <p class="hint">Keys: D draw, U undo, H hint. Tab to a card, Enter to play it.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Round over</h2>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Score</dt><dd id="ov-score"></dd>
+        <dt>Best streak</dt><dd id="ov-streak"></dd>
+        <dt>Deal</dt><dd id="ov-code" class="code"></dd>
+        <dt id="ov-best-l">Best score</dt><dd id="ov-best"></dd>
+      </dl>
+      <ol id="ov-holes" class="holes" hidden></ol>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New deal</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter deal #</h2>
+      <p>Type the code your friend sees, like <b class="code">G-01234</b>.</p>
+      <label class="sr-only" for="code-input">Deal code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="G-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="golf.js"></script>
+  <script src="golf-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

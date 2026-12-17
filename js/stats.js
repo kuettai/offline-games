@@ -382,6 +382,13 @@
     best: null,
     sums: [{ key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }, { key: 'two', label: '2-player games' }]
   });
+  // Golf: a win is a deal cleared. Lower scores are better, so the game keeps its own best score.
+  register({
+    id: 'golf', name: 'Golf', href: 'games/golf/',
+    fields: ['played', { id: 'won', label: 'Cleared' }, 'winPct', 'streak', 'bestStreak'],
+    best: null,
+    sums: [{ key: 'cleared', label: 'Cards cleared' }, { key: 'hints', label: 'Hints used' }, { key: 'nine', label: '9-hole games' }]
+  });
   // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
   register({
     id: 'target', name: 'Target Sums', href: 'games/target/',
