@@ -5075,7 +5075,7 @@ async function worker() {
   sec('arms', async (SEC_W) => {
   // ---- v1.94.0 at 390 and 320: the Armsmaster, a secret Magician subclass. Locked: a ? card, 'won n/16', a tap lists the
   // weapons still to win; 16 weapon wins open it (st.armsOpen stays). The fight: 4 boxes (Sword, Bow, Shield, Spell),
-  // one form shown, small arrows switch it, values 1-4 one a box a turn, a used form stays used, the box resets after
+  // v1.108.0 one page a box (big Left / Right, tabs), values 1-4 one a box a turn, a used form stays used, the box resets after
   // its 4 forms; the Tower Guard blocks 2 every turn. Temper: pick a form (+3 its hits and blocks). ----
   const ALL16 = ['sword', 'dual', 'long', 'fire', 'short', 'longbow', 'cross', 'acid', 'tower', 'spiked', 'mace', 'bash', 'oak', 'firestaff', 'rune', 'storm'];
   for (const W of SEC_W) {
@@ -5112,32 +5112,68 @@ async function worker() {
     await ashot('arms-open', '#cover');
     // The fight.
     await p.fill('#code-in', 'RKA-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
-    const look = () => p.evaluate(() => ({ boxes: [...document.querySelectorAll('#gear .abox')].map((b) => b.querySelector('.eq b').textContent + ':' + b.querySelectorAll('.apips i.used').length), tray: [...document.querySelectorAll('#tray .die')].map((d) => d.dataset.v || d.getAttribute('aria-label')),
-      guard: !!document.querySelector('#gear .aguard'), sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    // v1.108.0 the paged board: one page a box, a big Left / Right (wrap), a strip of 4 tabs (tap to jump), a placed
+    // value goes on to the next page with a move, a new turn stays on the page. Speed Off: the page changes at once.
+    const look = () => p.evaluate(() => {
+      const r = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
+      const tabs = [...document.querySelectorAll('#gear .atab')];
+      return { page: (document.querySelector('#gear .aptitle b') || {}).textContent, sub: (document.querySelector('#gear .aptitle small') || {}).textContent,
+        cards: [...document.querySelectorAll('#gear .apage .eq')].map((b) => b.querySelector('b').textContent + (b.classList.contains('aused') ? '*' : '') + (b.querySelector('.afin') ? '!' : '')),
+        on: tabs.findIndex((t) => t.classList.contains('on')), full: tabs.map((t) => (t.querySelector('.tv .die') ? 'd' : '-') + t.querySelectorAll('.apips i.used').length).join(' '),
+        cur: tabs.filter((t) => t.getAttribute('aria-current') === 'page').length, live: document.getElementById('apage-live').textContent,
+        lbl: [...document.querySelectorAll('#gear .abig')].map((b) => b.getAttribute('aria-label')), tabl: tabs.map((t) => t.getAttribute('aria-label')),
+        hmin: Math.min(...[...document.querySelectorAll('#gear .abig, #gear .atab')].map((b) => b.getBoundingClientRect().height)),
+        right: Math.max(...[...document.querySelectorAll('#gear .abig, #gear .atab, #gear .apage .eq')].map((b) => b.getBoundingClientRect().right)),
+        left: Math.min(...[...document.querySelectorAll('#gear .abig, #gear .atab, #gear .apage .eq')].map((b) => b.getBoundingClientRect().left)),
+        old: document.querySelectorAll('#gear .aarrow, #gear .abox').length, lr: [r('#gear .abig.l'), r('#gear .abig.r')].map((x) => x && Math.round(x.width)),
+        tray: [...document.querySelectorAll('#tray .die')].map((d) => d.dataset.v || d.getAttribute('aria-label')),
+        guard: !!document.querySelector('#gear .aguard'), sw: document.documentElement.scrollWidth, iw: innerWidth };
+    });
+    const card = (name) => p.evaluate((n) => { const b = [...document.querySelectorAll('#gear .apage .eq')].find((x) => x.querySelector('b').textContent === n); return b ? b.dataset.c : null; }, name);
+    const put = async (d, name) => { await p.click('#tray .die[data-d="' + d + '"]'); await p.click('#gear .apage .eq[data-c="' + await card(name) + '"]'); };
     let l = await look(), g = await p.evaluate(() => window.__dice.get());
-    check(l.boxes.join(' ') === 'Sword:0 Short Bow:0 Tower Shield:0 Jolt:0' && g.fight.dice.map((x) => x.v).join('') === '1234' && l.guard && g.fight.pBlock >= 2 && g.fight.thorns === 1 && l.sw <= l.iw,
-      W + ' px Armsmaster fight: 4 boxes, values 1 2 3 4, the Tower Guard (block 2, Thorns 1), fits: ' + JSON.stringify(l));
-    await tapc('#gear .abox[data-box="0"] .aarrow.r');
-    l = await look();
-    check(l.boxes[0] === 'Dual Swords:0' && /Dual Swords/.test(await p.textContent('#msg')), W + ' px the › arrow shows the next form: ' + l.boxes[0]);
-    await tapc('#gear .abox[data-box="0"] .aarrow.l');
-    await p.click('#tray .die[data-d="3"]'); await p.click('#gear .abox[data-box="0"] .eq');
+    check(l.page === 'Swords' && l.sub === 'Page 1/4 \u00b7 0 of 4 used' && l.cards.join(',') === 'Sword,Dual Swords,Long Sword,Fire Sword' && l.on === 0 && l.cur === 1 && l.full === '-0 -0 -0 -0' &&
+      g.fight.dice.map((x) => x.v).join('') === '1234' && l.guard && g.fight.pBlock >= 2 && g.fight.thorns === 1 && l.old === 0,
+      W + ' px Armsmaster fight: the Swords page (4 forms), the strip of 4, values 1 2 3 4, the Tower Guard (block 2, Thorns 1), no small arrows: ' + JSON.stringify([l.page, l.sub, l.cards, l.full]));
+    check(l.sw <= l.iw && l.left >= 0 && l.right <= l.iw && l.hmin >= 44 && l.lr.every((x) => x >= 44),
+      W + ' px the bar, the strip and the page fit (' + Math.round(l.left) + '-' + Math.round(l.right) + ' of ' + l.iw + '), every button 44 px or more (' + l.hmin + ', Left/Right ' + l.lr + ')');
+    check(l.lbl.join(' | ') === 'Left: the Spells page | Right: the Bows page' && /^Swords page: no value this turn, 0 of 4 used this cycle$/.test(l.tabl[0]),
+      W + ' px aria labels: ' + l.lbl.join(' | ') + ' / ' + l.tabl[0]);
+    await tapc('#gear .abig.l'); l = await look();
+    check(l.page === 'Spells' && l.cards.join(',') === 'Jolt,Sap,Ward,Cold Hand' && l.on === 3 && /^Spells, page 4 of 4/.test(l.live), W + ' px Left from Swords wraps to Spells; the live region says it: ' + l.live);
+    await tapc('#gear .abig.r'); l = await look();
+    check(l.page === 'Swords' && l.on === 0, W + ' px Right from Spells wraps to Swords');
+    await p.keyboard.press('ArrowRight'); l = await look();
+    check(l.page === 'Bows' && l.cards[0] === 'Short Bow', W + ' px the \u2192 key: Bows');
+    await p.keyboard.press('ArrowLeft'); await tapc('#gear .atab[data-ap="2"]'); l = await look();
+    check(l.page === 'Shields' && l.on === 2 && l.cards[0] === 'Tower Shield', W + ' px a tap on the Shield tab jumps to Shields');
+    await ashot('arms-pages-shield', '#fight');
+    await tapc('#gear .atab[data-ap="0"]');
+    await put(3, 'Sword');
+    g = await p.evaluate(() => window.__dice.get()); l = await look();
+    check(g.fight.ubox[0] === 1 && g.fight.ucyc[0].sword === 1 && g.fight.dice[3].on >= 0 && l.page === 'Bows' && l.full.startsWith('d1 '),
+      W + ' px the 4 on the Sword: placed, used this cycle, the strip shows it, and the board goes on to Bows: ' + l.page + ' ' + l.full);
+    await tapc('#gear .atab[data-ap="0"]'); l = await look();
+    check(l.cards.join(',') === 'Sword,Dual Swords,Long Sword,Fire Sword' && await p.locator('#gear .apage .eq.spent').count() === 3, W + ' px back on Swords: the 4 stays on the Sword, the other 3 grey');
+    await put(2, 'Dual Swords');
     g = await p.evaluate(() => window.__dice.get());
-    check(g.fight.ubox[0] === 1 && g.fight.ucyc[0].sword === 1 && g.fight.dice[3].on >= 0, W + ' px the 4 on the Sword box: placed, the Sword used this cycle');
-    await p.click('#tray .die[data-d="2"]'); await tapc('#gear .abox[data-box="0"] .aarrow.r'); await p.click('#gear .abox[data-box="0"] .eq');
-    g = await p.evaluate(() => window.__dice.get());
-    check(g.fight.dice[2].on < 0 && /Sword box has a value this turn/.test(await p.textContent('#toast') + await p.textContent('#msg')), W + ' px one value a box a turn: a 2nd value on the Sword box is refused');
+    check(g.fight.dice[2].on < 0 && /Sword box has a value this turn/.test(await p.textContent('#toast') + await p.textContent('#msg')) && (await look()).page === 'Swords', W + ' px one value a box a turn: a 2nd value on the Sword box is refused, the page stays');
+    await tapc('#gear .atab[data-ap="3"]'); await put(0, 'Jolt'); l = await look();
+    check(l.page === 'Bows' && l.full === 'd1 -0 -0 d1', W + ' px a value on Spells: on to the next page with a move, wrapping past the used Swords: ' + l.page + ' ' + l.full);
     await ashot('arms-fight', '#fight');
-    // Reset: 3 Sword forms used, the 4th (Fire Sword) takes the 2 (the Finale), next turn the box is fresh.
-    await p.evaluate(() => { const s = window.__dice.get(); s.fight.ucyc = { 0: { sword: 1, dual: 1, long: 1 } }; s.fight.ubox = {}; s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.hp = s.fight.max = 80; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await tapc('#end'); await p.waitForTimeout(600); l = await look();
+    check(l.page === 'Bows' && l.full === '-1 -0 -0 -1', W + ' px a new turn stays on the page (Bows); the strip is clear: ' + l.page + ' ' + l.full);
+    // Reset: 3 Sword forms used, the 4th (Fire Sword) is the Finale; the other boxes have a value: no page left, it stays.
+    await p.evaluate(() => { const s = window.__dice.get(); s.fight.ucyc = { 0: { sword: 1, dual: 1, long: 1 } }; s.fight.ubox = { 1: 1, 2: 1, 3: 1 }; s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.hp = s.fight.max = 80; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
     await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on');
     l = await look();
-    check(l.boxes[0] === 'Fire Sword:3', W + ' px a box with 3 forms used shows its last form: ' + l.boxes[0]);
-    await p.click('#tray .die[data-d="1"]'); await p.click('#gear .abox[data-box="0"] .eq');
+    check(l.page === 'Swords' && l.cards.join(',') === 'Sword*,Dual Swords*,Long Sword*,Fire Sword!' && l.sub === 'Page 1/4 \u00b7 3 of 4 used', W + ' px 3 Sword forms used: grey with a tick, the Fire Sword has the Finale +3 tag: ' + l.cards.join(','));
+    await put(1, 'Fire Sword'); l = await look();
+    check(l.page === 'Swords', W + ' px no other page has a move: the board stays on Swords');
     await tapc('#end'); await p.waitForTimeout(600);
     g = await p.evaluate(() => window.__dice.get());
     l = await look();
-    check(g.fight && Object.keys(g.fight.ucyc[0]).length === 0 && l.boxes[0] === 'Sword:0', W + ' px the 4th form used: next turn the Sword box resets (all 4 forms back): ' + l.boxes[0]);
+    check(g.fight && Object.keys(g.fight.ucyc[0]).length === 0 && l.cards.join(',') === 'Sword,Dual Swords,Long Sword,Fire Sword' && l.full.startsWith('-0'), W + ' px the 4th form used: next turn the Sword box resets (all 4 forms back): ' + l.cards.join(','));
     // Temper: a reward pick opens the form list; pick the Dual Swords.
     await p.evaluate(() => { const s = window.__dice.get(); s.fight = null; s.phase = 'reward'; s.won = null; s.offer = [{ t: 'temper', n: 1 }, { t: 'heart' }]; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
     await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#pick.on');

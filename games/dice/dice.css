@@ -1238,21 +1238,54 @@ svg.deepmark { width: 12px; height: 12px; fill: none; stroke: currentColor; stro
 .weapons button .won-mk svg, .levels button .won-tk svg, .levels button .won-thr svg { width: 10px; height: 10px; stroke-width: 3; }
 .levels button .won-thr svg { stroke-width: 2.4; }
 
-/* v1.94.0 the Armsmaster: the secret subclass card (locked: ? art, won n/16), the 4 boxes (one form shown, small arrows
-   inside the box, 4 cycle pips), used forms greyed with a tick, the Tower Guard card. Light mode only. */
+/* v1.94.0 the Armsmaster: the secret subclass card (locked: ? art, won n/16), used forms greyed with a tick, the Tower
+   Guard card. Light mode only. */
 .weapons button.secret { color: var(--muted); border-style: dashed; cursor: help; }
 .weapons button.secret .qmark { font: 700 1.2rem/1 var(--font); }
 .weapons button.secret .won-n { font-weight: 600; font-size: .62rem; }
-.abox { position: relative; display: grid; min-width: 0; }
-.abox > .eq { padding-bottom: 26px; }
-.aarrow { position: absolute; bottom: 3px; z-index: 2; width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: 700 1rem/1 var(--font); cursor: pointer; }
-.aarrow.l { left: calc(var(--ty-w) + 4px); }
-.aarrow.r { right: 4px; }
-.aarrow:focus-visible { outline: 3px solid var(--spot); outline-offset: 1px; }
-.apips { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; }
-.apips i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); }
+/* v1.108.0 the paged board: one page a box (its 4 forms 2 x 2), a big Left / Right (52 px) with the page name between, and
+   a strip of 4 tabs (the value placed there this turn, 4 cycle dots; the open page has a thick border). The page slides in
+   (0.25 s, eased); none with reduced motion. */
+.apbar, .astrip, .apage { grid-column: 1 / -1; min-width: 0; }
+.apbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.abig { min-width: 84px; height: 52px; padding: 0 8px; border: 1.5px solid var(--fg); border-radius: 8px; background: var(--card); color: var(--fg); box-shadow: 0 2px 0 var(--fg);
+  font: 700 .9rem/1 var(--font); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.abig .ar { font-size: 1.6rem; line-height: 1; margin-top: -3px; }
+.abig:active { transform: translateY(2px); box-shadow: none; }
+.abig:focus-visible, .atab:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.aptitle { text-align: center; min-width: 0; }
+.aptitle b { font: 700 1.12rem/1.1 var(--serif); display: flex; align-items: center; justify-content: center; gap: 5px; }
+.aptitle.k-warrior b { color: var(--cls-warrior); } .aptitle.k-archer b { color: var(--cls-archer); }
+.aptitle.k-guardian b { color: var(--cls-guardian); } .aptitle.k-mage b { color: var(--cls-mage); }
+.aptitle svg { width: 20px; height: 20px; flex: none; }
+.aptitle small { display: block; font-size: .74rem; color: var(--muted); margin-top: 2px; }
+.astrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.atab { min-height: 52px; padding: 3px 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); font: 600 .72rem/1 var(--font);
+  display: grid; justify-items: center; gap: 2px; cursor: pointer; min-width: 0; }
+.atab.on { border: 2px solid var(--fg); background: var(--bg); }
+.atab .tn { display: flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
+.atab .tn svg { width: 13px; height: 13px; flex: none; }
+.atab .tv { height: 22px; display: grid; place-items: center; }
+.atab .tv .die { --d: 22px; cursor: inherit; }
+.atab .tv .empty { width: 18px; height: 18px; border: 1.5px dashed var(--line); border-radius: 4px; }
+.atab.full { border-color: var(--pencil); }
+.atab.full.on { border-color: var(--fg); }
+.apips { display: flex; gap: 3px; pointer-events: none; }
+.apips i { width: 6px; height: 6px; border-radius: 50%; border: 1.3px solid var(--muted); }
 .apips i.used { background: var(--muted); }
-.apips i.on { border-color: var(--fg); }
+.apage { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.apage.slr { animation: ap-r .25s cubic-bezier(.2, .7, .3, 1); }
+.apage.sll { animation: ap-l .25s cubic-bezier(.2, .7, .3, 1); }
+@keyframes ap-r { from { transform: translateX(36px); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes ap-l { from { transform: translateX(-36px); opacity: .2; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .apage.slr, .apage.sll { animation: none; } }
+.afin { display: inline-block; margin-top: 3px; padding: 2px 4px; border-radius: 2px; background: var(--spot); color: var(--spot-fg, #fff); font: 700 .66rem/1 var(--font); }
+@media (max-width: 359px) {
+  .abig { min-width: 64px; padding: 0 5px; font-size: .78rem; gap: 3px; }
+  .aptitle b { font-size: 1rem; }
+  .atab { font-size: .64rem; }
+  .atab .tn svg { display: none; }
+}
 .eq.aused { opacity: .55; }
 .eq.aguard { grid-column: 1 / -1; cursor: default; }
 .pick.temperpick > span > b { display: block; padding-right: 52px; }   /* clear of the box name (top right) */

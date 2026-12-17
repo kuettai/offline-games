@@ -334,6 +334,7 @@
       </div>
       <div class="xpbar sm" id="me-xp" role="img" hidden></div>
       <div class="gear" id="gear" aria-label="Your gear"></div>
+      <span class="sr-only" id="apage-live" aria-live="polite"></span>
       <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
       <!-- Foe dice: curse and summon dice on you (drop or tap a die on one to clear it); tap one for its tip. -->
       <div class="fdwrap" id="fdwrap" hidden><div class="fd-tip" id="fd-tip" role="note" hidden></div><div class="foedice" id="fdice" role="group" aria-label="Foe dice on you"></div></div>
@@ -931,7 +932,7 @@
         <div id="howto-arms" hidden>
         <h4 class="howto-h">The Armsmaster (a secret subclass)</h4>
         <p class="muted">Opens once you have won a run with each of the 16 weapons of the Warrior, Archer, Guardian and Mage (any level, Zen too). Code: RKA-48213. 13 health. No dice to roll and no re-rolls: every turn you get the values <b>1, 2, 3 and 4</b>.</p>
-        <p class="muted"><b>Four boxes.</b> Sword (Sword, Dual Swords, Long Sword, Fire Sword), Bow (Short Bow, Long Bow, Crossbow, Acid Bow), Shield (Tower Shield, Spiked Shield, Grudge Mace, Shove Shield) and Spell (Jolt: deal it +1; Sap: foe Weak 1, a 3 or 4: Weak 2; Ward: block it +2; Cold Hand: Chill +1, a 4: +2). Each box shows one form; the small &lsaquo; &rsaquo; arrows inside it switch forms.</p>
+        <p class="muted"><b>Four boxes.</b> Sword (Sword, Dual Swords, Long Sword, Fire Sword), Bow (Short Bow, Long Bow, Crossbow, Acid Bow), Shield (Tower Shield, Spiked Shield, Grudge Mace, Shove Shield) and Spell (Jolt: deal it +1; Sap: foe Weak 1, a 3 or 4: Weak 2; Ward: block it +2; Cold Hand: Chill +1, a 4: +2). Each box is a page with its 4 forms: Swords, Bows, Shields, Spells. The big <b>&lsaquo; Left</b> and <b>Right &rsaquo;</b> buttons (or the &larr; &rarr; keys) change the page and wrap around; tap a tab in the strip below them to jump to a page. The strip shows the value placed on each page this turn and its 4 cycle dots. Changing the page is free. After you place a value, the board goes on to the next page that still has a move; a new turn stays on your page.</p>
         <p class="muted"><b>One value a box a turn.</b> Put each value on a form in a different box. A used form stays used (greyed, with a tick; the dots count them). When all 4 forms of a box are used, the box resets and all 4 come back (a thrown Long Sword too). A value a form does not take still plays: a <b>misfire</b>, deal 1, and the form counts as used.</p>
         <p class="muted"><b>Finale.</b> The form that ends a box&rsquo;s cycle hits and blocks 3 more. <b>Tower Guard</b>, always on: every turn block 2 and Thorns +1 (Thorns hit back each foe hit, 5 at most, and drop 1 a turn).</p>
         <p class="muted"><b>Temper.</b> A gear pick or a Big or Small Die is <b>Temper a form</b>: you pick the form. Each step: + then ++, and that form&rsquo;s hits and blocks +3 a step (Sap, Cold Hand: Weak or Chill +1 a step; the Fire Sword: burn +1). An elite&rsquo;s rare pick tempers twice. Camps temper a form for gold. Every form at ++: +5 health.</p>
