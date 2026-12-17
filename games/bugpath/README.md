@@ -43,7 +43,7 @@ Where to add things:
 
 | Tower | Cost | Range | Hit | Every | Upgrade 1 | Upgrade 2 (v1.101.0: a fork, A / B; see below) |
 |---|---|---|---|---|---|---|
-| Pin | 50 | 2.2 | 1 (point) | 0.5 s | Quick Pins 45: 0.3 s | A Big Needle 70: hit 10, 1.5 s, x1.5 on flyers / B Triple Shot 70: 3 bugs, hit 2 |
+| Pin | 50 | 2.2 | 1 (point) | 0.5 s | Quick Pins 45: 0.3 s | A Big Needle 70: hit 10, 2.0 s, x1.5 on flyers / B Triple Shot 70: 3 bugs, hit 2, 0.5 s |
 | Ink Pot | 90 | 2.0 | 2, splash 0.9 | 1.5 s | Big Blot 70: hit 3, splash 1.3 | Heavy Ink 130: hit 6, 1.3 s |
 | Glue | 60 | 1.8 | 50% slow 2 s, 2 bugs | 1.0 s | Thick Glue 50: 65%, 3 bugs | Acid Glue 90: 2 a second |
 | Lamp | 80 | 2.0 | 1, jumps to 3 | 0.8 s | Bright Lamp 60: range 2.8 | A Moth Light 100 / B Bright Arc 120: hit 2, jumps to 5 |
@@ -82,6 +82,12 @@ Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.htm
 - **World cards**: 6 (the Garage and the Roof are 'Coming soon', UI only, not in `BP.WORLDS`). Open: a 56 px art strip (painted once a card), number, name, about, ★ n/15 + bar, 5 stage buttons (won / next / locked), a 'Next:' line ('All 5 won. Replay for stars: ...', 'All 15 stars.'), tags. Locked: dashed, 40 px grey strip, lock badge, '10 Desk stars to open' + n/10 bar.
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
+
+## Fire timing and the Pin sides (v1.107.0)
+
+- **Timing fix** (`step`, `CD_EPS`, `rearm`): the game steps 0.05 s, and a gap such as 0.3 s ended a hair above 0 after 6 steps (float), so the tower fired on step 7. Every gap that is not a clean multiple came out one step long (0.3 -> 0.35, 0.4 -> 0.45, 0.5 -> 0.55, 0.6 -> 0.65, 2.5 -> 2.55, 4 -> 4.05). Now a cooldown within `CD_EPS` (1e-9) of 0 is done, and a tower that came due this step keeps the part of the step it overran (a Warm Glow gap such as 0.32 s fires every 0.32 s on average). A tower that sat idle starts its gap fresh from the shot. A logic test counts each tower's shots in 60 s, every level and side, against 60 / rate.
+- **Pin sides** (the user's numbers): Big Needle hit 10 every 2.0 s, x1.5 on flyers (5 a second on ground, 7.5 on flyers). Triple Shot 3 needles, hit 2 each, every 0.5 s (4 a second on one bug, 12 on 3).
+- The fix made several towers faster, so stage health was tuned again (`MAPS[m].hp` and the world factor lists only; no tower numbers changed). Sim numbers are in the release notes.
 
 ## World 6 The Roof (v1.106.0)
 
@@ -281,7 +287,7 @@ Design: `offline-apps-design/bug-path-2/forks/README.md` sections 1, 2, 3, 5.
 
 | Tower | A | B |
 |---|---|---|
-| Pin | Big Needle 70: hit 10 (`NEEDLE_HIT`) every 1.5 s (`NEEDLE_RATE`), x1.5 on flyers (`NEEDLE_AIR`), range 2.7, sees hidden, shells block it | Triple Shot 70: 3 needles at 3 bugs, hit 2, 0.3 s, range 2.7, sees hidden |
+| Pin | Big Needle 70: hit 10 (`NEEDLE_HIT`) every 2.0 s (`NEEDLE_RATE`; 1.5 before v1.107.0), x1.5 on flyers (`NEEDLE_AIR`), range 2.7, sees hidden, shells block it | Triple Shot 70: 3 needles at 3 bugs, hit 2, 0.5 s (0.3 before v1.107.0), range 2.7, sees hidden |
 | Ink Pot | Heavy Ink 130 (today) | Ink Pool 110: hit 4, the blot stays 3 s, ground bugs 40% slower |
 | Glue | Acid Glue 90 (today) | Super Glue 90: each blob stops the bug 0.6 s (bosses half), sticks 2.5 s |
 | Lamp | Moth Light 100: flyers in its light 50% slower (bosses 25%), sparks hit flyers first, hit 1.5 | Bright Arc 120 (today) |

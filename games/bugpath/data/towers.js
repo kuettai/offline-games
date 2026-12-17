@@ -55,10 +55,11 @@
   // FORKS (v1.101.0, design bug-path-2/forks section 1): the last upgrade (level 2 -> 3) is a pick, side a or b.
   // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
   // before v1.101.0 (old saves take it; the old Sharp Eye Pin becomes Big Needle). vs = what the side is for.
-  // Big Needle (the user's numbers): the anti big flyer. Hit 10 every 1.5 s, x1.5 on flyers; no shell pierce.
-  var NEEDLE_HIT = DATA.NEEDLE_HIT = 10; var NEEDLE_RATE = DATA.NEEDLE_RATE = 1.5; var NEEDLE_AIR = DATA.NEEDLE_AIR = 1.5;
+  // Pin sides (the user's numbers, v1.107.0): Big Needle, the anti big flyer: hit 10 every 2.0 s, x1.5 on flyers, no
+  // shell pierce. Triple Shot: 3 needles at 3 bugs, hit 2 each, every 0.5 s.
+  var NEEDLE_HIT = DATA.NEEDLE_HIT = 10; var NEEDLE_RATE = DATA.NEEDLE_RATE = 2.0; var NEEDLE_AIR = DATA.NEEDLE_AIR = 1.5;
   var FORKS = DATA.FORKS = {
-    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, range: 2.7, see: 1 } },
+    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, rate: 0.5, range: 2.7, see: 1 } },
     ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Pool', cost: 110, dmg: 4, pool: 0.4, poolT: 3 } },
     glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
     // v1.102.3 the Lamp is a support tower: A slows flyers in its light, B (Warm Glow, was Bright Arc) speeds up the towers in it.

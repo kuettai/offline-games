@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.106.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.107.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.107.0', date: '2026-12-17', items: [
+      'Bug Path: towers now fire at the rate they show. Before, many waited a little longer between shots.',
+      'Pin level 3: Big Needle hits 10 every 2 s (x1.5 on flyers). Triple Shot shoots 3 needles every 0.5 s, hit 2 each.',
+      'Stage health is tuned again to match.'
+    ] },
     { version: 'v1.106.0', date: '2026-12-16', items: [
       'Bug Path: World 6, The Roof, opens with 10 stars from the Garage. Rain makes bugs wet: sparks and bolts hit them x2. 5 new stages and a new boss, the Hornet Queen.',
       'Crossroads: two gates share a middle road, then split to two stores. The ring at a fork has an arrow to where the next bug goes.',
