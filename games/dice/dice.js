@@ -192,7 +192,7 @@
   // so they never clash with the Warrior's S/D/L/F. A class code plays rules 2.
   // A third class adds { ch, weapons } here and its letter to CODE_RE below.
   D.BOWS = [
-    { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it \u22121. Twice a turn.' },
+    { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it \u22122. Twice a turn.' },
     { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 to 3 dice, one shot. The first deals itself, each more die +1.' },
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
     { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half (round down), and the foe gets Corrode: +1 on every hit it takes. Corrode drops 1 each turn.' }
@@ -405,7 +405,7 @@
       up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' } },
     fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v}; past 5, hits instead', dn: { need: 'even4' },  up: { need: [1, 6], text: 'Burn half of {v} +1; past 5, hits instead' }, up2: { text: 'Burn half of {v} +2; past 5, hits instead' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
-    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}\u22121, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}\u22121, three times a turn' }, up2: { add: 1, text: 'Deal {v}, three times a turn' } },   // v1.116.0: D.BOW_PLUS.short -1
+    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}\u22122, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}\u22122, three times a turn' }, up2: { add: 1, text: 'Deal {v}\u22121, three times a turn' } },   // v1.116.0: D.BOW_PLUS.short -1
     // v1.24.0 Long Bow: dice the same turn make one shot (many). See D.LB_MORE. v1.25.0: 3 dice at most (per),
     // and ++ is the same as + (the v1.25.0 first-die +1 was cut: too strong).
     longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 3, many: true, text: 'Deal {v}. Up to 2 more dice: +1 each', dn: { per: 2, text: 'Deal {v}. 1 more die: +1' },  up: { text: 'Deal {v}. Up to 2 more dice: +2 each' }, up2: { text: 'Deal {v}. Up to 2 more dice: +2 each' } },
@@ -584,8 +584,8 @@
     fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Any die, burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Any die, burn half of {v}, round up; past 5, hits instead' } },
             B: { name: 'Singe Cut', up: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 1; past 5, hits instead' }, up2: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 2; past 5, hits instead' } } },
     // Archer, Mage, Guardian: each path is a new way to use dice or a new effect.
-    short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 6 }, text: 'Deal {v}\u22121, twice a turn. Takes a 6 too: it spills, hits of 2 and 3' }, up2: { need: [1, 6], fx: { bounceUp: 0 }, text: 'Deal {v}\u22121, twice a turn. Takes a 5 too. A 6 spills: hits of 2 and 3' } },
-             B: { name: 'Fresh Pull', up: { fx: { back12: 1 }, text: 'Deal {v}\u22121, twice a turn. A 1 or 2 shot gives the die back, rolled again (once a turn)' }, up2: { fx: { back12: 1 }, text: 'Deal {v}\u22121, twice a turn. A 1 or 2 shot gives the die back, rolled again (twice a turn)' } } },
+    short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 6 }, text: 'Deal {v}\u22122, twice a turn. Takes a 6 too: it spills, hits of 1 and 3' }, up2: { need: [1, 6], fx: { bounceUp: 0 }, text: 'Deal {v}\u22122, twice a turn. Takes a 5 too. A 6 spills: hits of 1 and 3' } },
+             B: { name: 'Fresh Pull', up: { fx: { back12: 1 }, text: 'Deal {v}\u22122, twice a turn. A 1 or 2 shot gives the die back, rolled again (once a turn)' }, up2: { fx: { back12: 1 }, text: 'Deal {v}\u22122, twice a turn. A 1 or 2 shot gives the die back, rolled again (twice a turn)' } } },
     longbow: { A: { name: 'Weighted Draw', up: { fx: { moreHalf: 1 }, text: 'Deal {v}. Up to 2 more dice: each adds half itself (1 at least)' }, up2: { fx: { moreUp: 1 }, text: 'Deal {v}. Up to 2 more dice: each adds half itself, round up' } },
                B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
     cross: { A: { name: 'Spare Bolt', up: { fx: { reload: 3 }, text: 'Deal {v}, through Guard. A 6 gives you a 3 back (a new die, once a turn)' }, up2: { fx: { reload: 1 }, text: 'Deal {v}, through Guard. A 6 gives you a 4 back (a new die, once a turn)' } },
@@ -4190,7 +4190,7 @@
   }
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
-  D.BOW_PLUS = { short: -1, longbow: 0, cross: 0, acid: -1 };   // v1.116.0 acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
+  D.BOW_PLUS = { short: -2, longbow: 0, cross: 0, acid: -1 };   // v1.116.0 short -2 (ruling it_337dc434); acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
   // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
   D.LB_MORE = [1, 2];
   // v1.56.0: what each more die adds to a Long Bow shot, in words ('1', 'half of it', 'half of it +1').

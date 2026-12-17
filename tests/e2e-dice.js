@@ -1109,7 +1109,7 @@ async function worker() {
       await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
       await page.click('#tray .die[data-d="0"]');
       const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
-      const want = { short: 'Deal 2', cross: 'Deal 5 through Guard', acid: 'Deal 5 (Corrode +3), Corrode +1' }[id];   // v1.116.0: the Acid Bow half rounds down
+      const want = { short: 'Deal 1', cross: 'Deal 5 through Guard', acid: 'Deal 5 (Corrode +3), Corrode +1' }[id];   // v1.116.0: the Acid Bow half rounds down
       check(pv === want, id + ' preview: ' + pv);
       await shot('dice-3-bow-' + id + '-light-390');
       if (id === 'acid') {
@@ -1436,7 +1436,7 @@ async function worker() {
     check(after.v === 4 && after.lift && after.on === '4', W + ' px Prism Quiver: tap 4, the die is a 4 and still lifted ' + JSON.stringify(after));
     await vshot('v125-prism-picked');
     await tapc('#gear .eq[data-c="0"]');
-    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 37, W + ' px Prism Quiver: the 4 goes on the Short Bow (v1.116.0: deal 4 -1)');
+    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 38, W + ' px Prism Quiver: the 4 goes on the Short Bow (v1.116.0: deal 4 -2)');
     if (W === 390) {
       // Drag: lift the aimed 5, make it a 4, drag it onto the bow.
       await p.click('#tray .die[data-d="3"]'); await p.click('.prism-pick .pv-b[data-pv="4"]');
@@ -1444,7 +1444,7 @@ async function worker() {
       await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
       await p.mouse.move(a.x + 30, a.y - 30, { steps: 4 }); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 34, { steps: 8 }); await p.mouse.up();
       await p.waitForTimeout(300);
-      check((await p.evaluate(() => window.__dice.get().fight.hp)) === 34, 'Prism Quiver: a picked 4 can be dragged onto the bow');
+      check((await p.evaluate(() => window.__dice.get().fight.hp)) === 36, 'Prism Quiver: a picked 4 can be dragged onto the bow');
       await p.emulateMedia({ contrast: 'more' });
       await vset(`s.fight.dice = [{ v: 3, on: -1, aim: true, v0: 3 }]; s.fight.uses = {};`);
       const hc = await p.evaluate(() => getComputedStyle(document.querySelector('#tray .die.prism')).borderTopStyle);
@@ -3133,7 +3133,7 @@ async function worker() {
   const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it \u22121.', 'A 6 deals 2 more.'] },   // v1.116.0 (was: deal it too, 4 more)
     { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield', pp: ['Block left after the foe\u2019s move hits it: 1 for each 3.', 'A foe move that gives you Grudge also gives Thorns +2.'] }];
   // v1.72.0: each path card also shows its ++ (a small line under the +): a few more weapons, beasts and hands.
-  const PP = [{ id: 'short', pp: ['A 6 spills', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.116.0
+  const PP = [{ id: 'short', pp: ['A 6 spills: hits of 1 and 3', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.116.0
     { id: 'bear', pp: ['block 2 for each die', 'Corrode 4'] }, { id: 'hands', pp: ['never roll a 1 or 2', 'Twice a turn'] }, { id: 'acid', pp: ['Corrode up to 7', 'A 3 or 5'] }];
   // The ++ line of each path card: its label, its text, and whether any of the card's text is cut.
   const ppOf = (p) => p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector('.pp'), r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(':scope > span > span')];

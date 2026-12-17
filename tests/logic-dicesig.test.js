@@ -117,7 +117,7 @@ test('Signature tasks: each one, as the right class and level only', () => {
   // Archer, level 3+: Aim on every turn of a boss fight but the last -> Top Billing. D.aim counts a turn once.
   s = fight('R3ASN-00001', []); s.fight.dice = [{ v: 3, on: -1 }, { v: 4, on: -1 }];
   assert.ok(D.aim(s, 0)); assert.strictEqual(s.fight.aimN, 1); D.unaim(s); assert.strictEqual(s.fight.aimN, 0); D.aim(s, 1); assert.strictEqual(s.fight.aimN, 1);
-  const boss = (code, aims, turn) => { const t = fight(code, []); Object.assign(t.fight, { foe: 'toad', turn: turn, aimN: aims, hp: 1, phase2: true }); t.fight.dice = [{ v: 2, on: -1 }]; D.place(t, 0, gi(t, 'short')); return t; };
+  const boss = (code, aims, turn) => { const t = fight(code, []); Object.assign(t.fight, { foe: 'toad', turn: turn, aimN: aims, hp: 1, phase2: true }); t.fight.dice = [{ v: 3, on: -1 }]; D.place(t, 0, gi(t, 'short')); return t; };   // v1.116.0: a 3 (the shot -2)
   assert.ok(D.FOES.toad.boss);
   assert.deepStrictEqual(sig(boss('R3ASN-00001', 4, 5)), ['p-billing']);
   assert.deepStrictEqual(sig(boss('R3ASN-00001', 3, 5)), [], 'one turn without Aim');

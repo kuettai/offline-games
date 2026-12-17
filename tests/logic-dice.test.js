@@ -1275,9 +1275,9 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [1, 2, 3]);
   assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 2, Nock +1');   // v1.116.0: the Short Bow shot -1
-  assert.equal(D.place(s, 1, 0).ev[1].n, 2, 'Short Bow 2, Nock +1 (v1.116.0: the shot -1)');
-  assert.equal(D.place(s, 2, 0).ev[0].n, 2, 'the second shot has no Nock: 3 -1');
+  assert.equal(D.preview(s, 1, 0), 'Deal 1, Nock +1');   // v1.116.0: the Short Bow shot -2
+  assert.equal(D.place(s, 1, 0).ev[1].n, 1, 'Short Bow 2, Nock +1 (v1.116.0: the shot -2)');
+  assert.equal(D.place(s, 2, 0).ev[0].n, 1, 'the second shot has no Nock: 3 -2');
   s = archerAt('RAS-48213', [3, 4]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);   // v1.33.0: an odd die (an even one is this turn only)
   assert.ok(s.fight.nock, 'kept for next turn');
   s.hp = 50; D.endTurn(s);
@@ -1289,7 +1289,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   let s = archerAt('RAS-48213', [4, 3, 2, 5, 1]);
   assert.ok(D.why(s, 3, 0));
   D.place(s, 0, 0); D.place(s, 1, 0);
-  assert.equal(s.fight.hp, 99 - 5, 'Short Bow: 4 + 3, each -1 (v1.116.0)');
+  assert.equal(s.fight.hp, 99 - 3, 'Short Bow: 4 + 3, each -2 (v1.116.0)');
   assert.match(D.why(s, 2, 0), /used twice/);
   s.gear[0].up = true; s.gear[0].path = 'B'; assert.match(D.why(s, 2, 0), /used twice/, 'v1.56.0: no flat + (was a third shot)');
   // Long Bow (v1.24.0): any number of dice make one shot. The first deals itself, each more die +1 (+: +2).
@@ -1358,7 +1358,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
 });
 
 test('v1.23.0 Archer: kills end the fight, save and restore mid-fight with Aim', () => {
-  for (const [code, v] of [['RAS-48213', 2], ['RAL-48213', 5], ['RAX-48213', 4], ['RAA-48213', 3]]) {
+  for (const [code, v] of [['RAS-48213', 3], ['RAL-48213', 5], ['RAX-48213', 4], ['RAA-48213', 3]]) {
     const s = plain(D.newRun(code)); D.enter(s, 0); s.fight.hp = 1; s.fight.block = 0; delete s.fight.dice[0].stuck; s.fight.dice[0].v = v;
     const r = D.place(s, 0, 0);
     assert.ok(r.ev.some((e) => e.k === 'won'), code);
@@ -1479,9 +1479,9 @@ test('v1.23.1 Slow Crank: a curse on every Crossbow run; 1 fewer die on turn 1 o
 
 test('v1.23.1 Short Bow (+1, cut again in v1.25.0), Split Arrow rests 1 turn', () => {
   // v1.25.0: the +1 is gone again (too strong with the boss upgrades).
-  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}\u22121, twice a turn', 'v1.116.0: the Short Bow shot -1');
+  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}\u22122, twice a turn', 'v1.116.0: the Short Bow shot -2');
   assert.ok(!D.CARDS.short.up, 'v1.56.0: paths in place of the flat + (was three times a turn)');
-  assert.equal(D.BOW_PLUS.short, -1, 'v1.116.0 weapon pass');
+  assert.equal(D.BOW_PLUS.short, -2, 'v1.116.0 weapon pass (ruling it_337dc434)');
   assert.equal(D.card({ id: 'split' }).rest, 1, 'Split Arrow says: rests 1 turn');
   assert.equal(D.card({ id: 'dodge' }).name, 'Duck', 'Dodge is shown as Duck (id kept)');
 });
@@ -3741,7 +3741,7 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   t = v133('RASN-48213', [3]); t.gear.push({ id: 'mark', up: false }); assert.ok(D.why(t, 0, gi(t, 'mark')), 'Mark takes 4+');
   t = one('RASN-48213', 'mark', 4); assert.ok(t.fight.markX);
   t.fight.dice.push({ v: 3, on: -1 }, { v: 3, on: -1 }); D.place(t, 1, 0); D.place(t, 2, 0);
-  assert.equal(t.fight.hp, 99 - 4 - 2, 'Short Bow 3 (-1, v1.116.0) doubled, then 3 -1'); assert.ok(!t.fight.markX);
+  assert.equal(t.fight.hp, 99 - 2 - 1, 'Short Bow 3 (-2, v1.116.0) doubled, then 3 -2'); assert.ok(!t.fight.markX);
   t = v133('RASN-48213', [3]); t.gear.push({ id: 'mark', up: true }); D.place(t, 0, gi(t, 'mark')); assert.ok(t.fight.markX, 'Mark+ takes a 3');
   // Focus: 1-2 mana +2; 3-4 mana +1 and Aura 2.
   t = one('RMO-48213', 'focus', 2); assert.equal(t.fight.mana, 4);
@@ -4032,8 +4032,8 @@ test("v1.37.0 Scout's Lens (Archer rare artifact) and First Snare (Archer tree B
   assert.deepEqual(D.AART_IDS3, D.ART_IDS3.map((id) => (id === 'lantern' ? 'lens' : id)), 'in the Lantern\u2019s place');
   assert.ok(D.ART_IDS3.indexOf('lens') < 0 && D.GART_IDS3.indexOf('lens') < 0 && D.MART_IDS3.indexOf('lens') < 0, 'only the Archer');
   const at = (dice) => { const s = fightAt('RASN-48213', dice); s.arts.push('lens'); return s; };
-  let s = at([3]); D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 2, 'not Weak: no bonus (v1.116.0: the Short Bow -1)');
-  s = at([3]); s.fight.fweak = 2; D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 3, 'bow +1 to a Weak foe');
+  let s = at([3]); D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 1, 'not Weak: no bonus (v1.116.0: the Short Bow -2)');
+  s = at([3]); s.fight.fweak = 2; D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 2, 'bow +1 to a Weak foe');
   s = at([2]); s.fight.fweak = 2; D.place(s, 0, addCard(s, 'quick')); assert.equal(99 - s.fight.hp, (2 + 3 + 1) * 2, 'each hit +1');
   // Not for another class.
   const w = fightAt('RSN-48213', [3]); w.arts.push('lens'); w.fight.fweak = 2; D.place(w, 0, 0); assert.equal(99 - w.fight.hp, 3, 'not the Archer');
@@ -4756,7 +4756,7 @@ test('v1.43.0 Knotted Arrow: the first bow shot each turn also gives the foe Wea
   const ev = D.place(s, 0, 0).ev;
   assert.equal(s.fight.fweak, 1);
   assert.ok(ev.some((e) => e.k === 'trap' && e.knotted && e.add === 1));
-  assert.equal(s.fight.hp, 97, 'the hit lands first, before the Weak (v1.116.0: 3 -1)');
+  assert.equal(s.fight.hp, 98, 'the hit lands first, before the Weak (v1.116.0: 3 -2)');
   D.place(s, 1, 0);
   assert.equal(s.fight.fweak, 1, 'the 2nd shot this turn: no more');
   s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }];
@@ -4890,10 +4890,10 @@ test('v1.56.0 paths: Warrior paths (numbers)', () => {
 });
 test('v1.56.0 paths: Archer paths (new ways to use dice)', () => {
   let s = p144('short', 'A', true, [6, 5]); const r = D.place(s, 0, 0);
-  assert.equal(s.fight.hp, 99 - 5); assert.equal(r.ev.find((e) => e.k === 'dmg').hits, 2, 'Spill Shot: hits of 2 and 3 (v1.116.0: the shot -1)');
+  assert.equal(s.fight.hp, 99 - 4); assert.equal(r.ev.find((e) => e.k === 'dmg').hits, 2, 'Spill Shot: hits of 1 and 3 (v1.116.0: the shot -2)');
   assert.ok(D.why(s, 1, 0), 'Spill Shot+: no 5'); assert.equal(D.needText(D.needOf(s, 0)), '1\u20134,6');
-  s = p144('short', 'A', 2, [5]); const r5 = D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4, 'Spill Shot++: takes a 5; v1.116.0 only a 6 spills'); assert.ok(!r5.ev.find((e) => e.k === 'dmg').bounce);
-  s = p144('short', 'A', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3);
+  s = p144('short', 'A', 2, [5]); const r5 = D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3, 'Spill Shot++: takes a 5; v1.116.0 only a 6 spills'); assert.ok(!r5.ev.find((e) => e.k === 'dmg').bounce);
+  s = p144('short', 'A', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2);
   s = p144('short', 'B', true, [2, 2]); D.place(s, 0, 0); assert.equal(s.fight.dice.length, 3, 'Fresh Pull: the die back');
   D.place(s, 1, 0); assert.equal(s.fight.dice.length, 3, 'once a turn');
   s = p144('longbow', 'A', true, [6, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 8, 'Weighted Draw: 6 + half of 4');

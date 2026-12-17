@@ -1138,7 +1138,7 @@ rule (`D.ARMS_KEEP.spikedEvery`). Retune for them: `D.BOW_PLUS.acid` -1 (an odd 
 1 = x2 as before; Pin Shot reads `pinAt`, default 4). No tree box or path step at 0 power. Warrior: Quick Hands later
 swings 8 less (Steady Hands -1, Even Pace -2), Finisher +1, Great Blow Fury half again and no 6 bonus, Swing Again 2nd die
 -2 (++ -1), Six Smash +1 (++ +2); Deep Cuts on a 1, Twin Storm +1, Keen Pair on a 1, Low Guard 1-2 blocks 1 (++ 2).
-Archer: `D.BOW_PLUS.short` -1, Pin Shot on a 5+, Light Draw 5 deals 1, Rising Shots a 6 +1, Spill Shot spills on a 6
+Archer: `D.BOW_PLUS.short` -2 (ruling it_337dc434), Pin Shot on a 5+, Light Draw 5 deals 1 (`five` 2), Rising Shots a 6 +1, Spill Shot spills on a 6
 (++ round down); Second Bolt 8 less, Last Bolt +1 (2 in all); Strong Acid I / II +1 / +1, Eat Through no low bonus,
 Twin Vials (see above), `D.NUMB` 1. Mage: 18 -> 20 health, `D.SPELL` Jolt 3/4, Frost Lance 5/8, Fireball 12/17, Fire Coat
 Aura 2/4; Frost Bark Lance -2, Ice Sprout twice a turn (++ 3), Low Embers 1-2 (++ 1-3), Thick Coat I +2, Big Fireball +3,
