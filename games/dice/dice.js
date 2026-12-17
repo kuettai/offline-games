@@ -70,6 +70,7 @@
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
+  D.CORRODE_FADE = 1;   // v1.108.0 (user agreed): Corrode drops this much at the end of each turn, after the foe's move (like Thorns); Trap's timed share drops first
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
   D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
@@ -194,7 +195,7 @@
     { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it \u22121. Twice a turn.' },
     { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 to 3 dice, one shot. The first deals itself, each more die +1.' },
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
-    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes.' }
+    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half, and the foe gets Corrode: +1 on every hit it takes. Corrode drops 1 each turn.' }
   ];
   // v1.26.0 Mage staffs: M + staff letter (RMO- Oak, RMF- Fire, RMR- Rune, RMS- Storm). Staff letters
   // are only read after the M. Mage codes always play rules 3. Opened by Mage wins only (wonM).
@@ -4746,6 +4747,8 @@
       var wbk = Math.min(f.hp, Math.floor(f.pBlock / W(s, 'wallBack')));
       if (wbk > 0) { f.pBlock -= wbk * W(s, 'wallBack'); f.hp -= wbk; ev.push({ k: 'zap', n: wbk, name: 'Wall Back' }); if (f.hp <= 0) { winFight(s, ev); return ev; } }
     }
+    // v1.108.0 Corrode fades (every class, every source): D.CORRODE_FADE a turn; the Trap's timed share (f.tcor) goes first.
+    if (f.corrode > 0 && D.CORRODE_FADE) { var cfd = Math.min(f.corrode, D.CORRODE_FADE); f.corrode -= cfd; if (f.tcor) f.tcor.n = Math.max(0, f.tcor.n - cfd); ev.push({ k: 'corrodefade', total: f.corrode }); }
     // v1.28.0 Guardian, after the foe's move: Hold Fast keeps the block left, Taunt and Unbreakable are used, Thorns drop.
     if (f.thorns != null) {
       if (f.hold) { f.keep = Math.min(f.pBlock, f.holdCap || D.GTUNE.holdMax); f.hold = false; f.holdCap = 0; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }   // v1.33.0 Hold Fast: a 6 keeps 3

@@ -236,7 +236,7 @@
     [['fire', 'Burn', 'Loses its burn at the end of your turn, then burn drops ' + D.BURN_FADE + '. ' + D.FIRE_MAX + ' at most.', 'Torch, fire cards and arrows.'],
       ['chill', 'Chill', 'Each foe attack uses 1: it hits once fewer. ' + D.CHILL_MAX + ' at most.', 'Mage cold spells.'],
       ['weak', 'Weak', 'On a foe: each of its hits deals ' + D.FOE_WEAK + '% less (round to the nearest, 1 less at least on a hit of 2 or more); its number is the moves it lasts. On you: each of your hits deals less, Weak 1\u20132 \u22121, 3\u20134 \u22122, 5\u20136 \u22123. It adds up, ' + D.WEAK_MAX + ' at most. On a foe it drops 1 after each foe move; on you, 1 after each of your turns.', 'Trap and Archer cards; on you, some foe moves.'],
-      ['corrode', 'Corrode', 'Every hit it takes deals 1 more a stack, up to ' + D.CORRODE_MAX + '.', 'The Acid Bow and acid arrows.'],
+      ['corrode', 'Corrode', 'Every hit it takes deals 1 more a stack, up to ' + D.CORRODE_MAX + '. Drops ' + D.CORRODE_FADE + ' at the end of each turn.', 'The Acid Bow and acid arrows.'],
       ['taunt', 'Taunted', 'Its next move is an attack.', 'The Guardian\u2019s Taunt.'],
       ['shield', 'Guard', 'It gets this much block back each turn.', 'Foes on later floors, elites, bosses.']
     ].forEach(function (r) { sg.rows.push({ key: 's:' + r[1], name: r[1], icon: r[0], lines: [r[2], 'From: ' + r[3]] }); });
