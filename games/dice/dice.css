@@ -1197,6 +1197,12 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .lb-qs { display: flex; flex-wrap: wrap; gap: 4px; }
 .lb-q { display: inline-grid; place-items: center; width: 34px; height: 34px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); font: 700 1rem/1 var(--serif); }
 #lib-back { margin-top: 14px; }
+/* v1.107.1 a fight chip opens its Library row (dice-ui.js lb / libAt); the row it opens is marked. */
+.st-chip[data-lib], .fx-chip[data-lib] { cursor: pointer; }
+.st-chip[data-lib]:focus-visible, .fx-chip[data-lib]:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.foe-tip .lb-go { display: inline-flex; min-height: 44px; margin: 4px 0 0; padding: 0 12px; font-size: .8rem; vertical-align: middle; }
+.lb-row.lb-hit { border: 2px solid var(--fg); padding: 5px 7px; }
+.lb-row.lb-hit:focus { outline: none; }
 /* v1.82.1 at 320 a long name ran under the kind label (RARE GEAR): the label gets its own line on top. */
 @media (max-width: 360px) {
   .pick:not(.path) { padding-top: 22px; }

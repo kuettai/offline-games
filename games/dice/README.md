@@ -1089,6 +1089,24 @@ and the Record stats runs (deck, artifacts, offers, foes). **Show all** (`libAll
 Short text shortens each line. The clock stops while the Library is open. Tests: `tests/logic-library.test.js`, e2e
 section `lib` (390 and 320).
 
+**v1.107.1 Statuses & tags** (the user: 'enrich to include Notch effects, quest tags (Lit), and Scorn'). The Statuses
+tab is now **Statuses & tags** (still 8 tabs) with every tag, chip and keyword the game can show: On you (plus the fight
+chips: Block -N `D.BONE.hole`, Blocked (the charms of `D.WARDS`, Catch Knot, Showman), Immune, Shell, Nock, Mark x2, Duck
+ready, Mirror, Hold, Unbreakable, Flame; keys `s:hole` ...), On the foe (plus Burr, Drink `D.FDT.drinkCap`), **Foe traits**
+(moved here from the Foes tab, keys `r:<id>`; the bosses-3 rows add their fight chip with `D.B3` numbers), **Notches**
+(`D.NOTCH_IDS` + `D.TWIST_IDS`, keys `x:<id>`: text, the cards each fits from `D.notchWhy`'s rules, where from: elites
+levels 0-2, Cold Forge, a camp `D.NOTCH_GOLD` with the Notch Knife box), **Quest tags** (`q:open` Quest n/m, failed, done;
+each `D.WMODS` weapon mod `m:<id>` with its class and quest goal: Lit for the Warrior's Kindle Steel; Bellows Mastery
+`q:mastery`), **Card tags** (`D.TYPES` `y:atk/def/util`, Ready in N, Thrown, Needs burn, Used) and **Armsmaster and
+Magician words** (`z:`: Misfire, Finale, Cycle, Temper, Tower Guard from `D.ARMS`; Magic die, Locked, Zones; '?' until
+open). Every row has a From: line. **Tap a chip**: each fight chip (`.st-chip`, `.fx-chip`) carries `data-lib` (dice-ui.js
+`lb(key)`, role button, Enter / Space) and opens the Library at its row (`libAt`: its tab, the row marked `.lb-hit`,
+scrolled into view and focused); Back or Esc returns to the fight. The foe tip (a trait mark, the guard, the Bitter
+Crown) has a 44 px Library button. Coverage tests (`tests/logic-library.test.js`): every id in `D.TRAITS`, `D.STATUS`,
+`D.NOTCHES`, `D.WMODS`, `D.TYPES`, `D.FDICE`, `D.ARTS`, `D.GIFTS`, `D.SHOP_IDS`, `M.PACTS`, `M.THREATS` and every quest
+reward has a row, and every chip line in dice-ui.js has an `lb('key')` naming an open row. No rule change. e2e section
+`lib107` (390, 320; `LIB_SHOTS` for the shots).
+
 ## Files
 
 ```

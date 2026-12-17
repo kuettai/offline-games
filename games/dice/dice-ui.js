@@ -154,6 +154,8 @@
   // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
   // v1.58.0: what stopped a status: an artifact, or the Druid's beast (Run Down, Far Sight, Fire Skin).
   function wardBy(s, by) { return by === 'showman' ? 'Showman' : by === 'beast' ? 'The ' + D.weapon(s.weapon).name : D.ARTS[by].name; }
+  // v1.107.1 a fight chip that opens its Library row (data-lib: the row key; dice-lib.js); tests/logic-library.test.js checks each key.
+  function lb(key) { return ' data-lib="' + key + '" role="button" tabindex="0"'; }
   function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
   // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
   // (attack a spike, defense a shield, utility a ring), split in two for a card that is both.
@@ -868,55 +870,55 @@
     var f = s.fight, h = '';
     if (!f) return '';
     // v1.75.0: the Mage's mana and the Guardian's Grudge as chips (were bars under your health).
-    if (f.aura != null && f.mana != null) h += '<span class="st-chip mana" title="Mana: your well fills it; spells cost it" aria-label="Mana ' + f.mana + ' of ' + D.manaMax(f) + ': your well fills it; spells cost it">' + ic('mana') + 'Mana ' + f.mana + '/' + D.manaMax(f) + '</span>';
-    if (f.grudge != null) { var gx = D.grudgeMax(s); h += '<span class="st-chip grudge" title="Grudge: each foe hit adds 1, 2 past your block" aria-label="Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it">' + ic('grudge') + 'Grudge ' + f.grudge + '/' + gx + '</span>'; }
-    if (f.weak > 0) h += '<span class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak ' + f.weak + ': your hits deal ' + D.weakCut(f.weak) + ' less. ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + ' <small>\u2212' + D.weakCut(f.weak) + '</small></span>';   // Weak bands: the cut shows
-    if (f.hole > 0) { var hl = D.holeLeft(f); if (hl > 0) h += '<span class="st-chip weak" aria-label="Block \u2212' + hl + ': your first block fills it; the rest lands on the foe\u2019s first hit">' + ic('shield') + 'Block \u2212' + hl + '</span>'; }   // v1.47.0 Bone Dice Game
-    if (f.clumsy > 0) h += '<span class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
-    if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
-    else if (f.freeze > 0) h += '<span class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
+    if (f.aura != null && f.mana != null) h += '<span' + lb('s:Mana') + ' class="st-chip mana" title="Mana: your well fills it; spells cost it" aria-label="Mana ' + f.mana + ' of ' + D.manaMax(f) + ': your well fills it; spells cost it">' + ic('mana') + 'Mana ' + f.mana + '/' + D.manaMax(f) + '</span>';
+    if (f.grudge != null) { var gx = D.grudgeMax(s); h += '<span' + lb('s:Grudge') + ' class="st-chip grudge" title="Grudge: each foe hit adds 1, 2 past your block" aria-label="Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it">' + ic('grudge') + 'Grudge ' + f.grudge + '/' + gx + '</span>'; }
+    if (f.weak > 0) h += '<span' + lb('s:weak') + ' class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak ' + f.weak + ': your hits deal ' + D.weakCut(f.weak) + ' less. ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + ' <small>\u2212' + D.weakCut(f.weak) + '</small></span>';   // Weak bands: the cut shows
+    if (f.hole > 0) { var hl = D.holeLeft(f); if (hl > 0) h += '<span' + lb('s:hole') + ' class="st-chip weak" aria-label="Block \u2212' + hl + ': your first block fills it; the rest lands on the foe\u2019s first hit">' + ic('shield') + 'Block \u2212' + hl + '</span>'; }   // v1.47.0 Bone Dice Game
+    if (f.clumsy > 0) h += '<span' + lb('s:clumsy') + ' class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
+    if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span' + lb('s:freeze') + ' class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
+    else if (f.freeze > 0) h += '<span' + lb('s:freeze') + ' class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
     // v1.41.0: what your charms stopped on the foe's last move, and block the Snail Shell kept.
     (f.warded || []).forEach(function (w) {
       var nm = w.s === 'hex' ? 'Hex' : D.STATUS[w.s].name, by = wardBy(cur(), w.by);
-      h += '<span class="st-chip good ward" title="' + esc(by + ' stopped ' + nm) + '" aria-label="' + esc(nm + ' blocked by ' + by) + '">' + ic('art-' + w.by) + nm + ' blocked</span>';
+      h += '<span' + lb('s:ward') + ' class="st-chip good ward" title="' + esc(by + ' stopped ' + nm) + '" aria-label="' + esc(nm + ' blocked by ' + by) + '">' + ic('art-' + w.by) + nm + ' blocked</span>';
     });
-    if (f.imm5) h += '<span class="st-chip good imm" aria-label="' + esc(f.imm5 === 'next' ? 'Showman: the next status that would land on you is blocked, and that status cannot land on you for the rest of this fight' : 'Showman: immune to ' + (f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + ' for the rest of this fight') + '">' + ic('shield') + 'Immune: ' + (f.imm5 === 'next' ? 'next' : f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + '</span>';   // v1.82.0
-    if (f.shell > 0) h += '<span class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
-    if (f.nock) h += '<span class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
-    if (f.markX) h += '<span class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
-    if (f.evade) h += '<span class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
+    if (f.imm5) h += '<span' + lb('s:imm') + ' class="st-chip good imm" aria-label="' + esc(f.imm5 === 'next' ? 'Showman: the next status that would land on you is blocked, and that status cannot land on you for the rest of this fight' : 'Showman: immune to ' + (f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + ' for the rest of this fight') + '">' + ic('shield') + 'Immune: ' + (f.imm5 === 'next' ? 'next' : f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + '</span>';   // v1.82.0
+    if (f.shell > 0) h += '<span' + lb('s:shell') + ' class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
+    if (f.nock) h += '<span' + lb('s:nock') + ' class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
+    if (f.markX) h += '<span' + lb('s:mark') + ' class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
+    if (f.evade) h += '<span' + lb('s:duck') + ' class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
     // v1.26.0 Mute (one turn) and the Mage's Mirror.
-    if (f.mute > 0) h += '<span class="st-chip mute" title="' + esc(muteText(s)) + '" aria-label="Mute this turn: ' + esc(muteText(s)) + '">' + ic('mute') + 'Mute 1</span>';
-    if (f.mirror) h += '<span class="st-chip good" aria-label="Mirror ready: the foe\u2019s next hit goes back at it">' + ic('mirror') + 'Mirror</span>';
+    if (f.mute > 0) h += '<span' + lb('s:mute') + ' class="st-chip mute" title="' + esc(muteText(s)) + '" aria-label="Mute this turn: ' + esc(muteText(s)) + '">' + ic('mute') + 'Mute 1</span>';
+    if (f.mirror) h += '<span' + lb('s:mirror') + ' class="st-chip good" aria-label="Mirror ready: the foe\u2019s next hit goes back at it">' + ic('mirror') + 'Mirror</span>';
     // v1.28.0 Guardian: Thorns, Hold Fast, Unbreakable.
-    if (f.thorns > 0) h += '<span class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + (f.tkeep ? '. They stop fading this fight (Bramble Wall)' : '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn') + '">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
-    if (f.hold) h += '<span class="st-chip good" aria-label="Hold Fast: block you do not lose stays for next turn">' + ic('hold') + 'Hold</span>';
-    if (f.unb) h += '<span class="st-chip good" aria-label="Unbreakable: each hit of the next move deals 1 at most">' + ic('unbreak') + 'Unbreakable</span>';
+    if (f.thorns > 0) h += '<span' + lb('s:Thorns') + ' class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + (f.tkeep ? '. They stop fading this fight (Bramble Wall)' : '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn') + '">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
+    if (f.hold) h += '<span' + lb('s:hold') + ' class="st-chip good" aria-label="Hold Fast: block you do not lose stays for next turn">' + ic('hold') + 'Hold</span>';
+    if (f.unb) h += '<span' + lb('s:unb') + ' class="st-chip good" aria-label="Unbreakable: each hit of the next move deals 1 at most">' + ic('unbreak') + 'Unbreakable</span>';
     // v1.30.0 Shock (this turn: Arc hits for it) and Fire Coat burn to come if the foe attacks.
-    if (f.shock > 0) h += '<span class="st-chip shock" title="Shock: your Arc hits for it. Gone at the end of the turn." aria-label="Shock ' + f.shock + ': Arc hits twice for it, this turn only">' + ic('spark') + 'Shock ' + f.shock + '</span>';
-    if (f.flame > 0) h += '<span class="st-chip good" aria-label="Fire Coat: if the foe attacks, burn +' + f.flame * D.flameBurn(s) + '">' + ic('fire') + 'Flame +' + f.flame * D.flameBurn(s) + '</span>';
+    if (f.shock > 0) h += '<span' + lb('s:Shock') + ' class="st-chip shock" title="Shock: your Arc hits for it. Gone at the end of the turn." aria-label="Shock ' + f.shock + ': Arc hits twice for it, this turn only">' + ic('spark') + 'Shock ' + f.shock + '</span>';
+    if (f.flame > 0) h += '<span' + lb('s:flame') + ' class="st-chip good" aria-label="Fire Coat: if the foe attacks, burn +' + f.flame * D.flameBurn(s) + '">' + ic('fire') + 'Flame +' + f.flame * D.flameBurn(s) + '</span>';
     // Fury (v1.25.0, Warrior): your next attack card deals this much more.
     h += waneChip(s, f);
     var fd = D.furyDmg(s);
-    if (fd > 0) h += '<span class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
+    if (fd > 0) h += '<span' + lb('s:Fury') + ' class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
     return h;
   }
 
   // v1.93.0 bosses-3 chips on the foe: Scorn +N, Shrug hits left, the Fuse, Slick Hide hits left, the Wind-Up bar.
   function b3Chips(s, f) {
-    var h = '', on = function (id) { return D.hasTrait(f, id); }, chip = function (cls, label, text) { return '<span class="fx-chip ' + cls + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + text + '</span>'; };
-    if (on('scorn') && f.scorn > 0) h += chip('scorn', 'Scorn +' + f.scorn + ': its next hits deal ' + f.scorn + ' more (block cards you played this turn; ' + f.scornCap + ' at most)', 'Scorn +' + f.scorn);
-    if (on('shrug')) { var sl = Math.max(0, f.shrugN - (f.shrN || 0)); h += chip('shrug' + (sl ? '' : ' out'), 'Shrug: ' + sl + ' of your ' + f.shrugN + ' hits this turn still hurt it', 'Shrug ' + sl + '/' + f.shrugN); }
-    if (on('fuse')) h += chip('fuse', 'Fuse ' + (f.fuse || 0) + ': you take it when it falls, past your block', ic('fire') + 'Fuse ' + (f.fuse || 0));
-    if (on('slick') && f.slick > 0) h += chip('slick', 'Slick Hide: its next ' + f.slick + ' hits hurt it 1 at most', 'Slick ' + f.slick);
-    if (on('windup') && f.wind) { var wg = Math.min(D.B3.windNeed, Math.max(0, f.turnHp - f.hp)); h += chip('wind' + (wg >= D.B3.windNeed ? ' done' : ''), 'Wind-Up: deal ' + D.B3.windNeed + ' this turn to stun it (' + wg + ' so far)', wg >= D.B3.windNeed ? 'Stunned!' : 'Wind-Up ' + wg + '/' + D.B3.windNeed); }
+    var h = '', on = function (id) { return D.hasTrait(f, id); }, chip = function (cls, lk, label, text) { return '<span' + lk + ' class="fx-chip ' + cls + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + text + '</span>'; };
+    if (on('scorn') && f.scorn > 0) h += chip('scorn', lb('r:scorn'), 'Scorn +' + f.scorn + ': its next hits deal ' + f.scorn + ' more (block cards you played this turn; ' + f.scornCap + ' at most)', 'Scorn +' + f.scorn);
+    if (on('shrug')) { var sl = Math.max(0, f.shrugN - (f.shrN || 0)); h += chip('shrug' + (sl ? '' : ' out'), lb('r:shrug'), 'Shrug: ' + sl + ' of your ' + f.shrugN + ' hits this turn still hurt it', 'Shrug ' + sl + '/' + f.shrugN); }
+    if (on('fuse')) h += chip('fuse', lb('r:fuse'), 'Fuse ' + (f.fuse || 0) + ': you take it when it falls, past your block', ic('fire') + 'Fuse ' + (f.fuse || 0));
+    if (on('slick') && f.slick > 0) h += chip('slick', lb('r:slick'), 'Slick Hide: its next ' + f.slick + ' hits hurt it 1 at most', 'Slick ' + f.slick);
+    if (on('windup') && f.wind) { var wg = Math.min(D.B3.windNeed, Math.max(0, f.turnHp - f.hp)); h += chip('wind' + (wg >= D.B3.windNeed ? ' done' : ''), lb('r:windup'), 'Wind-Up: deal ' + D.B3.windNeed + ' this turn to stun it (' + wg + ' so far)', wg >= D.B3.windNeed ? 'Stunned!' : 'Wind-Up ' + wg + '/' + D.B3.windNeed); }
     return h;
   }
   // v1.93.0 Wane (The Pale Hour) on you: the drain, and the End 99 warning.
   function waneChip(s, f) {
     if (!D.hasTrait(f, 'wane')) return '';
-    if (f.doomEnd) return '<span class="st-chip wane end" aria-label="End: its every move is a hit of 99 now (you are at 1 health). Duck, Mirror or a thrown Long Sword stop one.">' + ic('skull') + 'End 99 next</span>';
-    return '<span class="st-chip wane" aria-label="Wane: your max health drops ' + D.B3.wane + ' at each of its moves. At 1 health its every move is End: a hit of 99.">' + ic('heart') + 'Wane \u2212' + D.B3.wane + ' max' + (s.hp <= 3 ? ' <small>1 health: End 99</small>' : '') + '</span>';
+    if (f.doomEnd) return '<span' + lb('r:wane') + ' class="st-chip wane end" aria-label="End: its every move is a hit of 99 now (you are at 1 health). Duck, Mirror or a thrown Long Sword stop one.">' + ic('skull') + 'End 99 next</span>';
+    return '<span' + lb('r:wane') + ' class="st-chip wane" aria-label="Wane: your max health drops ' + D.B3.wane + ' at each of its moves. At 1 health its every move is End: a hit of 99.">' + ic('heart') + 'Wane \u2212' + D.B3.wane + ' max' + (s.hp <= 3 ? ' <small>1 health: End 99</small>' : '') + '</span>';
   }
   function muteText(s) {
     return s.cls === 'mage' ? 'your well gives half mana (round up)' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
@@ -939,7 +941,8 @@
     var f = cur().fight, tip = $('foe-tip');
     if (!f || tip.dataset.on === id) { tip.hidden = true; tip.dataset.on = ''; return; }
     var x = D.TRAITS[id];
-    tip.innerHTML = id === 'guard' ? esc(guardTip(f)) : id === 'crown' ? esc(crownTip()) : '<b>' + esc(x.name) + '</b>' + (x.boss ? ' (boss trait)' : '') + ': ' + esc(x.text) + (f.off === id ? ' <i>Broken by your Trait Breaker: it does nothing.</i>' : '');
+    tip.innerHTML = (id === 'guard' ? esc(guardTip(f)) : id === 'crown' ? esc(crownTip()) : '<b>' + esc(x.name) + '</b>' + (x.boss ? ' (boss trait)' : '') + ': ' + esc(x.text) + (f.off === id ? ' <i>Broken by your Trait Breaker: it does nothing.</i>' : '')) +
+      (T ? '' : ' <button type="button" class="btn lb-go" data-lib="' + (id === 'guard' ? 's:Guard' : id === 'crown' ? 't:crown' : 'r:' + id) + '">Library</button>');   // v1.107.1
     tip.dataset.on = id;
     tip.hidden = false;
   }
@@ -1121,14 +1124,14 @@
       fk.title = 'Guard ' + f.block + ': your hits break it first';
     }
     trackFoe(s, f);
-    $('foe-fx').innerHTML = (f.burn ? '<span class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
-      (f.corrode ? '<span class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
-      (f.fweak ? '<span class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
-      (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
-      (f.pin ? '<span class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
-      (f.taunt ? '<span class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
+    $('foe-fx').innerHTML = (f.burn ? '<span' + lb('s:Burn') + ' class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
+      (f.corrode ? '<span' + lb('s:Corrode') + ' class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
+      (f.fweak ? '<span' + lb('s:Weak') + ' class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
+      (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span' + lb('s:drink') + ' class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
+      (f.pin ? '<span' + lb('s:burr') + ' class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
+      (f.taunt ? '<span' + lb('s:Taunted') + ' class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
       b3Chips(s, f) +
-      (f.chill ? '<span class="fx-chip chill" title="Chill: each attack uses 1: a hit fewer, or 2 less" aria-label="Chill ' + f.chill + ' of ' + D.chillMax(s) + ': each of its attacks uses 1 and hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Chill ' + f.chill + '</span>' : '');
+      (f.chill ? '<span' + lb('s:Chill') + ' class="fx-chip chill" title="Chill: each attack uses 1: a hit fewer, or 2 less" aria-label="Chill ' + f.chill + ' of ' + D.chillMax(s) + ': each of its attacks uses 1 and hits once fewer, or a single hit deals 2 less">' + ic('chill') + 'Chill ' + f.chill + '</span>' : '');
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
     $('intent-ic').setAttribute('href', '#i-' + (it.stun ? 'net' : INTENT_IC[it.k]));
@@ -2973,10 +2976,29 @@
   function seenPut() { var st = metaRead(); st.seen = libSeen; metaWrite(st); }
   function seenSync(s) { if (DL && s && s !== T && DL.mark(seenGet(), s)) seenPut(); }
   function openLib(btn) { if (!DL) return; libFrom = dd.dataset.screen; libBtn = btn; libOpen = true; render(); window.scrollTo(0, 0); $('lib-q').focus(); }
-  function closeLib() { libOpen = false; if (libFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } if (libBtn && libBtn.offsetParent) libBtn.focus(); }
+  function closeLib() { libOpen = false; if (libFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } var kb = libKey && document.querySelector('#fight [data-lib="' + libKey + '"]'); libKey = ''; if (libBtn && libBtn.offsetParent) libBtn.focus(); else if (kb && kb.offsetParent) kb.focus(); }
+  function libBuild() { return DL.build({ seen: seenGet(), all: !!metaRead().libAll, clsOpen: clsOpen, wpOpen: wpOpen, sigDone: function (id) { return Mt.achDone(metaRead(), id); } }); }
+  // v1.107.1 a fight chip or the foe tip's Library button (data-lib: a row key) opens the Library at that row; Back
+  // comes back to the fight. A key with no open row (a '?' row) opens nothing.
+  var libKey = '';
+  function libAt(key, btn) {
+    if (!DL || T) return;
+    var t = libBuild().filter(function (x) { return x.groups.some(function (g) { return g.rows.some(function (r) { return r.key === key && !r.hid; }); }); })[0];
+    if (!t) return;
+    libTab = t.id; libKey = key; $('lib-q').value = '';
+    openLib(btn);
+    var el = $('lib-body').querySelector('[data-key="' + key + '"]');
+    if (el) { el.classList.add('lb-hit'); el.tabIndex = -1; el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+  }
+  function libChip(e) {
+    var b = e.target.closest && e.target.closest('[data-lib]');
+    if (!b || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); libAt(b.dataset.lib, b);
+  }
+  ['me-fx', 'foe-fx', 'foe-tip'].forEach(function (id) { $(id).addEventListener('click', libChip); $(id).addEventListener('keydown', libChip); });
   function renderLib() {
     var all = !!metaRead().libAll, q = $('lib-q').value;
-    var tabs = DL.build({ seen: seenGet(), all: all, clsOpen: clsOpen, wpOpen: wpOpen, sigDone: function (id) { return Mt.achDone(metaRead(), id); } });
+    var tabs = libBuild();
     $('lib-tabs').innerHTML = DL.TABS.map(function (t) { var on = t[0] === libTab && !q.trim(); return '<button type="button" role="tab" class="btn" data-tab="' + t[0] + '" aria-selected="' + on + '" tabindex="' + (t[0] === libTab ? 0 : -1) + '">' + esc(t[1]) + '</button>'; }).join('');
     var n = DL.render($('lib-body'), tabs, { tab: libTab, q: q, brief: brief });
     $('lib-n').textContent = q.trim() ? n + (n === 1 ? ' match' : ' matches') : '';

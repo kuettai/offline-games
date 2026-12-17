@@ -88,3 +88,50 @@ test('Library: seen tracking (mark, back-fill, the meta save)', () => {
   assert.deepEqual(M.clean(JSON.parse(JSON.stringify(st))).seen, st.seen, 'kept through a save');
   assert.ok(!('seen' in M.clean({ pips: 1 })) && !('libAll' in M.clean({ pips: 1 })), 'an old save has neither');
 });
+
+// v1.107.1 coverage: every tag, chip, status, trait, notch, quest tag and keyword the game can show has a Library row,
+// and every fight chip in dice-ui.js carries a data-lib key (lb('key')) that names an open row.
+test('v1.107.1 Library coverage: each id the game defines has a row', () => {
+  const tabs = L.build({ seen: {}, all: true, ...OPEN });
+  const all = new Map(tabs.flatMap((t) => t.groups.flatMap((g) => g.rows.map((r) => [r.key, { r, tab: t.id }]))));
+  const need = []
+    .concat(Object.keys(D.TRAITS).map((id) => 'r:' + id))
+    .concat(Object.keys(D.STATUS).map((id) => 's:' + id))
+    .concat(Object.keys(D.NOTCHES).map((id) => 'x:' + id))
+    .concat(Object.keys(D.WMODS).map((id) => 'm:' + id))
+    .concat(Object.keys(D.TYPES).map((id) => 'y:' + id))
+    .concat(Object.keys(D.FDICE).map((id) => 'd:' + id))
+    .concat(Object.keys(D.ARTS).map((id) => 'a:' + id))
+    .concat(Object.keys(D.GIFTS).map((id) => 'g:' + id))
+    .concat(D.SHOP_IDS.map((id) => 's:' + id))
+    .concat(M.PACTS.map((x) => 'p:' + x.id), M.THREATS.map((x) => 't:' + x.id))
+    .concat(['s:Guard', 'q:open', 'k:showman', 'k:hands', 'z:misfire', 'z:finale', 'z:temper', 'z:guard', 'z:cycle', 'z:magic', 'z:locked', 'z:zone']);
+  // Each quest reward: a weapon mod row, an artifact row (and its quest's own row), or Showman.
+  D.QUESTS.forEach((q) => q.reward.forEach((r) => { if (r.k === 'mod') need.push('m:' + r.mod); if (r.k === 'art') need.push('a:' + r.id, 'q:' + q.id); if (r.k === 'showman') need.push('k:showman'); }));
+  const missing = need.filter((k) => !all.has(k));
+  assert.deepEqual(missing, [], 'no Library row for ' + missing.join(', '));
+  // The new groups sit in the Statuses & tags tab, with numbers read from the tables.
+  for (const k of ['r:scorn', 'r:shrug', 'r:fuse', 'r:wane', 'r:slick', 'r:windup', 'x:deep', 'x:glass', 'm:lit', 'q:open', 'y:atk', 's:hole', 's:drink']) assert.equal(all.get(k).tab, 'status', k + ' in Statuses & tags');
+  assert.ok(L.text(all.get('r:scorn').r).includes(D.B3.scorn[0] + ' at most; an elite ' + D.B3.scorn[1]), 'Scorn caps from D.B3');
+  assert.ok(L.text(all.get('r:windup').r).includes('wind-up n/' + D.B3.windNeed), 'Wind-Up chip from D.B3');
+  assert.ok(L.text(all.get('x:twice').r).includes(D.NOTCH_GOLD + ' gold'), 'a camp notch costs D.NOTCH_GOLD');
+  assert.ok(all.get('m:lit').r.tags.some((t) => /^Warrior/.test(t)) && L.text(all.get('m:lit').r).includes(D.KINDLE_WINS + ' xp'), 'Lit: the Warrior, Kindle Steel XP');
+  assert.ok(L.text(all.get('s:hole').r).includes('\u2212' + D.BONE.hole), 'Bone Dice Game hole from D.BONE');
+});
+
+test('v1.107.1 Library coverage: every fight chip in dice-ui.js opens a row', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../games/dice/dice-ui.js'), 'utf8');
+  const tabs = L.build({ seen: {}, all: true, ...OPEN });
+  const keyset = new Set(tabs.flatMap((t) => t.groups.flatMap((g) => g.rows.filter((r) => !r.hid).map((r) => r.key))));
+  const lines = src.split('\n');
+  const chipLines = lines.map((l, i) => [l, i + 1]).filter(([l]) => /class="(st|fx)-chip|h \+= chip\(/.test(l) && !/chip = function/.test(l));
+  assert.ok(chipLines.length >= 30, 'found the chip lines: ' + chipLines.length);
+  const bare = chipLines.filter(([l]) => !/lb\('/.test(l)).map(([, n]) => 'dice-ui.js:' + n);
+  assert.deepEqual(bare, [], 'chips with no lb(key)');
+  const used = [...src.matchAll(/lb\('([^']+)'\)/g)].map((m) => m[1]);
+  const bad = used.filter((k) => !keyset.has(k));
+  assert.deepEqual(bad, [], 'lb keys with no Library row');
+  // The foe tip's Library button: each trait, the guard and the Bitter Crown.
+  assert.ok(/data-lib="' \+ \(id === 'guard' \? 's:Guard' : id === 'crown' \? 't:crown' : 'r:' \+ id\)/.test(src), 'the foe tip names its row');
+  assert.ok(keyset.has('s:Guard') && keyset.has('t:crown') && D.TRAIT_IDS.every((id) => keyset.has('r:' + id)));
+});

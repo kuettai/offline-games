@@ -9,7 +9,7 @@
   var D = root.Dice || (typeof require === 'function' ? require('./dice.js') : null);
   var M = root.DiceMeta || (typeof require === 'function' ? require('./dice-meta.js') : null);
   var L = {};
-  L.TABS = [['basics', 'Basics'], ['classes', 'Classes'], ['cards', 'Cards'], ['arts', 'Artifacts & Gifts'], ['status', 'Statuses'],
+  L.TABS = [['basics', 'Basics'], ['classes', 'Classes'], ['cards', 'Cards'], ['arts', 'Artifacts & Gifts'], ['status', 'Statuses & tags'],
     ['foes', 'Foes'], ['pacts', 'Pacts & Threats'], ['tree', 'Tree']];
   // seen kinds: c cards (gear, belt items), a artifacts, g gifts, f foes, d foe dice.
   var KIND = { c: function () { return D.CARDS; }, a: function () { return D.ARTS; }, g: function () { return D.GIFTS; }, f: function () { return D.FOES; }, d: function () { return D.FDICE; } };
@@ -217,6 +217,21 @@
       ['grove', 'Grove', 'Up to ' + D.GROVE_DICE + ' dice a turn add their pips. At ' + D.GROVE_NEED + ' you transform. Then it rests ' + D.GROVE_REST + ' turns.', 'The Druid.'],
       ['up', 'Boost', 'After a transform, each attack and block card gets your beast\u2019s boost, used the first time you use it.', 'The Druid\u2019s transform.']
     ].forEach(function (r) { sg.rows.push({ key: 's:' + r[1], name: r[1], icon: r[0], lines: [r[2], 'From: ' + r[3]] }); });
+    // v1.107.1 the other chips by your health in a fight (dice-ui.js statusChips): card and artifact effects that wait.
+    var cn = function (id) { return C[id].name; }, an = function (id) { return D.ARTS[id].name; };
+    var wardBy = {}; Object.keys(D.WARDS).forEach(function (k) { var a = an(D.WARDS[k]); (wardBy[a] = wardBy[a] || []).push(k === 'hex' ? 'Hex' : D.STATUS[k].name); });
+    [['hole', 'shield', 'Block \u2212N', 'A hole in your block: your first block fills it; the rest lands on the foe\u2019s first hit.', 'the Bone Dice Game event (a roll of 1\u20133: block \u2212' + D.BONE.hole + ').'],
+      ['ward', 'shield', 'Blocked', 'Weak blocked, Mute blocked and the like: a charm stopped that status on the foe\u2019s last move.', Object.keys(wardBy).map(function (a) { return a + ' (' + wardBy[a].join(', ') + ')'; }).join(', ') + ', ' + an('knot') + ' (the first status a fight), Showman, some beasts.'],
+      ['imm', 'shield', 'Immune', 'Immune: next, or a status: that status cannot land on you for the rest of the fight.', 'Showman (the Magician\u2019s Full Deck quest).'],
+      ['shell', 'art-shell', 'Shell +N', D.ARTS.shell.text, an('shell') + '.'],
+      ['nock', 'nock', 'Nock +N', 'Your next bow shot deals N more.', cn('nock') + ': ' + D.cardText({ id: 'nock' }) + '.'],
+      ['mark', 'mark', 'Mark \u00d72', D.cardText({ id: 'mark' }) + '.', cn('mark') + '.'],
+      ['duck', 'dodge', 'Duck ready', 'One hit of the foe\u2019s next move misses.', cn('dodge') + '.'],
+      ['mirror', 'mirror', 'Mirror', 'The foe\u2019s next hit goes back at it.', cn('mirror') + '.'],
+      ['hold', 'hold', 'Hold', 'Block you do not lose stays for next turn.', cn('hold') + ': ' + D.cardText({ id: 'hold' }) + '.'],
+      ['unb', 'unbreak', 'Unbreakable', D.cardText({ id: 'unbreak' }) + '.', cn('unbreak') + '.'],
+      ['flame', 'fire', 'Flame +N', 'If the foe attacks, its burn goes up N.', cn('flame') + ': ' + D.cardText({ id: 'flame' }) + '.']
+    ].forEach(function (r) { sg.rows.push({ key: 's:' + r[0], name: r[2], icon: r[1], tags: ['Fight chip'], lines: [r[3], 'From: ' + r[4]] }); });
     sg = group('status', 'On the foe');
     [['fire', 'Burn', 'Loses its burn at the end of your turn, then burn drops ' + D.BURN_FADE + '. ' + D.FIRE_MAX + ' at most.', 'Torch, fire cards and arrows.'],
       ['chill', 'Chill', 'Each foe attack uses 1: it hits once fewer. ' + D.CHILL_MAX + ' at most.', 'Mage cold spells.'],
@@ -225,7 +240,83 @@
       ['taunt', 'Taunted', 'Its next move is an attack.', 'The Guardian\u2019s Taunt.'],
       ['shield', 'Guard', 'It gets this much block back each turn.', 'Foes on later floors, elites, bosses.']
     ].forEach(function (r) { sg.rows.push({ key: 's:' + r[1], name: r[1], icon: r[0], lines: [r[2], 'From: ' + r[3]] }); });
+    [['burr', 'weak', 'Burr', 'Its next attack hits once fewer.', cn('burr') + ': ' + D.cardText({ id: 'burr' }) + '.'],
+      ['drink', 'heart', 'Drink', 'The damage you deal this turn splits in thirds (' + D.FDT.drinkCap + ' each at most): back at you, it heals, it blocks next turn. The rest gets through. The chip: damage so far \u2192 back / heal / block (+ through).', 'the ' + D.FOES.maw.name + '\u2019s Drink move.']
+    ].forEach(function (r) { sg.rows.push({ key: 's:' + r[0], name: r[2], icon: r[1], tags: ['Fight chip'], lines: [r[3], 'From: ' + r[4]] }); });
 
+    // v1.107.1 Foe traits live with the statuses now (Statuses & tags tab): every trait, where it shows, and the chip a
+    // trait puts on the foe in a fight (Scorn +N, Shrug n/N, Fuse N, Slick N, Wind-Up n/N). Numbers from D.B3.
+    var B3 = D.B3, CHIP = {
+      scorn: 'In a fight: the chip Scorn +N on the foe, the block cards you played this turn (' + B3.scorn[0] + ' at most; an elite ' + B3.scorn[1] + ').',
+      shrug: 'In a fight: the chip Shrug n/' + B3.shrug[0] + ' (an elite n/' + B3.shrug[1] + '), the hits left this turn that still hurt it.',
+      fuse: 'In a fight: the chip Fuse N, what you take when it falls. It grows ' + B3.fuse[0] + ' at each of its moves (an elite ' + B3.fuse[1] + ').',
+      slick: 'In a fight: the chip Slick N, its hits left that hurt it 1 at most (' + B3.slick + ' a fight, ' + B3.slickUp + ' more when it gets up).',
+      windup: 'In a fight: the chip Wind-Up n/' + B3.windNeed + ', the damage you dealt this turn. At ' + B3.windNeed + ' it shows Stunned!: no Blow (' + B3.windX + '\u00d7 its biggest hit).',
+      wane: 'In a fight: the chip Wane \u2212' + B3.wane + ' max on you; at 1 health, End ' + B3.end + ' next.'
+    };
+    var trg = group('status', 'Foe traits', 'Marks after a foe\u2019s name. Tap one in a fight for its tip.');
+    D.TRAIT_IDS.forEach(function (id) {
+      var x = D.TRAITS[id], el = [];
+      for (var fl in D.ELITE_TR) if (D.ELITE_TR[fl].indexOf(id) >= 0) el.push(fl);
+      var own = Object.keys(D.FOES).filter(function (k) { return D.FOES[k].tr && D.FOES[k].tr.indexOf(id) >= 0; }).map(function (k) { return D.FOES[k].name; });
+      var where = x.stage === 9 ? (own.length ? own.join(', ') : id === 'waste' ? 'Grave Caller, Drain Maw' : '') : (x.boss ? 'Bosses' : 'Foes') + ', floor ' + (x.stages || [x.stage]).join(' and ') + (x.lv ? ', level ' + x.lv + '+' : '');
+      if (el.length) where += (where ? '; ' : '') + 'elites, floor ' + el.join(' and ') + ', level 2+';
+      trg.rows.push({ key: 'r:' + id, name: x.name, tags: [x.boss ? 'Boss trait' : 'Trait'], lines: [x.text].concat(CHIP[id] ? [CHIP[id]] : [], ['From: ' + (where || 'foes') + '.']) });
+    });
+
+    // v1.107.1 Notches (D.NOTCHES): the text, the cards each fits (D.notchWhy's rules) and where they come from.
+    var NFIT = { deep: 'Any card with a hit, block, mana or heal number', wide: 'A card that takes a range of numbers, not all of them already',
+      twice: 'A card that takes 1 die a turn and does not rest; not your starting weapon', padded: 'Attack cards', spark: 'Defense and utility cards',
+      ember: 'Most cards (not ones that take many dice, or the well)', lift: 'A card whose range starts at 1 and goes to 3 or more',
+      again: 'Not your starting weapon, spells, once-a-fight or two-dice cards', echo: 'Attack cards (not spells, two-dice or even-only cards)' };
+    var ng = group('status', 'Notches', 'One lasting change cut into one card for the run: one a card, ' + D.NOTCH_MAX + ' a run. Codes with N (rules 3), not the Magician. Never on a quest item. Drop the card and its notch goes too.');
+    D.NOTCH_IDS.concat(D.TWIST_IDS).forEach(function (id) {
+      var x = D.NOTCHES[id];
+      ng.rows.push({ key: 'x:' + id, name: x.name, icon: x.tw ? 'notch2' : 'notch', tags: [x.tw ? 'Twisted notch' : 'Notch'],
+        lines: [x.text + '.', 'Goes on: ' + (NFIT[id] || 'Attack cards') + '.', x.tw ? 'From: an elite\u2019s Notch a card pick (levels 0\u20132): 2 notches and 1 twisted (2 upsides, 1 downside).'
+          : 'From: an elite\u2019s Notch a card pick (levels 0\u20132), the Cold Forge event (health), or a camp for ' + D.NOTCH_GOLD + ' gold with the ' + M.node('knife').name + ' box' + (id === 'twice' ? ' (camps: never Twice)' : '') + '.'] });
+    });
+
+    // v1.107.1 Quest tags: the chip on a quest item, and the weapon mods a quest leaves (the chip under your weapon).
+    var qg = group('status', 'Quest tags', 'Quests come with a kit card. The chips on your cards show how they stand.');
+    qg.rows.push({ key: 'q:open', name: 'Quest n/m', icon: 'quest', tags: ['Quest'], lines: ['The XP you earned holding the quest item, of the XP its quest needs. At the end the item is used up and you get the reward.', 'Quest failed: you let the item go before the quest was done. Quest done: you have the reward.', 'From: holding a quest item (each class\u2019s quests are in the Classes tab).'] });
+    Object.keys(D.WMODS).forEach(function (id) {
+      var x = D.WMODS[id], q = D.QUESTS.filter(function (y) { return y.reward.some(function (r) { return r.mod === id; }); })[0];
+      var who = !q ? [] : q.needs.cls ? q.needs.cls.map(function (k) { return D.cls(k).name; }) : kitOf[q.needs.gear] ? [kitOf[q.needs.gear].name + (q.needs.notWeapon ? ', not the ' + q.needs.notWeapon.map(function (w) { return WEAPON[w].name; }).join(', ') : '')] : [];
+      qg.rows.push({ key: 'm:' + id, name: x.name, icon: x.icon, tags: ['Weapon mod'].concat(who), lines: [x.text + '. It lasts the run; the chip sits under your weapon.',
+        'From: ' + (q ? 'the ' + q.name + ' quest. ' + q.goal : 'a quest') ] });
+    });
+    // The other quest rewards: Bellows Mastery is an artifact (Artifacts tab), Showman the Magician's (Classes tab).
+    D.QUESTS.forEach(function (q) {
+      q.reward.forEach(function (r) {
+        if (r.k === 'art') qg.rows.push({ key: 'q:' + q.id, name: q.name, icon: 'quest', tags: ['Quest reward', 'Artifact'], lines: ['Reward: ' + D.ARTS[r.id].name + '. ' + D.ARTS[r.id].text, 'From: ' + q.goal] });
+      });
+    });
+
+    // v1.107.1 Card tags: the types and the words a fight card shows under its text.
+    var yg = group('status', 'Card tags', 'The colour strip and mark on each card, and the small words under its text.');
+    var TY = { atk: 'Hurts the foe. Some rules read it: Padded and the twisted notches go on attack cards; Fury adds to your next one.',
+      def: 'Blocks or guards you. Scorn counts each block card you play (one that also deals damage does not).',
+      util: 'Neither: statuses, dice, re-rolls and the like. A card can have 2 types.' };
+    Object.keys(D.TYPES).forEach(function (t) { yg.rows.push({ key: 'y:' + t, name: D.TYPES[t].name, tags: ['Card type'], lines: [TY[t] || D.TYPES[t].name, 'From: every card has 1 or 2 types.'] }); });
+    [['rest', 'Ready in N', 'The card rests: it takes no die for N more turns.', 'Cards that say \u2018rests\u2019.'],
+      ['thrown', 'Thrown', 'Back in N: the card was thrown and comes back in N turns (' + D.THROW_BACK + ' at most). Gone this fight: it does not come back.', 'Throwing cards.'],
+      ['burn', 'Needs burn', 'The card only works while the foe burns.', 'Cards that use burn.'],
+      ['used', 'Used', 'Used up this turn (or this fight for a once-a-fight card).', 'Every card.']
+    ].forEach(function (r) { yg.rows.push({ key: 'y:' + r[0], name: r[1], tags: ['Card tag'], lines: [r[2], 'From: ' + r[3]] }); });
+
+    // v1.107.1 Armsmaster and Magician words (shown with their class or subclass; '?' until then).
+    var aw = WEAPON.arms, mk = D.cls('magician'), xg = group('status', 'Armsmaster and Magician words');
+    [['misfire', 'Misfire', 'A value a form does not take misfires: it deals ' + D.ARMS.misfire + '.'],
+      ['finale', 'Finale', 'The form that ends a cycle: its hits and blocks +' + D.ARMS.finale + '.'],
+      ['cycle', 'Cycle', 'Each box has 4 forms and takes one value a turn. Each form works once a cycle; the dots show the ones used. When all 4 are used, the box starts again.'],
+      ['temper', 'Temper', 'From a gear pick, a die or a camp: pick a form; + then ++, its hits and blocks +' + D.ARMS.temper + ' a step.'],
+      ['guard', 'Tower Guard', 'Always on: block ' + D.ARMS.guard + ' and Thorns +' + D.ARMS.guardThorns + ' every turn.']
+    ].forEach(function (r) { xg.rows.push(aw && wOpen(aw) ? { key: 'z:' + r[0], name: r[1], tags: ['Armsmaster'], lines: [r[2], 'From: the Armsmaster.'] } : hid('z:' + r[0])); });
+    [['magic', 'Magic die', 'A die you set to any number. Five of a Kind with one plays as Four of a Kind.', 'the Wild path, Showman.'],
+      ['locked', 'Locked', 'A die that keeps its number this turn: it is never re-rolled, but you still place it.', 'Hex, Cobweb, Bone Splinter, Swift.'],
+      ['zone', 'Zone A and B', 'Put exactly 5 dice in each zone. Each zone plays its poker hand. One zone may clear a foe die instead: it plays at half.', 'the Magician.']
+    ].forEach(function (r) { xg.rows.push(kOpen(mk) ? { key: 'z:' + r[0], name: r[1], tags: ['Magician'], lines: [r[2], 'From: ' + r[3]] } : hid('z:' + r[0])); });
     // 6. Foes per floor (health at Normal, elite health, moves), then the foe dice.
     for (var f = 1; f <= D.FLOORS; f++) {
       var fg = group('foes', 'Floor ' + f);
@@ -255,16 +346,6 @@
       var dm = D.FOES.doom, dt = dm.moves.map(function (m, i) { return D.intentText({ foe: 'doom', step: i, rage: 0, add: D.HIT_ADD[3], fx: true, stun: false, fdLv: 5 }); }).join('; ');
       f4.rows.push({ key: 'f:doom', name: dm.name, icon: 'crown', tags: ['Boss', 'Wane'], lines: ['Health ' + D.foeHp(4, 'doom', false, 0) + ' (level 3 and threats add, as every boss).', 'Moves, in order: ' + dt + '.', 'Wane: ' + D.TRAITS.wane.text, 'Taunt makes it Touch ' + D.B3.touch + '. Duck, Mirror or a thrown Long Sword stop one End.', 'Win: +' + D.DEEP_PIPS + ' base Pips and a Deep mark. Lose: the run still counts as won.'] });
     }
-    // v1.93.0 Foe traits: every trait, where it shows (no spoilers: How to play lists them too).
-    var trg = group('foes', 'Foe traits', 'Marks after a foe\u2019s name. Tap one in a fight for its tip.');
-    D.TRAIT_IDS.forEach(function (id) {
-      var x = D.TRAITS[id], el = [];
-      for (var fl in D.ELITE_TR) if (D.ELITE_TR[fl].indexOf(id) >= 0) el.push(fl);
-      var own = Object.keys(D.FOES).filter(function (k) { return D.FOES[k].tr && D.FOES[k].tr.indexOf(id) >= 0; }).map(function (k) { return D.FOES[k].name; });
-      var where = x.stage === 9 ? (own.length ? own.join(', ') : id === 'waste' ? 'Grave Caller, Drain Maw' : '') : (x.boss ? 'Bosses' : 'Foes') + ', floor ' + (x.stages || [x.stage]).join(' and ') + (x.lv ? ', level ' + x.lv + '+' : '');
-      if (el.length) where += (where ? '; ' : '') + 'elites, floor ' + el.join(' and ') + ', level 2+';
-      trg.rows.push({ key: 'r:' + id, name: x.name, tags: [x.boss ? 'Boss trait' : 'Trait'], lines: [x.text].concat(where ? ['On: ' + where + '.'] : []) });
-    });
     var dg = group('foes', 'Foe dice', 'Put one of your dice on it: a die \u2265 its number clears it; a lower die takes it down by the die. ' + D.FD_MAX + ' at most; all go when the fight ends.');
     D.FD_IDS.forEach(function (id) {
       if (!met('d', id)) { dg.rows.push(hid('d:' + id)); return; }
