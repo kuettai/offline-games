@@ -335,7 +335,7 @@ test('bugpath v1.98.0: the Garden: 5 stages on 9 x 13, 12 waves (20 on the boss 
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(s.cols, 9); assert.equal(s.rows, 13);
     assert.equal(M.waves.length, m === 10 ? 20 : 12, M.name + ' waves');
-    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.2, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87; v1.104.0 up to 1.18)');
+    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.21, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87; v1.104.0 up to 1.18; v1.107.0 Pond Edge 1.2064)');
     for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 9 && r >= 0 && r < 13); }
     assert.ok(Object.keys(s.water).length >= 4, M.name + ': puddles');
     const ks = new Set(M.waves.flat().map((g) => g[0]));
@@ -592,10 +592,10 @@ test('bugpath v1.101.0: the last upgrade takes a side and keeps it; selling is t
   assert.equal(BP.upCost(l, c, 'b'), 100, 'v1.102.3: no Cheap Arc'); assert.equal(BP.upCost(l, c, 'a'), 100, 'Moth Light full price');
   BP.upgrade(c, l, 'b'); assert.equal(BP.stats(l).glow, 0.3, 'Warmer Glow: +20% glow (25% -> 30%)');
 });
-test('bugpath v1.101.0: Big Needle 10 every 1.5 s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 2', () => {
-  assert.equal(BP.NEEDLE_HIT, 10); assert.equal(BP.NEEDLE_RATE, 1.5); assert.equal(BP.NEEDLE_AIR, 1.5);
+test('bugpath v1.101.0: Big Needle 10 every NEEDLE_RATE s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 2', () => {
+  assert.equal(BP.NEEDLE_HIT, 10); assert.equal(BP.NEEDLE_RATE, 2.0); assert.equal(BP.NEEDLE_AIR, 1.5);
   let s = forkGame(); const n = maxed(s, 'pin', 2, 2, 'a'), st = BP.stats(n);
-  assert.equal(st.dmg, 10); assert.equal(st.rate, 1.5); assert.equal(st.range, 2.7); assert.equal(st.see, 1); assert.ok(!st.pierce, 'no shell pierce');
+  assert.equal(st.dmg, 10); assert.equal(st.rate, 2.0); assert.equal(st.range, 2.7); assert.equal(st.see, 1); assert.ok(!st.pierce, 'no shell pierce');
   let mo = put(s, 'mother', 2); BP.step(s, 0.05); assert.equal(mo.max - mo.hp, 15, 'x1.5 on a flyer');
   s = forkGame(); maxed(s, 'pin', 2, 2, 'a'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'a shell blocks Big Needle');
   s = forkGame(); maxed(s, 'pin', 2, 2, 'b'); const ants = [1.6, 2, 2.4].map((d) => put(s, 'stag', d)); BP.step(s, 0.05);
@@ -680,11 +680,11 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   assert.deepEqual(BP.treeMods(sv.tree).pinTriR, 0.2, 'Shell Pin row (b) is Wide Triple'); assert.equal(BP.treeMods(sv.tree).lampLure, 0.6, 'Moth Zap row (b) is Strong Lure');
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
-test('bugpath v1.104.0: stage health (combos: Stamp x1.5 on big): Desk 1.0525 / 1.33 / 0.735 / 0.975 / 0.94', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.0525, 1.33, 0.735, 0.975, 0.94]);
+test('bugpath v1.107.0: stage health (timing fix retune): Desk 1.020925 / 1.33 / 0.735 / 0.931125 / 0.8648', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.020925, 1.33, 0.735, 0.931125, 0.8648]);
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
-  assert.ok(near(7, 1.25 * 1.058) && near(8, 1.25 * 1.16) && near(9, 1.25 * 1.18) && near(10, 1.25 * 0.889), 'Garden 7-10');
-  assert.ok(near(14, 1.5 * 0.7) && near(17, 1.75 * 0.587) && near(18, 1.75 * 0.636) && near(19, 1.75 * 0.56) && near(20, 1.75 * 0.478), 'Pantry, Attic 17-20');
+  assert.ok(near(7, 1.25 * 1.02626) && near(8, 1.25 * 1.2064) && near(9, 1.25 * 1.18) && near(10, 1.25 * 0.889), 'Garden 7-10');
+  assert.ok(near(14, 1.5 * 0.7) && near(17, 1.75 * 0.587) && near(18, 1.75 * 0.636) && near(19, 1.75 * 0.5768) && near(20, 1.75 * 0.478), 'Pantry, Attic 17-20');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -721,7 +721,7 @@ test('bugpath v1.104.0: Wet + spark x2, Wet + fire x0.5, Oil + fire x2, Wet wash
 test('bugpath v1.104.0: Ink inks for 2 s; Stamp x1.5 on an inked shell (x1.5 big too)', () => {
   const s = BP.newGame(1); s.gold = 999;
   const ink = BP.build(s, 'ink', 2, 2); assert.ok(ink);
-  BP.startWave(s); for (let i = 0; i < 400 && !s.bugs.some((b) => b.inkT > 0); i++) BP.step(s, 0.05);
+  BP.startWave(s); for (let i = 0; i < 400 && !s.bugs.some((b) => b.inkT > 0); i++) { s.bugs.forEach((x) => { x.hp = x.max = 99; }); BP.step(s, 0.05); }   // v1.107.0: Desk 1 Ants have 2 health now, so keep them alive
   const b = s.bugs.find((x) => x.inkT > 0); assert.ok(b, 'a blot inks'); assert.ok(b.inkT <= BP.STATUS.ink + 1e-9);
   let o = oneBug('beetle', { inkT: 1 }); assert.equal(BP.hit(o.s, o.b, 8, 'crush'), 18, 'x1.5 big x1.5 inked');
   o = oneBug('beetle', { inkT: 0 }); assert.equal(BP.hit(o.s, o.b, 8, 'crush'), 12);
@@ -942,4 +942,38 @@ test('bugpath v1.106.0: the Roof bot (Rod + Barrel kit) wins some full-tree runs
   const sim = require('../tools/bugpath-sim.js');
   let wins = 0; for (let seed = 1; seed <= 6; seed++) wins += sim.run('smart', seed, 26, 'full').won ? 1 : 0;
   assert.ok(wins >= 2, 'full tree wins (' + wins + '/6)'); assert.deepEqual(sim.KITS[6], ['pin', 'ink', 'lamp', 'stamp']);
+});
+test('bugpath v1.107.0: every tower fires at its stated rate (shots in 60 s = 60 / rate, the 0.05 s step adds no wait)', () => {
+  // One tower, one bug that never dies or moves (reset each step), 1200 steps of 0.05 s; every level and side.
+  const sides = [[0], [1], [2, 'a'], [2, 'b']];
+  let checked = 0;
+  for (const k of BP.ORDER) for (const [lvl, side] of sides) {
+    const s = forkGame(), path = s.paths[0];
+    let t = null, d0 = 0;
+    for (let c = 0; c < s.cols && !t; c++) for (let r = 0; r < s.rows && !t; r++) {
+      if (!BP.canBuild(s, c, r, null, k)) continue;
+      const tp = [c + 0.5, r + 0.5], rg = BP.TOWERS[k].range - 0.05;
+      let best = null; for (let d = 0; d < path.len; d += 0.05) { const dd = BP.dist(BP.posAt(path, d), tp); if (dd <= rg && (!best || dd < best[1])) best = [d, dd]; }
+      if (!best) continue;
+      t = BP.build(s, k, c, r); d0 = best[0];
+    }
+    assert.ok(t, k + ': a square in reach of the road');
+    if (lvl >= 1) BP.upgrade(s, t); if (lvl >= 2) assert.ok(BP.upgrade(s, t, side));
+    const st = BP.runStats(s, t);
+    if (!st.rate || (st.kind === 'blow' && !st.push)) continue;   // the Mirror and the Bellows never shoot
+    const b = put(s, st.kind === 'blow' ? 'moth' : 'ant', d0);
+    for (let i = 0; i < 1200; i++) {
+      b.hp = b.max = 1e6; b.d = d0; b.pos = BP.posAt(path, d0); b.pushed = 0; b.stunT = 0; b.slowT = 0;
+      BP.step(s, 0.05);
+    }
+    const want = 60 / st.rate;
+    assert.ok(Math.abs(t.n - want) <= 1, `${k} ${lvl}${side || ''} every ${st.rate} s: ${t.n} shots in 60 s, want ${want.toFixed(1)}`);
+    checked++;
+  }
+  assert.ok(checked >= 50, 'checked ' + checked);
+});
+test('bugpath v1.107.0: the Pin sides (the user\'s numbers): Big Needle 10 every 2.0 s, Triple Shot 3 x 2 every 0.5 s', () => {
+  assert.equal(BP.NEEDLE_RATE, 2.0);
+  const s = forkGame(); assert.equal(BP.stats(maxed(s, 'pin', 2, 2, 'a')).rate, 2.0);
+  const u = maxed(s, 'pin', 4, 2, 'b'), st = BP.stats(u); assert.equal(st.rate, 0.5); assert.equal(st.shots, 3); assert.equal(st.dmg, 2);
 });

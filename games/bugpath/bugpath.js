@@ -388,6 +388,12 @@
     return dmg;
   }
 
+  // Fire timing. The game steps 0.05 s, so a gap must not end a step late: a cooldown a hair over 0 counts as done,
+  // and a tower that came due this step keeps the part of the step it overran (a 0.32 s Warm Glow gap fires every
+  // 0.32 s on average, not every 0.35). A tower that sat idle (cd far below 0) starts its gap fresh from the shot.
+  var CD_EPS = 1e-9;
+  function rearm(t, rate, dt) { t.cd = rate + (t.cd > -dt ? Math.min(t.cd, 0) : 0); }
+
   // One step of dt seconds. Returns nothing; the UI reads s (wave end: running goes false).
   function step(s, dt) {
     if (s.over) return;
@@ -484,7 +490,7 @@
       if (t.webT > 0 && !(t.k === 'trap' && s.mods && s.mods.trapWeb)) { t.webT -= dt; return; }   // webbed: it stops
       if (t.webT > 0) t.webT -= dt;
       if (t.k === 'mirror') return;                                  // a Mirror only bounces Lamp sparks
-      t.cd -= dt; if (t.cd > 0) return;
+      t.cd -= dt; if (t.cd > CD_EPS) return;               // a hair over 0 is float noise, not time left
       var st = runStats(s, t), tp = towerPos(t), M = s.mods || {};
       var air = st.air || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);
       var cands = s.bugs.filter(function (b) {
@@ -504,7 +510,7 @@
         var v = on[0]; hit(s, v, BUGS[v.t].boss && M.trapBoss ? Math.round(st.dmg * (1 + M.trapBoss)) : st.dmg, 'trap');
         if (M.trapStun) v.stunT = Math.max(v.stunT, M.trapStun);
         if (st.hold) v.stunT = Math.max(v.stunT, st.hold);
-        s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; t.cd = st.rate; t.n = (t.n || 0) + 1;
+        s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; rearm(t, st.rate, dt); t.n = (t.n || 0) + 1;
         return;
       }
       if (st.kind === 'bolt') {                                       // Storm Rod: one bug, then Wet bugs near it (Chain Rod: any)
@@ -534,7 +540,7 @@
         });
         s.fx.push({ k: 'flame', x: ft.pos[0], y: ft.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.25 });
       } else if (st.kind === 'blow') {                                // Fan: pushes flyers back (Bellows: no push)
-        if (!st.push) { t.cd = st.rate; return; }
+        if (!st.push) { rearm(t, st.rate, dt); return; }
         var gust = M.fanGust && (t.n + 1) % M.fanGust === 0 ? 2 : 1;
         var blown = cands.filter(function (b) { return (flies(b) || M.fanGround) && (b.pushed || 0) < PUSH_MAX; }).slice(0, st.multi);
         if (!blown.length) return;
@@ -627,7 +633,7 @@
       }
       t.n = (t.n || 0) + 1;
       t.fire = 0.12;
-      t.cd = st.rate;
+      rearm(t, st.rate, dt);
     });
     // deaths and splits
     for (var j = s.bugs.length - 1; j >= 0; j--) {
