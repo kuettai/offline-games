@@ -456,7 +456,7 @@
   // takes no pact slot. Ids kept from the pacts, so a save that held or opened one owns or opens the box (no loss).
   // fx: read by dice.js as pact perks (P(s, key), M.pperks). Tasks: s.ach.sig[id], set in the run by dice.js (D.sigDone).
   M.SIG_COST = 30;
-  M.OATH_X = 4;   // v1.109.0 Thorn Oath: Thorns hit this many times as hard (pact fx thornsX = M.OATH_X - 1)
+  M.OATH_X = 4;   // v1.116.0 Thorn Oath: Thorns hit this many times as hard (pact fx thornsX = M.OATH_X - 1)
   M.SIGS = [
     { id: 'p-wild', cls: 'warrior', by: 'guardian', name: 'Wild Fury', fx: { fury: 4, hpCut: 6 }, up: 'Each Fury stack deals 4 more.', down: 'Max health \u22126.',
       task: 'As the Guardian, fill your Grudge to 10 or more 3 times in one run.' },
@@ -464,7 +464,7 @@
       task: 'As the Mage, land 5 spell hits in one turn (level 3 or up; an Arc that hits twice counts 2).' },
     { id: 'p-lean', cls: 'mage', by: 'druid', name: 'Lean Spells', fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.',
       task: 'As the Druid, fill the Grove twice in one fight (transform twice).' },
-    // v1.109.0 Thorn Oath: Thorns xM.OATH_X (the user's pact number; x3 or x2 is a one-line change of M.OATH_X).
+    // v1.116.0 Thorn Oath: Thorns xM.OATH_X (the user's pact number; x3 or x2 is a one-line change of M.OATH_X).
     { id: 'p-oath', cls: 'guardian', by: 'warrior', name: 'Thorn Oath', fx: { thornsX: M.OATH_X - 1, blockCut: 1 }, up: 'Thorns hit ' + M.OATH_X + ' times as hard.', down: 'Every block you gain is 1 less.',
       task: 'As the Warrior, win a fight after taking 8 or more hits in it (level 3 or up).' },
     { id: 'p-feral', cls: 'druid', by: 'magician', name: 'Feral Oath', fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.',

@@ -70,7 +70,7 @@
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
-  D.CORRODE_FADE = 1;   // v1.109.0 (user agreed): Corrode drops this much at the end of each turn, after the foe's move (like Thorns); Trap's timed share drops first
+  D.CORRODE_FADE = 1;   // v1.116.0 (user agreed): Corrode drops this much at the end of each turn, after the foe's move (like Thorns); Trap's timed share drops first
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
   D.DODGE_KEEP = false;     // true: a Dodge waits for the next hit, across moves
@@ -239,10 +239,10 @@
   // The Armsmaster's own text for forms whose card text speaks of more dice a turn or a timed throw.
   D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', spiked: 'Block 1, Thorns {v}+1', mace: 'Deal {v} + your Grudge \u00d71.5', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
   D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5 };   // README-v2.1 picks
-  // v1.109.0: the weapon pass cut the Short Bow shot, the Spiked Shield and the Grudge Mace; the Armsmaster's forms keep
+  // v1.116.0: the weapon pass cut the Short Bow shot, the Spiked Shield and the Grudge Mace; the Armsmaster's forms keep
   // their v1.107 numbers (no Magician change): Short Bow +0 a shot, Spiked Shield block 1 and Thorns the die +1, Mace Grudge x1.5.
   D.ARMS_KEEP = { short: 0, spiked: 1, spikedBlock: 1, maceX: 0.5, spikedEvery: 1 };
-  D.SPIKED_ONCE = true;   // v1.109.0 (user: try): Thorns from the first Spiked Shield die a turn only
+  D.SPIKED_ONCE = true;   // v1.116.0 (user: try): Thorns from the first Spiked Shield die a turn only
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
   D.CLASSES = [
@@ -405,7 +405,7 @@
       up: { tot: 6, text: 'Deal {v}, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' }, up2: { tot: 7, text: 'Deal {v}, block 7\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' } },
     fire:     { name: 'Fire Sword', icon: 'firesword', kind: 'atk', need: 'even', text: 'Burn half of {v}; past 5, hits instead', dn: { need: 'even4' },  up: { need: [1, 6], text: 'Burn half of {v} +1; past 5, hits instead' }, up2: { text: 'Burn half of {v} +2; past 5, hits instead' } },
     // Archer (v1.23.0): the bows and the two kit cards, never in the reward pool.
-    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}\u22121, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}\u22121, three times a turn' }, up2: { add: 1, text: 'Deal {v}, three times a turn' } },   // v1.109.0: D.BOW_PLUS.short -1
+    short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}\u22121, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}\u22121, three times a turn' }, up2: { add: 1, text: 'Deal {v}, three times a turn' } },   // v1.116.0: D.BOW_PLUS.short -1
     // v1.24.0 Long Bow: dice the same turn make one shot (many). See D.LB_MORE. v1.25.0: 3 dice at most (per),
     // and ++ is the same as + (the v1.25.0 first-die +1 was cut: too strong).
     longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 3, many: true, text: 'Deal {v}. Up to 2 more dice: +1 each', dn: { per: 2, text: 'Deal {v}. 1 more die: +1' },  up: { text: 'Deal {v}. Up to 2 more dice: +2 each' }, up2: { text: 'Deal {v}. Up to 2 more dice: +2 each' } },
@@ -575,8 +575,8 @@
   D.PATHS = {
     sword: { A: { name: 'Swing Again', up: { per: 2, fx: { swing2: 2 }, text: 'Deal {v}. A 2nd die a turn: deal it \u22122' }, up2: { fx: { swing2: -1 }, text: 'Deal {v}. A 2nd die a turn: deal it \u22121' } },
              B: { name: 'Six Smash', up: { fx: { six: 1 }, text: 'Deal {v}. A 6 deals 1 more' }, up2: { fx: { six: 1 }, text: 'Deal {v}. A 6 deals 2 more' } } },
-    dual: { A: { name: 'Keen Pair', up: { fx: { keen: 1 }, text: 'Hit {v} twice. A 1: the 2nd hit +1' }, up2: { fx: { add: 1 }, text: 'Hit {v}+1, then {v}. A 1: the 2nd hit +1' } },   // v1.109.0: ++ keeps its +1 (every path step changes something)
-            B: { name: 'Low Guard', up: { types: ['atk', 'def'], fx: { dlowAt: 2, dlowBlk: 1 }, text: 'Hit {v} twice. A 1 or 2 also blocks 1' }, up2: { fx: { dlowBlk: 1 }, text: 'Hit {v} twice. A 1 or 2 also blocks 2' } } },   // v1.109.0: ++ keeps its +1 block
+    dual: { A: { name: 'Keen Pair', up: { fx: { keen: 1 }, text: 'Hit {v} twice. A 1: the 2nd hit +1' }, up2: { fx: { add: 1 }, text: 'Hit {v}+1, then {v}. A 1: the 2nd hit +1' } },   // v1.116.0: ++ keeps its +1 (every path step changes something)
+            B: { name: 'Low Guard', up: { types: ['atk', 'def'], fx: { dlowAt: 2, dlowBlk: 1 }, text: 'Hit {v} twice. A 1 or 2 also blocks 1' }, up2: { fx: { dlowBlk: 1 }, text: 'Hit {v} twice. A 1 or 2 also blocks 2' } } },   // v1.116.0: ++ keeps its +1 block
     // v1.61.0 (issue #14): Long Toss throws harder (was: foe Weak 1, which the throw's dodge made useless).
     long: { A: { name: 'Long Toss', up: { fx: { pthrow: 3 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 9, dodge all hits, back in 6 turns' }, up2: { fx: { pthrow: 1 }, text: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 10, dodge all hits, back in 6 turns' } },
             B: { name: 'Square Stance', up: { add: 1, text: 'Deal {v}+1, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' }, up2: { tot: 6, text: 'Deal {v}+1, block 6\u2212{v}. A 1: throw it for 6, dodge all hits, back in 6 turns' } } },
@@ -591,7 +591,7 @@
     cross: { A: { name: 'Spare Bolt', up: { fx: { reload: 3 }, text: 'Deal {v}, through Guard. A 6 gives you a 3 back (a new die, once a turn)' }, up2: { fx: { reload: 1 }, text: 'Deal {v}, through Guard. A 6 gives you a 4 back (a new die, once a turn)' } },
              B: { name: 'Nick Bolt', up: { fx: { bleed: 1, bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed 1: the foe takes its Bleed each time it attacks' }, up2: { fx: { bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed +1 (2 at most): the foe takes its Bleed each time it attacks' } } },
     acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2. Corrode up to 7' } },
-            B: { name: 'Dull Sting', up: { fx: { numb: 5 }, text: 'Deal half of {v}, round down, Corrode +1. A 5: the foe\u2019s next attack deals 1 less a hit' }, up2: { fx: { numb: -2 }, text: 'Deal half of {v}, round down, Corrode +1. A 3 or 5: the foe\u2019s next attack deals 1 less a hit' } } },   // v1.109.0: ++ keeps the 3
+            B: { name: 'Dull Sting', up: { fx: { numb: 5 }, text: 'Deal half of {v}, round down, Corrode +1. A 5: the foe\u2019s next attack deals 1 less a hit' }, up2: { fx: { numb: -2 }, text: 'Deal half of {v}, round down, Corrode +1. A 3 or 5: the foe\u2019s next attack deals 1 less a hit' } } },   // v1.116.0: ++ keeps the 3
     oak: { A: { name: 'Slow Root', up: { fx: { root: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number as mana again next turn' }, up2: { fx: { rootAdd: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number +1 as mana again next turn' } },
            B: { name: 'Ice Sprout', up: { fx: { seed4: 2 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (twice a turn)' }, up2: { fx: { seed4: 1 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (3 times a turn)' } } },
     firestaff: { A: { name: 'Low Embers', up: { fx: { kindle: 2 }, text: 'Add {v} as mana. Fire Coat burns 1 more. A 1 or 2 also burns the foe 1' }, up2: { fx: { kindle: 1 }, text: 'Add {v} as mana. Fire Coat burns 1 more. A 1, 2 or 3 also burns the foe 1' } },
@@ -603,7 +603,7 @@
     tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 3' } },
              B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +2' } } },   // v1.69.0: ++ said +1 (gthorn 1 + 1)
     spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Thorns {v}\u22121 (the 1st a turn). Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Thorns {v}\u22121 (the 1st a turn). Thorns past the cap: half of them (round up) become block and Grudge' } },
-              B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 2 }, text: 'Thorns {v}\u22121 (the 1st a turn). A 1 blocks 2 instead (no Thorns)' }, up2: { fx: { brace: 1, braceBlk: 3 }, text: 'Thorns {v}\u22121 (the 1st a turn). A 1 or 2 blocks 5 instead (no Thorns)' } } },   // v1.109.0: + blocks 2 (was 3); ++ stays 5 (the user's v1.83.1 pick): braceBlk 2 + 3
+              B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 2 }, text: 'Thorns {v}\u22121 (the 1st a turn). A 1 blocks 2 instead (no Thorns)' }, up2: { fx: { brace: 1, braceBlk: 3 }, text: 'Thorns {v}\u22121 (the 1st a turn). A 1 or 2 blocks 5 instead (no Thorns)' } } },   // v1.116.0: + blocks 2 (was 3); ++ stays 5 (the user's v1.83.1 pick): braceBlk 2 + 3
     mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 5 }, text: 'Deal {v} + your Grudge \u00d71.25. Heal 1 for each 5 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.25. Heal 1 for each 4 Grudge it spends' } },
             B: { name: 'Grudge Guard', up: { fx: { gblk: 3 }, text: 'Deal {v} + your Grudge \u00d71.25. Block 1 for each 3 Grudge it spends' }, up2: { fx: { gblk: -1 }, text: 'Deal {v} + your Grudge \u00d71.25. Block 1 for each 2 Grudge it spends' } } },
     bash: { A: { name: 'Spike Shove', up: { fx: { shoveT: 3 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 3 used' }, up2: { fx: { shoveT: -1 }, text: 'Block {v}, then deal your block. Half of it is used up: Thorns 1 for each 2 used' } },
@@ -721,7 +721,7 @@
     // Long Bow shot at 2 dice; Coat of Flames; Big Shield (class tree).
     if (wOn(s) && g.id === s.weapon) {
       if (Array.isArray(need) && need.length === 2) need = [Math.max(1, need[0] - W(s, 'lo')), Math.min(6, need[1] + W(s, 'hi'))];
-      per += W(s, 'per') - (W(s, 'perOff') && s.fight && s.fight.turn % 2 === 0 ? W(s, 'perOff') : 0);   // v1.109.0 perOff: that many uses fewer on even turns (Twin Vials: every other turn)
+      per += W(s, 'per') - (W(s, 'perOff') && s.fight && s.fight.turn % 2 === 0 ? W(s, 'perOff') : 0);   // v1.116.0 perOff: that many uses fewer on even turns (Twin Vials: every other turn)
       if (pth && per > per0 + W(s, 'per')) per = Math.max(per0 + W(s, 'per'), Math.min(3, per));   // v1.56.0 cap: 3 dice a turn
     }
     if (s && g.id === 'flame') per += W(s, 'coatPer');
@@ -3574,7 +3574,7 @@
     var fu = f.fury > 0 && !(f.mute > 0) && cd.types.indexOf('atk') >= 0 ? D.furyDmg(s) : 0;   // v1.26.0: none while Mute
     if (fu) {
       var stk = f.fury;
-      if (wo && id === 'sword' && W(s, 'furyX')) fu += Math.floor(fu * W(s, 'furyX'));   // v1.32.0 Great Blow (v1.109.0: furyX 0.5, half again; 1 was x2)
+      if (wo && id === 'sword' && W(s, 'furyX')) fu += Math.floor(fu * W(s, 'furyX'));   // v1.32.0 Great Blow (v1.116.0: furyX 0.5, half again; 1 was x2)
       f.fury = Math.floor(stk * Math.min(2, T(s, 'furyKeep')) / 4); f.furyOn = fu; ev.push({ k: 'fury', n: fu });   // v1.32.0 Simmer: half stays (v1.85.0: Simmer I a quarter, II half)
       if (T(s, 'furyBlk')) ev.push({ k: 'block', n: addBlock(s, f, stk * T(s, 'furyBlk')), total: f.pBlock });   // v1.32.0 Rage Guard
     }
@@ -3776,7 +3776,7 @@
       // v1.30.1 Spiked Shield: block spikedBlock, Thorns the die + spiked (+ cd.add).
       // v1.56.0 Set Shield: a die of `brace` or less blocks braceBlk instead (no Thorns).
       var brc = id === 'spiked' && wo && W(s, 'brace') && v <= W(s, 'brace');
-      // v1.109.0 (user: try): only the first Spiked Shield die a turn that gives Thorns gives them (its tree's Thorns too);
+      // v1.116.0 (user: try): only the first Spiked Shield die a turn that gives Thorns gives them (its tree's Thorns too);
       // later ones give only their block. The Armsmaster's Spiked form keeps the old rule (D.ARMS_KEEP.spikedEvery).
       var spkLate = id === 'spiked' && !brc && D.SPIKED_ONCE && !(arms(s) && D.ARMS_KEEP.spikedEvery) && f.spkT === f.turn;
       f.spkLate = spkLate;
@@ -3977,7 +3977,7 @@
     // corTo: the most Corrode this tree adds up to (Deep Cuts, Bleeding Arrow, Barbed Bolt: 3).
     if (cr) { var was = f.corrode || 0; f.corrode = Math.max(was, Math.min(corCap(f), W(s, 'corTo') || 99, was + cr)); ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode }); }
     if (W(s, 'fury') && f.furyOk) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + W(s, 'fury')); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
-    if (W(s, 'thorns') && f.thorns != null && !(id === 'spiked' && f.spkLate)) thornsEv(f, W(s, 'thorns'), ev);   // v1.109.0: not on a later Spiked die
+    if (W(s, 'thorns') && f.thorns != null && !(id === 'spiked' && f.spkLate)) thornsEv(f, W(s, 'thorns'), ev);   // v1.116.0: not on a later Spiked die
     if (W(s, 'evade4') && v === 4 && (f.ev4 || 0) < W(s, 'evade4') && !f.evade) { f.ev4 = (f.ev4 || 0) + 1; f.evade = true; ev.push({ k: 'evade' }); }   // evade4 times a fight
     if (W(s, 'keep') && f.thorns != null) { f.hold = true; ev.push({ k: 'hold' }); }
     // ghalf: quarters of your Grudge (2: half, 1: a quarter), round down.
@@ -4190,7 +4190,7 @@
   }
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
-  D.BOW_PLUS = { short: -1, longbow: 0, cross: 0, acid: -1 };   // v1.109.0 acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
+  D.BOW_PLUS = { short: -1, longbow: 0, cross: 0, acid: -1 };   // v1.116.0 acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
   // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
   D.LB_MORE = [1, 2];
   // v1.56.0: what each more die adds to a Long Bow shot, in words ('1', 'half of it', 'half of it +1').
@@ -4227,7 +4227,7 @@
       if (wo && W(s, 'numb') && v >= W(s, 'numb') && v % 2 === 1 && f.hp > 0) { f.numb = D.NUMB; ev.push({ k: 'numb', n: D.NUMB }); }
       // The hit lands first, then the new stacks.
       var add = drip ? W(s, 'drip') : 1, was = f.corrode || 0;   // v1.56.0: the + (odd 2, even 1) is gone: the paths   // v1.56.0: the + (odd 2, even 1) is gone: the paths
-      f.corrode = Math.min(corCap(f), was + add + (W(s, 'corFirst') && (f.uses[c] || 0) > 1 ? 0 : W(s, 'cor')));   // v1.32.0 Dissolve (Acid Bow tree); v1.109.0 corFirst: the 1st shot a turn only
+      f.corrode = Math.min(corCap(f), was + add + (W(s, 'corFirst') && (f.uses[c] || 0) > 1 ? 0 : W(s, 'cor')));   // v1.32.0 Dissolve (Acid Bow tree); v1.116.0 corFirst: the 1st shot a turn only
       ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode });
     } else if (id === 'longbow') {
       // v1.24.0: one shot from any number of dice the same turn. The first die deals itself
@@ -4753,7 +4753,7 @@
       var wbk = Math.min(f.hp, Math.floor(f.pBlock / W(s, 'wallBack')));
       if (wbk > 0) { f.pBlock -= wbk * W(s, 'wallBack'); f.hp -= wbk; ev.push({ k: 'zap', n: wbk, name: 'Wall Back' }); if (f.hp <= 0) { winFight(s, ev); return ev; } }
     }
-    // v1.109.0 Corrode fades (every class, every source): D.CORRODE_FADE a turn; the Trap's timed share (f.tcor) goes first.
+    // v1.116.0 Corrode fades (every class, every source): D.CORRODE_FADE a turn; the Trap's timed share (f.tcor) goes first.
     if (f.corrode > 0 && D.CORRODE_FADE) { var cfd = Math.min(f.corrode, D.CORRODE_FADE); f.corrode -= cfd; if (f.tcor) f.tcor.n = Math.max(0, f.tcor.n - cfd); ev.push({ k: 'corrodefade', total: f.corrode }); }
     // v1.28.0 Guardian, after the foe's move: Hold Fast keeps the block left, Taunt and Unbreakable are used, Thorns drop.
     if (f.thorns != null) {

@@ -1126,9 +1126,8 @@ the last fight). The win moment keeps the fight's cards, and their quest line wa
 `qBump` (dice-ui.js) sets each open quest line (`data-q`, `data-n`) to the count after the win, with a small 'Quest +N' tag
 (the last one: 'Quest done'); the card's label follows. Pause and the next fight read the same state. Bot sim (200 codes,
 2 jobs, L3 full tree): Short Bow 100, Long Bow 93 (was 86). How to play says 18.
-**v1.108.0 Weapon balance pass** (KR: 70-90% full-tree L3 per weapon; design `offline-apps-design/pip-weapons-v1071/`,
-build notes `BUILD.md` there). Numbers only, two small rule widenings (Great Blow `furyX` is now "half again" per 0.5,
-**v1.109.0 Weapon balance pass** (KR: 70-90% full-tree L3 per weapon; design `offline-apps-design/pip-weapons-v1071/`,
+
+**v1.116.0 Weapon balance pass** (KR: 70-90% full-tree L3 per weapon; design `offline-apps-design/pip-weapons-v1071/`,
 build notes `BUILD.md` and `RULES.md` there). Two rules: **Corrode fades** `D.CORRODE_FADE` (1) at the end of each turn,
 after the foe's move, every class and source (the Trap's timed share `f.tcor` drops first; event `corrodefade`); **Spiked
 Shield Thorns once a turn** (`D.SPIKED_ONCE`): only the first Spiked Shield die a turn that gives Thorns gives them (its

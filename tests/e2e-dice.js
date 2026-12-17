@@ -1436,7 +1436,7 @@ async function worker() {
     check(after.v === 4 && after.lift && after.on === '4', W + ' px Prism Quiver: tap 4, the die is a 4 and still lifted ' + JSON.stringify(after));
     await vshot('v125-prism-picked');
     await tapc('#gear .eq[data-c="0"]');
-    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 37, W + ' px Prism Quiver: the 4 goes on the Short Bow (v1.109.0: deal 4 -1)');
+    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 37, W + ' px Prism Quiver: the 4 goes on the Short Bow (v1.116.0: deal 4 -1)');
     if (W === 390) {
       // Drag: lift the aimed 5, make it a 4, drag it onto the bow.
       await p.click('#tray .die[data-d="3"]'); await p.click('.prism-pick .pv-b[data-pv="4"]');
@@ -1590,7 +1590,7 @@ async function worker() {
     check(/2 casts a turn/.test(await p.textContent(`#gear .eq[data-c="${sj}"] .tagline`)), W + ' px Jolt: 2 casts a turn, then grey');
     await tapc(`#gear .eq[data-c="${sa}"]`); await tapc(`#gear .eq[data-c="${sa}"]`);
     st = await MS();
-    check(st.fight.hp === 60 - 20 && st.fight.shock === 4 && st.hp === 37 && (await p.textContent(`#gear .eq[data-c="${sa}"] .uses`)) === '2 of 4 this turn', W + ' px Shock combo (v1.109.0 Jolt 3): 3 + 3 + 6 + 8 = 20, Blood Price 3 (3 a turn at most): ' + st.fight.hp + ' ' + st.hp);
+    check(st.fight.hp === 60 - 20 && st.fight.shock === 4 && st.hp === 37 && (await p.textContent(`#gear .eq[data-c="${sa}"] .uses`)) === '2 of 4 this turn', W + ' px Shock combo (v1.116.0 Jolt 3): 3 + 3 + 6 + 8 = 20, Blood Price 3 (3 a turn at most): ' + st.fight.hp + ' ' + st.hp);
     check(await sw() <= W, W + ' px Storm fight fits');
     await mshot('v130-shock');
     // Fire (Fire Well): Fireball only at full mana; Fire Coat burns now.
@@ -1601,14 +1601,14 @@ async function worker() {
     await mset(`s.fight.mana = 15;`);
     await tapc(`#gear .eq[data-c="${fb}"]`);
     st = await MS();
-    check(st.fight.hp === 28 && st.fight.burn === 5 && st.fight.mana === 0, W + ' px Fireball: all 15 mana, deal 12 (v1.109.0), burn 5');
+    check(st.fight.hp === 28 && st.fight.burn === 5 && st.fight.mana === 0, W + ' px Fireball: all 15 mana, deal 12 (v1.116.0), burn 5');
     const bc = await p.evaluate(() => { const c = document.querySelector('#foe-fx .burn'); return c && c.textContent; });
     check(bc === 'Burn 5', W + ' px a small Burn chip: ' + bc);
     await mshot('v130-fireball');
     await mset(`s.fight.mana = 3;`);
     await tapc(`#gear .eq[data-c="${fs2}"]`);
     st = await MS();
-    check(st.fight.hp === 23 && st.fight.burn === 4 && st.fight.aura === 2 && /It burns now/.test(await p.textContent('#msg')), W + ' px Fire Coat: burns now (5), burn 4, Aura 2 (v1.109.0)');
+    check(st.fight.hp === 23 && st.fight.burn === 4 && st.fight.aura === 2 && /It burns now/.test(await p.textContent('#msg')), W + ' px Fire Coat: burns now (5), burn 4, Aura 2 (v1.116.0)');
     await tapc('#end'); await p.waitForTimeout(350);
     st = await MS();
     check(st.fight.burn === 5 && /attacked, burn \+2/.test(await p.textContent('#msg')), W + ' px the foe attacked: Fire Well Fire Coat burn +2 (4 ticks, 3 left, +2 = 5): ' + await p.textContent('#msg'));
@@ -1818,7 +1818,7 @@ async function worker() {
     check((await p.textContent('#me-fx .grudge')) === 'Grudge 0/10', W + ' px the Grudge chip shows 0/10');
     await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false; s.fight.thorns = 1;`);
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Thorns +3', W + ' px Spiked Shield preview (v1.109.0: no block, Thorns the die): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Thorns +3', W + ' px Spiked Shield preview (v1.116.0: no block, Thorns the die): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
     await tapc('#gear .eq[data-c="0"]');
     const ta = await p.$eval('#gear .eq[aria-label^="Taunt"]', (e) => e.dataset.c);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${ta}"]`);
@@ -3130,10 +3130,10 @@ async function worker() {
   // a reload on the pick, the reward after it, the path's name on the banner and the weapon card ----
   const SH144 = process.env.SHOTS156 || '';
   if (SH144) fs.mkdirSync(SH144, { recursive: true });
-  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it \u22121.', 'A 6 deals 2 more.'] },   // v1.109.0 (was: deal it too, 4 more)
+  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it \u22121.', 'A 6 deals 2 more.'] },   // v1.116.0 (was: deal it too, 4 more)
     { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield', pp: ['Block left after the foe\u2019s move hits it: 1 for each 3.', 'A foe move that gives you Grudge also gives Thorns +2.'] }];
   // v1.72.0: each path card also shows its ++ (a small line under the +): a few more weapons, beasts and hands.
-  const PP = [{ id: 'short', pp: ['A 6 spills', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.109.0
+  const PP = [{ id: 'short', pp: ['A 6 spills', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.116.0
     { id: 'bear', pp: ['block 2 for each die', 'Corrode 4'] }, { id: 'hands', pp: ['never roll a 1 or 2', 'Twice a turn'] }, { id: 'acid', pp: ['Corrode up to 7', 'A 3 or 5'] }];
   // The ++ line of each path card: its label, its text, and whether any of the card's text is cut.
   const ppOf = (p) => p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector('.pp'), r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(':scope > span > span')];

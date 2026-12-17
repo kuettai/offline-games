@@ -25,7 +25,7 @@ const upperOf = (m) => m.rows[2].concat(m.rows[3], m.rows[4]);
 // v1.64.0: the 6-row maps, event rooms and the +1 max health a win move every pin below on purpose (pre-alpha).
 // v1.91.1 Swift (issue #16: half dice on turn 1, no opening move) moved R3-48213 (was 16 turns) and R5-12345 (was 45 turns).
 // v1.92.0 foe Weak 30% a hit moved R-48213 (was [false, 3, 2200, 37]), R3-48213 (15 turns), RZ-48213 (38 turns).
-// v1.109.0 weapon pass (Sword tree and paths) moved R-12345 (was ['R-12345', true, 3, 1980, 59]).
+// v1.116.0 weapon pass (Sword tree and paths) moved R-12345 (was ['R-12345', true, 3, 1980, 59]).
 const PINNED = [['R-12345', false, 3, 1650, 58], ['R-48213', true, 3, 2590, 41], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 17], ['R5-12345', false, 1, 1640, 39], ['RZ-48213', true, 3, 0, 41]];   // v1.93.0 new bosses and traits (R5 was 47 turns)   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
@@ -1056,7 +1056,7 @@ test('v1.21.0 weapons: Dual Swords, Long Sword (+ throw), Fire Sword (+ any die)
   s = fightAt('RD-48213', [2]); s.gear[0].up = true;
   const pb = s.fight.pBlock;
   D.place(s, 0, 0);
-  assert.equal(s.fight.pBlock - pb, 1, 'v1.56.0: an old + plays Low Guard (v1.109.0: a 1 or 2 blocks 1)');
+  assert.equal(s.fight.pBlock - pb, 1, 'v1.56.0: an old + plays Low Guard (v1.116.0: a 1 or 2 blocks 1)');
   s = fightAt('RD-48213', [4]); s.gear[0].up = true;
   D.place(s, 0, 0); assert.equal(s.fight.pBlock, pb, 'a 4: no block');
   // Long Sword (v1.25.0): 1-5, deal the die, block 5 - die; a 1 throws it: 6 damage, dodge all (v1.26.0: back 3 turns later).
@@ -1275,8 +1275,8 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [1, 2, 3]);
   assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 2, Nock +1');   // v1.109.0: the Short Bow shot -1
-  assert.equal(D.place(s, 1, 0).ev[1].n, 2, 'Short Bow 2, Nock +1 (v1.109.0: the shot -1)');
+  assert.equal(D.preview(s, 1, 0), 'Deal 2, Nock +1');   // v1.116.0: the Short Bow shot -1
+  assert.equal(D.place(s, 1, 0).ev[1].n, 2, 'Short Bow 2, Nock +1 (v1.116.0: the shot -1)');
   assert.equal(D.place(s, 2, 0).ev[0].n, 2, 'the second shot has no Nock: 3 -1');
   s = archerAt('RAS-48213', [3, 4]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);   // v1.33.0: an odd die (an even one is this turn only)
   assert.ok(s.fight.nock, 'kept for next turn');
@@ -1289,7 +1289,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   let s = archerAt('RAS-48213', [4, 3, 2, 5, 1]);
   assert.ok(D.why(s, 3, 0));
   D.place(s, 0, 0); D.place(s, 1, 0);
-  assert.equal(s.fight.hp, 99 - 5, 'Short Bow: 4 + 3, each -1 (v1.109.0)');
+  assert.equal(s.fight.hp, 99 - 5, 'Short Bow: 4 + 3, each -1 (v1.116.0)');
   assert.match(D.why(s, 2, 0), /used twice/);
   s.gear[0].up = true; s.gear[0].path = 'B'; assert.match(D.why(s, 2, 0), /used twice/, 'v1.56.0: no flat + (was a third shot)');
   // Long Bow (v1.24.0): any number of dice make one shot. The first deals itself, each more die +1 (+: +2).
@@ -1335,7 +1335,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   // Acid Bow: odd, deal ceil(die/2), then Corrode +1 (5 at most); every later hit +Corrode.
   s = archerAt('RAA-48213', [5, 4, 3]);
   assert.ok(D.why(s, 1, 0));
-  assert.equal(D.preview(s, 0, 0), 'Deal 2, Corrode +1');   // v1.109.0: half, round down
+  assert.equal(D.preview(s, 0, 0), 'Deal 2, Corrode +1');   // v1.116.0: half, round down
   D.place(s, 0, 0);
   assert.deepEqual([s.fight.hp, s.fight.corrode], [97, 1], 'the hit lands before its stack');
   D.place(s, 2, gi(s, 'step'));
@@ -1347,7 +1347,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   // v1.56.0 Acid Bow+ plays Etch Drip: any die; odd: half, Corrode +1; even: no hit, Corrode +2.
   for (const [v, add] of [[1, 1], [2, 2], [5, 1], [6, 2]]) {
     const t = archerAt('RAA-48213', [v]); t.gear[0].up = true; D.place(t, 0, 0);
-    assert.deepEqual([99 - t.fight.hp, t.fight.corrode], [v % 2 ? Math.floor(v / 2) : 0, add], 'Acid+ ' + v + ' (v1.109.0: round down)');
+    assert.deepEqual([99 - t.fight.hp, t.fight.corrode], [v % 2 ? Math.floor(v / 2) : 0, add], 'Acid+ ' + v + ' (v1.116.0: round down)');
   }
   // Burn is not a hit: no Corrode on it.
   s = archerAt('RAA-48213', []); s.fight.corrode = 3; s.fight.burn = 2; s.hp = 50; D.endTurn(s);
@@ -1479,9 +1479,9 @@ test('v1.23.1 Slow Crank: a curse on every Crossbow run; 1 fewer die on turn 1 o
 
 test('v1.23.1 Short Bow (+1, cut again in v1.25.0), Split Arrow rests 1 turn', () => {
   // v1.25.0: the +1 is gone again (too strong with the boss upgrades).
-  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}\u22121, twice a turn', 'v1.109.0: the Short Bow shot -1');
+  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}\u22121, twice a turn', 'v1.116.0: the Short Bow shot -1');
   assert.ok(!D.CARDS.short.up, 'v1.56.0: paths in place of the flat + (was three times a turn)');
-  assert.equal(D.BOW_PLUS.short, -1, 'v1.109.0 weapon pass');
+  assert.equal(D.BOW_PLUS.short, -1, 'v1.116.0 weapon pass');
   assert.equal(D.card({ id: 'split' }).rest, 1, 'Split Arrow says: rests 1 turn');
   assert.equal(D.card({ id: 'dodge' }).name, 'Duck', 'Dodge is shown as Duck (id kept)');
 });
@@ -1932,7 +1932,7 @@ test('v1.26.0 pinned: rules 3 codes make the same maps, foes, dice and offers as
 // ---- v1.30.0: the Mage rework (d4 dice, wells, Shock, Chill, Fireball at full mana, Fire Coat, Cold Crack, Recast half) ----
 test('v1.30.0 Mage start: 18 health, 5 dice of 1-4, the well locked first with its kit; Storm Well has Blood Price', () => {
   const k = D.cls('mage');
-  assert.equal(k.hp, 20, 'v1.109.0: 20 (was 18)'); assert.equal(k.open, 2); assert.equal(k.dice, 5); assert.equal(k.sides, 4);
+  assert.equal(k.hp, 20, 'v1.116.0: 20 (was 18)'); assert.equal(k.open, 2); assert.equal(k.dice, 5); assert.equal(k.sides, 4);
   const kits = { O: ['oak', 'arc', 'lance', 'ward'], F: ['firestaff', 'fireball', 'flame', 'ward'], R: ['rune', 'chill', 'lance', 'ward'], S: ['storm', 'spark', 'arc', 'ward'] };
   for (const ch in kits) {
     const o = D.newRun('RM' + ch + '-48213');
@@ -2034,7 +2034,7 @@ test('v1.30.0 Shock: Jolt +1 Shock deal 2 (2 a turn); Arc +1 Shock then 2 hits o
   const s = mageAt('RMO-48213', [1], 'rat', 0); const ar = addCard(s, 'arc');
   s.fight.mana = 15;
   const j = ci(s, 'spark');
-  assert.equal(D.castPreview(s, j), 'Deal 3, Shock 1');   // v1.109.0: Jolt 3 (was 2)
+  assert.equal(D.castPreview(s, j), 'Deal 3, Shock 1');   // v1.116.0: Jolt 3 (was 2)
   castBy(s, 'spark'); assert.deepEqual([s.fight.hp, s.fight.shock, s.fight.mana], [96, 1, 12]);
   castBy(s, 'spark'); assert.equal(s.fight.shock, 2);
   assert.equal(D.cantCast(s, j), 'Jolt: 2 casts a turn at most.');
@@ -2050,7 +2050,7 @@ test('v1.30.0 Shock: Jolt +1 Shock deal 2 (2 a turn); Arc +1 Shock then 2 hits o
   // Arc+: each hit Shock +1. Jolt+: deal 3.
   const u = mageAt('RMO-48213', [1], 'rat', 0); const uc = addCard(u, 'arc', true); u.fight.mana = 15;
   D.cast(u, uc); assert.equal(u.fight.hp, 99 - 4);
-  u.gear[ci(u, 'spark')].up = true; castBy(u, 'spark'); assert.equal(u.fight.hp, 99 - 8, 'v1.109.0: Jolt+ 4');
+  u.gear[ci(u, 'spark')].up = true; castBy(u, 'spark'); assert.equal(u.fight.hp, 99 - 8, 'v1.116.0: Jolt+ 4');
   // Weak: 1 less on each Arc hit.
   const w = mageAt('RMO-48213', [1], 'rat', 0); const wc = addCard(w, 'arc'); w.fight.mana = 15; w.fight.weak = 1;
   D.cast(w, wc); D.cast(w, wc); assert.equal(w.fight.hp, 99 - 0 - 2);
@@ -2077,11 +2077,11 @@ test('v1.30.0 Fireball: only at full mana (Fire Well + 13, ++ 11), spends it all
   assert.equal(D.cantCast(s, fb), 'Fireball needs full mana (15). You have 14.');
   assert.equal(D.costBox(s, fb), 'full mana');
   s.fight.mana = 15;
-  assert.equal(D.castPreview(s, fb), 'Deal 12, burn +5');   // v1.109.0: 12 (was 10)
+  assert.equal(D.castPreview(s, fb), 'Deal 12, burn +5');   // v1.116.0: 12 (was 10)
   D.cast(s, fb);
   assert.deepEqual([s.fight.hp, s.fight.burn, s.fight.mana], [87, 5, 0]);
   s.fight.mana = 15; assert.match(D.cantCast(s, fb), /cast this turn already/);
-  // Fireball+: 17 (v1.109.0; was 14). The burn cap holds (5; Torch on top).
+  // Fireball+: 17 (v1.116.0; was 14). The burn cap holds (5; Torch on top).
   const u = mageAt('RMF-48213'); const uf = gi(u, 'fireball'); u.gear[uf].up = true; u.fight.mana = 15; u.fight.burn = 3;
   D.cast(u, uf); assert.deepEqual([u.fight.hp, u.fight.burn], [82, 5]);
   // v1.56.0: the Fire Well + / ++ Fireball at 13 / 11 are gone with the flat + (its paths: Low Embers, Scald Skin).
@@ -2099,7 +2099,7 @@ test('v1.30.0 Fireball: only at full mana (Fire Well + 13, ++ 11), spends it all
 test('v1.30.0 Fire Coat: +1 Aura; the foe burns now (then -1); burn +1 a cast if the foe attacks (Fire Well +2); 2 a turn', () => {
   const s = mageAt('RMO-48213', [1], 'rat', 0); const fl = addCard(s, 'flame'); s.hp = 50;
   s.fight.mana = 15; s.fight.burn = 3;
-  D.cast(s, fl);   // v1.109.0: Fire Coat +2 Aura (was 1)
+  D.cast(s, fl);   // v1.116.0: Fire Coat +2 Aura (was 1)
   assert.deepEqual([s.fight.aura, s.fight.hp, s.fight.burn], [2, 96, 2]);
   D.cast(s, fl); assert.deepEqual([s.fight.aura, s.fight.hp, s.fight.burn], [4, 94, 1]);
   assert.match(D.cantCast(s, fl), /2 casts a turn/);
@@ -2111,7 +2111,7 @@ test('v1.30.0 Fire Coat: +1 Aura; the foe burns now (then -1); burn +1 a cast if
   D.cast(g, gf); D.endTurn(g); assert.equal(g.fight.burn, 0);
   // Fire Well: +2 a cast. Fire Coat+: +2 Aura.
   const f = mageAt('RMF-48213', [1], 'rat', 0); f.fight.mana = 3; castBy(f, 'flame'); D.endTurn(f); assert.equal(f.fight.burn, 2);
-  const u = mageAt('RMF-48213'); u.gear[gi(u, 'flame')].up = true; u.fight.mana = 3; castBy(u, 'flame'); assert.equal(u.fight.aura, 4, 'v1.109.0: Fire Coat+ +4');
+  const u = mageAt('RMF-48213'); u.gear[gi(u, 'flame')].up = true; u.fight.mana = 3; castBy(u, 'flame'); assert.equal(u.fight.aura, 4, 'v1.116.0: Fire Coat+ +4');
 });
 
 test('v1.30.0 Chill: Cold Hand +1 (3 at most, Rune Well 4); each attack uses 1: a hit fewer or 2 less; Frost Lance; Cold Crack', () => {
@@ -2128,7 +2128,7 @@ test('v1.30.0 Chill: Cold Hand +1 (3 at most, Rune Well 4); each attack uses 1: 
   const r = mageAt('RMR-48213'); r.fight.mana = 15; for (let i = 0; i < 5; i++) castBy(r, 'chill');
   assert.equal(r.fight.chill, 4);
   r.gear[gi(r, 'chill')].up = true; assert.equal(D.spellCost(r, gi(r, 'chill')), 2);
-  // Frost Lance: deal 5, Chill +1; +: 8 (v1.109.0; was 4 / 6).
+  // Frost Lance: deal 5, Chill +1; +: 8 (v1.116.0; was 4 / 6).
   const l = mageAt('RMR-48213'); l.fight.mana = 15; castBy(l, 'lance'); assert.deepEqual([l.fight.hp, l.fight.chill], [94, 1]);
   l.gear[gi(l, 'lance')].up = true; castBy(l, 'lance'); assert.deepEqual([l.fight.hp, l.fight.chill], [86, 2]);
   // Cold Crack: 4 a Chill, then no Chill; once a turn; needs Chill; +: 5 a Chill; Rune Well++ leaves 1.
@@ -2147,7 +2147,7 @@ test('v1.30.0 Recast: half your last spell\u2019s mana (round down; +: 1 less), 
   assert.match(D.cantCast(s, ec), /no spell cast yet/);
   assert.equal(D.costBox(s, ec), 'half');
   castBy(s, 'lance'); assert.equal(D.spellCost(s, ec), 3, '6 / 2');
-  D.cast(s, ec); assert.deepEqual([s.fight.hp, s.fight.chill, s.fight.mana], [89, 2, 6]);   // v1.109.0: Frost Lance 5
+  D.cast(s, ec); assert.deepEqual([s.fight.hp, s.fight.chill, s.fight.mana], [89, 2, 6]);   // v1.116.0: Frost Lance 5
   assert.match(D.cantCast(s, ec), /cast this turn already/);
   // Jolt twice, then Recast Jolt: refused. Jolt once, then Recast: Shock 2, and no 2nd Jolt.
   const j = mageAt('RMO-48213', [1], 'rat', 0); const je = addCard(j, 'echo'); j.fight.mana = 15; j.hp = 50;
@@ -2162,7 +2162,7 @@ test('v1.30.0 Recast: half your last spell\u2019s mana (round down; +: 1 less), 
   assert.equal(D.spellCost(f, fe), 6, '15 / 2 - 1');
   assert.match(D.cantCast(f, fe), /Fireball is cast this turn already/);
   D.endTurn(f); f.fight.mana = 7; f.fight.block = 0;
-  const hp = f.fight.hp; D.cast(f, fe); assert.equal(f.fight.hp, hp - 12, 'Fireball again (v1.109.0: 12)'); assert.equal(f.fight.mana, 1);
+  const hp = f.fight.hp; D.cast(f, fe); assert.equal(f.fight.hp, hp - 12, 'Fireball again (v1.116.0: 12)'); assert.equal(f.fight.mana, 1);
 });
 
 test('v1.30.0 other spells: Ward 4 (+6) Aura cap 12, Siphon 3 heal 2 (+ heal 3), Sap Weak 2 (Rune Well+ +1), Mirror, Overload, Spell Ink', () => {
@@ -2260,7 +2260,7 @@ test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell 
   const m = D.mapOf(p), n = D.choices(p).find((x) => m.types[x] === 'fight' || m.types[x] === 'elite');
   if (n != null) { D.enter(p, n); assert.equal(p.fight.mana, 5); }
   // Offer text for a spell and its +.
-  assert.deepEqual(D.offerText({ t: 'gear', id: 'lance' }).text, '6 mana: Deal 5, Chill +1.');   // v1.109.0: Frost Lance 5
+  assert.deepEqual(D.offerText({ t: 'gear', id: 'lance' }).text, '6 mana: Deal 5, Chill +1.');   // v1.116.0: Frost Lance 5
   assert.equal(D.offerText({ t: 'up', id: 'mirror' }).text, 'Costs 3 mana now, not 4.');
   // A save with mana and Aura restores.
   const sv = mageAt('RMO-48213'); sv.fight.mana = 7; sv.fight.aura = 3;
@@ -2272,7 +2272,7 @@ test('v1.30.0 balance: bot over 60 codes per well (L0), in reach of the Sword', 
   for (const w of D.STAFFS) {
     const r = sim(60, 0, 0, 'M' + w.ch);
     console.log('Mage ' + w.name + ' L0: ' + r.winPct + '%');
-    assert.ok(r.winPct >= 3 && r.winPct <= 60, w.name + ': ' + r.winPct);   // v1.109.0: 60 (the Mage buff: Oak Well 53.3 on these 60 codes); v1.56.0: 50 (Oak Well paths: 48.3 on these 60 codes, 40.8 on 500)
+    assert.ok(r.winPct >= 3 && r.winPct <= 60, w.name + ': ' + r.winPct);   // v1.116.0: 60 (the Mage buff: Oak Well 53.3 on these 60 codes); v1.56.0: 50 (Oak Well paths: 48.3 on these 60 codes, 40.8 on 500)
   }
 });
 
@@ -2571,13 +2571,13 @@ test('v1.28.0 Grudge (v1.30.1: +1 a hit, +2 past your block), at most 10, 0 each
 
 test('v1.28.0 Thorns: each foe hit (blocked too) costs it your Thorns, at most 5 (v1.30.1), drop by 1 a turn; a kill stops the move', () => {
   const s = guardAt('RGS-48213', [3, 1, 1, 1], 'bat', 0);   // Bite 2 x 2
-  const r = D.place(s, 0, 0);                               // Spiked Shield (v1.109.0): no block, Thorns 3 -1
+  const r = D.place(s, 0, 0);                               // Spiked Shield (v1.116.0): no block, Thorns 3 -1
   assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [2]);
   const hp = s.fight.hp, ev = D.endTurn(s);
   assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each');
   assert.equal(ev.find((e) => e.k === 'thorned').n, 4);
   assert.equal(s.fight.thorns, 1, 'Thorns drop by 1 at the end of the turn');
-  s.fight.thorns = 4; s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }]; D.place(s, 0, 0);   // v1.109.0: a new turn (the 1st Spiked die), 2 -1
+  s.fight.thorns = 4; s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }]; D.place(s, 0, 0);   // v1.116.0: a new turn (the 1st Spiked die), 2 -1
   assert.equal(s.fight.thorns, 5, 'at most 5');
   // A guard move: no hit, no Thorns damage; they still drop.
   const g = guardAt('RGS-48213', [3, 3, 3, 3], 'slime', 1);
@@ -2608,11 +2608,11 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [3], 'Tower++: the die -3');
   s = guardAt('RGS-48213', [4, 3]);
   assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
-  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[0], 2], 'Spiked+ (Thorn Store): v1.109.0 no block, Thorns 3 -1');
+  s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[0], 2], 'Spiked+ (Thorn Store): v1.116.0 no block, Thorns 3 -1');
   s.gear[0].up = 2; s.fight.uses = {}; assert.match(D.why(s, 0, 0), /takes a 1\u20133/, 'Spiked++: still 1-3');
-  // Grudge Mace: the die + all your Grudge (v1.37.0: x1.5; v1.109.0: x1.25, round down), Grudge to 0.
+  // Grudge Mace: the die + all your Grudge (v1.37.0: x1.5; v1.116.0: x1.25, round down), Grudge to 0.
   s = guardAt('RGM-48213', [4, 1, 6]); s.fight.grudge = 6;
-  assert.equal(D.preview(s, 0, 0), 'Deal 11 (Grudge 6)');   // v1.109.0: 4 + 6 x1.25 (was 13)
+  assert.equal(D.preview(s, 0, 0), 'Deal 11 (Grudge 6)');   // v1.116.0: 4 + 6 x1.25 (was 13)
   r = D.place(s, 0, 0);
   assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [11, 0]);
   s.fight.uses = {};
@@ -2624,7 +2624,7 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   r = D.place(s, 1, 0);
   assert.deepEqual([99 - s.fight.hp, s.fight.pBlock], [6, 3], 'block 3 + 3, deal 6, keep 3');
   s = guardAt('RGB-48213', [1]); s.gear[0].up = 2; D.place(s, 0, 0);
-  assert.deepEqual([99 - s.fight.hp, s.fight.pBlock, s.fight.thorns], [1, 0, 0], 'Shove++ (Spike Shove): block 1, deal 1, 1 used: no Thorns (v1.109.0: 1 a 2 used)');
+  assert.deepEqual([99 - s.fight.hp, s.fight.pBlock, s.fight.thorns], [1, 0, 0], 'Shove++ (Spike Shove): block 1, deal 1, 1 used: no Thorns (v1.116.0: 1 a 2 used)');
   // Locked and upgraded by bosses like every weapon.
   const b = guardAt('RGM-48213', [6]); b.fight.foe = 'toad'; b.at = bossOf(b); b.xp = D.XP_AT[b.xpN] - D.XP.boss; b.fight.hp = 1;
   D.place(b, 0, 0);
@@ -3204,9 +3204,9 @@ test('v1.30.1 Guardian: Grudge +1 a hit you take, +2 past your block; Thorns max
   // Spiked Shield: block 1, Thorns the die +1; + the die +2; ++ takes 1-4.
   const blk = (r) => r.ev.filter((e) => e.k === 'block').map((e) => e.n);
   let g = guardAt('RGS-48213', [3, 2, 4, 1]);
-  let r = D.place(g, 0, 0);   // v1.109.0: no block, Thorns the die -1
+  let r = D.place(g, 0, 0);   // v1.116.0: no block, Thorns the die -1
   assert.deepEqual([blk(r), g.fight.thorns], [[0], 2]);
-  g.gear[0].up = true; g.fight.uses = {}; g.fight.thorns = 0; g.fight.turn++; r = D.place(g, 1, 0);   // v1.109.0: a new turn (Thorns from the 1st Spiked die a turn)
+  g.gear[0].up = true; g.fight.uses = {}; g.fight.thorns = 0; g.fight.turn++; r = D.place(g, 1, 0);   // v1.116.0: a new turn (Thorns from the 1st Spiked die a turn)
   assert.deepEqual([blk(r), g.fight.thorns], [[0], 1], 'v1.56.0 Spiked+ (Thorn Store): Thorns 2 -1');
   g.gear[0].up = 2; g.fight.uses = {}; assert.ok(D.why(g, 2, 0), 'Spiked++ still takes 1-3');
   g.fight.thorns = 5; D.place(g, 3, 0); assert.equal(g.fight.thorns, 5, 'Thorns at most 5');
@@ -3214,7 +3214,7 @@ test('v1.30.1 Guardian: Grudge +1 a hit you take, +2 past your block; Thorns max
   let t = guardAt('RGT-48213', [5, 4]); r = D.place(t, 0, 0);
   assert.deepEqual([blk(r), t.fight.thorns], [[2], 1]);
   t.gear[0].up = 2; t.fight.uses = {}; r = D.place(t, 1, 0); assert.deepEqual(blk(r), [1], 'v1.56.0 Tower++: the die -3 (1 at least)');
-  assert.equal(D.card({ id: 'spiked' }).text, 'Thorns {v}\u22121 (the 1st a turn)', 'v1.109.0: no block, Thorns the die -1, the 1st Spiked die a turn');
+  assert.equal(D.card({ id: 'spiked' }).text, 'Thorns {v}\u22121 (the 1st a turn)', 'v1.116.0: no block, Thorns the die -1, the 1st Spiked die a turn');
 });
 
 test('v1.30.1 balance: Guardian runs no longer stall (turns within 3x the Sword\u2019s)', () => {
@@ -3540,9 +3540,9 @@ test('v1.33.0 weapon-: every run starts at -, a boss lifts it one step (- -> bas
   assert.deepEqual(c('mace').need, [3, 6]);
   // Sword- deals the die -1; Acid Bow- rounds down; Oak Well- gives no +1; Spiked- Thorns the die.
   let s = v133('RSN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4);
-  s = v133('RAAN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 1, 'v1.109.0: half round down, -1'); assert.equal(s.fight.corrode, 1);
+  s = v133('RAAN-48213', [5]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 1, 'v1.116.0: half round down, -1'); assert.equal(s.fight.corrode, 1);
   s = v133('RMO-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.mana, 3);
-  s = v133('RGS-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.thorns, 1, 'v1.109.0: Spiked- Thorns the die -2');
+  s = v133('RGS-48213', [3]); D.place(s, 0, 0); assert.equal(s.fight.thorns, 1, 'v1.116.0: Spiked- Thorns the die -2');
   // Rune Well-: Chill up to 3; Storm Well-: Arc costs full, Jolt 1 less.
   s = D.newRun('RMR-48213'); assert.equal(D.chillMax(s), 3); delete s.gear[0].dn; assert.equal(D.chillMax(s), 4);
   s = v133('RMS-48213', [1]);
@@ -3732,7 +3732,7 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   t = one('RASN-48213', 'trap', 1); assert.equal(t.fight.fweak, 2); assert.equal(t.fight.corrode, 0);
   const tc = gi(t, 'trap'); assert.equal(D.coolLeft(t.fight, tc), D.COOL.trap);
   t = one('RASN-48213', 'trap', 2); assert.equal(t.fight.fweak, 1); assert.equal(t.fight.corrode, 1); assert.equal(D.coolLeft(t.fight, gi(t, 'trap')), D.COOL.trap + 1);
-  t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'v1.109.0: Corrode fades 1 a turn, the Trap\u2019s share first'); assert.ok(!t.fight.tcor || t.fight.tcor.n === 0); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone');
+  t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'v1.116.0: Corrode fades 1 a turn, the Trap\u2019s share first'); assert.ok(!t.fight.tcor || t.fight.tcor.n === 0); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone');
   // Nock: odd +1 this turn or next; even +2 this turn only.
   t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn + 1 });
   t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn + 1, drop: 1 });
@@ -3741,7 +3741,7 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   t = v133('RASN-48213', [3]); t.gear.push({ id: 'mark', up: false }); assert.ok(D.why(t, 0, gi(t, 'mark')), 'Mark takes 4+');
   t = one('RASN-48213', 'mark', 4); assert.ok(t.fight.markX);
   t.fight.dice.push({ v: 3, on: -1 }, { v: 3, on: -1 }); D.place(t, 1, 0); D.place(t, 2, 0);
-  assert.equal(t.fight.hp, 99 - 4 - 2, 'Short Bow 3 (-1, v1.109.0) doubled, then 3 -1'); assert.ok(!t.fight.markX);
+  assert.equal(t.fight.hp, 99 - 4 - 2, 'Short Bow 3 (-1, v1.116.0) doubled, then 3 -1'); assert.ok(!t.fight.markX);
   t = v133('RASN-48213', [3]); t.gear.push({ id: 'mark', up: true }); D.place(t, 0, gi(t, 'mark')); assert.ok(t.fight.markX, 'Mark+ takes a 3');
   // Focus: 1-2 mana +2; 3-4 mana +1 and Aura 2.
   t = one('RMO-48213', 'focus', 2); assert.equal(t.fight.mana, 4);
@@ -4024,7 +4024,7 @@ test('v1.37.0 Archer Weak cards (#7): Snag Shot, Prey Shot, Wear Down, Burr Arro
   s = at([1], 'rat', 1); D.place(s, 0, addCard(s, 'burr')); assert.equal(D.intent(s.fight).x, 1, 'a single hit stays');
   hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 2);
   // Grudge Mace (v1.37.0): the die + Grudge x1.5, round down, so it stays the best Grudge weapon next to Spite Strike.
-  const g = guardAt('RGM-48213', [4]); g.gear[0].dn = false; g.fight.grudge = 5; D.place(g, 0, 0); assert.equal(99 - g.fight.hp, 4 + 6, 'v1.109.0: Grudge x1.25');
+  const g = guardAt('RGM-48213', [4]); g.gear[0].dn = false; g.fight.grudge = 5; D.place(g, 0, 0); assert.equal(99 - g.fight.hp, 4 + 6, 'v1.116.0: Grudge x1.25');
 });
 
 test("v1.37.0 Scout's Lens (Archer rare artifact) and First Snare (Archer tree B)", () => {
@@ -4032,7 +4032,7 @@ test("v1.37.0 Scout's Lens (Archer rare artifact) and First Snare (Archer tree B
   assert.deepEqual(D.AART_IDS3, D.ART_IDS3.map((id) => (id === 'lantern' ? 'lens' : id)), 'in the Lantern\u2019s place');
   assert.ok(D.ART_IDS3.indexOf('lens') < 0 && D.GART_IDS3.indexOf('lens') < 0 && D.MART_IDS3.indexOf('lens') < 0, 'only the Archer');
   const at = (dice) => { const s = fightAt('RASN-48213', dice); s.arts.push('lens'); return s; };
-  let s = at([3]); D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 2, 'not Weak: no bonus (v1.109.0: the Short Bow -1)');
+  let s = at([3]); D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 2, 'not Weak: no bonus (v1.116.0: the Short Bow -1)');
   s = at([3]); s.fight.fweak = 2; D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 3, 'bow +1 to a Weak foe');
   s = at([2]); s.fight.fweak = 2; D.place(s, 0, addCard(s, 'quick')); assert.equal(99 - s.fight.hp, (2 + 3 + 1) * 2, 'each hit +1');
   // Not for another class.
@@ -4275,7 +4275,7 @@ test('v1.59.0 Restless Die: Lucky Coin and Fresh Pull roll a new face too; the f
 test('v1.39.0 Dual Swords (#10): no Heavy Hilt; Dual Swords+ blocks 1 on a 1-3; Blade Fence and Cross Guard block 1 each', () => {
   assert.deepEqual(D.newRun('RDN-00001').arts, []);
   let s = fightAt('RDN-48213', [2]); s.gear[0] = { id: 'dual', up: true };
-  D.place(s, 0, 0); assert.equal(s.fight.pBlock, 1, 'v1.56.0 Dual Swords+ (an old +: Low Guard) v1.109.0 1 or 2: block 1');
+  D.place(s, 0, 0); assert.equal(s.fight.pBlock, 1, 'v1.56.0 Dual Swords+ (an old +: Low Guard) v1.116.0 1 or 2: block 1');
   s = fightAt('RDN-48213', [4]); s.gear[0] = { id: 'dual', up: true }; D.place(s, 0, 0); assert.equal(s.fight.pBlock, 0, 'a 4: none');
   const n = (x) => M.NODES.find((k) => k.id === 'dual-' + x);
   assert.equal(n('b1').name, 'Blade Fence'); assert.equal(n('b1').tier, 1); assert.equal(n('b1').cost, M.WT_COST4[0]);   // v1.85.0: a branch of 4 boxes
@@ -4289,7 +4289,7 @@ test('v1.39.0 Dual Swords (#10): no Heavy Hilt; Dual Swords+ blocks 1 on a 1-3; 
   assert.equal(t([], 2), 0, 'plain: no block');
   assert.equal(t(['dual-b1'], 2), 1, 'Blade Fence: 1');
   assert.equal(t(['dual-b1', 'dual-bx'], 4), 2, 'with Cross Guard: 2');
-  assert.equal(t(['dual-b1', 'dual-bx'], 2, true), 3, 'v1.56.0 Dual Swords+ (Low Guard) on a 1 or 2: 1 + 1 + 1 (v1.109.0)');
+  assert.equal(t(['dual-b1', 'dual-bx'], 2, true), 3, 'v1.56.0 Dual Swords+ (Low Guard) on a 1 or 2: 1 + 1 + 1 (v1.116.0)');
   // Wide Grip widens the range, and Blade Fence follows it (a 5 blocks too).
   assert.equal(t(['dual-b1', 'dual-by'], 5), 1, 'Wide Grip 5: Blade Fence blocks 1');
   // An old save holding the curse loads without it.
@@ -4756,7 +4756,7 @@ test('v1.43.0 Knotted Arrow: the first bow shot each turn also gives the foe Wea
   const ev = D.place(s, 0, 0).ev;
   assert.equal(s.fight.fweak, 1);
   assert.ok(ev.some((e) => e.k === 'trap' && e.knotted && e.add === 1));
-  assert.equal(s.fight.hp, 97, 'the hit lands first, before the Weak (v1.109.0: 3 -1)');
+  assert.equal(s.fight.hp, 97, 'the hit lands first, before the Weak (v1.116.0: 3 -1)');
   D.place(s, 1, 0);
   assert.equal(s.fight.fweak, 1, 'the 2nd shot this turn: no more');
   s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }];
@@ -4873,13 +4873,13 @@ test('v1.56.0 paths: the boss that makes the weapon + asks for a path (phase pat
   const odd = clone(s); odd.phase = 'path'; odd.gear[0].up = false; assert.equal(D.restore(odd).phase, 'reward');
 });
 test('v1.56.0 paths: Warrior paths (numbers)', () => {
-  let s = p144('sword', 'A', true, [4, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 4 - 2, 'Swing Again: the 2nd -2 (v1.109.0)');
+  let s = p144('sword', 'A', true, [4, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 4 - 2, 'Swing Again: the 2nd -2 (v1.116.0)');
   s = p144('sword', 'A', 2, [4, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 4 - 3, 'Swing Again++: the 2nd -1');
-  s = p144('sword', 'B', true, [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 7, 'Six Smash: +1 (v1.109.0)');
+  s = p144('sword', 'B', true, [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 7, 'Six Smash: +1 (v1.116.0)');
   s = p144('sword', 'B', 2, [6]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 8);
-  s = p144('dual', 'A', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3, 'Keen Pair: a 1 (v1.109.0), the 2nd hit +1');
+  s = p144('dual', 'A', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3, 'Keen Pair: a 1 (v1.116.0), the 2nd hit +1');
   s = p144('dual', 'A', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 7, 'Keen Pair++: the 1st hit +1');
-  s = p144('dual', 'B', true, [2]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4); assert.equal(s.fight.pBlock, 1, 'Low Guard: a 1 or 2 blocks 1 (v1.109.0)');
+  s = p144('dual', 'B', true, [2]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4); assert.equal(s.fight.pBlock, 1, 'Low Guard: a 1 or 2 blocks 1 (v1.116.0)');
   s = p144('dual', 'B', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 0);
   s = p144('long', 'A', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 9, 'Long Toss: a throw for 9 (issue #14)'); assert.ok(!s.fight.fweak, 'Long Toss: no Weak (issue #14)');
   s = p144('long', 'A', 2, [1]); D.place(s, 0, 0); assert.ok(s.fight.dodge && s.fight.hp === 99 - 10, 'Long Toss++: a throw for 10');
@@ -4890,9 +4890,9 @@ test('v1.56.0 paths: Warrior paths (numbers)', () => {
 });
 test('v1.56.0 paths: Archer paths (new ways to use dice)', () => {
   let s = p144('short', 'A', true, [6, 5]); const r = D.place(s, 0, 0);
-  assert.equal(s.fight.hp, 99 - 5); assert.equal(r.ev.find((e) => e.k === 'dmg').hits, 2, 'Spill Shot: hits of 2 and 3 (v1.109.0: the shot -1)');
+  assert.equal(s.fight.hp, 99 - 5); assert.equal(r.ev.find((e) => e.k === 'dmg').hits, 2, 'Spill Shot: hits of 2 and 3 (v1.116.0: the shot -1)');
   assert.ok(D.why(s, 1, 0), 'Spill Shot+: no 5'); assert.equal(D.needText(D.needOf(s, 0)), '1\u20134,6');
-  s = p144('short', 'A', 2, [5]); const r5 = D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4, 'Spill Shot++: takes a 5; v1.109.0 only a 6 spills'); assert.ok(!r5.ev.find((e) => e.k === 'dmg').bounce);
+  s = p144('short', 'A', 2, [5]); const r5 = D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 4, 'Spill Shot++: takes a 5; v1.116.0 only a 6 spills'); assert.ok(!r5.ev.find((e) => e.k === 'dmg').bounce);
   s = p144('short', 'A', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3);
   s = p144('short', 'B', true, [2, 2]); D.place(s, 0, 0); assert.equal(s.fight.dice.length, 3, 'Fresh Pull: the die back');
   D.place(s, 1, 0); assert.equal(s.fight.dice.length, 3, 'once a turn');
@@ -4914,16 +4914,16 @@ test('v1.56.0 paths: Archer paths (new ways to use dice)', () => {
 test('v1.56.0 paths: Mage paths (new effects)', () => {
   let s = p144('oak', 'A', true, [3, 2]); D.place(s, 0, 0); D.place(s, 1, 0);
   const m = s.fight.mana; D.endTurn(s); assert.equal(s.fight.mana, Math.min(D.manaMax(s.fight), m + 3), 'Slow Root: the 1st die again');
-  s = p144('oak', 'B', true, [4, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.chill, 2, 'Ice Sprout: twice a turn (v1.109.0)');
+  s = p144('oak', 'B', true, [4, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.chill, 2, 'Ice Sprout: twice a turn (v1.116.0)');
   s = p144('firestaff', 'A', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.burn, 1, 'Low Embers');
   s = p144('firestaff', 'B', true, [1]); s.fight.aura = 4; D.endTurn(s); assert.ok(s.fight.burn >= 1, 'Scald Skin: Aura a hit took burns');
   s = p144('rune', 'A', true, [1]); s.fight.chill = 1; const h = s.fight.hp; const e1 = D.endTurn(s);
   assert.ok(e1.some((e) => e.k === 'zap' && e.name === 'Rime Bite')); assert.ok(s.fight.hp <= h - 2);
   s = p144('rune', 'B', true, [1]); s.fight.mana = 7; D.endTurn(s); assert.ok(s.fight.aura >= 0); assert.equal(s.fight.mana, 7, 'Rune Hoard keeps the mana');
-  s = p144('rune', 'B', true, [1]); s.fight.mana = 7; const e2 = D.endTurn(s); assert.ok(e2.some((e) => e.k === 'aura' && e.store && e.n === 3), 'v1.109.0: 1 Aura a 2 mana');
+  s = p144('rune', 'B', true, [1]); s.fight.mana = 7; const e2 = D.endTurn(s); assert.ok(e2.some((e) => e.k === 'aura' && e.store && e.n === 3), 'v1.116.0: 1 Aura a 2 mana');
   s = p144('storm', 'A', true, [1]); s.fight.mana = 9; const j = D.cast(s, gi(s, 'spark')); assert.ok(j.ev.some((e) => e.echo), 'Echo Jolt');
   const j2 = D.cast(s, gi(s, 'spark')); assert.ok(!j2.ev.some((e) => e.echo), 'once a turn');
-  s = p144('storm', 'B', true, [1]); s.fight.mana = 9; let bh = s.fight.hp; D.cast(s, gi(s, 'spark')); assert.equal(bh - s.fight.hp, D.SPELL.spark[0] + 2, 'Blood Static: the Blood Price hits 2 (v1.109.0)');
+  s = p144('storm', 'B', true, [1]); s.fight.mana = 9; let bh = s.fight.hp; D.cast(s, gi(s, 'spark')); assert.equal(bh - s.fight.hp, D.SPELL.spark[0] + 2, 'Blood Static: the Blood Price hits 2 (v1.116.0)');
   bh = s.fight.hp; D.cast(s, gi(s, 'spark')); assert.equal(bh - s.fight.hp, D.SPELL.spark[0], 'once a turn');
   s = p144('storm', 'B', 2, [1]); s.fight.mana = 9; bh = s.fight.hp; D.cast(s, gi(s, 'spark')); assert.equal(bh - s.fight.hp, D.SPELL.spark[0] + 3, 'Blood Static++: 3');
 });
@@ -4931,16 +4931,16 @@ test('v1.56.0 paths: Guardian paths (new effects)', () => {
   let s = p144('tower', 'A', true, [6]); s.fight.step = 0; D.place(s, 0, 0); s.fight.pBlock = 10;
   let e = D.endTurn(s); assert.ok(e.some((x) => x.k === 'zap' && x.name === 'Wall Back'), 'Wall Back');
   s = p144('tower', 'B', true, [6]); s.fight.pBlock = 0; s.fight.grudge = 0; D.endTurn(s); assert.equal(s.fight.thorns, 1, 'Root Thorns: after the fade');
-  s = p144('spiked', 'A', true, [3]); s.fight.thorns = 4; D.place(s, 0, 0); assert.equal(s.fight.thorns, 5); assert.equal(s.fight.pBlock, 0 + 1, 'Thorn Store: half of 2, round up (v1.109.0: no block, Thorns the die)');
-  s = p144('spiked', 'B', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 2, 'v1.109.0: 2 (was 3)'); assert.ok(!s.fight.thorns, 'Set Shield');
-  // v1.83.1 Set Shield ++ (user pick): a 1 or 2 blocks 5, no Thorns; a 3 plays as before (v1.109.0: no block, Thorns 3).
+  s = p144('spiked', 'A', true, [3]); s.fight.thorns = 4; D.place(s, 0, 0); assert.equal(s.fight.thorns, 5); assert.equal(s.fight.pBlock, 0 + 1, 'Thorn Store: half of 2, round up (v1.116.0: no block, Thorns the die)');
+  s = p144('spiked', 'B', true, [1]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 2, 'v1.116.0: 2 (was 3)'); assert.ok(!s.fight.thorns, 'Set Shield');
+  // v1.83.1 Set Shield ++ (user pick): a 1 or 2 blocks 5, no Thorns; a 3 plays as before (v1.116.0: no block, Thorns 3).
   s = p144('spiked', 'B', 2, [2]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 5, 'Set Shield++: a 2 blocks 5'); assert.ok(!s.fight.thorns, 'no Thorns');
   s = p144('spiked', 'B', 2, [1]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, 5, 'Set Shield++: a 1 blocks 5'); assert.ok(!s.fight.thorns, 'no Thorns');
   s = p144('spiked', 'B', 2, [3]); D.place(s, 0, 0); assert.equal(s.fight.pBlock, D.GTUNE.spikedBlock, 'Set Shield++: a 3 blocks as normal'); assert.equal(s.fight.thorns, 2, 'a 3: Thorns 3 -1');
   s = p144('spiked', 'B', true, [2]); D.place(s, 0, 0); assert.ok(s.fight.thorns > 0, 'Set Shield+: a 2 is not set');
-  s = p144('mace', 'A', true, [4]); s.fight.grudge = 8; s.hp = 10; D.place(s, 0, 0); assert.equal(s.hp, 11, 'Spite Mend: 1 a 5 Grudge (v1.109.0)');
+  s = p144('mace', 'A', true, [4]); s.fight.grudge = 8; s.hp = 10; D.place(s, 0, 0); assert.equal(s.hp, 11, 'Spite Mend: 1 a 5 Grudge (v1.116.0)');
   s = p144('mace', 'B', true, [4]); s.fight.grudge = 8; D.place(s, 0, 0); assert.equal(s.fight.pBlock, 2, 'Grudge Guard: 1 a 3');
-  s = p144('bash', 'A', true, [3]); s.fight.pBlock = 3; D.place(s, 0, 0); assert.equal(s.fight.thorns, 1, 'Spike Shove: 3 used, Thorns 1 (v1.109.0: 1 a 3)');
+  s = p144('bash', 'A', true, [3]); s.fight.pBlock = 3; D.place(s, 0, 0); assert.equal(s.fight.thorns, 1, 'Spike Shove: 3 used, Thorns 1 (v1.116.0: 1 a 3)');
   s = p144('bash', 'B', true, [3, 3]); D.place(s, 0, 0); const h0 = s.fight.hp; s.fight.uses = {}; D.place(s, 1, 0); assert.ok(h0 - s.fight.hp >= 3 + 1, 'Shove Stack');
   e = null;
 });
@@ -5001,7 +5001,7 @@ test('v1.56.1 #13 Dual Swords preview: each real hit (Triple Cut, Edge, Keen, We
   assert.equal(D.preview(mk(2, { wt: tri }), 0, 0), '2 \u00d73 = 6');
   assert.equal(D.preview(mk(2, { wt: tri, arts: ['edge'] }), 0, 0), '2 +1, 2, 2 = 7');
   assert.equal(D.preview(mk(2, { wt: tri, f: { weak: 1 } }), 0, 0), '2 \u00d73, Weak \u22121 each = 3');
-  assert.equal(D.preview(mk(1, { path: 'A', up: true }), 0, 0), '1, 1 +1 = 3');   // v1.109.0 Keen Pair: a 1 (was 1 or 2)
+  assert.equal(D.preview(mk(1, { path: 'A', up: true }), 0, 0), '1, 1 +1 = 3');   // v1.116.0 Keen Pair: a 1 (was 1 or 2)
   assert.equal(D.preview(mk(4), 0, 0), '4 \u00d72 = 8');
   assert.equal(D.preview(mk(2, { wt: tri, lit: true, guard: 2 }), 0, 0), '2 \u00d73 = 6');
   assert.equal(D.preview(mk(2, { wt: tri, f: { corrode: 1 } }), 0, 0), '(2 +1) \u00d73 = 9');
@@ -5265,7 +5265,7 @@ test('v1.62.0 twisted notches: Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Bloo
   s.fight.turn = 2; ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.hp], [4, 41]);
   // Spells: Fever Edge on Frost Lance (+2, 1 health a cast), Blood Sip stops a cast on odd turns.
   const m = notchAt('RMO-48213', [3]); m.fight.mana = 15; const ln = gi(m, 'lance'); m.gear[ln].n = 'hot';
-  ev = D.cast(m, ln).ev; assert.equal(dmgOf(ev), 7, 'v1.109.0: Frost Lance 5 +2'); assert.equal(m.hp, 49);
+  ev = D.cast(m, ln).ev; assert.equal(dmgOf(ev), 7, 'v1.116.0: Frost Lance 5 +2'); assert.equal(m.hp, 49);
   m.gear[ln].n = 'thirsty'; m.fight.uses = {}; assert.equal(D.cantCast(m, ln), 'Frost Lance (Blood Sip) works on even turns only.');
 });
 test('v1.62.0 notch picks: elites (levels 0-2, rules 3), camps with the Notch Knife, 3 a run, Back, gold, save and load', () => {
@@ -5334,7 +5334,7 @@ test('v1.62.0 notches on a path weapon: they stack on the path, 3 dice a turn at
   assert.equal(D.card(s.gear[0], s).per, 3);
   s.gear[0].up = 2; assert.equal(D.card(s.gear[0], s).per, 3, '++ keeps the cap'); assert.equal(s.gear[0].n, 'echo');
   s.gear[0].path = 'B'; s.gear[0].up = true; assert.equal(D.card(s.gear[0], s).per, 2);
-  // Deep adds to a path's hit: Six Smash, a 6 deals 6 + 1 + 1 (v1.109.0 Six Smash +1).
+  // Deep adds to a path's hit: Six Smash, a 6 deals 6 + 1 + 1 (v1.116.0 Six Smash +1).
   const t = fightAt('RSN-48213', [6]); t.gear[0].up = true; t.gear[0].path = 'B'; t.gear[0].n = 'deep';
   D.place(t, 0, 0); assert.equal(99 - t.fight.hp, 8);
   // Wide on a path's range: Tower Shield+ Path A (4-6) -> 3-6, never past 1-6.
