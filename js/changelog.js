@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.115.4): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.116.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.116.0', date: '2026-12-18', items: [
+      'Bug Path: a list on the board shows the next wave: each bug and how many (12x). With two gates, its top line counts each gate.',
+      'Bug Path list marks: a wing for flyers, a crown for the boss, a gold ring for Elites, a red ring with an L for Leaders.',
+      'Bug Path: during a wave the list fades and counts down. It never blocks a tap, and it moves off a corner that has a gate or a store. The old chips beside Start are gone.',
+      'Bug Path: plurals fixed: Crane Flies (not Crane Flys), Roaches.'
+    ] },
     { version: 'v1.115.4', date: '2026-12-18', items: [
       'Bug Path Garden: puddles now make bugs Wet, for 2 s after they leave the water. Sparks hit them x2. Flyers stay dry.',
       'Bug Path Hose Line: the Mole Cricket no longer digs past your last towers. It never comes up in the last 4 squares.'

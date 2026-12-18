@@ -1006,3 +1006,51 @@ test('bugpath v1.107.0: the Pin sides (the user\'s numbers): Big Needle 10 every
   const s = forkGame(); assert.equal(BP.stats(maxed(s, 'pin', 2, 2, 'a')).rate, 2.0);
   const u = maxed(s, 'pin', 4, 2, 'b'), st = BP.stats(u); assert.equal(st.rate, 0.5); assert.equal(st.shots, 3); assert.equal(st.dmg, 2);
 });
+
+// v1.116.0 the next-wave list (design bug-path-2/next-wave option A): waveList = the next wave's queue by kind
+test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, Elites, Leaders, flyers, boss last, gates', () => {
+  for (const m of BP.MAP_IDS) {
+    const W = BP.MAPS[m].waves.length;
+    for (let w = 1; w <= W; w++) {
+      const s = BP.newGame(m); s.wave = w - 1;
+      const L = BP.waveList(s), want = {};
+      BP.MAPS[m].waves[w - 1].forEach((g) => { want[g[0]] = (want[g[0]] || 0) + g[1]; });
+      assert.equal(L.w, w); assert.equal(L.live, false);
+      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k, r.n])), want, m + ':' + w + ' counts');
+      const tp = BP.tierPlan(m, w);
+      assert.deepEqual([L.rows.reduce((a, r) => a + r.e, 0), L.rows.reduce((a, r) => a + r.l, 0)], tp, m + ':' + w + ' tiers');
+      const bi = L.rows.findIndex((r) => r.boss); if (bi >= 0) assert.ok(L.rows.slice(bi).every((r) => r.boss), m + ':' + w + ' boss last');
+      L.rows.forEach((r) => { assert.equal(r.fly, !!BP.BUGS[r.k].fly); assert.equal(r.boss, !!BP.BUGS[r.k].boss); if (r.boss) assert.equal(r.e + r.l, 0); });
+      // the same queue the wave gets, per kind and tier
+      const t = BP.newGame(m); t.wave = w - 1; BP.startWave(t);
+      const per = {}; t.queue.forEach((q) => { const r = per[q.t] = per[q.t] || [0, 0, 0]; r[0]++; if (q.tier === 2) r[1]++; if (q.tier === 3) r[2]++; });
+      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k, [r.n, r.e, r.l]])), per, m + ':' + w + ' = startWave queue');
+      const gates = [...new Set((t.routes || []).map((r) => r.gate))];
+      if (gates.length > 1) {
+        assert.deepEqual(L.gates.map((g) => g.g), gates.slice().sort(), m + ':' + w + ' gates');
+        assert.equal(L.gates.reduce((a, g) => a + g.n, 0), L.n);
+        gates.forEach((g) => assert.equal(L.gates.find((x) => x.g === g).n, t.queue.filter((q) => t.routes[q.path].gate === g).length));
+      } else assert.deepEqual(L.gates, [], m + ': one gate, no gate line');
+    }
+  }
+  // Slate Cross wave 11: the design's example
+  const s = BP.newGame(28); s.wave = 10;
+  const L = BP.waveList(s);
+  assert.deepEqual(L.gates, [{ g: 'A', n: 12 }, { g: 'B', n: 12 }]);
+  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '')), ['snail5', 'crane8f', 'wasp11f']);
+});
+test('bugpath v1.116.0: during a wave the list counts what is still to come, and drops a kind once all have come', () => {
+  const s = BP.newGame(1); s.wave = 4; s.lives = 999;
+  const before = BP.waveList(s);
+  assert.deepEqual(before.rows.map((r) => r.k + r.n), ['ant8', 'queen1'], 'wave 5: 8 Ants, the Queen Ant last');
+  BP.startWave(s);
+  let L = BP.waveList(s); assert.equal(L.live, true); assert.equal(L.w, 5); assert.equal(L.n, 9);
+  let seen = [L.n], guard = 0;
+  while (s.queue.length && guard++ < 20000) { BP.step(s, 0.05); const n = BP.waveList(s).n; if (n !== seen[seen.length - 1]) seen.push(n); }
+  assert.deepEqual(seen, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'one at a time');
+  L = BP.waveList(s); assert.deepEqual(L.rows, []);
+  const t = BP.newGame(1); t.wave = 4; BP.startWave(t);
+  while (t.queue.some((q) => q.t === 'ant') && guard++ < 40000) BP.step(t, 0.05);
+  assert.deepEqual(BP.waveList(t).rows.map((r) => r.k), ['queen'], 'the Ant row drops off');
+  const z = BP.newGame(1); z.wave = 20; assert.deepEqual(BP.waveList(z).rows, [], 'no next wave after the last');
+});

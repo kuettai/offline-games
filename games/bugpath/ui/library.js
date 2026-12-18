@@ -17,7 +17,7 @@
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function save() { return (BP.ui && BP.ui.save) || BP.blankSave(); }
   function forks() { return BP.FORKS || null; }   // v1.101.0 adds FORKS; without it the fork cards stay hidden
-  function plural(n) { return /s$|fish$/.test(n) ? n : n + 's'; }
+  function plural(n) { return /s$|fish$/.test(n) ? n : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(n) ? n + 'es' : n + 's'; }   // Crane Flies, Roaches
 
   // ---- which world each bug comes from: the first world whose waves have it (or a bug that drops it)
   var BUG_WORLD = (function () {
@@ -530,7 +530,7 @@
   window.BugPathLib = {
     open: openLib, close: close, back: goBack,
     get isOpen() { return !!(el && !el.hidden); }, get view() { return view; }, get animating() { return !!raf; }, get frames() { return frames; },
-    bugWorld: BUG_WORLD, changes: changes, beat: beat,
+    bugWorld: BUG_WORLD, changes: changes, beat: beat, icon: iconCanvas,   // icon: the next-wave list's bug drawings (v1.116.0)
     paintAt: function (t) { if (!anim) return false; var a = anim; stop(); anim = a; paint(t); return true; }   // tests and shots: one frame at t
   };
 })();
