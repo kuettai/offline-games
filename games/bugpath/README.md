@@ -83,6 +83,25 @@ Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.htm
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
 
+## Puddles make Wet, a fair Mole (v1.115.4)
+
+- A ground bug on a Garden puddle is Wet (`STATUS.pudWet` 2 s, a fixed time like the Sprinkler; an Ant is still Wet 2 squares
+  after it leaves). It uses `wetBug`, so Wet + spark, Wet + fire, Storm Rod jumps and the Wet dot all apply. Flyers are not
+  wetted. The puddle still slows (30%).
+- The Mole Cricket does not dig when it would come up (3 on, plus what it walks under) inside the last `DIG_END` 4 squares.
+  On Hose Line (stage 9, a 17-square road) it could skip the towers by the exit. Weevils (they come up where they are) are not changed.
+- Health retune (sim 200 runs, smart bot, empty / full tree, before -> after): Lawn x1.02, Flower Bed x1.03, Mole Hill x1.02.
+
+| Stage | empty | full |
+|---|---|---|
+| 6 Lawn | 0.5 -> 0.5 | 98 -> 98 |
+| 7 Flower Bed | 9.5 -> 9.5 | 89.5 -> 88 |
+| 8 Pond Edge | 9 -> 10.5 | 70.5 -> 70.5 |
+| 9 Hose Line | 0 -> 0 | 97 -> 97.5 (lives kept 4.8 -> 7.1) |
+| 10 Mole Hill | 0 -> 0 | 97.5 -> 97.5 |
+
+Pond Edge's health was kept: x1.02 takes empty to 10 but full to 60.
+
 ## Fire timing and the Pin sides (v1.107.0)
 
 - **Timing fix** (`step`, `CD_EPS`, `rearm`): the game steps 0.05 s, and a gap such as 0.3 s ended a hair above 0 after 6 steps (float), so the tower fired on step 7. Every gap that is not a clean multiple came out one step long (0.3 -> 0.35, 0.4 -> 0.45, 0.5 -> 0.55, 0.6 -> 0.65, 2.5 -> 2.55, 4 -> 4.05). Now a cooldown within `CD_EPS` (1e-9) of 0 is done, and a tower that came due this step keeps the part of the step it overran (a Warm Glow gap such as 0.32 s fires every 0.32 s on average). A tower that sat idle starts its gap fresh from the shot. A logic test counts each tower's shots in 60 s, every level and side, against 60 / rate.
@@ -220,9 +239,9 @@ World 1 and 2 unchanged: empty 74 / 74.5 / 72.5 / 77 / 75.5 and 1 / 1.5 / 2.5 / 
 Design: `offline-apps-design/bug-path-2/README.md` section 2 and `maps/` (the Garden look).
 
 - Opens with 10 stars from the Desk. Stages 6-10: Lawn, Flower Bed, Pond Edge, Hose Line (2 gates), Mole Hill (the boss map). 9 x 13 (`MAPS[m].cols/rows`, `s.cols/s.rows`); the board fits the screen with 33 px squares at least (40 on 7 x 11). Stages 1-4 have 12 waves (bosses at 5, 10, 12; Hose Line ends with the Mole Cricket), Mole Hill 20 (the Mole Cricket last). Health x1.25 times `GH` [1, 0.97, 1, 1, 0.94]; Crumbs x1.25.
-- **Puddles** (`MAPS[m].water`, `s.water`): no building on water (`canBuild`); a ground bug on a water square walks `WATER_SLOW` 30% slower.
+- **Puddles** (`MAPS[m].water`, `s.water`): no building on water (`canBuild`); a ground bug on a water square walks `WATER_SLOW` 30% slower and is Wet (`STATUS.pudWet` 2 s, still Wet ~2 squares after it leaves; v1.115.4), so Wet + spark and the other Wet combos work there. Flyers are not wetted.
 - **Sprinkler** (70, World 2, `kind: 'push'`): no damage; every 2 s pushes up to 3 ground bugs 0.5 back along the path (bosses half). A bug is pushed `PUSH_MAX` 3 times at most, all Sprinklers together (without it, a slow Snail could be held forever and the wave never ended). Upgrades Wide Spray (55: range 2.1, 4 bugs), Jet (90: push 0.8, every 1.6 s). Tree branch: Wide Hose / Cheap Hose, Hard Jet / Fan Spray, Soak / Quick Spray.
-- **Hopper** (4 health, 0.9 speed): every 5 s jumps `HOP_D` 2 on; a jump ends any glue. **Leafcutter** (5, 0.85): its first 2 hits do nothing (acid still burns). **Mole Cricket** (boss, 170, 0.4): every 6 s digs under for `DIG_T` 1.5 s (nothing can hit it), then pops up `DIG_D` 3 on; drops 2 Hoppers.
+- **Hopper** (4 health, 0.9 speed): every 5 s jumps `HOP_D` 2 on; a jump ends any glue. **Leafcutter** (5, 0.85): its first 2 hits do nothing (acid still burns). **Mole Cricket** (boss, 170, 0.4): every 6 s digs under for `DIG_T` 1.5 s (nothing can hit it), then pops up `DIG_D` 3 on, but never digs if it would come up in the last `DIG_END` 4 squares (v1.115.4: Hose Line's road is short); drops 2 Hoppers.
 - Look: the Garden background (grass, pebbles, soil road, puddles) cached like the Desk; Hopper jump arc + landing dust, Sprinkler jets, Leafcutter leaf (torn after 1 hit, a leaf bit flies off a blocked hit), Mole Cricket soil mound and clods. Next-wave chips: Hopper, Leafcutter (and the boss's dig) with tips read from the rules.
 - Loadout: the Garden gives you 6 towers, so the pick screen still stays hidden (it shows from 7). With 6 towers the build cards sit 3 x 2.
 

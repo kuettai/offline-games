@@ -21,7 +21,7 @@
     mother: { name: 'Moth Mother', hp: 130, sp: 0.5, gold: 50, bite: 15, boss: 1, fly: 1, split: ['moth', 'moth', 'moth', 'moth'] },
     hive:   { name: 'Hive Queen', hp: 400, sp: 0.33, gold: 0, bite: 20, boss: 1, heal: 3, split: ['snail', 'snail', 'nurse', 'nurse'] },
     // World 2. hop: every `hop` s it jumps HOP_D tiles on and out of any glue. leaf: its first `leaf` hits do nothing.
-    // dig: every `dig` s it goes under for DIG_T s (nothing can hit it), then pops up DIG_D tiles on.
+    // dig: every `dig` s it goes under for DIG_T s (nothing can hit it), then pops up DIG_D tiles on (v1.115.4: never inside the last DIG_END 4 tiles).
     hopper: { name: 'Hopper', hp: 4, sp: 0.9, gold: 4, bite: 1, hop: 5 },
     leaf:   { name: 'Leafcutter', hp: 5, sp: 0.85, gold: 4, bite: 1, leaf: 2 },
     mole:   { name: 'Mole Cricket', hp: 170, sp: 0.4, gold: 50, bite: 15, boss: 1, dig: 6, split: ['hopper', 'hopper'] },
