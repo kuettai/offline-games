@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.118.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.119.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.119.0', date: '2026-12-18', items: [
+      'New game: Shape Area (Maths puzzles). Find the missing side, the area or the perimeter. Levels P4, P5, P6 and Challenge.',
+      'Shape Area: type the answer, or use Steps: tap a rule like Rectangle l \u00d7 b and it writes the line. At P6 and Challenge you type each line.',
+      'Shape Area: three hints a step (a ring on the next part, the rule to use, then the step done), a daily puzzle and codes to share.'
+    ] },
     { version: 'v1.118.0', date: '2026-12-18', items: [
       'New maths game: Angle Hunt. Find the angle x in a school geometry figure, from P4 to P6 and a Challenge level where you find x, then y.',
       'Angle Hunt: type the answer, or use Steps: tap an angle, then the rule that gives it (Line 180°, Triangle 180°, Isosceles and more).',
