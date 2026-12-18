@@ -55,6 +55,16 @@ async function pickPort() {
   const ui = (page, f) => page.evaluate(f);
   const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('og.bugpath.v2')));
   const mode = (page) => page.evaluate(() => BugPath.ui.mode);
+  // v1.116.0 the next-wave list covers no square where a road starts (a gate) or ends (a store)
+  const clearOfEnds = async (page) => { await page.waitForTimeout(300); return page.evaluate(() => {
+    const s = BugPath.ui.s, z = BugPath.ui.tile, b = document.getElementById('board').getBoundingClientRect(), q = document.getElementById('nwl').getBoundingClientRect();
+    if (!q.width) return false;
+    return s.paths.every((p) => [0, p.len].every((d) => {
+      const e = BugPath.posAt(p, d), c = Math.max(0, Math.min(s.cols - 1, Math.floor(e[0]))), r = Math.max(0, Math.min(s.rows - 1, Math.floor(e[1])));
+      const x = b.left + 2 + c * z, y = b.top + 2 + r * z;
+      return !(x < q.right && q.left < x + z && y < q.bottom && q.top < y + z);
+    }));
+  }); };
   // Tap the centre of square (c, r) on the board.
   async function tap(page, c, r) {
     const b = await page.locator('#board').boundingBox(), t = await page.evaluate(() => BugPath.ui.tile);
@@ -316,46 +326,62 @@ async function pickPort() {
       await p7.evaluate(() => { BugPath.buyRow(BugPath.ui.save, 'common', 0, 'a'); BugPath.ui.setMode('pick'); });
       await stage(p7, 2);
       check(await p7.evaluate(() => BugPath.ui.s.gold === 190 && BugPath.ui.s.tree['common:0'] === 'a'), 'a run starts with the tree (190 gold)');
-      // next-wave chips match each wave's bugs (from the wave list), on every stage; a boss wave shows the boss chip
-      const chipOk = await p7.evaluate(() => {
+      // v1.116.0 the next-wave list on the board (no chips): a row a kind with its count, Elites and Leaders (as
+      // tierPlan), the boss last with a crown, a wing on flyers; on all 30 stages (waves 1, 3, 7, 8, 9, last)
+      const listOk = await p7.evaluate(() => {
         const U = BugPath.ui, BP = BugPath, bad = [];
-        const want = (m, w) => {
-          const gs = BP.MAPS[m].waves[w - 1], ks = gs.map((g) => g[0]), plain = ks.filter((k) => !BP.BUGS[k].boss);
-          const gates = [...new Set((BP.MAPS[m].routes || []).map((r) => r.gate))], ids = gates.length > 1 ? gates.map((g) => 'gate-' + g) : ['count'];   // v1.105.0: a chip a gate
-          if (plain.some((k) => BP.BUGS[k].fly)) ids.push('fly');
-          if (plain.some((k) => BP.BUGS[k].hide)) ids.push('hide');
-          if (plain.some((k) => BP.BUGS[k].shell)) ids.push('shell');
-          if (plain.some((k) => BP.BUGS[k].heal)) ids.push('heal');
-          if (plain.some((k) => BP.BUGS[k].hop)) ids.push('hop');
-          if (plain.some((k) => BP.BUGS[k].leaf)) ids.push('leaf');
-          if (plain.some((k) => BP.BUGS[k].web)) ids.push('web');
-          if (BP.MAPS[m].dark) ids.push('dark');
-          if (BP.MAPS[m].lanes && ks.some((k) => BP.BUGS[k].small)) ids.push('lane');
-          if (plain.some((k) => BP.BUGS[k].dig)) ids.push('dig');
-          if (plain.some((k) => BP.BUGS[k].sp >= 1.5)) ids.push('fast');
-          const tp = BP.tierPlan(m, w); if (tp[0]) ids.push('elite'); if (tp[1]) ids.push('leader');   // v1.106.0 tier chips
-          ks.filter((k) => BP.BUGS[k].boss).forEach(() => ids.push('boss'));
-          return { ids, n: gs.reduce((a, g) => a + g[1], 0) };
-        };
         for (const m of BP.MAP_IDS) {
           for (const w of [1, 3, 7, 8, 9, BP.MAPS[m].waves.length]) {
             U.s.map = m; U.s.wave = w - 1; U.s.waves = BP.MAPS[m].waves.length; U.pick(5, 5); U.pick(5, 5);
-            const el = [...document.querySelectorAll('#wchips .wc')], got = el.map((b) => b.dataset.id), x = want(m, w);
-            const n = [...document.querySelectorAll('#wchips .wc-count span, #wchips .wc-gate span')].reduce((a, e) => a + +e.textContent, 0);
-            if (got.join() !== x.ids.join() || n !== x.n) bad.push(m + ':' + w + ' ' + got.join() + ' vs ' + x.ids.join() + ' n ' + n + '/' + x.n);
+            const want = {}; BP.MAPS[m].waves[w - 1].forEach((g) => { want[g[0]] = (want[g[0]] || 0) + g[1]; });
+            const rows = [...document.querySelectorAll('#nwl .nw-row')], got = {};
+            rows.forEach((r) => { got[r.dataset.k] = +r.dataset.n; });
+            const tp = U.s.tiers && w >= U.s.tiers.from ? BP.tierPlan(m, w) : [0, 0], e = rows.reduce((a, r) => a + +r.dataset.e, 0), l = rows.reduce((a, r) => a + +r.dataset.l, 0);
+            const bossAt = rows.map((r) => !!BP.BUGS[r.dataset.k].boss), lastPlain = bossAt.lastIndexOf(false), firstBoss = bossAt.indexOf(true);
+            const marks = rows.every((r) => !!r.querySelector('.nw-cr') === !!BP.BUGS[r.dataset.k].boss && !!r.querySelector('.wg') === !!BP.BUGS[r.dataset.k].fly && !!r.querySelector('canvas'));
+            const tierMarks = rows.every((r) => !!r.querySelector('.nw-t.e') === +r.dataset.e > 0 && !!r.querySelector('.nw-t.l') === +r.dataset.l > 0 && (r.textContent.match(/\d+x/) || [''])[0] === r.dataset.n + 'x');
+            const total = +document.querySelector('#nwl .nw-hd b').textContent;
+            if (JSON.stringify(got) !== JSON.stringify(Object.fromEntries(Object.keys(want).sort((a, b) => !!BP.BUGS[a].boss - !!BP.BUGS[b].boss).map((k) => [k, want[k]]))) || e !== tp[0] || l !== tp[1] || (firstBoss >= 0 && firstBoss < lastPlain) || !marks || !tierMarks ||
+              total !== Object.values(want).reduce((a, b) => a + b, 0)) bad.push(m + ':' + w + ' ' + JSON.stringify(got) + ' e' + e + '/' + tp[0] + ' l' + l + '/' + tp[1] + ' marks ' + marks + tierMarks + ' n ' + total);
           }
         }
         return bad;
       });
-      check(chipOk.length === 0, 'next-wave chips match the wave list on all 30 stages (waves 1, 3, 7, 8, 9, last)' + (chipOk.length ? ': ' + chipOk.join(' | ') : ''));
-      const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const b = document.querySelector('#wchips .wc-boss'); return b && b.getAttribute('aria-label'); });
-      check(!!boss && boss.includes('Queen Ant') && boss.includes('6 Ants') && boss.includes('half the glue'), 'wave 5: a boss chip with the Queen Ant and its trick (' + boss + ')');
-      await p7.click('#wchips .wc-boss');
-      check((await p7.textContent('#sheet')).includes('Queen Ant'), 'a tap on the boss chip shows its tip under the board');
-      const fly = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 6; U.pick(5, 5); U.pick(5, 5); const b = document.querySelector('#wchips .wc-fly'); return b && b.getAttribute('aria-label'); });
-      check(!!fly && fly.includes('only Pins and Lamps'), 'the flyer chip tip matches the rules (' + fly + ')');
-      await p7.evaluate(() => { BugPath.ui.start(); });
-      check(await p7.evaluate(() => document.getElementById('wchips').hidden), 'chips hide while a wave runs');
+      check(listOk.length === 0, 'next-wave list matches the wave list on all 30 stages: kinds, counts, Elites, Leaders, boss last with a crown, wings on flyers' + (listOk.length ? ': ' + listOk.slice(0, 4).join(' | ') : ''));
+      check(await p7.evaluate(() => !document.getElementById('wchips') && !document.querySelector('.wc')), 'no next-wave chips beside Start');
+      const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const L = document.getElementById('nwl'), b = L.querySelector('.nw-row:last-child'); return { say: L.getAttribute('aria-label'), row: b && b.getAttribute('aria-label'), sheet: document.getElementById('sheet').textContent }; });
+      check(boss.row === 'Boss: 1 Queen Ant' && boss.say.startsWith('Next wave 5: ') && boss.say.includes('8 Ants'), 'wave 5: the boss row last, named for screen readers (' + boss.say + ')');
+      check(!/Queen Ant/.test(boss.sheet), 'no chip tip sentence under the board');
+      const fly = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 6; U.pick(5, 5); U.pick(5, 5); const r = document.querySelector('#nwl .nw-row[data-k="moth"]'); return r && r.getAttribute('aria-label'); });
+      check(/Moths, flying$/.test(fly || ''), 'a flyer row says flying (' + fly + ')');
+      // taps pass through the list to the board; the hide button takes a 44 px tap
+      await p7.waitForTimeout(300);
+      const through = await p7.evaluate(() => {
+        const L = document.getElementById('nwl'), r = L.querySelector('.nw-row').getBoundingClientRect(), x = L.querySelector('.nw-x .bx').getBoundingClientRect(), w44 = L.querySelector('.nw-x').getBoundingClientRect(), cs = getComputedStyle(L);
+        const at = (px, py) => document.elementFromPoint(px, py);
+        return { row: at(r.left + r.width / 2, r.top + r.height / 2).id, btn: x.width === 24 && w44.width === 44 && w44.height === 44 && [at(x.left - 9, x.top - 9), at(x.right + 9, x.bottom + 9)].every((e) => e && e.closest('.nw-x')), op: +cs.opacity, bg: cs.backgroundColor };
+      });
+      check(through.row === 'board', 'a tap on the list lands on the board (' + through.row + ')');
+      check(through.btn, 'the hide button: a 24 px box, a 44 px tap');
+      check(through.op === 1 && /0\.7\)$/.test(through.bg), 'build time: the whole list, 70% see-through (' + through.bg + ')');
+      await p7.click('#nwl .nw-x');
+      const hid = await p7.evaluate(() => { const L = document.getElementById('nwl'); return { min: L.classList.contains('min'), rows: [...L.querySelectorAll('.nw-row')].filter((r) => r.offsetHeight).length, ex: L.querySelector('.nw-x').getAttribute('aria-expanded') }; });
+      check(hid.min && hid.rows === 0 && hid.ex === 'false', 'the hide button folds the list to its header');
+      await p7.click('#nwl .nw-x');
+      check(await p7.evaluate(() => document.querySelectorAll('#nwl .nw-row').length > 0 && !document.getElementById('nwl').classList.contains('min')), 'a second tap shows it again');
+      // during the wave: 55%, rows count down and drop off; after the last bug comes in, no list
+      const run = await p7.evaluate(async () => {
+        const U = BugPath.ui; U.s.map = 1; U.s.wave = 0; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5);
+        const n0 = +document.querySelector('#nwl .nw-hd b').textContent; U.start(); U.step(1);
+        const L = document.getElementById('nwl'), live = L.classList.contains('live'), c1 = +L.querySelector('.nw-row').dataset.n;
+        U.step(60); const c2 = L.querySelector('.nw-row') ? +L.querySelector('.nw-row').dataset.n : 0, say = L.getAttribute('aria-label');
+        await new Promise((r) => setTimeout(r, 400)); const op = +getComputedStyle(L).opacity;
+        let guard = 0; while (U.s.queue.length && guard++ < 2000) U.step(5);
+        return { n0, live, c1, c2, say, op, gone: L.hidden || !L.querySelector('.nw-row') };
+      });
+      check(run.live && Math.abs(run.op - 0.55) < 0.02, 'wave on: the list fades to 55% (' + run.op + ')');
+      check(run.c2 < run.c1 && run.c1 <= run.n0 && /still to come/.test(run.say), 'rows count down what is still to come (' + run.n0 + ' > ' + run.c1 + ' > ' + run.c2 + ')');
+      check(run.gone, 'the list goes once every bug has come in');
       // loadout: with 7 towers you pick 6 before a stage (2 test towers added on the page only)
       await p7.evaluate(() => {
         const BP = BugPath;
@@ -411,13 +437,14 @@ async function pickPort() {
       const picks = await p9.evaluate(() => [...document.querySelectorAll('.pick')].map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.k, Math.round(r.width), Math.round(r.height), r.right <= innerWidth]; }));
       check(picks.length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 44 && p[2] >= 44 && p[3]), `${W}: 6 tower cards with the Sprinkler, 44 px each (${picks.map((p) => p[1]).join(',')})`);
       await tap(p9, 0, 0);
-      // the busiest chip row (Mole Hill wave 20: count, healers, hop, boss) fits beside Start, nothing cut off
-      const row = await p9.evaluate(() => {
-        const U = BugPath.ui, s = U.s, m0 = s.map, w0 = s.wave; s.map = 10; s.wave = 19; s.waves = 20; U.pick(0, 0); U.pick(0, 0);
-        const el = document.getElementById('wchips'), st = document.getElementById('start'), r = { n: el.querySelectorAll('.wc').length, clip: el.scrollWidth - el.clientWidth, wrap: st.getBoundingClientRect().height > 60 };
+      // v1.116.0 a busy next-wave list (Mole Hill wave 20: 4 kinds and the boss) fits inside the board; Start on one line
+      const row = await p9.evaluate(async () => {
+        const U = BugPath.ui, s = U.s, m0 = s.map, w0 = s.wave; s.map = 10; s.wave = 19; s.waves = 20; U.pick(0, 0); U.pick(0, 0); await new Promise((r) => setTimeout(r, 300));
+        const L = document.getElementById('nwl'), b = document.getElementById('board').getBoundingClientRect(), q = L.getBoundingClientRect(), st = document.getElementById('start');
+        const r = { n: L.querySelectorAll('.nw-row').length, inside: q.left >= b.left && q.right <= b.right && q.top >= b.top && q.bottom <= b.bottom, clip: Math.max(0, ...[...L.querySelectorAll('.nw-row > *')].map((e) => e.getBoundingClientRect().right - q.right)), wrap: st.getBoundingClientRect().height > 60 };
         s.map = m0; s.wave = w0; s.waves = 12; U.pick(0, 0); U.pick(0, 0); return r;
       });
-      check(row.n >= 4 && row.clip <= 1 && !row.wrap, `${W}: ${row.n} next-wave chips fit beside Start, none cut off (${row.clip} px over), Start on one line`);
+      check(row.n >= 3 && row.inside && row.clip <= 1 && !row.wrap, `${W}: a ${row.n}-row next-wave list fits inside the board, nothing cut off (${row.clip} px over), Start on one line`);
       if (W === 390) {
         // Hopper skips glue, Leafcutter blocks 2 hits, Sprinkler pushes back (in the page, on the real engine)
         const mech = await p9.evaluate(() => {
@@ -436,11 +463,11 @@ async function pickPort() {
         check(mech.hop.glued && mech.hop.jumped && mech.hop.free, 'Hopper: glued, then a jump of 2 takes it out of the glue');
         check(mech.leaf[0][0] === 1 && mech.leaf[1][0] === 0 && mech.leaf[1][1] === 5 && mech.leaf.length === 3, 'Leafcutter: its first 2 hits do nothing (' + JSON.stringify(mech.leaf) + ')');
         check(mech.push === 0.5 && mech.hpA === 2, 'Sprinkler: pushes an Ant 0.5 back, no damage (' + mech.push + ')');
-        // the chips and tips for the Garden bugs
-        const gch = await p9.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.wave = 0; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
-        check(gch.some((t) => t.startsWith('hop:') && t.includes('jump 2 squares') && t.includes('out of the glue')), 'Lawn wave 1: a Hopper chip with its tip');
-        const lch = await p9.evaluate(() => { const U = BugPath.ui; U.s.wave = 1; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
-        check(lch.some((t) => t.startsWith('leaf:') && t.includes('first 2 hits do nothing')), 'Lawn wave 2: a Leafcutter chip with its tip');
+        // the next-wave list rows for the Garden bugs
+        const gch = await p9.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.queue.length = 0; U.s.wave = 0; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
+        check(gch.some((t) => /^hopper:\d+ Hoppers?$/.test(t)), 'Lawn wave 1: a Hopper row (' + gch.join(' | ') + ')');
+        const lch = await p9.evaluate(() => { const U = BugPath.ui; U.s.wave = 1; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
+        check(lch.some((t) => /^leaf:\d+ Leafcutters?$/.test(t)), 'Lawn wave 2: a Leafcutter row (' + lch.join(' | ') + ')');
       }
       await p9.screenshot({ path: path.join(OUT, `garden-${W}.png`) });
       await c9.close();
@@ -525,8 +552,8 @@ async function pickPort() {
         const rq = await pk.evaluate(([c, r]) => { const s = BugPath.ui.s, t = s && s.towers.find((x) => x.c === c && x.r === r); return { q: t && t.q, k: t && t.k, saved: JSON.parse(localStorage.getItem('og.bugpath.v2')).run.towers.find((x) => x[1] === c && x[2] === r) }; }, sq);
         check(rq.k === 'tack' && rq.q === +fq && rq.saved.length === 7 && rq.saved[6] === +fq, 'quarter save: the 7th slot keeps the Tack on its quarter after a reload');
         // chips for the Kitchen bugs
-        const kc = await pk.evaluate(() => { const U = BugPath.ui; U.setMode('play'); U.s.wave = 2; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
-        check(kc.some((t) => t.startsWith('dig:') && t.includes('Weevils dig under for 2 s every 6 s')) && kc.some((t) => t.startsWith('lane:') && t.includes('short cut')), 'Counter wave 3: a Weevil dig chip and a short cut chip with tips');
+        const kc = await pk.evaluate(() => { const U = BugPath.ui; U.setMode('play'); U.s.wave = 2; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
+        check(kc.join() === 'weevil:4 Weevils,ant:10 Ants', 'Counter wave 3: the list has 4 Weevils and 10 Ants (' + kc.join(' | ') + ')');
       }
       await pk.screenshot({ path: path.join(OUT, `kitchen-${W}.png`) });
       await ck.close();
@@ -601,8 +628,8 @@ async function pickPort() {
         check(mech.snap1 === 30 && mech.cd === 4 && mech.reset >= 3.9 && mech.reset <= 4.05 && !mech.road, `Snap Trap: on the road, snaps for 30, resets in ${mech.reset} s, not off the road`);
         check(mech.webbed.length === 1 && mech.webS >= 2.95 && mech.webS <= 3.1, `web: the nearest tower (${mech.webbed.join()}) stops for ${mech.webS} s`);
         await pa.evaluate(() => { BugPath.ui.draw(); });
-        const ac = await pa.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.wave = 0; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.getAttribute('aria-label')); });
-        check(ac.some((t) => t.startsWith('web:') && t.includes('stops for 3 s')) && ac.some((t) => t.startsWith('dark:') && t.includes('30% less range')), 'Trunk Room wave 1: web and dark chips with tips');
+        const ac = await pa.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.wave = 0; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
+        check(ac.join() === 'ant:10 Ants,spider:2 Spiders', 'Trunk Room wave 1: the list has 10 Ants and 2 Spiders (' + ac.join(' | ') + ')');
       }
       await pa.screenshot({ path: path.join(OUT, `attic-${W}.png`) });
       await ca.close();
@@ -702,10 +729,27 @@ async function pickPort() {
         return { shown: !!document.getElementById('toast').textContent && t.height > 0, inBoard: t.top >= b.top && t.bottom <= b.bottom, others };
       });
       check(ov.shown && ov.inBoard && ov.others.length === 0, `${W}: the toast sits on the board, off the tip, sheet and Start` + (ov.others.length ? ' (covers ' + ov.others.join(', ') + ')' : ''));
-      const fit = await p8.evaluate(() => { const c = document.getElementById('wchips').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(); return { right: c.right <= innerWidth, below: c.top >= b.bottom - 2, n: document.querySelectorAll('#wchips .wc').length }; });
-      check(fit.n > 0 && fit.right && fit.below, `${W}: the next-wave chips fit beside Start, below the board`);
-      await p8.screenshot({ path: path.join(OUT, `chips-${W}.png`) });
+      // v1.116.0 the next-wave list: bottom left inside the board, off the toast
+      await p8.waitForTimeout(300);
+      const fit = await p8.evaluate(() => {
+        const c = document.getElementById('nwl').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(), t = document.getElementById('toast').getBoundingClientRect();
+        return { inside: c.left >= b.left && c.right <= b.right && c.bottom <= b.bottom && c.top >= b.top, corner: c.left - b.left < 8 && b.bottom - c.bottom < 8, toast: c.top < t.bottom && t.top < c.bottom && c.left < t.right && t.left < c.right, n: document.querySelectorAll('#nwl .nw-row').length };
+      });
+      check(fit.n > 0 && fit.inside && fit.corner && !fit.toast, `${W}: the next-wave list sits bottom left on the board, off the toast`);
+      await p8.screenshot({ path: path.join(OUT, `nextlist-${W}.png`) });
       await c8.close();
+    }
+    // ---- v1.116.0 the next-wave list under reduced motion: no slide, no flash, no fade in steps; the same values ----
+    for (const W of [390, 320]) {
+      const { context: cn, page: pn2 } = await newPage(W, { reducedMotion: 'reduce' });
+      await pn2.goto(GAME);
+      await pn2.waitForSelector('.mapb', { state: 'attached' });
+      await stage(pn2, 1);
+      const a = await pn2.evaluate(() => { const L = document.getElementById('nwl'), cs = getComputedStyle(L); return { anim: cs.animationName, tr: cs.transitionDuration, op: +cs.opacity, n: L.querySelectorAll('.nw-row').length }; });
+      const b = await pn2.evaluate(() => { const U = BugPath.ui; U.start(); U.step(40); const L = document.getElementById('nwl'), r = L.querySelector('.nw-row'); return { op: +getComputedStyle(L).opacity, anim: r ? getComputedStyle(r).animationName : 'none', live: L.classList.contains('live') }; });
+      check(a.n > 0 && a.anim === 'none' && parseFloat(a.tr) < 0.01 && a.op === 1, `${W}: reduced motion: the list shows at once, no slide (${a.anim}, ${a.tr})`);
+      check(b.live && Math.abs(b.op - 0.55) < 0.01 && b.anim === 'none', `${W}: reduced motion: during the wave 55% at once, no flash (${b.op})`);
+      await cn.close();
     }
 
     // ---- v1.102.0 Library (towers, bugs) + coloured world select with Tower tree and Library on top ----
@@ -879,11 +923,10 @@ async function pickPort() {
       const kit = await pgg.evaluate(() => ({ mode: BugPath.ui.mode, req: [...document.querySelectorAll('.kitb.req')].map((b) => b.dataset.k) }));
       check(kit.mode === 'kit' && kit.req.join() === 'torch,fan', `${W}: the Garage loadout pins the Torch and the Fan (${kit.req})`);
       await pgg.click('#go');
-      const G = await pgg.evaluate(() => { const s = BugPath.ui.s; return { kit: s.kit.join(), routes: s.routes.map((r) => r.gate + r.exit).join(), oil: Object.keys(s.oil).length, chips: [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.textContent.trim()) }; });
+      const G = await pgg.evaluate(() => { const s = BugPath.ui.s; return { kit: s.kit.join(), routes: s.routes.map((r) => r.gate + r.exit).join(), oil: Object.keys(s.oil).length, head: document.querySelector('#nwl .nw-hd b').textContent.trim(), say: document.getElementById('nwl').getAttribute('aria-label') }; });
       check(G.kit.startsWith('torch,fan') && G.routes === 'AX,BX' && G.oil === 5, `${W}: Tool Wall: routes A->X, B->X, 5 oil squares (${G.kit})`);
-      check(G.chips[0] === 'gate-A:A7' && G.chips[1] === 'gate-B:B7', `${W}: a chip a gate: A 7, B 7 (${G.chips.join(' ')})`);
-      const fit = await pgg.evaluate(() => { const r = document.getElementById('wchips').getBoundingClientRect(); return [...document.querySelectorAll('#wchips .wc')].every((b) => { const q = b.getBoundingClientRect(); return q.right <= innerWidth && q.height >= 44; }); });
-      check(fit, `${W}: the gate chips fit and are 44 px`);
+      check(G.head === 'A7 B7' && G.say.includes('(7 at gate A, 7 at gate B)'), `${W}: the list's top line counts each gate once: A 7, B 7 (${G.head})`);
+      check(await clearOfEnds(pgg), `${W}: Tool Wall: the list covers no gate or store square`);
       // oil square: no building on it (road); a Torch by it; a wave: flames, an oiled bug, x2 marks
       const B = await pgg.evaluate(() => {
         const s = BugPath.ui.s; s.gold = 9999;
@@ -917,7 +960,8 @@ async function pickPort() {
       await pf.goto(GAME);
       await pf.waitForSelector('.world', { state: 'attached' });
       await stage(pf, 23); if (await mode(pf) === 'kit') await pf.click('#go');
-      const F = await pf.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.ui.start(); return { q: s.queue.slice(0, 6).map((q) => s.routes[q.path].exit).join(''), forks: BugPath.ui.forks ? 0 : 0, chips: [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id) }; });
+      check(await clearOfEnds(pf), 'fork map: the list covers no gate or store square');
+      const F = await pf.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.ui.start(); return { q: s.queue.slice(0, 6).map((q) => s.routes[q.path].exit).join('') }; });
       check(F.q === 'XYXYXY', `fork map: bugs take turns X, Y (${F.q})`);
       await pf.evaluate(() => BugPath.ui.step(80));
       await pf.screenshot({ path: path.join(OUT, 'garage-fork-390.png') });
@@ -939,11 +983,18 @@ async function pickPort() {
       await p6.click('#go');
       const R = await p6.evaluate(() => { const s = BugPath.ui.s; return { routes: s.routes.map((r) => r.gate + r.exit).join(), wet: Object.keys(s.wetSq).length, gutter: BugPath.canBuild(s, 0, 12, null, 'pin') }; });
       check(R.routes === 'AX,AY,BX,BY' && R.wet > 6 && !R.gutter, `${W}: Slate Cross: a crossroads (${R.routes}), rain squares, no tower on the gutter`);
-      // wave 8: Elite and Leader chips with counts from tierPlan
-      const T = await p6.evaluate(() => { const s = BugPath.ui.s; s.wave = 7; BugPath.ui.step(0); const tp = BugPath.tierPlan(s.map, 8); return { tp, chips: [...document.querySelectorAll('#wchips .wc')].map((b) => b.dataset.id + ':' + b.textContent.trim()), tip: (document.querySelector('#wchips .wc-leader') || {}).title || '' }; });
-      check(T.chips.includes('elite:' + T.tp[0]) && T.chips.includes('leader:' + T.tp[1]) && /10% faster/.test(T.tip), `${W}: Elite and Leader chips (${T.chips.join(' ')})`);
-      const fit = await p6.evaluate(() => [...document.querySelectorAll('#wchips .wc')].every((b) => { const q = b.getBoundingClientRect(); return q.right <= innerWidth + 0.5 && q.height >= 44; }));
-      check(fit, `${W}: the chips fit and are 44 px`);
+      // wave 8: Elites and Leaders on their bugs' rows, counts as tierPlan and as the wave will have them; a Leader is
+      // a red ring with an L (no crown: only the boss has one); gates once at the top
+      const T = await p6.evaluate(() => {
+        const s = BugPath.ui.s; s.wave = 7; BugPath.ui.step(0); const tp = BugPath.tierPlan(s.map, 8), rows = [...document.querySelectorAll('#nwl .nw-row')];
+        const Q = BugPath.queueOf(s, 8), real = {}; Q.forEach((q) => { const r = real[q.t] = real[q.t] || [0, 0]; if (q.tier === 2) r[0]++; if (q.tier === 3) r[1]++; });
+        return { tp, e: rows.reduce((a, r) => a + +r.dataset.e, 0), l: rows.reduce((a, r) => a + +r.dataset.l, 0), per: rows.every((r) => +r.dataset.e === (real[r.dataset.k] || [0])[0] && +r.dataset.l === (real[r.dataset.k] || [0, 0])[1]),
+          lmark: [...document.querySelectorAll('#nwl .nw-t.l i')].every((i) => i.textContent === 'L' && !i.querySelector('svg')), crowns: document.querySelectorAll('#nwl .nw-cr').length, head: document.querySelector('#nwl .nw-hd b').textContent.trim(), spot: document.getElementById('nwl').dataset.spot };
+      });
+      check(T.e === T.tp[0] && T.l === T.tp[1] && T.l > 0 && T.per, `${W}: Elites (${T.e}) and Leaders (${T.l}) sit on their bugs' rows, as the wave queue has them`);
+      check(T.lmark && T.crowns === 0 && /^A\d+ B\d+$/.test(T.head), `${W}: a Leader is a red ring with an L, no crown on a non-boss wave; gates at the top (${T.head})`);
+      check(T.spot !== 'lb' && await clearOfEnds(p6), `${W}: Slate Cross: the store X is bottom left, so the list moves (${T.spot}) and covers no gate or store square`);
+      await p6.screenshot({ path: path.join(OUT, `roof-list-${W}.png`) });
       // the wave: tiers drawn, Rod bolts on wet bugs (x2 marks), rain streaks (not reduced)
       const B = await p6.evaluate(() => {
         const s = BugPath.ui.s; s.gold = 9999;
@@ -1027,7 +1078,7 @@ async function pickPort() {
       check(String(raw).length > 6, `the tree's +0.1 range is a long float inside the rules (${raw}): stored values are not rounded`);
       const seen = [];
       const grab = async (where) => { const t = await pn.evaluate(() => [document.getElementById('sheet').textContent, document.getElementById('maps').textContent, (document.getElementById('lib') || {}).textContent || '',
-        [...document.querySelectorAll('#wchips .wc')].map((b) => b.getAttribute('aria-label')).join(' '), document.getElementById('toast').textContent, document.getElementById('live').textContent].join(' | ')); seen.push([where, t]); };
+        (document.getElementById('nwl') || { getAttribute: () => '' }).getAttribute('aria-label'), document.getElementById('toast').textContent, document.getElementById('live').textContent].join(' | ')); seen.push([where, t]); };
       await pn.click('#treeb'); await grab('tree');
       for (const br of ['pin', 'lamp', 'glue']) { await pn.click(`.ttab[data-br="${br}"]`); await grab('tree ' + br); }
       await pn.click('#again');
@@ -1089,7 +1140,7 @@ async function pickPort() {
           const vis = (id) => { const e = document.getElementById(id); return !!(e && e.offsetParent !== null); };
           const g = document.querySelector('.world[data-w="2"]').getBoundingClientRect(), bar = document.querySelector('.htop').getBoundingClientRect();
           const small = [...document.querySelectorAll('#home button, #home a')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 44).map((b) => b.id || b.className);
-          return { mode: BugPath.ui.mode, home: vis('home'), hud: vis('lives') || vis('pause') || vis('start') || vis('speed') || vis('wchips') || vis('board'), n: document.querySelectorAll('#home .world').length,
+          return { mode: BugPath.ui.mode, home: vis('home'), hud: vis('lives') || vis('pause') || vis('start') || vis('speed') || vis('nwl') || vis('board'), n: document.querySelectorAll('#home .world').length,
             soon: [...document.querySelectorAll('#home .world.soon')].map((w) => w.textContent.includes('Coming soon')), garden: Math.round(g.top - bar.bottom), y: Math.round(scrollY), wide: document.documentElement.scrollWidth <= innerWidth, small,
             next: document.querySelector('.world[data-w="2"] .nextl').textContent, desk: document.querySelector('.world[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
         });

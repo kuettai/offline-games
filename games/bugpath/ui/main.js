@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
-  var C = UI.C, record = UI.record, write = UI.write, saveRun = UI.saveRun, sheetEl = UI.sheetEl, cv = UI.cv, saveSet = UI.saveSet, startBtn = UI.startBtn, speedBtn = UI.speedBtn, pauseBtn = UI.pauseBtn, goBtn = UI.goBtn, againBtn = UI.againBtn, readSaved = UI.readSaved, STILL = UI.STILL, DRAW = UI.DRAW, fxTick = UI.fxTick, harvest = UI.harvest, shk = UI.shk, drawTower = UI.drawTower, drawBug = UI.drawBug, fit = UI.fit, draw = UI.draw, readColors = UI.readColors, TIPS = UI.TIPS, forkSay = UI.forkSay, setMode = UI.setMode, toast = UI.toast, tell = UI.tell, refresh = UI.refresh, hud = UI.hud, waveChips = UI.waveChips;
+  var C = UI.C, record = UI.record, write = UI.write, saveRun = UI.saveRun, sheetEl = UI.sheetEl, cv = UI.cv, saveSet = UI.saveSet, startBtn = UI.startBtn, speedBtn = UI.speedBtn, pauseBtn = UI.pauseBtn, goBtn = UI.goBtn, againBtn = UI.againBtn, readSaved = UI.readSaved, STILL = UI.STILL, DRAW = UI.DRAW, fxTick = UI.fxTick, harvest = UI.harvest, shk = UI.shk, drawTower = UI.drawTower, drawBug = UI.drawBug, fit = UI.fit, draw = UI.draw, readColors = UI.readColors, TIPS = UI.TIPS, forkSay = UI.forkSay, setMode = UI.setMode, toast = UI.toast, tell = UI.tell, refresh = UI.refresh, hud = UI.hud;
   UI.nextStage = nextStage; UI.hasRun = hasRun; UI.begin = begin; UI.pause = pause; UI.quarterSay = quarterSay; UI.pickQuarter = pickQuarter;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
@@ -46,7 +46,7 @@
     var k = BP.kitOf(own, kit || UI.save.kit, BP.worldOf(m).id);
     if (kit) UI.save.kit = k.slice();
     var grid = UI.s ? UI.s.cols : 0;
-    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k }); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.chipTip = '';
+    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k }); UI.sel = null; UI.cursor = null; UI.acc = 0;
     if (UI.s.cols !== grid) fit();   // a 9 x 13 Garden map after a 7 x 11 Desk map, or back
     saveRun();
     setMode('play');
@@ -54,7 +54,7 @@
   }
   function start() {
     if (UI.mode !== 'play' || !BP.startWave(UI.s)) return;
-    UI.sel = UI.sel && UI.sel.tower ? UI.sel : null; UI.chipTip = '';
+    UI.sel = UI.sel && UI.sel.tower ? UI.sel : null;
     var boss = BP.bossOf(UI.s.map, UI.s.wave);
     tell('Wave ' + UI.s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
     if (boss) toast(BP.BUGS[boss].name + ' is coming!');
@@ -102,13 +102,14 @@
       var up = $('up'); if (up && UI.sel && UI.sel.tower) { var uc = BP.upCost(UI.sel.tower, UI.s); up.disabled = uc == null || UI.s.gold < uc; }
       if (UI.sel && UI.sel.tower) sheetEl.querySelectorAll('.fcard').forEach(function (b) { var fc = BP.upCost(UI.sel.tower, UI.s, b.dataset.side); b.disabled = fc == null || UI.s.gold < fc; });
     } else if (UI.s.running) hud();
+    if (UI.s.running) UI.nextList();
     draw();
   }
 
   // ---- input
   function pick(c, r) {
     if (UI.mode !== 'play' || c < 0 || r < 0 || c >= NC() || r >= NR()) return;
-    UI.chipTip = '';
+   
     var key = c + ',' + r;
     if (UI.s.split && UI.s.split[key]) { UI.sel = UI.sel && UI.sel.split && UI.sel.c === c && UI.sel.r === r ? null : { split: 1, c: c, r: r }; refresh(); return; }
     var t = BP.towerAt(UI.s, c, r);
@@ -150,7 +151,7 @@
   // A quarter of a split square: its tower, or (free) the small-tower cards; a short cut quarter says so.
   function pickQuarter(c, r, q) {
     if (UI.mode !== 'play') return;
-    UI.chipTip = '';
+   
     var t = BP.towerAt(UI.s, c, r, q);
     if (UI.s.laneQ[c + ',' + r + ',' + q]) { UI.sel = { split: 1, c: c, r: r, lane: q }; }
     else if (t) UI.sel = { tower: t, r: r };
@@ -197,7 +198,7 @@
   // For tests: the state, the save and a few actions.
   window.BugPath.ui = {
     get s() { return UI.s; }, get mode() { return UI.mode; }, get sel() { return UI.sel; }, get speed() { return UI.speed; }, get tile() { return UI.tile; },
-    get save() { return UI.save; }, begin: begin, pick: pick, start: start, draw: draw, setMode: setMode, waveChips: waveChips,
+    get save() { return UI.save; }, begin: begin, pick: pick, start: start, draw: draw, setMode: setMode, waveList: function () { return BugPath.waveList(UI.s); },
     get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
     tick: function (dt) { fxTick(dt); draw(); },
     step: function (n) { for (var i = 0; i < n && UI.s && UI.mode === 'play'; i++) { var was = UI.s.running, w = UI.s.wave; BP.step(UI.s, DT); harvest(); fxTick(DT); if (was && !UI.s.running) { waveDone(w); break; } } refresh(); }

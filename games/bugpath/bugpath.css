@@ -135,15 +135,6 @@ header.bar .hud { grid-column: 1 / -1; }
 .trow.got .side[aria-pressed="false"] { opacity: .75; }
 .kitg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 
-/* v1.97.0 next-wave chips beside Start: icon chips, a tap shows a tip in the sheet. Chips just appear (no motion). */
-.wchips { display: flex; gap: 3px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.wchips[hidden] { display: none; }
-.wc { min-width: 30px; min-height: 44px; padding: 0 4px; gap: 1px; flex: 0 0 auto; font-weight: 700; font-size: .8rem; }
-.wc svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.wc-boss { color: var(--spot); border-color: var(--spot); }
-.wc-hide svg, .wc-fly svg { color: var(--pencil); }
-.wc-hop svg { color: #3d6b24; }
-.wc-leaf svg { color: #4f8a2e; }
 /* v1.99.0 Kitchen: the quarter picker (a split square's 4 quarters, 52 px each; short cut quarters greyed). */
 .qsheet { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
 .qsheet .say { margin: 0; font-size: .92rem; }
@@ -152,20 +143,13 @@ header.bar .hud { grid-column: 1 / -1; }
 .quarter.lane { background: #d6dbe2; color: var(--muted); font-weight: 400; }
 .quarter.lane small { font-size: .68rem; }
 .quarter.has { background: var(--accent-soft); }
-.wc-lane svg { color: #3e4c60; }
-.wc-dig svg { color: #5b3f26; }
-/* v1.98.0: Start never wraps; at 320 the chips and 2x get narrower so 4-5 chips fit beside it. */
+/* v1.98.0: Start never wraps; at 320 2x gets narrower. */
 .ctl #start { white-space: nowrap; min-width: max-content; }
 @media (max-width: 360px) {
   .ctl { gap: 4px; }
   .ctl .speed { flex: 0 0 46px; min-width: 46px; padding: 0; }
   .ctl #start { padding-left: 10px; padding-right: 10px; }
-  .wchips { gap: 2px; }
-  .wc { min-width: 26px; padding: 0 2px; }
-  .wc svg { width: 14px; height: 14px; }
-  .wc-count svg { display: none; }
   .ctl #start { padding-left: 8px; padding-right: 8px; gap: 4px; }
-  .wc svg { width: 15px; height: 15px; }
 }
 
 /* v1.101.0 forks: the last upgrade is a pick, A or B (kept: sell to undo); the fork letter chip; required towers */
@@ -352,20 +336,14 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
   .cont .go { min-width: 92px; }
 }
 
-/* v1.106.0 target modes on the tower sheet (elites-routes sheet-*.png): 3 buttons, icon + word, 44 px; Elite and
-   Leader chips: a gold ring / a thick red ring inside a dark edge */
+/* v1.106.0 target modes on the tower sheet (elites-routes sheet-*.png): 3 buttons, icon + word, 44 px */
 .tinfo .aimh { grid-column: 1 / -1; margin: 2px 0 0; font-size: .78rem; font-weight: 700; }
 .tinfo .aimrow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--fg); border-radius: var(--radius); overflow: hidden; }
 .tinfo .aimb { min-height: 44px; border: 0; border-left: 1px solid var(--fg); border-radius: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: .86rem; padding: 0 4px; }
 .tinfo .aimb:first-child { border-left: 0; }
 .tinfo .aimb svg { width: 16px; height: 16px; flex: none; }
 .tinfo .aimb[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.wc.wc-elite { border: 2px solid #5a3d00; box-shadow: inset 0 0 0 2px #e0a800; }
-.wc.wc-leader { border: 3px solid #4a0a0a; box-shadow: inset 0 0 0 2px #c0261f; }
 @media (max-width: 340px) { .tinfo .aimb { font-size: .76rem; gap: 2px; } }
-
-/* v1.105.0 a gate chip: the gate letter in a blue tag (like the board's) */
-.wc .gtag { display: inline-grid; place-items: center; min-width: 18px; height: 16px; padding: 0 2px; background: #24548a; color: #fff; font: 700 .72rem var(--font); border-radius: 2px; }
 
 /* ==== v1.104.0 combos + hit table (design worlds-5-6 section 1): Library Combos tab, hit table chips ==== */
 .bp-lib .cti .cmark { flex: 0 0 34px; height: 30px; display: grid; place-items: center; border: 1.5px solid var(--fg); border-radius: 6px; font: 800 .9rem var(--font); color: #8a3a00; background: var(--card); }
@@ -376,3 +354,41 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .bp-lib .vsc.up { border-color: #8a3a00; color: #8a3a00; }
 .bp-lib .vsc.dn, .bp-lib .vsc.no { color: #3a3a3a; border-style: dashed; }
 .bp-lib button.vsc { align-items: center; min-height: 44px; font: inherit; font-size: .82rem; cursor: pointer; }
+
+/* v1.116.0 the next-wave list on the board (design bug-path-2/next-wave option A): 70% see-through, bottom left (or
+   the spot ui/screens.js picks: data-spot l|r + t|m|b). Taps pass through but the hide button. Build time: slides in
+   (0.2 s); during the wave: 55%, smaller; a row whose count drops flashes gold once. Reduced motion: none of it. */
+.nwl { position: absolute; z-index: 3; left: 6px; bottom: 6px; pointer-events: none; max-width: 60%; box-sizing: border-box;
+  background: rgba(248, 248, 246, .7); border: 1px solid rgba(17, 17, 17, .45); border-radius: 6px; padding: 3px 4px 3px 6px;
+  font: 700 .86rem/1 var(--font); color: #111; font-variant-numeric: tabular-nums; transform-origin: 0 100%;
+  transition: opacity .25s ease-out, transform .25s ease-out; }
+.nwl[hidden] { display: none; }
+.nwl[data-spot^="r"] { left: auto; right: 6px; transform-origin: 100% 100%; }
+.nwl[data-spot$="t"] { bottom: auto; top: 6px; }
+.nwl[data-spot$="m"] { bottom: auto; }   /* top: set by ui/screens.js */
+.nwl[data-spot="lt"], .nwl[data-spot="lm"] { transform-origin: 0 0; }
+.nwl[data-spot="rt"], .nwl[data-spot="rm"] { transform-origin: 100% 0; }
+.nwl.live { opacity: .55; transform: scale(.82); }
+.nwl.enter { animation: nwl-in .2s ease-out; }
+@keyframes nwl-in { from { opacity: 0; transform: translateX(-16px); } }
+.nw-hd { display: flex; align-items: center; gap: 4px; font-size: .74rem; color: #2f2f2c; min-height: 24px; }
+.nw-hd b { flex: 1; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.nw-g { display: inline-grid; place-items: center; min-width: 16px; height: 15px; padding: 0 2px; background: #24548a; color: #fff; font: 700 .68rem var(--font); font-style: normal; border-radius: 2px; }
+.nw-x { pointer-events: auto; position: relative; z-index: 1; width: 44px; height: 44px; min-height: 0; min-width: 0; margin: -10px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: #111; }   /* a 44 px tap */
+.nw-x .bx { width: 24px; height: 24px; box-sizing: border-box; border: 1px solid rgba(17, 17, 17, .5); border-radius: 4px; background: rgba(255, 255, 255, .75); display: grid; place-items: center; }   /* round a 24 px box */
+.nw-x svg { width: 16px; height: 16px; }
+.nwl.min .nw-row { display: none; }
+.nw-row { position: relative; display: flex; align-items: center; gap: 3px; height: 28px; white-space: nowrap; border-radius: 4px; }
+.nw-row .n { min-width: 2.3em; text-align: right; }
+.nw-row.drop { animation: nw-drop .58s ease-out; }
+@keyframes nw-drop { 14% { background: rgba(224, 168, 0, .45); } 100% { background: transparent; } }
+.nw-ic { position: relative; width: 28px; height: 28px; flex: none; }
+.nw-ic canvas { width: 28px; height: 28px; display: block; }
+.nw-ic .wg { position: absolute; right: -3px; top: -2px; width: 13px; height: 13px; }
+.nw-cr { width: 16px; height: 16px; flex: none; margin-right: -2px; }
+.nw-t { display: inline-flex; align-items: center; gap: 1px; font-size: .74rem; margin-left: 2px; }
+.nw-t i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; box-sizing: border-box; }
+.nw-t i svg { width: 11px; height: 11px; }
+.nw-t.e i { border: 1.5px solid #5a3d00; box-shadow: inset 0 0 0 2px #e0a800; background: #fff8e0; }
+.nw-t.l i { border: 2px solid #4a0a0a; box-shadow: inset 0 0 0 2px #c0261f; background: #fff0ee; color: #8a1712; font-size: .62rem; }
+@media (prefers-reduced-motion: reduce) { .nwl { transition: none; } .nwl.enter, .nw-row.drop { animation: none; } }

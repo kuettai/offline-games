@@ -19,7 +19,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `ui/fx.js` | Effects and animations. |
 | `ui/board.js` | Layout, tower icons, world backgrounds, the dark layer, bugs, `draw()`. |
 | `ui/home.js` | Home (v1.103.0): its own page, the Continue card, the world cards and art strips, the lock tap, the ? sheet, 'Leave?'. |
-| `ui/screens.js` | The sheet (build, quarters, upgrade, fork pick), HUD, toast, world select, tree, loadout, `setMode`, next-wave chips. |
+| `ui/screens.js` | The sheet (build, quarters, upgrade, fork pick), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
 | `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
 | `ui/library.js` | The Library. |
 | `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
@@ -29,7 +29,7 @@ The ui/ files share one object, `window.BugPathUI` (`UI`): a value that changes 
 
 Where to add things:
 - **A tower:** `data/towers.js` (an entry, its 2 `FORKS` sides, `ORDER`), `data/worlds.js` (`TOWER_WORLD`, maybe `REQUIRED`), `data/tree.js` (a branch), its rule in `bugpath.js` if it is a new `kind`, its icon in `ui/board.js` `drawTower`, its sheet words in `ui/screens.js` (`statLine`, `forkSay`, `UP_HINT`), a How to play line in `index.html`. The Library reads it by itself.
-- **A bug:** `data/bugs.js`, its rule in `bugpath.js` `step()` if it does something new, its look in `ui/board.js` `drawBug` (and `SIZE`), a chip tip in `ui/screens.js` (`TIPS`, `waveChips`), then put it in waves in `data/worlds.js`.
+- **A bug:** `data/bugs.js`, its rule in `bugpath.js` `step()` if it does something new, its look in `ui/board.js` `drawBug` (and `SIZE`), a tip in `ui/screens.js` (`TIPS`), then put it in waves in `data/worlds.js`.
 - **A stage:** waves and a `MAPS` entry in `data/worlds.js`, its id in `MAP_IDS` and in its world's `stages`; names in `js/menu.js` (Continue) and `js/stats.js`.
 - **A world:** a `WORLDS` entry, its `REQUIRED` towers, its look in `ui/board.js` (a `*Base` painter), its tint in `bugpath.css` (`.wc-N`).
 
@@ -75,13 +75,32 @@ Bot sim, 200 runs a bot (`node tools/bugpath-sim.js 200`), win %:
 
 Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.html`). UI only: the rules, waves, save and bot sims are unchanged.
 
-- **Its own page** (`section#home`, `ui/home.js`): `body.on-home` hides the stage page (`header.bar`, `main.bp`: HUD, Pause, board, Start, 2x, chips, sheet). Top bar (sticky): Exit · Bug Path · **?**, then **Tower tree · N crumbs** and **Library**. The Tower tree and the loadout are pages of the same shell (the board's panel moved in) with **‹ Home** in place of Exit.
+- **Its own page** (`section#home`, `ui/home.js`): `body.on-home` hides the stage page (`header.bar`, `main.bp`: HUD, Pause, board, Start, 2x, sheet). Top bar (sticky): Exit · Bug Path · **?**, then **Tower tree · N crumbs** and **Library**. The Tower tree and the loadout are pages of the same shell (the board's panel moved in) with **‹ Home** in place of Exit.
 - **Continue card** first when a run is saved: '<World> <n> · <stage>', 'Wave N of W · lives · gold', **Continue**. The app opens here with a saved run (user Q1), not in the paused stage.
 - **Ask before leaving** (Q2): a stage tap with a run saved asks 'Leave Margin? Wave 6 counts as a loss.' with **Leave** / **Keep** (Keep focused; Esc = Keep). Leave ends the run as before (best, Stats loss, Crumbs).
 - **Where it opens** (Q3): the newest open world under the bar; with a saved run, the top (the Continue card).
 - **World cards**: 6 (the Garage and the Roof are 'Coming soon', UI only, not in `BP.WORLDS`). Open: a 56 px art strip (painted once a card), number, name, about, ★ n/15 + bar, 5 stage buttons (won / next / locked), a 'Next:' line ('All 5 won. Replay for stars: ...', 'All 15 stars.'), tags. Locked: dashed, 40 px grey strip, lock badge, '10 Desk stars to open' + n/10 bar.
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
+
+## The next-wave list (v1.116.0)
+
+Design: `offline-apps-design/bug-path-2/next-wave/` option A, with the user's rulings (gates once at the top, no chips).
+
+- **Rules:** `queueOf(s, w)` builds a wave's queue (kinds, times, roads, Elites and Leaders; `startWave` uses it, `tierUp(s, queue, w)`).
+  `waveList(s)`: before a wave, the next wave's queue; during it, `s.queue` (still to come). `{ w, live, n, rows: [{ k, n, e, l, boss, fly }], gates: [{ g, n }] }`:
+  a row a bug kind, boss rows last; `gates` only when 2 or more gates are used. Bugs a split or a call makes are not in it.
+- **UI** (`ui/screens.js` `nextList`, CSS `.nwl`): a `div#nwl` on the board (`#wrap`), 70% see-through, `pointer-events: none` but the hide
+  button (24 px, a 44 px tap via `::after`; `UI.nwMin`). A row: `12x`, a crown on a boss row, the bug's own drawing (`BugPathLib.icon`, as the
+  Library), a small wing on flyers, a gold ring + star and the Elite count, a thick red ring with an L and the Leader count (no crown: only the
+  boss has one). With gates, the header is `A 12 B 12`; else the total. `aria-label` says it all ('Next wave 11: 24 bugs (12 at gate A, 12 at
+  gate B). 5 Snails, 2 Elites; ...').
+- **Motion:** build time slides in (0.2 s); during the wave (`.live`): 55%, scale 0.82, rows count down (updated each frame) and drop off; a
+  row whose count drops flashes gold once. Reduced motion: no slide, no flash, no transition.
+- **Spot** (`spotOf`): bottom left, unless its box (the list's size in squares) holds a square where a road starts or ends (a gate or a store);
+  then bottom right, left middle, right middle, top left, top right. Slate Cross and Storm Roof: left middle.
+- **Gone:** the chips beside Start (`#wchips`, `waveChips`, `chipTip`, the boss sentence). The tip line under the sheet (`nextNote`) stays.
+  Plurals: `UI.plural` and the Library's: Crane Flies, Roaches.
 
 ## Puddles make Wet, a fair Mole (v1.115.4)
 
@@ -118,7 +137,7 @@ Design: `offline-apps-design/bug-path-2/worlds-5-6/README.md` section 3; tiers a
 - **Bugs:** Strider (6, 0.95): never Wet, x1.5 on wet squares. Crane Fly (14, 0.6, flies, big): while Wet it walks (`flies(b)`: every fly check reads it). Hornet Queen (boss, flies, 340): every 8 s 2 Wasps where she is (8 at most); splits into 3 Wasps.
 - **Tiers** (`MAPS[m].tiers = { from: 6, per20: [e, l] }`: Slate Cross 4 + 2, Weather Vane 4 + 3, Storm Roof 4 + 4): `tierUp` spreads them through each wave's non-boss queue (seeded jitter); Elite x2 health, x1.5 gold, +0.2 Crumbs a kill; Leader x3, x2 gold, +0.4; bosses never, split children never. **Aura:** bugs within 1.5 of a live Leader (not under ground; Rinse: not while Wet) walk 10% faster, no stacking, not bosses. `tierPlan(map, wave)` gives the chip counts.
 - **Target modes** (`AIMED`: Pin, Tack, Stamp, Lamp, Torch, Storm Rod; `setAim`): First (least road left on route maps, `d` elsewhere), Strongest (health now), Leader (Leaders, then Elites); ties keep First; Moth Light still puts flyers first. **Save:** run tower slot 9 `'s'` / `'l'` (First left out); slots 7 / 8 padded `-1` / `null` when it is written; the reader takes a `null` slot 8 as 'today' (no tower dropped) and a missing slot 9 as First.
-- **Look:** slate tiles, a gutter channel, rain washes with streaks (12 moving streaks a zone, none under reduced motion); road edge `#232c33` (6.7:1 on the slate); Elite gold ring + star (soft pulse), Leader thick red ring + crown + a dashed aura ring; Storm Rod, Rain Barrel, Strider, Crane Fly (wings folded when landed), Hornet Queen; bolt, splash, call effects. Fork rings now carry a live arrow to the branch the next bug from that gate takes there (all route maps). Chips: Elite / Leader counts. Sheet: 'Shoot first' row. Library: Elite and Leader card, 'Can come as an Elite or a Leader' on bug cards.
+- **Look:** slate tiles, a gutter channel, rain washes with streaks (12 moving streaks a zone, none under reduced motion); road edge `#232c33` (6.7:1 on the slate); Elite gold ring + star (soft pulse), Leader thick red ring + crown + a dashed aura ring; Storm Rod, Rain Barrel, Strider, Crane Fly (wings folded when landed), Hornet Queen; bolt, splash, call effects. Fork rings now carry a live arrow to the branch the next bug from that gate takes there (all route maps). Chips (v1.116.0: the list): Elite / Leader counts. Sheet: 'Shoot first' row. Library: Elite and Leader card, 'Can come as an Elite or a Leader' on bug cards.
 - **Stage health:** 2.25 x `RH` [0.975, 0.36, 0.714, 0.447, 0.437] (Skylight's two apart roads split the bot's early towers, so it sits low).
 - **Bot:** Roof kit Storm Rod, Rain Barrel + Pin Ink Lamp Stamp; extra Rods, Barrels and Pins; Rods scored by road cover x (1 + wet squares in range), Barrels near Rods; tree sides rod `abb`, barrel `abb`; the bot keeps First.
 
@@ -265,7 +284,7 @@ Design: `offline-apps-design/bug-path-2/README.md` sections 2, 3, 6, 7.
 - **Crumbs** (`crumbsOf`, `payCrumbs`): every run, win or lose: 1 a wave held + 10 for a win, x the world (1 for the Desk). Paid once, when a run ends or you leave it for another stage.
 - **Tower tree** (`BP.TREE`, README section 3, Common + the 5 towers): rows of 2 boxes; buy a row (10 / 20 / 30 / 40 crumbs; rows open in order), pick a side, swap free between runs; respec 70% back. A run keeps the tree it began with (`s.tree` in the run save). Each box helps one tower; the values are about half the design's (the sim: the design's values took World 1 to 100% with one row each). The user accepted a full tree over 95% in World 1; the later worlds' bug health (and later Swarm marks) are the full tree's challenge.
 - **Loadout** (`KIT` 6, `owned`, `kitOf`, `s.kit`): a stage takes 6 of the towers you own; the pick screen shows only when you own more than 6 (not yet: 5 towers).
-- **Next-wave chips**: beside Start before each wave: bug count, flyers, hidden, shells, healers, fast (speed 1.5+), each boss; a tap shows a tip read from the rules (only Pins and Lamps hit flyers and Glue skips them; hidden bugs are hit only in a Lamp's range unless the tower sees; Pins do 0 to shells; healers mend within 1.2 squares; bosses feel half the glue).
+- **Next-wave chips** (replaced by the next-wave list in v1.116.0): beside Start before each wave: bug count, flyers, hidden, shells, healers, fast (speed 1.5+), each boss; a tap shows a tip read from the rules (only Pins and Lamps hit flyers and Glue skips them; hidden bugs are hit only in a Lamp's range unless the tower sees; Pins do 0 to shells; healers mend within 1.2 squares; bosses feel half the glue).
 - Not built: Swarm marks (later), worlds 2-4.
 
 Bot sim, 200 runs a stage, smart bot win % (`node tools/bugpath-sim.js 200 1,2,3,4,5 smart <tree>`; half = rows 1-2 of every branch, full = every row, sides from `BOT_SIDES`):

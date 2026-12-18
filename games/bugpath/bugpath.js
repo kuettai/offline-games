@@ -245,17 +245,38 @@
     if (s.running || s.over || s.wave >= s.waves) return false;
     s.wave++; s.running = true; s.waveTime = 0;
     s.towers.forEach(function (t) { t.fresh = false; });
-    var m = MAPS[s.map], at = 0, groups = m.waves[s.wave - 1], scale = m.hp * (1 + HP_STEP * (s.wave - 1)), np = s.roads || s.paths.length, n = 0;
+    Array.prototype.push.apply(s.queue, queueOf(s, s.wave));
+    return true;
+  }
+  // The queue of wave w (kinds, times, roads, Elites and Leaders): startWave's, and the next-wave list's (v1.116.0).
+  function queueOf(s, w) {
+    var m = MAPS[s.map], at = 0, groups = m.waves[w - 1] || [], scale = m.hp * (1 + HP_STEP * (w - 1)), np = s.roads || s.paths.length, n = 0, Q = [];
     var pick = s.routes ? turns(s.routes) : null;
     groups.forEach(function (g) {
       for (var i = 0; i < g[1]; i++) {
         var road = pick ? pick() : n++ % np, lane = BUGS[g[0]].small && s.lanes ? s.lanes[road] : null;
-        s.queue.push({ t: g[0], at: at, scale: scale, path: lane != null ? lane : road }); at += g[2];
+        Q.push({ t: g[0], at: at, scale: scale, path: lane != null ? lane : road }); at += g[2];
       }
       at += 1.5;
     });
-    if (s.tiers && s.wave >= s.tiers.from) tierUp(s);
-    return true;
+    if (s.tiers && w >= s.tiers.from) tierUp(s, Q, w);
+    return Q;
+  }
+  // The next-wave list (v1.116.0, design bug-path-2/next-wave option A): a row a bug kind, boss rows last, each with
+  // its count, Elites (e) and Leaders (l); gates [{ g, n }] when bugs come in at 2 or more gates. Before a wave: the
+  // next wave's whole queue; during it: what is still to come (s.queue). Bugs a split or a call makes are not in it.
+  function waveList(s) {
+    var live = !!s.running, Q = live ? s.queue : s.wave < s.waves ? queueOf(s, s.wave + 1) : [];
+    var by = {}, rows = [], gn = {}, gates = [];
+    Q.forEach(function (q) {
+      var r = by[q.t]; if (!r) { r = by[q.t] = { k: q.t, n: 0, e: 0, l: 0, boss: !!BUGS[q.t].boss, fly: !!BUGS[q.t].fly }; rows.push(r); }
+      r.n++; if (q.tier === 2) r.e++; if (q.tier === 3) r.l++;
+      var g = s.routes && s.routes[q.path] ? s.routes[q.path].gate : '';
+      if (g) { if (!(g in gn)) { gn[g] = 0; gates.push(g); } gn[g]++; }
+    });
+    rows.sort(function (a, b) { return a.boss - b.boss; });
+    gates.sort();
+    return { w: live ? s.wave : s.wave + 1, live: live, n: Q.length, rows: rows, gates: gates.length > 1 ? gates.map(function (g) { return { g: g, n: gn[g] }; }) : [] };
   }
   // Route-graph maps (v1.105.0, elites-routes section 4): bug n takes gate n mod G, and each gate sends its bugs to
   // its stores in turn (a crossroads: A->X, B->X, A->Y, B->Y). Counted again each wave.
@@ -267,10 +288,10 @@
   // Elites and Leaders (v1.106.0): per 20 non-boss bugs `per20` = [elites, leaders]; slot k of n at index
   // floor((k + 0.5 + jitter) x N / n), jitter in [-0.3, 0.3] seeded by map and wave; Leaders take every (n / leaders)th slot.
   var TIER_HP = { 2: 2, 3: 3 }, TIER_GOLD = { 2: 1.5, 3: 2 }, TIER_CR = { 2: 0.2, 3: 0.4 }, AURA_R = 1.5, AURA = 0.1;
-  function tierUp(s) {
-    var Q = s.queue.filter(function (q) { return !BUGS[q.t].boss; }), N = Q.length, e = s.tiers.per20[0], l = s.tiers.per20[1];
+  function tierUp(s, queue, w) {
+    var Q = queue.filter(function (q) { return !BUGS[q.t].boss; }), N = Q.length, e = s.tiers.per20[0], l = s.tiers.per20[1];
     var n = Math.round(N * (e + l) / 20); if (!n) return;
-    var seed = (s.map * 977 + s.wave * 131) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    var seed = (s.map * 977 + w * 131) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     var nl = Math.min(n, Math.round(n * l / (e + l))), step = nl ? n / nl : 0, used = {}, put = 0;
     for (var k = 0; k < n; k++) {
       var i = Math.max(0, Math.min(N - 1, Math.floor((k + 0.5 + (rnd() * 0.6 - 0.3)) * N / n)));
@@ -281,7 +302,7 @@
       Q[i].tier = lead ? 3 : 2;
     }
   }
-  // How many Elites and Leaders a wave will have (the chips beside Start): the same counts as tierUp.
+  // How many Elites and Leaders a wave will have (the next-wave list): the same counts as tierUp.
   function tierPlan(mapId, w) {
     var m = MAPS[mapId], T = m.tiers; if (!T || w < T.from) return [0, 0];
     var N = 0; (m.waves[w - 1] || []).forEach(function (g) { if (!BUGS[g[0]].boss) N += g[1]; });
@@ -674,7 +695,7 @@
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
-    upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, step: step, posAt: posAt,
+    upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds
   };
   root.BugPath = BugPath;

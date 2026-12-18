@@ -1,11 +1,11 @@
 // Bug Path UI, part 4 of 5: the screens. The sheet under the board (build cards, the quarter picker, a tower's
 // upgrade / fork pick / sell), the HUD and toast, world select, the tower tree, the loadout, setMode, and the
-// next-wave chips with their tips.
+// next-wave list on the board.
 (function () {
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
   var sheetEl = UI.sheetEl, saveRun = UI.saveRun, startBtn = UI.startBtn, startL = UI.startL, speedBtn = UI.speedBtn, nextEl = UI.nextEl, live = UI.live, toastEl = UI.toastEl, mapsEl = UI.mapsEl, LOCK_ICON = UI.LOCK_ICON, pnText = UI.pnText, write = UI.write, goBtn = UI.goBtn, pauseBtn = UI.pauseBtn, PLAY_ICON = UI.PLAY_ICON, PAUSE_ICON = UI.PAUSE_ICON, panel = UI.panel, againBtn = UI.againBtn, pnTitle = UI.pnTitle, drawTower = UI.drawTower, draw = UI.draw;
-  UI.forkSay = forkSay; UI.hud = hud; UI.refresh = refresh; UI.tell = tell; UI.toast = toast; UI.setMode = setMode; UI.waveChips = waveChips;
+  UI.forkSay = forkSay; UI.hud = hud; UI.refresh = refresh; UI.tell = tell; UI.toast = toast; UI.setMode = setMode;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
   var $ = function (id) { return document.getElementById(id); };
@@ -113,7 +113,7 @@
   function sheet() {
     sheetEl.classList.toggle('top', !!(UI.compact && UI.sel && UI.sel.r != null && UI.sel.r >= 5));
     if (UI.mode !== 'play') { say(''); return; }
-    if (!UI.sel) { say(UI.chipTip || (UI.compact ? '' : 'Tap an empty square to build. Tap a tower to upgrade or sell it.')); return; }
+    if (!UI.sel) { say((UI.compact ? '' : 'Tap an empty square to build. Tap a tower to upgrade or sell it.')); return; }
     if (UI.sel.path && UI.sel.road) {
       var rk = UI.s.kit.filter(function (k) { return BP.TOWERS[k].road; });
       sheetEl.innerHTML = '<p class="say">A road square: only a Snap Trap goes here.</p><div class="picks" style="--n:' + rk.length + '">' + rk.map(function (k) {
@@ -209,7 +209,7 @@
   function nextNote() {
     if (!UI.s || UI.s.running || UI.s.over || UI.mode !== 'play') return '';
     var w = UI.s.wave + 1, ks = BP.newKinds(UI.s.map, w), boss = BP.bossOf(UI.s.map, w);
-    var parts = BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[1] + ' ' + BP.BUGS[g[0]].name + (g[1] > 1 && !BP.BUGS[g[0]].boss ? 's' : ''); });
+    var parts = BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[1] + ' ' + plural(BP.BUGS[g[0]].name, g[1]); });
     var tips = ks.map(function (k) { return TIPS[k]; }).filter(Boolean);
     if (boss && ks.indexOf(boss) < 0) tips.push(TIPS[boss]);
     var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
@@ -247,7 +247,7 @@
     startL.textContent = UI.s && UI.s.over ? (UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' coming' : (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
     speedBtn.setAttribute('aria-pressed', UI.speed === 2 ? 'true' : 'false');
     nextEl.innerHTML = nextNote();
-    chips();
+    nextList();
     nextEl.hidden = UI.compact;
     UI.shownGold = UI.s ? UI.s.gold : -1;
     sheet();
@@ -392,86 +392,86 @@
     else if (m !== 'play' && !opts.noFocus) goBtn.focus({ preventScroll: true });
   }
 
-  // ---- the next wave, as chips beside Start (before each wave): bug count, flyers, hidden, shells,
-  // healers, fast, the boss. A tap shows a one-line tip in the sheet. Every tip is read from the rules in
-  // bugpath.js: only towers with air (Pin, Lamp) hit flyers and Glue's pick skips them; a hidden bug is hit
-  // only by a tower that sees (Lamp, level 3 Pin) or inside a Lamp's range; a Pin hit on a shell does 0;
-  // healers mend bugs within 1.2 squares; bosses feel half the glue.
-  UI.chipTip = ''; var chipKey = '';
-  var ICONS = {
-    elite: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5L5.5 21l2-7.5L2 9h7z" fill="#e0a800" stroke="#5a3d00" stroke-width="1.6"/>',
-    leader: '<path d="M3 19V7l5 5 4-7 4 7 5-5v12z" fill="#c0261f" stroke="#4a0a0a" stroke-width="1.8" stroke-linejoin="round"/>',
-    count: '<path d="M5 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" fill="currentColor"/>',
-    fly: '<path d="M12 12c-3-5-8-6-9-3s4 5 9 3zm0 0c3-5 8-6 9-3s-4 5-9 3zM12 9v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
-    hide: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
-    shell: '<ellipse cx="12" cy="12" rx="8" ry="6" fill="currentColor"/><path d="M5 12h14" stroke="#fff" stroke-width="1.5"/>',
-    heal: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
-    fast: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
-    boss: '<path d="M3 18h18l-2-10-5 4-2-7-2 7-5-4z" fill="currentColor"/>',
-    hop: '<path d="M3 19c4-12 14-12 18 0" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><ellipse cx="12" cy="9" rx="4" ry="2" fill="currentColor"/>',
-    leaf: '<path d="M4 20C4 9 11 4 20 4c0 9-5 16-16 16z" fill="currentColor"/><path d="M5 19L15 9" stroke="#fff" stroke-width="1.5"/>',
-    lane: '<path d="M8 3v18M16 3v18" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><path d="M9 10l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2"/>',
-    web: '<path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.3"/>',
-    dark: '<path d="M20 15A8 8 0 1 1 9 4a7 7 0 0 0 11 11z" fill="currentColor"/>',
-    dig: '<path d="M3 18c3-6 15-6 18 0z" fill="currentColor"/><path d="M12 4v7M9 8l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2"/>'
+  // ---- v1.116.0 the next-wave list (design bug-path-2/next-wave, option A): on the board, 70% see-through, a row
+  // a bug kind ('12x' + the bug's own drawing). Gates once in the header ('A 12 B 12'). Marks: boss = a yellow crown,
+  // Elite = a gold ring with a star + count, Leader = a thick red ring with an L + count, flyer = a small wing.
+  // Build time: the whole next wave. During the wave: 55%, smaller, rows count down and drop off. Taps pass through
+  // (pointer-events none), but the hide button (24 px, a 44 px tap). Sits bottom left, or the nearest corner or side
+  // whose box holds no gate or store (Slate Cross: left middle). Rows come from BP.waveList.
+  var NW_SVG = {
+    wing: '<path d="M12 12c-3-5-8-6-9-3s4 5 9 3zm0 0c3-5 8-6 9-3s-4 5-9 3z" fill="#fff" stroke="#24548a" stroke-width="2" stroke-linejoin="round"/>',
+    crown: '<path d="M3 18h18l-1.5-10-5 4L12 4l-2.5 8-5-4z" fill="#f2c230" stroke="#111" stroke-width="2" stroke-linejoin="round"/>',
+    star: '<path d="M12 3l2.6 6 6.4.6-4.9 4.2 1.5 6.3L12 16.8 6.4 20.1l1.5-6.3L3 9.6 9.4 9z" fill="#e0a800" stroke="#5a3d00" stroke-width="1.6" stroke-linejoin="round"/>',
+    down: '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    up: '<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
   };
-  function plural(k, n) { var nm = BP.BUGS[k].name; return n === 1 ? nm : nm.slice(-1) === 's' ? nm : nm + 's'; }
-  function listOf(ks) { var a = ks.map(function (k) { return plural(k, 2); }); return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
-  function bossTrick(k) {
-    var B = BP.BUGS[k], t = [], d = {};
-    if (B.shell) t.push('a shell, so Pins do nothing to it');
-    if (B.fly) t.push('it flies, so only Pins and Lamps hit it');
-    if (B.big) t.push('it is big: Lamp sparks do half');
-    if (B.heal) t.push('it heals bugs near it, ' + B.heal + ' a second');
-    if (B.web) t.push('it webs the ' + B.webs + ' nearest towers within ' + B.webR + ' squares every ' + B.web + ' s (they stop for ' + BP.WEB_T + ' s)');
-    if (B.dig) t.push('every ' + B.dig + ' s it digs under for ' + BP.DIG_T + ' s (nothing can hit it), then pops up ' + BP.DIG_D + ' squares on' + (B.digJump !== 0 ? ', never in the last ' + BP.DIG_END + ' squares' : ''));
-    (B.split || []).forEach(function (x) { d[x] = (d[x] || 0) + 1; });
-    var drops = Object.keys(d).map(function (x) { return d[x] + ' ' + plural(x, d[x]); });
-    if (drops.length) t.push('it drops ' + drops.join(' and ') + ' when it dies');
-    if (!(UI.s && UI.s.mods && UI.s.mods.glueBoss)) t.push('it feels half the glue');
-    return B.name + ': ' + t.join('; ') + '. It bites ' + B.bite + ' lives if it gets in.';
+  // 'Crane Fly' -> 'Crane Flies', 'Silverfish' stays, 'Roach' -> 'Roaches'.
+  function plural(nm, n) { return n === 1 || /s$|fish$/.test(nm) ? nm : /[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(nm) ? nm + 'es' : nm + 's'; }
+  UI.plural = plural;
+  function rowSay(r) {
+    var B = BP.BUGS[r.k], a = (B.boss ? 'Boss: ' : '') + r.n + ' ' + plural(B.name, r.n);
+    if (r.fly) a += ', flying';
+    if (r.e) a += ', ' + r.e + (r.e === 1 ? ' Elite' : ' Elites');
+    if (r.l) a += ', ' + r.l + (r.l === 1 ? ' Leader' : ' Leaders');
+    return a;
   }
-  // The chips for wave w of a map, from its wave list (the bugs that come, not what they split into).
-  function waveChips(map, w) {
-    var gs = BP.MAPS[map].waves[w - 1] || [], n = 0, kinds = [];
-    gs.forEach(function (g) { n += g[1]; if (kinds.indexOf(g[0]) < 0) kinds.push(g[0]); });
-    var plain = kinds.filter(function (k) { return !BP.BUGS[k].boss; });
-    var of = function (f) { return plain.filter(function (k) { return f(BP.BUGS[k]); }); };
-    var split = of(function (B) { return B.split; }), out = [], M = (UI.s && UI.s.mods) || {};
-    var gates = [], R = BP.MAPS[map].routes;
-    (R || []).forEach(function (r) { if (gates.indexOf(r.gate) < 0) gates.push(r.gate); });
-    if (gates.length > 1) gates.forEach(function (g0, i) { var m = Math.floor((n - i - 1) / gates.length) + 1; out.push({ id: 'gate', g: g0, n: m, tip: m + ' bugs come in at gate ' + g0 + '. Bugs take turns at the gates' + (i === 0 ? '.' : '; ' + gates.join(', ') + ', then again.') + (split.length && i === 0 ? ' ' + listOf(split) + ' split into more when they die.' : '') }); });
-    else out.push({ id: 'count', n: n, tip: n + ' bugs come.' + (R && R.length > 1 ? ' At the ring the road splits: bugs take turns, ' + R.map(function (r) { return r.exit; }).join(', ') + '.' : '') + (split.length ? ' ' + listOf(split) + ' split into more when they die.' : '') });
-    var fl = of(function (B) { return B.fly; }); if (fl.length) out.push({ id: 'fly', tip: listOf(fl) + ' fly: only Pins and Lamps hit them' + (UI.s && UI.s.kit.indexOf('fan') >= 0 ? ' (a Fan blows them back)' : '') + ', and Glue can\u2019t hold them.' + (M.inkAir ? ' Your tree: every ' + M.inkAir + 'th blot hits them too.' : '') });
-    var hd = of(function (B) { return B.hide; }); if (hd.length) out.push({ id: 'hide', tip: listOf(hd) + ' hide: a tower hits them only inside a Lamp\u2019s light. Lamps and level 3 Pins (Big Needle, Triple Shot) see them anywhere in range.' + (M.pinSee ? ' Your tree: Quick Pins see them too.' : '') });
-    var sh = of(function (B) { return B.shell; }); if (sh.length) out.push({ id: 'shell', tip: listOf(sh) + ' have shells: Pins do nothing to them. Ink, Stamps and Steel Point Tacks hurt them; Lamps do half to shells and other big bugs.' });
-    var he = of(function (B) { return B.heal; }); if (he.length) out.push({ id: 'heal', tip: listOf(he) + ' heal bugs within 1.2 squares, ' + BP.BUGS[he[0]].heal + ' health a second. Hit them first.' });
-    var hp = of(function (B) { return B.hop; }); if (hp.length) out.push({ id: 'hop', tip: listOf(hp) + ' jump ' + BP.HOP_D + ' squares on every ' + BP.BUGS[hp[0]].hop + ' s, and a jump takes them out of the glue.' });
-    var lf = of(function (B) { return B.leaf; }); if (lf.length) out.push({ id: 'leaf', tip: listOf(lf) + ' carry a leaf: their first ' + BP.BUGS[lf[0]].leaf + ' hits do nothing (Acid Glue still burns).' });
-    var wb = of(function (B) { return B.web; }); if (wb.length) out.push({ id: 'web', tip: listOf(wb) + ' web the nearest tower within ' + BP.BUGS[wb[0]].webR + ' squares every ' + BP.BUGS[wb[0]].web + ' s: it stops for ' + BP.WEB_T + ' s.' });
-    if (BP.MAPS[map].dark) out.push({ id: 'dark', tip: 'The Attic is dark: a tower outside a Lamp\u2019s light has 30% less range and can\u2019t see hidden bugs.' });
-    var lanes = BP.MAPS[map].lanes, sm = lanes ? kinds.filter(function (k) { return BP.BUGS[k].small; }) : [];
-    if (sm.length) out.push({ id: 'lane', tip: listOf(sm) + ' are small: they take the short cut (the half lane); big bugs keep to the road.' });
-    var dg = of(function (B) { return B.dig; }); if (dg.length) out.push({ id: 'dig', tip: listOf(dg) + ' dig under for ' + BP.BUGS[dg[0]].digFor + ' s every ' + BP.BUGS[dg[0]].dig + ' s: nothing can hit them then. They come up where they are.' });
-    var fa = of(function (B) { return B.sp >= 1.5; }); if (fa.length) out.push({ id: 'fast', tip: listOf(fa) + ' are fast: ' + BP.BUGS[fa[0]].sp + 'x an Ant\u2019s speed.' + (fa.some(function (k) { return BP.BUGS[k].halfGlue; }) ? ' Silverfish feel half the glue.' : '') + (fa.indexOf('wasp') >= 0 ? ' Wasps fly and bite ' + BP.BUGS.wasp.bite + ' lives.' : '') });
-    var tp = BP.tierPlan ? BP.tierPlan(map, w) : [0, 0];
-    if (tp[0]) out.push({ id: 'elite', n: tp[0], tip: tp[0] + (tp[0] === 1 ? ' Elite' : ' Elites') + ': 2x health and ' + BP.TIER_GOLD[2] + 'x gold. Gold ring and a star.' });
-    if (tp[1]) out.push({ id: 'leader', n: tp[1], tip: tp[1] + (tp[1] === 1 ? ' Leader' : ' Leaders') + ': 3x health and ' + BP.TIER_GOLD[3] + 'x gold. Bugs within ' + BP.AURA_R + ' squares walk ' + Math.round(BP.AURA * 100) + '% faster until it dies. Set a tower to Leader to shoot them first.' });
-    kinds.filter(function (k) { return BP.BUGS[k].boss; }).forEach(function (k) { out.push({ id: 'boss', k: k, tip: 'Boss: ' + bossTrick(k) }); });
-    out.forEach(function (c) { c.tip = UI.tidy(c.tip); });
-    return out;
+  function listSay(L) {
+    return (L.live ? 'Wave ' + L.w + ', still to come: ' : 'Next wave ' + L.w + ': ') + L.n + ' bugs' +
+      (L.gates.length ? ' (' + L.gates.map(function (g) { return g.n + ' at gate ' + g.g; }).join(', ') + ')' : '') + '. ' + L.rows.map(rowSay).join('; ') + '.';
   }
-  function chips() {
-    var el = $('wchips'), on = UI.mode === 'play' && UI.s && !UI.s.running && !UI.s.over && UI.s.wave < UI.s.waves;
-    var key = on ? UI.s.map + ':' + (UI.s.wave + 1) : '';
-    if (key === chipKey) return;
-    chipKey = key;
-    if (!on) { el.innerHTML = ''; el.hidden = true; return; }
-    el.hidden = false;
-    el.innerHTML = waveChips(UI.s.map, UI.s.wave + 1).map(function (c) {
-      return '<button class="btn wc wc-' + c.id + '" type="button" data-id="' + c.id + (c.g ? '-' + c.g : '') + '"' + (c.k ? ' data-k="' + c.k + '"' : '') + ' aria-label="' + c.tip + '" title="' + c.tip + '">' +
-        (c.g ? '<b class="gtag" aria-hidden="true">' + c.g + '</b>' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[c.id] + '</svg>') + (c.n ? '<span>' + c.n + '</span>' : '') + '</button>';
-    }).join('');
-    el.querySelectorAll('.wc').forEach(function (b) { b.onclick = function () { UI.sel = null; UI.chipTip = b.getAttribute('aria-label'); tell(UI.chipTip); refresh(); }; });
+  function nwRow(r) {
+    return '<div class="nw-row" role="listitem" data-k="' + r.k + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
+      '<span class="n">' + r.n + 'x</span>' + (r.boss ? '<svg class="nw-cr" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.crown + '</svg>' : '') +
+      '<span class="nw-ic"><canvas data-k="' + r.k + '" width="60" height="60"></canvas>' + (r.fly ? '<svg class="wg" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.wing + '</svg>' : '') + '</span>' +
+      (r.e ? '<span class="nw-t e"><i><svg viewBox="0 0 24 24">' + NW_SVG.star + '</svg></i>' + r.e + '</span>' : '') +
+      (r.l ? '<span class="nw-t l"><i>L</i>' + r.l + '</span>' : '') + '</div>';
   }
+  // The places to try, nearest to bottom left first: [left or right, top / middle / bottom].
+  var SPOTS = [['l', 'b'], ['r', 'b'], ['l', 'm'], ['r', 'm'], ['l', 't'], ['r', 't']];
+  function spotOf(s, wT, hT) {
+    var ends = [];
+    s.paths.forEach(function (p) { [0, p.len].forEach(function (d) { var q = BP.posAt(p, d); ends.push([Math.max(0, Math.min(s.cols - 1, Math.floor(q[0]))), Math.max(0, Math.min(s.rows - 1, Math.floor(q[1])))]); }); });
+    for (var i = 0; i < SPOTS.length; i++) {
+      var sp = SPOTS[i], x0 = sp[0] === 'l' ? 0 : s.cols - wT, y0 = sp[1] === 'b' ? s.rows - hT : sp[1] === 't' ? 0 : (s.rows - hT) / 2;
+      if (!ends.some(function (e) { return e[0] + 1 > x0 && e[0] < x0 + wT && e[1] + 1 > y0 && e[1] < y0 + hT; })) return sp;
+    }
+    return SPOTS[0];
+  }
+  UI.nwSpot = spotOf;
+  var nwEl = null, nwKey = '', nwPrev = {};
+  UI.nwMin = false;
+  function nextList() {
+    var s = UI.s, on = UI.mode === 'play' && s && !s.over && (s.running || s.wave < s.waves);
+    var L = on ? BP.waveList(s) : null;
+    if (L && !L.rows.length) L = null;
+    if (!nwEl) {
+      nwEl = document.createElement('div'); nwEl.id = 'nwl'; nwEl.className = 'nwl'; nwEl.setAttribute('role', 'list'); nwEl.hidden = true;
+      $('wrap').appendChild(nwEl);
+    }
+    if (!L) { if (nwKey) { nwEl.hidden = true; nwEl.innerHTML = ''; nwKey = ''; nwPrev = {}; } return; }
+    var key = L.live + ':' + L.w + ':' + UI.nwMin + ':' + JSON.stringify(L.rows) + JSON.stringify(L.gates);
+    if (key === nwKey) return;
+    var fresh = !nwKey || nwKey.split(':')[0] !== String(L.live) || nwKey.split(':')[1] !== String(L.w);
+    nwKey = key;
+    nwEl.hidden = false;
+    nwEl.classList.toggle('live', L.live);
+    nwEl.classList.toggle('min', UI.nwMin);
+    nwEl.setAttribute('aria-label', listSay(L));
+    nwEl.innerHTML = '<div class="nw-hd"><b>' + (L.gates.length ? L.gates.map(function (g) { return '<i class="nw-g">' + g.g + '</i>' + g.n; }).join(' ') : L.n) +
+      '</b><button class="nw-x" type="button" aria-expanded="' + !UI.nwMin + '" aria-label="' + (UI.nwMin ? 'Show' : 'Hide') + ' the next wave list"><span class="bx"><svg viewBox="0 0 24 24" aria-hidden="true">' + (UI.nwMin ? NW_SVG.up : NW_SVG.down) + '</svg></span></button></div>' +
+      L.rows.map(nwRow).join('');
+    nwEl.querySelector('.nw-x').onclick = function () { UI.nwMin = !UI.nwMin; nextList(); };
+    nwEl.querySelectorAll('canvas[data-k]').forEach(function (c) { if (window.BugPathLib && BugPathLib.icon) BugPathLib.icon(c, 'bug', c.dataset.k); });
+    // a row whose count went down flashes once (no flash under reduced motion: the CSS turns it off)
+    if (!fresh) nwEl.querySelectorAll('.nw-row').forEach(function (el) { if (nwPrev[el.dataset.k] > +el.dataset.n) el.classList.add('drop'); });
+    nwPrev = {}; L.rows.forEach(function (r) { nwPrev[r.k] = r.n; });
+    if (fresh && !L.live) { nwEl.classList.remove('enter'); void nwEl.offsetWidth; nwEl.classList.add('enter'); }
+    // the spot: measured at build time, at full size (the live list is smaller and only loses rows, so it still fits)
+    if (!L.live) {
+      var sp = spotOf(s, nwEl.offsetWidth / UI.tile + 0.15, nwEl.offsetHeight / UI.tile + 0.15);
+      nwEl.dataset.spot = sp.join('');
+      nwEl.style.top = sp[1] === 'm' ? Math.round(2 + (s.rows * UI.tile - nwEl.offsetHeight) / 2) + 'px' : '';
+    }
+  }
+  UI.nextList = nextList;
 })();
