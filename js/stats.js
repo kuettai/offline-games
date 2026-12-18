@@ -445,6 +445,13 @@
     fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
     best: 'time', levels: HIDDEN_LEVELS, sums: [{ key: 'hints', label: 'Hints used' }]
   });
+  // Angle Hunt: best time per level; wrong tries and answers shown are counted.
+  register({
+    id: 'anglehunt', name: 'Angle Hunt', href: 'games/anglehunt/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'l4', label: 'P4' }, { id: 'l5', label: 'P5' }, { id: 'l6', label: 'P6' }, { id: 'lC', label: 'Challenge' }],
+    sums: [{ key: 'clean', label: 'Solved with no hints' }, { key: 'hints', label: 'Hints used' }, { key: 'wrong', label: 'Wrong tries' }, { key: 'gaveup', label: 'Answers shown' }]
+  });
 
   // CalcuDoku, Futoshiki, Skyscrapers (js/latin-ui.js): best time per grid size.
   var SIZE_LEVELS = [{ id: 's4', label: '4 × 4' }, { id: 's5', label: '5 × 5' }, { id: 's6', label: '6 × 6' }, { id: 's7', label: '7 × 7' }];
