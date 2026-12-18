@@ -1,9 +1,12 @@
-// What's new (v1.13.0; latest v1.121.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.121.1): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.121.1', date: '2026-12-18', items: [
+      'Angle Hunt and Shape Area: on a small phone the Exit button is now the same size as in every other game.'
+    ] },
     { version: 'v1.121.0', date: '2026-12-18', items: [
       'New game: Fraction Pieces (Maths puzzles). School fraction puzzles for P4, P5, P6 and a Challenge level: cut bars into one size, fill a whole, balance two sides.',
       'Fraction Pieces: Steps or Type answer. At P4 and P5 the working lines fill in by themselves; at P6 and Challenge you type each line.',
