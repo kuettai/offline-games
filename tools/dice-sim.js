@@ -58,7 +58,7 @@ function value(s) {
     (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
-    (f.ucyc ? armsThorns(f, it) : 0) +   // v1.94.0 the Armsmaster: Thorns count (it has no Grudge)
+    (f.ucyc ? armsThorns(f, it) + armsChill(f, it) : 0) +   // v1.94.0 the Armsmaster: Thorns count (it has no Grudge); v1.115.3 Chill
     (f.grove != null ? druid(s, f, it) : 0) +
     -fdCost(s) + roundTwo(s, f) + bosses3(f, it) - statusV(f) +
     (f.phase2 ? (Math.ceil(f.max * D.PHASE2.hp) >= 60 ? Math.ceil(f.max * D.PHASE2.hp) + 30 : 60) : 0);   // v1.93.0: a boss that gets 60+ health back (The Pale Hour): that + 30, else the bot left it at 1 (other bosses as before)   // v1.48.0: every class (was Mage and Druid only), level 3 (was 5): knocking the boss down once is progress (the bot left it at 1 health)
@@ -112,6 +112,9 @@ function guardian(s, f, it) {
   const wall = D.wperk(s, 'wallBack') ? Math.floor(Math.max(0, f.pBlock - (hit ? D.incoming(f) : 0)) / D.wperk(s, 'wallBack')) * 0.9 : 0;
   return f.grudge * spend + thornsNow + later + taunt + keep + unb + wall;
 }
+// v1.115.3: the Armsmaster's Chill (Cold Hand) counts, 2 a stack left after this move (the Mage's value), so the bot plays
+// Cold Hand and the Spell box resets (it was played about once in 180 turns: the box stopped after Jolt, Sap and Ward).
+function armsChill(f, it) { return Math.max(0, (f.chill || 0) - (it.chill ? 1 : 0)) * 2; }
 function armsThorns(f, it) { const t = f.thorns || 0; if (!t) return 0; const hits = it.k === 'hit' && !it.stun && !f.dodge ? it.x : 0; return Math.min(f.hp, t * hits) + Math.max(0, t - 1) * 0.6; }
 // v1.94.0 the Armsmaster's turn (one value per box): G[d][c] = the gain of value d on form c now; q[c] = the best gain form
 // c could make now. A plan gives each value a different box (or none), scored by the sum of G - ARMS_LAM * q (a form spent

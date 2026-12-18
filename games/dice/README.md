@@ -1127,6 +1127,14 @@ the last fight). The win moment keeps the fight's cards, and their quest line wa
 (the last one: 'Quest done'); the card's label follows. Pause and the next fight read the same state. Bot sim (200 codes,
 2 jobs, L3 full tree): Short Bow 100, Long Bow 93 (was 86). How to play says 18.
 
+**v1.115.3 Armsmaster fixes** (review: `offline-apps-design/arms-forms/README.md`). The Crossbow hits through Guard
+(`pierceFoe`), and the Armsmaster's hit bonuses lived in `hitFoe` only, so its Temper (+3 a step), the Finale, Sharp Hands
+and Opening Act did nothing on it: Crossbow++ on a 4 dealt 4. Now `armsHit` adds them for both (Crossbow++ on a 4: 10, the
+foe's block untouched). The Fire Sword's Temper is burn +1 a step (its card and How to play); its hit past the burn cap
+also got the +3 a step, which no card said: gone (`f.utmp` has no Temper for the Fire Sword; the Finale stays). Sim bot:
+`armsChill` (tools/dice-sim.js) counts Chill (2 a stack left), so the bot plays Cold Hand and the Spell box resets (it
+played it about once in 180 turns, so the box stopped after Jolt, Sap and Ward). No other rule change.
+
 ## Files
 
 ```

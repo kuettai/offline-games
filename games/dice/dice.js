@@ -2872,9 +2872,8 @@
   function hitFoe(f, n) {
     // v1.94.0 the Armsmaster (f.uhn: hits this turn): the fight's first hit (Opening Act), the 2nd hit a turn (Encore Hit),
     // every hit (Sharp Hands), the form's Temper and Finale (f.utmp). A misfire (f.umis) stays 1.
-    if (f.umis) f.umis = 0;
-    else if (f.uhn != null) { if (f.uFirst) { n += f.uFirst; f.uFirst = 0; } if (f.uhn === 1) n += f.uSec || 0; n += (f.uHit || 0) + (f.utmp || 0); f.uhn++; }
-    if (f.gx) return pierceFoe(f, n);
+    n = armsHit(f, n);
+    if (f.gx) return pierceRaw(f, n);
     if (shrugged(f)) { furyOf(f); return 0; }
     n = boostHit(f, n);
     var d = dealt(f, hitDmg(f, markX(f, hitSize(f, n + volleyOf(f)) + markOf(f) + furyOf(f))));
@@ -2882,7 +2881,14 @@
     return d;
   }
   // A Crossbow bolt: the same hit, past the foe's guard and block (they stay).
-  function pierceFoe(f, n) {
+  // v1.115.3: the Armsmaster's hit bonuses (hitFoe above), for a hit through Guard too (the Crossbow, was none).
+  function armsHit(f, n) {
+    if (f.umis) f.umis = 0;
+    else if (f.uhn != null) { if (f.uFirst) { n += f.uFirst; f.uFirst = 0; } if (f.uhn === 1) n += f.uSec || 0; n += (f.uHit || 0) + (f.utmp || 0); f.uhn++; }
+    return n;
+  }
+  function pierceFoe(f, n) { return pierceRaw(f, armsHit(f, n)); }
+  function pierceRaw(f, n) {
     if (shrugged(f)) { furyOf(f); return 0; }
     var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0 + volleyOf(f)) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1)));
     if (slickOn(f)) { m = Math.min(m, 1); f.slid = true; }
@@ -3530,7 +3536,8 @@
     if (arms(s) && s.gear[c].box != null) {
       var ub = s.gear[c].box; f.ubox[ub] = 1; f.ucyc[ub] = f.ucyc[ub] || {}; f.ucyc[ub][id] = 1;
       var fin = Object.keys(f.ucyc[ub]).length >= 4;
-      f.utmp = D.ARMS.temper * (s.gear[c].t || 0) + (fin ? D.ARMS.finale + W(s, 'uFin') : 0);
+      // v1.115.3: the Fire Sword's Temper is burn +1 a step (its card), not +3 on the hit past the burn cap too.
+      f.utmp = (id === 'fire' ? 0 : D.ARMS.temper * (s.gear[c].t || 0)) + (fin ? D.ARMS.finale + W(s, 'uFin') : 0);
       if (fin) ev.push({ k: 'finale', box: ub });
       if (!D.fits(D.needOf(s, c), v)) { f.umis = 1; ev.push({ k: 'dmg', n: hitFoe(f, D.ARMS.misfire), misfire: true }); afterHits(s, f, ev); return { ok: true, ev: ev, misfire: true }; }
     }
