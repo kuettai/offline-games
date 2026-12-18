@@ -45,14 +45,14 @@ function check(ok, msg) {
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
 
-  const exitBox = () => page.evaluate(() => {
-    const a = document.querySelector('header.bar a[data-exit]');
+  const exitBox = (sel = 'header.bar a[data-exit]') => page.evaluate((sel) => {
+    const a = document.querySelector(sel);
     if (!a) return null;
     const r = a.getBoundingClientRect(), bar = a.parentElement;
     return { x: Math.round(r.left), y: Math.round(r.top), w: r.width, h: r.height, first: bar.firstElementChild === a,
       text: a.textContent.trim(), label: a.getAttribute('aria-label'), svg: !!a.querySelector('svg'), href: a.getAttribute('href'),
       sw: document.documentElement.scrollWidth };
-  });
+  }, sel);
   const atMenu = () => page.url() === BASE || page.url() === BASE + 'index.html';
   const clickExit = async () => {
     await page.locator('a[data-exit]:visible').first().click();
@@ -61,20 +61,33 @@ function check(ok, msg) {
   };
   const rows = () => page.$$eval('#continue-list a.continue', (as) => as.map((a) => a.getAttribute('data-game')));
 
+  // Bug Path draws its own top rows: it opens on its Home page (v1.103.0; header.bar is hidden there, the Exit is
+  // .hexit), and its stage header is compact on short screens. Both Exits keep every rule below but the shared spot.
+  const OWN = { bugpath: { home: '#home .hexit', open: '.mapb[data-map="1"]' } };
   // ---- every game: Exit in the same place, same words, 44 px, and it goes to the menu ----
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: 760 });
     const boxes = {};
     for (const g of Menu.GAMES) {
       await page.goto(BASE + g.url, { waitUntil: 'load' });
-      boxes[g.id] = await exitBox();
+      boxes[g.id] = await exitBox(OWN[g.id] && OWN[g.id].home);
+      if (OWN[g.id]) {
+        await page.click(OWN[g.id].open);
+        await page.waitForTimeout(300);
+        if (await page.isVisible('#leave')) await page.click('#leave-go'); // a stage left open from the 390 pass
+        await page.waitForSelector('header.bar a[data-exit]', { state: 'visible' });
+        boxes[g.id + ' stage'] = await exitBox();
+      }
     }
+    const own = Object.keys(boxes).filter((id) => OWN[id.split(' ')[0]]);
+    const ownBad = own.filter((id) => { const b = boxes[id]; return !b || b.x > 16 || b.y > 16; });
+    check(!ownBad.length, `${w}px: Bug Path's own Exit (Home + stage page) is top-left` + (ownBad.length ? ': not in ' + ownBad : ''));
     const missing = Menu.GAMES.filter((g) => !boxes[g.id]).map((g) => g.id);
     check(!missing.length, `${w}px: every game has an Exit link in its header` + (missing.length ? ': missing ' + missing : ''));
     const ref = boxes.sudoku || {};
-    const off = Menu.GAMES.filter((g) => { const b = boxes[g.id]; return !b || Math.abs(b.x - ref.x) > 1 || Math.abs(b.y - ref.y) > 1 || Math.abs(b.w - ref.w) > 1 || Math.abs(b.h - ref.h) > 1; }).map((g) => g.id);
-    check(!off.length, `${w}px: Exit sits at the same spot and size in all ${Menu.GAMES.length} games (x ${ref.x}, y ${ref.y}, ${Math.round(ref.w)} x ${Math.round(ref.h)})` + (off.length ? ': off in ' + off : ''));
-    const bad = Menu.GAMES.filter((g) => { const b = boxes[g.id]; return !b || !b.first || b.text !== 'Exit' || b.label !== 'Exit to menu' || !b.svg || b.w < 44 || b.h < 44 || b.href !== '../../' || b.sw > w; }).map((g) => g.id);
+    const off = Menu.GAMES.filter((g) => !OWN[g.id]).filter((g) => { const b = boxes[g.id]; return !b || Math.abs(b.x - ref.x) > 1 || Math.abs(b.y - ref.y) > 1 || Math.abs(b.w - ref.w) > 1 || Math.abs(b.h - ref.h) > 1; }).map((g) => g.id);
+    check(!off.length, `${w}px: Exit sits at the same spot and size in all ${Menu.GAMES.length - Object.keys(OWN).length} games with the shared header (x ${ref.x}, y ${ref.y}, ${Math.round(ref.w)} x ${Math.round(ref.h)})` + (off.length ? ': off in ' + off : ''));
+    const bad = Object.keys(boxes).filter((id) => { const b = boxes[id]; return !b || !b.first || b.text !== 'Exit' || b.label !== 'Exit to menu' || !b.svg || b.w < 44 || b.h < 44 || b.href !== '../../' || b.sw > w; });
     check(!bad.length, `${w}px: Exit is first in the header, icon + "Exit", label "Exit to menu", 44 px or more, no sideways scroll` + (bad.length ? ': not in ' + bad : ''));
     check(ref.x <= 16 && ref.y <= 16, `${w}px: Exit is top-left (${ref.x}, ${ref.y})`);
   }

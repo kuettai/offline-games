@@ -178,7 +178,7 @@ svg.fig { display: block; width: 100%; height: auto; user-select: none; -webkit-
 
 @media (max-width: 360px) {
   .bar h1 { font-size: 1.12rem; white-space: nowrap; }
-  .bar .btn { padding: 0 8px; font-size: .88rem; }
+  .bar .btn:not(.exit) { padding: 0 8px; font-size: .88rem; }
   .chip { padding: 0 9px; font-size: .82rem; }
   .tools { gap: 4px; } .tools .btn { font-size: .8rem; } .tools .btn .ic { display: none; }
   .pad .btn { min-height: 46px; }

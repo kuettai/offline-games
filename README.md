@@ -218,7 +218,9 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    document.addEventListener('og:exit', function () { stopClock(); save(); });
    ```
    `tests/logic.test.js` fails if a game page has no Exit link; `tests/e2e-exit.js` checks it sits at the
-   same spot in every game and returns to the menu with the game saved.
+   same spot in every game and returns to the menu with the game saved. Bug Path draws its own top rows
+   (its Home page and a compact stage header), so there both Exits are checked for every rule but the shared spot.
+   A narrow-screen rule like `.bar .btn` must skip the Exit (`.bar .btn:not(.exit)`), or the Exit shrinks.
 2. Put its CSS/JS in the same folder. No CDN links or external fonts.
 3. Add one entry to `GAMES` in `js/menu.js`: `id` (the folder), `name`, a short
    `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
