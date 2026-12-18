@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.121.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.122.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.122.0', date: '2026-12-18', items: [
+      'Categories: a search box at the top. Type "che" for the chess games, or a kind of game like patience, maths or 2 players. Press / to jump to it, Esc to clear.',
+      'Categories: chips under the search show each group with its count, in one row you can slide. Tap Cards to see only the card games.',
+      'Categories: switch between the list and a grid of 3 across with the button by the search; your view and chip are kept. In the grid, tap + to add a game to My games, tap the tick to take it out.',
+      'Categories: a Recently played row with your last 4 games, and a small calendar on games whose daily you have not done today.'
+    ] },
     { version: 'v1.121.1', date: '2026-12-18', items: [
       'Angle Hunt and Shape Area: on a small phone the Exit button is now the same size as in every other game.'
     ] },

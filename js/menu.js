@@ -102,6 +102,25 @@
     'nonogram': '<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="icon-paper icon-ink" x="20" y="20" width="40" height="40" stroke-width="3"/><g class="icon-pencil"><rect x="30" y="20" width="20" height="10"/><rect x="20" y="30" width="40" height="10"/><rect x="30" y="40" width="20" height="10"/><rect x="40" y="50" width="10" height="10"/></g><g class="icon-ink" stroke-width="1" fill="none"><path d="M30 20v40M40 20v40M50 20v40M20 30h40M20 40h40M20 50h40"/></g><g class="icon-given" font-size="9" font-weight="700" text-anchor="middle"><text x="25" y="15">1</text><text x="35" y="15">3</text><text x="45" y="15">4</text><text x="55" y="15">1</text><text x="11" y="28.5">2</text><text x="11" y="38.5">4</text><text x="11" y="48.5">2</text><text x="11" y="58.5">1</text></g></svg>'
   };
 
+  // Hidden search words (Categories search only, never shown).
+  var TWO = '2 players two players friend pass and play';
+  var TAGS = {
+    sudoku: 'numbers logic', calcudoku: 'numbers maths cages', futoshiki: 'numbers logic', skyscrapers: 'numbers logic towers', tiptoe: 'mines logic',
+    nonogram: 'picture logic paint', dotlanes: 'lines pairs paths', spotdiff: 'differences picture find',
+    hidden: 'maths math division multiplication long division', letters: 'maths math addition cryptarithm alphametic',
+    target: 'maths math arithmetic countdown add subtract multiply divide', barmodels: 'maths math word problems model',
+    anglehunt: 'maths math angles geometry triangle', shapearea: 'maths math area perimeter geometry shapes',
+    fractions: 'maths math fractions halves quarters',
+    word: 'letters guess five', hive: 'letters spelling', codewords: 'crossword cipher letters', wordhunt: 'word search letters',
+    suitsort: 'solitaire patience cards', golf: 'solitaire patience cards', spider: 'solitaire patience cards', klondike: 'solitaire patience cards',
+    eights: 'cards wild', gin: 'rummy cards ' + TWO,
+    '2048': 'numbers slide merge', snake: 'arcade', fence: 'trap cat', tackwheel: 'arcade timing', carpark: 'sliding puzzle cars traffic', rollbrick: 'block roll puzzle',
+    pipfarm: 'idle clicker dice farm',
+    chess: 'chess ' + TWO, xiangqi: 'chess xiangqi ' + TWO, animalchess: 'chess jungle dou shou qi ' + TWO,
+    stacktac: 'tic tac toe noughts crosses ' + TWO, fivemoves: 'cards strategy ' + TWO, seabattle: 'ships guess ' + TWO,
+    kingdoms: 'strategy map ' + TWO, mancala: 'oware sowing ' + TWO,
+    dice: 'roguelite roguelike dungeon dice', tile: 'roguelike dungeon hex', bugpath: 'tower defence defense bugs'
+  };
   var GAMES = [
     { id: 'sudoku', name: 'Sudoku', sub: 'Six levels, Easy to Extreme.', group: 'grids', daily: true, open: timed('og.sudoku.v1') },
     { id: 'calcudoku', name: 'CalcuDoku', sub: 'Cages add up to their target.', group: 'grids', daily: true, open: timed('og.calcudoku.v1') },
@@ -280,7 +299,51 @@
     g.url = 'games/' + g.id + '/';
     if (!g.stats) g.stats = [g.id];
     g.icon = ICONS[g.id];
+    g.tags = TAGS[g.id] || '';
   });
+
+  // ---- Categories v2 (v1.122.0): search, chips, list / grid, Recently played ----
+  // Chips follow GROUPS, with short names. og.cats.v1 = { chip, view }; the search text is never kept.
+  var CATS_KEY = 'og.cats.v1';
+  var SHORT = { grids: 'Number grids', pics: 'Pictures', maths: 'Maths', word: 'Word', cards: 'Cards', quick: 'Quick', adventure: 'Adventure', two: 'Two players' };
+  var CHIPS = [{ id: 'all', name: 'All' }].concat(GROUPS.map(function (g) { return { id: g.id, name: SHORT[g.id] || g.name }; }));
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  // 4: the name starts with it, 3: a word of the name does, 2: somewhere in the name,
+  // 1: a word of the sub line, the tags or the Chinese name starts with it. 0: no match.
+  function score(g, q) {
+    q = norm(q).trim();
+    if (!q) return 0;
+    var n = norm(g.name);
+    if (n.indexOf(q) === 0) return 4;
+    if ((' ' + n).indexOf(' ' + q) >= 0) return 3;
+    if (n.indexOf(q) >= 0) return 2;
+    var more = ' ' + norm(g.sub + ' ' + g.tags).replace(/[^a-z0-9]+/g, ' ') + ' ' + (g.zh || '');
+    return more.indexOf(' ' + q) >= 0 || (g.zh && g.zh.indexOf(q) >= 0) ? 1 : 0;
+  }
+  // Every game that matches, best first, then A to Z.
+  function search(q) {
+    return GAMES.map(function (g) { return { g: g, s: score(g, q) }; })
+      .filter(function (x) { return x.s > 0; })
+      .sort(function (a, b) { return b.s - a.s || a.g.name.localeCompare(b.g.name); })
+      .map(function (x) { return x.g; });
+  }
+  function chipGames(id) { return GAMES.filter(function (g) { return id === 'all' || g.group === id; }); }
+  // The last n games opened (og.recent.v1 = { id: time }), latest first.
+  function recentGames(rec, n) {
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return [];
+    return GAMES.filter(function (g) { return +rec[g.id] > 0; })
+      .map(function (g) { return { game: g, t: +rec[g.id] }; })
+      .sort(function (a, b) { return b.t - a.t; }).slice(0, n || 4);
+  }
+  function ago(t, now) {
+    var m = Math.floor(((now || Date.now()) - t) / 60000), h = Math.floor(m / 60);
+    return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : h < 24 ? h + ' h ago' : h < 48 ? 'Yesterday' : Math.floor(h / 24) + ' days ago';
+  }
+  function catsPrefs() {
+    var d = get(CATS_KEY);
+    d = d && typeof d === 'object' ? d : {};
+    return { chip: CHIPS.some(function (c) { return c.id === d.chip; }) ? d.chip : 'all', view: d.view === 'grid' ? 'grid' : 'list' };
+  }
 
   // ---- reading saved data (every read survives bad or blocked storage) ----
   function store() { try { return root.localStorage || null; } catch (e) { return null; } }
@@ -492,54 +555,293 @@
     drawStreaks(doc);
   }
 
-  // Categories: every game, grouped. The card opens the game; Add / Remove changes My games.
-  function drawCats(doc, focusId) {
+  // Categories (v1.122.0): a sticky search row with the list / grid switch, group chips with counts,
+  // Recently played (All, no search), then the games: list rows (as before) or grid tiles.
+  // The card opens the game; Add / Remove (or the tile's corner + / tick) changes My games.
+  var cv = { q: '', chip: 'all', view: 'list', built: false, sayT: 0, toastT: 0 };
+  var GRID = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>';
+  var LIST = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4.5" width="4" height="4" rx=".8"/><rect x="4" y="10" width="4" height="4" rx=".8"/><rect x="4" y="15.5" width="4" height="4" rx=".8"/><path d="M11 6.5h9M11 12h9M11 17.5h9"/></svg>';
+  var FIND = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
+  var DAY = '<svg class="ic cv-day" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
+  var TICK3 = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // Where a long one-word name may break in a 3-across tile (a soft hyphen).
+  var BRK = { skyscrapers: 'Sky\u00ADscrapers', calcudoku: 'Calcu\u00ADDoku', futoshiki: 'Futo\u00ADshiki', nonogram: 'Nono\u00ADgram',
+    klondike: 'Klon\u00ADdike', codewords: 'Code\u00ADwords', tiptoe: 'Mine\u00ADsweeper', spotdiff: 'Spot the Differ\u00ADence' };
+  function calm() { try { return root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } }
+  function plural(n) { return n === 1 ? '1 game' : n + ' games'; }
+
+  function buildCats(doc) {
+    var view = doc.getElementById('view-cats'), host = doc.getElementById('groups');
+    var p = catsPrefs();
+    cv.chip = p.chip; cv.view = p.view; cv.built = true;
+    var top = el(doc, 'div', 'cv-top'), box = el(doc, 'div', 'cv-search');
+    box.insertAdjacentHTML('beforeend', FIND);
+    var inp = el(doc, 'input');
+    inp.type = 'search'; inp.id = 'cv-q'; inp.placeholder = 'Search ' + GAMES.length + ' games';
+    inp.setAttribute('aria-label', 'Search games'); inp.setAttribute('aria-controls', 'groups');
+    inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('enterkeyhint', 'search');
+    var clr = btn(doc, 'cv-clear', 'Clear search', CROSS);
+    clr.id = 'cv-clear';
+    box.appendChild(inp); box.appendChild(clr);
+    var sw = btn(doc, 'cv-view');
+    sw.id = 'cv-view';
+    top.appendChild(box); top.appendChild(sw);
+    var chips = el(doc, 'div', 'cv-chips');
+    chips.id = 'cv-chips';
+    chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Show');
+    CHIPS.forEach(function (c) {
+      var b = btn(doc, 'cv-chip');
+      b.setAttribute('data-chip', c.id);
+      b.appendChild(el(doc, 'span', null, c.name));
+      b.appendChild(doc.createTextNode(' '));
+      b.appendChild(el(doc, 'span', 'cv-n', String(chipGames(c.id).length)));
+      b.addEventListener('click', function () { setChip(doc, c.id); });
+      chips.appendChild(b);
+    });
+    var rec = el(doc, 'section', 'cv-recent');
+    rec.id = 'cv-recent';
+    rec.setAttribute('aria-labelledby', 'cv-rh');
+    var live = el(doc, 'p', 'vh');
+    live.id = 'cv-live'; live.setAttribute('aria-live', 'polite');
+    var toast = el(doc, 'div', 'toast cv-toast');
+    toast.id = 'cv-toast'; toast.setAttribute('role', 'status'); toast.hidden = true;
+    [top, chips, rec, live].forEach(function (n) { view.insertBefore(n, host); });
+    doc.body.appendChild(toast);
+
+    inp.addEventListener('input', function () {
+      cv.q = inp.value;
+      // Typing searches every game: a chosen chip goes back to All.
+      if (cv.q.trim() && cv.chip !== 'all') { cv.chip = 'all'; saveCats(); }
+      drawCats(doc, null, 'filter');
+      say(doc);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && inp.value) { e.preventDefault(); clearQ(doc); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        var f = search(cv.q);
+        if (f.length === 1) { var a = host.querySelector('a[data-game]'); if (a) a.click(); }
+      }
+    });
+    clr.addEventListener('click', function () { clearQ(doc); inp.focus(); });
+    sw.addEventListener('click', function () {
+      cv.view = cv.view === 'grid' ? 'list' : 'grid';
+      saveCats();
+      drawCats(doc, null, 'morph');
+    });
+    doc.addEventListener('keydown', function (e) {
+      var a = doc.activeElement;
+      if (e.key === '/' && !view.hidden && !e.ctrlKey && !e.metaKey && !e.altKey && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { e.preventDefault(); inp.focus(); }
+    });
+  }
+  function saveCats() { put(CATS_KEY, { chip: cv.chip, view: cv.view }); }
+  function clearQ(doc) {
+    var inp = doc.getElementById('cv-q');
+    if (inp) inp.value = '';
+    cv.q = '';
+    drawCats(doc, null, 'filter');
+    say(doc);
+  }
+  function setChip(doc, id) {
+    if (id === cv.chip && !cv.q.trim()) return;
+    var a = chipAt(cv.chip), b = chipAt(id);
+    cv.chip = id; cv.q = '';
+    var inp = doc.getElementById('cv-q');
+    if (inp) inp.value = '';
+    saveCats();
+    drawCats(doc, null, b >= a ? 'right' : 'left');
+    say(doc);
+    var c = doc.querySelector('#cv-chips [data-chip="' + id + '"]');
+    if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }
+  function chipAt(id) { for (var i = 0; i < CHIPS.length; i++) if (CHIPS[i].id === id) return i; return 0; }
+  // The live line: "Showing 6 games" half a second after typing stops.
+  function say(doc) {
+    clearTimeout(cv.sayT);
+    var q = cv.q.trim(), n = q ? search(q).length : chipGames(cv.chip).length;
+    cv.sayT = setTimeout(function () {
+      var live = doc.getElementById('cv-live');
+      if (live) live.textContent = n ? 'Showing ' + plural(n) : 'No games for \u201c' + q + '\u201d';
+    }, 500);
+  }
+  function catsToast(doc, text) {
+    var t = doc.getElementById('cv-toast');
+    if (!t) return;
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(cv.toastT);
+    cv.toastT = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  // One game: a list row (the same markup as before v1.122.0) or a grid tile.
+  function catItem(doc, g, list, grid) {
+    var nw = isNew(g.id), have = list.indexOf(g.id) >= 0, day = g.daily && !dailyDone(g);
+    var li = el(doc, 'li', grid ? 'cv-tile' : 'cat-row'), a = el(doc, 'a', grid ? 'card cv-card' : 'card');
+    li.setAttribute('data-k', g.id);
+    a.href = g.url;
+    a.setAttribute('data-game', g.id);
+    a.insertAdjacentHTML('beforeend', g.icon);
+    a.addEventListener('click', function () { markSeen(g.id); });
+    var label = (have ? 'Remove ' + g.name + ' from' : 'Add ' + g.name + ' to') + ' My games', b;
+    if (grid) {
+      a.appendChild(el(doc, 'span', 'cv-name', BRK[g.id] || g.name));
+      if (nw || day) {
+        var mk = el(doc, 'span', 'cv-marks');
+        if (nw) mk.appendChild(el(doc, 'span', 'new-tag', 'New'));
+        if (day) { mk.insertAdjacentHTML('beforeend', DAY); mk.appendChild(el(doc, 'span', 'vh', ', daily not done today')); }
+        a.appendChild(mk);
+      }
+      b = btn(doc, 'cv-add' + (have ? ' on' : ''), label, '<span class="cv-dot">' + (have ? TICK3 : PLUS) + '</span>');
+    } else {
+      var t = cardText(doc, g, nw);
+      if (day) { var h = t.querySelector('h3'); h.insertAdjacentHTML('beforeend', ' ' + DAY); h.appendChild(el(doc, 'span', 'vh', ', daily not done today')); }
+      a.appendChild(t);
+      b = btn(doc, 'c-add' + (have ? ' on' : ''), label, have ? '' : PLUS);
+      b.appendChild(el(doc, 'span', null, have ? 'Remove' : 'Add'));
+    }
+    b.setAttribute('data-game', g.id);
+    b.setAttribute('aria-pressed', String(have));
+    b.addEventListener('click', function () {
+      var on = mine().indexOf(g.id) < 0;
+      if (on) addGame(g.id); else removeGame(g.id);
+      catsToast(doc, on ? 'Added ' + g.name + ' to My games' : 'Removed ' + g.name + ' from My games');
+      drawCats(doc, g.id);
+    });
+    li.appendChild(a);
+    li.appendChild(b);
+    return li;
+  }
+  function catBlock(doc, id, title, n, games, list) {
+    var grid = cv.view === 'grid', sec = el(doc, 'section', 'group');
+    sec.setAttribute('data-group', id);
+    sec.setAttribute('data-k', 'h-' + id);
+    sec.setAttribute('aria-labelledby', 'gh-' + id);
+    var h = el(doc, 'h2', 'g-head');
+    h.id = 'gh-' + id;
+    h.appendChild(el(doc, 'span', 'g-name', title));
+    if (n != null) {
+      var c = el(doc, 'span', 'g-n', String(n));
+      c.setAttribute('aria-label', plural(n));
+      h.appendChild(doc.createTextNode(' '));
+      h.appendChild(c);
+    }
+    var ul = el(doc, 'ul', grid ? 'cv-tiles' : 'cat-list');
+    ul.id = 'g-' + id;
+    games.forEach(function (g) { ul.appendChild(catItem(doc, g, list, grid)); });
+    sec.appendChild(h);
+    sec.appendChild(ul);
+    return sec;
+  }
+  function drawRecent(doc, show) {
+    var rec = doc.getElementById('cv-recent');
+    if (!rec) return;
+    rec.textContent = '';
+    var r = show ? recentGames(get(RECENT_KEY), 4) : [];
+    rec.hidden = !r.length;
+    if (!r.length) return;
+    var h = el(doc, 'h2', 'cv-rh', 'Recently played');
+    h.id = 'cv-rh';
+    var ul = el(doc, 'ul', 'cv-rlist');
+    r.forEach(function (x) {
+      var li = el(doc, 'li'), a = el(doc, 'a', 'cv-rcard');
+      li.setAttribute('data-k', 'r-' + x.game.id);
+      a.href = x.game.url;
+      a.setAttribute('data-game', x.game.id);
+      a.insertAdjacentHTML('beforeend', x.game.icon);
+      a.appendChild(el(doc, 'span', 'cv-rname', x.game.name));
+      a.appendChild(el(doc, 'span', 'cv-rago', ago(x.t)));
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    rec.appendChild(h);
+    rec.appendChild(ul);
+  }
+
+  function drawCats(doc, focusId, motion) {
     var host = doc.getElementById('groups');
     if (!host) return;
-    host.textContent = '';
-    var list = mine(), fresh = 0;
-    GROUPS.forEach(function (gr) {
-      var games = GAMES.filter(function (g) { return g.group === gr.id; });
-      if (!games.length) return;
-      var sec = el(doc, 'section', 'group');
-      sec.setAttribute('data-group', gr.id);
-      sec.setAttribute('aria-labelledby', 'gh-' + gr.id);
-      var h = el(doc, 'h2', 'g-head');
-      h.id = 'gh-' + gr.id;
-      h.appendChild(el(doc, 'span', 'g-name', gr.name));
-      var n = el(doc, 'span', 'g-n', String(games.length));
-      n.setAttribute('aria-label', games.length === 1 ? '1 game' : games.length + ' games');
-      h.appendChild(doc.createTextNode(' '));
-      h.appendChild(n);
-      var ul = el(doc, 'ul', 'cat-list');
-      ul.id = 'g-' + gr.id;
-      games.forEach(function (g) {
-        var li = el(doc, 'li', 'cat-row'), a = el(doc, 'a', 'card'), nw = isNew(g.id), have = list.indexOf(g.id) >= 0;
-        if (nw) fresh++;
-        a.href = g.url;
-        a.setAttribute('data-game', g.id);
-        a.insertAdjacentHTML('beforeend', g.icon);
-        a.appendChild(cardText(doc, g, nw));
-        a.addEventListener('click', function () { markSeen(g.id); });
-        var b = btn(doc, 'c-add' + (have ? ' on' : ''), (have ? 'Remove ' + g.name + ' from' : 'Add ' + g.name + ' to') + ' My games', have ? '' : PLUS);
-        b.appendChild(el(doc, 'span', null, have ? 'Remove' : 'Add'));
-        b.setAttribute('data-game', g.id);
-        b.setAttribute('aria-pressed', String(have));
-        b.addEventListener('click', function () {
-          if (mine().indexOf(g.id) >= 0) removeGame(g.id); else addGame(g.id);
-          drawCats(doc, g.id);
-        });
-        li.appendChild(a);
-        li.appendChild(b);
-        ul.appendChild(li);
-      });
-      sec.appendChild(h);
-      sec.appendChild(ul);
-      host.appendChild(sec);
+    if (!cv.built && doc.getElementById('view-cats')) buildCats(doc);
+    var before = motion && !calm() ? snap(doc) : null;
+    var list = mine(), q = cv.q.trim(), grid = cv.view === 'grid';
+    var view = doc.getElementById('view-cats'), sw = doc.getElementById('cv-view'), clr = doc.getElementById('cv-clear');
+    if (view) view.classList.toggle('cv-grid', grid);
+    if (sw) {
+      sw.innerHTML = grid ? LIST : GRID;
+      sw.setAttribute('aria-label', grid ? 'Show as list' : 'Show as grid');
+      sw.title = sw.getAttribute('aria-label');
+    }
+    if (clr) clr.hidden = !q;
+    Array.prototype.forEach.call(doc.querySelectorAll('#cv-chips [data-chip]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-chip') === cv.chip));
     });
+    drawRecent(doc, !q && cv.chip === 'all');
+    host.textContent = '';
+    host.className = grid ? 'cv-gridview' : '';
+    if (q) {
+      var f = search(q);
+      if (f.length) host.appendChild(catBlock(doc, 'q', plural(f.length), null, f, list));
+      else {
+        var e = el(doc, 'div', 'cv-empty');
+        e.appendChild(el(doc, 'p', 'cv-e1', 'No games for \u201c' + q + '\u201d'));
+        e.appendChild(el(doc, 'p', 'cv-e2', 'Try a shorter word, or a kind of game: cards, chess, maths.'));
+        var cb = btn(doc, 'btn cv-ebtn');
+        cb.id = 'cv-empty-clear';
+        cb.textContent = 'Clear search';
+        cb.addEventListener('click', function () { clearQ(doc); var i = doc.getElementById('cv-q'); if (i) i.focus(); });
+        e.appendChild(cb);
+        host.appendChild(e);
+      }
+    } else {
+      GROUPS.forEach(function (gr) {
+        if (cv.chip !== 'all' && cv.chip !== gr.id) return;
+        var games = chipGames(gr.id);
+        if (games.length) host.appendChild(catBlock(doc, gr.id, gr.name, games.length, games, list));
+      });
+    }
+    var fresh = GAMES.filter(function (g) { return isNew(g.id); }).length;
     var tag = doc.getElementById('cats-new');
     if (tag) { tag.hidden = !fresh; tag.textContent = fresh + ' new'; }
-    if (focusId) { var f = host.querySelector('button.c-add[data-game="' + focusId + '"]'); if (f) f.focus(); }
+    if (focusId) { var fb = host.querySelector('button[data-game="' + focusId + '"]'); if (fb) fb.focus(); }
+    if (before) play(doc, before, motion);
+  }
+
+  // Motion (none under reduced motion): a chip slides the results in from the side you went;
+  // typing moves the rest to their place; list <-> grid flies each icon to its new spot.
+  function snap(doc) {
+    var out = {};
+    Array.prototype.forEach.call(doc.querySelectorAll('#view-cats [data-k]'), function (n) {
+      var ic = n.querySelector('svg');
+      out[n.getAttribute('data-k')] = { r: n.getBoundingClientRect(), ic: ic ? ic.getBoundingClientRect() : null };
+    });
+    return out;
+  }
+  var EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+  function play(doc, before, kind) {
+    var host = doc.getElementById('groups');
+    if (!host || !host.animate) return;
+    if (kind === 'left' || kind === 'right') {
+      host.animate([{ transform: 'translateX(' + (kind === 'right' ? 28 : -28) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: EASE });
+      return;
+    }
+    Array.prototype.forEach.call(doc.querySelectorAll('#view-cats [data-k]'), function (n) {
+      var k = n.getAttribute('data-k'), b = before[k];
+      if (/^h-/.test(k)) return;
+      if (!b) { n.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 90, easing: EASE, fill: 'backwards' }); return; }
+      if (kind === 'morph') {
+        var ic = n.querySelector('svg');
+        if (!ic || !b.ic) return;
+        var ir = ic.getBoundingClientRect();
+        if (!ir.width) return;
+        ic.animate([{ transform: 'translate(' + (b.ic.left - ir.left) + 'px,' + (b.ic.top - ir.top) + 'px) scale(' + (b.ic.width / ir.width) + ')', transformOrigin: '0 0' },
+          { transform: 'none', transformOrigin: '0 0' }], { duration: 300, easing: EASE });
+        Array.prototype.forEach.call(n.querySelectorAll('.c-text, .cv-name, .cv-marks, .c-add, .cv-add'), function (t) {
+          t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 60, fill: 'backwards' });
+        });
+        return;
+      }
+      var r = n.getBoundingClientRect(), dx = b.r.left - r.left, dy = b.r.top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) > 0.5) n.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 240, easing: EASE });
+    });
   }
 
   // Two views on one page: My games (the address with no #) and Categories (#categories).
@@ -555,7 +857,14 @@
       if (!a) return;
       if (t[1]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    // The search text is not kept: a new visit to Categories starts with an empty box.
+    cv.q = '';
+    var qi = doc.getElementById('cv-q');
+    if (qi) qi.value = '';
     drawCats(doc);
+    // Back on Categories: the remembered chip is in view.
+    var row = doc.getElementById('cv-chips'), on = row && row.querySelector('[aria-pressed="true"]');
+    if (cats && on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 16);
     drawMine(doc);
     drawContinue(doc);
   }
@@ -708,6 +1017,7 @@
   }
 
   var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, MINE_KEY: MINE_KEY, DEFAULT_MINE: DEFAULT_MINE,
+    CATS_KEY: CATS_KEY, CHIPS: CHIPS, TAGS: TAGS, search: search, score: score, chipGames: chipGames, recentGames: recentGames, ago: ago, catsPrefs: catsPrefs,
     mine: mine, addGame: addGame, removeGame: removeGame, moveGame: moveGame, isNew: isNew, markSeen: markSeen, HIDE_KEY: HIDE_KEY, inProgress: inProgress, setHidden: setHidden };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Menu;
