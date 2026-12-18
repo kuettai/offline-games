@@ -86,6 +86,44 @@ test('Temper: +3 a step to the form\'s hits and blocks; Sap +1 Weak; the Finale 
   assert.equal(hp - f.hp, Math.ceil(3 / 2) + D.ARMS.finale, 'the 4th form of a cycle (Acid Bow, a 3): half (round up) + the Finale 3');
 });
 
+test('v1.115.3 the Crossbow: Temper, the Finale, Sharp Hands and Opening Act reach it, through the foe\'s block', () => {
+  let s = fight(), f = s.fight, hp = f.hp;
+  s.gear[at(s, 'cross')].t = 2; f.block = 5;
+  D.place(s, die(s, 4), at(s, 'cross'));
+  assert.equal(hp - f.hp, 4 + 6, 'Crossbow++ with a 4: 4 + 6 (was 4)');
+  assert.equal(f.block, 5, 'through Guard: the foe keeps its block');
+  s = fight(); f = s.fight; hp = f.hp;
+  f.ucyc[1] = { short: 1, longbow: 1, acid: 1 }; f.uHit = 2; f.uFirst = 3;
+  D.place(s, die(s, 4), at(s, 'cross'));
+  assert.equal(hp - f.hp, 4 + D.ARMS.finale + 2 + 3, 'a 4 as the Finale, Sharp Hands 2, Opening Act 3');
+  assert.equal(f.uFirst, 0, 'Opening Act is used');
+});
+
+test('v1.115.3 the Fire Sword: Temper is burn +1 a step; the hit past the burn cap gets no +3', () => {
+  let s = fight(), f = s.fight, hp = f.hp;
+  s.gear[at(s, 'fire')].t = 2;
+  D.place(s, die(s, 4), at(s, 'fire'));
+  assert.equal(f.burn, 2 + 2, 'Fire Sword++ with a 4: burn 2 + 2');
+  assert.equal(hp - f.hp, 0);
+  s = fight(); f = s.fight; f.burn = D.FIRE_MAX; hp = f.hp;
+  s.gear[at(s, 'fire')].t = 2;
+  D.place(s, die(s, 4), at(s, 'fire'));
+  assert.equal(f.burn, D.FIRE_MAX, 'the cap holds');
+  assert.equal(hp - f.hp, 4, 'past the cap: hits 4 (was 4 + 6)');
+  s = fight(); f = s.fight; f.burn = D.FIRE_MAX; f.ucyc[0] = { sword: 1, dual: 1, long: 1 }; hp = f.hp;
+  D.place(s, die(s, 4), at(s, 'fire'));
+  assert.equal(hp - f.hp, 2 + D.ARMS.finale, 'the Finale still adds to that hit');
+});
+
+test('v1.115.3 the bot counts Chill, so it plays Cold Hand and the Spell box resets', () => {
+  const s = fight(), f = s.fight, v0 = S.value(s);
+  f.chill = 2;
+  assert.ok(S.value(s) > v0, 'Chill on the foe is worth something to the bot');
+  f.chill = 0; f.ucyc[3] = { ujolt: 1, usap: 1, uward: 1 };
+  S.playTurn(s);
+  assert.ok(!s.fight || s.fight.chill > 0 || Object.keys(s.fight.ucyc[3] || {}).length === 0, 'the bot plays Cold Hand, the last Spell form');
+});
+
 test('the Tower Guard: block 2 and Thorns +1 every turn (Mute: no Thorns)', () => {
   const s = fight(), f = s.fight;
   assert.ok(f.pBlock >= D.ARMS.guard);
