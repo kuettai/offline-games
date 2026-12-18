@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.120.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.121.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.121.0', date: '2026-12-18', items: [
+      'New game: Fraction Pieces (Maths puzzles). School fraction puzzles for P4, P5, P6 and a Challenge level: cut bars into one size, fill a whole, balance two sides.',
+      'Fraction Pieces: Steps or Type answer. At P4 and P5 the working lines fill in by themselves; at P6 and Challenge you type each line.',
+      'Fraction Pieces: Bars or Pizza on Fill the whole and Equal fractions. An equal fraction counts (4/6 for 2/3). Three hints a step, a daily puzzle and codes to share.'
+    ] },
     { version: 'v1.120.0', date: '2026-12-18', items: [
       'Bug Path: tap a tower and its menu opens right beside it, with an arrow. Upgrade, pick A or B, Shoot first, Sell and the Library are all there. One tap buys.',
       'Bug Path: tap an empty square and a ring of towers opens round it. Tap one to read what it does, tap it again to build. At an edge or a corner the ring turns to the open side.',

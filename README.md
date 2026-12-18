@@ -31,6 +31,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Bar Models | Maths puzzles | [games/barmodels/README.md](games/barmodels/README.md) | P4-P6 word problems drawn as bars of equal units (model method); P4, P5, P6, Challenge; Steps or Type answer, 3 hints, codes, daily. |
 | Angle Hunt | Maths puzzles | [games/anglehunt/README.md](games/anglehunt/README.md) | Find the angle x (at Challenge x, then y) with rule chips; P4, P5, P6, Challenge; Type answer or Steps, hints, codes, daily. |
 | Shape Area | Maths puzzles | [games/shapearea/README.md](games/shapearea/README.md) | Find a missing side, area or perimeter; P4, P5, P6, Challenge; Type answer or Steps with rule chips, 3-step hints, codes, daily. |
+| Fraction Pieces | Maths puzzles | [games/fractions/README.md](games/fractions/README.md) | School fraction puzzles as bar or pizza pieces: cut, fill and balance; P4, P5, P6 and Challenge, codes, daily, hints. |
 | Word | Word games | [games/word/README.md](games/word/README.md) | Find a five-letter word in six tries; word codes, daily word, hard mode, share. |
 | Middle Letter | Word games | [games/hive/README.md](games/hive/README.md) | Make words from seven letters, always using the centre one; ranks, hints. |
 | Codewords | Word games | [games/codewords/README.md](games/codewords/README.md) | A crossword with no clues: each number is one letter; 9 × 9 to 13 × 13. |
