@@ -350,6 +350,145 @@ function check(ok, msg) {
     (await page.textContent('#app-version')).startsWith('Version v') && await page.locator('[data-theme-switch] [data-theme-set]').count() === 3,
     'footer on Categories too: Stats, Effects, theme switch, version, Check for updates');
 
+  // ---- Categories v2 (v1.122.0): search, chips, list / grid, Recently played ----
+  const cvNames = () => page.$$eval('#groups a.card', (as) => as.map((a) => a.dataset.game));
+  const cvPressed = () => page.$$eval('#cv-chips [aria-pressed="true"]', (bs) => bs.map((b) => b.dataset.chip));
+  for (const theme of ['light', 'dark']) {
+    for (const W of [390, 320]) {
+      const tag = `${W}px ${theme}:`;
+      await page.setViewportSize({ width: W, height: 844 });
+      await page.evaluate((t) => {
+        localStorage.clear();
+        localStorage.setItem('og.theme.v1', t);
+        localStorage.setItem('og.whatsnew.seen', 'v9.0.0');
+        const now = Date.now();
+        localStorage.setItem('og.recent.v1', JSON.stringify({ golf: now - 3 * 3600e3, chess: now - 60e3 * 5, sudoku: now - 30 * 3600e3, word: now - 5 * 86400e3, snake: now - 9 * 86400e3 }));
+      }, theme);
+      await setMine(['sudoku', 'word']);
+      await page.goto(BASE + '#categories');
+      await page.reload();   // a fresh page: the same address with a # alone does not reload
+      const top = await page.evaluate(() => ({
+        ph: document.getElementById('cv-q').placeholder, lbl: document.getElementById('cv-q').getAttribute('aria-label'),
+        chips: [...document.querySelectorAll('#cv-chips .cv-chip')].map((b) => b.textContent),
+        role: document.getElementById('cv-chips').getAttribute('role'), view: document.getElementById('cv-view').getAttribute('aria-label'),
+        list: document.querySelectorAll('#groups .cat-row').length, grid: document.querySelectorAll('#groups .cv-tile').length,
+        rec: [...document.querySelectorAll('#cv-recent a.cv-rcard')].map((a) => a.dataset.game + ' ' + a.querySelector('.cv-rago').textContent),
+        sticky: getComputedStyle(document.querySelector('.cv-top')).position, bg: getComputedStyle(document.body).backgroundColor
+      }));
+      const wantChips = ['All ' + N].concat(Menu.CHIPS.slice(1).map((c) => c.name + ' ' + Menu.chipGames(c.id).length));
+      check(top.ph === `Search ${N} games` && top.lbl === 'Search games' && top.role === 'group' && JSON.stringify(top.chips) === JSON.stringify(wantChips) &&
+        JSON.stringify(await cvPressed()) === '["all"]', `${tag} search box, chips with counts in group order, All on: ` + top.chips.join(' | '));
+      check(top.list === N && top.grid === 0 && top.view === 'Show as grid', `${tag} default view is the list (${top.list} rows)`);
+      check(JSON.stringify(top.rec) === JSON.stringify(['chess 5 min ago', 'golf 3 h ago', 'sudoku Yesterday', 'word 5 days ago']), `${tag} Recently played: the last 4, with "ago": ` + top.rec);
+      check(top.sticky === 'sticky' && (theme === 'dark') === (top.bg === 'rgb(18, 18, 18)'), `${tag} sticky search row; ${theme} theme`);
+      const day = await page.evaluate(() => ({ s: !!document.querySelector('a.card[data-game="sudoku"] .cv-day'), snake: !!document.querySelector('a.card[data-game="snake"] .cv-day') }));
+      check(day.s && !day.snake, `${tag} the small calendar on a daily game, none on Snake`);
+      const fit0 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth,
+        small: [...document.querySelectorAll('.cv-chip, #cv-view, .c-add, .cv-rcard')].filter((b) => b.getBoundingClientRect().height < 44).length }));
+      check(fit0.sw <= W && fit0.small === 0, `${tag} fits (${fit0.sw}), chips and buttons 44 px tall`);
+      await shot(`cats2-list-${theme}-${W}`, { fullPage: false });
+
+      // Search "che": the three chess games; the chip jumps to All; the live line counts.
+      await page.click('#cv-chips [data-chip="cards"]');
+      check(JSON.stringify(await cvNames()) === JSON.stringify(Menu.chipGames('cards').map((g) => g.id)) && JSON.stringify(await cvPressed()) === '["cards"]' &&
+        !(await page.isVisible('#cv-recent')), `${tag} chip Cards: only the card games, no Recently played`);
+      await page.waitForFunction(() => document.getElementById('cv-live').textContent === 'Showing 6 games');
+      check(true, `${tag} chip Cards: live line "Showing 6 games"`);
+      await shot(`cats2-chip-cards-${theme}-${W}`, { fullPage: false });
+      await page.fill('#cv-q', 'che');
+      check(JSON.stringify(await cvNames()) === '["chess","animalchess","xiangqi"]' && JSON.stringify(await cvPressed()) === '["all"]' &&
+        (await page.textContent('#groups .g-name')) === '3 games' && await page.isVisible('#cv-clear'), `${tag} search "che": Chess, Animal Chess, Chinese Chess; chip back to All`);
+      await page.waitForFunction(() => document.getElementById('cv-live').textContent === 'Showing 3 games');
+      check(true, `${tag} live line "Showing 3 games"`);
+      await shot(`cats2-search-che-${theme}-${W}`, { fullPage: false });
+      await page.fill('#cv-q', 'patience');
+      check(JSON.stringify((await cvNames()).sort()) === '["golf","klondike","spider","suitsort"]', `${tag} tags: "patience" finds Klondike, Spider, FreeCell, Golf`);
+      await page.fill('#cv-q', 'zebra');
+      check((await page.textContent('.cv-e1')) === 'No games for \u201czebra\u201d' && await page.isVisible('#cv-empty-clear') && await page.locator('#groups a.card').count() === 0,
+        `${tag} empty search: "No games for \u201czebra\u201d" + Clear search`);
+      await shot(`cats2-empty-${theme}-${W}`, { fullPage: false });
+      await page.click('#cv-empty-clear');
+      check(await page.inputValue('#cv-q') === '' && await page.locator('#groups a.card').count() === N && await page.isVisible('#cv-recent') &&
+        await page.evaluate(() => document.activeElement.id) === 'cv-q', `${tag} Clear search: every game back, focus in the box`);
+
+      // Grid: remembered after reload; + / tick in the corner with a toast.
+      await page.click('#cv-view');
+      const g1 = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('#groups .cv-tile')], r = t.slice(0, 3).map((x) => x.getBoundingClientRect());
+        return { n: t.length, row: new Set(r.map((x) => Math.round(x.top))).size, sw: document.documentElement.scrollWidth, lbl: document.getElementById('cv-view').getAttribute('aria-label'),
+          add: [...document.querySelectorAll('.cv-add')].filter((b) => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44).length };
+      });
+      check(g1.n === N && g1.row === 1 && g1.sw <= W && g1.lbl === 'Show as list' && g1.add === 0, `${tag} grid: ${g1.n} tiles, 3 across, fits (${g1.sw}), corner taps 44 px`);
+      await page.reload();
+      check(await page.locator('#groups .cv-tile').count() === N && JSON.parse(await page.evaluate(() => localStorage.getItem('og.cats.v1'))).view === 'grid', `${tag} grid is remembered after reload`);
+      await shot(`cats2-grid-${theme}-${W}`, { fullPage: false });
+      await page.click('.cv-add[data-game="spider"]');
+      check((await saved()).ids.includes('spider') && await page.getAttribute('.cv-add[data-game="spider"]', 'aria-pressed') === 'true' &&
+        (await page.getAttribute('.cv-add[data-game="spider"]', 'aria-label')) === 'Remove Spider from My games' &&
+        (await page.textContent('#cv-toast')) === 'Added Spider to My games' && await page.isVisible('#cv-toast'), `${tag} grid +: Spider added, tick, toast`);
+      await shot(`cats2-grid-added-${theme}-${W}`, { fullPage: false });
+      await page.click('.cv-add[data-game="sudoku"]');
+      check(!(await saved()).ids.includes('sudoku') && (await page.textContent('#cv-toast')) === 'Removed Sudoku from My games' &&
+        await page.evaluate(() => document.activeElement.dataset.game) === 'sudoku', `${tag} grid tick: Sudoku removed, toast, focus kept`);
+      // Chip and view come back; the search text does not.
+      await page.click('#cv-chips [data-chip="two"]');
+      await page.fill('#cv-q', 'chess');
+      await page.reload();
+      check(JSON.stringify(await cvPressed()) === '["all"]' && await page.inputValue('#cv-q') === '' && await page.locator('#groups .cv-tile').count() === N,
+        `${tag} after reload: grid kept, search text not kept (typing had moved the chip to All)`);
+      await page.click('#cv-chips [data-chip="two"]');
+      await page.reload();
+      check(JSON.stringify(await cvPressed()) === '["two"]' && await page.locator('#groups .cv-tile').count() === Menu.chipGames('two').length, `${tag} chip Two players remembered after reload`);
+      await page.click('#cv-view');
+      await page.reload();
+      check(await page.locator('#groups .cat-row').count() === Menu.chipGames('two').length && JSON.parse(await page.evaluate(() => localStorage.getItem('og.cats.v1'))).view === 'list',
+        `${tag} back to list, remembered`);
+    }
+  }
+  await page.evaluate(() => localStorage.removeItem('og.theme.v1'));
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Keyboard: "/" to the box, Enter with one match opens it, Esc clears. Daily mark goes once done.
+  await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
+  await page.goto(BASE + '#categories');
+  await page.focus('#tab-cats');
+  await page.keyboard.press('/');
+  check(await page.evaluate(() => document.activeElement.id) === 'cv-q', '"/" puts focus in the search box');
+  await shot('cats2-focus-search-light-390', { fullPage: false });
+  await page.keyboard.type('zz');
+  await page.keyboard.press('Escape');
+  check(await page.inputValue('#cv-q') === '' && await page.locator('#groups a.card').count() === N, 'Esc clears the search');
+  await page.keyboard.type('fraction');
+  await page.keyboard.press('Enter');
+  await page.waitForURL((u) => u.pathname.endsWith('/games/fractions/'));
+  check(true, 'Enter with one match opens that game');
+  await page.goto(BASE + '#categories');
+  check(await page.inputValue('#cv-q') === '', 'back on Categories: the box is empty');
+  check(await page.locator('a.card[data-game="futoshiki"] .cv-day').count() === 1, 'Futoshiki shows the calendar before today\u2019s daily');
+  await page.evaluate(() => Stats.record('futoshiki', { result: 'win', timeMs: 1000, level: 'easy', daily: true }));
+  await page.reload();
+  check(await page.locator('a.card[data-game="futoshiki"] .cv-day').count() === 0 && await page.locator('a.card[data-game="calcudoku"] .cv-day').count() === 1,
+    'after today\u2019s daily: no calendar on Futoshiki, still one on CalcuDoku');
+  await page.evaluate(() => localStorage.removeItem('og.stats.v1'));
+  // A new player: no Recently played.
+  await page.evaluate(() => localStorage.removeItem('og.recent.v1'));
+  await page.reload();
+  check(!(await page.isVisible('#cv-recent')), 'nothing played: no Recently played row');
+  // Motion: a chip tap animates; under reduced motion it is instant.
+  await page.click('#cv-chips [data-chip="word"]');
+  const anim = await page.evaluate(() => document.getAnimations().filter((a) => a.constructor.name === 'Animation').length);
+  await page.waitForTimeout(600);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.click('#cv-chips [data-chip="maths"]');
+  await page.fill('#cv-q', 'sum');
+  await page.click('#cv-view');
+  const calmN = await page.evaluate(() => document.getAnimations().filter((a) => a.constructor.name === 'Animation').length);
+  check(anim > 0 && calmN === 0, `motion: a chip tap slides (${anim}); reduced motion: chip, typing and the view switch are instant (${calmN})`);
+  await shot('cats2-reduced-grid-light-390', { fullPage: false });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
+  await setMine(ALL);
+
   // ---- reduced motion ----
   await page.goto(BASE);
   await page.emulateMedia({ reducedMotion: 'reduce' });

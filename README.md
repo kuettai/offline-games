@@ -267,6 +267,20 @@ row a game: tapping the game opens it, **Add** / **Remove** puts it in or takes 
 games go last). Today shows only the daily games in My games, in that order. Continue still shows every
 game in progress.
 
+**Categories v2 (v1.122.0).** At the top, a sticky row: a search box (`Search 43 games`) and a list / grid
+switch. Typing searches **every** game (a chosen chip goes back to All): name starts first, then word starts
+in the name, then the sub line, the Chinese name and a short hidden tag list (`TAGS` in `js/menu.js`, e.g.
+`patience` for Klondike, Spider, FreeCell, Golf; `chess`; maths topics; `2 players`). No case, no accents.
+`/` jumps to the box, Esc or the × clears it, Enter with one match opens it, no match shows "No games for
+…" and **Clear search**. Under it, chips (`All 43`, then the groups with counts, `Menu.CHIPS`) in one row
+that slides sideways; tapping one clears the search. **Recently played** (All, empty search only) shows the
+last 4 games opened (`og.recent.v1`) with "5 min ago". The grid is 3 across (4 from 440 px); each tile has a
+corner + / tick (44 px tap) that adds or removes it with a short toast. A small calendar marks a daily game
+until today's daily is done (`Stats.dailyDone`). `og.cats.v1` = `{ chip, view }` (default All, List); the
+search text is never kept. A live line says "Showing 6 games". Motion is short; reduced motion makes it
+instant. Pure parts (`search`, `chipGames`, `recentGames`, `ago`, `catsPrefs`) are tested in
+`tests/logic-cats.test.js`.
+
 The list lives in `localStorage['og.mygames.v1']`: `{ ids: [<game id>, ...], seen: [<game id>, ...] }`.
 `ids` is My games in order; unknown ids are dropped. A game not in `seen` and never opened (no
 `og.recent.v1` time) has a **New** mark in Categories, and the Categories tab says "N new". Adding or
@@ -412,7 +426,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-fx.js /tmp/fx-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
 # What's new: footer link, current version first, card once after an update, Close remembers, 320 px dark, keyboard, offline:
 NODE_PATH=/path/to/node_modules node tests/e2e-whatsnew.js /tmp/whatsnew-shots
-# Home menu: My games (defaults, edit, move, remove, empty), Categories (groups, Add / Remove, New), migration,
+# Home menu: My games (defaults, edit, move, remove, empty), Categories (groups, Add / Remove, New, search, chips,
+# grid / list kept, grid + / tick, Recently played, daily mark, 390 + 320 light + dark), migration,
 # Today chips open each daily and tick after a solve, Continue picks the latest game, 290-390 px, offline:
 NODE_PATH=/path/to/node_modules E2E_PORT=8590 node tests/e2e-menu.js <outDir> [shotsDir]
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
