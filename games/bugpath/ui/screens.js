@@ -1,10 +1,10 @@
-// Bug Path UI, part 4 of 5: the screens. The sheet under the board (build cards, the quarter picker, a tower's
-// upgrade / fork pick / sell), the HUD and toast, world select, the tower tree, the loadout, setMode, and the
+// Bug Path UI, part 4 of 5: the screens. The menus on the board (the build ring, the quarter card, a tower's
+// popover: upgrade / fork pick / aim / sell), the HUD and toast, world select, the tower tree, the loadout, setMode, and the
 // next-wave list on the board.
 (function () {
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
-  var sheetEl = UI.sheetEl, saveRun = UI.saveRun, startBtn = UI.startBtn, startL = UI.startL, speedBtn = UI.speedBtn, nextEl = UI.nextEl, live = UI.live, toastEl = UI.toastEl, mapsEl = UI.mapsEl, LOCK_ICON = UI.LOCK_ICON, pnText = UI.pnText, write = UI.write, goBtn = UI.goBtn, pauseBtn = UI.pauseBtn, PLAY_ICON = UI.PLAY_ICON, PAUSE_ICON = UI.PAUSE_ICON, panel = UI.panel, againBtn = UI.againBtn, pnTitle = UI.pnTitle, drawTower = UI.drawTower, draw = UI.draw;
+  var cv = UI.cv, saveRun = UI.saveRun, startBtn = UI.startBtn, startL = UI.startL, speedBtn = UI.speedBtn, nextEl = UI.nextEl, live = UI.live, toastEl = UI.toastEl, mapsEl = UI.mapsEl, LOCK_ICON = UI.LOCK_ICON, pnText = UI.pnText, write = UI.write, goBtn = UI.goBtn, pauseBtn = UI.pauseBtn, PLAY_ICON = UI.PLAY_ICON, PAUSE_ICON = UI.PAUSE_ICON, panel = UI.panel, againBtn = UI.againBtn, pnTitle = UI.pnTitle, drawTower = UI.drawTower, draw = UI.draw;
   UI.forkSay = forkSay; UI.hud = hud; UI.refresh = refresh; UI.tell = tell; UI.toast = toast; UI.setMode = setMode;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
@@ -40,55 +40,7 @@
   // Garden's 9 x 13, the design's option A)
   function NC() { return UI.s ? UI.s.cols : BP.COLS; }
 
-  // ---- the sheet under the board: what you tapped
-  function statLine(st) {
-    st = UI.shown(st);
-    var a = ['Range ' + st.range];
-    if (st.kind === 'bolt') {
-      a.push('a bolt: hit ' + st.dmg + ' to one bug, then ' + (st.jumps + ((UI.s.mods && UI.s.mods.rodChain) || 0)) + ' more ' + (st.any ? 'bugs' : 'wet bugs') + ' near it', 'every ' + st.rate + ' s', 'x' + BP.COMBO.wetSpark + ' on wet bugs', 'hits flyers');
-      if (st.stun) a.push('stuns ' + st.stun + ' s');
-      return a.filter(Boolean).join(' \u00b7 ');
-    }
-    if (st.kind === 'soak') {
-      a.push('wets every bug within ' + st.splash + ' for ' + st.wet + ' s', 'every ' + st.rate + ' s', 'no damage', 'flyers too');
-      if (st.cold) a.push('wet bugs ' + pc(st.cold) + ' slower for 2 s');
-      return a.filter(Boolean).join(' \u00b7 ');
-    }
-    if (st.kind === 'flame') {
-      a.push('fire: hit ' + st.dmg + (st.splash ? ' to the first bug and all within ' + st.splash : ' to one bug'), 'every ' + st.rate + ' s', 'x' + BP.COMBO.oilFire + ' on oiled bugs', 'x\u00bd on wet bugs', 'ground only', 'gets past shells');
-      if (st.drip) a.push('oils each bug it hits ' + BP.STATUS.oil + ' s');
-      if (st.bel) a.push('a Bellows near: hotter and longer');
-      return a.filter(Boolean).join(' \u00b7 ');
-    }
-    if (st.kind === 'blow') {
-      if (!st.push) return a.concat(['no push', 'Torches within ' + st.bellows + ' hit x' + st.bellowsX + ', +' + st.bellowsR + ' range']).join(' \u00b7 ');
-      return a.concat(['blows ' + st.multi + ' flyers back ' + st.push, 'every ' + st.rate + ' s', 'no damage', 'flyers only', BP.PUSH_MAX + ' pushes a bug']).join(' \u00b7 ');
-    }
-    if (st.kind === 'push') a.push('wets bugs ' + BP.STATUS.sprWet + ' s: sparks hit them x' + BP.COMBO.wetSpark);
-    if (st.kind === 'push' && st.flood) a.push('soaks ' + st.multi + ' ground bugs: ' + pc(st.flood) + ' slower for 2 s', 'every ' + st.rate + ' s', 'no damage', 'no push');
-    else if (st.kind === 'push') a.push('pushes ' + st.multi + ' bugs back ' + st.push, 'every ' + st.rate + ' s', 'no damage', 'ground only', BP.PUSH_MAX + ' pushes a bug');
-    else if (st.kind === 'mirror') a.push('bounces Lamp sparks that end within ' + st.reach, st.focus ? 'a bounced spark hits 1 bug for ' + st.focus + 'x' : 'a fresh chain at full power', 'no shot of its own');
-    else if (st.kind === 'trap') a.push('snaps the first ground bug on its square for ' + st.dmg, st.hold ? 'holds it ' + st.hold + ' s' : '', 'resets in ' + st.rate + ' s', 'on the road');
-    else if (st.kind === 'cloud') a.push('a cloud ' + st.cloud + ' wide for ' + st.last + ' s', st.dps + ' a second', '+' + BP.COMBO.gluePep + ' on glued bugs', 'every ' + st.rate + ' s', 'stops healing', 'ground only');
-    else if (st.kind === 'glue') a.push('slows ' + pc(st.slow), st.multi + ' bugs', st.freeze ? 'stops a bug ' + st.freeze + ' s' : '', st.acid ? 'acid ' + st.acid + '/s' : 'no damage', 'glued bugs take +' + BP.COMBO.gluePep + '/s in pepper');
-    else a.push('hit ' + st.dmg + (st.shots ? ' to ' + st.shots + ' bugs' : st.splash ? ' to all near' : st.chain ? ', jumps to ' + st.chain : ''), 'every ' + st.rate + ' s');
-    if (st.pool) a.push('the blot stays ' + st.poolT + ' s: ' + pc(st.pool) + ' slower');
-    if (st.airX) a.push('x' + st.airX + ' on flyers');
-    if (st.lure) a.push('flyers in its light ' + pc(st.lure) + ' slower');
-    if (st.glow) a.push('towers in its light fire ' + pc(st.glow) + ' faster');
-    if (st.kind === 'spark') a.push('half on big bugs', 'x' + BP.COMBO.wetSpark + ' on wet bugs');
-    if (st.kind === 'blast') a.push('inks bugs ' + BP.STATUS.ink + ' s: Stamps hit inked shells x' + BP.COMBO.inkStamp);
-    if (st.kind === 'crush') a.push('x' + BP.BIG_X.crush + ' on big bugs', 'x' + BP.COMBO.inkStamp + ' on inked shells');
-    if (st.warm) a.push('in a Warm Glow: ' + pc(st.warm) + ' faster');
-    if (st.bossX) a.push('+' + pc(st.bossX) + ' on bosses');
-    if (st.dark) a.push('in the dark: -30% range, no sight of hidden bugs');
-    if (st.kind === 'push' || st.kind === 'cloud' || st.kind === 'mirror' || st.kind === 'trap') return a.filter(Boolean).join(' · ');
-    if (st.small) a.push('small: fits a quarter');
-    if (st.air) a.push('hits flyers'); else a.push('not flyers');
-    if (st.see) a.push('sees hidden');
-    if (st.kind === 'point') a.push(st.pierce ? 'goes through shells' : 'shells block it');
-    return a.filter(Boolean).join(' · ');
-  }
+  // ---- what a tower does, in words: a fork side (the popover's A / B lines)
   function pc(f) { return Math.round(f * 100) + '%'; }
   // A fork side in a few words, read from its numbers in this run (a tower as it would be with that side).
   function forkSay(t, side) {
@@ -109,76 +61,119 @@
     if (k === 'fan') return a ? 'Blows flyers ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Torches within ' + st.bellows + ' hit x' + st.bellowsX + ' with +' + st.bellowsR + ' range.';
     return a ? 'Resets in ' + st.rate + ' s.' : 'Hit ' + st.dmg + ', holds the bug ' + st.hold + ' s, resets in ' + st.rate + ' s.';
   }
-  function say(t) { sheetEl.innerHTML = t ? '<p class="say">' + t + '</p>' : ''; }
-  function sheet() {
-    sheetEl.classList.toggle('top', !!(UI.compact && UI.sel && UI.sel.r != null && UI.sel.r >= 5));
-    if (UI.mode !== 'play') { say(''); return; }
-    if (!UI.sel) { say((UI.compact ? '' : 'Tap an empty square to build. Tap a tower to upgrade or sell it.')); return; }
-    if (UI.sel.path && UI.sel.road) {
-      var rk = UI.s.kit.filter(function (k) { return BP.TOWERS[k].road; });
-      sheetEl.innerHTML = '<p class="say">A road square: only a Snap Trap goes here.</p><div class="picks" style="--n:' + rk.length + '">' + rk.map(function (k) {
-        var T = BP.TOWERS[k], c = BP.costOf(UI.s, k);
-        return '<button class="btn pick" type="button" data-k="' + k + '"' + (UI.s.gold < c ? ' disabled' : '') + ' aria-label="Build ' + T.name + ', ' + c + ' gold"><canvas width="60" height="60" data-icon="' + k + '"></canvas><span class="nm">' + T.name + '</span><span class="cost">' + c + '</span></button>';
-      }).join('') + '</div>';
-      sheetEl.querySelectorAll('canvas[data-icon]').forEach(function (c) { var g = c.getContext('2d'); g.scale(2, 2); drawTower(g, c.dataset.icon, 15, 15, 28, 0); });
-      sheetEl.querySelectorAll('.pick').forEach(function (b) { b.onclick = function () { buyRoad(b.dataset.k); }; });
-      return;
-    }
-    if (UI.sel.path) { say(UI.sel.wet ? 'A puddle on the path: bugs walk 30% slower here and get Wet.' : 'Bugs walk here. Build on the ' + (BP.worldOf(UI.s.map).id === 2 ? 'grass.' : BP.worldOf(UI.s.map).id === 3 ? 'floor tiles.' : 'white squares.')); return; }
-    if (UI.sel.pond) { say('A puddle: no building on water.'); return; }
-    if (UI.sel.split) {
-      var qs = [0, 1, 2, 3].map(function (q) {
-        var lane = !!UI.s.laneQ[UI.sel.c + ',' + UI.sel.r + ',' + q], t = BP.towerAt(UI.s, UI.sel.c, UI.sel.r, q);
-        return '<button class="btn quarter' + (lane ? ' lane' : t ? ' has' : '') + '" type="button" data-q="' + q + '"' + (lane ? ' disabled' : '') +
-          ' aria-label="Quarter ' + (q + 1) + ': ' + UI.quarterSay(UI.sel.c, UI.sel.r, q) + '">' + (lane ? 'path<small>no build</small>' : t ? BP.TOWERS[t.k].name : 'free') + '</button>';
-      }).join('');
-      sheetEl.innerHTML = '<div class="qsheet"><div class="quarters" role="group" aria-label="The 4 quarters of this square">' + qs + '</div>' +
-        '<p class="say"><b>Split square:</b> tap a free quarter, then a small tower (' + UI.s.kit.filter(function (k) { return BP.TOWERS[k].small; }).map(function (k) { return BP.TOWERS[k].name; }).join(', ') + '). Big towers need a whole square.</p></div>';
-      sheetEl.querySelectorAll('.quarter').forEach(function (b) { b.onclick = function () { UI.pickQuarter(UI.sel.c, UI.sel.r, +b.dataset.q); }; });
-      return;
-    }
-    if (UI.sel.tile) {
-      var kit = UI.sel.q != null ? UI.s.kit.filter(function (k) { return BP.TOWERS[k].small; }) : UI.s.kit;
-      if (!kit.length) { say('Only small towers fit a quarter, and none is in your loadout.'); return; }
-      sheetEl.innerHTML = '<div class="picks" style="--n:' + (kit.length > 5 ? 3 : kit.length) + '">' + kit.map(function (k) {
-        var T = BP.TOWERS[k], c = BP.costOf(UI.s, k);
-        return '<button class="btn pick" type="button" data-k="' + k + '"' + (UI.s.gold < c ? ' disabled' : '') +
-          ' aria-label="Build ' + T.name + ', ' + c + ' gold"><canvas width="60" height="60" data-icon="' + k + '"></canvas><span class="nm">' + T.name + '</span><span class="cost">' + c + '</span></button>';
-      }).join('') + '</div>';
-      sheetEl.querySelectorAll('canvas[data-icon]').forEach(function (c) { var g = c.getContext('2d'); g.scale(2, 2); drawTower(g, c.dataset.icon, 15, 15, 28, 0); });
-      sheetEl.querySelectorAll('.pick').forEach(function (b) { b.onclick = function () { buy(b.dataset.k); }; });
-      return;
-    }
-    var t = UI.sel.tower, T = BP.TOWERS[t.k], sv = BP.sellValue(t);
-    if (t.lvl === 1) {   // the last upgrade: pick a side, A or B (kept: selling is the undo)
-      sheetEl.innerHTML = '<div class="tinfo fork"><h3>' + T.name + ' · ' + T.ups[0].name + ' <small>level 2 of 3</small>' + LIB_BTN(t.k) + '</h3>' +
-        '<p class="fh">Final upgrade: pick one</p>' + ['a', 'b'].map(function (sd) {
-          var F = BP.FORKS[t.k][sd], c = BP.upCost(t, UI.s, sd), txt = forkSay(t, sd);
-          return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
-            ' aria-label="' + sd.toUpperCase() + ': ' + F.name + ', ' + c + ' gold. ' + txt + ' Good vs ' + F.vs + '."><b><i>' + sd.toUpperCase() + '</i>' + F.name + '</b>' +
-            '<small>' + txt + '</small><span class="vs">vs ' + F.vs + '</span><span class="fc">' + c + ' gold</span></button>';
-        }).join('') +
-        '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button>' +
-        '<p class="fnote">You keep your pick. Sell the tower to choose again.</p></div>';
-      sheetEl.querySelectorAll('.fcard').forEach(function (b) {
-        b.onclick = function () { var sd = b.dataset.side; if (BP.upgrade(UI.s, t, sd)) { tell(BP.FORKS[t.k][sd].name + '. You keep it; sell the tower to choose again.'); saveRun(); refresh(); } };
-      });
-      $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
-      libHook(t.k);
-      if (!UI.compact && sheetEl.scrollIntoView) sheetEl.scrollIntoView({ block: 'nearest' });   // the 2 cards: keep them on screen
-      return;
-    }
-    var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s), F = t.lvl === 2 && BP.FORKS[t.k] ? BP.FORKS[t.k][t.fork] : null;
-    sheetEl.innerHTML = '<div class="tinfo"><h3><span>' + T.name + (F ? ' · <i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? ' · ' + T.ups[t.lvl - 1].name : '') + '</span> <small>level ' + (t.lvl + 1) + ' of 3</small>' + LIB_BTN(t.k) + '</h3>' +
-      '<p class="stat">' + statLine(BP.runStats(UI.s, t)) + '</p>' + aimRow(t) +
-      (up ? '<button class="btn primary" id="up" type="button"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold · ' + UP_HINT[t.k][t.lvl] + '</small></button>'
-          : '<button class="btn" type="button" disabled>Fully upgraded<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') +
-      '<button class="btn" id="sell" type="button" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + '</small></button></div>';
-    sheetEl.querySelectorAll('.aimb').forEach(function (b) { b.onclick = function () { BP.setAim(t, b.dataset.aim); tell(T.name + ' shoots ' + AIM_WORD[b.dataset.aim] + ' first.'); saveRun(); refresh(); }; });
-    if ($('up')) $('up').onclick = function () { if (BP.upgrade(UI.s, t)) { tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
-    $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); };
-    libHook(t.k);
+  // ---- v1.120.0 the tower menus on the board (design bug-path-2/tower-menu). A tower: a popover card beside it
+  // with an arrow (option A): name + level, Upgrade (cost, what it adds) or the A/B pick, Shoot first, Sell, the
+  // Library. One tap buys. An empty square: a ring of round tower buttons round it (option B), the name and a
+  // note in a caption; tap a button to read it, tap it again to build. A split square: a card with its 4
+  // quarters. Where they go: ui/place.js. The game keeps running; a tap outside, the same square again or Esc
+  // closes (ui/main.js). Under reduced motion nothing pops and no coins fly.
+  var PL = window.BugPathPlace;
+  var NOTE = {
+    pin: 'Cheap and fast. Hits flyers. Shells block it.', ink: 'Splashes a group and cracks shells.', glue: 'Slows bugs. Bosses feel half.',
+    lamp: 'A spark that jumps. Sees hidden bugs.', stamp: 'One big hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
+    pepper: 'A pepper cloud: hurts ground bugs, stops healing.', mirror: 'Small. Bounces Lamp sparks on at full power.',
+    trap: 'On the road: snaps the first ground bug.', torch: 'Fire: x2 on oiled bugs, gets past shells.', fan: 'No damage: blows flyers back.',
+    rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.'
+  };
+  var menuEl = UI.menuEl, menuKey = '';
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function narrow() { return UI.tile * NC() < 330; }
+  function one(txt) { var i = txt.indexOf('. '); return i > 0 ? txt.slice(0, i + 1) : txt; }
+  function shortStat(t) {
+    var st = UI.shown(BP.runStats(UI.s, t)), a = ['Range ' + st.range];
+    if (st.kind === 'glue') a.push('slows ' + pc(st.slow)); else if (st.dmg && st.kind !== 'mirror') a.push('hit ' + st.dmg); else a.push('no damage');
+    if (st.kind !== 'mirror') a.push('every ' + st.rate + ' s');
+    return a.join(' \u00b7 ');
   }
+  // the board box of what was tapped: a tower, a square or a quarter (board px)
+  function boxOf(sel) {
+    var z = UI.tile;
+    if (sel.tower) { var p = BP.towerPos(sel.tower), w = BP.TOWERS[sel.tower.k].small && sel.tower.q != null ? z / 2 : z; return { x: p[0] * z - w / 2, y: p[1] * z - w / 2, w: w, h: w }; }
+    if (sel.q != null) { var q = BP.quarterXY(sel.c, sel.r, sel.q); return { x: (q[0] - 0.25) * z, y: (q[1] - 0.25) * z, w: z / 2, h: z / 2 }; }
+    return { x: sel.c * z, y: sel.r * z, w: z, h: z };
+  }
+  // the next-wave list on the board, in board px (with 2 px air); none when it is hidden
+  function avoidBoxes() {
+    var nw = document.getElementById('nwl');
+    if (!nw || nw.hidden || !nw.offsetWidth) return [];
+    var b = cv.getBoundingClientRect(), q = nw.getBoundingClientRect();
+    return [{ x: q.left - b.left - 2 - 2, y: q.top - b.top - 2 - 2, w: q.width + 4, h: q.height + 4 }];
+  }
+  UI.menuAvoid = avoidBoxes;
+  function closeMenu() { menuEl.hidden = true; menuEl.innerHTML = ''; menuEl.className = 'tmenu'; menuKey = ''; }
+  UI.closeMenu = closeMenu;
+  function iconAll(root) { root.querySelectorAll('canvas[data-icon]').forEach(function (c) { var g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); drawTower(g, c.dataset.icon, 13, 13, 24, 0); }); }
+  function menu() {
+    var sel = UI.sel;
+    if (UI.mode !== 'play' || !sel || !UI.s) { if (menuKey) closeMenu(); return; }
+    var key = (sel.tower ? 't' + sel.tower.id : sel.split ? 's' : sel.path ? 'p' : 'b') + ':' + sel.c + ',' + sel.r + ',' + sel.q;
+    var had = menuEl.contains(document.activeElement) ? document.activeElement.dataset.f : null, fresh = key !== menuKey;
+    var z = UI.tile, bw = z * NC(), bh = z * (UI.s ? UI.s.rows : BP.ROWS);
+    menuEl.style.width = bw + 'px'; menuEl.style.height = bh + 'px';
+    menuEl.hidden = false; menuEl.className = 'tmenu' + (narrow() ? ' sm' : '') + (UI.byKey ? '' : ' pt');   // pt: opened by a tap, no focus ring
+    if (sel.tower) popover(sel.tower, bw, bh);
+    else if (sel.split) quarterCard(bw, bh);
+    else if (sel.tile || (sel.path && sel.road)) ring(bw, bh);
+    else { closeMenu(); return; }
+    menuKey = key;
+    var f = had && menuEl.querySelector('[data-f="' + had + '"]');
+    if (f && !f.disabled) f.focus({ preventScroll: true });
+    else if (fresh || had) { var first = menuEl.querySelector('button:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
+    if (fresh && !reducedMotion()) { var card = menuEl.firstElementChild; if (card) card.classList.add('pop'); }
+  }
+  // the last input: keys show the focus ring in a menu, a tap does not (the focus still moves, for screen readers)
+  UI.byKey = false;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0 || e.key === 'Enter' || e.key === ' ') { UI.byKey = true; menuEl.classList.remove('pt'); } }, true);
+  document.addEventListener('pointerdown', function () { UI.byKey = false; }, true);
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  UI.reducedMotion = reducedMotion;
+  // the card goes where ui/place.js says; its arrow points at the tower (or square)
+  function placeCard(el, box, bw, bh) {
+    var sp = PL.cardSpot({ w: bw, h: bh }, box, el.offsetWidth, el.offsetHeight, avoidBoxes());
+    el.style.left = sp.x + 'px'; el.style.top = sp.y + 'px';
+    el.dataset.side = sp.side;
+    var a = el.querySelector('.tm-arrow');
+    a.style.left = sp.ax + 'px'; a.style.top = sp.ay + 'px';
+    el.style.transformOrigin = sp.ax + 'px ' + sp.ay + 'px';
+    return sp;
+  }
+  function popover(t, bw, bh) {
+    var T = BP.TOWERS[t.k], sv = BP.sellValue(t), sm = narrow(), F = t.lvl === 2 && BP.FORKS[t.k] ? BP.FORKS[t.k][t.fork] : null;
+    var up1 = F ? '<i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? T.ups[t.lvl - 1].name : '';
+    var lv = 'level ' + (t.lvl + 1) + ' of 3', fork = t.lvl === 1 && BP.FORKS[t.k];
+    // at 320 the upgrade name goes on the small line, so the title stays one line
+    var nm = sm ? T.name : T.name + (up1 ? ' \u00b7 ' + up1 : ''), lvS = sm && up1 ? up1 + ' \u00b7 ' + lv : lv;
+    var lib = window.BugPathLib ? '<button class="btn tm-i" type="button" id="libt" data-f="lib" aria-label="' + T.name + ' in the Library">' + (fork ? 'Library' : 'i') + '</button>' : '';
+    var sell = sellBtn(t, sv, '');
+    var h = '<div class="tm-pop' + (fork ? ' fork' : '') + '" role="dialog" aria-label="' + esc(T.name + ', ' + lv) + '">';
+    if (fork) {
+      h += '<h3><span>' + nm + '<small>' + lvS + (sm ? ' \u00b7 pick one' : ' \u00b7 last upgrade: pick one') + '</small></span></h3><div class="tm-fks">' + ['a', 'b'].map(function (sd) {
+        var Fk = BP.FORKS[t.k][sd], c = BP.upCost(t, UI.s, sd), txt = one(forkSay(t, sd));
+        return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-f="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
+          ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '."><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + c + '</span></span><b>' + Fk.name + '</b>' +
+          (sm ? '' : '<small>' + txt + '</small>') + '<span class="vs">vs ' + Fk.vs + '</span></button>';
+      }).join('') + '</div><div class="tm-two">' + sell + lib + '</div>';
+    } else {
+      var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
+      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + shortStat(t) + '</p>') + aimRow(t) +
+        (!up && sm ? '<div class="tm-one">' + sellBtn(t, sv, F ? ' \u00b7 sell to choose again' : '') + '</div>' : '<div class="tm-two">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold \u00b7 ' + UP_HINT[t.k][t.lvl] + '</small></button>'
+          : '<button class="btn" type="button" disabled>Fully upgraded<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
+    }
+    h += '<span class="tm-arrow" aria-hidden="true"></span></div>';
+    menuEl.innerHTML = h;
+    placeCard(menuEl.firstElementChild, boxOf({ tower: t }), bw, bh);
+    menuEl.querySelectorAll('.fcard').forEach(function (b) {
+      b.onclick = function () { var sd = b.dataset.side; if (BP.upgrade(UI.s, t, sd)) { spent(t); tell(BP.FORKS[t.k][sd].name + '. You keep it; sell the tower to choose again.'); saveRun(); refresh(); } };
+    });
+    menuEl.querySelectorAll('.aimb').forEach(function (b) { b.onclick = function () { BP.setAim(t, b.dataset.aim); tell(T.name + ' shoots ' + AIM_WORD[b.dataset.aim] + ' first.'); saveRun(); refresh(); }; });
+    if ($('up')) $('up').onclick = function () { if (BP.upgrade(UI.s, t)) { spent(t); tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
+    $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); cv.focus({ preventScroll: true }); };
+    if ($('libt')) $('libt').onclick = function () { UI.pause(); BugPathLib.open({ tower: t.k }); };
+  }
+  // at 320 a fully upgraded tower has one wide Sell button (level 3 of 3 is in its title)
+  function sellBtn(t, sv, more) { return '<button class="btn tm-sell" id="sell" type="button" data-f="sell" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + more + '</small></button>'; }
+  // coins fly from the Gold box to the tower (none under reduced motion: the gold number just changes)
+  function spent(t) { if (UI.spendFly) { var p = BP.towerPos(t); UI.spendFly(p[0] * UI.tile, p[1] * UI.tile); } }
   // v1.106.0 target modes (elites-routes section 3): 'Shoot first: First | Strongest | Leader' on towers that pick one bug.
   var AIM_WORD = { f: 'the bug nearest its store', s: 'the strongest bug', l: 'Leaders, then Elites,' };
   var AIM_ICON = { f: '<path d="M4 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -188,22 +183,86 @@
     if (!BP.AIMED[t.k]) return '';
     var on = t.aim || 'f';
     return '<p class="aimh">Shoot first</p><div class="aimrow" role="group" aria-label="Shoot first">' + [['f', 'First'], ['s', 'Strongest'], ['l', 'Leader']].map(function (x) {
-      return '<button class="btn aimb" type="button" data-aim="' + x[0] + '" aria-pressed="' + (on === x[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + AIM_ICON[x[0]] + '</svg>' + x[1] + '</button>';
+      return '<button class="btn aimb" type="button" data-f="aim-' + x[0] + '" data-aim="' + x[0] + '" aria-pressed="' + (on === x[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + AIM_ICON[x[0]] + '</svg>' + x[1] + '</button>';
     }).join('') + '</div>';
   }
-  // v1.102.0: the Library button on the tower sheet opens that tower's card (the run pauses first).
-  function LIB_BTN(k) { return window.BugPathLib ? '<button class="btn libt" id="libt" type="button" aria-label="' + BP.TOWERS[k].name + ' in the Library">Library</button>' : ''; }
-  function libHook(k) { if ($('libt')) $('libt').onclick = function () { UI.pause(); BugPathLib.open({ tower: k }); }; }
-  function buy(k) {
-    if (!UI.sel || !UI.sel.tile || UI.mode !== 'play') return;
-    var t = BP.build(UI.s, k, UI.sel.c, UI.sel.r, UI.sel.q);
-    if (t) { UI.sel = { tower: t, r: t.r }; tell(BP.TOWERS[k].name + ' built.'); saveRun(); }
-    refresh();
+  // the build ring: one round button a tower (icon + cost). The first tap picks one and the caption says what it
+  // does; a second tap on it builds. Too little gold: the caption says how much it needs.
+  function ring(bw, bh) {
+    var sel = UI.sel, road = !!sel.path, kit = road ? UI.s.kit.filter(function (k) { return BP.TOWERS[k].road; }) : sel.q != null ? UI.s.kit.filter(function (k) { return BP.TOWERS[k].small; }) : UI.s.kit;
+    if (!kit.length) { UI.sel = null; closeMenu(); toast('Only small towers fit a quarter, and none is in your loadout.'); return; }
+    var box = boxOf(sel), avoid = avoidBoxes(), slots = PL.ringSlots({ w: bw, h: bh }, box, kit.length, avoid);
+    var where = road ? 'the road' : sel.q != null ? 'this quarter' : 'this square';
+    var h = '<div class="tm-ring" role="dialog" aria-label="Build on ' + where + '">' + (road ? '<span class="tm-sq" aria-hidden="true" style="left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.w + 'px;height:' + box.h + 'px"></span>' : '');
+    kit.forEach(function (k, i) {
+      var s = slots[i]; if (!s) return;
+      var T = BP.TOWERS[k], c = BP.costOf(UI.s, k), poor = UI.s.gold < c, on = sel.pick === k;
+      h += '<button class="tm-rb pick' + (poor ? ' poor' : '') + '" type="button" data-f="b-' + k + '" data-k="' + k + '" aria-pressed="' + on + '" aria-label="' + T.name + ', ' + c + ' gold' + (poor ? ', not enough gold' : '') + '" style="left:' + (s.x - PL.BTN / 2) + 'px;top:' + (s.y - PL.BTN / 2) + 'px">' +
+        '<canvas width="52" height="52" data-icon="' + k + '"></canvas><span class="c">' + c + '</span></button>';
+    });
+    var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && BP.costOf(UI.s, pk);
+    var line = pk ? '<b>' + T0.name + '</b> \u00b7 ' + c0 + ' gold<br>' + NOTE[pk] + (UI.s.gold < c0 ? ' Needs ' + (c0 - UI.s.gold) + ' more gold.' : ' Tap it again to build.')
+      : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : '') + 'Tap one to read it, again to build.';
+    h += '<p class="tm-cap" aria-live="polite">' + line + '</p></div>';
+    menuEl.innerHTML = h;
+    iconAll(menuEl);
+    var cap = menuEl.querySelector('.tm-cap'), btns = slots.slice(0, kit.length).map(function (s) { return { x: s.x - PL.BTN / 2, y: s.y - PL.BTN / 2, w: PL.BTN, h: PL.BTN }; });
+    placeCap(cap, bw, bh, btns.concat([box], avoid));
+    menuEl.querySelectorAll('.tm-rb').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.k;
+        if (UI.sel.pick !== k) { UI.sel.pick = k; refresh(); return; }
+        if (UI.s.gold < BP.costOf(UI.s, k)) { tell(BP.TOWERS[k].name + ' needs ' + BP.costOf(UI.s, k) + ' gold.'); return; }
+        buy(k);
+      };
+    });
   }
-  function buyRoad(k) {
-    if (!UI.sel || !UI.sel.path || UI.mode !== 'play') return;
-    var t = BP.build(UI.s, k, UI.sel.c, UI.sel.r);
-    if (t) { UI.sel = { tower: t, r: t.r }; tell(BP.TOWERS[k].name + ' built on the road.'); saveRun(); }
+  // the caption: a bar across the board, top first, else bottom, else the nearest row clear of the buttons
+  function placeCap(cap, bw, bh, boxes) {
+    var H = cap.offsetHeight, ys = [4, bh - 4 - H];
+    for (var y = 4; y <= bh - 4 - H; y += 6) ys.push(y);
+    for (var i = 0; i < ys.length; i++) {
+      var r = { x: 4, y: ys[i], w: bw - 8, h: H };
+      if (!boxes.some(function (b) { return PL.hit(r, b); })) { cap.style.top = ys[i] + 'px'; return; }
+    }
+    // nothing clear (a tall list beside a full ring): keep off the buttons and the square, over the list
+    for (var j = 0; j < ys.length; j++) {
+      var r2 = { x: 4, y: ys[j], w: bw - 8, h: H };
+      if (!boxes.slice(0, -1).some(function (b) { return PL.hit(r2, b); })) { cap.style.top = ys[j] + 'px'; return; }
+    }
+    cap.style.top = '4px';
+  }
+  // a split square: its 4 quarters in a card beside it (a free one opens the ring round that quarter)
+  function quarterCard(bw, bh) {
+    var sel = UI.sel;
+    var qs = [0, 1, 2, 3].map(function (q) {
+      var lane = !!UI.s.laneQ[sel.c + ',' + sel.r + ',' + q], t = BP.towerAt(UI.s, sel.c, sel.r, q);
+      return '<button class="btn quarter' + (lane ? ' lane' : t ? ' has' : '') + '" type="button" data-f="q' + q + '" data-q="' + q + '"' + (lane ? ' disabled' : '') +
+        ' aria-label="Quarter ' + (q + 1) + ': ' + UI.quarterSay(sel.c, sel.r, q) + '">' + (lane ? 'path<small>no build</small>' : t ? BP.TOWERS[t.k].name : 'free') + '</button>';
+    }).join('');
+    menuEl.innerHTML = '<div class="tm-pop tm-q" role="dialog" aria-label="Split square: 4 quarters"><div class="quarters" role="group" aria-label="The 4 quarters of this square">' + qs + '</div>' +
+      '<p class="say"><b>Split square:</b> tap a free quarter, then a small tower (' + UI.s.kit.filter(function (k) { return BP.TOWERS[k].small; }).map(function (k) { return BP.TOWERS[k].name; }).join(', ') + '). Big towers need a whole square.</p><span class="tm-arrow" aria-hidden="true"></span></div>';
+    placeCard(menuEl.firstElementChild, boxOf(sel), bw, bh);
+    menuEl.querySelectorAll('.quarter').forEach(function (b) { b.onclick = function () { UI.pickQuarter(sel.c, sel.r, +b.dataset.q); }; });
+  }
+  // gold came in or went out: the buy buttons follow (ui/main.js calls this each time the gold changes)
+  UI.menuGold = function () {
+    if (!UI.sel || !UI.s) return;
+    if (UI.sel.tower) {
+      var t = UI.sel.tower, up = $('up');
+      if (up) { var uc = BP.upCost(t, UI.s); up.disabled = uc == null || UI.s.gold < uc; }
+      menuEl.querySelectorAll('.fcard').forEach(function (b) { var fc = BP.upCost(t, UI.s, b.dataset.side); b.disabled = fc == null || UI.s.gold < fc; });
+    } else if (menuEl.querySelector('.tm-rb')) {
+      var poorNow = [].map.call(menuEl.querySelectorAll('.tm-rb'), function (b) { return UI.s.gold < BP.costOf(UI.s, b.dataset.k); }).join();
+      if (poorNow !== [].map.call(menuEl.querySelectorAll('.tm-rb'), function (b) { return b.classList.contains('poor'); }).join()) menu();
+    }
+  };
+  function buy(k) {
+    if (!UI.sel || UI.mode !== 'play') return;
+    var road = !!UI.sel.path;
+    if (!road && !UI.sel.tile) return;
+    var t = BP.build(UI.s, k, UI.sel.c, UI.sel.r, road ? undefined : UI.sel.q);
+    if (t) { UI.sel = null; tell(BP.TOWERS[k].name + ' built' + (road ? ' on the road' : '') + '. ' + UI.s.gold + ' gold left.'); spent(t); saveRun(); cv.focus({ preventScroll: true }); }
     refresh();
   }
   function nextNote() {
@@ -250,7 +309,7 @@
     nextList();
     nextEl.hidden = UI.compact;
     UI.shownGold = UI.s ? UI.s.gold : -1;
-    sheet();
+    menu();
     draw();
   }
   function tell(t) { live.textContent = UI.tidy(t); }
@@ -426,16 +485,11 @@
       (r.e ? '<span class="nw-t e"><i><svg viewBox="0 0 24 24">' + NW_SVG.star + '</svg></i>' + r.e + '</span>' : '') +
       (r.l ? '<span class="nw-t l"><i>L</i>' + r.l + '</span>' : '') + '</div>';
   }
-  // The places to try, nearest to bottom left first: [left or right, top / middle / bottom].
-  var SPOTS = [['l', 'b'], ['r', 'b'], ['l', 'm'], ['r', 'm'], ['l', 't'], ['r', 't']];
+  // The spot: ui/place.js listSpot (bottom left first, never a box with a gate or a store).
   function spotOf(s, wT, hT) {
     var ends = [];
     s.paths.forEach(function (p) { [0, p.len].forEach(function (d) { var q = BP.posAt(p, d); ends.push([Math.max(0, Math.min(s.cols - 1, Math.floor(q[0]))), Math.max(0, Math.min(s.rows - 1, Math.floor(q[1])))]); }); });
-    for (var i = 0; i < SPOTS.length; i++) {
-      var sp = SPOTS[i], x0 = sp[0] === 'l' ? 0 : s.cols - wT, y0 = sp[1] === 'b' ? s.rows - hT : sp[1] === 't' ? 0 : (s.rows - hT) / 2;
-      if (!ends.some(function (e) { return e[0] + 1 > x0 && e[0] < x0 + wT && e[1] + 1 > y0 && e[1] < y0 + hT; })) return sp;
-    }
-    return SPOTS[0];
+    return window.BugPathPlace.listSpot(s.cols, s.rows, ends, wT, hT);
   }
   UI.nwSpot = spotOf;
   var nwEl = null, nwKey = '', nwPrev = {};

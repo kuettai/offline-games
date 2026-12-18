@@ -18,7 +18,8 @@
   function fit() {
     UI.compact = window.matchMedia('(max-height: 760px)').matches;
     var vw = document.documentElement.clientWidth - 16, top = wrap.getBoundingClientRect().top + window.scrollY;
-    var below = UI.compact ? $('ctl').offsetHeight + 10 : $('ctl').offsetHeight + 118 + 30;
+    // v1.120.0: the menus sit on the board, so below it only Start and the next-wave tip (4 lines at most)
+    var below = UI.compact ? $('ctl').offsetHeight + 10 : $('ctl').offsetHeight + 8 + 8 + 80 + 16;
     var t = Math.floor(Math.min(vw / NC() - 0.6, (window.innerHeight - top - below - 4) / NR(), 60));
     UI.tile = Math.max(NC() > 7 ? 33 : 40, t);
     UI.dpr = Math.min(2, window.devicePixelRatio || 1);   // 3x costs 2.25x the pixels for no visible gain
@@ -27,7 +28,7 @@
     cv.style.width = (w + 4) + 'px'; cv.style.height = (h + 4) + 'px';   // border-box: 2 px frame each side
     wrap.style.width = (w + 4) + 'px'; wrap.style.height = (h + 4) + 'px';
     UI.ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0);
-    ['ctl', 'sheet', 'next'].forEach(function (id) { if (!UI.compact) $(id).style.width = (w + 4) + 'px'; else $(id).style.width = ''; });
+    ['ctl', 'next'].forEach(function (id) { if (!UI.compact) $(id).style.width = (w + 4) + 'px'; else $(id).style.width = ''; });
     draw();
   }
   function readColors() {

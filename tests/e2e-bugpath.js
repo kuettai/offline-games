@@ -1,9 +1,9 @@
 // Browser test for Bug Path. Dev-only, not shipped.
-// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8675-8699] node tests/e2e-bugpath.js [outDir]
+// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8675-8699] node tests/e2e-bugpath.js [outDir] [shotsDir]
 // Categories card, the map list (locked maps), tap-build-upgrade-sell (full gold for a fresh tower), Start wave,
 // pause (button, P, Esc, page hidden) stops time, 2x speed, the save between waves (reload in a wave),
-// a map won opens the next, Exit + Continue row, 390 and 320 px (fits, 44 px taps, the sheet
-// docks away from the square), light only when the app theme is dark (like Pip Climb), reduced motion, offline, and no outside requests.
+// a map won opens the next, Exit + Continue row, 390 and 320 px (fits, 44 px taps, v1.120.0: the tower menus on
+// the board, no page scroll), light only when the app theme is dark (like Pip Climb), reduced motion, offline, and no outside requests.
 // v1.97.0: worlds and stars, the v1 -> v2 save migration, Crumbs, the tree, the loadout, next-wave chips, the toast on the board.
 const path = require('path');
 const fs = require('fs');
@@ -13,6 +13,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-bugpath');
+const SHOTS = process.argv[3] || OUT;   // v1.120.0 the tower menu shots (design bug-path-2/tower-menu/build/)
 const SUB = '/' + path.basename(ROOT) + '/';
 
 let failures = 0, passes = 0;
@@ -69,8 +70,16 @@ async function pickPort() {
   async function tap(page, c, r) {
     const b = await page.locator('#board').boundingBox(), t = await page.evaluate(() => BugPath.ui.tile);
     await page.mouse.click(b.x + 2 + (c + 0.5) * t, b.y + 2 + (r + 0.5) * t);
+    await page.waitForTimeout(250);   // v1.120.0: a menu pops open in 0.16 s; measure it after
   }
   const time = (page) => page.evaluate(() => BugPath.ui.s.time);
+  // v1.120.0 the build ring: tap the square, tap the tower's round button (it says what it does), tap it again
+  // to build. The menu closes; build(page, c, r, k, true) taps the new tower after, so its popover opens.
+  async function build(page, c, r, k, open) {
+    await tap(page, c, r);
+    await page.click('.tm-rb[data-k="' + k + '"]'); await page.click('.tm-rb[data-k="' + k + '"]');
+    if (open) await tap(page, c, r);
+  }
   // v1.103.0: a stage tap on Home; with a run saved Home asks 'Leave X?' first: Leave.
   async function stage(page, m) {
     await page.click('.mapb[data-map="' + m + '"]');
@@ -105,22 +114,30 @@ async function pickPort() {
 
     // ---- tap, build, upgrade, sell ----
     await tap(page, 1, 1);
-    check((await page.textContent('#sheet')).includes('Bugs walk here'), 'tap the path: Bugs walk here');
+    check((await page.textContent('#toast')).includes('Bugs walk here') && await page.isHidden('#tmenu'), 'tap the path: Bugs walk here (on the board), no menu');
     await tap(page, 2, 2);
-    check(await page.locator('.pick').count() === 5, 'tap an empty square: 5 tower cards');
-    check(await page.getAttribute('.pick[data-k="pin"]', 'aria-label') === 'Build Pin, 50 gold', 'cards have aria labels');
-    await page.click('.pick[data-k="pin"]');
-    check((await page.textContent('#gold')) === '130' && await ui(page, () => BugPath.ui.s.towers.length) === 1, 'Pin built: 130 gold');
+    check(await page.locator('.tm-rb').count() === 5 && await page.getAttribute('.tm-ring', 'role') === 'dialog', 'tap an empty square: a ring of 5 tower buttons (a dialog)');
+    check(await page.getAttribute('.tm-rb[data-k="pin"]', 'aria-label') === 'Pin, 50 gold', 'ring buttons have aria labels');
+    check(await ui(page, () => document.activeElement.dataset.k === 'pin'), 'the ring: focus on the first button');
+    await page.click('.tm-rb[data-k="pin"]');
+    check(await ui(page, () => BugPath.ui.s.towers.length) === 0 && (await page.textContent('.tm-cap')).includes('Pin') && (await page.textContent('.tm-cap')).includes('Tap it again to build') && await page.getAttribute('.tm-rb[data-k="pin"]', 'aria-pressed') === 'true', 'first tap: picked, the caption names it, nothing built');
+    await page.click('.tm-rb[data-k="pin"]');
+    check((await page.textContent('#gold')) === '130' && await ui(page, () => BugPath.ui.s.towers.length) === 1, 'second tap: Pin built, 130 gold');
+    check(await page.isHidden('#tmenu') && (await page.textContent('#live')).includes('Pin built'), 'built: the ring closes, the news goes to aria-live');
+    await tap(page, 2, 2);
+    check(await page.isVisible('.tm-pop') && await page.getAttribute('.tm-pop', 'role') === 'dialog' && (await page.getAttribute('.tm-pop', 'aria-label')) === 'Pin, level 1 of 3', 'tap the tower: its popover (a dialog, Pin, level 1 of 3)');
     check(await page.isVisible('#up') && (await page.textContent('#sell')).includes('+50 gold, all back'), 'the new tower: upgrade and sell for all its gold');
     await page.click('#up');
     check((await page.textContent('#gold')) === '85' && await ui(page, () => BugPath.ui.s.towers[0].lvl) === 1, 'upgrade: Quick Pins, 85 gold');
     await page.click('#sell');
     check((await page.textContent('#gold')) === '180' && await ui(page, () => BugPath.ui.s.towers.length) === 0, 'sell between waves: all 95 back');
-    await tap(page, 2, 2); await page.click('.pick[data-k="pin"]');
-    await tap(page, 2, 4); await page.click('.pick[data-k="ink"]');
+    await build(page, 2, 2, 'pin');
+    await build(page, 2, 4, 'ink');
     check((await page.textContent('#gold')) === '40', 'Pin + Ink Pot: 40 gold');
     await tap(page, 4, 4);
-    check(await page.isDisabled('.pick[data-k="pin"]') && await page.isDisabled('.pick[data-k="stamp"]'), 'cards you cannot pay for are off');
+    check(await ui(page, () => ['pin', 'stamp'].every((k) => document.querySelector('.tm-rb[data-k="' + k + '"]').classList.contains('poor'))) && (await page.getAttribute('.tm-rb[data-k="pin"]', 'aria-label')).includes('not enough gold'), 'buttons you cannot pay for are marked');
+    await page.click('.tm-rb[data-k="pin"]'); await page.click('.tm-rb[data-k="pin"]');
+    check(await ui(page, () => BugPath.ui.s.towers.length) === 2 && (await page.textContent('.tm-cap')).includes('Needs 10 more gold'), 'too little gold: the caption says how much more, nothing built');
     await tap(page, 4, 4);
     check(await ui(page, () => BugPath.ui.sel === null), 'tap the same square again: cleared');
     let sv = await saved(page);
@@ -193,7 +210,7 @@ async function pickPort() {
     check(await mode(page) === 'over' && (await page.textContent('#pn-title')) === 'The bugs got in', 'a loss: The bugs got in');
     await context.close();
 
-    // ---- 390 and 320 (light only, like Pip Climb): fits, tap sizes, sheet ----
+    // ---- 390 and 320 (light only, like Pip Climb): fits, tap sizes, no sheet ----
     for (const W of [390, 320]) {
       const th = 'light';
       const { context: c3, page: p3 } = await newPage(W);
@@ -208,18 +225,9 @@ async function pickPort() {
       check(box.board <= box.ih && box.ctl <= box.ih, `${W} ${th}: the board and Start fit the first screen (board ${Math.round(box.board)}, start ${Math.round(box.ctl)}, ${box.ih})`);
       check(box.tile >= 40, `${W} ${th}: squares at least 40 px (${box.tile})`);
       await tap(p3, 2, 8);
-      const small = await p3.evaluate(() => [...document.querySelectorAll('.bar .btn, #start, #speed, .pick')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map((b) => b.id || b.className));
+      const small = await p3.evaluate(() => [...document.querySelectorAll('.bar .btn, #start, #speed, .tm-rb')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map((b) => b.id || b.className));
       check(small.length === 0, `${W} ${th}: every button at least 44 px` + (small.length ? ': ' + small.join(', ') : ''));
-      if (W === 320) {
-        const sh = await p3.evaluate(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
-        const sq = await p3.locator('#board').boundingBox();
-        check(sh.bottom <= sq.y + 2 + 8 * box.tile + 1, `320 ${th}: a low square: the sheet floats above it`);
-        await tap(p3, 2, 2);
-        await tap(p3, 2, 2);
-        await tap(p3, 4, 2);
-        const sh2 = await p3.evaluate(() => document.getElementById('sheet').getBoundingClientRect().top);
-        check(sh2 >= sq.y + 2 + 3 * box.tile, `320 ${th}: a high square: the sheet sits below it`);
-      }
+      check(await p3.evaluate(() => document.documentElement.scrollHeight <= innerHeight && !document.getElementById('sheet')), `${W} ${th}: no bottom sheet, the page does not scroll (with the ring open)`);
       await p3.screenshot({ path: path.join(OUT, `build-${W}-${th}.png`) });
       await c3.close();
     }
@@ -349,7 +357,7 @@ async function pickPort() {
       });
       check(listOk.length === 0, 'next-wave list matches the wave list on all 30 stages: kinds, counts, Elites, Leaders, boss last with a crown, wings on flyers' + (listOk.length ? ': ' + listOk.slice(0, 4).join(' | ') : ''));
       check(await p7.evaluate(() => !document.getElementById('wchips') && !document.querySelector('.wc')), 'no next-wave chips beside Start');
-      const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const L = document.getElementById('nwl'), b = L.querySelector('.nw-row:last-child'); return { say: L.getAttribute('aria-label'), row: b && b.getAttribute('aria-label'), sheet: document.getElementById('sheet').textContent }; });
+      const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const L = document.getElementById('nwl'), b = L.querySelector('.nw-row:last-child'); return { say: L.getAttribute('aria-label'), row: b && b.getAttribute('aria-label'), sheet: document.getElementById('tmenu').textContent }; });
       check(boss.row === 'Boss: 1 Queen Ant' && boss.say.startsWith('Next wave 5: ') && boss.say.includes('8 Ants'), 'wave 5: the boss row last, named for screen readers (' + boss.say + ')');
       check(!/Queen Ant/.test(boss.sheet), 'no chip tip sentence under the board');
       const fly = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 6; U.pick(5, 5); U.pick(5, 5); const r = document.querySelector('#nwl .nw-row[data-k="moth"]'); return r && r.getAttribute('aria-label'); });
@@ -423,20 +431,21 @@ async function pickPort() {
       const corners = [];
       for (const [c, r] of [[0, 0], [8, 0], [0, 12], [8, 12], [4, 7]]) {
         await tap(p9, c, r);
-        corners.push(await p9.evaluate(([c, r]) => { const s = BugPath.ui.sel; return !!s && s.r === r && (s.c === undefined || s.c === c); }, [c, r]));
+        corners.push(await p9.evaluate(([c, r]) => { const s = BugPath.ui.sel, S = BugPath.ui.s; return S.pathTiles[c + ',' + r] ? !s && /Bugs walk here|puddle/.test(document.getElementById('toast').textContent) : !!s && s.r === r && (s.c === undefined || s.c === c); }, [c, r]));
+        await p9.evaluate(() => { document.getElementById('toast').textContent = ''; });
         await tap(p9, c, r);
       }
       check(corners.every(Boolean), `${W}: taps land on the right 9 x 13 square (corners and middle)`);
       // a puddle: no building
       const pond = await p9.evaluate(() => { const s = BugPath.ui.s; return BugPath.MAPS[6].water.find((q) => !s.pathTiles[q[0] + ',' + q[1]]); });
       await tap(p9, pond[0], pond[1]);
-      check((await p9.textContent('#sheet')).includes('no building on water') && (await p9.locator('.pick').count()) === 0, `${W}: a puddle square: 'no building on water', no tower cards`);
-      await tap(p9, pond[0], pond[1]);
-      // build cards: 6 towers fit, 44 px taps
-      await tap(p9, 0, 0);
-      const picks = await p9.evaluate(() => [...document.querySelectorAll('.pick')].map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.k, Math.round(r.width), Math.round(r.height), r.right <= innerWidth]; }));
-      check(picks.length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 44 && p[2] >= 44 && p[3]), `${W}: 6 tower cards with the Sprinkler, 44 px each (${picks.map((p) => p[1]).join(',')})`);
-      await tap(p9, 0, 0);
+      check((await p9.textContent('#toast')).includes('no building on water') && await p9.isHidden('#tmenu'), `${W}: a puddle square: 'no building on water', no ring`);
+      // the build ring: 6 towers, 48 px round buttons, all on the board
+      const sq0 = await p9.evaluate(() => { const s = BugPath.ui.s; for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BugPath.canBuild(s, c, r, null, 'pin')) return [c, r]; });
+      await tap(p9, sq0[0], sq0[1]);
+      const picks = await p9.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); return [...document.querySelectorAll('.tm-rb')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.k, Math.round(r.width), Math.round(r.height), r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom]; }); });
+      check(picks.length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 47 && p[2] >= 47 && p[3]), `${W}: a ring of 6 with the Sprinkler, 48 px each, on the board (${picks.map((p) => p[1]).join(',')})`);
+      await tap(p9, sq0[0], sq0[1]);
       // v1.116.0 a busy next-wave list (Mole Hill wave 20: 4 kinds and the boss) fits inside the board; Start on one line
       const row = await p9.evaluate(async () => {
         const U = BugPath.ui, s = U.s, m0 = s.map, w0 = s.wave; s.map = 10; s.wave = 19; s.waves = 20; U.pick(0, 0); U.pick(0, 0); await new Promise((r) => setTimeout(r, 300));
@@ -512,9 +521,9 @@ async function pickPort() {
       check(await pk.evaluate(([c, r, q]) => BugPath.build(BugPath.ui.s, 'tack', c, r, q) === null, sq), `${W}: no building on a short cut quarter`);
       const fq = await pk.evaluate(() => [...document.querySelectorAll('.quarter:not([disabled])')][0].dataset.q);
       await pk.click(`.quarter[data-q="${fq}"]`);
-      const cards = await pk.evaluate(() => [...document.querySelectorAll('.pick')].map((b) => b.dataset.k).join());
-      check(cards === 'tack,pin', `${W}: a free quarter offers the small towers only (${cards})`);
-      await pk.click('.pick[data-k="tack"]');
+      const cards = await pk.evaluate(() => [...document.querySelectorAll('.tm-rb')].map((b) => b.dataset.k).join());
+      check(cards === 'tack,pin', `${W}: a free quarter: a ring of the small towers only (${cards})`);
+      await pk.click('.tm-rb[data-k="tack"]'); await pk.click('.tm-rb[data-k="tack"]');
       const built = await pk.evaluate(([c, r]) => { const t = BugPath.ui.s.towers.find((x) => x.c === c && x.r === r); return t && [t.k, t.q]; }, sq);
       check(built && built[0] === 'tack' && built[1] === +fq, `${W}: a Tack on the free quarter (q ${built && built[1]})`);
       check(await pk.evaluate(([c, r]) => BugPath.build(BugPath.ui.s, 'ink', c, r) === null && BugPath.build(BugPath.ui.s, 'stamp', c, r, 0) === null, sq), `${W}: a big tower is refused on a split square`);
@@ -641,23 +650,25 @@ async function pickPort() {
       await pf.goto(GAME);
       await pf.waitForSelector('.mapb', { state: 'attached' });
       await stage(pf, 1);
-      await tap(pf, 2, 2); await pf.click('.pick[data-k="lamp"]');
+      await build(pf, 2, 2, 'lamp', true);
       await pf.evaluate(() => { BugPath.ui.s.gold = 999; BugPath.ui.step(0); });
       check(await pf.isVisible('#up') && await pf.locator('.fcard').count() === 0, `${W}: level 1: one upgrade, no fork yet`);
       await pf.click('#up');
-      const fk = await pf.evaluate(() => [...document.querySelectorAll('.fcard')].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, w: r.width, h: r.height, right: r.right, on: !b.disabled }; }));
+      const fk = await pf.evaluate(() => [...document.querySelectorAll('.fcard')].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent + ' ' + b.getAttribute('aria-label'), w: r.width, h: r.height, right: r.right, on: !b.disabled }; }));
       check(fk.length === 2 && fk[0].t.includes('Moth Light') && fk[0].t.includes('100 gold') && fk[1].t.includes('Warm Glow') && fk[1].t.includes('100 gold') && fk[1].t.includes('25% faster'),
         `${W}: level 2: the final upgrade is a pick, A Moth Light 100 / B Warm Glow 100 (towers in its light 25% faster)`);
-      check(fk.every((f) => f.h >= 44 && f.w >= 120 && f.right <= W && f.on), `${W}: fork cards fit and are 44 px+ (${fk.map((f) => Math.round(f.w) + 'x' + Math.round(f.h)).join(', ')})`);
-      check((await pf.textContent('#sheet')).includes('You keep your pick. Sell the tower to choose again.'), `${W}: the sheet says the pick is kept`);
+      check(fk.every((f) => f.h >= 44 && f.w >= 80 && f.right <= W && f.on), `${W}: fork cards fit and are 44 px+ (${fk.map((f) => Math.round(f.w) + 'x' + Math.round(f.h)).join(', ')})`);
+      check((await pf.textContent('#tmenu')).includes('pick one') && (await pf.textContent('#fork-a')).includes('vs flyers'), `${W}: the popover says pick one, each side its 'vs' line`);
+      check(W === 320 ? !(await pf.textContent('#fork-b')).includes('25% faster') : (await pf.textContent('#fork-b')).includes('25% faster'), `${W}: the A/B lines: ${W === 320 ? 'the short vs words at 320' : 'one sentence each at 390'}`);
       await pf.evaluate(() => { BugPath.ui.s.gold = 99; BugPath.ui.step(0); });
       check(await pf.isDisabled('#fork-a') && await pf.isDisabled('#fork-b'), `${W}: 99 gold: both picks off (100 each)`);
       await pf.evaluate(() => { BugPath.ui.s.gold = 999; BugPath.ui.step(0); });
       await pf.screenshot({ path: path.join(OUT, `fork-${W}.png`) });
       await pf.click('#fork-a');
-      const lk = await pf.evaluate(() => ({ t: BugPath.ui.s.towers[0], h: document.querySelector('#sheet h3').textContent, cards: document.querySelectorAll('.fcard').length, up: !!document.getElementById('up') }));
+      check((await pf.textContent('#live')).includes('You keep it; sell the tower to choose again.'), `${W}: picked: you keep it, sell to choose again (aria-live)`);
+      const lk = await pf.evaluate(() => ({ t: BugPath.ui.s.towers[0], h: document.querySelector('#tmenu h3').textContent, cards: document.querySelectorAll('.fcard').length, up: !!document.getElementById('up') }));
       check(lk.t.lvl === 2 && lk.t.fork === 'a' && lk.cards === 0 && !lk.up && lk.h.includes('Moth Light'), `${W}: Moth Light taken: level 3, no more picks (${lk.h})`);
-      check((await pf.textContent('#sheet')).includes('sell to choose again') && await pf.evaluate(() => BugPath.upgrade(BugPath.ui.s, BugPath.ui.s.towers[0], 'b') === false), `${W}: locked: no switch to B`);
+      check((await pf.textContent('#tmenu')).includes('sell to choose again') && await pf.evaluate(() => BugPath.upgrade(BugPath.ui.s, BugPath.ui.s.towers[0], 'b') === false), `${W}: locked: no switch to B`);
       await pf.screenshot({ path: path.join(OUT, `fork-locked-${W}.png`) });
       let sv8 = await saved(pf);
       check(JSON.stringify(sv8.run.towers[0].slice(6)) === '[-1,"a"]', `${W}: save slot 8 = 'a' (${JSON.stringify(sv8.run.towers[0])})`);
@@ -667,12 +678,12 @@ async function pickPort() {
       await pf.click('#cont-go');
       // sell undo: sell the level 3 Lamp, build again, pick B this time
       await pf.evaluate(() => { const s = BugPath.ui.s; s.towers.length = 0; s.gold = 999; BugPath.ui.step(0); });
-      await tap(pf, 2, 2); await pf.click('.pick[data-k="pin"]'); await pf.click('#up');
-      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.textContent('#fork-a')).includes('Hit 10 every 2 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot') && (await pf.textContent('#fork-b')).includes('hit 2 each, every 0.5 s'),
+      await build(pf, 2, 2, 'pin', true); await pf.click('#up');
+      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.getAttribute('#fork-a', 'aria-label')).includes('Hit 10 every 2 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot') && (await pf.getAttribute('#fork-b', 'aria-label')).includes('hit 2 each, every 0.5 s'),
         `${W}: Pin: A Big Needle hit 10 every 2 s x1.5 on flyers, B Triple Shot 3 x 2 every 0.5 s (v1.107.0)`);
       await pf.click('#fork-a'); const gold0 = await pf.evaluate(() => BugPath.ui.s.gold);
       await pf.click('#sell');
-      await tap(pf, 2, 2); await pf.click('.pick[data-k="pin"]'); await pf.click('#up'); await pf.click('#fork-b');
+      await build(pf, 2, 2, 'pin', true); await pf.click('#up'); await pf.click('#fork-b');
       const und = await pf.evaluate(() => ({ f: BugPath.ui.s.towers[0].fork, n: BugPath.ui.s.towers.length }));
       check(und.f === 'b' && und.n === 1 && gold0 > 0, `${W}: sell is the undo: rebuilt as Triple Shot`);
       // an old save: a level 3 Pin and Lamp with no slot 8 take the today side (the old Sharp Eye Pin: Big Needle)
@@ -725,7 +736,7 @@ async function pickPort() {
       const ov = await p8.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r('toast'), b = r('board');
         const hit = (a, c) => a.width && c.width && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
-        const others = ['sheet', 'ctl', 'next', 'start'].filter((id) => hit(t, r(id)));
+        const others = ['ctl', 'next', 'start'].filter((id) => hit(t, r(id)));
         return { shown: !!document.getElementById('toast').textContent && t.height > 0, inBoard: t.top >= b.top && t.bottom <= b.bottom, others };
       });
       check(ov.shown && ov.inBoard && ov.others.length === 0, `${W}: the toast sits on the board, off the tip, sheet and Start` + (ov.others.length ? ' (covers ' + ov.others.join(', ') + ')' : ''));
@@ -832,9 +843,9 @@ async function pickPort() {
       check(await pl.evaluate(() => !BugPathLib.isOpen && BugPath.ui.mode === 'paused'), `${W}: Back closes it to the pause menu`);
       await pl.click('#go');
       // 3: the tower sheet
-      await tap(pl, 2, 2); await pl.click('.pick[data-k="pin"]');   // the new tower stays picked: its sheet shows
+      await build(pl, 2, 2, 'pin', true);   // the new tower stays picked: its sheet shows
       check(await pl.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.upgrade(s, s.towers[0]); BugPath.ui.pick(s.towers[0].c, s.towers[0].r); BugPath.ui.pick(s.towers[0].c, s.towers[0].r);
-        return !!document.querySelector('#sheet .tinfo.fork #libt') && !!document.getElementById('fork-a'); }), `${W}: the fork pick sheet has the Library button too`);
+        return !!document.querySelector('#tmenu .tm-pop.fork #libt') && !!document.getElementById('fork-a'); }), `${W}: the fork pick popover has the Library button too`);
       await pl.click('#libt');
       check(await pl.evaluate(() => BugPathLib.isOpen && BugPath.ui.mode === 'paused' && BugPathLib.view.card === 'tower' && BugPathLib.view.k === 'pin'), `${W}: the tower sheet's Library button pauses and opens that tower's card`);
       await pl.click('#lib-back');
@@ -939,8 +950,15 @@ async function pickPort() {
       check(!B.onOil && B.built && B.oiled > 0 && B.x2 && B.dots > 0, `${W}: oil is road (no build); bugs get oiled (dots ${B.dots}); Torches hit them x2`);
       await pgg.screenshot({ path: path.join(OUT, `garage-busy-${W}.png`) });
       await tap(pgg, 3, 2);
-      const sh = await pgg.textContent('#sheet');
-      check(/fire: hit 2/.test(sh) && /x2 on oiled bugs/.test(sh) && /gets past shells/.test(sh), `${W}: the Torch sheet says fire, x2 on oil, past shells`);
+      const sh = await pgg.textContent('#tmenu');
+      check(/Torch/.test(sh) && (W === 320 || /hit 2/.test(sh)) && await pgg.isVisible('#sell'), `${W}: the Torch popover: ${W === 320 ? '' : 'hit 2, '}Sell`);
+      await tap(pgg, 3, 2);
+      const free = await pgg.evaluate(() => { const s = BugPath.ui.s; for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BugPath.canBuild(s, c, r, null, 'torch')) return [c, r]; });
+      await tap(pgg, free[0], free[1]); await pgg.click('.tm-rb[data-k="torch"]');
+      const cap = await pgg.textContent('.tm-cap');
+      check(/Torch/.test(cap) && /x2 on oiled bugs/.test(cap) && /gets past shells/.test(cap), `${W}: the build ring's Torch line says fire, x2 on oil, past shells (${cap})`);
+      await pgg.screenshot({ path: path.join(OUT, `garage-ring-${W}.png`) });
+      await tap(pgg, free[0], free[1]); await tap(pgg, 3, 2);
       await pgg.screenshot({ path: path.join(OUT, `garage-sheet-${W}.png`) });
       await pgg.evaluate(() => BugPathLib.open({ tower: 'torch' }));
       const T = await pgg.evaluate(() => ({ h: document.querySelector('#lib .lh').textContent, chips: [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), forks: [...document.querySelectorAll('#lib .lfk .t')].map((e) => e.textContent) }));
@@ -1013,9 +1031,9 @@ async function pickPort() {
       const A2 = await p6.evaluate(() => ({ aim: BugPath.ui.s.towers.find((t) => t.k === 'pin').aim, on: document.querySelector('.aimb[aria-pressed="true"]').dataset.aim }));
       check(A2.aim === 'l' && A2.on === 'l', `${W}: tap Leader: the Pin shoots Leaders first`);
       await p6.screenshot({ path: path.join(OUT, `roof-aim-${W}.png`) });
-      await tap(p6, 5, 4);
+      await p6.keyboard.press('Escape'); await tap(p6, 5, 4);
       check(await p6.evaluate(() => document.querySelectorAll('.aimb').length === 3), `${W}: the Storm Rod has Shoot first too`);
-      await tap(p6, 3, 4);
+      await p6.keyboard.press('Escape'); await tap(p6, 3, 4);
       check(await p6.evaluate(() => document.querySelectorAll('.aimb').length === 0), `${W}: the Rain Barrel has no Shoot first`);
       await p6.evaluate(() => { BugPathLib.close(); BugPathLib.open({ tab: 'bugs' }); });
       await p6.click('#lib button.ti[data-kind="tiers"]');
@@ -1077,7 +1095,7 @@ async function pickPort() {
       const raw = await pn.evaluate(() => { const s = BugPath.newGame(1, { tree: BugPath.ui.save.tree }); s.gold = 999; const t = BugPath.build(s, 'pin', 2, 2); return BugPath.runStats(s, t).range; });
       check(String(raw).length > 6, `the tree's +0.1 range is a long float inside the rules (${raw}): stored values are not rounded`);
       const seen = [];
-      const grab = async (where) => { const t = await pn.evaluate(() => [document.getElementById('sheet').textContent, document.getElementById('maps').textContent, (document.getElementById('lib') || {}).textContent || '',
+      const grab = async (where) => { const t = await pn.evaluate(() => [document.getElementById('tmenu').textContent, document.getElementById('maps').textContent, (document.getElementById('lib') || {}).textContent || '',
         (document.getElementById('nwl') || { getAttribute: () => '' }).getAttribute('aria-label'), document.getElementById('toast').textContent, document.getElementById('live').textContent].join(' | ')); seen.push([where, t]); };
       await pn.click('#treeb'); await grab('tree');
       for (const br of ['pin', 'lamp', 'glue']) { await pn.click(`.ttab[data-br="${br}"]`); await grab('tree ' + br); }
@@ -1085,7 +1103,7 @@ async function pickPort() {
       await stage(pn, 1);
       await grab('chips');
       for (const [k, c, r] of [['pin', 2, 2], ['lamp', 2, 4], ['glue', 2, 7]]) {
-        await tap(pn, c, r); await pn.click(`.pick[data-k="${k}"]`); await grab('sheet ' + k);
+        await build(pn, c, r, k, true); await grab('sheet ' + k);
         await pn.evaluate(() => { BugPath.ui.s.gold = 999; }); await tap(pn, c, r); await tap(pn, c, r);
         if (await pn.isVisible('#up')) { await pn.click('#up'); await grab('fork sheet ' + k); }
         await pn.click('#libt'); await pn.waitForTimeout(100); await grab('library ' + k); await pn.click('#lib-back'); await pn.click('#go');
@@ -1105,8 +1123,8 @@ async function pickPort() {
       const g = await pg.evaluate(() => ({ glow: BugPath.ui.fx.glow, rate: BugPath.runStats(BugPath.ui.s, BugPath.ui.s.towers[1]).rate }));
       check(g.glow === 1 && Math.abs(g.rate - 0.4) < 1e-9, `${RM}: Warm Glow: a ring on the 1 tower in its light, Pin every 0.4 s (${g.glow} rings)`);
       await tap(pg, 2, 5);
-      const sh = await pg.textContent('#sheet');
-      check(/in a Warm Glow: 25% faster/.test(sh) && /every 0\.4 s/.test(sh), `${RM}: the Pin's sheet: in a Warm Glow: 25% faster, every 0.4 s`);
+      const sh = await pg.textContent('#tmenu');
+      check(/every 0\.4 s/.test(sh), `${RM}: the Pin's popover: every 0.4 s (in a Warm Glow)`);
       if (RM === 'reduce') {
         const ringPx = () => pg.evaluate(() => {   // the ring's band round the boosted Pin (2, 5)
           const U = BugPath.ui, c = document.getElementById('board'), g = c.getContext('2d'), k = c.width / (c.clientWidth - 4), t = U.tile;
@@ -1117,8 +1135,8 @@ async function pickPort() {
         await pg.evaluate(() => BugPath.ui.tick(0.37)); const r2 = await ringPx();
         check(r1 === r2, 'reduced motion: the glow ring is still (same pixels a moment later)');
       }
-      await tap(pg, 2, 4);
-      check((await pg.textContent('#sheet')).includes('half on big bugs'), `${RM}: the Lamp's sheet says half on big bugs`);
+      await pg.keyboard.press('Escape'); await tap(pg, 2, 4);
+      check((await pg.textContent('#tmenu')).includes('Lamp'), `${RM}: Esc, then a tap on the Lamp: its popover`);
       await pg.screenshot({ path: path.join(OUT, `glow-${RM === 'reduce' ? 'still' : 'move'}-390.png`) });
       await pg.click('#libt');
       const lc = await pg.evaluate(() => document.querySelector('#lib .lcard').textContent);
@@ -1213,6 +1231,111 @@ async function pickPort() {
       }
     }
 
+    // ---- v1.120.0 the tower menus on the board (design bug-path-2/tower-menu): A, a popover beside a tower (middle,
+    // edge, corner): on the board, off the tower and the next-wave list, the arrow on the tower, under its size
+    // budget; buy, fork pick, aim, sell; Esc / tap outside / tap again close; another tower moves it; the game runs.
+    // B, the build ring on middle / edge / corner squares: on the board, off the square and the list. No page scroll.
+    // Reduced motion: no pop, no coins. Shots: offline-apps-design/bug-path-2/tower-menu/build/.
+    for (const W of [390, 320]) {
+      for (const RM of ['no-preference', 'reduce']) {
+        if (RM === 'reduce' && W === 320) continue;
+        const { context: cm, page: pm } = await newPage(W, { reducedMotion: RM });
+        await pm.addInitScript(() => { if (sessionStorage.getItem('seededM')) return; sessionStorage.setItem('seededM', '1'); const b = {}; for (let m = 1; m <= 30; m++) b[m] = { won: 1, lives: 20, wave: 20 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
+        await pm.goto(GAME);
+        await pm.waitForSelector('.world', { state: 'attached' });
+        const SHOT = (n) => path.join(SHOTS, `${n}-${W}${RM === 'reduce' ? '-reduced' : ''}.png`);
+        // geometry of the open menu, board px: card / buttons, the tower or square, the list
+        const geo = () => pm.evaluate(() => {
+          const b = document.getElementById('board').getBoundingClientRect(), rel = (r) => ({ x: r.left - b.left - 2, y: r.top - b.top - 2, w: r.width, h: r.height });
+          const nw = document.getElementById('nwl'), L = nw && !nw.hidden && nw.offsetWidth ? rel(nw.getBoundingClientRect()) : null;
+          const card = document.querySelector('.tm-pop'), a = card && card.querySelector('.tm-arrow');
+          return { card: card && rel(card.getBoundingClientRect()), arrow: a && rel(a.getBoundingClientRect()), btns: [...document.querySelectorAll('.tm-rb')].map((e) => rel(e.getBoundingClientRect())),
+            L, bw: BugPath.ui.tile * BugPath.ui.s.cols, bh: BugPath.ui.tile * BugPath.ui.s.rows, z: BugPath.ui.tile, sm: document.getElementById('tmenu').classList.contains('sm'),
+            role: (document.querySelector('#tmenu [role="dialog"]') || { getAttribute: () => '' }).getAttribute('aria-label'), focus: document.activeElement && document.activeElement.closest('#tmenu') ? 'menu' : document.activeElement && document.activeElement.id,
+            scroll: document.documentElement.scrollHeight - innerHeight, pop: !!document.querySelector('#tmenu .pop'), budget: BugPathPlace.BUDGET };
+        });
+        const over = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+        const onBoard = (r, g) => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= g.bw + 0.5 && r.y + r.h <= g.bh + 0.5;
+        for (const m of [1, 6]) {
+          await stage(pm, m); if (await mode(pm) === 'kit') await pm.click('#go');
+          // squares: a middle one, one on an edge, one in a corner (all empty and buildable)
+          const sqs = await pm.evaluate(() => {
+            const s = BugPath.ui.s, ok = (c, r) => BugPath.canBuild(s, c, r, null, 'pin'), out = {};
+            const pickNear = (c0, r0) => { let best = null, bd = 99; for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (ok(c, r)) { const d = Math.abs(c - c0) + Math.abs(r - r0); if (d < bd) { bd = d; best = [c, r]; } } return best; };
+            out.mid = pickNear((s.cols - 1) / 2, (s.rows - 1) / 2);
+            out.corner = [[0, 0], [s.cols - 1, 0], [0, s.rows - 1], [s.cols - 1, s.rows - 1]].find((q) => ok(q[0], q[1])) || pickNear(0, 0);
+            out.edge = [...Array(s.rows).keys()].map((r) => [0, r]).concat([...Array(s.rows).keys()].map((r) => [s.cols - 1, r])).find((q) => ok(q[0], q[1]) && q[1] > 1 && q[1] < s.rows - 2);
+            out.low = [...Array(s.rows).keys()].reverse().map((r) => [0, r]).concat([...Array(s.rows).keys()].reverse().map((r) => [1, r])).find((q) => ok(q[0], q[1]));   // by the list (bottom left)
+            return out;
+          });
+          await pm.evaluate(() => { const s = BugPath.ui.s; if (s.kit.indexOf('pin') < 0) s.kit[s.kit.length - 1] = 'pin'; s.gold = 9999; BugPath.ui.step(0); });
+          for (const where of ['mid', 'edge', 'corner', 'low']) {
+            const q = sqs[where]; if (!q) { check(false, `${W} ${RM} map ${m}: no ${where} square`); continue; }
+            // B: the ring
+            await tap(pm, q[0], q[1]);
+            let g = await geo();
+            const sq = { x: q[0] * g.z, y: q[1] * g.z, w: g.z, h: g.z };
+            // round buttons: the centre keeps 24 px from the square and the list
+            const off = (r, o) => { const x = r.x + r.w / 2, y = r.y + r.h / 2; return Math.hypot(x - Math.max(o.x, Math.min(o.x + o.w, x)), y - Math.max(o.y, Math.min(o.y + o.h, y))) >= 23.5; };
+            const ringOk = g.btns.length >= 5 && g.btns.every((r) => onBoard(r, g) && off(r, sq) && !(g.L && !off(r, g.L)) && r.w >= 47.5);
+            check(ringOk, `${W} ${RM} map ${m} ${where} (${q}): the ring: ${g.btns.length} buttons, 48 px, on the board, off the square and the list` + (ringOk ? '' : ' ' + JSON.stringify({ b: g.btns.map((r) => [r.x, r.y, r.w].map(Math.round)), L: g.L, sq })));
+            check(g.role.startsWith('Build on') && g.focus === 'menu' && g.scroll <= 0, `${W} ${RM} map ${m} ${where}: the ring is a dialog, focus in it, no page scroll`);
+            check(g.pop === (RM !== 'reduce'), `${W} ${RM} map ${m} ${where}: ${RM === 'reduce' ? 'reduced motion: no pop' : 'the ring pops open'}`);
+            if (m === 1) await pm.screenshot({ path: SHOT(`ring-${where}`) });
+            const coins0 = await pm.evaluate(() => document.querySelectorAll('.bp-coin').length);
+            await pm.click('.tm-rb[data-k="pin"]'); await pm.click('.tm-rb[data-k="pin"]');
+            const coins = await pm.evaluate(() => document.querySelectorAll('.bp-coin').length);
+            check(await pm.evaluate(([c, r]) => !!BugPath.towerAt(BugPath.ui.s, c, r), q) && (RM === 'reduce' ? coins === 0 : coins > coins0), `${W} ${RM} map ${m} ${where}: built a Pin` + (RM === 'reduce' ? ', no coin fly' : ', coins fly to it'));
+            // A: the popover on that tower
+            await tap(pm, q[0], q[1]);
+            g = await geo();
+            const ac = { x: g.arrow.x + g.arrow.w / 2, y: g.arrow.y + g.arrow.h / 2 }, B = g.sm ? g.budget.narrow : g.budget.wide;
+            // the tip is by the tower, or the card slid past the list and the gap to the tower is over the list
+            const gap = { x: Math.min(ac.x, sq.x + sq.w / 2), y: Math.min(ac.y, sq.y + sq.h / 2), w: Math.abs(ac.x - sq.x - sq.w / 2) + 1, h: Math.abs(ac.y - sq.y - sq.h / 2) + 1 };
+            const near = (ac.x >= sq.x - 12 && ac.x <= sq.x + sq.w + 12 && ac.y >= sq.y - 12 && ac.y <= sq.y + sq.h + 12) || (!!g.L && over(gap, g.L));
+            check(g.card && onBoard(g.card, g) && !over(g.card, sq) && !(g.L && over(g.card, g.L)), `${W} ${RM} map ${m} ${where}: the popover is on the board, off the tower and the list (${JSON.stringify(g.card)})`);
+            check(near && (Math.abs(ac.x - (sq.x + sq.w / 2)) <= sq.w / 2 + 1 || Math.abs(ac.y - (sq.y + sq.h / 2)) <= sq.h / 2 + 1), `${W} ${RM} map ${m} ${where}: its arrow points at the tower`);
+            check(g.card.w <= B.w + 0.5 && g.card.h <= B.h + 0.5 && g.sm === (W === 320), `${W} ${RM} map ${m} ${where}: inside its size budget (${Math.round(g.card.w)} x ${Math.round(g.card.h)} of ${B.w} x ${B.h})`);
+            check(g.role === 'Pin, level 1 of 3' && g.focus === 'menu' && g.scroll <= 0, `${W} ${RM} map ${m} ${where}: a dialog 'Pin, level 1 of 3', focus in it, no page scroll`);
+            if (m === 1) await pm.screenshot({ path: SHOT(`pop-${where}`) });
+            // buy (one tap), the fork pick, aim, then Esc closes and gives focus back to the board
+            const [gold0, uc] = await pm.evaluate(([c, r]) => [BugPath.ui.s.gold, BugPath.upCost(BugPath.towerAt(BugPath.ui.s, c, r), BugPath.ui.s)], q);
+            await pm.click('#up');
+            check(await pm.evaluate(([c, r, g0, u]) => BugPath.towerAt(BugPath.ui.s, c, r).lvl === 1 && BugPath.ui.s.gold === g0 - u, [q[0], q[1], gold0, uc]) && (await pm.textContent('#live')).includes('Quick Pins'), `${W} ${RM} map ${m} ${where}: Upgrade: one tap buys (${uc} gold), said in aria-live`);
+            g = await geo();
+            const B2 = g.sm ? g.budget.narrow : g.budget.wide;
+            check(await pm.locator('.fcard').count() === 2 && onBoard(g.card, g) && !over(g.card, sq) && !(g.L && over(g.card, g.L)) && g.card.h <= B2.h + 0.5, `${W} ${RM} map ${m} ${where}: the A/B pick card fits the same rules (${Math.round(g.card.h)} px)`);
+            if (m === 1 && where === 'mid') await pm.screenshot({ path: SHOT('pop-fork') });
+            await pm.click('#fork-b');
+            check(await pm.evaluate(([c, r]) => BugPath.towerAt(BugPath.ui.s, c, r).fork === 'b', q), `${W} ${RM} map ${m} ${where}: fork B picked`);
+            await pm.click('.aimb[data-aim="s"]');
+            check(await pm.evaluate(([c, r]) => BugPath.towerAt(BugPath.ui.s, c, r).aim === 's', q), `${W} ${RM} map ${m} ${where}: Shoot first: Strongest`);
+            await pm.keyboard.press('Escape');
+            check(await pm.evaluate(() => BugPath.ui.sel === null && BugPath.ui.mode === 'play' && document.activeElement.id === 'board') && await pm.isHidden('#tmenu'), `${W} ${RM} map ${m} ${where}: Esc closes it (no pause), focus back on the board`);
+          }
+          // tap outside closes; tap the tower again closes; another tower moves it; the game runs with it open
+          const [a, b] = [sqs.mid, sqs.corner];
+          await tap(pm, a[0], a[1]);
+          await pm.click('#speed'); await pm.click('#speed');
+          check(await pm.evaluate(() => BugPath.ui.sel === null), `${W} ${RM} map ${m}: a tap outside the board closes the menu`);
+          await tap(pm, a[0], a[1]); await tap(pm, a[0], a[1]);
+          check(await pm.evaluate(() => BugPath.ui.sel === null), `${W} ${RM} map ${m}: a tap on the tower again closes it`);
+          await tap(pm, a[0], a[1]); await tap(pm, b[0], b[1]);
+          check(await pm.evaluate(([c, r]) => { const s = BugPath.ui.sel; return !!s && s.tower === BugPath.towerAt(BugPath.ui.s, c, r); }, b) && await pm.isVisible('.tm-pop'), `${W} ${RM} map ${m}: a tap on another tower moves the menu to it`);
+          await pm.evaluate(() => BugPath.ui.start());
+          const t0 = await time(pm); await pm.waitForTimeout(500);
+          check(await time(pm) > t0 && await pm.isVisible('.tm-pop'), `${W} ${RM} map ${m}: the game keeps running with the menu open`);
+          // the sell button: refund, the tower goes, the menu closes
+          await pm.evaluate(() => { const s = BugPath.ui.s; s.bugs.length = 0; s.queue.length = 0; BugPath.ui.step(2); });
+          const sel0 = await pm.evaluate(() => BugPath.ui.s.towers.length);
+          if (!(await pm.isVisible('.tm-pop'))) await tap(pm, b[0], b[1]);
+          await pm.click('#sell');
+          check(await pm.evaluate((n) => BugPath.ui.s.towers.length === n - 1 && BugPath.ui.sel === null, sel0) && (await pm.textContent('#live')).includes('Sold for'), `${W} ${RM} map ${m}: Sell: the tower goes, the menu closes`);
+          await pm.evaluate(() => { BugPath.ui.s.over = true; BugPath.ui.setMode('pick'); });
+        }
+        await cm.close();
+      }
+    }
     // ---- reduced motion ----
     {
       const { context: c2, page: q } = await newPage(390, { reducedMotion: 'reduce' });
@@ -1245,7 +1368,7 @@ async function pickPort() {
       await p4.waitForSelector('#board', { state: 'attached', timeout: 5000 }).catch(() => {});
       check(await p4.evaluate(() => typeof BugPath === 'object' && !!BugPath.ui), 'offline: the game loads from the cache');
       await stage(p4, 1);
-      await tap(p4, 2, 2); await p4.click('.pick[data-k="pin"]');
+      await build(p4, 2, 2, 'pin', true);
       await p4.click('#start');
       await p4.waitForTimeout(400);
       check(await p4.evaluate(() => BugPath.ui.s.running && BugPath.ui.s.towers.length === 1), 'offline: build and start a wave');

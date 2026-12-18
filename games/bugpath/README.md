@@ -2,7 +2,7 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
-## Files (v1.102.1)
+## Files (v1.120.0)
 
 Plain scripts, no modules and no build step; `index.html` loads them in this order and `sw.js` precaches each one.
 In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` loads `data/` and `save.js` too and returns the same `BugPath` object.
@@ -15,11 +15,12 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
 | `bugpath.js` | The rules only (build, upgrade, step, stars, tree mods, loadout). No DOM. |
 | `save.js` | `og.bugpath.v2` in and out: `blankSave`, `snap` / `restore`, `readSave` (v1 too), Crumbs, open stages, best. |
+| `ui/place.js` | Where the tower menus go (v1.120.0): `cardSpot` (the popover), `ringSlots` (the build ring), `listSpot` (the next-wave list), `BUDGET`. Pure: Node tests load it too. |
 | `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
 | `ui/fx.js` | Effects and animations. |
 | `ui/board.js` | Layout, tower icons, world backgrounds, the dark layer, bugs, `draw()`. |
 | `ui/home.js` | Home (v1.103.0): its own page, the Continue card, the world cards and art strips, the lock tap, the ? sheet, 'Leave?'. |
-| `ui/screens.js` | The sheet (build, quarters, upgrade, fork pick), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
+| `ui/screens.js` | The menus on the board (build ring, quarter card, tower popover: upgrade, fork pick, aim, sell), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
 | `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
 | `ui/library.js` | The Library. |
 | `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
@@ -28,7 +29,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 The ui/ files share one object, `window.BugPathUI` (`UI`): a value that changes is always read as `UI.name` (`UI.s`, `UI.tile`, `UI.mode`); a fixed one is copied at the top of each file.
 
 Where to add things:
-- **A tower:** `data/towers.js` (an entry, its 2 `FORKS` sides, `ORDER`), `data/worlds.js` (`TOWER_WORLD`, maybe `REQUIRED`), `data/tree.js` (a branch), its rule in `bugpath.js` if it is a new `kind`, its icon in `ui/board.js` `drawTower`, its sheet words in `ui/screens.js` (`statLine`, `forkSay`, `UP_HINT`), a How to play line in `index.html`. The Library reads it by itself.
+- **A tower:** `data/towers.js` (an entry, its 2 `FORKS` sides, `ORDER`), `data/worlds.js` (`TOWER_WORLD`, maybe `REQUIRED`), `data/tree.js` (a branch), its rule in `bugpath.js` if it is a new `kind`, its icon in `ui/board.js` `drawTower`, its menu words in `ui/screens.js` (`NOTE`, `forkSay`, `UP_HINT`), a How to play line in `index.html`. The Library reads it by itself.
 - **A bug:** `data/bugs.js`, its rule in `bugpath.js` `step()` if it does something new, its look in `ui/board.js` `drawBug` (and `SIZE`), a tip in `ui/screens.js` (`TIPS`), then put it in waves in `data/worlds.js`.
 - **A stage:** waves and a `MAPS` entry in `data/worlds.js`, its id in `MAP_IDS` and in its world's `stages`; names in `js/menu.js` (Continue) and `js/stats.js`.
 - **A world:** a `WORLDS` entry, its `REQUIRED` towers, its look in `ui/board.js` (a `*Base` painter), its tint in `bugpath.css` (`.wc-N`).
@@ -82,6 +83,33 @@ Design: `offline-apps-design/bug-path-2/home/README.md` (mockups, `anim-home.htm
 - **World cards**: 6 (the Garage and the Roof are 'Coming soon', UI only, not in `BP.WORLDS`). Open: a 56 px art strip (painted once a card), number, name, about, ★ n/15 + bar, 5 stage buttons (won / next / locked), a 'Next:' line ('All 5 won. Replay for stars: ...', 'All 15 stars.'), tags. Locked: dashed, 40 px grey strip, lock badge, '10 Desk stars to open' + n/10 bar.
 - **Motion** (anim-home): cards rise 10 px and fade in, 60 ms apart; on the first open and after a win the star counts and bars fill (critical damping, never past) and the stars pop; an ant walks each open strip for 6 s, then the loop stops. A locked tap: 4 shakes (6 px, decaying), ink ring, a toast ('3 more Garden stars open the Kitchen. Try 4 Hose Line.': the open stage with the most stars left). Reduced motion: the end state at once, no shake, no ant.
 - **? sheet**: How to play and the keys (they left the stage page); also in the pause menu. 'Worlds' buttons say **Home**; after a win the next stage says 'Next: Spiral'.
+
+## The tower menus (v1.120.0)
+
+Design: `offline-apps-design/bug-path-2/tower-menu/README.md` (A for towers, B for building; the user's rulings).
+The old sheet under the board and its build cards are gone: the menus sit on the board (`#tmenu`, a layer over the
+canvas), so the page fits 390 x 844 and 320 x 568 with no scroll, and the board grows a little at 390 (51 px squares on 7 x 11).
+
+- **A tower (A, a popover):** a card beside the tower with an arrow at it: name and level, a short stat line (390
+  only), Shoot first on aimed towers, Upgrade (cost, what it adds) and Sell (the refund), the Library. At level 2 the
+  A/B pick: 2 cards side by side, each one sentence and its 'vs' words (320: the 'vs' words only). One tap buys.
+- **An empty square (B, a ring):** round 48 px buttons (icon + cost) round the square. The first tap picks one: the
+  caption at the board's top (or the first row clear of the buttons) names it and says what it does; a second tap on
+  it builds. Too little gold: the caption says how much more. After a build the ring closes. A road square (the
+  Attic's Snap Trap) and a free quarter of a split square get a ring too; a split square first shows its 4 quarters
+  in a card.
+- **Where (`ui/place.js`):** the card tries above, then below, then right, then left: the first spot fully on the
+  board that covers neither the tower square nor the next-wave list (it may slide sideways off the list; the arrow
+  stays on the tower's row or column). The ring: 66 px out all round in the open; at an edge a half ring and in a
+  corner a fan on the open side; what does not fit goes to a second row (120 px, then 174, 228), never off the board
+  or on the list. Size budgets: 236 x 230 (390), 186 x 188 (320); the logic test checks every square of every stage.
+- **Close:** tap off the menu, tap the tower or square again, or Esc (focus goes back to the board; the next Esc
+  pauses). A tap on another tower moves the menu. The game keeps running.
+- **Screen readers:** each menu is a `role="dialog"` named for what it is ('Pin, level 1 of 3', 'Build on this
+  square'); focus goes to its first button; the caption and the buy news are `aria-live`. A tap opens a menu without
+  the focus ring; keys show it.
+- **Motion:** a menu pops out of the tower (0.16 s) and 3 coins fly from Gold to the tower on a buy. Reduced motion:
+  no pop, no coins.
 
 ## The next-wave list (v1.116.0)
 

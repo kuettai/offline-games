@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.119.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.120.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.120.0', date: '2026-12-18', items: [
+      'Bug Path: tap a tower and its menu opens right beside it, with an arrow. Upgrade, pick A or B, Shoot first, Sell and the Library are all there. One tap buys.',
+      'Bug Path: tap an empty square and a ring of towers opens round it. Tap one to read what it does, tap it again to build. At an edge or a corner the ring turns to the open side.',
+      'Bug Path: the menus never cover the tower or the next-wave list, and nothing below the board scrolls any more. The game keeps going while a menu is open; tap off it or press Esc to close it.'
+    ] },
     { version: 'v1.119.0', date: '2026-12-18', items: [
       'New game: Shape Area (Maths puzzles). Find the missing side, the area or the perimeter. Levels P4, P5, P6 and Challenge.',
       'Shape Area: type the answer, or use Steps: tap a rule like Rectangle l \u00d7 b and it writes the line. At P6 and Challenge you type each line.',

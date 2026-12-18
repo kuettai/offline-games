@@ -10,7 +10,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var cv = UI.cv = $('board'); UI.ctx = cv.getContext('2d'); var wrap = UI.wrap = $('wrap');
   var panel = UI.panel = $('panel'); var pnTitle = UI.pnTitle = $('pn-title'); var pnText = UI.pnText = $('pn-text'); var mapsEl = UI.mapsEl = $('maps'); var goBtn = UI.goBtn = $('go'); var againBtn = UI.againBtn = $('again');
-  var pauseBtn = UI.pauseBtn = $('pause'); var startBtn = UI.startBtn = $('start'); var startL = UI.startL = $('start-l'); var speedBtn = UI.speedBtn = $('speed'); var sheetEl = UI.sheetEl = $('sheet'); var nextEl = UI.nextEl = $('next');
+  var pauseBtn = UI.pauseBtn = $('pause'); var startBtn = UI.startBtn = $('start'); var startL = UI.startL = $('start-l'); var speedBtn = UI.speedBtn = $('speed'); var menuEl = UI.menuEl = $('tmenu'); var nextEl = UI.nextEl = $('next');
   var live = UI.live = $('live'); var toastEl = UI.toastEl = $('toast');
   var PLAY_ICON = UI.PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
   var PAUSE_ICON = UI.PAUSE_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>';

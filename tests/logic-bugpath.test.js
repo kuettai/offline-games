@@ -195,7 +195,7 @@ test('bugpath: menu entry, Continue row, stats, precache', () => {
   assert.equal(g.open(() => ({ v: 1, best: {}, run: { map: 1, wave: 0, towers: [] } })), null, 'nothing done yet');
   assert.deepEqual(g.open(() => ({ v: 1, best: {}, run: { map: 2, wave: 6, towers: [['pin', 2, 2, 0, 50, 0]] } })), { code: 'Spiral', time: 'Wave 7' });
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const FILES = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
+  const FILES = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/place.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
   for (const f of ['', 'index.html', 'bugpath.css'].concat(FILES)) assert.ok(sw.includes(`'./games/bugpath/${f}'`), 'precache ' + f);
   const html = fs.readFileSync(path.join(ROOT, 'games/bugpath/index.html'), 'utf8');
   assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'no outside links in the page');
@@ -1053,4 +1053,46 @@ test('bugpath v1.116.0: during a wave the list counts what is still to come, and
   while (t.queue.some((q) => q.t === 'ant') && guard++ < 40000) BP.step(t, 0.05);
   assert.deepEqual(BP.waveList(t).rows.map((r) => r.k), ['queen'], 'the Ant row drops off');
   const z = BP.newGame(1); z.wave = 20; assert.deepEqual(BP.waveList(z).rows, [], 'no next wave after the last');
+});
+
+// v1.120.0 the tower menus (design bug-path-2/tower-menu): ui/place.js. On every square of every stage, at the
+// 390 and 320 board sizes, the popover (its biggest size, BUDGET) gets a spot fully on the board that covers neither
+// the tower square nor the next-wave list (its biggest box, 4 rows: 75 x 144 px measured, 80 x 150 here), with the
+// arrow on the tower. The build ring puts 6 round buttons (48 px) on the board, off the square and the list.
+test('bugpath v1.120.0: tower popover and build ring spots on every square, 390 and 320', () => {
+  const PL = require('../games/bugpath/ui/place.js');
+  const TILE = { 390: { 7: 51, 9: 40 }, 320: { 7: 40, 9: 33 } };   // ui/board.js fit() on 390 x 844 and 320 x 568
+  const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const bad = [], sides = {};
+  for (const W of [390, 320]) for (const m of BP.MAP_IDS) {
+    const s = BP.newGame(m), z = TILE[W][s.cols], board = { w: s.cols * z, h: s.rows * z };
+    const B = board.w < 330 ? PL.BUDGET.narrow : PL.BUDGET.wide;
+    assert.equal(board.w < 330, W === 320, W + ': the narrow card at 320 only');
+    const ends = [];
+    s.paths.forEach((p) => [0, p.len].forEach((d) => { const q = BP.posAt(p, d); ends.push([Math.max(0, Math.min(s.cols - 1, Math.floor(q[0]))), Math.max(0, Math.min(s.rows - 1, Math.floor(q[1])))]); }));
+    const lw = 80, lh = 150, sp = PL.listSpot(s.cols, s.rows, ends, lw / z + 0.15, lh / z + 0.15);
+    const L = { x: sp[0] === 'l' ? 4 : board.w - 4 - lw, y: sp[1] === 'b' ? board.h - 4 - lh : sp[1] === 't' ? 4 : Math.round((board.h - lh) / 2), w: lw, h: lh };
+    for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) {
+      const tw = { x: c * z, y: r * z, w: z, h: z }, p = PL.cardSpot(board, tw, B.w, B.h, [L]), card = { x: p.x, y: p.y, w: B.w, h: B.h };
+      sides[p.side] = (sides[p.side] || 0) + 1;
+      const tip = { x: p.x + p.ax, y: p.y + p.ay };
+      const ok = p.ok && card.x >= 0 && card.y >= 0 && card.x + card.w <= board.w && card.y + card.h <= board.h && !over(card, tw) && !over(card, L) &&
+        (p.side === 'above' || p.side === 'below' ? tip.x >= tw.x && tip.x <= tw.x + z : tip.y >= tw.y && tip.y <= tw.y + z);
+      if (!ok) bad.push(`card ${W} map ${m} (${c},${r}) ${p.side}`);
+      const ring = PL.ringSlots(board, tw, 6, [L]);
+      const rok = ring.length === 6 && ring.every((b) => b.x - 24 >= 0 && b.y - 24 >= 0 && b.x + 24 <= board.w && b.y + 24 <= board.h && Math.hypot(b.x - Math.max(L.x, Math.min(L.x + L.w, b.x)), b.y - Math.max(L.y, Math.min(L.y + L.h, b.y))) >= 24 && Math.hypot(b.x - tw.x - z / 2, b.y - tw.y - z / 2) >= z / 2 + 24) &&
+        ring.every((b, i) => ring.every((o, j) => i === j || Math.hypot(b.x - o.x, b.y - o.y) >= 50));
+      if (!rok) bad.push(`ring ${W} map ${m} (${c},${r}) ${ring.length}`);
+    }
+  }
+  assert.deepEqual(bad.slice(0, 10), [], bad.length + ' squares with no spot');
+  assert.ok(['above', 'below', 'right', 'left'].every((k) => sides[k] > 0), 'each side is used: ' + JSON.stringify(sides));
+  // the rule order: a middle tower with room above opens above; a top-row tower opens below; a ring in the open
+  // goes all the way round, in a corner it is a fan on the open side
+  const b0 = { w: 357, h: 561 }, mid = { x: 153, y: 255, w: 51, h: 51 };
+  assert.equal(PL.cardSpot(b0, mid, 236, 200, []).side, 'above');
+  assert.equal(PL.cardSpot(b0, { x: 153, y: 0, w: 51, h: 51 }, 236, 200, []).side, 'below');
+  const full = PL.ringSlots(b0, mid, 6, []), fan = PL.ringSlots(b0, { x: 0, y: 0, w: 51, h: 51 }, 6, []);
+  assert.ok(full.every((p) => Math.abs(Math.hypot(p.x - 178.5, p.y - 280.5) - 66) < 0.01), 'the open middle: one row round it');
+  assert.ok(fan.every((p) => p.x > 25 && p.y > 25) && fan.some((p) => Math.hypot(p.x - 25.5, p.y - 25.5) > 100), 'a corner: a fan of 2 rows on the open side');
 });

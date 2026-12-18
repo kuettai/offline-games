@@ -482,6 +482,25 @@
       if (!reduced()) to.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
     };
   }
+  // v1.120.0: a buy from a tower menu: 3 coins leave the Gold box and land on the tower (board px x, y). None
+  // under reduced motion.
+  UI.spendCoins = 0;
+  UI.spendFly = function (x, y) {
+    var from = $('gold-box');
+    if (reduced() || !from || !document.body.animate) return;
+    var a = cv.getBoundingClientRect(), b = from.getBoundingClientRect();
+    var sx = b.left + b.width / 2, sy = b.top + b.height / 2, ex = a.left + 2 + x, ey = a.top + 2 + y;
+    function tr(px, py) { return { transform: 'translate(' + (px - 4.5) + 'px,' + (py - 4.5) + 'px)' }; }
+    for (var i = 0; i < 3; i++) {
+      if (UI.spendCoins >= MAX_COINS) return;   // its own cap, so kill coins never stop it
+      var c = document.createElement('div');
+      c.className = 'bp-coin'; c.setAttribute('aria-hidden', 'true'); c.style.background = COIN;
+      document.body.appendChild(c); UI.spendCoins++;
+      var mid = tr((sx + ex) / 2 + 24 - i * 18, Math.min(sy, ey) - 10); mid.offset = 0.45;
+      var an = c.animate([tr(sx, sy), mid, tr(ex, ey)], { duration: 480, delay: i * 80, easing: 'ease-in-out', fill: 'both' });
+      an.onfinish = an.oncancel = (function (el) { return function () { el.remove(); UI.spendCoins--; }; })(c);
+    }
+  };
   function nudge(el) {
     if (reduced() || !el || !el.animate) return;
     el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' },
