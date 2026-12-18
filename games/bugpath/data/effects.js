@@ -7,15 +7,15 @@
   var DATA = root.BugPathData = root.BugPathData || {};
 
   // How long a status lasts (seconds). Oiled: from a Garage oil square or a Drip Torch (World 5);
-  // Wet: a Sprinkler spray (any level, Flood too) now; Roof rain and the Rain Barrel later; Inked: an Ink Pot blot.
+  // Wet: a Sprinkler spray (any level, Flood too), a Garden puddle (pudWet, v1.115.4); Roof rain and the Rain Barrel later; Inked: an Ink Pot blot.
   // Stuck = a Glue blob (its own glueT, not other slows).
-  DATA.STATUS = { oil: 3, wet: 3, sprWet: 2, ink: 2 };
+  DATA.STATUS = { oil: 3, wet: 3, sprWet: 2, pudWet: 2, ink: 2 };   // pudWet (v1.115.4): a Garden puddle, 2 s after the bug leaves it
 
   // The 5 combos (one rule each). x = the hit factor; pep = extra damage a second.
   DATA.COMBO = { oilFire: 2, wetSpark: 2, wetFire: 0.5, inkStamp: 1.5, gluePep: 1 };
   var COMBOS = DATA.COMBOS = [
     { id: 'oilFire', name: 'Oil + fire', status: 'oil', x: 2, text: 'Fire hits on an Oiled bug x2. Garage oil squares and Drip Torches oil bugs for 3 s.', world: 5, towers: ['torch'] },
-    { id: 'wetSpark', name: 'Wet + spark', status: 'wet', x: 2, text: 'Lamp sparks and Mirror bounces on a Wet bug x2. A Sprinkler spray makes bugs Wet for 2 s; Roof rain, the gutter and Rain Barrels do too. Storm Rods hit Wet bugs x2.', world: 2, towers: ['sprinkler', 'lamp', 'mirror', 'rod', 'barrel'] },
+    { id: 'wetSpark', name: 'Wet + spark', status: 'wet', x: 2, text: 'Lamp sparks and Mirror bounces on a Wet bug x2. A Sprinkler spray makes bugs Wet for 2 s, and so does a Garden puddle (2 s after the bug leaves it); Roof rain, the gutter and Rain Barrels do too. Storm Rods hit Wet bugs x2.', world: 2, towers: ['sprinkler', 'lamp', 'mirror', 'rod', 'barrel'] },
     { id: 'wetFire', name: 'Wet + fire', status: 'wet', x: 0.5, text: 'Fire hits on a Wet bug x\u00bd. Wet washes oil off.', world: 5, towers: ['torch', 'sprinkler', 'barrel'] },
     { id: 'inkStamp', name: 'Ink + Stamp', status: 'ink', x: 1.5, text: 'Stamp hits on an Inked shell x1.5: the shell cracks. Ink lasts 2 s.', world: 1, towers: ['ink', 'stamp'] },
     { id: 'gluePep', name: 'Glue + Pepper', status: 'stuck', pep: 1, text: 'A glued bug in a pepper cloud takes +1 a second.', world: 3, towers: ['glue', 'pepper'] }

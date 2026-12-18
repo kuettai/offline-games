@@ -1,9 +1,13 @@
-// What's new (v1.13.0; latest v1.115.3): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.115.4): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.115.4', date: '2026-12-18', items: [
+      'Bug Path Garden: puddles now make bugs Wet, for 2 s after they leave the water. Sparks hit them x2. Flyers stay dry.',
+      'Bug Path Hose Line: the Mole Cricket no longer digs past your last towers. It never comes up in the last 4 squares.'
+    ] },
     { version: 'v1.115.3', date: '2026-12-18', items: [
       'Pip Climb Armsmaster: a tempered Crossbow now hits harder, as its card says. Temper, the Finale, Sharp Hands and Opening Act all count now (Crossbow++ on a 4 deals 10, through Guard).',
       'Pip Climb Armsmaster: the Fire Sword\'s Temper is burn +1 a step, as its card says. The hit past the burn cap no longer gets a hidden +3.'

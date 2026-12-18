@@ -382,6 +382,35 @@ test('bugpath v1.98.0: Hopper jumps 2 every 5 s and out of the glue; Leafcutter 
   const dd = M.b.d; for (let i = 0; i < 40 && M.b.under > 0; i++) BP.step(M.s, 0.05);
   assert.ok(M.b.d > dd + 2.9, 'pops up 3 on');
 });
+test('bugpath v1.115.4: a ground bug on a puddle is Wet, still Wet ~2 squares on, then not; flyers stay dry', () => {
+  const s0 = BP.newGame(6), onPath = BP.MAPS[6].water.find((q) => s0.pathTiles[q[0] + ',' + q[1]]);
+  const { s, b } = gardenBug('ant', 0, 6);
+  let d = 0; for (; d < s.paths[0].len; d += 0.05) { const p = BP.posAt(s.paths[0], d); if (Math.floor(p[0]) === onPath[0] && Math.floor(p[1]) === onPath[1]) break; }
+  b.d = d + 0.2; b.pos = BP.posAt(s.paths[0], b.d);
+  BP.step(s, 0.05);
+  assert.ok(b.wetT > 0, 'Wet on the puddle');
+  while (BP.onWater(s, b)) BP.step(s, 0.05);
+  const left = b.d;
+  while (b.d < left + 1.8) BP.step(s, 0.05);
+  assert.ok(b.wetT > 0, 'still Wet ~2 squares after the puddle (an Ant walks 1 a second)');
+  for (let i = 0; i < 10; i++) BP.step(s, 0.05);
+  assert.ok(!(b.wetT > 0), 'then dry');
+  const F = gardenBug('moth', 0, 6); F.b.d = d + 0.2; F.b.pos = BP.posAt(F.s.paths[0], F.b.d);
+  BP.step(F.s, 0.05); assert.ok(!(F.b.wetT > 0), 'a flyer over a puddle is not Wet');
+});
+test('bugpath v1.115.4: the Mole Cricket never comes up in the last DIG_END 4 squares; the Weevil still digs there', () => {
+  const M = gardenBug('mole', 0, 9), len = M.s.paths[0].len;
+  assert.equal(BP.DIG_END, 4);
+  M.b.d = len - BP.DIG_D - BP.DIG_END - 0.4; M.b.pos = BP.posAt(M.s.paths[0], M.b.d); M.b.digT = 0.04;
+  BP.step(M.s, 0.05); assert.ok(!(M.b.under > 0), 'no dig: it would come up (3 on, plus 0.6 walked under) inside the last 4');
+  const N = gardenBug('mole', 0, 9);
+  N.b.d = len - BP.DIG_D - BP.DIG_END - 0.8; N.b.pos = BP.posAt(N.s.paths[0], N.b.d); N.b.digT = 0.04;
+  BP.step(N.s, 0.05); assert.ok(N.b.under > 0, 'digs when it comes up before the last 4');
+  for (let i = 0; i < 40 && N.b.under > 0; i++) BP.step(N.s, 0.05);
+  assert.ok(N.b.d <= len - BP.DIG_END, 'up before the last 4 squares');
+  const W = gardenBug('weevil', 0, 9); W.b.d = len - 1; W.b.pos = BP.posAt(W.s.paths[0], W.b.d); W.b.digT = 0.04;
+  BP.step(W.s, 0.05); assert.ok(W.b.under > 0, 'a Weevil comes up where it is: it may dig by the exit');
+});
 test('bugpath v1.98.0: Sprinkler pushes up to 3 ground bugs back 0.5 (bosses half), 3 pushes a bug at most, no damage', () => {
   const { s, b } = gardenBug('ant', 4);
   const t = [[3, 2], [5, 2], [1, 2], [3, 4]].map((q) => BP.build(s, 'sprinkler', q[0], q[1])).find((x) => x && BP.dist([x.c + 0.5, x.r + 0.5], b.pos) <= 1.6);
@@ -683,7 +712,7 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
 test('bugpath v1.107.0: stage health (timing fix retune): Desk 1.020925 / 1.33 / 0.735 / 0.931125 / 0.8648', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.020925, 1.33, 0.735, 0.931125, 0.8648]);
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
-  assert.ok(near(7, 1.25 * 1.02626) && near(8, 1.25 * 1.2064) && near(9, 1.25 * 1.18) && near(10, 1.25 * 0.889), 'Garden 7-10');
+  assert.ok(near(6, 1.25 * 1.02) && near(7, 1.25 * 1.0571) && near(8, 1.25 * 1.2064) && near(9, 1.25 * 1.18) && near(10, 1.25 * 0.9068), 'Garden 6-10 (v1.115.4 puddle Wet: 6 x1.02, 7 x1.03, 10 x1.02)');
   assert.ok(near(14, 1.5 * 0.7) && near(17, 1.75 * 0.587) && near(18, 1.75 * 0.636) && near(19, 1.75 * 0.5768) && near(20, 1.75 * 0.478), 'Pantry, Attic 17-20');
 });
 

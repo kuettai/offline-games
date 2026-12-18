@@ -17,7 +17,7 @@
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
     mother: 'Boss: the Moth Mother. She flies: Pins and Lamps.', hive: 'Final boss: the Hive Queen. She heals.',
     hopper: 'Hoppers jump 2 squares on every 5 s, out of any glue.', leaf: 'Leafcutters carry a leaf: their first 2 hits do nothing.',
-    mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 3 squares on.',
+    mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 3 squares on. Never in the last 4 squares.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
     king: 'Boss: the Roach King. He splits into 4 Silverfish.',
     spider: 'Spiders web the nearest tower: it stops for 3 s.', wasp: 'Wasps fly fast and bite 2 lives.',
@@ -124,7 +124,7 @@
       sheetEl.querySelectorAll('.pick').forEach(function (b) { b.onclick = function () { buyRoad(b.dataset.k); }; });
       return;
     }
-    if (UI.sel.path) { say(UI.sel.wet ? 'A puddle on the path: bugs walk 30% slower here.' : 'Bugs walk here. Build on the ' + (BP.worldOf(UI.s.map).id === 2 ? 'grass.' : BP.worldOf(UI.s.map).id === 3 ? 'floor tiles.' : 'white squares.')); return; }
+    if (UI.sel.path) { say(UI.sel.wet ? 'A puddle on the path: bugs walk 30% slower here and get Wet.' : 'Bugs walk here. Build on the ' + (BP.worldOf(UI.s.map).id === 2 ? 'grass.' : BP.worldOf(UI.s.map).id === 3 ? 'floor tiles.' : 'white squares.')); return; }
     if (UI.sel.pond) { say('A puddle: no building on water.'); return; }
     if (UI.sel.split) {
       var qs = [0, 1, 2, 3].map(function (q) {
@@ -424,7 +424,7 @@
     if (B.big) t.push('it is big: Lamp sparks do half');
     if (B.heal) t.push('it heals bugs near it, ' + B.heal + ' a second');
     if (B.web) t.push('it webs the ' + B.webs + ' nearest towers within ' + B.webR + ' squares every ' + B.web + ' s (they stop for ' + BP.WEB_T + ' s)');
-    if (B.dig) t.push('every ' + B.dig + ' s it digs under for ' + BP.DIG_T + ' s (nothing can hit it), then pops up ' + BP.DIG_D + ' squares on');
+    if (B.dig) t.push('every ' + B.dig + ' s it digs under for ' + BP.DIG_T + ' s (nothing can hit it), then pops up ' + BP.DIG_D + ' squares on' + (B.digJump !== 0 ? ', never in the last ' + BP.DIG_END + ' squares' : ''));
     (B.split || []).forEach(function (x) { d[x] = (d[x] || 0) + 1; });
     var drops = Object.keys(d).map(function (x) { return d[x] + ' ' + plural(x, d[x]); });
     if (drops.length) t.push('it drops ' + drops.join(' and ') + ' when it dies');
