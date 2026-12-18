@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.116.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.117.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.117.0', date: '2026-12-18', items: [
+      'New maths game: Bar Models. School word problems for P4 to P6: draw the story as bars cut into equal units, then find one unit.',
+      'Build the model with + Bar, Units, + Bit and Brace, then tap Check. At P4 and P5 the units solve themselves; at P6 and Challenge you type each line.',
+      'Or switch to Type answer and just type the number. Levels P4, P5, P6 and Challenge, a daily puzzle, codes to share and 3 hints a puzzle.'
+    ] },
     { version: 'v1.116.0', date: '2026-12-18', items: [
       'Bug Path: a list on the board shows the next wave: each bug and how many (12x). With two gates, its top line counts each gate.',
       'Bug Path list marks: a wing for flyers, a crown for the boss, a gold ring for Elites, a red ring with an L for Leaders.',

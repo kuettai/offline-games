@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bar Models · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="barmodels.css">
+</head>
+<body class="bm-page">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Bar Models</h1>
+    <select id="level" class="btn end" aria-label="Level">
+      <option value="4">P4</option>
+      <option value="5">P5</option>
+      <option value="6">P6</option>
+      <option value="C" data-short="C">Challenge</option>
+    </select>
+  </header>
+  <main class="bm">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="counts" class="counts">Hints: 0/3 · Wrong: 0</span>
+    </div>
+    <div class="play-wrap">
+      <div id="story" class="story"></div>
+      <div class="mode" role="group" aria-label="How you answer">
+        <button id="mode-type" class="btn" type="button" aria-pressed="false">Type answer</button>
+        <button id="mode-steps" class="btn" type="button" aria-pressed="true">Steps</button>
+      </div>
+      <div id="board" class="board no-zoom" aria-label="Bar model">
+        <div id="fig" class="fig"></div>
+        <div id="panel" class="bpanel" hidden>
+          <div class="chips" id="chips" role="group" aria-label="Who is this bar"></div>
+          <div class="stepper">
+            <span id="st-name">Units</span>
+            <button id="st-minus" class="btn" type="button" aria-label="Fewer units">&minus;</button>
+            <b id="st-n" aria-live="polite">1</b>
+            <button id="st-plus" class="btn" type="button" aria-label="More units">+</button>
+            <button id="st-del" class="btn" type="button" aria-label="Remove this bar" title="Remove this bar">Remove</button>
+          </div>
+        </div>
+      </div>
+      <div id="btools" class="tools t5" role="group" aria-label="Build tools">
+        <button id="t-bar" class="btn" type="button">+ Bar</button>
+        <button id="t-units" class="btn" type="button">Units</button>
+        <button id="t-bit" class="btn" type="button">+ Bit</button>
+        <button id="t-brace" class="btn" type="button" aria-pressed="false">Brace</button>
+        <button id="t-check" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Check</button>
+      </div>
+      <ol id="lines" class="lines" aria-label="Working" hidden></ol>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Puzzle</dt><dd id="pz-code" class="code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+          <dt>Hints</dt><dd id="pz-hints"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <p id="say" class="say" aria-live="polite"></p>
+    <div id="ans" class="ans" aria-live="polite"><span id="ans-lbl" class="x">?</span> = <span id="ans-box" class="abox"><span id="ans-val"></span><span class="car"></span></span><span id="ans-unit" class="unit"></span></div>
+    <div id="pad" class="pad no-zoom" role="group" aria-label="Number pad">
+      <button class="btn" type="button" data-k="7">7</button><button class="btn" type="button" data-k="8">8</button><button class="btn" type="button" data-k="9">9</button><button class="btn" type="button" data-k="del" aria-label="Delete">&#9003;</button>
+      <button class="btn" type="button" data-k="4">4</button><button class="btn" type="button" data-k="5">5</button><button class="btn" type="button" data-k="6">6</button><button class="btn ok" type="button" data-k="ok">OK</button>
+      <button class="btn" type="button" data-k="1">1</button><button class="btn" type="button" data-k="2">2</button><button class="btn" type="button" data-k="3">3</button>
+      <button class="btn zero" type="button" data-k="0">0</button><button class="btn q" type="button" data-k="?" aria-label="Question mark: what the story asks">?</button>
+    </div>
+    <div class="tools t3">
+      <button id="hint" class="btn" type="button" title="Up to 3 a puzzle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg> Hint</button>
+      <button id="undo" class="btn" type="button" title="Undo (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="giveup" class="btn" type="button" title="Give up and see the model">Show answer</button>
+    </div>
+    <div class="tools t4">
+      <button id="daily" class="btn" type="button" title="Today's puzzle, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+      <button id="enter" class="btn" type="button" title="Play a puzzle code"># Code</button>
+      <a id="stats" class="btn" href="../../stats/#barmodels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg> Stats</a>
+    </div>
+    <div class="settings">
+      <button id="share" class="btn" type="button" title="Share this puzzle">Share</button>
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Read the story. Find the number it asks for (the red <b class="qmark">?</b>).</p>
+        <p><b>Steps:</b> draw the story as bars. <b>+ Bar</b> adds a bar; pick who it is. <b>Units</b> sets how many equal units it has: 3 times as many is 3 units next to 1. <b>+ Bit</b> adds a piece that is not a unit, like 15 more. <b>Brace</b>: tap the first and the last part of a bar, or a part on two bars for a total. Then type its number from the story, or <b class="qmark">?</b> for what is asked.</p>
+        <p>Tap <b>Check</b>. A right model solves itself, one line at a time (at P6 and Challenge you type each line). Wrong? The first wrong part gets a red ring.</p>
+        <p><b>Type answer:</b> skip the model and type the number.</p>
+        <p class="muted">Hints: 3 a puzzle. The first rings the next part, the second lights the tool and says why, the third does it. Figures are not drawn to scale. Levels P4, P5, P6 and Challenge; every puzzle has a whole-number answer.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: 0&ndash;9 type, ? marks the ask, Backspace deletes, Enter OK, U undo, P pause, Esc resume.</p>
+    <div class="deco" aria-hidden="true">
+      <svg class="d-ruler" width="150" height="26" viewBox="0 0 150 26"><rect x="1" y="4" width="148" height="18" rx="2" class="d-paper"/><path class="d-ink" d="M8 4v10M17.6 4v6M27.2 4v6M36.8 4v6M46.4 4v6M56 4v10M65.6 4v6M75.2 4v6M84.8 4v6M94.4 4v6M104 4v10M113.6 4v6M123.2 4v6M132.8 4v6M142.4 4v6"/></svg>
+      <svg class="d-pencil" width="90" height="30" viewBox="0 0 90 30"><g transform="rotate(-12 45 15)"><rect x="12" y="10" width="58" height="10" class="d-blue"/><path d="M70 10 L84 15 L70 20 Z" class="d-wood"/><path d="M80.5 13.7 L84 15 L80.5 16.3Z" class="d-lead"/><rect x="6" y="10" width="6" height="10" class="d-rub"/></g></svg>
+      <svg class="d-half" width="26" height="32" viewBox="0 0 26 32"><text x="13" y="12" text-anchor="middle" class="d-num">1</text><path d="M6 16h14" class="d-line"/><text x="13" y="29" text-anchor="middle" class="d-num">2</text></svg>
+      <svg class="d-star" width="34" height="34" viewBox="0 0 34 34"><path d="M17 3l4 9 10 1-7.5 6.5L26 30l-9-5.2L8 30l2.5-10.5L3 13l10-1z" class="d-starp"/></svg>
+    </div>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Solved</h2>
+      <span id="ov-stamp" class="stamp">Solved</span>
+      <span id="ov-badge" class="badge2" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Model built (Steps)</span>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Hints</dt><dd id="ov-hints"></dd>
+        <dt>Wrong tries</dt><dd id="ov-tries"></dd>
+        <dt>Puzzle</dt><dd id="ov-code" class="code"></dd>
+        <dt id="ov-best-l">Best</dt><dd id="ov-best"></dd>
+        <dt>Daily streak</dt><dd id="ov-streak"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter puzzle #</h2>
+      <p>Type the code your friend sees, like <b class="code">4-01234</b> or <b class="code">C-00042</b>.</p>
+      <label class="sr-only" for="code-input">Puzzle code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="4-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="barmodels.js"></script>
+  <script src="barmodels-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
