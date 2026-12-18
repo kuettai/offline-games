@@ -2739,7 +2739,7 @@ async function worker() {
     const BOARDS = { '2048': '#board', calcudoku: '#board', codewords: '#pan', dice: '#fight', fivemoves: '#board', futoshiki: '#board', hidden: '#sheet-wrap', hive: '#comb', kingdoms: '#stage',
       letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board',
       // the games added since (their boards, all no-zoom)
-      animalchess: '#board', bugpath: '#wrap', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board', barmodels: '#board' };
+      animalchess: '#board', bugpath: '#wrap', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board', barmodels: '#board', anglehunt: '#card-wrap' };
     const games = fs.readdirSync(path.join(ROOT, 'games')).filter((g) => fs.existsSync(path.join(ROOT, 'games', g, 'index.html')));
     check(games.every((g) => BOARDS[g]), '#2 boards: every game has a board on the list: ' + games.filter((g) => !BOARDS[g]));
     const bad = [];

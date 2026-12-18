@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Angle Hunt · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="anglehunt.css">
+</head>
+<body>
+  <div class="decos" aria-hidden="true"><svg class="deco deco-a" viewBox="0 0 120 70" aria-hidden="true"><path d="M5 65a55 55 0 0 1 110 0z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M60 65v-8M21 26l6 6M99 26l-6 6M5 65h110" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  <svg class="deco deco-b" viewBox="0 0 90 80" aria-hidden="true"><path d="M5 75V5l80 70z M20 60V40l23 20z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Angle Hunt</h1>
+    <select id="level" class="btn end" aria-label="Level">
+      <option value="4">P4</option>
+      <option value="5">P5</option>
+      <option value="6">P6</option>
+      <option value="C">Challenge</option>
+    </select>
+  </header>
+  <main class="angle">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+      <span id="counts" class="counts">Hints: 0 · Wrong tries: 0</span>
+    </div>
+    <div id="card-wrap" class="card-wrap no-zoom">
+      <div id="card" class="card">
+        <div class="ask"><b id="ask">Find <i class="xl">x</i>.</b><span id="lv" class="lv"></span></div>
+        <div id="fig" class="fig-wrap"></div>
+        <p id="note" class="note"></p>
+        <span id="stamp" class="stamp" hidden>Solved</span>
+      </div>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Puzzle</dt><dd id="pz-code" class="code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+          <dt>Hints</dt><dd id="pz-hints"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="How to answer">
+      <button id="m-T" class="seg-b" type="button" role="radio" data-mode="T" aria-checked="true">Type answer</button>
+      <button id="m-S" class="seg-b" type="button" role="radio" data-mode="S" aria-checked="false">Steps</button>
+    </div>
+    <ol id="lines" class="lines" aria-label="Your steps"></ol>
+    <p id="say" class="say" aria-live="polite"></p>
+    <div id="chips" class="chips" role="group" aria-label="Rules"></div>
+    <div id="answer" class="ans"><span id="ans-v" class="xl">x</span> = <span id="ans-box" class="abox" aria-live="polite"><span id="ans-n"></span><span class="car"></span></span><span class="unit">&deg;</span></div>
+    <div id="pad" class="pad" role="group" aria-label="Answer pad">
+      <button class="btn" type="button" data-k="7">7</button><button class="btn" type="button" data-k="8">8</button><button class="btn" type="button" data-k="9">9</button><button class="btn" type="button" data-k="del" aria-label="Delete">&#x232B;</button>
+      <button class="btn" type="button" data-k="4">4</button><button class="btn" type="button" data-k="5">5</button><button class="btn" type="button" data-k="6">6</button><button class="btn ok" type="button" data-k="ok">OK</button>
+      <button class="btn" type="button" data-k="1">1</button><button class="btn" type="button" data-k="2">2</button><button class="btn" type="button" data-k="3">3</button>
+      <button class="btn zero" type="button" data-k="0">0</button><button class="btn off" type="button" data-k="." disabled aria-label="Point (not used)">.</button>
+    </div>
+    <div class="tools tools-3">
+      <button id="hint" class="btn" type="button" title="Hint (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
+      <button id="undo" class="btn" type="button" title="Take back the last step (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="giveup" class="btn" type="button" title="Give up and see the steps">Show answer</button>
+    </div>
+    <div class="tools">
+      <button id="daily" class="btn" type="button" title="Today's puzzle, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+      <button id="enter" class="btn" type="button" title="Play a puzzle code"># Code</button>
+      <a id="stats" class="btn" href="../../stats/" title="Your stats"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V12M12 20V4M18 20v-6"/></svg> Stats</a>
+    </div>
+    <div class="settings">
+      <button id="share" class="btn" type="button" title="Share this puzzle">Share</button>
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div>
+          <p>Find the red angle <b>x</b>. At Challenge, find <b>x</b>, then <b>y</b>. The figure is not drawn to scale, so work it out with the rules.</p>
+          <p><b>Type answer:</b> type the number of degrees and press OK. Wrong? The line shakes. Try again as often as you like.</p>
+          <p><b>Steps:</b> tap an angle on the figure (a, b, x...), then tap the rule that gives it. The game writes the line. At P6 and Challenge you type the answer of each line.</p>
+          <p><b>Hint</b> rings the next angle to find, then lights its rule, then fills it in. Hints and wrong tries count in your stats.</p>
+          <ul class="rules">
+            <li><b>Line 180&deg;</b>: angles on a straight line add to 180&deg;.</li>
+            <li><b>Point 360&deg;</b>: angles at a point add to 360&deg;.</li>
+            <li><b>Opposite =</b>: vertically opposite angles are equal.</li>
+            <li><b>Right 90&deg;</b>: the parts of a right angle add to 90&deg;.</li>
+            <li><b>Triangle 180&deg;</b> (P5): angles in a triangle add to 180&deg;.</li>
+            <li><b>Isosceles = =</b> (P5): two equal sides, two equal angles. From the top angle, each base angle is (180&deg; &minus; top) &divide; 2.</li>
+            <li><b>Equilateral 60&deg;</b> (P5): all three angles are 60&deg;.</li>
+            <li><b>4 sides 360&deg;</b> (P5): angles in a 4-sided shape add to 360&deg;. In a parallelogram, opposite angles are equal and next ones add to 180&deg;.</li>
+            <li><b>Radius = =</b> (P6): two radii make an isosceles triangle.</li>
+            <li><b>Parallel Z F C</b> (Challenge): Z and F angles are equal, C angles add to 180&deg;.</li>
+          </ul>
+          <p class="muted">Levels: P4 is one step, P5 two, P6 three, Challenge three to six. A new puzzle each Daily, the same for everyone.</p>
+        </div>
+      </div>
+    </details>
+    <p class="hint">Keys: 0&ndash;9 type, Backspace, Enter OK, H hint, U undo, P pause, Esc resume.</p>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title" class="ov-stamp">Solved</h2>
+      <p id="ov-text"></p>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Hints</dt><dd id="ov-hints"></dd>
+        <dt>Wrong tries</dt><dd id="ov-wrong"></dd>
+        <dt>Puzzle</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">Next puzzle</button>
+        <button id="ov-share" class="btn" type="button">Share</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter puzzle #</h2>
+      <p>Type the code your friend sees, like <b class="code">5-01234</b> or <b class="code">C-00042</b>.</p>
+      <label class="sr-only" for="code-input">Puzzle code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="5-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="anglehunt.js"></script>
+  <script src="anglehunt-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
