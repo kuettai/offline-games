@@ -439,6 +439,14 @@
     best: 'time', levels: [{ id: 'l4', label: 'P4' }, { id: 'l5', label: 'P5' }, { id: 'l6', label: 'P6' }, { id: 'lC', label: 'Challenge' }],
     sums: [{ key: 'clean', label: 'Solved with no hints' }, { key: 'hints', label: 'Hints used' }, { key: 'wrong', label: 'Wrong tries' }, { key: 'gaveup', label: 'Answers shown' }]
   });
+  // Fraction Pieces: best time per level; hints, wrong tries, Steps and no-hint solves.
+  register({
+    id: 'fractions', name: 'Fraction Pieces', href: 'games/fractions/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'l4', label: 'P4' }, { id: 'l5', label: 'P5' }, { id: 'l6', label: 'P6' }, { id: 'lC', label: 'Challenge' }],
+    sums: [{ key: 'nohint', label: 'Solved with no hints' }, { key: 'steps', label: 'Solved with Steps' }, { key: 'hints', label: 'Hints used' },
+      { key: 'tries', label: 'Wrong tries' }, { key: 'gaveup', label: 'Answers shown' }]
+  });
   // Hidden Sums: one game in the menu, two entries here so Division and
   // Multiplication keep their own counts, streaks and best times.
   var HIDDEN_LEVELS = [{ id: 'l1', label: 'Level 1' }, { id: 'l2', label: 'Level 2' }, { id: 'l3', label: 'Level 3' }, { id: 'l4', label: 'Level 4' }];

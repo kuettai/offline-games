@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fraction Pieces · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="fractions.css">
+</head>
+<body class="fr-page">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Fraction Pieces</h1>
+    <select id="level" class="btn end" aria-label="Level" title="Level">
+      <option value="4">P4</option>
+      <option value="5">P5</option>
+      <option value="6">P6</option>
+      <option value="C">Challenge</option>
+    </select>
+  </header>
+  <main class="fracs">
+    <div class="info">
+      <span class="code-wrap"><span class="lbl">Puzzle <span id="daily-tag" class="tag" hidden>Daily</span></span><b id="code" class="code">&ndash;</b></span>
+      <span class="timer-wrap"><span id="timer" class="timer" aria-label="Time">00:00</span><button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button></span>
+    </div>
+    <div id="q" class="q"><span id="q-chip" class="chip"></span><div id="q-text" class="q-text"></div></div>
+    <div class="seg" role="group" aria-label="Mode">
+      <button id="m-type" class="btn" type="button" aria-pressed="false">Type answer</button>
+      <button id="m-steps" class="btn" type="button" aria-pressed="true">Steps</button>
+    </div>
+    <div id="views" class="seg" role="group" aria-label="View" hidden>
+      <button id="v-bars" class="btn" type="button" aria-pressed="true">Bars</button>
+      <button id="v-pizza" class="btn" type="button" aria-pressed="false">Pizza</button>
+    </div>
+    <div id="cuts" class="cuts" role="group" aria-label="Cut into" hidden></div>
+    <div class="play-wrap">
+      <div id="board" class="board no-zoom">
+        <div id="art" class="art"></div>
+        <div id="tray-wrap" class="tray-wrap" hidden><span class="tray-lbl">Pieces</span><div id="tray" class="tray" role="group" aria-label="Pieces"></div></div>
+        <div id="stamp" class="stamp" hidden>Solved</div>
+      </div>
+      <div id="pause-ov" class="pause-ov" role="region" aria-labelledby="pause-title" hidden>
+        <h2 id="pause-title">Paused</h2>
+        <dl class="result">
+          <dt>Puzzle</dt><dd id="pz-code" class="code"></dd>
+          <dt>Time</dt><dd id="pz-time"></dd>
+        </dl>
+        <button id="resume" class="btn primary resume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <ol id="lines" class="lines" aria-label="Steps"></ol>
+    <p id="say" class="say" aria-live="polite"></p>
+    <div id="ansline" class="ansline"><span id="ask" class="ask"></span><span class="eqs">=</span><span id="ans" class="ans" aria-live="polite"><span id="ans-t"></span><span class="caret"></span></span><span id="unit" class="unit"></span></div>
+    <div id="pad" class="pad no-zoom" role="group" aria-label="Answer keys">
+      <button class="btn key" type="button" data-k="7">7</button>
+      <button class="btn key" type="button" data-k="8">8</button>
+      <button class="btn key" type="button" data-k="9">9</button>
+      <button class="btn key" type="button" data-k="back" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6M17 9l-5 6"/></svg></button>
+      <button class="btn key" type="button" data-k="4">4</button>
+      <button class="btn key" type="button" data-k="5">5</button>
+      <button class="btn key" type="button" data-k="6">6</button>
+      <button class="btn key ok" type="button" data-k="ok">OK</button>
+      <button class="btn key" type="button" data-k="1">1</button>
+      <button class="btn key" type="button" data-k="2">2</button>
+      <button class="btn key" type="button" data-k="3">3</button>
+      <button class="btn key zero" type="button" data-k="0">0</button>
+      <button class="btn key" type="button" data-k="/" aria-label="Fraction line">/</button>
+    </div>
+    <div class="tools">
+      <button id="hint" class="btn" type="button" title="A hint (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> Hint</button>
+      <button id="undo" class="btn" type="button" title="Take back the last step (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="giveup" class="btn" type="button" title="Give up and see the answer">Show answer</button>
+    </div>
+    <div class="tools tools-4">
+      <button id="daily" class="btn" type="button" title="Today's puzzle, same for everyone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Daily</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+      <button id="enter" class="btn" type="button" title="Play a puzzle code"># Code</button>
+      <a id="stats" class="btn" href="../../stats/#stats-fractions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M7 16v-4M12 16V8M17 16v-6"/></svg> Stats</a>
+    </div>
+    <div class="settings">
+      <button id="share" class="btn" type="button" title="Share this puzzle">Share</button>
+      <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+    </div>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <div>
+          <p>School fraction puzzles, P4 to P6, and a Challenge level. Each puzzle shows a sum or a job at the top.</p>
+          <p><b>Steps:</b> pick a size to cut the bars into (like 12ths). When every bar cuts evenly, the bits line up and you can count them. At P4 and P5 the working lines fill in by themselves; at P6 and Challenge you type each line. Then type the answer and tap OK.</p>
+          <p><b>Pieces:</b> on Fill the whole, Balance and Fewest, tap pieces from the tray. They snap in. Fill the whole with the number of pieces it asks for, or make both sides of the balance the same.</p>
+          <p><b>Type answer:</b> skip the steps and just type it. Type a fraction with the / key, like 11/12. An equal fraction counts too (4/6 for 2/3).</p>
+          <p class="muted">Wrong answer: the box shakes, try again. Hint shows the next part, then the tool to use, then does that step. Not drawn to scale. Codes like 5-01234 open the same puzzle for a friend. Daily is the same for everyone today.</p>
+        </div>
+      </div>
+    </details>
+    <p class="hint">Keys: 0&ndash;9 and / type, Enter OK, Backspace delete, H hint, U undo, P pause, Esc resume.</p>
+    <div class="doodles" aria-hidden="true">
+      <svg viewBox="0 0 160 30" class="d-ruler"><rect x="2" y="6" width="156" height="18" rx="2"/><path d="M10 6v7M20 6v5M30 6v5M40 6v7M50 6v5M60 6v5M70 6v7M80 6v5M90 6v5M100 6v7M110 6v5M120 6v5M130 6v7M140 6v5M150 6v5"/></svg>
+      <svg viewBox="0 0 80 30" class="d-pencil"><path d="M4 22l58-12 4 6-58 12z"/><path d="M62 10l14 1-10 5"/><path d="M4 22l2 6"/></svg>
+      <svg viewBox="0 0 24 40" class="d-half"><text x="12" y="16" text-anchor="middle">1</text><path d="M4 20h16"/><text x="12" y="36" text-anchor="middle">2</text></svg>
+      <svg viewBox="0 0 30 30" class="d-star"><path d="M15 2l3.8 8.6 9.2.9-7 6.2 2.1 9.1L15 22l-8.1 4.8 2.1-9.1-7-6.2 9.2-.9z"/></svg>
+    </div>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Solved</h2>
+      <p id="ov-text"></p>
+      <p id="ov-badge" class="badge" hidden>Steps done</p>
+      <dl class="result">
+        <dt>Time</dt><dd id="ov-time"></dd>
+        <dt>Hints</dt><dd id="ov-hints"></dd>
+        <dt>Wrong tries</dt><dd id="ov-tries"></dd>
+        <dt>Puzzle</dt><dd id="ov-code" class="code"></dd>
+        <dt>Best</dt><dd id="ov-best"></dd>
+        <dt>Streak</dt><dd id="ov-streak"></dd>
+      </dl>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New puzzle</button>
+        <button id="ov-share" class="btn" type="button">Share result</button>
+        <button id="ov-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="code-ov" class="overlay" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <form id="code-form" class="panel" novalidate>
+      <h2 id="code-title">Enter puzzle #</h2>
+      <p>Type the code your friend sees, like <b class="code">5-01234</b>.</p>
+      <label class="sr-only" for="code-input">Puzzle code</label>
+      <input id="code-input" class="code-input" type="text" autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="10" placeholder="5-01234" aria-describedby="code-err">
+      <p id="code-err" class="err" role="alert"></p>
+      <div class="row">
+        <button id="code-go" class="btn primary" type="submit">Play</button>
+        <button id="code-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="pause-live" class="sr-only" aria-live="polite"></p>
+  <p id="status" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="fractions.js"></script>
+  <script src="fractions-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
