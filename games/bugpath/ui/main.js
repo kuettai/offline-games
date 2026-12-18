@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
-  var C = UI.C, record = UI.record, write = UI.write, saveRun = UI.saveRun, sheetEl = UI.sheetEl, cv = UI.cv, saveSet = UI.saveSet, startBtn = UI.startBtn, speedBtn = UI.speedBtn, pauseBtn = UI.pauseBtn, goBtn = UI.goBtn, againBtn = UI.againBtn, readSaved = UI.readSaved, STILL = UI.STILL, DRAW = UI.DRAW, fxTick = UI.fxTick, harvest = UI.harvest, shk = UI.shk, drawTower = UI.drawTower, drawBug = UI.drawBug, fit = UI.fit, draw = UI.draw, readColors = UI.readColors, TIPS = UI.TIPS, forkSay = UI.forkSay, setMode = UI.setMode, toast = UI.toast, tell = UI.tell, refresh = UI.refresh, hud = UI.hud;
+  var C = UI.C, record = UI.record, write = UI.write, saveRun = UI.saveRun, cv = UI.cv, saveSet = UI.saveSet, startBtn = UI.startBtn, speedBtn = UI.speedBtn, pauseBtn = UI.pauseBtn, goBtn = UI.goBtn, againBtn = UI.againBtn, readSaved = UI.readSaved, STILL = UI.STILL, DRAW = UI.DRAW, fxTick = UI.fxTick, harvest = UI.harvest, shk = UI.shk, drawTower = UI.drawTower, drawBug = UI.drawBug, fit = UI.fit, draw = UI.draw, readColors = UI.readColors, TIPS = UI.TIPS, forkSay = UI.forkSay, setMode = UI.setMode, toast = UI.toast, tell = UI.tell, refresh = UI.refresh, hud = UI.hud;
   UI.nextStage = nextStage; UI.hasRun = hasRun; UI.begin = begin; UI.pause = pause; UI.quarterSay = quarterSay; UI.pickQuarter = pickQuarter;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
@@ -98,9 +98,7 @@
     if (wasRun && !UI.s.running) { waveDone(w); return; }
     if (UI.s.gold !== UI.shownGold) {         // gold came in: only the numbers and the buy buttons change
       UI.shownGold = UI.s.gold; hud();
-      sheetEl.querySelectorAll('.pick').forEach(function (b) { b.disabled = UI.s.gold < BP.costOf(UI.s, b.dataset.k); });
-      var up = $('up'); if (up && UI.sel && UI.sel.tower) { var uc = BP.upCost(UI.sel.tower, UI.s); up.disabled = uc == null || UI.s.gold < uc; }
-      if (UI.sel && UI.sel.tower) sheetEl.querySelectorAll('.fcard').forEach(function (b) { var fc = BP.upCost(UI.sel.tower, UI.s, b.dataset.side); b.disabled = fc == null || UI.s.gold < fc; });
+      UI.menuGold();
     } else if (UI.s.running) hud();
     if (UI.s.running) UI.nextList();
     draw();
@@ -110,18 +108,31 @@
   function pick(c, r) {
     if (UI.mode !== 'play' || c < 0 || r < 0 || c >= NC() || r >= NR()) return;
    
-    var key = c + ',' + r;
-    if (UI.s.split && UI.s.split[key]) { UI.sel = UI.sel && UI.sel.split && UI.sel.c === c && UI.sel.r === r ? null : { split: 1, c: c, r: r }; refresh(); return; }
-    var t = BP.towerAt(UI.s, c, r);
-    if (t) UI.sel = UI.sel && UI.sel.tower === t ? null : { tower: t, r: r };
-    else if (UI.s.pathTiles[c + ',' + r]) {
+    var key = c + ',' + r, t = UI.s.split && UI.s.split[key] ? null : BP.towerAt(UI.s, c, r);
+    // v1.120.0: with a menu open, a tap on another tower moves the menu there; any other tap closes it
+    if (UI.sel) { UI.sel = t && UI.sel.tower !== t ? { tower: t, r: r } : null; refresh(); return; }
+    if (UI.s.split && UI.s.split[key]) UI.sel = { split: 1, c: c, r: r };
+    else if (t) UI.sel = { tower: t, r: r };
+    else if (UI.s.pathTiles[key]) {
       var road = UI.s.kit.some(function (k) { return BP.TOWERS[k].road && BP.canBuild(UI.s, c, r, null, k); });
-      UI.sel = UI.sel && UI.sel.path && UI.sel.c === c && UI.sel.r === r ? null : { path: 1, c: c, r: r, wet: !!UI.s.water[c + ',' + r], road: road };
+      if (road) UI.sel = { path: 1, c: c, r: r, road: true };
+      else say(UI.s.water[key] ? 'A puddle on the path: bugs walk 30% slower here and get Wet.' : 'Bugs walk here. Build on the ' + (BP.worldOf(UI.s.map).id === 2 ? 'grass.' : BP.worldOf(UI.s.map).id === 3 ? 'floor tiles.' : 'white squares.'));
     }
-    else if (UI.s.water[c + ',' + r]) UI.sel = UI.sel && UI.sel.pond ? null : { pond: 1, r: r };
-    else UI.sel = UI.sel && UI.sel.tile && UI.sel.c === c && UI.sel.r === r ? null : { tile: 1, c: c, r: r };
+    else if (UI.s.water[key]) say('A puddle: no building on water.');
+    else UI.sel = { tile: 1, c: c, r: r };
     refresh();
   }
+  // a square with nothing to build says why, on the board (the toast) and to screen readers
+  function say(t) { toast(t); tell(t); }
+  function closeMenu(back) { if (!UI.sel) return; UI.sel = null; refresh(); if (back) cv.focus({ preventScroll: true }); }
+  // Esc closes a menu (and gives focus back to the board) before it would pause; a tap off the menu closes it
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && UI.sel && UI.mode === 'play' && !UI.menuEl.hidden) { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+  }, true);
+  document.addEventListener('pointerdown', function (e) {
+    if (!UI.sel || UI.mode !== 'play' || e.target === cv || UI.menuEl.contains(e.target)) return;
+    closeMenu(false);
+  }, true);
   cv.addEventListener('click', function (e) {
     var b = cv.getBoundingClientRect();
     UI.cursor = null;
@@ -153,7 +164,7 @@
     if (UI.mode !== 'play') return;
    
     var t = BP.towerAt(UI.s, c, r, q);
-    if (UI.s.laneQ[c + ',' + r + ',' + q]) { UI.sel = { split: 1, c: c, r: r, lane: q }; }
+    if (UI.s.laneQ[c + ',' + r + ',' + q]) { UI.sel = { split: 1, c: c, r: r, lane: q }; say('Quarter ' + (q + 1) + ' is the short cut path: no building.'); }
     else if (t) UI.sel = { tower: t, r: r };
     else UI.sel = { tile: 1, c: c, r: r, q: q };
     refresh();

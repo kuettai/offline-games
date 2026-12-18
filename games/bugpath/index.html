@@ -40,7 +40,7 @@
       <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
       <div class="howto-body">
         <p>Bugs walk the pencil path to your store. Each one that gets in bites off lives. You have 20. Hold every wave to win the stage.</p>
-        <p>Tap an empty square, then a tower card, to build. Tap a tower to upgrade it twice or sell it. A tower built between waves sells for all its gold until the next wave starts; after that, for 70%.</p>
+        <p>Tap an empty square: a ring of towers opens round it. Tap one to read what it does, then tap it again to build. Tap a tower: a card opens beside it, to upgrade it twice, pick what it shoots first, or sell it. The game keeps going while a menu is open; tap off it, tap the square again or press Esc to close it. A tower built between waves sells for all its gold until the next wave starts; after that, for 70%.</p>
         <table class="towers">
           <tr><th>Pin</th><td>Cheap and fast. Hits flyers. Shells block it.</td></tr>
           <tr><th>Ink Pot</th><td>Splashes a group and cracks shells.</td></tr>
@@ -64,7 +64,7 @@
         <p><b>The Garage</b> (world 5) has oil on the road: a ground bug on an oil square is oiled for 3 s, and fire hits it x2. Its roads split: two gates can lead to one store, or one road can fork to two stores. Bugs take turns at the gates and at a fork; the next-wave list shows how many come at each gate. <b>Pill Bugs</b> curl up at half health: a shell for 3 s, and they roll fast. <b>Horseflies</b> dash 1 square on when hit. The <b>Rhino Beetle</b> charges every 8 s.</p>
         <p><b>The Roof</b> (world 6) has rain: a bug in the rain, or on the road by the gutter, is wet for 3 s. Sparks and bolts hit wet bugs x2; fire does half. Crossroads: two gates share a middle road, then split to two stores. From stage 3 some bugs come as <b>Elites</b> (2x health, a gold ring and a star) or <b>Leaders</b> (3x health, a red ring and a crown, an L in the list; bugs near a Leader walk 10% faster). <b>Striders</b> never get wet; a wet <b>Crane Fly</b> lands. The <b>Hornet Queen</b> calls Wasps.</p>
         <p><b>Shoot first.</b> Tap a Pin, Tack, Stamp, Lamp, Torch or Storm Rod: First (nearest its store), Strongest (most health) or Leader (Leaders, then Elites).</p>
-        <p><b>Library.</b> Every tower and bug has a card: its numbers, a short moving picture, what it is good and bad against, and which towers beat a bug. Open it from the world screen, the pause menu, or a tower’s sheet.</p>
+        <p><b>Library.</b> Every tower and bug has a card: its numbers, a short moving picture, what it is good and bad against, and which towers beat a bug. Open it from the world screen, the pause menu, or a tower’s card.</p>
         <p><b>Combos.</b> Some towers leave a mark on a bug, and other towers hit it harder. A Sprinkler makes bugs <b>Wet</b> for 2 s: Lamp sparks hit them x2. An Ink Pot <b>inks</b> bugs for 2 s: a Stamp hits an inked shell x1.5. A <b>glued</b> bug in a pepper cloud takes +1 a second. A small x2, x1.5, x½ or +1 over a bug shows it; dots under a bug show Wet and Ink. The Library’s Combos tab and each tower’s hit table list them.</p>
         <p>Before each wave, a list on the board shows what comes: a row a bug kind, with its count (<b>12x</b>) and its picture. A small wing marks a flyer, a yellow crown the boss. A gold ring with a star counts the Elites, a red ring with an L the Leaders. With two gates, the top line shows how many come at each (<b>A 12 B 12</b>). During the wave the list fades and counts down what is still to come. It never blocks a tap on the board; its arrow button hides it. The Library tells what each bug does.</p>
         <p><b>Worlds and stars.</b> The Desk has 5 stages; win one to open the next. A win gives 1 star, 2 with 10 or more lives left, 3 with all 20. The next world opens with 10 stars (more worlds are coming).</p>
@@ -72,7 +72,7 @@
         <p class="muted">Kills and each wave held pay gold. The game saves between waves: leave in a wave and it starts again from before it.</p>
       </div>
     </details>
-    <p class="hint">Keys: Space starts a wave, 2 doubles speed, P or Esc pauses. Arrows and Enter pick a square.</p>
+    <p class="hint">Keys: Space starts a wave, 2 doubles speed, P or Esc pauses (Esc first closes an open menu). Arrows and Enter pick a square; Tab moves through a menu.</p>
     </div>
   </div>
   <!-- Leave the saved run? (v1.103.0) -->
@@ -105,12 +105,12 @@
         </div>
       </div>
       <p id="toast" class="toast bp-toast" role="status"></p>
+      <div id="tmenu" class="tmenu" hidden></div>
     </div>
     <div class="ctl" id="ctl">
       <button id="start" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="start-l">Start wave 1</span></button>
       <button id="speed" class="btn speed" type="button" aria-pressed="false" aria-label="Double speed" title="Double speed (2)">2x</button>
     </div>
-    <section class="sheet" id="sheet" aria-label="Build and upgrade" aria-live="polite"></section>
     <p class="next" id="next"></p>
 
   </main>
@@ -124,6 +124,7 @@
   <script src="data/tree.js"></script>
   <script src="bugpath.js"></script>
   <script src="save.js"></script>
+  <script src="ui/place.js"></script>
   <script src="ui/state.js"></script>
   <script src="ui/fx.js"></script>
   <script src="ui/board.js"></script>
