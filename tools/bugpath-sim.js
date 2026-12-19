@@ -110,6 +110,9 @@ function run(bot, seed, map, tree) {
   const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: tr, kit: process.env.KIT ? process.env.KIT.split(',') : KITS[W] ? BP.REQUIRED[W].concat(KITS[W]) : undefined, mk: +(process.env.MK || 0) }), plan = BOTS[bot](rnd);
   // World 4 (v1.100.0): the dark: the bot builds 2 more Lamps early (and the Pepper Shaker as in the Kitchen).
   if (bot === 'smart' && W === 4) plan.splice(2, 0, 'lamp'), plan.splice(8, 0, 'lamp', 'up lamp');
+  // v1.131.1 GLAMP=1: the Garage bot builds one Lamp more at plan step GLAMP_AT (12), for the Elder Dust. Off by default:
+  // tried as the Big Garage fix (empty 15 -> 1.5 only with health x1.6, full then 36), and it cost Oil Stain / Car Bay full 15-40 points.
+  if (bot === 'smart' && W === 5 && process.env.GLAMP === '1') plan.splice(+(process.env.GLAMP_AT || 12), 0, 'lamp', 'up lamp');
   if (bot === 'smart' && W >= 3) plan.splice(6, 0, 'pepper', 'up pepper'), plan.splice(16, 0, 'pepper', 'up pepper', 'up pepper');
   // World 2 (v1.98.0): the smart bot also builds 2 Sprinklers (World 1 plans are unchanged).
   if (bot === 'smart' && BP.worldOf(s.map).id === 2) plan.splice(6, 0, 'sprinkler', 'up sprinkler'), plan.splice(16, 0, 'sprinkler', 'up sprinkler', 'up sprinkler');

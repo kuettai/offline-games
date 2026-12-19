@@ -115,6 +115,13 @@ header.bar .hud { grid-column: 1 / -1; }
 .side[aria-pressed="true"] small { color: var(--fg); }
 .trow.got .side[aria-pressed="false"] { opacity: .75; }
 .kitg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+/* v1.131.1 tower icons on the loadout picks and on top of each tree */
+.kitb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.kitb .tic { flex: none; }
+.kitb .kn { line-height: 1.15; }
+.trh { display: flex; align-items: center; gap: 8px; padding: 4px 2px; border-bottom: 1px solid var(--line); text-align: left; }
+.trh b { font: 700 1rem/1.2 var(--font); }
+.trh small { color: var(--muted); font-size: .8rem; margin-left: auto; }
 
 /* v1.99.0 Kitchen: the quarter picker (a split square's 4 quarters, 52 px each; short cut quarters greyed). */
 .quarters { display: grid; grid-template-columns: 52px 52px; grid-template-rows: 52px 52px; gap: 3px; padding: 3px; border: 2px solid var(--fg); background: var(--card-2); }

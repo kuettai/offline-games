@@ -183,6 +183,15 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Tower icons on the tree and the loadout; Big Garage and Old Rug (v1.131.1)
+
+PR text, shots, sims: `offline-apps-design/bug-path-2/build-v1301/`.
+
+- **Icons:** the Tower tree shows the picked tower's icon (the Library's drawing, `drawTower`) on top of its rows, with its name and world (`.trh`; none on Common). Each loadout pick shows its icon over its name (`.kitb .tic`).
+- **Big Garage (25):** `escortAny`: there a boss's escort keeps its own gate turns (not the boss's road). Health `XH[4]` x1.5. Sim 200 runs: empty 13 -> 3.0, full 63.5 -> 65.5, all 5 marks 15.0. Tried first (the user's pick): one more Lamp for the Garage bot (`GLAMP=1`, now opt-in): empty 1.5 only at health x1.6, where full fell to 36, and it took Oil Stain / Car Bay full down 15-40; the Elder Dust only from wave 15 there: health alone still could not fit both.
+- **Old Rug (18):** `AH[2]` x1.03: empty 3.5 -> 2.5, full 75.5 -> 70. 0-1.5 needs x1.15 (0.5), where full drops to 50.
+- Garage 21-24 unchanged (21 0 / 66.5, 22 0 / 79.5, 23 0 / 78, 24 1 / 82).
+
 ## Boss escorts, auras, Elders, 7 new combos, a loop for each Place (v1.130.0)
 
 Design: `offline-apps-design/bug-path-2/boss-combos/README.md` + `ANSWERS.md` (all picks as written; the user said build). Data: `AURAS`, `ELDER*`, `RAIN_AURA` in data/bugs.js; `COMBO`, `COMBOS` in data/effects.js. Shots, sims, PR text: `offline-apps-design/bug-path-2/build-boss-combos/`.
