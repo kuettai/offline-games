@@ -72,7 +72,19 @@
   }
   // Crumbs for a run, win or lose: 1 a wave held, +10 for a win, times the world.
   function heldWaves(s) { return s.won ? s.waves : Math.max(0, s.wave - (s.over || s.running ? 1 : 0)); }
-  function crumbsOf(s) { return Math.round((heldWaves(s) + (s.won ? 10 : 0) + (s.tierCr || 0)) * worldOf(s.map).mult); }   // + tier Crumbs (v1.106.0)
+  function crumbsOf(s) { return Math.round((heldWaves(s) + (s.won ? 10 : 0) + (s.tierCr || 0)) * worldOf(s.map).mult * (1 + DATA.MARK_CR * markCount(s.mk))); }   // v1.129.0 x (1 + 0.2 a mark)
+  // v1.129.0 Swarm marks (data/worlds.js MARKS): the count of marks in a bitmask; a world's mark sizes; marks open
+  // in a world once its stage 5 is won (the user's pick A).
+  function markCount(mk) { var n = 0; mk = (mk | 0) & 31; while (mk) { n += mk & 1; mk >>= 1; } return n; }
+  function markSize(wid) {
+    var K = DATA.MARK_K[wid] || 1, M = {}; DATA.MARKS.forEach(function (x) { M[x.k] = x; });
+    return { hp: Math.round(M.hide.hp * K * 1000) / 1000, more: Math.round(M.swarm.more * K * 1000) / 1000, e: Math.max(1, Math.round(M.call.e * K)), l: Math.round(M.call.l * K),
+             sp: Math.round(M.feet.sp * K * 1000) / 1000, gold: Math.round(M.purse.gold * K * 1000) / 1000 };
+  }
+  function marksOpen(save, wid) { var w = WORLDS.filter(function (x) { return x.id === wid; })[0], b = w && save && save.best && save.best[w.stages[w.stages.length - 1]]; return !!(b && b.won); }
+  function hasMark(s, k) { var x = DATA.MARKS.filter(function (m) { return m.k === k; })[0]; return !!(s.mk && x && (s.mk & x.bit)); }
+  // gold from bugs and waves (Lean Purse: x (1 - gold), whole gold, the rest kept for the next pay)
+  function earn(s, v) { if (!s.mkGold) { s.gold += v; return; } s.gAcc = (s.gAcc || 0) + v * (1 - s.mkGold); var n = Math.floor(s.gAcc + 1e-9); s.gold += n; s.gAcc -= n; }   // + tier Crumbs (v1.106.0)
   // v1.123.0 star Crumbs (design bug-path-2/stars-air section 1): each NEW star pays STAR_CR x the world, once ever.
   // A new star = the run's stars over the stage's old best (read before noteBest). It sits outside crumbsOf, so no
   // later run multiplier (Swarm marks) touches it. starCr(m, n): n stars on stage m (or a world's mult: w).
@@ -199,12 +211,16 @@
     BSQ.forEach(function (kd) { (m[kd] || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (!tiles[k]) bsq[k] = kd; }); });
     var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
     var mods = treeMods(tree);
-    return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
+    var g = newState();
+    var mk = (opts.mk | 0) & 31;
+    if (mk) { var MS = markSize(worldOf(mapId).id); g.mk = mk; g.mkS = MS; if (mk & 8) g.mkSp = 1 + MS.sp; if (mk & 16) g.mkGold = MS.gold; g.gAcc = 0; }
+    return g;
+    function newState() { return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
              towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {}, grass: grass, win: win, ink: ink, ring: ring, bsq: bsq, wind: m.wind ? { t: ENVX.windEvery / 2, n: 0 } : null,
              tree: tree, mods: mods, kit: Array.isArray(opts.kit) ? opts.kit.slice() : ORDER.slice(0, KIT),
-             pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0 };
+             pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0, mk: 0 }; }
   }
   // A tower's stats: its base, its upgrades, then the run's tree boxes for its kind (t.mods).
   function stats(t) {
@@ -373,16 +389,25 @@
   // The queue of wave w (kinds, times, roads, Elites and Leaders): startWave's, and the next-wave list's (v1.116.0).
   function queueOf(s, w) {
     var m = MAPS[s.map], at = 0, groups = m.waves[w - 1] || [], scale = m.hp * (1 + HP_STEP * (w - 1)), np = s.roads || s.paths.length, n = 0, Q = [];
+    var MS = s.mk ? s.mkS : null, acc = 0, last = null;
+    if (MS && (s.mk & 1)) scale = Math.round(scale * (1 + MS.hp) * 10000) / 10000;   // Thick Hide (bosses too)
     var pick = s.routes ? turns(s.routes, s.swap ? w - 1 : null) : null;
     groups.forEach(function (g) {
-      for (var i = 0; i < g[1]; i++) {
-        var road = pick ? pick() : n++ % np, lane = BUGS[g[0]].small && s.lanes ? s.lanes[road] : null;
+      var extra = 0; if (MS && (s.mk & 2) && !BUGS[g[0]].boss) { acc += g[1] * MS.more; extra = Math.max(0, Math.round(acc)); acc -= extra; }   // (rounded, the rest carried to the next group)   // Swarm: +more of each group (not bosses)
+      var cnt = g[1] + extra, ev = extra ? cnt / extra : 0, put = 0;
+      for (var i = 0; i < cnt; i++) {
+        var nog = extra && put < extra && Math.floor((i + 1) / ev) > put; if (nog) put++;   // a Swarm extra: no gold, and it takes the road of the bug before it,
+        var road = nog && last != null ? last : pick ? pick() : n++ % np, lane = BUGS[g[0]].small && s.lanes ? s.lanes[road] : null;   // so the other bugs keep their roads
+        last = road;
         if (lane == null && BUGS[g[0]].fly && s.air && s.air[road] != null) lane = s.air[road];   // flyers skip the tunnel
-        Q.push({ t: g[0], at: at, scale: scale, path: lane != null ? lane : road }); at += g[2];
+        var q0 = { t: g[0], at: at, scale: scale, path: lane != null ? lane : road };
+        if (nog) q0.nog = 1;
+        Q.push(q0); at += g[2];
       }
       at += 1.5;
     });
-    if (s.tiers && w >= s.tiers.from) tierUp(s, Q, w);
+    if (s.tiers && w >= s.tiers.from) tierUp(s, Q, w, s.tiers.per20);
+    if (MS && (s.mk & 4) && w >= (s.tiers ? s.tiers.from : 6)) tierUp(s, Q, w, [MS.e, MS.l], 1);   // Elite Call: more, at plain gold
     hideUp(s, Q, w);
     return Q;
   }
@@ -424,10 +449,10 @@
   // Elites and Leaders (v1.106.0): per 20 non-boss bugs `per20` = [elites, leaders]; slot k of n at index
   // floor((k + 0.5 + jitter) x N / n), jitter in [-0.3, 0.3] seeded by map and wave; Leaders take every (n / leaders)th slot.
   var TIER_HP = { 2: 2, 3: 3 }, TIER_GOLD = { 2: 1.5, 3: 2 }, TIER_CR = { 2: 0.2, 3: 0.4 }, AURA_R = 1.5, AURA = 0.1;
-  function tierUp(s, queue, w) {
-    var Q = queue.filter(function (q) { return !BUGS[q.t].boss; }), N = Q.length, e = s.tiers.per20[0], l = s.tiers.per20[1];
-    var n = Math.round(N * (e + l) / 20); if (!n) return;
-    var seed = (s.map * 977 + w * 131) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  function tierUp(s, queue, w, per20, plain) {
+    var Q = queue.filter(function (q) { return !BUGS[q.t].boss && !q.tier; }), N = Q.length, e = per20[0], l = per20[1];
+    var n = Math.min(N, Math.max(plain ? 1 : 0, Math.round(N * (e + l) / 20))); if (!n) return;   // Elite Call: at least 1 a wave
+    var seed = (s.map * 977 + w * 131 + (plain ? 7919 : 0)) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     var nl = Math.min(n, Math.round(n * l / (e + l))), step = nl ? n / nl : 0, used = {}, put = 0;
     for (var k = 0; k < n; k++) {
       var i = Math.max(0, Math.min(N - 1, Math.floor((k + 0.5 + (rnd() * 0.6 - 0.3)) * N / n)));
@@ -435,7 +460,7 @@
       used[i] = 1;
       var lead = nl && put < nl && Math.floor((k + 1) / step) > put;
       if (lead) put++;
-      Q[i].tier = lead ? 3 : 2;
+      Q[i].tier = lead ? 3 : 2; if (plain) Q[i].plain = 1;
     }
   }
   // How many Elites and Leaders a wave will have (the next-wave list): the same counts as tierUp.
@@ -637,7 +662,7 @@
       s.fx.push({ k: 'gust', dir: wd, t: 0.8 });
     }
     // spawn
-    while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(); addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); }
+    while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(), nb = addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); if (q.nog) nb.nog = 1; if (q.plain) nb.plain = 1; }
     // Leader auras (worked out once a step): live Leaders not under ground (Rinse: not while Wet)
     var leads = s.bugs.filter(function (b) { return b.tier === 3 && b.hp > 0 && !gone(b) && !(s.mods && s.mods.barRinse && b.wetT > 0); });
     s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && t.lvl >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); s.lures.push([towerPos(t), ls.range, ls.lure]); } });
@@ -645,7 +670,7 @@
     for (var i = s.bugs.length - 1; i >= 0; i--) {
       var b = s.bugs[i], B = BUGS[b.t];
       var sf = b.slowT > 0 ? ((B.boss && !(s.mods && s.mods.glueBoss)) || B.halfGlue ? b.slowF / 2 : b.slowF) : 0; // bosses (and Silverfish) feel half the glue
-      var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf);
+      var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf) * (s.mkSp || 1);   // v1.129.0 Quick Feet
       if (b.curlT > 0) { sp *= B.curlSp; b.curlT -= dt; }
       var sq = Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1]);
       if (s.wetSq[sq] && !b.tun) { if (B.rainSp) sp *= B.rainSp; wetBug(b, STATUS.wet); }      // the Roof: rain and the gutter
@@ -655,7 +680,7 @@
         s.fx.push({ k: 'call', x: b.pos[0], y: b.pos[1], t: 0.4 });
       }
       if (B.charge) {                                                 // Rhino Beetle: a charge no slow holds
-        if (b.chargeT > 0) { b.chargeT -= dt; sp = b.stunT > 0 ? 0 : B.sp * B.chargeSp; }
+        if (b.chargeT > 0) { b.chargeT -= dt; sp = b.stunT > 0 ? 0 : B.sp * B.chargeSp * (s.mkSp || 1); }
         else if ((b.chargeCd -= dt) <= 0) { b.chargeCd = B.charge; b.chargeT = B.chargeT; s.fx.push({ k: 'charge', x: b.pos[0], y: b.pos[1], t: 0.4 }); }
       }
       if (b.dashT > 0) b.dashT -= dt;
@@ -926,17 +951,18 @@
     // deaths and splits
     for (var j = s.bugs.length - 1; j >= 0; j--) {
       var d = s.bugs[j]; if (d.hp > 0) continue;
-      var D = BUGS[d.t]; s.bugs.splice(j, 1); s.gold += d.tier ? Math.round(D.gold * TIER_GOLD[d.tier]) : D.gold; s.kills++;
-      if (d.tier) s.tierCr += TIER_CR[d.tier];
-      if (s.mods && s.mods.killGold) { s.killAcc += D.gold * s.mods.killGold; var kg = Math.floor(s.killAcc); s.gold += kg; s.killAcc -= kg; }
+      var D = BUGS[d.t]; s.bugs.splice(j, 1); s.kills++;
+      if (!d.nog) earn(s, d.tier && !d.plain ? Math.round(D.gold * TIER_GOLD[d.tier]) : D.gold);   // v1.129.0 a Swarm extra pays nothing; an Elite Call one plain gold
+      if (d.tier && !d.plain) s.tierCr += TIER_CR[d.tier];
+      if (!d.nog && s.mods && s.mods.killGold) { s.killAcc += D.gold * s.mods.killGold; var kg = Math.floor(s.killAcc); earn(s, kg); s.killAcc -= kg; }
       if (D.boss && s.mods && s.mods.bossLife) s.lives += s.mods.bossLife;
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
-      if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin') s.gold += BASES.coin.gold; }   // v1.128.0 a Coin Dish
-      (d.eaten ? [] : D.split || []).forEach(function (c, ci) { addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); });   // (an eaten bug leaves no kids)   // hidden kids stay hidden
+      if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin' && !d.nog) earn(s, BASES.coin.gold); }   // v1.128.0 a Coin Dish
+      (d.eaten ? [] : D.split || []).forEach(function (c, ci) { var kid = addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); if (d.nog) kid.nog = 1; });   // a Swarm extra's kids pay nothing too   // (an eaten bug leaves no kids)   // hidden kids stay hidden
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
-      s.running = false; s.gold += waveGold(s, s.wave) + honeyPay(s);   // v1.128.0 + Honey Pot gold
+      s.running = false; earn(s, waveGold(s, s.wave)); s.gold += honeyPay(s);   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
       if (s.mods && s.mods.sugRefill) s.towers.forEach(function (t) { if (t.k === 'sugar') { var mx = stats(t).hp; t.hp = Math.min(mx, t.hp + mx * s.mods.sugRefill); } });
       if (s.wave >= s.waves) { s.over = true; s.won = true; }
     }
@@ -970,7 +996,8 @@
     waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     gone: gone, hideAt: hideAt, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,
-    dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds
+    dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,
+    MARKS: DATA.MARKS, MARK_K: DATA.MARK_K, MARK_CR: DATA.MARK_CR, markCount: markCount, markSize: markSize, marksOpen: marksOpen, hasMark: hasMark, earn: earn, tierUp: tierUp
   };
   root.BugPath = BugPath;
   if (typeof module !== 'undefined' && module.exports) module.exports = BugPath;

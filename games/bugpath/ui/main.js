@@ -36,17 +36,20 @@
     if (UI.s && !UI.s.over && UI.s.wave > 0) { BP.noteBest(UI.save, UI.s); record(false); BP.payCrumbs(UI.save, UI.s); }
     UI.save.run = null; write();
   }
-  function begin(m, kit) {
+  // v1.129.0: once a world's marks are open, every stage there opens the loadout (the marks sit under the towers).
+  function begin(m, kit, mk) {
     if (!BP.unlocked(UI.save, m)) return;
-    var own = BP.owned(UI.save);
-    if (!kit && own.length > BP.KIT) {
-      UI.kitFor = m; UI.kitPick = BP.kitOf(own, UI.save.kit, BP.worldOf(m).id); setMode('kit'); return;
+    var own = BP.owned(UI.save), wid = BP.worldOf(m).id, mo = BP.marksOpen(UI.save, wid);
+    if (!kit && (own.length > BP.KIT || mo)) {
+      UI.kitFor = m; UI.kitPick = BP.kitOf(own, UI.save.kit, wid); UI.mkPick = mo ? (UI.save.mkOn && UI.save.mkOn[wid]) || 0 : 0; setMode('kit'); return;
     }
+    mk = mo ? (mk | 0) & 31 : 0;
+    if (mo && kit) { UI.save.mkOn = UI.save.mkOn || {}; if (mk) UI.save.mkOn[wid] = mk; else delete UI.save.mkOn[wid]; }
     abandon();
     var k = BP.kitOf(own, kit || UI.save.kit, BP.worldOf(m).id);
     if (kit) UI.save.kit = k.slice();
     var grid = UI.s ? UI.s.cols : 0;
-    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k }); UI.sel = null; UI.cursor = null; UI.acc = 0;
+    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k, mk: mk }); UI.sel = null; UI.cursor = null; UI.acc = 0;
     if (UI.s.cols !== grid) fit();   // a 9 x 13 Garden map after a 7 x 11 Desk map, or back
     saveRun();
     setMode('play');
@@ -70,9 +73,9 @@
   function closeRestart(back) { $('restart').hidden = true; if (back) $('restartp').focus({ preventScroll: true }); }
   function restart() {
     if (!UI.s) return;
-    var m = UI.s.map, k = UI.s.kit.slice();
+    var m = UI.s.map, k = UI.s.kit.slice(), mk = UI.s.mk || 0;
     UI.s.paid = 1; UI.save.run = null; write();
-    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k }); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0;
+    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k, mk: mk }); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0;
     saveRun();
     setMode('play');
     toast(BP.MAPS[m].name + ': back to wave 1.'); tell(BP.MAPS[m].name + ' restarted at wave 1.');
@@ -101,7 +104,7 @@
       setMode('over', { crumbs: cl });
     } else {
       saveRun();
-      toast('Wave ' + w + ' held: +' + BP.waveGold(UI.s, w) + ' gold');
+      toast('Wave ' + w + ' held: +' + Math.floor(BP.waveGold(UI.s, w) * (1 - (UI.s.mkGold || 0))) + ' gold');
       if (window.FX) FX.confetti(24);   // a short shower; js/fx.js has its own off switch and reduced motion
       tell('Wave ' + w + ' held. ' + UI.s.lives + ' lives, ' + UI.s.gold + ' gold.');
       refresh();
@@ -209,7 +212,7 @@
   speedBtn.addEventListener('click', toggleSpeed);
   pauseBtn.addEventListener('click', function () { if (UI.mode === 'play') pause(); else resume(); });
   goBtn.addEventListener('click', function () {
-    if (UI.mode === 'kit') { if (UI.kitPick.length) begin(UI.kitFor, UI.kitPick.slice()); return; }
+    if (UI.mode === 'kit') { if (UI.kitPick.length) begin(UI.kitFor, UI.kitPick.slice(), UI.mkPick || 0); return; }
     if (UI.mode === 'paused' || (UI.mode === 'pick' && hasRun())) { UI.last = 0; setMode('play'); }
     else if (UI.mode === 'over') begin(UI.s.won && nextStage(UI.s.map) ? nextStage(UI.s.map) : UI.s.map);
   });

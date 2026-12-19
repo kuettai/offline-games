@@ -53,17 +53,19 @@
         '<div class="wb">' + head + '</div>' + (soon ? '<p class="soonl">Coming soon</p>' : '') +
         '<div class="lockl wst off"><b>' + L.text + '</b><span class="nn">' + L.n + '/' + BP.STARS_TO_OPEN + '</span><span class="pbar"><i data-to="' + (L.n / BP.STARS_TO_OPEN) + '"></i></span></div>' + tags(w) + '</div></section>';
     }
-    var hv = have(w), max = w.stages.length * 3, nx = nextOf(w);
+    var hv = have(w), max = w.stages.length * 3, nx = nextOf(w), mo = BP.marksOpen(UI.save, w.id), bm = function (m) { return (UI.save.mk && UI.save.mk[m]) || 0; };   // v1.129.0 marks
+    var mks = w.stages.reduce(function (a, m) { return a + bm(m); }, 0);
     var btns = w.stages.map(function (m, i) {
       var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m), sc = ok && n < 3 ? BP.starCr(m, 3 - n) : 0;
       return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
-        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + '">' +
-        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + '</button>';
+        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm(m) + (bm(m) === 1 ? ' mark' : ' marks') : '') + '">' +
+        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + (mo && ok ? UI.markBadge(bm(m)) : '') + '</button>';
     }).join('');
     return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
       '<canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><div class="wb">' + head +
       '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span>' +
-      (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') + '</div></div>' +
+      (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') +
+      (mo ? '<span class="wmk" aria-label="' + mks + ' of 25 marks">\u25c6 ' + mks + '/25</span>' : '<span class="wmk off">marks: win stage 5</span>') + '</div></div>' +
       '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + tags(w) + '</div></section>';
   }
   function contCard() {

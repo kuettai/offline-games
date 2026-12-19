@@ -1,4 +1,4 @@
-// Bug Path Library (v1.102.0; design offline-apps-design/bug-path-2/forks section 4): Towers / Bugs tabs
+// Bug Path Library (v1.102.0; design offline-apps-design/bug-path-2/forks section 4): Towers / Bugs / Combos / Places (v1.129.0) tabs
 // grouped by world, a card a tower or bug with a looping 2 s mini animation drawn by the game's own
 // drawing (window.BugPathArt from ui/main.js), numbers read from TOWERS, FORKS and BUGS so a tune
 // never leaves old text. A world not open yet shows '?' tiles (BugPath.worldOpen, no new save field).
@@ -159,8 +159,8 @@
   function tabs() {
     var tk = towerKeys(), bk = bugKeys();
     var nt = tk.filter(function (k) { return open(towerWorld(k)); }).length, nb = bk.filter(function (k) { return open(BUG_WORLD[k]); }).length;
-    var ck = comboKeys(), nc = ck.filter(comboOpen).length;
-    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length], ['combos', 'Combos', nc, ck.length]].map(function (x) {
+    var ck = comboKeys(), nc = ck.filter(comboOpen).length, np = PLACES.filter(function (p) { return placeOpen(p.id); }).length;
+    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length], ['combos', 'Combos', nc, ck.length], ['places', 'Places', np, PLACES.length]].map(function (x) {
       return '<button class="btn ltab" type="button" data-tab="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '" aria-label="' + x[1] + ', ' + x[2] + ' of ' + x[3] + ' seen">' + x[1] + ' ' + x[2] + '/' + x[3] + '</button>';
     }).join('');
     tabsEl.querySelectorAll('.ltab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; direct = false; list(); }; });
@@ -200,6 +200,77 @@
     body.innerHTML = '<p class="forkh">A status on a bug makes some hits stronger. One rule each.</p><div class="tl">' +
       (BP.COMBOS || []).filter(function (c) { return comboOpen(c.id); }).map(comboTile).concat((BP.COMBOS || []).filter(function (c) { return !comboOpen(c.id); }).map(comboLock)).join('') + '</div>';
     wire();
+  }
+  // ---- v1.129.0 Places (env-effects, routes v2): a card a special square or road part, numbers read from the engine.
+  // `on(m)` = a stage has it; the place's world = the first such stage's. A world not open: a '?' tile.
+  function E() { return BP.ENVX; }
+  var PLACES = [
+    { id: 'ink', name: 'Spilled ink', chip: 'ink', col: '#24305e', road: 1, on: function (m) { return m.ink; }, tw: ['ink'],
+      text: function () { return 'Road squares. A ground bug on one is Inked ' + BP.STATUS.ink + ' s. An Ink Pot blot on a bug standing in the ink splashes ' + E().inkSplash + ' wider.'; } },
+    { id: 'water', name: 'Water', chip: 'wet', col: '#2f78c4', road: 1, on: function (m) { return (m.water && m.water.length) || m.gutter != null; }, tw: ['sprinkler', 'barrel', 'rod'],
+      text: function () { var W = BP.WATER_BONUS; return 'Garden puddles and the Roof gutter. A puddle slows ground bugs ' + Math.round(BP.WATER_SLOW * 100) + '% and makes them Wet ' + BP.STATUS.pudWet + ' s. On a water square only a Sprinkler, Rain Barrel or Storm Rod stands (or any tower on a Bottle Cap). There a Sprinkler pushes ' + W.push + ' more, a Barrel splashes ' + W.splash + ' wider and a Rod jumps ' + W.jumps + ' more.'; } },
+    { id: 'grass', name: 'Tall grass', chip: 'gr', col: '#3f8f3a', road: 1, on: function (m) { return m.grass; }, tw: ['lamp'],
+      text: function () { return 'Road squares. A ground bug in the grass is hidden (not bosses): only a Lamp\u2019s light or a tower that sees hidden bugs can hit it.'; } },
+    { id: 'tunnel', name: 'Tunnel', chip: 'tun', col: '#5b4a3a', road: 1, on: function (m) { return m.tunnels; }, tw: [],
+      text: function () { return 'Ground bugs go under for 3 squares: nothing can hit them there, and puddles and oil above do nothing. Flyers fly over. A burn keeps burning inside. A push stops at the exit.'; } },
+    { id: 'ring', name: 'Stove ring', chip: 'hot', col: '#c0392b', road: 1, on: function (m) { return m.ring; }, tw: ['pepper', 'torch'],
+      text: function () { return 'Road squares. A ground bug that crosses one burns ' + E().ringDps + ' a second for ' + E().ringT + ' s (Wet bugs do not catch). A Pepper cloud there hurts +' + E().ringPep + ' a second; fire hits there x' + E().ringFire + '.'; } },
+    { id: 'top', name: 'Stove top', chip: 'top', col: '#8a3b1f', on: function (m) { return m.top; }, tw: ['pepper', 'torch'],
+      text: function () { return 'Build squares by a stove ring. A Pepper Shaker or Torch here fires ' + Math.round((1 / E().topX - 1) * 100) + '% more often. No base on it.'; } },
+    { id: 'shelf', name: 'High shelf', chip: 'up', col: '#7a5a2a', on: function (m) { return m.shelf; }, tw: [],
+      text: function () { return 'Build squares. Any whole-square tower here has +' + E().shelfR + ' range. It costs ' + E().shelfCost + ' more gold. No base on it.'; } },
+    { id: 'swap', name: 'Door switch', chip: 'A|B', col: '#56606b', road: 1, on: function (m) { return m.swap; }, tw: [],
+      text: function () { return 'Two gates. All the bugs of a wave take one gate: A, then B, then A. The shut gate has a red bar; the next-wave list names the open one.'; } },
+    { id: 'win', name: 'Window light', chip: 'sun', col: '#d39b18', on: function (m) { return m.win; }, tw: ['lamp', 'mirror'],
+      text: function () { return 'Build squares by the Attic walls. A Lamp or Mirror here has +' + Math.round((BP.WIN_X - 1) * 100) + '% range. No base on it.'; } },
+    { id: 'bridge', name: 'Bridge', chip: 'br', col: '#8b6b45', road: 1, on: function (m) { return m.bridges; }, tw: [],
+      text: function () { return 'The road passes under itself. The first time through, a bug is out of sight under the planks for 1 square: nothing hits it there.'; } },
+    { id: 'vent', name: 'Wind vent', chip: 'air', col: '#5f7f99', on: function (m) { return m.vent; }, tw: ['fan'],
+      text: function () { return 'Build squares on the Roof. A Fan here pushes ' + E().ventPush + ' more; a Bellows reaches ' + E().ventBel + ' further. No base on it.'; } },
+    { id: 'wind', name: 'Turning wind', chip: 'gust', col: '#3d6f8f', road: 1, on: function (m) { return m.wind; }, tw: ['fan'],
+      text: function () { return 'The Roof. Every ' + E().windEvery + ' s the wind turns: every flyer is blown ' + E().windPush + ' back, the next time ' + E().windPush + ' on (bosses half). Not part of the 3-push cap.'; } }
+  ];
+  function placeStages(p) { return BP.MAP_IDS.filter(function (m) { var v = p.on(BP.MAPS[m]); return Array.isArray(v) ? v.length > 0 : !!v; }); }
+  function placeWorld(p) { var st = placeStages(p); return st.length ? BP.worldOf(st[0]).id : 1; }
+  function placeOf(id) { return PLACES.filter(function (p) { return p.id === id; })[0]; }
+  function placeOpen(id) { return open(placeWorld(placeOf(id))); }
+  function pchip(p) { return '<span class="pmark" style="background:' + p.col + '" aria-hidden="true">' + esc(p.chip) + '</span>'; }
+  function placeTile(p) {
+    var W = BP.WORLDS[placeWorld(p) - 1];
+    return '<button class="btn ti cti" type="button" data-kind="place" data-k="' + p.id + '" aria-label="' + esc(p.name + ', ' + W.name) + '">' + pchip(p) + '<span><b>' + esc(p.name) + '</b><small>' + esc(W.name) + '</small></span></button>';
+  }
+  function placeLock(p) {
+    var W = BP.WORLDS[placeWorld(p) - 1], note = window.BugPathUI && BugPathUI.openNote ? BugPathUI.openNote(W) : W.name;
+    return '<div class="ti lock" role="img" aria-label="Locked: ' + esc(p.name) + ', ' + esc(W.name) + ', ' + esc(note) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>? ' + esc(p.name) + '</b><small>' + esc(W.name + ' \u00b7 ' + note) + '</small></span></div>';
+  }
+  function placeList() {
+    body.innerHTML = '<p class="forkh">Some squares and roads have their own rule. The build ring says it too.</p><div class="tl">' +
+      PLACES.filter(function (p) { return placeOpen(p.id); }).map(placeTile).concat(PLACES.filter(function (p) { return !placeOpen(p.id); }).map(placeLock)).join('') + '</div>';
+    wire();
+  }
+  // a place's card: the rule (numbers from the engine), its open stages (number in the world + name), its towers
+  function placeCard(k) {
+    var pl = placeOf(k), pst = placeStages(pl).filter(function (m) { return open(BP.worldOf(m).id); });
+    var tws = pl.tw.filter(function (t) { return open(towerWorld(t)); });
+    return '<h3 class="lh">' + esc(pl.name) + ' <small>\u00b7 ' + esc(BP.WORLDS[placeWorld(pl) - 1].name) + ' \u00b7 ' + (pl.road ? 'road' : 'build square') + '</small></h3>' + animBox() +
+      '<div class="gb"><div class="g wide"><b>The rule</b>' + esc(pl.text()) + '</div></div>' +
+      '<p class="forkh">Stages</p><div class="vsrow">' + pst.map(function (m) { return '<span class="vsc"><b>' + (BP.worldOf(m).stages.indexOf(m) + 1) + '</b> ' + esc(BP.MAPS[m].name) + '</span>'; }).join('') + '</div>' +
+      (tws.length ? '<p class="forkh">Towers</p><div class="tl">' + tws.map(function (t) {
+        return '<button class="btn ti" type="button" data-kind="tower" data-k="' + t + '" aria-label="' + esc(BP.TOWERS[t].name) + '"><canvas width="60" height="60" data-icon="tower:' + t + '"></canvas><span><b>' + esc(BP.TOWERS[t].name) + '</b><small>' + esc(role(t)) + '</small></span></button>';
+      }).join('') + '</div>' : '');
+  }
+  // a place's 2 s loop: an Ant (a Moth for the wind) walks the road; the place's colour on a road square or a build square
+  function placeAnim(id) {
+    var p = placeOf(id), tw = p.tw.filter(function (t) { return open(towerWorld(t)); })[0];
+    return { still: 0.9, sq: p.road ? [[4, ROAD, p.col]] : [[2, 0.9, p.col]], f: function (A, t) {
+      if (tw) A.tower(tw, 2, 0.9);
+      var x = 1 + t * 3.2, o = {};
+      if (id === 'ink' && x > 3.5) o.inkT = 2;
+      if (id === 'water' && x > 3.5) o.wetT = 2;
+      if (id === 'ring' && x > 3.5) o.burnT = 2;
+      if ((id === 'tunnel' || id === 'bridge') && x > 3.5 && x < 4.5) return;   // under: out of sight
+      A.bug(id === 'wind' || id === 'vent' ? 'moth' : 'ant', x, o);
+    } };
   }
   // The hit table row of a tower as chips: only what is not a plain hit (and any note).
   function vsChips(k) {
@@ -242,6 +313,7 @@
   function list() {
     stop(); view = { list: tab }; tabs();
     if (tab === 'combos') { comboList(); return; }
+    if (tab === 'places') { placeList(); return; }
     var keys = tab === 'towers' ? towerKeys() : bugKeys(), wOf = tab === 'towers' ? towerWorld : function (k) { return BUG_WORLD[k]; };
     body.innerHTML = BP.WORLDS.map(function (W) {
       var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
@@ -255,18 +327,20 @@
   function wire() {
     body.querySelectorAll('canvas[data-icon]').forEach(function (c) { var p = c.dataset.icon.split(':'); iconCanvas(c, p[0], p[1]); });
     body.querySelectorAll('button.ti').forEach(function (b) {
-      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : b.dataset.kind === 'tiers' ? 'tiers' : 'bug', k); };
+      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : b.dataset.kind === 'place' ? 'place' : b.dataset.kind === 'tiers' ? 'tiers' : 'bug', k); };
     });
     body.querySelectorAll('button.combo').forEach(function (b) { b.onclick = function () { card('combo', b.dataset.k); }; });
   }
   function statBoxes(a) { return '<div class="lstats">' + a.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'; }
   function card(kind, k) {
-    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : 'bugs'; tabs();   // (kind 'tiers' sits in Bugs)
+    stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : kind === 'place' ? 'places' : 'bugs'; tabs();   // (kind 'tiers' sits in Bugs)
     var h;
     if (kind === 'tiers') {
       h = '<h3 class="lh">Elite and Leader <small>· The Roof · stages 3-5</small></h3>' + animBox() +
         statBoxes([['Elite health', 'x' + BP.TIER_HP[2]], ['Elite gold', 'x' + BP.TIER_GOLD[2]], ['Leader health', 'x' + BP.TIER_HP[3]], ['Leader gold', 'x' + BP.TIER_GOLD[3]]]) +
         '<div class="gb"><div class="g wide"><b>What they do</b>Any bug but a boss can come as an Elite (a gold ring and a star) or a Leader (a thick red ring and a crown). Bugs within ' + BP.AURA_R + ' squares of a Leader walk ' + Math.round(BP.AURA * 100) + '% faster until it dies (no stacking, not bosses). They pay +' + BP.TIER_CR[2] + ' / +' + BP.TIER_CR[3] + ' Crumbs a kill. Set a tower to Leader to shoot them first.</div></div>';
+    } else if (kind === 'place') {
+      h = placeCard(k);
     } else if (kind === 'combo') {
       var cb = comboOf(k);
       h = '<h3 class="lh">' + esc(cb.name) + ' <small>· ' + esc(markOf(cb)) + '</small></h3>' + animBox() +
@@ -299,7 +373,7 @@
           return '<button class="btn ti" type="button" data-kind="tower" data-k="' + x + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="tower:' + p[0] + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
         }).join('') + '</div>' + comboLine(bugCombos(B));
     }
-    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : kind === 'tiers' ? 'Elite and Leader' : BP.BUGS[k].name) + '">' + h + '</article>';
+    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : kind === 'place' ? placeOf(k).name : kind === 'tiers' ? 'Elite and Leader' : BP.BUGS[k].name) + '">' + h + '</article>';
     wire();
     start(kind, k);
     var hh = body.querySelector('.lh'); if (hh) { hh.tabIndex = -1; hh.focus({ preventScroll: true }); }
@@ -468,7 +542,7 @@
     g = cv.getContext('2d'); dpr = Math.min(2, window.devicePixelRatio || 1);
     size();
     Z = kind === 'bug' && BP.BUGS[k].boss ? 50 : kind === 'tiers' ? 46 : 64;   // the game's tile size here: bugs read at about 2x the board
-    anim = kind === 'tower' ? towerAnim(k) : kind === 'combo' ? comboAnim(k) : kind === 'tiers' ? { still: 1, f: function (A, t) { A.bug('ant', 2.4 + t * 0.6, { tier: 2, id: 4 }); A.bug('roach', 4.8 + t * 0.6, { tier: 3, id: 5 }); A.bug('ant', 6.1 + t * 0.66, { id: 6 }); } } : bugAnim(k, UW);
+    anim = kind === 'tower' ? towerAnim(k) : kind === 'combo' ? comboAnim(k) : kind === 'place' ? placeAnim(k) : kind === 'tiers' ? { still: 1, f: function (A, t) { A.bug('ant', 2.4 + t * 0.6, { tier: 2, id: 4 }); A.bug('roach', 4.8 + t * 0.6, { tier: 3, id: 5 }); A.bug('ant', 6.1 + t * 0.66, { id: 6 }); } } : bugAnim(k, UW);
     t0 = 0; frames = 0;
     if (ART.reduced()) { paint(anim.still); return; }
     raf = requestAnimationFrame(tick);
@@ -488,6 +562,7 @@
     g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, cw, H);
     g.fillStyle = '#e2d6bd'; g.fillRect(0, (R - 0.5) * V, cw, V);
     g.fillStyle = C.line; g.fillRect(0, (R - 0.5) * V, cw, 1); g.fillRect(0, (R + 0.5) * V - 1, cw, 1);
+    if (anim.sq) anim.sq.forEach(function (q) { g.fillStyle = q[2]; g.globalAlpha = 0.45; g.fillRect(q[0] * U - U / 2, (q[1] - 0.5) * V, U, V); g.globalAlpha = 1; });   // v1.129.0 a place's square
     if (anim.lamp) { g.fillStyle = 'rgba(255,214,102,.22)'; g.beginPath(); g.arc(anim.lamp[0] * U, anim.lamp[1] * V, BP.TOWERS.lamp.range * Z, 0, 7); g.fill(); }
     var A = {
       tower: function (k, x, y, lvl) { list.push(function () { ART.icon(g, k, x * U, y * V, 40, lvl || 0); }); },
@@ -532,8 +607,8 @@
     if (!el) build();
     back0 = document.activeElement;
     el.hidden = false; setInert(true); document.documentElement.classList.add('lib-open');
-    direct = !!(o.tower || o.bug || o.combo);
-    if (o.tower) card('tower', o.tower); else if (o.bug) card('bug', o.bug); else if (o.combo) card('combo', o.combo); else { tab = o.tab || tab; list(); el.querySelector('#lib-back').focus({ preventScroll: true }); }
+    direct = !!(o.tower || o.bug || o.combo || o.place);
+    if (o.tower) card('tower', o.tower); else if (o.bug) card('bug', o.bug); else if (o.combo) card('combo', o.combo); else if (o.place) card('place', o.place); else { tab = o.tab || tab; list(); el.querySelector('#lib-back').focus({ preventScroll: true }); }
   }
   function goBack() { if (view && view.card && !direct) list(); else close(); }
   function close() {
@@ -547,7 +622,7 @@
   window.BugPathLib = {
     open: openLib, close: close, back: goBack,
     get isOpen() { return !!(el && !el.hidden); }, get view() { return view; }, get animating() { return !!raf; }, get frames() { return frames; },
-    bugWorld: BUG_WORLD, changes: changes, beat: beat, icon: iconCanvas,   // icon: the next-wave list's bug drawings (v1.116.0)
+    bugWorld: BUG_WORLD, places: PLACES, placeStages: placeStages, placeWorld: placeWorld, changes: changes, beat: beat, icon: iconCanvas,   // icon: the next-wave list's bug drawings (v1.116.0)
     paintAt: function (t) { if (!anim) return false; var a = anim; stop(); anim = a; paint(t); return true; }   // tests and shots: one frame at t
   };
 })();

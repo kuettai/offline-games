@@ -183,6 +183,20 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Swarm marks and the Library's Places tab (v1.129.0)
+
+Design: `offline-apps-design/bug-path-2/swarm/README.md` sections 1-3, 5, 7 with the user's picks: marks open in a world when its stage 5 is won (A); sizes per world; +20% Crumbs a mark. Numbers in data/worlds.js (`MARKS`, `MARK_K`, `MARK_CR`). Shots, sims, PR text: `offline-apps-design/bug-path-2/build-step6/`.
+
+- **Marks** (bits in `s.mk`; `newGame(m, { mk })`): 1 **Thick Hide** bugs +8% health, bosses too (`queueOf` scale); 2 **Swarm** +10% of each non-boss group, rounded with the rest carried, the extras (`q.nog`) and their split kids pay no gold; 4 **Elite Call** a second `tierUp` pass from wave 6 (the Roof: on top of its own), at least 1 a wave, `q.plain`: plain gold, no tier Crumbs; 8 **Quick Feet** bugs walk 5% faster (`s.mkSp`, charges too); 16 **Lean Purse** 5% less gold from bugs and waves (`earn`, part gold kept in `s.gAcc`; not the Honey Pot). Sizes are the Garden's x `MARK_K[world]` (`markSize`): Desk 4, Garden 1, Kitchen 2, Attic 0.7, Garage 0.6, Roof 0.4 (tuned so all 5 marks on a world's stage 5, full tree, land in the design's 10-40%). Elite Call: `max(1, round(K))` Elites + `round(K)` Leaders per 20.
+- **Burns do not grow with marks:** the stove ring and the Candle burn a flat amount a second; Thick Hide only adds health.
+- **Crumbs:** `crumbsOf x (1 + 0.2 x marks)`, rounded once; stars are paid outside it, as before.
+- **Unlock** (`marksOpen(save, world)`): the world's stage 5 won. Then every stage there opens the loadout (World 1 too), with a mark row each (icon, name, the world's numbers, +20%, a toggle; the whole 56 px row is the button, `aria-pressed`), a sum line (`role=status`) and "Start · n marks". The loadout keeps the last marks a world (`save.mkOn`).
+- **Score:** `save.mk[map]` = the most marks on in a win (`noteBest`). Home: a diamond badge under each stage's stars (0 dashed, 5 dark red with a gold ring) and `◆ n/25` a world; "marks: win stage 5" before. HUD: `◆n` by the wave count. The win text names the marks and the Crumbs factor.
+- **Save:** `mk`, `mkOn` (cleaned in `readSave`: won maps only, 1-5; known worlds, 1-31); run `mk`, `ga`.
+- **Library Places tab** (`PLACES` in ui/library.js, numbers read from `ENVX`, `STATUS`, `WATER_BONUS`, `WIN_X`): Spilled ink, Water, Tall grass, Tunnel, Stove ring, Stove top, High shelf, Door switch, Window light, Bridge, Wind vent, Turning wind. A card each: the rule, its stages, its towers and a 2 s loop; a world not open shows '?' tiles. 4 tabs in one row.
+- **Bot:** `MK=bits` in tools/bugpath-sim.js. Default 0: no change.
+- **Heat Pad side run (v1.128.0, Car Bay full 0%):** the engine is right (rate / 1.15). The `TBB` plan buys the base before the first tower, so its 40 gold delays the opening: 40 runs: fast 0 at 40 gold also gives 0%, fast 0.15 at 0 gold gives 90%. A bot-plan effect, not a game bug.
+
 ## Towers and bases: Sugar Cube, Candle, Honey Pot, Flytrap, Cork, Heat Pad, Coin Dish (v1.128.0)
 
 Design: `offline-apps-design/bug-path-2/towers-bases/README.md` section 2 with the user's picks. Numbers in data/towers.js (`TOWERS`, `FORKS`, `BASES`); worlds in data/worlds.js (`TOWER_WORLD`). Shots, sims, PR text: `offline-apps-design/bug-path-2/build-step5/`.

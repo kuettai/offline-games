@@ -6,7 +6,8 @@
   var TOWERS = DATA.TOWERS, AIMED = DATA.AIMED, FORK_TODAY = DATA.FORK_TODAY, MAPS = DATA.MAPS, KIT = DATA.KIT, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, treeKey = DATA.treeKey, newGame = DATA.newGame, sideOk = DATA.sideOk, canBuild = DATA.canBuild, upAt = DATA.upAt, crumbsOf = DATA.crumbsOf, worldOf = DATA.worldOf, worldOpen = DATA.worldOpen;
 
   // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' }, starBack?: 1,
-  //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka } }.
+  //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka, mk?, ga? },
+//   mk?: { map: best marks in a win }, mkOn?: { world: last marks used, bits } (v1.129.0) }.
   // og.bugpath.v1 (v1.90.0-v1.96.0: { v: 1, best, run }) is read by the same readSave: its best and run are kept,
   // crumbs 0, no tree. Stars come from best (starsOf), so old wins are stars at once.
   // A run is saved between waves only: reopening mid-wave starts that wave again. It keeps the tree it began
@@ -15,6 +16,7 @@
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
+             mk: s.mk || 0, ga: s.gAcc || 0,   // v1.129.0 the run's marks (bits) and Lean Purse's part gold
              ex: s.towers.map(function (t, i) { return t.k === 'sugar' ? [i, Math.round(t.hp * 100) / 100, 0] : t.k === 'honey' ? [i, 0, t.paid || 0] : null; }).filter(Boolean),   // v1.128.0 cube health, pot paid
              bases: Object.keys(s.bases || {}).map(function (q) { var b = s.bases[q]; return [b.k, b.c, b.r, b.spent]; }),   // v1.124.0
              towers: s.towers.map(function (t) {
@@ -40,12 +42,13 @@
   function restore(run) {
     if (!run || !MAPS[run.map]) return null;
     var kit = Array.isArray(run.kit) ? run.kit.filter(function (k) { return !!TOWERS[k]; }).slice(0, KIT) : null;
-    var s = newGame(run.map, { tree: cleanTree(run.tree), kit: kit && kit.length ? kit : null }), w = int(run.wave, 0, s.waves - 1), lives = int(run.lives, 1, 999), gold = int(run.gold, 0, 1e7);
+    var s = newGame(run.map, { tree: cleanTree(run.tree), kit: kit && kit.length ? kit : null, mk: int(run.mk, 0, 31) || 0 }), w = int(run.wave, 0, s.waves - 1), lives = int(run.lives, 1, 999), gold = int(run.gold, 0, 1e7);
     if (w == null || lives == null || gold == null || !Array.isArray(run.towers)) return null;
     s.wave = w; s.lives = lives; s.gold = gold; s.leaked = int(run.leaked, 0, 1e6) || 0; s.kills = int(run.kills, 0, 1e7) || 0;
     if (run.pf != null) s.pinFree = s.pinFree && run.pf ? 1 : 0;
     if (run.uf != null) s.upFree = s.upFree && run.uf ? 1 : 0;
     s.killAcc = +run.ka >= 0 && +run.ka < 1 ? +run.ka : 0;
+    if (s.mkGold) s.gAcc = +run.ga >= 0 && +run.ga < 1 ? +run.ga : 0;
     // v1.124.0 bases first (a tower on a Bottle Cap needs its cap to be there); a bad one is dropped
     (Array.isArray(run.bases) ? run.bases : []).forEach(function (a) {
       if (!Array.isArray(a) || !DATA.BASES[a[0]]) return;
@@ -99,6 +102,9 @@
       out.crumbs = int(o.crumbs, 0, 1e7) || 0; out.tree = cleanTree(o.tree);
       if (o.starBack) out.starBack = 1;   // v1.123.0: the old-save star back pay is done (BugPath.starBackPay)
       if (Array.isArray(o.kit)) out.kit = o.kit.filter(function (k) { return typeof k === 'string'; }).slice(0, KIT);   // towers of later worlds stay
+      // v1.129.0 Swarm marks: mk = the most marks on in a win, a map; mkOn = the marks last used, a world (bits)
+      if (o.mk && typeof o.mk === 'object') MAP_IDS.forEach(function (m) { var v = int(o.mk[m], 0, 5); if (v && out.best[m] && out.best[m].won) { out.mk = out.mk || {}; out.mk[m] = v; } });
+      if (o.mkOn && typeof o.mkOn === 'object') root.BugPath.WORLDS.forEach(function (w) { var v = int(o.mkOn[w.id], 0, 31); if (v) { out.mkOn = out.mkOn || {}; out.mkOn[w.id] = v; } });
     }
     if (o.run && restore(o.run) && unlocked(out, o.run.map)) out.run = snap(restore(o.run));
     return out;
@@ -124,6 +130,8 @@
     var b = save.best[s.map], now = { won: !!s.won, wave: held, lives: s.won ? s.lives : 0 };
     var better = !b || (now.won && !b.won) || (now.won && b.won && now.lives > b.lives) || (!now.won && !b.won && now.wave > b.wave);
     if (better) save.best[s.map] = now;
+    var n = root.BugPath.markCount(s.mk);   // v1.129.0 a win sets the stage's best marks
+    if (s.won && n > ((save.mk && save.mk[s.map]) || 0)) { save.mk = save.mk || {}; save.mk[s.map] = n; }
     return better;
   }
 
