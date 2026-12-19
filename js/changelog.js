@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.131.1): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.132.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.132.0', date: '2026-12-19', items: [
+      'Pip Climb weapon balance: the Sword, Dual Swords, bows and Guardian weapons are a little weaker. The Mage is stronger: 20 health, bigger spells.',
+      'Pip Climb: Corrode now drops 1 at the end of each turn. Only your first Spiked Shield die each turn gives Thorns.',
+      'Pip Climb: Thorn Oath makes Thorns hit 3 times as hard (was 4).',
+      'Pip Climb: the Tower Shield blocks the die -4 and gives Thorns on a 6. The Crossbow deals the die -1.'
+    ] },
     { version: 'v1.131.1', date: '2026-12-19', items: [
       'Bug Path: the Tower tree and the tower pick screen now show each tower\u2019s picture.',
       'Bug Path: Big Garage is fairer: on its two roads a boss\u2019s crew keeps to its own gates. Old Rug is a little tougher.'
