@@ -68,6 +68,7 @@
       var nt = { k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 };
       if (q != null) nt.q = q;
       if (q == null && s.win && s.win[c + ',' + r]) nt.win = 1;   // v1.126.0 a window light square
+      if (q == null && s.bsq && s.bsq[c + ',' + r]) nt.sq = s.bsq[c + ',' + r];   // v1.127.0 a top, shelf or vent
       if (fork) nt.fork = fork;
       if ((a[8] === 's' || a[8] === 'l') && AIMED[a[0]]) nt.aim = a[8];   // a 9th slot: the target mode (v1.106.0); none: First
       s.towers.push(nt);

@@ -569,7 +569,7 @@
     }
     var ha = B.hop ? hopArc(b) : null;
     if (ha) { x = ha[0]; y = ha[1]; }
-    var slowed = b.slowT > 0, acid = b.acidT > 0, flames = acid && budget.burn > 0, pose = null;
+    var slowed = b.slowT > 0, acid = b.acidT > 0 || b.burnT > 0, flames = acid && budget.burn > 0, pose = null;   // v1.127.0 a stove ring burn shows the same flames
     if (flames) budget.burn--;
     if (BP.flies(b)) {                            // flyers: a shadow on the ground, the bug bobs above it (a Wet Crane Fly walks)
       var lift = rm ? 0.5 : 0.5 + 0.5 * Math.sin(UI.T * 3 + b.id);
@@ -792,6 +792,33 @@
       }
     });
     if (front) return;
+    // v1.127.0 spilled ink (a navy blot, 3 drops, a gloss), the stove ring (a dark coil, a red-hot rim that flickers, 4 ticks)
+    Object.keys(UI.s.ink || {}).forEach(function (q) {
+      var p = q.split(','), cx = P(+p[0] + 0.5), cy = P(+p[1] + 0.5);
+      UI.ctx.fillStyle = 'rgba(27,42,107,.82)'; UI.ctx.beginPath(); UI.ctx.ellipse(cx, cy, z * 0.34, z * 0.26, 0.4, 0, TAU); UI.ctx.fill();
+      [[0.38, -0.2], [-0.36, 0.22], [0.1, 0.38]].forEach(function (d) { UI.ctx.beginPath(); UI.ctx.arc(cx + d[0] * z, cy + d[1] * z, z * 0.06, 0, TAU); UI.ctx.fill(); });
+      UI.ctx.strokeStyle = 'rgba(255,255,255,.55)'; UI.ctx.lineWidth = 1.5; UI.ctx.beginPath(); UI.ctx.arc(cx - z * 0.08, cy - z * 0.06, z * 0.14, 3.6, 4.6); UI.ctx.stroke();
+    });
+    Object.keys(UI.s.ring || {}).forEach(function (q) {
+      var p = q.split(','), cx = P(+p[0] + 0.5), cy = P(+p[1] + 0.5), fl = rm ? 0.8 : 0.65 + 0.35 * Math.sin(UI.T * 9 + +p[0] * 3);
+      UI.ctx.strokeStyle = '#2b2b2b'; UI.ctx.lineWidth = Math.max(3, z * 0.12); UI.ctx.beginPath(); UI.ctx.arc(cx, cy, z * 0.32, 0, TAU); UI.ctx.stroke();
+      UI.ctx.strokeStyle = 'rgba(214,52,24,' + fl + ')'; UI.ctx.lineWidth = Math.max(1.5, z * 0.05); UI.ctx.beginPath(); UI.ctx.arc(cx, cy, z * 0.38, 0, TAU); UI.ctx.stroke();
+      UI.ctx.strokeStyle = '#2b2b2b'; UI.ctx.lineWidth = 2; for (var i = 0; i < 4; i++) { var a = i * TAU / 4 + 0.78; UI.ctx.beginPath(); UI.ctx.moveTo(cx + Math.cos(a) * z * 0.4, cy + Math.sin(a) * z * 0.4); UI.ctx.lineTo(cx + Math.cos(a) * z * 0.47, cy + Math.sin(a) * z * 0.47); UI.ctx.stroke(); }
+    });
+    // build squares: a steel stove top with 3 red heat waves, a wood shelf on 2 brackets, a grey vent grille
+    Object.keys(UI.s.bsq || {}).forEach(function (q) {
+      var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]), kd = UI.s.bsq[q];
+      if (kd === 'top') {
+        UI.ctx.fillStyle = '#9aa1a6'; UI.ctx.fillRect(x0 + z * 0.06, y0 + z * 0.06, z * 0.88, z * 0.88); UI.ctx.strokeStyle = '#55595c'; UI.ctx.lineWidth = 1.5; UI.ctx.strokeRect(x0 + z * 0.06, y0 + z * 0.06, z * 0.88, z * 0.88);
+        UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = 2; for (var w = 0; w < 3; w++) { var wx = x0 + z * (0.28 + 0.22 * w); UI.ctx.beginPath(); UI.ctx.moveTo(wx, y0 + z * 0.8); UI.ctx.bezierCurveTo(wx - z * 0.08, y0 + z * 0.6, wx + z * 0.08, y0 + z * 0.45, wx, y0 + z * 0.22); UI.ctx.stroke(); }
+      } else if (kd === 'shelf') {
+        UI.ctx.fillStyle = '#b07a44'; UI.ctx.fillRect(x0 + z * 0.04, y0 + z * 0.62, z * 0.92, z * 0.16); UI.ctx.strokeStyle = '#5a3a1a'; UI.ctx.lineWidth = 1.5; UI.ctx.strokeRect(x0 + z * 0.04, y0 + z * 0.62, z * 0.92, z * 0.16);
+        [0.2, 0.8].forEach(function (bx) { UI.ctx.beginPath(); UI.ctx.moveTo(x0 + z * bx, y0 + z * 0.78); UI.ctx.lineTo(x0 + z * bx, y0 + z * 0.94); UI.ctx.lineTo(x0 + z * (bx + (bx < 0.5 ? 0.12 : -0.12)), y0 + z * 0.78); UI.ctx.stroke(); });
+      } else if (kd === 'vent') {
+        UI.ctx.fillStyle = '#c9ccce'; UI.ctx.fillRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76); UI.ctx.strokeStyle = '#5d6266'; UI.ctx.lineWidth = 1.5; UI.ctx.strokeRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
+        for (var sl = 0; sl < 4; sl++) { UI.ctx.beginPath(); UI.ctx.moveTo(x0 + z * 0.2, y0 + z * (0.26 + 0.16 * sl)); UI.ctx.lineTo(x0 + z * 0.8, y0 + z * (0.26 + 0.16 * sl)); UI.ctx.stroke(); }
+      }
+    });
     Object.keys(UI.s.win || {}).forEach(function (q) {
       var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]), cx = x0 + z / 2, cy = y0 + z / 2;
       var g = UI.ctx.createRadialGradient(cx, cy, z * 0.1, cx, cy, z * 1.1); g.addColorStop(0, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,236,170,0)');
@@ -864,6 +891,8 @@
       UI.ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); UI.ctx.strokeRect(bx + pad + 0.5, by + pad + 0.5, bz - pad * 2 - 1, bz - pad * 2 - 1);
       var dy = t.fire > 0 && t.k === 'stamp' && !rm ? UI.tile * 0.05 : 0;
       drawTower(UI.ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : t.lvl);
+      var chip = t.win ? '#3d7fc0' : t.sq === 'top' ? '#c0261f' : t.sq === 'shelf' ? '#8a5a2b' : t.sq === 'vent' ? '#6b7075' : '';   // v1.127.0 a special square: a corner chip
+      if (chip) { UI.ctx.fillStyle = chip; UI.ctx.beginPath(); UI.ctx.moveTo(bx + bz - pad, by + pad); UI.ctx.lineTo(bx + bz - pad - bz * 0.28, by + pad); UI.ctx.lineTo(bx + bz - pad, by + pad + bz * 0.28); UI.ctx.closePath(); UI.ctx.fill(); }
       if (t.k === 'trap' && t.lvl) { UI.ctx.fillStyle = C.pencil; for (var lv = 0; lv < t.lvl; lv++) { UI.ctx.beginPath(); UI.ctx.arc(cx - bz * 0.24 + lv * bz * 0.13, cy + bz * 0.37, bz * 0.045, 0, 7); UI.ctx.fill(); } }
       if (warmOn && BP.glowAt(UI.s, t) > 0) {   // v1.102.3 Warm Glow: a warm ring on each tower it speeds up (reduced motion: still)
         var gp = rm ? 0.5 : 0.5 + 0.5 * Math.sin(UI.T * 4 + t.id); UI.glowDrawn++;

@@ -21,6 +21,10 @@
   // v1.126.0 hidden tags (design bug-path-2/hidden-lamp section 2): from wave HIDE_FROM[world][0], every
   // HIDE_FROM[world][1]-th non-boss bug of a wave comes hidden, and every 2nd Elite or Leader. The Spider Mother is
   // hidden. Bugs a hidden bug splits into stay hidden. The Desk and the Garden have Shades only (and tall grass).
+  // v1.127.0 env-effects (design bug-path-2/env-effects, the user's picks). Road squares: spilled ink (the Desk),
+  // a hot stove ring (the Kitchen). Build squares (BSQ): stove top, high shelf, wind vent. The Roof's turning wind.
+  var ENVX = { inkSplash: 0.3, ringDps: 0.5, ringT: 3, ringPep: 1, ringFire: 1.5, topX: 0.8, shelfR: 0.5, shelfCost: 40, ventPush: 0.2, ventBel: 0.5, windEvery: 10, windPush: 0.5 };
+  var BSQ = ['top', 'shelf', 'vent'];
   var WIN_X = 1.3, WIN_T = { lamp: 1, mirror: 1 };   // v1.126.0 window light (env-effects): a Lamp or Mirror there +30% range
   var HIDE_FROM = { 3: [5, 10], 4: [1, 6], 5: [5, 10], 6: [4, 8] }, HIDE_BOSS = { smother: 1 };
   function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
@@ -189,12 +193,16 @@
     if (m.gutter != null) for (var gx = 0; gx < cols; gx++) { gutter[gx + ',' + m.gutter] = 1; [[gx, m.gutter], [gx, m.gutter - 1]].forEach(function (q) { if (tiles[q[0] + ',' + q[1]]) wetSq[q[0] + ',' + q[1]] = 1; }); }
     var grass = {}; (m.grass || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (tiles[k]) grass[k] = 1; });   // v1.126.0 tall grass: road squares
     var win = {}; (m.win || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (!tiles[k]) win[k] = 1; });     // window light: build squares
+    var ink = {}, ring = {}, bsq = {};   // v1.127.0
+    (m.ink || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (tiles[k]) ink[k] = 1; });
+    (m.ring || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (tiles[k]) ring[k] = 1; });
+    BSQ.forEach(function (kd) { (m[kd] || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (!tiles[k]) bsq[k] = kd; }); });
     var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
     var mods = treeMods(tree);
     return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
-             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {}, grass: grass, win: win,
+             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {}, grass: grass, win: win, ink: ink, ring: ring, bsq: bsq, wind: m.wind ? { t: ENVX.windEvery / 2, n: 0 } : null,
              tree: tree, mods: mods, kit: Array.isArray(opts.kit) ? opts.kit.slice() : ORDER.slice(0, KIT),
              pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0 };
   }
@@ -277,16 +285,20 @@
   function onWater(s, b) { return !!(s.water && s.water[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]); }
   function inKit(s, k) { return !s.kit || s.kit.indexOf(k) >= 0; }
   // A tower built between waves is fresh: it sells for all its gold until the next wave starts.
+  // v1.127.0 what a tower costs on a square: a high shelf adds ENVX.shelfCost.
+  function sqOf(s, c, r) { return (s.bsq && s.bsq[c + ',' + r]) || ''; }
+  function buildCost(s, k, c, r, q) { return costOf(s, k) + (q == null && sqOf(s, c, r) === 'shelf' ? ENVX.shelfCost : 0); }
   function build(s, k, c, r, q) {
     if (!TOWERS[k] || !inKit(s, k)) return null;
-    var cost = costOf(s, k);
+    var cost = buildCost(s, k, c, r, q);
     if (s.over || !canBuild(s, c, r, q, k) || s.gold < cost) return null;
     s.gold -= cost;
     if (k === 'pin' && s.pinFree) s.pinFree = 0;
     var t = { k: k, c: c, r: r, lvl: 0, cd: 0, spent: cost, id: s.nextId++, fresh: !s.running, mods: s.mods, n: 0 };
     if (q != null) t.q = q;
     if (TOWERS[k].aim0) t.aim = TOWERS[k].aim0;
-    if (q == null && s.win && s.win[c + ',' + r]) t.win = 1;   // v1.126.0 on a window light square   // the Sniper starts on Strongest
+    if (q == null && s.win && s.win[c + ',' + r]) t.win = 1;   // v1.126.0 on a window light square
+    if (q == null && sqOf(s, c, r)) t.sq = sqOf(s, c, r);       // v1.127.0 a stove top, high shelf or wind vent   // the Sniper starts on Strongest
     s.towers.push(t); return t;
   }
   // ---- bases (v1.124.0): one a square, under a tower. A base goes on an empty build square (a water base on a
@@ -294,6 +306,7 @@
   function canBase(s, k, c, r) {
     var B = BASES[k], key = c + ',' + r, cols = s.cols || COLS, rows = s.rows || ROWS;
     if (!B || s.over || !(c >= 0 && c < cols && r >= 0 && r < rows) || baseAt(s, c, r) || towerAt(s, c, r) || s.pathTiles[key] || (s.split && s.split[key])) return false;
+    if (sqOf(s, c, r) || (s.win && s.win[key])) return false;   // v1.127.0 a special square is a base already
     return B.water ? waterSq(s, c, r) : !waterSq(s, c, r);
   }
   function placeBase(s, k, c, r) {
@@ -460,11 +473,14 @@
     // v1.126.0 the Attic's dark is merged into hidden bugs (hidden-lamp section 2): no range cut in the dark any more.
     // A Magnifier base: the tower sees hidden bugs in its range.
     var bz = t.q == null ? baseAt(s, t.c, t.r) : null; if (bz && BASES[bz.k].see) { st.see = 1; st.mag = 1; }
+    if (t.sq === 'top' && (t.k === 'pepper' || t.k === 'torch')) { st.rate = Math.round(st.rate * ENVX.topX * 1000) / 1000; st.onSq = 'top'; }   // v1.127.0 a stove top: 25% more often
+    if (t.sq === 'shelf') { st.range = Math.round((st.range + ENVX.shelfR) * 100) / 100; st.onSq = 'shelf'; }                               // a high shelf: +0.5 range
+    if (t.sq === 'vent' && t.k === 'fan') { if (st.push) st.push = Math.round((st.push + ENVX.ventPush) * 100) / 100; if (st.bellows) st.bellows = Math.round((st.bellows + ENVX.ventBel) * 100) / 100; st.onSq = 'vent'; }   // a wind vent
     var g = glowAt(s, t); if (g && st.rate) { st.rate = st.rate / (1 + g); st.warm = g; }   // in a Warm Glow: fires faster
     if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
       for (var i = 0; i < s.towers.length; i++) {
         var F = s.towers[i]; if (F.k !== 'fan' || F.lvl < 2 || F.fork !== 'b' || F.webT > 0) continue;
-        var fs = stats(F); if (dist(towerPos(F), towerPos(t)) > fs.bellows) continue;
+        var fs = stats(F), fbr = fs.bellows + (F.sq === 'vent' ? ENVX.ventBel : 0); if (dist(towerPos(F), towerPos(t)) > fbr) continue;
         st.dmg = Math.round(st.dmg * ((s.mods && s.mods.fanBel) || fs.bellowsX) * 100) / 100; st.range = Math.round((st.range + fs.bellowsR) * 100) / 100; st.bel = 1; break;
       }
     }
@@ -532,6 +548,7 @@
     if (B.big) x *= kind === 'spark' ? LAMP_BIG : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too)
     if ((kind === 'spark' || kind === 'bolt') && bug.wetT > 0) x *= COMBO.wetSpark;
     if (kind === 'fire') x *= bug.wetT > 0 && !m.torRain ? COMBO.wetFire : bug.oilT > 0 ? m.torHot || COMBO.oilFire : 1;
+    if (kind === 'fire' && s.ring && s.ring[Math.floor(bug.pos[0]) + ',' + Math.floor(bug.pos[1])]) x *= ENVX.ringFire;   // v1.127.0 fire on a stove ring
     if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
     if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
@@ -563,6 +580,12 @@
     for (var f = s.fx.length - 1; f >= 0; f--) { s.fx[f].t -= dt; if (s.fx[f].t <= 0) s.fx.splice(f, 1); }
     if (!s.running) return;
     s.waveTime += dt;
+    // v1.127.0 the Roof's turning wind: every 10 s, every flyer 0.5 back, the next time 0.5 forward (bosses half)
+    if (s.wind && (s.wind.t -= dt) <= CD_EPS) {   // (float noise: a hair over 0 counts, as for towers)
+      s.wind.t += ENVX.windEvery; s.wind.n++; var wd = s.wind.n % 2 ? 1 : -1;
+      s.bugs.forEach(function (b) { if (b.hp <= 0 || !flies(b) || gone(b)) return; b.d = Math.max(0, b.d - wd * ENVX.windPush * (BUGS[b.t].boss ? 0.5 : 1)); b.pos = posAt(s.paths[b.path], b.d); });
+      s.fx.push({ k: 'gust', dir: wd, t: 0.8 });
+    }
     // spawn
     while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(); addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); }
     // Leader auras (worked out once a step): live Leaders not under ground (Rinse: not while Wet)
@@ -594,6 +617,11 @@
       if (b.brT > 0) b.brT -= dt;
       if (b.netT > 0) b.netT -= dt; if (b.landT > 0) b.landT -= dt; if (b.landCd > 0) b.landCd -= dt; if (b.snMarkT > 0) b.snMarkT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
       if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
+      if (!flies(b) && !gone(b)) {   // v1.127.0 spilled ink: Inked 2 s; a stove ring: burns 0.5 a second for 3 s (one burn at a time; Wet bugs do not catch)
+        if (s.ink[sq]) b.inkT = Math.max(b.inkT || 0, STATUS.ink);
+        if (s.ring[sq] && !(b.wetT > 0) && !(b.burnT > 0)) { b.burnT = ENVX.ringT; s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 }); }
+      }
+      if (b.burnT > 0) { b.burnT -= dt; b.hp -= ENVX.ringDps * dt; }
       b.d += sp * dt;
       if (B.hop && b.stunT <= 0 && !b.tun) {                          // Hopper: a jump, out of any glue (none in a tunnel)
         b.hopT -= dt;
@@ -631,7 +659,7 @@
       s.bugs.forEach(function (b) {
         b.peppered = false;
         if (flies(b) || gone(b) || b.hp <= 0) return;
-        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; var stuck = b.glueT > 0; b.hp -= (c2.dps + (stuck ? COMBO.gluePep : 0)) * dt; b.peppered = true; if (stuck) mark(s, b, '+' + COMBO.gluePep); } } }
+        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; var stuck = b.glueT > 0; b.hp -= (c2.dps + (stuck ? COMBO.gluePep : 0) + (c2.dps > 0 && s.ring[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])] ? ENVX.ringPep : 0)) * dt; b.peppered = true; if (stuck) mark(s, b, '+' + COMBO.gluePep); } } }
       });
     } else s.bugs.forEach(function (b) { b.peppered = false; });
     // healers (not inside a pepper cloud, and they mend no bug inside one)
@@ -768,7 +796,7 @@
         });
       } else if (st.kind === 'blast' || (st.kind === 'crush' && st.splash)) {
         s.bugs.forEach(function (b) {
-          if (b.hp > 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tg.pos) <= st.splash) {
+          if (b.hp > 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tg.pos) <= st.splash + (st.kind === 'blast' && s.ink[Math.floor(tg.pos[0]) + ',' + Math.floor(tg.pos[1])] ? ENVX.inkSplash : 0)) {   // v1.127.0 a blot on spilled ink spreads
             hit(s, b, st.dmg, st.kind);
             if (st.kind === 'blast') b.inkT = STATUS.ink;
             if (st.kind === 'blast' && M.inkSlow) slowBy(b, M.inkSlow, 0.5);
@@ -860,6 +888,7 @@
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
+    ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,
     waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     gone: gone, hideAt: hideAt, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,

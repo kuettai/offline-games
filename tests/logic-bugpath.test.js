@@ -717,7 +717,7 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
 test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags): Desk 1.00051 / 1.33 / 0.735 / 0.907847 / 0.84318', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.00051, 1.33, 0.735, 0.907847, 0.84318]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.00051, 1.33, 0.7497, 0.907847, 0.84318]);   // v1.127.0 Two Gates x1.02 (spilled ink)
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
   assert.ok(near(6, 1.25 * 1.01) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.8313) && near(9, 1.25 * 0.78057) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98)');
   assert.ok(near(14, 1.5 * 0.6762) && near(16, 1.75 * 0.6018) && near(17, 1.75 * 0.83025) && near(18, 1.75 * 0.61305) && near(19, 1.75 * 0.5191) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22)');
@@ -1348,4 +1348,37 @@ test('bugpath v1.126.0: hidden kids stay hidden; tall grass hides ground bugs (n
   BP.upgrade(w2, lamp); assert.equal(BP.stats(lamp).range, 3.12);
   assert.ok(BP.restore(JSON.parse(JSON.stringify(BP.snap(w2)))).towers[0].win, 'the save knows it');
   BP.MAPS[16].win = w0;
+});
+
+// ---- v1.127.0 env-effects: spilled ink, the stove ring and top, high shelves, wind vents, the turning wind
+function onSqK(s, kd) { const k = Object.keys(s.bsq).find((q) => s.bsq[q] === kd); return k.split(',').map(Number); }
+test('bugpath v1.127.0: road squares: spilled ink inks a ground bug 2 s; the stove ring burns 0.5 a second for 3 s, not Wet bugs; fire there x1.5', () => {
+  assert.deepEqual(Object.keys(BP.newGame(3).ink).length, 2); assert.equal(Object.keys(BP.newGame(1).ink).length, 0, 'no ink on Switchback');
+  const s = liveGame(3), [c, r] = Object.keys(s.ink)[0].split(',').map(Number), a = addBug(s, 'ant', 0, 50); a.pos = [c + 0.5, r + 0.5]; a.d = 0;
+  const pth = s.paths[0]; for (let d = 0; d < pth.len; d += 0.05) { const q = BP.posAt(pth, d); if (Math.floor(q[0]) === c && Math.floor(q[1]) === r) { a.d = d; a.pos = q; break; } }
+  BP.step(s, 0.05); assert.ok(a.inkT > 1.9, 'Inked on the ink');
+  const k = liveGame(13), [rc, rr] = Object.keys(k.ring)[0].split(',').map(Number), b = addBug(k, 'ant', 0, 50), w = addBug(k, 'ant', 0, 50); w.wetT = 2;
+  const kp = k.paths.find((p) => { for (let d = 0; d < p.len; d += 0.05) { const q = BP.posAt(p, d); if (Math.floor(q[0]) === rc && Math.floor(q[1]) === rr) return true; } return false; });
+  let d0 = 0; for (let d = 0; d < kp.len; d += 0.05) { const q = BP.posAt(kp, d); if (Math.floor(q[0]) === rc && Math.floor(q[1]) === rr) { d0 = d; break; } }
+  [b, w].forEach((x) => { x.path = k.paths.indexOf(kp); x.d = d0; x.pos = BP.posAt(kp, d0); x.stunT = 999; });
+  BP.step(k, 0.05); assert.ok(Math.abs(b.burnT - 3) < 0.06 && !(w.burnT > 0), 'it catches; a Wet one does not');
+  stepN(k, 60); assert.ok(Math.abs(b.hp - (50 - 0.5 * 3)) < 0.1, 'burns 0.5 a second for 3 s: ' + b.hp);
+  const f = addBug(k, 'ant', d0, 50); f.path = k.paths.indexOf(kp); f.pos = BP.posAt(kp, d0); BP.hit(k, f, 2, 'fire'); assert.ok(Math.abs(f.hp - 47) < 1e-9, 'fire on the ring x1.5');
+});
+test('bugpath v1.127.0: build squares: a stove top (Pepper / Torch 25% more often), a high shelf (+0.5 range, 40 more), a wind vent (Fan +0.2); no base on them', () => {
+  const k = BP.newGame(13, { kit: BP.ORDER }); k.gold = 9999; const [tc, tr] = onSqK(k, 'top');
+  const pep = BP.build(k, 'pepper', tc, tr); assert.equal(pep.sq, 'top'); assert.ok(Math.abs(BP.runStats(k, pep).rate - 3 * 0.8) < 1e-9, 'Pepper every 2.4 s');
+  assert.equal(BP.canBase(k, 'mag', tc, tr), false, 'no base on a special square');
+  const sh = BP.newGame(22, { kit: BP.ORDER }); sh.gold = 1000; const [sc, sr] = onSqK(sh, 'shelf');
+  assert.equal(BP.buildCost(sh, 'pin', sc, sr), 90); const p = BP.build(sh, 'pin', sc, sr); assert.equal(sh.gold, 910); assert.ok(Math.abs(BP.runStats(sh, p).range - 2.7) < 1e-9, 'a Pin on a shelf: 2.7');
+  assert.equal(BP.restore(JSON.parse(JSON.stringify(BP.snap(sh)))).towers[0].sq, 'shelf', 'the save knows it');
+  const rf = BP.newGame(28, { kit: BP.ORDER }); rf.gold = 9999; const [vc, vr] = onSqK(rf, 'vent'); const fan = BP.build(rf, 'fan', vc, vr);
+  assert.ok(Math.abs(BP.runStats(rf, fan).push - 0.7) < 1e-9, 'a Fan on a vent pushes 0.7');
+  assert.deepEqual([BP.ENVX.ringDps, BP.ENVX.shelfR, BP.ENVX.shelfCost, BP.ENVX.ventPush], [0.5, 0.5, 40, 0.2]);
+});
+test('bugpath v1.127.0: the Roof wind turns: every 10 s flyers go 0.5 back, then 0.5 on (bosses half); none off the Roof', () => {
+  const s = liveGame(28), m = addBug(s, 'wasp', 5, 999), g = addBug(s, 'ant', 5, 999); m.stunT = g.stunT = 999;
+  assert.ok(s.wind && !BP.newGame(23).wind, 'the Roof only');
+  const d0 = m.d; stepN(s, 100); assert.ok(Math.abs(m.d - (d0 - 0.5)) < 1e-6 && g.d === 5, 'the first gust (5 s): the Wasp 0.5 back, the Ant stays');
+  stepN(s, 200); assert.ok(Math.abs(m.d - d0) < 1e-6, 'the next (15 s): 0.5 on again');
 });

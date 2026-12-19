@@ -1574,6 +1574,43 @@ async function pickPort() {
       await ch.close();
     }
 
+    // ---- v1.127.0: places (spilled ink, stove ring and top, high shelf, wind vent, the turning wind), 390 + 320 ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: ce, page: pe } = await newPage(W);
+      await pe.goto(GAME); await pe.waitForSelector('#board', { state: 'attached' });
+      await pe.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, kit: ['pin', 'ink', 'lamp', 'stamp', 'torch', 'fan'] })); });
+      await pe.reload(); await pe.waitForSelector('#board', { state: 'attached' });
+      const home = async () => { await pe.evaluate(() => { BugPath.ui.s.over = true; BugPath.ui.setMode('pick'); }); };
+      // spilled ink on Two Gates
+      await stage(pe, 3); await pe.evaluate(() => BugPath.ui.draw());
+      check(await pe.evaluate(() => Object.keys(BugPath.ui.s.ink).length === 2), `${W}: Two Gates: 2 spilled ink squares`);
+      await pe.screenshot({ path: SH('ink') });
+      // the stove ring and top on Stove: the top's caption says its rule
+      await home(); await stage(pe, 13);
+      const top = await pe.evaluate(() => { const s = BugPath.ui.s; s.gold = 9999; BugPath.ui.step(0); return Object.keys(s.bsq).find((q) => s.bsq[q] === 'top').split(',').map(Number); });
+      await tap(pe, top[0], top[1]);
+      check((await pe.textContent('.tm-cap')).includes('Stove top') && await pe.evaluate(() => Object.keys(BugPath.ui.s.ring).length === 3), `${W}: Stove: 3 ring squares; the top's ring says 'Stove top'`);
+      await pe.screenshot({ path: SH('stove') });
+      await pe.keyboard.press('Escape');
+      // a high shelf on Tool Wall: every tower costs 40 more there
+      await home(); await stage(pe, 22);
+      const sh = await pe.evaluate(() => { const s = BugPath.ui.s; s.gold = 9999; BugPath.ui.step(0); return Object.keys(s.bsq).find((q) => s.bsq[q] === 'shelf').split(',').map(Number); });
+      await tap(pe, sh[0], sh[1]);
+      check((await pe.getAttribute('.tm-rb[data-k="pin"]', 'aria-label')) === 'Pin, 90 gold' && (await pe.textContent('.tm-cap')).includes('High shelf'), `${W}: a high shelf: a Pin costs 90 there; the caption says why`);
+      await pe.click('.tm-rb[data-k="pin"]'); await pe.click('.tm-rb[data-k="pin"]'); await tap(pe, sh[0], sh[1]);
+      check(W === 320 || (await pe.textContent('#tmenu')).includes('Range 2.7'), `${W}: the Pin on the shelf: range 2.7`);
+      await pe.screenshot({ path: SH('shelf') });
+      await pe.keyboard.press('Escape');
+      // the Roof: vents drawn; the wind blows every 10 s
+      await home(); await stage(pe, 28);
+      const gw = await pe.evaluate(() => { const U = BugPath.ui, s = U.s; s.gold = 9999; U.start(); const g0 = window.BugPathUI.gustsSeen || 0; U.step(110); U.tick(0.3); return { vents: Object.values(s.bsq).filter((v) => v === 'vent').length, gusts: (window.BugPathUI.gustsSeen || 0) - g0 }; });
+      check(gw.vents === 2 && gw.gusts === 1, `${W}: Slate Cross: 2 wind vents; the first gust at 5 s (${gw.gusts})`);
+      await pe.screenshot({ path: SH('wind') });
+      await ce.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

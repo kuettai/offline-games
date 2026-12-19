@@ -88,6 +88,7 @@
     if (st.kind === 'glue') a.push('slows ' + pc(st.slow)); else if (st.dmg && st.kind !== 'mirror') a.push('hit ' + st.dmg); else a.push('no damage');
     if (st.kind !== 'mirror') a.push('every ' + st.rate + ' s');
     if (st.onWater) a.push('on water: ' + WATER_SAY[t.k]);
+    if (st.onSq) a.push({ top: 'stove top: 25% faster', shelf: 'shelf: +0.5 range', vent: 'vent: +0.2 push' }[st.onSq]);
     return a.join(' \u00b7 ');
   }
   // the board box of what was tapped: a tower, a square or a quarter (board px)
@@ -214,14 +215,16 @@
         h += '<button class="tm-rb sellb" type="button" data-f="sellbase" data-sellbase="1" aria-label="Sell the ' + BP.BASES[it.sell.k].name + ', +' + sv + ' gold' + pos + '<canvas width="52" height="52" data-base="' + it.sell.k + '"></canvas><span class="c">+' + sv + '</span></button>'; return; }
       if (it.b) { var B = BP.BASES[it.b], bpoor = UI.s.gold < B.cost, bon = sel.pick === 'base:' + it.b;
         h += '<button class="tm-rb base' + (bpoor ? ' poor' : '') + '" type="button" data-f="base-' + it.b + '" data-base="' + it.b + '" aria-pressed="' + bon + '" aria-label="' + B.name + ' (a base), ' + B.cost + ' gold' + (bpoor ? ', not enough gold' : '') + pos + '<canvas width="52" height="52" data-base="' + it.b + '"></canvas><span class="c">' + B.cost + '</span></button>'; return; }
-      var k = it.k, T = BP.TOWERS[k], c = BP.costOf(UI.s, k), poor = UI.s.gold < c, on = sel.pick === k, no = whole && notHere(k);
+      var k = it.k, T = BP.TOWERS[k], c = costHere(k), poor = UI.s.gold < c, on = sel.pick === k, no = whole && notHere(k);
       h += '<button class="tm-rb pick' + (poor ? ' poor' : '') + (no ? ' no' : '') + '" type="button" data-f="b-' + k + '" data-k="' + k + '" aria-pressed="' + on + '" aria-label="' + T.name + ', ' + c + ' gold' + (no ? ', ' + no : poor ? ', not enough gold' : '') + pos +
         '<canvas width="52" height="52" data-icon="' + k + '"></canvas><span class="c">' + c + '</span></button>';
     });
-    var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && BP.costOf(UI.s, pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
+    var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && costHere(pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
     var line = pk ? '<b>' + T0.name + '</b> \u00b7 ' + c0 + ' gold<br>' + NOTE[pk] + (whole && notHere(pk) ? ' ' + notHere(pk) + '.' : UI.s.gold < c0 ? ' Needs ' + (c0 - UI.s.gold) + ' more gold.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? ' On water: ' + WATER_SAY[pk] + '.' : '') + ' Tap it again to build.')
       : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 ' + BP.BASES[pb].cost + ' gold \u00b7 a base<br>' + BP.BASES[pb].text + (UI.s.gold < BP.BASES[pb].cost ? ' Needs ' + (BP.BASES[pb].cost - UI.s.gold) + ' more gold.' : ' Tap it again to place it.')
       : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
+    var spk = whole ? (BP.sqOf(UI.s, sel.c, sel.r) || (UI.s.win && UI.s.win[sel.c + ',' + sel.r] ? 'win' : '')) : '';   // v1.127.0 a special square says its rule first
+    if (spk) line = '<span class="sqk">' + SQ_SAY[spk] + '</span><br>' + line;
     h += '<p class="tm-cap" aria-live="polite">' + line + '</p></div>';
     menuEl.innerHTML = h;
     iconAll(menuEl);
@@ -233,7 +236,7 @@
         var k = b.dataset.k;
         if (UI.sel.pick !== k) { UI.sel.pick = k; refresh(); return; }
         if (whole && notHere(k)) { tell(BP.TOWERS[k].name + ': ' + notHere(k) + '.'); return; }
-        if (UI.s.gold < BP.costOf(UI.s, k)) { tell(BP.TOWERS[k].name + ' needs ' + BP.costOf(UI.s, k) + ' gold.'); return; }
+        if (UI.s.gold < costHere(k)) { tell(BP.TOWERS[k].name + ' needs ' + costHere(k) + ' gold.'); return; }
         buy(k);
       };
     });
@@ -252,6 +255,11 @@
     var sb = menuEl.querySelector('.tm-rb.sellb');
     if (sb) sb.onclick = function () { var nm = BP.BASES[base.k].name, v = BP.sellBase(UI.s, sel.c, sel.r); UI.sel = null; tell(nm + ' sold for ' + v + ' gold.'); saveRun(); refresh(); cv.focus({ preventScroll: true }); };
   }
+  // v1.127.0 the special squares in a line each, and what a tower costs on the picked square (a shelf: +40)
+  var SQ_SAY = { win: '<b>Window light</b>: a Lamp or Mirror here has 30% more range.', top: '<b>Stove top</b>: a Pepper Shaker or Torch here fires 25% more often.',
+    shelf: '<b>High shelf</b>: any tower here +0.5 range; it costs 40 more.', vent: '<b>Wind vent</b>: a Fan here pushes 0.2 further, a Bellows reaches 0.5 further.' };
+  UI.sqSay = SQ_SAY;
+  function costHere(k) { var sel = UI.sel || {}; return sel.c != null && sel.q == null && !sel.path ? BP.buildCost(UI.s, k, sel.c, sel.r) : BP.costOf(UI.s, k); }
   // v1.124.0 why a tower in the loadout cannot go on the picked square ('' when it can, gold aside)
   function notHere(k) {
     var T = BP.TOWERS[k];
@@ -297,7 +305,7 @@
       if (up) { var uc = BP.upCost(t, UI.s); up.disabled = uc == null || UI.s.gold < uc; }
       menuEl.querySelectorAll('.fcard').forEach(function (b) { var fc = BP.upCost(t, UI.s, b.dataset.side); b.disabled = fc == null || UI.s.gold < fc; });
     } else if (menuEl.querySelector('.tm-rb')) {
-      var cost = function (b) { return b.dataset.k ? BP.costOf(UI.s, b.dataset.k) : b.dataset.base && !b.dataset.sellbase ? BP.BASES[b.dataset.base].cost : 0; };
+      var cost = function (b) { return b.dataset.k ? costHere(b.dataset.k) : b.dataset.base && !b.dataset.sellbase ? BP.BASES[b.dataset.base].cost : 0; };
       var poorNow = [].map.call(menuEl.querySelectorAll('.tm-rb'), function (b) { return UI.s.gold < cost(b); }).join();
       if (poorNow !== [].map.call(menuEl.querySelectorAll('.tm-rb'), function (b) { return b.classList.contains('poor'); }).join()) menu();
     }

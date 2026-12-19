@@ -159,7 +159,7 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.684, 0.744, 0.935, 0.6762, 0.667];   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
+  var KH = [0.684, 0.744, 0.9724, 0.6762, 0.667];   // v1.127.0 (the stove ring): 13 x1.04   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
   // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
   var A12 = [
     [['ant', 10, 0.9], ['spider', 2, 2.0]],
@@ -267,7 +267,7 @@
          paths: [[[1, -1], [1, 3], [5, 3], [5, 6], [1, 6], [1, 9], [5, 9], [5, 11]]] },
     2: { name: 'Spiral', hp: 1.33, waves: W2, about: 'The path winds in to a store in the middle.',
          paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
-    3: { name: 'Two Gates', hp: 0.735, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
+    3: { name: 'Two Gates', hp: 0.7497, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
          paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
     4: { name: 'Margin', hp: 0.907847, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
          paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
@@ -374,6 +374,13 @@
   // Lamp or Mirror there +30% range. The left windows sit above row 8, clear of the next-wave list (bottom left).
   [[7, [[2, 4], [2, 5]]], [8, [[1, 5], [1, 6]]], [9, [[2, 10], [3, 10]]], [10, [[3, 4], [4, 4], [5, 7]]]].forEach(function (x) { MAPS[x[0]].grass = x[1]; });
   [[16, [[8, 6], [0, 5]]], [17, [[8, 4], [0, 6]]], [18, [[8, 4], [0, 6]]], [19, [[8, 5], [0, 6]]], [20, [[8, 6], [0, 3]]]].forEach(function (x) { MAPS[x[0]].win = x[1]; });
+  // v1.127.0 env-effects (design bug-path-2/env-effects; routes v2 roads; moved squares noted): spilled ink on Desk 3-5
+  // roads; the stove ring on Kitchen 12 / 13 / 15 roads, a stove top beside each; high shelves on Kitchen 11 / 14 and
+  // Garage 22 / 24; wind vents and the turning wind on the Roof.
+  [[3, [[3, 6], [3, 7]]], [4, [[3, 5], [6, 6]]], [5, [[1, 4], [5, 7]]]].forEach(function (x) { MAPS[x[0]].ink = x[1]; });
+  [[12, [[7, 5], [7, 4]], [[8, 5], [7, 6]]], [13, [[4, 4], [5, 4], [4, 8]], [[4, 3], [5, 3]]], [15, [[5, 5], [6, 5]], [[5, 4], [6, 4]]]].forEach(function (x) { MAPS[x[0]].ring = x[1]; MAPS[x[0]].top = x[2]; });
+  [[11, [[3, 6], [5, 6]]], [14, [[1, 4], [1, 7]]], [22, [[7, 3], [7, 6]]], [24, [[5, 6], [5, 9]]]].forEach(function (x) { MAPS[x[0]].shelf = x[1]; });
+  [[26, [[4, 5], [8, 8]]], [27, [[4, 6], [2, 2]]], [28, [[2, 9], [7, 6]]], [29, [[4, 8], [4, 7]]], [30, [[4, 9], [4, 2]]]].forEach(function (x) { MAPS[x[0]].vent = x[1]; MAPS[x[0]].wind = 1; });
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
   var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
   var KIT = DATA.KIT = 6;

@@ -72,6 +72,7 @@ function act(s, plan, rnd) {
     } else {
       if (s.gold < BP.costOf(s, it)) return;
       const tile = bestTile(s, it, rnd); if (!tile) { plan.shift(); continue; }
+      if (s.gold < BP.buildCost(s, it, tile[1], tile[2])) return;   // v1.127.0 a high shelf costs 40 more
       BP.build(s, it, tile[1], tile[2]); plan.shift();
     }
   }
