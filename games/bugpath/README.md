@@ -149,6 +149,40 @@ Design: `offline-apps-design/bug-path-2/next-wave/` option A, with the user's ru
 
 Pond Edge's health was kept: x1.02 takes empty to 10 but full to 60.
 
+## Routes v2: new roads, tunnels, a bridge, door switches (v1.125.0)
+
+Design: `offline-apps-design/bug-path-2/routes-v2/README.md` (picks marked; the user said build). Shots: `routes-v2/build/`.
+
+| Stage | Road | Health factor (x world) |
+|---|---|---|
+| 6 Lawn | ring to a store in the middle | 1.01 |
+| 7 Flower Bed | bottom gate, loop over its own road, store at the top | 1.713 |
+| 8 Pond Edge | one gate, two stores round the pond (route graph) | 0.8313 |
+| 9 Hose Line | tunnel: into the hose at (3, 10), out at (7, 1) | 0.7965 |
+| 11 Counter | one straight lane, no short cut | 0.684 |
+| 12 Sink | tunnel: down the drain (4, 5), out at (1, 8) | 0.744 |
+| 13 Stove | loop round the stove; small bugs cut over the stove top | 0.935 |
+| 14 Pantry | door switch: 2 gates, one a wave, A first | 0.644 |
+| 16 Trunk Room | bottom gate, two stores at the top (route graph) | 0.51 |
+| 17 Rafters | bridge at (2, 10): the first pass goes under | 0.675 |
+| 18 Old Rug | ring round the edge, store by the gate | 0.5025 |
+| 19 Chimney | tunnel: fireplace (2, 7) to (7, 2) | 0.5191 |
+| 20 Spider Loft | bottom gate, up the middle over its own road twice | 0.8604 |
+
+- **Tunnels** (`tunnels: [{ a, b, len, look }]`, a and b next to each other in a path): `buildPath` makes a segment of length `len` (3) with no road squares and a `hide` range. A bug inside is out of reach (`gone(b)`: no target, no hit, no splash, no chain, no web, no heal, no Leader aura); puddles, oil and rain under the line do nothing. Timers keep running (burn and acid keep hurting). No dig starts if it would end inside (`digHits`); a hop stops at the hole (`nextHide`); Fan and Sprinkler pushes stop at the exit (`pushTo`). Flyers take `s.air[road]`, a copy of the road whose tunnel segment is the straight line (in reach). Look: both holes the same colour and number, an arrow in or out, a hose (Garden) or dotted pipe; a bug inside is the digger's mound moving along the line.
+- **Bridge** (`bridges: [[c, r]]`): the first pass through the square is a 1-tile hide; planks are drawn across it.
+- **Door switch** (`swap: 1`, a 2-gate route graph): `turns(routes, wave - 1)`: every bug of a wave takes one gate, A, B, A... The shut gate has a grey cover and a red bar; the next-wave list names the open gate.
+- Bot: `cover()` skips the flyers' copy and squares inside a tunnel. Logic tests for the mechanics that place towers by square keep the old roads of 6, 11 and 16 as fixtures (906, 911, 916).
+
+Sim, 200 runs, smart bot, empty / full tree, win %:
+
+| Stage | 6 | 7 | 8 | 9 | 11 | 12 | 13 | 14 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| empty | 0 | 0 | 9 | 2 | 0 | 0 | 0.5 | 2 | 1.5 | 1 | 2 | 0 | 0 |
+| full | 94.5 | 98 | 71 | 85 | 100 | 100 | 100 | 98.5 | 71.5 | 79.5 | 63 | 84.5 | 66.5 |
+
+Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
+
 ## Sniper, water squares, Bottle Cap, Sprinkler wets flyers (v1.124.0)
 
 Design: `offline-apps-design/bug-path-2/sniper-env/README.md` and `towers-bases/README.md` section 3, with the user's picks (Stamp on oil dropped). Shots and sim tables: `offline-apps-design/bug-path-2/build-step2/`.

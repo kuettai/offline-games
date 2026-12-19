@@ -461,16 +461,16 @@ async function pickPort() {
       if (W === 390) {
         // Hopper skips glue, Leafcutter blocks 2 hits, Sprinkler pushes back (in the page, on the real engine)
         const mech = await p9.evaluate(() => {
-          const BP = BugPath, s = BugPath.ui.s; s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+          const BP = BugPath, s = BugPath.ui.s; s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; s.bugs.length = 0;
           const mk = (t, d) => { const B = BP.BUGS[t], b = { id: 900 + d * 10, t, hp: B.hp, max: B.hp, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; if (B.hop) b.hopT = B.hop; if (B.leaf) b.leaf = B.leaf; b.pos = BP.posAt(s.paths[0], d); s.bugs.push(b); return b; };
-          const g = BP.build(s, 'glue', 3, 0); const h = mk('hopper', 1); g.cd = 0; BP.step(s, 0.05);
+          const g = BP.build(s, 'glue', 2, 0); const h = mk('hopper', 1); g.cd = 0; BP.step(s, 0.05);   // v1.125.0 Lawn: the road runs down column 1
           const glued = h.slowT > 0; h.hopT = 0.04; const d0 = h.d; BP.step(s, 0.05);
           const hop = { glued, jumped: h.d - d0 > 1.9, free: h.slowT === 0 };
           BP.sell(s, g); s.bugs.length = 0;
-          const st = BP.build(s, 'stamp', 3, 0), L = mk('leaf', 1); const out = [];
+          const st = BP.build(s, 'stamp', 2, 0), L = mk('leaf', 1); const out = [];
           for (let i = 0; i < 3; i++) { st.cd = 0; L.d = 1; L.pos = BP.posAt(s.paths[0], 1); BP.step(s, 0.05); out.push([L.leaf, +L.hp.toFixed(1)]); }
           BP.sell(s, st); s.bugs.length = 0;
-          const sp = BP.build(s, 'sprinkler', 3, 2), A = mk('ant', 4); sp.cd = 0; const a0 = A.d; BP.step(s, 0.05);
+          const sp = BP.build(s, 'sprinkler', 2, 3), A = mk('ant', 4); sp.cd = 0; const a0 = A.d; BP.step(s, 0.05);
           return { hop, leaf: out, push: +(a0 + BP.BUGS.ant.sp * 0.05 - A.d).toFixed(3), hpA: A.hp };
         });
         check(mech.hop.glued && mech.hop.jumped && mech.hop.free, 'Hopper: glued, then a jump of 2 takes it out of the glue');
@@ -516,6 +516,8 @@ async function pickPort() {
       await pk.click('#go');
       const k1 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, kit: BugPath.ui.s.kit.join() }));
       check(k1.mode === 'play' && k1.kit === 'tack,pepper,pin,ink,lamp,stamp', `${W}: the stage takes the 2 required + the 4 picked (${k1.kit})`);
+      // v1.125.0: Counter is one straight lane (no short cut); the short cut checks play on Stove (13), same kit
+      await pk.evaluate(() => { const U = BugPath.ui; [11, 12].forEach((m) => { U.save.best[m] = { won: true, wave: 12, lives: 20 }; }); U.begin(13, U.s.kit.slice()); });
       // a split square opens the quarter picker; the short cut quarters say no build
       const sq = await pk.evaluate(() => { const s = BugPath.ui.s, k = Object.keys(s.laneQ)[0].split(',').map(Number); return k; });
       await tap(pk, sq[0], sq[1]);
@@ -566,7 +568,7 @@ async function pickPort() {
         check(rq.k === 'tack' && rq.q === +fq && rq.saved.length === 7 && rq.saved[6] === +fq, 'quarter save: the 7th slot keeps the Tack on its quarter after a reload');
         // chips for the Kitchen bugs
         const kc = await pk.evaluate(() => { const U = BugPath.ui; U.setMode('play'); U.s.wave = 2; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
-        check(kc.join() === 'weevil:4 Weevils,ant:10 Ants', 'Counter wave 3: the list has 4 Weevils and 10 Ants (' + kc.join(' | ') + ')');
+        check(kc.join() === 'weevil:4 Weevils,ant:11 Ants', 'Stove wave 3: the list has 4 Weevils and 11 Ants (' + kc.join(' | ') + ')');
       }
       await pk.screenshot({ path: path.join(OUT, `kitchen-${W}.png`) });
       await ck.close();
@@ -624,15 +626,15 @@ async function pickPort() {
         const mech = await pa.evaluate(() => {
           const BP = BugPath, s = BugPath.ui.s; s.towers.length = 0; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
           const put = (t, d) => { const B = BP.BUGS[t], b = { id: s.nextId++, t, hp: 50, max: 50, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 9, brT: 0 }; b.pos = BP.posAt(s.paths[0], d); s.bugs.push(b); return b; };
-          const lamp = BP.build(s, 'lamp', 2, 3), m = BP.build(s, 'mirror', 3, 5), a = put('ant', 7), far = put('beetle', 8.5);
+          const lamp = BP.build(s, 'lamp', 4, 7), m = BP.build(s, 'mirror', 3, 9), a = put('ant', 6), far = put('beetle', 7.5);   // v1.125.0 Trunk Room: row 8 runs left from (4.5, 8.5)
           s.towers.forEach((t) => { t.cd = t === lamp ? 0 : 99; }); BP.step(s, 0.05);
           const bounce = { far: 50 - far.hp, near: 50 - a.hp };
           s.bugs.length = 0;
-          const trap = BP.build(s, 'trap', 1, 2), v = put('beetle', 3); v.pos = BP.towerPos(trap); BP.step(s, 0.05);
+          const trap = BP.build(s, 'trap', 1, 4), v = put('beetle', 12); v.pos = BP.towerPos(trap); BP.step(s, 0.05);
           const snap1 = 50 - v.hp, cd = trap.cd; v.pos = BP.towerPos(trap); BP.step(s, 0.05);
           s.bugs.length = 0; let resetT = 1; while (trap.cd > 0 && resetT < 200) { BP.step(s, 0.05); resetT++; }
           s.bugs.length = 0; trap.cd = 0;
-          const sp = put('spider', 2.5); sp.webT = 0.01; sp.hp = 999; BP.step(s, 0.05);
+          const sp = put('spider', 13.5); sp.webT = 0.01; sp.hp = 999; BP.step(s, 0.05);   // (1.5, 3): the trap is nearest
           const webbed = s.towers.filter((t) => t.webT > 0).map((t) => t.k);
           let frames = 0; while (s.towers.some((t) => t.webT > 0) && frames < 200) { sp.webT = 99; BP.step(s, 0.05); frames++; }
           return { bounce, snap1, cd, snapAfter: 50 - v.hp, reset: +(resetT * 0.05).toFixed(2), webbed, webS: +(frames * 0.05 + 0.05).toFixed(2), road: !!BP.build(s, 'trap', 0, 0) };
@@ -912,7 +914,7 @@ async function pickPort() {
       check(/Shells: .*x1.*–\./.test(tip), `${W}: the next-wave tip names the best towers for shells (${tip.slice(tip.indexOf('Shells'))})`);
       const M = await pc.evaluate(() => {
         const s = BugPath.ui.s; s.gold = 9999; s.wave = 0; s.kit = ['sprinkler', 'lamp', 'pin', 'ink', 'glue', 'stamp'];
-        const sp = BugPath.build(s, 'sprinkler', 3, 4), la = BugPath.build(s, 'lamp', 5, 4);
+        const sp = BugPath.build(s, 'sprinkler', 0, 2), la = BugPath.build(s, 'lamp', 2, 3);   // v1.125.0 Lawn: by the first road squares
         BugPath.ui.start(); let marks = [], wetSeen = 0;
         for (let i = 0; i < 300 && !marks.includes('x2'); i++) { BugPath.ui.step(1); marks = BugPath.ui.fx.marks; if (s.bugs.some((b) => b.wetT > 0)) wetSeen++; }
         return { marks, wetSeen, dots: BugPath.ui.fx.dots, sp: !!sp, la: !!la };

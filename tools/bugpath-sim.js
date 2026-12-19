@@ -9,7 +9,7 @@ function rngOf(seed) { let x = seed * 2654435761 >>> 0 || 1; return () => ((x = 
 function cover(s, k, c, r) {
   const range = BP.TOWERS[k].range, tp = [c + 0.5, r + 0.5];
   let n = 0;
-  for (const p of s.paths) for (let d = 0; d < p.len; d += 0.25) if (BP.dist(BP.posAt(p, d), tp) <= range) n++;
+  for (const p of s.paths) if (!p.air) for (let d = 0; d < p.len; d += 0.25) if (!BP.hideAt(p, d) && BP.dist(BP.posAt(p, d), tp) <= range) n++;   // routes v2: not the flyers' copy, not in a tunnel
   return n;
 }
 // Snap Trap (scratch): a road square, scored by how many Pin-range towers cover it (bugs slow there less often: keep simple).
