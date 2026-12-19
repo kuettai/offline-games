@@ -5,7 +5,7 @@
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
   var C = UI.C, cv = UI.cv;
-  UI.prog = prog; UI.puffs = puffs; UI.drawUfx = drawUfx; UI.glueStrings = glueStrings; UI.frostShell = frostShell; UI.burnTick = burnTick; UI.burn = burn; UI.shellCracks = shellCracks; UI.flap = flap; UI.lamps = lamps; UI.hiddenAlpha = hiddenAlpha; UI.harvest = harvest; UI.fxTick = fxTick;
+  UI.addFx = addFx; UI.prog = prog; UI.puffs = puffs; UI.drawUfx = drawUfx; UI.glueStrings = glueStrings; UI.frostShell = frostShell; UI.burnTick = burnTick; UI.burn = burn; UI.shellCracks = shellCracks; UI.flap = flap; UI.lamps = lamps; UI.hiddenAlpha = hiddenAlpha; UI.harvest = harvest; UI.fxTick = fxTick;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
   var $ = function (id) { return document.getElementById(id); };
@@ -478,7 +478,11 @@
     else if (f.k === 'dash') addFx('dash', 0.25, { x: x, y: y });
     else if (f.k === 'curl') addFx('curl', 0.3, { x: x, y: y });
     else if (f.k === 'charge') { addFx('charge', 0.4, { x: x, y: y }); shake(1.2, 0.1); }
-    else if (f.k === 'mult') addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v });   // v1.104.0 a hit mark: x2 / x1.5 / x\u00bd / +1
+    else if (f.k === 'mult') addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v });
+    else if (f.k === 'shield') addFx('hit', 0.35, { x: x, y: y - UI.tile * 0.2, col: '#24548a', n: 6, text: 'blocked' });   // v1.130.0 Shield Wall
+    else if (f.k === 'feast') addFx('hit', 0.5, { x: x, y: y - UI.tile * 0.3, col: '#7a1414', n: 6, text: '+' });          // Feast
+    else if (f.k === 'silk') addFx('webShot', 0.3, { x: P(f.tx), y: P(f.ty), fx: x, fy: y });                                   // Silk Link
+    else if (f.k === 'combo' && UI.comboNew) UI.comboNew(f.id);                                                                // a new combo: the first-time banner   // v1.104.0 a hit mark: x2 / x1.5 / x\u00bd / +1
     else if (f.k === 'blast') {
       addFx('splash', 1.2, { x: x, y: y, r: P(f.r) * 0.45, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13 });
       if (tw && tw.lvl >= 2 && tw.fork !== 'b') addFx('boom', 0.6, { x: x, y: y, r: P(f.r) * 0.3, wait: 0.36 });   // Heavy Ink
@@ -558,7 +562,7 @@
       { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 300 });
   }
   function bossCame(b) {
-    addFx('banner', 2.2, { title: BP.BUGS[b.t].name, sub: 'BOSS · WAVE ' + UI.s.wave });
+    addFx('banner', 2.2, { title: (b.elder ? 'Elder ' : '') + BP.BUGS[b.t].name, sub: 'BOSS · WAVE ' + UI.s.wave + (BP.auraKind(b) ? ' · ' + BP.AURAS[BP.auraKind(b)].name.toUpperCase() : '') });
     stomp.left = 2.2; stomp.beat = -1;
   }
   // Read what changed since the last look: new engine events, towers built or upgraded, bugs that came,

@@ -46,6 +46,28 @@
     hornet: { name: 'Hornet Queen', hp: 340, sp: 0.42, gold: 90, bite: 20, boss: 1, fly: 1, call: 8, calls: 2, callMax: 8, split: ['wasp', 'wasp', 'wasp'] },
     smother: { name: 'Spider Mother', hp: 260, sp: 0.38, gold: 70, bite: 20, boss: 1, web: 6, webs: 2, webR: 3, split: ['spider', 'spider', 'spider'] }
   };
+  // v1.130.0 boss auras (design bug-path-2/boss-combos sections 2b-2d with the user's answers). AURAS[k]: r = radius
+  // (tiles); the rule lives in bugpath.js step() / hit(). A boss's aura is BUGS[k].aura, an Elder's `elderAura` when it
+  // has one (else the same aura, harder: see ELDER). Bosses buff bosses; one of each kind on a bug; numbers do not grow
+  // with Swarm marks. ground: ground bugs only; fly: flyers only.
+  DATA.AURAS = {
+    march: { name: 'March', r: 1.5, sp: 0.2, text: 'Bugs near her walk 20% faster.' },
+    shield: { name: 'Shield Wall', r: 1.5, text: 'Bugs near him get 1 shield: their next hit does nothing. Once only.', elderText: 'The shield comes back every 3 s while they stay near.', back: 3 },
+    flyMarch: { name: 'Flyer March', r: 1.5, sp: 0.2, fly: 1, text: 'Flyers near her fly 20% faster.' },
+    dust: { name: 'Dust', r: 1.25, text: 'Bugs near her are hidden.' },
+    jelly: { name: 'Royal Jelly', r: 1.5, text: 'She heals bugs near her 3 a second.' },
+    dig: { name: 'Dig Crew', r: 1.5, n: 4, ground: 1, text: 'When she digs, up to 4 ground bugs near her dig too.' },
+    feast: { name: 'Feast', r: 2, x: 0.04, cd: 2, text: 'When a bug dies near him, he heals 4% of his health. Once every 2 s at most.', elderText: 'Once a second at most.', elderCd: 1 },
+    silk: { name: 'Silk Link', r: 1.5, x: 0.3, text: '30% of each hit on her goes to the nearest bug near her.' },
+    stampede: { name: 'Stampede', r: 1.5, x: 1.5, ground: 1, text: 'When he charges, ground bugs near him charge too (x1.5, no slow holds them).' },
+    war: { name: 'War Cry', r: 1.75, text: 'Bugs that were near her bite 1 more if they get out.' }
+  };
+  BUGS.queen.aura = 'march'; BUGS.stag.aura = 'shield'; BUGS.mother.aura = 'flyMarch'; BUGS.mother.elderAura = 'dust';
+  BUGS.hive.aura = 'jelly'; BUGS.hive.healR = 1.5; BUGS.mole.aura = 'dig'; BUGS.king.aura = 'feast'; BUGS.smother.aura = 'silk';
+  BUGS.rhino.aura = 'stampede'; BUGS.hornet.aura = 'war';
+  // Elders (v1.130.0, boss-combos ANSWERS 2-4): same health, speed and gold, a harder aura. ELDER_FROM: the world they
+  // start in; ELDER_BOSS5: from this world on, the stage 5 boss map has them too. ELDER_RAIN: the Roof halves a Wet boss's ring.
+  DATA.ELDER = { stag: 1, mother: 1, king: 1 }; DATA.ELDER_FROM = 4; DATA.ELDER_BOSS5 = 3; DATA.RAIN_AURA = 0.5;
   // Small bugs take a short cut (the Garden and Desk maps have none, so nothing changes there).
   ['ant', 'mite', 'moth'].forEach(function (k) { BUGS[k].small = 1; });
   // Big bugs (v1.102.3): Lamp sparks do half to them (LAMP_BIG in bugpath.js). Beetle, Snail, Grub and every boss.

@@ -183,6 +183,31 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Boss escorts, auras, Elders, 7 new combos, a loop for each Place (v1.130.0)
+
+Design: `offline-apps-design/bug-path-2/boss-combos/README.md` + `ANSWERS.md` (all picks as written; the user said build). Data: `AURAS`, `ELDER*`, `RAIN_AURA` in data/bugs.js; `COMBO`, `COMBOS` in data/effects.js. Shots, sims, PR text: `offline-apps-design/bug-path-2/build-boss-combos/`.
+
+- **Escorts** (`queueOf`, pick A): a boss goes out first, at the start of the group listed just before it; that group (its escort) follows 1 s later, same gaps, all on the boss's road. A 2nd boss right after joins in the middle of the same escort. No wave list edits. Staple Run waves 10 / 15 / 20: the 2nd boss is swapped for its kids (6 Ants, 3 Beetles, 4 Moths): no 2-boss waves before the Attic (none exist after it today either).
+- **Auras** (`auras()` once a step, `b.aur`): Queen Ant **March** r 1.5 +20% speed; Stag Beetle **Shield Wall** r 1.5, 1 shield (the next `hit()` does nothing; ticks skip it), easy once only, Elder back after 3 s; Moth Mother **Flyer March** r 1.5 flyers +20% (Elder: **Dust** r 1.25, bugs in it hidden); Hive Queen **Royal Jelly** (her heal, r 1.2 -> 1.5); Mole Cricket **Dig Crew** r 1.5, up to 4 ground bugs dig with her and come up 3 on (never in the last 4); Roach King **Feast** r 2, +4% health when a bug dies in it (not eaten, not in pepper), once every 2 s (Elder 1 s); Spider Mother **Silk Link** r 1.5, 30% of each hit on her goes to the nearest bug in it; Rhino **Stampede** r 1.5, ground bugs in it charge x1.5 with him, no slow holds them (cubes and stuns still do); Hornet Queen **War Cry** r 1.75, a bug that was in it bites +1.
+- **Rules:** bosses buff bosses; different auras stack, one of each kind; Leader +10% vs March: the bigger; a boss under ground, in a tunnel or dead has no ring; split kids start with none; numbers do not grow with Swarm marks; no burn grows.
+- **Elders** (`elderOn(map)`: the Attic on, and Big Kitchen): Stag, Moth Mother, Roach King only. Same health, speed and gold. A gold crown with a red gem, a double ring, "Elder" in the boss band, the banner and the next-wave list; a tip on their waves; a line on the Library boss card.
+- **Look:** a ring under each boss (soft tint, dashed edge in the aura colour, its icon on the edge); a badge top right on each bug in a ring (an icon a kind; none on a bug still hidden). Shield blocked: "blocked"; Feast "+"; Silk Link a thread.
+- **7 combos:** Ink + Lamp (a spark jumps 1.6 between Inked bugs, else 1.1; Mirror bounces too); Down + Flytrap (a netted or Wet-dropped flyer: digest x½); Sugar + Tack (point hits on a chewing bug x1.5); Burn glows (`seen()` while `burnT > 0`); Oil + Fan (an Oiled ground bug is pushed 0.5); Wet + pebble (a Slingshot hit on a Wet flyer: it walks 1 s, once every 4 s, not bosses); Rain + aura (the Roof: a Wet boss's ring is half). They open with their world. The first time each fires (`fx 'combo'`): a banner and a toast, once a save (`save.cb`, a bit per COMBOS index). The teaching stage's next-wave note tips it until found.
+- **Library:** 12 combo tiles, a loop for each new combo; a boss card's Aura and Elder lines, its ring in the loop. **Places:** each of the 12 has its own loop with its tower (ink splash +0.3, water push 0.8 vs 0.5, grass hides until the Lamp, stove ring burn and +1 pepper, stove top fires more often, shelf +0.5 range and +40, vent push 0.7 vs 0.5, turning wind back then on (boss half), window +30% light, tunnel no hit while under, bridge under vs over, door switch A then B). Reduced motion: one still frame.
+- **Health retune** (200 runs a cell, smart bot, 2 sims at a time): Desk hp x0.92 / x0.79 / x0.98 / x0.93 / x1.12; GH 6 x0.95, 8 x1.2; KH 11 x0.9, 12 x0.88, 14 x0.87; AH 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95; XH 22 x1.08, 23 x0.87, 25 x0.48; RH 26 x0.95, 27 x1.03, 28 x0.9, 29 x0.88, 30 x0.97. `MARK_K` 1: 3.2, 2: 0.7, 4: 0.6, 5: 0.9 (all 5 marks on each stage 5, full tree: 14.5 / 14.5 / 14 / 21 / 31 / 23.5).
+
+| Stage | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| empty | 76.5 | 73 | 72 | 75 | 74.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0.5 | 0 | 2.5 | 0 |
+| full | 100 | 100 | 100 | 100 | 100 | 91.5 | 94 | 85 | 95.5 | 89.5 | 99.5 | 98.5 | 100 | 92 | 96 |
+
+| Stage | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| empty | 0 | 0.5 | 3.5 | 0.5 | 0 | 0 | 0 | 0 | 1 | 13 | 0 | 1 | 0 | 0.5 | 0.5 |
+| full | 69 | 83 | 75.5 | 61.5 | 78.5 | 66.5 | 79.5 | 78 | 82 | 63.5 | 71 | 60 | 67.5 | 70 | 64.5 |
+
+Off the band: Big Garage (25) empty 13 (band 0-3). Its losses sit at wave 12, the Elder Moth Mother's Dust hiding her Horseflies, for both trees; health alone moves full far more than empty (x0.58: 10.5 / 55.5; x0.48: 13 / 63.5). A later knob: Dust only from wave 15 there, or a Lamp in the bot's Garage kit.
+
 ## Swarm marks and the Library's Places tab (v1.129.0)
 
 Design: `offline-apps-design/bug-path-2/swarm/README.md` sections 1-3, 5, 7 with the user's picks: marks open in a world when its stage 5 is won (A); sizes per world; +20% Crumbs a mark. Numbers in data/worlds.js (`MARKS`, `MARK_K`, `MARK_CR`). Shots, sims, PR text: `offline-apps-design/bug-path-2/build-step6/`.

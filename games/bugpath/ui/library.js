@@ -187,7 +187,7 @@
   function comboOf(id) { return (BP.COMBOS || []).filter(function (c) { return c.id === id; })[0]; }
   function comboOpen(id) { var c = comboOf(id); return c.world <= BP.WORLDS.length && open(c.world); }
   var COMBO_W = ['', 'The Desk', 'The Garden', 'The Kitchen', 'The Attic', 'The Garage', 'The Roof'];
-  function markOf(c) { return c.pep ? '+' + c.pep : c.x === 0.5 ? 'x\u00bd' : 'x' + c.x; }
+  function markOf(c) { return c.mk ? c.mk : c.pep ? '+' + c.pep : c.x === 0.5 ? 'x\u00bd' : 'x' + c.x; }
   function comboTile(c) {
     return '<button class="btn ti cti" type="button" data-kind="combo" data-k="' + c.id + '" aria-label="' + esc(c.name + '. ' + c.text) + '"><span class="cmark" aria-hidden="true">' + esc(markOf(c)) + '</span><span><b>' + esc(c.name) + '</b><small>' + esc(c.text.split('. ')[0].replace(/\.$/, '')) + '</small></span></button>';
   }
@@ -197,7 +197,7 @@
     return '<div class="ti lock" role="img" aria-label="Locked: ' + esc(c.name) + ', ' + esc(nm) + ', ' + esc(note) + '"><span class="q" aria-hidden="true">?</span><span aria-hidden="true"><b>? ' + esc(c.name) + '</b><small>' + esc(nm + ' · ' + note) + '</small></span></div>';
   }
   function comboList() {
-    body.innerHTML = '<p class="forkh">A status on a bug makes some hits stronger. One rule each.</p><div class="tl">' +
+    body.innerHTML = '<p class="forkh">A status on a bug changes some hits. One rule each. A combo opens with its world.</p><div class="tl">' +
       (BP.COMBOS || []).filter(function (c) { return comboOpen(c.id); }).map(comboTile).concat((BP.COMBOS || []).filter(function (c) { return !comboOpen(c.id); }).map(comboLock)).join('') + '</div>';
     wire();
   }
@@ -259,18 +259,160 @@
         return '<button class="btn ti" type="button" data-kind="tower" data-k="' + t + '" aria-label="' + esc(BP.TOWERS[t].name) + '"><canvas width="60" height="60" data-icon="tower:' + t + '"></canvas><span><b>' + esc(BP.TOWERS[t].name) + '</b><small>' + esc(role(t)) + '</small></span></button>';
       }).join('') + '</div>' : '');
   }
-  // a place's 2 s loop: an Ant (a Moth for the wind) walks the road; the place's colour on a road square or a build square
-  function placeAnim(id) {
-    var p = placeOf(id), tw = p.tw.filter(function (t) { return open(towerWorld(t)); })[0];
-    return { still: 0.9, sq: p.road ? [[4, ROAD, p.col]] : [[2, 0.9, p.col]], f: function (A, t) {
-      if (tw) A.tower(tw, 2, 0.9);
-      var x = 1 + t * 3.2, o = {};
-      if (id === 'ink' && x > 3.5) o.inkT = 2;
-      if (id === 'water' && x > 3.5) o.wetT = 2;
-      if (id === 'ring' && x > 3.5) o.burnT = 2;
-      if ((id === 'tunnel' || id === 'bridge') && x > 3.5 && x < 4.5) return;   // under: out of sight
-      A.bug(id === 'wind' || id === 'vent' ? 'moth' : 'ant', x, o);
+  // v1.130.0 the 7 new combos' loops (design bug-path-2/boss-combos 1a); numbers from COMBO, STATUS and TOWERS
+  function comboAnim2(id) {
+    var R = ROAD, k = Z / U, CO = BP.COMBO;
+    if (id === 'inkLamp') return { still: 1.1, f: function (A, t) {
+      var x0 = 2.3 + t * 0.3, xs = [x0, x0 + CO.inkLamp * k, x0 + 2 * CO.inkLamp * k];
+      A.tower('ink', 1.0, 0.9); A.tower('lamp', 8.2, 0.9);
+      A.fx('splash', 0.2, 0.8, { x: xs[1], y: R, r: Z * 0.9, from: [1.0, 0.9], seed: 4 });
+      A.fx('chain', 0.95, 0.5, { pts: [[8.2, 0.9], [xs[2], R], [xs[1], R], [xs[0], R]] });
+      if (t > 0.95) { A.label((xs[0] + xs[1]) / 2, R - 0.75, String(CO.inkLamp), '#1b2a6b'); A.label((xs[1] + xs[2]) / 2, R - 0.75, String(CO.inkLamp), '#1b2a6b'); }
+      xs.forEach(function (x) { A.bug('ant', x, { inkT: t > 0.45 ? 2 : 0 }); });
     } };
+    if (id === 'downTrap') return { still: 1.15, f: function (A, t) {
+      var x = 2.2 + Math.min(t, 1.0) * 2.0, T = BP.TOWERS.flytrap;
+      A.tower('sling', 1.0, 0.9); A.tower('flytrap', 5.0, 0.9);
+      A.fx('pebble', 0.15, 0.3, { x: 2.5, y: R - 0.4, from: [1.0, 0.9] }); A.fx('net', 0.4, 0.6, { x: 2.8, y: R });
+      if (t < 1.0) A.bug('moth', x, { netT: t > 0.4 ? 1 : 0, y: t > 0.4 ? R : R - 0.4 }); else A.fx('pop', 1.0, 0.4, { x: x, y: R });
+      if (t >= 1.0) { A.label(5.0, 0.25, 'digest ' + num(T.rate * CO.downTrap) + ' s', '#8a3a00'); A.label(5.0, R + 0.75, 'not ' + T.rate + ' s', '#4a4a47'); }
+    } };
+    if (id === 'sugarTack') return { still: 1.0, f: function (A, t) {
+      var x = Math.min(2.2 + t * 2, 4.15), hp = t < 0.9 ? 2 : t < 1.5 ? 1 : 0.5, d = BP.TOWERS.tack.dmg;
+      A.tower('sugar', 4.6, R); A.tower('tack', 3.4, 0.9);
+      [0.9, 1.5].forEach(function (s0) { A.fx('shot', s0, 0.25, { x: 4.15, y: R, from: [3.4, 0.9], text: '-' + num(d * CO.sugarTack) }); A.fx('mult', s0, 0.6, { x: 4.15, y: R - 0.65, v: CO.sugarTack }); });
+      A.bug('ant', x, { hp: hp, max: 2 });
+      if (x >= 4.15) A.label(4.15, R + 0.75, 'chewing', '#8a3a00');
+    } };
+    if (id === 'burnGlow') return { still: 1.3, f: function (A, t) {
+      var x = 2.4 + t * 1.6, lit = t > 0.7;
+      A.tower('candle', 3.3, 0.8); A.tower('pin', 1.6, 0.9); A.tower('pin', 6.6, 0.9);
+      A.fx('shot', 0.55, 0.25, { x: 3.3, y: R, from: [1.6, 0.9], text: '' });
+      if (lit) [1.2, 1.7].forEach(function (s0) { A.fx('shot', s0, 0.25, { x: 2.4 + s0 * 1.6, y: R, from: [6.6, 0.9], text: '-1' }); });
+      A.bug('shade', x, { burnT: lit ? 2 : 0, burnF: 1.5, burnC: 1 });
+      if (lit) A.label(x, R - 0.85, 'seen', '#8a3a00');
+    } };
+    if (id === 'oilFan') return { still: 1.2, f: function (A, t) {
+      var push = CO.oilFan * k, x = 2.6 + t * 1.2 - push * seg(t, 1.0, 1.2);
+      A.sq(4.0, R, '#16161a', 0.35); A.tower('fan', 5.6, 0.9);
+      A.fx('wind', 1.0, 0.4, { x: 5.6, y: 0.9, pts: [[x, R]] });
+      A.bug('ant', x, { oilT: x > 3.6 || t > 1 ? 2 : 0 });
+      if (t > 1.0) { A.ghost('ant', 2.6 + t * 1.2, 0.3); A.label(x, R - 0.75, 'slide -' + CO.oilFan, '#8a3a00'); }
+    } };
+    if (id === 'wetDrop') return { still: 1.3, f: function (A, t) {
+      var x = 2.4 + t * 1.3, down = t > 1.0 && t < 1.0 + CO.wetDrop + 0.4;
+      A.tower('barrel', 1.4, 0.9); A.tower('sling', 6.4, 0.9);
+      A.fx('soak', 0.3, 0.4, { x: 3.0, y: R - 0.4, r: BP.TOWERS.barrel.splash });
+      A.fx('pebble', 0.8, 0.25, { x: 2.4 + 1.0 * 1.3, y: R - 0.4, from: [6.4, 0.9] });
+      A.bug('moth', x, { wetT: t > 0.4 ? 2 : 0, landT: down ? 1 : 0, y: down ? R : R - 0.4 });
+      if (down) A.label(x, R - 0.8, 'drop ' + CO.wetDrop + ' s', '#8a3a00');
+    } };
+    if (id === 'rainAura') return { still: 1.4, f: function (A, t) {
+      var x = 2.4 + t * 0.9, wet = x > 3.6, r = BP.AURAS.march.r * (wet ? CO.rainAura : 1);
+      A.sq(4.6, R, '#5a96d2', 0.25, 2.2, 1.6);
+      A.ring(x, R, r, ART.auraCol('march'), 1);
+      A.bug('queen', x, { wetT: wet ? 2 : 0 });
+      A.label(x, R - 1.0, wet ? 'ring \u00bd' : 'ring ' + BP.AURAS.march.r, wet ? '#8a3a00' : '#4a4a47');
+    } };
+    return null;
+  }
+  // v1.130.0 Places: a loop for each place showing its rule with its tower (the user: "show the effect with the tower").
+  // Reduced motion: `still` is the frame that tells the same story.
+  function placeAnim(id) {
+    var R = ROAD, k = Z / U, E0 = BP.ENVX, ST = BP.STATUS;
+    if (id === 'ink') return { still: 1.3, f: function (A, t) {
+      var x = 1.6 + t * 1.6, ink = x > 3.6;
+      A.sq(4.0, R, '#24305e', 0.45); A.tower('ink', 5.6, 0.9);
+      if (t > 1.2) { A.ring(x, R, BP.TOWERS.ink.splash, '#4a4a47', 1, 0.6); A.ring(x, R, BP.TOWERS.ink.splash + E0.inkSplash, '#24305e', 0, 0.9); A.label(x, R - 1.05, '+' + E0.inkSplash + ' splash', '#24305e'); }
+      A.fx('splash', 1.2, 0.7, { x: x, y: R, r: Z * (BP.TOWERS.ink.splash + E0.inkSplash) * 0.45, from: [5.6, 0.9], seed: 5 });
+      A.bug('ant', x, { inkT: ink ? ST.ink : 0 });
+    } };
+    if (id === 'water') return { still: 1.0, f: function (A, t) {
+      var push = (BP.TOWERS.sprinkler.push + BP.WATER_BONUS.push) * k, x = 3.0 + t * 1.2 - push * seg(t, 0.9, 1.1);
+      A.sq(5.2, 0.9, '#5a96d2', 0.55); A.tower('sprinkler', 5.2, 0.9);
+      A.fx('spray', 0.9, 0.5, { x: 5.2, y: 0.9, pts: [[x, R]] });
+      if (t > 0.9) { A.ghost('ant', 3.0 + t * 1.2 - BP.TOWERS.sprinkler.push * k, 0.3); A.label(x, R - 0.8, 'push ' + num(BP.TOWERS.sprinkler.push + BP.WATER_BONUS.push), '#24548a'); }
+      A.label(5.2, 0.25, 'on water', '#24548a');
+      A.bug('ant', x, { wetT: t > 0.9 ? 2 : 0 });
+    } };
+    if (id === 'grass') return { still: 1.5, lamp: [7.6, 0.9], f: function (A, t) {
+      var x = 2.0 + t * 2.0, inG = x > 2.6 && x < 5.4;
+      A.sq(3.4, R, '#3f8f3a', 0.4); A.sq(4.6, R, '#3f8f3a', 0.4); A.tower('lamp', 7.6, 0.9); A.tower('pin', 5.6, 0.9);
+      if (t > 1.3) A.fx('shot', 1.3, 0.25, { x: 2.0 + 1.4 * 2.0, y: R, from: [5.6, 0.9], text: '-1' });
+      A.bug('ant', x, { hid: inG ? 1 : 0, hp: t > 1.45 ? 1 : 2, max: 2 });
+      A.label(3.0, R + 0.75, inG && t < 1.1 ? 'hidden' : '', '#3f8f3a');
+    } };
+    if (id === 'ring') return { still: 1.4, f: function (A, t) {
+      var x = 1.8 + t * 1.4, burn = x > 3.0, hp = 4 - (burn ? E0.ringDps * Math.min(E0.ringT, (x - 3.0) / 1.4) : 0) - (t > 1.3 ? (t - 1.3) * E0.ringPep : 0);
+      A.sq(3.4, R, '#c0392b', 0.45); A.tower('pepper', 5.2, 0.9);
+      if (t > 1.1) A.cloud(1.8 + 1.4 * 1.4 + 0.2, R, BP.TOWERS.pepper.cloud, seg(t, 1.1, 1.4));
+      A.bug('ant', x, { burnT: burn ? 2 : 0, hp: hp, max: 4 });
+      if (burn) A.label(x, R - 0.8, '-' + E0.ringDps + '/s', '#c0392b');
+      if (t > 1.3) A.label(x + 0.2, R + 0.8, '+' + E0.ringPep + ' pepper', '#8a3a00');
+    } };
+    if (id === 'top') return { still: 1.0, f: function (A, t) {
+      var r0 = BP.TOWERS.torch.rate, r1 = r0 * E0.topX, xs = [2.2 + t * 0.6, 6.2 + t * 0.6];
+      A.sq(6.6, 0.9, '#8a3b1f', 0.5); A.tower('torch', 2.6, 0.9); A.tower('torch', 6.6, 0.9);
+      for (var a = 0.1; a < LOOP; a += r0) A.fx('flame', a, 0.2, { x: xs[0], y: R, from: [2.6, 0.9], r: 0.5 });
+      for (var b = 0.1; b < LOOP; b += r1) A.fx('flame', b, 0.2, { x: xs[1], y: R, from: [6.6, 0.9], r: 0.5 });
+      A.label(2.6, 0.25, 'every ' + num(r0) + ' s', '#4a4a47'); A.label(6.6, 0.25, 'every ' + num(Math.round(r1 * 100) / 100) + ' s', '#8a3b1f');
+      xs.forEach(function (x) { A.bug('ant', x); });
+    } };
+    if (id === 'shelf') return { still: 1.0, f: function (A, t) {
+      var r0 = BP.TOWERS.pin.range, x = 7.0 + t * 0.6;
+      A.sq(4.4, 0.9, '#7a5a2a', 0.5); A.tower('pin', 1.6, 0.9); A.tower('pin', 4.4, 0.9);
+      A.ring(1.6, 0.9, r0, '#4a4a47', 1, 0.55); A.ring(4.4, 0.9, r0 + E0.shelfR, '#7a5a2a', 0, 0.9);
+      [0.5, 1.0, 1.5].forEach(function (s0) { A.fx('shot', s0, 0.25, { x: 7.0 + s0 * 0.6, y: R, from: [4.4, 0.9], text: '-1' }); });
+      A.label(4.4, 0.25, '+' + E0.shelfR + ' range \u00b7 +' + E0.shelfCost + ' gold', '#7a5a2a');
+      A.bug('ant', x, { hp: t < 1.0 ? 2 : 1, max: 2 });
+    } };
+    if (id === 'vent') return { still: 1.3, f: function (A, t) {
+      var p0 = BP.TOWERS.fan.push, p1 = p0 + E0.ventPush, x = 2.6 + t * 1.4 - p1 * k * seg(t, 1.0, 1.2);
+      A.sq(5.4, 0.9, '#5f7f99', 0.5); A.tower('fan', 5.4, 0.9);
+      A.fx('wind', 1.0, 0.4, { x: 5.4, y: 0.9, pts: [[x, R - 0.4]] });
+      if (t > 1.0) { A.ghost('moth', 2.6 + t * 1.4 - p0 * k, 0.3, R - 0.4); A.label(x, R + 0.7, 'push ' + num(p1) + ' (not ' + p0 + ')', '#5f7f99'); }
+      A.bug('moth', x, { y: R - 0.4 });
+    } };
+    if (id === 'wind') return { still: 0.8, f: function (A, t) {
+      var wp = E0.windPush * k, back = seg(t, 0.5, 0.7) - seg(t, 1.5, 1.7);
+      [[2.4, 'moth', 1], [4.0, 'moth', 1], [6.2, 'mother', 0.5]].forEach(function (q) { A.bug(q[1], q[0] + t * 0.5 - wp * q[2] * back, { y: R - 0.45 }); });
+      A.fx('wind', 0.5, 0.4, { x: 8.5, y: R - 0.45, pts: [[2.4, R - 0.45], [4.0, R - 0.45], [6.2, R - 0.45]] });
+      A.fx('wind', 1.5, 0.4, { x: 0.3, y: R - 0.45, pts: [[2.4, R - 0.45], [4.0, R - 0.45], [6.2, R - 0.45]] });
+      A.label(4.5, 0.3, t < 1.5 ? 'gust: back ' + E0.windPush + ' (boss ' + E0.windPush / 2 + ')' : 'next: on ' + E0.windPush, '#3d6f8f');
+    } };
+    if (id === 'win') return { still: 1.3, lamp: [4.4, 0.9], f: function (A, t) {
+      var r0 = BP.TOWERS.lamp.range;
+      A.sq(4.4, 0.9, '#f2c230', 0.5); A.tower('lamp', 4.4, 0.9);
+      A.ring(4.4, 0.9, r0, '#4a4a47', 1, 0.5); A.ring(4.4, 0.9, Math.round(r0 * BP.WIN_X * 100) / 100, '#d39b18', 0, 0.9);
+      A.label(4.4, 0.25, 'window: +' + Math.round((BP.WIN_X - 1) * 100) + '% light', '#8a5a00');
+      A.bug('shade', 0.6 + t * 2.4, {});
+    } };
+    if (id === 'tunnel') return { still: 1.0, f: function (A, t) {
+      var x = 1.4 + t * 3.0, under = x > 3.0 && x < 6.0;
+      A.hole(3.0, R, '1'); A.hole(6.0, R, '1'); A.tower('pin', 4.5, 0.9);
+      if (t > 1.3) A.fx('shot', 1.3, 0.25, { x: 1.4 + 1.45 * 3.0, y: R, from: [4.5, 0.9], text: '-1' });
+      A.bug('ant', x, { under: under ? 1 : 0 });
+      A.bug('moth', 1.0 + t * 3.6, { y: 0.55 });
+      A.label(4.5, R + 0.8, under ? 'under: no hit' : '', '#5b4a3a');
+    } };
+    if (id === 'bridge') return { still: 0.9, f: function (A, t) {
+      var x = 1.4 + t * 3.0, under = x > 4.0 && x < 5.0, y2 = -0.3 + t * 1.9;
+      A.sq(4.5, 1.2, '#e2d6bd', 1, 1, 2.6);
+      A.tower('pin', 6.8, 0.9);
+      if (!under) A.bug('ant', x, {});
+      A.planks(4.5, R);
+      A.bug('ant', 4.5, { y: y2, id: 7 });
+      if (y2 > R - 0.6 && y2 < R + 0.4) A.fx('shot', 1.1, 0.25, { x: 4.5, y: R, from: [6.8, 0.9], text: '-1' });
+      A.label(3.0, R + 0.8, under ? 'under the planks: no hit' : 'over: hit', '#8b6b45');
+    } };
+    if (id === 'swap') return { still: 1.4, f: function (A, t) {
+      var w2 = t >= 1.0, x = 0.8 + (t % 1) * 3.0;
+      A.sq(4.5, 0.75, '#e2d6bd', 1, 9, 0.9);
+      A.gate(0.35, 0.75, 'A', w2); A.gate(0.35, R, 'B', !w2);
+      A.bug('ant', x, { y: w2 ? R : 0.75 }); A.bug('ant', x - 0.9, { y: w2 ? R : 0.75, id: 8 });
+      A.label(6.5, 1.5, (w2 ? 'wave 2: gate B' : 'wave 1: gate A'), '#56606b');
+    } };
+    return { still: 0.5, f: function () {} };
   }
   // The hit table row of a tower as chips: only what is not a plain hit (and any note).
   function vsChips(k) {
@@ -283,7 +425,7 @@
   }
   function combosFor(pred) { return (BP.COMBOS || []).filter(function (c) { return comboOpen(c.id) && pred(c); }); }
   function comboLine(cs) { return cs.length ? '<p class="forkh">Combos</p><div class="vsrow">' + cs.map(function (c) { return '<button class="btn vsc combo" type="button" data-k="' + c.id + '"><b>' + esc(c.name) + '</b> ' + esc(markOf(c)) + '</button>'; }).join('') + '</div>' : ''; }
-  function bugCombos(B) { return combosFor(function (c) { return c.id === 'inkStamp' ? !!B.shell : c.id === 'gluePep' ? !B.fly : c.status === 'wet' ? !B.noWet : !B.fly; }); }
+  function bugCombos(B) { return combosFor(function (c) { return c.id === 'inkStamp' ? !!B.shell : c.id === 'gluePep' || c.id === 'sugarTack' || c.id === 'oilFan' ? !B.fly : c.id === 'downTrap' ? !!B.fly && !B.boss : c.id === 'wetDrop' ? !!B.fly && !B.boss && !B.noWet : c.id === 'rainAura' ? !!B.aura : c.id === 'burnGlow' ? !B.fly : c.status === 'wet' ? !B.noWet : !B.fly; }); }   // v1.130.0 the new combos
   function comboAnim(id) {
     var R = ROAD;
     if (id === 'wetSpark') return { still: 1.05, f: function (A, t) {
@@ -308,7 +450,7 @@
       A.fx('mult', 1.1, 0.6, { x: 3.9, y: R - 0.6, v: '+1' });
       A.bug('ant', x, { slowT: t >= 0.35 ? 2 - (t - 0.35) : 0, hp: 2 - 0.8 * seg(t, 0.7, 2), max: 2 });
     } };
-    return { still: 0.5, f: function () {} };
+    return comboAnim2(id) || { still: 0.5, f: function () {} };
   }
   function list() {
     stop(); view = { list: tab }; tabs();
@@ -366,7 +508,7 @@
       var B = BP.BUGS[k];
       h = '<h3 class="lh">' + esc(B.name) + ' <small>· ' + esc(BP.WORLDS[BUG_WORLD[k] - 1].name) + ' · ' + bTag(B) + '</small></h3>' + animBox() +
         statBoxes([['Health', num(B.hp)], ['Speed', num(B.sp)], ['Bite', num(B.bite)], ['Gold', num(B.gold)]]) +
-        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(6) ? ' Can come as an Elite or a Leader.' : '') + '</div></div><p class="forkh">Beat it with</p><div class="tl">' +
+        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(6) ? ' Can come as an Elite or a Leader.' : '') + '</div></div>' + auraLines(k) + '<p class="forkh">Beat it with</p><div class="tl">' +
         beat(k).map(function (x) {
           var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];
           var nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : role(p[0]);
@@ -378,6 +520,16 @@
     start(kind, k);
     var hh = body.querySelector('.lh'); if (hh) { hh.tabIndex = -1; hh.focus({ preventScroll: true }); }
     el.scrollTop = 0;
+  }
+  // v1.130.0 a boss's aura line, and an Elder's (Stag, Moth Mother, Roach King): from the Attic, and on the Kitchen's boss map
+  function auraLines(k) {
+    var B = BP.BUGS[k]; if (!B.aura) return '';
+    var A0 = BP.AURAS[B.aura], h = '<div class="gb aura" data-aura="' + B.aura + '"><div class="g wide"><b>Aura: ' + esc(A0.name) + '</b> ' + esc(A0.text) + ' Radius ' + num(A0.r) + '. Other bosses get it too.</div></div>';
+    if (BP.ELDER && BP.ELDER[k]) {
+      var EA = B.elderAura ? BP.AURAS[B.elderAura] : A0, et = B.elderAura ? EA.name + ': ' + EA.text : EA.elderText;
+      h += '<div class="gb aura elder" data-elder="' + k + '"><div class="g wide"><b>Elder ' + esc(B.name) + '</b> ' + (open(3) ? '(from the Attic, and on Big Kitchen; a gold crown with a red gem, a double ring) ' + esc(et) : 'From the Attic.') + '</div></div>';
+    }
+    return h;
   }
   function animBox() { return '<div class="lanim"><canvas id="lib-cv" aria-hidden="true"></canvas><span class="loop">' + (ART.reduced() ? 'still · reduced motion' : 'loops · 2 s') + '</span></div>'; }
 
@@ -529,6 +681,7 @@
     } };
     if (B.split) return { still: 1.5, f: function (A, t) {
       var at = 1.4, x = walk(Math.min(t, at));
+      if (t < at && B.aura) { A.ring(x, R, BP.AURAS[B.aura].r, ART.auraCol(B.aura), 1, 0.8); A.bug('ant', x + 0.9, { id: 12, aur: (function () { var o = {}; o[B.aura] = 1; return o; })(), sh: B.aura === 'shield' ? 1 : 0 }); }   // v1.130.0 its aura ring and a bug in it
       if (t < at) A.bug(k, x);
       else {
         A.fx('pop', at, 0.4, { x: x, y: R, boss: B.boss });
@@ -576,6 +729,16 @@
         if (o.col === 'spot' || o.col === 'muted') f.col = C[o.col];
         list.push(function (D) { D.fx(type, f, p); });
       },
+      // v1.130.0 helpers for the Places and combo loops: a coloured square, a ring (r in tiles), a label, a faded bug (where it
+      // would be without the rule), a tunnel hole, bridge planks, a gate tag (shut: a red bar)
+      sq: function (x, y, col, a, w, h) { list.push(function () { g.globalAlpha = a == null ? 0.45 : a; g.fillStyle = col; g.fillRect((x - (w || 1) / 2) * U, (y - (h || 1) / 2) * V, (w || 1) * U, (h || 1) * V); g.globalAlpha = 1; }); },
+      ring: function (x, y, r, col, dash, a) { list.push(function () { g.globalAlpha = a == null ? 0.85 : a; g.strokeStyle = col; g.lineWidth = 2; if (dash) g.setLineDash([6, 4]); g.beginPath(); g.arc(x * U, y * V, r * Z, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }); },
+      label: function (x, y, text, col) { if (!text) return; list.push(function () { g.font = '700 11px ' + (C.font || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.strokeText(text, x * U, y * V); g.fillStyle = col || C.fg; g.fillText(text, x * U, y * V); }); },
+      ghost: function (k, x, a, y) { list.push(function (D) { g.globalAlpha = a; D.bug(bugObj(k, x * U / Z, (y != null ? y : R) * V / Z, {})); g.globalAlpha = 1; }); },
+      hole: function (x, y, n) { list.push(function () { g.fillStyle = '#3a2c20'; g.beginPath(); g.ellipse(x * U, y * V, Z * 0.32, Z * 0.22, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x * U, y * V); }); },
+      planks: function (x, y) { list.push(function () { g.fillStyle = '#8b6b45'; for (var i = -2; i <= 2; i++) g.fillRect(x * U - Z * 0.45, y * V + i * V * 0.18 - 3, Z * 0.9, 5); g.strokeStyle = '#4e3a22'; g.lineWidth = 1.5; g.strokeRect(x * U - Z * 0.45, y * V - V * 0.45, Z * 0.9, V * 0.9); }); },
+      gate: function (x, y, txt, shut) { list.push(function () { g.fillStyle = '#24548a'; g.fillRect(x * U - 11, y * V - 10, 22, 20); g.fillStyle = '#fff'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x * U, y * V); if (shut) { g.strokeStyle = '#c0261f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x * U + 14, y * V - 14); g.lineTo(x * U + 14, y * V + 14); g.stroke(); } }); },
+      elder: function (x, y) { list.push(function () { ART.elder(g, x * U, y * V, 16); }); },
       cloud: function (x, y, w, a) {
         list.push(function () {
           g.fillStyle = '#a0866a'; g.globalAlpha = 0.32 * a;

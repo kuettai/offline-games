@@ -211,12 +211,13 @@ test('bugpath: menu entry, Continue row, stats, precache', () => {
   for (const f of FILES.concat(['bugpath.css'])) assert.ok(!/https?:\/\//.test(fs.readFileSync(path.join(ROOT, 'games/bugpath', f), 'utf8')), f + ': no URLs');
 });
 
-test('bugpath v1.97.0: World 1 stages 4 Margin (12 waves, bosses 5/10/12) and 5 Staple Run (20 waves, 2 bosses at 10/15/20)', () => {
+test('bugpath v1.97.0: World 1 stages 4 Margin (12 waves, bosses 5/10/12) and 5 Staple Run (20 waves, v1.130.0: one boss a wave, the 2nd swapped for its kids)', () => {
   assert.equal(BP.MAPS[4].name, 'Margin'); assert.equal(BP.MAPS[4].waves.length, 12);
   assert.deepEqual([5, 10, 12].map((w) => BP.bossOf(4, w)), ['queen', 'stag', 'mother']);
   for (let w = 1; w <= 12; w++) assert.equal(!!BP.bossOf(4, w), [5, 10, 12].includes(w), 'Margin wave ' + w);
   assert.equal(BP.MAPS[5].name, 'Staple Run'); assert.equal(BP.MAPS[5].waves.length, 20);
-  for (const w of [10, 15, 20]) assert.equal(BP.MAPS[5].waves[w - 1].filter((g) => BP.BUGS[g[0]].boss).length, 2, 'Staple Run wave ' + w + ': 2 bosses');
+  for (const w of [10, 15, 20]) assert.equal(BP.MAPS[5].waves[w - 1].filter((g) => BP.BUGS[g[0]].boss).length, 1, 'Staple Run wave ' + w + ': 1 boss');
+  assert.deepEqual([10, 15, 20].map((w) => BP.MAPS[5].waves[w - 1].slice(-1)[0].slice(0, 2).join(' ')), ['ant 6', 'beetle 3', 'moth 4'], 'the kids of the old 2nd boss');
   for (const m of [4, 5]) {
     const s = BP.newGame(m);
     for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 7 && r >= 0 && r < 11); }
@@ -717,10 +718,10 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
 test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags): Desk 1.00051 / 1.33 / 0.735 / 0.907847 / 0.84318', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.00051, 1.33, 0.7497, 0.907847, 0.84318]);   // v1.127.0 Two Gates x1.02 (spilled ink)
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.920469, 1.05449, 0.734706, 0.844298, 0.944362]);   // v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
-  assert.ok(near(6, 1.25 * 1.01) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.8313) && near(9, 1.25 * 0.78057) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98)');
-  assert.ok(near(14, 1.5 * 0.6762) && near(16, 1.75 * 0.6018) && near(17, 1.75 * 0.83025) && near(18, 1.75 * 0.61305) && near(19, 1.75 * 0.5191) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22)');
+  assert.ok(near(6, 1.25 * 0.9595) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.99756) && near(9, 1.25 * 0.78057) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
+  assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.553656) && near(17, 1.75 * 0.76383) && near(18, 1.75 * 0.530411) && near(19, 1.75 * 0.493145) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -730,8 +731,8 @@ function oneBug(t, o) {
   Object.assign(b, o || {}); s.bugs.push(b); return { s, b };
 }
 test('bugpath v1.104.0: data: 5 combos, statuses, a hit table row for every tower', () => {
-  assert.deepEqual(BP.COMBOS.map((c) => c.id), ['oilFire', 'wetSpark', 'wetFire', 'inkStamp', 'gluePep']);
-  assert.deepEqual(BP.COMBO, { oilFire: 2, wetSpark: 2, wetFire: 0.5, inkStamp: 1.5, gluePep: 1 });
+  assert.deepEqual(BP.COMBOS.map((c) => c.id), ['oilFire', 'wetSpark', 'wetFire', 'inkStamp', 'gluePep', 'inkLamp', 'downTrap', 'sugarTack', 'burnGlow', 'oilFan', 'wetDrop', 'rainAura']);   // v1.130.0 + 7
+  assert.deepEqual(BP.COMBO, { oilFire: 2, wetSpark: 2, wetFire: 0.5, inkStamp: 1.5, gluePep: 1, inkLamp: 1.6, sparkReach: 1.1, downTrap: 0.5, sugarTack: 1.5, oilFan: 0.5, wetDrop: 1, rainAura: 0.5 });
   assert.equal(BP.STATUS.ink, 2); assert.equal(BP.STATUS.sprWet, 2); assert.equal(BP.BIG_X.crush, 1.5);
   BP.ORDER.forEach((k) => { assert.ok(BP.HITS[k], k + ' has a row'); BP.TRAITS.forEach((t) => assert.equal(typeof BP.HITS[k][t], 'number', k + ' ' + t)); });
   // the table agrees with the engine's rules
@@ -854,9 +855,9 @@ test('bugpath v1.105.0: Fan blows flyers back (bosses half, the 3-push cap), nev
   const s = BP.newGame(21, { kit: ['torch', 'fan', 'pin', 'ink', 'lamp', 'stamp'] }); s.gold = 999; s.running = true;
   const f = BP.build(s, 'fan', 2, 4);
   const mk = (id, t, d) => { const b = { id, t, hp: 50, max: 50, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; b.pos = BP.posAt(s.paths[0], d); return b; };
-  const m = mk(1, 'moth', 6), a = mk(2, 'ant', 6.2), q = mk(3, 'mother', 6.4); s.bugs.push(m, a, q);
+  const m = mk(1, 'moth', 6), a = mk(2, 'ant', 5.2), q = mk(3, 'mother', 6.4); s.bugs.push(m, a, q);   // v1.130.0 the Ant off the oil square (3, 3): an Oiled bug slides (Oil + Fan)
   f.cd = 0; const d0 = [m.d, a.d, q.d]; BP.step(s, 0.05);
-  assert.ok(Math.abs((d0[0] - m.d) - (0.5 - BP.BUGS.moth.sp * 0.05)) < 1e-6, 'a moth back 0.5');
+  assert.ok(Math.abs((d0[0] - m.d) - (0.5 - BP.BUGS.moth.sp * (1 + BP.AURAS.flyMarch.sp) * 0.05)) < 1e-6, 'a moth back 0.5 (v1.130.0: it flies in the Moth Mother\'s Flyer March)');
   assert.ok(Math.abs((d0[2] - q.d) - (0.25 - BP.BUGS.mother.sp * 0.05)) < 1e-6, 'a boss half');
   assert.ok(a.d > d0[1], 'ground bugs walk on');
   for (let i = 0; i < 5; i++) { f.cd = 0; BP.step(s, 0.05); } assert.equal(m.pushed, BP.PUSH_MAX);
@@ -944,7 +945,7 @@ test('bugpath v1.106.0: tiers: counts per 20, seeded spread, x2 / x3 health, x1.
 });
 test('bugpath v1.106.0: a Leader aura: +10% speed within 1.5, no stacking, not the Leader itself, not bosses', () => {
   const s = BP.newGame(28); s.running = true;
-  BP.addBug(s, 'ant', 3, 1, 0, 3); BP.addBug(s, 'ant', 3.5, 1, 0, 3); BP.addBug(s, 'ant', 3.2, 1, 0); BP.addBug(s, 'ant', 9, 1, 0); BP.addBug(s, 'queen', 3.3, 1, 0);
+  BP.addBug(s, 'ant', 3, 1, 0, 3); BP.addBug(s, 'ant', 3.5, 1, 0, 3); BP.addBug(s, 'ant', 3.2, 1, 0); BP.addBug(s, 'ant', 9, 1, 0); BP.addBug(s, 'queen', 15, 1, 0);   // v1.130.0 the Queen far off (her March would beat the Leader's +10%)
   const [L1, L2, near, far, boss] = s.bugs, d = s.bugs.map((b) => b.d); BP.step(s, 0.05);
   const v = (b, i) => (b.d - d[i]) / 0.05;
   assert.ok(Math.abs(v(near, 2) - BP.BUGS.ant.sp * 1.1) < 1e-9, 'near: +10% once (2 Leaders near, no stacking)');
@@ -1034,9 +1035,8 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
       const t = BP.newGame(m); t.wave = w - 1; BP.startWave(t);
       const per = {}; t.queue.forEach((q) => { const r = per[q.t + (q.hid ? ':h' : '')] = per[q.t + (q.hid ? ':h' : '')] || [0, 0, 0]; r[0]++; if (q.tier === 2) r[1]++; if (q.tier === 3) r[2]++; });
       assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k + (r.hid && !BP.BUGS[r.k].hide ? ':h' : ''), [r.n, r.e, r.l]])), per, m + ':' + w + ' = startWave queue (hidden rows apart)');
-      const gates = [...new Set((t.routes || []).map((r) => r.gate))];
-      if (gates.length > 1) {
-        if (BP.MAPS[m].swap) gates.splice(0, gates.length, ...new Set(t.queue.map((q) => t.routes[q.path].gate)));   // a door switch: one gate a wave
+      const gates = t.routes ? [...new Set(t.queue.map((q) => t.routes[q.path].gate))] : [];   // v1.130.0: a boss and its escort take one road
+      if (gates.length > 1 || (BP.MAPS[m].swap && gates.length)) {
         assert.deepEqual(L.gates.map((g) => g.g), gates.slice().sort(), m + ':' + w + ' gates');
         assert.equal(L.gates.reduce((a, g) => a + g.n, 0), L.n);
         gates.forEach((g) => assert.equal(L.gates.find((x) => x.g === g).n, t.queue.filter((q) => t.routes[q.path].gate === g).length));
@@ -1060,8 +1060,8 @@ test('bugpath v1.116.0: during a wave the list counts what is still to come, and
   assert.deepEqual(seen, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'one at a time');
   L = BP.waveList(s); assert.deepEqual(L.rows, []);
   const t = BP.newGame(1); t.wave = 4; BP.startWave(t);
-  while (t.queue.some((q) => q.t === 'ant') && guard++ < 40000) BP.step(t, 0.05);
-  assert.deepEqual(BP.waveList(t).rows.map((r) => r.k), ['queen'], 'the Ant row drops off');
+  BP.step(t, 0.05);   // v1.130.0: the Queen Ant goes out first, her Ants behind
+  assert.deepEqual(BP.waveList(t).rows.map((r) => r.k), ['ant'], 'the Queen row drops off');
   const z = BP.newGame(1); z.wave = 20; assert.deepEqual(BP.waveList(z).rows, [], 'no next wave after the last');
 });
 
@@ -1441,7 +1441,7 @@ test('bugpath v1.129.0: marks open in a world when its stage 5 is won; sizes per
   sv.best[9] = { won: true, wave: 20, lives: 20 }; assert.equal(BP.marksOpen(sv, 2), false, 'stage 4 is not enough');
   sv.best[10] = { won: true, wave: 20, lives: 5 }; assert.equal(BP.marksOpen(sv, 2), true, 'Mole Hill won: the Garden has marks');
   assert.equal(BP.marksOpen(sv, 3), false);
-  assert.deepEqual(BP.markSize(2), { hp: 0.08, more: 0.1, e: 1, l: 1, sp: 0.05, gold: 0.05 }, 'the Garden: the design sizes');
+  assert.deepEqual(BP.markSize(2), { hp: 0.056, more: 0.07, e: 1, l: 1, sp: 0.035, gold: 0.035 }, 'the Garden: the design sizes x0.7 (v1.130.0 MARK_K)');
   const at = BP.markSize(4); assert.equal(at.e, 1, 'Elite Call: at least 1'); assert.ok(at.hp < 0.08 && at.sp < 0.05, 'the Attic: smaller');
   assert.equal(BP.markCount(31), 5); assert.equal(BP.markCount(5), 2); assert.equal(BP.MARK_CR, 0.2);
   const s = BP.newGame(10, { mk: 5 }); s.won = true; s.over = true; s.lives = 20; s.wave = s.waves;
@@ -1462,7 +1462,7 @@ test('bugpath v1.129.0: Thick Hide, Swarm (extras pay no gold, nor their kids), 
   const pf = liveGame(6), ff = BP.newGame(6, { mk: 8, kit: BP.ORDER }); Object.assign(ff, { gold: 9999, running: true, wave: 1, queue: [{ t: 'ant', at: 1e9, scale: 1, path: 0 }] });
   const a1 = addBug(pf, 'ant', 2, 99), a2 = addBug(ff, 'ant', 2, 99); BP.step(pf, 0.5); BP.step(ff, 0.5);
   assert.ok(Math.abs((a2.d - 2) / (a1.d - 2) - (1 + MS.sp)) < 1e-6, 'walks 5% faster');
-  const lp = BP.newGame(6, { mk: 16 }); lp.gold = 0; for (let i = 0; i < 20; i++) BP.earn(lp, 10); assert.equal(lp.gold, 190, '5% less, part gold kept');
+  const lp = BP.newGame(6, { mk: 16 }); lp.gold = 0; for (let i = 0; i < 20; i++) BP.earn(lp, 10); assert.equal(lp.gold, Math.floor(200 * (1 - MS.gold) + 1e-9), 'the Garden\'s % less, part gold kept');   // v1.130.0 MARK_K 0.7: 3.5% less
   const np = BP.newGame(6); np.gold = 0; BP.earn(np, 10); assert.equal(np.gold, 10);
 });
 test('bugpath v1.129.0: Elite Call adds Elites and Leaders from wave 6 at plain gold; on the Roof on top of its own', () => {
@@ -1494,4 +1494,112 @@ test('bugpath v1.129.0: save: best marks on a win only, last marks a world, a ru
   assert.deepEqual(r.mk, { 10: 3 }, 'only won maps, 0-5'); assert.deepEqual(r.mkOn, { 2: 31 }, 'known worlds, 0-31');
   const g = BP.newGame(26, { mk: 24 }); g.gAcc = 0.5; const back = BP.restore(BP.snap(g)); assert.equal(back.mk, 24); assert.equal(back.gAcc, 0.5); assert.ok(back.mkSp > 1 && back.mkGold > 0);
   assert.equal(BP.restore(Object.assign(BP.snap(BP.newGame(26)), { mk: 99 })).mk, 0, 'a bad mask: no marks');
+});
+
+// ---- v1.130.0 (design bug-path-2/boss-combos + ANSWERS): boss escorts, 9 auras, Elders, 7 new combos ----
+const mkB = (s, t, d, o) => { const b = BP.addBug(s, t, d, 1, 0); Object.assign(b, o || {}); return b; };
+test('bugpath v1.130.0: queue: a boss goes out first, its escort (the group before it) 1 s behind on its road; a 2nd boss in the middle', () => {
+  const s = BP.newGame(1); const Q = BP.queueOf(s, 5);
+  assert.equal(Q[0].t, 'queen'); assert.equal(Q[0].at, 0);
+  assert.equal(Q.length, 9); assert.equal(Q[1].t, 'ant'); assert.equal(Q[1].at, 1, 'the escort 1 s behind'); for (let i = 2; i < 9; i++) assert.ok(Math.abs(Q[i].at - Q[i - 1].at - BP.MAPS[1].waves[4][0][2]) < 1e-9, 'same gaps');
+  const r = BP.newGame(22), QR = BP.queueOf(r, 5);   // a 2-gate route map: all on the boss's road
+  assert.equal(new Set(QR.map((q) => r.routes[q.path].gate)).size, 1, 'escort on the boss road');
+  const g = BP.newGame(10), QG = BP.queueOf(g, 20);   // Mole Hill: Hoppers, the Mole, 3 Nurses after
+  assert.equal(QG[0].t, 'mole'); assert.equal(QG.slice(-3).map((q) => q.t).join(), 'nurse,nurse,nurse');
+  // a 2nd boss right after: in the middle of the same escort (a made-up wave)
+  const w = BP.MAPS[1].waves[4]; BP.MAPS[1].waves[4] = [['ant', 6, 1], ['queen', 1, 1], ['stag', 1, 1]];
+  try { const Q2 = BP.queueOf(BP.newGame(1), 5); assert.equal(Q2.find((q) => q.t === 'stag').at, 1 + 2.5, 'the middle: 1 + 5 x 1 / 2'); } finally { BP.MAPS[1].waves[4] = w; }
+  for (let i = 1; i < QG.length; i++) assert.ok(QG[i].at >= QG[i - 1].at, 'sorted by time');
+});
+test('bugpath v1.130.0: Elders: the Attic on, and the stage 5 boss map from the Kitchen on; only Stag, Moth Mother, Roach King', () => {
+  const on = BP.MAP_IDS.filter((m) => BP.elderOn(m));
+  assert.deepEqual(on, [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  assert.deepEqual(Object.keys(BP.ELDER).sort(), ['king', 'mother', 'stag']);
+  const q15 = BP.queueOf(BP.newGame(15), 20), q14 = BP.queueOf(BP.newGame(14), 12), q16 = BP.queueOf(BP.newGame(16), 10);
+  assert.ok(q15.find((q) => q.t === 'king').elder && !q14.find((q) => q.t === 'king').elder && q16.find((q) => q.t === 'stag').elder);
+  assert.ok(!BP.queueOf(BP.newGame(16), 5).find((q) => q.t === 'queen').elder, 'a Queen Ant is never an Elder');
+  const s = BP.newGame(16); s.wave = 9; BP.startWave(s); s.running = true; BP.step(s, 0.05);
+  assert.ok(s.bugs[0].t === 'stag' && s.bugs[0].elder, 'the bug keeps it');
+  assert.equal(BP.auraKind({ t: 'mother' }), 'flyMarch'); assert.equal(BP.auraKind({ t: 'mother', elder: 1 }), 'dust');
+});
+test('bugpath v1.130.0: Shield Wall: easy once only; Elder back after 3 s; ticks skip it; bosses get it too', () => {
+  const s = BP.newGame(1); s.running = true; s.lives = 999;
+  const st = mkB(s, 'stag', 5), a = mkB(s, 'ant', 5.5, { hp: 50, max: 50 }), q = mkB(s, 'queen', 4.6);
+  BP.step(s, 0.05); assert.equal(a.sh, 1); assert.equal(q.sh, 1, 'a boss in the ring gets it too'); assert.ok(!st.sh, 'not the Stag himself');
+  assert.equal(BP.hit(s, a, 3, 'point'), 0, 'the shield blocks a hit'); assert.equal(a.hp, 50); assert.ok(!a.sh);
+  for (let i = 0; i < 80; i++) { a.d = st.d + 0.3; a.pos = BP.posAt(s.paths[0], a.d); BP.step(s, 0.05); }
+  assert.ok(!a.sh, 'easy: once only');
+  const e = BP.newGame(16); e.running = true; e.lives = 999;
+  const es = mkB(e, 'stag', 3, { elder: 1 }), b = mkB(e, 'ant', 3.3, { hp: 50, max: 50 });
+  BP.step(e, 0.05); BP.hit(e, b, 3, 'point'); assert.ok(!b.sh);
+  for (let i = 0; i < 62; i++) { b.d = es.d + 0.3; b.pos = BP.posAt(e.paths[0], b.d); BP.step(e, 0.05); }
+  assert.equal(b.sh, 1, 'Elder: back after 3 s');
+  b.burnT = 1; b.burnF = 2; const h0 = b.hp; BP.step(e, 0.05); assert.ok(b.hp < h0 && b.sh === 1, 'a burn tick skips the shield');
+});
+test('bugpath v1.130.0: March +20% (the bigger of it and a Leader), Flyer March flyers only, Dust hides (Elder), Stampede, War Cry, rings off while gone', () => {
+  const s = BP.newGame(28); s.running = true; s.lives = 999;
+  const qn = mkB(s, 'queen', 3), a = mkB(s, 'ant', 3.4, { tier: 3 }), b = mkB(s, 'ant', 3.6), far = mkB(s, 'ant', 9);
+  const d0 = [a.d, b.d, far.d]; BP.step(s, 0.05);
+  assert.ok(Math.abs((b.d - d0[1]) / 0.05 - BP.BUGS.ant.sp * 1.2) < 1e-9, 'March +20% (not +10% + 20%)');
+  assert.ok(Math.abs((far.d - d0[2]) / 0.05 - BP.BUGS.ant.sp) < 1e-9);
+  const m = BP.newGame(1); m.running = true; m.lives = 999;
+  const mm = mkB(m, 'mother', 5), mo = mkB(m, 'moth', 5.4), an = mkB(m, 'ant', 5.2); const md = [mo.d, an.d]; BP.step(m, 0.05);
+  assert.ok(mo.aur && mo.aur.flyMarch && !(an.aur && an.aur.flyMarch), 'Flyer March: flyers only');
+  assert.ok(Math.abs((an.d - md[1]) / 0.05 - BP.BUGS.ant.sp) < 1e-9);
+  const dm = BP.newGame(16); dm.running = true; dm.lives = 999; const em = mkB(dm, 'mother', 6, { elder: 1 }), x = mkB(dm, 'ant', 6.4); BP.step(dm, 0.05);
+  assert.ok(BP.hiddenNow(dm, x) && !BP.hiddenNow(dm, em), 'Elder Dust hides bugs near her, not her');
+  const r = BP.newGame(21); r.running = true; r.lives = 999; const rh = mkB(r, 'rhino', 2, { chargeCd: 0.01 }), ra = mkB(r, 'ant', 2.4, { slowT: 5, slowF: 0.9 });
+  BP.step(r, 0.05); BP.step(r, 0.05); assert.ok(ra.stampT > 0, 'Stampede: a charge'); const r0 = ra.d; BP.step(r, 0.05);
+  assert.ok(Math.abs((ra.d - r0) / 0.05 - BP.BUGS.ant.sp * BP.AURAS.stampede.x) < 1e-6, 'x1.5, no slow holds it');
+  const w = BP.newGame(26); w.running = true; w.lives = 50; const hq = mkB(w, 'hornet', 1), wa = mkB(w, 'ant', 1.5); BP.step(w, 0.05);
+  assert.equal(wa.war, 1); wa.d = w.paths[0].len + 1; const l0 = w.lives; BP.step(w, 0.05); assert.equal(l0 - w.lives, BP.BUGS.ant.bite + 1, 'War Cry: bite +1');
+  const u = BP.newGame(10); u.running = true; u.lives = 999; const mole = mkB(u, 'mole', 3, { under: 1 }), ua = mkB(u, 'ant', 3.3); BP.step(u, 0.05);
+  assert.ok(!ua.aur, 'a boss under ground has no ring');
+});
+test('bugpath v1.130.0: Dig Crew, Feast (easy 2 s, Elder 1 s; eaten feeds nothing), Silk Link 30%, Royal Jelly 1.5, Rain halves a Wet ring on the Roof', () => {
+  const g = BP.newGame(10); g.running = true; g.lives = 999;
+  const mole = mkB(g, 'mole', 8, { digT: 0.01 }), c1 = mkB(g, 'ant', 8.4), c2 = mkB(g, 'hopper', 7.6), fl = mkB(g, 'moth', 8.2);
+  BP.step(g, 0.05); BP.step(g, 0.05);
+  assert.ok(mole.under > 0 && c1.under > 0 && c2.under > 0 && !(fl.under > 0), 'Dig Crew: ground bugs dig too, not flyers');
+  const d1 = c1.d; for (let i = 0; i < 40 && c1.under > 0; i++) BP.step(g, 0.05); assert.ok(c1.d - d1 >= BP.DIG_D, 'they pop up 3 on');
+  const k = BP.newGame(14); k.running = true; k.lives = 999; const K = mkB(k, 'king', 4, { hp: 100 });
+  const v1 = mkB(k, 'ant', 4.5), v2 = mkB(k, 'ant', 4.6); v1.hp = 0; BP.step(k, 0.05); assert.ok(Math.abs(K.hp - (100 + K.max * 0.04)) < 1e-6, 'Feast +4%');
+  v2.hp = 0; BP.step(k, 0.05); assert.ok(Math.abs(K.hp - (100 + K.max * 0.04)) < 1e-6, 'easy: not again within 2 s');
+  const ke = BP.newGame(15); ke.running = true; ke.lives = 999; const KE = mkB(ke, 'king', 4, { hp: 100, elder: 1 });
+  const e1 = mkB(ke, 'ant', 4.5); e1.hp = 0; BP.step(ke, 0.05); for (let i = 0; i < 20; i++) BP.step(ke, 0.05);
+  const e2 = mkB(ke, 'ant', KE.d + 0.4); e2.hp = 0; e2.eaten = 1; const h1 = KE.hp; BP.step(ke, 0.05); assert.equal(KE.hp, h1, 'an eaten bug feeds nothing');
+  const e3 = mkB(ke, 'ant', KE.d + 0.4); e3.hp = 0; BP.step(ke, 0.05); assert.ok(KE.hp > h1, 'Elder: again after 1 s');
+  const sp = BP.newGame(20); sp.running = true; sp.lives = 999; const SM = mkB(sp, 'smother', 3, { hp: 100, max: 100 }), sa = mkB(sp, 'ant', 3.4, { hp: 50, max: 50 }); BP.step(sp, 0.05);
+  BP.hit(sp, SM, 10, 'snipe'); assert.ok(Math.abs(SM.hp - 93) < 1e-6 && Math.abs(sa.hp - 47) < 1e-6, 'Silk Link: 3 of 10 to the bug near her');
+  assert.equal(BP.BUGS.hive.healR, 1.5);
+  const rf = BP.newGame(26); const qr = mkB(rf, 'queen', 2); assert.equal(BP.auraR(rf, qr), 1.5); qr.wetT = 2; assert.equal(BP.auraR(rf, qr), 0.75, 'Rain + aura: half on the Roof');
+  const dk = BP.newGame(1); const qd = mkB(dk, 'queen', 2, { wetT: 2 }); assert.equal(BP.auraR(dk, qd), 1.5, 'not off the Roof');
+});
+test('bugpath v1.130.0: the 7 new combos', () => {
+  // Ink + Lamp: a spark jumps 1.6 between Inked bugs, 1.1 else
+  assert.equal(BP.sparkReach({ inkT: 1 }, { inkT: 1 }), 1.6); assert.equal(BP.sparkReach({ inkT: 1 }, {}), 1.1);
+  const s = BP.newGame(1, { kit: ['lamp', 'pin', 'ink', 'glue', 'stamp'] }); s.gold = 999; s.running = true; s.lives = 999;
+  const L = BP.build(s, 'lamp', 0, 3); s.towers.forEach((t) => { t.cd = t === L ? 0 : 99; });
+  const p = s.paths[0], at = (d) => BP.posAt(p, d);
+  const a1 = mkB(s, 'ant', 1.5, { hp: 9, max: 9, inkT: 5 }), a2 = mkB(s, 'ant', 2.9, { hp: 9, max: 9, inkT: 5 });
+  BP.step(s, 0.05); assert.ok(a1.hp < 9 && a2.hp < 9, 'Ink + Lamp: the spark reached 1.4 away');
+  assert.ok(s.cmb && s.cmb.inkLamp, 'the combo event');
+  // Sugar + Tack: a point hit on a chewing bug x1.5
+  const k = BP.newGame(11); const kb = mkB(k, 'ant', 3, { hp: 10, max: 10, chew: {} }); BP.hit(k, kb, 1, 'point'); assert.equal(kb.hp, 8.5);
+  // Burn glows: a burning hidden bug is seen
+  const h = BP.newGame(16); const hb = mkB(h, 'ant', 3, { hid: 1 }); assert.ok(!BP.seen(h, hb, 0)); hb.burnT = 1; assert.ok(BP.seen(h, hb, 0));
+  // Oil + Fan: an Oiled ground bug is pushed 0.5
+  const f = BP.newGame(21, { kit: ['torch', 'fan', 'pin', 'ink', 'lamp', 'stamp'] }); f.gold = 999; f.running = true; f.lives = 999;
+  const fan = BP.build(f, 'fan', 2, 4); fan.cd = 0; const fa = mkB(f, 'ant', 5.2, { oilT: 3 }); const fd = fa.d; BP.step(f, 0.05);
+  assert.ok(Math.abs((fd - fa.d) - (0.5 - BP.BUGS.ant.sp * 0.05)) < 1e-6, 'Oil + Fan: slides back 0.5');
+  // Wet + pebble: a Wet flyer hit by the Slingshot walks 1 s
+  const w = BP.newGame(26, { kit: ['sling', 'rod', 'barrel', 'pin', 'ink', 'lamp'] }); w.gold = 999; w.running = true; w.lives = 999;
+  const sl = BP.build(w, 'sling', 3, 2); w.towers.forEach((t) => { t.cd = t === sl ? 0 : 99; });
+  const wm = mkB(w, 'moth', 3, { hp: 50, max: 50, wetT: 3 }); BP.step(w, 0.05);
+  assert.ok(wm.landT > 0.9 && !BP.flies(wm), 'Wet + pebble: it drops');
+  // Down + Flytrap: a downed flyer, half the digest
+  const d = BP.newGame(6, { kit: ['flytrap', 'sprinkler', 'pin', 'ink', 'lamp', 'stamp'] }); d.gold = 999; d.running = true; d.lives = 999;
+  const ft = BP.build(d, 'flytrap', 2, 3); d.towers.forEach((t) => { t.cd = t === ft ? 0 : 99; });
+  const dm = mkB(d, 'moth', 3.5, { netT: 5 }); BP.step(d, 0.05);
+  assert.ok(dm.hp <= 0 || dm.eaten, 'eaten'); assert.ok(ft.cd > 1.5 && ft.cd < 2.5, 'digest about 2 s, not 4 (' + ft.cd + ')');
 });
