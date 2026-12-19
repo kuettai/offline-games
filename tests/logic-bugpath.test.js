@@ -44,7 +44,7 @@ test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, pat
   assert.equal(BP.newGame(3).paths.length, 2, 'Two Gates has two paths');
   assert.notDeepEqual(BP.MAPS[2].waves, BP.MAPS[1].waves, 'map 2 has its own waves');
   assert.notDeepEqual(BP.MAPS[3].waves, BP.MAPS[1].waves, 'map 3 has its own waves');
-  assert.equal(Object.keys(BP.TOWERS).length, 16, '5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0) + Slingshot (v1.123.0) + Sniper (v1.124.0)');
+  assert.equal(Object.keys(BP.TOWERS).length, 20, '5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0) + Slingshot (v1.123.0) + Sniper (v1.124.0) + Flytrap, Sugar Cube, Candle, Honey Pot (v1.128.0)');
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups.length, 2, k + ': 2 upgrades');
   assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 9, '4 + Mole Cricket, Roach King, Spider Mother, Rhino Beetle, Hornet Queen');
   assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 19, '9 + Hopper, Leafcutter, Silverfish, Weevil, Spider, Wasp + Pill Bug, Horsefly + Strider, Crane Fly');
@@ -315,11 +315,11 @@ test('bugpath v1.97.0: loadout: a stage takes 6 towers; build refuses one left a
   assert.equal(BP.kitOf(own, own).length, 6, 'never more than 6');
   assert.deepEqual(BP.owned(BP.blankSave()), ['pin', 'ink', 'glue', 'lamp', 'stamp'], 'the Desk: the 5');
   const g = BP.blankSave(); [1, 2, 3, 4, 5].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling'], 'the Garden open: + the Sprinkler and the Slingshot (v1.123.0: 7, the pick screen shows)');
+  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap'], 'the Garden open: + the Sprinkler, the Slingshot (v1.123.0) and the Flytrap (v1.128.0)');
   [6, 7, 8, 9, 10].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 9), 'the Kitchen open: 9 towers, so a stage takes 6 (the pick screen shows)');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 11), 'the Kitchen open: 11 towers, so a stage takes 6 (the pick screen shows)');
   [11, 12, 13, 14, 15].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 11), 'the Attic open: 11 towers');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 14), 'the Attic open: 14 towers');
   assert.equal(BP.kitOf(BP.owned(g), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']).join(), 'pin,ink,glue,lamp,tack,pepper');
   const s = BP.newGame(1, { kit: ['ink', 'glue', 'lamp', 'stamp'] });
   assert.equal(BP.build(s, 'pin', 2, 2), null, 'the Pin stayed home');
@@ -606,7 +606,7 @@ test('bugpath v1.100.0: the Attic bot: empty tree 0-3%, full tree high (the full
 function forkGame(tree, map) { const s = BP.newGame(map || 1, { tree: tree || {}, kit: BP.ORDER }); s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s; }
 function maxed(s, k, c, r, side) { const t = BP.build(s, k, c, r); BP.upgrade(s, t); assert.ok(BP.upgrade(s, t, side), k + ' takes side ' + side); return t; }
 test('bugpath v1.101.0: FORKS is a plain table: 12 towers (v1.105.0), each side a name, a cost, what it is for; one side is today', () => {
-  assert.equal(Object.keys(BP.FORKS).length, 16);
+  assert.equal(Object.keys(BP.FORKS).length, 20);
   for (const k of BP.ORDER) for (const sd of ['a', 'b']) {
     const F = BP.FORKS[k][sd]; assert.ok(F.name && F.cost > 0 && F.vs, k + ' ' + sd);
   }
@@ -667,7 +667,7 @@ test('bugpath v1.101.0: save slot 8 = the side; old level 3 towers take the toda
 });
 test('bugpath v1.101.0: required towers come first and always come; extra picks drop off the end', () => {
   assert.deepEqual(BP.REQUIRED, { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] });
-  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 9), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 3), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']);
+  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 11), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 3), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']);
   assert.deepEqual(BP.kitOf(BP.ORDER, ['pin'], 4), ['lamp', 'mirror', 'pin']);
   assert.deepEqual(BP.kitOf(BP.ORDER, null, 4), ['lamp', 'mirror', 'pin', 'ink', 'glue', 'stamp']);
   assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 7), ['pin'], 2), ['sprinkler', 'pin'], 'the Garden (v1.123.0): 7 towers, the Sprinkler comes first');
@@ -796,7 +796,7 @@ test('bugpath v1.105.0: the Garage: 5 stages, 9 x 13, 12 / 20 waves, opens with 
   assert.equal(BP.worldOpen(sv, 5), false, '9 stars: shut');
   sv.best[19] = { won: true, wave: 12, lives: 1 };   // 10
   assert.equal(BP.worldOpen(sv, 5), true, '10 stars: open');
-  assert.deepEqual(BP.owned(sv), BP.ORDER.slice(0, 14)); assert.deepEqual(BP.kitOf(BP.ORDER, null, 5).slice(0, 2), ['torch', 'fan']);
+  assert.deepEqual(BP.owned(sv), BP.ORDER.slice(0, 17)); assert.deepEqual(BP.kitOf(BP.ORDER, null, 5).slice(0, 2), ['torch', 'fan']);
 });
 test('bugpath v1.105.0: route graphs: the walks, lengths, and bugs take turns (gate n mod G, each gate its stores in turn)', () => {
   assert.deepEqual(BP.MAPS[22].routes, [{ gate: 'A', exit: 'X' }, { gate: 'B', exit: 'X' }]);
@@ -952,7 +952,7 @@ test('bugpath v1.106.0: a Leader aura: +10% speed within 1.5, no stacking, not t
   assert.ok(Math.abs(v(L1, 0) - BP.BUGS.ant.sp * 1.1) < 1e-9, 'a Leader near another Leader does feel it');
 });
 test('bugpath v1.106.0: target modes: First / Strongest / Leader on the aimed towers; save slot 9 round trip; old saves are First', () => {
-  assert.deepEqual(Object.keys(BP.AIMED).sort(), ['lamp', 'pin', 'rod', 'sniper', 'stamp', 'tack', 'torch']);
+  assert.deepEqual(Object.keys(BP.AIMED).sort(), ['flytrap', 'lamp', 'pin', 'rod', 'sniper', 'stamp', 'tack', 'torch']);
   const s = BP.newGame(28, { kit: ['rod', 'barrel', 'pin', 'ink', 'lamp', 'stamp'] }); s.gold = 9999; s.running = true;
   const st = BP.build(s, 'stamp', 3, 6);
   const strong = rBug(s, 'ant', 9, 0, { hp: 40 }), first = rBug(s, 'ant', 10, 0, { hp: 5 }), lead = rBug(s, 'ant', 9.5, 0, { hp: 10, tier: 3 });
@@ -984,6 +984,7 @@ test('bugpath v1.107.0: every tower fires at its stated rate (shots in 60 s = 60
   const sides = [[0], [1], [2, 'a'], [2, 'b']];
   let checked = 0;
   for (const k of BP.ORDER) for (const [lvl, side] of sides) {
+    if (!BP.TOWERS[k].rate || BP.TOWERS[k].kind === 'chomp') continue;   // v1.128.0 a cube, a candle, a pot: no shot; a Flytrap: its own test
     const s = forkGame(null, BP.TOWERS[k].rooms ? 21 : 1), path = s.paths[0];   // v1.124.0 the Sniper: a Garage stage
     let t = null, d0 = 0;
     for (let c = 0; c < s.cols && !t; c++) for (let r = 0; r < s.rows && !t; r++) {
@@ -996,7 +997,7 @@ test('bugpath v1.107.0: every tower fires at its stated rate (shots in 60 s = 60
     assert.ok(t, k + ': a square in reach of the road');
     if (lvl >= 1) BP.upgrade(s, t); if (lvl >= 2) assert.ok(BP.upgrade(s, t, side));
     const st = BP.runStats(s, t);
-    if (!st.rate || (st.kind === 'blow' && !st.push)) continue;   // the Mirror and the Bellows never shoot
+    if (!st.rate || (st.kind === 'blow' && !st.push) || st.kind === 'chomp') continue;   // the Mirror and the Bellows never shoot (a Flytrap eats its bug: its own test)
     const b = put(s, st.kind === 'blow' ? 'moth' : 'ant', d0);
     for (let i = 0; i < 1200; i++) {
       b.hp = b.max = 1e6; b.d = d0; b.pos = BP.posAt(path, d0); b.pushed = 0; b.stunT = 0; b.slowT = 0;
@@ -1230,7 +1231,7 @@ test('bugpath v1.124.0: water squares take the water towers (any tower on a Bott
   assert.equal(BP.runStats(cs, BP.build(cs, 'sprinkler', w[0], w[1])).push, 0.8, 'a water tower on a cap: the bonus');
   assert.deepEqual(BP.ownedBases(BP.blankSave()), [], 'the cap comes with the Garden');
   const op = BP.blankSave(); [1, 2, 3, 4, 5].forEach((m) => { op.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.ownedBases(op), ['cap']);
+  assert.deepEqual(BP.ownedBases(op), ['cap', 'cork'], 'the Garden: the cap and the Cork Coaster (v1.128.0)');
 });
 test('bugpath v1.124.0: a spare Sprinkler spray wets a flyer: a small one walks 1 s, once a bug every 4 s; bosses never fall', () => {
   const g = liveGame(6), m = addBug(g, 'moth', 4, 999), boss = addBug(g, 'mother', 4.1, 999);
@@ -1381,4 +1382,55 @@ test('bugpath v1.127.0: the Roof wind turns: every 10 s flyers go 0.5 back, then
   assert.ok(s.wind && !BP.newGame(23).wind, 'the Roof only');
   const d0 = m.d; stepN(s, 100); assert.ok(Math.abs(m.d - (d0 - 0.5)) < 1e-6 && g.d === 5, 'the first gust (5 s): the Wasp 0.5 back, the Ant stays');
   stepN(s, 200); assert.ok(Math.abs(m.d - d0) < 1e-6, 'the next (15 s): 0.5 on again');
+});
+
+// ---- v1.128.0 Sugar Cube, Candle, Honey Pot, Flytrap; Cork Coaster, Coin Dish, Heat Pad (design bug-path-2/towers-bases)
+function roadSq(s, k) { return Object.keys(s.pathTiles).map((q) => q.split(',').map(Number)).find(([c, r]) => BP.canBuild(s, c, r, null, k)); }
+function landNear(s, b, lo, hi) { return onSq(s, (c, r) => BP.canBuild(s, c, r) && !s.split[c + ',' + r] && !BP.waterSq(s, c, r) && BP.dist([c + 0.5, r + 0.5], b.pos) > lo && BP.dist([c + 0.5, r + 0.5], b.pos) < hi); }
+test('bugpath v1.128.0: the Sugar Cube: on the road, health 20, ground bugs stop and chew (a boss x4); eaten = gone; no limit', () => {
+  assert.deepEqual([BP.TOWERS.sugar.cost, BP.TOWERS.sugar.hp, BP.TOWERS.sugar.chew, BP.TOWERS.sugar.bossChew, BP.TOWER_WORLD.sugar], [40, 20, 1, 4, 3]);
+  const s = liveGame(11), [c, r] = roadSq(s, 'sugar'), cu = BP.build(s, 'sugar', c, r); assert.ok(cu && cu.cube.length >= 1 && cu.hp === 20);
+  const [pi, d] = cu.cube[0], a = addBug(s, 'ant', Math.max(0, d - 1), 999); a.path = pi; a.pos = BP.posAt(s.paths[pi], a.d);
+  stepN(s, 60); assert.ok(Math.abs(a.d - (d - BP.CUBE_GAP)) < 0.01, 'the Ant stops at the cube'); assert.ok(cu.hp < 20 && cu.hp > 16, 'and chews 1 a second: ' + cu.hp);
+  stepN(s, 400); assert.ok(!s.towers.includes(cu) && a.d > d, 'eaten after about 20 s; the Ant walks on');
+  const t2 = liveGame(11); const [c2, r2] = roadSq(t2, 'sugar'); BP.build(t2, 'sugar', c2, r2); const [c3, r3] = roadSq(t2, 'sugar'); assert.ok(BP.build(t2, 'sugar', c3, r3), 'a second cube: no limit');
+  const up = t2.towers[0]; up.hp = 5; BP.upgrade(t2, up); assert.equal(up.hp, 35, 'Big Cube refills to 35');
+  const back = BP.restore(JSON.parse(JSON.stringify(BP.snap(t2)))); assert.equal(back.towers[0].hp, 35, 'the save keeps its health');
+});
+test('bugpath v1.128.0: the Candle: a Pin shot through its flame burns 1.5 a second for 2 s; bosses half; not through a shell; Wet halves', () => {
+  const s = liveGame(16), a = addBug(s, 'ant', 4, 99), sq = landNear(s, a, 1.5, 2.1); a.stunT = 999;
+  const p = BP.build(s, 'pin', sq[0], sq[1]); const tp = BP.towerPos(p), mid = [(tp[0] + a.pos[0]) / 2, (tp[1] + a.pos[1]) / 2];
+  const cq = onSq(s, (c, r) => BP.canBuild(s, c, r) && BP.dist([c + 0.5, r + 0.5], mid) < 0.95); assert.ok(cq, 'a square by the shot line');
+  const cd = BP.build(s, 'candle', cq[0], cq[1]); BP.step(s, 0.05);
+  assert.ok(a.burnT > 1.9 && Math.abs(a.burnF - 1.5) < 1e-9, 'the Ant burns 1.5 a second');
+  const h0 = a.hp; stepN(s, 20); assert.ok(h0 - a.hp > 1.4, 'it loses about 1.5 in a second (plus needles)');
+  const cs = BP.stats(cd), m = liveGame(16), q = addBug(m, 'queen', 3, 999), w = addBug(m, 'ant', 3, 999);
+  BP.burnIt(m, q, cs); assert.equal(q.burnF, 0.75, 'a boss burns half');
+  BP.burnIt(m, w, cs); w.wetT = 9; w.stunT = q.stunT = 999; const w0 = w.hp; stepN(m, 20); assert.ok(Math.abs(w0 - w.hp - 0.75) < 0.05, 'Wet halves the burn: ' + (w0 - w.hp));
+  assert.deepEqual([BP.FORKS.candle.a.burn, BP.FORKS.candle.a.range, BP.FORKS.candle.b.wax], [2, 1.4, 0.2]);
+});
+test('bugpath v1.128.0: the Honey Pot: one a map, 20 a wave until it has paid its 80; sells for half', () => {
+  const s = BP.newGame(26, { kit: BP.ORDER }); s.gold = 999; const sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'honey'));
+  const pot = BP.build(s, 'honey', sq[0], sq[1]); assert.ok(pot); assert.equal(onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'honey')), null, 'one a map');
+  const paid = []; for (let w = 0; w < 6; w++) paid.push(BP.honeyPay(s)); assert.deepEqual(paid, [20, 20, 20, 20, 0, 0], 'pays back its 80, then nothing');
+  pot.fresh = false; assert.equal(BP.sellValue(pot), 40, 'sells for half');
+  const g = liveGame(26); g.gold = 0; const p2 = BP.build(Object.assign(g, { gold: 999 }), 'honey', sq[0], sq[1]); g.queue = []; g.gold = 0; BP.step(g, 0.05); assert.equal(g.gold, BP.waveGold(g, 1) + 20, 'a wave held pays the pot too'); void p2;
+});
+test('bugpath v1.128.0: the Flytrap eats one non-boss ground bug whole (no split), digests 4 s; Elites get a bite of 20', () => {
+  const s = liveGame(6), r1 = addBug(s, 'roach', 3, 30), sq = landNear(s, r1, 0.5, 1.3);
+  const ft = BP.build(s, 'flytrap', sq[0], sq[1]); assert.equal(ft.aim, 's');
+  BP.step(s, 0.05); assert.ok(!s.bugs.includes(r1) && !s.bugs.some((b) => b.t === 'ant'), 'the Roach is eaten whole: no Ants');
+  const a2 = addBug(s, 'ant', 3, 5); BP.step(s, 0.05); assert.ok(s.bugs.includes(a2), 'digesting: the next Ant walks on');
+  const e = liveGame(6), el = addBug(e, 'ant', 3, 60); el.tier = 2; BP.build(e, 'flytrap', sq[0], sq[1]); BP.step(e, 0.05); assert.equal(el.hp, 40, 'an Elite: a bite of 20');
+  const b = liveGame(6), bo = addBug(b, 'queen', 3, 300); BP.build(b, 'flytrap', sq[0], sq[1]); BP.step(b, 0.05); assert.equal(bo.hp, 300, 'no boss');
+});
+test('bugpath v1.128.0: bases: Cork +0.3 range, Heat Pad 15% faster (adds to a Warm Glow), Coin Dish +1 gold a kill by its tower; none on a special square', () => {
+  const s = BP.newGame(7, { kit: BP.ORDER }); s.gold = 999; const sq = onSq(s, (c, r) => BP.canBase(s, 'cork', c, r));
+  BP.placeBase(s, 'cork', sq[0], sq[1]); const p = BP.build(s, 'pin', sq[0], sq[1]); assert.ok(Math.abs(BP.runStats(s, p).range - 2.5) < 1e-9, 'Pin 2.2 + 0.3');
+  const h = BP.newGame(21, { kit: BP.ORDER }); h.gold = 999; const hq = onSq(h, (c, r) => BP.canBase(h, 'heat', c, r)); BP.placeBase(h, 'heat', hq[0], hq[1]);
+  const hp = BP.build(h, 'pin', hq[0], hq[1]); assert.ok(Math.abs(BP.runStats(h, hp).rate - 0.5 / 1.15) < 1e-9, 'every 0.5 / 1.15 s');
+  const k = liveGame(16), a = addBug(k, 'ant', 4, 0.5), kq = landNear(k, a, 0.5, 2.1); BP.placeBase(k, 'coin', kq[0], kq[1]); BP.build(k, 'pin', kq[0], kq[1]);
+  const g0 = k.gold; BP.step(k, 0.05); assert.equal(k.gold - g0, BP.BUGS.ant.gold + 1, 'a kill by the Pin on the dish: +1');
+  const st = BP.newGame(13, { kit: BP.ORDER }); const top = Object.keys(st.bsq)[0].split(',').map(Number); assert.equal(BP.canBase(st, 'heat', top[0], top[1]), false, 'no base on a stove top');
+  assert.deepEqual(BP.BASE_ORDER, ['cap', 'cork', 'mag', 'coin', 'heat']);
 });

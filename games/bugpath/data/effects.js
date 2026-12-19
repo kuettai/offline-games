@@ -45,6 +45,10 @@
     fan:    row([0, 1, 0, 1, 1, 0, 0, 0.5]),
     rod:    row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'Wet x2' }),
     barrel: row([1, 1, 0, 1, 1, 1, 0, 1], { shell: 'wets, no damage' }),
+    sugar:  row([1, 0, 1, 1, 1, 1, 0, 1], { fly: 'fly over it', dig: 'go under', boss: 'chews x4' }),   // v1.128.0 (stops, no damage)
+    candle: row([1, 0, 0, 1, 1, 1, 0, 0.5], { shell: 'not through a shell', boss: 'burn half' }),
+    honey:  row([0, 0, 0, 0, 0, 0, 0, 0], { shell: 'gold, no attack' }),
+    flytrap: row([1, 0, 0, 1, 1, 1, 0, 0], { boss: 'Iron Jaw bites', big: 'eats any size' }),
     sniper: row([1, 0, 0, 1, 1, 1, 0, 1], { shell: 'gets past shells', fly: 'ground only', hide: 'Night Scope sees' }),   // v1.124.0
     sling:  row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'flyers first, splash', shell: 'ground bugs: hit 1' })   // v1.123.0
   };

@@ -34,7 +34,7 @@
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', '+2 jumps a bounce'], trap: ['snaps for 50', 'resets in 2.5 s'],
     torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
-    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], sling: ['hit 4, range 2.8', 'Pebble Burst or Net Shot'], sniper: ['hit 15', 'Pierce Shot or Marker'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
+    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], sling: ['hit 4, range 2.8', 'Pebble Burst or Net Shot'], sniper: ['hit 15', 'Pierce Shot or Marker'], sugar: ['health 35, refilled', 'Rock Candy or Sour Cube'], candle: ['flame 1.25', 'Big Flame or Wax Drip'], honey: ['30 a wave, holds 140', 'Bee Hive or Honey Trail'], flytrap: ['digests 3 s', 'Twin Head or Iron Jaw'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
 
   // ---- layout: the tile size fits the board in the screen (at least 40 px a square on 7 x 11, 33 on the
   // Garden's 9 x 13, the design's option A)
@@ -58,6 +58,10 @@
     if (k === 'rod') return a ? 'Hit ' + st.dmg + ' every ' + st.rate + ' s, stuns ' + st.stun + ' s.' : 'Hit ' + st.dmg + ', jumps to ' + st.jumps + ' bugs near, wet or not.';
     if (k === 'barrel') return a ? 'Every ' + st.rate + ' s, splash ' + st.splash + '.' : 'Wet bugs in the splash ' + pc(st.cold) + ' slower for 2 s.';
     if (k === 'torch') return a ? 'Hit ' + st.dmg + ' to one bug every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' to all within ' + st.splash + '. Each hit oils the bug ' + BP.STATUS.oil + ' s: the next fire does x' + BP.COMBO.oilFire + '.';
+    if (k === 'sugar') return a ? 'Health ' + st.hp + ': it holds bugs longer.' : 'Health ' + st.hp + '; each bug chewing it takes ' + st.sour + ' a second.';
+    if (k === 'candle') return a ? 'Flame ' + st.range + ': lit shots burn ' + st.burn + ' a second for ' + st.burnT + ' s.' : 'Flame ' + st.range + ': burning bugs walk ' + pc(st.wax) + ' slower.';
+    if (k === 'honey') return a ? 'Pays ' + st.pay + ' a wave, ' + st.hold + ' in all.' : 'Pays ' + st.pay + ' a wave, ' + st.hold + ' in all; ground bugs within ' + st.trailR + ' walk ' + pc(st.trail) + ' slower.';
+    if (k === 'flytrap') return a ? 'Eats ' + st.eat + ' bugs at once, digests ' + st.rate + ' s.' : 'Bites bosses, Elites and Leaders for ' + st.bite + '.';
     if (k === 'sniper') return a ? 'Hit ' + st.dmg + ' to every ground bug on its line, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The bug takes +' + pc(st.markX) + ' from every tower for ' + UI.num(st.markS + ((t.mods && t.mods.snMarkL) || 0)) + ' s.';
     if (k === 'sling') return a ? 'Hit ' + st.dmg + ' to every flyer within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s. The flyer falls in a net for ' + UI.num(st.net + ((t.mods && t.mods.slNet) || 0)) + ' s (bosses half): it walks, so ground towers hit it.';
     if (k === 'fan') return a ? 'Blows flyers ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Torches within ' + st.bellows + ' hit x' + st.bellowsX + ' with +' + st.bellowsR + ' range.';
@@ -77,6 +81,8 @@
     trap: 'On the road: snaps the first ground bug.', torch: 'Fire: x2 on oiled bugs, gets past shells.', fan: 'No damage: blows flyers back.',
     rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.',
     sling: 'Anti-air: hits flyers first, and flyers near them. Weak on the ground.',
+    sugar: 'On the road: ground bugs stop to chew it (health 20). No damage.', candle: 'No shot: Pin, Tack and Ink shots through its flame set bugs burning.',
+    honey: 'Gold: 20 at each wave held, until it has paid back its cost. One a map.', flytrap: 'Eats one ground bug whole (not bosses), then digests 4 s.',
     sniper: 'The whole map: one ground bug every 5 s, hit 10. No flyers. One a map, Garage and Roof only.'
   };
   var menuEl = UI.menuEl, menuKey = '';
@@ -85,6 +91,10 @@
   function one(txt) { var i = txt.indexOf('. '); return i > 0 ? txt.slice(0, i + 1) : txt; }
   function shortStat(t) {
     var st = UI.shown(BP.runStats(UI.s, t)), a = [st.range >= 50 ? 'Whole map' : 'Range ' + st.range];
+    if (t.k === 'sugar') return 'Health ' + UI.num(Math.max(0, t.hp)) + ' of ' + st.hp + ' \u00b7 bosses chew x' + st.bossChew;   // v1.128.0
+    if (t.k === 'honey') return 'Pays ' + st.pay + ' a wave \u00b7 ' + Math.max(0, st.hold - (t.paid || 0)) + ' left';
+    if (t.k === 'candle') return 'Flame ' + st.range + ' \u00b7 burn ' + st.burn + ' a second, ' + st.burnT + ' s';
+    if (t.k === 'flytrap') return 'Range ' + st.range + ' \u00b7 eats ' + st.eat + ' \u00b7 digests ' + st.rate + ' s';
     if (st.kind === 'glue') a.push('slows ' + pc(st.slow)); else if (st.dmg && st.kind !== 'mirror') a.push('hit ' + st.dmg); else a.push('no damage');
     if (st.kind !== 'mirror') a.push('every ' + st.rate + ' s');
     if (st.onWater) a.push('on water: ' + WATER_SAY[t.k]);
@@ -203,7 +213,10 @@
     var whole = !road && sel.q == null, base = whole ? BP.baseAt(UI.s, sel.c, sel.r) : null;
     if (whole && sel.water && !base) kit = kit.filter(function (k) { return BP.WATER_T[k]; });
     var bases = whole ? BP.ownedBases(UI.save).filter(function (b) { return BP.canBase(UI.s, b, sel.c, sel.r); }) : [];
-    var items = kit.map(function (k) { return { k: k }; }).concat(bases.map(function (b) { return { b: b }; })).concat(base ? [{ sell: base }] : []);
+    // v1.128.0 on land the bases sit behind one Base button (a ring of their own, with Back); on water the cap shows at once
+    var landB = whole && !sel.water && bases.length;
+    var items = sel.baseRing && landB ? bases.map(function (b) { return { b: b }; }).concat([{ back: 1 }])
+      : kit.map(function (k) { return { k: k }; }).concat(landB ? [{ bmenu: 1 }] : bases.map(function (b) { return { b: b }; })).concat(base ? [{ sell: base }] : []);
     if (!items.length) { UI.sel = null; closeMenu(); toast(sel.water ? 'Water: only a Sprinkler, Rain Barrel or Storm Rod stands here, or any tower on a Bottle Cap.' : 'Only small towers fit a quarter, and none is in your loadout.'); return; }
     var box = boxOf(sel), avoid = avoidBoxes(), slots = PL.ringSlots({ w: bw, h: bh }, box, items.length, avoid);
     var where = road ? 'the road' : sel.q != null ? 'this quarter' : sel.water ? 'this water square' : 'this square';
@@ -211,6 +224,8 @@
     items.forEach(function (it, i) {
       var s = slots[i]; if (!s) return;
       var pos = '" style="left:' + (s.x - PL.BTN / 2) + 'px;top:' + (s.y - PL.BTN / 2) + 'px">';
+      if (it.bmenu) { h += '<button class="tm-rb bmenu" type="button" data-f="bmenu" aria-label="Bases: ' + bases.map(function (b) { return BP.BASES[b].name; }).join(', ') + pos + '<canvas width="52" height="52" data-base="cork"></canvas><span class="c">Base</span></button>'; return; }
+      if (it.back) { h += '<button class="tm-rb bback" type="button" data-f="bback" aria-label="Back to the towers' + pos + '<span class="c">Back</span></button>'; return; }
       if (it.sell) { var sv = BP.baseSellValue(it.sell);
         h += '<button class="tm-rb sellb" type="button" data-f="sellbase" data-sellbase="1" aria-label="Sell the ' + BP.BASES[it.sell.k].name + ', +' + sv + ' gold' + pos + '<canvas width="52" height="52" data-base="' + it.sell.k + '"></canvas><span class="c">+' + sv + '</span></button>'; return; }
       if (it.b) { var B = BP.BASES[it.b], bpoor = UI.s.gold < B.cost, bon = sel.pick === 'base:' + it.b;
@@ -222,7 +237,7 @@
     var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && costHere(pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
     var line = pk ? '<b>' + T0.name + '</b> \u00b7 ' + c0 + ' gold<br>' + NOTE[pk] + (whole && notHere(pk) ? ' ' + notHere(pk) + '.' : UI.s.gold < c0 ? ' Needs ' + (c0 - UI.s.gold) + ' more gold.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? ' On water: ' + WATER_SAY[pk] + '.' : '') + ' Tap it again to build.')
       : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 ' + BP.BASES[pb].cost + ' gold \u00b7 a base<br>' + BP.BASES[pb].text + (UI.s.gold < BP.BASES[pb].cost ? ' Needs ' + (BP.BASES[pb].cost - UI.s.gold) + ' more gold.' : ' Tap it again to place it.')
-      : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
+      : sel.baseRing && landB ? '<b>Bases</b><br>A base goes under a tower and stays when you sell it. Tap one to read it, again to place it.' : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
     var spk = whole ? (BP.sqOf(UI.s, sel.c, sel.r) || (UI.s.win && UI.s.win[sel.c + ',' + sel.r] ? 'win' : '')) : '';   // v1.127.0 a special square says its rule first
     if (spk) line = '<span class="sqk">' + SQ_SAY[spk] + '</span><br>' + line;
     h += '<p class="tm-cap" aria-live="polite">' + line + '</p></div>';
@@ -240,6 +255,8 @@
         buy(k);
       };
     });
+    var bm = menuEl.querySelector('.tm-rb.bmenu'); if (bm) bm.onclick = function () { UI.sel.baseRing = 1; UI.sel.pick = null; refresh(); var f = menuEl.querySelector('.tm-rb.base'); if (f) f.focus({ preventScroll: true }); };
+    var bb = menuEl.querySelector('.tm-rb.bback'); if (bb) bb.onclick = function () { UI.sel.baseRing = 0; UI.sel.pick = null; refresh(); var f = menuEl.querySelector('.tm-rb.bmenu'); if (f) f.focus({ preventScroll: true }); };
     menuEl.querySelectorAll('.tm-rb.base').forEach(function (b) {
       b.onclick = function () {
         var k = b.dataset.base, B = BP.BASES[k];

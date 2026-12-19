@@ -448,7 +448,7 @@ async function pickPort() {
       const sq0 = await p9.evaluate(() => { const s = BugPath.ui.s; for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BugPath.canBuild(s, c, r, null, 'pin')) return [c, r]; });
       await tap(p9, sq0[0], sq0[1]);
       const picks = await p9.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); return [...document.querySelectorAll('.tm-rb')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.k, Math.round(r.width), Math.round(r.height), r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom]; }); });
-      check(picks.length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 47 && p[2] >= 47 && p[3]), `${W}: a ring of 6 with the Sprinkler, 48 px each, on the board (${picks.map((p) => p[1]).join(',')})`);
+      check(picks.length === 7 && picks.filter((p) => p[0]).length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 47 && p[2] >= 47 && p[3]), `${W}: a ring of 6 towers with the Sprinkler and the Base button (v1.128.0), 48 px each, on the board (${picks.map((p) => p[1]).join(',')})`);
       await tap(p9, sq0[0], sq0[1]);
       // v1.116.0 a busy next-wave list (Mole Hill wave 20: 4 kinds and the boss) fits inside the board; Start on one line
       const row = await p9.evaluate(async () => {
@@ -501,7 +501,7 @@ async function pickPort() {
       check(await pk.isEnabled('.mapb[data-map="11"]') && await pk.isDisabled('.mapb[data-map="12"]'), `${W}: 15 Garden stars: the Kitchen opens (Counter open)`);
       await stage(pk, 11, true);
       const kit0 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, n: document.querySelectorAll('.kitb').length, on: document.querySelectorAll('.kitb[aria-pressed="true"]').length }));
-      check(kit0.mode === 'kit' && kit0.n === 9 && kit0.on === 6, `${W}: 9 towers owned (v1.123.0: + the Slingshot): the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
+      check(kit0.mode === 'kit' && kit0.n === 11 && kit0.on === 6, `${W}: 11 towers owned (v1.123.0: + the Slingshot; v1.128.0: + the Flytrap, the Sugar Cube): the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
       await pk.click('.kitb[data-k="stamp"]');
       check(await pk.evaluate(() => document.querySelectorAll('.kitb[aria-pressed="true"]').length) === 6, `${W}: a 7th pick is refused (still 6)`);
       // v1.101.0: the Tack and the Pepper Shaker must come: first, pinned, and a tap does not take them off
@@ -865,7 +865,7 @@ async function pickPort() {
       await pr.waitForSelector('#board', { state: 'attached' });
       await pr.click('#libb');
       const all = await pr.evaluate(() => ({ locks: document.querySelectorAll('#lib .ti.lock').length, tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent) }));
-      check(all.locks === 0 && all.tabs[0] === 'Towers 16/16' && all.tabs[1] === 'Bugs 28/28', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
+      check(all.locks === 0 && all.tabs[0] === 'Towers 20/20' && all.tabs[1] === 'Bugs 28/28', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
       await pr.click('#lib button.ti[data-k="mirror"]');
       await pr.waitForTimeout(400);
       const rm = await pr.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames, loop: document.querySelector('#lib .loop').textContent }));
@@ -1418,7 +1418,7 @@ async function pickPort() {
       // a 3-star win on Pond Edge (best 1 star): 2 NEW stars, Win +28, +2 new stars +13, Crumbs +41
       await stage(pv, 8, true);
       const kt = await pv.evaluate(() => ({ m: BugPath.ui.mode, ks: [...document.querySelectorAll('.kitb')].map((b) => b.dataset.k).join() }));
-      check(kt.m === 'kit' && kt.ks === 'sprinkler,pin,ink,glue,lamp,stamp,sling,tack,pepper', `${W}: the loadout (Kitchen open too): the Slingshot after the Desk towers, pick 6 (${kt.m}: ${kt.ks})`);
+      check(kt.m === 'kit' && kt.ks === 'sprinkler,pin,ink,glue,lamp,stamp,sling,flytrap,tack,pepper,sugar', `${W}: the loadout (Kitchen open too): the Slingshot after the Desk towers, pick 6 (${kt.m}: ${kt.ks})`);
       await pv.screenshot({ path: SH('garden-kit') });
       if (kt.m === 'kit') await pv.click('#go');
       await pv.evaluate(() => { const s = BugPath.ui.s; s.wave = s.waves - 1; BugPath.ui.start(); s.queue = []; s.bugs = []; s.lives = 20; BugPath.ui.step(2); });
@@ -1547,6 +1547,7 @@ async function pickPort() {
       // Magnifier: in the ring on land (40), then a Pin on it sees
       const sq = await ph3.evaluate(() => { const s = BugPath.ui.s; for (let r = 3; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BugPath.canBuild(s, c, r) && !BugPath.waterSq(s, c, r) && !s.split[c + ',' + r]) return [c, r]; });
       await tap(ph3, sq[0], sq[1]);
+      await ph3.click('.tm-rb.bmenu');   // v1.128.0 land bases sit behind the Base button
       check(await ph3.isVisible('.tm-rb.base[data-base="mag"]') && (await ph3.getAttribute('.tm-rb.base[data-base="mag"]', 'aria-label')).startsWith('Magnifier (a base), 40 gold'), `${W}: the ring on land has the Magnifier, 40 gold`);
       await ph3.click('.tm-rb.base[data-base="mag"]'); await ph3.click('.tm-rb.base[data-base="mag"]');
       await ph3.click('.tm-rb[data-k="pin"]'); await ph3.click('.tm-rb[data-k="pin"]'); await tap(ph3, sq[0], sq[1]);
@@ -1609,6 +1610,54 @@ async function pickPort() {
       check(gw.vents === 2 && gw.gusts === 1, `${W}: Slate Cross: 2 wind vents; the first gust at 5 s (${gw.gusts})`);
       await pe.screenshot({ path: SH('wind') });
       await ce.close();
+    }
+
+    // ---- v1.128.0: Flytrap, Sugar Cube, Candle, Honey Pot; the Base button and the Cork Coaster (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: cn, page: pn5 } = await newPage(W);
+      await pn5.goto(GAME); await pn5.waitForSelector('#board', { state: 'attached' });
+      const seed5 = (kit) => pn5.evaluate((k) => { if (BugPath.ui.s) BugPath.ui.s.over = true; const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, kit: k })); }, kit);
+      const go5 = async (m, kit) => { await seed5(kit); await pn5.reload(); await pn5.waitForSelector('#board', { state: 'attached' }); await stage(pn5, m); await pn5.evaluate(() => { BugPath.ui.s.gold = 9999; BugPath.ui.step(0); }); };
+      const land = () => pn5.evaluate(() => { const s = BugPath.ui.s; for (let r = 3; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BugPath.canBuild(s, c, r) && !BugPath.waterSq(s, c, r) && !s.split[c + ',' + r] && !BugPath.sqOf(s, c, r) && !(s.win && s.win[c + ',' + r]) && Object.keys(s.pathTiles).some((q) => { const [x, y] = q.split(',').map(Number); return Math.abs(x - c) <= 1 && Math.abs(y - r) <= 1; })) return [c, r]; });
+      // the Garden: the Flytrap; the Base button opens the bases; a Pin on a Cork Coaster
+      await go5(7, ['sprinkler', 'flytrap', 'pin', 'ink', 'lamp', 'stamp']);
+      let q = await land(); await build(pn5, q[0], q[1], 'flytrap', true);
+      check((await pn5.textContent('#tmenu')).includes('Flytrap') && await pn5.getAttribute('.aimb[data-aim="s"]', 'aria-pressed') === 'true', `${W}: a Flytrap: its card, on Strongest`);
+      await pn5.screenshot({ path: SH('flytrap') }); await pn5.keyboard.press('Escape');
+      q = await land(); await tap(pn5, q[0], q[1]);
+      check(await pn5.isVisible('.tm-rb.bmenu'), `${W}: the ring on land has a Base button`);
+      await pn5.click('.tm-rb.bmenu');
+      const br = await pn5.evaluate(() => [...document.querySelectorAll('#tmenu .tm-rb')].map((b) => b.dataset.base || (b.classList.contains('bback') ? 'back' : b.dataset.k)).join());
+      check(br === 'cork,mag,coin,heat,back', `${W}: the base ring: Cork Coaster, Magnifier, Coin Dish, Heat Pad, Back (${br})`);
+      await pn5.screenshot({ path: SH('base-ring') });
+      await pn5.click('.tm-rb.base[data-base="cork"]'); await pn5.click('.tm-rb.base[data-base="cork"]');
+      await pn5.click('.tm-rb[data-k="pin"]'); await pn5.click('.tm-rb[data-k="pin"]'); await tap(pn5, q[0], q[1]);
+      check((await pn5.textContent('#tmenu h3')).includes('on a Cork Coaster') && (W === 320 || (await pn5.textContent('#tmenu')).includes('Range 2.5')), `${W}: a Pin on a Cork Coaster: range 2.5`);
+      await pn5.screenshot({ path: SH('cork-card') }); await pn5.keyboard.press('Escape');
+      // the Kitchen: a Sugar Cube on the road
+      await go5(13, ['tack', 'pepper', 'sugar', 'pin', 'ink', 'lamp']);
+      const rq = await pn5.evaluate(() => { const s = BugPath.ui.s; return Object.keys(s.pathTiles).map((k) => k.split(',').map(Number)).filter(([c, r]) => r > 2).find(([c, r]) => BugPath.canBuild(s, c, r, null, 'sugar')); });
+      await tap(pn5, rq[0], rq[1]);
+      check(await pn5.isVisible('.tm-rb[data-k="sugar"]'), `${W}: a road square's ring has the Sugar Cube`);
+      await pn5.click('.tm-rb[data-k="sugar"]'); await pn5.click('.tm-rb[data-k="sugar"]'); await tap(pn5, rq[0], rq[1]);
+      check(W === 320 || (await pn5.textContent('#tmenu')).includes('Health 20 of 20'), `${W}: the cube's card: health 20 of 20`);
+      await pn5.screenshot({ path: SH('sugar') }); await pn5.keyboard.press('Escape');
+      // the Attic: a Candle
+      await go5(18, ['lamp', 'mirror', 'candle', 'pin', 'ink', 'stamp']);
+      q = await land(); await build(pn5, q[0], q[1], 'candle', true);
+      check(W === 320 || (await pn5.textContent('#tmenu')).includes('Flame 1'), `${W}: a Candle: flame 1 on its card`);
+      await pn5.screenshot({ path: SH('candle') }); await pn5.keyboard.press('Escape');
+      // the Roof: a Honey Pot pays 20 at a wave held; one a map
+      await go5(26, ['rod', 'barrel', 'honey', 'pin', 'ink', 'lamp']);
+      q = await land(); await build(pn5, q[0], q[1], 'honey', true);
+      check(W === 320 || (await pn5.textContent('#tmenu')).includes('Pays 20 a wave'), `${W}: a Honey Pot: pays 20 a wave`);
+      await pn5.keyboard.press('Escape');
+      const hp = await pn5.evaluate(() => { const U = BugPath.ui, s = U.s, g0 = s.gold; U.start(); s.queue = []; s.bugs = []; U.step(2); return { got: s.gold - g0, wave: s.wave, paid: s.towers.find((t) => t.k === 'honey').paid }; });
+      check(hp.paid === 20 && hp.got === 20 + 30, `${W}: a wave held: +30 wave gold and +20 from the pot (${hp.got})`);
+      await pn5.screenshot({ path: SH('honey') });
+      await cn.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----

@@ -499,6 +499,9 @@
     else if (f.k === 'snap') { addFx('thump', 0.4, { x: x, y: y, r: UI.tile * 0.5 }); addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.spot, n: 6, text: 'SNAP' }); }
     else if (f.k === 'mirror') addFx('hit', 0.3, { x: x, y: y, col: '#e0a92a', n: 8 });
     else if (f.k === 'gust') { UI.gustsSeen = (UI.gustsSeen || 0) + 1; addFx('gust', 0.9, { dir: f.dir }); UI.tell && UI.tell(f.dir > 0 ? 'Wind: flyers blown back.' : 'Wind: flyers blown on.'); }   // v1.127.0 the Roof's turning wind
+    else if (f.k === 'chomp') { UI.eats = (UI.eats || 0) + 1; addFx('hit', 0.35, { x: x, y: y, col: '#3f7a2c', n: 7, text: f.bite ? 'BITE' : 'GULP' }); }   // v1.128.0 a Flytrap
+    else if (f.k === 'crumble') addFx('hit', 0.5, { x: x, y: y, col: '#c9c9bc', n: 9 });   // a Sugar Cube eaten
+    else if (f.k === 'honey') { addFx('hit', 0.8, { x: x, y: y - UI.tile * 0.2, col: '#b8780c', n: 6, text: '+' + f.v }); UI.honeyPaid = (UI.honeyPaid || 0) + f.v; }   // the Honey Pot pays
     else if (f.k === 'catch') addFx('hit', 0.3, { x: x, y: y, col: '#d6341b', n: 5 });
     else if (f.k === 'snipe') addFx('snipeShot', 0.35, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }), line: f.line });
     else if (f.k === 'land') addFx('hit', 0.4, { x: x, y: y, col: '#2463b0', n: 6 });   // v1.124.0 a Wet flyer drops

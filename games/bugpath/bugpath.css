@@ -437,7 +437,8 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-rb.poor { opacity: .55; border-style: dashed; }
 /* v1.124.0 a tower that cannot go here (the Sniper outside the Garage and the Roof, a second Sniper); a base; Sell base */
 .tm-rb.no { opacity: .4; border-style: dotted; }
-.tm-rb.base, .tm-rb.sellb { border-style: dashed; border-color: #7a1810; }
+.tm-rb.base, .tm-rb.sellb, .tm-rb.bmenu, .tm-rb.bback { border-style: dashed; border-color: #7a1810; }
+.tm-rb.bback .c { font-size: .8rem; }
 .tm-rb.sellb { background: #fbe9e7; }
 .tm-rb[aria-pressed="true"] { background: #ffe9a8; border-width: 3px; box-shadow: 0 0 0 3px rgba(17, 17, 17, .25); }
 .tmenu.pt :focus-visible { outline: none; }

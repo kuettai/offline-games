@@ -159,7 +159,7 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.684, 0.744, 0.9724, 0.6762, 0.667];   // v1.127.0 (the stove ring): 13 x1.04   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
+  var KH = [0.684, 0.744, 1.050192, 0.6762, 0.667];   // v1.128.0 (the Sugar Cube as a 7th slot): 13 x1.08   // v1.127.0 (the stove ring): 13 x1.04   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
   // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
   var A12 = [
     [['ant', 10, 0.9], ['spider', 2, 2.0]],
@@ -241,7 +241,7 @@
     [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
   ]);
-  var RH = [1.14582, 0.436968, 0.827812, 0.46041, 0.45885];   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
+  var RH = [1.14582, 0.436968, 0.827812, 0.46041, 0.468027];   // v1.128.0 (the Honey Pot as a 7th slot): 30 x1.02   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
   // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every
   // gate-to-store walk into a polyline (MAPS[m].paths) plus its names (MAPS[m].routes: { gate, exit }).
@@ -382,7 +382,7 @@
   [[11, [[3, 6], [5, 6]]], [14, [[1, 4], [1, 7]]], [22, [[7, 3], [7, 6]]], [24, [[5, 6], [5, 9]]]].forEach(function (x) { MAPS[x[0]].shelf = x[1]; });
   [[26, [[4, 5], [8, 8]]], [27, [[4, 6], [2, 2]]], [28, [[2, 9], [7, 6]]], [29, [[4, 8], [4, 7]]], [30, [[4, 9], [4, 2]]]].forEach(function (x) { MAPS[x[0]].vent = x[1]; MAPS[x[0]].wind = 1; });
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
+  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, flytrap: 2, sugar: 3, candle: 4, honey: 6, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
   var KIT = DATA.KIT = 6;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
   var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] };
