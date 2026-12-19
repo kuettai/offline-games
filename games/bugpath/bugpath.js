@@ -1119,5 +1119,6 @@
   root.BugPath = BugPath;
   if (typeof module !== 'undefined' && module.exports) module.exports = BugPath;
   if (typeof module !== 'undefined' && module.exports) require('./save.js');   // Node: the save part adds itself to BugPath
+  if (typeof module !== 'undefined' && module.exports) require('./data/words.js');   // v1.135.0 the short lines (BugPath.words)
 
 })(typeof window !== 'undefined' ? window : globalThis);

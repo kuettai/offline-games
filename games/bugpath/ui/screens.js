@@ -89,16 +89,68 @@
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function narrow() { return UI.tile * NC() < 330; }
   function one(txt) { var i = txt.indexOf('. '); return i > 0 ? txt.slice(0, i + 1) : txt; }
-  function shortStat(t) {
-    var st = UI.shown(BP.runStats(UI.s, t)), a = [st.range >= 50 ? 'Whole map' : 'Range ' + st.range];
-    if (t.k === 'sugar') return 'Health ' + UI.num(Math.max(0, t.hp)) + ' of ' + st.hp + ' \u00b7 bosses chew x' + st.bossChew;   // v1.128.0
-    if (t.k === 'honey') return 'Pays ' + st.pay + ' a wave \u00b7 ' + Math.max(0, st.hold - (t.paid || 0)) + ' left';
-    if (t.k === 'candle') return 'Flame ' + st.range + ' \u00b7 burn ' + st.burn + ' a second, ' + st.burnT + ' s';
-    if (t.k === 'flytrap') return 'Range ' + st.range + ' \u00b7 eats ' + st.eat + ' \u00b7 digests ' + st.rate + ' s';
-    if (st.kind === 'glue') a.push('slows ' + pc(st.slow)); else if (st.dmg && st.kind !== 'mirror') a.push('hit ' + st.dmg); else a.push('no damage');
-    if (st.kind !== 'mirror') a.push('every ' + st.rate + ' s');
+  // v1.135.0 the icon wording (design bug-path-2/stat-icons): ic() turns '+1 {fist}' into the number + its icon; the
+  // icons carry words for screen readers, and each button keeps its full sentence in aria-label (and a long press).
+  var IC = window.BugPathIcons, W = BP.words;
+  function ic(t) { return IC ? IC.render(t) : String(t).replace(/\{[a-z]+\}/g, ''); }
+  function say(t) { return IC ? IC.words(t) : t; }
+  function lines(t) { return t.split(' \u00b7 ').map(function (x) { return '<span class="icl">' + ic(x) + '</span>'; }).join(''); }
+  UI.ic = ic; UI.say = say; UI.icLines = lines;
+  // a long press (0.5 s) on anything with data-long shows its full sentence in a bubble at the bottom (role=status);
+  // the tap that ends a long press does nothing. Screen readers already get it in the button's aria-label.
+  var lpT = 0, lpFired = false, lpEl = null;
+  function bubble(t) {
+    if (!lpEl) { lpEl = document.createElement('p'); lpEl.className = 'lpb'; lpEl.setAttribute('role', 'status'); document.body.appendChild(lpEl); }
+    lpEl.textContent = t; lpEl.hidden = false; clearTimeout(bubble.h); bubble.h = setTimeout(function () { lpEl.hidden = true; }, 4000);
+  }
+  UI.bubble = bubble;
+  document.addEventListener('pointerdown', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-long]') : null; clearTimeout(lpT); lpFired = false; if (lpEl) lpEl.hidden = true; if (!el) return;
+    lpT = setTimeout(function () { lpFired = true; bubble(el.dataset.long); }, 500);
+  }, true);
+  ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(function (ev) { document.addEventListener(ev, function () { clearTimeout(lpT); }, true); });
+  document.addEventListener('click', function (e) { if (lpFired) { lpFired = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest('[data-long]')) e.preventDefault(); }, true);
+  // the range preview (Library tower card, Tower tree): the level 1 ring dashed, then each step as a ring, the gaps shaded
+  function rangeSteps(k) {
+    var T = BP.TOWERS[k], r = T.range, out = [['Level 1', r, '#4a4a47']];
+    if (!r || r >= 50 || T.road) return null;
+    if (T.ups[0].range) out.push([T.ups[0].name, T.ups[0].range, '#2f6a30']);
+    var tb = BP.TREE[k] && BP.TREE[k].rows[0].filter(function (b) { return /Range \+/.test(b.text); })[0], base = out[out.length - 1][1];
+    if (tb) { base = Math.round((base + tb.v) * 100) / 100; out.push([tb.name + ' +' + tb.v, base, '#24548a']); }
+    base = Math.round((base + BP.BASES.cork.range) * 100) / 100; out.push(['Cork Coaster +' + BP.BASES.cork.range, base, '#8a5a00']);
+    out.push(['High shelf +' + BP.ENVX.shelfR, Math.round((base + BP.ENVX.shelfR) * 100) / 100, '#7a5a2a']);
+    return out;
+  }
+  function rangeBox(k) {
+    var st = rangeSteps(k); if (!st) return '';
+    return '<div class="rngp"><canvas class="rngc" data-rng="' + k + '" aria-hidden="true"></canvas><ul class="rngk" aria-label="Range">' + st.map(function (s, i) {
+      return '<li><i style="border-color:' + s[2] + (i ? '' : ';border-top-style:dashed') + '"></i>' + s[0] + ' \u2192 ' + UI.num(s[1]) + '</li>'; }).join('') + '</ul></div>';
+  }
+  function drawRange(root) {
+    root.querySelectorAll('canvas[data-rng]').forEach(function (cv) {
+      var k = cv.dataset.rng, st = rangeSteps(k), w = Math.max(100, cv.clientWidth || 130), h = 130, d = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; var g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+      var z = (Math.min(w, h) - 10) / 2 / st[st.length - 1][1], cx = w / 2, cy = h / 2;
+      g.fillStyle = '#fbfaf3'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(36,84,138,.12)'; g.lineWidth = 1;
+      for (var x = cx % z; x < w; x += z) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (var y = cy % z; y < h; y += z) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      for (var i = st.length - 1; i >= 1; i--) { g.fillStyle = st[i][2]; g.globalAlpha = 0.14; g.beginPath(); g.arc(cx, cy, st[i][1] * z, 0, 7); g.arc(cx, cy, st[i - 1][1] * z, 0, 7, true); g.fill(); g.globalAlpha = 1; }
+      st.forEach(function (s, j) { g.strokeStyle = s[2]; g.lineWidth = 2; g.setLineDash(j ? [] : [5, 4]); g.beginPath(); g.arc(cx, cy, s[1] * z, 0, 7); g.stroke(); g.setLineDash([]); });
+      drawTower(g, k, cx, cy, Math.max(16, z * 0.9), 0); UI.rngDrawn = (UI.rngDrawn || 0) + 1;
+    });
+  }
+  UI.rangeBox = rangeBox; UI.drawRange = drawRange;
+  function shortStat(t) {   // the tower card's now-line: its numbers in this run, with icons
+    var st = UI.shown(BP.runStats(UI.s, t)), a = [st.range >= 50 ? 'whole map' : st.range + ' {ring}'];
+    if (t.k === 'sugar') return UI.num(Math.max(0, t.hp)) + ' / ' + st.hp + ' {heart} \u00b7 {crown} chew x' + st.bossChew;   // v1.128.0
+    if (t.k === 'honey') return st.pay + ' {reward} a wave \u00b7 ' + Math.max(0, st.hold - (t.paid || 0)) + ' {coin} left';
+    if (t.k === 'candle') return st.range + ' {ring} \u00b7 ' + st.burn + '/s {flame}, ' + st.burnT + ' s';
+    if (t.k === 'flytrap') return st.range + ' {ring} \u00b7 eats ' + st.eat + ' {bug} \u00b7 digests ' + st.rate + ' s';
+    if (st.kind === 'glue') a.push('{snail} ' + pc(st.slow)); else if (st.dmg && st.kind !== 'mirror') a.push(st.dmg + ' {fist}'); else a.push('no {fist}');
+    if (st.kind !== 'mirror') a.push('every ' + st.rate + ' s {clock}');
+    if (st.lens) a.push('Lens +' + st.lens + ' {ring}');
     if (st.onWater) a.push('on water: ' + WATER_SAY[t.k]);
-    if (st.onSq) a.push({ top: 'stove top: 25% faster', shelf: 'shelf: +0.5 range', vent: 'vent: +0.2 push' }[st.onSq]);
+    if (st.onSq) a.push({ top: 'stove top: 25% faster', shelf: 'shelf: +0.5 {ring}', vent: 'vent: +0.2 {push}' }[st.onSq]);
     return a.join(' \u00b7 ');
   }
   // the board box of what was tapped: a tower, a square or a quarter (board px)
@@ -169,13 +221,13 @@
       h += '<h3><span>' + nm + '<small>' + lvS + (sm ? ' \u00b7 pick one' : ' \u00b7 last upgrade: pick one') + '</small></span>' + lib + '</h3><div class="tm-fks">' + ['a', 'b'].map(function (sd) {
         var Fk = BP.FORKS[t.k][sd], c = BP.upCost(t, UI.s, sd), txt = one(forkSay(t, sd));
         return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-f="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
-          ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '."><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + c + '</span></span><b>' + Fk.name + '</b>' +
-          (sm ? '' : '<small>' + txt + '</small>') + '<span class="vs">vs ' + Fk.vs + '</span></button>';
+          ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '." data-long="' + esc(Fk.name + ': ' + forkSay(t, sd)) + '"><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + ic(c + ' {coin}') + '</span></span><b>' + Fk.name + '</b>' +
+          '<small class="sls">' + lines(W.upLine(t.k, 2, sd)) + '</small>' + '<span class="vs">vs ' + Fk.vs + '</span></button>';   // v1.135.0 the change, one a line (also at 320)
       }).join('') + '</div><div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
     } else {
       var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
-      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + shortStat(t) + '</p>') + aimRow(t) +
-        ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold \u00b7 ' + UP_HINT[t.k][t.lvl] + '</small></button>'
+      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) +
+        ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + esc(say(W.upLine(t.k, t.lvl + 1))) + '">' + up.name + '<small>' + ic(uc + ' {coin} \u00b7 ' + W.upLine(t.k, t.lvl + 1)) + '</small></button>'
           : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
     h += '<span class="tm-arrow" aria-hidden="true"></span></div>';
@@ -235,8 +287,9 @@
         '<canvas width="52" height="52" data-icon="' + k + '"></canvas><span class="c">' + c + '</span></button>';
     });
     var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && costHere(pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
-    var line = pk ? '<b>' + T0.name + '</b> \u00b7 ' + c0 + ' gold<br>' + NOTE[pk] + (whole && notHere(pk) ? ' ' + notHere(pk) + '.' : UI.s.gold < c0 ? ' Needs ' + (c0 - UI.s.gold) + ' more gold.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? ' On water: ' + WATER_SAY[pk] + '.' : '') + ' Tap it again to build.')
-      : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 ' + BP.BASES[pb].cost + ' gold \u00b7 a base<br>' + BP.BASES[pb].text + (UI.s.gold < BP.BASES[pb].cost ? ' Needs ' + (BP.BASES[pb].cost - UI.s.gold) + ' more gold.' : ' Tap it again to place it.')
+    // v1.135.0 the caption: the name, then one line of numbers (cost here first); the tower's note is kept for screen readers
+    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? '<br>On water: ' + WATER_SAY[pk] + '.' : '') + '<br><small>Tap it again to build.</small>')
+      : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 a base<br><span class="icl">' + ic(BP.BASES[pb].cost + ' {coin} \u00b7 ' + W.BASES[pb]) + '</span><span class="sr-only"> ' + BP.BASES[pb].text + '</span>' + (UI.s.gold < BP.BASES[pb].cost ? '<br>Needs ' + ic((BP.BASES[pb].cost - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to place it.</small>')
       : sel.baseRing && landB ? '<b>Bases</b><br>A base goes under a tower and stays when you sell it. Tap one to read it, again to place it.' : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
     var spk = whole ? (BP.sqOf(UI.s, sel.c, sel.r) || (UI.s.win && UI.s.win[sel.c + ',' + sel.r] ? 'win' : '')) : '';   // v1.127.0 a special square says its rule first
     if (spk) line = '<span class="sqk">' + SQ_SAY[spk] + '</span><br>' + line;
@@ -439,7 +492,8 @@
       var shut = br !== 'common' && BP.owned(UI.save).indexOf(br) < 0;
       return '<button class="btn ttab" type="button" data-br="' + br + '" aria-pressed="' + (br === treeBr) + '"' + (shut ? ' disabled title="Opens with ' + BP.WORLDS[(BP.TOWER_WORLD[br] || 1) - 1].name + '"' : '') + '>' + BP.TREE[br].name + '<small>' + (shut ? BP.WORLDS[(BP.TOWER_WORLD[br] || 1) - 1].name.replace('The ', '') : n + '/' + BP.TREE[br].rows.length) + '</small></button>';
     }).join('') + '</div>';
-    var head = treeBr === 'common' ? '' : '<div class="trh">' + towerIc(treeBr, 40) + '<b>' + BP.TOWERS[treeBr].name + '</b><small>' + BP.WORLDS[(BP.TOWER_WORLD[treeBr] || 1) - 1].name + '</small></div>';   // v1.131.1 the tower's icon on top of its tree
+    var head = treeBr === 'common' ? '' : '<div class="trh">' + towerIc(treeBr, 40) + '<b>' + BP.TOWERS[treeBr].name + '</b><small>' + BP.WORLDS[(BP.TOWER_WORLD[treeBr] || 1) - 1].name + '</small></div>' +   // v1.131.1 the tower's icon on top of its tree
+      '<p class="trl">Level 2 <b>' + BP.TOWERS[treeBr].ups[0].name + '</b> <span class="icl">' + ic(BP.TOWERS[treeBr].ups[0].cost + ' {coin} \u00b7 ' + W.upLine(treeBr, 1)) + '</span></p>' + rangeBox(treeBr);   // v1.135.0 the first upgrade, the range preview
     var rows = B.rows.map(function (row, i) {
       var key = BP.treeKey(treeBr, i), got = UI.save.tree[key], prev = i === 0 || !!UI.save.tree[BP.treeKey(treeBr, i - 1)];
       var can = BP.canBuyRow(UI.save, treeBr, i), cost = BP.ROW_COST[i];
@@ -448,17 +502,17 @@
         row.map(function (box, j) {
           var side = j ? 'b' : 'a', on = got === side, dis = got ? false : !can;
           return '<button class="btn side" type="button" data-row="' + i + '" data-side="' + side + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') +
-            ' aria-label="' + box.name + ': ' + box.text + (box.fork ? ', helps ' + box.fork.toUpperCase() + ' ' + BP.FORKS[treeBr][box.fork].name : '') + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + (box.fork ? ' <i class="fk" title="Helps the ' + BP.FORKS[treeBr][box.fork].name + ' side">' + box.fork.toUpperCase() + '</i>' : '') + '</b><small>' + UI.tidy(box.text) + '</small></button>';
+            ' aria-label="' + box.name + ': ' + box.text + (box.fork ? ', helps ' + box.fork.toUpperCase() + ' ' + BP.FORKS[treeBr][box.fork].name : '') + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + (box.fork ? ' <i class="fk" title="Helps the ' + BP.FORKS[treeBr][box.fork].name + ' side">' + box.fork.toUpperCase() + '</i>' : '') + '</b><small class="icl" data-long="' + esc(box.name + ': ' + box.text) + '">' + (W.TREE[box.id] ? ic(W.TREE[box.id]) : UI.tidy(box.text)) + '</small></button>';   // v1.135.0 the icon line; the sentence on a long press and in aria-label
         }).join('') + '</div></div>';
     }).join('');
     // v1.133.1 two respecs: this branch only (its rows, 70% of what it cost) and all; each asks for a second tap
     var bsp = BP.branchSpent(UI.save.tree, treeBr), bnm = B.name;
     mapsEl.innerHTML = tabs + head + rows + '<div class="rsp">' +
       '<button class="btn" id="respec-br" type="button"' + (bsp ? '' : ' disabled') + ' aria-label="' + (respecArm === 'br' ? 'Tap again: ' + bnm + ' rows back, ' + Math.floor(bsp * BP.RESPEC) + ' crumbs' : 'Respec ' + bnm + ' only, 70% of its ' + bsp + ' crumbs back') + '">' +
-      (respecArm === 'br' ? 'Tap again: +' + Math.floor(bsp * BP.RESPEC) + ' crumbs' : 'Respec ' + bnm + '<small>70% back</small>') + '</button>' +
-      '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
-      (respecArm === 'all' ? 'Tap again: +' + Math.floor(spent * BP.RESPEC) + ' crumbs' : 'Respec all<small>70% back</small>') + '</button></div>';
-    drawIcs(mapsEl);
+      (respecArm === 'br' ? 'Tap again: ' + ic('+' + Math.floor(bsp * BP.RESPEC) + ' {crumb}') : 'Respec ' + bnm + '<small>' + ic('+' + Math.floor(bsp * BP.RESPEC) + ' {crumb} (70%)') + '</small>') + '</button>' +
+      '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + ' aria-label="' + (respecArm === 'all' ? 'Tap again: every row back, ' + Math.floor(spent * BP.RESPEC) + ' crumbs' : 'Respec all, 70% of ' + spent + ' crumbs back') + '">' +
+      (respecArm === 'all' ? 'Tap again: ' + ic('+' + Math.floor(spent * BP.RESPEC) + ' {crumb}') : 'Respec all<small>' + ic('+' + Math.floor(spent * BP.RESPEC) + ' {crumb} (70%)') + '</small>')   // v1.135.0 the icon style + '</button></div>';
+    drawIcs(mapsEl); drawRange(mapsEl);
     pnText.textContent = UI.save.crumbs + ' crumbs. Each box helps one tower. Swap sides free between runs; a run keeps the tree it began with.';
     mapsEl.querySelectorAll('.ttab').forEach(function (b) { b.onclick = function () { treeBr = b.dataset.br; respecArm = false; treeView(); }; });
     mapsEl.querySelectorAll('.side').forEach(function (b) {

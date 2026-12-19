@@ -158,9 +158,12 @@ html.lib-open body { overflow: hidden; }
 .lib-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; border-bottom: 3px double var(--fg); padding-bottom: 8px; margin-bottom: 10px; }
 .lib-bar h2 { margin: 0; font-family: var(--serif); font-size: 1.45rem; }
 .lib-bar .btn { justify-self: start; min-width: 64px; }
-.lib-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid var(--fg); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+.lib-tabs { display: grid; grid-template-columns: repeat(5, 1fr); border: 1.5px solid var(--fg); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
 .ltab { border: 0; border-radius: 0; min-height: 48px; font-weight: 700; background: var(--card); padding: 4px 2px; font-size: .88rem; }   /* v1.129.0 4 tabs */
 .ltab[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.bp-lib .ltab { flex-direction: column; gap: 0; }
+.bp-lib .ltab small { display: block; margin: 0; font-weight: 400; font-size: .8rem; }   /* v1.135.0 5 tabs: the name, the count under it */
+@media (max-width: 340px) { .ltab { font-size: .78rem; padding: 4px 1px; } }
 .bp-lib .wl { font: 700 .72rem var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 2px 5px; }
 .bp-lib .tl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .bp-lib .ti { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; min-height: 52px; padding: 6px 8px; line-height: 1.2; }
@@ -423,7 +426,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-pop .aimb svg { width: 15px; height: 15px; flex: none; }
 .tm-pop .aimb[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .tmenu.sm .tm-pop .aimb { flex-direction: column; gap: 1px; font-size: .68rem; }
-.tm-fks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tm-fks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
 .tm-pop .fcard { align-items: flex-start; justify-content: flex-start; text-align: left; gap: 0; padding: 4px 6px; border: 2px solid var(--fg); }
 .fcard .fc1 { display: flex; width: 100%; justify-content: space-between; align-items: center; }
 .fcard .fc1 i { font-style: normal; font: 700 .72rem var(--font); border: 1.5px solid currentColor; border-radius: 3px; min-width: 17px; height: 17px; display: inline-grid; place-items: center; }
@@ -493,3 +496,28 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .home .wmk.off { font-weight: 400; color: var(--muted); }
 /* v1.129.0 Library Places: a place tile's chip */
 .pmark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: #fff; font: 700 .7rem/1 var(--font); flex: none; }
+/* v1.135.0 the icon wording (design bug-path-2/stat-icons): an icon sits in the text line; the number before a damage, gold or health icon is bold in its colour */
+.si { display: inline-flex; vertical-align: -3px; margin: 0 1px; }
+.si svg { display: block; }
+.sn { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sn-fist { color: #c0261f; } .sn-coin { color: #8a5a00; } .sn-reward { color: #2f7a3a; } .sn-heart { color: #c0392b; } .sn-crumb { color: #7a4a00; }
+.icl { white-space: normal; }
+.sls { display: block; margin-top: 3px; text-align: left; }
+.sls .icl { display: block; line-height: 1.35; }
+.tm-pop .sls { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 0; }
+.tm-pop .sls .icl:nth-child(n+5) { display: none; }   /* shortcut: 4 changes at most on the card (the popover budget); a 5th is on a long press and in aria-label. Upgrade: a taller BUDGET once place.js finds room */
+.tmenu.sm .tm-pop .sls .icl { white-space: normal; }
+.tmenu.sm .tm-pop .sls .icl ~ .icl { display: none; }
+.tmenu.sm .tm-pop .fcard .vs { display: none; }   /* 320: the main change takes the vs chip's place (the vs words stay in aria-label) */   /* 320: the main change only; the rest on a long press and in aria-label (the 186 x 188 budget) */
+.tm-pop .sls .icl { display: inline; white-space: nowrap; line-height: 1; }   /* a change never breaks; two short ones share a row so the card keeps its budget (BugPathPlace.BUDGET) */
+.tm-pop .sls .si { vertical-align: -2px; line-height: 0; }
+.tm-pop .sls .si svg { width: 11px; height: 11px; }
+.tm-pop .sls .sn { line-height: 1; }   /* the fork cards stay inside the popover budget (BugPathPlace.BUDGET) */
+.lpb { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 360px); margin: 0; padding: 8px 12px; border: 1.5px solid var(--fg); border-radius: 8px; background: var(--card, #fff); color: var(--fg); font: 400 .88rem/1.35 var(--font); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+.lpb[hidden] { display: none; }
+.trl { margin: 4px 0; font-size: .86rem; }
+.rngp { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+.rngc { flex: 0 0 130px; width: 130px; border: 1px solid var(--line); border-radius: 6px; }
+.rngk { list-style: none; margin: 0; padding: 0; font-size: .78rem; line-height: 1.5; }
+.rngk i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+@media (max-width: 340px) { .rngc { flex-basis: 110px; width: 110px; } .rngk { font-size: .72rem; } }

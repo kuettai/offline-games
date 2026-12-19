@@ -22,6 +22,7 @@
     tips: TIPS, still: STILL, reduced: reduced, colors: function () { return C; },
     forkSay: function (k, side) { return forkSay({ k: k, mods: {} }, side); },   // the tower sheet's own fork words (no tree)
     icon: function (g, k, x, y, z, lvl) { drawTower(g, k, x, y, z, lvl); },
+    base: function (g, k, x, y, z) { UI.drawBase(g, k, x, y, z); },   // v1.135.0 the Library Bases tab
     badge: function (g, k, x, y, r) { UI.auraBadge(k, x, y, r, g); }, elder: function (g, x, y, w) { UI.elderCrown(x, y, w, g); }, auraCol: function (k) { return UI.AURA_COL[k]; },   // v1.130.0
     scene: function (g, z, clock, st, fn) {
       var c0 = UI.ctx, t0 = UI.tile, s0 = UI.s, T0 = UI.T; UI.ctx = g; UI.tile = z; UI.s = st; UI.T = clock;

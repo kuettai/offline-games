@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.130.0', date: '2026-12-19', items: [
+      'Bug Path: bosses now walk with their crew. Each boss has an aura ring: the Stag shields bugs near him, the Queen Ant makes them faster, the Roach King feasts, and more.',
+      'Bug Path: from the Attic on (and on Big Kitchen) the Stag Beetle, Moth Mother and Roach King come as Elders, with a gem crown and a harder aura.',
+      'Bug Path: 7 new combos, one in every world, such as Ink + Lamp and Wet + pebble. A banner shows the first time you find one.',
+      'Bug Path: every Place in the Library now has its own short moving picture with its tower.'
+    ] },
     { version: 'v1.129.0', date: '2026-12-19', items: [
       'Bug Path: Swarm marks. Win a world\u2019s stage 5 to open them: 5 rules that make a stage harder (tougher, more, faster bugs, more Elites, less gold).',
       'Bug Path: each mark on adds 20% to the run\u2019s crumbs. Your best marks in a win show on Home as a diamond. Each world has its own mark sizes.',
