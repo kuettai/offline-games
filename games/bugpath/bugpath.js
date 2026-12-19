@@ -61,6 +61,14 @@
   }
   // Respec: every row back, 70% of the Crumbs spent (rounded down).
   function respec(save) { var back = Math.floor(treeSpent(save.tree) * RESPEC); save.crumbs += back; save.tree = {}; return back; }
+  // v1.133.1 one branch back (a tower's, or Common): its rows only, 70% of what that branch cost (floor)
+  function branchSpent(tree, br) { var n = 0; if (TREE[br]) TREE[br].rows.forEach(function (row, i) { if (tree && tree[treeKey(br, i)]) n += ROW_COST[i]; }); return n; }
+  function respecBranch(save, br) {
+    var spent = branchSpent(save.tree, br); if (!spent) return 0;
+    var back = Math.floor(spent * RESPEC); save.crumbs += back;
+    TREE[br].rows.forEach(function (row, i) { delete save.tree[treeKey(br, i)]; });
+    return back;
+  }
 
   // Stars of a stage best: won 1, won with 10+ lives 2, with all 20 lives (or more) 3.
   function starsOf(b) { return !b || !b.won ? 0 : b.lives >= LIVES ? 3 : b.lives >= 10 ? 2 : 1; }
@@ -1098,7 +1106,7 @@
     worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
     STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
-    pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
+    pickSide: pickSide, respec: respec, respecBranch: respecBranch, branchSpent: branchSpent, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
     honeyPay: honeyPay, candleOn: candleOn, burnIt: burnIt, cubeUp: cubeUp, CUBE_GAP: CUBE_GAP,
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,

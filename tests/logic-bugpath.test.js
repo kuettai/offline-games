@@ -1681,3 +1681,20 @@ test('bugpath v1.133.0: Bee Keeper: towers within 2 pay 15% less for upgrades (n
   const run = BP.snap(s); const back = BP.restore(JSON.parse(JSON.stringify(run))); const HB = back.towers.find((t) => t.k === 'honey' && t.fork === 'b');
   assert.ok(HB && BP.stats(HB).keeper === 0.15, 'a saved side b is the Bee Keeper');
 });
+
+// ---- v1.133.1 respec one branch
+test('bugpath v1.133.1: respecBranch: only that branch back, 70% of its cost (floor), other branches kept; Common counts; save round-trip', () => {
+  const sv = BP.blankSave(); sv.crumbs = 1000;
+  ['common', 'pin', 'ink'].forEach((br) => { BP.buyRow(sv, br, 0, 'a'); BP.buyRow(sv, br, 1, 'b'); });
+  BP.buyRow(sv, 'pin', 2, 'a');
+  const c0 = sv.crumbs, pinCost = BP.ROW_COST[0] + BP.ROW_COST[1] + BP.ROW_COST[2];
+  assert.equal(BP.branchSpent(sv.tree, 'pin'), pinCost);
+  const back = BP.respecBranch(sv, 'pin');
+  assert.equal(back, Math.floor(pinCost * BP.RESPEC)); assert.equal(sv.crumbs, c0 + back);
+  assert.ok(!sv.tree['pin:0'] && !sv.tree['pin:1'] && !sv.tree['pin:2'], 'the Pin rows are gone');
+  assert.equal(sv.tree['ink:0'], 'a'); assert.equal(sv.tree['ink:1'], 'b'); assert.equal(sv.tree['common:1'], 'b', 'other branches kept');
+  assert.equal(BP.respecBranch(sv, 'pin'), 0, 'nothing bought: nothing back');
+  const cb = BP.respecBranch(sv, 'common'); assert.equal(cb, Math.floor((BP.ROW_COST[0] + BP.ROW_COST[1]) * BP.RESPEC), 'Common is a branch too');
+  const rt = BP.readSave(JSON.stringify(sv)); assert.deepEqual(rt.tree, { 'ink:0': 'a', 'ink:1': 'b' }); assert.equal(rt.crumbs, sv.crumbs, 'save round-trip');
+  const all = BP.respec(rt); assert.equal(all, Math.floor((BP.ROW_COST[0] + BP.ROW_COST[1]) * BP.RESPEC)); assert.deepEqual(rt.tree, {}, 'Respec all still clears everything');
+});

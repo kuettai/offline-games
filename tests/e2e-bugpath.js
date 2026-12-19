@@ -327,7 +327,7 @@ async function pickPort() {
       await p7.click('.side[data-row="0"][data-side="a"]');
       check(await p7.evaluate(() => BugPath.ui.save.crumbs) === 0, 'tree: rows 10 + 20 + 10 spent');
       await p7.click('#respec');
-      check(await p7.evaluate(() => BugPath.treeSpent(BugPath.ui.save.tree)) === 40 && (await p7.textContent('#respec')).includes('28 crumbs back'), 'respec: the first tap asks (28 back)');
+      check(await p7.evaluate(() => BugPath.treeSpent(BugPath.ui.save.tree)) === 40 && (await p7.textContent('#respec')).includes('+28 crumbs'), 'respec: the first tap asks (28 back)');
       await p7.click('#respec');
       tv = await p7.evaluate(() => ({ c: BugPath.ui.save.crumbs, t: BugPath.ui.save.tree }));
       check(tv.c === 28 && Object.keys(tv.t).length === 0, 'respec: 70% back, tree cleared');
@@ -1851,6 +1851,32 @@ async function pickPort() {
       for (const k of ['ink', 'mirror', 'honey']) { await ps3.evaluate((x) => { BugPathLib.open({ tower: x }); BugPathLib.paintAt(0.8); document.querySelector('.lcard .lfk[data-side="b"]').scrollIntoView({ block: 'center' }); }, k); await ps3.screenshot({ path: path.join(SHOTS, 'support-' + k + '-390.png') }); }
       await ps3.evaluate(() => BugPathLib.close());
       await cs3.close();
+    }
+
+    // ---- v1.133.1: the Tower tree has 2 respecs: this branch only, and all (390 + 320) ----
+    for (const W of [390, 320]) {
+      const { context: cr1, page: pr1 } = await newPage(W);
+      await pr1.goto(GAME); await pr1.waitForSelector('#board', { state: 'attached' });
+      await pr1.evaluate(() => { const best = {}; for (let m = 1; m <= 10; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 5, tree: { 'pin:0': 'a', 'pin:1': 'b', 'ink:0': 'a' }, run: null, starBack: 1 })); });
+      await pr1.reload(); await pr1.waitForSelector('.world', { state: 'attached' });
+      await pr1.click('#treeb'); await pr1.click('.ttab[data-br="pin"]');
+      const lay = await pr1.evaluate(() => { const a = document.getElementById('respec-br').getBoundingClientRect(), b = document.getElementById('respec').getBoundingClientRect();
+        return { br: document.getElementById('respec-br').textContent, all: document.getElementById('respec').textContent, side: Math.abs(a.top - b.top) < 2, stack: a.bottom <= b.top + 1, h: Math.min(a.height, b.height), fit: b.right <= innerWidth && a.left >= 0 }; });
+      check(lay.br.startsWith('Respec Pin') && lay.all.startsWith('Respec all') && (lay.side || lay.stack) && lay.h >= 44 && lay.fit, `${W}: 2 respec buttons, ${lay.side ? 'side by side' : 'stacked'}, 44 px+ (${JSON.stringify(lay)})`);
+      await pr1.screenshot({ path: path.join(SHOTS, `respec-${W}.png`), fullPage: true });
+      await pr1.click('#respec-br');
+      const ask = await pr1.textContent('#respec-br'), kept = await pr1.evaluate(() => Object.keys(BugPath.ui.save.tree).length);
+      check(ask.includes('Tap again: +21 crumbs') && kept === 3, `${W}: Respec Pin asks first: +21 crumbs (30 x 70%) (${ask}, ${kept} rows)`);
+      await pr1.screenshot({ path: path.join(SHOTS, `respec-ask-${W}.png`), fullPage: true });
+      await pr1.click('#respec-br');
+      const done = await pr1.evaluate(() => ({ tree: BugPath.ui.save.tree, c: BugPath.ui.save.crumbs, dis: document.getElementById('respec-br').disabled, saved: JSON.parse(localStorage.getItem('og.bugpath.v2')).tree }));
+      check(done.c === 26 && JSON.stringify(done.tree) === '{"ink:0":"a"}' && done.dis && JSON.stringify(done.saved) === '{"ink:0":"a"}', `${W}: the Pin rows back (+21), the Ink Pot row kept and saved, the Pin button off (${JSON.stringify(done)})`);
+      await pr1.click('.ttab[data-br="common"]');
+      check(await pr1.evaluate(() => document.getElementById('respec-br').disabled && document.getElementById('respec-br').textContent.startsWith('Respec Common')), `${W}: Common with nothing bought: its respec is off`);
+      await pr1.click('#respec'); await pr1.click('#respec');
+      check(await pr1.evaluate(() => Object.keys(BugPath.ui.save.tree).length === 0 && BugPath.ui.save.crumbs === 26 + 7), `${W}: Respec all: the rest back (+7)`);
+      await cr1.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----

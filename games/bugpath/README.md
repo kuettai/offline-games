@@ -183,6 +183,14 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Respec one branch (v1.133.1)
+
+PR text and shots: `offline-apps-design/bug-path-2/build-respec/`.
+
+- The Tower tree has two buttons under the rows: **Respec <branch>** (the branch on screen, Common too) and **Respec all** (as before). Each asks first ("Tap again: +N crumbs"), then pays. Side by side; stacked under 330 px.
+- `BP.branchSpent(tree, br)`, `BP.respecBranch(save, br)`: that branch's rows back, `floor(its row costs x RESPEC 70%)`; other branches kept. Off when the branch has nothing bought.
+- Note: two branch respecs can pay a crumb less than one Respec all (each rounds down on its own).
+
 ## Support sides: Ink Well, Lens, Bee Keeper (v1.133.0)
 
 PR text, shots, sims: `offline-apps-design/bug-path-2/build-supports/`. Side b of 3 towers is now a support side (old saves that took b get the new b; the fork is stored as a side, not a name).
