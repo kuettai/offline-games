@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.134.0', date: '2026-12-19', items: [
+      'Pip Climb Armsmaster: each form\u2019s + and ++ now grows its own thing, not +3 to every hit. Sword+ is ready again once a cycle, Dual Swords+ hits three times, Jolt++ can stun once a fight.',
+      'Pip Climb Armsmaster: tempered Crossbow, Tower Shield, Fire Sword and Acid Bow take more values, so fewer misfires.',
+      'Pip Climb Armsmaster: 12 health (was 13), to keep it hard to win without the hero tree.'
+    ] },
     { version: 'v1.133.1', date: '2026-12-20', items: [
       'Bug Path: the Tower tree has two respecs. Respec one tower (or Common) gives back 70% of what that branch cost and keeps the rest; Respec all clears the whole tree, as before.'
     ] },
@@ -48,11 +53,6 @@
       'Bug Path: from the Attic on (and on Big Kitchen) the Stag Beetle, Moth Mother and Roach King come as Elders, with a gem crown and a harder aura.',
       'Bug Path: 7 new combos, one in every world, such as Ink + Lamp and Wet + pebble. A banner shows the first time you find one.',
       'Bug Path: every Place in the Library now has its own short moving picture with its tower.'
-    ] },
-    { version: 'v1.129.0', date: '2026-12-19', items: [
-      'Bug Path: Swarm marks. Win a world\u2019s stage 5 to open them: 5 rules that make a stage harder (tougher, more, faster bugs, more Elites, less gold).',
-      'Bug Path: each mark on adds 20% to the run\u2019s crumbs. Your best marks in a win show on Home as a diamond. Each world has its own mark sizes.',
-      'Bug Path: a new Places tab in the Library: ink, water, grass, tunnels, stove ring and top, shelves, door switch, windows, bridge, vents and the wind.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

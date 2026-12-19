@@ -238,7 +238,28 @@
   D.ARMS_BOXN = ['Sword', 'Bow', 'Shield', 'Spell'];
   // The Armsmaster's own text for forms whose card text speaks of more dice a turn or a timed throw.
   D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', cross: 'Deal {v}, through Guard', tower: 'Block {v}\u22123, Thorns +1', spiked: 'Block 1, Thorns {v}+1', mace: 'Deal {v} + your Grudge \u00d71.5', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
-  D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5 };   // README-v2.1 picks
+  D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5, hp: -1 };   // README-v2.1 picks; v1.134.0 hp: the Armsmaster's health against the Magician's
+  // v1.134.0 (offline-apps-design/arms-forms/README.md, the user's rulings): each form's + and ++ grow its own thing (was
+  // +3 / +6 to every hit and block). [+ text, ++ text]: the card's text once tempered. Sap keeps Weak +1 / +2.
+  D.ARMS_UP = {
+    sword: ['Deal {v}+3. Ready again once a cycle', 'Deal {v}+5. Ready again once a cycle'],
+    dual: ['Hit {v}+1 three times', 'Hit {v}+1 three times; a 1 or 2: four times'],
+    long: ['Deal {v}+1, block 8\u2212{v}. A 1: throw it for 8, dodge all hits, back when the box resets', 'Deal {v}+2, block 10\u2212{v}. A 1 or 2: throw it for 10, dodge all hits, back when the box resets'],
+    fire: ['Burn half of {v}, round up, +1; past 5, hits instead', 'Burn {v}+1; past 5, hits for double'],
+    short: ['Deal {v}+1, foe Weak 1', 'Deal {v}+3, foe Weak 1'],
+    longbow: ['Deal {v}+2. The 1st Bow form of a cycle: +3', 'Deal {v}+3. The 1st Bow form of a cycle: +5'],
+    cross: ['Deal 2\u00d7{v}, through Guard', 'Deal 2\u00d7{v}, through Guard'],
+    acid: ['Deal half of {v}, round up. Corrode +1', 'Deal half of {v}, round up, +1. Corrode +2'],
+    tower: ['Block {v}+1, Thorns +1', 'Block {v}+2, Thorns +1'],
+    spiked: ['Block 3, Thorns {v}+2', 'Block 4, Thorns {v}+2. Thorns stop fading'],
+    mace: ['Deal {v}+1 + half the health you lost last foe turn', 'Deal {v}+2 + all the health you lost last foe turn'],
+    bash: ['Block {v}+2, then deal your block. You keep it all', 'Block {v}+4, then deal your block +2. You keep it all'],
+    ujolt: ['Deal {v}+2, through Guard', 'Deal {v}+4, through Guard. A 4 stuns the foe once a fight'],
+    uward: ['Block {v}+3. Up to 3 of it stays to your next turn', 'Block {v}+4. Up to 6 of it stays to your next turn'],
+    ucold: ['Chill +2 (a 4: +3)', 'Chill +3 (a 4: +4). Chill up to 4 this fight']
+  };
+  // The values a tempered form takes, where it takes more ([+, ++]; the rest keep their own).
+  D.ARMS_NEED = { cross: [[3, 6], [2, 6]], tower: [[3, 6], [1, 6]], fire: [[1, 6], [1, 6]], acid: [[1, 6], [1, 6]] };
   // v1.132.0: the weapon pass cut the Short Bow shot, the Spiked Shield and the Grudge Mace; the Armsmaster's forms keep
   // their v1.107 numbers (no Magician change): Short Bow +0 a shot, Spiked Shield block 1 and Thorns the die +1, Mace Grudge x1.5.
   D.ARMS_KEEP = { short: 0, spiked: 1, spikedBlock: 1, maceX: 0.5, spikedEvery: 1, tower: -3 };
@@ -990,6 +1011,7 @@
   D.needOf = function (s, c) {
     var g = s.gear[c], n = cardOf(g, s).need;   // v1.32.0: s for the trees (weapon tree, Big Shield)
     if (g.id === 'torch' && has(s, 'lantern')) return [n[0] - 1, 6];
+    if (arms(s) && g.box != null && g.t && D.ARMS_NEED[g.id]) return D.ARMS_NEED[g.id][g.t - 1];   // v1.134.0
     return n;
   };
   // v1.76.0 reward hints (UI only, no rule reads it): the die faces card g takes in run s, and which of them the rest of
@@ -1729,6 +1751,7 @@
       run.gear = []; D.ARMS_BOX.forEach(function (b, bx) { b.forEach(function (id) { run.gear.push({ id: id, up: false, box: bx }); }); });
       run.order = run.gear.map(function (g, i) { return i; });
       run.dice = D.ARMS_DICE; run.ds = dsOf(D.ARMS_DICE, 4); run.rerolls = 0;
+      run.hp = run.maxHp = k.hp + D.ARMS.hp;   // v1.134.0: 12 health (the Cardician 13): the new forms, tuned
     }
     D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
     return run;
@@ -1987,10 +2010,11 @@
   // What one Temper step does to form c: { name, now, next } (the card text, then +3 to its hits and blocks a step).
   D.temperText = function (s, c, n) {
     var g = s.gear[c], t = Math.min(2, (g.t || 0) + (n || 1));
-    return { name: cardOf(g).name + (t === 2 ? '++' : '+'), now: D.armsName(g) + ': ' + D.cardText(g, null, s) + (g.t ? '. ' + D.temperLine(g.id, g.t) : ''), next: D.temperLine(g.id, t) };
+    return { name: cardOf(g).name + (t === 2 ? '++' : '+'), now: D.armsName(g) + ': ' + (g.t && D.ARMS_UP[g.id] ? D.temperLine(g.id, g.t) : D.cardText(g, null, s) + (g.t ? '. ' + D.temperLine(g.id, g.t) : '')), next: D.temperLine(g.id, t) };
   };
   // What Temper t gives form id: Sap and Cold Hand +t Weak / Chill, the Fire Sword +t burn, the rest +3t to each hit and block.
-  D.temperLine = function (id, t) { return id === 'usap' ? 'Weak +' + t : id === 'ucold' ? 'Chill +' + t : id === 'fire' ? 'Burn +' + t : 'Hits and blocks +' + D.ARMS.temper * t; };
+  // v1.134.0: a form's + or ++ text (D.ARMS_UP); Sap: Weak +t.
+  D.temperLine = function (id, t) { return id === 'usap' ? 'Weak +' + t : D.ARMS_UP[id] ? D.ARMS_UP[id][t - 1].replace(/\{v\}/g, 'X') : ''; };
   D.armsName = function (g) { return cardOf(g).name + (g.t === 2 ? '++' : g.t ? '+' : ''); };
   function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
   D.EVENTS = {
@@ -2246,7 +2270,7 @@
   // hit perks (weapon tree, W); the Tower Guard: block 2, Thorns +1 (Mute: no Thorns).
   function armsTurn(s, f) {
     f.ubox = {}; f.uhn = 0; f.utmp = 0; f.umis = 0;
-    for (var bx in f.ucyc) if (Object.keys(f.ucyc[bx]).length >= 4) { f.ucyc[bx] = {}; s.gear.forEach(function (g, gc) { if (g.box === +bx && f.thrown) delete f.thrown[gc]; }); }
+    for (var bx in f.ucyc) if (Object.keys(f.ucyc[bx]).length >= 4) { f.ucyc[bx] = {}; if (+bx === 0) f.usr = 0; s.gear.forEach(function (g, gc) { if (g.box === +bx && f.thrown) delete f.thrown[gc]; }); }
     f.uFirst = f.turn === 1 ? W(s, 'uOpen') : 0; f.uSec = W(s, 'uSec'); f.uHit = W(s, 'uHit'); f.uBlk = W(s, 'uBlk'); f.ublk1 = 0;
     passiveBlock(s, f, D.ARMS.guard);
     if (!(f.mute > 0)) addThorns(f, D.ARMS.guardThorns);
@@ -2295,6 +2319,7 @@
     f.turnHp = f.hp;
     f.scorn = 0; f.shrN = 0;   // v1.93.0 Scorn and Shrug count this turn
     if (arms(s) && f.ucyc) armsTurn(s, f);
+    if (arms(s)) { f.uhurt = Math.max(0, (f.uhp == null ? s.hp : f.uhp) - s.hp); f.uhp = s.hp; }   // v1.134.0 Grudge Mace+: health lost since your last turn
     if (f.thorns != null && has(s, 'bark')) addThorns(f, 1);   // v1.28.0 Bark Plate
     if (f.thorns != null && W(s, 'bark')) addThorns(f, W(s, 'bark'));   // v1.32.0 Bark Grip (Spiked Shield tree)
     // Sling Stone: one more die this turn (never more than one, however many were used).
@@ -2904,6 +2929,35 @@
     return n;
   }
   function pierceFoe(f, n) { return pierceRaw(f, armsHit(f, n)); }
+  // v1.134.0 the Armsmaster: a tempered form's own + / ++ (D.ARMS_UP; t 1 or 2). false: not one of these (Sap).
+  function armsForm(s, f, c, id, v, ev, edge) {
+    var t = s.gear[c].t, k, n;
+    function hit(x) { ev.push({ k: 'dmg', n: hitFoe(f, x) }); }
+    function blk(x) { ev.push({ k: 'block', n: addBlock(s, f, x), total: f.pBlock }); }
+    if (id === 'sword') hit(v + edge + (t === 1 ? 3 : 5));
+    else if (id === 'dual') { n = t === 2 && v <= 2 ? 4 : 3; var tot = 0; for (k = 0; k < n; k++) tot += hitFoe(f, v + 1 + (k ? 0 : edge)); ev.push({ k: 'dmg', n: tot, hits: n }); }
+    else if (id === 'long') {
+      if (v <= t) { f.thrown = f.thrown || {}; f.thrown[c] = f.turn + D.throwBack(s, c); f.dodge = true; hit(6 + 2 * t + edge); ev.push({ k: 'throw' }); }
+      else { hit(v + t + edge); var lb = [5, 8, 10][t] - v; if (lb > 0) blk(lb); }
+    }
+    else if (id === 'fire') {
+      var fw = t === 1 ? Math.ceil(v / 2) + 1 : v + 1, bn = Math.max(0, Math.min(fw, fireCap(f) + (f.torchB || 0) - f.burn)), sp = (fw - bn) * t;
+      f.burn += bn; ev.push({ k: 'burn', n: bn, total: f.burn }); if (sp > 0) hit(sp);
+    }
+    else if (id === 'short') { hit(v + (t === 1 ? 1 : 3) + edge); weakFoe(f, 1, ev); }
+    else if (id === 'longbow') { var op = Object.keys(f.ucyc[1] || {}).length === 1; hit(v + t + 1 + edge + (op ? [0, 3, 5][t] : 0)); }
+    else if (id === 'cross') ev.push({ k: 'dmg', n: pierceFoe(f, 2 * v + edge), pierce: true });
+    else if (id === 'acid') { hit(Math.ceil(v / 2) + (t === 2 ? 1 : 0) + edge); var cw = f.corrode || 0; f.corrode = Math.min(corCap(f), cw + t); ev.push({ k: 'corrode', n: f.corrode - cw, total: f.corrode }); }
+    else if (id === 'tower') { blk(v + t); thornsEv(f, 1, ev); }
+    else if (id === 'spiked') { blk(t === 1 ? 3 : 4); thornsEv(f, v + 2, ev); if (t === 2 && !f.tkeep) { f.tkeep = true; ev.push({ k: 'tkeep' }); } }
+    else if (id === 'mace') hit(v + t + edge + (t === 1 ? Math.ceil((f.uhurt || 0) / 2) : (f.uhurt || 0)));
+    else if (id === 'bash') { blk(v + 2 * t); hit(f.pBlock + (t === 2 ? 2 : 0)); }
+    else if (id === 'ujolt') { ev.push({ k: 'dmg', n: pierceFoe(f, v + 1 + edge + (t === 1 ? 1 : 3)), pierce: true }); if (t === 2 && v === 4 && !f.ustun && f.hp > 0) { f.ustun = 1; f.stun = true; ev.push({ k: 'stun' }); } }
+    else if (id === 'uward') { blk(v + 2 + t); f.hold = true; f.holdCap = 3 * t; ev.push({ k: 'hold', n: f.holdCap }); }
+    else if (id === 'ucold') { if (t === 2) f.uchc = 1; ev.push({ k: 'chill', n: addChill(s, f, (v === 4 ? 2 : 1) + t), total: f.chill }); }
+    else return false;
+    return true;
+  }
   function pierceRaw(f, n) {
     if (shrugged(f)) { furyOf(f); return 0; }
     var b0 = boostHit(f, n), m = Math.min(f.hp, markX(f, (hitSize(f, b0 + volleyOf(f)) + markOf(f) + furyOf(f)) * (f.gx ? 2 : 1)));
@@ -2997,7 +3051,7 @@
   function wellLv(s, id) { var g = s.gear[0]; return g && g.id === id && !(g.dn && id !== 'storm') ? upLv(g) : -1; }
   D.wellLv = wellLv;
   // Chill on a foe: 3 at most (the Rune Well: 4).
-  D.chillMax = function (s) { return D.CHILL_MAX + (wellLv(s, 'rune') >= 0 ? 1 : 0) + W(s, 'chillMax'); };   // v1.32.0 Deep Cold
+  D.chillMax = function (s) { return D.CHILL_MAX + (wellLv(s, 'rune') >= 0 ? 1 : 0) + W(s, 'chillMax') + (s.fight && s.fight.uchc ? 1 : 0); };   // v1.134.0 Cold Hand++: 1 more this fight   // v1.32.0 Deep Cold
   function addChill(s, f, n) { var a = Math.max(0, Math.min(n, D.chillMax(s) - (f.chill || 0))); f.chill = (f.chill || 0) + a; return a; }
 
   // Put die d on card c. Returns { ok, msg, ev: [{ k, n }] } and may end the fight.
@@ -3550,10 +3604,11 @@
     // v1.94.0 the Armsmaster: the box takes no other value this turn; the form is used this cycle. Temper: +3 a step to
     // the form's hits and blocks (f.utmp); the Finale (the 4th form of a cycle) +3. A value out of range misfires: 1.
     if (arms(s) && s.gear[c].box != null) {
-      var ub = s.gear[c].box; f.ubox[ub] = 1; f.ucyc[ub] = f.ucyc[ub] || {}; f.ucyc[ub][id] = 1;
+      var ub = s.gear[c].box; f.ubox[ub] = 1; f.ucyc[ub] = f.ucyc[ub] || {};
+      if (id === 'sword' && s.gear[c].t && !f.usr) f.usr = 1; else f.ucyc[ub][id] = 1;   // v1.134.0 Sword+: its 1st use a cycle leaves it ready
       var fin = Object.keys(f.ucyc[ub]).length >= 4;
       // v1.115.3: the Fire Sword's Temper is burn +1 a step (its card), not +3 on the hit past the burn cap too.
-      f.utmp = (id === 'fire' ? 0 : D.ARMS.temper * (s.gear[c].t || 0)) + (fin ? D.ARMS.finale + W(s, 'uFin') : 0);
+      f.utmp = fin ? D.ARMS.finale + W(s, 'uFin') : 0;   // v1.134.0: Temper is the form's own + / ++ (armsForm); the Finale stays
       if (fin) ev.push({ k: 'finale', box: ub });
       if (!D.fits(D.needOf(s, c), v)) { f.umis = 1; ev.push({ k: 'dmg', n: hitFoe(f, D.ARMS.misfire), misfire: true }); afterHits(s, f, ev); return { ok: true, ev: ev, misfire: true }; }
     }
@@ -3596,7 +3651,8 @@
     // and any Guard move this turn), once a use (Dual Swords: once, not each hit). No block: nothing. Nothing carries over.
     if (s.wmod && D.locked(s, c) && D.wmod(s, 'brk') && f.block > 0) { var lk = Math.min(D.wmod(s, 'brk'), f.block); f.block -= lk; ev.push({ k: 'lit', n: lk, left: f.block }); }
     var ev0 = ev.length;   // v1.39.0 Bellows Mastery: the events this card makes
-    if (cd.lines && D.SPLIT_OLD.indexOf(id) >= 0) splitFx(s, f, c, cd, v, ev);   // v1.33.0 cards converted to split cards
+    if (arms(s) && s.gear[c].box != null && s.gear[c].t && armsForm(s, f, c, id, v, ev, edge)) { }   // v1.134.0 a tempered form
+    else if (cd.lines && D.SPLIT_OLD.indexOf(id) >= 0) splitFx(s, f, c, cd, v, ev);   // v1.33.0 cards converted to split cards
     else if (isBow(id)) bowShot(s, f, c, cd, v, edge, ev, wo, d);
     else if (cd.well) {
       var wg = Math.max(0, D.wellGain(s, c, v) - cutAny(f)), wad;
