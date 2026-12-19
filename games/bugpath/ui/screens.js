@@ -423,6 +423,14 @@
   // ---- the tower tree: a tab a branch, rows of pick-pairs. Tap a side of an open row to buy it with that
   // side; tap the other side of a bought row to swap (free). Respec: 70% back, after a second tap.
   var treeBr = 'common', respecArm = false;
+  // v1.131.1 a tower's icon (the Library's drawing) on the tree and the loadout: a canvas filled by drawIcs
+  function towerIc(k, px) { px = px || 30; return '<canvas class="tic" width="' + px * 2 + '" height="' + px * 2 + '" style="width:' + px + 'px;height:' + px + 'px" data-tic="' + k + '" aria-hidden="true"></canvas>'; }
+  function drawIcs(root) {
+    root.querySelectorAll('canvas[data-tic]').forEach(function (c) {
+      var g = c.getContext('2d'), h = c.width / 2; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, h, h);
+      drawTower(g, c.dataset.tic, h / 2, h / 2, h * 0.93, 0); UI.icsDrawn = (UI.icsDrawn || 0) + 1;
+    });
+  }
   function treeView() {
     mapsEl.className = 'maps tree';
     var B = BP.TREE[treeBr], spent = BP.treeSpent(UI.save.tree);
@@ -431,6 +439,7 @@
       var shut = br !== 'common' && BP.owned(UI.save).indexOf(br) < 0;
       return '<button class="btn ttab" type="button" data-br="' + br + '" aria-pressed="' + (br === treeBr) + '"' + (shut ? ' disabled title="Opens with ' + BP.WORLDS[(BP.TOWER_WORLD[br] || 1) - 1].name + '"' : '') + '>' + BP.TREE[br].name + '<small>' + (shut ? BP.WORLDS[(BP.TOWER_WORLD[br] || 1) - 1].name.replace('The ', '') : n + '/' + BP.TREE[br].rows.length) + '</small></button>';
     }).join('') + '</div>';
+    var head = treeBr === 'common' ? '' : '<div class="trh">' + towerIc(treeBr, 40) + '<b>' + BP.TOWERS[treeBr].name + '</b><small>' + BP.WORLDS[(BP.TOWER_WORLD[treeBr] || 1) - 1].name + '</small></div>';   // v1.131.1 the tower's icon on top of its tree
     var rows = B.rows.map(function (row, i) {
       var key = BP.treeKey(treeBr, i), got = UI.save.tree[key], prev = i === 0 || !!UI.save.tree[BP.treeKey(treeBr, i - 1)];
       var can = BP.canBuyRow(UI.save, treeBr, i), cost = BP.ROW_COST[i];
@@ -442,8 +451,9 @@
             ' aria-label="' + box.name + ': ' + box.text + (box.fork ? ', helps ' + box.fork.toUpperCase() + ' ' + BP.FORKS[treeBr][box.fork].name : '') + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + (box.fork ? ' <i class="fk" title="Helps the ' + BP.FORKS[treeBr][box.fork].name + ' side">' + box.fork.toUpperCase() + '</i>' : '') + '</b><small>' + UI.tidy(box.text) + '</small></button>';
         }).join('') + '</div></div>';
     }).join('');
-    mapsEl.innerHTML = tabs + rows + '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
+    mapsEl.innerHTML = tabs + head + rows + '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
       (respecArm ? 'Tap again: ' + Math.floor(spent * BP.RESPEC) + ' crumbs back' : 'Respec · 70% back') + '</button>';
+    drawIcs(mapsEl);
     pnText.textContent = UI.save.crumbs + ' crumbs. Each box helps one tower. Swap sides free between runs; a run keeps the tree it began with.';
     mapsEl.querySelectorAll('.ttab').forEach(function (b) { b.onclick = function () { treeBr = b.dataset.br; respecArm = false; treeView(); }; });
     mapsEl.querySelectorAll('.side').forEach(function (b) {
@@ -489,12 +499,13 @@
     var btn = function (k) {
       var r = req.indexOf(k) >= 0;
       return '<button class="btn kitb' + (r ? ' req' : '') + '" type="button" data-k="' + k + '" aria-pressed="' + (r || UI.kitPick.indexOf(k) >= 0) + '"' +
-        (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + BP.TOWERS[k].name + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
+        (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
     };
     var picked = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
     mapsEl.innerHTML = (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
       '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
       '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
+    drawIcs(mapsEl);
     pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.';
     goBtn.disabled = !UI.kitPick.length || UI.kitPick.length > BP.KIT;
     var wid = BP.worldOf(UI.kitFor).id, mo = BP.marksOpen(UI.save, wid);

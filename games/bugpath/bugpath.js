@@ -416,7 +416,7 @@
       var g = groups[gi], nx = groups[gi + 1];
       if (!BUGS[g[0]].boss && nx && BUGS[nx[0]].boss) {
         var t0 = at, b1 = put(nx, 0)[0]; at = t0 + 1;
-        var esc = put(g, 0, b1.road), mid = t0 + 1 + (esc.length - 1) * g[2] / 2, after = at;
+        var esc = put(g, 0, m.escortAny ? null : b1.road), mid = t0 + 1 + (esc.length - 1) * g[2] / 2, after = at;   // v1.131.1 escortAny (Big Garage): the escort keeps its own gate turns
         gi++;
         while (groups[gi + 1] && BUGS[groups[gi + 1][0]].boss) { at = mid; put(groups[++gi], 0, b1.road); }
         at = after + 1.5;

@@ -1764,6 +1764,32 @@ async function pickPort() {
       await cr0.close();
     }
 
+    // ---- v1.131.1: tower icons on the Tower Tree (on top of each tower's tree) and on the loadout picks (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: ci, page: pi } = await newPage(W);
+      await pi.goto(GAME); await pi.waitForSelector('#board', { state: 'attached' });
+      await pi.evaluate(() => { const best = {}; for (let m = 1; m <= 14; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 200, tree: {}, run: null, starBack: 1 })); });
+      await pi.reload(); await pi.waitForSelector('.world', { state: 'attached' });
+      const inked = (sel) => pi.evaluate((q) => [...document.querySelectorAll(q)].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; }), sel);
+      await pi.click('#treeb');
+      await pi.click('.ttab[data-br="ink"]');
+      const tr = await pi.evaluate(() => ({ head: (document.querySelector('.trh b') || {}).textContent, n: document.querySelectorAll('.trh canvas[data-tic="ink"]').length }));
+      const ti = await inked('.trh canvas[data-tic]');
+      check(tr.head === 'Ink Pot' && tr.n === 1 && ti[0] > 80, `${W}: Tower Tree: the Ink Pot's icon on top of its tree (${JSON.stringify(tr)}, ${ti})`);
+      await pi.screenshot({ path: SH('tree-icon') });
+      await pi.click('.ttab[data-br="common"]');
+      check(await pi.evaluate(() => !document.querySelector('.trh')), `${W}: the Common branch has no tower icon`);
+      await pi.evaluate(() => BugPath.ui.setMode('pick')); await pi.waitForTimeout(200);
+      await stage(pi, 13, true);
+      const kt = await pi.evaluate(() => ({ mode: BugPath.ui.mode, b: document.querySelectorAll('.kitb').length, c: document.querySelectorAll('.kitb canvas[data-tic]').length, h: Math.min(...[...document.querySelectorAll('.kitb')].map((b) => b.getBoundingClientRect().height)) }));
+      const ki = await inked('.kitb canvas[data-tic]');
+      check(kt.mode === 'kit' && kt.b >= 8 && kt.c === kt.b && ki.every((n) => n > 80) && kt.h >= 44, `${W}: loadout: every pick shows its tower icon (${JSON.stringify(kt)})`);
+      await pi.screenshot({ path: SH('kit-icons') });
+      await ci.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

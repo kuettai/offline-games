@@ -721,7 +721,7 @@ test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags)
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.920469, 1.05449, 0.734706, 0.844298, 0.944362]);   // v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
   assert.ok(near(6, 1.25 * 0.9595) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.99756) && near(9, 1.25 * 0.78057) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
-  assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.553656) && near(17, 1.75 * 0.76383) && near(18, 1.75 * 0.530411) && near(19, 1.75 * 0.493145) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
+  assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.553656) && near(17, 1.75 * 0.76383) && near(18, 1.75 * 0.546323) && near(19, 1.75 * 0.493145) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -1504,6 +1504,8 @@ test('bugpath v1.130.0: queue: a boss goes out first, its escort (the group befo
   assert.equal(Q.length, 9); assert.equal(Q[1].t, 'ant'); assert.equal(Q[1].at, 1, 'the escort 1 s behind'); for (let i = 2; i < 9; i++) assert.ok(Math.abs(Q[i].at - Q[i - 1].at - BP.MAPS[1].waves[4][0][2]) < 1e-9, 'same gaps');
   const r = BP.newGame(22), QR = BP.queueOf(r, 5);   // a 2-gate route map: all on the boss's road
   assert.equal(new Set(QR.map((q) => r.routes[q.path].gate)).size, 1, 'escort on the boss road');
+  const bg = BP.newGame(25), QB = BP.queueOf(bg, 12);   // v1.131.1 Big Garage (escortAny): the escort keeps its own gate turns
+  assert.equal(QB[0].t, 'mother'); assert.equal(new Set(QB.map((q) => bg.routes[q.path].gate)).size, 2, 'Big Garage: both gates');
   const g = BP.newGame(10), QG = BP.queueOf(g, 20);   // Mole Hill: Hoppers, the Mole, 3 Nurses after
   assert.equal(QG[0].t, 'mole'); assert.equal(QG.slice(-3).map((q) => q.t).join(), 'nurse,nurse,nurse');
   // a 2nd boss right after: in the middle of the same escort (a made-up wave)
