@@ -12,8 +12,7 @@ const OLD = require('../js/changelog-old.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-whatsnew');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
-if (PORT === 8765) PORT = 8766;
+let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const BASE = `http://127.0.0.1:${PORT}/${path.basename(ROOT)}/`;
 const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
 

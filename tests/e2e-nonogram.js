@@ -11,8 +11,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-nonogram');
 const SHOTS = process.argv[3] || OUT;
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
-if (PORT === 8765) PORT = 8766;
+let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 const GAME = BASE + 'games/nonogram/';
@@ -66,7 +65,7 @@ function check(ok, msg) {
 
   // ---- menu ----
   await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
-  check((await page.textContent('#g-pics a.card[href="games/nonogram/"] h3')) === 'Nonogram' &&
+  check((await page.evaluate((s) => { const h = document.querySelector(s); return h ? h.firstChild.textContent.trim() : null; }, '#g-pics a.card[href="games/nonogram/"] h3')) === 'Nonogram' &&
     (await page.textContent('a.card[href="games/nonogram/"] p')).includes('Paint the hidden picture'), 'menu: Nonogram card in Picture puzzles, "Paint the hidden picture."');
   // Today shows the dailies of My games: add Nonogram first (v1.44.0).
   await page.click('button.c-add[data-game="nonogram"]');

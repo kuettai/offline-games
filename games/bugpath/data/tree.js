@@ -50,7 +50,7 @@
   TREE.mirror = { name: 'Mirror', rows: [
       [{ id: 'mirReach', name: 'Wide Glass', text: 'Catches sparks 0.3 further', v: 0.3 }, { id: 'mirCost', name: 'Cheap Glass', text: 'Costs 10 less', v: 10 }],
       [{ id: 'mirRange', name: 'Long Bounce', text: 'Bounce range +0.3', v: 0.3 }, { id: 'mirLit', name: 'Lit Glass', text: 'A Mirror lights its square like a small Lamp (1.0)', v: 1.0 }],
-      [{ id: 'mirHit', name: 'Bright Bounce', text: 'Bounced sparks +0.5 hit (x3 with Focus Glass)', v: 0.5, fork: 'b' }, { id: 'mirChain', name: 'Long Bounce Arc', text: 'Bounced sparks +1 jump', v: 1, fork: 'a' }]] };
+      [{ id: 'mirLens', name: 'Wide Lens', text: 'Lens reach +0.5', v: 0.5, fork: 'b' }, { id: 'mirChain', name: 'Long Bounce Arc', text: 'Bounced sparks +1 jump', v: 1, fork: 'a' }]] };
   TREE.trap = { name: 'Snap Trap', rows: [
       [{ id: 'trapHit', name: 'Hard Snap', text: '+5 hit', v: 5 }, { id: 'trapCost', name: 'Cheap Trap', text: 'Costs 10 less', v: 10 }],
       [{ id: 'trapFast', name: 'Quick Reset', text: 'Resets 0.5 s faster', v: 0.5, fork: 'a' }, { id: 'trapBoss', name: 'Bear Trap', text: '+50% on bosses', v: 0.5, fork: 'b' }],
@@ -97,8 +97,8 @@
       [{ id: 'canHot', name: 'Hot Wax', text: 'Big Flame burns +0.5 a second', v: 0.5, fork: 'a' }, { id: 'canWax', name: 'Thick Wax', text: 'Wax Drip slows 30%', v: 0.3, fork: 'b' }],
       [{ id: 'canLong', name: 'Long Burn', text: 'The burn lasts 1 s more', v: 1 }, { id: 'canLight', name: 'Night Light', text: 'Its flame shows hidden bugs (1.5)', v: 1.5 }]] };
   TREE.honey = { name: 'Honey Pot', rows: [
-      [{ id: 'honLid', name: 'Sticky Lid', text: 'Honey Trail reach +0.2', v: 0.2 }, { id: 'honCost', name: 'Cheap Pot', text: 'Costs 15 less', v: 15 }],
-      [{ id: 'honHive', name: 'Busy Bees', text: 'Bee Hive pays 50 a wave (same total)', v: 50, fork: 'a' }, { id: 'honTrail', name: 'Wide Trail', text: 'Honey Trail reach 1.6', v: 1.6, fork: 'b' }],
+      [{ id: 'honLid', name: 'Long Reach', text: 'Bee Keeper reach +0.2', v: 0.2 }, { id: 'honCost', name: 'Cheap Pot', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'honHive', name: 'Busy Bees', text: 'Bee Hive pays 50 a wave (same total)', v: 50, fork: 'a' }, { id: 'honTrail', name: 'Head Keeper', text: 'Bee Keeper: upgrades 20% off (not 15%)', v: 0.2, fork: 'b' }],
       [{ id: 'honFirst', name: 'Head Start', text: 'A new pot pays 10 at the next wave start (from what it holds)', v: 10 }, { id: 'honSmell', name: 'Sweet Smell', text: 'Ground bugs within 1.2 of a pot walk 10% slower', v: 0.1 }]] };
   var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -640,12 +640,12 @@ test('bugpath v1.101.0: Big Needle 10 every NEEDLE_RATE s, x1.5 on flyers, shell
   assert.deepEqual(hs.map((b) => b.max - b.hp), [2, 2, 2], '3 needles at 3 bugs, hit 2 each');
   assert.ok(ants.length === 3);
 });
-test('bugpath v1.102.3: Wide Triple (was Shell Pin): no Pin hurts shells; Super Glue stops, Ink Pool slows, Big Boot, Steel Point', () => {
+test('bugpath v1.102.3: Wide Triple (was Shell Pin): no Pin hurts shells; Super Glue stops, Ink Well marks, Big Boot, Steel Point', () => {
   const tree = { 'pin:0': 'a', 'pin:1': 'b' };
   let s = forkGame(tree); maxed(s, 'pin', 2, 2, 'b'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'Triple Shot + Wide Triple: shells block it'); assert.ok(Math.abs(BP.stats(s.towers[0]).range - 3.0) < 1e-9, 'Wide Triple: range 2.7 + 0.1 (Long Pin) + 0.2');
   s = forkGame(tree); maxed(s, 'pin', 2, 2, 'a'); be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'Big Needle + Wide Triple: still 0');
   s = forkGame(); maxed(s, 'glue', 2, 2, 'b'); let a = put(s, 'ant', 2); BP.step(s, 0.05); assert.ok(a.stunT > 0.5, 'Super Glue stops 0.6 s');
-  s = forkGame(); maxed(s, 'ink', 2, 2, 'b'); a = put(s, 'beetle', 2); BP.step(s, 0.05); assert.ok(s.clouds.some((c) => c.ink && c.slow === 0.4 && c.dps === 0), 'an Ink Pool');
+  s = forkGame(); maxed(s, 'ink', 2, 2, 'b'); a = put(s, 'beetle', 2); BP.step(s, 0.05); assert.ok(a.wellT > 0, 'an Ink Well blot (v1.133.0, was Ink Pool)');
   s = forkGame(); maxed(s, 'stamp', 2, 2, 'b'); assert.equal(BP.stats(s.towers[0]).dmg, 18);
   s = forkGame(); const tk = maxed(s, 'tack', 2, 2, 'b'); assert.equal(BP.stats(tk).pierce, 1);
   assert.equal(BP.TREE.pin.rows[1][1].fork, 'b'); assert.match(BP.TREE.pin.rows[1][1].text, /Triple Shot/);
@@ -1639,4 +1639,45 @@ test('bugpath v1.132.2: a Mirror bounce kill is the Mirror\'s (a Coin Dish under
   const b1 = BP.addBug(s, 'ant', 2, 1, 0); b1.hp = b1.max = 50; const b2 = BP.addBug(s, 'ant', 4.5, 1, 0); b2.hp = 0.5;   // b2 is out of the Lamp's reach: only the bounce hits it
   L.cd = 0; const g0 = s.gold; BP.step(s, 0.05);
   assert.equal(b2.killer, M, 'killed by the bounce: the Mirror'); assert.equal(s.gold - g0, BP.BUGS.ant.gold + 1, 'kill gold + 1');
+});
+
+// ---- v1.133.0 the support sides (b): Ink Well, Lens, Bee Keeper
+test('bugpath v1.133.0: Ink Well: its blot marks bugs; each hit on one does +2 (not ticks); 2 s; a plain blot does not', () => {
+  const s = BP.newGame(1); s.gold = 9999; s.running = true; s.lives = 999;
+  const ink = BP.build(s, 'ink', 0, 3); BP.upgrade(s, ink); BP.upgrade(s, ink, 'b');
+  assert.equal(BP.FORKS.ink.b.name, 'Ink Well'); assert.equal(BP.stats(ink).well, 1);
+  s.towers.forEach((t) => { t.cd = 0; });
+  const b = BP.addBug(s, 'ant', 4, 1, 0); b.hp = b.max = 50; BP.step(s, 0.05);
+  assert.ok(b.wellT > 1.9, 'marked by the Well blot');
+  const h = b.hp; BP.hit(s, b, 2, 'point'); assert.equal(h - b.hp, 2 + BP.WELL, 'a hit of 2 does 2 + WELL'); assert.equal(BP.WELL, 2);
+  const h2 = b.hp; b.burnT = 1; b.burnF = 1; BP.step(s, 0.05); assert.ok(h2 - b.hp < 1, 'a burn tick gets no +1');
+  const p = BP.newGame(1); p.gold = 9999; p.running = true; const pl = BP.build(p, 'ink', 0, 3); pl.cd = 0;
+  const c = BP.addBug(p, 'ant', 4, 1, 0); c.hp = c.max = 50; BP.step(p, 0.05); assert.ok(c.inkT > 0 && !(c.wellT > 0), 'a plain blot: Inked, no Well');
+  const hc = c.hp; BP.hit(p, c, 2, 'point'); assert.equal(hc - c.hp, 2);
+  b.wellT = 0.01; BP.step(s, 0.05); const h3 = b.hp; BP.hit(s, b, 2, 'point'); assert.equal(h3 - b.hp, 2, 'gone after 2 s');
+});
+test('bugpath v1.133.0: Lens: towers within 1.5 get +0.3 range; not Mirrors, not itself; the best one, no stacking; webbed: none', () => {
+  const s = BP.newGame(16, { kit: BP.ORDER.slice() }); s.gold = 9999;
+  const pin = BP.build(s, 'pin', 5, 11), far = BP.build(s, 'pin', 8, 0), lamp = BP.build(s, 'lamp', 6, 10), r0 = BP.runStats(s, pin).range, l0 = BP.runStats(s, lamp).range;
+  const L = BP.build(s, 'mirror', 5, 10); BP.upgrade(s, L); BP.upgrade(s, L, 'b'); assert.equal(BP.FORKS.mirror.b.name, 'Lens');
+  const up = (v) => Math.round((v + 0.3) * 100) / 100;
+  assert.equal(BP.runStats(s, pin).range, up(r0)); assert.equal(BP.runStats(s, lamp).range, up(l0), 'a Lamp near too');
+  assert.equal(BP.runStats(s, far).range, BP.stats(far).range, 'out of reach: none');
+  const L2 = BP.build(s, 'mirror', 6, 11); BP.upgrade(s, L2); BP.upgrade(s, L2, 'b');
+  assert.equal(BP.lensAt(s, L2), 0, 'no Lens on a Mirror'); assert.equal(BP.lensAt(s, L), 0, 'nor on itself');
+  assert.equal(BP.runStats(s, pin).range, up(r0), 'two Lenses: no stacking');
+  L.webT = 2; L2.webT = 2; assert.equal(BP.runStats(s, pin).range, r0, 'webbed Lenses give none');
+});
+test('bugpath v1.133.0: Bee Keeper: towers within 2 pay 15% less for upgrades (not itself, no stacking); Head Keeper 20%; old saves on b get it', () => {
+  const s = BP.newGame(26, { kit: ['honey', 'pin', 'ink', 'lamp', 'stamp', 'rod'] }); s.gold = 9999;
+  const H = BP.build(s, 'honey', 3, 4); BP.upgrade(s, H); BP.upgrade(s, H, 'b'); assert.equal(BP.FORKS.honey.b.name, 'Bee Keeper');
+  const ink = BP.build(s, 'ink', 4, 4), far = BP.build(s, 'ink', 8, 0);
+  const base = BP.TOWERS.ink.ups[0].cost;
+  assert.equal(BP.upCost(ink, s), Math.round(base * 0.85)); assert.equal(BP.upCost(far, s), base, 'out of reach: full price');
+  const g = s.gold; BP.upgrade(s, ink); assert.equal(g - s.gold, Math.round(base * 0.85)); assert.equal(ink.spent, BP.TOWERS.ink.cost + Math.round(base * 0.85), 'sell counts what was paid');
+  const H2 = BP.build(s, 'honey', 5, 4); if (H2) { BP.upgrade(s, H2); BP.upgrade(s, H2, 'b'); assert.equal(BP.keeperAt(s, ink), 0.15, 'no stacking'); }
+  const t2 = BP.newGame(26, { kit: ['honey', 'pin', 'ink', 'lamp', 'stamp', 'rod'], tree: { 'honey:0': 'a', 'honey:1': 'b' } }); t2.gold = 9999;
+  const K = BP.build(t2, 'honey', 3, 4); BP.upgrade(t2, K); BP.upgrade(t2, K, 'b'); assert.equal(BP.runStats(t2, K).keeper, 0.2, 'Head Keeper 20%'); assert.equal(BP.stats(K).keeperR, 2.2, 'Long Reach +0.2');
+  const run = BP.snap(s); const back = BP.restore(JSON.parse(JSON.stringify(run))); const HB = back.towers.find((t) => t.k === 'honey' && t.fork === 'b');
+  assert.ok(HB && BP.stats(HB).keeper === 0.15, 'a saved side b is the Bee Keeper');
 });

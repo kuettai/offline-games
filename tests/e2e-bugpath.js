@@ -1832,6 +1832,27 @@ async function pickPort() {
       await cq.close();
     }
 
+    // ---- v1.133.0: the support sides (b) on their Library cards and the tower menu ----
+    {
+      const { context: cs3, page: ps3 } = await newPage(390);
+      await ps3.goto(GAME); await ps3.waitForSelector('#board', { state: 'attached' });
+      await ps3.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await ps3.reload(); await ps3.waitForSelector('.world', { state: 'attached' });
+      const sb = await ps3.evaluate(() => {
+        const out = {};
+        [['ink', 'Ink Well', '+2'], ['mirror', 'Lens', '+0.3 range'], ['honey', 'Bee Keeper', '15% less']].forEach(([k, nm, say]) => {
+          BugPathLib.open({ tower: k }); const b = document.querySelector('.lcard .lfk[data-side="b"]'); const t = b ? b.textContent : '';
+          out[k] = t.includes(nm) && t.includes(say);
+        });
+        BugPathLib.close(); return out;
+      });
+      check(sb.ink && sb.mirror && sb.honey, `Library: the side B cards say Ink Well +2, Lens +0.3 range, Bee Keeper 15% less (${JSON.stringify(sb)})`);
+      for (const k of ['ink', 'mirror', 'honey']) { await ps3.evaluate((x) => { BugPathLib.open({ tower: x }); BugPathLib.paintAt(0.8); document.querySelector('.lcard .lfk[data-side="b"]').scrollIntoView({ block: 'center' }); }, k); await ps3.screenshot({ path: path.join(SHOTS, 'support-' + k + '-390.png') }); }
+      await ps3.evaluate(() => BugPathLib.close());
+      await cs3.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

@@ -10,7 +10,7 @@ const T = require('../games/tiptoe/tiptoe.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-tiptoe');
 const SHOTS = process.argv[3] || OUT;
-const PORT = +process.env.E2E_PORT || 8675 + Math.floor(Math.random() * 25);
+const PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 const GAME = BASE + 'games/tiptoe/';
@@ -70,9 +70,9 @@ function check(ok, msg) {
   const card = 'a.card[href="games/tiptoe/"]';
   await page.goto(BASE + '#categories');
   check(await page.locator('#g-grids ' + card).count() === 1 &&
-    (await page.textContent(card + ' h3')) === 'Minesweeper' &&
+    (await page.evaluate((s) => { const h = document.querySelector(s); return h ? h.firstChild.textContent.trim() : null; }, card + ' h3')) === 'Minesweeper' &&
     (await page.textContent(card + ' p')).includes('No guessing'), 'menu: Minesweeper card in Number grids (Categories)');
-  check(await page.locator(card + ' svg').count() === 1, 'menu: the card has its icon');
+  check(await page.locator(card + ' > svg').count() === 1, 'menu: the card has its icon');
   check(!(await page.evaluate(() => Menu.mine().includes('tiptoe'))), 'menu: not in My games for a new player');
   await page.click('button.c-add[data-game="tiptoe"]');
   await page.goto(BASE);

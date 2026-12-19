@@ -68,6 +68,9 @@
     if (u.reach != null) a.push('catches sparks within ' + u.reach);
     if (u.bonus) a.push('a bounce jumps ' + u.bonus + ' more');
     if (u.focus) a.push('a bounce hits 1 bug for ' + u.focus + 'x');
+    if (u.lens) a.push('towers within ' + u.lensR + ' get +' + u.lens + ' range');   // v1.133.0 the support sides
+    if (u.well) a.push('inked bugs take +1 from every hit');
+    if (u.keeper) a.push('towers within ' + u.keeperR + ' pay ' + Math.round(u.keeper * 100) + '% less for upgrades');
     if (u.airX) a.push('x' + u.airX + ' on flyers');
     if (u.bossX) a.push('+' + Math.round(u.bossX * 100) + '% on bosses');
     if (u.hold) a.push('holds the bug ' + u.hold + ' s');

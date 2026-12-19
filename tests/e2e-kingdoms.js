@@ -52,8 +52,7 @@ function copyApp() {
 }
 async function serve(dir) {
   for (let t = 0; t < 12; t++) {
-    let port = 8700 + Math.floor(Math.random() * 100);
-    if (port === 8765) port = 8766;
+    let port = require('./e2e-port').freePortSync();   // v1.132.3: free, never 8765 or 8000
     const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', dir], { stdio: 'ignore' });
     let up = false;
     for (let i = 0; i < 20 && server.exitCode === null; i++) {
