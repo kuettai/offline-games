@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.128.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.129.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.129.0', date: '2026-12-19', items: [
+      'Bug Path: Swarm marks. Win a world\u2019s stage 5 to open them: 5 rules that make a stage harder (tougher, more, faster bugs, more Elites, less gold).',
+      'Bug Path: each mark on adds 20% to the run\u2019s crumbs. Your best marks in a win show on Home as a diamond. Each world has its own mark sizes.',
+      'Bug Path: a new Places tab in the Library: ink, water, grass, tunnels, stove ring and top, shelves, door switch, windows, bridge, vents and the wind.'
+    ] },
     { version: 'v1.128.0', date: '2026-12-19', items: [
       'Bug Path: 4 new towers. The Flytrap (Garden) eats one bug whole, then rests 4 s. The Sugar Cube (Kitchen) sits on the road: bugs stop to chew it.',
       'Bug Path: the Candle (Attic) sets bugs burning when your Pin, Tack or Ink shots fly through its flame. The Honey Pot (Roof) pays back its cost, 20 gold a wave.',

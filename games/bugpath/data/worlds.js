@@ -384,6 +384,19 @@
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
   var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, flytrap: 2, sugar: 3, candle: 4, honey: 6, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
   var KIT = DATA.KIT = 6;
+  // v1.129.0 Swarm marks (design bug-path-2/swarm, the user's picks): opt-in rules on a stage, any mix of the 5. A
+  // world's marks open when its stage 5 is won. Each mark's size is its Garden size x MARK_K[world]; Elite Call adds
+  // round(e x K) Elites (at least 1) and round(l x K) Leaders per 20 bugs from wave 6, at plain gold. Swarm's extra
+  // bugs pay no gold. Crumbs x (1 + MARK_CR x marks on). Bits: 1 Hide, 2 Swarm, 4 Elite Call, 8 Quick Feet, 16 Lean Purse.
+  DATA.MARKS = [
+    { k: 'hide', bit: 1, name: 'Thick Hide', hp: 0.08 },
+    { k: 'swarm', bit: 2, name: 'Swarm', more: 0.1 },
+    { k: 'call', bit: 4, name: 'Elite Call', e: 1, l: 1 },
+    { k: 'feet', bit: 8, name: 'Quick Feet', sp: 0.05 },
+    { k: 'purse', bit: 16, name: 'Lean Purse', gold: 0.05 }
+  ];
+  DATA.MARK_K = { 1: 4, 2: 1, 3: 2, 4: 0.7, 5: 0.6, 6: 0.4 };   // tuned (v1.129.0 sim): all 5 on stage 5, full tree, 10-40% (the Desk 13 at 4)
+  DATA.MARK_CR = 0.2;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
   var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] };
 })(typeof window !== 'undefined' ? window : globalThis);

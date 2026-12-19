@@ -369,6 +369,8 @@
     $('lives').textContent = UI.s ? UI.s.lives : BP.LIVES;
     $('gold').textContent = UI.s ? UI.s.gold : BP.GOLD;
     $('wave').textContent = UI.s ? UI.s.wave + '/' + UI.s.waves : '0/20';
+    var mkn = UI.s ? BP.markCount(UI.s.mk) : 0, mh = $('mkhud');   // v1.129.0 the run's marks
+    if (mh) { mh.hidden = !mkn; mh.textContent = mkn ? '\u25c6' + mkn : ''; mh.setAttribute('aria-label', mkn + (mkn === 1 ? ' mark' : ' marks')); }
     $('lives-box').classList.toggle('low', !!UI.s && UI.s.lives <= 5);
   }
   function refresh() {
@@ -450,7 +452,26 @@
 
   // ---- the loadout: with more than 6 towers you take 6 into a stage. The world's required towers
   // (BP.REQUIRED) sit first with a pin and cannot be taken off; you pick the rest.
-  UI.kitFor = 0; UI.kitPick = [];
+  UI.kitFor = 0; UI.kitPick = []; UI.mkPick = 0;
+  // v1.129.0 Swarm marks (design bug-path-2/swarm): an icon a mark, the world's real numbers, the best-marks badge.
+  var MK_SVG = {
+    hide: '<svg class="mki" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15c0-5 3.6-9 8-9s8 4 8 9z" fill="#5d8fd6" stroke="#1d3a66" stroke-width="2" stroke-linejoin="round"/><path d="M12 6v9M8 8l1.5 7M16 8l-1.5 7" stroke="#1d3a66" stroke-width="1.6"/><path d="M3 15h18v2H3z" fill="#1d3a66"/></svg>',
+    swarm: '<svg class="mki" viewBox="0 0 24 24" aria-hidden="true"><g fill="#3d2a10"><ellipse cx="6" cy="14" rx="3" ry="2.2"/><ellipse cx="12" cy="9" rx="3" ry="2.2"/><ellipse cx="18" cy="14" rx="3" ry="2.2"/></g></svg>',
+    call: '<svg class="mki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#e0a800" stroke-width="2.6"/><path d="M12 6.5l1.7 3.6 3.9.4-2.9 2.6.9 3.9L12 15l-3.5 2 .9-3.9-2.9-2.6 3.9-.4z" fill="#e0a800" stroke="#5a3d00" stroke-width="1"/></svg>',
+    feet: '<svg class="mki" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12 6l6 6-6 6" fill="none" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    purse: '<svg class="mki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#f2c230" stroke="#5a3d00" stroke-width="2"/><path d="M5 19L19 5" stroke="#5a3d00" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  };
+  function markSay(k, wid) {
+    var M = BP.markSize(wid), p = function (v) { return UI.num(Math.round(v * 1000) / 10) + '%'; };
+    if (k === 'hide') return 'Bugs +' + p(M.hp) + ' health (bosses too)';
+    if (k === 'swarm') return '+' + p(M.more) + ' more bugs a wave (not bosses). The extra bugs pay no gold';
+    if (k === 'call') return '+' + M.e + ' Elite' + (M.l ? ' and +' + M.l + ' Leader' : '') + ' per 20 bugs from wave 6, at plain gold';
+    if (k === 'feet') return 'Bugs walk ' + p(M.sp) + ' faster';
+    return p(M.gold) + ' less gold from bugs and waves';
+  }
+  // the best-marks badge: a diamond with the number; 0 = dashed; 5 = dark red with a gold ring
+  function markBadge(n) { return '<span class="mkd' + (n ? '' : ' zero') + (n >= 5 ? ' max' : '') + '" aria-hidden="true">\u25c6' + (n || '') + '</span>'; }
+  UI.markBadge = markBadge; UI.markSay = markSay; UI.MK_SVG = MK_SVG;
   function kitView() {
     mapsEl.className = 'maps kit';
     var own = BP.owned(UI.save), req = BP.required(BP.worldOf(UI.kitFor).id, own), free = BP.KIT - req.length;
@@ -465,6 +486,26 @@
       '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
     pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.';
     goBtn.disabled = !UI.kitPick.length || UI.kitPick.length > BP.KIT;
+    var wid = BP.worldOf(UI.kitFor).id, mo = BP.marksOpen(UI.save, wid);
+    goBtn.textContent = 'Start';
+    if (mo) {   // v1.129.0 Swarm marks under the towers
+      var n = BP.markCount(UI.mkPick), best = (UI.save.mk && UI.save.mk[UI.kitFor]) || 0;
+      mapsEl.insertAdjacentHTML('beforeend', '<p class="kith">Swarm marks <small>' + markBadge(best) + ' best here</small></p><div class="mkg" role="group" aria-label="Swarm marks">' +
+        BP.MARKS.map(function (x) {
+          var on = !!(UI.mkPick & x.bit);
+          return '<button class="btn mkb' + (on ? ' on' : '') + '" type="button" data-bit="' + x.bit + '" aria-pressed="' + on + '">' + MK_SVG[x.k] +
+            '<span class="mkt"><b>' + x.name + '</b><small>' + markSay(x.k, wid) + '</small></span><span class="mkc">+' + Math.round(BP.MARK_CR * 100) + '%</span><span class="tog" aria-hidden="true"><i></i></span></button>';
+        }).join('') + '</div><p class="mksum" role="status">Crumbs this run x' + UI.num(1 + BP.MARK_CR * n) + ' \u00b7 ' + (n ? n + (n === 1 ? ' mark' : ' marks') + '. ' + (n > best ? 'Win to set a new best here (best: ' + best + ').' : 'Best here: ' + best + '.') : 'No marks: a plain run.') + '</p>');
+      if (n) goBtn.textContent = 'Start \u00b7 ' + n + (n === 1 ? ' mark' : ' marks');
+      pnText.textContent += ' ' + (n ? n + (n === 1 ? ' mark' : ' marks') + ' on, Crumbs x' + UI.num(1 + BP.MARK_CR * n) + '.' : 'No marks on.');
+      mapsEl.querySelectorAll('.mkb').forEach(function (b) {
+        b.onclick = function () {
+          UI.mkPick = (UI.mkPick || 0) ^ +b.dataset.bit; kitView();
+          var f = mapsEl.querySelector('.mkb[data-bit="' + b.dataset.bit + '"]'); if (f) f.focus({ preventScroll: true });
+          var k2 = BP.markCount(UI.mkPick); tell(k2 + (k2 === 1 ? ' mark' : ' marks') + ' on. Crumbs x' + UI.num(1 + BP.MARK_CR * k2) + '.');
+        };
+      });
+    }
     mapsEl.querySelectorAll('.kitb').forEach(function (b) {
       b.onclick = function () {
         var k = b.dataset.k, i = UI.kitPick.indexOf(k);
@@ -561,7 +602,8 @@
     } else if (m === 'over') {
       pnTitle.textContent = UI.s.won ? 'Stage held' : 'The bugs got in';
       var nx = UI.nextStage(UI.s.map), n = BP.starsOf({ won: UI.s.won, lives: UI.s.lives }), cr = opts.crumbs ? ' +' + opts.crumbs + ' crumbs.' : '';
-      pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '')
+      var wm = BP.markCount(UI.s.mk);   // v1.129.0
+      pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + (wm ? ' ' + wm + (wm === 1 ? ' mark' : ' marks') + ' on: Crumbs x' + UI.num(1 + BP.MARK_CR * wm) + '.' : '') + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '') + (UI.s.map === BP.worldOf(UI.s.map).stages[4] && wm === 0 ? ' Swarm marks are open in ' + BP.worldOf(UI.s.map).name + ': pick them before a stage.' : '')
         : 'You held ' + Math.max(0, UI.s.wave - 1) + ' of ' + UI.s.waves + ' waves on ' + BP.MAPS[UI.s.map].name + '.' + cr;
       if (UI.s.won) winBox(n, opts.crumbs || 0, opts.star || { n: 0, crumbs: 0 });
       againBtn.textContent = 'Home';

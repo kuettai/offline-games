@@ -1,5 +1,7 @@
 // Bug Path bot sim. Not shipped. Run from the repo root:
 //   node tools/bugpath-sim.js [runs=200] [maps=1,2,3] [bots=smart,random,pinOnly,noUpgrades,noLamp] [tree=empty|half|full]
+// MK=bits (v1.129.0) plays with Swarm marks on: 1 Hide, 2 Swarm, 4 Elite Call, 8 Quick Feet, 16 Lean Purse.
+// MKK=w:k,w:k sets MARK_K (the mark sizes a world) for tuning.
 // Each bot follows a build list; tiles are picked from the 3 best by path cover (seeded random).
 // tests/logic-bugpath.test.js requires run() for its bot checks.
 const BP = require('../games/bugpath/bugpath.js');
@@ -66,6 +68,7 @@ const FOCUS_W = { 2: 'lamp', 3: 'lamp' };
 // v1.123.0 the Garden: Sprinkler (required) + Slingshot, Pin, Ink, Lamp, Stamp (Glue out); one Slingshot taken to Pebble Burst after the first 14 builds.
 const KITS = { 2: ['sling', 'pin', 'ink', 'lamp', 'stamp'], 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'], 5: ['pin', 'ink', 'lamp', 'stamp'], 6: ['pin', 'ink', 'lamp', 'stamp'] };   // the Garage: Torch + Fan required   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
 const EXTRA = { 2: [14, ['sling', 'up sling', 'up sling']], 6: [3, ['rod', 'barrel', 'up rod', 'pin', 'up pin', 'up rod', 'pin', 'up pin', 'up barrel']], 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']], 5: [3, ['torch', 'fan', 'up torch', 'pin', 'up pin', 'up torch', 'pin', 'up pin', 'up pin']] };
+if (process.env.MKK) process.env.MKK.split(',').forEach((x) => { const [w, k] = x.split(':'); BP.MARK_K[w] = +k; });
 function act(s, plan, rnd) {
   for (let guard = 0; guard < 5 && plan.length; guard++) {
     const it = plan[0];
@@ -104,7 +107,7 @@ function run(bot, seed, map, tree) {
   // World 3 (v1.99.0): the bot takes Pin, Ink, Glue, Lamp, Stamp and the Pepper Shaker (6 of the 8 towers).
   // v1.126.0 worlds 3-5: Sharp Eye (Pin row 3 a, Quick Pins see) over Sky Pin; the Roof keeps Sky Pin (rain shows Wet hidden bugs).
   const tr = treeOf(tree); if (tr['pin:2'] && W >= 3 && W <= 5) tr['pin:2'] = 'a';
-  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: tr, kit: process.env.KIT ? process.env.KIT.split(',') : KITS[W] ? BP.REQUIRED[W].concat(KITS[W]) : undefined }), plan = BOTS[bot](rnd);
+  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: tr, kit: process.env.KIT ? process.env.KIT.split(',') : KITS[W] ? BP.REQUIRED[W].concat(KITS[W]) : undefined, mk: +(process.env.MK || 0) }), plan = BOTS[bot](rnd);
   // World 4 (v1.100.0): the dark: the bot builds 2 more Lamps early (and the Pepper Shaker as in the Kitchen).
   if (bot === 'smart' && W === 4) plan.splice(2, 0, 'lamp'), plan.splice(8, 0, 'lamp', 'up lamp');
   if (bot === 'smart' && W >= 3) plan.splice(6, 0, 'pepper', 'up pepper'), plan.splice(16, 0, 'pepper', 'up pepper', 'up pepper');

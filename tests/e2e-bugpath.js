@@ -1660,6 +1660,49 @@ async function pickPort() {
       await cn.close();
     }
 
+    // ---- v1.129.0: Swarm marks (loadout rows, Home badges, the HUD count) and the Library's Places tab (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: cm, page: pm } = await newPage(W);
+      await pm.goto(GAME); await pm.waitForSelector('#board', { state: 'attached' });
+      await pm.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, mk: { 5: 5, 6: 2 }, kit: ['sprinkler', 'pin', 'ink', 'lamp', 'stamp', 'sling'] })); });
+      await pm.reload(); await pm.waitForSelector('.world', { state: 'attached' });
+      const hm = await pm.evaluate(() => ({ desk: [...document.querySelectorAll('.wc-1 .mkd')].map((e) => e.textContent).join(','), max: !!document.querySelector('.wc-1 .mapb[data-map="5"] .mkd.max'),
+        g: (document.querySelector('.wc-2 .wmk') || {}).textContent, roof: (document.querySelector('.wc-6 .wmk.off') || {}).textContent }));
+      check(hm.desk === '\u25c6,\u25c6,\u25c6,\u25c6,\u25c65' && hm.max && hm.g === '\u25c6 2/25' && hm.roof === 'marks: win stage 5', `${W}: Home: a mark badge a stage (5 = the max badge), a world total, the Roof still locked (${JSON.stringify(hm)})`);
+      await pm.waitForTimeout(2500); await pm.evaluate(() => document.querySelector('.wc-1').scrollIntoView()); await pm.waitForTimeout(300); await pm.screenshot({ path: SH('home-marks') });   // after the cards rise in
+      await stage(pm, 7, true);
+      const k0 = await pm.evaluate(() => ({ mode: BugPath.ui.mode, rows: document.querySelectorAll('.mkb').length, h: Math.min(...[...document.querySelectorAll('.mkb')].map((b) => b.getBoundingClientRect().height)), say: document.querySelector('.mkb[data-bit="1"] small').textContent }));
+      check(k0.mode === 'kit' && k0.rows === 5 && k0.h >= 55 && k0.say === 'Bugs +8% health (bosses too)', `${W}: the loadout shows 5 mark rows, 56 px, the Garden's numbers (${JSON.stringify(k0)})`);
+      await pm.click('.mkb[data-bit="1"]'); await pm.click('.mkb[data-bit="2"]');
+      const k1 = await pm.evaluate(() => ({ on: [...document.querySelectorAll('.mkb[aria-pressed="true"]')].map((b) => b.dataset.bit).join(), sum: document.querySelector('.mksum').textContent, go: document.getElementById('go').textContent }));
+      check(k1.on === '1,2' && k1.sum.includes('x1.4') && k1.go === 'Start \u00b7 2 marks', `${W}: 2 marks on: Crumbs x1.4, Start \u00b7 2 marks (${JSON.stringify(k1)})`);
+      await pm.evaluate(() => document.querySelector('.mkg').scrollIntoView({ block: 'center' })); await pm.screenshot({ path: SH('loadout-marks') });
+      await pm.click('#go');
+      const r1 = await pm.evaluate(() => ({ mode: BugPath.ui.mode, mk: BugPath.ui.s.mk, hud: document.getElementById('mkhud').hidden ? '' : document.getElementById('mkhud').textContent, on: BugPath.ui.save.mkOn }));
+      check(r1.mode === 'play' && r1.mk === 3 && r1.hud === '\u25c62' && r1.on && r1.on[2] === 3, `${W}: the run has the marks, the HUD shows \u25c62, the loadout keeps them (${JSON.stringify(r1)})`);
+      await pm.screenshot({ path: SH('hud-marks') });
+      // the Library: Places, 12 of 12 with every world open; a card with its rule, stages and towers
+      await pm.evaluate(() => { BugPath.ui.setMode('paused'); BugPathLib.open({ tab: 'places' }); });
+      const pl = await pm.evaluate(() => ({ tab: document.querySelector('.ltab[data-tab="places"]').textContent, n: document.querySelectorAll('#lib-body .ti[data-kind="place"]').length, lock: document.querySelectorAll('#lib-body .ti.lock').length }));
+      check(pl.tab === 'Places 12/12' && pl.n === 12 && pl.lock === 0, `${W}: Library Places tab: 12 places (${JSON.stringify(pl)})`);
+      await pm.screenshot({ path: SH('lib-places') });
+      await pm.click('#lib-body .ti[data-k="ring"]');
+      const pc = await pm.evaluate(() => ({ h: document.querySelector('.lcard .lh').textContent, rule: document.querySelector('.lcard .g.wide').textContent, st: document.querySelectorAll('.lcard .vsc').length, tw: [...document.querySelectorAll('.lcard .ti[data-kind="tower"]')].map((b) => b.dataset.k).join() }));
+      check(pc.h.startsWith('Stove ring') && pc.rule.includes('burns 0.5 a second for 3 s') && pc.st === 3 && pc.tw === 'pepper,torch', `${W}: the Stove ring card: rule, 3 stages, Pepper and Torch (${JSON.stringify(pc)})`);
+      await pm.screenshot({ path: SH('lib-place-card') });
+      await cm.close();
+    }
+    // a locked world shows its places as '?' tiles (a new save: only the Desk)
+    {
+      const { context: cl, page: pl0 } = await newPage(390);
+      await pl0.goto(GAME); await pl0.waitForSelector('#board', { state: 'attached' });
+      const lk = await pl0.evaluate(() => { BugPathLib.open({ tab: 'places' }); return { tab: document.querySelector('.ltab[data-tab="places"]').textContent, open: [...document.querySelectorAll('#lib-body .ti[data-kind="place"]')].map((b) => b.dataset.k).join(), lock: document.querySelectorAll('#lib-body .ti.lock').length }; });
+      check(lk.tab === 'Places 1/12' && lk.open === 'ink' && lk.lock === 11, `a new save: Places 1/12, the ink open, 11 '?' tiles (${JSON.stringify(lk)})`);
+      await cl.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

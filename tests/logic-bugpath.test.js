@@ -1434,3 +1434,64 @@ test('bugpath v1.128.0: bases: Cork +0.3 range, Heat Pad 15% faster (adds to a W
   const st = BP.newGame(13, { kit: BP.ORDER }); const top = Object.keys(st.bsq)[0].split(',').map(Number); assert.equal(BP.canBase(st, 'heat', top[0], top[1]), false, 'no base on a stove top');
   assert.deepEqual(BP.BASE_ORDER, ['cap', 'cork', 'mag', 'coin', 'heat']);
 });
+
+// ---- v1.129.0 Swarm marks (design bug-path-2/swarm; picks: open after stage 5, size per world, +20% Crumbs a mark)
+test('bugpath v1.129.0: marks open in a world when its stage 5 is won; sizes per world; Crumbs x (1 + 0.2 a mark)', () => {
+  const sv = BP.blankSave(); assert.equal(BP.marksOpen(sv, 2), false);
+  sv.best[9] = { won: true, wave: 20, lives: 20 }; assert.equal(BP.marksOpen(sv, 2), false, 'stage 4 is not enough');
+  sv.best[10] = { won: true, wave: 20, lives: 5 }; assert.equal(BP.marksOpen(sv, 2), true, 'Mole Hill won: the Garden has marks');
+  assert.equal(BP.marksOpen(sv, 3), false);
+  assert.deepEqual(BP.markSize(2), { hp: 0.08, more: 0.1, e: 1, l: 1, sp: 0.05, gold: 0.05 }, 'the Garden: the design sizes');
+  const at = BP.markSize(4); assert.equal(at.e, 1, 'Elite Call: at least 1'); assert.ok(at.hp < 0.08 && at.sp < 0.05, 'the Attic: smaller');
+  assert.equal(BP.markCount(31), 5); assert.equal(BP.markCount(5), 2); assert.equal(BP.MARK_CR, 0.2);
+  const s = BP.newGame(10, { mk: 5 }); s.won = true; s.over = true; s.lives = 20; s.wave = s.waves;
+  assert.equal(BP.crumbsOf(s), Math.round((20 + 10) * 1.25 * 1.4), '2 marks: x1.4');
+  const n = BP.newGame(10); n.won = true; n.over = true; n.wave = n.waves; assert.equal(BP.crumbsOf(n), Math.round(30 * 1.25), 'no marks: as before');
+});
+test('bugpath v1.129.0: Thick Hide, Swarm (extras pay no gold, nor their kids), Quick Feet, Lean Purse; no marks = no change', () => {
+  const MS = BP.markSize(2), plain = BP.newGame(7), hide = BP.newGame(7, { mk: 1 }), sw = BP.newGame(7, { mk: 2 });
+  const q0 = BP.queueOf(plain, 10), qh = BP.queueOf(hide, 10), qs = BP.queueOf(sw, 10);
+  assert.ok(Math.abs(qh[0].scale - q0[0].scale * (1 + MS.hp)) < 1e-3, 'health +8%');
+  const nb = (Q) => Q.filter((q) => !BP.BUGS[q.t].boss).length;
+  assert.ok(nb(qs) > nb(q0) && nb(qs) <= Math.ceil(nb(q0) * 1.1) + 1, '+10% bugs');
+  assert.equal(qs.filter((q) => q.nog).length, nb(qs) - nb(q0), 'each extra is marked no-gold');
+  assert.equal(qs.filter((q) => BP.BUGS[q.t].boss).length, q0.filter((q) => BP.BUGS[q.t].boss).length, 'not bosses');
+  const g = liveGame(6); g.mk = 2; const r = addBug(g, 'roach', 3, 0); r.nog = 1; const g0 = g.gold; BP.step(g, 0.05);
+  assert.equal(g.gold, g0, 'a no-gold Roach pays nothing'); assert.ok(g.bugs.filter((b) => b.t === 'ant').every((b) => b.nog), 'its Ants pay nothing too');
+  const f = BP.newGame(6, { mk: 8 }); assert.ok(Math.abs(f.mkSp - (1 + MS.sp)) < 1e-9);
+  const pf = liveGame(6), ff = BP.newGame(6, { mk: 8, kit: BP.ORDER }); Object.assign(ff, { gold: 9999, running: true, wave: 1, queue: [{ t: 'ant', at: 1e9, scale: 1, path: 0 }] });
+  const a1 = addBug(pf, 'ant', 2, 99), a2 = addBug(ff, 'ant', 2, 99); BP.step(pf, 0.5); BP.step(ff, 0.5);
+  assert.ok(Math.abs((a2.d - 2) / (a1.d - 2) - (1 + MS.sp)) < 1e-6, 'walks 5% faster');
+  const lp = BP.newGame(6, { mk: 16 }); lp.gold = 0; for (let i = 0; i < 20; i++) BP.earn(lp, 10); assert.equal(lp.gold, 190, '5% less, part gold kept');
+  const np = BP.newGame(6); np.gold = 0; BP.earn(np, 10); assert.equal(np.gold, 10);
+});
+test('bugpath v1.129.0: Elite Call adds Elites and Leaders from wave 6 at plain gold; on the Roof on top of its own', () => {
+  const g = BP.newGame(8, { mk: 4 }), q5 = BP.queueOf(g, 5), q8 = BP.queueOf(g, 8);
+  assert.equal(q5.filter((q) => q.tier).length, 0, 'not before wave 6');
+  const n = q8.filter((q) => !BP.BUGS[q.t].boss).length, MS = BP.markSize(2);
+  assert.equal(q8.filter((q) => q.tier).length, Math.round(n * (MS.e + MS.l) / 20)); assert.ok(q8.filter((q) => q.tier).every((q) => q.plain));
+  const roof = BP.newGame(28), rc = BP.newGame(28, { mk: 4 });
+  const t0 = BP.queueOf(roof, 10).filter((q) => q.tier).length, t1 = BP.queueOf(rc, 10).filter((q) => q.tier);
+  assert.ok(t1.length > t0, 'more than the Roof\u2019s own'); assert.equal(t1.filter((q) => !q.plain).length, t0, 'the Roof\u2019s own keep tier gold');
+  const k = liveGame(6); const e = addBug(k, 'ant', 3, 0); e.tier = 2; e.plain = 1; const g0 = k.gold; BP.step(k, 0.05);
+  assert.equal(k.gold - g0, BP.BUGS.ant.gold, 'plain gold'); assert.equal(k.tierCr, 0, 'no tier Crumbs');
+});
+test('bugpath v1.129.0: the burn does not grow with marks (stove ring and Candle burn the same with Thick Hide)', () => {
+  const MS = BP.markSize(3);
+  for (const mk of [0, 31]) {
+    const s = BP.newGame(13, { mk }); const qs = BP.queueOf(s, 1);
+    if (mk) assert.ok(qs[0].scale > BP.queueOf(BP.newGame(13), 1)[0].scale, 'Thick Hide: more health');
+    const b = { t: 'ant', burnT: 0, pos: [3, 3] }; BP.burnIt(s, b, { burn: 1.5, burnT: 2 }); assert.equal(b.burnF, 1.5, 'Candle burn 1.5 a second, marks or not');
+    assert.equal(BP.ENVX.ringDps, 0.5);
+  }
+  assert.ok(MS.hp > 0);
+});
+test('bugpath v1.129.0: save: best marks on a win only, last marks a world, a run keeps its marks', () => {
+  const sv = BP.blankSave(), s = BP.newGame(10, { mk: 7 }); s.over = true; s.wave = 8; BP.noteBest(sv, s); assert.equal(sv.mk, undefined, 'a loss sets no best');
+  s.won = true; s.lives = 20; s.wave = s.waves; BP.noteBest(sv, s); assert.deepEqual(sv.mk, { 10: 3 });
+  const s1 = BP.newGame(10, { mk: 1 }); Object.assign(s1, { won: true, over: true, lives: 20, wave: s1.waves }); BP.noteBest(sv, s1); assert.equal(sv.mk[10], 3, 'the most marks stays');
+  const r = BP.readSave(JSON.stringify({ v: 2, best: sv.best, mk: { 10: 3, 4: 2, 9: 9 }, mkOn: { 2: 31, 3: 40, 9: 3 } }));
+  assert.deepEqual(r.mk, { 10: 3 }, 'only won maps, 0-5'); assert.deepEqual(r.mkOn, { 2: 31 }, 'known worlds, 0-31');
+  const g = BP.newGame(26, { mk: 24 }); g.gAcc = 0.5; const back = BP.restore(BP.snap(g)); assert.equal(back.mk, 24); assert.equal(back.gAcc, 0.5); assert.ok(back.mkSp > 1 && back.mkGold > 0);
+  assert.equal(BP.restore(Object.assign(BP.snap(BP.newGame(26)), { mk: 99 })).mk, 0, 'a bad mask: no marks');
+});
