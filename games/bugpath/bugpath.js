@@ -25,6 +25,7 @@
   // a hot stove ring (the Kitchen). Build squares (BSQ): stove top, high shelf, wind vent. The Roof's turning wind.
   var ENVX = { inkSplash: 0.3, ringDps: 0.5, ringT: 3, ringPep: 1, ringFire: 1.5, topX: 0.8, shelfR: 0.5, shelfCost: 40, ventPush: 0.2, ventBel: 0.5, windEvery: 10, windPush: 0.5 };
   var BSQ = ['top', 'shelf', 'vent'];
+  var WELL = 2;   // v1.133.0 (side sims: +1 lost to Heavy Ink on Old Rug, +2 is close there and ahead on Slate Cross) Ink Well: + damage to each hit on a bug its blot inked (for STATUS.ink s)
   var WIN_X = 1.3, WIN_T = { lamp: 1, mirror: 1 };   // v1.126.0 window light (env-effects): a Lamp or Mirror there +30% range
   var HIDE_FROM = { 3: [5, 10], 4: [1, 6], 5: [5, 10], 6: [4, 8] }, HIDE_BOSS = { smother: 1 };
   function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
@@ -244,6 +245,7 @@
       if (m.pepFast) s.rate = Math.round((s.rate - m.pepFast) * 100) / 100;
     } else if (t.k === 'mirror') {
       if (m.mirReach) s.reach += m.mirReach; if (m.mirRange) s.range += m.mirRange;
+      if (s.lens && m.mirLens) s.lensR = Math.round((s.lensR + m.mirLens) * 100) / 100;   // v1.133.0 Wide Lens (was Bright Bounce, a Focus Glass box)
     } else if (t.k === 'trap') {
       if (m.trapHit) s.dmg += m.trapHit; if (m.trapFast) s.rate = Math.round((s.rate - m.trapFast) * 100) / 100;
     } else if (t.k === 'sprinkler') {
@@ -265,7 +267,7 @@
       if (m.canR) s.range = Math.round((s.range + m.canR) * 100) / 100; if (m.canHot && t.fork === 'a' && t.lvl >= 2) s.burn += m.canHot;
       if (m.canWax && s.wax) s.wax = m.canWax; if (m.canLong) s.burnT += m.canLong; if (m.canLight) s.light = m.canLight;
     } else if (t.k === 'honey') {
-      if (s.trail && m.honLid) s.trailR = Math.round((s.trailR + m.honLid) * 100) / 100; if (s.trail && m.honTrail) s.trailR = Math.max(s.trailR, m.honTrail + (m.honLid || 0));
+      if (s.keeper && m.honLid) s.keeperR = Math.round((s.keeperR + m.honLid) * 100) / 100; if (s.keeper && m.honTrail) s.keeper = m.honTrail;   // v1.133.0 Bee Keeper (was Honey Trail)
       if (m.honHive && t.fork === 'a' && t.lvl >= 2) s.pay = m.honHive;
     } else if (t.k === 'flytrap') {
       if (m.ftRange) s.range = Math.round((s.range + m.ftRange) * 100) / 100; if (m.ftGut && t.fork === 'a' && t.lvl >= 2) s.rate -= m.ftGut;
@@ -358,7 +360,19 @@
   function upCost(t, s, side) {
     var u = upAt(t, t.lvl, side); if (!u) return null;
     var sd = side || t.fork || FORK_TODAY[t.k];
-    return u.cost - (s && s.upFree ? s.mods.freeUp : 0);
+    return Math.round(u.cost * (1 - keeperAt(s, t))) - (s && s.upFree ? s.mods.freeUp : 0);
+  }
+  // v1.133.0 support forks (side b): a Bee Keeper Honey Pot: towers within keeperR pay `keeper` less for upgrades; a Lens
+  // Mirror: towers within lensR (not Mirrors, not itself) get +lens range. The best one counts, never added up; webbed: none.
+  function keeperAt(s, t) {
+    var best = 0; if (!s || !s.towers || t.c == null) return 0;
+    s.towers.forEach(function (H) { if (H === t || H.k !== 'honey' || H.lvl < 2 || H.fork !== 'b' || H.webT > 0) return; var hs = stats(H); if (hs.keeper > best && dist(towerPos(H), towerPos(t)) <= hs.keeperR) best = hs.keeper; });
+    return best;
+  }
+  function lensAt(s, t) {
+    var best = 0; if (t.k === 'mirror') return 0;
+    s.towers.forEach(function (L) { if (L === t || L.k !== 'mirror' || L.lvl < 2 || L.fork !== 'b' || L.webT > 0) return; var ls = stats(L); if (ls.lens > best && dist(towerPos(L), towerPos(t)) <= ls.lensR) best = ls.lens; });
+    return best;
   }
   // The last upgrade takes a side ('a' | 'b'; none: the 'today' side). It is kept: sell to choose again.
   function upgrade(s, t, side) {
@@ -591,6 +605,7 @@
     if (t.sq === 'shelf') { st.range = Math.round((st.range + ENVX.shelfR) * 100) / 100; st.onSq = 'shelf'; }                               // a high shelf: +0.5 range
     if (t.sq === 'vent' && t.k === 'fan') { if (st.push) st.push = Math.round((st.push + ENVX.ventPush) * 100) / 100; if (st.bellows) st.bellows = Math.round((st.bellows + ENVX.ventBel) * 100) / 100; st.onSq = 'vent'; }   // a wind vent
     if (bz && bz.k === 'cork' && st.range && st.range < 50) { st.range = Math.round((st.range + BASES.cork.range) * 100) / 100; st.cork = 1; }   // v1.128.0 a Cork Coaster
+    var lx = st.range && st.range < 50 ? lensAt(s, t) : 0; if (lx) { st.range = Math.round((st.range + lx) * 100) / 100; st.lens = lx; }   // v1.133.0 near a Lens Mirror
     var hx = bz && bz.k === 'heat' ? BASES.heat.fast : 0; if (hx) st.heat = 1;                                                              // a Heat Pad: adds to a Warm Glow
     var g = glowAt(s, t); if ((g || hx) && st.rate) { st.rate = st.rate / (1 + g + hx); if (g) st.warm = g; }   // in a Warm Glow: fires faster
     if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
@@ -672,6 +687,7 @@
     if (kind === 'point' && bug.chew) { x *= COMBO.sugarTack; combo(s, 'sugarTack'); }   // v1.130.0 Sugar + Tack: a chewing bug
     if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
+    if (bug.wellT > 0) { dmg += WELL; mark(s, bug, '+' + WELL); }   // v1.133.0 Ink Well: an Inked bug takes +1 from each hit (ticks skip hit(), so no burn grows)
     dmg = silk(s, bug, dmg);   // v1.130.0 Silk Link
     bug.hp -= dmg;
     if (bug.hp <= 0 && !bug.killer && s.curT) bug.killer = s.curT;   // v1.128.0 for a Coin Dish: the tower whose hit killed it
@@ -766,6 +782,7 @@
       if (b.slowT > 0) b.slowT -= dt;
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
+      if (b.wellT > 0) b.wellT -= dt;
       if (b.netT > 0) b.netT -= dt; if (b.landT > 0) b.landT -= dt; if (b.landCd > 0) b.landCd -= dt; if (b.snMarkT > 0) b.snMarkT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
       if (b.acidT > 0) { b.acidT -= dt; dot(b, b.acid * dt, b.acidBy); }   // v1.132.2 dot(): a kill by a tower's status is that tower's
       if (!flies(b) && !gone(b)) {   // v1.127.0 spilled ink: Inked 2 s; a stove ring: burns 0.5 a second for 3 s (one burn at a time; Wet bugs do not catch)
@@ -984,6 +1001,7 @@
           if (b.hp > 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tg.pos) <= st.splash + (st.kind === 'blast' && s.ink[Math.floor(tg.pos[0]) + ',' + Math.floor(tg.pos[1])] ? ENVX.inkSplash : 0)) {   // v1.127.0 a blot on spilled ink spreads
             if (hit(s, b, st.dmg, st.kind) > 0 && litB) burnIt(s, b, litB);
             if (st.kind === 'blast') b.inkT = STATUS.ink;
+            if (st.well) b.wellT = STATUS.ink;   // v1.133.0 an Ink Well blot
             if (st.kind === 'blast' && M.inkSlow) slowBy(b, M.inkSlow, 0.5);
             if (st.kind === 'blast' && M.inkBrittle && BUGS[b.t].shell) b.brT = 2;
             if (st.kind === 'crush' && M.stampSlow) slowBy(b, M.stampSlow, 0.5);
@@ -1073,7 +1091,7 @@
   }
 
   var BugPath = {
-    quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    WELL: WELL, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

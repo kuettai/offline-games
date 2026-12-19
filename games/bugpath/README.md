@@ -183,6 +183,15 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Support sides: Ink Well, Lens, Bee Keeper (v1.133.0)
+
+PR text, shots, sims: `offline-apps-design/bug-path-2/build-supports/`. Side b of 3 towers is now a support side (old saves that took b get the new b; the fork is stored as a side, not a name).
+
+- **Ink Pot B Ink Well** (110, hit 4, was Ink Pool): a bug its blot hits is marked for `STATUS.ink` (2) s (`b.wellT`); each `hit()` on it does +`WELL` (2) more, from any tower. Damage over time does not use `hit()`, so no burn grows. A plain Ink Pot blot inks but does not mark. Tree: Sticky Ink (B) is unchanged.
+- **Mirror B Lens** (80, was Focus Glass): towers within `lensR` 1.5 get +`lens` 0.3 range (`lensAt` in `runStats`; not Mirrors, not itself; the best Lens counts, no stacking; a webbed Lens gives none; the Sniper's whole map is left alone). It still bounces sparks like any Mirror. Tree: Bright Bounce (B, it helped Focus Glass) is now **Wide Lens** (B): Lens reach +0.5.
+- **Honey Pot B Bee Keeper** (80, pays 30 a wave up to 220, was Honey Trail): towers within `keeperR` 2 pay `keeper` 15% less for upgrades (`keeperAt` in `upCost`, rounded; not itself; the best one counts; webbed: none). Selling gives back from what was paid. Tree: Sticky Lid is now **Long Reach** (Bee Keeper reach +0.2), Wide Trail (B) is now **Head Keeper** (B): 20% off.
+- The bot never takes side b of these 3 by default, so the stage bands do not move (all 30 re-simmed). Side sims: `FORK=ink:b`, `FORK=mirror:b`, `TB=honey FORK=honey:b`.
+
 ## Coin Dish credit, tower card loops, the Mole's dig (v1.132.2)
 
 PR text and shots: `offline-apps-design/bug-path-2/build-v1321/`.

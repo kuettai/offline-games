@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.133.0', date: '2026-12-20', items: [
+      'Bug Path: three new support sides for the last upgrade. Ink Pot Ink Well: bugs it inks take +2 from every tower\u2019s hits.',
+      'Bug Path: Mirror Lens: towers near it get +0.3 range. Honey Pot Bee Keeper: towers near it pay 15% less for upgrades.',
+      'Bug Path: they replace Ink Pool, Focus Glass and Honey Trail. A tower you already took that side on gets the new one.'
+    ] },
     { version: 'v1.132.3', date: '2026-12-19', items: [
       'Pip Climb: the Armsmaster gets 1, 2, 3 and 4 each turn again (after a reload it got 10 dice).',
       'Pip Climb: extra dice do nothing for the Armsmaster. Spare Throw turns its first 1 into a 4.'
@@ -50,11 +55,6 @@
       'Bug Path: 4 new towers. The Flytrap (Garden) eats one bug whole, then rests 4 s. The Sugar Cube (Kitchen) sits on the road: bugs stop to chew it.',
       'Bug Path: the Candle (Attic) sets bugs burning when your Pin, Tack or Ink shots fly through its flame. The Honey Pot (Roof) pays back its cost, 20 gold a wave.',
       'Bug Path: more bases behind a new Base button: Cork Coaster (+0.3 range), Coin Dish (+1 gold a kill) and Heat Pad (15% faster).'
-    ] },
-    { version: 'v1.127.0', date: '2026-12-19', items: [
-      'Bug Path: places on the map. Spilled ink on Desk roads inks bugs, and a stove ring on Kitchen roads sets them alight (wet bugs do not catch).',
-      'Bug Path: special squares: a stove top makes a Pepper Shaker or Torch fire 25% more often, a high shelf gives any tower +0.5 range for 40 more gold, a wind vent helps a Fan.',
-      'Bug Path: on the Roof the wind turns every 10 s: it blows every flyer half a square back, then half a square on. The build ring says what each square does.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

@@ -106,7 +106,8 @@
   var FORKS = DATA.FORKS = {
     // v1.126.0: only Big Needle sees hidden bugs (Triple Shot is the crowd pick)
     pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, rate: 0.5, range: 2.7 } },
-    ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Pool', cost: 110, dmg: 4, pool: 0.4, poolT: 3 } },
+    // v1.133.0 the support sides (b): Ink Well (was Ink Pool), Lens (was Focus Glass), Bee Keeper (was Honey Trail). Old saves on b get the new b.
+    ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Well', cost: 110, dmg: 4, well: 1 } },
     glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
     // v1.126.0 the Lamp's pick: A See Far (was Moth Light: no flyer slow any more), light 2.8; B Warm Glow, light 2.8, towers in it fire 25% faster.
     lamp:  { a: { name: 'See Far', cost: 100, range: 2.8, far: 1 }, b: { name: 'Warm Glow', cost: 100, range: 2.8, glow: 0.25 } },
@@ -114,7 +115,7 @@
     sprinkler: { a: { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 90, flood: 0.4, multi: 6 } },
     tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
     pepper: { a: { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }, b: { name: 'Ghost Pepper', cost: 120, dps: 4, cloud: 0.6 } },
-    mirror: { a: { name: 'Twin Mirror', cost: 80, bonus: 2 }, b: { name: 'Focus Glass', cost: 80, focus: 3 } },
+    mirror: { a: { name: 'Twin Mirror', cost: 80, bonus: 2 }, b: { name: 'Lens', cost: 80, lens: 0.3, lensR: 1.5 } },
     trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } },
     torch: { a: { name: 'Blowtorch', cost: 120, dmg: 6, rate: 0.6, splash: 0 }, b: { name: 'Drip Torch', cost: 110, dmg: 3, splash: 0.7, drip: 1 } },
     fan:   { a: { name: 'Big Fan', cost: 90, push: 0.9, rate: 1.6 }, b: { name: 'Bellows', cost: 90, push: 0, bellows: 1.5, bellowsX: 1.5, bellowsR: 0.3 } },
@@ -122,15 +123,15 @@
     barrel: { a: { name: 'Downpour', cost: 90, rate: 1.4, splash: 1.4 }, b: { name: 'Cold Water', cost: 90, cold: 0.35 } },
     sugar: { a: { name: 'Rock Candy', cost: 70, hp: 70 }, b: { name: 'Sour Cube', cost: 70, hp: 30, sour: 1 } },
     candle: { a: { name: 'Big Flame', cost: 80, range: 1.4, burn: 2 }, b: { name: 'Wax Drip', cost: 80, range: 1.25, wax: 0.2 } },
-    honey: { a: { name: 'Bee Hive', cost: 90, pay: 40, hold: 230 }, b: { name: 'Honey Trail', cost: 80, pay: 25, hold: 220, trail: 0.25, trailR: 1.2 } },
+    honey: { a: { name: 'Bee Hive', cost: 90, pay: 40, hold: 230 }, b: { name: 'Bee Keeper', cost: 80, pay: 30, hold: 220, keeper: 0.15, keeperR: 2 } },
     flytrap: { a: { name: 'Twin Head', cost: 90, eat: 2 }, b: { name: 'Iron Jaw', cost: 90, bite: 40, big: 1 } },
     sniper: { a: { name: 'Pierce Shot', cost: 130, dmg: 12, line: 0.35 }, b: { name: 'Marker', cost: 130, dmg: 20, markS: 3, markX: 0.25 } },
     sling: { a: { name: 'Pebble Burst', cost: 90, splash: 1.0, dmg: 4, rate: 1.1 }, b: { name: 'Net Shot', cost: 90, dmg: 4, rate: 1.6, splash: 0, net: 1.5 } }
   };
   var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a', torch: 'a', fan: 'a', rod: 'a', barrel: 'a', sling: 'a', sniper: 'a', sugar: 'a', candle: 'a', honey: 'a', flytrap: 'a' };
-  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['see far', 'towers near'],
+  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'team damage'], glue: ['damage', 'hold'], lamp: ['see far', 'towers near'],
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
-    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'], sling: ['flyer swarms', 'ground them'], sniper: ['a line', 'one big bug'], sugar: ['hold long', 'crowds'], candle: ['more burn', 'slow'], honey: ['gold', 'slow'], flytrap: ['crowds', 'bosses'] };
+    mirror: ['crowds', 'towers near'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'], sling: ['flyer swarms', 'ground them'], sniper: ['a line', 'one big bug'], sugar: ['hold long', 'crowds'], candle: ['more burn', 'slow'], honey: ['gold', 'cheap upgrades'], flytrap: ['crowds', 'bosses'] };
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
   var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
