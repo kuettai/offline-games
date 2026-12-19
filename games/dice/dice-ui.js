@@ -1125,7 +1125,7 @@
     }
     trackFoe(s, f);
     $('foe-fx').innerHTML = (f.burn ? '<span' + lb('s:Burn') + ' class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
-      (f.corrode ? '<span' + lb('s:Corrode') + ' class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
+      (f.corrode ? '<span' + lb('s:Corrode') + ' class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes, drops ' + D.CORRODE_FADE + ' a turn" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
       (f.fweak ? '<span' + lb('s:Weak') + ' class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
       (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span' + lb('s:drink') + ' class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
       (f.pin ? '<span' + lb('s:burr') + ' class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
@@ -2073,6 +2073,7 @@
       else if (e.k === 'shell') words.push('Snail Shell: block ' + e.n + ' stays.');   // v1.41.0
       else if (e.k === 'blocked') { words.push(wardBy(cur(), e.by) + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
+      else if (e.k === 'corrodefade') words.push(e.total ? 'Corrode drops to ' + e.total + '.' : 'Corrode is gone.');   // v1.132.0
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); });
         if (e.id === 'fuse' && !e.up) { var bm = function () { floatText($('foe-art'), 'BOOM ' + e.n, 'hurt big', 0); hitMe(e.n, 200); if (window.FX) FX.vibrate(30); }; bm.ms = 650; fx.push(bm); }
         if (e.id === 'windup' && e.broke) fx.push(function () { floatText($('foe-art'), 'Stunned!', 'ward', 0); });

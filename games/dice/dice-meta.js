@@ -237,17 +237,17 @@
   // [branch name, [tier 1], [X], [Y], [capstone], [2nd tier 1]?]; each node [name, fx, text].
   M.WT = {
     sword: [
-      ['Flurry', ['Quick Hands', { per: 1, less: 5 }, 'The Sword takes a 2nd die a turn. Swings after the 1st deal 5 less.'],
-        ['Even Pace', { less: -2 }, 'Later swings deal only 2 less.'], ['Guard Swing', { blk: 1 }, 'Every Sword swing also blocks 1.'],
-        ['Spin Cut', { per: 1 }, 'The Sword takes a 3rd die a turn.'], ['Steady Hands', { less: -1 }, 'Later swings deal 1 more (4 less).', '1']],
+      ['Flurry', ['Quick Hands', { per: 1, less: 8 }, 'The Sword takes a 2nd die a turn. Swings after the 1st deal 8 less.'],
+        ['Even Pace', { less: -2 }, 'Later swings deal only 5 less.'], ['Guard Swing', { blk: 1 }, 'Every Sword swing also blocks 1.'],
+        ['Spin Cut', { per: 1 }, 'The Sword takes a 3rd die a turn.'], ['Steady Hands', { less: -1 }, 'Later swings deal 1 more (7 less).', '1']],
       ['Heavy', ['Keen Edge I', { six: 1 }, 'A 6 on the Sword deals 1 more.'],
-        ['Finisher', { low: 2 }, 'The Sword deals 2 more to a foe at half health or less.'], ['Guard Break', { pierce: 5 }, 'A 5 or 6 on the Sword goes through the foe\u2019s guard.'],
-        ['Great Blow', { furyX: 1, six: 1 }, 'Fury on the Sword counts double, and a 6 deals 1 more again.'], ['Keen Edge II', { six: 1 }, 'A 6 on the Sword deals 1 more again (2 in all).', '1']]
+        ['Finisher', { low: 1 }, 'The Sword deals 1 more to a foe at half health or less.'], ['Guard Break', { pierce: 5 }, 'A 5 or 6 on the Sword goes through the foe\u2019s guard.'],
+        ['Great Blow', { furyX: 0.5, six: 0 }, 'Fury on the Sword counts half again (round down).'], ['Keen Edge II', { six: 1 }, 'A 6 on the Sword deals 1 more again (2 in all).', '1']]
     ],
     dual: [
       ['Rend', ['Triple Cut I', { tri: 1 }, 'A 1 on the Dual Swords hits three times.'],
-        ['Deep Cuts', { cor12: 2, corTo: 1 }, 'A 1 or 2 gives the foe Corrode 1 if it has none (every hit it takes +1).'], ['Blood Up', { fury: 1 }, 'Each use: Fury +1 for your next attack.'],
-        ['Twin Storm', { low: 3 }, 'The Dual Swords deal 3 more to a foe at half health or less.'], ['Triple Cut II', { tri: 1 }, 'A 2 on the Dual Swords hits three times too.', '1']],
+        ['Deep Cuts', { cor12: 1, corTo: 1 }, 'A 1 gives the foe Corrode 1 if it has none (every hit it takes +1).'], ['Blood Up', { fury: 1 }, 'Each use: Fury +1 for your next attack.'],
+        ['Twin Storm', { low: 1 }, 'The Dual Swords deal 1 more to a foe at half health or less.'], ['Triple Cut II', { tri: 1 }, 'A 2 on the Dual Swords hits three times too.', '1']],
       // v1.39.0 (#10): the Heavy Hilt curse is gone; Light Hilt (no curse) became Blade Fence, Cross Guard blocks 1 (was 2).
       ['Fence', ['Blade Fence', { blk: 1 }, 'Every Dual Swords use also blocks 1 (any die they take: 1\u20134, more with Wide Grip).'],
         ['Cross Guard', { blk: 1 }, 'Each use also blocks 1 more.'], ['Wide Grip', { hi: 1 }, 'The Dual Swords take 1 more: 1\u20135 (++: 1\u20136). A 5 or 6: the 2nd hit deals 1 less.'],
@@ -272,9 +272,9 @@
         ['Ember Guard', { blk: 1 }, 'The Fire Sword also blocks 1 more.']]
     ],
     short: [
-      ['Volley', ['Pin Shot', { pin: 1 }, 'The 1st shot each turn, if a 4 or more, leaves the foe Weak 1.'],
-        ['Light Draw', { hi: 1, five: 2 }, 'The Short Bow takes a 5 too; it deals 3.'], ['Extra Arrow', { per: 1, blk1: 1 }, 'One more shot a turn, and the 1st shot each turn blocks 1.'],
-        ['Rising Shots', { at: 4, atAdd: 1 }, 'A shot of 4 or more deals 1 more.']],
+      ['Volley', ['Pin Shot', { pin: 1, pinAt: 5 }, 'The 1st shot each turn, if a 5 or more, leaves the foe Weak 1.'],
+        ['Light Draw', { hi: 1, five: 2 }, 'The Short Bow takes a 5 too; it deals 1.'], ['Extra Arrow', { per: 1, blk1: 1 }, 'One more shot a turn, and the 1st shot each turn blocks 1.'],
+        ['Rising Shots', { at: 6, atAdd: 1 }, 'A shot of 6 deals 1 more.']],
       ['Skirmish', ['Hit and Run', { blk1: 1, blk1Lo: 2 }, 'The 1st shot each turn, if a 1 or 2, also blocks 1.'],
         ['Barbs', { cor12: 1, corTo: 1 }, 'A 1 shot gives the foe Corrode 1 if it has none.'], ['Sidestep', { evade4: 3 }, 'Three times a fight, a 4 shot also Ducks one hit of the next move.'],
         ['Calm Shot', { aim: 1 }, 'An aimed die on the Short Bow deals 1 more.']]
@@ -290,34 +290,34 @@
     cross: [
       ['Bolts', ['Oiled Crank', { nocrank: 1 }, 'No Slow Crank curse.'],
         ['Heavy Bolt', { six: 1 }, 'A 6 on the Crossbow deals 1 more.'], ['Light Bolt', { lo: 1, six: 1 }, 'The Crossbow takes 1 lower (3\u20136, +: 2\u20136), and a 6 deals 1 more.'],
-        ['Second Bolt', { per: 1, less: 3 }, 'The Crossbow takes 2 dice a turn; the 2nd deals 3 less.']],
+        ['Second Bolt', { per: 1, perOff: 1, less: 8 }, 'Every other turn (turns 1, 3, 5...) the Crossbow takes 2 dice; the 2nd deals 8 less.']],
       ['Hunter', ['Steady Aim', { aim: 1 }, 'An aimed die on the Crossbow deals 1 more.'],
         ['Pinning Bolt', { weak: 1 }, 'Each bolt leaves the foe Weak 1.'], ['Barbed Bolt', { cor: 1, corTo: 1 }, 'A bolt gives the foe Corrode 1 if it has none.'],
-        ['Last Bolt', { low: 2 }, 'The Crossbow deals 2 more again to a foe at half health or less (3 in all).'], ['Low Bolt', { low: 1 }, 'The Crossbow deals 1 more to a foe at half health or less.', '3']]
+        ['Last Bolt', { low: 1 }, 'The Crossbow deals 1 more again to a foe at half health or less (2 in all).'], ['Low Bolt', { low: 1 }, 'The Crossbow deals 1 more to a foe at half health or less.', '3']]
     ],
     acid: [
-      ['Corrosion', ['Strong Acid I', { corMax: 2 }, 'Corrode goes up to 7, not 5.'],
-        ['Eat Through', { pierce: 1, low: 2 }, 'Acid Bow shots go through the foe\u2019s guard, and deal 2 more to a foe at half health or less.'], ['Acid Pool', { pool: 1 }, 'At the end of your turn the foe takes half its Corrode.'],
-        ['Dissolve', { cor: 1 }, 'Each shot gives Corrode +1 more.'], ['Strong Acid II', { corMax: 1 }, 'Corrode goes up to 8.', '1']],
+      ['Corrosion', ['Strong Acid I', { corMax: 1 }, 'Corrode goes up to 6, not 5.'],
+        ['Eat Through', { pierce: 1, low: 0 }, 'Acid Bow shots go through the foe\u2019s guard.'], ['Acid Pool', { pool: 1 }, 'At the end of your turn the foe takes half its Corrode.'],
+        ['Dissolve', { cor: 1, corFirst: 1 }, 'The 1st shot each turn gives Corrode +1 more.'], ['Strong Acid II', { corMax: 1 }, 'Corrode goes up to 7.', '1']],
       ['Venom', ['Sharp Tip', { at: 5, atAdd: 1 }, 'An Acid Bow shot of 5 or 6 deals 1 more.'],
-        ['Weakening Acid', { weakC: 1 }, 'A shot on a foe with Corrode 3+ leaves it Weak 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
-        ['Twin Vials', { per: 1, less: 3 }, 'The Acid Bow takes 2 dice a turn; the 2nd deals 3 less.']]
+        ['Weakening Acid', { weakC: 1, weakCAt: 5 }, 'A shot on a foe with Corrode 5+ leaves it Weak 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
+        ['Twin Vials', { per: 1, perOff: 1, less: 3 }, 'Every other turn (turns 1, 3, 5...) the Acid Bow takes 2 dice; the 2nd deals 3 less.']]
     ],
     oak: [
       ['Growth', ['Deep Roots I', { manaMax: 2 }, 'Mana goes up to 2 more.'],
         ['Sap Flow', { low12: 1 }, 'A 1 or 2 in the well gives 1 more mana.'], ['Oak Hide', { bark1: 2 }, 'A 1 in the well also gives 2 Aura.'],
         ['Old Growth', { mstart: 3 }, 'Start each fight with 3 more mana.'], ['Deep Roots II', { manaMax: 1 }, 'Mana goes up to 1 more again (3 in all).', '1']],
-      ['Mixed', ['Frost Bark', { lanceCost: 1 }, 'Frost Lance costs 1 less.'],
+      ['Mixed', ['Frost Bark', { lanceCost: 2 }, 'Frost Lance costs 2 less.'],
         ['Deep Frost', { lanceChill: 2 }, 'Frost Lance gives Chill +3, not +1.'], ['Static Lance', { lanceShock: 1 }, 'Frost Lance also gives Shock +1.'],
         ['Storm Oak', { lanceChill: 1 }, 'Frost Lance gives Chill +1 more.']]
     ],
     firestaff: [
       ['Pyre', ['Hot Coals', { fireMax: 1 }, 'Burn goes up to 6, not 5.'],
-        ['Big Fireball', { fbAdd: 1 }, 'Fireball deals 1 more.'], ['Quick Fireball', { fbNeed: 1 }, 'Fireball needs 1 less mana.'],
+        ['Big Fireball', { fbAdd: 3 }, 'Fireball deals 3 more.'], ['Quick Fireball', { fbNeed: 1 }, 'Fireball needs 1 less mana.'],
         ['Coal Bed', { fireMax: 1 }, 'Burn goes up to 1 more.']],
-      ['Fire Coat', ['Thick Coat I', { coatAura: 1 }, 'Fire Coat gives 1 more Aura.'],
+      ['Fire Coat', ['Thick Coat I', { coatAura: 2 }, 'Fire Coat gives 2 more Aura.'],
         ['Hot Coat', { coatBurn: 3, coatAura: 1 }, 'Fire Coat burns 3 more when the foe attacks and gives 1 more Aura.'], ['Ember Coat', { coatCost: 2 }, 'Fire Coat costs 2 less.'],
-        ['Coat of Flames', { coatPer: 1 }, 'Fire Coat: 3 casts a turn.'], ['Thick Coat II', { coatAura: 1 }, 'Fire Coat gives 1 more Aura again (2 in all).', '1']]
+        ['Coat of Flames', { coatPer: 1 }, 'Fire Coat: 3 casts a turn.'], ['Thick Coat II', { coatAura: 1 }, 'Fire Coat gives 1 more Aura again (3 in all).', '1']]
     ],
     rune: [
       ['Frost', ['Deep Cold', { chillMax: 1 }, 'Chill goes up to 5.'],
@@ -341,11 +341,11 @@
         ['Fortress', { keep: 1 }, 'A turn you use it: block left after the foe\u2019s move stays (6 at most).']],
       ['Counter', ['Shield Edge', { hit: 1 }, 'The Tower Shield also hits for 1.'],
         ['Grudge Wall', { ghalf: 1 }, 'It also hits for a quarter of your Grudge (you keep it).'], ['Low Wall', { lo: 1, blk: 2 }, 'The Tower Shield takes 1 lower (3\u20136, +: 2\u20136) and blocks 2 more.'],
-        ['Twin Walls', { per: 1, less: 2 }, 'The Tower Shield takes 2 dice a turn; the 2nd blocks 2 less.']]
+        ['Twin Walls', { per: 1, perOff: 1, less: 5 }, 'Every other turn (turns 1, 3, 5...) the Tower Shield takes 2 dice; the 2nd blocks 5 less.']]
     ],
     spiked: [
       ['Thorns', ['Long Spikes I', { thornsMax: 1 }, 'Thorns go up to 1 more.'],
-        ['Deep Spikes', { thorns: 2, blk: 1 }, 'The Spiked Shield gives Thorns +2 more and blocks 1 more.'], ['Sting Back', { thornsX: 1 }, 'The 1st foe hit each turn meets 1 more Thorn.'],
+        ['Deep Spikes', { thorns: 0, blk: 1 }, 'The Spiked Shield blocks 1 more.'], ['Sting Back', { thornsX: 1 }, 'The 1st foe hit each turn meets 1 more Thorn.'],
         ['Iron Briar', { noFadeT: 1 }, 'Thorns do not drop.'], ['Long Spikes II', { thornsMax: 1 }, 'Thorns go up to 1 more again (2 in all).', '1']],
       ['Guard', ['Wide Shield', { hi: 1 }, 'The Spiked Shield takes 1\u20134 (++: 1\u20135).'],
         ['Firm Stand', { blk: 1 }, 'The Spiked Shield blocks 1 more.'], ['Barbed Rim', { hit: 1, thorns: 1 }, 'The Spiked Shield also hits for 1 and gives Thorns +1 more.'],
@@ -354,7 +354,7 @@
     mace: [
       ['Wrath', ['Long Grudge I', { grudgeMax: 2 }, 'Grudge goes up to 2 more.'],
         ['Keep Some', { keepHalf: 1 }, 'The Mace keeps half your Grudge (round down).'], ['Heavy Head', { gX: 1 }, 'The Mace deals 1 more for each 2 Grudge it spends.'],
-        ['Rage Start', { gstart: 4 }, 'Start each fight with Grudge 4 more.'], ['Long Grudge II', { grudgeMax: 1 }, 'Grudge goes up to 1 more again (3 in all).', '1']],
+        ['Rage Start', { gstart: 2 }, 'Start each fight with Grudge 2 more.'], ['Long Grudge II', { grudgeMax: 1 }, 'Grudge goes up to 1 more again (3 in all).', '1']],
       ['Bruiser', ['Iron Cap', { six: 1 }, 'A 6 on the Mace deals 1 more.'],
         ['Stun Blow', { weak12: 2 }, 'A Mace hit of 10 or more leaves the foe Weak 2.'], ['Brace Swing', { blk: 1 }, 'The Mace also blocks 1.'],
         ['Second Swing', { per: 1, less: 4 }, 'The Mace takes 2 dice a turn; the 2nd deals 4 less.']]
@@ -456,6 +456,7 @@
   // takes no pact slot. Ids kept from the pacts, so a save that held or opened one owns or opens the box (no loss).
   // fx: read by dice.js as pact perks (P(s, key), M.pperks). Tasks: s.ach.sig[id], set in the run by dice.js (D.sigDone).
   M.SIG_COST = 30;
+  M.OATH_X = 3;   // v1.132.0 (default x3 until the user picks; x4 or x2 is this one line) Thorn Oath: Thorns hit this many times as hard (pact fx thornsX = M.OATH_X - 1)
   M.SIGS = [
     { id: 'p-wild', cls: 'warrior', by: 'guardian', name: 'Wild Fury', fx: { fury: 4, hpCut: 6 }, up: 'Each Fury stack deals 4 more.', down: 'Max health \u22126.',
       task: 'As the Guardian, fill your Grudge to 10 or more 3 times in one run.' },
@@ -463,7 +464,8 @@
       task: 'As the Mage, land 5 spell hits in one turn (level 3 or up; an Arc that hits twice counts 2).' },
     { id: 'p-lean', cls: 'mage', by: 'druid', name: 'Lean Spells', fx: { spellCut: 1, wellPer: 2 }, up: 'Spells cost 1 less (not all-mana spells).', down: 'Your well takes 2 dice a turn at most.',
       task: 'As the Druid, fill the Grove twice in one fight (transform twice).' },
-    { id: 'p-oath', cls: 'guardian', by: 'warrior', name: 'Thorn Oath', fx: { thornsX: 3, blockCut: 1 }, up: 'Thorns hit 4 times as hard.', down: 'Every block you gain is 1 less.',
+    // v1.132.0 Thorn Oath: Thorns xM.OATH_X (the user's pact number; x3 or x2 is a one-line change of M.OATH_X).
+    { id: 'p-oath', cls: 'guardian', by: 'warrior', name: 'Thorn Oath', fx: { thornsX: M.OATH_X - 1, blockCut: 1 }, up: 'Thorns hit ' + M.OATH_X + ' times as hard.', down: 'Every block you gain is 1 less.',
       task: 'As the Warrior, win a fight after taking 8 or more hits in it (level 3 or up).' },
     { id: 'p-feral', cls: 'druid', by: 'magician', name: 'Feral Oath', fx: { formHeal: 3, grove: 4 }, up: 'Each transform heals 3.', down: 'The Grove needs 16 pips, not 12.',
       task: 'As the Magician, heal 10 or more in one fight (level 2 or up).' },

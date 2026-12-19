@@ -17,7 +17,7 @@
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
     mother: 'Boss: the Moth Mother. She flies: Pins, Lamps and Slingshots.', hive: 'Final boss: the Hive Queen. She heals.',
     hopper: 'Hoppers jump 2 squares on every 5 s, out of any glue.', leaf: 'Leafcutters carry a leaf: their first 2 hits do nothing.',
-    mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 3 squares on. Never in the last 4 squares.',
+    mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 2 squares on, every 8 s. Never in the last 4 squares.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
     king: 'Boss: the Roach King. He splits into 4 Silverfish.',
     spider: 'Spiders web the nearest tower: it stops for 3 s.', wasp: 'Wasps fly fast and bite 2 lives.',

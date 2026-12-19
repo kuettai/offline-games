@@ -83,6 +83,7 @@ js/latin.js             shared Latin-square solver, random squares, codes and da
 js/latin-ui.js          shared play screen for the three Latin-square games
 js/menu.js              the home menu, from one list (GROUPS, GAMES, icons, My games, Categories, Today chips, Continue rows)
 js/changelog.js         the What's new list for players (see Releasing)
+js/changelog-old.js     older What's new versions, loaded on tap
 js/app.js               registers the service worker, shows the update banner, wires each game's Exit
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
 js/words/               words-data.js (the shared dictionary), dict.js (lookups, seeded random, dates), kit.js (clock, Share, Enter #)
@@ -163,8 +164,12 @@ const CACHE_VERSION = 'v1.1.1';   // was 'v1.1.0': a small fix
 **Releasing** (since v1.13.0): add a section for it in `CHANGELOG.md` (for
 developers) **and** an entry at the top of `js/changelog.js`
 (`{ version, date, items }`: 1-5 short lines for players, no file names, commit
-ids or test counts). `tests/logic-changelog.test.js` fails when `CACHE_VERSION`
-has no entry there, or when the list is not newest first. That list is the
+ids or test counts). Since v1.132.1 `js/changelog.js` keeps only the latest 10:
+move the 11th (oldest) entry to the top of `js/changelog-old.js`, which the
+What's new page loads when the player taps "Show older versions".
+`tests/logic-changelog.test.js` fails when `CACHE_VERSION` has no entry there,
+when `js/changelog.js` has more than 10, or when the two lists together are not
+newest first with no repeats. That list is the
 **What's new** page (`whatsnew/`, opened by the version link in the menu
 footer), and after an update the menu shows a small "What's new in vX" card
 once (`js/whatsnew-card.js`; Close or See all stores the version in

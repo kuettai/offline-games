@@ -1109,7 +1109,7 @@ async function worker() {
       await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
       await page.click('#tray .die[data-d="0"]');
       const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
-      const want = { short: 'Deal 3', cross: 'Deal 5 through Guard', acid: 'Deal 6 (Corrode +3), Corrode +1' }[id];
+      const want = { short: 'Deal 1', cross: 'Deal 4 through Guard', acid: 'Deal 5 (Corrode +3), Corrode +1' }[id];   // v1.132.0: the Acid Bow half rounds down
       check(pv === want, id + ' preview: ' + pv);
       await shot('dice-3-bow-' + id + '-light-390');
       if (id === 'acid') {
@@ -1436,7 +1436,7 @@ async function worker() {
     check(after.v === 4 && after.lift && after.on === '4', W + ' px Prism Quiver: tap 4, the die is a 4 and still lifted ' + JSON.stringify(after));
     await vshot('v125-prism-picked');
     await tapc('#gear .eq[data-c="0"]');
-    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 36, W + ' px Prism Quiver: the 4 goes on the Short Bow (deal 4)');
+    check((await p.evaluate(() => window.__dice.get().fight.hp)) === 38, W + ' px Prism Quiver: the 4 goes on the Short Bow (v1.132.0: deal 4 -2)');
     if (W === 390) {
       // Drag: lift the aimed 5, make it a 4, drag it onto the bow.
       await p.click('#tray .die[data-d="3"]'); await p.click('.prism-pick .pv-b[data-pv="4"]');
@@ -1444,7 +1444,7 @@ async function worker() {
       await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
       await p.mouse.move(a.x + 30, a.y - 30, { steps: 4 }); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 34, { steps: 8 }); await p.mouse.up();
       await p.waitForTimeout(300);
-      check((await p.evaluate(() => window.__dice.get().fight.hp)) === 32, 'Prism Quiver: a picked 4 can be dragged onto the bow');
+      check((await p.evaluate(() => window.__dice.get().fight.hp)) === 36, 'Prism Quiver: a picked 4 can be dragged onto the bow');
       await p.emulateMedia({ contrast: 'more' });
       await vset(`s.fight.dice = [{ v: 3, on: -1, aim: true, v0: 3 }]; s.fight.uses = {};`);
       const hc = await p.evaluate(() => getComputedStyle(document.querySelector('#tray .die.prism')).borderTopStyle);
@@ -1516,7 +1516,7 @@ async function worker() {
     await lv({ won: 1, pick: 0 });
     check(await clsS() === 'warrior+ archer+ mage- guardian- druid- magician-' && (await p.textContent('#class-rule')).includes('Mage: win level 2 or higher to open'), W + ' px a level 1 win: the Mage is locked: ' + await clsS());
     await lv({ won: 2, pick: 0, cls: 'mage' });
-    check(await clsS() === 'warrior+ archer+ mage+ guardian- druid- magician-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 18 health'), W + ' px a level 2 win opens the Mage; only the Oak Well (no Mage win yet): ' + await wpS());
+    check(await clsS() === 'warrior+ archer+ mage+ guardian- druid- magician-' && await wpS() === 'oak+ firestaff- rune- storm-' && (await p.textContent('#class-rule')).startsWith('Mage. 20 health'), W + ' px a level 2 win opens the Mage; only the Oak Well (no Mage win yet): ' + await wpS());
     check(/^RMO-\d{6}$/.test(await p.textContent('#daily-code')) && await p.getAttribute('#weapons', 'aria-label') === 'Well', W + ' px Mage Daily RMO-, no N: ' + await p.textContent('#daily-code'));
     const tint = await p.$eval('#classes [data-cls="mage"] svg', (e) => getComputedStyle(e).color);
     check(tint === 'rgb(106, 61, 154)' && await sw() <= W, W + ' px Mage icon purple ' + tint + ', 4 classes fit');
@@ -1563,7 +1563,7 @@ async function worker() {
     check(await sw() <= W, W + ' px Mage fight fits');
     await tapc('#end'); await p.waitForTimeout(350);
     st = await MS();
-    check(st.fight.aura === 0 && st.hp === 18 && /Aura takes it all/.test(await p.textContent('#msg')) && st.fight.mana === 2 && st.fight.shock === 0, W + ' px the Bite hits the Aura; mana stays, Shock resets: ' + await p.textContent('#msg'));
+    check(st.fight.aura === 0 && st.hp === 20 && /Aura takes it all/.test(await p.textContent('#msg')) && st.fight.mana === 2 && st.fight.shock === 0, W + ' px the Bite hits the Aura; mana stays, Shock resets: ' + await p.textContent('#msg'));
     // v1.30.1 softlock: a frozen well (a save from v1.30.0) at 0 mana leaves nothing to do; End turn is lit and works.
     await mplay('RMO-12345');
     await mset(`s.fight.frozen = 0; s.fight.mana = 0; s.fight.mute = 1; s.fight.rrLeft = 0; s.fight.trr = 0; s.fight.dice.forEach((x) => { x.on = -1; }); s.fight.foe = 'slime'; s.fight.step = 1;`);
@@ -1590,7 +1590,7 @@ async function worker() {
     check(/2 casts a turn/.test(await p.textContent(`#gear .eq[data-c="${sj}"] .tagline`)), W + ' px Jolt: 2 casts a turn, then grey');
     await tapc(`#gear .eq[data-c="${sa}"]`); await tapc(`#gear .eq[data-c="${sa}"]`);
     st = await MS();
-    check(st.fight.hp === 60 - 18 && st.fight.shock === 4 && st.hp === 37 && (await p.textContent(`#gear .eq[data-c="${sa}"] .uses`)) === '2 of 4 this turn', W + ' px Shock combo: 2 + 2 + 6 + 8 = 18, Blood Price 3 (3 a turn at most): ' + st.fight.hp + ' ' + st.hp);
+    check(st.fight.hp === 60 - 20 && st.fight.shock === 4 && st.hp === 37 && (await p.textContent(`#gear .eq[data-c="${sa}"] .uses`)) === '2 of 4 this turn', W + ' px Shock combo (v1.132.0 Jolt 3): 3 + 3 + 6 + 8 = 20, Blood Price 3 (3 a turn at most): ' + st.fight.hp + ' ' + st.hp);
     check(await sw() <= W, W + ' px Storm fight fits');
     await mshot('v130-shock');
     // Fire (Fire Well): Fireball only at full mana; Fire Coat burns now.
@@ -1601,14 +1601,14 @@ async function worker() {
     await mset(`s.fight.mana = 15;`);
     await tapc(`#gear .eq[data-c="${fb}"]`);
     st = await MS();
-    check(st.fight.hp === 30 && st.fight.burn === 5 && st.fight.mana === 0, W + ' px Fireball: all 15 mana, deal 10, burn 5');
+    check(st.fight.hp === 28 && st.fight.burn === 5 && st.fight.mana === 0, W + ' px Fireball: all 15 mana, deal 12 (v1.132.0), burn 5');
     const bc = await p.evaluate(() => { const c = document.querySelector('#foe-fx .burn'); return c && c.textContent; });
     check(bc === 'Burn 5', W + ' px a small Burn chip: ' + bc);
     await mshot('v130-fireball');
     await mset(`s.fight.mana = 3;`);
     await tapc(`#gear .eq[data-c="${fs2}"]`);
     st = await MS();
-    check(st.fight.hp === 25 && st.fight.burn === 4 && st.fight.aura === 1 && /It burns now/.test(await p.textContent('#msg')), W + ' px Fire Coat: burns now (5), burn 4, Aura 1');
+    check(st.fight.hp === 23 && st.fight.burn === 4 && st.fight.aura === 2 && /It burns now/.test(await p.textContent('#msg')), W + ' px Fire Coat: burns now (5), burn 4, Aura 2 (v1.132.0)');
     await tapc('#end'); await p.waitForTimeout(350);
     st = await MS();
     check(st.fight.burn === 5 && /attacked, burn \+2/.test(await p.textContent('#msg')), W + ' px the foe attacked: Fire Well Fire Coat burn +2 (4 ticks, 3 left, +2 = 5): ' + await p.textContent('#msg'));
@@ -1620,11 +1620,11 @@ async function worker() {
     await tapc(`#gear .eq[data-c="${ch}"]`); await tapc(`#gear .eq[data-c="${ch}"]`); await tapc('#gear .eq.spell[aria-label^="Frost Lance"]');
     st = await MS();
     const cc = await p.evaluate(() => { const c = document.querySelector('#foe-fx .chill'); return c && { t: c.textContent, h: c.getBoundingClientRect().height }; });
-    check(st.fight.chill === 3 && st.fight.hp === 36 && cc && cc.t === 'Chill 3' && cc.h <= 22 && /\(Chill\)/.test(await p.textContent('#intent-t')), W + ' px Chill 3: a small chip; the foe move says (Chill) ' + JSON.stringify(cc));
+    check(st.fight.chill === 3 && st.fight.hp === 35 && cc && cc.t === 'Chill 3' && cc.h <= 22 && /\(Chill\)/.test(await p.textContent('#intent-t')), W + ' px Chill 3: a small chip; the foe move says (Chill) ' + JSON.stringify(cc));
     await mset(`s.fight.mana = 6;`);
     await tapc(`#gear .eq[data-c="${sh}"]`);
     st = await MS();
-    check(st.fight.hp === 24 && st.fight.chill === 0 && /Cold Crack: 3 Chill broke/.test(await p.textContent('#msg')), W + ' px Cold Crack: 4 a Chill = 12, Chill gone: ' + await p.textContent('#msg'));
+    check(st.fight.hp === 23 && st.fight.chill === 0 && /Cold Crack: 3 Chill broke/.test(await p.textContent('#msg')), W + ' px Cold Crack: 4 a Chill = 12, Chill gone: ' + await p.textContent('#msg'));
     check(await sw() <= W, W + ' px Rune fight fits');
     await mshot('v130-shatter');
     // Mute: the Spider's Pounce mutes (rules 3); the chip shows; the well gives half.
@@ -1816,9 +1816,9 @@ async function worker() {
     await gplay('RGS-48213');
     check((await p.textContent('#msg')).startsWith('Guardian tip:'), W + ' px the first Guardian fight gives the tip');
     check((await p.textContent('#me-fx .grudge')) === 'Grudge 0/10', W + ' px the Grudge chip shows 0/10');
-    await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false;`);
+    await gset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }, { v: 1, on: -1 }, { v: 1, on: -1 }]; s.fight.foe = 'bat'; s.fight.step = 0; s.fight.add = 0; s.fight.hp = s.fight.max = 30; s.fight.block = 0; s.fight.stun = false; s.fight.thorns = 2;`);
     await tapc('#tray .die[data-d="0"]');
-    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'block 1, Thorns +4', W + ' px Spiked Shield preview (v1.30.1: block 1, Thorns the die +1): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Thorns +2', W + ' px Spiked Shield preview (v1.132.0: no block, Thorns the die -1): ' + await p.textContent('#gear .eq[data-c="0"] .pv'));
     await tapc('#gear .eq[data-c="0"]');
     const ta = await p.$eval('#gear .eq[aria-label^="Taunt"]', (e) => e.dataset.c);
     await tapc('#tray .die[data-d="1"]'); await tapc(`#gear .eq[data-c="${ta}"]`);
@@ -2739,7 +2739,7 @@ async function worker() {
     const BOARDS = { '2048': '#board', calcudoku: '#board', codewords: '#pan', dice: '#fight', fivemoves: '#board', futoshiki: '#board', hidden: '#sheet-wrap', hive: '#comb', kingdoms: '#stage',
       letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board',
       // the games added since (their boards, all no-zoom)
-      animalchess: '#board', bugpath: '#wrap', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board', barmodels: '#board', anglehunt: '#card-wrap', shapearea: '#fig', fractions: '#board' };
+      animalchess: '#board', bugpath: '#wrap', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board', barmodels: '#board', anglehunt: '#card-wrap', shapearea: '#fig', fractions: '#board', pipdefenders: '#v-game' };
     const games = fs.readdirSync(path.join(ROOT, 'games')).filter((g) => fs.existsSync(path.join(ROOT, 'games', g, 'index.html')));
     check(games.every((g) => BOARDS[g]), '#2 boards: every game has a board on the list: ' + games.filter((g) => !BOARDS[g]));
     const bad = [];
@@ -3130,10 +3130,10 @@ async function worker() {
   // a reload on the pick, the reward after it, the path's name on the banner and the weapon card ----
   const SH144 = process.env.SHOTS156 || '';
   if (SH144) fs.mkdirSync(SH144, { recursive: true });
-  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it too.', 'A 6 deals 4 more.'] },
+  const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it \u22121.', 'A 6 deals 2 more.'] },   // v1.132.0 (was: deal it too, 4 more)
     { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield', pp: ['Block left after the foe\u2019s move hits it: 1 for each 3.', 'A foe move that gives you Grudge also gives Thorns +2.'] }];
   // v1.72.0: each path card also shows its ++ (a small line under the +): a few more weapons, beasts and hands.
-  const PP = [{ id: 'short', pp: ['A 5 or 6 spills', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (twice'] },
+  const PP = [{ id: 'short', pp: ['A 6 spills: hits of 1 and 3', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.132.0
     { id: 'bear', pp: ['block 2 for each die', 'Corrode 4'] }, { id: 'hands', pp: ['never roll a 1 or 2', 'Twice a turn'] }, { id: 'acid', pp: ['Corrode up to 7', 'A 3 or 5'] }];
   // The ++ line of each path card: its label, its text, and whether any of the card's text is cut.
   const ppOf = (p) => p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector('.pp'), r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(':scope > span > span')];
@@ -3972,7 +3972,7 @@ async function worker() {
     await tapc('#end'); await p.waitForSelector('#pick.on'); await p.waitForTimeout(200);
     const pc = await p.$$eval('#picks .pick.path', (a) => a.map((b) => { const r = b.getBoundingClientRect(), ts = [...b.querySelectorAll(':scope > span > span')]; return { r: Math.round(r.right), n: ts.length, cut: ts.some((t) => t.scrollWidth > t.clientWidth + 1), ws: ts.every((t) => getComputedStyle(t).whiteSpace === 'normal'), full: ts.every((t) => /\.$/.test(t.textContent)), pp: (b.querySelector('.pp') || {}).textContent }; }));
     check(pc.length === 2 && pc.every((c) => c.r <= W && c.n === 2 && !c.cut && c.ws && c.full), W + ' px v1.69.0 Short text on: both path cards fit and their text (+ and ++) wraps in full: ' + JSON.stringify(pc));
-    check(pc.length === 2 && pc[0].pp === '++ at 17 XP: A 2nd die a turn: deal it too.' && pc[1].pp === '++ at 17 XP: A 6 deals 4 more.', W + ' px v1.72.0 Short text on: the floor 1 boss path pick shows each ++ in full: ' + JSON.stringify(pc.map((c) => c.pp)));
+    check(pc.length === 2 && pc[0].pp === '++ at 17 XP: A 2nd die a turn: deal it \u22121.' && pc[1].pp === '++ at 17 XP: A 6 deals 2 more.', W + ' px v1.72.0 Short text on: the floor 1 boss path pick shows each ++ in full: ' + JSON.stringify(pc.map((c) => c.pp)));
     check(await sw() <= W, W + ' px v1.69.0 the path pick with Short text fits');
     await shot('uifix-path-short');
     // 4. The notch screen: an elite won, Notch a card, a notch picked: each card's name across the card, text under it.

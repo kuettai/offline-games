@@ -71,7 +71,7 @@ test('Signature boxes: one a class tree, out of the pact list, a different class
 test('Signature box effects', () => {
   // Wild Fury: each Fury stack +4 (max health -6).
   let s = fight('RSN-48213', ['p-wild']); s.fight.fury = 3; assert.strictEqual(D.furyDmg(s), 3 * 5);   // 1 + 4 a stack
-  // Thorn Oath: Thorns x4, blocks 1 less.
+  // Thorn Oath: Thorns xM.OATH_X (v1.132.0: 3), blocks 1 less.
   s = fight('RGT-48213', ['p-oath']); s.fight.dice = [{ v: 3, on: -1 }]; D.place(s, 0, gi(s, 'shield')); assert.strictEqual(s.fight.pBlock, 2);
   // Volley: the first hit in a turn as is, each hit after it +4.
   s = fight('RASN-48213', ['p-volley']);
@@ -117,7 +117,7 @@ test('Signature tasks: each one, as the right class and level only', () => {
   // Archer, level 3+: Aim on every turn of a boss fight but the last -> Top Billing. D.aim counts a turn once.
   s = fight('R3ASN-00001', []); s.fight.dice = [{ v: 3, on: -1 }, { v: 4, on: -1 }];
   assert.ok(D.aim(s, 0)); assert.strictEqual(s.fight.aimN, 1); D.unaim(s); assert.strictEqual(s.fight.aimN, 0); D.aim(s, 1); assert.strictEqual(s.fight.aimN, 1);
-  const boss = (code, aims, turn) => { const t = fight(code, []); Object.assign(t.fight, { foe: 'toad', turn: turn, aimN: aims, hp: 1, phase2: true }); t.fight.dice = [{ v: 2, on: -1 }]; D.place(t, 0, gi(t, 'short')); return t; };
+  const boss = (code, aims, turn) => { const t = fight(code, []); Object.assign(t.fight, { foe: 'toad', turn: turn, aimN: aims, hp: 1, phase2: true }); t.fight.dice = [{ v: 3, on: -1 }]; D.place(t, 0, gi(t, 'short')); return t; };   // v1.132.0: a 3 (the shot -2)
   assert.ok(D.FOES.toad.boss);
   assert.deepStrictEqual(sig(boss('R3ASN-00001', 4, 5)), ['p-billing']);
   assert.deepStrictEqual(sig(boss('R3ASN-00001', 3, 5)), [], 'one turn without Aim');

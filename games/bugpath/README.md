@@ -183,6 +183,14 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Coin Dish credit, tower card loops, the Mole's dig (v1.132.2)
+
+PR text and shots: `offline-apps-design/bug-path-2/build-v1321/`.
+
+- **Coin Dish:** a kill is the tower's (`bug.killer`) when its hit kills (as before), and now also when its own status kills: Acid Glue and Slow Burn acid (`acidBy`), a Candle burn (`burnBy`; a stove ring burn is nobody's), a Pepper cloud (`cloud.by`), a Sour Cube's chew, a Silk Link share (`dot()`); a Mirror bounce is the Mirror's (`s.curT` during the bounce). Each paid kill pushes fx `coinPlus`: a gold "+1" (none under reduced motion). Before: Pepper, Acid Glue, Candle and Mirror on a dish paid 0.
+- **Library tower cards:** the Sugar Cube, Candle, Flytrap and Honey Pot have a 2 s loop (chewing and the cube's health; a Pin shot through the flame and the burn; an Ant eaten whole, the digest ring, an Elite bitten; the pot fills and pays at the wave end). Their stat boxes say Eats / Health / Burn / Pays (not "Hit 0"), and their Good vs / Bad vs boxes are filled. The Level 2 line of the Sugar Cube and Honey Pot was empty (`changes()` now says health, pays, wet).
+- **Mole Cricket:** digs every 8 s (was 6) and pops up `DIG_D` 2 squares on (was 3); her Dig Crew follows. The Weevil stays at 6 s and comes up where it is. Sim 200 runs: Hose Line 0 / 95.5, Mole Hill 0 / 90 (both as before), Mole Hill all 5 marks 18.5.
+
 ## Tower icons on the tree and the loadout; Big Garage and Old Rug (v1.131.1)
 
 PR text, shots, sims: `offline-apps-design/bug-path-2/build-v1301/`.

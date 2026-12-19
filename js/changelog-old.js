@@ -1,0 +1,837 @@
+// What's new, older versions (v1.0.0 up to the 11th newest), newest first. Loaded only
+// when the player taps Show older versions on whatsnew/ (precached in sw.js, so offline
+// too). RELEASING: when js/changelog.js gets an 11th entry, move its oldest one to the
+// top of this list; tests/logic-changelog.test.js fails otherwise.
+(function (root) {
+  'use strict';
+  var C = [
+    { version: 'v1.125.0', date: '2026-12-19', items: [
+      'Bug Path: new roads in the Garden, the Kitchen and the Attic. No two stages there play the same way now.',
+      'Bug Path: tunnels. On Hose Line, Sink and Chimney, bugs crawl in one hole and come out of the matching hole far away. Nothing can hit them inside. Flyers fly straight over instead.',
+      'Bug Path: roads that cross themselves, a ring round a store in the middle, two stores, a bridge on Rafters (bugs under it are safe), and Pantry doors that open in turns.',
+      'Bug Path: Spider Loft has its own road now, no longer the same as Big Kitchen.'
+    ] },
+    { version: 'v1.124.0', date: '2026-12-19', items: [
+      'Bug Path: a new Garage tower, the Sniper. It hits one ground bug anywhere on the map every 5 s, and starts on the strongest. One a map, Garage and Roof only.',
+      'Bug Path: the Sniper\u2019s last pick: Pierce Shot hits every ground bug on its line, Marker makes the bug take 25% more from every tower for 3 s.',
+      'Bug Path: a Sprinkler, Rain Barrel or Storm Rod can stand on Garden puddles and the Roof gutter, and does more there. A Bottle Cap (20 gold) lets any tower stand on water.',
+      'Bug Path: a Sprinkler with a spray to spare wets a flyer. A wet moth or wasp drops and walks for 1 s, so ground towers can hit it. Bosses never fall.'
+    ] },
+    { version: 'v1.123.0', date: '2026-12-19', items: [
+      'Bug Path: a new Garden tower, the Slingshot. It shoots flyers first and hits flyers near them too; ground bugs take only 1.',
+      'Bug Path: the Slingshot\u2019s last pick: Pebble Burst for flyer swarms, or Net Shot, which nets a flyer so it walks and ground towers hit it.',
+      'Bug Path: each new star now pays 5 crumbs, times the world, once. Already have stars? You get their crumbs once when you open the game. Home shows what each stage\u2019s stars still pay.',
+      'Bug Path: Sell now sits in the same spot on every tower menu, bottom right, so you never tap it by mistake. And Restart stage in the pause menu starts the stage again from wave 1 with the same towers.',
+      'Bug Path: the Garden brings 7 towers, so you pick 6 before a stage; its stages were tuned for the Slingshot.'
+    ] },
+    { version: 'v1.122.0', date: '2026-12-18', items: [
+      'Categories: a search box at the top. Type "che" for the chess games, or a kind of game like patience, maths or 2 players. Press / to jump to it, Esc to clear.',
+      'Categories: chips under the search show each group with its count, in one row you can slide. Tap Cards to see only the card games.',
+      'Categories: switch between the list and a grid of 3 across with the button by the search; your view and chip are kept. In the grid, tap + to add a game to My games, tap the tick to take it out.',
+      'Categories: a Recently played row with your last 4 games, and a small calendar on games whose daily you have not done today.'
+    ] },
+    { version: 'v1.121.1', date: '2026-12-18', items: [
+      'Angle Hunt and Shape Area: on a small phone the Exit button is now the same size as in every other game.'
+    ] },
+    { version: 'v1.121.0', date: '2026-12-18', items: [
+      'New game: Fraction Pieces (Maths puzzles). School fraction puzzles for P4, P5, P6 and a Challenge level: cut bars into one size, fill a whole, balance two sides.',
+      'Fraction Pieces: Steps or Type answer. At P4 and P5 the working lines fill in by themselves; at P6 and Challenge you type each line.',
+      'Fraction Pieces: Bars or Pizza on Fill the whole and Equal fractions. An equal fraction counts (4/6 for 2/3). Three hints a step, a daily puzzle and codes to share.'
+    ] },
+    { version: 'v1.120.0', date: '2026-12-18', items: [
+      'Bug Path: tap a tower and its menu opens right beside it, with an arrow. Upgrade, pick A or B, Shoot first, Sell and the Library are all there. One tap buys.',
+      'Bug Path: tap an empty square and a ring of towers opens round it. Tap one to read what it does, tap it again to build. At an edge or a corner the ring turns to the open side.',
+      'Bug Path: the menus never cover the tower or the next-wave list, and nothing below the board scrolls any more. The game keeps going while a menu is open; tap off it or press Esc to close it.'
+    ] },
+    { version: 'v1.119.0', date: '2026-12-18', items: [
+      'New game: Shape Area (Maths puzzles). Find the missing side, the area or the perimeter. Levels P4, P5, P6 and Challenge.',
+      'Shape Area: type the answer, or use Steps: tap a rule like Rectangle l \u00d7 b and it writes the line. At P6 and Challenge you type each line.',
+      'Shape Area: three hints a step (a ring on the next part, the rule to use, then the step done), a daily puzzle and codes to share.'
+    ] },
+    { version: 'v1.118.0', date: '2026-12-18', items: [
+      'New maths game: Angle Hunt. Find the angle x in a school geometry figure, from P4 to P6 and a Challenge level where you find x, then y.',
+      'Angle Hunt: type the answer, or use Steps: tap an angle, then the rule that gives it (Line 180°, Triangle 180°, Isosceles and more).',
+      'Angle Hunt: 3 hints a step, a daily puzzle the same for everyone, codes to share, and stats per level.'
+    ] },
+    { version: 'v1.117.0', date: '2026-12-18', items: [
+      'New maths game: Bar Models. School word problems for P4 to P6: draw the story as bars cut into equal units, then find one unit.',
+      'Build the model with + Bar, Units, + Bit and Brace, then tap Check. At P4 and P5 the units solve themselves; at P6 and Challenge you type each line.',
+      'Or switch to Type answer and just type the number. Levels P4, P5, P6 and Challenge, a daily puzzle, codes to share and 3 hints a puzzle.'
+    ] },
+    { version: 'v1.116.0', date: '2026-12-18', items: [
+      'Bug Path: a list on the board shows the next wave: each bug and how many (12x). With two gates, its top line counts each gate.',
+      'Bug Path list marks: a wing for flyers, a crown for the boss, a gold ring for Elites, a red ring with an L for Leaders.',
+      'Bug Path: during a wave the list fades and counts down. It never blocks a tap, and it moves off a corner that has a gate or a store. The old chips beside Start are gone.',
+      'Bug Path: plurals fixed: Crane Flies (not Crane Flys), Roaches.'
+    ] },
+    { version: 'v1.115.4', date: '2026-12-18', items: [
+      'Bug Path Garden: puddles now make bugs Wet, for 2 s after they leave the water. Sparks hit them x2. Flyers stay dry.',
+      'Bug Path Hose Line: the Mole Cricket no longer digs past your last towers. It never comes up in the last 4 squares.'
+    ] },
+    { version: 'v1.115.3', date: '2026-12-18', items: [
+      'Pip Climb Armsmaster: a tempered Crossbow now hits harder, as its card says. Temper, the Finale, Sharp Hands and Opening Act all count now (Crossbow++ on a 4 deals 10, through Guard).',
+      'Pip Climb Armsmaster: the Fire Sword\'s Temper is burn +1 a step, as its card says. The hit past the burn cap no longer gets a hidden +3.'
+    ] },
+    { version: 'v1.115.2', date: '2026-12-17', items: [
+      'Pip Climb Archer: the Trap quest (Knotted Arrow) needs 18 XP, not 24. Most runs now finish it on floor 2, so floor 3 gets the Weak.',
+      'Pip Climb: right after a win, a quest card shows its new count at once, with a small Quest +1 tag.'
+    ] },
+    { version: 'v1.115.1', date: '2026-12-17', items: [
+      'Crazy Eights: after See table at a round end, tap Next round on the bar to go on, or Scores to see the box again. At game end, Scores and New game are there.',
+      'Golf: closing the box between holes no longer leaves you stuck. The bar button now reads Next hole.'
+    ] },
+    { version: 'v1.115.0', date: '2026-12-17', items: [
+      'New game: Animal Chess (Two players). Lead one animal into the other den. Rat 1 up to Elephant 8; the Rat beats the Elephant, and the Lion and Tiger jump the pools.',
+      'Play a friend on one phone (face-to-face) or the computer: Easy, Medium or Hard. Blue moves first.',
+      'Threats: Off, Marks or Arrows. Marks rings your animals that can be taken next move; Arrows also shows who can take them.',
+      'A New game option: Elephant can take Rat (On, the main rule, or Off).'
+    ] },
+    { version: 'v1.114.0', date: '2026-12-17', items: [
+      'New card game: Gin Rummy. Take a card, throw a card, and make sets and runs. Knock when your loose cards add up to 10 or less.',
+      'Play the computer on Easy, Medium or Hard (Hard remembers every card thrown), or a friend on one phone: a cover hides your hand between turns.',
+      'Your hand sorts itself into its best sets and runs and shows your deadwood. Gin, undercuts, lay offs and the bonuses are all counted for you. First to 100 wins.'
+    ] },
+    { version: 'v1.113.0', date: '2026-12-17', items: [
+      'New card game: Klondike, the classic patience. Build down in other colours, turn the face-down cards over and send each suit home from A to K.',
+      'Tap the stock to turn 1 card, or 3 with Draw 3. Turn the waste back over as often as you like. Every deal can be won in Draw 1.',
+      'Tap or drag, Undo, Hint, a score and a timer, a daily deal and deal codes to share. Once every card is face up, the rest go home by themselves.'
+    ] },
+    { version: 'v1.112.0', date: '2026-12-17', items: [
+      'New card game: Spider. Build eight runs from K down to A, each of one suit, and they go home. Play with 1, 2 or 4 suits.',
+      'Tap or drag a card, tap the stock to deal 10 more, and use Hint when you are stuck. Score, Undo, deal codes and a Daily deal for each level.'
+    ] },
+    { version: 'v1.111.0', date: '2026-12-17', items: [
+      'Chinese Chess: clearer threat marks. A piece they can take for free gets a thick ring and a "!". A dashed ring means you can take back. The turn line says how many are free.',
+      'Tap a marked piece to see an arrow from each attacker. A dotted ring shows the piece a cannon jumps.',
+      'In check, a red strip names the piece that checks, with a line to your general.',
+      'The new ! button sets Threats (Off, Mine, Both) and Marks (Soft, Strong). Both also marks pieces you can take.'
+    ] },
+    { version: 'v1.110.0', date: '2026-12-17', items: [
+      'New card game: Golf. Clear seven columns: play a bottom card that is one rank up or down from the waste. Suit does not matter.',
+      'Stuck? Draw from the stock. Your score is the cards left, so lower is better. Every deal can be cleared, and Hint shows how.',
+      'Play one deal, the Daily, or 9 holes in a row. Turn on K and A connect to let a K and an A touch.'
+    ] },
+    { version: 'v1.109.0', date: '2026-12-17', items: [
+      'New card game: Crazy Eights. Match the top card by suit or rank. 8s are wild: play one and name the next suit.',
+      'Play 1 to 3 computers (Easy, Medium or Hard), or a friend on one phone: a cover hides your hand while you pass it.',
+      'No card fits? Draw until one does, or pick Draw 1. Play to 100 points or just one round.'
+    ] },
+    { version: 'v1.108.0', date: '2026-12-17', items: [
+      'Pip Climb Armsmaster: one page a box (Swords, Bows, Shields, Spells), each with its 4 forms on screen. Big Left and Right buttons change the page, and the tabs under them jump to one.',
+      'After you place a value, the board goes to the next page that still has a move. The tabs show the value on each page this turn. The rules do not change.'
+    ] },
+    { version: 'v1.107.1', date: '2026-12-17', items: [
+      'Pip Climb: the Library has a Statuses & tags tab. It explains every foe trait (like Scorn), notch, quest tag (like Lit), card tag and fight chip.',
+      'Pip Climb: tap a chip in a fight, or the Library button in a foe tip, to open its Library entry. Back takes you to the fight.'
+    ] },
+    { version: 'v1.107.0', date: '2026-12-17', items: [
+      'Bug Path: towers now fire at the rate they show. Before, many waited a little longer between shots.',
+      'Pin level 3: Big Needle hits 10 every 2 s (x1.5 on flyers). Triple Shot shoots 3 needles every 0.5 s, hit 2 each.',
+      'Stage health is tuned again to match.'
+    ] },
+    { version: 'v1.106.0', date: '2026-12-16', items: [
+      'Bug Path: World 6, The Roof, opens with 10 stars from the Garage. Rain makes bugs wet: sparks and bolts hit them x2. 5 new stages and a new boss, the Hornet Queen.',
+      'Crossroads: two gates share a middle road, then split to two stores. The ring at a fork has an arrow to where the next bug goes.',
+      'Elites and Leaders on Roof stages 3-5: 2x or 3x health and more gold. Bugs near a Leader walk 10% faster.',
+      'Shoot first: tap a Pin, Tack, Stamp, Lamp, Torch or Storm Rod to pick First, Strongest or Leader.',
+      'New towers: the Storm Rod and the Rain Barrel. New bugs: Striders, which never get wet, and Crane Flies, which land when wet.'
+    ] },
+    { version: 'v1.105.0', date: '2026-12-16', items: [
+      'Bug Path: World 5, The Garage, opens with 10 stars from the Attic. 5 new stages, from Oil Stain to Big Garage, with a new boss: the Rhino Beetle.',
+      'Oil on the road: a bug on an oil square is oiled for 3 s, and fire hits it x2. The new Torch is fire; the new Fan blows flyers back. Both must come.',
+      'Roads split now: two gates to one store, or one road to two stores. Bugs take turns, and the chips show how many come at each gate.',
+      'New bugs: Pill Bugs curl into a ball with a shell at half health, and Horseflies dash ahead when hit.',
+      'Tower tree: Torch and Fan branches. The Library has their cards, and Oil + fire and Wet + fire are open in Combos.'
+    ] },
+    { version: 'v1.104.0', date: '2026-12-16', items: [
+      'Bug Path: combos. A Sprinkler makes bugs Wet for 2 s, and Lamp sparks hit Wet bugs x2. An Ink Pot inks bugs for 2 s: a Stamp hits an inked shell x1.5.',
+      'A glued bug in a pepper cloud takes +1 a second. Stamps hit big bugs x1.5: Beetles, Snails, Grubs and every boss. Lamps still do half to them.',
+      'A small x2, x1.5, x\u00bd or +1 over a bug shows a stronger or weaker hit. Dots under a bug show Wet and Ink.',
+      'The Library has a Combos tab, and each tower card has a hit table: what it cannot hit, and what it hits harder. The tip before a wave names your best towers for its shells, flyers, hidden or big bugs.',
+      'Some stages are tougher to make up for the stronger Stamp.'
+    ] },
+    { version: 'v1.103.0', date: '2026-12-16', items: [
+      'Bug Path has a new Home: a page of its own with a card for each world, its own picture, your stars and what to play next. Lives, Start and 2x only show in a stage.',
+      'A saved run waits for you on a Continue card at the top. Pick another stage while a run is saved and Bug Path asks first: Leave, or Keep it.',
+      'Home opens at your newest world. A locked world shows how many stars you have, and a tap says which stage to try. The Garage and the Roof are coming soon.',
+      'How to play moved behind the ? button (also in the pause menu). The buttons that said Worlds now say Home.'
+    ] },
+    { version: 'v1.102.3', date: '2026-12-16', items: [
+      'Bug Path: the Lamp is a support tower now. Its sparks do half to big bugs: Beetles, Snails, Grubs and every boss. It still hits flyers and shows hidden bugs.',
+      'The Lamp\u2019s last pick: Moth Light slows flyers in its light by half. The new Warm Glow (it was Bright Arc) makes the towers in its light fire 25% faster; a ring shows which ones.',
+      'Tree: Strong Lure (Moth Light slows 60%) and Warmer Glow (Warm Glow 20% stronger) take the place of Moth Zap and Cheap Arc. Your Bright Arc Lamps are Warm Glows now.',
+      'Pins can no longer hurt shells: Shell Pin is now Wide Triple (Triple Shot range +0.2). Use Stamps, Ink, Steel Point Tacks or Big Boot on shells.',
+      'Some stages got easier to make up for it. A locked world now says how many stars you have, like \u201c10 Desk stars to open \u00b7 6/10\u201d.'
+    ] },
+    { version: 'v1.102.1', date: '2026-12-16', items: [
+      'Bug Path: fixed long numbers like Range 2.300000000000003. Numbers now show at most 2 decimals, like 2.3, 0.75 or 1.5 s.',
+      'Bug Path code tidied into smaller files; no game change.'
+    ] },
+    { version: 'v1.102.0', date: '2026-12-16', items: [
+      'Bug Path: a Library. Tap it on the world screen, in the pause menu, or on a tower. It has a card for every tower and bug, with a short moving picture.',
+      'A tower card shows its cost, hit, range and speed, what it is good and bad against, and its upgrades. A bug card shows its health, speed, bite and gold, what it does, and which towers beat it.',
+      'Towers and bugs from a world you have not opened show as \u201c?\u201d until you open it.',
+      'The world screen: Tower tree and Library sit at the top, and each world card has its own colour.'
+    ] },
+    { version: 'v1.101.0', date: '2026-12-16', items: [
+      'Bug Path: every tower\u2019s last upgrade is now a pick, A or B, like Moth Light or Bright Arc for a Lamp. You keep it: sell the tower to choose again.',
+      'New Pin picks: Big Needle hits 10 every 1.5 s, and 1.5 times that on flyers. Triple Shot shoots 3 bugs at once for 2 each. Your old Sharp Eye Pins are Big Needles now.',
+      'Each world after the Desk has towers that must come: the Sprinkler in the Garden, the Tack and Pepper Shaker in the Kitchen, the Lamp and Mirror in the Attic.',
+      'They sit first in the loadout with a pin, and you pick the rest. Tree boxes that help one pick show an A or B tag.'
+    ] },
+    { version: 'v1.100.0', date: '2026-12-16', items: [
+      'Bug Path: World 4, The Attic, opens with 10 stars from the Kitchen. It is dark: a tower outside a Lamp\u2019s warm light has 30% less range and can\u2019t see hidden bugs.',
+      'New tower: the Mirror. It is small and fits a quarter. A Lamp spark that reaches it jumps on at full power.',
+      'New tower: the Snap Trap. Build it on the road: it snaps the first bug for 30, then takes 4 s to reset.',
+      'New bugs: Spiders web the nearest tower (it stops for 3 s), and Wasps fly fast and bite 2 lives. The boss, the Spider Mother, webs 2 towers at once.',
+      'The Mirror and the Snap Trap have their own tower tree rows.'
+    ] },
+    { version: 'v1.99.0', date: '2026-12-16', items: [
+      'Bug Path: World 3, The Kitchen, opens with 10 stars from the Garden. 5 stages on the kitchen floor.',
+      'Split tiles: tap one to see its 4 quarters. Small towers (Pin, Tack) sit on a free quarter. A short cut runs through some quarters: small bugs take it, big bugs keep to the road.',
+      'New towers: the Tack (cheap, small, quick) and the Pepper Shaker (a cloud that hurts and stops healing). Both have tree rows.',
+      'New bugs: Silverfish (small, fast, half the glue) and Weevils that dig under. The boss, the Roach King, splits into 4 Silverfish.',
+      'With more than 6 towers, you pick 6 before each stage.'
+    ] },
+    { version: 'v1.98.0', date: '2026-12-16', items: [
+      'Bug Path: World 2, The Garden, opens with 10 stars from the Desk. 5 stages on bigger 9 x 13 lawns, and tougher bugs (they pay more Crumbs).',
+      'Puddles: bugs on water walk 30% slower, and you can\u2019t build on water.',
+      'New tower: the Sprinkler. No damage, but it pushes up to 3 bugs back along the path. It has its own row in the tower tree.',
+      'New bugs: Hoppers jump 2 squares out of the glue, and Leafcutters hide behind a leaf for 2 hits. The boss, the Mole Cricket, digs under and pops up further on.',
+      'With 6 towers, the build cards sit in 2 rows.'
+    ] },
+    { version: 'v1.97.0', date: '2026-12-16', items: [
+      'Bug Path has worlds. The Desk holds your 3 maps plus 2 new stages: Margin (12 waves) and Staple Run, a boss map with 2 bosses at once. More worlds are coming.',
+      'Stars: a win gives 1, 2 with 10 or more lives left, 3 with all 20. Your old wins already count.',
+      'Every run pays Crumbs, win or lose. Spend them in the new Tower tree: each row has 2 boxes, pick one. Swap free, or respec for 70% back.',
+      'Before each wave, chips beside Start show what comes: flyers, hidden bugs, shells, healers, fast bugs and the boss. Tap one for a tip.',
+      'The short messages now sit on top of the board, so they never cover the tip or the buttons.'
+    ] },
+    { version: 'v1.96.0', date: '2026-12-16', items: [
+      'Bug Path: the maps now sit on a wood desk, drawn on a sheet of paper with a pencil road.',
+      'Bugs walk with moving legs. Moths fly over a shadow. Shades fade in near a Lamp.',
+      'Every tower hit has its own look: Pin needles, Ink splashes, Lamp sparks that jump, a Stamp thump. Heavy Ink and Quake go boom.',
+      'Glued bugs wobble in an ice-blue shell. Acid Glue makes them burn. Shells crack before they break.',
+      'Coins fly to your Gold, a red flash shows a lost life, a banner shows each boss, and a held wave gets confetti. With reduced motion: still pictures, no shake.'
+    ] },
+    { version: 'v1.95.0', date: '2026-12-15', items: [
+      'Pip Climb: new card Shake Off. Put any die on it: your statuses are gone (Weak, Clumsy, Frozen, Mute), and you heal 1.',
+      'New rare card Slip Free. Any die: block 3, and get back a die a foe took or held (Dice Thief, Sticky, Hex, Cobweb and more). Nothing held? Your die rolls again.',
+      'New artifact Loose Knot. Once a fight, the first die a foe takes or holds is yours again.'
+    ] },
+    { version: 'v1.94.0', date: '2026-12-14', items: [
+      'Pip Climb: the Magician has a secret 2nd subclass. Win a run with all 16 weapons of the Warrior, Archer, Guardian and Mage to open it. The cover shows how many you have won.',
+      'The Magician\u2019s poker hands subclass is now called the Cardician. Your codes, saves and tree stay the same.'
+    ] },
+    { version: 'v1.93.0', date: '2026-12-14', items: [
+      'Pip Climb: 4 new bosses. Floor 1: the Bramble Boar (level 1+). Each block card you play makes its next hits harder.',
+      'Floor 2: the Moss Tortoise (level 2+). Only your first 3 hits each turn hurt it.',
+      'Floor 3: the Kiln Giant (level 3). Its fuse grows each move. When it falls, you take the fuse. It can kill you.',
+      'Secret floor 4: The Pale Hour, half the time. It never attacks, but your max health drops each turn. At 1 health it hits 99.',
+      'New floor 2 boss traits: Slick Hide and Wind-Up. Elites on floors 2-3 can get Scorn, Fuse or Shrug (level 2+).'
+    ] },
+    { version: 'v1.92.0', date: '2026-12-14', items: [
+      'Pip Climb: Weak on a foe is stronger. Each of its hits deals 30% less (a hit of 10 deals 7).',
+      'Its Weak number is now how many moves it lasts. It still drops 1 after each foe move, 6 at most.',
+      'Weak on you is the same as before.',
+      'To keep it fair: the Magician\u2019s even Pair, Flush and Four of a Kind no longer give Weak. Four of a Kind hits 1.35x its number (was 1.1x).',
+      'Knotted Arrow now needs 24 XP (was 14). War Growl gives Weak 1 (was 2).'
+    ] },
+    { version: 'v1.91.1', date: '2026-12-12', items: [
+      'Pip Climb: a Swift foe no longer hits you before your first turn.',
+      'Instead, on your first turn against it you roll half your dice (round down). The Magician: 5 of the 10 dice are locked.',
+      'From your second turn on, you roll all your dice.'
+    ] },
+    { version: 'v1.91.0', date: '2026-12-12', items: [
+      'Chinese Chess: a taken piece shakes, cracks and fades. Then the mover lands.',
+      'Check! The board shakes a little, "Check! 将军" pops up, and the general glows until the check ends.',
+      'Show threats: a soft red glow on your pieces the other side can take next move. On by default; tap Show threats to turn it off.'
+    ] },
+    { version: 'v1.90.1', date: '2026-12-11', items: [
+      'Bug Path is light only, like Pip Climb.'
+    ] },
+    { version: 'v1.90.0', date: '2026-12-11', items: [
+      'New game: Bug Path (Adventure). Bugs walk a path to your store. Build towers beside it to stop them.',
+      'Five towers, each with 2 upgrades: Pin, Ink Pot, Glue, Lamp and Stamp.',
+      'Shells, flyers, hidden bugs, bugs that split, a boss every 5 waves. Hold 20 waves.',
+      'Three maps. Win one to open the next. 2x speed, and it saves between waves.'
+    ] },
+    { version: 'v1.89.0', date: '2026-12-11', items: [
+      'Pip Climb: levels are now 0-3 and Zen. L3 now has what L5 had. Threats are at L3.',
+      'Level 3: no re-rolls, 2 picks, smaller heals, elites hit harder and come twice a floor, and each boss gets up once more.',
+      'If you won level 4 or 5, that counts as level 3, with your threat points. A run you saved at level 4 or 5 goes on as level 3.',
+      'Pick threats on level 3 after a level 3 win. The secret floor 4 opens at level 3 with any threat.'
+    ] },
+    { version: 'v1.88.2', date: '2026-12-11', items: [
+      'Pip Climb: switch a pact you hold on or off, for free. No more respec to turn one off.',
+      'An off pact does nothing and takes no slot. 2 pacts can be on at a time.',
+      'Tap a pact in the Hero tree, or use the switches in Your perks on the start screen. A run keeps the pacts it started with.'
+    ] },
+    { version: 'v1.88.1', date: '2026-12-11', items: [
+      'Pip Climb Long Sword: the card now shows your hero tree. With a full Stance branch it says block 9\u2212X, not 5\u2212X, and the real deal and throw.',
+      'Nothing about the sword changed: each die always blocked by its own number. Only the words were behind.'
+    ] },
+    { version: 'v1.88.0', date: '2026-12-11', items: [
+      'Pip Climb start screen: a tick shows each class and weapon you have won with, and its best level (like L3).',
+      'The level buttons tick each level you have won with the picked class and weapon. Level 5 shows a flame with your most threat points.',
+      'Older wins are read in from your saves. Where the level was never saved, you get a tick without a level.',
+      'Stats has a Won before table: each weapon, its best level and every level won.'
+    ] },
+    { version: 'v1.87.0', date: '2026-12-11', items: [
+      'Pip Climb: each class tree has a locked Signature box, its big power. Wild Fury, Thorn Oath, Lean Spells and Feral Oath moved there from the pacts.',
+      'New boxes: Volley for the Archer (hits after your first in a turn +4), Top Billing for the Magician (bigger hands hit more, Four of a Kind +10).',
+      'To open a box, play a different class: the box says which, and what to do. A note pops up when you do it. It takes no pact slot.',
+      'Pacts you held or opened before are now your boxes, held or open. Nothing is lost.',
+      'Sentry Oath: dice you gain are d4s now. The Mage and the Magician still never gain a die.'
+    ] },
+    { version: 'v1.86.1', date: '2026-12-11', items: [
+      'Pip Climb Magician: bigger hands now always do more. Two Pair gives one status, not two.',
+      'Three of a Kind also blocks. Full House hits with both its numbers and heals. Four of a Kind hits harder.'
+    ] },
+    { version: 'v1.86.0', date: '2026-12-11', items: [
+      'Pip Climb: your weapon now grows with XP, not with bosses. A fight gives 1 XP, an elite or a boss 3. At 8 XP your weapon goes up a step, at 17 XP once more.',
+      'No boss door: every way up the map is open. Fight a lot for an early step, or take more camps, chests and events.',
+      'A small bar under your gear shows your XP and the next step. Quests now count XP too, with the same numbers.',
+      'New event choices: Bone Dice Game, Watch them play (+2 XP). Mossy Shrine, Kneel and train (+2 XP). Fallen Climber, Read their notes (your quest +2).',
+      'Long Sword: a thrown sword is back in 6 turns (was 4). Dual Swords- takes 1 or 2 (was 1 to 3).'
+    ] },
+    { version: 'v1.85.0', date: '2026-12-11', items: [
+      'Pip Climb: the hero trees have smaller steps. Each box does one small thing, and boxes cost more the further down they sit. Each class has one new pick.',
+      'You keep all your power: if you owned a box that is now split, its new steps are yours for free.',
+      'Pip shop, on the start screen: buy items for your next run, like Guard Charm, Tonic or Ember Oil. Carry 2 kinds, up to 2 of each. Tap one on your belt in a fight.',
+      'New pact, Packrat: carry 3 kinds of items, but no Herbs at all. First win each weapon: +50 Pips once. Respec gives back 70%.'
+    ] },
+    { version: 'v1.84.1', date: '2026-12-11', items: [
+      'Pip Climb: no change to play. Our test bot now checks balance with a hero tree a player can really own.'
+    ] },
+    { version: 'v1.84.0', date: '2026-12-10', items: [
+      'Pip Climb: the Magician is new. Roll 10 dice, then put 5 in Zone A and 5 in Zone B. Each zone plays its own poker hand. 2 re-rolls a turn.',
+      'Tap Hands to see every hand, an example, and which ones you can make now. The dice now look like real d10s.',
+      'Foe dice: mark one zone to clear one; it does half. Hex and Cobweb lock a die instead of taking it.',
+      'Five of a Kind: statuses go, the foe loses a third, you heal 10. Once a fight; the new Encore artifact makes it twice.',
+      'New quest, Full Deck: score all 9 hands in one run. Reward, Showman: the first time each hand is played in a fight, it gets a bonus.'
+    ] },
+    { version: 'v1.83.1', date: '2026-12-10', items: [
+      'Pip Climb: Set Shield ++ on the Spiked Shield now makes a 1 or 2 block 5 (was 3).'
+    ] },
+    { version: 'v1.83.0', date: '2026-12-10', items: [
+      'Pip Climb: Weak bands. Weak 1-2 takes 1 off each hit, 3-4 takes 2, 5-6 takes 3. It adds up to 6 and drops 1 a turn, for you and for foes.',
+      'Time Bomb: a new foe die. Only a die of exactly its number clears it. After 3 of your turns it blows for 3 times its number, past your block. A 1 is a Damp Bomb: it never blows.',
+      'Waste Not: each die you could have used and left becomes a Mote, which gives the boss Guard 1 and heals it 1. From level 4 the Grave Caller has it, and the Cairn Mother plants Time Bombs.',
+      'Secret floor 4: win level 5 with any threat and a dark stair opens. Gold Camp, camp, then the Drain Maw, whose Drink turns your hits back. Win: +15 Pips and a Deep mark. Lose: still a win.',
+      'Guardian tree: the Sentry Die, one more d4 each turn that only goes on foe dice. Own it and the Sentry Oath pact opens for the other classes.'
+    ] },
+    { version: 'v1.82.1', date: '2026-12-10', items: [
+      'Pip Climb: the Pause buttons sit in one tidy column, all the same size, in groups.',
+      'Resume is on top. Resign run is last, in red. Escape resumes the run.',
+      'Pip Climb: reward cards fit the screen again with Short text on.'
+    ] },
+    { version: 'v1.82.0', date: '2026-12-10', items: [
+      'Pip Climb: the door on the start screen has a colour for each class, with a soft shade.',
+      'Warrior red, Archer green, Guardian silver, Mage ice-blue, Druid brown, and the Magician a rainbow.'
+    ] },
+    { version: 'v1.81.0', date: '2026-12-10', items: [
+      'Pip Climb: the die on the start screen shows your level. Level 1 shows 1. Zen and level 0 show the top face.',
+      'The Mage has a d4, so level 5 shows two of them: 4 and 1. The Magician shows the number on a d10.',
+      'The Sword is shorter now, and the Short Bow points the other way. They no longer look like the Long Sword and Long Bow.'
+    ] },
+    { version: 'v1.80.0', date: '2026-12-10', items: [
+      'Pip Climb: a new Library. Open it from the start screen, under How to play, or from Pause.',
+      'Eight tabs: Basics, Classes, Cards, Artifacts & Gifts, Statuses, Foes, Pacts & Threats, Tree. Search looks in all of them.',
+      'What you have not met yet shows as a ?. Tap Show all to see everything.'
+    ] },
+    { version: 'v1.79.0', date: '2026-12-10', items: [
+      'Pip Climb: the start screen picture changes with your class and weapon. A bear for the Bear, a crossbow for the Crossbow, five d10 for the Magician.',
+      'The line under it changes with the class too. Druid: Fill the Grove. Become the beast.'
+    ] },
+    { version: 'v1.78.0', date: '2026-12-09', items: [
+      'Pip Climb: foe dice and new foes. From level 2, new foes put curse dice and summon dice in the new On you row above your dice.',
+      'New foes, 4 new elites and 3 new bosses (level 3+): Pox Moth, Web Weaver, Pox Matron, Grave Caller and more. Some Revive a summon you cleared.',
+      'Drag or tap one of your dice onto a foe die: as high as its number clears it, lower takes it down. Tap one to see what it does.',
+      'Counters: the Lancet artifact and the Clean Hands tree box. Level 5 has a new threat, Foe Dice.'
+    ] },
+    { version: 'v1.77.0', date: '2026-12-09', items: [
+      'Pip Climb Druid: Shift Step and Sudden Grove are belt items now, not cards. They take no card slot and no die.',
+      'Tap one on your belt, once a fight. A second pick of the same one makes it +.',
+      'A run you saved with one of these cards: it moves to your belt, and its card slot is free.'
+    ] },
+    { version: 'v1.76.0', date: '2026-12-09', items: [
+      'Pip Climb: each card you can pick shows its type, which dice numbers it takes, and the numbers only it would take (green).',
+      'Druid runs show which cards your beast boosts. Warrior runs show which cards use Fury.'
+    ] },
+    { version: 'v1.75.0', date: '2026-12-09', items: [
+      'Pip Climb: a cleaner fight screen. Your block sits on your health bar, and so does the foe\u2019s.',
+      'One bag button holds all your artifacts and gifts. The Sly Die and the Flip Coin sit by it; Herbs go on your belt.',
+      'Winning a fight: the foe gets crossed out, "Beaten!", a short tally, then your rewards. A tap skips it; Speed Off has none.',
+      'Druid: Shift Step says which of its two it does now. Ripe Grove shows the doubled die (6 \u00d72 = 12) and if it is used.'
+    ] },
+    { version: 'v1.74.0', date: '2026-12-09', items: [
+      'Pip Climb: Honed is now one Common box for every class (40 Pips, after Guard Up). It starts your weapon plain, not -.',
+      'If you owned a class box that did this (Honed Edge, Strung Bow, Tuned Well, Braced Shield, Rooted Grove, Practised Hands), you get its 10 Pips back.',
+      'New class boxes in their place: Camp Stew, Spare String, Faint Glow, Firm Footing, Soft Moss, Tip Jar.',
+      'Your perks: see what your tree gives this class and weapon, from the start screen or Pause.'
+    ] },
+    { version: 'v1.73.0', date: '2026-12-09', items: [
+      'Pip Climb (issue #15): Heave takes any two dice now. It deals their total +1.',
+      'Dead Eight rests 1 turn after it hits, so you can use it every other turn.'
+    ] },
+    { version: 'v1.72.0', date: '2026-12-09', items: [
+      'Pip Climb: the path pick after a boss now shows each path\u2019s ++ too, under its +.'
+    ] },
+    { version: 'v1.71.0', date: '2026-12-09', items: [
+      'Pip Climb Fire Sword: three new burn cards can show as rewards, only in Fire Sword runs.',
+      'Coal Spill (1-2: burn 2), Flare Cut (5-6: deal the die, burn 1), Hot Guard (odd: burn 1, block 1).'
+    ] },
+    { version: 'v1.70.0', date: '2026-12-09', items: [
+      'Pip Climb: the Magician, a 6th class. Win a run as the Druid to open it.',
+      'The Magician has no gear: 5 dice of 1\u201310 and two poker hands a turn. Keep any dice, re-roll the rest up to 3 times.',
+      'Pair, Two Pair, Three of a Kind, Flush, Straight, Full House, Four of a Kind: each does its own thing. Five of a Kind wins the fight.',
+      'Magician paths: Loaded (no 1s) or Wild (a Magic die). Rewards hone your hands. A new pact: Heavy Wager.'
+    ] },
+    { version: 'v1.69.0', date: '2026-12-09', items: [
+      'Pip Climb fix: a battle that finishes a quest no longer freezes. The reward shows at once.',
+      'Pip Climb Flip Coin: flip a die, then the coin rests a turn. Lift a die and tap the coin (or drop the die on it).',
+      'Pip Climb hero tree: Respec takes back only the tab you are on. Reset all trees takes back everything.',
+      'Pip Climb: a Short text switch by Pause. Fights fit better: artifacts and gifts on one row, Boss under its picture.',
+      'Pip Climb fixes: notch cards, path cards and tree texts read in full; Wide Flame says Any die; no Lantern without a Torch.'
+    ] },
+    { version: 'v1.68.0', date: '2026-12-09', items: [
+      'Pip Climb fights move: hits land as red ink stamps, block and guard show what they soaked, a new status gets a pencil ring, and big hits get a banner.',
+      'Pip Climb: the foe\u2019s turn plays one hit at a time. Tap, or press Space, Enter or Esc, to skip to the end.',
+      'Pip Climb: new Fight speed in Pause: Normal, Fast or Off. Reduced motion on your phone means Off.'
+    ] },
+    { version: 'v1.67.1', date: '2026-12-09', items: [
+      'Pip Farm fix: the All sixes goal now needs exactly 3 dice. Try it early, or after a replant.'
+    ] },
+    { version: 'v1.67.0', date: '2026-12-09', items: [
+      'Pip Climb Mage: after Mirror sends a hit back, it rests a turn.',
+      'Pip Climb Short Bow tree: Hit and Run blocks only when the first shot is a 1 or 2.'
+    ] },
+    { version: 'v1.66.0', date: '2026-12-09', items: [
+      'Pip Climb: the Torch quest takes 9 wins (was 12). A thrown Long Sword is back in 4 turns (Quick Return: 3).',
+      'Pip Climb (issue #14): Long Toss throws for 9 (++: 10), no Weak.',
+      'Pip Climb Owl: when you change, used cards are fresh again and your Weak, Clumsy, Frozen and Mute are gone.',
+      'Pip Climb Guardian: Old Wounds gives 3 more Grudge for a foe hit of 12 or more. Tower Shield: Thorns +1 (was 2).',
+      'Pip Climb trims: Rage Guard, Wide Grip, Hit and Run, Opening Shot, Chain Arc, Spiked Shield tree; Fire Well coats are stronger.'
+    ] },
+    { version: 'v1.65.1', date: '2026-12-09', items: [
+      'Pip Climb fix: start a run and give up at once no longer gives a Pip.',
+      'Pip Climb: gold Pips count only gold you won, not your start gold. No battle, no Pips.'
+    ] },
+    { version: 'v1.65.0', date: '2026-12-09', items: [
+      'Chinese Chess: play the computer, or a friend on one phone as before.',
+      'The computer has Easy, Medium and Hard. Play Red or Black.',
+      'Undo takes back your move and the reply. Pause stops the computer thinking.',
+      'Chinese Chess has a New game box and a How to play. Stats count your wins per level.'
+    ] },
+    { version: 'v1.64.0', date: '2026-12-09', items: [
+      'Pip Climb maps have 6 rows now: every way up is 6 rooms. The boss wants 3, 4, 4 fights won.',
+      'Pip Climb event rooms (?): a short scene and a choice. 10 events, 1 or 2 a floor.',
+      'Pip Climb events: Bone Dice Game, Mossy Shrine, Netted Goblin, Rope Bridge, Blue Toadstools, Fallen Climber.',
+      'Pip Climb events: Still Pool, Toll Gate, Cold Forge (a notch for a fifth of your health), Shouting Cave.',
+      'Pip Climb (issue #12): map rooms sit a little off the grid. A win gives +1 max health (was +2).'
+    ] },
+    { version: 'v1.63.0', date: '2026-12-09', items: [
+      'Pip Climb Trail Gifts: buy Trail Luck (Common tree). Floors 2 and 3 start with a pick of 3 gifts.',
+      'Pip Climb: one gift is safe, one strong with a downside, one safe or odd. Each lasts the run.',
+      'Pip Climb gifts: Thick Shawl, Spare Pouch, Key Pair, Spare Throw, Sharp Mood, Laden Pack, Grim Purse.',
+      'Pip Climb gifts: Bold Detour, Flip Coin, Slow Bloom, Thin Pack, Fog Path. Every class, the Druid too.',
+      'Pip Climb: gifts are tags with a bow, in their own row. Pause lists them under Gifts.'
+    ] },
+    { version: 'v1.62.0', date: '2026-12-09', items: [
+      'Pip Climb notches: cut a lasting change into one card. One a card, 3 a run.',
+      'Pip Climb: an elite\u2019s 3rd pick is Notch a card (levels 0\u20132). Pick 1 of 3, then the card.',
+      'Pip Climb twisted notches: 2 upsides and 1 downside. Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Blood Sip.',
+      'Pip Climb hero tree: Notch Knife (Common). Camps sell a notch for 25 gold.',
+      'Pip Climb: a card a notch does nothing on is greyed and says why. Back takes you to the picks.'
+    ] },
+    { version: 'v1.61.0', date: '2026-12-09', items: [
+      'Pip Climb: a new class, the Druid, a shapeshifter. It opens after a run won as the Guardian.',
+      'Pip Climb Druid: the Grove takes up to 2 dice a turn and adds up their pips. At 12 you transform.',
+      'Pip Climb Druid: a transform boosts each attack and block card once. Then the Grove rests 3 turns.',
+      'Pip Climb Druid: pick a beast for the run: Bear, Wolf, Wyvern or Owl. The Owl lasts the whole fight.',
+      'Pip Climb Druid: its own reward cards, quest, pact and hero trees. Hero tree: Common, Classes and Pacts tabs.'
+    ] },
+    { version: 'v1.60.0', date: '2026-12-08', items: [
+      'New game: Spot the Difference (Picture puzzles). Two pictures, a few things changed. Tap each one.',
+      'Eight themes in two looks: Ink Sketch in colour, and Halftone Line in one ink, a bit harder.',
+      'A wrong tap adds 5 seconds. Hint rings where to look, for 20 seconds.',
+      'Every picture has a code like park-0123. A new Daily each day.'
+    ] },
+    { version: 'v1.59.0', date: '2026-12-08', items: [
+      'Pip Climb: a new artifact for every class, the Restless Die.',
+      'While you hold it, a die you roll again never lands on the number it had. A d4 has 3 numbers left.',
+      'With the Spare Die too, it lands on a 3 or more that is not its old number.'
+    ] },
+    { version: 'v1.58.0', date: '2026-12-08', items: [
+      'Dot Lanes: 10 levels a size now, not 30. We kept the hardest 10.',
+      'Dot Lanes: your ticks stay on the levels that are still here.'
+    ] },
+    { version: 'v1.57.0', date: '2026-12-08', items: [
+      'Tiptoe Field is now called Minesweeper. Your saves, best times and stats stay.',
+      'Suit Sort is now called FreeCell. Your saves, best times and stats stay.'
+    ] },
+    { version: 'v1.56.1', date: '2026-12-08', items: [
+      'Pip Climb fix: the Dual Swords damage hint now shows each hit. With Triple Cut, a 1 shows 1 \u00d73 = 3.',
+      'Pip Climb fix: bonus hits show too, like 2 +1, 2, 2 = 7. Quick Shot shows its hits the same way.'
+    ] },
+    { version: 'v1.56.0', date: '2026-12-08', items: [
+      'Pip Climb weapon paths: the boss that makes your weapon + now shows two cards. Pick one path for the run.',
+      'Pip Climb: Path A follows the first branch of the weapon\u2019s tree, Path B the second. ++ adds to the same path.',
+      'Pip Climb: all 16 weapons have two paths. Warrior paths add damage or block.',
+      'Pip Climb: Archer, Mage and Guardian paths do new things: a die back, a held foe move, Bleed, mana that comes back, Aura that burns, block that hits back.',
+      'Pip Climb: Kept Ward now brings your tree\u2019s Ward bonus (Aura, and Frost Skin\u2019s Chill) into each fight.'
+    ] },
+    { version: 'v1.55.0', date: '2026-12-08', items: [
+      'New game: Chess. Play a friend on one phone, or the computer.',
+      'The computer has Easy, Medium and Hard. Undo takes back your move and its reply.',
+      'Full rules: castling, en passant, pick your piece when a pawn reaches the end, all the draws.',
+      'Shuffled start: the back row is mixed up, the same for both sides.',
+      'Face-to-face view turns Black upside down for the player across the table.'
+    ] },
+    { version: 'v1.54.0', date: '2026-12-08', items: [
+      'New game: Pip Farm (Quick play). Tap to roll your dice; every pip is yours.',
+      'Buy more dice, rich soil, weeding, twin rows, a lucky 6 and an auto-roller.',
+      'The auto-roller earns while you are away, up to 8 hours.',
+      'Goals and replanting give a small bonus that you keep for good.'
+    ] },
+    { version: 'v1.53.0', date: '2026-12-08', items: [
+      'New game: Roll Brick (Quick play). Tip the brick and stand it up on the hole.',
+      'If any part of it goes off the floor, it falls. Undo takes it back.',
+      'Later levels add cracked tiles, switches and bridges, one idea at a time.',
+      '60 levels and a Daily. Finish in par for 3 stars.'
+    ] },
+    { version: 'v1.52.0', date: '2026-12-08', items: [
+      'New game: Mancala (Two players). Sow seeds round the board to fill your store.',
+      'Last seed in your store: go again. Last seed in an empty pit on your side: take the seeds across.',
+      'Two players on one phone, face to face, or play the computer on Easy or Hard.',
+      'The seeds drop one pit at a time. Undo, pause, and your game is saved.'
+    ] },
+    { version: 'v1.51.0', date: '2026-12-08', items: [
+      'New game: Car Park (Quick play). Slide the cars and trucks to get the red car out.',
+      'Drag a car along its line, or tap a car and then where it should go.',
+      '200 levels from Easy to Expert, and a new Daily lot each day.',
+      'Par is the fewest moves. Beat it for 3 stars. Stuck? Hint shows the next move.'
+    ] },
+    { version: 'v1.50.1', date: '2026-12-08', items: [
+      'Minesweeper: the Exit button sits in the same place as in the other games on small phones.'
+    ] },
+    { version: 'v1.50.0', date: '2026-12-08', items: [
+      'New game: Dot Lanes (Picture puzzles). Drag a lane from each dot to its twin.',
+      'Lanes may not cross. Win when every pair is joined and every cell is used.',
+      '150 levels from 5 × 5 to 9 × 9, each with one answer, and a Daily.',
+      'Undo, Reset, and a Hint that shows one lane.'
+    ] },
+    { version: 'v1.49.0', date: '2026-12-08', items: [
+      'New game: Tack Wheel. Tap to fire a tack into a turning wheel.',
+      'Do not let a tack touch another one. Place them all to clear the level.',
+      '100 levels and a Daily. Later wheels speed up, slow down and turn back.',
+      'Get 3 stars by clearing a level on your first try.'
+    ] },
+    { version: 'v1.48.0', date: '2026-12-08', items: [
+      'New game: FreeCell, in a new Card games group. Sort all 52 cards home, A to K by suit.',
+      'Eight columns, four spare cells: a red 6 goes on a black 7. Tap a card to move it, or drag it.',
+      'Runs in order move together when there is room. Safe cards go home by themselves.',
+      'Deal codes and a Daily. Every deal can be won: our solver checks each one.'
+    ] },
+    { version: 'v1.47.0', date: '2026-12-08', items: [
+      'New game: Minesweeper. Hazards hide in the field. Each number says how many touch it.',
+      'Open every safe cell. Hold a cell, or use Flag, to mark a hazard.',
+      'No guessing: every board can be solved by thinking alone. Start on the ringed cell.',
+      'Square or Hex fields, Easy, Medium and Hard, board codes and a Daily.'
+    ] },
+    { version: 'v1.46.0', date: '2026-12-08', items: [
+      'New home: My games shows only your games. A new player starts with Sudoku, Pip Climb and Word.',
+      'Categories shows every game by kind. Tap Add or Remove to change My games.',
+      'Edit on My games: move a game up or down, or remove it.',
+      'Played before? Every game you opened, saved or have stats for is already in My games.',
+      'Today shows the daily puzzles of your games. New games get a New mark in Categories.'
+    ] },
+    { version: 'v1.45.0', date: '2026-12-08', items: [
+      'New game: Hem In (Quick play). Put one fence a turn on a hex board. Fence the runner in before it gets to the edge.',
+      'Hem In: Easy and Hard (fewer fences to start, and a smarter runner). Every board can be won.',
+      'Hem In: board codes, a Daily board, and one Undo a game.'
+    ] },
+    { version: 'v1.44.0', date: '2026-12-08', items: [
+      'New game: Target Sums. Six numbers, one target from 100 to 999.',
+      'Tap a number, a sign, then another number to make a new one. Hit the target exactly.',
+      'Easy and Hard, puzzle codes and a Daily. Every puzzle has an answer.',
+      'Stuck? Show answer gives your closest try and one way to do it.'
+    ] },
+    { version: 'v1.43.0', date: '2026-12-08', items: [
+      'Pip Climb class quests: the Archer\u2019s Trap, the Mage\u2019s Ward and the Guardian\u2019s Taunt each have a quest now.',
+      'Pip Climb Archer: hold the Trap and win 10 battles for Knotted Arrow. Your first bow shot each turn leaves the foe Weak 1.',
+      'Pip Climb Mage: hold the Ward and win 8 battles for Kept Ward. Each fight starts with Aura 4.',
+      'Pip Climb Guardian: hold the Taunt and win 12 battles for Sore Pride. Each fight starts with Grudge 3.',
+      'Pip Climb: the quest item is used up when it is done, so its slot is free. Trap, Ward and Taunt have no + now.'
+    ] },
+    { version: 'v1.42.0', date: '2026-12-08', items: [
+      'Pip Climb Kindle Steel: a Lit weapon no longer burns. Each use first breaks 2 of the foe\u2019s guard, then hits.',
+      'Pip Climb: no guard, nothing more. Dual Swords break 2 a use, not 2 a hit. It stacks with Oak Wedge.',
+      'Pip Climb: the Torch quest now takes 12 wins (was 8).'
+    ] },
+    { version: 'v1.41.0', date: '2026-12-08', items: [
+      'Pip Climb: 8 new artifacts for every class. Steady Charm, Warm Coal and Clang Bell stop Weak and Clumsy, Frozen, and Mute and Hex.',
+      'Pip Climb: Catch Knot stops the first status of each fight. A \u201cblocked\u201d chip shows what a charm stopped.',
+      'Pip Climb: Oak Wedge takes 1 off foe guard. Trait Breaker turns off each foe\u2019s first trait.',
+      'Pip Climb: Sly Die turns one die to 6, once a fight. Snail Shell keeps up to 3 block for your next turn.',
+      'Pip Climb level 5: a new threat, Bitter Crown (1 point). A boss\u2019s statuses get past your charms.'
+    ] },
+    { version: 'v1.40.0', date: '2026-12-08', items: [
+      'Pip Climb: every floor has its own map now. The middle rows have 2 or 3 rooms, and the ways split and meet.',
+      'Pip Climb: the same code still makes the same maps. Every way up is still 5 rooms.',
+      'Pip Climb: a run saved on the old map starts its floor again, with all you had.'
+    ] },
+    { version: 'v1.39.0', date: '2026-12-08', items: [
+      'Pip Climb quests: hold the Torch and win 8 battles: your weapon is Lit (each use: Burn 1). Fire Sword: the Ember Fan, for Bellows Mastery.',
+      'Pip Climb: the Torch takes 5\u20136 and burns 3. Spare Die: a re-rolled die is never below 3.',
+      'Pip Climb Dual Swords: no Heavy Hilt curse. Dual Swords+ and Cross Guard block 1. New tree box Blade Fence: each use blocks 1.',
+      'Pip Climb: skip a reward for 5 gold. Gold left at the end gives Pips: 1 for each 20.',
+      'Pip Climb Short text: fight cards are short rows, the need inside the die box.'
+    ] },
+    { version: 'v1.38.0', date: '2026-12-07', items: [
+      'Pip Climb: each pact is locked until you do its challenge. Then it still costs Pips.',
+      'Pip Climb: a locked pact shows its challenge and how far you are, like \u201cArcher L3+ wins: 5/8\u201d.',
+      'Pip Climb: runs from this version on count. A note pops up when you finish one.',
+      'Pip Climb: a pact you hold already stays yours.'
+    ] },
+    { version: 'v1.37.0', date: '2026-12-07', items: [
+      'Pip Climb Warrior: every foe hit on you gives Fury +1, blocked or not. Still 3 at most.',
+      'Pip Climb Guardian: Spite Strike replaces the Cleaver. It takes 1\u20134: spend all your Grudge, deal 2 for each. The Grudge Mace deals your Grudge \u00d71.5.',
+      'Pip Climb: Weak on a foe adds up now, 6 turns at most. Each of its hits still deals 1 less.',
+      'Pip Climb Archer: new cards Snag Shot, Prey Shot, Wear Down and Burr Arrow. A new artifact, Scout\u2019s Lens.',
+      'Pip Climb Archer tree: First Snare (was Deep Duck). Each fight starts with the foe Weak 1.'
+    ] },
+    { version: 'v1.36.0', date: '2026-12-07', items: [
+      'Pip Climb: fewer look-alike cards. Hide Coat takes odd dice: block +1, Grudge +1. Bramble Wall 5\u20136: Thorns stop fading.',
+      'Pip Climb Archer: Smoke Bomb takes 1\u20132. Mark (4+): your next hit deals double. High Arrow hits 4, three times.',
+      'Pip Climb Archer: Forked Arrow odd goes through Guard. Cloak blocks the die +2 and makes the foe Weak 1.',
+      'Pip Climb: Moon Charm (Mage) deals the die and gives Shock +1. Twin Daggers deal the die +2 and give Fury +1.'
+    ] },
+    { version: 'v1.35.0', date: '2026-12-07', items: [
+      'Pip Climb Herbs is a potion now, not a card. Tap the green leaf: heal 5. 2 uses a floor, back on each new floor. Herbs+ gives 3.',
+      'Pip Climb: a boss won heals you to full. An elite won heals 10. Level 3+: a boss heals to 80%, an elite 7. A fight heals nothing (+2 max health).',
+      'Pip Climb: a camp sleep heals 40% of your max health (was 35%). The new floor heal (a third of what you lost) is gone.',
+      'Pip Climb: other heals are smaller. Siphon, Fang and Field Kit heal less, Wolf Tooth once a turn, Catch Breath 1, Warm Fire 3, Camp Kit 6, Up Again 40%, Hot meal 8.',
+      'Pip Climb Short text works now: one line on cards, split cards, rewards, the replace step, artifacts and the tree. It changes at once on the pause screen.'
+    ] },
+    { version: 'v1.34.0', date: '2026-12-07', items: [
+      'Pip Climb Hero tree: a map of round boxes. Tap one to read it, then Buy. Tabs show how many you own, and a red dot when you can buy there.',
+      'Pip Climb: Short text on the pause screen makes cards one line. Hold a card in a fight for its full text.',
+      'Pip Climb: tap your artifacts to read them all. The pause screen lists them too.',
+      'Pip Climb: the gear order and the drop step show your cards 2 a row, as in a fight, with what each does.',
+      'All games: no zoom on a double tap or pinch on the boards. The home screen never slides sideways.'
+    ] },
+    { version: 'v1.33.0', date: '2026-12-07', items: [
+      'Pip Climb: your weapon starts a step weaker, like Sword-. Each boss makes it one step better.',
+      'Pip Climb: more dice. A Small Die adds a d4 (1\u20134, a triangle), a Big Die a d6. Two new dice artifacts.',
+      'Pip Climb: two-dice cards. Put 2 dice on one card: a total, a pair or two in a row. Tap the card to take the first die back.',
+      'Pip Climb: split cards. The die picks the line: odd or even, or a 4 or 1\u20133. Acid Arrow deals 2 now. A Muted well rounds up.',
+      'Pip Climb: a Pacts tab in the Hero tree (strong, with a downside). Retry fight after a loss. Resign run in Pause.'
+    ] },
+    { version: 'v1.32.1', date: '2026-12-07', items: [
+      'Pip Climb Long Sword tree: Quick Return is now a pick of 2, not a must-have box.',
+      'Pip Climb Quick Return: the sword is back in 2 turns. But a throw turn is a leap: each hit still deals a quarter, and block does not help.',
+      'Pip Climb Long Sword: the new first box is Heavy Tip: a throw deals 4 more. Daze deals 3 more too. Low Throw is gone.'
+    ] },
+    { version: 'v1.32.0', date: '2026-12-07', items: [
+      'Pip Climb Hero tree: weapon trees. Each class tab has small tabs for its 4 weapons. A weapon tree opens once you use that weapon.',
+      'Pip Climb weapon trees: 2 branches each. In a branch you pick 1 of 2 boxes, like more burn or harder burn for the Fire Sword.',
+      'Pip Climb class trees grow to 12 boxes: one branch for the class skill, one for health and kit, each with a pick of 2.',
+      'Pip Climb: Wolf Tooth heals when your weapon deals 6 or more. The Fire Sword (burn), Grudge Mace and Shove Shield count now.',
+      'Pip Climb: respec is still free, and frees your picks.'
+    ] },
+    { version: 'v1.31.0', date: '2026-12-07', items: [
+      'Pip Climb is harder. Foes have guard: block they get back each turn (a small shield by the name). The Crossbow goes through it.',
+      'Pip Climb: foes have traits, small marks by the name. Tap one to read it. Later floors have harsher ones, higher levels more. Bosses get a boss trait, like Rising Tide or Dice Thief.',
+      'Pip Climb Herbs: any die. The 1st die a turn heals half of it, the 2nd heals 1.',
+      'Pip Climb: camps heal a bit less and fights give less gold. The Hero tree gives more, so it matters. New threats: Foe Guard, More Traits.',
+      'Pip Climb: each stage has its own map art: grass to forest, oasis to desert, ash to volcano.'
+    ] },
+    { version: 'v1.30.1', date: '2026-12-07', items: [
+      'Pip Climb fix: Freeze never hits your first card (your weapon or the Mage\u2019s well), so a Mage is never left with nothing to do.',
+      'Pip Climb: when nothing fits, End turn lights up and the message says so.',
+      'Pip Climb Guardian: each foe hit gives 1 Grudge, or 2 if it gets past your block. Thorns go up to 5.',
+      'Pip Climb Guardian: Spiked Shield blocks 1 and gives Thorns the die +1. Tower Shield blocks the die \u22123 and gives Thorns +2. Fights end sooner.'
+    ] },
+    { version: 'v1.30.0', date: '2026-12-06', items: [
+      'Pip Climb Mage, new: you roll 5 dice of 1-4 (purple triangles). Your staff and the Mana Well are now one card, your well.',
+      'Pip Climb Mage: each well starts with its own spells. Oak mixes lightning and cold, Storm has lightning, Fire has Fireball, Rune has cold.',
+      'Pip Climb Mage: Jolt and Arc build Shock this turn; Arc hits harder with each one. Fireball needs full mana and burns 5.',
+      'Pip Climb Mage: Chill makes each foe attack weaker; Cold Crack turns it into damage. Fire Coat gives Aura and burns.',
+      'Pip Climb Mage: Recast costs half your last spell. Mage codes now play the new Mage.'
+    ] },
+    { version: 'v1.29.0', date: '2026-12-06', items: [
+      'Pip Climb: every run earns Pips, win or lose. More for elites, bosses and a win, and more on higher levels.',
+      'Pip Climb: win a run to open the Hero tree on the start screen. Spend Pips on more health, gold, a re-roll and more. Respec is free.',
+      'Pip Climb: each class has its own tree, open once you have played it. Fury 1 at the start, a 2nd Aim, more mana, Grudge 2, and more.',
+      'Pip Climb: after a level 5 win, pick threats for level 5 runs: tougher foes for more Pips. Your run shows as L5+N.',
+      'Pip Climb: codes stay the same. The tree and threats never change the map, the foes or the dice.'
+    ] },
+    { version: 'v1.28.0', date: '2026-12-06', items: [
+      'Pip Climb: a fourth class, the Guardian. Win a run as the Mage to open it. 28 health, a shield or a mace, Shield, Taunt and Cleaver.',
+      'Pip Climb Guardian: Grudge. Each hit that gets past your block gives 1 (up to 10). The Grudge Mace and Hit Back spend it.',
+      'Pip Climb Guardian: Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack next.',
+      'Pip Climb Guardian: four weapons (Tower, Spiked and Shove Shields, Grudge Mace), its own rewards, and rare Old Scar: Grudge up to 15, half kept for the next fight.'
+    ] },
+    { version: 'v1.27.0', date: '2026-12-06', items: [
+      'Pip Climb: a Record stats switch (off at first). It keeps what you were offered and picked, and how each run went, on this phone only.',
+      'Pip Climb Stats: win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player.'
+    ] },
+    { version: 'v1.26.0', date: '2026-12-06', items: [
+      'Pip Climb: a new class, the Mage. Win a run on level 2 or higher to open it. 18 health, a staff, and spells that cost mana.',
+      'Pip Climb Mage: put dice in the Mana Well for mana, then tap a spell to cast it. Aura is the Mage\u2019s block: it stays between turns.',
+      'Pip Climb Mage: four staffs (Oak, Fire, Rune, Storm), its own rewards, and rare Mana Pearl: up to 5 mana carries to the next fight.',
+      'Pip Climb: a new status, Mute, and a new artifact, Brace (unused dice block). Both are in new runs only; old codes play as before.',
+      'Pip Climb: burn now drops by 1 each turn. Fire Sword burn past 5 hits at once. Herbs heals the die. A thrown Long Sword comes back 3 turns later.'
+    ] },
+    { version: 'v1.25.0', date: '2026-12-06', items: [
+      'Pip Climb: card types take less room. Level 3 keeps 4 dice, but rewards show 2 picks. How to play has a table of the levels.',
+      'Pip Climb: the Long Sword takes 1-5. A 4 deals 4 and blocks 1 (they add up to 5). A 1 throws it: deal 6, dodge every hit.',
+      'Pip Climb: your starting weapon stays first and cannot be dropped. It becomes + after the floor 1 boss and ++ after the floor 2 boss.',
+      'Pip Climb Warrior: Fury. Each hit you take gives +1 (up to 3); your next attack deals that much more. Rare Battle Drum: Fury counts double.',
+      'Pip Climb Archer: Short Bow deals the die (no +1); Long Bow takes up to 3 dice. Rare Prism Quiver: your aimed die can go 1 up or down.'
+    ] },
+    { version: 'v1.24.0', date: '2026-12-06', items: [
+      'Pip Climb: every card has a coloured strip with a shape: orange spike for Attack, blue shield for Defense, grey ring for Utility. Cards that do two show both.',
+      'Pip Climb: tap Gear on the map or at a camp to change the order of your cards. Drag them, or use the arrows. Fights show your cards in that order.',
+      'Pip Climb Archer: the Long Bow takes as many dice as you like in a turn. The first die deals its full number; each more die adds 1 (Long Bow+: 2).'
+    ] },
+    { version: 'v1.23.1', date: '2026-12-06', items: [
+      'Pip Climb Archer: the Short Bow deals 1 more each shot. Split Arrow now rests 1 turn: skip next turn, ready the turn after.',
+      'Pip Climb Archer: a Crossbow run starts with Slow Crank, a curse: 1 fewer die on the first turn of each fight.',
+      'Pip Climb: long card names now wrap to a second line instead of being cut off. Dodge is now called Duck.'
+    ] },
+    { version: 'v1.23.0', date: '2026-12-05', items: [
+      'Pip Climb: a new class, the Archer. Win a run to open it, then pick Warrior or Archer. 20 health and a bow: Short Bow, Long Bow, Crossbow or Acid Bow.',
+      'Pip Climb Archer: Aim keeps a die for next turn. Dodge makes one hit miss, Trap makes the foe Weak, Acid Bow adds Corrode. Bows open with Archer wins.',
+      'Pip Climb Archer: its own rewards: Quick Shot, Cloak, Fire Arrow, Mark, Split Arrow, Sling Stone, and rare Volley, Smoke Bomb, Big Quiver, Magic Quiver.',
+      'Pip Climb: Dual Swords start with Heavy Hilt, a curse: blocks are 1 less. Archer codes look like RAX-48213; older codes play as before.',
+      'Pip Climb: How to play shows the class you picked. Warrior icons are red, Archer icons green. Pip Climb stays in the light look.'
+    ] },
+    { version: 'v1.22.0', date: '2026-12-05', items: [
+      'Chinese Chess, Cup Cover and Five Moves: Face-to-face is on by default. Lay the phone flat between you; Player 2 at the top sees their side turned round to face them.',
+      'Face-to-face, messages and the end of a game show twice, one facing each player. Buttons and menus stay with Player 1. Tap Face-to-face to turn it off; your choice is kept.'
+    ] },
+    { version: 'v1.21.0', date: '2026-12-05', items: [
+      'Pip Climb: pick your starting weapon. Sword is always open; win runs to open Dual Swords (hit twice), Long Sword (throw it with its +) and Fire Sword (burn the foe).',
+      'Pip Climb: some foes now make you Weak (hits deal 1 less), Clumsy (cards block 1 less) or Frozen (one card takes no die next turn). Your status shows next to your health.',
+      'Pip Climb: Restart turn and Restart battle in Pause, with the same dice. Restarts show on your result. Old codes like R-48213 play exactly as before.'
+    ] },
+    { version: 'v1.20.1', date: '2026-12-05', items: [
+      'Pip Climb: beating a foe with Thorn Shield no longer freezes the screen, and a win on the Bone King that way is now saved in Stats. Codes did not change.'
+    ] },
+    { version: 'v1.20.0', date: '2026-12-04', items: [
+      'Sudoku: a number never replaces one you already wrote. Erase it first, or press and hold the square. With Assist on, a right number is locked so a slip cannot undo it.',
+      'Sudoku: a square counts once for a combo, so erasing and writing the same number again adds nothing. Games won with Assist keep their own best times in Stats.',
+      'Tile Crawler is harder: a Sapper can throw a bomb every turn, and a bomb costs 2 hearts. Codes give the same floors and foes.',
+      'Sea Battle: each Sub strike shot goes at most 4 squares. Games saved before this keep the old rule.'
+    ] },
+    { version: 'v1.19.2', date: '2026-12-04', items: [
+      'Pip Climb: the boss lets you in after 2 fights won on floor 1 and 3 on floors 2 and 3. The map shows how many are left and shuts a way with too few fights.',
+      'Pip Climb: with no key, a locked chest is shut while another way is open. A camp with no gold for an upgrade now offers Train: +3 max health. Codes give the same maps, foes and rewards as before.'
+    ] },
+    { version: 'v1.19.1', date: '2026-12-04', items: [
+      'New names for four games: Dice Dungeon is now Pip Climb, Tiny Kingdoms is Map Rivals, Stack Tac Toe is Cup Cover and Word Hive is Middle Letter. Your saves, Stats and codes still work.',
+      'Map Rivals: units are Spear, Bow, Horse and Shield, they cross water on a Raft, you pay in coins, and you gather berries, deer, fish and stone. Same rules.',
+      'Tile Crawler: foes are the Brute, the Archer, the Sapper and the Keeper; you sweep, charge, Jump, Toss your javelin and Shove. Five Moves: a leader, four pawns and a home square. Same rules and codes.',
+      'A new Credits page (in the menu footer) shows the licences for the drawing tool and the word lists. It works offline.'
+    ] },
+    { version: 'v1.19.0', date: '2026-12-04', items: [
+      'Dice Dungeon: battles give gold, keys and +2 max health. A chest needs a key. A camp is sleep or upgrade (20 gold), not both. Elites (the skull) are tough but pay well.',
+      'Dice Dungeon: Re-roll the dice you pick, 2 times a fight. Floors 2 and 3 are harder. Hits, blocks and heals now show as numbers that float up.',
+      'Dice Dungeon: danger levels (win one to open the next), a Zen mode, and 12 artifacts that help without taking a gear slot. The rules changed, so old run codes give new runs.'
+    ] },
+    { version: 'v1.18.0', date: '2026-12-04', items: [
+      'New game: Tile Crawler, in the Adventure group. Step one tile a turn on a hex board, beat foes by moving, and find the stairs down 8 floors.',
+      'Red striped tiles show where you get hit next. Tap a tile to see what a step does, tap again to go.',
+      'A short guided floor teaches you how to play. Run codes like P-30517 and a Daily run work like Dice Dungeon\u2019s.'
+    ] },
+    { version: 'v1.17.0', date: '2026-12-04', items: [
+      'New game: Dice Dungeon, in a new Adventure group. Roll dice, put them on your gear, beat a foe in each room and climb 3 floors to the Bone King.',
+      'A short practice fight shows you how to play. Replay it any time from How to play.',
+      'Run codes like R-48213 and a Daily run give everyone the same rooms, foes and dice. Share your result and paste a friend\u2019s to compare.'
+    ] },
+    { version: 'v1.16.1', date: '2026-12-04', items: [
+      'Sea Battle: Random now hides sea mines just left of your ships, where a torpedo comes in, plus one decoy with 3 mines. AA turrets go over the rows with the most ships.',
+      'Tiny Kingdoms: the mini-map moves out of the way of your capital and the unit or city you picked.'
+    ] },
+    { version: 'v1.16.0', date: '2026-12-04', items: [
+      'New game for two players on one phone: Tiny Kingdoms. Grow cities, learn techs, explore a map hidden in fog and take the other capital.',
+      'Drag, pinch or zoom the map, with a mini-map. The map hides between turns so nobody peeks.'
+    ] },
+    { version: 'v1.15.0', date: '2026-12-04', items: [
+      'Sea Battle: Defenses. Hide sea mines and AA turrets on your sea; they stop the first underwater or air attack that reaches them.',
+      'Sea Battle: five new attacks (Bomber, Torpedo bomber, Atomic bomb, Dive bomb, Sub strike) and a type mark on every weapon.'
+    ] },
+    { version: 'v1.14.0', date: '2026-12-04', items: [
+      'Sea Battle ships are hand-drawn sketches now: a carrier with planes, turrets, a submarine’s tower. Prefer plain squares? Pick Simple.'
+    ] },
+    { version: 'v1.13.0', date: '2026-12-04', items: [
+      'Codewords has clues: tap a word to see its clue, or show them all. New Easy and Medium puzzles where every word has a clue, with some countries and capitals.',
+      'Word Hive is friendlier: only everyday words count, other real words are bonus words, ranks are lower, and there is a hints grid and Show first letter.',
+      'Easy hives with 12 to 25 words, the start for new players.',
+      'Nonogram: a Hard level that needs more thinking, 20 × 20 and 25 × 25 grids with a Zoom, and a switch to stop finished clues going grey.',
+      'This What’s new page.'
+    ] },
+    { version: 'v1.12.0', date: '2026-12-03', items: [
+      'Sea Battle: a New game screen, two weapons per ship (one picked at random each game) and a new Pity rule.',
+      'An Exit button at the top of every game.',
+      'Each game in progress gets its own Continue row on the menu, and you can hide one.'
+    ] },
+    { version: 'v1.11.0', date: '2026-12-03', items: [
+      'Three new games for two players on one phone: Stack Tac Toe, Five Moves and Sea Battle.',
+      'Sea Battle: Special weapons and Salvo.',
+      'Codewords is easier: a new Easy level, more letters given, a smarter hint and a word helper.'
+    ] },
+    { version: 'v1.10.0', date: '2026-12-03', items: [
+      'Three new word games: Word Hive, Codewords and Word Hunt, each with a daily puzzle.'
+    ] },
+    { version: 'v1.9.0', date: '2026-12-03', items: [
+      'New game: Nonogram. Fill squares to match the clues and a picture appears.'
+    ] },
+    { version: 'v1.8.0', date: '2026-12-03', items: [
+      'A tidier menu: Continue, Today’s puzzles, and games in groups.',
+      'Day streaks on the game cards.'
+    ] },
+    { version: 'v1.7.1', date: '2026-12-03', items: [
+      'Skyscrapers is easier to read: tap a clue to see what it sees so far.'
+    ] },
+    { version: 'v1.7.0', date: '2026-12-03', items: [
+      'Three new number puzzles: CalcuDoku, Futoshiki and Skyscrapers.',
+      'Choose Auto, Light or Dark for every page.'
+    ] },
+    { version: 'v1.6.0', date: '2026-12-03', items: [
+      'New game: Hidden Sums, a long division or multiplication with hidden digits.'
+    ] },
+    { version: 'v1.5.0', date: '2026-12-03', items: [
+      'New game: Letter Sums. Crack the digits of a sum written in letters.'
+    ] },
+    { version: 'v1.4.0', date: '2026-12-03', items: [
+      'Small celebrations in every game, with a switch to turn them off.',
+      'Sudoku Assist shades finished rows, columns and boxes.'
+    ] },
+    { version: 'v1.3.0', date: '2026-12-02', items: [
+      'New game: Chinese Chess for two players on one phone.'
+    ] },
+    { version: 'v1.2.1', date: '2026-12-02', items: [
+      'Word: play a word by its number.',
+      'Word: clearer tile colours in light and dark.'
+    ] },
+    { version: 'v1.2.0', date: '2026-12-02', items: [
+      'A Stats page for every game.',
+      'New games: Word and Snake.'
+    ] },
+    { version: 'v1.1.0', date: '2026-12-02', items: [
+      'Sudoku: pause and resume.',
+      'The newsprint look, a real dark mode and new icons.'
+    ] },
+    { version: 'v1.0.0', date: '2026-12-01', items: [
+      'First release: one app for all games that works without internet.',
+      'Sudoku with 6 levels, puzzle codes and a daily puzzle, and 2048.'
+    ] }
+  ];
+  var ChangelogOld = { list: C };
+  if (typeof module !== 'undefined' && module.exports) module.exports = ChangelogOld;
+  else root.ChangelogOld = ChangelogOld;
+})(typeof window !== 'undefined' ? window : globalThis);
