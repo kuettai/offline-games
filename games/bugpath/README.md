@@ -2,6 +2,12 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Kit aid on the loadout (v1.136.0)
+
+Design: `offline-apps-design/bug-path-2/kit-aid` and the user's rulings. Over the tower picks, a chip for each threat the stage sends: Flyers, Shells, Hidden, Fast, Healers, Bosses (no aura chip). `BugPath.kitAid(save, map, kit, marks)` reads the stage's real queue (`queueOf`, marks on) and the hit table (`HITS`), and returns each chip's count, who answers it and its state (`ok`, `no`, `off`).
+- Green when a pick answers it: Flyers `HITS.fly` >= 1; Shells a real hit through the shell (or the Flytrap); Hidden a Lamp or the Magnifier base once its world is open (seeing upgrades do not count); Fast a Glue, Sprinkler, Fan, Sugar Cube, Rain Barrel or Honey Pot; Healers a Pepper Shaker; Bosses a hit of 6 or more.
+- A tick, an '!' or a dash besides the colour; the count stays on the chip; the words are in aria-label. The row redraws on each pick. Not a lock: Start still works.
+
 ## Stat icons and short lines (v1.135.0)
 
 Design: `offline-apps-design/bug-path-2/stat-icons`. Upgrade buttons, fork cards (one change a line, also at 320 px), tree boxes, the build ring caption, the Library tower card and the tiles say what changes as a number and an icon: `+9 {fist}`, `every 0.3 s {clock}`. `ui/icons.js` draws the icons; `data/words.js` holds the lines. The number before a damage, gold, health or Crumbs icon is bold in that icon's colour.

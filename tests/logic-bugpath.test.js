@@ -1698,3 +1698,25 @@ test('bugpath v1.133.1: respecBranch: only that branch back, 70% of its cost (fl
   const rt = BP.readSave(JSON.stringify(sv)); assert.deepEqual(rt.tree, { 'ink:0': 'a', 'ink:1': 'b' }); assert.equal(rt.crumbs, sv.crumbs, 'save round-trip');
   const all = BP.respec(rt); assert.equal(all, Math.floor((BP.ROW_COST[0] + BP.ROW_COST[1]) * BP.RESPEC)); assert.deepEqual(rt.tree, {}, 'Respec all still clears everything');
 });
+
+// v1.136.0 kit aid (design bug-path-2/kit-aid, the user's rulings): the loadout's threat chips, from the stage's real queue
+test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; counts from the queue; marks count)', () => {
+  const ST = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Stove');
+  const by = (rows) => Object.fromEntries(rows.map((r) => [r.k, r]));
+  const bad = by(BP.kitAid(null, ST, ['tack', 'pepper', 'ink', 'stamp', 'sugar', 'flytrap'], 0));
+  assert.deepEqual(Object.keys(bad), ['fly', 'shell', 'hide', 'fast', 'heal', 'boss'], '6 chips, no aura chip');
+  assert.deepEqual([bad.fly.st, bad.shell.st, bad.hide.st, bad.fast.st, bad.heal.st, bad.boss.st], ['no', 'ok', 'no', 'ok', 'ok', 'ok']);
+  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n], [10, 14, 14, 84, 3, 3], 'the counts');
+  assert.deepEqual(bad.shell.who, ['ink', 'stamp', 'flytrap'], 'Shells: a real hit, or the Flytrap (not the Sugar Cube)');
+  const good = by(BP.kitAid(null, ST, ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp'], 0));
+  assert.equal(good.hide.st, 'ok'); assert.deepEqual(good.hide.who, ['lamp']); assert.equal(good.boss.st, 'no', 'no hit of 6+');
+  // Hidden: a Pin (Big Needle sees later) does not count; the Magnifier counts once its world is open
+  assert.equal(by(BP.kitAid(null, ST, ['pin'], 0)).hide.st, 'no', 'seeing upgrades do not count');
+  const sv = BP.blankSave(); for (const m of BP.MAP_IDS) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
+  assert.ok(BP.ownedBases(sv).includes('mag'));
+  const mg = by(BP.kitAid(sv, ST, ['pin'], 0)).hide; assert.equal(mg.st, 'ok'); assert.deepEqual(mg.who, ['base:mag']);
+  // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
+  assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts');
+  const off = BP.kitAid(null, ST, [], 0).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');
+  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).every((r) => r.n > 0)), 'every stage has all 6 threats');
+});
