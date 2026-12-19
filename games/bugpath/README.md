@@ -2,6 +2,14 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Stat icons and short lines (v1.135.0)
+
+Design: `offline-apps-design/bug-path-2/stat-icons`. Upgrade buttons, fork cards (one change a line, also at 320 px), tree boxes, the build ring caption, the Library tower card and the tiles say what changes as a number and an icon: `+9 {fist}`, `every 0.3 s {clock}`. `ui/icons.js` draws the icons; `data/words.js` holds the lines. The number before a damage, gold, health or Crumbs icon is bold in that icon's colour.
+- The full sentence stays in each button's aria-label (or a `sr-only` span) and shows in a bubble (`.lpb`, role=status, 4 s) on a 0.5 s long press of anything with `data-long`; the tap that ends a long press does nothing.
+- The Library has a Bases tab (5 tiles, a card with a 2 s loop each) and shorter tab names (`Towers 20`; the aria-label still says `20 of 20 seen`).
+- The range preview (`UI.rangeBox` / `UI.drawRange`): Level 1 dashed, then Level 2, the first tree box, a Cork Coaster and a High shelf as rings. On the tower card and the Tower tree.
+- The respec buttons show the Crumbs back with a crumb icon.
+
 ## Files (v1.120.0)
 
 Plain scripts, no modules and no build step; `index.html` loads them in this order and `sw.js` precaches each one.
@@ -13,8 +21,10 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `data/bugs.js` | `BUGS`. |
 | `data/worlds.js` | Waves, `MAPS` (the stages), `MAP_IDS`, `WORLDS`, `TOWER_WORLD`, `KIT`, `REQUIRED`. |
 | `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
+| `data/words.js` | (v1.135.0) `BugPath.words`: the short icon lines (`TREE`, `BASES`, `PLACES`, `COMBOS`) and `upLine(k, lvl, side)` / `towerLine(k)`, worked out from the tower stats. |
 | `bugpath.js` | The rules only (build, upgrade, step, stars, tree mods, loadout). No DOM. |
 | `save.js` | `og.bugpath.v2` in and out: `blankSave`, `snap` / `restore`, `readSave` (v1 too), Crumbs, open stages, best. |
+| `ui/icons.js` | (v1.135.0) `window.BugPathIcons`: 20 stat icons (24 px SVG, role=img + a word); `render('+1 {fist}')`, `words()`. |
 | `ui/place.js` | Where the tower menus go (v1.120.0): `cardSpot` (the popover), `ringSlots` (the build ring), `listSpot` (the next-wave list), `BUDGET`. Pure: Node tests load it too. |
 | `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
 | `ui/fx.js` | Effects and animations. |
