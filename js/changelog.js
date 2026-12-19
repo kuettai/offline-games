@@ -12,7 +12,8 @@
       'Bug Path: the Mole Cricket digs every 8 s and pops up 2 squares on (was every 6 s, 3 squares).'
     ] },
     { version: 'v1.132.1', date: '2026-12-19', items: [
-      'What\u2019s new opens faster: it shows the latest 10 versions. Tap Show older versions at the bottom for the rest (works offline too).'
+      'What\u2019s new opens faster: it shows the latest 10 versions. Tap Show older versions at the bottom for the rest (works offline too).',
+      'Pip Defenders: a pinch on the board no longer zooms the page, like the other games.'
     ] },
     { version: 'v1.132.0', date: '2026-12-19', items: [
       'Pip Climb weapon balance: the Sword, Dual Swords, bows and Guardian weapons are a little weaker. The Mage is stronger: 20 health, bigger spells.',
