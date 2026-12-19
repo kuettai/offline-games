@@ -51,6 +51,12 @@
                  ups: [{ name: 'Tall Rod', cost: 90, range: 2.9, dmg: 8 }, null] };
   TOWERS.barrel = { name: 'Rain Barrel', cost: 70, range: 1.8, rate: 2.0, dmg: 0, kind: 'soak', air: 1, splash: 0.9, wet: 4,
                     ups: [{ name: 'Big Barrel', cost: 55, splash: 1.2, wet: 5 }, null] };
+  // World 2 (v1.123.0, design bug-path-2/stars-air section 2, option B). Slingshot: anti-air. Shoots flyers first: hit
+  // `dmg` on the flyer and every flyer within `splash` of it; a ground bug (no flyer in range) takes `gnd`. Not a
+  // point tower, so shells do not block it. Fork A Pebble Burst: a wide burst. Fork B Net Shot: one flyer, netted
+  // `net` s (bosses half): it walks (flies() is false), so ground towers hit it.
+  TOWERS.sling = { name: 'Slingshot', cost: 70, range: 2.5, rate: 1.2, dmg: 3, gnd: 1, splash: 0.5, kind: 'sling', air: 1,
+                   ups: [{ name: 'Strong Band', cost: 55, dmg: 4, range: 2.8 }, null] };
   TOWERS.pin.small = 1;
   // FORKS (v1.101.0, design bug-path-2/forks section 1): the last upgrade (level 2 -> 3) is a pick, side a or b.
   // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
@@ -73,15 +79,16 @@
     torch: { a: { name: 'Blowtorch', cost: 120, dmg: 6, rate: 0.6, splash: 0 }, b: { name: 'Drip Torch', cost: 110, dmg: 3, splash: 0.7, drip: 1 } },
     fan:   { a: { name: 'Big Fan', cost: 90, push: 0.9, rate: 1.6 }, b: { name: 'Bellows', cost: 90, push: 0, bellows: 1.5, bellowsX: 1.5, bellowsR: 0.3 } },
     rod:   { a: { name: 'Thunder Rod', cost: 140, dmg: 14, rate: 3.0, stun: 0.3 }, b: { name: 'Chain Rod', cost: 130, dmg: 8, jumps: 4, any: 1 } },
-    barrel: { a: { name: 'Downpour', cost: 90, rate: 1.4, splash: 1.4 }, b: { name: 'Cold Water', cost: 90, cold: 0.35 } }
+    barrel: { a: { name: 'Downpour', cost: 90, rate: 1.4, splash: 1.4 }, b: { name: 'Cold Water', cost: 90, cold: 0.35 } },
+    sling: { a: { name: 'Pebble Burst', cost: 90, splash: 1.0, dmg: 4, rate: 1.1 }, b: { name: 'Net Shot', cost: 90, dmg: 4, rate: 1.6, splash: 0, net: 1.5 } }
   };
-  var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a', torch: 'a', fan: 'a', rod: 'a', barrel: 'a' };
+  var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a', torch: 'a', fan: 'a', rod: 'a', barrel: 'a', sling: 'a' };
   var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'towers near'],
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
-    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'] };
+    mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'], sling: ['flyer swarms', 'ground them'] };
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
-  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'rod', 'barrel'];
+  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'rod', 'barrel'];
   // Target modes (v1.106.0, elites-routes section 3): towers that pick one bug have 'Shoot first': First | Strongest | Leader.
   DATA.AIMED = { pin: 1, tack: 1, stamp: 1, lamp: 1, torch: 1, rod: 1 };
 })(typeof window !== 'undefined' ? window : globalThis);

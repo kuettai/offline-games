@@ -12,6 +12,8 @@
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function reduced() { return !!(mq && mq.matches); }
   var STAR = '\u2605';
+  // v1.123.0 a crumb (a small brown nugget) for the star Crumbs hints
+  var CRUMB = '<svg class="crm" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4-2.5 4.5 2L10 9l-5 1.5L1.5 8z" fill="#b8863b" stroke="#3d2a10" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var PLAY = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
   // Worlds still to come: shown locked, 'Coming soon' (no stages yet). Not in BP.WORLDS, so no rule sees them.
@@ -36,7 +38,8 @@
     var nx = nextOf(w);
     if (nx) return 'Next: <b>' + (w.stages.indexOf(nx) + 1) + ' ' + esc(BP.MAPS[nx].name) + '</b> \u00b7 ' + esc(BP.MAPS[nx].about);
     var low = w.stages.filter(function (m) { return stars(m) < 3; }).map(function (m) { return (w.stages.indexOf(m) + 1) + ' ' + esc(BP.MAPS[m].name); });
-    return low.length ? 'All ' + w.stages.length + ' won. Replay for stars: <b>' + low.join(', ') + '</b>' : 'All ' + w.stages.length * 3 + ' stars.';
+    var left = w.stages.length * 3 - have(w);
+    return low.length ? 'All ' + w.stages.length + ' won. Replay for stars: <b>' + low.join(', ') + '</b> \u00b7 <span class="crl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs</span> for the ' + left + (left === 1 ? ' star' : ' stars') + ' left.' : 'All ' + w.stages.length * 3 + ' stars.';
   }
   function starRow(n) { return '<span class="s stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + STAR + '</i>'; }).join('') + '</span>'; }
   function tags(w) { return '<div class="tags">' + w.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>'; }
@@ -52,14 +55,15 @@
     }
     var hv = have(w), max = w.stages.length * 3, nx = nextOf(w);
     var btns = w.stages.map(function (m, i) {
-      var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m);
+      var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m), sc = ok && n < 3 ? BP.starCr(m, 3 - n) : 0;
       return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
-        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + '">' +
-        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + '</button>';
+        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + '">' +
+        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + '</button>';
     }).join('');
     return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
       '<canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><div class="wb">' + head +
-      '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span></div></div>' +
+      '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span>' +
+      (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') + '</div></div>' +
       '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + tags(w) + '</div></section>';
   }
   function contCard() {
@@ -203,7 +207,8 @@
   $('leave-go').onclick = function () { var m = leaveTo; closeLeave(); UI.begin(m); };
   // A locked tap: the card shakes 4 times (6 px, decaying), the lock turns ink, a toast says what opens it.
   var toastT = 0, taps = 0;
-  function homeToast(t) { var e = $('home-toast'); e.textContent = t; clearTimeout(toastT); toastT = setTimeout(function () { e.textContent = ''; }, 2400); }
+  function homeToast(t, ms) { var e = $('home-toast'); e.textContent = t; clearTimeout(toastT); toastT = setTimeout(function () { e.textContent = ''; }, ms || 2400); }
+  UI.homeToast = homeToast;
   function lockText(w) {
     if (!w.stages.length) return w.name + ' is coming soon.';
     var p = prevOf(w); if (!p) return '';

@@ -35,7 +35,7 @@ test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, pat
   assert.equal(BP.newGame(3).paths.length, 2, 'Two Gates has two paths');
   assert.notDeepEqual(BP.MAPS[2].waves, BP.MAPS[1].waves, 'map 2 has its own waves');
   assert.notDeepEqual(BP.MAPS[3].waves, BP.MAPS[1].waves, 'map 3 has its own waves');
-  assert.equal(Object.keys(BP.TOWERS).length, 14, '5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0)');
+  assert.equal(Object.keys(BP.TOWERS).length, 15, '5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0) + Slingshot (v1.123.0)');
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups.length, 2, k + ': 2 upgrades');
   assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 9, '4 + Mole Cricket, Roach King, Spider Mother, Rhino Beetle, Hornet Queen');
   assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 19, '9 + Hopper, Leafcutter, Silverfish, Weevil, Spider, Wasp + Pill Bug, Horsefly + Strider, Crane Fly');
@@ -306,11 +306,11 @@ test('bugpath v1.97.0: loadout: a stage takes 6 towers; build refuses one left a
   assert.equal(BP.kitOf(own, own).length, 6, 'never more than 6');
   assert.deepEqual(BP.owned(BP.blankSave()), ['pin', 'ink', 'glue', 'lamp', 'stamp'], 'the Desk: the 5');
   const g = BP.blankSave(); [1, 2, 3, 4, 5].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 'the Garden open: + the Sprinkler (6: still no pick screen)');
+  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling'], 'the Garden open: + the Sprinkler and the Slingshot (v1.123.0: 7, the pick screen shows)');
   [6, 7, 8, 9, 10].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 8), 'the Kitchen open: 8 towers, so a stage takes 6 (the pick screen shows)');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 9), 'the Kitchen open: 9 towers, so a stage takes 6 (the pick screen shows)');
   [11, 12, 13, 14, 15].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 10), 'the Attic open: 10 towers');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 11), 'the Attic open: 11 towers');
   assert.equal(BP.kitOf(BP.owned(g), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']).join(), 'pin,ink,glue,lamp,tack,pepper');
   const s = BP.newGame(1, { kit: ['ink', 'glue', 'lamp', 'stamp'] });
   assert.equal(BP.build(s, 'pin', 2, 2), null, 'the Pin stayed home');
@@ -335,7 +335,7 @@ test('bugpath v1.98.0: the Garden: 5 stages on 9 x 13, 12 waves (20 on the boss 
     const M = BP.MAPS[m], s = BP.newGame(m);
     assert.equal(s.cols, 9); assert.equal(s.rows, 13);
     assert.equal(M.waves.length, m === 10 ? 20 : 12, M.name + ' waves');
-    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.21, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87; v1.104.0 up to 1.18; v1.107.0 Pond Edge 1.2064)');
+    assert.ok(M.hp >= 1.25 * 0.85 && M.hp <= 1.25 * 1.3, M.name + ': health about x1.25 (v1.102.3: stages eased to 0.87; v1.104.0 up to 1.18; v1.107.0 Pond Edge 1.2064; v1.123.0 Pond Edge 1.2908)');
     for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 9 && r >= 0 && r < 13); }
     assert.ok(Object.keys(s.water).length >= 4, M.name + ': puddles');
     const ks = new Set(M.waves.flat().map((g) => g[0]));
@@ -599,7 +599,7 @@ test('bugpath v1.100.0: the Attic bot: empty tree 0-3%, full tree high (the full
 function forkGame(tree) { const s = BP.newGame(1, { tree: tree || {}, kit: BP.ORDER }); s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s; }
 function maxed(s, k, c, r, side) { const t = BP.build(s, k, c, r); BP.upgrade(s, t); assert.ok(BP.upgrade(s, t, side), k + ' takes side ' + side); return t; }
 test('bugpath v1.101.0: FORKS is a plain table: 12 towers (v1.105.0), each side a name, a cost, what it is for; one side is today', () => {
-  assert.equal(Object.keys(BP.FORKS).length, 14);
+  assert.equal(Object.keys(BP.FORKS).length, 15);
   for (const k of BP.ORDER) for (const sd of ['a', 'b']) {
     const F = BP.FORKS[k][sd]; assert.ok(F.name && F.cost > 0 && F.vs, k + ' ' + sd);
   }
@@ -660,10 +660,10 @@ test('bugpath v1.101.0: save slot 8 = the side; old level 3 towers take the toda
 });
 test('bugpath v1.101.0: required towers come first and always come; extra picks drop off the end', () => {
   assert.deepEqual(BP.REQUIRED, { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] });
-  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 8), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 3), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']);
+  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 9), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler'], 3), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']);
   assert.deepEqual(BP.kitOf(BP.ORDER, ['pin'], 4), ['lamp', 'mirror', 'pin']);
   assert.deepEqual(BP.kitOf(BP.ORDER, null, 4), ['lamp', 'mirror', 'pin', 'ink', 'glue', 'stamp']);
-  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 6), ['pin'], 2), BP.ORDER.slice(0, 6), 'the Garden: 6 towers, all come');
+  assert.deepEqual(BP.kitOf(BP.ORDER.slice(0, 7), ['pin'], 2), ['sprinkler', 'pin'], 'the Garden (v1.123.0): 7 towers, the Sprinkler comes first');
   assert.equal(BP.kitOf(BP.ORDER, BP.ORDER, 4).length, 6);
 });
 test('bugpath v1.101.0: the bot takes fork sides, required towers and Mirrors near Lamps', () => {
@@ -712,7 +712,7 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
 test('bugpath v1.107.0: stage health (timing fix retune): Desk 1.020925 / 1.33 / 0.735 / 0.931125 / 0.8648', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.020925, 1.33, 0.735, 0.931125, 0.8648]);
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
-  assert.ok(near(6, 1.25 * 1.02) && near(7, 1.25 * 1.0571) && near(8, 1.25 * 1.2064) && near(9, 1.25 * 1.18) && near(10, 1.25 * 0.9068), 'Garden 6-10 (v1.115.4 puddle Wet: 6 x1.02, 7 x1.03, 10 x1.02)');
+  assert.ok(near(6, 1.25 * 1.122) && near(7, 1.25 * 1.1417) && near(8, 1.25 * 1.2908) && near(9, 1.25 * 1.062) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.123.0 the Slingshot: 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18)');
   assert.ok(near(14, 1.5 * 0.7) && near(17, 1.75 * 0.587) && near(18, 1.75 * 0.636) && near(19, 1.75 * 0.5768) && near(20, 1.75 * 0.478), 'Pantry, Attic 17-20');
 });
 
@@ -789,7 +789,7 @@ test('bugpath v1.105.0: the Garage: 5 stages, 9 x 13, 12 / 20 waves, opens with 
   assert.equal(BP.worldOpen(sv, 5), false, '9 stars: shut');
   sv.best[19] = { won: true, wave: 12, lives: 1 };   // 10
   assert.equal(BP.worldOpen(sv, 5), true, '10 stars: open');
-  assert.deepEqual(BP.owned(sv), BP.ORDER.slice(0, 12)); assert.deepEqual(BP.kitOf(BP.ORDER, null, 5).slice(0, 2), ['torch', 'fan']);
+  assert.deepEqual(BP.owned(sv), BP.ORDER.slice(0, 13)); assert.deepEqual(BP.kitOf(BP.ORDER, null, 5).slice(0, 2), ['torch', 'fan']);
 });
 test('bugpath v1.105.0: route graphs: the walks, lengths, and bugs take turns (gate n mod G, each gate its stores in turn)', () => {
   assert.deepEqual(BP.MAPS[22].routes, [{ gate: 'A', exit: 'X' }, { gate: 'B', exit: 'X' }]);
@@ -1095,4 +1095,75 @@ test('bugpath v1.120.0: tower popover and build ring spots on every square, 390 
   const full = PL.ringSlots(b0, mid, 6, []), fan = PL.ringSlots(b0, { x: 0, y: 0, w: 51, h: 51 }, 6, []);
   assert.ok(full.every((p) => Math.abs(Math.hypot(p.x - 178.5, p.y - 280.5) - 66) < 0.01), 'the open middle: one row round it');
   assert.ok(fan.every((p) => p.x > 25 && p.y > 25) && fan.some((p) => Math.hypot(p.x - 25.5, p.y - 25.5) > 100), 'a corner: a fan of 2 rows on the open side');
+});
+
+// ---- v1.123.0 star Crumbs and the Slingshot (design bug-path-2/stars-air)
+test('bugpath v1.123.0: each new star pays 5 x the world once; old saves get a one-time back pay', () => {
+  assert.equal(BP.STAR_CR, 5);
+  assert.deepEqual([1, 6, 11, 16, 21, 26].map((m) => BP.starCr(m, 3)), [15, 19, 23, 26, 30, 34], 'a 3-star stage, each world (the design table)');
+  const sv = BP.blankSave(); sv.best[8] = { won: true, wave: 12, lives: 5 };   // 1 star
+  const s = BP.newGame(8); s.won = true; s.over = true; s.wave = 12; s.lives = 20;
+  assert.equal(BP.newStars(sv, s), 2, 'best 1 star, now 3: 2 new');
+  const p = BP.payStars(sv, s); assert.deepEqual(p, { n: 2, crumbs: 13 }); assert.equal(sv.crumbs, 13);
+  assert.deepEqual(BP.payStars(sv, s), { n: 0, crumbs: 0 }, 'a run pays its stars once');
+  BP.noteBest(sv, s);
+  const s2 = BP.newGame(8); s2.won = true; s2.over = true; s2.wave = 12; s2.lives = 20;
+  assert.equal(BP.newStars(sv, s2), 0, 'a replay with the same stars: nothing');
+  const lost = BP.newGame(9); lost.over = true; lost.wave = 6;
+  assert.equal(BP.newStars(sv, lost), 0, 'a loss has no stars');
+  assert.ok(BP.payStars(sv, s2).crumbs === 0 && BP.crumbsOf(s2) === Math.round(22 * 1.25), 'the star bonus is not inside crumbsOf');
+  // back pay: Desk 15, Garden 12, Kitchen 7 = 75 + 75 + 53
+  const old = BP.blankSave(); old.crumbs = 10;
+  [1, 2, 3, 4, 5].forEach((m) => { old.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
+  [6, 7, 8, 9].forEach((m) => { old.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
+  [11, 12, 13].forEach((m) => { old.best[m] = { won: true, wave: 12, lives: 12 }; }); old.best[14] = { won: true, wave: 12, lives: 3 };
+  const rd = BP.readSave(JSON.stringify(old));
+  assert.equal(rd.starBack, undefined, 'an old save has no flag');
+  assert.deepEqual(BP.starBackPay(rd), { crumbs: 203, stars: 34 }); assert.equal(rd.crumbs, 213); assert.equal(rd.starBack, 1);
+  assert.equal(BP.starBackPay(rd), null, 'once');
+  assert.equal(BP.readSave(JSON.stringify(rd)).starBack, 1, 'the flag is kept');
+  const fresh = BP.readSave(null); assert.deepEqual(BP.starBackPay(fresh), { crumbs: 0, stars: 0 }); assert.equal(fresh.starBack, 1);
+  const g = BP.blankSave(); [6, 7, 8].forEach((m) => { g.best[m] = { won: true, wave: 12, lives: 20 }; }); g.best[9] = { won: true, wave: 12, lives: 12 }; g.best[10] = { won: true, wave: 20, lives: 4 };
+  assert.equal(BP.worldStarCrLeft(g, BP.WORLDS[1]), 19, 'Garden 12/15: +19 crumbs left');
+});
+function slingAt(s, b, lvl, fork, mods) {
+  if (mods) s.mods = mods;   // tree boxes: the run's mods (the tower shares them)
+  for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BP.canBuild(s, c, r) && BP.dist([c + 0.5, r + 0.5], b.pos) < 1.6) {
+    const t = { k: 'sling', c, r, lvl: lvl || 0, cd: 0, spent: 70, id: 50, mods: mods || s.mods, n: 0 }; if (fork) t.fork = fork; s.towers.push(t); return t;
+  }
+  throw new Error('no square');
+}
+test('bugpath v1.123.0: the Slingshot: flyers first with a splash, 1 on ground bugs, shells do not block it, Net Shot grounds a flyer', () => {
+  assert.equal(BP.TOWER_WORLD.sling, 2); assert.equal(BP.ORDER.indexOf('sling'), BP.ORDER.indexOf('sprinkler') + 1);
+  const T = BP.TOWERS.sling; assert.deepEqual([T.cost, T.range, T.rate, T.dmg, T.gnd, T.splash], [70, 2.5, 1.2, 3, 1, 0.5]);
+  assert.deepEqual([BP.FORKS.sling.a.name, BP.FORKS.sling.b.name], ['Pebble Burst', 'Net Shot']);
+  // flyers first: a moth behind a beetle still takes the pebble; a second moth within 0.5 takes it too
+  const { s, b } = withBug('beetle', 3); b.hp = b.max = 50;
+  const m1 = Object.assign({}, b, { id: 98, t: 'moth', hp: 30, max: 30, d: 2.8 }); m1.pos = BP.posAt(s.paths[0], 2.8);
+  const m2 = Object.assign({}, m1, { id: 97, d: 2.5 }); m2.pos = BP.posAt(s.paths[0], 2.5);
+  const far = Object.assign({}, m1, { id: 96, d: 1.6 }); far.pos = BP.posAt(s.paths[0], 1.6);
+  s.bugs.push(m1, m2, far); s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+  const t = slingAt(s, b);
+  BP.step(s, 0.05);
+  assert.equal(b.hp, 50, 'the beetle waits: flyers first');
+  assert.equal(m1.hp, 27, 'the first moth: 3'); assert.equal(m2.hp, 27, 'a moth within 0.5: 3 too'); assert.equal(far.hp, 30, 'a moth 1.2 away: none');
+  // ground only: 1, through a shell; Flat Stone: the full hit
+  const g = withBug('beetle', 3); g.b.hp = g.b.max = 50; g.s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; slingAt(g.s, g.b);
+  BP.step(g.s, 0.05); assert.equal(g.b.hp, 49, 'a beetle: hit 1, its shell does not block it');
+  const f = withBug('beetle', 3); f.b.hp = f.b.max = 50; f.s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; slingAt(f.s, f.b, 0, null, { slGround: 1 });
+  BP.step(f.s, 0.05); assert.equal(f.b.hp, 47, 'Flat Stone: 3 on the ground');
+  // Net Shot: the flyer walks for 1.5 s (bosses 0.75), so ground towers and Glue can reach it
+  const n = withBug('moth', 3); n.b.hp = n.b.max = 30; n.s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; slingAt(n.s, n.b, 2, 'b');
+  BP.step(n.s, 0.05); assert.equal(n.b.hp, 26, 'Net Shot: hit 4'); assert.ok(Math.abs(n.b.netT - 1.5) < 1e-9 && !BP.flies(n.b), 'netted: it walks');
+  stepN(n.s, 31); assert.ok(BP.flies(n.b), 'after 1.5 s it flies again');
+  const nb = withBug('mother', 3); nb.s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; slingAt(nb.s, nb.b, 2, 'b', { slNet: 0.5 });
+  BP.step(nb.s, 0.05); assert.ok(Math.abs(nb.b.netT - 1.0) < 1e-9, 'a boss: half of 1.5 + Long Net 0.5');
+  // Pebble Burst: splash 1.0 (Wide Burst 1.2), hit 4; Sky Hunter +1 on flyers
+  assert.equal(BP.stats({ k: 'sling', lvl: 2, fork: 'a', mods: { slSplash: 0.2 } }).splash, 1.2);
+  assert.equal(BP.stats({ k: 'sling', lvl: 2, fork: 'b', mods: { slSplash: 0.2 } }).splash, 0, 'Wide Burst: Pebble Burst only');
+  assert.equal(BP.stats({ k: 'sling', lvl: 1, mods: { slRange: 0.3 } }).range, 3.1);
+  const k = withBug('moth', 3); k.b.hp = k.b.max = 30; k.s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; slingAt(k.s, k.b, 1, null, { slAir: 1 });
+  BP.step(k.s, 0.05); assert.equal(k.b.hp, 25, 'Strong Band 4 + Sky Hunter 1');
+  assert.equal(BP.costOf({ mods: { slCost: 10 } }, 'sling'), 60, 'Cheap Sling');
+  assert.equal(t.n, 1);
 });

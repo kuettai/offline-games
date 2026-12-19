@@ -64,6 +64,22 @@
   // Crumbs for a run, win or lose: 1 a wave held, +10 for a win, times the world.
   function heldWaves(s) { return s.won ? s.waves : Math.max(0, s.wave - (s.over || s.running ? 1 : 0)); }
   function crumbsOf(s) { return Math.round((heldWaves(s) + (s.won ? 10 : 0) + (s.tierCr || 0)) * worldOf(s.map).mult); }   // + tier Crumbs (v1.106.0)
+  // v1.123.0 star Crumbs (design bug-path-2/stars-air section 1): each NEW star pays STAR_CR x the world, once ever.
+  // A new star = the run's stars over the stage's old best (read before noteBest). It sits outside crumbsOf, so no
+  // later run multiplier (Swarm marks) touches it. starCr(m, n): n stars on stage m (or a world's mult: w).
+  var STAR_CR = 5;
+  function starCr(m, n) { return Math.round(STAR_CR * n * worldOf(m).mult); }
+  function newStars(save, s) { return s.won ? Math.max(0, starsOf({ won: true, lives: s.lives }) - starsOf(save.best[s.map])) : 0; }
+  // The Crumbs a world's stars still have to give (3 a stage, minus the stars it has).
+  function worldStarCrLeft(save, w) { var n = 0; w.stages.forEach(function (m) { n += 3 - starsOf(save.best[m]); }); return Math.round(STAR_CR * n * w.mult); }
+  // Old saves (no save.starBack): every star already earned pays once, per world (rounded once a world).
+  function starBackPay(save) {
+    if (save.starBack) return null;
+    var cr = 0, n = 0;
+    WORLDS.forEach(function (w) { var k = worldStars(save, w); n += k; cr += Math.round(STAR_CR * k * w.mult); });
+    save.crumbs += cr; save.starBack = 1;
+    return { crumbs: cr, stars: n };
+  }
   // The towers you own (their world is open), and a stage's kit: KIT of them (all when you own KIT or fewer).
   function owned(save) { return ORDER.filter(function (k) { return worldOpen(save, TOWER_WORLD[k] || 1); }); }
   function required(wid, own) { return (REQUIRED[wid] || []).filter(function (k) { return !own || own.indexOf(k) >= 0; }); }
@@ -173,6 +189,8 @@
       if (m.sprFast) s.rate = Math.round((s.rate - m.sprFast) * 100) / 100;
     } else if (t.k === 'torch') {
       if (m.torRange) s.range = Math.round((s.range + m.torRange) * 100) / 100;
+    } else if (t.k === 'sling') {
+      if (m.slRange) s.range = Math.round((s.range + m.slRange) * 100) / 100; if (m.slSplash && s.splash >= 1) s.splash = Math.round((s.splash + m.slSplash) * 100) / 100;
     } else if (t.k === 'rod') {
       if (m.rodRange) s.range = Math.round((s.range + m.rodRange) * 100) / 100; if (m.rodSee) s.see = 1;
     } else if (t.k === 'barrel') {
@@ -189,7 +207,7 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || 0;
     return c;
   }
   // The tower on a square (any quarter of it when q is left out), or on one quarter.
@@ -378,7 +396,7 @@
     if (n >= MARK_MAX) return;
     bug.markT = MARK_GAP; s.fx.push({ k: 'mult', x: bug.pos[0], y: bug.pos[1], v: v, t: 0.6 });
   }
-  function flies(b) { var B = BUGS[b.t]; return !!B.fly && !(B.landWet && b.wetT > 0); }   // v1.106.0: a Wet Crane Fly walks
+  function flies(b) { var B = BUGS[b.t]; return !!B.fly && !(B.landWet && b.wetT > 0) && !(b.netT > 0); }   // v1.106.0: a Wet Crane Fly walks; v1.123.0: so does a netted flyer
   function wetBug(b, t) { if (BUGS[b.t].noWet) return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off
   function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
@@ -451,7 +469,7 @@
       if (b.slowT > 0) b.slowT -= dt;
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
-      if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
+      if (b.netT > 0) b.netT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
       if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
       b.d += sp * dt;
       if (B.hop && b.stunT <= 0) {                                    // Hopper: a jump, out of any glue
@@ -560,6 +578,16 @@
           if (M.torBurn && !st.splash && t.lvl >= 2) { b.acid = Math.max(b.acid || 0, M.torBurn); b.acidT = Math.max(b.acidT || 0, 2); }   // Slow Burn (Blowtorch)
         });
         s.fx.push({ k: 'flame', x: ft.pos[0], y: ft.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.25 });
+      } else if (st.kind === 'sling') {                               // Slingshot (v1.123.0): flyers first; ground bugs take gnd
+        cands.sort(function (a, b) { return (flies(b) ? 1 : 0) - (flies(a) ? 1 : 0); });
+        var sg = cands[0];
+        if (flies(sg)) {
+          var sfd = st.dmg + (M.slAir || 0), sl = st.splash ? cands.filter(function (b) { return flies(b) && (b === sg || dist(b.pos, sg.pos) <= st.splash); }) : [sg];
+          sl.forEach(function (b) { hit(s, b, sfd, 'sling'); });
+          if (st.net) { sg.netT = Math.max(sg.netT || 0, (st.net + (M.slNet || 0)) * (BUGS[sg.t].boss ? 0.5 : 1)); s.fx.push({ k: 'net', x: sg.pos[0], y: sg.pos[1], t: 0.4 }); }
+          if (st.splash >= 1) s.fx.push({ k: 'burst', x: sg.pos[0], y: sg.pos[1], r: st.splash, t: 0.3 });
+        } else hit(s, sg, M.slGround ? st.dmg : st.gnd, 'sling');
+        s.fx.push({ k: 'pebble', x: sg.pos[0], y: sg.pos[1], fx: tp[0], fy: tp[1], t: 0.2 });
       } else if (st.kind === 'blow') {                                // Fan: pushes flyers back (Bellows: no push)
         if (!st.push) { rearm(t, st.rate, dt); return; }
         var gust = M.fanGust && (t.n + 1) % M.fanGust === 0 ? 2 : 1;
@@ -692,6 +720,7 @@
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,
     worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
+    STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,

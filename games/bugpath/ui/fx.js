@@ -160,6 +160,29 @@
     }
     DRAW.hit(f, seg(p, 0.45, 1));
   });
+  // v1.123.0 Slingshot: a grey pebble arcs up to the bug, then a small grey star. Pebble Burst: a ring of pebbles
+  // spreads to the burst's edge. Net Shot: a criss-cross net drops over the flyer.
+  def('pebble', 0.6, function (f, p) {
+    var q = seg(p, 0, 0.5);
+    if (q < 1) {
+      var x = lerp(f.fx, f.x, q), y = lerp(f.fy, f.y, q) - UI.tile * 0.6 * 4 * q * (1 - q);
+      UI.ctx.fillStyle = '#8d8d86'; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, 3, 0, TAU); UI.ctx.fill(); UI.ctx.stroke(); return;
+    }
+    DRAW.hit({ x: f.x, y: f.y, col: '#6b6b64', n: 5 }, seg(p, 0.5, 1));
+  });
+  def('burst', 0.5, function (f, p) {
+    var R = f.r * eo(p);
+    UI.ctx.globalAlpha = 1 - p; UI.ctx.fillStyle = '#8d8d86';
+    for (var i = 0; i < 8; i++) { var an = i * TAU / 8; UI.ctx.beginPath(); UI.ctx.arc(f.x + Math.cos(an) * R, f.y + Math.sin(an) * R, 2.4, 0, TAU); UI.ctx.fill(); }
+    UI.ctx.strokeStyle = '#6b6b64'; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(f.x, f.y, R, 0, TAU); UI.ctx.stroke();
+  });
+  def('net', 0.6, function (f, p) {
+    var s = UI.tile * 0.34 * (reduced() ? 1 : 1.6 - 0.6 * eo(p));
+    UI.ctx.globalAlpha = reduced() ? 0.9 : 1 - seg(p, 0.7, 1); UI.ctx.strokeStyle = '#5a3d1a'; UI.ctx.lineWidth = 1.3;
+    UI.ctx.beginPath();
+    for (var i = -2; i <= 2; i++) { UI.ctx.moveTo(f.x - s, f.y + i * s / 2.5); UI.ctx.lineTo(f.x + s, f.y + i * s / 2.5); UI.ctx.moveTo(f.x + i * s / 2.5, f.y - s); UI.ctx.lineTo(f.x + i * s / 2.5, f.y + s); }
+    UI.ctx.stroke();
+  });
   // Ink Pot: a drop lobs in, splats into a blot with droplets, then fades as a stain.
   def('splash', 0.4, function (f, p) {
     var R = f.r;
@@ -457,6 +480,9 @@
     else if (f.k === 'web') addFx('webShot', 0.5, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
     else if (f.k === 'snap') { addFx('thump', 0.4, { x: x, y: y, r: UI.tile * 0.5 }); addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.spot, n: 6, text: 'SNAP' }); }
     else if (f.k === 'mirror') addFx('hit', 0.3, { x: x, y: y, col: '#e0a92a', n: 8 });
+    else if (f.k === 'pebble') addFx('pebble', 0.32, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
+    else if (f.k === 'burst') addFx('burst', 0.3, { x: x, y: y, r: P(f.r) });
+    else if (f.k === 'net') addFx('net', 0.4, { x: x, y: y });
     else if (f.k === 'cloud') addFx('splash', 0.6, { x: x, y: y, r: P(f.r) * 0.4, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13, col: '#8a6a4a' });
   }
   function nearestId(px, py) {               // the bug that just landed there (a hop event carries no id)

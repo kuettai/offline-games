@@ -106,6 +106,14 @@
       g.fillStyle = '#3b6ea5'; g.beginPath(); g.rect(-z * 0.26, -z * 0.26, z * 0.52, z * 0.62); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(-z * 0.26, -z * 0.04); g.lineTo(z * 0.26, -z * 0.04); g.moveTo(-z * 0.26, z * 0.18); g.lineTo(z * 0.26, z * 0.18); g.stroke();
       g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(0, -z * 0.26, z * 0.22, z * 0.07, 0, 0, 7); g.fill();
+    } else if (k === 'sling') {  // v1.123.0 a slingshot: a wooden Y, a red band, a grey pebble in the pouch
+      g.strokeStyle = C.fg; g.lineWidth = Math.max(3, z * 0.15);
+      g.beginPath(); g.moveTo(0, z * 0.4); g.lineTo(0, z * 0.04); g.lineTo(-z * 0.24, -z * 0.32); g.moveTo(0, z * 0.04); g.lineTo(z * 0.24, -z * 0.32); g.stroke();
+      g.strokeStyle = '#a0643a'; g.lineWidth = Math.max(1.6, z * 0.08);
+      g.beginPath(); g.moveTo(0, z * 0.4); g.lineTo(0, z * 0.04); g.lineTo(-z * 0.24, -z * 0.32); g.moveTo(0, z * 0.04); g.lineTo(z * 0.24, -z * 0.32); g.stroke();
+      g.strokeStyle = '#c0261f'; g.lineWidth = Math.max(1.2, z * 0.05);
+      g.beginPath(); g.moveTo(-z * 0.24, -z * 0.32); g.quadraticCurveTo(0, -z * 0.02, z * 0.24, -z * 0.32); g.stroke();
+      g.fillStyle = '#8d8d86'; g.strokeStyle = C.fg; g.lineWidth = Math.max(1, z * 0.04); g.beginPath(); g.arc(0, -z * 0.15, z * 0.08, 0, 7); g.fill(); g.stroke();
     } else if (k === 'stamp') {  // a rubber stamp: knob, neck, red pad
       g.fillStyle = C.fg; g.beginPath(); g.arc(0, -z * 0.28, z * 0.13, 0, 7); g.fill();
       g.fillRect(-z * 0.06, -z * 0.18, z * 0.12, z * 0.2);
@@ -650,6 +658,11 @@
     if (B.boss) { UI.ctx.fillStyle = C.spot; for (var c = -1; c <= 1; c++) { UI.ctx.beginPath(); UI.ctx.arc(x + c * z * 0.25, y - z * 0.78, z * 0.08, 0, 7); UI.ctx.fill(); } }
     if (B.heal) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
     if (b.tier) tierMark(b, x, y, z);
+    if (b.netT > 0) {                             // v1.123.0 a Net Shot flyer: a brown net over it while it walks
+      var nr = Math.max(z * 0.75, UI.tile * 0.3); UI.ctx.strokeStyle = '#5a3d1a'; UI.ctx.lineWidth = 1.2; UI.ctx.beginPath();
+      for (var ni = -2; ni <= 2; ni++) { UI.ctx.moveTo(x - nr, y + ni * nr / 2.5); UI.ctx.lineTo(x + nr, y + ni * nr / 2.5); UI.ctx.moveTo(x + ni * nr / 2.5, y - nr); UI.ctx.lineTo(x + ni * nr / 2.5, y + nr); }
+      UI.ctx.stroke(); UI.netDrawn = (UI.netDrawn || 0) + 1;
+    }
     statusDots(b, x, y + Math.max(z * 0.8, UI.tile * 0.36));
     if (b.hp < b.max && !B.boss) {
       var bw = Math.max(UI.tile * 0.5, z * 1.2), f = Math.max(0, b.hp / b.max);

@@ -44,6 +44,7 @@
     torch:  row([1, 0, 0, 1, 1, 1, 0, 1], { shell: 'fire gets past shells' }),
     fan:    row([0, 1, 0, 1, 1, 0, 0, 0.5]),
     rod:    row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'Wet x2' }),
-    barrel: row([1, 1, 0, 1, 1, 1, 0, 1], { shell: 'wets, no damage' })
+    barrel: row([1, 1, 0, 1, 1, 1, 0, 1], { shell: 'wets, no damage' }),
+    sling:  row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'flyers first, splash', shell: 'ground bugs: hit 1' })   // v1.123.0
   };
 })(typeof window !== 'undefined' ? window : globalThis);

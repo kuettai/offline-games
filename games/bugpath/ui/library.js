@@ -35,7 +35,7 @@
 
   // ---- words read from the tables
   var ROLE = { point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
-    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back', bolt: 'a bolt, jumps to wet bugs', soak: 'wets bugs' };
+    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back', bolt: 'a bolt, jumps to wet bugs', soak: 'wets bugs', sling: 'anti-air, splash' };
   function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
   function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
   function bTag(B) {
@@ -100,11 +100,13 @@
     if (T.kind === 'flame') { good.push(reason(function (B) { return B.shell || B.curl; }, 'fire gets past shells')); good.push(reason(function (B) { return nb(B) && !B.fly; }, 'x2 on oil')); }
     if (T.kind === 'bolt') { good.push(reason(function (B) { return B.boss; }, 'one big bolt')); good.push(reason(function (B) { return nb(B) && !B.noWet; }, 'x2 and jumps when wet')); }
     if (T.kind === 'soak') good.push(reason(function (B) { return B.landWet; }, 'a wet one lands'));
+    if (T.kind === 'sling') good.push(reason(function (B) { return nb(B) && B.fly; }, 'flyers first, and flyers near'));
     if (T.kind === 'blow') good.push(reason(function (B) { return nb(B) && B.fly; }, 'blows them back'));
     if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
     if (T.kind === 'bolt' || T.kind === 'soak') bad.push(reason(function (B) { return B.noWet; }, 'never wet'));
+    if (T.kind === 'sling') bad.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 4; }, 'ground bugs take 1'));
     if (T.kind === 'blow') bad.push(reason(function (B) { return nb(B) && !B.fly; }, 'ground bugs: no push'));
     if (T.kind === 'flame') bad.push(reason(function (B) { return nb(B) && B.hide; }, 'cannot see hidden'));
     if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
@@ -126,7 +128,7 @@
     if (B.shell || B.curl) { add('torch'); add('stamp'); add('ink'); side(function (u) { return u.pierce; }); }
     if (B.landWet) add('barrel');
     if (B.noWet) add('torch');
-    if (B.fly) { add('rod'); add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
+    if (B.fly) { add('rod'); add('sling'); add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
     if (B.hide) { add('lamp'); }
     if (B.heal) { add('pepper'); add('stamp'); }
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
@@ -394,6 +396,12 @@
       A.tower(k, 3.8, 0.9);
       A.fx('wind', 0.8, 0.4, { x: 3.8, y: 0.9, pts: [[x, R - 0.4]] });
       A.bug('hfly', x, { y: R - 0.4 });
+    } };
+    if (kind === 'sling') return { still: 0.75, f: function (A, t) {   // v1.123.0: a pebble at a moth, a burst hits the moths near it
+      var xs = [3.2, 3.8].map(function (x) { return x + t * 0.9; }), hp = t < 0.6 ? 2 : t < 1.4 ? 1 : 0;
+      A.tower(k, 1.1, 0.9);
+      [0.3, 1.1].forEach(function (s0) { A.fx('pebble', s0, 0.32, { x: xs[0] + s0 * 0.9, y: R - 0.4, from: [1.1, 0.9] }); A.fx('burst', s0 + 0.16, 0.3, { x: xs[0] + s0 * 0.9, y: R - 0.4, r: Z * T.splash }); });
+      xs.forEach(function (x) { if (hp) A.bug('moth', x, { hp: hp, max: 2, y: R - 0.4 }); else A.fx('pop', 1.4, 0.4, { x: x, y: R - 0.4 }); });
     } };
     if (kind === 'trap') return { still: 1.25, f: function (A, t) {
       var x = 3.2 + t * 1.0, snapAt = 1.2;

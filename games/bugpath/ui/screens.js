@@ -11,11 +11,11 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var TIPS = UI.TIPS = {
-    mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: only Pins and Lamps hit them.',
+    mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: only Pins and Lamps hit them (from the Garden, the Slingshot too).',
     shade: 'Shades hide: only a Lamp, or a level 3 Pin, sees them.', roach: 'Roaches split into 2 Ants.',
     grub: 'Grubs split into a Roach.', nurse: 'Nurse Ants heal bugs near them.', snail: 'Snails are tough, and a Beetle crawls out.',
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
-    mother: 'Boss: the Moth Mother. She flies: Pins and Lamps.', hive: 'Final boss: the Hive Queen. She heals.',
+    mother: 'Boss: the Moth Mother. She flies: Pins, Lamps and Slingshots.', hive: 'Final boss: the Hive Queen. She heals.',
     hopper: 'Hoppers jump 2 squares on every 5 s, out of any glue.', leaf: 'Leafcutters carry a leaf: their first 2 hits do nothing.',
     mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 3 squares on. Never in the last 4 squares.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
@@ -34,7 +34,7 @@
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', '+2 jumps a bounce'], trap: ['snaps for 50', 'resets in 2.5 s'],
     torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
-    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
+    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], sling: ['hit 4, range 2.8', 'Pebble Burst or Net Shot'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
 
   // ---- layout: the tile size fits the board in the screen (at least 40 px a square on 7 x 11, 33 on the
   // Garden's 9 x 13, the design's option A)
@@ -58,6 +58,7 @@
     if (k === 'rod') return a ? 'Hit ' + st.dmg + ' every ' + st.rate + ' s, stuns ' + st.stun + ' s.' : 'Hit ' + st.dmg + ', jumps to ' + st.jumps + ' bugs near, wet or not.';
     if (k === 'barrel') return a ? 'Every ' + st.rate + ' s, splash ' + st.splash + '.' : 'Wet bugs in the splash ' + pc(st.cold) + ' slower for 2 s.';
     if (k === 'torch') return a ? 'Hit ' + st.dmg + ' to one bug every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' to all within ' + st.splash + '. Each hit oils the bug ' + BP.STATUS.oil + ' s: the next fire does x' + BP.COMBO.oilFire + '.';
+    if (k === 'sling') return a ? 'Hit ' + st.dmg + ' to every flyer within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s. The flyer falls in a net for ' + UI.num(st.net + ((t.mods && t.mods.slNet) || 0)) + ' s (bosses half): it walks, so ground towers hit it.';
     if (k === 'fan') return a ? 'Blows flyers ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Torches within ' + st.bellows + ' hit x' + st.bellowsX + ' with +' + st.bellowsR + ' range.';
     return a ? 'Resets in ' + st.rate + ' s.' : 'Hit ' + st.dmg + ', holds the bug ' + st.hold + ' s, resets in ' + st.rate + ' s.';
   }
@@ -73,7 +74,8 @@
     lamp: 'A spark that jumps. Sees hidden bugs.', stamp: 'One big hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
     pepper: 'A pepper cloud: hurts ground bugs, stops healing.', mirror: 'Small. Bounces Lamp sparks on at full power.',
     trap: 'On the road: snaps the first ground bug.', torch: 'Fire: x2 on oiled bugs, gets past shells.', fan: 'No damage: blows flyers back.',
-    rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.'
+    rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.',
+    sling: 'Anti-air: hits flyers first, and flyers near them. Weak on the ground.'
   };
   var menuEl = UI.menuEl, menuKey = '';
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
@@ -143,21 +145,23 @@
     var lv = 'level ' + (t.lvl + 1) + ' of 3', fork = t.lvl === 1 && BP.FORKS[t.k];
     // at 320 the upgrade name goes on the small line, so the title stays one line
     var nm = sm ? T.name : T.name + (up1 ? ' \u00b7 ' + up1 : ''), lvS = sm && up1 ? up1 + ' \u00b7 ' + lv : lv;
-    var lib = window.BugPathLib ? '<button class="btn tm-i" type="button" id="libt" data-f="lib" aria-label="' + T.name + ' in the Library">' + (fork ? 'Library' : 'i') + '</button>' : '';
+    var lib = window.BugPathLib ? '<button class="btn tm-i" type="button" id="libt" data-f="lib" aria-label="' + T.name + ' in the Library">i</button>' : '';
     var sell = sellBtn(t, sv, '');
+    // v1.123.0: Sell sits in ONE spot on every card: the bottom row, right half, styled apart from the buy
+    // buttons. The left half holds Upgrade, a 'Fully upgraded' note, or (at the fork pick) nothing.
     var h = '<div class="tm-pop' + (fork ? ' fork' : '') + '" role="dialog" aria-label="' + esc(T.name + ', ' + lv) + '">';
     if (fork) {
-      h += '<h3><span>' + nm + '<small>' + lvS + (sm ? ' \u00b7 pick one' : ' \u00b7 last upgrade: pick one') + '</small></span></h3><div class="tm-fks">' + ['a', 'b'].map(function (sd) {
+      h += '<h3><span>' + nm + '<small>' + lvS + (sm ? ' \u00b7 pick one' : ' \u00b7 last upgrade: pick one') + '</small></span>' + lib + '</h3><div class="tm-fks">' + ['a', 'b'].map(function (sd) {
         var Fk = BP.FORKS[t.k][sd], c = BP.upCost(t, UI.s, sd), txt = one(forkSay(t, sd));
         return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-f="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
           ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '."><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + c + '</span></span><b>' + Fk.name + '</b>' +
           (sm ? '' : '<small>' + txt + '</small>') + '<span class="vs">vs ' + Fk.vs + '</span></button>';
-      }).join('') + '</div><div class="tm-two">' + sell + lib + '</div>';
+      }).join('') + '</div><div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
     } else {
       var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
       h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + shortStat(t) + '</p>') + aimRow(t) +
-        (!up && sm ? '<div class="tm-one">' + sellBtn(t, sv, F ? ' \u00b7 sell to choose again' : '') + '</div>' : '<div class="tm-two">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold \u00b7 ' + UP_HINT[t.k][t.lvl] + '</small></button>'
-          : '<button class="btn" type="button" disabled>Fully upgraded<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
+        ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + UP_HINT[t.k][t.lvl] + '">' + up.name + '<small>' + uc + ' gold \u00b7 ' + UP_HINT[t.k][t.lvl] + '</small></button>'
+          : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
     h += '<span class="tm-arrow" aria-hidden="true"></span></div>';
     menuEl.innerHTML = h;
@@ -170,7 +174,6 @@
     $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); cv.focus({ preventScroll: true }); };
     if ($('libt')) $('libt').onclick = function () { UI.pause(); BugPathLib.open({ tower: t.k }); };
   }
-  // at 320 a fully upgraded tower has one wide Sell button (level 3 of 3 is in its title)
   function sellBtn(t, sv, more) { return '<button class="btn tm-sell" id="sell" type="button" data-f="sell" aria-label="Sell for ' + sv + ' gold">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + more + '</small></button>'; }
   // coins fly from the Gold box to the tower (none under reduced motion: the gold number just changes)
   function spent(t) { if (UI.spendFly) { var p = BP.towerPos(t); UI.spendFly(p[0] * UI.tile, p[1] * UI.tile); } }
@@ -403,6 +406,55 @@
     });
   }
 
+  // ---- v1.123.0 the win panel (design bug-path-2/stars-air section 1): 3 big stars, the new ones tagged NEW; a box
+  // Win + n waves held / +k new stars / Crumbs (total). Motion: the new stars pop in turn and 3 crumbs fly from each
+  // to the total, which counts up (critical damping, never past). Reduced motion: the end state at once.
+  function winBox(n, cr, st) {
+    var old = n - st.n, tot = cr + st.crumbs;
+    mapsEl.className = 'maps winb';
+    mapsEl.innerHTML = '<div class="wstars" aria-hidden="true">' + [0, 1, 2].map(function (i) {
+      return '<span class="ws' + (i < n ? ' on' : '') + (i >= old && i < n ? ' new' : '') + '" style="--d:' + (i - old) + '">' + STAR + (i >= old && i < n ? '<i class="newt">NEW</i>' : '') + '</span>';
+    }).join('') + '</div><div class="crbox" role="group" aria-label="Crumbs">' +
+      '<p><span>Win \u00b7 ' + UI.s.waves + ' waves held</span><b>+' + cr + '</b></p>' +
+      (st.n ? '<p class="sl"><span>+' + st.n + ' new ' + (st.n === 1 ? 'star' : 'stars') + '</span><b>+' + st.crumbs + '</b></p>' : '') +
+      '<p class="tot"><span>Crumbs</span><b id="cr-tot">+' + tot + '</b></p></div>';
+    mapsEl.dataset.say = n + (n === 1 ? ' star' : ' stars') + (st.n ? ', ' + st.n + ' new' : '') + '. ' + tot + ' crumbs.';
+    UI.winFly = 0;
+    if (!st.n || reducedMotion()) return;
+    var totEl = $('cr-tot'), shown = cr, t0 = 0, arrive = [];
+    totEl.textContent = '+' + cr;
+    mapsEl.querySelectorAll('.ws.new').forEach(function (sEl, j) {
+      var at = 700 + 450 * j + 250, per = Math.round(st.crumbs / st.n) + (j === st.n - 1 ? st.crumbs - Math.round(st.crumbs / st.n) * st.n : 0);
+      arrive.push([at + 600, per]);
+      setTimeout(function () {
+        if (!document.contains(sEl)) return;
+        var a = sEl.getBoundingClientRect(), b = totEl.getBoundingClientRect();
+        for (var k = 0; k < 3; k++) {
+          var c = document.createElement('i'); c.className = 'crfly'; c.innerHTML = CRUMB_SVG;
+          c.style.left = (a.left + a.width / 2 - 6) + 'px'; c.style.top = (a.top + a.height / 2 - 6) + 'px';
+          document.body.appendChild(c); UI.winFly++;
+          var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+          var an = c.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 30) + 'px)', offset: 0.5 }, { transform: 'translate(' + dx + 'px,' + dy + 'px)' }], { duration: 600, delay: k * 70, easing: 'ease-in', fill: 'both' });
+          an.onfinish = function (el) { return function () { el.remove(); }; }(c);
+        }
+      }, at);
+    });
+    // the total counts up as each star's crumbs land (critical damping toward the next target, tau 0.16 s)
+    var target = cr;
+    function tick(now) {
+      if (!document.contains(totEl)) return;
+      if (!t0) t0 = now;
+      var t = now - t0;
+      while (arrive.length && t >= arrive[0][0]) { target += arrive.shift()[1]; totEl.classList.remove('pulse'); void totEl.offsetWidth; totEl.classList.add('pulse'); }
+      shown += (target - shown) * (1 - Math.exp(-(1000 / 60) / 160));
+      if (target - shown < 0.5) shown = target;
+      totEl.textContent = '+' + Math.min(target, Math.round(shown));
+      if (arrive.length || shown < target) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var CRUMB_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4-2.5 4.5 2L10 9l-5 1.5L1.5 8z" fill="#b8863b" stroke="#3d2a10" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+
   function setMode(m, opts) {
     opts = opts || {};
     UI.mode = m;
@@ -416,6 +468,8 @@
     panel.classList.toggle('long', menu);
     goBtn.hidden = !(paused || m === 'kit'); againBtn.hidden = !(paused || m === 'over' || m === 'tree' || m === 'kit');
     $('libp').hidden = !paused;   // v1.102.0: the Library from the pause menu
+    $('restartp').hidden = !paused;   // v1.123.0: Restart stage (ui/main.js asks first)
+    if (!paused) $('restart').hidden = true;
     $('helpp').hidden = !paused;  // v1.103.0: How to play from the pause menu
     goBtn.disabled = false;
     mapsEl.innerHTML = ''; mapsEl.className = 'maps';
@@ -438,13 +492,15 @@
     } else if (m === 'over') {
       pnTitle.textContent = UI.s.won ? 'Stage held' : 'The bugs got in';
       var nx = UI.nextStage(UI.s.map), n = BP.starsOf({ won: UI.s.won, lives: UI.s.lives }), cr = opts.crumbs ? ' +' + opts.crumbs + ' crumbs.' : '';
-      pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + cr + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '')
+      pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '')
         : 'You held ' + Math.max(0, UI.s.wave - 1) + ' of ' + UI.s.waves + ' waves on ' + BP.MAPS[UI.s.map].name + '.' + cr;
+      if (UI.s.won) winBox(n, opts.crumbs || 0, opts.star || { n: 0, crumbs: 0 });
       againBtn.textContent = 'Home';
       goBtn.hidden = false;
       goBtn.textContent = UI.s.won ? (nx ? 'Next: ' + BP.MAPS[nx].name : 'Play again') : 'Try again';
     }
-    if (m !== 'play') { UI.sel = null; live.textContent = pnTitle.textContent + '. ' + pnText.textContent; }
+    if (m !== 'play') { UI.sel = null; live.textContent = pnTitle.textContent + '. ' + pnText.textContent + (mapsEl.dataset.say ? ' ' + mapsEl.dataset.say : ''); }
+    delete mapsEl.dataset.say;
     refresh();
     if (m === 'pick') { /* Home sets its own focus */ }
     else if (m === 'tree' || m === 'kit') { var t = mapsEl.querySelector('button:not([disabled])'); if (t && !opts.noFocus) t.focus({ preventScroll: true }); }

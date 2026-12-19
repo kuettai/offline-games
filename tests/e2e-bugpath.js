@@ -81,9 +81,11 @@ async function pickPort() {
     if (open) await tap(page, c, r);
   }
   // v1.103.0: a stage tap on Home; with a run saved Home asks 'Leave X?' first: Leave.
-  async function stage(page, m) {
+  // v1.123.0: the Garden brings 7 towers, so its stages open the loadout first: Start takes the picked 6 (keep: stay on it).
+  async function stage(page, m, keep) {
     await page.click('.mapb[data-map="' + m + '"]');
     if (await page.isVisible('#leave')) await page.click('#leave-go');
+    if (!keep && await mode(page) === 'kit') await page.click('#go');
   }
 
   try {
@@ -290,8 +292,8 @@ async function pickPort() {
       await p7.goto(GAME);
       await p7.waitForSelector('.world', { state: 'attached' });
       const mig = await p7.evaluate(() => ({ v2: JSON.parse(localStorage.getItem('og.bugpath.v2')), v1: JSON.parse(localStorage.getItem('og.bugpath.v1')) }));
-      check(mig.v2 && mig.v2.v === 2 && mig.v2.best[1].lives === 20 && mig.v2.best[3].won && mig.v2.crumbs === 0 && mig.v1 && mig.v1.v === 1,
-        'migration: v1 read and written on as og.bugpath.v2 (best kept, 0 crumbs), v1 left as it was');
+      check(mig.v2 && mig.v2.v === 2 && mig.v2.best[1].lives === 20 && mig.v2.best[3].won && mig.v2.crumbs === 30 && mig.v2.starBack === 1 && mig.v1 && mig.v1.v === 1,
+        'migration: v1 read and written on as og.bugpath.v2 (best kept; v1.123.0: its 6 stars pay 30 crumbs once), v1 left as it was');
       const stars = await p7.evaluate(() => [1, 2, 3, 4, 5].map((m) => document.querySelectorAll('.mapb[data-map="' + m + '"] .stars i.on').length));
       check(stars.join(',') === '3,2,1,0,0', 'stars from the old best: 3 (20 lives), 2 (12), 1 (4) (' + stars.join(',') + ')');
       check((await p7.getAttribute('.world', 'aria-label')).includes('6 of 15 stars') && await p7.evaluate(() => document.querySelector('.world .hv').dataset.to === '6'), 'The Desk shows 6/15 stars');
@@ -307,7 +309,7 @@ async function pickPort() {
       await stage(p7, 1);
       await p7.evaluate(() => { const U = BugPath.ui, s = U.s; s.wave = 6; s.lives = 1; U.start(); for (let i = 0; i < 4000 && !s.over; i++) U.step(1); });
       const lost = await p7.evaluate(() => ({ mode: BugPath.ui.mode, crumbs: BugPath.ui.save.crumbs, text: document.getElementById('pn-text').textContent, saved: JSON.parse(localStorage.getItem('og.bugpath.v2')).crumbs }));
-      check(lost.mode === 'over' && lost.crumbs === 6 && lost.saved === 6 && lost.text.includes('+6 crumbs'), `crumbs after a lost run: lost in wave 7, 6 held = 6 crumbs (${lost.crumbs}, '${lost.text}')`);
+      check(lost.mode === 'over' && lost.crumbs === 36 && lost.saved === 36 && lost.text.includes('+6 crumbs'), `crumbs after a lost run: lost in wave 7, 6 held = 6 crumbs (30 + 6) (${lost.crumbs}, '${lost.text}')`);
       // tree: buy, swap, respec
       await p7.click('#again');
       await p7.evaluate(() => { BugPath.ui.save.crumbs = 40; BugPath.ui.setMode('pick'); });
@@ -396,7 +398,7 @@ async function pickPort() {
         BP.TOWER_WORLD.tack = 1; BP.TOWER_WORLD.mirror = 1;   // 7 towers owned on the Desk (page only)
         BugPath.ui.setMode('pick');
       });
-      await stage(p7, 1);
+      await stage(p7, 1, true);
       check(await mode(p7) === 'kit' && (await p7.locator('.kitb').count()) === 7, 'loadout: 7 towers owned: the pick screen shows before the stage');
       await p7.evaluate(() => { const b = [...document.querySelectorAll('.kitb')]; b.forEach((x) => { if (x.getAttribute('aria-pressed') === 'true') x.click(); }); });
       for (const k of ['ink', 'glue', 'lamp', 'stamp', 'tack', 'mirror', 'pin']) await p7.click(`.kitb[data-k="${k}"]`);
@@ -495,9 +497,9 @@ async function pickPort() {
       await pk.goto(GAME);
       await pk.waitForSelector('.world', { state: 'attached' });
       check(await pk.isEnabled('.mapb[data-map="11"]') && await pk.isDisabled('.mapb[data-map="12"]'), `${W}: 15 Garden stars: the Kitchen opens (Counter open)`);
-      await stage(pk, 11);
+      await stage(pk, 11, true);
       const kit0 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, n: document.querySelectorAll('.kitb').length, on: document.querySelectorAll('.kitb[aria-pressed="true"]').length }));
-      check(kit0.mode === 'kit' && kit0.n === 8 && kit0.on === 6, `${W}: 8 towers owned: the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
+      check(kit0.mode === 'kit' && kit0.n === 9 && kit0.on === 6, `${W}: 9 towers owned (v1.123.0: + the Slingshot): the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
       await pk.click('.kitb[data-k="stamp"]');
       check(await pk.evaluate(() => document.querySelectorAll('.kitb[aria-pressed="true"]').length) === 6, `${W}: a 7th pick is refused (still 6)`);
       // v1.101.0: the Tack and the Pepper Shaker must come: first, pinned, and a tap does not take them off
@@ -583,7 +585,7 @@ async function pickPort() {
       check(await pa.evaluate(() => document.querySelectorAll('.world')[3].classList.contains('locked')), `${W}: 5 Kitchen stars: the Attic is locked`);
       await pa.evaluate(() => { [11, 12, 13, 14, 15].forEach((m) => { BugPath.ui.save.best[m].lives = 10; }); BugPath.ui.setMode('pick', { noFocus: true }); });
       check(await pa.isEnabled('.mapb[data-map="16"]') && await pa.isDisabled('.mapb[data-map="17"]'), `${W}: 10 Kitchen stars: the Attic opens (Trunk Room)`);
-      await stage(pa, 16);
+      await stage(pa, 16, true);
       await pa.click('.kitb[data-k="sprinkler"]'); await pa.click('.kitb[data-k="glue"]');
       await pa.click('.kitb[data-k="mirror"]', { force: true }); await pa.click('.kitb[data-k="trap"]');
       await pa.click('#go');
@@ -715,7 +717,7 @@ async function pickPort() {
       });
       await pr.goto(GAME);
       await pr.waitForSelector('.world', { state: 'attached' });
-      await stage(pr, 16);
+      await stage(pr, 16, true);
       const rq = await pr.evaluate(() => ({ first: [...document.querySelectorAll('.kitb')].slice(0, 2).map((b) => b.dataset.k + (b.classList.contains('req') ? '*' : '')).join(), on: [...document.querySelectorAll('.kitb[aria-pressed="true"]')].map((b) => b.dataset.k).join() }));
       check(rq.first === 'lamp*,mirror*' && rq.on === 'lamp,mirror,pin,ink,glue,stamp', `${W}: the Attic: Lamp + Mirror pinned first; the last pick fills the rest, extras drop (${rq.on})`);
       await pr.screenshot({ path: path.join(OUT, `loadout-attic-${W}.png`) });
@@ -859,7 +861,7 @@ async function pickPort() {
       await pr.waitForSelector('#board', { state: 'attached' });
       await pr.click('#libb');
       const all = await pr.evaluate(() => ({ locks: document.querySelectorAll('#lib .ti.lock').length, tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent) }));
-      check(all.locks === 0 && all.tabs[0] === 'Towers 14/14' && all.tabs[1] === 'Bugs 28/28', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
+      check(all.locks === 0 && all.tabs[0] === 'Towers 15/15' && all.tabs[1] === 'Bugs 28/28', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
       await pr.click('#lib button.ti[data-k="mirror"]');
       await pr.waitForTimeout(400);
       const rm = await pr.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames, loop: document.querySelector('#lib .loop').textContent }));
@@ -930,7 +932,7 @@ async function pickPort() {
       await pgg.screenshot({ path: path.join(OUT, `home-garage-${W}.png`) });
       // Tool Wall needs Oil Stain won; open it straight from a save tweak
       await pgg.evaluate(() => { BugPath.ui.save.best[21] = { won: true, wave: 12, lives: 20 }; BugPath.ui.setMode('pick'); });
-      await stage(pgg, 22);
+      await stage(pgg, 22, true);
       const kit = await pgg.evaluate(() => ({ mode: BugPath.ui.mode, req: [...document.querySelectorAll('.kitb.req')].map((b) => b.dataset.k) }));
       check(kit.mode === 'kit' && kit.req.join() === 'torch,fan', `${W}: the Garage loadout pins the Torch and the Fan (${kit.req})`);
       await pgg.click('#go');
@@ -995,7 +997,7 @@ async function pickPort() {
       check(!/locked|soon/.test(H.cls) && H.n === 5 && H.open && H.soon === 0, `${W}: the Roof card is live with 5 stages (Slate Cross open), no Coming soon left`);
       await p6.evaluate(() => document.querySelector('.world[data-w="6"]').scrollIntoView()); await p6.waitForTimeout(1500);
       await p6.screenshot({ path: path.join(OUT, `home-roof-${W}.png`) });
-      await stage(p6, 28);
+      await stage(p6, 28, true);
       const kit = await p6.evaluate(() => ({ mode: BugPath.ui.mode, req: [...document.querySelectorAll('.kitb.req')].map((b) => b.dataset.k) }));
       check(kit.mode === 'kit' && kit.req.join() === 'rod,barrel', `${W}: the Roof loadout pins the Storm Rod and the Rain Barrel (${kit.req})`);
       await p6.click('#go');
@@ -1219,6 +1221,7 @@ async function pickPort() {
         check(await ph.isHidden('#leave') && await ph.evaluate(() => BugPath.ui.s.map === 4), `${tag}: Esc is Keep`);
         const loss0 = await ph.evaluate(() => (JSON.parse(localStorage.getItem('og.stats.v1') || '{"games":{}}').games.bugpath || {}).played || 0);
         await ph.click('.mapb[data-map="9"]'); await ph.click('#leave-go');
+        if (await mode(ph) === 'kit') await ph.click('#go');   // v1.123.0: the Garden picks 6 of 7 first
         const left = await ph.evaluate(() => ({ mode: BugPath.ui.mode, map: BugPath.ui.s.map, run: JSON.parse(localStorage.getItem('og.bugpath.v2')).run, played: (JSON.parse(localStorage.getItem('og.stats.v1')).games.bugpath || {}).played }));
         check(left.mode === 'play' && left.map === 9 && left.run && left.run.map === 9 && left.played === loss0 + 1, `${tag}: Leave: Hose Line starts, Margin counts as a loss (played ${loss0} -> ${left.played})`);
         // after a win: 'Next: <stage>' and Home
@@ -1353,6 +1356,111 @@ async function pickPort() {
       check(rq.coins === 0 && rq.kills > 0, `reduced motion: no flying coins (${rq.kills} kills)`);
       await q.screenshot({ path: path.join(OUT, 'reduced-390.png') });
       await c2.close();
+    }
+
+    // ---- v1.123.0: Sell in one spot, Restart stage, star Crumbs, the Slingshot (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: cv1, page: pv } = await newPage(W);
+      await pv.goto(GAME); await pv.waitForSelector('#board', { state: 'attached' });
+      await pv.evaluate(() => localStorage.clear()); await pv.reload(); await pv.waitForSelector('#board', { state: 'attached' });
+      // 1. Sell: the same box (from the card's bottom-right corner) on every card state; never where Upgrade or a fork card is
+      await stage(pv, 1); await pv.evaluate(() => { BugPath.ui.s.gold = 9999; BugPath.ui.step(0); });
+      const rel = () => pv.evaluate(() => {
+        const c = document.querySelector('#tmenu .tm-pop').getBoundingClientRect(), box = (e) => { const r = e.getBoundingClientRect(); return { x: c.right - r.right, y: c.bottom - r.bottom, w: r.width, h: r.height }; };
+        return { sell: box(document.getElementById('sell')), buy: [...document.querySelectorAll('#tmenu #up, #tmenu .fcard')].map(box) };
+      });
+      const hitR = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      for (const [k, c, r] of [['pin', 2, 2], ['ink', 4, 2]]) {
+        await build(pv, c, r, k, true); const st = [await rel()]; await pv.screenshot({ path: SH('sell-' + k + '-l1') });
+        await pv.click('#up'); await pv.waitForTimeout(200); st.push(await rel()); await pv.screenshot({ path: SH('sell-' + k + '-fork') });
+        await pv.click('#fork-a'); await pv.waitForTimeout(200); st.push(await rel()); await pv.screenshot({ path: SH('sell-' + k + '-max') });
+        const s0 = st[0].sell, same = st.every((q) => Math.abs(q.sell.x - s0.x) <= 1 && Math.abs(q.sell.y - s0.y) <= 1 && Math.abs(q.sell.w - s0.w) <= 1 && Math.abs(q.sell.h - s0.h) <= 1);
+        check(same, `${W} ${k}: Sell sits in one spot on level 1, the fork pick and max (${st.map((q) => [q.sell.x, q.sell.y, q.sell.w, q.sell.h].map(Math.round).join('/')).join(' | ')})`);
+        check(st.every((q) => q.buy.every((b) => !st.some((o) => hitR(b, o.sell)))) && s0.h >= 44 && s0.w >= 44, `${W} ${k}: no Upgrade or fork card ever sits where Sell is; Sell is 44 px+`);
+        await pv.keyboard.press('Escape');
+      }
+      // 2. Restart stage: pause menu, confirm, wave 1 with the same loadout, no Crumbs, the saved run cleared
+      const before = await pv.evaluate(() => { const s = BugPath.ui.s; s.wave = 3; s.gold = 77; s.lives = 14; BugPath.ui.setMode('play'); return { crumbs: BugPath.ui.save.crumbs, best: JSON.stringify(BugPath.ui.save.best), kit: s.kit.join() }; });
+      await pv.keyboard.press('p');
+      const rb = await pv.locator('#restartp').boundingBox();
+      check(await pv.isVisible('#restartp') && rb.height >= 44 && (await pv.textContent('#restartp')) === 'Restart stage', `${W}: the pause menu has Restart stage (44 px+: ${Math.round(rb.height)})`);
+      await pv.click('#restartp');
+      check(await pv.isVisible('#restart') && (await pv.textContent('#restart-h')) === 'Restart this stage?' && await pv.evaluate(() => document.activeElement.id) === 'restart-keep', `${W}: it asks 'Restart this stage?', focus on Keep playing`);
+      await pv.screenshot({ path: SH('restart-ask') });
+      await pv.keyboard.press('Escape');
+      check(await pv.isHidden('#restart') && await mode(pv) === 'paused' && await pv.evaluate(() => document.activeElement.id) === 'restartp', `${W}: Esc keeps the run (still paused, focus back on Restart stage)`);
+      await pv.focus('#restartp'); await pv.keyboard.press('Enter'); await pv.focus('#restart-go'); await pv.keyboard.press('Enter');
+      const after = await pv.evaluate(() => { const s = BugPath.ui.s, sv = JSON.parse(localStorage.getItem('og.bugpath.v2')); return { mode: BugPath.ui.mode, wave: s.wave, gold: s.gold, lives: s.lives, towers: s.towers.length, kit: s.kit.join(), crumbs: BugPath.ui.save.crumbs, best: JSON.stringify(BugPath.ui.save.best), run: sv.run && sv.run.wave, rt: sv.run && sv.run.towers.length }; });
+      check(after.mode === 'play' && after.wave === 0 && after.gold === 180 && after.lives === 20 && after.towers === 0 && after.kit === before.kit, `${W}: restarted by keys: wave 1, 180 gold, 20 lives, no towers, the same loadout`);
+      check(after.crumbs === before.crumbs && after.best === before.best && after.run === 0 && after.rt === 0, `${W}: no Crumbs for the run left, best as it was, the saved run is the fresh one`);
+      // 3. star Crumbs: an old save gets its back pay once, Home shows what the stars still give
+      await pv.evaluate(() => {
+        BugPath.ui.s.over = true;   // so the pause on reload does not save this run over the seeded save
+        const best = {}; [1, 2, 3, 4, 5].forEach((m) => { best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 }; });
+        [6, 7].forEach((m) => { best[m] = { won: true, wave: 12, lives: 20 }; }); best[8] = { won: true, wave: 12, lives: 5 }; best[9] = { won: true, wave: 12, lives: 12 }; best[10] = { won: true, wave: 20, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 4, tree: {}, run: null }));
+      });
+      await pv.reload(); await pv.waitForSelector('#board', { state: 'attached' });
+      const bp = await pv.evaluate(() => ({ t: document.getElementById('home-toast').textContent, c: BugPath.ui.save.crumbs, n: document.getElementById('crumbs-n').textContent, f: JSON.parse(localStorage.getItem('og.bugpath.v2')).starBack }));
+      check(bp.t === 'Star bonus: +150 crumbs for your 27 stars' && bp.c === 154 && bp.n === '154' && bp.f === 1, `${W}: old save: '${bp.t}', 4 -> ${bp.c} crumbs, flag saved`);
+      const hint = await pv.evaluate(() => ({ s8: (document.querySelector('.mapb[data-map="8"] .scr') || {}).textContent, s9: (document.querySelector('.mapb[data-map="9"] .scr') || {}).textContent, s7: !!document.querySelector('.mapb[data-map="7"] .scr'),
+        w: (document.querySelector('.world[data-w="2"] .wcl') || {}).textContent, nl: document.querySelector('.world[data-w="2"] .nextl').textContent, lab: document.querySelector('.mapb[data-map="8"]').getAttribute('aria-label') }));
+      check(hint.s8 === '+13' && hint.s9 === '+6' && !hint.s7 && hint.w === '+19 crumbs left' && hint.nl.includes('+19 crumbs for the 3 stars left') && hint.lab.includes('13 star crumbs left'), `${W}: Home: +13 / +6 under stages 8 / 9, none on a 3-star stage, '+19 crumbs left' (${hint.nl})`);
+      await pv.evaluate(() => { const w = document.querySelector('.world[data-w="2"]'); if (w) w.scrollIntoView(); });
+      await pv.screenshot({ path: SH('home-stars') });
+      await pv.reload(); await pv.waitForSelector('#board', { state: 'attached' });
+      check(await pv.evaluate(() => BugPath.ui.save.crumbs === 154 && document.getElementById('home-toast').textContent === ''), `${W}: the back pay runs once`);
+      // a 3-star win on Pond Edge (best 1 star): 2 NEW stars, Win +28, +2 new stars +13, Crumbs +41
+      await stage(pv, 8, true);
+      const kt = await pv.evaluate(() => ({ m: BugPath.ui.mode, ks: [...document.querySelectorAll('.kitb')].map((b) => b.dataset.k).join() }));
+      check(kt.m === 'kit' && kt.ks === 'sprinkler,pin,ink,glue,lamp,stamp,sling,tack,pepper', `${W}: the loadout (Kitchen open too): the Slingshot after the Desk towers, pick 6 (${kt.m}: ${kt.ks})`);
+      await pv.screenshot({ path: SH('garden-kit') });
+      if (kt.m === 'kit') await pv.click('#go');
+      await pv.evaluate(() => { const s = BugPath.ui.s; s.wave = s.waves - 1; BugPath.ui.start(); s.queue = []; s.bugs = []; s.lives = 20; BugPath.ui.step(2); });
+      const win = await pv.evaluate(() => ({ m: BugPath.ui.mode, nw: document.querySelectorAll('#maps .ws.new').length, tags: [...document.querySelectorAll('#maps .newt')].map((e) => e.textContent).join(), on: document.querySelectorAll('#maps .ws.on').length,
+        box: [...document.querySelectorAll('#maps .crbox p')].map((p) => p.textContent).join(' | '), live: document.getElementById('live').textContent, cr: BugPath.ui.save.crumbs, fly: window.BugPathUI.winFly, tot: document.getElementById('cr-tot').textContent }));
+      check(win.m === 'over' && win.on === 3 && win.nw === 2 && win.tags === 'NEW,NEW', `${W}: the win: 3 stars, 2 tagged NEW`);
+      check(await pv.evaluate(() => ['restartp', 'libp', 'helpp'].every((id) => !document.getElementById(id).offsetParent)), `${W}: the win panel shows no pause-only buttons (Restart stage, Library, How to play)`);
+      check(win.box.startsWith('Win · 12 waves held+28 | +2 new stars+13 | Crumbs+') && win.tot === '+28' && win.cr === 154 + 41 && win.live.includes('3 stars, 2 new. 41 crumbs.'), `${W}: the Crumbs box (${win.box}), saved ${win.cr}, said aloud`);
+      await pv.waitForTimeout(2600);
+      const fl = await pv.evaluate(() => ({ fly: window.BugPathUI.winFly, tot: document.getElementById('cr-tot').textContent, left: document.querySelectorAll('.crfly').length }));
+      check(fl.fly === 6 && fl.tot === '+41' && fl.left === 0, `${W}: 3 crumbs fly from each new star; the total counts up to +41 (${fl.fly} flew)`);
+      await pv.screenshot({ path: SH('win-stars') });
+      await pv.click('#again');
+      check(await pv.evaluate(() => !document.querySelector('.mapb[data-map="8"] .scr')), `${W}: Pond Edge at 3 stars: no hint left`);
+      // 4. the Slingshot: in the ring, its card, its fork pick, the Library
+      await pv.evaluate(() => { BugPath.ui.save.kit = ['sling', 'pin', 'ink', 'lamp', 'stamp']; });
+      await stage(pv, 6); if (await mode(pv) === 'kit') await pv.click('#go');
+      await pv.evaluate(() => { BugPath.ui.s.gold = 9999; BugPath.ui.step(0); });
+      const sq = await pv.evaluate(() => { const s = BugPath.ui.s; for (let r = 2; r < s.rows; r++) for (let c = 1; c < s.cols; c++) if (BugPath.canBuild(s, c, r)) return [c, r]; return null; });
+      await tap(pv, sq[0], sq[1]);
+      check(await pv.isVisible('.tm-rb[data-k="sling"]') && (await pv.getAttribute('.tm-rb[data-k="sling"]', 'aria-label')) === 'Slingshot, 70 gold', `${W}: the ring has the Slingshot, 70 gold`);
+      await pv.click('.tm-rb[data-k="sling"]');
+      check((await pv.textContent('.tm-cap')).includes('Anti-air'), `${W}: its caption: anti-air`);
+      await pv.click('.tm-rb[data-k="sling"]'); await tap(pv, sq[0], sq[1]);
+      check((await pv.textContent('#tmenu')).includes('Slingshot') && (await pv.textContent('#up')).includes('Strong Band'), `${W}: its card: Slingshot, Strong Band next`);
+      await pv.click('#up'); await pv.waitForTimeout(200);
+      check((await pv.textContent('#fork-a')).includes('Pebble Burst') && (await pv.textContent('#fork-b')).includes('Net Shot') && (await pv.getAttribute('#fork-b', 'aria-label')).includes('Net Shot, 90 gold'), `${W}: the pick: A Pebble Burst, B Net Shot (a net 1.5 s)`);
+      await pv.screenshot({ path: SH('sling-fork') });
+      await pv.click('#libt'); await pv.waitForTimeout(300);
+      check(await pv.isVisible('#lib') && (await pv.textContent('#lib')).includes('Slingshot') && (await pv.textContent('#lib')).includes('Pebble Burst'), `${W}: the Library has the Slingshot card with its sides`);
+      await pv.screenshot({ path: SH('sling-lib') });
+      await cv1.close();
+    }
+    // reduced motion: the win shows its end state at once, nothing flies
+    {
+      const { context: cr1, page: pr1 } = await newPage(390, { reducedMotion: 'reduce' });
+      await pr1.goto(GAME); await pr1.waitForSelector('#board', { state: 'attached' });
+      await pr1.evaluate(() => { const best = {}; [1, 2, 3, 4, 5].forEach((m) => { best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 }; }); localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await pr1.reload(); await pr1.waitForSelector('#board', { state: 'attached' });
+      check(await pr1.evaluate(() => BugPath.ui.save.crumbs === 0 && document.getElementById('home-toast').textContent === ''), 'a save with the flag: no back pay');
+      await stage(pr1, 6); if (await mode(pr1) === 'kit') await pr1.click('#go');
+      await pr1.evaluate(() => { const s = BugPath.ui.s; s.wave = s.waves - 1; BugPath.ui.start(); s.queue = []; s.bugs = []; s.lives = 20; BugPath.ui.step(2); });
+      const rq = await pr1.evaluate(() => ({ fly: window.BugPathUI.winFly, tot: document.getElementById('cr-tot').textContent, n: document.querySelectorAll('#maps .ws.new').length, an: getComputedStyle(document.querySelector('#maps .ws.new')).animationName }));
+      check(rq.fly === 0 && rq.tot === '+47' && rq.n === 3 && rq.an === 'none', `reduced motion: the win's end state at once (+47 = 28 + 19, 3 NEW, no pop, nothing flies) (${JSON.stringify(rq)})`);
+      await pr1.screenshot({ path: path.join(SHOTS, 'win-reduced-390.png') });
+      await cr1.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----
