@@ -15,6 +15,7 @@
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
+             ex: s.towers.map(function (t, i) { return t.k === 'sugar' ? [i, Math.round(t.hp * 100) / 100, 0] : t.k === 'honey' ? [i, 0, t.paid || 0] : null; }).filter(Boolean),   // v1.128.0 cube health, pot paid
              bases: Object.keys(s.bases || {}).map(function (q) { var b = s.bases[q]; return [b.k, b.c, b.r, b.spent]; }),   // v1.124.0
              towers: s.towers.map(function (t) {
                var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0], fk = t.lvl >= 2 && t.fork, aim = t.aim === 's' || t.aim === 'l';
@@ -73,6 +74,10 @@
       if ((a[8] === 's' || a[8] === 'l') && AIMED[a[0]]) nt.aim = a[8];   // a 9th slot: the target mode (v1.106.0); none: First
       s.towers.push(nt);
     }
+    // v1.128.0 a Sugar Cube's health and a Honey Pot's gold paid (by the tower's place in the saved list)
+    var idx = []; for (var ti = 0, kept = 0; ti < run.towers.length; ti++) { var aa = run.towers[ti]; if (Array.isArray(aa) && kept < s.towers.length && s.towers[kept].k === aa[0] && s.towers[kept].c === aa[1] && s.towers[kept].r === aa[2]) { idx[ti] = s.towers[kept]; kept++; } }
+    s.towers.forEach(function (t) { if (t.k === 'sugar') BugPath.cubeUp(s, t); });
+    (Array.isArray(run.ex) ? run.ex : []).forEach(function (e) { var t = Array.isArray(e) ? idx[e[0]] : null; if (!t) return; if (t.k === 'sugar') { var h = +e[1]; if (h > 0 && h <= t.hp) t.hp = h; } if (t.k === 'honey') t.paid = Math.max(0, Math.min(+e[2] || 0, BugPath.stats(t).hold)); });
     return s;
   }
   // Any stored value (a v1 or a v2 save) -> a clean v2 save (bad parts dropped, never thrown).

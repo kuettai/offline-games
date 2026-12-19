@@ -185,7 +185,7 @@
     (m.lanes || []).forEach(function (L, i) { if (!L) return; var lp = buildLane(L, split); lp.road = i; lanes[i] = paths.length; paths.push(lp); for (var k in lp.quarters) laneQ[k] = 1; });
     paths.forEach(function (p) { for (var k in p.tiles) tiles[k] = 1; });
     var air = [];   // flyers on a tunnel map: their own copy of each road (no tunnel, no bridge)
-    if (m.tunnels) m.paths.forEach(function (p, i) { var ap = buildPath(p, cols, rows, m, 1); ap.road = i; air[i] = paths.length; paths.push(ap); });
+    if (m.tunnels) m.paths.forEach(function (p, i) { var ap = buildPath(p, cols, rows, m, 1); ap.road = i; ap.air = 1; air[i] = paths.length; paths.push(ap); });
     var oil = {}; (m.oil || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (tiles[k]) oil[k] = 1; });   // oil only on the road
     // the Roof (v1.106.0): rain squares, and road squares next to the gutter row, are wet; the gutter takes no tower
     var wetSq = {}, gutter = {};
@@ -243,6 +243,17 @@
       if (m.barSplash) s.splash = Math.round((s.splash + m.barSplash) * 100) / 100; if (m.barFast) s.rate = Math.round((s.rate - m.barFast) * 100) / 100;
     } else if (t.k === 'fan') {
       if (s.bellows && m.fanBel) s.bellowsX = m.fanBel;
+    } else if (t.k === 'sugar') {                                    // v1.128.0 the new towers' tree boxes
+      if (m.sugHp) s.hp += m.sugHp; if (m.sugSour && s.sour) s.sour = m.sugSour; if (m.sugBoss && t.fork === 'a' && t.lvl >= 2) s.bossChew = m.sugBoss;
+    } else if (t.k === 'candle') {
+      if (m.canR) s.range = Math.round((s.range + m.canR) * 100) / 100; if (m.canHot && t.fork === 'a' && t.lvl >= 2) s.burn += m.canHot;
+      if (m.canWax && s.wax) s.wax = m.canWax; if (m.canLong) s.burnT += m.canLong; if (m.canLight) s.light = m.canLight;
+    } else if (t.k === 'honey') {
+      if (s.trail && m.honLid) s.trailR = Math.round((s.trailR + m.honLid) * 100) / 100; if (s.trail && m.honTrail) s.trailR = Math.max(s.trailR, m.honTrail + (m.honLid || 0));
+      if (m.honHive && t.fork === 'a' && t.lvl >= 2) s.pay = m.honHive;
+    } else if (t.k === 'flytrap') {
+      if (m.ftRange) s.range = Math.round((s.range + m.ftRange) * 100) / 100; if (m.ftGut && t.fork === 'a' && t.lvl >= 2) s.rate -= m.ftGut;
+      if (m.ftBig && s.big) s.bite += m.ftBig; if (m.ftSee) s.see = 1;
     } else if (t.k === 'stamp') {
       if (m.stampHit) s.dmg += m.stampHit; if (m.stampFast) s.rate = Math.round((s.rate - m.stampFast) * 100) / 100;
       if (m.stampQuake && t.lvl >= 1 && !s.splash) s.splash = m.stampQuake;
@@ -254,7 +265,7 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || (k === 'sniper' && m.snCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || (k === 'sniper' && m.snCost) || (k === 'sugar' && m.sugCost) || (k === 'candle' && m.canCost) || (k === 'honey' && m.honCost) || (k === 'flytrap' && m.ftCost) || 0;
     return c;
   }
   // The tower on a square (any quarter of it when q is left out), or on one quarter.
@@ -285,6 +296,11 @@
   function onWater(s, b) { return !!(s.water && s.water[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]); }
   function inKit(s, k) { return !s.kit || s.kit.indexOf(k) >= 0; }
   // A tower built between waves is fresh: it sells for all its gold until the next wave starts.
+  // v1.128.0 a Sugar Cube: full health, and where it sits on each road through its square (d)
+  function cubeUp(s, t) {
+    t.hp = stats(t).hp; t.cube = [];
+    s.paths.forEach(function (p, pi) { if (p.air) return; for (var d = 0; d <= p.len; d += 0.05) { var pp = posAt(p, d); if (Math.floor(pp[0]) === t.c && Math.floor(pp[1]) === t.r) { t.cube.push([pi, d]); break; } } });
+  }
   // v1.127.0 what a tower costs on a square: a high shelf adds ENVX.shelfCost.
   function sqOf(s, c, r) { return (s.bsq && s.bsq[c + ',' + r]) || ''; }
   function buildCost(s, k, c, r, q) { return costOf(s, k) + (q == null && sqOf(s, c, r) === 'shelf' ? ENVX.shelfCost : 0); }
@@ -298,7 +314,8 @@
     if (q != null) t.q = q;
     if (TOWERS[k].aim0) t.aim = TOWERS[k].aim0;
     if (q == null && s.win && s.win[c + ',' + r]) t.win = 1;   // v1.126.0 on a window light square
-    if (q == null && sqOf(s, c, r)) t.sq = sqOf(s, c, r);       // v1.127.0 a stove top, high shelf or wind vent   // the Sniper starts on Strongest
+    if (q == null && sqOf(s, c, r)) t.sq = sqOf(s, c, r);       // v1.127.0 a stove top, high shelf or wind vent
+    if (k === 'sugar') cubeUp(s, t);   // the Sniper starts on Strongest
     s.towers.push(t); return t;
   }
   // ---- bases (v1.124.0): one a square, under a tower. A base goes on an empty build square (a water base on a
@@ -334,17 +351,22 @@
     if (s.over || c == null || s.gold < c) return false;
     s.upFree = 0;
     if (sd) t.fork = sd;
-    s.gold -= c; t.spent += c; t.lvl++; return true;
+    s.gold -= c; t.spent += c; t.lvl++;
+    if (t.k === 'sugar') t.hp = stats(t).hp;   // v1.128.0 an upgrade refills the cube
+    return true;
   }
   // Target mode (v1.106.0): 'f' First (kept as none), 's' Strongest, 'l' Leader; only towers in AIMED.
   function setAim(t, m) { if (!AIMED[t.k]) return false; if (m === 's' || m === 'l') t.aim = m; else delete t.aim; return true; }
-  function sellValue(t) { return t.fresh ? t.spent : Math.floor(t.spent * ((t.mods && t.mods.sell85) || SELL)); }
+  function sellValue(t) { if (t.k === 'honey' && !t.fresh) return Math.floor(t.spent * 0.5); if (t.k === 'sugar' && !t.fresh) return Math.floor(t.spent * SELL * Math.max(0, t.hp) / stats(t).hp); return t.fresh ? t.spent : Math.floor(t.spent * ((t.mods && t.mods.sell85) || SELL)); }
   function sell(s, t) { var i = s.towers.indexOf(t); if (i < 0 || s.over) return 0; s.towers.splice(i, 1); var v = sellValue(t); s.gold += v; return v; }
 
   function startWave(s) {
     if (s.running || s.over || s.wave >= s.waves) return false;
     s.wave++; s.running = true; s.waveTime = 0;
-    s.towers.forEach(function (t) { t.fresh = false; });
+    s.towers.forEach(function (t) {
+      if (t.fresh && t.k === 'honey' && s.mods && s.mods.honFirst && !t.paid) { var hf = Math.min(s.mods.honFirst, stats(t).hold); t.paid = hf; s.gold += hf; }   // v1.128.0 Head Start (from what it holds)
+      t.fresh = false;
+    });
     Array.prototype.push.apply(s.queue, queueOf(s, s.wave));
     return true;
   }
@@ -476,7 +498,9 @@
     if (t.sq === 'top' && (t.k === 'pepper' || t.k === 'torch')) { st.rate = Math.round(st.rate * ENVX.topX * 1000) / 1000; st.onSq = 'top'; }   // v1.127.0 a stove top: 25% more often
     if (t.sq === 'shelf') { st.range = Math.round((st.range + ENVX.shelfR) * 100) / 100; st.onSq = 'shelf'; }                               // a high shelf: +0.5 range
     if (t.sq === 'vent' && t.k === 'fan') { if (st.push) st.push = Math.round((st.push + ENVX.ventPush) * 100) / 100; if (st.bellows) st.bellows = Math.round((st.bellows + ENVX.ventBel) * 100) / 100; st.onSq = 'vent'; }   // a wind vent
-    var g = glowAt(s, t); if (g && st.rate) { st.rate = st.rate / (1 + g); st.warm = g; }   // in a Warm Glow: fires faster
+    if (bz && bz.k === 'cork' && st.range && st.range < 50) { st.range = Math.round((st.range + BASES.cork.range) * 100) / 100; st.cork = 1; }   // v1.128.0 a Cork Coaster
+    var hx = bz && bz.k === 'heat' ? BASES.heat.fast : 0; if (hx) st.heat = 1;                                                              // a Heat Pad: adds to a Warm Glow
+    var g = glowAt(s, t); if ((g || hx) && st.rate) { st.rate = st.rate / (1 + g + hx); if (g) st.warm = g; }   // in a Warm Glow: fires faster
     if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
       for (var i = 0; i < s.towers.length; i++) {
         var F = s.towers[i]; if (F.k !== 'fan' || F.lvl < 2 || F.fork !== 'b' || F.webT > 0) continue;
@@ -500,6 +524,7 @@
       var t = s.towers[i]; if (t.k !== 'lamp') continue;
       if (dist(bug.pos, towerPos(t)) <= stats(t).range + ((s.mods && s.mods.lampSee) || 0)) return true;
     }
+    for (var ci = 0; ci < s.towers.length; ci++) { var Cn = s.towers[ci]; if (Cn.k === 'candle' && s.mods && s.mods.canLight && dist(bug.pos, towerPos(Cn)) <= s.mods.canLight) return true; }   // v1.128.0 Night Light
     for (var j = 0; j < s.towers.length; j++) {
       var M = s.towers[j]; if (M.k !== 'mirror' || dist(bug.pos, towerPos(M)) > MIRROR_SEE) continue;
       var mp = towerPos(M); for (var k = 0; k < s.towers.length; k++) { var L = s.towers[k]; if (L.k === 'lamp' && dist(mp, towerPos(L)) <= stats(L).range) return true; }
@@ -553,6 +578,7 @@
     if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
     bug.hp -= dmg;
+    if (bug.hp <= 0 && !bug.killer && s.curT) bug.killer = s.curT;   // v1.128.0 for a Coin Dish: the tower whose hit killed it
     if (B.curl && !bug.curled && bug.hp > 0 && bug.hp <= bug.max / 2) { bug.curled = 1; bug.curlT = B.curl; s.fx.push({ k: 'curl', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); }   // Pill Bug
     if (B.dash && dmg > 0 && bug.hp > 0 && !(bug.dashT > 0)) { var d0 = bug.pos; bug.d += B.dash; bug.dashT = B.dashCd; s.fx.push({ k: 'dash', x: d0[0], y: d0[1], t: 0.25 }); }   // Horsefly
     return dmg;
@@ -573,6 +599,22 @@
     if (t.aim === 's') L.sort(function (a, b) { return b.hp - a.hp; }); else if (t.aim === 'l') L.sort(function (a, b) { return (b.tier || 0) - (a.tier || 0); });
     return L;
   }
+  // v1.128.0 helpers. A shot from a to b is lit when its line passes within a Candle's flame (not the shooter's own).
+  var CUBE_GAP = 0.4;
+  function segDist(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return dist(p, [a[0] + u * dx, a[1] + u * dy]); }
+  function candleOn(s, t, a, b) { if (!s.candles || !s.candles.length) return null; for (var i = 0; i < s.candles.length; i++) if (s.candles[i][3] !== t && segDist(s.candles[i][0], a, b) <= s.candles[i][1]) return s.candles[i][2]; return null; }
+  // A Candle burn: burn a second for burnT s (bosses half); a new one resets it, never adds; Wet halves it as it burns.
+  function burnIt(s, b, cs) {
+    b.burnF = Math.max(b.burnC ? b.burnF || 0 : 0, cs.burn * (BUGS[b.t].boss ? 0.5 : 1)); b.burnT = Math.max(b.burnT || 0, cs.burnT); b.burnC = 1;
+    if (cs.wax) slowBy(b, cs.wax * (BUGS[b.t].boss ? 0.5 : 1), cs.burnT);
+    s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 });
+  }
+  // The Honey Pot (one a map) pays `pay` at each wave held until it has paid `hold`.
+  function honeyPay(s) {
+    var n = 0;
+    s.towers.forEach(function (t) { if (t.k !== 'honey') return; var st = stats(t), v = Math.max(0, Math.min(st.pay, st.hold - (t.paid || 0))); t.paid = (t.paid || 0) + v; n += v; if (v) s.fx.push({ k: 'honey', x: t.c + 0.5, y: t.r + 0.5, v: v, t: 0.8 }); });
+    return n;
+  }
   // One step of dt seconds. Returns nothing; the UI reads s (wave end: running goes false).
   function step(s, dt) {
     if (s.over) return;
@@ -580,6 +622,14 @@
     for (var f = s.fx.length - 1; f >= 0; f--) { s.fx[f].t -= dt; if (s.fx[f].t <= 0) s.fx.splice(f, 1); }
     if (!s.running) return;
     s.waveTime += dt;
+    // v1.128.0 Sugar Cubes on the road, Candle flames, honey trails (worked out once a step)
+    s.cubes = []; s.candles = []; s.trails = [];
+    s.towers.forEach(function (t) {
+      if (t.k === 'sugar' && t.hp > 0) t.cube.forEach(function (q) { s.cubes.push([t, q[0], q[1]]); });
+      else if (t.k === 'candle' && !(t.webT > 0)) { var cs = stats(t); s.candles.push([towerPos(t), cs.range, cs, t]); }
+      else if (t.k === 'honey' && !(t.webT > 0)) { var hs = stats(t); if (hs.trail) s.trails.push([towerPos(t), hs.trailR, hs.trail]); if (s.mods && s.mods.honSmell) s.trails.push([towerPos(t), 1.2, s.mods.honSmell]); }
+      else if (t.k === 'flytrap' && s.mods && s.mods.ftSlow) s.trails.push([towerPos(t), runStats(s, t).range, s.mods.ftSlow]);
+    });
     // v1.127.0 the Roof's turning wind: every 10 s, every flyer 0.5 back, the next time 0.5 forward (bosses half)
     if (s.wind && (s.wind.t -= dt) <= CD_EPS) {   // (float noise: a hair over 0 counts, as for towers)
       s.wind.t += ENVX.windEvery; s.wind.n++; var wd = s.wind.n % 2 ? 1 : -1;
@@ -611,6 +661,7 @@
       if (b.dashT > 0) b.dashT -= dt;
       if (!flies(b) && !b.tun && s.oil && s.oil[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]) b.oilT = Math.max(b.oilT || 0, STATUS.oil + ((s.mods && s.mods.torOil) || 0));   // a Garage oil square
       if (!flies(b) && !b.tun && s.water && onWater(s, b)) { sp *= 1 - WATER_SLOW; wetBug(b, STATUS.pudWet); }  // a puddle: slow, and Wet 2 s (v1.115.4)
+      if (s.trails.length && !flies(b) && !gone(b)) for (var ti = 0; ti < s.trails.length; ti++) if (dist(b.pos, s.trails[ti][0]) <= s.trails[ti][1]) { sp *= 1 - s.trails[ti][2] * (B.boss ? 0.5 : 1); break; }   // v1.128.0 Honey Trail, Sticky Leaves
       if (flies(b) && s.lures) for (var li = 0; li < s.lures.length; li++) if (dist(b.pos, s.lures[li][0]) <= s.lures[li][1]) { sp *= 1 - s.lures[li][2] * (B.boss ? 0.5 : 1); break; }
       if (b.slowT > 0) b.slowT -= dt;
       if (b.stunT > 0) b.stunT -= dt;
@@ -619,9 +670,19 @@
       if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
       if (!flies(b) && !gone(b)) {   // v1.127.0 spilled ink: Inked 2 s; a stove ring: burns 0.5 a second for 3 s (one burn at a time; Wet bugs do not catch)
         if (s.ink[sq]) b.inkT = Math.max(b.inkT || 0, STATUS.ink);
-        if (s.ring[sq] && !(b.wetT > 0) && !(b.burnT > 0)) { b.burnT = ENVX.ringT; s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 }); }
+        if (s.ring[sq] && !(b.wetT > 0) && !(b.burnT > 0)) { b.burnT = ENVX.ringT; b.burnF = ENVX.ringDps; s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 }); }
       }
-      if (b.burnT > 0) { b.burnT -= dt; b.hp -= ENVX.ringDps * dt; }
+      if (b.burnT > 0) { b.burnT -= dt; b.hp -= (b.burnF || ENVX.ringDps) * dt * (b.burnC && b.wetT > 0 ? COMBO.wetFire : 1); if (b.burnT <= 0) b.burnC = 0; }   // a stove ring burn or a Candle burn (Wet halves a Candle burn)
+      b.chew = null;
+      if (s.cubes.length && !flies(b) && !gone(b)) {                 // v1.128.0 a Sugar Cube: ground bugs stop at it and chew
+        var cb = null; for (var cu = 0; cu < s.cubes.length; cu++) { var C3 = s.cubes[cu]; if (C3[1] === b.path && C3[0].hp > 0 && C3[2] - CUBE_GAP >= b.d - 0.01 && (!cb || C3[2] < cb[2])) cb = C3; }
+        if (cb && b.d + sp * dt >= cb[2] - CUBE_GAP) {
+          var T3 = cb[0], ts = stats(T3); b.d = Math.max(b.d, cb[2] - CUBE_GAP); sp = 0; b.chew = T3;
+          T3.hp -= (B.boss ? ts.bossChew : ts.chew) * dt;
+          if (ts.sour) b.hp -= ts.sour * dt;
+          if (s.mods && s.mods.sugSlow) slowBy(b, s.mods.sugSlow, 1);
+        }
+      }
       b.d += sp * dt;
       if (B.hop && b.stunT <= 0 && !b.tun) {                          // Hopper: a jump, out of any glue (none in a tunnel)
         b.hopT -= dt;
@@ -681,7 +742,7 @@
       if (t.fire > 0) t.fire -= dt;
       if (t.webT > 0 && !(t.k === 'trap' && s.mods && s.mods.trapWeb)) { t.webT -= dt; return; }   // webbed: it stops
       if (t.webT > 0) t.webT -= dt;
-      if (t.k === 'mirror') return;                                  // a Mirror only bounces Lamp sparks
+      if (t.k === 'mirror' || t.k === 'sugar' || t.k === 'candle' || t.k === 'honey') return;   // a Mirror only bounces Lamp sparks (v1.128.0: a cube, a candle, a pot: no shot)
       t.cd -= dt; if (t.cd > CD_EPS) return;               // a hair over 0 is float noise, not time left
       var st = runStats(s, t), tp = towerPos(t), M = s.mods || {};
       var air = st.air || st.kind === 'push' || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);   // v1.124.0 a Sprinkler sees flyers (spare slots wet them)
@@ -696,6 +757,16 @@
       else if (t.aim === 'l' && AIMED[t.k]) cands.sort(function (a, b) { return (b.tier || 0) - (a.tier || 0); });
       if (st.lure) cands.sort(function (a, b) { return (flies(b) ? 1 : 0) - (flies(a) ? 1 : 0); });
       var tg = cands[0];
+      if (st.kind === 'chomp') {                                      // v1.128.0 Flytrap: eats non-boss ground bugs whole, then digests
+        var eat = cands.filter(function (b) { return !flies(b) && !BUGS[b.t].boss && !b.tier; }).slice(0, st.eat);
+        if (!eat.length) {
+          var big = cands.filter(function (b) { return !flies(b) && ((b.tier && !BUGS[b.t].boss) || (st.big && BUGS[b.t].boss)); })[0];
+          if (!big) { t.cd = 0; return; }
+          s.curT = t; hit(s, big, st.bite, 'chomp'); s.curT = null; s.fx.push({ k: 'chomp', x: big.pos[0], y: big.pos[1], fx: tp[0], fy: tp[1], t: 0.3, bite: 1 });
+        } else eat.forEach(function (b) { b.hp = 0; b.killer = t; b.eaten = 1; s.fx.push({ k: 'chomp', x: b.pos[0], y: b.pos[1], fx: tp[0], fy: tp[1], t: 0.3 }); });
+        t.fire = 0.12; rearm(t, st.rate, dt); t.n = (t.n || 0) + 1; return;
+      }
+      s.curT = t;   // v1.128.0 the shooter, for a Coin Dish (cleared after the tower loop)
       if (st.kind === 'trap') {                                       // Snap Trap: the first ground bug on its square
         var on = s.bugs.filter(function (b) { return b.hp > 0 && !flies(b) && !gone(b) && dist(b.pos, tp) <= st.range; });
         if (!on.length) { t.cd = 0; return; }
@@ -795,9 +866,10 @@
           s.fx.push({ k: 'glue', x: b.pos[0], y: b.pos[1], t: 0.4 });
         });
       } else if (st.kind === 'blast' || (st.kind === 'crush' && st.splash)) {
+        var litB = st.kind === 'blast' ? candleOn(s, t, tp, tg.pos) : null;   // v1.128.0 an Ink blot through a Candle's flame
         s.bugs.forEach(function (b) {
           if (b.hp > 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tg.pos) <= st.splash + (st.kind === 'blast' && s.ink[Math.floor(tg.pos[0]) + ',' + Math.floor(tg.pos[1])] ? ENVX.inkSplash : 0)) {   // v1.127.0 a blot on spilled ink spreads
-            hit(s, b, st.dmg, st.kind);
+            if (hit(s, b, st.dmg, st.kind) > 0 && litB) burnIt(s, b, litB);
             if (st.kind === 'blast') b.inkT = STATUS.ink;
             if (st.kind === 'blast' && M.inkSlow) slowBy(b, M.inkSlow, 0.5);
             if (st.kind === 'blast' && M.inkBrittle && BUGS[b.t].shell) b.brT = 2;
@@ -838,8 +910,9 @@
         }
         s.fx.push({ k: 'spark', pts: pts, t: 0.2 });
       } else {
-        if (st.shots) for (var si = 1; si < st.shots && si < cands.length; si++) { hit(s, cands[si], st.dmg, st.kind, t.lvl, t.k === 'tack', 0, t.fork); s.fx.push({ k: st.kind, x: cands[si].pos[0], y: cands[si].pos[1], fx: tp[0], fy: tp[1], t: 0.15 }); }
-        hit(s, tg, st.kind === 'crush' && st.bossX && BUGS[tg.t].boss ? Math.round(st.dmg * (1 + st.bossX)) : st.airX && flies(tg) ? st.dmg * st.airX : st.dmg, st.kind, t.lvl, t.k === 'tack', st.pierce, t.fork);
+        if (st.shots) for (var si = 1; si < st.shots && si < cands.length; si++) { var litS = st.kind === 'point' ? candleOn(s, t, tp, cands[si].pos) : null; if (hit(s, cands[si], st.dmg, st.kind, t.lvl, t.k === 'tack', 0, t.fork) > 0 && litS) burnIt(s, cands[si], litS); s.fx.push({ k: st.kind, x: cands[si].pos[0], y: cands[si].pos[1], fx: tp[0], fy: tp[1], t: 0.15 }); }
+        var litP = st.kind === 'point' ? candleOn(s, t, tp, tg.pos) : null;   // v1.128.0 a needle through a Candle's flame (not one a shell stops)
+        if (hit(s, tg, st.kind === 'crush' && st.bossX && BUGS[tg.t].boss ? Math.round(st.dmg * (1 + st.bossX)) : st.airX && flies(tg) ? st.dmg * st.airX : st.dmg, st.kind, t.lvl, t.k === 'tack', st.pierce, t.fork) > 0 && litP) burnIt(s, tg, litP);
         if (st.kind === 'point' && t.k === 'pin' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl, false, 0, t.fork);
         if (st.kind === 'crush' && M.stampSlow) slowBy(tg, M.stampSlow, 0.5);
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], t: 0.15 });
@@ -848,6 +921,8 @@
       t.fire = 0.12;
       rearm(t, st.rate, dt);
     });
+    s.curT = null;
+    for (var cz = s.towers.length - 1; cz >= 0; cz--) { var CZ = s.towers[cz]; if (CZ.k === 'sugar' && CZ.hp <= 0) { s.towers.splice(cz, 1); var cp = towerPos(CZ); s.fx.push({ k: 'crumble', x: cp[0], y: cp[1], t: 0.5 }); } }   // an eaten cube is gone
     // deaths and splits
     for (var j = s.bugs.length - 1; j >= 0; j--) {
       var d = s.bugs[j]; if (d.hp > 0) continue;
@@ -856,11 +931,13 @@
       if (s.mods && s.mods.killGold) { s.killAcc += D.gold * s.mods.killGold; var kg = Math.floor(s.killAcc); s.gold += kg; s.killAcc -= kg; }
       if (D.boss && s.mods && s.mods.bossLife) s.lives += s.mods.bossLife;
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
-      (D.split || []).forEach(function (c, ci) { addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); });   // hidden kids stay hidden
+      if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin') s.gold += BASES.coin.gold; }   // v1.128.0 a Coin Dish
+      (d.eaten ? [] : D.split || []).forEach(function (c, ci) { addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); });   // (an eaten bug leaves no kids)   // hidden kids stay hidden
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
-      s.running = false; s.gold += waveGold(s, s.wave);
+      s.running = false; s.gold += waveGold(s, s.wave) + honeyPay(s);   // v1.128.0 + Honey Pot gold
+      if (s.mods && s.mods.sugRefill) s.towers.forEach(function (t) { if (t.k === 'sugar') { var mx = stats(t).hp; t.hp = Math.min(mx, t.hp + mx * s.mods.sugRefill); } });
       if (s.wave >= s.waves) { s.over = true; s.won = true; }
     }
   }
@@ -888,6 +965,7 @@
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
+    honeyPay: honeyPay, candleOn: candleOn, burnIt: burnIt, cubeUp: cubeUp, CUBE_GAP: CUBE_GAP,
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,
     waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,

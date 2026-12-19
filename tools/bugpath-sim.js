@@ -28,7 +28,11 @@ function bestTile(s, k, rnd) {
     if (k === 'rod') { const wet = Object.keys(s.wetSq || {}).filter((q) => { const [wc, wr] = q.split(',').map(Number); return BP.dist([wc + 0.5, wr + 0.5], [c + 0.5, r + 0.5]) <= BP.TOWERS.rod.range; }).length; list.push([cover(s, k, c, r) * (1 + wet), c, r]); continue; }
     if (k === 'barrel') { const rods = s.towers.filter((t) => t.k === 'rod').map((t) => BP.towerPos(t)), near = rods.filter((q) => BP.dist(q, [c + 0.5, r + 0.5]) <= 1.8).length; list.push([cover(s, k, c, r) * (1 + 2 * near), c, r]); continue; }
     if (k === 'torch') { const oil = Object.keys(s.oil || {}).filter((q) => { const [oc, orr] = q.split(',').map(Number); return BP.dist([oc + 0.5, orr + 0.5], [c + 0.5, r + 0.5]) <= BP.TOWERS.torch.range; }).length; list.push([cover(s, k, c, r) * (1 + 2 * oil), c, r]); continue; }
-    list.push([k === 'trap' ? roadCover(s, c, r) : cover(s, k, c, r), c, r]);
+    // v1.128.0: a Candle near the bot's Pins / Tacks / Ink Pots (road in its flame x shooters within 1.6); a Honey Pot
+    // on the worst square (it needs no road); a Sugar Cube on the road like the Snap Trap.
+    if (k === 'candle') { const sh = s.towers.filter((t) => ['pin', 'tack', 'ink'].includes(t.k) && BP.dist(BP.towerPos(t), [c + 0.5, r + 0.5]) <= 1.6).length; if (sh) list.push([cover(s, k, c, r) * (1 + 2 * sh), c, r]); continue; }
+    if (k === 'honey') { list.push([-cover(s, 'pin', c, r), c, r]); continue; }
+    list.push([k === 'trap' || k === 'sugar' ? roadCover(s, c, r) : cover(s, k, c, r), c, r]);
   }
   list.sort((a, b) => b[0] - a[0]);
   return list[Math.floor(rnd() * Math.min(3, list.length))];
@@ -69,9 +73,16 @@ function act(s, plan, rnd) {
       const k = it.slice(3), t = s.towers.filter((x) => x.k === k && x.lvl < 2).sort((a, b) => a.lvl - b.lvl)[0];
       if (!t) { plan.shift(); continue; }
       if (!BP.upgrade(s, t, sideOf(k))) return; plan.shift();
+    } else if (it.startsWith('base ')) {                             // v1.128.0 a base on the best square for the next build
+      const bk = it.slice(5), nx = plan.slice(1).find((x) => !x.startsWith('up ') && !x.startsWith('base ') && BP.TOWERS[x] && !BP.TOWERS[x].road && x !== 'honey');
+      if (s.gold < BP.BASES[bk].cost) return;
+      const bt = nx ? bestTile(s, nx, rnd) : null;
+      if (!bt || !BP.placeBase(s, bk, bt[1], bt[2])) { plan.shift(); continue; }
+      s.want = [bt[1], bt[2]]; plan.shift();
     } else {
       if (s.gold < BP.costOf(s, it)) return;
-      const tile = bestTile(s, it, rnd); if (!tile) { plan.shift(); continue; }
+      const tile = s.want && !BP.TOWERS[it].road && it !== 'honey' && BP.canBuild(s, s.want[0], s.want[1], null, it) ? [0, s.want[0], s.want[1]] : bestTile(s, it, rnd); if (!tile) { plan.shift(); continue; }
+      if (s.want && tile[1] === s.want[0] && tile[2] === s.want[1]) s.want = null;
       if (s.gold < BP.buildCost(s, it, tile[1], tile[2])) return;   // v1.127.0 a high shelf costs 40 more
       BP.build(s, it, tile[1], tile[2]); plan.shift();
     }
@@ -80,7 +91,7 @@ function act(s, plan, rnd) {
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa', sniper: 'aab' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa', sniper: 'aab', sugar: 'aaa', candle: 'aaa', honey: 'aaa', flytrap: 'aaa' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;
@@ -110,8 +121,18 @@ function run(bot, seed, map, tree) {
     if (i >= 0) s.kit[i] = 'sniper'; else if (drop === 'none') s.kit.push('sniper');   // none: a 7th slot (measures the Sniper alone)
     plan.splice(at + 12, 0, 'up sniper'); plan.splice(at + 6, 0, 'up sniper'); plan.splice(at, 0, 'sniper');
   }
+  // v1.128.0 the new towers and bases, off by default (the bands are the 6-tower kits). TB=flytrap|sugar|candle|honey
+  // puts the tower in a 7th slot with the design's plan; TBB=cork|heat|coin|mag puts a base before the 1st and 9th build.
+  const TB = process.env.TB;
+  if (bot === 'smart' && TB && BP.TOWERS[TB] && BP.worldOpen({ best: Object.fromEntries(BP.MAP_IDS.map((m) => [m, { won: true, lives: 20 }])) }, BP.TOWER_WORLD[TB])) {
+    s.kit.push(TB);
+    const P = { flytrap: [[10, TB], [20, 'up ' + TB], [21, 'up ' + TB]], sugar: [[14, 'up ' + TB], [15, 'up ' + TB]], candle: [[8, TB], [9, 'up ' + TB], [20, 'up ' + TB]], honey: [[3, TB], [16, 'up ' + TB], [17, 'up ' + TB]] }[TB] || [];
+    P.slice().reverse().forEach((x) => plan.splice(x[0], 0, x[1]));
+    if (TB === 'sugar') s.keepSugar = 1;
+  }
+  if (bot === 'smart' && process.env.TBB) { plan.splice(8, 0, 'base ' + process.env.TBB); plan.splice(0, 0, 'base ' + process.env.TBB); }
   // Towers not in the kit (Glue in the Kitchen and the Attic) drop out of the plan.
-  if (bot === 'smart') for (let i = plan.length - 1; i >= 0; i--) if (!BP.inKit(s, plan[i].replace('up ', ''))) plan.splice(i, 1);
+  if (bot === 'smart') for (let i = plan.length - 1; i >= 0; i--) if (!plan[i].startsWith('base ') && !BP.inKit(s, plan[i].replace('up ', ''))) plan.splice(i, 1);
   if (bot === 'smart' && process.env.DROP) { const d = process.env.DROP.split(','); for (let i = plan.length - 1; i >= 0; i--) if (d.includes(plan[i].replace('up ', ''))) plan.splice(i, 1); }
   // FOCUS=k1,k2 (or all): each such tower is taken to max right after it is built (its later 'up' items go)
   // v1.102.3: in the Garden and the Kitchen the bot takes its first Lamp to Warm Glow at once, near its towers.
@@ -123,6 +144,8 @@ function run(bot, seed, map, tree) {
   }
   const dt = 0.05; let tick = 0;
   while (!s.over) {
+    // v1.128.0 TB=sugar: between waves keep 1 Sugar Cube up (40 gold to spare)
+    if (s.keepSugar && !s.towers.some((t) => t.k === 'sugar') && s.gold >= BP.costOf(s, 'sugar') + 40) { const tl = bestTile(s, 'sugar', rnd); if (tl) BP.build(s, 'sugar', tl[1], tl[2]); }
     act(s, plan, rnd);
     if (!s.running) BP.startWave(s);
     while (s.running && !s.over && s.time <= 5000) { BP.step(s, dt); if (++tick % 20 === 0) act(s, plan, rnd); }

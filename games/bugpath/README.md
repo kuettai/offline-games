@@ -183,6 +183,19 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Towers and bases: Sugar Cube, Candle, Honey Pot, Flytrap, Cork, Heat Pad, Coin Dish (v1.128.0)
+
+Design: `offline-apps-design/bug-path-2/towers-bases/README.md` section 2 with the user's picks. Numbers in data/towers.js (`TOWERS`, `FORKS`, `BASES`); worlds in data/worlds.js (`TOWER_WORLD`). Shots, sims, PR text: `offline-apps-design/bug-path-2/build-step5/`.
+
+- **Flytrap** (World 2, kind `chomp`, 80): eats one non-boss ground bug whole within 1.4 (no split), then digests 4 s whatever the bug's size (the user's pick "fixed"; Quick Gut 3 s; a Warm Glow or Heat Pad shortens it as it does any rate). An Elite or Leader is too tough: a bite of 20. Starts on Strongest. A Twin Head eats 2; B Iron Jaw bites 40 and eats big bugs.
+- **Sugar Cube** (World 3, kind `sugar`, 40): on a road square; ground bugs within 0.45 stop and chew it (1 a second, a boss 4); health 20 (Big Cube 35; A Rock Candy 70; B Sour Cube 30, sour). Eaten = gone. No limit on cubes. Sells by its health left. A health bar on the board.
+- **Candle** (World 4, kind `candle`, 60): no shot. A Pin, Tack or Ink Pot shot whose line passes within 1.0 of the flame (Tall Candle 1.25) sets the bug it hits burning 1.5 a second for 2 s. Bosses take half; Wet halves a Candle burn; oil does not double it; a new burn resets the timer (it shares `burnT` with the stove ring, `burnC` marks a Candle burn). A Big Flame; B Wax Drip.
+- **Honey Pot** (World 6, kind `honey`, 80, one a map): no attack; pays 20 at each wave end it is held until it has paid back its cost (Full Pot 30 to 140; A Bee Hive, B Honey Trail). Sells for half. The save keeps what it has paid (`run.ex`). Tree: Sticky Lid / Cheap Pot; Busy Bees / Wide Trail; Head Start / Sweet Smell (no extra gold, only the same total sooner).
+- **Bases** (in `BASE_ORDER` with the Bottle Cap and Magnifier): **Cork Coaster** (World 2, 30) +0.3 range; **Coin Dish** (World 4, 30) +1 gold for each bug the tower on it kills (`bug.killer`); **Heat Pad** (World 5, 40) fires 15% faster. No base on a special square (stove top, shelf, vent, window). On land the build ring has a **Base** button that opens the base ring (with Back); on water the Bottle Cap shows directly.
+- **Bot:** no change by default. `TB=flytrap|sugar|candle|honey` adds the tower as a 7th kit slot; `TBB=cork|heat|coin|mag` adds a base step to the plan.
+
+Health: Stove (13) x1.08, Storm Roof (30) x1.02. Bot sim, 200 runs, all 30 stages: as v1.127.0 except Stove empty 0.5 -> 0, Storm Roof empty 0 -> 0.5, full 67 -> 62. No band breaks. With `TB=candle`, Big Garage (25) empty 3.0 (band 3).
+
 ## Places: ink, stove ring and top, shelves, vents, the turning wind (v1.127.0)
 
 Design: `offline-apps-design/bug-path-2/env-effects/README.md` with the user's picks (freezer and lit oil dropped). Numbers in `ENVX` (bugpath.js); squares in data/worlds.js (`MAPS[m].ink`, `ring`, `top`, `shelf`, `vent`, `wind`). Shots, sims, PR text: `offline-apps-design/bug-path-2/build-step4/`.

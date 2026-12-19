@@ -83,5 +83,22 @@
       [{ id: 'snFast', name: 'Quick Bolt', text: '0.5 s faster', v: 0.5 }, { id: 'snCost', name: 'Cheap Sniper', text: 'Costs 20 less', v: 20 }],
       [{ id: 'snLine', name: 'Wide Pierce', text: 'Pierce line +0.15', v: 0.15, fork: 'a' }, { id: 'snMarkL', name: 'Long Mark', text: 'The mark lasts 1.5 s more', v: 1.5, fork: 'b' }],
       [{ id: 'snSee', name: 'Night Scope', text: 'Sees hidden bugs' }, { id: 'snHead', name: 'Head Shot', text: 'Every 4th shot hits x2', v: 4 }]] };
-  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'sniper', 'rod', 'barrel'];
+  // v1.128.0 (towers-bases section 2; the Honey Pot's gold boxes swapped for boxes that pay no gold)
+  TREE.flytrap = { name: 'Flytrap', rows: [
+      [{ id: 'ftRange', name: 'Long Vine', text: 'Range +0.3', v: 0.3 }, { id: 'ftCost', name: 'Cheap Trap', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'ftGut', name: 'Quick Gut', text: 'Twin Head digests 1 s faster', v: 1, fork: 'a' }, { id: 'ftBig', name: 'Big Bite', text: 'Iron Jaw bites +20', v: 20, fork: 'b' }],
+      [{ id: 'ftSee', name: 'Feelers', text: 'Sees hidden bugs' }, { id: 'ftSlow', name: 'Sticky Leaves', text: 'Bugs in reach walk 10% slower', v: 0.1 }]] };
+  TREE.sugar = { name: 'Sugar Cube', rows: [
+      [{ id: 'sugHp', name: 'Hard Cube', text: '+10 health', v: 10 }, { id: 'sugCost', name: 'Cheap Cube', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'sugBoss', name: 'Tough Cube', text: 'Rock Candy: bosses chew x3, not x4', v: 3, fork: 'a' }, { id: 'sugSour', name: 'Sourer', text: 'Sour Cube hurts 2 a second', v: 2, fork: 'b' }],
+      [{ id: 'sugRefill', name: 'Sugar Bowl', text: 'Refills half at each wave end', v: 0.5 }, { id: 'sugSlow', name: 'Sticky Teeth', text: 'Chewers walk 20% slower for 1 s after', v: 0.2 }]] };
+  TREE.candle = { name: 'Candle', rows: [
+      [{ id: 'canR', name: 'Wide Flame', text: 'Flame +0.2', v: 0.2 }, { id: 'canCost', name: 'Cheap Candle', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'canHot', name: 'Hot Wax', text: 'Big Flame burns +0.5 a second', v: 0.5, fork: 'a' }, { id: 'canWax', name: 'Thick Wax', text: 'Wax Drip slows 30%', v: 0.3, fork: 'b' }],
+      [{ id: 'canLong', name: 'Long Burn', text: 'The burn lasts 1 s more', v: 1 }, { id: 'canLight', name: 'Night Light', text: 'Its flame shows hidden bugs (1.5)', v: 1.5 }]] };
+  TREE.honey = { name: 'Honey Pot', rows: [
+      [{ id: 'honLid', name: 'Sticky Lid', text: 'Honey Trail reach +0.2', v: 0.2 }, { id: 'honCost', name: 'Cheap Pot', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'honHive', name: 'Busy Bees', text: 'Bee Hive pays 50 a wave (same total)', v: 50, fork: 'a' }, { id: 'honTrail', name: 'Wide Trail', text: 'Honey Trail reach 1.6', v: 1.6, fork: 'b' }],
+      [{ id: 'honFirst', name: 'Head Start', text: 'A new pot pays 10 at the next wave start (from what it holds)', v: 10 }, { id: 'honSmell', name: 'Sweet Smell', text: 'Ground bugs within 1.2 of a pot walk 10% slower', v: 0.1 }]] };
+  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
 })(typeof window !== 'undefined' ? window : globalThis);

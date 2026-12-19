@@ -47,6 +47,15 @@
       for (var i = 0; i <= 42; i++) { var a = i / 42 * Math.PI * 2, rr = i % 2 ? R : R * 0.92; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
       g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = '#f2c2bd'; g.beginPath(); g.arc(0, 0, R * 0.72, 0, Math.PI * 2); g.stroke();
+    } else if (k === 'cork') {   // v1.128.0 Cork Coaster: a brown disc with dark flecks
+      var Rc = z * 0.47; g.fillStyle = '#c99a64'; g.strokeStyle = '#6b4a24'; g.lineWidth = Math.max(1, z * 0.04); g.beginPath(); g.arc(0, 0, Rc, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#8a6438'; for (var fi = 0; fi < 14; fi++) { var fa = fi * 2.4, fr = Rc * (0.2 + 0.7 * ((fi * 37) % 10) / 10); g.fillRect(Math.cos(fa) * fr, Math.sin(fa) * fr, 2, 2); }
+    } else if (k === 'coin') {   // Coin Dish: a brass dish, a gold coin
+      var Rd = z * 0.46; g.fillStyle = '#b8862b'; g.strokeStyle = '#5a3d10'; g.lineWidth = Math.max(1, z * 0.04); g.beginPath(); g.arc(0, 0, Rd, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#e8c15a'; g.beginPath(); g.arc(Rd * 0.55, Rd * 0.55, Rd * 0.28, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (k === 'heat') {   // Heat Pad: an orange square pad, 3 red heat lines
+      g.fillStyle = '#f2a04a'; g.strokeStyle = '#8a3a00'; g.lineWidth = Math.max(1, z * 0.04); g.fillRect(-z * 0.46, -z * 0.46, z * 0.92, z * 0.92); g.strokeRect(-z * 0.46, -z * 0.46, z * 0.92, z * 0.92);
+      g.strokeStyle = '#c0261f'; for (var hl = -1; hl <= 1; hl++) { g.beginPath(); g.moveTo(-z * 0.4, hl * z * 0.3); g.lineTo(z * 0.4, hl * z * 0.3); g.stroke(); }
     } else if (k === 'mag') {   // v1.126.0 Magnifier: a pale glass disc in a brass rim, a short handle to the bottom right
       var Rm = z * 0.44; g.strokeStyle = '#5a3d10'; g.lineWidth = Math.max(3, z * 0.1); g.beginPath(); g.moveTo(Rm * 0.6, Rm * 0.6); g.lineTo(Rm * 1.05, Rm * 1.05); g.stroke();
       g.fillStyle = 'rgba(214,235,245,.9)'; g.beginPath(); g.arc(0, 0, Rm, 0, Math.PI * 2); g.fill();
@@ -123,6 +132,25 @@
       g.fillStyle = '#3b6ea5'; g.beginPath(); g.rect(-z * 0.26, -z * 0.26, z * 0.52, z * 0.62); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(-z * 0.26, -z * 0.04); g.lineTo(z * 0.26, -z * 0.04); g.moveTo(-z * 0.26, z * 0.18); g.lineTo(z * 0.26, z * 0.18); g.stroke();
       g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(0, -z * 0.26, z * 0.22, z * 0.07, 0, 0, 7); g.fill();
+    } else if (k === 'sugar') {  // v1.128.0 a sugar cube: a white block with a pale top and grains
+      g.fillStyle = '#fbfbf7'; g.beginPath(); g.rect(-z * 0.28, -z * 0.2, z * 0.56, z * 0.5); g.fill(); g.stroke();
+      g.fillStyle = '#e9e9e0'; g.beginPath(); g.moveTo(-z * 0.28, -z * 0.2); g.lineTo(-z * 0.14, -z * 0.34); g.lineTo(z * 0.4, -z * 0.34); g.lineTo(z * 0.28, -z * 0.2); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c9c9bc'; [[-0.12, 0.02], [0.1, 0.12], [0.02, -0.06], [-0.16, 0.18]].forEach(function (q) { g.fillRect(q[0] * z, q[1] * z, 2, 2); });
+    } else if (k === 'candle') { // a candle: cream wax, a dark wick, an orange flame
+      g.fillStyle = '#f3e6c4'; g.beginPath(); g.rect(-z * 0.12, -z * 0.12, z * 0.24, z * 0.48); g.fill(); g.stroke();
+      g.fillStyle = C.fg; g.fillRect(-z * 0.2, z * 0.34, z * 0.4, z * 0.06);
+      g.fillStyle = '#f08a1c'; g.beginPath(); g.moveTo(0, -z * 0.42); g.quadraticCurveTo(z * 0.12, -z * 0.24, 0, -z * 0.16); g.quadraticCurveTo(-z * 0.12, -z * 0.24, 0, -z * 0.42); g.fill();
+      g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(0, -z * 0.22, z * 0.04, 0, 7); g.fill();
+    } else if (k === 'honey') {  // a honey pot: an amber jar, a cloth lid, a drip
+      g.fillStyle = '#e0a020'; g.beginPath(); g.ellipse(0, z * 0.08, z * 0.3, z * 0.26, 0, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#c0261f'; g.fillRect(-z * 0.24, -z * 0.26, z * 0.48, z * 0.12); g.strokeRect(-z * 0.24, -z * 0.26, z * 0.48, z * 0.12);
+      g.fillStyle = '#b8780c'; g.beginPath(); g.ellipse(z * 0.12, -z * 0.06, z * 0.05, z * 0.1, 0, 0, 7); g.fill();
+    } else if (k === 'flytrap') { // a flytrap: green jaws with teeth on a stem
+      g.strokeStyle = '#3f7a2c'; g.lineWidth = Math.max(2, z * 0.08); g.beginPath(); g.moveTo(0, z * 0.4); g.lineTo(0, z * 0.05); g.stroke();
+      g.fillStyle = '#6bb04a'; g.strokeStyle = C.fg; g.lineWidth = Math.max(1, z * 0.05);
+      [-1, 1].forEach(function (sd) { g.beginPath(); g.ellipse(sd * z * 0.14, -z * 0.12, z * 0.16, z * 0.24, sd * 0.5, 0, 7); g.fill(); g.stroke(); });
+      g.fillStyle = '#c0261f'; g.beginPath(); g.ellipse(0, -z * 0.1, z * 0.06, z * 0.16, 0, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 1; for (var tt = -2; tt <= 2; tt++) { g.beginPath(); g.moveTo(-z * 0.04, -z * 0.12 + tt * z * 0.06); g.lineTo(-z * 0.1, -z * 0.12 + tt * z * 0.06); g.moveTo(z * 0.04, -z * 0.12 + tt * z * 0.06); g.lineTo(z * 0.1, -z * 0.12 + tt * z * 0.06); g.stroke(); }
     } else if (k === 'sniper') { // v1.124.0 a pea shooter on a tripod: a brass tube, a red sight
       g.beginPath(); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(-z * 0.26, z * 0.4); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(z * 0.22, z * 0.4); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(-z * 0.02, z * 0.4); g.stroke();
       g.save(); g.rotate(-0.35); g.fillStyle = '#b8862b'; g.fillRect(-z * 0.3, -z * 0.1, z * 0.66, z * 0.15); g.strokeRect(-z * 0.3, -z * 0.1, z * 0.66, z * 0.15);
@@ -891,6 +919,8 @@
       UI.ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); UI.ctx.strokeRect(bx + pad + 0.5, by + pad + 0.5, bz - pad * 2 - 1, bz - pad * 2 - 1);
       var dy = t.fire > 0 && t.k === 'stamp' && !rm ? UI.tile * 0.05 : 0;
       drawTower(UI.ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : t.lvl);
+      if (t.k === 'sugar') { var hf = Math.max(0, t.hp / BP.stats(t).hp); UI.ctx.fillStyle = C.line; UI.ctx.fillRect(bx + 4, by + bz - 7, bz - 8, 3); UI.ctx.fillStyle = '#d98a1c'; UI.ctx.fillRect(bx + 4, by + bz - 7, (bz - 8) * hf, 3); }   // v1.128.0 a cube's health
+      if (t.k === 'candle') { var fr2 = P(BP.stats(t).range); UI.ctx.strokeStyle = 'rgba(240,138,28,' + (rm ? 0.5 : 0.35 + 0.15 * Math.sin(UI.T * 6 + t.id)) + ')'; UI.ctx.setLineDash([3, 3]); UI.ctx.lineWidth = 1.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, fr2, 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); }   // its flame reach
       var chip = t.win ? '#3d7fc0' : t.sq === 'top' ? '#c0261f' : t.sq === 'shelf' ? '#8a5a2b' : t.sq === 'vent' ? '#6b7075' : '';   // v1.127.0 a special square: a corner chip
       if (chip) { UI.ctx.fillStyle = chip; UI.ctx.beginPath(); UI.ctx.moveTo(bx + bz - pad, by + pad); UI.ctx.lineTo(bx + bz - pad - bz * 0.28, by + pad); UI.ctx.lineTo(bx + bz - pad, by + pad + bz * 0.28); UI.ctx.closePath(); UI.ctx.fill(); }
       if (t.k === 'trap' && t.lvl) { UI.ctx.fillStyle = C.pencil; for (var lv = 0; lv < t.lvl; lv++) { UI.ctx.beginPath(); UI.ctx.arc(cx - bz * 0.24 + lv * bz * 0.13, cy + bz * 0.37, bz * 0.045, 0, 7); UI.ctx.fill(); } }
