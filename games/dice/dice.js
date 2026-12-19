@@ -289,6 +289,7 @@
   function isHands(id) { return id === 'hands'; }
   D.isHands = isHands;
   function arms(s) { return !!s && s.weapon === 'arms'; }   // v1.94.0 the Armsmaster
+  D.ARMS_DICE = 4;   // the Armsmaster's values a turn: 1, 2, 3, 4 (v1.132.2: always; nothing adds a die)
   D.isArms = arms;
   // ---- Grudge and Thorns (v1.28.0, the Guardian) ----
   // Grudge max now: the class number, 15 with Old Scar.
@@ -320,7 +321,9 @@
   function P(s, k) { return (s && s.pact && s.pact[k]) || 0; }
   // v1.87.0 Sentry Oath (pacts round 2, user's rule): the Mage and the Magician never gain a die (noGain); every other
   // class gains dice as d4s (d4Gain): run dice, one-turn dice (Sling Stone, Early Die, the Owl, Spare Throw) and Chain Roll dice.
-  function noGain(s) { return !!P(s, 'noDie') && (s.cls === 'mage' || s.cls === 'magician'); }
+  // v1.132.2: the Armsmaster never gains a die either: its turn is 1, 2, 3, 4 (D.ARMS_DICE), whatever it holds.
+  function noGain(s) { return arms(s) || (!!P(s, 'noDie') && (s.cls === 'mage' || s.cls === 'magician')); }
+  function noGainWhy(s) { return arms(s) ? 'The Armsmaster gets 1, 2, 3 and 4: no extra dice.' : 'Sentry Oath: you never gain a die.'; }
   function d4Gain(s) { return !!P(s, 'noDie') && !noGain(s); }
   D.noGain = noGain; D.d4Gain = d4Gain;
   D.perk = T; D.thrOf = X; D.wperk = W; D.pperk = P;
@@ -1725,7 +1728,7 @@
     if (c.weapon === 'arms') {   // v1.94.0 the Armsmaster: the 16 forms are its gear (g.box), 4 values a turn
       run.gear = []; D.ARMS_BOX.forEach(function (b, bx) { b.forEach(function (id) { run.gear.push({ id: id, up: false, box: bx }); }); });
       run.order = run.gear.map(function (g, i) { return i; });
-      run.dice = 4; run.ds = dsOf(4, 4); run.rerolls = 0;
+      run.dice = D.ARMS_DICE; run.ds = dsOf(D.ARMS_DICE, 4); run.rerolls = 0;
     }
     D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
     return run;
@@ -2064,7 +2067,7 @@
         return { step: 'notch' };
       } },
     echo: { name: 'Shouting Cave', scene: 'A dark cave. Every sound comes back, louder.',
-      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : noGain(s) ? 'Sentry Oath: you never gain a die.' : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
+      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : noGain(s) ? noGainWhy(s) : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
       pick: function (s, i) {
         if (i === 0) return { step: 'drop' };
         if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Weak ' + D.SHOUT + '.'; }
@@ -2274,6 +2277,13 @@
     return { k: 'took', v: v, d: f.dice.length - 1 };
   }
   D._freeDie = freeDie;   // tests
+  // v1.132.2: the Armsmaster's dice back to its rule (a run, or a snap of one): 4 dice; a fight's extra free dice go
+  // (they come after the 1, 2, 3, 4, so no die index moves).
+  function armsDice(o) {
+    o.dice = D.ARMS_DICE; o.ds = dsOf(D.ARMS_DICE, 4);
+    var f = o.phase === 'fight' && o.fight;
+    if (f && Array.isArray(f.dice)) while (f.dice.length > D.ARMS_DICE && !(f.dice[f.dice.length - 1].on >= 0)) f.dice.pop();
+  }
   function startTurn(s) {
     var f = s.fight;
     f.turn++;
@@ -2296,7 +2306,7 @@
     if (f.turn === 1 && has(s, 'early')) n++;
     if (f.owl) n += D.boostOf(s).die || 0;   // v1.58.0 the Owl: more dice a turn
     if (f.grip) { n = Math.max(1, n - 1); f.grip = false; }   // v1.62.0 Lead Hilt (a twisted notch): 1 fewer die the turn after
-    if (f.turn === 1 && G(s, 'steady') && L(s) >= 3 && !f.fixed) n++;   // v1.63.0 Spare Throw at level 3 (v1.89.0; was 5)
+    if (f.turn === 1 && G(s, 'steady') && L(s) >= 3 && !f.fixed && !arms(s)) n++;   // v1.63.0 Spare Throw at level 3 (v1.89.0; was 5); the Armsmaster: below
     if (f.turn === 1 && f.pack) n = Math.max(1, n - 1);   // v1.47.0 Fallen Climber's heavy pack
     if (noGain(s)) n = Math.min(n, s.dice);   // Sentry Oath (the Mage): you never gain a die (Sling Stone, Early Die, the Owl, Spare Throw); the others: as d4s
     var xsd = d4Gain(s) ? 4 : 6;
@@ -2327,6 +2337,7 @@
       var ones = f.dice.filter(function (x) { return x.v === 1; }).length >= (P(s, 'chainOnes') || 1) ? 1 : 0, oh = Math.max(0, Math.min(ones, s.hp - 1));
       s.hp -= oh; f.chainHurt = oh; ouch(s, oh);
     }
+    if (f.turn === 1 && arms(s) && G(s, 'steady') && L(s) >= 3 && !f.fixed && f.dice[0] && f.dice[0].v === 1) f.dice[0].v = 4;   // v1.132.2 Spare Throw, the Armsmaster (design 5): turn 1, the 1 is a 4 (was a 5th die)
     if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
     if (f.fd && f.fd.length) fdFrost(s, f);   // foe dice: Hoarfrost (after the Rabbit Foot)
     if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
@@ -5174,7 +5185,7 @@
   D.cantTake = function (s, i) {
     var o = s.offer && s.offer[i];
     if (o && o.cost && s.gold < o.cost) return 'Needs ' + o.cost + ' gold. You have ' + s.gold + '. Win battles for gold.';
-    if (o && noGain(s) && (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early')))) return 'Sentry Oath: you never gain a die.';
+    if (o && noGain(s) && (o.t === 'die' || o.t === 'die4' || (o.t === 'art' && (o.id === 'pebble' || o.id === 'early')))) return noGainWhy(s);
     return '';
   };
   function indexOfGear(s, id) {
@@ -5418,7 +5429,16 @@
     if (typeof o.dice !== 'number' || o.dice < 1) return null;
     if (Array.isArray(o.ds) && !o.ds.every(function (x) { return x === 4 || x === 6; })) o.ds = null;
     // v1.82.0 the Magician 2: 10 dice; a fight saved mid-turn with the old 5-dice hands rolls this turn again (seeded).
-    if (o.cls === 'magician') {
+    // v1.132.2 (user: 'my Armsmaster is getting 10 dice each turn'): the Armsmaster is a Magician with 4 fixed values. A
+    // save from v1.94.0-v1.132.1 that went through here has 10 (s.dice, s.ds): back to 4; a turn in progress drops its
+    // extra free dice (the 1, 2, 3, 4 come first, so they stay).
+    if (o.cls === 'magician' && o.weapon === 'arms') {
+      armsDice(o);
+      ['snapFight', 'snapTurn', 'lostSnap'].forEach(function (k) {
+        if (typeof o[k] !== 'string') return;
+        try { var sn = JSON.parse(o[k]); if (sn.dice !== D.ARMS_DICE || (sn.fight && sn.fight.dice && sn.fight.dice.length > D.ARMS_DICE)) { armsDice(sn); o[k] = JSON.stringify(sn); } } catch (e) { o[k] = null; }
+      });
+    } else if (o.cls === 'magician') {
       o.dice = D.KDICE;
       var kf = o.phase === 'fight' && o.fight;
       if (kf && kf.hands && (!Array.isArray(kf.dice) || kf.dice.length !== D.KDICE)) {

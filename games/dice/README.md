@@ -288,7 +288,9 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   name.
 - **Armsmaster** (v1.94.0, design offline-apps-design/magician-umbrella/README-v2.1.md): a secret Magician subclass
   (`D.HANDS_W` id `arms`, letter A, code `RKA-48213`; `D.isArms`). The Hands subclass is called **Cardician** in UI text (id
-  `hands`, `RK-` codes and saves unchanged). No rolled dice: every turn the values 1, 2, 3, 4 (a 5th from Spare Throw: 4).
+  `hands`, `RK-` codes and saves unchanged). No rolled dice: every turn the values 1, 2, 3, 4 (`D.ARMS_DICE`;
+  v1.132.2: always 4, `noGain` is true for it, so no reward, artifact, gift, Sling Stone or Chain Roll adds a die; Spare Throw
+  makes turn 1's 1 a 4, design 5; `D.restore` no longer gives it the Cardician's 10 dice and mends saves that got them).
   The 16 forms are its gear (`g.box` 0-3, `D.ARMS_BOX`: Sword, Bow, Shield, Spell; the Spell box is `ujolt`, `usap`,
   `uward`, `ucold`, no well). One value a box a turn (`f.ubox`); each form once a cycle (`f.ucyc[box][id]`); a box whose 4
   forms are used resets at the next turn start (a thrown Long Sword comes back). A value out of a form's range misfires:

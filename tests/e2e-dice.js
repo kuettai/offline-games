@@ -5194,6 +5194,8 @@ async function worker() {
     g = await p.evaluate(() => window.__dice.get());
     l = await look();
     check(g.fight && Object.keys(g.fight.ucyc[0]).length === 0 && l.cards.join(',') === 'Sword,Dual Swords,Long Sword,Fire Sword' && l.full.startsWith('-0'), W + ' px the 4th form used: next turn the Sword box resets (all 4 forms back): ' + l.cards.join(','));
+    // v1.132.2 (user: 'my Armsmaster is getting 10 dice each turn too'): a reload gave it the Cardician's 10 dice.
+    check(g.dice === 4 && g.fight.dice.map((x) => x.v).join(',') === '1,2,3,4' && l.tray.length === 4, W + ' px v1.132.2 after a reload the next turn is 1, 2, 3, 4 (4 dice in the tray): ' + g.dice + ' / ' + l.tray.join(','));
     // Temper: a reward pick opens the form list; pick the Dual Swords.
     await p.evaluate(() => { const s = window.__dice.get(); s.fight = null; s.phase = 'reward'; s.won = null; s.offer = [{ t: 'temper', n: 1 }, { t: 'heart' }]; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
     await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#pick.on');

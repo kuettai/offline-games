@@ -199,3 +199,66 @@ test('the bot plays Armsmaster runs to the end (one value a box, Temper picks)',
     assert.ok(r.s.gear.length === 16 && r.s.gear.every((g) => g.box != null));
   }
 });
+
+// v1.132.2 (user: 'my Armsmaster is getting 10 dice each turn too: 1,2,3,4,4,4,4,4,4...'). D.restore gave every
+// Magician 10 dice (D.KDICE), the Armsmaster too, so each turn after a reload rolled 1, 2, 3, 4 and six more 4s.
+// The rule: 1, 2, 3, 4 a turn, whatever the run holds (D.ARMS_DICE); nothing adds a die.
+const vals = (s) => s.fight.dice.map((x) => x.v);
+const reload = (s) => D.restore(JSON.parse(JSON.stringify(s)));
+function turns(s, n, want) {
+  for (let t = 0; t < n; t++) {
+    assert.deepEqual(vals(s), want || [1, 2, 3, 4], 'turn ' + s.fight.turn);
+    s.fight.hp = 99; D.endTurn(s); if (s.hp < 5) s.hp = s.maxHp;
+  }
+}
+test('v1.132.2 the Armsmaster: 1, 2, 3, 4 every turn after a save and load (was 10 dice)', () => {
+  ['RKA-48213', 'R3KA-48213', 'R2KA-11111'].forEach((code) => {
+    let s = fight(code);
+    s = reload(s);
+    assert.equal(s.dice, D.ARMS_DICE); assert.deepEqual(s.ds, [4, 4, 4, 4]);
+    turns(s, 4);
+    s = reload(s); turns(s, 3);
+  });
+  // The Cardician keeps its 10.
+  const k = D.restore(JSON.parse(JSON.stringify(D.newRun('RK-48213'))));
+  assert.equal(k.dice, D.KDICE);
+});
+test('v1.132.2 the Armsmaster: a save from v1.94.0-v1.132.1 with 10 dice plays 4 again (run, turn, snaps)', () => {
+  const s = fight('R3KA-48213');
+  const o = JSON.parse(JSON.stringify(s));
+  o.dice = 10; o.ds = Array(10).fill(4);
+  o.fight.dice = [1, 2, 3, 4, 4, 4, 4, 4, 4, 4].map((v) => ({ v, sd: 4, on: -1 }));
+  const sn = JSON.parse(o.snapTurn); sn.dice = 10; sn.ds = Array(10).fill(4); o.snapTurn = o.snapFight = JSON.stringify(sn);
+  const r = D.restore(o);
+  assert.equal(r.dice, 4); assert.deepEqual(vals(r), [1, 2, 3, 4]);
+  assert.equal(JSON.parse(r.snapTurn).dice, 4); assert.equal(JSON.parse(r.snapFight).dice, 4);
+  turns(r, 3);
+});
+test('v1.132.2 the Armsmaster: no source of extra dice adds one (rewards, artifacts, gifts, Sling, pacts), saved or not', () => {
+  const srcs = {
+    'Big Die': (s) => assert.equal(D.addDie(s, 6), false),
+    'Small Die': (s) => assert.equal(D.addDie(s, 4), false),
+    'Pebble Pouch': (s) => { s.arts.push('pebble'); D.addDie(s, 4); },
+    'Early Die': (s) => { s.arts.push('early'); },
+    'Heavy Load gift': (s) => { s.gifts.push('load'); D.addDie(s, 6); },
+    'Sling Stone': (s) => { s.fight.sling = true; },
+    'Chain Roll': (s) => { s.pact = Object.assign({}, s.pact, { chain: 2 }); },
+    'Sentry Oath': (s) => { s.pact = Object.assign({}, s.pact, { noDie: 1 }); assert.equal(D.addDie(s, 6), false); }
+  };
+  Object.keys(srcs).forEach((k) => {
+    [false, true].forEach((saved) => {
+      let s = fight('R3KA-48213');
+      srcs[k](s); s.fight.hp = 99; D.endTurn(s);
+      if (saved) s = reload(s);
+      assert.equal(s.dice, 4, k);
+      turns(s, 3);
+    });
+  });
+  assert.equal(D.cantTake({ offer: [{ t: 'die' }], weapon: 'arms', gold: 0 }, 0), 'The Armsmaster gets 1, 2, 3 and 4: no extra dice.');
+});
+test('v1.132.2 the Armsmaster: Spare Throw (level 3) makes turn 1\'s 1 a 4, no 5th die (design 5)', () => {
+  const s = D.newRun('R3KA-48213'); s.gifts = ['steady'];
+  D.enter(s, D.choices(s)[0]); s.fight.hp = 99;
+  assert.deepEqual(vals(s), [4, 2, 3, 4]);
+  D.endTurn(s); assert.deepEqual(vals(s), [1, 2, 3, 4], 'turn 2 as ever');
+});
