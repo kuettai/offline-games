@@ -548,7 +548,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
 - **v1.87.0 pacts round 2: signature boxes, Sentry Oath d4** (design offline-apps-design/research-pacts/ROUND2.md c2, user:
   'pact all good'). `M.SIGS`: one locked box a class tree (branch `S`, 'Signature', `M.SIG_COST` 30 Pips, `sig: true`, `by`: the
   class whose task opens it). Wild Fury (Warrior, `p-wild`: Fury +4 a stack, max health -6) <- Guardian: fill Grudge to 10
-  three times in a run (`addGrudge`, `s.ach.g10`); Thorn Oath (Guardian, `p-oath`: Thorns x`M.OATH_X` (3 since v1.130.0, was 4), blocks -1) <- Warrior: win a
+  three times in a run (`addGrudge`, `s.ach.g10`); Thorn Oath (Guardian, `p-oath`: Thorns x`M.OATH_X` (3 since v1.132.0, was 4), blocks -1) <- Warrior: win a
   fight after 8+ foe hits, L3+ (`f.tookN`); Volley (Archer, `p-volley`: each hit after your first in a turn +4 (max health -4), `volleyOf` in
   `hitFoe` / `pierceFoe`) <- Mage: 5 spell hits in one turn, L3+ (`f.shN`, a 'dmg' event's `hits`); Lean Spells (Mage,
   `p-lean`, as before) <- Druid: transform twice in a fight; Feral Oath (Druid, `p-feral`, as before) <- Magician: heal 10+ in a
@@ -1127,7 +1127,7 @@ the last fight). The win moment keeps the fight's cards, and their quest line wa
 (the last one: 'Quest done'); the card's label follows. Pause and the next fight read the same state. Bot sim (200 codes,
 2 jobs, L3 full tree): Short Bow 100, Long Bow 93 (was 86). How to play says 18.
 
-**v1.130.0 Weapon balance pass** (KR: 70-90% full-tree L3 per weapon; design `offline-apps-design/pip-weapons-v1071/`,
+**v1.132.0 Weapon balance pass** (KR: 70-90% full-tree L3 per weapon; design `offline-apps-design/pip-weapons-v1071/`,
 build notes `BUILD.md` and `RULES.md` there). Two rules: **Corrode fades** `D.CORRODE_FADE` (1) at the end of each turn,
 after the foe's move, every class and source (the Trap's timed share `f.tcor` drops first; event `corrodefade`); **Spiked
 Shield Thorns once a turn** (`D.SPIKED_ONCE`): only the first Spiked Shield die a turn that gives Thorns gives them (its
@@ -1146,9 +1146,12 @@ Rune Hoard 1 Aura a 2 mana (++ a 1), Blood Static 2 (++ 3). Guardian: Twin Walls
 `spikedBlock` 0 (Spiked Shield: no block; Thorns see above), Deep Spikes no Thorns, Set Shield 2 (++ stays 5, the user's
 v1.83.1 pick); `D.GTUNE.maceX` 0.25 (Grudge x1.25), Rage Start 2, Spite Mend a 5 (++ a 4); Spike Shove a 3 (++ a 2).
 Kept at v1.107 (a 0 would leave no power): Steady Hands, Keen Edge II, Triple Cut II, Heavy Bolt, Dissolve, Sharp Tip,
-Bulwark, Long Spikes I / II. Thorn Oath is `M.OATH_X` (Thorns x3 since v1.130.0, the default until the user picks (was x4); fx `thornsX` = `M.OATH_X - 1`, its text reads
+Bulwark, Long Spikes I / II. Thorn Oath is `M.OATH_X` (Thorns x3 since v1.132.0, the default until the user picks (was x4); fx `thornsX` = `M.OATH_X - 1`, its text reads
 it: x3 or x2 is a one-line change). The Armsmaster's Short Bow, Spiked Shield and Mace forms keep their v1.107 numbers
 (`D.ARMS_KEEP`, `D.ARMS_TEXT`): no Magician change. Druid, Magician, burn caps untouched.
+Band tune (it_b1f3034b): **Crossbow** `D.BOW_PLUS.cross` -1, Second Bolt every other turn (`perOff`); **Tower Shield**
+`D.GTUNE.tower` -4 (1 at least), Thorns +1 on a 6 only (`towerThornsAt`), Twin Walls every other turn. The Armsmaster's
+Crossbow and Tower forms keep their old numbers (`D.ARMS_KEEP.tower`, `D.ARMS_TEXT`).
 
 **v1.115.3 Armsmaster fixes** (review: `offline-apps-design/arms-forms/README.md`). The Crossbow hits through Guard
 (`pierceFoe`), and the Armsmaster's hit bonuses lived in `hitFoe` only, so its Temper (+3 a step), the Finale, Sharp Hands

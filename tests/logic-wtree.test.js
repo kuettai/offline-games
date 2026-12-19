@@ -138,10 +138,10 @@ test('v1.32.0 Sword: Quick Hands, Even Pace, Guard Swing, Spin Cut; Keen Edge, F
   put(s, 0); assert.match(D.why(s, 1, 0), /is used/);
   const less = fx('sword-a1', 'less');
   s = at('sword', [n('sword', 'a1')], [5, 5, 5]);
-  put(s, 0); assert.equal(dealt(s), 5); put(s, 1); assert.equal(dealt(s), 5 + Math.max(0, 5 - less));   // v1.130.0: 7 less, so a 5 deals 0
+  put(s, 0); assert.equal(dealt(s), 5); put(s, 1); assert.equal(dealt(s), 5 + Math.max(0, 5 - less));   // v1.132.0: 7 less, so a 5 deals 0
   assert.match(D.why(s, 2, 0), /used twice/);
   s = at('sword', path('sword', 'a', 'x'), [5, 5, 5]);
-  put(s, 0); put(s, 1); put(s, 2); assert.equal(dealt(s), 5 + 2 * Math.max(0, 5 - less - fx('sword-ax', 'less')));   // Even Pace + Spin Cut (v1.130.0: 8 - 2 less, a 5 deals 0)
+  put(s, 0); put(s, 1); put(s, 2); assert.equal(dealt(s), 5 + 2 * Math.max(0, 5 - less - fx('sword-ax', 'less')));   // Even Pace + Spin Cut (v1.132.0: 8 - 2 less, a 5 deals 0)
   s = at('sword', [n('sword', 'a1'), n('sword', 'ay')], [3]);
   put(s, 0); assert.equal(s.fight.pBlock, fx('sword-ay', 'blk'));
   s = at('sword', [n('sword', 'b1')], [6]);
@@ -155,7 +155,7 @@ test('v1.32.0 Sword: Quick Hands, Even Pace, Guard Swing, Spin Cut; Keen Edge, F
   s = at('sword', [n('sword', 'b1'), n('sword', 'by')], [4]); s.fight.block = 4;
   put(s, 0); assert.equal(dealt(s), 0);
   s = at('sword', path('sword', 'b', 'x'), [2]); s.fight.fury = 2;
-  put(s, 0); assert.equal(dealt(s), 2 + 3);   // Great Blow (v1.130.0: half again): Fury 2 counts 3
+  put(s, 0); assert.equal(dealt(s), 2 + 3);   // Great Blow (v1.132.0: half again): Fury 2 counts 3
   s = at('sword', path('sword', 'b', 'x'), [2]); s.fight.fury = 3; put(s, 0); assert.equal(dealt(s), 2 + 4, 'Fury 3 counts 4 (round down)');
 });
 
@@ -164,7 +164,7 @@ test('v1.32.0 Dual Swords: Triple Cut, Deep Cuts, Blood Up, Twin Storm; Blade Fe
   let s = at('dual', [n('dual', 'a1')], [tri]); put(s, 0); assert.equal(dealt(s), 3 * tri);
   s = at('dual', [n('dual', 'a1')], [tri + 1]); put(s, 0); assert.equal(dealt(s), 2 * (tri + 1));
   s = at('dual', [n('dual', 'a1'), n('dual', 'ax')], [2, 1, 1]);
-  put(s, 0); assert.ok(!s.fight.corrode);   // v1.130.0: a 2: none
+  put(s, 0); assert.ok(!s.fight.corrode);   // v1.132.0: a 2: none
   for (let d = 1; d < 3; d++) { s.fight.uses = {}; put(s, d); }
   assert.equal(s.fight.corrode, fx('dual-ax', 'corTo'));   // a 1: Corrode 1, 1 at most
   s = at('dual', [n('dual', 'a1'), n('dual', 'ay')], [3]); put(s, 0); assert.equal(s.fight.fury, fx('dual-ay', 'fury'));
@@ -311,11 +311,11 @@ test('v1.32.0 Wolf Tooth: "your weapon"; the Fire Sword counts burn + hits; the 
 
 test('v1.32.0 Short Bow: Pin Shot, Light Draw, Extra Arrow, Rising Shots; Hit and Run, Barbs, Sidestep, Calm Shot', () => {
   let s = at('short', [n('short', 'a1'), n('short', 'ax')], [5, 5]); put(s, 0); assert.equal(s.fight.fweak, 1); s.fight.fweak = 0; put(s, 1); assert.equal(s.fight.fweak, 0);   // the 1st shot only
-  s = at('short', [n('short', 'a1')], [4]); put(s, 0); assert.ok(!s.fight.fweak);   // v1.130.0: a 5 or more only (was 4)
-  s = at('short', [n('short', 'a1'), n('short', 'ax')], [5]); put(s, 0); assert.equal(dealt(s), Math.max(0, 5 + D.BOW_PLUS.short - fx('short-ax', 'five')));   // v1.130.0: 5 -1 -4 = 0
+  s = at('short', [n('short', 'a1')], [4]); put(s, 0); assert.ok(!s.fight.fweak);   // v1.132.0: a 5 or more only (was 4)
+  s = at('short', [n('short', 'a1'), n('short', 'ax')], [5]); put(s, 0); assert.equal(dealt(s), Math.max(0, 5 + D.BOW_PLUS.short - fx('short-ax', 'five')));   // v1.132.0: 5 -1 -4 = 0
   s = at('short', [n('short', 'a1'), n('short', 'ay')], [3, 3, 3]); [0, 1, 2].forEach((d) => put(s, d, 0));
   assert.equal(dealt(s), 3 * (3 + D.BOW_PLUS.short) - (fx('short-ay', 'less') || 0));   // a 3rd shot (Short Bow+: a 4th), 1 less
-  s = at('short', path('short', 'a', 'x'), [2, 5]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + D.BOW_PLUS.short + Math.max(0, 5 + D.BOW_PLUS.short - fx('short-ax', 'five') + (5 >= fx('short-a3', 'at') ? fx('short-a3', 'atAdd') : 0)));   // v1.130.0: each shot -1, Light Draw's 5 deals 0
+  s = at('short', path('short', 'a', 'x'), [2, 5]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + D.BOW_PLUS.short + Math.max(0, 5 + D.BOW_PLUS.short - fx('short-ax', 'five') + (5 >= fx('short-a3', 'at') ? fx('short-a3', 'atAdd') : 0)));   // v1.132.0: each shot -1, Light Draw's 5 deals 0
   s = at('short', [n('short', 'b1')], [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, fx('short-b1', 'blk1'));
   s = at('short', [n('short', 'b1')], [3, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 0, 'v1.67.0 Hit and Run: a 1st shot of 3 blocks nothing');
   s = at('short', [n('short', 'b1'), n('short', 'bx')], [2, 1]); put(s, 0); assert.ok(!s.fight.corrode); put(s, 1); assert.equal(s.fight.corrode, 1);
@@ -340,7 +340,7 @@ test('v1.32.0 Crossbow: Oiled Crank, Heavy Bolt, Light Bolt, Second Bolt; Steady
   assert.equal(M.apply(D.newRun('RAXN-00001'), [n('cross', 'a1')]).arts.indexOf('crank'), -1);
   let s = at('cross', [n('cross', 'a1'), n('cross', 'ax')], [6]); put(s, 0); assert.equal(dealt(s), 6 + fx('cross-ax', 'six'));
   s = at('cross', [n('cross', 'a1'), n('cross', 'ay')], [3]); put(s, 0); assert.equal(dealt(s), 3);
-  s = at('cross', path('cross', 'a', 'y'), [4, 4]); put(s, 0); put(s, 1); assert.equal(dealt(s), 4 + Math.max(0, 4 - fx('cross-a3', 'less')));   // v1.130.0: 7 less
+  s = at('cross', path('cross', 'a', 'y'), [4, 4]); put(s, 0); put(s, 1); assert.equal(dealt(s), 4 + Math.max(0, 4 - fx('cross-a3', 'less')));   // v1.132.0: 7 less
   s = at('cross', [n('cross', 'b1')], []); s.fight.dice = [{ v: 4, on: -1, aim: true }]; put(s, 0); assert.equal(dealt(s), 4 + fx('cross-b1', 'aim'));
   s = at('cross', [n('cross', 'b1'), n('cross', 'bx')], [4]); put(s, 0); assert.equal(s.fight.fweak, fx('cross-bx', 'weak'));
   s = at('cross', [n('cross', 'b1'), n('cross', 'by')], [4]); put(s, 0); assert.equal(s.fight.corrode, 1);
@@ -351,13 +351,13 @@ test('v1.32.0 Acid Bow: Strong Acid, Eat Through, Acid Pool, Dissolve; Sharp Tip
   const cap = D.CORRODE_MAX + fx('acid-a1', 'corMax');
   let s = at('acid', [n('acid', 'a1')], [5]); s.fight.corrode = cap - 1; put(s, 0); assert.equal(s.fight.corrode, cap);
   s = at('acid', [], [5]); s.fight.corrode = 5; put(s, 0); assert.equal(s.fight.corrode, 5);
-  s = at('acid', [n('acid', 'a1'), n('acid', 'ax')], [5]); s.fight.block = 9; put(s, 0); assert.equal(dealt(s), 2);   // v1.130.0: half round down
+  s = at('acid', [n('acid', 'a1'), n('acid', 'ax')], [5]); s.fight.block = 9; put(s, 0); assert.equal(dealt(s), 2);   // v1.132.0: half round down
   s = at('acid', [n('acid', 'a1'), n('acid', 'ay')], []); s.fight.corrode = 5; s.fight.foe = 'slime'; s.fight.step = 1;
   const ev = D.endTurn(s); assert.ok(ev.some((e) => e.k === 'zap' && e.n === 2)); assert.equal(dealt(s), 2);
   s = at('acid', path('acid', 'a', 'y'), [5]); put(s, 0); assert.equal(s.fight.corrode, 1 + fx('acid-a3', 'cor'));
-  s = at('acid', [n('acid', 'b1')], [5]); put(s, 0); assert.equal(dealt(s), 2 + (5 >= fx('acid-b1', 'at') ? fx('acid-b1', 'atAdd') : 0));   // v1.130.0: half round down; Sharp Tip on a 5+
-  s = at('acid', [n('acid', 'b1')], [3]); put(s, 0); assert.equal(dealt(s), 1, 'v1.130.0: half of 3, round down');
-  s = at('acid', [n('acid', 'b1'), n('acid', 'bx')], [5, 5]); s.fight.corrode = 4; put(s, 0); assert.equal(s.fight.fweak, fx('acid-bx', 'weakC'));   // v1.130.0: Corrode 5+ (was 3+)
+  s = at('acid', [n('acid', 'b1')], [5]); put(s, 0); assert.equal(dealt(s), 2 + (5 >= fx('acid-b1', 'at') ? fx('acid-b1', 'atAdd') : 0));   // v1.132.0: half round down; Sharp Tip on a 5+
+  s = at('acid', [n('acid', 'b1')], [3]); put(s, 0); assert.equal(dealt(s), 1, 'v1.132.0: half of 3, round down');
+  s = at('acid', [n('acid', 'b1'), n('acid', 'bx')], [5, 5]); s.fight.corrode = 4; put(s, 0); assert.equal(s.fight.fweak, fx('acid-bx', 'weakC'));   // v1.132.0: Corrode 5+ (was 3+)
   s = at('acid', [n('acid', 'b1'), n('acid', 'by')], [5]); put(s, 0); assert.equal(s.fight.pBlock, fx('acid-by', 'blk1'));
   s = at('acid', path('acid', 'b', 'y'), [5, 3]); put(s, 0); put(s, 1); assert.equal(s.fight.corrode, 2);
 });
@@ -427,10 +427,10 @@ test('v1.32.0 Tower Shield: Light Plate, Bulwark, Spiked Wall, Fortress; Shield 
 });
 
 test('v1.32.0 Spiked Shield: Long Spikes, Deep Spikes, Sting Back, Iron Briar; Wide Shield, Firm Stand, Barbed Rim, Double Spike', () => {
-  const G = D.GTUNE, th = (v) => v + G.spiked;   // v1.30.1: Thorns the die +1, block 1 (v1.130.0: Thorns the die -1, no block)
+  const G = D.GTUNE, th = (v) => v + G.spiked;   // v1.30.1: Thorns the die +1, block 1 (v1.132.0: Thorns the die -1, no block)
   const cap = D.cls('guardian').thornsMax + fx('spiked-a1', 'thornsMax');
   let s = at('spiked', [n('spiked', 'a1')], [3, 3, 3]); for (let d = 0; d < 3; d++) { s.fight.uses = {}; put(s, d); }
-  assert.equal(s.fight.thorns, Math.min(cap, th(3)), 'v1.130.0: Thorns from the 1st Spiked die a turn only');
+  assert.equal(s.fight.thorns, Math.min(cap, th(3)), 'v1.132.0: Thorns from the 1st Spiked die a turn only');
   for (let d = 0; d < 3; d++) { s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 3, on: -1 }]; put(s, 0); }
   assert.equal(s.fight.thorns, Math.min(cap, 4 * th(3)), 'a new turn: Thorns again');
   s = at('spiked', [n('spiked', 'a1'), n('spiked', 'ax')], [1]); put(s, 0); assert.equal(s.fight.thorns, th(1) + fx('spiked-ax', 'thorns'));
@@ -441,7 +441,7 @@ test('v1.32.0 Spiked Shield: Long Spikes, Deep Spikes, Sting Back, Iron Briar; W
   s = at('spiked', [n('spiked', 'b1'), n('spiked', 'bx')], [2]); put(s, 0); assert.equal(s.fight.pBlock, G.spikedBlock + fx('spiked-b1', 'blk') + fx('spiked-bx', 'blk'));
   s = at('spiked', [n('spiked', 'b1'), n('spiked', 'by')], [2]); put(s, 0); assert.equal(dealt(s), fx('spiked-by', 'hit'));
   s = at('spiked', path('spiked', 'b', 'y'), [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 2 * (G.spikedBlock + fx('spiked-b1', 'blk') + fx('spiked-by', 'blk')));
-  assert.equal(s.fight.thorns, th(2) + fx('spiked-by', 'thorns'), 'v1.130.0: the 2nd die gives its block, no Thorns (Barbed Rim\u2019s too)');
+  assert.equal(s.fight.thorns, th(2) + fx('spiked-by', 'thorns'), 'v1.132.0: the 2nd die gives its block, no Thorns (Barbed Rim\u2019s too)');
 });
 
 test('v1.32.0 Grudge Mace: Long Grudge, Keep Some, Heavy Head, Rage Start; Iron Cap, Stun Blow, Brace Swing, Second Swing', () => {
@@ -487,7 +487,7 @@ test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots
   s = at('short', ['a-aim', 'a-two'], [4, 3, 2, 1]); D.aim(s, 0); D.aim(s, 1); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 6, on: -1 }); const k = s.fight.dice.length;
   assert.ok(D.aim(s, k - 1)); assert.ok(D.aim(s, k - 2));   // a 2nd Aim again this turn
-  s = at('short', ['a-aim', 'a-up', 'a-cap', 'a-cap2'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + 2 + 2 + 2 * D.BOW_PLUS.short);   // v1.130.0: each shot -1; v1.66.0: first 2 (v1.85.0: I + II)
+  s = at('short', ['a-aim', 'a-up', 'a-cap', 'a-cap2'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + 2 + 2 + 2 * D.BOW_PLUS.short);   // v1.132.0: each shot -1; v1.66.0: first 2 (v1.85.0: I + II)
   s = at('short', ['a-duck', 'a-hp', 'a-qd'], [6]); assert.equal(s.fight.fweak, 1, 'v1.37.0 First Snare (was Deep Duck): the foe starts Weak 1'); put(s, 0, 'dodge'); assert.equal(s.fight.pBlock, 1);   // Low Duck 1
   s = at('short', ['a-hp', 'a-qt', 'a-snare'], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 2);
   s = at('short', [], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 3);
@@ -582,7 +582,7 @@ test('v1.69.0 no offered artifact is a dud: every class and weapon, rules 1-3, c
   for (let k = 0; k < 40; k++) { s.seed = 1000 + k; s.arts = []; const id = D._roadArt ? D._roadArt(s) : null; if (id) assert.equal(D.artDud(s, id), false, id); }
 });
 
-test('v1.130.0 rules: Corrode fades 1 a turn (Trap share first); Spiked Shield Thorns from the 1st die a turn; the Acid Bow retune', () => {
+test('v1.132.0 rules: Corrode fades 1 a turn (Trap share first); Spiked Shield Thorns from the 1st die a turn; the Acid Bow retune', () => {
   // Corrode drops D.CORRODE_FADE at the end of each turn, after the foe's move; at 0 nothing happens.
   let s = at('acid', [], []); s.fight.corrode = 3; s.fight.foe = 'slime'; s.fight.step = 1;
   let ev = D.endTurn(s); assert.equal(s.fight.corrode, 3 - D.CORRODE_FADE); assert.ok(ev.some((e) => e.k === 'corrodefade' && e.total === 2));

@@ -2073,7 +2073,7 @@
       else if (e.k === 'shell') words.push('Snail Shell: block ' + e.n + ' stays.');   // v1.41.0
       else if (e.k === 'blocked') { words.push(wardBy(cur(), e.by) + ': no ' + (e.s === 'hex' ? 'Hex' : D.STATUS[e.s].name) + (e.trait ? ' from Hex Touch' : '') + '.'); fx.push(function () { floatText($('me-fx'), 'Blocked', 'ward', 0); }); }
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
-      else if (e.k === 'corrodefade') words.push(e.total ? 'Corrode drops to ' + e.total + '.' : 'Corrode is gone.');   // v1.130.0
+      else if (e.k === 'corrodefade') words.push(e.total ? 'Corrode drops to ' + e.total + '.' : 'Corrode is gone.');   // v1.132.0
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); });
         if (e.id === 'fuse' && !e.up) { var bm = function () { floatText($('foe-art'), 'BOOM ' + e.n, 'hurt big', 0); hitMe(e.n, 200); if (window.FX) FX.vibrate(30); }; bm.ms = 650; fx.push(bm); }
         if (e.id === 'windup' && e.broke) fx.push(function () { floatText($('foe-art'), 'Stunned!', 'ward', 0); });
