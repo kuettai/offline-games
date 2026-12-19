@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.126.0', date: '2026-12-19', items: [
+      'Bug Path: from the Kitchen on, some bugs come hidden (faded, a dashed edge, a crossed eye in the list). Towers can only aim at the hidden bugs they see.',
+      'Bug Path: ways to see hidden bugs: a Lamp\u2019s light, a Big Needle Pin, Quick Pins with Sharp Eye, a Mirror in the light, the new Magnifier base (40 gold), or rain on the Roof.',
+      'Bug Path: the Lamp is the light tower: light 2.0, 2.4, then 2.8 with See Far or Warm Glow; its spark jumps to 2 bugs. The Attic dark no longer cuts tower range.',
+      'Bug Path: tall grass on Garden roads hides ground bugs in it, and window squares in the Attic give a Lamp or Mirror 30% more range.'
+    ] },
     { version: 'v1.125.0', date: '2026-12-19', items: [
       'Bug Path: new roads in the Garden, the Kitchen and the Attic. No two stages there play the same way now.',
       'Bug Path: tunnels. On Hose Line, Sink and Chimney, bugs crawl in one hole and come out of the matching hole far away. Nothing can hit them inside. Flyers fly straight over instead.',
