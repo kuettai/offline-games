@@ -183,6 +183,18 @@ Sim, 200 runs, smart bot, empty / full tree, win %:
 
 Mole Hill (10) 0 / 95.5 and Big Kitchen (15) 0 / 99.5 are unchanged. Off the bands by a little: Pantry 2 / 98.5 (Kitchen 0-0.5 / 99.5-100: the doors make wins swing; x0.85 takes empty to 11.5, x0.95 full to 97.5) and Old Rug 2 / 63 (Attic 0-1.5 / 64.5-84.5; 0.5015 gives 2.5 / 67.5, 0.5035 gives 1 / 60.5).
 
+## Places: ink, stove ring and top, shelves, vents, the turning wind (v1.127.0)
+
+Design: `offline-apps-design/bug-path-2/env-effects/README.md` with the user's picks (freezer and lit oil dropped). Numbers in `ENVX` (bugpath.js); squares in data/worlds.js (`MAPS[m].ink`, `ring`, `top`, `shelf`, `vent`, `wind`). Shots, sims, PR text: `offline-apps-design/bug-path-2/build-step4/`.
+
+- **Spilled ink** (road, Desk 3-5, 2 squares): a ground bug on it is Inked `STATUS.ink` 2 s; an Ink Pot blot on a bug standing in it splashes +0.3.
+- **Stove ring** (road, Kitchen 12 / 13 / 15, 2-3 squares): a ground bug that crosses it burns 0.5 a second for 3 s (`burnT`; one burn at a time; Wet bugs do not catch). A pepper cloud there +1 a second; fire hits there x1.5. Drawn as a coil with a flickering red rim; a burning bug gets the burn flames.
+- **Build squares** (`s.bsq`, `t.sq`; the save knows them; no base on them): **stove top** (beside each ring) Pepper Shaker or Torch rate x0.8; **high shelf** (Kitchen 11 / 14, Garage 22 / 24) any whole-square tower +0.5 range, costs +40 (`buildCost`); **wind vent** (Roof 26-30) Fan push +0.2, Bellows reach +0.5. A corner chip on the tower box; the build ring's caption starts with the square's rule; shelf costs show +40.
+- **The turning wind** (`s.wind`, the Roof): every 10 s (first at 5 s into a wave), every flyer 0.5 back, the next gust 0.5 on (bosses half); outside the 3-push cap. Streaks and 'Wind: back' / 'Wind: on'.
+- **Squares moved for the routes v2 roads:** Kitchen 12 ring (7,6) -> (7,4) and top (6,5) -> (8,5); Stove tops (4,5), (5,5) -> (4,3), (5,3); Kitchen 11 shelves (7,4), (7,6) -> (3,6), (5,6) (the old squares no longer reach the road). The rest are the design's squares.
+
+Bot sim, 200 runs, all 30 stages: as v1.126.0 except Two Gates empty 71.5 -> 76.5 (health x1.02), Staple Run empty 74.5 -> 78, Stove empty 0 -> 0.5 (x1.04), Roof full 61-70.5. No band breaks.
+
 ## Hidden bugs, the light tower, Magnifier, tall grass, window light (v1.126.0)
 
 Design: `offline-apps-design/bug-path-2/hidden-lamp/README.md` (the "Final" column) and `env-effects/README.md` (tall grass, window light), `towers-bases/README.md` (Magnifier). Squares placed on the routes v2 roads (v1.125.0). Shots, sims and the PR text: `offline-apps-design/bug-path-2/build-step3/`.

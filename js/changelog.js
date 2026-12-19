@@ -1,9 +1,14 @@
-// What's new (v1.13.0; latest v1.126.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.127.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.127.0', date: '2026-12-19', items: [
+      'Bug Path: places on the map. Spilled ink on Desk roads inks bugs, and a stove ring on Kitchen roads sets them alight (wet bugs do not catch).',
+      'Bug Path: special squares: a stove top makes a Pepper Shaker or Torch fire 25% more often, a high shelf gives any tower +0.5 range for 40 more gold, a wind vent helps a Fan.',
+      'Bug Path: on the Roof the wind turns every 10 s: it blows every flyer half a square back, then half a square on. The build ring says what each square does.'
+    ] },
     { version: 'v1.126.0', date: '2026-12-19', items: [
       'Bug Path: from the Kitchen on, some bugs come hidden (faded, a dashed edge, a crossed eye in the list). Towers can only aim at the hidden bugs they see.',
       'Bug Path: ways to see hidden bugs: a Lamp\u2019s light, a Big Needle Pin, Quick Pins with Sharp Eye, a Mirror in the light, the new Magnifier base (40 gold), or rain on the Roof.',
