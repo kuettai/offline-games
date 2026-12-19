@@ -451,8 +451,13 @@
             ' aria-label="' + box.name + ': ' + box.text + (box.fork ? ', helps ' + box.fork.toUpperCase() + ' ' + BP.FORKS[treeBr][box.fork].name : '') + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + (box.fork ? ' <i class="fk" title="Helps the ' + BP.FORKS[treeBr][box.fork].name + ' side">' + box.fork.toUpperCase() + '</i>' : '') + '</b><small>' + UI.tidy(box.text) + '</small></button>';
         }).join('') + '</div></div>';
     }).join('');
-    mapsEl.innerHTML = tabs + head + rows + '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
-      (respecArm ? 'Tap again: ' + Math.floor(spent * BP.RESPEC) + ' crumbs back' : 'Respec · 70% back') + '</button>';
+    // v1.133.1 two respecs: this branch only (its rows, 70% of what it cost) and all; each asks for a second tap
+    var bsp = BP.branchSpent(UI.save.tree, treeBr), bnm = B.name;
+    mapsEl.innerHTML = tabs + head + rows + '<div class="rsp">' +
+      '<button class="btn" id="respec-br" type="button"' + (bsp ? '' : ' disabled') + ' aria-label="' + (respecArm === 'br' ? 'Tap again: ' + bnm + ' rows back, ' + Math.floor(bsp * BP.RESPEC) + ' crumbs' : 'Respec ' + bnm + ' only, 70% of its ' + bsp + ' crumbs back') + '">' +
+      (respecArm === 'br' ? 'Tap again: +' + Math.floor(bsp * BP.RESPEC) + ' crumbs' : 'Respec ' + bnm + '<small>70% back</small>') + '</button>' +
+      '<button class="btn" id="respec" type="button"' + (spent ? '' : ' disabled') + '>' +
+      (respecArm === 'all' ? 'Tap again: +' + Math.floor(spent * BP.RESPEC) + ' crumbs' : 'Respec all<small>70% back</small>') + '</button></div>';
     drawIcs(mapsEl);
     pnText.textContent = UI.save.crumbs + ' crumbs. Each box helps one tower. Swap sides free between runs; a run keeps the tree it began with.';
     mapsEl.querySelectorAll('.ttab').forEach(function (b) { b.onclick = function () { treeBr = b.dataset.br; respecArm = false; treeView(); }; });
@@ -466,8 +471,13 @@
       };
     });
     $('respec').onclick = function () {
-      if (!respecArm) { respecArm = true; treeView(); $('respec').focus({ preventScroll: true }); return; }
+      if (respecArm !== 'all') { respecArm = 'all'; treeView(); $('respec').focus({ preventScroll: true }); return; }
       var back = BP.respec(UI.save); respecArm = false; write(); tell('Tree cleared: ' + back + ' crumbs back.'); treeView();
+    };
+    $('respec-br').onclick = function () {
+      if (respecArm !== 'br') { respecArm = 'br'; treeView(); $('respec-br').focus({ preventScroll: true }); return; }
+      var back = BP.respecBranch(UI.save, treeBr); respecArm = false; write(); tell(bnm + ' cleared: ' + back + ' crumbs back.'); treeView();
+      var f = $('respec'); if (f) f.focus({ preventScroll: true });
     };
   }
 
