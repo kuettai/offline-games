@@ -345,9 +345,9 @@ async function pickPort() {
             U.s.map = m; U.s.wave = w - 1; U.s.waves = BP.MAPS[m].waves.length; U.pick(5, 5); U.pick(5, 5);
             const want = {}; BP.MAPS[m].waves[w - 1].forEach((g) => { want[g[0]] = (want[g[0]] || 0) + g[1]; });
             const rows = [...document.querySelectorAll('#nwl .nw-row')], got = {};
-            rows.forEach((r) => { got[r.dataset.k] = +r.dataset.n; });
+            rows.forEach((r) => { got[r.dataset.k] = (got[r.dataset.k] || 0) + +r.dataset.n; });   // v1.126.0 a kind may have a hidden row too
             const tp = U.s.tiers && w >= U.s.tiers.from ? BP.tierPlan(m, w) : [0, 0], e = rows.reduce((a, r) => a + +r.dataset.e, 0), l = rows.reduce((a, r) => a + +r.dataset.l, 0);
-            const bossAt = rows.map((r) => !!BP.BUGS[r.dataset.k].boss), lastPlain = bossAt.lastIndexOf(false), firstBoss = bossAt.indexOf(true);
+            const ord = Object.keys(got), bossAt = ord.map((k) => !!BP.BUGS[k].boss), lastPlain = bossAt.lastIndexOf(false), firstBoss = bossAt.indexOf(true);
             const marks = rows.every((r) => !!r.querySelector('.nw-cr') === !!BP.BUGS[r.dataset.k].boss && !!r.querySelector('.wg') === !!BP.BUGS[r.dataset.k].fly && !!r.querySelector('canvas'));
             const tierMarks = rows.every((r) => !!r.querySelector('.nw-t.e') === +r.dataset.e > 0 && !!r.querySelector('.nw-t.l') === +r.dataset.l > 0 && (r.textContent.match(/\d+x/) || [''])[0] === r.dataset.n + 'x');
             const total = +document.querySelector('#nwl .nw-hd b').textContent;
@@ -621,7 +621,7 @@ async function pickPort() {
           const l = BP.build(s, 'lamp', 0, 3); BugPath.ui.draw(); BugPath.ui.draw();
           return { r0, r1: BP.runStats(s, p).range, n: [n0, n1, BugPath.ui.fx.darkDraws] };
         });
-        check(dark.r0 === 1.54 && dark.r1 === 2.2, `dark: a Pin outside Lamp light ${dark.r0} range, inside ${dark.r1}`);
+        check(dark.r0 === 2.2 && dark.r1 === 2.2, `v1.126.0 the dark is merged into hidden bugs: a Pin keeps range 2.2 in the dark (${dark.r0}) and in the light (${dark.r1})`);
         check(dark.n[2] === dark.n[1] + 1, `the dark layer is painted again only when a Lamp changes (${dark.n.join(' -> ')})`);
         const mech = await pa.evaluate(() => {
           const BP = BugPath, s = BugPath.ui.s; s.towers.length = 0; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
@@ -644,7 +644,7 @@ async function pickPort() {
         check(mech.webbed.length === 1 && mech.webS >= 2.95 && mech.webS <= 3.1, `web: the nearest tower (${mech.webbed.join()}) stops for ${mech.webS} s`);
         await pa.evaluate(() => { BugPath.ui.draw(); });
         const ac = await pa.evaluate(() => { const U = BugPath.ui; U.s.running = false; U.s.bugs.length = 0; U.s.wave = 0; U.pick(0, 12); U.pick(0, 12); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
-        check(ac.join() === 'ant:10 Ants,spider:2 Spiders', 'Trunk Room wave 1: the list has 10 Ants and 2 Spiders (' + ac.join(' | ') + ')');
+        check(ac.join(' | ') === 'ant:9 Ants | ant:1 Ant, hidden | spider:1 Spider | spider:1 Spider, hidden', 'Trunk Room wave 1: the list has 10 Ants and 2 Spiders, 1 of each hidden (every 6th, v1.126.0) (' + ac.join(' | ') + ')');
       }
       await pa.screenshot({ path: path.join(OUT, `attic-${W}.png`) });
       await ca.close();
@@ -661,10 +661,10 @@ async function pickPort() {
       check(await pf.isVisible('#up') && await pf.locator('.fcard').count() === 0, `${W}: level 1: one upgrade, no fork yet`);
       await pf.click('#up');
       const fk = await pf.evaluate(() => [...document.querySelectorAll('.fcard')].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent + ' ' + b.getAttribute('aria-label'), w: r.width, h: r.height, right: r.right, on: !b.disabled }; }));
-      check(fk.length === 2 && fk[0].t.includes('Moth Light') && fk[0].t.includes('100 gold') && fk[1].t.includes('Warm Glow') && fk[1].t.includes('100 gold') && fk[1].t.includes('25% faster'),
-        `${W}: level 2: the final upgrade is a pick, A Moth Light 100 / B Warm Glow 100 (towers in its light 25% faster)`);
+      check(fk.length === 2 && fk[0].t.includes('See Far') && fk[0].t.includes('100 gold') && fk[1].t.includes('Warm Glow') && fk[1].t.includes('100 gold') && fk[1].t.includes('25% faster'),
+        `${W}: level 2: the final upgrade is a pick, A See Far 100 / B Warm Glow 100 (towers in its light 25% faster)`);
       check(fk.every((f) => f.h >= 44 && f.w >= 80 && f.right <= W && f.on), `${W}: fork cards fit and are 44 px+ (${fk.map((f) => Math.round(f.w) + 'x' + Math.round(f.h)).join(', ')})`);
-      check((await pf.textContent('#tmenu')).includes('pick one') && (await pf.textContent('#fork-a')).includes('vs flyers'), `${W}: the popover says pick one, each side its 'vs' line`);
+      check((await pf.textContent('#tmenu')).includes('pick one') && (await pf.textContent('#fork-a')).includes('vs see far'), `${W}: the popover says pick one, each side its 'vs' line`);
       check(W === 320 ? !(await pf.textContent('#fork-b')).includes('25% faster') : (await pf.textContent('#fork-b')).includes('25% faster'), `${W}: the A/B lines: ${W === 320 ? 'the short vs words at 320' : 'one sentence each at 390'}`);
       await pf.evaluate(() => { BugPath.ui.s.gold = 99; BugPath.ui.step(0); });
       check(await pf.isDisabled('#fork-a') && await pf.isDisabled('#fork-b'), `${W}: 99 gold: both picks off (100 each)`);
@@ -673,14 +673,14 @@ async function pickPort() {
       await pf.click('#fork-a');
       check((await pf.textContent('#live')).includes('You keep it; sell the tower to choose again.'), `${W}: picked: you keep it, sell to choose again (aria-live)`);
       const lk = await pf.evaluate(() => ({ t: BugPath.ui.s.towers[0], h: document.querySelector('#tmenu h3').textContent, cards: document.querySelectorAll('.fcard').length, up: !!document.getElementById('up') }));
-      check(lk.t.lvl === 2 && lk.t.fork === 'a' && lk.cards === 0 && !lk.up && lk.h.includes('Moth Light'), `${W}: Moth Light taken: level 3, no more picks (${lk.h})`);
+      check(lk.t.lvl === 2 && lk.t.fork === 'a' && lk.cards === 0 && !lk.up && lk.h.includes('See Far'), `${W}: See Far taken: level 3, no more picks (${lk.h})`);
       check((await pf.textContent('#tmenu')).includes('sell to choose again') && await pf.evaluate(() => BugPath.upgrade(BugPath.ui.s, BugPath.ui.s.towers[0], 'b') === false), `${W}: locked: no switch to B`);
       await pf.screenshot({ path: path.join(OUT, `fork-locked-${W}.png`) });
       let sv8 = await saved(pf);
       check(JSON.stringify(sv8.run.towers[0].slice(6)) === '[-1,"a"]', `${W}: save slot 8 = 'a' (${JSON.stringify(sv8.run.towers[0])})`);
       await pf.reload(); await pf.waitForSelector('#board', { state: 'attached' });
       const back = await pf.evaluate(() => BugPath.ui.mode + ',' + BugPath.ui.s.towers[0].fork + ',' + BugPath.ui.s.towers[0].lvl);
-      check(back === 'pick,a,2', `${W}: slot 8 round trip after a reload: Home, the run goes on with Moth Light (${back})`);
+      check(back === 'pick,a,2', `${W}: slot 8 round trip after a reload: Home, the run goes on with See Far (${back})`);
       await pf.click('#cont-go');
       // sell undo: sell the level 3 Lamp, build again, pick B this time
       await pf.evaluate(() => { const s = BugPath.ui.s; s.towers.length = 0; s.gold = 999; BugPath.ui.step(0); });
@@ -1011,8 +1011,8 @@ async function pickPort() {
       // a red ring with an L (no crown: only the boss has one); gates once at the top
       const T = await p6.evaluate(() => {
         const s = BugPath.ui.s; s.wave = 7; BugPath.ui.step(0); const tp = BugPath.tierPlan(s.map, 8), rows = [...document.querySelectorAll('#nwl .nw-row')];
-        const Q = BugPath.queueOf(s, 8), real = {}; Q.forEach((q) => { const r = real[q.t] = real[q.t] || [0, 0]; if (q.tier === 2) r[0]++; if (q.tier === 3) r[1]++; });
-        return { tp, e: rows.reduce((a, r) => a + +r.dataset.e, 0), l: rows.reduce((a, r) => a + +r.dataset.l, 0), per: rows.every((r) => +r.dataset.e === (real[r.dataset.k] || [0])[0] && +r.dataset.l === (real[r.dataset.k] || [0, 0])[1]),
+        const Q = BugPath.queueOf(s, 8), real = {}; Q.forEach((q) => { const kk = q.t + ':' + (q.hid || BugPath.BUGS[q.t].hide ? 1 : 0), r = real[kk] = real[kk] || [0, 0]; if (q.tier === 2) r[0]++; if (q.tier === 3) r[1]++; });   // v1.126.0 hidden rows apart
+        return { tp, e: rows.reduce((a, r) => a + +r.dataset.e, 0), l: rows.reduce((a, r) => a + +r.dataset.l, 0), per: rows.every((r) => +r.dataset.e === (real[r.dataset.k + ':' + r.dataset.h] || [0])[0] && +r.dataset.l === (real[r.dataset.k + ':' + r.dataset.h] || [0, 0])[1]),
           lmark: [...document.querySelectorAll('#nwl .nw-t.l i')].every((i) => i.textContent === 'L' && !i.querySelector('svg')), crowns: document.querySelectorAll('#nwl .nw-cr').length, head: document.querySelector('#nwl .nw-hd b').textContent.trim(), spot: document.getElementById('nwl').dataset.spot };
       });
       check(T.e === T.tp[0] && T.l === T.tp[1] && T.l > 0 && T.per, `${W}: Elites (${T.e}) and Leaders (${T.l}) sit on their bugs' rows, as the wave queue has them`);
@@ -1529,6 +1529,49 @@ async function pickPort() {
       check(aim === 1, `${W}: in a wave the Sniper's aim line and cross show (${aim})`);
       await pw.screenshot({ path: SH('sniper-aim') });
       await cw.close();
+    }
+
+    // ---- v1.126.0: hidden bugs from the Kitchen on, the Magnifier, the light tower (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: ch, page: ph3 } = await newPage(W);
+      await ph3.goto(GAME); await ph3.waitForSelector('#board', { state: 'attached' });
+      await ph3.evaluate(() => { const best = {}; for (let m = 1; m <= 12; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, kit: ['pin', 'ink', 'lamp', 'stamp'] })); });
+      await ph3.reload(); await ph3.waitForSelector('#board', { state: 'attached' });
+      await stage(ph3, 13);
+      const big = await ph3.evaluate(() => { const U = BugPath.ui, s = U.s; s.gold = 9999; s.wave = BugPath.MAPS[13].waves.findIndex((w, i) => i >= 4 && w.reduce((n, g) => n + (BugPath.BUGS[g[0]].boss ? 0 : g[1]), 0) >= 10); U.step(0); return s.wave + 1; });
+      const ls = await ph3.evaluate(() => ({ rows: document.querySelectorAll('#nwl .nw-row.hid .ey').length, lab: document.getElementById('nwl').getAttribute('aria-label'), next: document.getElementById('next').textContent }));
+      check(ls.rows >= 1 && /hidden/.test(ls.lab) && (W === 320 || /hidden .*: a Lamp shows them/.test(ls.next)), `${W}: Stove wave ${big}: the list has a hidden row with a crossed eye; the tip names them`);
+      await ph3.screenshot({ path: SH('hidden-list') });
+      // Magnifier: in the ring on land (40), then a Pin on it sees
+      const sq = await ph3.evaluate(() => { const s = BugPath.ui.s; for (let r = 3; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BugPath.canBuild(s, c, r) && !BugPath.waterSq(s, c, r) && !s.split[c + ',' + r]) return [c, r]; });
+      await tap(ph3, sq[0], sq[1]);
+      check(await ph3.isVisible('.tm-rb.base[data-base="mag"]') && (await ph3.getAttribute('.tm-rb.base[data-base="mag"]', 'aria-label')).startsWith('Magnifier (a base), 40 gold'), `${W}: the ring on land has the Magnifier, 40 gold`);
+      await ph3.click('.tm-rb.base[data-base="mag"]'); await ph3.click('.tm-rb.base[data-base="mag"]');
+      await ph3.click('.tm-rb[data-k="pin"]'); await ph3.click('.tm-rb[data-k="pin"]'); await tap(ph3, sq[0], sq[1]);
+      check((await ph3.textContent('#tmenu h3')).includes('on a Magnifier') && (await ph3.textContent('#sell')).includes('magnifier stays') && await ph3.evaluate(() => BugPath.runStats(BugPath.ui.s, BugPath.ui.s.towers[0]).see === 1), `${W}: a Pin on a Magnifier: its card says so; it sees`);
+      await ph3.screenshot({ path: SH('magnifier-card') });
+      await ph3.keyboard.press('Escape');
+      // a hidden bug on the board: faded with a dashed edge until seen
+      const hd = await ph3.evaluate(() => { const U = BugPath.ui, s = U.s; U.start(); for (let i = 0; i < 400 && !s.bugs.some((b) => b.hid); i++) U.step(1); const n0 = window.BugPathUI.hidDrawn || 0; U.draw(); return { hid: s.bugs.some((b) => b.hid), drawn: (window.BugPathUI.hidDrawn || 0) - n0 }; });
+      check(hd.hid && hd.drawn >= 1, `${W}: a hidden bug comes in and is drawn with its mark (${hd.drawn})`);
+      await ph3.screenshot({ path: SH('hidden-board') });
+      // tall grass (Flower Bed) and a window light square (Trunk Room): drawn; a Lamp on a window has light 2.6
+      await ph3.evaluate(() => { BugPath.ui.s.over = true; const best = {}; for (let m = 1; m <= 15; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await ph3.reload(); await ph3.waitForSelector('#board', { state: 'attached' });
+      await stage(ph3, 7);
+      const gr = await ph3.evaluate(() => { const U = BugPath.ui, s = U.s, k = Object.keys(s.grass)[0].split(',').map(Number); BugPath.addBug(s, 'ant', 0, 1, 0); const b = s.bugs[0]; b.pos = [k[0] + 0.5, k[1] + 0.5]; U.draw(); return { n: Object.keys(s.grass).length, hid: BugPath.hiddenNow(s, b) }; });
+      check(gr.n === 2 && gr.hid, `${W}: Flower Bed: 2 tall grass squares; an Ant in one is hidden`);
+      await ph3.screenshot({ path: SH('grass') });
+      await ph3.evaluate(() => { BugPath.ui.s.bugs.length = 0; BugPath.ui.setMode('pick'); });
+      await stage(ph3, 16);
+      const wq = await ph3.evaluate(() => { const s = BugPath.ui.s; s.gold = 9999; BugPath.ui.step(0); return Object.keys(s.win)[0].split(',').map(Number); });
+      await build(ph3, wq[0], wq[1], 'lamp', true);
+      check(W === 320 || (await ph3.textContent('#tmenu')).includes('Range 2.6'), `${W}: a Lamp on a window square: light 2.6 (2.0 x 1.3)`);
+      await ph3.screenshot({ path: SH('window-lamp') });
+      await ch.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----

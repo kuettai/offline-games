@@ -67,6 +67,7 @@
       var spent = int(a[4], min, 1e6);
       var nt = { k: a[0], c: c, r: r, lvl: lvl, cd: 0, spent: spent == null ? full : Math.min(spent, full), id: s.nextId++, fresh: !!a[5], mods: s.mods, n: 0 };
       if (q != null) nt.q = q;
+      if (q == null && s.win && s.win[c + ',' + r]) nt.win = 1;   // v1.126.0 a window light square
       if (fork) nt.fork = fork;
       if ((a[8] === 's' || a[8] === 'l') && AIMED[a[0]]) nt.aim = a[8];   // a 9th slot: the target mode (v1.106.0); none: First
       s.towers.push(nt);

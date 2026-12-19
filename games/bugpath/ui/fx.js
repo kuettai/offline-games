@@ -448,8 +448,8 @@
   function hiddenAlpha(b) {
     var d = Infinity, rr = 2;
     lamps().forEach(function (t) { var dd = BP.dist(b.pos, [t.c + 0.5, t.r + 0.5]) - BP.stats(t).range; if (dd < d) { d = dd; rr = BP.stats(t).range; } });
-    var vis = 1 - seg(d, -0.3, 0.6), flick = reduced() ? 0 : 0.05 * Math.sin(UI.T * 7 + b.id);
-    return { a: 0.14 + flick + 0.76 * vis, vis: vis, rr: rr };
+    var sn = BP.seen(UI.s, b, 0), vis = sn ? Math.max(0.7, 1 - seg(d, -0.3, 0.6)) : 0, flick = reduced() ? 0 : 0.05 * Math.sin(UI.T * 7 + b.id);   // v1.126.0 seen by any way
+    return { a: 0.22 + flick + 0.7 * vis, vis: vis, rr: rr, seen: sn };
   }
 
   // Engine events -> UI effects. Each engine event is read once (seenFx); nothing is written back.

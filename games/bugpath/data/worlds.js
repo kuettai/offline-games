@@ -93,7 +93,7 @@
     [['moth', 8, 0.8], ['mother', 1, 1]]
   ];
   // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
-  var GH = [1.01, 1.713, 0.8313, 0.7965, 1.07];   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
+  var GH = [1.01, 1.713, 0.8313, 0.78057, 1.07];   // v1.126.0 (hidden tags, grass): 9 x0.98   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
   var W5 = W1.map(function (w, i) {
     var x = w.map(function (g) { return g.slice(); });
     if (i === 9) x.push(['queen', 1, 1]);
@@ -159,7 +159,7 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.684, 0.744, 0.935, 0.644, 0.667];   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
+  var KH = [0.684, 0.744, 0.935, 0.6762, 0.667];   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
   // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
   var A12 = [
     [['ant', 10, 0.9], ['spider', 2, 2.0]],
@@ -185,7 +185,7 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.51, 0.675, 0.5025, 0.5191, 0.8604];   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+  var AH = [0.6018, 0.83025, 0.61305, 0.5191, 0.8604];   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
   // (the Rhino Beetle last; stage 4 ends with it too).
@@ -213,7 +213,7 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [1.0395, 0.58916, 0.64416, 0.369, 0.40097];   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
+  var XH = [0.883575, 0.58916, 0.727901, 0.369, 0.433048];   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
   // (the Hornet Queen last; stage 4 ends with her too). Tiers (Elites, Leaders) on stages 3-5 from wave 6.
@@ -241,7 +241,7 @@
     [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
   ]);
-  var RH = [1.014, 0.3672, 0.752556, 0.447, 0.437];   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
+  var RH = [1.14582, 0.436968, 0.827812, 0.46041, 0.45885];   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
   // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every
   // gate-to-store walk into a polyline (MAPS[m].paths) plus its names (MAPS[m].routes: { gate, exit }).
@@ -263,15 +263,15 @@
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth. v1.107.0 (timing fix): Desk 1, 4, 5 x0.97 / 0.955 / 0.92.
   var MAPS = DATA.MAPS = {
-    1: { name: 'Switchback', hp: 1.020925, waves: W1, about: 'Three bends from the top gate down to your store.',
+    1: { name: 'Switchback', hp: 1.00051, waves: W1, about: 'Three bends from the top gate down to your store.',
          paths: [[[1, -1], [1, 3], [5, 3], [5, 6], [1, 6], [1, 9], [5, 9], [5, 11]]] },
     2: { name: 'Spiral', hp: 1.33, waves: W2, about: 'The path winds in to a store in the middle.',
          paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
     3: { name: 'Two Gates', hp: 0.735, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
          paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
-    4: { name: 'Margin', hp: 0.931125, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
+    4: { name: 'Margin', hp: 0.907847, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
          paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
-    5: { name: 'Staple Run', hp: 0.8648, waves: W5, about: 'The boss map: two bosses come together.',
+    5: { name: 'Staple Run', hp: 0.84318, waves: W5, about: 'The boss map: two bosses come together.',
          paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] },
     // World 2 The Garden: 9 x 13, puddles (water: bugs on it walk 30% slower and are Wet, STATUS.pudWet 2 s after; no building on it), health x1.25.
     6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Round the lawn to a store in the middle.',
@@ -369,6 +369,11 @@
     { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2. Two roads.', stages: [21, 22, 23, 24, 25], mult: 2, tags: ['9 x 13', 'oil', 'Torch', 'Fan', 'routes'] },
     { id: 6, name: 'The Roof', about: 'Rain makes bugs wet. Sparks hit wet bugs x2. Elites and Leaders.', stages: [26, 27, 28, 29, 30], mult: 2.25, tags: ['rain', 'crossroads', 'Elites', 'Leaders'] }
   ];
+  // v1.126.0 env-effects (design bug-path-2/env-effects, placed on the routes v2 roads): tall grass on road squares
+  // (Garden 7-10; Lawn teaches puddles first) hides ground bugs in it; window light squares by the Attic walls give a
+  // Lamp or Mirror there +30% range. The left windows sit above row 8, clear of the next-wave list (bottom left).
+  [[7, [[2, 4], [2, 5]]], [8, [[1, 5], [1, 6]]], [9, [[2, 10], [3, 10]]], [10, [[3, 4], [4, 4], [5, 7]]]].forEach(function (x) { MAPS[x[0]].grass = x[1]; });
+  [[16, [[8, 6], [0, 5]]], [17, [[8, 4], [0, 6]]], [18, [[8, 4], [0, 6]]], [19, [[8, 5], [0, 6]]], [20, [[8, 6], [0, 3]]]].forEach(function (x) { MAPS[x[0]].win = x[1]; });
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
   var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
   var KIT = DATA.KIT = 6;

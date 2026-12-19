@@ -369,6 +369,9 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .nw-ic { position: relative; width: 28px; height: 28px; flex: none; }
 .nw-ic canvas { width: 28px; height: 28px; display: block; }
 .nw-ic .wg { position: absolute; right: -3px; top: -2px; width: 13px; height: 13px; }
+/* v1.126.0 a hidden row: a dashed ring round the icon and a crossed eye */
+.nw-row.hid .nw-ic canvas { border: 1.5px dashed #111; border-radius: 50%; opacity: .75; }
+.nw-ic .ey { position: absolute; left: -4px; bottom: -3px; width: 14px; height: 14px; }
 .nw-cr { width: 16px; height: 16px; flex: none; margin-right: -2px; }
 .nw-t { display: inline-flex; align-items: center; gap: 1px; font-size: .74rem; margin-left: 2px; }
 .nw-t i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; box-sizing: border-box; }

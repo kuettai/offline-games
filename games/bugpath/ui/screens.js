@@ -12,7 +12,7 @@
 
   var TIPS = UI.TIPS = {
     mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: only Pins and Lamps hit them (from the Garden, the Slingshot too).',
-    shade: 'Shades hide: only a Lamp, or a level 3 Pin, sees them.', roach: 'Roaches split into 2 Ants.',
+    shade: 'Shades hide: a Lamp\u2019s light shows them; a Big Needle Pin sees them too.', roach: 'Roaches split into 2 Ants.',
     grub: 'Grubs split into a Roach.', nurse: 'Nurse Ants heal bugs near them.', snail: 'Snails are tough, and a Beetle crawls out.',
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
     mother: 'Boss: the Moth Mother. She flies: Pins, Lamps and Slingshots.', hive: 'Final boss: the Hive Queen. She heals.',
@@ -30,7 +30,7 @@
     hornet: 'Boss: the Hornet Queen. She flies, calls 2 Wasps every 8 s, and 3 more come out when she dies.'
   };
   var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'hit 6'], glue: ['3 bugs, 65%', 'acid hurts'],
-    lamp: ['more range', 'slow flyers or speed up towers'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
+    lamp: ['light 2.4', 'See Far or Warm Glow'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', '+2 jumps a bounce'], trap: ['snaps for 50', 'resets in 2.5 s'],
     torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
@@ -49,7 +49,7 @@
       : st.shots + ' needles at ' + st.shots + ' bugs, hit ' + st.dmg + ' each, every ' + st.rate + ' s. Range ' + st.range + ', sees hidden.';
     if (k === 'ink') return a ? 'Hit ' + st.dmg + ' to all near, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The blot stays ' + st.poolT + ' s as a pool: ground bugs in it ' + pc(st.pool) + ' slower.';
     if (k === 'glue') return a ? 'Stuck bugs take ' + st.acid + ' a second.' : 'Each blob stops the bug ' + st.freeze + ' s' + (t.mods && t.mods.glueBoss ? '' : ', bosses half') + '. Sticks ' + st.slowT + ' s.';
-    if (k === 'lamp') return a ? 'Flyers in its light fly ' + pc(st.lure) + ' slower. Sparks hit flyers first. Hit ' + st.dmg + '.' : 'Towers in its light fire ' + pc(st.glow) + ' faster (the best glow counts, they do not add up). Any tower hits hidden bugs in its light.';
+    if (k === 'lamp') return a ? 'Light ' + st.range + ': every tower hits hidden bugs in it. Spark hit ' + st.dmg + '.' : 'Towers in its light fire ' + pc(st.glow) + ' faster (the best glow counts, they do not add up). Any tower hits hidden bugs in its light.';
     if (k === 'stamp') return a ? 'Hits all within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, +' + pc(st.bossX) + ' on bosses.';
     if (k === 'sprinkler') return a ? 'Pushes ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Soaks up to ' + st.multi + ' ground bugs: ' + pc(st.flood) + ' slower for 2 s.';
     if (k === 'tack') return a ? 'Every ' + st.rate + ' s, range ' + st.range + '.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, range ' + st.range + '. Goes through shells.';
@@ -72,7 +72,7 @@
   var PL = window.BugPathPlace;
   var NOTE = {
     pin: 'Cheap and fast. Hits flyers. Shells block it.', ink: 'Splashes a group and cracks shells.', glue: 'Slows bugs. Bosses feel half.',
-    lamp: 'A spark that jumps. Sees hidden bugs.', stamp: 'One big hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
+    lamp: 'The light tower: hidden bugs in its light can be hit. A small spark.', stamp: 'One big hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
     pepper: 'A pepper cloud: hurts ground bugs, stops healing.', mirror: 'Small. Bounces Lamp sparks on at full power.',
     trap: 'On the road: snaps the first ground bug.', torch: 'Fire: x2 on oiled bugs, gets past shells.', fan: 'No damage: blows flyers back.',
     rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.',
@@ -317,7 +317,9 @@
     var tips = ks.map(function (k) { return TIPS[k]; }).filter(Boolean);
     if (boss && ks.indexOf(boss) < 0) tips.push(TIPS[boss]);
     var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
-    return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (tips.length ? ' ' + tips.join(' ') : '') + (ht ? ' ' + ht : '');
+    // v1.126.0 hidden tags: '3 hidden Roaches.' (the bugs that come hidden this wave; Shades are hidden anyway)
+    var hd = BP.waveList(UI.s).rows.filter(function (r) { return r.hid && !BP.BUGS[r.k].hide; }).map(function (r) { return r.n + ' hidden ' + plural(BP.BUGS[r.k].name, r.n); });
+    return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (hd.length ? ' ' + hd.join(', ') + ': a Lamp shows them.' : '') + (tips.length ? ' ' + tips.join(' ') : '') + (ht ? ' ' + ht : '');
   }
 
   // v1.104.0 the hit table in the next-wave tip: for the first 2 traits the wave has (shells, flyers, hidden, big),
@@ -556,6 +558,7 @@
   // (pointer-events none), but the hide button (24 px, a 44 px tap). Sits bottom left, or the nearest corner or side
   // whose box holds no gate or store (Slate Cross: left middle). Rows come from BP.waveList.
   var NW_SVG = {
+    eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#111"/><path d="M4 20L20 4" stroke="#111" stroke-width="2"/>',
     wing: '<path d="M12 12c-3-5-8-6-9-3s4 5 9 3zm0 0c3-5 8-6 9-3s-4 5-9 3z" fill="#fff" stroke="#24548a" stroke-width="2" stroke-linejoin="round"/>',
     crown: '<path d="M3 18h18l-1.5-10-5 4L12 4l-2.5 8-5-4z" fill="#f2c230" stroke="#111" stroke-width="2" stroke-linejoin="round"/>',
     star: '<path d="M12 3l2.6 6 6.4.6-4.9 4.2 1.5 6.3L12 16.8 6.4 20.1l1.5-6.3L3 9.6 9.4 9z" fill="#e0a800" stroke="#5a3d00" stroke-width="1.6" stroke-linejoin="round"/>',
@@ -568,6 +571,7 @@
   function rowSay(r) {
     var B = BP.BUGS[r.k], a = (B.boss ? 'Boss: ' : '') + r.n + ' ' + plural(B.name, r.n);
     if (r.fly) a += ', flying';
+    if (r.hid) a += ', hidden';
     if (r.e) a += ', ' + r.e + (r.e === 1 ? ' Elite' : ' Elites');
     if (r.l) a += ', ' + r.l + (r.l === 1 ? ' Leader' : ' Leaders');
     return a;
@@ -577,9 +581,9 @@
       (L.gates.length ? ' (' + L.gates.map(function (g) { return g.n + ' at gate ' + g.g; }).join(', ') + ')' : '') + '. ' + L.rows.map(rowSay).join('; ') + '.';
   }
   function nwRow(r) {
-    return '<div class="nw-row" role="listitem" data-k="' + r.k + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
+    return '<div class="nw-row' + (r.hid ? ' hid' : '') + '" role="listitem" data-k="' + r.k + '" data-h="' + (r.hid ? 1 : 0) + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
       '<span class="n">' + r.n + 'x</span>' + (r.boss ? '<svg class="nw-cr" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.crown + '</svg>' : '') +
-      '<span class="nw-ic"><canvas data-k="' + r.k + '" width="60" height="60"></canvas>' + (r.fly ? '<svg class="wg" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.wing + '</svg>' : '') + '</span>' +
+      '<span class="nw-ic"><canvas data-k="' + r.k + '" width="60" height="60"></canvas>' + (r.fly ? '<svg class="wg" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.wing + '</svg>' : '') + (r.hid ? '<svg class="ey" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.eye + '</svg>' : '') + '</span>' +
       (r.e ? '<span class="nw-t e"><i><svg viewBox="0 0 24 24">' + NW_SVG.star + '</svg></i>' + r.e + '</span>' : '') +
       (r.l ? '<span class="nw-t l"><i>L</i>' + r.l + '</span>' : '') + '</div>';
   }
@@ -615,8 +619,8 @@
     nwEl.querySelector('.nw-x').onclick = function () { UI.nwMin = !UI.nwMin; nextList(); };
     nwEl.querySelectorAll('canvas[data-k]').forEach(function (c) { if (window.BugPathLib && BugPathLib.icon) BugPathLib.icon(c, 'bug', c.dataset.k); });
     // a row whose count went down flashes once (no flash under reduced motion: the CSS turns it off)
-    if (!fresh) nwEl.querySelectorAll('.nw-row').forEach(function (el) { if (nwPrev[el.dataset.k] > +el.dataset.n) el.classList.add('drop'); });
-    nwPrev = {}; L.rows.forEach(function (r) { nwPrev[r.k] = r.n; });
+    if (!fresh) nwEl.querySelectorAll('.nw-row').forEach(function (el) { if (nwPrev[el.dataset.k + ':' + el.dataset.h] > +el.dataset.n) el.classList.add('drop'); });
+    nwPrev = {}; L.rows.forEach(function (r) { nwPrev[r.k + ':' + (r.hid ? 1 : 0)] = r.n; });
     if (fresh && !L.live) { nwEl.classList.remove('enter'); void nwEl.offsetWidth; nwEl.classList.add('enter'); }
     // the spot: measured at build time, at full size (the live list is smaller and only loses rows, so it still fits)
     if (!L.live) {
