@@ -1234,7 +1234,7 @@
       // v1.26.0: a thrown Long Sword is back in a few turns (back); the turn it is thrown it says what it did.
       var frozen = f.frozen === c, back = D.thrownLeft(f, c), thrown = back > 0, justThrown = thrown && back >= D.throwBack(s, c);
       var aUsed = am && !on && D.armsUsed(s, c), aBox = am && !on && !aUsed && D.armsBoxUsed(s, g.box);   // v1.94.0: used this cycle / the box has a value this turn (v1.108.0: not the form holding it)
-      if (am) { spent = aUsed || aBox; cd = Object.assign({}, cd, { name: D.armsName(g), text: (D.ARMS_TEXT[g.id] || cd.text) + (g.t ? ' \u00b7 ' + D.temperLine(g.id, g.t) : '') }); }
+      if (am) { spent = aUsed || aBox; cd = Object.assign({}, cd, { name: D.armsName(g), text: g.t && D.ARMS_UP[g.id] ? D.ARMS_UP[g.id][g.t - 1] : (D.ARMS_TEXT[g.id] || cd.text) + (g.t ? ' \u00b7 ' + D.temperLine(g.id, g.t) : '') }); }   // v1.134.0: a tempered form's own text
       var cls = 'eq k-' + cd.kind + ' ty-' + cd.types.join(' ty-') + (spent ? ' spent' : '') + (frozen ? ' frozen' : '') + (thrown ? ' thrown' : '') + (aUsed ? ' aused' : '');
       if (cd.name.length >= 11) cls += ' mk-r';   // v1.25.0: a long name puts its type mark under the need box
       // v1.26.0 Mage: a spell is cast with a tap (grey with the reason when you cannot).
@@ -2240,7 +2240,7 @@
   // two) gives; Temper, or Back to the picks.
   function renderTemper() {
     var s = S, to = s.tOffer, can = D.temperCan(s);
-    $('pk-banner').innerHTML = 'Temper a form<small>Each step: the form\u2019s hits and blocks +' + D.ARMS.temper + ' (Sap, Cold Hand, the Fire Sword: their Weak, Chill or burn +1). Two steps at most: + then ++.' + (to.cost ? ' Costs ' + to.cost + ' gold; you have ' + s.gold + '.' : '') + '</small>';
+    $('pk-banner').innerHTML = 'Temper a form<small>Each step grows the form\u2019s own thing (its line says what). Two steps at most: + then ++.' + (to.cost ? ' Costs ' + to.cost + ' gold; you have ' + s.gold + '.' : '') + '</small>';
     $('pk-h').textContent = 'Pick a form';
     $('pk-sub').textContent = to.n === 2 ? 'it gets two steps' : 'it gets one step';
     $('picks').classList.remove('paths');

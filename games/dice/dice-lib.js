@@ -126,7 +126,7 @@
           g.rows.push({ key: 'w:arms', name: w.name, icon: C.arms.icon, tags: ['Subclass', 'Code A', 'Secret'], lines: [w.rule,
             D.ARMS_BOX.map(function (b, bx) { return D.ARMS_BOXN[bx] + ' box: ' + b.map(function (id) { return C[id].name; }).join(', '); }).join('. ') + '.',
             'A value a form does not take misfires: deal ' + D.ARMS.misfire + '. The form that ends a cycle (Finale): hits and blocks +' + D.ARMS.finale + '.',
-            'Temper (a gear pick, a die, a camp): you pick a form; + then ++, its hits and blocks +' + D.ARMS.temper + ' a step.',
+            'Temper (a gear pick, a die, a camp): you pick a form; + then ++, each grows its own thing (more damage, block, burn, Weak, Chill or values; Sword+ is ready again once a cycle).',
             'Tower Guard, always on: block ' + D.ARMS.guard + ' and Thorns +' + D.ARMS.guardThorns + ' every turn.',
             'Opens with a won run with each of the 16 weapons of the Warrior, Archer, Guardian and Mage.'] });
           return;
@@ -310,7 +310,7 @@
     [['misfire', 'Misfire', 'A value a form does not take misfires: it deals ' + D.ARMS.misfire + '.'],
       ['finale', 'Finale', 'The form that ends a cycle: its hits and blocks +' + D.ARMS.finale + '.'],
       ['cycle', 'Cycle', 'Each box has 4 forms and takes one value a turn. Each form works once a cycle; the dots show the ones used. When all 4 are used, the box starts again.'],
-      ['temper', 'Temper', 'From a gear pick, a die or a camp: pick a form; + then ++, its hits and blocks +' + D.ARMS.temper + ' a step.'],
+      ['temper', 'Temper', 'From a gear pick, a die or a camp: pick a form; + then ++, each grows its own thing (the form list shows what).'],
       ['guard', 'Tower Guard', 'Always on: block ' + D.ARMS.guard + ' and Thorns +' + D.ARMS.guardThorns + ' every turn.']
     ].forEach(function (r) { xg.rows.push(aw && wOpen(aw) ? { key: 'z:' + r[0], name: r[1], tags: ['Armsmaster'], lines: [r[2], 'From: the Armsmaster.'] } : hid('z:' + r[0])); });
     [['magic', 'Magic die', 'A die you set to any number. Five of a Kind with one plays as Four of a Kind.', 'the Wild path, Showman.'],

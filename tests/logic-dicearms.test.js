@@ -30,11 +30,11 @@ test('codes: RKA- is the Armsmaster, RK- stays the Cardician (the Hands)', () =>
   assert.equal(D.weapon('arms').secret, true);
 });
 
-test('a new run: 16 forms in 4 boxes, 4 values, 13 health, no re-roll', () => {
+test('a new run: 16 forms in 4 boxes, 4 values, 12 health (v1.134.0; was 13), no re-roll', () => {
   const s = D.newRun('RKA-48213');
   assert.equal(s.gear.length, 16);
   assert.deepEqual(D.ARMS_BOX.map((b, bx) => D.armsForms(s, bx).map((c) => s.gear[c].id)), D.ARMS_BOX);
-  assert.equal(s.hp, 13);
+  assert.equal(s.hp, 12);
   const f = fight().fight;
   assert.deepEqual(f.dice.map((x) => x.v), [1, 2, 3, 4]);
   assert.equal(D.canReroll(fight()), false);
@@ -65,54 +65,52 @@ test('a value out of range misfires: deal 1, the form is used, no Temper or tree
   assert.ok(D.armsUsed(s, at(s, 'cross')));
 });
 
-test('Temper: +3 a step to the form\'s hits and blocks; Sap +1 Weak; the Finale +3', () => {
-  let s = fight(), f = s.fight, hp = f.hp;
-  s.gear[at(s, 'sword')].t = 2;
-  D.place(s, die(s, 4), at(s, 'sword'));
-  assert.equal(hp - f.hp, 4 + 6, 'Sword++ with a 4: 4 + 6');
-  s = fight(); f = s.fight; hp = f.hp;
-  s.gear[at(s, 'dual')].t = 1;
-  D.place(s, die(s, 2), at(s, 'dual'));
-  assert.equal(hp - f.hp, (2 + 3) * 2, 'Dual Swords+: each hit +3');
-  s = fight(); f = s.fight; const b0 = f.pBlock;
-  s.gear[at(s, 'uward')].t = 1;
-  D.place(s, die(s, 3), at(s, 'uward'));
-  assert.equal(f.pBlock - b0, 3 + 2 + 3, 'Ward+: block 3 + 2 + 3');
-  s = fight(); s.gear[at(s, 'usap')].t = 1;
-  D.place(s, die(s, 4), at(s, 'usap'));
-  assert.equal(s.fight.fweak, 3, 'Sap+ with a 4: Weak 2 + 1');
-  s = fight(); f = s.fight; f.ucyc[1] = { short: 1, longbow: 1, cross: 1 }; hp = f.hp;
-  D.place(s, die(s, 3), at(s, 'acid'));
-  assert.equal(hp - f.hp, Math.ceil(3 / 2) + D.ARMS.finale, 'the 4th form of a cycle (Acid Bow, a 3): half (round up) + the Finale 3');
+// v1.134.0 (offline-apps-design/arms-forms/README.md, the user's rulings): each form's + and ++ grow its own thing; the
+// flat +3 a step is gone, the Finale +3 stays. One value on one tempered form, no tree.
+const use = (t, id, v, prep) => {
+  const s = fight(), f = s.fight; s.gear[at(s, id)].t = t; if (prep) prep(s, f);
+  const hp = f.hp, b0 = f.pBlock, r = D.place(s, die(s, v), at(s, id));
+  return { s, f, r, dmg: hp - f.hp, blk: f.pBlock - b0 };
+};
+test('v1.134.0 Temper: each form\'s own + and ++ (hits, blocks, values, Sap +1 Weak, the Finale +3)', () => {
+  assert.equal(use(1, 'sword', 3).dmg, 6, 'Sword+ a 3: 3 + 3');
+  let u = use(2, 'sword', 3);
+  assert.equal(u.dmg, 8, 'Sword++ a 3: 3 + 5');
+  assert.ok(!D.armsUsed(u.s, at(u.s, 'sword')), 'Sword+: ready again once a cycle');
+  u.s.fight.ubox = {}; u.s.fight.uses = {}; u.s.fight.dice.push({ v: 2, sd: 4, on: -1 }); D.place(u.s, u.s.fight.dice.length - 1, at(u.s, 'sword'));
+  assert.ok(D.armsUsed(u.s, at(u.s, 'sword')), 'its 2nd use this cycle marks it used');
+  assert.equal(use(1, 'dual', 4).dmg, 15, 'Dual+ a 4: 5 + 5 + 5');
+  assert.equal(use(2, 'dual', 1).dmg, 8, 'Dual++ a 1: 2 four times');
+  u = use(2, 'long', 2); assert.equal(u.dmg, 10, 'Long Sword++ a 2: throw for 10'); assert.ok(u.f.dodge);
+  u = use(1, 'long', 3); assert.equal(u.dmg, 4); assert.equal(u.blk, 5, 'Long Sword+ a 3: deal 4, block 8 - 3');
+  u = use(1, 'fire', 3); assert.equal(u.f.burn, 3, 'Fire Sword+ takes a 3: burn half (round up) + 1'); assert.ok(!u.r.misfire);
+  u = use(2, 'fire', 4, (s, f) => { f.burn = 2; }); assert.equal(u.f.burn, D.FIRE_MAX, 'Fire++ a 4: burn 5, to the cap of 5'); assert.equal(u.dmg, 2 * 2, 'the 2 past the cap hit for double');
+  u = use(2, 'short', 2); assert.equal(u.dmg, 5); assert.equal(u.f.fweak, 1, 'Short Bow++ a 2: deal 5, foe Weak 1');
+  assert.equal(use(2, 'longbow', 2).dmg, 10, 'Long Bow++ a 2, the 1st Bow form of the cycle: 2 + 3 + 5');
+  assert.equal(use(2, 'longbow', 2, (s, f) => { f.ucyc[1] = { short: 1 }; }).dmg, 5, 'played later: 2 + 3');
+  u = use(1, 'cross', 3, (s, f) => { f.block = 5; }); assert.equal(u.dmg, 6, 'Crossbow+ takes a 3: 2 x 3'); assert.equal(u.f.block, 5, 'through Guard');
+  assert.ok(!use(2, 'cross', 2).r.misfire, 'Crossbow++ takes a 2');
+  u = use(2, 'acid', 4); assert.equal(u.dmg, 3); assert.equal(u.f.corrode, 2, 'Acid Bow++ a 4: deal 2 + 1, Corrode +2');
+  u = use(2, 'tower', 2); assert.equal(u.blk, 4, 'Tower++ takes a 2: block 4'); assert.ok(!u.r.misfire);
+  u = use(2, 'spiked', 3); assert.equal(u.blk, 4); assert.ok(u.f.tkeep, 'Spiked++: block 4, Thorns stop fading');
+  assert.equal(use(2, 'mace', 4, (s, f) => { f.uhurt = 6; }).dmg, 12, 'Grudge Mace++ a 4, 6 health lost: 4 + 2 + 6');
+  assert.equal(use(1, 'mace', 4, (s, f) => { f.uhurt = 5; }).dmg, 8, 'Mace+ : 4 + 1 + half of 5 (round up)');
+  u = use(2, 'bash', 3); assert.equal(u.blk, 7 + 0, 'Shove++ a 3: block 7, kept'); assert.equal(u.dmg, u.f.pBlock + 2, 'deals your block + 2');
+  u = use(2, 'ujolt', 4); assert.equal(u.dmg, 8); assert.ok(u.f.stun, 'Jolt++ a 4: deal 8, the foe skips its move');
+  u.f.stun = false; u.f.ubox = {}; u.f.uses = {}; delete u.f.ucyc[3].ujolt; u.f.dice.push({ v: 4, sd: 4, on: -1 }); D.place(u.s, u.f.dice.length - 1, at(u.s, 'ujolt'));
+  assert.ok(!u.f.stun, 'the stun: once a fight');
+  u = use(2, 'uward', 4); assert.equal(u.blk, 8); assert.equal(u.f.holdCap, 6, 'Ward++ a 4: block 8, up to 6 stays');
+  u = use(2, 'ucold', 4); assert.equal(u.f.chill, 4, 'Cold Hand++ a 4: Chill up to 4 this fight');
+  assert.equal(use(1, 'usap', 4).f.fweak, 3, 'Sap+ a 4: Weak 2 + 1');
+  assert.equal(use(1, 'longbow', 2, (s, f) => { f.ucyc[1] = { short: 1, cross: 1, acid: 1 }; }).dmg, 4 + D.ARMS.finale, 'the Finale still +3 (Long Bow+ a 2, the 4th form)');
+  assert.equal(use(1, 'sword', 3, (s, f) => { f.ucyc[0] = { dual: 1, long: 1, fire: 1 }; }).dmg, 6, 'Sword+ ready again: its 1st use is not the 4th form');
+  assert.match(D.temperLine('sword', 2), /^Deal X\+5/);
+  assert.equal(D.temperLine('usap', 1), 'Weak +1');
 });
-
-test('v1.115.3 the Crossbow: Temper, the Finale, Sharp Hands and Opening Act reach it, through the foe\'s block', () => {
-  let s = fight(), f = s.fight, hp = f.hp;
-  s.gear[at(s, 'cross')].t = 2; f.block = 5;
-  D.place(s, die(s, 4), at(s, 'cross'));
-  assert.equal(hp - f.hp, 4 + 6, 'Crossbow++ with a 4: 4 + 6 (was 4)');
-  assert.equal(f.block, 5, 'through Guard: the foe keeps its block');
-  s = fight(); f = s.fight; hp = f.hp;
-  f.ucyc[1] = { short: 1, longbow: 1, acid: 1 }; f.uHit = 2; f.uFirst = 3;
-  D.place(s, die(s, 4), at(s, 'cross'));
-  assert.equal(hp - f.hp, 4 + D.ARMS.finale + 2 + 3, 'a 4 as the Finale, Sharp Hands 2, Opening Act 3');
-  assert.equal(f.uFirst, 0, 'Opening Act is used');
-});
-
-test('v1.115.3 the Fire Sword: Temper is burn +1 a step; the hit past the burn cap gets no +3', () => {
-  let s = fight(), f = s.fight, hp = f.hp;
-  s.gear[at(s, 'fire')].t = 2;
-  D.place(s, die(s, 4), at(s, 'fire'));
-  assert.equal(f.burn, 2 + 2, 'Fire Sword++ with a 4: burn 2 + 2');
-  assert.equal(hp - f.hp, 0);
-  s = fight(); f = s.fight; f.burn = D.FIRE_MAX; hp = f.hp;
-  s.gear[at(s, 'fire')].t = 2;
-  D.place(s, die(s, 4), at(s, 'fire'));
-  assert.equal(f.burn, D.FIRE_MAX, 'the cap holds');
-  assert.equal(hp - f.hp, 4, 'past the cap: hits 4 (was 4 + 6)');
-  s = fight(); f = s.fight; f.burn = D.FIRE_MAX; f.ucyc[0] = { sword: 1, dual: 1, long: 1 }; hp = f.hp;
-  D.place(s, die(s, 4), at(s, 'fire'));
-  assert.equal(hp - f.hp, 2 + D.ARMS.finale, 'the Finale still adds to that hit');
+test('v1.134.0 the Crossbow and Jolt: Sharp Hands and Opening Act reach a hit through Guard', () => {
+  const u = use(0, 'cross', 4, (s, f) => { f.ucyc[1] = { short: 1, longbow: 1, acid: 1 }; f.uHit = 2; f.uFirst = 3; f.block = 5; });
+  assert.equal(u.dmg, 4 + D.ARMS.finale + 2 + 3, 'a 4 as the Finale, Sharp Hands 2, Opening Act 3');
+  assert.equal(u.f.block, 5);
 });
 
 test('v1.115.3 the bot counts Chill, so it plays Cold Hand and the Spell box resets', () => {

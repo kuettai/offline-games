@@ -291,6 +291,12 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   `hands`, `RK-` codes and saves unchanged). No rolled dice: every turn the values 1, 2, 3, 4 (`D.ARMS_DICE`;
   v1.132.2: always 4, `noGain` is true for it, so no reward, artifact, gift, Sling Stone or Chain Roll adds a die; Spare Throw
   makes turn 1's 1 a 4, design 5; `D.restore` no longer gives it the Cardician's 10 dice and mends saves that got them).
+  v1.134.0 (offline-apps-design/arms-forms/README.md, the user's rulings): Temper is each form's own + / ++ (`D.ARMS_UP`
+  texts, `armsForm` in dice.js), not +3 a step to every hit and block; the Finale +3 stays. Tempered Crossbow, Tower, Fire and
+  Acid take more values (`D.ARMS_NEED`). Sword+ is ready again once a cycle (`f.usr`); Grudge Mace+ adds the health lost
+  since your last turn (`f.uhurt`); Jolt++ a 4 stuns once a fight; Ward+ keeps up to 3 / 6 block; Cold Hand++ lifts the Chill
+  cap by 1 this fight; Spiked++ stops Thorns fading. 12 health (`D.ARMS.hp` -1). Sims (500 codes, jobs 2, L3, bot counts
+  Chill): empty tree 14 -> 3.4, full + all threats 27 -> 28.4.
   The 16 forms are its gear (`g.box` 0-3, `D.ARMS_BOX`: Sword, Bow, Shield, Spell; the Spell box is `ujolt`, `usap`,
   `uward`, `ucold`, no well). One value a box a turn (`f.ubox`); each form once a cycle (`f.ucyc[box][id]`); a box whose 4
   forms are used resets at the next turn start (a thrown Long Sword comes back). A value out of a form's range misfires:
