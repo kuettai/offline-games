@@ -541,7 +541,8 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .grip { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .grip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-linecap: round; }
 .gitem.dragging .grip { cursor: grabbing; color: var(--pencil); }
-.gi-main { display: grid; gap: 2px; min-width: 0; }
+.gi-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }   /* v1.137.1: the card's column, not its widest part (a card ran past the screen at 320) */
+@media (max-width: 360px) { .gi-main .eq-h { flex-wrap: wrap; row-gap: 2px; } .gi-main .eq-h b { flex: 1 1 4em; } }   /* the need badge goes under a long name */
 .gi-main .eq-h svg { stroke-width: 2; }
 .gi-t { font-size: .82rem; color: var(--muted); line-height: 1.25; }
 .gi-mv { display: flex; gap: 4px; }
@@ -1189,7 +1190,9 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 .lib-bar .btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .lb-t { font-family: var(--serif); font-size: 1.15rem; margin: 16px 0 0; border-bottom: 1px solid var(--fg); }
 .lb-h { font-family: var(--serif); font-size: 1rem; margin: 12px 0 4px; }
-.lb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lb-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }   /* v1.137.1: one column the box wide (a wide row stretched every pact row past it) */
+.lb-list > .lb-row { min-width: 0; }
+.lb-row .lb-tag { white-space: normal; max-width: 100%; }   /* v1.137.1 a long "Only: ..." tag wraps inside its row */
 .lb-row { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
 .lb-row p { margin: 2px 0 0; }
 .lb-nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

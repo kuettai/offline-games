@@ -84,24 +84,9 @@
   var ICON_KEY = 'og.dice.icons.v1';
   function iconsOn() { try { return localStorage.getItem(ICON_KEY) !== 'off'; } catch (e) { return true; } }
   function setIcons(on) { try { localStorage.setItem(ICON_KEY, on ? 'on' : 'off'); } catch (e) { /* ignore */ } }
-  function wordsLook(W, k) {
-    if (W[k]) return W[k];
-    if (W[k + '.']) return W[k + '.'];
-    var ps = k.split('. '); if (ps.length < 2) return null;
-    var o = [];
-    for (var i = 0; i < ps.length; i++) { var p = ps[i].replace(/\.$/, ''), x = W[p] || W[p + '.']; if (!x) return null; o.push(x); }
-    return o.join(' \u00b7 ');
-  }
-  // A reward's text wraps the card's: '5+: <card>.' (what it takes), 'Once a fight, tap it: <card>.', '<artifact> No gear slot.'
-  function wordsOf(t) {
-    var W = window.DiceWords; if (!W || !t) return null;
-    var k = String(t).replace(/\bX\b/g, '{v}'), x = wordsLook(W, k), pre = '', suf = '', m;
-    if (x) return x;
-    if ((m = /^(.*?) (No gear slot(?:, no die)?\.)$/.exec(k))) { k = m[1]; suf = m[2]; }
-    if ((m = /^(Once a fight, tap it|Takes [^:]{1,12}|Up|But|[^ :]{1,8}(?: dice)?): (.+)$/.exec(k)) && wordsLook(W, m[2].replace(/\.$/, ''))) { pre = m[1] + ': '; k = m[2]; }
-    x = wordsLook(W, k.replace(/\.$/, '')) || wordsLook(W, k);
-    return x ? pre + x + (suf ? ' \u00b7 ' + suf : '') : null;
-  }
+  // The lookup is DiceIcons.find (v1.137.1): the text, a text the game built with other numbers (Long Trap, the Long
+  // Sword's tree, Quest 2/9), a card + its quest / weapon mod / notch lines, the reward wrappers.
+  function wordsOf(t) { return window.DiceIcons && DiceIcons.find(window.DiceWords, t); }
   // The icon line as HTML (v: the die's number, or the ? die), or null (Icon text off, or no short line).
   function wH(t, v) {
     if (!iconsOn() || !window.DiceIcons) return null;
@@ -110,6 +95,18 @@
     return '<span class="words" title="' + esc(t) + '">' + DiceIcons.text(w, { v: v, cls: cls }) + '</span>';
   }
   function bH(t) { return wH(t) || esc(brief(t)); }
+  // v1.137.1 a short line the game builds itself (a Magician zone), long text t in the title, or null (Icon text off)
+  function sH(w, t) { return iconsOn() && window.DiceIcons && w ? '<span class="words" title="' + esc(t) + '">' + DiceIcons.text(w) + '</span>' : null; }
+  // v1.137.1 a quest done toast: each quest's done line as icons, your weapon's name in it ({w}); null: Icon text off.
+  function qToast(list) {
+    if (!iconsOn() || !window.DiceIcons || !window.DiceWords) return null;
+    return list.map(function (x) {
+      var q = D.QUESTS.filter(function (y) { return y.id === x.id; })[0], w = q && q.done && DiceWords[q.done], cut = q && q.done ? q.done.split('{w}') : [];
+      if (!w) return esc(x.msg);
+      var name = cut.length === 2 ? x.msg.slice(cut[0].length, x.msg.length - cut[1].length) : '';
+      return '<span class="words" title="' + esc(x.msg) + '">' + DiceIcons.text(w).replace(/\{w\}/g, esc(name)) + '</span>';
+    }).join(' ');
+  }
   function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // A new run gets the tree (once it is open, always on) and, on level 3, the threats (once open).
   function applyMeta(s) {
@@ -199,9 +196,9 @@
     return '<span class="tym" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>'; }).join('') + '</span>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function toast(m) {
+  function toast(m, h) {
     var t = $('toast');
-    t.textContent = m;
+    if (h) t.innerHTML = h; else t.textContent = m;   // v1.137.1 h: the icon line (a quest done)
     clearTimeout(toast.t);
     toast.t = setTimeout(function () { t.textContent = ''; }, 2600);
   }
@@ -690,7 +687,7 @@
     $('pz-glist').innerHTML = S ? giftItems(S) : '';
     var ql = S ? D.questList(S) : [];   // v1.39.0 quests: open, done, failed
     $('pz-quests').hidden = !ql.length;
-    $('pz-qlist').innerHTML = ql.map(function (x) { return '<li class="q-' + x.state + '">' + ic('quest') + '<span><b>' + esc(x.q.name) + '</b> <small>' + (x.state === 'open' ? 'Quest ' + x.n + '/' + x.of : x.state === 'done' ? 'Quest done' : 'Quest failed') + '</small><br>' + esc(brief(x.q.goal)) + '</span></li>'; }).join('');
+    $('pz-qlist').innerHTML = ql.map(function (x) { return '<li class="q-' + x.state + '">' + ic('quest') + '<span><b>' + esc(x.q.name) + '</b> <small>' + (x.state === 'open' ? 'Quest ' + x.n + '/' + x.of : x.state === 'done' ? 'Quest done' : 'Quest failed') + '</small><br>' + bH(x.q.goal) + '</span></li>'; }).join('');   // v1.137.1 icon line
   }
   // ---- v1.74.0 Your perks: the boxes a class + weapon gets, grouped, with the totals that add up ----
   // In a run: the boxes it started with (s.perkOwn; an older save: what you own now). On the start screen: the class and
@@ -1316,7 +1313,7 @@
       }
       else slot = on ? '<div class="slot full"><span class="die' + triCls(s, on) + '" aria-hidden="true">' + face(on.v, s, on) + '</span></div>' : '<div class="slot"></div>';
       // v1.32.1 Quick Return: the throw turn is a leap (a quarter of each hit, block does not help).
-      var text = justThrown ? esc(brief(f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.')) : wH(cd.text, on && !cd.well ? on.v : null) || esc(brief(cd.text)).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');   // v1.137.0 Icon text
+      var text = justThrown ? bH(f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.') : wH(cd.text, on && !cd.well ? on.v : null) || esc(brief(cd.text)).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');   // v1.137.0 Icon text
       var body = '<p>' + text + '</p>';
       // v1.33.0 split cards: two short lines; the line the lifted (or placed) die picks is lit.
       if (cd.lines) {
@@ -1380,8 +1377,8 @@
   // open: add pips). Short text: the short lines.
   function shiftRows(f, cd) {
     var n = 4 + cd.add, pick = f.owl ? -1 : D.restLeft(f) ? 0 : 1;
-    var ls = shortOn() ? ['Rest: end it', 'Open: +' + n] : ['Grove resting: end the rest now', 'Grove open: add ' + n + ' to it'];
-    return '<ul class="mq split" aria-hidden="true">' + ls.map(function (t, i) { return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
+    var ll = ['Grove resting: end the rest now', 'Grove open: add ' + n + ' to it'], ls = shortOn() ? ['Rest: end it', 'Open: +' + n] : ll;
+    return '<ul class="mq split" aria-hidden="true">' + ls.map(function (t, i) { return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + (wH(ll[i]) || esc(t)) + '</span></li>'; }).join('') + '</ul>';   // v1.137.1 icon line
   }
   // Magic Quiver (v1.23.0): one short row per arrow; the row the lifted (or placed) die picks is lit.
   function magicRows(cd, v) {
@@ -1389,7 +1386,7 @@
     return '<ul class="mq" aria-hidden="true">' + D.MAGIC.map(function (a, i) {
       var n = a.dmg == null ? 'half +' + ((a.plus || 0) + cd.add) : String(a.dmg + cd.add);
       var t = a.lo === 1 ? n + ', past Guard' : a.burn ? n + ', burn ' + a.burn : n + ', Corrode +' + a.corrode;
-      return '<li' + (i === hit ? ' class="on"' : '') + '><span class="r">' + a.lo + '\u2013' + a.hi + '</span><span><b>' + esc(a.name.split(' ')[0]) + '</b>' + t + '</span></li>';
+      return '<li' + (i === hit ? ' class="on"' : '') + '><span class="r">' + a.lo + '\u2013' + a.hi + '</span><span><b>' + esc(a.name.split(' ')[0]) + '</b>' + (wH(t) || esc(t)) + '</span></li>';   // v1.137.1 icon line
     }).join('') + '</ul>';
   }
   function renderTray(rolled) {
@@ -1541,7 +1538,7 @@
       for (var k = ix.length; k < D.KSIZE; k++) h += '<span class="kslot" aria-hidden="true"></span>';
       $('kzd-' + z).innerHTML = h;
       $('kzn-' + z).textContent = o ? o.name + (ix.length < D.KSIZE ? ' so far' : '') : '';
-      var fx = ix.length === D.KSIZE ? esc(D.handText(o).replace(/^[^:]*: /, '')) : ix.length ? ix.length + ' of 5' : 'Empty: 0 of 5';
+      var fx = ix.length === D.KSIZE ? sH(D.handShort(o), D.handText(o)) || esc(D.handText(o).replace(/^[^:]*: /, '')) : ix.length ? ix.length + ' of 5' : 'Empty: 0 of 5';   // v1.137.1 icon line
       if (live && f.kt === z && f.fd && f.fd[f.ktj] && ix.length) {
         var tv = D.tradeVal(s, z, f.ktj), fo = f.fd[f.ktj];
         fx += ' \u00b7 <span class="' + (tv.clear ? 'clr' : 'chip') + '">' + esc((tv.clear ? 'Clears the ' : 'Chips the ') + fdName(fo.id) + ' ' + fo.v + (tv.clear ? '' : ' by ' + tv.n)) + '</span>';
@@ -1709,7 +1706,7 @@
     renderFight();
     if (big && window.PF) PF.banner(big.name + '!', 40);
     else if (shows.length && window.PF) PF.banner('Showman: ' + D.showText(D.SHOW.filter(function (x) { return x.id === shows[0].id; })[0]), 40);   // v1.82.0 the stamp
-    if (quests.length) toast(quests.map(function (q) { return q.msg; }).join(' '));
+    if (quests.length) toast(quests.map(function (q) { return q.msg; }).join(' '), qToast(quests));
     post(s, b0, hits, heals, 120);
     if (blk) blockMe(blk, 120);
     say(words.join(' ') + ' End turn: the foe moves.');
@@ -2318,7 +2315,7 @@
       if (w.heal) got.push('heal ' + w.heal);   // v1.35.0: an elite or a boss won heals
       if (w.quests) got.push('Quest done');   // v1.39.0
       if (w.art) got.push('+' + esc(D.ARTS[w.art].name) + ' (Bold Detour)');   // v1.63.0
-      if (w.quests && !w.qShown) { w.qShown = true; toast(w.quests.map(function (q) { return q.msg; }).join(' ')); }
+      if (w.quests && !w.qShown) { w.qShown = true; toast(w.quests.map(function (q) { return q.msg; }).join(' '), qToast(w.quests)); }
       b.innerHTML = (w.kind === 'elite' ? 'Elite ' : '') + esc(foeName(w.foe)) + ' beaten<small>' + w.turns + (w.turns === 1 ? ' turn' : ' turns') + '</small>' +
         '<span class="loot">' + got.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</span>' +
         // v1.25.0: the boss made your starting weapon + (floor 1) or ++ (floor 2).

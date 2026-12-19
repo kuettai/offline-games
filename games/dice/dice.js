@@ -761,6 +761,7 @@
     if (nt && nt.wide && Array.isArray(need) && need.length === 2) need = need[0] > 1 ? [need[0] - 1, need[1]] : [need[0], Math.min(6, need[1] + 1)];
     if (nt && nt.per && per < 99) per = D.weapon(g.id) ? Math.max(per, Math.min(per + nt.per, D.NOTCH_PER)) : per + nt.per;
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
+    if (lines && g.id === 'trap' && T(s, 'trap')) lines = lines.map(function (l) { return treeText('trap', lv, s, l); });   // v1.137.1 Long Trap: the fight card's line said Dazed 2
     if (g.id === 'long' && wOn(s) && g.id === s.weapon) text = longText(s, text, u.add || 0);
     if (pth) text = pth.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1);   // v1.56.0: the path's name leads the text
     return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, path: pk, pathName: pth ? pth.name : '', name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
@@ -3282,6 +3283,20 @@
     if (o.weak) p.push('foe Dazed ' + o.weak);
     if (o.show) p.push('Showman: ' + D.showText(o.show));
     return nm + ': ' + (p.length ? p.join(', ') : 'nothing') + (o.half ? ' (half: it clears a foe die)' : '') + (o.muted ? ' (Mute: no Burn, Chill or Dazed)' : '');
+  };
+  // v1.137.1 the same as an icon line (Icon text, dice-icons.js): '9 {fist} {pierce} + 4 {shield}'.
+  D.handShort = function (o) {
+    if (!o) return '';
+    var p = [];
+    if (o.clean) p.push('clear your statuses');
+    if (o.hit) p.push(o.hit + ' {fist}' + (o.pierce ? ' {pierce}' : ''));
+    if (o.blk) p.push(o.blk + ' {shield}');
+    if (o.heal) p.push(o.heal + ' {heart}');
+    if (o.burn) p.push(o.burn + ' {burn}');
+    if (o.chill) p.push(o.chill + ' {chill}');
+    if (o.weak) p.push('foe {dazed}' + o.weak);
+    if (o.show) p.push('Showman: ' + D.showText(o.show));
+    return (p.length ? p.join(' + ') : 'nothing') + (o.half ? ' (half: clears a foe die)' : '') + (o.muted ? ' ({mute}: no {burn}, {chill} or {dazed})' : '');
   };
   // The hand rules in a line each (How to play, the Hands lookup, the Library, the glossary). [name, does, example].
   D.handRules = function () {

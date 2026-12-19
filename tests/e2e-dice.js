@@ -5290,9 +5290,8 @@ async function worker() {
       const svgs = ws.flatMap((w) => [...w.querySelectorAll('svg')]);
       const noword = svgs.filter((e) => e.getAttribute('role') !== 'img' || !e.getAttribute('aria-label')).length;
       const split = ws.flatMap((w) => [...w.querySelectorAll('.wn')]).filter((e) => { const r = e.getClientRects(); return r.length > 1 && Math.abs(r[0].top - r[r.length - 1].top) > 4; }).map((e) => e.textContent);
-      // a line wider than its box (a row, a card), when the box fits the screen (the Library's pact rows are 441 px at 390
-      // since before v1.137.0: a layout note in the PR, not an icon line's doing)
-      const wide = ws.filter((w) => { const r = w.getBoundingClientRect(), box = (w.closest('.lb-row, .eq, .pick, #tsheet, #weapon-rule') || w.parentElement).getBoundingClientRect(); return [...w.querySelectorAll('.wl')].some((l) => l.getBoundingClientRect().right > Math.min(box.right, innerWidth) + 1 && box.right <= innerWidth + 1); }).map((w) => w.textContent.slice(0, 50));
+      // a line wider than its box (a row, a card) or the screen (v1.137.1: every Library row fits, so no box is let off)
+      const wide = ws.filter((w) => { const box = (w.closest('.lb-row, .eq, .pick, .gitem, #tsheet, #weapon-rule') || w.parentElement).getBoundingClientRect(); return [...w.querySelectorAll('.wl')].some((l) => l.getBoundingClientRect().right > Math.min(box.right, innerWidth) + 1); }).map((w) => w.textContent.slice(0, 50));
       return { n: ws.length, icons: svgs.length, raw, noword, split, wide };
     }, sel);
     const ok = (a) => a.raw.length === 0 && a.noword === 0 && a.split.length === 0 && a.wide.length === 0;
@@ -5312,11 +5311,33 @@ async function worker() {
       const [nc, nw, nl] = cards.split('/').map(Number);
       check(ok(a) && nc > 0 && nw === nc && nl === nc && dice.startsWith('0/'), W + ' px ' + code + ': every card an icon line with its long text read out, dice labelled: cards ' + cards + ', dice unlabelled ' + dice + ', ' + JSON.stringify(a));
     }
+    // v1.137.1 texts the game builds on the fly, as icon lines: the gear list's cards with Long Trap (Dazed 3), an open
+    // quest (Quest 2/18), a weapon mod (Lit) and a notch (Deep); in the fight, the Trap's line and the Magic Quiver's rows.
+    const said = (sel) => p.$$eval(sel, (es) => es.map((e) => e.innerHTML.replace(/<svg[^>]*aria-label="([^"]*)"[^]*?<\/svg>/g, '[$1]').replace(/<[^>]+>/g, '')));
+    await tapc('#pause'); await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'R3AS-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await p.evaluate(() => { const s = window.__dice.get(), t = s.gear.findIndex((g) => g.id === 'trap'), n = s.gear.findIndex((g, i) => i > 0 && g.id !== 'trap');
+      s.tree = Object.assign({}, s.tree, { trap: 1 }); s.quests = Object.assign({}, s.quests, { knotted: 2 }); s.wmod = ['lit']; s.gear[n].n = 'deep'; s.gear[n].id = 'magic';
+      localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#map.on');
+    await tapc('#map-gear'); await p.waitForSelector('#gearsheet.on'); await p.waitForTimeout(150);
+    let a = await audit('#gearsheet');
+    let gl = await said('#gorder .gi-t .words');
+    const gn = await p.$$eval('#gorder .gi-t', (x) => x.length);
+    check(ok(a) && gl.length === gn && gl.some((t) => /foe \[Dazed\]3/.test(t) && /Quest 2\/18 \[XP\]: Knotted Arrow/.test(t)) && gl.some((t) => /Lit: Each use: first breaks 2 foe \[foe guard\]/.test(t)) && gl.some((t) => /Notch Deep: /.test(t)),
+      W + ' px v1.137.1 the gear list: every card an icon line, with Long Trap\'s Dazed 3, the quest, the weapon mod and the notch: ' + JSON.stringify(gl) + ' ' + JSON.stringify(a));
+    const gt = await p.$$eval('#gorder .gi-t .words', (x) => x.map((e) => e.getAttribute('title')));
+    check(gt.some((t) => /Dazed 3/.test(t) && /Quest 2\/18: Knotted Arrow/.test(t)), W + ' px v1.137.1 the long text stays in the title: ' + gt.filter((t) => /Trap|Dazed/.test(t)).join(' | '));
+    await tapc('#gs-done'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(150);
+    a = await audit('#gear');
+    const tl = await said('#gear .eq .mq.split li .words'), mq = await said('#gear .eq .mq:not(.split) li .words');
+    check(ok(a) && tl.some((t) => /^\[a 1\]: foe \[Dazed\]3$/.test(t)) && mq.length === 3 && /\[damage\] \[through guard\]/.test(mq[0]),
+      W + ' px v1.137.1 the fight: the Trap\'s line says Dazed 3 (Long Trap), the quiver\'s 3 rows are icon lines: ' + JSON.stringify(tl) + ' ' + JSON.stringify(mq) + ' ' + JSON.stringify(a));
     // the tree sheet (a common box and a pact)
     await tapc('#pause'); await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
     await tapc('#treebtn'); await p.waitForSelector('#tree.on');
     await tapc('.tnode[data-node="haggle"]'); await p.waitForSelector('#tsheet:not([hidden])');
-    let a = await audit('#tsheet');
+    a = await audit('#tsheet');
     check(ok(a) && a.n === 1 && a.icons >= 2, W + ' px the tree sheet: Haggle as an icon line: ' + JSON.stringify(a) + ' ' + await p.textContent('#tsh-text'));
     await tapc('#tsh-close');
     // every Library row (all shown): the icon line above the long lines
@@ -5329,6 +5350,10 @@ async function worker() {
       const r = await p.$$eval('#lib-body .lb-row', (x) => [x.length, x.filter((e) => e.querySelector('.lb-w .words')).length]);
       rows += r[0]; wrows += r[1];
       check(ok(a), W + ' px Library ' + t + ': icon lines clean: ' + r.join(' rows, icons ') + ' ' + JSON.stringify(a));
+      // v1.137.1 every row fits its list, and nothing in a row is wider than the row (the pact rows were 441 px at 390)
+      const over = await p.$$eval('#lib-body .lb-row', (x) => x.filter((e) => { const r = e.getBoundingClientRect(), l = e.parentElement.getBoundingClientRect();
+        return r.right > Math.min(l.right, innerWidth) + 0.5 || e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('*')].some((k) => { const q = k.getBoundingClientRect(); return q.width && q.right > r.right + 0.5; }); }).map((e) => e.dataset.key + ' ' + Math.round(e.getBoundingClientRect().width)));
+      check(over.length === 0, W + ' px v1.137.1 Library ' + t + ': every row fits its box: ' + over.slice(0, 5).join(', '));
     }
     check(wrows >= 300, W + ' px Library: ' + wrows + ' of ' + rows + ' rows show an icon line');
     check(cerr.length === 0, W + ' px icon text on: no console errors: ' + cerr.slice(0, 3).join(' | '));

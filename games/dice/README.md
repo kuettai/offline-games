@@ -1201,7 +1201,17 @@ with a word each for screen readers, `{v}` the die (a ? until a die is on the ca
 `{d4-6}` a range, `1×/turn` tags, `[Class: ...]` only for that class, a number and its icon in one nowrap span. The page
 (dice-ui.js `wH` / `bH`) shows it on cards, rewards, the replace step, gifts, events, the shop, Pause lists, the tree sheet,
 the cover's weapon line and above each Library row; the long text stays in the title, the aria-label, How to play and the
-Library. A text with no short line, or a built one (a quest's line on a card), shows long. Pause: Icon text on / off
+Library. A text with no short line shows long (v1.137.1: built texts have one, below). Pause: Icon text on / off
 (`og.dice.icons.v1`, on unless 'off'); the e2e suite turns it off for the old text checks, its icons and iconsall sections
 turn it on. Foe Weak reads Dazed in every text (the field stays `fweak`, so saves load as they are). Spiked Shield: a later
 die a turn blocks `D.GTUNE.spikedLate` (1; was 0).
+
+v1.137.1: the lookup is `DiceIcons.find(DiceWords, text)`. It tries the text (X read as `{v}`); then the same words with
+other numbers (Long Trap's Dazed 3, the Long Sword with its tree, Quest 2/18, Grove +6, a +1 arrow): the short line of that
+text with the numbers moved over, by order of use, or no line when the counts differ (never a wrong number); then the
+longest head with a line plus each sentence after it (a card + its quest, weapon mod and notch lines from `D.cardExtra`);
+then the reward wrappers. `tools/dice-words.js` adds the built lines' base forms (`Quest 0/N: ...`, `<mod>: ...`,
+`Notch <name>: ...`, the thrown card, Shift Step's and the quiver's rows). The Magician's zones use `D.handShort`; a quest
+done toast uses the quest's done line with your weapon's name. Long Trap also edits the Trap's split lines (the fight card
+said Dazed 2). Layout: Library rows sit in one `minmax(0, 1fr)` column and long "Only: ..." tags wrap (pact rows were 441 px
+at 390); the gear list's card column no longer grows to its head, and at 360 px and below the need badge goes under the name.

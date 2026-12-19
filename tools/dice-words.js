@@ -73,6 +73,23 @@ function build() {
     table['Burn ' + (D.TORCH_BURN + k)] = (D.TORCH_BURN + k) + ' {burn}';   // Hot Torch
     table['Dodge one hit of the next move, block ' + k] = '{dodge} 1 hit of the next move + ' + k + ' {shield}';   // Low Duck
   }
+  // v1.137.1 the lines the page builds on the fly (DiceIcons.find moves their numbers: Quest 3/9, Grove +6, a +1 arrow):
+  // a held card's quest, weapon mod and notch lines (D.cardExtra), the thrown card, Shift Step's and the quiver's rows.
+  const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  D.QUESTS.forEach((q) => { table['Quest 0/' + q.on.count + ': ' + q.text] = 'Quest 0/' + q.on.count + ' ' + (q.on.ev === 'win' ? '{xp}' : 'hands') + ': ' + q.text; });
+  table['Quest failed'] = 'Quest failed'; table['Quest done'] = 'Quest done';
+  Object.keys(D.WMODS).forEach((id) => { const w = D.WMODS[id], x = table[w.text]; if (x) table[w.name + ': ' + lc(w.text)] = w.name + ': ' + x; });
+  Object.keys(D.NOTCHES).forEach((id) => { const x = table[D.NOTCHES[id].text]; if (x) table[D.notchLine(id)] = (D.NOTCHES[id].tw ? 'Twisted notch ' : 'Notch ') + D.NOTCHES[id].name + ': ' + x; });
+  table['Thrown. You dodge every hit this turn.'] = 'Thrown · {dodge} every hit this turn';
+  table['Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.'] = 'Thrown · Leap: each hit on you this turn \u00bc (round up), {shield} does not help';
+  table['Grove resting: end the rest now'] = 'Grove resting: rest ends now';
+  table['Grove open: add 4 to it'] = 'Grove open: Grove +4';
+  D.MAGIC.forEach((a) => {
+    const n = a.dmg == null ? 'half +' + (a.plus || 0) : String(a.dmg), sn = a.dmg == null ? '\u00bd +' + (a.plus || 0) : String(a.dmg);
+    if (a.lo === 1) table[n + ', past Guard'] = sn + ' {fist} {pierce}';
+    else if (a.burn) table[n + ', burn ' + a.burn] = sn + ' {fist} + ' + a.burn + ' {burn}';
+    else table[n + ', Corrode +' + a.corrode] = sn + ' {fist} + {corrode}' + a.corrode;
+  });
   return { table, missing: [...new Set(missing)], unused: Object.keys(sh).filter((k) => !used[k]), texts: all };
 }
 function file(table) {

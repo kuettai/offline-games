@@ -86,6 +86,74 @@
     }).join('');
   }
   function sayAll(s, o) { return say(only(String(s), o && o.cls)).replace(/ \u00b7 /g, '. '); }
-  var api = { I: I, tok: tok, html: html, md: md, say: say, text: text, sayAll: sayAll, only: only };
+  // ---- v1.137.1 the lookup (was dice-ui.js wordsOf): a long text -> its short line, or null (it shows long). ----
+  // 1. the text, with X read as the die ({v}); 2. a text the game built with other numbers (Long Trap's Dazed 3, the Long
+  // Sword with its tree, Quest 2/9): the short line of the same text with the numbers moved over; 3. a text of several
+  // sentences: the longest head with a line, then each sentence after it (a card + its quest, weapon mod and notch lines);
+  // 4. the reward wrappers ('5+: <card>.', 'Once a fight, tap it: <card>.', '<artifact> No gear slot.').
+  // Numbers: '{v}+2' is one slot (the die and its add); a plain number is a slot. Its n-th use in the long text is its
+  // n-th use in the short line (not inside a {token}); if the counts differ, no line (it shows long, never a wrong number).
+  var NUM = /\{v\}(?:\+(\d+))?|\{[a-z0-9-]+\}|\d+/g;
+  // [{ v: the die?, n: number or the die's add, i: start, len }] (other {tokens} are not slots)
+  function slots(s) {
+    var o = [], m; NUM.lastIndex = 0;
+    while ((m = NUM.exec(s))) { if (m[0].charAt(0) !== '{') o.push({ n: +m[0], i: m.index, len: m[0].length }); else if (/^\{v\}/.test(m[0])) o.push({ v: 1, n: +(m[1] || 0), i: m.index, len: m[0].length }); }
+    return o;
+  }
+  function canon(s) { return s.replace(/\{v\}(?:\+\d+)?/g, '{v}').replace(/\d+/g, '#'); }
+  var IDX = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function index(W) {
+    var x = IDX && IDX.get(W); if (x) return x;
+    x = {}; Object.keys(W).forEach(function (k) { var c = canon(k); if (!x[c]) x[c] = k; });
+    if (IDX) IDX.set(W, x);
+    return x;
+  }
+  // short line s, whose long text has slots a, for a text with slots b (same words): s with b's numbers, or null
+  function renum(s, a, b) {
+    var ss = slots(s), sv = ss.filter(function (x) { return x.v; }), av = a.filter(function (x) { return x.v; }), ed = [], seen = {};
+    for (var k = 0; k < a.length; k++) {
+      if (a[k].v) {
+        if (a[k].n === b[k].n) continue;
+        if (sv.length !== av.length) return null;
+        var vi = av.indexOf(a[k]); ed.push({ i: sv[vi].i, len: sv[vi].len, t: '{v}' + (b[k].n ? '+' + b[k].n : '') });
+        continue;
+      }
+      var n = a[k].n, j = seen[n] = (seen[n] || 0) + 1;
+      if (n === b[k].n) continue;
+      var sh = ss.filter(function (x) { return !x.v && x.n === n; });
+      if (sh.length !== a.filter(function (x) { return !x.v && x.n === n; }).length) return null;
+      ed.push({ i: sh[j - 1].i, len: sh[j - 1].len, t: String(b[k].n) });
+    }
+    ed.sort(function (x, y) { return y.i - x.i; }).forEach(function (e) { s = s.slice(0, e.i) + e.t + s.slice(e.i + e.len); });
+    return s;
+  }
+  function look1(W, k) {
+    if (W[k]) return W[k];
+    if (W[k + '.']) return W[k + '.'];
+    var c = index(W), L = c[canon(k)];
+    if (!L && (L = c[canon(k + '.')])) k += '.';
+    return L ? renum(W[L], slots(L), slots(k)) : null;
+  }
+  function look(W, k) {
+    var x = look1(W, k); if (x) return x;
+    var ps = k.split('. ');
+    for (var h = ps.length - 1; h >= 1; h--) {   // the longest head with a line, then each sentence after it
+      var o = [look1(W, ps.slice(0, h).join('. '))];
+      if (!o[0]) continue;
+      for (var i = h; i < ps.length && o; i++) { var y = look1(W, ps[i].replace(/\.$/, '')); if (y) o.push(y); else o = null; }
+      if (o) return o.join(' \u00b7 ');
+    }
+    return null;
+  }
+  function find(W, t) {
+    if (!W || !t) return null;
+    var k = String(t).replace(/\bX\b/g, '{v}'), x = look(W, k), pre = '', suf = '', m;
+    if (x) return x;
+    if ((m = /^(.*?) (No gear slot(?:, no die)?\.)$/.exec(k))) { k = m[1]; suf = m[2]; }
+    if ((m = /^(Once a fight, tap it|Takes [^:]{1,12}|Up|But|[^ :]{1,8}(?: dice)?): (.+)$/.exec(k)) && look(W, m[2].replace(/\.$/, ''))) { pre = m[1] + ': '; k = m[2]; }
+    x = look(W, k.replace(/\.$/, '')) || look(W, k);
+    return x ? pre + x + (suf ? ' \u00b7 ' + suf : '') : null;
+  }
+  var api = { I: I, tok: tok, html: html, md: md, say: say, text: text, sayAll: sayAll, only: only, find: find };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DiceIcons = api;
 })(this);

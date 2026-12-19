@@ -70,3 +70,38 @@ test('v1.137.0 Spiked Shield: a later die a turn blocks 1, no Thorns', () => {
   assert.equal(s.fight.thorns, t1, 'no Thorns from the 2nd');
   assert.equal(s.fight.pBlock, b1 + D.GTUNE.spikedLate, 'the 2nd blocks 1');
 });
+// v1.137.1 the texts the game builds on the fly have icon lines too (DiceIcons.find).
+test('v1.137.1 find: every table text, X as the die; built texts with other numbers; a card and its extra lines', () => {
+  Object.keys(W).forEach((k) => assert.equal(I.find(W, k.replace(/\{v\}/g, 'X')), W[k], k));
+  // Long Trap: the Trap's text and its split lines (the fight card) say Dazed 3, and so do their icon lines
+  const s = D.newRun('R3AS-48213'); s.tree = Object.assign({}, s.tree, { trap: 1 });
+  const g = s.gear.find((x) => x.id === 'trap'), c = D.card(g, s);
+  assert.match(c.text, /foe Dazed 3/); assert.match(c.lines[0], /foe Dazed 3/); assert.match(D.cardLines(g, s)[0], /Dazed 3/);
+  assert.match(I.find(W, c.lines[0]), /\{dazed\}3/);
+  assert.match(I.find(W, D.cardText(g, null, s)), /^\{d1\}: foe \{dazed\}3 \u00b7 /);
+  // a held card's quest, the weapon mod and a notch: one icon line each, numbers moved over
+  s.quests = { knotted: 2 }; s.wmod = ['lit']; s.gear[0].n = 'deep';
+  const qt = D.cardText(g, null, s);
+  assert.match(qt, /Quest 2\/18: Knotted Arrow$/);
+  assert.match(I.find(W, qt), / \u00b7 Quest 2\/18 \{xp\}: Knotted Arrow$/);
+  const wt = D.cardText(s.gear[0], null, s), wl = I.find(W, wt);
+  assert.match(wt, /Lit: each use/); assert.ok(wl && /Lit: Each use: first breaks 2 foe \{guard\}/.test(wl) && /Notch Deep: /.test(wl), wt + ' -> ' + wl);
+  // the Long Sword with its tree (deal +a, block +b, throw +t): the short line takes the same numbers
+  const L = D.CARDS.long.text.replace('eal {v}', 'eal {v}+2').replace('block 5', 'block 7').replace('throw it for 6', 'throw it for 9').replace(/\{v\}/g, 'X');
+  assert.equal(I.find(W, L), '{v}+2 {fist} + 7\u2212{v} {shield} \u00b7 {d1}: throw for 9 {fist}, {dodge} all, back in {turns}6');
+  // rows the page builds: Shift Step+, the quiver with +1, the thrown card
+  assert.equal(I.find(W, 'Grove open: add 6 to it'), 'Grove open: Grove +6');
+  assert.equal(I.find(W, '6, past Guard'), '6 {fist} {pierce}');
+  assert.equal(I.find(W, 'half +3, burn 2'), '\u00bd +3 {fist} + 2 {burn}');
+  assert.ok(I.find(W, 'Thrown. You dodge every hit this turn.'));
+  // never a wrong number: same words, but a number the short line does not show the same way -> no line
+  assert.equal(I.find(W, 'Quest 2/18: Knotted Arrows'), null);
+});
+test('v1.137.1 the Magician\'s zone as an icon line keeps the numbers of its long text', () => {
+  const o = { id: 'pair', name: 'Pair', v: 6, hit: 12, pierce: true, blk: 4, heal: 2, burn: 1, chill: 3, weak: 2, half: true };
+  const sh = D.handShort(o), long = D.handText(o);
+  assert.equal(sh, '12 {fist} {pierce} + 4 {shield} + 2 {heart} + 1 {burn} + 3 {chill} + foe {dazed}2 (half: clears a foe die)');
+  (long.replace(/^[^:]*: /, '').match(/\d+/g) || []).forEach((n) => assert.ok(sh.indexOf(n) >= 0, n));
+  (sh.match(/\{([a-z0-9-]+)\}/g) || []).forEach((t) => assert.ok(I.tok(t.slice(1, -1)), t));
+  assert.equal(D.handShort(null), '');
+});
