@@ -7,6 +7,7 @@ const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const C = require('../js/changelog.js');
+const OLD = require('../js/changelog-old.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-whatsnew');
@@ -33,6 +34,11 @@ function check(ok, msg) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // Only 127.0.0.1: the app makes 0 outside requests.
+  const outside = [];
+  context.on('request', (r) => { if (!/^(http:\/\/127\.0\.0\.1:|data:|blob:)/.test(r.url())) outside.push(r.url()); });
+  const oldLoads = [];
+  context.on('request', (r) => { if (/changelog-old\.js/.test(r.url())) oldLoads.push(r.url()); });
 
   for (let i = 0; i < 20; i++) {
     const res = await page.goto(BASE).catch(() => null);
@@ -53,8 +59,19 @@ function check(ok, msg) {
   await page.waitForSelector('#wn section');
   const first = await page.textContent('#wn section h2');
   check(first.startsWith(CV) && first.includes('Latest'), 'page: ' + CV + ' is listed first (' + first + ')');
-  check((await page.locator('#wn section').count()) === C.list.length && (await page.textContent('#wn section:last-of-type h2')).startsWith('v1.0.0'),
-    'page: every version from ' + CV + ' down to v1.0.0 (' + C.list.length + ')');
+  // v1.132.1: only the latest 10; Show older versions loads the rest on tap.
+  check(C.list.length === 10 && (await page.locator('#wn section').count()) === 10 && (await page.isVisible('#wn-older')),
+    'page: the latest 10 (' + CV + ' down to ' + C.list[9].version + ') and a Show older versions button');
+  check(await page.evaluate(() => !window.ChangelogOld && !document.querySelector('script[src*="changelog-old"]')), 'page: the older list is not loaded until the tap');
+  await page.click('#wn-older');
+  await page.waitForFunction((n) => document.querySelectorAll('#wn section').length === n, C.list.length + OLD.list.length, { timeout: 5000 }).catch(() => null);
+  check((await page.locator('#wn section').count()) === C.list.length + OLD.list.length && (await page.textContent('#wn section:last-of-type h2')).startsWith('v1.0.0') && !(await page.isVisible('#wn-older')),
+    'Show older: every version down to v1.0.0 (' + (C.list.length + OLD.list.length) + '), button gone');
+  check(await page.evaluate((v) => document.activeElement && document.activeElement.textContent.startsWith(v), OLD.list[0].version), 'Show older: focus moves to ' + OLD.list[0].version);
+  await page.goto(BASE);
+  check(await page.evaluate(() => !window.ChangelogOld && !document.querySelector('script[src*="changelog-old"]') && window.Changelog.list.length === 10), 'home: loads only the latest 10');
+  await page.goBack();
+  await page.waitForSelector('#wn section');
   const fit = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   check(fit, 'page: no sideways scroll at 390');
   await page.screenshot({ path: path.join(OUT, 'whatsnew-390.png'), fullPage: true });
@@ -97,6 +114,11 @@ function check(ok, msg) {
   let ok = false;
   try { await page.goto(BASE + 'whatsnew/'); await page.waitForSelector('#wn section', { timeout: 5000 }); ok = true; } catch (e) { /* reported */ }
   check(ok, 'offline: ./whatsnew/ loads from the cache');
+  let okOld = false;
+  try { await page.click('#wn-older'); await page.waitForFunction((n) => document.querySelectorAll('#wn section').length === n, C.list.length + OLD.list.length, { timeout: 5000 }); okOld = true; } catch (e) { /* reported */ }
+  check(okOld, 'offline: Show older versions loads from the cache');
+  check(oldLoads.length >= 1, 'the older list was fetched (precache and tap: ' + oldLoads.length + ')');
+  check(outside.length === 0, '0 outside requests' + (outside.length ? ': ' + outside.slice(0, 3).join(' ') : ''));
   const real = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
   check(real.length === 0, 'no page errors' + (real.length ? ': ' + real.join(' | ') : ''));
   await browser.close();
