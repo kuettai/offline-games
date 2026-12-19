@@ -338,13 +338,13 @@ test('v1.32.0 Long Bow: Heavy String, Full Draw, Quick Draw, Through Shot; Ready
 
 test('v1.32.0 Crossbow: Oiled Crank, Heavy Bolt, Light Bolt, Second Bolt; Steady Aim, Pinning Bolt, Barbed Bolt, Last Bolt', () => {
   assert.equal(M.apply(D.newRun('RAXN-00001'), [n('cross', 'a1')]).arts.indexOf('crank'), -1);
-  let s = at('cross', [n('cross', 'a1'), n('cross', 'ax')], [6]); put(s, 0); assert.equal(dealt(s), 6 + fx('cross-ax', 'six'));
-  s = at('cross', [n('cross', 'a1'), n('cross', 'ay')], [3]); put(s, 0); assert.equal(dealt(s), 3);
-  s = at('cross', path('cross', 'a', 'y'), [4, 4]); put(s, 0); put(s, 1); assert.equal(dealt(s), 4 + Math.max(0, 4 - fx('cross-a3', 'less')));   // v1.132.0: 7 less
-  s = at('cross', [n('cross', 'b1')], []); s.fight.dice = [{ v: 4, on: -1, aim: true }]; put(s, 0); assert.equal(dealt(s), 4 + fx('cross-b1', 'aim'));
+  let s = at('cross', [n('cross', 'a1'), n('cross', 'ax')], [6]); put(s, 0); assert.equal(dealt(s), 6 + D.BOW_PLUS.cross + fx('cross-ax', 'six'));
+  s = at('cross', [n('cross', 'a1'), n('cross', 'ay')], [3]); put(s, 0); assert.equal(dealt(s), 3 + D.BOW_PLUS.cross);
+  s = at('cross', path('cross', 'a', 'y'), [4, 4]); put(s, 0); put(s, 1); assert.equal(dealt(s), 4 + D.BOW_PLUS.cross + Math.max(0, 4 + D.BOW_PLUS.cross - fx('cross-a3', 'less')));   // v1.132.0: 7 less
+  s = at('cross', [n('cross', 'b1')], []); s.fight.dice = [{ v: 4, on: -1, aim: true }]; put(s, 0); assert.equal(dealt(s), 4 + D.BOW_PLUS.cross + fx('cross-b1', 'aim'));
   s = at('cross', [n('cross', 'b1'), n('cross', 'bx')], [4]); put(s, 0); assert.equal(s.fight.fweak, fx('cross-bx', 'weak'));
   s = at('cross', [n('cross', 'b1'), n('cross', 'by')], [4]); put(s, 0); assert.equal(s.fight.corrode, 1);
-  s = at('cross', path('cross', 'b', 'x'), [4], { hp: 20 }); s.fight.hp = 10; put(s, 0); assert.equal(s.fight.hp, 10 - 4 - fx('cross-b3', 'low'));
+  s = at('cross', path('cross', 'b', 'x'), [4], { hp: 20 }); s.fight.hp = 10; put(s, 0); assert.equal(s.fight.hp, 10 - 4 - D.BOW_PLUS.cross - fx('cross-b3', 'low'));
 });
 
 test('v1.32.0 Acid Bow: Strong Acid, Eat Through, Acid Pool, Dissolve; Sharp Tip, Weakening Acid, Fumes, Twin Vials', () => {
@@ -415,7 +415,7 @@ test('v1.32.0 Tower Shield: Light Plate, Bulwark, Spiked Wall, Fortress; Shield 
   const G = D.GTUNE, blk = (v) => Math.max(1, v + G.tower);   // the Tower Shield's block for a die (v1.30.1: the die -3, 1 at least)
   assert.equal(M.apply(D.newRun('RGT-00001'), [n('tower', 'a1')]).arts.indexOf('plate'), -1);
   let s = at('tower', [n('tower', 'a1'), n('tower', 'ax')], [6]); put(s, 0); assert.equal(s.fight.pBlock, blk(6) + fx('tower-ax', 'blk'));
-  s = at('tower', [n('tower', 'a1'), n('tower', 'ay')], [4]); put(s, 0); assert.equal(s.fight.thorns, G.towerThorns + fx('tower-ay', 'thorns'));
+  s = at('tower', [n('tower', 'a1'), n('tower', 'ay')], [6]); put(s, 0); assert.equal(s.fight.thorns, G.towerThorns + fx('tower-ay', 'thorns'));   // v1.132.0: base Thorns on a 6
   s = at('tower', path('tower', 'a', 'x'), [6]); put(s, 0); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   assert.equal(s.fight.pBlock, Math.min(G.holdMax, blk(6) + fx('tower-ax', 'blk')));   // Fortress: the block left stays
   const edge = fx('tower-b1', 'hit');
@@ -423,7 +423,7 @@ test('v1.32.0 Tower Shield: Light Plate, Bulwark, Spiked Wall, Fortress; Shield 
   s = at('tower', [n('tower', 'b1'), n('tower', 'bx')], [4]); s.fight.grudge = 8; put(s, 0); assert.equal(dealt(s), edge + Math.floor(8 * fx('tower-bx', 'ghalf') / 4) - 1); assert.equal(s.fight.grudge, 8);
   s = at('tower', [n('tower', 'b1'), n('tower', 'by')], [3]); put(s, 0); assert.equal(s.fight.pBlock, blk(3) + fx('tower-by', 'blk'));
   assert.match(D.why(at('tower', [], [3]), 0, 0), /takes/);
-  s = at('tower', path('tower', 'b', 'y'), [6, 6]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 2 * (blk(6) + fx('tower-by', 'blk')) - fx('tower-b3', 'less'));
+  s = at('tower', path('tower', 'b', 'y'), [6, 6]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, blk(6) + fx('tower-by', 'blk') + Math.max(0, blk(6) + fx('tower-by', 'blk') - fx('tower-b3', 'less')));
 });
 
 test('v1.32.0 Spiked Shield: Long Spikes, Deep Spikes, Sting Back, Iron Briar; Wide Shield, Firm Stand, Barbed Rim, Double Spike', () => {

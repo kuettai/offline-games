@@ -1329,8 +1329,8 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   // Crossbow: 4-6 (+ 3-6), through the foe's Guard (the Guard stays).
   s = archerAt('RAX-48213', [3, 5]); s.fight.block = 4;
   assert.ok(D.why(s, 0, 0));
-  assert.equal(D.preview(s, 1, 0), 'Deal 5 through Guard');
-  D.place(s, 1, 0); assert.deepEqual([s.fight.hp, s.fight.block], [94, 4]);
+  assert.equal(D.preview(s, 1, 0), 'Deal 4 through Guard');   // v1.132.0: the Crossbow deals the die -1
+  D.place(s, 1, 0); assert.deepEqual([s.fight.hp, s.fight.block], [95, 4]);
   s.gear[0].up = true; s.fight.uses = {}; assert.ok(D.why(s, 0, 0), 'v1.56.0: Crossbow+ still takes 4+');
   // Acid Bow: odd, deal ceil(die/2), then Corrode +1 (5 at most); every later hit +Corrode.
   s = archerAt('RAA-48213', [5, 4, 3]);
@@ -1354,7 +1354,7 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   assert.equal(s.fight.hp, 97);
   // Oiled Edge and Wolf Tooth work on bows.
   s = archerAt('RAX-48213', [6]); s.arts = ['edge', 'wolf']; s.hp = 10;
-  D.place(s, 0, 0); assert.deepEqual([s.fight.hp, s.hp], [92, 11]);
+  D.place(s, 0, 0); assert.deepEqual([s.fight.hp, s.hp], [93, 11]);   // v1.132.0: 6 -1 +1
 });
 
 test('v1.23.0 Archer: kills end the fight, save and restore mid-fight with Aim', () => {
@@ -2602,10 +2602,11 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   let s = guardAt('RGT-48213', [5, 3, 6, 2]);
   assert.match(D.why(s, 1, 0), /takes a 4\+/);
   let r = D.place(s, 0, 0);
-  assert.deepEqual([blk(r), s.fight.thorns], [[2], 1], 'Tower: block the die -3, Thorns +1 (v1.65.0, was 2)');
+  assert.deepEqual([blk(r), s.fight.thorns], [[1], 0], 'Tower: v1.132.0 block the die -4, no Thorns on a 5');
+  s.fight.uses = {}; r = D.place(s, 2, 0); assert.deepEqual([blk(r), s.fight.thorns], [[2], 1], 'Tower: a 6 blocks 2 and gives Thorns +1');
   // v1.56.0: + and ++ are paths (Wall Back by default): the need and the block stay.
   s = guardAt('RGT-48213', [3, 6]); s.gear[0].up = true; assert.match(D.why(s, 0, 0), /takes a 4\+/, 'Tower+: still 4+');
-  s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [3], 'Tower++: the die -3');
+  s.gear[0].up = 2; r = D.place(s, 1, 0); assert.deepEqual(blk(r), [2], 'Tower++: the die -3 (v1.132.0: base -4, ++ +1)');
   s = guardAt('RGS-48213', [4, 3]);
   assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
   s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[0], 2], 'Spiked+ (Thorn Store): v1.132.0 no block, Thorns 3 -1');
@@ -2664,7 +2665,7 @@ test('v1.28.0 Heavy Plate: attack cards deal 1 less a hit; Thorns are not cut', 
   s.gear.push({ id: 'spite', up: false });
   D.place(s, 0, gi(s, 'spite'));
   assert.equal(99 - s.fight.hp, 5, 'v1.33.0 Get Even (split): a 4 deals 4 +2, -1');
-  D.place(s, 1, 0);   // Tower: Thorns 1 (v1.65.0; v1.30.1: 2)
+  s.fight.dice[1].v = 6; D.place(s, 1, 0);   // Tower: Thorns 1 (v1.132.0: on a 6 only; v1.65.0; v1.30.1: 2)
   const hp = s.fight.hp; D.endTurn(s);
   assert.equal(hp - s.fight.hp, 2 * D.GTUNE.towerThorns, 'two hits, the Thorns each, not cut');
   const w = guardAt('RGM-48213', [4]); D.place(w, 0, 0);
@@ -3211,8 +3212,8 @@ test('v1.30.1 Guardian: Grudge +1 a hit you take, +2 past your block; Thorns max
   g.gear[0].up = 2; g.fight.uses = {}; assert.ok(D.why(g, 2, 0), 'Spiked++ still takes 1-3');
   g.fight.thorns = 5; D.place(g, 3, 0); assert.equal(g.fight.thorns, 5, 'Thorns at most 5');
   // Tower Shield: block the die -3 (1 at least), Thorns +2; ++ the die -2.
-  let t = guardAt('RGT-48213', [5, 4]); r = D.place(t, 0, 0);
-  assert.deepEqual([blk(r), t.fight.thorns], [[2], 1]);
+  let t = guardAt('RGT-48213', [6, 4]); r = D.place(t, 0, 0);
+  assert.deepEqual([blk(r), t.fight.thorns], [[2], 1], 'v1.132.0: a 6 blocks 6 -4 and gives Thorns');
   t.gear[0].up = 2; t.fight.uses = {}; r = D.place(t, 1, 0); assert.deepEqual(blk(r), [1], 'v1.56.0 Tower++: the die -3 (1 at least)');
   assert.equal(D.card({ id: 'spiked' }).text, 'Thorns {v}\u22121 (the 1st a turn)', 'v1.132.0: no block, Thorns the die -1, the 1st Spiked die a turn');
 });
@@ -3273,7 +3274,7 @@ test('v1.31.0 guard: the Crossbow (+ and ++) goes through guard and block; Foe G
     s.gear[0].up = up;
     s.fight.guard = 3; s.fight.block = 3;
     D.place(s, 0, 0);
-    assert.equal(s.fight.hp, 99 - 5, 'Crossbow ' + up);   // v1.56.0: no flat ++ +1
+    assert.equal(s.fight.hp, 99 - 4, 'Crossbow ' + up);   // v1.132.0: the die -1 (++ +1 cancels it)
     assert.equal(s.fight.block, 3, 'the block stays');
   }
   const code = 'R5SN-40001';
