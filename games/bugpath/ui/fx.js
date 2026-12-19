@@ -162,6 +162,13 @@
   });
   // v1.123.0 Slingshot: a grey pebble arcs up to the bug, then a small grey star. Pebble Burst: a ring of pebbles
   // spreads to the burst's edge. Net Shot: a criss-cross net drops over the flyer.
+  // v1.124.0 Sniper: a bright red trail from the tube to the bug (Pierce: on through the line), a star on each hit.
+  def('snipeShot', 0.3, function (f, p) {
+    var end = f.pts.length > 1 ? f.pts.reduce(function (a, q) { return Math.hypot(q[0] - f.fx, q[1] - f.fy) > Math.hypot(a[0] - f.fx, a[1] - f.fy) ? q : a; }, [f.x, f.y]) : [f.x, f.y];
+    UI.ctx.globalAlpha = 1 - p; UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = f.line ? 3 : 2;
+    UI.ctx.beginPath(); UI.ctx.moveTo(f.fx, f.fy); UI.ctx.lineTo(end[0], end[1]); UI.ctx.stroke(); UI.ctx.globalAlpha = 1;
+    f.pts.forEach(function (q) { star(q[0], q[1], 4 + 6 * eo(p), '#c0261f', 1 - p, 5); });
+  });
   def('pebble', 0.6, function (f, p) {
     var q = seg(p, 0, 0.5);
     if (q < 1) {
@@ -480,6 +487,8 @@
     else if (f.k === 'web') addFx('webShot', 0.5, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
     else if (f.k === 'snap') { addFx('thump', 0.4, { x: x, y: y, r: UI.tile * 0.5 }); addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.spot, n: 6, text: 'SNAP' }); }
     else if (f.k === 'mirror') addFx('hit', 0.3, { x: x, y: y, col: '#e0a92a', n: 8 });
+    else if (f.k === 'snipe') addFx('snipeShot', 0.35, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }), line: f.line });
+    else if (f.k === 'land') addFx('hit', 0.4, { x: x, y: y, col: '#2463b0', n: 6 });   // v1.124.0 a Wet flyer drops
     else if (f.k === 'pebble') addFx('pebble', 0.32, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
     else if (f.k === 'burst') addFx('burst', 0.3, { x: x, y: y, r: P(f.r) });
     else if (f.k === 'net') addFx('net', 0.4, { x: x, y: y });

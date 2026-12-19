@@ -78,5 +78,10 @@
       [{ id: 'slRange', name: 'Long Band', text: 'Range +0.3', v: 0.3 }, { id: 'slCost', name: 'Cheap Sling', text: 'Costs 10 less', v: 10 }],
       [{ id: 'slSplash', name: 'Wide Burst', text: 'Pebble Burst +0.2', v: 0.2, fork: 'a' }, { id: 'slNet', name: 'Long Net', text: 'Nets hold 0.5 s longer', v: 0.5, fork: 'b' }],
       [{ id: 'slAir', name: 'Sky Hunter', text: '+1 hit on flyers', v: 1 }, { id: 'slGround', name: 'Flat Stone', text: 'Full hit on ground bugs' }]] };
-  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'rod', 'barrel'];
+  // World 5 Sniper (v1.124.0)
+  TREE.sniper = { name: 'Sniper', rows: [
+      [{ id: 'snFast', name: 'Quick Bolt', text: '0.5 s faster', v: 0.5 }, { id: 'snCost', name: 'Cheap Sniper', text: 'Costs 20 less', v: 20 }],
+      [{ id: 'snLine', name: 'Wide Pierce', text: 'Pierce line +0.15', v: 0.15, fork: 'a' }, { id: 'snMarkL', name: 'Long Mark', text: 'The mark lasts 1.5 s more', v: 1.5, fork: 'b' }],
+      [{ id: 'snSee', name: 'Night Scope', text: 'Sees hidden bugs' }, { id: 'snHead', name: 'Head Shot', text: 'Every 4th shot hits x2', v: 4 }]] };
+  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'sniper', 'rod', 'barrel'];
 })(typeof window !== 'undefined' ? window : globalThis);

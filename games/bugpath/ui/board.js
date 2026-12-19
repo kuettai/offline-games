@@ -39,6 +39,18 @@
 
   // ---- drawing
   function P(x) { return x * UI.tile; }
+  // v1.124.0 a base under a tower (or alone on its square), z = the square. Bottle Cap: a red crimped disc with a light rim.
+  function drawBase(g, k, x, y, z) {
+    g.save(); g.translate(x, y);
+    if (k === 'cap') {
+      var R = z * 0.47; g.fillStyle = '#c0261f'; g.strokeStyle = '#4a0a0a'; g.lineWidth = Math.max(1, z * 0.03); g.beginPath();
+      for (var i = 0; i <= 42; i++) { var a = i / 42 * Math.PI * 2, rr = i % 2 ? R : R * 0.92; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+      g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#f2c2bd'; g.beginPath(); g.arc(0, 0, R * 0.72, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+  UI.drawBase = drawBase;
   function drawTower(g, k, x, y, z, lvl) {
     g.save(); g.translate(x, y); g.lineCap = 'round'; g.lineJoin = 'round';
     g.lineWidth = Math.max(1.5, z * 0.07); g.strokeStyle = C.fg;
@@ -106,6 +118,11 @@
       g.fillStyle = '#3b6ea5'; g.beginPath(); g.rect(-z * 0.26, -z * 0.26, z * 0.52, z * 0.62); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(-z * 0.26, -z * 0.04); g.lineTo(z * 0.26, -z * 0.04); g.moveTo(-z * 0.26, z * 0.18); g.lineTo(z * 0.26, z * 0.18); g.stroke();
       g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(0, -z * 0.26, z * 0.22, z * 0.07, 0, 0, 7); g.fill();
+    } else if (k === 'sniper') { // v1.124.0 a pea shooter on a tripod: a brass tube, a red sight
+      g.beginPath(); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(-z * 0.26, z * 0.4); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(z * 0.22, z * 0.4); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(-z * 0.02, z * 0.4); g.stroke();
+      g.save(); g.rotate(-0.35); g.fillStyle = '#b8862b'; g.fillRect(-z * 0.3, -z * 0.1, z * 0.66, z * 0.15); g.strokeRect(-z * 0.3, -z * 0.1, z * 0.66, z * 0.15);
+      g.fillStyle = C.fg; g.fillRect(z * 0.32, -z * 0.13, z * 0.06, z * 0.21);
+      g.fillStyle = '#c0261f'; g.beginPath(); g.arc(-z * 0.04, -z * 0.18, z * 0.06, 0, 7); g.fill(); g.restore();
     } else if (k === 'sling') {  // v1.123.0 a slingshot: a wooden Y, a red band, a grey pebble in the pouch
       g.strokeStyle = C.fg; g.lineWidth = Math.max(3, z * 0.15);
       g.beginPath(); g.moveTo(0, z * 0.4); g.lineTo(0, z * 0.04); g.lineTo(-z * 0.24, -z * 0.32); g.moveTo(0, z * 0.04); g.lineTo(z * 0.24, -z * 0.32); g.stroke();
@@ -744,6 +761,18 @@
       UI.ctx.beginPath(); UI.ctx.arc(lx, ly, rr, 0, TAU); UI.ctx.fill(); UI.ctx.beginPath(); UI.ctx.arc(lx, ly, rr * 0.7, 0, TAU); UI.ctx.fill();
       UI.ctx.globalAlpha = 1;
     });
+    // v1.124.0 bases: drawn under the tower, a bit wider, so they peek out (a red Bottle Cap with crimps)
+    Object.keys(UI.s.bases || {}).forEach(function (q) { var b = UI.s.bases[q]; drawBase(UI.ctx, b.k, P(b.c + 0.5), P(b.r + 0.5), UI.tile); });
+    // v1.124.0 a water tower picked in the build ring: every water square it may stand on gets a white dashed ring and a blue wave
+    var pk = UI.sel && UI.sel.pick && !UI.sel.pickBase ? UI.sel.pick : null; UI.waterMarks = 0;
+    if (pk && BP.WATER_T[pk]) for (var wc = 0; wc < NC(); wc++) for (var wr = 0; wr < NR(); wr++) {
+      if (!BP.waterSq(UI.s, wc, wr) || !BP.canBuild(UI.s, wc, wr, null, pk)) continue;
+      var mx = P(wc + 0.5), my = P(wr + 0.5); UI.waterMarks++;
+      UI.ctx.strokeStyle = '#fff'; UI.ctx.lineWidth = 2; UI.ctx.setLineDash([4, 3]); UI.ctx.beginPath(); UI.ctx.arc(mx, my, UI.tile * 0.4, 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]);
+      UI.ctx.strokeStyle = '#1f5f9e'; UI.ctx.lineWidth = 2; UI.ctx.beginPath();
+      for (var wx = -0.22; wx <= 0.221; wx += 0.02) { var yy = my + Math.sin((wx + 0.22) / 0.44 * TAU) * UI.tile * 0.06; if (wx === -0.22) UI.ctx.moveTo(mx + wx * UI.tile, yy); else UI.ctx.lineTo(mx + wx * UI.tile, yy); }
+      UI.ctx.stroke();
+    }
     var warmOn = UI.s.towers.some(function (t) { return t.k === 'lamp' && t.lvl >= 2 && t.fork === 'b'; }); UI.glowDrawn = 0;
     UI.s.towers.forEach(function (t) {
       var on = UI.sel && UI.sel.tower === t, o = UI.towersSeen[t.id], age = o ? UI.T - o.born : 9;
@@ -753,6 +782,8 @@
       if (sc !== 1) { UI.ctx.translate(cx, cy); UI.ctx.scale(sc, sc); UI.ctx.translate(-cx, -cy); }
       UI.ctx.fillStyle = C.card; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = on ? 3 : 1;
       var bx = cx - bz / 2, by = cy - bz / 2, pad = half ? 1.5 : 3;
+      if (!half && BP.baseAt(UI.s, t.c, t.r)) pad = 6;   // on a base: the box sits a little smaller, so the base shows round it
+      if (!half && BP.onWaterSq(UI.s, t) && !BP.baseAt(UI.s, t.c, t.r)) UI.ctx.fillStyle = '#e6f1fb';   // a water tower on a puddle
       UI.ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); UI.ctx.strokeRect(bx + pad + 0.5, by + pad + 0.5, bz - pad * 2 - 1, bz - pad * 2 - 1);
       var dy = t.fire > 0 && t.k === 'stamp' && !rm ? UI.tile * 0.05 : 0;
       drawTower(UI.ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : t.lvl);
@@ -769,9 +800,25 @@
         UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.22, 0, TAU); UI.ctx.stroke();
         UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 2.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.47, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, t.webT / BP.WEB_T)); UI.ctx.stroke();
       }
+      if (t.k === 'sniper') {                    // v1.124.0 its reload: a red ring that fills over the gap
+        var rs = BP.runStats(UI.s, t), fillR = clamp(1 - Math.max(0, t.cd) / rs.rate);
+        UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = 2.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.46, -Math.PI / 2, -Math.PI / 2 + TAU * fillR); UI.ctx.stroke();
+      }
       UI.ctx.restore();
     });
-    if (UI.sel && UI.sel.tower) { var rp = BP.towerPos(UI.sel.tower); ring(rp[0] - 0.5, rp[1] - 0.5, BP.runStats(UI.s, UI.sel.tower).range); }
+    // v1.124.0 the Sniper's aim between shots (during a wave): a dashed red line to its next target and a cross on it
+    UI.aimDrawn = 0;
+    if (UI.s.running) UI.s.towers.forEach(function (t) {
+      if (t.k !== 'sniper' || t.webT > 0) return;
+      var tg = BP.snipeList(UI.s, t)[0]; if (!tg) return;
+      var a0 = BP.towerPos(t), ax = P(tg.pos[0]), ay = P(tg.pos[1]); UI.aimDrawn++;
+      UI.ctx.strokeStyle = 'rgba(192,38,31,.7)'; UI.ctx.lineWidth = 1.5; UI.ctx.setLineDash([5, 4]);
+      UI.ctx.beginPath(); UI.ctx.moveTo(P(a0[0]), P(a0[1])); UI.ctx.lineTo(ax, ay); UI.ctx.stroke(); UI.ctx.setLineDash([]);
+      var cr = UI.tile * 0.28; UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = 2;
+      UI.ctx.beginPath(); UI.ctx.arc(ax, ay, cr * 0.7, 0, TAU); UI.ctx.moveTo(ax - cr, ay); UI.ctx.lineTo(ax + cr, ay); UI.ctx.moveTo(ax, ay - cr); UI.ctx.lineTo(ax, ay + cr); UI.ctx.stroke();
+    });
+    // the picked tower's range (the Sniper's whole map is no ring: its card says 'whole map')
+    if (UI.sel && UI.sel.tower && UI.sel.tower.k !== 'sniper') { var rp = BP.towerPos(UI.sel.tower); ring(rp[0] - 0.5, rp[1] - 0.5, BP.runStats(UI.s, UI.sel.tower).range); }
     if (UI.s.clouds) UI.s.clouds.forEach(function (c2) {     // Pepper clouds: soft brown puffs and red flecks
       if (c2.ink) {                                     // an Ink Pool: a flat navy puddle that fades
         UI.ctx.globalAlpha = Math.min(1, c2.t / 0.6) * 0.28; UI.ctx.fillStyle = '#1f2d5a';

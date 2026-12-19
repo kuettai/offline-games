@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.123.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.124.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.124.0', date: '2026-12-19', items: [
+      'Bug Path: a new Garage tower, the Sniper. It hits one ground bug anywhere on the map every 5 s, and starts on the strongest. One a map, Garage and Roof only.',
+      'Bug Path: the Sniper\u2019s last pick: Pierce Shot hits every ground bug on its line, Marker makes the bug take 25% more from every tower for 3 s.',
+      'Bug Path: a Sprinkler, Rain Barrel or Storm Rod can stand on Garden puddles and the Roof gutter, and does more there. A Bottle Cap (20 gold) lets any tower stand on water.',
+      'Bug Path: a Sprinkler with a spray to spare wets a flyer. A wet moth or wasp drops and walks for 1 s, so ground towers can hit it. Bosses never fall.'
+    ] },
     { version: 'v1.123.0', date: '2026-12-19', items: [
       'Bug Path: a new Garden tower, the Slingshot. It shoots flyers first and hits flyers near them too; ground bugs take only 1.',
       'Bug Path: the Slingshot\u2019s last pick: Pebble Burst for flyer swarms, or Net Shot, which nets a flyer so it walks and ground towers hit it.',

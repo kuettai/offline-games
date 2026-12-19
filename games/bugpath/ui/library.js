@@ -35,7 +35,7 @@
 
   // ---- words read from the tables
   var ROLE = { point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
-    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back', bolt: 'a bolt, jumps to wet bugs', soak: 'wets bugs', sling: 'anti-air, splash' };
+    cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back', bolt: 'a bolt, jumps to wet bugs', soak: 'wets bugs', sling: 'anti-air, splash', snipe: 'whole map, ground' };
   function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
   function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
   function bTag(B) {
@@ -82,7 +82,7 @@
       T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'blow' ? ['Push', T.push] : T.kind === 'soak' ? ['Wet', T.wet + ' s'] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
     if (T.kind === 'mirror') ev = ['Own shot', 'none'];
     if (T.kind === 'trap') ev = ['Reset', T.rate + ' s'];
-    return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : ['Range', T.range], ev];
+    return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : T.range >= 50 ? ['Range', 'map'] : ['Range', T.range], ev];
   }
   function names(ks) { return ks.slice(0, 3).map(function (k) { return plural(BP.BUGS[k].name); }).join(', '); }
   function reason(pred, why) { var ks = openBugs(pred); return ks.length ? names(ks) + ' (' + why + ')' : ''; }
@@ -100,12 +100,14 @@
     if (T.kind === 'flame') { good.push(reason(function (B) { return B.shell || B.curl; }, 'fire gets past shells')); good.push(reason(function (B) { return nb(B) && !B.fly; }, 'x2 on oil')); }
     if (T.kind === 'bolt') { good.push(reason(function (B) { return B.boss; }, 'one big bolt')); good.push(reason(function (B) { return nb(B) && !B.noWet; }, 'x2 and jumps when wet')); }
     if (T.kind === 'soak') good.push(reason(function (B) { return B.landWet; }, 'a wet one lands'));
+    if (T.kind === 'snipe') { good.push(reason(function (B) { return B.boss && !B.fly; }, 'a hit from anywhere')); good.push(reason(function (B) { return B.shell && !B.boss; }, 'shells do not stop it')); }
     if (T.kind === 'sling') good.push(reason(function (B) { return nb(B) && B.fly; }, 'flyers first, and flyers near'));
     if (T.kind === 'blow') good.push(reason(function (B) { return nb(B) && B.fly; }, 'blows them back'));
     if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
     if (T.kind === 'bolt' || T.kind === 'soak') bad.push(reason(function (B) { return B.noWet; }, 'never wet'));
+    if (T.kind === 'snipe') bad.push(reason(function (B, x) { return nb(B) && !B.fly && (x === 'ant' || x === 'mite' || B.split); }, 'one bug every 5 s'));
     if (T.kind === 'sling') bad.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 4; }, 'ground bugs take 1'));
     if (T.kind === 'blow') bad.push(reason(function (B) { return nb(B) && !B.fly; }, 'ground bugs: no push'));
     if (T.kind === 'flame') bad.push(reason(function (B) { return nb(B) && B.hide; }, 'cannot see hidden'));
@@ -131,6 +133,7 @@
     if (B.fly) { add('rod'); add('sling'); add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
     if (B.hide) { add('lamp'); }
     if (B.heal) { add('pepper'); add('stamp'); }
+    if (B.boss && !B.fly) add('sniper');
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
     if (B.dig) { add('ink'); add('lamp'); }
     if (B.web) { add('lamp'); add('ink'); }
@@ -396,6 +399,12 @@
       A.tower(k, 3.8, 0.9);
       A.fx('wind', 0.8, 0.4, { x: 3.8, y: 0.9, pts: [[x, R - 0.4]] });
       A.bug('hfly', x, { y: R - 0.4 });
+    } };
+    if (kind === 'snipe') return { still: 0.9, f: function (A, t) {   // v1.124.0: a red aim line, then one shot across the strip
+      var x = 4 + t * 0.6, hp = t < 0.9 ? 2 : 1;
+      A.tower(k, 0.8, 0.9);
+      A.fx('snipeShot', 0.9, 0.3, { x: x, y: R, from: [0.8, 0.9], pts: [[x, R]], line: 0 });
+      A.bug('beetle', x, { hp: hp, max: 2 });
     } };
     if (kind === 'sling') return { still: 0.75, f: function (A, t) {   // v1.123.0: a pebble at a moth, a burst hits the moths near it
       var xs = [3.2, 3.8].map(function (x) { return x + t * 0.9; }), hp = t < 0.6 ? 2 : t < 1.4 ? 1 : 0;

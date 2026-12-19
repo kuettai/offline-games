@@ -142,7 +142,7 @@
       if (road) UI.sel = { path: 1, c: c, r: r, road: true };
       else say(UI.s.water[key] ? 'A puddle on the path: bugs walk 30% slower here and get Wet.' : 'Bugs walk here. Build on the ' + (BP.worldOf(UI.s.map).id === 2 ? 'grass.' : BP.worldOf(UI.s.map).id === 3 ? 'floor tiles.' : 'white squares.'));
     }
-    else if (UI.s.water[key]) say('A puddle: no building on water.');
+    else if (BP.waterSq(UI.s, c, r)) UI.sel = { tile: 1, c: c, r: r, water: 1 };   // v1.124.0 water towers, or a Bottle Cap first
     else UI.sel = { tile: 1, c: c, r: r };
     refresh();
   }

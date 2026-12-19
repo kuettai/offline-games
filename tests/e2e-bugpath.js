@@ -438,10 +438,12 @@ async function pickPort() {
         await tap(p9, c, r);
       }
       check(corners.every(Boolean), `${W}: taps land on the right 9 x 13 square (corners and middle)`);
-      // a puddle: no building
+      // a puddle (v1.124.0): a water ring, the Sprinkler and the Bottle Cap only
       const pond = await p9.evaluate(() => { const s = BugPath.ui.s; return BugPath.MAPS[6].water.find((q) => !s.pathTiles[q[0] + ',' + q[1]]); });
       await tap(p9, pond[0], pond[1]);
-      check((await p9.textContent('#toast')).includes('no building on water') && await p9.isHidden('#tmenu'), `${W}: a puddle square: 'no building on water', no ring`);
+      const pr = await p9.evaluate(() => [...document.querySelectorAll('#tmenu .tm-rb')].map((b) => b.dataset.k || b.dataset.base).join());
+      check(pr === 'sprinkler,cap', `${W}: a puddle square: a ring of the water towers and the Bottle Cap (${pr})`);
+      await p9.keyboard.press('Escape');
       // the build ring: 6 towers, 48 px round buttons, all on the board
       const sq0 = await p9.evaluate(() => { const s = BugPath.ui.s; for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (BugPath.canBuild(s, c, r, null, 'pin')) return [c, r]; });
       await tap(p9, sq0[0], sq0[1]);
@@ -861,7 +863,7 @@ async function pickPort() {
       await pr.waitForSelector('#board', { state: 'attached' });
       await pr.click('#libb');
       const all = await pr.evaluate(() => ({ locks: document.querySelectorAll('#lib .ti.lock').length, tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent) }));
-      check(all.locks === 0 && all.tabs[0] === 'Towers 15/15' && all.tabs[1] === 'Bugs 28/28', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
+      check(all.locks === 0 && all.tabs[0] === 'Towers 16/16' && all.tabs[1] === 'Bugs 28/28', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
       await pr.click('#lib button.ti[data-k="mirror"]');
       await pr.waitForTimeout(400);
       const rm = await pr.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames, loop: document.querySelector('#lib .loop').textContent }));
@@ -1461,6 +1463,70 @@ async function pickPort() {
       check(rq.fly === 0 && rq.tot === '+47' && rq.n === 3 && rq.an === 'none', `reduced motion: the win's end state at once (+47 = 28 + 19, 3 NEW, no pop, nothing flies) (${JSON.stringify(rq)})`);
       await pr1.screenshot({ path: path.join(SHOTS, 'win-reduced-390.png') });
       await cr1.close();
+    }
+
+    // ---- v1.124.0: water squares, the Bottle Cap, the Sniper (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: cw, page: pw } = await newPage(W);
+      await pw.goto(GAME); await pw.waitForSelector('#board', { state: 'attached' });
+      const seed = (upTo, kit) => pw.evaluate(([n, k]) => { if (BugPath.ui.s) BugPath.ui.s.over = true; const best = {}; for (let m = 1; m <= n; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, kit: k })); }, [upTo, kit]);
+      const UIq = (f) => pw.evaluate(f);
+      // 1. the Garden: a Sprinkler picked marks the water squares it may use
+      await seed(20, ['sprinkler', 'sniper', 'pin', 'ink', 'lamp', 'stamp']); await pw.reload(); await pw.waitForSelector('#board', { state: 'attached' });
+      await stage(pw, 8); await UIq(() => { BugPath.ui.s.gold = 9999; BugPath.ui.step(0); });
+      const sq = await UIq(() => { const s = BugPath.ui.s, out = { land: null, water: [] }; for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) { if (BugPath.waterSq(s, c, r)) out.water.push([c, r]); else if (!out.land && r > 2 && BugPath.canBuild(s, c, r)) out.land = [c, r]; } return out; });
+      await tap(pw, sq.land[0], sq.land[1]); await pw.click('.tm-rb[data-k="sprinkler"]'); await pw.waitForTimeout(100);
+      const marks = await UIq(() => window.BugPathUI.waterMarks);
+      check(marks === sq.water.length && marks > 0 && (await pw.textContent('.tm-cap')).includes('Sprinkler'), `${W}: a Sprinkler picked: ${marks} water squares get a ring (of ${sq.water.length})`);
+      await pw.screenshot({ path: SH('water-marks') });
+      check(await pw.getAttribute('.tm-rb[data-k="sniper"]', 'class').then((c) => c.includes('no')) && (await pw.getAttribute('.tm-rb[data-k="sniper"]', 'aria-label')).includes('only in the Garage and the Roof'), `${W}: the Sniper in the Garden: in the ring, dimmed, says why`);
+      await pw.click('.tm-rb[data-k="sniper"]'); await pw.click('.tm-rb[data-k="sniper"]');
+      check(await UIq(() => !BugPath.ui.s.towers.some((t) => t.k === 'sniper')), `${W}: a second tap does not build it`);
+      await pw.keyboard.press('Escape');
+      // 2. a water square: water towers and the Bottle Cap only; the cap, then a Pin on it; sell keeps the cap; sell the cap
+      const [wc, wr] = sq.water[0];
+      await tap(pw, wc, wr);
+      const wr1 = await UIq(() => [...document.querySelectorAll('#tmenu .tm-rb')].map((b) => b.dataset.k || 'base:' + b.dataset.base).join());
+      check(wr1 === 'sprinkler,base:cap', `${W}: a water square's ring: the water towers in the loadout and the Bottle Cap (${wr1})`);
+      await pw.screenshot({ path: SH('water-ring') });
+      await pw.click('.tm-rb[data-base="cap"]');
+      check((await pw.textContent('.tm-cap')).includes('Bottle Cap') && (await pw.textContent('.tm-cap')).includes('20 gold'), `${W}: the cap's caption: Bottle Cap, 20 gold`);
+      const g0 = await UIq(() => BugPath.ui.s.gold);
+      await pw.click('.tm-rb[data-base="cap"]'); await pw.waitForTimeout(100);
+      const placed = await UIq(() => ({ gold: BugPath.ui.s.gold, ks: [...document.querySelectorAll('#tmenu .tm-rb')].map((b) => b.dataset.k || b.dataset.base).join() }));
+      check(placed.gold === g0 - 20 && placed.ks.startsWith('sprinkler,pin,ink'), `${W}: the cap placed (-20 gold); the ring stays with every tower (${placed.ks})`);
+      await pw.click('.tm-rb[data-k="pin"]'); await pw.click('.tm-rb[data-k="pin"]'); await tap(pw, wc, wr);
+      check((await pw.textContent('#tmenu h3')).includes('on a Bottle Cap') && (await pw.textContent('#sell')).includes('cap stays'), `${W}: a Pin on the cap: its card says so; Sell keeps the cap`);
+      await pw.screenshot({ path: SH('cap-card') });
+      await pw.click('#sell'); await tap(pw, wc, wr);
+      const sb = await UIq(() => ({ has: !!document.querySelector('.tm-rb.sellb'), lab: (document.querySelector('.tm-rb.sellb') || {}).getAttribute && document.querySelector('.tm-rb.sellb').getAttribute('aria-label') }));
+      check(sb.has && sb.lab === 'Sell the Bottle Cap, +14 gold', `${W}: an empty cap: Sell base +14 in the ring (${sb.lab})`);
+      const g1 = await UIq(() => BugPath.ui.s.gold); await pw.click('.tm-rb.sellb');
+      check(await UIq(() => BugPath.ui.s.gold) === g1 + 14 && await UIq(() => Object.keys(BugPath.ui.s.bases).length === 0), `${W}: the cap sold for 14`);
+      // 3. a Sprinkler on water: its card says the bonus
+      await tap(pw, wc, wr); await pw.click('.tm-rb[data-k="sprinkler"]'); await pw.click('.tm-rb[data-k="sprinkler"]'); await tap(pw, wc, wr);
+      check(W === 320 || (await pw.textContent('#tmenu')).includes('on water: push +0.3'), `${W}: a Sprinkler on water: 'on water: push +0.3' on its card`);
+      await pw.screenshot({ path: SH('water-sprinkler') });
+      await pw.keyboard.press('Escape');
+      // 4. the Sniper on a Garage stage: one a map, Strongest, whole map, the aim line in a wave
+      await seed(20, ['torch', 'fan', 'sniper', 'pin', 'ink', 'stamp']); await pw.reload(); await pw.waitForSelector('#board', { state: 'attached' });
+      await stage(pw, 21); await UIq(() => { BugPath.ui.s.gold = 9999; BugPath.ui.step(0); });
+      const two = await UIq(() => { const s = BugPath.ui.s, L = []; for (let r = 2; r < s.rows && L.length < 2; r++) for (let c = 0; c < s.cols && L.length < 2; c++) if (BugPath.canBuild(s, c, r, null, 'sniper')) L.push([c, r]); return L; });
+      await build(pw, two[0][0], two[0][1], 'sniper', true);
+      const card = await pw.textContent('#tmenu');
+      check(card.includes('Sniper') && (W === 320 || card.includes('Whole map')) && await pw.getAttribute('.aimb[data-aim="s"]', 'aria-pressed') === 'true', `${W}: the Sniper's card: whole map, Strongest on`);
+      await pw.screenshot({ path: SH('sniper-card') });
+      await pw.keyboard.press('Escape');
+      await tap(pw, two[1][0], two[1][1]);
+      check((await pw.getAttribute('.tm-rb[data-k="sniper"]', 'aria-label')).includes('one Sniper a map'), `${W}: a second Sniper: one a map`);
+      await pw.keyboard.press('Escape');
+      await UIq(() => { BugPath.ui.start(); BugPath.ui.step(40); });
+      const aim = await UIq(() => window.BugPathUI.aimDrawn);
+      check(aim === 1, `${W}: in a wave the Sniper's aim line and cross show (${aim})`);
+      await pw.screenshot({ path: SH('sniper-aim') });
+      await cw.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----

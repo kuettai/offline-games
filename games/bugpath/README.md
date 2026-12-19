@@ -9,7 +9,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 
 | File | What |
 |---|---|
-| `data/towers.js` | `TOWERS` (15, the Slingshot v1.123.0), `FORKS` (+ `FORK_TODAY`, `FORK_VS`, the Big Needle numbers), `ORDER`. |
+| `data/towers.js` | `TOWERS` (16: the Slingshot v1.123.0, the Sniper v1.124.0), `BASES`, `WATER_T`, `FORKS` (+ `FORK_TODAY`, `FORK_VS`, the Big Needle numbers), `ORDER`. |
 | `data/bugs.js` | `BUGS`. |
 | `data/worlds.js` | Waves, `MAPS` (the stages), `MAP_IDS`, `WORLDS`, `TOWER_WORLD`, `KIT`, `REQUIRED`. |
 | `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
@@ -148,6 +148,18 @@ Design: `offline-apps-design/bug-path-2/next-wave/` option A, with the user's ru
 | 10 Mole Hill | 0 -> 0 | 97.5 -> 97.5 |
 
 Pond Edge's health was kept: x1.02 takes empty to 10 but full to 60.
+
+## Sniper, water squares, Bottle Cap, Sprinkler wets flyers (v1.124.0)
+
+Design: `offline-apps-design/bug-path-2/sniper-env/README.md` and `towers-bases/README.md` section 3, with the user's picks (Stamp on oil dropped). Shots and sim tables: `offline-apps-design/bug-path-2/build-step2/`.
+
+- **Sniper** (`sniper`, World 5, kind `snipe`, `AIMED`): 150, every 5 s, range 99 (the whole map), hit 10 to one **ground** bug; not a point tower, so shells do not stop it; no hidden bugs (`snSee`). `rooms: [5, 6]`: `canBuild` refuses it on Desk to Attic stages even when it is carried; `one: 1`: one a map. `aim0: 's'`: built on Strongest. `snipeList` is its target list (the step and the aim line share it). Scope 90: hit 15. A Pierce Shot 130: hit 12 to every ground bug within 0.35 of its line (to 1.15x the target's distance). B Marker 130: hit 20, the bug takes +25% from every tower for 3 s (`snMarkT`, in `hit()`). Tree: Quick Bolt -0.5 s / Cheap Sniper -20; Wide Pierce +0.15 (A) / Long Mark +1.5 s (B); Night Scope / Head Shot (every 4th shot x2). Board: a red reload ring on it; in a wave a dashed red aim line and a cross on its next target. The ring shows it dimmed where it cannot go, and says why.
+- **Water squares** (`waterSq`: a Garden puddle or a Roof gutter square that is not road): only the water towers (`WATER_T`: Sprinkler, Rain Barrel, Storm Rod) stand there; there `runStats` adds `WATER_BONUS`: Sprinkler push +0.3 (Jet 1.1; the 3-push cap holds), Barrel splash +0.3, Rod +1 jump to Wet bugs. A water tower picked in the build ring marks every water square it may use (white dashed ring + blue wave). A tap on a water square opens a ring of the water towers and the Bottle Cap.
+- **Bases** (`BASES`, `BASE_ORDER`, `s.bases`, `canBase` / `placeBase` / `sellBase` / `ownedBases`): one a square, under the tower; selling the tower keeps it; it sells for 70% from an empty square (Sell base in the ring). **Bottle Cap** (20, the Garden): water squares only; then any tower stands there (a water tower gets its bonus). Save: run `bases: [[k, c, r, spent]]`, read before the towers. More bases slot in as `BASES` entries with their own rule.
+- **Sprinkler wets flyers** (`landFlyers`): a spray slot not used on a ground bug wets a flyer; a Wet non-boss flyer walks `LAND_T` 1 s (`landT`: `flies()` is false), once a bug every `LAND_GAP` 4 s. Bosses are never picked.
+- **Bot:** no change by default. `SN=1` builds a Sniper at plan step 24 (ups 6 and 12 later); `SN_DROP` gives up a kit tower (default none: a 7th slot, the Sniper on its own). The bot puts water towers on water squares when they cover the road best.
+
+Bot sim, 200 runs, smart, all 30 stages, empty + full: the same as v1.123.0 but Pond Edge full 70.5 -> 71. No health retune. With a Sniper (SN=1, a 7th slot), Garage and Roof: empty 0-2.5, full 12-80.5 (the bot spends 370 gold on it at step 24, so most stages go down). Kit swaps move the bot more than the Sniper: Ink out (no Sniper) takes Tool Wall empty 0 -> 46.
 
 ## Slingshot, star Crumbs, Sell spot, Restart stage (v1.123.0)
 

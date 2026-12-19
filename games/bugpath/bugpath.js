@@ -7,7 +7,7 @@
   // Node (tests, tools/bugpath-sim.js): the data files first; in the page index.html loads them before this file.
   if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/effects.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/tree.js'); }
   var DATA = root.BugPathData = root.BugPathData || {};
-  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, STATUS = DATA.STATUS, AIMED = DATA.AIMED, COMBO = DATA.COMBO, BIG_X = DATA.BIG_X, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
+  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, STATUS = DATA.STATUS, AIMED = DATA.AIMED, COMBO = DATA.COMBO, BIG_X = DATA.BIG_X, WATER_T = DATA.WATER_T, WATER_BONUS = DATA.WATER_BONUS, BASES = DATA.BASES, BASE_ORDER = DATA.BASE_ORDER, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
   DATA.sideOk = sideOk; DATA.upAt = upAt; DATA.worldOf = worldOf; DATA.treeKey = treeKey; DATA.worldOpen = worldOpen; DATA.crumbsOf = crumbsOf; DATA.newGame = newGame; DATA.canBuild = canBuild;
 
   'use strict';
@@ -156,7 +156,7 @@
     return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
-             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0,
+             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {},
              tree: tree, mods: mods, kit: Array.isArray(opts.kit) ? opts.kit.slice() : ORDER.slice(0, KIT),
              pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0 };
   }
@@ -207,7 +207,7 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || (k === 'sniper' && m.snCost) || 0;
     return c;
   }
   // The tower on a square (any quarter of it when q is left out), or on one quarter.
@@ -217,8 +217,18 @@
   }
   // Not on the path, not on water (a puddle), not on a tower, inside the map's grid. A split square takes no
   // whole tower; its free quarters (not short cut lane) take small towers, one each (q 0-3).
+  // v1.124.0 a water square: a Garden puddle or a Roof gutter square that is not road.
+  function waterSq(s, c, r) { var key = c + ',' + r; return !s.pathTiles[key] && !!((s.water && s.water[key]) || (s.gutter && s.gutter[key])); }
+  function baseAt(s, c, r) { return (s.bases && s.bases[c + ',' + r]) || null; }
+  // A tower stands on water: on a water square (a water tower, or any tower on a Bottle Cap there).
+  function onWaterSq(s, t) { return t.q == null && waterSq(s, t.c, t.r); }
   function canBuild(s, c, r, q, k) {
     var key = c + ',' + r, cols = s.cols || COLS, rows = s.rows || ROWS;
+    if (k && TOWERS[k].rooms && TOWERS[k].rooms.indexOf(worldOf(s.map).id) < 0) return false;   // the Sniper: the Garage and the Roof only
+    if (k && TOWERS[k].one && s.towers.some(function (t) { return t.k === k; })) return false;      // one a map
+    if (q == null && c >= 0 && c < cols && r >= 0 && r < rows && waterSq(s, c, r)) {
+      var bw = baseAt(s, c, r); return !towerAt(s, c, r) && !!((bw && BASES[bw.k].water) || (k && WATER_T[k]));
+    }
     if (k && TOWERS[k].road) return q == null && c >= 0 && c < cols && r >= 0 && r < rows && !!s.pathTiles[key] && !(s.water && s.water[key]) && !(s.split && s.split[key]) && !towerAt(s, c, r);
     if (!(c >= 0 && c < cols && r >= 0 && r < rows) || s.pathTiles[key] || (s.water && s.water[key]) || (s.gutter && s.gutter[key])) return false;   // (the Roof's gutter: no tower)
     if (q == null) return !(s.split && s.split[key]) && !towerAt(s, c, r);
@@ -236,8 +246,27 @@
     if (k === 'pin' && s.pinFree) s.pinFree = 0;
     var t = { k: k, c: c, r: r, lvl: 0, cd: 0, spent: cost, id: s.nextId++, fresh: !s.running, mods: s.mods, n: 0 };
     if (q != null) t.q = q;
+    if (TOWERS[k].aim0) t.aim = TOWERS[k].aim0;   // the Sniper starts on Strongest
     s.towers.push(t); return t;
   }
+  // ---- bases (v1.124.0): one a square, under a tower. A base goes on an empty build square (a water base on a
+  // water square only); never on the road or a split square. Selling the tower keeps it; it sells from an empty square.
+  function canBase(s, k, c, r) {
+    var B = BASES[k], key = c + ',' + r, cols = s.cols || COLS, rows = s.rows || ROWS;
+    if (!B || s.over || !(c >= 0 && c < cols && r >= 0 && r < rows) || baseAt(s, c, r) || towerAt(s, c, r) || s.pathTiles[key] || (s.split && s.split[key])) return false;
+    return B.water ? waterSq(s, c, r) : !waterSq(s, c, r);
+  }
+  function placeBase(s, k, c, r) {
+    if (!canBase(s, k, c, r) || s.gold < BASES[k].cost) return null;
+    s.gold -= BASES[k].cost; var b = { k: k, c: c, r: r, spent: BASES[k].cost }; s.bases[c + ',' + r] = b; return b;
+  }
+  function baseSellValue(b) { return Math.floor(b.spent * SELL); }
+  function sellBase(s, c, r) {
+    var b = baseAt(s, c, r); if (!b || s.over || towerAt(s, c, r)) return 0;
+    delete s.bases[c + ',' + r]; var v = baseSellValue(b); s.gold += v; return v;
+  }
+  // The bases you own: their world is open.
+  function ownedBases(save) { return BASE_ORDER.filter(function (k) { return worldOpen(save, BASES[k].world); }); }
   // The next upgrade's price; with s, the run's free upgrade counts (0).
   // side: at level 2, the fork side to price (none: the tower's side, or its 'today' side).
   function upCost(t, s, side) {
@@ -365,7 +394,14 @@
   function lit(s, t) { return !s.dark || t.k === 'lamp' || litAt(s, towerPos(t)); }
   // A tower's stats in this run: in the dark, outside Lamp light, 30% less range and no sight of hidden bugs.
   function runStats(s, t) {
-    var st = stats(t);
+    var st = stats(t), m0 = s.mods || {};
+    if (WATER_T[t.k] && onWaterSq(s, t)) {   // v1.124.0 on water: Sprinkler push +0.3 (the 3-push cap holds), Barrel splash +0.3, Rod +1 jump
+      st.onWater = 1;
+      if (t.k === 'sprinkler' && st.push) st.push = Math.round((st.push + WATER_BONUS.push) * 100) / 100;
+      if (t.k === 'barrel') st.splash = Math.round((st.splash + WATER_BONUS.splash) * 100) / 100;
+      if (t.k === 'rod') st.jumps += WATER_BONUS.jumps;
+    }
+    if (t.k === 'sniper') { if (m0.snFast) st.rate = Math.round((st.rate - m0.snFast) * 100) / 100; if (m0.snSee) st.see = 1; if (st.line && m0.snLine) st.line = Math.round((st.line + m0.snLine) * 100) / 100; }
     if (s.dark && !lit(s, t)) { st.range = Math.round(st.range * (1 - DARK_CUT) * 100) / 100; st.see = 0; st.dark = 1; }
     var g = glowAt(s, t); if (g && st.rate) { st.rate = st.rate / (1 + g); st.warm = g; }   // in a Warm Glow: fires faster
     if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
@@ -396,7 +432,16 @@
     if (n >= MARK_MAX) return;
     bug.markT = MARK_GAP; s.fx.push({ k: 'mult', x: bug.pos[0], y: bug.pos[1], v: v, t: 0.6 });
   }
-  function flies(b) { var B = BUGS[b.t]; return !!B.fly && !(B.landWet && b.wetT > 0) && !(b.netT > 0); }   // v1.106.0: a Wet Crane Fly walks; v1.123.0: so does a netted flyer
+  function flies(b) { var B = BUGS[b.t]; return !!B.fly && !(B.landWet && b.wetT > 0) && !(b.netT > 0) && !(b.landT > 0); }   // v1.106.0: a Wet Crane Fly walks; v1.123.0: so does a netted flyer
+  // v1.124.0 a Sprinkler spray slot not used on a ground bug wets a flyer: a Wet small flyer drops and walks LAND_T s,
+  // once a bug every LAND_GAP s. Bosses never fall (and are not picked).
+  var LAND_T = 1, LAND_GAP = 4;
+  function landFlyers(s, cands, n) {
+    if (n <= 0) return [];
+    var fl = cands.filter(function (b) { return flies(b) && !BUGS[b.t].boss && !(b.landCd > 0); }).slice(0, n);
+    fl.forEach(function (b) { wetBug(b, STATUS.sprWet); b.landT = LAND_T; b.landCd = LAND_GAP; s.fx.push({ k: 'land', x: b.pos[0], y: b.pos[1], t: 0.4 }); });
+    return fl;
+  }
   function wetBug(b, t) { if (BUGS[b.t].noWet) return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off
   function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
@@ -420,6 +465,7 @@
     if ((kind === 'spark' || kind === 'bolt') && bug.wetT > 0) x *= COMBO.wetSpark;
     if (kind === 'fire') x *= bug.wetT > 0 && !m.torRain ? COMBO.wetFire : bug.oilT > 0 ? m.torHot || COMBO.oilFire : 1;
     if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
+    if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
     bug.hp -= dmg;
     if (B.curl && !bug.curled && bug.hp > 0 && bug.hp <= bug.max / 2) { bug.curled = 1; bug.curlT = B.curl; s.fx.push({ k: 'curl', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); }   // Pill Bug
@@ -433,6 +479,15 @@
   var CD_EPS = 1e-9;
   function rearm(t, rate, dt) { t.cd = rate + (t.cd > -dt ? Math.min(t.cd, 0) : 0); }
 
+  // v1.124.0 the Sniper's targets, its pick first: live ground bugs it sees anywhere, by its target mode (First = the
+  // same order as other towers). The UI draws its aim line at [0] between shots.
+  function snipeList(s, t, st) {
+    st = st || runStats(s, t);
+    var L = s.bugs.filter(function (b) { return b.hp > 0 && b.d >= 0 && !(b.under > 0) && !flies(b) && seen(s, b, st.see); });
+    if (s.routes) L.sort(function (a, b) { return (s.paths[a.path].len - a.d) - (s.paths[b.path].len - b.d); }); else L.sort(function (a, b) { return b.d - a.d; });
+    if (t.aim === 's') L.sort(function (a, b) { return b.hp - a.hp; }); else if (t.aim === 'l') L.sort(function (a, b) { return (b.tier || 0) - (a.tier || 0); });
+    return L;
+  }
   // One step of dt seconds. Returns nothing; the UI reads s (wave end: running goes false).
   function step(s, dt) {
     if (s.over) return;
@@ -469,7 +524,7 @@
       if (b.slowT > 0) b.slowT -= dt;
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
-      if (b.netT > 0) b.netT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
+      if (b.netT > 0) b.netT -= dt; if (b.landT > 0) b.landT -= dt; if (b.landCd > 0) b.landCd -= dt; if (b.snMarkT > 0) b.snMarkT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
       if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
       b.d += sp * dt;
       if (B.hop && b.stunT <= 0) {                                    // Hopper: a jump, out of any glue
@@ -531,7 +586,7 @@
       if (t.k === 'mirror') return;                                  // a Mirror only bounces Lamp sparks
       t.cd -= dt; if (t.cd > CD_EPS) return;               // a hair over 0 is float noise, not time left
       var st = runStats(s, t), tp = towerPos(t), M = s.mods || {};
-      var air = st.air || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);
+      var air = st.air || st.kind === 'push' || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);   // v1.124.0 a Sprinkler sees flyers (spare slots wet them)
       var cands = s.bugs.filter(function (b) {
         var B = BUGS[b.t];
         return b.hp > 0 && b.d >= 0 && !(b.under > 0) && (!flies(b) || air) && dist(b.pos, tp) <= st.range && seen(s, b, st.see);
@@ -552,7 +607,18 @@
         s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; rearm(t, st.rate, dt); t.n = (t.n || 0) + 1;
         return;
       }
-      if (st.kind === 'bolt') {                                       // Storm Rod: one bug, then Wet bugs near it (Chain Rod: any)
+      if (st.kind === 'snipe') {                                      // Sniper (v1.124.0): one ground bug anywhere (Pierce: all on its line)
+        var sn = snipeList(s, t, st); if (!sn.length) return;
+        var stg = sn[0], hx = M.snHead && (t.n + 1) % M.snHead === 0 ? 2 : 1, shot = [stg];
+        if (st.line) s.bugs.forEach(function (b) {
+          if (b === stg || b.hp <= 0 || b.under > 0 || flies(b) || !seen(s, b, st.see)) return;
+          var ax = stg.pos[0] - tp[0], ay = stg.pos[1] - tp[1], L2 = ax * ax + ay * ay || 1, u = ((b.pos[0] - tp[0]) * ax + (b.pos[1] - tp[1]) * ay) / L2;
+          if (u < 0 || u > 1.15) return; var px = tp[0] + u * ax - b.pos[0], py = tp[1] + u * ay - b.pos[1]; if (px * px + py * py <= st.line * st.line) shot.push(b);
+        });
+        shot.forEach(function (b) { hit(s, b, st.dmg * hx, 'snipe'); });
+        if (st.markS) { stg.snMarkT = st.markS + (M.snMarkL || 0); stg.snMarkX = st.markX; }
+        s.fx.push({ k: 'snipe', x: stg.pos[0], y: stg.pos[1], fx: tp[0], fy: tp[1], pts: shot.map(function (b) { return b.pos.slice(); }), line: st.line || 0, t: 0.3 });
+      } else if (st.kind === 'bolt') {                                       // Storm Rod: one bug, then Wet bugs near it (Chain Rod: any)
         var bl = [tg], lastB = tg, reach = M.rodReach || st.reach;
         hit(s, tg, st.dmg, 'bolt');
         if (st.stun) tg.stunT = Math.max(tg.stunT, (M.rodStun || st.stun) * (BUGS[tg.t].boss ? 0.5 : 1));
@@ -606,14 +672,14 @@
         s.clouds.push({ x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: st.last, life: st.last, slow: M.pepSlow || 0 });
         s.fx.push({ k: 'cloud', x: gr[0].pos[0], y: gr[0].pos[1], fx: tp[0], fy: tp[1], r: st.cloud, t: 0.4 });
       } else if (st.kind === 'push' && st.flood) {
-        var soak = cands.filter(function (b) { return !flies(b); }).slice(0, st.multi);
-        if (!soak.length) return;
+        var soak = cands.filter(function (b) { return !flies(b); }).slice(0, st.multi), dropF = landFlyers(s, cands, st.multi - soak.length);
+        if (!soak.length && !dropF.length) return;
         soak.forEach(function (b) { slowBy(b, st.flood, 2); wetBug(b, STATUS.sprWet); });
         s.fx.push({ k: 'spray', x: tp[0], y: tp[1], pts: soak.map(function (b) { return b.pos.slice(); }), t: 0.5 });
       } else if (st.kind === 'push') {                                       // Sprinkler: ground bugs back along the path
         // A bug is pushed PUSH_MAX times at most (all Sprinklers together), so a wave always ends.
-        var wet = cands.filter(function (b) { return !flies(b) && (b.pushed || 0) < PUSH_MAX; }).slice(0, st.multi);
-        if (!wet.length) return;
+        var wet = cands.filter(function (b) { return !flies(b) && (b.pushed || 0) < PUSH_MAX; }).slice(0, st.multi), dropN = landFlyers(s, cands, st.multi - wet.length);
+        if (!wet.length && !dropN.length) return;
         wet.forEach(function (b) {
           b.pushed = (b.pushed || 0) + 1;
           b.d = Math.max(0, b.d - st.push * (BUGS[b.t].boss ? 0.5 : 1)); b.pos = posAt(s.paths[b.path], b.d);
@@ -723,6 +789,7 @@
     STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
+    waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds
