@@ -371,7 +371,7 @@
     { id: 6, name: 'The Roof', about: 'Rain makes bugs wet. Sparks hit wet bugs x2. Elites and Leaders.', stages: [26, 27, 28, 29, 30], mult: 2.25, tags: ['rain', 'crossroads', 'Elites', 'Leaders'] }
   ];
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, rod: 6, barrel: 6 };
+  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
   var KIT = DATA.KIT = 6;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
   var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] };

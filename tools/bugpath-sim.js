@@ -78,7 +78,7 @@ function act(s, plan, rnd) {
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa', sniper: 'aab' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;
@@ -97,6 +97,15 @@ function run(bot, seed, map, tree) {
   if (bot === 'smart' && BP.worldOf(s.map).id === 2) plan.splice(6, 0, 'sprinkler', 'up sprinkler'), plan.splice(16, 0, 'sprinkler', 'up sprinkler', 'up sprinkler');
   if (bot === 'smart' && process.env.EXTRA) plan.splice(+(process.env.EXTRA_AT || 10), 0, ...process.env.EXTRA.split(','));
   else if (bot === 'smart' && EXTRA[W]) plan.splice(EXTRA[W][0], 0, ...EXTRA[W][1]);
+  // v1.124.0 the Garage and the Roof, SN=1: the bot builds a Sniper at plan step SN_AT (24) with its 2 ups 6 and 12
+  // steps later (one a map; it starts on Strongest). SN_DROP: the kit tower it gives up (default none = a 7th slot, so
+  // the Sniper is measured on its own; a kit swap moves the bot more than the Sniper does: Ink out alone takes Tool
+  // Wall empty 0 -> 46). Off by default: the bands are the 6-tower kits.
+  if (bot === 'smart' && W >= 5 && process.env.SN === '1') {
+    const drop = process.env.SN_DROP || 'none', at = +(process.env.SN_AT || 24), i = s.kit.indexOf(drop);
+    if (i >= 0) s.kit[i] = 'sniper'; else if (drop === 'none') s.kit.push('sniper');   // none: a 7th slot (measures the Sniper alone)
+    plan.splice(at + 12, 0, 'up sniper'); plan.splice(at + 6, 0, 'up sniper'); plan.splice(at, 0, 'sniper');
+  }
   // Towers not in the kit (Glue in the Kitchen and the Attic) drop out of the plan.
   if (bot === 'smart') for (let i = plan.length - 1; i >= 0; i--) if (!BP.inKit(s, plan[i].replace('up ', ''))) plan.splice(i, 1);
   if (bot === 'smart' && process.env.DROP) { const d = process.env.DROP.split(','); for (let i = plan.length - 1; i >= 0; i--) if (d.includes(plan[i].replace('up ', ''))) plan.splice(i, 1); }

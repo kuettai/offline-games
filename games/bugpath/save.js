@@ -15,6 +15,7 @@
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
+             bases: Object.keys(s.bases || {}).map(function (q) { var b = s.bases[q]; return [b.k, b.c, b.r, b.spent]; }),   // v1.124.0
              towers: s.towers.map(function (t) {
                var a = [t.k, t.c, t.r, t.lvl, t.spent, t.fresh ? 1 : 0], fk = t.lvl >= 2 && t.fork, aim = t.aim === 's' || t.aim === 'l';
                if (t.q != null || fk || aim) a.push(t.q != null ? t.q : -1);
@@ -44,6 +45,13 @@
     if (run.pf != null) s.pinFree = s.pinFree && run.pf ? 1 : 0;
     if (run.uf != null) s.upFree = s.upFree && run.uf ? 1 : 0;
     s.killAcc = +run.ka >= 0 && +run.ka < 1 ? +run.ka : 0;
+    // v1.124.0 bases first (a tower on a Bottle Cap needs its cap to be there); a bad one is dropped
+    (Array.isArray(run.bases) ? run.bases : []).forEach(function (a) {
+      if (!Array.isArray(a) || !DATA.BASES[a[0]]) return;
+      var bc = int(a[1], 0, s.cols - 1), br = int(a[2], 0, s.rows - 1);
+      if (bc == null || br == null || !BugPath.canBase(s, a[0], bc, br)) return;
+      var sp = int(a[3], 0, DATA.BASES[a[0]].cost); s.bases[bc + ',' + br] = { k: a[0], c: bc, r: br, spent: sp == null ? DATA.BASES[a[0]].cost : sp };
+    });
     for (var i = 0; i < run.towers.length; i++) {
       var a = run.towers[i];
       if (!Array.isArray(a) || !TOWERS[a[0]]) continue;

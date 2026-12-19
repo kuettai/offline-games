@@ -36,7 +36,7 @@
     glue:   row([1, 0, 0, 1, 1, 1, 0, 0.5], { small: 'Silverfish x\u00bd' }),
     lamp:   row([1, 1, 1, 0.5, 1, 1, 0, 0.5]),
     stamp:  row([1, 0, 0, 1.5, 1, 1, 0, 1.5], { shell: 'inked x1.5', boss: 'Big Boot more' }),
-    sprinkler: row([1, 0, 0, 1, 1, 1, 0, 0.5]),
+    sprinkler: row([1, 0, 0, 1, 1, 1, 0, 0.5], { fly: 'wets: small ones drop 1 s' }),
     tack:   row([0, 0, 0, 1, 1, 1, 0, 1], { shell: 'Steel Point x1' }),
     pepper: row([1, 0, 1, 1, 1, 1, 0, 1], { heal: 'no healing' }),
     mirror: row([1, 1, 1, 0.5, 1, 1, 0, 0.5]),
@@ -45,6 +45,7 @@
     fan:    row([0, 1, 0, 1, 1, 0, 0, 0.5]),
     rod:    row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'Wet x2' }),
     barrel: row([1, 1, 0, 1, 1, 1, 0, 1], { shell: 'wets, no damage' }),
+    sniper: row([1, 0, 0, 1, 1, 1, 0, 1], { shell: 'gets past shells', fly: 'ground only', hide: 'Night Scope sees' }),   // v1.124.0
     sling:  row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'flyers first, splash', shell: 'ground bugs: hit 1' })   // v1.123.0
   };
 })(typeof window !== 'undefined' ? window : globalThis);
