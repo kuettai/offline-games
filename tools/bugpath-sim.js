@@ -58,8 +58,9 @@ function sideOf(k) {
 function setFork(f) { FORK = f || 'bot'; }
 const FOCUS_W = { 2: 'lamp', 3: 'lamp' };
 // Each world's kit: its required towers first (BP.REQUIRED), then the bot's picks; extra builds of the required towers.
-const KITS = { 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'], 5: ['pin', 'ink', 'lamp', 'stamp'], 6: ['pin', 'ink', 'lamp', 'stamp'] };   // the Garage: Torch + Fan required   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
-const EXTRA = { 6: [3, ['rod', 'barrel', 'up rod', 'pin', 'up pin', 'up rod', 'pin', 'up pin', 'up barrel']], 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']], 5: [3, ['torch', 'fan', 'up torch', 'pin', 'up pin', 'up torch', 'pin', 'up pin', 'up pin']] };
+// v1.123.0 the Garden: Sprinkler (required) + Slingshot, Pin, Ink, Lamp, Stamp (Glue out); one Slingshot taken to Pebble Burst after the first 14 builds.
+const KITS = { 2: ['sling', 'pin', 'ink', 'lamp', 'stamp'], 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'], 5: ['pin', 'ink', 'lamp', 'stamp'], 6: ['pin', 'ink', 'lamp', 'stamp'] };   // the Garage: Torch + Fan required   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
+const EXTRA = { 2: [14, ['sling', 'up sling', 'up sling']], 6: [3, ['rod', 'barrel', 'up rod', 'pin', 'up pin', 'up rod', 'pin', 'up pin', 'up barrel']], 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']], 5: [3, ['torch', 'fan', 'up torch', 'pin', 'up pin', 'up torch', 'pin', 'up pin', 'up pin']] };
 function act(s, plan, rnd) {
   for (let guard = 0; guard < 5 && plan.length; guard++) {
     const it = plan[0];
@@ -77,7 +78,7 @@ function act(s, plan, rnd) {
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;

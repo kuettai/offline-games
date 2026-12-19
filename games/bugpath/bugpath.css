@@ -30,6 +30,7 @@ header.bar .hud { grid-column: 1 / -1; }
 .panel-ov p { margin: 0; color: var(--muted); max-width: 28ch; font-family: var(--serif); font-style: italic; font-size: 1.02rem; }
 .pn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .pn-row .btn { min-width: 120px; min-height: 48px; }
+.pn-row .btn[hidden] { display: none; }   /* v1.123.0: .btn's flex beat [hidden], so the pause-only buttons showed on the win and lose panels */
 .maps { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 280px; }
 .maps:empty { display: none; }
 .mapb {
@@ -234,6 +235,32 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .home .stars { font-size: 1rem; letter-spacing: 0; color: #a8a8a2; }
 .home .stars i { font-style: normal; display: inline-block; }
 .home .stars i.on { color: var(--gold); }
+/* v1.123.0 the win panel: big stars (NEW tags) and the Crumbs box */
+.maps.winb { display: grid; gap: 8px; justify-items: center; margin: 4px 0 10px; }
+.wstars { display: flex; gap: 14px; }
+.wstars .ws { position: relative; font-size: 2.6rem; line-height: 1; color: #c9c9c2; -webkit-text-stroke: 1.5px #111; }
+.wstars .ws.on { color: #b07a10; }
+.wstars .ws.new { animation: ws-pop .3s ease-out both; animation-delay: calc(.7s + var(--d) * .45s); }
+.wstars .newt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 .62rem/1 var(--font); letter-spacing: .06em; color: #fff; background: #7a4a00; border-radius: 999px; padding: 3px 6px; -webkit-text-stroke: 0; animation: ws-tag .2s ease-out both; animation-delay: calc(.9s + var(--d) * .45s); }
+@keyframes ws-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes ws-tag { from { opacity: 0; } }
+.crbox { width: 100%; max-width: 270px; margin-top: 12px; border: 1.5px solid var(--fg); border-radius: 6px; background: var(--card); overflow: hidden; }
+.crbox p { max-width: none; font: 400 .9rem/1.3 var(--font); color: var(--fg); margin: 0; display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--line); font-size: .9rem; }
+.crbox p:first-child { border-top: 0; }
+.crbox p b { color: #7a4a00; font-variant-numeric: tabular-nums; }
+.crbox .sl { background: #fbf1dc; }
+.crbox .tot span { font-weight: 700; }
+.crbox .tot b { font-size: 1.05rem; display: inline-block; }
+.crbox .tot b.pulse { animation: cr-pulse .35s ease-out; }
+@keyframes cr-pulse { 50% { transform: scale(1.2); } }
+.crfly { position: fixed; z-index: 50; width: 12px; height: 12px; pointer-events: none; }
+.crfly svg { width: 12px; height: 12px; display: block; }
+@media (prefers-reduced-motion: reduce) { .wstars .ws.new, .wstars .newt, .crbox .tot b.pulse { animation: none; } }
+/* v1.123.0 star Crumbs hints: '+13' under a stage's stars, '+19 crumbs left' under the world's stars */
+.home .stg .scr { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font: 700 .72rem/1 var(--font); color: #7a4a00; }
+.crm { width: 10px; height: 10px; flex: none; }
+.home .wcl { display: block; font-size: .74rem; color: #7a4a00; margin-top: 3px; }
+.nextl .crl { font-weight: 700; color: #7a4a00; }
 .nextl { margin: 7px 0 0; font-size: .86rem; color: #2b2b29; }
 .nextl b { font-family: var(--serif); }
 .home .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: nowrap; overflow: hidden; }
@@ -371,6 +398,9 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-pop .btn small { font-size: .7rem; font-weight: 400; }
 .tm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .tm-one { display: grid; }
+/* v1.123.0: Sell is always the bottom row's right half, and looks apart from the buy buttons (dashed, no fill) */
+.tm-foot { margin-top: 2px; }
+.tm-pop .tm-sell { grid-column: 2; align-self: end; height: 46px; min-height: 46px; background: transparent; border: 2px dashed var(--fg); color: var(--fg); }
 .tm-pop .aimh { margin: 0; font: 700 .7rem var(--font); }
 .tm-pop .aimrow { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--fg); border-radius: var(--radius); overflow: hidden; }
 .tm-pop .aimb { min-height: 44px; border: 0; border-left: 1px solid var(--fg); border-radius: 0; flex-direction: row; gap: 3px; font-size: .78rem; padding: 0 2px; }

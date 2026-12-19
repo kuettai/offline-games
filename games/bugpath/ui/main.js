@@ -60,15 +60,39 @@
     if (boss) toast(BP.BUGS[boss].name + ' is coming!');
     refresh();
   }
+  // v1.123.0 Restart stage (pause menu): the same stage from wave 1 with the same loadout and the tree as it is now.
+  // The run left pays no Crumbs and leaves best and Stats as they were; its saved run is cleared.
+  function askRestart() {
+    if (UI.mode !== 'paused' || !UI.s) return;
+    $('restart-t').textContent = BP.MAPS[UI.s.map].name + ' starts again at wave 1 with the same towers. This run pays no crumbs.';
+    $('restart').hidden = false; $('restart-keep').focus({ preventScroll: true });
+  }
+  function closeRestart(back) { $('restart').hidden = true; if (back) $('restartp').focus({ preventScroll: true }); }
+  function restart() {
+    if (!UI.s) return;
+    var m = UI.s.map, k = UI.s.kit.slice();
+    UI.s.paid = 1; UI.save.run = null; write();
+    UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k }); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0;
+    saveRun();
+    setMode('play');
+    toast(BP.MAPS[m].name + ': back to wave 1.'); tell(BP.MAPS[m].name + ' restarted at wave 1.');
+  }
+  $('restartp').addEventListener('click', askRestart);
+  $('restart-keep').addEventListener('click', function () { closeRestart(true); });
+  $('restart-go').addEventListener('click', function () { closeRestart(false); restart(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('restart').hidden) { e.preventDefault(); e.stopPropagation(); closeRestart(true); }
+  }, true);
   function pause() { if (UI.mode === 'play') { setMode('paused'); saveRun(); } }
   function resume() { if (UI.mode === 'paused') { UI.last = 0; setMode('play'); } }
   function waveDone(w) {
     if (UI.s.won) {
       var nx = nextStage(UI.s.map), had = nx && BP.unlocked(UI.save, nx);
+      var st = BP.payStars(UI.save, UI.s);   // v1.123.0: before noteBest (it reads the old best)
       BP.noteBest(UI.save, UI.s); record(true);
       var cr = BP.payCrumbs(UI.save, UI.s);
       UI.save.run = null; write();
-      setMode('over', { opened: nx && !had && BP.unlocked(UI.save, nx), crumbs: cr });
+      setMode('over', { opened: nx && !had && BP.unlocked(UI.save, nx), crumbs: cr, star: st });
       if (window.FX) FX.confetti(70);
     } else if (UI.s.over) {
       BP.noteBest(UI.save, UI.s); record(false);
@@ -170,7 +194,7 @@
     refresh();
   }
   document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !$('restart').hidden) return;
     var k = e.key;
     if (k === 'p' || k === 'P' || k === 'Escape') {
       if (UI.mode === 'play') { e.preventDefault(); pause(); } else if (UI.mode === 'paused') { e.preventDefault(); resume(); }
@@ -200,10 +224,13 @@
   // ---- start
   readColors();
   UI.save = readSaved();
-  if (UI.migrated) write();
+  // v1.123.0: an old save's stars pay their star Crumbs once (save.starBack), with a toast on Home
+  var back = BP.starBackPay(UI.save);
+  if (UI.migrated || back) write();
   // v1.103.0: a saved run opens on Home with its Continue card on top (Q1), not in the paused stage.
   UI.s = UI.save.run ? BP.restore(UI.save.run) : BP.newGame(1);
   setMode('pick', { noFocus: true });
+  if (back && back.crumbs && UI.homeToast) UI.homeToast('Star bonus: +' + back.crumbs + ' crumbs for your ' + back.stars + (back.stars === 1 ? ' star' : ' stars'), 5000);
   fit();
   requestAnimationFrame(frame);
   // For tests: the state, the save and a few actions.

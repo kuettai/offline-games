@@ -9,7 +9,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 
 | File | What |
 |---|---|
-| `data/towers.js` | `TOWERS`, `FORKS` (+ `FORK_TODAY`, `FORK_VS`, the Big Needle numbers), `ORDER`. |
+| `data/towers.js` | `TOWERS` (15, the Slingshot v1.123.0), `FORKS` (+ `FORK_TODAY`, `FORK_VS`, the Big Needle numbers), `ORDER`. |
 | `data/bugs.js` | `BUGS`. |
 | `data/worlds.js` | Waves, `MAPS` (the stages), `MAP_IDS`, `WORLDS`, `TOWER_WORLD`, `KIT`, `REQUIRED`. |
 | `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
@@ -148,6 +148,17 @@ Design: `offline-apps-design/bug-path-2/next-wave/` option A, with the user's ru
 | 10 Mole Hill | 0 -> 0 | 97.5 -> 97.5 |
 
 Pond Edge's health was kept: x1.02 takes empty to 10 but full to 60.
+
+## Slingshot, star Crumbs, Sell spot, Restart stage (v1.123.0)
+
+Design: `offline-apps-design/bug-path-2/stars-air/README.md` (the user's picks: +5 a star, back pay, option B in the Garden, bonus outside a run multiplier). Shots and sim tables: `offline-apps-design/bug-path-2/build-step1/`.
+
+- **Star Crumbs** (`STAR_CR` 5, `starCr`, `newStars`, `payStars` in save.js): a won run's new stars over the stage's old best (read before `noteBest`) pay `round(5 x n x world mult)` once. Not part of `crumbsOf`. **Old saves:** `starBackPay` pays every star already earned once (rounded per world) and sets `save.starBack = 1`; `readSave` keeps the flag; the Home toast says "Star bonus: +N crumbs for your S stars". Win panel: 3 big stars, new ones pop and get a NEW tag, a Crumbs box (Win / +n new stars / Crumbs); 3 crumbs fly from each new star to the total, which counts up (critical damping); reduced motion: the end state. Home: `+N` under a stage's stars, `+N crumbs left` under the world's, and the replay line names the total.
+- **Slingshot** (`sling`, World 2, kind `sling`, hits flyers): 70, range 2.5, every 1.2 s; flyers first: hit 3 to the flyer and every flyer within 0.5; a ground bug takes 1 (`gnd`). Not a point tower: shells do not block it. Strong Band 55: hit 4, range 2.8. A Pebble Burst 90: hit 4 to every flyer within 1.0, every 1.1 s. B Net Shot 90: hit 4 every 1.6 s, the flyer is netted 1.5 s (`netT`; bosses half): `flies()` is false, so it walks and ground towers hit it. Tree: Long Band +0.3 / Cheap Sling -10; Wide Burst +0.2 (A) / Long Net +0.5 s (B); Sky Hunter +1 on flyers / Flat Stone full hit on ground. The Garden now has 7 towers, so its stages open the loadout (the Sprinkler stays required).
+- **Tower card:** Sell is always the bottom row's right half (dashed, no fill, 46 px), whatever sits on the left (Upgrade, nothing at the fork pick, Fully upgraded); the Library `i` is in the title on every card. **Restart stage** (pause menu): asks "Restart this stage?", then the same stage from wave 1 with the same loadout; the run left pays no Crumbs and changes no best or Stats; Esc keeps the run. A CSS fix: `.pn-row .btn[hidden]` so the pause-only buttons no longer show on the win and lose panels.
+- **Bot:** Garden kit Sprinkler + Slingshot, Pin, Ink, Lamp, Stamp (Glue out); one Slingshot to Pebble Burst after the first 14 builds; tree sides `aaa`. That kit made the full-tree Garden easier (Pond Edge 70.5 -> 94.5), so the Garden health was tuned back (`GH` x1.1 / x1.08 / x1.07 / x0.9 / x1.18). Worlds 1, 3-6 do not move.
+
+Bot sim, 200 runs, smart, win % before (v1.122.0) -> after: Garden empty 0.5 / 9.5 / 10.5 / 0 / 0 -> 0 / 0 / 0 / 3.5 / 0; full 98 / 88 / 70.5 / 97.5 / 97.5 -> 96.5 / 87.5 / 70.5 / 96.5 / 95.5. Every other stage the same.
 
 ## Fire timing and the Pin sides (v1.107.0)
 

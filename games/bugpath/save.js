@@ -5,7 +5,7 @@
   var DATA = root.BugPathData = root.BugPathData || {};
   var TOWERS = DATA.TOWERS, AIMED = DATA.AIMED, FORK_TODAY = DATA.FORK_TODAY, MAPS = DATA.MAPS, KIT = DATA.KIT, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, treeKey = DATA.treeKey, newGame = DATA.newGame, sideOk = DATA.sideOk, canBuild = DATA.canBuild, upAt = DATA.upAt, crumbsOf = DATA.crumbsOf, worldOf = DATA.worldOf, worldOpen = DATA.worldOpen;
 
-  // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' },
+  // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' }, starBack?: 1,
   //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka } }.
   // og.bugpath.v1 (v1.90.0-v1.96.0: { v: 1, best, run }) is read by the same readSave: its best and run are kept,
   // crumbs 0, no tree. Stars come from best (starsOf), so old wins are stars at once.
@@ -82,6 +82,7 @@
     }
     if (o.v === 2) {
       out.crumbs = int(o.crumbs, 0, 1e7) || 0; out.tree = cleanTree(o.tree);
+      if (o.starBack) out.starBack = 1;   // v1.123.0: the old-save star back pay is done (BugPath.starBackPay)
       if (Array.isArray(o.kit)) out.kit = o.kit.filter(function (k) { return typeof k === 'string'; }).slice(0, KIT);   // towers of later worlds stay
     }
     if (o.run && restore(o.run) && unlocked(out, o.run.map)) out.run = snap(restore(o.run));
@@ -89,6 +90,12 @@
   }
   // Pay a finished or left run's Crumbs into the save (once: s.paid).
   function payCrumbs(save, s) { if (s.paid) return 0; var n = crumbsOf(s); s.paid = 1; save.crumbs += n; return n; }
+  // v1.123.0 a won run's NEW stars pay BugPath.starCr once (call it before noteBest: it reads the old best).
+  function payStars(save, s) {
+    if (s.starPaid) return { n: 0, crumbs: 0 };
+    var BP = root.BugPath, n = BP.newStars(save, s), cr = n ? BP.starCr(s.map, n) : 0;
+    s.starPaid = 1; save.crumbs += cr; return { n: n, crumbs: cr };
+  }
   // Map 1 is open; each map after it opens when the one before is won.
   function unlocked(save, m) {
     var w = worldOf(m);
@@ -106,7 +113,7 @@
   }
 
   var BugPath = root.BugPath;
-  BugPath.payCrumbs = payCrumbs; BugPath.blankSave = blankSave; BugPath.snap = snap; BugPath.restore = restore;
+  BugPath.payCrumbs = payCrumbs; BugPath.payStars = payStars; BugPath.blankSave = blankSave; BugPath.snap = snap; BugPath.restore = restore;
   BugPath.readSave = readSave; BugPath.unlocked = unlocked; BugPath.noteBest = noteBest;
 
 })(typeof window !== 'undefined' ? window : globalThis);

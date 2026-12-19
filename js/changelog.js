@@ -1,9 +1,16 @@
-// What's new (v1.13.0; latest v1.122.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.123.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.123.0', date: '2026-12-19', items: [
+      'Bug Path: a new Garden tower, the Slingshot. It shoots flyers first and hits flyers near them too; ground bugs take only 1.',
+      'Bug Path: the Slingshot\u2019s last pick: Pebble Burst for flyer swarms, or Net Shot, which nets a flyer so it walks and ground towers hit it.',
+      'Bug Path: each new star now pays 5 crumbs, times the world, once. Already have stars? You get their crumbs once when you open the game. Home shows what each stage\u2019s stars still pay.',
+      'Bug Path: Sell now sits in the same spot on every tower menu, bottom right, so you never tap it by mistake. And Restart stage in the pause menu starts the stage again from wave 1 with the same towers.',
+      'Bug Path: the Garden brings 7 towers, so you pick 6 before a stage; its stages were tuned for the Slingshot.'
+    ] },
     { version: 'v1.122.0', date: '2026-12-18', items: [
       'Categories: a search box at the top. Type "che" for the chess games, or a kind of game like patience, maths or 2 players. Press / to jump to it, Esc to clear.',
       'Categories: chips under the search show each group with its count, in one row you can slide. Tap Cards to see only the card games.',

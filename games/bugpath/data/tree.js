@@ -73,5 +73,10 @@
       [{ id: 'barSplash', name: 'Wide Splash', text: 'Splash +0.2', v: 0.2 }, { id: 'barCost', name: 'Cheap Barrel', text: 'Costs 10 less', v: 10 }],
       [{ id: 'barFast', name: 'Quick Pour', text: '0.2 s faster', v: 0.2, fork: 'a' }, { id: 'barIce', name: 'Ice Water', text: 'Cold Water slows 45%', v: 0.45, fork: 'b' }],
       [{ id: 'barSoak', name: 'Soaked', text: 'Wet lasts 2 s longer', v: 2 }, { id: 'barRinse', name: 'Rinse', text: 'A Wet Leader gives no speed aura' }]] };
-  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'rod', 'barrel'];
+  // World 2 Slingshot (v1.123.0)
+  TREE.sling = { name: 'Slingshot', rows: [
+      [{ id: 'slRange', name: 'Long Band', text: 'Range +0.3', v: 0.3 }, { id: 'slCost', name: 'Cheap Sling', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'slSplash', name: 'Wide Burst', text: 'Pebble Burst +0.2', v: 0.2, fork: 'a' }, { id: 'slNet', name: 'Long Net', text: 'Nets hold 0.5 s longer', v: 0.5, fork: 'b' }],
+      [{ id: 'slAir', name: 'Sky Hunter', text: '+1 hit on flyers', v: 1 }, { id: 'slGround', name: 'Flat Stone', text: 'Full hit on ground bugs' }]] };
+  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'tack', 'pepper', 'mirror', 'trap', 'torch', 'fan', 'rod', 'barrel'];
 })(typeof window !== 'undefined' ? window : globalThis);
