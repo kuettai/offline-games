@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.137.1', date: '2026-12-20', items: [
+      'Pip Climb: more icon text. A card\u2019s quest, weapon mod and notch lines, Long Trap, the Magic Quiver rows, Shift Step, the Magician\u2019s zones and quest done notes now show icons too.',
+      'Pip Climb: Long Trap\u2019s card in a fight now shows the right Dazed number. Library pact rows and the gear list fit the screen on small phones.'
+    ] },
     { version: 'v1.137.0', date: '2026-12-20', items: [
       'Pip Climb: Icon text. Cards, rewards, artifacts, pacts, the tree and the Library show short icon lines; a die with ? is the die you put there.',
       'Pip Climb: the long text is still there: tap or hold, or switch Icon text off on Pause.',
@@ -46,12 +50,6 @@
     { version: 'v1.132.1', date: '2026-12-19', items: [
       'What\u2019s new opens faster: it shows the latest 10 versions. Tap Show older versions at the bottom for the rest (works offline too).',
       'Pip Defenders: a pinch on the board no longer zooms the page, like the other games.'
-    ] },
-    { version: 'v1.132.0', date: '2026-12-19', items: [
-      'Pip Climb weapon balance: the Sword, Dual Swords, bows and Guardian weapons are a little weaker. The Mage is stronger: 20 health, bigger spells.',
-      'Pip Climb: Corrode now drops 1 at the end of each turn. Only your first Spiked Shield die each turn gives Thorns.',
-      'Pip Climb: Thorn Oath makes Thorns hit 3 times as hard (was 4).',
-      'Pip Climb: the Tower Shield blocks the die -4 and gives Thorns on a 6. The Crossbow deals the die -1.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
