@@ -111,7 +111,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -3, towerThorns: 1, towerThornsAt: 0, towerOnce: 0, spikedCap: 0, spikedFade: 0, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -3, towerThorns: 1, towerThornsAt: 0, towerOnce: 0, spikedCap: 0, spikedFade: 0, spikedMin: 0, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -3788,6 +3788,7 @@
       if (!brc && !spkLate) {
         if (id === 'spiked') f.spkT = f.turn;
         var tn = (id === 'spiked' ? v : 0) + (id === 'spiked' && arms(s) ? D.ARMS_KEEP.spiked : D.GTUNE[id]) + cd.add, t0 = f.thorns || 0;
+        if (id === 'spiked' && !arms(s)) tn = Math.max(D.GTUNE.spikedMin, tn);   // v1.130.0 spikedMin: a Spiked die gives at least this many Thorns
         thornsEv(f, tn, ev);
         // v1.56.0 Thorn Store: Thorns past the cap become block (++: and Grudge).
         var tov = tn - ((f.thorns || 0) - t0);
