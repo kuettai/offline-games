@@ -521,3 +521,19 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .rngk { list-style: none; margin: 0; padding: 0; font-size: .78rem; line-height: 1.5; }
 .rngk i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
 @media (max-width: 340px) { .rngc { flex-basis: 110px; width: 110px; } .rngk { font-size: .72rem; } }
+/* v1.136.0 kit aid: the threat chips over the loadout (design bug-path-2/kit-aid) */
+.kaid { margin: 2px 0 6px; text-align: left; width: 100%; }
+.maps .kah { margin: 0 0 4px; font: 700 .85rem/1.2 var(--font); font-style: normal; color: var(--fg); max-width: none; }
+.kah small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.kar { display: flex; flex-wrap: wrap; gap: 5px; }
+.ka { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 3px 9px 3px 4px; border-radius: 16px; border: 1.5px solid; font-size: .82rem; background: #fff; }
+.ka > i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: .75rem; color: #fff; }
+.ka small { color: inherit; opacity: .8; font-variant-numeric: tabular-nums; }
+.ka .si { margin: 0; }
+.ka.ok { border-color: #2f7a3a; color: #1f5a28; background: #eaf4ea; } .ka.ok > i { background: #2f7a3a; }
+.ka.no { border-color: #b3201e; color: #8a1614; background: #fbeaea; } .ka.no > i { background: #b3201e; }
+.ka.off { border-color: #c9c9c3; color: #6a6a66; background: #f1f1ee; } .ka.off > i { background: #a5a5a0; }
+.ka.off .si { opacity: .5; }
+.ka.none { border-color: #c99700; border-style: dashed; color: #6a4a00; background: #fbf3dc; } .ka.none > i { background: #b8860b; }   /* no owned tower for it yet: not a dead end */
+.ka em { font-style: normal; font-size: .7rem; opacity: .85; }
+@media (max-width: 340px) { .kar { gap: 4px; } .ka { padding: 2px 6px 2px 2px; gap: 2px; font-size: .74rem; min-height: 30px; } .ka > i { width: 16px; height: 16px; font-size: .66rem; } .ka .si svg { width: 13px; height: 13px; } }   /* 3 chips a row: 2 rows at 320 */

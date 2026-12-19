@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.136.0', date: '2026-12-19', items: [
+      'Bug Path: the tower-pick screen shows this stage’s threats as chips: Flyers, Shells, Hidden, Fast, Healers, Bosses. A chip turns green when one of your picks answers it.',
+      'Bug Path: Hidden counts only a Lamp or the Magnifier base. Each chip says how many of those bugs come.'
+    ] },
     { version: 'v1.135.0', date: '2026-12-19', items: [
       'Bug Path: upgrades, forks, tree boxes and the build ring say what changes in short lines with small icons. Hold a line for half a second to read the full sentence.',
       'Bug Path Library: a new Bases tab with a short loop for each base, a range preview on each tower card (and in the Tower tree), and shorter tab names.',
@@ -46,12 +50,6 @@
     { version: 'v1.131.1', date: '2026-12-19', items: [
       'Bug Path: the Tower tree and the tower pick screen now show each tower\u2019s picture.',
       'Bug Path: Big Garage is fairer: on its two roads a boss\u2019s crew keeps to its own gates. Old Rug is a little tougher.'
-    ] },
-    { version: 'v1.131.0', date: '2026-12-19', items: [
-      'New game: Pip Defenders (Card games). One small house hero against a villain: beat its two stages before its main scheme fills up with mess.',
-      'Three heroes, each with two sides, a preset deck, a rival and a chore: Tin Knight / Wind-Up, Fold Ninja / Scrap Note, Kitchen Witch / Old Ladle.',
-      'Two villains with three stages each: Dust King (under the bed) and Lady Mildew (the back of the fridge). Standard plays stages I and II; Expert plays II and III with 5 hard cards.',
-      'Pay for a card by discarding others, use allies (they take a little harm when they act), flip to rest, block, and undo inside your turn. A Card Library and How to play are on the home screen.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

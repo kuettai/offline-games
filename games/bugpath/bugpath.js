@@ -363,6 +363,30 @@
   }
   // The bases you own: their world is open.
   function ownedBases(save) { return BASE_ORDER.filter(function (k) { return worldOpen(save, BASES[k].world); }); }
+  // v1.136.0 kit aid (design bug-path-2/kit-aid, the user's rulings): the loadout's threat chips. For each threat:
+  // n = how many such bugs the stage sends (its real queue, marks on), who = the picks (and owned bases) that answer it.
+  // st: 'off' (none here), 'ok' (answered) or 'no'. Hidden: a Lamp or the Magnifier base only (seeing upgrades do not count).
+  var KIT_SLOW = { glue: 1, sprinkler: 1, fan: 1, sugar: 1, barrel: 1, honey: 1 };   // slow, push back or stop
+  var KIT_AID = [
+    { k: 'fly', name: 'Flyers', has: function (B) { return B.fly; }, ok: function (t) { return DATA.HITS[t].fly >= 1; } },
+    { k: 'shell', name: 'Shells', has: function (B) { return B.shell; }, ok: function (t) { var H = DATA.HITS[t]; return H.shell >= 1 && (TOWERS[t].dmg > 0 || t === 'flytrap') && !/no damage|not through|stops/.test(H.notes.shell || ''); } },
+    { k: 'hide', name: 'Hidden', has: function (B, q) { return B.hide || q.hid; }, ok: function (t) { return t === 'lamp'; }, base: 'mag' },
+    { k: 'fast', name: 'Fast', has: function (B, q, s) { return B.sp * (s.mkSp || 1) >= 1.5; }, ok: function (t) { return !!KIT_SLOW[t]; } },
+    { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper'; } },
+    { k: 'boss', name: 'Bosses', has: function (B) { return B.boss; }, ok: function (t) { return DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6; } }
+  ];
+  function kitAid(save, mapId, kit, mk) {
+    var s = newGame(mapId, { mk: mk }), n = {}, bases = save ? ownedBases(save) : [];
+    for (var w = 1; w <= s.waves; w++) queueOf(s, w).forEach(function (q) { var B = BUGS[q.t]; KIT_AID.forEach(function (c) { if (c.has(B, q, s)) n[c.k] = (n[c.k] || 0) + 1; }); });
+    return KIT_AID.map(function (c) {
+      var who = kit.filter(function (t) { return TOWERS[t] && c.ok(t); });
+      if (c.base && bases.indexOf(c.base) >= 0) who.push('base:' + c.base);
+      // v1.136.0 'none': no owned tower or base could answer it at all yet (Healers in the Garden: no Pepper Shaker yet),
+      // so it is not a dead end to warn about. 'no' only when an owned one could, but none is picked. (No save: all owned.)
+      var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t); });
+      return { k: c.k, name: c.name, n: cnt, who: who, st: !cnt ? 'off' : who.length ? 'ok' : can ? 'no' : 'none' };
+    });
+  }
   // The next upgrade's price; with s, the run's free upgrade counts (0).
   // side: at level 2, the fork side to price (none: the tower's side, or its 'today' side).
   function upCost(t, s, side) {
@@ -1110,7 +1134,7 @@
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
     honeyPay: honeyPay, candleOn: candleOn, burnIt: burnIt, cubeUp: cubeUp, CUBE_GAP: CUBE_GAP,
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,
-    waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
+    waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, kitAid: kitAid, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,

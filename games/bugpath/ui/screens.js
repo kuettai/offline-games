@@ -557,6 +557,19 @@
   // the best-marks badge: a diamond with the number; 0 = dashed; 5 = dark red with a gold ring
   function markBadge(n) { return '<span class="mkd' + (n ? '' : ' zero') + (n >= 5 ? ' max' : '') + '" aria-hidden="true">\u25c6' + (n || '') + '</span>'; }
   UI.markBadge = markBadge; UI.markSay = markSay; UI.MK_SVG = MK_SVG;
+  // v1.136.0 kit aid (design bug-path-2/kit-aid): a chip a threat this stage has (BP.kitAid), green when a pick answers
+  // it. Colour is never alone: a tick, an '!' or a dash, and the words in aria-label. Not a lock: Start still works.
+  var KA_IC = { fly: 'wing', shell: 'shell', hide: 'eye', fast: 'snail', heal: 'heart', boss: 'crown' };
+  function kaName(w) { return w.indexOf('base:') === 0 ? BP.BASES[w.slice(5)].name + ' base' : BP.TOWERS[w].name; }   // 'Magnifier base': why Hidden is green with no Lamp
+  function kitAidRow(kit) {
+    var rows = BP.kitAid(UI.save, UI.kitFor, kit, UI.mkPick || 0), bad = rows.filter(function (r) { return r.st === 'no'; }).map(function (r) { return r.name; }), yet = rows.filter(function (r) { return r.st === 'none'; }).map(function (r) { return r.name; });
+    return '<div class="kaid"><p class="kah">This stage <small>' + (bad.length ? bad.join(', ') + ': nothing answers' : yet.length ? 'your picks answer every threat they can' : 'your picks answer every threat') + (yet.length ? ' \u00b7 ' + yet.join(', ') + ': no tower yet' : '') + '</small></p><div class="kar" role="list" aria-label="Threats on this stage">' +
+      rows.map(function (r) {
+        var say = r.name + ': ' + (r.st === 'off' ? 'none on this stage' : r.n + ' on this stage, ' + (r.st === 'none' ? 'no tower for it yet' : r.who.length ? 'answered by ' + r.who.map(kaName).join(', ') : 'nothing in your picks answers them'));
+        return '<span class="ka ' + r.st + '" role="listitem" data-k="' + r.k + '" aria-label="' + esc(say) + '"><i aria-hidden="true">' + (r.st === 'ok' ? '\u2713' : r.st === 'no' ? '!' : r.st === 'none' ? '?' : '\u2013') + '</i>' +
+          '<span aria-hidden="true">' + ic('{' + KA_IC[r.k] + '}') + '</span><b aria-hidden="true">' + r.name + '</b>' + (r.n ? '<small aria-hidden="true">' + r.n + '</small>' : '') + (r.st === 'none' ? '<em aria-hidden="true">no tower yet</em>' : '') + '</span>';
+      }).join('') + '</div></div>';
+  }
   function kitView() {
     mapsEl.className = 'maps kit';
     var own = BP.owned(UI.save), req = BP.required(BP.worldOf(UI.kitFor).id, own), free = BP.KIT - req.length;
@@ -566,7 +579,7 @@
         (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
     };
     var picked = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
-    mapsEl.innerHTML = (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
+    mapsEl.innerHTML = kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
       '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
       '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
     drawIcs(mapsEl);
