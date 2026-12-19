@@ -31,7 +31,7 @@
   DATA.TRAITS = T;
   DATA.TRAIT_NAME = { shell: 'Shells', fly: 'Flyers', hide: 'Hidden', big: 'Big', small: 'Small', heal: 'Healers', dig: 'Diggers (under)', boss: 'Bosses' };
   DATA.HITS = {
-    pin:    row([0, 1, 0, 1, 1, 1, 0, 1], { fly: 'Big Needle x1.5', hide: 'level 3 sees' }),
+    pin:    row([0, 1, 0, 1, 1, 1, 0, 1], { fly: 'Big Needle x1.5', hide: 'Big Needle sees' }),
     ink:    row([1, 0, 0, 1, 1, 1, 0, 1]),
     glue:   row([1, 0, 0, 1, 1, 1, 0, 0.5], { small: 'Silverfish x\u00bd' }),
     lamp:   row([1, 1, 1, 0.5, 1, 1, 0, 0.5]),

@@ -18,6 +18,11 @@
   var DARK_CUT = 0.3, WEB_T = 3, MIRROR_MAX = 2;   // the Attic's dark: -30% range outside Lamp light; a web stops a tower 3 s
   var SELL = 0.7;
   var HOP_D = 2, DIG_T = 1.5, DIG_D = 3, DIG_END = 4, WATER_SLOW = 0.3, PUSH_MAX = 3;   // DIG_END (v1.115.4): no Mole pop-up in the last 4 squares
+  // v1.126.0 hidden tags (design bug-path-2/hidden-lamp section 2): from wave HIDE_FROM[world][0], every
+  // HIDE_FROM[world][1]-th non-boss bug of a wave comes hidden, and every 2nd Elite or Leader. The Spider Mother is
+  // hidden. Bugs a hidden bug splits into stay hidden. The Desk and the Garden have Shades only (and tall grass).
+  var WIN_X = 1.3, WIN_T = { lamp: 1, mirror: 1 };   // v1.126.0 window light (env-effects): a Lamp or Mirror there +30% range
+  var HIDE_FROM = { 3: [5, 10], 4: [1, 6], 5: [5, 10], 6: [4, 8] }, HIDE_BOSS = { smother: 1 };
   function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
   var HP_STEP = 0.05; // bug health grows 5% a wave (bosses too)
 
@@ -182,12 +187,14 @@
     var wetSq = {}, gutter = {};
     (m.rain || []).forEach(function (q) { for (var x0 = q[0]; x0 < q[0] + q[2]; x0++) for (var y0 = q[1]; y0 < q[1] + q[3]; y0++) wetSq[x0 + ',' + y0] = 1; });
     if (m.gutter != null) for (var gx = 0; gx < cols; gx++) { gutter[gx + ',' + m.gutter] = 1; [[gx, m.gutter], [gx, m.gutter - 1]].forEach(function (q) { if (tiles[q[0] + ',' + q[1]]) wetSq[q[0] + ',' + q[1]] = 1; }); }
+    var grass = {}; (m.grass || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (tiles[k]) grass[k] = 1; });   // v1.126.0 tall grass: road squares
+    var win = {}; (m.win || []).forEach(function (q) { var k = q[0] + ',' + q[1]; if (!tiles[k]) win[k] = 1; });     // window light: build squares
     var tree = {}, x; for (x in (opts.tree || {})) tree[x] = opts.tree[x];
     var mods = treeMods(tree);
     return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
-             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {},
+             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {}, grass: grass, win: win,
              tree: tree, mods: mods, kit: Array.isArray(opts.kit) ? opts.kit.slice() : ORDER.slice(0, KIT),
              pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0 };
   }
@@ -203,7 +210,7 @@
       if (m.glueAcid && t.lvl >= 1) s.acid = Math.max(s.acid || 0, m.glueAcid);
     } else if (t.k === 'lamp') {
       if (m.lampRange) s.range += m.lampRange; if (m.lampChain) s.chain += m.lampChain;
-      if (m.lampLure && s.lure) s.lure = m.lampLure; if (m.lampGlow && s.glow) s.glow = Math.round(s.glow * (1 + m.lampGlow) * 1000) / 1000;   // Strong Lure (sets the slow), Warmer Glow (+20% glow)
+      if (m.lampFar && s.far) s.range += m.lampFar; if (m.lampGlow && s.glow) s.glow = Math.round(s.glow * (1 + m.lampGlow) * 1000) / 1000;   // Farther Light (See Far +0.2, v1.126.0), Warmer Glow (+20% glow)
     }
     else if (t.k === 'tack') {
       if (m.tackRange) s.range += m.tackRange; if (m.tackHit) s.dmg += m.tackHit; if (m.tackAir) s.air = 1;
@@ -232,6 +239,7 @@
       if (m.stampHit) s.dmg += m.stampHit; if (m.stampFast) s.rate = Math.round((s.rate - m.stampFast) * 100) / 100;
       if (m.stampQuake && t.lvl >= 1 && !s.splash) s.splash = m.stampQuake;
     }
+    if (t.win && WIN_T[t.k]) { s.range = Math.round(s.range * WIN_X * 100) / 100; if (s.reach) s.reach = Math.round(s.reach * WIN_X * 100) / 100; s.win = 1; }   // window light: +30%
     return s;
   }
   // What a tower costs in this run (tree discounts; the first Pin free with that box).
@@ -277,7 +285,8 @@
     if (k === 'pin' && s.pinFree) s.pinFree = 0;
     var t = { k: k, c: c, r: r, lvl: 0, cd: 0, spent: cost, id: s.nextId++, fresh: !s.running, mods: s.mods, n: 0 };
     if (q != null) t.q = q;
-    if (TOWERS[k].aim0) t.aim = TOWERS[k].aim0;   // the Sniper starts on Strongest
+    if (TOWERS[k].aim0) t.aim = TOWERS[k].aim0;
+    if (q == null && s.win && s.win[c + ',' + r]) t.win = 1;   // v1.126.0 on a window light square   // the Sniper starts on Strongest
     s.towers.push(t); return t;
   }
   // ---- bases (v1.124.0): one a square, under a tower. A base goes on an empty build square (a water base on a
@@ -339,7 +348,18 @@
       at += 1.5;
     });
     if (s.tiers && w >= s.tiers.from) tierUp(s, Q, w);
+    hideUp(s, Q, w);
     return Q;
+  }
+  function hideUp(s, Q, w) {
+    var R = HIDE_FROM[worldOf(s.map).id]; if (!R || w < R[0]) return;
+    var k = 0, e = 0;
+    Q.forEach(function (q) {
+      if (BUGS[q.t].boss) { if (HIDE_BOSS[q.t]) q.hid = 1; return; }
+      if (BUGS[q.t].hide) return;   // a Shade hides anyway
+      if (q.tier) { if (e++ % 2 === 0) q.hid = 1; return; }
+      if (k++ % R[1] === R[1] - 1) q.hid = 1;
+    });
   }
   // The next-wave list (v1.116.0, design bug-path-2/next-wave option A): a row a bug kind, boss rows last, each with
   // its count, Elites (e) and Leaders (l); gates [{ g, n }] when bugs come in at 2 or more gates. Before a wave: the
@@ -348,7 +368,7 @@
     var live = !!s.running, Q = live ? s.queue : s.wave < s.waves ? queueOf(s, s.wave + 1) : [];
     var by = {}, rows = [], gn = {}, gates = [];
     Q.forEach(function (q) {
-      var r = by[q.t]; if (!r) { r = by[q.t] = { k: q.t, n: 0, e: 0, l: 0, boss: !!BUGS[q.t].boss, fly: !!BUGS[q.t].fly }; rows.push(r); }
+      var hk = q.t + (q.hid ? ':h' : ''), r = by[hk]; if (!r) { r = by[hk] = { k: q.t, n: 0, e: 0, l: 0, boss: !!BUGS[q.t].boss, fly: !!BUGS[q.t].fly, hid: q.hid || BUGS[q.t].hide ? 1 : 0 }; rows.push(r); }   // v1.126.0 hidden ones: a row of their own
       r.n++; if (q.tier === 2) r.e++; if (q.tier === 3) r.l++;
       var g = s.routes && s.routes[q.path] ? s.routes[q.path].gate : '';
       if (g) { if (!(g in gn)) { gn[g] = 0; gates.push(g); } gn[g]++; }
@@ -390,9 +410,10 @@
     var e = T.per20[0], l = T.per20[1], n = Math.round(N * (e + l) / 20), nl = Math.min(n, Math.round(n * l / (e + l)));
     return [n - nl, nl];
   }
-  function addBug(s, type, d, scale, path, tier) {
+  function addBug(s, type, d, scale, path, tier, hid) {
     var b = BUGS[type], hp = Math.round(b.hp * scale * (TIER_HP[tier] || 1) * 10) / 10;
     var bug = { id: s.nextId++, t: type, hp: hp, max: hp, d: d, path: path, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: scale, stunT: 0, brT: 0 };
+    if (hid) bug.hid = 1;
     if (b.hop) bug.hopT = b.hop;
     if (b.leaf) bug.leaf = b.leaf;
     if (b.dig) { bug.digT = b.dig; bug.under = 0; }
@@ -436,7 +457,9 @@
       if (t.k === 'rod') st.jumps += WATER_BONUS.jumps;
     }
     if (t.k === 'sniper') { if (m0.snFast) st.rate = Math.round((st.rate - m0.snFast) * 100) / 100; if (m0.snSee) st.see = 1; if (st.line && m0.snLine) st.line = Math.round((st.line + m0.snLine) * 100) / 100; }
-    if (s.dark && !lit(s, t)) { st.range = Math.round(st.range * (1 - DARK_CUT) * 100) / 100; st.see = 0; st.dark = 1; }
+    // v1.126.0 the Attic's dark is merged into hidden bugs (hidden-lamp section 2): no range cut in the dark any more.
+    // A Magnifier base: the tower sees hidden bugs in its range.
+    var bz = t.q == null ? baseAt(s, t.c, t.r) : null; if (bz && BASES[bz.k].see) { st.see = 1; st.mag = 1; }
     var g = glowAt(s, t); if (g && st.rate) { st.rate = st.rate / (1 + g); st.warm = g; }   // in a Warm Glow: fires faster
     if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
       for (var i = 0; i < s.towers.length; i++) {
@@ -448,11 +471,22 @@
     return st;
   }
   // A hidden bug is seen by a tower that sees (Lamp, a level 3 Pin), or inside any Lamp's light.
+  // v1.126.0 hidden now: a hidden tag, a Shade, or a ground bug (not a boss) in tall grass.
+  function inGrass(s, b) { return !!(s.grass && s.grass[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]) && !BUGS[b.t].boss && !flies(b); }
+  function hiddenNow(s, b) { return !!(b.hid || BUGS[b.t].hide || inGrass(s, b)); }
+  // A hidden bug is seen by a tower that sees (Big Needle, Sharp Eye Quick Pins, Rod Sight, Night Scope, a Magnifier),
+  // inside any Lamp's light, within MIRROR_SEE of a Mirror that sits in a Lamp's light, or (the Roof) while Wet.
+  var MIRROR_SEE = 1.0;
   function seen(s, bug, see) {
-    if (!BUGS[bug.t].hide || see) return true;
+    if (see || !hiddenNow(s, bug)) return true;
+    if (bug.wetT > 0 && worldOf(s.map).id === 6) return true;   // Roof rain shows a Wet hidden bug
     for (var i = 0; i < s.towers.length; i++) {
       var t = s.towers[i]; if (t.k !== 'lamp') continue;
       if (dist(bug.pos, towerPos(t)) <= stats(t).range + ((s.mods && s.mods.lampSee) || 0)) return true;
+    }
+    for (var j = 0; j < s.towers.length; j++) {
+      var M = s.towers[j]; if (M.k !== 'mirror' || dist(bug.pos, towerPos(M)) > MIRROR_SEE) continue;
+      var mp = towerPos(M); for (var k = 0; k < s.towers.length; k++) { var L = s.towers[k]; if (L.k === 'lamp' && dist(mp, towerPos(L)) <= stats(L).range) return true; }
     }
     return false;
   }
@@ -530,7 +564,7 @@
     if (!s.running) return;
     s.waveTime += dt;
     // spawn
-    while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(); addBug(s, q.t, 0, q.scale, q.path, q.tier); }
+    while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(); addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); }
     // Leader auras (worked out once a step): live Leaders not under ground (Rinse: not while Wet)
     var leads = s.bugs.filter(function (b) { return b.tier === 3 && b.hp > 0 && !gone(b) && !(s.mods && s.mods.barRinse && b.wetT > 0); });
     s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && t.lvl >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); s.lures.push([towerPos(t), ls.range, ls.lure]); } });
@@ -749,7 +783,7 @@
         hit(s, tg, st.dmg, 'spark');
         for (var n = 1; n < st.chain; n++) {
           var nx = null, nd = 1.1;
-          s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0) { var dd = dist(b.pos, last.pos); if (dd <= nd) { nd = dd; nx = b; } } });
+          s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0 && seen(s, b, st.see)) { var dd = dist(b.pos, last.pos); if (dd <= nd) { nd = dd; nx = b; } } });   // v1.126.0 jumps to seen bugs only
           if (!nx) break; hit(s, nx, st.dmg, 'spark'); hitList.push(nx); last = nx;
         }
         if (M.lampStun && (t.n + 1) % 4 === 0) hitList.forEach(function (b) { b.stunT = M.lampStun; });
@@ -764,13 +798,13 @@
           if (!mi) break;
           used.push(mi); var mp = towerPos(mi), mst = stats(mi); pts.push(mp); s.fx.push({ k: 'mirror', x: mp[0], y: mp[1], t: 0.3 });
           var first = null, fd = mst.range;
-          s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0 && seen(s, b, 1)) { var dd = dist(b.pos, mp); if (dd <= fd) { fd = dd; first = b; } } });
+          s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0 && seen(s, b, 0)) { var dd = dist(b.pos, mp); if (dd <= fd) { fd = dd; first = b; } } });
           if (!first) break;
           var bdmg = (st.dmg + (M.mirHit || 0)) * (mst.focus || 1), blen = mst.focus ? 1 : st.chain + (mst.bonus || 0) + (M.mirChain || 0);
           hit(s, first, bdmg, 'spark'); hitList.push(first); pts.push(first.pos.slice()); last = first;
           for (var bn = 1; bn < blen; bn++) {
             var nx2 = null, nd2 = 1.1;
-            s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0) { var dd = dist(b.pos, last.pos); if (dd <= nd2) { nd2 = dd; nx2 = b; } } });
+            s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0 && seen(s, b, 0)) { var dd = dist(b.pos, last.pos); if (dd <= nd2) { nd2 = dd; nx2 = b; } } });
             if (!nx2) break; hit(s, nx2, bdmg, 'spark'); hitList.push(nx2); pts.push(nx2.pos.slice()); last = nx2;
           }
         }
@@ -794,7 +828,7 @@
       if (s.mods && s.mods.killGold) { s.killAcc += D.gold * s.mods.killGold; var kg = Math.floor(s.killAcc); s.gold += kg; s.killAcc -= kg; }
       if (D.boss && s.mods && s.mods.bossLife) s.lives += s.mods.bossLife;
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
-      (D.split || []).forEach(function (c, ci) { addBug(s, c, d.d - 0.18 * ci, d.scale, d.path); });
+      (D.split || []).forEach(function (c, ci) { addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); });   // hidden kids stay hidden
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
@@ -825,6 +859,7 @@
     STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     pickSide: pickSide, respec: respec, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
+    hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
     waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     gone: gone, hideAt: hideAt, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,

@@ -15,8 +15,9 @@
              ups: [{ name: 'Big Blot', cost: 70, splash: 1.3, dmg: 3 }, { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }] },
     glue:  { name: 'Glue', cost: 60, range: 1.8, rate: 1.0, dmg: 0, kind: 'glue', slow: 0.5, slowT: 2, multi: 2,
              ups: [{ name: 'Thick Glue', cost: 50, slow: 0.65, multi: 3 }, { name: 'Acid Glue', cost: 90, acid: 2 }] },
-    lamp:  { name: 'Lamp', cost: 80, range: 2.0, rate: 0.8, dmg: 1, kind: 'spark', chain: 3, air: 1, see: 1,
-             ups: [{ name: 'Bright Lamp', cost: 60, range: 2.8 }, null] },
+    // v1.126.0 (hidden-lamp section 4): the light tower. Light (= range) 2.0 / Bright Lamp 2.4 / either pick 2.8; sparks jump to 2.
+    lamp:  { name: 'Lamp', cost: 80, range: 2.0, rate: 0.8, dmg: 1, kind: 'spark', chain: 2, air: 1, see: 1,
+             ups: [{ name: 'Bright Lamp', cost: 60, range: 2.4 }, null] },
     stamp: { name: 'Stamp', cost: 120, range: 1.5, rate: 2.0, dmg: 8, kind: 'crush',
              ups: [{ name: 'Heavy Stamp', cost: 90, dmg: 14 }, { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }] },
     // World 2. No damage: pushes up to `multi` ground bugs `push` tiles back along the path (bosses half).
@@ -71,8 +72,10 @@
   // selling the tower keeps it; a base sells for SELL (70%) from an empty square. water: water squares only, and any
   // tower may then stand there (a water tower gets its water bonus). world: the world that brings it. More bases
   // (Cork Coaster, Magnifier, Coin Dish, Heat Pad) slot in here with their own rule in bugpath.js.
-  DATA.BASES = { cap: { name: 'Bottle Cap', cost: 20, water: 1, world: 2, text: 'Goes on a water square: then any tower can stand there.' } };
-  DATA.BASE_ORDER = ['cap'];
+  DATA.BASES = { cap: { name: 'Bottle Cap', cost: 20, water: 1, world: 2, text: 'Goes on a water square: then any tower can stand there.' },
+    // v1.126.0 Magnifier (towers-bases section 3): on land; the tower on it sees hidden bugs in its range.
+    mag: { name: 'Magnifier', cost: 40, see: 1, world: 3, text: 'The tower on it sees hidden bugs in its range.' } };
+  DATA.BASE_ORDER = ['cap', 'mag'];
   TOWERS.pin.small = 1;
   // FORKS (v1.101.0, design bug-path-2/forks section 1): the last upgrade (level 2 -> 3) is a pick, side a or b.
   // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
@@ -81,11 +84,12 @@
   // shell pierce. Triple Shot: 3 needles at 3 bugs, hit 2 each, every 0.5 s.
   var NEEDLE_HIT = DATA.NEEDLE_HIT = 10; var NEEDLE_RATE = DATA.NEEDLE_RATE = 2.0; var NEEDLE_AIR = DATA.NEEDLE_AIR = 1.5;
   var FORKS = DATA.FORKS = {
-    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, rate: 0.5, range: 2.7, see: 1 } },
+    // v1.126.0: only Big Needle sees hidden bugs (Triple Shot is the crowd pick)
+    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 2, rate: 0.5, range: 2.7 } },
     ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Pool', cost: 110, dmg: 4, pool: 0.4, poolT: 3 } },
     glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
-    // v1.102.3 the Lamp is a support tower: A slows flyers in its light, B (Warm Glow, was Bright Arc) speeds up the towers in it.
-    lamp:  { a: { name: 'Moth Light', cost: 100, lure: 0.5 }, b: { name: 'Warm Glow', cost: 100, glow: 0.25 } },
+    // v1.126.0 the Lamp's pick: A See Far (was Moth Light: no flyer slow any more), light 2.8; B Warm Glow, light 2.8, towers in it fire 25% faster.
+    lamp:  { a: { name: 'See Far', cost: 100, range: 2.8, far: 1 }, b: { name: 'Warm Glow', cost: 100, range: 2.8, glow: 0.25 } },
     stamp: { a: { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }, b: { name: 'Big Boot', cost: 150, dmg: 18, rate: 2.2, bossX: 0.5 } },
     sprinkler: { a: { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 90, flood: 0.4, multi: 6 } },
     tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
@@ -100,7 +104,7 @@
     sling: { a: { name: 'Pebble Burst', cost: 90, splash: 1.0, dmg: 4, rate: 1.1 }, b: { name: 'Net Shot', cost: 90, dmg: 4, rate: 1.6, splash: 0, net: 1.5 } }
   };
   var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a', torch: 'a', fan: 'a', rod: 'a', barrel: 'a', sling: 'a', sniper: 'a' };
-  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['flyers', 'towers near'],
+  var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'slow a crowd'], glue: ['damage', 'hold'], lamp: ['see far', 'towers near'],
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
     mirror: ['crowds', 'one big bug'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'], sling: ['flyer swarms', 'ground them'], sniper: ['a line', 'one big bug'] };
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });

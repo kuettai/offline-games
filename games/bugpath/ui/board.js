@@ -47,6 +47,11 @@
       for (var i = 0; i <= 42; i++) { var a = i / 42 * Math.PI * 2, rr = i % 2 ? R : R * 0.92; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
       g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = '#f2c2bd'; g.beginPath(); g.arc(0, 0, R * 0.72, 0, Math.PI * 2); g.stroke();
+    } else if (k === 'mag') {   // v1.126.0 Magnifier: a pale glass disc in a brass rim, a short handle to the bottom right
+      var Rm = z * 0.44; g.strokeStyle = '#5a3d10'; g.lineWidth = Math.max(3, z * 0.1); g.beginPath(); g.moveTo(Rm * 0.6, Rm * 0.6); g.lineTo(Rm * 1.05, Rm * 1.05); g.stroke();
+      g.fillStyle = 'rgba(214,235,245,.9)'; g.beginPath(); g.arc(0, 0, Rm, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#b8862b'; g.lineWidth = Math.max(2, z * 0.07); g.stroke();
+      g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, z * 0.04); g.beginPath(); g.arc(0, 0, Rm * 0.7, -2.4, -1.6); g.stroke();
     }
     g.restore();
   }
@@ -555,7 +560,7 @@
   function drawBug(b, budget) {
     var B = BP.BUGS[b.t], x = P(b.pos[0]), y = P(b.pos[1]), p = UI.s.paths[b.path], rm = reduced();
     var ahead = BP.posAt(p, Math.min(p.len, b.d + 0.05)), ang = Math.atan2(ahead[1] - b.pos[1], ahead[0] - b.pos[0]);
-    var z = UI.tile * (SIZE[b.t] || 0.32) * (b.tier === 3 ? 1.15 : b.tier === 2 ? 1.08 : 1), k = b.t, ph = rm ? null : b.d * 14, hid = B.hide ? hiddenAlpha(b) : null;
+    var z = UI.tile * (SIZE[b.t] || 0.32) * (b.tier === 3 ? 1.15 : b.tier === 2 ? 1.08 : 1), k = b.t, ph = rm ? null : b.d * 14, hid = BP.hiddenNow(UI.s, b) ? hiddenAlpha(b) : null;   // v1.126.0 any hidden bug (a tag, a Shade, tall grass)
     if (b.under > 0 || b.tun) {                   // a digger under the floor or lawn, a bug in a tunnel: a mound moves along
       var mp = rm ? 0 : Math.sin(UI.T * 9) * 0.06;
       UI.ctx.fillStyle = SOIL; UI.ctx.beginPath(); UI.ctx.ellipse(x, y + z * 0.1, z * (0.7 + mp), z * 0.38, 0, Math.PI, 0); UI.ctx.fill();
@@ -713,9 +718,11 @@
     if (slowed) frostShell(z, clamp((2 - b.slowT) / 0.25));   // glue: an ice-blue shell while slowed
     UI.ctx.restore();
     if (flames) burn(x, y, z * 0.6, UI.T + b.id * 0.37, burnTick(UI.T + b.id * 0.37, 0.5));   // Acid Glue: burns
-    if (hid && hid.vis > 0.6 && BP.seen(UI.s, b, false)) {
-      UI.ctx.strokeStyle = C.pencil; UI.ctx.setLineDash([2, 2]); UI.ctx.lineWidth = 1.2; UI.ctx.globalAlpha = hid.vis;
-      UI.ctx.beginPath(); UI.ctx.arc(x, y, z * 0.9, 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); UI.ctx.globalAlpha = 1;
+    if (hid) {                                   // v1.126.0 hidden: a dashed dark edge while unseen, a solid warm ring once seen
+      UI.hidDrawn = (UI.hidDrawn || 0) + 1;
+      if (hid.seen) { UI.ctx.strokeStyle = '#d98a1c'; UI.ctx.lineWidth = 2; UI.ctx.globalAlpha = 0.9; }
+      else { UI.ctx.strokeStyle = C.fg; UI.ctx.setLineDash([3, 3]); UI.ctx.lineWidth = 1.4; UI.ctx.globalAlpha = 0.6; }
+      UI.ctx.beginPath(); UI.ctx.arc(x, y, Math.max(z * 0.9, UI.tile * 0.3), 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); UI.ctx.globalAlpha = 1;
     }
     if (B.boss) { UI.ctx.fillStyle = C.spot; for (var c = -1; c <= 1; c++) { UI.ctx.beginPath(); UI.ctx.arc(x + c * z * 0.25, y - z * 0.78, z * 0.08, 0, 7); UI.ctx.fill(); } }
     if (B.heal) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
@@ -771,6 +778,29 @@
     UI.ctx.strokeStyle = C.pencil; UI.ctx.lineWidth = 1.5; UI.ctx.fillStyle = C.pencil; UI.ctx.globalAlpha = 0.08;
     UI.ctx.beginPath(); UI.ctx.arc(P(c + 0.5), P(r + 0.5), P(range), 0, 7); UI.ctx.fill(); UI.ctx.globalAlpha = 1; UI.ctx.stroke();
   }
+  // v1.126.0 env-effects marks. Tall grass (a road square): green blades, a front row drawn over the bugs, swaying
+  // (still under reduced motion). Window light (a build square): sky panes in a wood cross frame and a soft sun pool.
+  function envSquares(front) {
+    var z = UI.tile, rm = reduced();
+    Object.keys(UI.s.grass || {}).forEach(function (q) {
+      var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]); UI.ctx.lineCap = 'round';
+      for (var i = 0; i < (front ? 5 : 9); i++) {
+        var bx = x0 + z * (0.08 + (front ? 0.2 : 0.1) * i + (front ? 0.04 : 0)), h = z * (front ? 0.28 : 0.42) * (0.75 + 0.25 * rnd(i + +p[0] * 7 + +p[1] * 3));
+        var by = y0 + z * (front ? 0.98 : 0.9), sw = rm ? 0 : Math.sin(UI.T * 2 + i + +p[0]) * z * 0.04;
+        UI.ctx.strokeStyle = front ? '#3f7a2c' : i % 2 ? '#5b9a3d' : '#4c8a33'; UI.ctx.lineWidth = Math.max(1.5, z * 0.05);
+        UI.ctx.beginPath(); UI.ctx.moveTo(bx, by); UI.ctx.quadraticCurveTo(bx + sw * 0.5, by - h * 0.6, bx + sw + z * 0.03, by - h); UI.ctx.stroke();
+      }
+    });
+    if (front) return;
+    Object.keys(UI.s.win || {}).forEach(function (q) {
+      var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]), cx = x0 + z / 2, cy = y0 + z / 2;
+      var g = UI.ctx.createRadialGradient(cx, cy, z * 0.1, cx, cy, z * 1.1); g.addColorStop(0, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,236,170,0)');
+      UI.ctx.fillStyle = g; UI.ctx.fillRect(cx - z * 1.1, cy - z * 1.1, z * 2.2, z * 2.2);
+      UI.ctx.fillStyle = '#9fd0ee'; UI.ctx.fillRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
+      UI.ctx.strokeStyle = '#7a5530'; UI.ctx.lineWidth = Math.max(2, z * 0.07); UI.ctx.strokeRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
+      UI.ctx.beginPath(); UI.ctx.moveTo(cx, y0 + z * 0.12); UI.ctx.lineTo(cx, y0 + z * 0.88); UI.ctx.moveTo(x0 + z * 0.12, cy); UI.ctx.lineTo(x0 + z * 0.88, cy); UI.ctx.stroke();
+    });
+  }
   function clampIn(v, n) { return Math.max(0.5, Math.min(n - 0.5, v)); }
   function draw() {
     if (!UI.s) return;
@@ -783,6 +813,7 @@
     UI.ctx.drawImage(background(W, H), 0, 0, W, H);
     if (UI.s.dark) { UI.ctx.drawImage(darkLayer(W, H), 0, 0, W, H); UI.ctx.drawImage(topc, 0, 0, W, H); }   // planks, dark, then the road over it
     rainNow();
+    envSquares(false);   // v1.126.0 tall grass (back blades) and window light squares
     if (UI.s.routes) forkArrows();
     if (UI.s.swap) doorMarks();
     if (UI.s.fx.some(function (f) { return f.k === 'bite'; })) UI.s.paths.forEach(function (p) {
@@ -839,7 +870,6 @@
         UI.ctx.strokeStyle = 'rgba(224,150,30,' + (0.45 + 0.4 * gp) + ')'; UI.ctx.lineWidth = 2;
         UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * (0.5 + 0.04 * gp), 0, TAU); UI.ctx.stroke();
       }
-      if (UI.s.dark && !BP.lit(UI.s, t)) { UI.ctx.fillStyle = 'rgba(38,26,14,.28)'; UI.ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); }   // in the dark
       if (t.webT > 0) {                          // webbed: threads over the box, a ring that empties as the web lets go
         UI.ctx.strokeStyle = 'rgba(250,250,245,.95)'; UI.ctx.lineWidth = 1;
         for (var wi = 0; wi < 4; wi++) { var wa = wi * Math.PI / 4; UI.ctx.beginPath(); UI.ctx.moveTo(cx - Math.cos(wa) * bz * 0.45, cy - Math.sin(wa) * bz * 0.45); UI.ctx.lineTo(cx + Math.cos(wa) * bz * 0.45, cy + Math.sin(wa) * bz * 0.45); UI.ctx.stroke(); }
@@ -879,6 +909,7 @@
     });
     var budget = { burn: MAX_BURN };
     UI.s.bugs.forEach(function (b) { drawBug(b, budget); });
+    envSquares(true);    // the front row of grass blades, over the bugs
     // A boss on the board: its name and health in a band at the top.
     var boss = UI.s.bugs.filter(function (b) { return BP.BUGS[b.t].boss; })[0];
     if (boss) {

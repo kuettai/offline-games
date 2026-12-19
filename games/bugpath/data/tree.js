@@ -17,7 +17,7 @@
     pin: { name: 'Pin', rows: [
       [{ id: 'pinRange', name: 'Long Pin', text: 'Range +0.1', v: 0.1 }, { id: 'pinCost', name: 'Cheap Pin', text: 'Costs 5 less', v: 5 }],
       [{ id: 'pinDouble', name: 'Double', text: 'Every 8th shot hits twice', v: 8 }, { id: 'pinTriR', name: 'Wide Triple', text: 'Triple Shot range +0.2', v: 0.2, fork: 'b' }],
-      [{ id: 'pinSee', name: 'Quick Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: '+0.5 hit on flyers', v: 0.5, fork: 'a' }]] },
+      [{ id: 'pinSee', name: 'Sharp Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: '+0.5 hit on flyers', v: 0.5, fork: 'a' }]] },
     ink: { name: 'Ink Pot', rows: [
       [{ id: 'inkSplash', name: 'Wide Blot', text: 'Splash +0.1', v: 0.1 }, { id: 'inkCost', name: 'Cheap Ink', text: 'Costs 5 less', v: 5 }],
       [{ id: 'inkSlow', name: 'Sticky Ink', text: 'Ink slows 10% for 0.5 s', v: 0.1, fork: 'b' }, { id: 'inkHit', name: 'Dark Ink', text: '+0.5 hit', v: 0.5, fork: 'a' }],
@@ -28,7 +28,7 @@
       [{ id: 'gluePin', name: 'Pinned', text: 'Stuck bugs take +0.5 from Pins', v: 0.5 }, { id: 'glueRange', name: 'Long Squirt', text: 'Range +0.2', v: 0.2 }]] },
     lamp: { name: 'Lamp', rows: [
       [{ id: 'lampRange', name: 'Wide Light', text: 'Range +0.15', v: 0.15 }, { id: 'lampChain', name: 'Long Arc', text: '+1 jump', v: 1 }],
-      [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampLure', name: 'Strong Lure', text: 'Moth Light slows flyers 60%', v: 0.6, fork: 'a' }],
+      [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampFar', name: 'Farther Light', text: 'See Far light +0.2', v: 0.2, fork: 'a' }],
       [{ id: 'lampStun', name: 'Stun', text: 'Every 4th spark stuns 0.15 s', v: 0.15 }, { id: 'lampGlow', name: 'Warmer Glow', text: 'Warm Glow +20% (25% -> 30% faster)', v: 0.2, fork: 'b' }]] },
     stamp: { name: 'Stamp', rows: [
       [{ id: 'stampHit', name: 'Hard Stamp', text: '+1 hit', v: 1 }, { id: 'stampCost', name: 'Cheap Stamp', text: 'Costs 10 less', v: 10 }],

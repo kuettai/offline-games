@@ -48,7 +48,8 @@ const BOTS = {
 
 // Forks (v1.101.0): the side the bot takes at the last upgrade. BOT_FORKS per world (unlisted: the 'today' side).
 // FORK env (or setFork) overrides: today | a | b | pin:a,ink:b (unlisted towers: today).
-const BOT_FORKS = { 1: { pin: 'b' }, 2: { pin: 'b' }, 3: { pin: 'b' }, 4: { pin: 'b' }, 5: { pin: 'b' }, 6: { pin: 'b' } };
+// v1.126.0 (hidden-lamp): from the Kitchen on the bot takes Big Needle, the Pin side that sees hidden bugs (Triple Shot no longer does).
+const BOT_FORKS = { 1: { pin: 'b' }, 2: { pin: 'b' }, 3: { pin: 'a' }, 4: { pin: 'a' }, 5: { pin: 'a' }, 6: { pin: 'a' } };
 let FORK = process.env.FORK || 'bot', W_NOW = 1;
 function sideOf(k) {
   if (FORK === 'bot') return BOT_FORKS[W_NOW][k] || BP.FORK_TODAY[k];
@@ -89,7 +90,9 @@ function treeOf(kind) {
 function run(bot, seed, map, tree) {
   const W = BP.worldOf(map || 1).id; W_NOW = W;
   // World 3 (v1.99.0): the bot takes Pin, Ink, Glue, Lamp, Stamp and the Pepper Shaker (6 of the 8 towers).
-  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: treeOf(tree), kit: process.env.KIT ? process.env.KIT.split(',') : KITS[W] ? BP.REQUIRED[W].concat(KITS[W]) : undefined }), plan = BOTS[bot](rnd);
+  // v1.126.0 worlds 3-5: Sharp Eye (Pin row 3 a, Quick Pins see) over Sky Pin; the Roof keeps Sky Pin (rain shows Wet hidden bugs).
+  const tr = treeOf(tree); if (tr['pin:2'] && W >= 3 && W <= 5) tr['pin:2'] = 'a';
+  const rnd = rngOf(seed), s = BP.newGame(map || 1, { tree: tr, kit: process.env.KIT ? process.env.KIT.split(',') : KITS[W] ? BP.REQUIRED[W].concat(KITS[W]) : undefined }), plan = BOTS[bot](rnd);
   // World 4 (v1.100.0): the dark: the bot builds 2 more Lamps early (and the Pepper Shaker as in the Kitchen).
   if (bot === 'smart' && W === 4) plan.splice(2, 0, 'lamp'), plan.splice(8, 0, 'lamp', 'up lamp');
   if (bot === 'smart' && W >= 3) plan.splice(6, 0, 'pepper', 'up pepper'), plan.splice(16, 0, 'pepper', 'up pepper', 'up pepper');

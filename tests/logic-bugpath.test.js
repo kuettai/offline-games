@@ -70,7 +70,7 @@ test('bugpath: build, upgrade, sell; a tower built between waves sells for all i
   s.gold = 1000;
   const k = BP.build(s, 'lamp', 4, 4);
   assert.ok(BP.upgrade(s, k) && BP.upgrade(s, k)); assert.equal(BP.upgrade(s, k), false, 'only 2 upgrades');
-  assert.deepEqual([BP.stats(k).range, BP.stats(k).dmg, BP.stats(k).chain, BP.stats(k).glow], [2.8, 1, 3, 0.25], 'v1.102.3: the today side is Warm Glow');
+  assert.deepEqual([BP.stats(k).range, BP.stats(k).dmg, BP.stats(k).chain, BP.stats(k).glow], [2.8, 1, 2, 0.25], 'v1.102.3: the today side is Warm Glow (v1.126.0: 2 jumps)');
   s.gold = 10; assert.equal(BP.build(s, 'stamp', 4, 5), null, 'not enough gold');
 });
 
@@ -537,15 +537,12 @@ test('bugpath v1.100.0: the Attic: 5 dark stages, 12 waves (20 on the boss map),
   assert.equal(BP.worldOpen(sv, 4), true, '10 Kitchen stars: open'); assert.equal(BP.unlocked(sv, 16), true);
   assert.equal(BP.newGame(1).dark, false, 'the Desk is lit');
 });
-test('bugpath v1.100.0: the dark: outside Lamp light -30% range and no sight of hidden bugs; inside, full', () => {
+test('bugpath v1.126.0: the dark is merged into hidden bugs: no range cut and no sight cut in the dark', () => {
   const s = atticGame(916);
   const p = BP.build(s, 'pin', 0, 2);
-  assert.equal(BP.runStats(s, p).range, Math.round(BP.TOWERS.pin.range * 0.7 * 100) / 100, 'dark: -30%');
-  const lamp = BP.build(s, 'lamp', 0, 3);
-  assert.equal(BP.runStats(s, p).range, BP.TOWERS.pin.range, 'in the light: full');
-  assert.equal(BP.runStats(s, lamp).range, BP.TOWERS.lamp.range, 'a Lamp is never in the dark');
-  const sp = BP.build(s, 'pin', 8, 12); BP.upgrade(s, sp); BP.upgrade(s, sp);
-  assert.equal(BP.runStats(s, sp).see, 0, 'Sharp Eye in the dark: no sight of hidden bugs');
+  assert.equal(BP.runStats(s, p).range, BP.TOWERS.pin.range, 'dark: full range');
+  const sp = BP.build(s, 'pin', 8, 12); BP.upgrade(s, sp); BP.upgrade(s, sp, 'a');
+  assert.equal(BP.runStats(s, sp).see, 1, 'Big Needle in the dark still sees');
   const d = BP.newGame(1); const dp = BP.build(d, 'pin', 2, 2); assert.equal(BP.runStats(d, dp).range, BP.TOWERS.pin.range, 'the Desk: no dark');
 });
 test('bugpath v1.100.0: the Mirror bounces a Lamp spark on at full power; the Snap Trap snaps for 30 on the road, then resets 4 s', () => {
@@ -623,12 +620,12 @@ test('bugpath v1.101.0: the last upgrade takes a side and keeps it; selling is t
   assert.equal(BP.upCost(t, s, 'a'), 100); assert.equal(BP.upCost(t, s, 'b'), 100);
   const g = s.gold; assert.ok(BP.upgrade(s, t, 'a')); assert.equal(s.gold, g - 100); assert.equal(t.fork, 'a'); assert.equal(t.lvl, 2);
   assert.equal(BP.upgrade(s, t, 'b'), false, 'locked: no switch'); assert.equal(t.fork, 'a');
-  assert.equal(BP.stats(t).lure, 0.5); assert.equal(BP.stats(t).chain, 3, 'Moth Light keeps 3 jumps');
+  assert.equal(BP.stats(t).range, 2.8); assert.equal(BP.stats(t).chain, 2, 'v1.126.0 See Far: light 2.8, 2 jumps');
   const back = BP.sell(s, t); assert.ok(back > 0); assert.equal(s.towers.length, 0);
-  const t2 = maxed(s, 'lamp', 2, 2, 'b'); assert.equal(BP.stats(t2).chain, 3); assert.equal(BP.stats(t2).dmg, 1); assert.equal(BP.stats(t2).glow, 0.25);
+  const t2 = maxed(s, 'lamp', 2, 2, 'b'); assert.equal(BP.stats(t2).chain, 2); assert.equal(BP.stats(t2).dmg, 1); assert.equal(BP.stats(t2).glow, 0.25);
   const u = BP.build(s, 'ink', 0, 1); BP.upgrade(s, u); assert.ok(BP.upgrade(s, u)); assert.equal(u.fork, 'a', 'no side given: the today side');
   const c = forkGame({ 'lamp:0': 'a', 'lamp:1': 'a', 'lamp:2': 'b' }), l = BP.build(c, 'lamp', 2, 2); BP.upgrade(c, l);
-  assert.equal(BP.upCost(l, c, 'b'), 100, 'v1.102.3: no Cheap Arc'); assert.equal(BP.upCost(l, c, 'a'), 100, 'Moth Light full price');
+  assert.equal(BP.upCost(l, c, 'b'), 100, 'v1.102.3: no Cheap Arc'); assert.equal(BP.upCost(l, c, 'a'), 100, 'See Far full price');
   BP.upgrade(c, l, 'b'); assert.equal(BP.stats(l).glow, 0.3, 'Warmer Glow: +20% glow (25% -> 30%)');
 });
 test('bugpath v1.101.0: Big Needle 10 every NEEDLE_RATE s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 2', () => {
@@ -651,7 +648,7 @@ test('bugpath v1.102.3: Wide Triple (was Shell Pin): no Pin hurts shells; Super 
   s = forkGame(); maxed(s, 'stamp', 2, 2, 'b'); assert.equal(BP.stats(s.towers[0]).dmg, 18);
   s = forkGame(); const tk = maxed(s, 'tack', 2, 2, 'b'); assert.equal(BP.stats(tk).pierce, 1);
   assert.equal(BP.TREE.pin.rows[1][1].fork, 'b'); assert.match(BP.TREE.pin.rows[1][1].text, /Triple Shot/);
-  assert.match(BP.TREE.lamp.rows[2][1].text, /Warm Glow/); assert.match(BP.TREE.lamp.rows[1][1].text, /Moth Light/);
+  assert.match(BP.TREE.lamp.rows[2][1].text, /Warm Glow/); assert.match(BP.TREE.lamp.rows[1][1].text, /See Far/);
   const forks = BP.BRANCHES.slice(1).map((br) => BP.TREE[br].rows.flat().filter((b) => b.fork).map((b) => b.fork).sort().join(''));
   forks.forEach((f, i) => assert.equal(f, 'ab', BP.BRANCHES[i + 1] + ': one box helps A, one helps B'));
 });
@@ -699,16 +696,16 @@ test('bugpath v1.102.3: big bugs take half from Lamp sparks; small bugs and flye
     L.cd = 0; BP.step(s, 0.05); assert.equal(50 - b.hp, want, k + ': spark ' + want);
   }
 });
-test('bugpath v1.102.3: Warm Glow: towers in its light fire 25% faster, the best glow only; Moth Light: hit 1, Strong Lure 60%', () => {
+test('bugpath v1.102.3: Warm Glow: towers in its light fire 25% faster, the best glow only; v1.126.0 See Far: hit 1, light 2.8, Farther Light +0.2', () => {
   const s = forkGame(); const L = maxed(s, 'lamp', 2, 4, 'b'); const p = BP.build(s, 'pin', 2, 5), far = BP.build(s, 'pin', 6, 10);
   assert.equal(BP.glowAt(s, p), 0.25); assert.equal(BP.glowAt(s, far), 0, 'outside its light');
   assert.equal(BP.glowAt(s, L), 0, 'not itself');
   assert.ok(Math.abs(BP.runStats(s, p).rate - 0.5 / 1.25) < 1e-9, 'Pin every 0.4 s');
   const L2 = maxed(s, 'lamp', 1, 5, 'b'); assert.equal(BP.glowAt(s, p), 0.25, 'two glows: the best, not added');
   L.webT = 2; s.glowsNow = null; assert.equal(BP.glowAt(s, p), 0.25, 'one webbed: the other still glows'); L2.webT = 2; assert.equal(BP.glowAt(s, p), 0, 'both webbed: none');
-  const m = forkGame(); const ml = maxed(m, 'lamp', 2, 2, 'a'); assert.equal(BP.stats(ml).dmg, 1); assert.equal(BP.stats(ml).lure, 0.5);
-  const t = forkGame({ 'lamp:0': 'a', 'lamp:1': 'b' }); const tl = maxed(t, 'lamp', 2, 2, 'a'); assert.equal(BP.stats(tl).lure, 0.6, 'Strong Lure');
-  assert.equal(BP.TREE.lamp.rows[1][1].id, 'lampLure'); assert.equal(BP.TREE.lamp.rows[2][1].id, 'lampGlow');
+  const m = forkGame(); const ml = maxed(m, 'lamp', 2, 2, 'a'); assert.equal(BP.stats(ml).dmg, 1); assert.equal(BP.stats(ml).range, 2.8); assert.equal(BP.stats(ml).lure, undefined, 'no flyer slow');
+  const t = forkGame({ 'lamp:0': 'a', 'lamp:1': 'b' }); const tl = maxed(t, 'lamp', 2, 2, 'a'); assert.equal(BP.stats(tl).range, 3.15, 'Wide Light 0.15 + Farther Light 0.2');
+  assert.equal(BP.TREE.lamp.rows[1][1].id, 'lampFar'); assert.equal(BP.TREE.lamp.rows[2][1].id, 'lampGlow');
 });
 test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a Warm Glow; Moth Zap / Cheap Arc rows keep their side', () => {
   const run = { map: 1, wave: 2, lives: 20, gold: 100, towers: [['lamp', 2, 2, 2, 260, 0, -1, 'b'], ['lamp', 4, 4, 2, 260, 0]], tree: { 'lamp:0': 'a', 'lamp:1': 'b', 'lamp:2': 'b' } };
@@ -716,14 +713,14 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   s.towers.forEach((t) => { assert.equal(t.fork, 'b'); assert.equal(BP.FORKS.lamp[t.fork].name, 'Warm Glow'); });
   assert.equal(BP.stats(s.towers[0]).glow, 0.3, 'Cheap Arc row (b) is Warmer Glow now');
   const sv = BP.readSave(JSON.stringify({ v: 2, best: {}, crumbs: 0, tree: { 'pin:0': 'a', 'pin:1': 'b', 'lamp:0': 'a', 'lamp:1': 'b' } }));
-  assert.deepEqual(BP.treeMods(sv.tree).pinTriR, 0.2, 'Shell Pin row (b) is Wide Triple'); assert.equal(BP.treeMods(sv.tree).lampLure, 0.6, 'Moth Zap row (b) is Strong Lure');
+  assert.deepEqual(BP.treeMods(sv.tree).pinTriR, 0.2, 'Shell Pin row (b) is Wide Triple'); assert.equal(BP.treeMods(sv.tree).lampFar, 0.2, 'Moth Zap row (b) is Farther Light (v1.126.0)');
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
-test('bugpath v1.107.0: stage health (timing fix retune): Desk 1.020925 / 1.33 / 0.735 / 0.931125 / 0.8648', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.020925, 1.33, 0.735, 0.931125, 0.8648]);
+test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags): Desk 1.00051 / 1.33 / 0.735 / 0.907847 / 0.84318', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [1.00051, 1.33, 0.735, 0.907847, 0.84318]);
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
-  assert.ok(near(6, 1.25 * 1.01) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.8313) && near(9, 1.25 * 0.7965) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; 10 as v1.123.0)');
-  assert.ok(near(14, 1.5 * 0.644) && near(17, 1.75 * 0.675) && near(18, 1.75 * 0.5025) && near(19, 1.75 * 0.5191) && near(20, 1.75 * 0.8604), 'Pantry, Attic 17-20 (v1.125.0 new roads)');
+  assert.ok(near(6, 1.25 * 1.01) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.8313) && near(9, 1.25 * 0.78057) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98)');
+  assert.ok(near(14, 1.5 * 0.6762) && near(16, 1.75 * 0.6018) && near(17, 1.75 * 0.83025) && near(18, 1.75 * 0.61305) && near(19, 1.75 * 0.5191) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -1026,15 +1023,16 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
       const L = BP.waveList(s), want = {};
       BP.MAPS[m].waves[w - 1].forEach((g) => { want[g[0]] = (want[g[0]] || 0) + g[1]; });
       assert.equal(L.w, w); assert.equal(L.live, false);
-      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k, r.n])), want, m + ':' + w + ' counts');
+      const got = {}; L.rows.forEach((r) => { got[r.k] = (got[r.k] || 0) + r.n; });   // v1.126.0 hidden ones are a row of their own
+      assert.deepEqual(got, want, m + ':' + w + ' counts');
       const tp = BP.tierPlan(m, w);
       assert.deepEqual([L.rows.reduce((a, r) => a + r.e, 0), L.rows.reduce((a, r) => a + r.l, 0)], tp, m + ':' + w + ' tiers');
       const bi = L.rows.findIndex((r) => r.boss); if (bi >= 0) assert.ok(L.rows.slice(bi).every((r) => r.boss), m + ':' + w + ' boss last');
       L.rows.forEach((r) => { assert.equal(r.fly, !!BP.BUGS[r.k].fly); assert.equal(r.boss, !!BP.BUGS[r.k].boss); if (r.boss) assert.equal(r.e + r.l, 0); });
       // the same queue the wave gets, per kind and tier
       const t = BP.newGame(m); t.wave = w - 1; BP.startWave(t);
-      const per = {}; t.queue.forEach((q) => { const r = per[q.t] = per[q.t] || [0, 0, 0]; r[0]++; if (q.tier === 2) r[1]++; if (q.tier === 3) r[2]++; });
-      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k, [r.n, r.e, r.l]])), per, m + ':' + w + ' = startWave queue');
+      const per = {}; t.queue.forEach((q) => { const r = per[q.t + (q.hid ? ':h' : '')] = per[q.t + (q.hid ? ':h' : '')] || [0, 0, 0]; r[0]++; if (q.tier === 2) r[1]++; if (q.tier === 3) r[2]++; });
+      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k + (r.hid && !BP.BUGS[r.k].hide ? ':h' : ''), [r.n, r.e, r.l]])), per, m + ':' + w + ' = startWave queue (hidden rows apart)');
       const gates = [...new Set((t.routes || []).map((r) => r.gate))];
       if (gates.length > 1) {
         if (BP.MAPS[m].swap) gates.splice(0, gates.length, ...new Set(t.queue.map((q) => t.routes[q.path].gate)));   // a door switch: one gate a wave
@@ -1048,7 +1046,7 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
   const s = BP.newGame(28); s.wave = 10;
   const L = BP.waveList(s);
   assert.deepEqual(L.gates, [{ g: 'A', n: 12 }, { g: 'B', n: 12 }]);
-  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '')), ['snail5', 'crane8f', 'wasp11f']);
+  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '') + (r.hid ? 'h' : '')), ['snail4', 'snail1h', 'crane6f', 'crane2fh', 'wasp8f', 'wasp3fh'], 'v1.126.0: the hidden ones (every 8th, every 2nd Elite or Leader) are rows of their own');
 });
 test('bugpath v1.116.0: during a wave the list counts what is still to come, and drops a kind once all have come', () => {
   const s = BP.newGame(1); s.wave = 4; s.lives = 999;
@@ -1290,4 +1288,64 @@ test('bugpath routes v2: every room 6-9, 11-14, 16-20 has a road that is not the
     for (const p of s.paths) for (const sg of p.seg) if (!sg.tun && !p.air) assert.ok(sg.a[0] === sg.b[0] || sg.a[1] === sg.b[1], m + ': straight road pieces');
     for (const k in s.split) assert.ok(!s.pathTiles[k], m + ': split squares off the road');
   }
+});
+
+// ---- v1.126.0 hidden bugs from the Kitchen on, the light tower, Magnifier, tall grass, window light (hidden-lamp, env-effects)
+function queueAt(m, w) { const s = BP.newGame(m); s.wave = w - 1; BP.startWave(s); return s.queue; }
+test('bugpath v1.126.0: hidden tags: Kitchen from wave 5 (1 in 10), Attic from wave 1 (1 in 6) and the Spider Mother, none on the Desk or the Garden', () => {
+  for (const m of [1, 5, 6, 10]) for (let w = 1; w <= BP.MAPS[m].waves.length; w++) assert.ok(!queueAt(m, w).some((q) => q.hid), m + ':' + w + ' no tags');
+  assert.ok(!queueAt(11, 4).some((q) => q.hid), 'Kitchen wave 4: none');
+  const k5 = queueAt(11, 5), nb = k5.filter((q) => !BP.BUGS[q.t].boss);
+  assert.equal(k5.filter((q) => q.hid).length, Math.floor(nb.length / 10), 'Kitchen wave 5: every 10th');
+  const a1 = queueAt(16, 1); assert.equal(a1.filter((q) => q.hid).length, Math.floor(a1.length / 6), 'Attic wave 1: every 6th');
+  const boss = BP.MAPS[20].waves.findIndex((w) => w.some((g) => g[0] === 'smother'));
+  assert.ok(queueAt(20, boss + 1).some((q) => q.t === 'smother' && q.hid), 'the Spider Mother is hidden');
+  const roof = queueAt(30, 10), tiers = roof.filter((q) => q.tier);
+  assert.ok(tiers.length && tiers.filter((q) => q.hid).length === Math.ceil(tiers.length / 2), 'the Roof: every 2nd Elite or Leader');
+  const big = BP.MAPS[13].waves.findIndex((w, i) => i >= 4 && w.reduce((n, g) => n + (BP.BUGS[g[0]].boss ? 0 : g[1]), 0) >= 10);
+  const L = (() => { const s = BP.newGame(13); s.wave = big; return BP.waveList(s); })();
+  assert.ok(L.rows.some((r) => r.hid && !BP.BUGS[r.k].hide), 'the next-wave list: a hidden row of its own');
+});
+test('bugpath v1.126.0: sight: Lamp light, Big Needle (not Triple Shot), Sharp Eye, a Mirror in light, Roof rain, a Magnifier; sparks jump to seen bugs only', () => {
+  const s = liveGame(11), b = addBug(s, 'ant', 4, 50); b.hid = 1;
+  assert.equal(BP.seen(s, b, 0), false, 'a hidden Ant: unseen');
+  const sq = onSq(s, (c, r) => BP.canBuild(s, c, r) && BP.dist([c + 0.5, r + 0.5], b.pos) < 1.8 && BP.dist([c + 0.5, r + 0.5], b.pos) > 1.2);
+  const pin = BP.build(s, 'pin', sq[0], sq[1]); BP.upgrade(s, pin); BP.upgrade(s, pin, 'b');
+  assert.ok(!BP.runStats(s, pin).see, 'Triple Shot does not see'); BP.step(s, 0.05); assert.equal(b.hp, 50, 'so it does not shoot');
+  s.towers.length = 0; const p2 = BP.build(s, 'pin', sq[0], sq[1]); BP.upgrade(s, p2); BP.upgrade(s, p2, 'a'); assert.ok(BP.runStats(s, p2).see, 'Big Needle sees');
+  const se = liveGame(11); se.mods = { pinSee: 1 }; const q = BP.build(se, 'pin', 2, 2); BP.upgrade(se, q); assert.ok(BP.runStats(se, q).see, 'Sharp Eye: Quick Pins see');
+  assert.equal(BP.TREE.pin.rows[2][0].name, 'Sharp Eye');
+  const lg = liveGame(11), lb = addBug(lg, 'ant', 4, 50); lb.hid = 1; const ls = onSq(lg, (c, r) => BP.canBuild(lg, c, r) && BP.dist([c + 0.5, r + 0.5], lb.pos) < 1.9);
+  BP.build(lg, 'lamp', ls[0], ls[1]); assert.ok(BP.seen(lg, lb, 0), 'in a Lamp\u2019s light: seen by all');
+  // Magnifier: 40, land only, the tower on it sees
+  const mg = liveGame(11), mb = addBug(mg, 'ant', 4, 50); mb.hid = 1; mg.gold = 999;
+  assert.ok(BP.placeBase(mg, 'mag', sq[0], sq[1])); const mp = BP.build(mg, 'pin', sq[0], sq[1]);
+  assert.ok(BP.runStats(mg, mp).see && BP.runStats(mg, mp).mag, 'a Pin on a Magnifier sees'); BP.step(mg, 0.05); assert.ok(mb.hp < 50, 'and shoots the hidden Ant');
+  const w = onSq(BP.newGame(8), (c, r) => BP.waterSq(BP.newGame(8), c, r)), g8 = BP.newGame(8); g8.gold = 99; assert.equal(BP.placeBase(g8, 'mag', w[0], w[1]), null, 'no Magnifier on water');
+  // Roof rain: a Wet hidden bug is seen by all (the Roof only)
+  const rf = liveGame(26), rb = addBug(rf, 'ant', 3, 50); rb.hid = 1; rb.wetT = 1; assert.ok(BP.seen(rf, rb, 0), 'Roof: Wet = seen');
+  const kw = liveGame(11), kb = addBug(kw, 'ant', 3, 50); kb.hid = 1; kb.wetT = 1; assert.ok(!BP.seen(kw, kb, 0), 'the Kitchen: Wet is not enough');
+  // a spark chain skips an unseen bug; a Mirror in a Lamp's light sees 1.0 round it
+  const ch = liveGame(11), c1 = addBug(ch, 'ant', 4, 50), c2 = addBug(ch, 'ant', 4.3, 50); c2.hid = 1;
+  const far = onSq(ch, (c, r) => BP.canBuild(ch, c, r) && BP.dist([c + 0.5, r + 0.5], c1.pos) < 1.9 && BP.dist([c + 0.5, r + 0.5], c2.pos) > 2.5);
+  if (far) { BP.build(ch, 'lamp', far[0], far[1]); BP.step(ch, 0.05); assert.ok(c1.hp < 50 && c2.hp === 50, 'the spark does not jump to the unseen Ant'); }
+  assert.equal(BP.MIRROR_SEE, 1.0);
+  assert.deepEqual([BP.TOWERS.lamp.chain, BP.TOWERS.lamp.range, BP.TOWERS.lamp.ups[0].range, BP.FORKS.lamp.a.name, BP.FORKS.lamp.a.range, BP.FORKS.lamp.b.range], [2, 2.0, 2.4, 'See Far', 2.8, 2.8]);
+});
+test('bugpath v1.126.0: hidden kids stay hidden; tall grass hides ground bugs (not bosses, not flyers); a window square: Lamp and Mirror +30%', () => {
+  const s = liveGame(11), r = addBug(s, 'roach', 4, 0.01); r.hid = 1; BP.hit(s, r, 1, 'blast'); BP.step(s, 0.05);
+  const kids = s.bugs.filter((b) => b.t === 'ant'); assert.ok(kids.length === 2 && kids.every((b) => b.hid), 'a hidden Roach: 2 hidden Ants');
+  const g0 = BP.MAPS[7].grass, w0 = BP.MAPS[16].win;
+  assert.ok(g0.length >= 2 && w0.length === 2, 'grass on Flower Bed, 2 windows in Trunk Room');
+  BP.MAPS[7].grass = [[0, 0]]; const sq = Object.keys(BP.newGame(7).pathTiles)[3].split(',').map(Number); BP.MAPS[7].grass = [sq];
+  const g = liveGame(7), a = addBug(g, 'ant', 0, 9); a.pos = [sq[0] + 0.5, sq[1] + 0.5];
+  const m = addBug(g, 'moth', 0, 9); m.pos = a.pos.slice(); const qn = addBug(g, 'mole', 0, 9); qn.pos = a.pos.slice();
+  assert.ok(BP.inGrass(g, a) && BP.hiddenNow(g, a) && !BP.seen(g, a, 0), 'an Ant in the grass: hidden');
+  assert.ok(!BP.hiddenNow(g, m) && !BP.hiddenNow(g, qn), 'a Moth and the Mole Cricket: not');
+  BP.MAPS[7].grass = g0;
+  BP.MAPS[16].win = [[0, 0]]; const at = BP.newGame(16); at.gold = 999; const wsq = onSq(at, (c, r2) => BP.canBuild(at, c, r2)); BP.MAPS[16].win = [wsq];
+  const w2 = BP.newGame(16); w2.gold = 999; const lamp = BP.build(w2, 'lamp', wsq[0], wsq[1]); assert.equal(BP.stats(lamp).range, 2.6, 'a Lamp on a window: 2.0 x 1.3');
+  BP.upgrade(w2, lamp); assert.equal(BP.stats(lamp).range, 3.12);
+  assert.ok(BP.restore(JSON.parse(JSON.stringify(BP.snap(w2)))).towers[0].win, 'the save knows it');
+  BP.MAPS[16].win = w0;
 });
