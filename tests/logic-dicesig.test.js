@@ -71,7 +71,7 @@ test('Signature boxes: one a class tree, out of the pact list, a different class
 test('Signature box effects', () => {
   // Wild Fury: each Fury stack +4 (max health -6).
   let s = fight('RSN-48213', ['p-wild']); s.fight.fury = 3; assert.strictEqual(D.furyDmg(s), 3 * 5);   // 1 + 4 a stack
-  // Thorn Oath: Thorns x4, blocks 1 less.
+  // Thorn Oath: Thorns xM.OATH_X (v1.130.0: 3), blocks 1 less.
   s = fight('RGT-48213', ['p-oath']); s.fight.dice = [{ v: 3, on: -1 }]; D.place(s, 0, gi(s, 'shield')); assert.strictEqual(s.fight.pBlock, 2);
   // Volley: the first hit in a turn as is, each hit after it +4.
   s = fight('RASN-48213', ['p-volley']);
