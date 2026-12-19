@@ -70,6 +70,7 @@
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
+  D.ACID_TUNE = { capCut: 0, poolDiv: 2 };   // v1.130.0 the Acid Bow's own Corrode cap cut and Acid Pool's share (half)
   D.CORRODE_FADE = 1;   // v1.130.0 (user agreed): Corrode drops this much at the end of each turn, after the foe's move (like Thorns); Trap's timed share drops first
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
@@ -110,7 +111,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -3, towerThorns: 1, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -3, towerThorns: 1, towerThornsAt: 0, spikedCap: 0, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -2189,11 +2190,13 @@
       if (X(s, 'weak')) youWeak(f, X(s, 'weak'));
     }
     // v1.32.0 weapon tree caps for this fight (burn: Dry Wood, Blaze Up, Hot Coals; Corrode: Strong Acid); Embers.
+    // v1.130.0 ACID_TUNE.capCut: an Acid Bow run's Corrode cap is that much lower (not the Armsmaster).
     if (wOn(s)) {
       f.fireCap = D.FIRE_MAX + W(s, 'fireMax');
       f.corCap = D.CORRODE_MAX + W(s, 'corMax');
       if (s.embers) f.burn = Math.min(f.fireCap, s.embers);
     }
+    if (s.weapon === 'acid' && !arms(s) && D.ACID_TUNE.capCut) f.corCap = (wOn(s) ? f.corCap : D.CORRODE_MAX) - D.ACID_TUNE.capCut;
     s.embers = 0;
     if (s.cls === 'mage') {
       if (s.tree || wOn(s)) f.manaCap = D.skillMax(s) + W(s, 'manaMax');
@@ -2208,7 +2211,8 @@
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
     // Unbreakable (unb: hits of the next move deal 1 at most), Heavy Plate (plate: attack cards 1 less a hit).
     if (D.hasGrudge(s)) {
-      if (W(s, 'thornsMax')) f.thornsCap = D.cls('guardian').thornsMax + W(s, 'thornsMax');   // v1.32.0 Long Spikes
+      var tcc = W(s, 'thornsMax') - (s.weapon === 'spiked' && !arms(s) ? D.GTUNE.spikedCap : 0);   // v1.130.0 spikedCap: the Spiked Shield's Thorns cap is that much lower
+      if (tcc) f.thornsCap = D.cls('guardian').thornsMax + tcc;   // v1.32.0 Long Spikes
       f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + W(s, 'gstart') + D.wmod(s, 'grudge') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge; v1.32.0 Rage Start; v1.43.0 Sore Pride
       f.thorns = 0; f.taunt = false; f.hold = false; f.keep = 0; f.unb = false;
     }
@@ -3767,7 +3771,7 @@
     else if (id === 'fieldkit') { if (odd) ev.push({ k: 'heal', n: heal(s, Math.max(0, Math.ceil(v / 2) + cd.add - cutAny(f))) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
-    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE.tower + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns) thornsEv(f, D.GTUNE.towerThorns, ev); }
+    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE.tower + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns && (arms(s) || v >= D.GTUNE.towerThornsAt)) thornsEv(f, D.GTUNE.towerThorns, ev); }   // v1.130.0 towerThornsAt: Thorns from a die this high or more
     else if (id === 'hide') {   // v1.36.0: odd, block it +1, Grudge +1
       ev.push({ k: 'block', n: addBlock(s, f, v + D.GTUNE.hide + cd.add), total: f.pBlock });
       if (f.grudge != null && !(f.mute > 0)) { var hg = addGrudge(s, f, 1); ev.push({ k: 'grudge', n: hg, total: f.grudge }); }
@@ -4709,7 +4713,7 @@
       else ev.push({ k: 'burned', n: b });
     }
     // v1.32.0 weapon trees, at the end of your turn: Cold Bite (1 a Chill), Acid Pool (half the Corrode). Past guard.
-    var zap = (W(s, 'bite') ? Math.floor((f.chill || 0) * W(s, 'bite') / 2) : 0) + (W(s, 'pool') ? Math.floor((f.corrode || 0) / 2) : 0);   // bite 1: 1 for each 2 Chill
+    var zap = (W(s, 'bite') ? Math.floor((f.chill || 0) * W(s, 'bite') / 2) : 0) + (W(s, 'pool') ? Math.floor((f.corrode || 0) / D.ACID_TUNE.poolDiv) : 0);   // bite 1: 1 for each 2 Chill
     if (zap > 0) {
       zap = Math.min(zap, f.hp); foeTake(f, zap); ev.push({ k: 'zap', n: zap, name: W(s, 'bite') ? 'Cold Bite' : 'Acid Pool' });
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
