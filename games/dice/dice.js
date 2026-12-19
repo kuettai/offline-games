@@ -70,7 +70,7 @@
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
-  D.ACID_TUNE = { capCut: 0, poolDiv: 2 };   // v1.130.0 the Acid Bow's own Corrode cap cut and Acid Pool's share (half)
+  D.ACID_TUNE = { capCut: 1, poolDiv: 3 };   // v1.130.0 the Acid Bow's own Corrode cap cut and Acid Pool's share (half)
   D.CORRODE_FADE = 1;   // v1.130.0 (user agreed): Corrode drops this much at the end of each turn, after the foe's move (like Thorns); Trap's timed share drops first
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
@@ -111,7 +111,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -3, towerThorns: 1, towerThornsAt: 0, towerOnce: 0, spikedCap: 0, spikedFade: 0, spikedMin: 0, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, towerOnce: 0, spikedCap: 0, spikedFade: 0, spikedMin: 0, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -195,8 +195,8 @@
   D.BOWS = [
     { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it \u22122. Twice a turn.' },
     { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 to 3 dice, one shot. The first deals itself, each more die +1.' },
-    { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it, straight through the foe\u2019s Guard.' },
-    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half (round down), and the foe gets Corrode: +1 on every hit it takes. Corrode drops 1 each turn.' }
+    { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it \u22121, straight through the foe\u2019s Guard.' },
+    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half (round down), and the foe gets Corrode: +1 on every hit it takes, 4 at most. Corrode drops 1 each turn.' }
   ];
   // v1.26.0 Mage staffs: M + staff letter (RMO- Oak, RMF- Fire, RMR- Rune, RMS- Storm). Staff letters
   // are only read after the M. Mage codes always play rules 3. Opened by Mage wins only (wonM).
@@ -211,7 +211,7 @@
   // letters are only read after the G. Guardian codes always play rules 3. Opened by Guardian wins only (wonG).
   // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
   D.SHIELDS = [
-    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22123 (1 at least), and Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
+    { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22124 (1 at least); a 6 also gives Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
     { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die \u22121: the first Spiked Shield die each turn only (later ones give just their block).' },
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and a quarter more (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
@@ -238,11 +238,11 @@
   D.ARMS_BOX = [['sword', 'dual', 'long', 'fire'], ['short', 'longbow', 'cross', 'acid'], ['tower', 'spiked', 'mace', 'bash'], ['ujolt', 'usap', 'uward', 'ucold']];
   D.ARMS_BOXN = ['Sword', 'Bow', 'Shield', 'Spell'];
   // The Armsmaster's own text for forms whose card text speaks of more dice a turn or a timed throw.
-  D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', spiked: 'Block 1, Thorns {v}+1', mace: 'Deal {v} + your Grudge \u00d71.5', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
+  D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', cross: 'Deal {v}, through Guard', acid: 'Deal half of {v}, Corrode +1', tower: 'Block {v}\u22123, Thorns +1', spiked: 'Block 1, Thorns {v}+1', mace: 'Deal {v} + your Grudge \u00d71.5', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
   D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5 };   // README-v2.1 picks
   // v1.130.0: the weapon pass cut the Short Bow shot, the Spiked Shield and the Grudge Mace; the Armsmaster's forms keep
   // their v1.107 numbers (no Magician change): Short Bow +0 a shot, Spiked Shield block 1 and Thorns the die +1, Mace Grudge x1.5.
-  D.ARMS_KEEP = { short: 0, spiked: 1, spikedBlock: 1, maceX: 0.5, spikedEvery: 1 };
+  D.ARMS_KEEP = { short: 0, spiked: 1, spikedBlock: 1, maceX: 0.5, spikedEvery: 1, tower: -3 };
   D.SPIKED_ONCE = true;   // v1.130.0 (user: try): Thorns from the first Spiked Shield die a turn only
   // Bows open like the Warrior's weapons, but count Archer wins only (wonA on the page, v1.23.0).
   // open: the best level won on this phone that opens the class (-1 = always; 0 = a run won).
@@ -410,7 +410,7 @@
     // v1.24.0 Long Bow: dice the same turn make one shot (many). See D.LB_MORE. v1.25.0: 3 dice at most (per),
     // and ++ is the same as + (the v1.25.0 first-die +1 was cut: too strong).
     longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 3, many: true, text: 'Deal {v}. Up to 2 more dice: +1 each', dn: { per: 2, text: 'Deal {v}. 1 more die: +1' },  up: { text: 'Deal {v}. Up to 2 more dice: +2 each' }, up2: { text: 'Deal {v}. Up to 2 more dice: +2 each' } },
-    cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}, through Guard', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Deal {v}+1, through Guard' } },
+    cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}\u22121, through Guard', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Deal {v}, through Guard' } },
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, round down. Corrode +1', dn: { low: true, text: 'Deal half of {v}, round down, \u22121. Corrode +1' },  up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' }, up2: { add: 1, text: 'Deal half of {v} +1. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     // v1.43.0: Trap, Ward and Taunt are quest items (D.QUESTS Knotted Arrow, Kept Ward, Sore Pride): no + any more.
@@ -458,7 +458,7 @@
     echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
-    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22123, Thorns +1', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22122, Thorns +1' } },
+    tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22124. A 6: Thorns +1', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22123. A 6: Thorns +1' } },
     spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Thorns {v}\u22121 (the 1st a turn)', dn: { add: -1, text: 'Thorns {v}\u22122 (the 1st a turn)' },  up: { add: 1, text: 'Thorns {v} (the 1st a turn)' }, up2: { need: [1, 4] } },
     mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + your Grudge \u00d71.25', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + your Grudge \u00d71.25' } },
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', dn: { add: -1, text: 'Block {v}, then deal your block \u22121. Half of it is used up' },  up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
@@ -591,7 +591,7 @@
                B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
     cross: { A: { name: 'Spare Bolt', up: { fx: { reload: 3 }, text: 'Deal {v}, through Guard. A 6 gives you a 3 back (a new die, once a turn)' }, up2: { fx: { reload: 1 }, text: 'Deal {v}, through Guard. A 6 gives you a 4 back (a new die, once a turn)' } },
              B: { name: 'Nick Bolt', up: { fx: { bleed: 1, bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed 1: the foe takes its Bleed each time it attacks' }, up2: { fx: { bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed +1 (2 at most): the foe takes its Bleed each time it attacks' } } },
-    acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2. Corrode up to 7' } },
+    acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2. Corrode up to 6' } },
             B: { name: 'Dull Sting', up: { fx: { numb: 5 }, text: 'Deal half of {v}, round down, Corrode +1. A 5: the foe\u2019s next attack deals 1 less a hit' }, up2: { fx: { numb: -2 }, text: 'Deal half of {v}, round down, Corrode +1. A 3 or 5: the foe\u2019s next attack deals 1 less a hit' } } },   // v1.130.0: ++ keeps the 3
     oak: { A: { name: 'Slow Root', up: { fx: { root: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number as mana again next turn' }, up2: { fx: { rootAdd: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number +1 as mana again next turn' } },
            B: { name: 'Ice Sprout', up: { fx: { seed4: 2 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (twice a turn)' }, up2: { fx: { seed4: 1 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (3 times a turn)' } } },
@@ -601,8 +601,8 @@
             B: { name: 'Rune Hoard', up: { fx: { store: 2 }, text: 'Add {v} as mana. Chill up to 4. At the end of your turn, 1 Aura for each 2 mana you kept' }, up2: { fx: { store: -1 }, text: 'Add {v} as mana. Chill up to 4. At the end of your turn, 1 Aura for each mana you kept' } } },
     storm: { A: { name: 'Echo Jolt', up: { fx: { echo: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half. Blood Price' }, up2: { fx: { echoUp: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Jolt each turn strikes again for half, round up. Blood Price' } },
              B: { name: 'Blood Static', up: { fx: { bpHit: 2 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 2. Blood Price' }, up2: { fx: { bpHit: 1 }, text: 'Add {v} as mana. Jolt and Arc cost 1 less. The 1st Blood Price each turn also hits the foe for 3. Blood Price' } } },
-    tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22123, Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 3' } },
-             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22123, Thorns +1. A foe move that gives you Grudge also gives Thorns +2' } } },   // v1.69.0: ++ said +1 (gthorn 1 + 1)
+    tower: { A: { name: 'Wall Back', up: { fx: { wallBack: 4 }, text: 'Block {v}\u22124. A 6: Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 4' }, up2: { fx: { wallBack: -1 }, text: 'Block {v}\u22124. A 6: Thorns +1. Block left after the foe\u2019s move hits it: 1 for each 3' } },
+             B: { name: 'Root Thorns', up: { fx: { gthorn: 1 }, text: 'Block {v}\u22124. A 6: Thorns +1. A foe move that gives you Grudge also gives Thorns +1' }, up2: { fx: { gthorn: 1 }, text: 'Block {v}\u22124. A 6: Thorns +1. A foe move that gives you Grudge also gives Thorns +2' } } },   // v1.69.0: ++ said +1 (gthorn 1 + 1)
     spiked: { A: { name: 'Thorn Store', up: { fx: { tstore: 1 }, text: 'Thorns {v}\u22121 (the 1st a turn). Thorns past the cap: half of them (round up) become block' }, up2: { fx: { tstoreG: 1 }, text: 'Thorns {v}\u22121 (the 1st a turn). Thorns past the cap: half of them (round up) become block and Grudge' } },
               B: { name: 'Set Shield', up: { fx: { brace: 1, braceBlk: 2 }, text: 'Thorns {v}\u22121 (the 1st a turn). A 1 blocks 2 instead (no Thorns)' }, up2: { fx: { brace: 1, braceBlk: 3 }, text: 'Thorns {v}\u22121 (the 1st a turn). A 1 or 2 blocks 5 instead (no Thorns)' } } },   // v1.130.0: + blocks 2 (was 3); ++ stays 5 (the user's v1.83.1 pick): braceBlk 2 + 3
     mace: { A: { name: 'Spite Mend', up: { fx: { gheal: 5 }, text: 'Deal {v} + your Grudge \u00d71.25. Heal 1 for each 5 Grudge it spends' }, up2: { fx: { gheal: -1 }, text: 'Deal {v} + your Grudge \u00d71.25. Heal 1 for each 4 Grudge it spends' } },
@@ -3771,7 +3771,7 @@
     else if (id === 'fieldkit') { if (odd) ev.push({ k: 'heal', n: heal(s, Math.max(0, Math.ceil(v / 2) + cd.add - cutAny(f))) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
-    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + D.GTUNE.tower + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns && (arms(s) || (v >= D.GTUNE.towerThornsAt && !(D.GTUNE.towerOnce && f.twT === f.turn)))) { f.twT = f.turn; thornsEv(f, D.GTUNE.towerThorns, ev); } }   // v1.130.0 towerThornsAt: Thorns from a die this high or more
+    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + (arms(s) ? D.ARMS_KEEP.tower : D.GTUNE.tower) + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns && (arms(s) || (v >= D.GTUNE.towerThornsAt && !(D.GTUNE.towerOnce && f.twT === f.turn)))) { f.twT = f.turn; thornsEv(f, D.GTUNE.towerThorns, ev); } }   // v1.130.0 towerThornsAt: Thorns from a die this high or more
     else if (id === 'hide') {   // v1.36.0: odd, block it +1, Grudge +1
       ev.push({ k: 'block', n: addBlock(s, f, v + D.GTUNE.hide + cd.add), total: f.pBlock });
       if (f.grudge != null && !(f.mute > 0)) { var hg = addGrudge(s, f, 1); ev.push({ k: 'grudge', n: hg, total: f.grudge }); }
@@ -4195,7 +4195,7 @@
   }
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
-  D.BOW_PLUS = { short: -2, longbow: 0, cross: 0, acid: -1 };   // v1.130.0 short -2 (ruling it_337dc434); acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
+  D.BOW_PLUS = { short: -2, longbow: 0, cross: -1, acid: -1 };   // v1.130.0 short -2 (ruling it_337dc434); acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
   // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
   D.LB_MORE = [1, 2];
   // v1.56.0: what each more die adds to a Long Bow shot, in words ('1', 'half of it', 'half of it +1').
