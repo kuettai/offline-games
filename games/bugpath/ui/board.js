@@ -753,7 +753,9 @@
       UI.ctx.beginPath(); UI.ctx.arc(x, y, Math.max(z * 0.9, UI.tile * 0.3), 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); UI.ctx.globalAlpha = 1;
     }
     if (B.boss) { UI.ctx.fillStyle = C.spot; for (var c = -1; c <= 1; c++) { UI.ctx.beginPath(); UI.ctx.arc(x + c * z * 0.25, y - z * 0.78, z * 0.08, 0, 7); UI.ctx.fill(); } }
-    if (B.heal) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
+    if (b.elder) elderCrown(x, y - z * 1.05, Math.max(10, UI.tile * 0.34));   // v1.130.0 an Elder: a gold crown with a red gem
+    if (b.aur || b.war) auraIcons(b, x, y, z, hid);
+    if (B.heal && !B.aura) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
     if (b.tier) tierMark(b, x, y, z);
     if (b.netT > 0) {                             // v1.123.0 a Net Shot flyer: a brown net over it while it walks
       var nr = Math.max(z * 0.75, UI.tile * 0.3); UI.ctx.strokeStyle = '#5a3d1a'; UI.ctx.lineWidth = 1.2; UI.ctx.beginPath();
@@ -767,6 +769,55 @@
       UI.ctx.fillStyle = C.spot; UI.ctx.fillRect(x - bw / 2, y - z * 0.85 - 4, bw * f, 3);
     }
   }
+  // v1.130.0 boss auras (design bug-path-2/boss-combos 2b): a ring under each boss (soft tint, dashed edge in its colour,
+  // its icon on the edge; an Elder: a second edge and a darker tint); a small badge top right on each bug in a ring
+  // (never colour only: each kind has its own icon). A bug still hidden shows none (no tells).
+  var AURA_COL = UI.AURA_COL = { march: '#c25a00', flyMarch: '#c25a00', shield: '#24548a', dust: '#6b6660', jelly: '#2f7a3a', dig: '#7a5636', feast: '#7a1414', silk: '#7d7a8c', stampede: '#9a7438', war: '#c0261f' };
+  function auraRings() {
+    UI.ringsDrawn = 0;
+    UI.s.bugs.forEach(function (b) {
+      var k = BP.auraKind(b); if (!k || b.hp <= 0 || BP.gone(b)) return;
+      var r = P(BP.auraR(UI.s, b)), x = P(b.pos[0]), y = P(b.pos[1]), col = AURA_COL[k]; UI.ringsDrawn++;
+      UI.ctx.save(); UI.ctx.globalAlpha = b.elder ? 0.16 : 0.09; UI.ctx.fillStyle = col; UI.ctx.beginPath(); UI.ctx.arc(x, y, r, 0, TAU); UI.ctx.fill();
+      UI.ctx.globalAlpha = 0.85; UI.ctx.strokeStyle = col; UI.ctx.lineWidth = 2; UI.ctx.setLineDash([7, 5]); UI.ctx.beginPath(); UI.ctx.arc(x, y, r, 0, TAU); UI.ctx.stroke();
+      if (b.elder) { UI.ctx.beginPath(); UI.ctx.arc(x, y, Math.max(4, r - 4), 0, TAU); UI.ctx.stroke(); }
+      UI.ctx.setLineDash([]); UI.ctx.restore();
+      auraBadge(k, x + r * Math.cos(2.3), y + r * Math.sin(2.3), Math.max(6, UI.tile * 0.17));
+    });
+  }
+  UI.auraRings = auraRings;
+  function auraIcons(b, x, y, z, hid) {
+    if (hid && !hid.seen) return;
+    var ks = Object.keys(b.aur || {}).filter(function (k) { return k !== 'shield'; }); if (b.war && ks.indexOf('war') < 0) ks.push('war');
+    if (b.sh) ks.unshift('shield');   // the shield badge while it has one (a used shield: none)
+    var r = Math.max(5, UI.tile * 0.14), bx = x + Math.max(z * 0.8, UI.tile * 0.3), by = y - Math.max(z * 0.7, UI.tile * 0.28);
+    ks.slice(0, 3).forEach(function (k, i) { auraBadge(k, bx + i * r * 2.1, by, r); });
+    UI.auraIconsDrawn = (UI.auraIconsDrawn || 0) + Math.min(3, ks.length);
+  }
+  // a white disc with a dark edge and the kind's icon in its colour
+  function auraBadge(k, x, y, r, gg) {
+    var g = gg || UI.ctx, col = AURA_COL[k] || C.fg;
+    g.save(); g.fillStyle = '#fff'; g.strokeStyle = C.fg; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
+    g.translate(x, y); g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = Math.max(1.4, r * 0.28); var s = r * 0.62;
+    if (k === 'shield') { g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, -s * 0.6); g.quadraticCurveTo(s * 0.75, s * 0.5, 0, s); g.quadraticCurveTo(-s * 0.75, s * 0.5, -s * 0.8, -s * 0.6); g.closePath(); g.fill(); }
+    else if (k === 'march' || k === 'flyMarch') { [-0.45, 0.35].forEach(function (o) { g.beginPath(); g.moveTo(o * s - s * 0.35, -s * 0.65); g.lineTo(o * s + s * 0.3, 0); g.lineTo(o * s - s * 0.35, s * 0.65); g.stroke(); }); }
+    else if (k === 'dust') { g.beginPath(); g.ellipse(0, 0, s, s * 0.55, 0, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(-s, s); g.lineTo(s, -s); g.stroke(); }
+    else if (k === 'jelly') { g.fillRect(-s * 0.25, -s, s * 0.5, s * 2); g.fillRect(-s, -s * 0.25, s * 2, s * 0.5); }
+    else if (k === 'dig') { g.beginPath(); g.moveTo(-s * 0.7, -s * 0.7); g.lineTo(s * 0.2, s * 0.2); g.stroke(); g.beginPath(); g.ellipse(s * 0.45, s * 0.45, s * 0.45, s * 0.3, 0.8, 0, TAU); g.fill(); }
+    else if (k === 'feast') { [-0.5, 0, 0.5].forEach(function (o) { g.beginPath(); g.moveTo(o * s, -s); g.lineTo(o * s, -s * 0.1); g.stroke(); }); g.beginPath(); g.moveTo(-s * 0.55, -s * 0.1); g.lineTo(s * 0.55, -s * 0.1); g.moveTo(0, -s * 0.1); g.lineTo(0, s); g.stroke(); }
+    else if (k === 'silk') { g.beginPath(); g.moveTo(-s, -s); g.quadraticCurveTo(0, s * 0.4, s, -s); g.moveTo(0, -s * 0.1); g.lineTo(0, s); g.stroke(); g.beginPath(); g.arc(0, s * 0.2, s * 0.25, 0, TAU); g.fill(); }
+    else if (k === 'stampede') { g.beginPath(); g.arc(0, 0, s * 0.75, Math.PI * 0.15, Math.PI * 1.85); g.stroke(); g.beginPath(); g.moveTo(0, -s * 0.7); g.lineTo(0, s * 0.7); g.stroke(); }
+    else if (k === 'war') { g.beginPath(); g.moveTo(-s * 0.5, -s); g.lineTo(s * 0.5, -s); g.lineTo(0, s); g.closePath(); g.fill(); }
+    g.restore();
+  }
+  UI.auraBadge = auraBadge;
+  function elderCrown(x, y, w, gg) {
+    var g = gg || UI.ctx; g.save(); g.fillStyle = '#e0a800'; g.strokeStyle = '#5a3d00'; g.lineWidth = 1.3; g.beginPath();
+    g.moveTo(x - w / 2, y + w * 0.3); g.lineTo(x - w / 2, y - w * 0.25); g.lineTo(x - w / 4, y + w * 0.02); g.lineTo(x, y - w * 0.42); g.lineTo(x + w / 4, y + w * 0.02); g.lineTo(x + w / 2, y - w * 0.25); g.lineTo(x + w / 2, y + w * 0.3); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c0261f'; g.beginPath(); g.arc(x, y + w * 0.06, w * 0.13, 0, TAU); g.fill(); g.stroke(); g.restore();
+    UI.eldersDrawn = (UI.eldersDrawn || 0) + 1;
+  }
+  UI.elderCrown = elderCrown;
   // v1.106.0 Elite: a thin gold ring (gold inside a dark-gold edge), a star top right, a soft glow; Leader: a thick red
   // ring (red inside a dark-red edge), a crown on top, a faint red aura ring (r 1.5). Never colour only: star / crown.
   function tierMark(b, x, y, z) {
@@ -967,6 +1018,7 @@
       UI.ctx.globalAlpha = 1;
     });
     var budget = { burn: MAX_BURN };
+    auraRings(); UI.auraIconsDrawn = 0; UI.eldersDrawn = 0;   // v1.130.0
     UI.s.bugs.forEach(function (b) { drawBug(b, budget); });
     envSquares(true);    // the front row of grass blades, over the bugs
     // A boss on the board: its name and health in a band at the top.
@@ -975,7 +1027,7 @@
       var bw = W - 16, f = Math.max(0, boss.hp / boss.max);
       UI.ctx.fillStyle = C.card; UI.ctx.globalAlpha = 0.9; UI.ctx.fillRect(0, 0, W, UI.tile * 0.62); UI.ctx.globalAlpha = 1;
       UI.ctx.fillStyle = C.fg; UI.ctx.font = '700 ' + Math.round(UI.tile * 0.27) + 'px ' + C.font; UI.ctx.textAlign = 'left'; UI.ctx.textBaseline = 'middle';
-      UI.ctx.fillText(BP.BUGS[boss.t].name, 8, UI.tile * 0.2);
+      UI.ctx.fillText((boss.elder ? 'Elder ' : '') + BP.BUGS[boss.t].name + (BP.auraKind(boss) ? ' \u00b7 ' + BP.AURAS[BP.auraKind(boss)].name : ''), 8, UI.tile * 0.2);
       UI.ctx.fillStyle = C.line; UI.ctx.fillRect(8, UI.tile * 0.38, bw, 6);
       UI.ctx.fillStyle = C.spot; UI.ctx.fillRect(8, UI.tile * 0.38, bw * f, 6);
     }

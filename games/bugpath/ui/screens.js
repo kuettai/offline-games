@@ -341,6 +341,8 @@
     var parts = BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[1] + ' ' + plural(BP.BUGS[g[0]].name, g[1]); });
     var tips = ks.map(function (k) { return TIPS[k]; }).filter(Boolean);
     if (boss && ks.indexOf(boss) < 0) tips.push(TIPS[boss]);
+    if (boss && BP.elderOn(UI.s.map) && ELDER_TIP[boss]) tips.push(ELDER_TIP[boss]);   // v1.130.0 an Elder's tip
+    if (w === 1) (BP.COMBOS || []).forEach(function (c, i) { if (c.stage === UI.s.map && !((UI.save.cb || 0) & (1 << i))) tips.push(c.tip); });   // v1.130.0 the teaching stage's combo tip (until it is found)
     var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
     // v1.126.0 hidden tags: '3 hidden Roaches.' (the bugs that come hidden this wave; Shades are hidden anyway)
     var hd = BP.waveList(UI.s).rows.filter(function (r) { return r.hid && !BP.BUGS[r.k].hide; }).map(function (r) { return r.n + ' hidden ' + plural(BP.BUGS[r.k].name, r.n); });
@@ -387,6 +389,15 @@
     draw();
   }
   function tell(t) { live.textContent = UI.tidy(t); }
+  // v1.130.0 Elder tips; a new combo's first-time banner (once a save: save.cb, a bit per COMBOS index)
+  var ELDER_TIP = UI.ELDER_TIP = { stag: 'Elder Stag Beetle: shields come back every 3 s.', mother: 'Elder Moth Mother: her Dust hides bugs near her.', king: 'Elder Roach King: he feasts once a second.' };
+  UI.comboNew = function (id) {
+    var i = (BP.COMBOS || []).map(function (c) { return c.id; }).indexOf(id); if (i < 0) return;
+    var bit = 1 << i; if ((UI.save.cb || 0) & bit) return;
+    UI.save.cb = (UI.save.cb || 0) | bit; write();
+    var c = BP.COMBOS[i]; if (UI.addFx) UI.addFx('banner', 2.0, { title: c.name, sub: 'NEW COMBO' });
+    toast('New combo: ' + c.name); tell('New combo: ' + c.name + '. ' + c.text);
+  };
   function toast(t) {
     toastEl.textContent = UI.tidy(t); clearTimeout(toast.h);
     toast.h = setTimeout(function () { toastEl.textContent = ''; }, 2200);
@@ -636,7 +647,7 @@
   function plural(nm, n) { return n === 1 || /s$|fish$/.test(nm) ? nm : /[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(nm) ? nm + 'es' : nm + 's'; }
   UI.plural = plural;
   function rowSay(r) {
-    var B = BP.BUGS[r.k], a = (B.boss ? 'Boss: ' : '') + r.n + ' ' + plural(B.name, r.n);
+    var B = BP.BUGS[r.k], a = (B.boss ? 'Boss: ' : '') + r.n + ' ' + (r.elder ? 'Elder ' : '') + plural(B.name, r.n);
     if (r.fly) a += ', flying';
     if (r.hid) a += ', hidden';
     if (r.e) a += ', ' + r.e + (r.e === 1 ? ' Elite' : ' Elites');

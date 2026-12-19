@@ -886,8 +886,8 @@ async function pickPort() {
         locks: [...document.querySelectorAll('#lib .ti.lock')].map((t) => t.textContent), marks: [...document.querySelectorAll('#lib .cmark')].map((m) => m.textContent),
         wide: document.getElementById('lib').scrollWidth <= innerWidth, small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length,
         tabFit: [...document.querySelectorAll('.ltab')].every((b) => b.scrollWidth <= b.clientWidth + 1) }));
-      check(C.tabs[2] === 'Combos 5/5' && C.tiles.join() === 'oilFire,wetSpark,wetFire,inkStamp,gluePep' && C.marks.join() === 'x2,x2,x½,x1.5,+1', `${W}: Combos tab 5/5 with the Garage open (${C.tabs[2]}; ${C.tiles}; ${C.marks})`);
-      check(C.locks.length === 0, `${W}: no '?' combo tiles once the Garage is open`);
+      check(C.tabs[2] === 'Combos 10/12' && C.tiles.join() === 'oilFire,wetSpark,wetFire,inkStamp,gluePep,inkLamp,downTrap,sugarTack,burnGlow,oilFan' && C.marks.join() === 'x2,x2,x½,x1.5,+1,1.6,x½,x1.5,seen,slide', `${W}: Combos tab 10/12 with the Garage open (v1.130.0: +7, open by world) (${C.tabs[2]}; ${C.tiles}; ${C.marks})`);
+      check(C.locks.length === 2, `${W}: the 2 Roof combos still '?' tiles with the Garage open (${C.locks.length})`);
       check(C.wide && C.small === 0 && C.tabFit, `${W}: the 3 tabs and the combo tiles fit, 44 px taps`);
       await pc.screenshot({ path: path.join(OUT, `lib-combos-${W}.png`) });
       await pc.click('#lib button.cti[data-k="wetSpark"]');
@@ -1674,7 +1674,7 @@ async function pickPort() {
       await pm.waitForTimeout(2500); await pm.evaluate(() => document.querySelector('.wc-1').scrollIntoView()); await pm.waitForTimeout(300); await pm.screenshot({ path: SH('home-marks') });   // after the cards rise in
       await stage(pm, 7, true);
       const k0 = await pm.evaluate(() => ({ mode: BugPath.ui.mode, rows: document.querySelectorAll('.mkb').length, h: Math.min(...[...document.querySelectorAll('.mkb')].map((b) => b.getBoundingClientRect().height)), say: document.querySelector('.mkb[data-bit="1"] small').textContent }));
-      check(k0.mode === 'kit' && k0.rows === 5 && k0.h >= 55 && k0.say === 'Bugs +8% health (bosses too)', `${W}: the loadout shows 5 mark rows, 56 px, the Garden's numbers (${JSON.stringify(k0)})`);
+      check(k0.mode === 'kit' && k0.rows === 5 && k0.h >= 55 && k0.say === 'Bugs +5.6% health (bosses too)', `${W}: the loadout shows 5 mark rows, 56 px, the Garden's numbers (v1.130.0 MARK_K 0.7) (${JSON.stringify(k0)})`);
       await pm.click('.mkb[data-bit="1"]'); await pm.click('.mkb[data-bit="2"]');
       const k1 = await pm.evaluate(() => ({ on: [...document.querySelectorAll('.mkb[aria-pressed="true"]')].map((b) => b.dataset.bit).join(), sum: document.querySelector('.mksum').textContent, go: document.getElementById('go').textContent }));
       check(k1.on === '1,2' && k1.sum.includes('x1.4') && k1.go === 'Start \u00b7 2 marks', `${W}: 2 marks on: Crumbs x1.4, Start \u00b7 2 marks (${JSON.stringify(k1)})`);
@@ -1701,6 +1701,67 @@ async function pickPort() {
       const lk = await pl0.evaluate(() => { BugPathLib.open({ tab: 'places' }); return { tab: document.querySelector('.ltab[data-tab="places"]').textContent, open: [...document.querySelectorAll('#lib-body .ti[data-kind="place"]')].map((b) => b.dataset.k).join(), lock: document.querySelectorAll('#lib-body .ti.lock').length }; });
       check(lk.tab === 'Places 1/12' && lk.open === 'ink' && lk.lock === 11, `a new save: Places 1/12, the ink open, 11 '?' tiles (${JSON.stringify(lk)})`);
       await cl.close();
+    }
+
+    // ---- v1.130.0: boss escorts and auras, Elders, 7 new combos (banner, Library), a loop for each Place (390 + 320) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: cb, page: pb } = await newPage(W);
+      await pb.goto(GAME); await pb.waitForSelector('#board', { state: 'attached' });
+      await pb.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await pb.reload(); await pb.waitForSelector('.world', { state: 'attached' });
+      // the board: Trunk Room (Attic 1) wave 10, an Elder Stag Beetle out first, his Beetles behind in his ring
+      await stage(pb, 16);
+      await pb.evaluate(() => { const s = BugPath.ui.s; s.wave = 9; s.lives = 999; BugPath.ui.start(); });
+      await pb.evaluate(() => BugPath.ui.step(150));
+      const bd = await pb.evaluate(() => { const s = BugPath.ui.s, st = s.bugs.find((b) => b.t === 'stag'); BugPath.ui.draw(); const U = window.BugPathUI;
+        return { stag: !!st, elder: !!(st && st.elder), kind: st && BugPath.auraKind(st), q0: s.queue.length, inRing: s.bugs.filter((b) => b.aur && b.aur.shield).length, rings: U.ringsDrawn, icons: U.auraIconsDrawn, eld: U.eldersDrawn }; });
+      check(bd.stag && bd.elder && bd.kind === 'shield' && bd.inRing >= 1 && bd.rings >= 1 && bd.icons >= 1 && bd.eld >= 1, `${W}: Trunk Room wave 10: an Elder Stag, his ring, Beetles in it with a shield badge, the gem crown (${JSON.stringify(bd)})`);
+      await pb.screenshot({ path: SH('board-elder-stag') });
+      // a new combo: the first-time banner once (save.cb), the toast
+      const cbn = await pb.evaluate(() => { const s = BugPath.ui.s; s.fx.push({ k: 'combo', id: 'inkLamp', t: 0.3 }); BugPath.ui.step(1);
+        const a = { cb: BugPath.ui.save.cb, toast: document.getElementById('toast').textContent };
+        s.cmb = {}; s.fx.push({ k: 'combo', id: 'inkLamp', t: 0.3 }); BugPath.ui.step(1); a.cb2 = JSON.parse(localStorage.getItem('og.bugpath.v2')).cb; return a; });
+      check(cbn.cb === 1 << 5 && cbn.toast === 'New combo: Ink + Lamp' && cbn.cb2 === 1 << 5, `${W}: a new combo shows its banner once and keeps a save bit (${JSON.stringify(cbn)})`);
+      // the Library: 12 combos (all open), a new combo's card and loop
+      await pb.evaluate(() => { BugPath.ui.setMode('paused'); BugPathLib.open({ tab: 'combos' }); });
+      const cl = await pb.evaluate(() => ({ n: document.querySelectorAll('#lib-body .cti[data-kind="combo"]').length, lock: document.querySelectorAll('#lib-body .ti.lock').length, tab: document.querySelector('.ltab[data-tab="combos"]').textContent }));
+      check(cl.n === 12 && cl.lock === 0 && cl.tab === 'Combos 12/12', `${W}: Library Combos: 12 open (${JSON.stringify(cl)})`);
+      // every Place and every new combo draws its own loop (frames differ, enough drawn pixels), no errors
+      const loops = await pb.evaluate(() => {
+        const out = {}, ids = BugPathLib.places.map((p) => 'place:' + p.id).concat(['inkLamp', 'downTrap', 'sugarTack', 'burnGlow', 'oilFan', 'wetDrop', 'rainAura'].map((c) => 'combo:' + c));
+        const blank = (() => { BugPathLib.open({ place: 'ink' }); const c = document.getElementById('lib-cv'); return c.width * c.height; })();
+        ids.forEach((id) => {
+          const [kind, k] = id.split(':'); BugPathLib.open(kind === 'place' ? { place: k } : { combo: k });
+          const c = document.getElementById('lib-cv'), g = c.getContext('2d'), sig = (t) => { BugPathLib.paintAt(t); const d = g.getImageData(0, 0, c.width, c.height).data; let h = 0, n = 0; for (let i = 0; i < d.length; i += 16) { h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0; if (Math.abs(d[i] - 243) + Math.abs(d[i + 1] - 241) + Math.abs(d[i + 2] - 234) > 40) n++; } return [h, n]; };
+          const a = sig(0.3), b = sig(1.3); out[k] = { moves: a[0] !== b[0], ink: Math.min(a[1], b[1]) };
+        });
+        BugPathLib.close(); return { out, blank };
+      });
+      const bad = Object.entries(loops.out).filter(([k, v]) => !v.moves || v.ink < 200).map(([k]) => k);
+      check(Object.keys(loops.out).length === 19 && !bad.length, `${W}: 12 Places + 7 new combos each draw their own moving loop (${bad.join(',') || 'all ok'})`);
+      for (const pk of ['ink', 'shelf', 'tunnel', 'vent']) {
+        await pb.evaluate((k) => { BugPathLib.open({ place: k }); BugPathLib.paintAt(1.3); }, pk);
+        await pb.screenshot({ path: SH('lib-place-' + pk) });
+      }
+      await pb.evaluate(() => { BugPathLib.close(); BugPathLib.open({ combo: 'inkLamp' }); BugPathLib.paintAt(1.1); });
+      await pb.screenshot({ path: SH('lib-combo-inklamp') });
+      // a boss card: the aura line, and the Elder's
+      await pb.evaluate(() => { BugPathLib.close(); BugPathLib.open({ bug: 'stag' }); BugPathLib.paintAt(0.8); });
+      const ac = await pb.evaluate(() => ({ aura: (document.querySelector('.lcard .gb.aura .g') || {}).textContent || '', elder: (document.querySelector('.lcard .gb.elder .g') || {}).textContent || '' }));
+      check(ac.aura.startsWith('Aura: Shield Wall') && ac.elder.includes('Elder Stag Beetle') && ac.elder.includes('every 3 s'), `${W}: the Stag card: Shield Wall, and the Elder line (${JSON.stringify(ac)})`);
+      await pb.screenshot({ path: SH('lib-boss-stag') });
+      await pb.evaluate(() => BugPathLib.close());
+      await cb.close();
+    }
+    // reduced motion: a Place draws one still frame (no loop running)
+    {
+      const { context: cr0, page: pr0 } = await newPage(390, { reducedMotion: 'reduce' });
+      await pr0.goto(GAME); await pr0.waitForSelector('#board', { state: 'attached' });
+      const st = await pr0.evaluate(() => { BugPathLib.open({ place: 'ink' }); return { anim: BugPathLib.animating, frames: BugPathLib.frames, say: document.querySelector('.lanim .loop').textContent }; });
+      check(!st.anim && st.frames === 1 && st.say.startsWith('still'), `reduced motion: a Place card draws one still frame (${JSON.stringify(st)})`);
+      await cr0.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----
