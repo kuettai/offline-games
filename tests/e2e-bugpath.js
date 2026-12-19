@@ -1790,6 +1790,48 @@ async function pickPort() {
       await ci.close();
     }
 
+    // ---- v1.132.2: the Coin Dish pays +1 a kill (its tower's hits and damage over time) with a gold +1 pop; every tower card has a loop and full text ----
+    {
+      const { context: cq, page: pq } = await newPage(390);
+      await pq.goto(GAME); await pq.waitForSelector('#board', { state: 'attached' });
+      await pq.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, kit: ['lamp', 'mirror', 'pepper', 'pin', 'ink', 'candle'] })); });
+      await pq.reload(); await pq.waitForSelector('.world', { state: 'attached' });
+      await stage(pq, 16);
+      // a Pepper Shaker on a Coin Dish by the road: its cloud kills pay +1 each, with a +1 pop
+      const cp = await pq.evaluate(() => {
+        const s = BugPath.ui.s; s.gold = 9999; s.lives = 999;
+        const q = BugPath.posAt(s.paths[0], 6); let sp = null;
+        for (let c = 0; c < s.cols && !sp; c++) for (let r = 0; r < s.rows && !sp; r++) if (BugPath.dist([c + 0.5, r + 0.5], q) < 1.6 && BugPath.canBase(s, 'coin', c, r)) sp = [c, r];
+        BugPath.placeBase(s, 'coin', sp[0], sp[1]); BugPath.build(s, 'pepper', sp[0], sp[1]);
+        s.running = true; s.wave = 1; s.queue = [{ t: 'snail', at: 1e9, scale: 1, path: 0 }];
+        for (let i = 0; i < 4; i++) { const b = BugPath.addBug(s, 'ant', 5.4 + i * 0.25, 1, 0); b.hp = b.max = 1.2; }
+        const g0 = s.gold, k0 = s.kills; window.BugPathUI.coinPlus = 0;
+        for (let i = 0; i < 400 && s.kills - k0 < 4; i++) { s.bugs.forEach((b) => { if (b.d > 7) b.d = 5.4; }); BugPath.ui.step(1); }
+        return { kills: s.kills - k0, coin: s.gold - g0 - (s.kills - k0) * BugPath.BUGS.ant.gold, pops: window.BugPathUI.coinPlus };
+      });
+      check(cp.kills === 4 && cp.coin === 4 && cp.pops === 4, `Coin Dish under a Pepper Shaker: 4 cloud kills pay +4 with 4 pops (${JSON.stringify(cp)})`);
+      // every tower card: a moving loop (a tower with no loop fails), a Level 2 line with words, good and bad lines
+      await pq.evaluate(() => BugPath.ui.setMode('paused'));
+      const tc = await pq.evaluate(() => {
+        const bad = [];
+        Object.keys(BugPath.TOWERS).forEach((k) => {
+          BugPathLib.open({ tower: k });
+          const c = document.getElementById('lib-cv'), g = c.getContext('2d'), sig = (t) => { BugPathLib.paintAt(t); const d = g.getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 16) h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0; return h; };
+          const moves = new Set([0.2, 0.7, 1.2, 1.7].map(sig)).size > 1;
+          const l2 = [...document.querySelectorAll('.lcard .forkh')].map((p) => p.textContent).find((x) => x.startsWith('Level 2')) || '';
+          const say = (l2.split('\u00b7')[1] || '').trim(), gb = [...document.querySelectorAll('.lcard .gb .g, .lcard .gb .b')].map((x) => x.textContent.replace(/^(Good vs|Bad vs)/, '').trim());
+          if (!moves) bad.push(k + ': no loop'); if (!say) bad.push(k + ': Level 2 line empty'); if (gb.some((x) => !x || x === '-')) bad.push(k + ': an empty good/bad box');
+          const st4 = [...document.querySelectorAll('.lcard .st b, .lcard .sb b')].map((x) => x.textContent.trim()); if (st4.some((x) => x === '0' || x === '0 s')) bad.push(k + ': a 0 stat box');
+        });
+        BugPathLib.close(); return bad;
+      });
+      check(tc.length === 0, `every tower card has a moving loop, a Level 2 line and full good/bad text (${tc.join('; ') || 'all ' + 20})`);
+      for (const k of ['sugar', 'candle', 'flytrap', 'honey']) { await pq.evaluate((x) => { BugPathLib.open({ tower: x }); BugPathLib.paintAt(1.0); }, k); await pq.screenshot({ path: path.join(SHOTS, 'lib-tower-' + k + '-390.png') }); }
+      await pq.evaluate(() => BugPathLib.close());
+      await cq.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

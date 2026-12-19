@@ -390,7 +390,7 @@ test('bugpath v1.98.0: Hopper jumps 2 every 5 s and out of the glue; Leafcutter 
   assert.ok(BP.build(M.s, 'pin', 3, 1)); M.s.towers.forEach((x) => { x.cd = 0; });
   const hp = M.b.hp; BP.step(M.s, 0.05); assert.equal(M.b.hp, hp, 'nothing hits it under');
   const dd = M.b.d; for (let i = 0; i < 40 && M.b.under > 0; i++) BP.step(M.s, 0.05);
-  assert.ok(M.b.d > dd + 2.9, 'pops up 3 on');
+  assert.ok(M.b.d > dd + 1.9 && M.b.d < dd + 2.9, 'pops up 2 on (v1.132.2, was 3)'); assert.equal(BP.DIG_D, 2); assert.equal(BP.BUGS.mole.dig, 8, 'digs every 8 s (v1.132.2, was 6)'); assert.equal(BP.BUGS.weevil.dig, 6, 'the Weevil stays at 6');
 });
 test('bugpath v1.115.4: a ground bug on a puddle is Wet, still Wet ~2 squares on, then not; flyers stay dry', () => {
   const s0 = BP.newGame(6), onPath = BP.MAPS[6].water.find((q) => s0.pathTiles[q[0] + ',' + q[1]]);
@@ -1604,4 +1604,39 @@ test('bugpath v1.130.0: the 7 new combos', () => {
   const ft = BP.build(d, 'flytrap', 2, 3); d.towers.forEach((t) => { t.cd = t === ft ? 0 : 99; });
   const dm = mkB(d, 'moth', 3.5, { netT: 5 }); BP.step(d, 0.05);
   assert.ok(dm.hp <= 0 || dm.eaten, 'eaten'); assert.ok(ft.cd > 1.5 && ft.cd < 2.5, 'digest about 2 s, not 4 (' + ft.cd + ')');
+});
+
+// ---- v1.132.2 the Coin Dish pays +1 for every kill credited to the tower on it: its hits, and its own statuses' damage
+function coinGame(k, ups) {
+  const s = BP.newGame(16, { kit: BP.ORDER.slice() }); s.gold = 9999; s.lives = 999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+  const q = BP.posAt(s.paths[0], 6); let sp = null;
+  for (let c = 0; c < s.cols && !sp; c++) for (let r = 0; r < s.rows && !sp; r++) if (BP.dist([c + 0.5, r + 0.5], q) < 1.6 && BP.canBase(s, 'coin', c, r)) sp = [c, r];
+  BP.placeBase(s, 'coin', sp[0], sp[1]); const t = BP.build(s, k, sp[0], sp[1]); (ups || []).forEach((sd) => BP.upgrade(s, t, sd));
+  return { s, t, at: q };
+}
+const coinPay = (s, f) => { const g0 = s.gold, k0 = s.kills; f(); const kills = s.kills - k0; return s.gold - g0 - kills * BP.BUGS.ant.gold; };
+test('bugpath v1.132.2: Coin Dish: +1 for each kill by the tower on it, direct hits and its own damage over time, with a +1 pop', () => {
+  for (const k of ['pin', 'ink', 'lamp', 'stamp', 'tack']) {
+    const { s } = coinGame(k); for (let i = 0; i < 4; i++) { const b = BP.addBug(s, 'ant', 5.4 + i * 0.3, 1, 0); b.hp = b.max = 1; }
+    const pay = coinPay(s, () => { for (let i = 0; i < 600 && s.bugs.length; i++) { s.bugs.forEach((b) => { if (b.d > 7) b.d = 5.5; }); BP.step(s, 0.05); } });
+    assert.equal(pay, 4, k + ': 4 kills, +4');
+  }
+  // Pepper cloud ticks, Acid Glue, a Candle burn, a Sour Cube: the tower whose status killed it
+  { const { s, t } = coinGame('pepper'); const b = BP.addBug(s, 'ant', 6, 1, 0); b.hp = 0.04; s.clouds = [{ by: t, x: b.pos[0], y: b.pos[1], r: 1, dps: 1, t: 2, life: 2, slow: 0 }];
+    const fx = []; const pay = coinPay(s, () => { BP.step(s, 0.05); fx.push(...s.fx); }); assert.equal(pay, 1, 'a pepper cloud kill pays'); assert.ok(fx.some((f) => f.k === 'coinPlus' && f.v === 1), 'the +1 pop'); }
+  { const { s, t } = coinGame('glue'); const b = BP.addBug(s, 'ant', 6, 1, 0); b.hp = 0.05; b.acid = 2; b.acidT = 1; b.acidBy = t; t.cd = 99;
+    assert.equal(coinPay(s, () => BP.step(s, 0.05)), 1, 'an acid kill pays'); }
+  { const { s, t } = coinGame('candle'); const b = BP.addBug(s, 'ant', 6, 1, 0); b.hp = 0.05; BP.burnIt(s, b, Object.assign(BP.stats(t), { by: t }));
+    assert.equal(b.burnBy, t); assert.equal(coinPay(s, () => BP.step(s, 0.05)), 1, 'a Candle burn kill pays the Candle'); }
+  { const { s } = coinGame('pin'); const b = BP.addBug(s, 'ant', 6, 1, 0); b.hp = 0.01; b.burnT = 2; b.burnF = 1; s.towers[0].cd = 99;
+    assert.equal(coinPay(s, () => BP.step(s, 0.05)), 0, 'a stove ring burn is nobody\'s'); }
+  { const { s, t } = coinGame('glue'); const b = BP.addBug(s, 'ant', 6, 1, 0); b.hp = 0.05; t.cd = 99;   // a plain Glue slow: no kill credit
+    b.acid = 2; b.acidT = 1; assert.equal(coinPay(s, () => BP.step(s, 0.05)), 0, 'acid from no tower pays nothing'); }
+});
+test('bugpath v1.132.2: a Mirror bounce kill is the Mirror\'s (a Coin Dish under it pays)', () => {
+  const s = BP.newGame(16, { kit: BP.ORDER.slice() }); s.gold = 9999; s.lives = 999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+  const L = BP.build(s, 'lamp', 3, 11); BP.placeBase(s, 'coin', 5, 10); const M = BP.build(s, 'mirror', 5, 10);
+  const b1 = BP.addBug(s, 'ant', 2, 1, 0); b1.hp = b1.max = 50; const b2 = BP.addBug(s, 'ant', 4.5, 1, 0); b2.hp = 0.5;   // b2 is out of the Lamp's reach: only the bounce hits it
+  L.cd = 0; const g0 = s.gold; BP.step(s, 0.05);
+  assert.equal(b2.killer, M, 'killed by the bounce: the Mirror'); assert.equal(s.gold - g0, BP.BUGS.ant.gold + 1, 'kill gold + 1');
 });

@@ -17,7 +17,7 @@
   function upAt(t, i, side) { if (i === 1 && FORKS[t.k]) return FORKS[t.k][sideOk(side) ? side : t.fork || FORK_TODAY[t.k]]; return TOWERS[t.k].ups[i]; }
   var DARK_CUT = 0.3, WEB_T = 3, MIRROR_MAX = 2;   // the Attic's dark: -30% range outside Lamp light; a web stops a tower 3 s
   var SELL = 0.7;
-  var HOP_D = 2, DIG_T = 1.5, DIG_D = 3, DIG_END = 4, WATER_SLOW = 0.3, PUSH_MAX = 3;   // DIG_END (v1.115.4): no Mole pop-up in the last 4 squares
+  var HOP_D = 2, DIG_T = 1.5, DIG_D = 2, DIG_END = 4, WATER_SLOW = 0.3, PUSH_MAX = 3;   // DIG_END (v1.115.4): no Mole pop-up in the last 4 squares
   // v1.126.0 hidden tags (design bug-path-2/hidden-lamp section 2): from wave HIDE_FROM[world][0], every
   // HIDE_FROM[world][1]-th non-boss bug of a wave comes hidden, and every 2nd Elite or Leader. The Spider Mother is
   // hidden. Bugs a hidden bug splits into stay hidden. The Desk and the Garden have Shades only (and tall grass).
@@ -534,7 +534,7 @@
     var r = auraR(s, bug), o = null, od = 1e9;
     s.bugs.forEach(function (c) { if (c !== bug && c.hp > 0 && !gone(c)) { var dd = dist(c.pos, bug.pos); if (dd <= r && dd < od) { od = dd; o = c; } } });
     if (!o) return dmg;
-    var part = dmg * AURAS.silk.x; o.hp -= part; s.fx.push({ k: 'silk', x: bug.pos[0], y: bug.pos[1], tx: o.pos[0], ty: o.pos[1], t: 0.3 });
+    var part = dmg * AURAS.silk.x; dot(o, part, s.curT); s.fx.push({ k: 'silk', x: bug.pos[0], y: bug.pos[1], tx: o.pos[0], ty: o.pos[1], t: 0.3 });
     return dmg - part;
   }
   function addBug(s, type, d, scale, path, tier, hid) {
@@ -698,10 +698,12 @@
   // v1.128.0 helpers. A shot from a to b is lit when its line passes within a Candle's flame (not the shooter's own).
   var CUBE_GAP = 0.4;
   function segDist(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return dist(p, [a[0] + u * dx, a[1] + u * dy]); }
+  // v1.132.2 damage over time (acid, a burn, a pepper cloud, a Sour Cube, a Silk Link share): a kill is `by`'s (a Coin Dish pays)
+  function dot(b, dmg, by) { b.hp -= dmg; if (b.hp <= 0 && !b.killer && by) b.killer = by; }
   function candleOn(s, t, a, b) { if (!s.candles || !s.candles.length) return null; for (var i = 0; i < s.candles.length; i++) if (s.candles[i][3] !== t && segDist(s.candles[i][0], a, b) <= s.candles[i][1]) return s.candles[i][2]; return null; }
   // A Candle burn: burn a second for burnT s (bosses half); a new one resets it, never adds; Wet halves it as it burns.
   function burnIt(s, b, cs) {
-    b.burnF = Math.max(b.burnC ? b.burnF || 0 : 0, cs.burn * (BUGS[b.t].boss ? 0.5 : 1)); b.burnT = Math.max(b.burnT || 0, cs.burnT); b.burnC = 1;
+    b.burnF = Math.max(b.burnC ? b.burnF || 0 : 0, cs.burn * (BUGS[b.t].boss ? 0.5 : 1)); b.burnT = Math.max(b.burnT || 0, cs.burnT); b.burnC = 1; b.burnBy = cs.by || null;   // v1.132.2 the Candle gets the kill
     if (cs.wax) slowBy(b, cs.wax * (BUGS[b.t].boss ? 0.5 : 1), cs.burnT);
     s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 });
   }
@@ -722,7 +724,7 @@
     s.cubes = []; s.candles = []; s.trails = [];
     s.towers.forEach(function (t) {
       if (t.k === 'sugar' && t.hp > 0) t.cube.forEach(function (q) { s.cubes.push([t, q[0], q[1]]); });
-      else if (t.k === 'candle' && !(t.webT > 0)) { var cs = stats(t); s.candles.push([towerPos(t), cs.range, cs, t]); }
+      else if (t.k === 'candle' && !(t.webT > 0)) { var cs = stats(t); cs.by = t; s.candles.push([towerPos(t), cs.range, cs, t]); }
       else if (t.k === 'honey' && !(t.webT > 0)) { var hs = stats(t); if (hs.trail) s.trails.push([towerPos(t), hs.trailR, hs.trail]); if (s.mods && s.mods.honSmell) s.trails.push([towerPos(t), 1.2, s.mods.honSmell]); }
       else if (t.k === 'flytrap' && s.mods && s.mods.ftSlow) s.trails.push([towerPos(t), runStats(s, t).range, s.mods.ftSlow]);
     });
@@ -765,19 +767,19 @@
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
       if (b.netT > 0) b.netT -= dt; if (b.landT > 0) b.landT -= dt; if (b.landCd > 0) b.landCd -= dt; if (b.snMarkT > 0) b.snMarkT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dt; if (b.oilT > 0) b.oilT -= dt; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
-      if (b.acidT > 0) { b.acidT -= dt; b.hp -= b.acid * dt; }
+      if (b.acidT > 0) { b.acidT -= dt; dot(b, b.acid * dt, b.acidBy); }   // v1.132.2 dot(): a kill by a tower's status is that tower's
       if (!flies(b) && !gone(b)) {   // v1.127.0 spilled ink: Inked 2 s; a stove ring: burns 0.5 a second for 3 s (one burn at a time; Wet bugs do not catch)
         if (s.ink[sq]) b.inkT = Math.max(b.inkT || 0, STATUS.ink);
-        if (s.ring[sq] && !(b.wetT > 0) && !(b.burnT > 0)) { b.burnT = ENVX.ringT; b.burnF = ENVX.ringDps; s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 }); }
+        if (s.ring[sq] && !(b.wetT > 0) && !(b.burnT > 0)) { b.burnT = ENVX.ringT; b.burnF = ENVX.ringDps; b.burnBy = null; s.fx.push({ k: 'catch', x: b.pos[0], y: b.pos[1], t: 0.3 }); }
       }
-      if (b.burnT > 0) { b.burnT -= dt; b.hp -= (b.burnF || ENVX.ringDps) * dt * (b.burnC && b.wetT > 0 ? COMBO.wetFire : 1); if (b.burnT <= 0) b.burnC = 0; }   // a stove ring burn or a Candle burn (Wet halves a Candle burn)
+      if (b.burnT > 0) { b.burnT -= dt; dot(b, (b.burnF || ENVX.ringDps) * dt * (b.burnC && b.wetT > 0 ? COMBO.wetFire : 1), b.burnC ? b.burnBy : null); if (b.burnT <= 0) b.burnC = 0; }   // a stove ring burn or a Candle burn (Wet halves a Candle burn)
       b.chew = null;
       if (s.cubes.length && !flies(b) && !gone(b)) {                 // v1.128.0 a Sugar Cube: ground bugs stop at it and chew
         var cb = null; for (var cu = 0; cu < s.cubes.length; cu++) { var C3 = s.cubes[cu]; if (C3[1] === b.path && C3[0].hp > 0 && C3[2] - CUBE_GAP >= b.d - 0.01 && (!cb || C3[2] < cb[2])) cb = C3; }
         if (cb && b.d + sp * dt >= cb[2] - CUBE_GAP) {
           var T3 = cb[0], ts = stats(T3); b.d = Math.max(b.d, cb[2] - CUBE_GAP); sp = 0; b.chew = T3;
           T3.hp -= (B.boss ? ts.bossChew : ts.chew) * dt;
-          if (ts.sour) b.hp -= ts.sour * dt;
+          if (ts.sour) dot(b, ts.sour * dt, T3);
           if (s.mods && s.mods.sugSlow) slowBy(b, s.mods.sugSlow, 1);
         }
       }
@@ -791,7 +793,7 @@
           s.fx.push({ k: 'hop', x: hp0[0], y: hp0[1], tx: hp1[0], ty: hp1[1], t: 0.4 });
         }
       }
-      if (B.dig) {                                                    // Mole Cricket (up 3 on, never up in the last DIG_END), Weevil (up where it is)
+      if (B.dig) {                                                    // Mole Cricket (up DIG_D = 2 on, v1.132.2; never up in the last DIG_END), Weevil (up where it is)
         if (b.under > 0) {
           b.under -= dt;
           if (b.under <= 0) { b.d += B.digJump != null ? B.digJump : DIG_D; var up = posAt(s.paths[b.path], Math.min(s.paths[b.path].len, b.d)); s.fx.push({ k: 'popup', x: up[0], y: up[1], t: 0.5, boss: B.boss }); }
@@ -800,7 +802,7 @@
           if (B.aura === 'dig') crew(s, b, 'dig').filter(function (o) { var P2 = s.paths[o.path]; return !BUGS[o.t].dig && !digHits(P2, o.d, DIG_D + BUGS[o.t].sp * DIG_T + 0.5) && o.d + DIG_D + BUGS[o.t].sp * DIG_T <= P2.len - DIG_END; })
             .slice(0, AURAS.dig.n).forEach(function (o) { o.under = DIG_T; o.crewUp = DIG_D; s.fx.push({ k: 'dig', x: o.pos[0], y: o.pos[1], t: 0.5 }); });   // v1.130.0 Dig Crew
         }
-      } else if (b.under > 0) {                                       // v1.130.0 a Dig Crew bug: under with the Mole, up 3 on
+      } else if (b.under > 0) {                                       // v1.130.0 a Dig Crew bug: under with the Mole, up DIG_D on (2, v1.132.2)
         b.under -= dt;
         if (b.under <= 0) { b.d += b.crewUp || 0; b.crewUp = 0; var up2 = posAt(s.paths[b.path], Math.min(s.paths[b.path].len, b.d)); s.fx.push({ k: 'popup', x: up2[0], y: up2[1], t: 0.5 }); }
       }
@@ -825,7 +827,7 @@
       s.bugs.forEach(function (b) {
         b.peppered = false;
         if (flies(b) || gone(b) || b.hp <= 0) return;
-        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; var stuck = b.glueT > 0; b.hp -= (c2.dps + (stuck ? COMBO.gluePep : 0) + (c2.dps > 0 && s.ring[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])] ? ENVX.ringPep : 0)) * dt; b.peppered = true; if (stuck) mark(s, b, '+' + COMBO.gluePep); } } }
+        var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if (dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; var stuck = b.glueT > 0; dot(b, (c2.dps + (stuck ? COMBO.gluePep : 0) + (c2.dps > 0 && s.ring[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])] ? ENVX.ringPep : 0)) * dt, c2.by); b.peppered = true; if (stuck) mark(s, b, '+' + COMBO.gluePep); } } }
       });
     } else s.bugs.forEach(function (b) { b.peppered = false; });
     // healers (not inside a pepper cloud, and they mend no bug inside one)
@@ -917,7 +919,7 @@
         hitF.forEach(function (b) {
           hit(s, b, st.dmg, 'fire');
           if (st.drip) b.oilT = Math.max(b.oilT || 0, STATUS.oil + (M.torOil || 0));                                          // Drip Torch
-          if (M.torBurn && !st.splash && t.lvl >= 2) { b.acid = Math.max(b.acid || 0, M.torBurn); b.acidT = Math.max(b.acidT || 0, 2); }   // Slow Burn (Blowtorch)
+          if (M.torBurn && !st.splash && t.lvl >= 2) { b.acidBy = t; b.acid = Math.max(b.acid || 0, M.torBurn); b.acidT = Math.max(b.acidT || 0, 2); }   // Slow Burn (Blowtorch)
         });
         s.fx.push({ k: 'flame', x: ft.pos[0], y: ft.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.25 });
       } else if (st.kind === 'sling') {                               // Slingshot (v1.123.0): flyers first; ground bugs take gnd
@@ -949,7 +951,7 @@
         var gr = cands.filter(function (b) { return !flies(b); });
         if (!gr.length) return;
         s.clouds = s.clouds || [];
-        s.clouds.push({ x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: st.last, life: st.last, slow: M.pepSlow || 0 });
+        s.clouds.push({ by: t, x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: st.last, life: st.last, slow: M.pepSlow || 0 });
         s.fx.push({ k: 'cloud', x: gr[0].pos[0], y: gr[0].pos[1], fx: tp[0], fy: tp[1], r: st.cloud, t: 0.4 });
       } else if (st.kind === 'push' && st.flood) {
         var soak = cands.filter(function (b) { return !flies(b); }).slice(0, st.multi), dropF = landFlyers(s, cands, st.multi - soak.length);
@@ -972,7 +974,7 @@
         var pick = (fresh.length ? fresh : cands).slice(0, st.multi);
         pick.forEach(function (b) {
           b.slowT = st.slowT; b.slowF = st.slow; b.glueT = st.slowT;
-          if (st.acid) { b.acid = st.acid; b.acidT = st.slowT; }
+          if (st.acid) { b.acid = st.acid; b.acidT = st.slowT; b.acidBy = t; }
           if (st.freeze) b.stunT = Math.max(b.stunT, st.freeze * (BUGS[b.t].boss && !M.glueBoss ? 0.5 : 1));
           s.fx.push({ k: 'glue', x: b.pos[0], y: b.pos[1], t: 0.4 });
         });
@@ -1012,12 +1014,14 @@
           s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0 && seen(s, b, 0)) { var dd = dist(b.pos, mp); if (dd <= fd) { fd = dd; first = b; } } });
           if (!first) break;
           var bdmg = (st.dmg + (M.mirHit || 0)) * (mst.focus || 1), blen = mst.focus ? 1 : st.chain + (mst.bonus || 0) + (M.mirChain || 0);
+          s.curT = mi;   // v1.132.2 a bounce's kills are the Mirror's (a Coin Dish under it pays)
           hit(s, first, bdmg, 'spark'); hitList.push(first); pts.push(first.pos.slice()); last = first;
           for (var bn = 1; bn < blen; bn++) {
             var nx2 = null, nd2 = 1e9;
             s.bugs.forEach(function (b) { if (b.hp > 0 && !gone(b) && hitList.indexOf(b) < 0 && seen(s, b, 0)) { var dd = dist(b.pos, last.pos); if (dd <= sparkReach(last, b) && dd < nd2) { nd2 = dd; nx2 = b; } } });
             if (!nx2) break; if (nd2 > COMBO.sparkReach) inkJump(s, nx2); hit(s, nx2, bdmg, 'spark'); hitList.push(nx2); pts.push(nx2.pos.slice()); last = nx2;
           }
+          s.curT = t;
         }
         s.fx.push({ k: 'spark', pts: pts, t: 0.2 });
       } else {
@@ -1044,7 +1048,7 @@
       if (!d.nog && s.mods && s.mods.killGold) { s.killAcc += D.gold * s.mods.killGold; var kg = Math.floor(s.killAcc); earn(s, kg); s.killAcc -= kg; }
       if (D.boss && s.mods && s.mods.bossLife) s.lives += s.mods.bossLife;
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
-      if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin' && !d.nog) earn(s, BASES.coin.gold); }   // v1.128.0 a Coin Dish
+      if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin' && !d.nog) { earn(s, BASES.coin.gold); s.fx.push({ k: 'coinPlus', x: d.pos[0], y: d.pos[1], v: BASES.coin.gold, t: 0.6 }); } }   // v1.128.0 a Coin Dish (v1.132.2: a +1 pop)
       (d.eaten ? [] : D.split || []).forEach(function (c, ci) { var kid = addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); if (d.nog) kid.nog = 1; });   // a Swarm extra's kids pay nothing too   // (an eaten bug leaves no kids)   // hidden kids stay hidden
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }

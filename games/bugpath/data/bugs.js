@@ -24,7 +24,7 @@
     // dig: every `dig` s it goes under for DIG_T s (nothing can hit it), then pops up DIG_D tiles on (v1.115.4: never inside the last DIG_END 4 tiles).
     hopper: { name: 'Hopper', hp: 4, sp: 0.9, gold: 4, bite: 1, hop: 5 },
     leaf:   { name: 'Leafcutter', hp: 5, sp: 0.85, gold: 4, bite: 1, leaf: 2 },
-    mole:   { name: 'Mole Cricket', hp: 170, sp: 0.4, gold: 50, bite: 15, boss: 1, dig: 6, split: ['hopper', 'hopper'] },
+    mole:   { name: 'Mole Cricket', hp: 170, sp: 0.4, gold: 50, bite: 15, boss: 1, dig: 8, split: ['hopper', 'hopper'] },
     // World 3. small: takes a short cut lane where the map has one. halfGlue: feels half the glue.
     // Weevil: digs under for digFor s every `dig` s and comes up where it is (digJump 0).
     silver: { name: 'Silverfish', hp: 3, sp: 1.7, gold: 3, bite: 1, small: 1, halfGlue: 1 },
@@ -56,7 +56,7 @@
     flyMarch: { name: 'Flyer March', r: 1.5, sp: 0.2, fly: 1, text: 'Flyers near her fly 20% faster.' },
     dust: { name: 'Dust', r: 1.25, text: 'Bugs near her are hidden.' },
     jelly: { name: 'Royal Jelly', r: 1.5, text: 'She heals bugs near her 3 a second.' },
-    dig: { name: 'Dig Crew', r: 1.5, n: 4, ground: 1, text: 'When she digs, up to 4 ground bugs near her dig too.' },
+    dig: { name: 'Dig Crew', r: 1.5, n: 4, ground: 1, text: 'When she digs (every 8 s), up to 4 ground bugs near her dig too and come up 2 squares on with her.' },
     feast: { name: 'Feast', r: 2, x: 0.04, cd: 2, text: 'When a bug dies near him, he heals 4% of his health. Once every 2 s at most.', elderText: 'Once a second at most.', elderCd: 1 },
     silk: { name: 'Silk Link', r: 1.5, x: 0.3, text: '30% of each hit on her goes to the nearest bug near her.' },
     stampede: { name: 'Stampede', r: 1.5, x: 1.5, ground: 1, text: 'When he charges, ground bugs near him charge too (x1.5, no slow holds them).' },

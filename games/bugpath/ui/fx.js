@@ -480,6 +480,7 @@
     else if (f.k === 'charge') { addFx('charge', 0.4, { x: x, y: y }); shake(1.2, 0.1); }
     else if (f.k === 'mult') addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v });
     else if (f.k === 'shield') addFx('hit', 0.35, { x: x, y: y - UI.tile * 0.2, col: '#24548a', n: 6, text: 'blocked' });   // v1.130.0 Shield Wall
+    else if (f.k === 'coinPlus') { if (!reduced()) addFx('hit', 0.6, { x: x, y: y - UI.tile * 0.35, col: '#b8860b', n: 5, text: '+' + f.v }); UI.coinPlus = (UI.coinPlus || 0) + 1; }   // v1.132.2 a Coin Dish kill: a gold +1 (none in reduced motion)
     else if (f.k === 'feast') addFx('hit', 0.5, { x: x, y: y - UI.tile * 0.3, col: '#7a1414', n: 6, text: '+' });          // Feast
     else if (f.k === 'silk') addFx('webShot', 0.3, { x: P(f.tx), y: P(f.ty), fx: x, fy: y });                                   // Silk Link
     else if (f.k === 'combo' && UI.comboNew) UI.comboNew(f.id);                                                                // a new combo: the first-time banner   // v1.104.0 a hit mark: x2 / x1.5 / x\u00bd / +1

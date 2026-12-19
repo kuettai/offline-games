@@ -72,6 +72,9 @@
     if (u.bossX) a.push('+' + Math.round(u.bossX * 100) + '% on bosses');
     if (u.hold) a.push('holds the bug ' + u.hold + ' s');
     if (u.see) a.push('sees hidden');
+    if (u.hp != null) a.push('health ' + u.hp);   // v1.132.2 the level 2 lines that were empty (Sugar Cube, Honey Pot)
+    if (u.pay != null) a.push('pays ' + u.pay + ' a wave' + (u.hold != null ? ', ' + u.hold + ' in all' : ''));
+    if (u.wet != null) a.push('wet ' + u.wet + ' s');
     if (u.pierce) a.push('through shells');
     var s = a.join(', ');
     return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
@@ -82,6 +85,11 @@
       T.kind === 'cloud' ? ['A second', T.dps] : T.kind === 'blow' ? ['Push', T.push] : T.kind === 'soak' ? ['Wet', T.wet + ' s'] : T.kind === 'mirror' ? ['Catch', T.reach] : ['Hit', T.dmg];
     if (T.kind === 'mirror') ev = ['Own shot', 'none'];
     if (T.kind === 'trap') ev = ['Reset', T.rate + ' s'];
+    // v1.132.2 the towers with no hit of their own showed 'Hit 0' and 'Every 0 s'
+    if (T.kind === 'chomp') { mid = ['Eats', T.eat]; ev = ['Digests', T.rate + ' s']; }
+    if (T.kind === 'sugar') { mid = ['Health', T.hp]; ev = ['Chewed', T.chew + '/s']; }
+    if (T.kind === 'candle') { mid = ['Burn', T.burn + '/s']; ev = ['Lasts', T.burnT + ' s']; }
+    if (T.kind === 'honey') { mid = ['Pays', T.pay]; ev = ['Holds', T.hold]; }
     return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : T.range >= 50 ? ['Range', 'map'] : ['Range', T.range], ev];
   }
   function names(ks) { return ks.slice(0, 3).map(function (k) { return plural(BP.BUGS[k].name); }).join(', '); }
@@ -104,6 +112,15 @@
     if (T.kind === 'sling') good.push(reason(function (B) { return nb(B) && B.fly; }, 'flyers first, and flyers near'));
     if (T.kind === 'blow') good.push(reason(function (B) { return nb(B) && B.fly; }, 'blows them back'));
     if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
+    // v1.132.2 the 4 newer towers had empty Good vs / Bad vs boxes
+    if (T.kind === 'chomp') { good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'eaten whole, no split')); good.push('Elites and Leaders: a bite of ' + num(T.bite)); }
+    if (T.kind === 'sugar') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp >= 1.2; }, 'they stop to chew'));
+    if (T.kind === 'candle') good.push('Pin, Tack and Ink shots through its flame: the bug burns ' + num(T.burn) + ' a second');
+    if (T.kind === 'honey') good.push('Gold: ' + num(T.pay) + ' a wave held, until it has paid ' + num(T.hold));
+    if (T.kind === 'chomp') bad.push(reason(function (B) { return B.boss; }, 'bosses: no bite (Iron Jaw bites)'));
+    if (T.kind === 'sugar') bad.push(reason(function (B) { return B.boss; }, 'chew x' + num(T.bossChew)));
+    if (T.kind === 'candle') bad.push('No shot of its own; shells stop the shot');
+    if (T.kind === 'honey') bad.push('No attack at all; one a map');
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
     if (T.kind === 'bolt' || T.kind === 'soak') bad.push(reason(function (B) { return B.noWet; }, 'never wet'));
@@ -643,6 +660,34 @@
       A.tower(k, 4.5, R, t >= snapAt && t < 1.9 ? -1 : 0);
       A.fx('thump', snapAt, 0.4, { x: 4.5, y: R, r: Z * 0.5 }); A.fx('hit', snapAt, 0.3, { x: 4.5, y: R - 0.2, col: 'spot', n: 6, text: 'SNAP' });
       if (t < snapAt) A.bug('ant', x); else A.fx('pop', snapAt + 0.05, 0.4, { x: 4.5, y: R });
+    } };
+    // v1.132.2 the 4 towers that had no loop (Sugar Cube, Candle, Flytrap, Honey Pot); numbers from TOWERS
+    if (kind === 'sugar') return { still: 1.2, f: function (A, t) {   // Ants stop and chew; the cube's health drops; at 0 it crumbles
+      var hp = Math.max(0, T.hp - 2 * T.chew * Math.max(0, t - 0.5) * (T.hp / 2.4)), gone = hp <= 0, xs = [Math.min(2.2 + t * 2, 4.05), Math.min(1.5 + t * 2, 3.55)];
+      if (!gone) { A.tower(k, 4.6, R); A.label(4.6, R - 0.9, num(Math.ceil(hp)) + ' / ' + T.hp, '#8a3a00'); } else A.fx('pop', 1.7, 0.3, { x: 4.6, y: R });
+      xs.forEach(function (x, i) { A.bug('ant', gone ? x + (t - 1.7) * 2 : x, { id: 20 + i }); });
+      if (!gone && t > 0.5) A.label(3.8, R + 0.8, 'chewing', '#4a4a47');
+    } };
+    if (kind === 'candle') return { still: 0.9, f: function (A, t) {   // a Pin shot through the flame sets the bug burning
+      var x = 3.6 + t * 0.8, lit = t > 0.6, hp = lit ? 4 - T.burn * Math.min(T.burnT, t - 0.6) : 4;
+      A.tower('pin', 1.0, 0.9); A.tower(k, 2.3, 0.75); A.ring(2.3, 0.75, T.range, '#e8590c', 1, 0.5);
+      A.fx('shot', 0.45, 0.2, { x: 3.6 + 0.6 * 0.8, y: R, from: [1.0, 0.9], text: '-1' });
+      A.bug('ant', x, { hp: hp, max: 4, burnT: lit ? 2 : 0, burnF: T.burn, burnC: 1 });
+      if (lit) A.label(x, R - 0.85, 'burns ' + num(T.burn) + '/s, ' + num(T.burnT) + ' s', '#c0392b');
+    } };
+    if (kind === 'chomp') return { still: 1.1, f: function (A, t) {   // eats an Ant whole, digests T.rate s; an Elite only gets a bite
+      var ate = t > 0.5, dig = ate ? Math.min(1, (t - 0.5) / 1.4) : 0;
+      A.tower(k, 4.2, 0.9);
+      if (!ate) A.bug('ant', 2.6 + t * 2.4, {}); else A.fx('pop', 0.5, 0.3, { x: 3.8, y: R });
+      if (ate) { A.ring(4.2, 0.9, 0.42, '#2f7a3a', 0, 0.9 * (1 - dig) + 0.1); A.label(4.2, 0.2, 'digests ' + num(T.rate) + ' s', '#2f7a3a'); }
+      A.bug('beetle', 1.4 + t * 1.2, { tier: 2, id: 9, hp: t > 1.6 ? 0.6 : 1, max: 1 });
+      if (t > 1.6) A.label(3.4, R + 0.8, 'Elite: bite ' + T.bite, '#8a3a00');
+    } };
+    if (kind === 'honey') return { still: 1.5, f: function (A, t) {   // fills over the wave, pays at the wave end until paid back
+      var fill = Math.min(1, t / 1.3);
+      A.tower(k, 3.0, 0.9); A.sq(3.0, 0.9 + 0.35 - 0.35 * fill, '#e0a800', 0.35, 0.6, 0.7 * fill);
+      if (t > 1.3) { A.fx('hit', 1.3, 0.6, { x: 3.0, y: 0.6, text: '+' + T.pay, n: 6 }); A.label(5.6, 0.9, 'wave end: +' + T.pay + ' gold', '#8a5a00'); A.label(5.6, 1.5, 'until ' + T.hold + ' paid', '#4a4a47'); }
+      A.bug('ant', 1 + t * 3.2, {});
     } };
     return { still: 0.5, f: function (A) { A.tower(k, 1.1, 0.9); } };
   }

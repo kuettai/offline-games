@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.132.2', date: '2026-12-19', items: [
+      'Bug Path: the Coin Dish now pays +1 for every kill by its tower, also by burns, acid and pepper clouds, and a small gold +1 shows it.',
+      'Bug Path: the Library cards of the Sugar Cube, Candle, Flytrap and Honey Pot now move and say what they do.',
+      'Bug Path: the Mole Cricket digs every 8 s and pops up 2 squares on (was every 6 s, 3 squares).'
+    ] },
     { version: 'v1.132.1', date: '2026-12-19', items: [
       'What\u2019s new opens faster: it shows the latest 10 versions. Tap Show older versions at the bottom for the rest (works offline too).'
     ] },
@@ -51,12 +56,6 @@
       'Bug Path: ways to see hidden bugs: a Lamp\u2019s light, a Big Needle Pin, Quick Pins with Sharp Eye, a Mirror in the light, the new Magnifier base (40 gold), or rain on the Roof.',
       'Bug Path: the Lamp is the light tower: light 2.0, 2.4, then 2.8 with See Far or Warm Glow; its spark jumps to 2 bugs. The Attic dark no longer cuts tower range.',
       'Bug Path: tall grass on Garden roads hides ground bugs in it, and window squares in the Attic give a Lamp or Mirror 30% more range.'
-    ] },
-    { version: 'v1.125.0', date: '2026-12-19', items: [
-      'Bug Path: new roads in the Garden, the Kitchen and the Attic. No two stages there play the same way now.',
-      'Bug Path: tunnels. On Hose Line, Sink and Chimney, bugs crawl in one hole and come out of the matching hole far away. Nothing can hit them inside. Flyers fly straight over instead.',
-      'Bug Path: roads that cross themselves, a ring round a store in the middle, two stores, a bridge on Rafters (bugs under it are safe), and Pantry doors that open in turns.',
-      'Bug Path: Spider Loft has its own road now, no longer the same as Big Kitchen.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

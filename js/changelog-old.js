@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.125.0', date: '2026-12-19', items: [
+      'Bug Path: new roads in the Garden, the Kitchen and the Attic. No two stages there play the same way now.',
+      'Bug Path: tunnels. On Hose Line, Sink and Chimney, bugs crawl in one hole and come out of the matching hole far away. Nothing can hit them inside. Flyers fly straight over instead.',
+      'Bug Path: roads that cross themselves, a ring round a store in the middle, two stores, a bridge on Rafters (bugs under it are safe), and Pantry doors that open in turns.',
+      'Bug Path: Spider Loft has its own road now, no longer the same as Big Kitchen.'
+    ] },
     { version: 'v1.124.0', date: '2026-12-19', items: [
       'Bug Path: a new Garage tower, the Sniper. It hits one ground bug anywhere on the map every 5 s, and starts on the strongest. One a map, Garage and Roof only.',
       'Bug Path: the Sniper\u2019s last pick: Pierce Shot hits every ground bug on its line, Marker makes the bug take 25% more from every tower for 3 s.',
