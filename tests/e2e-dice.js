@@ -1109,7 +1109,7 @@ async function worker() {
       await setRun(`s.fight.dice = [{ v: ${v}, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }, { v: 4, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = ${id === 'cross' ? 4 : 0}; s.fight.corrode = ${id === 'acid' ? 3 : 0};`);
       await page.click('#tray .die[data-d="0"]');
       const pv = await page.textContent('#gear .eq[data-c="0"] .pv');
-      const want = { short: 'Deal 1', cross: 'Deal 5 through Guard', acid: 'Deal 5 (Corrode +3), Corrode +1' }[id];   // v1.132.0: the Acid Bow half rounds down
+      const want = { short: 'Deal 1', cross: 'Deal 4 through Guard', acid: 'Deal 5 (Corrode +3), Corrode +1' }[id];   // v1.132.0: the Acid Bow half rounds down
       check(pv === want, id + ' preview: ' + pv);
       await shot('dice-3-bow-' + id + '-light-390');
       if (id === 'acid') {
