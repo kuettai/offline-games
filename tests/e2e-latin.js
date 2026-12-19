@@ -8,8 +8,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-latin');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
-if (PORT === 8765) PORT = 8766;
+let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 const GAMES = [
@@ -139,7 +138,7 @@ async function skyChecks(G, open, put, save) {
     // ---- menu card and first open ----
     await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
     const card = `a.card[href="games/${G.id}/"]`;
-    check((await page.locator(card).count()) === 1 && (await page.textContent(card + ' h3')) === G.name, `${G.name}: menu card`);
+    check((await page.locator(card).count()) === 1 && (await page.evaluate((s) => { const h = document.querySelector(s); return h ? h.firstChild.textContent.trim() : null; }, card + ' h3')) === G.name, `${G.name}: menu card`);
     if (await page.locator(card).count()) await page.click(card); else await page.goto(GAME);
     await page.waitForSelector('#board .cell', { state: 'attached' });
     let st = await save();

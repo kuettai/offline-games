@@ -9,8 +9,7 @@ const L = require('../games/letters/letters.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-letters');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = +process.env.E2E_PORT || 8700 + Math.floor(Math.random() * 100);
-if (PORT === 8765) PORT = 8766;
+let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 const GAME = BASE + 'games/letters/';
@@ -59,7 +58,7 @@ const firstTwist = (lv, none) => {
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
-  check((await page.textContent('a.card[href="games/letters/"] h3')) === 'Letter Sums' &&
+  check((await page.evaluate((s) => { const h = document.querySelector(s); return h ? h.firstChild.textContent.trim() : null; }, 'a.card[href="games/letters/"] h3')) === 'Letter Sums' &&
     (await page.textContent('a.card[href="games/letters/"] p')).includes('Crack the digits'), 'menu has a Letter Sums card, "Crack the digits"');
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(/^v1\.([5-9]|\d{2,})\.\d+$/.test(CV), 'CACHE_VERSION is v1.5.0 or later: ' + CV);

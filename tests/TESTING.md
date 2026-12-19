@@ -48,3 +48,7 @@ node tools/dice-journey.js 2 200 --jobs 2           # v1.85.0 pacing: a regular 
 - The codes of each row are split over `--jobs N` worker threads (default 6; `--jobs 1` runs in one thread). The
   numbers are the same as one thread for the same codes (`tests/logic-dicepar.test.js`).
 - Other builds share the machine: keep `--jobs` at 6 or less, and use 200 codes while tuning.
+
+## Ports (v1.132.3)
+
+Every e2e server binds 127.0.0.1 only. Suites without a port range use `tests/e2e-port.js`: `freePortSync()` takes `E2E_PORT` if it is free, else a port the system picks (never 8765 or 8000), so parallel sessions do not collide. Suites with `pickPort()` check each port in their `E2E_PORTS` range before they bind.

@@ -16,8 +16,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-update');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
-if (PORT === 8765) PORT = 8766;
+let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SRV = fs.mkdtempSync(path.join(process.env.KIROCREW_SCRATCH || os.tmpdir(), 'og-update-'));
 const NAME = path.basename(ROOT);
 const APP = path.join(SRV, NAME);
@@ -252,13 +251,14 @@ function startServer() {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
+  const offFail = []; page.on('requestfailed', (r) => offFail.push(r.url().replace(BASE, './')));
   for (const [url, sel, test] of [
-    [BASE, '.card', async () => (await intro()).includes('Update one is here.')],
+    [BASE, '#mine-list a.game-card', async () => (await intro()).includes('Update one is here. Three too.')],   // v1.132.3: the home shows My games (a.game-card) since v1.44.0; .card is only in Categories
     [BASE + 'games/sudoku/', '.cell.given', async () => await page.textContent('h1') === 'Sudoku 2' && await sudokuKept()],
     [BASE + 'games/2048/', '.tile', boardKept]]) {
-    let ok = false;
-    try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = await test(); } catch (e) { /* reported */ }
-    check(ok, 'offline after update: ' + url.replace(BASE, './') + ' loads the new version');
+    let ok = false, why = '';
+    try { await page.goto(url); await page.waitForSelector(sel, { timeout: 5000 }); ok = await test(); if (!ok) why = 'its check said no'; } catch (e) { why = String(e.message || e).split('\n')[0] + '; failed: ' + offFail.slice(0, 4).join(', ') + '; page: ' + (await page.evaluate(() => document.body ? document.body.innerText.slice(0, 120) : '').catch(() => '?')); }
+    check(ok, 'offline after update: ' + url.replace(BASE, './') + ' loads the new version' + (ok ? '' : ' (' + why + ')'));
   }
 
   // Offline tap on the menu button.

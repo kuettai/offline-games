@@ -11,8 +11,7 @@ const WH = require('../games/wordhunt/wordhunt.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-words');
 // 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-let PORT = 8700 + Math.floor(Math.random() * 100);
-if (PORT === 8765) PORT = 8766;
+let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 
@@ -57,8 +56,9 @@ function check(ok, msg) {
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   for (const [id, name] of [['hive', 'Middle Letter'], ['codewords', 'Codewords'], ['wordhunt', 'Word Hunt']]) {
     const card = `a.card[href="games/${id}/"]`;
-    check(await page.locator(card).count() === 1 && (await page.textContent(card + ' h3')) === name &&
-      (await page.locator(`[data-group="word"] ${card}`).count()) === 1, `menu: ${name} card in the Word group`);
+    await page.goto(BASE + '#categories');   // v1.132.3: the home shows My games only (v1.44.0); every card is in Categories
+    check(await page.locator(card).count() === 1 && (await page.evaluate((s) => { const h = document.querySelector(s); return h ? h.firstChild.textContent.trim() : null; }, card + ' h3')) === name &&
+      (await page.locator(`#g-word ${card}`).count()) === 1, `menu: ${name} card in the Word group`);
     // Today shows the dailies of My games: add it first (v1.44.0).
     await page.goto(BASE + '#categories');
     await page.click(`button.c-add[data-game="${id}"]`);
@@ -66,7 +66,7 @@ function check(ok, msg) {
     check(await page.locator(`#today-list a[href="games/${id}/?daily"]`).count() === 1, `menu: after Add, Today chip for ${name}`);
   }
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
-  check(/^v1\.(1\d|[2-9]\d)\.\d+$/.test(CV), 'CACHE_VERSION is v1.10.0 or later: ' + CV);
+  check(/^v1\.\d{2,}\.\d+$/.test(CV), 'CACHE_VERSION is v1.10.0 or later: ' + CV);   // v1.132.3: 3-digit minors too
 
   // ================= Middle Letter =================
   const HK = 'og.hive.v1';
@@ -223,11 +223,11 @@ function check(ok, msg) {
   check((await page.locator('.tile').count()) === 16 && (await page.textContent('#mode-tag')) === '2 min', 'wordhunt: ?p= opens that 4 x 4 grid, timed 2 min by default');
   await page.screenshot({ path: path.join(OUT, 'wordhunt-start.png'), fullPage: true });
   // Drag a word.
-  const box = await page.$eval('#grid', (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; });
-  const at = (i) => ({ x: box.x + 8 + (box.w - 16) / 4 * (i % 4 + 0.5), y: box.y + 8 + (box.w - 16) / 4 * (Math.floor(i / 4) + 0.5) });
+  // v1.132.3: read each tile's live centre (the grid moves when the found list and the line grow).
+  const at = async (i) => page.$eval(`.tile[data-i="${i}"]`, (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const drag = async (cells) => {
-    await page.mouse.move(at(cells[0]).x, at(cells[0]).y); await page.mouse.down();
-    for (const i of cells.slice(1)) await page.mouse.move(at(i).x, at(i).y, { steps: 5 });
+    const p0 = await at(cells[0]); await page.mouse.move(p0.x, p0.y); await page.mouse.down();
+    for (const i of cells.slice(1)) { const p = await at(i); await page.mouse.move(p.x, p.y, { steps: 5 }); }
     await page.mouse.up();
   };
   const dw = wg.common.find((w) => w.length >= 4);
@@ -244,7 +244,7 @@ function check(ok, msg) {
   await page.keyboard.type('qqq'); await page.keyboard.press('Enter');
   check(/touch|word list/.test(await page.textContent('#line')), 'wordhunt: a word not on the grid is rejected');
   await drag([0, 1]);
-  check((await get(WK)).found.length === 2 && /short/.test(await page.textContent('#line')), 'wordhunt: a 2-letter drag is too short');
+  check((await get(WK)).found.length === 2 && /short/.test(await page.textContent('#line')), 'wordhunt: a 2-letter drag is too short: ' + (await get(WK)).found.length + ' found, line "' + await page.textContent('#line') + '"');
   await page.keyboard.type(dw); await page.keyboard.press('Enter');
   check(/Already/.test(await page.textContent('#line')), 'wordhunt: a word found twice is rejected');
   // Pause (timed), reopen.
