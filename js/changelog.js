@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.137.2', date: '2026-12-20', items: [
+      'Pip Climb: more icon text. The foe\u2019s next move, the foe die sheet and the Up and But rows of a pact in the hero tree now show icons. Tap the next move to read it in full.'
+    ] },
     { version: 'v1.137.1', date: '2026-12-20', items: [
       'Pip Climb: more icon text. A card\u2019s quest, weapon mod and notch lines, Long Trap, the Magic Quiver rows, Shift Step, the Magician\u2019s zones and quest done notes now show icons too.',
       'Pip Climb: Long Trap\u2019s card in a fight now shows the right Dazed number. Library pact rows and the gear list fit the screen on small phones.'
@@ -46,10 +49,6 @@
       'Bug Path: the Coin Dish now pays +1 for every kill by its tower, also by burns, acid and pepper clouds, and a small gold +1 shows it.',
       'Bug Path: the Library cards of the Sugar Cube, Candle, Flytrap and Honey Pot now move and say what they do.',
       'Bug Path: the Mole Cricket digs every 8 s and pops up 2 squares on (was every 6 s, 3 squares).'
-    ] },
-    { version: 'v1.132.1', date: '2026-12-19', items: [
-      'What\u2019s new opens faster: it shows the latest 10 versions. Tap Show older versions at the bottom for the rest (works offline too).',
-      'Pip Defenders: a pinch on the board no longer zooms the page, like the other games.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

@@ -105,3 +105,37 @@ test('v1.137.1 the Magician\'s zone as an icon line keeps the numbers of its lon
   (sh.match(/\{([a-z0-9-]+)\}/g) || []).forEach((t) => assert.ok(I.tok(t.slice(1, -1)), t));
   assert.equal(D.handShort(null), '');
 });
+test('v1.137.2 the foe\'s next move as an icon line: same numbers as the long text, every icon real', () => {
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const V = { taunt: (f) => { f.taunt = true; }, chill: (f) => { f.chill = 2; }, fweak: (f) => { f.fweak = 2; }, pin: (f) => { f.pin = 1; }, held: (f) => { f.held = 1; },
+    stun: (f) => { f.stun = true; }, p2: (f) => { f.phase2 = true; }, fd: (f) => { f.fdLv = 3; }, fx: (f) => { f.fx = 1; }, r3: (f) => { f.r3 = 1; f.fx = 1; f.elite = 1; } };
+  let n = 0;
+  for (const code of ['RS-48213', 'R5S-48213']) for (const foe of Object.keys(D.FOES)) {
+    const F = D.FOES[foe];
+    for (let step = 0; step < Math.max(F.moves.length, (F.moves2 || []).length); step++) for (const v of [''].concat(Object.keys(V))) {
+      const s = plain(D.newRun(code)); D.enter(s, 0); const f = s.fight; f.foe = foe; f.step = step; f.traits = [];
+      if (V[v]) V[v](f);
+      let L; try { L = D.intentText(f); } catch (e) { continue; }   // a state no real fight reaches (a Call with no foe dice)
+      const S = D.intentShort(f);
+      assert.ok(S && I.fits(L, S), foe + ' ' + step + ' ' + v + ': ' + L + ' -> ' + S);
+      (S.match(/\{([a-z0-9-]+)\}/g) || []).forEach((t) => assert.ok(I.tok(t.slice(1, -1)), t));
+      n++;
+    }
+  }
+  assert.ok(n > 1000, n);
+  let s = plain(D.newRun('RS-48213')); D.enter(s, 0); s.fight.foe = 'spider'; s.fight.step = 0; s.fight.traits = [];
+  assert.match(D.intentText(s.fight), /^Bite (\d+) \u00d7 2 \+ Weak 2$/);
+  assert.match(D.intentShort(s.fight), /^\d+ \{fist\} \u00d72 \+ \{weak\}2$/);
+  s.fight.doomEnd = true; assert.equal(D.intentShort(s.fight), null);   // End stays long
+  assert.ok(!I.fits('Bite 3 \u00d7 2', '3 {fist}') && I.fits('Top face 6', '{d6}'));
+});
+test('v1.137.2 a pact\'s icon line splits into the tree sheet\'s Up and But rows', () => {
+  M.NODES.filter((n) => n.tree === 'pact' || n.sig).forEach((n) => {
+    const w = I.find(W, n.text) || I.find(W, n.up + (n.down === 'None.' ? '' : ' But: ' + n.down)), o = I.ud(w);
+    assert.ok(o && o.up && !/[\u25b2\u25bc[\]]/.test(o.up + o.down), n.id + ' ' + JSON.stringify(o));
+    assert.equal(!o.down, n.down === 'None.', n.id);
+  });
+  assert.deepEqual(I.ud('\u25b2 Each die rolls +1 (top face stays top) \u00b7 \u25bc roll 1 die fewer \u00b7 [Magician: \u25bc 1 {reroll} a turn, not 2]'),
+    { up: 'Each die rolls +1 (top face stays top)', down: 'Roll 1 die fewer \u00b7 Magician: 1 {reroll} a turn, not 2' });
+  assert.equal(I.ud(null), null);
+});

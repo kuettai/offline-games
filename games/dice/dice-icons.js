@@ -154,6 +154,29 @@
     x = look(W, k.replace(/\.$/, '')) || look(W, k);
     return x ? pre + x + (suf ? ' \u00b7 ' + suf : '') : null;
   }
-  var api = { I: I, tok: tok, html: html, md: md, say: say, text: text, sayAll: sayAll, only: only, find: find };
+  // v1.137.2 does short line s keep the numbers of long text t (each as often; a {d5} die counts as 5)? A line the game
+  // builds (the foe's next move, a foe die's sheet) shows only when it does; else the long text shows.
+  function nums(s) { return (String(s).replace(/\{d([1-6])\}/g, ' $1 ').replace(/\{[a-z0-9-]+\}/g, ' ').match(/\d+/g) || []).sort().join(','); }
+  function fits(t, s) { return !!s && nums(t) === nums(s); }
+  // v1.137.2 a pact's line ('▲ up · ▼ down · [Magician: ▲ more · ▼ more]') split into { up, down } for the tree sheet's
+  // Up and But rows. A class part keeps its class name in front ('Magician: 1 {reroll} a turn, not 2').
+  function ud(w) {
+    if (!w) return null;
+    var o = { up: [], down: [] }, side = 'up', parts = [], d = 0, b = 0;
+    for (var i = 0; i < w.length; i++) {   // ' · ' outside [ ] splits the parts
+      var c = w.charAt(i); if (c === '[') d++; else if (c === ']') d--;
+      if (!d && w.substr(i, 3) === ' \u00b7 ') { parts.push(w.slice(b, i)); b = i + 3; i += 2; }
+    }
+    parts.push(w.slice(b));
+    parts.forEach(function (p) {
+      var m = /^\[([^:\]]+): (.*)\]$/.exec(p);
+      if (m) return m[2].split(' \u00b7 ').forEach(function (q) { var dn = /^\u25bc /.test(q); o[dn ? 'down' : 'up'].push(m[1] + ': ' + q.replace(/^[\u25b2\u25bc] /, '')); });
+      if (/^\u25b2 /.test(p)) side = 'up'; else if (/^\u25bc /.test(p)) side = 'down';
+      o[side].push(p.replace(/^[\u25b2\u25bc] /, ''));
+    });
+    var cap = function (a) { var s = a.join(' \u00b7 '); return s.charAt(0).toUpperCase() + s.slice(1); };
+    return { up: cap(o.up), down: cap(o.down) };
+  }
+  var api = { I: I, tok: tok, html: html, md: md, say: say, text: text, sayAll: sayAll, only: only, find: find, fits: fits, ud: ud };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DiceIcons = api;
 })(this);

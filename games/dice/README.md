@@ -1215,3 +1215,10 @@ then the reward wrappers. `tools/dice-words.js` adds the built lines' base forms
 done toast uses the quest's done line with your weapon's name. Long Trap also edits the Trap's split lines (the fight card
 said Dazed 2). Layout: Library rows sit in one `minmax(0, 1fr)` column and long "Only: ..." tags wrap (pact rows were 441 px
 at 390); the gear list's card column no longer grows to its head, and at 360 px and below the need badge goes under the name.
+
+v1.137.2: three more built lines show icons. The foe's next move uses `D.intentShort(f)` (`Next: 4 {fist} ×2 + {weak}2`; End,
+Blow and Stunned stay long). A foe die's sheet shows what it does (its `dice-words.js` line) and how it clears (a short
+line with the die's numbers). The tree sheet's Up and But rows for a pact split its line at ▼ (`DiceIcons.ud`); a class
+part keeps its class name (`Magician: 1 {reroll} a turn, not 2`). A built line shows only when it keeps every number of
+its long text (`DiceIcons.fits`), else the long text shows. The long text is in an sr-only span and the title; a tap on the
+next move says it in the message line.

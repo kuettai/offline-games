@@ -97,6 +97,12 @@
   function bH(t) { return wH(t) || esc(brief(t)); }
   // v1.137.1 a short line the game builds itself (a Magician zone), long text t in the title, or null (Icon text off)
   function sH(w, t) { return iconsOn() && window.DiceIcons && w ? '<span class="words" title="' + esc(t) + '">' + DiceIcons.text(w) + '</span>' : null; }
+  // v1.137.2 a line the game builds (the foe's next move, a foe die's sheet, a pact's Up / But): the icon line w when it
+  // keeps every number of long text t (DiceIcons.fits), else null. A screen reader reads t (sr-only); a tap says it.
+  function lH(w, t, o) {
+    if (!iconsOn() || !window.DiceIcons || !w || (!(o && o.any) && !DiceIcons.fits(t, w))) return null;
+    return '<span class="sr-only">' + esc(t) + '</span><span class="words" aria-hidden="true" title="' + esc(t) + '">' + DiceIcons.text(w) + '</span>';
+  }
   // v1.137.1 a quest done toast: each quest's done line as icons, your weapon's name in it ({w}); null: Icon text off.
   function qToast(list) {
     if (!iconsOn() || !window.DiceIcons || !window.DiceWords) return null;
@@ -1029,8 +1035,13 @@
       : o.id === 'splint' ? 'Any one die clears it, but you roll 1 die fewer next turn.'
       : o.id === 'bomb' ? (o.damp ? 'A Damp Bomb: it never blows. Leave it, or clear it with a 1 to free its slot.' : 'Needs a die of exactly ' + o.v + '. It blows in ' + o.t + (o.t === 1 ? ' turn' : ' turns') + ' (end of your turn): ' + D.FDT.bombX * o.v + ', past your block.')
       : (x.k === 'summon' ? 'Kill it: drop a die \u2265 its number. Lower dice chip it down.' : 'Drop a die on it. Die \u2265 its number: gone. Lower: it drops by your die.');
+    // v1.137.2 icon lines for what it does and how it clears (the long text for a screen reader and in the title)
+    var hw = o.id === 'weight' ? (o.hit ? 'One more die: \u2265 its number clears it \u00b7 lower: it drops by your die' : 'First die only chips it (by your die, min 1) \u00b7 a 2nd die can clear it')
+      : o.id === 'splint' ? 'Any die clears it \u00b7 next turn: roll 1 die fewer'
+      : o.id === 'bomb' ? (o.damp ? 'Damp: never blows \u00b7 a 1 clears it (frees its slot)' : 'Only exactly ' + o.v + ' clears it \u00b7 blows in ' + o.t + ' {turns}: ' + D.FDT.bombX * o.v + ' {fist} past {shield}')
+      : (x.k === 'summon' ? 'A die \u2265 its number kills it \u00b7 lower chips it' : 'A die \u2265 its number: gone \u00b7 lower: it drops by your die');
     return '<h3>' + esc(x.name) + ' ' + o.v + ' <small class="' + (x.k === 'summon' ? 's' : '') + '">' + (x.k === 'curse' ? 'Curse die' : x.k === 'bomb' ? 'Foe die' : 'Summon die') + ' \u00b7 d' + x.sz + '</small></h3>' +
-      '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + esc(x.text) + '</p><p>' + esc(how) + (mg ? ' The Magician: mark one zone to clear it before Play (its top die counts; that zone plays at half).' + (o.id === 'web' ? ' Cobweb locks one of your 10 dice instead.' : o.id === 'bomb' ? ' A Time Bomb: a die of exactly its number in that zone.' : o.id === 'splint' ? ' Bone Splinter locks a die next turn instead.' : '') : '') + '</p>' +
+      '<p class="fd-from">' + esc(fdFrom(f, o.id)) + '</p><p>' + (lH(wordsOf(x.text), x.text, { any: 1 }) || esc(x.text)) + '</p><p>' + (lH(hw, how) || esc(how)) + (mg ? ' The Magician: mark one zone to clear it before Play (its top die counts; that zone plays at half).' + (o.id === 'web' ? ' Cobweb locks one of your 10 dice instead.' : o.id === 'bomb' ? ' A Time Bomb: a die of exactly its number in that zone.' : o.id === 'splint' ? ' Bone Splinter locks a die next turn instead.' : '') : '') + '</p>' +
       '<p class="fd-from">It never re-rolls. ' + (x.k === 'summon' ? 'It falls with the foe.' : x.k === 'bomb' ? 'Gone at the end of the fight; it stays when a level 3 boss gets up.' : 'Gone at the end of the fight.') + (D.has(s, 'lancet') ? ' Lancet: your first die on a foe die each turn counts 2 more.' : '') + '</p>';
   }
   function renderFd() {
@@ -1165,7 +1176,10 @@
     var it = D.intent(f), iel = $('intent');
     iel.classList.toggle('calm', !!it.stun || it.k === 'guard');
     $('intent-ic').setAttribute('href', '#i-' + (it.stun ? 'net' : INTENT_IC[it.k]));
-    $('intent-t').textContent = 'Next: ' + D.intentText(f) + (f.dodge && it.k === 'hit' && !it.stun ? ' (you dodge it)' : '');
+    var dg = f.dodge && it.k === 'hit' && !it.stun, nt = 'Next: ' + D.intentText(f) + (dg ? ' (you dodge it)' : ''), ns = D.intentShort(f);
+    var nh = ns && lH('Next: ' + ns + (dg ? ' ({dodge})' : ''), nt);   // v1.137.2 icon line ('Next: 3 {fist} ×2'); a tap says it long
+    if (nh) $('intent-t').innerHTML = nh; else $('intent-t').textContent = nt;
+    iel.dataset.long = nh ? nt : '';
     var spy = !T && D.has(s, 'spyglass');
     $('intent-then').hidden = !spy;
     if (spy) $('intent-then').textContent = 'Spyglass, then: ' + D.intentAfterText(f);
@@ -2771,7 +2785,9 @@
     var pre = n.req.map(function (r) { var ok = Mt.owns(st, r); return '<span class="' + (ok ? 'ok' : 'no') + '">' + esc(Mt.node(r).name) + (ok ? ' \u2713' : '') + '</span>'; });
     if (n.any) { var anyOk = n.any.some(function (r) { return Mt.owns(st, r); }); pre.push('<span class="' + (anyOk ? 'ok' : 'no') + '">' + n.any.map(function (r) { return esc(Mt.node(r).name); }).join(' or ') + (anyOk ? ' \u2713' : '') + '</span>'); }
     // v1.33.0 pacts: the upside, the downside and who it fits, in place of Needs.
-    if (pk) rows += '<dt>Up</dt><dd class="ok">' + esc(n.up) + '</dd>' + (n.down === 'None.' ? '' : '<dt>But</dt><dd class="no">' + esc(n.down) + '</dd>') + (pact && Mt.pactFor(n) ? '<dt>For</dt><dd>' + esc(Mt.pactFor(n)) + '</dd>' : '');
+    // v1.137.2 the Up and But rows as icon lines (the pact's line split at ▼), when both halves are there
+    var ud = pk && window.DiceIcons && DiceIcons.ud(wordsOf(n.text) || wordsOf(n.up + (n.down === 'None.' ? '' : ' But: ' + n.down))), udOk = ud && ud.up && !ud.down === (n.down === 'None.');
+    if (pk) rows += '<dt>Up</dt><dd class="ok">' + (udOk && lH(ud.up, n.up, { any: 1 }) || esc(n.up)) + '</dd>' + (n.down === 'None.' ? '' : '<dt>But</dt><dd class="no">' + (udOk && lH(ud.down, n.down, { any: 1 }) || esc(n.down)) + '</dd>') + (pact && Mt.pactFor(n) ? '<dt>For</dt><dd>' + esc(Mt.pactFor(n)) + '</dd>' : '');
     // v1.38.0: a pact opens with its challenge (then it still costs Pips).
     var shut = pk && !Mt.owns(st, id) && !Mt.achDone(st, id);
     if (n.sig) rows += '<dt>Open</dt><dd class="tsh-ach' + (shut ? '' : ' ok') + '">' + (shut ? esc(Mt.ach(id).text) + '<br><b class="tsh-prog">Task: not done yet</b>' : 'Task done \u2713') + '</dd>';
@@ -3278,6 +3294,7 @@
   function lpStop(e) { if (lp && (e.type !== 'pointermove' || Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10)) { clearTimeout(lp.t); lp = null; } }
   ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (t) { $('gear').addEventListener(t, lpStop); });
   $('gear').addEventListener('contextmenu', function (e) { if (e.target.closest('.eq')) e.preventDefault(); });
+  $('intent').addEventListener('click', function () { var t = $('intent').dataset.long; if (t) say(t); });   // v1.137.2 the icon line's long text
   $('foe-marks').addEventListener('click', function (e) { var b = e.target.closest('[data-tip]'); if (b) foeTip(b.dataset.tip); });
   $('end').addEventListener('click', endTurn);
   $('fdice').addEventListener('click', function (e) { var b = e.target.closest('[data-fd]'); if (b) fdTap(+b.dataset.fd); });
