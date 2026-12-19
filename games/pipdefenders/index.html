@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Defenders · Offline Games</title>
+  <meta name="theme-color" content="#e6defd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1f1b36" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="pipdefenders.css">
+</head>
+<body class="pdbody">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Defenders</h1>
+    <button class="btn" id="b-menu" type="button" aria-label="Game menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main class="pd room" id="main">
+    <i class="blob3"></i><i class="deco d-btn"></i><i class="deco d-spool"><i></i><b></b><i></i></i>
+
+    <!-- Home: pick a hero, a villain and a mode -->
+    <section class="wrap home" id="v-home" aria-labelledby="h-home">
+      <h2 id="h-home" class="sr-only">New game</h2>
+      <div class="pc cont" id="cont" hidden>
+        <span class="face" id="cont-face"></span>
+        <div><div class="t">Game in progress</div><h3 id="cont-what"></h3><p id="cont-sub"></p></div>
+        <button class="gb go" id="b-cont" type="button">Continue</button>
+      </div>
+      <div class="lab" id="l-hero">Your hero</div>
+      <div class="picks" id="heroes" role="group" aria-labelledby="l-hero"></div>
+      <div class="lab" id="l-vil">Villain</div>
+      <div class="picks two" id="villains" role="group" aria-labelledby="l-vil"></div>
+      <div class="lab" id="l-mode">Mode</div>
+      <div class="seg" role="group" aria-labelledby="l-mode">
+        <button class="gb" type="button" data-mode="std" aria-pressed="true">Standard<br><small>stages I + II</small></button>
+        <button class="gb" type="button" data-mode="exp" aria-pressed="false">Expert<br><small>II + III, hard cards</small></button>
+      </div>
+      <button class="gb go" id="b-start" type="button">Start</button>
+      <p class="best" id="best"></p>
+      <div class="row2"><button class="gb" id="b-lib" type="button">Card Library</button><button class="gb" id="b-how" type="button">How to play</button></div>
+    </section>
+
+    <!-- The game -->
+    <section class="wrap" id="v-game" hidden aria-label="Game">
+      <div class="cap" id="cap"><span class="ph" id="ph">You</span><span id="capt" aria-live="polite"></span></div>
+      <div class="lab">Villain</div>
+      <div class="vrow">
+        <button class="pc vil" id="vil" type="button"></button>
+        <button class="pc scheme" id="mainsch" type="button"></button>
+        <div class="sides" id="sides"></div>
+      </div>
+      <div class="mrow">
+        <div class="minions" id="minions" role="group" aria-label="Minions on you"></div>
+        <div class="piles">
+          <button class="pile" id="edeck" type="button"><span class="pk ebk"><b id="edeck-n"></b></span>Encounter</button>
+          <button class="pile disc" id="pdisc" type="button"><span class="pk"><b id="disc-n"></b></span>Discard</button>
+        </div>
+      </div>
+      <div class="lab">You</div>
+      <div class="you">
+        <button class="pc hero" id="hero" type="button"></button>
+        <div class="stack" id="stack"></div>
+      </div>
+      <div class="gear" id="gear" role="group" aria-label="Your upgrades and supports"></div>
+      <div class="hand" id="hand" role="group" aria-label="Your hand"></div>
+      <div class="pay" id="pay" hidden>
+        <div class="what" id="pay-what"></div>
+        <div class="meter" id="meter"></div>
+        <button class="gb" id="b-pcancel" type="button">Cancel</button>
+        <button class="gb go" id="b-pay" type="button">Pay</button>
+      </div>
+      <div class="acts" id="acts">
+        <button class="gb" id="b-a1" type="button"></button>
+        <button class="gb" id="b-a2" type="button"></button>
+        <button class="gb" id="b-flip" type="button">Flip</button>
+        <button class="gb" id="b-undo" type="button">Undo</button>
+        <button class="gb" id="b-end" type="button">End turn</button>
+      </div>
+      <p class="tip" id="tip"></p>
+      <details class="pc"><summary class="t">Game log</summary><ul class="log" id="log"></ul></details>
+    </section>
+
+    <!-- Card Library -->
+    <section class="wrap" id="v-lib" hidden aria-labelledby="h-lib">
+      <div class="row2" style="justify-content:space-between"><h2 id="h-lib" style="margin:4px 2px;font-size:1.05rem">Card Library</h2><button class="gb" type="button" data-back>Back</button></div>
+      <div class="lib-tabs" id="lib-tabs" role="tablist" aria-label="Card sets"></div>
+      <p class="tip" id="lib-note"></p>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <!-- How to play -->
+    <section class="wrap howto-v" id="v-how" hidden aria-labelledby="h-how">
+      <div class="row2" style="justify-content:space-between"><h2 id="h-how" style="margin:4px 2px;font-size:1.05rem">How to play</h2><button class="gb" type="button" data-back>Back</button></div>
+      <section class="pc"><h3>The goal</h3>
+        <p>You are one small house hero. Beat the villain's two stages before its main scheme fills up with mess, and before your HP runs out.</p></section>
+      <section class="pc"><h3>Two sides</h3>
+        <p>Your hero card has two sides. You start on the <b>alter-ego</b> side (more cards in hand, Rest to heal). Flip once a turn, for free.</p>
+        <p>On the <b>hero</b> side you can Swing (hit a foe) or Tidy (take mess off a scheme). In the villain phase the villain and minions <b>swing at you</b>. On the alter-ego side they <b>add mess</b> instead.</p></section>
+      <section class="pc"><h3>Paying</h3>
+        <p>A card's cost is the number top right. Pay by discarding other cards from your hand. Each icon at the bottom of a card pays 1:
+          <i class="ri b"></i> Button, <i class="ri p"></i> Pin, <i class="ri d"></i> Bead, <i class="ri s"></i> Star (any). Some cards want one icon of a type.</p>
+        <p>Tap a card, tap cards to pay with, then Pay. Then pick a target if it asks.</p></section>
+      <section class="pc"><h3>Used</h3>
+        <p>Swing, Tidy, Rest and Block use your hero. An ally that Swings, Tidies or Blocks is used too. Used cards turn sideways and get ready again at the end of your turn.</p>
+        <p>After an ally Swings or Tidies it takes the harm in red beside that number: <b>Swing 1 <span style="color:var(--redtxt)">−1</span></b>.</p></section>
+      <section class="pc"><h3>A round</h3>
+        <table><tr><td>You</td><td>Play cards, use your hero, allies and supports. End turn: draw up to your hand size; everything gets ready.</td></tr>
+          <tr><td>Mess</td><td>The main scheme gains mess.</td></tr>
+          <tr><td>Villain</td><td>It flips a boost card (+ its icons). Hero side: it swings, you may Block. Alter-ego: it schemes.</td></tr>
+          <tr><td>Minions</td><td>Each swings or schemes the same way.</td></tr>
+          <tr><td>Encounter</td><td>You get 1 encounter card: a minion, a treachery, a side scheme, an attachment or your chore.</td></tr></table></section>
+      <section class="pc"><h3>Blocking</h3>
+        <p>When a foe swings, Block with your hero (take the hit less your Block) or with a ready ally (it takes the hit), or take it. A Block uses the card, so your hero may start the next turn used.</p></section>
+      <section class="pc"><h3>Cards</h3>
+        <table><tr><td>Ally</td><td>A helper. Swings, Tidies, Blocks. 3 at most.</td></tr><tr><td>Event</td><td>Play once.</td></tr>
+          <tr><td>Upgrade, Support</td><td>Stay in play. Some say Use: use them once a turn.</td></tr><tr><td>Resource</td><td>Only pays (2 icons).</td></tr>
+          <tr><td>Side scheme</td><td>An extra mess pile with a bad effect. Tidy it to 0.</td></tr><tr><td>Attachment</td><td>Makes the villain stronger. Tap it to pay 3 and take it off.</td></tr>
+          <tr><td>Chore</td><td>Your hero's own bad card in the encounter deck. Pay 2 to get rid of it for good, or take the bad thing.</td></tr>
+          <tr><td>Rival</td><td>Old Grudge brings your hero's rival: a minion, a side scheme and 2 treacheries.</td></tr></table></section>
+      <section class="pc"><h3>Modes</h3>
+        <p><b>Standard:</b> villain stages I and II. <b>Expert:</b> stages II and III, plus 5 hard cards.</p>
+        <p>Undo works inside your turn until a card is drawn or revealed. The game saves after every move.</p>
+        <p class="muted">Keys: S Swing, T Tidy, R Rest, F Flip, U Undo, E End turn, Esc cancel.</p></section>
+    </section>
+
+    <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ov-h"><div class="panel" id="ov-panel"></div></div>
+    <div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheet-h"></div>
+    <p class="sr-only" id="live" aria-live="polite"></p>
+  </main>
+  <canvas id="pd-fx" aria-hidden="true"></canvas>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="data/cards.js"></script>
+  <script src="pipdefenders.js"></script>
+  <script src="art.js"></script>
+  <script src="ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

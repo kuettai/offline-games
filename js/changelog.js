@@ -1,9 +1,15 @@
-// What's new (v1.13.0; latest v1.130.0): every version, newest first, in short words for players.
+// What's new (v1.13.0; latest v1.131.0): every version, newest first, in short words for players.
 // Shown by whatsnew/ and the menu's "What's new" card. RELEASING: add an entry for the
 // new CACHE_VERSION at the top; tests/logic-changelog.test.js fails without one.
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.131.0', date: '2026-12-19', items: [
+      'New game: Pip Defenders (Card games). One small house hero against a villain: beat its two stages before its main scheme fills up with mess.',
+      'Three heroes, each with two sides, a preset deck, a rival and a chore: Tin Knight / Wind-Up, Fold Ninja / Scrap Note, Kitchen Witch / Old Ladle.',
+      'Two villains with three stages each: Dust King (under the bed) and Lady Mildew (the back of the fridge). Standard plays stages I and II; Expert plays II and III with 5 hard cards.',
+      'Pay for a card by discarding others, use allies (they take a little harm when they act), flip to rest, block, and undo inside your turn. A Card Library and How to play are on the home screen.'
+    ] },
     { version: 'v1.130.0', date: '2026-12-19', items: [
       'Bug Path: bosses now walk with their crew. Each boss has an aura ring: the Stag shields bugs near him, the Queen Ant makes them faster, the Roach King feasts, and more.',
       'Bug Path: from the Attic on (and on Big Kitchen) the Stag Beetle, Moth Mother and Roach King come as Elders, with a gem crown and a harder aura.',

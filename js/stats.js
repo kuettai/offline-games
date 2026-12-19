@@ -418,6 +418,13 @@
       { key: 'hardW', label: 'Won vs Hard' }, { key: 'hardL', label: 'Lost vs Hard' }, { key: 'two', label: 'Two-player games' },
       { key: 'hands', label: 'Hands won' }, { key: 'gins', label: 'Gins' }, { key: 'undercuts', label: 'Undercuts' }]
   });
+  // Pip Defenders: a win beats the villain's last stage; level = mode (std, exp); sums count wins per hero.
+  register({
+    id: 'pipdefenders', name: 'Pip Defenders', href: 'games/pipdefenders/',
+    fields: ['played', { id: 'won', label: 'Villains beaten' }, 'winPct', 'streak', 'bestStreak'],
+    best: null,
+    sums: [{ key: 'tin', label: 'Wins as Tin Knight' }, { key: 'ninja', label: 'Wins as Fold Ninja' }, { key: 'witch', label: 'Wins as Kitchen Witch' }, { key: 'expert', label: 'Expert wins' }]
+  });
   // Target Sums: best time per level; answers shown = puzzles given up with Show answer.
   register({
     id: 'target', name: 'Target Sums', href: 'games/target/',

@@ -392,8 +392,8 @@ function check(ok, msg) {
       await page.click('#cv-chips [data-chip="cards"]');
       check(JSON.stringify(await cvNames()) === JSON.stringify(Menu.chipGames('cards').map((g) => g.id)) && JSON.stringify(await cvPressed()) === '["cards"]' &&
         !(await page.isVisible('#cv-recent')), `${tag} chip Cards: only the card games, no Recently played`);
-      await page.waitForFunction(() => document.getElementById('cv-live').textContent === 'Showing 6 games');
-      check(true, `${tag} chip Cards: live line "Showing 6 games"`);
+      await page.waitForFunction(() => document.getElementById('cv-live').textContent === 'Showing 7 games');
+      check(true, `${tag} chip Cards: live line "Showing 7 games"`);
       await shot(`cats2-chip-cards-${theme}-${W}`, { fullPage: false });
       await page.fill('#cv-q', 'che');
       check(JSON.stringify(await cvNames()) === '["chess","animalchess","xiangqi"]' && JSON.stringify(await cvPressed()) === '["all"]' &&
