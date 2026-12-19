@@ -235,7 +235,8 @@
     sg = group('status', 'On the foe');
     [['fire', 'Burn', 'Loses its burn at the end of your turn, then burn drops ' + D.BURN_FADE + '. ' + D.FIRE_MAX + ' at most.', 'Torch, fire cards and arrows.'],
       ['chill', 'Chill', 'Each foe attack uses 1: it hits once fewer. ' + D.CHILL_MAX + ' at most.', 'Mage cold spells.'],
-      ['weak', 'Weak', 'On a foe: each of its hits deals ' + D.FOE_WEAK + '% less (round to the nearest, 1 less at least on a hit of 2 or more); its number is the moves it lasts. On you: each of your hits deals less, Weak 1\u20132 \u22121, 3\u20134 \u22122, 5\u20136 \u22123. It adds up, ' + D.WEAK_MAX + ' at most. On a foe it drops 1 after each foe move; on you, 1 after each of your turns.', 'Trap and Archer cards; on you, some foe moves.'],
+      // v1.137.0 (the user's Q3): Weak on a foe is its own word, Dazed (the save keeps fweak).
+      ['weak', 'Dazed', 'On a foe: each of its hits deals ' + D.FOE_WEAK + '% less (round to the nearest, 1 less at least on a hit of 2 or more); its number is the moves it lasts. It adds up, ' + D.WEAK_MAX + ' at most, and drops 1 after each foe move.', 'Trap and Archer cards, Sap, Hex and more.'],
       ['corrode', 'Corrode', 'Every hit it takes deals 1 more a stack, up to ' + D.CORRODE_MAX + '. Drops ' + D.CORRODE_FADE + ' at the end of each turn.', 'The Acid Bow and acid arrows.'],
       ['taunt', 'Taunted', 'Its next move is an attack.', 'The Guardian\u2019s Taunt.'],
       ['shield', 'Guard', 'It gets this much block back each turn.', 'Foes on later floors, elites, bosses.']
@@ -396,10 +397,12 @@
   L.D10 = '<svg class="d10" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="d10-o" d="M50 3L97 46L93 68L50 97L7 68L3 46Z"/><path class="d10-k" d="M50 3L86 58L50 78L14 58Z"/><path class="d10-l" d="M86 58L93 68M50 78V97M14 58L7 68"/></svg>';
   L.d10 = function (v, cls) { return '<span class="kd10' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + L.D10 + '<b>' + v + '</b></span>'; };
   L.exHtml = function (vals) { return '<span class="kex" role="img" aria-label="' + esc('For example ' + vals.join(' ')) + '">' + vals.map(function (v) { return L.d10(v); }).join('') + '</span>'; };
-  function rowHtml(r, brief) {
+  // v1.137.0 words(text): the icon line (or null), shown above the long lines it sums up.
+  function rowHtml(r, brief, words) {
     if (r.hid) return '<span class="lb-q" data-key="' + esc(r.key) + '" aria-hidden="true">?</span>';
     return '<li class="lb-row" data-key="' + esc(r.key) + '"><div class="lb-nm">' + ic(r.icon) + '<b>' + esc(r.name) + '</b>' +
       (r.tags || []).map(function (t) { return ' <span class="lb-tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
+      (words && r.lines && r.lines[0] && words(r.lines[0]) ? '<p class="lb-w">' + words(r.lines[0]) + '</p>' : '') +
       (r.lines || []).map(function (l, i) { return '<p>' + esc(brief(l)) + (r.ex && r.ex[i] ? ' ' + L.exHtml(r.ex[i]) : '') + '</p>'; }).join('') + '</li>';
   }
   // opt: { tab, q, brief(text) }. Draws into el (the #lib-body).
@@ -415,7 +418,7 @@
         // Unmet rows in a row share one line of small '?' tiles (read once: 'N not met yet').
         var li = [], qs = [];
         var flush = function () { if (qs.length) li.push('<li class="lb-qs"><span class="sr-only">' + qs.length + ' not met yet</span>' + qs.join('') + '</li>'); qs = []; };
-        rows.forEach(function (r) { if (r.hid) qs.push(rowHtml(r, brief)); else { flush(); li.push(rowHtml(r, brief)); } });
+        rows.forEach(function (r) { if (r.hid) qs.push(rowHtml(r, brief, opt.words)); else { flush(); li.push(rowHtml(r, brief, opt.words)); } });
         flush();
         th += '<h3 class="lb-h">' + esc(g.h) + '</h3>' + (g.note && !q ? '<p class="note">' + esc(g.note) + '</p>' : '') + '<ul class="lb-list">' + li.join('') + '</ul>';
       });

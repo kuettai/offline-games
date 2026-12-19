@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.137.0', date: '2026-12-20', items: [
+      'Pip Climb: Icon text. Cards, rewards, artifacts, pacts, the tree and the Library show short icon lines; a die with ? is the die you put there.',
+      'Pip Climb: the long text is still there: tap or hold, or switch Icon text off on Pause.',
+      'Pip Climb: Weak on a foe is now called Dazed (its hits deal 30% less). Weak is only yours.',
+      'Pip Climb: later Spiked Shield dice in a turn block 1 each (they did nothing). Text fixes: Hot Torch, Lucky Roll, Clear Mind II, the Owl path.'
+    ] },
     { version: 'v1.136.0', date: '2026-12-19', items: [
       'Bug Path: the tower-pick screen shows this stage’s threats as chips: Flyers, Shells, Hidden, Fast, Healers, Bosses. A chip turns green when one of your picks answers it.',
       'Bug Path: Hidden counts only a Lamp or the Magnifier base. Each chip says how many of those bugs come.'
@@ -46,10 +52,6 @@
       'Pip Climb: Corrode now drops 1 at the end of each turn. Only your first Spiked Shield die each turn gives Thorns.',
       'Pip Climb: Thorn Oath makes Thorns hit 3 times as hard (was 4).',
       'Pip Climb: the Tower Shield blocks the die -4 and gives Thorns on a 6. The Crossbow deals the die -1.'
-    ] },
-    { version: 'v1.131.1', date: '2026-12-19', items: [
-      'Bug Path: the Tower tree and the tower pick screen now show each tower\u2019s picture.',
-      'Bug Path: Big Garage is fairer: on its two roads a boss\u2019s crew keeps to its own gates. Old Rug is a little tougher.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
