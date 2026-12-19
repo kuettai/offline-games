@@ -358,7 +358,8 @@
     if (roof) rainRects(g, z);
     if (kit || att) kitchenSplits(g, z);
     g.strokeStyle = RD.dash; g.lineWidth = 1.5; g.setLineDash([4, 6]);
-    UI.s.paths.forEach(function (p) { g.beginPath(); p.seg.forEach(function (sg, i) { if (!i) g.moveTo(P(sg.a[0]), P(sg.a[1])); g.lineTo(P(sg.b[0]), P(sg.b[1])); }); g.stroke(); });
+    UI.s.paths.forEach(function (p) { if (p.air) return; g.beginPath(); p.seg.forEach(function (sg, i) { if (!i || sg.tun || (p.seg[i - 1] && p.seg[i - 1].tun)) g.moveTo(P(sg.a[0]), P(sg.a[1])); if (!sg.tun) g.lineTo(P(sg.b[0]), P(sg.b[1])); }); g.stroke(); });
+    tunnelArt(g, z);
     g.setLineDash([]);
     g.strokeStyle = kit ? 'rgba(150,140,120,.55)' : att ? 'rgba(40,28,14,.16)' : 'rgba(0,0,0,.10)'; g.lineWidth = kit ? 1.5 : 1; g.beginPath();   // the Kitchen: grout lines are the grid
     for (c = 1; c < NC(); c++) { g.moveTo(c * z + 0.5, 0); g.lineTo(c * z + 0.5, H); }
@@ -368,6 +369,7 @@
     // green tags with the store letter (X, Y); a ring where one gate's road splits.
     if (UI.s.routes) { routeTags(g, z); return; }
     UI.s.paths.forEach(function (p) {
+      if (p.air) return;
       var e = ends(p), qq = z * 0.3;
       g.fillStyle = C.card; g.fillRect(e[0] - z * 0.28, e[1] - z * 0.2, z * 0.56, z * 0.4); g.strokeStyle = C.fg; g.lineWidth = 1.5; g.strokeRect(e[0] - z * 0.28, e[1] - z * 0.2, z * 0.56, z * 0.4);
       g.fillStyle = C.fg; g.font = '700 ' + Math.round(z * 0.26) + 'px ' + C.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('IN', e[0], e[1] + 1);
@@ -379,6 +381,49 @@
   function tagBox(g, x, y, z, txt, col) {
     var w = z * 0.62; g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fillRect(x - w / 2, y - w / 2, w, w); g.strokeRect(x - w / 2, y - w / 2, w, w);
     g.fillStyle = '#fff'; g.font = '700 ' + Math.round(z * 0.4) + 'px ' + C.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + 1);
+  }
+  // Routes v2: a tunnel's 2 holes (the same colour and number, an arrow in or out) and the hose or dotted pipe between;
+  // a bridge's planks across its second pass. Colour is never the only sign: number + arrow + the joining line.
+  var TUN = { hose: '#2f8f4e', drain: '#2f6fa8', flue: '#c0582b' };
+  function tunnelArt(g, z) {
+    var m = BP.MAPS[UI.s.map];
+    (m.tunnels || []).forEach(function (t, n) {
+      var col = TUN[t.look] || '#555', ax = P(t.a[0] + 0.5), ay = P(t.a[1] + 0.5), bx = P(t.b[0] + 0.5), by = P(t.b[1] + 0.5);
+      g.lineCap = 'round'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by);
+      if (t.look === 'hose') { g.strokeStyle = '#1f5e33'; g.lineWidth = z * 0.26; g.stroke(); g.strokeStyle = '#3fae63'; g.lineWidth = z * 0.17; g.stroke(); }
+      else { g.strokeStyle = col; g.globalAlpha = 0.8; g.lineWidth = 2.5; g.setLineDash([2, 6]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+      [[ax, ay, 1], [bx, by, 0]].forEach(function (h) {
+        var x = h[0], y = h[1];
+        g.fillStyle = '#1e1a14'; g.beginPath(); g.ellipse(x, y + z * 0.06, z * 0.3, z * 0.24, 0, 0, TAU); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+        g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath();
+        if (h[2]) { g.moveTo(x - z * 0.1, y - z * 0.02); g.lineTo(x, y + z * 0.1); g.lineTo(x + z * 0.1, y - z * 0.02); }
+        else { g.moveTo(x - z * 0.1, y + z * 0.12); g.lineTo(x, y); g.lineTo(x + z * 0.1, y + z * 0.12); }
+        g.stroke();
+        g.fillStyle = col; g.beginPath(); g.arc(x - z * 0.32, y - z * 0.3, z * 0.15, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = '#fff'; g.font = '700 ' + Math.round(z * 0.2) + 'px ' + C.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n + 1), x - z * 0.32, y - z * 0.29);
+      });
+    });
+    (m.bridges || []).forEach(function (q) {
+      var x = q[0] * z, y = q[1] * z, p = UI.s.paths[0], h = p.hide && p.hide[p.hide.length - 1], vert = 1;
+      if (h) { var a = BP.posAt(p, h[0]), b = BP.posAt(p, h[1]); vert = Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]) ? 1 : 0; }   // planks run across the pass below
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y, z, z); g.fillStyle = '#8a6136';
+      var R2 = vert ? [x + z * 0.12, y - z * 0.05, z * 0.76, z * 1.1] : [x - z * 0.05, y + z * 0.12, z * 1.1, z * 0.76];
+      g.fillRect(R2[0], R2[1], R2[2], R2[3]); g.strokeStyle = '#4e3418'; g.lineWidth = 1;
+      for (var k = 1; k < 5; k++) { g.beginPath(); if (vert) { g.moveTo(R2[0], y + k * z / 5); g.lineTo(R2[0] + R2[2], y + k * z / 5); } else { g.moveTo(x + k * z / 5, R2[1]); g.lineTo(x + k * z / 5, R2[1] + R2[3]); } g.stroke(); }
+      g.strokeStyle = '#2e2216'; g.lineWidth = 2; g.strokeRect(R2[0], R2[1], R2[2], R2[3]);
+    });
+  }
+  // Routes v2 door switch: the gate that is shut this wave (or the next one, between waves) gets a grey cover and a red bar.
+  function doorMarks() {
+    var R = UI.s.routes, gates = [], z = UI.tile, w = UI.s.running ? UI.s.wave : UI.s.wave + 1, g = UI.ctx;
+    R.forEach(function (r) { if (gates.indexOf(r.gate) < 0) gates.push(r.gate); }); gates.sort();
+    var open = gates[(w - 1) % gates.length], done = {};
+    UI.s.paths.forEach(function (p, i) {
+      var r = R[i]; if (!r || r.gate === open || done[r.gate]) return; done[r.gate] = 1;
+      var e = ends(p), x = e[0], y = e[1], q = z * 0.36;
+      g.fillStyle = 'rgba(233,228,216,.8)'; g.fillRect(x - q, y - q, q * 2, q * 2);
+      g.strokeStyle = '#a3402e'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.stroke();
+    });
   }
   function routeTags(g, z) {
     var R = UI.s.routes, exits = {}, done = {};
@@ -511,7 +556,7 @@
     var B = BP.BUGS[b.t], x = P(b.pos[0]), y = P(b.pos[1]), p = UI.s.paths[b.path], rm = reduced();
     var ahead = BP.posAt(p, Math.min(p.len, b.d + 0.05)), ang = Math.atan2(ahead[1] - b.pos[1], ahead[0] - b.pos[0]);
     var z = UI.tile * (SIZE[b.t] || 0.32) * (b.tier === 3 ? 1.15 : b.tier === 2 ? 1.08 : 1), k = b.t, ph = rm ? null : b.d * 14, hid = B.hide ? hiddenAlpha(b) : null;
-    if (b.under > 0) {                            // a digger under the floor or lawn: a mound moves along
+    if (b.under > 0 || b.tun) {                   // a digger under the floor or lawn, a bug in a tunnel: a mound moves along
       var mp = rm ? 0 : Math.sin(UI.T * 9) * 0.06;
       UI.ctx.fillStyle = SOIL; UI.ctx.beginPath(); UI.ctx.ellipse(x, y + z * 0.1, z * (0.7 + mp), z * 0.38, 0, Math.PI, 0); UI.ctx.fill();
       UI.ctx.fillStyle = '#5b3f26'; for (var cl = 0; cl < 4; cl++) { UI.ctx.beginPath(); UI.ctx.arc(x - z * 0.5 + cl * z * 0.33, y + z * 0.12, z * 0.08, 0, TAU); UI.ctx.fill(); }
@@ -739,6 +784,7 @@
     if (UI.s.dark) { UI.ctx.drawImage(darkLayer(W, H), 0, 0, W, H); UI.ctx.drawImage(topc, 0, 0, W, H); }   // planks, dark, then the road over it
     rainNow();
     if (UI.s.routes) forkArrows();
+    if (UI.s.swap) doorMarks();
     if (UI.s.fx.some(function (f) { return f.k === 'bite'; })) UI.s.paths.forEach(function (p) {
       var e = ends(p); UI.ctx.strokeStyle = C.spot; UI.ctx.lineWidth = 2; UI.ctx.beginPath(); UI.ctx.arc(e[2], e[3], UI.tile * 0.55, 0, 7); UI.ctx.stroke();
     });

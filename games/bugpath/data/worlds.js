@@ -93,7 +93,7 @@
     [['moth', 8, 0.8], ['mother', 1, 1]]
   ];
   // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
-  var GH = [1.122, 1.1417, 1.2908, 1.062, 1.07];   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
+  var GH = [1.01, 1.713, 0.8313, 0.7965, 1.07];   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
   var W5 = W1.map(function (w, i) {
     var x = w.map(function (g) { return g.slice(); });
     if (i === 9) x.push(['queen', 1, 1]);
@@ -159,7 +159,7 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.76, 0.62, 0.85, 0.7, 0.667];   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
+  var KH = [0.684, 0.744, 0.935, 0.644, 0.667];   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
   // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
   var A12 = [
     [['ant', 10, 0.9], ['spider', 2, 2.0]],
@@ -185,7 +185,7 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.6, 0.587, 0.636, 0.5768, 0.478];   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+  var AH = [0.51, 0.675, 0.5025, 0.5191, 0.8604];   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
   // (the Rhino Beetle last; stage 4 ends with it too).
@@ -274,55 +274,54 @@
     5: { name: 'Staple Run', hp: 0.8648, waves: W5, about: 'The boss map: two bosses come together.',
          paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] },
     // World 2 The Garden: 9 x 13, puddles (water: bugs on it walk 30% slower and are Wet, STATUS.pudWet 2 s after; no building on it), health x1.25.
-    6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Grass, soil and a few puddles.',
-         paths: [[[2, -1], [2, 3], [6, 3], [6, 6], [2, 6], [2, 9], [6, 9], [6, 13]]], water: [[6, 4], [2, 8], [4, 1], [0, 7], [8, 11], [7, 7]] },
-    7: { name: 'Flower Bed', hp: 1.25 * GH[1], waves: waves(G12, 1.1), cols: 9, rows: 13, about: 'Round the beds and out the side.',
-         paths: [[[-1, 2], [7, 2], [7, 6], [1, 6], [1, 10], [9, 10]]], water: [[4, 2], [1, 8], [3, 4], [5, 8], [8, 4], [4, 12]] },
-    8: { name: 'Pond Edge', hp: 1.25 * GH[2], waves: waves(G12, 1.15), cols: 9, rows: 13, about: 'A pond in the middle: build round it.',
-         paths: [[[4, -1], [4, 4], [1, 4], [1, 9], [7, 9], [7, 13]]], water: [[3, 6], [4, 6], [5, 6], [3, 7], [4, 7], [5, 7], [1, 6], [7, 11], [6, 2]] },
-    9: { name: 'Hose Line', hp: 1.25 * GH[3], waves: waves(G12, 0.85, 'mole'), cols: 9, rows: 13, about: 'Two gates; the hose road joins them.',
-         paths: [[[1, -1], [1, 6], [4, 6], [4, 13]], [[7, -1], [7, 6], [4, 6], [4, 13]]], water: [[4, 9], [2, 3], [6, 3], [4, 2], [1, 4]] },
+    6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Round the lawn to a store in the middle.',
+         paths: [[[1, -1], [1, 10], [7, 10], [7, 2], [4, 2], [4, 6]]], water: [[1, 5], [5, 10], [7, 6], [2, 8], [6, 4], [8, 12]] },
+    7: { name: 'Flower Bed', hp: 1.25 * GH[1], waves: waves(G12, 1.1), cols: 9, rows: 13, about: 'In at the bottom, round the bed, over its own road.',
+         paths: [[[6, 13], [6, 4], [2, 4], [2, 8], [8, 8], [8, -1]]], water: [[4, 4], [2, 6], [7, 8], [4, 10], [0, 2], [4, 1]] },
+    8: graphMap({ name: 'Pond Edge', hp: 1.25 * GH[2], waves: waves(G12, 1.15), cols: 9, rows: 13, about: 'The road splits round the pond to two stores.',
+         roads: { nodes: { A: [4, -1], J: [4, 3], X: [3, 13], Y: [5, 13] }, edges: [['A', 'J'], ['J', 'X', [[1, 3], [1, 10], [3, 10]]], ['J', 'Y', [[7, 3], [7, 10], [5, 10]]]] },
+         water: [[3, 5], [4, 5], [5, 5], [3, 6], [4, 6], [5, 6], [3, 7], [4, 7], [5, 7], [1, 7], [7, 5], [4, 11]] }),
+    9: { name: 'Hose Line', hp: 1.25 * GH[3], waves: waves(G12, 0.85, 'mole'), cols: 9, rows: 13, about: 'Bugs crawl into the hose and come out at the top.',
+         paths: [[[1, -1], [1, 10], [3, 10], [7, 1], [7, 13]]], tunnels: [{ a: [3, 10], b: [7, 1], len: 3, look: 'hose' }],
+         water: [[1, 4], [7, 7], [4, 6], [2, 2], [5, 11]] },
     10: { name: 'Mole Hill', hp: 1.25 * GH[4], waves: waves(G20, 1), cols: 9, rows: 13, about: 'The boss map: the Mole Cricket digs up the lawn.',
          paths: [[[-1, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 10], [4, 10], [4, 13]]], water: [[3, 1], [4, 7], [2, 10], [6, 5], [0, 9]] },
     // World 3 The Kitchen: 9 x 13, split squares (`split`: 2 x 2 quarters) and a short cut: `lanes[i]` is the route
     // small bugs take instead of road i, in board units (a lane point on x.25 / x.75 sits on quarter centres).
-    11: { name: 'Counter', hp: 1.5 * KH[0], waves: waves(K12, 1), cols: 9, rows: 13, about: 'A short cut through the split tiles.',
-          paths: [[[6, -1], [6, 3], [1, 3], [1, 7], [6, 7], [6, 13]]],
-          split: [[3, 4], [4, 4], [3, 5], [4, 5], [3, 6], [4, 6]],
-          lanes: [[[6.5, -0.5], [6.5, 3.5], [3.75, 3.5], [3.75, 7.5], [6.5, 7.5], [6.5, 13.5]]] },
-    12: { name: 'Sink', hp: 1.5 * KH[1], waves: waves(K12, 1.05), cols: 9, rows: 13, about: 'Round the sink; small bugs cut down the middle.',
-          paths: [[[-1, 2], [7, 2], [7, 10], [1, 10], [1, 13]]],
-          split: [[4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [4, 9], [5, 5], [5, 6]],
-          lanes: [[[-0.5, 2.5], [4.25, 2.5], [4.25, 10.5], [1.5, 10.5], [1.5, 13.5]]] },
-    13: { name: 'Stove', hp: 1.5 * KH[2], waves: waves(K12, 1.1), cols: 9, rows: 13, about: 'Out and back round the stove.',
-          paths: [[[2, -1], [2, 4], [6, 4], [6, 8], [2, 8], [2, 13]]],
-          split: [[2, 5], [2, 6], [2, 7], [3, 5], [3, 6], [3, 7]],
-          lanes: [[[2.5, -0.5], [2.5, 4.5], [2.75, 4.5], [2.75, 8.5], [2.5, 8.5], [2.5, 13.5]]] },
-    14: { name: 'Pantry', hp: 1.5 * KH[3], waves: waves(K12, 0.9, 'king'), cols: 9, rows: 13, about: 'Shelves to the left; the King comes last.',
-          paths: [[[4, -1], [4, 2], [0, 2], [0, 9], [4, 9], [4, 13]]],
-          split: [[4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [5, 4], [5, 7]],
-          lanes: [[[4.5, -0.5], [4.5, 2.5], [4.25, 2.5], [4.25, 9.5], [4.5, 9.5], [4.5, 13.5]]] },
+    11: { name: 'Counter', hp: 1.5 * KH[0], waves: waves(K12, 1), cols: 9, rows: 13, about: 'One long lane down the counter. Line it with small towers.',
+          paths: [[[4, -1], [4, 13]]],
+          split: [[3, 3], [5, 3], [3, 4], [5, 4], [3, 8], [5, 8], [3, 9], [5, 9]] },
+    12: { name: 'Sink', hp: 1.5 * KH[1], waves: waves(K12, 1.05), cols: 9, rows: 13, about: 'Down the drain in the sink, out of the pipe below.',
+          paths: [[[-1, 1], [7, 1], [7, 5], [4, 5], [1, 8], [1, 11], [9, 11]]], tunnels: [{ a: [4, 5], b: [1, 8], len: 3, look: 'drain' }],
+          split: [[3, 4], [5, 4], [3, 6], [5, 6], [4, 4], [4, 6]] },
+    13: { name: 'Stove', hp: 1.5 * KH[2], waves: waves(K12, 1.1), cols: 9, rows: 13, about: 'Round the stove and over your own road. Small bugs cut across the top.',
+          paths: [[[3, -1], [3, 8], [6, 8], [6, 4], [1, 4], [1, 13]]],
+          split: [[4, 5], [5, 5], [4, 6], [5, 6], [4, 7], [5, 7]],
+          lanes: [[[3.5, -0.5], [3.5, 6.25], [6.5, 6.25], [6.5, 4.5], [1.5, 4.5], [1.5, 13.5]]] },
+    14: graphMap({ name: 'Pantry', hp: 1.5 * KH[3], waves: waves(K12, 0.9, 'king'), cols: 9, rows: 13, swap: 1, about: 'Two doors: each wave one opens, in turns. The King comes last.',
+          roads: { nodes: { A: [-1, 2], B: [9, 2], J: [4, 10], X: [4, 13] }, edges: [['A', 'J', [[2, 2], [2, 10]]], ['B', 'J', [[6, 2], [6, 6], [4, 6]]], ['J', 'X']] },
+          split: [[0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [8, 6], [8, 7]] }),
     15: { name: 'Big Kitchen', hp: 1.5 * KH[4], waves: waves(K20, 1), cols: 9, rows: 13, about: 'The boss map: two short cuts, then the Roach King.',
           paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
           split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
           lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] },
     // World 4 The Attic: 9 x 13, dark (`dark`: towers outside Lamp light lose 30% range and see no hidden bugs),
-    // split squares and short cuts on 3 maps.
-    16: { name: 'Trunk Room', hp: 1.75 * AH[0], waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'Dark between the trunks: build Lamps first.',
-          paths: [[[1, -1], [1, 4], [7, 4], [7, 8], [2, 8], [2, 11], [9, 11]]] },
-    17: { name: 'Rafters', hp: 1.75 * AH[1], waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Along the beams; a short cut for small bugs.',
-          paths: [[[-1, 2], [6, 2], [6, 6], [2, 6], [2, 10], [6, 10], [6, 13]]],
-          split: [[3, 3], [3, 4], [3, 5], [4, 7], [4, 8], [4, 9], [5, 8]],
-          lanes: [[[-0.5, 2.5], [3.25, 2.5], [3.25, 6.5], [4.25, 6.5], [4.25, 10.5], [6.5, 10.5], [6.5, 13.5]]] },
-    18: { name: 'Old Rug', hp: 1.75 * AH[2], waves: waves(A12, 1.1), cols: 9, rows: 13, dark: 1, about: 'An old rug road, round and round.',
-          paths: [[[4, -1], [4, 2], [1, 2], [1, 6], [7, 6], [7, 10], [4, 10], [4, 13]]] },
-    19: { name: 'Chimney', hp: 1.75 * AH[3], waves: waves(A12, 0.9), cols: 9, rows: 13, dark: 1, about: 'Back and forth by the chimney, in the dark.',
-          paths: [[[1, -1], [1, 3], [7, 3], [7, 6], [1, 6], [1, 9], [7, 9], [7, 13]]],
-          split: [[3, 4], [4, 4], [3, 7], [4, 7]] },
-    20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, about: 'The boss map: webs everywhere, then the Spider Mother.',
-          paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
-          split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
-          lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] },
+    // split squares. Routes v2 (design bug-path-2/routes-v2): `tunnels` [{ a, b, len, look }] (bugs walk len out of reach
+    // between 2 path points; flyers fly straight), `bridges` [[c, r]] (the first pass is under, out of reach), `swap` (a
+    // 2-gate route graph: each wave one gate, in turns) on stages 9, 12, 14, 17, 19.
+    16: graphMap({ name: 'Trunk Room', hp: 1.75 * AH[0], waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'In at the bottom; two ways up between the trunks. Lamps first.',
+          roads: { nodes: { A: [4, 13], J: [4, 8], X: [3, -1], Y: [5, -1] }, edges: [['A', 'J'], ['J', 'X', [[1, 8], [1, 1], [3, 1]]], ['J', 'Y', [[7, 8], [7, 1], [5, 1]]]] } }),
+    17: { name: 'Rafters', hp: 1.75 * AH[1], waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Under a beam, round, then back over it.',
+          paths: [[[-1, 10], [6, 10], [6, 3], [2, 3], [2, 13]]], bridges: [[2, 10]],
+          split: [[3, 6], [4, 6], [5, 6], [4, 5], [4, 7]] },
+    18: { name: 'Old Rug', hp: 1.75 * AH[2], waves: waves(A12, 1.1), cols: 9, rows: 13, dark: 1, about: 'All the way round the rug. Build on the rug.',
+          paths: [[[-1, 1], [7, 1], [7, 11], [1, 11], [1, 4], [-1, 4]]] },
+    19: { name: 'Chimney', hp: 1.75 * AH[3], waves: waves(A12, 0.9), cols: 9, rows: 13, dark: 1, about: 'Into the fireplace, up the flue, out by the window.',
+          paths: [[[-1, 10], [6, 10], [6, 7], [2, 7], [7, 2], [1, 2], [1, -1]]], tunnels: [{ a: [2, 7], b: [7, 2], len: 3, look: 'flue' }],
+          split: [[3, 4], [4, 4], [4, 9], [5, 9]] },
+    20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, about: 'The boss map: up the middle, over its own road twice, then the Spider Mother.',
+          paths: [[[7, 13], [7, 8], [1, 8], [1, 11], [4, 11], [4, 2], [7, 2], [7, 5], [1, 5], [1, -1]]],
+          split: [[2, 6], [3, 6], [5, 6], [6, 6]] },
     // World 5 The Garage: 9 x 13, oil squares on the road (`oil`: a ground bug on one is Oiled 3 s; fire x2 on it),
     // route graphs (`roads`): 2 gates to 1 store (long + short), 1 gate to 2 stores (a fork).
     21: { name: 'Oil Stain', hp: 2 * XH[0], waves: waves(X12, 1), cols: 9, rows: 13, about: 'Oil on the floor: put a Torch by it.',
