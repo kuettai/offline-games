@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.131.1', date: '2026-12-19', items: [
+      'Bug Path: the Tower tree and the tower pick screen now show each tower\u2019s picture.',
+      'Bug Path: Big Garage is fairer: on its two roads a boss\u2019s crew keeps to its own gates. Old Rug is a little tougher.'
+    ] },
     { version: 'v1.131.0', date: '2026-12-19', items: [
       'New game: Pip Defenders (Card games). One small house hero against a villain: beat its two stages before its main scheme fills up with mess.',
       'Three heroes, each with two sides, a preset deck, a rival and a chore: Tin Knight / Wind-Up, Fold Ninja / Scrap Note, Kitchen Witch / Old Ladle.',

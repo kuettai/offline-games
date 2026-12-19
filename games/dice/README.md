@@ -1190,3 +1190,18 @@ node --test tests/logic-dice.test.js   # Pip Climb + js/run.js: codes (old + wea
 NODE_PATH=/path/to/node_modules node tests/e2e-dice.js /tmp/dice-out /tmp/dice-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
 ```
+
+## Icon text (v1.137.0)
+
+Design: offline-apps-design/pip-wording/README.md (the user's answers: Q1 a die with ?, Q2 class-only lines, Q3 foe Weak
+is Dazed). `tools/dice-words.js` lists every player text in the game's tables and joins it with its short line in
+`tools/dice-words.txt` (key `sec|id|field`); it writes `games/dice/dice-words.js` ({ long text: short line }; run it after
+any text change, `--check` in tests/logic-dicewords.test.js). `dice-icons.js` draws a short line: `{icon}` tokens as 24 px SVG
+with a word each for screen readers, `{v}` the die (a ? until a die is on the card, then its number), `{d5}` a face,
+`{d4-6}` a range, `1×/turn` tags, `[Class: ...]` only for that class, a number and its icon in one nowrap span. The page
+(dice-ui.js `wH` / `bH`) shows it on cards, rewards, the replace step, gifts, events, the shop, Pause lists, the tree sheet,
+the cover's weapon line and above each Library row; the long text stays in the title, the aria-label, How to play and the
+Library. A text with no short line, or a built one (a quest's line on a card), shows long. Pause: Icon text on / off
+(`og.dice.icons.v1`, on unless 'off'); the e2e suite turns it off for the old text checks, its icons and iconsall sections
+turn it on. Foe Weak reads Dazed in every text (the field stays `fweak`, so saves load as they are). Spiked Shield: a later
+die a turn blocks `D.GTUNE.spikedLate` (1; was 0).

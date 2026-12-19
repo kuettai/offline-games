@@ -78,6 +78,38 @@
   var SHORT_OF = { 'Grove resting: end the rest now. Grove open: add 4 to it': 'Rest: end it. Open: +4', 'Grove resting: end the rest now. Grove open: add 6 to it': 'Rest: end it. Open: +6' };
   function shortOf(t) { if (SHORT_OF[t]) return SHORT_OF[t]; t = String(t || '').replace(/ \([^)]*\)/g, ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
   function brief(t) { return shortOn() ? shortOf(t) : t; }
+  // v1.137.0 Icon text (offline-apps-design/pip-wording/README.md; on unless switched off on Pause): a text with a short
+  // icon line (dice-words.js) shows it; the long text stays in the title, the aria-label, the Library and How to play.
+  // Lookup: the text, with X read as the die ({v}); a text of several sentences that each have one (split cards).
+  var ICON_KEY = 'og.dice.icons.v1';
+  function iconsOn() { try { return localStorage.getItem(ICON_KEY) !== 'off'; } catch (e) { return true; } }
+  function setIcons(on) { try { localStorage.setItem(ICON_KEY, on ? 'on' : 'off'); } catch (e) { /* ignore */ } }
+  function wordsLook(W, k) {
+    if (W[k]) return W[k];
+    if (W[k + '.']) return W[k + '.'];
+    var ps = k.split('. '); if (ps.length < 2) return null;
+    var o = [];
+    for (var i = 0; i < ps.length; i++) { var p = ps[i].replace(/\.$/, ''), x = W[p] || W[p + '.']; if (!x) return null; o.push(x); }
+    return o.join(' \u00b7 ');
+  }
+  // A reward's text wraps the card's: '5+: <card>.' (what it takes), 'Once a fight, tap it: <card>.', '<artifact> No gear slot.'
+  function wordsOf(t) {
+    var W = window.DiceWords; if (!W || !t) return null;
+    var k = String(t).replace(/\bX\b/g, '{v}'), x = wordsLook(W, k), pre = '', suf = '', m;
+    if (x) return x;
+    if ((m = /^(.*?) (No gear slot(?:, no die)?\.)$/.exec(k))) { k = m[1]; suf = m[2]; }
+    if ((m = /^(Once a fight, tap it|Takes [^:]{1,12}|Up|But|[^ :]{1,8}(?: dice)?): (.+)$/.exec(k)) && wordsLook(W, m[2].replace(/\.$/, ''))) { pre = m[1] + ': '; k = m[2]; }
+    x = wordsLook(W, k.replace(/\.$/, '')) || wordsLook(W, k);
+    return x ? pre + x + (suf ? ' \u00b7 ' + suf : '') : null;
+  }
+  // The icon line as HTML (v: the die's number, or the ? die), or null (Icon text off, or no short line).
+  function wH(t, v) {
+    if (!iconsOn() || !window.DiceIcons) return null;
+    var w = wordsOf(t); if (!w) return null;
+    var s = cur(), cls = s && s.cls ? D.cls(s.cls).name : '';
+    return '<span class="words" title="' + esc(t) + '">' + DiceIcons.text(w, { v: v, cls: cls }) + '</span>';
+  }
+  function bH(t) { return wH(t) || esc(brief(t)); }
   function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   // A new run gets the tree (once it is open, always on) and, on level 3, the threats (once open).
   function applyMeta(s) {
@@ -422,7 +454,7 @@
         ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why) + wonWords(wo)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock', open ? w.cls : '') + '<span>' + esc(w.name) + '</span>' + wonMark(wo) + '</button>';
     }).join('');
     var w = D.weapon(pick);
-    $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + esc(w.rule) +
+    $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + (wH(w.rule) || esc(w.rule)) +   // v1.137.0 Icon text
       D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return x.secret ? ' A secret subclass: ' + esc(ARMS_HINT.toLowerCase()) + '.' : ' ' + esc(x.name) + ': ' + wpWhy(x) + ' to open.'; }).join('');
   }
   var COVER_LINE = { warrior: 'Roll your dice. Put them on your gear. Beat one foe a room.', archer: 'Aim true. Keep a die for next turn.',
@@ -609,14 +641,14 @@
   function whereLine(s, kind, id) { return s.fight && !s.fight.hands && s.phase === 'fight' && useItem(kind, id) ? '<small class="where">Tap it in the row by your bag.</small>' : ''; }
   function giftItems(s) {
     return D.giftList(s).map(function (x) {
-      return '<li class="gift" data-gift="' + x.id + '"><span class="gtag sm" aria-hidden="true">' + ic(x.g.icon) + '</span><span><b>' + esc(x.g.name) + '</b><br>' + esc(brief(x.up)) + (x.down ? '<br><em class="gdown">But: ' + esc(brief(x.down)) + '</em>' : '') + whereLine(s, 'gift', x.id) + '</span></li>';
+      return '<li class="gift" data-gift="' + x.id + '"><span class="gtag sm" aria-hidden="true">' + ic(x.g.icon) + '</span><span><b>' + esc(x.g.name) + '</b><br>' + bH(x.up) + (x.down ? '<br><em class="gdown">But: ' + bH(x.down) + '</em>' : '') + whereLine(s, 'gift', x.id) + '</span></li>';
     }).join('');
   }
   // v1.34.0 (#2): tap the artifact row: a sheet with every artifact you carry and its text (the tapped one marked).
   function artItems(s) {
     return (s.arts || []).map(function (id) {
       var a = D.ARTS[id], used = (id === 'bone' && s.boneUsed) || ((id === 'sly' || id === 'loose') && s.fight && s.fight[id + 'Used']);   // v1.95.0 Loose Knot
-      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + esc(brief(a.text)) + whereLine(s, 'art', id) + '</span></li>';   // v1.35.0 (#6): Short text
+      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + bH(a.text) + whereLine(s, 'art', id) + '</span></li>';   // v1.35.0 (#6): Short text
     }).join('');
   }
   var artFrom = null;
@@ -651,6 +683,7 @@
     $('pz-perks').hidden = !(S && Mt.treeOpen(lvRead()));   // v1.74.0
     b.setAttribute('aria-pressed', String(on));
     b.textContent = 'Short text: ' + (on ? 'on' : 'off');
+    var ib = $('pz-icons'); ib.setAttribute('aria-pressed', String(iconsOn())); ib.textContent = 'Icon text: ' + (iconsOn() ? 'on' : 'off');   // v1.137.0
     $('pz-arts').hidden = !(S && (S.arts || []).length);
     $('pz-alist').innerHTML = S ? artItems(S) : '';
     $('pz-gifts').hidden = !(S && (S.gifts || []).length);   // v1.63.0 Trail Gifts
@@ -693,7 +726,7 @@
       var on = g.sw ? g.boxes.filter(function (n) { return Mt.pactOn(st, n.id); }).length : g.boxes.length;
       return '<h4 class="psh-g" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <small>' + (g.sw ? on + ' of ' + Mt.PACT_MAX + ' on' : g.boxes.length) + '</small></h4><ul class="alist plist">' + g.boxes.map(function (n) {
         var off = g.sw && !Mt.pactOn(st, n.id);
-        return '<li data-node="' + n.id + '"' + (g.sw ? ' class="sw' + (off ? ' poff' : '') + '"' : '') + '>' + gi + '<span><b>' + esc(n.name) + '</b><br>' + esc(brief(n.text)) + '</span>' + (g.sw ? pswBtn(st, n) : '') + '</li>';
+        return '<li data-node="' + n.id + '"' + (g.sw ? ' class="sw' + (off ? ' poff' : '') + '"' : '') + '>' + gi + '<span><b>' + esc(n.name) + '</b><br>' + bH(n.text) + '</span>' + (g.sw ? pswBtn(st, n) : '') + '</li>';
       }).join('') + '</ul>' + (g.sw ? '<p class="note psh-swn">Switch a pact on or off for free. ' + Mt.PACT_MAX + ' on at most. Your next run gets the ones on.</p>' : '');
     }).join('') : '<p class="note" id="psh-none">No boxes for this class and weapon yet. Buy them in the Hero tree.</p>';
     return L;
@@ -779,7 +812,7 @@
       else if (e.k === 'burn') words.push('Burn +' + e.n + '.');
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
       else if (e.k === 'dmg') words.push('The foe takes ' + e.n + '.');
-      else if (e.k === 'trap') words.push('The foe is Weak ' + e.n + '.');
+      else if (e.k === 'trap') words.push('The foe is Dazed ' + e.n + '.');
       else if (e.k === 'slate') words.push(e.n ? 'Your statuses are gone.' : 'No statuses to clear.');
       else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
     });
@@ -1126,7 +1159,7 @@
     trackFoe(s, f);
     $('foe-fx').innerHTML = (f.burn ? '<span' + lb('s:Burn') + ' class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span' + lb('s:Corrode') + ' class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes, drops ' + D.CORRODE_FADE + ' a turn" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
-      (f.fweak ? '<span' + lb('s:Weak') + ' class="fx-chip fweak" title="Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Weak ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
+      (f.fweak ? '<span' + lb('s:Dazed') + ' class="fx-chip fweak" title="Dazed ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Dazed ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
       (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span' + lb('s:drink') + ' class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
       (f.pin ? '<span' + lb('s:burr') + ' class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
       (f.taunt ? '<span' + lb('s:Taunted') + ' class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
@@ -1283,14 +1316,14 @@
       }
       else slot = on ? '<div class="slot full"><span class="die' + triCls(s, on) + '" aria-hidden="true">' + face(on.v, s, on) + '</span></div>' : '<div class="slot"></div>';
       // v1.32.1 Quick Return: the throw turn is a leap (a quarter of each hit, block does not help).
-      var text = justThrown ? esc(brief(f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.')) : esc(brief(cd.text)).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');
+      var text = justThrown ? esc(brief(f.leap ? 'Thrown. Leap: each hit this turn deals \u00bc (round up), block does not help.' : 'Thrown. You dodge every hit this turn.')) : wH(cd.text, on && !cd.well ? on.v : null) || esc(brief(cd.text)).replace(/\{v\}/g, on && !cd.well ? '<b>' + on.v + '</b>' : 'X');   // v1.137.0 Icon text
       var body = '<p>' + text + '</p>';
       // v1.33.0 split cards: two short lines; the line the lifted (or placed) die picks is lit.
       if (cd.lines) {
         var lv0 = sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0, pick = lv0 ? D.splitLine(g.id, lv0) : -1;
         // v1.35.0 (#6): Short text: only one line (the lit one, or the first).
         var one = shortOn() ? (pick >= 0 ? pick : 0) : -1;
-        body = '<ul class="mq split' + (one >= 0 ? ' one' : '') + '" aria-hidden="true">' + cd.lines.map(function (t, i) { if (one >= 0 && i !== one) return ''; return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X') + '</span></li>'; }).join('') + '</ul>';
+        body = '<ul class="mq split' + (one >= 0 ? ' one' : '') + '" aria-hidden="true">' + cd.lines.map(function (t, i) { if (one >= 0 && i !== one) return ''; return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + (wH(t, lv0 && i === pick ? lv0 : null) || esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X')) + '</span></li>'; }).join('') + '</ul>';
       }
       if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
       if (g.id === 'shiftstep' && f.grove != null && !spent) body = shiftRows(f, cd);
@@ -1664,7 +1697,7 @@
       else if (e.k === 'block') { words.push('Block ' + e.total + '.'); blk += e.n; }
       else if (e.k === 'burn') words.push('Burn ' + e.total + '.');
       else if (e.k === 'chill') words.push('Chill ' + e.total + '.');
-      else if (e.k === 'trap') words.push('Foe Weak ' + e.n + ': its hits deal ' + D.FOE_WEAK + '% less.');
+      else if (e.k === 'trap') words.push('Foe Dazed ' + e.n + ': its hits deal ' + D.FOE_WEAK + '% less.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
@@ -1734,7 +1767,7 @@
       say('Swift: half dice this turn. ' + foeName(f.foe) + ' is fast: ' + (f.hands ? 'half of your 10 dice are locked (no re-roll).' : 'you roll ' + n + ' di' + (n === 1 ? 'e' : 'ce') + ' now, all of them next turn.'));
     } else if (first && s.cls === 'archer' && !tipSeen()) {
       setTipSeen();
-      say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Weak. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
+      say('Archer tip: lift a die and tap Aim to keep it for next turn. Duck (a 6) makes one hit of the next move miss; Trap (1\u20132) makes the foe Dazed. Both rest ' + D.COOL.dodge + ' turns after use. Nock adds to your next shot.');
     } else if (first && s.cls === 'guardian' && !tipGSeen()) {
       setTipGSeen();
       say('Guardian tip: each foe hit gives 1 Grudge, 2 if it gets past your block. Thorns hurt the foe each time it hits you, then drop by 1 a turn. Taunt makes the foe attack. Spite Strike spends your Grudge.');
@@ -1868,7 +1901,7 @@
       else if (e.k === 'groverest') words.push(e.left ? 'The Grove opens 1 turn sooner: ' + e.left + ' to go.' : 'The Grove opens.');
       else if (e.k === 'ripe') words.push('Ripe: that die counts double (+' + e.n + ').');
       else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
-      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Weak now.' : (pg.id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Weak for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal ' + D.FOE_WEAK + '% less.');   // v1.37.0: e.n is the stack (6 at most)
+      else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Dazed now.' : (pg.id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Dazed for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal ' + D.FOE_WEAK + '% less.');   // v1.37.0: e.n is the stack (6 at most)
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
       else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
@@ -1943,7 +1976,7 @@
       else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
       else if (e.k === 'burn') words.push('Burn +' + e.n + ': the foe burns ' + e.total + ' each turn.');
       else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
-      else if (e.k === 'sap') words.push('Sapped! The foe is Weak for ' + e.n + ' moves: its hits deal ' + D.FOE_WEAK + '% less.');
+      else if (e.k === 'sap') words.push('Sapped! The foe is Dazed for ' + e.n + ' moves: its hits deal ' + D.FOE_WEAK + '% less.');
       else if (e.k === 'chill') words.push('Chill ' + e.total + (e.n ? '' : ' (the most)') + ': each attack uses 1 and hits once fewer, or 2 less.');
       else if (e.k === 'shock') words.push('Shock ' + e.n + '.');
       else if (e.k === 'shatter') words.push('Cold Crack: ' + e.n + ' Chill broke' + (e.total ? ', 1 stays.' : '.'));
@@ -2186,7 +2219,7 @@
       $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
         var g = s.gear[i], c = D.card(g, s), why = D.notchWhy(s, i, no.list[pickSel]), on = i === dropSel, full = D.cardText(g, null, s);
         return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + (why ? ' nofit' : '') + '" data-drop="' + i + '" aria-pressed="' + on + '"' + (why ? ' aria-disabled="true"' : '') +
-          ' aria-label="' + esc(c.name + ': ' + (why || full)) + '">' + cardHead(s, i) + '<p>' + esc(why || (on ? full : brief(full))) + '</p>' + notchChip(g) + '</button>';
+          ' aria-label="' + esc(c.name + ': ' + (why || full)) + '">' + cardHead(s, i) + '<p>' + (why ? esc(why) : on ? esc(full) : bH(full)) + '</p>' + notchChip(g) + '</button>';
       }).join('');
     }
     $('pk-note').textContent = 'A notch stays on its card for the run. Drop the card and the notch goes with it.';
@@ -2308,7 +2341,7 @@
       return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
         (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text) + (hn.say ? ' ' + hn.say : '')) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up' || bt) && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
-        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + esc(no || (i === pickSel ? t.text : brief(t.text))) + '</span>' + (hn ? hn.html : '') + '</span></button>';
+        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + (no ? esc(no) : i === pickSel ? esc(t.text) : bH(t.text)) + '</span>' + (hn ? hn.html : '') + '</span></button>';
     }).join('');
     var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
     $('drop').hidden = !needDrop;
@@ -2317,8 +2350,8 @@
       $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
         var g = s.gear[i], c = D.card(g, s), full = D.cardText(g, null, s), on = i === dropSel;
         // v1.25.0: the starting weapon cannot be dropped.
-        if (D.locked(s, i)) return '<button type="button" class="eq gcard locked ty-' + c.types.join(' ty-') + '" disabled aria-label="' + esc(c.name + ': ' + full) + ', your starting weapon: locked">' + cardHead(s, i) + '<p>' + esc(brief(full)) + '</p><span class="tagline">' + ic('lock') + 'Locked</span></button>';
-        return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + '" data-drop="' + i + '" aria-pressed="' + on + '" aria-label="' + esc('Drop ' + c.name + ': ' + full) + '">' + cardHead(s, i) + '<p>' + esc(on ? full : brief(full)) + '</p></button>';
+        if (D.locked(s, i)) return '<button type="button" class="eq gcard locked ty-' + c.types.join(' ty-') + '" disabled aria-label="' + esc(c.name + ': ' + full) + ', your starting weapon: locked">' + cardHead(s, i) + '<p>' + bH(full) + '</p><span class="tagline">' + ic('lock') + 'Locked</span></button>';
+        return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + '" data-drop="' + i + '" aria-pressed="' + on + '" aria-label="' + esc('Drop ' + c.name + ': ' + full) + '">' + cardHead(s, i) + '<p>' + (on ? esc(full) : bH(full)) + '</p></button>';
       }).join('');
     }
     $('pk-note').textContent = 'You carry ' + s.gear.length + ' of ' + D.maxGear(s) + ' cards.' + (s.gear.length >= D.maxGear(s) ? ' New gear means you drop one.' : '');
@@ -2397,8 +2430,8 @@
       var g = D.GIFTS[id], up = D.giftUp(s, id), on = i === giftSel;
       return '<button type="button" class="gcard k-' + g.kind + '" data-g="' + i + '" aria-pressed="' + on + '" aria-label="' + esc(g.name + ' (' + GIFT_KIND[g.kind] + '). ' + up + (g.down ? ' But: ' + g.down : '')) + '">' +
         '<span class="gtag" aria-hidden="true">' + ic(g.icon) + '<i class="gtag-bow">' + ic('gift') + '</i></span>' +
-        '<span class="gc-t"><span class="kind" aria-hidden="true">' + GIFT_KIND[g.kind] + '</span><b>' + esc(g.name) + '</b><span class="gup">' + esc(on ? up : brief(up)) + '</span>' +
-        (g.down ? '<span class="gdown">But: ' + esc(on ? g.down : brief(g.down)) + '</span>' : '') + '</span></button>';
+        '<span class="gc-t"><span class="kind" aria-hidden="true">' + GIFT_KIND[g.kind] + '</span><b>' + esc(g.name) + '</b><span class="gup">' + (on ? esc(up) : bH(up)) + '</span>' +
+        (g.down ? '<span class="gdown">But: ' + (on ? esc(g.down) : bH(g.down)) + '</span>' : '') + '</span></button>';
     }).join('');
     $('gf-held').innerHTML = (s.gifts || []).length ? 'Your gifts: ' + D.giftList(s).map(function (x) { return esc(x.g.name); }).join(', ') : '';
     var b = $('gf-take');
@@ -2426,7 +2459,7 @@
       return '<button type="button" class="pick' + (l.why ? ' poor' : '') + (g ? ' typed' : '') + '" data-ev="' + i + '"' + (l.why ? ' aria-disabled="true"' : '') +
         ' aria-label="' + esc(l.say + (l.why ? '. ' + l.why : l.sub ? ': ' + l.sub : '') + (hn && hn.say ? '. ' + hn.say : '')) + '">' + (g ? tyStrip(c.types) : '') +
         (g ? '<svg viewBox="0 0 24 24" aria-hidden="true"' + (D.cardCls(g.id) ? ' data-tint="' + D.cardCls(g.id) + '"' : '') + '><use href="#i-' + c.icon + '"/></svg>' : '') +
-        '<span><b>' + esc(l.say) + '</b><span>' + esc(l.why || (g ? brief(D.cardText(g, null, s)) : l.sub)) + '</span>' + (hn ? hn.html : '') + '</span></button>';
+        '<span><b>' + esc(l.say) + '</b><span>' + (l.why ? esc(l.why) : g ? bH(D.cardText(g, null, s)) : esc(l.sub)) + '</span>' + (hn ? hn.html : '') + '</span></button>';
     }).join('');
     $('ev-bag').innerHTML = bag(s);
   }
@@ -2480,7 +2513,7 @@
     $('gorder').innerHTML = o.map(function (c, p) {
       var g = s.gear[c], cd = D.card(g), nm = esc(cd.name), lock = D.locked(s, c), top = D.locked(s, 0) ? 1 : 0;
       var head = '<span class="gi-main"><span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + nm + tyMark(cd.types) + '</b><span class="need">' + (cd.spell ? D.costText(g) : D.needText(D.needOf(s, c))) + '</span></span>' +
-        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + (lock ? ', your starting weapon, locked first' : '') + '. </span>' + esc(brief(D.cardText(g, null, s))) + '</span></span>';
+        '<span class="gi-t"><span class="sr-only">' + (p + 1) + ' of ' + n + ', ' + esc(D.typesText(g)) + (lock ? ', your starting weapon, locked first' : '') + '. </span>' + bH(D.cardText(g, null, s)) + '</span></span>';
       // v1.25.0: the starting weapon is locked first: a lock instead of the dots, no move buttons.
       if (lock) return '<li class="gitem locked" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
         '<span class="gi-lock" aria-hidden="true">' + ic('lock') + '</span>' + head + '<span class="gi-mv"><span class="gi-lockt">Locked</span></span></li>';
@@ -2566,7 +2599,7 @@
     $('sh-bag').textContent = open ? 'Your bag: ' + (Mt.kitN(st) ? kitWords(st) : 'empty') + ' (' + Mt.kitN(st) + ' of ' + kt + ' kinds)' : '';
     $('sh-list').innerHTML = open ? D.SHOP_IDS.map(function (id) {
       var x = D.SHOP[id], n = k[id] || 0, why = Mt.cantShop(st, id);
-      return '<li class="shitem' + (n ? ' have' : '') + '"><span class="shic" aria-hidden="true">' + ic(x.icon) + '</span><div class="shtx"><b>' + esc(x.name) + '</b> <span class="shcost">' + x.cost + ' Pips</span><small>' + esc(brief(x.text)) + '</small></div>' +
+      return '<li class="shitem' + (n ? ' have' : '') + '"><span class="shic" aria-hidden="true">' + ic(x.icon) + '</span><div class="shtx"><b>' + esc(x.name) + '</b> <span class="shcost">' + x.cost + ' Pips</span><small>' + bH(x.text) + '</small></div>' +
         '<div class="shqty"><button type="button" class="btn shminus" data-back="' + id + '"' + (n ? '' : ' disabled') + ' aria-label="' + esc('Take back one ' + x.name + ' (' + x.cost + ' Pips back)') + '">\u2212</button>' +
         '<span class="shn" aria-label="' + esc(n + ' in your bag') + '">\u00d7' + n + '</span>' +
         '<button type="button" class="btn shplus" data-buy="' + id + '"' + (why ? ' aria-disabled="true"' : '') + ' aria-label="' + esc('Buy one ' + x.name + ' for ' + x.cost + ' Pips' + (why ? '. ' + why : '')) + '">+</button></div></li>';
@@ -2735,7 +2768,7 @@
     $('tsh-state').textContent = { owned: pact ? 'Held' : 'Owned', can: 'Can buy', locked: 'Locked', taken: 'Taken' }[s];
     $('tsh-name').textContent = n.name;
     $('tsh-name').className = s === 'taken' ? 'struck' : '';
-    $('tsh-text').textContent = pk ? '' : brief(n.text);   // v1.35.0 (#6): Short text
+    $('tsh-text').innerHTML = pk ? '' : bH(n.text);   // v1.137.0 Icon text   // v1.35.0 (#6): Short text
     $('tsh-text').hidden = pk;
     var rows = '<dt>Cost</dt><dd>' + n.cost + ' Pips' + (s === 'owned' ? '' : ' <span class="' + (st.pips >= n.cost ? 'ok' : 'no') + '">(you have ' + st.pips + ')</span>') + '</dd>';
     var pre = n.req.map(function (r) { var ok = Mt.owns(st, r); return '<span class="' + (ok ? 'ok' : 'no') + '">' + esc(Mt.node(r).name) + (ok ? ' \u2713' : '') + '</span>'; });
@@ -3040,7 +3073,7 @@
     var all = !!metaRead().libAll, q = $('lib-q').value;
     var tabs = libBuild();
     $('lib-tabs').innerHTML = DL.TABS.map(function (t) { var on = t[0] === libTab && !q.trim(); return '<button type="button" role="tab" class="btn" data-tab="' + t[0] + '" aria-selected="' + on + '" tabindex="' + (t[0] === libTab ? 0 : -1) + '">' + esc(t[1]) + '</button>'; }).join('');
-    var n = DL.render($('lib-body'), tabs, { tab: libTab, q: q, brief: brief });
+    var n = DL.render($('lib-body'), tabs, { tab: libTab, q: q, brief: brief, words: function (t) { return wH(t); } });   // v1.137.0 icon lines
     $('lib-n').textContent = q.trim() ? n + (n === 1 ? ' match' : ' matches') : '';
     $('lib-all').setAttribute('aria-pressed', String(all));
   }
@@ -3429,6 +3462,7 @@
   $('perks-btn').addEventListener('click', function () { openPerks(this); });
   $('pz-perks').addEventListener('click', function () { openPerks(this); });
   $('pz-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); renderPauseExtras(); $('pz-short').focus(); });   // v1.35.0 (#6): at once
+  $('pz-icons').addEventListener('click', function () { setIcons(!iconsOn()); render(); renderPauseExtras(); $('pz-icons').focus(); });   // v1.137.0 Icon text
   $('st-short').addEventListener('click', function () { setShort(!shortOn()); dd.classList.toggle('short', shortOn()); render(); $('st-short').focus(); toast('Short text: ' + (shortOn() ? 'on' : 'off')); });   // v1.69.0
   document.addEventListener('keydown', function (e) {
     var sh = !$('tsheet').hidden ? 'tsheet' : !$('asheet').hidden ? 'asheet' : !$('psheet').hidden ? 'psheet' : '';

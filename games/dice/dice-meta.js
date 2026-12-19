@@ -75,7 +75,7 @@
     { id: 'fire2', tree: 'common', name: 'Warm Fire II', cost: 25, req: ['fire'], fx: { camp: 2 }, text: 'Sleeping at a camp heals 2 more again.' },
     { id: 'guard', tree: 'common', name: 'Guard Up I', cost: 20, req: ['fire2'], fx: { block: 1 }, text: 'Start each fight with 1 block (the Mage: 1 Aura).' },
     { id: 'guard2', tree: 'common', name: 'Guard Up II', cost: 40, req: ['guard'], fx: { block: 2 }, text: 'Start each fight with 2 more block (the Mage: Aura).' },
-    { id: 'roll', tree: 'common', name: 'Lucky Roll I', cost: 20, req: ['haggle'], fx: { rr: 1 }, text: '1 more re-roll in every fight (level 3 too). It rolls its own dice.' },
+    { id: 'roll', tree: 'common', name: 'Lucky Roll I', cost: 20, req: ['haggle'], fx: { rr: 1 }, text: '1 more re-roll in every fight (level 3 too, where there are none).' },   // v1.137.0 wording
     { id: 'roll2', tree: 'common', name: 'Lucky Roll II', cost: 40, req: ['roll'], fx: { rr: 1 }, text: '1 more re-roll again in every fight.' },
     { id: 'look', tree: 'common', name: 'Second Look', cost: 50, req: ['roll2'], fx: { cards: 1 }, text: 'Battle rewards show 1 more card.' },
     // v1.62.0: camps sell a notch (dice.js D.NOTCHES) for gold, the first thing gold buys in a run besides upgrades.
@@ -103,7 +103,7 @@
     { id: 'w-cap', tree: 'warrior', br: 'A', tier: 3, row: 4, name: 'Simmer II', cost: R[5], req: ['w-sim'], fx: { furyKeep: 1 }, text: 'Half your Fury (round down) stays after an attack, not a quarter.' },
     { id: 'w-hp', tree: 'warrior', br: 'B', tier: 1, row: 0, name: 'Thick Skin I', cost: R[0], req: [], fx: { hp: 1 }, text: '+1 max health.' },
     { id: 'w-hp2', tree: 'warrior', br: 'B', tier: 1, row: 1, name: 'Thick Skin II', cost: R[1], req: ['w-hp'], fx: { hp: 1 }, text: '+1 max health more.' },
-    { id: 'w-torch', tree: 'warrior', br: 'B', tier: 1, row: 1, name: 'Hot Torch', cost: R[1], req: ['w-hp'], fx: { torch: 1 }, text: 'Torch burns 3, not 2.' },
+    { id: 'w-torch', tree: 'warrior', br: 'B', tier: 1, row: 1, name: 'Hot Torch', cost: R[1], req: ['w-hp'], fx: { torch: 1 }, text: 'Torch burns 4, not 3.' },   // v1.137.0: the text was from before v1.39.0 (Torch burn 3)
     { id: 'w-sh', tree: 'warrior', br: 'B', tier: 2, row: 2, pick: 'w-b', name: 'Big Shield', cost: R[2], req: ['w-hp2'], fx: { shieldHi: 1 }, text: 'The Shield takes 1 more: 1\u20134 (Shield+: 1\u20135).' },
     { id: 'w-cl', tree: 'warrior', br: 'B', tier: 2, row: 2, pick: 'w-b', name: 'Sharp Cleaver', cost: R[2], req: ['w-hp2'], fx: { cleave: 1 }, text: 'Each half of a cut die is 1 higher (6 at most).' },
     { id: 'w-stew', tree: 'warrior', br: 'B', tier: 1, row: 3, name: 'Camp Stew I', cost: R[3], req: [], any: ['w-sh', 'w-cl'], fx: { camp: 1 }, text: 'Sleeping at a camp heals 1 more.' },
@@ -120,10 +120,10 @@
     { id: 'a-hp', tree: 'archer', br: 'B', tier: 1, row: 0, name: 'Light Boots I', cost: R[0], req: [], fx: { hp: 1 }, text: '+1 max health.' },
     { id: 'a-hp2', tree: 'archer', br: 'B', tier: 1, row: 1, name: 'Light Boots II', cost: R[1], req: ['a-hp'], fx: { hp: 1 }, text: '+1 max health more.' },
     { id: 'a-duck', tree: 'archer', br: 'B', tier: 1, row: 1, name: 'Low Duck', cost: R[1], req: ['a-hp'], fx: { duck: 1 }, text: 'Duck also blocks 1 more.' },
-    { id: 'a-qd', tree: 'archer', br: 'B', tier: 2, row: 2, pick: 'a-b', name: 'First Snare', cost: R[2], req: ['a-hp2'], fx: { startWeak: 1 }, text: 'Each fight starts with the foe Weak 1.' },   // v1.37.0 (issue #7): was Deep Duck; id kept for saves
+    { id: 'a-qd', tree: 'archer', br: 'B', tier: 2, row: 2, pick: 'a-b', name: 'First Snare', cost: R[2], req: ['a-hp2'], fx: { startWeak: 1 }, text: 'Each fight starts with the foe Dazed 1.' },   // v1.37.0 (issue #7): was Deep Duck; id kept for saves
     { id: 'a-qt', tree: 'archer', br: 'B', tier: 2, row: 2, pick: 'a-b', name: 'Quick Trap', cost: R[2], req: ['a-hp2'], fx: { trapCool: 1 }, text: 'Trap rests 1 turn less.' },
-    { id: 'a-trap', tree: 'archer', br: 'B', tier: 1, row: 3, col: 0, name: 'Long Trap', cost: R[3], req: ['a-duck'], fx: { trap: 1 }, text: 'Trap: the foe is Weak 1 turn longer.' },
-    { id: 'a-snare', tree: 'archer', br: 'B', tier: 1, row: 3, col: 1, name: 'Long Snare', cost: R[3], req: ['a-qt'], fx: { trap: 1 }, text: 'Trap: the foe is Weak 1 turn longer again.' },
+    { id: 'a-trap', tree: 'archer', br: 'B', tier: 1, row: 3, col: 0, name: 'Long Trap', cost: R[3], req: ['a-duck'], fx: { trap: 1 }, text: 'Trap: the foe is Dazed 1 turn longer.' },
+    { id: 'a-snare', tree: 'archer', br: 'B', tier: 1, row: 3, col: 1, name: 'Long Snare', cost: R[3], req: ['a-qt'], fx: { trap: 1 }, text: 'Trap: the foe is Dazed 1 turn longer again.' },
     { id: 'a-camp', tree: 'archer', br: 'B', tier: 2, row: 4, pick: 'a-c', name: 'Camp Rest', cost: R[4], req: [], any: ['a-qd', 'a-qt'], fx: { camp: 1 }, text: 'Sleeping at a camp heals 1 more.' },
     { id: 'a-coin', tree: 'archer', br: 'B', tier: 2, row: 4, pick: 'a-c', name: 'Spare Coin', cost: R[4], req: [], any: ['a-qd', 'a-qt'], fx: { gold: 10 }, text: 'Start each run with 10 more gold.' },
     { id: 'a-art', tree: 'archer', br: 'B', tier: 1, row: 5, col: 0, name: 'Prism Call', cost: R[5], req: ['a-trap'], fx: { art: 1 }, text: 'Prism Quiver shows up more often (an extra pick).' },
@@ -134,7 +134,7 @@
     { id: 'm-art', tree: 'mage', br: 'A', tier: 1, row: 1, name: 'Pearl Dive', cost: R[1], req: ['m-start'], fx: { art: 1 }, text: 'Mana Pearl shows up more often (an extra pick).' },
     { id: 'm-ink', tree: 'mage', br: 'A', tier: 2, row: 2, pick: 'm-a', name: 'Clear Mind I', cost: R[2], req: ['m-max'], fx: { ink: 1 }, text: 'Your first spell in each fight costs 1 less.' },
     { id: 'm-ovf', tree: 'mage', br: 'A', tier: 2, row: 2, pick: 'm-a', name: 'Overflow', cost: R[2], req: ['m-max'], fx: { overflow: 1 }, text: 'Half the mana from your well past the cap (round down) turns into Aura.' },
-    { id: 'm-ink2', tree: 'mage', br: 'A', tier: 1, row: 3, col: 0, name: 'Clear Mind II', cost: R[3], req: ['m-ink'], fx: { ink: 2 }, text: 'Your first spell in each fight costs 2 less more (3 in all).' },
+    { id: 'm-ink2', tree: 'mage', br: 'A', tier: 1, row: 3, col: 0, name: 'Clear Mind II', cost: R[3], req: ['m-ink'], fx: { ink: 2 }, text: 'Your first spell in each fight costs 2 less again (3 less in all).' },
     { id: 'm-cap', tree: 'mage', br: 'A', tier: 3, row: 4, name: 'First Word', cost: R[5], req: [], any: ['m-ink', 'm-ovf'], fx: { turnInk: 1 }, text: 'Your 1st spell each turn costs 1 less.' },
     { id: 'm-hp', tree: 'mage', br: 'B', tier: 1, row: 0, name: 'Warm Robe I', cost: R[0], req: [], fx: { hp: 1 }, text: '+1 max health.' },
     { id: 'm-hp2', tree: 'mage', br: 'B', tier: 1, row: 1, name: 'Warm Robe II', cost: R[1], req: ['m-hp'], fx: { hp: 1 }, text: '+1 max health more.' },
@@ -258,7 +258,7 @@
       ['Javelin', ['Heavy Tip I', { throw: 2 }, 'A throw deals 2 more (8, not 6).'],
         ['Quick Return', { back: -1, leap: 1 }, 'A thrown Long Sword is back 5 turns later, not 6. But it is a leap: each hit that turn still deals \u00bc (round up), and block does not help.'],
         ['Long Throw', { throw: 4 }, 'A throw deals 4 more again.'],
-        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Weak 3: its hits deal 30% less.'], ['Heavy Tip II', { throw: 2 }, 'A throw deals 2 more again (10).', '1']],
+        ['Daze', { tweak: 3, throw: 3 }, 'A throw deals 3 more and leaves the foe Dazed 3: its hits deal 30% less.'], ['Heavy Tip II', { throw: 2 }, 'A throw deals 2 more again (10).', '1']],
       ['Stance', ['Wide Stance I', { tot: 1 }, 'Deal + block add up to 1 more.'],
         ['High Guard', { blk: 2, add: 2 }, 'The Long Sword blocks 2 more and deals 2 more.'], ['Low Cut', { add: 4 }, 'The Long Sword deals 4 more.'],
         ['Two Stances', { per: 1, add: 3 }, 'The Long Sword takes 2 dice a turn and deals 3 more.'], ['Wide Stance II', { tot: 1 }, 'Deal + block add up to 1 more again (2 in all).', '1']]
@@ -272,7 +272,7 @@
         ['Ember Guard', { blk: 1 }, 'The Fire Sword also blocks 1 more.']]
     ],
     short: [
-      ['Volley', ['Pin Shot', { pin: 1, pinAt: 5 }, 'The 1st shot each turn, if a 5 or more, leaves the foe Weak 1.'],
+      ['Volley', ['Pin Shot', { pin: 1, pinAt: 5 }, 'The 1st shot each turn, if a 5 or more, leaves the foe Dazed 1.'],
         ['Light Draw', { hi: 1, five: 2 }, 'The Short Bow takes a 5 too; it deals 1.'], ['Extra Arrow', { per: 1, blk1: 1 }, 'One more shot a turn, and the 1st shot each turn blocks 1.'],
         ['Rising Shots', { at: 6, atAdd: 1 }, 'A shot of 6 deals 1 more.']],
       ['Skirmish', ['Hit and Run', { blk1: 1, blk1Lo: 2 }, 'The 1st shot each turn, if a 1 or 2, also blocks 1.'],
@@ -284,7 +284,7 @@
         ['Full Draw', { full: 2 }, 'A 3-die shot deals 2 more again.'], ['Quick Draw', { single: 1 }, 'The 1st die of a shot deals 1 more.'],
         ['Through Shot', { pierce: 1 }, 'The 1st die of a Long Bow shot goes through the foe\u2019s guard.']],
       ['Hunter', ['Ready Nock', { nock: 1 }, 'Nock gives the Long Bow 1 more.'],
-        ['Bleeding Arrow', { cor: 1, corTo: 1 }, 'A shot gives the foe Corrode 1 if it has none.'], ['Pinning Arrow', { weak10: 3 }, 'A shot of 8 or more leaves the foe Weak 3.'],
+        ['Bleeding Arrow', { cor: 1, corTo: 1 }, 'A shot gives the foe Corrode 1 if it has none.'], ['Pinning Arrow', { weak10: 3 }, 'A shot of 8 or more leaves the foe Dazed 3.'],
         ['Quiver of Four', { per: 1 }, 'A shot takes 1 more die.']]
     ],
     cross: [
@@ -292,7 +292,7 @@
         ['Heavy Bolt', { six: 1 }, 'A 6 on the Crossbow deals 1 more.'], ['Light Bolt', { lo: 1, six: 1 }, 'The Crossbow takes 1 lower (3\u20136, +: 2\u20136), and a 6 deals 1 more.'],
         ['Second Bolt', { per: 1, perOff: 1, less: 8 }, 'Every other turn (turns 1, 3, 5...) the Crossbow takes 2 dice; the 2nd deals 8 less.']],
       ['Hunter', ['Steady Aim', { aim: 1 }, 'An aimed die on the Crossbow deals 1 more.'],
-        ['Pinning Bolt', { weak: 1 }, 'Each bolt leaves the foe Weak 1.'], ['Barbed Bolt', { cor: 1, corTo: 1 }, 'A bolt gives the foe Corrode 1 if it has none.'],
+        ['Pinning Bolt', { weak: 1 }, 'Each bolt leaves the foe Dazed 1.'], ['Barbed Bolt', { cor: 1, corTo: 1 }, 'A bolt gives the foe Corrode 1 if it has none.'],
         ['Last Bolt', { low: 1 }, 'The Crossbow deals 1 more again to a foe at half health or less (2 in all).'], ['Low Bolt', { low: 1 }, 'The Crossbow deals 1 more to a foe at half health or less.', '3']]
     ],
     acid: [
@@ -300,7 +300,7 @@
         ['Eat Through', { pierce: 1, low: 0 }, 'Acid Bow shots go through the foe\u2019s guard.'], ['Acid Pool', { pool: 1 }, 'At the end of your turn the foe takes half its Corrode.'],
         ['Dissolve', { cor: 1, corFirst: 1 }, 'The 1st shot each turn gives Corrode +1 more.'], ['Strong Acid II', { corMax: 1 }, 'Corrode goes up to 7.', '1']],
       ['Venom', ['Sharp Tip', { at: 5, atAdd: 1 }, 'An Acid Bow shot of 5 or 6 deals 1 more.'],
-        ['Weakening Acid', { weakC: 1, weakCAt: 5 }, 'A shot on a foe with Corrode 5+ leaves it Weak 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
+        ['Weakening Acid', { weakC: 1, weakCAt: 5 }, 'A shot on a foe with Corrode 5+ leaves it Dazed 1.'], ['Fumes', { blk1: 1 }, 'The 1st shot each turn also blocks 1.'],
         ['Twin Vials', { per: 1, perOff: 1, less: 3 }, 'Every other turn (turns 1, 3, 5...) the Acid Bow takes 2 dice; the 2nd deals 3 less.']]
     ],
     oak: [
@@ -356,7 +356,7 @@
         ['Keep Some', { keepHalf: 1 }, 'The Mace keeps half your Grudge (round down).'], ['Heavy Head', { gX: 1 }, 'The Mace deals 1 more for each 2 Grudge it spends.'],
         ['Rage Start', { gstart: 2 }, 'Start each fight with Grudge 2 more.'], ['Long Grudge II', { grudgeMax: 1 }, 'Grudge goes up to 1 more again (3 in all).', '1']],
       ['Bruiser', ['Iron Cap', { six: 1 }, 'A 6 on the Mace deals 1 more.'],
-        ['Stun Blow', { weak12: 2 }, 'A Mace hit of 10 or more leaves the foe Weak 2.'], ['Brace Swing', { blk: 1 }, 'The Mace also blocks 1.'],
+        ['Stun Blow', { weak12: 2 }, 'A Mace hit of 10 or more leaves the foe Dazed 2.'], ['Brace Swing', { blk: 1 }, 'The Mace also blocks 1.'],
         ['Second Swing', { per: 1, less: 4 }, 'The Mace takes 2 dice a turn; the 2nd deals 4 less.']]
     ],
     bash: [
@@ -375,8 +375,8 @@
         ['Den Grove', { restDie: 1 }, 'The Grove takes 1 die a turn while it rests (its pips wait for it to open).'], ['Slow Heart', { otBlk: 4 }, 'When you transform, block 4.'],
         ['Waking Bear', { rest1: 1 }, 'The Grove rests 1 turn less.'], ['Thick Pelt II', { bBlk: 1 }, 'Bear boosts block 1 more again (2 in all).', '1']],
       ['Maul', ['Heavy Paw I', { bAtk: 1 }, 'Bear boosts deal 1 more.'],
-        ['Big Paws', { bAtk: 1 }, 'Bear boosts deal 1 more again.'], ['Crush', { otWeak: 1 }, 'When you transform, the foe is Weak 1.'],
-        ['War Growl', { otWeak: 1 }, 'When you transform, the foe is Weak 1 (it adds to Crush).'], ['Heavy Paw II', { bAtk: 1 }, 'Bear boosts deal 1 more (2 in all).', '1']]
+        ['Big Paws', { bAtk: 1 }, 'Bear boosts deal 1 more again.'], ['Crush', { otWeak: 1 }, 'When you transform, the foe is Dazed 1.'],
+        ['War Growl', { otWeak: 1 }, 'When you transform, the foe is Dazed 1 (it adds to Crush).'], ['Heavy Paw II', { bAtk: 1 }, 'Bear boosts deal 1 more (2 in all).', '1']]
     ],
     wolf: [
       ['Pack', ['Snap', { bAtk: 1 }, 'Wolf boosts deal 1 more a hit.'],
@@ -391,7 +391,7 @@
         ['Fire Skin', { otImm: 1 }, 'When you transform, no Weak or Clumsy on you until the Grove opens.'], ['Hot Ash', { emberG: 1 }, 'Each die you put in the Grove burns the foe 1.'],
         ['Ember Grove', { otBurn: 1 }, 'When you transform, the foe burns 1 more (2 in all).'], ['Warm Grove', { otBurn: 1 }, 'When you transform, the foe burns 1.', '3']],
       ['Wing', ['Glide', { missFull: 1 }, 'A boosted block card makes the next foe hit miss, not deal half.'],
-        ['Tail Lash', { otWeak: 2 }, 'When you transform, the foe is Weak 2.'], ['Updraft', { bAtk: 1 }, 'Wyvern boosts deal 1 more.'],
+        ['Tail Lash', { otWeak: 2 }, 'When you transform, the foe is Dazed 2.'], ['Updraft', { bAtk: 1 }, 'Wyvern boosts deal 1 more.'],
         ['Sky Grove', { rest1: 1 }, 'The Grove rests 1 turn less.']]
     ],
     owl: [
@@ -408,7 +408,7 @@
         ['Ash Card', { highBurn: 1 }, 'High Card also burns 1.'], ['Two Fires', { twoX: 1 }, 'Two Pair deals 1 more.'],
         ['Bonfire', { fireMax: 1 }, 'Burn goes up to 6.']],
       ['Evens', ['Iron Evens', { evenBlk: 1 }, 'Even Pairs and even Flushes block 1 more.'],
-        ['Long Weak', { weakX: 1 }, 'An even Pair also makes the foe Weak 1.'], ['Wall of Three', { threeBlk: 2 }, 'Three of a Kind also blocks 2.'],
+        ['Long Weak', { weakX: 1 }, 'An even Pair also makes the foe Dazed 1.'], ['Wall of Three', { threeBlk: 2 }, 'Three of a Kind also blocks 2.'],
         ['Grand Four', { fourHeal: 1 }, 'Four of a Kind also heals 1 more (2 in all).'], ['Small Four', { fourHeal: 1 }, 'Four of a Kind also heals 1.', '3']]
     ],
     // v1.94.0 the Armsmaster (secret Magician subclass; dice.js reads these as W(s, key)). README-v2.1 §6, as its own tree:
@@ -421,7 +421,7 @@
         ['Encore Hit', { uSec: 2 }, 'Your 2nd hit each turn deals 2 more.'], ['Opening Act', { uOpen: 3 }, 'Your first hit of each fight deals 3 more.', '1']],
       ['Cover', ['Guard Up', { uGuard: 3 }, 'Block 3 on turn 1 of each fight.'],
         ['Trapdoor', { uTrap: 1 }, 'Once a fight, the first foe hit of 5 or more past your block misses.'], ['Smoke Puff', { uBlk: 1 }, 'Your first block each turn is 1 more.'],
-        ['Keen Eye', { uCards: 1 }, 'Battle rewards show 1 more Temper pick.'], ['Snare Net', { uWeak: 1 }, 'Each foe starts Weak 1.', '1']]
+        ['Keen Eye', { uCards: 1 }, 'Battle rewards show 1 more Temper pick.'], ['Snare Net', { uWeak: 1 }, 'Each foe starts Dazed 1.', '1']]
     ]
   };
   // ---- pacts (v1.33.0): strong, each with a downside. The Pacts tab of the hero tree; hold M.PACT_MAX at most ----

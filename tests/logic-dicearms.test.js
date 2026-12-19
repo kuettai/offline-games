@@ -105,7 +105,7 @@ test('v1.134.0 Temper: each form\'s own + and ++ (hits, blocks, values, Sap +1 W
   assert.equal(use(1, 'longbow', 2, (s, f) => { f.ucyc[1] = { short: 1, cross: 1, acid: 1 }; }).dmg, 4 + D.ARMS.finale, 'the Finale still +3 (Long Bow+ a 2, the 4th form)');
   assert.equal(use(1, 'sword', 3, (s, f) => { f.ucyc[0] = { dual: 1, long: 1, fire: 1 }; }).dmg, 6, 'Sword+ ready again: its 1st use is not the 4th form');
   assert.match(D.temperLine('sword', 2), /^Deal X\+5/);
-  assert.equal(D.temperLine('usap', 1), 'Weak +1');
+  assert.equal(D.temperLine('usap', 1), 'Dazed +1');
 });
 test('v1.134.0 the Crossbow and Jolt: Sharp Hands and Opening Act reach a hit through Guard', () => {
   const u = use(0, 'cross', 4, (s, f) => { f.ucyc[1] = { short: 1, longbow: 1, acid: 1 }; f.uHit = 2; f.uFirst = 3; f.block = 5; });

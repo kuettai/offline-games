@@ -440,7 +440,8 @@ test('v1.32.0 Spiked Shield: Long Spikes, Deep Spikes, Sting Back, Iron Briar; W
   assert.match(D.why(at('spiked', [], [4]), 0, 0), /takes/);
   s = at('spiked', [n('spiked', 'b1'), n('spiked', 'bx')], [2]); put(s, 0); assert.equal(s.fight.pBlock, G.spikedBlock + fx('spiked-b1', 'blk') + fx('spiked-bx', 'blk'));
   s = at('spiked', [n('spiked', 'b1'), n('spiked', 'by')], [2]); put(s, 0); assert.equal(dealt(s), fx('spiked-by', 'hit'));
-  s = at('spiked', path('spiked', 'b', 'y'), [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 2 * (G.spikedBlock + fx('spiked-b1', 'blk') + fx('spiked-by', 'blk')));
+  // v1.137.0: a later Spiked die a turn blocks G.spikedLate (1; was 0) on top of the tree's block.
+  s = at('spiked', path('spiked', 'b', 'y'), [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 2 * (G.spikedBlock + fx('spiked-b1', 'blk') + fx('spiked-by', 'blk')) + G.spikedLate);
   assert.equal(s.fight.thorns, th(2) + fx('spiked-by', 'thorns'), 'v1.132.0: the 2nd die gives its block, no Thorns (Barbed Rim\u2019s too)');
 });
 

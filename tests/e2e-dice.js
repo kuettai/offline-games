@@ -82,6 +82,8 @@ const SECTIONS = [
   { id: 'arms', t: 12, w: 1, tags: ['magician', 'cover', 'weapons', 'fight', 'reward', '320'] },   // v1.94.0 the Armsmaster
   { id: 'freedice', t: 6, w: 1, tags: ['fight', 'status', 'reward', 'lib', '320'] },   // v1.95.0 Shake Off, Slip Free, Loose Knot
   { id: 'lib107', t: 8, w: 1, tags: ['lib', 'fight', 'traits', 'status', '320'] },   // v1.107.1 Statuses & tags, chips open the Library
+  { id: 'icons', t: 8, w: 1, tags: ['fight', 'cover', 'reward', 'words', '320'] },   // v1.137.0 Icon text
+  { id: 'iconsall', t: 14, w: 1, tags: ['fight', 'tree', 'lib', 'pacts', 'words', '320'] },   // v1.137.0 Icon text on everywhere
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -231,7 +233,7 @@ async function worker() {
   const newCtx = browser.newContext.bind(browser);
   browser.newContext = async (o) => {
     const c = await newCtx(o);
-    await c.addInitScript(() => { try { if (localStorage.getItem('og.dice.speed.v1') == null) localStorage.setItem('og.dice.speed.v1', 'off'); } catch (e) { /* no storage */ } });
+    await c.addInitScript(() => { try { if (localStorage.getItem('og.dice.speed.v1') == null) localStorage.setItem('og.dice.speed.v1', 'off'); if (localStorage.getItem('og.dice.icons.v1') == null) localStorage.setItem('og.dice.icons.v1', 'off'); } catch (e) { /* no storage */ } });   // v1.137.0: the long texts the checks read (the icons section turns Icon text on)
     return c;
   };
   let context = null, page = null, s;
@@ -4709,7 +4711,7 @@ async function worker() {
   // ---- v1.82.1 at 390 and 320: the Pause buttons in one column (user: 'buttons are all over the place'). Every button
   // the same width and at least 44 px high, top to bottom in the markup order (= Tab order), no overlap, Resume first,
   // Resign last; Fight speed as wide as the column; fits; Escape closes the Resign ask, else resumes ----
-  const WANT = 'resume pz-turn pz-fight pz-perks pz-lib pz-short pz-speed pz-cover pz-resign';
+  const WANT = 'resume pz-turn pz-fight pz-perks pz-lib pz-short pz-icons pz-speed pz-cover pz-resign';
   for (const W of SEC_W) for (const [cls, wpn, sh] of [['warrior', 'sword', 0], ['magician', 'hands', 1]]) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
@@ -5206,6 +5208,131 @@ async function worker() {
     g = await p.evaluate(() => window.__dice.get());
     check(g.gear[1].id === 'dual' && g.gear[1].t === 1 && g.phase === 'map', W + ' px Temper the Dual Swords: Dual Swords+ (hits +3), back to the map');
     check(ext.length === 0, W + ' px Armsmaster: no outside requests: ' + ext.join(' '));
+    await cx.close();
+  }
+  });
+  sec('icons', async (SEC_W) => {
+  // ---- v1.137.0 at 390 and 320: Icon text (offline-apps-design/pip-wording/README.md). On unless switched off on Pause:
+  // a card shows its short icon line (an svg with a word each), the die as ? until a die is on it, then its number; the long
+  // text stays in the aria-label; foe Weak reads Dazed; rewards; the Pause switch; no sideways scroll, no outside requests. ----
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage(), ext = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    const ishot = async (name, el) => { if (!SHOTS) return; await p.waitForTimeout(450); const f = path.join(SHOTS, 'icons-' + name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.icons.v1', 'on');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 3, pick: 0, wonA: 3, wonM: 3, wonG: 3, wonD: 3, wonK: 3, cls: 'guardian', shield: 'spiked' })); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    const wr = await p.evaluate(() => { const e = document.querySelector('#weapon-rule .words'); return e ? { n: e.querySelectorAll('svg.pi[role="img"][aria-label]').length, t: e.getAttribute('title') } : null; });
+    check(wr && wr.n >= 3 && /Later ones block 1 each/.test(wr.t), W + ' px the cover\'s weapon line is icons, the long rule in its title: ' + JSON.stringify(wr));
+    await ishot('cover', '#weapon-rule');
+    await p.fill('#code-in', 'R3GS-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on');
+    const card = () => p.evaluate(() => [...document.querySelectorAll('#gear .eq')].map((b) => { const w = b.querySelector('.words'); return { w: !!w, die: !!(w && w.querySelector('svg[aria-label="the die"]')), v: w && w.querySelector('.wv') ? w.querySelector('.wv').textContent : '', label: b.getAttribute('aria-label') || '' }; }));
+    let c = await card();
+    check(c.length >= 3 && c.every((x) => x.w) && c[0].die && c[1].die, W + ' px every fight card shows its icon line, the die as ?: ' + JSON.stringify(c.map((x) => x.w + '/' + x.die)));
+    await ishot('fight', '#gear');
+    // put a 1-3 die on the Shield: its line shows the number
+    const d = await p.evaluate(() => { const s = window.__dice.get(); return s.fight.dice.findIndex((x) => x.v <= 3 && x.on < 0); });
+    if (d >= 0) {
+      await tapc('#tray .die[data-d="' + d + '"]'); await tapc('#gear .eq[data-c="1"]'); await p.waitForTimeout(200);
+      c = await card();
+      check(c[1].v && !c[1].die, W + ' px a die on the Shield: its line shows the die\'s number (' + c[1].v + ')');
+    }
+    // the foe's Weak chip reads Dazed
+    await p.evaluate(() => { const s = window.__dice.get(); s.fight.fweak = 2; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on');
+    const dz = await p.evaluate(() => { const e = document.querySelector('.fx-chip.fweak'); return e ? e.getAttribute('aria-label') + ' | ' + e.title : ''; });
+    check(/^Foe Dazed 2/.test(dz) && /^Dazed 2/.test(dz.split(' | ')[1]), W + ' px foe Weak reads Dazed: ' + dz);
+    // the Pause switch: off shows the long text, on again the icons; it is kept
+    await tapc('#pause'); await p.waitForSelector('#pz-icons');
+    check((await p.textContent('#pz-icons')) === 'Icon text: on' && await p.getAttribute('#pz-icons', 'aria-pressed') === 'true', W + ' px Pause: Icon text: on');
+    await tapc('#pz-icons');
+    check((await p.textContent('#pz-icons')) === 'Icon text: off' && await p.evaluate(() => localStorage.getItem('og.dice.icons.v1')) === 'off', W + ' px Icon text: off, kept');
+    await tapc('#resume'); await p.waitForTimeout(150);
+    c = await card();
+    check(c.every((x) => !x.w), W + ' px Icon text off: the cards show their long text');
+    await tapc('#pause'); await tapc('#pz-icons'); await tapc('#resume'); await p.waitForTimeout(150);
+    check((await card()).every((x) => x.w), W + ' px Icon text on again');
+    // a reward: gear and an artifact as icon lines
+    await p.evaluate(() => { const s = window.__dice.get(); s.fight = null; s.phase = 'reward'; s.won = null; s.offer = [{ t: 'gear', id: 'hammer' }, { t: 'art', id: 'brace' }]; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#pick.on');
+    const rw = await p.evaluate(() => [...document.querySelectorAll('#picks .pick')].map((b) => !!b.querySelector('.words svg.pi')));
+    check(rw.length === 2 && rw.every(Boolean), W + ' px reward picks show icon lines: ' + rw.join(','));
+    const iw = await p.evaluate(() => { const e = document.querySelector('#picks .pick .words svg[aria-label="block"]'); const r = e && e.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null; });
+    check(iw && iw[0] <= 24 && iw[1] <= 24, W + ' px an icon in a reward card keeps its size (not the 52 px pick icon): ' + iw);
+    await ishot('reward', '#pick');
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), W + ' px no sideways scroll');
+    check(ext.length === 0, W + ' px icons: no outside requests: ' + ext.join(' '));
+    await cx.close();
+  }
+  });
+  sec('iconsall', async (SEC_W) => {
+  // ---- v1.137.0 at 390 and 320, Icon text ON (the players' default): every class's fight cards, the dice, the tree sheet
+  // and every Library row (cards, artifacts, statuses, foes, pacts and threats, the tree). Each icon line: no raw {token},
+  // every icon an svg with a word for screen readers, a number and its icon on one line, no console errors. ----
+  const ALL16 = ['sword', 'dual', 'long', 'fire', 'short', 'longbow', 'cross', 'acid', 'tower', 'spiked', 'mace', 'bash', 'oak', 'firestaff', 'rune', 'storm'];
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 1, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage(), ext = [], cerr = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('console', (m) => { if (m.type() === 'error') cerr.push(m.text()); });
+    p.on('dialog', (d) => d.accept());
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    // What the icon lines inside sel look like: lines, raw tokens, icons with no word, a number split from its icon.
+    const audit = (sel) => p.evaluate((sel) => {
+      const ws = [...document.querySelectorAll(sel + ' .words')];
+      const raw = ws.filter((w) => /\{[a-z0-9-]+\}|\[[a-z]+\]/.test(w.textContent)).map((w) => w.textContent.slice(0, 60));
+      const svgs = ws.flatMap((w) => [...w.querySelectorAll('svg')]);
+      const noword = svgs.filter((e) => e.getAttribute('role') !== 'img' || !e.getAttribute('aria-label')).length;
+      const split = ws.flatMap((w) => [...w.querySelectorAll('.wn')]).filter((e) => { const r = e.getClientRects(); return r.length > 1 && Math.abs(r[0].top - r[r.length - 1].top) > 4; }).map((e) => e.textContent);
+      // a line wider than its box (a row, a card), when the box fits the screen (the Library's pact rows are 441 px at 390
+      // since before v1.137.0: a layout note in the PR, not an icon line's doing)
+      const wide = ws.filter((w) => { const r = w.getBoundingClientRect(), box = (w.closest('.lb-row, .eq, .pick, #tsheet, #weapon-rule') || w.parentElement).getBoundingClientRect(); return [...w.querySelectorAll('.wl')].some((l) => l.getBoundingClientRect().right > Math.min(box.right, innerWidth) + 1 && box.right <= innerWidth + 1); }).map((w) => w.textContent.slice(0, 50));
+      return { n: ws.length, icons: svgs.length, raw, noword, split, wide };
+    }, sel);
+    const ok = (a) => a.raw.length === 0 && a.noword === 0 && a.split.length === 0 && a.wide.length === 0;
+    await p.goto(GAME);
+    await p.evaluate((w16) => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.icons.v1', 'on');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 3, pick: 0, wonA: 3, wonM: 3, wonG: 3, wonD: 3, wonK: 3 }));
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 0, earned: 0, tv: 2, own: [], played: {}, used: {}, wonV: 1, libAll: true, won: { c: {}, w: Object.fromEntries(w16.map((id) => [id, { 0: 0 }])) } })); }, ALL16);
+    // every class's fight: the cards and the dice
+    await p.goto(GAME);
+    for (const code of ['R3-48213', 'R3AS-48213', 'R3MO-48213', 'R3GT-48213', 'R3HB-48213', 'R3KA-48213']) {
+      if (await p.isVisible('#pause')) { await tapc('#pause'); await tapc('#pz-cover'); }
+      await p.waitForSelector('#cover.on');
+      await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(150);
+      const a = await audit('#gear');
+      const dice = await p.$$eval('#tray .die', (d) => d.filter((x) => !(x.getAttribute('aria-label') || '').trim()).length + '/' + d.length);
+      const cards = await p.$$eval('#gear .eq:not(.aguard)', (b) => b.length + '/' + b.filter((x) => x.querySelector('.words')).length + '/' + b.filter((x) => (x.getAttribute('aria-label') || '').length > 3).length);
+      const [nc, nw, nl] = cards.split('/').map(Number);
+      check(ok(a) && nc > 0 && nw === nc && nl === nc && dice.startsWith('0/'), W + ' px ' + code + ': every card an icon line with its long text read out, dice labelled: cards ' + cards + ', dice unlabelled ' + dice + ', ' + JSON.stringify(a));
+    }
+    // the tree sheet (a common box and a pact)
+    await tapc('#pause'); await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
+    await tapc('#treebtn'); await p.waitForSelector('#tree.on');
+    await tapc('.tnode[data-node="haggle"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    let a = await audit('#tsheet');
+    check(ok(a) && a.n === 1 && a.icons >= 2, W + ' px the tree sheet: Haggle as an icon line: ' + JSON.stringify(a) + ' ' + await p.textContent('#tsh-text'));
+    await tapc('#tsh-close');
+    // every Library row (all shown): the icon line above the long lines
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); await tapc('#lib-open'); await p.waitForSelector('#lib.on');
+    const tabs = await p.$$eval('#lib-tabs [data-tab]', (b) => b.map((x) => x.dataset.tab));
+    let rows = 0, wrows = 0;
+    for (const t of tabs) {
+      await tapc('#lib-tabs [data-tab="' + t + '"]'); await p.waitForTimeout(80);
+      a = await audit('#lib-body');
+      const r = await p.$$eval('#lib-body .lb-row', (x) => [x.length, x.filter((e) => e.querySelector('.lb-w .words')).length]);
+      rows += r[0]; wrows += r[1];
+      check(ok(a), W + ' px Library ' + t + ': icon lines clean: ' + r.join(' rows, icons ') + ' ' + JSON.stringify(a));
+    }
+    check(wrows >= 300, W + ' px Library: ' + wrows + ' of ' + rows + ' rows show an icon line');
+    check(cerr.length === 0, W + ' px icon text on: no console errors: ' + cerr.slice(0, 3).join(' | '));
+    check(ext.length === 0, W + ' px icon text on: no outside requests: ' + ext.join(' '));
     await cx.close();
   }
   });

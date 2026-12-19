@@ -110,7 +110,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, hide: 1, spiked: -1, spikedBlock: 0, spikedLate: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -180,7 +180,7 @@
   // open: the best level won on this phone that opens it (-1 = always).
   D.WEAPONS = [
     { ch: 'S', id: 'sword', name: 'Sword', open: -1, rule: 'Takes any die. Deal it.' },
-    { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Weak costs on each hit.' },
+    { ch: 'D', id: 'dual', name: 'Dual Swords', open: 0, rule: 'Takes 1\u20134. Hits twice for the die. Your Weak cuts each hit.' },   // v1.137.0 wording
     { ch: 'L', id: 'long', name: 'Long Sword', open: 1, rule: 'Takes 1\u20135. Deal the die, block 5 minus it. A 1: throw it for 6 and dodge every hit. It is back 6 turns later.' },
     { ch: 'F', id: 'fire', name: 'Fire Sword', open: 2, kit: ['shield', 'cleaver', 'fan'], rule: 'Takes an even die. Burn half of it. Past 5 burn, it hits instead.' }
   ];
@@ -211,7 +211,7 @@
   // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
   D.SHIELDS = [
     { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22124 (1 at least); a 6 also gives Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
-    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die \u22121: the first Spiked Shield die each turn only (later ones give just their block).' },
+    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die \u22121: the first Spiked Shield die each turn only. Later ones block 1 each.' },   // v1.137.0: later ones block 1 (was 0: they did nothing)
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and a quarter more (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
   ];
@@ -246,7 +246,7 @@
     dual: ['Hit {v}+1 three times', 'Hit {v}+1 three times; a 1 or 2: four times'],
     long: ['Deal {v}+1, block 8\u2212{v}. A 1: throw it for 8, dodge all hits, back when the box resets', 'Deal {v}+2, block 10\u2212{v}. A 1 or 2: throw it for 10, dodge all hits, back when the box resets'],
     fire: ['Burn half of {v}, round up, +1; past 5, hits instead', 'Burn {v}+1; past 5, hits for double'],
-    short: ['Deal {v}+1, foe Weak 1', 'Deal {v}+3, foe Weak 1'],
+    short: ['Deal {v}+1, foe Dazed 1', 'Deal {v}+3, foe Dazed 1'],
     longbow: ['Deal {v}+2. The 1st Bow form of a cycle: +3', 'Deal {v}+3. The 1st Bow form of a cycle: +5'],
     cross: ['Deal 2\u00d7{v}, through Guard', 'Deal 2\u00d7{v}, through Guard'],
     acid: ['Deal half of {v}, round up. Corrode +1', 'Deal half of {v}, round up, +1. Corrode +2'],
@@ -407,9 +407,9 @@
     torch:    { name: 'Torch', icon: 'fire', kind: 'atk', quest: true, need: [5, 6], once: true, text: 'Burn 3' },   // v1.39.0: was 6 (+: 5-6), Burn 2; a quest item, no +
     // v1.36.0 (#4): not 'deal double' (the Dual Swords' twin): deal it +2 and Fury +1 (Warrior rules 2+).
     daggers:  { name: 'Twin Daggers', icon: 'daggers', kind: 'atk', need: [1, 3], per: 2, text: 'Deal {v}+2, Fury +1, twice a turn', up: { need: [1, 4] } },
-    hammer:   { name: 'Hammer', icon: 'hammer', kind: 'atk', need: [5, 6], sx: [1, 5], lines: ['A 5: deal {v}+3', 'A 6: deal 6, foe Weak 2'], up: { need: [4, 6], lines: ['4\u20135: deal {v}+3', 'A 6: deal 6, foe Weak 2'] } },
+    hammer:   { name: 'Hammer', icon: 'hammer', kind: 'atk', need: [5, 6], sx: [1, 5], lines: ['A 5: deal {v}+3', 'A 6: deal 6, foe Dazed 2'], up: { need: [4, 6], lines: ['4\u20135: deal {v}+3', 'A 6: deal 6, foe Dazed 2'] } },
     spear:    { name: 'Spear', icon: 'spear', kind: 'atk', types: ['atk', 'def'], need: 'even', sx: [4, 6], lines: ['4 or 6: deal {v}+2', 'A 2: block 2'], up: { add: 2, lines: ['4 or 6: deal {v}+4', 'A 2: block 4'] } },
-    bow:      { name: 'Bow', icon: 'bow', kind: 'atk', types: ['atk', 'def'], need: 'odd', sx: [3, 6], lines: ['3 or 5: deal {v}+2', 'A 1: foe Weak 1'], up: { add: 2, lines: ['3 or 5: deal {v}+4', 'A 1: foe Weak 2'] } },
+    bow:      { name: 'Bow', icon: 'bow', kind: 'atk', types: ['atk', 'def'], need: 'odd', sx: [3, 6], lines: ['3 or 5: deal {v}+2', 'A 1: foe Dazed 1'], up: { add: 2, lines: ['3 or 5: deal {v}+4', 'A 1: foe Dazed 2'] } },
     buckler:  { name: 'Buckler', icon: 'buckler', kind: 'def', need: [4, 6], text: 'Block that much', up: { need: [3, 6] } },
     // v1.31.0: the 1st die a turn (any) heals half of it, round up (Herbs+: +1); a 2nd die heals 1. Every code.
     herbs:    { name: 'Herbs', icon: 'leaf', kind: 'def', need: [1, 6], per: 2, text: 'Heal half of {v}, round up. A 2nd die: heal 1', up: { add: 1, text: 'Heal half of {v}, round up, +1. A 2nd die: heal 1' } },
@@ -437,12 +437,12 @@
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, round down. Corrode +1', dn: { low: true, text: 'Deal half of {v}, round down, \u22121. Corrode +1' },  up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' }, up2: { add: 1, text: 'Deal half of {v} +1. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
     // v1.43.0: Trap, Ward and Taunt are quest items (D.QUESTS Knotted Arrow, Kept Ward, Sore Pride): no + any more.
-    trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Weak 2 (its hits deal 30% less)', 'A 2: foe Weak 1, Corrode +1 for 2 turns; rests 1 turn more'] },
+    trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Dazed 2 (its hits deal 30% less)', 'A 2: foe Dazed 1, Corrode +1 for 2 turns; rests 1 turn more'] },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2 now, or +1 next turn'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3 now, or +2 next turn'] } },
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
     quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
-    cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+2, foe Weak 1', up: { need: [3, 5] } },   // v1.36.0 (#4): +3 -> +2, foe Weak 1
+    cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+2, foe Dazed 1', up: { need: [3, 5] } },   // v1.36.0 (#4): +3 -> +2, foe Weak 1
     firearrow: { name: 'Fire Arrow', icon: 'firearrow', kind: 'atk', need: 'even', text: 'Deal half of {v} +3, burn 2', up: { add: 1, text: 'Deal half of {v} +3, burn 3' } },
     mark:     { name: 'Mark', icon: 'mark', kind: 'util', need: [4, 6], text: 'Your next hit deals double', up: { need: [3, 6] } },   // v1.36.0 (#4): was Nock's twin (next hit +4 / +2 +2)
     split:    { name: 'Split Arrow', icon: 'splitarrow', kind: 'util', need: [1, 6], cool: true, rest: 1, text: 'Get {v} back, and a copy', up: { add: 1, text: 'Get {v} back, and a copy +1' } },
@@ -468,7 +468,7 @@
     // all: spends all your mana (Overload, Fireball; one of the two a turn).
     spark:    { name: 'Jolt', icon: 'spark', kind: 'atk', spell: true, bolt: true, cost: 3, per: 2, text: 'Shock +1, deal {a}' },
     arc:      { name: 'Arc', icon: 'arc', kind: 'atk', spell: true, bolt: true, cost: 4, per: 4, text: 'Shock +1, then hit twice for your Shock', up: { text: 'Shock +1, then hit twice for your Shock +1' } },
-    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Weak +{a}: its hits deal 30% less' },
+    hex:      { name: 'Sap', icon: 'sap', kind: 'def', spell: true, cost: 3, text: 'Foe Dazed +{a}: its hits deal 30% less' },
     ward:     { name: 'Ward', icon: 'ward', kind: 'def', quest: true, spell: true, cost: 4, text: '+{a} Aura' },
     fireball: { name: 'Fireball', icon: 'fireball', kind: 'atk', spell: true, cost: 0, all: true, full: true, per: 1, text: 'At full mana: spend it all. Deal {a}, burn 5' },
     flame:    { name: 'Fire Coat', icon: 'flameshield', kind: 'def', types: ['def', 'atk'], spell: true, cost: 3, per: 2, text: '+{a} Aura. The foe burns now. If it attacks: burn +1' },
@@ -497,10 +497,10 @@
     sstrike:  { name: 'Spite Strike', icon: 'sstrike', kind: 'atk', need: [1, 4], text: 'Spend all Grudge: deal 2 for each', up: { need: [1, 5] } },
     // v1.37.0 (issue #7) Archer Weak cards. Shown names after the name check: Snag Shot (design: Hamstring, a WoW
     // skill), Wear Down (design: Bleed Out, a Flesh and Blood card), Burr Arrow (design: Pin Down, a Divinity and Guild Wars skill).
-    snag:     { name: 'Snag Shot', icon: 'snag', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Deal {v}+1, foe Weak +2', up: { add: 1, text: 'Deal {v}+1, foe Weak +3' } },
-    prey:     { name: 'Prey Shot', icon: 'prey', kind: 'atk', need: [4, 6], text: 'Deal {v}+2, 3 more if the foe is Weak', up: { need: [3, 6] } },
-    wear:     { name: 'Wear Down', icon: 'wear', kind: 'atk', need: [1, 6], text: 'Deal {v} + 2 for each foe Weak, then Weak \u22122', up: { add: 2, text: 'Deal {v}+2 + 2 for each foe Weak, then Weak \u22122' } },
-    burr:     { name: 'Burr Arrow', icon: 'burr', kind: 'atk', types: ['atk', 'def'], need: [1, 2], text: 'Deal {v}+1, foe Weak +1, its next attack hits once fewer', up: { need: [1, 3] } },
+    snag:     { name: 'Snag Shot', icon: 'snag', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Deal {v}+1, foe Dazed +2', up: { add: 1, text: 'Deal {v}+1, foe Dazed +3' } },
+    prey:     { name: 'Prey Shot', icon: 'prey', kind: 'atk', need: [4, 6], text: 'Deal {v}+2, 3 more if the foe is Dazed', up: { need: [3, 6] } },
+    wear:     { name: 'Wear Down', icon: 'wear', kind: 'atk', need: [1, 6], text: 'Deal {v} + 2 for each foe Dazed, then Dazed \u22122', up: { add: 2, text: 'Deal {v}+2 + 2 for each foe Dazed, then Dazed \u22122' } },
+    burr:     { name: 'Burr Arrow', icon: 'burr', kind: 'atk', types: ['atk', 'def'], need: [1, 2], text: 'Deal {v}+1, foe Dazed +1, its next attack hits once fewer', up: { need: [1, 3] } },
     retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 3 for each', up: { need: [1, 6] } },
     bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], sx: [1, 4], lines: ['3\u20134: block {v}, Thorns +3', '5\u20136: block {v}, Thorns stop fading'], up: { add: 1, lines: ['3\u20134: block {v}, Thorns +4', '5\u20136: block {v}+1, Thorns stop fading'] } },   // v1.36.0 (#4): 5-6 was block it, Thorns +1 (Tower's twin)
     unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } },
@@ -526,7 +526,7 @@
     // v1.94.0 the Armsmaster: its card (never placed) and the Spell box (no well, no mana).
     arms:  { name: 'Armsmaster', icon: 'long', kind: 'atk', need: [1, 6], per: 0, text: 'Four boxes of four forms' },
     ujolt: { name: 'Jolt', icon: 'spark', kind: 'atk', need: [1, 6], text: 'Deal {v}+1' },
-    usap:  { name: 'Sap', icon: 'sap', kind: 'def', types: ['def', 'atk'], need: [1, 6], text: '1\u20132: foe Weak 1; 3\u20134: foe Weak 2' },
+    usap:  { name: 'Sap', icon: 'sap', kind: 'def', types: ['def', 'atk'], need: [1, 6], text: '1\u20132: foe Dazed 1; 3\u20134: foe Dazed 2' },
     uward: { name: 'Ward', icon: 'ward', kind: 'def', need: [1, 6], text: 'Block {v}+2' },
     ucold: { name: 'Cold Hand', icon: 'chill', kind: 'def', need: [1, 6], text: 'Chill +1 (a 4: +2)' },
     // Druid kit. Seed: a quest item (Ripe Grove), so no +.
@@ -541,7 +541,7 @@
     seedpod:  { name: 'Seed Pod', icon: 'seedpod', kind: 'util', need: [1, 6], duo: { k: 'sum', lo: 2, hi: 12 }, groveOpen: true, text: 'Add both dice to the Grove', up: { add: 2, text: 'Add both dice +2 to the Grove' } },
     nettle:   { name: 'Nettle Lash', icon: 'nettle', kind: 'atk', need: 'even', text: 'Deal {v}+1, burn 1. Grove resting: burn 2', up: { add: 1, text: 'Deal {v}+2, burn 1. Grove resting: burn 2' } },
     greenmend: { name: 'Green Mend', icon: 'greenmend', kind: 'def', need: [1, 4], groveOpen: true, text: 'Take 3 pips from the Grove: heal 2', up: { add: 1, text: 'Take 3 pips from the Grove: heal 3' } },
-    thistle:  { name: 'Thistle Dust', icon: 'thistle', kind: 'def', need: [1, 2], text: 'Foe Weak 2', up: { add: 1, text: 'Foe Weak 3' } },
+    thistle:  { name: 'Thistle Dust', icon: 'thistle', kind: 'def', need: [1, 2], text: 'Foe Dazed 2', up: { add: 1, text: 'Foe Dazed 3' } },
     // v1.77.0 belt items (D.BELT): no gear slot, no die; tap once a fight (D.useItem). The rest is the old card's text.
     shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, item: true, text: 'Grove resting: end the rest now. Grove open: add 4 to it', up: { add: 2, text: 'Grove resting: end the rest now. Grove open: add 6 to it' } },
     suddengrove: { name: 'Sudden Grove', icon: 'suddengrove', kind: 'util', need: [1, 6], once: true, item: true, groveOpen: true, text: 'The Grove fills now: transform', up: { add: 4, text: 'The Grove fills now: transform, block 4' } },
@@ -557,7 +557,7 @@
     coalspill: { name: 'Coal Spill', icon: 'coals', kind: 'atk', need: [1, 2], text: 'Burn 2', up: { add: 1, text: 'Burn 3' } },
     flarecut:  { name: 'Flare Cut', icon: 'flarecut', kind: 'atk', need: [5, 6], text: 'Deal {v}, burn 1', up: { add: 1, text: 'Deal {v}+1, burn 1' } },
     hotguard:  { name: 'Hot Guard', icon: 'hotguard', kind: 'atk', types: ['atk', 'def'], need: 'odd', text: 'Burn 1, block 1', up: { add: 1, text: 'Burn 1, block 2' } },
-    forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3, through Guard', 'Even: deal {v}, foe Weak 1'], up: { add: 1, lines: ['Odd: deal {v}+4, through Guard', 'Even: deal {v}+1, foe Weak 1'] } },   // v1.36.0 (#4): odd was +2, Corrode +1 (the Acid Bow's twin)
+    forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3, through Guard', 'Even: deal {v}, foe Dazed 1'], up: { add: 1, lines: ['Odd: deal {v}+4, through Guard', 'Even: deal {v}+1, foe Dazed 1'] } },   // v1.36.0 (#4): odd was +2, Corrode +1 (the Acid Bow's twin)
     // v1.36.0 (#4): was Focus's twin (odd: mana +2) and Ward's (even: Aura +2). Now one line: deal the die, Shock +1 (bot check: 'make it a 4' was only mana, ~0; Aura or Chill each turn, +20 or more).
     moon:     { name: 'Moon Charm', icon: 'moon', kind: 'atk', need: [1, 4], text: 'Deal {v}, Shock +1', up: { add: 1, text: 'Deal {v}+1, Shock +1' } },
     spikebash: { name: 'Spike Bash', icon: 'spikebash', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: deal 4 + your Thorns', '1\u20133: Thorns {v}+1'], up: { add: 1, lines: ['A 4: deal 5 + your Thorns', '1\u20133: Thorns {v}+2'] } },
@@ -637,12 +637,12 @@
     // otImm: no Weak or Clumsy on you (1: until the Grove opens again, 2: the rest of the fight); otImmAtk: attacks +n then.
     bear: { A: { name: 'Fur Wall', up: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Bear, and block 1 for each die put in' }, up2: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Bear, and block 2 for each die put in' } },
             B: { name: 'Mauler', up: { fx: { otCor: 3 }, text: 'Grove: add {v}. At 12: the Bear, and the foe gets Corrode 3' }, up2: { fx: { otCor: 1 }, text: 'Grove: add {v}. At 12: the Bear, and the foe gets Corrode 4' } } },
-    wolf: { A: { name: 'Pack Bite', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Weak 5' } },
+    wolf: { A: { name: 'Pack Bite', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Dazed 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Dazed 5' } },
             B: { name: 'Run Down', up: { fx: { otImm: 1 }, text: 'Grove: add {v}. At 12: the Wolf; no Weak or Clumsy on you until the Grove opens' }, up2: { fx: { otImmAtk: 1 }, text: 'Grove: add {v}. At 12: the Wolf; until the Grove opens, no Weak or Clumsy and attacks +1' } } },
     wyvern: { A: { name: 'Breath', up: { fx: { otBurn: 3 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 3' }, up2: { fx: { otBurn: 2, fireMax: 2 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 5 (burn up to 7)' } },
               B: { name: 'Dive', up: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 1 for each die put in' }, up2: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 2 for each die put in' } } },
-    owl: { A: { name: 'Far Sight', up: { fx: { otImm: 2 }, text: 'Grove: add {v}. At 12: the Owl; no Weak or Clumsy on you this fight' }, up2: { fx: { otCoal: 1 }, text: 'Grove: add {v}. At 12: the Owl; no Weak, Clumsy or Freeze on you this fight' } },
-           B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Weak 5' } } },
+    owl: { A: { name: 'Far Sight', up: { fx: { otImm: 2 }, text: 'Grove: add {v}. At 12: the Owl; no Weak or Clumsy on you this fight' }, up2: { fx: { otCoal: 1 }, text: 'Grove: add {v}. At 12: the Owl; no Weak, Clumsy or Frozen on you this fight' } },
+           B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Dazed 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Dazed 5' } } },
     // v1.70.0 Magician (user): Loaded, your dice never roll a 1 (++: 1 or 2); Wild, once a turn a Magic die of any face (++: twice).
     hands: { A: { name: 'Loaded', up: { fx: { kLo: 1 }, text: 'Two zones of 5 a turn. Your dice never roll a 1' }, up2: { fx: { kLo: 1 }, text: 'Two zones of 5 a turn. Your dice never roll a 1 or 2' } },
              B: { name: 'Wild', up: { fx: { kWild: 1 }, text: 'Two zones of 5 a turn. Once a turn, set one die to any number (a Magic die)' }, up2: { fx: { kWild: 1 }, text: 'Two zones of 5 a turn. Twice a turn, set one die to any number (a Magic die)' } } }
@@ -786,7 +786,7 @@
   function treeText(id, lv, s, t) {
     if (!s || !s.tree) return t;
     if (id === 'torch' && T(s, 'torch')) return 'Burn ' + (D.TORCH_BURN + T(s, 'torch'));
-    if (id === 'trap' && T(s, 'trap')) return t.replace('Weak 2', 'Weak ' + (2 + T(s, 'trap')));
+    if (id === 'trap' && T(s, 'trap')) return t.replace('Dazed 2', 'Dazed ' + (2 + T(s, 'trap')));
     if (id === 'dodge' && T(s, 'duck')) return 'Dodge one hit of the next move, block ' + ((lv ? 1 : 0) + T(s, 'duck'));
     return t;
   }
@@ -914,7 +914,7 @@
     prism:    { name: 'Prism Quiver', cls: 'archer', text: 'Your aimed die can go 1 up or 1 down when you use it.' },
     // v1.37.0 (issue #7): only Archer runs (rules 3) draw it, in the Lantern's place (D.AART_IDS3). Design name Hunter's Eye
     // (a Borderlands 3 skill).
-    lens:     { name: 'Scout\u2019s Lens', archer: true, text: 'Archer: your bow and Archer attack cards deal 1 more on each hit to a Weak foe.' },
+    lens:     { name: 'Scout\u2019s Lens', archer: true, text: 'Archer: your bow and Archer attack cards deal 1 more on each hit to a Dazed foe.' },
     // v1.26.0 Mage: its class artifact (D.CLASS_ART) and two artifacts only Mage runs draw (D.MART_IDS).
     gem:      { name: 'Mana Pearl', cls: 'mage', text: 'Up to 5 mana you did not use carries on to the next fight.' },
     ink:      { name: 'Spell Ink', mage: true, text: 'Your first spell in each fight costs 1 less.' },
@@ -1142,7 +1142,7 @@
     weak:   { name: 'Weak', text: 'Your hits deal less each: Weak 1\u20132 \u22121, 3\u20134 \u22122, 5\u20136 \u22123. It adds up (6 at most) and drops 1 a turn.' },
     clumsy: { name: 'Clumsy', text: 'Your cards block 1 less.' },
     freeze: { name: 'Frozen', text: 'One card is frozen this turn (the Magician: 1 re-roll fewer this turn).' },
-    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge, the Magician\u2019s zones put no Burn, Chill or Weak on the foe.' }
+    mute:   { name: 'Mute', text: 'For a turn: the Warrior gets and uses no Fury, the Archer cannot Aim, the Mage\u2019s well gives half mana (round up), the Guardian gets and spends no Grudge, the Magician\u2019s zones put no Burn, Chill or Dazed on the foe.' }
   };
   // The status a foe move leaves (rules 2: D.FX; rules 3: + D.FX3 and the elite's Mute), or null.
   function firstHit(id) { var mv = FOES[id].moves; for (var i = 0; i < mv.length; i++) if (mv[i].k === 'hit') return i; return -1; }
@@ -2014,7 +2014,7 @@
   };
   // What Temper t gives form id: Sap and Cold Hand +t Weak / Chill, the Fire Sword +t burn, the rest +3t to each hit and block.
   // v1.134.0: a form's + or ++ text (D.ARMS_UP); Sap: Weak +t.
-  D.temperLine = function (id, t) { return id === 'usap' ? 'Weak +' + t : D.ARMS_UP[id] ? D.ARMS_UP[id][t - 1].replace(/\{v\}/g, 'X') : ''; };
+  D.temperLine = function (id, t) { return id === 'usap' ? 'Dazed +' + t : D.ARMS_UP[id] ? D.ARMS_UP[id][t - 1].replace(/\{v\}/g, 'X') : ''; };
   D.armsName = function (g) { return cardOf(g).name + (g.t === 2 ? '++' : g.t ? '+' : ''); };
   function honeCan(s) { return D.KPOOL.filter(function (id) { return D.HONE[id] && D.honeLv(s, id) < D.HONE_MAX; }); }
   D.EVENTS = {
@@ -2091,10 +2091,10 @@
         return { step: 'notch' };
       } },
     echo: { name: 'Shouting Cave', scene: 'A dark cave. Every sound comes back, louder.',
-      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : noGain(s) ? noGainWhy(s) : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Weak ' + D.SHOUT }, { say: 'Walk on' }]; },
+      lines: function (s) { return [{ say: 'Drop a card for good', sub: '+1 die', why: s.cls === 'magician' ? 'The Magician has no cards.' : noGain(s) ? noGainWhy(s) : s.dice >= D.MAX_DICE ? 'You have ' + D.MAX_DICE + ' dice.' : evCards(s, function () { return true; }).length ? '' : 'No card to drop.' }, { say: 'Shout', sub: 'the next foe starts Dazed ' + D.SHOUT }, { say: 'Walk on' }]; },
       pick: function (s, i) {
         if (i === 0) return { step: 'drop' };
-        if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Weak ' + D.SHOUT + '.'; }
+        if (i === 1) { nx(s).fweak = D.SHOUT; return 'Your shout rolls ahead of you. The next foe starts Dazed ' + D.SHOUT + '.'; }
         return 'You walk on.';
       } }
   };
@@ -2809,7 +2809,7 @@
     soil: { name: 'Ember Oil', icon: 'fire', cost: 10, text: 'This turn, each attack you make also burns the foe ' + D.SHOP_N.oil + '.' },
     sslate: { name: 'Clean Slate', icon: 'up', cost: 8, text: 'Clear all your statuses now: Weak, Clumsy, Frozen and Mute.' },
     sflask: { name: 'Spark Flask', icon: 'spark', cost: 10, text: 'Deal ' + D.SHOP_N.flask + ' to the foe (its block soaks first).' },
-    ssmoke: { name: 'Smoke Bomb', icon: 'smoke', cost: 8, text: 'The foe is Weak ' + D.SHOP_N.smoke + '.' },
+    ssmoke: { name: 'Smoke Bomb', icon: 'smoke', cost: 8, text: 'The foe is Dazed ' + D.SHOP_N.smoke + '.' },
     scharm: { name: 'Lucky Charm', icon: 'reroll', cost: 10, text: D.SHOP_N.rr + ' more re-rolls this fight.' }
   };
   D.SHOP_IDS = Object.keys(D.SHOP);
@@ -3279,9 +3279,9 @@
     if (o.heal) p.push('heal ' + o.heal);
     if (o.burn) p.push('Burn ' + o.burn);
     if (o.chill) p.push('Chill ' + o.chill);
-    if (o.weak) p.push('foe Weak ' + o.weak);
+    if (o.weak) p.push('foe Dazed ' + o.weak);
     if (o.show) p.push('Showman: ' + D.showText(o.show));
-    return nm + ': ' + (p.length ? p.join(', ') : 'nothing') + (o.half ? ' (half: it clears a foe die)' : '') + (o.muted ? ' (Mute: no Burn, Chill or Weak)' : '');
+    return nm + ': ' + (p.length ? p.join(', ') : 'nothing') + (o.half ? ' (half: it clears a foe die)' : '') + (o.muted ? ' (Mute: no Burn, Chill or Dazed)' : '');
   };
   // The hand rules in a line each (How to play, the Hands lookup, the Library, the glossary). [name, does, example].
   D.handRules = function () {
@@ -3289,14 +3289,14 @@
     return [
       ['High Card', 'Hit ' + sp(H.highX) + ' highest die, block ' + sp(H.highB) + ' lowest (round down, 1 at least).', [9, 6, 4, 2, 1]],
       ['Pair (odd)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die, Burn ' + H.oddBurn + ' or Chill ' + H.oddChill + ' (the preview shows which).', [7, 7, 1, 4, 10]],
-      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die' + (H.pairWeak ? ', foe Weak ' + H.pairWeak : '') + '.', [6, 6, 1, 4, 9]],
+      ['Pair (even)', 'Hit ' + sp(H.pairX) + ' pair\u2019s number, block ' + sp(H.pairB) + ' lowest other die' + (H.pairWeak ? ', foe Dazed ' + H.pairWeak : '') + '.', [6, 6, 1, 4, 9]],
       ['Two Pair', 'Hit ' + w(H.twoX) + 'both pairs\u2019 numbers added, block ' + sp(H.twoB) + ' 5th die; the higher pair\u2019s status at ' + H.twoSt + '.', [8, 8, 3, 3, 6]],
       ['Three of a Kind', 'Hit ' + sp(H.threeX) + ' number' + (H.threeB ? ', block ' + sp(H.threeB) + ' lowest other die' : '') + '.', [9, 9, 9, 2, 5]],
       ['Flush (all odd)', 'Hit ' + sp(H.flushX) + ' sum, Burn ' + H.flushBurn + (H.flushChill ? ', Chill ' + H.flushChill : '') + '.', [1, 3, 5, 7, 9]],
-      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum' + (H.flushWeak ? ', foe Weak ' + H.flushWeak : '') + '.', [2, 4, 4, 8, 10]],
+      ['Flush (all even)', 'Hit ' + sp(H.flushX) + ' sum, block ' + sp(H.flushB) + ' sum' + (H.flushWeak ? ', foe Dazed ' + H.flushWeak : '') + '.', [2, 4, 4, 8, 10]],
       ['Straight', '5 in a row (1\u20135 up to 6\u201310): hit ' + sp(H.straightX) + ' sum, through Guard.', [3, 4, 5, 6, 7]],
       ['Full House', 'Hit ' + w(H.fullX) + 'the three\u2019s and the pair\u2019s numbers added' + (H.fullH ? ', heal ' + sp(H.fullH) + ' pair\u2019s number' : '') + '.', [7, 7, 7, 4, 4]],
-      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number' + (H.fourWeak ? ', foe Weak ' + H.fourWeak : '') + '.', [6, 6, 6, 6, 2]],
+      ['Four of a Kind', 'Hit ' + sp(H.fourX) + ' number' + (H.fourWeak ? ', foe Dazed ' + H.fourWeak : '') + '.', [6, 6, 6, 6, 2]],
       ['Five of a Kind', 'Any number: clear all your statuses, hit ' + w(H.fiveX) + 'the foe\u2019s max health (its block soaks first), heal ' + H.fiveH + '.' + (H.fiveOnce ? ' Once a fight (Encore: twice' + (H.encoreH !== H.fiveH ? (H.encoreH ? '; the 2nd heals ' + H.encoreH : '; the 2nd heals nothing') : '') + ').' : '') + (H.fiveOne ? ' One zone a turn.' : '') + ' After that, and with a Magic die, it plays as Four of a Kind.', [7, 7, 7, 7, 7]]
     ];
   };
@@ -3847,7 +3847,7 @@
       // later ones give only their block. The Armsmaster's Spiked form keeps the old rule (D.ARMS_KEEP.spikedEvery).
       var spkLate = id === 'spiked' && !brc && D.SPIKED_ONCE && !(arms(s) && D.ARMS_KEEP.spikedEvery) && f.spkT === f.turn;
       f.spkLate = spkLate;
-      ev.push({ k: 'block', n: addBlock(s, f, (brc ? W(s, 'braceBlk') : id === 'spiked' ? (arms(s) ? D.ARMS_KEEP.spikedBlock : D.GTUNE.spikedBlock) : v) + wb), total: f.pBlock });
+      ev.push({ k: 'block', n: addBlock(s, f, (brc ? W(s, 'braceBlk') : id === 'spiked' ? (arms(s) ? D.ARMS_KEEP.spikedBlock : spkLate ? D.GTUNE.spikedLate : D.GTUNE.spikedBlock) : v) + wb), total: f.pBlock });   // v1.137.0: a later Spiked die a turn blocks 1
       if (!brc && !spkLate) {
         if (id === 'spiked') f.spkT = f.turn;
         var tn = (id === 'spiked' ? v : 0) + (id === 'spiked' && arms(s) ? D.ARMS_KEEP.spiked : D.GTUNE[id]) + cd.add, t0 = f.thorns || 0;
@@ -4234,7 +4234,7 @@
       else if (e.k === 'aura') out.push('+' + e.n + ' Aura');
       else if (e.k === 'burn') out.push('burn +' + e.n);
       else if (e.k === 'heal') out.push('heal ' + e.n);
-      else if (e.k === 'sap') out.push('foe Weak ' + e.n + D.foeWeakSay);
+      else if (e.k === 'sap') out.push('foe Dazed ' + e.n + D.foeWeakSay);
       else if (e.k === 'chill') out.push('Chill ' + e.total);
       else if (e.k === 'shock') out.push('Shock ' + e.n);
       else if (e.k === 'flame') out.push('if it attacks: burn +' + e.n);
@@ -4385,7 +4385,7 @@
     else if (id === 'magic') out.push(D.MAGIC[D.magicRow(v)].name + ': deal ' + dmg + (r.ev.some(function (e) { return e.pierce; }) ? ' through Guard' : '') + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (id === 'volley' && vol0 != null && vol0 >= 0) out.push('Deal ' + dmg + ' (' + v + ' +' + (D.TUNE.volley + D.card(t.gear[c]).add) + ')' + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (id === 'volley') out.push('Deal ' + dmg + '; 2nd ' + v + ': +' + (v + D.TUNE.volley + D.card(t.gear[c]).add));
-    else if (id === 'trap') out.push('Foe Weak ' + f.fweak + D.foeWeakSay);
+    else if (id === 'trap') out.push('Foe Dazed ' + f.fweak + D.foeWeakSay);
     else if (id === 'fire' && spill) out.push((burn ? 'Burn +' + burn + ', then hit ' : 'Burn is full: hit ') + dmg + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (dmg && cr) out.push('Deal ' + dmg + (weak ? ' (Weak \u2212' + weak + ')' : '') + cr);
     else if (thrown) out.push('Throw: ' + dmg + (thrown.leap ? ', leap: take \u00bc of each hit, no block' : ', dodge all') + ', back in ' + (thrown.back || D.THROW_BACK));
@@ -4414,8 +4414,8 @@
     // v1.36.0: Hide Coat's Grudge, Cloak's Weak, Twin Daggers' Fury, Bramble Wall's no fading.
     r.ev.forEach(function (e) {
       if (e.k === 'grudge' && e.n > 0 && id === 'hide') out.push('Grudge +' + e.n);
-      else if (e.k === 'trap' && id === 'cloak') out.push('foe Weak ' + e.n + D.foeWeakSay);
-      else if (e.k === 'trap' && e.knotted) out.push('foe Weak +' + e.add);   // v1.43.0 Knotted Arrow
+      else if (e.k === 'trap' && id === 'cloak') out.push('foe Dazed ' + e.n + D.foeWeakSay);
+      else if (e.k === 'trap' && e.knotted) out.push('foe Dazed +' + e.add);   // v1.43.0 Knotted Arrow
       else if (e.k === 'furyup' && id === 'daggers') out.push('Fury +' + e.n);
       else if (e.k === 'tkeep') out.push('Thorns stop fading');
     });
@@ -4533,9 +4533,9 @@
       needs: { gear: 'fan', weapon: ['fire'] }, on: { ev: 'win', count: 8 },
       reward: [{ k: 'consume', gear: 'fan' }, { k: 'art', id: 'mastery' }], done: 'Quest done: the Ember Fan is used up; you have Bellows Mastery. Attacks that add burn deal 1 more a hit.' },
     // v1.43.0 class quests: the kit's Trap, Ward and Taunt (D.CQ_WINS battles). The reward is a mod on your weapon.
-    { id: 'knotted', name: 'Knotted Arrow', item: 'Trap', text: 'Knotted Arrow', goal: 'Earn ' + D.CQ_WINS.knotted + ' XP holding the Trap: Knotted Arrow (your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK + '). The Trap is used up.',
+    { id: 'knotted', name: 'Knotted Arrow', item: 'Trap', text: 'Knotted Arrow', goal: 'Earn ' + D.CQ_WINS.knotted + ' XP holding the Trap: Knotted Arrow (your first bow shot each turn also leaves the foe Dazed ' + D.KNOT_WEAK + '). The Trap is used up.',
       needs: { gear: 'trap', cls: ['archer'] }, on: { ev: 'win', count: D.CQ_WINS.knotted },
-      reward: [{ k: 'consume', gear: 'trap' }, { k: 'mod', mod: 'knotted' }], done: 'Quest done: the Trap is used up; Knotted Arrow. Your first bow shot each turn leaves the foe Weak ' + D.KNOT_WEAK + '.' },
+      reward: [{ k: 'consume', gear: 'trap' }, { k: 'mod', mod: 'knotted' }], done: 'Quest done: the Trap is used up; Knotted Arrow. Your first bow shot each turn leaves the foe Dazed ' + D.KNOT_WEAK + '.' },
     { id: 'kept', name: 'Kept Ward', item: 'Ward', text: 'Kept Ward', goal: 'Earn ' + D.CQ_WINS.kept + ' XP holding the Ward: Kept Ward (start each fight with Aura ' + D.KEPT_AURA + '). The Ward is used up.',
       needs: { gear: 'ward', cls: ['mage'] }, on: { ev: 'win', count: D.CQ_WINS.kept },
       reward: [{ k: 'consume', gear: 'ward' }, { k: 'mod', mod: 'kept' }], done: 'Quest done: the Ward is used up; Kept Ward. Each fight starts with Aura ' + D.KEPT_AURA + '.' },
@@ -4555,7 +4555,7 @@
   D.WMODS = { lit: { name: 'Lit', icon: 'fire', text: 'Each use first breaks ' + D.LIT_BREAK + ' of the foe\u2019s guard', brk: D.LIT_BREAK } };
   // v1.43.0 class quest mods: bweak: the first bow shot each turn gives the foe this much Weak; aura / grudge: each
   // fight starts with this much more (the normal caps).
-  D.WMODS.knotted = { name: 'Knotted Arrow', icon: 'trap', text: 'Your first bow shot each turn also leaves the foe Weak ' + D.KNOT_WEAK, bweak: D.KNOT_WEAK };
+  D.WMODS.knotted = { name: 'Knotted Arrow', icon: 'trap', text: 'Your first bow shot each turn also leaves the foe Dazed ' + D.KNOT_WEAK, bweak: D.KNOT_WEAK };
   D.WMODS.kept = { name: 'Kept Ward', icon: 'ward', text: 'Start each fight with Aura ' + D.KEPT_AURA, aura: D.KEPT_AURA };
   D.WMODS.ripe = { name: 'Ripe Grove', icon: 'seed', text: 'Once a fight, a die you put in the Grove counts double', ripe: 1 };
   D.WMODS.pride = { name: 'Sore Pride', icon: 'taunt', text: 'Start each fight with Grudge ' + D.PRIDE_GRUDGE, grudge: D.PRIDE_GRUDGE };
@@ -5265,7 +5265,7 @@
       else t = D.cardText({ id: o.id, up: true }) + '.';
       return { kind: o.cost ? 'Upgrade \u00b7 ' + o.cost + ' gold' : 'Upgrade', name: c.name + '+', text: t, icon: c.icon };
     }
-    if (o.t === 'temper') return { kind: o.cost ? 'Temper \u00b7 ' + o.cost + ' gold' : o.n === 2 ? 'Rare temper' : 'Temper', name: 'Temper a form' + (o.n === 2 ? ' twice' : ''), text: 'Pick a form: its + (then ++), and its hits and blocks +' + D.ARMS.temper + ' a step.', icon: 'up' };   // v1.94.0
+    if (o.t === 'temper') return { kind: o.cost ? 'Temper \u00b7 ' + o.cost + ' gold' : o.n === 2 ? 'Rare temper' : 'Temper', name: 'Temper a form' + (o.n === 2 ? ' twice' : ''), text: 'Pick a form: its + (then ++); each grows its own thing.', icon: 'up' };   // v1.137.0: was the old +3 a step (v1.134.0 missed it)   // v1.94.0
     if (o.t === 'hone') {
       var hl0 = s ? D.honeLv(s, o.id) : 0, hl1 = Math.min(D.HONE_MAX, hl0 + (o.n || 1));
       return { kind: o.cost ? 'Hone \u00b7 ' + o.cost + ' gold' : o.n === 2 ? 'Rare hone' : 'Hone a hand', name: D.HAND_NAME[o.id] + (hl1 === 2 ? '++' : '+'), text: D.HAND_NAME[o.id] + ' deals ' + (hl1 * D.HONE[o.id]) + ' more' + (hl0 ? ' (now ' + (hl0 * D.HONE[o.id]) + ')' : '') + '.', icon: 'hands' };

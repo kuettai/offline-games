@@ -2998,7 +2998,7 @@ test('v1.29.0 Archer nodes: Quick Aim (a 2nd Aim once a fight), Low Duck block +
   // Duck: base Duck blocks 1; Trap: Weak 3.
   const di = s.gear.findIndex((g) => g.id === 'dodge'), tr = s.gear.findIndex((g) => g.id === 'trap');
   assert.equal(D.card(s.gear[di], s).text, 'Dodge one hit of the next move, block 1');
-  assert.ok(/^A 1: foe Weak 3/.test(D.card(s.gear[tr], s).text), 'v1.33.0 Trap is a split card: ' + D.card(s.gear[tr], s).text);
+  assert.ok(/^A 1: foe Dazed 3/.test(D.card(s.gear[tr], s).text), 'v1.33.0 Trap is a split card: ' + D.card(s.gear[tr], s).text);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 1, on: -1 });
   const n = s.fight.dice.length;
   s.fight.clumsy = 0;
@@ -4769,7 +4769,7 @@ test('v1.43.0 Knotted Arrow: the first bow shot each turn also gives the foe Wea
   for (const d of [0, 1, 2]) D.place(l, d, 0);
   assert.equal(l.fight.fweak, 1, 'a Long Bow shot of 3 dice: Weak 1');
   const p = fightAt('RASN-48213', [3]); p.wmod = ['knotted'];
-  assert.match(D.preview(p, 0, 0), /foe Weak \+1/);
+  assert.match(D.preview(p, 0, 0), /foe Dazed \+1/);
 });
 test('v1.43.0 Kept Ward: each fight starts with Aura 4, with Aura Start, under the cap (Still Mind 18)', () => {
   const s = plain(D.newRun('RMO-48213')); s.wmod = ['kept']; D.enter(s, 0);
