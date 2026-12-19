@@ -70,7 +70,6 @@
   // (round up), and block does not help.
   D.LEAP_TAKE = 0.25;
   D.CORRODE_MAX = 5;        // Corrode stacks on a foe (Acid Bow, v1.23.0)
-  D.ACID_TUNE = { capCut: 1, poolDiv: 3 };   // v1.130.0 the Acid Bow's own Corrode cap cut and Acid Pool's share (half)
   D.CORRODE_FADE = 1;   // v1.130.0 (user agreed): Corrode drops this much at the end of each turn, after the foe's move (like Thorns); Trap's timed share drops first
   // Balance (v1.23.0, tools/dice-sim.js): a Dodge that waits for the next hit made the Archer win
   // 85-98% of runs. It covers only the foe's next move (false), and Dodge and Trap rest a few turns.
@@ -111,7 +110,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, towerOnce: 0, spikedCap: 0, spikedFade: 0, spikedMin: 0, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, hide: 1, spiked: -1, spikedBlock: 0, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -196,7 +195,7 @@
     { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it \u22122. Twice a turn.' },
     { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 to 3 dice, one shot. The first deals itself, each more die +1.' },
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it \u22121, straight through the foe\u2019s Guard.' },
-    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half (round down), and the foe gets Corrode: +1 on every hit it takes, 4 at most. Corrode drops 1 each turn.' }
+    { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half (round down), and the foe gets Corrode: +1 on every hit it takes. Corrode drops 1 each turn.' }
   ];
   // v1.26.0 Mage staffs: M + staff letter (RMO- Oak, RMF- Fire, RMR- Rune, RMS- Storm). Staff letters
   // are only read after the M. Mage codes always play rules 3. Opened by Mage wins only (wonM).
@@ -238,7 +237,7 @@
   D.ARMS_BOX = [['sword', 'dual', 'long', 'fire'], ['short', 'longbow', 'cross', 'acid'], ['tower', 'spiked', 'mace', 'bash'], ['ujolt', 'usap', 'uward', 'ucold']];
   D.ARMS_BOXN = ['Sword', 'Bow', 'Shield', 'Spell'];
   // The Armsmaster's own text for forms whose card text speaks of more dice a turn or a timed throw.
-  D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', cross: 'Deal {v}, through Guard', acid: 'Deal half of {v}, Corrode +1', tower: 'Block {v}\u22123, Thorns +1', spiked: 'Block 1, Thorns {v}+1', mace: 'Deal {v} + your Grudge \u00d71.5', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
+  D.ARMS_TEXT = { short: 'Deal {v}', longbow: 'Deal {v}', cross: 'Deal {v}, through Guard', tower: 'Block {v}\u22123, Thorns +1', spiked: 'Block 1, Thorns {v}+1', mace: 'Deal {v} + your Grudge \u00d71.5', long: 'Deal {v}, block 5\u2212{v}. A 1: throw it for 6, dodge all hits, back when the box resets' };
   D.ARMS = { temper: 3, finale: 3, misfire: 1, guard: 2, guardThorns: 1, trapAt: 5 };   // README-v2.1 picks
   // v1.130.0: the weapon pass cut the Short Bow shot, the Spiked Shield and the Grudge Mace; the Armsmaster's forms keep
   // their v1.107 numbers (no Magician change): Short Bow +0 a shot, Spiked Shield block 1 and Thorns the die +1, Mace Grudge x1.5.
@@ -591,7 +590,7 @@
                B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
     cross: { A: { name: 'Spare Bolt', up: { fx: { reload: 3 }, text: 'Deal {v}, through Guard. A 6 gives you a 3 back (a new die, once a turn)' }, up2: { fx: { reload: 1 }, text: 'Deal {v}, through Guard. A 6 gives you a 4 back (a new die, once a turn)' } },
              B: { name: 'Nick Bolt', up: { fx: { bleed: 1, bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed 1: the foe takes its Bleed each time it attacks' }, up2: { fx: { bleedMax: 1 }, text: 'Deal {v}, through Guard. Bleed +1 (2 at most): the foe takes its Bleed each time it attacks' } } },
-    acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2. Corrode up to 6' } },
+    acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2. Corrode up to 7' } },
             B: { name: 'Dull Sting', up: { fx: { numb: 5 }, text: 'Deal half of {v}, round down, Corrode +1. A 5: the foe\u2019s next attack deals 1 less a hit' }, up2: { fx: { numb: -2 }, text: 'Deal half of {v}, round down, Corrode +1. A 3 or 5: the foe\u2019s next attack deals 1 less a hit' } } },   // v1.130.0: ++ keeps the 3
     oak: { A: { name: 'Slow Root', up: { fx: { root: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number as mana again next turn' }, up2: { fx: { rootAdd: 1 }, text: 'Add {v}+1 as mana. The 1st die each turn gives its number +1 as mana again next turn' } },
            B: { name: 'Ice Sprout', up: { fx: { seed4: 2 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (twice a turn)' }, up2: { fx: { seed4: 1 }, text: 'Add {v}+1 as mana. A 4 also gives the foe Chill +1 (3 times a turn)' } } },
@@ -722,7 +721,7 @@
     // Long Bow shot at 2 dice; Coat of Flames; Big Shield (class tree).
     if (wOn(s) && g.id === s.weapon) {
       if (Array.isArray(need) && need.length === 2) need = [Math.max(1, need[0] - W(s, 'lo')), Math.min(6, need[1] + W(s, 'hi'))];
-      per += W(s, 'per') - (W(s, 'perOff') && s.fight && s.fight.turn % (W(s, 'perEvery') || 2) !== 1 % (W(s, 'perEvery') || 2) ? W(s, 'perOff') : 0);   // v1.130.0 perOff: that many uses fewer on even turns (Twin Vials: every other turn)
+      per += W(s, 'per') - (W(s, 'perOff') && s.fight && s.fight.turn % 2 === 0 ? W(s, 'perOff') : 0);   // v1.130.0 perOff: that many uses fewer on even turns (Twin Vials: every other turn)
       if (pth && per > per0 + W(s, 'per')) per = Math.max(per0 + W(s, 'per'), Math.min(3, per));   // v1.56.0 cap: 3 dice a turn
     }
     if (s && g.id === 'flame') per += W(s, 'coatPer');
@@ -2190,13 +2189,11 @@
       if (X(s, 'weak')) youWeak(f, X(s, 'weak'));
     }
     // v1.32.0 weapon tree caps for this fight (burn: Dry Wood, Blaze Up, Hot Coals; Corrode: Strong Acid); Embers.
-    // v1.130.0 ACID_TUNE.capCut: an Acid Bow run's Corrode cap is that much lower (not the Armsmaster).
     if (wOn(s)) {
       f.fireCap = D.FIRE_MAX + W(s, 'fireMax');
       f.corCap = D.CORRODE_MAX + W(s, 'corMax');
       if (s.embers) f.burn = Math.min(f.fireCap, s.embers);
     }
-    if (s.weapon === 'acid' && !arms(s) && D.ACID_TUNE.capCut) f.corCap = (wOn(s) ? f.corCap : D.CORRODE_MAX) - D.ACID_TUNE.capCut;
     s.embers = 0;
     if (s.cls === 'mage') {
       if (s.tree || wOn(s)) f.manaCap = D.skillMax(s) + W(s, 'manaMax');
@@ -2211,8 +2208,7 @@
     // v1.28.0 Guardian: Grudge (class start, + what Old Scar carried), Thorns, Taunt, Hold Fast's kept block,
     // Unbreakable (unb: hits of the next move deal 1 at most), Heavy Plate (plate: attack cards 1 less a hit).
     if (D.hasGrudge(s)) {
-      var tcc = W(s, 'thornsMax') - (s.weapon === 'spiked' && !arms(s) ? D.GTUNE.spikedCap : 0);   // v1.130.0 spikedCap: the Spiked Shield's Thorns cap is that much lower
-      if (tcc) f.thornsCap = D.cls('guardian').thornsMax + tcc;   // v1.32.0 Long Spikes
+      if (W(s, 'thornsMax')) f.thornsCap = D.cls('guardian').thornsMax + W(s, 'thornsMax');   // v1.32.0 Long Spikes
       f.grudge = 0; addGrudge(s, f, D.cls('guardian').grudgeStart + T(s, 'grudgeStart') + W(s, 'gstart') + D.wmod(s, 'grudge') + (has(s, 'heart') ? s.scar || 0 : 0));   // v1.29.0 tree: Old Grudge; v1.32.0 Rage Start; v1.43.0 Sore Pride
       f.thorns = 0; f.taunt = false; f.hold = false; f.keep = 0; f.unb = false;
     }
@@ -3771,7 +3767,7 @@
     else if (id === 'fieldkit') { if (odd) ev.push({ k: 'heal', n: heal(s, Math.max(0, Math.ceil(v / 2) + cd.add - cutAny(f))) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add), total: f.pBlock }); }
     else if (id === 'thorns') { var tb = addBlock(s, f, v); ev.push({ k: 'block', n: tb, total: f.pBlock }); ev.push({ k: 'dmg', n: hitFoe(f, v) }); }
     // ---- Guardian (v1.28.0) ----
-    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + (arms(s) ? D.ARMS_KEEP.tower : D.GTUNE.tower) + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns && (arms(s) || (v >= D.GTUNE.towerThornsAt && !(D.GTUNE.towerOnce && f.twT === f.turn)))) { f.twT = f.turn; thornsEv(f, D.GTUNE.towerThorns, ev); } }   // v1.130.0 towerThornsAt: Thorns from a die this high or more
+    else if (id === 'tower') { var tw = addBlock(s, f, Math.max(1, v + (arms(s) ? D.ARMS_KEEP.tower : D.GTUNE.tower) + cd.add) + wb); ev.push({ k: 'block', n: tw, total: f.pBlock }); if (D.GTUNE.towerThorns && (arms(s) || v >= D.GTUNE.towerThornsAt)) thornsEv(f, D.GTUNE.towerThorns, ev); }   // v1.130.0 towerThornsAt: Thorns from a die this high or more   // v1.130.0 towerThornsAt: Thorns from a die this high or more
     else if (id === 'hide') {   // v1.36.0: odd, block it +1, Grudge +1
       ev.push({ k: 'block', n: addBlock(s, f, v + D.GTUNE.hide + cd.add), total: f.pBlock });
       if (f.grudge != null && !(f.mute > 0)) { var hg = addGrudge(s, f, 1); ev.push({ k: 'grudge', n: hg, total: f.grudge }); }
@@ -3788,7 +3784,6 @@
       if (!brc && !spkLate) {
         if (id === 'spiked') f.spkT = f.turn;
         var tn = (id === 'spiked' ? v : 0) + (id === 'spiked' && arms(s) ? D.ARMS_KEEP.spiked : D.GTUNE[id]) + cd.add, t0 = f.thorns || 0;
-        if (id === 'spiked' && !arms(s)) tn = Math.max(D.GTUNE.spikedMin, tn);   // v1.130.0 spikedMin: a Spiked die gives at least this many Thorns
         thornsEv(f, tn, ev);
         // v1.56.0 Thorn Store: Thorns past the cap become block (++: and Grudge).
         var tov = tn - ((f.thorns || 0) - t0);
@@ -3976,7 +3971,7 @@
     if (id !== 'long' && id !== 'tower' && id !== 'spiked' && id !== 'bash') b += W(s, 'blk');
     if (first && !(W(s, 'blk1Lo') && v > W(s, 'blk1Lo'))) b += W(s, 'blk1');   // v1.67.0 Hit and Run: a 1 or 2 only (blk1Lo)
     if (b) ev.push({ k: 'block', n: addBlock(s, f, b), total: f.pBlock });
-    var wk = W(s, 'weak') + (first && v >= (W(s, 'pinAt') || 4) ? W(s, 'pin') : 0) + (f.corrode >= (W(s, 'weakCAt') || 3) && (!W(s, 'weakCFirst') || first) ? W(s, 'weakC') : 0);   // Pin Shot: a 4 or more
+    var wk = W(s, 'weak') + (first && v >= (W(s, 'pinAt') || 4) ? W(s, 'pin') : 0) + (f.corrode >= (W(s, 'weakCAt') || 3) ? W(s, 'weakC') : 0);   // Pin Shot: a 4 or more
     if (wk) weakFoe(f, wk, ev);
     var cr = (more || id === 'acid' ? 0 : W(s, 'cor')) + (W(s, 'cor12') && v <= W(s, 'cor12') ? 1 : 0);   // cor12: a die this low or lower
     // corTo: the most Corrode this tree adds up to (Deep Cuts, Bleeding Arrow, Barbed Bolt: 3).
@@ -4714,7 +4709,7 @@
       else ev.push({ k: 'burned', n: b });
     }
     // v1.32.0 weapon trees, at the end of your turn: Cold Bite (1 a Chill), Acid Pool (half the Corrode). Past guard.
-    var zap = (W(s, 'bite') ? Math.floor((f.chill || 0) * W(s, 'bite') / 2) : 0) + (W(s, 'pool') ? Math.floor((f.corrode || 0) / D.ACID_TUNE.poolDiv) : 0);   // bite 1: 1 for each 2 Chill
+    var zap = (W(s, 'bite') ? Math.floor((f.chill || 0) * W(s, 'bite') / 2) : 0) + (W(s, 'pool') ? Math.floor((f.corrode || 0) / 2) : 0);   // bite 1: 1 for each 2 Chill
     if (zap > 0) {
       zap = Math.min(zap, f.hp); foeTake(f, zap); ev.push({ k: 'zap', n: zap, name: W(s, 'bite') ? 'Cold Bite' : 'Acid Pool' });
       if (f.hp <= 0) { winFight(s, ev); if (s.phase !== 'fight') return ev; }
@@ -4765,7 +4760,7 @@
       if (f.hold) { f.keep = Math.min(f.pBlock, f.holdCap || D.GTUNE.holdMax); f.hold = false; f.holdCap = 0; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }   // v1.33.0 Hold Fast: a 6 keeps 3
       f.taunt = false; f.unb = false;
       // v1.29.0 tree (Slow Thorns): they drop only at the end of every 2nd turn.
-      if (f.thorns > 0 && !W(s, 'noFadeT') && !f.tkeep && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade - (s.weapon === 'spiked' && !arms(s) ? D.GTUNE.spikedFade : 0)); ev.push({ k: 'thornsfade', total: f.thorns }); }
+      if (f.thorns > 0 && !W(s, 'noFadeT') && !f.tkeep && (!T(s, 'thornsSlow') || f.turn % 2 === 0)) { f.thorns = Math.max(0, f.thorns - D.cls('guardian').thornsFade); ev.push({ k: 'thornsfade', total: f.thorns }); }
       if (f.gth) { thornsEv(f, f.gth, ev); ev[ev.length - 1].root = true; f.gth = 0; }   // v1.56.0 Root Thorns: for the next move
     }
     if (f.burl) { f.keep = Math.min(D.BURL_KEEP, f.pBlock); f.burl = false; if (f.keep) ev.push({ k: 'kept', n: f.keep }); }   // v1.58.0 Burl Guard
