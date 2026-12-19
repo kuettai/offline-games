@@ -2537,6 +2537,30 @@
     if (i.pin) t += ' (Burr)';   // v1.37.0 Burr Arrow: one hit fewer
     return i.held ? 'Held (no ' + t + ' this turn)' : i.broke ? 'Stunned (no Blow ' + i.n + ')' : i.stun ? 'Stuck in the net (no ' + t + ')' : t;
   };
+  // v1.137.2 the same move as an icon line (dice-icons.js grammar: 'Bite 3 × 2' -> '3 {fist} ×2'), or null: it shows long.
+  // shortcut: the rare boss lines (End, Blow, Stunned) stay long; give them a line if players ask.
+  var FX_IC = { weak: 'weak', clumsy: 'clumsy', freeze: 'frozen', mute: 'mute' };
+  D.intentShort = function (f) {
+    var i = D.intent(f), t;
+    if (i.end || i.blow || i.broke) return null;
+    var pre = function () { return i.rev != null ? 'Revive: ' : i.name === 'Plant' ? 'Plant: ' : ''; };
+    if (i.k === 'hit') t = (i.drink ? 'Drink: your {fist} splits · ' : i.fd === 'bomb' && i.name === 'Plant' ? 'Plant: ' : '') + i.n + ' {fist}' + (i.x > 1 ? ' \u00d7' + i.x : '');
+    else if (i.k === 'guard') t = (pre() || (i.name !== 'Guard' ? i.name + ': ' : '')) + i.n + ' {guard}';
+    else if (i.k === 'rage') t = i.name + ': each hit +' + i.n + ' {fist}';
+    else if (i.k === 'heal') t = i.name + ': ' + i.n + ' {heart}';
+    else if (i.k === 'call') t = i.name + ': ' + D.FDICE[i.fd].name;
+    else if (i.k === 'fester') t = i.name + ': your curse dice +' + i.n;
+    else t = i.name + ': roll 1 die fewer';
+    if (i.g) t += ' + ' + i.g + ' {guard}';
+    if (i.wind) t += ' + Wind-Up';
+    if (i.fx) for (var k in i.fx) t += ' + {' + (FX_IC[k] || k) + '}' + (k === 'freeze' || k === 'mute' ? '' : i.fx[k]);
+    if (i.fd && i.k !== 'call') t += ' + ' + D.FDICE[i.fd].name;
+    if (i.rev != null) t += i.rev ? ' + back: ' + D.FDICE[i.rev].name : ' (none to bring back)';
+    if (i.chill) t += ' ({chill})';
+    if (i.taunt) t += ' (Taunt)';
+    if (i.pin) t += ' (Burr)';
+    return i.held ? 'Held (no ' + t + ')' : i.stun ? 'Netted (no ' + t + ')' : t;
+  };
   // The move after next (Spyglass), as it reads now.
   D.intentAfterText = function (f) {
     var g = JSON.parse(JSON.stringify(f));

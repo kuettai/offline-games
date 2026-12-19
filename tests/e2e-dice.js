@@ -5295,6 +5295,8 @@ async function worker() {
       return { n: ws.length, icons: svgs.length, raw, noword, split, wide };
     }, sel);
     const ok = (a) => a.raw.length === 0 && a.noword === 0 && a.split.length === 0 && a.wide.length === 0;
+    const SH1372 = process.env.SHOTS1372 || '';   // v1.137.2 shots: SHOTS1372=<dir>
+    const shot1372 = async (name, el) => { if (!SH1372) return; fs.mkdirSync(SH1372, { recursive: true }); await p.waitForTimeout(300); const f = path.join(SH1372, name + '-' + W + '.png'); if (el) await p.locator(el).first().screenshot({ path: f }); else await p.screenshot({ path: f }); };
     await p.goto(GAME);
     await p.evaluate((w16) => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.icons.v1', 'on');
       localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 3, pick: 0, wonA: 3, wonM: 3, wonG: 3, wonD: 3, wonK: 3 }));
@@ -5333,12 +5335,54 @@ async function worker() {
     const tl = await said('#gear .eq .mq.split li .words'), mq = await said('#gear .eq .mq:not(.split) li .words');
     check(ok(a) && tl.some((t) => /^\[a 1\]: foe \[Dazed\]3$/.test(t)) && mq.length === 3 && /\[damage\] \[through guard\]/.test(mq[0]),
       W + ' px v1.137.1 the fight: the Trap\'s line says Dazed 3 (Long Trap), the quiver\'s 3 rows are icon lines: ' + JSON.stringify(tl) + ' ' + JSON.stringify(mq) + ' ' + JSON.stringify(a));
+    // v1.137.2 lines the game builds in a fight: the foe's next move, a foe die's sheet, the quest done toast, the Magician's
+    // zone. Each: an icon line with the same numbers as its long text, the long text for a screen reader (sr-only) and the title.
+    const fset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(250); };
+    const digits = (t) => (t.replace(/\[a ([1-6])\]/g, ' $1 ').match(/\d+/g) || []).sort().join();
+    const newRun = async (code) => { await tapc('#pause'); await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); await p.fill('#code-in', code); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await tapc('#go'); await p.waitForSelector('#fight.on'); };
+    await newRun('RSN-48213');
+    await fset(`s.fight.foe = 'spider'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.fdLv = 3; s.fight.fd = [{ id: 'bomb', v: 3, c: 4, t: 2 }];`);
+    a = await audit('#intent');
+    const nx = { sr: await p.textContent('#intent-t .sr-only'), w: (await said('#intent-t .words'))[0] || '', ti: await p.getAttribute('#intent-t .words', 'title') };
+    check(ok(a) && a.n === 1 && /^Next: \d+ \[damage\]/.test(nx.w) && /^Next: Bite \d+/.test(nx.sr) && nx.ti === nx.sr && digits(nx.w) === digits(nx.sr),
+      W + ' px v1.137.2 the next move: ' + JSON.stringify(nx) + ' ' + JSON.stringify(a));
+    await tapc('#intent');
+    check((await p.textContent('#msg')).includes(nx.sr), W + ' px v1.137.2 a tap on the next move says it long: ' + await p.textContent('#msg'));
+    await tapc('#fdice [data-fd="0"]'); await p.waitForSelector('#fd-tip:not([hidden])');
+    a = await audit('#fd-tip');
+    const fdw = await said('#fd-tip .words'), fds = await p.$$eval('#fd-tip .sr-only', (x) => x.map((e) => e.textContent));
+    check(ok(a) && a.n === 2 && /past \[block\]/.test(fdw[0]) && /exactly 3 clears it.*blows in 2 \[turns\]: 9 \[damage\] past \[block\]/.test(fdw[1]) && /^Clears only with a die of exactly its number/.test(fds[0]) && /It blows in 2 turns/.test(fds[1]) && digits(fdw[1]) === digits(fds[1]),
+      W + ' px v1.137.2 the foe die sheet: what it does and how it clears as icon lines: ' + JSON.stringify(fdw) + ' ' + JSON.stringify(fds) + ' ' + JSON.stringify(a));
+    await shot1372('fd-sheet', '#fight');
+    // the quest done toast (the 9th Torch win): the done line with the weapon's name, the long text in the title
+    await fset(`s.quests = { kindle: 8 }; s.fight.fd = []; s.fight.hp = 1; s.fight.block = 0; s.fight.guard = 0; s.fight.dice = [{ v: 6, on: -1 }];`);
+    await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForSelector('#pick.on');
+    a = await audit('#toast');
+    const qt = { w: (await said('#toast .words'))[0] || '', ti: await p.getAttribute('#toast .words', 'title') };
+    check(ok(a) && a.n === 1 && /^Quest done: your \S.* is Lit/.test(qt.w) && /\[foe guard\]/.test(qt.w) && /^Quest done: the Torch lights your /.test(qt.ti || ''),
+      W + ' px v1.137.2 the quest done toast is an icon line: ' + JSON.stringify(qt) + ' ' + JSON.stringify(a));
+    // the Magician's zone line: Zone A full (a Full House), its icon line, the long text in the title
+    await newRun('R3K-48213');
+    await fset(`s.fight.dice = [2, 2, 3, 3, 3, 1, 4, 5, 6, 8].map((v, i) => ({ v, on: -1, z: i < 5 ? "A" : "B" })); s.fight.hn = 0; s.fight.fd = []; s.fight.kt = null;`);
+    a = await audit('#kzf-A');
+    const kz = { w: (await said('#kzf-A .words'))[0] || '', ti: await p.getAttribute('#kzf-A .words', 'title') };
+    check(ok(a) && a.n === 1 && /\[damage\]/.test(kz.w) && /^Full House/.test(kz.ti || '') && digits(kz.w).length > 0,
+      W + ' px v1.137.2 the Magician\'s zone line is an icon line: ' + JSON.stringify(kz) + ' ' + JSON.stringify(a));
+    await shot1372('magician-zone', '#fight');
     // the tree sheet (a common box and a pact)
     await tapc('#pause'); await tapc('#pz-cover'); await p.waitForSelector('#cover.on');
     await tapc('#treebtn'); await p.waitForSelector('#tree.on');
     await tapc('.tnode[data-node="haggle"]'); await p.waitForSelector('#tsheet:not([hidden])');
     a = await audit('#tsheet');
     check(ok(a) && a.n === 1 && a.icons >= 2, W + ' px the tree sheet: Haggle as an icon line: ' + JSON.stringify(a) + ' ' + await p.textContent('#tsh-text'));
+    await tapc('#tsh-close');
+    // v1.137.2 a pact's sheet: the Up and But rows as icon lines, a class part with its class name, the long text read out
+    await tapc('#tr-tabs [data-tab="pact"]'); await tapc('.tnode[data-node="p-heavy"]'); await p.waitForSelector('#tsheet:not([hidden])');
+    a = await audit('#tsheet');
+    const pr = { up: (await said('#tsh-rows dd.ok .words'))[0] || '', but: (await said('#tsh-rows dd.no .words'))[0] || '', sr: await p.$$eval('#tsh-rows .sr-only', (x) => x.map((e) => e.textContent)) };
+    check(ok(a) && a.n === 2 && /^Each die rolls \+1/.test(pr.up) && /^Roll 1 die fewer.*Magician: 1 \[re-roll\] a turn, not 2/.test(pr.but) && pr.sr[0] === 'Each die rolls 1 higher (the top face stays top).' && /^You roll 1 die fewer each turn/.test(pr.sr[1]),
+      W + ' px v1.137.2 the pact sheet: Up and But as icon lines: ' + JSON.stringify(pr) + ' ' + JSON.stringify(a));
+    await shot1372('pact-sheet', null);
     await tapc('#tsh-close');
     // every Library row (all shown): the icon line above the long lines
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); await tapc('#lib-open'); await p.waitForSelector('#lib.on');
