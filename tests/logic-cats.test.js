@@ -47,7 +47,7 @@ test('cats chips: All then the groups in list order, counts add up', () => {
   assert.deepEqual(Menu.CHIPS.map((c) => c.id), ['all'].concat(Menu.GROUPS.map((g) => g.id)));
   assert.deepEqual(Menu.CHIPS.map((c) => c.name), ['All', 'Number grids', 'Pictures', 'Maths', 'Word', 'Cards', 'Quick', 'Adventure', 'Two players']);
   assert.equal(Menu.chipGames('all').length, Menu.GAMES.length);
-  assert.deepEqual(ids(Menu.chipGames('cards')), ['suitsort', 'eights', 'golf', 'spider', 'klondike', 'gin']);
+  assert.deepEqual(ids(Menu.chipGames('cards')), ['suitsort', 'eights', 'golf', 'spider', 'klondike', 'gin', 'pipdefenders']);
   assert.equal(Menu.CHIPS.slice(1).reduce((n, c) => n + Menu.chipGames(c.id).length, 0), Menu.GAMES.length, 'every game in exactly one chip');
 });
 
