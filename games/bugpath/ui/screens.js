@@ -560,14 +560,14 @@
   // v1.136.0 kit aid (design bug-path-2/kit-aid): a chip a threat this stage has (BP.kitAid), green when a pick answers
   // it. Colour is never alone: a tick, an '!' or a dash, and the words in aria-label. Not a lock: Start still works.
   var KA_IC = { fly: 'wing', shell: 'shell', hide: 'eye', fast: 'snail', heal: 'heart', boss: 'crown' };
-  function kaName(w) { return w.indexOf('base:') === 0 ? BP.BASES[w.slice(5)].name : BP.TOWERS[w].name; }
+  function kaName(w) { return w.indexOf('base:') === 0 ? BP.BASES[w.slice(5)].name + ' base' : BP.TOWERS[w].name; }   // 'Magnifier base': why Hidden is green with no Lamp
   function kitAidRow(kit) {
-    var rows = BP.kitAid(UI.save, UI.kitFor, kit, UI.mkPick || 0), bad = rows.filter(function (r) { return r.st === 'no'; }).map(function (r) { return r.name; });
-    return '<div class="kaid"><p class="kah">This stage <small>' + (bad.length ? bad.join(', ') + ': nothing answers' : 'your picks answer every threat') + '</small></p><div class="kar" role="list" aria-label="Threats on this stage">' +
+    var rows = BP.kitAid(UI.save, UI.kitFor, kit, UI.mkPick || 0), bad = rows.filter(function (r) { return r.st === 'no'; }).map(function (r) { return r.name; }), yet = rows.filter(function (r) { return r.st === 'none'; }).map(function (r) { return r.name; });
+    return '<div class="kaid"><p class="kah">This stage <small>' + (bad.length ? bad.join(', ') + ': nothing answers' : yet.length ? 'your picks answer every threat they can' : 'your picks answer every threat') + (yet.length ? ' \u00b7 ' + yet.join(', ') + ': no tower yet' : '') + '</small></p><div class="kar" role="list" aria-label="Threats on this stage">' +
       rows.map(function (r) {
-        var say = r.name + ': ' + (r.st === 'off' ? 'none on this stage' : r.n + ' on this stage, ' + (r.who.length ? 'answered by ' + r.who.map(kaName).join(', ') : 'nothing in your picks answers them'));
-        return '<span class="ka ' + r.st + '" role="listitem" data-k="' + r.k + '" aria-label="' + esc(say) + '"><i aria-hidden="true">' + (r.st === 'ok' ? '\u2713' : r.st === 'no' ? '!' : '\u2013') + '</i>' +
-          '<span aria-hidden="true">' + ic('{' + KA_IC[r.k] + '}') + '</span><b aria-hidden="true">' + r.name + '</b>' + (r.n ? '<small aria-hidden="true">' + r.n + '</small>' : '') + '</span>';
+        var say = r.name + ': ' + (r.st === 'off' ? 'none on this stage' : r.n + ' on this stage, ' + (r.st === 'none' ? 'no tower for it yet' : r.who.length ? 'answered by ' + r.who.map(kaName).join(', ') : 'nothing in your picks answers them'));
+        return '<span class="ka ' + r.st + '" role="listitem" data-k="' + r.k + '" aria-label="' + esc(say) + '"><i aria-hidden="true">' + (r.st === 'ok' ? '\u2713' : r.st === 'no' ? '!' : r.st === 'none' ? '?' : '\u2013') + '</i>' +
+          '<span aria-hidden="true">' + ic('{' + KA_IC[r.k] + '}') + '</span><b aria-hidden="true">' + r.name + '</b>' + (r.n ? '<small aria-hidden="true">' + r.n + '</small>' : '') + (r.st === 'none' ? '<em aria-hidden="true">no tower yet</em>' : '') + '</span>';
       }).join('') + '</div></div>';
   }
   function kitView() {

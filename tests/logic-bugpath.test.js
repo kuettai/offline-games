@@ -1715,6 +1715,11 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   const sv = BP.blankSave(); for (const m of BP.MAP_IDS) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
   assert.ok(BP.ownedBases(sv).includes('mag'));
   const mg = by(BP.kitAid(sv, ST, ['pin'], 0)).hide; assert.equal(mg.st, 'ok'); assert.deepEqual(mg.who, ['base:mag']);
+  // 'none': no owned tower could answer it yet (the Garden has no Pepper Shaker): not red; red once one is owned
+  const gs = BP.blankSave(); BP.WORLDS[0].stages.forEach((m) => { gs.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
+  const LAWN = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Lawn'), gl = by(BP.kitAid(gs, LAWN, ['sprinkler', 'ink'], 0));
+  assert.equal(gl.heal.st, 'none', 'Healers on the Garden: no tower for it yet'); assert.equal(gl.hide.st, 'no', 'the Lamp is owned: red');
+  assert.equal(by(BP.kitAid(sv, LAWN, ['sprinkler', 'ink'], 0)).heal.st, 'no', 'with the Pepper Shaker owned: red');
   // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
   assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts');
   const off = BP.kitAid(null, ST, [], 0).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');

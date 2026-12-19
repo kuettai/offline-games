@@ -1950,17 +1950,17 @@ async function pickPort() {
         for (const k of ks) await pk.click(`#maps .kitb[data-k="${k}"]`); };
       const chips = () => pk.evaluate(() => ({ st: [...document.querySelectorAll('#maps .ka')].map((c) => c.dataset.k + ':' + c.className.split(' ')[1] + ':' + ((c.querySelector('small') || {}).textContent || '')),
         ic: document.querySelectorAll('#maps .ka .si').length, mark: [...document.querySelectorAll('#maps .ka > i')].map((i) => i.textContent).join(''), head: document.querySelector('#maps .kah small').textContent,
-        lab: document.querySelector('#maps .ka[data-k="hide"]').getAttribute('aria-label'), fit: document.documentElement.scrollWidth <= innerWidth,
+        lab: document.querySelector('#maps .ka[data-k="hide"]').getAttribute('aria-label'), heal: document.querySelector('#maps .ka[data-k="heal"]').getAttribute('aria-label'), yet: [...document.querySelectorAll('#maps .ka em')].map((e) => e.textContent).join(), fit: document.documentElement.scrollWidth <= innerWidth,
         rows: new Set([...document.querySelectorAll('#maps .ka')].map((c) => Math.round(c.getBoundingClientRect().top))).size, h: Math.min(...[...document.querySelectorAll('#maps .ka')].map((c) => c.getBoundingClientRect().height)) }));
       await setKit(['ink', 'stamp', 'glue', 'flytrap']);
       const bad = await chips();
-      check(bad.st.join() === 'fly:no:17,shell:ok:14,hide:no:8,fast:ok:10,heal:no:3,boss:ok:3' && bad.ic === 6 && bad.mark === '!\u2713!\u2713!\u2713' && bad.head === 'Flyers, Hidden, Healers: nothing answers' && /^Hidden: 8 on this stage, nothing in your picks/.test(bad.lab) && bad.fit && bad.rows === 2 && bad.h >= 30,
-        `${W}: kit aid on Lawn: Flyers, Hidden, Healers red with Sprinkler, Ink, Stamp, Glue, Flytrap; 6 icon chips, a tick or '!', ${bad.rows} rows (${JSON.stringify(bad)})`);
-      await pk.screenshot({ path: path.join(SHOTS, `kit-aid-bad-${W}.png`), fullPage: true });
+      check(bad.st.join() === 'fly:no:17,shell:ok:14,hide:no:8,fast:ok:10,heal:none:3,boss:ok:3' && bad.ic === 6 && bad.mark === '!\u2713!\u2713?\u2713' && bad.head === 'Flyers, Hidden: nothing answers \u00b7 Healers: no tower yet' && bad.heal === 'Healers: 3 on this stage, no tower for it yet' && bad.yet === 'no tower yet' && /^Hidden: 8 on this stage, nothing in your picks/.test(bad.lab) && bad.fit && bad.rows <= 3 && bad.h >= 30,
+        `${W}: kit aid on Lawn: Flyers, Hidden red, Healers 'no tower yet' (no Pepper Shaker in the Garden) with Sprinkler, Ink, Stamp, Glue, Flytrap; 6 icon chips, a tick or '!', ${bad.rows} rows (${JSON.stringify(bad)})`);
+      await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-bad-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'lamp']);
       const good = await chips();
-      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:no:3,boss:no:3' && good.head === 'Healers, Bosses: nothing answers' && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
-      await pk.screenshot({ path: path.join(SHOTS, `kit-aid-good-${W}.png`), fullPage: true });
+      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:none:3,boss:no:3' && good.head === 'Bosses: nothing answers \u00b7 Healers: no tower yet' && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
+      await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-good-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'stamp']);
       check((await chips()).st[2] === 'hide:no:8', `${W}: a Pin (Big Needle sees later) does not answer Hidden`);
       // the Magnifier: once the Kitchen is open it answers Hidden with no Lamp
@@ -1968,8 +1968,8 @@ async function pickPort() {
       await pk.reload(); await pk.waitForSelector('.mapb', { state: 'attached' }); await stage(pk, ST, true);
       await setKit(['pin', 'ink', 'glue', 'stamp']);
       const mg = await chips();
-      check(mg.st[2] === 'hide:ok:14' && /answered by Magnifier$/.test(mg.lab), `${W}: Stove: the Magnifier base answers Hidden (${mg.lab})`);
-      await pk.screenshot({ path: path.join(SHOTS, `kit-aid-stove-${W}.png`), fullPage: true });
+      check(mg.st[2] === 'hide:ok:14' && /answered by Magnifier base$/.test(mg.lab) && !mg.st.some((x) => x.includes(':none:')), `${W}: Stove: the Magnifier base answers Hidden (${mg.lab})`);
+      await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-stove-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'sling']);
       const red = (await chips()).st.filter((x) => x.includes(':no:'));
       await pk.click('#go'); await pk.waitForTimeout(200);

@@ -534,4 +534,6 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .ka.no { border-color: #b3201e; color: #8a1614; background: #fbeaea; } .ka.no > i { background: #b3201e; }
 .ka.off { border-color: #c9c9c3; color: #6a6a66; background: #f1f1ee; } .ka.off > i { background: #a5a5a0; }
 .ka.off .si { opacity: .5; }
+.ka.none { border-color: #c99700; border-style: dashed; color: #6a4a00; background: #fbf3dc; } .ka.none > i { background: #b8860b; }   /* no owned tower for it yet: not a dead end */
+.ka em { font-style: normal; font-size: .7rem; opacity: .85; }
 @media (max-width: 340px) { .kar { gap: 4px; } .ka { padding: 2px 6px 2px 2px; gap: 2px; font-size: .74rem; min-height: 30px; } .ka > i { width: 16px; height: 16px; font-size: .66rem; } .ka .si svg { width: 13px; height: 13px; } }   /* 3 chips a row: 2 rows at 320 */

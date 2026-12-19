@@ -381,8 +381,10 @@
     return KIT_AID.map(function (c) {
       var who = kit.filter(function (t) { return TOWERS[t] && c.ok(t); });
       if (c.base && bases.indexOf(c.base) >= 0) who.push('base:' + c.base);
-      var cnt = n[c.k] || 0;
-      return { k: c.k, name: c.name, n: cnt, who: who, st: !cnt ? 'off' : who.length ? 'ok' : 'no' };
+      // v1.136.0 'none': no owned tower or base could answer it at all yet (Healers in the Garden: no Pepper Shaker yet),
+      // so it is not a dead end to warn about. 'no' only when an owned one could, but none is picked. (No save: all owned.)
+      var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t); });
+      return { k: c.k, name: c.name, n: cnt, who: who, st: !cnt ? 'off' : who.length ? 'ok' : can ? 'no' : 'none' };
     });
   }
   // The next upgrade's price; with s, the run's free upgrade counts (0).
