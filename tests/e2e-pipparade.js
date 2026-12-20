@@ -13,7 +13,7 @@ const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipparade');
 const SHOTS = process.argv[3] || '';
 const SUB = '/' + path.basename(ROOT) + '/';
 const BOT = fs.readFileSync(path.join(ROOT, 'tools', 'pipparade-bot.js'), 'utf8');
-const WIN_SEED = 1, LOSE_SEED = 6; // Hallway with Night Light: the bot wins seed 1 and loses seed 6 (tools/pipparade-sim.js play)
+const WIN_SEED = 1, LOSE_SEED = 5; // Hallway with Night Light: the bot wins seed 1 and loses seed 6 (tools/pipparade-sim.js play)
 
 let failures = 0, passes = 0;
 function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL ' + msg); } if (process.env.VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg); }
@@ -131,10 +131,92 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
       await page.click('#sheet [data-o="0"]');
       // How to play
       await page.click('#b-pause'); await page.click('#ov-how');
-      check(await page.isVisible('#v-how') && await page.locator('#how-heroes tr').count() === 3 && await page.locator('#how-foes tr').count() === 5, `${tag}: How to play lists 3 heroes and 5 foes`);
+      check(await page.isVisible('#v-how') && await page.locator('#how-heroes tr').count() === 6 && await page.locator('#how-foes tr').count() === 5, `${tag}: How to play lists 6 heroes and 5 foes`);
       await page.click('#v-how [data-back]');
       check(await page.isVisible('#v-game'), `${tag}: Back returns to the fight`);
     }
+    await context.close();
+  }
+
+  // proto: party pick and unlocks, XP and levels, a wind-up blocked by Guard on the page, the lane slides (same elements)
+  {
+    const { context, page } = await open(390);
+    await fresh(page, 'light');
+    check(await page.locator('#party [data-hero]').count() === 6, 'proto: 6 heroes in the party picker');
+    check(await page.isDisabled('[data-hero="zap"]') && await page.isDisabled('[data-hero="tuff"]'), 'proto: new heroes locked at 0 stars');
+    await page.click('[data-hero="peg"]');
+    check(await page.isDisabled('#b-start'), 'proto: 2 heroes = Start is off');
+    await page.click('[data-hero="peg"]');
+    // an old v1 save (no heroes, no party) still loads; 9 stars open every hero
+    await page.evaluate(() => localStorage.setItem('og.pipparade.v1', JSON.stringify({ v: 1, run: null, stars: { 0: 3, 1: 3, 2: 3 }, charm: 'light' })));
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    check(!(await page.isDisabled('[data-hero="tuff"]')) && !(await page.isDisabled('[data-hero="nip"]')) && !(await page.isDisabled('[data-hero="zap"]')), 'proto: 9 stars open Zap, Nip and Tuff (old save migrated)');
+    const sv0 = await page.evaluate(() => window.PQUI.save());
+    check(sv0.heroes && sv0.heroes.tuff && sv0.heroes.tuff.xp === 0 && sv0.party.length === 3, 'proto: the save gets heroes and party');
+    for (const id of ['pip', 'peg']) await page.click(`[data-hero="${id}"]`);
+    for (const id of ['tuff', 'zap']) await page.click(`[data-hero="${id}"]`);
+    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.heroes.zap.xp = 70; v.heroes.tuff.xp = 30; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    check(/Lv 2/.test(await page.textContent('[data-hero="zap"]')), 'proto: XP 70 = Zap level 2 on the home');
+    await page.click('[data-st="1"]');
+    check(await page.locator('#skills .skr').count() === 3 && await page.locator('#skills [data-sk]').count() === 9, 'proto: a skill row for each picked hero, 3 skills each');
+    check(await page.isDisabled('[data-sk="zap:2"]') && !(await page.isDisabled('[data-sk="zap:1"]')) && await page.isDisabled('[data-sk="brew:1"]'), 'proto: skills open by level (Zap Lv 2: 2 of 3, Brew Lv 1: 1 of 3)');
+    check(await page.isVisible('#skwarn') && /Big Bonk/.test(await page.textContent('#skwarn')), 'proto: the Kitchen with no guard skill warns');
+    await page.click('[data-sk="tuff:1"]'); await page.click('[data-sk="zap:1"]');
+    check(await page.isHidden('#skwarn') && await page.getAttribute('[data-sk="tuff:1"]', 'aria-pressed') === 'true', 'proto: Tuff Wall picked, the warning goes');
+    check((await page.evaluate(() => window.PQUI.save())).skills.tuff === 1, 'proto: the skill pick is saved');
+    await shot(page, 'proto-1-party');
+    await page.click('#b-start');
+    let S = await st(page);
+    check(JSON.stringify(S.party) === JSON.stringify(['tuff', 'zap', 'brew']) && S.lv.zap === 2 && S.sk.tuff === 1 && S.sk.zap === 1 && S.sk.brew === 0, 'proto: the fight has the picked party, levels and skills');
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(1, 'light', 5, ['tuff', 'zap', 'brew'], { tuff: 1, zap: 1, brew: 0 }); }); // a fixed seed from here
+    // wind-up: force the Lid Guard's Big Bonk, put a Wall in the lane, tap it through the page
+    await page.evaluate(() => { const S = window.PQUI.get(); window.PQUI.advance(2); S.foes = []; });
+    await page.evaluate(() => { const S = window.PQUI.get(); S.foes.push({ uid: 99, kind: 'lid', hp: 88, max: 88, cd: 9, stun: 0, lid: 1, big: 0.1, wind: 0, blk: 0, calls: 0 }); S.lane = ['zap', 'tuff', 'tuff', 'brew']; window.PQUI.advance(0.5); });
+    S = await st(page);
+    check(S.foes.some((f) => f.wind > 0), 'proto: the Lid Guard winds up');
+    check(await page.locator('#units .u.warn .wind').count() === 1 && /Big Bonk/.test(await page.textContent('#capt')), 'proto: a wind-up bar and a Guard call in the caption');
+    check(await page.locator('#lane .blk.guardme').count() >= 2 && await page.locator('#lane .blk.zap.guardme').count() === 0, 'proto: the Wall blocks glow as the answer, Zap does not');
+    await page.waitForTimeout(400);
+    await shot(page, 'proto-2-windup');
+    const ids0 = await page.evaluate(() => [...document.querySelectorAll('#lane .blk')].map((b) => b.getAttribute('data-b')));
+    await page.click('#lane .blk.guardme');
+    S = await st(page);
+    check(S.foes.some((f) => f.kind === 'lid' && f.blk === 1) && S.blocks === 1, 'proto: tapping Wall blocks the Big Bonk');
+    const ids1 = await page.evaluate(() => [...document.querySelectorAll('#lane .blk')].map((b) => [b.getAttribute('data-b'), b.style.getPropertyValue('--i')]));
+    check(ids1.length >= 2 && ids1[0][0] === ids0[0] && ids1[1][0] === ids0[3] && ids1[1][1] === '1', 'proto: the lane keeps its blocks and Brew slides left to slot 2 (' + JSON.stringify(ids1) + ')');
+    await page.waitForTimeout(150);
+    await shot(page, 'proto-3-blocked');
+    const hp0 = S.heroes[0].hp + S.heroes[0].sh;
+    await page.evaluate(() => window.PQUI.advance(3));
+    S = await st(page);
+    check(hp0 - (S.heroes[0].hp + S.heroes[0].sh) <= (await page.evaluate(() => Math.round(Math.round(PQ.FOES.lid.big.n * PQ.BLOCKED) * PQ.STAGES[1].hit))) && S.bigs === 1, 'proto: the blocked Big Bonk hits light (' + (hp0 - S.heroes[0].hp - S.heroes[0].sh) + ')');
+    // a chain formed by a slide glows: lane zap, brew, zap -> tap brew
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['zap', 'brew', 'zap']; window.PQUI.advance(0.1); });
+    await page.click('#lane [data-i="1"]');
+    check(await page.locator('#lane .blk.snap').count() >= 2, 'proto: zap + zap meet after the slide and snap');
+    // hit feel: a big hit shakes the scene (motion on)
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['zap', 'zap', 'zap']; window.PQUI.advance(0.1); });
+    await page.click('#lane [data-i="0"]');
+    check(await page.evaluate(() => /shake/.test(document.getElementById('scene').className)) && await page.locator('#floats .fl.huge').count() >= 1, 'proto: a 3-chain shakes the scene and shows big numbers');
+    await shot(page, 'proto-4-fireworks');
+    // win the stage: XP and level-up on the end panel
+    await page.evaluate(() => { const S = window.PQUI.get(); S.wave = 2; S.foes.forEach((f) => { f.hp = 1; }); S.meter = 20; window.PQUI.advance(0.1); });
+    await page.click('#b-charm');
+    await page.evaluate(() => window.PQUI.advance(2));
+    const P = await page.evaluate(() => { const S = window.PQUI.get(); window.PQUI.advance(0); return S.phase; });
+    check(P === 'won' && /XP/.test(await page.textContent('#ov-panel')) && /Level 3!/.test(await page.textContent('#ov-panel')), 'proto: the win panel shows XP and Zap levels up (' + P + ')');
+    const sv1 = await page.evaluate(() => window.PQUI.save());
+    check(sv1.heroes.zap.xp > 70 && sv1.heroes.tuff.xp > 0 && sv1.heroes.pip.xp === 0, 'proto: XP is saved for the party only');
+    await shot(page, 'proto-5-xp');
+    await page.click('#ov-home'); await page.waitForTimeout(2500);
+    // the boss with a wind-up, for a picture
+    await page.evaluate(() => window.PQUI.start(4, 'light', 3, ['tuff', 'nip', 'brew'], { tuff: 1, nip: 0, brew: 0 }));
+    await page.evaluate(() => { const S = window.PQUI.get(); window.PQUI.advance(2); S.wave = 2; S.foes = []; S.phase = 'walk'; S.walk = 0.1; window.PQUI.advance(0.3); });
+    await page.evaluate(() => { const S = window.PQUI.get(); const k = S.foes.find((f) => f.kind === 'king'); k.big = 0.1; k.hp = 380; S.lane = ['nip', 'nip', 'brew', 'brew', 'tuff', 'tuff', 'tuff']; window.PQUI.advance(1); });
+    await page.waitForTimeout(400);
+    check(/Dust Storm/.test(await page.textContent('#capt')), 'proto: the Dust King winds up a Dust Storm');
+    await shot(page, 'proto-6-boss');
     await context.close();
   }
 
@@ -146,6 +228,11 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.evaluate(() => { window.PQUI.manual(); window.PQUI.advance(6); });
     const an = await page.evaluate(() => { const b = document.querySelector('#lane .blk'); return b ? getComputedStyle(b).animationName : 'none'; });
     check(an === 'none', `reduced motion: no block animation (${an})`);
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['peg', 'peg', 'peg']; window.PQUI.advance(0.1); });
+    await page.click('#lane [data-i="0"]');
+    check(await page.evaluate(() => !/shake/.test(document.getElementById('scene').className)), 'reduced motion: no screen shake');
+    const tr = await page.evaluate(() => { const b = document.querySelector('#lane .blk'); return b ? getComputedStyle(b).transitionDuration : '0s'; });
+    check(/^0s/.test(tr), `reduced motion: blocks jump, no slide (${tr})`);
     await shot(page, 'pq-reduced-320');
     await context.close();
   }

@@ -6,61 +6,75 @@ const PQ = require(path.join(__dirname, '..', 'games', 'pipparade', 'pipparade.j
 const PQArt = require(path.join(__dirname, '..', 'games', 'pipparade', 'art.js'));
 const { play } = require(path.join(__dirname, '..', 'tools', 'pipparade-sim.js'));
 
-function fight(stage, kinds, charm) { // a run already in a fight with these foes
-  const S = PQ.newRun(stage || 0, charm || 'light', 42);
+function fight(stage, kinds, charm, party, sk) { // a run already in a fight with these foes; sk = skills (any, open or not)
+  const S = PQ.newRun(stage || 0, charm || 'light', 42, party);
+  if (sk) Object.assign(S.sk, sk);
   PQ.step(S, 1.5);
   assert.equal(S.phase, 'fight');
-  if (kinds) { S.foes = []; kinds.forEach((k) => { S.foes.push({ uid: ++S.uid, kind: k, hp: PQ.FOES[k].hp, max: PQ.FOES[k].hp, cd: 99, stun: 0, lid: PQ.FOES[k].lid ? 1 : 0, storm: PQ.FOES[k].stormEvery || 0, calls: 0 }); }); }
+  if (kinds) { S.foes = []; kinds.forEach((k) => { S.foes.push({ uid: ++S.uid, kind: k, hp: PQ.FOES[k].hp, max: PQ.FOES[k].hp, cd: 99, stun: 0, lid: PQ.FOES[k].lid ? 1 : 0, big: PQ.FOES[k].big ? 99 : 0, wind: 0, blk: 0, calls: 0 }); }); }
+  S.heroes.forEach((h) => { h.cd = 999; });
   S.fx = [];
   return S;
 }
+const v = (id, k, i) => PQ.HEROES[id].sk[k].v[i || 0];
+const D = (x, n) => Math.round(x * PQ.MUL[n]);
 
 test('pipparade groups: same colour side by side join, up to 3, from the left', () => {
   const g = PQ.groups(['pip', 'pip', 'peg', 'peg', 'peg', 'peg', 'brew', 'pip']);
   assert.deepEqual(g.map((x) => [x.c, x.at, x.n]), [['pip', 0, 2], ['peg', 2, 3], ['peg', 5, 1], ['brew', 6, 1], ['pip', 7, 1]]);
   assert.deepEqual(PQ.groupAt(['pip', 'pip', 'pip', 'pip'], 3), { c: 'pip', at: 3, n: 1 });
-  assert.equal(PQ.preview({ lane: ['peg', 'peg', 'peg'] }, 1).name, 'Arrow Rain');
+  assert.equal(PQ.preview({ lane: ['peg', 'peg', 'peg'] }, 1).name, 'Shot', 'no skill pick = skill 1');
+  assert.equal(PQ.preview({ lane: ['peg', 'peg', 'peg'], sk: { peg: 2 } }, 1).name, 'Rain');
 });
 
-test('pipparade tap: the whole chain fires, the lane closes up, the charm fills 1/2/5', () => {
-  const S = fight(0, ['bunny', 'bunny']);
+test('pipparade skills: each hero has 3, brings 1; every block fires it; a chain scales it x1 / x2.2 / x3.6', () => {
+  PQ.ALL.forEach((id) => { assert.equal(PQ.HEROES[id].sk.length, 3); PQ.HEROES[id].sk.forEach((q, k) => { const t = PQ.skillText(id, k); assert.ok(t.name && t.says && t.bonus && !/\{/.test(t.says + t.bonus), id + k); }); });
+  assert.deepEqual(PQ.MUL, [0, 1, 2.2, 3.6]);
+  const S = fight(0, ['bunny'], 'light', null, { pip: 0 });
+  S.foes[0].hp = S.foes[0].max = 9999;
+  [1, 2, 3].forEach((n) => { const hp = S.foes[0].hp; S.lane = Array(n).fill('pip'); PQ.tap(S, 0); assert.equal(hp - S.foes[0].hp, D(v('pip', 0), n), 'Bash x' + n); });
+  assert.equal(S.foes[0].stun, 2, 'a Bash 3-chain stuns 2 s');
+});
+
+test('pipparade tap: the whole chain fires, the lane closes up, the charm fills 1/2/5; Rain 3-chain hits all and knocks lids off', () => {
+  const S = fight(0, ['bunny', 'lid'], 'light', null, { peg: 2 });
   S.lane = ['pip', 'peg', 'peg', 'peg', 'brew'];
   const g = PQ.tap(S, 2);
   assert.deepEqual([g.c, g.n], ['peg', 3]);
   assert.deepEqual(S.lane, ['pip', 'brew']);
   assert.equal(S.meter, 5);
-  S.foes.forEach((f) => assert.equal(f.hp, Math.max(0, f.max - 56), 'Arrow Rain 4 x 14 on every foe'));
+  assert.equal(S.foes[1].lid, 0);
+  S.foes.forEach((f) => assert.equal(f.hp, Math.max(0, f.max - D(v('peg', 2), 3))));
   PQ.tap(S, 0); assert.equal(S.meter, 6);
   S.lane = ['pip', 'pip']; PQ.tap(S, 0); assert.equal(S.meter, 8);
   assert.equal(PQ.tap(S, 5), null, 'an empty slot does nothing');
 });
 
-test('pipparade skills: Pip guard shields, Big Slam stuns and knocks a lid off, half damage with the lid up', () => {
-  let S = fight(0, ['lid']);
-  S.lane = ['pip']; PQ.tap(S, 0);
-  assert.equal(S.foes[0].hp, 80 - 9, 'Bash 18, halved by the lid');
+test('pipparade Pip: Guard shields Pip (3-chain: the party), Slam 3-chain knocks a lid off; half damage with the lid up', () => {
+  let S = fight(0, ['lid'], 'light', null, { pip: 1 });
   S.lane = ['pip', 'pip']; PQ.tap(S, 0);
-  assert.ok(S.heroes.every((h) => h.sh === 20), 'Guard: a 20 shield on all');
+  assert.equal(S.heroes[0].sh, D(v('pip', 1, 1), 2)); assert.equal(S.heroes[1].sh, 0);
+  assert.equal(S.foes[0].max - S.foes[0].hp, Math.ceil(D(v('pip', 1), 2) / 2), 'lid up: half');
   S.lane = ['pip', 'pip', 'pip']; PQ.tap(S, 0);
-  assert.equal(S.foes[0].lid, 0); assert.equal(S.foes[0].stun, 2.5);
-  assert.equal(S.foes[0].hp, 80 - 9 - 14 - 55);
-  S = fight(0, ['bunny', 'flicker', 'medic']);
-  S.lane = ['peg']; PQ.tap(S, 0);
-  assert.equal(S.foes[2].hp, 50 - 22, 'Shot hits the back foe');
-  S.lane = ['peg', 'peg']; PQ.tap(S, 0);
-  assert.deepEqual(S.foes.map((f) => f.max - f.hp), [0, 18, 22 + 18]);
+  assert.ok(S.heroes.every((h) => h.sh === D(v('pip', 1, 1), 3)), 'Guard 3-chain: the whole party');
+  S = fight(0, ['lid'], 'light', null, { pip: 2 }); S.foes[0].hp = S.foes[0].max = 999;
+  S.lane = ['pip', 'pip']; PQ.tap(S, 0); assert.equal(S.foes[0].lid, 1, 'a Slam 2-chain leaves the lid');
+  S.lane = ['pip', 'pip', 'pip']; PQ.tap(S, 0); assert.equal(S.foes[0].lid, 0); assert.equal(S.foes[0].stun, 1);
 });
 
-test('pipparade Brew: Sip heals the most hurt, Bubble shields all, Big Brew wakes a fallen hero', () => {
-  const S = fight(0, ['bunny']);
+test('pipparade Brew: Sip heals the most hurt (3-chain: all too), Bubble shields all, Brew Up 3-chain wakes a fallen hero', () => {
+  let S = fight(0, ['bunny']);
   S.heroes[1].hp = 30; S.heroes[0].hp = 150;
   S.lane = ['brew']; PQ.tap(S, 0);
-  assert.equal(S.heroes[1].hp, 55);
+  assert.equal(S.heroes[1].hp, 30 + v('brew', 0));
+  S = fight(0, ['bunny'], 'light', null, { brew: 1 });
   S.lane = ['brew', 'brew']; PQ.tap(S, 0);
-  assert.ok(S.heroes.every((h) => h.sh === 25));
-  S.heroes[1].hp = 0; S.heroes[1].down = 1; S.lane = ['brew', 'brew', 'brew'];
-  PQ.tap(S, 0);
-  assert.equal(S.heroes[1].down, 0); assert.equal(S.heroes[1].hp, 27);
+  assert.ok(S.heroes.every((h) => h.sh === D(v('brew', 1), 2)));
+  S = fight(0, ['bunny'], 'light', null, { brew: 2 });
+  S.heroes[1].hp = 0; S.heroes[1].down = 1; S.lane = ['brew', 'brew'];
+  PQ.tap(S, 0); assert.equal(S.heroes[1].down, 1, 'a 2-chain does not wake');
+  S.lane = ['brew', 'brew', 'brew']; PQ.tap(S, 0);
+  assert.equal(S.heroes[1].down, 0); assert.equal(S.heroes[1].hp, Math.round(S.heroes[1].max * 0.3));
 });
 
 test('pipparade lane: one block a second in a fight, 8 at most, only from heroes still up; fallen heroes lose their blocks', () => {
@@ -76,9 +90,9 @@ test('pipparade lane: one block a second in a fight, 8 at most, only from heroes
   PQ.tick(S);
   assert.ok(S.phase === 'lost');
   const T = fight(0, ['bunny']);
-  T.lane = ['pip', 'peg', 'peg', 'brew']; T.heroes[1].hp = 1; T.heroes[0].down = 1;
+  T.lane = ['pip', 'peg', 'peg', 'brew']; T.heroes[1].hp = 1; T.heroes[0].down = 1; T.heroes[2].down = 1;
   T.foes[0].cd = 0.05; T.foes[0].hp = 99999;
-  PQ.tick(T); // the bunny hits the front hero still up: Peg
+  PQ.tick(T); // the bunny hits the front hero: the only one up, Peg
   assert.equal(T.heroes[1].down, 1);
   assert.deepEqual(T.lane, ['pip', 'brew'], 'Peg blocks leave the lane');
   for (let i = 0; i < 40; i++) PQ.tick(T);
@@ -96,20 +110,95 @@ test('pipparade charm: needs 20, Night Light hits all and stuns, Warm Bottle hea
   assert.ok(S.heroes.every((h) => h.hp === 70 && h.sh === 30));
 });
 
-test('pipparade foes: the Medic heals another foe, the Dust King storms everyone and calls Bunnies', () => {
+test('pipparade foes: the Medic heals another foe, the Dust King winds up a Dust Storm on everyone and calls Bunnies', () => {
   let S = fight(0, ['bunny', 'medic']);
   S.foes[0].hp = 10; S.foes[1].cd = 0.05; S.heroes.forEach((h) => { h.cd = 999; });
   PQ.tick(S);
   assert.equal(S.foes[0].hp, 10 + Math.round(15 * PQ.STAGES[0].hp));
   S = fight(4, ['king']); S.heroes.forEach((h) => { h.cd = 999; });
-  const k = S.foes[0]; k.cd = 99; k.storm = 0.05;
+  const k = S.foes[0]; k.cd = 99; k.big = 0.1;
   PQ.tick(S);
-  const storm = Math.round(24 * PQ.STAGES[4].hit);
+  assert.equal(k.wind, PQ.FOES.king.big.wind, 'the wind-up starts');
+  assert.ok(S.fx.some((e) => e.k === 'wind' && e.name === 'Dust Storm'));
+  PQ.step(S, PQ.FOES.king.big.wind);
+  const storm = Math.round(PQ.FOES.king.big.n * PQ.STAGES[4].hit);
   assert.deepEqual(S.heroes.map((h) => h.max - h.hp), [storm, storm, storm]);
-  S.lane = ['pip', 'pip', 'pip']; k.hp = 400; PQ.tap(S, 0);
+  S.lane = ['pip', 'pip', 'pip']; k.hp = Math.round(k.max * 0.66) + 5; PQ.tap(S, 0);
   assert.equal(PQ.live(S).length, 2, 'below 2/3 HP: one Dust Bunny');
-  k.hp = 150; S.lane = ['pip']; PQ.tap(S, 0);
+  k.hp = Math.round(k.max * 0.33) + 5; S.lane = ['pip']; PQ.tap(S, 0);
   assert.equal(PQ.live(S).length, 3, 'below 1/3 HP: a second one');
+});
+
+test('pipparade big attacks: only a guard skill (any chain) cuts it to a quarter; a stun only delays it; small foes have none', () => {
+  let S = fight(1, ['lid'], 'light', null, { pip: 1 });
+  const f = S.foes[0]; f.cd = 99; f.big = 0.1;
+  PQ.tick(S); assert.ok(f.wind > 0);
+  S.lane = ['pip']; PQ.tap(S, 0);
+  assert.equal(f.blk, 1); assert.equal(S.blocks, 1);
+  S.heroes.forEach((h) => { h.sh = 0; });
+  const hp = S.heroes.map((h) => h.hp);
+  PQ.step(S, 3);
+  const lost = S.heroes.map((h, i) => hp[i] - h.hp).reduce((a, b) => a + b);
+  assert.equal(lost, Math.round(Math.round(PQ.FOES.lid.big.n * PQ.BLOCKED) * PQ.STAGES[1].hit), 'Big Bonk blocked: a quarter');
+  assert.equal(f.wind, 0); assert.ok(f.big > PQ.FOES.lid.big.every - 1, 'the timer starts again');
+  S = fight(1, ['lid'], 'light', null, { pip: 0 });
+  const g = S.foes[0]; g.cd = 99; g.big = 0.1; PQ.tick(S);
+  S.lane = ['pip', 'pip', 'pip']; PQ.tap(S, 0);
+  assert.equal(g.blk, 0, 'Bash is no guard'); assert.ok(g.wind > 0 && g.stun === 2, 'the stun holds the wind-up');
+  PQ.step(S, 2); assert.ok(g.wind > 0, 'still winding while stunned');
+  PQ.step(S, 3); assert.equal(g.wind, 0); assert.equal(S.bigs, 1, 'it lands later');
+  ['bunny', 'flicker', 'medic'].forEach((k) => assert.ok(!PQ.FOES[k].big, k + ' stays on a plain timer'));
+  ['pip.1', 'tuff.1', 'tuff.2', 'brew.1'].forEach((x) => { const [h, k] = x.split('.'); assert.ok(PQ.HEROES[h].sk[+k].guard, x + ' guards'); });
+  assert.equal(PQ.ALL.reduce((n, id) => n + PQ.HEROES[id].sk.filter((q) => q.guard).length, 0), 4, 'only these four guard');
+});
+
+test('pipparade front: the sturdiest hero steps forward; Taunt holds Tuff in front', () => {
+  const S = fight(0, ['bunny'], 'light', ['nip', 'peg', 'zap']);
+  assert.equal(PQ.frontHero(S).id, 'nip');
+  S.heroes[0].hp = 40; assert.equal(PQ.frontHero(S).id, 'peg', 'a hurt hero steps back');
+  const T = fight(0, ['bunny'], 'light', ['tuff', 'peg', 'brew'], { tuff: 2 });
+  T.heroes[0].hp = 20; assert.equal(PQ.frontHero(T).id, 'brew');
+  T.lane = ['tuff']; PQ.tap(T, 0); assert.equal(PQ.frontHero(T).id, 'tuff', 'Taunt');
+  PQ.step(T, 2.1); assert.equal(T.taunt, 0); assert.equal(PQ.frontHero(T).id, 'brew');
+});
+
+test('pipparade new heroes: Zap Bolt +50% on a boss, Nip Snip doubles (3-chain always), Shadow finishes a small foe, Tuff Wall', () => {
+  let S = fight(4, ['king', 'bunny'], 'light', ['zap', 'pip', 'brew'], { zap: 1 });
+  S.lane = ['zap']; PQ.tap(S, 0);
+  assert.equal(S.foes[0].max - S.foes[0].hp, Math.round(v('zap', 1) * 1.5));
+  S.lane = ['zap', 'zap', 'zap']; PQ.tap(S, 0);
+  assert.equal(S.foes[1].max - S.foes[1].hp, D(v('zap', 1) / 2, 3), 'Bolt 3-chain: half to the others');
+  S = fight(0, ['bunny'], 'light', ['nip', 'pip', 'brew']);
+  S.foes[0].hp = S.foes[0].max = 10000;
+  let crits = 0;
+  for (let i = 0; i < 40; i++) { S.lane = ['nip']; S.fx = []; PQ.tap(S, 0); const h = S.fx.find((e) => e.k === 'hit'); if (h.crit) { crits++; assert.equal(h.n, 2 * v('nip', 0)); } else assert.equal(h.n, v('nip', 0)); }
+  assert.ok(crits > 5 && crits < 30, 'Snip doubles some of the time: ' + crits + '/40');
+  S.lane = ['nip', 'nip', 'nip']; S.fx = []; PQ.tap(S, 0); assert.equal(S.fx.find((e) => e.k === 'hit').n, D(2 * v('nip', 0), 3));
+  S = fight(0, ['bunny', 'bunny'], 'light', ['nip', 'pip', 'brew'], { nip: 2 });
+  S.foes[0].hp = 25; S.lane = ['nip', 'nip', 'nip']; PQ.tap(S, 0);
+  assert.equal(S.foes[0].hp, 0);
+  S = fight(0, ['bunny'], 'light', ['tuff', 'pip', 'brew'], { tuff: 1 });
+  S.lane = ['tuff', 'tuff']; PQ.tap(S, 0); assert.equal(S.heroes[0].sh, D(v('tuff', 1), 2)); assert.equal(S.heroes[1].sh, 0);
+  assert.deepEqual(S.heroes.map((h) => h.id), ['tuff', 'pip', 'brew']);
+});
+
+test('pipparade skill picks: skill 2 opens at level 2, skill 3 at level 4; a closed pick falls back to skill 1', () => {
+  assert.deepEqual(PQ.SK_LV, [1, 2, 4]);
+  assert.equal(PQ.skillOpen(1, 1), false); assert.equal(PQ.skillOpen(2, 1), true); assert.equal(PQ.skillOpen(3, 2), false); assert.equal(PQ.skillOpen(4, 2), true);
+  assert.deepEqual(PQ.newRun(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 1, peg: 4 }, { pip: 1, peg: 2, brew: 2 }).sk, { pip: 0, peg: 2, brew: 0 });
+});
+
+test('pipparade levels and XP: levels 1-5 from XP, +4% HP and damage a level, XP from a stage; a short rest after each wave', () => {
+  assert.deepEqual([0, 29, 30, 80, 149, 150, 250, 9999].map(PQ.levelOf), [1, 1, 2, 3, 3, 4, 5, 5]);
+  const A = PQ.newRun(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 5 });
+  assert.equal(A.heroes[0].max, Math.round(PQ.HEROES.pip.hp * 1.16));
+  const S = fight(0, ['bunny']); S.lv.pip = 5; S.lane = ['pip']; PQ.tap(S, 0);
+  assert.equal(S.foes[0].max - S.foes[0].hp, Math.round(v('pip', 0) * 1.16));
+  assert.equal(PQ.xpGain({ phase: 'won', stage: 2, stars: 3 }), 12 + 12 + 9);
+  assert.equal(PQ.xpGain({ phase: 'lost', stage: 0 }), 5);
+  assert.ok(PQ.UNLOCK.zap > 0 && PQ.UNLOCK.nip > PQ.UNLOCK.zap && PQ.UNLOCK.tuff > PQ.UNLOCK.nip);
+  const R = fight(0, ['bunny']); R.heroes[1].hp = 10; R.foes[0].hp = 1; R.lane = ['pip']; PQ.tap(R, 0);
+  assert.equal(R.phase, 'walk'); assert.equal(R.heroes[1].hp, 10 + Math.round(R.heroes[1].max * PQ.TUNE.rest));
 });
 
 test('pipparade waves and stars: walk, fight, next wave, win with stars; all fall = lost; long waves anger foes', () => {
@@ -134,19 +223,26 @@ test('pipparade save: a run is plain JSON and plays on the same after a reload',
   PQ.step(A, 20); PQ.step(B, 20);
   assert.deepEqual(B, JSON.parse(JSON.stringify(A)));
   assert.equal(PQ.valid({ v: 2 }), false);
+  const old = JSON.parse(JSON.stringify(A)); delete old.party; delete old.lv; delete old.blocks; delete old.bigs;
+  old.foes.forEach((f) => { delete f.big; delete f.wind; delete f.blk; f.storm = 3; });
+  delete old.sk; PQ.fix(old); assert.ok(PQ.valid(old)); assert.deepEqual(old.party, ['pip', 'peg', 'brew']); assert.equal(old.lv.pip, 1); assert.equal(old.sk.pip, 0);
+  PQ.step(old, 10); assert.ok(old.t > A.t - 20);
 });
 
-test('pipparade bot: every stage ends, the easy room is mostly won, the boss is a real fight', () => {
+test('pipparade bot: every stage ends, the first party wins the Hallway, the boss needs a guard skill', () => {
   for (let st = 0; st < 5; st++) {
     let w = 0;
     for (let i = 0; i < 30; i++) { const S = play(st, i % 2 ? 'light' : 'bottle', 1000 + i * 7919); assert.ok(S.phase === 'won' || S.phase === 'lost', 'stage ' + (st + 1) + ' ends'); if (S.phase === 'won') w++; }
-    if (st === 0) assert.ok(w >= 21, 'Hallway won ' + w + '/30');
-    if (st === 4) assert.ok(w >= 6 && w <= 25, 'Attic won ' + w + '/30');
+    if (st === 0) assert.ok(w >= 24 && w <= 29, 'Hallway won ' + w + '/30');
+    if (st === 4) assert.ok(w <= 3, 'Attic with no guard skill: ' + w + '/30');
   }
+  let w = 0;
+  for (let i = 0; i < 30; i++) if (play(4, 'light', 1000 + i * 7919, ['pip', 'peg', 'brew'], { pip: 2 }, { pip: 1 }).phase === 'won') w++;
+  assert.ok(w >= 6 && w <= 25, 'Attic with Pip Guard: ' + w + '/30');
 });
 
 test('pipparade art: every hero, foe, block and charm has a picture', () => {
-  const need = PQ.ORDER.concat(Object.keys(PQ.FOES), PQ.ORDER.map((h) => 'b-' + h), Object.keys(PQ.CHARMS), ['lidoff', 'star', 'starOff']);
+  const need = PQ.ALL.concat(Object.keys(PQ.FOES), PQ.ALL.map((h) => 'b-' + h), Object.keys(PQ.CHARMS), ['lidoff', 'star', 'starOff']);
   need.forEach((id) => assert.ok(PQArt.ids.includes(id), id));
   assert.ok(/^<svg[\s\S]*<\/svg>$/.test(PQArt.svg('pip')));
 });

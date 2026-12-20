@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.136.0', date: '2026-12-19', items: [
+      'Bug Path: the tower-pick screen shows this stage’s threats as chips: Flyers, Shells, Hidden, Fast, Healers, Bosses. A chip turns green when one of your picks answers it.',
+      'Bug Path: Hidden counts only a Lamp or the Magnifier base. Each chip says how many of those bugs come.'
+    ] },
     { version: 'v1.135.0', date: '2026-12-19', items: [
       'Bug Path: upgrades, forks, tree boxes and the build ring say what changes in short lines with small icons. Hold a line for half a second to read the full sentence.',
       'Bug Path Library: a new Bases tab with a short loop for each base, a range preview on each tower card (and in the Tower tree), and shorter tab names.',
