@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.140.2', date: '2026-12-20', items: [
+      'Bug Path: every combo in the Library has its own short loop with the game\'s own towers, bugs and squares. Oil + fire, Wet + fire and Rain + aura are new; the tiles show the combo too.',
+      'Bug Path: Restart wave, in the pause menu during a wave and when you lose. The wave starts again as it was when you pressed Start: the same towers, gold and lives. In a challenge it is not a lost try.'
+    ] },
     { version: 'v1.140.1', date: '2026-12-20', items: [
       'Bug Path: the Library\'s Places now show each square as it looks in the game: the stove ring\'s coil, the ink blot, the shelf, the vent and the rest.',
       'Bug Path: the Magnifier base costs 30, was 40.'
@@ -45,11 +49,6 @@
     { version: 'v1.136.0', date: '2026-12-19', items: [
       'Bug Path: the tower-pick screen shows this stage’s threats as chips: Flyers, Shells, Hidden, Fast, Healers, Bosses. A chip turns green when one of your picks answers it.',
       'Bug Path: Hidden counts only a Lamp or the Magnifier base. Each chip says how many of those bugs come.'
-    ] },
-    { version: 'v1.135.0', date: '2026-12-19', items: [
-      'Bug Path: upgrades, forks, tree boxes and the build ring say what changes in short lines with small icons. Hold a line for half a second to read the full sentence.',
-      'Bug Path Library: a new Bases tab with a short loop for each base, a range preview on each tower card (and in the Tower tree), and shorter tab names.',
-      'Bug Path: the respec buttons show the Crumbs you get back.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

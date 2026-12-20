@@ -683,6 +683,7 @@
     goBtn.hidden = !(paused || m === 'kit'); againBtn.hidden = !(paused || m === 'over' || m === 'tree' || m === 'kit');
     $('libp').hidden = !paused;   // v1.102.0: the Library from the pause menu
     $('restartp').hidden = !paused;   // v1.123.0: Restart stage (ui/main.js asks first)
+    $('rewavep').hidden = !((paused || m === 'over') && UI.waveOk && UI.waveOk());   // v1.140.2 Restart wave: in a wave, or the loss panel
     if (!paused) $('restart').hidden = true;
     $('helpp').hidden = !paused;  // v1.103.0: How to play from the pause menu
     goBtn.disabled = false;

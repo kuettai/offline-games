@@ -2,6 +2,14 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Restart wave (v1.140.2)
+
+The user's request: a Restart wave button beside Restart stage, in the pause menu (during a wave) and on the loss panel, with the same ask-first sheet ("Restart this wave?"). Pressing Start (`ui/main.js` `start`) first saves the run (so the run save is this wave's start, for Continue) and keeps `UI.waveSnap` = a deep copy of the run (`BugPath.cloneRun`: shared parts stay shared, e.g. each tower's `mods`) and of the save. Restart wave puts both back: towers (levels, forks, targets), bases, gold, lives, marks, the wave number and its next-wave list; Crumbs, best, the combo banners seen and a challenge's tries and hints. You land before Start, so you can change towers or replay as it was; the engine is deterministic, so an unchanged wave plays the same. Allowed in challenges: a restarted wave is not a lost try (the try and its extra hint go back), and a win after it counts. Stats keep a loss once the loss panel showed it. Tests: logic (the copy equals the run; a replay from it, or from the run save, ends the same on 4 worlds), e2e (pause mid-wave and the loss panel, the save, a challenge).
+
+## Library Combos match the board (v1.140.2)
+
+The user: "Bug Path > Library > Combos: check animation and drawing too." Every combo in `COMBOS` has its own loop in `ui/library.js` (`comboAnim`, `comboAnim2`; `BugPathLib.hasLoop(id)`), with no blank fallback for a known combo. New: Oil + fire (a Roach on a Garage oil square takes the Torch's x2, a dry one beside it x1), Wet + fire (a Sprinkler spray washes the oil off, then the Torch does x½). Rain + aura now uses the Roof's own rain zone and the board's aura ring: dry, an Ant behind the Queen is in her March ring; Wet in the rain, the ring is half and the Ant is out. New shared drawers in `ui/board.js`: `drawPlace` kinds `oil` and `rain`, `drawAura` (the boss ring and its badge), `drawCloud` (a Pepper cloud); Library hooks `BugPathArt.aura` / `.cloud`. The Oil + Fan loop stands on the oil drawer, Glue + Pepper uses the board's cloud. Combo tiles are a canvas of the board's art (square, the bug with its status, the tower); the text chip (`.cmark`) is gone, the mark stays in the card title and the tile's `aria-label`. Reduced motion: each loop's `still` frame shows the hit and its mark. PR text and shots: `offline-apps-design/bug-path-2/build-combos-sync/`.
+
 ## Library Places match the board, Magnifier 30 (v1.140.1)
 
 The user's ruling: the Magnifier base costs 30 (was 40); it sells like any base. The bot never builds it, so no stage re-sim; the 5 Challenge plans still win gold.
