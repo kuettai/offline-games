@@ -57,16 +57,17 @@
     var mks = w.stages.reduce(function (a, m) { return a + bm(m); }, 0);
     var btns = w.stages.map(function (m, i) {
       var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m), sc = ok && n < 3 ? BP.starCr(m, 3 - n) : 0;
+      var chb = UI.chBadge ? UI.chBadge(m) : { html: '', say: '' };   // v1.140.0 the challenge flag (Desk)
       return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
-        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm(m) + (bm(m) === 1 ? ' mark' : ' marks') : '') + '">' +
-        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + (mo && ok ? UI.markBadge(bm(m)) : '') + '</button>';
+        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm(m) + (bm(m) === 1 ? ' mark' : ' marks') : '') + (ok ? chb.say : '') + '">' +
+        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + (mo && ok ? UI.markBadge(bm(m)) : '') + (ok ? chb.html : '') + '</button>';
     }).join('');
     return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
       '<canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><div class="wb">' + head +
       '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span>' +
       (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') +
       (mo ? '<span class="wmk" aria-label="' + mks + ' of 25 marks">\u25c6 ' + mks + '/25</span>' : '<span class="wmk off">marks: win stage 5</span>') + '</div></div>' +
-      '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + tags(w) + '</div></section>';
+      '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + (UI.chLine ? UI.chLine(w) : '') + tags(w) + '</div></section>';
   }
   function contCard() {
     if (!UI.hasRun || !UI.hasRun()) return '';

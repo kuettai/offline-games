@@ -2015,6 +2015,76 @@ async function pickPort() {
       await ck.close();
     }
 
+    // ---- v1.140.0 Challenge mode (design bug-path-2/challenge): unlock rules, Home flags, the loadout card, the sheet,
+    // a hint and its ghost tower, a win by the proven plan (gold, +40 Crumbs, no run saved), a loss opens a hint (390 + 320) ----
+    for (const W of [390, 320]) {
+      const { context: cc, page: pc } = await newPage(W);
+      await pc.goto(GAME); await pc.waitForSelector('#board', { state: 'attached' });
+      const seed = (upTo, extra) => pc.evaluate(([u, x]) => { const best = {}; BugPath.MAP_IDS.forEach((m) => { if (m <= u) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: m === 5 ? 12 : 20 }; });
+        localStorage.setItem('og.bugpath.v2', JSON.stringify(Object.assign({ v: 2, best, crumbs: 0, tree: { 'common:0': 'a' }, run: null, starBack: 1 }, x || {}))); }, [upTo, extra]);
+      const flags = () => pc.evaluate(() => [1, 2, 3, 4, 5].map((m) => { const b = document.querySelector('.mapb[data-map="' + m + '"] .chb'); return b ? b.className.split(' ')[1] : '-'; }).join());
+      // Desk + Garden + Kitchen + Attic open (no Garage, no Roof): Switchback open, 2-4 need towers, 5 needs stars
+      await seed(15); await pc.reload(); await pc.waitForSelector('.mapb', { state: 'attached' });
+      check(await flags() === 'open,towers,towers,towers,stars', `${W}: Home flags: Switchback open (Attic towers), Spiral/Two Gates/Margin need towers, Staple Run 2 stars (${await flags()})`);
+      check(/challenge locked: towers needed/.test(await pc.getAttribute('.mapb[data-map="2"]', 'aria-label')), `${W}: a stage button says its challenge state`);
+      await stage(pc, 2, true);
+      const lk = await pc.evaluate(() => ({ cls: document.querySelector('.chc').className, dis: document.getElementById('chgo').disabled, w: document.querySelector('.chw').textContent, ic: document.querySelectorAll('.chc canvas[data-tic]').length }));
+      check(/towers/.test(lk.cls) && lk.dis && /Own Rain Barrel, Storm Rod, Honey Pot first \(The Roof\)/.test(lk.w) && lk.ic === 6, `${W}: locked card: 6 icons, says which towers (${JSON.stringify(lk)})`);
+      await pc.evaluate(() => scrollTo(0, 0)); await pc.screenshot({ path: path.join(SHOTS, `ch-kit-locked-${W}.png`) });
+      // every world won, Staple Run 2 stars, Switchback gold already
+      await seed(30, { chal: { 1: { f: 2, l: 0 } } }); await pc.reload(); await pc.waitForSelector('.mapb', { state: 'attached' });
+      check(await flags() === 'gold,open,open,open,stars' && /1 gold/.test(await pc.textContent('.world.wc-1 .chl')), `${W}: Home: Switchback gold, 2-4 open, 5 locked; the line counts them (${await flags()})`);
+      await pc.evaluate(() => { const c = document.querySelector('.world.wc-1'); scrollTo(0, c.getBoundingClientRect().top + scrollY - 70); }); await pc.waitForTimeout(1500);
+      await pc.screenshot({ path: path.join(SHOTS, `ch-home-${W}.png`) });
+      await stage(pc, 2, true);
+      const ok = await pc.evaluate((w) => { const c = document.querySelector('.chc'), b = document.getElementById('chgo').getBoundingClientRect(); return { open: c.classList.contains('open'), dis: document.getElementById('chgo').disabled, h: b.height, fit: c.getBoundingClientRect().right <= w && b.right <= w }; }, W);
+      check(ok.open && !ok.dis && ok.h >= 44 && ok.fit, `${W}: open card: Play challenge, 44 px, fits (${JSON.stringify(ok)})`);
+      await pc.evaluate(() => scrollTo(0, 0)); await pc.screenshot({ path: path.join(SHOTS, `ch-kit-${W}.png`) });
+      await pc.click('#chgo'); await pc.waitForTimeout(200);
+      const sh = await pc.evaluate((w) => { const s = document.getElementById('chsheet'), r = s.querySelector('.hsheet-in').getBoundingClientRect();
+        return { on: !s.hidden, h: document.getElementById('chs-h').textContent, t: [...s.querySelectorAll('.cht b')].map((b) => b.textContent).join(','), ic: s.querySelectorAll('canvas[data-tic]').length, foc: document.activeElement.id, fit: r.right <= w && r.bottom <= innerHeight + 1, hints: document.getElementById('chs-hints').textContent }; }, W);
+      check(sh.on && sh.h === 'Soak and zap' && sh.t === 'Rain Barrel,Storm Rod,Glue,Pepper Shaker,Snap Trap,Honey Pot' && sh.ic === 6 && sh.foc === 'chs-go' && sh.fit && sh.hints === '2 open. 1 more after each loss.', `${W}: the sheet: 6 towers, Start focused, fits (${JSON.stringify(sh)})`);
+      await pc.screenshot({ path: path.join(SHOTS, `ch-intro-${W}.png`) });
+      await pc.keyboard.press('Escape'); await pc.waitForTimeout(100);
+      check(await pc.evaluate(() => document.getElementById('chsheet').hidden && document.activeElement.id === 'chgo' && BugPath.ui.mode === 'kit'), `${W}: Esc closes the sheet, focus back on Play challenge`);
+      await pc.click('#chgo'); await pc.click('#chs-go'); await pc.waitForTimeout(200);
+      const st = await pc.evaluate(() => { const s = BugPath.ui.s; return { ch: s.ch, gold: s.gold, kit: s.kit.join(), tree: Object.keys(s.tree).length, hud: !document.getElementById('chhud').hidden, hint: document.getElementById('hint').textContent.trim(), mode: BugPath.ui.mode }; });
+      check(st.ch === 2 && st.gold === 180 && st.kit === 'barrel,rod,glue,pepper,trap,honey' && st.tree === 0 && st.hud && st.hint === 'Hint \u00b7 2 left' && st.mode === 'play', `${W}: a challenge run: the set kit, 180 gold, tree off, HUD flag, Hint 2 left (${JSON.stringify(st)})`);
+      const fits = await pc.evaluate((w) => { const b = document.getElementById('hint').getBoundingClientRect(), s = document.getElementById('start').getBoundingClientRect(); return { ok: b.height >= 44 && b.right <= s.left && s.right <= w && document.documentElement.scrollWidth <= w, h: b.height, r: b.right, sl: s.left, sr: s.right }; }, W);
+      check(fits.ok, `${W}: Hint, Start and 2x fit one row, 44 px (${JSON.stringify(fits)})`);
+      await pc.click('#hint'); await pc.waitForTimeout(150);
+      const g = await pc.evaluate(() => { const z = BugPath.ui.tile, q = document.querySelector('#chghost .chsq'); return { on: !document.getElementById('chghost').hidden, cap: document.querySelector('.chcap').textContent, x: parseFloat(q.style.left), y: parseFloat(q.style.top), z, ring: !!document.querySelector('.chring'), hint: document.getElementById('hint').textContent.trim() }; });
+      check(g.on && g.cap === 'Hint 1 of 18 Before wave 1: a Storm Rod here.' && g.x === 2 + 4 * g.z && g.y === 2 + 3 * g.z && g.ring && g.hint === 'Hint \u00b7 1 left', `${W}: hint 1: a ghost Storm Rod on (5, 4), its ring, the caption (${JSON.stringify(g)})`);
+      await pc.screenshot({ path: path.join(SHOTS, `ch-hint-${W}.png`) });
+      await build(pc, 4, 3, 'rod');
+      check(await pc.evaluate(() => document.getElementById('chghost').hidden && BugPath.ui.s.towers.length === 1), `${W}: building the hint's tower clears the ghost`);
+      // play the rest of the proven plan, then check the win
+      const win = await pc.evaluate(() => new Promise((res) => {
+        const P = BugPath.CHALLENGES[2].plan.slice(1);
+        const tick = () => {
+          const s = BugPath.ui.s;
+          if (BugPath.ui.mode === 'over') return res({ won: s.won, lives: s.lives, f: BugPath.ui.save.chal[2].f, cr: BugPath.ui.save.crumbs, run: BugPath.ui.save.run, saved: JSON.parse(localStorage.getItem('og.bugpath.v2')).chal, t: document.getElementById('pn-title').textContent, big: document.querySelector('.chbig').className, go: document.getElementById('go').textContent });
+          if (!s.running) { while (P.length && P[0][0] <= s.wave + 1) BugPath.chApply(s, P.shift()); BugPath.ui.start(); }
+          BugPath.ui.step(400); setTimeout(tick, 0);
+        };
+        tick();
+      }));
+      check(win.won && win.lives === 20 && win.f === 2 && win.cr === 40 && win.run === null && win.saved[2].f === 2 && win.t === 'Challenge held' && /gold new/.test(win.big) && win.go === 'Play again', `${W}: the proven plan wins in the page: gold flag, +40 crumbs, saved, no run saved (${JSON.stringify(win)})`);
+      await pc.waitForTimeout(900); await pc.screenshot({ path: path.join(SHOTS, `ch-win-${W}.png`) });
+      await pc.click('#again'); await pc.waitForTimeout(300);
+      check(await flags() === 'gold,gold,open,open,stars', `${W}: Home: Spiral now gold (${await flags()})`);
+      // a loss: Margin with nothing built; then 3 hints open
+      await pc.evaluate(() => BugPath.ui.beginChallenge(4));
+      const lost = await pc.evaluate(() => new Promise((res) => { const tick = () => { if (BugPath.ui.mode === 'over') return res({ won: BugPath.ui.s.won, l: BugPath.ui.save.chal[4].l, txt: document.getElementById('pn-text').textContent, go: document.getElementById('go').textContent, nh: !!document.querySelector('.chnew') });
+        if (!BugPath.ui.s.running) BugPath.ui.start(); BugPath.ui.step(400); setTimeout(tick, 0); }; tick(); }));
+      check(!lost.won && lost.l === 1 && /1 more hint is open/.test(lost.txt) && lost.go === 'Try again' && lost.nh, `${W}: a lost try: +1 hint, Try again (${JSON.stringify(lost)})`);
+      await pc.click('#go'); await pc.waitForTimeout(200);
+      check(await pc.evaluate(() => BugPath.ui.s.ch === 4 && BugPath.ui.s.wave === 0 && document.getElementById('hint').textContent.trim() === 'Hint \u00b7 3 left'), `${W}: Try again: the challenge again, 3 hints`);
+      await pc.evaluate(() => BugPath.ui.setMode('pick')); await stage(pc, 4);
+      check(await pc.evaluate(() => !BugPath.ui.s.ch && document.getElementById('hint').hidden && document.getElementById('chhud').hidden), `${W}: a stage run after it: no hint, no flag`);
+      await cc.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);
