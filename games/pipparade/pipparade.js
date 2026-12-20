@@ -1,25 +1,58 @@
 // Pip Parade rules: a party of 3 walks right and fights; hero-coloured blocks fill a lane; tap 1, or a chain of 2 or 3
-// same-colour blocks, for a stronger skill; a charm fills from used blocks. No DOM. Time moves in fixed 0.1 s steps.
-// PQ.newRun(stage, charm, seed), PQ.step(S, dt), PQ.tap(S, i), PQ.useCharm(S), PQ.groups(lane), PQ.STAGES, PQ.HEROES, PQ.FOES.
+// same-colour blocks: the hero's chosen skill, stronger for a chain; a charm fills from used blocks. No DOM. Time moves in fixed 0.1 s steps.
+// PQ.newRun(stage, charm, seed, party, lv, sk), PQ.step(S, dt), PQ.tap(S, i), PQ.useCharm(S), PQ.groups(lane), PQ.STAGES, PQ.HEROES, PQ.FOES.
 (function (root) {
   'use strict';
   var RAGE = 30, TICK = 0.1, LANE = 8, SPAWN = 1.0, METER = 20, WALK = 1.5, SHIELD_T = 6;
   var GAIN = [0, 1, 2, 5];
+  // Each hero knows 3 skills and brings 1 to a stage (S.sk[id] = 0, 1 or 2). Every block of that hero fires it.
+  // A 1/2/3 chain multiplies its numbers by MUL; a 3-chain also adds the skill's bonus.
+  // guard: the skill blocks a big attack that is winding up (any chain). Skill 2 opens at level SK_LV[1], skill 3 at SK_LV[2].
+  // role: who stands in front first (0) to back; the hero with the most HP steps forward (frontHero).
+  var MUL = [0, 1, 2.2, 3.6], SK_LV = [1, 2, 4], TUNE = { rest: 0.2 }; // rest: share of max HP healed on the walk after a wave
   var HEROES = {
-    pip: { name: 'Pip', job: 'Knight', hp: 200, hit: 6, every: 1.6, skills: ['Bash', 'Guard', 'Big Slam'],
-      says: ['18 to the front foe', '28 to the front foe, all get a 20 shield', '55 to the front foe, stun 2.5 s, lid off'] },
-    peg: { name: 'Peg', job: 'Archer', hp: 90, hit: 5, every: 1.4, skills: ['Shot', 'Twin Shot', 'Arrow Rain'],
-      says: ['22 to the back foe', '18 to the two back foes', '4 x 14 to every foe'] },
-    brew: { name: 'Brew', job: 'Healer', hp: 100, hit: 3, every: 2.0, skills: ['Sip', 'Bubble', 'Big Brew'],
-      says: ['heal the most hurt hero 25', 'all heal 10, all get a 25 shield', 'all heal 45, wake a fallen hero'] }
+    tuff: { name: 'Tuff', job: 'Tank', hp: 200, hit: 4, every: 2.0, role: 0, sk: [
+      { name: 'Poke', v: [11, 10], says: '{0} to the front foe, Tuff gets a {1} shield', bonus: 'stun the front foe 1.5 s' },
+      { name: 'Wall', guard: 1, v: [11], says: 'Tuff gets a {0} shield, blocks a big attack', bonus: 'the whole party gets the shield' },
+      { name: 'Taunt', guard: 1, v: [5, 30], says: 'all foes hit Tuff for 2 s a block, Tuff gets a {0} shield, blocks a big attack', bonus: 'Tuff also heals {1}' }] },
+    pip: { name: 'Pip', job: 'Knight', hp: 190, hit: 6, every: 1.6, role: 1, sk: [
+      { name: 'Bash', v: [20], says: '{0} to the front foe', bonus: 'stun it 2 s' },
+      { name: 'Guard', guard: 1, v: [11, 9], says: '{0} to the front foe, Pip gets a {1} shield, blocks a big attack', bonus: 'the whole party gets the shield' },
+      { name: 'Slam', v: [28], says: '{0} to the front foe', bonus: 'lid off, stun 1 s' }] },
+    nip: { name: 'Nip', job: 'Rogue', hp: 110, hit: 7, every: 1.3, role: 2, sk: [
+      { name: 'Snip', v: [20], says: '{0} to the front foe, 40% chance of double', bonus: 'always double' },
+      { name: 'Trip', v: [8], says: '{0} to the front foe, stun 0.5 s', bonus: 'stun every foe 1.5 s' },
+      { name: 'Shadow', v: [14], says: '{0} to the weakest foe, double if it is below half HP', bonus: 'a small foe left under 25% falls' }] },
+    peg: { name: 'Peg', job: 'Archer', hp: 100, hit: 5, every: 1.4, role: 3, sk: [
+      { name: 'Shot', v: [21], says: '{0} to the back foe', bonus: 'pierce: the two back foes, through lids' },
+      { name: 'Volley', v: [11], says: '{0} to the two back foes', bonus: 'every foe' },
+      { name: 'Rain', v: [8], says: '{0} to every foe', bonus: 'lids off' }] },
+    zap: { name: 'Zap', job: 'Mage', hp: 95, hit: 3, every: 1.8, role: 4, sk: [
+      { name: 'Spark', v: [8], says: '{0} to every foe', bonus: 'lids off' },
+      { name: 'Bolt', v: [28], says: '{0} to the front foe, +50% on a boss', bonus: 'half as much to every other foe' },
+      { name: 'Frost', v: [6], says: '{0} to every foe, their next hit comes 0.4 s later', bonus: 'stun every foe 1 s' }] },
+    brew: { name: 'Brew', job: 'Healer', hp: 110, hit: 3, every: 2.0, role: 5, sk: [
+      { name: 'Sip', v: [22, 21], says: 'heal the most hurt hero {0}', bonus: 'everyone heals {1} too' },
+      { name: 'Bubble', guard: 1, v: [7, 15], says: 'all get a {0} shield, blocks a big attack', bonus: 'all heal {1} too' },
+      { name: 'Brew Up', v: [7], says: 'all heal {0}', bonus: 'wake a fallen hero at 30%' }] }
   };
-  var ORDER = ['pip', 'peg', 'brew'];
+  var ORDER = ['pip', 'peg', 'brew']; // the first party; the rest open with stars
+  var ALL = ['tuff', 'pip', 'nip', 'peg', 'zap', 'brew'];
+  var UNLOCK = { pip: 0, peg: 0, brew: 0, zap: 3, nip: 6, tuff: 9 }; // total stars needed
+  // Hero levels 1-5 from XP kept across runs: each level above 1 = +4% HP and +4% damage.
+  var LEVELS = [0, 30, 80, 150, 250], LV_UP = 0.04;
+  function levelOf(xp) { var l = 1; while (l < LEVELS.length && (xp || 0) >= LEVELS[l]) l++; return l; }
+  function lvMul(l) { return 1 + LV_UP * ((l || 1) - 1); }
+  // XP each hero in the party gets at the end of a stage.
+  function xpGain(S) { return S.phase === 'won' ? 12 + 6 * S.stage + 3 * S.stars : S.phase === 'lost' ? 5 + 3 * S.stage : 0; }
+  // big: a telegraphed attack. wind = seconds of warning; a guard skill in that time cuts it to BLOCKED; a stun only delays it.
+  var BLOCKED = 0.25;
   var FOES = {
     bunny: { name: 'Dust Bunny', kind: 'Melee', hp: 60, hit: 16, every: 1.5 },
     flicker: { name: 'Pea Flicker', kind: 'Ranged', hp: 45, hit: 14, every: 1.8, far: 1 },
-    lid: { name: 'Lid Guard', kind: 'Shield', hp: 80, hit: 18, every: 2.0, lid: 1 },
+    lid: { name: 'Lid Guard', kind: 'Shield', hp: 80, hit: 18, every: 2.0, lid: 1, big: { name: 'Big Bonk', n: 40, every: 9, wind: 2.5 } },
     medic: { name: 'Sponge Medic', kind: 'Healer', hp: 50, heal: 15, every: 3.0 },
-    king: { name: 'Dust King', kind: 'Boss', hp: 600, hit: 28, every: 1.8, boss: 1, storm: 24, stormEvery: 8 }
+    king: { name: 'Dust King', kind: 'Boss', hp: 600, hit: 28, every: 1.8, boss: 1, big: { name: 'Dust Storm', n: 60, every: 7, wind: 2.5, all: 1 } }
   };
   var CHARMS = {
     light: { name: 'Night Light', says: 'A flash: 70 to every foe, all stunned 2 s' },
@@ -27,11 +60,11 @@
   };
   // hp, hit: each stage's foe HP and foe hit scale (tuned with tools/pipparade-sim.js).
   var STAGES = [
-    { name: 'Hallway', hp: 1.4, hit: 1.95, waves: [['bunny'], ['bunny', 'bunny']] },
-    { name: 'Kitchen', hp: 1.1, hit: 1.68, waves: [['bunny', 'flicker'], ['bunny', 'lid'], ['bunny', 'flicker', 'flicker']] },
-    { name: 'Bathroom', hp: 1.2, hit: 1.85, waves: [['lid', 'medic'], ['bunny', 'flicker', 'medic'], ['lid', 'lid']] },
-    { name: 'Stairs', hp: 1.2, hit: 1.58, waves: [['bunny', 'bunny', 'flicker'], ['lid', 'flicker', 'medic'], ['lid', 'bunny', 'medic']] },
-    { name: 'Attic', hp: 1, hit: 1.17, waves: [['bunny', 'flicker'], ['lid', 'medic'], ['king']] }
+    { name: 'Hallway', hp: 1.4, hit: 2.4, waves: [['bunny'], ['bunny', 'bunny']] },
+    { name: 'Kitchen', hp: 1.1, hit: 1.9, waves: [['bunny', 'flicker'], ['bunny', 'lid'], ['bunny', 'flicker', 'flicker']] },
+    { name: 'Bathroom', hp: 1.2, hit: 2.0, waves: [['lid', 'medic'], ['bunny', 'flicker', 'medic'], ['lid', 'lid']] },
+    { name: 'Stairs', hp: 1.2, hit: 1.35, waves: [['bunny', 'bunny', 'flicker'], ['lid', 'flicker', 'medic'], ['lid', 'bunny', 'medic']] },
+    { name: 'Attic', hp: 2.0, hit: 1.17, waves: [['bunny', 'flicker'], ['lid', 'medic'], ['king']] }
   ];
 
   function rnd(S) { // mulberry32, state kept in S.r so a save resumes the same run
@@ -39,10 +72,27 @@
     t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-  function newRun(stage, charm, seed) {
-    var S = { v: 1, stage: stage, charm: CHARMS[charm] ? charm : 'light', seed: seed >>> 0, r: seed | 0, t: 0, wave: 0, phase: 'walk', walk: WALK,
-      heroes: ORDER.map(function (id) { return { id: id, hp: HEROES[id].hp, max: HEROES[id].hp, sh: 0, shT: 0, cd: HEROES[id].every * (0.5 + ORDER.indexOf(id) * 0.2), down: 0 }; }),
-      foes: [], uid: 0, lane: [], spawn: 0, meter: 0, fell: 0, chains: [0, 0, 0, 0], stars: 0, fx: [] };
+  // A skill opens at a level: skill k needs level SK_LV[k].
+  function skillOpen(l, k) { return (l || 1) >= SK_LV[k]; }
+  // party: 3 hero ids (any order; sorted front to back). lv: { id: level }. sk: { id: skill 0-2 } (a skill not open yet = 0).
+  function newRun(stage, charm, seed, party, lv, sk) {
+    party = (party && party.length === 3 ? party.slice() : ORDER.slice()).filter(function (id) { return HEROES[id]; });
+    if (party.length !== 3) party = ORDER.slice();
+    party.sort(function (a, b) { return HEROES[a].role - HEROES[b].role; });
+    var L = {}, K = {}; party.forEach(function (id) { L[id] = Math.max(1, Math.min(LEVELS.length, (lv && lv[id]) || 1)); var k = (sk && sk[id]) | 0; K[id] = k >= 0 && k < 3 && skillOpen(L[id], k) ? k : 0; });
+    var S = { v: 1, stage: stage, charm: CHARMS[charm] ? charm : 'light', seed: seed >>> 0, r: seed | 0, t: 0, wave: 0, phase: 'walk', walk: WALK, party: party, lv: L, sk: K,
+      heroes: party.map(function (id, k) { var m = Math.round(HEROES[id].hp * lvMul(L[id])); return { id: id, hp: m, max: m, sh: 0, shT: 0, cd: HEROES[id].every * (0.5 + k * 0.2), down: 0 }; }),
+      foes: [], uid: 0, lane: [], spawn: 0, meter: 0, fell: 0, chains: [0, 0, 0, 0], stars: 0, blocks: 0, bigs: 0, fx: [] };
+    return S;
+  }
+  // An old save (no party, old Dust Storm timer): fill the new fields so it plays on.
+  function fix(S) {
+    if (!S || !Array.isArray(S.heroes)) return S;
+    if (!S.party) S.party = S.heroes.map(function (h) { return h.id; });
+    if (!S.lv) { S.lv = {}; S.party.forEach(function (id) { S.lv[id] = 1; }); }
+    if (!S.sk) { S.sk = {}; S.party.forEach(function (id) { S.sk[id] = 0; }); }
+    S.blocks = S.blocks || 0; S.bigs = S.bigs || 0;
+    (S.foes || []).forEach(function (f) { var b = FOES[f.kind] && FOES[f.kind].big; if (b && f.big == null) { f.big = b.every; f.wind = 0; f.blk = 0; } delete f.storm; delete f.warn; });
     return S;
   }
   function up(S) { return S.heroes.filter(function (h) { return !h.down; }); }
@@ -50,14 +100,16 @@
   function hero(S, id) { for (var i = 0; i < S.heroes.length; i++) if (S.heroes[i].id === id) return S.heroes[i]; return null; }
   function addFoe(S, kind) {
     var d = FOES[kind], st = STAGES[S.stage], hp = Math.round(d.hp * st.hp);
-    S.foes.push({ uid: ++S.uid, kind: kind, hp: hp, max: hp, cd: d.every * (0.6 + rnd(S) * 0.5), stun: 0, lid: d.lid ? 1 : 0, storm: d.stormEvery || 0, calls: 0 });
+    S.foes.push({ uid: ++S.uid, kind: kind, hp: hp, max: hp, cd: d.every * (0.6 + rnd(S) * 0.5), stun: 0, lid: d.lid ? 1 : 0, big: d.big ? Math.round(d.big.every * (7 + rnd(S) * 3)) / 10 : 0, wind: 0, blk: 0, calls: 0 });
   }
-  function hitFoe(S, f, n, crack, auto) {
+  // src: the hero id (level adds damage). crit: shown as a big number.
+  function hitFoe(S, f, n, crack, auto, src, crit) {
     if (!f || f.hp <= 0) return;
+    if (src && S.lv) n = Math.round(n * lvMul(S.lv[src]));
     if (f.lid && crack) { f.lid = 0; S.fx.push({ k: 'lid', u: f.uid }); }
     if (f.lid) n = Math.ceil(n / 2);
     f.hp = Math.max(0, f.hp - n);
-    S.fx.push({ k: 'hit', u: f.uid, n: n, auto: auto ? 1 : 0 });
+    S.fx.push({ k: 'hit', u: f.uid, n: n, auto: auto ? 1 : 0, crit: crit ? 1 : 0 });
     if (f.hp === 0) S.fx.push({ k: 'down', u: f.uid });
     var d = FOES[f.kind];
     if (d.boss && f.hp > 0) { // calls a Dust Bunny at 2/3 and 1/3 HP
@@ -83,7 +135,13 @@
   function shield(S, h, n) { if (!h || h.down) return; h.sh = Math.max(h.sh, n); h.shT = SHIELD_T; S.fx.push({ k: 'shield', h: h.id, n: n }); }
   function front(S) { return live(S)[0] || null; }
   function back(S) { var l = live(S); return l[l.length - 1] || null; }
-  function frontHero(S) { return up(S)[0] || null; }
+  // The sturdiest hero steps forward: the most HP + shield right now (a Taunt holds the front for its time).
+  function frontHero(S) {
+    var u = up(S), b = null;
+    if (S.taunt > 0) { var t = hero(S, 'tuff'); if (t && !t.down) return t; }
+    u.forEach(function (h) { if (!b || h.hp + h.sh > b.hp + b.sh) b = h; });
+    return b;
+  }
   function mostHurt(list) {
     var b = null; list.forEach(function (x) { if (x.hp < x.max && (!b || x.hp / x.max < b.hp / b.max)) b = x; }); return b;
   }
@@ -99,26 +157,47 @@
   }
   function groupAt(lane, i) { var g = groups(lane); for (var k = 0; k < g.length; k++) if (i >= g[k].at && i < g[k].at + g[k].n) return g[k]; return null; }
 
+  // A skill's words with its numbers: says (one block) and bonus (3-chain).
+  function fill(t, v) { return t.replace(/\{(\d)\}/g, function (x, i) { return v[+i]; }); }
+  function skillText(id, k) { var q = HEROES[id].sk[k]; return { name: q.name, says: fill(q.says, q.v), bonus: fill(q.bonus, q.v), guard: !!q.guard }; }
+  function skillOf(S, id) { return HEROES[id].sk[(S.sk && S.sk[id]) | 0]; }
   function cast(S, id, n) {
-    var l, i;
-    S.fx.push({ k: 'skill', h: id, n: n, name: HEROES[id].skills[n - 1] });
-    if (id === 'pip') {
-      if (n === 1) hitFoe(S, front(S), 18);
-      else if (n === 2) { hitFoe(S, front(S), 28); up(S).forEach(function (h) { shield(S, h, 20); }); }
-      else { var f = front(S); hitFoe(S, f, 55, 1); if (f && f.hp > 0) f.stun = Math.max(f.stun, 2.5); }
-    } else if (id === 'peg') {
-      if (n === 1) hitFoe(S, back(S), 22);
-      else if (n === 2) { l = live(S).slice(-2).reverse(); hitFoe(S, l[0], 18); hitFoe(S, l[1] || l[0], 18); }
-      else for (i = 0; i < 4; i++) live(S).forEach(function (f) { hitFoe(S, f, 14, i === 0); });
-    } else {
-      if (n === 1) heal(S, mostHurt(up(S)), 25);
-      else if (n === 2) up(S).forEach(function (h) { heal(S, h, 10); shield(S, h, 25); });
-      else {
-        up(S).forEach(function (h) { heal(S, h, 45); });
-        var dn = S.heroes.filter(function (h) { return h.down; })[0];
-        if (dn) { dn.down = 0; dn.hp = Math.round(dn.max * 0.3); dn.cd = HEROES[dn.id].every; S.fx.push({ k: 'wake', h: dn.id }); }
-      }
+    var k = (S.sk && S.sk[id]) | 0, m = MUL[n], three = n === 3, l, f, c, i;
+    var D = function (x) { return Math.round(x * m); }, H = function (t, x, crack, cr) { hitFoe(S, t, x, crack, 0, id, cr); };
+    var me = hero(S, id), sk = HEROES[id].sk[k], v = sk.v;
+    S.fx.push({ k: 'skill', h: id, n: n, name: sk.name });
+    var key = id + k;
+    if (key === 'pip0') { f = front(S); H(f, D(v[0])); if (three) stun(S, f, 2); }
+    else if (key === 'pip1') { H(front(S), D(v[0])); (three ? up(S) : [me]).forEach(function (h) { shield(S, h, D(v[1])); }); }
+    else if (key === 'pip2') { f = front(S); H(f, D(v[0]), three); if (three) stun(S, f, 1); }
+    else if (key === 'tuff0') { f = front(S); H(f, D(v[0])); shield(S, me, D(v[1])); if (three) stun(S, f, 1.5); }
+    else if (key === 'tuff1') (three ? up(S) : [me]).forEach(function (h) { shield(S, h, D(v[0])); });
+    else if (key === 'tuff2') { S.taunt = Math.max(S.taunt || 0, 2 * n); shield(S, me, D(v[0])); if (three) heal(S, me, v[1]); }
+    else if (key === 'nip0') { c = three || rnd(S) < 0.4; H(front(S), D(v[0] * (c ? 2 : 1)), 0, c); }
+    else if (key === 'nip1') { H(front(S), D(v[0])); if (three) live(S).forEach(function (t) { stun(S, t, 1.5); }); else stun(S, front(S), 0.5 * n); }
+    else if (key === 'nip2') {
+      l = live(S).slice().sort(function (a, b) { return a.hp - b.hp; }); f = l[0]; c = !!f && f.hp < f.max / 2; H(f, D(v[0] * (c ? 2 : 1)), 0, c);
+      if (three && f && f.hp > 0 && !FOES[f.kind].boss && f.hp < f.max / 4) { f.hp = 0; S.fx.push({ k: 'hit', u: f.uid, n: 0, crit: 1 }); S.fx.push({ k: 'down', u: f.uid }); }
     }
+    else if (key === 'peg0') { l = live(S).slice(three ? -2 : -1); l.forEach(function (t) { if (three) t.lid = 0; H(t, D(v[0])); }); }
+    else if (key === 'peg1') (three ? live(S) : live(S).slice(-2)).forEach(function (t) { H(t, D(v[0])); });
+    else if (key === 'peg2') live(S).forEach(function (t) { H(t, D(v[0]), three); });
+    else if (key === 'zap0') live(S).forEach(function (t) { H(t, D(v[0]), three); });
+    else if (key === 'zap1') { f = front(S); H(f, D(v[0] * (f && FOES[f.kind].boss ? 1.5 : 1))); if (three) live(S).forEach(function (t) { if (t !== f) H(t, D(v[0] / 2)); }); }
+    else if (key === 'zap2') live(S).forEach(function (t) { H(t, D(v[0])); if (t.hp > 0) t.cd += 0.4 * n; if (three) stun(S, t, 1); });
+    else if (key === 'brew0') { heal(S, mostHurt(up(S)), D(v[0])); if (three) up(S).forEach(function (h) { heal(S, h, v[1]); }); }
+    else if (key === 'brew1') up(S).forEach(function (h) { shield(S, h, D(v[0])); if (three) heal(S, h, v[1]); });
+    else if (key === 'brew2') {
+      up(S).forEach(function (h) { heal(S, h, D(v[0])); });
+      var dn = three && S.heroes.filter(function (h) { return h.down; })[0];
+      if (dn) { dn.down = 0; dn.hp = Math.round(dn.max * 0.3); dn.cd = HEROES[dn.id].every; S.fx.push({ k: 'wake', h: dn.id }); }
+    }
+    if (sk.guard) live(S).forEach(function (t) { if (t.wind > 0 && !t.blk) { t.blk = 1; S.blocks++; S.fx.push({ k: 'block', u: t.uid }); } });
+  }
+  // A stun holds a foe; a big attack that is winding up waits for it (only a guard skill blocks it).
+  function stun(S, f, sec) {
+    if (!f || f.hp <= 0) return;
+    f.stun = Math.max(f.stun, sec);
   }
   function tap(S, i) {
     if (S.phase !== 'fight' && S.phase !== 'walk') return null;
@@ -135,7 +214,7 @@
     if (S.meter < METER || S.phase !== 'fight') return false;
     S.meter = 0;
     S.fx.push({ k: 'charm', c: S.charm });
-    if (S.charm === 'light') live(S).forEach(function (f) { hitFoe(S, f, 70); if (f.hp > 0) f.stun = Math.max(f.stun, 2); });
+    if (S.charm === 'light') live(S).forEach(function (f) { hitFoe(S, f, 70); stun(S, f, 2); });
     else up(S).forEach(function (h) { heal(S, h, 60); shield(S, h, 30); });
     check(S);
     return true;
@@ -151,13 +230,17 @@
         var all = up(S).length === 3; // a woken hero counts as standing
         S.stars = 1 + (all ? 1 : 0) + (all && hp / mx >= 0.6 ? 1 : 0);
         S.fx.push({ k: 'won', stars: S.stars });
-      } else { S.wave++; S.phase = 'walk'; S.walk = WALK; S.fx.push({ k: 'clear' }); }
+      } else { // a short rest on the walk: everyone standing heals a share of max HP
+        up(S).forEach(function (h) { heal(S, h, Math.round(h.max * TUNE.rest)); });
+        S.wave++; S.phase = 'walk'; S.walk = WALK; S.fx.push({ k: 'clear' });
+      }
     }
   }
   function tick(S) {
     var dt = TICK, i;
     S.t = Math.round((S.t + dt) * 10) / 10;
     S.heroes.forEach(function (h) { if (h.sh && (h.shT -= dt) <= 0) { h.sh = 0; h.shT = 0; } });
+    if (S.taunt > 0) S.taunt = Math.max(0, Math.round((S.taunt - dt) * 10) / 10);
     if (S.phase === 'walk') {
       if ((S.walk -= dt) <= 0) {
         S.phase = 'fight'; S.spawn = 0; S.waveT = 0;
@@ -174,23 +257,31 @@
       if (S.lane.length < LANE && pool.length) S.lane.push(pool[Math.floor(rnd(S) * pool.length)]);
     }
     up(S).forEach(function (h) {
-      if ((h.cd -= dt) <= 0) { h.cd += HEROES[h.id].every; var f = h.id === 'peg' ? back(S) : front(S); if (f) { hitFoe(S, f, HEROES[h.id].hit, 0, 1); S.fx.push({ k: 'auto', h: h.id }); } }
+      if ((h.cd -= dt) <= 0) { h.cd += HEROES[h.id].every; var f = h.id === 'peg' ? back(S) : front(S); if (f) { hitFoe(S, f, HEROES[h.id].hit, 0, 1, h.id); S.fx.push({ k: 'auto', h: h.id }); } }
     });
     var fs = live(S);
     for (i = 0; i < fs.length; i++) {
       var f = fs[i], d = FOES[f.kind];
       if (f.hp <= 0) continue;
       if (f.stun > 0) { f.stun = Math.max(0, f.stun - dt); continue; }
-      if (d.boss) {
-        f.storm -= dt;
-        if (f.storm <= 2 && !f.warn) { f.warn = 1; S.fx.push({ k: 'warn', u: f.uid }); }
-        if (f.storm <= 0) { f.storm += d.stormEvery; f.warn = 0; S.fx.push({ k: 'storm', u: f.uid }); up(S).forEach(function (h) { hitHero(S, h, d.storm); }); }
+      if (d.big) {
+        var b = d.big;
+        if (f.wind > 0) {
+          if ((f.wind = Math.round((f.wind - dt) * 10) / 10) <= 0) {
+            var bn = Math.round(b.n * (f.blk ? BLOCKED : 1));
+            S.bigs++; S.fx.push({ k: 'big', u: f.uid, name: b.name, blk: f.blk });
+            if (b.all) up(S).forEach(function (h) { hitHero(S, h, bn); }); else hitHero(S, frontHero(S), bn);
+            f.wind = 0; f.blk = 0; f.big = b.every;
+            if (!up(S).length) break;
+          }
+          continue; // winding up or just struck: no small hit this step
+        } else if ((f.big = Math.round((f.big - dt) * 10) / 10) <= 0) { f.wind = b.wind; f.blk = 0; S.fx.push({ k: 'wind', u: f.uid, name: b.name, all: b.all ? 1 : 0 }); continue; }
       }
       if ((f.cd -= dt) > 0) continue;
       f.cd += d.every;
       S.fx.push({ k: 'act', u: f.uid });
       if (d.heal) { var m = mostHurt(live(S).filter(function (x) { return x !== f; })); if (m) { var hn = Math.round(d.heal * STAGES[S.stage].hp); m.hp = Math.min(m.max, m.hp + hn); S.fx.push({ k: 'fheal', u: m.uid, n: hn }); } }
-      else if (d.far) { var u = up(S); hitHero(S, u[Math.floor(rnd(S) * u.length)], d.hit); }
+      else if (d.far) { var u = up(S), r = u[Math.floor(rnd(S) * u.length)]; hitHero(S, S.taunt > 0 ? frontHero(S) : r, d.hit); }
       else hitHero(S, frontHero(S), d.hit);
       if (!up(S).length) break;
     }
@@ -203,13 +294,13 @@
     return k;
   }
   function valid(S) {
-    return !!S && S.v === 1 && STAGES[S.stage] && Array.isArray(S.heroes) && S.heroes.length === 3 && Array.isArray(S.lane) && Array.isArray(S.foes) &&
+    return !!S && S.v === 1 && STAGES[S.stage] && Array.isArray(S.heroes) && S.heroes.length === 3 && S.heroes.every(function (h) { return HEROES[h.id]; }) && Array.isArray(S.lane) && Array.isArray(S.foes) &&
       ['walk', 'fight', 'won', 'lost'].indexOf(S.phase) >= 0 && S.lane.length <= LANE;
   }
   // The skill a tap at lane slot i would fire: { c, n, name } or null.
-  function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, name: HEROES[g.c].skills[g.n - 1] } : null; }
+  function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, name: skillOf(S, g.c).name } : null; }
 
-  var PQ = { TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
+  var PQ = { TUNE: TUNE, skillText: skillText, MUL: MUL, SK_LV: SK_LV, skillOpen: skillOpen, skillOf: skillOf, frontHero: frontHero, ALL: ALL, UNLOCK: UNLOCK, LEVELS: LEVELS, LV_UP: LV_UP, BLOCKED: BLOCKED, levelOf: levelOf, lvMul: lvMul, xpGain: xpGain, fix: fix, stun: stun, TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
     RAGE: RAGE, rage: rage, newRun: newRun, step: step, tick: tick, tap: tap, useCharm: useCharm, groups: groups, groupAt: groupAt, preview: preview, valid: valid, up: up, live: live, hero: hero };
   if (typeof module !== 'undefined' && module.exports) module.exports = PQ; else root.PQ = PQ;
 })(this);

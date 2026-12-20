@@ -1,6 +1,6 @@
 # Pip Parade
 
-A block-chain party game (Adventure, v1.138.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
+A block-chain party game (Adventure, v1.138.0; heroes, skills, levels and wind-ups v1.141.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
 
 ## Files
 
@@ -8,40 +8,46 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 
 | File | What |
 |---|---|
-| `pipparade.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
+| `pipparade.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed, party, lv, sk)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
 | `art.js` | `PQArt`: every picture as soft-3D SVG (shared gradients added once by `PQArt.defs()`). |
-| `ui.js` | Home (stage, charm), the fight (scene, party, lane, charm), pause, end, How to play, save. Test hooks `window.PQUI`. |
+| `ui.js` | Home (stage, party, skills, charm), the fight (scene, party, lane, charm), pause, end, How to play, save. Test hooks `window.PQUI`. |
 | `pipparade.css`, `index.html` | The page. Light and dark from the app theme; reduced motion turns movement off. |
 
-## Rules in short
+## Rules in short (v1.141.0)
 
 | Part | Rule |
 |---|---|
-| Party | Pip (Knight, HP 200), Peg (Archer, 90), Brew (Healer, 100). Pip in front. Each hero hits a little on its own (6 / 5 / 3). |
-| Lane | 8 slots. One block a second in a fight, colour from the heroes still up. Full lane: no new blocks. A fallen hero's blocks leave. |
+| Party | Pick 3 of 6 before a stage: Tuff (Tank, HP 200), Pip (Knight, 190), Nip (Rogue, 110), Peg (Archer, 100), Zap (Mage, 95), Brew (Healer, 110). Pip, Peg and Brew from the start; Zap opens at 3 stars in all, Nip at 6, Tuff at 9 (`PQ.UNLOCK`). Each hero hits a little on its own. |
+| Front | The hero with the most HP + shield right now takes melee hits (`PQ.frontHero`); Tuff's Taunt holds the front. |
+| Skills | Each hero knows 3 skills and brings 1 (`HEROES[id].sk`, `S.sk`). Skill 2 opens at level 2, skill 3 at level 4 (`PQ.SK_LV`). Every block of the hero fires it; a chain of 1 / 2 / 3 multiplies its numbers by 1 / 2.2 / 3.6 (`PQ.MUL`), a 3-chain adds the skill's bonus. Full table: How to play, or `PQ.skillText(id, k)`. |
+| Guard | Pip Guard, Tuff Wall and Taunt, Brew Bubble are guard skills: fired while a big attack winds up, it lands at 25% (`PQ.BLOCKED`). A stun only holds the wind-up. |
+| Lane | 8 slots. One block a second in a fight, colour from the heroes still up. Blocks slide in from the right and slide left to close gaps; a new chain flashes. Full lane: no new blocks. A fallen hero's blocks leave. |
 | Chains | Same colour side by side join, up to 3, from the left. A tap fires the whole chain. Charm +1 / +2 / +5. |
-| Skills | Pip: Bash 18 / Guard 28 + 20 shield all / Big Slam 55, stun 2.5 s, lid off. Peg: Shot 22 back foe / Twin Shot 18 x 2 back foes / Arrow Rain 4 x 14 all. Brew: Sip 25 most hurt / Bubble all +10 and 25 shield / Big Brew all +45, wakes one fallen hero at 30%. Shields last 6 s. |
 | Charm | Pick 1 of 2. Full at 20. Night Light: 70 to every foe, stun 2 s. Warm Bottle: all +60, 30 shield. |
-| Foes | Dust Bunny (melee 16), Pea Flicker (ranged 14, any hero), Lid Guard (18; half damage until a 3-chain or Big Slam), Sponge Medic (heals another foe 15), Dust King (boss 600 HP, 28 hits, Dust Storm 24 on all every 8 s warned 2 s ahead, calls a Bunny at 2/3 and 1/3). |
-| Stages | Hallway, Kitchen, Bathroom, Stairs, Attic (boss). Each has a foe HP scale and hit scale (`STAGES[i].hp`, `.hit`). A wave over 30 s: foes hit +20% for each 30 s. |
+| Foes | Dust Bunny (melee 16), Pea Flicker (ranged 14, any hero), Lid Guard (18; half damage until a lid-off skill; winds up Big Bonk 40 on the front hero every 9 s), Sponge Medic (heals another foe 15), Dust King (boss 600 HP, 28 hits, winds up Dust Storm 60 on all every 7 s, calls a Bunny at 2/3 and 1/3). Wind-ups show a 2.5 s bar. |
+| Stages | Hallway, Kitchen, Bathroom, Stairs, Attic (boss), each with a foe HP and hit scale (`STAGES[i].hp`, `.hit`). After each wave the party rests: +20% max HP (`PQ.TUNE.rest`). A wave over 30 s: foes hit +20% for each 30 s. |
+| Levels | XP to every hero in the party at the end of a stage (win 12 + 6 x stage + 3 x stars, loss 5 + 3 x stage). Levels 1-5 at 0 / 30 / 80 / 150 / 250 XP; each level +4% HP and damage. |
 | End | All three down: lost. All waves: won. Stars 1 win, 2 all three standing (a woken hero counts), 3 also 60% party HP. A win opens the next stage. |
+| Feel | Hit-stop 70-80 ms on big hits and unblocked big attacks, light shake, big and crit numbers, a spark burst from the fired chain. Reduced motion: none of these, no slide. |
 
 ## Save
 
-`og.pipparade.v1` = `{ v: 1, run, stars, charm }`. `run` is the whole state (seeded random number kept in it), saved each second, on pause and when the page hides; `null` when the fight ends. `stars[stage]` = best stars. Stats id `pipparade` (level `s1`..`s5`; sums: stars, Dust King beaten).
+`og.pipparade.v1` = `{ v: 1, run, stars, charm, heroes: { id: { xp } }, party: [3 ids], skills: { id: 0-2 } }`. A save from before v1.141.0 keeps its stars and charm and gets heroes at level 1, the party Pip, Peg, Brew and each hero's first skill; an old run in progress plays on (`PQ.fix`). `run` is the whole state (seeded random number kept in it), saved each second, on pause and when the page hides; `null` when the fight ends. Stats id `pipparade` (level `s1`..`s5`; sums: stars, Dust King beaten).
 
 ## Balance
 
-`node tools/pipparade-sim.js 200` (bot `tools/pipparade-bot.js`: looks every 0.5 s, heals when someone is under 40%, Guard when Pip is under half, fires 3-chains, the biggest chain when the lane is full, the charm when full). Targets: Hallway 85-95 %, Attic 40-60 %. v1.138.0, 200 runs:
+`node tools/pipparade-sim.js 200 [pip:0,peg:0,brew:0 | best | search] [level]` (bot `tools/pipparade-bot.js`: guards wind-ups with a guard skill and keeps guard blocks for them, heals under 40%, fires 3-chains, the biggest chain when the lane is full, the charm when full). Targets at level 1: the first party wins the Hallway 85-95 %; the best party + skill set wins the Attic 40-60 %; no set over ~75 % there. v1.141.0, 200 runs (Night Light / Warm Bottle):
 
-| Stage | Night Light | Warm Bottle |
+| Stage | First party, first skills | Best pick |
 |---|---|---|
-| 1 Hallway | 91.5 | 88.0 |
-| 2 Kitchen | 83.5 | 78.5 |
-| 3 Bathroom | 75.5 | 74.5 |
-| 4 Stairs | 55.0 | 60.5 |
-| 5 Attic | 53.5 | 42.5 |
+| 1 Hallway | 91.5 / 91.5 | 100 |
+| 2 Kitchen | 72 / 70.5 | 98.5 |
+| 3 Bathroom | 77.5 / 86 | 100 |
+| 4 Stairs | 64 / 74 | 100 |
+| 5 Attic | 0 / 0 (no guard skill) | 59 / 36.5 (Pip Guard, Nip Shadow, Brew Sip) |
+
+Attic, all 540 party + skill sets (100 runs): 0 over 75 %, top 63 %, median 0 %.
 
 ## Tests
 
-`tests/logic-pipparade.test.js` (chains, skills, lane, charm, foes, waves, stars, save, bot, art) and `tests/e2e-pipparade.js` (a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).
+`tests/logic-pipparade.test.js` (chains and multipliers, skills and bonuses, guard, front, levels, lane, charm, foes, waves, stars, save and old saves, bot, art) and `tests/e2e-pipparade.js` (party and skill pick, unlocks, an old save, a wind-up blocked on the page, the lane slide, a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).

@@ -33,6 +33,11 @@
       <div class="party" aria-hidden="true"><span data-art="brew"></span><span data-art="peg"></span><span data-art="pip"></span></div>
       <div class="lab" id="l-stage">Stage</div>
       <div class="stages" id="stages" role="group" aria-labelledby="l-stage"></div>
+      <div class="lab" id="l-party">Party</div>
+      <div class="picks" id="party" role="group" aria-labelledby="l-party"></div>
+      <div class="lab" id="l-skills">Skills: each hero brings 1</div>
+      <div class="skills" id="skills" role="group" aria-labelledby="l-skills"></div>
+      <p class="skwarn" id="skwarn" hidden></p>
       <div class="lab" id="l-charm">Charm</div>
       <div class="charms" id="charms" role="group" aria-labelledby="l-charm"></div>
       <button class="gb go" id="b-start" type="button">Start</button>
@@ -46,7 +51,7 @@
       <div class="scene" id="scene" role="img" aria-label="The fight"><div class="floor"></div><div id="units"></div><div id="floats" aria-hidden="true"></div></div>
       <div class="heroes" id="heroes" role="group" aria-label="Your party"></div>
       <div class="lanebox pc">
-        <div class="lane" id="lane" role="group" aria-label="Skill blocks"></div>
+        <div class="lane" id="lane" role="group" aria-label="Skill blocks"><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span></div>
         <div class="under">
           <p class="skill" id="skill" aria-live="polite"></p>
           <button class="charm" id="b-charm" type="button"><span class="ring" id="ring"></span><span class="cpic" id="cpic"></span></button>
@@ -62,7 +67,13 @@
         <p>Pip and friends walk through the house at night. Dust pests jump out. Beat every wave in a room to win it. Beat the Dust King in the Attic.</p></section>
       <section class="pc"><h3>Blocks</h3>
         <p>Blocks in your heroes' colours slide into the lane at the bottom, one a second. Tap a block to use its hero's skill.</p>
-        <p>Same colour blocks side by side join into a <b>chain</b> (up to 3). Tap any block of a chain: the whole chain fires a bigger skill. Use a block now, or wait for a chain. A full lane (8) gets no new blocks.</p></section>
+        <p>Same colour blocks side by side join into a <b>chain</b> (up to 3). Tap any block of a chain: the whole chain fires the hero's skill, x2.2 for 2 and x3.6 for 3. A 3-chain also adds the skill's bonus. Use a block now, or wait for a chain. A full lane (8) gets no new blocks.</p></section>
+      <section class="pc"><h3>Party, skills and levels</h3>
+        <p>Pick 3 heroes before a stage, then 1 skill for each. Every block of that hero fires that skill. The game keeps your last pick.</p>
+        <p>The hero with the most HP steps to the front and takes the melee hits. A Tank or Knight is best there.</p>
+        <p>Heroes get XP at the end of every stage, even a lost one. Each level (up to 5) gives +4% HP and damage. Skill 2 opens at level 2, skill 3 at level 4. After each wave, the party rests and heals 20%.</p></section>
+      <section class="pc"><h3>Big attacks</h3>
+        <p>Some foes wind up a big attack. A red bar fills over them for 2.5 s. Fire a <b>guard skill</b> before it is full (Pip Guard, Tuff Wall or Taunt, Brew Bubble): it lands at a quarter. Guard blocks glow while you can. A stun only holds the bar. With no guard skill in the party, it lands in full.</p></section>
       <section class="pc"><h3>Heroes</h3>
         <table id="how-heroes"></table></section>
       <section class="pc"><h3>Charm</h3>
