@@ -40,6 +40,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   }
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   const st = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.PQUI.get())));
+  const st2 = st;
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   async function fresh(page, theme) {
     for (let i = 0; i < 20; i++) { const r = await page.goto(GAME).catch(() => null); if (r && r.ok()) break; await new Promise((res) => setTimeout(res, 250)); }
@@ -217,6 +218,75 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.waitForTimeout(400);
     check(/Dust Storm/.test(await page.textContent('#capt')), 'proto: the Dust King winds up a Dust Storm');
     await shot(page, 'proto-6-boss');
+    await context.close();
+  }
+
+  // landscape (a turned phone): no scroll, the lane and the charm on screen, hero chips, the next-wave peek, Exit in pause;
+  // the home's party and skill pick in two columns
+  for (const [LW, LH, theme] of [[844, 390, 'light'], [844, 390, 'dark'], [568, 320, 'light']]) {
+    const tag = `land ${LW}x${LH} ${theme}`;
+    const context = await browser.newContext({ viewport: { width: LW, height: LH }, deviceScaleFactor: 2, hasTouch: true });
+    context.on('request', (r) => { const u = r.url(); if (!u.startsWith(`http://127.0.0.1:${PORT}/`) && !/^(data|blob):/.test(u)) outside.add(u); });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(tag + ': ' + String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(tag + ': ' + m.text()); });
+    page.on('dialog', (d) => d.accept());
+    await fresh(page, theme);
+    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.stars = { 0: 3, 1: 3, 2: 3 }; v.heroes.tuff.xp = 30; v.heroes.pip.xp = 30; v.party = ['tuff', 'pip', 'brew']; v.skills = { tuff: 1, pip: 1 }; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    const box = (sel) => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
+    const cols = await page.evaluate(() => [...document.querySelectorAll('#v-home .hcol')].map((c) => Math.round(c.getBoundingClientRect().left)));
+    check(cols.length === 2 && cols[1] > cols[0] + 200, `${tag}: home in two columns (${cols})`);
+    check(await page.isVisible('header.bar') && await page.isVisible('header.bar [data-exit]'), `${tag}: home keeps the app bar and Exit`);
+    check(await page.locator('#skills .skr').count() === 3 && !(await overflow(page)), `${tag}: the skill pick shows, no sideways scroll`);
+    const st = await box('#b-start');
+    check(st && st.b <= LH + 1 && st.y >= 0, `${tag}: Start is on the first screen (bottom ${st && Math.round(st.b)} of ${LH})`);
+    await shot(page, `land-home-${theme}-${LW}`);
+    await page.click('[data-st="1"]');
+    await page.click('#b-start');
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(1, 'light', 5); });
+    await page.evaluate(() => window.PQUI.advance(0.5));
+    check(await page.isHidden('header.bar'), `${tag}: the fight hides the app bar`);
+    const peek1 = await page.locator('#peek .u.ghost').count();
+    check(peek1 >= 1 && /Coming up/.test(await page.textContent('#peek')), `${tag}: walking in, the wave about to come waits faded (${peek1})`);
+    await page.evaluate(() => window.PQUI.advance(6));
+    const sc = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth }));
+    check(sc.h <= LH + 1 && sc.w <= LW + 1, `${tag}: the fight fits, no scroll (${sc.w}x${sc.h})`);
+    const ln = await box('#lane'), ch = await box('#b-charm'), last = await box('#lane span.slot:last-of-type');
+    check(ln && ln.y >= 0 && ln.b <= LH && last && last.r <= LW, `${tag}: the lane is on screen (y ${ln && Math.round(ln.y)}-${ln && Math.round(ln.b)})`);
+    check(ch && ch.b <= LH && ch.r <= LW && ch.w >= 44 && LW - ch.r < 40 && LH - ch.b < 40, `${tag}: the charm is at the bottom right (${ch && Math.round(ch.x)},${ch && Math.round(ch.y)} ${ch && Math.round(ch.w)} px)`);
+    const bw = await page.evaluate(() => { const b = document.querySelector('#lane .slot'); return b ? b.getBoundingClientRect().width : 0; });
+    check(bw >= 44, `${tag}: a lane slot is ${Math.round(bw)} px wide (44+)`);
+    check(await page.locator('#hchips .hchip').count() === 3 && await page.isHidden('#heroes'), `${tag}: hero chips in the top bar stand in for the hero cards`);
+    const S2 = await st2(page);
+    check(await page.locator('#peek .u.ghost').count() >= 1 && /Next wave/.test(await page.textContent('#peek')) && S2.phase === 'fight', `${tag}: in a fight, the next wave waits past the door`);
+    const ux = await page.evaluate(() => { const r = document.getElementById('scene').getBoundingClientRect(), u = document.querySelector('#units .u.h'); return Math.round(u.getBoundingClientRect().left + u.offsetWidth / 2 - r.left); });
+    check(ux < 200, `${tag}: units keep their portrait spots (front hero at ${ux} px)`);
+    // a wind-up, as in portrait
+    await page.evaluate(() => { const S = window.PQUI.get(); const f = S.foes.find((x) => x.kind === 'lid') || S.foes[0]; S.foes.push({ uid: 98, kind: 'lid', hp: 88, max: 88, cd: 9, stun: 0, lid: 1, big: 0.1, wind: 0, blk: 0, calls: 0 }); window.PQUI.advance(0.5); });
+    await page.waitForTimeout(350);
+    check(await page.isVisible('#capt') && /Guard/.test(await page.textContent('#capt')), `${tag}: the Guard call shows in the top bar`);
+    await shot(page, `land-fight-${theme}-${LW}`);
+    await page.click('#b-pause');
+    check(await page.isVisible('#ov-exit'), `${tag}: Exit is in the pause panel`);
+    const pb = await box('#ov-panel');
+    check(pb && pb.b <= LH && pb.y >= 0, `${tag}: the pause panel fits`);
+    await shot(page, `land-pause-${theme}-${LW}`);
+    await Promise.all([page.waitForURL((u) => !/pipparade/.test(u.pathname), { timeout: 10000 }).catch(() => null), page.click('#ov-exit')]);
+    check(!/pipparade/.test(new URL(page.url()).pathname), `${tag}: Exit leaves to the menu (${new URL(page.url()).pathname})`);
+    const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('og.pipparade.v1')));
+    check(sv && sv.run && sv.run.stage === 1, `${tag}: Exit saved the fight`);
+    await context.close();
+  }
+  {
+    // portrait has no peek, no chips, no Exit in pause
+    const { context, page } = await open(390);
+    await fresh(page, 'light');
+    await page.click('#b-start');
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.advance(4); });
+    check(await page.locator('#peek .u.ghost').count() === 0 && await page.isHidden('#hchips') && await page.isVisible('header.bar'), 'portrait: no next-wave peek, no hero chips, the app bar stays');
+    await page.click('#b-pause');
+    check(await page.locator('#ov-exit').count() === 0, 'portrait: the pause panel has no Exit (the app bar has it)');
     await context.close();
   }
 

@@ -25,8 +25,13 @@
   PQArt.fill(document);
 
   function store() { if (S) save.run = S.phase !== 'won' && S.phase !== 'lost' ? S : null; write(KEY, save); }
+  // Landscape: a turned phone (short and wide). The CSS has the same query; the page adds the next-wave peek,
+  // keeps units at their portrait spots in px, and puts Exit in the pause panel (the app bar is hidden in a fight).
+  var landQ = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : null;
+  function land() { return !!(landQ && landQ.matches); }
+  if (landQ) { var onLand = function () { U.laneSig = ''; if (U.view === 'home') renderHome(); if (S) render(); }; if (landQ.addEventListener) landQ.addEventListener('change', onLand); else if (landQ.addListener) landQ.addListener(onLand); }
   function show(v) {
-    U.view = v;
+    U.view = v; document.body.setAttribute('data-view', v);
     ['home', 'game', 'how'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     if (v === 'home') renderHome();
     window.scrollTo(0, 0);
@@ -165,6 +170,27 @@
     list.forEach(function (f, i) { if (FO[f.kind].boss) { out[f.uid] = 66; x = 84; } else { out[f.uid] = x; x += list[0] && FO[list[0].kind].boss ? 11 : 14; } if (i > 3) out[f.uid] = 95; });
     return out;
   }
+  // Portrait spots are % of a 370 px room. In a wider landscape room the units keep those px spots (the floor ahead is free).
+  var PORT_W = 370;
+  function X(p) { if (!land()) return p; var w = $('scene').clientWidth || PORT_W; return Math.round(p * PORT_W / w * 10) / 10; }
+  // Landscape only: the next wave waits, faded, past a door on the free floor (walking: the wave about to come).
+  function renderPeek() {
+    var pk = $('peek'), w = ST[S.stage].waves, k = S.phase === 'walk' ? S.wave : S.wave + 1;
+    var on = land() && (S.phase === 'walk' || S.phase === 'fight') && k < w.length, sw = $('scene').clientWidth || PORT_W;
+    var sig = on ? k + '|' + sw : '';
+    if (pk._sig === sig) return;
+    pk._sig = sig;
+    if (!on) { pk.innerHTML = ''; return; }
+    var door = PORT_W + 40, html = '<i class="door" style="left:' + (100 * door / sw).toFixed(1) + '%"></i>', x = door + 62, last = x;
+    w[k].forEach(function (kind) {
+      var boss = !!FO[kind].boss; if (boss) x += 22;
+      if (x > sw - 34) return;
+      html += '<div class="u ghost' + (boss ? ' boss' : '') + '" style="left:' + (100 * x / sw).toFixed(1) + '%"><div class="pic">' + PQArt.svg(kind) + '</div></div>';
+      last = x; x += boss ? 96 : 54;
+    });
+    html += '<span class="nexttag" style="left:' + (100 * (door + 62 + last) / 2 / sw).toFixed(1) + '%">' + (S.phase === 'walk' ? 'Coming up' : 'Next wave') + '</span>';
+    pk.innerHTML = html;
+  }
   function unitEl(key, cls) {
     var el = $('units').querySelector('[data-k="' + key + '"]');
     if (!el) { el = document.createElement('div'); el.setAttribute('data-k', key); el.className = 'u ' + cls; el.innerHTML = '<div class="hpb"><i></i><b></b></div><span class="tag"></span><div class="pic"></div>'; $('units').appendChild(el); el._art = ''; }
@@ -185,7 +211,7 @@
     // party
     S.heroes.forEach(function (h) {
       var el = unitEl('h-' + h.id, 'h'); setArt(el, h.id);
-      el.style.left = POS[S.heroes.indexOf(h)] + '%';
+      el.style.left = X(POS[S.heroes.indexOf(h)]) + '%';
       el.classList.toggle('down', !!h.down);
       el.querySelector('.hpb i').style.width = (100 * h.hp / h.max) + '%';
       el.querySelector('.hpb b').style.width = Math.min(100, 100 * h.sh / h.max) + '%';
@@ -196,7 +222,7 @@
     live.forEach(function (f) {
       var d = FO[f.kind], el = unitEl('f-' + f.uid, 'f' + (d.boss ? ' boss' : '')); seen['f-' + f.uid] = 1;
       setArt(el, f.kind === 'lid' && !f.lid ? 'lidoff' : f.kind);
-      el.style.left = pos[f.uid] + '%';
+      el.style.left = X(pos[f.uid]) + '%';
       el.querySelector('.hpb i').style.width = (100 * f.hp / f.max) + '%';
       el.querySelector('.tag').textContent = f.stun > 0 ? 'Stunned' : f.wind > 0 ? (f.blk ? 'Blocked' : d.big.name + '!') : f.lid ? 'Lid' : '';
       el.classList.toggle('warn', f.wind > 0 && !f.blk);
@@ -211,6 +237,12 @@
     $('units').querySelectorAll('.u.f').forEach(function (el) { if (!seen[el.getAttribute('data-k')]) { if (!el._gone) { el._gone = 1; el.classList.add('gone'); setTimeout(function () { el.remove(); }, calm() ? 0 : 400); } } });
     sc.setAttribute('aria-label', 'Party: ' + S.heroes.map(function (h) { return H[h.id].name + ' ' + (h.down ? 'down' : h.hp + ' HP'); }).join(', ') +
       '. Foes: ' + (live.length ? live.map(function (f) { return FO[f.kind].name + ' ' + f.hp + ' HP' + (f.lid ? ', lid up' : '') + (f.stun > 0 ? ', stunned' : ''); }).join(', ') : 'none') + '.');
+    renderPeek();
+    // hero chips in the top bar (landscape; hidden in portrait)
+    $('hchips').innerHTML = S.heroes.map(function (h) {
+      return '<span class="hchip c-' + h.id + (h.down ? ' down' : '') + '"><span class="face">' + PQArt.svg(h.id) + '</span><b>' + (h.down ? 'Down' : h.hp + (h.sh ? '<small>+' + h.sh + '</small>' : '')) + '</b>' +
+        '<span class="hb"><i style="width:' + (100 * h.hp / h.max) + '%"></i></span></span>';
+    }).join('');
     // hero cards
     $('heroes').innerHTML = S.heroes.map(function (h) {
       return '<div class="pc hc c-' + h.id + (h.down ? ' down' : '') + '"><span class="face">' + PQArt.svg(h.id) + '</span><h3>' + H[h.id].name + ' <small>' + PQ.skillOf(S, h.id).name + '</small></h3><span class="hp">' + (h.down ? 'Down' : h.hp + ' / ' + h.max + (h.sh ? ' +' + h.sh : '')) + '</span>' +
@@ -381,11 +413,13 @@
     if (!S || U.view !== 'game' || S.phase === 'won' || S.phase === 'lost') return;
     pause();
     $('ov-panel').innerHTML = '<h2 id="ov-h">Paused</h2><p>' + esc(ST[S.stage].name) + ', wave ' + (S.wave + 1) + ' of ' + ST[S.stage].waves.length + '. Saved.</p>' +
-      '<div class="row2"><button class="gb go" type="button" id="ov-go">Resume</button><button class="gb" type="button" id="ov-how">How to play</button><button class="gb" type="button" id="ov-quit">Home</button></div>';
+      '<div class="row2"><button class="gb go" type="button" id="ov-go">Resume</button><button class="gb" type="button" id="ov-how">How to play</button><button class="gb" type="button" id="ov-quit">Home</button>' +
+      (land() ? '<button class="gb" type="button" id="ov-exit">Exit</button>' : '') + '</div>';
     openOv();
     $('ov-go').onclick = function () { closeOv(); resume(); };
     $('ov-how').onclick = function () { closeOv(); backTo = 'game'; show('how'); };
     $('ov-quit').onclick = function () { closeOv(); store(); S = null; show('home'); };
+    if ($('ov-exit')) $('ov-exit').onclick = function () { store(); var a = document.querySelector('[data-exit]'); if (a) a.click(); }; // the app bar's own Exit (js/app.js saves)
   }
   $('b-pause').addEventListener('click', pausePanel);
   function openOv() { $('ov').hidden = false; var b = $('ov-panel').querySelector('button'); if (b) b.focus(); }
