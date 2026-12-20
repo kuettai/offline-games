@@ -431,7 +431,7 @@ test('bugpath v1.98.0: Sprinkler pushes up to 3 ground bugs back 0.5 (bosses hal
   for (let i = 0; i < 3; i++) { t.cd = 0; b.d = d0; b.pos = BP.posAt(s.paths[0], d0); BP.step(s, 0.05); }
   assert.equal(b.pushed, BP.PUSH_MAX, 'pushed 3 times'); const d1 = b.d; t.cd = 0; BP.step(s, 0.05);
   assert.ok(b.d > d1, 'a 4th spray does not push it');
-  assert.equal(BP.TOWER_WORLD.sprinkler, 2); assert.equal(BP.TREE.sprinkler.rows.length, 3);
+  assert.equal(BP.TOWER_WORLD.sprinkler, 2); assert.equal(BP.TREE.sprinkler.rows.length, 5);   // v1.144.0 trees v2: 5 rows
 });
 test('bugpath v1.98.0: the Garden bot: empty tree low, full tree high (the full table is tools/bugpath-sim.js)', () => {
   const e = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 6).won).filter(Boolean).length;
@@ -513,7 +513,7 @@ test('bugpath v1.99.0: small bugs take the lane, big bugs the road; Silverfish h
   p.clouds = [{ x: nurse.pos[0], y: nurse.pos[1], r: 1, dps: 1, t: 3, life: 3, slow: 0 }];
   BP.step(p, 0.05);
   assert.ok(hurt.hp < 2, 'no healing in the cloud, and it hurts'); assert.ok(nurse.hp < BP.BUGS.nurse.hp);
-  assert.equal(BP.TOWER_WORLD.tack, 3); assert.equal(BP.TREE.tack.rows.length, 3); assert.equal(BP.TREE.pepper.rows.length, 3);
+  assert.equal(BP.TOWER_WORLD.tack, 3); assert.equal(BP.TREE.tack.rows.length, 5); assert.equal(BP.TREE.pepper.rows.length, 5);   // v1.144.0 trees v2
 });
 test('bugpath v1.99.0: the Kitchen bot: empty tree low, full tree high (the full table is tools/bugpath-sim.js)', () => {
   const e = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 13).won).filter(Boolean).length;
@@ -594,7 +594,7 @@ test('bugpath v1.100.0: a Spider webs the nearest tower: it stops for 3 s; the S
   const mo = put(m, 'smother', 3); mo.webT = 0.01; BP.step(m, 0.05);
   assert.equal(m.towers.filter((t) => t.webT > 0).length, 2, 'the Spider Mother webs 2');
   assert.ok(BP.BUGS.wasp.fly && BP.BUGS.wasp.bite === 2 && BP.BUGS.wasp.sp > 1.5);
-  assert.equal(BP.TREE.mirror.rows.length, 3); assert.equal(BP.TREE.trap.rows.length, 3); assert.equal(BP.TOWER_WORLD.mirror, 4);
+  assert.equal(BP.TREE.mirror.rows.length, 5); assert.equal(BP.TREE.trap.rows.length, 5);   // v1.144.0 trees v2 assert.equal(BP.TOWER_WORLD.mirror, 4);
 });
 test('bugpath v1.100.0: the Attic bot: empty tree 0-3%, full tree high (the full table is tools/bugpath-sim.js)', () => {
   const e = Array.from({ length: 10 }, (_, i) => run('smart', i + 1, 16).won).filter(Boolean).length;
@@ -650,7 +650,8 @@ test('bugpath v1.102.3: Wide Triple (was Shell Pin): no Pin hurts shells; Super 
   s = forkGame(); const tk = maxed(s, 'tack', 2, 2, 'b'); assert.equal(BP.stats(tk).pierce, 1);
   assert.equal(BP.TREE.pin.rows[1][1].fork, 'b'); assert.match(BP.TREE.pin.rows[1][1].text, /Triple Shot/);
   assert.match(BP.TREE.lamp.rows[2][1].text, /Warm Glow/); assert.match(BP.TREE.lamp.rows[1][1].text, /See Far/);
-  const forks = BP.BRANCHES.slice(1).map((br) => BP.TREE[br].rows.flat().filter((b) => b.fork).map((b) => b.fork).sort().join(''));
+  // rows 1-3: one box helps A, one helps B (v1.144.0 rows 4-5 have their own capstones, tested below)
+  const forks = BP.BRANCHES.slice(1).map((br) => BP.TREE[br].rows.slice(0, 3).flat().filter((b) => b.fork).map((b) => b.fork).sort().join(''));
   forks.forEach((f, i) => assert.equal(f, 'ab', BP.BRANCHES[i + 1] + ': one box helps A, one helps B'));
 });
 test('bugpath v1.101.0: save slot 8 = the side; old level 3 towers take the today side (old Sharp Eye Pin: Big Needle)', () => {
@@ -1443,8 +1444,9 @@ test('bugpath v1.129.0: marks open in a world when its stage 5 is won; sizes per
   sv.best[9] = { won: true, wave: 20, lives: 20 }; assert.equal(BP.marksOpen(sv, 2), false, 'stage 4 is not enough');
   sv.best[10] = { won: true, wave: 20, lives: 5 }; assert.equal(BP.marksOpen(sv, 2), true, 'Mole Hill won: the Garden has marks');
   assert.equal(BP.marksOpen(sv, 3), false);
-  assert.deepEqual(BP.markSize(2), { hp: 0.056, more: 0.07, e: 1, l: 1, sp: 0.035, gold: 0.035 }, 'the Garden: the design sizes x0.7 (v1.130.0 MARK_K)');
-  const at = BP.markSize(4); assert.equal(at.e, 1, 'Elite Call: at least 1'); assert.ok(at.hp < 0.08 && at.sp < 0.05, 'the Attic: smaller');
+  assert.deepEqual(BP.markSize(2), { hp: 0.036, more: 0.045, e: 1, l: 0, sp: 0.023, gold: 0.023 }, 'the Garden: the design sizes x0.45 (v1.144.0 MARK_K)');
+  const at = BP.markSize(4); assert.equal(at.e, 1, 'Elite Call: 1'); assert.ok(at.hp > 0.08 && at.sp > 0.05, 'the Attic: bigger (v1.144.0, for the max tree)');
+  assert.equal(BP.markSize(6).e, 1, 'Elite Call: at least 1');
   assert.equal(BP.markCount(31), 5); assert.equal(BP.markCount(5), 2); assert.equal(BP.MARK_CR, 0.2);
   const s = BP.newGame(10, { mk: 5 }); s.won = true; s.over = true; s.lives = 20; s.wave = s.waves;
   assert.equal(BP.crumbsOf(s), Math.round((20 + 10) * 1.25 * 1.4), '2 marks: x1.4');
@@ -1455,7 +1457,8 @@ test('bugpath v1.129.0: Thick Hide, Swarm (extras pay no gold, nor their kids), 
   const q0 = BP.queueOf(plain, 10), qh = BP.queueOf(hide, 10), qs = BP.queueOf(sw, 10);
   assert.ok(Math.abs(qh[0].scale - q0[0].scale * (1 + MS.hp)) < 1e-3, 'health +8%');
   const nb = (Q) => Q.filter((q) => !BP.BUGS[q.t].boss).length;
-  assert.ok(nb(qs) > nb(q0) && nb(qs) <= Math.ceil(nb(q0) * 1.1) + 1, '+10% bugs');
+  assert.ok(nb(qs) >= nb(q0) && nb(qs) <= Math.ceil(nb(q0) * (1 + MS.more)) + 1, '+more% bugs');
+  const K0 = BP.newGame(12), K2 = BP.newGame(12, { mk: 2 }); assert.ok(nb(BP.queueOf(K2, 10)) > nb(BP.queueOf(K0, 10)), 'the Kitchen (Swarm +30%): more bugs');
   assert.equal(qs.filter((q) => q.nog).length, nb(qs) - nb(q0), 'each extra is marked no-gold');
   assert.equal(qs.filter((q) => BP.BUGS[q.t].boss).length, q0.filter((q) => BP.BUGS[q.t].boss).length, 'not bosses');
   const g = liveGame(6); g.mk = 2; const r = addBug(g, 'roach', 3, 0); r.nog = 1; const g0 = g.gold; BP.step(g, 0.05);
@@ -1724,7 +1727,7 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   assert.equal(gl.heal.st, 'none', 'Healers on the Garden: no tower for it yet'); assert.equal(gl.hide.st, 'no', 'the Lamp is owned: red');
   assert.equal(by(BP.kitAid(sv, LAWN, ['sprinkler', 'ink'], 0)).heal.st, 'no', 'with the Pepper Shaker owned: red');
   // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
-  assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts');
+  { const MK = globalThis.BugPathData.MARK_K, k1 = MK[1]; MK[1] = 3.2; try { assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts'); } finally { MK[1] = k1; } }   // (v1.144.0 the Desk's MARK_K is 1.47 now: +7%, no bug crosses 1.5; checked at the old 3.2)
   const off = BP.kitAid(null, ST, [], 0).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');
   assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).every((r) => r.n > 0)), 'every stage has all 6 threats');
 });

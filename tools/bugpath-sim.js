@@ -1,5 +1,5 @@
 // Bug Path bot sim. Not shipped. Run from the repo root:
-//   node tools/bugpath-sim.js [runs=200] [maps=1,2,3] [bots=smart,random,pinOnly,noUpgrades,noLamp] [tree=empty|half|full]
+//   node tools/bugpath-sim.js [runs=200] [maps=1,2,3] [bots=smart,random,pinOnly,noUpgrades,noLamp] [tree=empty|half|full|d4|d5|max]
 // MK=bits (v1.129.0) plays with Swarm marks on: 1 Hide, 2 Swarm, 4 Elite Call, 8 Quick Feet, 16 Lean Purse.
 // MKK=w:k,w:k sets MARK_K (the mark sizes a world) for tuning.
 // SWAP=stamp:glue (v1.139.0): the Stamp's kit slot and builds go to another tower (the no-Stamp and support-kit runs).
@@ -100,9 +100,20 @@ function act(s, plan, rnd) {
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
 const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa', sniper: 'aab', sugar: 'aaa', candle: 'aaa', honey: 'aaa', flytrap: 'aaa' };
+// v1.144.0 trees v2: the bot's side in each new row (tower rows 4-5, Common rows 5-10), from the design's BOT.
+// tree 'full' stays the today tree (rows 1-3, Common 1-4: the bands); 'max' adds every new row; 'd4' adds tower row 4 only.
+const BOT_SIDES2 = { common: 'baaabb', pin: 'aa', ink: 'ba', glue: 'aa', lamp: 'bb', stamp: 'aa', torch: 'aa', fan: 'ba', mirror: 'ba', sprinkler: 'aa', tack: 'aa', pepper: 'aa', sugar: 'a', trap: 'aa', candle: 'aa', sling: 'aa', sniper: 'aa', rod: 'aa', barrel: 'aa', flytrap: 'aa', honey: 'a' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;
+  if (kind === 'max' || kind === 'd4' || kind === 'd5') {
+    for (const br of BP.BRANCHES) {
+      BOT_SIDES[br].split('').forEach((side, i) => { t[BP.treeKey(br, i)] = side; });
+      const n0 = BOT_SIDES[br].length;
+      BOT_SIDES2[br].split('').forEach((side, i) => { if (kind === 'max' || (br !== 'common' && (kind === 'd5' || i === 0))) t[BP.treeKey(br, n0 + i)] = side; });
+    }
+    return t;
+  }
   if (kind.startsWith('box:')) { kind.slice(4).split('+').forEach((x) => { const [br, row, side] = x.split(':'); t[BP.treeKey(br, +row)] = side; }); return t; }
   for (const br of BP.BRANCHES) BOT_SIDES[br].split('').forEach((side, i) => { if (kind === 'full' || i < 2) t[BP.treeKey(br, i)] = side; });
   return t;
@@ -176,7 +187,7 @@ function run(bot, seed, map, tree) {
   return { won: s.won, wave: s.wave, lives: s.lives, time: s.time, towers: s.towers };
 }
 
-module.exports = { setFork, run, BOTS, treeOf, BOT_SIDES, BOT_FORKS, KITS };
+module.exports = { setFork, run, BOTS, treeOf, BOT_SIDES, BOT_SIDES2, BOT_FORKS, KITS };
 
 if (require.main === module) {
   const RUNS = +(process.argv[2] || 200);

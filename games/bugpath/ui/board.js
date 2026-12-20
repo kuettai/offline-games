@@ -229,6 +229,25 @@
     g.fillStyle = '#cbb991'; g.fillRect(0, 0, W, z * 0.42); g.fillStyle = 'rgba(60,45,20,.35)';
     for (var px = z * 0.25; px < W; px += z * 0.36) for (var py = z * 0.12; py < z * 0.4; py += z * 0.18) { g.beginPath(); g.arc(px, py, Math.max(1, z * 0.03), 0, 7); g.fill(); }
   }
+  // v1.144.0 trees v2 (design bug-path-2/trees-v2): the short-lived zones the new boxes make, drawn over the road and
+  // under the bugs, fading as they end. Puddle / Rain Pool: the Garden puddle drawer; Crumble: sugar crumbs; Ink Trail /
+  // Fire Trail / Oil Can: the ink and oil drawers; Splinter: a grey shard; Flash: a pale light; Aftershock: a dashed ring.
+  function zones2(rm) {
+    var s = UI.s, g = UI.ctx, z = UI.tile, n = 0; UI.zonesDrawn = 0;
+    var fade = function (t, life) { return Math.max(0.15, Math.min(1, t / Math.min(0.6, life || 0.6))); };
+    (s.pools || []).forEach(function (P) {
+      g.save(); g.globalAlpha = fade(P.t, P.life) * (P.wet ? 0.75 : 0.9);
+      if (P.wet) drawPlace(g, 'water', (P.x - 0.5) * z, (P.y - 0.5) * z, z, { n: n++ });
+      else { g.fillStyle = '#f4ead2'; g.strokeStyle = '#8a6a3a'; g.lineWidth = 1; for (var i = 0; i < 7; i++) { var a = i * 2.39, r = z * (0.12 + 0.05 * (i % 3)); g.beginPath(); g.rect(P.x * z + Math.cos(a) * r - 2, P.y * z + Math.sin(a) * r - 2, 4, 4); g.fill(); g.stroke(); } }
+      g.restore(); UI.zonesDrawn++;
+    });
+    var sqs = function (O, kd) { Object.keys(O || {}).forEach(function (k) { var a = k.split(','); g.save(); g.globalAlpha = fade(O[k], 0.6) * 0.8; drawPlace(g, kd, +a[0] * z, +a[1] * z, z, { n: n++ }); g.restore(); UI.zonesDrawn++; }); };
+    sqs(s.tmpInk, 'ink'); sqs(s.tmpOil, 'oil');
+    (s.canOil || []).forEach(function (k) { var a = k.split(','); drawPlace(g, 'oil', +a[0] * z, +a[1] * z, z, { n: n++ }); UI.zonesDrawn++; });
+    (s.splinters || []).forEach(function (Z) { g.save(); g.translate(Z.x * z, Z.y * z); g.rotate(0.6); g.fillStyle = '#9b8f7a'; g.strokeStyle = '#3d3528'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-z * 0.16, 0); g.lineTo(z * 0.16, -z * 0.04); g.lineTo(z * 0.1, z * 0.05); g.closePath(); g.fill(); g.stroke(); g.restore(); UI.zonesDrawn++; });
+    (s.flashes || []).forEach(function (F) { g.save(); g.globalAlpha = 0.22 * fade(F.t, 0.6); g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(F.p[0] * z, F.p[1] * z, F.r * z, 0, Math.PI * 2); g.fill(); g.restore(); UI.zonesDrawn++; });
+    (s.after || []).forEach(function (A) { g.save(); g.strokeStyle = 'rgba(90,60,30,.6)'; g.lineWidth = 2; if (!rm) g.setLineDash([4, 4]); g.beginPath(); g.arc(A.p[0] * z, A.p[1] * z, A.r * z * (rm ? 1 : 0.6 + 0.4 * (1 - A.t)), 0, Math.PI * 2); g.stroke(); g.restore(); UI.zonesDrawn++; });
+  }
   function oilSquares(g, z) {
     Object.keys(UI.s.oil || {}).forEach(function (k, n) { var a = k.split(','); drawPlace(g, 'oil', +a[0] * z, +a[1] * z, z, { n: n }); });   // v1.140.2 the shared drawer
   }   // edge darker than the mock's #4a3824: 3:1 against the darkest planks
@@ -1037,6 +1056,7 @@
       }
       drawCloud(UI.ctx, P(c2.x), P(c2.y), P(c2.r), Math.min(1, c2.t / 0.6), rm ? 0 : (c2.life - c2.t) * 0.2, rm);
     });
+    zones2(rm);   // v1.144.0 trees v2: puddles, crumbs, ink and oil on the road, splinters, Lamp Flashes, Aftershocks
     var budget = { burn: MAX_BURN };
     auraRings(); UI.auraIconsDrawn = 0; UI.eldersDrawn = 0;   // v1.130.0
     UI.s.bugs.forEach(function (b) { drawBug(b, budget); });

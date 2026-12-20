@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.144.0', date: '2026-12-20', items: [
+      'Bug Path: deeper tower trees. Every tower has 5 rows (the Sugar Cube and the Honey Pot 4), and Common has 10. Rows 4 and 5 cost 50 and 80 crumbs; a full tree is 4190.',
+      'Bug Path: row 4 gives each tower a new trick, row 5 a capstone that most often helps one fork side. Pin, Ink Pot, Glue, Lamp, Stamp and Common row 5 let you pick 1 of 3.',
+      'Bug Path: new Common rows: Builder, Upgrader or Saver; Second Wind; Free Move (move a tower once a run) or Cheap Bases; Aim All or Spotter; Map Smart or Long Combos; Slow Start or Boss Bounty.',
+      'Bug Path: Swarm marks are retuned for tower bans and the bigger trees. Stages keep their bug health.'
+    ] },
     { version: 'v1.143.0', date: '2026-12-20', items: [
       'Bug Path: tower bans. Stages 2 and 3 of each world lock 1 of your towers, stages 4 and 5 lock 2. Stage 1 and Challenges have none.',
       'Bug Path: a locked tower shows a lock on the pick screen, and a box says why, with a tower to try instead (Stamp out? Try Glue: a glued boss takes +75%).',
@@ -50,9 +56,6 @@
       'New game: Pip Parade (Adventure). Pip, Peg and Brew walk through the house at night and fight dust pests.',
       'Blocks in each hero\'s colour slide into a lane. Tap one for a small skill, or a chain of 2 or 3 same-colour blocks for a bigger one. Use it now or wait.',
       'Pick a charm (Night Light or Warm Bottle) that fills as you use blocks. Five stages, stars for each, and the Dust King waits in the Attic.'
-    ] },
-    { version: 'v1.137.2', date: '2026-12-20', items: [
-      'Pip Climb: more icon text. The foe\u2019s next move, the foe die sheet and the Up and But rows of a pact in the hero tree now show icons. Tap the next move to read it in full.'
     ] }
 
 

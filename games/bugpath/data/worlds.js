@@ -403,7 +403,8 @@
     { k: 'feet', bit: 8, name: 'Quick Feet', sp: 0.05 },
     { k: 'purse', bit: 16, name: 'Lean Purse', gold: 0.05 }
   ];
-  DATA.MARK_K = { 1: 3.2, 2: 0.7, 3: 2, 4: 0.6, 5: 0.9, 6: 0.4 };   // v1.130.0 retuned (boss escorts, auras, Elders): all 5 on stage 5, full tree: Desk 14.5, Garden 14.5, Kitchen 14, Attic 21, Garage 31, Roof 23.5 (v1.129.0: 4 / 1 / 2 / 0.7 / 0.6 / 0.4)
+  DATA.MARK_K = { 1: 1.47, 2: 0.45, 3: 3, 4: 1.2, 5: 0.65, 6: 0.41 };   // v1.144.0 (tower bans, trees v2; design bug-path-2/trees-v2): today tree, all 5 marks, stage 5, back to the pre-bans spread (Desk 61, Garden 67, Kitchen 4, Garage 47.5, Roof 31); the Attic set by the max tree + 5 marks band (30-70) (v1.130.0: 3.2 / 0.7 / 2 / 0.6 / 0.9 / 0.4)
+  // (v1.130.0 note:)   // v1.130.0 retuned (boss escorts, auras, Elders): all 5 on stage 5, full tree: Desk 14.5, Garden 14.5, Kitchen 14, Attic 21, Garage 31, Roof 23.5 (v1.129.0: 4 / 1 / 2 / 0.7 / 0.6 / 0.4)
   DATA.MARK_CR = 0.2;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
   var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] };
