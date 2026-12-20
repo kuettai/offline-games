@@ -1319,10 +1319,11 @@ test('bugpath v1.126.0: sight: Lamp light, Big Needle (not Triple Shot), Sharp E
   assert.equal(BP.TREE.pin.rows[2][0].name, 'Sharp Eye');
   const lg = liveGame(11), lb = addBug(lg, 'ant', 4, 50); lb.hid = 1; const ls = onSq(lg, (c, r) => BP.canBuild(lg, c, r) && BP.dist([c + 0.5, r + 0.5], lb.pos) < 1.9);
   BP.build(lg, 'lamp', ls[0], ls[1]); assert.ok(BP.seen(lg, lb, 0), 'in a Lamp\u2019s light: seen by all');
-  // Magnifier: 40, land only, the tower on it sees
+  // Magnifier: 30 (v1.140.1, was 40), land only, the tower on it sees; sold, it gives back the usual share
+  assert.equal(BP.BASES.mag.cost, 30);
   const mg = liveGame(11), mb = addBug(mg, 'ant', 4, 50); mb.hid = 1; mg.gold = 999;
   assert.ok(BP.placeBase(mg, 'mag', sq[0], sq[1])); const mp = BP.build(mg, 'pin', sq[0], sq[1]);
-  assert.ok(BP.runStats(mg, mp).see && BP.runStats(mg, mp).mag, 'a Pin on a Magnifier sees'); BP.step(mg, 0.05); assert.ok(mb.hp < 50, 'and shoots the hidden Ant');
+  assert.ok(BP.runStats(mg, mp).see && BP.runStats(mg, mp).mag, 'a Pin on a Magnifier sees'); assert.equal(BP.baseAt(mg, sq[0], sq[1]).spent, 30); assert.equal(BP.baseSellValue(BP.baseAt(mg, sq[0], sq[1])), Math.floor(30 * BP.SELL)); BP.step(mg, 0.05); assert.ok(mb.hp < 50, 'and shoots the hidden Ant');
   const w = onSq(BP.newGame(8), (c, r) => BP.waterSq(BP.newGame(8), c, r)), g8 = BP.newGame(8); g8.gold = 99; assert.equal(BP.placeBase(g8, 'mag', w[0], w[1]), null, 'no Magnifier on water');
   // Roof rain: a Wet hidden bug is seen by all (the Roof only)
   const rf = liveGame(26), rb = addBug(rf, 'ant', 3, 50); rb.hid = 1; rb.wetT = 1; assert.ok(BP.seen(rf, rb, 0), 'Roof: Wet = seen');

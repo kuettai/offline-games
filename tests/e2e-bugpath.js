@@ -1582,11 +1582,11 @@ async function pickPort() {
       const ls = await ph3.evaluate(() => ({ rows: document.querySelectorAll('#nwl .nw-row.hid .ey').length, lab: document.getElementById('nwl').getAttribute('aria-label'), next: document.getElementById('next').textContent }));
       check(ls.rows >= 1 && /hidden/.test(ls.lab) && (W === 320 || /hidden .*: a Lamp shows them/.test(ls.next)), `${W}: Stove wave ${big}: the list has a hidden row with a crossed eye; the tip names them`);
       await ph3.screenshot({ path: SH('hidden-list') });
-      // Magnifier: in the ring on land (40), then a Pin on it sees
+      // Magnifier: in the ring on land (30, v1.140.1), then a Pin on it sees
       const sq = await ph3.evaluate(() => { const s = BugPath.ui.s; for (let r = 3; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BugPath.canBuild(s, c, r) && !BugPath.waterSq(s, c, r) && !s.split[c + ',' + r]) return [c, r]; });
       await tap(ph3, sq[0], sq[1]);
       await ph3.click('.tm-rb.bmenu');   // v1.128.0 land bases sit behind the Base button
-      check(await ph3.isVisible('.tm-rb.base[data-base="mag"]') && (await ph3.getAttribute('.tm-rb.base[data-base="mag"]', 'aria-label')).startsWith('Magnifier (a base), 40 gold'), `${W}: the ring on land has the Magnifier, 40 gold`);
+      check(await ph3.isVisible('.tm-rb.base[data-base="mag"]') && (await ph3.getAttribute('.tm-rb.base[data-base="mag"]', 'aria-label')).startsWith('Magnifier (a base), 30 gold'), `${W}: the ring on land has the Magnifier, 30 gold`);
       await ph3.click('.tm-rb.base[data-base="mag"]'); await ph3.click('.tm-rb.base[data-base="mag"]');
       await ph3.click('.tm-rb[data-k="pin"]'); await ph3.click('.tm-rb[data-k="pin"]'); await tap(ph3, sq[0], sq[1]);
       check((await ph3.textContent('#tmenu h3')).includes('on a Magnifier') && (await ph3.textContent('#sell')).includes('magnifier stays') && await ph3.evaluate(() => BugPath.runStats(BugPath.ui.s, BugPath.ui.s.towers[0]).see === 1), `${W}: a Pin on a Magnifier: its card says so; it sees`);
@@ -1800,6 +1800,46 @@ async function pickPort() {
       const st = await pr0.evaluate(() => { BugPathLib.open({ place: 'ink' }); return { anim: BugPathLib.animating, frames: BugPathLib.frames, say: document.querySelector('.lanim .loop').textContent }; });
       check(!st.anim && st.frames === 1 && st.say.startsWith('still'), `reduced motion: a Place card draws one still frame (${JSON.stringify(st)})`);
       await cr0.close();
+    }
+
+    // ---- v1.140.1: the Library's Places are the board's own squares (one drawer, BugPathUI.drawPlace), 390 + 320 ----
+    for (const W of [390, 320]) {
+      const { context: cq, page: pq } = await newPage(W);
+      await pq.goto(GAME); await pq.waitForSelector('#board', { state: 'attached' });
+      await pq.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await pq.reload(); await pq.waitForSelector('.world', { state: 'attached' });
+      const KIND = { ink: 'ink', water: 'water', grass: 'grass', tunnel: 'hole', ring: 'ring', top: 'top', shelf: 'shelf', swap: 'gate', win: 'win', bridge: 'bridge', vent: 'vent' };
+      const sync = await pq.evaluate((KIND) => {
+        const U = window.BugPathUI, out = { board: [], loop: [], tile: [] };
+        // the board: a stage with each place draws it through the shared drawer
+        Object.keys(KIND).forEach((id) => {
+          const pl = BugPathLib.places.find((p) => p.id === id), m = BugPathLib.placeStages(pl).find((x) => { const v = BugPath.MAPS[x]; return id !== 'water' || (v.water && v.water.length); });
+          U.placeKinds = {}; BugPath.ui.begin(m, ['pin']); BugPath.ui.draw(); BugPath.ui.draw();
+          if (!(U.placeKinds[KIND[id]] > 0)) out.board.push(id + '@' + m);
+        });
+        BugPath.ui.setMode('paused');
+        // each Library loop draws its place through the same drawer
+        Object.keys(KIND).forEach((id) => { U.placeKinds = {}; BugPathLib.open({ place: id }); BugPathLib.paintAt(1.0); if (!(U.placeKinds[KIND[id]] > 0)) out.loop.push(id); });
+        // each plain tile is the board's square, pixel for pixel: the same drawer on a fresh canvas
+        BugPathLib.close(); BugPathLib.open({ tab: 'places' });
+        ['ink', 'ring', 'top', 'shelf', 'vent', 'win', 'water', 'grass'].forEach((id) => {
+          const c = document.querySelector('#lib-body canvas[data-icon="place:' + id + '"]'); if (!c) { out.tile.push(id + ':none'); return; }
+          const r = document.createElement('canvas'); r.width = r.height = 60; const g = r.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0);
+          const road = BugPathLib.places.find((p) => p.id === id).road;
+          g.fillStyle = road ? '#e2d6bd' : '#f3f1ea'; g.fillRect(1, 1, 28, 28); g.strokeStyle = BugPathArt.colors().line; g.lineWidth = 1; g.strokeRect(1.5, 1.5, 27, 27);
+          U.drawPlace(g, id, 2, 2, 26, { rm: 1, c: 1 }); if (id === 'grass') U.drawPlace(g, 'grass', 2, 2, 26, { rm: 1, c: 1, front: 1 });
+          const a = c.getContext('2d').getImageData(0, 0, 60, 60).data, b = g.getImageData(0, 0, 60, 60).data; let diff = 0, ink = 0;
+          for (let i = 0; i < a.length; i += 4) { if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) diff++; if (a[i + 3] > 0) ink++; }
+          if (diff > 0 || ink < 2000) out.tile.push(id + ':' + diff + '/' + ink);
+        });
+        out.chips = document.querySelectorAll('#lib-body .pmark').length;
+        BugPathLib.close(); return out;
+      }, KIND);
+      check(!sync.board.length, `${W}: the board draws all 11 place kinds with BugPathUI.drawPlace (${sync.board.join(',') || 'all ok'})`);
+      check(!sync.loop.length, `${W}: every Library Places loop draws its square with the same drawer (${sync.loop.join(',') || 'all ok'})`);
+      check(!sync.tile.length && sync.chips === 0, `${W}: Places tiles are the board's squares pixel for pixel, no colour chips (${sync.tile.join(',') || 'all ok'})`);
+      await cq.close();
     }
 
     // ---- v1.131.1: tower icons on the Tower Tree (on top of each tower's tree) and on the loadout picks (390 + 320) ----

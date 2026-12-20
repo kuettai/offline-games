@@ -313,14 +313,7 @@
     }
   }
   function puddles(g, z) {
-    Object.keys(UI.s.water).forEach(function (key) {
-      var a = key.split(','), cx = (+a[0] + 0.5) * z, cy = (+a[1] + 0.5) * z;
-      g.fillStyle = '#9fcae6'; g.beginPath();
-      for (var i = 0; i <= 12; i++) { var an = i / 12 * Math.PI * 2, rr = z * (0.44 + 0.04 * Math.sin(i * 2.3 + +a[0])); g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.92); }
-      g.closePath(); g.fill(); g.strokeStyle = '#3f7aa3'; g.lineWidth = 2; g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx - z * 0.1, cy - z * 0.08, z * 0.16, 3.6, 4.6); g.stroke();
-      g.beginPath(); g.arc(cx + z * 0.12, cy + z * 0.12, z * 0.1, 0.2, 1.2); g.stroke();
-    });
+    Object.keys(UI.s.water).forEach(function (key) { var a = key.split(','); drawPlace(g, 'water', +a[0] * z, +a[1] * z, z, { c: +a[0], r: +a[1] }); });
   }
   // part: undefined = the whole board; 'base' / 'top' = the Attic's planks / its road and grid (the dark goes between).
   function deskArt(g, W, H, part) {
@@ -425,25 +418,12 @@
       g.lineCap = 'round'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by);
       if (t.look === 'hose') { g.strokeStyle = '#1f5e33'; g.lineWidth = z * 0.26; g.stroke(); g.strokeStyle = '#3fae63'; g.lineWidth = z * 0.17; g.stroke(); }
       else { g.strokeStyle = col; g.globalAlpha = 0.8; g.lineWidth = 2.5; g.setLineDash([2, 6]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-      [[ax, ay, 1], [bx, by, 0]].forEach(function (h) {
-        var x = h[0], y = h[1];
-        g.fillStyle = '#1e1a14'; g.beginPath(); g.ellipse(x, y + z * 0.06, z * 0.3, z * 0.24, 0, 0, TAU); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
-        g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath();
-        if (h[2]) { g.moveTo(x - z * 0.1, y - z * 0.02); g.lineTo(x, y + z * 0.1); g.lineTo(x + z * 0.1, y - z * 0.02); }
-        else { g.moveTo(x - z * 0.1, y + z * 0.12); g.lineTo(x, y); g.lineTo(x + z * 0.1, y + z * 0.12); }
-        g.stroke();
-        g.fillStyle = col; g.beginPath(); g.arc(x - z * 0.32, y - z * 0.3, z * 0.15, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
-        g.fillStyle = '#fff'; g.font = '700 ' + Math.round(z * 0.2) + 'px ' + C.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n + 1), x - z * 0.32, y - z * 0.29);
-      });
+      [[ax, ay, 1], [bx, by, 0]].forEach(function (h) { drawPlace(g, 'hole', h[0] - z / 2, h[1] - z / 2, z, { col: col, n: n + 1, into: h[2] }); });
     });
     (m.bridges || []).forEach(function (q) {
-      var x = q[0] * z, y = q[1] * z, p = UI.s.paths[0], h = p.hide && p.hide[p.hide.length - 1], vert = 1;
+      var p = UI.s.paths[0], h = p.hide && p.hide[p.hide.length - 1], vert = 1;
       if (h) { var a = BP.posAt(p, h[0]), b = BP.posAt(p, h[1]); vert = Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]) ? 1 : 0; }   // planks run across the pass below
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y, z, z); g.fillStyle = '#8a6136';
-      var R2 = vert ? [x + z * 0.12, y - z * 0.05, z * 0.76, z * 1.1] : [x - z * 0.05, y + z * 0.12, z * 1.1, z * 0.76];
-      g.fillRect(R2[0], R2[1], R2[2], R2[3]); g.strokeStyle = '#4e3418'; g.lineWidth = 1;
-      for (var k = 1; k < 5; k++) { g.beginPath(); if (vert) { g.moveTo(R2[0], y + k * z / 5); g.lineTo(R2[0] + R2[2], y + k * z / 5); } else { g.moveTo(x + k * z / 5, R2[1]); g.lineTo(x + k * z / 5, R2[1] + R2[3]); } g.stroke(); }
-      g.strokeStyle = '#2e2216'; g.lineWidth = 2; g.strokeRect(R2[0], R2[1], R2[2], R2[3]);
+      drawPlace(g, 'bridge', q[0] * z, q[1] * z, z, { vert: vert });
     });
   }
   // Routes v2 door switch: the gate that is shut this wave (or the next one, between waves) gets a grey cover and a red bar.
@@ -453,9 +433,7 @@
     var open = gates[(w - 1) % gates.length], done = {};
     UI.s.paths.forEach(function (p, i) {
       var r = R[i]; if (!r || r.gate === open || done[r.gate]) return; done[r.gate] = 1;
-      var e = ends(p), x = e[0], y = e[1], q = z * 0.36;
-      g.fillStyle = 'rgba(233,228,216,.8)'; g.fillRect(x - q, y - q, q * 2, q * 2);
-      g.strokeStyle = '#a3402e'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.stroke();
+      var e = ends(p); drawPlace(g, 'gate', e[0] - z / 2, e[1] - z / 2, z, { txt: r.gate, shut: 1 });   // the tag again, under its cover
     });
   }
   function routeTags(g, z) {
@@ -860,53 +838,87 @@
   // v1.126.0 env-effects marks. Tall grass (a road square): green blades, a front row drawn over the bugs, swaying
   // (still under reduced motion). Window light (a build square): sky panes in a wood cross frame and a soft sun pool.
   function envSquares(front) {
-    var z = UI.tile, rm = reduced();
-    Object.keys(UI.s.grass || {}).forEach(function (q) {
-      var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]); UI.ctx.lineCap = 'round';
-      for (var i = 0; i < (front ? 5 : 9); i++) {
-        var bx = x0 + z * (0.08 + (front ? 0.2 : 0.1) * i + (front ? 0.04 : 0)), h = z * (front ? 0.28 : 0.42) * (0.75 + 0.25 * rnd(i + +p[0] * 7 + +p[1] * 3));
-        var by = y0 + z * (front ? 0.98 : 0.9), sw = rm ? 0 : Math.sin(UI.T * 2 + i + +p[0]) * z * 0.04;
-        UI.ctx.strokeStyle = front ? '#3f7a2c' : i % 2 ? '#5b9a3d' : '#4c8a33'; UI.ctx.lineWidth = Math.max(1.5, z * 0.05);
-        UI.ctx.beginPath(); UI.ctx.moveTo(bx, by); UI.ctx.quadraticCurveTo(bx + sw * 0.5, by - h * 0.6, bx + sw + z * 0.03, by - h); UI.ctx.stroke();
-      }
-    });
+    var z = UI.tile, rm = reduced(), g = UI.ctx;
+    function each(set, kd) { Object.keys(set || {}).forEach(function (q) { var p = q.split(','); drawPlace(g, kd || set[q], P(+p[0]), P(+p[1]), z, { T: UI.T, rm: rm, c: +p[0], r: +p[1], front: front }); }); }
+    each(UI.s.grass, 'grass');
     if (front) return;
-    // v1.127.0 spilled ink (a navy blot, 3 drops, a gloss), the stove ring (a dark coil, a red-hot rim that flickers, 4 ticks)
-    Object.keys(UI.s.ink || {}).forEach(function (q) {
-      var p = q.split(','), cx = P(+p[0] + 0.5), cy = P(+p[1] + 0.5);
-      UI.ctx.fillStyle = 'rgba(27,42,107,.82)'; UI.ctx.beginPath(); UI.ctx.ellipse(cx, cy, z * 0.34, z * 0.26, 0.4, 0, TAU); UI.ctx.fill();
-      [[0.38, -0.2], [-0.36, 0.22], [0.1, 0.38]].forEach(function (d) { UI.ctx.beginPath(); UI.ctx.arc(cx + d[0] * z, cy + d[1] * z, z * 0.06, 0, TAU); UI.ctx.fill(); });
-      UI.ctx.strokeStyle = 'rgba(255,255,255,.55)'; UI.ctx.lineWidth = 1.5; UI.ctx.beginPath(); UI.ctx.arc(cx - z * 0.08, cy - z * 0.06, z * 0.14, 3.6, 4.6); UI.ctx.stroke();
-    });
-    Object.keys(UI.s.ring || {}).forEach(function (q) {
-      var p = q.split(','), cx = P(+p[0] + 0.5), cy = P(+p[1] + 0.5), fl = rm ? 0.8 : 0.65 + 0.35 * Math.sin(UI.T * 9 + +p[0] * 3);
-      UI.ctx.strokeStyle = '#2b2b2b'; UI.ctx.lineWidth = Math.max(3, z * 0.12); UI.ctx.beginPath(); UI.ctx.arc(cx, cy, z * 0.32, 0, TAU); UI.ctx.stroke();
-      UI.ctx.strokeStyle = 'rgba(214,52,24,' + fl + ')'; UI.ctx.lineWidth = Math.max(1.5, z * 0.05); UI.ctx.beginPath(); UI.ctx.arc(cx, cy, z * 0.38, 0, TAU); UI.ctx.stroke();
-      UI.ctx.strokeStyle = '#2b2b2b'; UI.ctx.lineWidth = 2; for (var i = 0; i < 4; i++) { var a = i * TAU / 4 + 0.78; UI.ctx.beginPath(); UI.ctx.moveTo(cx + Math.cos(a) * z * 0.4, cy + Math.sin(a) * z * 0.4); UI.ctx.lineTo(cx + Math.cos(a) * z * 0.47, cy + Math.sin(a) * z * 0.47); UI.ctx.stroke(); }
-    });
-    // build squares: a steel stove top with 3 red heat waves, a wood shelf on 2 brackets, a grey vent grille
-    Object.keys(UI.s.bsq || {}).forEach(function (q) {
-      var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]), kd = UI.s.bsq[q];
-      if (kd === 'top') {
-        UI.ctx.fillStyle = '#9aa1a6'; UI.ctx.fillRect(x0 + z * 0.06, y0 + z * 0.06, z * 0.88, z * 0.88); UI.ctx.strokeStyle = '#55595c'; UI.ctx.lineWidth = 1.5; UI.ctx.strokeRect(x0 + z * 0.06, y0 + z * 0.06, z * 0.88, z * 0.88);
-        UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = 2; for (var w = 0; w < 3; w++) { var wx = x0 + z * (0.28 + 0.22 * w); UI.ctx.beginPath(); UI.ctx.moveTo(wx, y0 + z * 0.8); UI.ctx.bezierCurveTo(wx - z * 0.08, y0 + z * 0.6, wx + z * 0.08, y0 + z * 0.45, wx, y0 + z * 0.22); UI.ctx.stroke(); }
-      } else if (kd === 'shelf') {
-        UI.ctx.fillStyle = '#b07a44'; UI.ctx.fillRect(x0 + z * 0.04, y0 + z * 0.62, z * 0.92, z * 0.16); UI.ctx.strokeStyle = '#5a3a1a'; UI.ctx.lineWidth = 1.5; UI.ctx.strokeRect(x0 + z * 0.04, y0 + z * 0.62, z * 0.92, z * 0.16);
-        [0.2, 0.8].forEach(function (bx) { UI.ctx.beginPath(); UI.ctx.moveTo(x0 + z * bx, y0 + z * 0.78); UI.ctx.lineTo(x0 + z * bx, y0 + z * 0.94); UI.ctx.lineTo(x0 + z * (bx + (bx < 0.5 ? 0.12 : -0.12)), y0 + z * 0.78); UI.ctx.stroke(); });
-      } else if (kd === 'vent') {
-        UI.ctx.fillStyle = '#c9ccce'; UI.ctx.fillRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76); UI.ctx.strokeStyle = '#5d6266'; UI.ctx.lineWidth = 1.5; UI.ctx.strokeRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
-        for (var sl = 0; sl < 4; sl++) { UI.ctx.beginPath(); UI.ctx.moveTo(x0 + z * 0.2, y0 + z * (0.26 + 0.16 * sl)); UI.ctx.lineTo(x0 + z * 0.8, y0 + z * (0.26 + 0.16 * sl)); UI.ctx.stroke(); }
-      }
-    });
-    Object.keys(UI.s.win || {}).forEach(function (q) {
-      var p = q.split(','), x0 = P(+p[0]), y0 = P(+p[1]), cx = x0 + z / 2, cy = y0 + z / 2;
-      var g = UI.ctx.createRadialGradient(cx, cy, z * 0.1, cx, cy, z * 1.1); g.addColorStop(0, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,236,170,0)');
-      UI.ctx.fillStyle = g; UI.ctx.fillRect(cx - z * 1.1, cy - z * 1.1, z * 2.2, z * 2.2);
-      UI.ctx.fillStyle = '#9fd0ee'; UI.ctx.fillRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
-      UI.ctx.strokeStyle = '#7a5530'; UI.ctx.lineWidth = Math.max(2, z * 0.07); UI.ctx.strokeRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
-      UI.ctx.beginPath(); UI.ctx.moveTo(cx, y0 + z * 0.12); UI.ctx.lineTo(cx, y0 + z * 0.88); UI.ctx.moveTo(x0 + z * 0.12, cy); UI.ctx.lineTo(x0 + z * 0.88, cy); UI.ctx.stroke();
-    });
+    each(UI.s.ink, 'ink'); each(UI.s.ring, 'ring'); each(UI.s.bsq); each(UI.s.win, 'win');
   }
+  // v1.140.1 one drawer for each special square: the board and the Library both call it, so they cannot drift.
+  // x0, y0 = the square's top left, z = its size; o = { T (clock), rm (reduced motion), c, r (grid, for the seeds),
+  // front (grass: the front row), col, n, into (a tunnel hole), vert (a bridge), txt, shut (a gate) }.
+  function shutCover(g, x, y, z) {   // a shut door-switch gate: a grey cover and a red bar over its tag
+    var q = z * 0.36; g.fillStyle = 'rgba(233,228,216,.8)'; g.fillRect(x - q, y - q, q * 2, q * 2);
+    g.strokeStyle = '#a3402e'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.stroke();
+  }
+  function drawPlace(g, kd, x0, y0, z, o) {
+    o = o || {}; var cx = x0 + z / 2, cy = y0 + z / 2, c = o.c || 0, r = o.r || 0, T = o.T || 0, i;
+    var pk = UI.placeKinds = UI.placeKinds || {}; pk[kd] = (pk[kd] || 0) + 1;   // the e2e reads which kinds came through here
+    g.save(); g.setLineDash([]); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (kd === 'grass') {   // v1.126.0 tall grass: green blades, a front row drawn over the bugs, swaying (still under reduced motion)
+      for (i = 0; i < (o.front ? 5 : 9); i++) {
+        var bx = x0 + z * (0.08 + (o.front ? 0.2 : 0.1) * i + (o.front ? 0.04 : 0)), h = z * (o.front ? 0.28 : 0.42) * (0.75 + 0.25 * rnd(i + c * 7 + r * 3));
+        var by = y0 + z * (o.front ? 0.98 : 0.9), sw = o.rm ? 0 : Math.sin(T * 2 + i + c) * z * 0.04;
+        g.strokeStyle = o.front ? '#3f7a2c' : i % 2 ? '#5b9a3d' : '#4c8a33'; g.lineWidth = Math.max(1.5, z * 0.05);
+        g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + sw * 0.5, by - h * 0.6, bx + sw + z * 0.03, by - h); g.stroke();
+      }
+    } else if (kd === 'ink') {   // v1.127.0 spilled ink: a navy blot, 3 drops, a gloss
+      g.fillStyle = 'rgba(27,42,107,.82)'; g.beginPath(); g.ellipse(cx, cy, z * 0.34, z * 0.26, 0.4, 0, TAU); g.fill();
+      [[0.38, -0.2], [-0.36, 0.22], [0.1, 0.38]].forEach(function (d) { g.beginPath(); g.arc(cx + d[0] * z, cy + d[1] * z, z * 0.06, 0, TAU); g.fill(); });
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx - z * 0.08, cy - z * 0.06, z * 0.14, 3.6, 4.6); g.stroke();
+    } else if (kd === 'ring') {   // the stove ring: a dark coil, a red-hot rim that flickers, 4 ticks
+      var fl = o.rm ? 0.8 : 0.65 + 0.35 * Math.sin(T * 9 + c * 3);
+      g.strokeStyle = '#2b2b2b'; g.lineWidth = Math.max(3, z * 0.12); g.beginPath(); g.arc(cx, cy, z * 0.32, 0, TAU); g.stroke();
+      g.strokeStyle = 'rgba(214,52,24,' + fl + ')'; g.lineWidth = Math.max(1.5, z * 0.05); g.beginPath(); g.arc(cx, cy, z * 0.38, 0, TAU); g.stroke();
+      g.strokeStyle = '#2b2b2b'; g.lineWidth = 2; for (i = 0; i < 4; i++) { var a = i * TAU / 4 + 0.78; g.beginPath(); g.moveTo(cx + Math.cos(a) * z * 0.4, cy + Math.sin(a) * z * 0.4); g.lineTo(cx + Math.cos(a) * z * 0.47, cy + Math.sin(a) * z * 0.47); g.stroke(); }
+    } else if (kd === 'top') {   // build squares: a steel stove top with 3 red heat waves
+      g.fillStyle = '#9aa1a6'; g.fillRect(x0 + z * 0.06, y0 + z * 0.06, z * 0.88, z * 0.88); g.strokeStyle = '#55595c'; g.lineWidth = 1.5; g.strokeRect(x0 + z * 0.06, y0 + z * 0.06, z * 0.88, z * 0.88);
+      g.strokeStyle = '#c0261f'; g.lineWidth = 2; for (var w = 0; w < 3; w++) { var wx = x0 + z * (0.28 + 0.22 * w); g.beginPath(); g.moveTo(wx, y0 + z * 0.8); g.bezierCurveTo(wx - z * 0.08, y0 + z * 0.6, wx + z * 0.08, y0 + z * 0.45, wx, y0 + z * 0.22); g.stroke(); }
+    } else if (kd === 'shelf') {   // a wood shelf on 2 brackets
+      g.fillStyle = '#b07a44'; g.fillRect(x0 + z * 0.04, y0 + z * 0.62, z * 0.92, z * 0.16); g.strokeStyle = '#5a3a1a'; g.lineWidth = 1.5; g.strokeRect(x0 + z * 0.04, y0 + z * 0.62, z * 0.92, z * 0.16);
+      [0.2, 0.8].forEach(function (q) { g.beginPath(); g.moveTo(x0 + z * q, y0 + z * 0.78); g.lineTo(x0 + z * q, y0 + z * 0.94); g.lineTo(x0 + z * (q + (q < 0.5 ? 0.12 : -0.12)), y0 + z * 0.78); g.stroke(); });
+    } else if (kd === 'vent') {   // a grey vent grille
+      g.fillStyle = '#c9ccce'; g.fillRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76); g.strokeStyle = '#5d6266'; g.lineWidth = 1.5; g.strokeRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
+      for (var sl = 0; sl < 4; sl++) { g.beginPath(); g.moveTo(x0 + z * 0.2, y0 + z * (0.26 + 0.16 * sl)); g.lineTo(x0 + z * 0.8, y0 + z * (0.26 + 0.16 * sl)); g.stroke(); }
+    } else if (kd === 'win') {   // window light: sky panes in a wood cross frame and a soft sun pool
+      var sg = g.createRadialGradient(cx, cy, z * 0.1, cx, cy, z * 1.1); sg.addColorStop(0, 'rgba(255,236,170,.55)'); sg.addColorStop(1, 'rgba(255,236,170,0)');
+      g.fillStyle = sg; g.fillRect(cx - z * 1.1, cy - z * 1.1, z * 2.2, z * 2.2);
+      g.fillStyle = '#9fd0ee'; g.fillRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
+      g.strokeStyle = '#7a5530'; g.lineWidth = Math.max(2, z * 0.07); g.strokeRect(x0 + z * 0.12, y0 + z * 0.12, z * 0.76, z * 0.76);
+      g.beginPath(); g.moveTo(cx, y0 + z * 0.12); g.lineTo(cx, y0 + z * 0.88); g.moveTo(x0 + z * 0.12, cy); g.lineTo(x0 + z * 0.88, cy); g.stroke();
+    } else if (kd === 'water') {   // a Garden puddle: a wobbly blue pool, a dark edge, 2 white glints
+      g.fillStyle = '#9fcae6'; g.beginPath();
+      for (i = 0; i <= 12; i++) { var an = i / 12 * Math.PI * 2, rr = z * (0.44 + 0.04 * Math.sin(i * 2.3 + c)); g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.92); }
+      g.closePath(); g.fill(); g.strokeStyle = '#3f7aa3'; g.lineWidth = 2; g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx - z * 0.1, cy - z * 0.08, z * 0.16, 3.6, 4.6); g.stroke();
+      g.beginPath(); g.arc(cx + z * 0.12, cy + z * 0.12, z * 0.1, 0.2, 1.2); g.stroke();
+    } else if (kd === 'hole') {   // a tunnel hole: dark, its colour round it, an arrow in or out, its number in a dot
+      var col = o.col || TUN.hose;
+      g.fillStyle = '#1e1a14'; g.beginPath(); g.ellipse(cx, cy + z * 0.06, z * 0.3, z * 0.24, 0, 0, TAU); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath();
+      if (o.into) { g.moveTo(cx - z * 0.1, cy - z * 0.02); g.lineTo(cx, cy + z * 0.1); g.lineTo(cx + z * 0.1, cy - z * 0.02); }
+      else { g.moveTo(cx - z * 0.1, cy + z * 0.12); g.lineTo(cx, cy); g.lineTo(cx + z * 0.1, cy + z * 0.12); }
+      g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(cx - z * 0.32, cy - z * 0.3, z * 0.15, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#fff'; g.font = '700 ' + Math.round(z * 0.2) + 'px ' + C.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(o.n || 1), cx - z * 0.32, cy - z * 0.29);
+    } else if (kd === 'bridge') {   // planks across the pass below (vert 1: the planks run left to right)
+      var vert = o.vert == null ? 1 : o.vert;
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x0, y0, z, z); g.fillStyle = '#8a6136';
+      var R2 = vert ? [x0 + z * 0.12, y0 - z * 0.05, z * 0.76, z * 1.1] : [x0 - z * 0.05, y0 + z * 0.12, z * 1.1, z * 0.76];
+      g.fillRect(R2[0], R2[1], R2[2], R2[3]); g.strokeStyle = '#4e3418'; g.lineWidth = 1;
+      for (i = 1; i < 5; i++) { g.beginPath(); if (vert) { g.moveTo(R2[0], y0 + i * z / 5); g.lineTo(R2[0] + R2[2], y0 + i * z / 5); } else { g.moveTo(x0 + i * z / 5, R2[1]); g.lineTo(x0 + i * z / 5, R2[1] + R2[3]); } g.stroke(); }
+      g.strokeStyle = '#2e2216'; g.lineWidth = 2; g.strokeRect(R2[0], R2[1], R2[2], R2[3]);
+    } else if (kd === 'gate') {   // a door switch gate: its blue letter tag; shut: the grey cover and red bar
+      tagBox(g, cx, cy, z, o.txt || 'A', '#24548a');
+      if (o.shut) shutCover(g, cx, cy, z);
+    } else if (kd === 'wind') {   // the turning wind (a Library tile): Roof slate, the gust's white streaks with arrow heads
+      g.fillStyle = '#8d99a3'; g.fillRect(x0, y0, z, z); g.strokeStyle = '#fff'; g.lineWidth = 2;
+      [[0.3, 1], [0.7, -1]].forEach(function (q) { var y = y0 + z * q[0], d = q[1], xa = cx - d * z * 0.32, xb = cx + d * z * 0.32;
+        g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.moveTo(xb, y); g.lineTo(xb - d * z * 0.15, y - z * 0.1); g.moveTo(xb, y); g.lineTo(xb - d * z * 0.15, y + z * 0.1); g.stroke(); });
+    }
+    g.restore();
+  }
+  UI.drawPlace = drawPlace;
   function clampIn(v, n) { return Math.max(0.5, Math.min(n - 0.5, v)); }
   function draw() {
     if (!UI.s) return;

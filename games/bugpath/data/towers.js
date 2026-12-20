@@ -77,7 +77,8 @@
   // (Cork Coaster, Magnifier, Coin Dish, Heat Pad) slot in here with their own rule in bugpath.js.
   DATA.BASES = { cap: { name: 'Bottle Cap', cost: 20, water: 1, world: 2, text: 'Goes on a water square: then any tower can stand there.' },
     // v1.126.0 Magnifier (towers-bases section 3): on land; the tower on it sees hidden bugs in its range.
-    mag: { name: 'Magnifier', cost: 40, see: 1, world: 3, text: 'The tower on it sees hidden bugs in its range.' },
+    // v1.140.1 the user's ruling: the Magnifier costs 30 (was 40); it sells like any base (spent x SELL)
+    mag: { name: 'Magnifier', cost: 30, see: 1, world: 3, text: 'The tower on it sees hidden bugs in its range.' },
     // v1.128.0 Cork Coaster (+0.3 range), Heat Pad (15% faster; adds to a Warm Glow), Coin Dish (+1 gold for each kill by
     // the tower on it: its own hits only, a burn or acid kill pays nothing)
     cork: { name: 'Cork Coaster', cost: 30, range: 0.3, world: 2, text: 'The tower on it has 0.3 more range.' },
