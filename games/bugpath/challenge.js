@@ -4,29 +4,31 @@
 // all 20 lives: a gold flag (+20 more, once). Hints: the proven plan's steps, 2 free, then 1 more after each lost try.
 // Each plan is a test (tests/logic-bugpath.test.js): it must win with 20 lives, so a balance change that breaks a
 // challenge fails. No DOM; adds itself to BugPath (loaded after save.js).
+// v1.144.1 a tower limit a challenge (C.cap: towers on the board at once; bases do not count; a sell frees a slot).
 // save.chal = { map: { f: 0 none | 1 silver | 2 gold, l: lost tries } }. A challenge run is never saved (no Continue).
 (function (root) {
   'use strict';
   var BP = root.BugPath, DATA = root.BugPathData;
   // A plan step: [wave, act, c, r, tower or base, side]. Done in build time, before that wave starts.
   // act: b build, u upgrade (side on the last one; none = the tower's usual side), s sell, m a base.
-  // The plans: offline-apps-design/bug-path-2/challenge/proofs (found by the search, proven on v1.139.0).
+  // The plans: offline-apps-design/bug-path-2/challenge/limit (v1.144.1: found by the search under each stage's tower
+  // limit, cap; proven at gold on v1.144.0: the exact run and 200 late runs).
   var CH = {
     1: { name: 'Burn line', kit: ['tack', 'sugar', 'candle', 'ink', 'sprinkler', 'sling'], bases: ['mag'],
          job: { tack: 'x1.5 on chewers', sugar: 'stops bugs', candle: 'shots burn', ink: 'splash', sprinkler: 'pushes back', sling: 'hits flyers' },
-         plan: [[1, 'b', 4, 5, 'ink'], [2, 'b', 3, 4, 'sling'], [2, 'b', 0, 0, 'tack'], [3, 'b', 4, 4, 'candle'], [3, 'b', 5, 9, 'sugar'], [4, 'b', 0, 1, 'tack'], [5, 'u', 0, 0], [6, 'u', 0, 1], [6, 'b', 2, 5, 'sling'], [7, 'm', 2, 8, 'mag'], [7, 'b', 2, 8, 'ink'], [8, 'b', 1, 9, 'sugar'], [8, 'u', 2, 8], [8, 'u', 0, 1, 0, 'a'], [9, 'u', 2, 8, 0, 'b'], [10, 'b', 3, 8, 'sling'], [10, 'b', 3, 2, 'sling'], [11, 'b', 2, 1, 'sling'], [11, 'b', 2, 0, 'tack'], [11, 'u', 4, 5], [12, 'b', 2, 4, 'tack'], [12, 'b', 0, 2, 'candle'], [12, 'b', 2, 2, 'sling'], [13, 'b', 3, 5, 'sprinkler'], [13, 'b', 1, 4, 'sling'], [14, 'b', 3, 7, 'sling'], [15, 'u', 4, 4], [15, 'b', 0, 7, 'ink'], [15, 'b', 4, 8, 'sling'], [16, 'u', 4, 4, 0, 'b'], [16, 'u', 0, 7], [17, 'b', 1, 5, 'sling'], [17, 'b', 4, 10, 'sprinkler'], [17, 'b', 2, 10, 'ink'], [18, 'b', 4, 2, 'ink'], [18, 'u', 0, 7, 0, 'a'], [19, 'u', 4, 5, 0, 'b']] },
+         cap: 13, plan: [[1,'b',1,9,'sugar'], [1,'b',3,5,'sling'], [2,'b',4,4,'ink'], [2,'b',2,2,'tack'], [4,'b',3,4,'sling'], [6,'b',2,7,'candle'], [6,'b',0,2,'sprinkler'], [7,'m',3,7,'mag'], [7,'b',3,7,'ink'], [8,'u',4,4], [9,'u',4,4,0,'b'], [9,'b',0,0,'tack'], [10,'b',2,4,'ink'], [11,'u',3,7], [11,'u',3,4], [11,'u',2,4], [12,'b',3,2,'ink'], [13,'u',3,4,0,'b'], [13,'b',4,8,'sling'], [14,'b',2,8,'sprinkler'], [14,'u',3,7,0,'a'], [15,'u',0,2], [15,'u',2,4,0,'b'], [16,'s',1,9], [16,'u',0,2,0,'a'], [16,'u',3,2], [16,'u',2,8], [16,'u',0,0], [17,'u',2,8,0,'a'], [17,'b',4,5,'tack'], [17,'u',3,2,0,'a'], [18,'u',0,0,0,'b'], [18,'u',3,5], [19,'u',4,5], [19,'u',3,5,0,'a'], [19,'u',4,5,0,'a'], [20,'s',2,2], [20,'b',2,1,'ink'], [20,'u',2,1], [20,'u',2,1,0,'a']] },
     2: { name: 'Soak and zap', kit: ['barrel', 'rod', 'glue', 'pepper', 'trap', 'honey'], bases: ['mag'],
          job: { barrel: 'makes Wet', rod: 'x2 on Wet', glue: 'holds', pepper: 'no heals', trap: 'hits hidden', honey: 'pays gold' },
-         plan: [[1, 'b', 4, 3, 'rod'], [2, 'b', 4, 5, 'pepper'], [3, 'b', 2, 5, 'glue'], [4, 'b', 1, 6, 'trap'], [5, 'b', 6, 10, 'honey'], [6, 'b', 2, 8, 'barrel'], [6, 'b', 4, 4, 'glue'], [6, 'b', 4, 6, 'barrel'], [7, 'u', 4, 6], [8, 'm', 3, 7, 'mag'], [8, 'b', 3, 7, 'rod'], [9, 'b', 2, 4, 'trap'], [9, 'b', 4, 7, 'rod'], [10, 'u', 4, 4], [10, 'u', 3, 7], [11, 'b', 2, 3, 'rod'], [12, 'u', 3, 7, 0, 'b'], [13, 'u', 2, 5]] },
+         cap: 5, plan: [[1,'b',4,3,'rod'], [2,'b',4,2,'barrel'], [3,'u',4,2], [3,'u',4,2,0,'a'], [4,'b',4,5,'glue'], [5,'b',3,3,'rod'], [6,'b',2,5,'glue'], [6,'m',3,2,'mag'], [6,'s',4,5], [6,'b',0,3,'honey'], [7,'s',2,5], [7,'b',3,2,'rod'], [8,'u',3,2], [9,'u',4,3], [10,'u',3,3], [11,'u',3,3,0,'b'], [12,'s',4,2], [12,'b',2,4,'trap'], [12,'u',4,3,0,'b'], [12,'u',3,2,0,'b'], [13,'s',2,4], [13,'b',2,8,'pepper'], [14,'s',2,8], [14,'b',3,7,'rod'], [15,'u',3,7], [15,'u',3,7,0,'a'], [19,'s',0,3], [19,'b',4,4,'glue'], [20,'u',4,4], [20,'u',4,4,0,'b']] },
     3: { name: 'Fire at the fork', kit: ['torch', 'fan', 'flytrap', 'sling', 'pepper', 'ink'], bases: ['mag'],
          job: { torch: 'x2 on Oiled', fan: 'pushes flyers', flytrap: 'eats one', sling: 'hits flyers', pepper: 'no heals', ink: 'splash' },
-         plan: [[1, 'b', 4, 6, 'torch'], [2, 'b', 2, 4, 'ink'], [3, 'b', 4, 7, 'fan'], [4, 'b', 2, 6, 'torch'], [5, 'b', 3, 3, 'sling'], [6, 'b', 4, 4, 'sling'], [7, 'm', 2, 7, 'mag'], [7, 'b', 2, 7, 'ink'], [8, 'u', 2, 7], [9, 'u', 2, 7, 0, 'b'], [10, 'u', 4, 4], [10, 'b', 3, 9, 'pepper'], [11, 'u', 4, 6], [11, 'b', 5, 7, 'flytrap'], [12, 'b', 4, 9, 'torch'], [12, 'b', 1, 7, 'sling'], [13, 'u', 4, 4, 0, 'b'], [13, 'b', 2, 8, 'sling'], [14, 'u', 4, 6, 0, 'a'], [15, 'b', 2, 3, 'sling'], [15, 'm', 3, 4, 'mag'], [16, 'b', 3, 4, 'torch'], [16, 'u', 2, 4], [16, 'b', 6, 9, 'pepper'], [17, 'b', 6, 7, 'torch'], [17, 'b', 5, 6, 'sling'], [18, 'u', 2, 6], [19, 'u', 4, 9], [19, 'u', 3, 4], [20, 'u', 3, 4, 0, 'b']] },
+         cap: 7, plan: [[1,'b',4,6,'ink'], [2,'b',2,6,'torch'], [3,'b',3,4,'sling'], [4,'b',2,4,'sling'], [5,'b',4,9,'flytrap'], [5,'s',4,9], [5,'b',2,7,'fan'], [6,'b',4,9,'pepper'], [6,'m',4,7,'mag'], [7,'s',4,9], [7,'b',4,7,'torch'], [8,'b',4,4,'pepper'], [9,'u',4,7], [10,'u',2,6], [10,'u',4,6], [11,'u',4,7,0,'a'], [12,'u',3,4], [12,'u',2,6,0,'a'], [13,'u',4,6,0,'b'], [14,'u',3,4,0,'b'], [15,'s',2,7], [15,'b',5,6,'sling'], [16,'s',3,4], [16,'b',4,9,'flytrap'], [18,'s',4,9], [18,'b',2,7,'torch'], [18,'u',2,7], [18,'u',2,7,0,'b'], [19,'s',4,4], [19,'b',4,9,'fan'], [20,'u',4,9]] },
     4: { name: 'The keeper', kit: ['honey', 'tack', 'trap', 'sling', 'barrel', 'glue'], bases: ['mag'],
          job: { honey: 'pays gold', tack: 'cheap hits', trap: 'hits hidden', sling: 'hits flyers', barrel: 'makes Wet', glue: 'holds' },
-         plan: [[1, 'b', 0, 10, 'honey'], [1, 'b', 2, 7, 'sling'], [1, 'b', 4, 2, 'tack'], [2, 'b', 1, 7, 'sling'], [3, 'b', 2, 8, 'glue'], [3, 'b', 1, 2, 'tack'], [4, 'b', 6, 8, 'trap'], [4, 'u', 1, 2], [5, 'm', 5, 2, 'mag'], [5, 'b', 5, 2, 'tack'], [5, 'u', 5, 2], [6, 'u', 2, 7], [6, 's', 4, 2], [6, 'b', 1, 4, 'barrel'], [7, 'u', 2, 8], [7, 'b', 1, 8, 'sling'], [8, 'u', 2, 8, 0, 'a'], [10, 'u', 1, 2, 0, 'a']] },
+         cap: 6, plan: [[1,'b',0,10,'honey'], [1,'b',2,7,'sling'], [1,'b',4,2,'tack'], [2,'b',1,8,'sling'], [3,'b',1,0,'tack'], [3,'b',1,2,'tack'], [4,'m',1,1,'mag'], [4,'u',4,2], [5,'s',0,10], [5,'b',1,1,'tack'], [6,'s',1,0], [6,'b',6,5,'trap'], [6,'s',6,5], [6,'b',1,3,'barrel'], [6,'u',4,2,0,'b'], [6,'u',1,1], [6,'u',1,1,0,'a'], [7,'s',1,3], [7,'b',2,8,'glue'], [8,'u',2,7], [9,'u',2,8], [9,'u',2,8,0,'a'], [10,'s',4,2], [10,'b',1,7,'sling'], [11,'s',1,2]] },
     5: { name: 'Hold the boss', kit: ['sugar', 'trap', 'ink', 'rod', 'pepper', 'flytrap'], bases: ['mag'],
          job: { sugar: 'stops bugs', trap: 'big bite', ink: 'splash', rod: 'big bolt', pepper: 'no heals', flytrap: 'eats one' },
-         plan: [[1, 'b', 2, 1, 'ink'], [1, 'b', 4, 8, 'sugar'], [2, 'b', 5, 8, 'trap'], [3, 'b', 0, 3, 'flytrap'], [3, 's', 4, 8], [4, 's', 5, 8], [4, 'b', 2, 3, 'rod'], [5, 'u', 2, 1], [6, 'b', 3, 3, 'rod'], [7, 'm', 3, 4, 'mag'], [7, 'b', 3, 4, 'ink'], [8, 'b', 5, 7, 'sugar'], [8, 'u', 3, 4], [9, 'u', 2, 1, 0, 'a'], [10, 'b', 2, 4, 'rod'], [11, 'u', 2, 3], [11, 'b', 0, 4, 'pepper'], [12, 'b', 2, 0, 'flytrap'], [12, 'b', 2, 9, 'ink'], [13, 'u', 3, 4, 0, 'b'], [14, 'b', 3, 6, 'rod'], [14, 's', 0, 4], [14, 'b', 4, 7, 'rod'], [15, 'b', 3, 7, 'rod'], [16, 'b', 4, 9, 'rod'], [16, 'b', 4, 6, 'ink'], [17, 'b', 5, 8, 'trap'], [17, 'b', 1, 1, 'rod'], [17, 'b', 5, 5, 'sugar']] }
+         cap: 6, plan: [[1,'b',2,1,'ink'], [2,'b',2,3,'rod'], [3,'b',5,7,'sugar'], [4,'u',2,1], [4,'u',5,7], [5,'b',4,8,'trap'], [6,'b',2,4,'rod'], [7,'u',5,7,0,'b'], [8,'b',0,4,'pepper'], [9,'u',2,1,0,'a'], [10,'u',2,4], [11,'u',2,4,0,'b'], [11,'m',4,7,'mag'], [12,'s',0,4], [12,'b',4,7,'ink'], [13,'m',3,3,'mag'], [13,'u',2,3], [13,'u',2,3,0,'a'], [13,'u',4,7], [14,'s',4,7], [14,'b',3,3,'rod'], [14,'s',4,8], [14,'b',4,6,'flytrap'], [15,'u',3,3], [15,'u',3,3,0,'b'], [15,'u',4,6], [15,'u',4,6,0,'b'], [16,'s',5,7], [16,'b',5,6,'trap'], [17,'s',5,6], [17,'b',3,7,'rod'], [19,'s',2,1], [19,'b',5,7,'sugar'], [20,'u',5,7], [20,'u',5,7,0,'a']] }
   };
   var CH_CR = 20, CH_HINTS = 2, CH_GOLD = 180, CH_LIVES = 20;
 
@@ -50,7 +52,7 @@
   // A challenge run: tree off, the set kit, 180 gold, 20 lives, no marks. s.ch = the stage; s.chBases = the bases it may use.
   function newChallenge(m) {
     var C = CH[m], s = BP.newGame(m, { tree: {}, kit: C.kit.slice(), gold: CH_GOLD, lives: CH_LIVES, mk: 0 });
-    s.ch = m; s.chBases = C.bases.slice(); return s;
+    s.ch = m; s.chBases = C.bases.slice(); s.cap = C.cap; return s;
   }
   // Hints open: 2, and 1 more for each lost try, up to the plan's length.
   function chHints(save, m) { return Math.min(CH[m].plan.length, CH_HINTS + (chSave(save, m).l || 0)); }
@@ -91,7 +93,7 @@
     var key = st[2] + ',' + st[3], cur = at[key], when = 'Before wave ' + st[0] + ': ', h = { w: st[0], a: st[1], c: st[2], r: st[3], k: st[1] === 'b' || st[1] === 'm' ? st[4] : cur && cur.k };
     if (st[1] === 'b') h.text = when + an(DATA.TOWERS[st[4]].name) + ' here.';
     else if (st[1] === 'm') h.text = when + an(DATA.BASES[st[4]].name) + ' base here. It sees hidden bugs.';
-    else if (st[1] === 's') h.text = when + 'sell this ' + DATA.TOWERS[cur.k].name + '. Its gold buys more.';
+    else if (st[1] === 's') h.text = when + 'sell this ' + DATA.TOWERS[cur.k].name + '. That frees a slot and gold.';   // v1.144.1 (the tower limit)
     else { var T = DATA.TOWERS[cur.k], u = cur.lvl === 1 ? DATA.FORKS[cur.k][st[5] || DATA.FORK_TODAY[cur.k]] : T.ups[0]; h.up = cur.lvl + 1; h.side = cur.lvl === 1 ? st[5] || DATA.FORK_TODAY[cur.k] : null; h.text = when + 'upgrade this ' + T.name + ': ' + u.name + '.'; }
     return h;
   }

@@ -1815,6 +1815,32 @@ test('bugpath v1.140.0: challenge kits: 6 towers, no Pin, Stamp or Lamp, a Magni
   }
   assert.deepEqual(BP.CHALLENGES[3].kit, ['torch', 'fan', 'flytrap', 'sling', 'pepper', 'ink'], 'Two Gates: Pepper, not Sprinkler');
 });
+// v1.144.1 the tower limit: each challenge has a cap (towers on the board at once; bases do not count; a sell or an
+// eaten Sugar Cube frees a slot). Every plan step stays under it, and a build at the cap is refused.
+test('bugpath v1.144.1: challenge tower limits: a cap a stage, the plans keep to it, a build at the cap is refused', () => {
+  const caps = [1, 2, 3, 4, 5].map((m) => BP.CHALLENGES[m].cap);
+  assert.ok(caps.every((c) => Number.isInteger(c) && c >= 5 && c <= 13), 'caps ' + caps);
+  for (const m of [1, 2, 3, 4, 5]) {
+    const C = BP.CHALLENGES[m], s = BP.newChallenge(m), P = C.plan.slice(); let peak = 0;
+    assert.equal(s.cap, C.cap);
+    while (!s.over) {
+      while (P.length && P[0][0] <= s.wave + 1) { assert.ok(BP.chApply(s, P.shift()), m + ' step'); peak = Math.max(peak, s.towers.length); }
+      BP.startWave(s); while (s.running && !s.over) BP.step(s, 0.05);
+    }
+    assert.ok(s.won && s.lives === 20 && peak <= C.cap, m + ': peak ' + peak + ' of ' + C.cap);
+    assert.ok(new Set(C.plan.filter((p) => p[1] === 'b').map((p) => p[4])).size === 6, m + ': the plan builds all 6 kit towers');
+  }
+  const s = BP.newChallenge(4); s.gold = 9999; let n = 0;
+  for (let r = 0; r < s.rows && n < s.cap; r++) for (let c = 0; c < s.cols && n < s.cap; c++) if (BP.build(s, 'sling', c, r)) n++;
+  assert.equal(s.towers.length, s.cap); assert.ok(BP.atCap(s));
+  let free = null; for (let r = 0; r < s.rows && !free; r++) for (let c = 0; c < s.cols && !free; c++) if (BP.canBuild(s, c, r, null, 'sling') && BP.canBase(s, 'mag', c, r)) free = [c, r];
+  assert.equal(BP.build(s, 'sling', free[0], free[1]), null, 'at the cap: no build');
+  assert.ok(BP.placeBase(s, 'mag', free[0], free[1]), 'a base does not count');
+  BP.sell(s, s.towers[0]); assert.ok(!BP.atCap(s)); assert.ok(BP.build(s, 'sling', free[0], free[1]), 'a sell frees a slot');
+  const g = BP.newGame(4, {}); g.gold = 9999; let k = 0;
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) if (BP.build(g, g.kit[0], c, r)) k++;
+  assert.ok(k > 13 && !BP.atCap(g), 'a stage run has no limit');
+});
 test('bugpath v1.140.0: challenge unlock: 3 stars on the stage and every kit tower owned', () => {
   const blank = BP.blankSave();
   assert.equal(BP.chState(blank, 1), 'stars'); assert.equal(BP.chState(blank, 6), null);
@@ -1844,12 +1870,12 @@ test('bugpath v1.140.0: challenge flags pay once a tier (silver 20, gold 20 more
   assert.equal(BP.chHints(Object.assign(allSave(), { chal: { 2: { f: 0, l: 99 } } }), 2), BP.CHALLENGES[2].plan.length, 'no more hints than steps');
 });
 test('bugpath v1.140.0: challenge hints say the plan step in words', () => {
-  assert.equal(BP.chHint(1, 0).text, 'Before wave 1: an Ink Pot here.');
-  assert.equal(BP.chHint(1, 6).text, 'Before wave 5: upgrade this Tack: Sharp Tack.');
-  assert.equal(BP.chHint(1, 9).text, 'Before wave 7: a Magnifier base here. It sees hidden bugs.');
-  assert.equal(BP.chHint(4, 12).text, 'Before wave 6: sell this Tack. Its gold buys more.');
-  assert.equal(BP.chHint(2, 16).text, 'Before wave 12: upgrade this Storm Rod: Chain Rod.');
-  assert.deepEqual([BP.chHint(2, 16).up, BP.chHint(2, 16).side], [2, 'b']);
+  assert.equal(BP.chHint(1, 0).text, 'Before wave 1: a Sugar Cube here.');
+  assert.equal(BP.chHint(1, 9).text, 'Before wave 8: upgrade this Ink Pot: Big Blot.');
+  assert.equal(BP.chHint(1, 7).text, 'Before wave 7: a Magnifier base here. It sees hidden bugs.');
+  assert.equal(BP.chHint(4, 8).text, 'Before wave 5: sell this Honey Pot. That frees a slot and gold.');
+  assert.equal(BP.chHint(1, 10).text, 'Before wave 9: upgrade this Ink Pot: Ink Well.');
+  assert.deepEqual([BP.chHint(1, 10).up, BP.chHint(1, 10).side], [2, 'b']);
   for (const m of [1, 2, 3, 4, 5]) BP.CHALLENGES[m].plan.forEach((p, i) => { const h = BP.chHint(m, i); assert.ok(h && /^Before wave \d+: /.test(h.text) && !/undefined/.test(h.text), m + ' hint ' + i); });
   assert.equal(BP.chHint(1, 999), null);
 });
