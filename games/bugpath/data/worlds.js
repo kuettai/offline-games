@@ -263,16 +263,17 @@
 
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth. v1.107.0 (timing fix): Desk 1, 4, 5 x0.97 / 0.955 / 0.92.
+  // v1.138.1 (Triple Shot hit 2 -> 1): Desk x0.86 / x0.98 / x0.96 / x0.87 / x0.85 (was 0.920469 / 1.05449 / 0.734706 / 0.844298 / 0.944362).
   var MAPS = DATA.MAPS = {
-    1: { name: 'Switchback', hp: 0.920469, waves: W1, about: 'Three bends from the top gate down to your store.',
+    1: { name: 'Switchback', hp: 0.79160334, waves: W1, about: 'Three bends from the top gate down to your store.',
          paths: [[[1, -1], [1, 3], [5, 3], [5, 6], [1, 6], [1, 9], [5, 9], [5, 11]]] },
-    2: { name: 'Spiral', hp: 1.05449, waves: W2, about: 'The path winds in to a store in the middle.',
+    2: { name: 'Spiral', hp: 1.0334002, waves: W2, about: 'The path winds in to a store in the middle.',
          paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
-    3: { name: 'Two Gates', hp: 0.734706, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
+    3: { name: 'Two Gates', hp: 0.70531776, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
          paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
-    4: { name: 'Margin', hp: 0.844298, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
+    4: { name: 'Margin', hp: 0.73453926, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
          paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
-    5: { name: 'Staple Run', hp: 0.944362, waves: W5, about: 'The boss map: every boss brings a big crew.',
+    5: { name: 'Staple Run', hp: 0.8027077, waves: W5, about: 'The boss map: every boss brings a big crew.',
          paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] },
     // World 2 The Garden: 9 x 13, puddles (water: bugs on it walk 30% slower and are Wet, STATUS.pudWet 2 s after; no building on it), health x1.25.
     6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Round the lawn to a store in the middle.',

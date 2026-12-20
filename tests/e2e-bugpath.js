@@ -685,8 +685,8 @@ async function pickPort() {
       // sell undo: sell the level 3 Lamp, build again, pick B this time
       await pf.evaluate(() => { const s = BugPath.ui.s; s.towers.length = 0; s.gold = 999; BugPath.ui.step(0); });
       await build(pf, 2, 2, 'pin', true); await pf.click('#up');
-      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.getAttribute('#fork-a', 'aria-label')).includes('Hit 10 every 2 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot') && (await pf.getAttribute('#fork-b', 'aria-label')).includes('hit 2 each, every 0.5 s'),
-        `${W}: Pin: A Big Needle hit 10 every 2 s x1.5 on flyers, B Triple Shot 3 x 2 every 0.5 s (v1.107.0)`);
+      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.getAttribute('#fork-a', 'aria-label')).includes('Hit 10 every 2 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot') && (await pf.getAttribute('#fork-b', 'aria-label')).includes('hit 1 each, every 0.5 s') && !(await pf.getAttribute('#fork-b', 'aria-label')).includes('sees hidden'),
+        `${W}: Pin: A Big Needle hit 10 every 2 s x1.5 on flyers, B Triple Shot 3 x 1 every 0.5 s (v1.138.1, was 3 x 2), no 'sees hidden'`);
       await pf.click('#fork-a'); const gold0 = await pf.evaluate(() => BugPath.ui.s.gold);
       await pf.click('#sell');
       await build(pf, 2, 2, 'pin', true); await pf.click('#up'); await pf.click('#fork-b');

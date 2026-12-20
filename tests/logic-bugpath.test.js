@@ -629,7 +629,7 @@ test('bugpath v1.101.0: the last upgrade takes a side and keeps it; selling is t
   assert.equal(BP.upCost(l, c, 'b'), 100, 'v1.102.3: no Cheap Arc'); assert.equal(BP.upCost(l, c, 'a'), 100, 'See Far full price');
   BP.upgrade(c, l, 'b'); assert.equal(BP.stats(l).glow, 0.3, 'Warmer Glow: +20% glow (25% -> 30%)');
 });
-test('bugpath v1.101.0: Big Needle 10 every NEEDLE_RATE s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 2', () => {
+test('bugpath v1.101.0: Big Needle 10 every NEEDLE_RATE s, x1.5 on flyers, shells block it; Triple Shot 3 bugs for 1 (v1.138.1, was 2)', () => {
   assert.equal(BP.NEEDLE_HIT, 10); assert.equal(BP.NEEDLE_RATE, 2.0); assert.equal(BP.NEEDLE_AIR, 1.5);
   let s = forkGame(); const n = maxed(s, 'pin', 2, 2, 'a'), st = BP.stats(n);
   assert.equal(st.dmg, 10); assert.equal(st.rate, 2.0); assert.equal(st.range, 2.7); assert.equal(st.see, 1); assert.ok(!st.pierce, 'no shell pierce');
@@ -637,7 +637,7 @@ test('bugpath v1.101.0: Big Needle 10 every NEEDLE_RATE s, x1.5 on flyers, shell
   s = forkGame(); maxed(s, 'pin', 2, 2, 'a'); let be = put(s, 'beetle', 2); BP.step(s, 0.05); assert.equal(be.hp, be.max, 'a shell blocks Big Needle');
   s = forkGame(); maxed(s, 'pin', 2, 2, 'b'); const ants = [1.6, 2, 2.4].map((d) => put(s, 'stag', d)); BP.step(s, 0.05);
   s.bugs = []; s = forkGame(); maxed(s, 'pin', 2, 2, 'b'); const hs = [1.6, 2, 2.4].map((d) => put(s, 'queen', d)); BP.step(s, 0.05);
-  assert.deepEqual(hs.map((b) => b.max - b.hp), [2, 2, 2], '3 needles at 3 bugs, hit 2 each');
+  assert.deepEqual(hs.map((b) => b.max - b.hp), [1, 1, 1], '3 needles at 3 bugs, hit 1 each (v1.138.1)');
   assert.ok(ants.length === 3);
 });
 test('bugpath v1.102.3: Wide Triple (was Shell Pin): no Pin hurts shells; Super Glue stops, Ink Well marks, Big Boot, Steel Point', () => {
@@ -718,7 +718,7 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
 test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags): Desk 1.00051 / 1.33 / 0.735 / 0.907847 / 0.84318', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.920469, 1.05449, 0.734706, 0.844298, 0.944362]);   // v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.79160334, 1.0334002, 0.70531776, 0.73453926, 0.8027077]);   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 1e-9;
   assert.ok(near(6, 1.25 * 0.9595) && near(7, 1.25 * 1.713) && near(8, 1.25 * 0.99756) && near(9, 1.25 * 0.78057) && near(10, 1.25 * 1.07), 'Garden 6-10 (v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
   assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.553656) && near(17, 1.75 * 0.76383) && near(18, 1.75 * 0.546323) && near(19, 1.75 * 0.493145) && near(20, 1.75 * 0.8604), 'Pantry, Attic 16-20 (v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
@@ -1010,10 +1010,11 @@ test('bugpath v1.107.0: every tower fires at its stated rate (shots in 60 s = 60
   }
   assert.ok(checked >= 50, 'checked ' + checked);
 });
-test('bugpath v1.107.0: the Pin sides (the user\'s numbers): Big Needle 10 every 2.0 s, Triple Shot 3 x 2 every 0.5 s', () => {
+test('bugpath v1.107.0: the Pin sides (the user\'s numbers): Big Needle 10 every 2.0 s, Triple Shot 3 x 1 every 0.5 s (v1.138.1, was 3 x 2)', () => {
   assert.equal(BP.NEEDLE_RATE, 2.0);
   const s = forkGame(); assert.equal(BP.stats(maxed(s, 'pin', 2, 2, 'a')).rate, 2.0);
-  const u = maxed(s, 'pin', 4, 2, 'b'), st = BP.stats(u); assert.equal(st.rate, 0.5); assert.equal(st.shots, 3); assert.equal(st.dmg, 2);
+  const u = maxed(s, 'pin', 4, 2, 'b'), st = BP.stats(u); assert.equal(st.rate, 0.5); assert.equal(st.shots, 3); assert.equal(st.dmg, 1);
+  assert.equal(BP.words.upLine('pin', 2, 'b'), '3 {bug} at once \u00b7 +0.5 {ring} \u00b7 every 0.5 s {clock}', 'v1.138.1: no +1 {fist} line on Triple Shot');
 });
 
 // v1.116.0 the next-wave list (design bug-path-2/next-wave option A): waveList = the next wave's queue by kind

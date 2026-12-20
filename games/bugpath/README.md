@@ -2,6 +2,14 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Triple Shot hit 1 (v1.138.1)
+
+The user's ruling: Pin > Triple Shot loses its +1. `FORKS.pin.b.dmg` 2 -> 1 (3 needles at 3 bugs, hit 1 each, every 0.5 s, range 2.7). Its fork card line has no `+1 {fist}` now; the sentence no longer says "sees hidden" (wrong since v1.126.0). PR text and sims: `offline-apps-design/bug-path-2/build-v1373/`.
+
+Bot sim, 200 runs, smart, all 30 stages, empty + full: only the Desk empty tree moved (the bot takes Triple Shot on the Desk and in the Garden). Desk empty 76.5 / 73 / 72 / 75 / 74.5 -> 20.5 / 69.5 / 64 / 8.5 / 46.5 at the old health. Garden (0 empty, full 91.5 / 94 / 85 / 95.5 / 90) and stages 11-30 the same as v1.133.0.
+
+Desk health x0.86 / x0.98 / x0.96 / x0.87 / x0.85: empty 76 / 75 / 75 / 87 / 75.5, full 100 x5. Off the band: Margin (4) empty 87 (band 72-78). It jumps from 87 at x0.87 to 49.5 at x0.8725 (losses at the wave 10 and 12 bosses), so health alone cannot fit it.
+
 ## Kit aid on the loadout (v1.136.0)
 
 Design: `offline-apps-design/bug-path-2/kit-aid` and the user's rulings. Over the tower picks, a chip for each threat the stage sends: Flyers, Shells, Hidden, Fast, Healers, Bosses (no aura chip). `BugPath.kitAid(save, map, kit, marks)` reads the stage's real queue (`queueOf`, marks on) and the hit table (`HITS`), and returns each chip's count, who answers it and its state (`ok`, `no`, `off`).
@@ -60,7 +68,7 @@ Where to add things:
 
 | Tower | Cost | Range | Hit | Every | Upgrade 1 | Upgrade 2 (v1.101.0: a fork, A / B; see below) |
 |---|---|---|---|---|---|---|
-| Pin | 50 | 2.2 | 1 (point) | 0.5 s | Quick Pins 45: 0.3 s | A Big Needle 70: hit 10, 2.0 s, x1.5 on flyers / B Triple Shot 70: 3 bugs, hit 2, 0.5 s |
+| Pin | 50 | 2.2 | 1 (point) | 0.5 s | Quick Pins 45: 0.3 s | A Big Needle 70: hit 10, 2.0 s, x1.5 on flyers / B Triple Shot 70: 3 bugs, hit 1 (2 before v1.138.1), 0.5 s |
 | Ink Pot | 90 | 2.0 | 2, splash 0.9 | 1.5 s | Big Blot 70: hit 3, splash 1.3 | Heavy Ink 130: hit 6, 1.3 s |
 | Glue | 60 | 1.8 | 50% slow 2 s, 2 bugs | 1.0 s | Thick Glue 50: 65%, 3 bugs | Acid Glue 90: 2 a second |
 | Lamp | 80 | 2.0 | 1, jumps to 3 | 0.8 s | Bright Lamp 60: range 2.8 | A Moth Light 100 / B Bright Arc 120: hit 2, jumps to 5 |
@@ -336,7 +344,7 @@ Bot sim, 200 runs, smart, win % before (v1.122.0) -> after: Garden empty 0.5 / 9
 ## Fire timing and the Pin sides (v1.107.0)
 
 - **Timing fix** (`step`, `CD_EPS`, `rearm`): the game steps 0.05 s, and a gap such as 0.3 s ended a hair above 0 after 6 steps (float), so the tower fired on step 7. Every gap that is not a clean multiple came out one step long (0.3 -> 0.35, 0.4 -> 0.45, 0.5 -> 0.55, 0.6 -> 0.65, 2.5 -> 2.55, 4 -> 4.05). Now a cooldown within `CD_EPS` (1e-9) of 0 is done, and a tower that came due this step keeps the part of the step it overran (a Warm Glow gap such as 0.32 s fires every 0.32 s on average). A tower that sat idle starts its gap fresh from the shot. A logic test counts each tower's shots in 60 s, every level and side, against 60 / rate.
-- **Pin sides** (the user's numbers): Big Needle hit 10 every 2.0 s, x1.5 on flyers (5 a second on ground, 7.5 on flyers). Triple Shot 3 needles, hit 2 each, every 0.5 s (4 a second on one bug, 12 on 3).
+- **Pin sides** (the user's numbers): Big Needle hit 10 every 2.0 s, x1.5 on flyers (5 a second on ground, 7.5 on flyers). Triple Shot 3 needles, hit 1 each, every 0.5 s (2 a second on one bug, 6 on 3); hit 2 before v1.138.1 (the user's ruling).
 - The fix made several towers faster, so stage health was tuned again (`MAPS[m].hp` and the world factor lists only; no tower numbers changed). Sim numbers are in the release notes.
 
 ## World 6 The Roof (v1.106.0)
@@ -537,7 +545,7 @@ Design: `offline-apps-design/bug-path-2/forks/README.md` sections 1, 2, 3, 5.
 
 | Tower | A | B |
 |---|---|---|
-| Pin | Big Needle 70: hit 10 (`NEEDLE_HIT`) every 2.0 s (`NEEDLE_RATE`; 1.5 before v1.107.0), x1.5 on flyers (`NEEDLE_AIR`), range 2.7, sees hidden, shells block it | Triple Shot 70: 3 needles at 3 bugs, hit 2, 0.5 s (0.3 before v1.107.0), range 2.7, sees hidden |
+| Pin | Big Needle 70: hit 10 (`NEEDLE_HIT`) every 2.0 s (`NEEDLE_RATE`; 1.5 before v1.107.0), x1.5 on flyers (`NEEDLE_AIR`), range 2.7, sees hidden, shells block it | Triple Shot 70: 3 needles at 3 bugs, hit 1 (2 before v1.138.1), 0.5 s (0.3 before v1.107.0), range 2.7, no sight since v1.126.0 |
 | Ink Pot | Heavy Ink 130 (today) | Ink Pool 110: hit 4, the blot stays 3 s, ground bugs 40% slower |
 | Glue | Acid Glue 90 (today) | Super Glue 90: each blob stops the bug 0.6 s (bosses half), sticks 2.5 s |
 | Lamp | Moth Light 100: flyers in its light 50% slower (bosses 25%), sparks hit flyers first, hit 1.5 | Bright Arc 120 (today) |
