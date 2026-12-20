@@ -31,10 +31,12 @@
         <button class="gb go" id="b-cont" type="button">Continue</button>
       </div>
       <div class="party" aria-hidden="true"><span data-art="brew"></span><span data-art="peg"></span><span data-art="pip"></span></div>
+      <div class="hcols"><div class="hcol">
       <div class="lab" id="l-stage">Stage</div>
       <div class="stages" id="stages" role="group" aria-labelledby="l-stage"></div>
       <div class="lab" id="l-party">Party</div>
       <div class="picks" id="party" role="group" aria-labelledby="l-party"></div>
+      </div><div class="hcol">
       <div class="lab" id="l-skills">Skills: each hero brings 1</div>
       <div class="skills" id="skills" role="group" aria-labelledby="l-skills"></div>
       <p class="skwarn" id="skwarn" hidden></p>
@@ -42,13 +44,14 @@
       <div class="charms" id="charms" role="group" aria-labelledby="l-charm"></div>
       <button class="gb go" id="b-start" type="button">Start</button>
       <div class="row2"><button class="gb" id="b-how" type="button">How to play</button></div>
+      </div></div>
     </section>
 
     <!-- The fight -->
     <section class="wrap no-zoom" id="v-game" hidden aria-label="Game">
-      <div class="cap"><span class="ph" id="room"></span><span class="waves" id="waves" aria-label=""></span><span id="capt" aria-live="polite"></span>
+      <div class="cap"><span class="ph" id="room"></span><span class="waves" id="waves" aria-label=""></span><span id="capt" aria-live="polite"></span><span class="hchips" id="hchips" aria-hidden="true"></span>
         <button class="gb sm" id="b-pause" type="button" aria-label="Pause">II</button></div>
-      <div class="scene" id="scene" role="img" aria-label="The fight"><div class="floor"></div><div id="units"></div><div id="floats" aria-hidden="true"></div></div>
+      <div class="scene" id="scene" role="img" aria-label="The fight"><div class="floor"></div><div id="peek" aria-hidden="true"></div><div id="units"></div><div id="floats" aria-hidden="true"></div></div>
       <div class="heroes" id="heroes" role="group" aria-label="Your party"></div>
       <div class="lanebox pc">
         <div class="lane" id="lane" role="group" aria-label="Skill blocks"><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span><span class="slot" aria-hidden="true"></span></div>

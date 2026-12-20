@@ -28,6 +28,7 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 | Stages | Hallway, Kitchen, Bathroom, Stairs, Attic (boss), each with a foe HP and hit scale (`STAGES[i].hp`, `.hit`). After each wave the party rests: +20% max HP (`PQ.TUNE.rest`). A wave over 30 s: foes hit +20% for each 30 s. |
 | Levels | XP to every hero in the party at the end of a stage (win 12 + 6 x stage + 3 x stars, loss 5 + 3 x stage). Levels 1-5 at 0 / 30 / 80 / 150 / 250 XP; each level +4% HP and damage. |
 | End | All three down: lost. All waves: won. Stars 1 win, 2 all three standing (a woken hero counts), 3 also 60% party HP. A win opens the next stage. |
+| Landscape | `(orientation: landscape) and (max-height: 500px)` (v1.142.0): in a fight the app bar hides (Exit is in the pause panel), hero chips sit in the top bar, the room is full width with units at their portrait px spots, and the next wave waits faded past a door (landscape only). Lane along the bottom, charm at the right edge. Home: stage and party left, skills, charm and Start right (Start sticks to the bottom). |
 | Feel | Hit-stop 70-80 ms on big hits and unblocked big attacks, light shake, big and crit numbers, a spark burst from the fired chain. Reduced motion: none of these, no slide. |
 
 ## Save
