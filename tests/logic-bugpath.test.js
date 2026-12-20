@@ -204,7 +204,7 @@ test('bugpath: menu entry, Continue row, stats, precache', () => {
   assert.equal(g.open(() => ({ v: 1, best: {}, run: { map: 1, wave: 0, towers: [] } })), null, 'nothing done yet');
   assert.deepEqual(g.open(() => ({ v: 1, best: {}, run: { map: 2, wave: 6, towers: [['pin', 2, 2, 0, 50, 0]] } })), { code: 'Spiral', time: 'Wave 7' });
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const FILES = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/place.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
+  const FILES = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'challenge.js', 'ui/place.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/challenge.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
   for (const f of ['', 'index.html', 'bugpath.css'].concat(FILES)) assert.ok(sw.includes(`'./games/bugpath/${f}'`), 'precache ' + f);
   const html = fs.readFileSync(path.join(ROOT, 'games/bugpath/index.html'), 'utf8');
   assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'no outside links in the page');
@@ -1786,4 +1786,65 @@ test('bugpath v1.139.0: packs: from 40% of a stage, not on the Desk, 2 groups st
 test('bugpath v1.139.0: Garden health x1.05 (then the retune: Pond Edge, Hose Line x0.95, Mole Hill x1.05)', () => {
   const was = [0.9595, 1.713, 0.99756, 0.78057, 1.07], re = [1, 1, 0.95, 0.95, 1.05];
   [6, 7, 8, 9, 10].forEach((m, i) => assert.ok(Math.abs(BP.MAPS[m].hp / (1.25 * was[i] * re[i]) - 1.05) < 1e-5, BP.MAPS[m].name));
+});
+
+// v1.140.0 Challenge mode (challenge.js; design offline-apps-design/bug-path-2/challenge, proofs/): each Desk stage's
+// proven plan must still win with all 20 lives. A balance change that breaks a challenge fails here: find a new plan
+// (the design's solver/search.js) or change the kit, and update CHALLENGES.
+const allSave = () => { const best = {}; for (const m of BP.MAP_IDS) best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; return Object.assign(BP.blankSave(), { best }); };
+for (const m of [1, 2, 3, 4, 5]) test(`bugpath v1.140.0: the ${BP.MAPS[m].name} challenge plan wins with all 20 lives (gold)`, () => {
+  const s = BP.chPlay(m);
+  assert.ok(!s.chFail, 'every plan step can be done');
+  assert.ok(s.won && s.lives === 20, `won ${s.won}, lives ${s.lives}`);
+  assert.equal(s.ch, m);
+});
+test('bugpath v1.140.0: challenge kits: 6 towers, no Pin, Stamp or Lamp, a Magnifier; the run starts fixed', () => {
+  assert.deepEqual(Object.keys(BP.CHALLENGES).map(Number), [1, 2, 3, 4, 5]);
+  for (const m of [1, 2, 3, 4, 5]) {
+    const C = BP.CHALLENGES[m];
+    assert.equal(new Set(C.kit).size, 6); assert.ok(C.kit.every((k) => BP.TOWERS[k] && !['pin', 'stamp', 'lamp'].includes(k)), m + ' kit');
+    assert.deepEqual(C.bases, ['mag']); assert.ok(C.kit.every((k) => C.job[k]), m + ' a job a tower');
+    assert.ok(C.plan.every((p) => p[0] >= 1 && p[0] <= BP.MAPS[m].waves.length && 'bums'.includes(p[1])), m + ' plan steps');
+    const s = BP.newChallenge(m);
+    assert.equal(s.gold, 180); assert.equal(s.lives, 20); assert.deepEqual(s.kit, C.kit); assert.deepEqual(s.tree, {}); assert.equal(s.mk, 0); assert.deepEqual(s.chBases, ['mag']);
+  }
+  assert.deepEqual(BP.CHALLENGES[3].kit, ['torch', 'fan', 'flytrap', 'sling', 'pepper', 'ink'], 'Two Gates: Pepper, not Sprinkler');
+});
+test('bugpath v1.140.0: challenge unlock: 3 stars on the stage and every kit tower owned', () => {
+  const blank = BP.blankSave();
+  assert.equal(BP.chState(blank, 1), 'stars'); assert.equal(BP.chState(blank, 6), null);
+  const desk = BP.blankSave(); for (const m of [1, 2, 3, 4, 5]) desk.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
+  assert.equal(BP.chState(desk, 2), 'towers'); assert.ok(BP.chNeed(desk, 2).includes('rod'));
+  const two = allSave(); two.best[5] = { won: true, wave: 20, lives: 12 };
+  assert.equal(BP.chState(two, 5), 'stars', '2 stars: locked');
+  assert.equal(BP.chState(two, 2), 'open'); assert.ok(BP.chOpen(two, 2));
+  const till = allSave(); for (const m of [16, 17, 18, 19, 20]) delete till.best[m];   // the Attic not 10-starred: no Garage, no Roof
+  assert.equal(BP.chState(till, 3), 'towers'); assert.equal(BP.chState(till, 1), 'open', 'Switchback: Attic towers only');
+});
+test('bugpath v1.140.0: challenge flags pay once a tier (silver 20, gold 20 more); a lost try opens 1 more hint', () => {
+  const sv = allSave(), run = (lives, won) => Object.assign(BP.newChallenge(2), { over: true, won, lives });
+  assert.equal(BP.chHints(sv, 2), 2);
+  let r = BP.payChallenge(sv, run(0, false));
+  assert.deepEqual([r.tier, r.crumbs, r.hint], [0, 0, true]); assert.equal(BP.chHints(sv, 2), 3); assert.equal(BP.chState(sv, 2), 'open');
+  r = BP.payChallenge(sv, run(17, true)); assert.deepEqual([r.tier, r.crumbs], [1, 20]); assert.equal(BP.chState(sv, 2), 'silver');
+  r = BP.payChallenge(sv, run(15, true)); assert.equal(r.crumbs, 0, 'silver again: nothing');
+  r = BP.payChallenge(sv, run(20, true)); assert.deepEqual([r.tier, r.crumbs], [2, 20]); assert.equal(BP.chState(sv, 2), 'gold');
+  r = BP.payChallenge(sv, run(20, true)); assert.equal(r.crumbs, 0); assert.equal(sv.crumbs, 40);
+  const once = run(20, true); BP.payChallenge(sv, once); assert.equal(BP.payChallenge(sv, once), null, 'a run pays once');
+  const g = allSave(); assert.equal(BP.payChallenge(g, run(20, true)).crumbs, 40, 'gold first: both tiers');
+  assert.equal(BP.payChallenge(g, Object.assign(BP.newGame(2), { over: true, won: true, lives: 20 })), null, 'a stage run is not a challenge');
+  const back = BP.readSave(JSON.stringify(sv)); assert.deepEqual(back.chal, { 2: { f: 2, l: 1 } });
+  const bad = BP.readSave(JSON.stringify({ v: 2, best: {}, chal: { 1: { f: 7, l: -2 }, 3: { f: 1, l: 4 }, 6: { f: 2 }, x: 1 } }));
+  assert.deepEqual(bad.chal, { 3: { f: 1, l: 4 } });
+  assert.equal(BP.chHints(Object.assign(allSave(), { chal: { 2: { f: 0, l: 99 } } }), 2), BP.CHALLENGES[2].plan.length, 'no more hints than steps');
+});
+test('bugpath v1.140.0: challenge hints say the plan step in words', () => {
+  assert.equal(BP.chHint(1, 0).text, 'Before wave 1: an Ink Pot here.');
+  assert.equal(BP.chHint(1, 6).text, 'Before wave 5: upgrade this Tack: Sharp Tack.');
+  assert.equal(BP.chHint(1, 9).text, 'Before wave 7: a Magnifier base here. It sees hidden bugs.');
+  assert.equal(BP.chHint(4, 12).text, 'Before wave 6: sell this Tack. Its gold buys more.');
+  assert.equal(BP.chHint(2, 16).text, 'Before wave 12: upgrade this Storm Rod: Chain Rod.');
+  assert.deepEqual([BP.chHint(2, 16).up, BP.chHint(2, 16).side], [2, 'b']);
+  for (const m of [1, 2, 3, 4, 5]) BP.CHALLENGES[m].plan.forEach((p, i) => { const h = BP.chHint(m, i); assert.ok(h && /^Before wave \d+: /.test(h.text) && !/undefined/.test(h.text), m + ' hint ' + i); });
+  assert.equal(BP.chHint(1, 999), null);
 });

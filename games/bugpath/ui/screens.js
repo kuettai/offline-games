@@ -5,7 +5,7 @@
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
   var cv = UI.cv, saveRun = UI.saveRun, startBtn = UI.startBtn, startL = UI.startL, speedBtn = UI.speedBtn, nextEl = UI.nextEl, live = UI.live, toastEl = UI.toastEl, mapsEl = UI.mapsEl, LOCK_ICON = UI.LOCK_ICON, pnText = UI.pnText, write = UI.write, goBtn = UI.goBtn, pauseBtn = UI.pauseBtn, PLAY_ICON = UI.PLAY_ICON, PAUSE_ICON = UI.PAUSE_ICON, panel = UI.panel, againBtn = UI.againBtn, pnTitle = UI.pnTitle, drawTower = UI.drawTower, draw = UI.draw;
-  UI.forkSay = forkSay; UI.hud = hud; UI.refresh = refresh; UI.tell = tell; UI.toast = toast; UI.setMode = setMode;
+  UI.forkSay = forkSay; UI.drawIcs = drawIcs; UI.hud = hud; UI.refresh = refresh; UI.tell = tell; UI.toast = toast; UI.setMode = setMode;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
   var $ = function (id) { return document.getElementById(id); };
@@ -264,7 +264,7 @@
     // with no cap takes the water towers only.
     var whole = !road && sel.q == null, base = whole ? BP.baseAt(UI.s, sel.c, sel.r) : null;
     if (whole && sel.water && !base) kit = kit.filter(function (k) { return BP.WATER_T[k]; });
-    var bases = whole ? BP.ownedBases(UI.save).filter(function (b) { return BP.canBase(UI.s, b, sel.c, sel.r); }) : [];
+    var bases = whole ? (UI.s.chBases || BP.ownedBases(UI.save)).filter(function (b) { return BP.canBase(UI.s, b, sel.c, sel.r); }) : [];
     // v1.128.0 on land the bases sit behind one Base button (a ring of their own, with Back); on water the cap shows at once
     var landB = whole && !sel.water && bases.length;
     var items = sel.baseRing && landB ? bases.map(function (b) { return { b: b }; }).concat([{ back: 1 }])
@@ -436,13 +436,14 @@
     hud();
     var can = UI.mode === 'play' && UI.s && !UI.s.running && !UI.s.over;
     startBtn.disabled = !can;
-    startL.textContent = UI.s && UI.s.over ? (UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' coming' : (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
+    startL.textContent = UI.s && UI.s.over ? (UI.s.ch ? (UI.s.won ? 'Challenge held' : 'Challenge lost') : UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' coming' : (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
     speedBtn.setAttribute('aria-pressed', UI.speed === 2 ? 'true' : 'false');
     nextEl.innerHTML = nextNote();
     nextList();
     nextEl.hidden = UI.compact;
     UI.shownGold = UI.s ? UI.s.gold : -1;
     menu();
+    if (UI.chRefresh) UI.chRefresh();   // v1.140.0 Challenge: the Hint button, the ghost, the HUD flag
     draw();
   }
   function tell(t) { live.textContent = UI.tidy(t); }
@@ -583,10 +584,10 @@
         (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
     };
     var picked = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
-    mapsEl.innerHTML = kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
+    mapsEl.innerHTML = (UI.chCard ? UI.chCard(UI.kitFor) : '') + kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
       '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
       '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
-    drawIcs(mapsEl);
+    drawIcs(mapsEl); if (UI.chWire) UI.chWire();   // v1.140.0 the Challenge card's button
     pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.';
     goBtn.disabled = !UI.kitPick.length || UI.kitPick.length > BP.KIT;
     var wid = BP.worldOf(UI.kitFor).id, mo = BP.marksOpen(UI.save, wid);
@@ -702,6 +703,15 @@
       pnTitle.textContent = 'Paused';
       pnText.textContent = BP.MAPS[UI.s.map].name + ' · wave ' + UI.s.wave + ' of ' + UI.s.waves + ' · ' + UI.s.lives + ' lives · ' + UI.s.gold + ' gold';
       goBtn.textContent = 'Resume'; againBtn.textContent = 'Home';
+    } else if (m === 'over' && UI.s.ch) {   // v1.140.0 a challenge run: a flag, not stars
+      pnTitle.textContent = UI.s.won ? 'Challenge held' : 'The bugs got in';
+      var chn = BP.MAPS[UI.s.ch].name;
+      pnText.textContent = UI.s.won ? chn + ' challenge held with ' + UI.s.lives + ' lives left: ' + (UI.s.lives >= 20 ? 'gold.' : 'silver.') + (opts.ch && opts.ch.crumbs ? ' +' + opts.ch.crumbs + ' crumbs.' : '')
+        : 'You held ' + Math.max(0, UI.s.wave - 1) + ' of ' + UI.s.waves + ' waves of the ' + chn + ' challenge.' + (opts.ch && opts.ch.hint ? ' 1 more hint is open.' : '');
+      UI.chOver(opts.ch);
+      againBtn.textContent = 'Home';
+      goBtn.hidden = false;
+      goBtn.textContent = UI.s.won && UI.s.lives >= 20 ? 'Play again' : 'Try again';
     } else if (m === 'over') {
       pnTitle.textContent = UI.s.won ? 'Stage held' : 'The bugs got in';
       var nx = UI.nextStage(UI.s.map), n = BP.starsOf({ won: UI.s.won, lives: UI.s.lives }), cr = opts.crumbs ? ' +' + opts.crumbs + ' crumbs.' : '';

@@ -4,7 +4,7 @@
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
   var C = UI.C, record = UI.record, write = UI.write, saveRun = UI.saveRun, cv = UI.cv, saveSet = UI.saveSet, startBtn = UI.startBtn, speedBtn = UI.speedBtn, pauseBtn = UI.pauseBtn, goBtn = UI.goBtn, againBtn = UI.againBtn, readSaved = UI.readSaved, STILL = UI.STILL, DRAW = UI.DRAW, fxTick = UI.fxTick, harvest = UI.harvest, shk = UI.shk, drawTower = UI.drawTower, drawBug = UI.drawBug, fit = UI.fit, draw = UI.draw, readColors = UI.readColors, TIPS = UI.TIPS, forkSay = UI.forkSay, setMode = UI.setMode, toast = UI.toast, tell = UI.tell, refresh = UI.refresh, hud = UI.hud;
-  UI.nextStage = nextStage; UI.hasRun = hasRun; UI.begin = begin; UI.pause = pause; UI.quarterSay = quarterSay; UI.pickQuarter = pickQuarter;
+  UI.nextStage = nextStage; UI.hasRun = hasRun; UI.begin = begin; UI.beginChallenge = beginChallenge; UI.pause = pause; UI.quarterSay = quarterSay; UI.pickQuarter = pickQuarter;
 
   var BP = window.BugPath, KEY = 'og.bugpath.v2', OLD_KEY = 'og.bugpath.v1', SET_KEY = 'og.bugpath.settings', DT = 0.05;
   var $ = function (id) { return document.getElementById(id); };
@@ -35,7 +35,8 @@
   function hasRun() { return !!(UI.s && !UI.s.over && UI.save.run); }
   // Leaving a run that was under way: its best still counts, Stats gets a loss, and its Crumbs are paid.
   function abandon() {
-    if (UI.s && !UI.s.over && UI.s.wave > 0) { BP.noteBest(UI.save, UI.s); record(false); BP.payCrumbs(UI.save, UI.s); }
+    // (v1.140.0 a challenge run left: no best, no Stats, no Crumbs)
+    if (UI.s && !UI.s.over && UI.s.wave > 0 && !UI.s.ch) { BP.noteBest(UI.save, UI.s); record(false); BP.payCrumbs(UI.save, UI.s); }
     UI.save.run = null; write();
   }
   // v1.129.0: once a world's marks are open, every stage there opens the loadout (the marks sit under the towers).
@@ -57,6 +58,16 @@
     setMode('play');
     toast(BP.MAPS[m].name + '. Tap a square by the path to build.');
   }
+  // v1.140.0 Challenge mode (challenge.js, ui/challenge.js): the set kit, tree off, 180 gold; never saved for Continue.
+  function beginChallenge(m) {
+    if (!BP.chOpen(UI.save, m)) return;
+    abandon();
+    var grid = UI.s ? UI.s.cols : 0;
+    UI.s = BP.newChallenge(m); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0; UI.chReset();
+    if (UI.s.cols !== grid) fit();
+    setMode('play');
+    toast(BP.MAPS[m].name + ' challenge: ' + BP.CHALLENGES[m].name + '.'); tell(BP.MAPS[m].name + ' challenge. ' + BP.CHALLENGES[m].name + '. Tap Hint for the first step.');
+  }
   function start() {
     if (UI.mode !== 'play' || !BP.startWave(UI.s)) return;
     UI.sel = UI.sel && UI.sel.tower ? UI.sel : null;
@@ -69,12 +80,13 @@
   // The run left pays no Crumbs and leaves best and Stats as they were; its saved run is cleared.
   function askRestart() {
     if (UI.mode !== 'paused' || !UI.s) return;
-    $('restart-t').textContent = BP.MAPS[UI.s.map].name + ' starts again at wave 1 with the same towers. This run pays no crumbs.';
+    $('restart-t').textContent = UI.s.ch ? 'The ' + BP.MAPS[UI.s.map].name + ' challenge starts again at wave 1. It is not a lost try.' : BP.MAPS[UI.s.map].name + ' starts again at wave 1 with the same towers. This run pays no crumbs.';
     $('restart').hidden = false; $('restart-keep').focus({ preventScroll: true });
   }
   function closeRestart(back) { $('restart').hidden = true; if (back) $('restartp').focus({ preventScroll: true }); }
   function restart() {
     if (!UI.s) return;
+    if (UI.s.ch) { beginChallenge(UI.s.ch); return; }   // v1.140.0 a challenge starts over as a challenge
     var m = UI.s.map, k = UI.s.kit.slice(), mk = UI.s.mk || 0;
     UI.s.paid = 1; UI.save.run = null; write();
     UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k, mk: mk }); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0;
@@ -91,6 +103,13 @@
   function pause() { if (UI.mode === 'play') { setMode('paused'); saveRun(); } }
   function resume() { if (UI.mode === 'paused') { UI.last = 0; setMode('play'); } }
   function waveDone(w) {
+    if (UI.s.ch && UI.s.over) {   // v1.140.0 a challenge run: a flag and its Crumbs (won), or 1 more hint (lost)
+      var res = BP.payChallenge(UI.save, UI.s); write();
+      UI.toastEl.textContent = '';   // (a boss toast left from the last wave)
+      setMode('over', { ch: res });
+      if (UI.s.won && window.FX) FX.confetti(70);
+      return;
+    }
     if (UI.s.won) {
       var nx = nextStage(UI.s.map), had = nx && BP.unlocked(UI.save, nx);
       var st = BP.payStars(UI.save, UI.s);   // v1.123.0: before noteBest (it reads the old best)
@@ -216,6 +235,7 @@
   goBtn.addEventListener('click', function () {
     if (UI.mode === 'kit') { if (UI.kitPick.length) begin(UI.kitFor, UI.kitPick.slice(), UI.mkPick || 0); return; }
     if (UI.mode === 'paused' || (UI.mode === 'pick' && hasRun())) { UI.last = 0; setMode('play'); }
+    else if (UI.mode === 'over' && UI.s.ch) beginChallenge(UI.s.ch);
     else if (UI.mode === 'over') begin(UI.s.won && nextStage(UI.s.map) ? nextStage(UI.s.map) : UI.s.map);
   });
   // Home shows the worlds; the run you were in stays (the Continue card) until you pick a stage.
@@ -241,7 +261,7 @@
   // For tests: the state, the save and a few actions.
   window.BugPath.ui = {
     get s() { return UI.s; }, get mode() { return UI.mode; }, get sel() { return UI.sel; }, get speed() { return UI.speed; }, get tile() { return UI.tile; },
-    get save() { return UI.save; }, begin: begin, pick: pick, start: start, draw: draw, setMode: setMode, waveList: function () { return BugPath.waveList(UI.s); },
+    get save() { return UI.save; }, begin: begin, beginChallenge: beginChallenge, pick: pick, start: start, draw: draw, setMode: setMode, waveList: function () { return BugPath.waveList(UI.s); },
     get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
     tick: function (dt) { fxTick(dt); draw(); },
     step: function (n) { for (var i = 0; i < n && UI.s && UI.mode === 'play'; i++) { var was = UI.s.running, w = UI.s.wave; BP.step(UI.s, DT); harvest(); fxTick(DT); if (was && !UI.s.running) { waveDone(w); break; } } refresh(); }

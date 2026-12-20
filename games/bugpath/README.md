@@ -2,6 +2,26 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Challenge mode (v1.140.0)
+
+Design and proofs: `offline-apps-design/bug-path-2/challenge/` (README, `proofs/`), with the user's rulings. PR text and shots: `challenge/build/`.
+
+- **What:** a puzzle on each Desk stage. 6 set towers (no Pin, Stamp or Lamp) and the Magnifier base, tree off, 180 gold, 20 lives, no marks. `challenge.js` holds `CHALLENGES` (name, kit, bases, a 2-word job a tower, the plan) and the rules.
+- **Opens** (`chState`): 3 stars on the stage and every kit tower and base owned (`chNeed`). States: `stars`, `towers`, `open`, `silver`, `gold`.
+- **Win:** any win = silver flag, +20 Crumbs once; a win with all 20 lives = gold flag, +20 more once (`payChallenge`; gold first pays 40). Stars, best and Stats are not touched; a challenge run is never saved (`saveRun` skips `s.ch`), and leaving one counts nothing.
+- **Hints** (`chHints`, `chHint`): the plan's steps in order, 2 open, +1 after each lost try (`save.chal[m].l`). In a run the Hint button shows the next one: a faded tower (or base) on its square, its range ring, a sell X or an up arrow, and a caption over the toast. It goes when the step is done or the caption is tapped.
+- **Save:** `save.chal = { map: { f: 0-2, l: lost tries } }`; `readSave` keeps Desk challenge stages only.
+- **UI** (`ui/challenge.js`): a flag badge on each Desk stage button and a "Challenges" line on Home; the Challenge card on the loadout (locked: says why); the intro sheet (`#chsheet`, Esc = Back); the HUD flag (`#chhud`); the win panel's flag (NEW on a new tier).
+- **Plans are tests:** `tests/logic-bugpath.test.js` plays each plan (`chPlay`) and asserts a 20-life win. A tune that breaks one fails: find a new plan with the design's `solver/search.js` (or swap a kit tower) and update `CHALLENGES`.
+
+| Stage | Name | Kit | Steps |
+|---|---|---|---|
+| 1 Switchback | Burn line | Tack, Sugar Cube, Candle, Ink Pot, Sprinkler, Slingshot | 37 |
+| 2 Spiral | Soak and zap | Rain Barrel, Storm Rod, Glue, Pepper Shaker, Snap Trap, Honey Pot | 18 |
+| 3 Two Gates | Fire at the fork | Torch, Fan, Flytrap, Slingshot, Pepper Shaker, Ink Pot | 30 |
+| 4 Margin | The keeper | Honey Pot, Tack, Snap Trap, Slingshot, Rain Barrel, Glue | 18 |
+| 5 Staple Run | Hold the boss | Sugar Cube, Snap Trap, Ink Pot, Storm Rod, Pepper Shaker, Flytrap | 29 |
+
 ## Cheaper supports, packs, Glue Mark, the slow Stamp (v1.139.0)
 
 Designs: `offline-apps-design/bug-path-2/support-clusters` and `boss-answers`, with the user's rulings. PR text and sims: `offline-apps-design/bug-path-2/build-v1390/`.
@@ -51,6 +71,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
 | `data/words.js` | (v1.135.0) `BugPath.words`: the short icon lines (`TREE`, `BASES`, `PLACES`, `COMBOS`) and `upLine(k, lvl, side)` / `towerLine(k)`, worked out from the tower stats. |
 | `bugpath.js` | The rules only (build, upgrade, step, stars, tree mods, loadout). No DOM. |
+| `challenge.js` | (v1.140.0) Challenge mode: `CHALLENGES` and its rules; wraps `readSave` for `save.chal`. |
 | `save.js` | `og.bugpath.v2` in and out: `blankSave`, `snap` / `restore`, `readSave` (v1 too), Crumbs, open stages, best. |
 | `ui/icons.js` | (v1.135.0) `window.BugPathIcons`: 20 stat icons (24 px SVG, role=img + a word); `render('+1 {fist}')`, `words()`. |
 | `ui/place.js` | Where the tower menus go (v1.120.0): `cardSpot` (the popover), `ringSlots` (the build ring), `listSpot` (the next-wave list), `BUDGET`. Pure: Node tests load it too. |
@@ -61,6 +82,7 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `ui/screens.js` | The menus on the board (build ring, quarter card, tower popover: upgrade, fork pick, aim, sell), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
 | `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
 | `ui/library.js` | The Library. |
+| `ui/challenge.js` | (v1.140.0) Challenge flags, card, sheet, hints, win flag. |
 | `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
 | `tools/bugpath-sim.js` | Bot sim (not shipped): `node tools/bugpath-sim.js 200 1,2,3`. |
 
