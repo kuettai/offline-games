@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.134.0', date: '2026-12-19', items: [
+      'Pip Climb Armsmaster: each form\u2019s + and ++ now grows its own thing, not +3 to every hit. Sword+ is ready again once a cycle, Dual Swords+ hits three times, Jolt++ can stun once a fight.',
+      'Pip Climb Armsmaster: tempered Crossbow, Tower Shield, Fire Sword and Acid Bow take more values, so fewer misfires.',
+      'Pip Climb Armsmaster: 12 health (was 13), to keep it hard to win without the hero tree.'
+    ] },
     { version: 'v1.133.1', date: '2026-12-20', items: [
       'Bug Path: the Tower tree has two respecs. Respec one tower (or Common) gives back 70% of what that branch cost and keeps the rest; Respec all clears the whole tree, as before.'
     ] },

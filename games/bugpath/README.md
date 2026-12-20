@@ -2,6 +2,12 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Library Places match the board, Magnifier 30 (v1.140.1)
+
+The user's ruling: the Magnifier base costs 30 (was 40); it sells like any base. The bot never builds it, so no stage re-sim; the 5 Challenge plans still win gold.
+
+The user: "Library > Places is not in sync with the game UI, e.g. stove ring." Each special square has one drawer, `BugPathUI.drawPlace(g, kind, x0, y0, z, o)` in `ui/board.js` (Library hook `BugPathArt.place`): spilled ink, stove ring, stove top, high shelf, wind vent, window light, tall grass (back and front rows), a Garden puddle, a tunnel hole, bridge planks and a door-switch gate (shut: the grey cover and red bar). The board and every Library Places tile and loop call it; the old flat colour chips (`pmark`) are gone. The turning wind's loop uses the board's gust sweep; its tile is Roof slate with 2 white streaks. The Bottle Cap loop stands on a real puddle. Bases already shared `drawBase`. e2e: the board draws all 11 kinds through the drawer, each loop does too, and each plain tile matches the drawer pixel for pixel. PR text and shots: `offline-apps-design/bug-path-2/build-places-sync/`.
+
 ## Challenge mode (v1.140.0)
 
 Design and proofs: `offline-apps-design/bug-path-2/challenge/` (README, `proofs/`), with the user's rulings. PR text and shots: `challenge/build/`.
@@ -349,7 +355,7 @@ Design: `offline-apps-design/bug-path-2/hidden-lamp/README.md` (the "Final" colu
 - **Sight** (`seen`): a tower with `see` (Lamp, Big Needle, Sharp Eye Quick Pins, Rod Sight, Night Scope, any tower on a **Magnifier**), any Lamp's light (its range, + Bright Eye), within `MIRROR_SEE` 1.0 of a Mirror that sits in a Lamp's light, or a Wet bug on the Roof. Triple Shot no longer sees. Spark jumps and Mirror bounces go to seen bugs only. Area hits (splash, clouds, traps) still land.
 - **The Attic dark** no longer cuts range or sight (merged into hidden bugs); the dark look stays, the light pools show where the Lamps see.
 - **Lamp** (the light tower): range (= light) 2.0, Bright Lamp 2.4; A **See Far** (was Moth Light; no flyer slow) light 2.8; B Warm Glow light 2.8; sparks jump to 2 (was 3). Tree: Strong Lure -> **Farther Light** (See Far +0.2); Quick Eye -> **Sharp Eye**.
-- **Magnifier** (`BASES.mag`, 40, the Kitchen): on land; the tower on it sees hidden bugs (`st.see`, `st.mag`).
+- **Magnifier** (`BASES.mag`, 30 since v1.140.1, was 40, the Kitchen): on land; the tower on it sees hidden bugs (`st.see`, `st.mag`).
 - **Window light** (`MAPS[m].win`, Attic 16-20, 2 squares by the walls; `t.win`): a Lamp or Mirror there has +30% range (`WIN_X`).
 - **Look:** hidden bugs faded with a dashed dark edge, a solid warm ring once seen; grass blades (a front row over the bugs, swaying; still under reduced motion); window panes with a sun pool; the next-wave list puts hidden bugs on their own row with a crossed eye, and the tip names them ("1 hidden Moth: a Lamp shows them").
 - **Bot:** Big Needle from the Kitchen on (Triple Shot on the Desk and in the Garden); Sharp Eye in worlds 3-5.

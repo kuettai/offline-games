@@ -500,7 +500,6 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .home .wmk { margin-left: 8px; font-weight: 700; color: #2d6f9e; }
 .home .wmk.off { font-weight: 400; color: var(--muted); }
 /* v1.129.0 Library Places: a place tile's chip */
-.pmark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: #fff; font: 700 .7rem/1 var(--font); flex: none; }
 /* v1.135.0 the icon wording (design bug-path-2/stat-icons): an icon sits in the text line; the number before a damage, gold or health icon is bold in its colour */
 .si { display: inline-flex; vertical-align: -3px; margin: 0 1px; }
 .si svg { display: block; }

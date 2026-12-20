@@ -197,6 +197,7 @@
     var gg = c.getContext('2d'); gg.setTransform(2, 0, 0, 2, 0, 0); gg.clearRect(0, 0, 30, 30);
     if (kind === 'tower') { ART.icon(gg, k, 15, 15, 28, 0); return; }
     if (kind === 'base') { if (ART.base) ART.base(gg, k, 15, 15, 28); return; }
+    if (kind === 'place') { placeIcon(gg, k); return; }
     var B = BP.BUGS[k], z = B.boss ? 20 : 34, st = scene(2, 15 / z);
     if (B.hide) st.towers = [{ k: 'lamp', c: 15 / z - 0.5, r: 15 / z - 0.5, lvl: 0 }];
     ART.scene(gg, z, 0, st, function (A) { A.bug(bugObj(k, 15 / z, 15 / z)); });
@@ -234,39 +235,49 @@
   // `on(m)` = a stage has it; the place's world = the first such stage's. A world not open: a '?' tile.
   function E() { return BP.ENVX; }
   var PLACES = [
-    { id: 'ink', name: 'Spilled ink', chip: 'ink', col: '#24305e', road: 1, on: function (m) { return m.ink; }, tw: ['ink'],
+    { id: 'ink', name: 'Spilled ink', road: 1, on: function (m) { return m.ink; }, tw: ['ink'],
       text: function () { return 'Road squares. A ground bug on one is Inked ' + BP.STATUS.ink + ' s. An Ink Pot blot on a bug standing in the ink splashes ' + E().inkSplash + ' wider.'; } },
-    { id: 'water', name: 'Water', chip: 'wet', col: '#2f78c4', road: 1, on: function (m) { return (m.water && m.water.length) || m.gutter != null; }, tw: ['sprinkler', 'barrel', 'rod'],
+    { id: 'water', name: 'Water', road: 1, on: function (m) { return (m.water && m.water.length) || m.gutter != null; }, tw: ['sprinkler', 'barrel', 'rod'],
       text: function () { var W = BP.WATER_BONUS; return 'Garden puddles and the Roof gutter. A puddle slows ground bugs ' + Math.round(BP.WATER_SLOW * 100) + '% and makes them Wet ' + BP.STATUS.pudWet + ' s. On a water square only a Sprinkler, Rain Barrel or Storm Rod stands (or any tower on a Bottle Cap). There a Sprinkler pushes ' + W.push + ' more, a Barrel splashes ' + W.splash + ' wider and a Rod jumps ' + W.jumps + ' more.'; } },
-    { id: 'grass', name: 'Tall grass', chip: 'gr', col: '#3f8f3a', road: 1, on: function (m) { return m.grass; }, tw: ['lamp'],
+    { id: 'grass', name: 'Tall grass', road: 1, on: function (m) { return m.grass; }, tw: ['lamp'],
       text: function () { return 'Road squares. A ground bug in the grass is hidden (not bosses): only a Lamp\u2019s light or a tower that sees hidden bugs can hit it.'; } },
-    { id: 'tunnel', name: 'Tunnel', chip: 'tun', col: '#5b4a3a', road: 1, on: function (m) { return m.tunnels; }, tw: [],
+    { id: 'tunnel', name: 'Tunnel', road: 1, on: function (m) { return m.tunnels; }, tw: [],
       text: function () { return 'Ground bugs go under for 3 squares: nothing can hit them there, and puddles and oil above do nothing. Flyers fly over. A burn keeps burning inside. A push stops at the exit.'; } },
-    { id: 'ring', name: 'Stove ring', chip: 'hot', col: '#c0392b', road: 1, on: function (m) { return m.ring; }, tw: ['pepper', 'torch'],
+    { id: 'ring', name: 'Stove ring', road: 1, on: function (m) { return m.ring; }, tw: ['pepper', 'torch'],
       text: function () { return 'Road squares. A ground bug that crosses one burns ' + E().ringDps + ' a second for ' + E().ringT + ' s (Wet bugs do not catch). A Pepper cloud there hurts +' + E().ringPep + ' a second; fire hits there x' + E().ringFire + '.'; } },
-    { id: 'top', name: 'Stove top', chip: 'top', col: '#8a3b1f', on: function (m) { return m.top; }, tw: ['pepper', 'torch'],
+    { id: 'top', name: 'Stove top', on: function (m) { return m.top; }, tw: ['pepper', 'torch'],
       text: function () { return 'Build squares by a stove ring. A Pepper Shaker or Torch here fires ' + Math.round((1 / E().topX - 1) * 100) + '% more often. No base on it.'; } },
-    { id: 'shelf', name: 'High shelf', chip: 'up', col: '#7a5a2a', on: function (m) { return m.shelf; }, tw: [],
+    { id: 'shelf', name: 'High shelf', on: function (m) { return m.shelf; }, tw: [],
       text: function () { return 'Build squares. Any whole-square tower here has +' + E().shelfR + ' range. It costs ' + E().shelfCost + ' more gold. No base on it.'; } },
-    { id: 'swap', name: 'Door switch', chip: 'A|B', col: '#56606b', road: 1, on: function (m) { return m.swap; }, tw: [],
+    { id: 'swap', name: 'Door switch', road: 1, on: function (m) { return m.swap; }, tw: [],
       text: function () { return 'Two gates. All the bugs of a wave take one gate: A, then B, then A. The shut gate has a red bar; the next-wave list names the open one.'; } },
-    { id: 'win', name: 'Window light', chip: 'sun', col: '#d39b18', on: function (m) { return m.win; }, tw: ['lamp', 'mirror'],
+    { id: 'win', name: 'Window light', on: function (m) { return m.win; }, tw: ['lamp', 'mirror'],
       text: function () { return 'Build squares by the Attic walls. A Lamp or Mirror here has +' + Math.round((BP.WIN_X - 1) * 100) + '% range. No base on it.'; } },
-    { id: 'bridge', name: 'Bridge', chip: 'br', col: '#8b6b45', road: 1, on: function (m) { return m.bridges; }, tw: [],
+    { id: 'bridge', name: 'Bridge', road: 1, on: function (m) { return m.bridges; }, tw: [],
       text: function () { return 'The road passes under itself. The first time through, a bug is out of sight under the planks for 1 square: nothing hits it there.'; } },
-    { id: 'vent', name: 'Wind vent', chip: 'air', col: '#5f7f99', on: function (m) { return m.vent; }, tw: ['fan'],
+    { id: 'vent', name: 'Wind vent', on: function (m) { return m.vent; }, tw: ['fan'],
       text: function () { return 'Build squares on the Roof. A Fan here pushes ' + E().ventPush + ' more; a Bellows reaches ' + E().ventBel + ' further. No base on it.'; } },
-    { id: 'wind', name: 'Turning wind', chip: 'gust', col: '#3d6f8f', road: 1, on: function (m) { return m.wind; }, tw: ['fan'],
+    { id: 'wind', name: 'Turning wind', road: 1, on: function (m) { return m.wind; }, tw: ['fan'],
       text: function () { return 'The Roof. Every ' + E().windEvery + ' s the wind turns: every flyer is blown ' + E().windPush + ' back, the next time ' + E().windPush + ' on (bosses half). Not part of the 3-push cap.'; } }
   ];
+  // v1.140.1 a place's tile: the board's own square (ART.place) on its floor: road for a road place, paper for a build square
+  function placeIcon(gg, id) {
+    var pl = placeOf(id), o = { rm: 1, c: 1 };
+    gg.fillStyle = pl.road ? '#e2d6bd' : '#f3f1ea'; gg.fillRect(1, 1, 28, 28); gg.strokeStyle = ART.colors().line; gg.lineWidth = 1; gg.strokeRect(1.5, 1.5, 27, 27);
+    if (id === 'swap') { ART.place(gg, 'gate', -1, 5, 20, { txt: 'A' }); ART.place(gg, 'gate', 11, 5, 20, { txt: 'B', shut: 1 }); return; }
+    if (id === 'tunnel') { ART.place(gg, 'hole', 3, 4, 26, { col: '#2f8f4e', n: 1, into: 1 }); return; }
+    if (id === 'bridge') { ART.place(gg, 'bridge', 3, 3, 24, { vert: 1 }); return; }
+    if (id === 'wind') { ART.place(gg, 'wind', 2, 2, 26, o); return; }
+    ART.place(gg, id, 2, 2, 26, o);
+    if (id === 'grass') ART.place(gg, 'grass', 2, 2, 26, { rm: 1, c: 1, front: 1 });
+  }
   function placeStages(p) { return BP.MAP_IDS.filter(function (m) { var v = p.on(BP.MAPS[m]); return Array.isArray(v) ? v.length > 0 : !!v; }); }
   function placeWorld(p) { var st = placeStages(p); return st.length ? BP.worldOf(st[0]).id : 1; }
   function placeOf(id) { return PLACES.filter(function (p) { return p.id === id; })[0]; }
   function placeOpen(id) { return open(placeWorld(placeOf(id))); }
-  function pchip(p) { return '<span class="pmark" style="background:' + p.col + '" aria-hidden="true">' + esc(p.chip) + '</span>'; }
   function placeTile(p) {
     var W = BP.WORLDS[placeWorld(p) - 1];
-    return '<button class="btn ti cti" type="button" data-kind="place" data-k="' + p.id + '" aria-label="' + esc(p.name + ', ' + W.name) + '">' + pchip(p) + '<span><b>' + esc(p.name) + '</b><small>' + (WD && WD.PLACES[p.id] ? ic(WD.PLACES[p.id]) : esc(W.name)) + '</small></span></button>';   // v1.135.0 the short line (the world in aria-label)
+    return '<button class="btn ti cti" type="button" data-kind="place" data-k="' + p.id + '" aria-label="' + esc(p.name + ', ' + W.name) + '"><canvas width="60" height="60" data-icon="place:' + p.id + '"></canvas><span><b>' + esc(p.name) + '</b><small>' + (WD && WD.PLACES[p.id] ? ic(WD.PLACES[p.id]) : esc(W.name)) + '</small></span></button>';   // v1.135.0 the short line (the world in aria-label)
   }
   function placeLock(p) {
     var W = BP.WORLDS[placeWorld(p) - 1], note = window.BugPathUI && BugPathUI.openNote ? BugPathUI.openNote(W) : W.name;
@@ -316,7 +327,7 @@
     var R = ROAD, B = BP.BASES[k], P = BP.TOWERS.pin;
     function on(A, x) { A.base(k, x, 0.9); A.tower('pin', x, 0.9); }
     if (k === 'cap') return { still: 1.0, f: function (A, t) {
-      var x = 2.6 + t * 1.2; A.sq(1.3, 0.9, '#5a96d2', 0.45); on(A, 1.3);
+      var x = 2.6 + t * 1.2; A.place('water', 1.3, 0.9); on(A, 1.3);
       [0.3, 1.0].forEach(function (s0) { A.fx('shot', s0, 0.28, { x: 2.6 + (s0 + 0.28) * 1.2, y: R, from: [1.3, 0.9], text: '-' + P.dmg }); });
       A.bug('ant', x, { hp: t < 0.58 ? 2 : t < 1.28 ? 1 : 0 }); A.label(3.2, 0.5, 'on water', '#2463b0');
     } };
@@ -406,14 +417,14 @@
     var R = ROAD, k = Z / U, E0 = BP.ENVX, ST = BP.STATUS;
     if (id === 'ink') return { still: 1.3, f: function (A, t) {
       var x = 1.6 + t * 1.6, ink = x > 3.6;
-      A.sq(4.0, R, '#24305e', 0.45); A.tower('ink', 5.6, 0.9);
+      A.place('ink', 4.0, R); A.tower('ink', 5.6, 0.9);
       if (t > 1.2) { A.ring(x, R, BP.TOWERS.ink.splash, '#4a4a47', 1, 0.6); A.ring(x, R, BP.TOWERS.ink.splash + E0.inkSplash, '#24305e', 0, 0.9); A.label(x, R - 1.05, '+' + E0.inkSplash + ' splash', '#24305e'); }
       A.fx('splash', 1.2, 0.7, { x: x, y: R, r: Z * (BP.TOWERS.ink.splash + E0.inkSplash) * 0.45, from: [5.6, 0.9], seed: 5 });
       A.bug('ant', x, { inkT: ink ? ST.ink : 0 });
     } };
     if (id === 'water') return { still: 1.0, f: function (A, t) {
       var push = (BP.TOWERS.sprinkler.push + BP.WATER_BONUS.push) * k, x = 3.0 + t * 1.2 - push * seg(t, 0.9, 1.1);
-      A.sq(5.2, 0.9, '#5a96d2', 0.55); A.tower('sprinkler', 5.2, 0.9);
+      A.place('water', 5.2, 0.9); A.tower('sprinkler', 5.2, 0.9);
       A.fx('spray', 0.9, 0.5, { x: 5.2, y: 0.9, pts: [[x, R]] });
       if (t > 0.9) { A.ghost('ant', 3.0 + t * 1.2 - BP.TOWERS.sprinkler.push * k, 0.3); A.label(x, R - 0.8, 'push ' + num(BP.TOWERS.sprinkler.push + BP.WATER_BONUS.push), '#24548a'); }
       A.label(5.2, 0.25, 'on water', '#24548a');
@@ -421,14 +432,15 @@
     } };
     if (id === 'grass') return { still: 1.5, lamp: [7.6, 0.9], f: function (A, t) {
       var x = 2.0 + t * 2.0, inG = x > 2.6 && x < 5.4;
-      A.sq(3.4, R, '#3f8f3a', 0.4); A.sq(4.6, R, '#3f8f3a', 0.4); A.tower('lamp', 7.6, 0.9); A.tower('pin', 5.6, 0.9);
+      A.place('grass', 3.4, R); A.place('grass', 4.6, R, { c: 2 }); A.tower('lamp', 7.6, 0.9); A.tower('pin', 5.6, 0.9);
       if (t > 1.3) A.fx('shot', 1.3, 0.25, { x: 2.0 + 1.4 * 2.0, y: R, from: [5.6, 0.9], text: '-1' });
       A.bug('ant', x, { hid: inG ? 1 : 0, hp: t > 1.45 ? 1 : 2, max: 2 });
+      A.place('grass', 3.4, R, { front: 1 }); A.place('grass', 4.6, R, { c: 2, front: 1 });
       A.label(3.0, R + 0.75, inG && t < 1.1 ? 'hidden' : '', '#3f8f3a');
     } };
     if (id === 'ring') return { still: 1.4, f: function (A, t) {
       var x = 1.8 + t * 1.4, burn = x > 3.0, hp = 4 - (burn ? E0.ringDps * Math.min(E0.ringT, (x - 3.0) / 1.4) : 0) - (t > 1.3 ? (t - 1.3) * E0.ringPep : 0);
-      A.sq(3.4, R, '#c0392b', 0.45); A.tower('pepper', 5.2, 0.9);
+      A.place('ring', 3.4, R); A.tower('pepper', 5.2, 0.9);
       if (t > 1.1) A.cloud(1.8 + 1.4 * 1.4 + 0.2, R, BP.TOWERS.pepper.cloud, seg(t, 1.1, 1.4));
       A.bug('ant', x, { burnT: burn ? 2 : 0, hp: hp, max: 4 });
       if (burn) A.label(x, R - 0.8, '-' + E0.ringDps + '/s', '#c0392b');
@@ -436,7 +448,7 @@
     } };
     if (id === 'top') return { still: 1.0, f: function (A, t) {
       var r0 = BP.TOWERS.torch.rate, r1 = r0 * E0.topX, xs = [2.2 + t * 0.6, 6.2 + t * 0.6];
-      A.sq(6.6, 0.9, '#8a3b1f', 0.5); A.tower('torch', 2.6, 0.9); A.tower('torch', 6.6, 0.9);
+      A.place('top', 6.6, 0.9); A.tower('torch', 2.6, 0.9); A.tower('torch', 6.6, 0.9);
       for (var a = 0.1; a < LOOP; a += r0) A.fx('flame', a, 0.2, { x: xs[0], y: R, from: [2.6, 0.9], r: 0.5 });
       for (var b = 0.1; b < LOOP; b += r1) A.fx('flame', b, 0.2, { x: xs[1], y: R, from: [6.6, 0.9], r: 0.5 });
       A.label(2.6, 0.25, 'every ' + num(r0) + ' s', '#4a4a47'); A.label(6.6, 0.25, 'every ' + num(Math.round(r1 * 100) / 100) + ' s', '#8a3b1f');
@@ -444,7 +456,7 @@
     } };
     if (id === 'shelf') return { still: 1.0, f: function (A, t) {
       var r0 = BP.TOWERS.pin.range, x = 7.0 + t * 0.6;
-      A.sq(4.4, 0.9, '#7a5a2a', 0.5); A.tower('pin', 1.6, 0.9); A.tower('pin', 4.4, 0.9);
+      A.place('shelf', 4.4, 0.9); A.tower('pin', 1.6, 0.9); A.tower('pin', 4.4, 0.9);
       A.ring(1.6, 0.9, r0, '#4a4a47', 1, 0.55); A.ring(4.4, 0.9, r0 + E0.shelfR, '#7a5a2a', 0, 0.9);
       [0.5, 1.0, 1.5].forEach(function (s0) { A.fx('shot', s0, 0.25, { x: 7.0 + s0 * 0.6, y: R, from: [4.4, 0.9], text: '-1' }); });
       A.label(4.4, 0.25, '+' + E0.shelfR + ' range \u00b7 +' + E0.shelfCost + ' gold', '#7a5a2a');
@@ -452,28 +464,27 @@
     } };
     if (id === 'vent') return { still: 1.3, f: function (A, t) {
       var p0 = BP.TOWERS.fan.push, p1 = p0 + E0.ventPush, x = 2.6 + t * 1.4 - p1 * k * seg(t, 1.0, 1.2);
-      A.sq(5.4, 0.9, '#5f7f99', 0.5); A.tower('fan', 5.4, 0.9);
+      A.place('vent', 5.4, 0.9); A.tower('fan', 5.4, 0.9);
       A.fx('wind', 1.0, 0.4, { x: 5.4, y: 0.9, pts: [[x, R - 0.4]] });
       if (t > 1.0) { A.ghost('moth', 2.6 + t * 1.4 - p0 * k, 0.3, R - 0.4); A.label(x, R + 0.7, 'push ' + num(p1) + ' (not ' + p0 + ')', '#5f7f99'); }
       A.bug('moth', x, { y: R - 0.4 });
     } };
-    if (id === 'wind') return { still: 0.8, f: function (A, t) {
+    if (id === 'wind') return { still: 0.7, gust: 1, f: function (A, t) {
       var wp = E0.windPush * k, back = seg(t, 0.5, 0.7) - seg(t, 1.5, 1.7);
       [[2.4, 'moth', 1], [4.0, 'moth', 1], [6.2, 'mother', 0.5]].forEach(function (q) { A.bug(q[1], q[0] + t * 0.5 - wp * q[2] * back, { y: R - 0.45 }); });
-      A.fx('wind', 0.5, 0.4, { x: 8.5, y: R - 0.45, pts: [[2.4, R - 0.45], [4.0, R - 0.45], [6.2, R - 0.45]] });
-      A.fx('wind', 1.5, 0.4, { x: 0.3, y: R - 0.45, pts: [[2.4, R - 0.45], [4.0, R - 0.45], [6.2, R - 0.45]] });
+      A.fx('gust', 0.4, 0.6, { x: 0, y: 0, dir: 1 }); A.fx('gust', 1.4, 0.6, { x: 0, y: 0, dir: -1 });
       A.label(4.5, 0.3, t < 1.5 ? 'gust: back ' + E0.windPush + ' (boss ' + E0.windPush / 2 + ')' : 'next: on ' + E0.windPush, '#3d6f8f');
     } };
     if (id === 'win') return { still: 1.3, lamp: [4.4, 0.9], f: function (A, t) {
       var r0 = BP.TOWERS.lamp.range;
-      A.sq(4.4, 0.9, '#f2c230', 0.5); A.tower('lamp', 4.4, 0.9);
+      A.place('win', 4.4, 0.9); A.tower('lamp', 4.4, 0.9);
       A.ring(4.4, 0.9, r0, '#4a4a47', 1, 0.5); A.ring(4.4, 0.9, Math.round(r0 * BP.WIN_X * 100) / 100, '#d39b18', 0, 0.9);
       A.label(4.4, 0.25, 'window: +' + Math.round((BP.WIN_X - 1) * 100) + '% light', '#8a5a00');
       A.bug('shade', 0.6 + t * 2.4, {});
     } };
     if (id === 'tunnel') return { still: 1.0, f: function (A, t) {
       var x = 1.4 + t * 3.0, under = x > 3.0 && x < 6.0;
-      A.hole(3.0, R, '1'); A.hole(6.0, R, '1'); A.tower('pin', 4.5, 0.9);
+      A.place('hole', 3.0, R, { col: '#2f8f4e', n: 1, into: 1 }); A.place('hole', 6.0, R, { col: '#2f8f4e', n: 1 }); A.tower('pin', 4.5, 0.9);
       if (t > 1.3) A.fx('shot', 1.3, 0.25, { x: 1.4 + 1.45 * 3.0, y: R, from: [4.5, 0.9], text: '-1' });
       A.bug('ant', x, { under: under ? 1 : 0 });
       A.bug('moth', 1.0 + t * 3.6, { y: 0.55 });
@@ -484,7 +495,7 @@
       A.sq(4.5, 1.2, '#e2d6bd', 1, 1, 2.6);
       A.tower('pin', 6.8, 0.9);
       if (!under) A.bug('ant', x, {});
-      A.planks(4.5, R);
+      A.place('bridge', 4.5, R, { vert: 1 });
       A.bug('ant', 4.5, { y: y2, id: 7 });
       if (y2 > R - 0.6 && y2 < R + 0.4) A.fx('shot', 1.1, 0.25, { x: 4.5, y: R, from: [6.8, 0.9], text: '-1' });
       A.label(3.0, R + 0.8, under ? 'under the planks: no hit' : 'over: hit', '#8b6b45');
@@ -492,7 +503,7 @@
     if (id === 'swap') return { still: 1.4, f: function (A, t) {
       var w2 = t >= 1.0, x = 0.8 + (t % 1) * 3.0;
       A.sq(4.5, 0.75, '#e2d6bd', 1, 9, 0.9);
-      A.gate(0.35, 0.75, 'A', w2); A.gate(0.35, R, 'B', !w2);
+      A.place('gate', 0.5, 0.75, { txt: 'A', shut: w2 }); A.place('gate', 0.5, R, { txt: 'B', shut: !w2 });
       A.bug('ant', x, { y: w2 ? R : 0.75 }); A.bug('ant', x - 0.9, { y: w2 ? R : 0.75, id: 8 });
       A.label(6.5, 1.5, (w2 ? 'wave 2: gate B' : 'wave 1: gate A'), '#56606b');
     } };
@@ -830,6 +841,7 @@
   function paint(t) {
     var C = ART.colors(), W = UW, st = scene(cw / Z, ROAD * V / Z), list = [], R = ROAD;
     frames++;
+    if (anim.gust) { st.cols = cw / Z; st.rows = H / Z; }
     if (anim.lamp) st.towers = [{ k: 'lamp', c: anim.lamp[0] * U / Z - 0.5, r: anim.lamp[1] * V / Z - 0.5, lvl: 0 }];
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, cw, H);
@@ -855,9 +867,8 @@
       ring: function (x, y, r, col, dash, a) { list.push(function () { g.globalAlpha = a == null ? 0.85 : a; g.strokeStyle = col; g.lineWidth = 2; if (dash) g.setLineDash([6, 4]); g.beginPath(); g.arc(x * U, y * V, r * Z, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }); },
       label: function (x, y, text, col) { if (!text) return; list.push(function () { g.font = '700 11px ' + (C.font || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.strokeText(text, x * U, y * V); g.fillStyle = col || C.fg; g.fillText(text, x * U, y * V); }); },
       ghost: function (k, x, a, y) { list.push(function (D) { g.globalAlpha = a; D.bug(bugObj(k, x * U / Z, (y != null ? y : R) * V / Z, {})); g.globalAlpha = 1; }); },
-      hole: function (x, y, n) { list.push(function () { g.fillStyle = '#3a2c20'; g.beginPath(); g.ellipse(x * U, y * V, Z * 0.32, Z * 0.22, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x * U, y * V); }); },
-      planks: function (x, y) { list.push(function () { g.fillStyle = '#8b6b45'; for (var i = -2; i <= 2; i++) g.fillRect(x * U - Z * 0.45, y * V + i * V * 0.18 - 3, Z * 0.9, 5); g.strokeStyle = '#4e3a22'; g.lineWidth = 1.5; g.strokeRect(x * U - Z * 0.45, y * V - V * 0.45, Z * 0.9, V * 0.9); }); },
-      gate: function (x, y, txt, shut) { list.push(function () { g.fillStyle = '#24548a'; g.fillRect(x * U - 11, y * V - 10, 22, 20); g.fillStyle = '#fff'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x * U, y * V); if (shut) { g.strokeStyle = '#c0261f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x * U + 14, y * V - 14); g.lineTo(x * U + 14, y * V + 14); g.stroke(); } }); },
+      // v1.140.1 a special square with the board's own art (ART.place), centred on (x, y), one road-row high
+      place: function (kd, x, y, o) { var z = Math.min(U, V); o = Object.assign({ T: t, rm: ART.reduced() }, o || {}); list.push(function () { ART.place(g, kd, x * U - z / 2, y * V - z / 2, z, o); }); },
       elder: function (x, y) { list.push(function () { ART.elder(g, x * U, y * V, 16); }); },
       base: function (k, x, y) { list.push(function () { if (ART.base) ART.base(g, k, x * U, y * V, 44); }); },   // v1.135.0 under the tower
       cloud: function (x, y, w, a) {
