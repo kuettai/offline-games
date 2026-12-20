@@ -345,7 +345,6 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 }
 
 /* ==== v1.104.0 combos + hit table (design worlds-5-6 section 1): Library Combos tab, hit table chips ==== */
-.bp-lib .cti .cmark { flex: 0 0 34px; height: 30px; display: grid; place-items: center; border: 1.5px solid var(--fg); border-radius: 6px; font: 800 .9rem var(--font); color: #8a3a00; background: var(--card); }
 .bp-lib .vsrow { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
 .bp-lib .vsc { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 14px; font-size: .8rem; background: var(--card); color: var(--fg); }
 .bp-lib .vsc b { font-weight: 700; }

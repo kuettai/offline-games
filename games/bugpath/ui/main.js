@@ -24,6 +24,7 @@
     icon: function (g, k, x, y, z, lvl) { drawTower(g, k, x, y, z, lvl); },
     base: function (g, k, x, y, z) { UI.drawBase(g, k, x, y, z); },   // v1.135.0 the Library Bases tab
     place: function (g, kd, x0, y0, z, o) { UI.drawPlace(g, kd, x0, y0, z, o); },   // v1.140.1 the Library Places tab: the board's own squares
+    aura: function (g, k, x, y, r, elder, br) { UI.drawAura(g, k, x, y, r, elder, br); }, cloud: function (g, x, y, r, a, dr, rm) { UI.drawCloud(g, x, y, r, a, dr, rm); },   // v1.140.2 the Library combos
     badge: function (g, k, x, y, r) { UI.auraBadge(k, x, y, r, g); }, elder: function (g, x, y, w) { UI.elderCrown(x, y, w, g); }, auraCol: function (k) { return UI.AURA_COL[k]; },   // v1.130.0
     scene: function (g, z, clock, st, fn) {
       var c0 = UI.ctx, t0 = UI.tile, s0 = UI.s, T0 = UI.T; UI.ctx = g; UI.tile = z; UI.s = st; UI.T = clock;
@@ -70,7 +71,12 @@
     toast(BP.MAPS[m].name + ' challenge: ' + BP.CHALLENGES[m].name + '.'); tell(BP.MAPS[m].name + ' challenge. ' + BP.CHALLENGES[m].name + '. Tap Hint for the first step.');
   }
   function start() {
-    if (UI.mode !== 'play' || !BP.startWave(UI.s)) return;
+    if (UI.mode !== 'play' || !UI.s || UI.s.running || UI.s.over) return;
+    // v1.140.2 Restart wave: the run and the save as Start is pressed (the run save is this point too, for Continue)
+    saveRun();
+    var snap = { s: BP.cloneRun(UI.s), save: JSON.parse(JSON.stringify(UI.save)) };
+    if (!BP.startWave(UI.s)) return;
+    snap.run = UI.s; UI.waveSnap = snap;
     UI.sel = UI.sel && UI.sel.tower ? UI.sel : null;
     var boss = BP.bossOf(UI.s.map, UI.s.wave);
     tell('Wave ' + UI.s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
@@ -79,12 +85,33 @@
   }
   // v1.123.0 Restart stage (pause menu): the same stage from wave 1 with the same loadout and the tree as it is now.
   // The run left pays no Crumbs and leaves best and Stats as they were; its saved run is cleared.
+  var askWave = false;   // v1.140.2 the dialog asks about the wave (Restart wave), not the stage
   function askRestart() {
     if (UI.mode !== 'paused' || !UI.s) return;
+    askWave = false; $('restart-h').textContent = 'Restart this stage?';
     $('restart-t').textContent = UI.s.ch ? 'The ' + BP.MAPS[UI.s.map].name + ' challenge starts again at wave 1. It is not a lost try.' : BP.MAPS[UI.s.map].name + ' starts again at wave 1 with the same towers. This run pays no crumbs.';
     $('restart').hidden = false; $('restart-keep').focus({ preventScroll: true });
   }
-  function closeRestart(back) { $('restart').hidden = true; if (back) $('restartp').focus({ preventScroll: true }); }
+  // v1.140.2 Restart wave (pause menu during a wave, and the loss panel): back to the moment Start was pressed for
+  // this wave: the run (towers, bases, gold, lives, marks, the next-wave list) and the save (Crumbs, best, combo
+  // banners seen, a challenge's tries and hints) as they were. Not a lost try. Stats keep a loss already shown.
+  function waveOk() { var W = UI.waveSnap; return !!(W && UI.s && W.run === UI.s && (UI.s.running || (UI.s.over && !UI.s.won))); }
+  UI.waveOk = waveOk;
+  function askRestartWave() {
+    if ((UI.mode !== 'paused' && UI.mode !== 'over') || !waveOk()) return;
+    askWave = true; $('restart-h').textContent = 'Restart this wave?';
+    $('restart-t').textContent = 'Wave ' + UI.s.wave + ' starts again as it was when you pressed Start: the same towers, gold and lives.' + (UI.s.ch ? ' It is not a lost try.' : '');
+    $('restart').hidden = false; $('restart-keep').focus({ preventScroll: true });
+  }
+  function restartWave() {
+    var W = UI.waveSnap; if (!waveOk()) return;
+    UI.s = BP.cloneRun(W.s); W.run = UI.s;
+    UI.save = JSON.parse(JSON.stringify(W.save)); write();
+    UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0;
+    setMode('play');
+    toast('Wave ' + (UI.s.wave + 1) + ': back to its start.'); tell('Wave ' + (UI.s.wave + 1) + ' restarted. Press Start when you are ready.');
+  }
+  function closeRestart(back) { $('restart').hidden = true; if (back) $(askWave ? 'rewavep' : 'restartp').focus({ preventScroll: true }); }
   function restart() {
     if (!UI.s) return;
     if (UI.s.ch) { beginChallenge(UI.s.ch); return; }   // v1.140.0 a challenge starts over as a challenge
@@ -97,7 +124,8 @@
   }
   $('restartp').addEventListener('click', askRestart);
   $('restart-keep').addEventListener('click', function () { closeRestart(true); });
-  $('restart-go').addEventListener('click', function () { closeRestart(false); restart(); });
+  $('restart-go').addEventListener('click', function () { closeRestart(false); if (askWave) restartWave(); else restart(); });
+  $('rewavep').addEventListener('click', askRestartWave);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !$('restart').hidden) { e.preventDefault(); e.stopPropagation(); closeRestart(true); }
   }, true);

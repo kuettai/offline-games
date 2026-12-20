@@ -1849,3 +1849,25 @@ test('bugpath v1.140.0: challenge hints say the plan step in words', () => {
   for (const m of [1, 2, 3, 4, 5]) BP.CHALLENGES[m].plan.forEach((p, i) => { const h = BP.chHint(m, i); assert.ok(h && /^Before wave \d+: /.test(h.text) && !/undefined/.test(h.text), m + ' hint ' + i); });
   assert.equal(BP.chHint(1, 999), null);
 });
+
+// v1.140.2 Restart wave: a deep copy of the run as Start is pressed; restored, the wave plays the same again
+function rwPlay(s) { BP.startWave(s); let n = 0; while (s.running && !s.over && n++ < 40000) BP.step(s, 0.05); return [s.wave, s.lives, s.gold, s.kills, s.leaked, s.over ? 1 : 0].join(); }
+function rwRun(m) {
+  const s = BP.newGame(m, {}); let n = 0;
+  for (let r = 0; r < s.rows && n < 4; r++) for (let c = 0; c < s.cols && n < 4; c++) if (BP.build(s, s.kit[n % s.kit.length], c, r)) n++;
+  rwPlay(s); return s;   // one wave in: cooldowns, ids and gold have moved
+}
+test('Restart wave: the copy equals the run, shares what the run shares, and is its own', () => {
+  const s = rwRun(12), c = BP.cloneRun(s);
+  assert.deepStrictEqual(c, s);
+  assert.ok(c.towers.length > 0 && c.towers.every((t) => t.mods === c.mods), 'each tower keeps the run\'s mods');
+  c.gold += 50; c.towers[0].lvl = 2; c.queue.push({ t: 'ant' });
+  assert.notEqual(s.gold, c.gold); assert.notEqual(s.towers[0].lvl, 2); assert.equal(s.queue.length, 0);
+});
+test('Restart wave: a wave replayed from the copy ends as the first one did (4 worlds); the run save gives the same end', () => {
+  for (const m of [1, 12, 22, 27]) {
+    const s = rwRun(m), c = BP.cloneRun(s), sv = BP.restore(BP.snap(s));
+    const a = rwPlay(s), b = rwPlay(c), d = rwPlay(sv);
+    assert.equal(b, a, 'map ' + m + ': the replay'); assert.equal(d, a, 'map ' + m + ': from the run save (Continue)');
+  }
+});

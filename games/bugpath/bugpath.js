@@ -422,6 +422,19 @@
   function sellValue(t) { if (t.k === 'honey' && !t.fresh) return Math.floor(t.spent * 0.5); if (t.k === 'sugar' && !t.fresh) return Math.floor(t.spent * SELL * Math.max(0, t.hp) / stats(t).hp); return t.fresh ? t.spent : Math.floor(t.spent * ((t.mods && t.mods.sell85) || SELL)); }
   function sell(s, t) { var i = s.towers.indexOf(t); if (i < 0 || s.over) return 0; s.towers.splice(i, 1); var v = sellValue(t); s.gold += v; return v; }
 
+  // v1.140.2 Restart wave: a deep copy of a run (taken as Start is pressed). Shared parts stay shared in the copy
+  // (each tower's mods is the run's mods), so the engine, which is deterministic, plays the wave the same again.
+  function cloneRun(s) {
+    var seen = new Map();
+    function c(v) {
+      if (v === null || typeof v !== 'object') return v;
+      if (seen.has(v)) return seen.get(v);
+      var o = Array.isArray(v) ? [] : {}; seen.set(v, o);
+      for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) o[k] = c(v[k]);
+      return o;
+    }
+    return c(s);
+  }
   function startWave(s) {
     if (s.running || s.over || s.wave >= s.waves) return false;
     s.wave++; s.running = true; s.waveTime = 0;
@@ -1163,7 +1176,7 @@
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,
     waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, kitAid: kitAid, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
-    gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, packsOf: packsOf, packList: packList, PACK_FROM: PACK_FROM, GLUE_MARK: GLUE_MARK, waveList: waveList, step: step, posAt: posAt,
+    gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, cloneRun: cloneRun, queueOf: queueOf, packsOf: packsOf, packList: packList, PACK_FROM: PACK_FROM, GLUE_MARK: GLUE_MARK, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,
     MARKS: DATA.MARKS, MARK_K: DATA.MARK_K, MARK_CR: DATA.MARK_CR, markCount: markCount, markSize: markSize, marksOpen: marksOpen, hasMark: hasMark, earn: earn, tierUp: tierUp
   };

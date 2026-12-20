@@ -921,7 +921,7 @@ async function pickPort() {
       await pc.click('#libb');
       await pc.click('.ltab[data-tab="combos"]');
       const C = await pc.evaluate(() => ({ tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent), tiles: [...document.querySelectorAll('#lib button.cti')].map((b) => b.dataset.k),
-        locks: [...document.querySelectorAll('#lib .ti.lock')].map((t) => t.textContent), marks: [...document.querySelectorAll('#lib .cmark')].map((m) => m.textContent),
+        locks: [...document.querySelectorAll('#lib .ti.lock')].map((t) => t.textContent), marks: [...document.querySelectorAll('#lib button.cti[data-kind="combo"]')].map((m) => m.dataset.mark),
         wide: document.getElementById('lib').scrollWidth <= innerWidth, small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length,
         tabFit: [...document.querySelectorAll('.ltab')].every((b) => b.scrollWidth <= b.clientWidth + 1) }));
       check(C.tabs[2] === 'Combos 10' && C.tiles.join() === 'oilFire,wetSpark,wetFire,inkStamp,gluePep,inkLamp,downTrap,sugarTack,burnGlow,oilFan' && C.marks.join() === 'x2,x2,x½,x1.5,+1,1.6,x½,x1.5,seen,slide', `${W}: Combos tab 10/12 with the Garage open (v1.130.0: +7, open by world) (${C.tabs[2]}; ${C.tiles}; ${C.marks})`);
@@ -1768,7 +1768,7 @@ async function pickPort() {
       check(cl.n === 12 && cl.lock === 0 && cl.tab === 'Combos 12', `${W}: Library Combos: 12 open (${JSON.stringify(cl)})`);
       // every Place and every new combo draws its own loop (frames differ, enough drawn pixels), no errors
       const loops = await pb.evaluate(() => {
-        const out = {}, ids = BugPathLib.places.map((p) => 'place:' + p.id).concat(['inkLamp', 'downTrap', 'sugarTack', 'burnGlow', 'oilFan', 'wetDrop', 'rainAura'].map((c) => 'combo:' + c));
+        const out = {}, ids = BugPathLib.places.map((p) => 'place:' + p.id).concat(BugPath.COMBOS.map((c) => 'combo:' + c.id));   // v1.140.2 all 12 combos
         const blank = (() => { BugPathLib.open({ place: 'ink' }); const c = document.getElementById('lib-cv'); return c.width * c.height; })();
         ids.forEach((id) => {
           const [kind, k] = id.split(':'); BugPathLib.open(kind === 'place' ? { place: k } : { combo: k });
@@ -1778,7 +1778,7 @@ async function pickPort() {
         BugPathLib.close(); return { out, blank };
       });
       const bad = Object.entries(loops.out).filter(([k, v]) => !v.moves || v.ink < 200).map(([k]) => k);
-      check(Object.keys(loops.out).length === 19 && !bad.length, `${W}: 12 Places + 7 new combos each draw their own moving loop (${bad.join(',') || 'all ok'})`);
+      check(Object.keys(loops.out).length === 24 && !bad.length, `${W}: 12 Places + 12 combos each draw their own moving loop (${bad.join(',') || 'all ok'})`);
       for (const pk of ['ink', 'shelf', 'tunnel', 'vent']) {
         await pb.evaluate((k) => { BugPathLib.open({ place: k }); BugPathLib.paintAt(1.3); }, pk);
         await pb.screenshot({ path: SH('lib-place-' + pk) });
@@ -1840,6 +1840,108 @@ async function pickPort() {
       check(!sync.loop.length, `${W}: every Library Places loop draws its square with the same drawer (${sync.loop.join(',') || 'all ok'})`);
       check(!sync.tile.length && sync.chips === 0, `${W}: Places tiles are the board's squares pixel for pixel, no colour chips (${sync.tile.join(',') || 'all ok'})`);
       await cq.close();
+    }
+
+    // ---- v1.140.2: every Library combo has its own loop drawn with the board's own drawers; tiles are board art, 390 + 320 ----
+    for (const W of [390, 320]) {
+      const { context: cx, page: px } = await newPage(W);
+      await px.goto(GAME); await px.waitForSelector('#board', { state: 'attached' });
+      await px.evaluate(() => { const best = {}; for (let m = 1; m <= 29; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await px.reload(); await px.waitForSelector('.world', { state: 'attached' });
+      // which shared drawer each loop must use (a new combo without a loop fails the first check)
+      const NEED = { oilFire: ['place:oil', 'dots'], wetFire: ['place:oil', 'dots'], oilFan: ['place:oil', 'dots'], rainAura: ['place:rain', 'aura:march', 'dots'], gluePep: ['cloud'],
+        wetSpark: ['dots'], inkLamp: ['dots'], wetDrop: ['dots'] };
+      const cs = await px.evaluate((NEED) => {
+        const U = window.BugPathUI, out = { none: [], flat: [], need: [], tile: [], ids: BugPath.COMBOS.map((c) => c.id) };
+        // the board itself: a Garage stage draws its oil squares and a Roof stage its rain through the same drawer
+        const stage = (f) => BugPath.MAP_IDS.find((m) => f(BugPath.MAPS[m]));
+        [['oil', stage((m) => m.oil && Object.keys(m.oil).length)], ['rain', stage((m) => m.rain && m.rain.length)]].forEach(([kd, m]) => {
+          U.placeKinds = {}; BugPath.ui.begin(m, ['pin']); BugPath.ui.draw(); BugPath.ui.draw(); if (!(U.placeKinds[kd] > 0)) out.need.push('board:' + kd + '@' + m);
+        });
+        BugPath.ui.setMode('paused');
+        out.ids.forEach((id) => {
+          if (!BugPathLib.hasLoop(id)) { out.none.push(id); return; }
+          U.placeKinds = {}; U.auraKinds = {}; U.cloudsDrawn = 0; U.dotsDrawn = 0;
+          BugPathLib.close(); BugPathLib.open({ combo: id }); BugPathLib.paintAt(BugPathLib.still);
+          if (BugPathLib.flat) out.flat.push(id);
+          (NEED[id] || []).forEach((n) => {
+            const [a, b] = n.split(':'), ok = a === 'place' ? U.placeKinds[b] > 0 : a === 'aura' ? U.auraKinds[b] > 0 : a === 'cloud' ? U.cloudsDrawn > 0 : U.dotsDrawn > 0;
+            if (!ok) out.need.push(id + ':' + n);
+          });
+        });
+        BugPathLib.close(); BugPathLib.open({ tab: 'combos' });
+        out.chips = document.querySelectorAll('#lib-body .cmark').length;
+        out.ids.forEach((id) => {
+          const c = document.querySelector('#lib-body canvas[data-icon="combo:' + id + '"]'); if (!c) { out.tile.push(id + ':none'); return; }
+          const d = c.getContext('2d').getImageData(0, 0, 60, 60).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) ink++;
+          if (ink < 2000) out.tile.push(id + ':' + ink);
+        });
+        BugPathLib.close(); return out;
+      }, NEED);
+      check(cs.ids.length === 12 && !cs.none.length, `${W}: every combo id has its own loop (${cs.none.join(',') || 'all 12'})`);
+      check(!cs.flat.length, `${W}: no combo loop draws a flat colour square (${cs.flat.join(',') || 'none'})`);
+      check(!cs.need.length, `${W}: combo loops and the board use the shared drawers: oil, rain, aura ring, Pepper cloud, status dots (${cs.need.join(',') || 'all ok'})`);
+      check(!cs.tile.length && cs.chips === 0, `${W}: combo tiles are board art on a canvas, no text chips (${cs.tile.join(',') || 'all ok'})`);
+      await cx.close();
+    }
+    // ---- v1.140.2 Restart wave: pause menu mid-wave and the loss panel go back to the wave's start; a replay matches ----
+    for (const W of [390, 320]) {
+      const { context: cw0, page: pw } = await newPage(W);
+      await pw.goto(GAME); await pw.waitForSelector('#board', { state: 'attached' });
+      await pw.evaluate(() => localStorage.clear()); await pw.reload(); await pw.waitForSelector('#board', { state: 'attached' });
+      const pre = await pw.evaluate(() => {
+        BugPath.ui.begin(1, ['pin']); const s = BugPath.ui.s; let n = 0;
+        for (let r = 0; r < s.rows && n < 3; r++) for (let c = 0; c < s.cols && n < 3; c++) if (BugPath.build(s, 'pin', c, r)) n++;
+        BugPath.ui.setMode('play');
+        const look = () => { const q = BugPath.ui.s; return JSON.stringify({ w: q.wave, run: q.running, g: q.gold, l: q.lives, t: q.towers.map((t) => [t.k, t.c, t.r, t.lvl, t.fork || 0, t.aim || 0]), list: BugPath.ui.waveList() }); };
+        // the first run of wave 1, played on a copy (the engine is deterministic)
+        const c1 = BugPath.cloneRun(s); BugPath.startWave(c1); let k = 0; while (c1.running && k++ < 20000) BugPath.step(c1, 0.05);
+        window.__rw = { look, first: [c1.gold, c1.lives, c1.kills].join() };
+        return look();
+      });
+      await pw.evaluate(() => { BugPath.ui.start(); BugPath.ui.step(120); });
+      const mid = await pw.evaluate(() => ({ run: BugPath.ui.s.running, kills: BugPath.ui.s.kills }));
+      await pw.keyboard.press('p');
+      const rb = await pw.locator('#rewavep').boundingBox();
+      check(mid.run && await pw.isVisible('#rewavep') && rb.height >= 44 && (await pw.textContent('#rewavep')) === 'Restart wave' && await pw.isVisible('#restartp'), `${W}: mid-wave the pause menu has Restart wave beside Restart stage (44 px+: ${Math.round(rb.height)})`);
+      await pw.click('#rewavep');
+      check(await pw.isVisible('#restart') && (await pw.textContent('#restart-h')) === 'Restart this wave?' && await pw.evaluate(() => document.activeElement.id) === 'restart-keep', `${W}: it asks 'Restart this wave?' first, focus on Keep playing`);
+      await pw.screenshot({ path: path.join(SHOTS, `restart-wave-ask-${W}.png`) });
+      await pw.click('#restart-go');
+      const back = await pw.evaluate(() => ({ look: window.__rw.look(), mode: BugPath.ui.mode, run: JSON.parse(localStorage.getItem('og.bugpath.v2')).run }));
+      check(back.mode === 'play' && back.look === pre && back.run && back.run.wave === 0 && back.run.towers.length === 3, `${W}: Restart wave: back at wave 1's start, same gold, lives, towers and next-wave list; the run save too`);
+      const rep = await pw.evaluate(() => { BugPath.ui.start(); BugPath.ui.step(20000); const s = BugPath.ui.s; return [s.gold, s.lives, s.kills].join() + ' / ' + window.__rw.first; });
+      check(rep.split(' / ')[0] === rep.split(' / ')[1], `${W}: the replayed wave ends as the first one did (${rep})`);
+      // the loss panel: Restart wave there too; the save (Crumbs, best) goes back with the run
+      const lost = await pw.evaluate(() => {
+        const s = BugPath.ui.s, sv0 = JSON.stringify({ c: BugPath.ui.save.crumbs, b: BugPath.ui.save.best }); s.towers = [];
+        BugPath.ui.start(); s.lives = 1; BugPath.ui.step(20000); return { mode: BugPath.ui.mode, over: s.over, sv0 };
+      });
+      check(lost.mode === 'over' && lost.over && await pw.isVisible('#rewavep'), `${W}: the loss panel offers Restart wave`);
+      await pw.click('#rewavep'); await pw.click('#restart-go');
+      const lb = await pw.evaluate(() => ({ mode: BugPath.ui.mode, s: [BugPath.ui.s.wave, BugPath.ui.s.lives, BugPath.ui.s.over ? 1 : 0, BugPath.ui.s.running ? 1 : 0].join(), sv: JSON.stringify({ c: BugPath.ui.save.crumbs, b: BugPath.ui.save.best }), run: !!BugPath.ui.save.run }));
+      check(lb.mode === 'play' && lb.s === '1,20,0,0' && lb.sv === lost.sv0 && lb.run, `${W}: from the loss panel: wave 2's start with 20 lives; Crumbs, best and the run save as they were (${lb.s})`);
+      // a challenge: a lost wave restarted is not a lost try (no extra hint, tries as before)
+      const ch = await pw.evaluate(() => {
+        for (let m = 1; m <= 29; m++) BugPath.ui.save.best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };   // (the challenge's towers are owned)
+        BugPath.ui.beginChallenge(1); const s = BugPath.ui.s, l0 = JSON.stringify(BugPath.ui.save.chal || {});
+        BugPath.ui.start(); s.lives = 1; BugPath.ui.step(20000); const l1 = JSON.stringify(BugPath.ui.save.chal || {});
+        return { l0, l1, over: s.over };
+      });
+      await pw.click('#rewavep'); await pw.click('#restart-go');
+      const ch2 = await pw.evaluate(() => ({ l: JSON.stringify(BugPath.ui.save.chal || {}), ch: BugPath.ui.s.ch, mode: BugPath.ui.mode }));
+      check(ch.over && ch.l1 !== ch.l0 && ch2.l === ch.l0 && ch2.ch === 1 && ch2.mode === 'play', `${W}: a challenge wave restarted: still the challenge, its lost try taken back (${ch.l0} -> ${ch.l1} -> ${ch2.l})`);
+      await cw0.close();
+    }
+
+    // reduced motion: a combo card draws one still frame
+    {
+      const { context: cr1, page: pr1 } = await newPage(390, { reducedMotion: 'reduce' });
+      await pr1.goto(GAME); await pr1.waitForSelector('#board', { state: 'attached' });
+      const st = await pr1.evaluate(() => { BugPathLib.open({ combo: 'oilFire' }); return { anim: BugPathLib.animating, frames: BugPathLib.frames, say: document.querySelector('.lanim .loop').textContent }; });
+      check(!st.anim && st.frames === 1 && st.say.startsWith('still'), `reduced motion: a combo card draws one still frame (${JSON.stringify(st)})`);
+      await cr1.close();
     }
 
     // ---- v1.131.1: tower icons on the Tower Tree (on top of each tower's tree) and on the loadout picks (390 + 320) ----

@@ -211,11 +211,7 @@
   }
   function MAPS_ROW() { return BP.MAPS[UI.s.map].gutter; }
   function rainRects(g, z) {
-    (BP.MAPS[UI.s.map].rain || []).forEach(function (q, n) {
-      g.fillStyle = 'rgba(52,104,168,.22)'; g.fillRect(q[0] * z, q[1] * z, q[2] * z, q[3] * z);
-      g.strokeStyle = 'rgba(30,70,130,.6)'; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(q[0] * z + 1, q[1] * z + 1, q[2] * z - 2, q[3] * z - 2); g.setLineDash([]);
-      g.strokeStyle = 'rgba(30,80,150,.35)'; g.lineWidth = 1.2; for (var i = 0; i < q[2] * q[3] * 3; i++) { var x = (q[0] + rnd(i + n * 31) * q[2]) * z, y = (q[1] + rnd(i + n * 17 + 5) * q[3]) * z; g.beginPath(); g.moveTo(x, y); g.lineTo(x - z * 0.07, y + z * 0.2); g.stroke(); }
-    });
+    (BP.MAPS[UI.s.map].rain || []).forEach(function (q, n) { drawPlace(g, 'rain', q[0] * z, q[1] * z, z, { w: q[2], h: q[3], n: n }); });   // v1.140.2 the shared drawer
   }
   // moving rain: about 12 streaks a zone (60 at most), none under reduced motion
   function rainNow() {
@@ -234,16 +230,7 @@
     for (var px = z * 0.25; px < W; px += z * 0.36) for (var py = z * 0.12; py < z * 0.4; py += z * 0.18) { g.beginPath(); g.arc(px, py, Math.max(1, z * 0.03), 0, 7); g.fill(); }
   }
   function oilSquares(g, z) {
-    Object.keys(UI.s.oil || {}).forEach(function (k, n) {
-      var a = k.split(','), x = (+a[0] + 0.5) * z, y = (+a[1] + 0.5) * z;
-      // a flat puddle, wider than tall, see-through so it never reads as a bug; a thin rainbow sheen inside
-      g.fillStyle = 'rgba(22,22,26,.5)'; g.beginPath();
-      for (var j = 0; j <= 16; j++) { var t = j / 16 * TAU, rr = z * (0.4 + 0.05 * Math.sin(t * 3 + n)); g[j ? 'lineTo' : 'moveTo'](x + Math.cos(t) * rr, y + Math.sin(t) * rr * 0.55); }
-      g.fill();
-      g.globalAlpha = 0.6; g.lineWidth = 1.2;
-      ['#7a4fd6', '#2e9bd6', '#d6b42e'].forEach(function (col, i) { g.strokeStyle = col; g.beginPath(); g.ellipse(x + z * 0.05, y + z * 0.02, z * (0.12 + i * 0.05), z * (0.05 + i * 0.025), 0, 3.4, 5.4); g.stroke(); });
-      g.globalAlpha = 1;
-    });
+    Object.keys(UI.s.oil || {}).forEach(function (k, n) { var a = k.split(','); drawPlace(g, 'oil', +a[0] * z, +a[1] * z, z, { n: n }); });   // v1.140.2 the shared drawer
   }   // edge darker than the mock's #4a3824: 3:1 against the darkest planks
   function cobweb(g, x, y, sx, sy, sz) {
     g.save(); g.translate(x, y); g.scale(sx, sy); g.strokeStyle = 'rgba(250,250,245,.75)'; g.lineWidth = 1;
@@ -755,14 +742,29 @@
     UI.ringsDrawn = 0;
     UI.s.bugs.forEach(function (b) {
       var k = BP.auraKind(b); if (!k || b.hp <= 0 || BP.gone(b)) return;
-      var r = P(BP.auraR(UI.s, b)), x = P(b.pos[0]), y = P(b.pos[1]), col = AURA_COL[k]; UI.ringsDrawn++;
-      UI.ctx.save(); UI.ctx.globalAlpha = b.elder ? 0.16 : 0.09; UI.ctx.fillStyle = col; UI.ctx.beginPath(); UI.ctx.arc(x, y, r, 0, TAU); UI.ctx.fill();
-      UI.ctx.globalAlpha = 0.85; UI.ctx.strokeStyle = col; UI.ctx.lineWidth = 2; UI.ctx.setLineDash([7, 5]); UI.ctx.beginPath(); UI.ctx.arc(x, y, r, 0, TAU); UI.ctx.stroke();
-      if (b.elder) { UI.ctx.beginPath(); UI.ctx.arc(x, y, Math.max(4, r - 4), 0, TAU); UI.ctx.stroke(); }
-      UI.ctx.setLineDash([]); UI.ctx.restore();
-      auraBadge(k, x + r * Math.cos(2.3), y + r * Math.sin(2.3), Math.max(6, UI.tile * 0.17));
+      UI.ringsDrawn++; drawAura(UI.ctx, k, P(b.pos[0]), P(b.pos[1]), P(BP.auraR(UI.s, b)), b.elder, Math.max(6, UI.tile * 0.17));
     });
   }
+  // v1.140.2 one aura ring drawer (the board and the Library combos): soft tint, dashed edge in its colour, its badge on the edge
+  function drawAura(g, k, x, y, r, elder, br) {
+    var col = AURA_COL[k]; UI.auraKinds = UI.auraKinds || {}; UI.auraKinds[k] = (UI.auraKinds[k] || 0) + 1;
+    g.save(); g.globalAlpha = elder ? 0.16 : 0.09; g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.globalAlpha = 0.85; g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([7, 5]); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
+    if (elder) { g.beginPath(); g.arc(x, y, Math.max(4, r - 4), 0, TAU); g.stroke(); }
+    g.setLineDash([]); g.restore();
+    auraBadge(k, x + r * Math.cos(2.3), y + r * Math.sin(2.3), br, g);
+  }
+  UI.drawAura = drawAura;
+  // v1.140.2 one Pepper cloud drawer (the board and the Library): soft brown puffs and red flecks. a = fade in (0-1), dr = the drift
+  function drawCloud(g, cx2, cy2, R0, a, dr, rm) {
+    UI.cloudsDrawn = (UI.cloudsDrawn || 0) + 1;
+    g.save(); g.fillStyle = '#a0866a';
+    for (var pi = 0; pi < 5; pi++) { var an = pi * 1.26 + dr; g.globalAlpha = a * 0.32; g.beginPath(); g.arc(cx2 + Math.cos(an) * R0 * 0.45, cy2 + Math.sin(an) * R0 * 0.35, R0 * 0.55, 0, TAU); g.fill(); }
+    g.globalAlpha = a * 0.8; g.fillStyle = C.spot;
+    for (var fi = 0; fi < 7; fi++) { var fa = fi * 0.9 + dr * 3; g.fillRect(cx2 + Math.cos(fa) * R0 * 0.6 * rnd(fi), cy2 + Math.sin(fa) * R0 * 0.5 * rnd(fi + 3) - (rm ? 0 : (UI.T * 6 + fi) % 4), 2, 2); }
+    g.restore();
+  }
+  UI.drawCloud = drawCloud;
   UI.auraRings = auraRings;
   function auraIcons(b, x, y, z, hid) {
     if (hid && !hid.seen) return;
@@ -911,6 +913,17 @@
     } else if (kd === 'gate') {   // a door switch gate: its blue letter tag; shut: the grey cover and red bar
       tagBox(g, cx, cy, z, o.txt || 'A', '#24548a');
       if (o.shut) shutCover(g, cx, cy, z);
+    } else if (kd === 'oil') {   // v1.140.2 a Garage oil square: a flat puddle, wider than tall, see-through so it never reads as a bug; a thin rainbow sheen
+      var on = o.n || 0; g.fillStyle = 'rgba(22,22,26,.5)'; g.beginPath();
+      for (i = 0; i <= 16; i++) { var ot = i / 16 * TAU, orr = z * (0.4 + 0.05 * Math.sin(ot * 3 + on)); g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(ot) * orr, cy + Math.sin(ot) * orr * 0.55); }
+      g.fill(); g.globalAlpha = 0.6; g.lineWidth = 1.2;
+      ['#7a4fd6', '#2e9bd6', '#d6b42e'].forEach(function (cl, j) { g.strokeStyle = cl; g.beginPath(); g.ellipse(cx + z * 0.05, cy + z * 0.02, z * (0.12 + j * 0.05), z * (0.05 + j * 0.025), 0, 3.4, 5.4); g.stroke(); });
+      g.globalAlpha = 1;
+    } else if (kd === 'rain') {   // v1.140.2 a Roof rain zone (w x h squares from the top left): a blue wash, a dashed edge, still slanted streaks
+      var rw = o.w || 1, rh = o.h || 1, rn = o.n || 0;
+      g.fillStyle = 'rgba(52,104,168,.22)'; g.fillRect(x0, y0, rw * z, rh * z);
+      g.strokeStyle = 'rgba(30,70,130,.6)'; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(x0 + 1, y0 + 1, rw * z - 2, rh * z - 2); g.setLineDash([]);
+      g.strokeStyle = 'rgba(30,80,150,.35)'; g.lineWidth = 1.2; for (i = 0; i < rw * rh * 3; i++) { var sx = x0 + rnd(i + rn * 31) * rw * z, sy = y0 + rnd(i + rn * 17 + 5) * rh * z; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - z * 0.07, sy + z * 0.2); g.stroke(); }
     } else if (kd === 'wind') {   // the turning wind (a Library tile): Roof slate, the gust's white streaks with arrow heads
       g.fillStyle = '#8d99a3'; g.fillRect(x0, y0, z, z); g.strokeStyle = '#fff'; g.lineWidth = 2;
       [[0.3, 1], [0.7, -1]].forEach(function (q) { var y = y0 + z * q[0], d = q[1], xa = cx - d * z * 0.32, xb = cx + d * z * 0.32;
@@ -1022,12 +1035,7 @@
         UI.ctx.globalAlpha = Math.min(1, c2.t / 0.6) * 0.28; UI.ctx.fillStyle = '#1f2d5a';
         UI.ctx.beginPath(); UI.ctx.ellipse(P(c2.x), P(c2.y), P(c2.r) * 0.8, P(c2.r) * 0.6, 0, 0, TAU); UI.ctx.fill(); UI.ctx.globalAlpha = 1; return;
       }
-      var a = Math.min(1, c2.t / 0.6) * 0.32, R0 = P(c2.r), cx2 = P(c2.x), cy2 = P(c2.y), dr = rm ? 0 : (c2.life - c2.t) * 0.2;
-      UI.ctx.fillStyle = '#a0866a';
-      for (var pi = 0; pi < 5; pi++) { var an = pi * 1.26 + dr; UI.ctx.globalAlpha = a; UI.ctx.beginPath(); UI.ctx.arc(cx2 + Math.cos(an) * R0 * 0.45, cy2 + Math.sin(an) * R0 * 0.35, R0 * 0.55, 0, TAU); UI.ctx.fill(); }
-      UI.ctx.globalAlpha = Math.min(1, c2.t / 0.6) * 0.8; UI.ctx.fillStyle = C.spot;
-      for (var fi = 0; fi < 7; fi++) { var fa = fi * 0.9 + dr * 3; UI.ctx.fillRect(cx2 + Math.cos(fa) * R0 * 0.6 * rnd(fi), cy2 + Math.sin(fa) * R0 * 0.5 * rnd(fi + 3) - (rm ? 0 : (UI.T * 6 + fi) % 4), 2, 2); }
-      UI.ctx.globalAlpha = 1;
+      drawCloud(UI.ctx, P(c2.x), P(c2.y), P(c2.r), Math.min(1, c2.t / 0.6), rm ? 0 : (c2.life - c2.t) * 0.2, rm);
     });
     var budget = { burn: MAX_BURN };
     auraRings(); UI.auraIconsDrawn = 0; UI.eldersDrawn = 0;   // v1.130.0
