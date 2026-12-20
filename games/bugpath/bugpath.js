@@ -7,7 +7,7 @@
   // Node (tests, tools/bugpath-sim.js): the data files first; in the page index.html loads them before this file.
   if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/effects.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/tree.js'); }
   var DATA = root.BugPathData = root.BugPathData || {};
-  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, STATUS = DATA.STATUS, AIMED = DATA.AIMED, COMBO = DATA.COMBO, BIG_X = DATA.BIG_X, AURAS = DATA.AURAS, WATER_T = DATA.WATER_T, WATER_BONUS = DATA.WATER_BONUS, BASES = DATA.BASES, BASE_ORDER = DATA.BASE_ORDER, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
+  var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, STATUS = DATA.STATUS, AIMED = DATA.AIMED, COMBO = DATA.COMBO, BIG_X = DATA.BIG_X, AURAS = DATA.AURAS, WATER_T = DATA.WATER_T, WATER_BONUS = DATA.WATER_BONUS, GLUE_MARK = DATA.GLUE_MARK, BASES = DATA.BASES, BASE_ORDER = DATA.BASE_ORDER, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
   DATA.sideOk = sideOk; DATA.upAt = upAt; DATA.worldOf = worldOf; DATA.treeKey = treeKey; DATA.worldOpen = worldOpen; DATA.crumbsOf = crumbsOf; DATA.newGame = newGame; DATA.canBuild = canBuild;
 
   'use strict';
@@ -442,7 +442,8 @@
     // it; that group (its escort) follows 1 s later on the boss's road. A 2nd boss right after joins in the middle of the
     // same escort. Other groups run one after another, 1.5 s apart, as before.
     var el = elderOn(s.map);
-    function put(g, n0, road0) {   // one group's bugs from time `at`: Swarm extras, roads (road0: all on that road)
+    var pk = packsOf(s.map, w);
+    function put(g, n0, road0, pid) {   // one group's bugs from time `at`: Swarm extras, roads (road0: all on that road)
       var extra = 0; if (MS && (s.mk & 2) && !BUGS[g[0]].boss) { acc += g[1] * MS.more; extra = Math.max(0, Math.round(acc)); acc -= extra; }   // (rounded, the rest carried to the next group)   // Swarm: +more of each group (not bosses)
       var cnt = g[1] + extra, ev = extra ? cnt / extra : 0, pu = 0, out = [];
       for (var i = 0; i < cnt; i++) {
@@ -454,6 +455,7 @@
         var q0 = { t: g[0], at: at, scale: scale, path: lane != null ? lane : road, road: road };
         if (nog) q0.nog = 1;
         if (el && DATA.ELDER[g[0]]) q0.elder = 1;
+        if (pid != null) q0.pk = pid + 1;   // v1.139.0 in pack pid + 1 (the first group's index + 1)
         Q.push(q0); out.push(q0); at += g[2];
       }
       return out;
@@ -468,6 +470,10 @@
         at = after + 1.5;
         continue;
       }
+      if (pk[gi + 1]) {   // v1.139.0 a pack: this group and the next start at the same time, each with its own gaps
+        var c0 = at, e0, e1; put(g, 0, null, gi); e0 = at; at = c0; put(groups[++gi], 0, null, gi - 1); e1 = at;
+        at = Math.max(e0, e1) + 1.5; continue;
+      }
       put(g, 0); at += 1.5;
     }
     Q.sort(function (a, b) { return a.at - b.at; });
@@ -477,6 +483,19 @@
     hideUp(s, Q, w);
     return Q;
   }
+  // v1.139.0 packs (design bug-path-2/support-clusters, the picks): from 40% of a stage (wave 6 of 12, 9 of 20), not on
+  // the Desk, groups pair up in 2s (1+2, 3+4, ...): a pair starts at one time. A boss, and the escort just before a boss,
+  // never pairs. pk[j] = 1: group j joins group j - 1. Swarm extras join their own group as before.
+  var PACK_FROM = 0.4;
+  function packsOf(mapId, w) {
+    var m = MAPS[mapId], G = m.waves[w - 1] || [], pk = [];
+    if (worldOf(mapId).id === 1 || w - 1 < Math.ceil(PACK_FROM * m.waves.length)) return pk;
+    var ok = function (j) { return G[j] && !BUGS[G[j][0]].boss && !(G[j + 1] && BUGS[G[j + 1][0]].boss); };
+    for (var j = 1; j < G.length; j++) if (!pk[j - 1] && ok(j) && ok(j - 1)) pk[j] = 1;
+    return pk;
+  }
+  // The packs of wave w as [[group a, group b], ...] (the next-wave tip).
+  function packList(mapId, w) { var pk = packsOf(mapId, w), G = MAPS[mapId].waves[w - 1] || [], out = []; for (var j = 1; j < G.length; j++) if (pk[j]) out.push([G[j - 1], G[j]]); return out; }
   function hideUp(s, Q, w) {
     var R = HIDE_FROM[worldOf(s.map).id]; if (!R || w < R[0]) return;
     var k = 0, e = 0;
@@ -496,10 +515,17 @@
     Q.forEach(function (q) {
       var hk = q.t + (q.hid ? ':h' : '') + (q.elder ? ':e' : ''), r = by[hk]; if (!r) { r = by[hk] = { k: q.t, n: 0, e: 0, l: 0, boss: !!BUGS[q.t].boss, fly: !!BUGS[q.t].fly, hid: q.hid || BUGS[q.t].hide ? 1 : 0 }; if (q.elder) r.elder = 1; rows.push(r); }   // v1.130.0 an Elder: its own row   // v1.126.0 hidden ones: a row of their own
       r.n++; if (q.tier === 2) r.e++; if (q.tier === 3) r.l++;
+      if (q.pk && !r.pk) r.pk = q.pk;   // v1.139.0 a pack's rows
       var g = s.routes && s.routes[q.path] ? s.routes[q.path].gate : '';
       if (g) { if (!(g in gn)) { gn[g] = 0; gates.push(g); } gn[g]++; }
     });
     rows.sort(function (a, b) { return a.boss - b.boss; });
+    // v1.139.0 a pack (2 groups at one time): its rows sit together, the first with pack 'top', the last 'end'. A pack
+    // with only one kind still to come (during the wave) is a plain row.
+    var pn = {}; rows.forEach(function (r) { if (r.pk) pn[r.pk] = (pn[r.pk] || 0) + 1; });
+    rows.forEach(function (r) { if (r.pk && pn[r.pk] < 2) delete r.pk; });
+    var out = []; rows.forEach(function (r) { if (out.indexOf(r) >= 0) return; out.push(r); if (r.pk) rows.forEach(function (o) { if (o !== r && o.pk === r.pk && out.indexOf(o) < 0) out.push(o); }); });
+    rows = out; rows.forEach(function (r, i) { if (!r.pk) return; r.pack = rows[i - 1] && rows[i - 1].pk === r.pk ? (rows[i + 1] && rows[i + 1].pk === r.pk ? 'mid' : 'end') : 'top'; });
     gates.sort();
     return { w: live ? s.wave : s.wave + 1, live: live, n: Q.length, rows: rows, gates: gates.length > 1 || (s.swap && gates.length) ? gates.map(function (g) { return { g: g, n: gn[g] }; }) : [] };
   }
@@ -718,6 +744,7 @@
     if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
     if (kind === 'point' && bug.chew) { x *= COMBO.sugarTack; combo(s, 'sugarTack'); }   // v1.130.0 Sugar + Tack: a chewing bug
     if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
+    if (B.boss && bug.glueT > 0) x *= 1 + GLUE_MARK;   // v1.139.0 Glue Mark: a glued boss takes +75% from every hit
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
     if (bug.wellT > 0) { dmg += WELL; mark(s, bug, '+' + WELL); }   // v1.133.0 Ink Well: an Inked bug takes +1 from each hit (ticks skip hit(), so no burn grows)
     dmg = silk(s, bug, dmg);   // v1.130.0 Silk Link
@@ -1136,7 +1163,7 @@
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,
     waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, kitAid: kitAid, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
-    gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, waveList: waveList, step: step, posAt: posAt,
+    gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, sellValue: sellValue, sell: sell, startWave: startWave, queueOf: queueOf, packsOf: packsOf, packList: packList, PACK_FROM: PACK_FROM, GLUE_MARK: GLUE_MARK, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,
     MARKS: DATA.MARKS, MARK_K: DATA.MARK_K, MARK_CR: DATA.MARK_CR, markCount: markCount, markSize: markSize, marksOpen: marksOpen, hasMark: hasMark, earn: earn, tierUp: tierUp
   };

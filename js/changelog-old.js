@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.133.0', date: '2026-12-20', items: [
+      'Bug Path: three new support sides for the last upgrade. Ink Pot Ink Well: bugs it inks take +2 from every tower\u2019s hits.',
+      'Bug Path: Mirror Lens: towers near it get +0.3 range. Honey Pot Bee Keeper: towers near it pay 15% less for upgrades.',
+      'Bug Path: they replace Ink Pool, Focus Glass and Honey Trail. A tower you already took that side on gets the new one.'
+    ] },
     { version: 'v1.132.3', date: '2026-12-19', items: [
       'Pip Climb: the Armsmaster gets 1, 2, 3 and 4 each turn again (after a reload it got 10 dice).',
       'Pip Climb: extra dice do nothing for the Armsmaster. Spare Throw turns its first 1 into a 4.'

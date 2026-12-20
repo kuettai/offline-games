@@ -30,7 +30,7 @@
     hornet: 'Boss: the Hornet Queen. She flies, calls 2 Wasps every 8 s, and 3 more come out when she dies.'
   };
   var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'Heavy Ink or Ink Well'], glue: ['3 bugs, 65%', 'acid hurts'],
-    lamp: ['light 2.4', 'See Far or Warm Glow'], stamp: ['hit 14', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
+    lamp: ['light 2.4', 'See Far or Warm Glow'], stamp: ['hit 28', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', 'Twin Mirror or Lens'], trap: ['snaps for 50', 'resets in 2.5 s'],
     torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
@@ -75,8 +75,8 @@
   // closes (ui/main.js). Under reduced motion nothing pops and no coins fly.
   var PL = window.BugPathPlace;
   var NOTE = {
-    pin: 'Cheap and fast. Hits flyers. Shells block it.', ink: 'Splashes a group and cracks shells.', glue: 'Slows bugs. Bosses feel half.',
-    lamp: 'The light tower: hidden bugs in its light can be hit. A small spark.', stamp: 'One big hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
+    pin: 'Cheap and fast. Hits flyers. Shells block it.', ink: 'Splashes a group and cracks shells.', glue: 'Slows bugs. Bosses feel half, but take +75% while glued.',
+    lamp: 'The light tower: hidden bugs in its light can be hit. A small spark.', stamp: 'One big, slow hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
     pepper: 'A pepper cloud: hurts ground bugs, stops healing.', mirror: 'Small. Bounces Lamp sparks on at full power.',
     trap: 'On the road: snaps the first ground bug.', torch: 'Fire: x2 on oiled bugs, gets past shells.', fan: 'No damage: blows flyers back.',
     rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.',
@@ -399,9 +399,13 @@
     var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
     // v1.126.0 hidden tags: '3 hidden Roaches.' (the bugs that come hidden this wave; Shades are hidden anyway)
     var hd = BP.waveList(UI.s).rows.filter(function (r) { return r.hid && !BP.BUGS[r.k].hide; }).map(function (r) { return r.n + ' hidden ' + plural(BP.BUGS[r.k].name, r.n); });
-    return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (hd.length ? ' ' + hd.join(', ') + ': a Lamp shows them.' : '') + (tips.length ? ' ' + tips.join(' ') : '') + (ht ? ' ' + ht : '');
+    // v1.139.0 packs: '8 Hoppers and 6 Beetles come together, in one pack.'
+    var pks = BP.packList(UI.s.map, w).map(function (p) { return p.map(function (g) { return g[1] + ' ' + plural(BP.BUGS[g[0]].name, g[1]); }).join(' and ') + ' come together, in one pack.'; });
+    if (boss && BP.BUGS[boss].dig && UI.s.map === MOLE_HILL) tips.push(DIG_TIP);   // v1.139.0 Mole Hill stays a Stamp stage (the user's ok)
+    return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (pks.length ? ' ' + pks.join(' ') : '') + (hd.length ? ' ' + hd.join(', ') + ': a Lamp shows them.' : '') + (tips.length ? ' ' + tips.join(' ') : '') + (ht ? ' ' + ht : '');
   }
 
+  var MOLE_HILL = 10, DIG_TIP = UI.DIG_TIP = 'Dig boss: Stamp hits it when it pops up.';
   // v1.104.0 the hit table in the next-wave tip: for the first 2 traits the wave has (shells, flyers, hidden, big),
   // your towers, best first: 'Shells: Stamp x1, Ink Pot x1, Pin \u2013.' Read from BP.HITS.
   var TIP_TRAITS = [['shell', function (B) { return B.shell; }], ['fly', function (B) { return B.fly; }], ['hide', function (B) { return B.hide; }], ['big', function (B) { return B.big && !B.boss; }]];
@@ -735,7 +739,7 @@
   function plural(nm, n) { return n === 1 || /s$|fish$/.test(nm) ? nm : /[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(nm) ? nm + 'es' : nm + 's'; }
   UI.plural = plural;
   function rowSay(r) {
-    var B = BP.BUGS[r.k], a = (B.boss ? 'Boss: ' : '') + r.n + ' ' + (r.elder ? 'Elder ' : '') + plural(B.name, r.n);
+    var B = BP.BUGS[r.k], a = (r.pack === 'top' ? 'Together, in one pack: ' : '') + (B.boss ? 'Boss: ' : '') + r.n + ' ' + (r.elder ? 'Elder ' : '') + plural(B.name, r.n);
     if (r.fly) a += ', flying';
     if (r.hid) a += ', hidden';
     if (r.e) a += ', ' + r.e + (r.e === 1 ? ' Elite' : ' Elites');
@@ -747,11 +751,11 @@
       (L.gates.length ? ' (' + L.gates.map(function (g) { return g.n + ' at gate ' + g.g; }).join(', ') + ')' : '') + '. ' + L.rows.map(rowSay).join('; ') + '.';
   }
   function nwRow(r) {
-    return '<div class="nw-row' + (r.hid ? ' hid' : '') + '" role="listitem" data-k="' + r.k + '" data-h="' + (r.hid ? 1 : 0) + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
+    return '<div class="nw-row' + (r.hid ? ' hid' : '') + (r.pack ? ' pk ' + r.pack : '') + '" role="listitem" data-k="' + r.k + '" data-h="' + (r.hid ? 1 : 0) + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
       '<span class="n">' + r.n + 'x</span>' + (r.boss ? '<svg class="nw-cr" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.crown + '</svg>' : '') +
       '<span class="nw-ic"><canvas data-k="' + r.k + '" width="60" height="60"></canvas>' + (r.fly ? '<svg class="wg" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.wing + '</svg>' : '') + (r.hid ? '<svg class="ey" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.eye + '</svg>' : '') + '</span>' +
       (r.e ? '<span class="nw-t e"><i><svg viewBox="0 0 24 24">' + NW_SVG.star + '</svg></i>' + r.e + '</span>' : '') +
-      (r.l ? '<span class="nw-t l"><i>L</i>' + r.l + '</span>' : '') + '</div>';
+      (r.l ? '<span class="nw-t l"><i>L</i>' + r.l + '</span>' : '') + (r.pack === 'top' ? '<span class="nw-pk" aria-hidden="true">TOGETHER</span>' : '') + '</div>';
   }
   // The spot: ui/place.js listSpot (bottom left first, never a box with a gate or a store).
   function spotOf(s, wT, hT) {

@@ -449,6 +449,10 @@ async function pickPort() {
       await tap(p9, sq0[0], sq0[1]);
       const picks = await p9.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); return [...document.querySelectorAll('.tm-rb')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.k, Math.round(r.width), Math.round(r.height), r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom]; }); });
       check(picks.length === 7 && picks.filter((p) => p[0]).length === 6 && picks.some((p) => p[0] === 'sprinkler') && picks.every((p) => p[1] >= 47 && p[2] >= 47 && p[3]), `${W}: a ring of 6 towers with the Sprinkler and the Base button (v1.128.0), 48 px each, on the board (${picks.map((p) => p[1]).join(',')})`);
+      // v1.139.0 support cost cuts in the build ring: Sprinkler 55 (was 70), Glue 45 (was 60) when in the kit
+      const rc = await p9.evaluate(() => [...document.querySelectorAll('.tm-rb[data-k]')].map((b) => [b.dataset.k, b.getAttribute('aria-label'), b.textContent]));
+      const spr = rc.find((x) => x[0] === 'sprinkler'), gl = rc.find((x) => x[0] === 'glue');
+      check(spr && spr[1] === 'Sprinkler, 55 gold' && /55/.test(spr[2]) && (!gl || (gl[1] === 'Glue, 45 gold' && /45/.test(gl[2]))), `${W}: the build ring shows the cut costs (Sprinkler 55${gl ? ', Glue 45' : ''}): ${rc.map((x) => x[1]).join(' | ')}`);
       await tap(p9, sq0[0], sq0[1]);
       // v1.116.0 a busy next-wave list (Mole Hill wave 20: 4 kinds and the boss) fits inside the board; Start on one line
       const row = await p9.evaluate(async () => {
@@ -482,6 +486,31 @@ async function pickPort() {
         const lch = await p9.evaluate(() => { const U = BugPath.ui; U.s.wave = 1; U.pick(0, 0); U.pick(0, 0); return [...document.querySelectorAll('#nwl .nw-row')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-label')); });
         check(lch.some((t) => /^leaf:\d+ Leafcutters?$/.test(t)), 'Lawn wave 2: a Leafcutter row (' + lch.join(' | ') + ')');
       }
+      // v1.139.0 a pack (Lawn wave 6): 2 rows with a red bracket, TOGETHER on the first, the tip in words, all on the board
+      const pk = await p9.evaluate(() => {
+        const U = BugPath.ui, BP = BugPath; U.s.wave = 5; U.pick(0, 0); U.pick(0, 0);
+        const L = document.getElementById('nwl'); L.getAnimations({ subtree: true }).forEach((a) => a.finish());
+        const rows = [...L.querySelectorAll('.nw-row')], pr = rows.filter((r) => r.classList.contains('pk'));
+        const tag = L.querySelector('.nw-pk'), b = document.getElementById('board').getBoundingClientRect(), q = L.getBoundingClientRect(), tr = tag && tag.getBoundingClientRect();
+        const G = BP.MAPS[6].waves[5];
+        return { n: pr.length, top: pr[0] && pr[0].classList.contains('top'), end: pr.length && pr[pr.length - 1].classList.contains('end'), kinds: pr.map((r) => r.dataset.k), want: [G[0][0], G[1][0]],
+          tag: tag && tag.textContent, tagIn: tag && pr[0].contains(tag) && tr.right <= q.right + 0.5, col: pr[0] && getComputedStyle(pr[0], '::before').borderLeftColor, label: pr[0] && pr[0].getAttribute('aria-label'),
+          plain: rows.filter((r) => !r.classList.contains('pk')).length, inside: q.left >= b.left && q.right <= b.right && q.top >= b.top && q.bottom <= b.bottom,
+          tip: document.getElementById('next').textContent };
+      });
+      check(pk.n === 2 && pk.top && pk.end && pk.kinds.join() === pk.want.join() && pk.tag === 'TOGETHER' && pk.tagIn && pk.col === 'rgb(179, 32, 30)' && /^Together, in one pack: /.test(pk.label) && pk.inside,
+        `${W}: Lawn wave 6: a pack of 2 rows (${pk.kinds.join(', ')}), a red bracket, TOGETHER on the first row, in the list, the list on the board (${JSON.stringify(pk)})`);
+      check(/come together, in one pack\./.test(pk.tip), `${W}: the wave tip says the pack in words: ${pk.tip}`);
+      const pk0 = await p9.evaluate(() => { const U = BugPath.ui; U.s.wave = 4; U.pick(0, 0); U.pick(0, 0); return document.querySelectorAll('#nwl .nw-row.pk').length + ':' + /together/.test(document.getElementById('next').textContent); });
+      check(pk0 === '0:false', `${W}: Lawn wave 5: no pack yet (${pk0})`);
+      await p9.evaluate(() => { const U = BugPath.ui; U.s.wave = 5; U.pick(0, 0); U.pick(0, 0); });
+      await p9.waitForTimeout(800);
+      if (SHOTS) await p9.screenshot({ path: path.join(SHOTS, `pack-${W}.png`) });
+      // v1.139.0 Mole Hill stays a Stamp stage: its dig boss wave has the tip (Hose Line's does not)
+      const dig = await p9.evaluate(() => { const U = BugPath.ui, BP = BugPath, out = {};
+        for (const m of [9, 10]) { const w = BP.MAPS[m].waves.findIndex((g) => g.some((x) => x[0] === 'mole')) + 1; U.s.map = m; U.s.wave = w - 1; U.s.waves = BP.MAPS[m].waves.length; U.pick(0, 0); U.pick(0, 0); out[m] = document.getElementById('next').textContent; }
+        U.s.map = 6; U.s.waves = 12; U.s.wave = 5; U.pick(0, 0); U.pick(0, 0); return out; });
+      check(dig[10].includes('Dig boss: Stamp hits it when it pops up.') && !dig[9].includes('Dig boss:'), `${W}: Mole Hill's dig boss wave tip: 'Dig boss: Stamp hits it when it pops up.' (${dig[10]})`);
       await p9.screenshot({ path: path.join(OUT, `garden-${W}.png`) });
       await c9.close();
     }
@@ -825,6 +854,15 @@ async function pickPort() {
       check(P.hasF ? P.forks === 2 && P.fk[0].includes(P.fw[0]) && P.fk[1].includes(P.fw[1]) : P.forks === 0, `${W}: the fork cards read FORKS (${P.hasF ? P.fk.join(' / ') : 'no FORKS yet: hidden'})`);
       await pl.evaluate(() => BugPathLib.paintAt(0.42));
       await pl.screenshot({ path: path.join(OUT, `lib-pin-${W}.png`) });
+      // v1.139.0 the Glue card: Glue Mark in Good vs; the Stamp card: hit 16 every 4 s, Heavy Stamp 28, the forks' numbers
+      const libCard = async (k) => { await pl.click('.ltab[data-tab="towers"]'); await pl.click('#lib button.ti[data-k="' + k + '"]'); await pl.waitForTimeout(250);
+        return pl.evaluate(() => ({ st: [...document.querySelectorAll('#lib .lstats div')].map((d) => d.querySelector('b').textContent), gb: document.querySelector('#lib .gb').textContent, l2: document.querySelector('#lib .lv2').textContent, ft: [...document.querySelectorAll('#lib .lfk')].map((e) => e.textContent).join(' / ') })); };
+      const GC = await libCard('glue');
+      check(/Good vs.*\(Glue Mark: \+75% from every hit while glued\)/.test(GC.gb) && GC.st[0] === '45', `${W}: the Glue card: cost 45, Glue Mark +75% in Good vs (${GC.st.join(', ')} | ${GC.gb})`);
+      if (SHOTS) await pl.screenshot({ path: path.join(SHOTS, `lib-glue-${W}.png`) });
+      const SC = await libCard('stamp');
+      check(SC.st.join('|') === '120|16|1.5|4 s' && /28/.test(SC.l2) && /Every 3\.4 s|3\.4 s/.test(SC.ft) && /36/.test(SC.ft) && /4\.4 s/.test(SC.ft), `${W}: the Stamp card: hit 16 every 4 s, Heavy Stamp 28, Quake every 3.4 s, Big Boot 36 every 4.4 s (${SC.st.join(', ')} | ${SC.l2} | ${SC.ft})`);
+      if (SHOTS) await pl.screenshot({ path: path.join(SHOTS, `lib-stamp-${W}.png`) });
       await pl.click('.ltab[data-tab="bugs"]');
       check(await pl.evaluate(() => !BugPathLib.animating && !document.getElementById('lib-cv')), `${W}: the animation stops when the card closes`);
       await pl.click('#lib button.ti[data-k="beetle"]');

@@ -11,7 +11,7 @@
     inkSplash: '+0.1 {splash}', inkCost: '-5 {coin}', inkSlow: '{snail} 10%, 0.5 s', inkHit: '+0.5 {fist}', inkAir: 'Every 8th: {fist} {wing}', inkBrittle: '{ink} {shell} +25% {fist}, 2 s',
     glueLong: '+0.25 s {hourglass}', glueMulti: '+1 {bug}', glueBoss: '{crown} full glue, stop 0.6 s', glueAcid: 'Level 2: acid 0.5/s {fist}', gluePin: 'Stuck: Pins +0.5 {fist}', glueRange: '+0.2 {ring}',
     lampRange: '+0.15 {ring}', lampChain: '+1 {bug} jump', lampSee: '+0.5 {eye} light', lampFar: 'See Far +0.2 {ring}', lampStun: 'Every 4th: {stun} 0.15 s', lampGlow: 'Warm Glow 25 \u2192 30% {clock}',
-    stampHit: '+1 {fist}', stampCost: '-10 {coin}', stampBoss: '+20% {fist} {crown}', stampFast: '-0.1 s {clock}', stampSlow: '{snail} 15%, 0.5 s', stampQuake: 'Level 2: 0.4 {splash}',
+    stampHit: '+2 {fist}', stampCost: '-10 {coin}', stampBoss: '+20% {fist} {crown}', stampFast: '-0.2 s {clock}', stampSlow: '{snail} 15%, 0.5 s', stampQuake: 'Level 2: 0.4 {splash}',
     sprRange: '+0.2 {ring}', sprCost: '-10 {coin}', sprPush: '+0.2 {push}', sprMulti: '+1 {bug}', sprSoak: 'Pushed: {snail} 20%, 1 s', sprFast: '-0.3 s {clock}',
     slRange: '+0.3 {ring}', slCost: '-10 {coin}', slSplash: 'Pebble Burst +0.2 {splash}', slNet: 'Net +0.5 s {hourglass}', slAir: '+1 {fist} {wing}', slGround: 'Full {fist} on ground',
     ftRange: '+0.3 {ring}', ftCost: '-15 {coin}', ftGut: 'Twin Head -1 s digest', ftBig: 'Iron Jaw +20 {fist}', ftSee: '{eye}', ftSlow: 'In reach {snail} 10%',

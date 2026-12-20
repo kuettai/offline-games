@@ -110,6 +110,7 @@
     if (T.kind === 'spark') good.push(reason(function (B) { return nb(B) && (B.hide || B.fly); }, 'sees hidden, hits flyers'));
     if (T.kind === 'blast' || T.kind === 'crush') good.push(reason(function (B) { return B.shell; }, 'cracks shells'));
     if (T.kind === 'crush') good.push(reason(function (B) { return B.boss; }, 'one big hit'));
+    if (T.kind === 'glue') good.push(reason(function (B) { return B.boss; }, 'Glue Mark: +' + Math.round(BP.GLUE_MARK * 100) + '% from every hit while glued'));   // v1.139.0
     if (T.kind === 'glue') good.push(reason(function (B) { return nb(B) && B.sp >= 1.2; }, 'slows them'));
     if (T.kind === 'push') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp <= 0.8; }, 'pushes slow walkers back'));
     if (T.kind === 'cloud') good.push(reason(function (B) { return B.heal; }, 'no healing in the cloud'));
