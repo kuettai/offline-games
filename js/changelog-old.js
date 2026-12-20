@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.137.1', date: '2026-12-20', items: [
+      'Pip Climb: more icon text. A card\u2019s quest, weapon mod and notch lines, Long Trap, the Magic Quiver rows, Shift Step, the Magician\u2019s zones and quest done notes now show icons too.',
+      'Pip Climb: Long Trap\u2019s card in a fight now shows the right Dazed number. Library pact rows and the gear list fit the screen on small phones.'
+    ] },
     { version: 'v1.137.0', date: '2026-12-20', items: [
       'Pip Climb: Icon text. Cards, rewards, artifacts, pacts, the tree and the Library show short icon lines; a die with ? is the die you put there.',
       'Pip Climb: the long text is still there: tap or hold, or switch Icon text off on Pause.',

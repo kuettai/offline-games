@@ -46,13 +46,13 @@
     if (!BP.unlocked(UI.save, m)) return;
     var own = BP.owned(UI.save), wid = BP.worldOf(m).id, mo = BP.marksOpen(UI.save, wid);
     if (!kit && (own.length > BP.KIT || mo)) {
-      UI.kitFor = m; UI.kitPick = BP.kitOf(own, UI.save.kit, wid); UI.mkPick = mo ? (UI.save.mkOn && UI.save.mkOn[wid]) || 0 : 0; setMode('kit'); return;
+      UI.kitFor = m; UI.kitPick = BP.kitOf(own, UI.save.kit, wid, BP.bansOf(UI.save, m)); UI.mkPick = mo ? (UI.save.mkOn && UI.save.mkOn[wid]) || 0 : 0; setMode('kit'); return;
     }
     mk = mo ? (mk | 0) & 31 : 0;
     if (mo && kit) { UI.save.mkOn = UI.save.mkOn || {}; if (mk) UI.save.mkOn[wid] = mk; else delete UI.save.mkOn[wid]; }
     abandon();
-    var k = BP.kitOf(own, kit || UI.save.kit, BP.worldOf(m).id);
-    if (kit) UI.save.kit = k.slice();
+    var bans = BP.bansOf(UI.save, m), k = BP.kitOf(own, kit || UI.save.kit, BP.worldOf(m).id, bans);   // v1.143.0 the stage's bans
+    if (kit) UI.save.kit = BP.keepBanned(k, UI.save.kit, bans);
     var grid = UI.s ? UI.s.cols : 0;
     UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k, mk: mk }); UI.sel = null; UI.cursor = null; UI.acc = 0;
     if (UI.s.cols !== grid) fit();   // a 9 x 13 Garden map after a 7 x 11 Desk map, or back

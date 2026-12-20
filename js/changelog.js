@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.143.0', date: '2026-12-20', items: [
+      'Bug Path: tower bans. Stages 2 and 3 of each world lock 1 of your towers, stages 4 and 5 lock 2. Stage 1 and Challenges have none.',
+      'Bug Path: a locked tower shows a lock on the pick screen, and a box says why, with a tower to try instead (Stamp out? Try Glue: a glued boss takes +75%).',
+      'Bug Path: bans start once you own 8 towers, and never take the last tower that answers a threat. A saved pick swaps a locked tower for its try tower.',
+      'Bug Path: Glue now counts as a Bosses answer on the pick chips (not on Mole Hill: the Mole digs out). Some stages changed their bug health so they stay as hard as before.'
+    ] },
     { version: 'v1.142.0', date: '2026-12-20', items: [
       'Pip Parade: turn your phone sideways for a wide room. The lane runs along the bottom, the charm sits at your right thumb and hero health is in the top bar.',
       'Pip Parade sideways: the next wave waits, faded, past a door ahead, so you can save a chain for it. Exit is in the pause panel.',
@@ -47,10 +53,6 @@
     ] },
     { version: 'v1.137.2', date: '2026-12-20', items: [
       'Pip Climb: more icon text. The foe\u2019s next move, the foe die sheet and the Up and But rows of a pact in the hero tree now show icons. Tap the next move to read it in full.'
-    ] },
-    { version: 'v1.137.1', date: '2026-12-20', items: [
-      'Pip Climb: more icon text. A card\u2019s quest, weapon mod and notch lines, Long Trap, the Magic Quiver rows, Shift Step, the Magician\u2019s zones and quest done notes now show icons too.',
-      'Pip Climb: Long Trap\u2019s card in a fight now shows the right Dazed number. Library pact rows and the gear list fit the screen on small phones.'
     ] }
 
 

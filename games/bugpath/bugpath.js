@@ -114,13 +114,44 @@
   function owned(save) { return ORDER.filter(function (k) { return worldOpen(save, TOWER_WORLD[k] || 1); }); }
   function required(wid, own) { return (REQUIRED[wid] || []).filter(function (k) { return !own || own.indexOf(k) >= 0; }); }
   // wid: the stage's world (its required towers go first; extra picks drop off the end).
-  function kitOf(own, pick, wid) {
+  // v1.143.0 bans (bans: bansOf's list): a banned tower is not owned for this stage; a saved pick with one in it
+  // takes its "Try" tower instead (when owned, not banned and not picked already).
+  function kitOf(own, pick, wid, bans) {
+    var bk = (bans || []).map(function (b) { return b.k; });
+    if (bk.length) {
+      own = own.filter(function (x) { return bk.indexOf(x) < 0; });
+      if (Array.isArray(pick)) pick = pick.map(function (x) { var b = bans[bk.indexOf(x)]; return b ? (b.t && own.indexOf(b.t) >= 0 && pick.indexOf(b.t) < 0 ? b.t : null) : x; });
+    }
     var req = required(wid, own);
     if (own.length <= KIT) return own.slice();   // no pick: all come, in their order
     var rest = own.filter(function (x) { return req.indexOf(x) < 0; });
     var k = Array.isArray(pick) ? rest.filter(function (x) { return pick.indexOf(x) >= 0; }) : [];
     if (!Array.isArray(pick) || (!req.length && !k.length)) k = rest;
     return req.concat(k).slice(0, KIT);
+  }
+
+  // v1.143.0 tower bans (data/worlds.js BANS; design bug-path-2/bans): the stage's bans for this save, as
+  // [{ k, t, why }] (t: the "Try" tower, null when there is no hint or it is not owned yet). Relax: the first n bans
+  // with owned - n >= KIT (a Desk player with 5 towers: none; with 7: the first). No save: all towers owned.
+  function bansOf(save, mapId) {
+    var own = save ? owned(save) : ORDER, out = [];
+    (DATA.BANS[mapId] || []).forEach(function (b) {
+      if (own.indexOf(b[0]) < 0 || own.length - (out.length + 1) < KIT) return;
+      out.push({ k: b[0], t: b[1] && own.indexOf(b[1]) >= 0 ? b[1] : null, why: b[2] || '' });
+    });
+    return out;
+  }
+
+  // The pick to save after a banned stage: a banned tower the old pick had comes back in place of its Try tower (when
+  // the Try was filled for it), or in a free slot, so one ban does not drop it from later stages.
+  function keepBanned(kit, old, bans) {
+    var out = kit.slice(); old = Array.isArray(old) ? old : [];
+    (bans || []).forEach(function (b) {
+      if (old.indexOf(b.k) < 0 || out.indexOf(b.k) >= 0) return;
+      var i = b.t && old.indexOf(b.t) < 0 ? out.indexOf(b.t) : -1;
+      if (i >= 0) out[i] = b.k; else if (out.length < KIT) out.push(b.k);
+    });
+    return out;
   }
 
   // ---- geometry
@@ -373,17 +404,18 @@
     { k: 'hide', name: 'Hidden', has: function (B, q) { return B.hide || q.hid; }, ok: function (t) { return t === 'lamp'; }, base: 'mag' },
     { k: 'fast', name: 'Fast', has: function (B, q, s) { return B.sp * (s.mkSp || 1) >= 1.5; }, ok: function (t) { return !!KIT_SLOW[t]; } },
     { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper'; } },
-    { k: 'boss', name: 'Bosses', has: function (B) { return B.boss; }, ok: function (t) { return DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6; } }
+    // v1.143.0 (bans): Glue counts for Bosses (the Glue Mark: a glued boss takes +75%), not on Mole Hill (the Mole digs out).
+    { k: 'boss', name: 'Bosses', has: function (B) { return B.boss; }, ok: function (t, dig) { return (DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6) || (t === 'glue' && !dig); } }
   ];
   function kitAid(save, mapId, kit, mk) {
-    var s = newGame(mapId, { mk: mk }), n = {}, bases = save ? ownedBases(save) : [];
+    var s = newGame(mapId, { mk: mk }), n = {}, bases = save ? ownedBases(save) : [], dig = mapId === 10;
     for (var w = 1; w <= s.waves; w++) queueOf(s, w).forEach(function (q) { var B = BUGS[q.t]; KIT_AID.forEach(function (c) { if (c.has(B, q, s)) n[c.k] = (n[c.k] || 0) + 1; }); });
     return KIT_AID.map(function (c) {
-      var who = kit.filter(function (t) { return TOWERS[t] && c.ok(t); });
+      var who = kit.filter(function (t) { return TOWERS[t] && c.ok(t, dig); });
       if (c.base && bases.indexOf(c.base) >= 0) who.push('base:' + c.base);
       // v1.136.0 'none': no owned tower or base could answer it at all yet (Healers in the Garden: no Pepper Shaker yet),
       // so it is not a dead end to warn about. 'no' only when an owned one could, but none is picked. (No save: all owned.)
-      var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t); });
+      var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t, dig); });
       return { k: c.k, name: c.name, n: cnt, who: who, st: !cnt ? 'off' : who.length ? 'ok' : can ? 'no' : 'none' };
     });
   }
@@ -1170,7 +1202,7 @@
     worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
     STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
-    pickSide: pickSide, respec: respec, respecBranch: respecBranch, branchSpent: branchSpent, owned: owned, kitOf: kitOf, costOf: costOf, inKit: inKit, waveGold: waveGold,
+    pickSide: pickSide, respec: respec, respecBranch: respecBranch, branchSpent: branchSpent, owned: owned, kitOf: kitOf, bansOf: bansOf, keepBanned: keepBanned, BANS: DATA.BANS, costOf: costOf, inKit: inKit, waveGold: waveGold,
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
     honeyPay: honeyPay, candleOn: candleOn, burnIt: burnIt, cubeUp: cubeUp, CUBE_GAP: CUBE_GAP,
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,

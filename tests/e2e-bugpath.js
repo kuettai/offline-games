@@ -986,7 +986,7 @@ async function pickPort() {
       const B = await pgg.evaluate(() => {
         const s = BugPath.ui.s; s.gold = 9999;
         const onOil = BugPath.canBuild(s, 3, 1, null, 'torch');
-        const t1 = BugPath.build(s, 'torch', 3, 2), t2 = BugPath.build(s, 'torch', 5, 8), f = BugPath.build(s, 'fan', 7, 2), p1 = BugPath.build(s, 'pin', 2, 5), l = BugPath.build(s, 'lamp', 5, 3);
+        const t1 = BugPath.build(s, 'torch', 3, 2), t2 = BugPath.build(s, 'torch', 5, 8), f = BugPath.build(s, 'fan', 7, 2), p1 = BugPath.build(s, 'pin', 2, 5), l = BugPath.build(s, 'stamp', 5, 3);   // v1.143.0 Tool Wall bans the Lamp
         BugPath.ui.start(); let oiled = 0, marks = [], fl = 0;
         for (let i = 0; i < 260; i++) { BugPath.ui.step(1); if (s.bugs.some((b) => b.oilT > 0)) oiled++; const fx = BugPath.ui.fx; marks = marks.concat(fx.marks); }
         return { onOil, built: !!(t1 && t2 && f && p1 && l), oiled, x2: marks.includes('x2'), dots: BugPath.ui.fx.dots };
@@ -1060,7 +1060,7 @@ async function pickPort() {
       // the wave: tiers drawn, Rod bolts on wet bugs (x2 marks), rain streaks (not reduced)
       const B = await p6.evaluate(() => {
         const s = BugPath.ui.s; s.gold = 9999;
-        const rod = BugPath.build(s, 'rod', 5, 4), bar = BugPath.build(s, 'barrel', 3, 4), pin = BugPath.build(s, 'pin', 2, 2), lamp = BugPath.build(s, 'lamp', 6, 6);
+        const rod = BugPath.build(s, 'rod', 5, 4), bar = BugPath.build(s, 'barrel', 3, 4), pin = BugPath.build(s, 'pin', 2, 2), lamp = BugPath.build(s, 'stamp', 6, 6);   // v1.143.0 Slate Cross bans the Lamp
         BugPath.ui.start(); let marks = [], tiers = 0;
         for (let i = 0; i < 400 && !marks.includes('x2'); i++) { BugPath.ui.step(1); marks = marks.concat(BugPath.ui.fx.marks); tiers = Math.max(tiers, s.bugs.filter((b) => b.tier).length); }
         return { built: !!(rod && bar && pin && lamp), x2: marks.includes('x2'), tiers, wet: s.bugs.some((b) => b.wetT > 0) };
@@ -2139,18 +2139,18 @@ async function pickPort() {
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-bad-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'lamp']);
       const good = await chips();
-      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:none:3,boss:no:3' && good.head === 'Bosses: nothing answers \u00b7 Healers: no tower yet' && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
+      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:none:3,boss:ok:3' && good.head === 'your picks answer every threat they can \u00b7 Healers: no tower yet' && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-good-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'stamp']);
       check((await chips()).st[2] === 'hide:no:8', `${W}: a Pin (Big Needle sees later) does not answer Hidden`);
       // the Magnifier: once the Kitchen is open it answers Hidden with no Lamp
       await pk.evaluate(() => { const S = JSON.parse(localStorage.getItem('og.bugpath.v2')); BugPath.MAP_IDS.forEach((m) => { S.best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 }; }); localStorage.setItem('og.bugpath.v2', JSON.stringify(S)); });
       await pk.reload(); await pk.waitForSelector('.mapb', { state: 'attached' }); await stage(pk, ST, true);
-      await setKit(['pin', 'ink', 'glue', 'stamp']);
+      await setKit(['pin', 'sugar', 'glue', 'stamp']);   // v1.143.0 Stove bans the Ink Pot
       const mg = await chips();
       check(mg.st[2] === 'hide:ok:14' && /answered by Magnifier base$/.test(mg.lab) && !mg.st.some((x) => x.includes(':none:')), `${W}: Stove: the Magnifier base answers Hidden (${mg.lab})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-stove-${W}.png`) });
-      await setKit(['pin', 'ink', 'glue', 'sling']);
+      await setKit(['pin', 'sugar', 'lamp', 'sling']);   // v1.143.0 Glue answers Bosses now: no Glue, no Stamp: Bosses red
       const red = (await chips()).st.filter((x) => x.includes(':no:'));
       await pk.click('#go'); await pk.waitForTimeout(200);
       check(red.length > 0 && await mode(pk) !== 'kit' && await pk.evaluate(() => !!BugPath.ui.s && BugPath.ui.s.map), `${W}: not a lock: Start works with a red chip`);
@@ -2225,6 +2225,61 @@ async function pickPort() {
       await pc.evaluate(() => BugPath.ui.setMode('pick')); await stage(pc, 4);
       check(await pc.evaluate(() => !BugPath.ui.s.ch && document.getElementById('hint').hidden && document.getElementById('chhud').hidden), `${W}: a stage run after it: no hint, no flag`);
       await cc.close();
+    }
+
+    // ---- v1.143.0 tower bans (design bug-path-2/bans): locked tiles, the reason line, the chips, the saved kit, the stage card
+    for (const W of [390, 320]) {
+      const { context: cb, page: pb } = await newPage(W);
+      await pb.addInitScript(() => {
+        if (sessionStorage.getItem('seededB')) return;
+        sessionStorage.setItem('seededB', '1');
+        const best = {};
+        for (let m = 1; m <= 23; m++) best[m] = { won: true, wave: m <= 3 || m % 5 === 0 ? 20 : 12, lives: 20 };   // a win needs every wave held
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, kit: ['pin', 'ink', 'stamp', 'lamp'] }));
+      });
+      await pb.goto(GAME);
+      await pb.waitForSelector('.world', { state: 'attached' });
+      const nl = await pb.evaluate(() => { const w = document.querySelector('.world[data-w="5"] .nextl'); const b = document.querySelector('.mapb[data-map="24"]'); return [w ? w.textContent : '', b ? b.getAttribute('aria-label') : '']; });
+      check(nl[0].includes('Paint Shelf') && nl[0].includes('Bans: Pin, Ink Pot') && nl[1].includes('bans: Pin, Ink Pot'), `${W} bans: the stage card says the bans (${nl[0].slice(-40)})`);
+      await stage(pb, 24, true);
+      const kv = await pb.evaluate(() => {
+        const t = (k) => document.querySelector('.kitb[data-k="' + k + '"]');
+        const ban = [...document.querySelectorAll('.kitb.ban')].map((b) => b.dataset.k).join();
+        const one = t('pin');
+        return { mode: BugPath.ui.mode, ban, dis: one.getAttribute('aria-disabled'), pr: one.getAttribute('aria-pressed'), lbl: one.getAttribute('aria-label'), lock: !!one.querySelector('svg.bnl'), word: (one.querySelector('.bnt') || {}).textContent,
+          strike: getComputedStyle(one.querySelector('.kn')).textDecorationLine, box: [...document.querySelectorAll('.bnn .bnr')].map((p) => p.textContent), head: (document.querySelector('.bnh') || {}).textContent,
+          pick: [...document.querySelectorAll('.kitb[aria-pressed="true"]')].map((x) => x.dataset.k).join(), chips: document.querySelectorAll('.kaid .ka').length, over: document.documentElement.scrollWidth > innerWidth,
+          before: !!document.querySelector('.bnn + .kitg'), h: Math.min(...[...document.querySelectorAll('.kitb')].map((b) => b.getBoundingClientRect().height)), panel: document.getElementById('pn-text') ? document.getElementById('pn-text').textContent : '' };
+      });
+      check(kv.mode === 'kit' && kv.ban === 'pin,ink', `${W} bans: Paint Shelf locks Pin and Ink Pot (${kv.ban})`);
+      check(kv.dis === 'true' && kv.pr === 'false' && kv.lock && kv.word === 'Banned' && kv.strike.includes('line-through') && kv.lbl === 'Pin: banned on this stage. Try Slingshot.', `${W} bans: a locked tile: off, a lock, BANNED, struck name, its label (${kv.lbl})`);
+      check(kv.before && kv.head.startsWith('Banned on this stage') && kv.box.join('|') === 'Pin. Try Slingshot: it hits flyers.|Ink Pot. Try Sniper: it hits the Rhino hard.', `${W} bans: the reason box over the picks (${kv.box.join('|')})`);
+      check(kv.pick === 'torch,fan,lamp,stamp,sling,sniper', `${W} bans: the saved kit drops Pin and Ink Pot, their Try towers fill (${kv.pick})`);
+      check(kv.chips === 6 && !kv.over && kv.h >= 44, `${W} bans: 6 chips, no side scroll, tiles 44 px (${kv.h})`);
+      const ka = await pb.evaluate(() => [...document.querySelectorAll('.kaid .ka')].map((c) => c.getAttribute('aria-label')).join(' | '));
+      check(!/answered by[^|]*(Pin|Ink Pot)\b/.test(ka), `${W} bans: the chips count no banned tower`);
+      if (SHOTS) await pb.screenshot({ path: path.join(SHOTS, `bans-pick-${W}.png`) });
+      if (SHOTS) await pb.screenshot({ path: path.join(SHOTS, `bans-pick-full-${W}.png`), fullPage: true });
+      await pb.click('.kitb[data-k="pin"]', { force: true });
+      const tp = await pb.evaluate(() => ({ t: document.getElementById('toast').textContent, pr: document.querySelector('.kitb[data-k="pin"]').getAttribute('aria-pressed'), n: !!document.querySelector('.kitb[data-k="pin"][aria-pressed="true"]') }));
+      check(tp.t === 'Pin is banned on this stage. Try Slingshot: it hits flyers.' && tp.pr === 'false' && !tp.n, `${W} bans: a tap on a locked tile shows the reason, takes nothing (${tp.t})`);
+      await pb.click('#go');
+      const k1 = await pb.evaluate(() => ({ mode: BugPath.ui.mode, kit: BugPath.ui.s.kit.join(), run: (JSON.parse(localStorage.getItem('og.bugpath.v2')).run || {}).kit }));
+      check(k1.mode === 'play' && !/\b(pin|ink)\b/.test(k1.kit) && k1.kit.includes('sling'), `${W} bans: the run's kit has no banned tower (${k1.kit})`);
+      const sk = await pb.evaluate(() => JSON.parse(localStorage.getItem('og.bugpath.v2')).kit.join());
+      check(sk === 'torch,fan,lamp,stamp,pin,ink', `${W} bans: the saved pick keeps Pin and Ink Pot for later stages (${sk})`);
+      // a stage 1 has no bans; a Desk replay keeps them (8+ owned); Challenge mode: none
+      await pb.evaluate(() => BugPath.ui.begin(21));
+      check(await pb.evaluate(() => BugPath.ui.mode === 'kit' && !document.querySelector('.bnn') && !document.querySelector('.kitb.ban')), `${W} bans: Oil Stain (stage 1): no bans`);
+      await pb.evaluate(() => BugPath.ui.begin(4));
+      check(await pb.evaluate(() => [...document.querySelectorAll('.kitb.ban')].map((b) => b.dataset.k).join()) === 'ink,stamp', `${W} bans: a Desk replay (Margin) keeps Stamp and Ink Pot`);
+      await cb.close();
+    }
+    {
+      const { context: cn, page: pn } = await newPage(390);
+      await pn.goto(GAME); await pn.waitForSelector('.world', { state: 'attached' });
+      check(await pn.evaluate(() => BugPath.bansOf(BugPath.ui.save, 4).length === 0 && !/Bans:/.test(document.body.textContent)), 'bans: a new player (5 towers): no bans anywhere');
+      await cn.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----

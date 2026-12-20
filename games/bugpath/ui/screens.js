@@ -575,20 +575,31 @@
           '<span aria-hidden="true">' + ic('{' + KA_IC[r.k] + '}') + '</span><b aria-hidden="true">' + r.name + '</b>' + (r.n ? '<small aria-hidden="true">' + r.n + '</small>' : '') + (r.st === 'none' ? '<em aria-hidden="true">no tower yet</em>' : '') + '</span>';
       }).join('') + '</div></div>';
   }
+  // v1.143.0 tower bans (design bug-path-2/bans): the reason line ("Pin. Try a Slingshot: it hits flyers") and a lock.
+  var BAN_LOCK = '<svg class="bnl" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+  function banTry(b) { return b.t ? 'Try ' + BP.TOWERS[b.t].name + (b.why ? ': ' + b.why : '') + '.' : ''; }
+  function banSay(b) { return BP.TOWERS[b.k].name + ' is banned on this stage.' + (b.t ? ' ' + banTry(b) : ''); }
+  UI.banSay = banSay;
   function kitView() {
     mapsEl.className = 'maps kit';
-    var own = BP.owned(UI.save), req = BP.required(BP.worldOf(UI.kitFor).id, own), free = BP.KIT - req.length;
+    var own = BP.owned(UI.save), bans = BP.bansOf(UI.save, UI.kitFor), bk = bans.map(function (b) { return b.k; });
+    var req = BP.required(BP.worldOf(UI.kitFor).id, own), free = BP.KIT - req.length;
     var btn = function (k) {
-      var r = req.indexOf(k) >= 0;
+      var r = req.indexOf(k) >= 0, bn = bk.indexOf(k) >= 0, b = bans[bk.indexOf(k)];
+      if (bn) return '<button class="btn kitb ban" type="button" data-k="' + k + '" aria-pressed="false" aria-disabled="true" aria-label="' + esc(BP.TOWERS[k].name + ': banned on this stage.' + (b.t ? ' Try ' + BP.TOWERS[b.t].name + '.' : '')) + '">' +
+        towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + BAN_LOCK + '<span class="bnt" aria-hidden="true">Banned</span></button>';
       return '<button class="btn kitb' + (r ? ' req' : '') + '" type="button" data-k="' + k + '" aria-pressed="' + (r || UI.kitPick.indexOf(k) >= 0) + '"' +
         (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
     };
+    var banBox = bans.length ? '<div class="bnn" role="note"><p class="bnh">' + BAN_LOCK + 'Banned on this stage <small>' + bans.length + (bans.length === 1 ? ' tower' : ' towers') + '</small></p>' +
+      bans.map(function (b) { return '<p class="bnr" data-k="' + b.k + '"><b>' + BP.TOWERS[b.k].name + '.</b>' + (b.t ? ' ' + banTry(b) : '') + '</p>'; }).join('') + '</div>' : '';
     var picked = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
     mapsEl.innerHTML = (UI.chCard ? UI.chCard(UI.kitFor) : '') + kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
       '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
-      '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
+      banBox + '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
     drawIcs(mapsEl); if (UI.chWire) UI.chWire();   // v1.140.0 the Challenge card's button
-    pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.';
+    pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.' +
+      (bans.length ? ' Banned here: ' + bans.map(function (b) { return BP.TOWERS[b.k].name; }).join(', ') + '.' : '');
     goBtn.disabled = !UI.kitPick.length || UI.kitPick.length > BP.KIT;
     var wid = BP.worldOf(UI.kitFor).id, mo = BP.marksOpen(UI.save, wid);
     goBtn.textContent = 'Start';
@@ -614,6 +625,7 @@
       b.onclick = function () {
         var k = b.dataset.k, i = UI.kitPick.indexOf(k);
         if (req.indexOf(k) >= 0) { tell(BP.TOWERS[k].name + ' must come to ' + BP.worldOf(UI.kitFor).name + '.'); return; }
+        if (bk.indexOf(k) >= 0) { toast(banSay(bans[bk.indexOf(k)])); return; }   // v1.143.0 a banned tile: the reason
         if (i >= 0) UI.kitPick.splice(i, 1); else if (UI.kitPick.length < BP.KIT) UI.kitPick.push(k);
         kitView();
       };

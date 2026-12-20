@@ -34,9 +34,12 @@
   }
   // The next stage to play in a world (open, not won), or null.
   function nextOf(w) { for (var i = 0; i < w.stages.length; i++) { var m = w.stages[i]; if (BP.unlocked(UI.save, m) && !(UI.save.best[m] && UI.save.best[m].won)) return m; } return null; }
+  // v1.143.0 tower bans: 'Bans: Pin, Ink Pot' (this save's bans, the relax rule on)
+  function bansText(m) { return BP.bansOf(UI.save, m).map(function (b) { return BP.TOWERS[b.k].name; }).join(', '); }
+  function banLine(m) { var t = bansText(m); return t ? ' <span class="bns">\u00b7 Bans: ' + esc(t) + '</span>' : ''; }
   function nextLine(w) {
     var nx = nextOf(w);
-    if (nx) return 'Next: <b>' + (w.stages.indexOf(nx) + 1) + ' ' + esc(BP.MAPS[nx].name) + '</b> \u00b7 ' + esc(BP.MAPS[nx].about);
+    if (nx) return 'Next: <b>' + (w.stages.indexOf(nx) + 1) + ' ' + esc(BP.MAPS[nx].name) + '</b> \u00b7 ' + esc(BP.MAPS[nx].about) + banLine(nx);
     var low = w.stages.filter(function (m) { return stars(m) < 3; }).map(function (m) { return (w.stages.indexOf(m) + 1) + ' ' + esc(BP.MAPS[m].name); });
     var left = w.stages.length * 3 - have(w);
     return low.length ? 'All ' + w.stages.length + ' won. Replay for stars: <b>' + low.join(', ') + '</b> \u00b7 <span class="crl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs</span> for the ' + left + (left === 1 ? ' star' : ' stars') + ' left.' : 'All ' + w.stages.length * 3 + ' stars.';
@@ -59,7 +62,7 @@
       var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m), sc = ok && n < 3 ? BP.starCr(m, 3 - n) : 0;
       var chb = UI.chBadge ? UI.chBadge(m) : { html: '', say: '' };   // v1.140.0 the challenge flag (Desk)
       return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
-        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm(m) + (bm(m) === 1 ? ' mark' : ' marks') : '') + (ok ? chb.say : '') + '">' +
+        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm(m) + (bm(m) === 1 ? ' mark' : ' marks') : '') + (ok ? chb.say : '') + (ok && bansText(m) ? ', bans: ' + esc(bansText(m)) : '') + '">' +
         '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + (mo && ok ? UI.markBadge(bm(m)) : '') + (ok ? chb.html : '') + '</button>';
     }).join('');
     return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
