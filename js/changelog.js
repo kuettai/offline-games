@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.138.0', date: '2026-12-20', items: [
+      'New game: Pip Quest (Adventure). Pip, Peg and Brew walk through the house at night and fight dust pests.',
+      'Blocks in each hero\'s colour slide into a lane. Tap one for a small skill, or a chain of 2 or 3 same-colour blocks for a bigger one. Use it now or wait.',
+      'Pick a charm (Night Light or Warm Bottle) that fills as you use blocks. Five stages, stars for each, and the Dust King waits in the Attic.'
+    ] },
     { version: 'v1.137.2', date: '2026-12-20', items: [
       'Pip Climb: more icon text. The foe\u2019s next move, the foe die sheet and the Up and But rows of a pact in the hero tree now show icons. Tap the next move to read it in full.'
     ] },
@@ -44,11 +49,6 @@
     { version: 'v1.132.3', date: '2026-12-19', items: [
       'Pip Climb: the Armsmaster gets 1, 2, 3 and 4 each turn again (after a reload it got 10 dice).',
       'Pip Climb: extra dice do nothing for the Armsmaster. Spare Throw turns its first 1 into a 4.'
-    ] },
-    { version: 'v1.132.2', date: '2026-12-19', items: [
-      'Bug Path: the Coin Dish now pays +1 for every kill by its tower, also by burns, acid and pepper clouds, and a small gold +1 shows it.',
-      'Bug Path: the Library cards of the Sugar Cube, Candle, Flytrap and Honey Pot now move and say what they do.',
-      'Bug Path: the Mole Cricket digs every 8 s and pops up 2 squares on (was every 6 s, 3 squares).'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
