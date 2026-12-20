@@ -1,4 +1,4 @@
-# Pip Quest
+# Pip Parade
 
 A block-chain party game (Adventure, v1.138.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
 
@@ -8,10 +8,10 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 
 | File | What |
 |---|---|
-| `pipquest.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
+| `pipparade.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
 | `art.js` | `PQArt`: every picture as soft-3D SVG (shared gradients added once by `PQArt.defs()`). |
 | `ui.js` | Home (stage, charm), the fight (scene, party, lane, charm), pause, end, How to play, save. Test hooks `window.PQUI`. |
-| `pipquest.css`, `index.html` | The page. Light and dark from the app theme; reduced motion turns movement off. |
+| `pipparade.css`, `index.html` | The page. Light and dark from the app theme; reduced motion turns movement off. |
 
 ## Rules in short
 
@@ -28,11 +28,11 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 
 ## Save
 
-`og.pipquest.v1` = `{ v: 1, run, stars, charm }`. `run` is the whole state (seeded random number kept in it), saved each second, on pause and when the page hides; `null` when the fight ends. `stars[stage]` = best stars. Stats id `pipquest` (level `s1`..`s5`; sums: stars, Dust King beaten).
+`og.pipparade.v1` = `{ v: 1, run, stars, charm }`. `run` is the whole state (seeded random number kept in it), saved each second, on pause and when the page hides; `null` when the fight ends. `stars[stage]` = best stars. Stats id `pipparade` (level `s1`..`s5`; sums: stars, Dust King beaten).
 
 ## Balance
 
-`node tools/pipquest-sim.js 200` (bot `tools/pipquest-bot.js`: looks every 0.5 s, heals when someone is under 40%, Guard when Pip is under half, fires 3-chains, the biggest chain when the lane is full, the charm when full). Targets: Hallway 85-95 %, Attic 40-60 %. v1.138.0, 200 runs:
+`node tools/pipparade-sim.js 200` (bot `tools/pipparade-bot.js`: looks every 0.5 s, heals when someone is under 40%, Guard when Pip is under half, fires 3-chains, the biggest chain when the lane is full, the charm when full). Targets: Hallway 85-95 %, Attic 40-60 %. v1.138.0, 200 runs:
 
 | Stage | Night Light | Warm Bottle |
 |---|---|---|
@@ -44,4 +44,4 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 
 ## Tests
 
-`tests/logic-pipquest.test.js` (chains, skills, lane, charm, foes, waves, stars, save, bot, art) and `tests/e2e-pipquest.js` (a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).
+`tests/logic-pipparade.test.js` (chains, skills, lane, charm, foes, waves, stars, save, bot, art) and `tests/e2e-pipparade.js` (a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).

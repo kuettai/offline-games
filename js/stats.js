@@ -425,9 +425,9 @@
     best: null,
     sums: [{ key: 'tin', label: 'Wins as Tin Knight' }, { key: 'ninja', label: 'Wins as Fold Ninja' }, { key: 'witch', label: 'Wins as Kitchen Witch' }, { key: 'expert', label: 'Expert wins' }]
   });
-  // Pip Quest: a win clears one stage (level = s1..s5); sums: stars earned, Dust King beaten.
+  // Pip Parade: a win clears one stage (level = s1..s5); sums: stars earned, Dust King beaten.
   register({
-    id: 'pipquest', name: 'Pip Quest', href: 'games/pipquest/',
+    id: 'pipparade', name: 'Pip Parade', href: 'games/pipparade/',
     fields: ['played', { id: 'won', label: 'Stages won' }, 'winPct', 'streak', 'bestStreak'],
     best: null,
     sums: [{ key: 'stars', label: 'Stars earned' }, { key: 'boss', label: 'Dust King beaten' }]

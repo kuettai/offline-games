@@ -1,7 +1,7 @@
-// Browser test for Pip Quest (v1.138.0). Dev-only, not shipped.
-// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-pipquest.js [outDir] [shotsDir]
+// Browser test for Pip Parade (v1.138.0). Dev-only, not shipped.
+// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-pipparade.js [outDir] [shotsDir]
 // A stage won and one lost through the page's own lane buttons (time moved by PQUI.advance, the bot from
-// tools/pipquest-bot.js picks), resume from the save, pause, keys, 390 and 320, light and dark, reduced motion,
+// tools/pipparade-bot.js picks), resume from the save, pause, keys, 390 and 320, light and dark, reduced motion,
 // 0 outside requests, 0 console errors.
 const path = require('path');
 const fs = require('fs');
@@ -9,11 +9,11 @@ const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipquest');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipparade');
 const SHOTS = process.argv[3] || '';
 const SUB = '/' + path.basename(ROOT) + '/';
-const BOT = fs.readFileSync(path.join(ROOT, 'tools', 'pipquest-bot.js'), 'utf8');
-const WIN_SEED = 1, LOSE_SEED = 6; // Hallway with Night Light: the bot wins seed 1 and loses seed 6 (tools/pipquest-sim.js play)
+const BOT = fs.readFileSync(path.join(ROOT, 'tools', 'pipparade-bot.js'), 'utf8');
+const WIN_SEED = 1, LOSE_SEED = 6; // Hallway with Night Light: the bot wins seed 1 and loses seed 6 (tools/pipparade-sim.js play)
 
 let failures = 0, passes = 0;
 function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL ' + msg); } if (process.env.VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg); }
@@ -24,7 +24,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const PORT = require('./e2e-port').freePortSync();
   const BASE = `http://127.0.0.1:${PORT}${SUB}`;
-  const GAME = BASE + 'games/pipquest/';
+  const GAME = BASE + 'games/pipparade/';
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
@@ -43,7 +43,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   async function fresh(page, theme) {
     for (let i = 0; i < 20; i++) { const r = await page.goto(GAME).catch(() => null); if (r && r.ok()) break; await new Promise((res) => setTimeout(res, 250)); }
-    await page.evaluate((t) => { localStorage.removeItem('og.pipquest.v1'); localStorage.removeItem('og.stats.v1'); localStorage.setItem('og.theme.v1', t); }, theme || 'light');
+    await page.evaluate((t) => { localStorage.removeItem('og.pipparade.v1'); localStorage.removeItem('og.stats.v1'); localStorage.setItem('og.theme.v1', t); }, theme || 'light');
     await page.reload();
     await page.addScriptTag({ content: BOT });
   }
@@ -63,6 +63,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const tag = W + ' ' + theme;
     const { context, page } = await open(W);
     await fresh(page, theme);
+    check(await page.textContent('header.bar h1') === 'Pip Parade' && (await page.title()).startsWith('Pip Parade'), `${tag}: the page is called Pip Parade`);
     check(await page.locator('#stages [data-st]').count() === 5, `${tag}: 5 stages on the home`);
     check(!(await page.isDisabled('[data-st="0"]')) && await page.isDisabled('[data-st="1"]') && await page.isDisabled('[data-st="4"]'), `${tag}: only stage 1 open at first`);
     check(await page.locator('#charms [data-ch]').count() === 2, `${tag}: 2 charms`);
@@ -89,7 +90,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const sv = await page.evaluate(() => window.PQUI.save());
     check(sv.run === null && sv.stars[0] >= 1, `${tag}: save has stars and no run`);
     const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1') || '{}'));
-    check(JSON.stringify(stats).includes('pipquest'), `${tag}: Stats recorded the win`);
+    check(JSON.stringify(stats).includes('pipparade'), `${tag}: Stats recorded the win`);
     await shot(page, `pq-won-${theme}-${W}`);
     await page.click('#ov-home');
     check(!(await page.isDisabled('[data-st="1"]')), `${tag}: the win opens stage 2`);
@@ -153,6 +154,6 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   check(errors.length === 0, '0 console errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
   await browser.close();
   server.kill();
-  console.log(`e2e-pipquest: ${passes} pass, ${failures} fail, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  console.log(`e2e-pipparade: ${passes} pass, ${failures} fail, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   process.exit(failures ? 1 : 0);
 })();

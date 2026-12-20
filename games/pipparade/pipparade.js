@@ -1,4 +1,4 @@
-// Pip Quest rules: a party of 3 walks right and fights; hero-coloured blocks fill a lane; tap 1, or a chain of 2 or 3
+// Pip Parade rules: a party of 3 walks right and fights; hero-coloured blocks fill a lane; tap 1, or a chain of 2 or 3
 // same-colour blocks, for a stronger skill; a charm fills from used blocks. No DOM. Time moves in fixed 0.1 s steps.
 // PQ.newRun(stage, charm, seed), PQ.step(S, dt), PQ.tap(S, i), PQ.useCharm(S), PQ.groups(lane), PQ.STAGES, PQ.HEROES, PQ.FOES.
 (function (root) {
@@ -25,7 +25,7 @@
     light: { name: 'Night Light', says: 'A flash: 70 to every foe, all stunned 2 s' },
     bottle: { name: 'Warm Bottle', says: 'All heroes heal 60 and get a 30 shield' }
   };
-  // hp, hit: each stage's foe HP and foe hit scale (tuned with tools/pipquest-sim.js).
+  // hp, hit: each stage's foe HP and foe hit scale (tuned with tools/pipparade-sim.js).
   var STAGES = [
     { name: 'Hallway', hp: 1.4, hit: 1.95, waves: [['bunny'], ['bunny', 'bunny']] },
     { name: 'Kitchen', hp: 1.1, hit: 1.68, waves: [['bunny', 'flicker'], ['bunny', 'lid'], ['bunny', 'flicker', 'flicker']] },

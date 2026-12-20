@@ -1,10 +1,10 @@
-// Pip Quest rules: chains, skills, lane, charm, foes, waves, stars, save, the bot finishes every stage.
+// Pip Parade rules: chains, skills, lane, charm, foes, waves, stars, save, the bot finishes every stage.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
-const PQ = require(path.join(__dirname, '..', 'games', 'pipquest', 'pipquest.js'));
-const PQArt = require(path.join(__dirname, '..', 'games', 'pipquest', 'art.js'));
-const { play } = require(path.join(__dirname, '..', 'tools', 'pipquest-sim.js'));
+const PQ = require(path.join(__dirname, '..', 'games', 'pipparade', 'pipparade.js'));
+const PQArt = require(path.join(__dirname, '..', 'games', 'pipparade', 'art.js'));
+const { play } = require(path.join(__dirname, '..', 'tools', 'pipparade-sim.js'));
 
 function fight(stage, kinds, charm) { // a run already in a fight with these foes
   const S = PQ.newRun(stage || 0, charm || 'light', 42);
@@ -15,14 +15,14 @@ function fight(stage, kinds, charm) { // a run already in a fight with these foe
   return S;
 }
 
-test('pipquest groups: same colour side by side join, up to 3, from the left', () => {
+test('pipparade groups: same colour side by side join, up to 3, from the left', () => {
   const g = PQ.groups(['pip', 'pip', 'peg', 'peg', 'peg', 'peg', 'brew', 'pip']);
   assert.deepEqual(g.map((x) => [x.c, x.at, x.n]), [['pip', 0, 2], ['peg', 2, 3], ['peg', 5, 1], ['brew', 6, 1], ['pip', 7, 1]]);
   assert.deepEqual(PQ.groupAt(['pip', 'pip', 'pip', 'pip'], 3), { c: 'pip', at: 3, n: 1 });
   assert.equal(PQ.preview({ lane: ['peg', 'peg', 'peg'] }, 1).name, 'Arrow Rain');
 });
 
-test('pipquest tap: the whole chain fires, the lane closes up, the charm fills 1/2/5', () => {
+test('pipparade tap: the whole chain fires, the lane closes up, the charm fills 1/2/5', () => {
   const S = fight(0, ['bunny', 'bunny']);
   S.lane = ['pip', 'peg', 'peg', 'peg', 'brew'];
   const g = PQ.tap(S, 2);
@@ -35,7 +35,7 @@ test('pipquest tap: the whole chain fires, the lane closes up, the charm fills 1
   assert.equal(PQ.tap(S, 5), null, 'an empty slot does nothing');
 });
 
-test('pipquest skills: Pip guard shields, Big Slam stuns and knocks a lid off, half damage with the lid up', () => {
+test('pipparade skills: Pip guard shields, Big Slam stuns and knocks a lid off, half damage with the lid up', () => {
   let S = fight(0, ['lid']);
   S.lane = ['pip']; PQ.tap(S, 0);
   assert.equal(S.foes[0].hp, 80 - 9, 'Bash 18, halved by the lid');
@@ -51,7 +51,7 @@ test('pipquest skills: Pip guard shields, Big Slam stuns and knocks a lid off, h
   assert.deepEqual(S.foes.map((f) => f.max - f.hp), [0, 18, 22 + 18]);
 });
 
-test('pipquest Brew: Sip heals the most hurt, Bubble shields all, Big Brew wakes a fallen hero', () => {
+test('pipparade Brew: Sip heals the most hurt, Bubble shields all, Big Brew wakes a fallen hero', () => {
   const S = fight(0, ['bunny']);
   S.heroes[1].hp = 30; S.heroes[0].hp = 150;
   S.lane = ['brew']; PQ.tap(S, 0);
@@ -63,7 +63,7 @@ test('pipquest Brew: Sip heals the most hurt, Bubble shields all, Big Brew wakes
   assert.equal(S.heroes[1].down, 0); assert.equal(S.heroes[1].hp, 27);
 });
 
-test('pipquest lane: one block a second in a fight, 8 at most, only from heroes still up; fallen heroes lose their blocks', () => {
+test('pipparade lane: one block a second in a fight, 8 at most, only from heroes still up; fallen heroes lose their blocks', () => {
   const S = fight(0, ['bunny']);
   S.foes[0].hp = S.foes[0].max = 99999; S.heroes.forEach((h) => { h.cd = 999; });
   PQ.step(S, 3);
@@ -85,7 +85,7 @@ test('pipquest lane: one block a second in a fight, 8 at most, only from heroes 
   assert.ok(T.lane.every((c) => c !== 'peg' || false));
 });
 
-test('pipquest charm: needs 20, Night Light hits all and stuns, Warm Bottle heals and shields', () => {
+test('pipparade charm: needs 20, Night Light hits all and stuns, Warm Bottle heals and shields', () => {
   let S = fight(0, ['bunny', 'lid']);
   assert.equal(PQ.useCharm(S), false);
   S.meter = 20; assert.equal(PQ.useCharm(S), true);
@@ -96,7 +96,7 @@ test('pipquest charm: needs 20, Night Light hits all and stuns, Warm Bottle heal
   assert.ok(S.heroes.every((h) => h.hp === 70 && h.sh === 30));
 });
 
-test('pipquest foes: the Medic heals another foe, the Dust King storms everyone and calls Bunnies', () => {
+test('pipparade foes: the Medic heals another foe, the Dust King storms everyone and calls Bunnies', () => {
   let S = fight(0, ['bunny', 'medic']);
   S.foes[0].hp = 10; S.foes[1].cd = 0.05; S.heroes.forEach((h) => { h.cd = 999; });
   PQ.tick(S);
@@ -112,7 +112,7 @@ test('pipquest foes: the Medic heals another foe, the Dust King storms everyone 
   assert.equal(PQ.live(S).length, 3, 'below 1/3 HP: a second one');
 });
 
-test('pipquest waves and stars: walk, fight, next wave, win with stars; all fall = lost; long waves anger foes', () => {
+test('pipparade waves and stars: walk, fight, next wave, win with stars; all fall = lost; long waves anger foes', () => {
   const S = PQ.newRun(0, 'light', 1);
   assert.equal(S.phase, 'walk');
   PQ.step(S, 1.5); assert.equal(S.phase, 'fight'); assert.equal(PQ.live(S).length, 1);
@@ -126,7 +126,7 @@ test('pipquest waves and stars: walk, fight, next wave, win with stars; all fall
   const R = fight(0, ['bunny']); assert.equal(PQ.rage(R), 1); R.waveT = 61; assert.equal(PQ.rage(R), 1.4);
 });
 
-test('pipquest save: a run is plain JSON and plays on the same after a reload', () => {
+test('pipparade save: a run is plain JSON and plays on the same after a reload', () => {
   const A = PQ.newRun(2, 'bottle', 777);
   PQ.step(A, 6);
   const B = JSON.parse(JSON.stringify(A));
@@ -136,7 +136,7 @@ test('pipquest save: a run is plain JSON and plays on the same after a reload', 
   assert.equal(PQ.valid({ v: 2 }), false);
 });
 
-test('pipquest bot: every stage ends, the easy room is mostly won, the boss is a real fight', () => {
+test('pipparade bot: every stage ends, the easy room is mostly won, the boss is a real fight', () => {
   for (let st = 0; st < 5; st++) {
     let w = 0;
     for (let i = 0; i < 30; i++) { const S = play(st, i % 2 ? 'light' : 'bottle', 1000 + i * 7919); assert.ok(S.phase === 'won' || S.phase === 'lost', 'stage ' + (st + 1) + ' ends'); if (S.phase === 'won') w++; }
@@ -145,7 +145,7 @@ test('pipquest bot: every stage ends, the easy room is mostly won, the boss is a
   }
 });
 
-test('pipquest art: every hero, foe, block and charm has a picture', () => {
+test('pipparade art: every hero, foe, block and charm has a picture', () => {
   const need = PQ.ORDER.concat(Object.keys(PQ.FOES), PQ.ORDER.map((h) => 'b-' + h), Object.keys(PQ.CHARMS), ['lidoff', 'star', 'starOff']);
   need.forEach((id) => assert.ok(PQArt.ids.includes(id), id));
   assert.ok(/^<svg[\s\S]*<\/svg>$/.test(PQArt.svg('pip')));

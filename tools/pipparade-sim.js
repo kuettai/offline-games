@@ -1,7 +1,7 @@
-// Pip Quest balance: the bot plays each stage with each charm. node tools/pipquest-sim.js [runs=200]
+// Pip Parade balance: the bot plays each stage with each charm. node tools/pipparade-sim.js [runs=200]
 // Targets: stage 1 85-95 % won, stage 5 (boss) 40-60 %.
-const PQ = require('../games/pipquest/pipquest.js');
-const bot = require('./pipquest-bot.js');
+const PQ = require('../games/pipparade/pipparade.js');
+const bot = require('./pipparade-bot.js');
 function play(stage, charm, seed) {
   const S = PQ.newRun(stage, charm, seed);
   let look = 0;

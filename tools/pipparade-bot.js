@@ -1,4 +1,4 @@
-// Pip Quest bot: a fair player. Looks every 0.5 s. Heals when someone is low, fires 3-chains,
+// Pip Parade bot: a fair player. Looks every 0.5 s. Heals when someone is low, fires 3-chains,
 // uses the biggest chain when the lane is full, the charm when full. Returns { tap: i } | { charm: 1 } | null.
 // Also loaded in the browser test (window.PQBot).
 (function (root) {

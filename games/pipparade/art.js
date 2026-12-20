@@ -1,4 +1,4 @@
-// Pip Quest pictures: soft-3D SVG, all drawn here (gradient fills, a soft floor shadow). No files, no requests.
+// Pip Parade pictures: soft-3D SVG, all drawn here (gradient fills, a soft floor shadow). No files, no requests.
 // PQArt.svg(id) returns SVG markup; PQArt.defs() adds the shared gradients to the page once; PQArt.fill(root) fills [data-art].
 (function (root) {
   'use strict';

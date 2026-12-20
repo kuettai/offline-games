@@ -1,9 +1,9 @@
-// Pip Quest page: home (stage + charm), the fight (scene, party, block lane, charm), pause, end, How to play, save.
+// Pip Parade page: home (stage + charm), the fight (scene, party, block lane, charm), pause, end, How to play, save.
 // Time runs in PQ.TICK steps from requestAnimationFrame; paused when a panel is open or the page is hidden.
 // Test hooks: window.PQUI = { get, advance(sec), save }.
 (function () {
   'use strict';
-  var KEY = 'og.pipquest.v1', H = PQ.HEROES, FO = PQ.FOES, ST = PQ.STAGES;
+  var KEY = 'og.pipparade.v1', H = PQ.HEROES, FO = PQ.FOES, ST = PQ.STAGES;
   var $ = function (id) { return document.getElementById(id); };
   var calm = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -235,7 +235,7 @@
       if (won) save.stars[S.stage] = Math.max(save.stars[S.stage] || 0, S.stars);
       save.run = null; write(KEY, save);
       var ex = won ? { stars: S.stars } : {}; if (won && S.stage === ST.length - 1) ex.boss = 1;
-      if (window.Stats) Stats.record('pipquest', { result: won ? 'win' : 'loss', level: 's' + (S.stage + 1), extra: ex });
+      if (window.Stats) Stats.record('pipparade', { result: won ? 'win' : 'loss', level: 's' + (S.stage + 1), extra: ex });
       if (won && window.FX && FX.confetti) FX.confetti(40);
     }
     var next = won && S.stage + 1 < ST.length;
@@ -265,7 +265,7 @@
   $('b-menu').addEventListener('click', function () {
     var inGame = U.view === 'game' && S && S.phase !== 'won' && S.phase !== 'lost';
     if (inGame) pause();
-    sheet('Pip Quest', [
+    sheet('Pip Parade', [
       inGame ? { t: 'Resume', go: resume } : null,
       { t: 'Home', go: function () { if (S) store(); S = null; show('home'); } },
       { t: 'How to play', go: function () { backTo = inGame ? 'game' : 'home'; show('how'); } },

@@ -1,4 +1,4 @@
-/* Pip Quest: soft gradients, frosted cards, soft-3D SVG (the Pip Defenders look). Light and dark (data-theme on <html>). System fonts only. */
+/* Pip Parade: soft gradients, frosted cards, soft-3D SVG (the Pip Defenders look). Light and dark (data-theme on <html>). System fonts only. */
 .pq {
   --ink: #1c1a3a; --muted: #55536f; --faint: #8b89a6;
   --glass: rgba(255, 255, 255, .70); --glass-2: rgba(255, 255, 255, .88); --rim: rgba(255, 255, 255, .9); --chipbg: rgba(255, 255, 255, .92);
