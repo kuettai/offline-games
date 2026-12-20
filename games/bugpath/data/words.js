@@ -26,7 +26,29 @@
     snFast: '-0.5 s {clock}', snCost: '-20 {coin}', snLine: 'Pierce line +0.15', snMarkL: 'Mark +1.5 s {hourglass}', snSee: '{eye}', snHead: 'Every 4th: x2 {fist}',
     rodRange: '+0.3 {ring}', rodCost: '-20 {coin}', rodStun: 'Thunder {stun} 0.5 s', rodChain: '+1 {bug} jump', rodSee: '{eye}', rodReach: '{wet} jump 2.0 {ring}',
     barSplash: '+0.2 {splash}', barCost: '-10 {coin}', barFast: '-0.2 s {clock}', barIce: 'Cold Water {snail} 45%', barSoak: '{wet} +2 s', barRinse: '{wet} Leader: no aura',
-    honLid: 'Bee Keeper +0.2 {ring}', honCost: '-15 {coin}', honHive: 'Bee Hive 50 {reward} a wave', honTrail: 'Bee Keeper 20% {coin} off', honFirst: 'New pot: +10 {reward} next wave', honSmell: 'Within 1.2: {snail} 10%'
+    honLid: 'Bee Keeper +0.2 {ring}', honCost: '-15 {coin}', honHive: 'Bee Hive 50 {reward} a wave', honTrail: 'Bee Keeper 20% {coin} off', honFirst: 'New pot: +10 {reward} next wave', honSmell: 'Within 1.2: {snail} 10%',
+    // v1.144.0 trees v2 rows (design bug-path-2/trees-v2)
+    cBuild: '-10% {coin} builds', cUp: '-10% {coin} upgrades', cSave: '+5% {coin} kept, max 15', cWind: 'Below 5 {heart}: +3 {heart} once', cSkin: '{crown} bite -1 {heart}', cMove: '1 free move a run', cBase: '-20% {coin} bases', cAim: 'Aim on every tower', cSpot: 'Seen {eye}: 1 s for all', cPlace: 'Places +25%', cCombo: '{wet} Oiled +20% {hourglass}', cBossSlow: '{crown} {snail} 15%, 5 s', cBossGold: '{crown} kill +25 {coin}',
+    pinPack: 'Pin near Pin: -10% {clock}', pinLone: 'Alone: +0.5 {fist}', pinDown: '{stun} 0.3 s', pinFour: '4 {bug} at once', pinLast: 'Last 3 squares: x2 {fist}',
+    inkTrail: 'Blot: {ink} road 2 s', inkLong: '{ink} +2 s {hourglass}', inkSplat: 'kill: 3 {fist} {splash}', inkPass: 'kill passes the Well', inkAim: 'Every 4th: on {crown}',
+    glueSky: '1 {wing} a shot, ½ glue', glueSlick: 'Glued: no hop, dash, dig', glueMelt: 'acid: no {shell}', glueSet: '3rd glue {stun} 1 s', glueLock: 'All glue on {crown}',
+    lampFlash: 'Every 6th: {eye} all, 2 s', lampStatic: 'Sparked: +0.5 {fist} Pin, Tack', lampBeacon: 'towers in light +0.3 {ring}', lampHearth: 'Glow kill: next shot now', lampStorm: '+2 {bug} jump, ½ {eye}',
+    stampKick: '0.2 {push} back', stampWind: 'Rested 3 s: x1.5 {fist}', stampAfter: '1 s later ½ {fist} {splash}', stampCrack: '{shell} gone', stampSwat: '½ {fist} {wing}',
+    sprPile: 'Pushed into {bug}: {stun} 0.3 s', sprPuddle: 'Spray: puddle 2 s {snail}', sprWall: '2nd {bug} 0.3 {push}', sprSwamp: 'slowed + {ink}: {stun} 0.5 s',
+    slBounce: 'Kill: bounce 1 {bug}', slTwin: '2 {wing} at once, 60% {fist}', slShrap: 'burst ½ {fist} ground', slBigNet: 'net +1 {wing}',
+    ftSpit: 'Digesting: 2 {fist} a second', ftElite: 'Eats Elites (2) whole', ftHydra: 'eats 3, +1 s digest', ftLock: '{crown} {stun} 0.5 s',
+    tackSpray: 'Every 3rd: {splash} 0.5', tackSplinter: 'Kill: next {bug} 2 {fist}', tackMat: '2 {bug} a shot', tackDrill: 'through 2 {bug}',
+    pepDrift: 'Cloud follows {bug}', pepSneeze: 'In cloud: 0.2 {push} / 2 s', pepDust: 'cloud {wing}', pepStay: 'x2 {hourglass}, 1 cloud',
+    sugCrumb: 'Eaten: {snail} 30%, 3 s', sugDecoy: '{wing} chew too',
+    mirPrism: 'Bounce: 2 chains, ½ {fist}', mirSun: 'No Lamp: own spark / 3 s', mirMaze: '+1 Mirror bounce', mirLensEye: 'Lens towers {eye}',
+    trapToss: 'Snap: 0.5 {push}', trapTwin: 'Snaps 2 {bug}', trapHair: 'kill: reset now', trapGrip: '{crown} hold 2 s',
+    canSpark: '{flame} on sparks', canSmoke: 'No webs in the flame', canLine: 'walk in: {flame}', canCold: '{snail} +2 s after',
+    torHaze: '{wing} in {ring}: {snail} 15%', torCan: 'Wave start: 1 oil square', torFocus: 'same {bug}: up to -30% {clock}', torTrail: 'Oiled drip oil 3 s',
+    fanCross: 'Push: {wing} within 0.4 too', fanDrop: '3 pushes: {wing} drops 1 s', fanWall: '+1 push a {bug}', fanForge: '{flame} towers -15% {clock}',
+    snUnder: '{fist} under bridges', snSteady: 'Wave start: 1st shot x2 {fist}', snSky: 'Pierce {wing}', snTwoMark: 'mark 2 {bug}',
+    rodLight: 'Spark near Rod: +2 {bug} jump', rodRain: 'Bolt: {wet} 2 s', rodClap: '{stun} {splash} 0.5', rodOver: 'last {bug} x2 {fist}',
+    barPuddle: 'Pour: pool 3 s {snail}', barDrum: 'Every 4th: all {bug} {wet}', barFlash: 'pour 0.2 {push}', barFreeze: 'cold 3 s: {stun} 0.5 s',
+    honGuard: 'Bees: 1 {fist} a second in 1.2', honJelly: 'Empty pot: +1 {heart}'
   };
   var BASES = { cap: 'On water: any tower', cork: '+0.3 {ring}', mag: '{eye} in range', coin: '+1 {reward} a kill', heat: '+15% {clock} faster' };
   var PLACES = {

@@ -1712,7 +1712,7 @@ async function pickPort() {
       await pm.waitForTimeout(2500); await pm.evaluate(() => document.querySelector('.wc-1').scrollIntoView()); await pm.waitForTimeout(300); await pm.screenshot({ path: SH('home-marks') });   // after the cards rise in
       await stage(pm, 7, true);
       const k0 = await pm.evaluate(() => ({ mode: BugPath.ui.mode, rows: document.querySelectorAll('.mkb').length, h: Math.min(...[...document.querySelectorAll('.mkb')].map((b) => b.getBoundingClientRect().height)), say: document.querySelector('.mkb[data-bit="1"] small').textContent }));
-      check(k0.mode === 'kit' && k0.rows === 5 && k0.h >= 55 && k0.say === 'Bugs +5.6% health (bosses too)', `${W}: the loadout shows 5 mark rows, 56 px, the Garden's numbers (v1.130.0 MARK_K 0.7) (${JSON.stringify(k0)})`);
+      check(k0.mode === 'kit' && k0.rows === 5 && k0.h >= 55 && k0.say === 'Bugs +3.6% health (bosses too)', `${W}: the loadout shows 5 mark rows, 56 px, the Garden's numbers (v1.144.0 MARK_K 0.45) (${JSON.stringify(k0)})`);
       await pm.click('.mkb[data-bit="1"]'); await pm.click('.mkb[data-bit="2"]');
       const k1 = await pm.evaluate(() => ({ on: [...document.querySelectorAll('.mkb[aria-pressed="true"]')].map((b) => b.dataset.bit).join(), sum: document.querySelector('.mksum').textContent, go: document.getElementById('go').textContent }));
       check(k1.on === '1,2' && k1.sum.includes('x1.4') && k1.go === 'Start \u00b7 2 marks', `${W}: 2 marks on: Crumbs x1.4, Start \u00b7 2 marks (${JSON.stringify(k1)})`);
@@ -2225,6 +2225,58 @@ async function pickPort() {
       await pc.evaluate(() => BugPath.ui.setMode('pick')); await stage(pc, 4);
       check(await pc.evaluate(() => !BugPath.ui.s.ch && document.getElementById('hint').hidden && document.getElementById('chhud').hidden), `${W}: a stage run after it: no hint, no flag`);
       await cc.close();
+    }
+
+    // ---- v1.144.0 trees v2 (design bug-path-2/trees-v2): 5 rows, a 3-pick row (pick 1 of 3, side c), Common 10 rows,
+    // row costs, Free Move on a tower card, Aim All on any shooter, the new zones on the board (390 + 320)
+    for (const W of [390, 320]) {
+      const { context: ct, page: pt } = await newPage(W);
+      await pt.addInitScript(() => {
+        if (sessionStorage.getItem('seededT')) return;
+        sessionStorage.setItem('seededT', '1');
+        const best = {}; for (let m = 1; m <= 5; m++) best[m] = { won: true, wave: m === 4 ? 12 : 20, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 1000, tree: { 'pin:0': 'a', 'pin:1': 'a', 'pin:2': 'a' }, run: null, starBack: 1 }));
+      });
+      await pt.goto(GAME); await pt.waitForSelector('.world', { state: 'attached' });
+      await pt.click('#treeb'); await pt.click('.ttab[data-br="pin"]');
+      const tv = await pt.evaluate(() => ({ rows: document.querySelectorAll('.trow').length, three: [...document.querySelectorAll('.trow.three')].map((r) => r.querySelectorAll('.side').length), tag: (document.querySelector('.trow.three .p3') || {}).textContent,
+        r4: document.querySelectorAll('.trow')[3].querySelector('.th small').textContent, r5: document.querySelectorAll('.trow')[4].querySelector('.th small').textContent, tab: document.querySelector('.ttab[data-br="pin"] small').textContent,
+        over: document.documentElement.scrollWidth > innerWidth, h: Math.min(...[...document.querySelectorAll('.trow.three .side')].map((b) => b.getBoundingClientRect().height)), w: Math.min(...[...document.querySelectorAll('.trow.three .side')].map((b) => b.getBoundingClientRect().width)) }));
+      check(tv.rows === 5 && tv.three.join() === '3' && tv.tag === 'pick 1 of 3' && /^50 crumbs/.test(tv.r4) && /^80 crumbs|opens after row 4/.test(tv.r5) && tv.tab === '3/5', `${W} trees v2: Pin tree: 5 rows, row 5 is pick 1 of 3, row 4 costs 50 (${JSON.stringify(tv)})`);
+      check(!tv.over && tv.h >= 44 && tv.w >= 80, `${W} trees v2: 3 boxes fit a row, 44 px tall (${tv.w} px wide)`);
+      await pt.click('.side[data-row="3"][data-side="a"]');
+      await pt.click('.side[data-row="4"][data-side="c"]');
+      const bt = await pt.evaluate(() => ({ t: BugPath.ui.save.tree, c: BugPath.ui.save.crumbs, st: JSON.parse(localStorage.getItem('og.bugpath.v2')).tree['pin:4'], on: document.querySelector('.side[data-row="4"][data-side="c"]').getAttribute('aria-pressed'), lab: document.querySelector('.side[data-row="4"][data-side="c"]').getAttribute('aria-label') }));
+      check(bt.t['pin:3'] === 'a' && bt.t['pin:4'] === 'c' && bt.st === 'c' && bt.c === 1000 - 130 && bt.on === 'true' && /Last Guard/.test(bt.lab), `${W} trees v2: buy row 4 (50) and row 5 side c (80), saved (${bt.c})`);
+      await pt.click('.side[data-row="4"][data-side="a"]');
+      check(await pt.evaluate(() => BugPath.ui.save.tree['pin:4'] === 'a' && BugPath.ui.save.crumbs === 870), `${W} trees v2: swap a 3-pick row free`);
+      await pt.evaluate(() => scrollTo(0, document.querySelector('.trow.three').getBoundingClientRect().top + scrollY - 120));
+      if (SHOTS) await pt.screenshot({ path: path.join(SHOTS, `tree-pin-${W}.png`) });
+      await pt.click('.ttab[data-br="common"]');
+      const cv2 = await pt.evaluate(() => ({ rows: document.querySelectorAll('.trow').length, three: document.querySelectorAll('.trow.three').length, last: [...document.querySelectorAll('.trow')].pop().querySelector('.th small').textContent }));
+      check(cv2.rows === 10 && cv2.three === 1 && /opens after row 9/.test(cv2.last), `${W} trees v2: Common: 10 rows, row 5 pick 1 of 3 (${JSON.stringify(cv2)})`);
+      if (SHOTS) { await pt.evaluate(() => scrollTo(0, document.querySelectorAll('.trow')[4].getBoundingClientRect().top + scrollY - 120)); await pt.screenshot({ path: path.join(SHOTS, `tree-common-${W}.png`) }); }
+      // Free Move and Aim All in a run (the boxes put in the save's tree)
+      await pt.evaluate(() => { const U = BugPath.ui; Object.assign(U.save.tree, { 'common:0': 'a', 'common:1': 'a', 'common:2': 'a', 'common:3': 'a', 'common:4': 'a', 'common:5': 'a', 'common:6': 'a', 'common:7': 'a' }); U.setMode('pick'); });
+      await stage(pt, 1);
+      const g0 = await pt.evaluate(() => BugPath.ui.s.gold);
+      await build(pt, 3, 2, 'ink', true);
+      const mv = await pt.evaluate(() => ({ move: !!document.getElementById('movet'), aim: document.querySelectorAll('.aimb').length, gold: BugPath.ui.s.gold }));
+      check(mv.move && mv.aim === 3 && mv.gold === g0 - 81, `${W} trees v2: Builder (Ink 81), the Ink Pot card has Move and 3 aim buttons (Aim All) (${JSON.stringify(mv)})`);
+      if (SHOTS) await pt.screenshot({ path: path.join(SHOTS, `move-card-${W}.png`) });
+      await pt.click('#movet');
+      check((await pt.textContent('#toast')).includes('Tap a free square to move the Ink Pot'), `${W} trees v2: Move asks for a square`);
+      await tap(pt, 3, 4);
+      const mv2 = await pt.evaluate(() => { const t = BugPath.ui.s.towers[0]; return { c: t.c, r: t.r, moved: BugPath.ui.s.moved, gold: BugPath.ui.s.gold, run: JSON.parse(localStorage.getItem('og.bugpath.v2')).run }; });
+      check(mv2.c === 3 && mv2.r === 4 && mv2.moved === 1 && mv2.gold === g0 - 81 && mv2.run && mv2.run.mv === 1, `${W} trees v2: the tower moves for free, once; the run save keeps it`);
+      await tap(pt, 3, 4);
+      check(await pt.evaluate(() => !document.getElementById('movet')), `${W} trees v2: no Move once it is used`);
+      await pt.keyboard.press('Escape');
+      // zones: a puddle, ink and oil on the road, a splinter, a Flash, an Aftershock ring are drawn
+      const zn = await pt.evaluate(() => { const s = BugPath.ui.s; s.pools = [{ x: 3.5, y: 3.5, r: 0.6, t: 2, life: 2, slow: 0.3, wet: 1 }, { x: 5.5, y: 5.5, r: 0.6, t: 2, life: 3, slow: 0.3, wet: 0 }]; s.tmpInk = { '1,2': 2 }; s.tmpOil = { '2,3': 3 }; s.splinters = [{ x: 4.5, y: 3.5, t: 5, dmg: 2 }]; s.flashes = [{ p: [3.5, 2.5], r: 2, t: 2 }]; s.after = [{ p: [5.5, 4.5], r: 0.8, t: 0.5, dmg: 1 }]; BugPath.ui.draw(); return BugPath.ui.zones; });
+      check(zn === 7, `${W} trees v2: 7 zones drawn (${zn})`);
+      if (SHOTS) await pt.screenshot({ path: path.join(SHOTS, `zones-${W}.png`) });
+      await ct.close();
     }
 
     // ---- v1.143.0 tower bans (design bug-path-2/bans): locked tiles, the reason line, the chips, the saved kit, the stage card

@@ -100,5 +100,149 @@
       [{ id: 'honLid', name: 'Long Reach', text: 'Bee Keeper reach +0.2', v: 0.2 }, { id: 'honCost', name: 'Cheap Pot', text: 'Costs 15 less', v: 15 }],
       [{ id: 'honHive', name: 'Busy Bees', text: 'Bee Hive pays 50 a wave (same total)', v: 50, fork: 'a' }, { id: 'honTrail', name: 'Head Keeper', text: 'Bee Keeper: upgrades 20% off (not 15%)', v: 0.2, fork: 'b' }],
       [{ id: 'honFirst', name: 'Head Start', text: 'A new pot pays 10 at the next wave start (from what it holds)', v: 10 }, { id: 'honSmell', name: 'Sweet Smell', text: 'Ground bugs within 1.2 of a pot walk 10% slower', v: 0.1 }]] };
+  // v1.144.0 trees v2 (design bug-path-2/trees-v2, the user's picks): tower rows 4-5 (Sugar Cube and Honey Pot: row 4
+  // only), Common rows 5-10. Row 4: a new trick; row 5: the capstone (most tied to a fork). A row of 3 boxes is a
+  // 3-pick row (side c): row 5 of Pin, Ink Pot, Glue, Lamp, Stamp and Common row 5. Old saves keep every row they had.
+  // Row costs: a tower 10 / 20 / 30 / 50 / 80, Common 10 ... 100 (ROW_COSTS); the full tree is 4190 Crumbs.
+  var ROWS2 = {
+    common: [
+      [{ id: 'cBuild', name: 'Builder', text: 'New towers cost 10% less', v: 0.1 },
+       { id: 'cUp', name: 'Upgrader', text: 'Upgrades cost 10% less', v: 0.1 },
+       { id: 'cSave', name: 'Saver', text: 'Each wave held: +5% of your gold (up to 15)', v: 0.05 }],
+      [{ id: 'cWind', name: 'Second Wind', text: 'The first time you drop below 5 lives: +3 lives', v: 3 },
+       { id: 'cSkin', name: 'Thick Skin', text: 'A boss that gets through bites 1 less', v: 1 }],
+      [{ id: 'cMove', name: 'Free Move', text: 'Once a run, move a tower to a free square for free' },
+       { id: 'cBase', name: 'Cheap Bases', text: 'Bases cost 20% less', v: 0.2 }],
+      [{ id: 'cAim', name: 'Aim All', text: 'Every tower that shoots can aim (First, Strong, Elite)' },
+       { id: 'cSpot', name: 'Spotter', text: 'A hidden bug one tower sees stays seen 1 s for all', v: 1 }],
+      [{ id: 'cPlace', name: 'Map Smart', text: 'Places help your towers 25% more (window, shelf, vent, ink spill)', v: 0.25 },
+       { id: 'cCombo', name: 'Long Combos', text: 'Wet and Oiled last 20% longer', v: 0.2 }],
+      [{ id: 'cBossSlow', name: 'Slow Start', text: 'A boss walks 15% slower for its first 5 s', v: 0.15 },
+       { id: 'cBossGold', name: 'Boss Bounty', text: 'A boss kill pays 25 more gold', v: 25 }]
+    ],
+    pin: [
+      [{ id: 'pinPack', name: 'Pin Pack', text: 'A Pin within 1.2 of another Pin fires 10% faster', v: 0.1 },
+       { id: 'pinLone', name: 'Lone Pin', text: 'A Pin with no tower within 1.5: +0.5 hit', v: 0.5 }],
+      [{ id: 'pinDown', name: 'Pin Down', text: 'A Big Needle hit stops the bug 0.3 s (bosses 0.15 s)', v: 0.3, fork: 'a' },
+       { id: 'pinFour', name: 'Four Shot', text: 'Triple Shot fires 4 pins', v: 4, fork: 'b' },
+       { id: 'pinLast', name: 'Last Guard', text: 'Pins hit x2 on bugs with 3 squares of road left', v: 3 }]
+    ],
+    ink: [
+      [{ id: 'inkTrail', name: 'Ink Trail', text: 'A blot leaves ink on the road for 2 s: bugs that walk in are Inked', v: 2 },
+       { id: 'inkLong', name: 'Thick Ink', text: 'Ink lasts 2 s longer (Ink Well, Ink + Lamp, Ink + Stamp)', v: 2 }],
+      [{ id: 'inkSplat', name: 'Splat', text: 'A Heavy Ink kill splashes 3 on bugs within 0.8', v: 3, fork: 'a' },
+       { id: 'inkPass', name: 'Deep Well', text: 'An Ink Well bug that dies passes its Ink Well to bugs within 0.8', v: 0.8, fork: 'b' },
+       { id: 'inkAim', name: 'Boss Blot', text: 'Every 4th blot lands on the boss (or the strongest bug) in range', v: 4 }]
+    ],
+    glue: [
+      [{ id: 'glueSky', name: 'Sky Glue', text: 'Glue sticks 1 flyer a shot, half as much (not flying bosses)' },
+       { id: 'glueSlick', name: 'Slick', text: 'Glued bugs cannot hop, dash or dig' }],
+      [{ id: 'glueMelt', name: 'Melt', text: 'While Acid Glue burns a bug, its shell is off', fork: 'a' },
+       { id: 'glueSet', name: 'Hard Set', text: 'The 3rd Super Glue on one bug stops it 1 s (bosses 0.5 s)', v: 1, fork: 'b' },
+       { id: 'glueLock', name: 'Boss Lock', text: 'With a boss in range, every blob goes on the boss' }]
+    ],
+    lamp: [
+      [{ id: 'lampFlash', name: 'Flash', text: 'Every 6th spark lights its whole range 2 s: hidden bugs show', v: 6 },
+       { id: 'lampStatic', name: 'Static', text: 'A sparked bug takes +0.5 from Pins and Tacks for 1 s', v: 0.5 }],
+      [{ id: 'lampBeacon', name: 'Beacon', text: 'Towers in See Far light: range +0.3', v: 0.3, fork: 'a' },
+       { id: 'lampHearth', name: 'Hearth', text: 'A tower in the Warm Glow that kills fires its next shot at once', fork: 'b' },
+       { id: 'lampStorm', name: 'Storm Lamp', text: 'A level 3 Lamp: +2 jumps, but its light and Glow are half', v: 2 }]
+    ],
+    stamp: [
+      [{ id: 'stampKick', name: 'Kick', text: 'The stamped bug is knocked back 0.2 (not bosses; a Quake: only its main bug)', v: 0.2 },
+       { id: 'stampWind', name: 'Wind Up', text: 'After 3 s with no bug, the next stamp hits x1.5', v: 1.5 }],
+      [{ id: 'stampAfter', name: 'Aftershock', text: 'A Quake hits the same spot again 1 s later for half', v: 0.5, fork: 'a' },
+       { id: 'stampCrack', name: 'Crack', text: 'A Big Boot hit breaks a shell for good', fork: 'b' },
+       { id: 'stampSwat', name: 'Swatter', text: 'Stamps hit flyers for half', v: 0.5 }]
+    ],
+    sprinkler: [
+      [{ id: 'sprPile', name: 'Pile Up', text: 'A bug pushed into another: both stop 0.3 s', v: 0.3 },
+       { id: 'sprPuddle', name: 'Puddle', text: 'Each spray leaves a puddle 2 s (slow 30%, Wet)', v: 2 }],
+      [{ id: 'sprWall', name: 'Water Wall', text: 'A Jet push also pushes the bug behind it 0.3', v: 0.3, fork: 'a' },
+       { id: 'sprSwamp', name: 'Swamp', text: 'A Flood-slowed bug that is Inked or glued stops 0.5 s (once)', v: 0.5, fork: 'b' }]
+    ],
+    sling: [
+      [{ id: 'slBounce', name: 'Ricochet', text: 'A pebble that kills bounces to 1 more bug' },
+       { id: 'slTwin', name: 'Twin Band', text: 'Shoots 2 flyers at once, 60% hit each', v: 0.6 }],
+      [{ id: 'slShrap', name: 'Shrapnel', text: 'Pebble Burst also hits ground bugs in it for half', v: 0.5, fork: 'a' },
+       { id: 'slBigNet', name: 'Big Net', text: 'A Net Shot catches 1 more flyer near it', v: 1, fork: 'b' }]
+    ],
+    flytrap: [
+      [{ id: 'ftSpit', name: 'Spit', text: 'While it digests, it spits 2 hit a second at a bug in reach', v: 2 },
+       { id: 'ftElite', name: 'Big Mouth', text: 'It eats level 2 Elites whole' }],
+      [{ id: 'ftHydra', name: 'Hydra', text: 'Twin Head eats 3, but digests 1 s longer', v: 3, fork: 'a' },
+       { id: 'ftLock', name: 'Lockjaw', text: 'An Iron Jaw bite stops a boss 0.5 s', v: 0.5, fork: 'b' }]
+    ],
+    tack: [
+      [{ id: 'tackSpray', name: 'Spray', text: 'Every 3rd tack hits all bugs within 0.5 of its target', v: 3 },
+       { id: 'tackSplinter', name: 'Splinter', text: 'A tack kill leaves a splinter: the next bug there takes 2', v: 2 }],
+      [{ id: 'tackMat', name: 'Tack Mat', text: 'Tack Strip hits 2 bugs a shot', v: 2, fork: 'a' },
+       { id: 'tackDrill', name: 'Drill', text: 'Steel Point goes through to the bug behind', v: 2, fork: 'b' }]
+    ],
+    pepper: [
+      [{ id: 'pepDrift', name: 'Drift', text: 'The cloud drifts with the bugs (0.3 a second)', v: 0.3 },
+       { id: 'pepSneeze', name: 'Sneeze Push', text: 'In the cloud, a bug sneezes back 0.2 every 2 s', v: 0.2 }],
+      [{ id: 'pepDust', name: 'Dust Storm', text: 'Big Shake clouds also reach flyers', fork: 'a' },
+       { id: 'pepStay', name: 'Lingering', text: 'Ghost Pepper clouds last twice as long, one at a time', v: 2, fork: 'b' }]
+    ],
+    sugar: [
+      [{ id: 'sugCrumb', name: 'Crumble', text: 'An eaten cube leaves crumbs: bugs there walk 30% slower 3 s', v: 0.3 },
+       { id: 'sugDecoy', name: 'Decoy', text: 'Flyers stop to chew too' }]
+    ],
+    mirror: [
+      [{ id: 'mirPrism', name: 'Prism', text: 'A bounce splits into 2 chains at half hit', v: 0.5 },
+       { id: 'mirSun', name: 'Sun Glass', text: 'With no Lamp near, it sparks on its own every 3 s (1 hit, 2 jumps)', v: 3 }],
+      [{ id: 'mirMaze', name: 'Mirror Maze', text: 'A Twin Mirror bounce can bounce at 1 more Mirror', v: 1, fork: 'a' },
+       { id: 'mirLensEye', name: 'Clear Lens', text: 'Towers under the Lens see hidden bugs', fork: 'b' }]
+    ],
+    trap: [
+      [{ id: 'trapToss', name: 'Spring Toss', text: 'A snapped bug is thrown back 0.5 (not bosses)', v: 0.5 },
+       { id: 'trapTwin', name: 'Twin Snap', text: 'It snaps 2 bugs on its square', v: 2 }],
+      [{ id: 'trapHair', name: 'Hair Trigger', text: 'Quick Spring resets at once after a kill', fork: 'a' },
+       { id: 'trapGrip', name: 'Iron Grip', text: 'Bear Jaw holds a boss 2 s, not 1', v: 2, fork: 'b' }]
+    ],
+    candle: [
+      [{ id: 'canSpark', name: 'Flicker', text: 'Lamp sparks through the flame catch fire too' },
+       { id: 'canSmoke', name: 'Smoke', text: 'Its flame hides your towers from webs (Spiders shoot past)' }],
+      [{ id: 'canLine', name: 'Fire Line', text: 'Big Flame burns ground bugs that walk through it', fork: 'a' },
+       { id: 'canCold', name: 'Cold Wax', text: 'The Wax Drip slow stays 2 s after the burn ends', v: 2, fork: 'b' }]
+    ],
+    torch: [
+      [{ id: 'torHaze', name: 'Heat Haze', text: 'Flyers in its range fly 15% slower', v: 0.15 },
+       { id: 'torCan', name: 'Oil Can', text: 'At each wave start, it pours oil on 1 road square in range', v: 1 }],
+      [{ id: 'torFocus', name: 'Focus Flame', text: 'Blowtorch on the same bug: 10% faster each puff (up to 30%)', v: 0.1, fork: 'a' },
+       { id: 'torTrail', name: 'Fire Trail', text: 'Bugs oiled by a Drip Torch drip oil on the road (3 s)', v: 3, fork: 'b' }]
+    ],
+    fan: [
+      [{ id: 'fanCross', name: 'Cross Wind', text: 'A pushed flyer pushes flyers within 0.4 of it too', v: 0.4 },
+       { id: 'fanDrop', name: 'Updraft', text: 'A flyer pushed 3 times drops to the ground 1 s (not bosses)', v: 1 }],
+      [{ id: 'fanWall', name: 'Wind Wall', text: 'Big Fan can push each bug 1 more time', v: 1, fork: 'a' },
+       { id: 'fanForge', name: 'Forge', text: 'Fire towers in the Bellows blow fire 15% faster', v: 0.15, fork: 'b' }]
+    ],
+    sniper: [
+      [{ id: 'snUnder', name: 'Long Shot', text: 'Hits bugs under bridges and in tunnels' },
+       { id: 'snSteady', name: 'Steady Aim', text: 'The first shot of each wave hits x2', v: 2 }],
+      [{ id: 'snSky', name: 'Sky Line', text: 'Pierce Shot also hits flyers on its line', fork: 'a' },
+       { id: 'snTwoMark', name: 'Two Marks', text: 'Marker marks 2 bugs', v: 2, fork: 'b' }]
+    ],
+    rod: [
+      [{ id: 'rodLight', name: 'Lightning Rod', text: 'A Lamp spark that ends within 1.5 of a Rod jumps 2 more times', v: 2 },
+       { id: 'rodRain', name: 'Rain Call', text: 'A bolt makes its first bug Wet for 2 s', v: 2 }],
+      [{ id: 'rodClap', name: 'Thunderclap', text: 'The Thunder Rod stun also hits bugs within 0.5 (half as long)', v: 0.5, fork: 'a' },
+       { id: 'rodOver', name: 'Overload', text: 'The last bug of a Chain Rod chain takes x2', v: 2, fork: 'b' }]
+    ],
+    barrel: [
+      [{ id: 'barPuddle', name: 'Rain Pool', text: 'A pour leaves a pool 3 s: like a Garden puddle (slow 30%, Wet)', v: 3 },
+       { id: 'barDrum', name: 'Storm Drum', text: 'Every 4th pour wets every bug in range', v: 4 }],
+      [{ id: 'barFlash', name: 'Flash Flood', text: 'A Downpour pours push bugs back 0.2', v: 0.2, fork: 'a' },
+       { id: 'barFreeze', name: 'Freeze', text: 'A bug in Cold Water for 3 s stops 0.5 s (once; bosses 0.25 s)', v: 0.5, fork: 'b' }]
+    ],
+    honey: [
+      [{ id: 'honGuard', name: 'Bee Guard', text: 'Bees sting: 1 hit a second on a bug within 1.2', v: 1 },
+       { id: 'honJelly', name: 'Royal Jelly', text: 'When a pot has paid all it holds: +1 life', v: 1 }]
+    ]
+  };
+  Object.keys(ROWS2).forEach(function (br) { ROWS2[br].forEach(function (row) { TREE[br].rows.push(row); }); });
+  DATA.ROW_COSTS = { tower: [10, 20, 30, 50, 80], common: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] };
   var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
 })(typeof window !== 'undefined' ? window : globalThis);

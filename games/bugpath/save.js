@@ -15,7 +15,7 @@
   function blankSave() { return { v: 2, best: {}, run: null, crumbs: 0, tree: {} }; }
   function snap(s) {
     return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
-             tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0,
+             tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0, mv: s.moved ? 1 : 0, wu: s.windUsed ? 1 : 0,   // v1.144.0 Free Move used, Second Wind used
              mk: s.mk || 0, ga: s.gAcc || 0,   // v1.129.0 the run's marks (bits) and Lean Purse's part gold
              ex: s.towers.map(function (t, i) { return t.k === 'sugar' ? [i, Math.round(t.hp * 100) / 100, 0] : t.k === 'honey' ? [i, 0, t.paid || 0] : null; }).filter(Boolean),   // v1.128.0 cube health, pot paid
              bases: Object.keys(s.bases || {}).map(function (q) { var b = s.bases[q]; return [b.k, b.c, b.r, b.spent]; }),   // v1.124.0
@@ -33,7 +33,7 @@
     if (!o || typeof o !== 'object') return out;
     BRANCHES.forEach(function (br) {
       for (var i = 0; i < TREE[br].rows.length; i++) {
-        var v = o[treeKey(br, i)]; if (v !== 'a' && v !== 'b') break;   // rows open in order: a gap ends the branch
+        var v = o[treeKey(br, i)]; if (!DATA.treeSideOk(br, i, v)) break;   // rows open in order: a gap ends the branch (v1.144.0: side c on a 3-pick row)
         out[treeKey(br, i)] = v;
       }
     });
@@ -46,6 +46,7 @@
     if (w == null || lives == null || gold == null || !Array.isArray(run.towers)) return null;
     s.wave = w; s.lives = lives; s.gold = gold; s.leaked = int(run.leaked, 0, 1e6) || 0; s.kills = int(run.kills, 0, 1e7) || 0;
     if (run.pf != null) s.pinFree = s.pinFree && run.pf ? 1 : 0;
+    if (run.mv) s.moved = 1; if (run.wu) s.windUsed = 1;   // v1.144.0
     if (run.uf != null) s.upFree = s.upFree && run.uf ? 1 : 0;
     s.killAcc = +run.ka >= 0 && +run.ka < 1 ? +run.ka : 0;
     if (s.mkGold) s.gAcc = +run.ga >= 0 && +run.ga < 1 ? +run.ga : 0;
@@ -74,7 +75,7 @@
       if (q == null && s.win && s.win[c + ',' + r]) nt.win = 1;   // v1.126.0 a window light square
       if (q == null && s.bsq && s.bsq[c + ',' + r]) nt.sq = s.bsq[c + ',' + r];   // v1.127.0 a top, shelf or vent
       if (fork) nt.fork = fork;
-      if ((a[8] === 's' || a[8] === 'l') && AIMED[a[0]]) nt.aim = a[8];   // a 9th slot: the target mode (v1.106.0); none: First
+      if ((a[8] === 's' || a[8] === 'l') && BugPath.aimOk(nt)) nt.aim = a[8];   // a 9th slot: the target mode (v1.106.0); none: First (v1.144.0 Aim All: any shooter)
       s.towers.push(nt);
     }
     // v1.128.0 a Sugar Cube's health and a Honey Pot's gold paid (by the tower's place in the saved list)

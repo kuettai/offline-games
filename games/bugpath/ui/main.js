@@ -182,8 +182,15 @@
   }
 
   // ---- input
+  // v1.144.0 Free Move (Common row 7): after Move on a tower's card, the next square tapped is where it goes
+  function moveTo(c, r, q) {
+    var mt = UI.moveT, nm = BP.TOWERS[mt.k].name; UI.moveT = null; UI.sel = null;
+    if (BP.moveTower(UI.s, mt, c, r, q)) { say(nm + ' moved. Free Move is used for this run.'); saveRun(); } else say('The ' + nm + ' cannot go there. Free Move is still open.');
+    refresh();
+  }
   function pick(c, r) {
     if (UI.mode !== 'play' || c < 0 || r < 0 || c >= NC() || r >= NR()) return;
+    if (UI.moveT) { moveTo(c, r); return; }
    
     var key = c + ',' + r, t = UI.s.split && UI.s.split[key] ? null : BP.towerAt(UI.s, c, r);
     // v1.120.0: with a menu open, a tap on another tower moves the menu there; any other tap closes it
@@ -240,6 +247,7 @@
   function pickQuarter(c, r, q) {
     if (UI.mode !== 'play') return;
    
+    if (UI.moveT) { moveTo(c, r, q); return; }
     var t = BP.towerAt(UI.s, c, r, q);
     if (UI.s.laneQ[c + ',' + r + ',' + q]) { UI.sel = { split: 1, c: c, r: r, lane: q }; say('Quarter ' + (q + 1) + ' is the short cut path: no building.'); }
     else if (t) UI.sel = { tower: t, r: r };
@@ -289,7 +297,7 @@
   requestAnimationFrame(frame);
   // For tests: the state, the save and a few actions.
   window.BugPath.ui = {
-    get s() { return UI.s; }, get mode() { return UI.mode; }, get sel() { return UI.sel; }, get speed() { return UI.speed; }, get tile() { return UI.tile; },
+    get s() { return UI.s; }, get mode() { return UI.mode; }, get sel() { return UI.sel; }, get speed() { return UI.speed; }, get tile() { return UI.tile; }, get zones() { return UI.zonesDrawn || 0; },
     get save() { return UI.save; }, begin: begin, beginChallenge: beginChallenge, pick: pick, start: start, draw: draw, setMode: setMode, waveList: function () { return BugPath.waveList(UI.s); },
     get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
     tick: function (dt) { fxTick(dt); draw(); },

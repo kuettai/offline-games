@@ -108,6 +108,10 @@ header.bar .hud { grid-column: 1 / -1; }
 .trow .th { margin: 2px 0 3px !important; max-width: none !important; font: 700 .85rem/1.2 var(--font) !important; font-style: normal !important; color: var(--fg) !important; }
 .trow .th small { font-weight: 400; color: var(--muted); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+/* v1.144.0 trees v2: a 3-pick row (3 columns) and its "pick 1 of 3" tag */
+.trow.three .pair { grid-template-columns: 1fr 1fr 1fr; }
+.trow.three .side { padding: 4px 5px; overflow-wrap: anywhere; }
+.trow .p3 { display: inline-block; margin-left: 4px; padding: 1px 7px; border: 1.5px solid #24548a; border-radius: 999px; background: #e7eef8; color: var(--fg); font-weight: 700; font-size: .75rem; }
 .side { flex-direction: column; align-items: flex-start; text-align: left; min-height: 52px; padding: 4px 7px; gap: 1px; line-height: 1.15; }
 .side b { font-family: var(--serif); font-size: .9rem; }
 .side small { font-size: .72rem; font-weight: 400; color: var(--muted); }
@@ -419,6 +423,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-pop .btn { min-height: 44px; flex-direction: column; gap: 0; line-height: 1.12; padding: 3px 5px; font-size: .86rem; }
 .tm-pop .btn small { font-size: .7rem; font-weight: 400; }
 .tm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tm-move { width: 100%; margin: 0 0 4px; min-height: 44px; }   /* v1.144.0 Free Move */
 .tm-one { display: grid; }
 /* v1.123.0: Sell is always the bottom row's right half, and looks apart from the buy buttons (dashed, no fill) */
 .tm-foot { margin-top: 2px; }

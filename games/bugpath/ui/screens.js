@@ -223,10 +223,10 @@
         return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-f="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
           ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '." data-long="' + esc(Fk.name + ': ' + forkSay(t, sd)) + '"><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + ic(c + ' {coin}') + '</span></span><b>' + Fk.name + '</b>' +
           '<small class="sls">' + lines(W.upLine(t.k, 2, sd)) + '</small>' + '<span class="vs">vs ' + Fk.vs + '</span></button>';   // v1.135.0 the change, one a line (also at 320)
-      }).join('') + '</div><div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
+      }).join('') + '</div>' + moveRow(t) + '<div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
     } else {
       var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
-      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) +
+      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) + moveRow(t) +
         ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + esc(say(W.upLine(t.k, t.lvl + 1))) + '">' + up.name + '<small>' + ic(uc + ' {coin} \u00b7 ' + W.upLine(t.k, t.lvl + 1)) + '</small></button>'
           : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
@@ -238,9 +238,12 @@
     });
     menuEl.querySelectorAll('.aimb').forEach(function (b) { b.onclick = function () { BP.setAim(t, b.dataset.aim); tell(T.name + ' shoots ' + AIM_WORD[b.dataset.aim] + ' first.'); saveRun(); refresh(); }; });
     if ($('up')) $('up').onclick = function () { if (BP.upgrade(UI.s, t)) { spent(t); tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
+    if ($('movet')) $('movet').onclick = function () { UI.moveT = t; UI.sel = null; refresh(); var m = 'Tap a free square to move the ' + T.name + ' there (free, once a run).'; toast(m); tell(m); };
     $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); cv.focus({ preventScroll: true }); };
     if ($('libt')) $('libt').onclick = function () { UI.pause(); BugPathLib.open({ tower: t.k }); };
   }
+  // v1.144.0 Free Move: a Move button while it is unused this run
+  function moveRow(t) { return BP.canMove(UI.s, t) ? '<button class="btn tm-move" id="movet" type="button" data-f="move" aria-label="Move this tower to a free square, free, once a run">Move<small>free, once a run</small></button>' : ''; }
   function sellBtn(t, sv, more) { var bz = t.q == null && BP.baseAt(UI.s, t.c, t.r), keep = bz ? ', ' + BP.BASES[bz.k].name.replace('Bottle ', '').toLowerCase() + ' stays' : ''; return '<button class="btn tm-sell" id="sell" type="button" data-f="sell" aria-label="Sell for ' + sv + ' gold' + keep + '">Sell<small>+' + sv + ' gold' + (t.fresh ? ', all back' : '') + keep + more + '</small></button>'; }
   // coins fly from the Gold box to the tower (none under reduced motion: the gold number just changes)
   function spent(t) { if (UI.spendFly) { var p = BP.towerPos(t); UI.spendFly(p[0] * UI.tile, p[1] * UI.tile); } }
@@ -250,7 +253,7 @@
     s: '<rect x="3" y="14" width="4" height="7" fill="currentColor"/><rect x="10" y="9" width="4" height="12" fill="currentColor"/><rect x="17" y="3" width="4" height="18" fill="currentColor"/>',
     l: '<path d="M3 19V7l5 5 4-7 4 7 5-5v12z" fill="#c0261f" stroke="#4a0a0a" stroke-width="1.8" stroke-linejoin="round"/>' };
   function aimRow(t) {
-    if (!BP.AIMED[t.k]) return '';
+    if (!BP.aimOk(t)) return '';   // v1.144.0 Aim All: any shooter
     var on = t.aim || 'f';
     return '<p class="aimh">Shoot first</p><div class="aimrow" role="group" aria-label="Shoot first">' + [['f', 'First'], ['s', 'Strongest'], ['l', 'Leader']].map(function (x) {
       return '<button class="btn aimb" type="button" data-f="aim-' + x[0] + '" data-aim="' + x[0] + '" aria-pressed="' + (on === x[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + AIM_ICON[x[0]] + '</svg>' + x[1] + '</button>';
@@ -501,11 +504,11 @@
       '<p class="trl">Level 2 <b>' + BP.TOWERS[treeBr].ups[0].name + '</b> <span class="icl">' + ic(BP.TOWERS[treeBr].ups[0].cost + ' {coin} \u00b7 ' + W.upLine(treeBr, 1)) + '</span></p>' + rangeBox(treeBr);   // v1.135.0 the first upgrade, the range preview
     var rows = B.rows.map(function (row, i) {
       var key = BP.treeKey(treeBr, i), got = UI.save.tree[key], prev = i === 0 || !!UI.save.tree[BP.treeKey(treeBr, i - 1)];
-      var can = BP.canBuyRow(UI.save, treeBr, i), cost = BP.ROW_COST[i];
+      var can = BP.canBuyRow(UI.save, treeBr, i), cost = BP.rowCost(treeBr, i), three = row.length === 3;   // v1.144.0 a 3-pick row
       var state = got ? 'bought' : !prev ? 'opens after row ' + i : can ? cost + ' crumbs: tap a side' : cost + ' crumbs';
-      return '<div class="trow' + (got ? ' got' : '') + '"><p class="th">Row ' + (i + 1) + ' <small>' + state + '</small></p><div class="pair">' +
+      return '<div class="trow' + (got ? ' got' : '') + (three ? ' three' : '') + '"><p class="th">Row ' + (i + 1) + (three ? ' <span class="p3">pick 1 of 3</span>' : '') + ' <small>' + state + '</small></p><div class="pair">' +
         row.map(function (box, j) {
-          var side = j ? 'b' : 'a', on = got === side, dis = got ? false : !can;
+          var side = 'abc'[j], on = got === side, dis = got ? false : !can;
           return '<button class="btn side" type="button" data-row="' + i + '" data-side="' + side + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') +
             ' aria-label="' + box.name + ': ' + box.text + (box.fork ? ', helps ' + box.fork.toUpperCase() + ' ' + BP.FORKS[treeBr][box.fork].name : '') + (on ? ', picked' : got ? ', tap to swap' : can ? ', buy for ' + cost + ' crumbs' : '') + '"><b>' + box.name + (box.fork ? ' <i class="fk" title="Helps the ' + BP.FORKS[treeBr][box.fork].name + ' side">' + box.fork.toUpperCase() + '</i>' : '') + '</b><small class="icl" data-long="' + esc(box.name + ': ' + box.text) + '">' + (W.TREE[box.id] ? ic(W.TREE[box.id]) : UI.tidy(box.text)) + '</small></button>';   // v1.135.0 the icon line; the sentence on a long press and in aria-label
         }).join('') + '</div></div>';
@@ -522,7 +525,7 @@
     mapsEl.querySelectorAll('.ttab').forEach(function (b) { b.onclick = function () { treeBr = b.dataset.br; respecArm = false; treeView(); }; });
     mapsEl.querySelectorAll('.side').forEach(function (b) {
       b.onclick = function () {
-        var i = +b.dataset.row, sd = b.dataset.side, box = BP.TREE[treeBr].rows[i][sd === 'a' ? 0 : 1];
+        var i = +b.dataset.row, sd = b.dataset.side, box = BP.TREE[treeBr].rows[i]['abc'.indexOf(sd)];
         if (UI.save.tree[BP.treeKey(treeBr, i)]) { BP.pickSide(UI.save, treeBr, i, sd); tell(box.name + ' picked.'); }
         else if (BP.buyRow(UI.save, treeBr, i, sd)) tell(box.name + ' bought. ' + UI.save.crumbs + ' crumbs left.');
         respecArm = false; write(); treeView();
