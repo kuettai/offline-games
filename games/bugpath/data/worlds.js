@@ -93,7 +93,7 @@
     [['moth', 12, 0.8], ['mother', 1, 1]]   // v1.139.0 12 Moths (was 8): the Margin empty tree sits on a health cliff (88.5 at x1, 64 at x1.0025), so a wave tweak
   ];
   // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
-  var GH = [1.007475, 1.79865, 0.995066, 0.778619, 1.179675];   // v1.139.0 retune (slow Stamp, Glue Mark, packs): 8 x0.95, 9 x0.95, 10 x1.05 (was [1.007475, 1.79865, 1.047438, 0.819599, 1.1235])
+  var GH = [1.007475, 1.79865, 0.965214, 0.856481, 1.061708];   // v1.143.0 retune (tower bans): 8 x0.97, 9 x1.1, 10 x0.9 (was [1.007475, 1.79865, 0.995066, 0.778619, 1.179675])   // v1.139.0 retune (slow Stamp, Glue Mark, packs): 8 x0.95, 9 x0.95, 10 x1.05 (was [1.007475, 1.79865, 1.047438, 0.819599, 1.1235])
   // v1.139.0 (support cuts, packs): Garden x1.05 (support-clusters pick B)
   // was [0.9595, 1.713, 0.99756, 0.78057, 1.07]   // v1.130.0 (boss escorts, auras, Elders): 6 x0.95, 8 x1.2   // v1.126.0 (hidden tags, grass): 9 x0.98   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
   var W5 = W1.map(function (w, i) {
@@ -162,7 +162,7 @@
     [['snail', 8, 1.5], ['weevil', 10, 0.7], ['nurse', 5, 0.9]],
     [['silver', 12, 0.5], ['king', 1, 1], ['nurse', 3, 1]]
   ]);
-  var KH = [0.6156, 0.65472, 1.050192, 0.589308, 0.667];   // v1.130.0 (boss escorts, auras, Elders): 11 x0.9, 12 x0.88, 14 x0.87   // v1.128.0 (the Sugar Cube as a 7th slot): 13 x1.08   // v1.127.0 (the stove ring): 13 x1.04   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
+  var KH = [0.6156, 0.720192, 1.050192, 0.589308, 0.667];   // v1.143.0 retune (tower bans): 12 x1.1 (was [0.6156, 0.65472, 1.050192, 0.589308, 0.667])   // v1.130.0 (boss escorts, auras, Elders): 11 x0.9, 12 x0.88, 14 x0.87   // v1.128.0 (the Sugar Cube as a 7th slot): 13 x1.08   // v1.127.0 (the stove ring): 13 x1.04   // v1.126.0 (hidden tags): 14 x1.05 (Pantry empty 2 -> 0)   // v1.125.0 (routes v2, new roads): 11 x0.9, 12 x1.2, 13 x1.1, 14 x0.92 (was [0.76, 0.62, 0.85, 0.7, 0.667])   // v1.102.3: Big Kitchen eased (0.7); v1.104.0: Pantry 0.7
   // World 4 The Attic: stages 1-4 have 12 waves, stage 5 has 20 (the Spider Mother last; stage 4 ends with her too).
   var A12 = [
     [['ant', 10, 0.9], ['spider', 2, 2.0]],
@@ -188,7 +188,7 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.620095, 0.76383, 0.546323, 0.493145, 1.03248];   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
+  var AH = [0.620095, 0.76383, 0.546323, 0.567117, 1.094429];   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.06 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
   // v1.131.1 Old Rug x1.03 (empty 3.5 -> 2.5; x1.15 gives 0.5 but full 50)   // v1.130.0 (boss escorts, auras, Elders): 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
@@ -217,7 +217,7 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [0.883575, 0.636293, 0.633274, 0.4059, 0.311795];   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
+  var XH = [0.883575, 0.699922, 0.633274, 0.60885, 0.311795];   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
   // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
@@ -246,7 +246,7 @@
     [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
   ]);
-  var RH = [1.088529, 0.441075, 0.745031, 0.405161, 0.453986];   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
+  var RH = [1.088529, 0.441075, 0.745031, 0.421367, 0.453986];   // v1.143.0 retune (tower bans): 29 x1.04 (was [1.088529, 0.441075, 0.745031, 0.405161, 0.453986])   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
   // v1.130.0 (boss escorts, auras, Elders): 26 x0.95, 27 x1.03, 28 x0.9, 29 x0.88, 30 x0.97   // v1.128.0 (the Honey Pot as a 7th slot): 30 x1.02   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
   // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every
@@ -407,4 +407,23 @@
   DATA.MARK_CR = 0.2;
   // Required towers (v1.101.0, forks section 5): a world's own towers always come and sit first in the kit.
   var REQUIRED = DATA.REQUIRED = { 1: [], 2: ['sprinkler'], 3: ['tack', 'pepper'], 4: ['lamp', 'mirror'], 5: ['torch', 'fan'], 6: ['rod', 'barrel'] };
+  // v1.143.0 tower bans (design bug-path-2/bans, the user's picks): normal stages only (not Challenge mode). Stage 1 of
+  // a world: none; stages 2-3: one; stages 4-5: two. Each ban: [tower, try, why] (try: the tower that fills a saved
+  // pick's slot and the reason line's hint; null: no hint). Never a world's must-take tower, never the last answer
+  // to a threat on the stage; Lamp only from the Kitchen on; Pin never in the Garden or the Roof; Stamp never on Mole
+  // Hill; no tower on all of a world's stages 2-5. Relax: bans need owned - bans >= KIT (bugpath.js bansOf).
+  DATA.BANS = {
+    2: [['stamp', 'glue', 'a glued boss takes +75%']], 3: [['pin', 'sling', 'it hits flyers']],
+    4: [['stamp', 'glue', 'a glued boss takes +75%'], ['ink', 'sling', 'it hits shells']], 5: [['pin', 'sling', 'it hits flyers'], ['ink', 'flytrap', 'it eats shells']],
+    7: [['stamp', 'glue', 'a glued boss takes +75%']], 8: [['stamp', 'glue', 'a glued boss takes +75%']],
+    9: [['stamp', 'glue', 'a glued boss takes +75%'], ['sling', 'ink', 'its blast hits the crowd']], 10: [['sling', 'pin', 'it hits flyers'], ['glue', null, '']],
+    12: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']], 13: [['ink', 'sugar', 'it holds fast bugs']],
+    14: [['stamp', 'glue', 'a glued boss takes +75%'], ['pin', 'sugar', 'Tacks open the stage']], 15: [['ink', 'sling', 'it hits the King'], ['lamp', 'sugar', 'a Magnifier base shows hidden bugs']],
+    17: [['pin', 'sling', 'it hits flyers']], 18: [['stamp', 'trap', 'it bites bosses']],
+    19: [['ink', 'trap', 'it cracks shells'], ['glue', 'candle', 'put it by your Pins']], 20: [['ink', 'trap', 'it bites the Spider Mother'], ['glue', 'candle', 'put it by your Pins']],
+    22: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']], 23: [['stamp', 'sniper', 'it hits bosses hard']],
+    24: [['pin', 'sling', 'it hits flyers'], ['ink', 'sniper', 'it hits the Rhino hard']], 25: [['stamp', 'sniper', 'it hits the Rhino hard'], ['glue', null, '']],
+    27: [['stamp', 'sniper', 'it hits bosses hard']], 28: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']],
+    29: [['stamp', 'sniper', 'it hits the Hornet Queen hard'], ['ink', 'trap', 'it cracks shells']], 30: [['stamp', 'sniper', 'it hits the Hornet Queen hard'], ['lamp', 'trap', 'a Magnifier base or Big Needle sees hidden bugs']]
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
