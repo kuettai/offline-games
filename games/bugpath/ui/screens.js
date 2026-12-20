@@ -291,7 +291,7 @@
     });
     var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && costHere(pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
     // v1.135.0 the caption: the name, then one line of numbers (cost here first); the tower's note is kept for screen readers
-    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? '<br>On water: ' + WATER_SAY[pk] + '.' : '') + '<br><small>Tap it again to build.</small>')
+    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : BP.atCap(UI.s) ? '<br>Tower limit ' + UI.s.cap + '/' + UI.s.cap + '. Sell one first.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? '<br>On water: ' + WATER_SAY[pk] + '.' : '') + '<br><small>Tap it again to build.</small>')
       : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 a base<br><span class="icl">' + ic(BP.BASES[pb].cost + ' {coin} \u00b7 ' + W.BASES[pb]) + '</span><span class="sr-only"> ' + BP.BASES[pb].text + '</span>' + (UI.s.gold < BP.BASES[pb].cost ? '<br>Needs ' + ic((BP.BASES[pb].cost - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to place it.</small>')
       : sel.baseRing && landB ? '<b>Bases</b><br>A base goes under a tower and stays when you sell it. Tap one to read it, again to place it.' : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
     var spk = whole ? (BP.sqOf(UI.s, sel.c, sel.r) || (UI.s.win && UI.s.win[sel.c + ',' + sel.r] ? 'win' : '')) : '';   // v1.127.0 a special square says its rule first
@@ -387,6 +387,7 @@
     if (!UI.sel || UI.mode !== 'play') return;
     var road = !!UI.sel.path;
     if (!road && !UI.sel.tile) return;
+    if (BP.atCap(UI.s)) { toast('Tower limit ' + UI.s.cap + '/' + UI.s.cap + '. Sell one first.'); tell('Tower limit: ' + UI.s.cap + ' towers. Sell one to build another.'); return; }   // v1.144.1
     var t = BP.build(UI.s, k, UI.sel.c, UI.sel.r, road ? undefined : UI.sel.q);
     if (t) { UI.sel = null; tell(BP.TOWERS[k].name + ' built' + (road ? ' on the road' : BP.onWaterSq(UI.s, t) ? ' on water' : '') + '. ' + UI.s.gold + ' gold left.'); spent(t); saveRun(); cv.focus({ preventScroll: true }); }
     refresh();
@@ -434,6 +435,8 @@
     var mkn = UI.s ? BP.markCount(UI.s.mk) : 0, mh = $('mkhud');   // v1.129.0 the run's marks
     if (mh) { mh.hidden = !mkn; mh.textContent = mkn ? '\u25c6' + mkn : ''; mh.setAttribute('aria-label', mkn + (mkn === 1 ? ' mark' : ' marks')); }
     $('lives-box').classList.toggle('low', !!UI.s && UI.s.lives <= 5);
+    var cb = $('cap-box'), cap = UI.s && UI.s.ch && UI.s.cap;   // v1.144.1 a Challenge's tower limit: Towers 7/9
+    cb.hidden = !cap; if (cap) { $('caphud').textContent = UI.s.towers.length + '/' + cap; cb.classList.toggle('full', BP.atCap(UI.s)); cb.setAttribute('aria-label', 'Towers: ' + UI.s.towers.length + ' of ' + cap); }
   }
   function refresh() {
     hud();

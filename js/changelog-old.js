@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.138.0', date: '2026-12-20', items: [
+      'New game: Pip Parade (Adventure). Pip, Peg and Brew walk through the house at night and fight dust pests.',
+      'Blocks in each hero\'s colour slide into a lane. Tap one for a small skill, or a chain of 2 or 3 same-colour blocks for a bigger one. Use it now or wait.',
+      'Pick a charm (Night Light or Warm Bottle) that fills as you use blocks. Five stages, stars for each, and the Dust King waits in the Attic.'
+    ] },
     { version: 'v1.137.2', date: '2026-12-20', items: [
       'Pip Climb: more icon text. The foe\u2019s next move, the foe die sheet and the Up and But rows of a pact in the hero tree now show icons. Tap the next move to read it in full.'
     ] },

@@ -9,6 +9,8 @@ header.bar .hud { grid-column: 1 / -1; }
 .score small { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--muted); }
 .score b { font-family: var(--serif); font-size: 1.25rem; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .score.low b { color: var(--spot); }
+.score[hidden] { display: none; }
+.score.full b { color: #2b5fa8; }   /* v1.144.1 a Challenge at its tower limit */
 .pause-btn { min-width: 44px; padding: 0; }
 .pause-btn .ic { width: 18px; height: 18px; }
 

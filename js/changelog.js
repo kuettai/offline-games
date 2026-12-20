@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.144.1', date: '2026-12-20', items: [
+      'Bug Path: each Desk challenge now has a tower limit, 5 to 13 towers on the board at once. Bases do not count. Sell a tower to free a slot.',
+      'Bug Path: the challenge sheet shows the limit, and the bar shows Towers 3/9 as you build. New plans and hints for all 5 challenges.'
+    ] },
     { version: 'v1.144.0', date: '2026-12-20', items: [
       'Bug Path: deeper tower trees. Every tower has 5 rows (the Sugar Cube and the Honey Pot 4), and Common has 10. Rows 4 and 5 cost 50 and 80 crumbs; a full tree is 4190.',
       'Bug Path: row 4 gives each tower a new trick, row 5 a capstone that most often helps one fork side. Pin, Ink Pot, Glue, Lamp, Stamp and Common row 5 let you pick 1 of 3.',
@@ -51,11 +55,6 @@
     ] },
     { version: 'v1.138.1', date: '2026-12-20', items: [
       'Bug Path: Pin Triple Shot: 1 damage per needle, was 2.'
-    ] },
-    { version: 'v1.138.0', date: '2026-12-20', items: [
-      'New game: Pip Parade (Adventure). Pip, Peg and Brew walk through the house at night and fight dust pests.',
-      'Blocks in each hero\'s colour slide into a lane. Tap one for a small skill, or a chain of 2 or 3 same-colour blocks for a bigger one. Use it now or wait.',
-      'Pick a charm (Night Light or Warm Bottle) that fills as you use blocks. Five stages, stars for each, and the Dust King waits in the Attic.'
     ] }
 
 

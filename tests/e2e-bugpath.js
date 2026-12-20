@@ -2184,8 +2184,8 @@ async function pickPort() {
       await pc.evaluate(() => scrollTo(0, 0)); await pc.screenshot({ path: path.join(SHOTS, `ch-kit-${W}.png`) });
       await pc.click('#chgo'); await pc.waitForTimeout(200);
       const sh = await pc.evaluate((w) => { const s = document.getElementById('chsheet'), r = s.querySelector('.hsheet-in').getBoundingClientRect();
-        return { on: !s.hidden, h: document.getElementById('chs-h').textContent, t: [...s.querySelectorAll('.cht b')].map((b) => b.textContent).join(','), ic: s.querySelectorAll('canvas[data-tic]').length, foc: document.activeElement.id, fit: r.right <= w && r.bottom <= innerHeight + 1, hints: document.getElementById('chs-hints').textContent }; }, W);
-      check(sh.on && sh.h === 'Soak and zap' && sh.t === 'Rain Barrel,Storm Rod,Glue,Pepper Shaker,Snap Trap,Honey Pot' && sh.ic === 6 && sh.foc === 'chs-go' && sh.fit && sh.hints === '2 open. 1 more after each loss.', `${W}: the sheet: 6 towers, Start focused, fits (${JSON.stringify(sh)})`);
+        return { on: !s.hidden, h: document.getElementById('chs-h').textContent, t: [...s.querySelectorAll('.cht b')].map((b) => b.textContent).join(','), ic: s.querySelectorAll('canvas[data-tic]').length, foc: document.activeElement.id, fit: r.right <= w && r.bottom <= innerHeight + 1, hints: document.getElementById('chs-hints').textContent, lim: [...document.querySelectorAll('#chs-r span')].map((x) => x.textContent).join(','), cap: BugPath.CHALLENGES[2].cap }; }, W);
+      check(sh.on && sh.h === 'Soak and zap' && sh.t === 'Rain Barrel,Storm Rod,Glue,Pepper Shaker,Snap Trap,Honey Pot' && sh.ic === 6 && sh.foc === 'chs-go' && sh.fit && sh.hints === '2 open. 1 more after each loss.' && sh.lim === '180 gold,20 lives,20 waves,Max ' + sh.cap + ' towers,Tree off', `${W}: the sheet: 6 towers, Start focused, fits (${JSON.stringify(sh)})`);
       await pc.screenshot({ path: path.join(SHOTS, `ch-intro-${W}.png`) });
       await pc.keyboard.press('Escape'); await pc.waitForTimeout(100);
       check(await pc.evaluate(() => document.getElementById('chsheet').hidden && document.activeElement.id === 'chgo' && BugPath.ui.mode === 'kit'), `${W}: Esc closes the sheet, focus back on Play challenge`);
@@ -2196,10 +2196,14 @@ async function pickPort() {
       check(fits.ok, `${W}: Hint, Start and 2x fit one row, 44 px (${JSON.stringify(fits)})`);
       await pc.click('#hint'); await pc.waitForTimeout(150);
       const g = await pc.evaluate(() => { const z = BugPath.ui.tile, q = document.querySelector('#chghost .chsq'); return { on: !document.getElementById('chghost').hidden, cap: document.querySelector('.chcap').textContent, x: parseFloat(q.style.left), y: parseFloat(q.style.top), z, ring: !!document.querySelector('.chring'), hint: document.getElementById('hint').textContent.trim() }; });
-      check(g.on && g.cap === 'Hint 1 of 18 Before wave 1: a Storm Rod here.' && g.x === 2 + 4 * g.z && g.y === 2 + 3 * g.z && g.ring && g.hint === 'Hint \u00b7 1 left', `${W}: hint 1: a ghost Storm Rod on (5, 4), its ring, the caption (${JSON.stringify(g)})`);
+      const P0 = await pc.evaluate(() => BugPath.CHALLENGES[2].plan[0].concat([BugPath.CHALLENGES[2].plan.length, BugPath.CHALLENGES[2].cap]));
+      check(g.on && g.cap === 'Hint 1 of ' + P0[5] + ' Before wave 1: a Storm Rod here.' && P0[4] === 'rod' && g.x === 2 + P0[2] * g.z && g.y === 2 + P0[3] * g.z && g.ring && g.hint === 'Hint \u00b7 1 left', `${W}: hint 1: a ghost Storm Rod on its square, its ring, the caption (${JSON.stringify(g)})`);
       await pc.screenshot({ path: path.join(SHOTS, `ch-hint-${W}.png`) });
-      await build(pc, 4, 3, 'rod');
+      await build(pc, P0[2], P0[3], 'rod');
       check(await pc.evaluate(() => document.getElementById('chghost').hidden && BugPath.ui.s.towers.length === 1), `${W}: building the hint's tower clears the ghost`);
+      // v1.144.1 the tower limit in the HUD: Towers 1/cap, fits the bar
+      const ch = await pc.evaluate((w) => { const b = document.getElementById('cap-box'), r = b.getBoundingClientRect(); return { on: !b.hidden, t: b.textContent, say: b.getAttribute('aria-label'), fit: r.right <= w && document.documentElement.scrollWidth <= w }; }, W);
+      check(ch.on && ch.t === 'Towers1/' + P0[6] && ch.say === 'Towers: 1 of ' + P0[6] && ch.fit, `${W}: HUD: Towers 1/${P0[6]} (${JSON.stringify(ch)})`);
       // play the rest of the proven plan, then check the win
       const win = await pc.evaluate(() => new Promise((res) => {
         const P = BugPath.CHALLENGES[2].plan.slice(1);
@@ -2222,8 +2226,20 @@ async function pickPort() {
       check(!lost.won && lost.l === 1 && /1 more hint is open/.test(lost.txt) && lost.go === 'Try again' && lost.nh, `${W}: a lost try: +1 hint, Try again (${JSON.stringify(lost)})`);
       await pc.click('#go'); await pc.waitForTimeout(200);
       check(await pc.evaluate(() => BugPath.ui.s.ch === 4 && BugPath.ui.s.wave === 0 && document.getElementById('hint').textContent.trim() === 'Hint \u00b7 3 left'), `${W}: Try again: the challenge again, 3 hints`);
+      // v1.144.1 at the tower limit a build is refused with a toast; a sell frees the slot
+      const fr = await pc.evaluate(() => { const s = BugPath.ui.s; s.gold = 9999; let n = 0, free = null;
+        for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) { if (n < s.cap) { if (BugPath.build(s, 'sling', c, r)) n++; } else if (!free && BugPath.canBuild(s, c, r, null, 'sling')) free = [c, r]; }
+        BugPathUI.refresh(); return { free, cap: s.cap, n: s.towers.length, hud: document.getElementById('caphud').textContent, full: document.getElementById('cap-box').classList.contains('full') }; });
+      check(fr.n === fr.cap && fr.hud === fr.cap + '/' + fr.cap && fr.full && fr.free, `${W}: Margin filled to its limit: HUD ${fr.hud} (${JSON.stringify(fr)})`);
+      await build(pc, fr.free[0], fr.free[1], 'sling');
+      const rf = await pc.evaluate(() => ({ n: BugPath.ui.s.towers.length, toast: document.getElementById('toast').textContent, cap: document.querySelector('.tm-cap').textContent }));
+      check(rf.n === fr.cap && rf.toast === 'Tower limit ' + fr.cap + '/' + fr.cap + '. Sell one first.' && rf.cap.includes('Tower limit ' + fr.cap + '/' + fr.cap + '. Sell one first.'), `${W}: a build at the limit: refused, toast (${JSON.stringify(rf)})`);
+      await pc.screenshot({ path: path.join(SHOTS, `ch-limit-${W}.png`) });
+      await pc.evaluate(() => { BugPath.sell(BugPath.ui.s, BugPath.ui.s.towers[0]); BugPathUI.sel = null; BugPathUI.refresh(); });
+      await build(pc, fr.free[0], fr.free[1], 'sling');
+      check(await pc.evaluate((n) => BugPath.ui.s.towers.length === n && document.getElementById('caphud').textContent === n + '/' + n, fr.cap), `${W}: a sell frees a slot: the build goes in`);
       await pc.evaluate(() => BugPath.ui.setMode('pick')); await stage(pc, 4);
-      check(await pc.evaluate(() => !BugPath.ui.s.ch && document.getElementById('hint').hidden && document.getElementById('chhud').hidden), `${W}: a stage run after it: no hint, no flag`);
+      check(await pc.evaluate(() => !BugPath.ui.s.ch && document.getElementById('hint').hidden && document.getElementById('chhud').hidden && document.getElementById('cap-box').hidden), `${W}: a stage run after it: no hint, no flag, no tower limit`);
       await cc.close();
     }
 
