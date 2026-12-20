@@ -46,7 +46,7 @@
   function forkSay(t, side) {
     var st = UI.shown(BP.stats({ k: t.k, lvl: 2, fork: side, mods: t.mods })), k = t.k, a = side === 'a';
     if (k === 'pin') return a ? 'Hit ' + st.dmg + ' every ' + st.rate + ' s, x' + st.airX + ' on flyers. Range ' + st.range + ', sees hidden. Shells block it.'
-      : st.shots + ' needles at ' + st.shots + ' bugs, hit ' + st.dmg + ' each, every ' + st.rate + ' s. Range ' + st.range + ', sees hidden.';
+      : st.shots + ' needles at ' + st.shots + ' bugs, hit ' + st.dmg + ' each, every ' + st.rate + ' s. Range ' + st.range + '.';
     if (k === 'ink') return a ? 'Hit ' + st.dmg + ' to all near, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. Inked bugs take +' + BP.WELL + ' from every tower\u2019s hits for ' + BP.STATUS.ink + ' s.';
     if (k === 'glue') return a ? 'Stuck bugs take ' + st.acid + ' a second.' : 'Each blob stops the bug ' + st.freeze + ' s' + (t.mods && t.mods.glueBoss ? '' : ', bosses half') + '. Sticks ' + st.slowT + ' s.';
     if (k === 'lamp') return a ? 'Light ' + st.range + ': every tower hits hidden bugs in it. Spark hit ' + st.dmg + '.' : 'Towers in its light fire ' + pc(st.glow) + ' faster (the best glow counts, they do not add up). Any tower hits hidden bugs in its light.';

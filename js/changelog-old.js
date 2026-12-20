@@ -5,6 +5,15 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.132.3', date: '2026-12-19', items: [
+      'Pip Climb: the Armsmaster gets 1, 2, 3 and 4 each turn again (after a reload it got 10 dice).',
+      'Pip Climb: extra dice do nothing for the Armsmaster. Spare Throw turns its first 1 into a 4.'
+    ] },
+    { version: 'v1.132.2', date: '2026-12-19', items: [
+      'Bug Path: the Coin Dish now pays +1 for every kill by its tower, also by burns, acid and pepper clouds, and a small gold +1 shows it.',
+      'Bug Path: the Library cards of the Sugar Cube, Candle, Flytrap and Honey Pot now move and say what they do.',
+      'Bug Path: the Mole Cricket digs every 8 s and pops up 2 squares on (was every 6 s, 3 squares).'
+    ] },
     { version: 'v1.132.1', date: '2026-12-19', items: [
       'What\u2019s new opens faster: it shows the latest 10 versions. Tap Show older versions at the bottom for the rest (works offline too).',
       'Pip Defenders: a pinch on the board no longer zooms the page, like the other games.'
