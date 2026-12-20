@@ -31,8 +31,8 @@
       [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampFar', name: 'Farther Light', text: 'See Far light +0.2', v: 0.2, fork: 'a' }],
       [{ id: 'lampStun', name: 'Stun', text: 'Every 4th spark stuns 0.15 s', v: 0.15 }, { id: 'lampGlow', name: 'Warmer Glow', text: 'Warm Glow +20% (25% -> 30% faster)', v: 0.2, fork: 'b' }]] },
     stamp: { name: 'Stamp', rows: [
-      [{ id: 'stampHit', name: 'Hard Stamp', text: '+1 hit', v: 1 }, { id: 'stampCost', name: 'Cheap Stamp', text: 'Costs 10 less', v: 10 }],
-      [{ id: 'stampBoss', name: 'Boss Stamp', text: '+20% on bosses', v: 0.2, fork: 'b' }, { id: 'stampFast', name: 'Quick Stamp', text: '0.1 s faster', v: 0.1 }],
+      [{ id: 'stampHit', name: 'Hard Stamp', text: '+2 hit', v: 2 }, { id: 'stampCost', name: 'Cheap Stamp', text: 'Costs 10 less', v: 10 }],
+      [{ id: 'stampBoss', name: 'Boss Stamp', text: '+20% on bosses', v: 0.2, fork: 'b' }, { id: 'stampFast', name: 'Quick Stamp', text: '0.2 s faster', v: 0.2 }],
       [{ id: 'stampSlow', name: 'Dent', text: 'Stamped bugs slow 15% for 0.5 s', v: 0.15 }, { id: 'stampQuake', name: 'Small Quake', text: 'A small Quake (0.4) at level 2', v: 0.4, fork: 'a' }]] }
   };
   TREE.sprinkler = { name: 'Sprinkler', rows: [

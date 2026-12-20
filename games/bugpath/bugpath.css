@@ -379,6 +379,11 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .nwl.min .nw-row { display: none; }
 .nw-row { position: relative; display: flex; align-items: center; gap: 3px; height: 28px; white-space: nowrap; border-radius: 4px; }
 .nw-row .n { min-width: 2.3em; text-align: right; }
+.nw-row.pk { padding-left: 7px; }   /* v1.139.0 a pack: a red bracket on the left, TOGETHER on its first row */
+.nw-row.pk::before { content: ''; position: absolute; left: 1px; top: 0; bottom: 0; border-left: 2.5px solid #b3201e; }
+.nw-row.pk.top::before { top: 3px; border-top: 2.5px solid #b3201e; border-top-left-radius: 5px; width: 4px; }
+.nw-row.pk.end::before { bottom: 3px; border-bottom: 2.5px solid #b3201e; border-bottom-left-radius: 5px; width: 4px; }
+.nw-pk { margin-left: auto; padding: 1px 4px; background: #b3201e; color: #fff; font: 700 .6rem var(--font); letter-spacing: .04em; border-radius: 3px; }
 .nw-row.drop { animation: nw-drop .58s ease-out; }
 @keyframes nw-drop { 14% { background: rgba(224, 168, 0, .45); } 100% { background: transparent; } }
 .nw-ic { position: relative; width: 28px; height: 28px; flex: none; }

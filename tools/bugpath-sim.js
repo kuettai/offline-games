@@ -2,6 +2,7 @@
 //   node tools/bugpath-sim.js [runs=200] [maps=1,2,3] [bots=smart,random,pinOnly,noUpgrades,noLamp] [tree=empty|half|full]
 // MK=bits (v1.129.0) plays with Swarm marks on: 1 Hide, 2 Swarm, 4 Elite Call, 8 Quick Feet, 16 Lean Purse.
 // MKK=w:k,w:k sets MARK_K (the mark sizes a world) for tuning.
+// SWAP=stamp:glue (v1.139.0): the Stamp's kit slot and builds go to another tower (the no-Stamp and support-kit runs).
 // Each bot follows a build list; tiles are picked from the 3 best by path cover (seeded random).
 // tests/logic-bugpath.test.js requires run() for its bot checks.
 const BP = require('../games/bugpath/bugpath.js');
@@ -137,6 +138,13 @@ function run(bot, seed, map, tree) {
     if (TB === 'sugar') s.keepSugar = 1;
   }
   if (bot === 'smart' && process.env.TBB) { plan.splice(8, 0, 'base ' + process.env.TBB); plan.splice(0, 0, 'base ' + process.env.TBB); }
+  // v1.139.0 SWAP=a:b (boss-answers, support-clusters side runs): tower a's kit slot and every a build in the plan go to b.
+  if (bot === 'smart' && process.env.SWAP) {
+    const [a, b] = process.env.SWAP.split(':'), i = s.kit.indexOf(a);
+    if (i >= 0) { if (s.kit.includes(b)) s.kit.splice(i, 1); else s.kit[i] = b; }
+    for (let j = 0; j < plan.length; j++) if (plan[j] === a) plan[j] = b; else if (plan[j] === 'up ' + a) plan[j] = 'up ' + b;
+    if (b === 'sugar') s.keepSugar = 1;
+  }
   // Towers not in the kit (Glue in the Kitchen and the Attic) drop out of the plan.
   if (bot === 'smart') for (let i = plan.length - 1; i >= 0; i--) if (!plan[i].startsWith('base ') && !BP.inKit(s, plan[i].replace('up ', ''))) plan.splice(i, 1);
   if (bot === 'smart' && process.env.DROP) { const d = process.env.DROP.split(','); for (let i = plan.length - 1; i >= 0; i--) if (d.includes(plan[i].replace('up ', ''))) plan.splice(i, 1); }

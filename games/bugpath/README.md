@@ -2,6 +2,20 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Cheaper supports, packs, Glue Mark, the slow Stamp (v1.139.0)
+
+Designs: `offline-apps-design/bug-path-2/support-clusters` and `boss-answers`, with the user's rulings. PR text and sims: `offline-apps-design/bug-path-2/build-v1390/`.
+
+- **Support cost cuts** (build / level 2 / fork A / fork B): Glue 45/40/70/70, Sprinkler, Fan, Rain Barrel 55/40/70/70, Sugar Cube 30/30/55/55 (about 25% off); Candle, Mirror 50/45/70/70 (about 15%). Lamp, Honey Pot, Flytrap, Pepper Shaker unchanged.
+- **Packs** (`packsOf`, `packList`, `PACK_FROM` 0.4): from 40% of a stage (wave 6 of 12, 9 of 20), not on the Desk, a wave's groups pair up (1+2, 3+4): a pair starts at one time, each group with its own gaps; the next group 1.5 s after the pack ends. A boss and the escort just before it never pair. Bugs in a pack carry `pk`; `waveList` rows of a pack sit together with `pack` = top / mid / end. The next-wave list draws a red bracket and a TOGETHER tag (`.nw-row.pk`, `.nw-pk`); the wave tip says "8 Moths and 6 Hoppers come together, in one pack."; How to play has a Packs line.
+- **Glue Mark** (`GLUE_MARK` 0.75): a boss with a Glue blob on it (`glueT`) takes +75% from every `hit()` (one factor with the other marks; ticks are not hits). Glue card: Good vs bosses.
+- **The slow Stamp** (the user's ruling): the same damage a second, half as often. Stamp hit 16 every 4 s (was 8 / 2 s), Heavy Stamp 28, Quake every 3.4 s, Big Boot 36 every 4.4 s; tree Hard Stamp +2, Quick Stamp 0.2 s. BIG_X and the boss bonuses multiply the new hit. A crowd of small bugs wastes most of a hit.
+- **Mole Hill** stays a Stamp stage: its dig boss wave tip says "Dig boss: Stamp hits it when it pops up."
+- **Health**: Garden x1.05 (support-clusters pick B), then Desk 1 x1.04, 2 x1.06, 3 x1.18, 5 x1.04; Margin wave 12 has 12 Moths (was 8; a health cliff: 88.5 at x1, 64 at x1.0025); Pond Edge x0.95, Hose Line x0.95, Mole Hill x1.05, Trunk Room x1.12, Spider Loft x1.2, Paint Shelf x1.1, Skylight x0.98.
+- `tools/bugpath-sim.js` SWAP=stamp:X: the Stamp's slot and builds go to X (the no-Stamp and support-kit runs).
+
+Bot sim, 200 runs, smart, empty / full: Desk 74.5 / 74 / 78 / 77.5 / 76 and 100 / 100 / 99.5 / 100 / 100; Garden 0 / 0 / 0 / 7 / 0 and 92.5 / 90 / 94.5 / 89 / 98; Kitchen 0 x5 and 97 / 98 / 100 / 93 / 94; Attic 1.5 / 2 / 0.5 / 2 / 1 and 77 / 81 / 79 / 89.5 / 76.5; Garage 0 / 0 / 0 / 0 / 1.5 and 64 / 80.5 / 85 / 79 / 65; Roof 0 / 1 / 0 / 0 / 0 and 75.5 / 65.5 / 69 / 70.5 / 71.
+
 ## Triple Shot hit 1 (v1.138.1)
 
 The user's ruling: Pin > Triple Shot loses its +1. `FORKS.pin.b.dmg` 2 -> 1 (3 needles at 3 bugs, hit 1 each, every 0.5 s, range 2.7). Its fork card line has no `+1 {fist}` now; the sentence no longer says "sees hidden" (wrong since v1.126.0). PR text and sims: `offline-apps-design/bug-path-2/build-v1373/`.

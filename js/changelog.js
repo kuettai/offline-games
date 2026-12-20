@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.139.0', date: '2026-12-20', items: [
+      'Bug Path: Glue, Sprinkler, Fan, Rain Barrel and Sugar Cube cost about 25% less, Candle and Mirror about 15% less, upgrades too.',
+      'Bug Path: from the Garden on, later waves send 2 groups at once in one pack. The next-wave list marks it with a red bracket and TOGETHER.',
+      'Bug Path: a glued boss takes 75% more from every hit. The Stamp hits twice as hard but half as often, so swarms of small bugs get past it.',
+      'Bug Path: stage health tuned for the new rules.'
+    ] },
     { version: 'v1.138.1', date: '2026-12-20', items: [
       'Bug Path: Pin Triple Shot: 1 damage per needle, was 2.'
     ] },
@@ -43,11 +49,6 @@
     ] },
     { version: 'v1.133.1', date: '2026-12-20', items: [
       'Bug Path: the Tower tree has two respecs. Respec one tower (or Common) gives back 70% of what that branch cost and keeps the rest; Respec all clears the whole tree, as before.'
-    ] },
-    { version: 'v1.133.0', date: '2026-12-20', items: [
-      'Bug Path: three new support sides for the last upgrade. Ink Pot Ink Well: bugs it inks take +2 from every tower\u2019s hits.',
-      'Bug Path: Mirror Lens: towers near it get +0.3 range. Honey Pot Bee Keeper: towers near it pay 15% less for upgrades.',
-      'Bug Path: they replace Ink Pool, Focus Glass and Honey Trail. A tower you already took that side on gets the new one.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

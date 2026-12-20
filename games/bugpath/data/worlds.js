@@ -90,10 +90,12 @@
     [['roach', 10, 0.9], ['shade', 8, 0.8]],
     [['beetle', 8, 1.0], ['stag', 1, 1]],
     [['snail', 6, 1.8], ['nurse', 4, 1.0], ['moth', 10, 0.7]],
-    [['moth', 8, 0.8], ['mother', 1, 1]]
+    [['moth', 12, 0.8], ['mother', 1, 1]]   // v1.139.0 12 Moths (was 8): the Margin empty tree sits on a health cliff (88.5 at x1, 64 at x1.0025), so a wave tweak
   ];
   // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
-  var GH = [0.9595, 1.713, 0.99756, 0.78057, 1.07];   // v1.130.0 (boss escorts, auras, Elders): 6 x0.95, 8 x1.2   // v1.126.0 (hidden tags, grass): 9 x0.98   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
+  var GH = [1.007475, 1.79865, 0.995066, 0.778619, 1.179675];   // v1.139.0 retune (slow Stamp, Glue Mark, packs): 8 x0.95, 9 x0.95, 10 x1.05 (was [1.007475, 1.79865, 1.047438, 0.819599, 1.1235])
+  // v1.139.0 (support cuts, packs): Garden x1.05 (support-clusters pick B)
+  // was [0.9595, 1.713, 0.99756, 0.78057, 1.07]   // v1.130.0 (boss escorts, auras, Elders): 6 x0.95, 8 x1.2   // v1.126.0 (hidden tags, grass): 9 x0.98   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
   var W5 = W1.map(function (w, i) {
     var x = w.map(function (g) { return g.slice(); });
     // v1.130.0 (boss-combos ANSWERS 5): no 2-boss waves before the Attic; the 2nd boss is swapped for its kids
@@ -186,7 +188,8 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.553656, 0.76383, 0.546323, 0.493145, 0.8604];   // v1.131.1 Old Rug x1.03 (empty 3.5 -> 2.5; x1.15 gives 0.5 but full 50)   // v1.130.0 (boss escorts, auras, Elders): 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
+  var AH = [0.620095, 0.76383, 0.546323, 0.493145, 1.03248];   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
+  // v1.131.1 Old Rug x1.03 (empty 3.5 -> 2.5; x1.15 gives 0.5 but full 50)   // v1.130.0 (boss escorts, auras, Elders): 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
   // (the Rhino Beetle last; stage 4 ends with it too).
@@ -214,7 +217,8 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [0.883575, 0.636293, 0.633274, 0.369, 0.311795];   // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
+  var XH = [0.883575, 0.636293, 0.633274, 0.4059, 0.311795];   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
+  // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
   // (the Hornet Queen last; stage 4 ends with her too). Tiers (Elites, Leaders) on stages 3-5 from wave 6.
@@ -242,7 +246,8 @@
     [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
   ]);
-  var RH = [1.088529, 0.450077, 0.745031, 0.405161, 0.453986];   // v1.130.0 (boss escorts, auras, Elders): 26 x0.95, 27 x1.03, 28 x0.9, 29 x0.88, 30 x0.97   // v1.128.0 (the Honey Pot as a 7th slot): 30 x1.02   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
+  var RH = [1.088529, 0.441075, 0.745031, 0.405161, 0.453986];   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
+  // v1.130.0 (boss escorts, auras, Elders): 26 x0.95, 27 x1.03, 28 x0.9, 29 x0.88, 30 x0.97   // v1.128.0 (the Honey Pot as a 7th slot): 30 x1.02   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
   // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every
   // gate-to-store walk into a polyline (MAPS[m].paths) plus its names (MAPS[m].routes: { gate, exit }).
@@ -263,17 +268,18 @@
 
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
   // hp: the map's bug health factor on top of the wave growth. v1.107.0 (timing fix): Desk 1, 4, 5 x0.97 / 0.955 / 0.92.
+  // v1.139.0 (Glue Mark, the slow Stamp): Desk x1.04 / x1.06 / x1.18 / Margin see W4 / x1.04 (was 0.79160334 / 1.0334002 / 0.70531776 / 0.73453926 / 0.8027077).
   // v1.138.1 (Triple Shot hit 2 -> 1): Desk x0.86 / x0.98 / x0.96 / x0.87 / x0.85 (was 0.920469 / 1.05449 / 0.734706 / 0.844298 / 0.944362).
   var MAPS = DATA.MAPS = {
-    1: { name: 'Switchback', hp: 0.79160334, waves: W1, about: 'Three bends from the top gate down to your store.',
+    1: { name: 'Switchback', hp: 0.82326747, waves: W1, about: 'Three bends from the top gate down to your store.',
          paths: [[[1, -1], [1, 3], [5, 3], [5, 6], [1, 6], [1, 9], [5, 9], [5, 11]]] },
-    2: { name: 'Spiral', hp: 1.0334002, waves: W2, about: 'The path winds in to a store in the middle.',
+    2: { name: 'Spiral', hp: 1.09540421, waves: W2, about: 'The path winds in to a store in the middle.',
          paths: [[[-1, 1], [5, 1], [5, 9], [1, 9], [1, 4], [3, 4], [3, 6]]] },
-    3: { name: 'Two Gates', hp: 0.70531776, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
+    3: { name: 'Two Gates', hp: 0.83227496, waves: W3, about: 'Two gates at the top. The roads meet, then run out.',
          paths: [[[1, -1], [1, 5], [3, 5], [3, 8], [7, 8]], [[5, -1], [5, 5], [3, 5], [3, 8], [7, 8]]] },
     4: { name: 'Margin', hp: 0.73453926, waves: W4, about: 'Down the margin, up the middle, out the far side. 12 waves.',
          paths: [[[0, -1], [0, 9], [3, 9], [3, 1], [6, 1], [6, 11]]] },
-    5: { name: 'Staple Run', hp: 0.8027077, waves: W5, about: 'The boss map: every boss brings a big crew.',
+    5: { name: 'Staple Run', hp: 0.83481601, waves: W5, about: 'The boss map: every boss brings a big crew.',
          paths: [[[3, -1], [3, 2], [1, 2], [1, 5], [5, 5], [5, 8], [3, 8], [3, 11]]] },
     // World 2 The Garden: 9 x 13, puddles (water: bugs on it walk 30% slower and are Wet, STATUS.pudWet 2 s after; no building on it), health x1.25.
     6: { name: 'Lawn', hp: 1.25 * GH[0], waves: waves(G12, 1), cols: 9, rows: 13, about: 'Round the lawn to a store in the middle.',

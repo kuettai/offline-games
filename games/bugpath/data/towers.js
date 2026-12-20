@@ -13,16 +13,19 @@
              ups: [{ name: 'Quick Pins', cost: 45, rate: 0.3 }, null] },   // ups[1] = the fork side (FORKS)
     ink:   { name: 'Ink Pot', cost: 90, range: 2.0, rate: 1.5, dmg: 2, kind: 'blast', splash: 0.9,
              ups: [{ name: 'Big Blot', cost: 70, splash: 1.3, dmg: 3 }, { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }] },
-    glue:  { name: 'Glue', cost: 60, range: 1.8, rate: 1.0, dmg: 0, kind: 'glue', slow: 0.5, slowT: 2, multi: 2,
-             ups: [{ name: 'Thick Glue', cost: 50, slow: 0.65, multi: 3 }, { name: 'Acid Glue', cost: 90, acid: 2 }] },
+    glue:  { name: 'Glue', cost: 45, range: 1.8, rate: 1.0, dmg: 0, kind: 'glue', slow: 0.5, slowT: 2, multi: 2,
+             ups: [{ name: 'Thick Glue', cost: 40, slow: 0.65, multi: 3 }, { name: 'Acid Glue', cost: 90, acid: 2 }] },
     // v1.126.0 (hidden-lamp section 4): the light tower. Light (= range) 2.0 / Bright Lamp 2.4 / either pick 2.8; sparks jump to 2.
     lamp:  { name: 'Lamp', cost: 80, range: 2.0, rate: 0.8, dmg: 1, kind: 'spark', chain: 2, air: 1, see: 1,
              ups: [{ name: 'Bright Lamp', cost: 60, range: 2.4 }, null] },
-    stamp: { name: 'Stamp', cost: 120, range: 1.5, rate: 2.0, dmg: 8, kind: 'crush',
-             ups: [{ name: 'Heavy Stamp', cost: 90, dmg: 14 }, { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }] },
-    // World 2. No damage: pushes up to `multi` ground bugs `push` tiles back along the path (bosses half).
-    sprinkler: { name: 'Sprinkler', cost: 70, range: 1.6, rate: 2.0, dmg: 0, kind: 'push', push: 0.5, multi: 3,
-             ups: [{ name: 'Wide Spray', cost: 55, range: 2.1, multi: 4 }, { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }] },
+    // v1.139.0 (the user's ruling): the same damage a second, half as often (every 4 s, hit 16; Heavy Stamp 28; both forks too).
+    stamp: { name: 'Stamp', cost: 120, range: 1.5, rate: 4.0, dmg: 16, kind: 'crush',
+             ups: [{ name: 'Heavy Stamp', cost: 90, dmg: 28 }, { name: 'Quake', cost: 150, splash: 0.8, rate: 3.4 }] },
+    // v1.139.0 support cost cuts (design bug-path-2/support-clusters): Glue, Sprinkler, Fan, Rain Barrel, Sugar Cube about 25%,
+  // Candle and Mirror about 15%, upgrades and forks too. Lamp, Honey Pot, Flytrap, Pepper Shaker unchanged.
+  // World 2. No damage: pushes up to `multi` ground bugs `push` tiles back along the path (bosses half).
+    sprinkler: { name: 'Sprinkler', cost: 55, range: 1.6, rate: 2.0, dmg: 0, kind: 'push', push: 0.5, multi: 3,
+             ups: [{ name: 'Wide Spray', cost: 40, range: 2.1, multi: 4 }, { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }] },
     // World 3. small: fits a quarter of a split square (the Pin is small too). Tack: a cheap point (shells block it).
     tack:   { name: 'Tack', cost: 30, range: 1.2, rate: 0.4, dmg: 1, kind: 'point', small: 1,
              ups: [{ name: 'Sharp Tack', cost: 30, dmg: 2 }, { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }] },
@@ -33,8 +36,8 @@
   // World 4. Mirror: small, no shot of its own; a Lamp spark that ends within `reach` of it jumps to it and on,
   // a fresh chain at full power from the Mirror (range: its first jump). Snap Trap: built ON a road square;
   // a ground bug on it gets `dmg`, then the trap resets for `rate` s.
-  TOWERS.mirror = { name: 'Mirror', cost: 60, range: 2.0, reach: 1.5, rate: 0, dmg: 0, kind: 'mirror', small: 1,
-                    ups: [{ name: 'Wide Mirror', cost: 50, range: 2.5, reach: 2.0 }, { name: 'Twin Mirror', cost: 80, bonus: 2 }] };
+  TOWERS.mirror = { name: 'Mirror', cost: 50, range: 2.0, reach: 1.5, rate: 0, dmg: 0, kind: 'mirror', small: 1,
+                    ups: [{ name: 'Wide Mirror', cost: 45, range: 2.5, reach: 2.0 }, { name: 'Twin Mirror', cost: 80, bonus: 2 }] };
   TOWERS.trap = { name: 'Snap Trap', cost: 80, range: 0.45, rate: 4, dmg: 30, kind: 'trap', road: 1,
                   ups: [{ name: 'Steel Snap', cost: 70, dmg: 50 }, { name: 'Quick Spring', cost: 90, rate: 2.5 }] };
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2). Torch: fire (tag 'fire': x2 on Oiled bugs, x0.5 on
@@ -43,15 +46,15 @@
   // makes Torches within `bellows` hit x`bellowsX` with +`bellowsR` range (one Bellows counts).
   TOWERS.torch = { name: 'Torch', cost: 100, range: 1.5, rate: 0.7, dmg: 2, kind: 'flame', splash: 0.5,
                    ups: [{ name: 'Hot Torch', cost: 80, dmg: 3, range: 1.7 }, null] };
-  TOWERS.fan = { name: 'Fan', cost: 70, range: 1.8, rate: 2.0, dmg: 0, kind: 'blow', push: 0.5, multi: 3, air: 1,
-                 ups: [{ name: 'Wide Fan', cost: 55, range: 2.3, multi: 4 }, null] };
+  TOWERS.fan = { name: 'Fan', cost: 55, range: 1.8, rate: 2.0, dmg: 0, kind: 'blow', push: 0.5, multi: 3, air: 1,
+                 ups: [{ name: 'Wide Fan', cost: 40, range: 2.3, multi: 4 }, null] };
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3). Storm Rod: a bolt (tag spark: x2 on Wet bugs, never the
   // Lamp's half on big ones) on one bug (its target mode), then the same hit jumps to up to `jumps` Wet bugs within
   // `reach`. Rain Barrel: no damage; splashes `splash` round the first bug, ground and flyers, Wet for `wet` s.
   TOWERS.rod = { name: 'Storm Rod', cost: 120, range: 2.4, rate: 2.5, dmg: 6, kind: 'bolt', air: 1, jumps: 3, reach: 1.5,
                  ups: [{ name: 'Tall Rod', cost: 90, range: 2.9, dmg: 8 }, null] };
-  TOWERS.barrel = { name: 'Rain Barrel', cost: 70, range: 1.8, rate: 2.0, dmg: 0, kind: 'soak', air: 1, splash: 0.9, wet: 4,
-                    ups: [{ name: 'Big Barrel', cost: 55, splash: 1.2, wet: 5 }, null] };
+  TOWERS.barrel = { name: 'Rain Barrel', cost: 55, range: 1.8, rate: 2.0, dmg: 0, kind: 'soak', air: 1, splash: 0.9, wet: 4,
+                    ups: [{ name: 'Big Barrel', cost: 40, splash: 1.2, wet: 5 }, null] };
   // World 2 (v1.123.0, design bug-path-2/stars-air section 2, option B). Slingshot: anti-air. Shoots flyers first: hit
   // `dmg` on the flyer and every flyer within `splash` of it; a ground bug (no flyer in range) takes `gnd`. Not a
   // point tower, so shells do not block it. Fork A Pebble Burst: a wide burst. Fork B Net Shot: one flyer, netted
@@ -83,12 +86,12 @@
   DATA.BASE_ORDER = ['cap', 'cork', 'mag', 'coin', 'heat'];
   // v1.128.0 (design bug-path-2/towers-bases section 2, the user's picks). Sugar Cube (World 3): on a road square;
   // ground bugs stop and chew it (`chew` a second, a boss `bossChew`); `hp` health, eaten = gone; no limit on cubes.
-  TOWERS.sugar = { name: 'Sugar Cube', cost: 40, range: 0.45, rate: 0, dmg: 0, kind: 'sugar', road: 1, hp: 20, chew: 1, bossChew: 4,
-                   ups: [{ name: 'Big Cube', cost: 40, hp: 35 }, null] };
+  TOWERS.sugar = { name: 'Sugar Cube', cost: 30, range: 0.45, rate: 0, dmg: 0, kind: 'sugar', road: 1, hp: 20, chew: 1, bossChew: 4,
+                   ups: [{ name: 'Big Cube', cost: 30, hp: 35 }, null] };
   // Candle (World 4): no shot. A Pin, Tack or Ink Pot shot whose line passes within `range` of the flame sets the bug
   // it hits burning `burn` a second for `burnT` s (bosses half; Wet halves; oil does not double it).
-  TOWERS.candle = { name: 'Candle', cost: 60, range: 1.0, rate: 0, dmg: 0, kind: 'candle', burn: 1.5, burnT: 2,
-                    ups: [{ name: 'Tall Candle', cost: 50, range: 1.25 }, null] };
+  TOWERS.candle = { name: 'Candle', cost: 50, range: 1.0, rate: 0, dmg: 0, kind: 'candle', burn: 1.5, burnT: 2,
+                    ups: [{ name: 'Tall Candle', cost: 45, range: 1.25 }, null] };
   // Honey Pot (World 6): no attack. Pays `pay` at each wave held until it has paid `hold` (= what it cost). One a map.
   TOWERS.honey = { name: 'Honey Pot', cost: 80, range: 0, rate: 0, dmg: 0, kind: 'honey', pay: 20, hold: 80, one: 1,
                    ups: [{ name: 'Full Pot', cost: 60, pay: 30, hold: 140 }, null] };
@@ -108,21 +111,21 @@
     pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 1, rate: 0.5, range: 2.7 } },
     // v1.133.0 the support sides (b): Ink Well (was Ink Pool), Lens (was Focus Glass), Bee Keeper (was Honey Trail). Old saves on b get the new b.
     ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Well', cost: 110, dmg: 4, well: 1 } },
-    glue:  { a: { name: 'Acid Glue', cost: 90, acid: 2 }, b: { name: 'Super Glue', cost: 90, slowT: 2.5, freeze: 0.6 } },
+    glue:  { a: { name: 'Acid Glue', cost: 70, acid: 2 }, b: { name: 'Super Glue', cost: 70, slowT: 2.5, freeze: 0.6 } },
     // v1.126.0 the Lamp's pick: A See Far (was Moth Light: no flyer slow any more), light 2.8; B Warm Glow, light 2.8, towers in it fire 25% faster.
     lamp:  { a: { name: 'See Far', cost: 100, range: 2.8, far: 1 }, b: { name: 'Warm Glow', cost: 100, range: 2.8, glow: 0.25 } },
-    stamp: { a: { name: 'Quake', cost: 150, splash: 0.8, rate: 1.7 }, b: { name: 'Big Boot', cost: 150, dmg: 18, rate: 2.2, bossX: 0.5 } },
-    sprinkler: { a: { name: 'Jet', cost: 90, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 90, flood: 0.4, multi: 6 } },
+    stamp: { a: { name: 'Quake', cost: 150, splash: 0.8, rate: 3.4 }, b: { name: 'Big Boot', cost: 150, dmg: 36, rate: 4.4, bossX: 0.5 } },
+    sprinkler: { a: { name: 'Jet', cost: 70, push: 0.8, rate: 1.6 }, b: { name: 'Flood', cost: 70, flood: 0.4, multi: 6 } },
     tack:  { a: { name: 'Tack Strip', cost: 45, rate: 0.3, range: 1.4 }, b: { name: 'Steel Point', cost: 45, dmg: 2, rate: 0.6, range: 1.4, pierce: 1 } },
     pepper: { a: { name: 'Big Shake', cost: 120, cloud: 1.2, rate: 2.5 }, b: { name: 'Ghost Pepper', cost: 120, dps: 4, cloud: 0.6 } },
-    mirror: { a: { name: 'Twin Mirror', cost: 80, bonus: 2 }, b: { name: 'Lens', cost: 80, lens: 0.3, lensR: 1.5 } },
+    mirror: { a: { name: 'Twin Mirror', cost: 70, bonus: 2 }, b: { name: 'Lens', cost: 70, lens: 0.3, lensR: 1.5 } },
     trap:  { a: { name: 'Quick Spring', cost: 90, rate: 2.5 }, b: { name: 'Bear Jaw', cost: 90, dmg: 90, rate: 4.5, hold: 1 } },
     torch: { a: { name: 'Blowtorch', cost: 120, dmg: 6, rate: 0.6, splash: 0 }, b: { name: 'Drip Torch', cost: 110, dmg: 3, splash: 0.7, drip: 1 } },
-    fan:   { a: { name: 'Big Fan', cost: 90, push: 0.9, rate: 1.6 }, b: { name: 'Bellows', cost: 90, push: 0, bellows: 1.5, bellowsX: 1.5, bellowsR: 0.3 } },
+    fan:   { a: { name: 'Big Fan', cost: 70, push: 0.9, rate: 1.6 }, b: { name: 'Bellows', cost: 70, push: 0, bellows: 1.5, bellowsX: 1.5, bellowsR: 0.3 } },
     rod:   { a: { name: 'Thunder Rod', cost: 140, dmg: 14, rate: 3.0, stun: 0.3 }, b: { name: 'Chain Rod', cost: 130, dmg: 8, jumps: 4, any: 1 } },
-    barrel: { a: { name: 'Downpour', cost: 90, rate: 1.4, splash: 1.4 }, b: { name: 'Cold Water', cost: 90, cold: 0.35 } },
-    sugar: { a: { name: 'Rock Candy', cost: 70, hp: 70 }, b: { name: 'Sour Cube', cost: 70, hp: 30, sour: 1 } },
-    candle: { a: { name: 'Big Flame', cost: 80, range: 1.4, burn: 2 }, b: { name: 'Wax Drip', cost: 80, range: 1.25, wax: 0.2 } },
+    barrel: { a: { name: 'Downpour', cost: 70, rate: 1.4, splash: 1.4 }, b: { name: 'Cold Water', cost: 70, cold: 0.35 } },
+    sugar: { a: { name: 'Rock Candy', cost: 55, hp: 70 }, b: { name: 'Sour Cube', cost: 55, hp: 30, sour: 1 } },
+    candle: { a: { name: 'Big Flame', cost: 70, range: 1.4, burn: 2 }, b: { name: 'Wax Drip', cost: 70, range: 1.25, wax: 0.2 } },
     honey: { a: { name: 'Bee Hive', cost: 90, pay: 40, hold: 230 }, b: { name: 'Bee Keeper', cost: 80, pay: 30, hold: 220, keeper: 0.15, keeperR: 2 } },
     flytrap: { a: { name: 'Twin Head', cost: 90, eat: 2 }, b: { name: 'Iron Jaw', cost: 90, bite: 40, big: 1 } },
     sniper: { a: { name: 'Pierce Shot', cost: 130, dmg: 12, line: 0.35 }, b: { name: 'Marker', cost: 130, dmg: 20, markS: 3, markX: 0.25 } },
@@ -133,6 +136,8 @@
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
     mirror: ['crowds', 'towers near'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'], sling: ['flyer swarms', 'ground them'], sniper: ['a line', 'one big bug'], sugar: ['hold long', 'crowds'], candle: ['more burn', 'slow'], honey: ['gold', 'cheap upgrades'], flytrap: ['crowds', 'bosses'] };
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
+  // v1.139.0 Glue Mark (design bug-path-2/boss-answers, the user's +75%): a boss with a Glue blob on it (glueT) takes +75% from every hit.
+  DATA.GLUE_MARK = 0.75;
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
   var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
   // Target modes (v1.106.0, elites-routes section 3): towers that pick one bug have 'Shoot first': First | Strongest | Leader.
