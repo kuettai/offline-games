@@ -132,9 +132,12 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
       await page.click('#sheet [data-o="0"]');
       // How to play
       await page.click('#b-pause'); await page.click('#ov-how');
-      check(await page.isVisible('#v-how') && await page.locator('#how-heroes tr').count() === 6 && await page.locator('#how-foes tr').count() === 5, `${tag}: How to play lists 6 heroes and 5 foes`);
+      const hw = await page.evaluate(() => document.getElementById('v-how').innerText.split(/\s+/).filter(Boolean).length);
+      check(await page.isVisible('#v-how') && await page.locator('#how-body .hl2').count() === 6 && await page.isVisible('#how-body [data-lib]') && hw <= 90, `${tag}: How to play is 6 short lines and a Library button (${hw} words)`);
+      check(!(await overflow(page)), `${tag}: How to play has no sideways scroll`);
       await page.click('#v-how [data-back]');
-      check(await page.isVisible('#v-game'), `${tag}: Back returns to the fight`);
+      check(await page.isVisible('#v-game') && await page.isVisible('#ov-go'), `${tag}: Back returns to the paused fight`);
+      await page.click('#ov-go');
     }
     await context.close();
   }
@@ -287,6 +290,104 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(await page.locator('#peek .u.ghost').count() === 0 && await page.isHidden('#hchips') && await page.isVisible('header.bar'), 'portrait: no next-wave peek, no hero chips, the app bar stays');
     await page.click('#b-pause');
     check(await page.locator('#ov-exit').count() === 0, 'portrait: the pause panel has no Exit (the app bar has it)');
+    await context.close();
+  }
+
+  // v1.145.0 the Library: tabs, '?' tiles, a hero card, numbers from the PQ tables, pause -> Library -> back to the same fight
+  const SAVE6 = { v: 1, run: null, stars: { 0: 3, 1: 2, 2: 1 }, charm: 'light', heroes: { pip: { xp: 90 }, peg: { xp: 85 }, brew: { xp: 40 }, zap: { xp: 0 }, nip: { xp: 0 }, tuff: { xp: 0 } }, party: ['pip', 'peg', 'brew'], skills: {} };
+  const SAVEALL = Object.assign({}, SAVE6, { stars: { 0: 3, 1: 3, 2: 3, 3: 3, 4: 3 } });
+  async function withSave(page, sv, theme) {
+    await fresh(page, theme);
+    await page.evaluate((v) => localStorage.setItem('og.pipparade.v1', JSON.stringify(v)), sv);
+    await page.reload();
+  }
+  const locks = (page) => page.locator('#v-lib .tile.lock').count();
+  const libN = async (page) => (await page.textContent('#lib-n')).trim();
+  for (const [W, theme] of [[390, 'light'], [320, 'light'], [390, 'dark']]) {
+    const tag = 'library ' + W + ' ' + theme;
+    const { context, page } = await open(W);
+    // a new save: 3 heroes, 1 foe (Hallway), no big hit
+    await fresh(page, theme);
+    check(await libN(page) === '9/18', `${tag}: Home shows the Library button with 9/18 on a new save (${await libN(page)})`);
+    await page.click('#b-lib');
+    check(await page.isVisible('#v-lib') && await page.locator('#v-lib .lt').count() === 5, `${tag}: the Library opens with 5 tabs`);
+    check(await locks(page) === 3, `${tag}: new save: 3 heroes are '?' (${await locks(page)})`);
+    await page.click('[data-tab="foes"]'); check(await locks(page) === 4, `${tag}: new save: 4 foes are '?'`);
+    await page.click('[data-tab="big"]'); check(await locks(page) === 2 && await page.locator('#v-lib .lcard').count() === 0, `${tag}: new save: both big hits are '?'`);
+    await page.click('#lib-back'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
+    // 6 stars, Stairs open
+    await withSave(page, SAVE6, theme);
+    check(await libN(page) === '15/18', `${tag}: Home count 15/18 (${await libN(page)})`);
+    await page.click('#b-lib');
+    const want = { heroes: [1, 5], foes: [1, 4], big: [1, 0], blocks: [0, 0], charms: [0, 0] };
+    for (const t of ['heroes', 'foes', 'big', 'blocks', 'charms']) {
+      await page.click(`[data-tab="${t}"]`);
+      const pressed = await page.getAttribute(`[data-tab="${t}"]`, 'aria-pressed'), nLock = await locks(page), nTile = await page.locator('#v-lib [data-card]').count();
+      const body = (await page.textContent('#v-lib .lbody')).trim().length;
+      check(pressed === 'true' && nLock === want[t][0] && nTile === want[t][1] && body > 40 && !(await overflow(page)), `${tag}: tab ${t}: ${nLock} '?', ${nTile} tiles, no sideways scroll`);
+      await shot(page, `lib-${t}-${theme}-${W}`);
+    }
+    await page.click('[data-tab="big"]');
+    const big = await page.textContent('#v-lib .lcard');
+    const bb = await page.evaluate(() => { const b = PQ.FOES.lid.big; return [b.name, Math.round(b.n * PQ.BLOCKED), b.n]; });
+    check(big.includes(bb[0]) && big.includes(bb[1] + ', not ' + bb[2]) && /Pip Guard/.test(big) && /Brew Bubble/.test(big), `${tag}: Big Bonk card shows the answer ${bb[1]}, not ${bb[2]}, and the guard skills`);
+    await page.click('[data-tab="charms"]');
+    check(await page.locator('#v-lib .lcard').count() === 2, `${tag}: 2 charm cards`);
+    await page.click('[data-tab="heroes"]');
+    const note = await page.textContent('#v-lib .lnote'), rest = await page.evaluate(() => Math.round(PQ.TUNE.rest * 100) + '%');
+    check(note.includes(rest), `${tag}: the Heroes tab notes the ${rest} rest heal`);
+    await page.click('[data-card="pip"]');
+    const card = await page.textContent('#v-lib .lcard');
+    const nums = await page.evaluate(() => [1, 2, 3].map((n) => Math.round(PQ.HEROES.pip.sk[0].v[0] * PQ.MUL[n])).join('/'));
+    check(/Bash/.test(card) && card.includes(nums) && card.includes('XP 90/150') && await page.locator('#v-lib .skrow.shut').count() === 1, `${tag}: Pip's card: Bash ${nums}, XP 90/150, Slam still shut`);
+    check(!(await overflow(page)), `${tag}: a hero card has no sideways scroll`);
+    await shot(page, `lib-pip-${theme}-${W}`);
+    await page.click('[data-list]'); check(await page.locator('#v-lib [data-card]').count() === 5, `${tag}: '‹ All heroes' goes back to the list`);
+    // all stages open: the boss is in Foes with a gold tag; no foe is '?'
+    await withSave(page, SAVEALL, theme);
+    await page.click('#b-lib'); await page.click('[data-tab="foes"]');
+    check(await locks(page) === 0 && await page.locator('[data-card="king"] .tag.boss').count() === 1, `${tag}: all stages open: no '?' foe, the Dust King has a boss tag`);
+    await page.click('[data-tab="big"]'); check(await page.locator('#v-lib .lcard').count() === 2, `${tag}: all stages open: 2 big hit cards`);
+    await page.keyboard.press('Escape'); check(await page.isVisible('#v-home'), `${tag}: Escape leaves the Library`);
+    // How to play -> Library -> Back -> How to play
+    await page.click('#b-how'); await page.click('#how-body [data-lib]');
+    check(await page.isVisible('#v-lib'), `${tag}: How to play opens the Library`);
+    await page.click('#lib-back'); check(await page.isVisible('#v-how'), `${tag}: Back returns to How to play`);
+    // pause -> Library -> Back: the same fight, paused, then it runs on
+    await page.click('#v-how [data-back]');
+    await page.click('#b-start');
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(1, 'light', 3); window.PQUI.advance(6); });
+    const a = await st(page);
+    await page.click('#b-pause'); await page.click('#ov-lib');
+    check(await page.isVisible('#v-lib'), `${tag}: the pause panel opens the Library`);
+    await page.click('[data-tab="foes"]');
+    await page.waitForTimeout(300);
+    await page.click('#lib-back');
+    const b = await st(page);
+    check(await page.isVisible('#v-game') && await page.isVisible('#ov-go') && b.t === a.t && b.seed === a.seed && JSON.stringify(b.lane) === JSON.stringify(a.lane), `${tag}: Back returns to the same paused fight (t ${a.t} -> ${b.t})`);
+    await page.click('#ov-go'); await page.evaluate(() => window.PQUI.advance(1));
+    const c = await st(page);
+    check(c.t > b.t && c.seed === a.seed, `${tag}: Resume runs the same fight on (t ${b.t} -> ${c.t})`);
+    await context.close();
+  }
+  // landscape: the app bar hides, one top row, list and card side by side, all inside the screen
+  for (const [LW, LH] of [[844, 390], [568, 320]]) {
+    const tag = `library land ${LW}x${LH}`;
+    const { context, page } = await open(LW, { viewport: { width: LW, height: LH } });
+    await withSave(page, SAVE6, 'light');
+    await page.click('#b-lib');
+    const fit = await page.evaluate(() => {
+      const t = document.querySelector('#v-lib .ltabs').getBoundingClientRect(), cols = [...document.querySelectorAll('#v-lib .lcol')].map((e) => e.getBoundingClientRect());
+      return { bar: getComputedStyle(document.querySelector('header.bar')).display, tabs: t.bottom <= innerHeight && t.right <= innerWidth, cols: cols.length,
+        colsIn: cols.every((r) => r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1), shown: document.querySelector('#v-lib .lbody').dataset.cardShown };
+    });
+    check(fit.bar === 'none' && fit.tabs && fit.cols === 2 && fit.colsIn && fit.shown === 'pip' && !(await overflow(page)), `${tag}: fits: no app bar, tabs in view, list + card side by side (${JSON.stringify(fit)})`);
+    await page.click('[data-card="peg"]');
+    check((await page.getAttribute('#v-lib .lbody', 'data-card-shown')) === 'peg' && await page.locator('#v-lib [data-list]').count() === 0, `${tag}: a tile swaps the card beside the list`);
+    for (const t of ['foes', 'big', 'blocks', 'charms']) { await page.click(`[data-tab="${t}"]`); check(!(await overflow(page)), `${tag}: tab ${t} has no sideways scroll`); }
+    await page.click('[data-tab="foes"]');
+    await shot(page, `lib-land-${LW}`);
+    await page.click('#lib-back'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
     await context.close();
   }
 

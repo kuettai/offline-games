@@ -1,4 +1,4 @@
-// Pip Parade page: home (stage + charm), the fight (scene, party, block lane, charm), pause, end, How to play, save.
+// Pip Parade page: home (stage + charm), the fight (scene, party, block lane, charm), pause, end, How to play, Library (library.js builds it), save.
 // Time runs in PQ.TICK steps from requestAnimationFrame; paused when a panel is open or the page is hidden.
 // Test hooks: window.PQUI = { get, advance(sec), save }.
 (function () {
@@ -29,11 +29,12 @@
   // keeps units at their portrait spots in px, and puts Exit in the pause panel (the app bar is hidden in a fight).
   var landQ = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : null;
   function land() { return !!(landQ && landQ.matches); }
-  if (landQ) { var onLand = function () { U.laneSig = ''; if (U.view === 'home') renderHome(); if (S) render(); }; if (landQ.addEventListener) landQ.addEventListener('change', onLand); else if (landQ.addListener) landQ.addListener(onLand); }
+  if (landQ) { var onLand = function () { U.laneSig = ''; if (U.view === 'home') renderHome(); if (U.view === 'lib') renderLib(); if (S) render(); }; if (landQ.addEventListener) landQ.addEventListener('change', onLand); else if (landQ.addListener) landQ.addListener(onLand); }
   function show(v) {
     U.view = v; document.body.setAttribute('data-view', v);
-    ['home', 'game', 'how'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+    ['home', 'game', 'how', 'lib'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     if (v === 'home') renderHome();
+    if (v === 'lib') renderLib();
     window.scrollTo(0, 0);
   }
   function unlocked(i) { return i === 0 || !!save.stars[i - 1]; }
@@ -87,6 +88,7 @@
     $('skwarn').textContent = 'No guard skill in the party: ' + names.join(' and ') + ' will land in full.';
     $('l-party').textContent = 'Party ' + save.party.length + ' / 3 · ' + starTotal() + ' stars';
     $('b-start').disabled = save.party.length !== 3;
+    var sn = PQLib.seen(libCtx()); $('lib-n').textContent = sn[0] + '/' + sn[1]; $('b-lib').setAttribute('aria-label', 'Library, ' + sn[0] + ' of ' + sn[1] + ' seen');
     var r = save.run;
     $('cont').hidden = !r;
     if (r) { $('cont-what').textContent = 'Stage ' + (r.stage + 1) + ': ' + ST[r.stage].name; $('cont-sub').textContent = 'Wave ' + (r.wave + 1) + ' of ' + ST[r.stage].waves.length + ' · ' + PQ.CHARMS[r.charm].name; }
@@ -112,17 +114,28 @@
   $('b-cont').addEventListener('click', function () { if (save.run) start(save.run); });
   $('b-how').addEventListener('click', function () { backTo = 'home'; show('how'); });
   var backTo = 'home';
-  document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { show(backTo); if (backTo === 'game') pause(); }); });
+  document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { back(backTo); }); });
 
-  // How to play tables from the data
-  $('how-heroes').innerHTML = PQ.ALL.map(function (id) { var h = H[id]; return '<tr><td>' + h.name + ' (' + h.job + ', HP ' + h.hp + ')' + (PQ.UNLOCK[id] ? '<br><small>opens at ' + PQ.UNLOCK[id] + ' stars</small>' : '') + '</td><td>' +
-    h.sk.map(function (q, k) { var t = PQ.skillText(id, k); return '<b>' + t.name + '</b>' + (k ? ' <small>(Lv ' + PQ.SK_LV[k] + ')</small>' : '') + (t.guard ? ' <small>guard</small>' : '') + ': ' + t.says + '. <i>3-chain: ' + t.bonus + '.</i>'; }).join('<br>') + '</td></tr>'; }).join('');
-  $('how-charms').innerHTML = Object.keys(PQ.CHARMS).map(function (k) { return '<tr><td>' + PQ.CHARMS[k].name + '</td><td>' + PQ.CHARMS[k].says + '</td></tr>'; }).join('');
-  $('how-foes').innerHTML = Object.keys(FO).map(function (k) { var f = FO[k]; return '<tr><td>' + f.name + '</td><td>' + foeSays(k) + '</td></tr>'; }).join('');
-  function foeSays(k) {
-    return { bunny: 'Melee: hits the front hero.', flicker: 'Ranged: hits any hero.', lid: 'Shield: lid up = takes half. Slam, Rain or Spark 3-chains knock it off. Winds up a Big Bonk on the front hero: use a guard skill!', medic: 'Healer: heals the most hurt foe.',
-      king: 'Boss: big hits. Winds up a Dust Storm on everyone every 7 s: only a guard skill blocks it. Calls Dust Bunnies.' }[k];
-  }
+  // How to play (6 short lines) and the Library (v1.145.0). Both are built by library.js from the PQ tables.
+  // libFrom: the view that opened the Library (home, how or game); Back goes there, and a fight comes back paused with its panel.
+  $('how-body').innerHTML = PQLib.how();
+  var lib = { tab: 'heroes', card: null }, libFrom = 'home';
+  function libCtx() { return { stars: starTotal(), stageOpen: unlocked, level: lvOf, xp: function (id) { return save.heroes[id].xp; } }; }
+  function renderLib() { $('v-lib').innerHTML = PQLib.page(libCtx(), lib, land()); }
+  function openLib(tab) { if (U.view !== 'lib') libFrom = U.view; lib.tab = tab || 'heroes'; lib.card = null; show('lib'); }
+  function back(to) { show(to); if (to === 'game') { if (S && S.phase !== 'won' && S.phase !== 'lost') pausePanel(); else show('home'); } }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-lib]'); if (b) openLib(b.getAttribute('data-lib')); });
+  $('v-lib').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab],[data-card],[data-list],#lib-back'); if (!t) return;
+    var focus = null;
+    if (t.id === 'lib-back') { back(libFrom); return; }
+    if (t.hasAttribute('data-tab')) { lib.tab = t.getAttribute('data-tab'); lib.card = null; focus = '[data-tab="' + lib.tab + '"]'; }
+    else if (t.hasAttribute('data-card')) { lib.card = t.getAttribute('data-card'); focus = land() ? '[data-card="' + lib.card + '"]' : '[data-list]'; }
+    else { focus = '[data-card="' + lib.card + '"]'; lib.card = null; }
+    renderLib();
+    var f = $('v-lib').querySelector(focus); if (f) f.focus();
+    if (!land() && t.hasAttribute('data-card')) window.scrollTo(0, 0);
+  });
 
   // ---- the fight -----------------------------------------------------------------------------
   function start(run) {
@@ -413,11 +426,12 @@
     if (!S || U.view !== 'game' || S.phase === 'won' || S.phase === 'lost') return;
     pause();
     $('ov-panel').innerHTML = '<h2 id="ov-h">Paused</h2><p>' + esc(ST[S.stage].name) + ', wave ' + (S.wave + 1) + ' of ' + ST[S.stage].waves.length + '. Saved.</p>' +
-      '<div class="row2"><button class="gb go" type="button" id="ov-go">Resume</button><button class="gb" type="button" id="ov-how">How to play</button><button class="gb" type="button" id="ov-quit">Home</button>' +
+      '<div class="row2"><button class="gb go" type="button" id="ov-go">Resume</button><button class="gb" type="button" id="ov-how">How to play</button><button class="gb" type="button" id="ov-lib">Library</button><button class="gb" type="button" id="ov-quit">Home</button>' +
       (land() ? '<button class="gb" type="button" id="ov-exit">Exit</button>' : '') + '</div>';
     openOv();
     $('ov-go').onclick = function () { closeOv(); resume(); };
     $('ov-how').onclick = function () { closeOv(); backTo = 'game'; show('how'); };
+    $('ov-lib').onclick = function () { closeOv(); openLib('heroes'); };
     $('ov-quit').onclick = function () { closeOv(); store(); S = null; show('home'); };
     if ($('ov-exit')) $('ov-exit').onclick = function () { store(); var a = document.querySelector('[data-exit]'); if (a) a.click(); }; // the app bar's own Exit (js/app.js saves)
   }
@@ -431,6 +445,7 @@
       inGame ? { t: 'Resume', go: resume } : null,
       { t: 'Home', go: function () { if (S) store(); S = null; show('home'); } },
       { t: 'How to play', go: function () { backTo = inGame ? 'game' : 'home'; show('how'); } },
+      { t: 'Library', go: function () { openLib('heroes'); } },
       inGame ? { t: 'Give up', go: function () { if (confirm('Give up this fight? It counts as a loss.')) { S.heroes.forEach(function (h) { h.hp = 0; h.down = 1; }); S.phase = 'lost'; finish(); } else resume(); } } : null
     ].filter(Boolean));
   });
@@ -444,6 +459,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
+      if (U.view === 'lib' && $('sheet').hidden) { back(libFrom); return; }
       if (!$('sheet').hidden) { $('sheet').hidden = true; if (U.view === 'game' && S) resume(); return; }
       if (!$('ov').hidden) { if ($('ov-go')) $('ov-go').click(); return; }
       if (U.view === 'game') pausePanel(); return;
