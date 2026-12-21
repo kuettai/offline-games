@@ -150,10 +150,10 @@ test('Factory: Restart wave replays the same (cloneRun keeps the soldiers and th
   assert.equal(play(c), play(s));
 });
 
-test('Factory: kit aid counts it under Fast and Healers (not Flyers, Bosses, Shells); the bot takes it on Mole Hill', () => {
+test('Factory: kit aid counts it under Fast and Healers (not Flyers, Bosses, Shells); Mole Hill with bans: Flytrap in for the Ink Pot (v1.155.0)', () => {
   const by = (rows) => Object.fromEntries(rows.map((r) => [r.k, r]));
   const a = by(BP.kitAid(null, 10, ['factory'], 0));
   assert.equal(a.fast.st, 'ok'); assert.equal(a.heal.st, 'ok');
   assert.ok(!a.fly.who.includes('factory') && !a.boss.who.includes('factory') && !a.shell.who.includes('factory'));
-  process.env.BAN = '1'; try { const sim = require('../tools/bugpath-sim.js'), r = sim.run('smart', 1, 10, 'full'); assert.ok(r.towers.some((t) => t.k === 'factory'), 'Mole Hill with bans: the Factory in the bot kit'); } finally { delete process.env.BAN; }
+  process.env.BAN = '1'; try { const sim = require('../tools/bugpath-sim.js'), r = sim.run('smart', 1, 10, 'full'); assert.ok(r.towers.some((t) => t.k === 'flytrap') && !r.towers.some((t) => t.k === 'ink' || t.k === 'glue'), 'Mole Hill with bans (v1.155.0 Ink Pot, Try Flytrap; Glue): the Flytrap in the bot kit, no Ink Pot or Glue'); } finally { delete process.env.BAN; }
 });

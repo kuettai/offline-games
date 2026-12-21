@@ -185,11 +185,11 @@ test('Slingshot 4: Ricochet (a kill bounces to 1 more bug); Twin Band (2 flyers 
   const rico = (ids) => { const s = game(ids); BP.build(s, 'sling', 3, 2); bug(s, 'moth', 6, { hp: 1 }); const o = bug(s, 'roach', 5, { hp: 99, max: 99 }); BP.step(s, 0.05); return 99 - o.hp; };
   assert.ok(rico(['slBounce']) > 0 && rico([]) === 0);
   const twin = (ids) => { const s = game(ids); BP.build(s, 'sling', 3, 2); const a = bug(s, 'moth', 6, { hp: 99, max: 99 }), b = bug(s, 'moth', 4, { hp: 99, max: 99 }); BP.step(s, 0.05); return [99 - a.hp, 99 - b.hp].map((x) => Math.round(x * 100) / 100); };
-  assert.deepEqual(twin(['slTwin']), [1.8, 1.8]); assert.deepEqual(twin([]), [3, 0]);
+  assert.deepEqual(twin(['slTwin']), [2.4, 2.4]); assert.deepEqual(twin([]), [4, 0]);   // v1.155.0 hit 4
 });
 test('Slingshot 5: Shrapnel (Pebble Burst hits ground bugs for half); Big Net (a Net Shot nets 1 more flyer)', () => {
   const sh = (ids) => { const s = game(ids); tower(s, 'sling', 3, 2, 2, 'a'); bug(s, 'moth', 6, { hp: 99, max: 99 }); const g = bug(s, 'roach', 6.3, { hp: 99, max: 99 }); BP.step(s, 0.05); return 99 - g.hp; };
-  assert.equal(sh(['slShrap']), 2); assert.equal(sh([]), 0);
+  assert.equal(sh(['slShrap']), 2.5); assert.equal(sh([]), 0);   // v1.155.0 Pebble Burst 5
   const net = (ids) => { const s = game(ids); tower(s, 'sling', 3, 2, 2, 'b'); const a = bug(s, 'moth', 6, { hp: 99, max: 99 }), b = bug(s, 'moth', 5.5, { hp: 99, max: 99 }); BP.step(s, 0.05); return [a.netT > 0, b.netT > 0]; };
   assert.deepEqual(net(['slBigNet']), [true, true]); assert.deepEqual(net([]), [true, false]);
 });

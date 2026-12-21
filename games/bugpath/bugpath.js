@@ -33,7 +33,8 @@
   // a hot stove ring (the Kitchen). Build squares (BSQ): stove top, high shelf, wind vent. The Roof's turning wind.
   var ENVX = { inkSplash: 0.3, ringDps: 0.5, ringT: 3, ringPep: 1, ringFire: 1.5, topX: 0.8, shelfR: 0.5, shelfCost: 40, ventPush: 0.2, ventBel: 0.5, windEvery: 10, windPush: 0.5 };
   var BSQ = ['top', 'shelf', 'vent'];
-  var WELL = 2;   // v1.133.0 (side sims: +1 lost to Heavy Ink on Old Rug, +2 is close there and ahead on Slate Cross) Ink Well: + damage to each hit on a bug its blot inked (for STATUS.ink s)
+  var WELL = 1, WELL_MAX = 4;   // v1.155.0 (anti-air, review #9): Ink Well adds 100% of each hit, at most 4 (was +2 flat: a 1-hit needle x3, now x2)
+  var PIN_AIR = 0.67;   // v1.155.0 a Pin (not Big Needle) on a flyer
   var WIN_X = 1.3, WIN_T = { lamp: 1, mirror: 1 };   // v1.126.0 window light (env-effects): a Lamp or Mirror there +30% range
   var HIDE_FROM = { 3: [5, 10], 4: [1, 6], 5: [5, 10], 6: [4, 8] }, HIDE_BOSS = { smother: 1 };
   function worldOf(m) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].stages.indexOf(m) >= 0) return WORLDS[i]; return WORLDS[0]; }
@@ -290,7 +291,7 @@
     }
     else if (t.k === 'tack') {
       if (m.tackMat && lv(t) >= 2 && t.fork === 'a' && !s.shots) s.shots = m.tackMat;   // v1.144.0 Tack Mat
-      if (m.tackRange) s.range += m.tackRange; if (m.tackHit) s.dmg += m.tackHit; if (m.tackAir) s.air = 1;
+      if (m.tackRange) s.range += m.tackRange; if (m.tackHit) s.dmg *= 1 + m.tackHit; if (m.tackAir) s.air = 1;
       if (m.tackFast) s.rate = Math.round((s.rate - m.tackFast) * 100) / 100;
     } else if (t.k === 'pepper') {
       if (m.pepStay && t.fork === 'b' && lv(t) >= 2) s.stay = m.pepStay;   // v1.144.0 Lingering
@@ -307,7 +308,7 @@
     } else if (t.k === 'torch') {
       if (m.torRange) s.range = Math.round((s.range + m.torRange) * 100) / 100;
     } else if (t.k === 'sling') {
-      if (m.slRange) s.range = Math.round((s.range + m.slRange) * 100) / 100; if (m.slSplash && s.splash >= 1) s.splash = Math.round((s.splash + m.slSplash) * 100) / 100;
+      if (m.slRange) s.range = Math.round((s.range + m.slRange) * 100) / 100; if (m.slSplash && t.lvl >= 2 && t.fork === 'a') s.splash = Math.round((s.splash + m.slSplash) * 100) / 100;
     } else if (t.k === 'rod') {
       if (m.rodRange) s.range = Math.round((s.range + m.rodRange) * 100) / 100; if (m.rodSee) s.see = 1;
     } else if (t.k === 'barrel') {
@@ -432,7 +433,7 @@
     { k: 'hide', name: 'Hidden', has: function (B, q) { return B.hide || q.hid; }, ok: function (t, x) { return t === 'lamp' || t === 'pin' || (x.roof && (t === 'barrel' || t === 'sprinkler')); }, base: 'mag' },
     { k: 'fast', name: 'Fast', has: function (B, q, s) { return B.sp * (s.mkSp || 1) >= 1.5; }, ok: function (t, x) { return !!KIT_SLOW[t] || (t === 'honey' && x.smell); } },   // v1.147.1 the Honey Pot with Sweet Smell only
     { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper' || t === 'factory' || t === 'flytrap' || t === 'ink'; } },   // v1.146.0 a held Nurse heals no one; v1.147.1 + Flytrap (eats Nurses), Ink (Inked: no healing)
-    // v1.143.0 (bans): Glue counts for Bosses (the Glue Mark: a glued boss takes +75%), not on Mole Hill (the Mole digs out).
+    // v1.143.0 (bans): Glue counts for Bosses (the Glue Mark: a glued boss takes +55%), not on Mole Hill (the Mole digs out).
     // v1.147.1 one chip each for ground bosses and flyer bosses (Stamp, Glue and Snap Trap cannot touch a Moth Mother)
     { k: 'boss', name: 'Ground boss', has: function (B) { return B.boss && !B.fly; }, ok: function (t, x) { return (DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6) || (t === 'glue' && !x.dig); } },
     { k: 'fboss', name: 'Flyer boss', has: function (B) { return B.boss && B.fly; }, ok: airHit },
@@ -828,7 +829,7 @@
       var tp0 = towerPos(t), nearPin = false, nearAny = false;
       s.towers.forEach(function (o) { if (o === t) return; var dd = dist(towerPos(o), tp0); if (o.k === 'pin' && dd <= 1.2) nearPin = true; if (dd <= 1.5) nearAny = true; });
       if (m0.pinPack && nearPin && st.rate) { st.rate = Math.round(st.rate * (1 - m0.pinPack) * 1000) / 1000; st.pack = 1; }
-      if (m0.pinLone && !nearAny) { st.dmg += m0.pinLone; st.lone = 1; }
+      if (m0.pinLone && !nearAny) { st.dmg *= 1 + m0.pinLone; st.lone = 1; }   // v1.155.0 a share of the hit
     }
     if (m0.lampBeacon && t.k !== 'lamp' && st.range && st.range < 50) for (var bi = 0; bi < s.towers.length; bi++) { var BL = s.towers[bi]; if (BL.k === 'lamp' && lv(BL) >= 2 && BL.fork === 'a' && !(BL.webT > 0) && dist(towerPos(BL), towerPos(t)) <= lightR(BL)) { st.range = Math.round((st.range + m0.lampBeacon) * 100) / 100; st.beacon = 1; break; } }   // v1.144.0 Beacon
     if (lx && m0.mirLensEye) st.see = 1;   // v1.144.0 Clear Lens
@@ -925,9 +926,12 @@
     if (bug.sh) { bug.sh = 0; bug.shCd = AURAS.shield.back; s.fx.push({ k: 'shield', x: bug.pos[0], y: bug.pos[1], t: 0.35 }); return 0; }   // v1.130.0 Shield Wall
     if (bug.leaf > 0) { bug.leaf--; s.fx.push({ k: 'leaf', x: bug.pos[0], y: bug.pos[1], t: 0.35, left: bug.leaf }); return 0; }
     if (kind === 'point') {
-      if (m.lampStatic && bug.staticT > 0 && by && (by.k === 'pin' || by.k === 'tack')) dmg += m.lampStatic;   // v1.144.0 Static
-      if (m.pinAir && flies(bug) && !small) dmg += m.pinAir;
-      if (m.gluePin && bug.slowT > 0 && !small) dmg += m.gluePin;
+      // v1.155.0 (design bug-path-2/anti-air): a Pin hits flyers for PIN_AIR (2/3), not Big Needle (it keeps its x1.5);
+      // the tree's point boxes are a share of the hit (they were flat adds, so they grew a 1-hit needle most).
+      if (by && by.k === 'pin' && flies(bug) && !(by.lvl >= 2 && by.fork === 'a')) dmg *= PIN_AIR;
+      if (m.lampStatic && bug.staticT > 0 && by && (by.k === 'pin' || by.k === 'tack')) dmg *= 1 + m.lampStatic;   // v1.144.0 Static
+      if (m.pinAir && flies(bug) && !small) dmg *= 1 + m.pinAir;   // Sky Pin
+      if (m.gluePin && bug.slowT > 0 && !small) dmg *= 1 + m.gluePin;   // Pinned
       if (shell && pierce) dmg *= pierce;
       if (shell && !pierce) {
         if (!(m.tackShell && small)) { s.fx.push({ k: 'clink', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); return 0; }   // v1.102.3: no Pin hurts a shell
@@ -947,10 +951,10 @@
     if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
     if (kind === 'point' && bug.chew) { x *= COMBO.sugarTack; combo(s, 'sugarTack'); }   // v1.130.0 Sugar + Tack: a chewing bug
     if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
-    if (B.boss && bug.glueT > 0) x *= 1 + GLUE_MARK;   // v1.139.0 Glue Mark: a glued boss takes +75% from every hit
+    if (B.boss && bug.glueT > 0) x *= 1 + GLUE_MARK;   // v1.139.0 Glue Mark: a glued boss takes +GLUE_MARK from every hit (v1.155.0 +55%, was +75%)
     if (kind === 'point' && m.pinLast && by && by.k === 'pin' && s.paths[bug.path] && s.paths[bug.path].len - bug.d <= m.pinLast) x *= 2;   // v1.144.0 Last Guard
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
-    if (bug.wellT > 0) { dmg += WELL; mark(s, bug, '+' + WELL); }   // v1.133.0 Ink Well: an Inked bug takes +WELL (2) from each hit (ticks skip hit(), so no burn grows)
+    if (bug.wellT > 0) { var wl = Math.min(WELL_MAX, dmg * WELL); dmg += wl; mark(s, bug, '+' + Math.round(wl * 100) / 100); }   // v1.133.0 Ink Well (anti-air build: +100% of the hit, at most +4; was +2): an Inked bug takes more from each hit (ticks skip hit(), so no burn grows)
     dmg = silk(s, bug, dmg);   // v1.130.0 Silk Link
     bug.hp -= dmg;
     if (B.click && bug.hp > 0 && dmg > 0 && by && !(bug.clickCd > 0) && s.fx && stopTower(s, by, disNum(bug, 'clickT'), 'click', bug)) { bug.clickCd = B.click; var cq = towerPos(by); s.fx.push({ k: 'click', x: bug.pos[0], y: bug.pos[1], tx: cq[0], ty: cq[1], tn: TOWERS[by.k].name, st: by.webT, t: 0.4 }); }   // v1.149.0 a Click Beetle jams the tower whose hit did not kill it
@@ -1500,7 +1504,7 @@
           var sfd = st.dmg + (M.slAir || 0), sl = st.splash ? cands.filter(function (b) { return flies(b) && (b === sg || dist(b.pos, sg.pos) <= st.splash); }) : [sg];
           var sg2 = M.slTwin ? cands.filter(function (b) { return flies(b) && sl.indexOf(b) < 0; })[0] : null;   // v1.144.0 Twin Band: 2 flyers, 60% each
           if (sg2) { sl.push(sg2); sfd *= M.slTwin; }
-          if (M.slShrap && st.splash >= 1) cands.forEach(function (b) { if (!flies(b) && dist(b.pos, sg.pos) <= st.splash) hit(s, b, sfd * M.slShrap, 'sling'); });   // v1.144.0 Shrapnel
+          if (M.slShrap && t.lvl >= 2 && t.fork === 'a') cands.forEach(function (b) { if (!flies(b) && dist(b.pos, sg.pos) <= st.splash) hit(s, b, sfd * M.slShrap, 'sling'); });   // v1.144.0 Shrapnel
           sl.forEach(function (b) {
             hit(s, b, sfd, 'sling');
             if (b.wetT > 0 && b.hp > 0 && !BUGS[b.t].boss && flies(b) && !(b.landCd > 0)) { b.landT = COMBO.wetDrop; b.landCd = LAND_GAP; combo(s, 'wetDrop'); mark(s, b, 'drop'); s.fx.push({ k: 'land', x: b.pos[0], y: b.pos[1], t: 0.4 }); }   // v1.130.0 Wet + pebble
@@ -1509,7 +1513,7 @@
             var nets = [sg]; if (M.slBigNet) cands.filter(function (b) { return b !== sg && flies(b) && dist(b.pos, sg.pos) <= 1; }).slice(0, M.slBigNet).forEach(function (b) { nets.push(b); });   // v1.144.0 Big Net
             nets.forEach(function (nb) { nb.netT = Math.max(nb.netT || 0, (st.net + (M.slNet || 0)) * (BUGS[nb.t].boss ? 0.5 : 1)); s.fx.push({ k: 'net', x: nb.pos[0], y: nb.pos[1], t: 0.4 }); });
           }
-          if (st.splash >= 1) s.fx.push({ k: 'burst', x: sg.pos[0], y: sg.pos[1], r: st.splash, t: 0.3 });
+          if (t.lvl >= 2 && t.fork === 'a') s.fx.push({ k: 'burst', x: sg.pos[0], y: sg.pos[1], r: st.splash, t: 0.3 });
         } else hit(s, sg, M.slGround ? st.dmg : st.gnd, 'sling');
         if (M.slBounce && sg.hp <= 0) { var rb = cands.filter(function (b) { return b !== sg && b.hp > 0 && dist(b.pos, sg.pos) <= 1.5; })[0]; if (rb) { hit(s, rb, flies(rb) ? st.dmg + (M.slAir || 0) : M.slGround ? st.dmg : st.gnd, 'sling'); s.fx.push({ k: 'pebble', x: rb.pos[0], y: rb.pos[1], fx: sg.pos[0], fy: sg.pos[1], t: 0.2 }); } }   // v1.144.0 Ricochet
         s.fx.push({ k: 'pebble', x: sg.pos[0], y: sg.pos[1], fx: tp[0], fy: tp[1], t: 0.2 });
@@ -1712,7 +1716,7 @@
   }
 
   var BugPath = {
-    FLY_SP: FLY_SP, STOP_CAP: STOP_CAP, GRACE: GRACE, stopTower: stopTower, canStop: canStop, stopCap: stopCap, nStopped: nStopped, stinkAt: stinkAt, ridesOf: ridesOf, lv: lv, disNum: disNum, ELITE_DIS: DATA.ELITE_DIS, DIS_AID: DIS_AID, DIS_WORLD: DATA.DIS_WORLD, RIDE_N: DATA.RIDE_N, FLY_T: FLY_T, WELL: WELL, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    FLY_SP: FLY_SP, PIN_AIR: PIN_AIR, STOP_CAP: STOP_CAP, GRACE: GRACE, stopTower: stopTower, canStop: canStop, stopCap: stopCap, nStopped: nStopped, stinkAt: stinkAt, ridesOf: ridesOf, lv: lv, disNum: disNum, ELITE_DIS: DATA.ELITE_DIS, DIS_AID: DIS_AID, DIS_WORLD: DATA.DIS_WORLD, RIDE_N: DATA.RIDE_N, FLY_T: FLY_T, WELL: WELL, WELL_MAX: WELL_MAX, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, ROW_COSTS: DATA.ROW_COSTS, rowCost: rowCost, treeSideOk: treeSideOk, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

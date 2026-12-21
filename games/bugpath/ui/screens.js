@@ -46,7 +46,7 @@
     var st = UI.shown(BP.stats({ k: t.k, lvl: 2, fork: side, mods: t.mods })), k = t.k, a = side === 'a';
     if (k === 'pin') return a ? 'Hit ' + st.dmg + ' every ' + st.rate + ' s, x' + st.airX + ' on flyers. Range ' + st.range + ', sees hidden. Shells block it.'
       : st.shots + ' needles at ' + st.shots + ' bugs, hit ' + st.dmg + ' each, every ' + st.rate + ' s. Range ' + st.range + '.';
-    if (k === 'ink') return a ? 'Hit ' + st.dmg + ' to all near, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. Inked bugs take +' + BP.WELL + ' from every tower\u2019s hits for ' + BP.STATUS.ink + ' s.';
+    if (k === 'ink') return a ? 'Hit ' + st.dmg + ' to all near, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. Inked bugs take +' + Math.round(BP.WELL * 100) + '% (at most +' + BP.WELL_MAX + ') from every tower\u2019s hits for ' + BP.STATUS.ink + ' s.';
     if (k === 'glue') return a ? 'Stuck bugs take ' + st.acid + ' a second.' : 'Each blob stops the bug ' + st.freeze + ' s' + (t.mods && t.mods.glueBoss ? '' : ', bosses half') + '. Sticks ' + st.slowT + ' s.';
     if (k === 'lamp') return a ? 'Light ' + st.range + ': every tower hits hidden bugs in it. Spark hit ' + st.dmg + '.' : 'Towers in its light fire ' + pc(st.glow) + ' faster (the best glow counts, they do not add up). Any tower hits hidden bugs in its light.';
     if (k === 'stamp') return a ? 'Hits all within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s, +' + pc(st.bossX) + ' on bosses.';
@@ -75,12 +75,12 @@
   // closes (ui/main.js). Under reduced motion nothing pops and no coins fly.
   var PL = window.BugPathPlace;
   var NOTE = {
-    pin: 'Cheap and fast. Hits flyers. Shells block it.', ink: 'Splashes a group and cracks shells.', glue: 'Slows bugs. Bosses feel half, but take +75% while glued.',
+    pin: 'Cheap and fast. Hits flyers for 2/3. Shells block it.', ink: 'Splashes a group and cracks shells.', glue: 'Slows bugs. Bosses feel half, but take +55% while glued.',
     lamp: 'The light tower: hidden bugs in its light can be hit. A small spark.', stamp: 'One big, slow hit: x1.5 on big bugs.', tack: 'Small and cheap: fits a quarter. Shells block it.',
     pepper: 'A pepper cloud: hurts ground bugs, stops healing.', mirror: 'Small. Bounces Lamp sparks on at full power.',
     trap: 'On the road: snaps the first ground bug.', torch: 'Fire: x2 on oiled bugs, gets past shells.', fan: 'No damage: blows flyers back.',
     rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.',
-    sling: 'Anti-air: hits flyers first, and flyers near them. Weak on the ground.',
+    sling: 'Anti-air: hits flyers first, and every flyer near them. Weak on the ground.',
     sugar: 'On the road: ground bugs stop to chew it (health 20). No damage.', candle: 'No shot: Pin, Tack and Ink shots through its flame set bugs burning.',
     honey: 'Gold: 20 at each wave held, until it has paid back its cost. One a map.', flytrap: 'Eats one ground bug whole (not bosses), then digests 4 s.',
     factory: 'Toy soldiers on the road: each holds a ground bug and hits it. Bugs hit back.',   // v1.146.0

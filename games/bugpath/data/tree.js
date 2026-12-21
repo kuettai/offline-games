@@ -17,7 +17,7 @@
     pin: { name: 'Pin', rows: [
       [{ id: 'pinRange', name: 'Long Pin', text: 'Range +0.1', v: 0.1 }, { id: 'pinCost', name: 'Cheap Pin', text: 'Costs 5 less', v: 5 }],
       [{ id: 'pinDouble', name: 'Double', text: 'Every 8th shot hits twice', v: 8 }, { id: 'pinTriR', name: 'Wide Triple', text: 'Triple Shot range +0.2', v: 0.2, fork: 'b' }],
-      [{ id: 'pinSee', name: 'Sharp Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: '+0.5 hit on flyers', v: 0.5, fork: 'a' }]] },
+      [{ id: 'pinSee', name: 'Sharp Eye', text: 'Quick Pins see hidden bugs' }, { id: 'pinAir', name: 'Sky Pin', text: 'Pins hit flyers 25% harder', v: 0.25, fork: 'a' }]] },
     ink: { name: 'Ink Pot', rows: [
       [{ id: 'inkSplash', name: 'Wide Blot', text: 'Splash +0.1', v: 0.1 }, { id: 'inkCost', name: 'Cheap Ink', text: 'Costs 5 less', v: 5 }],
       [{ id: 'inkSlow', name: 'Sticky Ink', text: 'Ink slows 10% for 0.5 s', v: 0.1, fork: 'b' }, { id: 'inkHit', name: 'Dark Ink', text: '+0.5 hit', v: 0.5, fork: 'a' }],
@@ -25,7 +25,7 @@
     glue: { name: 'Glue', rows: [
       [{ id: 'glueLong', name: 'Long Glue', text: 'Sticks 0.25 s longer', v: 0.25 }, { id: 'glueMulti', name: 'Wide Glue', text: '+1 bug', v: 1 }],
       [{ id: 'glueBoss', name: 'Boss Glue', text: 'Bosses feel full glue and stop the full 0.6 s', fork: 'b' }, { id: 'glueAcid', name: 'Early Acid', text: 'Acid at level 2 (0.5 a second)', v: 0.5, fork: 'a' }],
-      [{ id: 'gluePin', name: 'Pinned', text: 'Stuck bugs take +0.5 from Pins', v: 0.5 }, { id: 'glueRange', name: 'Long Squirt', text: 'Range +0.2', v: 0.2 }]] },
+      [{ id: 'gluePin', name: 'Pinned', text: 'Stuck bugs take 50% more from Pins', v: 0.5 }, { id: 'glueRange', name: 'Long Squirt', text: 'Range +0.2', v: 0.2 }]] },
     lamp: { name: 'Lamp', rows: [
       [{ id: 'lampRange', name: 'Wide Light', text: 'Range +0.15', v: 0.15 }, { id: 'lampChain', name: 'Long Arc', text: '+1 jump', v: 1 }],
       [{ id: 'lampSee', name: 'Bright Eye', text: 'Light +0.5 for seeing', v: 0.5 }, { id: 'lampFar', name: 'Farther Light', text: 'See Far light +0.2', v: 0.2, fork: 'a' }],
@@ -42,7 +42,7 @@
   TREE.tack = { name: 'Tack', rows: [
       [{ id: 'tackRange', name: 'Long Tack', text: 'Range +0.2', v: 0.2 }, { id: 'tackCost', name: 'Cheap Tack', text: 'Costs 5 less', v: 5 }],
       [{ id: 'tackFast', name: 'Quick Tack', text: '0.05 s faster', v: 0.05, fork: 'a' }, { id: 'tackAir', name: 'Sky Tack', text: 'Tacks hit flyers' }],
-      [{ id: 'tackHit', name: 'Steel Tack', text: '+0.5 hit', v: 0.5, fork: 'b' }, { id: 'tackShell', name: 'Shell Tack', text: 'Tacks hit shells for 1', v: 1 }]] };
+      [{ id: 'tackHit', name: 'Steel Tack', text: 'Tacks hit 25% harder', v: 0.25, fork: 'b' }, { id: 'tackShell', name: 'Shell Tack', text: 'Tacks hit shells for 1', v: 1 }]] };
   TREE.pepper = { name: 'Pepper Shaker', rows: [
       [{ id: 'pepLong', name: 'Long Cloud', text: 'The cloud lasts 1 s more', v: 1 }, { id: 'pepCost', name: 'Cheap Pepper', text: 'Costs 15 less', v: 15 }],
       [{ id: 'pepWide', name: 'Wide Cloud', text: 'Cloud +0.2', v: 0.2, fork: 'a' }, { id: 'pepHot', name: 'Hot Cloud', text: '+0.5 a second', v: 0.5, fork: 'b' }],
@@ -127,7 +127,7 @@
     ],
     pin: [
       [{ id: 'pinPack', name: 'Pin Pack', text: 'A Pin within 1.2 of another Pin fires 10% faster', v: 0.1 },
-       { id: 'pinLone', name: 'Lone Pin', text: 'A Pin with no tower within 1.5: +0.5 hit', v: 0.5 }],
+       { id: 'pinLone', name: 'Lone Pin', text: 'A Pin with no tower within 1.5 hits 50% harder', v: 0.5 }],
       [{ id: 'pinDown', name: 'Pin Down', text: 'A Big Needle hit stops the bug 0.3 s (bosses 0.15 s)', v: 0.3, fork: 'a' },
        { id: 'pinFour', name: 'Four Shot', text: 'Triple Shot fires 4 pins', v: 4, fork: 'b' },
        { id: 'pinLast', name: 'Last Guard', text: 'Pins hit x2 on bugs with 3 squares of road left', v: 3 }]
@@ -148,7 +148,7 @@
     ],
     lamp: [
       [{ id: 'lampFlash', name: 'Flash', text: 'Every 6th spark lights its whole range 2 s: hidden bugs show', v: 6 },
-       { id: 'lampStatic', name: 'Static', text: 'A sparked bug takes +0.5 from Pins and Tacks for 1 s', v: 0.5 }],
+       { id: 'lampStatic', name: 'Static', text: 'A sparked bug takes 50% more from Pins and Tacks for 1 s', v: 0.5 }],
       [{ id: 'lampBeacon', name: 'Beacon', text: 'Towers in See Far light: range +0.3', v: 0.3, fork: 'a' },
        { id: 'lampHearth', name: 'Hearth', text: 'A tower in the Warm Glow that kills fires its next shot at once', fork: 'b' },
        { id: 'lampStorm', name: 'Storm Lamp', text: 'A level 3 Lamp: +2 jumps, but its light and Glow are half', v: 2 }]

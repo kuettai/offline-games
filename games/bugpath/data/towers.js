@@ -59,8 +59,10 @@
   // `dmg` on the flyer and every flyer within `splash` of it; a ground bug (no flyer in range) takes `gnd`. Not a
   // point tower, so shells do not block it. Fork A Pebble Burst: a wide burst. Fork B Net Shot: one flyer, netted
   // `net` s (bosses half): it walks (flies() is false), so ground towers hit it.
-  TOWERS.sling = { name: 'Slingshot', cost: 70, range: 2.5, rate: 1.2, dmg: 3, gnd: 1, splash: 0.5, kind: 'sling', air: 1,
-                   ups: [{ name: 'Strong Band', cost: 55, dmg: 4, range: 2.8 }, null] };
+  // v1.155.0 (design bug-path-2/anti-air, the user's picks: the anti-air swarm tower): hit 4 (was 3), splash 1.2 (was 0.5:
+  // flyers come in a line about 1 tile apart, so 0.5 never reached the next one), Strong Band 5, both forks 5.
+  TOWERS.sling = { name: 'Slingshot', cost: 70, range: 2.5, rate: 1.2, dmg: 4, gnd: 1, splash: 1.2, kind: 'sling', air: 1,
+                   ups: [{ name: 'Strong Band', cost: 55, dmg: 5, range: 2.8 }, null] };
   // World 5 (v1.124.0, design bug-path-2/sniper-env section 1, the user's picks). Sniper: the whole map (range 99),
   // hit 10; shells do not stop it, hidden bugs it does not see (tree row 3). v1.145.1 (user ruling, sniper-boss): it hits
   // flyers too (air), and every 6 s (was 5; no fork or up sets its own rate).
@@ -106,11 +108,11 @@
   // The pick is kept; selling the tower is the undo. FORK_TODAY = the side that was the one level 3 upgrade
   // before v1.101.0 (old saves take it; the old Sharp Eye Pin becomes Big Needle). vs = what the side is for.
   // Pin sides (the user's numbers, v1.107.0): Big Needle, the anti big flyer: hit 10 every 2.0 s, x1.5 on flyers, no
-  // shell pierce. Triple Shot: 3 needles at 3 bugs, hit 1 each (2 before v1.138.1, the user's ruling), every 0.5 s.
+  // shell pierce. Triple Shot: 3 needles at 3 bugs, hit 1 each (2 before v1.138.1, the user's ruling), every 0.625 s (0.5 before v1.155.0).
   var NEEDLE_HIT = DATA.NEEDLE_HIT = 10; var NEEDLE_RATE = DATA.NEEDLE_RATE = 2.0; var NEEDLE_AIR = DATA.NEEDLE_AIR = 1.5;
   var FORKS = DATA.FORKS = {
     // v1.126.0: only Big Needle sees hidden bugs (Triple Shot is the crowd pick)
-    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 1, rate: 0.5, range: 2.7 } },
+    pin:   { a: { name: 'Big Needle', cost: 70, dmg: NEEDLE_HIT, rate: NEEDLE_RATE, airX: NEEDLE_AIR, range: 2.7, see: 1 }, b: { name: 'Triple Shot', cost: 70, shots: 3, dmg: 1, rate: 0.625, range: 2.7 } },   // v1.155.0 every 0.625 s (was 0.5)
     // v1.133.0 the support sides (b): Ink Well (was Ink Pool), Lens (was Focus Glass), Bee Keeper (was Honey Trail). Old saves on b get the new b.
     ink:   { a: { name: 'Heavy Ink', cost: 130, dmg: 6, rate: 1.3 }, b: { name: 'Ink Well', cost: 110, dmg: 4, well: 1 } },
     glue:  { a: { name: 'Acid Glue', cost: 70, acid: 2 }, b: { name: 'Super Glue', cost: 70, slowT: 2.5, freeze: 0.6 } },
@@ -131,7 +133,7 @@
     honey: { a: { name: 'Bee Hive', cost: 90, pay: 40, hold: 230 }, b: { name: 'Bee Keeper', cost: 80, pay: 30, hold: 220, keeper: 0.15, keeperR: 2 } },
     flytrap: { a: { name: 'Twin Head', cost: 90, eat: 2 }, b: { name: 'Iron Jaw', cost: 90, bite: 40, big: 1 } },
     sniper: { a: { name: 'Pierce Shot', cost: 130, dmg: 12, line: 0.35 }, b: { name: 'Marker', cost: 130, dmg: 20, markS: 3, markX: 0.25 } },
-    sling: { a: { name: 'Pebble Burst', cost: 90, splash: 1.0, dmg: 4, rate: 1.1 }, b: { name: 'Net Shot', cost: 90, dmg: 4, rate: 1.6, splash: 0, net: 1.5 } }
+    sling: { a: { name: 'Pebble Burst', cost: 90, splash: 1.7, dmg: 5, rate: 1.1 }, b: { name: 'Net Shot', cost: 90, dmg: 5, rate: 1.6, splash: 0, net: 1.5 } }
   };
   var FORK_TODAY = DATA.FORK_TODAY = { pin: 'a', ink: 'a', glue: 'a', lamp: 'b', stamp: 'a', sprinkler: 'a', tack: 'a', pepper: 'a', mirror: 'a', trap: 'a', torch: 'a', fan: 'a', rod: 'a', barrel: 'a', sling: 'a', sniper: 'a', sugar: 'a', candle: 'a', honey: 'a', flytrap: 'a' };
   var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'team damage'], glue: ['damage', 'hold'], lamp: ['see far', 'towers near'],
@@ -149,19 +151,20 @@
   FORKS.factory = { a: { name: 'Mixer', cost: 90, drop: 8, life: 10, mix: 1 }, b: { name: 'Candy Press', cost: 90, drop: 8, mini: 6 } };
   FORK_TODAY.factory = 'a'; FORK_VS.factory = ['combos', 'hold'];
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
-  // v1.139.0 Glue Mark (design bug-path-2/boss-answers, the user's +75%): a boss with a Glue blob on it (glueT) takes +75% from every hit.
-  DATA.GLUE_MARK = 0.75;
+  // v1.139.0 Glue Mark (design bug-path-2/boss-answers): a boss with a Glue blob on it (glueT) takes +GLUE_MARK from every hit.
+  // v1.155.0 (review #8 "about +50%"): +55% (was +75%, a must-take; +50% loses 2 lives on Soak and zap, a Challenge plan).
+  DATA.GLUE_MARK = 0.55;
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
   var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'factory', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
   // v1.151.0 each tower's 'What it does' box in the Library (moved from How to play, which keeps only the core rules).
   DATA.ABOUT = {
-    pin: 'Cheap and fast. Hits flyers. Shells block it.',
+    pin: 'Cheap and fast. Hits flyers for 2/3 (Big Needle: x1.5). Shells block it.',
     ink: 'Splashes a group and cracks shells. An inked bug cannot heal or be healed for 2 s.',
-    glue: 'Slows bugs. Bosses feel half, but a glued boss takes +75% from every hit (Glue Mark).',
+    glue: 'Slows bugs. Bosses feel half, but a glued boss takes +55% from every hit (Glue Mark).',
     lamp: 'The light tower. Every tower can hit a hidden bug in its light (2.0, Bright Lamp 2.4, 2.8 after the last pick). A small spark that jumps to 2 bugs; half on big ground bugs (Beetles, Snails, Grubs, ground bosses); full on big flyers (the Moth Mother, Crane Flies).',
     stamp: 'One big, slow hit: x1.5 on big bugs (Beetles, Snails, Grubs, bosses). Good on bosses; a crowd of small bugs gets past it.',
     sprinkler: 'No damage: pushes up to 3 ground bugs back half a square. Each bug can be pushed 3 times. A spray it does not need on the ground wets a flyer: a wet small flyer drops and walks for 1 s, so ground towers can hit it (once every 4 s a bug; bosses never fall).',
-    sling: 'Anti-air: hits flyers first, 3 to the flyer and to flyers right by it; only 1 to a ground bug. Shells do not block it.',
+    sling: 'The anti-air tower: hits flyers first, 4 to the flyer and to every flyer within 1.2 (the next one in line); only 1 to a ground bug. Shells do not block it.',
     flytrap: 'Eats one ground bug whole (no bosses; an Elite or Leader only gets a bite of 20), then digests for 4 s. A Roach it eats leaves no Ants. Starts on Strongest.',
     factory: 'Flyers, diggers under ground and hops pass; a charge tramples one soldier. A held bug is not healed.',
     tack: 'Small and cheap: fits a quarter of a split tile. Shells block it.',

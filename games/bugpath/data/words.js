@@ -7,15 +7,15 @@
   var TREE = {
     startGold: '+10 {coin} at start', startLives: '+1 {heart}', waveGold: '+2 {reward} a wave', sell85: 'Sell for 75% {coin}',
     freePin: '1st Pin -25 {coin}', bossLife: 'Boss kill +1 {heart}', killGold: '+5% {reward} from kills', freeUp: '1st upgrade -25 {coin}',
-    pinRange: '+0.1 {ring}', pinCost: '-5 {coin}', pinDouble: 'Every 8th: x2 {fist}', pinTriR: 'Triple Shot +0.2 {ring}', pinSee: 'Quick Pins {eye}', pinAir: '+0.5 {fist} {wing}',
+    pinRange: '+0.1 {ring}', pinCost: '-5 {coin}', pinDouble: 'Every 8th: x2 {fist}', pinTriR: 'Triple Shot +0.2 {ring}', pinSee: 'Quick Pins {eye}', pinAir: '+25% {fist} {wing}',
     inkSplash: '+0.1 {splash}', inkCost: '-5 {coin}', inkSlow: '{snail} 10%, 0.5 s', inkHit: '+0.5 {fist}', inkAir: 'Every 8th: {fist} {wing}', inkBrittle: '{ink} {shell} +25% {fist}, 2 s',
-    glueLong: '+0.25 s {hourglass}', glueMulti: '+1 {bug}', glueBoss: '{crown} full glue, stop 0.6 s', glueAcid: 'Level 2: acid 0.5/s {fist}', gluePin: 'Stuck: Pins +0.5 {fist}', glueRange: '+0.2 {ring}',
+    glueLong: '+0.25 s {hourglass}', glueMulti: '+1 {bug}', glueBoss: '{crown} full glue, stop 0.6 s', glueAcid: 'Level 2: acid 0.5/s {fist}', gluePin: 'Stuck: Pins +50% {fist}', glueRange: '+0.2 {ring}',
     lampRange: '+0.15 {ring}', lampChain: '+1 {bug} jump', lampSee: '+0.5 {eye} light', lampFar: 'See Far +0.2 {ring}', lampStun: 'Every 4th: {stun} 0.15 s', lampGlow: 'Warm Glow 25 \u2192 30% {clock}',
     stampHit: '+2 {fist}', stampCost: '-10 {coin}', stampBoss: '+20% {fist} {crown}', stampFast: '-0.2 s {clock}', stampSlow: '{snail} 15%, 0.5 s', stampQuake: 'Level 2: 0.4 {splash}',
     sprRange: '+0.2 {ring}', sprCost: '-10 {coin}', sprPush: '+0.2 {push}', sprMulti: '+1 {bug}', sprSoak: 'Pushed: {snail} 20%, 1 s', sprFast: '-0.3 s {clock}',
     slRange: '+0.3 {ring}', slCost: '-10 {coin}', slSplash: 'Pebble Burst +0.2 {splash}', slNet: 'Net +0.5 s {hourglass}', slAir: '+1 {fist} {wing}', slGround: 'Full {fist} on ground',
     ftRange: '+0.3 {ring}', ftCost: '-15 {coin}', ftGut: 'Twin Head -1 s digest', ftBig: 'Iron Jaw +20 {fist}', ftSee: '{eye}', ftSlow: 'In reach {snail} 10%',
-    tackRange: '+0.2 {ring}', tackCost: '-5 {coin}', tackFast: '-0.05 s {clock}', tackAir: '{fist} {wing}', tackHit: '+0.5 {fist}', tackShell: '1 {fist} {shell}',
+    tackRange: '+0.2 {ring}', tackCost: '-5 {coin}', tackFast: '-0.05 s {clock}', tackAir: '{fist} {wing}', tackHit: '+25% {fist}', tackShell: '1 {fist} {shell}',
     pepLong: '+1 s {hourglass}', pepCost: '-15 {coin}', pepWide: '+0.2 {splash}', pepHot: '+0.5/s {fist}', pepSlow: 'In cloud {snail} 15%', pepFast: '-0.4 s {clock}',
     sugHp: '+10 {heart}', sugCost: '-10 {coin}', sugBoss: 'Rock Candy: {crown} chew x3 (not x4)', sugSour: 'Sour Cube 2/s {fist}', sugRefill: 'Wave end: +50% {heart}', sugSlow: 'Chewers {snail} 20%, 1 s',
     mirReach: '+0.3 catch {ring}', mirCost: '-10 {coin}', mirRange: '+0.3 bounce {ring}', mirLit: 'Lights 1.0 {eye}', mirLens: 'Lens +0.5 {ring} reach', mirChain: 'Bounce +1 {bug}',
@@ -29,10 +29,10 @@
     honLid: 'Bee Keeper +0.2 {ring}', honCost: '-15 {coin}', honHive: 'Bee Hive 50 {reward} a wave', honTrail: 'Bee Keeper 20% {coin} off', honFirst: 'New pot: +10 {reward} next wave', honSmell: 'Within 1.2: {snail} 10%',
     // v1.144.0 trees v2 rows (design bug-path-2/trees-v2)
     cBuild: '-10% {coin} builds', cUp: '-10% {coin} upgrades', cSave: '+5% {coin} kept, max 15', cWind: 'Below 5 {heart}: +3 {heart} once', cSkin: '{crown} bite -1 {heart}', cMove: '1 free move a run', cBase: '-20% {coin} bases', cAim: 'Aim on every tower', cSpot: 'Seen {eye}: 1 s for all', cPlace: 'Places +25%', cCombo: '{wet} Oiled +20% {hourglass}', cBossSlow: '{crown} {snail} 15%, 5 s', cBossGold: '{crown} kill +25 {coin}',
-    pinPack: 'Pin near Pin: -10% {clock}', pinLone: 'Alone: +0.5 {fist}', pinDown: '{stun} 0.3 s', pinFour: '4 {bug} at once', pinLast: 'Last 3 squares: x2 {fist}',
+    pinPack: 'Pin near Pin: -10% {clock}', pinLone: 'Alone: +50% {fist}', pinDown: '{stun} 0.3 s', pinFour: '4 {bug} at once', pinLast: 'Last 3 squares: x2 {fist}',
     inkTrail: 'Blot: {ink} road 2 s', inkLong: '{ink} +2 s {hourglass}', inkSplat: 'kill: 3 {fist} {splash}', inkPass: 'kill passes the Well', inkAim: 'Every 4th: on {crown}',
     glueSky: '1 {wing} a shot, ½ glue', glueSlick: 'Glued: no hop, dash, dig', glueMelt: 'acid: no {shell}', glueSet: '3rd glue {stun} 1 s', glueLock: 'All glue on {crown}',
-    lampFlash: 'Every 6th: {eye} all, 2 s', lampStatic: 'Sparked: +0.5 {fist} Pin, Tack', lampBeacon: 'towers in light +0.3 {ring}', lampHearth: 'Glow kill: next shot now', lampStorm: '+2 {bug} jump, ½ {eye}',
+    lampFlash: 'Every 6th: {eye} all, 2 s', lampStatic: 'Sparked: +50% {fist} Pin, Tack', lampBeacon: 'towers in light +0.3 {ring}', lampHearth: 'Glow kill: next shot now', lampStorm: '+2 {bug} jump, ½ {eye}',
     stampKick: '0.2 {push} back', stampWind: 'Rested 3 s: x1.5 {fist}', stampAfter: '1 s later ½ {fist} {splash}', stampCrack: '{shell} gone', stampSwat: '½ {fist} {wing}',
     sprPile: 'Pushed into {bug}: {stun} 0.3 s', sprPuddle: 'Spray: puddle 2 s {snail}', sprWall: '2nd {bug} 0.3 {push}', sprSwamp: 'slowed + {ink}: {stun} 0.5 s',
     slBounce: 'Kill: bounce 1 {bug}', slTwin: '2 {wing} at once, 60% {fist}', slShrap: 'burst ½ {fist} ground', slBigNet: 'net +1 {wing}',
@@ -98,7 +98,7 @@
     if (b.flood) out.push('no push \u00b7 {snail} ' + Math.round(b.flood * 100) + '%, ' + b.multi + ' {bug}');
     if (b.bonus && !a.bonus) out.push('bounce +' + b.bonus + ' {bug}');
     if (b.focus) out.push('bounce: 1 {bug} x' + b.focus + ' {fist}');
-    if (b.well) out.push('{ink} bugs: +' + (BP.WELL || 1) + ' {fist} a hit, 2 s');   // v1.133.0 the support sides
+    if (b.well) out.push('{ink} bugs: +' + Math.round((BP.WELL || 1) * 100) + '% {fist} a hit (max ' + (BP.WELL_MAX || 4) + '), 2 s');   // v1.133.0 the support sides
     if (b.lens) out.push('towers within ' + b.lensR + ': +' + b.lens + ' {ring}');
     if (b.keeper) out.push('towers within ' + b.keeperR + ': upgrades -' + Math.round(b.keeper * 100) + '% {coin}');
     if (b.hold && k === 'trap') out.push('holds {stun} ' + b.hold + ' s');
