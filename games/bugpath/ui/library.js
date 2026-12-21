@@ -76,7 +76,7 @@
     if (u.bonus) a.push('a bounce jumps ' + u.bonus + ' more');
     if (u.focus) a.push('a bounce hits 1 bug for ' + u.focus + 'x');
     if (u.lens) a.push('towers within ' + u.lensR + ' get +' + u.lens + ' range');   // v1.133.0 the support sides
-    if (u.well) a.push('inked bugs take +' + (BP.WELL || 2) + ' from every hit');   // v1.151.0 from the engine (it said +1)
+    if (u.well) a.push('inked bugs take +' + Math.round(BP.WELL * 100) + '% from every hit (at most +' + BP.WELL_MAX + ')');   // v1.155.0 a share of the hit
     if (u.keeper) a.push('towers within ' + u.keeperR + ' pay ' + Math.round(u.keeper * 100) + '% less for upgrades');
     if (u.airX) a.push('x' + u.airX + ' on flyers');
     if (u.bossX) a.push('+' + Math.round(u.bossX * 100) + '% on bosses');

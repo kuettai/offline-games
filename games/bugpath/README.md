@@ -2,6 +2,16 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Anti-air, Glue Mark, tree adds as a share (v1.155.0)
+
+Design and sims: `offline-apps-design/bug-path-2/anti-air/` (README, `sims/`); build notes `anti-air/build/PR.md`. Review fixes #8 and #9 (`offline-apps-design/reviews/bug-path/README.md`).
+- **Pin on flyers:** `PIN_AIR` 0.67: in `hit()`, a point hit from a Pin (L0, Quick Pins, Triple Shot) on a flyer is x0.67. Big Needle (level 2, side a) is not cut; it keeps `NEEDLE_AIR` x1.5. Triple Shot every 0.625 s (was 0.5).
+- **Slingshot, the anti-air tower:** hit 4 (Strong Band 5, Pebble Burst 5, Net Shot 5; was 3/4/4/4), splash 1.2 (was 0.5): flyers come in a line about 1 tile apart (median Moth gap 1.04), and 0.5 never reached the next one. Pebble Burst splash 1.7 (was 1.0). Wide Burst, Shrapnel and the burst picture need the Pebble Burst side (they read `splash >= 1`).
+- **Glue Mark** (`GLUE_MARK`) +55% (was +75%; review #8 "about +50%": +50% lost 2 lives on the Soak and zap Challenge plan).
+- **Point adds as a share (review #9):** Sky Pin `pinAir` x1.25 on flyers (was +0.5), Pinned `gluePin`, Static `lampStatic` and Lone Pin `pinLone` x1.5 (were +0.5), Steel Tack `tackHit` x1.25 (was +0.5). Ink Well: `WELL` 1, `WELL_MAX` 4: each hit on an Inked-Well bug gets +100% of the hit, at most +4 (was +2: a needle 1 -> 2, was 3; a Tack 2 -> 4; a Stamp 28 -> 32).
+- **Mole Hill bans** the Ink Pot (Try Flytrap: "it eats shells") and the Glue (Try Factory); the Slingshot is no longer banned there (its Moth Mother had only the Pin).
+- **Health retunes** (bands with bans on, Desk empty on first play): 1 x0.83, 4 x0.725, 5 x0.96; 7 x0.85, 8 x0.88, 9 x0.985, 10 x0.85; 13 x0.95; 16 x0.94, 18 x0.92, 19 x0.9; 21 x0.8, 22 x0.87, 23 x0.83, 25 x0.94; 26 x0.9064, 27 x0.93, 28 x0.93, 29 x0.87.
+
 ## Review fixes, part 2 (v1.152.0)
 
 From the persona review (`offline-apps-design/reviews/bug-path/README.md`); build notes in `offline-apps-design/bug-path-2/review-ui/PR.md`.
@@ -129,7 +139,7 @@ Designs: `offline-apps-design/bug-path-2/support-clusters` and `boss-answers`, w
 
 - **Support cost cuts** (build / level 2 / fork A / fork B): Glue 45/40/70/70, Sprinkler, Fan, Rain Barrel 55/40/70/70, Sugar Cube 30/30/55/55 (about 25% off); Candle, Mirror 50/45/70/70 (about 15%). Lamp, Honey Pot, Flytrap, Pepper Shaker unchanged.
 - **Packs** (`packsOf`, `packList`, `PACK_FROM` 0.4): from 40% of a stage (wave 6 of 12, 9 of 20), not on the Desk, a wave's groups pair up (1+2, 3+4): a pair starts at one time, each group with its own gaps; the next group 1.5 s after the pack ends. A boss and the escort just before it never pair. Bugs in a pack carry `pk`; `waveList` rows of a pack sit together with `pack` = top / mid / end. The next-wave list draws a red bracket and a TOGETHER tag (`.nw-row.pk`, `.nw-pk`); the wave tip says "8 Moths and 6 Hoppers come together, in one pack."; How to play has a short Packs line.
-- **Glue Mark** (`GLUE_MARK` 0.75): a boss with a Glue blob on it (`glueT`) takes +75% from every `hit()` (one factor with the other marks; ticks are not hits). Glue card: Good vs bosses.
+- **Glue Mark** (`GLUE_MARK` 0.75; v1.155.0 0.55): a boss with a Glue blob on it (`glueT`) takes +75% (v1.155.0 +55%) from every `hit()` (one factor with the other marks; ticks are not hits). Glue card: Good vs bosses.
 - **The slow Stamp** (the user's ruling): the same damage a second, half as often. Stamp hit 16 every 4 s (was 8 / 2 s), Heavy Stamp 28, Quake every 3.4 s, Big Boot 36 every 4.4 s; tree Hard Stamp +2, Quick Stamp 0.2 s. BIG_X and the boss bonuses multiply the new hit. A crowd of small bugs wastes most of a hit.
 - **Mole Hill** stays a Stamp stage: its dig boss wave tip says "Dig boss: Stamp hits it when it pops up."
 - **Health**: Garden x1.05 (support-clusters pick B), then Desk 1 x1.04, 2 x1.06, 3 x1.18, 5 x1.04; Margin wave 12 has 12 Moths (was 8; a health cliff: 88.5 at x1, 64 at x1.0025); Pond Edge x0.95, Hose Line x0.95, Mole Hill x1.05, Trunk Room x1.12, Spider Loft x1.2, Paint Shelf x1.1, Skylight x0.98.

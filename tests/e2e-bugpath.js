@@ -719,8 +719,8 @@ async function pickPort() {
       // sell undo: sell the level 3 Lamp, build again, pick B this time
       await pf.evaluate(() => { const s = BugPath.ui.s; s.towers.length = 0; s.gold = 999; BugPath.ui.step(0); });
       await build(pf, 2, 2, 'pin', true); await pf.click('#up');
-      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.getAttribute('#fork-a', 'aria-label')).includes('Hit 10 every 2 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot') && (await pf.getAttribute('#fork-b', 'aria-label')).includes('hit 1 each, every 0.5 s') && !(await pf.getAttribute('#fork-b', 'aria-label')).includes('sees hidden'),
-        `${W}: Pin: A Big Needle hit 10 every 2 s x1.5 on flyers, B Triple Shot 3 x 1 every 0.5 s (v1.138.1, was 3 x 2), no 'sees hidden'`);
+      check((await pf.textContent('#fork-a')).includes('Big Needle') && (await pf.getAttribute('#fork-a', 'aria-label')).includes('Hit 10 every 2 s, x1.5 on flyers') && (await pf.textContent('#fork-b')).includes('Triple Shot') && (await pf.getAttribute('#fork-b', 'aria-label')).includes('hit 1 each, every 0.63 s') && !(await pf.getAttribute('#fork-b', 'aria-label')).includes('sees hidden'),
+        `${W}: Pin: A Big Needle hit 10 every 2 s x1.5 on flyers, B Triple Shot 3 x 1 every 0.63 s (v1.155.0, was 0.5; v1.138.1 was 3 x 2), no 'sees hidden'`);
       await pf.click('#fork-a'); const gold0 = await pf.evaluate(() => BugPath.ui.s.gold);
       await pf.click('#sell');
       await build(pf, 2, 2, 'pin', true); await pf.click('#up'); await pf.click('#fork-b');
@@ -863,7 +863,7 @@ async function pickPort() {
       const libCard = async (k) => { await pl.click('.ltab[data-tab="towers"]'); await pl.click('#lib button.ti[data-k="' + k + '"]'); await pl.waitForTimeout(250);
         return pl.evaluate(() => ({ st: [...document.querySelectorAll('#lib .lstats div')].map((d) => d.querySelector('b').textContent), gb: document.querySelector('#lib .gb:not(.about)').textContent, l2: document.querySelector('#lib .lv2').textContent, ft: [...document.querySelectorAll('#lib .lfk')].map((e) => e.textContent).join(' / ') })); };
       const GC = await libCard('glue');
-      check(/Good vs.*\(Glue Mark: \+75% from every hit while glued\)/.test(GC.gb) && GC.st[0] === '45', `${W}: the Glue card: cost 45, Glue Mark +75% in Good vs (${GC.st.join(', ')} | ${GC.gb})`);
+      check(/Good vs.*\(Glue Mark: \+55% from every hit while glued\)/.test(GC.gb) && GC.st[0] === '45', `${W}: the Glue card: cost 45, Glue Mark +55% in Good vs (v1.155.0) (${GC.st.join(', ')} | ${GC.gb})`);
       if (SHOTS) await pl.screenshot({ path: path.join(SHOTS, `lib-glue-${W}.png`) });
       const SC = await libCard('stamp');
       check(SC.st.join('|') === '120|16|1.5|4 s' && /28/.test(SC.l2) && /Every 3\.4 s|3\.4 s/.test(SC.ft) && /36/.test(SC.ft) && /4\.4 s/.test(SC.ft), `${W}: the Stamp card: hit 16 every 4 s, Heavy Stamp 28, Quake every 3.4 s, Big Boot 36 every 4.4 s (${SC.st.join(', ')} | ${SC.l2} | ${SC.ft})`);
@@ -2159,13 +2159,13 @@ async function pickPort() {
       await ps3.reload(); await ps3.waitForSelector('.world', { state: 'attached' });
       const sb = await ps3.evaluate(() => {
         const out = {};
-        [['ink', 'Ink Well', '+2'], ['mirror', 'Lens', '+0.3 range'], ['honey', 'Bee Keeper', '15% less']].forEach(([k, nm, say]) => {
+        [['ink', 'Ink Well', '+100%'], ['mirror', 'Lens', '+0.3 range'], ['honey', 'Bee Keeper', '15% less']].forEach(([k, nm, say]) => {
           BugPathLib.open({ tower: k }); const b = document.querySelector('.lcard .lfk[data-side="b"]'); const t = b ? b.textContent : '';
           out[k] = t.includes(nm) && t.includes(say);
         });
         BugPathLib.close(); return out;
       });
-      check(sb.ink && sb.mirror && sb.honey, `Library: the side B cards say Ink Well +2, Lens +0.3 range, Bee Keeper 15% less (${JSON.stringify(sb)})`);
+      check(sb.ink && sb.mirror && sb.honey, `Library: the side B cards say Ink Well +100% (v1.155.0), Lens +0.3 range, Bee Keeper 15% less (${JSON.stringify(sb)})`);
       for (const k of ['ink', 'mirror', 'honey']) { await ps3.evaluate((x) => { BugPathLib.open({ tower: x }); BugPathLib.paintAt(0.8); document.querySelector('.lcard .lfk[data-side="b"]').scrollIntoView({ block: 'center' }); }, k); await ps3.screenshot({ path: path.join(SHOTS, 'support-' + k + '-390.png') }); }
       await ps3.evaluate(() => BugPathLib.close());
       await cs3.close();
