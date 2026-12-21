@@ -188,7 +188,7 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.638698, 0.772996, 0.607675, 0.615718, 0.984986];   // v1.149.0 retune (trouble bugs): 16 x1.03, 17 x0.92, 18 x0.98, 19 x1.0857, 20 x0.9 (was [0.620095, 0.840213, 0.620077, 0.567117, 1.094429])   // v1.147.1 retune (counters: the Lamp full on flyer bosses): 17 x1.1, 18 x1.135 (was [0.620095, 0.76383, 0.546323, 0.567117, 1.094429])   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.06 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
+  var AH = [0.638698, 0.772996, 0.607675, 0.606482, 0.984986];   // v1.150.0 retune (Elites from wave 7 on 18-20): 19 x0.985 (was [0.638698, 0.772996, 0.607675, 0.615718, 0.984986])   // v1.149.0 retune (trouble bugs): 16 x1.03, 17 x0.92, 18 x0.98, 19 x1.0857, 20 x0.9 (was [0.620095, 0.840213, 0.620077, 0.567117, 1.094429])   // v1.147.1 retune (counters: the Lamp full on flyer bosses): 17 x1.1, 18 x1.135 (was [0.620095, 0.76383, 0.546323, 0.567117, 1.094429])   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.06 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
   // v1.131.1 Old Rug x1.03 (empty 3.5 -> 2.5; x1.15 gives 0.5 but full 50)   // v1.130.0 (boss escorts, auras, Elders): 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
@@ -217,7 +217,7 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [0.839396, 0.699922, 0.744224, 0.48708, 0.389744];   // v1.149.0 retune (trouble bugs): 21 x0.95, 24 x0.8 (was [0.883575, 0.699922, 0.744224, 0.60885, 0.389744])   // v1.147.1 retune (counters): 23 x1.04 (was [0.883575, 0.699922, 0.7156, 0.60885, 0.389744])   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
+  var XH = [0.839396, 0.699922, 0.669802, 0.48708, 0.389744];   // v1.150.0 retune (Elites and Leaders from wave 6 on 23-25): 23 x0.9 (was [0.839396, 0.699922, 0.744224, 0.48708, 0.389744])   // v1.149.0 retune (trouble bugs): 21 x0.95, 24 x0.8 (was [0.883575, 0.699922, 0.744224, 0.60885, 0.389744])   // v1.147.1 retune (counters): 23 x1.04 (was [0.883575, 0.699922, 0.7156, 0.60885, 0.389744])   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
   // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
@@ -309,14 +309,14 @@
     12: { name: 'Sink', hp: 1.5 * KH[1], waves: waves(K12, 1.05), cols: 9, rows: 13, about: 'Down the drain in the sink, out of the pipe below.',
           paths: [[[-1, 1], [7, 1], [7, 5], [4, 5], [1, 8], [1, 11], [9, 11]]], tunnels: [{ a: [4, 5], b: [1, 8], len: 3, look: 'drain' }],
           split: [[3, 4], [5, 4], [3, 6], [5, 6], [4, 4], [4, 6]] },
-    13: { name: 'Stove', hp: 1.5 * KH[2], waves: waves(K12, 1.1), cols: 9, rows: 13, about: 'Round the stove and over your own road. Small bugs cut across the top.',
-          paths: [[[3, -1], [3, 8], [6, 8], [6, 4], [1, 4], [1, 13]]],
+    13: { name: 'Stove', hp: 1.5 * KH[2], waves: waves(K12, 1.1), cols: 9, rows: 13, about: 'Round the stove and over your own road. Small bugs cut across the top. Elites from wave 8.',
+          tiers: { from: 8, per20: [1, 0] }, paths: [[[3, -1], [3, 8], [6, 8], [6, 4], [1, 4], [1, 13]]],
           split: [[4, 5], [5, 5], [4, 6], [5, 6], [4, 7], [5, 7]],
           lanes: [[[3.5, -0.5], [3.5, 6.25], [6.5, 6.25], [6.5, 4.5], [1.5, 4.5], [1.5, 13.5]]] },
-    14: graphMap({ name: 'Pantry', hp: 1.5 * KH[3], waves: waves(K12, 0.9, 'king'), cols: 9, rows: 13, swap: 1, about: 'Two doors: each wave one opens, in turns. The King comes last.',
+    14: graphMap({ name: 'Pantry', hp: 1.5 * KH[3], waves: waves(K12, 0.9, 'king'), cols: 9, rows: 13, swap: 1, tiers: { from: 8, per20: [1, 0] }, about: 'Two doors: each wave one opens, in turns. Elites from wave 8. The King comes last.',
           roads: { nodes: { A: [-1, 2], B: [9, 2], J: [4, 10], X: [4, 13] }, edges: [['A', 'J', [[2, 2], [2, 10]]], ['B', 'J', [[6, 2], [6, 6], [4, 6]]], ['J', 'X']] },
           split: [[0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [8, 6], [8, 7]] }),
-    15: { name: 'Big Kitchen', hp: 1.5 * KH[4], waves: waves(K20, 1), cols: 9, rows: 13, about: 'The boss map: two short cuts, then the Roach King.',
+    15: { name: 'Big Kitchen', hp: 1.5 * KH[4], waves: waves(K20, 1), cols: 9, rows: 13, tiers: { from: 8, per20: [1, 0] }, about: 'The boss map: two short cuts, Elites from wave 8, then the Roach King.',
           paths: [[[-1, 1], [7, 1], [7, 5], [1, 5], [1, 9], [7, 9], [7, 13]]],
           split: [[4, 2], [4, 3], [4, 4], [4, 6], [4, 7], [4, 8], [3, 3], [3, 7]],
           lanes: [[[-0.5, 1.5], [4.75, 1.5], [4.75, 5.5], [4.25, 5.5], [4.25, 9.5], [7.5, 9.5], [7.5, 13.5]]] },
@@ -329,12 +329,12 @@
     17: { name: 'Rafters', hp: 1.75 * AH[1], waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Under a beam, round, then back over it.',
           paths: [[[-1, 10], [6, 10], [6, 3], [2, 3], [2, 13]]], bridges: [[2, 10]],
           split: [[3, 6], [4, 6], [5, 6], [4, 5], [4, 7]] },
-    18: { name: 'Old Rug', hp: 1.75 * AH[2], waves: waves(A12, 1.1), cols: 9, rows: 13, dark: 1, about: 'All the way round the rug. Build on the rug.',
+    18: { name: 'Old Rug', hp: 1.75 * AH[2], waves: waves(A12, 1.1), cols: 9, rows: 13, dark: 1, tiers: { from: 7, per20: [2, 0] }, about: 'All the way round the rug. Build on the rug. Elites from wave 7.',
           paths: [[[-1, 1], [7, 1], [7, 11], [1, 11], [1, 4], [-1, 4]]] },
-    19: { name: 'Chimney', hp: 1.75 * AH[3], waves: waves(A12, 0.9), cols: 9, rows: 13, dark: 1, about: 'Into the fireplace, up the flue, out by the window.',
+    19: { name: 'Chimney', hp: 1.75 * AH[3], waves: waves(A12, 0.9), cols: 9, rows: 13, dark: 1, tiers: { from: 7, per20: [2, 0] }, about: 'Into the fireplace, up the flue, out by the window. Elites from wave 7.',
           paths: [[[-1, 10], [6, 10], [6, 7], [2, 7], [7, 2], [1, 2], [1, -1]]], tunnels: [{ a: [2, 7], b: [7, 2], len: 3, look: 'flue' }],
           split: [[3, 4], [4, 4], [4, 9], [5, 9]] },
-    20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, about: 'The boss map: up the middle, over its own road twice, then the Spider Mother.',
+    20: { name: 'Spider Loft', hp: 1.75 * AH[4], waves: waves(A20, 1), cols: 9, rows: 13, dark: 1, tiers: { from: 7, per20: [2, 0] }, about: 'The boss map: up the middle, over its own road twice, Elites from wave 7, then the Spider Mother.',
           paths: [[[7, 13], [7, 8], [1, 8], [1, 11], [4, 11], [4, 2], [7, 2], [7, 5], [1, 5], [1, -1]]],
           split: [[2, 6], [3, 6], [5, 6], [6, 6]] },
     // World 5 The Garage: 9 x 13, oil squares on the road (`oil`: a ground bug on one is Oiled 3 s; fire x2 on it),
@@ -344,19 +344,22 @@
     22: graphMap({ name: 'Tool Wall', hp: 2 * XH[1], waves: waves(X12, 1.05), cols: 9, rows: 13, about: 'Two gates: a long way and a short way to one store.',
           roads: { nodes: { A: [-1, 1], B: [8, -1], M: [4, 9], X: [4, 13] }, edges: [['A', 'M', [[6, 1], [6, 4], [1, 4], [1, 9]]], ['B', 'M', [[8, 9]]], ['M', 'X']] },
           oil: [[3, 1], [1, 6], [8, 5], [4, 11], [6, 9]] }),
-    23: graphMap({ name: 'Car Bay', hp: 2 * XH[2], waves: waves(X12, 1.1), cols: 9, rows: 13, about: 'One gate; the road splits to two stores.',
+    23: graphMap({ name: 'Car Bay', hp: 2 * XH[2], waves: waves(X12, 1.1), cols: 9, rows: 13, tiers: { from: 6, per20: [2, 1] }, about: 'One gate; the road splits to two stores. Elites and Leaders from wave 6.',
           roads: { nodes: { A: [4, -1], J: [4, 4], X: [3, 13], Y: [9, 10] }, edges: [['A', 'J'], ['J', 'X', [[1, 4], [1, 8], [3, 8]]], ['J', 'Y', [[7, 4], [7, 10]]]] },
           oil: [[4, 2], [2, 4], [7, 7], [3, 10], [6, 4]] }),
-    24: graphMap({ name: 'Paint Shelf', hp: 2 * XH[3], waves: waves(X12, 0.75, 'rhino'), cols: 9, rows: 13, about: 'A short way up from the side. The Rhino comes last.',
+    24: graphMap({ name: 'Paint Shelf', hp: 2 * XH[3], waves: waves(X12, 0.75, 'rhino'), cols: 9, rows: 13, tiers: { from: 11, per20: [2, 1] }, about: 'A short way up from the side. Elites and Leaders from wave 11. The Rhino comes last.',
           roads: { nodes: { A: [1, -1], B: [9, 11], M: [4, 8], X: [4, 13] }, edges: [['A', 'M', [[1, 2], [7, 2], [7, 5], [1, 5], [1, 8]]], ['B', 'M', [[7, 11], [7, 7], [4, 7]]], ['M', 'X']] },
           oil: [[4, 2], [7, 4], [2, 5], [7, 9], [4, 12]] }),
-    25: graphMap({ name: 'Big Garage', hp: 2 * XH[4], waves: waves(X20, 0.92), escortAny: 1, cols: 9, rows: 13, about: 'The boss map: a fork, a side gate, then the Rhino Beetle.',
+    25: graphMap({ name: 'Big Garage', hp: 2 * XH[4], waves: waves(X20, 0.92), escortAny: 1, cols: 9, rows: 13, tiers: { from: 6, per20: [2, 1] }, about: 'The boss map: a fork, a side gate, Elites and Leaders, then the Rhino Beetle.',
           roads: { nodes: { A: [4, -1], J: [4, 3], B: [9, 6], K: [7, 6], X: [3, 13], Y: [5, 13] },
                    edges: [['A', 'J'], ['J', 'X', [[1, 3], [1, 9], [3, 9]]], ['J', 'K', [[7, 3]]], ['B', 'K'], ['K', 'Y', [[7, 9], [5, 9]]]] },
           oil: [[4, 1], [2, 3], [1, 7], [7, 7], [8, 6], [5, 11], [3, 11]] }),
     // World 6 The Roof: 9 x 13, rain (`rain`: rects [c, r, w, h]) and a gutter along row 12 (`gutter`: no building
     // there; a road square next to it is wet). A bug on a wet square is Wet 3 s. Crossroads (2 gates, a shared middle,
     // 2 stores) from stage 3; Elites and Leaders (`tiers`) on stages 3-5.
+    // v1.149+ (elites-mid, the user's ask): `tiers` from the Kitchen on, stages 3-5: Kitchen { from: 8, [1, 0] }, Attic
+    // { from: 7, [2, 0] }, Garage { from: 6, [2, 1] } (Elites only in the Kitchen and the Attic; the Garage adds Leaders). Paint Shelf (24)
+    // from wave 11 (the conductor's pick A): from 6 its hidden Elites at waves 8-10 took the full tree to 0, and no health fixed it.
     26: { name: 'Gutter Run', hp: 2.25 * RH[0], waves: waves(R12, 1), cols: 9, rows: 13, gutter: 12, about: 'Rain on the slates: sparks hit wet bugs x2.',
           paths: [[[2, -1], [2, 3], [6, 3], [6, 7], [2, 7], [2, 10], [6, 10], [6, 13]]], rain: [[5, 2, 2, 3], [1, 8, 3, 2]] },
     27: graphMap({ name: 'Skylight', hp: 2.25 * RH[1], waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'Two roads that never meet: build in the middle.',
@@ -379,9 +382,9 @@
   var WORLDS = DATA.WORLDS = [
     { id: 1, name: 'The Desk', about: 'A paper sheet on a desk. The 3 maps you know, plus 2.', stages: [1, 2, 3, 4, 5], mult: 1, tags: ['7 x 11', 'classic'] },
     { id: 2, name: 'The Garden', about: 'Bigger lawns. Puddles slow bugs and make them Wet.', stages: [6, 7, 8, 9, 10], mult: 1.25, tags: ['9 x 13', 'Sprinkler', 'Hopper'] },
-    { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish'] },
-    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider'] },
-    { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2. Two roads.', stages: [21, 22, 23, 24, 25], mult: 2, tags: ['9 x 13', 'oil', 'Torch', 'Fan', 'routes'] },
+    { id: 3, name: 'The Kitchen', about: 'Floor tiles split in 4. Small towers.', stages: [11, 12, 13, 14, 15], mult: 1.5, tags: ['quarter squares', 'Tack', 'Silverfish', 'Elites'] },
+    { id: 4, name: 'The Attic', about: 'Dark. Only lamp light shows bugs.', stages: [16, 17, 18, 19, 20], mult: 1.75, tags: ['9 x 13', 'dark', 'Spider', 'Elites'] },
+    { id: 5, name: 'The Garage', about: 'Oil on the floor. Fire hits oiled bugs x2. Two roads.', stages: [21, 22, 23, 24, 25], mult: 2, tags: ['9 x 13', 'oil', 'Torch', 'Fan', 'routes', 'Elites'] },
     { id: 6, name: 'The Roof', about: 'Rain makes bugs wet. Sparks hit wet bugs x2. Elites and Leaders.', stages: [26, 27, 28, 29, 30], mult: 2.25, tags: ['rain', 'crossroads', 'Elites', 'Leaders'] }
   ];
   // v1.126.0 env-effects (design bug-path-2/env-effects, placed on the routes v2 roads): tall grass on road squares

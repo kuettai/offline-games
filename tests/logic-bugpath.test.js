@@ -730,7 +730,7 @@ test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags)
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.82326747, 1.09540421, 0.83227496, 0.73453926, 0.83481601]);   // v1.139.0 (Glue Mark, slow Stamp) x1.04 / x1.06 / x1.18 / (Margin: wave 12 has 12 Moths) / x1.04   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 2e-6;   // v1.143.0: the retuned factors are kept to 6 places
   assert.ok(near(6, 1.25 * 1.007475) && near(7, 1.25 * 1.79865) && near(8, 1.25 * 0.995066 * 0.97 * 0.9312) && near(9, 1.25 * 0.778619 * 1.1 * 0.93) && near(10, 1.25 * 1.179675 * 0.9), 'Garden 6-10 (v1.143.0 bans: 8 x0.97, 9 x1.1, 10 x0.9; v1.139.0 all x1.05, then 8 x0.95, 9 x0.95, 10 x1.05; v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
-  assert.ok(near(14, 1.5 * 0.589308 * 1.1) && near(16, 1.75 * 0.620095 * 1.03) && near(17, 1.75 * 0.76383 * 1.1 * 0.92) && near(18, 1.75 * 0.546323 * 1.135 * 0.98) && near(19, 1.75 * 0.493145 * 1.15 * 0.987 * 1.1) && near(20, 1.75 * 1.03248 * 1.06 * 0.9), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
+  assert.ok(near(14, 1.5 * 0.589308 * 1.1) && near(16, 1.75 * 0.620095 * 1.03) && near(17, 1.75 * 0.76383 * 1.1 * 0.92) && near(18, 1.75 * 0.546323 * 1.135 * 0.98) && near(19, 1.75 * 0.493145 * 1.15 * 0.987 * 1.1 * 0.985) && near(20, 1.75 * 1.03248 * 1.06 * 0.9), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -893,10 +893,12 @@ test('bugpath v1.105.0: the Garage bot (Torch + Fan kit) wins sometimes with a f
 
 // ---- v1.106.0 World 6 The Roof (design worlds-5-6 section 3; elites-routes sections 1 and 3)
 const rBug = (s, t, d, path, o) => { const b = { id: 900 + d * 10 | 0, t, hp: 50, max: 50, d, path: path || 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; Object.assign(b, o || {}); b.pos = BP.posAt(s.paths[b.path], d); s.bugs.push(b); return b; };
-test('bugpath v1.106.0: the Roof: 5 stages, crossroads turns, opens with 10 Garage stars, Rod + Barrel required, tiers on 28-30 only', () => {
+test('bugpath v1.106.0: the Roof: 5 stages, crossroads turns, opens with 10 Garage stars, Rod + Barrel required, tiers on 28-30 (and 13-15, 18-20, 23-25)', () => {
   const W = BP.WORLDS[5]; assert.equal(W.name, 'The Roof'); assert.deepEqual(W.stages, [26, 27, 28, 29, 30]); assert.equal(W.mult, 2.25);
   W.stages.forEach((m) => { const M = BP.MAPS[m]; assert.equal(M.waves.length, m === 30 ? 20 : 12); assert.equal(M.gutter, 12); assert.equal(!!M.tiers, m >= 28, M.name + ' tiers'); });
-  for (let m = 1; m <= 27; m++) assert.ok(!BP.MAPS[m].tiers, 'no tiers before Roof stage 3: ' + m);
+  // v1.149+ (elites-mid): stages 3-5 of the Kitchen, the Attic and the Garage have tiers too; stages 1-2, the Desk and the Garden none
+  const TI = { 13: [8, 1, 0], 14: [8, 1, 0], 15: [8, 1, 0], 18: [7, 2, 0], 19: [7, 2, 0], 20: [7, 2, 0], 23: [6, 2, 1], 24: [11, 2, 1], 25: [6, 2, 1] };
+  for (let m = 1; m <= 27; m++) { const T = BP.MAPS[m].tiers; if (TI[m]) assert.deepEqual([T.from, T.per20[0], T.per20[1]], TI[m], 'tiers ' + m); else assert.ok(!T, 'no tiers: ' + m); }
   assert.equal(BP.bossOf(29, 12), 'hornet'); assert.equal(BP.bossOf(30, 20), 'hornet');
   const sv = BP.blankSave(); for (let m = 1; m <= 24; m++) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
   sv.best[21].lives = 1; sv.best[22].lives = 1; sv.best[23].lives = 1; sv.best[24].lives = 12;   // 1+1+1+2 = 5 Garage stars
@@ -1777,7 +1779,7 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   const bad = by(BP.kitAid(null, ST, ['tack', 'pepper', 'ink', 'stamp', 'sugar', 'flytrap'], 0));
   assert.deepEqual(Object.keys(bad), ['fly', 'shell', 'hide', 'fast', 'heal', 'boss', 'fboss', 'web', 'stink', 'click', 'gnaw', 'spray'], '7 chips (v1.147.1: Ground boss, Flyer boss) + 5 trouble-bug chips (v1.149.0), no aura chip');
   assert.deepEqual([bad.fly.st, bad.shell.st, bad.hide.st, bad.fast.st, bad.heal.st, bad.boss.st, bad.fboss.st], ['no', 'ok', 'no', 'ok', 'ok', 'ok', 'no'], 'Stamp hits the ground bosses, nothing the Moth Mother');
-  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n, bad.fboss.n], [10, 14, 17, 84, 3, 2, 1], 'the counts (v1.149.0: 17 hidden, with the riders)');
+  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n, bad.fboss.n], [10, 14, 22, 84, 3, 2, 1], 'the counts (v1.149.0: 17 hidden, with the riders; v1.150.0: Stove Elites, every 2nd hidden, 22)');
   assert.deepEqual(bad.heal.who, ['pepper', 'ink', 'flytrap'], 'v1.147.1 Healers: Pepper, Ink (Inked: no healing), Flytrap (eats Nurses)');
   assert.deepEqual(bad.shell.who, ['ink', 'stamp', 'flytrap'], 'Shells: a real hit, or the Flytrap (not the Sugar Cube)');
   const good = by(BP.kitAid(null, ST, ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp'], 0));
@@ -2156,3 +2158,15 @@ test('bugpath v1.148.1: challenge gold: each plan wins at gold with 300 gold or 
   // a wave in the lean pays its share: 10 gold at 20% is 2
   const s = BP.newChallenge(2); s.lean = [1, 0.2]; BP.startWave(s); const g = s.gold; s.bugs.length = 0; s.queue = []; BP.step(s, 0.05); assert.equal(s.gold - g, Math.floor(BP.waveGold(s, 1) * 0.2));
 });
+
+// ---- v1.149+ elites-mid: a few Elites from the Kitchen on (stages 3-5); Elite Call still from wave 6
+test('bugpath elites-mid: Kitchen Elites from wave 8, Attic from 7, Garage Elites and Leaders from 6; plan = queue; Elite Call from 6', () => {
+  const cnt = (m, w, mk) => { const s = BP.newGame(m, { mk: mk || 0 }); s.wave = w - 1; BP.startWave(s); const q = s.queue; return [q.filter((x) => x.tier === 2 && !x.plain).length, q.filter((x) => x.tier === 3 && !x.plain).length, q.filter((x) => x.plain).length]; };
+  assert.deepEqual(BP.tierPlan(13, 7), [0, 0]); assert.ok(BP.tierPlan(13, 8)[0] > 0 && BP.tierPlan(13, 8)[1] === 0, 'Kitchen: Elites only, from wave 8');
+  assert.deepEqual(BP.tierPlan(18, 6), [0, 0]); assert.ok(BP.tierPlan(18, 7)[0] > 0 && BP.tierPlan(18, 7)[1] === 0, 'Attic: Elites only, from wave 7');
+  assert.deepEqual(BP.tierPlan(23, 5), [0, 0]); assert.ok(BP.tierPlan(25, 6)[0] > 0 && BP.tierPlan(25, 9)[1] > 0, 'Garage: Elites and Leaders from wave 6');
+  [13, 14, 15, 18, 19, 20, 23, 24, 25].forEach((m) => { for (let w = 1; w <= BP.MAPS[m].waves.length; w++) { const c = cnt(m, w); assert.deepEqual([c[0], c[1]], BP.tierPlan(m, w), m + ':' + w); } });
+  [11, 12, 16, 17, 21, 22, 6, 10, 1].forEach((m) => { for (let w = 1; w <= BP.MAPS[m].waves.length; w++) assert.deepEqual(cnt(m, w), [0, 0, 0], 'none on ' + m + ':' + w); });
+  assert.ok(cnt(13, 6, 4)[2] > 0, 'Elite Call (mark 4) on Stove still adds from wave 6'); assert.equal(cnt(13, 5, 4)[2], 0);
+});
+

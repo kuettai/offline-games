@@ -611,7 +611,7 @@
     body.innerHTML = BP.WORLDS.map(function (W) {
       var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
       var on = open(W.id);
-      var extra = tab === 'bugs' && W.id === 6 && on ? '<button class="btn ti" type="button" data-kind="tiers" data-k="tiers" aria-label="Elite and Leader"><span class="cmark" aria-hidden="true">\u2605</span><span><b>Elite and Leader</b><small>2x / 3x health</small></span></button>' : '';
+      var extra = tab === 'bugs' && W.id === 3 && on ? '<button class="btn ti" type="button" data-kind="tiers" data-k="tiers" aria-label="Elite and Leader"><span class="cmark" aria-hidden="true">\u2605</span><span><b>Elite and Leader</b><small>2x / 3x health</small></span></button>' : '';
       return '<h3 class="wl">' + esc(W.name) + (on ? '' : ' · open it to see') + '</h3><div class="tl">' +
         ks.map(function (k) { return on ? tile(tab === 'towers' ? 'tower' : 'bug', k) : lockTile(W); }).join('') + extra + '</div>';
     }).join('');
@@ -629,9 +629,9 @@
     stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : kind === 'place' ? 'places' : kind === 'base' ? 'bases' : 'bugs'; tabs();   // (kind 'tiers' sits in Bugs)
     var h;
     if (kind === 'tiers') {
-      h = '<h3 class="lh">Elite and Leader <small>· The Roof · stages 3-5</small></h3>' + animBox() +
+      h = '<h3 class="lh">Elite and Leader <small>· From the Kitchen · stages 3-5</small></h3>' + animBox() +
         statBoxes([['Elite health', 'x' + BP.TIER_HP[2]], ['Elite gold', 'x' + BP.TIER_GOLD[2]], ['Leader health', 'x' + BP.TIER_HP[3]], ['Leader gold', 'x' + BP.TIER_GOLD[3]]]) +
-        '<div class="gb"><div class="g wide"><b>What they do</b>Any bug but a boss can come as an Elite (a gold ring and a star) or a Leader (a thick red ring and a crown). Bugs within ' + BP.AURA_R + ' squares of a Leader walk ' + Math.round(BP.AURA * 100) + '% faster until it dies (no stacking, not bosses). They pay +' + BP.TIER_CR[2] + ' / +' + BP.TIER_CR[3] + ' Crumbs a kill. Set a tower to Leader to shoot them first.</div></div>';
+        '<div class="gb"><div class="g wide"><b>What they do</b>Any bug but a boss can come as an Elite (a gold ring and a star) or a Leader (a thick red ring and a crown). Bugs within ' + BP.AURA_R + ' squares of a Leader walk ' + Math.round(BP.AURA * 100) + '% faster until it dies (no stacking, not bosses). They pay +' + BP.TIER_CR[2] + ' / +' + BP.TIER_CR[3] + ' Crumbs a kill. Set a tower to Leader to shoot them first.</div><div class="g wide"><b>Where</b>Stages 3-5 of each world from the Kitchen on. The Kitchen: a few Elites from wave 8. The Attic: more Elites from wave 7. The Garage: Elites and Leaders from wave 6 (Paint Shelf: wave 11). The Roof: the most, from wave 6.</div></div>';
     } else if (kind === 'place') {
       h = placeCard(k);
     } else if (kind === 'base') {
@@ -665,7 +665,7 @@
       var B = BP.BUGS[k];
       h = '<h3 class="lh">' + esc(B.name) + ' <small>· ' + esc(BP.WORLDS[BUG_WORLD[k] - 1].name) + ' · ' + bTag(B) + '</small></h3>' + animBox() +
         statBoxes([['Health', num(B.hp)], ['Speed', num(B.sp)], ['Bite', num(B.bite)], ['Gold', num(B.gold)]]) +
-        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(6) ? ' Can come as an Elite or a Leader.' : '') + '</div></div>' + hitsBox(k) + auraLines(k) + '<p class="forkh">Beat it with</p><div class="tl">' +
+        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(3) ? ' Can come as an Elite or a Leader.' : '') + '</div></div>' + hitsBox(k) + auraLines(k) + '<p class="forkh">Beat it with</p><div class="tl">' +
         beat(k).map(function (x) {
           var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];
           var why = !u && disWhy(k, p[0]), nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : why || role(p[0]);   // v1.149.0 a trouble bug's answer: its reason

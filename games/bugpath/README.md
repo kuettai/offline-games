@@ -2,6 +2,10 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Elites from the Kitchen (v1.150.0)
+
+The user's ask: a few Elites before the Roof. `MAPS[m].tiers` on stages 3-5 of three more worlds: Kitchen 13-15 `{ from: 8, per20: [1, 0] }`, Attic 18-20 `{ from: 7, per20: [2, 0] }`, Garage 23 and 25 `{ from: 6, per20: [2, 1] }`, Paint Shelf (24) `{ from: 11, per20: [2, 1] }` (from wave 6 its hidden Elites at waves 8-10 took the full tree to 0; no health fixed it, x0.25 gave 32.5). Stages 1-2, the Desk, the Garden and the Roof are unchanged; `TIER_HP/GOLD/CR` too. Elite Call (mark 4) adds from wave 6 on every stage, as its sheet line says (it used to start at the stage's `tiers.from`). Stage lines and world tags say it; the next-wave tip says "Elites from this wave" on the first tier wave; the Library's Elite and Leader button sits with the Kitchen bugs and its card has a Where box; bug cards say "Can come as an Elite" once the Kitchen is open. The first Elite wave a player meets shows a short toast once (`save.el`; not for players who reached Slate Cross). Tiers are hidden every 2nd (the hidden rule), so Stove's Hidden chip counts 22. Health: Chimney 19 x0.985, Car Bay 23 x0.9. Sims and PR: `offline-apps-design/bug-path-2/elites-mid/`.
+
 ## Trouble bugs (v1.149.0)
 
 Design: `offline-apps-design/bug-path-2/disruptors/` (all picks: Q1 A, Q2 B, Q3 A, Q4 A with 2 riders). Bugs that hit your towers, one a world: Stink Bug (Garden), Click Beetle (Kitchen), Spider (Attic, as before), Termite (Garage), Bombardier Beetle (Roof). `data/bugs.js` has their numbers, `ELITE_DIS` (an Elite's or Leader's), `DIS_WORLD` and `RIDE_N`; `data/worlds.js` adds each one's groups to its world's templates.
