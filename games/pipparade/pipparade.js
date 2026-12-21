@@ -7,7 +7,7 @@
   var GAIN = [0, 1, 2, 5];
   // Each hero knows 3 skills and brings 1 to a stage (S.sk[id] = 0, 1 or 2). Every block of that hero fires it.
   // A 1/2/3 chain multiplies its numbers by MUL; a 3-chain also adds the skill's bonus.
-  // guard: the skill blocks a big attack that is winding up (any chain). Skill 2 opens at level SK_LV[1], skill 3 at SK_LV[2].
+  // guard: the skill blocks a big attack that is winding up (any chain). lid: its 3-chain knocks a lid off (the Library reads it; cast() does it). Skill 2 opens at level SK_LV[1], skill 3 at SK_LV[2].
   // role: who stands in front first (0) to back; the hero with the most HP steps forward (frontHero).
   var MUL = [0, 1, 2.2, 3.6], SK_LV = [1, 2, 4], TUNE = { rest: 0.2 }; // rest: share of max HP healed on the walk after a wave
   var HEROES = {
@@ -18,17 +18,17 @@
     pip: { name: 'Pip', job: 'Knight', hp: 190, hit: 6, every: 1.6, role: 1, sk: [
       { name: 'Bash', v: [20], says: '{0} to the front foe', bonus: 'stun it 2 s' },
       { name: 'Guard', guard: 1, v: [11, 9], says: '{0} to the front foe, Pip gets a {1} shield, blocks a big attack', bonus: 'the whole party gets the shield' },
-      { name: 'Slam', v: [28], says: '{0} to the front foe', bonus: 'lid off, stun 1 s' }] },
+      { name: 'Slam', lid: 1, v: [28], says: '{0} to the front foe', bonus: 'lid off, stun 1 s' }] },
     nip: { name: 'Nip', job: 'Rogue', hp: 110, hit: 7, every: 1.3, role: 2, sk: [
       { name: 'Snip', v: [20], says: '{0} to the front foe, 40% chance of double', bonus: 'always double' },
       { name: 'Trip', v: [8], says: '{0} to the front foe, stun 0.5 s', bonus: 'stun every foe 1.5 s' },
       { name: 'Shadow', v: [14], says: '{0} to the weakest foe, double if it is below half HP', bonus: 'a small foe left under 25% falls' }] },
     peg: { name: 'Peg', job: 'Archer', hp: 100, hit: 5, every: 1.4, role: 3, sk: [
-      { name: 'Shot', v: [21], says: '{0} to the back foe', bonus: 'pierce: the two back foes, through lids' },
+      { name: 'Shot', lid: 1, v: [21], says: '{0} to the back foe', bonus: 'pierce: the two back foes, through lids' },
       { name: 'Volley', v: [11], says: '{0} to the two back foes', bonus: 'every foe' },
-      { name: 'Rain', v: [8], says: '{0} to every foe', bonus: 'lids off' }] },
+      { name: 'Rain', lid: 1, v: [8], says: '{0} to every foe', bonus: 'lids off' }] },
     zap: { name: 'Zap', job: 'Mage', hp: 95, hit: 3, every: 1.8, role: 4, sk: [
-      { name: 'Spark', v: [8], says: '{0} to every foe', bonus: 'lids off' },
+      { name: 'Spark', lid: 1, v: [8], says: '{0} to every foe', bonus: 'lids off' },
       { name: 'Bolt', v: [28], says: '{0} to the front foe, +50% on a boss', bonus: 'half as much to every other foe' },
       { name: 'Frost', v: [6], says: '{0} to every foe, their next hit comes 0.4 s later', bonus: 'stun every foe 1 s' }] },
     brew: { name: 'Brew', job: 'Healer', hp: 110, hit: 3, every: 2.0, role: 5, sk: [
@@ -47,6 +47,7 @@
   function xpGain(S) { return S.phase === 'won' ? 12 + 6 * S.stage + 3 * S.stars : S.phase === 'lost' ? 5 + 3 * S.stage : 0; }
   // big: a telegraphed attack. wind = seconds of warning; a guard skill in that time cuts it to BLOCKED; a stun only delays it.
   var BLOCKED = 0.25;
+  var STAR_HP = 0.6; // the third star: all three standing and this share of the party's max HP
   var FOES = {
     bunny: { name: 'Dust Bunny', kind: 'Melee', hp: 60, hit: 16, every: 1.5 },
     flicker: { name: 'Pea Flicker', kind: 'Ranged', hp: 45, hit: 14, every: 1.8, far: 1 },
@@ -228,7 +229,7 @@
         S.phase = 'won';
         var hp = 0, mx = 0; S.heroes.forEach(function (h) { hp += h.hp; mx += h.max; });
         var all = up(S).length === 3; // a woken hero counts as standing
-        S.stars = 1 + (all ? 1 : 0) + (all && hp / mx >= 0.6 ? 1 : 0);
+        S.stars = 1 + (all ? 1 : 0) + (all && hp / mx >= STAR_HP ? 1 : 0);
         S.fx.push({ k: 'won', stars: S.stars });
       } else { // a short rest on the walk: everyone standing heals a share of max HP
         up(S).forEach(function (h) { heal(S, h, Math.round(h.max * TUNE.rest)); });
@@ -300,7 +301,7 @@
   // The skill a tap at lane slot i would fire: { c, n, name } or null.
   function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, name: skillOf(S, g.c).name } : null; }
 
-  var PQ = { TUNE: TUNE, skillText: skillText, MUL: MUL, SK_LV: SK_LV, skillOpen: skillOpen, skillOf: skillOf, frontHero: frontHero, ALL: ALL, UNLOCK: UNLOCK, LEVELS: LEVELS, LV_UP: LV_UP, BLOCKED: BLOCKED, levelOf: levelOf, lvMul: lvMul, xpGain: xpGain, fix: fix, stun: stun, TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
+  var PQ = { TUNE: TUNE, skillText: skillText, MUL: MUL, SK_LV: SK_LV, skillOpen: skillOpen, skillOf: skillOf, frontHero: frontHero, ALL: ALL, UNLOCK: UNLOCK, LEVELS: LEVELS, LV_UP: LV_UP, BLOCKED: BLOCKED, STAR_HP: STAR_HP, levelOf: levelOf, lvMul: lvMul, xpGain: xpGain, fix: fix, stun: stun, TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
     RAGE: RAGE, rage: rage, newRun: newRun, step: step, tick: tick, tap: tap, useCharm: useCharm, groups: groups, groupAt: groupAt, preview: preview, valid: valid, up: up, live: live, hero: hero };
   if (typeof module !== 'undefined' && module.exports) module.exports = PQ; else root.PQ = PQ;
 })(this);

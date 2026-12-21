@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.139.0', date: '2026-12-20', items: [
+      'Bug Path: Glue, Sprinkler, Fan, Rain Barrel and Sugar Cube cost about 25% less, Candle and Mirror about 15% less, upgrades too.',
+      'Bug Path: from the Garden on, later waves send 2 groups at once in one pack. The next-wave list marks it with a red bracket and TOGETHER.',
+      'Bug Path: a glued boss takes 75% more from every hit. The Stamp hits twice as hard but half as often, so swarms of small bugs get past it.',
+      'Bug Path: stage health tuned for the new rules.'
+    ] },
     { version: 'v1.138.1', date: '2026-12-20', items: [
       'Bug Path: Pin Triple Shot: 1 damage per needle, was 2.'
     ] },

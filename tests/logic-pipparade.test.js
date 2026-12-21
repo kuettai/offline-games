@@ -246,3 +246,33 @@ test('pipparade art: every hero, foe, block and charm has a picture', () => {
   need.forEach((id) => assert.ok(PQArt.ids.includes(id), id));
   assert.ok(/^<svg[\s\S]*<\/svg>$/.test(PQArt.svg('pip')));
 });
+
+test('pipparade lid flag: a skill marked lid knocks a lid off with a 3-chain, every other skill leaves it (the Library lists them)', () => {
+  PQ.ALL.forEach((id) => {
+    const party = [id].concat(PQ.ALL.filter((x) => x !== id).slice(0, 2));
+    PQ.HEROES[id].sk.forEach((q, k) => {
+      const S = fight(0, ['lid'], 'light', party, { [id]: k }); S.foes[0].hp = S.foes[0].max = 9999;
+      S.lane = [id, id, id]; PQ.tap(S, 0);
+      assert.equal(S.foes[0].lid === 0, !!q.lid, id + ' ' + q.name);
+    });
+  });
+});
+
+test('pipparade Library: open entries from stars and open stages, numbers from the tables', () => {
+  globalThis.PQ = PQ; globalThis.PQArt = PQArt;
+  const Lib = require(path.join(__dirname, '..', 'games', 'pipparade', 'library.js'));
+  const ctx = (stars, open) => ({ stars, stageOpen: (i) => i < open, level: () => 1, xp: () => 0 });
+  assert.deepEqual(Lib.seen(ctx(0, 1)), [9, 18], 'new save: 3 heroes, the Dust Bunny, 3 block rows, 2 charms');
+  assert.deepEqual(Lib.seen(ctx(6, 4)), [15, 18]);
+  assert.deepEqual(Lib.seen(ctx(15, 5)), [18, 18]);
+  const how = Lib.how();
+  assert.ok(how.includes('x' + PQ.MUL[2]) && how.includes('x' + PQ.MUL[3]) && how.includes('At ' + PQ.METER) && how.includes(Math.round(PQ.STAR_HP * 100) + '%'));
+  assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 90, 'How to play stays short');
+  const big = Lib.page(ctx(15, 5), { tab: 'big' }, false);
+  PQ.ALL.forEach((id) => PQ.HEROES[id].sk.forEach((q) => { if (q.guard) assert.ok(big.includes(PQ.HEROES[id].name + ' ' + q.name), q.name); }));
+  assert.ok(big.includes(Math.round(PQ.FOES.king.big.n * PQ.BLOCKED) + ', not ' + PQ.FOES.king.big.n));
+  const pip = Lib.page(ctx(0, 1), { tab: 'heroes', card: 'pip' }, false);
+  assert.ok(pip.includes([1, 2, 3].map((n) => D(v('pip', 0), n)).join('/')), 'Bash 1/2/3 numbers');
+  assert.ok(Lib.page(ctx(0, 1), { tab: 'heroes', card: 'tuff' }, false).includes('data-card="pip"'), 'a shut hero shows the list, not its card');
+  delete globalThis.PQ; delete globalThis.PQArt;
+});

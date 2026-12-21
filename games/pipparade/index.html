@@ -43,7 +43,7 @@
       <div class="lab" id="l-charm">Charm</div>
       <div class="charms" id="charms" role="group" aria-labelledby="l-charm"></div>
       <button class="gb go" id="b-start" type="button">Start</button>
-      <div class="row2"><button class="gb" id="b-how" type="button">How to play</button></div>
+      <div class="row2 hl"><button class="gb" id="b-how" type="button">How to play</button><button class="gb libb" id="b-lib" type="button" data-lib="heroes"><span class="bk" data-art="star"></span>Library <small id="lib-n"></small></button></div>
       </div></div>
     </section>
 
@@ -63,33 +63,14 @@
       <p class="tip" id="tip">Keys: 1-8 tap a block, C charm, P pause.</p>
     </section>
 
-    <!-- How to play -->
+    <!-- How to play: 6 short lines (library.js), the rest is in the Library -->
     <section class="wrap howto-v" id="v-how" hidden aria-labelledby="h-how">
       <div class="row2" style="justify-content:space-between"><h2 id="h-how" style="margin:4px 2px;font-size:1.05rem">How to play</h2><button class="gb" type="button" data-back>Back</button></div>
-      <section class="pc"><h3>The goal</h3>
-        <p>Pip and friends walk through the house at night. Dust pests jump out. Beat every wave in a room to win it. Beat the Dust King in the Attic.</p></section>
-      <section class="pc"><h3>Blocks</h3>
-        <p>Blocks in your heroes' colours slide into the lane at the bottom, one a second. Tap a block to use its hero's skill.</p>
-        <p>Same colour blocks side by side join into a <b>chain</b> (up to 3). Tap any block of a chain: the whole chain fires the hero's skill, x2.2 for 2 and x3.6 for 3. A 3-chain also adds the skill's bonus. Use a block now, or wait for a chain. A full lane (8) gets no new blocks.</p></section>
-      <section class="pc"><h3>Party, skills and levels</h3>
-        <p>Pick 3 heroes before a stage, then 1 skill for each. Every block of that hero fires that skill. The game keeps your last pick.</p>
-        <p>The hero with the most HP steps to the front and takes the melee hits. A Tank or Knight is best there.</p>
-        <p>Heroes get XP at the end of every stage, even a lost one. Each level (up to 5) gives +4% HP and damage. Skill 2 opens at level 2, skill 3 at level 4. After each wave, the party rests and heals 20%.</p></section>
-      <section class="pc"><h3>Big attacks</h3>
-        <p>Some foes wind up a big attack. A red bar fills over them for 2.5 s. Fire a <b>guard skill</b> before it is full (Pip Guard, Tuff Wall or Taunt, Brew Bubble): it lands at a quarter. Guard blocks glow while you can. A stun only holds the bar. With no guard skill in the party, it lands in full.</p></section>
-      <section class="pc"><h3>Heroes</h3>
-        <table id="how-heroes"></table></section>
-      <section class="pc"><h3>Charm</h3>
-        <p>Pick a charm before a stage. Used blocks fill it (1, 2 or 5 for a 1, 2 or 3 chain). Full at 20: tap it.</p>
-        <table id="how-charms"></table></section>
-      <section class="pc"><h3>Foes</h3>
-        <table id="how-foes"></table>
-        <p>A wave that lasts long makes foes angry: they hit 20% harder for each 30 s.</p></section>
-      <section class="pc"><h3>Falling and stars</h3>
-        <p>Heroes also hit a little on their own. A hero at 0 HP falls: its blocks leave the lane. Big Brew wakes one up. All three fall: you lose the stage.</p>
-        <p>Stars: 1 for a win, 2 if all three are standing at the end, 3 if the party also has 60% HP or more. Win a stage to open the next.</p>
-        <p class="muted">The fight saves every second. Keys: 1-8 tap a block, C charm, P pause.</p></section>
+      <div id="how-body"></div>
     </section>
+
+    <!-- Library: heroes, foes, big hits, blocks, charms (library.js) -->
+    <section class="wrap lib" id="v-lib" hidden aria-labelledby="h-lib"></section>
 
     <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ov-h"><div class="panel" id="ov-panel"></div></div>
     <div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheet-h"></div>
@@ -99,6 +80,7 @@
   <script src="../../js/fx.js"></script>
   <script src="pipparade.js"></script>
   <script src="art.js"></script>
+  <script src="library.js"></script>
   <script src="ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

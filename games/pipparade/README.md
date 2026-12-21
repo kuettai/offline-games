@@ -1,6 +1,6 @@
 # Pip Parade
 
-A block-chain party game (Adventure, v1.138.0; heroes, skills, levels and wind-ups v1.141.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
+A block-chain party game (Adventure, v1.138.0; heroes, skills, levels and wind-ups v1.141.0; Library v1.145.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
 
 ## Files
 
@@ -10,7 +10,8 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 |---|---|
 | `pipparade.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed, party, lv, sk)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
 | `art.js` | `PQArt`: every picture as soft-3D SVG (shared gradients added once by `PQArt.defs()`). |
-| `ui.js` | Home (stage, party, skills, charm), the fight (scene, party, lane, charm), pause, end, How to play, save. Test hooks `window.PQUI`. |
+| `library.js` | `PQLib` (v1.145.0): builds the short How to play and the Library pages as HTML from the PQ tables. No state, no clicks. |
+| `ui.js` | Home (stage, party, skills, charm), the fight (scene, party, lane, charm), pause, end, How to play, Library views and clicks, save. Test hooks `window.PQUI`. |
 | `pipparade.css`, `index.html` | The page. Light and dark from the app theme; reduced motion turns movement off. |
 
 ## Rules in short (v1.141.0)
@@ -19,7 +20,7 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 |---|---|
 | Party | Pick 3 of 6 before a stage: Tuff (Tank, HP 200), Pip (Knight, 190), Nip (Rogue, 110), Peg (Archer, 100), Zap (Mage, 95), Brew (Healer, 110). Pip, Peg and Brew from the start; Zap opens at 3 stars in all, Nip at 6, Tuff at 9 (`PQ.UNLOCK`). Each hero hits a little on its own. |
 | Front | The hero with the most HP + shield right now takes melee hits (`PQ.frontHero`); Tuff's Taunt holds the front. |
-| Skills | Each hero knows 3 skills and brings 1 (`HEROES[id].sk`, `S.sk`). Skill 2 opens at level 2, skill 3 at level 4 (`PQ.SK_LV`). Every block of the hero fires it; a chain of 1 / 2 / 3 multiplies its numbers by 1 / 2.2 / 3.6 (`PQ.MUL`), a 3-chain adds the skill's bonus. Full table: How to play, or `PQ.skillText(id, k)`. |
+| Skills | Each hero knows 3 skills and brings 1 (`HEROES[id].sk`, `S.sk`). Skill 2 opens at level 2, skill 3 at level 4 (`PQ.SK_LV`). Every block of the hero fires it; a chain of 1 / 2 / 3 multiplies its numbers by 1 / 2.2 / 3.6 (`PQ.MUL`), a 3-chain adds the skill's bonus. Full table: the Library's hero cards, or `PQ.skillText(id, k)`. |
 | Guard | Pip Guard, Tuff Wall and Taunt, Brew Bubble are guard skills: fired while a big attack winds up, it lands at 25% (`PQ.BLOCKED`). A stun only holds the wind-up. |
 | Lane | 8 slots. One block a second in a fight, colour from the heroes still up. Blocks slide in from the right and slide left to close gaps; a new chain flashes. Full lane: no new blocks. A fallen hero's blocks leave. |
 | Chains | Same colour side by side join, up to 3, from the left. A tap fires the whole chain. Charm +1 / +2 / +5. |
@@ -29,6 +30,8 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 | Levels | XP to every hero in the party at the end of a stage (win 12 + 6 x stage + 3 x stars, loss 5 + 3 x stage). Levels 1-5 at 0 / 30 / 80 / 150 / 250 XP; each level +4% HP and damage. |
 | End | All three down: lost. All waves: won. Stars 1 win, 2 all three standing (a woken hero counts), 3 also 60% party HP. A win opens the next stage. |
 | Landscape | `(orientation: landscape) and (max-height: 500px)` (v1.142.0): in a fight the app bar hides (Exit is in the pause panel), hero chips sit in the top bar, the room is full width with units at their portrait px spots, and the next wave waits faded past a door (landscape only). Lane along the bottom, charm at the right edge. Home: stage and party left, skills, charm and Start right (Start sticks to the bottom). |
+| How to play | 6 short lines with icons (win, tap, chains, red bar + guard, charm, stars), numbers from `PQ.MUL`, `BLOCKED`, `METER`, `STAR_HP`, and a Library button. |
+| Library | v1.145.0 (design `offline-apps-design/block-quest/library`). From Home (with a seen count, `15/18`), How to play, the pause panel and the menu sheet; Back returns where it came from (a fight comes back paused, its panel open; Escape too). Tabs: **Heroes** (card: HP each level, XP, 3 skills as 1/2/3-block numbers and the 3-chain bonus, shut skills dim; tab note: XP, skill levels, the rest heal), **Foes** (the Dust King with a gold boss tag; card: weak spot, answer, big hit, rooms), **Big hits** (Big Bonk, Dust Storm: who it hits, the bar, guard answer `n x BLOCKED`, every guard skill), **Blocks**, **Charms**. A hero is `?` until its stars, a foe and its big hit until a stage with it is open (no new save field). Lid answers come from the skills' `lid: 1` flag. Landscape: the app bar hides, one top row, list and card side by side. |
 | Feel | Hit-stop 70-80 ms on big hits and unblocked big attacks, light shake, big and crit numbers, a spark burst from the fired chain. Reduced motion: none of these, no slide. |
 
 ## Save
@@ -51,4 +54,4 @@ Attic, all 540 party + skill sets (100 runs): 0 over 75 %, top 63 %, median 0 %.
 
 ## Tests
 
-`tests/logic-pipparade.test.js` (chains and multipliers, skills and bonuses, guard, front, levels, lane, charm, foes, waves, stars, save and old saves, bot, art) and `tests/e2e-pipparade.js` (party and skill pick, unlocks, an old save, a wind-up blocked on the page, the lane slide, a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).
+`tests/logic-pipparade.test.js` (chains and multipliers, skills and bonuses, guard, front, levels, lane, charm, foes, waves, stars, save and old saves, bot, art, lid flags, Library counts and numbers) and `tests/e2e-pipparade.js` (Library tabs, `?` tiles, a hero card, pause -> Library -> back to the same fight, landscape 844x390 and 568x320; party and skill pick, unlocks, an old save, a wind-up blocked on the page, the lane slide, a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).

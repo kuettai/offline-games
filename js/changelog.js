@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.145.0', date: '2026-12-21', items: [
+      'Pip Parade: a Library. Every hero, foe, big hit, block and charm has a card, with the game\'s own numbers. Open it from Home, How to play or the pause menu.',
+      'Pip Parade Library: hero cards show HP for each level and every skill for 1, 2 and 3 blocks. Big hits show the warning bar and the guard skills that cut them to a quarter.',
+      'Pip Parade: things you have not met yet show as ? until a hero opens or a stage with that foe opens. Back from the pause menu returns to your paused fight.',
+      'Pip Parade: How to play is now 6 short lines with pictures.'
+    ] },
     { version: 'v1.144.2', date: '2026-12-21', items: [
       'Bug Path fix: a See Far Lamp no longer freezes flying bugs. A Moth in its light could get stuck at the top left where no tower could hit it, and the wave never ended.'
     ] },
@@ -49,12 +55,6 @@
       'Bug Path: Challenges on the 5 Desk stages. Get 3 stars and own the towers, then win with 6 set towers, 180 gold and no tree.',
       'Bug Path: a challenge win gives a silver flag (+20 crumbs); a win with all 20 lives a gold flag (+20 more). Flags show on Home.',
       'Bug Path: stuck? Tap Hint to see a step of a plan that wins, as a faded tower on its square. 2 hints, then 1 more after each lost try.'
-    ] },
-    { version: 'v1.139.0', date: '2026-12-20', items: [
-      'Bug Path: Glue, Sprinkler, Fan, Rain Barrel and Sugar Cube cost about 25% less, Candle and Mirror about 15% less, upgrades too.',
-      'Bug Path: from the Garden on, later waves send 2 groups at once in one pack. The next-wave list marks it with a red bracket and TOGETHER.',
-      'Bug Path: a glued boss takes 75% more from every hit. The Stamp hits twice as hard but half as often, so swarms of small bugs get past it.',
-      'Bug Path: stage health tuned for the new rules.'
     ] }
 
 
