@@ -24,7 +24,13 @@
     stun:   { say: 'stun', col: '#c99700', svg: '<path d="M12 3l2 6.2h6.5l-5.2 3.8 2 6.2L12 15.4 6.7 19.2l2-6.2-5.2-3.8H10z" fill="#f2c230" stroke="#5a3d00" stroke-width="1.6" stroke-linejoin="round"/>' },
     wet:    { say: 'wet', col: '#2463b0', svg: '<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="#9fcae6" stroke="#1d4f8a" stroke-width="2" stroke-linejoin="round"/>' },
     crumb:  { say: 'crumbs', col: '#7a4a00', svg: '<path d="M4 8l8-5 9 4-1 11-10 3-7-5z" fill="#b8863b" stroke="#3d2a10" stroke-width="2" stroke-linejoin="round"/>' },   // v1.135.0 the tree's Crumbs (respec)
-    ink:    { say: 'inked', col: '#1b2a6b', svg: '<path d="M12 4c4 0 7 2.5 7 6 0 2-1 3-1 5s1 3 0 4-3 0-4-1-2-1-4 0-4 1-5 0 0-3 0-5-1-3-1-5c0-3.5 3-6 8-6z" fill="#1b2a6b" stroke="#0a1230" stroke-width="1.4"/>' }
+    ink:    { say: 'inked', col: '#1b2a6b', svg: '<path d="M12 4c4 0 7 2.5 7 6 0 2-1 3-1 5s1 3 0 4-3 0-4-1-2-1-4 0-4 1-5 0 0-3 0-5-1-3-1-5c0-3.5 3-6 8-6z" fill="#1b2a6b" stroke="#0a1230" stroke-width="1.4"/>' },
+    // v1.149.0 trouble bugs (the kit-aid chips)
+    web:    { say: 'webs', col: '#555049', svg: '<g fill="none" stroke="#3b3a36" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/><path d="M12 6.5 15.9 8.1 17.5 12 15.9 15.9 12 17.5 8.1 15.9 6.5 12 8.1 8.1Z"/></g>' },
+    stink:  { say: 'stink clouds', col: '#5b6630', svg: '<g fill="#b9c27a" stroke="#3f4720" stroke-width="1.8"><circle cx="8" cy="14" r="4.5"/><circle cx="15" cy="12" r="5"/><circle cx="12" cy="8" r="3.5"/></g><path d="M6 21c1-1 2-1 3 0s2 1 3 0 2-1 3 0" fill="none" stroke="#3f4720" stroke-width="1.6" stroke-linecap="round"/>' },
+    jolt:   { say: 'clicks', col: '#9a7406', svg: '<path d="M13 2 5 13h6l-2 9 9-12h-6z" fill="#f2c230" stroke="#5a3d00" stroke-width="1.8" stroke-linejoin="round"/>' },
+    gnaw:   { say: 'gnaws', col: '#8a4f18', svg: '<path d="M4 4h16v16H4z" fill="#f4ead3" stroke="#3b2a10" stroke-width="2"/><path d="M4 4a2.5 2.5 0 005 0 2.5 2.5 0 005 0" fill="#fff" stroke="#3b2a10" stroke-width="1.8"/><circle cx="12" cy="15" r="2" fill="none" stroke="#c7782a" stroke-width="2"/>' },
+    spray:  { say: 'sprays', col: '#c0581a', svg: '<g fill="#e06e1c" stroke="#6a2a05" stroke-width="1.4"><circle cx="12" cy="12" r="3.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/></g>' }
   };
   function icon(k, px) {
     var d = I[k]; if (!d) return '{' + k + '}';

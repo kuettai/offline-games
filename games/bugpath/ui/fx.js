@@ -278,6 +278,25 @@
     UI.ctx.beginPath(); UI.ctx.moveTo(f.fx, f.fy); UI.ctx.lineTo(x, y); UI.ctx.stroke();
     if (q >= 1) { var rr = UI.tile * 0.45 * eo(seg(p, 0.4, 0.8)); for (var i = 0; i < 6; i++) { var an = i * TAU / 6; UI.ctx.beginPath(); UI.ctx.moveTo(f.x, f.y); UI.ctx.lineTo(f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr); UI.ctx.stroke(); } }
   });
+  // v1.149.0 trouble bugs. A Stink Bug's puff: grey-green rings swell out to the cloud's edge.
+  def('stinkPuff', 0.6, function (f, p) {
+    UI.ctx.globalAlpha = 0.55 * (1 - p); UI.ctx.fillStyle = '#7e8a45';
+    for (var i = 0; i < 5; i++) { var an = i * TAU / 5 + 0.4, rr = f.r * eo(p) * 0.7; UI.ctx.beginPath(); UI.ctx.arc(f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr, f.r * 0.25 * (0.5 + p), 0, TAU); UI.ctx.fill(); }
+    UI.ctx.globalAlpha = 1;
+  });
+  // A Click Beetle's click: a yellow jolt from the bug to the tower it jammed.
+  def('clickJolt', 0.4, function (f, p) {
+    UI.ctx.strokeStyle = '#d9a514'; UI.ctx.lineWidth = 2; UI.ctx.globalAlpha = 1 - p; UI.ctx.beginPath(); UI.ctx.moveTo(f.fx, f.fy);
+    for (var i = 1; i <= 4; i++) { var q = i / 4, o = i % 2 ? 4 : -4; UI.ctx.lineTo(lerp(f.fx, f.x, q) + o, lerp(f.fy, f.y, q) - o); }
+    UI.ctx.stroke(); UI.ctx.globalAlpha = 1;
+  });
+  // A Bombardier's spray: an orange burst where it died, hot drops flying to each tower it stopped.
+  def('bombSpray', 0.5, function (f, p) {
+    star(f.x, f.y, f.r * eo(p), '#e06e1c', 1 - p, 10);
+    UI.ctx.fillStyle = '#e06e1c'; UI.ctx.globalAlpha = 1 - seg(p, 0.6, 1);
+    f.pts.forEach(function (q) { UI.ctx.beginPath(); UI.ctx.arc(lerp(f.x, q[0], eo(seg(p, 0, 0.6))), lerp(f.y, q[1], eo(seg(p, 0, 0.6))), UI.tile * 0.07, 0, TAU); UI.ctx.fill(); });
+    UI.ctx.globalAlpha = 1;
+  });
   def('kingSplit', 0.3, function (f, p) {
     UI.ctx.strokeStyle = '#6d7784'; UI.ctx.lineWidth = 2.5; UI.ctx.globalAlpha = 1 - p;
     for (var i = 0; i < 4; i++) { var an = i * TAU / 4 + 0.6, r0 = UI.tile * 0.3 * eo(p), r1 = UI.tile * (0.3 + 0.9 * eo(p)); UI.ctx.beginPath(); UI.ctx.moveTo(f.x + Math.cos(an) * r0, f.y + Math.sin(an) * r0); UI.ctx.lineTo(f.x + Math.cos(an) * r1, f.y + Math.sin(an) * r1); UI.ctx.stroke(); }
@@ -516,7 +535,12 @@
     } else if (f.k === 'leaf') addFx('leafHit', 0.5, { x: x, y: y, left: f.left, seed: seedN++ % 9 });
     else if (f.k === 'spray') addFx('spray', 0.5, { x: x, y: y, pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) });
     else if (f.k === 'dig' || f.k === 'popup') { addFx('clods', 0.5, { x: x, y: y, up: f.k === 'popup', small: !f.boss }); if (f.k === 'popup' && f.boss) shake(1.5, 0.1); }
-    else if (f.k === 'web') addFx('webShot', 0.5, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
+    else if (f.k === 'web') { addFx('webShot', 0.5, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) }); if (f.tn && UI.tell) UI.tell(f.tn + ' webbed, ' + UI.num(f.st) + ' s.'); }   // v1.149.0 the live line
+    else if (f.k === 'stink') { UI.puffsSeen = (UI.puffsSeen || 0) + 1; addFx('stinkPuff', 0.6, { x: x, y: y, r: P(f.r) }); }   // v1.149.0 trouble bugs
+    else if (f.k === 'click') { UI.clicksSeen = (UI.clicksSeen || 0) + 1; addFx('clickJolt', 0.4, { x: P(f.tx), y: P(f.ty), fx: x, fy: y }); addFx('hit', 0.4, { x: P(f.tx), y: P(f.ty) - UI.tile * 0.3, col: '#d9a514', n: 6, text: 'click' }); if (f.tn && UI.tell) UI.tell(f.tn + ' jammed by a click, ' + UI.num(f.st) + ' s.'); }
+    else if (f.k === 'gnaw') { UI.gnawsSeen = (UI.gnawsSeen || 0) + 1; addFx('hit', 0.45, { x: x - UI.tile * 0.3, y: y - UI.tile * 0.3, col: '#c7782a', n: 7, text: f.lost ? '-1 level' : 'gnaw' }); if (f.lost && f.tn && UI.tell) UI.tell(f.tn + ' gnawed: a level lower for ' + UI.num(f.st) + ' s.'); }
+    else if (f.k === 'bspray') { UI.spraysSeen = (UI.spraysSeen || 0) + 1; addFx('bombSpray', 0.5, { x: x, y: y, r: P(f.r), pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) }); shake(1.2, 0.1); if (f.tn && UI.tell) UI.tell(f.tn + ' sprayed, ' + UI.num(f.st) + ' s.'); }
+    else if (f.k === 'fizzle') addFx('hit', 0.4, { x: x, y: y - UI.tile * 0.2, col: '#2463b0', n: 5, text: 'fizz' });
     else if (f.k === 'snap') { addFx('thump', 0.4, { x: x, y: y, r: UI.tile * 0.5 }); addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.spot, n: 6, text: 'SNAP' }); }
     else if (f.k === 'mirror') addFx('hit', 0.3, { x: x, y: y, col: '#e0a92a', n: 8 });
     else if (f.k === 'gust') { UI.gustsSeen = (UI.gustsSeen || 0) + 1; addFx('gust', 0.9, { dir: f.dir }); UI.tell && UI.tell(f.dir > 0 ? 'Wind: flyers blown back.' : 'Wind: flyers blown on.'); }   // v1.127.0 the Roof's turning wind

@@ -45,7 +45,7 @@
   function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
   function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
   function bTag(B) {
-    return B.boss ? 'boss' : B.shell ? 'shell' : B.fly ? 'flies' : B.hide ? 'hides' : B.heal ? 'heals' : B.web ? 'webs' : B.dig ? 'digs' :
+    return B.boss ? 'boss' : B.shell ? 'shell' : B.fly ? 'flies' : B.hide ? 'hides' : B.heal ? 'heals' : B.web ? 'webs' : B.stink ? 'stinks' : B.click ? 'clicks' : B.gnaw ? 'gnaws' : B.spray ? 'sprays' : B.dig ? 'digs' :
       B.hop ? 'jumps' : B.leaf ? 'leaf' : B.halfGlue ? 'fast, slippery' : B.sp >= 1.5 ? 'fast' : B.split ? 'splits' : 'walks';
   }
   // One upgrade's changes in words (an upgrade or a fork side; a side's own `text` wins).
@@ -158,8 +158,29 @@
     return 'No tricks: they come in long lines.';
   }
   // 'Beat it with': towers (and fork sides) from the rules, only those you own, 4 at most.
+  // v1.149.0 trouble bugs: their answers are the kit-aid ones, each with its reason (BP.DIS_AID); the Candle's Smoke box
+  // (a tree box, so not a kit-aid answer) is shown last for webs.
+  var DIS_KEY = { web: 'web', stink: 'stink', click: 'click', gnaw: 'gnaw', spray: 'spray' };
+  function disOf(B) { for (var x in DIS_KEY) if (B[x]) return DIS_KEY[x]; return null; }
+  function disWhy(k, t) { var d = disOf(BP.BUGS[k]), A = BP.DIS_AID && d ? BP.DIS_AID[d] : null; if (!A) return ''; return A[t] || (d === 'web' && t === 'candle' ? 'Smoke box: towers in its flame cannot be webbed' : ''); }
+  var DIS_RULE = {
+    web: function (B) { return 'Every ' + num(B.web) + ' s it webs the nearest ' + (B.webs > 1 ? B.webs + ' towers' : 'tower') + ' within ' + num(B.webR) + '. ' + (B.webs > 1 ? 'They stop ' : 'That tower stops ') + num(BP.WEB_T) + ' s. A webbed Lamp, Mirror, Candle or Honey Pot stops helping too.'; },
+    stink: function (B) { return 'Every ' + num(B.stink) + ' s it puffs a cloud where it stands, ' + num(B.stinkR) + ' wide, for ' + num(B.stinkT) + ' s. Towers in it have ' + Math.round(B.stinkX * 100) + '% less range. Clouds never add up. A Wet one cannot puff.'; },
+    click: function (B) { return 'When a tower hits it and it lives, it clicks: that tower waits ' + num(B.clickT) + ' s. Once every ' + num(B.click) + ' s.'; },
+    gnaw: function (B) { return 'Every ' + num(B.gnaw) + ' s it gnaws the nearest tower within ' + num(B.gnawR) + ': it works one level lower for ' + num(B.gnawT) + ' s, then its level and pick come back. A level 1 tower loses nothing.'; },
+    spray: function (B) { return 'When it dies it sprays: the ' + B.sprays + ' nearest towers within ' + num(B.sprayR) + ' stop ' + num(B.sprayT) + ' s. Wet or eaten whole: no spray.'; }
+  };
+  var DIS_ELITE = { web: '', stink: function (E) { return 'cloud ' + num(E.stinkR) + ' wide'; }, click: function (E) { return 'a jam of ' + num(E.clickT) + ' s'; }, gnaw: function (E) { return 'a gnaw of ' + num(E.gnawT) + ' s'; }, spray: function (E) { return 'spray ' + num(E.sprayR) + ' wide'; } };
+  function hitsBox(k) {
+    var B = BP.BUGS[k], d = disOf(B); if (!d) return '';
+    var stop = d === 'web' || d === 'click' || d === 'spray', E = BP.ELITE_DIS || {}, el = !B.boss && DIS_ELITE[d] && open(6) ? ' Elites and Leaders: ' + DIS_ELITE[d](E) + '.' : '';
+    return '<div class="gb hits" data-hits="' + d + '"><div class="g wide"><b>Hits your towers</b>' + esc(DIS_RULE[d](B)) + esc(el) +
+      '<small>' + esc(stop ? 'One tower at a time. A freed tower is safe ' + num(BP.GRACE) + ' s. A third of your towers at most.' : 'It weakens a tower; it never stops one.') + '</small></div></div>';
+  }
   function beat(k) {
     var B = BP.BUGS[k], out = [], F = forks();
+    var dk = !B.boss && disOf(B);
+    if (dk && BP.DIS_AID) { var dl = Object.keys(BP.DIS_AID[dk]).concat(dk === 'web' ? ['candle'] : []); return dl.filter(function (x) { return open(towerWorld(x)); }).slice(0, 4); }
     function add(x) { if (out.indexOf(x) < 0) out.push(x); }
     function side(test) { if (F) Object.keys(F).forEach(function (t) { ['a', 'b'].forEach(function (sd) { if (F[t][sd] && test(F[t][sd])) add(t + ':' + sd); }); }); }
     if (B.shell || B.curl) { add('torch'); add('stamp'); add('ink'); side(function (u) { return u.pierce; }); }
@@ -171,7 +192,6 @@
     if (B.boss) add('sniper');   // v1.145.1 flyers too
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
     if (B.dig) { add('ink'); add('lamp'); }
-    if (B.web) { add('lamp'); add('ink'); }
     if (B.leaf || B.hop) { add('pin'); add('tack'); add('lamp'); }
     if (B.halfGlue) { add('pin'); add('tack'); add('lamp'); }
     else if (B.sp >= 1.5) { add('glue'); add('pin'); }
@@ -645,10 +665,10 @@
       var B = BP.BUGS[k];
       h = '<h3 class="lh">' + esc(B.name) + ' <small>· ' + esc(BP.WORLDS[BUG_WORLD[k] - 1].name) + ' · ' + bTag(B) + '</small></h3>' + animBox() +
         statBoxes([['Health', num(B.hp)], ['Speed', num(B.sp)], ['Bite', num(B.bite)], ['Gold', num(B.gold)]]) +
-        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(6) ? ' Can come as an Elite or a Leader.' : '') + '</div></div>' + auraLines(k) + '<p class="forkh">Beat it with</p><div class="tl">' +
+        '<div class="gb"><div class="g wide"><b>What it does</b>' + esc(ability(k)) + (!B.boss && open(6) ? ' Can come as an Elite or a Leader.' : '') + '</div></div>' + hitsBox(k) + auraLines(k) + '<p class="forkh">Beat it with</p><div class="tl">' +
         beat(k).map(function (x) {
           var p = x.split(':'), T = BP.TOWERS[p[0]], u = p[1] && forks()[p[0]][p[1]];
-          var nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : role(p[0]);
+          var why = !u && disWhy(k, p[0]), nm = u ? u.name : T.name, sub = u ? T.name + ', final ' + p[1].toUpperCase() : why || role(p[0]);   // v1.149.0 a trouble bug's answer: its reason
           return '<button class="btn ti" type="button" data-kind="tower" data-k="' + x + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="tower:' + p[0] + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
         }).join('') + '</div>' + comboLine(bugCombos(B));
     }
@@ -958,7 +978,7 @@
     open: openLib, close: close, back: goBack,
     get isOpen() { return !!(el && !el.hidden); }, get view() { return view; }, get animating() { return !!raf; }, get frames() { return frames; }, get still() { return anim ? anim.still : null; }, get flat() { return flat; },
     hasLoop: function (k) { return !!comboAnim(k); },   // v1.140.2 the drift e2e: every combo id has its own loop
-    bugWorld: BUG_WORLD, places: PLACES, placeStages: placeStages, placeWorld: placeWorld, changes: changes, beat: beat, icon: iconCanvas,   // icon: the next-wave list's bug drawings (v1.116.0)
+    hitsBox: hitsBox, disWhy: disWhy, bugWorld: BUG_WORLD, places: PLACES, placeStages: placeStages, placeWorld: placeWorld, changes: changes, beat: beat, icon: iconCanvas,   // icon: the next-wave list's bug drawings (v1.116.0)
     paintAt: function (t) { if (!anim) return false; var a = anim; stop(); anim = a; paint(t); return true; }   // tests and shots: one frame at t
   };
 })();

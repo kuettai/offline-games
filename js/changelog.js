@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.149.0', date: '2026-12-21', items: [
+      'Bug Path: new trouble bugs hit your towers. Stink Bugs cut range, Click Beetles jam a tower, Termites gnaw a level off, Bombardiers spray when they die.',
+      'Bug Path: from its world on, 2 of each trouble bug walk with every boss. At most a third of your towers stop at once, and a freed tower is safe for 2 s.',
+      'Bug Path: the tower card says what a bug does to it. New kit chips and the Library show what beats each one.'
+    ] },
     { version: 'v1.148.1', date: '2026-12-21', items: [
       'Bug Path Challenges: from a set wave on, bugs and waves pay less gold (for example from wave 12, 20%). The winning plans now end with under 300 gold to spare, not up to 1,900.',
       'Bug Path Challenges: the challenge card shows when the gold drops, and the game tells you when that wave starts.'
@@ -51,12 +56,6 @@
     { version: 'v1.144.1', date: '2026-12-20', items: [
       'Bug Path: each Desk challenge now has a tower limit, 5 to 13 towers on the board at once. Bases do not count. Sell a tower to free a slot.',
       'Bug Path: the challenge sheet shows the limit, and the bar shows Towers 3/9 as you build. New plans and hints for all 5 challenges.'
-    ] },
-    { version: 'v1.144.0', date: '2026-12-20', items: [
-      'Bug Path: deeper tower trees. Every tower has 5 rows (the Sugar Cube and the Honey Pot 4), and Common has 10. Rows 4 and 5 cost 50 and 80 crumbs; a full tree is 4190.',
-      'Bug Path: row 4 gives each tower a new trick, row 5 a capstone that most often helps one fork side. Pin, Ink Pot, Glue, Lamp, Stamp and Common row 5 let you pick 1 of 3.',
-      'Bug Path: new Common rows: Builder, Upgrader or Saver; Second Wind; Free Move (move a tower once a run) or Cheap Bases; Aim All or Spotter; Map Smart or Long Combos; Slow Start or Boss Bounty.',
-      'Bug Path: Swarm marks are retuned for tower bans and the bigger trees. Stages keep their bug health.'
     ] }
 
 

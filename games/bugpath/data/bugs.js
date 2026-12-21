@@ -44,8 +44,22 @@
     strider: { name: 'Strider', hp: 6, sp: 0.95, gold: 4, bite: 1, noWet: 1, rainSp: 1.5 },
     crane:  { name: 'Crane Fly', hp: 14, sp: 0.6, gold: 6, bite: 3, fly: 1, landWet: 1 },
     hornet: { name: 'Hornet Queen', hp: 340, sp: 0.42, gold: 90, bite: 20, boss: 1, fly: 1, call: 8, calls: 2, callMax: 8, split: ['wasp', 'wasp', 'wasp'] },
-    smother: { name: 'Spider Mother', hp: 260, sp: 0.38, gold: 70, bite: 20, boss: 1, web: 6, webs: 2, webR: 3, split: ['spider', 'spider', 'spider'] }
+    smother: { name: 'Spider Mother', hp: 260, sp: 0.38, gold: 70, bite: 20, boss: 1, web: 6, webs: 2, webR: 3, split: ['spider', 'spider', 'spider'] },
+    // v1.149.0 trouble bugs (design bug-path-2/disruptors, the picks): one a world, they hit your towers (bugpath.js
+    // step(), hit(), stopTower). stink: every `stink` s (first at half) a cloud where it stands, `stinkR` wide, `stinkT` s:
+    // towers in it have `stinkX` less range (no puff while Wet; clouds never add up; a Sprinkler's spray clears them).
+    // click: a tower hit that does not kill it jams that tower `clickT` s (once every `click` s). gnaw: every `gnaw` s
+    // (first at half) the nearest tower within `gnawR` works one level lower for `gnawT` s. spray: when it dies (not Wet,
+    // not eaten) the `sprays` nearest towers within `sprayR` stop `sprayT` s. ELITE_DIS: an Elite's or Leader's numbers.
+    stink:  { name: 'Stink Bug', hp: 5, sp: 0.8, gold: 4, bite: 1, stink: 6, stinkR: 1.8, stinkT: 5, stinkX: 0.4 },
+    click:  { name: 'Click Beetle', hp: 6.5, sp: 0.85, gold: 5, bite: 2, click: 4, clickT: 1.2 },
+    termite: { name: 'Termite', hp: 8, sp: 0.7, gold: 5, bite: 2, gnaw: 5, gnawR: 1.5, gnawT: 4 },
+    bomb:   { name: 'Bombardier Beetle', hp: 9, sp: 0.8, gold: 6, bite: 2, spray: 1, sprays: 2, sprayR: 1.2, sprayT: 2 }
   };
+  DATA.ELITE_DIS = { stinkR: 2.2, clickT: 2, gnawT: 6, sprayR: 1.5 };
+  // v1.149.0 the world each trouble bug belongs to (its own waves); from there on, RIDE_N of it walk with every boss.
+  DATA.DIS_WORLD = { stink: 2, click: 3, spider: 4, termite: 5, bomb: 6 };
+  DATA.RIDE_N = 2;
   // v1.130.0 boss auras (design bug-path-2/boss-combos sections 2b-2d with the user's answers). AURAS[k]: r = radius
   // (tiles); the rule lives in bugpath.js step() / hit(). A boss's aura is BUGS[k].aura, an Elder's `elderAura` when it
   // has one (else the same aura, harder: see ELDER). Bosses buff bosses; one of each kind on a bug; numbers do not grow
